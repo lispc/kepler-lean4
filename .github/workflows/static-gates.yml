@@ -1,0 +1,24 @@
+name: Static Trust & Governance Gates
+
+# Lightweight zero-Lean CI (< 5s, 0 RAM risk): verifies trust hygiene,
+# acceptance import-closure invariants, and codegen registry on every push/PR.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  static-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Codegen registry & static selftests
+        run: python3 scripts/check_codegen.py
+      - name: Acceptance targets & DAG closure check (2,847 Final / 2,848 Spec)
+        run: python3 scripts/check_acceptance_targets.py
+      - name: Trust & antipattern guard (0 sorry / axiom / native_decide / unsafe)
+        run: python3 scripts/check_antipatterns.py

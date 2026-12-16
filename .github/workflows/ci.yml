@@ -1,0 +1,22 @@
+name: ci
+
+# Manual static governance check (zero Lean compilation, zero unrestricted lake fan-out).
+# Full Lean compilation uses RAM-bounded `scripts/verify.py` and `scripts/run_leanchecker.py`
+# (see AGENTS.md §4 and docs/AUDIT.md §3).
+on:
+  workflow_dispatch:
+
+jobs:
+  static-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Codegen registry & manifest check
+        run: python3 scripts/check_codegen.py
+      - name: Acceptance target & import-closure check (2,847 Final / 2,848 Spec)
+        run: python3 scripts/check_acceptance_targets.py
+      - name: Static trust & antipattern guard (0 sorry/axiom/native_decide)
+        run: python3 scripts/check_antipatterns.py

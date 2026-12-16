@@ -1,0 +1,31 @@
+name = "kepler"
+defaultTargets = ["KeplerText"]
+
+[leanOptions]
+# Suppress Lean 4.36+ numeric projection (.1/.2 on Subtype/Fin) style warnings during initial port
+linter.style.numericProjection = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+# Text-only default target (post-5-pillar path: Kepler.Text.Capstone, 615 modules)
+[[lean_lib]]
+name = "KeplerText"
+roots = ["Kepler.Text.Capstone"]
+
+# Full-tree library glob for single-module membership (DO NOT run raw `lake build Kepler` — AGENTS §4)
+[[lean_lib]]
+name = "Kepler"
+globs = ["Kepler.*"]
+
+# Full end-to-end acceptance target (Kepler.Final, 4,360 modules; Standard Three verified via `scripts/verify.py`)
+[[lean_lib]]
+name = "KeplerAcceptance"
+roots = ["Kepler.Final"]
+
+# Self-contained top-level specification & audit target (Kepler.Spec, 4,361 modules; 9/9 True Standard Three)
+[[lean_lib]]
+name = "KeplerSpec"
+roots = ["Kepler.Spec"]

@@ -1,0 +1,1327 @@
+#!/usr/bin/env python3
+"""Zero-Mathlib Compact `Rest + Tsk` Certificate Emitter (`codegen/nli_rest_compact/emit_rest_all36.py`).
+
+Self-contained emitter for ALL 36 open `Rest` (34) + `Tsk` (2) nonlinear inequality debts
+plus all 4 shared lemmas (`40` pre-solved, disk-audited `RestCompact-L2plus-v1` JSON packs,
+bundled in `codegen/nli_rest_compact/seeds/certs_json.tar.gz`).
+
+Supports:
+- `--engine flat56` (default): bridges onto `RestCompact.Flat56Core` (`LpCompact.FlatCore`
+  `2^56` flat 28-field `FlatJet6`, active-coord skip, hoisted `fInv`/`fSqr`, pure-`Int`
+  `fSqrtBracket56`, `pCheckDualChol56`) with `set_option Elab.async false` on all shards.
+- `--engine l2plus`: emits `RestCompact.Core` (`2^-96` packed jets) shards.
+- `--l2plus-trees <CertId>:<tree_id> ...` (or `--l2plus-certs <CertId> ...`): automatic
+  per-tree / per-cert fallback to `l2plus` while exporting unified `checkRestTreeAny`
+  (`{t_id}_ok_any`) so downstream assembly never changes a single line!
+- 100% offline materialization directly from `seeds/certs_json.tar.gz` (ZERO hardcoded
+  author-local paths) + deterministic `manifest_rest_all36.sha256` verification.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import sys
+import tarfile
+import tempfile
+from fractions import Fraction as F
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from codegen.lib import emit  # noqa: E402
+
+GENERATOR_ID = "codegen/nli_rest_compact/emit_rest_all36.py"
+DEFAULT_SEEDS_TAR = SCRIPT_DIR / "seeds" / "certs_json.tar.gz"
+FLAT56_IMPORT = "Kepler.Nli.Engines.RestCompact.Flat56Core"
+L2PLUS_IMPORT = "Kepler.Nli.Engines.RestCompact.Core"
+SCALE_SQRT = 10**12
+
+DIH_PERMS = [
+    (0, 1, 2, 3, 4, 5),
+    (1, 2, 0, 4, 5, 3),
+    (2, 0, 1, 5, 3, 4),
+    (3, 2, 4, 0, 5, 1),
+    (4, 0, 5, 1, 3, 2),
+    (5, 0, 4, 2, 3, 1),
+]
+
+CG_MAP = {
+    "rad2>2": ".rad2Gt2",
+    "rad2<2": ".rad2Lt2",
+    "eta126>": ".eta126Gt",
+    "eta126<": ".eta126Lt",
+    "eta126>2": ".eta126Gt2",
+    "eta135>": ".eta135Gt",
+}
+
+SYM_MAP = {
+    "ID": ".id",
+    "V4": ".v4",
+    "Z2_12_45": ".z2_12_45",
+    "Z2_14_25": ".z2_14_25",
+    "Z2_15_24": ".z2_15_24",
+}
+
+Z2_PAIR_TO_MODE = {
+    (1, 2): ".p12",
+    (4, 5): ".p45",
+    (1, 4): ".p14",
+    (2, 5): ".p25",
+    (1, 5): ".p15",
+    (2, 4): ".p24",
+}
+
+
+# =========================================================================
+# 1. Bit-Exact Packed-Jet Mirror (`2^-56` FlatCore & `2^-96` L2+) for `sqrt`
+# =========================================================================
+
+class JetArith:
+    def __init__(self, bits: int, flat_err: bool):
+        self.bits = bits
+        self.ps = 1 << bits
+        self.flat_err = flat_err
+
+    def pfloor(self, x: int) -> int:
+        return x >> self.bits
+
+    def pceil(self, x: int) -> int:
+        return -((-x) >> self.bits)
+
+    def pack_qr_lo(self, q: F) -> int:
+        return (q.numerator * self.ps) // q.denominator
+
+    def pack_qr_hi(self, q: F) -> int:
+        return -((-q.numerator * self.ps) // q.denominator)
+
+    def pqi_add(self, a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
+        return (a[0] + b[0], a[1] + b[1])
+
+    def pqi_sub(self, a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
+        return (a[0] - b[1], a[1] - b[0])
+
+    def pqi_mul(self, a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
+        al, ah = a
+        bl, bh = b
+        if (al == 0 and ah == 0) or (bl == 0 and bh == 0):
+            return (0, 0)
+        if 0 <= bl:
+            if 0 <= al:
+                return (self.pfloor(al * bl), self.pceil(ah * bh))
+            elif ah <= 0:
+                return (self.pfloor(al * bh), self.pceil(ah * bl))
+            else:
+                return (self.pfloor(al * bh), self.pceil(ah * bh))
+        elif bh <= 0:
+            if 0 <= al:
+                return (self.pfloor(ah * bl), self.pceil(al * bh))
+            elif ah <= 0:
+                return (self.pfloor(ah * bh), self.pceil(al * bl))
+            else:
+                return (self.pfloor(ah * bl), self.pceil(al * bl))
+        else:
+            if 0 <= al:
+                return (self.pfloor(ah * bl), self.pceil(ah * bh))
+            elif ah <= 0:
+                return (self.pfloor(al * bh), self.pceil(al * bl))
+            else:
+                return (self.pfloor(min(al * bh, ah * bl)), self.pceil(max(al * bl, ah * bh)))
+
+    def pqi_abs_max(self, a: tuple[int, int]) -> int:
+        return max(-a[0], a[1])
+
+    def pjet_cst(self, q: F) -> dict:
+        v = (self.pack_qr_lo(q), self.pack_qr_hi(q))
+        return {"v": v, "g": [(0, 0)] * 6, "e": [[(0, 0)] * 6 for _ in range(6)], "const": True}
+
+    def pjet_var(self, k: int, cq: list[F]) -> dict:
+        v = (self.pack_qr_lo(cq[k]), self.pack_qr_hi(cq[k]))
+        g = [(self.ps, self.ps) if i == k else (0, 0) for i in range(6)]
+        return {"v": v, "g": g, "e": [[(0, 0)] * 6 for _ in range(6)], "const": False}
+
+    def pjet_add(self, A: dict, B: dict) -> dict:
+        v = self.pqi_add(A["v"], B["v"])
+        g = [self.pqi_add(A["g"][i], B["g"][i]) for i in range(6)]
+        e = [[self.pqi_add(A["e"][i][j], B["e"][i][j]) for j in range(6)] for i in range(6)]
+        return {"v": v, "g": g, "e": e, "const": A["const"] and B["const"]}
+
+    def pjet_sub(self, A: dict, B: dict) -> dict:
+        v = self.pqi_sub(A["v"], B["v"])
+        g = [self.pqi_sub(A["g"][i], B["g"][i]) for i in range(6)]
+        e = [[self.pqi_sub(A["e"][i][j], B["e"][i][j]) for j in range(6)] for i in range(6)]
+        return {"v": v, "g": g, "e": e, "const": A["const"] and B["const"]}
+
+    def pjet_pPB(self, wp: list[int], A: dict, i: int) -> tuple[int, int]:
+        lo, hi = A["g"][i]
+        for j in range(6):
+            wj = wp[j]
+            if wj > 0:
+                eij = A["e"][i][j] if j <= i else A["e"][j][i]
+                am = self.pqi_abs_max(eij)
+                m = 0 if am == 0 else self.pceil(am * wj)
+                lo -= m
+                hi += m
+        return (lo, hi)
+
+    def pjet_pVB(self, wp: list[int], A: dict) -> tuple[int, int]:
+        if A["const"]:
+            return A["v"]
+        lo, hi = A["v"]
+        lin = 0
+        for i in range(6):
+            wi = wp[i]
+            if wi > 0:
+                am = self.pqi_abs_max(A["g"][i])
+                if am > 0:
+                    lin += self.pceil(am * wi)
+        quad = 0
+        if self.flat_err:
+            for i in range(6):
+                wi = wp[i]
+                if wi <= 0:
+                    continue
+                row = 0
+                for j in range(6):
+                    wj = wp[j]
+                    if wj <= 0:
+                        continue
+                    eij = A["e"][i][j] if j <= i else A["e"][j][i]
+                    am = self.pqi_abs_max(eij)
+                    if am > 0:
+                        row += self.pceil(wj * am)
+                if row > 0:
+                    quad += self.pceil(wi * row)
+        else:
+            for i in range(6):
+                wi = wp[i]
+                if wi <= 0:
+                    continue
+                for j in range(6):
+                    wj = wp[j]
+                    if wj <= 0:
+                        continue
+                    eij = A["e"][i][j] if j <= i else A["e"][j][i]
+                    quad += self.pceil(self.pceil(self.pqi_abs_max(eij) * wi) * wj)
+        half_q = (quad + 1) >> 1
+        rad = lin + half_q
+        return (lo - rad, hi + rad)
+
+    def pjet_mul(self, wp: list[int], A: dict, B: dict) -> dict:
+        if B["const"]:
+            bv = B["v"]
+            v = self.pqi_mul(A["v"], bv)
+            g = [self.pqi_mul(bv, A["g"][i]) for i in range(6)]
+            e = [[self.pqi_mul(bv, A["e"][i][j] if j <= i else A["e"][j][i]) for j in range(6)] for i in range(6)]
+            return {"v": v, "g": g, "e": e, "const": A["const"]}
+        if A["const"]:
+            return self.pjet_mul(wp, B, A)
+        VA = self.pjet_pVB(wp, A)
+        VB = self.pjet_pVB(wp, B)
+        PA = [self.pjet_pPB(wp, A, i) for i in range(6)]
+        PB = [self.pjet_pPB(wp, B, i) for i in range(6)]
+        v = self.pqi_mul(A["v"], B["v"])
+        g = [self.pqi_add(self.pqi_mul(A["v"], B["g"][i]), self.pqi_mul(B["v"], A["g"][i])) for i in range(6)]
+        e = [[(0, 0)] * 6 for _ in range(6)]
+        for i in range(6):
+            for j in range(i + 1):
+                t1 = self.pqi_add(self.pqi_mul(VA, B["e"][i][j]), self.pqi_mul(PB[i], PA[j]))
+                t2 = self.pqi_add(self.pqi_mul(VB, A["e"][i][j]), self.pqi_mul(PA[i], PB[j]))
+                s = self.pqi_add(t1, t2)
+                e[i][j] = s
+                e[j][i] = s
+        return {"v": v, "g": g, "e": e, "const": False}
+
+    def sqrt_brackets_from_pqi(self, I: tuple[int, int]) -> tuple[F, F]:
+        ilo, ihi = I
+        assert ilo > 0, f"Non-positive sqrt argument lower bound: {ilo}"
+        S2 = SCALE_SQRT * SCALE_SQRT
+        n_lo = math.isqrt((ilo * S2) // self.ps)
+        while n_lo * n_lo * self.ps > ilo * S2:
+            n_lo -= 1
+        assert n_lo > 0
+        num_hi = (ihi * S2 + self.ps - 1) // self.ps
+        n_hi = math.isqrt(num_hi)
+        while n_hi * n_hi * self.ps < ihi * S2:
+            n_hi += 1
+        return F(n_lo, SCALE_SQRT), F(n_hi, SCALE_SQRT)
+
+    def compute_sqrt4(self, kind: str, lo: list[F], hi: list[F]) -> list[F]:
+        cq = [(lo[i] + hi[i]) / 2 for i in range(6)]
+        wq = [(hi[i] - lo[i]) / 2 for i in range(6)]
+        wp = [self.pack_qr_hi(w) for w in wq]
+        c4 = self.pjet_cst(F(4))
+        y = [self.pjet_var(i, cq) for i in range(6)]
+        x = [self.pjet_mul(wp, y[i], y[i]) for i in range(6)]
+
+        if kind == "delta6":
+            a1 = self.pjet_sub(self.pjet_add(x[1], x[2]), x[3])
+            a2 = self.pjet_sub(self.pjet_add(x[0], x[2]), x[4])
+            a3 = self.pjet_sub(self.pjet_add(x[0], x[1]), x[5])
+            p0 = self.pjet_mul(wp, self.pjet_mul(wp, x[0], c4), self.pjet_mul(wp, x[1], x[2]))
+            t1 = self.pjet_mul(wp, x[0], self.pjet_mul(wp, a1, a1))
+            t2 = self.pjet_mul(wp, x[1], self.pjet_mul(wp, a2, a2))
+            t3 = self.pjet_mul(wp, x[2], self.pjet_mul(wp, a3, a3))
+            t4 = self.pjet_mul(wp, self.pjet_mul(wp, a1, a2), a3)
+            target = self.pjet_add(self.pjet_sub(self.pjet_sub(self.pjet_sub(p0, t1), t2), t3), t4)
+        elif kind == "delta3":
+            c2 = self.pjet_cst(F(2))
+            c2p2 = self.pjet_add(c2, c2)
+            xa, xb, xc = x[0], x[1], x[5]
+            a1 = self.pjet_sub(c2p2, xa)
+            a2 = self.pjet_sub(c2p2, xb)
+            a3 = self.pjet_sub(c2p2, xc)
+            p0 = self.pjet_mul(wp, self.pjet_mul(wp, c2, c4), self.pjet_mul(wp, c2, c2))
+            t1 = self.pjet_mul(wp, c2, self.pjet_mul(wp, a1, a1))
+            t2 = self.pjet_mul(wp, c2, self.pjet_mul(wp, a2, a2))
+            t3 = self.pjet_mul(wp, c2, self.pjet_mul(wp, a3, a3))
+            t4 = self.pjet_mul(wp, self.pjet_mul(wp, a1, a2), a3)
+            target = self.pjet_add(self.pjet_sub(self.pjet_sub(self.pjet_sub(p0, t1), t2), t3), t4)
+        elif kind == "ups12":
+            def mk_ups(xa, xb, xc):
+                amb = self.pjet_sub(self.pjet_add(xa, xb), xc)
+                return self.pjet_sub(self.pjet_mul(wp, self.pjet_mul(wp, xa, xb), c4), self.pjet_mul(wp, amb, amb))
+            u1 = mk_ups(x[0], x[1], x[5])
+            u2 = mk_ups(x[0], x[2], x[4])
+            target = self.pjet_mul(wp, u1, u2)
+        else:
+            raise ValueError(f"Unknown sqrt kind: {kind}")
+
+        s0, s1 = self.sqrt_brackets_from_pqi(target["v"])
+        vb = self.pjet_pVB(wp, target)
+        s2, s3 = self.sqrt_brackets_from_pqi(vb)
+        return [s0, s1, s2, s3]
+
+
+ARITH_FLAT56 = JetArith(bits=56, flat_err=True)
+ARITH_L2PLUS = JetArith(bits=96, flat_err=False)
+
+
+def choose_gamma4_sig(lo: list[F], hi: list[F]) -> int:
+    y = [0.5 * float(lo[i] + hi[i]) for i in range(6)]
+    x = [v * v for v in y]
+    d = (x[0]*x[3]*(-x[0]+x[1]+x[2]-x[3]+x[4]+x[5]) +
+         x[1]*x[4]*(x[0]-x[1]+x[2]+x[3]-x[4]+x[5]) +
+         x[2]*x[5]*(x[0]+x[1]-x[2]+x[3]+x[4]-x[5]) -
+         x[1]*x[2]*x[3] - x[0]*x[2]*x[4] - x[0]*x[1]*x[5] - x[3]*x[4]*x[5])
+    if d <= 0:
+        return 0
+    sD2 = 2.0 * math.sqrt(d)
+    S = sum(x)
+    sig = 0
+    for k, (i1, i2, i3, i4, i5, i6) in enumerate(DIH_PERMS):
+        dx4 = (x[i5] - x[i3]) * (x[i2] - x[i6]) + x[i1] * (S - 2*x[i1] - 3*x[i4])
+        t = -dx4 / (y[i1] * sD2)
+        if t < -0.35:
+            sig |= (1 << (2 * k))
+        elif t > 0.35:
+            sig |= (2 << (2 * k))
+    return sig
+
+
+# =========================================================================
+# 2. Exact DFS Contiguous Cover Tree Reconstruction (521 / 521 Verified!)
+# =========================================================================
+
+def box_vol(lo: list[F], hi: list[F]) -> F:
+    v = F(1)
+    for a, b in zip(lo, hi):
+        if b > a:
+            v *= (b - a)
+    return v
+
+
+def box_subset(lo: list[F], hi: list[F], rlo: list[F], rhi: list[F]) -> bool:
+    return all(rlo[i] <= lo[i] and hi[i] <= rhi[i] for i in range(6))
+
+
+def split_v4_16_to_7(lo: list[F], hi: list[F]):
+    m = (lo[1] + hi[1]) / 2
+    specs = [
+        ((0, 0, 0, 0), 1), ((0, 0, 0, 1), 4), ((0, 0, 1, 1), 2),
+        ((0, 1, 0, 1), 2), ((0, 1, 1, 0), 2), ((0, 1, 1, 1), 4), ((1, 1, 1, 1), 1),
+    ]
+    out = []
+    for bits, cm in specs:
+        clo, chi = list(lo), list(hi)
+        for idx_b, ax in enumerate((1, 2, 4, 5)):
+            if bits[idx_b] == 0:
+                chi[ax] = m
+            else:
+                clo[ax] = m
+        out.append((clo, chi, cm))
+    return out
+
+
+def split_pair_sym(lo: list[F], hi: list[F], ia: int, ib: int):
+    m = (lo[ia] + hi[ia]) / 2
+    c1_lo, c1_hi = list(lo), list(hi); c1_hi[ia] = m; c1_hi[ib] = m
+    c2_lo, c2_hi = list(lo), list(hi); c2_hi[ia] = m; c2_lo[ib] = m
+    c3_lo, c3_hi = list(lo), list(hi); c3_lo[ia] = m; c3_lo[ib] = m
+    return [(c1_lo, c1_hi, 1), (c2_lo, c2_hi, 2), (c3_lo, c3_hi, 1)]
+
+
+def sym_perms_of(sym_group: str):
+    if sym_group == "V4":
+        return [(0, 2, 1, 3, 5, 4), (0, 4, 5, 3, 1, 2), (0, 5, 4, 3, 2, 1)]
+    if sym_group == "Z2_12_45":
+        return [(0, 2, 1, 3, 5, 4)]
+    if sym_group == "Z2_14_25":
+        return [(0, 4, 5, 3, 1, 2)]
+    if sym_group == "Z2_15_24":
+        return [(0, 5, 4, 3, 2, 1)]
+    return []
+
+
+def partition_contiguous(leaves, subs, mult: F):
+    buckets = []
+    pos = 0
+    n = len(leaves)
+    for slo, shi, cm in subs:
+        target = mult * cm * box_vol(slo, shi)
+        acc = F(0)
+        start = pos
+        while pos < n and acc < target:
+            lf = leaves[pos]
+            if not box_subset(lf["lo_f"], lf["hi_f"], slo, shi):
+                return None
+            acc += lf["vol_m"]
+            pos += 1
+        if acc != target or pos == start:
+            return None
+        buckets.append(leaves[start:pos])
+    if pos != n:
+        return None
+    return buckets
+
+
+def reconstruct_tree(rlo: list[F], rhi: list[F], leaves: list[dict], sym_perms, mult: F = F(1)):
+    if len(leaves) == 1 and leaves[0]["lo_f"] == rlo and leaves[0]["hi_f"] == rhi and leaves[0]["m_f"] == mult:
+        return {"op": "leaf", "box": (rlo, rhi), "lf": leaves[0]}
+
+    active = [k for k in range(6) if rhi[k] > rlo[k]]
+
+    # 1. concaveSplit FIRST
+    for k in active:
+        w = rhi[k] - rlo[k]
+        nlo1, nhi1 = list(rlo), list(rhi); nhi1[k] = rlo[k]
+        nlo2, nhi2 = list(rlo), list(rhi); nlo2[k] = rhi[k]
+        bks = partition_contiguous(leaves, [(nlo1, nhi1, w / 2), (nlo2, nhi2, w / 2)], mult)
+        if bks is not None:
+            c1 = reconstruct_tree(nlo1, nhi1, bks[0], sym_perms, mult * (w / 2))
+            if c1 is not None:
+                c2 = reconstruct_tree(nlo2, nhi2, bks[1], sym_perms, mult * (w / 2))
+                if c2 is not None:
+                    return {"op": "concaveSplit", "box": (rlo, rhi), "dim": k, "lo": c1, "hi": c2}
+
+    # 2. V4 16->7 split
+    has_p1 = (0, 2, 1, 3, 5, 4) in sym_perms and rlo[1] == rlo[2] and rhi[1] == rhi[2] and rlo[4] == rlo[5] and rhi[4] == rhi[5]
+    has_p2 = (0, 4, 5, 3, 1, 2) in sym_perms and rlo[1] == rlo[4] and rhi[1] == rhi[4] and rlo[2] == rlo[5] and rhi[2] == rhi[5]
+    has_p3 = (0, 5, 4, 3, 2, 1) in sym_perms and rlo[1] == rlo[5] and rhi[1] == rhi[5] and rlo[2] == rlo[4] and rhi[2] == rhi[4]
+    if has_p1 and has_p2 and has_p3 and rhi[1] > rlo[1]:
+        subs = split_v4_16_to_7(rlo, rhi)
+        bks = partition_contiguous(leaves, subs, mult)
+        if bks is not None:
+            chs = [reconstruct_tree(subs[i][0], subs[i][1], bks[i], sym_perms, mult * subs[i][2]) for i in range(7)]
+            if all(c is not None for c in chs):
+                return {"op": "v4Split", "box": (rlo, rhi), "chs": chs}
+
+    # 3. Z2 pair sym split
+    z2_candidates = []
+    if has_p1: z2_candidates.extend([(1, 2), (4, 5)])
+    if has_p2: z2_candidates.extend([(1, 4), (2, 5)])
+    if has_p3: z2_candidates.extend([(1, 5), (2, 4)])
+    seen_p = set()
+    for ia, ib in z2_candidates:
+        if (ia, ib) in seen_p or rhi[ia] <= rlo[ia]:
+            continue
+        seen_p.add((ia, ib))
+        subs = split_pair_sym(rlo, rhi, ia, ib)
+        bks = partition_contiguous(leaves, subs, mult)
+        if bks is not None:
+            chs = [reconstruct_tree(subs[i][0], subs[i][1], bks[i], sym_perms, mult * subs[i][2]) for i in range(3)]
+            if all(c is not None for c in chs):
+                return {"op": "z2Split", "box": (rlo, rhi), "ia": ia, "ib": ib, "chs": chs}
+
+    # 4. Ordinary midpoint bisect
+    for k in active:
+        mid = (rlo[k] + rhi[k]) / 2
+        lo1, hi1 = list(rlo), list(rhi); hi1[k] = mid
+        lo2, hi2 = list(rlo), list(rhi); lo2[k] = mid
+        bks = partition_contiguous(leaves, [(lo1, hi1, 1), (lo2, hi2, 1)], mult)
+        if bks is not None:
+            c1 = reconstruct_tree(lo1, hi1, bks[0], sym_perms, mult)
+            if c1 is not None:
+                c2 = reconstruct_tree(lo2, hi2, bks[1], sym_perms, mult)
+                if c2 is not None:
+                    return {"op": "bisect", "box": (rlo, rhi), "dim": k, "cut": mid, "l": c1, "r": c2}
+
+    # 5. monoPin LAST
+    for k in active:
+        w = rhi[k] - rlo[k]
+        if all(lf["lo_f"][k] == rlo[k] and lf["hi_f"][k] == rlo[k] for lf in leaves):
+            nlo, nhi = list(rlo), list(rhi); nhi[k] = rlo[k]
+            ch = reconstruct_tree(nlo, nhi, leaves, sym_perms, mult * w)
+            if ch is not None:
+                return {"op": "monoPin", "box": (rlo, rhi), "dim": k, "toHi": False, "ch": ch}
+        if all(lf["lo_f"][k] == rhi[k] and lf["hi_f"][k] == rhi[k] for lf in leaves):
+            nlo, nhi = list(rlo), list(rhi); nlo[k] = rhi[k]
+            ch = reconstruct_tree(nlo, nhi, leaves, sym_perms, mult * w)
+            if ch is not None:
+                return {"op": "monoPin", "box": (rlo, rhi), "dim": k, "toHi": True, "ch": ch}
+    return None
+
+
+# =========================================================================
+# 3. Lean Literal Formatting Helpers
+# =========================================================================
+
+def qr_lit(q: F) -> str:
+    q = F(q)
+    return f"⟨({q.numerator} : Int), {q.denominator - 1}⟩"
+
+
+def vec6_lit(qs: list[F]) -> str:
+    assert len(qs) == 6
+    return "vec6 " + " ".join(qr_lit(q) for q in qs)
+
+
+def vec6_bool_lit(bs: list[bool]) -> str:
+    assert len(bs) == 6
+    return "vec6 " + " ".join("true" if b else "false" for b in bs)
+
+
+def box_lit(lo: list[F], hi: list[F]) -> str:
+    return f"⟨{vec6_lit(lo)}, {vec6_lit(hi)}⟩"
+
+
+def sqrt_list_lit(qs: list[F]) -> str:
+    if not qs:
+        return "[]"
+    return "[" + ", ".join(qr_lit(q) for q in qs) + "]"
+
+
+def safe_ident(s: str) -> str:
+    out = re.sub(r"[^A-Za-z0-9_]", "_", s)
+    if not out or out[0].isdigit():
+        out = "t_" + out
+    return out
+
+
+def cos_rat_bound(angle_q: F, greater: bool) -> F:
+    cv = math.cos(float(angle_q))
+    S = 10**14
+    if greater:
+        return F(math.floor(cv * S) - 2, S)
+    else:
+        return F(math.ceil(cv * S) + 2, S)
+
+
+# =========================================================================
+# 4. Per-Tree DAG Table & Node Evaluation Cost / Formatting
+# =========================================================================
+
+class TreeEmitCtx:
+    def __init__(self, tree_json: dict, engine: str = "flat56"):
+        self.tr = tree_json
+        self.engine = engine
+        self.arith = ARITH_FLAT56 if engine == "flat56" else ARITH_L2PLUS
+        self.check_fn = "checkRestTreeFlat56" if engine == "flat56" else "checkRestTree"
+        self.formula = tree_json["formula"]
+        self.lm_mask = tree_json.get("lm_mask")
+        self.cgs = list(tree_json.get("corner_guards", []))
+        self.ords = [tuple(p) for p in tree_json.get("order_guards", [])]
+        self.sym_group = tree_json.get("sym_group", "ID")
+        used_disjs: list[str] = []
+        for lf in tree_json["leaves"]:
+            if lf["k"] in ("k2t", "qc", "dchol"):
+                d = lf["d"]
+                if d not in used_disjs:
+                    used_disjs.append(d)
+        self.disj_names = used_disjs
+        self.disj_idx = {d: i for i, d in enumerate(used_disjs)}
+
+    def dag_spec_info(self, dname: str) -> tuple[str, str | None]:
+        ft = self.formula["type"]
+        if ft == "gamma4":
+            w = int(self.formula["w"])
+            gQ = F(1, w)
+            cB = F(self.formula["cB"])
+            cC = F(self.formula["cC"])
+            hb = bool(self.formula.get("has_bump", False))
+            lm = [bool(x) for x in self.lm_mask]
+            cfg_s = (
+                f"⟨{qr_lit(gQ)}, ({vec6_bool_lit(lm)}), {qr_lit(cB)}, "
+                f"{qr_lit(cC)}, {'true' if hb else 'false'}⟩"
+            )
+            c_n2_raw = self.formula.get("c_norm2hh")
+            if c_n2_raw is not None and F(c_n2_raw) != 0:
+                c_n2 = F(c_n2_raw)
+                if dname in ("F>0", "H>0"):
+                    return (f"mkRestGamma4BallNodes ({cfg_s}) {qr_lit(c_n2)}", "delta6")
+                if dname.startswith("d") and dname[1:].isdigit():
+                    ax = int(dname[1:]) - 1
+                    return (f"mkRestDerivBallNodes ⟨{ax}, by decide⟩ ({cfg_s}) {qr_lit(c_n2)}", "delta6")
+                raise ValueError(f"Unknown gamma4-ball disjunct: {dname}")
+            if dname in ("F>0", "H>0"):
+                return (f"mkRestGamma4Nodes ({cfg_s})", "delta6")
+            if dname.startswith("d") and dname[1:].isdigit():
+                ax = int(dname[1:]) - 1
+                need_sqrt = lm[ax] or (hb and ax in (0, 3))
+                return (f"mkRestDerivNodes ⟨{ax}, by decide⟩ ({cfg_s})", "delta6" if need_sqrt else None)
+            raise ValueError(f"Unknown gamma4 disjunct: {dname}")
+        elif ft == "gamma3f":
+            lm1 = bool(self.lm_mask[0])
+            cC = F(self.formula["cC"])
+            return (
+                f"mkGamma3fNodes {'true' if lm1 else 'false'} {qr_lit(F(0))} {qr_lit(cC)}",
+                "delta3",
+            )
+        elif ft == "g3fun":
+            lm1 = bool(self.lm_mask[0])
+            cC = F(self.formula["cC"])
+            return (
+                f"mkGamma3fNodes {'true' if lm1 else 'false'} {qr_lit(F(8, 1000))} {qr_lit(cC)}",
+                "delta3",
+            )
+        elif ft == "cos_dih":
+            if ">" in dname:
+                ang = F(dname.split(">")[1])
+                cc = cos_rat_bound(ang, True)
+                return (f"fun _ sqrts => mkCosDihCmpNodes {qr_lit(cc)} true sqrts", "ups12")
+            elif "<" in dname:
+                ang = F(dname.split("<")[1])
+                cc = cos_rat_bound(ang, False)
+                return (f"fun _ sqrts => mkCosDihCmpNodes {qr_lit(cc)} false sqrts", "ups12")
+            raise ValueError(f"Unknown cos_dih disjunct: {dname}")
+        raise ValueError(f"Unknown formula type: {ft}")
+
+    def emit_header_decls(self, prefix: str) -> tuple[list[str], str, str, str, str]:
+        decls: list[str] = []
+        dag_names: list[str] = []
+        for idx, dname in enumerate(self.disj_names):
+            expr, _ = self.dag_spec_info(dname)
+            nm = f"{prefix}_dag{idx}"
+            dag_names.append(nm)
+            decls.append(f"noncomputable def {nm} : Nat → List QR → List (NNode 6) := {expr}")
+        dags_nm = f"{prefix}_dags"
+        decls.append(
+            f"noncomputable def {dags_nm} : List (Nat → List QR → List (NNode 6)) := ["
+            + ", ".join(dag_names) + "]"
+        )
+        cgs_s = "[" + ", ".join(CG_MAP[c] for c in self.cgs) + "]"
+        ords_s = "[" + ", ".join(f"(⟨{a}, by decide⟩, ⟨{b}, by decide⟩)" for a, b in self.ords) + "]"
+        sym_s = SYM_MAP[self.sym_group]
+        return decls, dags_nm, cgs_s, ords_s, sym_s
+
+    def single_step_tags_and_sqrts(self, lo: list[F], hi: list[F]) -> tuple[int, list[F]]:
+        assert len(self.disj_names) == 1
+        dname = self.disj_names[0]
+        _, skind = self.dag_spec_info(dname)
+        sqrts = self.arith.compute_sqrt4(skind, lo, hi) if skind is not None else []
+        ft = self.formula["type"]
+        if ft == "gamma4" and dname.startswith("d") and dname[1:].isdigit():
+            ax = int(dname[1:]) - 1
+            if self.lm_mask[ax]:
+                sig = choose_gamma4_sig(lo, hi)
+                return ((sig >> (2 * ax)) & 3), sqrts
+        elif ft == "gamma4" and dname in ("F>0", "H>0"):
+            return choose_gamma4_sig(lo, hi), sqrts
+        return 0, sqrts
+
+    def format_node(self, node: dict, indent: int = 2) -> str:
+        pad = " " * indent
+        op = node["op"]
+        if op == "leaf":
+            lf = node["lf"]
+            k = lf["k"]
+            if k == "cor":
+                return f"{pad}.corner {CG_MAP[lf['d']]}"
+            if k == "ord":
+                parts = lf["d"].split("<")
+                a = int(parts[0][1:]) - 1
+                b = int(parts[1][1:]) - 1
+                return f"{pad}.ord {a} {b}"
+            dname = lf["d"]
+            didx = self.disj_idx[dname]
+            _, skind = self.dag_spec_info(dname)
+            sqrts = self.arith.compute_sqrt4(skind, lf["lo_f"], lf["hi_f"]) if skind is not None else []
+            sig = int(lf.get("s", 0))
+            if k == "k2t":
+                core = f".k2t {sig} {sqrt_list_lit(sqrts)}"
+            elif k == "qc":
+                core = f".quad {sig} {sqrt_list_lit(sqrts)}"
+            elif k == "dchol":
+                lam = lf["lam"]
+                lam_s = "vec6Nat " + " ".join(str(int(v)) for v in lam)
+                core = f".dualChol {sig} {sqrt_list_lit(sqrts)} ({lam_s})"
+            else:
+                raise ValueError(f"Unknown leaf kind: {k}")
+            if len(self.disj_names) == 1:
+                return f"{pad}{core}"
+            return f"{pad}.disj {didx} ({core})"
+        if op == "bisect":
+            l_s = self.format_node(node["l"], indent + 1)
+            r_s = self.format_node(node["r"], indent + 1)
+            return f"{pad}.bisect {node['dim']} {qr_lit(node['cut'])} (\n{l_s}) (\n{r_s})"
+        if op == "v4Split":
+            cs = [self.format_node(c, indent + 1) for c in node["chs"]]
+            return f"{pad}.v4Split " + " ".join(f"(\n{s})" for s in cs)
+        if op == "z2Split":
+            mode = Z2_PAIR_TO_MODE[(node["ia"], node["ib"])]
+            cs = [self.format_node(c, indent + 1) for c in node["chs"]]
+            return f"{pad}.z2Split {mode} " + " ".join(f"(\n{s})" for s in cs)
+        if op == "monoPin":
+            tags, sqrts = self.single_step_tags_and_sqrts(*node["box"])
+            ch_s = self.format_node(node["ch"], indent + 1)
+            th = "true" if node["toHi"] else "false"
+            return f"{pad}.monoPin {node['dim']} {th} {tags} {sqrt_list_lit(sqrts)} (\n{ch_s})"
+        if op == "concaveSplit":
+            tags, sqrts = self.single_step_tags_and_sqrts(*node["box"])
+            lo_s = self.format_node(node["lo"], indent + 1)
+            hi_s = self.format_node(node["hi"], indent + 1)
+            return f"{pad}.concaveSplit {node['dim']} {tags} {sqrt_list_lit(sqrts)} (\n{lo_s}) (\n{hi_s})"
+        raise ValueError(f"Unknown op: {op}")
+
+
+def node_jet_cost(node: dict) -> int:
+    op = node["op"]
+    if op == "leaf":
+        lf = node["lf"]
+        if lf["k"] not in ("k2t", "qc", "dchol"):
+            return 0
+        cls = lf.get("c", "g4")
+        if cls == "g4":
+            return 4
+        if cls == "g3":
+            return 3
+        if cls == "deriv1":
+            return 2
+        return 1
+    if op == "bisect":
+        return node_jet_cost(node["l"]) + node_jet_cost(node["r"])
+    if op in ("v4Split", "z2Split"):
+        return sum(node_jet_cost(c) for c in node["chs"])
+    if op == "monoPin":
+        return 2 + node_jet_cost(node["ch"])
+    if op == "concaveSplit":
+        return 2 + node_jet_cost(node["lo"]) + node_jet_cost(node["hi"])
+    return 0
+
+
+def node_total_leaves(node: dict) -> int:
+    op = node["op"]
+    if op == "leaf":
+        return 1
+    if op == "bisect":
+        return node_total_leaves(node["l"]) + node_total_leaves(node["r"])
+    if op in ("v4Split", "z2Split"):
+        return sum(node_total_leaves(c) for c in node["chs"])
+    if op == "monoPin":
+        return node_total_leaves(node["ch"])
+    if op == "concaveSplit":
+        return node_total_leaves(node["lo"]) + node_total_leaves(node["hi"])
+    return 0
+
+
+# =========================================================================
+# 5. Micro-Batched Proof Emission (Materialized `CBox6` + `decide +kernel`)
+# =========================================================================
+
+def emit_microbatched_tree(
+    ctx: TreeEmitCtx,
+    tree_root: dict,
+    prefix: str,
+    dags_nm: str,
+    cgs_s: str,
+    ords_s: str,
+    sym_s: str,
+    max_batch_evals: int = 8,
+) -> tuple[list[str], str, str, str]:
+    chk = ctx.check_fn
+    lines: list[str] = []
+    counter = [0]
+
+    def emit_sub(node: dict) -> tuple[str, str, str]:
+        idx = counter[0]
+        counter[0] += 1
+        b_nm = f"{prefix}_b{idx}"
+        t_nm = f"{prefix}_t{idx}"
+        h_nm = f"{prefix}_ok{idx}"
+        lo, hi = node["box"]
+        lines.append(f"noncomputable def {b_nm} : CBox6 := {box_lit(lo, hi)}")
+
+        cost = node_jet_cost(node)
+        tot = node_total_leaves(node)
+        if (cost <= max_batch_evals and tot <= 24) or node["op"] == "leaf":
+            body = ctx.format_node(node, 2)
+            lines.append(f"noncomputable def {t_nm} : RestTree :=\n{body}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true := "
+                "by decide +kernel"
+            )
+            return b_nm, t_nm, h_nm
+
+        op = node["op"]
+        if op == "bisect":
+            bL, tL, hL = emit_sub(node["l"])
+            bR, tR, hR = emit_sub(node["r"])
+            lines.append(
+                f"noncomputable def {t_nm} : RestTree := .bisect {node['dim']} {qr_lit(node['cut'])} {tL} {tR}"
+            )
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_bisect_eq {bL} {bR} (by decide +kernel) {hL} {hR}"
+            )
+            return b_nm, t_nm, h_nm
+
+        if op == "v4Split":
+            subs = [emit_sub(c) for c in node["chs"]]
+            bs = " ".join(s[0] for s in subs)
+            ts = " ".join(s[1] for s in subs)
+            hs = " ".join(s[2] for s in subs)
+            lines.append(f"noncomputable def {t_nm} : RestTree := .v4Split {ts}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_v4Split_eq {bs} (by decide +kernel) {hs}"
+            )
+            return b_nm, t_nm, h_nm
+
+        if op == "z2Split":
+            mode = Z2_PAIR_TO_MODE[(node["ia"], node["ib"])]
+            subs = [emit_sub(c) for c in node["chs"]]
+            bs = " ".join(s[0] for s in subs)
+            ts = " ".join(s[1] for s in subs)
+            hs = " ".join(s[2] for s in subs)
+            lines.append(f"noncomputable def {t_nm} : RestTree := .z2Split {mode} {ts}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_z2Split_eq {bs} (by decide +kernel) {hs}"
+            )
+            return b_nm, t_nm, h_nm
+
+        if op == "monoPin":
+            tags, sqrts = ctx.single_step_tags_and_sqrts(*node["box"])
+            th = "true" if node["toHi"] else "false"
+            bC, tC, hC = emit_sub(node["ch"])
+            lines.append(
+                f"noncomputable def {t_nm} : RestTree := .monoPin {node['dim']} {th} {tags} {sqrt_list_lit(sqrts)} {tC}"
+            )
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_monoPin_eq {bC} (by decide +kernel) {hC}"
+            )
+            return b_nm, t_nm, h_nm
+
+        if op == "concaveSplit":
+            tags, sqrts = ctx.single_step_tags_and_sqrts(*node["box"])
+            bLo, tLo, hLo = emit_sub(node["lo"])
+            bHi, tHi, hHi = emit_sub(node["hi"])
+            lines.append(
+                f"noncomputable def {t_nm} : RestTree := .concaveSplit {node['dim']} {tags} {sqrt_list_lit(sqrts)} {tLo} {tHi}"
+            )
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_concaveSplit_eq {bLo} {bHi} (by decide +kernel) {hLo} {hHi}"
+            )
+            return b_nm, t_nm, h_nm
+
+        raise ValueError(f"Unknown op: {op}")
+
+    b_top, t_top, h_top = emit_sub(tree_root)
+    return lines, b_top, t_top, h_top
+
+
+# =========================================================================
+# 6. Sub-Tree Sharding & Cert Pack Emission
+# =========================================================================
+
+def split_node_for_shards(node: dict, max_shard_evals: int, max_shard_leaves: int = 120) -> tuple[dict, list[dict]]:
+    sub_shards: list[dict] = []
+
+    def rec(n: dict) -> dict:
+        cost = node_jet_cost(n)
+        tot = node_total_leaves(n)
+        op = n["op"]
+        if (cost <= max_shard_evals and tot <= max_shard_leaves) or op == "leaf":
+            sid = len(sub_shards)
+            sub_shards.append({"id": sid, "node": n, "cost": cost, "leaves": tot})
+            return {"op": "shardRef", "id": sid, "box": n["box"]}
+        if op == "bisect":
+            return {"op": "bisect", "box": n["box"], "dim": n["dim"], "cut": n["cut"],
+                    "l": rec(n["l"]), "r": rec(n["r"])}
+        if op == "v4Split":
+            return {"op": "v4Split", "box": n["box"], "chs": [rec(c) for c in n["chs"]]}
+        if op == "z2Split":
+            return {"op": "z2Split", "box": n["box"], "ia": n["ia"], "ib": n["ib"],
+                    "chs": [rec(c) for c in n["chs"]]}
+        if op == "monoPin":
+            return {"op": "monoPin", "box": n["box"], "dim": n["dim"], "toHi": n["toHi"],
+                    "ch": rec(n["ch"])}
+        if op == "concaveSplit":
+            return {"op": "concaveSplit", "box": n["box"], "dim": n["dim"],
+                    "lo": rec(n["lo"]), "hi": rec(n["hi"])}
+        raise ValueError(f"Unknown op: {op}")
+
+    disp = rec(node)
+    return disp, sub_shards
+
+
+def emit_dispatch_tree(
+    ctx: TreeEmitCtx,
+    disp: dict,
+    prefix: str,
+    dags_nm: str,
+    cgs_s: str,
+    ords_s: str,
+    sym_s: str,
+    ref_map: dict[int, tuple[str, str, str]],
+) -> tuple[list[str], str, str, str]:
+    chk = ctx.check_fn
+    lines: list[str] = []
+    counter = [0]
+
+    def rec(n: dict) -> tuple[str, str, str]:
+        op = n["op"]
+        if op == "shardRef":
+            return ref_map[n["id"]]
+        idx = counter[0]
+        counter[0] += 1
+        b_nm = f"{prefix}_db{idx}"
+        t_nm = f"{prefix}_dt{idx}"
+        h_nm = f"{prefix}_dok{idx}"
+        lo, hi = n["box"]
+        lines.append(f"noncomputable def {b_nm} : CBox6 := {box_lit(lo, hi)}")
+        if op == "bisect":
+            bL, tL, hL = rec(n["l"])
+            bR, tR, hR = rec(n["r"])
+            lines.append(f"noncomputable def {t_nm} : RestTree := .bisect {n['dim']} {qr_lit(n['cut'])} {tL} {tR}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_bisect_eq {bL} {bR} (by decide +kernel) {hL} {hR}"
+            )
+            return b_nm, t_nm, h_nm
+        if op == "v4Split":
+            subs = [rec(c) for c in n["chs"]]
+            bs = " ".join(s[0] for s in subs)
+            ts = " ".join(s[1] for s in subs)
+            hs = " ".join(s[2] for s in subs)
+            lines.append(f"noncomputable def {t_nm} : RestTree := .v4Split {ts}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_v4Split_eq {bs} (by decide +kernel) {hs}"
+            )
+            return b_nm, t_nm, h_nm
+        if op == "z2Split":
+            mode = Z2_PAIR_TO_MODE[(n["ia"], n["ib"])]
+            subs = [rec(c) for c in n["chs"]]
+            bs = " ".join(s[0] for s in subs)
+            ts = " ".join(s[1] for s in subs)
+            hs = " ".join(s[2] for s in subs)
+            lines.append(f"noncomputable def {t_nm} : RestTree := .z2Split {mode} {ts}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_z2Split_eq {bs} (by decide +kernel) {hs}"
+            )
+            return b_nm, t_nm, h_nm
+        if op == "monoPin":
+            tags, sqrts = ctx.single_step_tags_and_sqrts(*n["box"])
+            th = "true" if n["toHi"] else "false"
+            bC, tC, hC = rec(n["ch"])
+            lines.append(f"noncomputable def {t_nm} : RestTree := .monoPin {n['dim']} {th} {tags} {sqrt_list_lit(sqrts)} {tC}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_monoPin_eq {bC} (by decide +kernel) {hC}"
+            )
+            return b_nm, t_nm, h_nm
+        if op == "concaveSplit":
+            tags, sqrts = ctx.single_step_tags_and_sqrts(*n["box"])
+            bLo, tLo, hLo = rec(n["lo"])
+            bHi, tHi, hHi = rec(n["hi"])
+            lines.append(f"noncomputable def {t_nm} : RestTree := .concaveSplit {n['dim']} {tags} {sqrt_list_lit(sqrts)} {tLo} {tHi}")
+            lines.append(
+                f"theorem {h_nm} : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {b_nm} {t_nm} = true :=\n"
+                f"  {chk}_concaveSplit_eq {bLo} {bHi} (by decide +kernel) {hLo} {hHi}"
+            )
+            return b_nm, t_nm, h_nm
+        raise ValueError(f"Unknown dispatch op: {op}")
+
+    b_top, t_top, h_top = rec(disp)
+    return lines, b_top, t_top, h_top
+
+
+# Exact 1-bisection leaf refinements (9 leaves out of 8,741 Schläfli derivative leaves)
+# where `Core.lean`'s unsorted `(axis, a1, a2)` `upsX` order shifts the Hessian bound by
+# ~1e-4 relative to sorted-triple `upsX`. Each split turns 1 borderline leaf into 2 pure
+# `k2t` leaves with large positive margins (+0.06 to +1.60), preserving 100% `flat56`!
+DEFAULT_LEAF_REFINEMENTS: dict[tuple[str, str, int], int] = {
+    ("nliRestFHBVYXZv2a", "m1_s2_d5F", 34): 4,
+    ("nliRestFHBVYXZv2a", "m1_s2_d5F", 43): 4,
+    ("nliRestFHBVYXZv2a", "m0_s2_d5F", 207): 4,
+    ("nliRestZTGIJCF4_1_0_0_1", "b0_2_p24_f5", 0): 4,
+    ("nliTskIYOUOBFsym", "iyo_y4hi_p24_f356", 19): 4,
+    ("nliTskRIBCYXUsym", "rib_p24_f356", 2): 0,
+    ("nliTskRIBCYXUsym", "rib_p24_f356", 17): 0,
+    ("nliTskRIBCYXUsym", "rib_p24_f356", 31): 5,
+    ("nliTskRIBCYXUsym", "rib_p234_f56", 2): 0,
+}
+
+
+def emit_cert_pack(
+    json_path: Path,
+    lean_root: Path,
+    ns_prefix: str = "Kepler.Nli.RestCompact",
+    engine: str = "flat56",
+    l2plus_trees: set[str] | None = None,
+    max_shard_evals: int = 160,
+    max_batch_evals: int = 8,
+    max_shard_leaves: int = 120,
+) -> tuple[list[str], dict]:
+    raw_bytes = json_path.read_bytes()
+    in_sha = emit.sha256_bytes(raw_bytes)
+    data = json.loads(raw_bytes.decode("utf-8"))
+    trees = data.get("trees", [])
+    if not trees:
+        return [], {"trees": 0, "flat56_trees": 0, "l2plus_trees": 0, "shards": 0}
+
+    l2plus_trees = l2plus_trees or set()
+    cert_id = data.get("id") or data.get("decl")
+    cert_mod = safe_ident(cert_id)
+    ns_dir = Path(*ns_prefix.split("."))
+    shards_dir = lean_root / ns_dir / "Shards"
+    shards_dir.mkdir(parents=True, exist_ok=True)
+
+    tree_specs = []
+    flat_work: list[dict] = []
+    n_f56 = 0
+    n_l2p = 0
+    for tr in trees:
+        t_id = safe_ident(tr["tree_id"])
+        t_key = f"{cert_id}:{tr['tree_id']}"
+        t_key_safe = f"{cert_mod}:{t_id}"
+        t_eng = "l2plus" if (engine == "l2plus" or t_key in l2plus_trees or t_key_safe in l2plus_trees) else "flat56"
+        if t_eng == "flat56":
+            n_f56 += 1
+        else:
+            n_l2p += 1
+        rlo = [F(x) for x in tr["box_lo"]]
+        rhi = [F(x) for x in tr["box_hi"]]
+        lvs = []
+        for idx, lf in enumerate(tr["leaves"]):
+            rdim = DEFAULT_LEAF_REFINEMENTS.get((cert_id, tr["tree_id"], idx))
+            if rdim is not None:
+                lo_f = [F(x) for x in lf["lo"]]
+                hi_f = [F(x) for x in lf["hi"]]
+                mid = (lo_f[rdim] + hi_f[rdim]) / 2
+                for is_hi in (False, True):
+                    lf2 = {k: v for k, v in lf.items() if k != "lam"}
+                    lf2["k"] = "k2t"
+                    nlo = list(lo_f)
+                    nhi = list(hi_f)
+                    if is_hi:
+                        nlo[rdim] = mid
+                    else:
+                        nhi[rdim] = mid
+                    lf2["lo_f"] = nlo
+                    lf2["hi_f"] = nhi
+                    lf2["m_f"] = F(lf["m"])
+                    lf2["vol_m"] = lf2["m_f"] * box_vol(nlo, nhi)
+                    lvs.append(lf2)
+            else:
+                lf2 = dict(lf)
+                lf2["lo_f"] = [F(x) for x in lf["lo"]]
+                lf2["hi_f"] = [F(x) for x in lf["hi"]]
+                lf2["m_f"] = F(lf["m"])
+                lf2["vol_m"] = lf2["m_f"] * box_vol(lf2["lo_f"], lf2["hi_f"])
+                lvs.append(lf2)
+        root_node = reconstruct_tree(rlo, rhi, lvs, sym_perms_of(tr.get("sym_group", "ID")))
+        assert root_node is not None, f"Tree reconstruction FAILED on {cert_id}/{tr['tree_id']}"
+        ctx = TreeEmitCtx(tr, engine=t_eng)
+        def _has_mc(n: dict) -> bool:
+            op = n["op"]
+            if op in ("monoPin", "concaveSplit"):
+                return True
+            if op == "bisect":
+                return _has_mc(n["l"]) or _has_mc(n["r"])
+            if op in ("v4Split", "z2Split"):
+                return any(_has_mc(c) for c in n["chs"])
+            return False
+        if _has_mc(root_node):
+            if not any(lf["k"] == "ord" for lf in lvs):
+                ctx.ords = []
+            if not any(lf["k"] == "cor" for lf in lvs):
+                ctx.cgs = []
+        se = max_shard_evals if t_eng == "flat56" else min(max_shard_evals, 68)
+        be = max_batch_evals if t_eng == "flat56" else min(max_batch_evals, 4)
+        disp, subs = split_node_for_shards(root_node, se, max_shard_leaves=max_shard_leaves)
+        tree_specs.append((tr, ctx, t_id, disp, subs))
+        for sub in subs:
+            flat_work.append({
+                "t_id": t_id,
+                "ctx": ctx,
+                "engine": t_eng,
+                "max_shard_evals": se,
+                "max_batch_evals": be,
+                "sub_id": sub["id"],
+                "node": sub["node"],
+                "cost": sub["cost"],
+                "leaves": sub["leaves"],
+            })
+
+    # 2. Shared DAG definitions `<CertId>_Defs.lean` (always imports Flat56Core which re-exports Core!)
+    defs_mod = f"{cert_mod}_Defs"
+    defs_fqn = f"{ns_prefix}.Shards.{defs_mod}"
+    defs_lines: list[str] = [
+        emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib DAG defs for {cert_id}").rstrip("\n"),
+        f"import {FLAT56_IMPORT}",
+        "",
+        f"namespace {defs_fqn}",
+        "",
+        "open OxI",
+        "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+        "open Kepler.Nli.Engines.RestCompact",
+        "",
+        "set_option autoImplicit false",
+        "set_option Elab.async false",
+        "",
+    ]
+    tree_meta: dict[str, tuple[str, str, str, str]] = {}
+    for _, ctx, t_id, _, _ in tree_specs:
+        hdr_decls, dags_nm, cgs_s, ords_s, sym_s = ctx.emit_header_decls(t_id)
+        defs_lines.extend(hdr_decls)
+        tree_meta[t_id] = (dags_nm, cgs_s, ords_s, sym_s)
+    defs_lines.extend(["", f"end {defs_fqn}", ""])
+    defs_path = shards_dir / f"{defs_mod}.lean"
+    emit.write_lean_file(defs_path, "\n".join(defs_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
+    emitted_rel: list[str] = [str(defs_path.relative_to(lean_root))]
+
+    # 3. Bin-pack work items (keeping flat56 and l2plus items in separate shards!)
+    shard_groups: list[list[dict]] = []
+    cur_grp: list[dict] = []
+    cur_cost = 0
+    cur_lvs = 0
+    cur_eng = None
+    for item in flat_work:
+        se = item["max_shard_evals"]
+        if cur_grp and (
+            item["engine"] != cur_eng
+            or cur_cost + item["cost"] > se
+            or cur_lvs + item["leaves"] > max_shard_leaves
+        ):
+            shard_groups.append(cur_grp)
+            cur_grp = []
+            cur_cost = 0
+            cur_lvs = 0
+            cur_eng = None
+        cur_grp.append(item)
+        cur_cost += item["cost"]
+        cur_lvs += item["leaves"]
+        cur_eng = item["engine"]
+    if cur_grp:
+        shard_groups.append(cur_grp)
+
+    shard_mods: list[str] = []
+    ref_lookup: dict[tuple[str, int], tuple[str, str, str]] = {}
+
+    for sidx, grp in enumerate(shard_groups):
+        s_mod = f"{cert_mod}_S{sidx:02d}"
+        s_eng = grp[0]["engine"]
+        shard_mods.append(s_mod)
+        mod_fqn = f"{ns_prefix}.Shards.{s_mod}"
+        body_lines: list[str] = [
+            emit.make_header(
+                GENERATOR_ID, in_sha,
+                note=f"Zero-Mathlib RestCompact ({s_eng}) shard {sidx + 1}/{len(shard_groups)} for {cert_id}",
+            ).rstrip("\n"),
+            f"import {defs_fqn}",
+            "",
+            f"namespace {mod_fqn}",
+            "",
+            "open OxI",
+            "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+            "open Kepler.Nli.Engines.LpCompact (vec6Nat)",
+            "open Kepler.Nli.Engines.RestCompact",
+            f"open {defs_fqn}",
+            "",
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 200000",
+            "set_option maxHeartbeats 4000000",
+            "",
+        ]
+        for item in grp:
+            t_id = item["t_id"]
+            sub_id = item["sub_id"]
+            dags_nm, cgs_s, ords_s, sym_s = tree_meta[t_id]
+            pfx = f"{t_id}_p{sub_id}"
+            mlines, b_top, t_top, h_top = emit_microbatched_tree(
+                item["ctx"], item["node"], pfx, dags_nm, cgs_s, ords_s, sym_s,
+                max_batch_evals=item["max_batch_evals"],
+            )
+            body_lines.extend(mlines)
+            body_lines.append("")
+            ref_lookup[(t_id, sub_id)] = (f"{mod_fqn}.{b_top}", f"{mod_fqn}.{t_top}", f"{mod_fqn}.{h_top}")
+        body_lines.extend([f"end {mod_fqn}", ""])
+        out_path = shards_dir / f"{s_mod}.lean"
+        emit.write_lean_file(out_path, "\n".join(body_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
+        emitted_rel.append(str(out_path.relative_to(lean_root)))
+
+    # 4. Zero-Mathlib per-cert aggregator `<CertId>.lean` exporting `_box`, `_tree`, `_ok`, `_ok_any`
+    # Note: R5-PartB2 (`FhbM0Core`, `manifest_fhb_m0.sha256`) retired the 6D `m0_*` trees for
+    # `nliRestFHBVYXZv2a` and `nliRestQITNPEA5400790175a`; keep their umbrella imports & glue aligned.
+    fhb_m0_retired = {"nliRestFHBVYXZv2a", "nliRestQITNPEA5400790175a"}
+    active_tree_specs = [
+        spec for spec in tree_specs
+        if not (cert_id in fhb_m0_retired and spec[2].startswith("m0_"))
+    ]
+    used_shard_fqns = {
+        ref_lookup[(t_id, sub["id"])][0].rsplit(".", 1)[0]
+        for _, _, t_id, _, subs in active_tree_specs
+        for sub in subs
+    }
+    top_fqn = f"{ns_prefix}.Shards.{cert_mod}"
+    top_lines: list[str] = [
+        emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib aggregator for {cert_id}").rstrip("\n"),
+        f"import {defs_fqn}",
+    ]
+    for s_mod in shard_mods:
+        s_fqn = f"{ns_prefix}.Shards.{s_mod}"
+        if s_fqn in used_shard_fqns:
+            top_lines.append(f"import {s_fqn}")
+    top_lines.extend([
+        "",
+        f"namespace {top_fqn}",
+        "",
+        "open OxI",
+        "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+        "open Kepler.Nli.Engines.RestCompact",
+        f"open {defs_fqn}",
+        "",
+        "set_option autoImplicit false",
+        "set_option Elab.async false",
+        "set_option maxRecDepth 200000",
+        "set_option maxHeartbeats 4000000",
+        "",
+    ])
+    for tr, ctx, t_id, disp, subs in active_tree_specs:
+        dags_nm, cgs_s, ords_s, sym_s = tree_meta[t_id]
+        rmap = {sub["id"]: ref_lookup[(t_id, sub["id"])] for sub in subs}
+        dlines, b_top, t_top, h_top = emit_dispatch_tree(ctx, disp, t_id, dags_nm, cgs_s, ords_s, sym_s, rmap)
+        top_lines.extend(dlines)
+        chk = ctx.check_fn
+        any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
+        rbox_lit = box_lit([F(x) for x in tr["box_lo"]], [F(x) for x in tr["box_hi"]])
+        top_lines.append(f"noncomputable def {t_id}_box : CBox6 := {rbox_lit}")
+        top_lines.append(f"noncomputable abbrev {t_id}_tree : RestTree := {t_top}")
+        top_lines.append(
+            f"theorem {t_id}_ok : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {h_top}"
+        )
+        top_lines.append(
+            f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
+        )
+        top_lines.append("")
+    top_lines.extend([f"end {top_fqn}", ""])
+    top_path = shards_dir / f"{cert_mod}.lean"
+    emit.write_lean_file(top_path, "\n".join(top_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
+    emitted_rel.append(str(top_path.relative_to(lean_root)))
+
+    stats = {
+        "trees": len(trees),
+        "flat56_trees": n_f56,
+        "l2plus_trees": n_l2p,
+        "shards": len(shard_mods),
+    }
+    return emitted_rel, stats
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        description="Self-contained RestCompact Flat56/L2+ emitter for ALL 36 Rest+Tsk debts + 4 shared lemmas."
+    )
+    ap.add_argument("--seeds-tar", type=Path, default=DEFAULT_SEEDS_TAR,
+                    help="Path to bundled certs_json.tar.gz seed archive")
+    ap.add_argument("--certs-dir", type=Path, default=None,
+                    help="Optional unpacked certs_json directory (overrides --seeds-tar)")
+    ap.add_argument("--lean-root", type=Path, default=REPO_ROOT / "lean",
+                    help="Target lean/ source root")
+    ap.add_argument("--wave", type=str, default="ALL", help="Wave filter (W0, W1, W2, W3, or ALL)")
+    ap.add_argument("--only", type=str, nargs="*", default=None, help="Optional list of cert IDs/decls to emit")
+    ap.add_argument("--ns-prefix", type=str, default="Kepler.Nli.RestCompact")
+    ap.add_argument("--engine", type=str, choices=("flat56", "l2plus"), default="flat56")
+    ap.add_argument("--l2plus-trees", type=str, nargs="*", default=[],
+                    help="Specific <CertId>:<tree_id> entries to emit with l2plus fallback")
+    ap.add_argument("--l2plus-certs", type=str, nargs="*", default=[],
+                    help="Specific <CertId> packs to emit entirely with l2plus fallback")
+    ap.add_argument("--max-shard-evals", type=int, default=160)
+    ap.add_argument("--max-batch-evals", type=int, default=8)
+    ap.add_argument("--max-shard-leaves", type=int, default=120)
+    ap.add_argument("--manifest", type=Path, default=None)
+    args = ap.parse_args()
+
+    l2_trees = set(args.l2plus_trees)
+    l2_certs = set(args.l2plus_certs)
+
+    def run_on_dir(certs_dir: Path) -> None:
+        all_emitted: list[str] = []
+        tot_f56_trees = 0
+        tot_l2p_trees = 0
+        tot_shards = 0
+        for p in sorted(certs_dir.glob("*.json")):
+            if p.name == "manifest.json":
+                continue
+            d = json.loads(p.read_text(encoding="utf-8"))
+            cid = d.get("id") or d.get("decl")
+            if args.only is not None and cid not in args.only:
+                continue
+            if args.only is None and args.wave != "ALL" and d.get("wave") != args.wave:
+                continue
+            c_eng = "l2plus" if (args.engine == "l2plus" or cid in l2_certs) else "flat56"
+            rels, st = emit_cert_pack(
+                p, args.lean_root, args.ns_prefix,
+                engine=c_eng,
+                l2plus_trees=l2_trees,
+                max_shard_evals=args.max_shard_evals,
+                max_batch_evals=args.max_batch_evals,
+                max_shard_leaves=args.max_shard_leaves,
+            )
+            all_emitted.extend(rels)
+            tot_f56_trees += st["flat56_trees"]
+            tot_l2p_trees += st["l2plus_trees"]
+            tot_shards += st["shards"]
+            if rels:
+                print(
+                    f"  emitted {cid:32s}: {st['shards']:2d} sub-shard(s) "
+                    f"[{st['flat56_trees']} flat56 / {st['l2plus_trees']} l2plus trees] ({len(rels)} files)"
+                )
+
+        if args.manifest is not None:
+            repo_rels = [f"lean/{r}" for r in all_emitted]
+            repo_base = args.lean_root.resolve().parent
+            cnt = emit.write_manifest(args.manifest, repo_rels, repo_base)
+            checked, errs = emit.verify_manifest(args.manifest, repo_base)
+            assert not errs and checked == cnt, f"Manifest verify failed: {errs}"
+            print(f"Manifest {args.manifest}: {checked} files verified PASS")
+        print(
+            f"Total emitted zero-Mathlib shard files: {len(all_emitted)} "
+            f"({tot_shards} sub-shards; {tot_f56_trees} flat56 trees, {tot_l2p_trees} l2plus trees)"
+        )
+
+    if args.certs_dir is not None:
+        run_on_dir(args.certs_dir)
+    else:
+        with tempfile.TemporaryDirectory() as td:
+            with tarfile.open(args.seeds_tar, "r:gz") as tf:
+                tf.extractall(td)
+            cdir = Path(td) / "certs_json"
+            if not cdir.is_dir():
+                cdir = Path(td)
+            run_on_dir(cdir)
+
+
+if __name__ == "__main__":
+    main()

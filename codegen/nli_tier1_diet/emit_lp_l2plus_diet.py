@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Zero-Mathlib L2+ Compact LP Certificate Emitter for Phase 2 Tier 1 Diet:
+  - Wave D2: `IV_OMKYNLT_3336871894` (28 L dirty_deriv)
+  - Wave D3: `T11_6762190381` (173 L), `T11_2468307358` (465 L), `T11_7881254908` (44 L)
+  - Wave D4: `LP_1611600345x` (686 L), `LP_3296257235` (1706 L), `LP_5429228381` (991 L),
+             `LP_8519146937` (194 L), `LP_4652969746_1` (88 L), `LP_4652969746_2` (85 L)
+
+Reuses `codegen/nli_lp_compact/emit_lp_l2plus.py`'s exact sharding (`<= 250` evals/shard) and
+micro-batching (`<= 8` evals/batch) with materialized `CBox6` boxes (< 600 MB peak RSS per shard).
+Every emitted shard passes `forbid_heavy_imports=True` and uses `by decide +kernel`.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from fractions import Fraction as F
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+WORK_ROOT = Path(os.environ.get("TIER1_DIET_WORK_ROOT", str(REPO_ROOT)))
+OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Tier1Diet"
+
+sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(REPO_ROOT / "codegen/nli_lp_compact"))
+
+from codegen.lib import emit  # noqa: E402
+import emit_lp_l2plus as elp  # noqa: E402
+
+GENERATOR_ID = "codegen/nli_tier1_diet/emit_lp_l2plus_diet.py"
+PKG_ROOT = "Kepler.Nli.Tier1Diet"
+TWO_H0 = F(252, 100)
+SQRT8_LO = F(2828427124, 10**9)
+
+
+def box_of(lo, hi):
+    return [(F(a), F(b)) for a, b in zip(lo, hi)]
+
+
+def emit_stage_sharded(
+    out_dir: Path,
+    ns_prefix: str,
+    stage_tag: str,
+    in_sha: str,
+    dag_decls: list[str],
+    dags_name: str,
+    box: list[tuple[F, F]],
+    sym_pairs: list[tuple[int, int]],
+    tree: dict,
+    extra_imports: list[str] | None = None,
+    extra_opens: list[str] | None = None,
+    max_evals: int = 260,
+    max_batch_evals: int = 8,
+    use_flat56: bool = True,
+    note_tag: str = "FlatJet56",
+) -> list[str]:
+    """Emit 1 or more zero-Mathlib shards + aggregator (if >1 shard) for a single L2+ stage."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cur_max = max_evals
+    while True:
+        dispatch, shards = elp.split_tree_into_shards(box, sym_pairs, tree, cur_max)
+        oversized = False
+        rendered: list[tuple[str, str]] = []
+        for sh in shards:
+            sid = sh["id"]
+            mod_leaf = f"{stage_tag}" if len(shards) == 1 else f"{stage_tag}S{sid:02d}"
+            body_lines = [
+                f"/-! ### Stage `{stage_tag}` shard {sid}/{len(shards)} ({sh['leaves']} leaves, {sh['evals']} evals) -/",
+                "",
+            ]
+            if sid == 0:
+                body_lines.extend(dag_decls)
+                body_lines.append("")
+            pfx = f"{stage_tag}_s{sid}"
+            sec = elp.emit_batched_tree_section(
+                prefix=pfx,
+                dags_expr=dags_name,
+                guard_expr="none",
+                root_box_name=f"box_{mod_leaf}",
+                root_tree_name=f"tree_{mod_leaf}",
+                cert_thm_name=f"cert_{mod_leaf}",
+                root_box=sh["box"],
+                sym_pairs=sh["sym_pairs"],
+                tree=sh["tree"],
+                max_batch_evals=max_batch_evals,
+            )
+            if use_flat56:
+                sec = (
+                    sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeFlat56_bisect_eq")
+                    .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeFlat56_monoPin_eq")
+                    .replace("checkLpTreeL2Plus_concaveSplit_eq", "checkLpTreeFlat56_concaveSplit_eq")
+                    .replace("checkLpTreeL2Plus", "checkLpTreeFlat56")
+                )
+            body_lines.append(sec)
+            extra_open_block = "".join(f"open {o}\n" for o in (extra_opens or []))
+            hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib {note_tag} shard {ns_prefix}.{mod_leaf}")
+            core_imp = "Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus"
+            imps = [core_imp] + (extra_imports or []) + ([f"{ns_prefix}.{stage_tag}S00"] if sid > 0 else [])
+            flat_open = "open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else ""
+            src = (
+                hdr
+                + "\n".join(f"import {m}" for m in imps)
+                + f"\n\nnamespace {ns_prefix}\n\n"
+                + "open OxI\n"
+                + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+                + "open Kepler.Nli.Engines.LpCompact\n"
+                + flat_open
+                + extra_open_block
+                + "\nset_option autoImplicit false\n"
+                + "set_option maxRecDepth 200000\n"
+                + "set_option maxHeartbeats 8000000\n\n"
+                + "\n".join(body_lines)
+                + f"\nend {ns_prefix}\n"
+            )
+            nlines = src.count("\n") + 1
+            if nlines > 1950 and cur_max > 40:
+                oversized = True
+                break
+            rendered.append((mod_leaf, src))
+        if not oversized:
+            break
+        cur_max = max(40, cur_max // 2)
+
+    emitted_mods: list[str] = []
+    for mod_leaf, src in rendered:
+        emit.write_lean_file(out_dir / f"{mod_leaf}.lean", src, forbid_heavy_imports=True)
+        emitted_mods.append(f"{ns_prefix}.{mod_leaf}")
+
+    if len(shards) > 1:
+        # Emit zero-Mathlib root aggregator `<stage_tag>.lean` gluing all shards via `checkLpTreeL2Plus_bisect_eq`!
+        sp_s = elp.sym_pairs_lit(sym_pairs)
+        agg_decls: list[str] = []
+        cnt = [0]
+
+        def glue(cur_box: list[tuple[F, F]], dnode: dict, is_root: bool) -> tuple[str, str, str]:
+            if dnode["k"] == "shard":
+                sid = dnode["id"]
+                ml = f"{stage_tag}S{sid:02d}"
+                return f"box_{ml}", f"tree_{ml}", f"cert_{ml}"
+            dim = dnode["dim"]
+            cut = elp.parse_q(dnode["cut"])
+            bL = list(cur_box); bL[dim] = (cur_box[dim][0], cut)
+            bR = list(cur_box); bR[dim] = (cut, cur_box[dim][1])
+            xL, tL, hL = glue(bL, dnode["l"], False)
+            xR, tR, hR = glue(bR, dnode["r"], False)
+            idx = cnt[0]; cnt[0] += 1
+            xname = f"box_{stage_tag}" if is_root else f"{stage_tag}_gx{idx}"
+            tname = f"tree_{stage_tag}" if is_root else f"{stage_tag}_gt{idx}"
+            hname = f"cert_{stage_tag}" if is_root else f"{stage_tag}_gh{idx}"
+            vis = "" if is_root else "private "
+            chk_fn = "checkLpTreeFlat56" if use_flat56 else "checkLpTreeL2Plus"
+            agg_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {elp.box_lit(cur_box)}")
+            agg_decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {elp.qr_lit(cut)} {tL} {tR}")
+            agg_decls.append(
+                f"{vis}theorem {hname} : {chk_fn} {dags_name} none {sp_s} {xname} {tname} = true :=\n"
+                f"  {chk_fn}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
+            )
+            return xname, tname, hname
+
+        glue(box, dispatch, True)
+        hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib {note_tag} aggregator {ns_prefix}.{stage_tag} ({len(shards)} shards)")
+        core_imp = "Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus"
+        imps = [core_imp] + (extra_imports or []) + emitted_mods
+        extra_open_block = "".join(f"open {o}\n" for o in (extra_opens or []))
+        flat_open = "open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else ""
+        agg_src = (
+            hdr
+            + "\n".join(f"import {m}" for m in imps)
+            + f"\n\nnamespace {ns_prefix}\n\n"
+            + "open OxI\n"
+            + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+            + "open Kepler.Nli.Engines.LpCompact\n"
+            + flat_open
+            + extra_open_block
+            + "\nset_option autoImplicit false\n"
+            + "set_option maxRecDepth 200000\n"
+            + "set_option maxHeartbeats 8000000\n\n"
+            + "\n".join(agg_decls)
+            + f"\n\nend {ns_prefix}\n"
+        )
+        emit.write_lean_file(out_dir / f"{stage_tag}.lean", agg_src, forbid_heavy_imports=True)
+        emitted_mods.append(f"{ns_prefix}.{stage_tag}")
+
+    return emitted_mods
+
+
+def emit_all() -> list[str]:
+    all_mods: list[str] = []
+
+    # 1. Wave D2: IV_OMKYNLT_3336871894 (28 L dirtyDeriv slot 0 — stays on CoreL2Plus for IntervalOmkClose)
+    certs_root = Path(os.environ.get("TIER1_DIET_CERTS_DIR", str(WORK_ROOT / "certs_json")))
+    jp = certs_root / "interval_trans/iv_OMKYNLT_3336871894.json"
+    d = json.loads(jp.read_text())
+    in_sha = emit.sha256_file(jp)
+    dag_decls = [
+        "noncomputable def omk_dags : List (Nat → List QR → List (NNode 6)) := [mkDirtyDerivAdapter 0 false ⟨(0 : Int), 0⟩]"
+    ]
+    box_omk = box_of([2, 2, 2, 2, 2, 2], [TWO_H0, TWO_H0, TWO_H0, 2, 2, 2])
+    all_mods.extend(emit_stage_sharded(
+        OUT_SRC / "L2Omk", f"{PKG_ROOT}.L2Omk", "OmkCert", in_sha,
+        dag_decls, "omk_dags", box_omk, [(1, 2)], d["tree"],
+        use_flat56=False, note_tag="L2+",
+    ))
+
+    # Helper for whales_l2plus JSONs
+    def emit_whale(
+        subpkg: str,
+        json_name: str,
+        orig_box: list[tuple[F, F]],
+        orig_sym: list[tuple[int, int]],
+        main_kind: str,  # "euler" | "disj_delta200" | "disj_d234_98"
+        a_dih: F,
+        c0: F,
+        cy: list[F],
+        emit_main: bool = True,
+    ):
+        jp = certs_root / "whales_l2plus" / json_name
+        d = json.loads(jp.read_text())
+        in_sha = emit.sha256_file(jp)
+        ns = f"{PKG_ROOT}.{subpkg}"
+        odir = OUT_SRC / subpkg
+
+        # Emit clean deriv pin stages in exact sequential order!
+        cur_box = list(orig_box)
+        for pidx, pin in enumerate(d.get("deriv_pins", [])):
+            assert pin["kind"] == "clean_slot"
+            cs = pin["clean_slot"]
+            neg = pin["negate"]
+            vidx = pin["var_idx"]
+            val = F(pin["pinned_to"])
+            tag = f"Pin{pidx}"
+            ddecls = [
+                f"noncomputable def {tag}_dags : List (Nat → List QR → List (NNode 6)) := "
+                f"[mkCleanDerivAdapter {cs} {elp.bool_lit(neg)} {elp.qr_lit(a_dih)}]"
+            ]
+            all_mods.extend(emit_stage_sharded(
+                odir, ns, tag, in_sha, ddecls, f"{tag}_dags", cur_box, [], pin["tree"],
+                use_flat56=True, note_tag="L2+",
+            ))
+            cur_box[vidx] = (val, val)
+
+        if not emit_main:
+            return
+
+        # Verify pinned box matches JSON!
+        pbox_json = elp.parse_box(d["pinned_box"])
+        assert cur_box == pbox_json, f"Pinned box mismatch on {subpkg}: {cur_box} vs {pbox_json}"
+        sp = [(a, b) for a, b in orig_sym if cur_box[a][1] > cur_box[a][0] and cur_box[b][1] > cur_box[b][0]]
+
+        cy_lit = elp.vec6_lit(cy)
+        euler_expr = f"mkEulerTaumAdapter {elp.qr_lit(a_dih)} {elp.qr_lit(c0)} ({cy_lit})"
+        extra_imps = []
+        extra_opens = []
+        if main_kind == "euler":
+            ddecls = [f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := [{euler_expr}]"]
+        elif main_kind == "disj_delta200":
+            extra_imps = [f"{PKG_ROOT}.LpDisjExtCore"]
+            extra_opens = [f"{PKG_ROOT}.LpDisjExtCore"]
+            ddecls = [
+                f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
+                f"[mkDeltaLtAdapter {elp.qr_lit(F(200))}, {euler_expr}]"
+            ]
+        elif main_kind == "disj_d234_98":
+            extra_imps = [f"{PKG_ROOT}.LpDisjExtCore"]
+            extra_opens = [f"{PKG_ROOT}.LpDisjExtCore"]
+            ddecls = [
+                f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
+                f"[mkD234LtAdapter {elp.qr_lit(F(98))}, {euler_expr}]"
+            ]
+        else:
+            raise ValueError(main_kind)
+
+        all_mods.extend(emit_stage_sharded(
+            odir, ns, "MainCert", in_sha, ddecls, "Main_dags", cur_box, sp, d["tree"],
+            extra_imports=extra_imps, extra_opens=extra_opens,
+            use_flat56=True, note_tag="L2+",
+        ))
+
+    Z = [F(0)] * 6
+    # Wave D3 (2 retained T11 taum whales; L2T11_7881 retired by Nli/Masters)
+    emit_whale("L2T11_6762", "T11_6762190381.json",
+               box_of([2,2,2,"3.01",2,2], ["2.52","2.52","2.52","3.915",2,2]),
+               [(1, 2)], "disj_delta200", F(0), F(0), Z)
+    emit_whale("L2T11_2468", "T11_2468307358.json",
+               box_of([2,2,2,"3.01","3.01",2], ["2.52","2.52","2.52","3.62","3.01",2]),
+               [], "euler", F(0), F(-2565, 10000), Z)
+
+    # Wave D4 (6 LP taum whales; MainCert for 1611/3296/5429 superseded by emit_nextwave_{3d,5429}.py)
+    emit_whale("L2Lp_1611", "LP_1611600345x.json",
+               box_of([2,2,2,"2.52",2,2], ["2.52","2.52","2.52","3.01","2.52","2.52"]),
+               [(2, 1)], "euler", F(0), F(4011, 10000), [F(0), F(-135,1000), F(-115,1000), F(0), F(0), F(0)],
+               emit_main=False)
+    emit_whale("L2Lp_3296", "LP_3296257235.json",
+               box_of([2]*6, ["2.52"]*6),
+               [(1, 2)], "euler", F(626, 1000), F(-77, 100), Z,
+               emit_main=False)
+    emit_whale("L2Lp_5429", "LP_5429228381.json",
+               box_of([2,2,2,"3.01",2,2], ["2.52","2.52","2.52","3.36","2.52","2.52"]),
+               [(1, 2)], "disj_d234_98", F(0), F(7, 100), Z,
+               emit_main=False)
+    emit_whale("L2Lp_8519", "LP_8519146937.json",
+               box_of([2]*6, ["2.52"]*6),
+               [(1, 2)], "euler", F(-259, 1000), F(32, 100), Z)
+    emit_whale("L2Lp_4652_1", "LP_4652969746_1.json",
+               box_of([2,2,2,"2.1771",2,2], ["2.52"]*6),
+               [(1, 2)], "euler", F(0), F(-4, 100), Z)
+    emit_whale("L2Lp_4652_2", "LP_4652969746_2.json",
+               box_of([2,2,2,2,2,2], ["2.52","2.52","2.52","2.1771","2.52","2.52"]),
+               [(1, 2)], "euler", F(-312, 1000), F(38407, 100000), Z)
+
+    if WORK_ROOT != REPO_ROOT and (WORK_ROOT / "logs").is_dir():
+        (WORK_ROOT / "logs/l2plus_shard_modules.txt").write_text("\n".join(all_mods) + "\n")
+    print(f"Emitted active LpCompact L2+/FlatJet56 cert families: {len(all_mods)} zero-Mathlib modules!")
+    for m in all_mods:
+        print(" ", m)
+    return all_mods
+
+
+if __name__ == "__main__":
+    emit_all()

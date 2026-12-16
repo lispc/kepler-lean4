@@ -1,0 +1,725 @@
+#!/usr/bin/env python3
+"""Zero-Mathlib L2+ Compact LP Certificate Emitter (`codegen/nli_lp_compact/emit_lp_l2plus.py`).
+
+Directly ingests bit-exact L2+ JSON certificate files (`certs_json/*.json`, schema
+`lp-compact-l2plus-v1`) and emits strictly zero-Mathlib Lean 4 certificate shards
+importing ONLY `Kepler.Nli.Engines.LpCompact.CoreL2Plus` (zero Mathlib, zero SphereKit;
+enforced by `codegen/lib/emit.py`'s `forbid_heavy_imports=True` static guard).
+
+Supports:
+- ALL 12 parametric LP DAG builders (`mkCleanDerivNodes`, `mkDirtyDerivNodes`,
+  `mkEulerTaumNodes`, `mkCosElimNodes`, `mkRhazimCosNodes`, `mkSolTanNodes`,
+  `mkMOnlyNodes`, `mkMuNodes`, `mkUy2Nodes`, `mkCleanDerivLinNodes`,
+  `mkPureConcNodes`, `mkSimplexConcNodes`).
+- ALL 9 `LpTreeL2Plus` node kinds (`k2t`, `quad`, `dualChol`, `disj`, `bisect`,
+  `monoPin`, `concaveSplit`, `symPrune`, `guardPrune`), WLOG `sym_pairs`, and
+  optional affine `guard`.
+- Automatic sharding (`--max-evals`, default 350) + micro-batching (`--max-batch-evals`,
+  default 8) with materialized `CBox6` boxes (`< 600 MB` peak RSS per `lean` process).
+- All emitted definitions use `noncomputable def` + 3-line provenance header.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import tarfile
+import tempfile
+from fractions import Fraction as F
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent.parent
+DEFAULT_SEEDS_TAR = SCRIPT_DIR / "seeds" / "lp_certs_json_all80.tar.gz"
+sys.path.insert(0, str(REPO_ROOT))
+
+from codegen.lib import emit  # noqa: E402
+
+GENERATOR_ID = "codegen/nli_lp_compact/emit_lp_l2plus.py"
+CORE_L2PLUS_IMPORT = "Kepler.Nli.Engines.LpCompact.CoreL2Plus"
+CORE_FLAT56_IMPORT = "Kepler.Nli.Engines.LpCompact.FlatCore"
+SCALE_SQRT = 10**12
+
+
+# =========================================================================
+# Rational & Lean Literal Formatting Helpers
+# =========================================================================
+
+def parse_q(s: str) -> F:
+    return F(s)
+
+
+def parse_box(b_json: list[list[str]]) -> list[tuple[F, F]]:
+    return [(parse_q(a), parse_q(b)) for a, b in b_json]
+
+
+def qr_lit(q: F) -> str:
+    q = F(q)
+    return f"⟨({q.numerator} : Int), {q.denominator - 1}⟩"
+
+
+def sqrt_list_lit(raw_list: list[str]) -> str:
+    if not raw_list:
+        return "[]"
+    return "[" + ", ".join(qr_lit(F(int(s), SCALE_SQRT)) for s in raw_list) + "]"
+
+
+def vec6_lit(qs: list[F]) -> str:
+    assert len(qs) == 6
+    return "vec6 " + " ".join(qr_lit(q) for q in qs)
+
+
+def box_lit(box: list[tuple[F, F]]) -> str:
+    lo = vec6_lit([a for a, _ in box])
+    hi = vec6_lit([b for _, b in box])
+    return f"⟨{lo}, {hi}⟩"
+
+
+def sym_pairs_lit(sp: list[tuple[int, int]]) -> str:
+    if not sp:
+        return "[]"
+    return "[" + ", ".join(f"({a}, {b})" for a, b in sp) + "]"
+
+
+def bool_lit(v: bool) -> str:
+    return "true" if v else "false"
+
+
+def guard_lit(guard: dict | None) -> str:
+    if guard is None:
+        return "none"
+    c0 = qr_lit(parse_q(guard["c0"]))
+    cy = vec6_lit([parse_q(x) for x in guard["cy"]])
+    return f"some ⟨{c0}, {cy}⟩"
+
+
+def safe_ident(s: str) -> str:
+    out = re.sub(r"[^A-Za-z0-9_]", "_", s)
+    if not out or out[0].isdigit():
+        out = "d_" + out
+    return out
+
+
+# =========================================================================
+# DAG Spec -> Lean Adapter Expression (All 12 Builders)
+# =========================================================================
+
+def emit_dag_adapter_decls(prefix: str, dags: list[dict]) -> tuple[list[str], str]:
+    """Emit `noncomputable def` bindings for a stage's DAG list and return `(decls, list_expr)`."""
+    decls: list[str] = []
+    names: list[str] = []
+    for idx, spec in enumerate(dags):
+        b = spec["builder"]
+        p = spec["params"]
+        nm = f"{prefix}_dag{idx}"
+        names.append(nm)
+        if b == "mkCleanDerivNodes":
+            expr = f"mkCleanDerivAdapter {p['slot']} {bool_lit(p['negate'])} {qr_lit(parse_q(p['aDih']))}"
+        elif b == "mkDirtyDerivNodes":
+            expr = f"mkDirtyDerivAdapter {p['kDirty']} {bool_lit(p['negate'])} {qr_lit(parse_q(p['aDih']))}"
+        elif b == "mkEulerTaumNodes":
+            cy = vec6_lit([parse_q(x) for x in p["cy"]])
+            expr = f"mkEulerTaumAdapter {qr_lit(parse_q(p['aDih']))} {qr_lit(parse_q(p['c0']))} ({cy})"
+        elif b == "mkCosElimNodes":
+            ly = vec6_lit([parse_q(x) for x in p["Ly"]])
+            expr = (
+                f"mkCosElimAdapter {p['dihSlot']} {bool_lit(p['negSign'])} "
+                f"{qr_lit(parse_q(p['Lc0']))} ({ly}) {qr_lit(parse_q(p['remQ']))}"
+            )
+        elif b == "mkRhazimCosNodes":
+            ly = vec6_lit([parse_q(x) for x in p["Ly"]])
+            expr = (
+                f"mkRhazimCosAdapter {p['rhSlot']} {bool_lit(p['negSign'])} "
+                f"{qr_lit(parse_q(p['Lc0']))} ({ly}) {qr_lit(parse_q(p['remQ']))}"
+            )
+        elif b == "mkSolTanNodes":
+            uy = vec6_lit([parse_q(x) for x in p["uy"]])
+            expr = (
+                f"mkSolTanAdapter {bool_lit(p['negSign'])} {bool_lit(p['useSq'])} "
+                f"{qr_lit(parse_q(p['uc0']))} ({uy}) {qr_lit(parse_q(p['remQ']))}"
+            )
+        elif b == "mkMOnlyNodes":
+            expr = f"mkMOnlyAdapter {p['slot']}"
+        elif b == "mkMuNodes":
+            expr = f"mkMuAdapter {p['slot']} {qr_lit(parse_q(p['cLin']))}"
+        elif b == "mkUy2Nodes":
+            expr = f"mkUy2Adapter {p['slot']} {qr_lit(parse_q(p['cLin']))}"
+        elif b == "mkCleanDerivLinNodes":
+            expr = (
+                f"mkCleanDerivLinAdapter {p['slot']} {bool_lit(p['negate'])} "
+                f"{qr_lit(parse_q(p['cLin']))} {qr_lit(parse_q(p['aDih']))}"
+            )
+        elif b == "mkPureConcNodes":
+            expr = f"mkPureConcAdapter {p['slot']}"
+        elif b == "mkSimplexConcNodes":
+            expr = "mkSimplexConcAdapter"
+        else:
+            raise ValueError(f"Unknown DAG builder: {b}")
+        decls.append(f"noncomputable def {nm} : Nat → List QR → List (NNode 6) := {expr}")
+    list_name = f"{prefix}_dags"
+    decls.append(
+        f"noncomputable def {list_name} : List (Nat → List QR → List (NNode 6)) := ["
+        + ", ".join(names) + "]"
+    )
+    return decls, list_name
+
+
+# =========================================================================
+# Tree Counting, Sharding, and Formatting (`LpTreeL2Plus`)
+# =========================================================================
+
+def tree_eval_count(node: dict) -> int:
+    k = node["k"]
+    if k in ("k2t", "quad", "dualChol"):
+        return 1
+    if k == "disj":
+        return tree_eval_count(node["c"])
+    if k in ("symPrune", "guardPrune"):
+        return 0
+    if k == "monoPin":
+        return 1 + tree_eval_count(node["ch"])
+    if k == "concaveSplit":
+        return 1 + tree_eval_count(node["lo"]) + tree_eval_count(node["hi"])
+    if k == "bisect":
+        return tree_eval_count(node["l"]) + tree_eval_count(node["r"])
+    raise ValueError(f"Unknown tree node kind: {k}")
+
+
+def tree_leaf_count(node: dict) -> int:
+    k = node["k"]
+    if k in ("k2t", "quad", "dualChol"):
+        return 1
+    if k == "disj":
+        return tree_leaf_count(node["c"])
+    if k in ("symPrune", "guardPrune"):
+        return 0
+    if k == "monoPin":
+        return tree_leaf_count(node["ch"])
+    if k == "concaveSplit":
+        return tree_leaf_count(node["lo"]) + tree_leaf_count(node["hi"])
+    if k == "bisect":
+        return tree_leaf_count(node["l"]) + tree_leaf_count(node["r"])
+    raise ValueError(f"Unknown tree node kind: {k}")
+
+
+def format_lp_tree_l2plus(node: dict, indent: int = 2) -> str:
+    pad = " " * indent
+    k = node["k"]
+    if k == "k2t":
+        return f"{pad}.k2t {node['t']} {sqrt_list_lit(node['s'])}"
+    if k == "quad":
+        return f"{pad}.quad {node['t']} {sqrt_list_lit(node['s'])}"
+    if k == "dualChol":
+        lam = node["lam"]
+        assert len(lam) == 6
+        lam_s = "vec6Nat " + " ".join(str(int(v)) for v in lam)
+        return f"{pad}.dualChol {node['t']} {sqrt_list_lit(node['s'])} ({lam_s})"
+    if k == "disj":
+        inner = format_lp_tree_l2plus(node["c"], 0).lstrip()
+        return f"{pad}.disj {node['d']} ({inner})"
+    if k == "symPrune":
+        return f"{pad}.symPrune {node['a']} {node['b']}"
+    if k == "guardPrune":
+        return f"{pad}.guardPrune"
+    if k == "monoPin":
+        th = bool_lit(node["hi"])
+        ch = format_lp_tree_l2plus(node["ch"], indent + 1)
+        return f"{pad}.monoPin {node['dim']} {th} {node['t']} {sqrt_list_lit(node['s'])} (\n{ch})"
+    if k == "concaveSplit":
+        lo_s = format_lp_tree_l2plus(node["lo"], indent + 1)
+        hi_s = format_lp_tree_l2plus(node["hi"], indent + 1)
+        return (
+            f"{pad}.concaveSplit {node['dim']} {node['t']} {sqrt_list_lit(node['s'])} (\n"
+            f"{lo_s}) (\n{hi_s})"
+        )
+    if k == "bisect":
+        l_s = format_lp_tree_l2plus(node["l"], indent + 1)
+        r_s = format_lp_tree_l2plus(node["r"], indent + 1)
+        return f"{pad}.bisect {node['dim']} {qr_lit(parse_q(node['cut']))} (\n{l_s}) (\n{r_s})"
+    raise ValueError(f"Unknown node kind: {k}")
+
+
+def split_tree_into_shards(
+    box: list[tuple[F, F]],
+    sym_pairs: list[tuple[int, int]],
+    tree: dict,
+    max_evals: int,
+) -> tuple[dict, list[dict]]:
+    """Split a large `LpTreeL2Plus` along top-level `bisect` nodes into shards each
+    having `<= max_evals` evaluations."""
+    shards: list[dict] = []
+
+    def rec(cur_box: list[tuple[F, F]], sp: list[tuple[int, int]], node: dict) -> dict:
+        ev = tree_eval_count(node)
+        if node["k"] == "bisect" and ev > max_evals:
+            dim = node["dim"]
+            cut = parse_q(node["cut"])
+            b1 = list(cur_box); b1[dim] = (cur_box[dim][0], cut)
+            b2 = list(cur_box); b2[dim] = (cut, cur_box[dim][1])
+            dl = rec(b1, sp, node["l"])
+            dr = rec(b2, sp, node["r"])
+            return {"k": "bisect", "dim": dim, "cut": node["cut"], "l": dl, "r": dr}
+        sid = len(shards)
+        shards.append({
+            "id": sid,
+            "box": cur_box,
+            "sym_pairs": sp,
+            "tree": node,
+            "leaves": tree_leaf_count(node),
+            "evals": ev,
+        })
+        return {"k": "shard", "id": sid}
+
+    dispatch = rec(box, sym_pairs, tree)
+    return dispatch, shards
+
+
+def emit_batched_tree_section(
+    prefix: str,
+    dags_expr: str,
+    guard_expr: str,
+    root_box_name: str,
+    root_tree_name: str,
+    cert_thm_name: str,
+    root_box: list[tuple[F, F]],
+    sym_pairs: list[tuple[int, int]],
+    tree: dict,
+    *,
+    max_batch_evals: int = 8,
+    engine: str = "l2plus",
+) -> str:
+    """Emit a tree + proof decomposed into `<= max_batch_evals` `by decide` micro-batches
+    with materialized `CBox6` boxes (zero nested closures, < 600 MB peak RSS)."""
+    checker = "checkLpTreeFlat56" if engine == "flat56" else "checkLpTreeL2Plus"
+    decls: list[str] = []
+    counter = [0]
+
+    def fresh() -> int:
+        i = counter[0]
+        counter[0] += 1
+        return i
+
+    def rec(
+        cur_box: list[tuple[F, F]],
+        cur_sp: list[tuple[int, int]],
+        node: dict,
+        is_root: bool,
+    ) -> tuple[str, str, str]:
+        ev = tree_eval_count(node)
+        sp_s = sym_pairs_lit(cur_sp)
+        k = node["k"]
+        if ev <= max_batch_evals or k in ("k2t", "quad", "dualChol", "disj", "symPrune", "guardPrune"):
+            idx = fresh()
+            xname = root_box_name if is_root else f"{prefix}_x{idx}"
+            tname = root_tree_name if is_root else f"{prefix}_t{idx}"
+            hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
+            vis = "" if is_root else "private "
+            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus :=\n{format_lp_tree_l2plus(node)}")
+            decls.append(
+                f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true := by decide +kernel"
+            )
+            return xname, tname, hname
+
+        if k == "bisect":
+            dim = node["dim"]
+            cut = parse_q(node["cut"])
+            bL = list(cur_box); bL[dim] = (cur_box[dim][0], cut)
+            bR = list(cur_box); bR[dim] = (cut, cur_box[dim][1])
+            xL, tL, hL = rec(bL, cur_sp, node["l"], False)
+            xR, tR, hR = rec(bR, cur_sp, node["r"], False)
+            idx = fresh()
+            xname = root_box_name if is_root else f"{prefix}_x{idx}"
+            tname = root_tree_name if is_root else f"{prefix}_t{idx}"
+            hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
+            vis = "" if is_root else "private "
+            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
+            decls.append(
+                f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true :=\n"
+                f"  {checker}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
+            )
+            return xname, tname, hname
+
+        if k == "monoPin":
+            dim, to_hi = node["dim"], node["hi"]
+            th = bool_lit(to_hi)
+            bC = list(cur_box)
+            v = cur_box[dim][1] if to_hi else cur_box[dim][0]
+            bC[dim] = (v, v)
+            nsp = [p for p in cur_sp if (p[0] != dim if to_hi else p[1] != dim)]
+            xC, tC, hC = rec(bC, nsp, node["ch"], False)
+            idx = fresh()
+            xname = root_box_name if is_root else f"{prefix}_x{idx}"
+            tname = root_tree_name if is_root else f"{prefix}_t{idx}"
+            hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
+            vis = "" if is_root else "private "
+            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(
+                f"{vis}noncomputable def {tname} : LpTreeL2Plus := .monoPin {dim} {th} {node['t']} {sqrt_list_lit(node['s'])} {tC}"
+            )
+            decls.append(
+                f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true :=\n"
+                f"  {checker}_monoPin_eq {xC} (by decide +kernel) {hC}"
+            )
+            return xname, tname, hname
+
+        if k == "concaveSplit":
+            dim = node["dim"]
+            bLo = list(cur_box); bLo[dim] = (cur_box[dim][0], cur_box[dim][0])
+            bHi = list(cur_box); bHi[dim] = (cur_box[dim][1], cur_box[dim][1])
+            nsp_lo = [p for p in cur_sp if p[1] != dim]
+            nsp_hi = [p for p in cur_sp if p[0] != dim]
+            xLo, tLo, hLo = rec(bLo, nsp_lo, node["lo"], False)
+            xHi, tHi, hHi = rec(bHi, nsp_hi, node["hi"], False)
+            idx = fresh()
+            xname = root_box_name if is_root else f"{prefix}_x{idx}"
+            tname = root_tree_name if is_root else f"{prefix}_t{idx}"
+            hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
+            vis = "" if is_root else "private "
+            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(
+                f"{vis}noncomputable def {tname} : LpTreeL2Plus := .concaveSplit {dim} {node['t']} {sqrt_list_lit(node['s'])} {tLo} {tHi}"
+            )
+            decls.append(
+                f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true :=\n"
+                f"  {checker}_concaveSplit_eq {xLo} {xHi} (by decide +kernel) {hLo} {hHi}"
+            )
+            return xname, tname, hname
+
+        raise ValueError(f"Unknown tree node kind: {k}")
+
+    rec(root_box, sym_pairs, tree, True)
+    return "\n".join(decls) + "\n"
+
+
+def wrap_zero_mathlib_module(
+    namespace: str,
+    input_sha256: str,
+    note: str,
+    body: str,
+    extra_imports: list[str] | None = None,
+    engine: str = "l2plus",
+) -> str:
+    hdr = emit.make_header(GENERATOR_ID, input_sha256, note=note)
+    base_imp = CORE_FLAT56_IMPORT if engine == "flat56" else CORE_L2PLUS_IMPORT
+    imps = [base_imp] + (extra_imports or [])
+    imp_block = "\n".join(f"import {m}" for m in imps)
+    return (
+        hdr
+        + imp_block
+        + f"\n\nnamespace {namespace}\n\n"
+        + "open OxI\n"
+        + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+        + "open Kepler.Nli.Engines.LpCompact\n\n"
+        + "set_option autoImplicit false\n"
+        + "set_option maxRecDepth 200000\n"
+        + "set_option maxHeartbeats 8000000\n\n"
+        + body
+        + f"\nend {namespace}\n"
+    )
+
+
+def emit_cert_json_sharded(
+    json_path: Path,
+    out_dir: Path,
+    namespace: str,
+    *,
+    max_evals: int = 350,
+    max_batch_evals: int = 8,
+    max_lines: int = 2000,
+    engine: str = "l2plus",
+) -> dict:
+    """Emit zero-Mathlib Lean 4 shard file(s) from one L2+ JSON certificate file."""
+    raw_bytes = json_path.read_bytes()
+    in_sha = emit.sha256_bytes(raw_bytes)
+    data = json.loads(raw_bytes.decode("utf-8"))
+    decl = data["decl"]
+    decl_id = safe_ident(decl)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    summary = {"decl": decl, "json": str(json_path), "input_sha256": in_sha, "stages": [], "files": []}
+
+    for st_idx, st in enumerate(data.get("stages", [])):
+        st_id = safe_ident(st["stage_id"])
+        box = parse_box(st["box"])
+        sym_pairs = [tuple(x) for x in st["sym_pairs"]]
+        guard = st["guard"]
+        dags = st["dags"]
+        tree = st["tree"]
+
+        cur_max_evals = max_evals
+        while True:
+            dispatch, shards = split_tree_into_shards(box, sym_pairs, tree, cur_max_evals)
+            stage_files: list[tuple[Path, str, dict]] = []
+            oversized = False
+            for sh in shards:
+                sid = sh["id"]
+                pfx = f"{decl_id}_{st_id}_s{sid}" if len(shards) > 1 else f"{decl_id}_{st_id}"
+                dag_decls, dags_name = emit_dag_adapter_decls(pfx, dags)
+                guard_name = f"{pfx}_guard"
+                guard_decl = f"noncomputable def {guard_name} : Option LpGuard := {guard_lit(guard)}"
+                body = (
+                    "\n".join(dag_decls) + "\n"
+                    + guard_decl + "\n\n"
+                    + emit_batched_tree_section(
+                        pfx, dags_name, guard_name,
+                        f"box_{pfx}", f"tree_{pfx}", f"cert_{pfx}",
+                        sh["box"], sh["sym_pairs"], sh["tree"],
+                        max_batch_evals=max_batch_evals,
+                        engine=engine,
+                    )
+                )
+                fname = (
+                    f"Cert_{decl_id}_{st_id}_S{sid}.lean"
+                    if len(shards) > 1
+                    else f"Cert_{decl_id}_{st_id}.lean"
+                )
+                src = wrap_zero_mathlib_module(
+                    namespace, in_sha,
+                    note=(
+                        f"Zero-Mathlib L2+ cert for {decl} / {st['stage_id']} (shard {sid}, {sh['leaves']}L/{sh['evals']}ev)"
+                        if engine == "l2plus"
+                        else f"Zero-Mathlib Flat56 cert for {decl} / {st['stage_id']} (shard {sid}, {sh['leaves']}L/{sh['evals']}ev)"
+                    ),
+                    body=body,
+                    engine=engine,
+                )
+                if len(src.splitlines()) > max_lines and cur_max_evals > 40:
+                    oversized = True
+                    break
+                stage_files.append((out_dir / fname, src, sh))
+            if not oversized:
+                break
+            cur_max_evals = max(40, cur_max_evals // 2)
+
+        written_shards = []
+        for fpath, src, sh in stage_files:
+            sha = emit.write_lean_file(fpath, src, max_lines=max_lines, forbid_heavy_imports=True)
+            nlines = len(src.splitlines())
+            rec = {
+                "file": str(fpath),
+                "lines": nlines,
+                "sha256": sha,
+                "shard_id": sh["id"],
+                "leaves": sh["leaves"],
+                "evals": sh["evals"],
+            }
+            summary["files"].append(rec)
+            written_shards.append(rec)
+        summary["stages"].append({
+            "stage_id": st["stage_id"],
+            "n_shards": len(written_shards),
+            "dispatch": dispatch,
+            "shards": written_shards,
+        })
+    return summary
+
+
+def emit_combined_pilot_file(
+    json_paths: list[Path],
+    out_file: Path,
+    namespace: str,
+    *,
+    max_batch_evals: int = 8,
+    max_lines: int = 2000,
+    engine: str = "l2plus",
+) -> dict:
+    """Emit all stages of one or more small JSON cert files into a single zero-Mathlib `.lean` file."""
+    h = hashlib.sha256()
+    sections: list[str] = []
+    meta_entries: list[dict] = []
+
+    for jp in json_paths:
+        raw = jp.read_bytes()
+        h.update(raw)
+        data = json.loads(raw.decode("utf-8"))
+        decl = data["decl"]
+        decl_id = safe_ident(decl)
+        for st in data.get("stages", []):
+            st_id = safe_ident(st["stage_id"])
+            pfx = f"{decl_id}_{st_id}"
+            box = parse_box(st["box"])
+            sym_pairs = [tuple(x) for x in st["sym_pairs"]]
+            guard = st["guard"]
+            dags = st["dags"]
+            tree = st["tree"]
+            dag_decls, dags_name = emit_dag_adapter_decls(pfx, dags)
+            guard_name = f"{pfx}_guard"
+            guard_decl = f"noncomputable def {guard_name} : Option LpGuard := {guard_lit(guard)}"
+            sec = (
+                f"/-! ### Pilot Certificate: `{decl}` / `{st['stage_id']}` "
+                f"({st['stats']['leaves']} leaves, {st['stats']['dualChol']} dualChol) -/\n\n"
+                + "\n".join(dag_decls) + "\n"
+                + guard_decl + "\n\n"
+                + emit_batched_tree_section(
+                    pfx, dags_name, guard_name,
+                    f"box_{pfx}", f"tree_{pfx}", f"cert_{pfx}",
+                    box, sym_pairs, tree,
+                    max_batch_evals=max_batch_evals,
+                    engine=engine,
+                )
+            )
+            sections.append(sec)
+            meta_entries.append({
+                "decl": decl,
+                "stage_id": st["stage_id"],
+                "prefix": pfx,
+                "leaves": st["stats"]["leaves"],
+                "dualChol": st["stats"]["dualChol"],
+                "evals": st["stats"]["evals"],
+            })
+
+    in_sha = h.hexdigest()
+    src = wrap_zero_mathlib_module(
+        namespace, in_sha,
+        note=(
+            "Zero-Mathlib L2+ end-to-end JSON pilot certificates"
+            if engine == "l2plus"
+            else "Zero-Mathlib Flat56 end-to-end JSON pilot certificates"
+        ),
+        body="\n".join(sections),
+        engine=engine,
+    )
+    sha = emit.write_lean_file(out_file, src, max_lines=max_lines, forbid_heavy_imports=True)
+    return {
+        "file": str(out_file),
+        "lines": len(src.splitlines()),
+        "sha256": sha,
+        "input_sha256": in_sha,
+        "entries": meta_entries,
+    }
+
+
+def emit_wave_from_seeds(
+    wave: str,
+    seeds_tar: Path,
+    out_root: Path,
+    *,
+    engine: str = "flat56",
+    manifest_dir: Path | None = None,
+) -> dict:
+    """Materialize an entire wave (W1/W2/W3) directly from the bundled seed tarball."""
+    with tempfile.TemporaryDirectory() as td:
+        td_path = Path(td)
+        with tarfile.open(seeds_tar, "r:gz") as tf:
+            tf.extractall(td_path)
+        idx = json.loads((td_path / "seed_index.json").read_text(encoding="utf-8"))
+        cfg = idx["waves"][wave]
+        out_dir = out_root / wave
+        out_dir.mkdir(parents=True, exist_ok=True)
+        skip = set(cfg.get("skip_files", []))
+        rel_paths: list[str] = []
+        total_lines = 0
+        summaries = []
+        for cert_name in cfg["certs"]:
+            jp = td_path / "certs_json" / cert_name
+            s = emit_cert_json_sharded(
+                jp, out_dir, cfg["namespace"],
+                max_evals=cfg["max_evals"],
+                max_batch_evals=cfg.get("max_batch_evals", 8),
+                engine=engine,
+            )
+            kept = []
+            for f in s["files"]:
+                fp = Path(f["file"])
+                if fp.name in skip:
+                    fp.unlink(missing_ok=True)
+                    continue
+                kept.append(f)
+                total_lines += f["lines"]
+                rel_paths.append(str(fp.relative_to(out_dir)))
+            s["files"] = kept
+            summaries.append(s)
+        rel_paths.sort()
+        if manifest_dir is not None:
+            mpath = manifest_dir / f"manifest_lp_{wave.lower()}.sha256"
+            lines = []
+            for rp in rel_paths:
+                fp = out_dir / rp
+                digest = emit.sha256_file(fp)
+                lines.append(f"{digest}  lean/Kepler/Nli/LpCompact/{wave}/{rp}")
+            mpath.parent.mkdir(parents=True, exist_ok=True)
+            mpath.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            print(f"[{wave}] Wrote manifest {mpath} ({len(rel_paths)} entries)")
+        print(f"[{wave}] Emitted {len(rel_paths)} shards ({total_lines} lines) -> {out_dir}")
+        return {"wave": wave, "files": len(rel_paths), "lines": total_lines, "debts": summaries}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Emit zero-Mathlib LpCompact Flat56/L2+ Lean 4 shards from JSON certs.")
+    ap.add_argument("--cert-json", type=Path, action="append", default=None, help="Path to L2+ JSON cert file (repeatable).")
+    ap.add_argument("--wave", choices=("W1", "W2", "W3", "all"), default=None, help="Emit full wave(s) directly from bundled --seeds-tar archive.")
+    ap.add_argument("--seeds-tar", type=Path, default=DEFAULT_SEEDS_TAR, help="Path to bundled lp_certs_json_all80.tar.gz seed archive.")
+    ap.add_argument("--out-dir", type=Path, default=None, help="Output directory for sharded Lean files (or parent dir of W1/W2/W3 when --wave is used).")
+    ap.add_argument("--single-file", type=Path, default=None, help="Emit all inputs into one combined zero-Mathlib Lean file.")
+    ap.add_argument("--namespace", type=str, default="Kepler.Nli.LpCompact.L2Plus", help="Target Lean namespace.")
+    ap.add_argument("--max-evals", type=int, default=350, help="Max evaluations per shard (default: 350).")
+    ap.add_argument("--max-batch-evals", type=int, default=8, help="Max evaluations per `by decide` micro-batch (default: 8).")
+    ap.add_argument("--engine", choices=("l2plus", "flat56"), default="flat56", help="Target LP engine: flat56 (2^-56 FlatCore, default) or l2plus (legacy 2^-96 PJet).")
+    ap.add_argument("--manifest", type=Path, default=None, help="Optional output path for sha256 manifest (or manifest dir when --wave is used).")
+    ap.add_argument("--summary-json", type=Path, default=None, help="Optional summary JSON output path.")
+    args = ap.parse_args()
+
+    if args.wave is not None:
+        out_root = args.out_dir or (REPO_ROOT / "lean" / "Kepler" / "Nli" / "LpCompact")
+        waves = ("W1", "W2", "W3") if args.wave == "all" else (args.wave,)
+        res_list = [
+            emit_wave_from_seeds(w, args.seeds_tar, out_root, engine=args.engine, manifest_dir=args.manifest)
+            for w in waves
+        ]
+        if args.summary_json is not None:
+            args.summary_json.write_text(json.dumps({"waves": res_list}, indent=2), encoding="utf-8")
+        return 0
+
+    if not args.cert_json:
+        ap.error("Specify either --wave or at least one --cert-json")
+
+    if args.single_file is not None:
+        res = emit_combined_pilot_file(
+            args.cert_json, args.single_file, args.namespace,
+            max_batch_evals=args.max_batch_evals,
+            engine=args.engine,
+        )
+        print(f"Wrote {res['file']}: {res['lines']} lines (sha256={res['sha256'][:12]}...)")
+        if args.summary_json is not None:
+            args.summary_json.write_text(json.dumps(res, indent=2), encoding="utf-8")
+        return 0
+
+    if args.out_dir is None:
+        ap.error("Specify either --out-dir or --single-file")
+
+    all_summaries = []
+    rel_paths: list[str] = []
+    total_lines = 0
+    for jp in args.cert_json:
+        s = emit_cert_json_sharded(
+            jp, args.out_dir, args.namespace,
+            max_evals=args.max_evals,
+            max_batch_evals=args.max_batch_evals,
+            engine=args.engine,
+        )
+        all_summaries.append(s)
+        for f in s["files"]:
+            total_lines += f["lines"]
+            rel_paths.append(str(Path(f["file"]).relative_to(args.out_dir)))
+            print(f"  wrote {Path(f['file']).name}: {f['lines']} lines ({f['leaves']}L/{f['evals']}ev)")
+
+    policy = emit.check_git_policy(len(rel_paths), total_lines)
+    print(f"Total: {len(rel_paths)} files, {total_lines} lines -> git_policy={policy}")
+    if args.manifest is not None:
+        emit.write_manifest(args.manifest, rel_paths, args.out_dir)
+        print(f"Wrote manifest {args.manifest} ({len(rel_paths)} entries)")
+    if args.summary_json is not None:
+        args.summary_json.write_text(
+            json.dumps({"git_policy": policy, "total_files": len(rel_paths), "total_lines": total_lines, "debts": all_summaries}, indent=2),
+            encoding="utf-8",
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

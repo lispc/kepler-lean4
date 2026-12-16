@@ -1,0 +1,1868 @@
+[
+  {
+    "debt": "2_2_3",
+    "tag": "223",
+    "cfg": [
+      1,
+      1,
+      1
+    ],
+    "file": "Cert223.lean",
+    "lines": 113,
+    "sha256": "0ae3f4c51ad472c29404fd7affb388b2217eb0b571ad324401322c77e1840e60",
+    "total_main": 33,
+    "total_euler": 0,
+    "total_sym": 3,
+    "total_leaves": 36,
+    "total_chunks": 1,
+    "max_chunk_main": 33,
+    "has_neg_controls": true,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "",
+        "raw_labels": [
+          "2",
+          "2",
+          "3"
+        ],
+        "slot_keys": [
+          "2",
+          "2",
+          "3"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 33,
+          "euler": 0,
+          "sym": 3
+        },
+        "total_leaves": 36,
+        "n_chunks": 1,
+        "max_chunk_main": 33,
+        "min_slack": 0.002046685878752399
+      }
+    ]
+  },
+  {
+    "debt": "2_3_3",
+    "tag": "233",
+    "cfg": [
+      1,
+      1,
+      2
+    ],
+    "file": "Cert233.lean",
+    "lines": 150,
+    "sha256": "f50422968f99e34bad80437491fa65c7a098d892186474e272193c53b6f56cd7",
+    "total_main": 50,
+    "total_euler": 0,
+    "total_sym": 6,
+    "total_leaves": 56,
+    "total_chunks": 2,
+    "max_chunk_main": 26,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "2hi",
+          "3",
+          "3"
+        ],
+        "slot_keys": [
+          "2hi",
+          "3",
+          "3"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 24,
+          "euler": 0,
+          "sym": 3
+        },
+        "total_leaves": 27,
+        "n_chunks": 1,
+        "max_chunk_main": 24,
+        "min_slack": 0.009538105483559912
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "2lo",
+          "3",
+          "3"
+        ],
+        "slot_keys": [
+          "2lo",
+          "3",
+          "3"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 26,
+          "euler": 0,
+          "sym": 3
+        },
+        "total_leaves": 29,
+        "n_chunks": 1,
+        "max_chunk_main": 26,
+        "min_slack": 0.025426483842535492
+      }
+    ]
+  },
+  {
+    "debt": "3_3_4",
+    "tag": "334",
+    "cfg": [
+      1,
+      1,
+      1
+    ],
+    "file": "Cert334.lean",
+    "lines": 173,
+    "sha256": "75fcb74bddf7aadf539d4184c8909e7e846dfac7301549af9fa915e010190d3d",
+    "total_main": 51,
+    "total_euler": 0,
+    "total_sym": 7,
+    "total_leaves": 58,
+    "total_chunks": 2,
+    "max_chunk_main": 35,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "",
+        "raw_labels": [
+          "3",
+          "3",
+          "4"
+        ],
+        "slot_keys": [
+          "3",
+          "3",
+          "4"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 51,
+          "euler": 0,
+          "sym": 7
+        },
+        "total_leaves": 58,
+        "n_chunks": 2,
+        "max_chunk_main": 35,
+        "min_slack": 0.002683098686560561
+      }
+    ]
+  },
+  {
+    "debt": "3_4_4",
+    "tag": "344",
+    "cfg": [
+      1,
+      1,
+      1
+    ],
+    "file": "Cert344.lean",
+    "lines": 181,
+    "sha256": "7b693209bb76897d35610b68be9b7ab06458562bb9f16cf9e51cbfd99ccac353",
+    "total_main": 54,
+    "total_euler": 0,
+    "total_sym": 8,
+    "total_leaves": 62,
+    "total_chunks": 2,
+    "max_chunk_main": 30,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "",
+        "raw_labels": [
+          "3",
+          "4",
+          "4"
+        ],
+        "slot_keys": [
+          "3",
+          "4",
+          "4"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 54,
+          "euler": 0,
+          "sym": 8
+        },
+        "total_leaves": 62,
+        "n_chunks": 2,
+        "max_chunk_main": 30,
+        "min_slack": 0.004786559853617315
+      }
+    ]
+  },
+  {
+    "debt": "2_3_4",
+    "tag": "234",
+    "cfg": [
+      1,
+      1,
+      2
+    ],
+    "file": "Cert234.lean",
+    "lines": 242,
+    "sha256": "c42deeeb518b2d31a0f7a14c39f9236ed1a253c8125188162454a2954cf7e878",
+    "total_main": 87,
+    "total_euler": 0,
+    "total_sym": 0,
+    "total_leaves": 87,
+    "total_chunks": 3,
+    "max_chunk_main": 40,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "2hi",
+          "3",
+          "4"
+        ],
+        "slot_keys": [
+          "2hi",
+          "3",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 40,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 40,
+        "n_chunks": 1,
+        "max_chunk_main": 40,
+        "min_slack": 0.012343977702496966
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "2lo",
+          "3",
+          "4"
+        ],
+        "slot_keys": [
+          "2lo",
+          "3",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 47,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 47,
+        "n_chunks": 2,
+        "max_chunk_main": 28,
+        "min_slack": 0.0011969182776248588
+      }
+    ]
+  },
+  {
+    "debt": "2_4_4",
+    "tag": "244",
+    "cfg": [
+      1,
+      1,
+      2
+    ],
+    "file": "Cert244.lean",
+    "lines": 306,
+    "sha256": "e719cfd5346e4254b24817b4188a99198d3e6c88de8d79b97c3b8dd94245579c",
+    "total_main": 96,
+    "total_euler": 0,
+    "total_sym": 15,
+    "total_leaves": 111,
+    "total_chunks": 4,
+    "max_chunk_main": 27,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "2hi",
+          "4",
+          "4"
+        ],
+        "slot_keys": [
+          "2hi",
+          "4",
+          "4"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 45,
+          "euler": 0,
+          "sym": 7
+        },
+        "total_leaves": 52,
+        "n_chunks": 2,
+        "max_chunk_main": 26,
+        "min_slack": 0.001954367156257547
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "2lo",
+          "4",
+          "4"
+        ],
+        "slot_keys": [
+          "2lo",
+          "4",
+          "4"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 51,
+          "euler": 0,
+          "sym": 8
+        },
+        "total_leaves": 59,
+        "n_chunks": 2,
+        "max_chunk_main": 27,
+        "min_slack": 0.0033173369045174255
+      }
+    ]
+  },
+  {
+    "debt": "0_4_4",
+    "tag": "044",
+    "cfg": [
+      2,
+      1,
+      1
+    ],
+    "file": "Cert044.lean",
+    "lines": 360,
+    "sha256": "e52017b281145f23166e8312d7d97761a786d1bab767a206b69e436b8116bf9d",
+    "total_main": 117,
+    "total_euler": 4,
+    "total_sym": 17,
+    "total_leaves": 138,
+    "total_chunks": 4,
+    "max_chunk_main": 36,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0lo",
+          "4",
+          "4"
+        ],
+        "slot_keys": [
+          "0lo",
+          "4",
+          "4"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 66,
+          "euler": 4,
+          "sym": 9
+        },
+        "total_leaves": 79,
+        "n_chunks": 2,
+        "max_chunk_main": 36,
+        "min_slack": 0.006189799829903718
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0hi",
+          "4",
+          "4"
+        ],
+        "slot_keys": [
+          "0hi",
+          "4",
+          "4"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 51,
+          "euler": 0,
+          "sym": 8
+        },
+        "total_leaves": 59,
+        "n_chunks": 2,
+        "max_chunk_main": 30,
+        "min_slack": 0.0008099804106256018
+      }
+    ]
+  },
+  {
+    "debt": "0_3_4",
+    "tag": "034",
+    "cfg": [
+      1,
+      2,
+      1
+    ],
+    "file": "Cert034.lean",
+    "lines": 406,
+    "sha256": "2bc8d021c08c572b3aaa6393277743d8c74e94ca883ccae1c4eb68f3272f1607",
+    "total_main": 153,
+    "total_euler": 0,
+    "total_sym": 0,
+    "total_leaves": 153,
+    "total_chunks": 6,
+    "max_chunk_main": 37,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0",
+          "3a",
+          "4"
+        ],
+        "slot_keys": [
+          "0",
+          "3a",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 78,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 78,
+        "n_chunks": 3,
+        "max_chunk_main": 37,
+        "min_slack": 0.0025576697036116362
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0",
+          "3b",
+          "4"
+        ],
+        "slot_keys": [
+          "0",
+          "3b",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 75,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 75,
+        "n_chunks": 3,
+        "max_chunk_main": 34,
+        "min_slack": 0.000496071961221528
+      }
+    ]
+  },
+  {
+    "debt": "0_2_2",
+    "tag": "022",
+    "cfg": [
+      1,
+      1,
+      2
+    ],
+    "file": "Cert022.lean",
+    "lines": 249,
+    "sha256": "6a89b60ce1974e7825dd0ea50d897552e2aaeae6072b47396ae5a351bcdf9e52",
+    "total_main": 85,
+    "total_euler": 0,
+    "total_sym": 8,
+    "total_leaves": 93,
+    "total_chunks": 3,
+    "max_chunk_main": 32,
+    "has_neg_controls": true,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0",
+          "2hi",
+          "2hi"
+        ],
+        "slot_keys": [
+          "0",
+          "2hi",
+          "2hi"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 24,
+          "euler": 0,
+          "sym": 4
+        },
+        "total_leaves": 28,
+        "n_chunks": 1,
+        "max_chunk_main": 24,
+        "min_slack": 0.021715432020647598
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0",
+          "2hi",
+          "2lo"
+        ],
+        "slot_keys": [
+          "0",
+          "2hi",
+          "2lo"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 32,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 32,
+        "n_chunks": 1,
+        "max_chunk_main": 32,
+        "min_slack": 0.03022403443446611
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0",
+          "2lo",
+          "2lo"
+        ],
+        "slot_keys": [
+          "0",
+          "2lo",
+          "2lo"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 29,
+          "euler": 0,
+          "sym": 4
+        },
+        "total_leaves": 33,
+        "n_chunks": 1,
+        "max_chunk_main": 29,
+        "min_slack": 0.02532945570660573
+      }
+    ]
+  },
+  {
+    "debt": "2_2_4",
+    "tag": "224",
+    "cfg": [
+      1,
+      1,
+      2
+    ],
+    "file": "Cert224.lean",
+    "lines": 237,
+    "sha256": "1ecc58dfb2f10f8b2493fa23760ddcefa8c85a1ba3727ae11f18e617a64391e5",
+    "total_main": 90,
+    "total_euler": 0,
+    "total_sym": 4,
+    "total_leaves": 94,
+    "total_chunks": 3,
+    "max_chunk_main": 33,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "2hi",
+          "2hi",
+          "4"
+        ],
+        "slot_keys": [
+          "2hi",
+          "2hi",
+          "4"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 26,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 28,
+        "n_chunks": 1,
+        "max_chunk_main": 26,
+        "min_slack": 0.0028955074008877543
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "2hi",
+          "2lo",
+          "4"
+        ],
+        "slot_keys": [
+          "2hi",
+          "2lo",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 33,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 33,
+        "n_chunks": 1,
+        "max_chunk_main": 33,
+        "min_slack": 0.021396885889740997
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "2lo",
+          "2lo",
+          "4"
+        ],
+        "slot_keys": [
+          "2lo",
+          "2lo",
+          "4"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 31,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 33,
+        "n_chunks": 1,
+        "max_chunk_main": 31,
+        "min_slack": 0.03954066972257147
+      }
+    ]
+  },
+  {
+    "debt": "3_3_3",
+    "tag": "333",
+    "cfg": [
+      1,
+      2,
+      1
+    ],
+    "file": "Cert333.lean",
+    "lines": 290,
+    "sha256": "c822977597904700dffc1434e46da5b59825f065758e15296a48fc2d7aec4549",
+    "total_main": 97,
+    "total_euler": 0,
+    "total_sym": 18,
+    "total_leaves": 115,
+    "total_chunks": 4,
+    "max_chunk_main": 29,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "3a",
+          "3a",
+          "3a"
+        ],
+        "slot_keys": [
+          "3a",
+          "3a",
+          "3a"
+        ],
+        "sm": "ord123",
+        "counts": {
+          "main": 27,
+          "euler": 0,
+          "sym": 9
+        },
+        "total_leaves": 36,
+        "n_chunks": 1,
+        "max_chunk_main": 27,
+        "min_slack": 0.01449165150045192
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "3a",
+          "3a",
+          "3b"
+        ],
+        "slot_keys": [
+          "3a",
+          "3a",
+          "3b"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 29,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 31,
+        "n_chunks": 1,
+        "max_chunk_main": 29,
+        "min_slack": 0.014731418780786713
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "3a",
+          "3b",
+          "3b"
+        ],
+        "slot_keys": [
+          "3a",
+          "3b",
+          "3b"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 24,
+          "euler": 0,
+          "sym": 3
+        },
+        "total_leaves": 27,
+        "n_chunks": 1,
+        "max_chunk_main": 24,
+        "min_slack": 0.05691226742369944
+      },
+      {
+        "s_idx": 3,
+        "suf": "_3",
+        "raw_labels": [
+          "3b",
+          "3b",
+          "3b"
+        ],
+        "slot_keys": [
+          "3b",
+          "3b",
+          "3b"
+        ],
+        "sm": "ord123",
+        "counts": {
+          "main": 17,
+          "euler": 0,
+          "sym": 4
+        },
+        "total_leaves": 21,
+        "n_chunks": 1,
+        "max_chunk_main": 17,
+        "min_slack": 0.0015062894086988303
+      }
+    ]
+  },
+  {
+    "debt": "0_3_3",
+    "tag": "033",
+    "cfg": [
+      1,
+      2,
+      1
+    ],
+    "file": "Cert033.lean",
+    "lines": 373,
+    "sha256": "8e03fa221602ed6f0b3985afb8cdde27179c15c069e17d1fe573190169425283",
+    "total_main": 126,
+    "total_euler": 0,
+    "total_sym": 13,
+    "total_leaves": 139,
+    "total_chunks": 5,
+    "max_chunk_main": 34,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0",
+          "3a",
+          "3a"
+        ],
+        "slot_keys": [
+          "0",
+          "3a",
+          "3a"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 44,
+          "euler": 0,
+          "sym": 8
+        },
+        "total_leaves": 52,
+        "n_chunks": 2,
+        "max_chunk_main": 23,
+        "min_slack": 0.013291260281213637
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0",
+          "3a",
+          "3b"
+        ],
+        "slot_keys": [
+          "0",
+          "3a",
+          "3b"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 48,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 48,
+        "n_chunks": 2,
+        "max_chunk_main": 27,
+        "min_slack": 0.0053583870920845015
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0",
+          "3b",
+          "3b"
+        ],
+        "slot_keys": [
+          "0",
+          "3b",
+          "3b"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 34,
+          "euler": 0,
+          "sym": 5
+        },
+        "total_leaves": 39,
+        "n_chunks": 1,
+        "max_chunk_main": 34,
+        "min_slack": 0.010401677273219893
+      }
+    ]
+  },
+  {
+    "debt": "0_2_3",
+    "tag": "023",
+    "cfg": [
+      1,
+      2,
+      2
+    ],
+    "file": "Cert023.lean",
+    "lines": 404,
+    "sha256": "bdc01dd14242a06a007c02021fbb6202ad315f6371e67ee4dd4ea6563529ea78",
+    "total_main": 157,
+    "total_euler": 0,
+    "total_sym": 0,
+    "total_leaves": 157,
+    "total_chunks": 5,
+    "max_chunk_main": 39,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0",
+          "2hi",
+          "3a"
+        ],
+        "slot_keys": [
+          "0",
+          "2hi",
+          "3a"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 39,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 39,
+        "n_chunks": 1,
+        "max_chunk_main": 39,
+        "min_slack": 0.0014186517522753708
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0",
+          "2hi",
+          "3b"
+        ],
+        "slot_keys": [
+          "0",
+          "2hi",
+          "3b"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 31,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 31,
+        "n_chunks": 1,
+        "max_chunk_main": 31,
+        "min_slack": 0.018456930757618048
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0",
+          "2lo",
+          "3a"
+        ],
+        "slot_keys": [
+          "0",
+          "2lo",
+          "3a"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 51,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 51,
+        "n_chunks": 2,
+        "max_chunk_main": 26,
+        "min_slack": 0.00021639779737687068
+      },
+      {
+        "s_idx": 3,
+        "suf": "_3",
+        "raw_labels": [
+          "0",
+          "2lo",
+          "3b"
+        ],
+        "slot_keys": [
+          "0",
+          "2lo",
+          "3b"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 36,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 36,
+        "n_chunks": 1,
+        "max_chunk_main": 36,
+        "min_slack": 0.00035784495622483343
+      }
+    ]
+  },
+  {
+    "debt": "0_0_4",
+    "tag": "004",
+    "cfg": [
+      2,
+      1,
+      1
+    ],
+    "file": "Cert004.lean",
+    "lines": 501,
+    "sha256": "589fd1bfff83a577835aed1577a833fe87450f1d6434fa5affa5285d95de8683",
+    "total_main": 181,
+    "total_euler": 1,
+    "total_sym": 17,
+    "total_leaves": 199,
+    "total_chunks": 6,
+    "max_chunk_main": 38,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0lo",
+          "0lo",
+          "4"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0lo",
+          "4"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 78,
+          "euler": 1,
+          "sym": 13
+        },
+        "total_leaves": 92,
+        "n_chunks": 3,
+        "max_chunk_main": 32,
+        "min_slack": 0.0008396829356350966
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0lo",
+          "0hi",
+          "4"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0hi",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 65,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 65,
+        "n_chunks": 2,
+        "max_chunk_main": 36,
+        "min_slack": 0.03502208668659286
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0hi",
+          "0hi",
+          "4"
+        ],
+        "slot_keys": [
+          "0hi",
+          "0hi",
+          "4"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 38,
+          "euler": 0,
+          "sym": 4
+        },
+        "total_leaves": 42,
+        "n_chunks": 1,
+        "max_chunk_main": 38,
+        "min_slack": 0.02150245066185651
+      }
+    ]
+  },
+  {
+    "debt": "0_2_4",
+    "tag": "024",
+    "cfg": [
+      2,
+      1,
+      2
+    ],
+    "file": "Cert024.lean",
+    "lines": 496,
+    "sha256": "60e69b9a68ee8b3935a15bcd5976027debd6f81844f68894643b932c27109843",
+    "total_main": 195,
+    "total_euler": 0,
+    "total_sym": 0,
+    "total_leaves": 195,
+    "total_chunks": 6,
+    "max_chunk_main": 39,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0lo",
+          "2hi",
+          "4"
+        ],
+        "slot_keys": [
+          "0lo",
+          "2hi",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 55,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 55,
+        "n_chunks": 2,
+        "max_chunk_main": 30,
+        "min_slack": 0.006483328591985594
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0lo",
+          "2lo",
+          "4"
+        ],
+        "slot_keys": [
+          "0lo",
+          "2lo",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 65,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 65,
+        "n_chunks": 2,
+        "max_chunk_main": 33,
+        "min_slack": 0.018229922915098676
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0hi",
+          "2hi",
+          "4"
+        ],
+        "slot_keys": [
+          "0hi",
+          "2hi",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 36,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 36,
+        "n_chunks": 1,
+        "max_chunk_main": 36,
+        "min_slack": 0.009734950972910566
+      },
+      {
+        "s_idx": 3,
+        "suf": "_3",
+        "raw_labels": [
+          "0hi",
+          "2lo",
+          "4"
+        ],
+        "slot_keys": [
+          "0hi",
+          "2lo",
+          "4"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 39,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 39,
+        "n_chunks": 1,
+        "max_chunk_main": 39,
+        "min_slack": 0.007702629124479742
+      }
+    ]
+  },
+  {
+    "debt": "0_0_3",
+    "tag": "003",
+    "cfg": [
+      2,
+      2,
+      1
+    ],
+    "file": "Cert003.lean",
+    "lines": 666,
+    "sha256": "9c062afce73c7a90188e37f9d89fc451151140933ba6105003d42152c52d8459",
+    "total_main": 237,
+    "total_euler": 0,
+    "total_sym": 17,
+    "total_leaves": 254,
+    "total_chunks": 9,
+    "max_chunk_main": 39,
+    "has_neg_controls": true,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0lo",
+          "0lo",
+          "3a"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0lo",
+          "3a"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 52,
+          "euler": 0,
+          "sym": 7
+        },
+        "total_leaves": 59,
+        "n_chunks": 2,
+        "max_chunk_main": 35,
+        "min_slack": 0.005016730570049542
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0lo",
+          "0lo",
+          "3b"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0lo",
+          "3b"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 47,
+          "euler": 0,
+          "sym": 6
+        },
+        "total_leaves": 53,
+        "n_chunks": 2,
+        "max_chunk_main": 32,
+        "min_slack": 0.0012840269732178721
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0lo",
+          "0hi",
+          "3a"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0hi",
+          "3a"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 45,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 45,
+        "n_chunks": 2,
+        "max_chunk_main": 26,
+        "min_slack": 0.001333626922538618
+      },
+      {
+        "s_idx": 3,
+        "suf": "_3",
+        "raw_labels": [
+          "0lo",
+          "0hi",
+          "3b"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0hi",
+          "3b"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 39,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 39,
+        "n_chunks": 1,
+        "max_chunk_main": 39,
+        "min_slack": 0.024790509260385334
+      },
+      {
+        "s_idx": 4,
+        "suf": "_4",
+        "raw_labels": [
+          "0hi",
+          "0hi",
+          "3a"
+        ],
+        "slot_keys": [
+          "0hi",
+          "0hi",
+          "3a"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 30,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 32,
+        "n_chunks": 1,
+        "max_chunk_main": 30,
+        "min_slack": 0.06888904687500279
+      },
+      {
+        "s_idx": 5,
+        "suf": "_5",
+        "raw_labels": [
+          "0hi",
+          "0hi",
+          "3b"
+        ],
+        "slot_keys": [
+          "0hi",
+          "0hi",
+          "3b"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 24,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 26,
+        "n_chunks": 1,
+        "max_chunk_main": 24,
+        "min_slack": 0.01107042654819267
+      }
+    ]
+  },
+  {
+    "debt": "0_0_2",
+    "tag": "002",
+    "cfg": [
+      2,
+      1,
+      3
+    ],
+    "file": "Cert002.lean",
+    "lines": 833,
+    "sha256": "b92f21528055969a798c78e7392a8ce1a4afd7953aec19f4bb4dd663317fa176",
+    "total_main": 305,
+    "total_euler": 0,
+    "total_sym": 23,
+    "total_leaves": 328,
+    "total_chunks": 12,
+    "max_chunk_main": 36,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0lo",
+          "0lo",
+          "2hi"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0lo",
+          "2hi3"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 43,
+          "euler": 0,
+          "sym": 5
+        },
+        "total_leaves": 48,
+        "n_chunks": 2,
+        "max_chunk_main": 29,
+        "min_slack": 0.011491408406103883
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0lo",
+          "0lo",
+          "2mid"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0lo",
+          "2mid"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 43,
+          "euler": 0,
+          "sym": 5
+        },
+        "total_leaves": 48,
+        "n_chunks": 2,
+        "max_chunk_main": 29,
+        "min_slack": 0.002605693977165974
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0lo",
+          "0lo",
+          "2lo"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0lo",
+          "2lo3"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 56,
+          "euler": 0,
+          "sym": 7
+        },
+        "total_leaves": 63,
+        "n_chunks": 2,
+        "max_chunk_main": 34,
+        "min_slack": 0.00037868285875788997
+      },
+      {
+        "s_idx": 3,
+        "suf": "_3",
+        "raw_labels": [
+          "0lo",
+          "0hi",
+          "2hi"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0hi",
+          "2hi3"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 33,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 33,
+        "n_chunks": 1,
+        "max_chunk_main": 33,
+        "min_slack": 0.022034599385078023
+      },
+      {
+        "s_idx": 4,
+        "suf": "_4",
+        "raw_labels": [
+          "0lo",
+          "0hi",
+          "2mid"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0hi",
+          "2mid"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 33,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 33,
+        "n_chunks": 1,
+        "max_chunk_main": 33,
+        "min_slack": 0.020882402377001886
+      },
+      {
+        "s_idx": 5,
+        "suf": "_5",
+        "raw_labels": [
+          "0lo",
+          "0hi",
+          "2lo"
+        ],
+        "slot_keys": [
+          "0lo",
+          "0hi",
+          "2lo3"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 36,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 36,
+        "n_chunks": 1,
+        "max_chunk_main": 36,
+        "min_slack": 0.006568326632604457
+      },
+      {
+        "s_idx": 6,
+        "suf": "_6",
+        "raw_labels": [
+          "0hi",
+          "0hi",
+          "2hi"
+        ],
+        "slot_keys": [
+          "0hi",
+          "0hi",
+          "2hi3"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 21,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 23,
+        "n_chunks": 1,
+        "max_chunk_main": 21,
+        "min_slack": 0.06025450729500381
+      },
+      {
+        "s_idx": 7,
+        "suf": "_7",
+        "raw_labels": [
+          "0hi",
+          "0hi",
+          "2mid"
+        ],
+        "slot_keys": [
+          "0hi",
+          "0hi",
+          "2mid"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 19,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 21,
+        "n_chunks": 1,
+        "max_chunk_main": 19,
+        "min_slack": 0.009463159820696074
+      },
+      {
+        "s_idx": 8,
+        "suf": "_8",
+        "raw_labels": [
+          "0hi",
+          "0hi",
+          "2lo"
+        ],
+        "slot_keys": [
+          "0hi",
+          "0hi",
+          "2lo3"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 21,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 23,
+        "n_chunks": 1,
+        "max_chunk_main": 21,
+        "min_slack": 0.007333628219965185
+      }
+    ]
+  },
+  {
+    "debt": "0_0_0",
+    "tag": "000",
+    "cfg": [
+      3,
+      1,
+      1
+    ],
+    "file": "Cert000.lean",
+    "lines": 1088,
+    "sha256": "3d0749200b5b2e034436d379cd638b71a39629d8d1f22b5239b5251bc61faaa4",
+    "total_main": 369,
+    "total_euler": 2,
+    "total_sym": 63,
+    "total_leaves": 434,
+    "total_chunks": 15,
+    "max_chunk_main": 36,
+    "has_neg_controls": false,
+    "strips": [
+      {
+        "s_idx": 0,
+        "suf": "_0",
+        "raw_labels": [
+          "0a",
+          "0a",
+          "0a"
+        ],
+        "slot_keys": [
+          "0a",
+          "0a",
+          "0a"
+        ],
+        "sm": "ord123",
+        "counts": {
+          "main": 50,
+          "euler": 2,
+          "sym": 18
+        },
+        "total_leaves": 70,
+        "n_chunks": 2,
+        "max_chunk_main": 36,
+        "min_slack": 0.0005545499937963143
+      },
+      {
+        "s_idx": 1,
+        "suf": "_1",
+        "raw_labels": [
+          "0a",
+          "0a",
+          "0b"
+        ],
+        "slot_keys": [
+          "0a",
+          "0a",
+          "0b"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 52,
+          "euler": 0,
+          "sym": 7
+        },
+        "total_leaves": 59,
+        "n_chunks": 2,
+        "max_chunk_main": 35,
+        "min_slack": 0.0035941779662939997
+      },
+      {
+        "s_idx": 2,
+        "suf": "_2",
+        "raw_labels": [
+          "0a",
+          "0a",
+          "0c"
+        ],
+        "slot_keys": [
+          "0a",
+          "0a",
+          "0c"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 45,
+          "euler": 0,
+          "sym": 6
+        },
+        "total_leaves": 51,
+        "n_chunks": 2,
+        "max_chunk_main": 31,
+        "min_slack": 0.006559252979210755
+      },
+      {
+        "s_idx": 3,
+        "suf": "_3",
+        "raw_labels": [
+          "0a",
+          "0b",
+          "0b"
+        ],
+        "slot_keys": [
+          "0a",
+          "0b",
+          "0b"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 43,
+          "euler": 0,
+          "sym": 8
+        },
+        "total_leaves": 51,
+        "n_chunks": 2,
+        "max_chunk_main": 24,
+        "min_slack": 0.0014925081080990805
+      },
+      {
+        "s_idx": 4,
+        "suf": "_4",
+        "raw_labels": [
+          "0a",
+          "0b",
+          "0c"
+        ],
+        "slot_keys": [
+          "0a",
+          "0b",
+          "0c"
+        ],
+        "sm": "none",
+        "counts": {
+          "main": 45,
+          "euler": 0,
+          "sym": 0
+        },
+        "total_leaves": 45,
+        "n_chunks": 2,
+        "max_chunk_main": 26,
+        "min_slack": 0.060356595223776795
+      },
+      {
+        "s_idx": 5,
+        "suf": "_5",
+        "raw_labels": [
+          "0a",
+          "0c",
+          "0c"
+        ],
+        "slot_keys": [
+          "0a",
+          "0c",
+          "0c"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 31,
+          "euler": 0,
+          "sym": 4
+        },
+        "total_leaves": 35,
+        "n_chunks": 1,
+        "max_chunk_main": 31,
+        "min_slack": 0.02681497775591329
+      },
+      {
+        "s_idx": 6,
+        "suf": "_6",
+        "raw_labels": [
+          "0b",
+          "0b",
+          "0b"
+        ],
+        "slot_keys": [
+          "0b",
+          "0b",
+          "0b"
+        ],
+        "sm": "ord123",
+        "counts": {
+          "main": 30,
+          "euler": 0,
+          "sym": 10
+        },
+        "total_leaves": 40,
+        "n_chunks": 1,
+        "max_chunk_main": 30,
+        "min_slack": 0.08810048114772343
+      },
+      {
+        "s_idx": 7,
+        "suf": "_7",
+        "raw_labels": [
+          "0b",
+          "0b",
+          "0c"
+        ],
+        "slot_keys": [
+          "0b",
+          "0b",
+          "0c"
+        ],
+        "sm": "ord13",
+        "counts": {
+          "main": 30,
+          "euler": 0,
+          "sym": 2
+        },
+        "total_leaves": 32,
+        "n_chunks": 1,
+        "max_chunk_main": 30,
+        "min_slack": 0.038475161076154715
+      },
+      {
+        "s_idx": 8,
+        "suf": "_8",
+        "raw_labels": [
+          "0b",
+          "0c",
+          "0c"
+        ],
+        "slot_keys": [
+          "0b",
+          "0c",
+          "0c"
+        ],
+        "sm": "ord23",
+        "counts": {
+          "main": 25,
+          "euler": 0,
+          "sym": 3
+        },
+        "total_leaves": 28,
+        "n_chunks": 1,
+        "max_chunk_main": 25,
+        "min_slack": 0.011805502555372174
+      },
+      {
+        "s_idx": 9,
+        "suf": "_9",
+        "raw_labels": [
+          "0c",
+          "0c",
+          "0c"
+        ],
+        "slot_keys": [
+          "0c",
+          "0c",
+          "0c"
+        ],
+        "sm": "ord123",
+        "counts": {
+          "main": 18,
+          "euler": 0,
+          "sym": 5
+        },
+        "total_leaves": 23,
+        "n_chunks": 1,
+        "max_chunk_main": 18,
+        "min_slack": 0.0803362949826161
+      }
+    ]
+  }
+]

@@ -1,0 +1,270 @@
+--- a/lean/Kepler/Nli/Assembly/Nli.lean
++++ b/lean/Kepler/Nli/Assembly/Nli.lean
+@@ -127,25 +127,18 @@
+ --   + `StmtBridge257.bank_bridge_123`）。
+ import Kepler.Text.TaylorSecond.NLI6.C2570626711.Root257
+ import Kepler.Nli.WaveA.CJNTEFVP1Close
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.Root  -- T11 B-farm pilot 7881254908 110-leaf NLI6 证书（t11-bfarm-pilot-w1，2026-11-30；998df1ec 去重后本可接线）
++import Kepler.Nli.Masters.RM1_RestQ6
++import Kepler.Nli.Masters.RM2_RestHQB0
++import Kepler.Nli.Masters.RM3b_MQ1Sub
++import Kepler.Nli.Masters.RM5_GlfSupercrit
++import Kepler.Nli.Masters.TM1_BoxB13
++import Kepler.Nli.Masters.TM3_Dih5
++import Kepler.Nli.Masters.TM4_4010_7881
+ import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT4821120729  -- T11 fast-win fleet（t11-fastwin-fleet-w1，2026-12-01）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT5557288534  -- T11 fast-win fleet
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT4887115291  -- T11 fast-win fleet（wide tag-11）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT1348932091  -- T11 fast-win fleet
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT6789182745  -- T11 fast-win fleet（slice B，t11-fastwin-sliceB-w1，2026-12-01）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT5550839403  -- T11 main-only batch（t11-mainonly-emitter-w1，2026-12-03）
+ import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT4680581274_delta_issue_cayleytr  -- cayleytr（t11-cayley-geom-land-w1，2026-12-07）
+ import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT6762190381  -- 6762（t11-cayley-geom-land-w1，2026-12-07）
+ import Kepler.Nli.Slim.T11_4680581274_1x  -- 2-leaf BernPoly（slim-t11pilot-2b-w1，2026-12-10）
+-import Kepler.Nli.Slim.T11_5546_1948      -- unified 46-leaf K2T + 9-leaf BernPoly for 5546 & 1948（slim-t11pilot-2b-w1，2026-12-10）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT1008824382  -- Box B Batch A（t11-boxb-batchA-fleet-w1，2026-12-08）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT2565248885  -- Box B Batch A（t11-boxb-batchA-fleet-w1，2026-12-08）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT7903347843  -- Box B Batch A（t11-boxb-batchA-fleet-w1，2026-12-08）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT7997589055  -- Box B Batch A（t11-boxb-batchA-fleet-w1，2026-12-08）
+ import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT2468307358  -- Box B Batch A（t11-boxb-batchA-fleet-w1，2026-12-08）
+-import Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT2320951108  -- Box B Batch A（t11-boxb-batchA-fleet-w1，2026-12-08）
+-import Kepler.Nli.Slim.T11_3665919985     -- 84-leaf K2T + BoxBMono（slim-t11pilot-2b-w1，2026-12-10）
+-import Kepler.Nli.Slim.T11_8875146520     -- 38-leaf K2T + 10-leaf BernPoly（slim-t11pilot-2b-w1，2026-12-10）
+ import Kepler.Nli.Banks.Rest.FhbHybridBridge  -- nliRestFHBVYXZa 纯代数 sym23 归约桥（fhb-sym-split-w1，2026-12-01）
+ import Kepler.Nli.Banks.Rest.Nli5691615370  -- 5691615370 双债纯代数 LemmaA + 双行 glue（nli-5691615370-plemma-w1，2026-12-08）
+ import Kepler.Nli.Banks.Rest.Nli8673686234  -- 8673686234 b/c 纯代数 5 项恒等式 + 常数链（g23sweep-close-w1，2026-12-09）
+@@ -1315,7 +1308,8 @@
+ `bank_QITNPEA5400790175b` / `proj_bank_QITNPEA5400790175b`）。
+ 资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA5400790175b : bank_QITNPEA5400790175b := sorry
++theorem nliRestQITNPEA5400790175b : bank_QITNPEA5400790175b :=
++  Kepler.Nli.Masters.RM2_RestHQB0.nliRestQITNPEA5400790175b_proved
+ 
+ /-- rest 14/62：HOL ineq entry `QITNPEA 5400790175 a`（ineq.hl:1103，
+ 盒同 rest 13；PA21 `bank_QITNPEA5400790175a` /
+@@ -1327,32 +1321,37 @@
+ [2hmin,2hplus]×[2,2hmin]⁵；PA21 `bank_QITNPEA3848804089` /
+ `proj_bank_QITNPEA3848804089`）。资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA3848804089 : bank_QITNPEA3848804089 := sorry
++theorem nliRestQITNPEA3848804089 : bank_QITNPEA3848804089 :=
++  Kepler.Nli.Masters.RM1_RestQ6.nliRestQITNPEA3848804089_proved
+ 
+ /-- rest 16/62：HOL ineq entry `QITNPEA 5814748276`（ineq.hl:1041，盒同
+ rest 15；PA21 `bank_QITNPEA5814748276` / `proj_bank_QITNPEA5814748276`）。
+ 资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA5814748276 : bank_QITNPEA5814748276 := sorry
++theorem nliRestQITNPEA5814748276 : bank_QITNPEA5814748276 :=
++  Kepler.Nli.Masters.RM1_RestQ6.nliRestQITNPEA5814748276_proved
+ 
+ /-- rest 17/62：HOL ineq entry `QITNPEA 6206775865`（ineq.hl:1023，盒同
+ rest 15；PA21 `bank_QITNPEA6206775865` / `proj_bank_QITNPEA6206775865`）。
+ 资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA6206775865 : bank_QITNPEA6206775865 := sorry
++theorem nliRestQITNPEA6206775865 : bank_QITNPEA6206775865 :=
++  Kepler.Nli.Masters.RM1_RestQ6.nliRestQITNPEA6206775865_proved
+ 
+ /-- rest 18/62：HOL ineq entry `QITNPEA 5653753305`（ineq.hl:1004，盒
+ [2hmin,2hplus]×[2,2hmin]⁵；PA21 `bank_QITNPEA5653753305` /
+ `proj_bank_QITNPEA5653753305`）。资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA5653753305 : bank_QITNPEA5653753305 := sorry
++theorem nliRestQITNPEA5653753305 : bank_QITNPEA5653753305 :=
++  Kepler.Nli.Masters.RM1_RestQ6.nliRestQITNPEA5653753305_proved
+ 
+ /-- rest 19/62：HOL ineq entry `BIXPCGW 9455898160`（ineq.hl:985，盒
+ [2hmin,2hplus]×[2,2hmin]⁵，HOL 字面 `-- #0.00569` 双重负号；PA21
+ `bank_BIXPCGW9455898160` / `proj_bank_BIXPCGW9455898160`）。
+ 资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestBIXPCGW9455898160 : bank_BIXPCGW9455898160 := sorry
++theorem nliRestBIXPCGW9455898160 : bank_BIXPCGW9455898160 :=
++  Kepler.Nli.Masters.RM1_RestQ6.nliRestBIXPCGW9455898160_proved
+ 
+ /-- rest 20/62：HOL ineq entry `FWGKMBZ`（ineq.hl:967，盒
+ [2hmin,2hplus]×[2,√8]⁵；PA21 `bank_FWGKMBZ` / `proj_bank_FWGKMBZ`）。
+@@ -1469,7 +1468,8 @@
+ `bank_QITNPEA1_2_0` / `proj_bank_QITNPEA1_2_0`）。资产状态：
+ deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA1_2_0 : bank_QITNPEA1_2_0 := sorry
++theorem nliRestQITNPEA1_2_0 : bank_QITNPEA1_2_0 :=
++  Kepler.Nli.Masters.RM3b_MQ1Sub.nliRestQITNPEA1_2_0_proved
+ 
+ /-- rest 28/62：HOL idv `QITNPEA1 1 2 9063653052 A`（同循环；PA21
+ `bank_QITNPEA1_1_2` / `proj_bank_QITNPEA1_1_2`）。资产状态：
+@@ -1488,7 +1488,8 @@
+ `bank_QITNPEA1_1_0` / `proj_bank_QITNPEA1_1_0`）。资产状态：
+ deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestQITNPEA1_1_0 : bank_QITNPEA1_1_0 := sorry
++theorem nliRestQITNPEA1_1_0 : bank_QITNPEA1_1_0 :=
++  Kepler.Nli.Masters.RM3b_MQ1Sub.nliRestQITNPEA1_1_0_proved
+ 
+ /-- rest 31/62：HOL ineq entry `QITNPEA 9939613598`（ineq.hl:798，盒
+ [2hmin,2hplus]×[2,2hmin]³×[2hplus,√8]×[2,2hmin]²；PA21
+@@ -1537,14 +1538,16 @@
+ `bank_GLFVCVK4y4subcrit` / `proj_bank_GLFVCVK4y4subcrit`）。
+ 资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestGLFVCVK4y4subcrit : bank_GLFVCVK4y4subcrit := sorry
++theorem nliRestGLFVCVK4y4subcrit : bank_GLFVCVK4y4subcrit :=
++  Kepler.Nli.Masters.RM3b_MQ1Sub.nliRestGLFVCVK4y4subcrit_proved
+ 
+ /-- rest 38/62：HOL ineq entry `GLFVCVK4 2477216213 y4supercrit`
+ （ineq.hl:649，盒 [2hmin,2hplus]×[2,2h0]×[2,2hmin]×[2hplus,√8]×
+ [2,2hmin]²；PA21 `bank_GLFVCVK4y4supercrit` /
+ `proj_bank_GLFVCVK4y4supercrit`）。资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestGLFVCVK4y4supercrit : bank_GLFVCVK4y4supercrit := sorry
++theorem nliRestGLFVCVK4y4supercrit : bank_GLFVCVK4y4supercrit :=
++  Kepler.Nli.Masters.RM5_GlfSupercrit.nliRestGLFVCVK4y4supercrit_proved
+ 
+ /-- rest 39/62：HOL ineq entry `GLFVCVK4 2477216213 y4crit`
+ （ineq.hl:623，盒 [2hmin,2hplus]×[2hmin,2hplus]×[2,2hmin]×
+@@ -1558,7 +1561,8 @@
+ `bank_GLFVCVK4a8328676778` / `proj_bank_GLFVCVK4a8328676778`）。
+ 资产状态：deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestGLFVCVK4a8328676778 : bank_GLFVCVK4a8328676778 := sorry
++theorem nliRestGLFVCVK4a8328676778 : bank_GLFVCVK4a8328676778 :=
++  Kepler.Nli.Masters.RM2_RestHQB0.nliRestGLFVCVK4a8328676778_proved
+ 
+ /-- rest 41/62：HOL ineq entry `GLFVCVK4 2477216213`（ineq.hl:559，盒
+ [2hmin,2hplus]×[2,√8]⁵；PA21 `bank_GLFVCVK4` / `proj_bank_GLFVCVK4`）。
+@@ -1681,7 +1685,8 @@
+ `bank_ZTGIJCF4_0_0_0_0` / `proj_bank_ZTGIJCF4_0_0_0_0`）。资产状态：
+ deferred-compute。
+ -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
+-theorem nliRestZTGIJCF4_0_0_0_0 : bank_ZTGIJCF4_0_0_0_0 := sorry
++theorem nliRestZTGIJCF4_0_0_0_0 : bank_ZTGIJCF4_0_0_0_0 :=
++  Kepler.Nli.Masters.RM1_RestQ6.nliRestZTGIJCF4_0_0_0_0_proved
+ 
+ /-- rest 60/62：HOL ineq entry `ZTGIJCF0`（ineq.hl:446，1 变量盒 [1,1]，
+ 5-叶以上聚簇常数核算 `5a + b·2π > 0`；PA21 `bank_ZTGIJCF0` /
+@@ -3495,7 +3500,7 @@
+ 
+ /-- mainEstimate 支 9/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_7881254908 : mainEstimate_7881254908 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.mainEstimate_7881254908_proved
++  Kepler.Nli.Masters.TM4_4010_7881.mainEstimate_7881254908_proved
+ 
+ /-- mainEstimate 支 10/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_5026777310a : mainEstimate_5026777310a :=
+@@ -3669,7 +3674,7 @@
+ 
+ /-- mainEstimate 支 19/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_4680581274_2x : mainEstimate_4680581274_2x :=
+-  Kepler.Nli.T11Direct.CloseAll.mainEstimate_4680581274_2x_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_4680581274_2x_proved
+ 
+ /-- mainEstimate 支 20/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_4680581274_1x : mainEstimate_4680581274_1x :=
+@@ -3709,7 +3714,7 @@
+ 
+ /-- mainEstimate 支 22/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_5550839403 : mainEstimate_5550839403 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT5550839403.mainEstimate_5550839403_proved
++  Kepler.Nli.Masters.TM3_Dih5.mainEstimate_5550839403_proved
+ 
+ /-- mainEstimate 支 23/109（terminal.hl 清单序）；接口预留 补粘：证书在库 40,785 叶/498 分片（未粘，接线即用）. -/
+ theorem nliT11_8405387449 : mainEstimate_8405387449 := by
+@@ -3840,7 +3845,7 @@
+ 
+ /-- mainEstimate 支 26/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_5557288534 : mainEstimate_5557288534 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT5557288534.mainEstimate_5557288534_proved
++  Kepler.Nli.Masters.TM3_Dih5.mainEstimate_5557288534_proved
+ 
+ /-- mainEstimate 支 27/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_1348932091_delta : mainEstimate_1348932091_delta := by
+@@ -3873,7 +3878,7 @@
+ 
+ /-- mainEstimate 支 28/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_1348932091 : mainEstimate_1348932091 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT1348932091.mainEstimate_1348932091_proved
++  Kepler.Nli.Masters.TM3_Dih5.mainEstimate_1348932091_proved
+ 
+ /-- mainEstimate 支 29/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_2073661826 : mainEstimate_2073661826 := by
+@@ -4325,51 +4330,51 @@
+ 
+ /-- mainEstimate 支 77/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_1008824382 : mainEstimate_1008824382 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT1008824382.mainEstimate_1008824382_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_1008824382_proved
+ 
+ /-- mainEstimate 支 78/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_8875146520 : mainEstimate_8875146520 :=
+-  Kepler.Nli.Slim.T11_8875146520.mainEstimate_8875146520_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_8875146520_proved
+ 
+ /-- mainEstimate 支 79/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_1586903463 : mainEstimate_1586903463 :=
+-  Kepler.Nli.T11Direct.CloseAll.mainEstimate_1586903463_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_1586903463_proved
+ 
+ /-- mainEstimate 支 80/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_1948775510 : mainEstimate_1948775510 :=
+-  Kepler.Nli.Slim.T11_5546_1948.mainEstimate_1948775510_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_1948775510_proved
+ 
+ /-- mainEstimate 支 81/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_5708641738 : mainEstimate_5708641738 :=
+-  Kepler.Nli.T11Direct.CloseAll.mainEstimate_5708641738_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_5708641738_proved
+ 
+ /-- mainEstimate 支 82/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_2565248885 : mainEstimate_2565248885 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT2565248885.mainEstimate_2565248885_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_2565248885_proved
+ 
+ /-- mainEstimate 支 83/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_5429238960 : mainEstimate_5429238960 :=
+-  Kepler.Nli.T11Direct.CloseAll.mainEstimate_5429238960_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_5429238960_proved
+ 
+ /-- mainEstimate 支 84/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_2320951108 : mainEstimate_2320951108 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT2320951108.mainEstimate_2320951108_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_2320951108_proved
+ 
+ /-- mainEstimate 支 85/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_7997589055 : mainEstimate_7997589055 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT7997589055.mainEstimate_7997589055_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_7997589055_proved
+ 
+ /-- mainEstimate 支 86/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_5546286427 : mainEstimate_5546286427 :=
+-  Kepler.Nli.Slim.T11_5546_1948.mainEstimate_5546286427_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_5546286427_proved
+ 
+ /-- mainEstimate 支 87/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_7903347843 : mainEstimate_7903347843 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT7903347843.mainEstimate_7903347843_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_7903347843_proved
+ 
+ /-- mainEstimate 支 88/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_3665919985 : mainEstimate_3665919985 :=
+-  Kepler.Nli.Slim.T11_3665919985.mainEstimate_3665919985_proved
++  Kepler.Nli.Masters.TM1_BoxB13.mainEstimate_3665919985_proved
+ 
+ /-- mainEstimate 支 89/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_6601228004 : mainEstimate_6601228004 :=
+@@ -4441,11 +4446,11 @@
+ 
+ /-- mainEstimate 支 94/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_6789182745 : mainEstimate_6789182745 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT6789182745.mainEstimate_6789182745_proved
++  Kepler.Nli.Masters.TM3_Dih5.mainEstimate_6789182745_proved
+ 
+ /-- mainEstimate 支 95/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_4887115291 : mainEstimate_4887115291 :=
+-  Kepler.Text.TaylorSecond.NLI6.T11Pilot.RT4887115291.mainEstimate_4887115291_proved
++  Kepler.Nli.Masters.TM3_Dih5.mainEstimate_4887115291_proved
+ 
+ /-- mainEstimate 支 96/109（terminal.hl 清单序）；FARM-EMIT/ENGINE-LEAF 候选（census §1.9）. -/
+ theorem nliT11_7175074394 : mainEstimate_7175074394 :=
