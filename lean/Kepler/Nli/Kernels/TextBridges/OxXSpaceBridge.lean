@@ -183,16 +183,16 @@ branch also evaluates to `0`). -/
 theorem lmfun_eq_zero' {h : ℝ} (hh : h0 ≤ h) : lmfun h = 0 := by
   unfold lmfun
   by_cases hc : h ≤ h0
-  · rw [if_pos hc]
+  · rw [ite_eq_left hc]
     have he : h = h0 := le_antisymm hc hh
     rw [he]
     ring
-  · rw [if_neg hc]
+  · rw [ite_eq_right hc]
 
 /-- `lmfun` on the linear branch. -/
 theorem lmfun_eq_lin' {h : ℝ} (hh : h ≤ h0) : lmfun h = (h0 - h) / (h0 - 1) := by
   unfold lmfun
-  rw [if_pos hh]
+  rw [ite_eq_left hh]
 
 /-- The x-space `gchi` on the linear branch is `4 mm1/pi - (8 mm2/pi) lmfun (y/2)`. -/
 theorem gchi_eq_lin {y : ℝ} (hy : y / 2 ≤ h0) :
@@ -245,6 +245,7 @@ theorem xOxF_sq (y1 y2 y3 y4 y5 y6 : ℝ)
   have h2p : (0 : ℝ) < y2 := by linarith
   have h3p : (0 : ℝ) < y3 := by linarith
   have h4p : (0 : ℝ) < y4 := by
+    let _ := h4h
     have h0p := h0_pos'
     have hpp := hplus_pos'
     linarith

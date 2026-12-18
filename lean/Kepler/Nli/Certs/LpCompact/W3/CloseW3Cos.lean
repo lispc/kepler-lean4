@@ -50,7 +50,6 @@ open Kepler.Nli.LpCompact.CloseW1
 open scoped BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
 
 private theorem qr_le_sound {a b : QR} (h : a.le b = true) :
     (qrToQ a : ℝ) ≤ (qrToQ b : ℝ) := by

@@ -29,8 +29,6 @@ open Kepler.Nli.LpCompact
 open scoped BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 theorem lpW2_7394240696 : lpIneqStatement_084 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y1 ≤ y2 → y2 ≤ y3 → 2 * ((6621 / 8000 : ℝ) + (y1 * -(19 / 100 : ℝ) + y2 * -(19 / 100 : ℝ) + y3 * -(19 / 100 : ℝ) + y4 * (49 / 500 : ℝ) + y5 * (49 / 500 : ℝ) + y6 * (49 / 500 : ℝ))) < solY y1 y2 y3 y4 y5 y6 by
@@ -75,6 +73,6 @@ theorem lpW2_7394240696 : lpIneqStatement_084 := by
     · exact hrun box_nliLp_7394240696_sol_tan_s7 tree_nliLp_7394240696_sol_tan_s7 (lpCert cert_nliLp_7394240696_sol_tan_s7) fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s7, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_9299, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := solY_of_solTan_box (U_up := (42851 / 100000 : ℝ)) false false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) (by norm_num) (by norm_num) (fun hsq => by cases hsq) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6] at hres; linarith
 
 end Kepler.Nli.LpCompact.W2

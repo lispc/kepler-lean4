@@ -16,11 +16,6 @@ public import Kepler.LP.M25.Fleet.M25CheckSoundM2d3
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 1000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-
 namespace Kepler.Text.LP.DenseCore
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -116,7 +111,7 @@ private theorem mSatRX_m3_std_ineq106 (hlpineq : LpIneqs) (hmain : lp_main_estim
       show st.ctx.L.getD fi [] = _; rw [hpv.faces_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hfi_lt, Option.getD_some]
     rw [hget1] at hflen_eq; omega
   have h0 := hM0 (.inl .ineq106) i0 hi0 (by
-    simp only [famGuard2Var, famGuard2, isClosedRootFam97, Bool.false_eq_true, and_false, false_and, ↓reduceIte, true_and]
+    simp only [famGuard2Var, famGuard2, isClosedRootFam97, Bool.false_eq_true, false_and, ↓reduceIte, true_and]
     exact hlen0)
   simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf,
     List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
@@ -208,62 +203,57 @@ private theorem mSatRX_m3_std_dk3 (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   | ineq107 =>
     have h0 := hM0 (.inl .ineq107) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0] at h0
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq108 =>
     have h0 := hM0 (.inl .ineq108) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0] at h0
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq109 =>
     have h0 := hM0 (.inl .ineq109) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0] at h0
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq111 =>
     have h0 := hM0 (.inl .ineq111) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0, hfi0_d] at h0
+    simp only [hfi_d]
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq112 =>
     have h0 := hM0 (.inl .ineq112) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0, hfi0_d] at h0
+    simp only [hfi_d]
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq113 =>
     have h0 := hM0 (.inl .ineq113) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0, hfi0_d] at h0
+    simp only [hfi_d]
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq114 =>
     have h0 := hM0 (.inl .ineq114) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0, hfi0_d] at h0
+    simp only [hfi_d]
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq115 =>
     have h0 := hM0 (.inl .ineq115) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [hdk0, hfi0_d] at h0
+    simp only [hfi_d]
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq116 =>
     have h0 := hM0 .ineq116 i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
-    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
+    simp only [hdk0] at h0
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq117 =>
     have h0 := hM0 .ineq117 i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
-    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
+    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
+    simp only [hdk0] at h0
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | _ => simp at hf
 
@@ -388,7 +378,7 @@ private theorem mSatRX_m3_std_tau6 (hlpineq : LpIneqs) (hmain : lp_main_estimate
   obtain ⟨_, _, hfi_d, hfi0_d, _⟩ := hpt _ hd_in_f
   obtain ⟨i0, hi0, hdk0⟩ := exists_dk_idx' (g := st0.ctx.gdata) (k := 6) (hL0_eq ▸ List.getElem_mem hfi0) hflen6 hd_in_f
   have h0 := hM0 .tau6 i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
-  simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf,
+  simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR,
     List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
   rw [hdk0, hfi0_d] at h0; rw [hfi_d]; simpa only [htau_eq] using h0
 
@@ -954,7 +944,7 @@ private theorem sum_range_ln_eq {st : LpGeoState} {fs : DenseFaceState} {dgc : D
     unfold denseVal
     have h1 : ¬(dgc.baseLn + j < dgc.nE) := by rw [hcv.baseLn_eq]; omega
     have h2 : dgc.baseLn + j < dgc.baseRho := by rw [hcv.baseRho_eq]; omega
-    rw [if_neg h1, if_pos h2, hcv.baseLn_eq]
+    rw [ite_eq_right h1, ite_eq_left h2, hcv.baseLn_eq]
     have hsub : dgc.nE + j - dgc.nE = j := by omega
     rw [hsub, hcv.elems_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simpa using hj2), Option.getD_some]
   rw [hmap]
@@ -969,8 +959,8 @@ theorem checkDenseLeaf_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   rw [checkDenseLeaf_eq_spec] at hchk
   unfold checkDenseLeafSpec at hchk
   by_cases hpbad : (Nat.blt p 3 || Nat.blt 7 p) = true
-  · rw [if_pos hpbad] at hchk; cases hchk
-  · rw [if_neg hpbad] at hchk
+  · rw [ite_eq_left hpbad] at hchk; cases hchk
+  · rw [ite_eq_right hpbad] at hchk
     have hp : 3 ≤ p ∧ p ≤ 7 := by
       simp only [Bool.or_eq_true, Nat.blt_eq, not_or, not_lt] at hpbad; exact hpbad
     cases hrun : runDenseRows dgc dps p rows PNTree8.e 0 0 with
@@ -979,7 +969,7 @@ theorem checkDenseLeaf_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
       rcases pr with ⟨t1, gp1, gn1⟩
       rw [hrun] at hchk; dsimp only at hchk
       by_cases hlimB : (Nat.blt t1.totP PN_LIMIT && Nat.blt t1.totN PN_LIMIT) = true
-      · rw [if_pos hlimB] at hchk
+      · rw [ite_eq_left hlimB] at hchk
         simp only [Bool.and_eq_true, Nat.blt_eq] at hlimB
         have ⟨_, hle1⟩ := (runDenseRows_sound hlpineq hmain hpv hcv hdv p hp rows PNTree8.e t1 0 0 gp1 gn1 hrun).2
           PNTree8.wf_empty hlimB (by rw [PNTree8.eval_empty]; simp)
@@ -1017,7 +1007,7 @@ theorem checkDenseLeaf_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
               (D : ℝ) * lsumR (st.ctx.gdata.elements.map (fun v => st.ctx.P (.inl (.ln v)))) := by
             rw [← mul_assoc, hscale]
           linarith
-      · rw [if_neg hlimB] at hchk; cases hchk
+      · rw [ite_eq_right hlimB] at hchk; cases hchk
 
 /-! ## §4 Direct Structural Induction on `DenseTreeCert` (`checkDenseTreeAux_false`) -/
 
@@ -1047,7 +1037,7 @@ private def dummyTC : LpTerminalCase := ⟨.p3, false, [], [], []⟩
 private theorem quad_y5689_le252' {st0 : LpGeoState} {ps : Kepler.Text.LP.M25.Fleet.Core.PathState} {st : LpGeoState}
     (hpv : PathStateValid st0 ps st) {v0 v1 v2 v3 : Nat}
     (h01 : (v0, v1) ∈ listOfDarts ps.faces) (h12 : (v1, v2) ∈ listOfDarts ps.faces)
-    (h23 : (v2, v3) ∈ listOfDarts ps.faces) (h30 : (v3, v0) ∈ listOfDarts ps.faces)
+    (_h23 : (v2, v3) ∈ listOfDarts ps.faces) (_h30 : (v3, v0) ∈ listOfDarts ps.faces)
     (hp12 : prevEl (findFaceDarts ps.faces (v1, v2)) (v1, v2) = (v0, v1))
     (hp01 : prevEl (findFaceDarts ps.faces (v0, v1)) (v0, v1) = (v3, v0))
     (hf12 : fList ps.faces (v1, v2) = (v2, v3))
@@ -1141,11 +1131,11 @@ theorem checkDenseTreeAux_false (hlpineq : LpIneqs) (hmain : lp_main_estimate) :
         congrArg Kepler.Text.LP.M25.Fleet.Core.PathState.faces (toM25PS_stepQuad fs v0 v1 v2 v3 j)
       rw [hfm]
       rcases j with _ | _ | _ | _ | _ | k
-      · simp [cgU2, quadSplitNode, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, quadSplitNode, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, quadSplitNode, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, quadSplitNode, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, quadSplitNode, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, toM25PS]
+      · simp [cgU2, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2quadKids, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepQuad, toM25PS]
       · omega
     have hrunKid : ∀ (j : Nat) (hj : j < 5) (c' : DenseTreeCert),
         checkDenseFace (fs.stepQuad v0 v1 v2 v3 j) c' = true →
@@ -1209,17 +1199,17 @@ theorem checkDenseTreeAux_false (hlpineq : LpIneqs) (hmain : lp_main_estimate) :
         congrArg Kepler.Text.LP.M25.Fleet.Core.PathState.faces (toM25PS_stepPent fs v0 v1 v2 v3 v4 j)
       rw [hfm]
       rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | k
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
-      · simp [cgU2, pentSplitNode, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
+      · simp [cgU2, u2pentKids, u2splitDarts, u2rotL, u2splitAt, Kepler.Text.LP.M25.Fleet.Core.PathState.stepPent, u2splitFacesAtCore_eq, toM25PS]
       · omega
     have hrunKid : ∀ (j : Nat) (hj : j < 11) (c' : DenseTreeCert),
         checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 j) c' = true →

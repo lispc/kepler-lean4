@@ -41,19 +41,19 @@ noncomputable def matan (x : ℝ) : ℝ :=
     (2 * Real.sqrt (-x))
 
 /-- `matan` at the removable singularity. -/
-example : matan 0 = 1 := by unfold matan; rw [if_pos rfl]
+example : matan 0 = 1 := by unfold matan; rw [ite_eq_left rfl]
 
 /-- Positive branch, `x = 1`: `atn(1)/1 = π/4`. -/
 example : matan 1 = Real.pi / 4 := by
   unfold matan
-  rw [if_neg (by norm_num), if_pos (by norm_num), Real.sqrt_one,
+  rw [ite_eq_right (by norm_num), ite_eq_left (by norm_num), Real.sqrt_one,
     Real.arctan_one, div_one]
 
 /-- Negative branch, `x = -1`: `(1+1)/(1-1) = 2/0 = 0`, so `log 0 = 0` and the
 whole quotient is `0` (junk-value semantics; pins the `--x` translation). -/
 example : matan (-1) = 0 := by
   unfold matan
-  rw [if_neg (by norm_num), if_neg (by norm_num)]
+  rw [ite_eq_right (by norm_num), ite_eq_right (by norm_num)]
   norm_num [Real.log_zero]
 
 /-- The positive branch really is `arctan(√x)/√x` (catches a flipped
@@ -61,7 +61,7 @@ numerator/denominator). -/
 example {x : ℝ} (hx : 0 < x) :
     matan x * Real.sqrt x = Real.arctan (Real.sqrt x) := by
   unfold matan
-  rw [if_neg (ne_of_gt hx), if_pos hx]
+  rw [ite_eq_right (ne_of_gt hx), ite_eq_left hx]
   exact div_mul_cancel₀ _ (Real.sqrt_ne_zero'.mpr hx)
 
 /-- HOL `rotate2` (sphere.hl:654-655). -/
@@ -122,8 +122,8 @@ example : dihXDivSqrtdeltaPosbranch 4 4 4 4 4 4 =
   show Real.sqrt (4 * 4) / 16 * matan (4 * 4 * 128 / 16 ^ 2) = _
   unfold matan
   rw [show (4 : ℝ) * 4 * 128 / 16 ^ 2 = 8 by norm_num,
-    if_neg (show ¬(8 : ℝ) = 0 by norm_num),
-    if_pos (show (0 : ℝ) < 8 by norm_num),
+    ite_eq_right (show ¬(8 : ℝ) = 0 by norm_num),
+    ite_eq_left (show (0 : ℝ) < 8 by norm_num),
     show (4 : ℝ) * 4 = 16 by norm_num, hs16, hs8]
   field_simp
   ring
@@ -682,7 +682,7 @@ theorem arcLength_one_one_one : arcLengthICD 1 1 1 = Real.pi / 3 := by
   unfold arcLengthICD
   rw [hups, show (1 : ℝ) * 1 - 1 * 1 - 1 * 1 = -1 by norm_num]
   unfold atn2
-  rw [if_pos (by rwa [abs_neg, abs_one])]
+  rw [ite_eq_left (by rwa [abs_neg, abs_one])]
   rw [show (-1 : ℝ) / Real.sqrt 3 = -(1 / Real.sqrt 3) by ring,
     Real.arctan_neg, harctan]
   ring

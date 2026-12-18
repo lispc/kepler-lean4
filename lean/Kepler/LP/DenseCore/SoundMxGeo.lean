@@ -13,11 +13,6 @@ public import Kepler.LP.DenseCore.MxD3B
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 1000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-
 namespace Kepler.Text.LP.DenseCore
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -153,8 +148,8 @@ private theorem dk3_perim_eq {st : LpGeoState} {fs : DenseFaceState} {dgc : Dens
   dsimp only; rw [hp_val, e4, e5, e6, hnx_eq, hpr_eq]
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hdm
   rcases hdm with hd0 | hd0 | hd0
-  · rw [hd0]; simp [nextEl, prevEl, hbeq_idx, hi0]; try linarith
-  · rw [hd0]; simp [nextEl, prevEl, hbeq_idx, hi1]; try linarith
+  · rw [hd0]; simp [nextEl, prevEl, hbeq_idx, hi0]; linarith
+  · rw [hd0]; simp [nextEl, prevEl, hbeq_idx, hi1]; linarith
   · rw [hd0]; simp [nextEl, prevEl, hbeq_idx, hi2]
 
 theorem dense_triBig_sum {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache} {dps : DenseDynState}
@@ -448,6 +443,7 @@ theorem denseBoxSat_apexStd3SmallHll {st0 : LpGeoState} {fs : DenseFaceState} {s
     (h5 : bitTest dps.yeLe225 (dgc.dk3Tree.getD 3 i defaultD3Info).e5i = true)
     (h6 : bitTest dps.yeLe225 (dgc.dk3Tree.getD 3 i defaultD3Info).e6i = true) :
     Dart3BoxSat st.ctx.gdata st.ctx.P i BoxApexStd3SmallHll := by
+  let _ := hpv
   have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
   have hd := st.ctx.dk_mem_darts him; obtain ⟨hnx, hpr⟩ := dart_next_prev_mem' st hd
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := dart_y_eqs' st hd
@@ -584,6 +580,7 @@ theorem denseBoxSat_dartStd3Big {st0 : LpGeoState} {fs : DenseFaceState} {st : L
     (hc5 : (dgc.dk3Tree.getD 3 i defaultD3Info).e5Cls = 0)
     (hc6 : (dgc.dk3Tree.getD 3 i defaultD3Info).e6Cls = 0) :
     Dart3BoxSat st.ctx.gdata st.ctx.P i BoxDartStd3Big := by
+  let _ := hdv
   have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
   have hd := st.ctx.dk_mem_darts him; obtain ⟨hnx, hpr⟩ := dart_next_prev_mem' st hd
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := dart_y_eqs' st hd
@@ -664,6 +661,7 @@ theorem denseBoxSat_dartStd3Mini {st0 : LpGeoState} {fs : DenseFaceState} {st : 
     (h5 : bitTest dps.yeLe225 (dgc.dk3Tree.getD 3 i defaultD3Info).e5i = true)
     (h6 : bitTest dps.yeLe225 (dgc.dk3Tree.getD 3 i defaultD3Info).e6i = true) :
     Dart3BoxSat st.ctx.gdata st.ctx.P i BoxDartStd3Mini := by
+  let _ := hpv
   have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
   have hd := st.ctx.dk_mem_darts him; obtain ⟨hnx, hpr⟩ := dart_next_prev_mem' st hd
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := dart_y_eqs' st hd
@@ -688,6 +686,7 @@ theorem denseBoxSat_dartStd3Small {st0 : LpGeoState} {fs : DenseFaceState} {st :
     (h5 : bitTest dps.yeLe225 (dgc.dk3Tree.getD 3 i defaultD3Info).e5i = true)
     (h6 : bitTest dps.yeLe225 (dgc.dk3Tree.getD 3 i defaultD3Info).e6i = true) :
     Dart3BoxSat st.ctx.gdata st.ctx.P i BoxDartStd3Small := by
+  let _ := hpv
   have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
   have hd := st.ctx.dk_mem_darts him; obtain ⟨hnx, hpr⟩ := dart_next_prev_mem' st hd
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := dart_y_eqs' st hd
@@ -768,7 +767,7 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     exact mSatRX_ineq15_gen st.ctx hlpineq him (denseBoxSat_apexFlatL hpv hcv hdv hi hc.1.1.1 hc.1.1.2 hc.1.2 hc.2)
   | ineq16 =>
     refine denseRowStep_align_ineq16 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq16_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq18 =>
@@ -793,7 +792,7 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     exact mSatRX_ineq25_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq27 =>
     refine denseRowStep_align_ineq27 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq27_gen st.ctx hlpineq him (denseBoxSat_apexStd3SmallHll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq32 =>
@@ -833,7 +832,7 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     exact mSatRX_ineq47_gen st.ctx hlpineq him (denseBoxSat_apexFlatL hpv hcv hdv hi hc.1.1.1 hc.1.1.2 hc.1.2 hc.2)
   | ineq48 =>
     refine denseRowStep_align_ineq48 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq48_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq50 =>
@@ -863,7 +862,7 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     exact mSatRX_ineq61_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq63 =>
     refine denseRowStep_align_ineq63 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq63_gen st.ctx hlpineq him (denseBoxSat_apexStd3SmallHll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq68 =>
@@ -878,7 +877,7 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     exact mSatRX_ineq69_gen st.ctx hlpineq him (denseBoxSat_apexStd3Hll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq79 =>
     refine denseRowStep_align_ineq79 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq79_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2) (st.hlptau _ ⟨st.ctx.g (dk st.ctx.gdata 3 i), (st.ctx.g_dk_mem_dartsK (k := 3) him).1, rfl⟩)
   | ineq8 =>
@@ -888,12 +887,12 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     exact mSatRX_ineq8_gen st.ctx hlpineq him (denseBoxSat_dartMllN hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq80 =>
     refine denseRowStep_align_ineq80 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq80_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq81 =>
     refine denseRowStep_align_ineq81 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
+    simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq81_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | yy1 =>

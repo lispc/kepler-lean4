@@ -24,97 +24,97 @@ set_option autoImplicit false
 
 theorem nliLp_1085358243 : lpIneqProp "1085358243" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "1085358243" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "1085358243" ∈ lpIneqIds)]
   exact lpW1_1085358243
 
 theorem nliLp_1395142356 : lpIneqProp "1395142356" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "1395142356" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "1395142356" ∈ lpIneqIds)]
   exact lpW1_1395142356
 
 theorem nliLp_1642527039 : lpIneqProp "1642527039" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "1642527039" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "1642527039" ∈ lpIneqIds)]
   exact lpW1_1642527039
 
 theorem nliLp_2390583444 : lpIneqProp "2390583444" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "2390583444" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "2390583444" ∈ lpIneqIds)]
   exact lpW1_2390583444
 
 theorem nliLp_2763799127 : lpIneqProp "2763799127" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "2763799127" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "2763799127" ∈ lpIneqIds)]
   exact lpW1_2763799127
 
 theorem nliLp_3020140039 : lpIneqProp "3020140039" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "3020140039" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3020140039" ∈ lpIneqIds)]
   exact lpW1_3020140039
 
 theorem nliLp_3318775219 : lpIneqProp "3318775219" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "3318775219" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3318775219" ∈ lpIneqIds)]
   exact lpW1_3318775219
 
 theorem nliLp_3636849632 : lpIneqProp "3636849632" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "3636849632" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3636849632" ∈ lpIneqIds)]
   exact lpW1_3636849632
 
 theorem nliLp_4491491732 : lpIneqProp "4491491732" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "4491491732" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "4491491732" ∈ lpIneqIds)]
   exact lpW1_4491491732
 
 theorem nliLp_4750199435 : lpIneqProp "4750199435" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "4750199435" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "4750199435" ∈ lpIneqIds)]
   exact lpW1_4750199435
 
 theorem nliLp_5756588587 : lpIneqProp "5756588587" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "5756588587" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5756588587" ∈ lpIneqIds)]
   exact lpW1_5756588587
 
 theorem nliLp_5835568093 : lpIneqProp "5835568093" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "5835568093" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5835568093" ∈ lpIneqIds)]
   exact lpW1_5835568093
 
 theorem nliLp_5943578801 : lpIneqProp "5943578801" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "5943578801" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5943578801" ∈ lpIneqIds)]
   exact lpW1_5943578801
 
 theorem nliLp_6988401556 : lpIneqProp "6988401556" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "6988401556" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "6988401556" ∈ lpIneqIds)]
   exact lpW1_6988401556
 
 theorem nliLp_7291663656 : lpIneqProp "7291663656" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "7291663656" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "7291663656" ∈ lpIneqIds)]
   exact lpW1_7291663656
 
 theorem nliLp_8082208587 : lpIneqProp "8082208587" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "8082208587" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "8082208587" ∈ lpIneqIds)]
   exact lpW1_8082208587
 
 theorem nliLp_9229542852 : lpIneqProp "9229542852" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "9229542852" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "9229542852" ∈ lpIneqIds)]
   exact lpW1_9229542852
 
 theorem nliLp_9922699028 : lpIneqProp "9922699028" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "9922699028" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "9922699028" ∈ lpIneqIds)]
   exact lpW1_9922699028
 
 theorem nliLp_9995621667 : lpIneqProp "9995621667" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "9995621667" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "9995621667" ∈ lpIneqIds)]
   exact lpW1_9995621667
 
 end Kepler.Nli.LpCompact.CloseW1

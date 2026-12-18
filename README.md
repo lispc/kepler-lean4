@@ -38,7 +38,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ---
 
-## 5-Pillar Architecture (`f38c907c7`, `1,656` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`ecf27ef5f`, `1,656` Modules in `Kepler.Spec`)
 
 | Pillar | Scope | Tracked (`708` / `382.9k`) | Cold CPU (`fa663d4`) |
 |---|---|---:|---:|
@@ -47,7 +47,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `211` / `109.4k` | `0.986 h` |
 | **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
 | **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `126` / `59.4k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `261` / `145.1k` | `2.810 h` |
+| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `261` / `145.0k` | `2.810 h` |
 
 All `1,022` `.gitignore`d certificate shards are regenerated deterministically from `42.7 MiB` of in-git `codegen/` seeds (`1,022 / 1,022` SHA-256 verified).
 

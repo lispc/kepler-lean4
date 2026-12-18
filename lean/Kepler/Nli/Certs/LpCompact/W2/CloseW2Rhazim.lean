@@ -43,8 +43,6 @@ open Kepler.Nli.LpCompact
 open scoped BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 theorem lpW2_9251360200 : lpIneqStatement_071 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((63 / 25 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → (4074 / 3125 : ℝ) + (y1 * (433 / 500 : ℝ) + y2 * -(761 / 2000 : ℝ) + y3 * -(761 / 2000 : ℝ) + y4 * (841 / 1000 : ℝ) + y5 * -(501 / 1000 : ℝ) + y6 * -(501 / 1000 : ℝ)) < rhazim y1 y2 y3 y4 y5 y6 by
@@ -114,7 +112,7 @@ theorem lpW2_9251360200 : lpIneqStatement_071 := by
     (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
     (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
     (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [↓reduceIte, one_ne_zero, vec6] at hres; linarith
+  simp only [↓reduceIte, vec6] at hres; linarith
 
 theorem lpW2_5957966880 : lpIneqStatement_080 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (393 / 250 : ℝ) + (y1 * (3 / 5 : ℝ) + y2 * -(3639 / 10000 : ℝ) + y3 * -(3639 / 10000 : ℝ) + y4 * (137 / 200 : ℝ) + y5 * -(3639 / 10000 : ℝ) + y6 * -(3639 / 10000 : ℝ)) < rhazim y1 y2 y3 y4 y5 y6 by
@@ -164,6 +162,6 @@ theorem lpW2_5957966880 : lpIneqStatement_080 := by
     (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
     (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
     (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [↓reduceIte, one_ne_zero, vec6] at hres; linarith
+  simp only [↓reduceIte, vec6] at hres; linarith
 
 end Kepler.Nli.LpCompact.W2

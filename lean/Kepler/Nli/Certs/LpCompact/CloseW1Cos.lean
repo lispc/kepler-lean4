@@ -46,8 +46,6 @@ open Kepler.Nli.LpCompact.W1
 open scoped BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 theorem lpW1_1085358243 : lpIneqStatement_055 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((1414213562373 / 500000000000 : ℝ) ≤ y4 ∧ y4 ≤ (3 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (1124806437627 / 500000000000 : ℝ) + (y1 * (2 / 5 : ℝ) + y2 * -(6211 / 12500 : ℝ) + y3 * -(6211 / 12500 : ℝ) + y4 * (1 : ℝ) + y5 * -(6211 / 12500 : ℝ) + y6 * -(6211 / 12500 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -84,7 +82,7 @@ theorem lpW1_1085358243 : lpIneqStatement_055 := by
     · exact hrun box_nliLp_1085358243_cos_elim_s4 tree_nliLp_1085358243_cos_elim_s4 (lpCert cert_nliLp_1085358243_cos_elim_s4) fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_1085358243_cos_elim_s4, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_992, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (3559 / 5000 : ℝ)) 0 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
 
 theorem lpW1_2763799127 : lpIneqStatement_012 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -107,7 +105,7 @@ theorem lpW1_2763799127 : lpIneqStatement_012 := by
     · exact hrun box_nliLp_2763799127_cos_elim_s2 tree_nliLp_2763799127_cos_elim_s2 (lpCert cert_nliLp_2763799127_cos_elim_s2) fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_2763799127_cos_elim_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨le_of_not_ge hc_2_527, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (9107 / 10000 : ℝ)) 2 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [↓reduceIte, vec6, Fin.val_two] at hres; linarith
 
 theorem lpW1_3318775219 : lpIneqStatement_074 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((63 / 25 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (29853 / 12500 : ℝ) + (y1 * (63 / 200 : ℝ) + y2 * -(207 / 500 : ℝ) + y3 * -(207 / 500 : ℝ) + y4 * (763 / 1000 : ℝ) + y5 * -(207 / 500 : ℝ) + y6 * -(207 / 500 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -141,7 +139,7 @@ theorem lpW1_3318775219 : lpIneqStatement_074 := by
     · exact hrun box_nliLp_3318775219_cos_elim_s3 tree_nliLp_3318775219_cos_elim_s3 (lpCert cert_nliLp_3318775219_cos_elim_s3) fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_3318775219_cos_elim_s3, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_992, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (803 / 1000 : ℝ)) 0 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
 
 theorem lpW1_9995621667 : lpIneqStatement_077 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((3 : ℝ) ≤ y4 ∧ y4 ≤ (3 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (2817 / 500 : ℝ) + (y1 * (27 / 50 : ℝ) + y2 * -(289 / 500 : ℝ) + y3 * -(289 / 500 : ℝ) + y4 * (0 : ℝ) + y5 * -(289 / 500 : ℝ) + y6 * -(289 / 500 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -169,7 +167,7 @@ theorem lpW1_9995621667 : lpIneqStatement_077 := by
     · exact hrun box_nliLp_9995621667_cos_elim_s1 tree_nliLp_9995621667_cos_elim_s1 (lpCert cert_nliLp_9995621667_cos_elim_s1) fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_9995621667_cos_elim_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_992, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (8001 / 10000 : ℝ)) 0 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
 
 theorem lpW1_4750199435 : lpIneqStatement_026 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -192,7 +190,7 @@ theorem lpW1_4750199435 : lpIneqStatement_026 := by
     · exact hrun box_nliLp_4750199435_cos_elim_s2 tree_nliLp_4750199435_cos_elim_s2 (lpCert cert_nliLp_4750199435_cos_elim_s2) fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_4750199435_cos_elim_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨le_of_not_ge hc_1_299, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (761 / 1000 : ℝ)) 1 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [↓reduceIte, vec6, Fin.val_one] at hres; linarith
 
 theorem lpW1_3020140039 : lpIneqStatement_079 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((63 / 25 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (843 / 200 : ℝ) + (y1 * (63 / 200 : ℝ) + y2 * -(201 / 500 : ℝ) + y3 * -(201 / 500 : ℝ) + y4 * (0 : ℝ) + y5 * -(201 / 500 : ℝ) + y6 * -(201 / 500 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -217,7 +215,7 @@ theorem lpW1_3020140039 : lpIneqStatement_079 := by
     exact hrun box_nliLp_3020140039_cos_elim tree_nliLp_3020140039_cos_elim (lpCert cert_nliLp_3020140039_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_3020140039_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (389 / 500 : ℝ)) 0 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
 
 theorem lpW1_7291663656 : lpIneqStatement_022 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -234,7 +232,7 @@ theorem lpW1_7291663656 : lpIneqStatement_022 := by
     exact hrun box_nliLp_7291663656_cos_elim tree_nliLp_7291663656_cos_elim (lpCert cert_nliLp_7291663656_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_7291663656_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (433 / 400 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
 
 theorem lpW1_5943578801 : lpIneqStatement_011 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -251,7 +249,7 @@ theorem lpW1_5943578801 : lpIneqStatement_011 := by
     exact hrun box_nliLp_5943578801_cos_elim tree_nliLp_5943578801_cos_elim (lpCert cert_nliLp_5943578801_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_5943578801_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (12397 / 10000 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
 
 theorem lpW1_5756588587 : lpIneqStatement_018 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -268,7 +266,7 @@ theorem lpW1_5756588587 : lpIneqStatement_018 := by
     exact hrun box_nliLp_5756588587_cos_elim tree_nliLp_5756588587_cos_elim (lpCert cert_nliLp_5756588587_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_5756588587_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (7067 / 10000 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
 
 theorem lpW1_9229542852 : lpIneqStatement_054 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (9 / 4 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (9 / 4 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (9 / 4 : ℝ)) → y2 ≤ y3 → (8029 / 5000 : ℝ) + (y1 * (2357 / 10000 : ℝ) + y2 * -(2493 / 10000 : ℝ) + y3 * -(2493 / 10000 : ℝ) + y4 * (341 / 500 : ℝ) + y5 * -(607 / 2000 : ℝ) + y6 * -(607 / 2000 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -292,7 +290,7 @@ theorem lpW1_9229542852 : lpIneqStatement_054 := by
     exact hrun box_nliLp_9229542852_cos_elim tree_nliLp_9229542852_cos_elim (lpCert cert_nliLp_9229542852_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_9229542852_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (5823 / 10000 : ℝ)) 0 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
 
 theorem lpW1_9922699028 : lpIneqStatement_073 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((63 / 25 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → dihY y1 y2 y3 y4 y5 y6 < -(2231 / 6250 : ℝ) + (y1 * (91 / 125 : ℝ) + y2 * -(2213 / 10000 : ℝ) + y3 * -(2213 / 10000 : ℝ) + y4 * (913 / 1000 : ℝ) + y5 * -(2213 / 10000 : ℝ) + y6 * -(2213 / 10000 : ℝ)) by
@@ -317,7 +315,7 @@ theorem lpW1_9922699028 : lpIneqStatement_073 := by
     exact hrun box_nliLp_9922699028_cos_elim tree_nliLp_9922699028_cos_elim (lpCert cert_nliLp_9922699028_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_9922699028_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (1797 / 2500 : ℝ)) 0 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith
 
 theorem lpW1_5835568093 : lpIneqStatement_028 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -334,6 +332,6 @@ theorem lpW1_5835568093 : lpIneqStatement_028 := by
     exact hrun box_nliLp_5835568093_cos_elim tree_nliLp_5835568093_cos_elim (lpCert cert_nliLp_5835568093_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_5835568093_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (7317 / 10000 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
 
 end Kepler.Nli.LpCompact.CloseW1

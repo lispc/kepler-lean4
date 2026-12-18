@@ -10,9 +10,6 @@ public import Kepler.LP.Farkas.TermB
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 1000000
-
 namespace Kepler.Text.LP.M3.Sound
 
 open Kepler.Text.LP Kepler.Text.LP.G5
@@ -375,7 +372,7 @@ theorem addCheckedTerms_sound (val : Nat → ℝ) (mult : Nat) (terms : List SNT
       rcases a with ⟨k, neg, mag⟩
       unfold addCheckedTerms at h
       by_cases hlt : Nat.blt k 32768 = true
-      · rw [if_pos hlt] at h; dsimp only at h
+      · rw [ite_eq_left hlt] at h; dsimp only at h
         have ha : k < 4 ^ varDepth4 := by
           have : k < 32768 := Nat.blt_eq.mp hlt; unfold varDepth4; omega
         cases neg
@@ -391,7 +388,7 @@ theorem addCheckedTerms_sound (val : Nat → ℝ) (mult : Nat) (terms : List SNT
           rw [hev, PNTree.eval_addN val _ ht ha]
           simp only [rowEvalSN, List.map_cons, lsumR, snVal, ↓reduceIte, nat_mul_eq]
           push_cast; ring
-      · rw [if_neg hlt] at h; cases h
+      · rw [ite_eq_right hlt] at h; cases h
 
 theorem wf_subLnElems (D : Nat) (xs : List Nat) :
     ∀ {t : PNTree}, PNTree.Wf varDepth4 t → PNTree.Wf varDepth4 (subLnElems D xs t) := by
@@ -437,46 +434,46 @@ theorem LTree.get?_set {α : Type} : ∀ (d k k' : Nat) (v : α) (t : LTree α),
       | empty =>
           unfold LTree.set
           by_cases h : Nat.beq (Nat.mod k 2) 0 = true <;> by_cases h' : Nat.beq (Nat.mod k' 2) 0 = true
-          · rw [if_pos h]; unfold LTree.get?; rw [if_pos h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
+          · rw [ite_eq_left h]; unfold LTree.get?; rw [ite_eq_left h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
             have hiff : k' / 2 = k / 2 ↔ k' = k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hiff, LTree.get?]
-          · rw [if_pos h]; unfold LTree.get?; rw [if_neg h']
+          · rw [ite_eq_left h]; unfold LTree.get?; rw [ite_eq_right h']
             have hne : k' ≠ k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hne, LTree.get?]
-          · rw [if_neg h]; unfold LTree.get?; rw [if_pos h']
+          · rw [ite_eq_right h]; unfold LTree.get?; rw [ite_eq_left h']
             have hne : k' ≠ k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hne, LTree.get?]
-          · rw [if_neg h]; unfold LTree.get?; rw [if_neg h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
+          · rw [ite_eq_right h]; unfold LTree.get?; rw [ite_eq_right h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
             have hiff : k' / 2 = k / 2 ↔ k' = k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hiff, LTree.get?]
       | leaf _ =>
           unfold LTree.set
           by_cases h : Nat.beq (Nat.mod k 2) 0 = true <;> by_cases h' : Nat.beq (Nat.mod k' 2) 0 = true
-          · rw [if_pos h]; unfold LTree.get?; rw [if_pos h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
+          · rw [ite_eq_left h]; unfold LTree.get?; rw [ite_eq_left h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
             have hiff : k' / 2 = k / 2 ↔ k' = k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hiff, LTree.get?]
-          · rw [if_pos h]; unfold LTree.get?; rw [if_neg h']
+          · rw [ite_eq_left h]; unfold LTree.get?; rw [ite_eq_right h']
             have hne : k' ≠ k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hne, LTree.get?]
-          · rw [if_neg h]; unfold LTree.get?; rw [if_pos h']
+          · rw [ite_eq_right h]; unfold LTree.get?; rw [ite_eq_left h']
             have hne : k' ≠ k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hne, LTree.get?]
-          · rw [if_neg h]; unfold LTree.get?; rw [if_neg h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
+          · rw [ite_eq_right h]; unfold LTree.get?; rw [ite_eq_right h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
             have hiff : k' / 2 = k / 2 ↔ k' = k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hiff, LTree.get?]
       | node l r =>
           unfold LTree.set
           by_cases h : Nat.beq (Nat.mod k 2) 0 = true <;> by_cases h' : Nat.beq (Nat.mod k' 2) 0 = true
-          · rw [if_pos h]; unfold LTree.get?; rw [if_pos h', if_pos h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
+          · rw [ite_eq_left h]; unfold LTree.get?; rw [ite_eq_left h', ite_eq_left h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
             have hiff : k' / 2 = k / 2 ↔ k' = k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hiff]
-          · rw [if_pos h]; unfold LTree.get?; rw [if_neg h', if_neg h']
+          · rw [ite_eq_left h]; unfold LTree.get?; rw [ite_eq_right h', ite_eq_right h']
             have hne : k' ≠ k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hne]
-          · rw [if_neg h]; unfold LTree.get?; rw [if_pos h', if_pos h']
+          · rw [ite_eq_right h]; unfold LTree.get?; rw [ite_eq_left h', ite_eq_left h']
             have hne : k' ≠ k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hne]
-          · rw [if_neg h]; unfold LTree.get?; rw [if_neg h', if_neg h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
+          · rw [ite_eq_right h]; unfold LTree.get?; rw [ite_eq_right h', ite_eq_right h']; simp only [nat_div_eq]; rw [ih _ _ _ _ hk2 hk2']
             have hiff : k' / 2 = k / 2 ↔ k' = k := by simp [Nat.beq_eq, nat_mod_eq] at h h'; omega
             simp [hiff]
 
@@ -496,16 +493,16 @@ theorem LTree.get?_ofListAux {α : Type} (d : Nat) (l : List α) :
       rw [LTree.get?_set d base k x t hb hk]
       by_cases h1 : base + 1 ≤ k ∧ k < base + 1 + xs.length
       · have h2 : base ≤ k ∧ k < base + (x :: xs).length := by simp; omega
-        rw [if_pos h1, if_pos h2]
+        rw [ite_eq_left h1, ite_eq_left h2]
         have hksub : k - base = (k - (base + 1)) + 1 := by omega
         rw [hksub]; rfl
-      · rw [if_neg h1]
+      · rw [ite_eq_right h1]
         by_cases hkb : k = base
         · subst hkb
           have h2 : k ≤ k ∧ k < k + (x :: xs).length := by simp
-          rw [if_pos rfl, if_pos h2]; simp
+          rw [ite_eq_left rfl, ite_eq_left h2]; simp
         · have h2 : ¬(base ≤ k ∧ k < base + (x :: xs).length) := by simp; omega
-          rw [if_neg hkb, if_neg h2]
+          rw [ite_eq_right hkb, ite_eq_right h2]
 
 theorem LTree.getD_ofList {α : Type} (d : Nat) (l : List α) (i : Nat) (defv : α)
     (hlen : l.length ≤ 2 ^ d) (hi : i < l.length) :
@@ -513,7 +510,7 @@ theorem LTree.getD_ofList {α : Type} (d : Nat) (l : List α) (i : Nat) (defv : 
   unfold LTree.getD LTree.ofList
   have hi2 : i < 2 ^ d := Nat.lt_of_lt_of_le hi hlen
   rw [LTree.get?_ofListAux d l 0 .empty i (by simpa using hlen) hi2]
-  rw [if_pos ⟨Nat.zero_le _, by simpa using hi⟩]
+  rw [ite_eq_left ⟨Nat.zero_le _, by simpa using hi⟩]
   simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
 
 /-! ## §4 `GraphCache` soundness -/
@@ -529,8 +526,8 @@ theorem elementsGo_eq (l : List Nat) : Core.elementsGo l = GraphData.elements.go
   | cons x t ih =>
       unfold Core.elementsGo GraphData.elements.go; rw [ih]
       by_cases h : x ∈ t
-      · rw [if_pos (List.contains_iff_mem.mpr h), if_pos h]
-      · rw [if_neg (by simpa [List.contains_iff_mem] using h), if_neg h]
+      · rw [ite_eq_left (List.contains_iff_mem.mpr h), ite_eq_left h]
+      · rw [ite_eq_right (by simpa [List.contains_iff_mem] using h), ite_eq_right h]
 theorem elementsOfFaces_eq (g : GraphData) : Core.elementsOfFaces g.faces = g.elements :=
   elementsGo_eq g.faces.flatten
 
@@ -555,7 +552,7 @@ theorem checkNodupDartsAux_sound (ds : List (Nat × Nat)) :
       obtain ⟨hnd, hrest_not⟩ := ih _ hrest_lt hchk'
       refine ⟨List.nodup_cons.mpr ⟨?_, hnd⟩, ?_⟩
       · intro hmem; have h1 := hrest_not d hmem; simp only [nat_add_eq, nat_mul_eq] at h1
-        rw [LTree.get?_set 10 _ _ true seen hk hk, if_pos rfl] at h1; exact h1 rfl
+        rw [LTree.get?_set 10 _ _ true seen hk hk, ite_eq_left rfl] at h1; exact h1 rfl
       · intro x hx; simp only [nat_add_eq, nat_mul_eq]; rcases List.mem_cons.mp hx with rfl | hxm
         · exact hnotseen
         · have hxlt := hrest_lt x hxm
@@ -563,8 +560,8 @@ theorem checkNodupDartsAux_sound (ds : List (Nat × Nat)) :
           have h1 := hrest_not x hxm; simp only [nat_add_eq, nat_mul_eq] at h1
           rw [LTree.get?_set 10 _ _ true seen hk hkx] at h1
           by_cases heqk : x.1 + 32 * x.2 = d.1 + 32 * d.2
-          · rw [if_pos heqk] at h1; exact absurd rfl h1
-          · rw [if_neg heqk] at h1; exact h1
+          · rw [ite_eq_left heqk] at h1; exact absurd rfl h1
+          · rw [ite_eq_right heqk] at h1; exact h1
 
 private theorem mem_listPairs_bounds {f : List Nat} {d : Nat × Nat}
     (hf : ∀ x ∈ f, x < 32) (hd : d ∈ GraphData.listPairs f) : d.1 < 32 ∧ d.2 < 32 := by
@@ -695,9 +692,9 @@ private theorem buildDkInfosAux_fst (k : Nat) :
       intro pss; cases pss with | nil => rfl | cons ps pss =>
         unfold buildDkInfosAux; simp only [List.zip_cons_cons, List.filterMap_cons, List.map_append, nat_add_eq]
         by_cases h : f.length = k
-        · rw [if_pos (Nat.beq_eq.mpr h), if_pos (beq_iff_eq.mpr h)]
+        · rw [ite_eq_left (Nat.beq_eq.mpr h), ite_eq_left (beq_iff_eq.mpr h)]
           simp [List.map_map, Function.comp_def, ih (fi + 1) pss]
-        · rw [if_neg (by simp [Nat.beq_eq, h]), if_neg (by simp [beq_iff_eq, h])]
+        · rw [ite_eq_right (by simp [Nat.beq_eq, h]), ite_eq_right (by simp [beq_iff_eq, h])]
           simp [ih (fi + 1) pss]
 
 private theorem buildDkInfosAux_faceOf (g : GraphData) (hnd : g.darts.Nodup) (k : Nat) :
@@ -711,14 +708,14 @@ private theorem buildDkInfosAux_faceOf (g : GraphData) (hnd : g.darts.Nodup) (k 
         unfold buildDkInfosAux at hp; simp only [nat_add_eq] at hp; rw [List.mem_append] at hp
         rcases hp with hhere | hrest
         · by_cases h : Nat.beq f.length k = true
-          · rw [if_pos h] at hhere; obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hhere
+          · rw [ite_eq_left h] at hhere; obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hhere
             obtain ⟨h0_lt, h0_eq⟩ := halign 0 (by simp)
             simp only [Nat.add_zero, List.getElem_cons_zero] at h0_lt h0_eq
             have hfi_faces : fi0 < g.faces.length := by simpa [GraphData.pairLists] using h0_lt
             have hd' : d ∈ g.pairLists[fi0] := by rw [← h0_eq]; exact hd
             refine ⟨(faceOf_eq_of_nodup g hnd h0_lt hd').symm, hfi_faces, ?_⟩
             exact List.mem_flatten.mpr ⟨g.pairLists[fi0], List.getElem_mem h0_lt, hd'⟩
-          · rw [if_neg h] at hhere; cases hhere
+          · rw [ite_eq_right h] at hhere; cases hhere
         · have halign' : ∀ j (hj : j < pss.length), ∃ hlt : fi0 + 1 + j < g.pairLists.length, pss[j] = g.pairLists[fi0 + 1 + j]'hlt := by
             intro j hj; obtain ⟨hlt, heq⟩ := halign (j + 1) (by simp; omega)
             refine ⟨by omega, ?_⟩; simpa [Nat.add_assoc, Nat.add_comm 1 j] using heq
@@ -776,16 +773,16 @@ private theorem dartsK_length_le_darts (g : GraphData) (k : Nat) :
     intro fs; induction fs with | nil => simp | cons f rest ih =>
       simp only [List.map_cons, List.zip_cons_cons, List.filterMap_cons, List.flatten_cons, List.length_append]
       by_cases h : (f.length == k) = true
-      · rw [if_pos h]; simp only [List.flatten_cons, List.length_append]; omega
-      · rw [if_neg h]; dsimp only; omega
+      · rw [ite_eq_left h]; simp only [List.flatten_cons, List.length_append]; omega
+      · rw [ite_eq_right h]; dsimp only; omega
   exact hgen g.faces
 
 private theorem mem_elementsGo_subset (l : List Nat) : ∀ x ∈ GraphData.elements.go l, x ∈ l := by
   induction l with | nil => intro x hx; cases hx | cons a t ih =>
     intro x hx; unfold GraphData.elements.go at hx
     by_cases ha : a ∈ t
-    · rw [if_pos ha] at hx; exact List.mem_cons_of_mem _ (ih x hx)
-    · rw [if_neg ha] at hx; rcases List.mem_cons.mp hx with rfl | hxt
+    · rw [ite_eq_left ha] at hx; exact List.mem_cons_of_mem _ (ih x hx)
+    · rw [ite_eq_right ha] at hx; rcases List.mem_cons.mp hx with rfl | hxt
       · exact List.mem_cons_self ..
       · exact List.mem_cons_of_mem _ (ih x hxt)
 
@@ -1016,7 +1013,7 @@ theorem famGuard2_ineq106_of_len' {g : GraphData} {P : LpPointX} {i : Nat}
   have hcq : ¬((false : Bool) = true ∧
       ((FamX.inl Fam.ineq106 : FamX) = FamX.inl Fam.ineq119 ∨
        (FamX.inl Fam.ineq106 : FamX) = FamX.inl Fam.ineq120)) := by decide
-  unfold famGuard2 famGuard2Var; rw [if_neg hc97, if_neg hcq]; exact ⟨rfl, h⟩
+  unfold famGuard2 famGuard2Var; rw [ite_eq_right hc97, ite_eq_right hcq]; exact ⟨rfl, h⟩
 
 theorem rowSatXR_of_m3Fam {g : GraphData} {P : LpPointX} {p : Nat}
     (hp : 3 ≤ p ∧ p ≤ 7) (hpos : NonnegX P) (hM : ModelSatR2 g true P)

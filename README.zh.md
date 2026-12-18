@@ -38,7 +38,7 @@
 
 ---
 
-## 五支柱架构（`f38c907c7`，`Kepler.Spec` 共 `1,656` 模块）
+## 五支柱架构（`ecf27ef5f`，`Kepler.Spec` 共 `1,656` 模块）
 
 | 支柱 | 职责范围 | 入库规模 (`708` / `382.9k`) | 冷编耗时 (`fa663d4`) |
 |---|---|---:|---:|
@@ -47,7 +47,7 @@
 | **2. `Kepler/Text/`** | 超图、Fan、三角、堆积、`Quad/PentHexDirect` | `211` / `109.4k` | `0.986 h` |
 | **3. `Kepler/Graphs/`** | `StaticPeel` Jordan 剥皮 + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
 | **4. `Kepler/LP/`** | `DenseCore` Farkas 对偶 + `GeoCore` + `Tables` + `Model` | `126` / `59.4k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`、`FermatPoly`、`BernPoly`、`FlatJet56`、母定理 | `261` / `145.1k` | `2.810 h` |
+| **5. `Kepler/Nli/`** | `FlatCoreV2`、`FermatPoly`、`BernPoly`、`FlatJet56`、母定理 | `261` / `145.0k` | `2.810 h` |
 
 全部 `1,022` 个 `.gitignore` 证书分片均可从 `42.7 MiB` 入库 `codegen/` 种子确定性物化（`1,022 / 1,022` SHA-256 校验通过）。
 

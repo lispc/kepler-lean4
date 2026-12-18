@@ -36,7 +36,7 @@ branch is unreachable on the LP domain). Entries follow the order of `lpIneqsIds
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[0]）。 -/
 theorem nliLp_6184614449 : CertifiedIneqHolds "6184614449" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "6184614449" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "6184614449" ∈ lpIneqIds)]
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
   exact Kepler.Nli.Tier1Diet.IntervalClose.mainEstimate_6184614449_proved y1 y2 y3 y4 y5 y6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2
     h4.1 h4.2 h5.1 h5.2 h6.1 h6.2
@@ -107,13 +107,13 @@ theorem nliLp_6836427086 : CertifiedIneqHolds "6836427086" := Kepler.Nli.LpCompa
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[46]）。 -/
 theorem nliLp_181212899_3 : CertifiedIneqHolds "181212899 3" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "181212899 3" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "181212899 3" ∈ lpIneqIds)]
   exact Kepler.Nli.Backport3.lpW0Flat56_181212899_3
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[47]）。 -/
 theorem nliLp_181212899_2 : CertifiedIneqHolds "181212899 2" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "181212899 2" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "181212899 2" ∈ lpIneqIds)]
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
   have h := nliLp_181212899_3 y1 y3 y2 y4 y6 y5 h1 h3 h2 h4 h6 h5
   simpa [Kepler.Text.dihY_sym23P25] using h
@@ -121,13 +121,13 @@ theorem nliLp_181212899_2 : CertifiedIneqHolds "181212899 2" := by
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[48]）。 -/
 theorem nliLp_181212899_1 : CertifiedIneqHolds "181212899 1" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "181212899 1" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "181212899 1" ∈ lpIneqIds)]
   exact Kepler.Nli.Backport3.lpW0Flat56_181212899_1
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[49]）。 -/
 theorem nliLp_181212899_0 : CertifiedIneqHolds "181212899 0" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "181212899 0" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "181212899 0" ∈ lpIneqIds)]
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
   have h := nliLp_181212899_1 y1 y3 y2 y4 y6 y5 h1 h3 h2 h4 h6 h5
   simpa [Kepler.Text.dihY_sym23P25] using h
@@ -204,38 +204,38 @@ theorem nliLp_1395142356 : CertifiedIneqHolds "1395142356" := Kepler.Nli.LpCompa
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[86]）。 -/
 theorem nliLp_4667071578 : CertifiedIneqHolds "4667071578" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "4667071578" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "4667071578" ∈ lpIneqIds)]
   exact Kepler.Nli.Backport3.lpW0Flat56_4667071578
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[87]）。 -/
 theorem nliLp_8519146937 : CertifiedIneqHolds "8519146937" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "8519146937" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "8519146937" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP8519146937_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[88]）。 -/
 theorem nliLp_3296257235 : CertifiedIneqHolds "3296257235" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "3296257235" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3296257235" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP3296257235_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[89]）。 -/
 theorem nliLp_5490182221 : CertifiedIneqHolds "5490182221" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "5490182221" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5490182221" ∈ lpIneqIds)]
   exact Kepler.Nli.Slim.C549Bridge.c549_bank_bridge_089
     Kepler.Nli.Slim.C549Close.hleaf549
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[90]）。 -/
 theorem nliLp_5735387903 : CertifiedIneqHolds "5735387903" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "5735387903" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5735387903" ∈ lpIneqIds)]
   exact Kepler.Nli.Backport3.Backport3PolyClose.lpStmt_5735387903
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[98]）。 -/
 theorem nliLp_3862621143_side : CertifiedIneqHolds "3862621143 side" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "3862621143 side" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3862621143 side" ∈ lpIneqIds)]
   exact Kepler.Nli.Backport3.lpW0Flat56_3862621143_side
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[99]）。 -/
@@ -261,13 +261,13 @@ theorem nliLp_6723997360 : CertifiedIneqHolds "6723997360" :=
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[104]）。 -/
 theorem nliLp_3253650737 : CertifiedIneqHolds "3253650737" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "3253650737" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3253650737" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP3253650737_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[105]）。 -/
 theorem nliLp_8425800388 : CertifiedIneqHolds "8425800388" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "8425800388" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "8425800388" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP8425800388_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[108]）。 -/
@@ -277,13 +277,13 @@ theorem nliLp_2608321088x : CertifiedIneqHolds "2608321088x" :=
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[109]）。 -/
 theorem nliLp_1611600345x : CertifiedIneqHolds "1611600345x" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "1611600345x" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "1611600345x" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP1611600345x_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[110]）。 -/
 theorem nliLp_2327525027 : CertifiedIneqHolds "2327525027" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "2327525027" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "2327525027" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP2327525027_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[111]）。 -/
@@ -293,57 +293,55 @@ theorem nliLp_3508342905 : CertifiedIneqHolds "3508342905" :=
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[112]）。 -/
 theorem nliLp_5429228381 : CertifiedIneqHolds "5429228381" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "5429228381" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5429228381" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP5429228381_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[113]）。 -/
 theorem nliLp_9893763499 : CertifiedIneqHolds "9893763499" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "9893763499" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "9893763499" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP9893763499_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[114]）。 -/
 theorem nliLp_8384429938 : CertifiedIneqHolds "8384429938" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "8384429938" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "8384429938" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP8384429938_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[115]）。 -/
 theorem nliLp_6078657299 : CertifiedIneqHolds "6078657299" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "6078657299" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "6078657299" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP6078657299_proved
 
-set_option maxRecDepth 8000 in
-set_option maxRecDepth 8000 in
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[122]）。 -/
 theorem nliLp_3287695934 : CertifiedIneqHolds "3287695934" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "3287695934" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "3287695934" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP3287695934_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[123]）。 -/
 theorem nliLp_2570626711 : CertifiedIneqHolds "2570626711" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "2570626711" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "2570626711" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP2570626711_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[124]）。 -/
 theorem nliLp_4652969746_2 : CertifiedIneqHolds "4652969746 2" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "4652969746 2" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "4652969746 2" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP4652969746_2_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[125]）。 -/
 theorem nliLp_4652969746_1 : CertifiedIneqHolds "4652969746 1" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "4652969746 1" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "4652969746 1" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP4652969746_1_proved
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[126]）。 -/
 theorem nliLp_JNTEFVP_1 : CertifiedIneqHolds "JNTEFVP 1" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "JNTEFVP 1" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "JNTEFVP 1" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.IntervalClose.nliLp_JNTEFVP_1_proved
 
 /-- 中层骨架 4：HOL `lp_ineqs` 接口分量的注册表形态 `AllCertified idsLpIneqs`
