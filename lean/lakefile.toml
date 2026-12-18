@@ -1,10 +1,6 @@
 name = "kepler"
 defaultTargets = ["KeplerSpec"]
 
-[leanOptions]
-# Suppress Lean 4.36+ numeric projection (.1/.2 on Subtype/Fin) style warnings during initial port
-linter.style.numericProjection = false
-
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
