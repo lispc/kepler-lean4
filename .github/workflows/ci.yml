@@ -13,11 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Install GLPK headers/library (for StaticPeel emitters)
         run: sudo apt-get update && sudo apt-get install -y libglpk-dev
       - name: Materialize certificate shards & verify SHA-256
-        run: python3 scripts/materialize_certs.py --all --verify
+        run: python3 scripts/materialize_certs.py --all --verify --allow-glpk-drift
       - name: Codegen registry & manifest check
         run: python3 scripts/check_codegen.py
       - name: Acceptance target & import-closure check

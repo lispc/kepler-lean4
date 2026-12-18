@@ -411,15 +411,16 @@ def build_tracked_context(repo: Path, manifest_all_rels: set[str] | None = None)
         tracked_mods[mod] = imps
         if any(i.split(".")[0] in MATHLIB_TOP for i in imps):
             tracked_mathlib_direct.add(mod)
-        # Exclude out-of-cone negative-control test files, CloseW0C2, and CloseW3Cos
-        # (whose local `decide +kernel` does not unfold shard tree payloads) from
-        # decide-ancestor propagation.
+        # Exclude out-of-cone negative-control test files, CloseW0C2, CloseW3, and CloseW3Cos
+        # (whose local `decide +kernel` checks box bounds without unfolding shard payloads)
+        # from decide-ancestor propagation.
         if (
             "NegCtl" not in mod
             and "NegControl" not in mod
             and mod
             not in (
                 "Kepler.Nli.Certs.RestCompact.CloseW0C2",
+                "Kepler.Nli.Certs.RestCompact.CloseW3",
                 "Kepler.Nli.Certs.LpCompact.W3.CloseW3Cos",
             )
         ):
