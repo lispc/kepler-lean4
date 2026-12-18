@@ -46,7 +46,7 @@ open Kepler.Text.LP.GeoCore.YBridge
 `ineq107`–`ineq117`). -/
 def isStdNonlin14 : FamX → Bool
   | .inl .tau4 | .inl .tau5 | .tau6
-  | .inl .ineq107 | .inl .ineq108 | .inl .ineq109 | .inl .ineq110
+  | .inl .ineq107 | .inl .ineq108 | .inl .ineq109
   | .inl .ineq111 | .inl .ineq112 | .inl .ineq113 | .inl .ineq114
   | .inl .ineq115 | .ineq116 | .ineq117 => true
   | _ => false
@@ -148,13 +148,6 @@ theorem mSatRX_stdNonlin14 (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
       have haz := azimDart_eq_dihY_clean ctx.hfan hfs (ctx.g_mem_dart1 (ctx.dk_mem_darts hi))
       rw [y4p_eq_y4 ctx.hfan (ctx.g_dk_mem_dartsK hi)] at haz
       unpack_row; rw [haz]; norm_num; linarith
-    · -- ineq110 (7726998381)
-      obtain ⟨b1, b2, b3, b4, b5, b6⟩ := hbox3 hi
-      have hst : Kepler.Assembly.lpIneqStatement_083 := lpIneq_of_id hlpineq "7726998381" (by decide)
-      have hgt := hst _ _ _ _ _ _ b1 b2 b3 b4 b5 b6
-      have hdL := ctx.dk_mem_darts hi
-      have hsol := dart3_solFan_eq_solY ctx.hfan hfs (ctx.g_dk_mem_dartsK hi)
-      unpack_row; unfold lpsolList; rw [ctx.lpFanFace_faceOf_eq hdL, hsol]; norm_num; linarith
     · -- ineq111 (7394240696)
       obtain ⟨b1, b2, b3, b4, b5, b6⟩ := hbox3 hi
       have hst : Kepler.Assembly.lpIneqStatement_084 := lpIneq_of_id hlpineq "7394240696" (by decide)

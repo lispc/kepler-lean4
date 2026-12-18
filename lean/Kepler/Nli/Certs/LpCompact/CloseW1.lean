@@ -27,11 +27,6 @@ theorem nliLp_1085358243 : lpIneqProp "1085358243" := by
   rw [if_pos (by decide : "1085358243" ∈ lpIneqIds)]
   exact lpW1_1085358243
 
-theorem nliLp_1248932983 : lpIneqProp "1248932983" := by
-  unfold lpIneqProp
-  rw [if_pos (by decide : "1248932983" ∈ lpIneqIds)]
-  exact lpW1_1248932983
-
 theorem nliLp_1395142356 : lpIneqProp "1395142356" := by
   unfold lpIneqProp
   rw [if_pos (by decide : "1395142356" ∈ lpIneqIds)]
@@ -52,20 +47,10 @@ theorem nliLp_2763799127 : lpIneqProp "2763799127" := by
   rw [if_pos (by decide : "2763799127" ∈ lpIneqIds)]
   exact lpW1_2763799127
 
-theorem nliLp_2923748598 : lpIneqProp "2923748598" := by
-  unfold lpIneqProp
-  rw [if_pos (by decide : "2923748598" ∈ lpIneqIds)]
-  exact lpW1_2923748598
-
 theorem nliLp_3020140039 : lpIneqProp "3020140039" := by
   unfold lpIneqProp
   rw [if_pos (by decide : "3020140039" ∈ lpIneqIds)]
   exact lpW1_3020140039
-
-theorem nliLp_3139693500 : lpIneqProp "3139693500" := by
-  unfold lpIneqProp
-  rw [if_pos (by decide : "3139693500" ∈ lpIneqIds)]
-  exact lpW1_3139693500
 
 theorem nliLp_3318775219 : lpIneqProp "3318775219" := by
   unfold lpIneqProp
@@ -77,11 +62,6 @@ theorem nliLp_3636849632 : lpIneqProp "3636849632" := by
   rw [if_pos (by decide : "3636849632" ∈ lpIneqIds)]
   exact lpW1_3636849632
 
-theorem nliLp_4002562507 : lpIneqProp "4002562507" := by
-  unfold lpIneqProp
-  rw [if_pos (by decide : "4002562507" ∈ lpIneqIds)]
-  exact lpW1_4002562507
-
 theorem nliLp_4491491732 : lpIneqProp "4491491732" := by
   unfold lpIneqProp
   rw [if_pos (by decide : "4491491732" ∈ lpIneqIds)]
@@ -91,11 +71,6 @@ theorem nliLp_4750199435 : lpIneqProp "4750199435" := by
   unfold lpIneqProp
   rw [if_pos (by decide : "4750199435" ∈ lpIneqIds)]
   exact lpW1_4750199435
-
-theorem nliLp_5298513205 : lpIneqProp "5298513205" := by
-  unfold lpIneqProp
-  rw [if_pos (by decide : "5298513205" ∈ lpIneqIds)]
-  exact lpW1_5298513205
 
 theorem nliLp_5756588587 : lpIneqProp "5756588587" := by
   unfold lpIneqProp
@@ -111,11 +86,6 @@ theorem nliLp_5943578801 : lpIneqProp "5943578801" := by
   unfold lpIneqProp
   rw [if_pos (by decide : "5943578801" ∈ lpIneqIds)]
   exact lpW1_5943578801
-
-theorem nliLp_6619134733 : lpIneqProp "6619134733" := by
-  unfold lpIneqProp
-  rw [if_pos (by decide : "6619134733" ∈ lpIneqIds)]
-  exact lpW1_6619134733
 
 theorem nliLp_6988401556 : lpIneqProp "6988401556" := by
   unfold lpIneqProp

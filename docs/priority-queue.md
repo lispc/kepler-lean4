@@ -1,7 +1,7 @@
 # priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
 
 > **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
-> **当前锚点**：`e5547397d`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> **当前锚点**：`06262fdc4`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
 > `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
 
 ---
@@ -12,11 +12,11 @@
 |---|---:|---:|---:|---:|---|
 | `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
 | 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
-| **当前快照 (`e5547397d`)** | **`709` / `387,255`** | **`1,692`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Stage M3a`、`Stage M4-Direct`（`Text/` 毕业）与 `Dir 2 Batch B`（`nli_rest_compact -108` 模块）；`Apex/Geom/Text/Graphs/LP` 4 柱半均已毕业 |
+| **当前快照 (`06262fdc4`)** | **`708` / `384,313`** | **`1,656`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Stage M3a`、`Stage M4-Direct`（`Text/` 毕业）、`Dir 2 Batch B`（`-108` 模块）与 `Dir 6b`（`-36` 模块，`-13,032` LOC） |
 
 ---
 
-## 2. 已落库里程碑（`fa663d405 → e5547397d`）
+## 2. 已落库里程碑（`fa663d405 → 06262fdc4`）
 
 - **`M1a` (`fa663d405`) & `M1b` (`03e914153`)**：纯数学 `Text/` 非 Direct 模块清零 `maxHeartbeats`（`45` 个文件现代 Mathlib 重写）。
 - **`Wave 3C` (`c59c8fa8c`)**：`LP.DenseCore.Fleet.S7Cover*` SIMD 纯 `Nat` 内核 + `PentChunks` 直切（`3.94×`）。
@@ -37,6 +37,7 @@
 - **`Stage M3a` (`e104bed51`)**：`67` 个非 Direct `Text/` 模块消除 `setOfList`/`affDim` 遗留包装（`-440` LOC）。
 - **`Stage M4-Direct` (`0539cafb2`)**：`PentHexDirect`/`QuadDirect` `26` 文件清零剩余 `25` 处 `maxHeartbeats`、`18` 处 `maxRecDepth`、`0` warnings、`-26.1%` CPU，**`Text/` 整柱毕业**。
 - **`Dir 2 Batch B` (`e5547397d`)**：`nli_rest_compact` 合并 `153 → 45`（`-108` 模块，`-2,957` LOC，`-24.42s` CPU）。
+- **`Dir 6b` (`06262fdc4`)**：Tier-3 按验证成本加权的 LP 割集剪枝（退役 `21` 条 `LpIneqs` + `32` NLI 分片 + `GroupALP.lean`，`Kepler.Spec -36` 模块，`-13,032` LOC，`-707.86s` CPU）。
 - **已证否 / 止损归档**：**Dir 6a**（`FlatCoreV2` 6-构造子 Phase 1 `+5,365` LOC 仅换 `1.15×`，Phase 2 树缩减 `1.01×–1.04×` `NO-GO`）决定不合入 `main`。
 
 ---
@@ -44,8 +45,7 @@
 ## 3. 在飞与排队（维持 5 路互斥并行向 `v2.1.0` 推进）
 
 ### 在飞 / 待验收
-1. **`Dir 6b`（按验证成本加权的 LP 割集剪枝）**：已完成待合入（`Kepler.Spec -36` 模块，`-13,032` LOC，`-707.86s` CPU）。
-2. **`Stage M4-NliEng2`（`Nli/Engines/{LpCompact,RestCompact,OxCompact}` `22` 文件）**、**`Stage M4-NliCertsA`（`Tier1Diet`/`Has140` `50` 文件）**、**`Stage M4-NliCertsB`（`Backport3`/`OxCompact/Masters`/`T11Direct`/`TskCell3` `54` 文件）** 与 **`Stage M4-NliCertsC`（`RestCompact`/`LpCompact`/`Assembly`/`TextBridges` `46` 文件）**：`4` 路并行收官 `Nli/` 整柱中。
+1. **`Stage M4-NliEng2`（`Nli/Engines/{LpCompact,RestCompact,OxCompact}` `22` 文件）**、**`Stage M4-NliCertsA`（`Tier1Diet`/`Has140` `50` 文件）**、**`Stage M4-NliCertsB`（`Backport3`/`OxCompact/Masters`/`T11Direct`/`TskCell3` `54` 文件）** 与 **`Stage M4-NliCertsC`（`RestCompact`/`LpCompact`/`Assembly`/`TextBridges` `46` 文件）**：`4` 路并行收官 `Nli/` 整柱中。
 
 ### 依赖门控排队队列
 1. **门禁焊死**：同步收紧 `scripts/check_antipatterns.py` 白名单（移除已清零的 `all_goals` 与 `LitRowsP3..P7` 等豁免条目）。

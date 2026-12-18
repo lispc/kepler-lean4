@@ -10,8 +10,6 @@ module
 
 public import Kepler.LP.M25.Fleet.M25PathStateSound
 public import Kepler.LP.GeoCore.LpCrossdiagGuardBridge
-public import Kepler.LP.GeoCore.LpYapexBankBridge
-public import Kepler.LP.GeoCore.LpYapexDySlot
 public import Kepler.LP.GeoCore.LpModelSatXPerimZ
 public import Kepler.LP.M25.DeltaY3
 
@@ -36,7 +34,6 @@ open Kepler.Text.LP.GeoCore.Quad
 open Kepler.Text.LP.GeoCore.FanDeleteKit
 open Kepler.Text.LP.GeoCore.ModelX
 open Kepler.Text.LP.GeoCore.ModelX.GapDict
-open Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 open Kepler.Text.LP.GeoCore.ModelX.PerimZ
 open Kepler.Text.LP.GeoCore.SplitFan
 open Kepler.Text.LP.GeoCore.SplitListComb
@@ -1378,143 +1375,5 @@ theorem mSatRX_crossdiag_gen (hlpineq : LpIneqs)
         (by rw [dist_comm (st.ctx.h v2), dist_comm (st.ctx.h v3)]; exact hle)
         he23 he30 he01 he12 hd20 hd02 hd12 hd23 hd30 hd01 hp20 hp02 hp30 hp23 hp01
   exact mSatRX_crossdiag_of_lpIneqs_guard st.ctx hlpineq hi hG
-
-theorem mSatRX_yapex_gen (hlpineq : LpIneqs)
-    {st0 : LpGeoState} {ps : PathState} {st : LpGeoState} (hpv : PathStateValid st0 ps st)
-    {i : Nat} (hi : i ∈ dartKIdx st.ctx.gdata 3)
-    (hq : isQuad23Apex ps (dk st.ctx.gdata 3 i) (st.ctx.gdata.nextDart (dk st.ctx.gdata 3 i)) = true) :
-    mSatRX st.ctx.P (modelOfReal st.ctx.gdata .yapex_sup_flat i) := by
-  unfold isQuad23Apex at hq
-  rw [List.any_eq_true] at hq
-  obtain ⟨q, hq_mem, hcond⟩ := hq
-  have hinv := hpv.quad23_spec q hq_mem
-  unfold Quad23Inv at hinv
-  set v0 := q.1; set v1 := q.2.1; set v2 := q.2.2.1; set v3 := q.2.2.2
-  obtain ⟨h8, h3, hle, he01, he12, he23, he30, hd01, hd12, hd20, hd02, hd23, hd30,
-    hf20, hf02, hp20, hp12, hp01, hp02, hp30, hp23⟩ := hinv
-  set d := dk st.ctx.gdata 3 i
-  simp only [Bool.or_eq_true, Bool.and_eq_true, pairEq_iff] at hcond
-  -- Symmetric helper for `(u1, u2)` with `nextD = (u2, u0)` and opposite triangle `[u0, u2, u3]`:
-  have mk_yapex : ∀ {u0 u1 u2 u3 : Nat},
-      d = (u1, u2) →
-      sqrt8 ≤ dist (st.ctx.h u0) (st.ctx.h u2) →
-      dist (st.ctx.h u0) (st.ctx.h u2) ≤ 3 →
-      dist (st.ctx.h u0) (st.ctx.h u2) ≤ dist (st.ctx.h u1) (st.ctx.h u3) →
-      ({st.ctx.h u0, st.ctx.h u1} : Set V3) ∈ ESTD st.ctx.V →
-      ({st.ctx.h u1, st.ctx.h u2} : Set V3) ∈ ESTD st.ctx.V →
-      ({st.ctx.h u2, st.ctx.h u3} : Set V3) ∈ ESTD st.ctx.V →
-      ({st.ctx.h u3, st.ctx.h u0} : Set V3) ∈ ESTD st.ctx.V →
-      (u0, u1) ∈ listOfDarts st.ctx.L → (u1, u2) ∈ listOfDarts st.ctx.L →
-      (u2, u0) ∈ listOfDarts st.ctx.L → (u0, u2) ∈ listOfDarts st.ctx.L →
-      (u2, u3) ∈ listOfDarts st.ctx.L → (u3, u0) ∈ listOfDarts st.ctx.L →
-      (findFaceDarts st.ctx.L (u0, u2)).length = 3 →
-      prevEl (findFaceDarts st.ctx.L (u2, u0)) (u2, u0) = (u1, u2) →
-      prevEl (findFaceDarts st.ctx.L (u1, u2)) (u1, u2) = (u0, u1) →
-      prevEl (findFaceDarts st.ctx.L (u0, u2)) (u0, u2) = (u3, u0) →
-      prevEl (findFaceDarts st.ctx.L (u3, u0)) (u3, u0) = (u2, u3) →
-      YapexFanCore st.ctx i := by
-    intro u0 u1 u2 u3 hdeq hu8 hu3 hule he01' he12' he23' he30'
-      hu01 hu12 hu20 hu02 hu23 hu30 hf02' hpu20 hpu12 hpu02 hpu30
-    have hd1 : st.ctx.g d ∈ dart1OfFan st.ctx.V st.ctx.E := st.ctx.g_mem_dart1 (hdeq ▸ hu12)
-    have h3d : ((hypermapOfFanTl st.ctx.V st.ctx.E st.ctx.hfan).face (st.ctx.g d)).ncard = 3 :=
-      (st.ctx.g_dk_mem_dartsK (k := 3) hi).2
-    have hfd_eq : fFanPairExt 0 st.ctx.V st.ctx.E (st.ctx.g d) = st.ctx.g (u2, u0) := by
-      have hnx := st.ctx.g_nextDart (hdeq ▸ hu12)
-      rw [← hnx, hdeq]; congr 1
-      change ({ faces := st.ctx.L } : GraphData).nextDart (u1, u2) = (u2, u0)
-      rw [graphData_nextDart_eq_fList hu12]
-      have h_in20 : (u2, u0) ∈ findFaceDarts st.ctx.L (u2, u0) := (Kepler.Text.TameLp.dart_in_face st.ctx.L _).mpr hu20
-      have h_in12 : (u1, u2) ∈ findFaceDarts st.ctx.L (u2, u0) := hpu20 ▸ prevEl_mem_of_mem h_in20
-      have hff_eq : findFaceDarts st.ctx.L (u1, u2) = findFaceDarts st.ctx.L (u2, u0) :=
-        Kepler.Text.TameLp.findFaceDarts_congr_of_mem st.ctx.hL.1 hu20 h_in12
-      have hnd_ff := Kepler.Text.TameLp.findFaceDarts_nodup st.ctx.hL.1 (u2, u0)
-      unfold fList; rw [hff_eq, ← hpu20]
-      exact nextEl_prevEl_of_nodup' hnd_ff h_in20
-    have hinv_d : Function.invFun (fFanPairExt 0 st.ctx.V st.ctx.E) (st.ctx.g d) = st.ctx.g (u0, u1) := by
-      have hpr := st.ctx.g_prevDart (hdeq ▸ hu12)
-      rw [← hpr, hdeq]; congr 1
-      change ({ faces := st.ctx.L } : GraphData).prevDart (u1, u2) = (u0, u1)
-      rw [graphData_prevDart_eq_prevEl hu12, hpu12]
-    have hefd : eFanPairExt st.ctx.V st.ctx.E (fFanPairExt 0 st.ctx.V st.ctx.E (st.ctx.g d)) = st.ctx.g (u0, u2) := by
-      rw [hfd_eq]; unfold eFanPairExt eFanPair
-      rw [ite_eq_left (st.ctx.g_mem_dart1 hu20), st.ctx.hgdec, st.ctx.hgdec]
-    have hd2_eq : yapexD2 st.ctx i = st.ctx.g (u3, u0) := by
-      unfold yapexD2; rw [hefd]
-      have hpr := st.ctx.g_prevDart hu02
-      rw [← hpr]; congr 1
-      change ({ faces := st.ctx.L } : GraphData).prevDart (u0, u2) = (u3, u0)
-      rw [graphData_prevDart_eq_prevEl hu02, hpu02]
-    have hinv_d2 : Function.invFun (fFanPairExt 0 st.ctx.V st.ctx.E) (yapexD2 st.ctx i) = st.ctx.g (u2, u3) := by
-      rw [hd2_eq]
-      have hpr := st.ctx.g_prevDart hu30
-      rw [← hpr]; congr 1
-      change ({ faces := st.ctx.L } : GraphData).prevDart (u3, u0) = (u2, u3)
-      rw [graphData_prevDart_eq_prevEl hu30, hpu30]
-    have hcard2 : ((hypermapOfFanTl st.ctx.V st.ctx.E st.ctx.hfan).face
-        (eFanPairExt st.ctx.V st.ctx.E (fFanPairExt 0 st.ctx.V st.ctx.E (st.ctx.g d)))).ncard = 3 := by
-      rw [hefd, ctx_face_ncard_eq st.ctx hu02]; exact hf02'
-    have hdy : (0 : ℝ) ≤ deltaY (y4Fan st.ctx.V st.ctx.E (st.ctx.g d))
-        (y5Fan st.ctx.V st.ctx.E (yapexD2 st.ctx i))
-        (y6Fan (st.ctx.g d))
-        (lpyeFan ((st.ctx.g d).1, (yapexD2 st.ctx i).1))
-        (y5Fan st.ctx.V st.ctx.E (st.ctx.g d))
-        (y6Fan (yapexD2 st.ctx i)) := by
-      obtain ⟨v, w, hdvw⟩ : ∃ v w : V3, st.ctx.g d = (v, w) := ⟨_, _, rfl⟩
-      rw [hdvw] at hd1 h3d hcard2
-      have hfeq := fFanPairExt_card3 st.ctx.hfan hd1 h3d
-      have hdwu : (w, sigmaFan 0 st.ctx.V st.ctx.E v w) ∈ dart1OfFan st.ctx.V st.ctx.E :=
-        (wk_fan3 st.ctx.hfan hd1 h3d).2.2.2.2.2.2.1
-      have he : eFanPairExt st.ctx.V st.ctx.E (fFanPairExt 0 st.ctx.V st.ctx.E (v, w)) =
-          (sigmaFan 0 st.ctx.V st.ctx.E v w, w) := by
-        rw [hfeq]; unfold eFanPairExt eFanPair; rw [ite_eq_left hdwu]
-      have h3' : ((hypermapOfFanTl st.ctx.V st.ctx.E st.ctx.hfan).face
-          (sigmaFan 0 st.ctx.V st.ctx.E v w, w)).ncard = 3 := by rw [← he]; exact hcard2
-      unfold yapexD2; rw [hdvw]; exact yapex_deltaY_nonneg st.ctx.hfan hd1 h3d h3'
-    -- Compute the 6 distances explicitly!
-    have hy4_eq : y4Fan st.ctx.V st.ctx.E (st.ctx.g d) = dist (st.ctx.h u0) (st.ctx.h u2) := by
-      unfold y4Fan; rw [hfd_eq, st.ctx.hgdec, dist_comm]
-    have hye_eq : lpyeFan ((st.ctx.g d).1, (yapexD2 st.ctx i).1) = dist (st.ctx.h u1) (st.ctx.h u3) := by
-      rw [hdeq, hd2_eq, st.ctx.hgdec, st.ctx.hgdec]; rfl
-    have hy5_d : y5Fan st.ctx.V st.ctx.E (st.ctx.g d) ≤ 2 * h0 := by
-      unfold y5Fan; rw [hinv_d, st.ctx.hgdec]
-      have := dist_le_252_of_estd' st he01'; unfold h0 at *; linarith
-    have hy6_d : y6Fan (st.ctx.g d) ≤ 2 * h0 := by
-      unfold y6Fan; rw [hdeq, st.ctx.hgdec]
-      have := dist_le_252_of_estd' st he12'; unfold h0 at *; linarith
-    have hy5_d2 : y5Fan st.ctx.V st.ctx.E (yapexD2 st.ctx i) ≤ 2 * h0 := by
-      unfold y5Fan; rw [hinv_d2, st.ctx.hgdec]
-      have := dist_le_252_of_estd' st he23'; unfold h0 at *; linarith
-    have hy6_d2 : y6Fan (yapexD2 st.ctx i) ≤ 2 * h0 := by
-      unfold y6Fan; rw [hd2_eq, st.ctx.hgdec]
-      have := dist_le_252_of_estd' st he30'; unfold h0 at *; linarith
-    have h2m : yapexD2 st.ctx i ∈ dart1OfFan st.ctx.V st.ctx.E := yapexD2_mem st.ctx hd1
-    have hpack : Packing st.ctx.V := st.ctx.hlpfan.2.2.2.2
-    have hb := YapexBankEntries_of_lpIneqs hlpineq
-    have hplain := yapex_8673686234_plain_p11 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2
-      (y1 := y4Fan st.ctx.V st.ctx.E (st.ctx.g d))
-      (y2 := y5Fan st.ctx.V st.ctx.E (yapexD2 st.ctx i))
-      (y3 := y6Fan (st.ctx.g d))
-      (y4 := lpyeFan ((st.ctx.g d).1, (yapexD2 st.ctx i).1))
-      (y5 := y5Fan st.ctx.V st.ctx.E (st.ctx.g d))
-      (y6 := y6Fan (yapexD2 st.ctx i))
-      (by rw [hy4_eq]; exact hu8) (by rw [hy4_eq]; exact hu3)
-      (y5Fan_ge_2 st.ctx.hfan hpack h2m) hy5_d2
-      (y6Fan_ge_2 st.ctx.hfan hpack hd1) hy6_d
-      (by rw [hye_eq]; exact le_trans hu8 hule) (yapexYe_le_4h0 st.ctx hd1)
-      (y5Fan_ge_2 st.ctx.hfan hpack hd1) hy5_d
-      (y6Fan_ge_2 st.ctx.hfan hpack h2m) hy6_d2
-      hdy (by rw [hy4_eq, hye_eq]; exact hule)
-    unfold YapexFanCore
-    change (2.75 : ℝ) * (y4Fan st.ctx.V st.ctx.E (st.ctx.g d) - Real.sqrt 8) ≤
-      y5Fan st.ctx.V st.ctx.E (st.ctx.g d) + y6Fan (st.ctx.g d) +
-      y5Fan st.ctx.V st.ctx.E (yapexD2 st.ctx i) + y6Fan (yapexD2 st.ctx i) - 7.99
-    linarith
-  have hfc : YapexFanCore st.ctx i := by
-    rcases hcond with ⟨hd1, _⟩ | ⟨hd2, _⟩
-    · exact mk_yapex hd1 h8 h3 hle he01 he12 he23 he30 hd01 hd12 hd20 hd02 hd23 hd30 hf02 hp20 hp12 hp02 hp30
-    · exact mk_yapex hd2 (by rw [dist_comm]; exact h8) (by rw [dist_comm]; exact h3)
-        (by rw [dist_comm (st.ctx.h v2), dist_comm (st.ctx.h v3)]; exact hle)
-        he23 he30 he01 he12 hd23 hd30 hd02 hd20 hd01 hd12 hf20 hp02 hp30 hp20 hp12
-  exact mSatRX_yapex_of_fanCore st.ctx hi hfc
 
 end Kepler.Text.LP.M25.Fleet.Sound

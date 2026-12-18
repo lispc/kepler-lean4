@@ -7,12 +7,6 @@ module
 
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.LpCompact.W2.HelpersW2
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9756015945_rhazim_cos_S0
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9756015945_rhazim_cos_S1
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9756015945_rhazim_cos_S2
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9756015945_rhazim_cos_S3
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9756015945_rhazim_cos_S4
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9756015945_rhazim_cos_S5
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S0
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S1
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S2
@@ -42,7 +36,7 @@ namespace Kepler.Nli.LpCompact.W2
 open OxI
 open Kepler.Text
 open Kepler.Nli.Kc
-open Kepler.Assembly (lpIneqStatement_067 lpIneqStatement_070 lpIneqStatement_071 lpIneqStatement_080)
+open Kepler.Assembly (lpIneqStatement_067 lpIneqStatement_071 lpIneqStatement_080)
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.LpCompact
@@ -51,45 +45,6 @@ open scoped BigOperators
 set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 1200000
-
-theorem lpW2_9756015945 : lpIneqStatement_070 := by
-  intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-  have hfl0 : (0.0 : ℝ) = (0 : ℝ) := (by norm_num); have hfl1 : (0.061 : ℝ) = (61 / 1000 : ℝ) := (by norm_num); have hfl2 : (0.359 : ℝ) = (359 / 1000 : ℝ) := (by norm_num); have hfl3 : (0.416 : ℝ) = (52 / 125 : ℝ) := (by norm_num); have hfl4 : (0.565 : ℝ) = (113 / 200 : ℝ) := (by norm_num); have hfl5 : (0.6362 : ℝ) = (3181 / 5000 : ℝ) := (by norm_num); have hfl6 : (0.666 : ℝ) = (333 / 500 : ℝ) := (by norm_num); have hfl7 : (1.08 : ℝ) = (27 / 25 : ℝ) := (by norm_num); have hfl8 : (2.0 : ℝ) = (2 : ℝ) := (by norm_num); have hfl9 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-  simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7, hfl8, hfl9] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-  have hb1 : (2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ) := hy3; have hb4 : (63 / 25 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ) := ⟨hy4.1, le_trans hy4.2 sqrt8_le_hi⟩; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(11117 : Int), 6249⟩ : ℝ) = (11117 / 6250 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(583 : Int), 249999999999⟩ : ℝ) = (583 / 250000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(-3181 : Int), 4999⟩ ⟨(113 : Int), 199⟩ ⟨(-359 : Int), 999⟩ ⟨(-52 : Int), 124⟩ ⟨(333 : Int), 499⟩ ⟨(-61 : Int), 999⟩ i) : ℝ)) = vec6 (-(3181 / 5000 : ℝ)) ((113 / 200 : ℝ)) (-(359 / 1000 : ℝ)) (-(52 / 125 : ℝ)) ((333 / 500 : ℝ)) (-(61 / 1000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkRhazimCosAdapter 1 false ⟨(11117 : Int), 6249⟩ (vec6 ⟨(-3181 : Int), 4999⟩ ⟨(113 : Int), 199⟩ ⟨(-359 : Int), 999⟩ ⟨(-52 : Int), 124⟩ ⟨(333 : Int), 499⟩ ⟨(-61 : Int), 999⟩) ⟨(583 : Int), 249999999999⟩] none [] b t → (tBox b).mem x → 0 < rhazimCosTarget 1 false (11117 / 6250 : ℝ) (vec6 (-(3181 / 5000 : ℝ)) ((113 / 200 : ℝ)) (-(359 / 1000 : ℝ)) (-(52 / 125 : ℝ)) ((333 / 500 : ℝ)) (-(61 / 1000 : ℝ))) (583 / 250000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := rhazimCos_pos_of_treeOK 1 false ⟨(11117 : Int), 6249⟩ (vec6 ⟨(-3181 : Int), 4999⟩ ⟨(113 : Int), 199⟩ ⟨(-359 : Int), 999⟩ ⟨(-52 : Int), 124⟩ ⟨(333 : Int), 499⟩ ⟨(-61 : Int), 999⟩) ⟨(583 : Int), 249999999999⟩ none b [] t hchk x hmem (fun _ h => by cases h) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < rhazimCosTarget 1 false (11117 / 6250 : ℝ) (vec6 (-(3181 / 5000 : ℝ)) ((113 / 200 : ℝ)) (-(359 / 1000 : ℝ)) (-(52 / 125 : ℝ)) ((333 / 500 : ℝ)) (-(61 / 1000 : ℝ))) (583 / 250000000000 : ℝ) x := by
-    by_cases hc_1_6011 : y2 ≤ (113 / 50 : ℝ)
-    · by_cases hc_0_651 : y1 ≤ (113 / 50 : ℝ)
-      · by_cases hc_2_9390 : y3 ≤ (113 / 50 : ℝ)
-        · by_cases hc_5_6693 : y6 ≤ (113 / 50 : ℝ)
-          · exact hrun box_nliLp_9756015945_rhazim_cos_s0 tree_nliLp_9756015945_rhazim_cos_s0 (lpCert cert_nliLp_9756015945_rhazim_cos_s0) fun i => by
-              fin_cases i <;> (dsimp [x, box_nliLp_9756015945_rhazim_cos_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_651⟩; exact ⟨hb2.1, hc_1_6011⟩; exact ⟨hb3.1, hc_2_9390⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hc_5_6693⟩
-          · exact hrun box_nliLp_9756015945_rhazim_cos_s1 tree_nliLp_9756015945_rhazim_cos_s1 (lpCert cert_nliLp_9756015945_rhazim_cos_s1) fun i => by
-              fin_cases i <;> (dsimp [x, box_nliLp_9756015945_rhazim_cos_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_651⟩; exact ⟨hb2.1, hc_1_6011⟩; exact ⟨hb3.1, hc_2_9390⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨le_of_not_ge hc_5_6693, hb6.2⟩
-        · exact hrun box_nliLp_9756015945_rhazim_cos_s2 tree_nliLp_9756015945_rhazim_cos_s2 (lpCert cert_nliLp_9756015945_rhazim_cos_s2) fun i => by
-            fin_cases i <;> (dsimp [x, box_nliLp_9756015945_rhazim_cos_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_651⟩; exact ⟨hb2.1, hc_1_6011⟩; exact ⟨le_of_not_ge hc_2_9390, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-      · exact hrun box_nliLp_9756015945_rhazim_cos_s3 tree_nliLp_9756015945_rhazim_cos_s3 (lpCert cert_nliLp_9756015945_rhazim_cos_s3) fun i => by
-          fin_cases i <;> (dsimp [x, box_nliLp_9756015945_rhazim_cos_s3, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_651, hb1.2⟩; exact ⟨hb2.1, hc_1_6011⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-    · by_cases hc_0_651 : y1 ≤ (113 / 50 : ℝ)
-      · exact hrun box_nliLp_9756015945_rhazim_cos_s4 tree_nliLp_9756015945_rhazim_cos_s4 (lpCert cert_nliLp_9756015945_rhazim_cos_s4) fun i => by
-          fin_cases i <;> (dsimp [x, box_nliLp_9756015945_rhazim_cos_s4, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_651⟩; exact ⟨le_of_not_ge hc_1_6011, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-      · exact hrun box_nliLp_9756015945_rhazim_cos_s5 tree_nliLp_9756015945_rhazim_cos_s5 (lpCert cert_nliLp_9756015945_rhazim_cos_s5) fun i => by
-          fin_cases i <;> (dsimp [x, box_nliLp_9756015945_rhazim_cos_s5, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_651, hb1.2⟩; exact ⟨le_of_not_ge hc_1_6011, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  obtain ⟨hc1_lo, hc1_hi⟩ := const1_bounds
-  have hrho_lo : 1 + (y2 - 2) * ((25 / 13 : ℝ) * (175479 / 1000000)) ≤ rho y2 := by rw [rho_eq]; nlinarith [hb2.1]
-  have hrho_hi : rho y2 ≤ 1 + (y2 - 2) * ((25 / 13 : ℝ) * (175480 / 1000000)) := by rw [rho_eq]; nlinarith [hb2.1]
-  have hres := rhazimSlot_gt_of_rhazimCos_box (M_up := (2921 / 2500 : ℝ)) ⟨1, by omega⟩ hb1 hb2 hb3 (deltaY_pos_252_30_4 hb1 hb2 hb3 ⟨by linarith, by linarith⟩ hb5 hb6)
-    (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
-    (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
-    (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
-    (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [↓reduceIte, one_ne_zero, vec6] at hres; linarith
 
 theorem lpW2_9251360200 : lpIneqStatement_071 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((63 / 25 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → (4074 / 3125 : ℝ) + (y1 * (433 / 500 : ℝ) + y2 * -(761 / 2000 : ℝ) + y3 * -(761 / 2000 : ℝ) + y4 * (841 / 1000 : ℝ) + y5 * -(501 / 1000 : ℝ) + y6 * -(501 / 1000 : ℝ)) < rhazim y1 y2 y3 y4 y5 y6 by

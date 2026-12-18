@@ -1005,9 +1005,9 @@ def toFamX : M3Fam → FamX
   | .yy10 => FamX.yy10
 
 theorem isClosedRootFam97_of_m3Fam (f : M3Fam)
-    (h106 : f ≠ .ineq106) (h119 : f ≠ .ineq119) (h120 : f ≠ .ineq120) :
+    (h106 : f ≠ .ineq106) (h110 : f ≠ .ineq110) (h119 : f ≠ .ineq119) (h120 : f ≠ .ineq120) :
     isClosedRootFam97 (toFamX f) = true := by
-  cases f <;> first | exact absurd rfl h106 | exact absurd rfl h119 | exact absurd rfl h120 | decide
+  cases f <;> first | exact absurd rfl h106 | exact absurd rfl h110 | exact absurd rfl h119 | exact absurd rfl h120 | decide
 
 theorem famGuard2_ineq106_of_len' {g : GraphData} {P : LpPointX} {i : Nat}
     (h : 3 < (g.faces.getD (g.faceOf (dr g i)) []).length) :
@@ -1021,7 +1021,8 @@ theorem famGuard2_ineq106_of_len' {g : GraphData} {P : LpPointX} {i : Nat}
 theorem rowSatXR_of_m3Fam {g : GraphData} {P : LpPointX} {p : Nat}
     (hp : 3 ≤ p ∧ p ≤ 7) (hpos : NonnegX P) (hM : ModelSatR2 g true P)
     (f : M3Fam) {i : Nat} (hi : i ∈ famIndicesX g (toFamX f))
-    (h106 : f = .ineq106 → 3 < (g.faces.getD (g.faceOf (dr g i)) []).length) :
+    (h106 : f = .ineq106 → 3 < (g.faces.getD (g.faceOf (dr g i)) []).length)
+    (h110 : f ≠ .ineq110 := by decide) :
     rowSatXR P (TermB.litRowB p (toFamX f) g i) := by
   rw [TermB.litRowB_spec p (toFamX f) g i hp.1 hp.2]
   refine rowValidOfReal g p hp (toFamX f) i P hpos ?_
@@ -1031,7 +1032,7 @@ theorem rowSatXR_of_m3Fam {g : GraphData} {P : LpPointX} {p : Nat}
     · subst h2; exact mSatRX_ineq119_of_modelSatR2 hM hi
     · by_cases h3 : f = .ineq120
       · subst h3; exact mSatRX_ineq120_of_modelSatR2 hM hi
-      · exact hM _ _ hi (famGuard2Var_root_true false g P i _ (isClosedRootFam97_of_m3Fam f h1 h2 h3))
+      · exact hM _ _ hi (famGuard2Var_root_true false g P i _ (isClosedRootFam97_of_m3Fam f h1 h110 h2 h3))
 
 theorem rowEvalSN_map_dart (P : LpPointX) (tag : Nat) (varOf : Nat × Nat → LpVarX)
     (htag : tag < 20) (hdec : ∀ d : Nat × Nat, d.1 < 32 → decodeVar (mkDartKey tag d) = varOf d)

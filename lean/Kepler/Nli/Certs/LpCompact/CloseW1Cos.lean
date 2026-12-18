@@ -25,18 +25,12 @@ public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4750199435_cos_elim_S0
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4750199435_cos_elim_S1
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4750199435_cos_elim_S2
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3020140039_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5298513205_cos_elim
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_7291663656_cos_elim
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5943578801_cos_elim
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5756588587_cos_elim
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_9229542852_cos_elim
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_9922699028_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1248932983_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4002562507_cos_elim
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5835568093_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_6619134733_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_2923748598_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3139693500_cos_elim
 
 @[expose] public section
 
@@ -44,7 +38,7 @@ namespace Kepler.Nli.LpCompact.CloseW1
 
 open OxI
 open Kepler.Text
-open Kepler.Assembly (lpIneqStatement_055 lpIneqStatement_012 lpIneqStatement_074 lpIneqStatement_043 lpIneqStatement_077 lpIneqStatement_026 lpIneqStatement_024 lpIneqStatement_038 lpIneqStatement_064 lpIneqStatement_079 lpIneqStatement_040 lpIneqStatement_022 lpIneqStatement_011 lpIneqStatement_018 lpIneqStatement_054 lpIneqStatement_073 lpIneqStatement_009 lpIneqStatement_029 lpIneqStatement_028 lpIneqStatement_037 lpIneqStatement_014 lpIneqStatement_033 lpIneqStatement_032)
+open Kepler.Assembly (lpIneqStatement_055 lpIneqStatement_012 lpIneqStatement_074 lpIneqStatement_043 lpIneqStatement_077 lpIneqStatement_026 lpIneqStatement_024 lpIneqStatement_038 lpIneqStatement_064 lpIneqStatement_079 lpIneqStatement_022 lpIneqStatement_011 lpIneqStatement_018 lpIneqStatement_054 lpIneqStatement_073 lpIneqStatement_028 lpIneqStatement_032)
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.LpCompact
@@ -225,23 +219,6 @@ theorem lpW1_3020140039 : lpIneqStatement_079 := by
   have hres := dihSlot_of_cosElim_box (M_up := (389 / 500 : ℝ)) 0 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
   simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
 
-theorem lpW1_5298513205 : lpIneqStatement_040 := by
-  intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-  have hfl0 : (0.163775 : ℝ) = (6551 / 40000 : ℝ) := (by norm_num); have hfl1 : (0.214849 : ℝ) = (214849 / 1000000 : ℝ) := (by norm_num); have hfl2 : (0.302913 : ℝ) = (302913 / 1000000 : ℝ) := (by norm_num); have hfl3 : (0.314532 : ℝ) = (78633 / 250000 : ℝ) := (by norm_num); have hfl4 : (0.443449 : ℝ) = (443449 / 1000000 : ℝ) := (by norm_num); have hfl5 : (0.67364 : ℝ) = (16841 / 25000 : ℝ) := (by norm_num); have hfl6 : (1.185 : ℝ) = (237 / 200 : ℝ) := (by norm_num); have hfl7 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl8 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-  simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7, hfl8] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-  have hb1 : (109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(95594217 : Int), 49999999⟩ : ℝ) = (95594217 / 50000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(49 : Int), 999999999999⟩ : ℝ) = (49 / 1000000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(-302913 : Int), 999999⟩ ⟨(214849 : Int), 999999⟩ ⟨(-6551 : Int), 39999⟩ ⟨(-443449 : Int), 999999⟩ ⟨(16841 : Int), 24999⟩ ⟨(-78633 : Int), 249999⟩ i) : ℝ)) = vec6 (-(302913 / 1000000 : ℝ)) ((214849 / 1000000 : ℝ)) (-(6551 / 40000 : ℝ)) (-(443449 / 1000000 : ℝ)) ((16841 / 25000 : ℝ)) (-(78633 / 250000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkCosElimAdapter 1 false ⟨(95594217 : Int), 49999999⟩ (vec6 ⟨(-302913 : Int), 999999⟩ ⟨(214849 : Int), 999999⟩ ⟨(-6551 : Int), 39999⟩ ⟨(-443449 : Int), 999999⟩ ⟨(16841 : Int), 24999⟩ ⟨(-78633 : Int), 249999⟩) ⟨(49 : Int), 999999999999⟩] none [] b t → (tBox b).mem x → 0 < cosElimTarget 1 false (95594217 / 50000000 : ℝ) (vec6 (-(302913 / 1000000 : ℝ)) ((214849 / 1000000 : ℝ)) (-(6551 / 40000 : ℝ)) (-(443449 / 1000000 : ℝ)) ((16841 / 25000 : ℝ)) (-(78633 / 250000 : ℝ))) (49 / 1000000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := cosElim_pos_of_treeOK 1 false ⟨(95594217 : Int), 49999999⟩ (vec6 ⟨(-302913 : Int), 999999⟩ ⟨(214849 : Int), 999999⟩ ⟨(-6551 : Int), 39999⟩ ⟨(-443449 : Int), 999999⟩ ⟨(16841 : Int), 24999⟩ ⟨(-78633 : Int), 249999⟩) ⟨(49 : Int), 999999999999⟩ none b [] t hchk x hmem (fun _ h => by cases h) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < cosElimTarget 1 false (95594217 / 50000000 : ℝ) (vec6 (-(302913 / 1000000 : ℝ)) ((214849 / 1000000 : ℝ)) (-(6551 / 40000 : ℝ)) (-(443449 / 1000000 : ℝ)) ((16841 / 25000 : ℝ)) (-(78633 / 250000 : ℝ))) (49 / 1000000000000 : ℝ) x := by
-    exact hrun box_nliLp_5298513205_cos_elim tree_nliLp_5298513205_cos_elim (lpCert cert_nliLp_5298513205_cos_elim) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_5298513205_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  have hres := dihSlot_of_cosElim_box (M_up := (73 / 80 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
-
 theorem lpW1_7291663656 : lpIneqStatement_022 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
   have hfl0 : (0.0009 : ℝ) = (9 / 10000 : ℝ) := (by norm_num); have hfl1 : (0.100814 : ℝ) = (50407 / 500000 : ℝ) := (by norm_num); have hfl2 : (0.120003 : ℝ) = (120003 / 1000000 : ℝ) := (by norm_num); have hfl3 : (0.157745 : ℝ) = (31549 / 200000 : ℝ) := (by norm_num); have hfl4 : (0.302956 : ℝ) = (75739 / 250000 : ℝ) := (by norm_num); have hfl5 : (0.547359 : ℝ) = (547359 / 1000000 : ℝ) := (by norm_num); have hfl6 : (0.637397 : ℝ) = (637397 / 1000000 : ℝ) := (by norm_num); have hfl7 : (0.947391 : ℝ) = (947391 / 1000000 : ℝ) := (by norm_num); have hfl8 : (2.0 : ℝ) = (2 : ℝ) := (by norm_num); have hfl9 : (2.2 : ℝ) = (11 / 5 : ℝ) := (by norm_num); have hfl10 : (2.3 : ℝ) = (23 / 10 : ℝ) := (by norm_num); have hfl11 : (2.52 : ℝ) = (63 / 25 : ℝ) := (by norm_num); have hfl12 : (2.65 : ℝ) = (53 / 20 : ℝ) := by norm_num
@@ -342,40 +319,6 @@ theorem lpW1_9922699028 : lpIneqStatement_073 := by
   have hres := dihSlot_of_cosElim_box (M_up := (1797 / 2500 : ℝ)) 0 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
   simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
 
-theorem lpW1_1248932983 : lpIneqStatement_009 := by
-  intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-  have hfl0 : (0.00479451 : ℝ) = (479451 / 100000000 : ℝ) := (by norm_num); have hfl1 : (0.0059 : ℝ) = (59 / 10000 : ℝ) := (by norm_num); have hfl2 : (0.0724529 : ℝ) = (724529 / 10000000 : ℝ) := (by norm_num); have hfl3 : (0.317329 : ℝ) = (317329 / 1000000 : ℝ) := (by norm_num); have hfl4 : (0.350857 : ℝ) = (350857 / 1000000 : ℝ) := (by norm_num); have hfl5 : (0.486824 : ℝ) = (60853 / 125000 : ℝ) := (by norm_num); have hfl6 : (0.751179 : ℝ) = (751179 / 1000000 : ℝ) := (by norm_num); have hfl7 : (1.33909 : ℝ) = (133909 / 100000 : ℝ) := (by norm_num); have hfl8 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl9 : (2.25 : ℝ) = (9 / 4 : ℝ) := (by norm_num); have hfl10 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-  simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7, hfl8, hfl9, hfl10] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-  have hb1 : (2 : ℝ) ≤ y1 ∧ y1 ≤ (109 / 50 : ℝ) := hy1; have hb2 : (109 / 50 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ) := hy2; have hb3 : (109 / 50 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(10504159 : Int), 49999999⟩ : ℝ) = (10504159 / 50000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(1 : Int), 999999999999⟩ : ℝ) = (1 / 1000000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(-724529 : Int), 9999999⟩ ⟨(60853 : Int), 124999⟩ ⟨(-317329 : Int), 999999⟩ ⟨(479451 : Int), 99999999⟩ ⟨(751179 : Int), 999999⟩ ⟨(-350857 : Int), 999999⟩ i) : ℝ)) = vec6 (-(724529 / 10000000 : ℝ)) ((60853 / 125000 : ℝ)) (-(317329 / 1000000 : ℝ)) ((479451 / 100000000 : ℝ)) ((751179 / 1000000 : ℝ)) (-(350857 / 1000000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkCosElimAdapter 1 true ⟨(10504159 : Int), 49999999⟩ (vec6 ⟨(-724529 : Int), 9999999⟩ ⟨(60853 : Int), 124999⟩ ⟨(-317329 : Int), 999999⟩ ⟨(479451 : Int), 99999999⟩ ⟨(751179 : Int), 999999⟩ ⟨(-350857 : Int), 999999⟩) ⟨(1 : Int), 999999999999⟩] none [] b t → (tBox b).mem x → 0 < cosElimTarget 1 true (10504159 / 50000000 : ℝ) (vec6 (-(724529 / 10000000 : ℝ)) ((60853 / 125000 : ℝ)) (-(317329 / 1000000 : ℝ)) ((479451 / 100000000 : ℝ)) ((751179 / 1000000 : ℝ)) (-(350857 / 1000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := cosElim_pos_of_treeOK 1 true ⟨(10504159 : Int), 49999999⟩ (vec6 ⟨(-724529 : Int), 9999999⟩ ⟨(60853 : Int), 124999⟩ ⟨(-317329 : Int), 999999⟩ ⟨(479451 : Int), 99999999⟩ ⟨(751179 : Int), 999999⟩ ⟨(-350857 : Int), 999999⟩) ⟨(1 : Int), 999999999999⟩ none b [] t hchk x hmem (fun _ h => by cases h) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < cosElimTarget 1 true (10504159 / 50000000 : ℝ) (vec6 (-(724529 / 10000000 : ℝ)) ((60853 / 125000 : ℝ)) (-(317329 / 1000000 : ℝ)) ((479451 / 100000000 : ℝ)) ((751179 / 1000000 : ℝ)) (-(350857 / 1000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    exact hrun box_nliLp_1248932983_cos_elim tree_nliLp_1248932983_cos_elim (lpCert cert_nliLp_1248932983_cos_elim) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_1248932983_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  have hres := dihSlot_of_cosElim_box (M_up := (6293 / 10000 : ℝ)) 1 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
-
-theorem lpW1_4002562507 : lpIneqStatement_029 := by
-  intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-  have hfl0 : (0.0715511 : ℝ) = (715511 / 10000000 : ℝ) := (by norm_num); have hfl1 : (0.215328 : ℝ) = (6729 / 31250 : ℝ) := (by norm_num); have hfl2 : (0.267157 : ℝ) = (267157 / 1000000 : ℝ) := (by norm_num); have hfl3 : (0.29013 : ℝ) = (29013 / 100000 : ℝ) := (by norm_num); have hfl4 : (0.295198 : ℝ) = (147599 / 500000 : ℝ) := (by norm_num); have hfl5 : (0.650269 : ℝ) = (650269 / 1000000 : ℝ) := (by norm_num); have hfl6 : (1.0494 : ℝ) = (5247 / 5000 : ℝ) := (by norm_num); have hfl7 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl8 : (2.25 : ℝ) = (9 / 4 : ℝ) := (by norm_num); have hfl9 : (2.36 : ℝ) = (59 / 25 : ℝ) := (by norm_num); have hfl10 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-  simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7, hfl8, hfl9, hfl10] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-  have hb1 : (109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (59 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (9 / 4 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(5350057 : Int), 3999999⟩ : ℝ) = (5350057 / 4000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(1 : Int), 499999999999⟩ : ℝ) = (1 / 500000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(-29013 : Int), 99999⟩ ⟨(6729 : Int), 31249⟩ ⟨(-715511 : Int), 9999999⟩ ⟨(-267157 : Int), 999999⟩ ⟨(650269 : Int), 999999⟩ ⟨(-147599 : Int), 499999⟩ i) : ℝ)) = vec6 (-(29013 / 100000 : ℝ)) ((6729 / 31250 : ℝ)) (-(715511 / 10000000 : ℝ)) (-(267157 / 1000000 : ℝ)) ((650269 / 1000000 : ℝ)) (-(147599 / 500000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkCosElimAdapter 1 false ⟨(5350057 : Int), 3999999⟩ (vec6 ⟨(-29013 : Int), 99999⟩ ⟨(6729 : Int), 31249⟩ ⟨(-715511 : Int), 9999999⟩ ⟨(-267157 : Int), 999999⟩ ⟨(650269 : Int), 999999⟩ ⟨(-147599 : Int), 499999⟩) ⟨(1 : Int), 499999999999⟩] none [] b t → (tBox b).mem x → 0 < cosElimTarget 1 false (5350057 / 4000000 : ℝ) (vec6 (-(29013 / 100000 : ℝ)) ((6729 / 31250 : ℝ)) (-(715511 / 10000000 : ℝ)) (-(267157 / 1000000 : ℝ)) ((650269 / 1000000 : ℝ)) (-(147599 / 500000 : ℝ))) (1 / 500000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := cosElim_pos_of_treeOK 1 false ⟨(5350057 : Int), 3999999⟩ (vec6 ⟨(-29013 : Int), 99999⟩ ⟨(6729 : Int), 31249⟩ ⟨(-715511 : Int), 9999999⟩ ⟨(-267157 : Int), 999999⟩ ⟨(650269 : Int), 999999⟩ ⟨(-147599 : Int), 499999⟩) ⟨(1 : Int), 499999999999⟩ none b [] t hchk x hmem (fun _ h => by cases h) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < cosElimTarget 1 false (5350057 / 4000000 : ℝ) (vec6 (-(29013 / 100000 : ℝ)) ((6729 / 31250 : ℝ)) (-(715511 / 10000000 : ℝ)) (-(267157 / 1000000 : ℝ)) ((650269 / 1000000 : ℝ)) (-(147599 / 500000 : ℝ))) (1 / 500000000000 : ℝ) x := by
-    exact hrun box_nliLp_4002562507_cos_elim tree_nliLp_4002562507_cos_elim (lpCert cert_nliLp_4002562507_cos_elim) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_4002562507_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  have hres := dihSlot_of_cosElim_box (M_up := (3439 / 5000 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
-
 theorem lpW1_5835568093 : lpIneqStatement_028 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
   have hfl0 : (0.0402827 : ℝ) = (402827 / 10000000 : ℝ) := (by norm_num); have hfl1 : (0.212119 : ℝ) = (212119 / 1000000 : ℝ) := (by norm_num); have hfl2 : (0.266118 : ℝ) = (133059 / 500000 : ℝ) := (by norm_num); have hfl3 : (0.299046 : ℝ) = (149523 / 500000 : ℝ) := (by norm_num); have hfl4 : (0.404131 : ℝ) = (404131 / 1000000 : ℝ) := (by norm_num); have hfl5 : (0.643273 : ℝ) = (643273 / 1000000 : ℝ) := (by norm_num); have hfl6 : (1.0494 : ℝ) = (5247 / 5000 : ℝ) := (by norm_num); have hfl7 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl8 : (2.25 : ℝ) = (9 / 4 : ℝ) := (by norm_num); have hfl9 : (2.36 : ℝ) = (59 / 25 : ℝ) := (by norm_num); have hfl10 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
@@ -391,64 +334,6 @@ theorem lpW1_5835568093 : lpIneqStatement_028 := by
     exact hrun box_nliLp_5835568093_cos_elim tree_nliLp_5835568093_cos_elim (lpCert cert_nliLp_5835568093_cos_elim) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_5835568093_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := dihSlot_of_cosElim_box (M_up := (7317 / 10000 : ℝ)) 1 false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
-
-theorem lpW1_6619134733 : lpIneqStatement_037 := by
-  suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (9 / 4 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (9 / 4 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (9 / 4 : ℝ)) → y2 ≤ y3 → dihY y1 y2 y3 y4 y5 y6 < (13226991 / 25000000 : ℝ) + (y1 * (219501 / 500000 : ℝ) + y2 * -(114733 / 500000 : ℝ) + y3 * -(114733 / 500000 : ℝ) + y4 * (771733 / 1000000 : ℝ) + y5 * -(208429 / 1000000 : ℝ) + y6 * -(208429 / 1000000 : ℝ)) by
-    intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-    have hfl0 : (0.208429 : ℝ) = (208429 / 1000000 : ℝ) := (by norm_num); have hfl1 : (0.229466 : ℝ) = (114733 / 500000 : ℝ) := (by norm_num); have hfl2 : (0.439002 : ℝ) = (219501 / 500000 : ℝ) := (by norm_num); have hfl3 : (0.771733 : ℝ) = (771733 / 1000000 : ℝ) := (by norm_num); have hfl4 : (1.27799 : ℝ) = (127799 / 100000 : ℝ) := (by norm_num); have hfl5 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl6 : (2.25 : ℝ) = (9 / 4 : ℝ) := (by norm_num); have hfl7 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-    simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-    have hb1 : (109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (9 / 4 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (9 / 4 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (9 / 4 : ℝ) := hy6
-    have hcmp : dihY y1 y2 y3 y4 y5 y6 < (13226991 / 25000000 : ℝ) + (y1 * (219501 / 500000 : ℝ) + y2 * -(114733 / 500000 : ℝ) + y3 * -(114733 / 500000 : ℝ) + y4 * (771733 / 1000000 : ℝ) + y5 * -(208429 / 1000000 : ℝ) + y6 * -(208429 / 1000000 : ℝ)) := by
-      by_cases h23 : y2 ≤ y3
-      · exact hcore y1 y2 y3 y4 y5 y6 hb1 hb2 hb3 hb4 hb5 hb6 h23
-      · have h := hcore y1 y3 y2 y4 y6 y5 hb1 hb3 hb2 hb4 hb6 hb5 (le_of_not_ge h23); rw [← dihY_sym_wing y1 y2 y3 y4 y5 y6] at h; linarith
-    linarith
-  intro y1 y2 y3 y4 y5 y6 hb1 hb2 hb3 hb4 hb5 hb6 hsp0
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(13226991 : Int), 24999999⟩ : ℝ) = (13226991 / 25000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(1 : Int), 999999999999⟩ : ℝ) = (1 / 1000000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(219501 : Int), 499999⟩ ⟨(-114733 : Int), 499999⟩ ⟨(-114733 : Int), 499999⟩ ⟨(771733 : Int), 999999⟩ ⟨(-208429 : Int), 999999⟩ ⟨(-208429 : Int), 999999⟩ i) : ℝ)) = vec6 ((219501 / 500000 : ℝ)) (-(114733 / 500000 : ℝ)) (-(114733 / 500000 : ℝ)) ((771733 / 1000000 : ℝ)) (-(208429 / 1000000 : ℝ)) (-(208429 / 1000000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkCosElimAdapter 0 true ⟨(13226991 : Int), 24999999⟩ (vec6 ⟨(219501 : Int), 499999⟩ ⟨(-114733 : Int), 499999⟩ ⟨(-114733 : Int), 499999⟩ ⟨(771733 : Int), 999999⟩ ⟨(-208429 : Int), 999999⟩ ⟨(-208429 : Int), 999999⟩) ⟨(1 : Int), 999999999999⟩] none [(1, 2)] b t → (tBox b).mem x → 0 < cosElimTarget 0 true (13226991 / 25000000 : ℝ) (vec6 ((219501 / 500000 : ℝ)) (-(114733 / 500000 : ℝ)) (-(114733 / 500000 : ℝ)) ((771733 / 1000000 : ℝ)) (-(208429 / 1000000 : ℝ)) (-(208429 / 1000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := cosElim_pos_of_treeOK 0 true ⟨(13226991 : Int), 24999999⟩ (vec6 ⟨(219501 : Int), 499999⟩ ⟨(-114733 : Int), 499999⟩ ⟨(-114733 : Int), 499999⟩ ⟨(771733 : Int), 999999⟩ ⟨(-208429 : Int), 999999⟩ ⟨(-208429 : Int), 999999⟩) ⟨(1 : Int), 999999999999⟩ none b [(1, 2)] t hchk x hmem (fun p hp => by simp at hp; subst hp; exact hsp0) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < cosElimTarget 0 true (13226991 / 25000000 : ℝ) (vec6 ((219501 / 500000 : ℝ)) (-(114733 / 500000 : ℝ)) (-(114733 / 500000 : ℝ)) ((771733 / 1000000 : ℝ)) (-(208429 / 1000000 : ℝ)) (-(208429 / 1000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    exact hrun box_nliLp_6619134733_cos_elim tree_nliLp_6619134733_cos_elim (lpCert cert_nliLp_6619134733_cos_elim) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_6619134733_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  have hres := dihSlot_of_cosElim_box (M_up := (4797 / 10000 : ℝ)) 0 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
-
-theorem lpW1_2923748598 : lpIneqStatement_014 := by
-  intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-  have hfl0 : (0.0083 : ℝ) = (83 / 10000 : ℝ) := (by norm_num); have hfl1 : (0.0536051 : ℝ) = (536051 / 10000000 : ℝ) := (by norm_num); have hfl2 : (0.186287 : ℝ) = (186287 / 1000000 : ℝ) := (by norm_num); have hfl3 : (0.284457 : ℝ) = (284457 / 1000000 : ℝ) := (by norm_num); have hfl4 : (0.337354 : ℝ) = (168677 / 500000 : ℝ) := (by norm_num); have hfl5 : (0.367671 : ℝ) = (367671 / 1000000 : ℝ) := (by norm_num); have hfl6 : (0.645382 : ℝ) = (322691 / 500000 : ℝ) := (by norm_num); have hfl7 : (1.29912 : ℝ) = (16239 / 12500 : ℝ) := (by norm_num); have hfl8 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl9 : (2.25 : ℝ) = (9 / 4 : ℝ) := (by norm_num); have hfl10 : (2.36 : ℝ) = (59 / 25 : ℝ) := (by norm_num); have hfl11 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-  simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7, hfl8, hfl9, hfl10, hfl11] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-  have hb1 : (109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (59 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (9 / 4 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(16452717 : Int), 12499999⟩ : ℝ) = (16452717 / 12500000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(1 : Int), 999999999999⟩ : ℝ) = (1 / 1000000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(284457 : Int), 999999⟩ ⟨(-168677 : Int), 499999⟩ ⟨(-186287 : Int), 999999⟩ ⟨(322691 : Int), 499999⟩ ⟨(-367671 : Int), 999999⟩ ⟨(-536051 : Int), 9999999⟩ i) : ℝ)) = vec6 ((284457 / 1000000 : ℝ)) (-(168677 / 500000 : ℝ)) (-(186287 / 1000000 : ℝ)) ((322691 / 500000 : ℝ)) (-(367671 / 1000000 : ℝ)) (-(536051 / 10000000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkCosElimAdapter 0 true ⟨(16452717 : Int), 12499999⟩ (vec6 ⟨(284457 : Int), 999999⟩ ⟨(-168677 : Int), 499999⟩ ⟨(-186287 : Int), 999999⟩ ⟨(322691 : Int), 499999⟩ ⟨(-367671 : Int), 999999⟩ ⟨(-536051 : Int), 9999999⟩) ⟨(1 : Int), 999999999999⟩] none [] b t → (tBox b).mem x → 0 < cosElimTarget 0 true (16452717 / 12500000 : ℝ) (vec6 ((284457 / 1000000 : ℝ)) (-(168677 / 500000 : ℝ)) (-(186287 / 1000000 : ℝ)) ((322691 / 500000 : ℝ)) (-(367671 / 1000000 : ℝ)) (-(536051 / 10000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := cosElim_pos_of_treeOK 0 true ⟨(16452717 : Int), 12499999⟩ (vec6 ⟨(284457 : Int), 999999⟩ ⟨(-168677 : Int), 499999⟩ ⟨(-186287 : Int), 999999⟩ ⟨(322691 : Int), 499999⟩ ⟨(-367671 : Int), 999999⟩ ⟨(-536051 : Int), 9999999⟩) ⟨(1 : Int), 999999999999⟩ none b [] t hchk x hmem (fun _ h => by cases h) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < cosElimTarget 0 true (16452717 / 12500000 : ℝ) (vec6 ((284457 / 1000000 : ℝ)) (-(168677 / 500000 : ℝ)) (-(186287 / 1000000 : ℝ)) ((322691 / 500000 : ℝ)) (-(367671 / 1000000 : ℝ)) (-(536051 / 10000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    exact hrun box_nliLp_2923748598_cos_elim tree_nliLp_2923748598_cos_elim (lpCert cert_nliLp_2923748598_cos_elim) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_2923748598_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  have hres := dihSlot_of_cosElim_box (M_up := (5469 / 10000 : ℝ)) 0 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
-
-theorem lpW1_3139693500 : lpIneqStatement_033 := by
-  intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
-  have hfl0 : (0.172726 : ℝ) = (86363 / 500000 : ℝ) := (by norm_num); have hfl1 : (0.172727 : ℝ) = (172727 / 1000000 : ℝ) := (by norm_num); have hfl2 : (0.300751 : ℝ) = (300751 / 1000000 : ℝ) := (by norm_num); have hfl3 : (0.346773 : ℝ) = (346773 / 1000000 : ℝ) := (by norm_num); have hfl4 : (0.702567 : ℝ) = (702567 / 1000000 : ℝ) := (by norm_num); have hfl5 : (1.542 : ℝ) = (771 / 500 : ℝ) := (by norm_num); have hfl6 : (2.18 : ℝ) = (109 / 50 : ℝ) := (by norm_num); have hfl7 : (2.25 : ℝ) = (9 / 4 : ℝ) := (by norm_num); have hfl8 : (2.36 : ℝ) = (59 / 25 : ℝ) := (by norm_num); have hfl9 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-  simp only [hfl0, hfl1, hfl2, hfl3, hfl4, hfl5, hfl6, hfl7, hfl8, hfl9] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
-  have hb1 : (109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (59 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (9 / 4 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hLc_c : (qrToQ ⟨(103674997 : Int), 99999999⟩ : ℝ) = (103674997 / 100000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hRm_c : (qrToQ ⟨(1 : Int), 999999999999⟩ : ℝ) = (1 / 1000000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(346773 : Int), 999999⟩ ⟨(-300751 : Int), 999999⟩ ⟨(-300751 : Int), 999999⟩ ⟨(702567 : Int), 999999⟩ ⟨(-86363 : Int), 499999⟩ ⟨(-172727 : Int), 999999⟩ i) : ℝ)) = vec6 ((346773 / 1000000 : ℝ)) (-(300751 / 1000000 : ℝ)) (-(300751 / 1000000 : ℝ)) ((702567 / 1000000 : ℝ)) (-(86363 / 500000 : ℝ)) (-(172727 / 1000000 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkCosElimAdapter 0 true ⟨(103674997 : Int), 99999999⟩ (vec6 ⟨(346773 : Int), 999999⟩ ⟨(-300751 : Int), 999999⟩ ⟨(-300751 : Int), 999999⟩ ⟨(702567 : Int), 999999⟩ ⟨(-86363 : Int), 499999⟩ ⟨(-172727 : Int), 999999⟩) ⟨(1 : Int), 999999999999⟩] none [] b t → (tBox b).mem x → 0 < cosElimTarget 0 true (103674997 / 100000000 : ℝ) (vec6 ((346773 / 1000000 : ℝ)) (-(300751 / 1000000 : ℝ)) (-(300751 / 1000000 : ℝ)) ((702567 / 1000000 : ℝ)) (-(86363 / 500000 : ℝ)) (-(172727 / 1000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := cosElim_pos_of_treeOK 0 true ⟨(103674997 : Int), 99999999⟩ (vec6 ⟨(346773 : Int), 999999⟩ ⟨(-300751 : Int), 999999⟩ ⟨(-300751 : Int), 999999⟩ ⟨(702567 : Int), 999999⟩ ⟨(-86363 : Int), 499999⟩ ⟨(-172727 : Int), 999999⟩) ⟨(1 : Int), 999999999999⟩ none b [] t hchk x hmem (fun _ h => by cases h) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
-  have hpos : 0 < cosElimTarget 0 true (103674997 / 100000000 : ℝ) (vec6 ((346773 / 1000000 : ℝ)) (-(300751 / 1000000 : ℝ)) (-(300751 / 1000000 : ℝ)) ((702567 / 1000000 : ℝ)) (-(86363 / 500000 : ℝ)) (-(172727 / 1000000 : ℝ))) (1 / 1000000000000 : ℝ) x := by
-    exact hrun box_nliLp_3139693500_cos_elim tree_nliLp_3139693500_cos_elim (lpCert cert_nliLp_3139693500_cos_elim) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_3139693500_cos_elim, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-  have hres := dihSlot_of_cosElim_box (M_up := (1387 / 2500 : ℝ)) 0 true ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) hpos
   simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero, Fin.val_one, Fin.val_two] at hres; linarith
 
 end Kepler.Nli.LpCompact.CloseW1

@@ -43,6 +43,13 @@ CORE_L2PLUS_IMPORT = "Kepler.Nli.Engines.LpCompact.CoreL2Plus"
 CORE_FLAT56_IMPORT = "Kepler.Nli.Engines.LpCompact.FlatCore"
 SCALE_SQRT = 10**12
 
+RETIRED_TIER3_IDS = frozenset({
+    "9185711902", "1248932983", "1836408787", "2923748598", "3425739813",
+    "4222324842", "8384511215", "4002562507", "3139693500", "4041673283",
+    "6619134733", "7743522046", "5298513205", "3566713650", "7718591733",
+    "9756015945", "7726998381",
+})
+
 
 # =========================================================================
 # Rational & Lean Literal Formatting Helpers
@@ -616,6 +623,8 @@ def emit_wave_from_seeds(
         total_lines = 0
         summaries = []
         for cert_name in cfg["certs"]:
+            if any(tid in cert_name for tid in RETIRED_TIER3_IDS):
+                continue
             jp = td_path / "certs_json" / cert_name
             s = emit_cert_json_sharded(
                 jp, out_dir, cfg["namespace"],
@@ -641,7 +650,7 @@ def emit_wave_from_seeds(
             for rp in rel_paths:
                 fp = out_dir / rp
                 digest = emit.sha256_file(fp)
-                lines.append(f"{digest}  lean/Kepler/Nli/LpCompact/{wave}/{rp}")
+                lines.append(f"{digest}  lean/Kepler/Nli/Certs/LpCompact/{wave}/{rp}")
             mpath.parent.mkdir(parents=True, exist_ok=True)
             mpath.write_text("\n".join(lines) + "\n", encoding="utf-8")
             print(f"[{wave}] Wrote manifest {mpath} ({len(rel_paths)} entries)")

@@ -28,28 +28,28 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **Proof Assistant** | `HOL Light + Isabelle/HOL` | `Single Lean 4 + Mathlib` |
 | **Axioms / TCB** | `Cross-prover import + by eval` | `Standard Three only` |
 | **Independent Check** | `OCaml + Isabelle SML` | `100% leanchecker + SafeVerify` |
-| **Hand-Written LOC** | `~701.6k (.hl + .thy)` | `387.3k tracked (v2.0: 499.8k)` |
+| **Hand-Written LOC** | `~701.6k (.hl + .thy)` | `384.3k tracked (v2.0: 499.8k)` |
 | **Cold Build (`CPU·h`)** | `~5,000+ (Azure)` | `5.37 @ fa663d4 (v2.0: 13.40)` |
 | **Peak RAM / `.olean`** | `Multi-GB images` | `≤ 3.35 GiB / 531 MiB public` |
 | **Tame Graphs (Phase 2)** | `19,715 graphs` | `3,129 S7 graphs (StaticPeel)` |
-| **Linear Programs (Phase 3)** | `~50,000 LPs (30–100+ h)` | `8,603 leaves (DenseCore, 0.65 h)` |
+| **Linear Programs (Phase 3)** | `~50,000 LPs (30–100+ h)` | `11,347 leaves (DenseCore, Tier-3)` |
 | **Nonlinear Ineqs (Phase 4)** | `~985 ineqs, millions of leaves` | `Multi-engine certs (2.81 h)` |
 | **Top-Level Scope** | `Flyspeck counting bound` | `3-in-1 (Flyspeck + SAIR + lean-eval)` |
 
 ---
 
-## 5-Pillar Architecture (`e5547397d`, `1,692` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`06262fdc4`, `1,656` Modules in `Kepler.Spec`)
 
-| Pillar | Scope | Tracked (`709` / `387.3k`) | Cold CPU (`fa663d4`) |
+| Pillar | Scope | Tracked (`708` / `384.3k`) | Cold CPU (`fa663d4`) |
 |---|---|---:|---:|
 | **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` | `0.003 h` |
 | **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `10` / `4.1k` | `0.009 h` |
 | **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `211` / `109.4k` | `0.986 h` |
 | **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `126` / `61.4k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `262` / `147.4k` | `2.810 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `126` / `59.4k` | `0.649 h` |
+| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `261` / `146.5k` | `2.810 h` |
 
-All `1,067` `.gitignore`d certificate shards are regenerated deterministically from `39.3 MiB` of in-git `codegen/` seeds (`1,067 / 1,067` SHA-256 verified).
+All `1,040` `.gitignore`d certificate shards are regenerated deterministically from `42.7 MiB` of in-git `codegen/` seeds (`1,040 / 1,040` SHA-256 verified).
 
 ---
 

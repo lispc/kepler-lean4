@@ -489,36 +489,23 @@ def lpIneqsIds : List String :=
   ["6184614449",
   "3137600529",
   "6284721194",
-  "9185711902",
   "6725783616",
-  "1248932983",
-  "1836408787",
   "5943578801",
   "2763799127",
   "4306175952",
-  "2923748598",
   "6410081357",
   "7316455966",
-  "3425739813",
   "5756588587",
-  "4222324842",
   "9641946727",
   "2390583444",
   "7291663656",
   "6987934000",
-  "8384511215",
   "4750199435",
   "1894886027",
   "5835568093",
-  "4002562507",
   "7409690040",
-  "3139693500",
   "3872614111",
-  "4041673283",
   "1284543870",
-  "6619134733",
-  "7743522046",
-  "5298513205",
   "3636849632",
   "6836427086",
   "181212899 3",
@@ -529,14 +516,11 @@ def lpIneqsIds : List String :=
   "1550635295",
   "9229542852",
   "1085358243",
-  "3566713650",
-  "7718591733",
   "7863247282",
   "1642527039",
   "7931207804",
   "5760733457",
   "8082208587",
-  "9756015945",
   "9251360200",
   "5000076558",
   "9922699028",
@@ -549,7 +533,6 @@ def lpIneqsIds : List String :=
   "5957966880",
   "3526497018",
   "4047599236",
-  "7726998381",
   "7394240696",
   "1395142356",
   "4667071578",
@@ -573,10 +556,6 @@ def lpIneqsIds : List String :=
   "9893763499",
   "8384429938",
   "6078657299",
-  "6170936724",
-  "8673686234 c",
-  "8673686234 b",
-  "8673686234 a",
   "3287695934",
   "2570626711",
   "4652969746 2",
@@ -585,7 +564,7 @@ def lpIneqsIds : List String :=
 
 -- 生成期条数钉死（内核 `rfl` 可判）。
 set_option maxRecDepth 2048 in
-theorem lpIneqsIds_length : lpIneqsIds.length = 96 := rfl
+theorem lpIneqsIds_length : lpIneqsIds.length = 75 := rfl
 
 /-- HOL `pack_ineq_def_a`（YSSKQOY.hl:30-31）分量清单。 对应 Assembly.lean 占位 `idsPackIneqDefA`（:179）。 -/
 def packIneqDefAIds : List String :=
@@ -658,7 +637,7 @@ def certLookupDomain : List String :=
 -- 负向钉子（deprecated_quads 六条不进 lp_ineqs / kcblrqc_ineq_def、ox3q1h
 -- 230 条与 pack_nonlinear_non_ox3q1h 的前缀不交性）由生成期 assert 钉死
 -- （gen_idlists.py `validate`），不写成 Lean example。
-example : "6170936724" ∈ lpIneqsIds := by
+example : "6184614449" ∈ lpIneqsIds := by
   unfold lpIneqsIds
   repeat (first | exact List.Mem.head _ | apply List.Mem.tail)
 example : "OXLZLEZ 6346351218 0 0" ∈ ox3q1hIds := by

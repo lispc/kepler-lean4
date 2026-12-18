@@ -129,10 +129,10 @@ private theorem mSatRX_m3_std_dk3 (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     {i : Nat} (hi : i < dgc.nD3)
     (hold0 : (dgc.dk3Tree.getD 3 i defaultD3Info).isOld = true)
     (f : DenseFamM3)
-    (hf : f ∈ [.ineq107, .ineq108, .ineq109, .ineq110, .ineq111, .ineq112, .ineq113, .ineq114, .ineq115, .ineq116, .ineq117]) :
+    (hf : f ∈ [.ineq107, .ineq108, .ineq109, .ineq111, .ineq112, .ineq113, .ineq114, .ineq115, .ineq116, .ineq117]) :
     mSatRX st.ctx.P (modelOfReal st.ctx.gdata (match f with
       | .ineq107 => FamX.inl Fam.ineq107 | .ineq108 => FamX.inl Fam.ineq108 | .ineq109 => FamX.inl Fam.ineq109
-      | .ineq110 => FamX.inl Fam.ineq110 | .ineq111 => FamX.inl Fam.ineq111 | .ineq112 => FamX.inl Fam.ineq112
+      | .ineq111 => FamX.inl Fam.ineq111 | .ineq112 => FamX.inl Fam.ineq112
       | .ineq113 => FamX.inl Fam.ineq113 | .ineq114 => FamX.inl Fam.ineq114 | .ineq115 => FamX.inl Fam.ineq115
       | .ineq116 => FamX.ineq116 | .ineq117 => FamX.ineq117 | _ => FamX.inl Fam.RHA) i) := by
   have hM0 : ModelSatR2 st0.ctx.gdata true st0.ctx.P := st0.modelSatR2_of_std hpv.st0_std hlpineq hmain
@@ -219,12 +219,6 @@ private theorem mSatRX_m3_std_dk3 (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq109 =>
     have h0 := hM0 (.inl .ineq109) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
-    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    try simp only [hdk0, hfi0_d] at h0
-    try simp only [hfi_d]
-    simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
-  | ineq110 =>
-    have h0 := hM0 (.inl .ineq110) i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
     try simp only [hdk0, hfi0_d] at h0
     try simp only [hfi_d]
@@ -398,7 +392,39 @@ private theorem mSatRX_m3_std_tau6 (hlpineq : LpIneqs) (hmain : lp_main_estimate
     List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
   rw [hdk0, hfi0_d] at h0; rw [hfi_d]; simpa only [htau_eq] using h0
 
-/-! ## §2 Unified 156-arm `denseRowStep_sound` -/
+/-! ## §2 Unified Active-Arm `denseRowStep_sound` -/
+
+def activeDenseM3 : DenseFamM3 → Bool
+  | .ineq110 => false
+  | _ => true
+
+def activeDenseM2 : DenseFamM2 → Bool
+  | .ineq12 | .ineq20 | .ineq30 | .ineq44 | .ineq52 | .ineq83 | .ineq84 | .ineq97 | .yapex_sup_flat => false
+  | _ => true
+
+def activeDenseFam : DenseFam → Bool
+  | .m3 f => activeDenseM3 f
+  | .m2 f => activeDenseM2 f
+  | .mx f => activeDenseMX f
+
+private theorem all_decode_active :
+    (List.range 156).all (fun c => match decodeDenseFam c with | none => true | some f => activeDenseFam f) = true := by
+  decide
+
+private theorem activeDenseFam_of_decode (c : Nat) (fam : DenseFam)
+    (h : decodeDenseFam c = some fam) : activeDenseFam fam = true := by
+  have hlt : c < 156 := by
+    by_contra hge
+    have hbf : Nat.blt c 156 = false := by
+      cases hb : Nat.blt c 156 with
+      | false => rfl
+      | true => exact absurd (Nat.blt_eq.mp hb) hge
+    unfold decodeDenseFam at h
+    rw [hbf] at h
+    simp at h
+  have hall := List.all_eq_true.mp all_decode_active c (List.mem_range.mpr hlt)
+  rw [h] at hall
+  exact hall
 
 theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     {st0 : LpGeoState} {fs : DenseFaceState} {st : LpGeoState}
@@ -406,10 +432,12 @@ theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     (hpv : PathStateValid st0 (toM25PS fs) st)
     (hcv : DenseCacheValid st fs dgc)
     (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7) (fam : DenseFamM3)
+    (hact : activeDenseM3 fam = true)
     (i mult : Nat) (t : PNTree8) (gp gn : Nat) (t' : PNTree8) (gp' gn' : Nat)
     (hstep : denseRowStepM3 dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
+  | ineq110 => cases hact
   | RHA =>
     refine denseRowStep_align_RHA hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi => ?_)
     exact mSatRX_uncondHead st.ctx (by decide) (List.mem_range.mpr (hcv.nD_eq ▸ hi))
@@ -435,9 +463,6 @@ theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   | ineq109 =>
     refine denseRowStep_align_ineq109 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     exact mSatRX_m3_std_dk3 hlpineq hmain hpv hcv hi hc .ineq109 (by simp)
-  | ineq110 =>
-    refine denseRowStep_align_ineq110 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    exact mSatRX_m3_std_dk3 hlpineq hmain hpv hcv hi hc .ineq110 (by simp)
   | ineq111 =>
     refine denseRowStep_align_ineq111 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     exact mSatRX_m3_std_dk3 hlpineq hmain hpv hcv hi hc .ineq111 (by simp)
@@ -563,10 +588,13 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     (hpv : PathStateValid st0 (toM25PS fs) st)
     (hcv : DenseCacheValid st fs dgc)
     (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7) (fam : DenseFamM2)
+    (hact : activeDenseM2 fam = true)
     (i mult : Nat) (t : PNTree8) (gp gn : Nat) (t' : PNTree8) (gp' gn' : Nat)
     (hstep : denseRowStepM2 dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
+  | ineq12 | ineq20 | ineq30 | ineq44 | ineq52 | ineq83 | ineq84 | ineq97 | yapex_sup_flat =>
+    cases hact
   | crossdiag =>
     refine denseRowStep_align_crossdiag hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hqd, _⟩ := hcv.dk3_spec i hi
@@ -625,15 +653,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     obtain ⟨hfi, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hq4, _⟩ := hcv.dk4_spec i hi
     rw [hq4, hfi, isQuad4Face_eq_m25] at hc
     exact mSatRX_ineq118_gen hmain hpv (List.mem_range.mpr (hcv.nD4_eq ▸ hi)) hc
-  | ineq12 =>
-    refine denseRowStep_align_ineq12 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq12_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
   | ineq17 =>
     refine denseRowStep_align_ineq17 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -643,15 +662,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq17_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
-  | ineq20 =>
-    refine denseRowStep_align_ineq20 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq20_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
   | ineq21 =>
     refine denseRowStep_align_ineq21 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -670,15 +680,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq3_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
-  | ineq30 =>
-    refine denseRowStep_align_ineq30 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq30_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
   | ineq31 =>
     refine denseRowStep_align_ineq31 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -715,15 +716,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq39_gen st.ctx hlpineq him (dart3BoxSat_apexSupFlat hpv him h4 h5 h6)
-  | ineq44 =>
-    refine denseRowStep_align_ineq44 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq44_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
   | ineq49 =>
     refine denseRowStep_align_ineq49 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -733,15 +725,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq49_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
-  | ineq52 =>
-    refine denseRowStep_align_ineq52 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq52_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
   | ineq53 =>
     refine denseRowStep_align_ineq53 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -808,24 +791,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq82_gen st.ctx hlpineq him (dart3BoxSat_apexSupFlat hpv him h4 h5 h6)
-  | ineq83 =>
-    refine denseRowStep_align_ineq83 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq83_gen st.ctx hlpineq him (dart3BoxSat_apexSupFlat hpv him h4 h5 h6)
-  | ineq84 =>
-    refine denseRowStep_align_ineq84 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq84_gen st.ctx hlpineq him (dart3BoxSat_apexSupFlat hpv him h4 h5 h6)
   | ineq85 =>
     refine denseRowStep_align_ineq85 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -871,15 +836,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq96_gen st.ctx hlpineq him (dart3BoxSat_apexA hpv him h4 h5 h6) (st.hlptau _ ⟨st.ctx.g (dk st.ctx.gdata 3 i), (st.ctx.g_dk_mem_dartsK (k := 3) him).1, rfl⟩)
-  | ineq97 =>
-    refine denseRowStep_align_ineq97 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq97_gen st.ctx hlpineq him (dart3BoxSat_apexFlat hpv him h4 h5 h6)
   | ineq98 =>
     refine denseRowStep_align_ineq98 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
@@ -917,25 +873,20 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
        st.ctx.gdata.nextDart (dk st.ctx.gdata 4 i), st.ctx.gdata.prevDart (dk st.ctx.gdata 4 i)⟩
     rw [hp1, hfi, isPent1Face_eq_m25 fs _ _ _ _ di rfl rfl] at hc
     exact mSatRX_tauB4h_gen hmain hpv (List.mem_range.mpr (hcv.nD4_eq ▸ hi)) hc
-  | yapex_sup_flat =>
-    refine denseRowStep_align_yapex_sup_flat hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hqa⟩ := hcv.dk3_spec i hi
-    rw [hqa, isQuad23Apex_eq_m25] at hc
-    exact mSatRX_yapex_gen hlpineq hpv (List.mem_range.mpr (hcv.nD3_eq ▸ hi)) hc
-
 theorem denseRowStep_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     {st0 : LpGeoState} {fs : DenseFaceState} {st : LpGeoState}
     {dgc : DenseGraphCache} {dps : DenseDynState}
     (hpv : PathStateValid st0 (toM25PS fs) st)
     (hcv : DenseCacheValid st fs dgc) (hdv : DenseDynValid st dgc dps)
     (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7) (fam : DenseFam)
+    (hact : activeDenseFam fam = true)
     (i mult : Nat) (t : PNTree8) (gp gn : Nat) (t' : PNTree8) (gp' gn' : Nat)
     (hstep : denseRowStep dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
-  | m3 f => exact denseRowStepM3_sound (dps := dps) hlpineq hmain hpv hcv p hp f i mult t gp gn t' gp' gn' hstep
-  | m2 f => exact denseRowStepM2_sound (dps := dps) hlpineq hmain hpv hcv p hp f i mult t gp gn t' gp' gn' hstep
-  | mx f => exact denseRowStepMX_sound hlpineq hpv hcv hdv p hp f i mult t gp gn t' gp' gn' hstep
+  | m3 f => exact denseRowStepM3_sound (dps := dps) hlpineq hmain hpv hcv p hp f hact i mult t gp gn t' gp' gn' hstep
+  | m2 f => exact denseRowStepM2_sound (dps := dps) hlpineq hmain hpv hcv p hp f hact i mult t gp gn t' gp' gn' hstep
+  | mx f => exact denseRowStepMX_sound hlpineq hpv hcv hdv p hp f hact i mult t gp gn t' gp' gn' hstep
 
 /-! ## §3 `runDenseRows_sound` & `checkDenseLeaf_sound` -/
 
@@ -964,13 +915,14 @@ theorem runDenseRows_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     cases hfam : decodeDenseFam (Nat.land w 255) with
     | none => rw [hfam] at hrun; cases hrun
     | some fam =>
+      have hact : activeDenseFam fam = true := activeDenseFam_of_decode (Nat.land w 255) fam hfam
       rw [hfam] at hrun; dsimp only at hrun
       cases hst : denseRowStep dgc dps p fam (Nat.land (Nat.shiftRight w 8) 127) (Nat.shiftRight w 15) t gp0 gn0 with
       | none => rw [hst] at hrun; cases hrun
       | some pr =>
         rcases pr with ⟨t1, gpm, gnm⟩
         rw [hst] at hrun
-        obtain ⟨hmono1, hstep⟩ := denseRowStep_sound hlpineq hmain hpv hcv hdv p hp fam _ _ t gp0 gn0 t1 gpm gnm hst
+        obtain ⟨hmono1, hstep⟩ := denseRowStep_sound hlpineq hmain hpv hcv hdv p hp fam hact _ _ t gp0 gn0 t1 gpm gnm hst
         obtain ⟨hmono2, hih⟩ := ih t1 t' gpm gnm gp1 gn1 hrun
         refine ⟨⟨Nat.le_trans hmono1.1 hmono2.1, Nat.le_trans hmono1.2 hmono2.2⟩, fun hwt hlim' hle => ?_⟩
         have hlim1 : t1.totP < PN_LIMIT ∧ t1.totN < PN_LIMIT := ⟨by omega, by omega⟩

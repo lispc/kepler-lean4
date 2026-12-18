@@ -15,8 +15,6 @@
 module
 
 public import Kepler.LP.GeoCore.LpSplitTauPent
-public import Kepler.LP.GeoCore.LpYapexBankBridge
-public import Kepler.LP.GeoCore.LpYapexDySlot
 
 @[expose] public section
 
@@ -39,8 +37,6 @@ open Kepler.Text.LP.GeoCore.SplitTransport
 open Kepler.Text.LP.GeoCore.SplitTau
 open Kepler.Text.LP.GeoCore.TreeOKR2F
 open Kepler.Text.LP.GeoCore.SplitTauPent
-open Kepler.Text.LP.GeoCore.ModelX.GapDict
-open Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 /-! ## §1 Node abbreviations and full `mixedSplitStep` relation -/
 
@@ -681,66 +677,5 @@ theorem TreeOKGeo.splitPentUncond_mixed (hlpineq : LpIneqs) (hmain : lp_main_est
           (hL ▸ hd41) (hL ▸ h4_41) (hL ▸ hp41_a) (hL ▸ hp41_b) (hL ▸ hp41_c) e40 e01 e12 e23 e34 h4 h1),
       by change u2splitAt (u2splitAt st.ctx.gdata (v0, v1)) (v2, v3) = cgU2 (pentSplitNode v0 v1 v2 v3 v4) 10 g; rw [hgd]; rfl,
       ⟨h4, h1, rfl, rfl, rfl⟩⟩
-
-/-! ## §5 General-`E` `yapex_sup_flat` wrapper (ZERO `hE : ctx.E = ESTD ctx.V`!) -/
-
-/-- **General-`E` `yapex_sup_flat` supply (`mSatRX_yapex_sup_flat_gen`)**:
-On ANY split context `ctx : LpGeoCtx` (arbitrary `ctx.E`), given a 3-dart `i`
-with diagonal `y4 ∈ [√8, 3]`, opposite triangle `ncard = 3`, `y4 ≤ ye_opp`,
-and the 4 outer edges `y5(d), y6(d), y5(d2), y6(d2) ≤ 2h0`, proves
-`mSatRX ctx.P (modelOfReal ctx.gdata .yapex_sup_flat i)` without `hE : ctx.E = ESTD ctx.V`. -/
-theorem mSatRX_yapex_sup_flat_gen (ctx : LpGeoCtx) (hlpineq : LpIneqs)
-    {i : Nat} (hi : i ∈ dartKIdx ctx.gdata 3)
-    (hy4_lo : Real.sqrt 8 ≤ y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))
-    (hy4_hi : y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)) ≤ 3)
-    (hcross : y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)) ≤
-      lpyeFan ((ctx.g (dk ctx.gdata 3 i)).1, (yapexD2 ctx i).1))
-    (hcard2 : ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face
-      (eFanPairExt ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))))).ncard = 3)
-    (hy5_d : y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)) ≤ 2 * h0)
-    (hy6_d : y6Fan (ctx.g (dk ctx.gdata 3 i)) ≤ 2 * h0)
-    (hy5_d2 : y5Fan ctx.V ctx.E (yapexD2 ctx i) ≤ 2 * h0)
-    (hy6_d2 : y6Fan (yapexD2 ctx i) ≤ 2 * h0) :
-    mSatRX ctx.P (modelOfReal ctx.gdata .yapex_sup_flat i) := by
-  have hd1 : ctx.g (dk ctx.gdata 3 i) ∈ dart1OfFan ctx.V ctx.E :=
-    ctx.g_mem_dart1 (ctx.dk_mem_darts hi)
-  have h3d : ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face (ctx.g (dk ctx.gdata 3 i))).ncard = 3 :=
-    (ctx.g_dk_mem_dartsK (k := 3) hi).2
-  have h2m : yapexD2 ctx i ∈ dart1OfFan ctx.V ctx.E := yapexD2_mem ctx hd1
-  have hpack : Packing ctx.V := ctx.hlpfan.2.2.2.2
-  have hdy : (0 : ℝ) ≤ deltaY
-      (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))
-      (y5Fan ctx.V ctx.E (yapexD2 ctx i))
-      (y6Fan (ctx.g (dk ctx.gdata 3 i)))
-      (lpyeFan ((ctx.g (dk ctx.gdata 3 i)).1, (yapexD2 ctx i).1))
-      (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))
-      (y6Fan (yapexD2 ctx i)) := by
-    obtain ⟨v, w, hdvw⟩ : ∃ v w : V3, ctx.g (dk ctx.gdata 3 i) = (v, w) := ⟨_, _, rfl⟩
-    rw [hdvw] at hd1 h3d hcard2
-    have hfeq := fFanPairExt_card3 ctx.hfan hd1 h3d
-    have hdwu : (w, sigmaFan 0 ctx.V ctx.E v w) ∈ dart1OfFan ctx.V ctx.E :=
-      (wk_fan3 ctx.hfan hd1 h3d).2.2.2.2.2.2.1
-    have he : eFanPairExt ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E (v, w)) =
-        (sigmaFan 0 ctx.V ctx.E v w, w) := by
-      rw [hfeq]; unfold eFanPairExt eFanPair; rw [ite_eq_left hdwu]
-    have h3' : ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face
-        (sigmaFan 0 ctx.V ctx.E v w, w)).ncard = 3 := by rw [← he]; exact hcard2
-    unfold yapexD2; rw [hdvw]; exact yapex_deltaY_nonneg ctx.hfan hd1 h3d h3'
-  have hb := YapexBankEntries_of_lpIneqs hlpineq
-  have hplain := yapex_8673686234_plain_p11 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2
-    hy4_lo hy4_hi
-    (y5Fan_ge_2 ctx.hfan hpack h2m) hy5_d2
-    (y6Fan_ge_2 ctx.hfan hpack hd1) hy6_d
-    (le_trans hy4_lo hcross) (yapexYe_le_4h0 ctx hd1)
-    (y5Fan_ge_2 ctx.hfan hpack hd1) hy5_d
-    (y6Fan_ge_2 ctx.hfan hpack h2m) hy6_d2
-    hdy hcross
-  refine mSatRX_yapex_of_fanCore ctx hi ?_
-  unfold YapexFanCore
-  change (2.75 : ℝ) * (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)) - Real.sqrt 8) ≤
-    y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)) + y6Fan (ctx.g (dk ctx.gdata 3 i)) +
-    y5Fan ctx.V ctx.E (yapexD2 ctx i) + y6Fan (yapexD2 ctx i) - 7.99
-  linarith
-
 
 end Kepler.Text.LP.DenseCore.SplitMixed

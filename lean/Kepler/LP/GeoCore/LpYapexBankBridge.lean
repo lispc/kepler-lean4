@@ -23,7 +23,6 @@
 module
 
 public import Kepler.LP.GeoCore.LpYapexGuardBounds
-public import Kepler.LP.StaticBridge.LpIneqProps
 
 @[expose] public section
 
@@ -31,8 +30,7 @@ namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
 open Kepler.Graphs
-open Kepler.Assembly (LpIneqs lpIneqProp idsLpIneqs deltaX1 lpIneqStatement_118
-  lpIneqStatement_119 lpIneqStatement_120 lpIneqStatement_121)
+open Kepler.Assembly (deltaX1)
 open Kepler.Text.LP.G5
 open Kepler.Text.LP.GeoCore.Point Kepler.Text.LP.GeoCore.RealEmit
 open Kepler.Text.LP.GeoCore.Bridge Kepler.Text.LP.GeoCore.HeadSupply
@@ -86,66 +84,6 @@ theorem ge_30_of_ge_3 {x : ℝ} (h : 3 ≤ x) : (3.0 : ℝ) ≤ x := by
 /-- `3.0 ≤ x` ⇒ `3 ≤ x`。 -/
 theorem le_3_of_le_30 {x : ℝ} (h : (3.0 : ℝ) ≤ x) : 3 ≤ x := by
   rw [show (3.0 : ℝ) = 3 from by norm_num] at h; exact h
-
-/-! ## §3 `YapexBankEntries` From `LpIneqs` -/
-
-/-- **4 条数据库条目从 `LpIneqs`**：`6170936724`（118）、`8673686234 a`
-（121）、`b`（120）、`c`（119）。 -/
-theorem YapexBankEntries_of_lpIneqs (hlpineq : Kepler.Assembly.LpIneqs) :
-    YapexBankEntries := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 6170936724 = lpIneqStatement_118（数值字形与 bank 条目逐字一致）
-    intro y1 y2 y3 y4 y5 y6
-    have hst : Kepler.Assembly.lpIneqStatement_118 :=
-      hlpineq "6170936724" (by decide)
-    have hg := hst y1 y2 y3 y4 y5 y6
-    rw [deltaX1_bridge] at hg
-    exact ineq_p11_of_guards_p11 (u := yOfX deltaX1f_p11 y1 y2 y3 y4 y5 y6 < 0)
-      (fun g1 g1' g2 g2' g3 g3' g4 g4' g5 g5' g6 g6' =>
-        hg ⟨g1, g1'⟩ ⟨g2, g2'⟩ ⟨g3, g3'⟩ ⟨g4, g4'⟩ ⟨g5, g5'⟩ ⟨g6, g6'⟩)
-  · -- 8673686234 a = lpIneqStatement_121（y1 上界 `3.0` ⇒ `3`）
-    intro y1 y2 y3 y4 y5 y6
-    have hst : Kepler.Assembly.lpIneqStatement_121 :=
-      hlpineq "8673686234 a" (by decide)
-    exact ineq_p11_of_guards_p11 (u := _)
-      (fun g1 g1' g2 g2' g3 g3' g4 g4' g5 g5' g6 g6' =>
-        hst y1 y2 y3 y4 y5 y6 ⟨g1, le_30_of_le_3 g1'⟩ ⟨g2, g2'⟩ ⟨g3, g3'⟩
-          ⟨g4, g4'⟩ ⟨g5, g5'⟩ ⟨g6, g6'⟩)
-  · -- 8673686234 b = lpIneqStatement_120（y4 两端 `3.0`）
-    intro y1 y2 y3 y4 y5 y6
-    have hst : Kepler.Assembly.lpIneqStatement_120 :=
-      hlpineq "8673686234 b" (by decide)
-    exact ineq_p11_of_guards_p11 (u := _)
-      (fun g1 g1' g2 g2' g3 g3' g4 g4' g5 g5' g6 g6' =>
-        hst y1 y2 y3 y4 y5 y6 ⟨g1, le_30_of_le_3 g1'⟩ ⟨g2, g2'⟩ ⟨g3, g3'⟩
-          ⟨ge_30_of_ge_3 g4, le_30_of_le_3 g4'⟩ ⟨g5, g5'⟩ ⟨g6, g6'⟩)
-  · -- 8673686234 c = lpIneqStatement_119（y1 / y4 上界 `3.0`）
-    intro y1 y2 y3 y4 y5 y6
-    have hst : Kepler.Assembly.lpIneqStatement_119 :=
-      hlpineq "8673686234 c" (by decide)
-    exact ineq_p11_of_guards_p11 (u := _)
-      (fun g1 g1' g2 g2' g3 g3' g4 g4' g5 g5' g6 g6' =>
-        hst y1 y2 y3 y4 y5 y6 ⟨g1, le_30_of_le_3 g1'⟩ ⟨g2, g2'⟩ ⟨g3, g3'⟩
-          ⟨g4, le_30_of_le_3 g4'⟩ ⟨g5, g5'⟩ ⟨g6, g6'⟩)
-
-/-! ## §4 Row Supply (`LpIneqs` + Three Geometric Premises) -/
-
-/-- **`YapexFanCore` 从 `LpIneqs` + 几何前提**。 -/
-theorem YapexFanCore_of_lpIneqs_guard (ctx : Kepler.Text.LP.GeoCore.Bridge.LpGeoCtx)
-    (hE : ctx.E = ESTD ctx.V) (hlpineq : Kepler.Assembly.LpIneqs) {i : Nat}
-    (hi : i ∈ famIndicesX ctx.gdata .yapex_sup_flat)
-    (hg : YapexGuardCore ctx i) :
-    YapexFanCore ctx i :=
-  YapexFanCore_of_guard ctx hE hi (YapexBankEntries_of_lpIneqs hlpineq) hg
-
-/-- **行探针**：`yapex_sup_flat` 行由 `LpIneqs` + 3 条几何前提
-（`YapexGuardCore`）供给。 -/
-theorem mSatRX_yapex_of_lpIneqs_guard (ctx : Kepler.Text.LP.GeoCore.Bridge.LpGeoCtx)
-    (hE : ctx.E = ESTD ctx.V) (hlpineq : Kepler.Assembly.LpIneqs) {i : Nat}
-    (hi : i ∈ famIndicesX ctx.gdata .yapex_sup_flat)
-    (hg : YapexGuardCore ctx i) :
-    mSatRX ctx.P (modelOfReal ctx.gdata .yapex_sup_flat i) :=
-  mSatRX_yapex_of_guard ctx hE hi (YapexBankEntries_of_lpIneqs hlpineq) hg
 
 end Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 

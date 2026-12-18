@@ -393,9 +393,12 @@ noncomputable def ModelSatX (g : GraphData) (P : LpPointX) : Prop :=
 
 /-! ## §6 On every non-M1 arm `famGuard2` is the row -/
 
-/-- Every `inl` arm is an M1 true-guard arm. -/
-theorem isM1TrueGuardArm_inl (f0 : Fam) : isM1TrueGuardArm (.inl f0) = true := by
-  cases f0 <;>
+/-- Every `inl` arm except retired `ineq110` is an M1 true-guard arm. -/
+theorem isM1TrueGuardArm_inl (f0 : Fam) (h110 : f0 ≠ .ineq110) :
+    isM1TrueGuardArm (.inl f0) = true := by
+  cases f0 with
+  | ineq110 => exact absurd rfl h110
+  | _ =>
     simp [isM1TrueGuardArm, isClosedRootFam97, isUncondHeadFam, isStdExactHeadFam,
       isUncondOrbitFam, isTauSumFam, isStdNonlin14]
 
@@ -416,10 +419,14 @@ macro "famGuard2_armDone" s:ident : tactic =>
 theorem famGuard2_of_not_arm {g : GraphData} {std : Bool} {f : FamX}
     {P : LpPointX} {i : Nat} (h : isM1TrueGuardArm f = false) :
     famGuard2 g std f P i = mSatRX P (modelOfReal g f i) := by
-  cases f <;>
-    first
-    | (rw [isM1TrueGuardArm_inl] at h; exact absurd h (by decide))
-    | famGuard2_armDone std
+  cases f with
+  | inl f0 =>
+    cases f0 with
+    | ineq110 => famGuard2_armDone std
+    | _ =>
+      rw [isM1TrueGuardArm_inl _ (by decide)] at h
+      exact absurd h (by decide)
+  | _ => famGuard2_armDone std
 
 /-! ## §7 The `ModelSatX → ModelSatR2` bridge (225 arms, true proof) -/
 
