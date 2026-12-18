@@ -538,9 +538,7 @@ theorem real_hasSum_artanh {y : ℝ} (hy : |y| < 1) :
       rw [show k * 2 + 1 + 1 = 2 * k + 2 from by ring]
       exact Even.neg_one_pow ⟨k + 1, by omega⟩
     simp only [hodd, hev]
-    simp only [Nat.mul_zero, zero_add, Nat.add_zero, mul_one, pow_zero,
-      Nat.mul_one, neg_one_mul, neg_add_cancel, zero_mul, zero_div,
-      add_zero, one_mul]
+    simp only [zero_add, neg_add_cancel, zero_mul, zero_div]
     field_simp
     ring
   have hfib2 : HasSum (fun k : ℕ ↦ 2 * y ^ (2 * k + 1) / ((2 * k + 1 : ℕ) : ℝ))
@@ -680,7 +678,7 @@ theorem logAcc_spec (d : Dyadic) (out : Int) (A : ℕ → ℝ)
 private theorem mantissa_nonneg {a : Dyadic} (h : 0 ≤ a.toReal) : 0 ≤ a.m := by
   by_contra hcon
   rw [Dyadic.toReal_def] at h
-  push_neg at hcon
+  push Not at hcon
   have hz : ((a.m : ℝ) * (2:ℝ) ^ a.e) < 0 :=
     mul_neg_of_neg_of_pos (by exact_mod_cast hcon) (by positivity)
   linarith
@@ -709,7 +707,6 @@ def logInterval (u : Dyadic) (N : ℕ) (out : Int) : Option DInterval :=
         | _, _ => none
       else none
 
-set_option maxHeartbeats 10000000 in
 /-- **Soundness of `logInterval`** (over `ℝ`): on `1 ≤ u.toReal ≤ 2`, the
 returned interval contains `log` of the real semantics. -/
 theorem logInterval_sound {u : Dyadic} {N : ℕ} {out : Int} {I : DInterval}
@@ -746,8 +743,7 @@ theorem logInterval_sound {u : Dyadic} {N : ℕ} {out : Int} {I : DInterval}
         exact Int.ediv_nonneg (mantissa_nonneg hnum)
           (le_of_lt (Int.mul_pos hbpos (pow_pos (by norm_num : (0:ℤ) < 2) _)))
       · exact absurd (mantissa_neg hbneg) (by linarith)
-    rw [hd] at h
-    dsimp only at h
+    rw [hd] at h; dsimp only at h
     by_cases hchk : Dyadic.ble ⟨d.m + 1, out⟩ ⟨3, -3⟩
     · have h38 : Dyadic.toReal ⟨d.m + 1, out⟩ ≤ (3:ℝ) / 8 := by
         have hb := Dyadic.ble_toReal hchk
@@ -755,7 +751,7 @@ theorem logInterval_sound {u : Dyadic} {N : ℕ} {out : Int} {I : DInterval}
           rw [Dyadic.toReal_def]; norm_num
         rw [hb38] at hb
         exact hb
-      rw [if_pos hchk] at h
+      simp only [hchk, ↓reduceIte] at h
       cases hloop1 : logAcc d out N 0 ⟨0, 0⟩ ⟨0, 0⟩ with
       | none => simp only [hloop1] at h; simp at h
       | some lr1 =>
@@ -885,7 +881,7 @@ theorem logInterval_sound {u : Dyadic} {N : ℕ} {out : Int} {I : DInterval}
             rw [hlog]
             dsimp only
             linarith [h1'', hhi]
-    · rw [if_neg hchk] at h; simp at h
+    · simp only [hchk] at h; simp at h
 
 /-! ## Dyadic enclosure of `log 2` and integer scaling -/
 
@@ -896,7 +892,6 @@ granularity `2⁻¹⁶`. -/
 def log2D : DInterval := ⟨⟨45425, -16⟩, ⟨45430, -16⟩⟩
 
 set_option exponentiation.threshold 2048 in
-set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 theorem log2D_mem : log2D.mem (Real.log 2) := by
   have hcert : logInterval ⟨2, 0⟩ 8 (-16)
@@ -1011,7 +1006,7 @@ theorem logPoint_sound {z : Dyadic} {N : ℕ} {out : Int} {K : DInterval}
   · next hpos =>
     have hzm : (0:ℤ) < z.m := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       have hle : Dyadic.toReal z ≤ 0 := by
         rw [Dyadic.toReal_def]
         exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast hcon) (by positivity)
@@ -1106,20 +1101,6 @@ theorem logPoint_sound {z : Dyadic} {N : ℕ} {out : Int} {K : DInterval}
     rw [Dyadic.isPos_iff] at hn
     exact absurd hz hn
 
-set_option exponentiation.threshold 2048 in
-example : logInterval ⟨2, 0⟩ 8 (-16)
-    = some ⟨⟨1224664839723253066757532368272827966897654092888104932391667849000070544, -240⟩,
-            ⟨21041551031267394410589974817095804438051737544098602624748996252542645910946185216, -274⟩⟩ := by
-  decide
-
-set_option exponentiation.threshold 2048 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 8000 in
-example : logInterval ⟨2, 0⟩ 8 (-16)
-    = some ⟨⟨1224664839723253066757532368272827966897654092888104932391667849000070544, -240⟩,
-            ⟨21041551031267394410589974817095804438051737544098602624748996252542645910946185216, -274⟩⟩ := by
-  decide
-
 /-- Interval-level `log` on `J` with `J.lo.toReal > 0`: `log` is monotone,
 so the endpoints' point enclosures bracket all of `{log y : y ∈ J}`. -/
 def lnI (J : DInterval) (N : ℕ) (out : Int) : Option DInterval :=
@@ -1136,7 +1117,7 @@ theorem lnI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y : ℝ
   obtain ⟨h1, h2⟩ := hy
   unfold lnI at h
   by_cases hchk : J.lo.isPos
-  · rw [if_pos hchk] at h
+  · simp only [hchk] at h
     have hy0 : (0:ℝ) < y := by
       rw [Dyadic.isPos_iff] at hchk
       exact lt_of_lt_of_le hchk h1
@@ -1158,7 +1139,7 @@ theorem lnI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y : ℝ
         obtain ⟨_, hh2⟩ := logPoint_sound hh hhi0
         exact ⟨le_trans hl1 (Real.log_le_log hlo0 h1),
           le_trans (Real.log_le_log hy0 h2) hh2⟩
-  · rw [if_neg hchk] at h; simp at h
+  · simp only [hchk] at h; simp at h
 
 -- (removed top-level `#eval` for Lean 4.36 `module` compatibility)
 

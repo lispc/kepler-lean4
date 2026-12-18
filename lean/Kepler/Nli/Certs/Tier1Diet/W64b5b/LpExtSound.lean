@@ -25,8 +25,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def qrVal_le qrVal_lt 
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-! ## 0. O(1) `FoldI` Prefix Stepping Helpers -/
 
@@ -357,7 +355,10 @@ private theorem fold_deltaHead7 (sVal : QR) (ia ib ic : Fin 6) :
        nthOptG_zero, nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
        hxa, hxb, hxc, hinv0.hc4]
     refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_⟩
-    all_goals rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+    · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+    · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+    · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+    · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
   obtain ⟨mH, hfH, hmH, hg24, hg26, hg28, hg30⟩ := hH; simp only [List.nil_append] at hfH
   set acc1 := mH ++ acc0; have hlen1 : acc1.length = 31 := by simp [acc1, hmH, hlen0]
   have hinv1 : LpPreludeInv acc1 := hinv0.append mH
@@ -766,7 +767,11 @@ private theorem fold_scoutHead31 (cTan : QR) (u0 u1 u2 u3 v0 v1 v2 v3 p0 p1 p2 p
      nthOptG_zero, nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
      hy0, hy1, hy2, hx0, hx1, hx2, hx4, hx5, hinv0.hc2, hinv0.hc4, hcTanP1]
   simp only [List.nil_append]; refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
 
 private theorem fold_3rho_pre (br : Nat) (acc3 : List ((Fin 6 → ℝ) → ℝ)) (hinv3 : LpPreludeInv acc3) (hlen3 : acc3.length = br) :
     ∃ mR, FoldI evalLpFunI (rhoBlock 0 br ++ rhoBlock 1 (br + 3) ++ rhoBlock 2 (br + 6)) acc3 = some (mR ++ acc3) ∧ mR.length = 9 ∧

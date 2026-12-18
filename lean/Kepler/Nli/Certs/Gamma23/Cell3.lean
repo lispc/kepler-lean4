@@ -39,8 +39,6 @@ public import Kepler.Nli.Kernels.TextBridges.IneqClosureDefs
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Nli.Gamma23
 
 open Kepler.Text
@@ -219,6 +217,7 @@ theorem gamma3X_000_lb {m U V W dlo hiA loA hiB loB hiC loC
         - (2 * mm1 / Real.pi) * (hia1 + hia2 + hia3)
         + (8 * mm2 / Real.pi) * (m * (lU * loA) + lV * loB + lW * loC)
       ≤ gamma3X m 0 0 0 U V W := by
+  let _ := hDlo; let _ := ha1lo; let _ := ha2lo; let _ := ha3lo
   rw [gamma3X_000_eq]
   have hsq : Real.sqrt dlo ≤ Real.sqrt (D6 U V W) := Real.sqrt_le_sqrt hD
   have hc1 : 0 ≤ 4 * mm1 / Real.pi := div_nonneg (by linarith) hpi.le

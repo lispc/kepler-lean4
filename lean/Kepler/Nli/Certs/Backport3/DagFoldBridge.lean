@@ -25,8 +25,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ FoldI)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 800000
 
 /-- Pure computable structural well-formedness for a `FlatCore` DAG on tags `{0..7, 11}`. -/
 def dagWf : List (OxI.NNode 6) → Nat → Bool

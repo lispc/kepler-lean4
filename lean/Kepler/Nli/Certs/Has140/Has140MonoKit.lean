@@ -28,8 +28,6 @@ public import Kepler.Nli.Certs.Slim.T11_7823243247S3
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 40000
-set_option maxHeartbeats 8000000
 
 namespace Kepler.Nli.Has140
 

@@ -23,8 +23,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 boxValidB boxSplitLeft boxSplitRight tB
 open Kepler.Nli.Engines.LpCompact (pFloorDiv pCeilDiv)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Arithmetic & `pSqrt2` / `pSqrtPInt` Soundness -/
 

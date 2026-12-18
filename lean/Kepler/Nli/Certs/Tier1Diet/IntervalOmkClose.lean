@@ -20,8 +20,6 @@ public import Kepler.Text.Trig.TaumAtRegular
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 namespace Kepler.Nli.Tier1Diet.IntervalOmkClose
 
@@ -55,9 +53,13 @@ private theorem taum_y1_ge_2 {y1 y2 y3 : ℝ}
         upsX_pos_of_tri (by linarith [hc.1]) (by linarith [hb.1]) (by norm_num) (by linarith [hc.1, hb.1]) (by linarith [hc.2, hb.1]) (by linarith [hc.1, hb.2])⟩)
       (fun c hc => by
         have hmem : (tBox box_OmkCert).mem (vec6 c a b 2 2 2) := fun i => by
-          fin_cases i <;>
-            (dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num;
-             try (first | exact hc | exact ha | exact hb | exact ⟨by linarith, by linarith⟩))
+          fin_cases i
+          · dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num; exact hc
+          · dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num; exact ha
+          · dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num; exact hb
+          · dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num
+          · dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num
+          · dsimp [box_OmkCert, tBox, vec6]; simp only [qrToQ_def]; norm_num
         have hsym : ∀ p ∈ ([(1, 2)] : List (Fin 6 × Fin 6)), vec6 c a b 2 2 2 p.1 ≤ vec6 c a b 2 2 2 p.2 := by
           intro p hp; simp at hp; subst hp; simpa [vec6] using hab
         have hpos := hderiv (vec6 c a b 2 2 2) hmem hsym trivial

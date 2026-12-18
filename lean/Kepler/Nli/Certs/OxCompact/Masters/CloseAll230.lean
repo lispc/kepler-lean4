@@ -24,7 +24,6 @@ open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg
 open Kepler.Nli.OxCompact.Masters.Shards.BernAll184
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
 
 private theorem ox_eq_Q (lm1 lm4 : Bool) (cB cA cBb cC : QR) (rB rA rBb rC y1 y2 y3 y4 y5 y6 : ℝ)
     (hB : (qrToQ cB : ℝ) = rB) (hA : (qrToQ cA : ℝ) = rA)

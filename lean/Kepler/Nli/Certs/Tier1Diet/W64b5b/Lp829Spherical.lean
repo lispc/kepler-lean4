@@ -28,8 +28,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 4000000
 
 /-! ## 1. Basic Box & `rho` / `upsX` / `deltaX` Helpers -/
 

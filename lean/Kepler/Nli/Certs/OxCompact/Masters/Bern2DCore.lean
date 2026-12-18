@@ -24,8 +24,6 @@ open OxI
 open Kepler.Nli.Engines.OxCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Reduced exact rationals `RatQ` (pure `Init`) -/
 

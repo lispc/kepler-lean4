@@ -27,8 +27,6 @@ open Kepler.Nli.Engines.RestCompact (RestFormulaCfg restDx4Block diffCBlock rest
   schlafliAxisTable)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-- Formula configuration for `XLLIPLS` and `WKGUESBsym` (`y1, y4 ≥ 2hplus > 2h0`;
 `y2, y3, y5, y6 ≤ 2hminus < 2h0`). -/

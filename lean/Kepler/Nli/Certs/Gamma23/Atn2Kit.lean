@@ -34,8 +34,6 @@ public import Mathlib.Tactic.Ring
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Nli.Gamma23
 
 open Kepler.Text
@@ -59,21 +57,21 @@ theorem atn2_eq_arctan {x y : ℝ} (hx : 0 < x) :
     atn2 x y = Real.arctan (y / x) := by
   unfold atn2
   by_cases h : |y| < x
-  · rw [if_pos h]
-  · rw [if_neg h]
+  · simp only [h, ↓reduceIte]
+  · simp only [h, ↓reduceIte]
     have hy0 : y ≠ 0 := by
       intro h0
       rw [h0, abs_zero] at h
       linarith
     by_cases hy : 0 < y
-    · rw [if_pos hy]
+    · simp only [hy, ↓reduceIte]
       have hpos : 0 < y / x := div_pos hy hx
       have hinv : x / y = (y / x)⁻¹ := by field_simp
       rw [hinv, Real.arctan_inv_of_pos hpos]
       ring
-    · rw [if_neg hy]
+    · simp only [hy, ↓reduceIte]
       have hyn : y < 0 := lt_of_le_of_ne (not_lt.mp hy) hy0
-      rw [if_pos hyn]
+      simp only [hyn, ↓reduceIte]
       have hneg : y / x < 0 := div_neg_of_neg_of_pos hyn hx
       have hinv : x / y = (y / x)⁻¹ := by field_simp
       rw [hinv, Real.arctan_inv_of_neg hneg]
@@ -114,6 +112,7 @@ theorem le_arctan_iff_tan {c a : ℝ}
 `|B| ≤ s·√A`. -/
 theorem abs_le_sqrt_of_sq_le {A B s : ℝ} (hs : 0 ≤ s) (hA : 0 ≤ A)
     (h : B ^ 2 ≤ s ^ 2 * A) : |B| ≤ s * Real.sqrt A := by
+  let _ := hA
   have hB : |B| = Real.sqrt (B ^ 2) := (Real.sqrt_sq_eq_abs B).symm
   rw [hB]
   calc Real.sqrt (B ^ 2) ≤ Real.sqrt (s ^ 2 * A) := Real.sqrt_le_sqrt h

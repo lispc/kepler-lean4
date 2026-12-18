@@ -25,8 +25,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Nli.T11Direct.PadeMatan
 
 open Kepler.Text
@@ -122,7 +120,7 @@ theorem matan_ge_pade1_lo (u : ℝ) (hu : 0 ≤ u) :
   unfold matan_t11
   rcases hu.eq_or_lt with rfl | hpos
   · simp
-  · rw [if_neg hpos.ne', if_pos hpos]
+  · rw [ite_eq_right hpos.ne', ite_eq_left hpos]
     set t := Real.sqrt u
     have ht_pos : 0 < t := Real.sqrt_pos.mpr hpos
     have ht2 : t ^ 2 = u := Real.sq_sqrt hu
@@ -137,7 +135,7 @@ theorem matan_le_pade1_hi (u : ℝ) (hu : 0 ≤ u) :
   unfold matan_t11
   rcases hu.eq_or_lt with rfl | hpos
   · norm_num
-  · rw [if_neg hpos.ne', if_pos hpos]
+  · rw [ite_eq_right hpos.ne', ite_eq_left hpos]
     set t := Real.sqrt u
     have ht_pos : 0 < t := Real.sqrt_pos.mpr hpos
     have ht2 : t ^ 2 = u := Real.sq_sqrt hu

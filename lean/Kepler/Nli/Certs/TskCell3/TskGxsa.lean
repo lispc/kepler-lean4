@@ -24,7 +24,6 @@ open Kepler.Text
 open Kepler.Nli.Engines.OxCompact (gchi1R p4Mm1Pi pGchi1 pqiMem pqiMem_p4Mm1Pi pqiMem_pGchi1)
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Elementary `matan` & Constant Brackets -/
 
@@ -40,9 +39,9 @@ private theorem gx_nonneg_of_deriv {f : ℝ → ℝ}
 
 private theorem gx_matan_le_one {t : ℝ} (ht : 0 ≤ t) : matan t ≤ 1 := by
   rcases eq_or_lt_of_le ht with rfl | ht'
-  · unfold matan; rw [if_pos rfl]
+  · unfold matan; rw [ite_eq_left rfl]
   · have hs : (0 : ℝ) < Real.sqrt t := Real.sqrt_pos.mpr ht'
-    unfold matan; rw [if_neg (ne_of_gt ht'), if_pos ht', div_le_one hs]
+    unfold matan; rw [ite_eq_right (ne_of_gt ht'), ite_eq_left ht', div_le_one hs]
     have h := gx_nonneg_of_deriv (f := fun x : ℝ => x - Real.arctan x)
       (continuous_id.sub Real.continuous_arctan)
       (differentiable_id.sub Real.differentiable_arctan) (by simp)
@@ -56,10 +55,10 @@ private theorem gx_matan_le_one {t : ℝ} (ht : 0 ≤ t) : matan t ≤ 1 := by
 
 private theorem gx_matan_ge {t : ℝ} (ht : 0 ≤ t) : 1 - t / 3 ≤ matan t := by
   rcases eq_or_lt_of_le ht with rfl | ht'
-  · unfold matan; rw [if_pos rfl]; norm_num
+  · unfold matan; rw [ite_eq_left rfl]; norm_num
   · have hs : (0 : ℝ) < Real.sqrt t := Real.sqrt_pos.mpr ht'
     have hs2 : Real.sqrt t ^ 2 = t := Real.sq_sqrt ht
-    unfold matan; rw [if_neg (ne_of_gt ht'), if_pos ht', le_div_iff₀ hs]
+    unfold matan; rw [ite_eq_right (ne_of_gt ht'), ite_eq_left ht', le_div_iff₀ hs]
     have h := gx_nonneg_of_deriv (f := fun x : ℝ => Real.arctan x - x + x ^ 3 / 3)
       ((Real.continuous_arctan.sub continuous_id).add (continuous_pow 3 |>.div_const 3))
       ((Real.differentiable_arctan.sub differentiable_id).add (differentiable_pow 3 |>.div_const 3))
@@ -101,9 +100,9 @@ private theorem gx_mulm {a b c d : ℝ} (h1 : a ≤ b) (h2 : c ≤ d) (h3 : 0 �
     a * c ≤ b * d := mul_le_mul h1 h2 h4 (le_trans h3 h1)
 
 private theorem gx_walk_x1 {x1 x2 x3 x4 x5 x6 c : ℝ}
-    (hlo : (7.84 : ℝ) ≤ x1) (hhi : x1 ≤ c) (hc : c ≤ 8)
+    (hlo : (7.84 : ℝ) ≤ x1) (hhi : x1 ≤ c) (_hc : c ≤ 8)
     (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401) (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401)
-    (h4 : (7.84 : ℝ) ≤ x4) (h4' : x4 ≤ 8) (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401)
+    (h4 : (7.84 : ℝ) ≤ x4) (_h4' : x4 ≤ 8) (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401)
     (h6 : 4 ≤ x6) (h6' : x6 ≤ 4.0401) :
     deltaX c x2 x3 x4 x5 x6 ≤ deltaX x1 x2 x3 x4 x5 x6 := by
   have hid : deltaX x1 x2 x3 x4 x5 x6 - deltaX c x2 x3 x4 x5 x6 =
@@ -117,9 +116,9 @@ private theorem gx_walk_x1 {x1 x2 x3 x4 x5 x6 c : ℝ}
   nlinarith [hid, mul_nonneg (by linarith : (0 : ℝ) ≤ -(x1 - c)) hS]
 
 private theorem gx_walk_x4 {x1 x2 x3 x4 x5 x6 c : ℝ}
-    (h1 : (7.84 : ℝ) ≤ x1) (h1' : x1 ≤ 8)
+    (h1 : (7.84 : ℝ) ≤ x1) (_h1' : x1 ≤ 8)
     (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401) (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401)
-    (hlo : (7.84 : ℝ) ≤ x4) (hhi : x4 ≤ c) (hc : c ≤ 8)
+    (hlo : (7.84 : ℝ) ≤ x4) (hhi : x4 ≤ c) (_hc : c ≤ 8)
     (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401) (h6 : 4 ≤ x6) (h6' : x6 ≤ 4.0401) :
     deltaX x1 x2 x3 c x5 x6 ≤ deltaX x1 x2 x3 x4 x5 x6 := by
   have hid : deltaX x1 x2 x3 x4 x5 x6 - deltaX x1 x2 x3 c x5 x6 =
@@ -133,8 +132,8 @@ private theorem gx_walk_x4 {x1 x2 x3 x4 x5 x6 c : ℝ}
   nlinarith [hid, mul_nonneg (by linarith : (0 : ℝ) ≤ -(x4 - c)) hS]
 
 private theorem gx_walk_x2 {x1 x2 x3 x4 x5 x6 c : ℝ}
-    (h1 : (7.84 : ℝ) ≤ x1) (h1' : x1 ≤ 8) (hlo : 4 ≤ c) (hhi : c ≤ x2) (h2' : x2 ≤ 4.0401)
-    (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (h4' : x4 ≤ 8)
+    (h1 : (7.84 : ℝ) ≤ x1) (_h1' : x1 ≤ 8) (_hlo : 4 ≤ c) (hhi : c ≤ x2) (h2' : x2 ≤ 4.0401)
+    (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (_h4' : x4 ≤ 8)
     (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401) (h6 : 4 ≤ x6) (h6' : x6 ≤ 4.0401) :
     deltaX x1 c x3 x4 x5 x6 ≤ deltaX x1 x2 x3 x4 x5 x6 := by
   have hid : deltaX x1 x2 x3 x4 x5 x6 - deltaX x1 c x3 x4 x5 x6 =
@@ -146,8 +145,8 @@ private theorem gx_walk_x2 {x1 x2 x3 x4 x5 x6 c : ℝ}
   nlinarith [hid, mul_nonneg (by linarith : (0 : ℝ) ≤ x2 - c) hS]
 
 private theorem gx_walk_x3 {x1 x2 x3 x4 x5 x6 c : ℝ}
-    (h1 : (7.84 : ℝ) ≤ x1) (h1' : x1 ≤ 8) (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401)
-    (hlo : 4 ≤ c) (hhi : c ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (h4' : x4 ≤ 8)
+    (h1 : (7.84 : ℝ) ≤ x1) (_h1' : x1 ≤ 8) (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401)
+    (_hlo : 4 ≤ c) (hhi : c ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (_h4' : x4 ≤ 8)
     (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401) (h6 : 4 ≤ x6) (h6' : x6 ≤ 4.0401) :
     deltaX x1 x2 c x4 x5 x6 ≤ deltaX x1 x2 x3 x4 x5 x6 := by
   have hid : deltaX x1 x2 x3 x4 x5 x6 - deltaX x1 x2 c x4 x5 x6 =
@@ -159,9 +158,9 @@ private theorem gx_walk_x3 {x1 x2 x3 x4 x5 x6 c : ℝ}
   nlinarith [hid, mul_nonneg (by linarith : (0 : ℝ) ≤ x3 - c) hS]
 
 private theorem gx_walk_x5 {x1 x2 x3 x4 x5 x6 c : ℝ}
-    (h1 : (7.84 : ℝ) ≤ x1) (h1' : x1 ≤ 8) (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401)
-    (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (h4' : x4 ≤ 8)
-    (hlo : 4 ≤ c) (hhi : c ≤ x5) (h5' : x5 ≤ 4.0401) (h6 : 4 ≤ x6) (h6' : x6 ≤ 4.0401) :
+    (h1 : (7.84 : ℝ) ≤ x1) (_h1' : x1 ≤ 8) (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401)
+    (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (_h4' : x4 ≤ 8)
+    (_hlo : 4 ≤ c) (hhi : c ≤ x5) (h5' : x5 ≤ 4.0401) (h6 : 4 ≤ x6) (h6' : x6 ≤ 4.0401) :
     deltaX x1 x2 x3 x4 c x6 ≤ deltaX x1 x2 x3 x4 x5 x6 := by
   have hid : deltaX x1 x2 x3 x4 x5 x6 - deltaX x1 x2 x3 x4 c x6 =
       (x5 - c) * (x2 * (x1 - x2 + x3 + x4 - x5 + x6 - c) + (x1 - x6) * (x4 - x3)) := by
@@ -172,9 +171,9 @@ private theorem gx_walk_x5 {x1 x2 x3 x4 x5 x6 c : ℝ}
   nlinarith [hid, mul_nonneg (by linarith : (0 : ℝ) ≤ x5 - c) hS]
 
 private theorem gx_walk_x6 {x1 x2 x3 x4 x5 x6 c : ℝ}
-    (h1 : (7.84 : ℝ) ≤ x1) (h1' : x1 ≤ 8) (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401)
-    (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (h4' : x4 ≤ 8)
-    (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401) (hlo : 4 ≤ c) (hhi : c ≤ x6) (h6' : x6 ≤ 4.0401) :
+    (h1 : (7.84 : ℝ) ≤ x1) (_h1' : x1 ≤ 8) (h2 : 4 ≤ x2) (h2' : x2 ≤ 4.0401)
+    (h3 : 4 ≤ x3) (h3' : x3 ≤ 4.0401) (h4 : (7.84 : ℝ) ≤ x4) (_h4' : x4 ≤ 8)
+    (h5 : 4 ≤ x5) (h5' : x5 ≤ 4.0401) (_hlo : 4 ≤ c) (hhi : c ≤ x6) (h6' : x6 ≤ 4.0401) :
     deltaX x1 x2 x3 x4 x5 c ≤ deltaX x1 x2 x3 x4 x5 x6 := by
   have hid : deltaX x1 x2 x3 x4 x5 x6 - deltaX x1 x2 x3 x4 x5 c =
       (x6 - c) * (x3 * (x1 + x2 - x3 + x4 + x5 - x6 - c) + (x4 - x2) * (x1 - x5)) := by
@@ -249,21 +248,20 @@ private theorem gx_d4_bounds {y1 y2 y3 y4 y5 y6 : ℝ}
     (hpair : ((4 ≤ y2 ∧ y2 ≤ 4.0401 ∧ 4 ≤ y5 ∧ y5 ≤ 4.0401 ∧ 7.84 ≤ y3 ∧ y3 ≤ 8 ∧ 7.84 ≤ y6 ∧ y6 ≤ 8) ∨
               (7.84 ≤ y2 ∧ y2 ≤ 8 ∧ 7.84 ≤ y5 ∧ y5 ≤ 8 ∧ 4 ≤ y3 ∧ y3 ≤ 4.0401 ∧ 4 ≤ y6 ∧ y6 ≤ 4.0401))) :
     (58.9 : ℝ) ≤ deltaX4 y1 y2 y3 y4 y5 y6 ∧ deltaX4 y1 y2 y3 y4 y5 y6 ≤ 66.57 := by
-  rcases hpair with ⟨h2, h2', h5, h5', h3, h3', h6, h6'⟩ | ⟨h2, h2', h5, h5', h3, h3', h6, h6'⟩
-  all_goals
-    have hw := gx_mulm h1 (show (15.5998 : ℝ) ≤ -y1 + y2 + y3 - y4 + y5 + y6 by linarith) (by norm_num) (by norm_num)
-    have hw' := gx_mulm h1' (show -y1 + y2 + y3 - y4 + y5 + y6 ≤ 16.0802 by linarith) (by linarith) (by linarith)
-    have m1 := gx_mulm h2 h3 (by linarith) (by linarith)
-    have m1' := gx_mulm h2' h3' (by linarith) (by linarith)
-    have m2 := gx_mulm h1 h4 (by norm_num) (by norm_num)
-    have m2' := gx_mulm h1' h4' (by linarith) (by linarith)
-    have m3 := gx_mulm h2 h5 (by linarith) (by linarith)
-    have m3' := gx_mulm h2' h5' (by linarith) (by linarith)
-    have m4 := gx_mulm h3 h6 (by linarith) (by linarith)
-    have m4' := gx_mulm h3' h6' (by linarith) (by linarith)
-    have m5 := gx_mulm h5 h6 (by linarith) (by linarith)
-    have m5' := gx_mulm h5' h6' (by linarith) (by linarith)
-    unfold deltaX4; constructor <;> nlinarith
+  rcases hpair with ⟨h2, h2', h5, h5', h3, h3', h6, h6'⟩ | ⟨h2, h2', h5, h5', h3, h3', h6, h6'⟩ <;>
+    (have hw := gx_mulm h1 (show (15.5998 : ℝ) ≤ -y1 + y2 + y3 - y4 + y5 + y6 by linarith) (by norm_num) (by norm_num)
+     have hw' := gx_mulm h1' (show -y1 + y2 + y3 - y4 + y5 + y6 ≤ 16.0802 by linarith) (by linarith) (by linarith)
+     have m1 := gx_mulm h2 h3 (by linarith) (by linarith)
+     have m1' := gx_mulm h2' h3' (by linarith) (by linarith)
+     have m2 := gx_mulm h1 h4 (by norm_num) (by norm_num)
+     have m2' := gx_mulm h1' h4' (by linarith) (by linarith)
+     have m3 := gx_mulm h2 h5 (by linarith) (by linarith)
+     have m3' := gx_mulm h2' h5' (by linarith) (by linarith)
+     have m4 := gx_mulm h3 h6 (by linarith) (by linarith)
+     have m4' := gx_mulm h3' h6' (by linarith) (by linarith)
+     have m5 := gx_mulm h5 h6 (by linarith) (by linarith)
+     have m5' := gx_mulm h5' h6' (by linarith) (by linarith)
+     unfold deltaX4; constructor <;> nlinarith)
 
 private theorem gx_ldih_ge {x1 x2 x3 x4 x5 x6 : ℝ}
     (h1 : 4 ≤ x1) (h1' : x1 ≤ 4.0401)

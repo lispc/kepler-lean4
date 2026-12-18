@@ -26,8 +26,6 @@ open Kepler.Nli.Engines.LpCompact (pFloorDiv pCeilDiv pCheckDualChol wpOfBox
   pSlackOk_pos pCheckDualChol_pos pCheckMonoDir_sound)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 2500000
 
 /-! ## 1. Fixed-Point Arithmetic & Series Loop Invariants -/
 
@@ -389,7 +387,7 @@ theorem pMatanPt_sound {x : Int} {F Fp Fpp : OxI.PQI} (h : pMatanPt x = some (F,
             · simp only [decide_eq_false hn, Bool.false_eq_true, ↓reduceIte]; push Not at hn
               have hstep : ((nlo : ℝ) / pS) / ((fx2Lo : ℝ) / pS) ≤ ((nlo : ℝ) / pS) / (4 * xr ^ 2) := by
                 rw [div_le_div_iff₀ (div_pos (by exact_mod_cast hfx2Lo_pos) hpS) (by positivity)]
-                have : (nlo : ℝ) / pS < 0 := div_neg_of_neg_of_pos (by exact_mod_cast hn) hpS; nlinarith
+                have : (nlo : ℝ) / pS < 0 := div_neg_of_neg_of_pos (by exact_mod_cast hn) hpS; nlinarith only [this, hfx2_lo]
               exact le_trans (ms_pFloorDiv_scale_le hfx2Lo_pos) (le_trans hstep (div_le_div_of_nonneg_right hnlo_le (by positivity)))
           · by_cases hn : 0 ≤ nhi
             · simp only [decide_eq_true hn, ↓reduceIte]
@@ -398,7 +396,7 @@ theorem pMatanPt_sound {x : Int} {F Fp Fpp : OxI.PQI} (h : pMatanPt x = some (F,
             · simp only [decide_eq_false hn, Bool.false_eq_true, ↓reduceIte]; push Not at hn
               have hstep : ((nhi : ℝ) / pS) / (4 * xr ^ 2) ≤ ((nhi : ℝ) / pS) / ((fx2Hi : ℝ) / pS) := by
                 rw [div_le_div_iff₀ (by positivity) (div_pos (by exact_mod_cast hfx2Hi_pos) hpS)]
-                have : (nhi : ℝ) / pS < 0 := div_neg_of_neg_of_pos (by exact_mod_cast hn) hpS; nlinarith
+                have : (nhi : ℝ) / pS < 0 := div_neg_of_neg_of_pos (by exact_mod_cast hn) hpS; nlinarith only [this, hfx2_hi]
               exact le_trans (div_le_div_of_nonneg_right hnhi_ge (by positivity)) (le_trans hstep (ms_le_pCeilDiv_scale hfx2Hi_pos))
 
 theorem pMatanInterval_sound {V F Fp Fpp : OxI.PQI} (h : pMatanInterval V = some (F, Fp, Fpp)) :

@@ -15,9 +15,6 @@ open Kepler.Nli.T11Direct.BernBoxCore
 open Kepler.Nli.Tier1Diet.BernPolyHelpersCore
 
 set_option autoImplicit false
-set_option linter.unusedVariables false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 0
 
 noncomputable def p_LP3253650737_0 : Poly 6 :=
   let x1 : Poly 6 := pLin 40000 23504 0
@@ -64,12 +61,9 @@ noncomputable def p_LP2327525027_0 : Poly 6 :=
   let x6 : Poly 6 := pLin 40000 23504 5
   pDeltaX x1 x2 x3 x4 x5 x6
 noncomputable def p_LP2327525027_1 : Poly 6 :=
-  let x1 : Poly 6 := pLin 40000 23504 0
   let x2 : Poly 6 := pLin 40000 23504 1
   let x3 : Poly 6 := pLin 40000 23504 2
   let x4 : Poly 6 := pLin 90601 22295 3
-  let x5 : Poly 6 := pLin 40000 23504 4
-  let x6 : Poly 6 := pLin 40000 23504 5
   pSub (pConst (98 * 10000^3)) (pDeltaX (pConst 63504) x2 x3 x4 (pConst 40000) (pConst 40000))
 noncomputable def ps_LP2327525027 : List (Poly 6) := [p_LP2327525027_0, p_LP2327525027_1]
 noncomputable def degs_LP2327525027 : List (Fin 6 → Nat) := [(fin6 2 2 2 2 2 2), (fin6 2 2 2 2 2 2)]
@@ -78,12 +72,9 @@ theorem hdegs_LP2327525027 : allDegsOK ps_LP2327525027 degs_LP2327525027 = true 
 theorem hcert_LP2327525027 : checkBoxTree ps_LP2327525027 degs_LP2327525027 (unitBox 6) tree_LP2327525027 = true := by decide +kernel
 
 noncomputable def p_LP8384429938_0 : Poly 6 :=
-  let x1 : Poly 6 := pLin 40000 23504 0
   let x2 : Poly 6 := pLin 40000 23504 1
   let x3 : Poly 6 := pLin 40000 23504 2
   let x4 : Poly 6 := pLin 90601 22295 3
-  let x5 : Poly 6 := pLin 40000 23504 4
-  let x6 : Poly 6 := pLin 40000 23504 5
   pSub (pDeltaX (pConst 63504) x2 x3 x4 (pConst 40000) (pConst 40000)) (pConst (98 * 10000^3))
 noncomputable def p_LP8384429938_1 : Poly 6 :=
   let x1 : Poly 6 := pLin 40000 23504 0
@@ -158,12 +149,9 @@ noncomputable def p_LP9893763499_0 : Poly 6 :=
   let x6 : Poly 6 := pLin 40000 23504 5
   pSub (pMul (pConst 39609) (pSq (pDeltaX4 x1 x2 x3 x4 x5 x6))) (pMul (pConst 400) (pMul x1 (pDeltaX x1 x2 x3 x4 x5 x6)))
 noncomputable def p_LP9893763499_1 : Poly 6 :=
-  let x1 : Poly 6 := pLin 40000 23504 0
   let x2 : Poly 6 := pLin 40000 23504 1
   let x3 : Poly 6 := pLin 40000 23504 2
   let x4 : Poly 6 := pLin 90601 22295 3
-  let x5 : Poly 6 := pLin 40000 23504 4
-  let x6 : Poly 6 := pLin 40000 23504 5
   pSub (pDeltaX (pConst 63504) x2 x3 x4 (pConst 40000) (pConst 40000)) (pConst (98 * 10000^3))
 noncomputable def ps_LP9893763499 : List (Poly 6) := [p_LP9893763499_0, p_LP9893763499_1]
 noncomputable def degs_LP9893763499 : List (Fin 6 → Nat) := [(fin6 4 2 2 2 2 2), (fin6 4 2 2 2 2 2)]

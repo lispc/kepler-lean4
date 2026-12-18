@@ -19,7 +19,6 @@ public import Kepler.Nli.Certs.Kc.TaumMonoBridge
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 20000
 
 private theorem sq_ge_of_ge_nonneg {y l lo : ℝ} (hl0 : 0 ≤ l) (hyl : l ≤ y) (hlo : lo ≤ l * l) :
     lo ≤ y * y := le_trans hlo (mul_le_mul hyl hyl hl0 (le_trans hl0 hyl))

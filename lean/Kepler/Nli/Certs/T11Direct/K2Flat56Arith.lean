@@ -40,8 +40,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-! ## 0. Standalone `OxI.QR` / `CBox6` / `FoldF` / `partial1-2` / `atan` / `sol0` Foundations -/
 

@@ -25,8 +25,6 @@ open Kepler.Text
 open Kepler.Nli.Engines.BernPoly.Subbox (sol0_gt_5512 sol0_lt_5513)
 
 set_option autoImplicit false
-set_option maxRecDepth 20000
-set_option maxHeartbeats 4000000
 
 /-! ## 0. `atn2` right-half-plane reduction and `cLy` / `sol0` bounds -/
 
@@ -276,8 +274,8 @@ theorem hasDerivAt_taumX4Atn {y1 y2 y3 y5 y6 t : ℝ}
       rho2 * y2 * deltaX4 x3 x1 x2 x6 t x5 -
       rho3 * y3 * deltaX4 x2 x3 x1 x5 x6 t := by
     unfold targetP3d upsX deltaX4
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Matrix.head_cons,
-      Matrix.cons_val_fin_one, x1, x2, x3, rho1, rho2, rho3]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      x1, x2, x3, rho1, rho2, rho3]
     ring
   rw [hsq1, hsq2, hsq3, hid1, hid2, hid3, hnum1, hnum2, hnum3, hPeq]
   have h126ne : upsX x1 x2 x6 ≠ 0 := ne_of_gt hu126
@@ -407,6 +405,7 @@ theorem deltaX_sigma2 (x1 x2 x3 x4 x5 x6 : ℝ) :
 
 theorem eulerAX_anti_y4 (x1 x2 x3 x5 x6 : ℝ) (hx1 : 0 ≤ x1) {u v : ℝ} (huv : u ≤ v) :
     eulerAX_t11 x1 x2 x3 v x5 x6 ≤ eulerAX_t11 x1 x2 x3 u x5 x6 := by
+  let _ := hx1
   unfold eulerAX_t11
   have hsplit : Real.sqrt x1 * (x2 + x3 - u) / 2 =
       Real.sqrt x1 * (x2 + x3 - v) / 2 + (v - u) * (Real.sqrt x1 / 2) := by
@@ -418,6 +417,7 @@ theorem eulerAX_anti_y4 (x1 x2 x3 x5 x6 : ℝ) (hx1 : 0 ≤ x1) {u v : ℝ} (huv
 
 theorem eulerAX_anti_y5 (x1 x2 x3 x4 x6 : ℝ) (hx2 : 0 ≤ x2) {u v : ℝ} (huv : u ≤ v) :
     eulerAX_t11 x1 x2 x3 x4 v x6 ≤ eulerAX_t11 x1 x2 x3 x4 u x6 := by
+  let _ := hx2
   unfold eulerAX_t11
   have hsplit : Real.sqrt x2 * (x1 + x3 - u) / 2 =
       Real.sqrt x2 * (x1 + x3 - v) / 2 + (v - u) * (Real.sqrt x2 / 2) := by
@@ -429,6 +429,7 @@ theorem eulerAX_anti_y5 (x1 x2 x3 x4 x6 : ℝ) (hx2 : 0 ≤ x2) {u v : ℝ} (huv
 
 theorem eulerAX_anti_y6 (x1 x2 x3 x4 x5 : ℝ) (hx3 : 0 ≤ x3) {u v : ℝ} (huv : u ≤ v) :
     eulerAX_t11 x1 x2 x3 x4 x5 v ≤ eulerAX_t11 x1 x2 x3 x4 x5 u := by
+  let _ := hx3
   unfold eulerAX_t11
   have hsplit : Real.sqrt x3 * (x1 + x2 - u) / 2 =
       Real.sqrt x3 * (x1 + x2 - v) / 2 + (v - u) * (Real.sqrt x3 / 2) := by
@@ -484,6 +485,7 @@ theorem monoSeg_y4 {y1 y2 y3 y5 y6 a b : ℝ}
     (hP : ∀ t, a ≤ t → t ≤ b →
       0 < targetP3d (t * t) (y5 * y5) (y6 * y6) ![y1, y2, y3]) :
     MonotoneOn (fun t => taum y1 y2 y3 t y5 y6) (Set.Icc a b) := by
+  let _ := hab
   have hu126 := upsX_pos_t11 hy1 hy1h hy2 hy2h hy6 hy6h
   have hu135 := upsX_pos_t11 hy1 hy1h hy3 hy3h hy5 hy5h
   have hderiv : ∀ t ∈ Set.Icc a b,
@@ -545,8 +547,9 @@ theorem flatten_y4 {y1 y2 y3 y4 y5 y6 a b : ℝ}
       0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) (t * t) (y5 * y5) (y6 * y6))
     (hP : ∀ t, a ≤ t → t ≤ b →
       0 < targetP3d (t * t) (y5 * y5) (y6 * y6) ![y1, y2, y3]) :
-    taum y1 y2 y3 a y5 y6 ≤ taum y1 y2 y3 b y5 y6 :=
-  monoSeg_y4 hy1 hy1h hy2 hy2h hy3 hy3h hy5 hy5h hy6 hy6h ha hab hbh hD hP
+    taum y1 y2 y3 a y5 y6 ≤ taum y1 y2 y3 b y5 y6 := by
+  let _ := y4
+  exact monoSeg_y4 hy1 hy1h hy2 hy2h hy3 hy3h hy5 hy5h hy6 hy6h ha hab hbh hD hP
     ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
 
 theorem flatten_y5 {y1 y2 y3 y4 y5 y6 a b : ℝ}
@@ -558,8 +561,9 @@ theorem flatten_y5 {y1 y2 y3 y4 y5 y6 a b : ℝ}
       0 < deltaX (y2 * y2) (y3 * y3) (y1 * y1) (t * t) (y6 * y6) (y4 * y4))
     (hP : ∀ t, a ≤ t → t ≤ b →
       0 < targetP3d (t * t) (y6 * y6) (y4 * y4) ![y2, y3, y1]) :
-    taum y1 y2 y3 y4 a y6 ≤ taum y1 y2 y3 y4 b y6 :=
-  monoSeg_y5 hy1 hy1h hy2 hy2h hy3 hy3h hy4 hy4h hy6 hy6h ha hab hbh hD hP
+    taum y1 y2 y3 y4 a y6 ≤ taum y1 y2 y3 y4 b y6 := by
+  let _ := y5
+  exact monoSeg_y5 hy1 hy1h hy2 hy2h hy3 hy3h hy4 hy4h hy6 hy6h ha hab hbh hD hP
     ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
 
 theorem flatten_y6 {y1 y2 y3 y4 y5 y6 a b : ℝ}
@@ -571,8 +575,9 @@ theorem flatten_y6 {y1 y2 y3 y4 y5 y6 a b : ℝ}
       0 < deltaX (y3 * y3) (y1 * y1) (y2 * y2) (t * t) (y4 * y4) (y5 * y5))
     (hP : ∀ t, a ≤ t → t ≤ b →
       0 < targetP3d (t * t) (y4 * y4) (y5 * y5) ![y3, y1, y2]) :
-    taum y1 y2 y3 y4 y5 a ≤ taum y1 y2 y3 y4 y5 b :=
-  monoSeg_y6 hy1 hy1h hy2 hy2h hy3 hy3h hy4 hy4h hy5 hy5h ha hab hbh hD hP
+    taum y1 y2 y3 y4 y5 a ≤ taum y1 y2 y3 y4 y5 b := by
+  let _ := y6
+  exact monoSeg_y6 hy1 hy1h hy2 hy2h hy3 hy3h hy4 hy4h hy5 hy5h ha hab hbh hD hP
     ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
 
 end Kepler.Nli.Has140

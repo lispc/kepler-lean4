@@ -35,7 +35,6 @@ public import Mathlib.Tactic.Ring
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 1000000
 
 namespace Kepler.NliBanks12
 

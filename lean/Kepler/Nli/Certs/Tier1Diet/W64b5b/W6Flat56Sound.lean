@@ -25,8 +25,6 @@ open Kepler.Nli.Engines.OxCompact (vec6 CBox6 OxDebtCfg OxRootCond CompactLeaf C
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 1. `W6_Qitnpea` `FlatCoreV2` Soundness (`oxDebt_pos_of_qitFlat56`) -/
 
@@ -906,7 +904,9 @@ private theorem mem_cbox3dOf6 {cur : CBox6} {y : Fin 6 → ℝ} (hy : (tBox cur)
   · exact hy 3
   · exact hy 4
   · exact hy 5
-  all_goals simp [tBox, cbox3dOf6, vec6, qrToQ_def]
+  · simp [tBox, cbox3dOf6, vec6, qrToQ_def]
+  · simp [tBox, cbox3dOf6, vec6, qrToQ_def]
+  · simp [tBox, cbox3dOf6, vec6, qrToQ_def]
 
 /-- **MASTER `FlatCoreV2` SOUNDNESS FOR `W6_Wt0` & `W6_Wt1`**:
 Proves `0 < wtTargetFun3d m4 sub008 (vec6 (y 3) (y 4) (y 5) 0 0 0)` on the entire root box! -/
@@ -975,7 +975,9 @@ theorem checkWtTreeFlat56_sound (m4 sub008 : Bool) :
             have hupd_eq : Function.update (vec6 (y 3) (y 4) (y 5) 0 0 0) d3
                 (if toHi then (qrToQ ((cbox3dOf6 cur).hi d3) : ℝ) else (qrToQ ((cbox3dOf6 cur).lo d3) : ℝ)) = vec6 (y' 3) (y' 4) (y' 5) 0 0 0 := by
               funext i; fin_cases dim <;> simp only [dim3dOf6, Option.some.injEq, reduceCtorEq] at hd3
-              all_goals (subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6])
+              · subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6]
+              · subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6]
+              · subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6]
             rw [hupd_eq] at hle; exact lt_of_lt_of_le hpos_pin hle
       · cases hstep
     · cases hchk

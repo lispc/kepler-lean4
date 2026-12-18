@@ -28,7 +28,6 @@ open Kepler.Nli.Backport3.IxpotpaFlat56Cert
 open Kepler.Nli.Backport3.IxpotpaFlat56Fold
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
 
 /-! ## 1. Elementary Helpers (`g3Fun`, `upsX`, `etaY`, Möbius shift, `arctan` lower bound) -/
 
@@ -470,9 +469,8 @@ private theorem g3_m1_z0 {y1 a b : ℝ}
   intro y1 u v h1l h1h hul huh hvl hvh hle
   have hups := upsX_pos_slab y1 u v h1l (by linarith) hul (by linarith) hvl (by linarith)
   have hmem : (tBox box_m1_z0).mem ![y1, u, v, 2, 2, 2] := by
-    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_
-    all_goals simp only [box_m1_z0, vec6, qrToQ_def]
-    all_goals constructor <;> norm_num <;> linarith
+    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_ <;>
+      (simp only [box_m1_z0, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
   rcases zone_disj_m1_z0 ![y1, u, v, 2, 2, 2] hmem hle with hg | he
   · right
     rw [ixG3Core_eq_g3Fun true y1 u v] at hg
@@ -490,9 +488,8 @@ private theorem g3_m1_z1 {y1 a b : ℝ}
   intro y1 u v h1l h1h hul huh hvl hvh hle
   have hups := upsX_pos_slab y1 u v h1l (by linarith) hul huh (by linarith) hvh
   have hmem : (tBox box_m1_z1).mem ![y1, u, v, 2, 2, 2] := by
-    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_
-    all_goals simp only [box_m1_z1, vec6, qrToQ_def]
-    all_goals constructor <;> norm_num <;> linarith
+    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_ <;>
+      (simp only [box_m1_z1, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
   rcases zone_disj_m1_z1 ![y1, u, v, 2, 2, 2] hmem hle with hg | he
   · right
     rw [ixG3Core_eq_g3Fun true y1 u v] at hg
@@ -509,9 +506,8 @@ private theorem g3_m0_z0 {y1 a b : ℝ}
   intro y1 u v h1l h1h hul huh hvl hvh hle
   have hups := upsX_pos_slab y1 u v (by linarith) h1h hul (by linarith) hvl (by linarith)
   have hmem : (tBox box_m0_z0).mem ![y1, u, v, 2, 2, 2] := by
-    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_
-    all_goals simp only [box_m0_z0, vec6, qrToQ_def]
-    all_goals constructor <;> norm_num <;> linarith
+    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_ <;>
+      (simp only [box_m0_z0, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
   rcases zone_disj_m0_z0 ![y1, u, v, 2, 2, 2] hmem hle with hg | he
   · right
     rw [ixG3Core_eq_g3Fun false y1 u v] at hg
@@ -529,9 +525,8 @@ private theorem g3_m0_z1 {y1 a b : ℝ}
   intro y1 u v h1l h1h hul huh hvl hvh hle
   have hups := upsX_pos_slab y1 u v (by linarith) h1h hul huh (by linarith) hvh
   have hmem : (tBox box_m0_z1).mem ![y1, u, v, 2, 2, 2] := by
-    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_
-    all_goals simp only [box_m0_z1, vec6, qrToQ_def]
-    all_goals constructor <;> norm_num <;> linarith
+    refine box_mem_3d ?_ ?_ ?_ ?_ ?_ ?_ <;>
+      (simp only [box_m0_z1, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
   rcases zone_disj_m0_z1 ![y1, u, v, 2, 2, 2] hmem hle with hg | he
   · right
     rw [ixG3Core_eq_g3Fun false y1 u v] at hg

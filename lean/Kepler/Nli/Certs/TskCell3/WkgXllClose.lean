@@ -395,8 +395,8 @@ private theorem fold_qpade_mid (a : List ((Fin 6 → ℝ) → ℝ)) (hla : a.len
      List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
      hy0, hy1, hy2, hy3, hy4, hy5, h21a, h22a, hq1, hq63, hq0, hq12]
   simp only [List.nil_append]
-  refine ⟨_, _, _, _, _, _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
-  all_goals rw [idxG_app_ge hla (by omega) (by simp)]; rfl
+  refine ⟨_, _, _, _, _, _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩ <;>
+    (rw [idxG_app_ge hla (by omega) (by simp)]; rfl)
 
 private theorem fold_qpade_tail (a9 : List ((Fin 6 → ℝ) → ℝ)) (hla9 : a9.length = 143)
     {fD fdx0 fdx1 fdx2 fdx3 fdx4 fdx5 fd4 fd0 fd5 fd2 fd3 fuA fuB : (Fin 6 → ℝ) → ℝ}

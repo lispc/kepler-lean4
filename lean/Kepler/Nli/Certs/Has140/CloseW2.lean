@@ -17,8 +17,6 @@ public import Kepler.Nli.Certs.Has140.Cert024
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 40000
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Nli.Has140.CloseW2
 

@@ -22,7 +22,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrVal qrVal_le qrVal_lt Fold
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 private theorem nthOptG_append_left {β : Type} : ∀ (m acc : List β) (k : Nat), k < m.length →
     OxI.nthOptG (m ++ acc) k = OxI.nthOptG m k

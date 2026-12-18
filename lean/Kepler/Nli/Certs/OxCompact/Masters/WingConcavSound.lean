@@ -18,7 +18,6 @@ open Kepler.Text
 open Kepler.Nli.Engines.OxCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 0. O(1)-Lookup `FoldI` Prefix Stepping Helpers -/
 

@@ -22,8 +22,6 @@ public import Kepler.Nli.Certs.Has140.Cert444
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 40000
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Nli.Has140.Close444
 
@@ -154,8 +152,7 @@ private theorem mainEstimate_7550003505_4_4_4_of_flat_inline
         yOfX (delta135x_t11 4 4 4) y1 y2 y3 y4 y5 y6 > 16 ∨
         y6 < y4 ∨ y5 < y6) := by
     simp only [r755Body_t11, r755D234_t11, r755D126_t11, r755D135_t11,
-      r755C234_t11, r755C126_t11, r755C135_t11, Nat.reduceEqDiff, reduceIte,
-      add_zero, or_assoc, or_false, false_or]
+      r755C234_t11, r755C126_t11, r755C135_t11, reduceIte, or_assoc]
   exact hiff.mpr (h y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12)
 
 /-- **Closure theorem for T11 debt `nliT11_7550003505_4_4_4`**. -/

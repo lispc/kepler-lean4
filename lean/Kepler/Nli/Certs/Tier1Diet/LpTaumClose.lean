@@ -46,8 +46,6 @@ public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_2.MainCert
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 2500000
 
 namespace Kepler.Nli.Tier1Diet.LpTaumClose
 

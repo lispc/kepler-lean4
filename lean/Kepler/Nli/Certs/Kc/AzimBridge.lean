@@ -69,7 +69,7 @@ private theorem azimDart_eq_dihV {V : Set V3} {E : Set (Set V3)}
         else if (setOfEdge v V E).ncard > 1
           then azim 0 v w (sigmaFan 0 V E v w) else 2 * Real.pi)
         = azim 0 v w (sigmaFan 0 V E v w)
-      rw [if_neg (edge_ne_of_fan hfan hd), if_pos hnc]
+      rw [ite_eq_right (edge_ne_of_fan hfan hd), ite_eq_left hnc]
     rw [hbr] at hπ
     have hncol1 : ¬ Collinear3 0 v w := hfan.2.2.2.2.1 {v, w} hd
     have hd' : (v, sigmaFan 0 V E v w) ∈ dart1OfFan V E := sigma_mem_dart1 hfan hd
@@ -81,8 +81,8 @@ private theorem azimDart_eq_dihV {V : Set V3} {E : Set (Set V3)}
         else if (setOfEdge v V E).ncard > 1
           then azim 0 v w (sigmaFan 0 V E v w) else 2 * Real.pi)
         = (2 : ℝ) * Real.pi
-      rw [if_neg (edge_ne_of_fan hfan hd),
-        if_neg (by omega : ¬ (setOfEdge v V E).ncard > 1)]
+      rw [ite_eq_right (edge_ne_of_fan hfan hd),
+        ite_eq_right (by omega : ¬ (setOfEdge v V E).ncard > 1)]
     rw [h2pi] at hπ
     linarith [Real.pi_pos]
 
@@ -298,7 +298,7 @@ private theorem contravening_fan80 (V : Set V3)
       else 2 * Real.pi) = _
     have hgt : (setOfEdge (v, u).1 V (ESTD V)).ncard > 1 :=
       lt_of_lt_of_le (by omega : (1 : ℕ) < 3) (hcard3 v hvV)
-    rw [if_neg hne, if_pos hgt]
+    rw [ite_eq_right hne, ite_eq_left hgt]
   rw [heq] at hlt
   refine ⟨?_, hlt⟩
   refine lt_of_le_of_ne (azim_nonneg 0 v u _) ?_

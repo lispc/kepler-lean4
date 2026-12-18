@@ -11,8 +11,6 @@ module
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 0
 
 namespace Kepler.Nli.Tier1Diet.IntervalTrans1D2DCore
 

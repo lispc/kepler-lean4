@@ -19,8 +19,6 @@ namespace Kepler.Nli.Tier1Diet.W64b5b
 open Kepler.Text
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 400000
 
 theorem w5b_quad_concave_min {a b c lo hi x : ℝ}
     (ha : a ≤ 0) (hlo : lo ≤ x) (hhi : x ≤ hi)
@@ -336,12 +334,15 @@ private theorem deltaX_le_513_box {x1 x2 x3 x4 x5 x6 : ℝ}
       have hid : 3 * d1 ^ 2 + 3 * d2 ^ 2 - 2 * d1 * d2 * d3 =
           3 * (d1 - d2 * d3 / 3) ^ 2 + d2 ^ 2 * (3 - d3 ^ 2 / 3) := by ring
       rw [hid]
-      have hsq : d3 ^ 2 ≤ (1469 / 625) ^ 2 := by nlinarith
-      nlinarith [sq_nonneg (d1 - d2 * d3 / 3), sq_nonneg d2]
-    have h1' : 3 ≤ s2 + s3 - s1 := by linarith
-    have h2' : 3 ≤ s1 + s3 - s2 := by linarith
-    have h3' : 0 ≤ s1 + s2 - s3 := by linarith
-    nlinarith [sq_nonneg d1, sq_nonneg d2, sq_nonneg d3]
+      have hsq : d3 ^ 2 ≤ (1469 / 625) ^ 2 := by nlinarith only [hd3.1, hd3.2]
+      nlinarith only [hsq, sq_nonneg (d1 - d2 * d3 / 3), sq_nonneg d2]
+    have h1' : 3 ≤ s2 + s3 - s1 := by linarith only [hs1.2, hs2.1, hs3.1]
+    have h2' : 3 ≤ s1 + s3 - s2 := by linarith only [hs1.1, hs2.2, hs3.1]
+    have h3' : 0 ≤ s1 + s2 - s3 := by linarith only [hs1.1, hs2.1, hs3.2]
+    have m1 : d1 ^ 2 * 3 ≤ d1 ^ 2 * (s2 + s3 - s1) := mul_le_mul_of_nonneg_left h1' (sq_nonneg d1)
+    have m2 : d2 ^ 2 * 3 ≤ d2 ^ 2 * (s1 + s3 - s2) := mul_le_mul_of_nonneg_left h2' (sq_nonneg d2)
+    have m3 : 0 ≤ d3 ^ 2 * (s1 + s2 - s3) := mul_nonneg (sq_nonneg d3) h3'
+    linarith only [hS, hquad, m1, m2, m3]
   have hpos := hbound (x1 + x4) (x2 + x5) (x3 + x6) (x1 - x4) (x2 - x5) (x3 - x6)
     ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
   have hid : (x1 + x4) * (x2 + x5) * (x3 + x6) - 4 * deltaX x1 x2 x3 x4 x5 x6 =
@@ -353,11 +354,14 @@ private theorem deltaX_le_513_box {x1 x2 x3 x4 x5 x6 : ℝ}
        (x3 - x6) ^ 2 * ((x1 + x4) + (x2 + x5) - (x3 + x6)) -
        2 * (x1 - x4) * (x2 - x5) * (x3 - x6)) := by
     unfold deltaX; ring
-  have h12 : (x1 + x4) * (x2 + x5) ≤ (7938 / 625 : ℝ) * (7938 / 625) := by nlinarith
+  have h12 : (x1 + x4) * (x2 + x5) ≤ (7938 / 625 : ℝ) * (7938 / 625) :=
+    mul_le_mul (by linarith only [hx1.2, hx4.2]) (by linarith only [hx2.2, hx5.2]) (by linarith only [hx2.1, hx5.1]) (by norm_num)
   have hprod : (x1 + x4) * (x2 + x5) * (x3 + x6) ≤ 4 * 513 := by
     have hcub : (7938 / 625 : ℝ) * (7938 / 625) * (7938 / 625) ≤ 4 * 513 := by norm_num
-    nlinarith
-  linarith
+    have hp1 : (x1 + x4) * (x2 + x5) * (x3 + x6) ≤ (7938 / 625 : ℝ) * (7938 / 625) * (7938 / 625) :=
+      mul_le_mul h12 (by linarith only [hx3.2, hx6.2]) (by linarith only [hx3.1, hx6.1]) (by norm_num)
+    linarith only [hp1, hcub]
+  linarith only [hpos, hid, hprod]
 
 theorem deltaY_le_513_260 {y1 y2 y3 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)

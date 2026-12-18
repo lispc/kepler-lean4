@@ -32,8 +32,6 @@ public import Kepler.Text.Packing.PA21.Tsk034Capstone
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Nli.Rqwuddu
 open Kepler.Text
 open Kepler.Nli.DihT2
@@ -50,6 +48,44 @@ theorem etaY_comm (a b c : ℝ) : etaY a b c = etaY a c b := by
 
 /-! ## The corner box: `dihP > 0` by 5-fold concavity -/
 
+private theorem dihP_pos_x4 {x1 x2 x3 x4 x5 x6 : ℝ}
+    (h4 : (4:ℝ) ≤ x4) (h4h : x4 ≤ 8)
+    (hp4 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 x5 x6)
+    (hp8 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 x5 x6) :
+    (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 x4 x5 x6 :=
+  lt_of_lt_of_le (lt_min hp4 hp8)
+    (dihP_concave_4 ((953/1000)^2) x1 x2 x3 x5 x6 (by norm_num) 4 8 x4 (by norm_num) (by norm_num) h4 h4h)
+
+private theorem dihP_pos_x6x4 {x1 x2 x3 x4 x5 x6 : ℝ}
+    (hx1 : 0 ≤ x1) (hx3 : 0 ≤ x3)
+    (h4 : (4:ℝ) ≤ x4) (h4h : x4 ≤ 8) (h6 : (4:ℝ) ≤ x6) (h6h : x6 ≤ 7.431076)
+    (h44 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 x5 4)
+    (h84 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 x5 4)
+    (h4x : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 x5 7.431076)
+    (h8x : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 x5 7.431076) :
+    (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 x4 x5 x6 :=
+  lt_of_lt_of_le (lt_min (dihP_pos_x4 h4 h4h h44 h84) (dihP_pos_x4 h4 h4h h4x h8x))
+    (dihP_concave_6 ((953/1000)^2) x1 x2 x3 x4 x5 (by norm_num) hx1 hx3 4 7.431076 x6 (by norm_num) (by norm_num) h6 h6h)
+
+private theorem dihP_pos_x5x6x4 {x1 x2 x3 x4 x5 x6 : ℝ}
+    (hx1 : 0 ≤ x1) (hx2 : 0 ≤ x2) (hx3 : 0 ≤ x3)
+    (h4 : (4:ℝ) ≤ x4) (h4h : x4 ≤ 8)
+    (h5 : (4:ℝ) ≤ x5) (h5h : x5 ≤ 7.431076)
+    (h6 : (4:ℝ) ≤ x6) (h6h : x6 ≤ 7.431076)
+    (h444 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 4 4)
+    (h844 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 4 4)
+    (h44x : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 4 7.431076)
+    (h84x : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 4 7.431076)
+    (h4x4 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 7.431076 4)
+    (h8x4 : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 7.431076 4)
+    (h4xx : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 4 7.431076 7.431076)
+    (h8xx : (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 8 7.431076 7.431076) :
+    (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 x4 x5 x6 :=
+  lt_of_lt_of_le
+    (lt_min (dihP_pos_x6x4 hx1 hx3 h4 h4h h6 h6h h444 h844 h44x h84x)
+      (dihP_pos_x6x4 hx1 hx3 h4 h4h h6 h6h h4x4 h8x4 h4xx h8xx))
+    (dihP_concave_5 ((953/1000)^2) x1 x2 x3 x4 x6 (by norm_num) hx1 hx2 4 7.431076 x5 (by norm_num) (by norm_num) h5 h5h)
+
 /-- `dihP (0.953)² > 0` on `x1 ∈ [6.06883225, 7.02674064]`,
 `x2,x3,x5,x6 ∈ [4, 7.431076]`, `x4 ∈ [4, 8]` (the x-image of the RQWUDDU
 corner box), by the 32-entry vertex table plus concavity in
@@ -62,162 +98,27 @@ theorem dihP_pos_corner (x1 x2 x3 x4 x5 x6 : ℝ)
     (h5 : (4:ℝ) ≤ x5) (h5h : x5 ≤ 7.431076)
     (h6 : (4:ℝ) ≤ x6) (h6h : x6 ≤ 7.431076) :
     (0:ℝ) < dihP ((953/1000)^2) x1 x2 x3 x4 x5 x6 := by
-  refine lt_of_lt_of_le ?_ (dihP_concave_2 ((953/1000)^2) x1 x3 x4 x5 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x2 (by norm_num) (by norm_num) h2 h2h)
-  refine lt_min ?_ ?_
-  ·
-      refine lt_of_lt_of_le ?_ (dihP_concave_3 ((953/1000)^2) x1 4 x4 x5 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x3 (by norm_num) (by norm_num) h3 h3h)
-      refine lt_min ?_ ?_
-      ·
-          refine lt_of_lt_of_le ?_ (dihP_concave_5 ((953/1000)^2) x1 4 4 x4 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x5 (by norm_num) (by norm_num) h5 h5h)
-          refine lt_min ?_ ?_
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 4 4 x4 4 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 4 4 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_44444 x1 h1l h1h
-                  ·
-                      exact line_44844 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 4 4 (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_4444x x1 h1l h1h
-                  ·
-                      exact line_4484x x1 h1l h1h
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 4 4 x4 (7.431076:ℝ) (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 4 (7.431076:ℝ) 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_444x4 x1 h1l h1h
-                  ·
-                      exact line_448x4 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 4 (7.431076:ℝ) (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_444xx x1 h1l h1h
-                  ·
-                      exact line_448xx x1 h1l h1h
-      ·
-          refine lt_of_lt_of_le ?_ (dihP_concave_5 ((953/1000)^2) x1 4 (7.431076:ℝ) x4 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x5 (by norm_num) (by norm_num) h5 h5h)
-          refine lt_min ?_ ?_
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 4 (7.431076:ℝ) x4 4 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 (7.431076:ℝ) 4 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_4x444 x1 h1l h1h
-                  ·
-                      exact line_4x844 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 (7.431076:ℝ) 4 (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_4x44x x1 h1l h1h
-                  ·
-                      exact line_4x84x x1 h1l h1h
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 4 (7.431076:ℝ) x4 (7.431076:ℝ) (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 (7.431076:ℝ) (7.431076:ℝ) 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_4x4x4 x1 h1l h1h
-                  ·
-                      exact line_4x8x4 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 4 (7.431076:ℝ) (7.431076:ℝ) (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_4x4xx x1 h1l h1h
-                  ·
-                      exact line_4x8xx x1 h1l h1h
-  ·
-      refine lt_of_lt_of_le ?_ (dihP_concave_3 ((953/1000)^2) x1 (7.431076:ℝ) x4 x5 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x3 (by norm_num) (by norm_num) h3 h3h)
-      refine lt_min ?_ ?_
-      ·
-          refine lt_of_lt_of_le ?_ (dihP_concave_5 ((953/1000)^2) x1 (7.431076:ℝ) 4 x4 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x5 (by norm_num) (by norm_num) h5 h5h)
-          refine lt_min ?_ ?_
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 (7.431076:ℝ) 4 x4 4 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) 4 4 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_x4444 x1 h1l h1h
-                  ·
-                      exact line_x4844 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) 4 4 (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_x444x x1 h1l h1h
-                  ·
-                      exact line_x484x x1 h1l h1h
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 (7.431076:ℝ) 4 x4 (7.431076:ℝ) (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) 4 (7.431076:ℝ) 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_x44x4 x1 h1l h1h
-                  ·
-                      exact line_x48x4 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) 4 (7.431076:ℝ) (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_x44xx x1 h1l h1h
-                  ·
-                      exact line_x48xx x1 h1l h1h
-      ·
-          refine lt_of_lt_of_le ?_ (dihP_concave_5 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) x4 x6 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x5 (by norm_num) (by norm_num) h5 h5h)
-          refine lt_min ?_ ?_
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) x4 4 (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) 4 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_xx444 x1 h1l h1h
-                  ·
-                      exact line_xx844 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) 4 (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_xx44x x1 h1l h1h
-                  ·
-                      exact line_xx84x x1 h1l h1h
-          ·
-              refine lt_of_lt_of_le ?_ (dihP_concave_6 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) x4 (7.431076:ℝ) (by norm_num) (by linarith) (by linarith) (4:ℝ) (7.431076:ℝ) x6 (by norm_num) (by norm_num) h6 h6h)
-              refine lt_min ?_ ?_
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) (7.431076:ℝ) 4 (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_xx4x4 x1 h1l h1h
-                  ·
-                      exact line_xx8x4 x1 h1l h1h
-              ·
-                  refine lt_of_lt_of_le ?_ (dihP_concave_4 ((953/1000)^2) x1 (7.431076:ℝ) (7.431076:ℝ) (7.431076:ℝ) (7.431076:ℝ) (by norm_num) (4:ℝ) (8:ℝ) x4 (by norm_num) (by norm_num) h4 h4h)
-                  refine lt_min ?_ ?_
-                  ·
-                      exact line_xx4xx x1 h1l h1h
-                  ·
-                      exact line_xx8xx x1 h1l h1h
+  have hx1 : 0 ≤ x1 := by linarith
+  have hL : (0:ℝ) < dihP ((953/1000)^2) x1 4 x3 x4 x5 x6 := by
+    refine lt_of_lt_of_le (lt_min ?_ ?_)
+      (dihP_concave_3 ((953/1000)^2) x1 4 x4 x5 x6 (by norm_num) hx1 (by linarith) 4 7.431076 x3 (by norm_num) (by norm_num) h3 h3h)
+    · exact dihP_pos_x5x6x4 hx1 (by norm_num) (by norm_num) h4 h4h h5 h5h h6 h6h
+        (line_44444 x1 h1l h1h) (line_44844 x1 h1l h1h) (line_4444x x1 h1l h1h) (line_4484x x1 h1l h1h)
+        (line_444x4 x1 h1l h1h) (line_448x4 x1 h1l h1h) (line_444xx x1 h1l h1h) (line_448xx x1 h1l h1h)
+    · exact dihP_pos_x5x6x4 hx1 (by norm_num) (by norm_num) h4 h4h h5 h5h h6 h6h
+        (line_4x444 x1 h1l h1h) (line_4x844 x1 h1l h1h) (line_4x44x x1 h1l h1h) (line_4x84x x1 h1l h1h)
+        (line_4x4x4 x1 h1l h1h) (line_4x8x4 x1 h1l h1h) (line_4x4xx x1 h1l h1h) (line_4x8xx x1 h1l h1h)
+  have hR : (0:ℝ) < dihP ((953/1000)^2) x1 7.431076 x3 x4 x5 x6 := by
+    refine lt_of_lt_of_le (lt_min ?_ ?_)
+      (dihP_concave_3 ((953/1000)^2) x1 7.431076 x4 x5 x6 (by norm_num) hx1 (by linarith) 4 7.431076 x3 (by norm_num) (by norm_num) h3 h3h)
+    · exact dihP_pos_x5x6x4 hx1 (by norm_num) (by norm_num) h4 h4h h5 h5h h6 h6h
+        (line_x4444 x1 h1l h1h) (line_x4844 x1 h1l h1h) (line_x444x x1 h1l h1h) (line_x484x x1 h1l h1h)
+        (line_x44x4 x1 h1l h1h) (line_x48x4 x1 h1l h1h) (line_x44xx x1 h1l h1h) (line_x48xx x1 h1l h1h)
+    · exact dihP_pos_x5x6x4 hx1 (by norm_num) (by norm_num) h4 h4h h5 h5h h6 h6h
+        (line_xx444 x1 h1l h1h) (line_xx844 x1 h1l h1h) (line_xx44x x1 h1l h1h) (line_xx84x x1 h1l h1h)
+        (line_xx4x4 x1 h1l h1h) (line_xx8x4 x1 h1l h1h) (line_xx4xx x1 h1l h1h) (line_xx8xx x1 h1l h1h)
+  exact lt_of_lt_of_le (lt_min hL hR)
+    (dihP_concave_2 ((953/1000)^2) x1 x3 x4 x5 x6 (by norm_num) hx1 (by linarith) 4 7.431076 x2 (by norm_num) (by norm_num) h2 h2h)
 
 /-! ## Transport to y-space and the bank -/
 
@@ -269,27 +170,27 @@ theorem rqwudduClosed : bank_RQWUDDU := by
     have h := etaY_sq_gt_two_of_cell (y1 := y1) (ya := y2) (yb := y6) hy1l hy1h h2l h2h hA h6h
     unfold eta_y
     linarith
-  · push_neg at hA
+  · push Not at hA
     by_cases hB : (2.726:ℝ) ≤ y2
     · refine Or.inr (Or.inl ?_)
       have h := etaY_sq_gt_two_of_cell (y1 := y1) (ya := y6) (yb := y2) hy1l hy1h h6l h6h hB h2h
       unfold eta_y
       rw [etaY_comm y1 y2 y6]
       linarith
-    · push_neg at hB
+    · push Not at hB
       by_cases hC : (2.726:ℝ) ≤ y5
       · refine Or.inr (Or.inr ?_)
         have h := etaY_sq_gt_two_of_cell (y1 := y1) (ya := y3) (yb := y5) hy1l hy1h h3l h3h hC h5h
         unfold eta_y
         linarith
-      · push_neg at hC
+      · push Not at hC
         by_cases hD : (2.726:ℝ) ≤ y3
         · refine Or.inr (Or.inr ?_)
           have h := etaY_sq_gt_two_of_cell (y1 := y1) (ya := y5) (yb := y3) hy1l hy1h h5l h5h hD h3h
           unfold eta_y
           rw [etaY_comm y1 y3 y5]
           linarith
-        · push_neg at hD
+        · push Not at hD
           exact Or.inl (dihY_gt_corner hy1l hy1h h2l (by linarith) h3l (by linarith)
             h4l h4h h5l (by linarith) h6l (by linarith))
 

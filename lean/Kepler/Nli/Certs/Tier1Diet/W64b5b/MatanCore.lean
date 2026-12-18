@@ -33,8 +33,6 @@ open Kepler.Nli.Engines.LpCompact (pFloorDiv pCeilDiv pCheckDualChol wpOfBox
   boxPinFace memSymPair cbox_ext pSymE)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Exact `2^-96` Constants & A-Posteriori-Verified Integer Square Root -/
 
@@ -492,7 +490,7 @@ theorem checkMatanTree_monoPin_eq
   subst hbC
   unfold checkMatanTree
   dsimp only
-  rw [if_pos hstep]
+  simp only [hstep, ↓reduceIte]
   exact hch
 
 end Kepler.Nli.Tier1Diet.W64b5b

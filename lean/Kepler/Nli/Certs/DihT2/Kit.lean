@@ -33,8 +33,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks8
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Nli.DihT2
 open Kepler.Text
 
@@ -65,6 +63,35 @@ theorem dihP_ge_dihPd (T2 x1 x2 x3 x4 x5 x6 : ℝ) (hT2 : 0 ≤ T2) :
 
 /-! ## Concavity in `x2, x3, x5, x6, x4` -/
 
+private theorem dihP_concave_aux {T2 fa fb ft d4a d4b d4t defect a b t : ℝ}
+    (hT2 : 0 ≤ T2) (hlt : a < b) (hat : a ≤ t) (htb : t ≤ b)
+    (hlin : d4t = ((b - t) / (b - a)) * d4a + (1 - (b - t) / (b - a)) * d4b)
+    (hkey : ft - (((b - t) / (b - a)) * fa + (1 - (b - t) / (b - a)) * fb) =
+      defect + T2 * (((b - t) / (b - a)) * (max d4a 0) ^ 2 +
+        (1 - (b - t) / (b - a)) * (max d4b 0) ^ 2 - (max d4t 0) ^ 2))
+    (hdef : 0 ≤ defect) :
+    min fa fb ≤ ft := by
+  set lam := (b - t) / (b - a)
+  have hba : (0 : ℝ) < b - a := by linarith
+  have h0 : 0 ≤ lam := by positivity
+  have h1 : lam ≤ 1 := (div_le_one hba).mpr (by linarith)
+  set ya := max d4a 0
+  set yb := max d4b 0
+  set yt := max d4t 0
+  have hytle : yt ≤ lam * ya + (1 - lam) * yb := by
+    refine max_le ?_ (by positivity)
+    rw [hlin]
+    nlinarith [le_max_left d4a 0, le_max_left d4b 0]
+  have hsq : yt * yt ≤ (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb) :=
+    mul_self_le_mul_self (le_max_right _ _) hytle
+  have hvar : (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb)
+      ≤ lam * (ya * ya) + (1 - lam) * (yb * yb) := by
+    nlinarith [sq_nonneg (ya - yb), h0, h1, mul_nonneg h0 (by linarith : (0 : ℝ) ≤ 1 - lam)]
+  have hc : 0 ≤ lam * ya ^ 2 + (1 - lam) * yb ^ 2 - yt ^ 2 := by nlinarith [hsq, hvar]
+  have hmin : min fa fb ≤ lam * fa + (1 - lam) * fb := by
+    nlinarith [min_le_left fa fb, min_le_right fa fb]
+  nlinarith [hkey, hc, hdef, hT2, mul_nonneg hT2 hc]
+
 /-- `dihP` is concave in `x2` on any box with `x1, x5 ≥ 0`.  The convexity
 defect is `4·x1·x5·(t−a)(b−t) + T2·[variance of (max Δ4 0)²]`, both terms
 `≥ 0`. -/
@@ -73,112 +100,28 @@ theorem dihP_concave_2 (T2 x1 x3 x4 x5 x6 : ℝ) (hT2 : 0 ≤ T2)
     (a b t : ℝ) (hab : a ≤ b) (hlt : a < b) (hat : a ≤ t) (htb : t ≤ b) :
     min (dihP T2 x1 a x3 x4 x5 x6) (dihP T2 x1 b x3 x4 x5 x6)
       ≤ dihP T2 x1 t x3 x4 x5 x6 := by
-  set lam := (b - t) / (b - a) with hlam
-  have hba : (0:ℝ) < b - a := by linarith
-  have h0 : 0 ≤ lam := by rw [hlam]; positivity
-  have h1 : lam ≤ 1 := by rw [hlam, div_le_one hba]; linarith
-  have hlin : deltaX4 x1 t x3 x4 x5 x6
-      = lam * deltaX4 x1 a x3 x4 x5 x6 + (1 - lam) * deltaX4 x1 b x3 x4 x5 x6 := by
-    rw [hlam]; field_simp; unfold deltaX4; ring
-  have hc : 0 ≤ lam * (max (deltaX4 x1 a x3 x4 x5 x6) 0) ^ 2
-      + (1 - lam) * (max (deltaX4 x1 b x3 x4 x5 x6) 0) ^ 2
-      - (max (deltaX4 x1 t x3 x4 x5 x6) 0) ^ 2 := by
-    set ya := max (deltaX4 x1 a x3 x4 x5 x6) 0 with hya
-    set yb := max (deltaX4 x1 b x3 x4 x5 x6) 0 with hyb
-    set yt := max (deltaX4 x1 t x3 x4 x5 x6) 0 with hyt
-    have hya0 : 0 ≤ ya := le_max_right _ _
-    have hyb0 : 0 ≤ yb := le_max_right _ _
-    have hyt0 : 0 ≤ yt := le_max_right _ _
-    have hytle : yt ≤ lam * ya + (1 - lam) * yb := by
-      rw [hyt, hya, hyb]
-      refine max_le ?_ ?_
-      · rw [hlin]
-        nlinarith [le_max_left (deltaX4 x1 a x3 x4 x5 x6) 0,
-          le_max_left (deltaX4 x1 b x3 x4 x5 x6) 0]
-      · positivity
-    have hz0 : 0 ≤ lam * ya + (1 - lam) * yb := by positivity
-    have hsq : yt * yt ≤ (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb) :=
-      mul_self_le_mul_self hyt0 hytle
-    have hvar : (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb)
-        ≤ lam * (ya * ya) + (1 - lam) * (yb * yb) := by
-      nlinarith [sq_nonneg (ya - yb), h0, h1,
-        mul_nonneg h0 (by linarith : (0:ℝ) ≤ 1 - lam)]
-    nlinarith [hsq, hvar]
-  have key : dihP T2 x1 t x3 x4 x5 x6 -
-      (lam * dihP T2 x1 a x3 x4 x5 x6 + (1 - lam) * dihP T2 x1 b x3 x4 x5 x6)
-      = 4 * x1 * x5 * (t - a) * (b - t)
-        + T2 * (lam * (max (deltaX4 x1 a x3 x4 x5 x6) 0) ^ 2
-          + (1 - lam) * (max (deltaX4 x1 b x3 x4 x5 x6) 0) ^ 2
-          - (max (deltaX4 x1 t x3 x4 x5 x6) 0) ^ 2) := by
-    rw [hlam]; field_simp; unfold dihP deltaX; ring
-  have hterm : 0 ≤ 4 * x1 * x5 * (t - a) * (b - t) := by
-    have h1' : (0:ℝ) ≤ t - a := by linarith
-    have h2' : (0:ℝ) ≤ b - t := by linarith
-    have h3' : (0:ℝ) ≤ 4 * x1 * x5 := by
-      have : (0:ℝ) ≤ 4 * x1 := by linarith
-      have : (0:ℝ) ≤ 4 * x1 * x5 := mul_nonneg this hx5
-      linarith
-    exact mul_nonneg (mul_nonneg h3' h1') h2'
-  have hmin : min (dihP T2 x1 a x3 x4 x5 x6) (dihP T2 x1 b x3 x4 x5 x6)
-      ≤ lam * dihP T2 x1 a x3 x4 x5 x6 + (1 - lam) * dihP T2 x1 b x3 x4 x5 x6 := by
-    have hl := min_le_left (dihP T2 x1 a x3 x4 x5 x6) (dihP T2 x1 b x3 x4 x5 x6)
-    have hr := min_le_right (dihP T2 x1 a x3 x4 x5 x6) (dihP T2 x1 b x3 x4 x5 x6)
-    nlinarith
-  nlinarith [key, hc, hterm, hT2, mul_nonneg hT2 hc]
+  let _ := hab
+  have hba : (b - a : ℝ) ≠ 0 := by linarith
+  exact dihP_concave_aux (d4a := deltaX4 x1 a x3 x4 x5 x6) (d4b := deltaX4 x1 b x3 x4 x5 x6)
+    (d4t := deltaX4 x1 t x3 x4 x5 x6) (defect := 4 * x1 * x5 * (t - a) * (b - t))
+    hT2 hlt hat htb
+    (by unfold deltaX4; field_simp [hba]; ring)
+    (by unfold dihP deltaX; field_simp [hba]; ring)
+    (mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hat)) (sub_nonneg.mpr htb))
 
 theorem dihP_concave_3 (T2 x1 x2 x4 x5 x6 : ℝ) (hT2 : 0 ≤ T2)
     (hx1 : 0 ≤ x1) (hx6 : 0 ≤ x6)
     (a b t : ℝ) (hab : a ≤ b) (hlt : a < b) (hat : a ≤ t) (htb : t ≤ b) :
     min (dihP T2 x1 x2 a x4 x5 x6) (dihP T2 x1 x2 b x4 x5 x6)
       ≤ dihP T2 x1 x2 t x4 x5 x6 := by
-  set lam := (b - t) / (b - a) with hlam
-  have hba : (0:ℝ) < b - a := by linarith
-  have h0 : 0 ≤ lam := by rw [hlam]; positivity
-  have h1 : lam ≤ 1 := by rw [hlam, div_le_one hba]; linarith
-  have hlin : deltaX4 x1 x2 t x4 x5 x6
-      = lam * deltaX4 x1 x2 a x4 x5 x6 + (1 - lam) * deltaX4 x1 x2 b x4 x5 x6 := by
-    rw [hlam]; field_simp; unfold deltaX4; ring
-  have hc : 0 ≤ lam * (max (deltaX4 x1 x2 a x4 x5 x6) 0) ^ 2
-      + (1 - lam) * (max (deltaX4 x1 x2 b x4 x5 x6) 0) ^ 2
-      - (max (deltaX4 x1 x2 t x4 x5 x6) 0) ^ 2 := by
-    set ya := max (deltaX4 x1 x2 a x4 x5 x6) 0 with hya
-    set yb := max (deltaX4 x1 x2 b x4 x5 x6) 0 with hyb
-    set yt := max (deltaX4 x1 x2 t x4 x5 x6) 0 with hyt
-    have hyt0 : 0 ≤ yt := le_max_right _ _
-    have hytle : yt ≤ lam * ya + (1 - lam) * yb := by
-      rw [hyt, hya, hyb]
-      refine max_le ?_ ?_
-      · rw [hlin]
-        nlinarith [le_max_left (deltaX4 x1 x2 a x4 x5 x6) 0,
-          le_max_left (deltaX4 x1 x2 b x4 x5 x6) 0]
-      · positivity
-    have hsq : yt * yt ≤ (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb) :=
-      mul_self_le_mul_self hyt0 hytle
-    have hvar : (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb)
-        ≤ lam * (ya * ya) + (1 - lam) * (yb * yb) := by
-      nlinarith [sq_nonneg (ya - yb), h0, h1,
-        mul_nonneg h0 (by linarith : (0:ℝ) ≤ 1 - lam)]
-    nlinarith [hsq, hvar]
-  have key : dihP T2 x1 x2 t x4 x5 x6 -
-      (lam * dihP T2 x1 x2 a x4 x5 x6 + (1 - lam) * dihP T2 x1 x2 b x4 x5 x6)
-      = 4 * x1 * x6 * (t - a) * (b - t)
-        + T2 * (lam * (max (deltaX4 x1 x2 a x4 x5 x6) 0) ^ 2
-          + (1 - lam) * (max (deltaX4 x1 x2 b x4 x5 x6) 0) ^ 2
-          - (max (deltaX4 x1 x2 t x4 x5 x6) 0) ^ 2) := by
-    rw [hlam]; field_simp; unfold dihP deltaX; ring
-  have hterm : 0 ≤ 4 * x1 * x6 * (t - a) * (b - t) := by
-    have h1' : (0:ℝ) ≤ t - a := by linarith
-    have h2' : (0:ℝ) ≤ b - t := by linarith
-    have h3' : (0:ℝ) ≤ 4 * x1 * x6 := by
-      have h4' : (0:ℝ) ≤ 4 * x1 := by linarith
-      exact mul_nonneg h4' hx6
-    exact mul_nonneg (mul_nonneg h3' h1') h2'
-  have hmin : min (dihP T2 x1 x2 a x4 x5 x6) (dihP T2 x1 x2 b x4 x5 x6)
-      ≤ lam * dihP T2 x1 x2 a x4 x5 x6 + (1 - lam) * dihP T2 x1 x2 b x4 x5 x6 := by
-    have hl := min_le_left (dihP T2 x1 x2 a x4 x5 x6) (dihP T2 x1 x2 b x4 x5 x6)
-    have hr := min_le_right (dihP T2 x1 x2 a x4 x5 x6) (dihP T2 x1 x2 b x4 x5 x6)
-    nlinarith
-  nlinarith [key, hc, hterm, hT2, mul_nonneg hT2 hc]
+  let _ := hab
+  have hba : (b - a : ℝ) ≠ 0 := by linarith
+  exact dihP_concave_aux (d4a := deltaX4 x1 x2 a x4 x5 x6) (d4b := deltaX4 x1 x2 b x4 x5 x6)
+    (d4t := deltaX4 x1 x2 t x4 x5 x6) (defect := 4 * x1 * x6 * (t - a) * (b - t))
+    hT2 hlt hat htb
+    (by unfold deltaX4; field_simp [hba]; ring)
+    (by unfold dihP deltaX; field_simp [hba]; ring)
+    (mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hat)) (sub_nonneg.mpr htb))
 
 /-- `dihP` is concave in `x4` (no side conditions: the defect is
 `4·x1²·(t−a)(b−t)` plus the convexity term). -/
@@ -186,52 +129,14 @@ theorem dihP_concave_4 (T2 x1 x2 x3 x5 x6 : ℝ) (hT2 : 0 ≤ T2)
     (a b t : ℝ) (hab : a ≤ b) (hlt : a < b) (hat : a ≤ t) (htb : t ≤ b) :
     min (dihP T2 x1 x2 x3 a x5 x6) (dihP T2 x1 x2 x3 b x5 x6)
       ≤ dihP T2 x1 x2 x3 t x5 x6 := by
-  set lam := (b - t) / (b - a) with hlam
-  have hba : (0:ℝ) < b - a := by linarith
-  have h0 : 0 ≤ lam := by rw [hlam]; positivity
-  have h1 : lam ≤ 1 := by rw [hlam, div_le_one hba]; linarith
-  have hlin : deltaX4 x1 x2 x3 t x5 x6
-      = lam * deltaX4 x1 x2 x3 a x5 x6 + (1 - lam) * deltaX4 x1 x2 x3 b x5 x6 := by
-    rw [hlam]; field_simp; unfold deltaX4; ring
-  have hc : 0 ≤ lam * (max (deltaX4 x1 x2 x3 a x5 x6) 0) ^ 2
-      + (1 - lam) * (max (deltaX4 x1 x2 x3 b x5 x6) 0) ^ 2
-      - (max (deltaX4 x1 x2 x3 t x5 x6) 0) ^ 2 := by
-    set ya := max (deltaX4 x1 x2 x3 a x5 x6) 0 with hya
-    set yb := max (deltaX4 x1 x2 x3 b x5 x6) 0 with hyb
-    set yt := max (deltaX4 x1 x2 x3 t x5 x6) 0 with hyt
-    have hyt0 : 0 ≤ yt := le_max_right _ _
-    have hytle : yt ≤ lam * ya + (1 - lam) * yb := by
-      rw [hyt, hya, hyb]
-      refine max_le ?_ ?_
-      · rw [hlin]
-        nlinarith [le_max_left (deltaX4 x1 x2 x3 a x5 x6) 0,
-          le_max_left (deltaX4 x1 x2 x3 b x5 x6) 0]
-      · positivity
-    have hsq : yt * yt ≤ (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb) :=
-      mul_self_le_mul_self hyt0 hytle
-    have hvar : (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb)
-        ≤ lam * (ya * ya) + (1 - lam) * (yb * yb) := by
-      nlinarith [sq_nonneg (ya - yb), h0, h1,
-        mul_nonneg h0 (by linarith : (0:ℝ) ≤ 1 - lam)]
-    nlinarith [hsq, hvar]
-  have key : dihP T2 x1 x2 x3 t x5 x6 -
-      (lam * dihP T2 x1 x2 x3 a x5 x6 + (1 - lam) * dihP T2 x1 x2 x3 b x5 x6)
-      = 4 * x1 * x1 * (t - a) * (b - t)
-        + T2 * (lam * (max (deltaX4 x1 x2 x3 a x5 x6) 0) ^ 2
-          + (1 - lam) * (max (deltaX4 x1 x2 x3 b x5 x6) 0) ^ 2
-          - (max (deltaX4 x1 x2 x3 t x5 x6) 0) ^ 2) := by
-    rw [hlam]; field_simp; unfold dihP deltaX; ring
-  have hterm : 0 ≤ 4 * x1 * x1 * (t - a) * (b - t) := by
-    have h1' : (0:ℝ) ≤ t - a := by linarith
-    have h2' : (0:ℝ) ≤ b - t := by linarith
-    have h3' : (0:ℝ) ≤ 4 * x1 * x1 := by nlinarith [mul_self_nonneg x1]
-    exact mul_nonneg (mul_nonneg h3' h1') h2'
-  have hmin : min (dihP T2 x1 x2 x3 a x5 x6) (dihP T2 x1 x2 x3 b x5 x6)
-      ≤ lam * dihP T2 x1 x2 x3 a x5 x6 + (1 - lam) * dihP T2 x1 x2 x3 b x5 x6 := by
-    have hl := min_le_left (dihP T2 x1 x2 x3 a x5 x6) (dihP T2 x1 x2 x3 b x5 x6)
-    have hr := min_le_right (dihP T2 x1 x2 x3 a x5 x6) (dihP T2 x1 x2 x3 b x5 x6)
-    nlinarith
-  nlinarith [key, hc, hterm, hT2, mul_nonneg hT2 hc]
+  let _ := hab
+  have hba : (b - a : ℝ) ≠ 0 := by linarith
+  exact dihP_concave_aux (d4a := deltaX4 x1 x2 x3 a x5 x6) (d4b := deltaX4 x1 x2 x3 b x5 x6)
+    (d4t := deltaX4 x1 x2 x3 t x5 x6) (defect := 4 * x1 ^ 2 * (t - a) * (b - t))
+    hT2 hlt hat htb
+    (by unfold deltaX4; field_simp [hba]; ring)
+    (by unfold dihP deltaX; field_simp [hba]; ring)
+    (mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hat)) (sub_nonneg.mpr htb))
 
 /-- `dihP` is concave in `x5` on any box with `x1, x2 ≥ 0`. -/
 theorem dihP_concave_5 (T2 x1 x2 x3 x4 x6 : ℝ) (hT2 : 0 ≤ T2)
@@ -239,54 +144,14 @@ theorem dihP_concave_5 (T2 x1 x2 x3 x4 x6 : ℝ) (hT2 : 0 ≤ T2)
     (a b t : ℝ) (hab : a ≤ b) (hlt : a < b) (hat : a ≤ t) (htb : t ≤ b) :
     min (dihP T2 x1 x2 x3 x4 a x6) (dihP T2 x1 x2 x3 x4 b x6)
       ≤ dihP T2 x1 x2 x3 x4 t x6 := by
-  set lam := (b - t) / (b - a) with hlam
-  have hba : (0:ℝ) < b - a := by linarith
-  have h0 : 0 ≤ lam := by rw [hlam]; positivity
-  have h1 : lam ≤ 1 := by rw [hlam, div_le_one hba]; linarith
-  have hlin : deltaX4 x1 x2 x3 x4 t x6
-      = lam * deltaX4 x1 x2 x3 x4 a x6 + (1 - lam) * deltaX4 x1 x2 x3 x4 b x6 := by
-    rw [hlam]; field_simp; unfold deltaX4; ring
-  have hc : 0 ≤ lam * (max (deltaX4 x1 x2 x3 x4 a x6) 0) ^ 2
-      + (1 - lam) * (max (deltaX4 x1 x2 x3 x4 b x6) 0) ^ 2
-      - (max (deltaX4 x1 x2 x3 x4 t x6) 0) ^ 2 := by
-    set ya := max (deltaX4 x1 x2 x3 x4 a x6) 0 with hya
-    set yb := max (deltaX4 x1 x2 x3 x4 b x6) 0 with hyb
-    set yt := max (deltaX4 x1 x2 x3 x4 t x6) 0 with hyt
-    have hyt0 : 0 ≤ yt := le_max_right _ _
-    have hytle : yt ≤ lam * ya + (1 - lam) * yb := by
-      rw [hyt, hya, hyb]
-      refine max_le ?_ ?_
-      · rw [hlin]
-        nlinarith [le_max_left (deltaX4 x1 x2 x3 x4 a x6) 0,
-          le_max_left (deltaX4 x1 x2 x3 x4 b x6) 0]
-      · positivity
-    have hsq : yt * yt ≤ (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb) :=
-      mul_self_le_mul_self hyt0 hytle
-    have hvar : (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb)
-        ≤ lam * (ya * ya) + (1 - lam) * (yb * yb) := by
-      nlinarith [sq_nonneg (ya - yb), h0, h1,
-        mul_nonneg h0 (by linarith : (0:ℝ) ≤ 1 - lam)]
-    nlinarith [hsq, hvar]
-  have key : dihP T2 x1 x2 x3 x4 t x6 -
-      (lam * dihP T2 x1 x2 x3 x4 a x6 + (1 - lam) * dihP T2 x1 x2 x3 x4 b x6)
-      = 4 * x1 * x2 * (t - a) * (b - t)
-        + T2 * (lam * (max (deltaX4 x1 x2 x3 x4 a x6) 0) ^ 2
-          + (1 - lam) * (max (deltaX4 x1 x2 x3 x4 b x6) 0) ^ 2
-          - (max (deltaX4 x1 x2 x3 x4 t x6) 0) ^ 2) := by
-    rw [hlam]; field_simp; unfold dihP deltaX; ring
-  have hterm : 0 ≤ 4 * x1 * x2 * (t - a) * (b - t) := by
-    have h1' : (0:ℝ) ≤ t - a := by linarith
-    have h2' : (0:ℝ) ≤ b - t := by linarith
-    have h3' : (0:ℝ) ≤ 4 * x1 * x2 := by
-      have h4' : (0:ℝ) ≤ 4 * x1 := by linarith
-      exact mul_nonneg h4' hx2
-    exact mul_nonneg (mul_nonneg h3' h1') h2'
-  have hmin : min (dihP T2 x1 x2 x3 x4 a x6) (dihP T2 x1 x2 x3 x4 b x6)
-      ≤ lam * dihP T2 x1 x2 x3 x4 a x6 + (1 - lam) * dihP T2 x1 x2 x3 x4 b x6 := by
-    have hl := min_le_left (dihP T2 x1 x2 x3 x4 a x6) (dihP T2 x1 x2 x3 x4 b x6)
-    have hr := min_le_right (dihP T2 x1 x2 x3 x4 a x6) (dihP T2 x1 x2 x3 x4 b x6)
-    nlinarith
-  nlinarith [key, hc, hterm, hT2, mul_nonneg hT2 hc]
+  let _ := hab
+  have hba : (b - a : ℝ) ≠ 0 := by linarith
+  exact dihP_concave_aux (d4a := deltaX4 x1 x2 x3 x4 a x6) (d4b := deltaX4 x1 x2 x3 x4 b x6)
+    (d4t := deltaX4 x1 x2 x3 x4 t x6) (defect := 4 * x1 * x2 * (t - a) * (b - t))
+    hT2 hlt hat htb
+    (by unfold deltaX4; field_simp [hba]; ring)
+    (by unfold dihP deltaX; field_simp [hba]; ring)
+    (mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hat)) (sub_nonneg.mpr htb))
 
 /-- `dihP` is concave in `x6` on any box with `x1, x3 ≥ 0`. -/
 theorem dihP_concave_6 (T2 x1 x2 x3 x4 x5 : ℝ) (hT2 : 0 ≤ T2)
@@ -294,54 +159,14 @@ theorem dihP_concave_6 (T2 x1 x2 x3 x4 x5 : ℝ) (hT2 : 0 ≤ T2)
     (a b t : ℝ) (hab : a ≤ b) (hlt : a < b) (hat : a ≤ t) (htb : t ≤ b) :
     min (dihP T2 x1 x2 x3 x4 x5 a) (dihP T2 x1 x2 x3 x4 x5 b)
       ≤ dihP T2 x1 x2 x3 x4 x5 t := by
-  set lam := (b - t) / (b - a) with hlam
-  have hba : (0:ℝ) < b - a := by linarith
-  have h0 : 0 ≤ lam := by rw [hlam]; positivity
-  have h1 : lam ≤ 1 := by rw [hlam, div_le_one hba]; linarith
-  have hlin : deltaX4 x1 x2 x3 x4 x5 t
-      = lam * deltaX4 x1 x2 x3 x4 x5 a + (1 - lam) * deltaX4 x1 x2 x3 x4 x5 b := by
-    rw [hlam]; field_simp; unfold deltaX4; ring
-  have hc : 0 ≤ lam * (max (deltaX4 x1 x2 x3 x4 x5 a) 0) ^ 2
-      + (1 - lam) * (max (deltaX4 x1 x2 x3 x4 x5 b) 0) ^ 2
-      - (max (deltaX4 x1 x2 x3 x4 x5 t) 0) ^ 2 := by
-    set ya := max (deltaX4 x1 x2 x3 x4 x5 a) 0 with hya
-    set yb := max (deltaX4 x1 x2 x3 x4 x5 b) 0 with hyb
-    set yt := max (deltaX4 x1 x2 x3 x4 x5 t) 0 with hyt
-    have hyt0 : 0 ≤ yt := le_max_right _ _
-    have hytle : yt ≤ lam * ya + (1 - lam) * yb := by
-      rw [hyt, hya, hyb]
-      refine max_le ?_ ?_
-      · rw [hlin]
-        nlinarith [le_max_left (deltaX4 x1 x2 x3 x4 x5 a) 0,
-          le_max_left (deltaX4 x1 x2 x3 x4 x5 b) 0]
-      · positivity
-    have hsq : yt * yt ≤ (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb) :=
-      mul_self_le_mul_self hyt0 hytle
-    have hvar : (lam * ya + (1 - lam) * yb) * (lam * ya + (1 - lam) * yb)
-        ≤ lam * (ya * ya) + (1 - lam) * (yb * yb) := by
-      nlinarith [sq_nonneg (ya - yb), h0, h1,
-        mul_nonneg h0 (by linarith : (0:ℝ) ≤ 1 - lam)]
-    nlinarith [hsq, hvar]
-  have key : dihP T2 x1 x2 x3 x4 x5 t -
-      (lam * dihP T2 x1 x2 x3 x4 x5 a + (1 - lam) * dihP T2 x1 x2 x3 x4 x5 b)
-      = 4 * x1 * x3 * (t - a) * (b - t)
-        + T2 * (lam * (max (deltaX4 x1 x2 x3 x4 x5 a) 0) ^ 2
-          + (1 - lam) * (max (deltaX4 x1 x2 x3 x4 x5 b) 0) ^ 2
-          - (max (deltaX4 x1 x2 x3 x4 x5 t) 0) ^ 2) := by
-    rw [hlam]; field_simp; unfold dihP deltaX; ring
-  have hterm : 0 ≤ 4 * x1 * x3 * (t - a) * (b - t) := by
-    have h1' : (0:ℝ) ≤ t - a := by linarith
-    have h2' : (0:ℝ) ≤ b - t := by linarith
-    have h3' : (0:ℝ) ≤ 4 * x1 * x3 := by
-      have h4' : (0:ℝ) ≤ 4 * x1 := by linarith
-      exact mul_nonneg h4' hx3
-    exact mul_nonneg (mul_nonneg h3' h1') h2'
-  have hmin : min (dihP T2 x1 x2 x3 x4 x5 a) (dihP T2 x1 x2 x3 x4 x5 b)
-      ≤ lam * dihP T2 x1 x2 x3 x4 x5 a + (1 - lam) * dihP T2 x1 x2 x3 x4 x5 b := by
-    have hl := min_le_left (dihP T2 x1 x2 x3 x4 x5 a) (dihP T2 x1 x2 x3 x4 x5 b)
-    have hr := min_le_right (dihP T2 x1 x2 x3 x4 x5 a) (dihP T2 x1 x2 x3 x4 x5 b)
-    nlinarith
-  nlinarith [key, hc, hterm, hT2, mul_nonneg hT2 hc]
+  let _ := hab
+  have hba : (b - a : ℝ) ≠ 0 := by linarith
+  exact dihP_concave_aux (d4a := deltaX4 x1 x2 x3 x4 x5 a) (d4b := deltaX4 x1 x2 x3 x4 x5 b)
+    (d4t := deltaX4 x1 x2 x3 x4 x5 t) (defect := 4 * x1 * x3 * (t - a) * (b - t))
+    hT2 hlt hat htb
+    (by unfold deltaX4; field_simp [hba]; ring)
+    (by unfold dihP deltaX; field_simp [hba]; ring)
+    (mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hat)) (sub_nonneg.mpr htb))
 
 /-! ## The mid case `0 ≤ Δ4 ≤ X`: `dih = π/2 − arctan(Δ4/X)` -/
 
@@ -362,22 +187,21 @@ theorem dihXf_eq_of_nonneg_le {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
   unfold dihXf
   rw [atn2]
   by_cases hc : |(-(deltaX4 x1 x2 x3 x4 x5 x6))| < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
-  · rw [if_pos hc]
+  · simp only [hc, ↓reduceIte]
     rw [show (-(deltaX4 x1 x2 x3 x4 x5 x6)) / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
         = -(deltaX4 x1 x2 x3 x4 x5 x6 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) by
       ring]
     rw [Real.arctan_neg]
     ring
-  · push_neg at hc
+  · push Not at hc
     have hA : |(-(deltaX4 x1 x2 x3 x4 x5 x6))| = deltaX4 x1 x2 x3 x4 x5 x6 := by
       rw [abs_neg, abs_of_nonneg h4l]
     rw [hA] at hc
     have hAX : deltaX4 x1 x2 x3 x4 x5 x6
         = Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := le_antisymm hle hc
-    rw [if_neg (by rw [abs_neg, abs_of_nonneg h4l]; linarith :
-      ¬ |(-(deltaX4 x1 x2 x3 x4 x5 x6))| < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6))]
-    rw [if_neg (by linarith : ¬ (0:ℝ) < -(deltaX4 x1 x2 x3 x4 x5 x6))]
-    rw [if_pos (by linarith : -(deltaX4 x1 x2 x3 x4 x5 x6) < 0)]
+    rw [ite_eq_right (fun h => by rw [abs_neg, abs_of_nonneg h4l] at h; linarith)]
+    rw [ite_eq_right (fun h => by linarith)]
+    rw [ite_eq_left (by linarith)]
     have hratio : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) /
         (-(deltaX4 x1 x2 x3 x4 x5 x6)) = -1 := by
       rw [hAX]; field_simp
@@ -411,7 +235,7 @@ theorem dihXf_gt_of_dihP {c T0 : ℝ} {x1 x2 x3 x4 x5 x6 : ℝ}
   have hT0pos : 0 < T0 := lt_trans htanc hT0
   by_cases hneg : deltaX4 x1 x2 x3 x4 x5 x6 < 0
   · exact lt_trans hcp (Kepler.NliBanks8.dihXf_gt_pi_div_two h1 hd hneg)
-  · push_neg at hneg
+  · push Not at hneg
     have hmax : max (deltaX4 x1 x2 x3 x4 x5 x6) 0 = deltaX4 x1 x2 x3 x4 x5 x6 :=
       max_eq_left hneg
     have hPg : T0 ^ 2 * (deltaX4 x1 x2 x3 x4 x5 x6) ^ 2
@@ -450,7 +274,7 @@ theorem dihXf_gt_of_dihP {c T0 : ℝ} {x1 x2 x3 x4 x5 x6 : ℝ}
       have hmono := Real.strictMonoOn_tan.lt_iff_lt hmem1 hmem2
       rw [Real.tan_arctan, Real.tan_pi_div_two_sub] at hmono
       linarith [hmono.mp hyinv]
-    · push_neg at hle
+    · push Not at hle
       rw [Kepler.NliBanks8.dihXf_eq_arctan h1 hd hle]
       have hratio : Real.tan c < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) /
           deltaX4 x1 x2 x3 x4 x5 x6 := by

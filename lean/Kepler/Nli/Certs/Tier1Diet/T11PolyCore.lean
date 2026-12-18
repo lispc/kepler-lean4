@@ -15,9 +15,6 @@ open Kepler.Nli.T11Direct.BernBoxCore
 open Kepler.Nli.Tier1Diet.BernPolyHelpersCore
 
 set_option autoImplicit false
-set_option linter.unusedVariables false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 0
 
 noncomputable def p_T6789_d_0 : Poly 5 :=
   let x1 : Poly 5 := pLin 4000000 2350400 0
@@ -207,9 +204,6 @@ noncomputable def p_T4680_cay_1 : Poly 5 :=
   let x4 : Poly 5 := pLin 2265025 240864 3
   let x5 : Poly 5 := pConst 1000000
   let x6 : Poly 5 := pConst 1000000
-  let x7 : Poly 5 := pLin 1000000 587600 4
-  let x8 : Poly 5 := pConst 1000000
-  let x9 : Poly 5 := pConst 2265025
   pSub (pDeltaX x1 x2 x3 x4 x5 x6) (pConst (10 * 250000^3))
 noncomputable def p_T4680_cay_2 : Poly 5 :=
   let x1 : Poly 5 := pLin 1000000 587600 0
@@ -218,9 +212,6 @@ noncomputable def p_T4680_cay_2 : Poly 5 :=
   let x4 : Poly 5 := pLin 2265025 240864 3
   let x5 : Poly 5 := pConst 1000000
   let x6 : Poly 5 := pConst 1000000
-  let x7 : Poly 5 := pLin 1000000 587600 4
-  let x8 : Poly 5 := pConst 1000000
-  let x9 : Poly 5 := pConst 2265025
   pDeltaX4 x1 x2 x3 x4 x5 x6
 noncomputable def ps_T4680_cay : List (Poly 5) := [p_T4680_cay_0, p_T4680_cay_1, p_T4680_cay_2]
 noncomputable def degs_T4680_cay : List (Fin 5 → Nat) := [(fin5 2 2 2 2 2), (fin5 2 2 2 2 2), (fin5 2 2 2 2 2)]

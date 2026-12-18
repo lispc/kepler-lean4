@@ -36,7 +36,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxHeartbeats 1200000
 
 /-! ## 0. `const1 > 0` and the rho derivative -/
 
@@ -93,7 +92,7 @@ theorem xrr_hasDerivAt_fst (y1 y2 y6 : ℝ) (hy1 : y1 ≠ 0) (hy2 : y2 ≠ 0) :
         + (fun z => (4 * y6 * y6 / y2) * (z⁻¹)))
         = fun q => 8 - 4 * q / y2 - 4 * y2 / q + 4 * y6 * y6 / (y2 * q) := by
       funext y
-      simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, inv_eq_one_div]
+      simp only [Pi.add_apply, Pi.sub_apply]
       ring
     rw [← hPiEq]
     have h1 : (0 - (4 / y2) * 1 - (4 * y2) * (-(y1⁻¹) ^ 2))
@@ -133,18 +132,21 @@ noncomputable def dP2' (u v w v' w' : ℝ) : ℝ :=
 noncomputable def dQ56 (u A B : ℝ) : ℝ := -8 * u + 8 * A + 8 * B - A * B
 /-- chain rate of `dQ56 u (v t) (w t)`. -/
 noncomputable def dQ56' (u v w v' w' : ℝ) : ℝ :=
+  let _ := u
   (((0 + 8 * v') + 8 * w')) - (v' * w + v * w')
 
 /-- `deltaX4 4 4 4 A B u` (slots `x4,x5` varying; `x6 = u`). -/
 noncomputable def dQ45 (u A B : ℝ) : ℝ := -8 * A + 8 * B + 8 * u - u * B
 /-- chain rate of `dQ45 u (v t) (w t)`. -/
 noncomputable def dQ45' (u v w v' w' : ℝ) : ℝ :=
+  let _ := (v, w)
   (((0 + (-8 * v')) + 8 * w')) - (u * w')
 
 /-- `deltaX4 4 4 4 A u B` (slots `x4,x6` varying; `x5 = u`). -/
 noncomputable def dQ46 (u A B : ℝ) : ℝ := -8 * A + 8 * u + 8 * B - u * B
 /-- chain rate of `dQ46 u (v t) (w t)`. -/
 noncomputable def dQ46' (u v w v' w' : ℝ) : ℝ :=
+  let _ := (v, w)
   (((0 + (-8 * v')) + 8 * w')) - (u * w')
 
 /-- the aux-form derivative value for a two-chain `dihXf 4 4 4` term. -/
@@ -208,7 +210,7 @@ theorem dihXf_twoChain_56 (u : ℝ) (v w : ℝ → ℝ) (v' w' t : ℝ)
     have hPiEq : ((((fun _x => -8 * u) + (fun z => 8 * v z)) + (fun z => 8 * w z))
         - (fun z => v z * w z)) = fun q => dQ56 u (v q) (w q) := by
       funext y
-      simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, dQ56]
+      simp only [Pi.add_apply, Pi.sub_apply, dQ56]
     rw [show (fun q => deltaX4 4 4 4 u (v q) (w q)) = fun q =>
         dQ56 u (v q) (w q) from funext (fun q => deltaX4_eq_dQ56 u (v q) (w q)),
       ← hPiEq]
@@ -245,7 +247,7 @@ theorem dihXf_twoChain_45 (u : ℝ) (v w : ℝ → ℝ) (v' w' t : ℝ)
     have hPiEq : ((((fun _x => 8 * u) + (fun z => (-8) * v z)) + (fun z => 8 * w z))
         - (fun z => u * w z)) = fun q => dQ45 u (v q) (w q) := by
       funext y
-      simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, dQ45]
+      simp only [Pi.add_apply, Pi.sub_apply, dQ45]
       ring
     rw [show (fun q => deltaX4 4 4 4 (v q) (w q) u) = fun q =>
         dQ45 u (v q) (w q) from funext (fun q => deltaX4_eq_dQ45 u (v q) (w q)),
@@ -283,7 +285,7 @@ theorem dihXf_twoChain_46 (u : ℝ) (v w : ℝ → ℝ) (v' w' t : ℝ)
     have hPiEq : ((((fun _x => 8 * u) + (fun z => (-8) * v z)) + (fun z => 8 * w z))
         - (fun z => u * w z)) = fun q => dQ46 u (v q) (w q) := by
       funext y
-      simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, dQ46]
+      simp only [Pi.add_apply, Pi.sub_apply, dQ46]
       ring
     rw [show (fun q => deltaX4 4 4 4 (v q) u (w q)) = fun q =>
         dQ46 u (v q) (w q) from funext (fun q => deltaX4_eq_dQ46 u (v q) (w q)),
@@ -361,6 +363,7 @@ theorem taumCombo_hasDerivAt_y1 (a y1 y2 y3 y4 y5 y6 : ℝ)
     (hupW : 0 < upsX 4 4 (xrr y1 y2 y6)) :
     HasDerivAt (fun q => taum q y2 y3 y4 y5 y6 + a * dihY q y2 y3 y4 y5 y6)
       (slotDerivY1 a y1 y2 y3 y4 y5 y6) y1 := by
+  let _ := hy4; let _ := hy5; let _ := hy6; let _ := hupV; let _ := hupW
   have hv : HasDerivAt (fun q => xrr q y3 y5) (dxrrFst y1 y3 y5) y1 :=
     xrr_hasDerivAt_fst y1 y3 y5 (ne_of_gt hy1) (ne_of_gt hy3)
   have hw : HasDerivAt (fun q => xrr q y2 y6) (dxrrFst y1 y2 y6) y1 :=
@@ -415,6 +418,7 @@ theorem taumCombo_hasDerivAt_y3 (a y1 y2 y3 y4 y5 y6 : ℝ)
     HasDerivAt (fun q => taum y1 y2 q y4 y5 y6 + a * dihY y1 y2 q y4 y5 y6)
       (slotDerivY3 a y1 y2 y3 y4 y5 y6) y3 := by
   have hu : HasDerivAt (fun q => xrr y2 q y4) (dxrrFst y3 y2 y4) y3 := by
+    let _ := hy4; let _ := hy5; let _ := hy6; let _ := hupU
     refine (xrr_hasDerivAt_fst y3 y2 y4 (ne_of_gt hy3) (ne_of_gt hy2)).congr_of_eventuallyEq ?_
     filter_upwards with q
     exact (xrr_sym_p22 q y2 y4).symm
@@ -452,6 +456,7 @@ theorem taumCombo_hasDerivAt_y3 (a y1 y2 y3 y4 y5 y6 : ℝ)
         + rho q * dihXf 4 4 4 (xrr y1 y2 y6) (xrr y2 q y4) (xrr y1 q y5)
         - (1 + const1) * Real.pi)
       (slotDerivY3 a y1 y2 y3 y4 y5 y6) y3 := by
+    let _ := hy4; let _ := hy5; let _ := hy6; let _ := hupU
     have hPiSum : ((((fun x => rho y1 + a) *
           (fun z => dihXf 4 4 4 (xrr y2 z y4) (xrr y1 z y5) (xrr y1 y2 y6))) +
         (fun z => rho y2 * dihXf 4 4 4 (xrr y1 z y5) (xrr y1 y2 y6) (xrr y2 z y4))) +
@@ -559,6 +564,7 @@ theorem taumCombo_diffOn_y1 (a y2 y3 p q y4 y5 y6 : ℝ)
       ∧ 0 < upsX 4 4 (xrr c y3 y5) ∧ 0 < upsX 4 4 (xrr c y2 y6)) :
     DifferentiableOn ℝ
       (fun c => taum c y2 y3 y4 y5 y6 + a * dihY c y2 y3 y4 y5 y6) (Set.Icc p q) := by
+  let _ := hpq
   intro c hc
   obtain ⟨hdc, huv, huw⟩ := hbox c hc
   exact (HasDerivAt.differentiableAt (taumCombo_hasDerivAt_y1 a c y2 y3 y4 y5 y6
@@ -572,6 +578,7 @@ theorem taumCombo_diffOn_y3 (a y1 y2 p q y3 y4 y5 y6 : ℝ)
       ∧ 0 < upsX 4 4 (xrr y2 c y4)) :
     DifferentiableOn ℝ
       (fun c => taum y1 y2 c y4 y5 y6 + a * dihY y1 y2 c y4 y5 y6) (Set.Icc p q) := by
+  let _ := y3; let _ := hpq
   intro c hc
   obtain ⟨hdc, huu⟩ := hbox c hc
   exact (HasDerivAt.differentiableAt (taumCombo_hasDerivAt_y3 a y1 y2 c y4 y5 y6
@@ -587,6 +594,7 @@ theorem taumCombo_monoOn_y1 (a y1 y2 y3 p q y4 y5 y6 : ℝ)
     (hnum : ∀ c ∈ Set.Ioo p q, 0 < slotDerivY1 a c y2 y3 y4 y5 y6) :
     MonotoneOn (fun c => taum c y2 y3 y4 y5 y6 + a * dihY c y2 y3 y4 y5 y6)
       (Set.Icc p q) := by
+  let _ := y1; let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]
@@ -621,6 +629,7 @@ theorem taumCombo_antiOn_y1 (a y1 y2 y3 p q y4 y5 y6 : ℝ)
     (hnum : ∀ c ∈ Set.Ioo p q, slotDerivY1 a c y2 y3 y4 y5 y6 < 0) :
     AntitoneOn (fun c => taum c y2 y3 y4 y5 y6 + a * dihY c y2 y3 y4 y5 y6)
       (Set.Icc p q) := by
+  let _ := y1; let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]

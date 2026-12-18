@@ -21,7 +21,6 @@ public import Kepler.Nli.Certs.T11Direct.PadeMatan
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 1200000
 
 namespace Kepler.Nli.T11Direct.T11MonoKit
 

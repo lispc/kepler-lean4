@@ -25,8 +25,6 @@ open Kepler.Nli.Backport3.IyouSharpV2Cert
 open Kepler.Nli.Backport3.IxpotpaFlat56Core
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 4000000
 
 /-- NC1: Negated `LP_5735387903` polynomial must be rejected by `checkBoxTree`. -/
 theorem negctl_lp5735_neg_poly :

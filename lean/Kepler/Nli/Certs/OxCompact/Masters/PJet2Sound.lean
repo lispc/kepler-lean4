@@ -18,7 +18,6 @@ open Kepler.Nli.Engines.OxCompact
 open Kepler.Nli.Engines.OxCompact.PJet96
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 1. Direct `n = 2` `2^-96` SymK2 Positivity via `PJet96Sound` -/
 

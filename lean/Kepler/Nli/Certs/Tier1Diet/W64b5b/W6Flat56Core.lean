@@ -34,8 +34,6 @@ open Kepler.Nli.Engines.LpCompact (pS56 pSNat56 natCeilShift56 natCeilDiv
   sCheckDualChol56 sCheckMonoDir56)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. `W6_Qitnpea` `FlatCoreV2` Batch Checker -/
 
@@ -288,6 +286,7 @@ def evalWtSol56 (sb : SBox56) (ya yb xa xb xc d : SJet56) : Option SJet56 :=
 
 /-- Direct 3D `SJet56` evaluation of `wtDihTerm ya xa xb xc d`. -/
 def evalWtDih56 (sb : SBox56) (ya xa xb xc d d4x : SJet56) : Option SJet56 :=
+  let _ := d
   let f := sMulJetS56 sb ya (sSubJet56 (sAddJet56 xb xc) xa)
   match sInvJet56 true sb f with
   | none => none
@@ -409,6 +408,6 @@ theorem checkWtTreeFlat56_monoPin_eq
     (hbC : bC = boxPinFace cur dim toHi := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
     checkWtTreeFlat56 m4 sub008 symPairs cur (.monoPin dim toHi child) = true := by
   subst hbC
-  unfold checkWtTreeFlat56; dsimp only; rw [if_pos hstep]; exact hch
+  unfold checkWtTreeFlat56; dsimp only; simp only [hstep, ↓reduceIte]; exact hch
 
 end Kepler.Nli.Tier1Diet.W64b5b

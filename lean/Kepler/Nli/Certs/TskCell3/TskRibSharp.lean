@@ -30,8 +30,6 @@ open Kepler.Nli.RestCompact.SharedW0
 open Kepler.Nli.RestCompact.CloseW1A (dX_box_pos_tsk tBox_del_of_tsk)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 private noncomputable def cfgRibSharp : RestFormulaCfg :=
   ⟨⟨1, 0⟩, vec6 true true true true true true, ⟨0, 0⟩, ⟨0, 0⟩, false⟩
@@ -120,7 +118,7 @@ private theorem ribSharp_mono_axis (k : Fin 6) (x : Fin 6 → ℝ) (v : ℝ)
       (fun i _ => ⟨(hbox_z z hz i).1, by linarith [(hbox_z z hz i).2]⟩))
     (fun z hz i => by
       have hm : cfgRibSharp.lmMask i = true := by fin_cases i <;> rfl
-      rw [hm, if_pos rfl]; linarith [(hbox_z z hz i).2, two_h0_eq])
+      simp only [hm, ↓reduceIte]; linarith [(hbox_z z hz i).2, two_h0_eq])
     (fun _ _ _ h => by fin_cases k <;> cases h)
     (fun _ _ _ _ _ h => h)
     (fun z hz hzk => by
@@ -141,7 +139,7 @@ private theorem ribSharp_mono_axis (k : Fin 6) (x : Fin 6 → ℝ) (v : ℝ)
 
 private theorem cfgRibSharp_eq (x : Fin 6 → ℝ) :
     restGamma4F cfgRibSharp x = gamma4fgcy (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) lmfun := by
-  unfold restGamma4F cfgRibSharp; simp [vec6, qrToQ_toR]
+  unfold restGamma4F cfgRibSharp; simp
 
 theorem nliTskRIBCYXUsharp : bank_TSKAJXYRIBCYXUsharp := by
   refine bank_TSKAJXYRIBCYXUsharp_of_mono ?_

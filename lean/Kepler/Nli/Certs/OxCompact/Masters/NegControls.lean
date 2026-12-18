@@ -27,8 +27,6 @@ open Kepler.Nli.OxCompact.Masters.Shards.WingCfg
 open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-- NEG-1: Shifting `Q_H c0_0000 lo` master polynomial up by `+0.02` causes batch 0 to fail (`false`). -/
 noncomputable def shiftedPoly_Q_H_0 : Poly2D :=

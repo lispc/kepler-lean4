@@ -431,8 +431,6 @@ theorem c549_bank_bridge_089 (hleaf : ∀ x, xBoxMem x → 0 < F549 x) :
   refine c549_bank_bridge hleaf ![y1, y2, y3, y4, y5, y6] ?_
   unfold yBoxMem
   intro i
-  fin_cases i <;>
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-      Matrix.cons_val_fin_one, Fin.isValue] <;> assumption
+  fin_cases i <;> assumption
 
 end Kepler.Nli.Slim.C549Bridge

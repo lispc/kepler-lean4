@@ -27,8 +27,6 @@ open Kepler.Nli.Engines.LpCompact (LpGuard LpTreeL2Plus
   lpPreludeNodes lpDeltaBlock lpDihBlock upsBlock rhoBlock deltaFromABlock)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. `SimTreeL2Plus` (Extends `LpTreeL2Plus` with `simMonoPin`) -/
 

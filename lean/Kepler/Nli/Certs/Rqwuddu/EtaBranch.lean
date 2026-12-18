@@ -38,7 +38,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks3
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
 
 namespace Kepler.Nli.Rqwuddu
 open Kepler.Text
@@ -117,6 +116,7 @@ theorem etaP_cell_pos {x1 x2 x6 : ℝ}
     (h2l : (4:ℝ) ≤ x2) (h2h : x2 ≤ 8)
     (h6l : (7.431076:ℝ) ≤ x6) (h6h : x6 ≤ 8) :
     (0:ℝ) < etaP x1 x2 x6 := by
+  let _ := h1h; let _ := h2h; let _ := h6h
   have h1 : etaP (6.06883225:ℝ) x2 x6 ≤ etaP x1 x2 x6 := by
     have h := etaP_succ_1 x1 6.06883225 x2 x6
     have hb : (0:ℝ) ≤ 2 * (x1 + 6.06883225) + x2 * x6 - 4 * x2 - 4 * x6 := by

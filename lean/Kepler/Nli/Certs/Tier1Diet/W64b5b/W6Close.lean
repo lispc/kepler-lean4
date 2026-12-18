@@ -28,7 +28,6 @@ open Kepler.NliBanks3 (sq_ge_4 sq_ge_hminus sq_le_hplus sq_ge_hplus sq_le_8 le_s
 open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 1. Exact Algebraic Bridge for `wt1` & `wt0` (`gamma3fXDivSqrtdelta` ↔ `mkWtDivSqrtDeltaNodes`) -/
 

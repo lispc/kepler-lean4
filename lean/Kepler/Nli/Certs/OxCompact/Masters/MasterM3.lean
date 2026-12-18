@@ -20,7 +20,6 @@ open Kepler.Nli.OxCompact.Masters.Shards.WingCfg
 open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
 
 private theorem rootB_of_d2 {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
     (hlm : cfg1.lmMask = cfg2.lmMask)

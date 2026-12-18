@@ -37,7 +37,6 @@ public import Kepler.Text.Local.Scs.AppendixConcl
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 20000
 
 namespace Kepler.Nli.Slim.T11_7823243247S3
 

@@ -23,8 +23,6 @@ open Kepler.Nli.RestCompact.SharedW0 (two_hminus_lo_rat two_hminus_hi_rat two_h0
 open Kepler.Nli.TskCell3.Shards
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 private theorem c3_pos_box {b : CBox6}
     (h3 : (2 : ℝ) ≤ (qrToQ (b.lo 3) : ℝ))
@@ -77,9 +75,9 @@ theorem nliCell3QZECFICwt0sqrt8 : bank_QZECFICwt0sqrt8 := by
       (by simp [box_wt0sqrt8, vec6, qrToQ_def]) (by simp [box_wt0sqrt8, vec6, qrToQ_def])
       (by simp [box_wt0sqrt8, vec6, qrToQ_def]; norm_num; linarith)
       (by simp [box_wt0sqrt8, vec6, qrToQ_def]; norm_num; linarith)
+      (by simp [box_wt0sqrt8, vec6, qrToQ_def]; linarith)
       (by simp [box_wt0sqrt8, vec6, qrToQ_def]; norm_num; linarith)
-      (by simp [box_wt0sqrt8, vec6, qrToQ_def]; norm_num; linarith)
-      (by simp [box_wt0sqrt8, vec6, qrToQ_def]; norm_num; linarith)
+      (by simp [box_wt0sqrt8, vec6, qrToQ_def]; linarith)
       (by simp [box_wt0sqrt8, vec6, qrToQ_def]; norm_num; linarith)
   have hwt : 0 < wt2ATargetFun false true false (vec6 1 1 1 y4 y5 y6) := by
     rcases le_total y5 y6 with h56 | h65
@@ -143,7 +141,7 @@ theorem nliCell3QZECFICwt2A : bank_QZECFICwt2A := by
       (by simp [box_wt2A_11, vec6, qrToQ_def]; norm_num; linarith)
       (by simp [box_wt2A_11, vec6, qrToQ_def]; norm_num; linarith)
       (by simp [box_wt2A_11, vec6, qrToQ_def]; norm_num; linarith)
-      (by simp [box_wt2A_11, vec6, qrToQ_def]; norm_num; linarith)
+      (by simp [box_wt2A_11, vec6, qrToQ_def]; linarith)
       (by simp [box_wt2A_11, vec6, qrToQ_def]; norm_num; linarith)
     exact wt2A_from_target (by simp [h0cut, hc4]) (by simp [h0cut, hc5])
       (hcert (vec6 1 1 1 y4 y5 y6) hmem (fun _ h => nomatch h))
@@ -176,7 +174,7 @@ theorem nliCell3QZECFICwt2A : bank_QZECFICwt2A := by
           (by simp [box_wt2A_10, vec6, qrToQ_def]; norm_num; linarith)
           (by simp [box_wt2A_10, vec6, qrToQ_def]; norm_num; linarith)
           (by simp [box_wt2A_10, vec6, qrToQ_def]; norm_num; linarith)
-          (by simp [box_wt2A_10, vec6, qrToQ_def]; norm_num; linarith)
+          (by simp [box_wt2A_10, vec6, qrToQ_def]; linarith)
           (by simp [box_wt2A_10, vec6, qrToQ_def]; norm_num; linarith)
         exact wt2A_from_target (by simp [h0cut, hc4]) (by simp [h0cut, hc5])
           (hcert (vec6 1 1 1 y4 y5 y6) hmem (fun _ h => nomatch h))
@@ -209,7 +207,7 @@ theorem nliCell3QZECFICwt2A : bank_QZECFICwt2A := by
           (by simp [box_wt2A_01, vec6, qrToQ_def]; norm_num; linarith)
           (by simp [box_wt2A_01, vec6, qrToQ_def]; norm_num; linarith)
           (by simp [box_wt2A_01, vec6, qrToQ_def]; norm_num; linarith)
-          (by simp [box_wt2A_01, vec6, qrToQ_def]; norm_num; linarith)
+          (by simp [box_wt2A_01, vec6, qrToQ_def]; linarith)
           (by simp [box_wt2A_01, vec6, qrToQ_def]; norm_num; linarith)
         exact wt2A_from_target (by simp [h0cut, hc4]) (by simp [h0cut, hc5])
           (hcert (vec6 1 1 1 y4 y5 y6) hmem (fun _ h => nomatch h))
@@ -247,7 +245,7 @@ theorem nliCell3QZECFICwt2A : bank_QZECFICwt2A := by
             (by simp [box_wt2A_00, vec6, qrToQ_def]; norm_num; linarith)
             (by simp [box_wt2A_00, vec6, qrToQ_def]; norm_num; linarith)
             (by simp [box_wt2A_00, vec6, qrToQ_def]; norm_num; linarith)
-            (by simp [box_wt2A_00, vec6, qrToQ_def]; norm_num; linarith)
+            (by simp [box_wt2A_00, vec6, qrToQ_def]; linarith)
             (by simp [box_wt2A_00, vec6, qrToQ_def]; norm_num; linarith)
           exact wt2A_from_target (by simp [h0cut, hc4]) (by simp [h0cut, hc5])
             (hcert (vec6 1 1 1 y4 y5 y6) hmem (fun _ h => nomatch h))

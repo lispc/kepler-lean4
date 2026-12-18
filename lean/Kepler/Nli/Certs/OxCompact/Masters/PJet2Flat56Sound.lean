@@ -19,8 +19,6 @@ open Kepler.Nli.Engines.OxCompact
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 4000000
 
 /-! ## 1. Embedding `SBox2` / `SJet2` into `FlatCoreV2`'s `SBox56` / `SJet56` -/
 
@@ -57,10 +55,11 @@ private theorem embedSBox2_ok {b : CBox2} (hv : box2ValidB b = true) :
 private theorem box2Mem_to_V2 {b : CBox2} {x : Fin 2 → ℝ} (hx : box2Mem b x) :
     V2Sound.boxMemV2 (box2To6 b) (vec6 (x 0) (x 1) 0 0 0 0) := by
   have hd0 : (V2Sound.qrToQ dZero : ℝ) = 0 := by change (qrVal dZero : ℝ) = 0; rw [qrVal_eq_div]; dsimp [dZero]; norm_num
-  intro i; fin_cases i
-  · exact hx 0
-  · exact hx 1
-  all_goals exact (by change (V2Sound.qrToQ dZero : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ (V2Sound.qrToQ dZero : ℝ); rw [hd0]; exact ⟨le_rfl, le_rfl⟩)
+  intro i; fin_cases i <;>
+    first
+    | exact hx 0
+    | exact hx 1
+    | exact (by change (V2Sound.qrToQ dZero : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ (V2Sound.qrToQ dZero : ℝ); rw [hd0]; exact ⟨le_rfl, le_rfl⟩)
 
 private theorem sActiveEncl_transfer {box : SBox56} {b : CBox6} {f : (Fin 6 → ℝ) → ℝ}
     {X Y : SJet56} (h : V2Sound.SActiveEncl box b f X)
@@ -178,7 +177,7 @@ private theorem s2_sqr {b : CBox2} (hv : box2ValidB b = true) {f : (Fin 2 → �
     (fun i hi => by cases A <;> fin_cases i <;> simp [embedSBox2, SBoxA.get, embedSJet2, sSqrJet56, s2Sqr, SJet56.getG, SVec6.get] at hi ⊢)
     ?_ (fun v hY => by cases A <;> simp [s2Sqr, embedSJet2] at hY; exact ⟨_, rfl⟩)
     (fun _ _ hY => by cases A <;> simp [s2Sqr, embedSJet2] at hY)
-    (fun _ _ _ hY => by cases A <;> simp [s2Sqr, embedSJet2] at hY; all_goals (rcases hY with ⟨_, _, rfl⟩; simp [embedSBox2]))
+    (fun _ _ _ hY => by cases A <;> simp [s2Sqr, embedSJet2] at hY <;> (rcases hY with ⟨_, _, rfl⟩; simp [embedSBox2]))
   intro i j hi hj
   cases A with
   | const _ => rfl
@@ -186,8 +185,8 @@ private theorem s2_sqr {b : CBox2} (hv : box2ValidB b = true) {f : (Fin 2 → �
   | full v g0 g1 e00 e10 e11 =>
     have hvb := sVB56_embed sb (.full v g0 g1 e00 e10 e11); dsimp only [embedSJet2] at hvb
     have hr0 := row0Sum_embed sb e00 e10 e11; have hr1 := row1Sum_embed sb e00 e10 e11
-    fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj
-    all_goals (dsimp only [embedSJet2, sSqrJet56, s2Sqr, sSqrFullH, SJet56.getE, SHess6.get, sPB56Spec, s2SqE, sSqE56]; rw [hvb, hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte])
+    fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj <;>
+      (dsimp only [embedSJet2, sSqrJet56, s2Sqr, sSqrFullH, SJet56.getE, SHess6.get, sPB56Spec, s2SqE, sSqE56]; rw [hvb, hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte])
 
 private theorem s2_mul_lin_full {b : CBox2} {f : (Fin 6 → ℝ) → ℝ}
     (av ag0 ag1 bv bg0 bg1 b00 b10 b11 : SI)
@@ -201,8 +200,8 @@ private theorem s2_mul_lin_full {b : CBox2} {f : (Fin 6 → ℝ) → ℝ}
   refine sActiveEncl_transfer h rfl (fun i hi => by fin_cases i <;> simp [embedSBox2, SBoxA.get] at hi <;> rfl) ?_
     (by simp [s2Mul, embedSJet2]) (by simp [s2Mul, embedSJet2]) (fun _ _ _ hY => by simp [s2Mul, embedSJet2] at hY; rcases hY with ⟨_, _, rfl⟩; simp [embedSBox2])
   intro i j hi hj
-  fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj
-  all_goals (dsimp only [embedSJet2, sMulJetS56, s2Mul, sMulFullH, SJet56.getE, SHess6.get, sPB56Spec, sMulE56, sHessZero, sRow012Zero]; rw [hva, hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte]; rfl)
+  fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj <;>
+    (dsimp only [embedSJet2, sMulJetS56, s2Mul, sMulFullH, SJet56.getE, SHess6.get, sPB56Spec, sMulE56, sHessZero, sRow012Zero]; rw [hva, hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte]; rfl)
 
 private theorem s2_mul_full_lin {b : CBox2} {f : (Fin 6 → ℝ) → ℝ}
     (av ag0 ag1 a00 a10 a11 bv bg0 bg1 : SI)
@@ -216,8 +215,8 @@ private theorem s2_mul_full_lin {b : CBox2} {f : (Fin 6 → ℝ) → ℝ}
   refine sActiveEncl_transfer h rfl (fun i hi => by fin_cases i <;> simp [embedSBox2, SBoxA.get] at hi <;> rfl) ?_
     (by simp [s2Mul, embedSJet2]) (by simp [s2Mul, embedSJet2]) (fun _ _ _ hY => by simp [s2Mul, embedSJet2] at hY; rcases hY with ⟨_, _, rfl⟩; simp [embedSBox2])
   intro i j hi hj
-  fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj
-  all_goals (dsimp only [embedSJet2, sMulJetS56, s2Mul, sMulFullH, SJet56.getE, SHess6.get, sPB56Spec, sMulE56, sHessZero, sRow012Zero]; rw [hvb, hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte]; rfl)
+  fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj <;>
+    (dsimp only [embedSJet2, sMulJetS56, s2Mul, sMulFullH, SJet56.getE, SHess6.get, sPB56Spec, sMulE56, sHessZero, sRow012Zero]; rw [hvb, hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte]; rfl)
 
 private theorem s2_mul_full_full {b : CBox2} {f : (Fin 6 → ℝ) → ℝ}
     (av ag0 ag1 a00 a10 a11 bv bg0 bg1 b00 b10 b11 : SI)
@@ -232,8 +231,8 @@ private theorem s2_mul_full_full {b : CBox2} {f : (Fin 6 → ℝ) → ℝ}
   refine sActiveEncl_transfer h rfl (fun i hi => by fin_cases i <;> simp [embedSBox2, SBoxA.get] at hi <;> rfl) ?_
     (by simp [s2Mul, embedSJet2]) (by simp [s2Mul, embedSJet2]) (fun _ _ _ hY => by simp [s2Mul, embedSJet2] at hY; rcases hY with ⟨_, _, rfl⟩; simp [embedSBox2])
   intro i j hi hj
-  fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj
-  all_goals (dsimp only [embedSJet2, sMulJetS56, s2Mul, sMulFullH, SJet56.getE, SHess6.get, sPB56Spec, sMulE56, s2MulE]; rw [hva, hvb, ha0, ha1, hb0, hb1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte])
+  fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj <;>
+    (dsimp only [embedSJet2, sMulJetS56, s2Mul, sMulFullH, SJet56.getE, SHess6.get, sPB56Spec, sMulE56, s2MulE]; rw [hva, hvb, ha0, ha1, hb0, hb1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte])
 
 private theorem s2_mul {b : CBox2} (hv : box2ValidB b = true) {f g : (Fin 2 → ℝ) → ℝ} {A B : SJet2}
     (hA : S2Encl b f A) (hB : S2Encl b g B) : S2Encl b (fun x => f x * g x) (s2Mul (mkSBox2 b) A B) := by
@@ -269,8 +268,8 @@ private theorem s2_unary_transfer {b : CBox2} {f : (Fin 6 → ℝ) → ℝ} (A :
     have hr0 := row0Sum_embed sb e00 e10 e11; have hr1 := row1Sum_embed sb e00 e10 e11
     refine sActiveEncl_transfer h56 rfl (fun i hi => by fin_cases i <;> simp [embedSBox2, SBoxA.get] at hi <;> rfl) ?_
       (by simp [s2UnaryFull, embedSJet2]) (by simp [s2UnaryFull, embedSJet2]) (fun _ _ _ hY => by simp [s2UnaryFull, embedSJet2] at hY; rcases hY with ⟨_, _, rfl⟩; simp [embedSBox2])
-    intro i j hi hj; fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj
-    all_goals (dsimp only [embedSJet2, sUnaryJet56, s2UnaryFull, sUnaryFullH, SJet56.getE, SHess6.get, sPB56Spec, mulKG, sUEH56]; rw [hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte])
+    intro i j hi hj; fin_cases i <;> fin_cases j <;> simp only [embedSBox2, SBoxA.get, Bool.false_eq_true] at hi hj <;>
+      (dsimp only [embedSJet2, sUnaryJet56, s2UnaryFull, sUnaryFullH, SJet56.getE, SHess6.get, sPB56Spec, mulKG, sUEH56]; rw [hr0, hr1]; simp only [sb, embedSBox2, hi, hj, ↓reduceIte])
 
 private theorem s2_invPos {b : CBox2} (hv : box2ValidB b = true) {f : (Fin 2 → ℝ) → ℝ} {A R : SJet2}
     (hA : S2Encl b f A) (hok : s2InvPos (mkSBox2 b) A = some R) : S2Encl b (fun x => (f x)⁻¹) R := by
@@ -480,12 +479,12 @@ private theorem dih_formula_eq (cfg : Poly2DCfg) (root : CBox2) (hroot : OxRootC
   have hDpos : (0 : ℝ) < deltaXY y := by unfold deltaXY; linarith [hroot.delta_ge50 y hy_mem]
   have hsh := hroot.shift_ok y hy_mem k hk; have hy_pos := hroot.coord_pos y hy_mem
   match k with
-  | 0 => exact dih_formula_eq_gen (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) _ (deltaXY y) shifted (hy_pos 0) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simpa [dihPerm, deltaXY, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hsh)
-  | 1 => exact dih_formula_eq_gen (y 1) (y 2) (y 0) (y 4) (y 5) (y 3) _ (deltaXY y) shifted (hy_pos 1) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simpa [dihPerm, deltaXY, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hsh)
-  | 2 => exact dih_formula_eq_gen (y 2) (y 0) (y 1) (y 5) (y 3) (y 4) _ (deltaXY y) shifted (hy_pos 2) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simpa [dihPerm, deltaXY, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hsh)
-  | 3 => exact dih_formula_eq_gen (y 3) (y 2) (y 4) (y 0) (y 5) (y 1) _ (deltaXY y) shifted (hy_pos 3) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simpa [dihPerm, deltaXY, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hsh)
-  | 4 => exact dih_formula_eq_gen (y 4) (y 0) (y 5) (y 1) (y 3) (y 2) _ (deltaXY y) shifted (hy_pos 4) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simpa [dihPerm, deltaXY, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hsh)
-  | 5 => exact dih_formula_eq_gen (y 5) (y 0) (y 4) (y 2) (y 3) (y 1) _ (deltaXY y) shifted (hy_pos 5) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simpa [dihPerm, deltaXY, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hsh)
+  | 0 => exact dih_formula_eq_gen (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) _ (deltaXY y) shifted (hy_pos 0) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simp [dihPerm, deltaXY, div_eq_mul_inv] at hsh ⊢; convert hsh using 4)
+  | 1 => exact dih_formula_eq_gen (y 1) (y 2) (y 0) (y 4) (y 5) (y 3) _ (deltaXY y) shifted (hy_pos 1) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simp [dihPerm, deltaXY, div_eq_mul_inv] at hsh ⊢; convert hsh using 4)
+  | 2 => exact dih_formula_eq_gen (y 2) (y 0) (y 1) (y 5) (y 3) (y 4) _ (deltaXY y) shifted (hy_pos 2) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simp [dihPerm, deltaXY, div_eq_mul_inv] at hsh ⊢; convert hsh using 4)
+  | 3 => exact dih_formula_eq_gen (y 3) (y 2) (y 4) (y 0) (y 5) (y 1) _ (deltaXY y) shifted (hy_pos 3) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simp [dihPerm, deltaXY, div_eq_mul_inv] at hsh ⊢; convert hsh using 4)
+  | 4 => exact dih_formula_eq_gen (y 4) (y 0) (y 5) (y 1) (y 3) (y 2) _ (deltaXY y) shifted (hy_pos 4) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simp [dihPerm, deltaXY, div_eq_mul_inv] at hsh ⊢; convert hsh using 4)
+  | 5 => exact dih_formula_eq_gen (y 5) (y 0) (y 4) (y 2) (y 3) (y 1) _ (deltaXY y) shifted (hy_pos 5) hDpos (by ring) (by unfold deltaXY deltaX; ring) (fun _ => by simp [dihPerm, deltaXY, div_eq_mul_inv] at hsh ⊢; convert hsh using 4)
   | _ + 6 => omega
 
 private theorem lm_weight_eq (gHalf isLin : Bool) (yv : ℝ) (hlm : isLin = true → yv ≤ 2 * h0) (hlm_gt : isLin = false → 2 * h0 ≤ yv) :

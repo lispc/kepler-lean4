@@ -23,7 +23,6 @@ public import Mathlib.Analysis.SpecialFunctions.Artanh
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Nli.Core
 
@@ -48,13 +47,9 @@ theorem lkB_hasDerivAt_artanh {x : ℝ} (h1 : x < 1) (hm1 : -1 < x) :
 theorem lkB_matan_neg_eq {u : ℝ} (h0 : 0 < u) (h1 : u < 1) :
     matan (-(u ^ 2)) = Real.artanh u / u := by
   unfold matan
-  rw [if_neg (show -(u ^ 2) ≠ 0 from by
-      intro hh
-      have h2 : u ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt h0)
-      exact h2 (by rw [neg_eq_zero] at hh; exact hh)),
-    if_neg (show ¬ (-(u ^ 2) > 0) from by
-      intro hh
-      linarith [sq_nonneg u])]
+  have hne : -(u ^ 2) ≠ 0 := by linarith [sq_pos_of_pos h0]
+  have hng : ¬(-(u ^ 2) > 0) := by linarith [sq_nonneg u]
+  simp only [hne, hng, ↓reduceIte]
   rw [show -(-(u ^ 2)) = u ^ 2 from by ring]
   rw [show Real.sqrt (u ^ 2) = u from Real.sqrt_sq h0.le]
   have hum : u ∈ Set.Icc (-1) 1 := Set.mem_Icc.mpr ⟨by linarith, by linarith⟩
@@ -63,7 +58,7 @@ theorem lkB_matan_neg_eq {u : ℝ} (h0 : 0 < u) (h1 : u < 1) :
 
 /-- Value at zero: `matan 0 = 1`. -/
 theorem lkB_matan_zero : matan 0 = 1 := by
-  unfold matan; rw [if_pos rfl]
+  simp [matan]
 
 /-! ## 2. Derivative, continuity at `0`, and antitonicity of `matanDD` on `(-1, ∞)` -/
 
@@ -75,23 +70,21 @@ theorem lkB_matanDD_hasDerivAt {t : ℝ} (ht1 : -1 < t) (ht0 : t ≠ 0) :
   have h3over : HasDerivAt (fun u : ℝ => 3 / (2 * u)) (-(3 / (2 * t ^ 2))) t := by
     have h := (hasDerivAt_const t (3 : ℝ)).div
       ((hasDerivAt_id t).const_mul 2) (mul_ne_zero two_ne_zero ht0)
-    convert h using 1 <;> first | rfl |
-      ((try simp only [id_eq]); (field_simp [ht0]; ring))
-  have hcoef : HasDerivAt (fun u : ℝ => -(3 / (2 * u))) (3 / (2 * t ^ 2)) t := by
-    convert h3over.neg using 1 <;> first | rfl | ring
+    exact h.congr_deriv (by simp only [id_eq]; field_simp [ht0]; ring)
+  have hcoef : HasDerivAt (fun u : ℝ => -(3 / (2 * u))) (3 / (2 * t ^ 2)) t :=
+    h3over.neg.congr_deriv (by ring)
   have hbase : HasDerivAt (fun u : ℝ => 1 + u) 1 t := by
     simpa using (hasDerivAt_id t).const_add 1
-  have hsq : HasDerivAt (fun u : ℝ => (1 + u) ^ 2) (2 * (1 + t)) t := by
-    convert hbase.pow 2 using 1 <;> first | rfl | ring
+  have hsq : HasDerivAt (fun u : ℝ => (1 + u) ^ 2) (2 * (1 + t)) t :=
+    (hbase.pow 2).congr_deriv (by ring)
   have hden : HasDerivAt (fun u : ℝ => 2 * u * (1 + u) ^ 2)
-      (2 * (1 + t) ^ 2 + 2 * t * (2 * (1 + t))) t := by
-    convert ((hasDerivAt_id t).const_mul 2).mul hsq using 1 <;>
-      first | rfl | ((try simp only [id_eq]); ring)
+      (2 * (1 + t) ^ 2 + 2 * t * (2 * (1 + t))) t :=
+    (((hasDerivAt_id t).const_mul 2).mul hsq).congr_deriv (by simp only [id_eq]; ring)
   have hposinv : HasDerivAt (fun u : ℝ => 1 / (2 * u * (1 + u) ^ 2))
       (-1 / (2 * t ^ 2 * (1 + t) ^ 2) - 1 / (t * (1 + t) ^ 3)) t := by
     have h := (hasDerivAt_const t (1 : ℝ)).div hden
       (mul_ne_zero (mul_ne_zero two_ne_zero ht0) (pow_ne_zero 2 h1t))
-    convert h using 1 <;> first | rfl | (field_simp [ht0, h1t]; ring)
+    exact h.congr_deriv (by field_simp [ht0, h1t]; ring)
   have hform : HasDerivAt
       (fun u : ℝ => -(3 / (2 * u)) * matanD u - 1 / (2 * u * (1 + u) ^ 2))
       (15 * (1 / (1 + t) - matan t) / (8 * t ^ 3) +
@@ -148,7 +141,6 @@ theorem lkB_matan_le_rat_neg {t : ℝ} (ht1 : -1 < t) (ht0 : t < 0) :
     refine le_trans (nb12w_artanh_le_sub7 hs0.le hs1) (le_of_eq ?_)
     rw [hden, hs3, hs5, hs7]
     field_simp
-    try ring
   have hkey : 1 + (-t) / 3 + (-t) ^ 2 / 5 + (-t) ^ 3 / (7 * (1 + t))
       < (15 + 40 * t + 33 * t ^ 2) / (15 * (1 + t) ^ 3) := by
     have h1t : (0 : ℝ) < 1 + t := by linarith
@@ -365,20 +357,16 @@ theorem lkB_arctan_gt_matanDD_bound {s : ℝ} (hs : 0 < s) :
       have hx0 : (0 : ℝ) < x := by simpa [interior_Ici, Set.mem_Ioi] using hx
       have h2 : HasDerivAt (fun y : ℝ => y ^ 2) (2 * x) x := by
         simpa [pow_one, mul_comm] using hasDerivAt_pow 2 x
-      have hp : HasDerivAt (fun y : ℝ => 3 + 5 * y ^ 2) (10 * x) x := by
-        have hc := (hasDerivAt_const x (3 : ℝ)).add (h2.const_mul 5)
-        convert hc using 1 <;> first | rfl | ring
+      have hp : HasDerivAt (fun y : ℝ => 3 + 5 * y ^ 2) (10 * x) x :=
+        ((hasDerivAt_const x (3 : ℝ)).add (h2.const_mul 5)).congr_deriv (by ring)
       have hnum : HasDerivAt (fun y : ℝ => y * (3 + 5 * y ^ 2))
-          ((3 + 5 * x ^ 2) + x * (10 * x)) x := by
-        have hm := (hasDerivAt_id x).mul hp
-        convert hm using 1 <;> first | rfl | ((try simp only [id_eq]); ring)
-      have hbase : HasDerivAt (fun y : ℝ => 1 + y ^ 2) (2 * x) x := by
-        have hc := (hasDerivAt_const x (1 : ℝ)).add h2
-        convert hc using 1 <;> first | rfl | ring
+          ((3 + 5 * x ^ 2) + x * (10 * x)) x :=
+        ((hasDerivAt_id x).mul hp).congr_deriv (by simp only [id_eq]; ring)
+      have hbase : HasDerivAt (fun y : ℝ => 1 + y ^ 2) (2 * x) x :=
+        ((hasDerivAt_const x (1 : ℝ)).add h2).congr_deriv (by ring)
       have hden : HasDerivAt (fun y : ℝ => 3 * (1 + y ^ 2) ^ 2)
-          (12 * x * (1 + x ^ 2)) x := by
-        have hc := (hbase.pow 2).const_mul 3
-        convert hc using 1 <;> first | rfl | ring
+          (12 * x * (1 + x ^ 2)) x :=
+        ((hbase.pow 2).const_mul 3).congr_deriv (by ring)
       have hquot : HasDerivAt
           (fun y : ℝ => y * (3 + 5 * y ^ 2) / (3 * (1 + y ^ 2) ^ 2))
           ((((3 + 5 * x ^ 2) + x * (10 * x)) * (3 * (1 + x ^ 2) ^ 2) -
@@ -417,7 +405,7 @@ theorem lkB_matanDD_pos {t : ℝ} (ht : -1 < t) : 0 < matanDD t := by
     have hb := lkB_arctan_gt_matanDD_bound hs
     have hm : matan t = Real.arctan (Real.sqrt t) / Real.sqrt t := by
       unfold matan
-      rw [if_neg (ne_of_gt h), if_pos h]
+      simp only [ne_of_gt h, h, ↓reduceIte]
     have hstep : 3 * (1 + t) ^ 2 * matan t - (3 + 5 * t) > 0 := by
       rw [hm]
       have hpos3 : (0 : ℝ) < 3 * (1 + Real.sqrt t ^ 2) ^ 2 := by positivity

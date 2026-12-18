@@ -24,7 +24,6 @@ open Kepler.Nli.Tier1Diet.W64b5b
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 4000000
 
 /-- Negative control 1: `OP_MATAN` rejects out-of-domain input `x ≤ -3/4` (`x = -1`). -/
 theorem negctl_matan_domain_reject :

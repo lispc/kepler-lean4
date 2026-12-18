@@ -20,8 +20,6 @@ open OxI
 open Kepler.Nli.Engines.OxCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Compact 6D box leaf (0-`atan`, 0-`sqrt` — no `sig` or `sqrt` witness needed!) -/
 

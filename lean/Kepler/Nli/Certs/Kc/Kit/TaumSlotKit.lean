@@ -44,7 +44,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxHeartbeats 1200000
 
 /-! ## 0. Private helpers (TaumMonoBridge keeps its twins private) -/
 
@@ -415,6 +414,7 @@ theorem taumCombo_diffOn_y4 (a y1 y2 y3 p q y5 y6 : ℝ)
       ∧ 0 < upsX (y2 * y2) (y3 * y3) (c * c)) :
     DifferentiableOn ℝ (fun c => taum y1 y2 y3 c y5 y6 + a * dihY y1 y2 y3 c y5 y6)
       (Set.Icc p q) := by
+  let _ := hpq
   intro c hc
   obtain ⟨hdc, huc⟩ := hbox c hc
   have h := taumCombo_hasDerivAt_y4 a y1 y2 y3 c y5 y6 hy1 hy2 hy3
@@ -430,6 +430,7 @@ theorem taumCombo_diffOn_y5 (a y1 y2 y3 y4 p q y6 : ℝ)
       ∧ 0 < upsX (y1 * y1) (y3 * y3) (c * c)) :
     DifferentiableOn ℝ (fun c => taum y1 y2 y3 y4 c y6 + a * dihY y1 y2 y3 y4 c y6)
       (Set.Icc p q) := by
+  let _ := hpq
   intro c hc
   obtain ⟨hdc, huc⟩ := hbox c hc
   have h := taumCombo_hasDerivAt_y5 a y1 y2 y3 y4 c y6 hy1 hy2 hy3
@@ -445,6 +446,7 @@ theorem taumCombo_diffOn_y6 (a y1 y2 y3 y4 y5 p q : ℝ)
       ∧ 0 < upsX (y1 * y1) (y2 * y2) (c * c)) :
     DifferentiableOn ℝ (fun c => taum y1 y2 y3 y4 y5 c + a * dihY y1 y2 y3 y4 y5 c)
       (Set.Icc p q) := by
+  let _ := hpq
   intro c hc
   obtain ⟨hdc, huc⟩ := hbox c hc
   have h := taumCombo_hasDerivAt_y6 a y1 y2 y3 y4 y5 c hy1 hy2 hy3
@@ -462,6 +464,7 @@ theorem taumCombo_monoOn_y4 (a y1 y2 y3 p q y5 y6 : ℝ)
       (xrr y2 y3 c) (xrr y1 y3 y5) (xrr y1 y2 y6)) :
     MonotoneOn (fun c => taum y1 y2 y3 c y5 y6 + a * dihY y1 y2 y3 c y5 y6)
       (Set.Icc p q) := by
+  let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]
@@ -496,6 +499,7 @@ theorem taumCombo_monoOn_y5 (a y1 y2 y3 y4 p q y6 : ℝ)
       (xrr y1 y3 c) (xrr y1 y2 y6) (xrr y2 y3 y4)) :
     MonotoneOn (fun c => taum y1 y2 y3 y4 c y6 + a * dihY y1 y2 y3 y4 c y6)
       (Set.Icc p q) := by
+  let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]
@@ -530,6 +534,7 @@ theorem taumCombo_monoOn_y6 (a y1 y2 y3 y4 y5 p q : ℝ)
       (xrr y1 y2 c) (xrr y2 y3 y4) (xrr y1 y3 y5)) :
     MonotoneOn (fun c => taum y1 y2 y3 y4 y5 c + a * dihY y1 y2 y3 y4 y5 c)
       (Set.Icc p q) := by
+  let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]
@@ -564,6 +569,7 @@ theorem taumCombo_antiOn_y4 (a y1 y2 y3 p q y5 y6 : ℝ)
       (xrr y2 y3 c) (xrr y1 y3 y5) (xrr y1 y2 y6) < 0) :
     AntitoneOn (fun c => taum y1 y2 y3 c y5 y6 + a * dihY y1 y2 y3 c y5 y6)
       (Set.Icc p q) := by
+  let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]
@@ -603,6 +609,7 @@ theorem taumCombo_antiOn_y5 (a y1 y2 y3 y4 p q y6 : ℝ)
       (xrr y1 y3 c) (xrr y1 y2 y6) (xrr y2 y3 y4) < 0) :
     AntitoneOn (fun c => taum y1 y2 y3 y4 c y6 + a * dihY y1 y2 y3 y4 c y6)
       (Set.Icc p q) := by
+  let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]
@@ -642,6 +649,7 @@ theorem taumCombo_antiOn_y6 (a y1 y2 y3 y4 y5 p q : ℝ)
       (xrr y1 y2 c) (xrr y2 y3 y4) (xrr y1 y3 y5) < 0) :
     AntitoneOn (fun c => taum y1 y2 y3 y4 y5 c + a * dihY y1 y2 y3 y4 y5 c)
       (Set.Icc p q) := by
+  let _ := hpq
   intro x hx y hy hxy
   rcases hxy.eq_or_lt with heq | hlt
   · rw [heq]

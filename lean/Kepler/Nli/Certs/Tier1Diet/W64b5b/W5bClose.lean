@@ -35,7 +35,6 @@ open Kepler.Nli.Engines.FlatJet56
 open Kepler.Nli.Slim.DeltaXCorners (deltaX_pos_of_allCornersDeltaXZ)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 1. 1-DAG / 2-DAG `FlatJet56` Soundness Wrappers & Spec Helpers -/
 

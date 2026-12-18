@@ -24,8 +24,6 @@ public import Kepler.Nli.Certs.Kc.TaumMonoBridge
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 400000
-set_option maxHeartbeats 8000000
 
 namespace Kepler.Nli.Has140
 
@@ -282,6 +280,7 @@ private theorem eval_mkEulerFlat6 (p : StripParams) :
   rw [hsplit]
   exact foldI_append evalLpFunI _ _ [] _ _ h24 hft
 
+set_option maxHeartbeats 800000 in
 private theorem eval_mkMainFlat6 (p : StripParams) (sq0 sq1 sq2 sq3 : CQR) :
     ∃ ff fs, FoldI evalLpFunI (mkMainDagFlat6 p sq0 sq1 sq2 sq3) [] = some (ff :: fs) ∧
       ∀ x : Fin 6 → ℝ, 0 < x 0 → 0 < x 1 → 0 < x 2 →
@@ -535,7 +534,11 @@ theorem checkTreeRec_sound (p : StripParams) (sm : SymMode) (t : CoverTree3D)
       dsimp only at hcert
       cases hv : boxValidB (cBox3To6 b).lo (cBox3To6 b).hi
       · rw [hv] at hcert; cases hcert
-      · rw [hv] at hcert; dsimp only at hcert
+      · rw [hv] at hcert
+        change (match sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkEulerDagFlat6 p) with
+          | some root => Bool.casesOn (sSlackOk56 (mkSBox56 (cBox3To6 b)) root)
+              (sCheckQuadCert56 (mkSBox56 (cBox3To6 b)) root) true
+          | none => false) = true at hcert
         cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkEulerDagFlat6 p) with
         | none => rw [hr] at hcert; cases hcert
         | some r =>
@@ -556,7 +559,11 @@ theorem checkTreeRec_sound (p : StripParams) (sm : SymMode) (t : CoverTree3D)
       dsimp only at hcert
       cases hv : boxValidB (cBox3To6 b).lo (cBox3To6 b).hi
       · rw [hv] at hcert; cases hcert
-      · rw [hv] at hcert; dsimp only at hcert
+      · rw [hv] at hcert
+        change (match sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
+          | some root => Bool.casesOn (sSlackOk56 (mkSBox56 (cBox3To6 b)) root)
+              (sCheckQuadCert56 (mkSBox56 (cBox3To6 b)) root) true
+          | none => false) = true at hcert
         cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
         | none => rw [hr] at hcert; cases hcert
         | some r =>
@@ -577,7 +584,10 @@ theorem checkTreeRec_sound (p : StripParams) (sm : SymMode) (t : CoverTree3D)
       dsimp only at hcert
       cases hv : boxValidB (cBox3To6 b).lo (cBox3To6 b).hi
       · rw [hv] at hcert; cases hcert
-      · rw [hv] at hcert; dsimp only at hcert
+      · rw [hv] at hcert
+        change (match sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
+          | some root => sCheckDualChol56 (mkSBox56 (cBox3To6 b)) root (vec6Nat l0 l1 l2 0 0 0)
+          | none => false) = true at hcert
         cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
         | none => rw [hr] at hcert; cases hcert
         | some r =>

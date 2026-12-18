@@ -20,8 +20,6 @@ open Kepler.Nli.Engines.LpCompact (wpOfBox)
 open Kepler.Nli.Tier1Diet.W64b5b (mkMatanCert pEvalRootMatan MatanTree checkMatanTree)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 4000000
 
 /-- Parametric 3D `OP_MATAN` DAG for
 `gamma3fXDivSqrtdelta (if m4 then 1 else 0) (if m5 then 1 else 0) 1 (2,2,2,y4^2,y5^2,y6^2)

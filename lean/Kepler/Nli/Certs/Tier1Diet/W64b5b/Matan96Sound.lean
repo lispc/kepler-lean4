@@ -20,8 +20,6 @@ open Kepler.Nli.Engines.OxCompact.PJet96 (InBox JetEncl96 pqiMem_eq_zero_of_pqiZ
 open Kepler.Nli.Engines.OxCompact.SymK2K
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 200000
 
 private theorem m96_pS_pos_R : (0 : ℝ) < (pS : ℝ) := ms_pS_pos_R
 
@@ -229,7 +227,7 @@ private theorem si96Mem_atanPoly96 (k m : Nat) {X : SI96} {x : ℝ} (hx : si96Me
       · refine le_trans (le_of_eq h1.symm) (div_le_div_of_nonneg_right hceil hpS.le)
     have hsub := si96Mem_sub hcoef (si96Mem_mul hx (ih (k + 1)))
     have hR : atanPolyR k (m + 1) x = 1 / (2 * (k : ℝ) + 1) - x * atanPolyR (k + 1) m x := by
-      rw [atanPolyR.eq_2]; push_cast; ring
+      rw [atanPolyR.eq_2]; ring
     rw [hR]; exact hsub
 
 private theorem s96_series_step_terms {plo phi : Nat} {k : Nat} {vr : ℝ}
@@ -348,36 +346,38 @@ private theorem matanPosSeries96_inv (x : Nat) :
         (e2h.add (ceilDivNat (phi.mul ((k.add 2).mul k.succ)) ((Nat.mul 2 k).add 5)))
         o2l o2h (by simp [hk1]) hplo' hphi'
       dsimp only at hih ⊢
+      have hk0_ne1 : k % 2 ≠ 1 := by omega
       refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_pos hk0]
+      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk0, ↓reduceIte]
         have := hih.1.1; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_pos hk0]
+      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk0, ↓reduceIte]
         have := hih.1.2; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk0_ne1, ↓reduceIte]
         linarith [hih.2.1.1]
-      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk0_ne1, ↓reduceIte]
         linarith [hih.2.1.2]
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk0_ne1, ↓reduceIte]
         linarith [hih.2.2.1.1]
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk0_ne1, ↓reduceIte]
         linarith [hih.2.2.1.2]
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_pos hk0]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk0, ↓reduceIte]
         have := hih.2.2.2.1.1; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_pos hk0]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk0, ↓reduceIte]
         have := hih.2.2.2.1.2; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_pos hk0]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk0, ↓reduceIte]
         have := hih.2.2.2.2.1.1; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_pos hk0]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk0, ↓reduceIte]
         have := hih.2.2.2.2.1.2; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk0_ne1, ↓reduceIte]
         linarith [hih.2.2.2.2.2.1.1]
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk0_ne1, ↓reduceIte]
         linarith [hih.2.2.2.2.2.1.2]
       · rw [show k + (r + 1) = k + 1 + r by omega]; exact hih.2.2.2.2.2.2
     | false =>
       have hk1 : k % 2 = 1 := by
         have hne : k % 2 ≠ 0 := fun hc => Bool.false_ne_true (heven.mpr hc)
         omega
+      have hk1_ne0 : k % 2 ≠ 0 := by omega
       have hk1' : (k + 1) % 2 = 0 := by omega
       have hih := ih (k + 1) true (floor96 (plo.mul x)) (ceil96 (phi.mul x))
         e0l e0h
@@ -389,29 +389,29 @@ private theorem matanPosSeries96_inv (x : Nat) :
         (by simp [hk1']) hplo' hphi'
       dsimp only at hih ⊢
       refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk1_ne0, ↓reduceIte]
         linarith [hih.1.1]
-      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 0 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk1_ne0, ↓reduceIte]
         linarith [hih.1.2]
-      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_pos hk1]
+      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk1, ↓reduceIte]
         have := hih.2.1.1; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0), if_pos hk1]
+      · rw [hsplit (fun n => if n % 2 = 1 then xr ^ n / (2 * n + 1 : ℝ) else 0)]; simp only [hk1, ↓reduceIte]
         have := hih.2.1.2; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_pos hk1]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk1, ↓reduceIte]
         have := hih.2.2.1.1; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_pos hk1]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk1, ↓reduceIte]
         have := hih.2.2.1.2; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk1_ne0, ↓reduceIte]
         linarith [hih.2.2.2.1.1]
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 1) * xr ^ n / (2 * n + 3 : ℝ) else 0)]; simp only [hk1_ne0, ↓reduceIte]
         linarith [hih.2.2.2.1.2]
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk1_ne0, ↓reduceIte]
         linarith [hih.2.2.2.2.1.1]
-      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_neg (by omega)]
+      · rw [hsplit (fun n => if n % 2 = 0 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk1_ne0, ↓reduceIte]
         linarith [hih.2.2.2.2.1.2]
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_pos hk1]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk1, ↓reduceIte]
         have := hih.2.2.2.2.2.1.1; rw [hadd_div] at this; linarith
-      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0), if_pos hk1]
+      · rw [hsplit (fun n => if n % 2 = 1 then ((n : ℝ) + 2) * ((n : ℝ) + 1) * xr ^ n / (2 * n + 5 : ℝ) else 0)]; simp only [hk1, ↓reduceIte]
         have := hih.2.2.2.2.2.1.2; rw [hadd_div] at this; linarith
       · rw [show k + (r + 1) = k + 1 + r by omega]; exact hih.2.2.2.2.2.2
 
@@ -469,6 +469,7 @@ private theorem sMatanPt96Large_sound {mag slo shi ulo uhi : Nat} {F Fp Fpp : SI
     (hat_hi : Real.arctan (Real.sqrt ((mag : ℝ) / pS)) ≤ 16 * Real.arctan ((uhi : ℝ) / pS)) :
     let xr : ℝ := (mag : ℝ) / pS
     (-3 / 4 : ℝ) < xr ∧ si96Mem F (matan xr) ∧ si96Mem Fp (matanD xr) ∧ si96Mem Fpp (matanDD xr) := by
+  let _ := hulo_pos
   have hpS := m96_pS_pos_R
   have haddN : ∀ a b : Nat, a.add b = a + b := fun _ _ => rfl
   have hmulN : ∀ a b : Nat, a.mul b = a * b := fun _ _ => rfl
@@ -799,8 +800,10 @@ private theorem sMatanPt96_sound {isNeg : Bool} {mag : Nat} {F Fp Fpp : SI96}
           have hS0 : (∑ k ∈ Finset.range (40 + 1), (-1 : ℝ) ^ k * ((mag : ℝ) / pS) ^ k / (2 * (k : ℕ) + 1 : ℝ)) = se0 - so0 := by
             rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun j _ => ?_
             rcases Nat.mod_two_eq_zero_or_one j with hj | hj
-            · rw [if_pos hj, if_neg (by omega), sub_zero, show j = 2 * (j / 2) by omega, pow_mul]; norm_num
-            · rw [if_neg (by omega), if_pos hj, zero_sub, show j = 2 * (j / 2) + 1 by omega, pow_succ, pow_mul]; norm_num; ring
+            · have hj1 : j % 2 ≠ 1 := by omega
+              rw [ite_eq_left hj, ite_eq_right hj1, sub_zero, show j = 2 * (j / 2) by omega, pow_mul]; norm_num
+            · have hj0 : j % 2 ≠ 0 := by omega
+              rw [ite_eq_right hj0, ite_eq_left hj, zero_sub, show j = 2 * (j / 2) + 1 by omega, pow_succ, pow_mul]; norm_num; ring
           have ht0 : ((mag : ℝ) / pS) ^ 41 / 83 ≤ (ceilDivNat res.2.2.2 83 : ℝ) / pS := by
             have hc := div_le_div_of_nonneg_right (div_le_ceilDivNat res.2.2.2 83 (by decide)) hpS.le
             have hc2 : (res.2.2.2 : ℝ) / pS / 83 ≤ (ceilDivNat res.2.2.2 83 : ℝ) / pS := by
@@ -815,8 +818,10 @@ private theorem sMatanPt96_sound {isNeg : Bool} {mag : Nat} {F Fp Fpp : SI96}
           have hS1 : (∑ k ∈ Finset.range (40 + 1), (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * ((mag : ℝ) / pS) ^ k / (2 * (k : ℕ) + 3 : ℝ)) = se1 - so1 := by
             rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun j _ => ?_
             rcases Nat.mod_two_eq_zero_or_one j with hj | hj
-            · rw [if_neg (by omega), if_pos hj, zero_sub, show j = 2 * (j / 2) by omega, pow_succ, pow_mul]; norm_num; ring
-            · rw [if_pos hj, if_neg (by omega), sub_zero, show j = 2 * (j / 2) + 1 by omega, show 2 * (j / 2) + 1 + 1 = 2 * (j / 2 + 1) by omega, pow_mul]; norm_num
+            · have hj1 : j % 2 ≠ 1 := by omega
+              rw [ite_eq_right hj1, ite_eq_left hj, zero_sub, show j = 2 * (j / 2) by omega, pow_succ, pow_mul]; norm_num; ring
+            · have hj0 : j % 2 ≠ 0 := by omega
+              rw [ite_eq_left hj, ite_eq_right hj0, sub_zero, show j = 2 * (j / 2) + 1 by omega, show 2 * (j / 2) + 1 + 1 = 2 * (j / 2 + 1) by omega, pow_mul]; norm_num
           have ht1 : (42 : ℝ) * ((mag : ℝ) / pS) ^ 41 / 85 ≤ (ceilDivNat (res.2.2.2.mul 42) 85 : ℝ) / pS := by
             have hc := div_le_div_of_nonneg_right (div_le_ceilDivNat (res.2.2.2.mul 42) 85 (by decide)) hpS.le
             have hc2 : (42 : ℝ) * (((res.2.2.2 : ℝ) / pS) / 85) ≤ (ceilDivNat (res.2.2.2.mul 42) 85 : ℝ) / pS := by
@@ -833,8 +838,10 @@ private theorem sMatanPt96_sound {isNeg : Bool} {mag : Nat} {F Fp Fpp : SI96}
           have hS2 : (∑ k ∈ Finset.range (40 + 1), (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((mag : ℝ) / pS) ^ k / (2 * (k : ℕ) + 5 : ℝ)) = se2 - so2 := by
             rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun j _ => ?_
             rcases Nat.mod_two_eq_zero_or_one j with hj | hj
-            · rw [if_pos hj, if_neg (by omega), sub_zero, show j = 2 * (j / 2) by omega, pow_mul]; norm_num
-            · rw [if_neg (by omega), if_pos hj, zero_sub, show j = 2 * (j / 2) + 1 by omega, pow_succ, pow_mul]; norm_num; ring
+            · have hj1 : j % 2 ≠ 1 := by omega
+              rw [ite_eq_left hj, ite_eq_right hj1, sub_zero, show j = 2 * (j / 2) by omega, pow_mul]; norm_num
+            · have hj0 : j % 2 ≠ 0 := by omega
+              rw [ite_eq_right hj0, ite_eq_left hj, zero_sub, show j = 2 * (j / 2) + 1 by omega, pow_succ, pow_mul]; norm_num; ring
           have ht2 : (43 : ℝ) * 42 * ((mag : ℝ) / pS) ^ 41 / 87 ≤ (ceilDivNat (res.2.2.2.mul 1806) 87 : ℝ) / pS := by
             have hc := div_le_div_of_nonneg_right (div_le_ceilDivNat (res.2.2.2.mul 1806) 87 (by decide)) hpS.le
             have hc2 : (1806 : ℝ) * (((res.2.2.2 : ℝ) / pS) / 87) ≤ (ceilDivNat (res.2.2.2.mul 1806) 87 : ℝ) / pS := by

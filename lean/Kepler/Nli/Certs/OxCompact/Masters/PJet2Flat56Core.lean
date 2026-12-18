@@ -28,8 +28,6 @@ open Kepler.Nli.Engines.LpCompact (SI siNeg siDbl wAbs siInflate siAdd siSub siM
   siOne56 pSNat56 natCeilShift56 natCeilShift57)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Exact `2^-56` `SI` Constants -/
 

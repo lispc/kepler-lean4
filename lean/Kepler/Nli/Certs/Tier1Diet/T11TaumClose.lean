@@ -23,8 +23,6 @@ public import Kepler.Text.Local.Scs.AppendixConcl
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Nli.Tier1Diet.T11TaumClose
 
@@ -133,8 +131,13 @@ theorem mainEstimate_6762190381_proved : mainEstimate_6762190381 := by
       deltaY y1 a b y4 2 2 < 200 ∨ taum y1 a b y4 2 2 > 0 := by
     intro a b ha hb hab
     have hmem : (tBox L2T11_6762.box_MainCert).mem (vec6 y1 a b y4 2 2) := fun i => by
-      fin_cases i <;>
-        (dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num at h4l h4h ⊢; try (constructor <;> linarith))
+      fin_cases i
+      · dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num; exact ⟨h1l, h1h⟩
+      · dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num; exact ha
+      · dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num; exact hb
+      · dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num at h4l h4h ⊢; constructor <;> linarith
+      · dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num
+      · dsimp [L2T11_6762.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num
     have hsym : ∀ p ∈ ([(1, 2)] : List (Fin 6 × Fin 6)), vec6 y1 a b y4 2 2 p.1 ≤ vec6 y1 a b y4 2 2 p.2 := by
       intro p hp; simp at hp; subst hp; simpa [vec6] using hab
     have hres := hmain (vec6 y1 a b y4 2 2) hmem hsym trivial
@@ -268,8 +271,13 @@ theorem mainEstimate_2468307358_proved : mainEstimate_2468307358 := by
       nlinarith)
     t2468_sigs_ok L2T11_2468.cert_MainCert
   have hmem : (tBox L2T11_2468.box_MainCert).mem (vec6 y1 y2 y3 y4 y5 y6) := fun i => by
-    fin_cases i <;>
-      (dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num [h0] at h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h ⊢; try (constructor <;> linarith))
+    fin_cases i
+    · dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num [h0] at h1l h1h ⊢; exact ⟨h1l, h1h⟩
+    · dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num [h0] at h2l h2h ⊢; exact ⟨h2l, h2h⟩
+    · dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num [h0] at h3l h3h ⊢; exact ⟨h3l, h3h⟩
+    · dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num at h4l h4h ⊢; exact ⟨h4l, h4h⟩
+    · dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num at h5l h5h ⊢; constructor <;> linarith
+    · dsimp [L2T11_2468.box_MainCert, tBox, vec6]; simp only [qrToQ_def]; norm_num at h6l h6h ⊢; constructor <;> linarith
   have hpos := hmain (vec6 y1 y2 y3 y4 y5 y6) hmem (by simp) trivial
   have hq0 : (qrToQ ⟨(0 : Int), 0⟩ : ℝ) = 0 := by
     simp only [qrToQ_def]; norm_num [qrToQ_def]

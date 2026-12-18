@@ -20,7 +20,6 @@ public import Kepler.Nli.Engines.LpCompact.FlatCore
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Nli.Has140.Core
 

@@ -21,8 +21,6 @@ open Kepler.Text
 open Kepler.Nli.Engines.OxCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 4000000
 
 /-! ## 1. Real semantics of `RatQ` -/
 
@@ -115,7 +113,7 @@ theorem RatQ.div_toR (a b : RatQ) (hb : b.toR ≠ 0) : (a.div b).toR = a.toR / b
   have hbn : b.n ≠ 0 := by
     intro h0; apply hb; unfold RatQ.toR; simp [h0]
   unfold RatQ.div
-  rw [if_neg hbn]
+  rw [ite_eq_right hbn]
   have ha : (a.d : ℝ) + 1 ≠ 0 := by positivity
   have hbd : (b.d : ℝ) + 1 ≠ 0 := by positivity
   have hna_pos : 0 < b.n.natAbs := Int.natAbs_pos.mpr hbn
@@ -678,13 +676,13 @@ private theorem szToR_flip (s : SZ) : szToR s.flip = -szToR s := by
   cases s <;> simp [SZ.flip, szToR]
 
 private theorem szToR_add (a b : SZ) : szToR (a.add b) = szToR a + szToR b := by
-  cases a <;> cases b <;> (simp [SZ.add, szToR]; try ring)
+  cases a <;> cases b <;> simp [SZ.add, szToR]
   · rename_i x y
     cases h : Nat.ble x y <;> dsimp only
     · have hlt : y ≤ x := Nat.le_of_not_lt fun hc => by
         have hb : Nat.ble x y = true := Nat.ble_eq.mpr hc.le
         rw [hb] at h; cases h
-      simp [Nat.cast_sub hlt]; try ring
+      simp [Nat.cast_sub hlt]; ring
     · have hle : x ≤ y := Nat.ble_eq.mp h
       change szToR (SZ.negOfNat (y - x)) = ↑x - ↑y
       rw [szToR_negOfNat, Nat.cast_sub hle]; ring
@@ -694,19 +692,20 @@ private theorem szToR_add (a b : SZ) : szToR (a.add b) = szToR a + szToR b := by
         have hb : Nat.ble y x = true := Nat.ble_eq.mpr hc.le
         rw [hb] at h; cases h
       change szToR (SZ.pos (y - x)) = -↑x + ↑y
-      simp [szToR, Nat.cast_sub hlt]; try ring
+      simp [szToR, Nat.cast_sub hlt]; ring
     · have hle : y ≤ x := Nat.ble_eq.mp h
       change szToR (SZ.negOfNat (x - y)) = -↑x + ↑y
       rw [szToR_negOfNat, Nat.cast_sub hle]; ring
+  · ring
 
 private theorem szToR_sub (a b : SZ) : szToR (a.sub b) = szToR a - szToR b := by
   simp [SZ.sub, szToR_add, szToR_flip, sub_eq_add_neg]
 
 private theorem szToR_mul (a b : SZ) : szToR (a.mul b) = szToR a * szToR b := by
-  cases a <;> cases b <;> (simp [SZ.mul, szToR]; try ring)
+  cases a <;> cases b <;> simp [SZ.mul, szToR]
 
 private theorem szToR_mulPosNat (k : Nat) (a : SZ) : szToR (a.mulPosNat k) = (k : ℝ) * szToR a := by
-  cases a <;> (simp [SZ.mulPosNat, szToR]; try ring)
+  cases a <;> simp [SZ.mulPosNat, szToR]
 
 private theorem sz_posB_sound {s : SZ} (h : s.posB = true) : 0 < szToR s := by
   cases s with
@@ -814,7 +813,7 @@ private theorem nratToR_ofQR (q : QR) : nratToR (NRat.ofQR q) = (qrVal q : ℝ) 
     simp [Int.negSucc_eq]; ring
 
 private theorem nratWf_flip {a : NRat} (hw : nratWf a) : nratWf a.flip := by
-  cases a <;> simpa [NRat.flip, nratWf] using hw
+  cases a <;> simp [NRat.flip, nratWf] <;> exact hw
 
 private theorem nratToR_flip (a : NRat) : nratToR a.flip = -nratToR a := by
   cases a <;> simp [NRat.flip, nratToR, neg_div]
@@ -894,7 +893,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
       have hdb : (db : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hb.2)
       dsimp only [NRat.add]
       cases heq : Nat.beq da db
-      · simp [nratToR]; field_simp [hda, hdb]; try ring
+      · simp [nratToR]; field_simp [hda, hdb]
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd; simp [nratToR]; ring
     | neg nb db =>
@@ -909,7 +908,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
             (Nat.lt_of_not_le (fun hc => by have hb : Nat.ble (na * db) (nb * da) = true := Nat.ble_eq.mpr hc; change (na * db).ble (nb * da) = false at h; rw [hb] at h; cases h)).le
           have hsub : ((na * db - nb * da : Nat) : ℝ) = (na : ℝ) * (db : ℝ) - (nb : ℝ) * (da : ℝ) := by
             rw [Nat.cast_sub hlt]; push_cast; ring
-          simp only [nratToR, hmul, hsub_eq]; rw [hsub]; push_cast; field_simp [hda, hdb]; try ring
+          simp only [nratToR, hmul, hsub_eq]; rw [hsub]; push_cast; field_simp [hda, hdb]; ring
         · have hle : na * db ≤ nb * da := Nat.ble_eq.mp h
           cases hsub : (nb.mul da).sub (na.mul db) with
           | zero =>
@@ -922,7 +921,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
             have hsubR : ((m + 1 : Nat) : ℝ) = (nb : ℝ) * (da : ℝ) - (na : ℝ) * (db : ℝ) := by
               have hsub' : nb * da - na * db = m + 1 := hsub
               rw [← hsub', Nat.cast_sub hle]; push_cast; ring
-            simp only [nratToR, hmul]; rw [hsubR]; push_cast; field_simp [hda, hdb]; try ring
+            simp only [nratToR, hmul]; rw [hsubR]; push_cast; field_simp [hda, hdb]; ring
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd
         cases h : Nat.ble na nb
@@ -941,7 +940,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
             have hsubR : ((m + 1 : Nat) : ℝ) = (nb : ℝ) - (na : ℝ) := by
               have hsub' : nb - na = m + 1 := hsub
               rw [← hsub', Nat.cast_sub hle]
-            simp only [nratToR]; rw [hsubR]; try ring
+            simp only [nratToR]; rw [hsubR]; ring
   | neg na da =>
     have hda : (da : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt ha.2)
     cases b with
@@ -950,7 +949,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
       have hdb : (db : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hb.2)
       dsimp only [NRat.add]
       cases heq : Nat.beq da db
-      · simp [nratToR]; field_simp [hda, hdb]; try ring
+      · simp [nratToR]; field_simp [hda, hdb]; ring
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd; simp [nratToR]; ring
     | pos nb db =>
@@ -965,7 +964,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
             (Nat.lt_of_not_le (fun hc => by have hb : Nat.ble (nb * da) (na * db) = true := Nat.ble_eq.mpr hc; change (nb * da).ble (na * db) = false at h; rw [hb] at h; cases h)).le
           have hsub : ((nb * da - na * db : Nat) : ℝ) = (nb : ℝ) * (da : ℝ) - (na : ℝ) * (db : ℝ) := by
             rw [Nat.cast_sub hlt]; push_cast; ring
-          simp only [nratToR, hmul, hsub_eq]; rw [hsub]; push_cast; field_simp [hda, hdb]; try ring
+          simp only [nratToR, hmul, hsub_eq]; rw [hsub]; push_cast; field_simp [hda, hdb]; ring
         · have hle : nb * da ≤ na * db := Nat.ble_eq.mp h
           cases hsub : (na.mul db).sub (nb.mul da) with
           | zero =>
@@ -978,7 +977,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
             have hsubR : ((m + 1 : Nat) : ℝ) = (na : ℝ) * (db : ℝ) - (nb : ℝ) * (da : ℝ) := by
               have hsub' : na * db - nb * da = m + 1 := hsub
               rw [← hsub', Nat.cast_sub hle]; push_cast; ring
-            simp only [nratToR, hmul]; rw [hsubR]; push_cast; field_simp [hda, hdb]; try ring
+            simp only [nratToR, hmul]; rw [hsubR]; push_cast; field_simp [hda, hdb]; ring
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd
         cases h : Nat.ble nb na
@@ -997,7 +996,7 @@ private theorem nratToR_add {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
             have hsubR : ((m + 1 : Nat) : ℝ) = (na : ℝ) - (nb : ℝ) := by
               have hsub' : na - nb = m + 1 := hsub
               rw [← hsub', Nat.cast_sub hle]
-            simp only [nratToR]; rw [hsubR]; try ring
+            simp only [nratToR]; rw [hsubR]; ring
 
 private theorem nratWf_sub {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
     nratWf (a.sub b) :=
@@ -1009,16 +1008,14 @@ private theorem nratToR_sub {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
 
 private theorem nratWf_mul {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
     nratWf (a.mul b) := by
-  cases a <;> cases b <;> try trivial
-  all_goals exact ⟨Nat.mul_pos ha.1 hb.1, Nat.mul_pos ha.2 hb.2⟩
+  cases a <;> cases b <;> first | trivial | exact ⟨Nat.mul_pos ha.1 hb.1, Nat.mul_pos ha.2 hb.2⟩
 
 private theorem nratToR_mul (a b : NRat) : nratToR (a.mul b) = nratToR a * nratToR b := by
   cases a <;> cases b <;> simp [NRat.mul, nratToR] <;> ring
 
 private theorem nratWf_div {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
     nratWf (a.div b) := by
-  cases a <;> cases b <;> try trivial
-  all_goals exact ⟨Nat.mul_pos ha.1 hb.2, Nat.mul_pos ha.2 hb.1⟩
+  cases a <;> cases b <;> first | trivial | exact ⟨Nat.mul_pos ha.1 hb.2, Nat.mul_pos ha.2 hb.1⟩
 
 private theorem nratToR_div {a b : NRat} (ha : nratWf a) (hb : nratWf b) (hbne : nratToR b ≠ 0) :
     nratToR (a.div b) = nratToR a / nratToR b := by
@@ -1031,7 +1028,7 @@ private theorem nratToR_div {a b : NRat} (ha : nratWf a) (hb : nratWf b) (hbne :
     | zero => simp [NRat.div, nratToR]
     | pos na da | neg na da =>
       have hda : (da : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt ha.2)
-      simp [NRat.div, nratToR]; field_simp [hda, hnb, hdb]; try ring
+      simp [NRat.div, nratToR]; field_simp [hda, hnb, hdb]
 
 private theorem nratLeB_sound {a b : NRat} (ha : nratWf a) (hb : nratWf b)
     (h : a.leB b = true) : nratToR a ≤ nratToR b := by
@@ -1173,14 +1170,14 @@ private theorem common2Z_sound {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
       have hdb : (db : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hb.2)
       dsimp only [common2Z]
       cases heq : Nat.beq da db
-      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb]; try ring)
+      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb])
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd; exact ⟨ha.2, by simp [szToR, nratToR], by simp [szToR, nratToR]⟩
     | neg nb db =>
       have hdb : (db : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hb.2)
       dsimp only [common2Z]
       cases heq : Nat.beq da db
-      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb]; try ring)
+      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb])
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd; exact ⟨ha.2, by simp [szToR, nratToR], by simp [szToR, nratToR]⟩
   | neg na da =>
@@ -1191,14 +1188,14 @@ private theorem common2Z_sound {a b : NRat} (ha : nratWf a) (hb : nratWf b) :
       have hdb : (db : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hb.2)
       dsimp only [common2Z]
       cases heq : Nat.beq da db
-      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb]; try ring)
+      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb])
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd; exact ⟨ha.2, by simp [szToR, nratToR], by simp [szToR, nratToR]⟩
     | neg nb db =>
       have hdb : (db : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hb.2)
       dsimp only [common2Z]
       cases heq : Nat.beq da db
-      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb]; try ring)
+      · refine ⟨Nat.mul_pos ha.2 hb.2, ?_, ?_⟩ <;> (simp [szToR, nratToR]; field_simp [hda, hdb])
       · have hdd : da = db := Nat.eq_of_beq_eq_true heq
         subst hdd; exact ⟨ha.2, by simp [szToR, nratToR], by simp [szToR, nratToR]⟩
 
@@ -1259,14 +1256,14 @@ private theorem common6Z_sound {a0 a1 a2 a3 a4 a5 : NRat}
       refine ⟨Nat.mul_pos hd03 hd45, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         (simp only [szToR_mulPosNat, hmul];
          first | rw [← ha0] | rw [← ha1] | rw [← ha2] | rw [← ha3] | rw [← ha4] | rw [← ha5];
-         field_simp [hd01R, hd23R, hd45R]; try ring)
+         field_simp [hd01R, hd23R, hd45R])
     · dsimp only
       have hdd : d01 * d23 = d45 := Nat.eq_of_beq_eq_true heq2
       subst hdd
       refine ⟨hd03, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         (simp only [szToR_mulPosNat, hmul];
          first | rw [← ha0] | rw [← ha1] | rw [← ha2] | rw [← ha3] | rw [← ha4] | rw [← ha5];
-         push_cast; field_simp [hd01R, hd23R]; try ring)
+         push_cast; field_simp [hd01R, hd23R])
   · dsimp only
     have hdd1 : d01 = d23 := Nat.eq_of_beq_eq_true heq1
     subst hdd1
@@ -1275,7 +1272,7 @@ private theorem common6Z_sound {a0 a1 a2 a3 a4 a5 : NRat}
       refine ⟨Nat.mul_pos hd01 hd45, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         (simp only [szToR_mulPosNat, hmul];
          first | rw [← ha0] | rw [← ha1] | rw [← ha2] | rw [← ha3] | rw [← ha4] | rw [← ha5];
-         field_simp [hd01R, hd45R]; try ring)
+         field_simp [hd01R, hd45R])
     · dsimp only
       have hdd2 : d01 = d45 := Nat.eq_of_beq_eq_true heq2
       subst hdd2
@@ -1474,7 +1471,7 @@ private theorem row5_scale_eq (a0 a1 a2 a3 a4 a5 c0 c1 c2 c3 c4 c5 d0 d4 r0 r1 t
     a0 * d4 ^ 5 + a1 * d4 ^ 4 * (r0 + r1 * t) + a2 * d4 ^ 3 * (r0 + r1 * t) ^ 2 +
       a3 * d4 ^ 2 * (r0 + r1 * t) ^ 3 + a4 * d4 * (r0 + r1 * t) ^ 4 + a5 * (r0 + r1 * t) ^ 5 =
       d0 * d4 ^ 5 * (c0 + c1 * u + c2 * u ^ 2 + c3 * u ^ 3 + c4 * u ^ 4 + c5 * u ^ 5) := by
-  rw [← ha0, ← ha1, ← ha2, ← ha3, ← ha4, ← ha5, hu]; field_simp; try ring
+  rw [← ha0, ← ha1, ← ha2, ← ha3, ← ha4, ← ha5, hu]; field_simp
 
 private theorem row3_scale_eq (a0 a1 a2 a3 c0 c1 c2 c3 d0 d4 r0 r1 t u : ℝ)
     (hd0 : d0 ≠ 0) (hd4 : d4 ≠ 0)
@@ -1482,7 +1479,7 @@ private theorem row3_scale_eq (a0 a1 a2 a3 c0 c1 c2 c3 d0 d4 r0 r1 t u : ℝ)
     (hu : u = (r0 + r1 * t) / d4) :
     a0 * d4 ^ 3 + a1 * d4 ^ 2 * (r0 + r1 * t) + a2 * d4 * (r0 + r1 * t) ^ 2 + a3 * (r0 + r1 * t) ^ 3 =
       d0 * d4 ^ 3 * (c0 + c1 * u + c2 * u ^ 2 + c3 * u ^ 3) := by
-  rw [← ha0, ← ha1, ← ha2, ← ha3, hu]; field_simp; try ring
+  rw [← ha0, ← ha1, ← ha2, ← ha3, hu]; field_simp
 
 private theorem lin_scale_eq (r0 r1 d t u : ℝ) (hd : d ≠ 0) (hu : u = (r0 + r1 * t) / d) :
     r0 + r1 * t = d * u := by
@@ -1647,6 +1644,7 @@ private theorem checkCornerK_sound {s t : NRat} (hs : nratWf s) (ht : nratWf t)
     0 < nratToR s * evalPoly2D pLo y1 y4 + nratToR t * evalPoly2D pHi y1 y4
         + (if hasBump then bump (y1 / 2) - bump (y4 / 2) else 0)
         + nratToR rA * y1 + nratToR rBb * nratToR wsum + nratToR rC := by
+  let _ := hst
   unfold checkCornerK at h
   dsimp only at h
   cases hm : (NRat.eqB (NRat.ofQR pLo.m1) (NRat.ofQR pHi.m1) &&
@@ -1779,7 +1777,7 @@ private theorem checkCornerK_sound {s t : NRat} (hs : nratWf s) (ht : nratWf t)
         (d5r : ℝ) (d4 : ℝ) (szToR r40) (szToR r41) t4 (y4 - (qrVal pLo.m4 : ℝ))
         hd5rpos.ne' hd4pos.ne' ha50 (by simp [szToR]) (by simp [szToR]) (by simp [szToR]) (by simp [szToR]) (by simp [szToR]) hu4
       have hU := lin_scale_eq (szToR r10) (szToR r11) (d1 : ℝ) t1 (y1 - (qrVal pLo.m1 : ℝ)) hd1pos.ne' hu1
-      simp only [mul_zero, zero_mul, add_zero] at hrow1 hrow2 hrow3 hrow4 hrow5
+      simp only [zero_mul, add_zero] at hrow1 hrow2 hrow3 hrow4 hrow5
       rw [hrow0, hrow1, hrow2, hrow3, hrow4, hrow5, hU] at hp
       have heq_main := poly5_scale_eq
         (nratToR cp.c00) (nratToR cp.c01) (nratToR cp.c02) (nratToR cp.c03) (nratToR cp.c04) (nratToR cp.c05)
@@ -1852,7 +1850,7 @@ private theorem checkCornerK_sound {s t : NRat} (hs : nratWf s) (ht : nratWf t)
         (d3r : ℝ) (d4 : ℝ) (szToR r40) (szToR r41) t4 (y4 - (qrVal pLo.m4 : ℝ))
         hd3rpos.ne' hd4pos.ne' ha30 (by simp [szToR]) (by simp [szToR]) (by simp [szToR]) hu4
       have hU := lin_scale_eq (szToR r10) (szToR r11) (d1 : ℝ) t1 (y1 - (qrVal pLo.m1 : ℝ)) hd1pos.ne' hu1
-      simp only [mul_zero, zero_mul, add_zero] at hrow1 hrow2 hrow3
+      simp only [zero_mul, add_zero] at hrow1 hrow2 hrow3
       rw [hrow0, hrow1, hrow2, hrow3, hU] at hp
       have heq_main := poly3_scale_eq
         (nratToR cp.c00) (nratToR cp.c01) (nratToR cp.c02) (nratToR cp.c03)

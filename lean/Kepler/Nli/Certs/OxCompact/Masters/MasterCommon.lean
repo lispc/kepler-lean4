@@ -27,8 +27,6 @@ open Kepler.Text
 open Kepler.Nli.Engines.OxCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-- Compatibility alias: `(qrToQ q : ℝ) = (q.n : ℝ) / ((q.d : ℝ) + 1)`. -/
 theorem qrToQ_eq_div (q : OxI.QR) :

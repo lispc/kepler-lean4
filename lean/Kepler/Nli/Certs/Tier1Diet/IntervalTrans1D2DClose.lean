@@ -25,7 +25,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Nli.Tier1Diet.IntervalTrans1D2DClose
 
@@ -304,6 +303,7 @@ private theorem arcsin_le_as10_tail {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) :
 
 private theorem sin_le_toR_sinHi {x : Int} (hx0 : 0 ≤ x) (hxr : toR x ≤ Real.pi / 2) :
     Real.sin (toR x) ≤ toR (sinHi x) := by
+  let _ := hxr
   have hxR : 0 ≤ toR x := div_nonneg (by exact_mod_cast hx0) s_pos_R.le
   have ht := (trig_taylor_bounds hxR).2
   set x2l := mulLo x x; set x2h := mulHi x x
@@ -391,7 +391,7 @@ private theorem toR_asinLo_le {u : Int} (hu0 : 0 ≤ u) (hu1 : u < S) :
   have hsum : toR (0 + mulLo 1000000000000 u + mulLo 166666666666 p3 + mulLo 75000000000 p5 +
       mulLo 44642857142 p7 + mulLo 30381944444 p9 + mulLo 22372159090 p11 + mulLo 17352764423 p13 +
       mulLo 13964843750 p15 + mulLo 11551800896 p17 + mulLo 9761609529 p19 + mulLo 8390335809 p21) ≤ as10 (toR u) := by
-    unfold as10; simp only [toR, Int.cast_add, add_div, Int.cast_zero, zero_div, zero_add] at *
+    unfold as10; simp only [toR, Int.cast_add, add_div, zero_add] at *
     linarith
   exact le_trans hsum hge
 
@@ -461,7 +461,7 @@ private theorem arcsin_le_toR_asinHi {u : Int} (hu0 : 0 ≤ u) (hu1 : u < S) :
         mulHi 44642857143 p7 + mulHi 30381944445 p9 + mulHi 22372159091 p11 + mulHi 17352764424 p13 +
         mulHi 13964843750 p15 + mulHi 11551800897 p17 + mulHi 9761609530 p19 + mulHi 8390335810 p21 +
         divHi (mulHi 7312525874 p23) (S - u2)) := by
-    unfold as10; simp only [toR, Int.cast_add, add_div, Int.cast_zero, zero_div, zero_add] at *
+    unfold as10; simp only [toR, Int.cast_add, add_div, zero_add] at *
     linarith
   exact le_trans hle hsum
 
@@ -748,7 +748,7 @@ theorem packIneqAWAZLDCD_proved : WAZLDCD_bank := by
   intro x1 x2 x3 x4 x5 x6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   set y := Real.sqrt x1
   have hy_lo : (2 : ℝ) ≤ y := by rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hy_hi : y ≤ 2.52 := by rw [Real.sqrt_le_iff]; constructor <;> norm_num <;> linarith
+  have hy_hi : y ≤ 2.52 := by rw [Real.sqrt_le_iff]; constructor; norm_num; linarith
   have hx2_eq : Real.sqrt x2 = 2 := by
     have : x2 = 4 := le_antisymm h2h h2l; rw [this, show (4 : ℝ) = 2 * 2 by norm_num, Real.sqrt_mul_self (by norm_num)]
   have hx3_eq : Real.sqrt x3 = 2.52 := by
@@ -825,7 +825,7 @@ theorem bank_6096597438b_proved : bank_6096597438b := by
     have hcos_hi := cos797_le_hi; unfold toR cos797Hi S at hcos_hi
     have hpi_lo := Real.pi_gt_d20
     nlinarith
-  · push_neg at hk7
+  · push Not at hk7
     have hstep : ∀ a b, check6096Leaf a b = true → ∀ t, toR a ≤ t → t ≤ toR b →
         2 * Real.pi - 2 * (t * Real.arcsin (Real.cos 0.797 * Real.sin (Real.pi / t))) >
           0.591 - 0.0331 * t + 0.506 * 1 + 1 := by

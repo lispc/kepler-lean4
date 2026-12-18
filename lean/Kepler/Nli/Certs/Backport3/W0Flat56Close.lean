@@ -44,7 +44,6 @@ open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.Backport3.W0
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
 
 /-! ## 1. `FlatCore (flat56)` Soundness Wrappers for the 4 Wave-W0 Adapters -/
 
@@ -170,9 +169,8 @@ private theorem cosElim_pos_of_treeFlat56 (dihSlot : Fin 3) (negSign : Bool) (Lc
       · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
       · exact vocab_appendAffine Ly 6 0 _ _ rfl nd h
       · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast
-        all_goals (try simp)
-        cases negSign <;> simp at hlast <;> subst hlast <;> simp
+        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast <;>
+          first | simp | (cases negSign <;> simp at hlast <;> subst hlast <;> simp)
       · exact vocab_ups _ _ _ _ nd h
       · exact vocab_ups _ _ _ _ nd h
       · simp only [mks, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp

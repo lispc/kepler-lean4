@@ -23,7 +23,6 @@ open Kepler.Nli.Tier1Diet.W64b5b (evalWtFunI mkMatanCert pEvalRootMatan pEvalRoo
   MatanTree checkMatanTree checkMatanTree_sound)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 1. Algebraic Bridge for `mkWt2ADivSqrtDeltaNodes` -/
 
@@ -209,15 +208,14 @@ theorem mkWt2ADivSqrtDeltaNodes_eval (m4 m5 sub016 : Bool) (root : CBox6)
     (hpos : ∀ y, (tBox root).mem y → 0 < y 3 ∧ 0 < y 4 ∧ 0 < y 5) :
     ∃ ff fs, FoldI evalWtFunI (mkWt2ADivSqrtDeltaNodes m4 m5 sub016) [] = some (ff :: fs) ∧
       ∀ y, (tBox root).mem y → ff y = wt2ATargetFun m4 m5 sub016 y := by
-  cases m4 <;> cases m5 <;> cases sub016
-  all_goals
-    refine ⟨_, _, rfl, fun y hy => ?_⟩
-    obtain ⟨h4, h5, h6⟩ := hpos y hy
-    rw [wt2ATargetFun_closed h4 h5 h6]
-    dsimp only [c3SolTerm, c3DihTerm, c3Delta, Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk2, Kepler.Nli.Engines.OxCompact.mk7, qrVal]; simp only [qrToQ_def]
-    norm_num only
-    simp only [↓reduceIte, Bool.false_eq_true, add_zero, sub_zero]
-    rfl
+  cases m4 <;> cases m5 <;> cases sub016 <;>
+    (refine ⟨_, _, rfl, fun y hy => ?_⟩
+     obtain ⟨h4, h5, h6⟩ := hpos y hy
+     rw [wt2ATargetFun_closed h4 h5 h6]
+     dsimp only [c3SolTerm, c3DihTerm, c3Delta, Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk2, Kepler.Nli.Engines.OxCompact.mk7, qrVal]; simp only [qrToQ_def]
+     norm_num only
+     simp only [↓reduceIte, Bool.false_eq_true, add_zero, sub_zero]
+     rfl)
 
 /-! ## 2. Exact `eta_y^2 > 2` Corner Pruning on `[2, √8]^3` (`[4, 8]^3` in `x`-space) -/
 

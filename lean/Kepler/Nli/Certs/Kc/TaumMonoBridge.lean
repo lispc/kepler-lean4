@@ -109,7 +109,7 @@ theorem pi_mul_const1 : Real.pi * const1 = sol0 := by
     have hconv : (-16 : ℝ) / (32 * Real.sqrt 2) = -(1 / (2 * Real.sqrt 2)) := by
       field_simp
       ring
-    simp only [atn2, hbr, if_true, hconv, Real.arctan_neg, ← hθ]
+    simp only [atn2, hbr, ite_true, hconv, Real.arctan_neg, ← hθ]
   have hd222 : dihY 2 2 2 2 2 2 = Real.arccos (1 / 3) := by
     rw [hd, hsqrt2, hv, Real.arccos_eq_pi_div_two_sub_arcsin (1 / 3)]
     ring
@@ -162,7 +162,7 @@ noncomputable def taumComboTarget (a b cpi : ℝ) (x : Fin 6 → ℝ) : ℝ :=
   ((1 + a) / 2 + cpi) * Real.pi - sol0 + b
 
 /-- `√(4·y²·Δ) = y·2·√Δ` for `y > 0`, `Δ > 0`. -/
-private theorem sqrt4mul_sq2 {y Δ : ℝ} (hy : 0 < y) (hΔ : 0 < Δ) :
+private theorem sqrt4mul_sq2 {y Δ : ℝ} (hy : 0 < y) (_hΔ : 0 < Δ) :
     Real.sqrt ((4 : ℝ) * y ^ 2 * Δ) = y * 2 * Real.sqrt Δ := by
   have h4 : Real.sqrt ((4 : ℝ) * y ^ 2) = 2 * y := by
     rw [show (4 : ℝ) * y ^ 2 = (2 * y) * (2 * y) by ring]
@@ -170,7 +170,6 @@ private theorem sqrt4mul_sq2 {y Δ : ℝ} (hy : 0 < y) (hΔ : 0 < Δ) :
   rw [Real.sqrt_mul (show (0 : ℝ) ≤ (4 : ℝ) * y ^ 2 by positivity), h4]
   ring
 
-set_option maxHeartbeats 1200000 in
 /-- The reorganized target equals `taum + a·dihY + b + cpi·π` at squared lengths
 (pure algebra over the landed `taumAtn`-level bridge). -/
 theorem taumComboTarget_eq_add (a b cpi y1 y2 y3 y4 y5 y6 : ℝ)
@@ -307,20 +306,21 @@ private theorem atn2_smul_pos {c a b : ℝ} (hc : 0 < c) :
   have hcbne : b ≠ 0 → (c * b : ℝ) ≠ 0 := fun hh => mul_ne_zero (ne_of_gt hc) hh
   unfold atn2
   rcases lt_or_ge (abs b) a with h1 | h1
-  · rw [if_pos (hcond.mpr h1), if_pos h1,
+  · rw [ite_eq_left (hcond.mpr h1),
+      ite_eq_left h1,
       show (c * b) / (c * a) = b / a from by field_simp]
-  · rw [if_neg (not_lt.mpr (by rw [hcb]; exact mul_le_mul_of_nonneg_left h1 hc.le)),
-      if_neg (not_lt.mpr h1)]
+  · rw [ite_eq_right (not_lt.mpr (by rw [hcb]; exact mul_le_mul_of_nonneg_left h1 hc.le)),
+      ite_eq_right (not_lt.mpr h1)]
     rcases lt_trichotomy b 0 with h2 | h2 | h2
     · have hcbneg : c * b < 0 := by
         have ht := mul_lt_mul_of_pos_left h2 hc
         rwa [mul_zero] at ht
-      rw [if_neg (by linarith : ¬ (0:ℝ) < c * b), if_neg (by linarith : ¬ (0:ℝ) < b),
-        if_pos hcbneg, if_pos (by linarith : b < 0),
+      rw [ite_eq_right (by linarith : ¬ (0:ℝ) < c * b), ite_eq_right (by linarith : ¬ (0:ℝ) < b),
+        ite_eq_left hcbneg, ite_eq_left (by linarith : b < 0),
         show (c * a) / (c * b) = a / b from by field_simp [hcbne (ne_of_lt h2)]]
     · subst h2
       norm_num
-    · rw [if_pos (mul_pos hc h2), if_pos h2,
+    · rw [ite_eq_left (mul_pos hc h2), ite_eq_left h2,
         show (c * a) / (c * b) = a / b from by field_simp [hcbne (ne_of_gt h2)]]
 
 /-- Twin of `la22_dihY_xrr`: `dihY y = dihXf 4 4 4 (xrr 234) (xrr 135) (xrr 126)`. -/

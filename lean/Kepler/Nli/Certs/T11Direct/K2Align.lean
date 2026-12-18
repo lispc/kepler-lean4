@@ -12,8 +12,6 @@ public import Kepler.Nli.Certs.T11Direct.K2Flat56Sound
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxRecDepth 400000
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Nli.T11Direct.K2Align
 
