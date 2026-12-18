@@ -218,8 +218,8 @@ def is_tame_tight_s7(faces: list[list[int]]) -> bool:
     return True
 
 
-def load_archive_part(repo: Path, name: str) -> list[list[list[int]]]:
-    chunk_dir = repo / f"lean/Kepler/Graphs/ArchiveData/{name}Chunks"
+def load_archive_part(src_root: Path, name: str) -> list[list[list[int]]]:
+    chunk_dir = src_root / f"Kepler/Graphs/ArchiveData/{name}Chunks"
     if chunk_dir.is_dir():
         out: list[list[list[int]]] = []
         for p in sorted(chunk_dir.glob("Chunk*.lean")):
@@ -228,7 +228,7 @@ def load_archive_part(repo: Path, name: str) -> list[list[list[int]]]:
             i1 = txt.rindex("]") + 1
             out.extend(json.loads(txt[i0:i1]))
         return out
-    txt = (repo / f"lean/Kepler/Graphs/ArchiveData/{name}.lean").read_text(encoding="utf-8")
+    txt = (src_root / f"Kepler/Graphs/ArchiveData/{name}.lean").read_text(encoding="utf-8")
     i0 = txt.index(":= [") + 3
     i1 = txt.rindex("]") + 1
     return json.loads(txt[i0:i1])
@@ -1021,18 +1021,26 @@ def main() -> None:
     ap.add_argument("--manifest", type=Path, default=HERE / "manifest_dense_s7.sha256")
     ap.add_argument("--s7-cover-only", action="store_true",
                     help="Emit only the 13 modular S7Cover* Lean files and update their manifest entries")
+    ap.add_argument("--write-negctl", action="store_true",
+                    help="Also regenerate tracked NegCtl.lean")
     args = ap.parse_args()
 
     repo = args.repo.resolve()
-    src_root = (args.src_root or (repo / "lean")).resolve()
-    dc_dir = src_root / ("Kepler/LP/DenseCore" if args.s7_cover_only else "Kepler/Text/LP/DenseCore")
+    if args.src_root is not None:
+        src_root = args.src_root.resolve()
+    elif (repo / "lean").is_dir():
+        src_root = (repo / "lean").resolve()
+    else:
+        src_root = (repo / "src").resolve()
+    dc_dir = src_root / "Kepler/LP/DenseCore"
     fleet_dir = dc_dir / "Fleet"
     waves_dir = fleet_dir / "Waves"
     fleet_dir.mkdir(parents=True, exist_ok=True)
     waves_dir.mkdir(parents=True, exist_ok=True)
 
     sys.path.insert(0, str(repo / "codegen/lib"))
-    sys.path.insert(0, str(repo / "pipeline/lp"))
+    if (repo / "pipeline/lp").is_dir():
+        sys.path.insert(0, str(repo / "pipeline/lp"))
     sys.path.insert(0, str(HERE))
     import emit as E  # noqa: E402
     import gen_farkas as GF  # noqa: E402
@@ -1061,10 +1069,10 @@ def main() -> None:
         GF.ZERO_TXT = bundled_zero_txt
 
     print("1. Loading archive & computing S7 survivors...")
-    tri = load_archive_part(repo, "Tri")
-    quad = load_archive_part(repo, "Quad")
-    pent = load_archive_part(repo, "Pent")
-    hex_ = load_archive_part(repo, "Hex")
+    tri = load_archive_part(src_root, "Tri")
+    quad = load_archive_part(src_root, "Quad")
+    pent = load_archive_part(src_root, "Pent")
+    hex_ = load_archive_part(src_root, "Hex")
     arch = tri + quad + pent + hex_
     arch_map = {tuple(tuple(f) for f in g): i for i, g in enumerate(arch)}
     surv_idxs = [i for i, g in enumerate(arch) if is_tame_tight_s7(g)]
@@ -1072,8 +1080,8 @@ def main() -> None:
     print(f"   Archive total: {len(arch)} (Tri={len(tri)}, Quad={len(quad)}, Pent={len(pent)}, Hex={len(hex_)})")
     print(f"   S7 survivors:  {len(surv_idxs)}")
 
-    m3_fams = parse_inductive_fams(repo / "lean/Kepler/LP/M3/M3CheckCore.lean", "M3Fam")
-    m2_fams = parse_inductive_fams(repo / "lean/Kepler/LP/M25/Fleet/M25CheckCore.lean", "M2Fam")
+    m3_fams = parse_inductive_fams(src_root / "Kepler/LP/M3/M3CheckCore.lean", "M3Fam")
+    m2_fams = parse_inductive_fams(src_root / "Kepler/LP/M25/Fleet/M25CheckCore.lean", "M2Fam")
     d3_box = load_d3_boxes(repo)
     fam_to_code = DC.FAM_TO_CODE
 
@@ -3301,7 +3309,7 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
     #    8-graph WHNF-reset micro-batches + un-exposed Tier-2 payloads)
     # ------------------------------------------------------------------
     m3_batch_mods: list[tuple[str, list[int]]] = []
-    M3_CHUNK = 50
+    M3_CHUNK = 225
     M3_SUB = 8
     for bi in range(0, len(m3_items), M3_CHUNK):
         chunk = m3_items[bi : bi + M3_CHUNK]
@@ -3310,7 +3318,7 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
         mlines = [
             "module",
             "",
-            "public import Kepler.Text.LP.DenseCore.Checker",
+            "public import Kepler.LP.DenseCore.Checker",
             "",
             "public section",
             "",
@@ -3388,14 +3396,14 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
     # 4. Emit M2.5 S7 & Mixed16 S7 Core batches (grouped <= 60 leaves/batch;
     #    any single graph > 65 leaves split cleanly into child files + glue!)
     # ------------------------------------------------------------------
-    def emit_tree_fleet(prefix_tag: str, items: list[tuple[int, str, list, dict]], max_batch_leaves: int, max_single_leaves: int, allow_dyn_split: bool = False):
+    def emit_tree_fleet(prefix_tag: str, items: list[tuple[int, str, list, dict]], max_batch_leaves: int, max_single_leaves: int, allow_dyn_split: bool = False, start_bidx: int = 0):
         """Emit Core batch files for a tree fleet. Returns list of `(mod_nm, [(gname, aidx), ...])`
         where every `mod_nm` exports `L_<gname>`, `cert_<gname>`, and `ok_<gname> : checkDenseTree L_<gname> cert_<gname> = true`.
         """
         batch_mods: list[tuple[str, list[tuple[str, int]]]] = []
         small_cur: list[tuple[int, str, list, dict]] = []
         small_leaves = 0
-        bidx = 0
+        bidx = start_bidx
 
         MICRO_LEAF_CAP = 8
 
@@ -3408,7 +3416,7 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
             lines = [
                 "module",
                 "",
-                "public import Kepler.Text.LP.DenseCore.Checker",
+                "public import Kepler.LP.DenseCore.Checker",
                 "",
                 "public section",
                 "",
@@ -3582,18 +3590,22 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
                     ast, f"(DenseFaceState.root {fmt_faces(faces0)})", "", max_single_leaves, allow_dyn_split
                 )
                 has_dyn = any(dpse != "" for _, dpse, _, _ in subtrees)
-                # Group subtrees into child Core files of <= max_batch_leaves leaves
+                # Group subtrees into child Core files of <= max_batch_leaves leaves and <= 1500 LOC
                 child_groups: list[list[tuple[str, str, dict, str]]] = []
                 cur_g: list[tuple[str, str, dict, str]] = []
                 cur_l = 0
+                cur_lines = 25
                 for item_st in subtrees:
                     sl = count_leaves(item_st[2])
-                    if cur_g and cur_l + sl > max_batch_leaves:
+                    est_l = 6 * sl + 8
+                    if cur_g and (cur_l + sl > max_batch_leaves or cur_lines + est_l > 1500):
                         child_groups.append(cur_g)
                         cur_g = []
                         cur_l = 0
+                        cur_lines = 25
                     cur_g.append(item_st)
                     cur_l += sl
+                    cur_lines += est_l
                 if cur_g:
                     child_groups.append(cur_g)
 
@@ -3603,7 +3615,11 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
                     cmod = f"{mod_root}_S{ci:02d}"
                     child_mods.append(cmod)
                     clines = [
-                        "import Kepler.Text.LP.DenseCore.Checker",
+                        "module",
+                        "",
+                        "public import Kepler.LP.DenseCore.Checker",
+                        "",
+                        "public section",
                         "",
                         "set_option Elab.async false",
                         "set_option maxRecDepth 2000000",
@@ -3613,7 +3629,7 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
                         "",
                         "open Kepler.Text.LP.DenseCore.Core",
                         "",
-                        f"noncomputable def L0 : List (List Nat) := {fmt_faces(faces0)}",
+                        f"@[expose] noncomputable def L0 : List (List Nat) := {fmt_faces(faces0)}",
                         "",
                     ]
                     grp_leaves = 0
@@ -3654,7 +3670,9 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
                     write_fleet_file(fleet_dir / f"{cmod}.lean", hdr + "\n".join(clines) + "\n", forbid_heavy=True)
 
                 # Emit glue Core file combining child shards via face & dynamic combinators!
-                glines = [f"import Kepler.Text.LP.DenseCore.Fleet.{cm}" for cm in child_mods] + [
+                glines = ["module", ""] + [f"public import Kepler.LP.DenseCore.Fleet.{cm}" for cm in child_mods] + [
+                    "",
+                    "public section",
                     "",
                     "set_option Elab.async false",
                     "set_option maxRecDepth 2000000",
@@ -3664,7 +3682,7 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
                     "",
                     "open Kepler.Text.LP.DenseCore.Core",
                     "",
-                    f"noncomputable def L_{gname} : List (List Nat) := {fmt_faces(faces0)}",
+                    f"@[expose] noncomputable def L_{gname} : List (List Nat) := {fmt_faces(faces0)}",
                     "",
                 ]
 
@@ -3999,7 +4017,7 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
                     glines.append("")
                 glines.append(f"noncomputable def cert_{gname} : DenseTreeCert := {c_root}")
                 glines.append(f"theorem ok_{gname} : checkDenseTree L_{gname} cert_{gname} = true := {p_root}")
-                glines.append(f"noncomputable def graphs : List (List (List Nat)) := [L_{gname}]")
+                glines.append(f"@[expose] noncomputable def graphs : List (List (List Nat)) := [L_{gname}]")
                 glines.append("")
                 glines.append(f"end Kepler.Text.LP.DenseCore.Fleet.{mod_root}")
                 hdr = E.make_header(
@@ -4014,11 +4032,34 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
         return batch_mods
 
     m25_formatted = [(aidx, f"M25_{hid}", faces0, ast) for aidx, hid, faces0, ast in m25_items]
-    m25_batch_mods = emit_tree_fleet("M25", m25_formatted, max_batch_leaves=65, max_single_leaves=65, allow_dyn_split=False)
-    print(f"4. Emitted {len(m25_batch_mods)} M2.5 S7 top Core modules")
+    # Preserve exact original 4 M2.5 wave boundaries (18 batches of <=65 leaves per wave)
+    # so S7ListsB.wM25_00..03 and tracked NodesS7/M25Mx.lean match 100% verbatim.
+    orig_m25_batches: list[list[tuple[int, str, list, dict]]] = []
+    _cur_b: list[tuple[int, str, list, dict]] = []
+    _cur_l = 0
+    for item in m25_formatted:
+        nl = count_leaves(item[3])
+        if _cur_b and _cur_l + nl > 65:
+            orig_m25_batches.append(_cur_b)
+            _cur_b = []
+            _cur_l = 0
+        _cur_b.append(item)
+        _cur_l += nl
+    if _cur_b:
+        orig_m25_batches.append(_cur_b)
+    m25_wave_segs: list[list[tuple[str, list[tuple[str, int]]]]] = []
+    m25_batch_mods: list[tuple[str, list[tuple[str, int]]]] = []
+    _m25_bidx = 0
+    for wi in range(0, len(orig_m25_batches), 18):
+        wave_items = [it for b in orig_m25_batches[wi : wi + 18] for it in b]
+        seg_mods = emit_tree_fleet("M25", wave_items, max_batch_leaves=390, max_single_leaves=100, allow_dyn_split=False, start_bidx=_m25_bidx)
+        _m25_bidx += len(seg_mods)
+        m25_wave_segs.append(seg_mods)
+        m25_batch_mods.extend(seg_mods)
+    print(f"4. Emitted {len(m25_batch_mods)} M2.5 S7 top Core modules across {len(m25_wave_segs)} waves")
 
     mx_formatted = [(aidx, f"{gi_str}_{hid_str}", faces0, ast) for aidx, gi_str, hid_str, faces0, ast in mx_items]
-    mx_batch_mods = emit_tree_fleet("Mx", mx_formatted, max_batch_leaves=35, max_single_leaves=28, allow_dyn_split=True)
+    mx_batch_mods = emit_tree_fleet("Mx", mx_formatted, max_batch_leaves=210, max_single_leaves=28, allow_dyn_split=True)
     print(f"5. Emitted {len(mx_batch_mods)} Mixed16 S7 top Core modules")
 
     # ------------------------------------------------------------------
@@ -4026,13 +4067,11 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
     #    11 zero-Mathlib `S7Cover*` shards with 100-graph WHNF-reset chunks,
     #    8 zero-Mathlib `W*GraphsEq` wave bridges, and thin `S7CoverCheck.lean`)
     # ------------------------------------------------------------------
-    # Partition M3, M2.5, Mixed16 into their Sound Wave lists (18 Core batches/wave)
-    WAVE_M3 = 18
-    WAVE_M25 = 18
+    # Partition M3 into 3 exact 900/900/864 waves (4 x 225 batches/wave)
+    WAVE_M3 = 4
     WAVE_MX = 64
 
     m3_wave_segs = [m3_batch_mods[wi : wi + WAVE_M3] for wi in range(0, len(m3_batch_mods), WAVE_M3)]
-    m25_wave_segs = [m25_batch_mods[wi : wi + WAVE_M25] for wi in range(0, len(m25_batch_mods), WAVE_M25)]
     mx_wave_segs = [mx_batch_mods[wi : wi + WAVE_MX] for wi in range(0, len(mx_batch_mods), WAVE_MX)]
 
     def fmt_fgraph_list_packed(aidxs: list[int], per_line: int = 4) -> str:
@@ -4075,6 +4114,10 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
 
     # 5a. `Fleet/S7ListsA.lean` (zero-Mathlib, M3 S7 graph literals by wave)
     la_lines = [
+        "module",
+        "",
+        "@[expose] public section",
+        "",
         "set_option Elab.async false",
         "set_option maxRecDepth 2000000",
         "set_option maxHeartbeats 0",
@@ -4097,6 +4140,10 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
 
     # 5b. `Fleet/S7ListsB.lean` (zero-Mathlib, M2.5 + Mixed16 S7 graph literals by wave)
     lb_lines = [
+        "module",
+        "",
+        "@[expose] public section",
+        "",
         "set_option Elab.async false",
         "set_option maxRecDepth 2000000",
         "set_option maxHeartbeats 0",
@@ -4127,11 +4174,13 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
     # 5e. Emit 8 tiny zero-Mathlib `W*GraphsEq.lean` wave-graph equality bridges
     def emit_wave_eq(wnm: str, list_mod: str, list_name: str, bmods: list[str]) -> str:
         eq_mod = f"{wnm}GraphsEq"
-        imps = [f"import Kepler.Text.LP.DenseCore.Fleet.{list_mod}"] + [
-            f"import Kepler.Text.LP.DenseCore.Fleet.{nm}" for nm in bmods
+        imps = ["module", "", f"public import Kepler.LP.DenseCore.Fleet.{list_mod}"] + [
+            f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm in bmods
         ]
         g_concat = " ++ ".join(f"Kepler.Text.LP.DenseCore.Fleet.{nm}.graphs" for nm in bmods)
         ebody = "\n".join(imps) + f"""
+
+@[expose] public section
 
 set_option Elab.async false
 set_option maxRecDepth 2000000
@@ -4182,10 +4231,12 @@ end Kepler.Text.LP.DenseCore.Fleet.{eq_mod}
         eq_mod = m3_eq_mods[wi]
         m3_wave_mods.append(wnm)
         imps = [
-            "import Kepler.Text.LP.DenseCore.SoundGeo",
-            "import Kepler.Text.LP.DenseCore.Fleet.S7ListsA",
-            f"import Kepler.Text.LP.DenseCore.Fleet.{eq_mod}",
-        ] + [f"import Kepler.Text.LP.DenseCore.Fleet.{nm}" for nm, _ in seg]
+            "module",
+            "",
+            "public import Kepler.LP.DenseCore.SoundGeo",
+            "public import Kepler.LP.DenseCore.Fleet.S7ListsA",
+            f"public import Kepler.LP.DenseCore.Fleet.{eq_mod}",
+        ] + [f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm, _ in seg]
         rcases_vars = " | ".join(f"h{k}" for k in range(len(seg)))
         rcases_arms = "\n".join(
             f"  · exact not_contravening_of_checkDenseM3Batch hlpineq hmain "
@@ -4194,6 +4245,8 @@ end Kepler.Text.LP.DenseCore.Fleet.{eq_mod}
             for k, (nm, _) in enumerate(seg)
         )
         wbody = "\n".join(imps) + f"""
+
+@[expose] public section
 
 set_option maxHeartbeats 2000000
 
@@ -4231,10 +4284,12 @@ end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
             list_nm = f"w{tag}_{wi:02d}"
             wmods.append(wnm)
             imps = [
-                "import Kepler.Text.LP.DenseCore.SoundGeo",
-                f"import Kepler.Text.LP.DenseCore.Fleet.{list_mod}",
-                f"import Kepler.Text.LP.DenseCore.Fleet.{eq_mod}",
-            ] + [f"import Kepler.Text.LP.DenseCore.Fleet.{nm}" for nm, _ in seg]
+                "module",
+                "",
+                "public import Kepler.LP.DenseCore.SoundGeo",
+                f"public import Kepler.LP.DenseCore.Fleet.{list_mod}",
+                f"public import Kepler.LP.DenseCore.Fleet.{eq_mod}",
+            ] + [f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm, _ in seg]
             arms = []
             for k, (nm, glist) in enumerate(seg):
                 if len(glist) == 1:
@@ -4265,6 +4320,8 @@ end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
                     f"  rcases hL with {rc_vars}\n" + "\n".join(arms)
                 )
             wbody = "\n".join(imps) + f"""
+
+@[expose] public section
 
 set_option maxHeartbeats 2000000
 
@@ -4452,9 +4509,19 @@ end Kepler.Text.LP.DenseCore.NegCtl
     )
     neg_src = hdr + neg_body
     neg_p = dc_dir / "NegCtl.lean"
-    if not (neg_p.exists() and neg_p.read_bytes() == neg_src.encode("utf-8")):
+    if args.write_negctl and not (neg_p.exists() and neg_p.read_bytes() == neg_src.encode("utf-8")):
         E.write_lean_file(neg_p, neg_src, max_lines=2000, forbid_heavy_imports=True)
-    print(f"9. Emitted tracked {neg_p} (1 positive baseline + 7 negative controls)")
+        print(f"9. Emitted tracked {neg_p} (1 positive baseline + 7 negative controls)")
+    else:
+        print(f"9. Preserved tracked {neg_p}")
+
+    # Prune obsolete Fleet/*.lean and Fleet/Waves/*.lean not in manifest_entries
+    expected_rels = {r for _, r in manifest_entries}
+    for sub_dir in (fleet_dir, waves_dir):
+        for old_p in sorted(sub_dir.glob("*.lean")):
+            rel_p = "lean/" + str(old_p.relative_to(src_root))
+            if rel_p not in expected_rels:
+                old_p.unlink()
 
     # ------------------------------------------------------------------
     # 9. Write `manifest_dense_s7.sha256` covering ALL .gitignored Fleet/*.lean

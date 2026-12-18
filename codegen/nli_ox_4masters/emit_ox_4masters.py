@@ -192,7 +192,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
     emit_lib = load_emit_lib(repo_root)
     input_sha = compute_seeds_sha256()
     gen_name = "codegen/nli_ox_4masters/emit_ox_4masters.py"
-    shards_dir = out_lean_dir / "Kepler/Nli/OxCompact/Masters/Shards"
+    shards_dir = out_lean_dir / "Kepler/Nli/Certs/OxCompact/Masters/Shards"
     shards_dir.mkdir(parents=True, exist_ok=True)
 
     emitted_paths: list[Path] = []
@@ -204,14 +204,18 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
         path = shards_dir / rel_name
         path.write_text(src)
         emitted_paths.append(path)
-        mod = "Kepler.Nli.OxCompact.Masters.Shards." + rel_name.removesuffix(".lean")
+        mod = "Kepler.Nli.Certs.OxCompact.Masters.Shards." + rel_name.removesuffix(".lean")
         module_list.append(mod)
 
     # 1. Load all 15 wing certs and emit WingCfg.lean
     wing_data = {}
     wing_cfg_lines = [
         "/- Zero-Mathlib configuration & root boxes for all 15 wing-collapse / y4-pin certs. -/",
-        "import Kepler.Nli.OxCompact.Masters.WingConcavCore",
+        "module",
+        "",
+        "public import Kepler.Nli.Certs.OxCompact.Masters.WingConcavCore",
+        "",
+        "@[expose] public section",
         "",
         "namespace Kepler.Nli.OxCompact.Masters.Shards.WingCfg",
         "",
@@ -242,7 +246,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
         j = wing_data[wname]
         kind = j["kind"]
         leaves = j["leaves"]
-        bsize = 40 if kind == "d2" else 25
+        bsize = 80 if kind == "d2" else 100
         shard_names = []
         for sidx in range(0, len(leaves), bsize):
             batch = leaves[sidx : sidx + bsize]
@@ -251,8 +255,12 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
             shard_names.append(sname)
             lines = [
                 f"/- Zero-Mathlib `FlatJet56` wing shard `{sname}` ({len(batch)} `{kind}` leaves). -/",
-                "import Kepler.Nli.OxCompact.Masters.Shards.WingCfg",
-                "import Kepler.Nli.Engines.FlatJet56.Core",
+                "module",
+                "",
+                "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.WingCfg",
+                "public import Kepler.Nli.Engines.FlatJet56.Core",
+                "",
+                "@[expose] public section",
                 "",
                 f"namespace Kepler.Nli.OxCompact.Masters.Shards.{sname}",
                 "",
@@ -269,7 +277,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
                 sub_sz = 4
                 subs = [batch[i : i + sub_sz] for i in range(0, len(batch), sub_sz)]
                 for si, sub in enumerate(subs):
-                    lines.append(f"private noncomputable def b{si} : List LeafD2 := [")
+                    lines.append(f"noncomputable def b{si} : List LeafD2 := [")
                     for li, lf in enumerate(sub):
                         sep = "," if li + 1 < len(sub) else ""
                         lines.append(f"  ⟨{vec6_qr(lf['lo'])}, {vec6_qr(lf['hi'])}⟩{sep}")
@@ -298,7 +306,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
                 sub_sz = 5
                 subs = [batch[i : i + sub_sz] for i in range(0, len(batch), sub_sz)]
                 for si, sub in enumerate(subs):
-                    lines.append(f"private noncomputable def b{si} : List CompactLeaf := [")
+                    lines.append(f"noncomputable def b{si} : List CompactLeaf := [")
                     for li, lf in enumerate(sub):
                         sep = "," if li + 1 < len(sub) else ""
                         sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
@@ -337,14 +345,18 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
         use_batch_tree = len(leaves) > 250
         tlines = [
             f"/- Zero-Mathlib cover tree & root check for wing cert `{wname}` ({len(leaves)} leaves). -/",
-            "import Kepler.Nli.OxCompact.Masters.Shards.WingCfg",
-            "import Kepler.Nli.Engines.FlatJet56.Core",
+            "module",
+            "",
+            "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.WingCfg",
+            "public import Kepler.Nli.Engines.FlatJet56.Core",
         ]
         if use_batch_tree:
-            tlines.append("import Kepler.Nli.OxCompact.Masters.PlainTreeBatch")
+            tlines.append("public import Kepler.Nli.Certs.OxCompact.Masters.PlainTreeBatch")
         for sn in shard_names:
-            tlines.append(f"import Kepler.Nli.OxCompact.Masters.Shards.{sn}")
+            tlines.append(f"public import Kepler.Nli.Certs.OxCompact.Masters.Shards.{sn}")
         tlines += [
+            "",
+            "@[expose] public section",
             "",
             f"namespace Kepler.Nli.OxCompact.Masters.Shards.{tname}",
             "",
@@ -372,7 +384,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
                 if node[0] == "cert" or tree_size(node) <= 220:
                     idx = sub_cnt[0]
                     sub_cnt[0] += 1
-                    sub_defs.append(f"private noncomputable def subT_{idx} : CompactTree :=")
+                    sub_defs.append(f"noncomputable def subT_{idx} : CompactTree :=")
                     sub_defs.append("  " + fmt_tree(node, 4))
                     bexpr = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(cur_hi)}⟩"
                     sub_thms.append(
@@ -391,7 +403,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
                 h_expr = f"(checkPlainTree_node_eq {bl_e} {br_e}\n{pad}{hl}\n{pad}{hr})"
                 return t_expr, h_expr
 
-            tlines.append("private noncomputable def boxArr : Array CBox6 := (batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray")
+            tlines.append("noncomputable def boxArr : Array CBox6 := (batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray")
             tree_expr, htree_expr = split_tree(tr, rlo, rhi, 0)
             tlines.extend(sub_defs)
             tlines.append("noncomputable def tree : CompactTree :=")
@@ -426,7 +438,11 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
     m2d_data = {}
     mcfg_lines = [
         "/- Zero-Mathlib configuration for all 9 smooth 2D/1D Master Corner regimes (`119` certs). -/",
-        "import Kepler.Nli.OxCompact.Masters.PJet2Core",
+        "module",
+        "",
+        "public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Core",
+        "",
+        "@[expose] public section",
         "",
         "namespace Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
         "",
@@ -487,7 +503,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
         # Collect list of (ep_tag, ci, batch_idx, leaves_slice)
         all_chunks: list[tuple[str, int, int, list[dict]]] = []
         cert_chunks_map: dict[tuple[str, int], list[tuple[str, str]]] = {}
-        bsize = 50
+        bsize = 300
         for ci, cname in enumerate(CORNER_NAMES):
             cd = j["corners"][cname]
             eps = ["lo", "hi"] if "hi" in cd else ["lo"]
@@ -496,13 +512,13 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
                 for bidx, off in enumerate(range(0, len(lvs), bsize)):
                     all_chunks.append((ep, ci, bidx, lvs[off : off + bsize]))
 
-        # Pack chunks into shards of <= 55 leaves each
+        # Pack chunks into shards of <= 320 leaves each
         shards_packed: list[list[tuple[str, int, int, list[dict]]]] = []
         cur_shard: list[tuple[str, int, int, list[dict]]] = []
         cur_cnt = 0
         for ch in all_chunks:
             n = len(ch[3])
-            if cur_shard and cur_cnt + n > 55:
+            if cur_shard and cur_cnt + n > 320:
                 shards_packed.append(cur_shard)
                 cur_shard = []
                 cur_cnt = 0
@@ -518,8 +534,12 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
             tot_n = sum(len(x[3]) for x in group)
             lines = [
                 f"/- Zero-Mathlib `FlatCoreV2` `SJet2` corner shard `{sname}` ({tot_n} leaves). -/",
-                "import Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
-                "import Kepler.Nli.OxCompact.Masters.PJet2Flat56Core",
+                "module",
+                "",
+                "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg",
+                "public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Flat56Core",
+                "",
+                "@[expose] public section",
                 "",
                 f"namespace Kepler.Nli.OxCompact.Masters.Shards.{sname}",
                 "",
@@ -553,7 +573,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
                     )
                 else:
                     for si, sub in enumerate(subs):
-                        lines.append(f"private noncomputable def {bname}_p{si} : List Leaf2D := [")
+                        lines.append(f"noncomputable def {bname}_p{si} : List Leaf2D := [")
                         for li, lf in enumerate(sub):
                             sep = "," if li + 1 < len(sub) else ""
                             sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
@@ -589,12 +609,16 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
         rhi = [F(j["y1_hi"]), F(j["y4_hi"])]
         tlines = [
             f"/- Zero-Mathlib 2D cover trees & root checks for `{rname}` (all 7 corners). -/",
-            "import Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
-            "import Kepler.Nli.OxCompact.Masters.PJet2Flat56Core",
+            "module",
+            "",
+            "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg",
+            "public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Flat56Core",
         ]
         for sn in r_shard_names:
-            tlines.append(f"import Kepler.Nli.OxCompact.Masters.Shards.{sn}")
+            tlines.append(f"public import Kepler.Nli.Certs.OxCompact.Masters.Shards.{sn}")
         tlines += [
+            "",
+            "@[expose] public section",
             "",
             f"namespace Kepler.Nli.OxCompact.Masters.Shards.{tname}",
             "",
@@ -642,8 +666,12 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
     rows = json.loads((SEEDS_DIR / "ox230_parsed.json").read_text())
     blines = [
         "/- Zero-Mathlib exact rational 2D Bernstein checks for ALL 184 nonlinear `nliOx3q1h` slices. -/",
-        "import Kepler.Nli.OxCompact.Masters.Bern2DCore",
-        "import Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
+        "module",
+        "",
+        "public import Kepler.Nli.Certs.OxCompact.Masters.Bern2DCore",
+        "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg",
+        "",
+        "@[expose] public section",
         "",
         "namespace Kepler.Nli.OxCompact.Masters.Shards.BernAll184",
         "",
@@ -677,6 +705,12 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
     blines += ["", "end Kepler.Nli.OxCompact.Masters.Shards.BernAll184", ""]
     write_shard("BernAll184.lean", "\n".join(blines), "All 184 exact rational 2D Bernstein 7-corner checks")
 
+    # Prune obsolete shards not in emitted_paths
+    expected_names = {p.name for p in emitted_paths}
+    for old_p in sorted(shards_dir.glob("*.lean")):
+        if old_p.name not in expected_names:
+            old_p.unlink()
+
     # Write deterministic manifest.sha256 (paths relative to repo root: lean/Kepler/...)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     # Build entries directly with `lean/Kepler/...` paths so manifest matches repo layout regardless of out_lean_dir
@@ -692,7 +726,7 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-root", type=Path, default=SCRIPT_DIR.parent.parent,
-                    help="Root containing `lean/` (defaults to repo root)")
+                    help="Root containing `lean/` or `src/` (defaults to repo root)")
     ap.add_argument("--repo-root", type=Path, default=None,
                     help="Main repo root for importing `codegen/lib/emit.py` (defaults to --out-root)")
     ap.add_argument("--manifest-out", type=Path, default=None,
@@ -706,8 +740,11 @@ def main() -> int:
     manifest_out = (args.manifest_out or (SCRIPT_DIR / "manifest_ox_4masters.sha256")).resolve()
 
     out_lean_dir = out_root / "lean"
-    if not out_lean_dir.exists() and (out_root / "Kepler").exists():
-        out_lean_dir = out_root
+    if not out_lean_dir.exists():
+        if (out_root / "src").exists():
+            out_lean_dir = out_root / "src"
+        elif (out_root / "Kepler").exists():
+            out_lean_dir = out_root
 
     mods = emit_all(out_lean_dir, manifest_out, repo_root)
     print(f"Emitted {len(mods)} zero-Mathlib shards cleanly!")

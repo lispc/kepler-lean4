@@ -28,7 +28,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **Proof Assistant** | `HOL Light + Isabelle/HOL` | `Single Lean 4 + Mathlib` |
 | **Axioms / TCB** | `Cross-prover import + by eval` | `Standard Three only` |
 | **Independent Check** | `OCaml + Isabelle SML` | `100% leanchecker + SafeVerify` |
-| **Hand-Written LOC** | `~701.6k (.hl + .thy)` | `395.3k tracked (v2.0: 499.8k)` |
+| **Hand-Written LOC** | `~701.6k (.hl + .thy)` | `395.1k tracked (v2.0: 499.8k)` |
 | **Cold Build (`CPU·h`)** | `~5,000+ (Azure)` | `5.37 @ fa663d4 (v2.0: 13.40)` |
 | **Peak RAM / `.olean`** | `Multi-GB images` | `≤ 3.35 GiB / 531 MiB public` |
 | **Tame Graphs (Phase 2)** | `19,715 graphs` | `3,129 S7 graphs (StaticPeel)` |
@@ -38,18 +38,18 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ---
 
-## 5-Pillar Architecture (`b3e3085c2`, `2,321` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`7a263d482`, `1,799` Modules in `Kepler.Spec`)
 
-| Pillar | Scope | Tracked (`708` / `395.3k`) | Cold CPU (`fa663d4`) |
+| Pillar | Scope | Tracked (`708` / `395.1k`) | Cold CPU (`fa663d4`) |
 |---|---|---:|---:|
 | **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` | `0.003 h` |
 | **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `10` / `4.1k` | `0.009 h` |
 | **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `211` / `109.8k` | `0.986 h` |
-| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `95` / `63.8k` | `0.914 h` |
+| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
 | **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `125` / `68.0k` | `0.649 h` |
 | **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `262` / `148.3k` | `2.810 h` |
 
-All `1,697` `.gitignore`d certificate shards are regenerated deterministically from `39.3 MiB` of in-git `codegen/` seeds (`1,697 / 1,697` SHA-256 verified).
+All `1,175` `.gitignore`d certificate shards are regenerated deterministically from `39.3 MiB` of in-git `codegen/` seeds (`1,175 / 1,175` SHA-256 verified).
 
 ---
 

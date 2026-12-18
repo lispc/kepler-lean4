@@ -15,8 +15,6 @@ public import Kepler.Graphs.StaticPeel.JordanPeel
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Graphs.StaticCert
 
 open Classical
@@ -239,29 +237,29 @@ theorem unplaced_len_le_effSplitMaxFaceS7 {maxFace : ℕ} {P : PeelState}
   have hFw : squanderFace F.length ≤ w F := hadm1 F hFL
   unfold effSplitMaxFaceS7
   by_cases h1 : (Nat.ble 4 maxFace && Nat.ble squanderTarget (faceSqSum P.finals + 2058)) = true
-  · rw [if_pos h1]
+  · rw [ite_eq_left h1]
     simp only [Bool.and_eq_true, Nat.ble_eq] at h1
     by_contra hgt
     have hsq : squanderFace 4 ≤ squanderFace F.length := squanderFace_ge_of_len (by omega) (Or.inl rfl)
     have h4v : squanderFace 4 = 2058 := rfl
     omega
-  · rw [if_neg h1]
+  · rw [ite_eq_right h1]
     by_cases h2 : (Nat.ble 5 maxFace && Nat.ble squanderTarget (faceSqSum P.finals + 4819)) = true
-    · rw [if_pos h2]
+    · rw [ite_eq_left h2]
       simp only [Bool.and_eq_true, Nat.ble_eq] at h2
       by_contra hgt
       have hsq : squanderFace 5 ≤ squanderFace F.length := squanderFace_ge_of_len (by omega) (Or.inr (Or.inl rfl))
       have h5v : squanderFace 5 = 4819 := rfl
       omega
-    · rw [if_neg h2]
+    · rw [ite_eq_right h2]
       by_cases h3 : (Nat.ble 6 maxFace && Nat.ble squanderTarget (faceSqSum P.finals + 7120)) = true
-      · rw [if_pos h3]
+      · rw [ite_eq_left h3]
         simp only [Bool.and_eq_true, Nat.ble_eq] at h3
         by_contra hgt
         have hsq : squanderFace 6 ≤ squanderFace F.length := squanderFace_ge_of_len (by omega) (Or.inr (Or.inr rfl))
         have h6v : squanderFace 6 = 7120 := rfl
         omega
-      · rw [if_neg h3]
+      · rw [ite_eq_right h3]
         exact hmaxF F hFL
 
 private theorem mem_vertsF_iff {L : fgraph ℕ} {x : ℕ} :
@@ -504,12 +502,12 @@ private theorem validPeelSpecsAux_contacts_lt {maxFace maxVerts : ℕ} {P : Peel
     · split at hcl
       · by_cases hmp : (if curLen < 3 then 3 - curLen else 0) ≤
             (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh))
-        · rw [if_pos hmp] at hcl
+        · rw [ite_eq_left hmp] at hcl
           obtain ⟨dp, _, hfm⟩ := List.mem_filterMap.mp hcl
           by_cases he : ((if curLen < 3 then 3 - curLen else 0) + dp == 0 && decide (lastCi + 1 < m) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-          · rw [if_pos he] at hfm; cases hfm
-          · rw [if_neg he] at hfm; cases hfm; intro c hc; cases hc
-        · rw [if_neg hmp] at hcl; cases hcl
+          · rw [ite_eq_left he] at hfm; cases hfm
+          · rw [ite_eq_right he] at hfm; cases hfm; intro c hc; cases hc
+        · rw [ite_eq_right hmp] at hcl; cases hcl
       · cases hcl
     · split at hco
       · rename_i hcond
@@ -792,16 +790,16 @@ theorem squanderVertexS7Exact_eq (t q r5 r6 : ℕ) :
 private theorem natMin_le_left (a b : ℕ) : natMin a b ≤ a := by
   unfold natMin
   by_cases h : a ≤ b
-  · rw [if_pos (Nat.ble_eq.mpr h)]
+  · rw [ite_eq_left (Nat.ble_eq.mpr h)]
   · have hb : Nat.ble a b = false := by cases h1 : Nat.ble a b; rfl; exact absurd (Nat.ble_eq.mp h1) h
-    rw [if_neg (by rw [hb]; simp)]; omega
+    rw [ite_eq_right (by rw [hb]; simp)]; omega
 
 private theorem natMin_le_right (a b : ℕ) : natMin a b ≤ b := by
   unfold natMin
   by_cases h : a ≤ b
-  · rw [if_pos (Nat.ble_eq.mpr h)]; exact h
+  · rw [ite_eq_left (Nat.ble_eq.mpr h)]; exact h
   · have hb : Nat.ble a b = false := by cases h1 : Nat.ble a b; rfl; exact absurd (Nat.ble_eq.mp h1) h
-    rw [if_neg (by rw [hb]; simp)]
+    rw [ite_eq_right (by rw [hb]; simp)]
 
 private theorem minVWeightTQ_T_le_s7 (q' minDeg : ℕ) :
     ∀ (fuel t0 best : ℕ) (t' : ℕ),
@@ -827,7 +825,7 @@ private theorem minVWeightTQ_T_le_s7 (q' minDeg : ℕ) :
     · subst heq
       have hc : (Nat.ble 3 (t' + q') && Nat.ble (t' + q') 7 && Nat.ble minDeg (t' + q')) = true := by
         simp [Nat.ble_eq, h3, h7, hmd]
-      rw [if_pos hc]
+      rw [ite_eq_left hc]
       exact le_trans (hmon f (t' + 1) _) (natMin_le_right _ _)
     · exact ih (t0 + 1) _ t' (by omega) (by omega) h3 h7 hmd
 
@@ -862,7 +860,7 @@ private theorem minVWeightTQ_Q_le_s7 (t minDeg : ℕ) :
     simp only [minVWeightTQ_Q]
     by_cases heq : q' = q0
     · subst heq
-      rw [if_pos (Nat.ble_eq.mpr (by omega))]
+      rw [ite_eq_left (Nat.ble_eq.mpr (by omega))]
       refine le_trans (hmonQ f (q' + 1) _) ?_
       exact minVWeightTQ_T_le_s7 q' minDeg (8 - (t + q')) t best t' ht (by omega) h3 h7 hmd
     · exact ih (q0 + 1) _ t' q' ht (by omega) (by omega) h3 h7 hmd
@@ -892,7 +890,7 @@ private theorem minVWeightS7_T_le (q' r5' r6' minDeg : ℕ) :
     · subst heq
       have hc : (Nat.ble 3 (t' + q' + r5' + r6') && Nat.ble (t' + q' + r5' + r6') 7 && Nat.ble minDeg (t' + q' + r5' + r6')) = true := by
         simp [Nat.ble_eq, h3, h7, hmd]
-      rw [if_pos hc]
+      rw [ite_eq_left hc]
       exact le_trans (minVWeightS7_T_mon q' r5' r6' minDeg f (t' + 1) _) (natMin_le_right _ _)
     · exact ih (t0 + 1) _ t' (by omega) (by omega) h3 h7 hmd
 
@@ -919,7 +917,7 @@ private theorem minVWeightS7_Q_le (t r5' r6' minDeg : ℕ) :
     simp only [minVWeightS7_Q]
     by_cases heq : q' = q0
     · subst heq
-      rw [if_pos (Nat.ble_eq.mpr (by omega))]
+      rw [ite_eq_left (Nat.ble_eq.mpr (by omega))]
       refine le_trans (minVWeightS7_Q_mon t r5' r6' minDeg f (q' + 1) _) ?_
       exact minVWeightS7_T_le q' r5' r6' minDeg (8 - (t + q' + r5' + r6')) t best t' ht (by omega) h3 h7 hmd
     · exact ih (q0 + 1) _ t' q' ht (by omega) (by omega) h3 h7 hmd
@@ -949,15 +947,15 @@ private theorem minVWeightS7_R5_le (t q r6' minDeg qMax : ℕ) :
     · subst heq
       have hc : (Nat.ble (t + q + r5' + r6') 7 && Nat.ble q qMax) = true := by
         simp [Nat.ble_eq]; omega
-      rw [if_pos hc]
+      rw [ite_eq_left hc]
       refine le_trans (minVWeightS7_R5_mon t q r6' minDeg qMax f (r5' + 1) _) ?_
       have hqfuel : q' < q + (natMin (7 - (t + q + r5' + r6')) (qMax - q) + 1) := by
         unfold natMin
         by_cases hm : 7 - (t + q + r5' + r6') ≤ qMax - q
-        · rw [if_pos (Nat.ble_eq.mpr hm)]; omega
+        · rw [ite_eq_left (Nat.ble_eq.mpr hm)]; omega
         · have hb : Nat.ble (7 - (t + q + r5' + r6')) (qMax - q) = false := by
             cases h1 : Nat.ble _ _; rfl; exact absurd (Nat.ble_eq.mp h1) hm
-          rw [if_neg (by rw [hb]; simp)]; omega
+          rw [ite_eq_right (by rw [hb]; simp)]; omega
       exact minVWeightS7_Q_le t r5' r6' minDeg _ q best t' q' ht hq hqfuel h3 h7 hmd
     · exact ih (r50 + 1) _ t' q' r5' ht hq hqM (by omega) (by omega) h3 h7 hmd
 
@@ -986,15 +984,15 @@ private theorem minVWeightS7_R6_le (t q r5 minDeg qMax r5Max : ℕ) :
     · subst heq
       have hc : (Nat.ble (t + q + r5 + r6') 7 && Nat.ble r5 r5Max) = true := by
         simp [Nat.ble_eq]; omega
-      rw [if_pos hc]
+      rw [ite_eq_left hc]
       refine le_trans (minVWeightS7_R6_mon t q r5 minDeg qMax r5Max f (r6' + 1) _) ?_
       have hr5fuel : r5' < r5 + (natMin (7 - (t + q + r5 + r6')) (r5Max - r5) + 1) := by
         unfold natMin
         by_cases hm : 7 - (t + q + r5 + r6') ≤ r5Max - r5
-        · rw [if_pos (Nat.ble_eq.mpr hm)]; omega
+        · rw [ite_eq_left (Nat.ble_eq.mpr hm)]; omega
         · have hb : Nat.ble (7 - (t + q + r5 + r6')) (r5Max - r5) = false := by
             cases h1 : Nat.ble _ _; rfl; exact absurd (Nat.ble_eq.mp h1) hm
-          rw [if_neg (by rw [hb]; simp)]; omega
+          rw [ite_eq_right (by rw [hb]; simp)]; omega
       exact minVWeightS7_R5_le t q r6' minDeg qMax _ r5 best t' q' r5' ht hq hqM hr5 hr5fuel h3 h7 hmd
     · exact ih (r60 + 1) _ t' q' r5' r6' ht hq hqM hr5 hr5M (by omega) (by omega) h3 h7 hmd
 
@@ -1209,16 +1207,16 @@ theorem minVertexWeightS7_eq_loop (eff : ℕ) (c : VCountP) (hOcc : ℕ) :
             simp only [hnb7, hexcf, hhb, Bool.false_eq_true, ↓reduceIte] at h
             exact h
           by_cases he3 : eff ≤ 3
-          · rw [minVWeightS7Open_le3 eff _ _ _ _ _ he3, if_pos (Nat.ble_eq.mpr he3)]
+          · rw [minVWeightS7Open_le3 eff _ _ _ _ _ he3, ite_eq_left (Nat.ble_eq.mpr he3)]
             simpa using hfin 3 (by simp)
           · have he3f : Nat.ble eff 3 = false := by
               cases hb : Nat.ble eff 3; rfl; exact absurd (Nat.ble_eq.mp hb) he3
-            rw [if_neg (by rw [he3f]; simp)]
+            rw [ite_eq_right (by rw [he3f]; simp)]
             by_cases he4 : eff = 4
             · subst he4; simpa using hfin 4 (by simp)
             · have he4f : Nat.ble eff 4 = false := by
                 cases hb : Nat.ble eff 4; rfl; exact absurd (Nat.ble_eq.mp hb) (by omega)
-              rw [if_neg (by rw [he4f]; simp)]
+              rw [ite_eq_right (by rw [he4f]; simp)]
               by_cases he5 : eff = 5
               · subst he5; simpa using hfin 5 (by simp)
               · have hge6 : 6 ≤ eff := by omega
@@ -1308,7 +1306,7 @@ theorem minVertexWeightS7_le_facesAt
   have hdeg0_le : c.t + c.q + c.r5 + c.r6 + hOcc ≤ 7 := by omega
   have hnot_gt7 : Nat.blt 7 (c.t + c.q + c.r5 + c.r6 + hOcc) = false := by
     cases hb : Nat.blt 7 _; rfl; exact absurd (Nat.blt_eq.mp hb) (by omega)
-  rw [if_neg (by rw [hnot_gt7]; simp)]
+  rw [ite_eq_right (by rw [hnot_gt7]; simp)]
   -- Also if `c.r5 + c.r6 > 0`, `exceptF L (φ v) ≠ 0`, so `tame12oF` gives `degF L (φ v) ≤ 6`!
   have hnot_exc6 : (Nat.blt 0 (c.r5 + c.r6) && Nat.blt 6 (c.t + c.q + c.r5 + c.r6 + hOcc)) = false := by
     cases hb : (Nat.blt 0 (c.r5 + c.r6) && Nat.blt 6 (c.t + c.q + c.r5 + c.r6 + hOcc))
@@ -1318,9 +1316,9 @@ theorem minVertexWeightS7_le_facesAt
         rw [exceptF_eq_pent_add_hex L ht.1 (φ v)]; omega
       have hdeg6 := (ht.2.2.2.2.1 (φ v) hvv hexc_ne).1
       omega
-  rw [if_neg (by rw [hnot_exc6]; simp)]
+  rw [ite_eq_right (by rw [hnot_exc6]; simp)]
   by_cases hh0 : hOcc = 0
-  · rw [if_pos (Nat.beq_eq.mpr hh0)]
+  · rw [ite_eq_left (Nat.beq_eq.mpr hh0)]
     have hUnil : U = [] := hh_zero hh0
     have ht_eq : triF L (φ v) = c.t := by rw [htri_eq, hUnil]; simp
     have hq_eq : quadF L (φ v) = c.q := by rw [hquad_eq, hUnil]; simp
@@ -1328,9 +1326,9 @@ theorem minVertexWeightS7_le_facesAt
     have hr6_eq : hexF L (φ v) = c.r6 := by rw [hhex_eq, hUnil]; simp
     rw [ht_eq, hq_eq, hr5_eq, hr6_eq]
   · have hhb : Nat.beq hOcc 0 = false := by cases hb : Nat.beq hOcc 0; rfl; exact absurd (Nat.eq_of_beq_eq_true hb) hh0
-    rw [if_neg (by rw [hhb]; simp)]
+    rw [ite_eq_right (by rw [hhb]; simp)]
     by_cases he3 : effMaxF ≤ 3
-    · rw [if_pos (Nat.ble_eq.mpr he3)]
+    · rw [ite_eq_left (Nat.ble_eq.mpr he3)]
       have hq_eq : quadF L (φ v) = c.q := by rw [hquad_eq, hU_nil_gt 4 (by omega)]; simp
       have hr5_eq : pentF L (φ v) = c.r5 := by rw [hpent_eq, hU_nil_gt 5 (by omega)]; simp
       have hr6_eq : hexF L (φ v) = c.r6 := by rw [hhex_eq, hU_nil_gt 6 (by omega)]; simp
@@ -1339,35 +1337,35 @@ theorem minVertexWeightS7_le_facesAt
         (8 - (c.t + c.q + c.r5 + c.r6)) c.t squanderTarget (triF L (φ v))
         (by omega) (by omega) (by omega) (by omega) (by omega)
     · have he3f : Nat.ble effMaxF 3 = false := by cases hb : Nat.ble effMaxF 3; rfl; exact absurd (Nat.ble_eq.mp hb) he3
-      rw [if_neg (by rw [he3f]; simp)]
+      rw [ite_eq_right (by rw [he3f]; simp)]
       by_cases he4 : effMaxF ≤ 4
-      · rw [if_pos (Nat.ble_eq.mpr he4)]
+      · rw [ite_eq_left (Nat.ble_eq.mpr he4)]
         have hr5_eq : pentF L (φ v) = c.r5 := by rw [hpent_eq, hU_nil_gt 5 (by omega)]; simp
         have hr6_eq : hexF L (φ v) = c.r6 := by rw [hhex_eq, hU_nil_gt 6 (by omega)]; simp
         rw [hr5_eq, hr6_eq]
         by_cases hr0 : (Nat.beq c.r5 0 && Nat.beq c.r6 0) = true
-        · rw [if_pos hr0]
+        · rw [ite_eq_left hr0]
           simp only [Bool.and_eq_true, Nat.beq_eq] at hr0
           rcases hr0 with ⟨hr50, hr60⟩
           rw [hr50, hr60]
           simp only [squanderVertexS7Exact, Nat.add_zero]
           exact minVWeightTQ_Q_le_s7 c.t (c.t + c.q + hOcc) (8 - (c.t + c.q)) c.q squanderTarget
             (triF L (φ v)) (quadF L (φ v)) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-        · rw [if_neg hr0]
+        · rw [ite_eq_right hr0]
           exact minVWeightS7_Q_le c.t c.r5 c.r6 (c.t + c.q + c.r5 + c.r6 + hOcc)
             (8 - (c.t + c.q + c.r5 + c.r6)) c.q squanderTarget (triF L (φ v)) (quadF L (φ v))
             (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       · have he4f : Nat.ble effMaxF 4 = false := by cases hb : Nat.ble effMaxF 4; rfl; exact absurd (Nat.ble_eq.mp hb) he4
-        rw [if_neg (by rw [he4f]; simp)]
+        rw [ite_eq_right (by rw [he4f]; simp)]
         have hr5Max_ge : pentF L (φ v) ≤ (if Nat.ble 5 effMaxF then 3 else c.r5) := by
           by_cases h5 : 5 ≤ effMaxF
-          · rw [if_pos (Nat.ble_eq.mpr h5)]; exact hpent3
+          · rw [ite_eq_left (Nat.ble_eq.mpr h5)]; exact hpent3
           · omega
         have hr6Max_ge : hexF L (φ v) ≤ (if Nat.ble 6 effMaxF then 2 else c.r6) := by
           by_cases h6 : 6 ≤ effMaxF
-          · rw [if_pos (Nat.ble_eq.mpr h6)]; exact hhex2
+          · rw [ite_eq_left (Nat.ble_eq.mpr h6)]; exact hhex2
           · have h6f : Nat.ble 6 effMaxF = false := by cases hb : Nat.ble 6 effMaxF; rfl; exact absurd (Nat.ble_eq.mp hb) h6
-            rw [if_neg (by rw [h6f]; simp), hhex_eq, hU_nil_gt 6 (by omega)]; simp
+            rw [ite_eq_right (by rw [h6f]; simp), hhex_eq, hU_nil_gt 6 (by omega)]; simp
         have hnot_oob : (Nat.blt (if Nat.ble 6 effMaxF then 2 else c.r6) c.r6 ||
             Nat.blt (if Nat.ble 5 effMaxF then 3 else c.r5) c.r5) = false := by
           cases hb : (Nat.blt _ c.r6 || Nat.blt _ c.r5)
@@ -1375,15 +1373,15 @@ theorem minVertexWeightS7_le_facesAt
           · rcases Bool.or_eq_true_iff.mp hb with h1 | h2
             · have := Nat.blt_eq.mp h1; omega
             · have := Nat.blt_eq.mp h2; omega
-        rw [if_neg (by rw [hnot_oob]; simp)]
+        rw [ite_eq_right (by rw [hnot_oob]; simp)]
         have hr6fuel : hexF L (φ v) < c.r6 + (natMin (7 - (c.t + c.q + c.r5 + c.r6))
             ((if Nat.ble 6 effMaxF then 2 else c.r6) - c.r6) + 1) := by
           unfold natMin
           by_cases hm : 7 - (c.t + c.q + c.r5 + c.r6) ≤ (if Nat.ble 6 effMaxF then 2 else c.r6) - c.r6
-          · rw [if_pos (Nat.ble_eq.mpr hm)]; omega
+          · rw [ite_eq_left (Nat.ble_eq.mpr hm)]; omega
           · have hb : Nat.ble (7 - (c.t + c.q + c.r5 + c.r6)) ((if Nat.ble 6 effMaxF then 2 else c.r6) - c.r6) = false := by
               cases h1 : Nat.ble _ _; rfl; exact absurd (Nat.ble_eq.mp h1) hm
-            rw [if_neg (by rw [hb]; simp)]; omega
+            rw [ite_eq_right (by rw [hb]; simp)]; omega
         exact minVWeightS7_R6_le c.t c.q c.r5 (c.t + c.q + c.r5 + c.r6 + hOcc) 7
           (if Nat.ble 5 effMaxF then 3 else c.r5) _ c.r6 squanderTarget
           (triF L (φ v)) (quadF L (φ v)) (pentF L (φ v)) (hexF L (φ v))
@@ -1468,14 +1466,14 @@ theorem minVertexWeightS7_mono_hOcc (effMaxF : ℕ) (c : VCountP) {h1 h2 : ℕ}
         · exact minVWeightS7Open_le_target _ _ _ _ _ _
   by_cases hgt7 : 7 < c.t + c.q + c.r5 + c.r6 + h2
   · have h2eq : minVertexWeightS7 effMaxF c h2 = squanderTarget := by
-      unfold minVertexWeightS7; dsimp only; rw [if_pos (Nat.blt_eq.mpr hgt7)]
+      unfold minVertexWeightS7; dsimp only; rw [ite_eq_left (Nat.blt_eq.mpr hgt7)]
     rw [h2eq]; exact hle_tgt
   · by_cases hexc : 0 < c.r5 + c.r6 ∧ 6 < c.t + c.q + c.r5 + c.r6 + h2
     · have h2eq : minVertexWeightS7 effMaxF c h2 = squanderTarget := by
         unfold minVertexWeightS7; dsimp only
         have h7f : Nat.blt 7 (c.t + c.q + c.r5 + c.r6 + h2) = false := by
           cases hb : Nat.blt 7 _; rfl; exact absurd (Nat.blt_eq.mp hb) hgt7
-        rw [if_neg (by simp [h7f]), if_pos (by simp [Nat.blt_eq, hexc.1, hexc.2])]
+        rw [ite_eq_right (by simp [h7f]), ite_eq_left (by simp [Nat.blt_eq, hexc.1, hexc.2])]
       rw [h2eq]; exact hle_tgt
     · by_cases hr_oob : 4 ≤ c.r5 ∨ 3 ≤ c.r6
       · have h2eq : minVertexWeightS7 effMaxF c h2 = squanderTarget := by
@@ -1548,7 +1546,7 @@ theorem buildDualGmpS7_eq_pack (duals : List (ℕ × ℕ × ℕ)) (y3 y4 yA : �
     simp only [buildDualGmpS7]
     by_cases hk0 : Nat.beq kind 0 = true
     · have hk0' : kind = 0 := Nat.eq_of_beq_eq_true hk0
-      rw [if_pos hk0, ih _ _ _ hrest, pow16v_eq]
+      rw [ite_eq_left hk0, ih _ _ _ hrest, pow16v_eq]
       have h4_cons : sumDual4 ((kind, v, y) :: rest) =
           fun w => if w = v then sumDual4 rest w + y else sumDual4 rest w := by
         funext w; unfold sumDual4
@@ -1565,18 +1563,18 @@ theorem buildDualGmpS7_eq_pack (duals : List (ℕ × ℕ × ℕ)) (y3 y4 yA : �
           pack16Val_add_single hv16, pack16Val_add_single hv16, pack16Val_add_single hv16]
       refine Prod.ext (by ring) (Prod.ext (by ring) (by ring))
     · have hk0' : kind ≠ 0 := fun h => hk0 (by simp [h])
-      rw [if_neg hk0]
+      rw [ite_eq_right hk0]
       have hA_same : sumDualA ((kind, v, y) :: rest) = sumDualA rest := by
         funext w; unfold sumDualA; simp [hk0']
       by_cases hk1 : Nat.beq kind 1 = true
       · have hk1' : kind = 1 := Nat.eq_of_beq_eq_true hk1
-        rw [if_pos hk1, ih _ _ _ hrest, pow16v_eq]
+        rw [ite_eq_left hk1, ih _ _ _ hrest, pow16v_eq]
         have h4_same : sumDual4 ((kind, v, y) :: rest) = sumDual4 rest := by
           funext w; unfold sumDual4; simp [hk1']
         rw [h3_cons, h4_same, hA_same, pack16Val_add_single hv16]
         refine Prod.ext (by ring) (Prod.ext rfl rfl)
       · have hk1' : kind ≠ 1 := fun h => hk1 (by simp [h])
-        rw [if_neg hk1, ih _ _ _ hrest, pow16v_eq]
+        rw [ite_eq_right hk1, ih _ _ _ hrest, pow16v_eq]
         have h4_cons : sumDual4 ((kind, v, y) :: rest) =
             fun w => if w = v then sumDual4 rest w + y else sumDual4 rest w := by
           funext w; unfold sumDual4
@@ -1595,11 +1593,10 @@ theorem dualSumOnFaceS7_eq_sum_nodup {f : List ℕ} (hnd : f.Nodup) {flen : ℕ}
                     else sumDualA duals w).sum := by
   induction duals generalizing acc with
   | nil =>
-    have h0 : ∀ l : List ℕ, (l.map fun _ => 0).sum = 0 := fun l => by induction l <;> simp [*]
     have h3 : ∀ w, sumDual3 [] w = 0 := fun _ => rfl
     have h4 : ∀ w, sumDual4 [] w = 0 := fun _ => rfl
     have hA : ∀ w, sumDualA [] w = 0 := fun _ => rfl
-    simp [dualSumOnFaceS7, h3, h4, hA, h0]
+    simp [dualSumOnFaceS7, h3, h4, hA]
   | cons e rest ih =>
     rcases e with ⟨kind, v, y⟩
     simp only [dualSumOnFaceS7]
@@ -1626,13 +1623,13 @@ theorem dualSumOnFaceS7_eq_sum_nodup {f : List ℕ} (hnd : f.Nodup) {flen : ℕ}
       funext w
       rcases hflen with rfl | rfl | rfl | rfl
       · dsimp only [pred]; unfold sumDual3
-        by_cases hvw : v = w <;> simp [hvw] <;> omega
+        by_cases hvw : v = w <;> simp [hvw]; omega
       · dsimp only [pred]; unfold sumDual4
-        by_cases hk1 : kind = 1 <;> by_cases hvw : v = w <;> simp [hk1, hvw] <;> omega
+        by_cases hk1 : kind = 1 <;> by_cases hvw : v = w <;> simp [hk1, hvw]; omega
       · dsimp only [pred]; unfold sumDualA
-        by_cases hk0 : kind = 0 <;> by_cases hvw : v = w <;> simp [hk0, hvw] <;> omega
+        by_cases hk0 : kind = 0 <;> by_cases hvw : v = w <;> simp [hk0, hvw]; omega
       · dsimp only [pred]; unfold sumDualA
-        by_cases hk0 : kind = 0 <;> by_cases hvw : v = w <;> simp [hk0, hvw] <;> omega
+        by_cases hk0 : kind = 0 <;> by_cases hvw : v = w <;> simp [hk0, hvw]; omega
     have hmap_add : ∀ (l : List ℕ), l.Nodup →
         (l.map fun w =>
           (if flen = 3 then sumDual3 rest w else if flen = 4 then sumDual4 rest w else sumDualA rest w) +
@@ -1664,13 +1661,13 @@ theorem dualSumOnFaceS7_eq_sum_nodup {f : List ℕ} (hnd : f.Nodup) {flen : ℕ}
     · have ht : ((if Nat.beq kind 0 = true then true else if Nat.beq kind 1 = true then Nat.beq flen 3 else Nat.ble flen 4) &&
           natContains v f) = true := hsplit_cond.mpr hc
       simp only [ht, ↓reduceIte]
-      rw [ih, hfn_cons, hmap_add f hnd, if_pos hc]; omega
+      rw [ih, hfn_cons, hmap_add f hnd, ite_eq_left hc]; omega
     · have hcf : ((if Nat.beq kind 0 = true then true else if Nat.beq kind 1 = true then Nat.beq flen 3 else Nat.ble flen 4) &&
           natContains v f) = false := by
         cases hb : ((if Nat.beq kind 0 = true then true else if Nat.beq kind 1 = true then Nat.beq flen 3 else Nat.ble flen 4) &&
           natContains v f); rfl; exact absurd (hsplit_cond.mp hb) hc
       simp only [hcf, Bool.false_eq_true, ↓reduceIte]
-      rw [ih, hfn_cons, hmap_add f hnd, if_neg hc]; omega
+      rw [ih, hfn_cons, hmap_add f hnd, ite_eq_right hc]; omega
 
 theorem unpackMaskDualsS7_bounds (v0 fuel mask : ℕ) :
     (unpackMaskDualsS7 v0 fuel mask).length ≤ fuel ∧

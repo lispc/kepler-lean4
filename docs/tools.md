@@ -6,7 +6,7 @@
 
 ## 1. 证书分片物化（Clean-Clone）
 
-`Kepler.Spec` 中全部 `.gitignore` 证书分片（`24` 族 `1,697` 个条目）均由 `codegen/` 种子确定性生成：
+`Kepler.Spec` 中全部 `.gitignore` 证书分片（`24` 族 `1,175` 个条目）均由 `codegen/` 种子确定性生成：
 
 ```bash
 # 生成缺失/改动分片并校验全部 24 族 SHA-256 清单

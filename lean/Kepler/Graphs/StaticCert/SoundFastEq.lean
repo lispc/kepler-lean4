@@ -10,8 +10,6 @@ public import Kepler.Graphs.StaticCert.SoundMirror
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Graphs.StaticCert
 
 open Classical
@@ -110,62 +108,29 @@ theorem StaticCertMap.getAux_setAux_mem {fuel : ℕ} {m : StaticCertMap} {k k' :
     cases m with
     | empty =>
       simp only [StaticCertMap.setAux] at h
-      by_cases hk0 : Nat.beq k 0 = true
-      · rw [if_pos hk0] at h
-        simp only [StaticCertMap.getAux] at h
-        by_cases hk'0 : Nat.beq k' 0 = true
-        · rw [if_pos hk'0] at h; cases h; exact Or.inl rfl
-        · rw [if_neg hk'0] at h; split at h <;> rw [StaticCertMap.getAux_empty] at h <;> cases h
-      · rw [if_neg hk0] at h
-        by_cases hkodd : Nat.beq (Nat.mod k 2) 1 = true
-        · rw [if_pos hkodd] at h
-          simp only [StaticCertMap.getAux] at h
-          by_cases hk'0 : Nat.beq k' 0 = true
-          · rw [if_pos hk'0] at h; cases h
-          · rw [if_neg hk'0] at h
-            by_cases hk'odd : Nat.beq (Nat.mod k' 2) 1 = true
-            · rw [if_pos hk'odd] at h
-              rcases ih h with rfl | h0
-              · exact Or.inl rfl
-              · rw [StaticCertMap.getAux_empty] at h0; cases h0
-            · rw [if_neg hk'odd] at h; rw [StaticCertMap.getAux_empty] at h; cases h
-        · rw [if_neg hkodd] at h
-          simp only [StaticCertMap.getAux] at h
-          by_cases hk'0 : Nat.beq k' 0 = true
-          · rw [if_pos hk'0] at h; cases h
-          · rw [if_neg hk'0] at h
-            by_cases hk'odd : Nat.beq (Nat.mod k' 2) 1 = true
-            · rw [if_pos hk'odd] at h; rw [StaticCertMap.getAux_empty] at h; cases h
-            · rw [if_neg hk'odd] at h
-              rcases ih h with rfl | h0
-              · exact Or.inl rfl
-              · rw [StaticCertMap.getAux_empty] at h0; cases h0
+      split at h
+      · simp only [StaticCertMap.getAux] at h
+        split at h
+        · cases h; exact Or.inl rfl
+        · split at h <;> rw [StaticCertMap.getAux_empty] at h <;> cases h
+      · split at h <;> simp only [StaticCertMap.getAux] at h
+        · split at h
+          · cases h
+          · split at h
+            · rcases ih h with rfl | h0; exact Or.inl rfl; rw [StaticCertMap.getAux_empty] at h0; cases h0
+            · rw [StaticCertMap.getAux_empty] at h; cases h
+        · split at h
+          · cases h
+          · split at h
+            · rw [StaticCertMap.getAux_empty] at h; cases h
+            · rcases ih h with rfl | h0; exact Or.inl rfl; rw [StaticCertMap.getAux_empty] at h0; cases h0
     | node v l r =>
       simp only [StaticCertMap.setAux] at h
-      by_cases hk0 : Nat.beq k 0 = true
-      · rw [if_pos hk0] at h
-        simp only [StaticCertMap.getAux] at h ⊢
-        by_cases hk'0 : Nat.beq k' 0 = true
-        · rw [if_pos hk'0] at h; cases h; exact Or.inl rfl
-        · rw [if_neg hk'0] at h ⊢; exact Or.inr h
-      · rw [if_neg hk0] at h
-        by_cases hkodd : Nat.beq (Nat.mod k 2) 1 = true
-        · rw [if_pos hkodd] at h
-          simp only [StaticCertMap.getAux] at h ⊢
-          by_cases hk'0 : Nat.beq k' 0 = true
-          · rw [if_pos hk'0] at h ⊢; exact Or.inr h
-          · rw [if_neg hk'0] at h ⊢
-            by_cases hk'odd : Nat.beq (Nat.mod k' 2) 1 = true
-            · rw [if_pos hk'odd] at h ⊢; exact ih h
-            · rw [if_neg hk'odd] at h ⊢; exact Or.inr h
-        · rw [if_neg hkodd] at h
-          simp only [StaticCertMap.getAux] at h ⊢
-          by_cases hk'0 : Nat.beq k' 0 = true
-          · rw [if_pos hk'0] at h ⊢; exact Or.inr h
-          · rw [if_neg hk'0] at h ⊢
-            by_cases hk'odd : Nat.beq (Nat.mod k' 2) 1 = true
-            · rw [if_pos hk'odd] at h ⊢; exact Or.inr h
-            · rw [if_neg hk'odd] at h ⊢; exact ih h
+      split at h
+      · simp only [StaticCertMap.getAux] at h ⊢
+        split_ifs at h ⊢ <;> first | (cases h; exact Or.inl rfl) | exact Or.inr h
+      · split at h <;> simp only [StaticCertMap.getAux] at h ⊢ <;> split_ifs at h ⊢ <;>
+          first | exact Or.inr h | exact ih h
 
 theorem StaticCertMap.get_set_mem {m : StaticCertMap} {k k' : ℕ} {P Q : PeelState}
     (h : (m.set k P).get k' = some Q) : Q = P ∨ m.get k' = some Q :=
@@ -228,32 +193,12 @@ theorem faceHasEdgeFast_eq (f : List ℕ) (u v : ℕ) : faceHasEdgeFast f u v = 
   | [a, b] =>
     simp only [faceHasEdgeFast, faceHasEdgeAux, listPairsNat]
     simp [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq]
-  | [a, b, c] =>
-    simp only [faceHasEdgeFast, listPairsNat]
-    simp [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq]; tauto
-  | [a, b, c, d] =>
-    simp only [faceHasEdgeFast, listPairsNat]
-    simp [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq]; tauto
-  | [a, b, c, d, e] =>
+  | [a, b, c] | [a, b, c, d] | [a, b, c, d, e] | [a, b, c, d, e, g] =>
     simp only [faceHasEdgeFast, listPairsNat, List.drop_succ_cons, List.drop_zero, List.take_succ_cons,
       List.take_zero, List.cons_append, List.nil_append, List.zip_cons_cons, List.zip_nil_right,
-      List.mem_cons, List.not_mem_nil, or_false, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq]
-    constructor
-    · rintro ((((⟨rfl, h⟩ | ⟨rfl, h⟩) | ⟨rfl, h⟩) | ⟨rfl, h⟩) | ⟨rfl, h⟩) <;>
-        rcases h with rfl | rfl <;>
-        (first | (refine ⟨(_, _), ?_, Or.inl ⟨rfl, rfl⟩⟩; simp; done) | (refine ⟨(_, _), ?_, Or.inr ⟨rfl, rfl⟩⟩; simp; done))
-    · rintro ⟨⟨x, y⟩, hmem, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;>
-        (rcases hmem with h | h | h | h | h <;> cases h <;> simp)
-  | [a, b, c, d, e, g] =>
-    simp only [faceHasEdgeFast, listPairsNat, List.drop_succ_cons, List.drop_zero, List.take_succ_cons,
-      List.take_zero, List.cons_append, List.nil_append, List.zip_cons_cons, List.zip_nil_right,
-      List.mem_cons, List.not_mem_nil, or_false, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq]
-    constructor
-    · rintro (((((⟨rfl, h⟩ | ⟨rfl, h⟩) | ⟨rfl, h⟩) | ⟨rfl, h⟩) | ⟨rfl, h⟩) | ⟨rfl, h⟩) <;>
-        rcases h with rfl | rfl <;>
-        (first | (refine ⟨(_, _), ?_, Or.inl ⟨rfl, rfl⟩⟩; simp; done) | (refine ⟨(_, _), ?_, Or.inr ⟨rfl, rfl⟩⟩; simp; done))
-    · rintro ⟨⟨x, y⟩, hmem, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;>
-        (rcases hmem with h | h | h | h | h | h <;> cases h <;> simp)
+      List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
+      Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq]
+    grind
   | a :: b :: c :: d :: e :: g :: h :: rest =>
     have haux := faceHasEdgeAux_iff a u v (a :: b :: c :: d :: e :: g :: h :: rest) (List.cons_ne_nil _ _)
     simpa [faceHasEdgeFast, listPairsNat] using haux
@@ -276,10 +221,10 @@ theorem rotateFast_eq (l : List ℕ) (r : ℕ) : rotateFast l r = rotateList l r
     have hmod : Nat.mod r (xs.length + 1) = r % (xs.length + 1) := rfl
     rw [hmod]
     by_cases hk : Nat.beq (r % (xs.length + 1)) 0 = true
-    · rw [if_pos hk]
+    · rw [ite_eq_left hk]
       have h0 : r % (xs.length + 1) = 0 := Nat.eq_of_beq_eq_true hk
       simp [h0]
-    · rw [if_neg hk]
+    · rw [ite_eq_right hk]
 
 theorem arcSliceFast_eq (C : List ℕ) (iStart iEnd : ℕ) :
     arcSliceFast C iStart iEnd = arcSlice C iStart iEnd := by
@@ -457,9 +402,9 @@ theorem validPeelSpecsFast_eq (maxFace maxVerts : ℕ) (P : PeelState) (C : List
     unfold validPeelSpecsFast validPeelSpecsAux
     have hmin : ∀ a b, natMin a b = if a ≤ b then a else b := fun a b => by
       unfold natMin; by_cases h : a ≤ b
-      · rw [if_pos (Nat.ble_eq.mpr h), if_pos h]
+      · rw [ite_eq_left (Nat.ble_eq.mpr h), ite_eq_left h]
       · have hb : Nat.ble a b = false := by cases h1 : Nat.ble a b; rfl; exact absurd (Nat.ble_eq.mp h1) h
-        rw [if_neg (by rw [hb]; simp), if_neg h]
+        rw [ite_eq_right (by rw [hb]; simp), ite_eq_right h]
     have hc1 : (Nat.ble curLen maxFace && Nat.ble (P.nv + curFresh) maxVerts) =
         (decide (curLen ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts)) := by
       apply Bool.eq_iff_iff.mpr; simp [Nat.ble_eq]
@@ -468,31 +413,31 @@ theorem validPeelSpecsFast_eq (maxFace maxVerts : ℕ) (P : PeelState) (C : List
       apply Bool.eq_iff_iff.mpr; simp [Nat.ble_eq, Nat.blt_eq]
     have hminP : (if Nat.blt curLen 3 then 3 - curLen else 0) = (if curLen < 3 then 3 - curLen else 0) := by
       by_cases h : curLen < 3
-      · rw [if_pos (Nat.blt_eq.mpr h), if_pos h]
+      · rw [ite_eq_left (Nat.blt_eq.mpr h), ite_eq_left h]
       · have hb : Nat.blt curLen 3 = false := by cases h1 : Nat.blt curLen 3; rfl; exact absurd (Nat.blt_eq.mp h1) h
-        rw [if_neg (by rw [hb]; simp), if_neg h]
+        rw [ite_eq_right (by rw [hb]; simp), ite_eq_right h]
     simp only [hmin, hc1, hc2, hminP]
     rw [contCiLoopFast_eq P C lastCi curLen curFresh _ _ (validPeelSpecsAux maxFace maxVerts P C m f) ih]
     dsimp only
     by_cases h1 : (decide (curLen ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts)) = true
-    · rw [if_pos h1, if_pos h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]
       by_cases hmp : (if curLen < 3 then 3 - curLen else 0) ≤
           (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh))
-      · rw [if_pos (Nat.ble_eq.mpr hmp), if_pos hmp, closeLoopFast_eq]
+      · rw [ite_eq_left (Nat.ble_eq.mpr hmp), ite_eq_left hmp, closeLoopFast_eq]
         by_cases h2 : (decide (curLen + 1 ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts) && decide (lastCi + 1 < m)) = true
-        · rw [if_pos h2, if_pos h2, List.append_assoc]
-        · rw [if_neg h2, if_neg h2, List.append_nil]
+        · rw [ite_eq_left h2, ite_eq_left h2, List.append_assoc]
+        · rw [ite_eq_right h2, ite_eq_right h2, List.append_nil]
       · have hbf : Nat.ble (if curLen < 3 then 3 - curLen else 0)
             (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh)) = false := by
           cases hb : Nat.ble _ _; rfl; exact absurd (Nat.ble_eq.mp hb) hmp
-        rw [if_neg (by rw [hbf]; simp), if_neg hmp]
+        rw [ite_eq_right (by rw [hbf]; simp), ite_eq_right hmp]
         by_cases h2 : (decide (curLen + 1 ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts) && decide (lastCi + 1 < m)) = true
-        · rw [if_pos h2, if_pos h2, List.nil_append]
-        · rw [if_neg h2, if_neg h2, List.nil_append, List.nil_append]
-    · rw [if_neg h1, if_neg h1]
+        · rw [ite_eq_left h2, ite_eq_left h2, List.nil_append]
+        · rw [ite_eq_right h2, ite_eq_right h2, List.nil_append, List.nil_append]
+    · rw [ite_eq_right h1, ite_eq_right h1]
       by_cases h2 : (decide (curLen + 1 ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts) && decide (lastCi + 1 < m)) = true
-      · rw [if_pos h2, if_pos h2, List.nil_append]
-      · rw [if_neg h2, if_neg h2, List.nil_append, List.nil_append]
+      · rw [ite_eq_left h2, ite_eq_left h2, List.nil_append]
+      · rw [ite_eq_right h2, ite_eq_right h2, List.nil_append, List.nil_append]
 
 theorem staticPeelSuccsFast_eq (maxFace maxVerts : ℕ) (P : PeelState) (holeIdx rot : ℕ) :
     staticPeelSuccsFast maxFace maxVerts P holeIdx rot = staticPeelSuccs maxFace maxVerts P holeIdx rot := by
@@ -613,7 +558,7 @@ theorem vCountFinalsAux_eq (v : ℕ) (fs : List (List ℕ)) (t q r5 r6 : ℕ) :
   | cons f rest ih =>
     rw [vCountFinalsAux_cons]
     by_cases hv : v ∈ f
-    · rw [if_pos ((natContains_eq v f).mpr hv), listLenAux_eq, Nat.zero_add]
+    · rw [ite_eq_left ((natContains_eq v f).mpr hv), listLenAux_eq, Nat.zero_add]
       match hlen : f.length with
       | 3 => simp [ih, hv, hlen]; omega
       | 4 => simp [ih, hv, hlen]; omega
@@ -622,7 +567,7 @@ theorem vCountFinalsAux_eq (v : ℕ) (fs : List (List ℕ)) (t q r5 r6 : ℕ) :
       | 0 | 1 | 2 | _ + 7 => simp [ih, hv, hlen]
     · have hfalse : natContains v f = false := by
         cases h : natContains v f; rfl; exact absurd ((natContains_eq v f).mp h) hv
-      rw [if_neg (by rw [hfalse]; simp), ih]; simp [hv]
+      rw [ite_eq_right (by rw [hfalse]; simp), ih]; simp [hv]
 
 theorem vCountHolesAux_cons (v : ℕ) (h : List ℕ) (rest : List (List ℕ)) (acc : ℕ) :
     vCountHolesAux v (h :: rest) acc =
@@ -654,10 +599,10 @@ theorem vCountHolesAux_eq (v : ℕ) (hs : List (List ℕ)) (acc : ℕ) :
   | cons h rest ih =>
     rw [vCountHolesAux_cons]
     by_cases hv : v ∈ h
-    · rw [if_pos ((natContains_eq v h).mpr hv), ih]; simp [hv]; omega
+    · rw [ite_eq_left ((natContains_eq v h).mpr hv), ih]; simp [hv]; omega
     · have hf : natContains v h = false := by
         cases hb : natContains v h; rfl; exact absurd ((natContains_eq v h).mp hb) hv
-      rw [if_neg (by rw [hf]; simp), ih]; simp [hv]
+      rw [ite_eq_right (by rw [hf]; simp), ih]; simp [hv]
 
 theorem singleVScanFinals_eq (v : ℕ) (fs : List (List ℕ)) (fsq t q r5 r6 : ℕ) :
     singleVScanFinals v fs fsq t q r5 r6 =
@@ -942,7 +887,7 @@ private theorem testBit_pow2_256 {a b u v : ℕ} (hb : b < 16) (hv : v < 16) :
 
 theorem testBit_buildAdjGmp {fs : List (List ℕ)} {acc u v : ℕ}
     (hfs : ∀ f ∈ fs, 3 ≤ f.length ∧ f.length ≤ 6 ∧ ∀ x ∈ f, x < 16)
-    (hu : u < 16) (hv : v < 16) :
+    (_hu : u < 16) (hv : v < 16) :
     Nat.testBit (buildAdjGmp fs acc) (16 * u + v) =
       (Nat.testBit acc (16 * u + v) || hasEdgeFastAux u v fs) := by
   induction fs generalizing acc with
@@ -992,33 +937,7 @@ theorem testBit_buildAdjGmp {fs : List (List ℕ)} {acc u v : ℕ}
       have hface : ∀ (au bu cu du eu av bv cv dv ev : Bool),
           ((au && bv) || ((bu && av) || ((bu && cv) || ((cu && bv) || ((cu && dv) || ((du && cv) || ((du && ev) || ((eu && dv) || ((eu && av) || (au && ev)))))))))) =
           ((au && (bv || ev)) || (bu && (av || cv)) || (cu && (bv || dv)) || (du && (cv || ev)) || (eu && (dv || av))) := by
-        intro au bu cu du eu av bv cv dv ev
-        apply Bool.eq_iff_iff.mpr; simp only [Bool.or_eq_true, Bool.and_eq_true]
-        constructor
-        · rintro (h | h | h | h | h | h | h | h | h | h)
-          · exact Or.inl (Or.inl (Or.inl (Or.inl ⟨h.1, Or.inl h.2⟩)))
-          · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩)))
-          · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩)))
-          · exact Or.inl (Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩))
-          · exact Or.inl (Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩))
-          · exact Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩)
-          · exact Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩)
-          · exact Or.inr ⟨h.1, Or.inl h.2⟩
-          · exact Or.inr ⟨h.1, Or.inr h.2⟩
-          · exact Or.inl (Or.inl (Or.inl (Or.inl ⟨h.1, Or.inr h.2⟩)))
-        · intro h
-          rcases h with (((⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩ <;>
-            rcases h2 with h2 | h2
-          · exact Or.inl ⟨h1, h2⟩
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h2⟩))))))))
-          · exact Or.inr (Or.inl ⟨h1, h2⟩)
-          · exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))))
+        grind
       rw [hface]
       exact hor3 _ _ _
     | [a, b, c, d, e, g] =>
@@ -1035,41 +954,11 @@ theorem testBit_buildAdjGmp {fs : List (List ℕ)} {acc u v : ℕ}
       have hface : ∀ (au bu cu du eu gu av bv cv dv ev gv : Bool),
           ((au && bv) || ((bu && av) || ((bu && cv) || ((cu && bv) || ((cu && dv) || ((du && cv) || ((du && ev) || ((eu && dv) || ((eu && gv) || ((gu && ev) || ((gu && av) || (au && gv)))))))))))) =
           ((au && (bv || gv)) || (bu && (av || cv)) || (cu && (bv || dv)) || (du && (cv || ev)) || (eu && (dv || gv)) || (gu && (ev || av))) := by
-        intro au bu cu du eu gu av bv cv dv ev gv
-        apply Bool.eq_iff_iff.mpr; simp only [Bool.or_eq_true, Bool.and_eq_true]
-        constructor
-        · rintro (h | h | h | h | h | h | h | h | h | h | h | h)
-          · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨h.1, Or.inl h.2⟩))))
-          · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩))))
-          · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩))))
-          · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩)))
-          · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩)))
-          · exact Or.inl (Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩))
-          · exact Or.inl (Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩))
-          · exact Or.inl (Or.inr ⟨h.1, Or.inl h.2⟩)
-          · exact Or.inl (Or.inr ⟨h.1, Or.inr h.2⟩)
-          · exact Or.inr ⟨h.1, Or.inl h.2⟩
-          · exact Or.inr ⟨h.1, Or.inr h.2⟩
-          · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨h.1, Or.inr h.2⟩))))
-        · intro h
-          rcases h with ((((⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩ <;>
-            rcases h2 with h2 | h2
-          · exact Or.inl ⟨h1, h2⟩
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h2⟩))))))))))
-          · exact Or.inr (Or.inl ⟨h1, h2⟩)
-          · exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))))))))))
+        grind
       rw [hface]
       exact hor3 _ _ _
-    | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ =>
-      simp at hlo hhi; try omega
+    | [] | [_] | [_, _] => simp at hlo hhi
+    | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hlo hhi; omega
 
 theorem hasEdgeGmp_buildAdjGmp {P : PeelState} {u v : ℕ}
     (hfs : ∀ f ∈ P.finals, 3 ≤ f.length ∧ f.length ≤ 6 ∧ ∀ x ∈ f, x < 16)
@@ -1166,13 +1055,13 @@ theorem validSpecsGmp_eq (maxFace maxVerts : ℕ) (P : PeelState) (C : List ℕ)
       · rfl
     rw [htail1]
     by_cases h1 : (Nat.ble curLen maxFace && Nat.ble (P.nv + curFresh) maxVerts) = true
-    · rw [if_pos h1, if_pos h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]
       by_cases h2 : Nat.ble (if Nat.blt curLen 3 then 3 - curLen else 0)
           (natMin (maxFace - curLen) (maxVerts - (P.nv + curFresh))) = true
-      · rw [if_pos h2, if_pos h2]
+      · rw [ite_eq_left h2, ite_eq_left h2]
         exact closeLoopGmp_eq hm hfs hC _ _ _
-      · rw [if_neg h2, if_neg h2]
-    · rw [if_neg h1, if_neg h1]
+      · rw [ite_eq_right h2, ite_eq_right h2]
+    · rw [ite_eq_right h1, ite_eq_right h1]
 
 theorem specInfo_eq_extraLen (cs : List (ℕ × ℕ)) (lastCi acc : ℕ) :
     (specInfo cs lastCi acc).2 = acc + (cs.map fun x => x.2 + 1).sum := by
@@ -1207,21 +1096,21 @@ theorem mem_validPeelSpecsAux_of_le {maxF1 maxF2 maxVerts : ℕ} {P : PeelState}
       rcases List.mem_append.mp hmem with hclose | hcont
       · apply List.mem_append_left
         by_cases hcond1 : (decide (curLen ≤ maxF1) && decide (P.nv + curFresh ≤ maxVerts)) = true
-        · rw [if_pos hcond1] at hclose
+        · rw [ite_eq_left hcond1] at hclose
           have hcond2 : (decide (curLen ≤ maxF2) && decide (P.nv + curFresh ≤ maxVerts)) = true := by
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond1 ⊢
             exact ⟨by omega, hcond1.2⟩
-          rw [if_pos hcond2]
+          rw [ite_eq_left hcond2]
           by_cases hmp1 : (if curLen < 3 then 3 - curLen else 0) ≤
               (if maxF1 - curLen ≤ maxVerts - (P.nv + curFresh) then maxF1 - curLen else maxVerts - (P.nv + curFresh))
-          · rw [if_pos hmp1] at hclose
+          · rw [ite_eq_left hmp1] at hclose
             simp only [List.mem_filterMap, List.mem_range] at hclose
             rcases hclose with ⟨dp, hdp, hsp_mem⟩
             set minP := if curLen < 3 then 3 - curLen else 0
             set p := minP + dp
             by_cases hnoedge : (p == 0 && decide (lastCi + 1 < m) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-            · rw [if_pos hnoedge] at hsp_mem; cases hsp_mem
-            · rw [if_neg hnoedge] at hsp_mem
+            · rw [ite_eq_left hnoedge] at hsp_mem; cases hsp_mem
+            · rw [ite_eq_right hnoedge] at hsp_mem
               simp only [Option.some.injEq] at hsp_mem
               subst hsp_mem
               simp only [specInfo, Nat.add_zero] at hlen
@@ -1230,17 +1119,17 @@ theorem mem_validPeelSpecsAux_of_le {maxF1 maxF2 maxVerts : ℕ} {P : PeelState}
               have hmp2 : minP ≤
                   (if maxF2 - curLen ≤ maxVerts - (P.nv + curFresh) then maxF2 - curLen else maxVerts - (P.nv + curFresh)) := by
                 by_cases hlt3 : curLen < 3
-                · simp only [if_pos hlt3] at hmp1 hminP_def ⊢; split at hmp1 <;> split <;> omega
-                · simp only [if_neg hlt3] at hmp1 hminP_def ⊢; split at hmp1 <;> split <;> omega
-              rw [if_pos hmp2]
+                · simp only [ite_eq_left hlt3] at hmp1 hminP_def ⊢; split at hmp1 <;> split <;> omega
+                · simp only [ite_eq_right hlt3] at hmp1 hminP_def ⊢; split at hmp1 <;> split <;> omega
+              rw [ite_eq_left hmp2]
               simp only [List.mem_filterMap, List.mem_range]
               refine ⟨dp, ?_, ?_⟩
               · by_cases hlt3 : curLen < 3
-                · simp only [if_pos hlt3] at hdp hminP_def ⊢; split at hdp <;> split <;> omega
-                · simp only [if_neg hlt3] at hdp hminP_def ⊢; split at hdp <;> split <;> omega
-              · exact if_neg hnoedge
-          · rw [if_neg hmp1] at hclose; simp at hclose
-        · rw [if_neg hcond1] at hclose; simp at hclose
+                · simp only [ite_eq_left hlt3] at hdp hminP_def ⊢; split at hdp <;> split <;> omega
+                · simp only [ite_eq_right hlt3] at hdp hminP_def ⊢; split at hdp <;> split <;> omega
+              · exact ite_eq_right hnoedge
+          · rw [ite_eq_right hmp1] at hclose; simp at hclose
+        · rw [ite_eq_right hcond1] at hclose; simp at hclose
       · apply List.mem_append_right
         split at hcont
         · rename_i hcond1
@@ -1260,11 +1149,11 @@ theorem mem_validPeelSpecsAux_of_le {maxF1 maxF2 maxVerts : ℕ} {P : PeelState}
                 decide (lastCi + 1 < m)) = true := by
               simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond1 ⊢
               exact ⟨⟨by omega, hcond1.1.2⟩, hcond1.2⟩
-            rw [if_pos hcond2]
+            rw [ite_eq_left hcond2]
             simp only [List.mem_flatMap, List.mem_range]
             refine ⟨dci, hdci, p, ?_, ?_⟩
             · split at hp <;> split <;> omega
-            · rw [if_neg hnoedge]
+            · rw [ite_eq_right hnoedge]
               simp only [List.mem_map]
               refine ⟨sp', ?_, rfl⟩
               exact ih hsp'_mem (by omega) (by simp at hfuel2; omega)
@@ -1368,11 +1257,11 @@ theorem isPermBitsAux_eq (bound mask n code : ℕ) :
   | succ k ih =>
     simp only [isPermBitsAux, unpackNibbles4, natNodupMaskLt]
     by_cases h1 : Nat.ble bound (Nat.mod code 16) = true
-    · rw [if_pos h1, if_pos h1]
-    · rw [if_neg h1, if_neg h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]
+    · rw [ite_eq_right h1, ite_eq_right h1]
       by_cases h2 : Nat.beq (Nat.mod (Nat.div mask (pow2_16 (Nat.mod code 16))) 2) 1 = true
-      · rw [if_pos h2, if_pos h2]
-      · rw [if_neg h2, if_neg h2]; exact ih _ _
+      · rw [ite_eq_left h2, ite_eq_left h2]
+      · rw [ite_eq_right h2, ite_eq_right h2]; exact ih _ _
 
 theorem mapPermBits_cons (permBits x : ℕ) (xs : List ℕ) :
     mapPermBits permBits (x :: xs) = permBitsGet permBits x :: mapPermBits permBits xs := by
@@ -1590,8 +1479,8 @@ theorem scanFinalsGmp_eq_pack {fs : List (List ℕ)} {fsq acc : ℕ}
       rw [ih hrest, hstep 6 4096 rfl rfl]
       simp only [pow16v_eq, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
       congr 1; ring
-    | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ =>
-      simp at hlo hhi; try omega
+    | [] | [_] | [_, _] => simp at hlo hhi
+    | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hlo hhi; omega
 
 theorem scanFinalsGmp_eq {fs : List (List ℕ)}
     (hfs : ∀ f ∈ fs, 3 ≤ f.length ∧ f.length ≤ 6 ∧ f.Nodup ∧ ∀ x ∈ f, x < 16)

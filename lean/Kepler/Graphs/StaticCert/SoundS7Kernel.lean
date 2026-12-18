@@ -14,8 +14,6 @@ public import Kepler.Graphs.StaticCert.SoundKernel
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Graphs.StaticCert
 
 /-! ## §1 Exact S7 Weight & Pruner Equivalences -/

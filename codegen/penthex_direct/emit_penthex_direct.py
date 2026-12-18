@@ -27,7 +27,8 @@ from codegen.lib import emit  # noqa: E402
 from codegen.nli_lp_compact import emit_lp_compact as E  # noqa: E402
 
 CODEGEN_DIR = Path(__file__).resolve().parent
-SHARD_DIR = REPO / "lean" / "Kepler" / "Text" / "Local" / "PentHexDirect" / "Shards"
+_LEAN_SUBDIR = "lean" if (REPO / "lean").is_dir() else "src"
+SHARD_DIR = REPO / _LEAN_SUBDIR / "Kepler" / "Text" / "Local" / "PentHexDirect" / "Shards"
 MANIFEST_PATH = CODEGEN_DIR / "manifest_penthex_direct.sha256"
 
 mk2, mkc, mks = E.mk2, E.mkc, E.mks
@@ -435,8 +436,8 @@ def emit_flat56_batched(
             tname = tree_name if is_root else f"{prefix}_t{idx}"
             hname = thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
-            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus :=\n{format_tree(node, direct=direct)}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
+            decls.append(f"noncomputable def {tname} : LpTreeL2Plus :=\n{format_tree(node, direct=direct)}")
             decls.append(
                 f"{vis}theorem {hname} : {chk_prefix} {sp_s} {xname} {tname} = true := by decide +kernel"
             )
@@ -454,8 +455,8 @@ def emit_flat56_batched(
             tname = tree_name if is_root else f"{prefix}_t{idx}"
             hname = thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
-            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {E.qr_lit(cut)} {tL} {tR}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
+            decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {E.qr_lit(cut)} {tL} {tR}")
             decls.append(
                 f"{vis}theorem {hname} : {chk_prefix} {sp_s} {xname} {tname} = true :=\n"
                 f"  {eq_prefix}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
@@ -476,9 +477,9 @@ def emit_flat56_batched(
             tname = tree_name if is_root else f"{prefix}_t{idx}"
             hname = thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : LpTreeL2Plus := "
+                f"noncomputable def {tname} : LpTreeL2Plus := "
                 f".monoPin {dim} {th} {node['tags']} {E.qr_list_lit(sq)} {tC}"
             )
             decls.append(
@@ -501,9 +502,9 @@ def emit_flat56_batched(
             tname = tree_name if is_root else f"{prefix}_t{idx}"
             hname = thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : LpTreeL2Plus := "
+                f"noncomputable def {tname} : LpTreeL2Plus := "
                 f".concaveSplit {dim} {node['tags']} {E.qr_list_lit(sq)} {tLo} {tHi}"
             )
             decls.append(
@@ -527,10 +528,12 @@ class ShardEmitter:
     def write_mod(self, mod_name: str, extra_imports: list[str], body: str) -> None:
         hdr = emit.make_header("codegen/penthex_direct/emit_penthex_direct.py", self.input_sha)
         imps = "\n".join(
-            f"import {m}" for m in ["Kepler.Text.Local.PentHexDirect.CertCore56"] + extra_imports
+            f"public import {m}" for m in ["Kepler.Text.Local.PentHexDirect.CertCore56"] + extra_imports
         )
         src = (
-            f"{hdr}{imps}\n\n"
+            f"{hdr}module\n\n"
+            f"{imps}\n\n"
+            f"@[expose] public section\n\n"
             f"namespace Kepler.Text.Local.PentHexDirect\n\n"
             f"open OxI\n"
             f"open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
@@ -550,7 +553,7 @@ class ShardEmitter:
         self, base_mod: str, prefix: str, adapters_expr: str,
         box_name: str, tree_name: str, thm_name: str,
         root_box: list[tuple[F, F]], tree: dict, sym_pairs: list[tuple[int, int]],
-        max_shard_evals: int = 110,
+        max_shard_evals: int = 440,
         direct: bool = False,
     ) -> list[str]:
         if tree_eval_count(tree) <= max_shard_evals:
@@ -603,8 +606,8 @@ class ShardEmitter:
             hname = thm_name if is_root else f"{prefix}_ah{idx}"
             vis = "" if is_root else "private "
             sp_s = sp_lit(node["sp"])
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {E.box_lit(node['box'])}")
-            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {node['dim']} {E.qr_lit(node['cut'])} {tL} {tR}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(node['box'])}")
+            decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {node['dim']} {E.qr_lit(node['cut'])} {tL} {tR}")
             decls.append(
                 f"{vis}theorem {hname} : {chk_prefix} {sp_s} {xname} {tname} = true :=\n"
                 f"  {eq_prefix}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
@@ -963,19 +966,22 @@ def main() -> int:
                 mid6_decls.append((ev, code))
     print(f"  6T1_Mid (all 35 buckets): {mid6_tot} evals")
 
-    # Pack 35 6T1_Mid buckets into shards of <= 105 evals each!
+    # Pack 35 6T1_Mid buckets into shards of <= 440 evals & <= 1500 LOC each!
     cur_ev = 0
+    cur_loc = 0
     cur_parts: list[str] = []
     m6_idx = 0
     m6_mods: list[str] = []
     for ev, code in mid6_decls:
-        if cur_parts and cur_ev + ev > 105:
+        cloc = code.count("\n") + 1
+        if cur_parts and (cur_ev + ev > 440 or cur_loc + cloc > 1500):
             mname = f"Cert6MidB{m6_idx}"
             em.write_mod(mname, [], "\n".join(cur_parts))
             m6_mods.append(mname)
-            m6_idx += 1; cur_ev = 0; cur_parts = []
+            m6_idx += 1; cur_ev = 0; cur_loc = 0; cur_parts = []
         cur_parts.append(code)
         cur_ev += ev
+        cur_loc += cloc
     if cur_parts:
         mname = f"Cert6MidB{m6_idx}"
         em.write_mod(mname, [], "\n".join(cur_parts))
@@ -985,9 +991,20 @@ def main() -> int:
 
     lib.pbhr_ws_free(ws)
 
-    # Write deterministic manifest
-    rel_paths = [str(p.relative_to(REPO)) for p in em.manifest]
-    emit.write_manifest(MANIFEST_PATH, rel_paths, REPO)
+    # Prune obsolete shards in SHARD_DIR
+    expected_names = {p.name for p in em.manifest}
+    if SHARD_DIR.is_dir():
+        for old_p in sorted(SHARD_DIR.glob("*.lean")):
+            if old_p.name not in expected_names:
+                old_p.unlink()
+
+    # Write deterministic manifest with canonical `lean/...` paths
+    entries = []
+    for p, sha in em.manifest.items():
+        canon_rel = "lean/Kepler/Text/Local/PentHexDirect/Shards/" + p.name
+        entries.append(f"{sha}  {canon_rel}\n")
+    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST_PATH.write_text("".join(sorted(entries, key=lambda x: x.split(None, 1)[1])), encoding="utf-8")
     print(
         f"\nDONE in {time.time() - t0:.2f}s! Emitted {len(em.all_mods)} shards, "
         f"total_evals={total_evals}, manifest={MANIFEST_PATH.relative_to(REPO)}"

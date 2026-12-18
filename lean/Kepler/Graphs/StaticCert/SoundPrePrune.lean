@@ -10,8 +10,6 @@ public import Kepler.Graphs.StaticCert.SoundFastEq
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Graphs.StaticCert
 
 open Kepler.Graphs
@@ -70,7 +68,7 @@ theorem applyPeelSpecFastC_newFace_props (P : PeelState) (C : List ℕ) (m : ℕ
   · rw [appendFast_eq]; exact List.mem_append_left _ (hinv.2.2.1 c1 (by simp))
 
 theorem mem_arcSliceFast_start {C : List ℕ} {iStart iEnd : ℕ}
-    (hs : iStart < C.length) (hle : iStart ≤ iEnd) :
+    (hs : iStart < C.length) (_hle : iStart ≤ iEnd) :
     natGet C iStart ∈ arcSliceFast C iStart iEnd := by
   cases C with
   | nil => simp at hs
@@ -188,8 +186,8 @@ theorem applyPeelSpecFastC_c1_hOcc_ge (P : PeelState) (C : List ℕ) (m : ℕ)
         · rfl
         · simp only [Bool.and_eq_true, Nat.beq_eq] at hb
           exact absurd ⟨hb.2, hb.1⟩ h20
-      rw [hopen, if_pos rfl]
-      simp only [hcs, applyContactsFast, hnot20, Bool.false_eq_true, ↓reduceIte, Nat.add_le_add_iff_left]
+      rw [hopen, ite_eq_left rfl]
+      simp only [applyContactsFast, hnot20, Bool.false_eq_true, ↓reduceIte, Nat.add_le_add_iff_left]
       set sh := appendFast (arcSliceFast C 1 ci) (freshRangeRevAux P.nv p [])
       have hinv := applyContactsFast_invariants C rest ci (P.nv + p)
         (appendFast (appendFast [c0, c1] (freshRangeFastAux P.nv p)) [natGet C ci])
@@ -289,21 +287,21 @@ theorem validPeelSpecsAux_contacts_pw {maxFace maxVerts : ℕ} {P : PeelState} {
     dsimp only at hmem
     rcases List.mem_append.mp hmem with hclose | hcont
     · by_cases hcond1 : (decide (curLen ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts)) = true
-      · rw [if_pos hcond1] at hclose
+      · rw [ite_eq_left hcond1] at hclose
         by_cases hmp1 : (if curLen < 3 then 3 - curLen else 0) ≤
             (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh))
-        · rw [if_pos hmp1] at hclose
+        · rw [ite_eq_left hmp1] at hclose
           simp only [List.mem_filterMap, List.mem_range] at hclose
           rcases hclose with ⟨dp, _, hsp⟩
           set minP := if curLen < 3 then 3 - curLen else 0
           set p := minP + dp
           by_cases hnoedge : (p == 0 && decide (lastCi + 1 < m) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-          · rw [if_pos hnoedge] at hsp; cases hsp
-          · rw [if_neg hnoedge] at hsp
+          · rw [ite_eq_left hnoedge] at hsp; cases hsp
+          · rw [ite_eq_right hnoedge] at hsp
             simp only [Option.some.injEq] at hsp; subst hsp
             exact ⟨(fun _ h => nomatch h), List.Pairwise.nil⟩
-        · rw [if_neg hmp1] at hclose; simp at hclose
-      · rw [if_neg hcond1] at hclose; simp at hclose
+        · rw [ite_eq_right hmp1] at hclose; simp at hclose
+      · rw [ite_eq_right hcond1] at hclose; simp at hclose
     · split at hcont
       · simp only [List.mem_flatMap, List.mem_range] at hcont
         rcases hcont with ⟨dci, hdci, p, _, hsp⟩
@@ -321,7 +319,7 @@ theorem validPeelSpecsAux_contacts_pw {maxFace maxVerts : ℕ} {P : PeelState} {
 
 theorem applyPeelSpecFastC_c0_hOcc_eq_of_closed (P : PeelState) (C : List ℕ) (m : ℕ)
     (holesRest : List (List ℕ)) (c0 c1 : ℕ) (sp : PeelSpec)
-    (hm : m = C.length) (hpos : 0 < C.length) (hnd : C.Nodup)
+    (_hm : m = C.length) (hpos : 0 < C.length) (hnd : C.Nodup)
     (hc0 : c0 = natGet C 0) (hc0_lt : c0 < P.nv)
     (hcs : ∀ c ∈ sp.contacts, 1 < c.1 ∧ c.1 < C.length)
     (hpw : sp.contacts.Pairwise (fun a b => a.1 < b.1))
@@ -332,7 +330,7 @@ theorem applyPeelSpecFastC_c0_hOcc_eq_of_closed (P : PeelState) (C : List ℕ) (
   have hinv := applyContactsFast_invariants C sp.contacts 1 P.nv [c0, c1] []
   rw [appendFast_eq, vCountHolesAux_eq, vCountHolesAux_eq, List.filter_append, List.length_append]
   simp only [Nat.zero_add]
-  rw [hinv.1, if_pos hclosed]
+  rw [hinv.1, ite_eq_left hclosed]
   have hsub := (applyContactsFast_subholes_mem C P.nv 1 sp.contacts 1 P.nv [c0, c1] []
     (le_refl 1) (le_refl P.nv) hcs hpw (fun _ h => by cases h)).2.2
   have hzero : (List.filter (fun h => decide (c0 ∈ h))
@@ -448,21 +446,21 @@ theorem validPeelSpecsAux_contacts_bounds {maxFace maxVerts : ℕ} {P : PeelStat
     dsimp only at hmem
     rcases List.mem_append.mp hmem with hclose | hcont
     · by_cases hcond1 : (decide (curLen ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts)) = true
-      · rw [if_pos hcond1] at hclose
+      · rw [ite_eq_left hcond1] at hclose
         by_cases hmp1 : (if curLen < 3 then 3 - curLen else 0) ≤
             (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh))
-        · rw [if_pos hmp1] at hclose
+        · rw [ite_eq_left hmp1] at hclose
           simp only [List.mem_filterMap, List.mem_range] at hclose
           rcases hclose with ⟨dp, _, hsp⟩
           set minP := if curLen < 3 then 3 - curLen else 0
           set p := minP + dp
           by_cases hnoedge : (p == 0 && decide (lastCi + 1 < m) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-          · rw [if_pos hnoedge] at hsp; cases hsp
-          · rw [if_neg hnoedge] at hsp
+          · rw [ite_eq_left hnoedge] at hsp; cases hsp
+          · rw [ite_eq_right hnoedge] at hsp
             simp only [Option.some.injEq] at hsp; subst hsp
             exact ⟨hlc, fun _ _ _ h => by simp at h⟩
-        · rw [if_neg hmp1] at hclose; simp at hclose
-      · rw [if_neg hcond1] at hclose; simp at hclose
+        · rw [ite_eq_right hmp1] at hclose; simp at hclose
+      · rw [ite_eq_right hcond1] at hclose; simp at hclose
     · split at hcont
       · rename_i hcond
         simp only [List.mem_flatMap, List.mem_range] at hcont
@@ -492,31 +490,31 @@ theorem validPeelSpecsAux_len_le {maxF maxV : ℕ} {P : PeelState} {C : List ℕ
     unfold validPeelSpecsAux at h; dsimp only at h
     rcases List.mem_append.mp h with hcl | hco
     · by_cases hc1 : (decide (curLen ≤ maxF) && decide (P.nv + curFresh ≤ maxV)) = true
-      · rw [if_pos hc1] at hcl
+      · rw [ite_eq_left hc1] at hcl
         by_cases hmp : (if curLen < 3 then 3 - curLen else 0) ≤
             (if maxF - curLen ≤ maxV - (P.nv + curFresh) then maxF - curLen else maxV - (P.nv + curFresh))
-        · rw [if_pos hmp] at hcl
+        · rw [ite_eq_left hmp] at hcl
           simp only [List.mem_filterMap, List.mem_range] at hcl
           rcases hcl with ⟨dp, hdp, hfm⟩
           set minP := if curLen < 3 then 3 - curLen else 0
           by_cases hne : (minP + dp == 0 && decide (lastCi + 1 < C.length) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-          · rw [if_pos hne] at hfm; cases hfm
-          · rw [if_neg hne] at hfm; simp only [Option.some.injEq] at hfm; subst hfm
+          · rw [ite_eq_left hne] at hfm; cases hfm
+          · rw [ite_eq_right hne] at hfm; simp only [Option.some.injEq] at hfm; subst hfm
             simp only [specInfo]
             have hclm : curLen ≤ maxF := by
               simp only [Bool.and_eq_true, decide_eq_true_eq] at hc1; exact hc1.1
             have hminP : minP = if curLen < 3 then 3 - curLen else 0 := rfl
             by_cases h3 : curLen < 3
-            · simp only [if_pos h3] at hmp hdp hminP ⊢
+            · simp only [ite_eq_left h3] at hmp hdp hminP ⊢
               by_cases hle : maxF - curLen ≤ maxV - (P.nv + curFresh)
-              · simp only [if_pos hle] at hmp hdp; omega
-              · simp only [if_neg hle] at hmp hdp; omega
-            · simp only [if_neg h3] at hmp hdp hminP ⊢
+              · simp only [ite_eq_left hle] at hmp hdp; omega
+              · simp only [ite_eq_right hle] at hmp hdp; omega
+            · simp only [ite_eq_right h3] at hmp hdp hminP ⊢
               by_cases hle : maxF - curLen ≤ maxV - (P.nv + curFresh)
-              · simp only [if_pos hle] at hmp hdp; omega
-              · simp only [if_neg hle] at hmp hdp; omega
-        · rw [if_neg hmp] at hcl; simp at hcl
-      · rw [if_neg hc1] at hcl; simp at hcl
+              · simp only [ite_eq_left hle] at hmp hdp; omega
+              · simp only [ite_eq_right hle] at hmp hdp; omega
+        · rw [ite_eq_right hmp] at hcl; simp at hcl
+      · rw [ite_eq_right hc1] at hcl; simp at hcl
     · split at hco
       · simp only [List.mem_flatMap, List.mem_range] at hco
         rcases hco with ⟨dci, _, p, _, hsm⟩
@@ -751,7 +749,7 @@ theorem applyContactsFast_subholes_exact_contact
       | nil =>
         simp only [applyContactsFast]; refine ⟨hv_f1, ?_⟩
         by_cases hrc : (Nat.beq pClose 0 && Nat.beq m (hci + 1)) = true
-        · simp only [hrc, ↓reduceIte]; change (holes1.filter (fun h => decide (v ∈ h))).length = _; rw [hfilt_h1]; simp [hrc]
+        · simp only [hrc, ↓reduceIte]; change (holes1.filter (fun h => decide (v ∈ h))).length = _; rw [hfilt_h1]; simp
         · have hrcf : (Nat.beq pClose 0 && Nat.beq m (hci + 1)) = false := Bool.eq_false_iff.mpr hrc
           simp only [hrcf, Bool.false_eq_true, ↓reduceIte]
           change (List.filter (fun h => decide (v ∈ h)) (appendFast holes1 [appendFast (arcSliceFast C hci m) (freshRangeRevAux (nextV + hp) pClose [])])).length = _
@@ -827,8 +825,8 @@ theorem applyContactsFast_subholes_exact_contact
               [appendFast (arcSliceFast C (applyContactsFast C rest2 nextCi (nextV + hp + nextP) face2 holes2).1 m)
                 (freshRangeRevAux (applyContactsFast C rest2 nextCi (nextV + hp + nextP) face2 holes2).2.1 pClose [])])).length = _
         by_cases hcl_end : (Nat.beq pClose 0 && Nat.beq m ((applyContactsFast C rest2 nextCi (nextV + hp + nextP) face2 holes2).1 + 1)) = true
-        · rw [if_pos hcl_end, ha2.1, List.filter_append, List.length_append, hfilt_h2, hzero_tail, Nat.add_zero]
-        · rw [if_neg hcl_end, appendFast_eq, ha2.1, List.filter_append, List.length_append, List.filter_append, List.length_append, hfilt_h2, hzero_tail, Nat.add_zero]
+        · rw [ite_eq_left hcl_end, ha2.1, List.filter_append, List.length_append, hfilt_h2, hzero_tail, Nat.add_zero]
+        · rw [ite_eq_right hcl_end, appendFast_eq, ha2.1, List.filter_append, List.length_append, List.filter_append, List.length_append, hfilt_h2, hzero_tail, Nat.add_zero]
           simp [hnot_close]
     | cons p0 pref' =>
       simp only [List.cons_append, List.cons.injEq] at hEq

@@ -13,8 +13,6 @@ public import Kepler.Graphs.StaticCert.SoundS7Kernel
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Graphs.StaticCert
 
 /-! ## §1 Bit-Extraction & Scan Equivalences -/
@@ -63,30 +61,22 @@ theorem scanFinalsGmpAdjAuxK_eq (vcl : Nat) (fs : List (List Nat)) (fsq acc adj 
       refine (ih _ _ _).trans ?_; change scanFinalsGmpAdjAux vcl fs _ _ _ = scanFinalsGmpAdjAux vcl fs _ _ _
       rw [pow16v_eq_shift a, pow16v_eq_shift b, pow16v_eq_shift c, pow16v_eq_shift d,
         pow2_16_eq_shift a, pow2_16_eq_shift b, pow2_16_eq_shift c, pow2_16_eq_shift d, shiftLeft_eq_mul_shift]
-      congr 1
-      · have hm : ∀ x, Nat.mul x (Nat.shiftLeft 1 4) = 16 * x := fun x => Nat.mul_comm x 16
-        rw [hm]; congr 1; simp only [Nat.add_eq]; omega
+      congr 1; · (have hm : ∀ x, Nat.mul x (Nat.shiftLeft 1 4) = 16 * x := fun x => Nat.mul_comm x 16; rw [hm]; congr 1; simp only [Nat.add_eq]; omega)
       · simp only [hbor, Bool.or_assoc, bool_rec_eq_ite]
     | [a, b, c, d, e] =>
       refine (ih _ _ _).trans ?_; change scanFinalsGmpAdjAux vcl fs _ _ _ = scanFinalsGmpAdjAux vcl fs _ _ _
       rw [pow16v_eq_shift a, pow16v_eq_shift b, pow16v_eq_shift c, pow16v_eq_shift d, pow16v_eq_shift e,
         pow2_16_eq_shift a, pow2_16_eq_shift b, pow2_16_eq_shift c, pow2_16_eq_shift d, pow2_16_eq_shift e, shiftLeft_eq_mul_shift]
-      congr 1
-      · have hm : ∀ x, Nat.mul x (Nat.shiftLeft 1 8) = 256 * x := fun x => Nat.mul_comm x 256
-        rw [hm]; congr 1; simp only [Nat.add_eq]; omega
+      congr 1; · (have hm : ∀ x, Nat.mul x (Nat.shiftLeft 1 8) = 256 * x := fun x => Nat.mul_comm x 256; rw [hm]; congr 1; simp only [Nat.add_eq]; omega)
       · simp only [hbor, Bool.or_assoc, bool_rec_eq_ite]
     | [a, b, c, d, e, g] =>
       refine (ih _ _ _).trans ?_; change scanFinalsGmpAdjAux vcl fs _ _ _ = scanFinalsGmpAdjAux vcl fs _ _ _
       rw [pow16v_eq_shift a, pow16v_eq_shift b, pow16v_eq_shift c, pow16v_eq_shift d, pow16v_eq_shift e, pow16v_eq_shift g,
         pow2_16_eq_shift a, pow2_16_eq_shift b, pow2_16_eq_shift c, pow2_16_eq_shift d, pow2_16_eq_shift e, pow2_16_eq_shift g, shiftLeft_eq_mul_shift]
-      congr 1
-      · have hm : ∀ x, Nat.mul x (Nat.shiftLeft 1 12) = 4096 * x := fun x => Nat.mul_comm x 4096
-        rw [hm]; congr 1; simp only [Nat.add_eq]; omega
+      congr 1; · (have hm : ∀ x, Nat.mul x (Nat.shiftLeft 1 12) = 4096 * x := fun x => Nat.mul_comm x 4096; rw [hm]; congr 1; simp only [Nat.add_eq]; omega)
       · simp only [hbor, Bool.or_assoc, bool_rec_eq_ite]
     | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ =>
-      refine (ih _ _ _).trans ?_
-      change scanFinalsGmpAdjAux vcl fs _ _ _ = scanFinalsGmpAdjAux vcl fs _ _ _
-      rw [listLenK_eq, squanderFaceFastK_eq]; rfl
+      refine (ih _ _ _).trans ?_; change scanFinalsGmpAdjAux vcl fs _ _ _ = scanFinalsGmpAdjAux vcl fs _ _ _; rw [listLenK_eq, squanderFaceFastK_eq]; rfl
 
 theorem scanFinalsGmpAdjK_eq (vcl : Nat) (fs : List (List Nat)) :
     scanFinalsGmpAdjK vcl fs = scanFinalsGmpAdj vcl fs := by
@@ -110,26 +100,11 @@ theorem scanHolesGmpK_eq (hs : List (List Nat)) (acc : Nat) :
   | nil => rfl
   | cons h hs ih =>
     match h with
-    | [a, b, c] =>
-      refine (ih _).trans ?_
-      change scanHolesGmp hs _ = scanHolesGmp hs _
-      rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c]; rfl
-    | [a, b, c, d] =>
-      refine (ih _).trans ?_
-      change scanHolesGmp hs _ = scanHolesGmp hs _
-      rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c, pow4v_eq_shift d]; rfl
-    | [a, b, c, d, e] =>
-      refine (ih _).trans ?_
-      change scanHolesGmp hs _ = scanHolesGmp hs _
-      rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c, pow4v_eq_shift d, pow4v_eq_shift e]; rfl
-    | [a, b, c, d, e, g] =>
-      refine (ih _).trans ?_
-      change scanHolesGmp hs _ = scanHolesGmp hs _
-      rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c, pow4v_eq_shift d, pow4v_eq_shift e, pow4v_eq_shift g]; rfl
-    | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ =>
-      refine (ih _).trans ?_
-      change scanHolesGmp hs _ = scanHolesGmp hs _
-      rw [scanHole1GmpK_eq]
+    | [a, b, c] => refine (ih _).trans ?_; change scanHolesGmp hs _ = scanHolesGmp hs _; rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c]; rfl
+    | [a, b, c, d] => refine (ih _).trans ?_; change scanHolesGmp hs _ = scanHolesGmp hs _; rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c, pow4v_eq_shift d]; rfl
+    | [a, b, c, d, e] => refine (ih _).trans ?_; change scanHolesGmp hs _ = scanHolesGmp hs _; rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c, pow4v_eq_shift d, pow4v_eq_shift e]; rfl
+    | [a, b, c, d, e, g] => refine (ih _).trans ?_; change scanHolesGmp hs _ = scanHolesGmp hs _; rw [pow4v_eq_shift a, pow4v_eq_shift b, pow4v_eq_shift c, pow4v_eq_shift d, pow4v_eq_shift e, pow4v_eq_shift g]; rfl
+    | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => refine (ih _).trans ?_; change scanHolesGmp hs _ = scanHolesGmp hs _; rw [scanHole1GmpK_eq]
 
 /-! ## §2 Contact Info & Contact Pre-Pruner Equivalence -/
 
@@ -236,10 +211,8 @@ private theorem pushSpecsPrePrunedS7AK_eq (maxFace : Nat) (P : PeelState) (C : L
   | cons sp sps ih =>
     have hstepK : pushSpecsPrePrunedS7AK maxFace P C m holesRest c0 c1 fsqP cInfos
         k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o (sp :: sps) st =
-        (let info := specInfoK sp.contacts 1 0; let lastCi := info.1; let extraLen := info.2
-         let k := Nat.add (Nat.add 2 extraLen) sp.pClose
-         let c0Closed := Bool.casesOn (Nat.beq sp.pClose 0) false (Nat.beq m (Nat.add lastCi 1))
-         let c1Open := specC1OpenK m sp
+        (let info := specInfoK sp.contacts 1 0; let lastCi := info.1; let extraLen := info.2; let k := Nat.add (Nat.add 2 extraLen) sp.pClose
+         let c0Closed := Bool.casesOn (Nat.beq sp.pClose 0) false (Nat.beq m (Nat.add lastCi 1)); let c1Open := specC1OpenK m sp
          let killed01 := Bool.casesOn (Nat.beq k 3) (Bool.casesOn (Nat.beq k 4) (Bool.casesOn (Nat.beq k 5)
            (Bool.casesOn (Nat.beq k 6) false (Bool.casesOn (Bool.casesOn c0Closed k6_0o k6_0c) (Bool.casesOn c1Open k6_1c k6_1o) true))
            (Bool.casesOn (Bool.casesOn c0Closed k5_0o k5_0c) (Bool.casesOn c1Open k5_1c k5_1o) true))
@@ -248,11 +221,9 @@ private theorem pushSpecsPrePrunedS7AK_eq (maxFace : Nat) (P : PeelState) (C : L
          let tail := pushSpecsPrePrunedS7AK maxFace P C m holesRest c0 c1 fsqP cInfos
            k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o sps st
          Bool.casesOn killed01 (let killedCt := List.casesOn sp.contacts false fun _ _ =>
-           let fsqk := Nat.add fsqP (squanderFaceFastK k); let effk := effSplitMaxFaceS7K maxFace fsqk
-           checkContactsKilledS7AK cInfos m sp.pClose k fsqk effk sp.contacts 1
+           let fsqk := Nat.add fsqP (squanderFaceFastK k); checkContactsKilledS7AK cInfos m sp.pClose k fsqk (effSplitMaxFaceS7K maxFace fsqk) sp.contacts 1
            Bool.casesOn killedCt (let child := applyPeelSpecFastCK P C m holesRest c0 c1 sp
-             List.casesOn child.holes (Bool.casesOn (Nat.ble child.nv 12) (Bool.casesOn (Nat.ble 16 child.nv) (.todo child :: tail) tail) tail)
-               (fun _ _ => .todo child :: tail)) tail) tail) := rfl
+             List.casesOn child.holes (Bool.casesOn (Nat.ble child.nv 12) (Bool.casesOn (Nat.ble 16 child.nv) (.todo child :: tail) tail) tail) (fun _ _ => .todo child :: tail)) tail) tail) := rfl
     have hstepS : pushSpecsPrePrunedS7A maxFace P C m holesRest c0 c1 fsqP (cInfos.map toCVertInfo)
         k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o (sp :: sps) st =
         (let (lastCi, extraLen) := specInfo sp.contacts 1 0; let k := 2 + extraLen + sp.pClose
@@ -268,8 +239,7 @@ private theorem pushSpecsPrePrunedS7AK_eq (maxFace : Nat) (P : PeelState) (C : L
          if killed01 then tail else
            let killedCt := match sp.contacts with
              | [] => false
-             | _ => let fsqk := fsqP + squanderFaceFast k; let effk := effSplitMaxFaceS7 maxFace fsqk
-                    checkContactsKilledS7A (cInfos.map toCVertInfo) m sp.pClose k fsqk effk 1 sp.contacts
+             | _ => let fsqk := fsqP + squanderFaceFast k; checkContactsKilledS7A (cInfos.map toCVertInfo) m sp.pClose k fsqk (effSplitMaxFaceS7 maxFace fsqk) 1 sp.contacts
            if killedCt then tail else
              let child := applyPeelSpecFastC P C m holesRest c0 c1 sp
              if (match child.holes with | [] => Nat.blt child.nv 13 || Nat.blt 15 child.nv | _ => false) then tail else .todo child :: tail) := rfl
@@ -368,6 +338,166 @@ private theorem outKillS7AK_eq (maxFace fsqP : Nat) (vclOk : Bool) (vclExc : Nat
         · rfl
     · rfl
 
+private noncomputable def kRowK (maxFace fsqP effMaxF : Nat) (vclOk : Bool) (vclExc : Nat)
+    (veffOk : Bool) (veffCnt : VCountP) (veffH veffPl : Nat)
+    (pairOk : Bool) (veff2Cnt : VCountP) (veff2H veff2Pl b0 b1 hRest0 hRest1 : Nat)
+    (c0Ok c1Ok : Bool) (cnt0 cnt1 : VCountP) (k dsq dt dq dr5 dr6 : Nat) :
+    Bool × Bool × Bool × Bool × Bool :=
+  Bool.casesOn (Nat.ble k effMaxF) (false, false, false, false, false)
+    (Bool.casesOn (outKillS7AK maxFace fsqP vclOk vclExc veffOk veffCnt.t veffCnt.q veffCnt.r5 veffCnt.r6 veffH veffPl
+        pairOk veff2Cnt.t veff2Cnt.q veff2Cnt.r5 veff2Cnt.r6 veff2H veff2Pl k)
+      (let fsqK := Nat.add fsqP dsq
+       let effK := effSplitMaxFaceS7K maxFace fsqK
+       let fsq0 := Nat.add fsqK b0
+       let fsq1 := Nat.add fsqK b1
+       (Bool.casesOn c0Ok false (checkPruneKnownS7K effK fsq0 (Nat.add cnt0.t dt) (Nat.add cnt0.q dq) (Nat.add cnt0.r5 dr5) (Nat.add cnt0.r6 dr6) hRest0),
+        Bool.casesOn c0Ok false (checkPruneKnownS7K effK fsq0 (Nat.add cnt0.t dt) (Nat.add cnt0.q dq) (Nat.add cnt0.r5 dr5) (Nat.add cnt0.r6 dr6) (Nat.add hRest0 1)),
+        Bool.casesOn c1Ok false (checkPruneKnownS7K effK fsq1 (Nat.add cnt1.t dt) (Nat.add cnt1.q dq) (Nat.add cnt1.r5 dr5) (Nat.add cnt1.r6 dr6) hRest1),
+        Bool.casesOn c1Ok false (checkPruneKnownS7K effK fsq1 (Nat.add cnt1.t dt) (Nat.add cnt1.q dq) (Nat.add cnt1.r5 dr5) (Nat.add cnt1.r6 dr6) (Nat.add hRest1 1)), false))
+      (true, true, true, true, true))
+
+private def kRowS (maxFace fsqP effMaxF : Nat) (vclOk : Bool) (vclExc : Nat)
+    (veffOk : Bool) (veffCnt : VCountP) (veffH veffPl : Nat)
+    (pairOk : Bool) (veff2Cnt : VCountP) (veff2H veff2Pl b0 b1 hRest0 hRest1 : Nat)
+    (c0Ok c1Ok : Bool) (cnt0 cnt1 : VCountP) (k dsq dt dq dr5 dr6 : Nat) :
+    Bool × Bool × Bool × Bool × Bool :=
+  if Nat.ble k effMaxF then
+    if outKillS7A maxFace fsqP vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl k then
+      (true, true, true, true, true)
+    else
+      let fsqK := fsqP + dsq
+      let effK := effSplitMaxFaceS7 maxFace fsqK
+      (c0Ok && checkPruneKnownS7 effK (fsqK + b0) ⟨cnt0.t + dt, cnt0.q + dq, cnt0.r5 + dr5, cnt0.r6 + dr6⟩ hRest0,
+       c0Ok && checkPruneKnownS7 effK (fsqK + b0) ⟨cnt0.t + dt, cnt0.q + dq, cnt0.r5 + dr5, cnt0.r6 + dr6⟩ (hRest0 + 1),
+       c1Ok && checkPruneKnownS7 effK (fsqK + b1) ⟨cnt1.t + dt, cnt1.q + dq, cnt1.r5 + dr5, cnt1.r6 + dr6⟩ hRest1,
+       c1Ok && checkPruneKnownS7 effK (fsqK + b1) ⟨cnt1.t + dt, cnt1.q + dq, cnt1.r5 + dr5, cnt1.r6 + dr6⟩ (hRest1 + 1), false)
+  else (false, false, false, false, false)
+
+private theorem kRowS7AK_eq (maxFace fsqP effMaxF : Nat) (vclOk : Bool) (vclExc : Nat)
+    (veffOk : Bool) (veffCnt : VCountP) (veffH veffPl : Nat)
+    (pairOk : Bool) (veff2Cnt : VCountP) (veff2H veff2Pl b0 b1 hRest0 hRest1 : Nat)
+    (c0Ok c1Ok : Bool) (cnt0 cnt1 : VCountP) (k dsq dt dq dr5 dr6 : Nat)
+    (hpair : pairOk = true → veffOk = true) :
+    kRowK maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl
+      b0 b1 hRest0 hRest1 c0Ok c1Ok cnt0 cnt1 k dsq dt dq dr5 dr6 =
+    kRowS maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl
+      b0 b1 hRest0 hRest1 c0Ok c1Ok cnt0 cnt1 k dsq dt dq dr5 dr6 := by
+  unfold kRowK kRowS; dsimp only
+  rw [outKillS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ _ hpair, effSplitMaxFaceS7K_eq]
+  simp only [checkPruneKnownS7K_eq]
+  cases Nat.ble k effMaxF
+  · rfl
+  · cases outKillS7A maxFace fsqP vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl k
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      have hband : ∀ (a b : Bool), Bool.rec false b a = (a && b) := fun a b => by cases a <;> cases b <;> rfl
+      simp only [hband]; rfl
+    · rfl
+
+private theorem runSplitS7AK_body_eq (maxFace : Nat) (P : PeelState) (C : List Nat) (m : Nat)
+    (holesRest : List (List Nat)) (c0 c1 vcl veff veff2 fsqP vc adjVcl effMaxF hRestGmp : Nat)
+    (vclOk veffOk pairOk : Bool) (tailFrames : List StaticDagFrame)
+    (hpair_imp : pairOk = true → veffOk = true) :
+    (let vclExc := Bool.rec 0 (let xv := Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535
+        let tv := Nat.land xv 15; let qv := Nat.land (Nat.shiftRight xv 4) 15; let r5v := Nat.land (Nat.shiftRight xv 8) 15; let r6v := Nat.shiftRight xv 12
+        Nat.sub (squanderVertexS7ExactK tv qv r5v r6v) (Nat.add (Nat.add (Nat.mul 2058 qv) (Nat.mul 4819 r5v)) (Nat.mul 7120 r6v))) vclOk
+     let veffData : Nat × Nat × Nat × Nat × Nat × Nat := Bool.rec (0, 0, 0, 0, 0, 0)
+       (let xe := Nat.land (Nat.shiftRight vc (Nat.mul 16 veff)) 65535
+        let te := Nat.land xe 15; let qe := Nat.land (Nat.shiftRight xe 4) 15; let r5e := Nat.land (Nat.shiftRight xe 8) 15; let r6e := Nat.shiftRight xe 12
+        (te, qe, r5e, r6e, permBitsGetK hRestGmp veff, Nat.add (Nat.add (Nat.mul 2058 qe) (Nat.mul 4819 r5e)) (Nat.mul 7120 r6e))) veffOk
+     let u2 := Nat.sub veff2 1
+     let v2Data : Nat × Nat × Nat × Nat × Nat × Nat := Bool.rec (0, 0, 0, 0, 0, 0)
+       (let x2 := Nat.land (Nat.shiftRight vc (Nat.mul 16 u2)) 65535
+        let t2 := Nat.land x2 15; let q2 := Nat.land (Nat.shiftRight x2 4) 15; let r52 := Nat.land (Nat.shiftRight x2 8) 15; let r62 := Nat.shiftRight x2 12
+        (t2, q2, r52, r62, permBitsGetK hRestGmp u2, Nat.add (Nat.add (Nat.mul 2058 q2) (Nat.mul 4819 r52)) (Nat.mul 7120 r62))) pairOk
+     let c0Ok := Nat.ble (Nat.add c0 1) P.nv; let c1Ok := Nat.ble (Nat.add c1 1) P.nv
+     let x0 := Nat.land (Nat.shiftRight vc (Nat.mul 16 c0)) 65535; let t0 := Nat.land x0 15; let q0 := Nat.land (Nat.shiftRight x0 4) 15; let r50 := Nat.land (Nat.shiftRight x0 8) 15; let r60 := Nat.shiftRight x0 12
+     let x1 := Nat.land (Nat.shiftRight vc (Nat.mul 16 c1)) 65535; let t1 := Nat.land x1 15; let q1 := Nat.land (Nat.shiftRight x1 4) 15; let r51 := Nat.land (Nat.shiftRight x1 8) 15; let r61 := Nat.shiftRight x1 12
+     let hRest0 := permBitsGetK hRestGmp c0; let hRest1 := permBitsGetK hRestGmp c1
+     let b0 := Bool.rec 0 (Bool.rec 0 vclExc (adjBitZeroK adjVcl c0)) vclOk; let b1 := Bool.rec 0 (Bool.rec 0 vclExc (adjBitZeroK adjVcl c1)) vclOk
+     let k3_0c := Bool.rec false (checkPruneKnownS7K effMaxF (Nat.add fsqP b0) (Nat.add t0 1) q0 r50 r60 hRest0) c0Ok
+     let k3_0o := Bool.rec false (checkPruneKnownS7K effMaxF (Nat.add fsqP b0) (Nat.add t0 1) q0 r50 r60 (Nat.add hRest0 1)) c0Ok
+     let k3_1c := Bool.rec false (checkPruneKnownS7K effMaxF (Nat.add fsqP b1) (Nat.add t1 1) q1 r51 r61 hRest1) c1Ok
+     let k3_1o := Bool.rec false (checkPruneKnownS7K effMaxF (Nat.add fsqP b1) (Nat.add t1 1) q1 r51 r61 (Nat.add hRest1 1)) c1Ok
+     let veffCnt : VCountP := ⟨veffData.1, veffData.2.1, veffData.2.2.1, veffData.2.2.2.1⟩
+     let veff2Cnt : VCountP := ⟨v2Data.1, v2Data.2.1, v2Data.2.2.1, v2Data.2.2.2.1⟩
+     let k4 := kRowK maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffData.2.2.2.2.1 veffData.2.2.2.2.2 pairOk veff2Cnt v2Data.2.2.2.2.1 v2Data.2.2.2.2.2 b0 b1 hRest0 hRest1 c0Ok c1Ok ⟨t0, q0, r50, r60⟩ ⟨t1, q1, r51, r61⟩ 4 2058 0 1 0 0
+     let k5 := kRowK maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffData.2.2.2.2.1 veffData.2.2.2.2.2 pairOk veff2Cnt v2Data.2.2.2.2.1 v2Data.2.2.2.2.2 b0 b1 hRest0 hRest1 c0Ok c1Ok ⟨t0, q0, r50, r60⟩ ⟨t1, q1, r51, r61⟩ 5 4819 0 0 1 0
+     let k6 := kRowK maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffData.2.2.2.2.1 veffData.2.2.2.2.2 pairOk veff2Cnt v2Data.2.2.2.2.1 v2Data.2.2.2.2.2 b0 b1 hRest0 hRest1 c0Ok c1Ok ⟨t0, q0, r50, r60⟩ ⟨t1, q1, r51, r61⟩ 6 7120 0 0 0 1
+     let eff1 := Bool.rec effMaxF (Bool.rec 6 5 (Bool.rec (Bool.rec (Bool.rec false k6.2.2.2.1 k6.2.2.1) true (Bool.rec false k6.2.1 k6.1)) true k6.2.2.2.2)) (Nat.beq effMaxF 6)
+     let eff2 := Bool.rec eff1 (Bool.rec 5 4 (Bool.rec (Bool.rec (Bool.rec false k5.2.2.2.1 k5.2.2.1) true (Bool.rec false k5.2.1 k5.1)) true k5.2.2.2.2)) (Nat.beq eff1 5)
+     let eff3 := Bool.rec eff2 (Bool.rec 4 3 (Bool.rec (Bool.rec (Bool.rec false k4.2.2.2.1 k4.2.2.1) true (Bool.rec false k4.2.1 k4.1)) true k4.2.2.2.2)) (Nat.beq eff2 4)
+     let both3 := Bool.rec (Bool.rec false k3_1o k3_1c) true (Bool.rec false k3_0o k3_0c)
+     Bool.rec (some (pushSpecsPrePrunedS7AK maxFace P C m holesRest c0 c1 fsqP (buildCInfoListK P.nv vc hRestGmp vclExc adjVcl vclOk (dropK 2 C))
+         k3_0c k3_0o k3_1c k3_1o k4.1 k4.2.1 k4.2.2.1 k4.2.2.2.1 k5.1 k5.2.1 k5.2.2.1 k5.2.2.2.1 k6.1 k6.2.1 k6.2.2.1 k6.2.2.2.1
+         (validSpecsGmpK eff3 15 P.nv (buildAdjGmpK P.finals 0) C m eff3 1 2 0 []) tailFrames)) (some tailFrames) (Bool.rec false both3 (Nat.beq eff3 3))) =
+    (let vclExc := if vclOk then let cv := getVCGmp vc vcl; squanderVertexS7Exact cv.t cv.q cv.r5 cv.r6 - placedFaceSq cv else 0
+     let veffCnt := if veffOk then getVCGmp vc veff else ⟨0, 0, 0, 0⟩; let veffH := if veffOk then permBitsGet hRestGmp veff else 0; let veffPl := if veffOk then placedFaceSq veffCnt else 0
+     let u2 := veff2 - 1; let veff2Cnt := if pairOk then getVCGmp vc u2 else ⟨0, 0, 0, 0⟩; let veff2H := if pairOk then permBitsGet hRestGmp u2 else 0; let veff2Pl := if pairOk then placedFaceSq veff2Cnt else 0
+     let c0Ok := Nat.blt c0 P.nv; let c1Ok := Nat.blt c1 P.nv; let cnt0 := getVCGmp vc c0; let cnt1 := getVCGmp vc c1
+     let hRest0 := permBitsGet hRestGmp c0; let hRest1 := permBitsGet hRestGmp c1
+     let b0 := if vclOk && adjBitZero adjVcl c0 then vclExc else 0; let b1 := if vclOk && adjBitZero adjVcl c1 then vclExc else 0
+     let k3_0c := c0Ok && checkPruneKnownS7 effMaxF (fsqP + b0) ⟨cnt0.t + 1, cnt0.q, cnt0.r5, cnt0.r6⟩ hRest0
+     let k3_0o := c0Ok && checkPruneKnownS7 effMaxF (fsqP + b0) ⟨cnt0.t + 1, cnt0.q, cnt0.r5, cnt0.r6⟩ (hRest0 + 1)
+     let k3_1c := c1Ok && checkPruneKnownS7 effMaxF (fsqP + b1) ⟨cnt1.t + 1, cnt1.q, cnt1.r5, cnt1.r6⟩ hRest1
+     let k3_1o := c1Ok && checkPruneKnownS7 effMaxF (fsqP + b1) ⟨cnt1.t + 1, cnt1.q, cnt1.r5, cnt1.r6⟩ (hRest1 + 1)
+     let (k4_0c, k4_0o, k4_1c, k4_1o, out4) := kRowS maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl b0 b1 hRest0 hRest1 c0Ok c1Ok cnt0 cnt1 4 2058 0 1 0 0
+     let (k5_0c, k5_0o, k5_1c, k5_1o, out5) := kRowS maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl b0 b1 hRest0 hRest1 c0Ok c1Ok cnt0 cnt1 5 4819 0 0 1 0
+     let (k6_0c, k6_0o, k6_1c, k6_1o, out6) := kRowS maxFace fsqP effMaxF vclOk vclExc veffOk veffCnt veffH veffPl pairOk veff2Cnt veff2H veff2Pl b0 b1 hRest0 hRest1 c0Ok c1Ok cnt0 cnt1 6 7120 0 0 0 1
+     let eff1 := if Nat.beq effMaxF 6 && (out6 || (k6_0c && k6_0o) || (k6_1c && k6_1o)) then 5 else effMaxF
+     let eff2 := if Nat.beq eff1 5 && (out5 || (k5_0c && k5_0o) || (k5_1c && k5_1o)) then 4 else eff1
+     let eff3 := if Nat.beq eff2 4 && (out4 || (k4_0c && k4_0o) || (k4_1c && k4_1o)) then 3 else eff2
+     if Nat.beq eff3 3 && ((k3_0c && k3_0o) || (k3_1c && k3_1o)) then some tailFrames
+     else some (pushSpecsPrePrunedS7A maxFace P C m holesRest c0 c1 fsqP (buildCInfoList P.nv vc hRestGmp vclExc adjVcl vclOk (dropFast 2 C))
+       k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o
+       (validSpecsGmp eff3 15 P.nv (buildAdjGmp P.finals 0) C m eff3 1 2 0 []) tailFrames)) := by
+  dsimp only
+  have hvclExc : Bool.rec 0
+      (Nat.sub (squanderVertexS7ExactK (Nat.land (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 15)
+        (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 4) 15)
+        (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 8) 15)
+        (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 12))
+        (Nat.add (Nat.add (Nat.mul 2058 (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 4) 15))
+          (Nat.mul 4819 (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 8) 15)))
+          (Nat.mul 7120 (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 12)))) vclOk =
+      (if vclOk = true then let cv := getVCGmp vc vcl; squanderVertexS7Exact cv.t cv.q cv.r5 cv.r6 - placedFaceSq cv else 0) := by
+    have hvc := getVCGmp_bit_eq vc vcl; dsimp only at hvc
+    rw [squanderVertexS7ExactK_eq]; cases vclOk; rfl; simp only [↓reduceIte, ← hvc, placedFaceSq]; rfl
+  have hvc_t : ∀ v, Nat.land (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 15 = (getVCGmp vc v).t := fun v => by
+    have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
+  have hvc_q : ∀ v, Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 4) 15 = (getVCGmp vc v).q := fun v => by
+    have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
+  have hvc_r5 : ∀ v, Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 8) 15 = (getVCGmp vc v).r5 := fun v => by
+    have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
+  have hvc_r6 : ∀ v, Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 12 = (getVCGmp vc v).r6 := fun v => by
+    have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
+  have hdata : ∀ (w : Nat) (cond : Bool), Bool.rec (0, 0, 0, 0, 0, 0) ((getVCGmp vc w).t, (getVCGmp vc w).q, (getVCGmp vc w).r5, (getVCGmp vc w).r6, permBitsGetK hRestGmp w,
+      Nat.add (Nat.add (Nat.mul 2058 (getVCGmp vc w).q) (Nat.mul 4819 (getVCGmp vc w).r5)) (Nat.mul 7120 (getVCGmp vc w).r6)) cond =
+      (let c := if cond = true then getVCGmp vc w else ⟨0, 0, 0, 0⟩
+       (c.t, c.q, c.r5, c.r6, if cond = true then permBitsGet hRestGmp w else 0, if cond = true then placedFaceSq c else 0)) := fun w cond => by
+    rw [permBitsGetK_eq_spec]; cases cond; rfl; rfl
+  have hb : ∀ v ve : Nat, Bool.rec 0 (Bool.rec 0 ve (adjBitZeroK adjVcl v)) vclOk =
+      if (vclOk && adjBitZero adjVcl v) = true then ve else 0 := fun v ve => by
+    unfold adjBitZeroK adjBitZero; cases vclOk <;> cases Nat.beq (Nat.land (Nat.shiftRight adjVcl v) 1) 0 <;> rfl
+  simp only [hvclExc]
+  simp only [hvc_t, hvc_q, hvc_r5, hvc_r6]
+  simp only [hdata]
+  simp only [nat_ble_succ_eq_blt, permBitsGetK_eq_spec, hb]
+  have hpl_c : ∀ (b : Bool) (c0 d : VCountP), (if b = true then placedFaceSq (if b = true then c0 else d) else 0) = if b = true then placedFaceSq c0 else 0 := fun b _ _ => by cases b <;> rfl
+  simp only [hpl_c]
+  rw [kRowS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 4 2058 0 1 0 0 hpair_imp,
+      kRowS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 5 4819 0 0 1 0 hpair_imp,
+      kRowS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 6 7120 0 0 0 1 hpair_imp]
+  have hband : ∀ (a b : Bool), Bool.rec false b a = (a && b) := fun a b => by cases a <;> cases b <;> rfl
+  have hbor : ∀ (a b : Bool), Bool.rec b true a = (a || b) := fun a b => by cases a <;> cases b <;> rfl
+  have hite_k_sub : ∀ (a b x : Nat) (bt : Bool), Bool.rec x (Bool.rec a b bt) (Nat.beq x a) =
+      if (Nat.beq x a && bt) = true then b else x := by
+    intro a b x bt; cases hx : Nat.beq x a; rfl; have := Nat.eq_of_beq_eq_true hx; subst this; cases bt <;> rfl
+  have htail_ite : ∀ (b : Bool) (x y : Option (List StaticDagFrame)), Bool.rec y x b = if b = true then x else y := by
+    intro b x y; cases b <;> rfl
+  simp only [checkPruneKnownS7K_eq, hband, hbor, Bool.or_assoc, hite_k_sub, htail_ite,
+    buildAdjGmpK_eq, validSpecsGmpK_eq, dropK_eq, pushSpecsPrePrunedS7AK_eq, buildCInfoListK_eq]
+  rfl
+
 theorem runSplitS7AK_eq (maxFace : Nat) (P : PeelState) (holeIdx rot vcl veff veff2 : Nat)
     (tailFrames : List StaticDagFrame) :
     runSplitS7AK maxFace P holeIdx rot vcl veff veff2 tailFrames =
@@ -376,113 +506,64 @@ theorem runSplitS7AK_eq (maxFace : Nat) (P : PeelState) (holeIdx rot vcl veff ve
   rw [listLenK_eq, nat_ble_eq_not_blt holeIdx (listLenAux P.holes 0)]
   cases hlt : Nat.blt holeIdx (listLenAux P.holes 0)
   · rfl
-  · simp only [Bool.not_true, ↓reduceIte]
-    rw [listGetOptK_eq, rotateFastK_eq, listLenK_eq, natGetK_eq, natGetK_eq, eraseIdxK_eq,
-      scanFinalsGmpAdjK_eq, scanHolesGmpK_eq]
+  · simp only [Bool.not_true, ↓reduceIte, listGetOptK_eq, rotateFastK_eq, listLenK_eq, natGetK_eq,
+      eraseIdxK_eq, scanFinalsGmpAdjK_eq, scanHolesGmpK_eq]
     have hopt_match : runSplitS7A.match_1 (fun _ => List Nat) (listGetOpt P.holes holeIdx) (fun h => h) (fun _ => []) =
         Option.rec (motive := fun _ => List Nat) [] (fun h => h) (listGetOpt P.holes holeIdx) := by
       unfold runSplitS7A.match_1; cases listGetOpt P.holes holeIdx <;> rfl
     rw [hopt_match]
     generalize Option.rec (motive := fun _ => List Nat) [] (fun h => h) (listGetOpt P.holes holeIdx) = h0
-    generalize rotateFast h0 rot = C
-    generalize listLenAux C 0 = m
-    generalize natGet C 0 = c0
-    generalize natGet C 1 = c1
-    generalize eraseIdxFast P.holes holeIdx = holesRest
+    generalize rotateFast h0 rot = C; generalize listLenAux C 0 = m
+    generalize natGet C 0 = c0; generalize natGet C 1 = c1; generalize eraseIdxFast P.holes holeIdx = holesRest
     cases hsc : scanFinalsGmpAdj vcl P.finals
-    rename_i fsqP vcAdj
-    cases vcAdj
-    rename_i vc adjVcl
-    dsimp only
-    · generalize scanHolesGmp holesRest 0 = hRestGmp
-      rw [effSplitMaxFaceS7K_eq, permBitsGetK_eq_spec, permBitsGetK_eq_spec,
-        permBitsGetK_eq_spec, natContainsK_eq, natContainsK_eq, natContainsK_eq,
-        noListContainsBothK_eq, noListContainsBothK_eq,
-        nat_ble_eq_not_blt vcl P.nv, nat_ble_eq_not_blt veff P.nv,
-        nat_ble_eq_not_blt (Nat.sub veff2 1) P.nv,
-        nat_ble_succ_eq_blt, nat_ble_succ_eq_blt]
-      have hvclOk :
-          Bool.rec (Bool.rec (Nat.beq (permBitsGet hRestGmp vcl) 0) false (natContains vcl C)) false (!Nat.blt vcl P.nv) =
-          (Nat.blt vcl P.nv && !natContains vcl C && Nat.beq (permBitsGet hRestGmp vcl) 0) := by
-        cases Nat.blt vcl P.nv <;> cases natContains vcl C <;> cases Nat.beq (permBitsGet hRestGmp vcl) 0 <;> rfl
-      have hveffOk :
-          Bool.rec (Bool.rec true false (natContains veff C)) false (!Nat.blt veff P.nv) =
-          (Nat.blt veff P.nv && !natContains veff C) := by
-        cases Nat.blt veff P.nv <;> cases natContains veff C <;> rfl
-      rw [hvclOk, hveffOk]
-      generalize (Nat.blt vcl P.nv && !natContains vcl C && Nat.beq (permBitsGet hRestGmp vcl) 0) = vclOk
-      generalize (Nat.blt veff P.nv && !natContains veff C) = veffOk
-      have hpairOk :
-          Bool.rec (Bool.rec false (Bool.rec (Bool.rec (Bool.rec (Bool.rec false
-            (noListContainsBoth veff (Nat.sub veff2 1) holesRest) (noListContainsBoth veff (Nat.sub veff2 1) P.finals))
-            false (natContains (Nat.sub veff2 1) C)) false (Nat.beq veff (Nat.sub veff2 1)))
-            false (!Nat.blt (Nat.sub veff2 1) P.nv)) veffOk) false (Nat.beq veff2 0) =
-          (if Nat.beq veff2 0 = true then false
-           else veffOk && Nat.blt (veff2 - 1) P.nv && !Nat.beq veff (veff2 - 1) && !natContains (veff2 - 1) C &&
-                noListContainsBoth veff (veff2 - 1) P.finals && noListContainsBoth veff (veff2 - 1) holesRest) := by
-        cases Nat.beq veff2 0 <;> cases veffOk <;> cases Nat.blt (veff2 - 1) P.nv <;>
-          cases Nat.beq veff (veff2 - 1) <;> cases natContains (veff2 - 1) C <;>
-          cases noListContainsBoth veff (veff2 - 1) P.finals <;> cases noListContainsBoth veff (veff2 - 1) holesRest <;> rfl
-      have hpair_imp :
-          (if Nat.beq veff2 0 = true then false
-           else veffOk && Nat.blt (veff2 - 1) P.nv && !Nat.beq veff (veff2 - 1) && !natContains (veff2 - 1) C &&
-                noListContainsBoth veff (veff2 - 1) P.finals && noListContainsBoth veff (veff2 - 1) holesRest) = true →
-          veffOk = true := fun hp => by cases h0 : Nat.beq veff2 0 <;> cases hve : veffOk <;> simp_all
-      rw [hpairOk]
-      generalize (if Nat.beq veff2 0 = true then false
-           else veffOk && Nat.blt (veff2 - 1) P.nv && !Nat.beq veff (veff2 - 1) && !natContains (veff2 - 1) C &&
-                noListContainsBoth veff (veff2 - 1) P.finals && noListContainsBoth veff (veff2 - 1) holesRest) = pairOk at hpair_imp ⊢
-      have hvclExc :
-          Bool.rec 0
-            (Nat.sub (squanderVertexS7ExactK (Nat.land (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 15)
-              (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 4) 15)
-              (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 8) 15)
-              (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 12))
-              (Nat.add (Nat.add (Nat.mul 2058 (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 4) 15))
-                (Nat.mul 4819 (Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 8) 15)))
-                (Nat.mul 7120 (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535) 12)))) vclOk =
-          (if vclOk = true then let cv := getVCGmp vc vcl; squanderVertexS7Exact cv.t cv.q cv.r5 cv.r6 - placedFaceSq cv else 0) := by
-        have hvc := getVCGmp_bit_eq vc vcl; dsimp only at hvc
-        rw [squanderVertexS7ExactK_eq]; cases vclOk; rfl; simp only [↓reduceIte, ← hvc, placedFaceSq]; rfl
-      rw [hvclExc]
-      generalize (if vclOk = true then let cv := getVCGmp vc vcl; squanderVertexS7Exact cv.t cv.q cv.r5 cv.r6 - placedFaceSq cv else 0) = vclExc
-      have hvc_t : ∀ v, Nat.land (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 15 = (getVCGmp vc v).t := fun v => by have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
-      have hvc_q : ∀ v, Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 4) 15 = (getVCGmp vc v).q := fun v => by have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
-      have hvc_r5 : ∀ v, Nat.land (Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 8) 15 = (getVCGmp vc v).r5 := fun v => by have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
-      have hvc_r6 : ∀ v, Nat.shiftRight (Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535) 12 = (getVCGmp vc v).r6 := fun v => by have h := getVCGmp_bit_eq vc v; dsimp only at h; rw [← h]
-      have hdata : ∀ (w : Nat) (cond : Bool),
-          Bool.rec (0, 0, 0, 0, 0, 0) ((getVCGmp vc w).t, (getVCGmp vc w).q, (getVCGmp vc w).r5, (getVCGmp vc w).r6, permBitsGetK hRestGmp w,
-            Nat.add (Nat.add (Nat.mul 2058 (getVCGmp vc w).q) (Nat.mul 4819 (getVCGmp vc w).r5)) (Nat.mul 7120 (getVCGmp vc w).r6)) cond =
-          (let c := if cond = true then getVCGmp vc w else ⟨0, 0, 0, 0⟩
-           (c.t, c.q, c.r5, c.r6, if cond = true then permBitsGet hRestGmp w else 0, if cond = true then placedFaceSq c else 0)) := fun w cond => by
-        rw [permBitsGetK_eq_spec]; cases cond; rfl; rfl
-      simp only [hvc_t, hvc_q, hvc_r5, hvc_r6]
-      rw [hdata veff veffOk, hdata (Nat.sub veff2 1) pairOk]; dsimp only
-      have hb : ∀ v, Bool.rec 0 (Bool.rec 0 vclExc (adjBitZeroK adjVcl v)) vclOk =
-          if (vclOk && adjBitZero adjVcl v) = true then vclExc else 0 := fun v => by
-        unfold adjBitZeroK adjBitZero; cases vclOk <;> cases Nat.beq (Nat.land (Nat.shiftRight adjVcl v) 1) 0 <;> rfl
-      rw [hb c0, hb c1]
-      generalize (if (vclOk && adjBitZero adjVcl c0) = true then vclExc else 0) = b0
-      generalize (if (vclOk && adjBitZero adjVcl c1) = true then vclExc else 0) = b1
-      simp only [effSplitMaxFaceS7K_eq, checkPruneKnownS7K_eq]
-      rw [outKillS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ 4 hpair_imp,
-          outKillS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ 5 hpair_imp,
-          outKillS7AK_eq _ _ _ _ _ _ _ _ _ _ _ _ 6 hpair_imp]
-      have hband : ∀ (a b : Bool), Bool.rec false b a = (a && b) := fun a b => by cases a <;> cases b <;> rfl
-      have hite_k : ∀ (cond outK : Bool) (a b c d : Bool),
-          Bool.rec (false, false, false, false, false) (Bool.rec (a, b, c, d, false) (true, true, true, true, true) outK) cond =
-          if cond = true then if outK = true then (true, true, true, true, true) else (a, b, c, d, false) else (false, false, false, false, false) := by
-        intro cond outK a b c d; cases cond <;> cases outK <;> rfl
-      simp only [hband, hite_k]
-      have hboth3 : ∀ (a b c d : Bool), Bool.rec (c && d) true (a && b) = ((a && b) || (c && d)) := fun a b c d => by cases a <;> cases b <;> cases c <;> cases d <;> rfl
-      have hboth_o : ∀ (o a b c d : Bool), Bool.rec ((a && b) || (c && d)) true o = ((o || (a && b)) || (c && d)) := fun o a b c d => by cases o <;> cases a <;> cases b <;> cases c <;> cases d <;> rfl
-      have hite_k_sub : ∀ (a b x : Nat) (bt : Bool), Bool.rec x (Bool.rec a b bt) (Nat.beq x a) = if (Nat.beq x a && bt) = true then b else x := fun a b x bt => by
-        cases hx : Nat.beq x a; rfl; have := Nat.eq_of_beq_eq_true hx; subst this; cases bt <;> rfl
-      simp only [hboth3, hboth_o]
-      rw [hite_k_sub 6 5, hite_k_sub 5 4, hite_k_sub 4 3]
-      have htail_ite : ∀ (b : Bool) (x y : Option (List StaticDagFrame)), Bool.rec y x b = if b = true then x else y := fun b x y => by cases b <;> rfl
-      rw [htail_ite, buildAdjGmpK_eq, validSpecsGmpK_eq, dropK_eq, pushSpecsPrePrunedS7AK_eq, buildCInfoListK_eq]
-      rfl
+    rename_i fsqP vcAdj; cases vcAdj; rename_i vc adjVcl
+    generalize hRG : scanHolesGmp holesRest 0 = hRestGmp
+    dsimp -zeta only
+    have hvclOk :
+        Bool.rec (Bool.rec (Nat.beq (permBitsGetK hRestGmp vcl) 0) false (natContainsK vcl C)) false (Nat.ble P.nv vcl) =
+        (Nat.blt vcl P.nv && !natContains vcl C && Nat.beq (permBitsGet hRestGmp vcl) 0) := by
+      rw [nat_ble_eq_not_blt, natContainsK_eq, permBitsGetK_eq_spec]
+      cases Nat.blt vcl P.nv <;> cases natContains vcl C <;> cases Nat.beq (permBitsGet hRestGmp vcl) 0 <;> rfl
+    have hveffOk :
+        Bool.rec (Bool.rec true false (natContainsK veff C)) false (Nat.ble P.nv veff) =
+        (Nat.blt veff P.nv && !natContains veff C) := by
+      rw [nat_ble_eq_not_blt, natContainsK_eq]
+      cases Nat.blt veff P.nv <;> cases natContains veff C <;> rfl
+    have hpairOk : ∀ (veffOk : Bool),
+        Bool.rec
+          (Bool.rec false
+            (Bool.rec (Bool.rec (Bool.rec (Bool.rec false (noListContainsBothK veff (Nat.sub veff2 1) holesRest) (noListContainsBothK veff (Nat.sub veff2 1) P.finals))
+              false (natContainsK (Nat.sub veff2 1) C)) false (Nat.beq veff (Nat.sub veff2 1)))
+              false (Nat.ble P.nv (Nat.sub veff2 1))) veffOk)
+          false (Nat.beq veff2 0) =
+        (if Nat.beq veff2 0 = true then false
+         else veffOk && Nat.blt (veff2 - 1) P.nv && !Nat.beq veff (veff2 - 1) && !natContains (veff2 - 1) C &&
+              noListContainsBoth veff (veff2 - 1) P.finals && noListContainsBoth veff (veff2 - 1) holesRest) := by
+      intro veffOk
+      rw [nat_ble_eq_not_blt, natContainsK_eq, noListContainsBothK_eq, noListContainsBothK_eq]
+      cases Nat.beq veff2 0
+      · cases veffOk <;> cases Nat.blt (veff2 - 1) P.nv <;> cases Nat.beq veff (veff2 - 1) <;>
+          cases natContains (veff2 - 1) C <;> cases noListContainsBoth veff (veff2 - 1) P.finals <;>
+          cases noListContainsBoth veff (veff2 - 1) holesRest <;> rfl
+      · rfl
+    have hpair_imp :
+        (if Nat.beq veff2 0 = true then false
+         else (Nat.blt veff P.nv && !natContains veff C) && Nat.blt (veff2 - 1) P.nv && !Nat.beq veff (veff2 - 1) &&
+              !natContains (veff2 - 1) C && noListContainsBoth veff (veff2 - 1) P.finals &&
+              noListContainsBoth veff (veff2 - 1) holesRest) = true →
+        (Nat.blt veff P.nv && !natContains veff C) = true := fun hp => by
+      cases h0 : Nat.beq veff2 0 <;> cases h1 : (Nat.blt veff P.nv && !natContains veff C) <;> simp_all
+    rw [effSplitMaxFaceS7K_eq maxFace fsqP]
+    simp -zeta only [hvclOk, hveffOk, hpairOk]
+    exact runSplitS7AK_body_eq maxFace P C m holesRest c0 c1 vcl veff veff2 fsqP vc adjVcl
+      (effSplitMaxFaceS7 maxFace fsqP) hRestGmp
+      (Nat.blt vcl P.nv && !natContains vcl C && Nat.beq (permBitsGet hRestGmp vcl) 0)
+      (Nat.blt veff P.nv && !natContains veff C)
+      (if Nat.beq veff2 0 = true then false
+       else (Nat.blt veff P.nv && !natContains veff C) && Nat.blt (veff2 - 1) P.nv &&
+         !Nat.beq veff (veff2 - 1) && !natContains (veff2 - 1) C &&
+         noListContainsBoth veff (veff2 - 1) P.finals && noListContainsBoth veff (veff2 - 1) holesRest)
+      tailFrames hpair_imp
 
 theorem shiftRight_13_eq (n : Nat) : Nat.shiftRight n 13 = Nat.div (Nat.div (Nat.div n 16) 16) 32 := by
   rw [shiftRight_eq_div_shift]; change n / 8192 = ((n / 16) / 16) / 32
@@ -639,49 +720,31 @@ private theorem cGet4S7A_pack_aux (vs : List Nat) (sh acc : Nat) (hdiv : sh % 4 
 theorem cGet4S7A_packC4CheckedS7A_eq (C : List Nat) (cBits : Nat)
     (hp : packC4CheckedS7A C 0 0 = some cBits) :
     (∀ v ∈ C, v < 16) ∧ (∀ i, cGet4S7A cBits i = natGet C i) := by
-  have hall : ∀ v ∈ C, v < 16 := by
-    suffices h : ∀ (vs : List Nat) (sh acc : Nat), packC4CheckedS7A vs sh acc = some cBits → ∀ v ∈ vs, v < 16 from
-      h C 0 0 hp
-    intro vs
-    induction vs with
+  have hall : ∀ (vs : List Nat) (sh acc : Nat), packC4CheckedS7A vs sh acc = some cBits → ∀ v ∈ vs, v < 16 := by
+    intro vs; induction vs with
     | nil => intro _ _ _ _ hv; cases hv
     | cons v rest ih =>
-      intro sh acc hpack u hu
-      change Bool.rec (packC4CheckedS7A rest (Nat.add sh 4) (Nat.add acc (Nat.shiftLeft v sh))) none
-        (Nat.ble 16 v) = some cBits at hpack
+      intro sh acc hpack u hu; change Bool.rec (packC4CheckedS7A rest (Nat.add sh 4) (Nat.add acc (Nat.shiftLeft v sh))) none (Nat.ble 16 v) = some cBits at hpack
       cases hb : Nat.ble 16 v with
       | true => rw [hb] at hpack; cases hpack
       | false =>
         rw [hb] at hpack; dsimp only at hpack
-        have hv16 : v < 16 := by
-          cases Nat.lt_or_ge v 16 with
-          | inl h => exact h
-          | inr h => rw [Nat.ble_eq.mpr h] at hb; cases hb
-        rcases List.mem_cons.mp hu with rfl | hmem
-        · exact hv16
-        · exact ih (sh + 4) _ hpack u hmem
-  have haux := cGet4S7A_pack_aux C 0 0 rfl hall (by decide) cBits hp
-  exact ⟨hall, fun i => by simpa using haux.2.2 i⟩
+        have hv16 : v < 16 := Nat.lt_of_not_le fun h => by rw [Nat.ble_eq.mpr h] at hb; cases hb
+        rcases List.mem_cons.mp hu with rfl | hmem; exact hv16; exact ih (sh + 4) _ hpack u hmem
+  exact ⟨hall C 0 0 hp, fun i => by simpa using (cGet4S7A_pack_aux C 0 0 rfl (hall C 0 0 hp) (by decide) cBits hp).2.2 i⟩
 
-private theorem arcSliceExtS7A_eq (C : List Nat) (iStart iEnd : Nat)
-    (hpos : 0 < C.length ∨ 0 < iStart) :
+private theorem arcSliceExtS7A_eq (C : List Nat) (iStart iEnd : Nat) (hpos : 0 < C.length ∨ 0 < iStart) :
     arcSliceExtS7A (appendFast C [natGet C 0]) iStart iEnd = arcSliceFast C iStart iEnd := by
-  unfold arcSliceExtS7A
-  rw [takeS7AK_eq, dropS7AK_eq]
+  unfold arcSliceExtS7A; rw [takeS7AK_eq, dropS7AK_eq]
   cases C with
   | nil =>
-    rcases hpos with h0 | hi
-    · cases h0
-    · cases iStart with
-      | zero => cases hi
-      | succ k =>
-        unfold arcSliceFast
-        have hd : dropFast (k + 1) (appendFast [] [natGet [] 0]) = [] := by
-          change dropFast k [] = []; cases k <;> rfl
-        rw [hd]
-        cases (iEnd - (k + 1) + 1) <;> rfl
-  | cons a tl =>
-    unfold arcSliceFast; rfl
+    rcases hpos with h0 | hi; cases h0
+    cases iStart with
+    | zero => cases hi
+    | succ k =>
+      unfold arcSliceFast; have hd : dropFast (k + 1) (appendFast [] [natGet [] 0]) = [] := by change dropFast k [] = []; cases k <;> rfl
+      rw [hd]; cases (iEnd - (k + 1) + 1) <;> rfl
+  | cons _ _ => unfold arcSliceFast; rfl
 
 private theorem appendFast_nil_s7a (xs : List Nat) : appendFast xs [] = xs := by
   induction xs with
@@ -778,27 +841,13 @@ theorem applyPeelSpecExtS7A_eq (P : PeelState) (C : List Nat) (cBits m : Nat)
     have hp0 := Nat.eq_of_beq_eq_true hpc; subst hp0
     cases Nat.beq (listLenAux C 0) (lastCi + 1) <;> simp [freshRangeFastAux, freshRangeRevAux, appendFast_nil_s7a]
 
-private theorem isRotEq3S7A_eq (a b c x y z : Nat) :
-    isRotEq3S7A a b c x y z = isRotEqFast [a, b, c] [x, y, z] := by
-  have hrhs : isRotEqFast [a, b, c] [x, y, z] =
-      ((Nat.beq a x && Nat.beq b y && Nat.beq c z) ||
-       (Nat.beq a y && Nat.beq b z && Nat.beq c x) ||
+private theorem isRotEq3S7A_eq (a b c x y z : Nat) : isRotEq3S7A a b c x y z = isRotEqFast [a, b, c] [x, y, z] := by
+  have hr : isRotEqFast [a, b, c] [x, y, z] =
+      ((Nat.beq a x && Nat.beq b y && Nat.beq c z) || (Nat.beq a y && Nat.beq b z && Nat.beq c x) ||
        (Nat.beq a z && Nat.beq b x && Nat.beq c y)) := rfl
-  rw [hrhs]
-  unfold isRotEq3S7A
-  have h1 : Bool.rec false (Bool.rec false (Nat.beq c z) (Nat.beq b y)) (Nat.beq a x) =
-      (Nat.beq a x && Nat.beq b y && Nat.beq c z) := by
-    cases Nat.beq a x <;> cases Nat.beq b y <;> cases Nat.beq c z <;> rfl
-  have h2 : Bool.rec false (Bool.rec false (Nat.beq c x) (Nat.beq b z)) (Nat.beq a y) =
-      (Nat.beq a y && Nat.beq b z && Nat.beq c x) := by
-    cases Nat.beq a y <;> cases Nat.beq b z <;> cases Nat.beq c x <;> rfl
-  have h3 : Bool.rec false (Bool.rec false (Nat.beq c y) (Nat.beq b x)) (Nat.beq a z) =
-      (Nat.beq a z && Nat.beq b x && Nat.beq c y) := by
-    cases Nat.beq a z <;> cases Nat.beq b x <;> cases Nat.beq c y <;> rfl
-  rw [h1, h2, h3]
-  cases (Nat.beq a x && Nat.beq b y && Nat.beq c z) <;>
-    cases (Nat.beq a y && Nat.beq b z && Nat.beq c x) <;>
-    cases (Nat.beq a z && Nat.beq b x && Nat.beq c y) <;> rfl
+  have hb3 : ∀ u v w : Bool, Bool.rec false (Bool.rec false w v) u = (u && v && w) := fun u v w => by cases u <;> cases v <;> cases w <;> rfl
+  rw [hr]; unfold isRotEq3S7A; simp only [hb3]
+  cases (Nat.beq a x && Nat.beq b y && Nat.beq c z) <;> cases (Nat.beq a y && Nat.beq b z && Nat.beq c x) <;> cases (Nat.beq a z && Nat.beq b x && Nat.beq c y) <;> rfl
 
 private theorem checkFacesMapBitsS7A_imp (permBits : Nat) (fs2 : List (List Nat)) (mir : Bool)
     (fs1 : List (List Nat)) (idxs : List Nat)
@@ -822,19 +871,11 @@ private theorem checkFacesMapBitsS7A_imp (permBits : Nat) (fs2 : List (List Nat)
             isRotEqFast (mapPermBits permBits f1) (if mir = true then revFast f2 else f2) = true := fun hfb => by
           rw [revFastK_eq, mapPermBitsK_eq, bool_rec_eq_ite] at hfb; exact isRotEqFastK_imp_isRotEqFast _ _ hfb
         have hspec : isRotEqFast (mapPermBits permBits f1) (if mir = true then revFast f2 else f2) = true := by
-          rcases f1 with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | _⟩⟩⟩
-          · exact hfb_imp hok
-          · exact hfb_imp hok
-          · exact hfb_imp hok
-          · rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | _⟩⟩⟩
-            · exact hfb_imp hok
-            · exact hfb_imp hok
-            · exact hfb_imp hok
-            · dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq3S7A_eq] at hok
-              have hmp : mapPermBits permBits [a, b, c] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c] := by unfold mapPermBits; rfl
-              rw [hmp]; cases mir <;> exact hok
-            · exact hfb_imp hok
-          · exact hfb_imp hok
+          rcases f1 with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | _⟩⟩⟩ <;> try exact hfb_imp hok
+          rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | _⟩⟩⟩ <;> try exact hfb_imp hok
+          dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq3S7A_eq] at hok
+          have hmp : mapPermBits permBits [a, b, c] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c] := by unfold mapPermBits; rfl
+          rw [hmp]; cases mir <;> exact hok
         rw [hspec]; exact ih restIdx hrest
 
 private theorem isNodupNibbles4S7A_aux (n mask code : Nat)
@@ -1225,8 +1266,7 @@ theorem checkFaceAndAddS7A_preserves {α : Type} (nv nf fsq vc adj fmask : Nat)
       obtain ⟨hAB, hBC⟩ := andBool hc; obtain ⟨ha16, hbc16⟩ := lor_shiftRight4_zero_lt16 hlt; obtain ⟨hb16, hc16⟩ := lor_lt16 hbc16
       have h2 := mem_testBit_sumMask _ b [a] (h1bit a) hAB; have h3 := mem_testBit_sumMask _ c [b, a] h2.2 hBC
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h2 h3
-      refine guardOrNibble hBad vc (Nat.mul 16 a) fun haN => guardOrNibble hBad vc (Nat.mul 16 b) fun hbN =>
-        guardNibbleLt15 hBad vc (Nat.mul 16 c) fun hcN => ?_
+      refine guardOrNibble hBad vc (Nat.mul 16 a) fun haN => guardOrNibble hBad vc (Nat.mul 16 b) fun hbN => guardNibbleLt15 hBad vc (Nat.mul 16 c) fun hcN => ?_
       refine checkFaceAndAddS7A_fin nv nf fsq vc adj fmask 0 0 1 fs [a, b, c] hinv hnf (by decide) rfl
         (by simp [ha16, hb16, hc16]) (by simp [List.nodup_cons, Ne.symm h2.1, Ne.symm h3.1.1, Ne.symm h3.1.2])
         (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
@@ -1241,8 +1281,7 @@ theorem checkFaceAndAddS7A_preserves {α : Type} (nv nf fsq vc adj fmask : Nat)
       obtain ⟨hab16, hcd16⟩ := lor_shiftRight4_zero_lt16 hlt; obtain ⟨ha16, hb16⟩ := lor_lt16 hab16; obtain ⟨hc16, hd16⟩ := lor_lt16 hcd16
       have h2 := mem_testBit_sumMask _ b [a] (h1bit a) hAB; have h3 := mem_testBit_sumMask _ c [b, a] h2.2 hBC; have h4 := mem_testBit_sumMask _ d [c, b, a] h3.2 hCD
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h2 h3 h4
-      refine guardOrNibble hBad vc (Nat.add (Nat.mul 16 a) 4) fun haN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 b) 4) fun hbN =>
-        guardOrNibble hBad vc (Nat.add (Nat.mul 16 c) 4) fun hcN => guardNibbleLt15 hBad vc (Nat.add (Nat.mul 16 d) 4) fun hdN => ?_
+      refine guardOrNibble hBad vc (Nat.add (Nat.mul 16 a) 4) fun haN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 b) 4) fun hbN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 c) 4) fun hcN => guardNibbleLt15 hBad vc (Nat.add (Nat.mul 16 d) 4) fun hdN => ?_
       refine checkFaceAndAddS7A_fin nv nf fsq vc adj fmask 1 2058 16 fs [a, b, c, d] hinv hnf (by decide) rfl
         (by simp [ha16, hb16, hc16, hd16]) (by simp [List.nodup_cons, Ne.symm h2.1, Ne.symm h3.1.1, Ne.symm h3.1.2, Ne.symm h4.1.1, Ne.symm h4.1.2.1, Ne.symm h4.1.2.2])
         (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
@@ -1254,17 +1293,12 @@ theorem checkFaceAndAddS7A_preserves {α : Type} (nv nf fsq vc adj fmask : Nat)
         (by simp only [List.foldr_cons, List.foldr_nil, lor_zero_nat, lor_assoc_nat]; rfl)
     · refine guardBool hBad fun hlt => guardBool hBad fun hc => ?_
       obtain ⟨hAB, hc⟩ := andBool hc; obtain ⟨hBC, hc⟩ := andBool hc; obtain ⟨hCD, hDE⟩ := andBool hc
-      obtain ⟨habcd16, he16⟩ := lor_shiftRight4_zero_lt16 hlt; obtain ⟨hab16, hcd16⟩ := lor_lt16 habcd16
-      obtain ⟨ha16, hb16⟩ := lor_lt16 hab16; obtain ⟨hc16, hd16⟩ := lor_lt16 hcd16
-      have h2 := mem_testBit_sumMask _ b [a] (h1bit a) hAB; have h3 := mem_testBit_sumMask _ c [b, a] h2.2 hBC
-      have h4 := mem_testBit_sumMask _ d [c, b, a] h3.2 hCD; have h5 := mem_testBit_sumMask _ e [d, c, b, a] h4.2 hDE
+      obtain ⟨habcd16, he16⟩ := lor_shiftRight4_zero_lt16 hlt; obtain ⟨hab16, hcd16⟩ := lor_lt16 habcd16; obtain ⟨ha16, hb16⟩ := lor_lt16 hab16; obtain ⟨hc16, hd16⟩ := lor_lt16 hcd16
+      have h2 := mem_testBit_sumMask _ b [a] (h1bit a) hAB; have h3 := mem_testBit_sumMask _ c [b, a] h2.2 hBC; have h4 := mem_testBit_sumMask _ d [c, b, a] h3.2 hCD; have h5 := mem_testBit_sumMask _ e [d, c, b, a] h4.2 hDE
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h2 h3 h4 h5
-      refine guardOrNibble hBad vc (Nat.add (Nat.mul 16 a) 8) fun haN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 b) 8) fun hbN =>
-        guardOrNibble hBad vc (Nat.add (Nat.mul 16 c) 8) fun hcN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 d) 8) fun hdN =>
-        guardNibbleLt15 hBad vc (Nat.add (Nat.mul 16 e) 8) fun heN => ?_
+      refine guardOrNibble hBad vc (Nat.add (Nat.mul 16 a) 8) fun haN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 b) 8) fun hbN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 c) 8) fun hcN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 d) 8) fun hdN => guardNibbleLt15 hBad vc (Nat.add (Nat.mul 16 e) 8) fun heN => ?_
       refine checkFaceAndAddS7A_fin nv nf fsq vc adj fmask 2 4819 256 fs [a, b, c, d, e] hinv hnf (by decide) rfl
-        (by simp [ha16, hb16, hc16, hd16, he16])
-        (by simp [List.nodup_cons, Ne.symm h2.1, Ne.symm h3.1.1, Ne.symm h3.1.2, Ne.symm h4.1.1, Ne.symm h4.1.2.1, Ne.symm h4.1.2.2, Ne.symm h5.1.1, Ne.symm h5.1.2.1, Ne.symm h5.1.2.2.1, Ne.symm h5.1.2.2.2])
+        (by simp [ha16, hb16, hc16, hd16, he16]) (by simp [List.nodup_cons, Ne.symm h2.1, Ne.symm h3.1.1, Ne.symm h3.1.2, Ne.symm h4.1.1, Ne.symm h4.1.2.1, Ne.symm h4.1.2.2, Ne.symm h5.1.1, Ne.symm h5.1.2.1, Ne.symm h5.1.2.2.1, Ne.symm h5.1.2.2.2])
         (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
         onOk P hOk (by have h : fsq = faceSqSumAux fs 0 := hinv.2.2.2.2.1; change faceSqSumAux fs (0 + 4819) = fsq + 4819; rw [faceSqSumAux_add, ← h])
         (by simp only [nat_mul_eq, show 4 * 2 = 8 from rfl, nat_shiftLeft_eq, Nat.one_mul, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero, Nat.pow_add, show (2 ^ 8 : Nat) = 256 from rfl, pow16v_eq_shift]; omega)
@@ -1274,18 +1308,12 @@ theorem checkFaceAndAddS7A_preserves {α : Type} (nv nf fsq vc adj fmask : Nat)
         (by simp only [List.foldr_cons, List.foldr_nil, lor_zero_nat, lor_assoc_nat]; rfl)
     · refine guardBool hBad fun hlt => guardBool hBad fun hc => ?_
       obtain ⟨hAB, hc⟩ := andBool hc; obtain ⟨hBC, hc⟩ := andBool hc; obtain ⟨hCD, hc⟩ := andBool hc; obtain ⟨hDE, hEG⟩ := andBool hc
-      obtain ⟨habcd16, heg16⟩ := lor_shiftRight4_zero_lt16 hlt; obtain ⟨hab16, hcd16⟩ := lor_lt16 habcd16
-      obtain ⟨ha16, hb16⟩ := lor_lt16 hab16; obtain ⟨hc16, hd16⟩ := lor_lt16 hcd16; obtain ⟨he16, hg16⟩ := lor_lt16 heg16
-      have h2 := mem_testBit_sumMask _ b [a] (h1bit a) hAB; have h3 := mem_testBit_sumMask _ c [b, a] h2.2 hBC
-      have h4 := mem_testBit_sumMask _ d [c, b, a] h3.2 hCD; have h5 := mem_testBit_sumMask _ e [d, c, b, a] h4.2 hDE; have h6 := mem_testBit_sumMask _ g [e, d, c, b, a] h5.2 hEG
+      obtain ⟨habcd16, heg16⟩ := lor_shiftRight4_zero_lt16 hlt; obtain ⟨hab16, hcd16⟩ := lor_lt16 habcd16; obtain ⟨ha16, hb16⟩ := lor_lt16 hab16; obtain ⟨hc16, hd16⟩ := lor_lt16 hcd16; obtain ⟨he16, hg16⟩ := lor_lt16 heg16
+      have h2 := mem_testBit_sumMask _ b [a] (h1bit a) hAB; have h3 := mem_testBit_sumMask _ c [b, a] h2.2 hBC; have h4 := mem_testBit_sumMask _ d [c, b, a] h3.2 hCD; have h5 := mem_testBit_sumMask _ e [d, c, b, a] h4.2 hDE; have h6 := mem_testBit_sumMask _ g [e, d, c, b, a] h5.2 hEG
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h2 h3 h4 h5 h6
-      refine guardOrNibble hBad vc (Nat.add (Nat.mul 16 a) 12) fun haN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 b) 12) fun hbN =>
-        guardOrNibble hBad vc (Nat.add (Nat.mul 16 c) 12) fun hcN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 d) 12) fun hdN =>
-        guardOrNibble hBad vc (Nat.add (Nat.mul 16 e) 12) fun heN => guardNibbleLt15 hBad vc (Nat.add (Nat.mul 16 g) 12) fun hgN => ?_
+      refine guardOrNibble hBad vc (Nat.add (Nat.mul 16 a) 12) fun haN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 b) 12) fun hbN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 c) 12) fun hcN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 d) 12) fun hdN => guardOrNibble hBad vc (Nat.add (Nat.mul 16 e) 12) fun heN => guardNibbleLt15 hBad vc (Nat.add (Nat.mul 16 g) 12) fun hgN => ?_
       refine checkFaceAndAddS7A_fin nv nf fsq vc adj fmask 3 7120 4096 fs [a, b, c, d, e, g] hinv hnf (by decide) rfl
-        (by simp [ha16, hb16, hc16, hd16, he16, hg16])
-        (by simp [List.nodup_cons, Ne.symm h2.1, Ne.symm h3.1.1, Ne.symm h3.1.2, Ne.symm h4.1.1, Ne.symm h4.1.2.1, Ne.symm h4.1.2.2,
-          Ne.symm h5.1.1, Ne.symm h5.1.2.1, Ne.symm h5.1.2.2.1, Ne.symm h5.1.2.2.2, Ne.symm h6.1.1, Ne.symm h6.1.2.1, Ne.symm h6.1.2.2.1, Ne.symm h6.1.2.2.2.1, Ne.symm h6.1.2.2.2.2])
+        (by simp [ha16, hb16, hc16, hd16, he16, hg16]) (by simp [List.nodup_cons, Ne.symm h2.1, Ne.symm h3.1.1, Ne.symm h3.1.2, Ne.symm h4.1.1, Ne.symm h4.1.2.1, Ne.symm h4.1.2.2, Ne.symm h5.1.1, Ne.symm h5.1.2.1, Ne.symm h5.1.2.2.1, Ne.symm h5.1.2.2.2, Ne.symm h6.1.1, Ne.symm h6.1.2.1, Ne.symm h6.1.2.2.1, Ne.symm h6.1.2.2.2.1, Ne.symm h6.1.2.2.2.2])
         (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
         onOk P hOk (by have h : fsq = faceSqSumAux fs 0 := hinv.2.2.2.2.1; change faceSqSumAux fs (0 + 7120) = fsq + 7120; rw [faceSqSumAux_add, ← h])
         (by simp only [nat_mul_eq, show 4 * 3 = 12 from rfl, nat_shiftLeft_eq, Nat.one_mul, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero, Nat.pow_add, show (2 ^ 12 : Nat) = 4096 from rfl, pow16v_eq_shift]; omega)
@@ -1390,27 +1418,19 @@ theorem scanFinalsGmpAdjAux_inv (vcl : Nat) (fs : List (List Nat))
       intro fsq' acc' m hr heq hm hsc
       rw [heq]; have hrec := ih hr fsq' acc' (if natContains vcl f = true then Nat.lor adj0 m else adj0)
       exact ⟨hsc, fun u hu => by rw [hrec.2 u hu]; exact hnc_step adj0 f rest _ _ u m rfl rfl (hm u)⟩
-    rcases f with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨g, _ | _⟩⟩⟩⟩⟩⟩
-    · simp [AllFacesValid36] at h36
-    · simp [AllFacesValid36] at h36
-    · simp [AllFacesValid36] at h36
-    · exact hstep fsq (acc + pow16v a + pow16v b + pow16v c) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (pow2_16 c))) h36.2.2.2.2
+    rcases f with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨g, _ | _⟩⟩⟩⟩⟩⟩ <;> try (simp [AllFacesValid36] at h36)
+    · exact hstep fsq (acc + pow16v a + pow16v b + pow16v c) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (pow2_16 c))) h36.2.2
         (by change scanFinalsGmpAdjAux vcl rest fsq (acc + pow16v a + pow16v b + pow16v c) (if (Nat.beq vcl a || Nat.beq vcl b || Nat.beq vcl c) = true then _ else adj0) = _; simp only [natContains_cons, natContains_nil, Bool.or_false, Bool.or_assoc])
-        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false])
-        (ih h36.2.2.2.2 fsq _ _).1
-    · exact hstep (fsq + 2058) (acc + 16 * (pow16v a + pow16v b + pow16v c + pow16v d)) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (Nat.lor (pow2_16 c) (pow2_16 d)))) h36.2.2.2.2
+        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false]) (ih h36.2.2 fsq _ _).1
+    · exact hstep (fsq + 2058) (acc + 16 * (pow16v a + pow16v b + pow16v c + pow16v d)) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (Nat.lor (pow2_16 c) (pow2_16 d)))) h36.2.2
         (by change scanFinalsGmpAdjAux vcl rest (fsq + 2058) (acc + 16 * (pow16v a + pow16v b + pow16v c + pow16v d)) (if (Nat.beq vcl a || Nat.beq vcl b || Nat.beq vcl c || Nat.beq vcl d) = true then _ else adj0) = _; simp only [natContains_cons, natContains_nil, Bool.or_false, Bool.or_assoc])
-        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false])
-        (ih h36.2.2.2.2 (fsq + 2058) _ _).1
-    · exact hstep (fsq + 4819) (acc + 256 * (pow16v a + pow16v b + pow16v c + pow16v d + pow16v e)) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (Nat.lor (pow2_16 c) (Nat.lor (pow2_16 d) (pow2_16 e))))) h36.2.2.2.2
+        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false]) (ih h36.2.2 (fsq + 2058) _ _).1
+    · exact hstep (fsq + 4819) (acc + 256 * (pow16v a + pow16v b + pow16v c + pow16v d + pow16v e)) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (Nat.lor (pow2_16 c) (Nat.lor (pow2_16 d) (pow2_16 e))))) h36.2.2
         (by change scanFinalsGmpAdjAux vcl rest (fsq + 4819) (acc + 256 * (pow16v a + pow16v b + pow16v c + pow16v d + pow16v e)) (if (Nat.beq vcl a || Nat.beq vcl b || Nat.beq vcl c || Nat.beq vcl d || Nat.beq vcl e) = true then _ else adj0) = _; simp only [natContains_cons, natContains_nil, Bool.or_false, Bool.or_assoc])
-        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false])
-        (ih h36.2.2.2.2 (fsq + 4819) _ _).1
-    · exact hstep (fsq + 7120) (acc + 4096 * (pow16v a + pow16v b + pow16v c + pow16v d + pow16v e + pow16v g)) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (Nat.lor (pow2_16 c) (Nat.lor (pow2_16 d) (Nat.lor (pow2_16 e) (pow2_16 g)))))) h36.2.2.2.2
+        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false]) (ih h36.2.2 (fsq + 4819) _ _).1
+    · exact hstep (fsq + 7120) (acc + 4096 * (pow16v a + pow16v b + pow16v c + pow16v d + pow16v e + pow16v g)) (Nat.lor (pow2_16 a) (Nat.lor (pow2_16 b) (Nat.lor (pow2_16 c) (Nat.lor (pow2_16 d) (Nat.lor (pow2_16 e) (pow2_16 g)))))) h36.2.2
         (by change scanFinalsGmpAdjAux vcl rest (fsq + 7120) (acc + 4096 * (pow16v a + pow16v b + pow16v c + pow16v d + pow16v e + pow16v g)) (if (Nat.beq vcl a || Nat.beq vcl b || Nat.beq vcl c || Nat.beq vcl d || Nat.beq vcl e || Nat.beq vcl g) = true then _ else adj0) = _; simp only [natContains_cons, natContains_nil, Bool.or_false, Bool.or_assoc])
-        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false])
-        (ih h36.2.2.2.2 (fsq + 7120) _ _).1
-    · simp [AllFacesValid36] at h36
+        (fun u => by simp only [testBit_lor_nat, hpow, natContains_cons, natContains_nil, Bool.or_false]) (ih h36.2.2 (fsq + 7120) _ _).1
 
 theorem adjBitZero_scanFinalsGmpAdj {P : PeelState} {nf fsq vc adj fmask vcl u : Nat}
     (hinv : StateInv P nf fsq vc adj fmask) (hvcl : vcl < 16) (hu : u < 16) :
@@ -1520,15 +1540,15 @@ private theorem farkasPassS7A_eq (effMaxF : Nat) (P : PeelState) (vc : Nat) (hnv
       · have hh0c : Nat.beq (vCountHoles P v) 0 = true := hh0
         simp only [hh0] at h; simp only [hh0c, ↓reduceIte]
         have hk0b := Bool.eq_false_iff.mpr hk0
+        have hnot0 : (kind = 1 ∨ kind = 2) → (∀ d'' ∈ rest, d''.1 = 0 → d''.2.1 < 16) → ∀ d' ∈ (kind, v, y) :: rest, d'.1 = 0 → d'.2.1 < 16 := by
+          intro _ hd16 d' hm hk'; rcases List.mem_cons.mp hm with rfl | hm'; (exfalso; dsimp only at hk'; rw [hk'] at hk0b; cases hk0b); exact hd16 d' hm' hk'
         by_cases hk1 : Nat.beq kind 1 = true
         · simp only [hk1, ↓reduceIte] at h ⊢; rcases ih _ _ _ _ _ _ h with ⟨hr, hb, hy0, hys, hd16⟩
-          exact ⟨by rw [← hvc]; exact hr, by rw [← hdy]; exact hb, hy0, hys, fun d' hm hk' => by
-            rcases List.mem_cons.mp hm with rfl | hm'; (exfalso; dsimp only at hk'; rw [hk'] at hk0b; cases hk0b); exact hd16 d' hm' hk'⟩
+          exact ⟨by rw [← hvc]; exact hr, by rw [← hdy]; exact hb, hy0, hys, hnot0 (Or.inl (Nat.eq_of_beq_eq_true hk1)) hd16⟩
         · simp only [Bool.eq_false_iff.mpr hk1, Bool.false_eq_true, ↓reduceIte] at h ⊢
           by_cases hk2 : Nat.beq kind 2 = true
           · simp only [hk2, ↓reduceIte] at h ⊢; rcases ih _ _ _ _ _ _ h with ⟨hr, hb, hy0, hys, hd16⟩
-            exact ⟨by rw [← hvc]; exact hr, by rw [← hdy]; exact hb, hy0, hys, fun d' hm hk' => by
-              rcases List.mem_cons.mp hm with rfl | hm'; (exfalso; dsimp only at hk'; rw [hk'] at hk0b; cases hk0b); exact hd16 d' hm' hk'⟩
+            exact ⟨by rw [← hvc]; exact hr, by rw [← hdy]; exact hb, hy0, hys, hnot0 (Or.inr (Nat.eq_of_beq_eq_true hk2)) hd16⟩
           · simp only [Bool.eq_false_iff.mpr hk2] at h; cases h
       · simp only [Bool.eq_false_iff.mpr hh0] at h; cases h
 
@@ -1704,24 +1724,17 @@ private theorem checkPruneKnownPfsqS7K_match (effk fsqB nh t q r5 r6 k : Nat) :
       (checkPruneKnownPfsqS7K effk fsqB (Nat.add t 1) q r5 r6 nh pl) (Nat.beq k 3) =
       checkPruneKnownS7 effk fsqB (addFaceToVCount k ⟨t, q, r5, r6⟩) nh := by
   intro pl
-  cases k with
-  | zero => dsimp only [addFaceToVCount, pl]; rw [placed_add_r6, ← checkPruneKnownPfsqS7K_eq]; rfl
-  | succ k => cases k with
-    | zero => dsimp only [addFaceToVCount, pl]; rw [placed_add_r6, ← checkPruneKnownPfsqS7K_eq]; rfl
-    | succ k => cases k with
-      | zero => dsimp only [addFaceToVCount, pl]; rw [placed_add_r6, ← checkPruneKnownPfsqS7K_eq]; rfl
-      | succ k => cases k with
-        | zero => dsimp only [addFaceToVCount, pl]; rw [← checkPruneKnownPfsqS7K_eq]; rfl
-        | succ k => cases k with
-          | zero => dsimp only [addFaceToVCount, pl]; rw [placed_add_q, ← checkPruneKnownPfsqS7K_eq]; rfl
-          | succ k => cases k with
-            | zero => dsimp only [addFaceToVCount, pl]; rw [placed_add_r5, ← checkPruneKnownPfsqS7K_eq]; rfl
-            | succ k =>
-              have h3 : Nat.beq (k + 6) 3 = false := by cases k <;> rfl
-              have h4 : Nat.beq (k + 6) 4 = false := by cases k <;> rfl
-              have h5 : Nat.beq (k + 6) 5 = false := by cases k <;> rfl
-              dsimp only [addFaceToVCount, pl]
-              rw [h3, h4, h5, placed_add_r6, ← checkPruneKnownPfsqS7K_eq]; rfl
+  match k with
+  | 0 | 1 | 2 => dsimp only [addFaceToVCount, pl]; rw [placed_add_r6, ← checkPruneKnownPfsqS7K_eq]; rfl
+  | 3 => dsimp only [addFaceToVCount, pl]; rw [← checkPruneKnownPfsqS7K_eq]; rfl
+  | 4 => dsimp only [addFaceToVCount, pl]; rw [placed_add_q, ← checkPruneKnownPfsqS7K_eq]; rfl
+  | 5 => dsimp only [addFaceToVCount, pl]; rw [placed_add_r5, ← checkPruneKnownPfsqS7K_eq]; rfl
+  | k' + 6 =>
+    have h3 : Nat.beq (k' + 6) 3 = false := by cases k' <;> rfl
+    have h4 : Nat.beq (k' + 6) 4 = false := by cases k' <;> rfl
+    have h5 : Nat.beq (k' + 6) 5 = false := by cases k' <;> rfl
+    dsimp only [addFaceToVCount, pl]
+    rw [h3, h4, h5, placed_add_r6, ← checkPruneKnownPfsqS7K_eq]; rfl
 
 theorem checkContactsKilledS7A_pClose_congr (cInfos : List CVertInfo) (m p1 p2 k fsqk effk : Nat)
     (hp : Nat.beq p1 0 = Nat.beq p2 0) : ∀ prevCi cs,
@@ -1755,14 +1768,12 @@ theorem checkContactsKilledRevS7A_eq (ctx : SplitCtxS7A) (C : List Nat) (fsqk ef
     have hstep : checkContactsKilledRevS7A ctx fsqk effk k ((ci, p) :: rest) nextCi nextPZero =
         (let v := cGet4S7A ctx.cBits ci; let pZero := Nat.beq p 0
          Bool.rec (let prevCi := List.rec 1 (fun nxt _ _ => nxt.1) rest
-           let lc := Bool.rec false (Nat.beq ci (Nat.add prevCi 1)) pZero
-           let rc := Bool.rec false (Nat.beq nextCi (Nat.add ci 1)) nextPZero
+           let lc := Bool.rec false (Nat.beq ci (Nat.add prevCi 1)) pZero; let rc := Bool.rec false (Nat.beq nextCi (Nat.add ci 1)) nextPZero
            let h0 := permBitsGetS7AK ctx.hRestGmp v
            let newH := Bool.rec (Nat.add (Bool.rec (Nat.add h0 1) h0 lc) 1) (Bool.rec (Nat.add h0 1) h0 lc) rc
            let fsqB := Nat.add fsqk (Bool.rec 0 (Bool.rec 0 ctx.vclExc (fmaskDisjointS7A ctx.fmask ctx.vcl v)) ctx.vclOk)
            let x := Nat.land (Nat.shiftRight ctx.vc (Nat.mul 16 v)) 65535
-           let t := Nat.land x 15; let q := Nat.land (Nat.shiftRight x 4) 15
-           let r5 := Nat.land (Nat.shiftRight x 8) 15; let r6 := Nat.shiftRight x 12
+           let t := Nat.land x 15; let q := Nat.land (Nat.shiftRight x 4) 15; let r5 := Nat.land (Nat.shiftRight x 8) 15; let r6 := Nat.shiftRight x 12
            let pl := Nat.add (Nat.add (Nat.mul 2058 q) (Nat.mul 4819 r5)) (Nat.mul 7120 r6)
            let killed := Bool.rec (Bool.rec (Bool.rec
              (checkPruneKnownPfsqS7K effk fsqB t q r5 (Nat.add r6 1) newH (Nat.add pl 7120))
@@ -1893,9 +1904,9 @@ theorem outKillFastS7A_eq (maxFace fsqk vc hRestGmp veff veff2 : Nat)
     show veff2.sub 1 = veff2 - 1 from rfl, hvc1, hvc2, hpl1, hpl2]
   have hfalse : veffOk = false → pairOk = false := fun hv => by cases h : pairOk; rfl; exfalso; rw [hpair h] at hv; cases hv
   cases hvcl : vclOk <;> cases hble_v : Nat.ble 15410 (fsqk + vclExc)
-  · cases hve : veffOk; simp [hfalse hve]; simp only [Bool.false_and, Bool.false_or, ↓reduceIte]; cases Nat.ble (15410 + placedFaceSq (getVCGmp vc veff)) (fsqk + minVertexWeightS7 (effSplitMaxFaceS7 maxFace fsqk) (getVCGmp vc veff) (permBitsGet hRestGmp veff)); cases pairOk <;> rfl; simp
-  · cases hve : veffOk; simp [hfalse hve]; simp only [Bool.false_and, Bool.false_or, ↓reduceIte]; cases Nat.ble (15410 + placedFaceSq (getVCGmp vc veff)) (fsqk + minVertexWeightS7 (effSplitMaxFaceS7 maxFace fsqk) (getVCGmp vc veff) (permBitsGet hRestGmp veff)); cases pairOk <;> rfl; simp
-  · cases hve : veffOk; simp [hfalse hve]; simp only [Bool.true_and, Bool.false_or, ↓reduceIte]; cases Nat.ble (15410 + placedFaceSq (getVCGmp vc veff)) (fsqk + minVertexWeightS7 (effSplitMaxFaceS7 maxFace fsqk) (getVCGmp vc veff) (permBitsGet hRestGmp veff)); cases pairOk <;> rfl; simp
+  · cases hve : veffOk; simp [hfalse hve]; simp only [Bool.false_and, Bool.false_or, ↓reduceIte]; cases Nat.ble (15410 + placedFaceSq (getVCGmp vc veff)) (fsqk + minVertexWeightS7 (effSplitMaxFaceS7 maxFace fsqk) (getVCGmp vc veff) (permBitsGet hRestGmp veff)); (cases pairOk <;> rfl); simp
+  · cases hve : veffOk; simp [hfalse hve]; simp only [Bool.false_and, Bool.false_or, ↓reduceIte]; cases Nat.ble (15410 + placedFaceSq (getVCGmp vc veff)) (fsqk + minVertexWeightS7 (effSplitMaxFaceS7 maxFace fsqk) (getVCGmp vc veff) (permBitsGet hRestGmp veff)); (cases pairOk <;> rfl); simp
+  · cases hve : veffOk; simp [hfalse hve]; simp only [Bool.true_and, Bool.false_or, ↓reduceIte]; cases Nat.ble (15410 + placedFaceSq (getVCGmp vc veff)) (fsqk + minVertexWeightS7 (effSplitMaxFaceS7 maxFace fsqk) (getVCGmp vc veff) (permBitsGet hRestGmp veff)); (cases pairOk <;> rfl); simp
   · rfl
 
 theorem StateInvList_mono_nv {nv1 nv2 : Nat} {fs : List (List Nat)} {nf fsq vc adj fmask : Nat}

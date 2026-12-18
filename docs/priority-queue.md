@@ -1,7 +1,7 @@
 # priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
 
 > **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
-> **当前锚点**：`b3e3085c2`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> **当前锚点**：`7a263d482`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
 > `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
 
 ---
@@ -12,7 +12,7 @@
 |---|---:|---:|---:|---:|---|
 | `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
 | 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
-| **当前快照 (`b3e3085c2`)** | **`708` / `395,268`** | **`2,321`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Wave 2C/3C/3E/4I`、`M1a/b`、`M2`、`M4a–e`、`M4-Graphs`、`Option B`；`>2,000` LOC 文件仅剩 `1` 个（`Hex.lean`） |
+| **当前快照 (`7a263d482`)** | **`708` / `395,096`** | **`1,799`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Dir 2`（`-522` 模块）、`Stage M4e`（`LP` 毕业）与 `Stage M4-Graphs2`（`Graphs` 毕业）；`>2,000` LOC 文件仅剩 `1` 个（`Hex.lean`） |
 
 ---
 
@@ -30,6 +30,8 @@
 - **`Option B` (`219e5e8b4`)**：`LitRowsP3..P7` + `NodesS7`（**`311.77s → 31.14s = 10.0×`**，`-8,735` LOC，清零 5/6 超 2k 行文件与 10/13 `all_goals`）。
 - **`Stage M4c` (`b77f60b0a`)**：`14` 个 Nli Sound & Close 模块瘦身（`434.67s → 205.54s = -52.7%`，`0 maxHeartbeats`，`0` warnings），**正式解锁 Dir 6b**。
 - **`Stage M4d` (`c22aed149`) & `Stage M4e` (`b3e3085c2`)**：`LP/GeoCore` + `CoverBridge` `58` 文件与收官 `24` 文件全面清零（`-83 maxHeartbeats`，warnings `3,994 → 0`，`M4e` `-853` LOC / `-21.0%` CPU），**`LP/` 整柱毕业**。
+- **`Dir 2` (`14e505f83`)**：4 族小分片合并（`838 → 316` 模块 **`-522`**，`Kepler.Spec 2,321 → 1,799`，`.olean 176 → 50.3 MiB`，CPU `-573.4s`）。
+- **`Stage M4-Graphs2` (`7a263d482`)**：`Graphs/StaticCert/Sound*` 11 文件清零（`-172` LOC，`11 → 0 maxHeartbeats`，`464 → 0` warnings，`-26.6%` CPU），**`Graphs/` 整柱毕业**。
 - **已证否 / 止损归档**：**Dir 6a**（`FlatCoreV2` 6-构造子 Phase 1 `+5,365` LOC 仅换 `1.15×`，Phase 2 树缩减 `1.01×–1.04×` `NO-GO`）决定不合入 `main`。
 
 ---
@@ -37,10 +39,9 @@
 ## 3. 在飞与排队（维持 5 路互斥并行向 `v2.1.0` 推进）
 
 ### 在飞 / 待验收
-1. **`Dir 2`（4 族小分片合并）**：已完成待编排者落库（`838 → 316` 模块 **`-522`**, `Kepler.Spec 2,321 → 1,799`, `.olean 176 → 50.3 MiB`, CPU `-573.4s`）。
-2. **`Stage M3a`（非 Direct `Text/` 内部接口消除 `setOfList`/`affDim`）**：运行中（已进入下游 `Nli` 重编阶段）。
-3. **`Stage M4-Graphs2`（`Graphs/StaticCert/Sound*.lean` 11 文件）**：运行中（清零 `maxHeartbeats` 与 warnings，收官 `Graphs/` 支柱）。
-4. **`Stage M4-NliEng`（`Nli/Banks` + `Nli/Masters` + 非内核 `Nli/Engines/*Sound*`）**：运行中（顺带清零最后 4 个历史 `all_goals >= 3` 文件）。
+1. **`Stage M3a`（非 Direct `Text/` 内部接口消除 `setOfList`/`affDim`）**：已完成待落库（`67` 文件，`-440` LOC，代码中 `0` 处 `setOfList`）。
+2. **`Stage M4-NliEng`（`Nli/Banks` + `Nli/Masters` + 非内核 `Nli/Engines/*Sound*`）**：运行中（顺带清零最后 4 个历史 `all_goals >= 3` 文件）。
+3. **`Dir 6b` / `Stage M4-Direct` / `SoundAlignA–F` / `Dir 2 Batch B`**：随 `Dir 2` 解锁同步启动，补满 `5` 路并发。
 
 ### 依赖门控排队队列
 1. **`Dir 6b`（按验证成本加权的 LP 割集剪枝，解锁条件 = `Dir 2` + `Stage M4d` 落地）**：按 `Tier-2*` / `Tier-3` 退役 `20–21` 条 `LpIneqs` ID + `26–32` 分片 + `854` tracked LOC，净省 `+271–317 CPU·s`。

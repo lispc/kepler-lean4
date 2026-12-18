@@ -12,8 +12,6 @@ public import Kepler.Graphs.StaticPeel.JordanPeel
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Graphs.StaticCert
 
 open Classical
@@ -477,12 +475,12 @@ private theorem validPeelSpecsAux_contacts_lt {maxFace maxVerts : ℕ} {P : Peel
     · split at hcl
       · by_cases hmp : (if curLen < 3 then 3 - curLen else 0) ≤
             (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh))
-        · rw [if_pos hmp] at hcl
+        · rw [ite_eq_left hmp] at hcl
           obtain ⟨dp, _, hfm⟩ := List.mem_filterMap.mp hcl
           by_cases he : ((if curLen < 3 then 3 - curLen else 0) + dp == 0 && decide (lastCi + 1 < m) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-          · rw [if_pos he] at hfm; cases hfm
-          · rw [if_neg he] at hfm; cases hfm; intro c hc; cases hc
-        · rw [if_neg hmp] at hcl; cases hcl
+          · rw [ite_eq_left he] at hfm; cases hfm
+          · rw [ite_eq_right he] at hfm; cases hfm; intro c hc; cases hc
+        · rw [ite_eq_right hmp] at hcl; cases hcl
       · cases hcl
     · split at hco
       · rename_i hcond
@@ -752,10 +750,10 @@ private theorem minVWeightTQ_T_le (q' minDeg : ℕ) :
       split
       · unfold natMin
         by_cases h : b ≤ squanderVertexFast a q'
-        · rw [if_pos (Nat.ble_eq.mpr h)]
+        · rw [ite_eq_left (Nat.ble_eq.mpr h)]
         · have hb : Nat.ble b (squanderVertexFast a q') = false := by
             cases h1 : Nat.ble b _; rfl; exact absurd (Nat.ble_eq.mp h1) h
-          rw [if_neg (by rw [hb]; simp)]; omega
+          rw [ite_eq_right (by rw [hb]; simp)]; omega
       · exact le_refl _
   intro fuel
   induction fuel with
@@ -767,14 +765,14 @@ private theorem minVWeightTQ_T_le (q' minDeg : ℕ) :
     · subst heq
       have hc : (Nat.ble 3 (t' + q') && Nat.ble (t' + q') 7 && Nat.ble minDeg (t' + q')) = true := by
         simp [Nat.ble_eq, h3, h7, hmd]
-      rw [if_pos hc]
+      rw [ite_eq_left hc]
       refine le_trans (hmon f (t' + 1) _) ?_
       unfold natMin
       by_cases h : best ≤ squanderVertexFast t' q'
-      · rw [if_pos (Nat.ble_eq.mpr h)]; exact h
+      · rw [ite_eq_left (Nat.ble_eq.mpr h)]; exact h
       · have hb : Nat.ble best (squanderVertexFast t' q') = false := by
           cases h1 : Nat.ble best _; rfl; exact absurd (Nat.ble_eq.mp h1) h
-        rw [if_neg (by rw [hb]; simp)]
+        rw [ite_eq_right (by rw [hb]; simp)]
     · exact ih (t0 + 1) _ t' (by omega) (by omega) h3 h7 hmd
 
 private theorem minVWeightTQ_Q_le (t minDeg : ℕ) :
@@ -791,10 +789,10 @@ private theorem minVWeightTQ_Q_le (t minDeg : ℕ) :
       split
       · unfold natMin
         by_cases h : b ≤ squanderVertexFast a q1
-        · rw [if_pos (Nat.ble_eq.mpr h)]
+        · rw [ite_eq_left (Nat.ble_eq.mpr h)]
         · have hb : Nat.ble b (squanderVertexFast a q1) = false := by
             cases h1 : Nat.ble b _; rfl; exact absurd (Nat.ble_eq.mp h1) h
-          rw [if_neg (by rw [hb]; simp)]; omega
+          rw [ite_eq_right (by rw [hb]; simp)]; omega
       · exact le_refl _
   have hmonQ : ∀ (fl a b : ℕ), minVWeightTQ_Q t minDeg fl a b ≤ b := by
     intro fl; induction fl with
@@ -814,7 +812,7 @@ private theorem minVWeightTQ_Q_le (t minDeg : ℕ) :
     by_cases heq : q' = q0
     · subst heq
       have hused : Nat.ble (t + q') 7 = true := Nat.ble_eq.mpr (by omega)
-      rw [if_pos hused]
+      rw [ite_eq_left hused]
       refine le_trans (hmonQ f (q' + 1) _) ?_
       exact minVWeightTQ_T_le q' minDeg (8 - (t + q')) t best t' ht (by omega) h3 h7 hmd
     · exact ih (q0 + 1) _ t' q' ht (by omega) (by omega) h3 h7 hmd
@@ -902,7 +900,7 @@ private theorem minVertexWeight_le_facesAt
     (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL) (hRest : StaticIsRestricted (HL L hL))
     (ht : tameTightS7_fgraph L) (hmaxF : ∀ F ∈ L, F.length ≤ maxFace)
     {φ : ℕ → ℕ} (hemb : Embeds P L hL φ)
-    {w : List ℕ → ℕ} (hadm : admissibleS7F w L) (hw_lt : (L.map w).sum < squanderTarget)
+    {w : List ℕ → ℕ} (hadm : admissibleS7F w L) (_hw_lt : (L.map w).sum < squanderTarget)
     {v : ℕ} (hv : v < P.nv) :
     let noMoreQuads := Nat.ble squanderTarget (faceSqSum P.finals + 2058)
     minVertexWeight maxFace (vCountFinals P v) (vCountHoles P v) noMoreQuads ≤
@@ -1010,18 +1008,18 @@ private theorem minVertexWeight_le_facesAt
   have hdeg0_le : c.t + c.q + c.r5 + c.r6 + hOcc ≤ 7 := by omega
   have hnot_gt7 : Nat.blt 7 (c.t + c.q + c.r5 + c.r6 + hOcc) = false := by
     cases hb : Nat.blt 7 _; rfl; exact absurd (Nat.blt_eq.mp hb) (by omega)
-  rw [if_neg (by rw [hnot_gt7]; simp)]
+  rw [ite_eq_right (by rw [hnot_gt7]; simp)]
   by_cases hh0 : hOcc = 0
-  · rw [if_pos (Nat.beq_eq.mpr hh0)]
+  · rw [ite_eq_left (Nat.beq_eq.mpr hh0)]
     have hUnil : U = [] := hh_zero hh0
     have ht_eq : triF L (φ v) = c.t := by rw [htri_eq, hUnil]; simp
     have hq_eq : quadF L (φ v) = c.q := by rw [hquad_eq, hUnil]; simp
     rw [hcr5, hcr6, ht_eq, hq_eq]; rfl
   · have hhb : Nat.beq hOcc 0 = false := by cases hb : Nat.beq hOcc 0; rfl; exact absurd (Nat.eq_of_beq_eq_true hb) hh0
-    rw [if_neg (by rw [hhb]; simp)]
+    rw [ite_eq_right (by rw [hhb]; simp)]
     have hcond4 : (Nat.ble maxFace 4 && Nat.beq c.r5 0 && Nat.beq c.r6 0) = true := by
       simp [Nat.ble_eq, hmax4, hcr5, hcr6]
-    rw [if_pos hcond4]
+    rw [ite_eq_left hcond4]
     simp only [hcr5, hcr6, Nat.add_zero]
     cases hh : hOcc with
     | zero => exact absurd hh hh0
@@ -1091,9 +1089,9 @@ theorem pruneSingleV_sound {maxFace : ℕ} (hmax4 : maxFace ≤ 4) {P : PeelStat
     (hmaxF : ∀ F ∈ L, F.length ≤ maxFace) {φ : ℕ → ℕ} (hemb : Embeds P L hL φ) : False := by
   unfold pruneSingleV at hpr
   by_cases hv : P.nv ≤ v
-  · rw [if_pos (Nat.ble_eq.mpr hv)] at hpr; exact Bool.noConfusion hpr
+  · rw [ite_eq_left (Nat.ble_eq.mpr hv)] at hpr; exact Bool.noConfusion hpr
   · have hvb : Nat.ble P.nv v = false := by cases hb : Nat.ble P.nv v; rfl; exact absurd (Nat.ble_eq.mp hb) hv
-    rw [if_neg (by rw [hvb]; simp)] at hpr
+    rw [ite_eq_right (by rw [hvb]; simp)] at hpr
     rw [singleVScanFinals_eq] at hpr
     dsimp only at hpr
     have hble := Nat.ble_eq.mp hpr
@@ -1133,8 +1131,8 @@ theorem prunePairV_sound {maxFace : ℕ} (hmax4 : maxFace ≤ 4) {P : PeelState}
     (hmaxF : ∀ F ∈ L, F.length ≤ maxFace) {φ : ℕ → ℕ} (hemb : Embeds P L hL φ) : False := by
   unfold prunePairV at hpr
   by_cases hbad : (Nat.ble P.nv u || Nat.ble P.nv v || Nat.beq u v) = true
-  · rw [if_pos hbad] at hpr; exact Bool.noConfusion hpr
-  · rw [if_neg hbad] at hpr
+  · rw [ite_eq_left hbad] at hpr; exact Bool.noConfusion hpr
+  · rw [ite_eq_right hbad] at hpr
     have hu_lt : u < P.nv := by
       by_contra h; apply hbad; simp [Nat.ble_eq.mpr (Nat.le_of_not_lt h)]
     have hv_lt : v < P.nv := by
@@ -1238,18 +1236,18 @@ private theorem dualSumOnList_eq (l : List ℕ) (duals : List (ℕ × ℕ)) (acc
     rcases p with ⟨v, y⟩
     unfold dualSumOnList
     by_cases hv : v ∈ l
-    · rw [if_pos ((natContains_eq v l).mpr hv), ih]; simp [hv]; omega
+    · rw [ite_eq_left ((natContains_eq v l).mpr hv), ih]; simp [hv]; omega
     · have hf : natContains v l = false := by
         cases hb : natContains v l; rfl; exact absurd ((natContains_eq v l).mp hb) hv
-      rw [if_neg (by rw [hf]; simp), ih]; simp [hv]
+      rw [ite_eq_right (by rw [hf]; simp), ih]; simp [hv]
 
 private theorem dualSumOnList_mono {l₁ l₂ : List ℕ} (hsub : ∀ x ∈ l₁, x ∈ l₂) (duals : List (ℕ × ℕ)) :
     dualSumOnList l₁ duals 0 ≤ dualSumOnList l₂ duals 0 := by
   rw [dualSumOnList_eq, dualSumOnList_eq, Nat.zero_add, Nat.zero_add]
   refine list_sum_map_le duals _ _ fun p _ => ?_
   by_cases h1 : p.1 ∈ l₁
-  · rw [if_pos h1, if_pos (hsub p.1 h1)]
-  · rw [if_neg h1]; exact Nat.zero_le _
+  · rw [ite_eq_left h1, ite_eq_left (hsub p.1 h1)]
+  · rw [ite_eq_right h1]; exact Nat.zero_le _
 
 private theorem sumDualRhs_sound {maxFace : ℕ} {P : PeelState} {noMoreQuads : Bool}
     {duals : List (ℕ × ℕ)} {acc res : ℕ}
@@ -1264,9 +1262,9 @@ private theorem sumDualRhs_sound {maxFace : ℕ} {P : PeelState} {noMoreQuads : 
     rcases p with ⟨v, y⟩
     simp only [sumDualRhs] at h
     by_cases hv : P.nv ≤ v
-    · rw [if_pos (Nat.ble_eq.mpr hv)] at h; cases h
+    · rw [ite_eq_left (Nat.ble_eq.mpr hv)] at h; cases h
     · have hvb : Nat.ble P.nv v = false := by cases hb : Nat.ble P.nv v; rfl; exact absurd (Nat.ble_eq.mp hb) hv
-      rw [if_neg (by rw [hvb]; simp)] at h
+      rw [ite_eq_right (by rw [hvb]; simp)] at h
       obtain ⟨hr, hres⟩ := ih h
       refine ⟨fun q hq => ?_, by simp only [List.map_cons, List.sum_cons, hres]; omega⟩
       rcases List.mem_cons.mp hq with rfl | hqr
@@ -1284,10 +1282,10 @@ private theorem checkFinalsDual_sound {D : ℕ} {duals : List (ℕ × ℕ)} {fs 
   | cons f rest ih =>
     simp only [checkFinalsDual] at h
     by_cases hgt : D < dualSumOnList f duals 0
-    · rw [if_pos (Nat.blt_eq.mpr hgt)] at h; cases h
+    · rw [ite_eq_left (Nat.blt_eq.mpr hgt)] at h; cases h
     · have hbf : Nat.blt D (dualSumOnList f duals 0) = false := by
         cases hb : Nat.blt D _; rfl; exact absurd (Nat.blt_eq.mp hb) hgt
-      rw [if_neg (by rw [hbf]; simp)] at h
+      rw [ite_eq_right (by rw [hbf]; simp)] at h
       obtain ⟨hr, hres⟩ := ih h
       refine ⟨fun g hg => ?_, ?_⟩
       · rcases List.mem_cons.mp hg with rfl | hgr
@@ -1303,10 +1301,10 @@ private theorem checkHolesDual_sound {D : ℕ} {duals : List (ℕ × ℕ)} {hs :
   | cons hc rest ih =>
     simp only [checkHolesDual] at h
     by_cases hgt : D < dualSumOnList hc duals 0
-    · rw [if_pos (Nat.blt_eq.mpr hgt)] at h; exact Bool.noConfusion h
+    · rw [ite_eq_left (Nat.blt_eq.mpr hgt)] at h; exact Bool.noConfusion h
     · have hbf : Nat.blt D (dualSumOnList hc duals 0) = false := by
         cases hb : Nat.blt D _; rfl; exact absurd (Nat.blt_eq.mp hb) hgt
-      rw [if_neg (by rw [hbf]; simp)] at h
+      rw [ite_eq_right (by rw [hbf]; simp)] at h
       intro x hx
       rcases List.mem_cons.mp hx with rfl | hxr
       · omega
@@ -1348,9 +1346,9 @@ theorem pruneFarkas_sound {maxFace : ℕ} (hmax4 : maxFace ≤ 4) {P : PeelState
   unfold pruneFarkas at hpr
   dsimp only at hpr
   by_cases hD0 : D = 0
-  · rw [if_pos (Nat.beq_eq.mpr hD0)] at hpr; exact Bool.noConfusion hpr
+  · rw [ite_eq_left (Nat.beq_eq.mpr hD0)] at hpr; exact Bool.noConfusion hpr
   · have hDb : Nat.beq D 0 = false := by cases hb : Nat.beq D 0; rfl; exact absurd (Nat.eq_of_beq_eq_true hb) hD0
-    rw [if_neg (by rw [hDb]; simp)] at hpr
+    rw [ite_eq_right (by rw [hDb]; simp)] at hpr
     cases hR0 : sumDualRhs maxFace P (Nat.ble squanderTarget (faceSqSum P.finals + 2058)) duals 0 with
     | none => rw [hR0] at hpr; exact Bool.noConfusion hpr
     | some rhs0 =>
@@ -1426,8 +1424,8 @@ theorem pruneFarkas_sound {maxFace : ℕ} (hmax4 : maxFace ≤ 4) {P : PeelState
             rw [dualSumOnList_eq, Nat.zero_add]
             refine list_sum_map_le duals _ _ fun p hp => ?_
             by_cases hFv : φ p.1 ∈ F
-            · rw [if_pos hFv, if_pos (hown j hjP hj F hFLj p.1 (hduals_lt p hp) hFv)]
-            · rw [if_neg hFv]; exact Nat.zero_le _
+            · rw [ite_eq_left hFv, ite_eq_left (hown j hjP hj F hFLj p.1 (hduals_lt p hp) hFv)]
+            · rw [ite_eq_right hFv]; exact Nat.zero_le _
           have hrhs_le_Dw : rhs ≤ D * (L.map w).sum := by
             rw [hrhs, hD_sum, hL_Dw.sum_eq, List.map_append, List.sum_append]
             rw [hL_split.sum_eq, List.map_append, List.sum_append] at hrhs0_le
@@ -1488,30 +1486,30 @@ private theorem validPeelSpecsAux_shrink {maxFace maxFace' maxVerts : ℕ} {P : 
         · rename_i hc1
           by_cases hmp : (if curLen < 3 then 3 - curLen else 0) ≤
               (if maxFace - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace - curLen else maxVerts - (P.nv + curFresh))
-          · rw [if_pos hmp] at hcl
+          · rw [ite_eq_left hmp] at hcl
             obtain ⟨dp, hdp, hfm⟩ := List.mem_filterMap.mp hcl
             by_cases hnoedge : ((if curLen < 3 then 3 - curLen else 0) + dp == 0 && decide (lastCi + 1 < m) && hasEdge P (C.getD lastCi 0) (C.getD 0 0)) = true
-            · rw [if_pos hnoedge] at hfm; cases hfm
-            · rw [if_neg hnoedge] at hfm
+            · rw [ite_eq_left hnoedge] at hfm; cases hfm
+            · rw [ite_eq_right hnoedge] at hfm
               cases hfm
               simp only [Bool.and_eq_true, decide_eq_true_eq] at hc1
               simp only [specLen] at hlen
               rw [List.mem_range] at hdp
               have hc1' : (decide (curLen ≤ maxFace') && decide (P.nv + curFresh ≤ maxVerts)) = true := by
                 simp; omega
-              rw [if_pos hc1']
+              rw [ite_eq_left hc1']
               have hmp' : (if curLen < 3 then 3 - curLen else 0) ≤
                   (if maxFace' - curLen ≤ maxVerts - (P.nv + curFresh) then maxFace' - curLen else maxVerts - (P.nv + curFresh)) := by
                 by_cases hlt3 : curLen < 3 <;> by_cases hle1 : maxFace' - curLen ≤ maxVerts - (P.nv + curFresh) <;>
                   by_cases hle2 : maxFace - curLen ≤ maxVerts - (P.nv + curFresh) <;>
                   simp only [hlt3, hle1, hle2, ↓reduceIte] at hdp hlen hmp ⊢ <;> omega
-              rw [if_pos hmp']
+              rw [ite_eq_left hmp']
               refine List.mem_filterMap.mpr ⟨dp, List.mem_range.mpr ?_, ?_⟩
               · by_cases hlt3 : curLen < 3 <;> by_cases hle1 : maxFace' - curLen ≤ maxVerts - (P.nv + curFresh) <;>
                   by_cases hle2 : maxFace - curLen ≤ maxVerts - (P.nv + curFresh) <;>
                   simp only [hlt3, hle1, hle2, ↓reduceIte] at hdp hlen hmp ⊢ <;> omega
-              · rw [if_neg hnoedge]
-          · rw [if_neg hmp] at hcl; cases hcl
+              · rw [ite_eq_right hnoedge]
+          · rw [ite_eq_right hmp] at hcl; cases hcl
         · cases hcl
       · apply List.mem_append_right
         split at hco
@@ -1529,12 +1527,12 @@ private theorem validPeelSpecsAux_shrink {maxFace maxFace' maxVerts : ℕ} {P : 
             rw [List.mem_range] at hp
             have hc2' : (decide (curLen + 1 ≤ maxFace') && decide (P.nv + curFresh ≤ maxVerts) && decide (lastCi + 1 < m)) = true := by
               simp; omega
-            rw [if_pos hc2']
+            rw [ite_eq_left hc2']
             refine List.mem_flatMap.mpr ⟨dci, hdci, List.mem_flatMap.mpr ⟨p, List.mem_range.mpr ?_, ?_⟩⟩
             · by_cases hle1 : maxFace' - (curLen + 1) ≤ maxVerts - (P.nv + curFresh) <;>
                 by_cases hle2 : maxFace - (curLen + 1) ≤ maxVerts - (P.nv + curFresh) <;>
                 simp only [hle1, hle2, ↓reduceIte] at hp ⊢ <;> omega
-            · rw [if_neg hnoedge]
+            · rw [ite_eq_right hnoedge]
               exact List.mem_map.mpr ⟨⟨cs', pc'⟩, ih hsp' (by omega) (by dsimp only; omega), rfl⟩
         · cases hco
 
@@ -1548,7 +1546,7 @@ theorem staticPeel_step_eff {maxFace : ℕ} (_hmax4 : maxFace ≤ 4) {P : PeelSt
     staticPeel_step hUniq hGN hRest hemb hmaxF (maxV_of_tame10 ht.2.1) hidx rot
   unfold effSplitMaxFace
   by_cases heff : (Nat.ble 4 maxFace && Nat.ble squanderTarget (faceSqSum P.finals + 2058)) = true
-  · rw [if_pos heff]
+  · rw [ite_eq_left heff]
     simp only [Bool.and_eq_true, Nat.ble_eq] at heff
     obtain ⟨w, hadm, hw_lt⟩ := ht.2.2.2.2.2
     -- `P' = applyPeelSpec P holeIdx rot sp` for some `sp ∈ validPeelSpecs maxFace 15 P C`
@@ -1589,7 +1587,7 @@ theorem staticPeel_step_eff {maxFace : ℕ} (_hmax4 : maxFace ≤ 4) {P : PeelSt
     have hsp3 : sp ∈ validPeelSpecs 3 15 P (rotateList (P.holes.getD holeIdx []) rot) :=
       validPeelSpecsAux_shrink hsp hsp_len hcs_len
     exact ⟨P', List.mem_map.mpr ⟨sp, hsp3, rfl⟩, φ', hemb'⟩
-  · rw [if_neg heff]
+  · rw [ite_eq_right heff]
     exact ⟨P', hP'_mem, φ', hemb'⟩
 
 

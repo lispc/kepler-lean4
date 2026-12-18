@@ -13,8 +13,6 @@ public import Kepler.Graphs.StaticCert.Checker
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Graphs.StaticCert
 
 /-! ## §1 Bitwise & Arithmetic Bridges -/
@@ -799,14 +797,14 @@ theorem isRotEqK_imp (a b : List Nat) (h : isRotEqK a b = true) : isRotEq a b = 
     · rw [hlen] at h
       obtain ⟨j, hj, hrot⟩ := isRotEqScanK_imp a0 (a0 :: as) b b 0 rfl h
       unfold isRotEq; dsimp only
-      rw [if_pos hlen]
+      rw [ite_eq_left hlen]
       have hlen_eq : (a0 :: as).length = b.length := by
         have := Nat.eq_of_beq_eq_true hlen
         rw [listLenAux_eq_add, listLenAux_eq_add] at this
         omega
       have hne0 : Nat.beq (listLenAux (a0 :: as) 0) 0 = false := by
         rw [listLenAux_eq_add]; change Nat.beq (as.length + 1) 0 = false; rfl
-      rw [if_neg (by rw [hne0]; decide)]
+      rw [ite_eq_right (by rw [hne0]; decide)]
       refine isRotEqAux_of_exists (a0 :: as) b (listLenAux (a0 :: as) 0) ⟨j, ?_, ?_⟩
       · rw [listLenAux_eq_add]; omega
       · rw [rotFast_eq_drop_take j b hj]; exact hrot
@@ -909,7 +907,7 @@ theorem isRotEqFast_imp_isRotEq (a b : List Nat) (h : isRotEqFast a b = true) :
     unfold isRotEqFast at h; unfold isRotEq
     simp only [listLenAux, Nat.zero_add, Nat.beq_refl, ↓reduceIte]
     have hne : Nat.beq 3 0 = false := rfl
-    rw [if_neg (by rw [hne]; decide)]
+    rw [ite_eq_right (by rw [hne]; decide)]
     simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq] at h
     rcases h with (⟨⟨rfl, rfl⟩, rfl⟩ | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩
     · exact isRotEqAux_of_exists _ _ 3 ⟨0, by omega, listEqNat_refl _⟩
@@ -919,7 +917,7 @@ theorem isRotEqFast_imp_isRotEq (a b : List Nat) (h : isRotEqFast a b = true) :
     unfold isRotEqFast at h; unfold isRotEq
     simp only [listLenAux, Nat.zero_add, Nat.beq_refl, ↓reduceIte]
     have hne : Nat.beq 4 0 = false := rfl
-    rw [if_neg (by rw [hne]; decide)]
+    rw [ite_eq_right (by rw [hne]; decide)]
     simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq] at h
     rcases h with ((⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩ | ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩) | ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩) | ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩
     · exact isRotEqAux_of_exists _ _ 4 ⟨0, by omega, listEqNat_refl _⟩
@@ -930,7 +928,7 @@ theorem isRotEqFast_imp_isRotEq (a b : List Nat) (h : isRotEqFast a b = true) :
     unfold isRotEqFast at h; unfold isRotEq
     simp only [listLenAux, Nat.zero_add, Nat.beq_refl, ↓reduceIte]
     have hne : Nat.beq 5 0 = false := rfl
-    rw [if_neg (by rw [hne]; decide)]
+    rw [ite_eq_right (by rw [hne]; decide)]
     simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq] at h
     rcases h with (((⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩ | ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩) |
         ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩) | ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩) | ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩
@@ -943,7 +941,7 @@ theorem isRotEqFast_imp_isRotEq (a b : List Nat) (h : isRotEqFast a b = true) :
     unfold isRotEqFast at h; unfold isRotEq
     simp only [listLenAux, Nat.zero_add, Nat.beq_refl, ↓reduceIte]
     have hne : Nat.beq 6 0 = false := rfl
-    rw [if_neg (by rw [hne]; decide)]
+    rw [ite_eq_right (by rw [hne]; decide)]
     simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq] at h
     rcases h with ((((⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ | ⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩) |
         ⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩) | ⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩) |
@@ -992,7 +990,7 @@ theorem checkFacesMapBitsK_imp (permBits : Nat) (fs₂ : List (List Nat)) (mir :
         cases hrot : isRotEqFastK (mapPermBits permBits f₁) (if mir = true then revFast f₂ else f₂)
         · rw [hrot] at h; cases h
         · rw [hrot] at h
-          rw [if_pos (isRotEqFastK_imp_isRotEqFast _ _ hrot)]
+          rw [ite_eq_left (isRotEqFastK_imp_isRotEqFast _ _ hrot)]
           exact ih restIdx h
 
 theorem checkPeelIsoBitsK_imp (P₁ P₂ : PeelState) (permBits : Nat) (fmF fmH : List Nat) (mir : Bool)
@@ -1045,7 +1043,7 @@ theorem checkFacesMapK_imp (perm : List Nat) (fs₂ : List (List Nat)) (mir : Bo
         cases hrot : isRotEqFastK (mapNatGet perm f₁) (if mir = true then revFast f₂ else f₂)
         · rw [hrot] at h; cases h
         · rw [hrot] at h
-          rw [if_pos (isRotEqFast_imp_isRotEq _ _ (isRotEqFastK_imp_isRotEqFast _ _ hrot))]
+          rw [ite_eq_left (isRotEqFast_imp_isRotEq _ _ (isRotEqFastK_imp_isRotEqFast _ _ hrot))]
           exact ih restIdx h
 
 theorem checkArchLeafK_imp (arch : ArchTree) (archDepth : Nat) (P : PeelState)
@@ -1832,7 +1830,7 @@ theorem checkPackedStaticStepK_imp (maxFace : Nat) (arch : ArchTree) (archDepth 
       rw [faceSqSumAuxK_eq] at h
       by_cases hle : Nat.ble squanderTarget (faceSqSum P.finals) = true
       · have hle' : Nat.ble 15410 (faceSqSumAux P.finals 0) = true := hle
-        rw [hle'] at h; rw [if_pos hle]; exact hcont _ _ h
+        rw [hle'] at h; rw [ite_eq_left hle]; exact hcont _ _ h
       · have hf : Nat.ble 15410 (faceSqSumAux P.finals 0) = false := Bool.eq_false_iff.mpr hle
         rw [hf] at h; cases h
     | 1 =>
@@ -1921,7 +1919,7 @@ theorem checkPackedStaticStepK_imp (maxFace : Nat) (arch : ArchTree) (archDepth 
       cases hiso : checkPeelIsoBitsK P target _ _ _ _
       · rw [hiso] at h; cases h
       · rw [hiso] at h
-        rw [if_pos (checkPeelIsoBitsK_imp _ _ _ _ _ _ hiso)]
+        rw [ite_eq_left (checkPeelIsoBitsK_imp _ _ _ _ _ _ hiso)]
         exact hcont _ _ h
   | 7 =>
     simp only [show Nat.ble 7 3 = false from rfl, show Nat.ble 7 5 = false from rfl,
@@ -1935,7 +1933,7 @@ theorem checkPackedStaticStepK_imp (maxFace : Nat) (arch : ArchTree) (archDepth 
     cases hleaf : checkArchLeafK arch archDepth P _ _ _ _
     · rw [hleaf] at h; cases h
     · rw [hleaf] at h
-      rw [if_pos (checkArchLeafK_imp _ _ _ _ _ _ _ hleaf)]
+      rw [ite_eq_left (checkArchLeafK_imp _ _ _ _ _ _ _ hleaf)]
       exact hcont _ _ h
   | _ + 8 => omega
 

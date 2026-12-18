@@ -13,8 +13,6 @@ public import Kepler.Graphs.StaticCert.SoundKernel
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Graphs.StaticCert
 
 open Classical
@@ -60,12 +58,12 @@ private theorem vCountFinals_cons_mem_len_s {v : ℕ} {nf : List ℕ} {fs : List
       | _ => c := by
   rw [vCountFinalsAux_eq, vCountFinalsAux_eq]
   simp only [Nat.zero_add, List.filter_cons]
-  match hlen : nf.length with
+  match nf.length with
   | 3 => simp [hv]
   | 4 => simp [hv]
   | 5 => simp [hv]
   | 6 => simp [hv]
-  | 0 | 1 | 2 | _ + 7 => simp [hv, hlen]
+  | 0 | 1 | 2 | _ + 7 => simp [hv]
 
 private theorem faceSqSum_cons_len_s (nf : List ℕ) (fs : List (List ℕ)) :
     faceSqSum (nf :: fs) = faceSqSum fs + squanderFaceFast (listLenAux nf 0) := by
@@ -164,13 +162,13 @@ private theorem minVertexWeight_mono_hOcc {maxFace : ℕ} (hmax4 : maxFace ≤ 4
   have h1ne : Nat.beq h1 0 = false := by cases hb : Nat.beq h1 0; rfl; have := Nat.eq_of_beq_eq_true hb; omega
   have h2ne : Nat.beq h2 0 = false := by cases hb : Nat.beq h2 0; rfl; have := Nat.eq_of_beq_eq_true hb; omega
   have hcond : (Nat.ble maxFace 4 && Nat.beq c.r5 0 && Nat.beq c.r6 0) = true := by
-    simp [Nat.ble_eq, Nat.beq_eq, hmax4, hr5, hr6]
+    simp [Nat.ble_eq, hmax4, hr5, hr6]
   unfold minVertexWeight; dsimp only
   by_cases h2gt : 7 < c.t + c.q + c.r5 + c.r6 + h2
   · simp only [Nat.blt_eq.mpr h2gt, ↓reduceIte]
     split
     · exact le_refl _
-    · simp only [h1ne, hcond, Bool.false_eq_true, ↓reduceIte]
+    · simp only [h1ne, Bool.false_eq_true, ↓reduceIte]
       exact minVWeightTQFast_le_tgt _ _
   · have h1gt : ¬ (7 < c.t + c.q + c.r5 + c.r6 + h1) := by omega
     have h1f : Nat.blt 7 (c.t + c.q + c.r5 + c.r6 + h1) = false := by
@@ -212,8 +210,7 @@ private theorem dualSumOnList_eq_sum_nodup {f : List ℕ} (hnd : f.Nodup) (duals
       acc + (f.map fun v => ((duals.filter fun e => decide (e.1 = v)).map Prod.snd).sum).sum := by
   induction duals generalizing acc with
   | nil =>
-    have h0 : ∀ l : List ℕ, (l.map fun _ => 0).sum = 0 := fun l => by induction l <;> simp [*]
-    simp [dualSumOnList, h0]
+    simp [dualSumOnList]
   | cons e rest ih =>
     rcases e with ⟨v, y⟩
     simp only [dualSumOnList]
@@ -229,24 +226,24 @@ private theorem dualSumOnList_eq_sum_nodup {f : List ℕ} (hnd : f.Nodup) (duals
         by_cases hva : v = a
         · subst hva
           have hmem : v ∈ v :: tl := List.mem_cons_self
-          rw [if_pos hmem, if_neg hl.1]
+          rw [ite_eq_left hmem, ite_eq_right hl.1]
           have hf1 : List.filter (fun e : ℕ × ℕ => decide (e.1 = v)) ((v, y) :: rest) =
               (v, y) :: List.filter (fun e : ℕ × ℕ => decide (e.1 = v)) rest := by
-            simp [List.filter_cons]
+            simp
           rw [hf1, List.map_cons, List.sum_cons]; omega
         · have hf0 : List.filter (fun e : ℕ × ℕ => decide (e.1 = a)) ((v, y) :: rest) =
               List.filter (fun e : ℕ × ℕ => decide (e.1 = a)) rest := by
-            simp [List.filter_cons, hva]
+            simp [hva]
           rw [hf0]
           by_cases hvtl : v ∈ tl
-          · rw [if_pos (List.mem_cons_of_mem _ hvtl), if_pos hvtl]; omega
+          · rw [ite_eq_left (List.mem_cons_of_mem _ hvtl), ite_eq_left hvtl]; omega
           · have hnc : v ∉ a :: tl := fun h => by rcases List.mem_cons.mp h with rfl | h2; exact hva rfl; exact hvtl h2
-            rw [if_neg hnc, if_neg hvtl]; omega
+            rw [ite_eq_right hnc, ite_eq_right hvtl]; omega
     by_cases hv : v ∈ f
-    · rw [if_pos ((natContains_eq v f).mpr hv), ih, hstep f hnd, if_pos hv]; omega
+    · rw [ite_eq_left ((natContains_eq v f).mpr hv), ih, hstep f hnd, ite_eq_left hv]; omega
     · have hvf : natContains v f = false := by
         cases hb : natContains v f; rfl; exact absurd ((natContains_eq v f).mp hb) hv
-      rw [if_neg (by simp [hvf]), ih, hstep f hnd, if_neg hv]; omega
+      rw [ite_eq_right (by simp [hvf]), ih, hstep f hnd, ite_eq_right hv]; omega
 
 private theorem unpackMaskDuals_bounds (v0 fuel mask : ℕ) :
     (unpackMaskDuals v0 fuel mask).length ≤ fuel ∧
@@ -331,8 +328,8 @@ private theorem pruneFarkasGmpTQ_sound {maxFace : ℕ} (hmax4 : maxFace ≤ 4) {
           intro acc; rcases e with ⟨v, y⟩
           simp only [sumDualRhsGmpTQ, sumDualRhs]
           by_cases hv : Nat.ble P.nv v = true
-          · rw [if_pos hv, if_pos hv]
-          · rw [if_neg hv, if_neg hv]
+          · rw [ite_eq_left hv, ite_eq_left hv]
+          · rw [ite_eq_right hv, ite_eq_right hv]
             have hvlt : v < P.nv := by
               by_contra hge; exact hv (Nat.ble_eq.mpr (by omega))
             rw [hscan.2 v (by omega)]
@@ -385,8 +382,8 @@ private theorem pruneFarkasGmpTQ_sound {maxFace : ℕ} (hmax4 : maxFace ≤ 4) {
               split
               · rfl
               · exact ih _ hre
-            | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ :: _ =>
-              simp at hlo hhi; try omega
+            | [] | [_] | [_, _] => simp at hlo hhi
+            | _ :: _ :: _ :: _ :: _ :: _ => simp at hlo hhi; omega
         rw [hfin_eq P.finals rhs0 (fun f hf => ⟨(hfs_le4 f hf).1, (hfs_le4 f hf).2, (hfs_props f hf).2.2.1, (hfs_props f hf).2.2.2⟩)]
   rw [heq_farkas] at hpr
   exact pruneFarkas_sound hmax4 hpr hUniq hGN hRest ht hmaxF hemb
@@ -429,26 +426,26 @@ private theorem pushSpecsPrePruned_stack {maxFace : ℕ} {arch : List (List (Lis
       | _ => false
     by_cases hk : killed = true
     · change StackAllDone maxFace arch (if killed = true then _ else _) at h
-      rw [if_pos hk] at h
+      rw [ite_eq_left hk] at h
       obtain ⟨hrest, htl⟩ := ih h
       refine ⟨hrest, fun sp' hmem hk' hcb' => ?_⟩
       rcases List.mem_cons.mp hmem with rfl | hmem'
       · exact Bool.noConfusion (hk.symm.trans hk')
       · exact htl sp' hmem' hk' hcb'
     · change StackAllDone maxFace arch (if killed = true then _ else _) at h
-      rw [if_neg hk] at h
+      rw [ite_eq_right hk] at h
       set child := applyPeelSpecFastC P C m holesRest c0 c1 sp
       set closedBad := match child.holes with | [] => Nat.blt child.nv 13 || Nat.blt 15 child.nv | _ => false
       by_cases hcb : closedBad = true
       · change StackAllDone maxFace arch (if closedBad = true then _ else _) at h
-        rw [if_pos hcb] at h
+        rw [ite_eq_left hcb] at h
         obtain ⟨hrest, htl⟩ := ih h
         refine ⟨hrest, fun sp' hmem hk' hcb' => ?_⟩
         rcases List.mem_cons.mp hmem with rfl | hmem'
         · exact Bool.noConfusion (hcb.symm.trans hcb')
         · exact htl sp' hmem' hk' hcb'
       · change StackAllDone maxFace arch (if closedBad = true then _ else _) at h
-        rw [if_neg hcb] at h
+        rw [ite_eq_right hcb] at h
         simp only [StackAllDone] at h
         obtain ⟨hrest, htl⟩ := ih h.2
         refine ⟨hrest, fun sp' hmem hk' hcb' => ?_⟩
@@ -525,7 +522,7 @@ private theorem prePrune_kill_absurd {maxFace : ℕ} (hmax4 : maxFace ≤ 4)
     rw [singleVScanFinals_eq]
     have hnb : Nat.ble child.nv v = false := by
       cases hb : Nat.ble child.nv v; rfl; have := Nat.ble_eq.mp hb; omega
-    rw [if_neg (by simp [hnb])]
+    rw [ite_eq_right (by simp [hnb])]
     dsimp only
     unfold checkPruneKnown at hck
     have hck_le := Nat.ble_eq.mp hck
@@ -833,7 +830,7 @@ private theorem checkPackedStaticStep_sound
             exact hok
         clear hok
         by_cases hkill3 : (Nat.beq effMaxF2 3 && ((k3_0c && k3_0o) || (k3_1c && k3_1o))) = true
-        · rw [if_pos hkill3] at hok'
+        · rw [ite_eq_left hkill3] at hok'
           have hcommit : Certified maxFace (arch.toListAux []) P → StackAllDone maxFace (arch.toListAux []) rest :=
             hcont _ _ htbl hok'
           have hP : Certified maxFace (arch.toListAux []) P := by
@@ -853,7 +850,7 @@ private theorem checkPackedStaticStep_sound
             · exact hkill3_of_all hmax4 hUniq hGN hRest ht hmaxF hm_eq hm3 hnd hcs hpw hlc hemb' hk3 hk3all
             · by_cases hcl4 : (Nat.beq effMaxF 4 && kill4All) = true
               · exact hkill4_of_all hmax4 hUniq hGN hRest ht hmaxF hm_eq hm3 hnd hcs hpw hlc hemb' hk4 (Bool.and_eq_true_iff.mp hcl4).2
-              · have heff_3 : effMaxF = 3 := by dsimp only [effMaxF2] at heff2_3'; rw [if_neg hcl4] at heff2_3'; exact heff2_3'
+              · have heff_3 : effMaxF = 3 := by dsimp only [effMaxF2] at heff2_3'; rw [ite_eq_right hcl4] at heff2_3'; exact heff2_3'
                 rw [heff_3] at hsp_mem
                 have hle3 : 2 + (specInfo sp.contacts 1 0).2 + sp.pClose ≤ 3 := by
                   have haux : ∀ {fuel lastCi curLen curFresh : ℕ} {sp' : PeelSpec},
@@ -866,25 +863,25 @@ private theorem checkPackedStaticStep_sound
                       unfold validPeelSpecsAux at hm'; dsimp only at hm'
                       rcases List.mem_append.mp hm' with hcl | hco
                       · by_cases hc1 : (decide (cl ≤ 3) && decide (P.nv + cf ≤ 15)) = true
-                        · rw [if_pos hc1] at hcl
+                        · rw [ite_eq_left hc1] at hcl
                           by_cases hmp : (if cl < 3 then 3 - cl else 0) ≤
                               (if 3 - cl ≤ 15 - (P.nv + cf) then 3 - cl else 15 - (P.nv + cf))
-                          · rw [if_pos hmp] at hcl
+                          · rw [ite_eq_left hmp] at hcl
                             simp only [List.mem_filterMap, List.mem_range] at hcl
                             rcases hcl with ⟨dp, hdp, hfm⟩
                             set minP := if cl < 3 then 3 - cl else 0
                             by_cases hne : (minP + dp == 0 && decide (lc + 1 < C.length) && hasEdge P (C.getD lc 0) (C.getD 0 0)) = true
-                            · rw [if_pos hne] at hfm; cases hfm
-                            · rw [if_neg hne] at hfm; simp only [Option.some.injEq] at hfm; subst hfm
+                            · rw [ite_eq_left hne] at hfm; cases hfm
+                            · rw [ite_eq_right hne] at hfm; simp only [Option.some.injEq] at hfm; subst hfm
                               simp only [specInfo]
                               have hcl3 : cl ≤ 3 := by
                                 simp only [Bool.and_eq_true, decide_eq_true_eq] at hc1; exact hc1.1
                               have hminP : minP = if cl < 3 then 3 - cl else 0 := rfl
                               by_cases h3 : cl < 3
-                              · simp only [if_pos h3] at hdp hminP ⊢; split at hdp <;> omega
-                              · simp only [if_neg h3] at hdp hminP ⊢; split at hdp <;> omega
-                          · rw [if_neg hmp] at hcl; simp at hcl
-                        · rw [if_neg hc1] at hcl; simp at hcl
+                              · simp only [ite_eq_left h3] at hdp hminP ⊢; split at hdp <;> omega
+                              · simp only [ite_eq_right h3] at hdp hminP ⊢; split at hdp <;> omega
+                          · rw [ite_eq_right hmp] at hcl; simp at hcl
+                        · rw [ite_eq_right hc1] at hcl; simp at hcl
                       · split at hco
                         · simp only [List.mem_flatMap, List.mem_range] at hco
                           rcases hco with ⟨dci, _, p, _, hsm⟩
@@ -901,7 +898,7 @@ private theorem checkPackedStaticStep_sound
                   exact haux hsp_mem
                 omega
           exact ⟨hP, hcommit hP⟩
-        · rw [if_neg hkill3] at hok'
+        · rw [ite_eq_right hkill3] at hok'
           obtain ⟨hcommit, hstack⟩ := pushSpecsPrePruned_stack (hcont _ _ htbl hok')
           have hP : Certified maxFace (arch.toListAux []) P := by
             intro hmax4 L hL hUniq hGN hRest ht hmaxF φ hemb
@@ -913,14 +910,14 @@ private theorem checkPackedStaticStep_sound
             have h9 := ht.1 _ hFL; have hm := hmaxF _ hFL
             have hsp_in2 : sp ∈ validPeelSpecs effMaxF2 15 P C := by
               by_cases hcl4 : (Nat.beq effMaxF 4 && kill4All) = true
-              · have heff2_eq : effMaxF2 = 3 := by dsimp only [effMaxF2]; rw [if_pos hcl4]
+              · have heff2_eq : effMaxF2 = 3 := by dsimp only [effMaxF2]; rw [ite_eq_left hcl4]
                 rw [heff2_eq]
                 have hk_cases : 2 + (specInfo sp.contacts 1 0).2 + sp.pClose = 3 ∨
                     2 + (specInfo sp.contacts 1 0).2 + sp.pClose = 4 := by omega
                 rcases hk_cases with hk3 | hk4
                 · exact mem_validPeelSpecs_of_le (by have := Nat.eq_of_beq_eq_true (Bool.and_eq_true_iff.mp hcl4).1; omega) hsp_mem (by omega)
                 · exact False.elim (hkill4_of_all hmax4 hUniq hGN hRest ht hmaxF hm_eq hm3 hnd hcs hpw hlc hemb' hk4 (Bool.and_eq_true_iff.mp hcl4).2)
-              · have heff2_eq : effMaxF2 = effMaxF := by dsimp only [effMaxF2]; rw [if_neg hcl4]
+              · have heff2_eq : effMaxF2 = effMaxF := by dsimp only [effMaxF2]; rw [ite_eq_right hcl4]
                 rw [heff2_eq]; exact hsp_mem
             have hsp_gmp : sp ∈ validSpecsGmp effMaxF2 15 P.nv (buildAdjGmp P.finals 0) C m effMaxF2 1 2 0 [] := by
               rw [validSpecsGmp_eq effMaxF2 15 P C m hm_eq hfs_p hC_lt effMaxF2 1 2 0 (by omega) [],

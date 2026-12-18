@@ -16,8 +16,6 @@ public import Mathlib.Algebra.BigOperators.Fin
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Graphs.StaticCert
 
 open Classical
@@ -224,14 +222,14 @@ theorem HL_rev_faceMap_apply {L : fgraph ℕ} (hL : GoodList L) (hUniq : AllUniq
       unfold nextEl
       rw [hidx_jp, listPairs_length]
       by_cases hlast : jp = F.length - 1
-      · rw [if_pos hlast, List.headD_eq_head?, List.head?_eq_getElem?,
+      · rw [ite_eq_left hlast, List.headD_eq_head?, List.head?_eq_getElem?,
           List.getElem?_eq_getElem (by rw [listPairs_length]; exact hpos)]
         dsimp only [Option.getD]
         have hj0 : j = 0 := by rw [← hjp_next, hlast, Nat.sub_add_cancel hpos, Nat.mod_self]
         rw [hed_eq, listPairs_getElem hpos]
         exact Prod.ext (getElem_eq_of_eqM F hpos hj0.symm)
           (getElem_eq_of_eqM F (Nat.mod_lt _ hpos) (by rw [hj0]))
-      · rw [if_neg hlast, List.getD_eq_getElem?_getD,
+      · rw [ite_eq_right hlast, List.getD_eq_getElem?_getD,
           List.getElem?_eq_getElem (by rw [listPairs_length]; omega)]
         dsimp only [Option.getD]
         have hjp1 : jp + 1 = j := by rw [← hjp_next, Nat.mod_eq_of_lt (by omega)]
@@ -292,12 +290,12 @@ theorem HL_rev_faceMap_apply {L : fgraph ℕ} (hL : GoodList L) (hUniq : AllUniq
         else (listPairs F.reverse).getD (i + 1) d) =
         (listPairs F.reverse)[(i + 1) % F.reverse.length]'(by rw [listPairs_length]; exact Nat.mod_lt _ hposR) := by
       by_cases hlast : i = F.reverse.length - 1
-      · rw [if_pos hlast, List.headD_eq_head?, List.head?_eq_getElem?,
+      · rw [ite_eq_left hlast, List.headD_eq_head?, List.head?_eq_getElem?,
           List.getElem?_eq_getElem (by rw [listPairs_length]; exact hposR)]
         dsimp only [Option.getD]
         have hm0 : (i + 1) % F.reverse.length = 0 := by rw [hlast, Nat.sub_add_cancel hposR, Nat.mod_self]
         exact getElem_eq_of_eqM (listPairs F.reverse) (by rw [listPairs_length]; exact hposR) hm0.symm
-      · rw [if_neg hlast, List.getD_eq_getElem?_getD,
+      · rw [ite_eq_right hlast, List.getD_eq_getElem?_getD,
           List.getElem?_eq_getElem (by rw [listPairs_length]; omega)]
         dsimp only [Option.getD]
         exact getElem_eq_of_eqM (listPairs F.reverse) (by rw [listPairs_length]; omega)
@@ -363,7 +361,7 @@ private theorem orbitMap_symm_eq {α : Type*} [DecidableEq α] {p : Equiv.Perm �
         rw [pow_succ', Equiv.Perm.mul_apply]
         by_contra hnot; exact hnot ((p.injective (hp _ hnot)).symm ▸ ih)
     · have hsing : orbitMap p x = {x} := by
-        ext y; simp only [orbitMap, Set.mem_setOf_eq, Set.mem_singleton_iff]
+        ext y; simp only [orbitMap, Set.mem_ofPred_eq, Set.mem_singleton_iff]
         constructor
         · rintro ⟨n, rfl⟩
           induction n with
@@ -460,7 +458,7 @@ theorem goodListNodesStatic_reverse {L : fgraph ℕ} (hL : GoodList L) (hUniq : 
       exact ⟨d, (HL_rev_darts hL).symm ▸ hd, HL_rev_node_eq hL hUniq d⟩
   have hnodesEq : rxNodesOfListSet (L.map List.reverse) = rxNodesOfListSet L := by
     have hel : rxElementsOfList (L.map List.reverse) = rxElementsOfList L := by
-      ext v; simp only [rxElementsOfList, Set.mem_setOf_eq, rxListOfElements, List.mem_dedup,
+      ext v; simp only [rxElementsOfList, Set.mem_ofPred_eq, rxListOfElements, List.mem_dedup,
         List.mem_flatten, List.mem_map]
       constructor
       · rintro ⟨_, ⟨f, hf, rfl⟩, hv⟩; exact ⟨f, hf, List.mem_reverse.mp hv⟩
@@ -850,13 +848,13 @@ theorem isRotEq_sound {a b : List ℕ} (h : isRotEq a b = true) : cong a b := by
   unfold isRotEq at h
   rw [listLenAux_eq, listLenAux_eq, Nat.zero_add, Nat.zero_add] at h
   by_cases hlen : Nat.beq a.length b.length = true
-  · rw [if_pos hlen] at h
+  · rw [ite_eq_left hlen] at h
     by_cases h0 : Nat.beq a.length 0 = true
     · have ha0 : a.length = 0 := Nat.eq_of_beq_eq_true h0
       have hb0 : b.length = 0 := (Nat.eq_of_beq_eq_true hlen).symm.trans ha0
       rw [List.eq_nil_of_length_eq_zero ha0, List.eq_nil_of_length_eq_zero hb0]
       exact cong_refl []
-    · rw [if_neg h0] at h
+    · rw [ite_eq_right h0] at h
       have haux : ∀ k, isRotEqAux a b k = true → ∃ r, a = b.rotate r := by
         intro k; induction k with
         | zero => simp [isRotEqAux]
@@ -867,7 +865,7 @@ theorem isRotEq_sound {a b : List ℕ} (h : isRotEq a b = true) : cong a b := by
           · exact ih hk
       obtain ⟨r, hr⟩ := haux a.length h
       exact cong_sym ⟨r, hr⟩
-  · rw [if_neg hlen] at h; exact Bool.noConfusion h
+  · rw [ite_eq_right hlen] at h; exact Bool.noConfusion h
 
 theorem mapNatGet_eq (perm l : List ℕ) : mapNatGet perm l = l.map (natGet perm) := by
   induction l with
@@ -877,10 +875,10 @@ theorem mapNatGet_eq (perm l : List ℕ) : mapNatGet perm l = l.map (natGet perm
 private theorem testBit_add_pow2 {mask x y : ℕ} (h0 : (mask / 2 ^ x) % 2 = 0) :
     ((mask + 2 ^ x) / 2 ^ y) % 2 = if y = x then 1 else (mask / 2 ^ y) % 2 := by
   by_cases hyx : y = x
-  · subst hyx; rw [if_pos rfl]
+  · subst hyx; rw [ite_eq_left rfl]
     have hpos : 0 < 2 ^ y := Nat.pos_of_ne_zero (by positivity)
     rw [Nat.add_div_right _ hpos, Nat.add_mod, h0]
-  · rw [if_neg hyx]
+  · rw [ite_eq_right hyx]
     rcases Nat.lt_or_gt_of_ne hyx with hlt | hgt
     · -- `y < x`: `2 ^ x = 2 ^ y * (2 * 2 ^ (x - y - 1))`
       have hpow : 2 ^ x = 2 ^ y * (2 * 2 ^ (x - y - 1)) := by
@@ -939,10 +937,10 @@ theorem natNodupMaskLt_sound {n mask : ℕ} {xs : List ℕ}
           · obtain ⟨hylt, hy0⟩ := hrest y hyr
             rw [testBit_add_pow2 hx0] at hy0
             by_cases hyx : y = x
-            · rw [if_pos hyx] at hy0; omega
-            · rw [if_neg hyx] at hy0; exact ⟨hylt, hy0⟩
+            · rw [ite_eq_left hyx] at hy0; omega
+            · rw [ite_eq_right hyx] at hy0; exact ⟨hylt, hy0⟩
         · have hx0' := (hrest x hx_in).2
-          rw [testBit_add_pow2 hx0, if_pos rfl] at hx0'; omega
+          rw [testBit_add_pow2 hx0, ite_eq_left rfl] at hx0'; omega
 
 theorem isPermOfRange_sound {xs : List ℕ} {n : ℕ} (h : isPermOfRange xs n = true) :
     xs.length = n ∧ xs.Nodup ∧ (∀ x ∈ xs, x < n) ∧ (∀ k < n, k ∈ xs) := by
@@ -997,7 +995,7 @@ theorem checkFacesMap_sound {perm : List ℕ} {fs₁ fs₂ : List (List ℕ)} {f
         have hidx : idx < fs₂.length := (List.getElem?_eq_some_iff.mp hget).1
         have hf₂_eq : fs₂[idx]'hidx = f₂ := (List.getElem?_eq_some_iff.mp hget).2
         by_cases hrot : isRotEq (mapNatGet perm f₁) (if mir then revFast f₂ else f₂) = true
-        · rw [if_pos hrot] at hcheck
+        · rw [ite_eq_left hrot] at hcheck
           obtain ⟨hlen_r, hrest⟩ := ih hcheck
           refine ⟨by simp [hlen_r], fun i hi => ?_⟩
           cases i with
@@ -1008,7 +1006,7 @@ theorem checkFacesMap_sound {perm : List ℕ} {fs₁ fs₂ : List (List ℕ)} {f
             cases mir <;> simpa [hf₂_eq, revFast_eq] using hc
           | succ k =>
             exact hrest k (by simp at hi; omega)
-        · rw [if_neg hrot] at hcheck; exact Bool.noConfusion hcheck
+        · rw [ite_eq_right hrot] at hcheck; exact Bool.noConfusion hcheck
 
 /-! ## §3 Soundness of `checkPeelIso` (`mir = false` and `mir = true`) & `checkArchLeaf` -/
 
@@ -1034,87 +1032,131 @@ private theorem list_sum_map_eq_of_bijection {α : Type*} (f : α → ℕ)
   have hbij := (Fintype.bijective_iff_injective_and_card eFin).mpr ⟨hinj, hcard⟩
   exact (Fintype.sum_bijective eFin hbij _ _ (fun i => (hmatch i.val i.isLt _ _).symm)).symm
 
+private structure PeelIsoData (P₁ P₂ : PeelState) (perm fmF fmH : List ℕ) (mir : Bool) where
+  hnv : P₁.nv = P₂.nv
+  hperm_len : perm.length = P₁.nv
+  hperm_nd : perm.Nodup
+  hperm_lt : ∀ x ∈ perm, x < P₁.nv
+  hperm_surj : ∀ k < P₁.nv, k ∈ perm
+  hnf : P₁.finals.length = P₂.finals.length
+  hfmF_len : fmF.length = P₁.finals.length
+  hfmF_nd : fmF.Nodup
+  hfmF_lt : ∀ x ∈ fmF, x < P₁.finals.length
+  hfmF_surj : ∀ k < P₁.finals.length, k ∈ fmF
+  hnh : P₁.holes.length = P₂.holes.length
+  hfmH_len : fmH.length = P₁.holes.length
+  hfmH_nd : fmH.Nodup
+  hfmH_lt : ∀ x ∈ fmH, x < P₁.holes.length
+  hfmH_surj : ∀ k < P₁.holes.length, k ∈ fmH
+  hCF : ∀ i (hi : i < P₁.finals.length), ∃ (idx : ℕ) (hidx : idx < P₂.finals.length),
+    fmF[i]'(hfmF_len.symm ▸ hi) = idx ∧
+    cong ((P₁.finals[i]'hi).map (natGet perm)) (if mir then (P₂.finals[idx]'hidx).reverse else P₂.finals[idx]'hidx)
+  hCH : ∀ i (hi : i < P₁.holes.length), ∃ (idx : ℕ) (hidx : idx < P₂.holes.length),
+    fmH[i]'(hfmH_len.symm ▸ hi) = idx ∧
+    cong ((P₁.holes[i]'hi).map (natGet perm)) (if mir then (P₂.holes[idx]'hidx).reverse else P₂.holes[idx]'hidx)
+
+private theorem peelIsoData_of_check {P₁ P₂ : PeelState} {perm fmF fmH : List ℕ} {mir : Bool}
+    (hiso : checkPeelIso P₁ P₂ perm fmF fmH mir = true) : PeelIsoData P₁ P₂ perm fmF fmH mir := by
+  unfold checkPeelIso at hiso
+  simp only [Bool.and_eq_true, listLenAux_eq, Nat.zero_add] at hiso
+  obtain ⟨⟨⟨⟨⟨⟨⟨hnv_b, hperm_b⟩, hnf_b⟩, hfmF_b⟩, hnh_b⟩, hfmH_b⟩, hCF_b⟩, hCH_b⟩ := hiso
+  obtain ⟨hperm_len, hperm_nd, hperm_lt, hperm_surj⟩ := isPermOfRange_sound hperm_b
+  obtain ⟨hfmF_len, hfmF_nd, hfmF_lt, hfmF_surj⟩ := isPermOfRange_sound hfmF_b
+  obtain ⟨hfmH_len, hfmH_nd, hfmH_lt, hfmH_surj⟩ := isPermOfRange_sound hfmH_b
+  obtain ⟨_, hCF⟩ := checkFacesMap_sound hCF_b
+  obtain ⟨_, hCH⟩ := checkFacesMap_sound hCH_b
+  exact ⟨Nat.eq_of_beq_eq_true hnv_b, hperm_len, hperm_nd, hperm_lt, hperm_surj,
+    Nat.eq_of_beq_eq_true hnf_b, hfmF_len, hfmF_nd, hfmF_lt, hfmF_surj,
+    Nat.eq_of_beq_eq_true hnh_b, hfmH_len, hfmH_nd, hfmH_lt, hfmH_surj,
+    fun i hi => by obtain ⟨idx, hidx, heq, hc⟩ := hCF i hi; exact ⟨idx, hidx, heq, hc⟩,
+    fun i hi => by obtain ⟨idx, hidx, heq, hc⟩ := hCH i hi; exact ⟨idx, hidx, heq, hc⟩⟩
+
+private theorem peelIso_face_corr {nv₁ : ℕ} {perm fm : List ℕ} {mir : Bool}
+    {fs₁ fs₂ : List (List ℕ)} {φ : ℕ → ℕ}
+    (hinv_left : ∀ v < nv₁, perm.idxOf (natGet perm v) = v)
+    (hlen : fs₁.length = fs₂.length) (hfm_len : fm.length = fs₁.length)
+    (hfm_surj : ∀ k < fs₁.length, k ∈ fm)
+    (hCF : ∀ i (hi : i < fs₁.length), ∃ (idx : ℕ) (hidx : idx < fs₂.length),
+      fm[i]'(hfm_len.symm ▸ hi) = idx ∧
+      cong ((fs₁[i]'hi).map (natGet perm)) (if mir then (fs₂[idx]'hidx).reverse else fs₂[idx]'hidx))
+    (hverts : ∀ f ∈ fs₁, ∀ v ∈ f, v < nv₁) :
+    let φ' : ℕ → ℕ := fun u => φ (perm.idxOf u)
+    (∀ i (hi : i < fs₁.length),
+      ∃ (j : ℕ) (hj : j < fs₂.length), fm[i]'(by omega) = j ∧
+        cong ((fs₁[i]'hi).map (natGet perm)) (if mir then (fs₂[j]'hj).reverse else fs₂[j]'hj) ∧
+        cong ((fs₂[j]'hj).map φ') (if mir then ((fs₁[i]'hi).map φ).reverse else (fs₁[i]'hi).map φ)) ∧
+    (∀ j (hj : j < fs₂.length),
+      ∃ (i : ℕ) (hi : i < fs₁.length), fm[i]'(by omega) = j ∧
+        cong ((fs₁[i]'hi).map (natGet perm)) (if mir then (fs₂[j]'hj).reverse else fs₂[j]'hj) ∧
+        cong ((fs₂[j]'hj).map φ') (if mir then ((fs₁[i]'hi).map φ).reverse else (fs₁[i]'hi).map φ)) := by
+  intro φ'
+  have hcorr : ∀ i (hi : i < fs₁.length),
+      ∃ (j : ℕ) (hj : j < fs₂.length), fm[i]'(by omega) = j ∧
+        cong ((fs₁[i]'hi).map (natGet perm)) (if mir then (fs₂[j]'hj).reverse else fs₂[j]'hj) ∧
+        cong ((fs₂[j]'hj).map φ') (if mir then ((fs₁[i]'hi).map φ).reverse else (fs₁[i]'hi).map φ) := by
+    intro i hi
+    obtain ⟨j, hj, hfm_eq, hcong⟩ := hCF i hi
+    refine ⟨j, hj, hfm_eq, hcong, ?_⟩
+    have hmap_eq : ((fs₁[i]'hi).map (natGet perm)).map φ' = (fs₁[i]'hi).map φ := by
+      rw [List.map_map]; apply List.map_congr_left
+      intro v hv
+      simp only [Function.comp, φ', hinv_left v (hverts _ (List.getElem_mem hi) v hv)]
+    cases mir
+    · exact cong_sym (hmap_eq ▸ cong_map φ' hcong)
+    · have h1 : cong ((fs₁[i]'hi).map φ) ((fs₂[j]'hj).map φ').reverse := by
+        simpa [hmap_eq, List.map_reverse] using cong_map φ' hcong
+      exact cong_sym (by simpa using list_cong_rev_iff.mpr h1)
+  refine ⟨hcorr, fun j hj => ?_⟩
+  obtain ⟨i, hi_fm, hi_eq⟩ := List.mem_iff_getElem.mp (hfm_surj j (by omega))
+  have hi : i < fs₁.length := by omega
+  obtain ⟨j', hj', hj'_eq, hc1, hc2⟩ := hcorr i hi
+  have hjj : j' = j := hj'_eq.symm.trans hi_eq
+  subst hjj; exact ⟨i, hi, hi_eq, hc1, hc2⟩
+
+private theorem peelIso_darts_len_eq {fs₁ fs₂ : List (List ℕ)} {fm : List ℕ} {mir : Bool} {φ φ' : ℕ → ℕ}
+    (hlen : fs₁.length = fs₂.length) (hfm_len : fm.length = fs₁.length)
+    (hfm_nd : fm.Nodup) (hfm_lt : ∀ x ∈ fm, x < fs₁.length)
+    (hcorr : ∀ i (hi : i < fs₁.length),
+      ∃ (j : ℕ) (hj : j < fs₂.length), fm[i]'(by omega) = j ∧
+        cong ((fs₂[j]'hj).map φ') (if mir then ((fs₁[i]'hi).map φ).reverse else (fs₁[i]'hi).map φ)) :
+    (fs₂.map (fun f => listPairs (f.map φ'))).flatten.length =
+      (fs₁.map (fun f => listPairs (f.map φ))).flatten.length := by
+  simp only [List.length_flatten, List.map_map]
+  have hsimp : ∀ (fs : List (List ℕ)) (g : ℕ → ℕ),
+      (List.map (List.length ∘ fun f => listPairs (List.map g f)) fs).sum = (fs.map List.length).sum := by
+    intro fs g; congr 1; ext f; simp [Function.comp, listPairs_length]
+  rw [hsimp, hsimp]
+  exact list_sum_map_eq_of_bijection List.length hlen hfm_len hfm_nd hfm_lt fun i hi hfm_i hfm_lt_i => by
+    obtain ⟨j, hj, hfm_eq, hc⟩ := hcorr i hi
+    have hlen_c := (listPairs_cong_iff hc).2
+    cases mir <;> simp only [Bool.false_eq_true, ↓reduceIte, List.length_map, List.length_reverse] at hlen_c
+    · rw [getElem_eq_of_eqM fs₂ hfm_lt_i hfm_eq]; exact hlen_c
+    · rw [getElem_eq_of_eqM fs₂ hfm_lt_i hfm_eq]; exact hlen_c
+
 private theorem embeds_of_checkPeelIso_false {P₁ P₂ : PeelState} {perm fmF fmH : List ℕ}
     (hiso : checkPeelIso P₁ P₂ perm fmF fmH false = true)
     {L : fgraph ℕ} {hL : GoodList L} {φ : ℕ → ℕ} (hemb : Embeds P₁ L hL φ) :
     ∃ φ', Embeds P₂ L hL φ' := by
-  unfold checkPeelIso at hiso
-  simp only [Bool.and_eq_true, listLenAux_eq, Nat.zero_add] at hiso
-  obtain ⟨⟨⟨⟨⟨⟨⟨hnv_b, hperm_b⟩, hnf_b⟩, hfmF_b⟩, hnh_b⟩, hfmH_b⟩, hCF_b⟩, hCH_b⟩ := hiso
-  have hnv : P₁.nv = P₂.nv := Nat.eq_of_beq_eq_true hnv_b
-  obtain ⟨hperm_len, hperm_nd, hperm_lt, hperm_surj⟩ := isPermOfRange_sound hperm_b
-  have hnf : P₁.finals.length = P₂.finals.length := Nat.eq_of_beq_eq_true hnf_b
-  obtain ⟨hfmF_len, hfmF_nd, hfmF_lt, hfmF_surj⟩ := isPermOfRange_sound hfmF_b
-  have hnh : P₁.holes.length = P₂.holes.length := Nat.eq_of_beq_eq_true hnh_b
-  obtain ⟨hfmH_len, hfmH_nd, hfmH_lt, hfmH_surj⟩ := isPermOfRange_sound hfmH_b
-  obtain ⟨_, hCF⟩ := checkFacesMap_sound hCF_b
-  obtain ⟨_, hCH⟩ := checkFacesMap_sound hCH_b
-  -- Build inverse vertex map `invP : ℕ → ℕ` on `{0, ..., P₂.nv - 1}`: `invP (perm[v]) = v`!
+  have D := peelIsoData_of_check hiso
+  have hnv := D.hnv; have hperm_len := D.hperm_len
   let invP : ℕ → ℕ := fun u => perm.idxOf u
   have hinv_left : ∀ v < P₁.nv, invP (natGet perm v) = v := fun v hv => by
     rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
-    exact List.Nodup.idxOf_getElem hperm_nd v (by omega)
-  have hinv_lt : ∀ u < P₂.nv, invP u < P₁.nv := fun u hu => by
-    have hu_in : u ∈ perm := hperm_surj u (by omega)
-    exact hperm_len ▸ List.idxOf_lt_length_of_mem hu_in
+    exact List.Nodup.idxOf_getElem D.hperm_nd v (by omega)
+  have hinv_lt : ∀ u < P₂.nv, invP u < P₁.nv := fun u hu =>
+    hperm_len ▸ List.idxOf_lt_length_of_mem (D.hperm_surj u (by omega))
   have hinv_right : ∀ u < P₂.nv, natGet perm (invP u) = u := fun u hu => by
-    have hu_in : u ∈ perm := hperm_surj u (by omega)
-    have hlt : invP u < perm.length := List.idxOf_lt_length_of_mem hu_in
+    have hlt : invP u < perm.length := List.idxOf_lt_length_of_mem (D.hperm_surj u (by omega))
     rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt]
     exact List.getElem_idxOf hlt
   have hinv_inj : Set.InjOn invP {u | u < P₂.nv} := fun u₁ hu₁ u₂ hu₂ heq => by
     rw [← hinv_right u₁ hu₁, ← hinv_right u₂ hu₂, heq]
   let φ' : ℕ → ℕ := fun u => φ (invP u)
-  -- Key correspondence for finals & holes:
-  have hF_corr : ∀ i (hi : i < P₁.finals.length),
-      ∃ (j : ℕ) (hj : j < P₂.finals.length), fmF[i]'(by omega) = j ∧
-        cong ((P₁.finals[i]'hi).map (natGet perm)) (P₂.finals[j]'hj) ∧
-        cong ((P₂.finals[j]'hj).map φ') ((P₁.finals[i]'hi).map φ) := by
-    intro i hi
-    obtain ⟨j, hj, hfm_eq, hcong⟩ := hCF i hi
-    refine ⟨j, hj, hfm_eq, hcong, ?_⟩
-    have hmap_eq : ((P₁.finals[i]'hi).map (natGet perm)).map φ' = (P₁.finals[i]'hi).map φ := by
-      rw [List.map_map]; apply List.map_congr_left
-      intro v hv
-      have hv_lt : v < P₁.nv := hemb.finals_verts _ (List.getElem_mem hi) v hv
-      simp only [Function.comp, φ', hinv_left v hv_lt]
-    exact cong_sym (hmap_eq ▸ cong_map φ' hcong)
-  have hF_surj : ∀ j (hj : j < P₂.finals.length),
-      ∃ (i : ℕ) (hi : i < P₁.finals.length), fmF[i]'(by omega) = j ∧
-        cong ((P₁.finals[i]'hi).map (natGet perm)) (P₂.finals[j]'hj) ∧
-        cong ((P₂.finals[j]'hj).map φ') ((P₁.finals[i]'hi).map φ) := by
-    intro j hj
-    have hj_in : j ∈ fmF := hfmF_surj j (by omega)
-    obtain ⟨i, hi_fm, hi_eq⟩ := List.mem_iff_getElem.mp hj_in
-    have hi : i < P₁.finals.length := by omega
-    obtain ⟨j', hj', hj'_eq, hc1, hc2⟩ := hF_corr i hi
-    have hjj : j' = j := hj'_eq.symm.trans hi_eq
-    subst hjj; exact ⟨i, hi, hi_eq, hc1, hc2⟩
-  have hH_corr : ∀ i (hi : i < P₁.holes.length),
-      ∃ (j : ℕ) (hj : j < P₂.holes.length), fmH[i]'(by omega) = j ∧
-        cong ((P₁.holes[i]'hi).map (natGet perm)) (P₂.holes[j]'hj) ∧
-        cong ((P₂.holes[j]'hj).map φ') ((P₁.holes[i]'hi).map φ) := by
-    intro i hi
-    obtain ⟨j, hj, hfm_eq, hcong⟩ := hCH i hi
-    refine ⟨j, hj, hfm_eq, hcong, ?_⟩
-    have hmap_eq : ((P₁.holes[i]'hi).map (natGet perm)).map φ' = (P₁.holes[i]'hi).map φ := by
-      rw [List.map_map]; apply List.map_congr_left
-      intro v hv
-      have hv_lt : v < P₁.nv := hemb.holes_verts _ (List.getElem_mem hi) v hv
-      simp only [Function.comp, φ', hinv_left v hv_lt]
-    exact cong_sym (hmap_eq ▸ cong_map φ' hcong)
-  have hH_surj : ∀ j (hj : j < P₂.holes.length),
-      ∃ (i : ℕ) (hi : i < P₁.holes.length), fmH[i]'(by omega) = j ∧
-        cong ((P₁.holes[i]'hi).map (natGet perm)) (P₂.holes[j]'hj) ∧
-        cong ((P₂.holes[j]'hj).map φ') ((P₁.holes[i]'hi).map φ) := by
-    intro j hj
-    have hj_in : j ∈ fmH := hfmH_surj j (by omega)
-    obtain ⟨i, hi_fm, hi_eq⟩ := List.mem_iff_getElem.mp hj_in
-    have hi : i < P₁.holes.length := by omega
-    obtain ⟨j', hj', hj'_eq, hc1, hc2⟩ := hH_corr i hi
-    have hjj : j' = j := hj'_eq.symm.trans hi_eq
-    subst hjj; exact ⟨i, hi, hi_eq, hc1, hc2⟩
-  -- `placedDarts P₂ φ'` and `placedDarts P₁ φ` have the exact same members and length!
+  obtain ⟨hF_corr, hF_surj⟩ := peelIso_face_corr (mir := false) hinv_left
+    D.hnf D.hfmF_len D.hfmF_surj D.hCF hemb.finals_verts
+  obtain ⟨hH_corr, hH_surj⟩ := peelIso_face_corr (mir := false) hinv_left
+    D.hnh D.hfmH_len D.hfmH_surj D.hCH hemb.holes_verts
+  simp only [Bool.false_eq_true, ↓reduceIte] at hF_corr hF_surj hH_corr hH_surj
   have hPD_mem : ∀ d, d ∈ placedDarts P₂ φ' ↔ d ∈ placedDarts P₁ φ := fun d => by
     simp only [placedDarts, List.mem_flatten, List.mem_map]
     constructor
@@ -1137,32 +1179,12 @@ private theorem embeds_of_checkPeelIso_false {P₁ P₂ : PeelState} {perm fmF f
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hh₁
       obtain ⟨j, hj, _, _, hcong⟩ := hH_corr i hi
       exact ⟨_, ⟨P₂.holes[j]'hj, List.getElem_mem hj, rfl⟩, ((listPairs_cong_iff hcong).1 d).mpr hd⟩
-  have hPD_len : (placedDarts P₂ φ').length = (placedDarts P₁ φ).length := by
-    simp only [placedDarts, List.length_flatten, List.map_map]
-    have hsimp : ∀ (fs : List (List ℕ)) (g : ℕ → ℕ),
-        (List.map (List.length ∘ fun f => listPairs (List.map g f)) fs).sum = (fs.map List.length).sum := by
-      intro fs g; congr 1; ext f; simp [Function.comp, listPairs_length]
-    rw [hsimp, hsimp]
-    exact list_sum_map_eq_of_bijection List.length hnf hfmF_len hfmF_nd hfmF_lt fun i hi hfm_i hfm_lt_i => by
-      obtain ⟨j, hj, hfm_eq, _, hc⟩ := hF_corr i hi
-      have hlen_c := (listPairs_cong_iff hc).2
-      simp only [List.length_map] at hlen_c
-      have hjeq : P₂.finals[fmF[i]'hfm_i]'hfm_lt_i = P₂.finals[j]'hj :=
-        getElem_eq_of_eqM P₂.finals hfm_lt_i hfm_eq
-      rw [hjeq]; exact hlen_c
-  have hHD_len : (holeDarts P₂ φ').length = (holeDarts P₁ φ).length := by
-    simp only [holeDarts, List.length_flatten, List.map_map]
-    have hsimp : ∀ (hs : List (List ℕ)) (g : ℕ → ℕ),
-        (List.map (List.length ∘ fun h => listPairs (List.map g h)) hs).sum = (hs.map List.length).sum := by
-      intro hs g; congr 1; ext h; simp [Function.comp, listPairs_length]
-    rw [hsimp, hsimp]
-    exact list_sum_map_eq_of_bijection List.length hnh hfmH_len hfmH_nd hfmH_lt fun i hi hfm_i hfm_lt_i => by
-      obtain ⟨j, hj, hfm_eq, _, hc⟩ := hH_corr i hi
-      have hlen_c := (listPairs_cong_iff hc).2
-      simp only [List.length_map] at hlen_c
-      have hjeq : P₂.holes[fmH[i]'hfm_i]'hfm_lt_i = P₂.holes[j]'hj :=
-        getElem_eq_of_eqM P₂.holes hfm_lt_i hfm_eq
-      rw [hjeq]; exact hlen_c
+  have hPD_len : (placedDarts P₂ φ').length = (placedDarts P₁ φ).length :=
+    peelIso_darts_len_eq (mir := false) D.hnf D.hfmF_len D.hfmF_nd D.hfmF_lt
+      (fun i hi => by obtain ⟨j, hj, hm, _, hc⟩ := hF_corr i hi; exact ⟨j, hj, hm, hc⟩)
+  have hHD_len : (holeDarts P₂ φ').length = (holeDarts P₁ φ).length :=
+    peelIso_darts_len_eq (mir := false) D.hnh D.hfmH_len D.hfmH_nd D.hfmH_lt
+      (fun i hi => by obtain ⟨j, hj, hm, _, hc⟩ := hH_corr i hi; exact ⟨j, hj, hm, hc⟩)
   refine ⟨φ', {
     inj := fun u₁ hu₁ u₂ hu₂ heq => hinv_inj hu₁ hu₂ (hemb.inj (hinv_lt u₁ hu₁) (hinv_lt u₂ hu₂) heq)
     finals_verts := fun f₂ hf₂ u hu => by
@@ -1174,7 +1196,7 @@ private theorem embeds_of_checkPeelIso_false {P₁ P₂ : PeelState} {perm fmF f
       have hv_lt := hemb.finals_verts _ (List.getElem_mem hi) v hv
       have hget : natGet perm v = perm[v]'(by omega) := by
         rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
-      rw [hget]; exact hnv ▸ hperm_lt _ (List.getElem_mem (by omega))
+      rw [hget]; exact D.hnv ▸ D.hperm_lt _ (List.getElem_mem (by omega))
     holes_verts := fun h₂ hh₂ u hu => by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hh₂
       obtain ⟨i, hi, _, hc1, _⟩ := hH_surj j hj
@@ -1184,7 +1206,7 @@ private theorem embeds_of_checkPeelIso_false {P₁ P₂ : PeelState} {perm fmF f
       have hv_lt := hemb.holes_verts _ (List.getElem_mem hi) v hv
       have hget : natGet perm v = perm[v]'(by omega) := by
         rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
-      rw [hget]; exact hnv ▸ hperm_lt _ (List.getElem_mem (by omega))
+      rw [hget]; exact D.hnv ▸ D.hperm_lt _ (List.getElem_mem (by omega))
     finals_nodup := fun f₂ hf₂ => by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hf₂
       obtain ⟨i, hi, _, hc1, _⟩ := hF_surj j hj
@@ -1195,7 +1217,7 @@ private theorem embeds_of_checkPeelIso_false {P₁ P₂ : PeelState} {perm fmF f
       have ha_lt := hemb.finals_verts _ (List.getElem_mem hi) a ha
       have hb_lt := hemb.finals_verts _ (List.getElem_mem hi) b hb
       rw [← hinv_left a ha_lt, ← hinv_left b hb_lt, hab]
-    finals_ne_nil := fun h => hemb.finals_ne_nil (List.eq_nil_of_length_eq_zero (by rw [hnf, h]; rfl))
+    finals_ne_nil := fun h => hemb.finals_ne_nil (List.eq_nil_of_length_eq_zero (by rw [D.hnf, h]; rfl))
     finals_in_L := fun f₂ hf₂ => by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hf₂
       obtain ⟨i, hi, _, _, hc2⟩ := hF_surj j hj
@@ -1468,13 +1490,13 @@ private theorem placed_conn_reverse {L : fgraph ℕ} (hL : GoodList L) (hUniq : 
       | zero =>
         right
         dsimp only [p, H1, H2]
-        rw [if_pos rfl, if_neg (by omega), pow_one, HL_rev_nodeMap hL hUniq, Equiv.symm_symm]
+        rw [ite_eq_left rfl, ite_eq_right (by omega), pow_one, HL_rev_nodeMap hL hUniq, Equiv.symm_symm]
         have := nodeMap_faceMap_eq_edgeMap_HL hL (H1.faceMap.symm w)
         simpa [H1] using this.symm
       | succ r =>
         left
         dsimp only [p, H1, H2]
-        rw [if_neg (by omega), if_neg (by omega), HL_rev_faceMap_apply hL hUniq, he_sq, pow_succ', Equiv.Perm.mul_apply]
+        rw [ite_eq_right (by omega), ite_eq_right (by omega), HL_rev_faceMap_apply hL hUniq, he_sq, pow_succ', Equiv.Perm.mul_apply]
     · simp only [p, show 2 * F.length - 1 ≠ 0 by omega, ↓reduceIte, ← hfw]
       congr 1
       apply H1.faceMap.symm.injective
@@ -1508,23 +1530,23 @@ private theorem placed_conn_reverse {L : fgraph ℕ} (hL : GoodList L) (hUniq : 
       refine ⟨p, l1 + l2, ?_, ?_, ?_, ?_⟩
       · refine isContour_of_forall fun i hi => ?_
         by_cases hlt : i < l1
-        · have h1 : p i = p1 i := if_pos (by omega)
-          have h2 : p (i + 1) = p1 (i + 1) := if_pos (by omega)
+        · have h1 : p i = p1 i := ite_eq_left (by omega)
+          have h2 : p (i + 1) = p1 (i + 1) := ite_eq_left (by omega)
           rw [h1, h2]; exact ((H2.isContour_succ p1 i).mp (H2.isContour_mono hc1 (by omega))).2
         · by_cases heq : i = l1
-          · have h1 : p i = p2 0 := by dsimp only [p]; rw [heq, if_pos le_rfl, hp1l, ← hp20]
+          · have h1 : p i = p2 0 := by dsimp only [p]; rw [heq, ite_eq_left le_rfl, hp1l, ← hp20]
             have h2 : p (i + 1) = p2 1 := by
-              dsimp only [p]; rw [heq, if_neg (by omega), Nat.add_sub_cancel_left]
+              dsimp only [p]; rw [heq, ite_eq_right (by omega), Nat.add_sub_cancel_left]
             rw [h1, h2]; exact ((H2.isContour_succ p2 0).mp (H2.isContour_mono hc2 (by omega))).2
-          · have h1 : p i = p2 (i - l1) := if_neg (by omega)
+          · have h1 : p i = p2 (i - l1) := ite_eq_right (by omega)
             have h2 : p (i + 1) = p2 (i - l1 + 1) := by
-              dsimp only [p]; rw [if_neg (by omega)]; congr 1; omega
+              dsimp only [p]; rw [ite_eq_right (by omega)]; congr 1; omega
             rw [h1, h2]; exact ((H2.isContour_succ p2 (i - l1)).mp (H2.isContour_mono hc2 (by omega))).2
-      · dsimp only [p]; rw [if_pos (Nat.zero_le _)]; exact hp10
+      · dsimp only [p]; rw [ite_eq_left (Nat.zero_le _)]; exact hp10
       · dsimp only [p]
         by_cases hl2 : l2 = 0
-        · subst hl2; rw [Nat.add_zero, if_pos le_rfl, hp1l, ← hp20, hp2l]
-        · rw [if_neg (by omega), Nat.add_sub_cancel_left]; exact hp2l
+        · subst hl2; rw [Nat.add_zero, ite_eq_left le_rfl, hp1l, ← hp20, hp2l]
+        · rw [ite_eq_right (by omega), Nat.add_sub_cancel_left]; exact hp2l
       · intro i hi
         dsimp only [p]; split
         · rename_i hle; exact hst1 i hle
@@ -1537,81 +1559,26 @@ private theorem embeds_of_checkPeelIso_true {P₁ P₂ : PeelState} {perm fmF fm
     {L : fgraph ℕ} {hL : GoodList L} (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL)
     {φ : ℕ → ℕ} (hemb : Embeds P₁ L hL φ) :
     ∃ φ', Embeds P₂ (L.map List.reverse) (goodList_reverse hL) φ' := by
-  unfold checkPeelIso at hiso
-  simp only [Bool.and_eq_true, listLenAux_eq, Nat.zero_add] at hiso
-  obtain ⟨⟨⟨⟨⟨⟨⟨hnv_b, hperm_b⟩, hnf_b⟩, hfmF_b⟩, hnh_b⟩, hfmH_b⟩, hCF_b⟩, hCH_b⟩ := hiso
-  have hnv : P₁.nv = P₂.nv := Nat.eq_of_beq_eq_true hnv_b
-  obtain ⟨hperm_len, hperm_nd, hperm_lt, hperm_surj⟩ := isPermOfRange_sound hperm_b
-  have hnf : P₁.finals.length = P₂.finals.length := Nat.eq_of_beq_eq_true hnf_b
-  obtain ⟨hfmF_len, hfmF_nd, hfmF_lt, hfmF_surj⟩ := isPermOfRange_sound hfmF_b
-  have hnh : P₁.holes.length = P₂.holes.length := Nat.eq_of_beq_eq_true hnh_b
-  obtain ⟨hfmH_len, hfmH_nd, hfmH_lt, hfmH_surj⟩ := isPermOfRange_sound hfmH_b
-  obtain ⟨_, hCF⟩ := checkFacesMap_sound hCF_b
-  obtain ⟨_, hCH⟩ := checkFacesMap_sound hCH_b
+  have D := peelIsoData_of_check hiso
+  have hnv := D.hnv; have hperm_len := D.hperm_len
   let invP : ℕ → ℕ := fun u => perm.idxOf u
   have hinv_left : ∀ v < P₁.nv, invP (natGet perm v) = v := fun v hv => by
     rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
-    exact List.Nodup.idxOf_getElem hperm_nd v (by omega)
+    exact List.Nodup.idxOf_getElem D.hperm_nd v (by omega)
   have hinv_lt : ∀ u < P₂.nv, invP u < P₁.nv := fun u hu =>
-    hperm_len ▸ List.idxOf_lt_length_of_mem (hperm_surj u (by omega))
+    hperm_len ▸ List.idxOf_lt_length_of_mem (D.hperm_surj u (by omega))
   have hinv_right : ∀ u < P₂.nv, natGet perm (invP u) = u := fun u hu => by
-    have hlt : invP u < perm.length := List.idxOf_lt_length_of_mem (hperm_surj u (by omega))
+    have hlt : invP u < perm.length := List.idxOf_lt_length_of_mem (D.hperm_surj u (by omega))
     rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt]
     exact List.getElem_idxOf hlt
   have hinv_inj : Set.InjOn invP {u | u < P₂.nv} := fun u₁ hu₁ u₂ hu₂ heq => by
     rw [← hinv_right u₁ hu₁, ← hinv_right u₂ hu₂, heq]
   let φ' : ℕ → ℕ := fun u => φ (invP u)
-  -- For `mir = true`, `cong ((P₁.finals[i]).map perm) (P₂.finals[j]).reverse`, so
-  -- `cong ((P₂.finals[j]).map φ') ((P₁.finals[i]).map φ).reverse`!
-  have hF_corr : ∀ i (hi : i < P₁.finals.length),
-      ∃ (j : ℕ) (hj : j < P₂.finals.length), fmF[i]'(by omega) = j ∧
-        cong ((P₁.finals[i]'hi).map (natGet perm)) (P₂.finals[j]'hj).reverse ∧
-        cong ((P₂.finals[j]'hj).map φ') ((P₁.finals[i]'hi).map φ).reverse := by
-    intro i hi
-    obtain ⟨j, hj, hfm_eq, hcong⟩ := hCF i hi
-    refine ⟨j, hj, hfm_eq, hcong, ?_⟩
-    have hmap_eq : ((P₁.finals[i]'hi).map (natGet perm)).map φ' = (P₁.finals[i]'hi).map φ := by
-      rw [List.map_map]; apply List.map_congr_left
-      intro v hv; simp only [Function.comp, φ', hinv_left v (hemb.finals_verts _ (List.getElem_mem hi) v hv)]
-    have h1 : cong ((P₁.finals[i]'hi).map φ) ((P₂.finals[j]'hj).map φ').reverse := by
-      simpa [hmap_eq, List.map_reverse] using cong_map φ' hcong
-    have h2 : cong ((P₁.finals[i]'hi).map φ).reverse ((P₂.finals[j]'hj).map φ') := by
-      simpa using list_cong_rev_iff.mpr h1
-    exact cong_sym h2
-  have hF_surj : ∀ j (hj : j < P₂.finals.length),
-      ∃ (i : ℕ) (hi : i < P₁.finals.length), fmF[i]'(by omega) = j ∧
-        cong ((P₁.finals[i]'hi).map (natGet perm)) (P₂.finals[j]'hj).reverse ∧
-        cong ((P₂.finals[j]'hj).map φ') ((P₁.finals[i]'hi).map φ).reverse := by
-    intro j hj
-    obtain ⟨i, hi_fm, hi_eq⟩ := List.mem_iff_getElem.mp (hfmF_surj j (by omega))
-    have hi : i < P₁.finals.length := by omega
-    obtain ⟨j', hj', hj'_eq, hc1, hc2⟩ := hF_corr i hi
-    have hjj : j' = j := hj'_eq.symm.trans hi_eq
-    subst hjj; exact ⟨i, hi, hi_eq, hc1, hc2⟩
-  have hH_corr : ∀ i (hi : i < P₁.holes.length),
-      ∃ (j : ℕ) (hj : j < P₂.holes.length), fmH[i]'(by omega) = j ∧
-        cong ((P₁.holes[i]'hi).map (natGet perm)) (P₂.holes[j]'hj).reverse ∧
-        cong ((P₂.holes[j]'hj).map φ') ((P₁.holes[i]'hi).map φ).reverse := by
-    intro i hi
-    obtain ⟨j, hj, hfm_eq, hcong⟩ := hCH i hi
-    refine ⟨j, hj, hfm_eq, hcong, ?_⟩
-    have hmap_eq : ((P₁.holes[i]'hi).map (natGet perm)).map φ' = (P₁.holes[i]'hi).map φ := by
-      rw [List.map_map]; apply List.map_congr_left
-      intro v hv; simp only [Function.comp, φ', hinv_left v (hemb.holes_verts _ (List.getElem_mem hi) v hv)]
-    have h1 : cong ((P₁.holes[i]'hi).map φ) ((P₂.holes[j]'hj).map φ').reverse := by
-      simpa [hmap_eq, List.map_reverse] using cong_map φ' hcong
-    exact cong_sym (by simpa using list_cong_rev_iff.mpr h1)
-  have hH_surj : ∀ j (hj : j < P₂.holes.length),
-      ∃ (i : ℕ) (hi : i < P₁.holes.length), fmH[i]'(by omega) = j ∧
-        cong ((P₁.holes[i]'hi).map (natGet perm)) (P₂.holes[j]'hj).reverse ∧
-        cong ((P₂.holes[j]'hj).map φ') ((P₁.holes[i]'hi).map φ).reverse := by
-    intro j hj
-    obtain ⟨i, hi_fm, hi_eq⟩ := List.mem_iff_getElem.mp (hfmH_surj j (by omega))
-    have hi : i < P₁.holes.length := by omega
-    obtain ⟨j', hj', hj'_eq, hc1, hc2⟩ := hH_corr i hi
-    have hjj : j' = j := hj'_eq.symm.trans hi_eq
-    subst hjj; exact ⟨i, hi, hi_eq, hc1, hc2⟩
-  -- Key dart bijection: `d ∈ placedDarts P₂ φ' ↔ (d.2, d.1) ∈ placedDarts P₁ φ`!
+  obtain ⟨hF_corr, hF_surj⟩ := peelIso_face_corr (mir := true) hinv_left
+    D.hnf D.hfmF_len D.hfmF_surj D.hCF hemb.finals_verts
+  obtain ⟨hH_corr, hH_surj⟩ := peelIso_face_corr (mir := true) hinv_left
+    D.hnh D.hfmH_len D.hfmH_surj D.hCH hemb.holes_verts
+  simp only [↓reduceIte] at hF_corr hF_surj hH_corr hH_surj
   have hPD_mem : ∀ d, d ∈ placedDarts P₂ φ' ↔ (d.2, d.1) ∈ placedDarts P₁ φ := fun d => by
     simp only [placedDarts, List.mem_flatten, List.mem_map]
     constructor
@@ -1638,32 +1605,12 @@ private theorem embeds_of_checkPeelIso_true {P₁ P₂ : PeelState} {perm fmF fm
       obtain ⟨j, hj, _, _, hcong⟩ := hH_corr i hi
       exact ⟨_, ⟨P₂.holes[j]'hj, List.getElem_mem hj, rfl⟩,
         ((listPairs_cong_iff hcong).1 d).mpr (listPairs_reverse_mem.mpr hd)⟩
-  have hPD_len : (placedDarts P₂ φ').length = (placedDarts P₁ φ).length := by
-    simp only [placedDarts, List.length_flatten, List.map_map]
-    have hsimp : ∀ (fs : List (List ℕ)) (g : ℕ → ℕ),
-        (List.map (List.length ∘ fun f => listPairs (List.map g f)) fs).sum = (fs.map List.length).sum := by
-      intro fs g; congr 1; ext f; simp [Function.comp, listPairs_length]
-    rw [hsimp, hsimp]
-    exact list_sum_map_eq_of_bijection List.length hnf hfmF_len hfmF_nd hfmF_lt fun i hi hfm_i hfm_lt_i => by
-      obtain ⟨j, hj, hfm_eq, _, hc⟩ := hF_corr i hi
-      have hlen_c := (listPairs_cong_iff hc).2
-      simp only [List.length_map, List.length_reverse] at hlen_c
-      have hjeq : P₂.finals[fmF[i]'hfm_i]'hfm_lt_i = P₂.finals[j]'hj :=
-        getElem_eq_of_eqM P₂.finals hfm_lt_i hfm_eq
-      rw [hjeq]; exact hlen_c
-  have hHD_len : (holeDarts P₂ φ').length = (holeDarts P₁ φ).length := by
-    simp only [holeDarts, List.length_flatten, List.map_map]
-    have hsimp : ∀ (hs : List (List ℕ)) (g : ℕ → ℕ),
-        (List.map (List.length ∘ fun h => listPairs (List.map g h)) hs).sum = (hs.map List.length).sum := by
-      intro hs g; congr 1; ext h; simp [Function.comp, listPairs_length]
-    rw [hsimp, hsimp]
-    exact list_sum_map_eq_of_bijection List.length hnh hfmH_len hfmH_nd hfmH_lt fun i hi hfm_i hfm_lt_i => by
-      obtain ⟨j, hj, hfm_eq, _, hc⟩ := hH_corr i hi
-      have hlen_c := (listPairs_cong_iff hc).2
-      simp only [List.length_map, List.length_reverse] at hlen_c
-      have hjeq : P₂.holes[fmH[i]'hfm_i]'hfm_lt_i = P₂.holes[j]'hj :=
-        getElem_eq_of_eqM P₂.holes hfm_lt_i hfm_eq
-      rw [hjeq]; exact hlen_c
+  have hPD_len : (placedDarts P₂ φ').length = (placedDarts P₁ φ).length :=
+    peelIso_darts_len_eq (mir := true) D.hnf D.hfmF_len D.hfmF_nd D.hfmF_lt
+      (fun i hi => by obtain ⟨j, hj, hm, _, hc⟩ := hF_corr i hi; exact ⟨j, hj, hm, hc⟩)
+  have hHD_len : (holeDarts P₂ φ').length = (holeDarts P₁ φ).length :=
+    peelIso_darts_len_eq (mir := true) D.hnh D.hfmH_len D.hfmH_nd D.hfmH_lt
+      (fun i hi => by obtain ⟨j, hj, hm, _, hc⟩ := hH_corr i hi; exact ⟨j, hj, hm, hc⟩)
   have hPD_nd : (placedDarts P₂ φ').Nodup := by
     have himg : (placedDarts P₂ φ').toFinset = (placedDarts P₁ φ).toFinset.image (fun d => (d.2, d.1)) := by
       ext ⟨a, b⟩; simp only [List.mem_toFinset, Finset.mem_image, hPD_mem]
@@ -1694,7 +1641,7 @@ private theorem embeds_of_checkPeelIso_true {P₁ P₂ : PeelState} {perm fmF fm
       have hv_lt := hemb.finals_verts _ (List.getElem_mem hi) v hv
       have hget : natGet perm v = perm[v]'(by omega) := by
         rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
-      rw [hget]; exact hnv ▸ hperm_lt _ (List.getElem_mem (by omega))
+      rw [hget]; exact D.hnv ▸ D.hperm_lt _ (List.getElem_mem (by omega))
     holes_verts := fun h₂ hh₂ u hu => by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hh₂
       obtain ⟨i, hi, _, hc1, _⟩ := hH_surj j hj
@@ -1705,7 +1652,7 @@ private theorem embeds_of_checkPeelIso_true {P₁ P₂ : PeelState} {perm fmF fm
       have hv_lt := hemb.holes_verts _ (List.getElem_mem hi) v hv
       have hget : natGet perm v = perm[v]'(by omega) := by
         rw [natGet_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
-      rw [hget]; exact hnv ▸ hperm_lt _ (List.getElem_mem (by omega))
+      rw [hget]; exact D.hnv ▸ D.hperm_lt _ (List.getElem_mem (by omega))
     finals_nodup := fun f₂ hf₂ => by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hf₂
       obtain ⟨i, hi, _, hc1, _⟩ := hF_surj j hj
@@ -1715,7 +1662,7 @@ private theorem embeds_of_checkPeelIso_true {P₁ P₂ : PeelState} {perm fmF fm
       intro a ha b hb hab
       rw [← hinv_left a (hemb.finals_verts _ (List.getElem_mem hi) a ha),
         ← hinv_left b (hemb.finals_verts _ (List.getElem_mem hi) b hb), hab]
-    finals_ne_nil := fun h => hemb.finals_ne_nil (List.eq_nil_of_length_eq_zero (by rw [hnf, h]; rfl))
+    finals_ne_nil := fun h => hemb.finals_ne_nil (List.eq_nil_of_length_eq_zero (by rw [D.hnf, h]; rfl))
     finals_in_L := fun f₂ hf₂ => by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hf₂
       obtain ⟨i, hi, _, _, hc2⟩ := hF_surj j hj
@@ -1738,7 +1685,6 @@ private theorem embeds_of_checkPeelIso_true {P₁ P₂ : PeelState} {perm fmF fm
     verts_covered := fun u hu => by
       obtain ⟨d, hd, hd1⟩ := hemb.verts_covered (invP u) (hinv_lt u hu)
       have hdL := placedDarts_subset_listOfDarts hemb hd
-      -- `f⁻¹(d) ∈ placedDarts P₁ φ` ends at `d.1 = φ' u`, so `e(f⁻¹(d)) ∈ placedDarts P₂ φ'` starts at `φ' u`!
       have hfinvL : (HL L hL).faceMap.symm d ∈ listOfDarts L :=
         (mem_darts_HL_iff hL).mp ((HL L hL).faceMap_permutes.symm.apply_mem ((mem_darts_HL_iff hL).mpr hdL))
       have hfinv_in : (HL L hL).faceMap.symm d ∈ placedDarts P₁ φ :=
@@ -1790,7 +1736,7 @@ theorem iso_fgraph_of_checkArchLeaf {arch : ArchTree} {archDepth : ℕ} {P : Pee
       have hiso_Pa : iso_fgraph P.finals a := by
         have hinj : Set.InjOn (natGet perm) (⋃ F ∈ {F | F ∈ P.finals}, {v | v ∈ F}) := by
           intro v₁ hv₁ v₂ hv₂ heq
-          simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hv₁ hv₂
+          simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hv₁ hv₂
           obtain ⟨f₁, hf₁, hv₁f⟩ := hv₁
           obtain ⟨f₂, hf₂, hv₂f⟩ := hv₂
           have hv₁_lt : v₁ < perm.length := hplen ▸ hemb.finals_verts f₁ hf₁ v₁ hv₁f
