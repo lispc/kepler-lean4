@@ -4,8 +4,6 @@ public import Kepler.Nli.Kernels.TextBridges.Wt1TowerKit
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text
 
 open Filter
@@ -32,28 +30,16 @@ theorem wt1_arctan_gt_matanDDD_bound {s : ℝ} (hs : 0 < s) :
       x * (15 + 40 * x ^ 2 + 33 * x ^ 4) / (15 * (1 + x ^ 2) ^ 3))
     (convex_Ici 0) hcont (fun x hx => by
       have hx0 : (0 : ℝ) < x := by simpa [interior_Ici, Set.mem_Ioi] using hx
-      have h2 : HasDerivAt (fun y : ℝ => y ^ 2) (2 * x) x := by
-        have h := hasDerivAt_pow 2 x
-        simpa [pow_one, mul_comm] using h
-      have h4 : HasDerivAt (fun y : ℝ => y ^ 4) (4 * x ^ 3) x := by
-        have h := hasDerivAt_pow 4 x
-        simpa [pow_succ] using h
       have hp : HasDerivAt (fun y : ℝ => 15 + 40 * y ^ 2 + 33 * y ^ 4)
-          (80 * x + 132 * x ^ 3) x := by
-        have h := ((hasDerivAt_const x (15 : ℝ)).add
-          ((hasDerivAt_pow 2 x).const_mul 40)).add ((hasDerivAt_pow 4 x).const_mul 33)
-        convert h using 1 <;> first | rfl | ring
+          (80 * x + 132 * x ^ 3) x :=
+        (((hasDerivAt_const x (15 : ℝ)).add ((hasDerivAt_pow 2 x).const_mul 40)).add
+          ((hasDerivAt_pow 4 x).const_mul 33)).congr_deriv (by ring)
       have hnum : HasDerivAt (fun y : ℝ => y * (15 + 40 * y ^ 2 + 33 * y ^ 4))
-          ((15 + 40 * x ^ 2 + 33 * x ^ 4) + x * (80 * x + 132 * x ^ 3)) x := by
-        convert (hasDerivAt_id x).mul hp using 1 <;>
-          first | rfl | ((try simp only [id_eq]); ring)
+          ((15 + 40 * x ^ 2 + 33 * x ^ 4) + x * (80 * x + 132 * x ^ 3)) x :=
+        ((hasDerivAt_id x).mul hp).congr_deriv (by simp only [id_eq]; ring)
       have hden : HasDerivAt (fun y : ℝ => 15 * (1 + y ^ 2) ^ 3)
-          (90 * x * (1 + x ^ 2) ^ 2) x := by
-        have hbase : HasDerivAt (fun y : ℝ => 1 + y ^ 2) (2 * x) x := by
-          convert (hasDerivAt_const x (1 : ℝ)).add h2 using 1 <;> first | rfl | ring
-        have hcube := hbase.pow 3
-        have h := hcube.const_mul 15
-        convert h using 1 <;> first | rfl | ring
+          (90 * x * (1 + x ^ 2) ^ 2) x :=
+        ((((hasDerivAt_pow 2 x).const_add 1).pow 3).const_mul 15).congr_deriv (by ring)
       have hquot : HasDerivAt
           (fun y : ℝ => y * (15 + 40 * y ^ 2 + 33 * y ^ 4) / (15 * (1 + y ^ 2) ^ 3))
           ((((15 + 40 * x ^ 2 + 33 * x ^ 4) + x * (80 * x + 132 * x ^ 3)) *
@@ -98,27 +84,19 @@ theorem matanDD_hasDerivAt_of_pos {t : ℝ} (ht : 0 < t) :
         5 / (4 * t ^ 2 * (1 + t) ^ 2) + 1 / (t * (1 + t) ^ 3)) t := by
   have ht0 : t ≠ 0 := ne_of_gt ht
   have h1t : (1 : ℝ) + t ≠ 0 := by linarith
-  have h3over : HasDerivAt (fun u : ℝ => 3 / (2 * u)) (-(3 / (2 * t ^ 2))) t := by
-    have h := (hasDerivAt_const t (3 : ℝ)).div
-      ((hasDerivAt_id t).const_mul 2) (by
-        have h2t : (0 : ℝ) < 2 * t := by linarith
-        exact ne_of_gt h2t)
-    convert h using 1 <;> first | rfl |
-      ((try simp only [id_eq]); (field_simp [ht0]; ring))
-  have hcoef : HasDerivAt (fun u : ℝ => -(3 / (2 * u))) (3 / (2 * t ^ 2)) t := by
-    convert h3over.neg using 1 <;> first | rfl | ring
-  have hbase : HasDerivAt (fun u : ℝ => 1 + u) 1 t := by
-    simpa using (hasDerivAt_id t).const_add 1
-  have hsq : HasDerivAt (fun u : ℝ => (1 + u) ^ 2) (2 * (1 + t)) t := by
-    convert hbase.pow 2 using 1 <;> first | rfl | ring
+  have hcoef : HasDerivAt (fun u : ℝ => -(3 / (2 * u))) (3 / (2 * t ^ 2)) t :=
+    (((hasDerivAt_const t (3 : ℝ)).div ((hasDerivAt_id t).const_mul 2)
+      (by simp only [id_eq]; positivity)).neg).congr_deriv (by simp only [id_eq]; field_simp [ht0]; ring)
+  have hbase : HasDerivAt (fun u : ℝ => 1 + u) 1 t := by simpa using (hasDerivAt_id t).const_add 1
+  have hsq : HasDerivAt (fun u : ℝ => (1 + u) ^ 2) (2 * (1 + t)) t :=
+    (hbase.pow 2).congr_deriv (by ring)
   have hden : HasDerivAt (fun u : ℝ => 2 * u * (1 + u) ^ 2)
-      (2 * (1 + t) ^ 2 + 2 * t * (2 * (1 + t))) t := by
-    convert ((hasDerivAt_id t).const_mul 2).mul hsq using 1 <;>
-      first | rfl | ((try simp only [id_eq]); ring)
+      (2 * (1 + t) ^ 2 + 2 * t * (2 * (1 + t))) t :=
+    (((hasDerivAt_id t).const_mul 2).mul hsq).congr_deriv (by simp only [id_eq]; ring)
   have hposinv : HasDerivAt (fun u : ℝ => 1 / (2 * u * (1 + u) ^ 2))
-      (-1 / (2 * t ^ 2 * (1 + t) ^ 2) - 1 / (t * (1 + t) ^ 3)) t := by
-    have h := (hasDerivAt_const t (1 : ℝ)).div hden (by positivity)
-    convert h using 1 <;> first | rfl | (field_simp [ht0, h1t]; ring)
+      (-1 / (2 * t ^ 2 * (1 + t) ^ 2) - 1 / (t * (1 + t) ^ 3)) t :=
+    ((hasDerivAt_const t (1 : ℝ)).div hden (by positivity)).congr_deriv
+      (by field_simp [ht0, h1t]; ring)
   have hform : HasDerivAt
       (fun u : ℝ => -(3 / (2 * u)) * matanD u - 1 / (2 * u * (1 + u) ^ 2))
       (15 * (1 / (1 + t) - matan t) / (8 * t ^ 3) +
@@ -145,7 +123,7 @@ theorem matanDD_deriv_neg_of_pos {t : ℝ} (ht : 0 < t) : deriv matanDD t < 0 :=
       _ = t ^ 2 := by rw [hs2]
   have hm : matan t = Real.arctan (Real.sqrt t) / Real.sqrt t := by
     unfold matan
-    rw [if_neg ht0, if_pos ht]
+    rw [ite_eq_right ht0, ite_eq_left ht]
   have hbound := wt1_arctan_gt_matanDDD_bound hs
   rw [hs2, hs4] at hbound
   rw [div_lt_iff₀ (by positivity : (0 : ℝ) < 15 * (1 + t) ^ 3)] at hbound

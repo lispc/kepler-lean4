@@ -36,8 +36,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks13
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text
 open Kepler.NliBanks12
 open Kepler.NliBanks13
@@ -60,22 +58,22 @@ noncomputable def matanDD (t : ℝ) : ℝ :=
 
 theorem matanD_zero : matanD 0 = -(1 / 3) := by
   unfold matanD
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 theorem matanD_of_ne {t : ℝ} (ht : t ≠ 0) :
     matanD t = (1 / (2 * t)) * (1 / (1 + t) - matan t) := by
   unfold matanD
-  rw [if_neg ht]
+  rw [ite_eq_right ht]
 
 theorem matanDD_zero : matanDD 0 = 2 / 5 := by
   unfold matanDD
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 theorem matanDD_of_ne {t : ℝ} (ht : t ≠ 0) :
     matanDD t = -((3 : ℝ) / (4 * t ^ 2)) * (1 / (1 + t) - matan t) -
       1 / (2 * t * (1 + t) ^ 2) := by
   unfold matanDD
-  rw [if_neg ht]
+  rw [ite_eq_right ht]
 
 /-- Bridge to the three-branch `NliBanks13` form (`= matanDeriv`). -/
 theorem matanD_eq_deriv {t : ℝ} (ht : -1 < t) : matanD t = matanDeriv t := by
@@ -83,7 +81,7 @@ theorem matanD_eq_deriv {t : ℝ} (ht : -1 < t) : matanD t = matanDeriv t := by
   · rw [matanD_of_ne (ne_of_lt h), nb13_matanDeriv_neg h]
     have hpos : (0 : ℝ) < -t := by linarith
     unfold matan
-    rw [if_neg (ne_of_lt h), if_neg (not_lt.mpr h.le)]
+    rw [ite_eq_right (ne_of_lt h), ite_eq_right (not_lt.mpr h.le)]
     unfold matanDerivNeg
     set s := Real.sqrt (-t) with hsdef
     have hs : s ≠ 0 := by
@@ -104,7 +102,7 @@ theorem matanD_eq_deriv {t : ℝ} (ht : -1 < t) : matanD t = matanDeriv t := by
   · rw [matanD_of_ne (ne_of_gt h), nb13_matanDeriv_pos h]
     have hpos : (0 : ℝ) < t := h
     unfold matan
-    rw [if_neg (ne_of_gt h), if_pos h]
+    rw [ite_eq_right (ne_of_gt h), ite_eq_left h]
     unfold matanDerivPos
     set s := Real.sqrt t with hsdef
     have hs : s ≠ 0 := by
@@ -332,7 +330,7 @@ theorem nb12w_matan_pos_bracket3 {t : ℝ} (ht : 0 < t) :
     calc (Real.sqrt t) ^ 7 = Real.sqrt t * (Real.sqrt t ^ 2) ^ 3 := by ring
       _ = Real.sqrt t * t ^ 3 := by rw [hs2]
   unfold matan
-  rw [if_neg (ne_of_gt ht), if_pos ht, div_le_iff₀ hs, le_div_iff₀ hs]
+  rw [ite_eq_right (ne_of_gt ht), ite_eq_left ht, div_le_iff₀ hs, le_div_iff₀ hs]
   constructor
   · have hge : Real.sqrt t - Real.sqrt t ^ 3 / 3 + Real.sqrt t ^ 5 / 5 -
         Real.sqrt t ^ 7 / 7 ≤ Real.arctan (Real.sqrt t) := nb12w_arctan_ge_sub7 hs.le
@@ -377,7 +375,7 @@ theorem nb12w_matan_neg_bracket3 {t : ℝ} (ht : t < 0) (ht4 : -(1 / 4) ≤ t) :
   rw [hs3, hs5, hs7] at hU
   have htabs : |t| = -t := abs_of_neg ht
   unfold matan
-  rw [if_neg (ne_of_lt ht), if_neg (not_lt.mpr ht.le)]
+  rw [ite_eq_right (ne_of_lt ht), ite_eq_right (not_lt.mpr ht.le)]
   constructor
   · rw [show Real.log ((1 + Real.sqrt (-t)) / (1 - Real.sqrt (-t))) / (2 * Real.sqrt (-t))
         = (Real.log ((1 + Real.sqrt (-t)) / (1 - Real.sqrt (-t))) / 2) / Real.sqrt (-t) by
@@ -429,7 +427,7 @@ theorem nb12w_matan_bracket3 {t : ℝ} (ht : -(1 / 4) ≤ t) (ht' : t ≤ 1 / 4)
     constructor <;> linarith
   · subst h
     unfold matan
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     norm_num
   · obtain ⟨h1, h2⟩ := nb12w_matan_pos_bracket3 h
     have h3 : t ^ 3 / 7 ≤ 4 * |t| ^ 3 / 21 := by
@@ -659,7 +657,7 @@ theorem matanD_neg {t : ℝ} (ht : -1 < t) : matanD t < 0 := by
     have hlt := nb12w_artanh_lt_div hs hs1
     have hm : matan t < 1 / (1 + t) := by
       unfold matan
-      rw [if_neg (ne_of_lt h), if_neg (not_lt.mpr h.le)]
+      rw [ite_eq_right (ne_of_lt h), ite_eq_right (not_lt.mpr h.le)]
       rw [show Real.log ((1 + Real.sqrt (-t)) / (1 - Real.sqrt (-t))) / (2 * Real.sqrt (-t))
           = (Real.log ((1 + Real.sqrt (-t)) / (1 - Real.sqrt (-t))) / 2) / Real.sqrt (-t) by
         field_simp]
@@ -684,7 +682,7 @@ theorem matanD_neg {t : ℝ} (ht : -1 < t) : matanD t < 0 := by
     have hgt := nb12w_arctan_gt_div hs
     have hm : 1 / (1 + t) < matan t := by
       unfold matan
-      rw [if_neg (ne_of_gt h), if_pos h]
+      rw [ite_eq_right (ne_of_gt h), ite_eq_left h]
       rw [show (1 : ℝ) / (1 + t) = (Real.sqrt t / (1 + Real.sqrt t ^ 2)) / Real.sqrt t by
         rw [hs2]; field_simp]
       rw [div_lt_div_iff_of_pos_right hs]

@@ -22,7 +22,6 @@ open Kepler.Nli.RestCompact.CloseW0B
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
 
 private def qrLeRat (q : OxI.QR) (num : Int) (den : Nat) : Bool := decide (q.n * den ≤ num * (q.d + 1))
 private def ratLeQr (num : Int) (den : Nat) (q : OxI.QR) : Bool := decide (num * (q.d + 1) ≤ q.n * den)
@@ -238,9 +237,8 @@ private theorem partE1_inner_band (b0 : Bool)
   have hdH4_box := ballDeriv_tree_sound_any 3 cfg ⟨17, 19⟩ rfl _ tH4 okH4 (tBox_pos_of_ge2 hbH4.2.2.1) (tBox_del_of_wide8001 hbH4.1 hbH4.2.1 hbH4.2.2.1 hbH4.2.2.2)
   have h1D_box := ballGamma4_tree_sound_any cfg ⟨17, 19⟩ _ t1D ok1D (tBox_pos_of_ge2 hb1D.2.2.1) (tBox_del_of_wide8001 hb1D.1 hb1D.2.1 hb1D.2.2.1 hb1D.2.2.2) hlm1D
   have hmem_H2 : ∀ z : Fin 6 → ℝ, z 0 = y1 → (∀ i : Fin 6, i ≠ 0 → 2 ≤ z i ∧ z i ≤ 103 / 50) → (tBox (e1Box b0 true true true true true)).mem z := fun z hz0 hzw i => by
-    fin_cases i
-    · simpa [tBox, e1Box, vec6, hz0] using hy1_b
-    all_goals simpa [tBox, e1Box, vec6, h2, h206] using hzw _ (by decide)
+    fin_cases i <;>
+      first | simpa [tBox, e1Box, vec6, hz0] using hy1_b | simpa [tBox, e1Box, vec6, h2, h206] using hzw _ (by decide)
   have hlm_p : ∀ p, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) → ∀ i, cfg.lmMask (p i) = cfg.lmMask i := fun p hp i => by rcases hp with rfl | rfl | rfl <;> fin_cases i <;> rfl
   have hd_perm : ∀ p (hp : p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) (z : Fin 6 → ℝ), z 0 = y1 → (∀ i, i ≠ 0 → 2 ≤ z i ∧ z i ≤ 103 / 50) →
       0 < restDerivBallTarget (p 1) cfg (qrToQ ⟨17, 19⟩ : ℝ) z := fun p hp z hz0 hzw => by
@@ -413,13 +411,12 @@ private theorem v4_to_canon (S : Finset (Fin 6)) (hS : ∀ k ∈ S, k ≠ 0) :
     · exact Or.inr (Or.inr (Or.inl rfl))
     · exact Or.inr (Or.inr (Or.inr rfl)))
   by_cases h1 : (1 : Fin 6) ∈ S.erase 3 <;> by_cases h2 : (2 : Fin 6) ∈ S.erase 3 <;>
-    by_cases h4 : (4 : Fin 6) ∈ S.erase 3 <;> by_cases h5 : (5 : Fin 6) ∈ S.erase 3
-  all_goals
-    simp only [h1, h2, h4, h5, ↓reduceIte, Finset.union_empty, Finset.empty_union] at hW
-    first | exact Or.inl (by rw [hW]; unfold isCanonWing; decide)
-          | exact Or.inr ⟨cOxIdx1, Or.inl rfl, by rw [himg _ (Or.inl rfl), hW]; unfold isCanonWing; decide⟩
-          | exact Or.inr ⟨cOxIdx2, Or.inr (Or.inl rfl), by rw [himg _ (Or.inr (Or.inl rfl)), hW]; unfold isCanonWing; decide⟩
-          | exact Or.inr ⟨cOxIdx3, Or.inr (Or.inr rfl), by rw [himg _ (Or.inr (Or.inr rfl)), hW]; unfold isCanonWing; decide⟩
+    by_cases h4 : (4 : Fin 6) ∈ S.erase 3 <;> by_cases h5 : (5 : Fin 6) ∈ S.erase 3 <;>
+    ( simp only [h1, h2, h4, h5, ↓reduceIte, Finset.union_empty, Finset.empty_union] at hW
+      first | exact Or.inl (by rw [hW]; unfold isCanonWing; decide)
+            | exact Or.inr ⟨cOxIdx1, Or.inl rfl, by rw [himg _ (Or.inl rfl), hW]; unfold isCanonWing; decide⟩
+            | exact Or.inr ⟨cOxIdx2, Or.inr (Or.inl rfl), by rw [himg _ (Or.inr (Or.inl rfl)), hW]; unfold isCanonWing; decide⟩
+            | exact Or.inr ⟨cOxIdx3, Or.inr (Or.inr rfl), by rw [himg _ (Or.inr (Or.inr rfl)), hW]; unfold isCanonWing; decide⟩ )
 
 private theorem v4_fermat_cascade_5_rad2_y4 (cfg : RestFormulaCfg) (y1 : ℝ) (h1l : 2 * hminus ≤ y1) (h1h : y1 ≤ 2 * h0)
     (hlm_all : ∀ i : Fin 6, cfg.lmMask i = true)

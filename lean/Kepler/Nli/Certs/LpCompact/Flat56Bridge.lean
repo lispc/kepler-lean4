@@ -22,8 +22,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ FoldI vec6 mk2 mkc mks mk7)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 800000
 
 /-- Pure `FlatCore` (`2^-56`) certificate witness satisfied by `decide +kernel` shards. -/
 def CheckLpTreeOK (dags : List (Nat → List QR → List (NNode 6)))
@@ -82,9 +80,8 @@ theorem cosElim_pos_of_treeOK (dihSlot : Fin 3) (negSign : Bool) (Lc0 : QR)
       · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
       · exact vocab_appendAffine Ly 6 0 _ _ rfl nd h
       · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast
-        all_goals (try simp)
-        cases negSign <;> simp at hlast <;> subst hlast <;> simp
+        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast <;>
+          first | simp | (cases negSign <;> simp at hlast <;> subst hlast <;> simp)
       · exact vocab_ups _ _ _ _ nd h
       · exact vocab_ups _ _ _ _ nd h
       · simp only [mks, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp

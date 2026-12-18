@@ -27,8 +27,6 @@ open Kepler.Nli.RestCompact.CloseW0A1
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 800000
 
 /-! ## 0. Decidable Box & Sub-Box Checkers -/
 

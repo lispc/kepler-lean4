@@ -29,7 +29,6 @@ open Kepler.Nli.RestCompact.CloseW0B
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
 
 private def qrLeRat (q : OxI.QR) (num : Int) (den : Nat) : Bool :=
   decide (q.n * den ≤ num * (q.d + 1))

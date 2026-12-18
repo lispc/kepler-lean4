@@ -22,8 +22,6 @@ open Filter
 open scoped BigOperators Topology
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 4000000
 
 /-! ## 0. Shared Wide-Box `deltaY` / `upsX` / `twoEulerAY` / `t_k` & Monotonicity Wrappers -/
 

@@ -29,8 +29,6 @@ open Kepler.Nli.LpCompact.W1
 open scoped BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 /-! ## 2. Certified `HHH` Face of `7761782916` (also reused 0-leaf by `1395142356`) -/
 
@@ -64,8 +62,7 @@ theorem face_7761782916_HHH {y1 y2 y3 : ℝ}
     (fun a1 a2 a3 a4 a5 a6 h12 h23 b1 b2 b3 e4 e5 e6 => by
       subst e4; subst e5; subst e6
       exact eval_7761782916_face hsub (lpCert cert_nliLp_7761782916_face_3d_HHH) (fun i => by
-        fin_cases i <;> (dsimp [box_nliLp_7761782916_face_3d_HHH, tBox, vec6]; simp only [qrToQ_def]; norm_num <;>
-          first | exact b1 | exact b2 | exact b3))
+        fin_cases i <;> (dsimp [box_nliLp_7761782916_face_3d_HHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b2 | exact b3))
         (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; exact h12; exact h23))
     y1 y2 y3 (63 / 25) (63 / 25) (63 / 25) h1 h2 h3 rfl rfl rfl
 
@@ -101,14 +98,12 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
       fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩)
     by_cases h23 : a2 ≤ a3
     · exact heval hsub (lpCert cert_nliLp_1395142356_face_3d_LLH) (fun i => by
-        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num <;>
-          first | exact b1 | exact b2 | exact b3))
+        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b2 | exact b3))
         (fun p hp => by simp at hp; subst hp; exact h23)
     · rw [taum_swap23]
       have := heval (a1 := a1) (a2 := a3) (a3 := a2) (a4 := 63 / 25) (a5 := 2) (a6 := 2)
         hsub (lpCert cert_nliLp_1395142356_face_3d_LLH) (fun i => by
-        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num <;>
-          first | exact b1 | exact b3 | exact b2))
+        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b3 | exact b2))
         (fun p hp => by simp at hp; subst hp; exact le_of_not_ge h23)
       linarith
   have hLHH : ∀ a1 a2 a3 : ℝ, (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) →
@@ -120,14 +115,12 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
       fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩)
     by_cases h23 : a2 ≤ a3
     · exact heval hsub (lpCert cert_nliLp_1395142356_face_3d_LHH) (fun i => by
-        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num <;>
-          first | exact b1 | exact b2 | exact b3))
+        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b2 | exact b3))
         (fun p hp => by simp at hp; subst hp; exact h23)
     · rw [taum_swap23]
       have := heval (a1 := a1) (a2 := a3) (a3 := a2) (a4 := 2) (a5 := 63 / 25) (a6 := 63 / 25)
         hsub (lpCert cert_nliLp_1395142356_face_3d_LHH) (fun i => by
-        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num <;>
-          first | exact b1 | exact b3 | exact b2))
+        fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b3 | exact b2))
         (fun p hp => by simp at hp; subst hp; exact le_of_not_ge h23)
       linarith
   have hres := c1_std6_pos_of_corners
@@ -151,8 +144,7 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
         (fun b1 b2 b3 b4 b5 b6 h12 h23 c1 c2 c3 e4 e5 e6 => by
           subst e4; subst e5; subst e6
           exact heval hsub (lpCert cert_nliLp_1395142356_face_3d_LLL) (fun i => by
-            fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLL, tBox, vec6]; simp only [qrToQ_def]; norm_num <;>
-              first | exact c1 | exact c2 | exact c3))
+            fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLL, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact c1 | exact c2 | exact c3))
             (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; exact h12; exact h23))
         y1 y2 y3 2 2 2 hy1 hy2 hy3 rfl rfl rfl
     · rw [taum_cyc2]; have := hLLH y3 y1 y2 hy3 hy1 hy2; linarith

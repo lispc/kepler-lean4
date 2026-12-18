@@ -30,8 +30,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 private theorem uy2_54_slot1_y6le235 {y1 y2 y3 y4 y5 y6 : ℝ}
     (hb1 : (2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) (hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ))
@@ -299,13 +297,13 @@ theorem F54_pos_at_3 {y1 y2 y3 y5 y6 : ℝ}
         · left; convert h using 1; unfold cleanDerivLinCore mPolyCore deltaY deltaX deltaX4 upsX; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
         · right; left; convert h using 1; unfold cleanDerivLinCore mPolyCore deltaY deltaX deltaX4 upsX; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
         · right; right; left; convert h using 1; unfold muCore mPolyCore mpPolyCore deltaY deltaX deltaX4; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
-        · right; right; right; convert h using 1; unfold uy2Core mPolyCore mpPolyCore deltaY deltaX deltaX4; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
+        · right; right; right; rwa [← uy2Core_swap2356]
       · left
         rcases hd2 with h | h | h | h
         · left; convert h using 1; unfold cleanDerivLinCore mPolyCore deltaY deltaX deltaX4 upsX; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
         · right; left; convert h using 1; unfold cleanDerivLinCore mPolyCore deltaY deltaX deltaX4 upsX; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
         · right; right; left; convert h using 1; unfold muCore mPolyCore mpPolyCore deltaY deltaX deltaX4; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
-        · right; right; right; convert h using 1; unfold uy2Core mPolyCore mpPolyCore deltaY deltaX deltaX4; simp only [show (-(19 / 50 : ℝ)) ≠ 0 by norm_num, ↓reduceIte]; ring
+        · right; right; right; rwa [← uy2Core_swap2356]
       · right; right; rwa [F54_sym] at hF
 
 end Kepler.Nli.LpCompact.W3

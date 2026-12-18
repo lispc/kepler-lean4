@@ -30,8 +30,6 @@ open Kepler.Nli.RestCompact.Shards.SH_GAMMA23_KIT
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 400000
 
 /-! ## 1. `g3Fun` Definition, Symmetry & Exact `gamma23` Decomposition -/
 
@@ -118,12 +116,12 @@ theorem g3Fun_eq_gamma3fTarget (lmY1 : Bool) (cC : ℝ) (x : Fin 6 → ℝ)
   have hvol : volY r r r (x 0) (x 1) (x 5) = Real.sqrt (D6 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)) / 12 := by
     unfold volY volXf; rw [hr2, deltaX_222]
   have hlm_eq : ∀ y : ℝ, y ≤ 2 * h0 → lmfun (y / 2) = lfun (y / 2) := fun y hy => by
-    unfold lmfun lfun; rw [if_pos (by linarith)]
+    unfold lmfun lfun; rw [ite_eq_left (by linarith)]
   have hlm0 : lmfun (x 0 / 2) = lfun (x 0 / 2) * h0cut (x 0) := by
     unfold lmfun h0cut lfun
     by_cases hle : x 0 ≤ 2 * h0
-    · rw [if_pos (by linarith), if_pos hle]; ring
-    · rw [if_neg (by linarith), if_neg hle]; ring
+    · rw [ite_eq_left (by linarith), ite_eq_left hle]; ring
+    · rw [ite_eq_right (by linarith), ite_eq_right hle]; ring
   have hd_sub : dihY (x 0) (x 1) r r r (x 5) = dihXf (x 0 * x 0) (x 1 * x 1) 2 2 2 (x 5 * x 5) := by
     unfold dihY; rw [hr2]
   have hdA1 : dihXf (x 0 * x 0) (x 1 * x 1) 2 2 2 (x 5 * x 5) = dihXf (x 0 * x 0) 2 (x 5 * x 5) 2 (x 1 * x 1) 2 := by
@@ -163,7 +161,7 @@ theorem eval_g3fun_tree (lmY1 : Bool) (cC : OxI.QR) (sym : SymGroupKind)
     (box : CBox6) (tree : RestTree)
     (hok : checkRestTreeAny [mkGamma3fNodes lmY1 ⟨(1 : Int), 124⟩ cC] [.eta126Gt] [] sym box tree)
     (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
-    (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
+    (_h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
     (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
     (hhi : ∀ i : Fin 6, (qrToQ (box.hi i) : ℝ) ≤ 28284 / 10000)
     (hlm0 : ∀ x : Fin 6 → ℝ, (tBox box).mem x → if lmY1 then x 0 ≤ 2 * h0 else 2 * h0 ≤ x 0)
@@ -220,7 +218,7 @@ theorem eval_g3fun_tree (lmY1 : Bool) (cC : OxI.QR) (sym : SymGroupKind)
       · cases ho
   have h := gamma3f_tree_sound_any lmY1 ⟨(1 : Int), 124⟩ cC [.eta126Gt] [] sym box tree hok
     (fun _ => restBoxDom_of_rat h0l hlo)
-    (fun y hy => by simp only [tBox, tQR_toQ_eq_qrToQ] at hy; exact ⟨by linarith [(hy 0).1, hlo 0], by linarith [(hy 1).1, hlo 1], by linarith [(hy 5).1, hlo 5]⟩)
+    (fun y hy => by simp only [tBox] at hy; exact ⟨by linarith [(hy 0).1, hlo 0], by linarith [(hy 1).1, hlo 1], by linarith [(hy 5).1, hlo 5]⟩)
     (fun y hy hact => by
       have hnot : ¬ (eta_y (y 0) (y 1) (y 5) ^ 2 > 1.34 ^ 2) := hact.1 .eta126Gt (by simp)
       have hle : eta_y (y 0) (y 1) (y 5) ^ 2 ≤ 1.34 ^ 2 := le_of_not_gt hnot
@@ -241,7 +239,7 @@ theorem eval_g3fun_tree (lmY1 : Bool) (cC : OxI.QR) (sym : SymGroupKind)
   rcases h with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
   · simp only [List.mem_singleton] at hF; subst hF
     rw [hsubDih] at hFp
-    simp only [tBox, tQR_toQ_eq_qrToQ] at hx
+    simp only [tBox] at hx
     have heq := g3Fun_eq_gamma3fTarget lmY1 (qrToQ cC : ℝ) x
       (by linarith [(hx 0).1, hlo 0]) (by linarith [(hx 1).1, hlo 1]) (by linarith [(hx 5).1, hlo 5])
       (hlm0 x hx) (le_trans (hx 1).2 hlm1) (le_trans (hx 5).2 hlm5)
@@ -315,7 +313,7 @@ theorem sh_g3fun_lo_202 (y1 y2 y6 : ℝ)
     (h2l : 2 ≤ y2) (h2h : y2 ≤ 2.02) (h6l : 2 ≤ y6) (h6h : y6 ≤ 2.02) :
     g3Fun y1 y2 y6 > 0.0006 ∨ eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2 := by
   have hx : (tBox g3fun_m1_lo_202_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-    fin_cases i <;> simp only [g3fun_m1_lo_202_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+    fin_cases i <;> simp only [g3fun_m1_lo_202_box, vec6, tBox, qrToQ_toR] <;>
       constructor <;> linarith [two_hminus_lo_rat]
   have hdom := mk3D_dom y1 y2 y6 (by linarith [two_hminus_lo_rat]) (by linarith) h2l (by linarith [Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1]) h6l (by linarith [Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1])
   have hr := eval_g3fun_tree true ⟨(-3 : Int), 4999⟩ .z2_15_24 (Or.inr rfl)
@@ -324,7 +322,7 @@ theorem sh_g3fun_lo_202 (y1 y2 y6 : ℝ)
     (by unfold g3fun_m1_lo_202_box vec6; simp only [qrToQ_def]; norm_num)
     (fun i => by fin_cases i <;> (unfold g3fun_m1_lo_202_box vec6; simp only [qrToQ_def]) <;> norm_num)
     (fun i => by fin_cases i <;> (unfold g3fun_m1_lo_202_box vec6; simp only [qrToQ_def]) <;> norm_num)
-    (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_lo_202_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [Bool.false_eq_true, ↓reduceIte]; linarith [two_h0_eq])
+    (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_lo_202_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [↓reduceIte]; linarith [two_h0_eq])
     (by unfold g3fun_m1_lo_202_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
     (by unfold g3fun_m1_lo_202_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
     (vec6 y1 y2 2 2 2 y6) hx hdom
@@ -341,7 +339,7 @@ theorem sh_g3fun_md_202 (y1 y2 y6 : ℝ)
   have hc : (qrToQ ⟨(-9 : Int), 49999⟩ : ℝ) = -0.00018 := by simp only [qrToQ_def]; norm_num
   by_cases hm : y1 ≤ 2 * h0
   · have hx : (tBox g3fun_m1_md_202_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-      fin_cases i <;> simp only [g3fun_m1_md_202_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+      fin_cases i <;> simp only [g3fun_m1_md_202_box, vec6, tBox, qrToQ_toR] <;>
         constructor <;> linarith [two_h0_eq]
     have hr := eval_g3fun_tree true ⟨(-9 : Int), 49999⟩ .z2_15_24 (Or.inr rfl)
       g3fun_m1_md_202_box g3fun_m1_md_202_tree g3fun_m1_md_202_ok_any
@@ -349,7 +347,7 @@ theorem sh_g3fun_md_202 (y1 y2 y6 : ℝ)
       (by unfold g3fun_m1_md_202_box vec6; simp only [qrToQ_def]; norm_num)
       (fun i => by fin_cases i <;> (unfold g3fun_m1_md_202_box vec6; simp only [qrToQ_def]) <;> norm_num)
       (fun i => by fin_cases i <;> (unfold g3fun_m1_md_202_box vec6; simp only [qrToQ_def]) <;> norm_num)
-      (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_md_202_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [Bool.false_eq_true, ↓reduceIte]; linarith [two_h0_eq])
+      (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_md_202_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [↓reduceIte]; linarith [two_h0_eq])
       (by unfold g3fun_m1_md_202_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (by unfold g3fun_m1_md_202_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (vec6 y1 y2 2 2 2 y6) hx hdom
@@ -358,7 +356,7 @@ theorem sh_g3fun_md_202 (y1 y2 y6 : ℝ)
     · right; exact he
   · have hge : 2 * h0 ≤ y1 := le_of_not_ge hm
     have hx : (tBox g3fun_m0_md_202_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-      fin_cases i <;> simp only [g3fun_m0_md_202_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+      fin_cases i <;> simp only [g3fun_m0_md_202_box, vec6, tBox, qrToQ_toR] <;>
         constructor <;> linarith [two_h0_eq]
     have hr := eval_g3fun_tree false ⟨(-9 : Int), 49999⟩ .z2_15_24 (Or.inr rfl)
       g3fun_m0_md_202_box g3fun_m0_md_202_tree g3fun_m0_md_202_ok_any
@@ -379,7 +377,7 @@ theorem sh_g3fun_hi_202 (y1 y2 y6 : ℝ)
     (h2l : 2 ≤ y2) (h2h : y2 ≤ 2.02) (h6l : 2 ≤ y6) (h6h : y6 ≤ 2.02) :
     g3Fun y1 y2 y6 > 0.0005 ∨ eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2 := by
   have hx : (tBox g3fun_m0_hi_202_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-    fin_cases i <;> simp only [g3fun_m0_hi_202_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+    fin_cases i <;> simp only [g3fun_m0_hi_202_box, vec6, tBox, qrToQ_toR] <;>
       constructor <;> linarith [two_hplus_eq]
   have hdom := mk3D_dom y1 y2 y6 (by linarith) (by linarith [two_hplus_eq]) h2l (by linarith [Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1]) h6l (by linarith [Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1])
   have hr := eval_g3fun_tree false ⟨(-1 : Int), 1999⟩ .z2_15_24 (Or.inr rfl)
@@ -405,7 +403,7 @@ theorem sh_g3fun_md2008 (y1 y2 y6 : ℝ)
   have hc : (qrToQ ⟨(-1 : Int), 1249⟩ : ℝ) = -0.0008 := by simp only [qrToQ_def]; norm_num
   by_cases hm : y1 ≤ 2 * h0
   · have hx : (tBox g3fun_m1_md2008_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-      fin_cases i <;> simp only [g3fun_m1_md2008_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+      fin_cases i <;> simp only [g3fun_m1_md2008_box, vec6, tBox, qrToQ_toR] <;>
         constructor <;> linarith [two_h0_eq]
     have hr := eval_g3fun_tree true ⟨(-1 : Int), 1249⟩ .id (Or.inl rfl)
       g3fun_m1_md2008_box g3fun_m1_md2008_tree g3fun_m1_md2008_ok_any
@@ -413,7 +411,7 @@ theorem sh_g3fun_md2008 (y1 y2 y6 : ℝ)
       (by unfold g3fun_m1_md2008_box vec6; simp only [qrToQ_def]; norm_num)
       (fun i => by fin_cases i <;> (unfold g3fun_m1_md2008_box vec6; simp only [qrToQ_def]) <;> norm_num)
       (fun i => by fin_cases i <;> (unfold g3fun_m1_md2008_box vec6; simp only [qrToQ_def]) <;> norm_num)
-      (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_md2008_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [Bool.false_eq_true, ↓reduceIte]; linarith [two_h0_eq])
+      (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_md2008_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [↓reduceIte]; linarith [two_h0_eq])
       (by unfold g3fun_m1_md2008_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (by unfold g3fun_m1_md2008_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (vec6 y1 y2 2 2 2 y6) hx hdom
@@ -422,7 +420,7 @@ theorem sh_g3fun_md2008 (y1 y2 y6 : ℝ)
     · right; exact he
   · have hge : 2 * h0 ≤ y1 := le_of_not_ge hm
     have hx : (tBox g3fun_m0_md2008_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-      fin_cases i <;> simp only [g3fun_m0_md2008_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+      fin_cases i <;> simp only [g3fun_m0_md2008_box, vec6, tBox, qrToQ_toR] <;>
         constructor <;> linarith [two_h0_eq]
     have hr := eval_g3fun_tree false ⟨(-1 : Int), 1249⟩ .id (Or.inl rfl)
       g3fun_m0_md2008_box g3fun_m0_md2008_tree g3fun_m0_md2008_ok_any
@@ -447,7 +445,7 @@ theorem sh_g3fun_ge202 (y1 y2 y6 : ℝ)
   have hc : (qrToQ ⟨(-13 : Int), 4999⟩ : ℝ) = -0.0026 := by simp only [qrToQ_def]; norm_num
   by_cases hm : y1 ≤ 2 * h0
   · have hx : (tBox g3fun_m1_ge202_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-      fin_cases i <;> simp only [g3fun_m1_ge202_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+      fin_cases i <;> simp only [g3fun_m1_ge202_box, vec6, tBox, qrToQ_toR] <;>
         constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_eq]
     have hr := eval_g3fun_tree true ⟨(-13 : Int), 4999⟩ .id (Or.inl rfl)
       g3fun_m1_ge202_box g3fun_m1_ge202_tree g3fun_m1_ge202_ok_any
@@ -455,7 +453,7 @@ theorem sh_g3fun_ge202 (y1 y2 y6 : ℝ)
       (by unfold g3fun_m1_ge202_box vec6; simp only [qrToQ_def]; norm_num)
       (fun i => by fin_cases i <;> (unfold g3fun_m1_ge202_box vec6; simp only [qrToQ_def]) <;> norm_num)
       (fun i => by fin_cases i <;> (unfold g3fun_m1_ge202_box vec6; simp only [qrToQ_def]) <;> norm_num)
-      (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_ge202_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [Bool.false_eq_true, ↓reduceIte]; linarith [two_h0_eq])
+      (fun y hy => by have := (hy 0).2; simp only [tBox, g3fun_m1_ge202_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [↓reduceIte]; linarith [two_h0_eq])
       (by unfold g3fun_m1_ge202_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (by unfold g3fun_m1_ge202_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (vec6 y1 y2 2 2 2 y6) hx hdom
@@ -464,7 +462,7 @@ theorem sh_g3fun_ge202 (y1 y2 y6 : ℝ)
     · right; exact he
   · have hge : 2 * h0 ≤ y1 := le_of_not_ge hm
     have hx : (tBox g3fun_m0_ge202_box).mem (vec6 y1 y2 2 2 2 y6) := fun i => by
-      fin_cases i <;> simp only [g3fun_m0_ge202_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+      fin_cases i <;> simp only [g3fun_m0_ge202_box, vec6, tBox, qrToQ_toR] <;>
         constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_eq, two_hplus_eq]
     have hr := eval_g3fun_tree false ⟨(-13 : Int), 4999⟩ .id (Or.inl rfl)
       g3fun_m0_ge202_box g3fun_m0_ge202_tree g3fun_m0_ge202_ok_any
@@ -515,7 +513,6 @@ private theorem cosDih_v4_inv_gt (thr : ℝ) (p : Fin 6 → Fin 6)
     cosDihCmpTarget thr true (permAct p z) = cosDihCmpTarget thr true z := by
   unfold cosDihCmpTarget permAct deltaX4 upsX
   rcases hp with rfl | rfl | rfl <;> simp only [cOxIdx1, cOxIdx2, cOxIdx3, vec6] <;> ring_nf
-  all_goals (try rw [mul_comm (z 0 ^ 2 * z 1 ^ 2 * 2 + _)])
 
 theorem eval_cosDih_gt_tree (ang : ℝ) (hang0 : 0 ≤ ang) (hangpi : ang ≤ Real.pi)
     (thr : OxI.QR) (hcos : (qrToQ thr : ℝ) ≤ Real.cos ang)
@@ -557,7 +554,7 @@ theorem sh_dihY_gt_2089 (x : Fin 6 → ℝ)
     dihY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2.089 ∨
       yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) < 2 := by
   have hx : (tBox cos_dih_gt_2089_box).mem x := fun i => by
-    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [cos_dih_gt_2089_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [cos_dih_gt_2089_box, vec6, tBox, qrToQ_toR] <;>
       constructor <;> linarith [two_hminus_lo_rat, two_hplus_eq, sqrt8_le_rat]
   have hdom : RestCornerDom x := restCornerDom_of_hminus h1l h1h (fun i => by
     rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> constructor <;> linarith [two_hminus_lo_rat, two_hplus_le_sqrt8, Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1])
@@ -597,7 +594,7 @@ theorem sh_dihY_gt_107 (x : Fin 6 → ℝ)
       yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) < 2 ∨
       eta_y (x 0) (x 1) (x 5) ^ 2 > 1.34 ^ 2 ∨ eta_y (x 0) (x 2) (x 4) ^ 2 > 1.34 ^ 2 := by
   have hx : (tBox cos_dih_gt_107_box).mem x := fun i => by
-    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [cos_dih_gt_107_box, vec6, tBox, qrToQ_toR, tQR_toQ_toR] <;>
+    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [cos_dih_gt_107_box, vec6, tBox, qrToQ_toR] <;>
       constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_eq, sqrt8_le_rat]
   have hdom : RestCornerDom x := restCornerDom_of_hminus h1l h1h (fun i => by
     rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_le_sqrt8, two_hplus_le_sqrt8])

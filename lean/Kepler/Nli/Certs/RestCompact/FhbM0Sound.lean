@@ -32,8 +32,6 @@ open Kepler.Nli.RestCompact.CloseW0B (BoxOK BoxLmOK)
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. `eta_y^2` Monotonicity & Exact Soundness of `checkEta126LtAt` / `checkInnerSkip` -/
 
@@ -383,25 +381,25 @@ theorem eval_fhbM0_tree (cfg : RestFormulaCfg) (S : Finset (Fin 6))
         have hyi := hy i; dsimp only [boxSplitLeft, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi))
+        · simp only [ite_eq_right h] at hyi; exact hyi))
         (restBoxDom_mono' hbdom (fun i => by simp [boxSplitLeft])) hchkL z (fun i => by
           unfold boxSplitLeft tBox; by_cases h : i = dim
           · subst h; simp only [↓reduceIte]; exact ⟨(hz i).1, hle⟩
-          · simp only [if_neg h]; exact hz i) hdom
+          · simp only [ite_eq_right h]; exact hz i) hdom
     · have hge : (qrToQ cut : ℝ) ≤ z dim := le_of_lt (lt_of_not_ge hle)
       refine ihr (boxSplitRight cur dim cut) (fun y hy => hsub y (fun i => by
         have hyi := hy i; dsimp only [boxSplitRight, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi))
+        · simp only [ite_eq_right h] at hyi; exact hyi))
         (restBoxDom_mono' hbdom (fun i => by
           unfold boxSplitRight; dsimp only; by_cases h : i = dim
           · subst h; simp only [↓reduceIte]; exact hlo_cR
-          · simp only [if_neg h]; exact le_rfl))
+          · simp only [ite_eq_right h]; exact le_rfl))
         hchkR z (fun i => by
           unfold boxSplitRight tBox; by_cases h : i = dim
           · subst h; simp only [↓reduceIte]; exact ⟨hge, (hz i).2⟩
-          · simp only [if_neg h]; exact hz i) hdom
+          · simp only [ite_eq_right h]; exact hz i) hdom
   | z2Split mode t00 t01 t11 ih00 ih01 ih11 =>
     intro cur hsub hbdom hchk z hz hdom
     unfold checkFhbM0Tree at hchk; simp only [Bool.and_eq_true] at hchk
@@ -535,12 +533,18 @@ theorem pin_y1_m0_down (cfg : RestFormulaCfg)
         rcases hderiv (z 0) (by simpa [vec6] using hlt) (by simpa [vec6] using (hz 0).2) with hD | hR
         · exact Or.inr (Or.inr hD)
         · exact Or.inr (Or.inl hR))
-      (vec6 y1 y2 y3 y4 y5 y6) (fun i => by fin_cases i <;> simp [vec6, hy1_ge])
+      (vec6 y1 y2 y3 y4 y5 y6) (fun i => by fin_cases i <;> first | exact ⟨hy1_ge, le_rfl⟩ | exact ⟨le_rfl, le_rfl⟩)
     rcases hres with hF | hR
-    · exact Or.inl (by linarith)
+    · rw [add_zero] at hF; exact Or.inl hF
     · exact Or.inr (Or.inl hR)
-  · exact Or.inr (Or.inl (rad2Gt2_downward (hdom_t y1 hy1_ge le_rfl) (hdom_t y1c le_rfl hy1_ge)
-      (fun i => by fin_cases i <;> simp [vec6, hy1_ge]) hR0))
+  · refine Or.inr (Or.inl ?_)
+    have hR' : yOfX rad2X (vec6 y1 y2 y3 y4 y5 y6 0) (vec6 y1 y2 y3 y4 y5 y6 1)
+        (vec6 y1 y2 y3 y4 y5 y6 2) (vec6 y1 y2 y3 y4 y5 y6 3)
+        (vec6 y1 y2 y3 y4 y5 y6 4) (vec6 y1 y2 y3 y4 y5 y6 5) > 2 :=
+      rad2Gt2_downward (hdom_t y1 hy1_ge le_rfl) (hdom_t y1c le_rfl hy1_ge)
+        (fun i => by fin_cases i <;> first | exact hy1_ge | exact le_rfl)
+        (by simpa [vec6] using hR0)
+    simpa [vec6] using hR'
   · refine Or.inr (Or.inr ?_)
     have hmono := eta_y_sq_mono_first (by linarith [two_h0_rat]) hy1_le two_hplus_le_sqrt8
       h2l (le_trans h2h two_hminus_le_sqrt8) h6l (le_trans h6h two_hminus_le_sqrt8)

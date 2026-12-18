@@ -22,7 +22,6 @@ open Kepler.Nli.RestCompact.CloseW0B
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
 
 private theorem two_le_two_hminus : (2 : ℝ) ≤ 2 * hminus := by
   linarith [nb17_two_hminus_bounds.1]

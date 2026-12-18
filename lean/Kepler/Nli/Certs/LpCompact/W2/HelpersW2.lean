@@ -32,8 +32,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 0. Internal O(1) `FoldI` & Analytic Helpers -/
 
@@ -83,8 +81,7 @@ theorem deltaY_pos_252_30_4 {y1 y2 y3 y4 y5 y6 : ℝ}
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 40000 90000 40000 63504 40000 63504
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 /-- `deltaY > 0` on `[2, 2.52]^4 × [2, 2828427124747/10^12]^2`. -/
 theorem deltaY_pos_252_s8_56 {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -97,8 +94,7 @@ theorem deltaY_pos_252_s8_56 {y1 y2 y3 y4 y5 y6 : ℝ}
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 40000 63504 40000 80001 40000 80001
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 theorem twoEulerAY_pos_wide {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -217,8 +213,7 @@ theorem deltaX4_pos_7931_k0 {y1 y2 y3 y4 y5 y6 : ℝ}
     0 < deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
   refine deltaX4_pos_of_cornersZ 10000 (by norm_num)
     40000 63504 40000 63504 40000 63504 40000 63504 63504 80001 63504 80001
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 theorem deltaX4_pos_8248_k1 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -228,8 +223,7 @@ theorem deltaX4_pos_8248_k1 {y1 y2 y3 y4 y5 y6 : ℝ}
   subst h5
   refine deltaX4_pos_of_cornersZ 10000 (by norm_num)
     40000 63504 40000 63504 40000 63504 40000 40000 40000 63504 63504 80001
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 theorem deltaX4_pos_8248_k2 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -239,8 +233,7 @@ theorem deltaX4_pos_8248_k2 {y1 y2 y3 y4 y5 y6 : ℝ}
   subst h5; subst h6
   refine deltaX4_pos_of_cornersZ 10000 (by norm_num)
     40000 63504 40000 63504 40000 63504 40000 40000 63504 80001 40000 40000
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 /-! ## 3. Symmetries (`dihY`, `rhazim`, `solY`, `taum`) -/
 

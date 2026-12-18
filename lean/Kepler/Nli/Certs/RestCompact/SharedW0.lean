@@ -22,8 +22,6 @@ open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 400000
 
 /-! ## 0. Rational Constant Helpers -/
 
@@ -449,9 +447,8 @@ theorem sh_D1_M0_MSSSSS (y1 y2 y3 y4 y5 y6 : ℝ)
     (fun _ _ _ _ _ h => h)
     (fun y hy hy0 => Or.inl (by
       have heq : y = vec6 (2 * h0) y2 y3 y4 y5 y6 := by
-        funext i; fin_cases i
-        · simpa [vec6] using hy0
-        all_goals exact le_antisymm (hy _).2 (hy _).1
+        funext i; fin_cases i <;>
+          first | simpa [vec6] using hy0 | exact le_antisymm (hy _).2 (hy _).1
       rw [heq, hF_eq]; linarith))
     (fun y hy _ => Or.inr (Or.inr (by
       have h0 := hy 0; have h1 := hy 1; have h2 := hy 2; have h3 := hy 3; have h4 := hy 4; have h5 := hy 5

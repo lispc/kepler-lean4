@@ -24,8 +24,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. W3 Box & Tag Conditions + 5-DAG/9-DAG Fermat Helpers -/
 
@@ -70,8 +68,7 @@ theorem deltaX4_pos_w3_k1 {y1 y2 y3 y4 y5 y6 : ℝ}
     0 < deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) (y4 * y4) := by
   refine deltaX4_pos_of_cornersZ 10000 (by norm_num)
     40000 63504 40000 63504 40000 63504 40000 63504 40000 63504 79999 90000
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (try norm_num) <;> nlinarith
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 theorem deltaX4_pos_w3_k2 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -80,8 +77,7 @@ theorem deltaX4_pos_w3_k2 {y1 y2 y3 y4 y5 y6 : ℝ}
     0 < deltaX4 (y3 * y3) (y1 * y1) (y2 * y2) (y6 * y6) (y4 * y4) (y5 * y5) := by
   refine deltaX4_pos_of_cornersZ 10000 (by norm_num)
     40000 63504 40000 63504 40000 63504 40000 63504 79999 90000 40000 63504
-    (by decide) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> (try norm_num) <;> nlinarith
+    (by decide) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> (first | (norm_num; done) | (norm_num; nlinarith))
 
 theorem boxW3_bounds {b : CBox6} (hb : boxW3_lo12_ok b = true) {x : Fin 6 → ℝ} (hx : (tBox b).mem x) :
     (2 ≤ x 0 ∧ x 0 ≤ 63 / 25) ∧ (2 ≤ x 1 ∧ x 1 ≤ 63 / 25) ∧ (2 ≤ x 2 ∧ x 2 ≤ 63 / 25) ∧

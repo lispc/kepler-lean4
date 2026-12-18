@@ -24,7 +24,6 @@ open Kepler.Nli.T11Direct.K2Align
 open Kepler.Nli.T11Direct.T11MonoKit
 
 set_option autoImplicit false
-set_option maxHeartbeats 400000
 
 private theorem sqrt8_bounds : (2.8284 : ℝ) ≤ Real.sqrt 8 ∧ Real.sqrt 8 ≤ (2.8285 : ℝ) := by
   constructor

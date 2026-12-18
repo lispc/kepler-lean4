@@ -25,8 +25,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. Elementary Box, `upsX`, `deltaY`, `twoEulerAY`, and `sqrt8` Helpers -/
 
@@ -68,8 +66,7 @@ theorem deltaY_pos_252_30_4 {y1 y2 y3 y4 y5 y6 : ℝ}
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 40000 90000 40000 63504 40000 63504
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> norm_num <;> nlinarith
+    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> norm_num <;> nlinarith
 
 /-- `deltaY > 0` on `[2, 2.52]^3 × [√8, 3.01] × [2, 2.52]^2`. -/
 theorem deltaY_pos_252_301_4 {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -83,8 +80,7 @@ theorem deltaY_pos_252_301_4 {y1 y2 y3 y4 y5 y6 : ℝ}
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 80000 90601 40000 63504 40000 63504
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> norm_num <;> nlinarith
+    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> norm_num <;> nlinarith
 
 /-- `deltaY > 0` on `[2, 2.52]^4 × [2, 2828427124747/10^12]^2` (covers `y5, y6 ≤ SQRT8_HI`). -/
 theorem deltaY_pos_252_s8_56 {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -97,8 +93,7 @@ theorem deltaY_pos_252_s8_56 {y1 y2 y3 y4 y5 y6 : ℝ}
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 40000 63504 40000 80001 40000 80001
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_
-  all_goals constructor <;> norm_num <;> nlinarith
+    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> norm_num <;> nlinarith
 
 theorem twoEulerAY_pos_wide {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)

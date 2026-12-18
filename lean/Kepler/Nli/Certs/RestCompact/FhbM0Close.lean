@@ -29,7 +29,6 @@ open Kepler.Nli.RestCompact.Shards.FhbM0
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 200000
 
 private def qrLeRat (q : OxI.QR) (num : Int) (den : Nat) : Bool := decide (q.n * den ≤ num * (q.d + 1))
 private def ratLeQr (num : Int) (den : Nat) (q : OxI.QR) : Bool := decide (num * (q.d + 1) ≤ q.n * den)

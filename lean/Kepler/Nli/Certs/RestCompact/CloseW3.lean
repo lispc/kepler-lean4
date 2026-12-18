@@ -21,7 +21,7 @@ public import Kepler.Nli.Certs.RestCompact.Shards.nliRestQITNPEA5400790175a
 namespace Kepler.Nli.RestCompact.CloseW3
 
 open Kepler.Text
-open Kepler.Nli.Engines.OxCompact (CBox6 vec6 tBox qrToQ cOxIdx1 cOxIdx2 cOxIdx3 deltaXY)
+open Kepler.Nli.Engines.OxCompact (CBox6 vec6 tBox qrToQ qrToQ_def qrVal_le cOxIdx1 cOxIdx2 cOxIdx3 deltaXY)
 open Kepler.Nli.Engines.RestCompact
 open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 open Kepler.Nli.RestCompact.SharedW0
@@ -30,10 +30,89 @@ open Kepler.Nli.RestCompact.CloseW0B (BoxOK BoxLmOK boxOK_of_decide)
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 1200000
 
 /-! ## 0. Universal `[.rad2Gt2, .eta126Lt]` Tree Evaluators & Sequential `3 → 5 → 4` Combinators -/
+
+private def q2 : OxI.QR := ⟨2, 0⟩
+private def qHmLo : OxI.QR := ⟨4927, 1999⟩
+private def qHmHi : OxI.QR := ⟨15397, 6249⟩
+private def qH0 : OxI.QR := ⟨63, 24⟩
+private def qHp : OxI.QR := ⟨6627, 2499⟩
+private def qS8 : OxI.QR := ⟨22627417, 7999999⟩
+
+private theorem qrLe_toR {a b : OxI.QR} (h : OxI.QR.le a b = true) :
+    (qrToQ a : ℝ) ≤ (qrToQ b : ℝ) := by
+  exact_mod_cast (qrVal_le a b).mp h
+
+private def boxOKBool (b : CBox6) : Bool :=
+  OxI.QR.le qHmLo (b.lo 0) && OxI.QR.le (b.hi 0) qHp &&
+  (List.finRange 6).all fun i => OxI.QR.le q2 (b.lo i) && OxI.QR.le (b.hi i) qS8
+
+private theorem boxOK_of_bool (b : CBox6) (h : boxOKBool b = true) : BoxOK b := by
+  simp only [boxOKBool, Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies] at h
+  have h0l : (2.4635 : ℝ) ≤ (qrToQ (b.lo 0) : ℝ) := by
+    have := qrLe_toR h.1.1; simp only [qHmLo, qrToQ_toR] at this; norm_num at this ⊢; linarith
+  have h0h : (qrToQ (b.hi 0) : ℝ) ≤ 2.6508 := by
+    have := qrLe_toR h.1.2; simp only [qHp, qrToQ_toR] at this; norm_num at this ⊢; linarith
+  refine boxOK_of_decide b h0l h0h (fun i => ?_) (fun i => ?_)
+  · have := qrLe_toR (h.2 i).1; simp only [q2, qrToQ_toR] at this; norm_num at this ⊢; linarith
+  · have := qrLe_toR (h.2 i).2; simp only [qS8, qrToQ_toR] at this; norm_num at this ⊢; linarith
+
+private def boxLmOKBool (cfg : RestFormulaCfg) (b : CBox6) : Bool :=
+  (List.finRange 6).all fun i =>
+    if cfg.lmMask i then OxI.QR.le (b.hi i) qH0 else OxI.QR.le qH0 (b.lo i)
+
+private theorem boxLmOK_of_bool (cfg : RestFormulaCfg) (b : CBox6) (h : boxLmOKBool cfg b = true) :
+    BoxLmOK cfg b := by
+  simp only [boxLmOKBool, List.all_eq_true, List.mem_finRange, true_implies] at h
+  intro x hx i
+  have hxi : (qrToQ (b.lo i) : ℝ) ≤ x i ∧ x i ≤ (qrToQ (b.hi i) : ℝ) := hx i
+  have hi := h i
+  cases hm : cfg.lmMask i
+  · simp only [hm, Bool.false_eq_true, ↓reduceIte] at hi ⊢
+    have hle := qrLe_toR hi; simp only [qH0, qrToQ_toR] at hle; norm_num at hle
+    linarith [two_h0_rat, hxi.1]
+  · simp only [hm, ↓reduceIte] at hi ⊢
+    have hle := qrLe_toR hi; simp only [qH0, qrToQ_toR] at hle; norm_num at hle
+    linarith [two_h0_rat, hxi.2]
+
+private def boxSubBool (lo hi : Fin 6 → OxI.QR) (sup : CBox6) : Bool :=
+  (List.finRange 6).all fun i => OxI.QR.le (sup.lo i) (lo i) && OxI.QR.le (hi i) (sup.hi i)
+
+private theorem tBox_mem_of_sub_w3 {lo hi : Fin 6 → OxI.QR} {sup : CBox6} {x : Fin 6 → ℝ}
+    (hsub : boxSubBool lo hi sup = true)
+    (hx : ∀ i : Fin 6, (qrToQ (lo i) : ℝ) ≤ x i ∧ x i ≤ (qrToQ (hi i) : ℝ)) :
+    (tBox sup).mem x := by
+  simp only [boxSubBool, List.all_eq_true, List.mem_finRange, true_implies, Bool.and_eq_true] at hsub
+  intro i
+  exact ⟨le_trans (qrLe_toR (hsub i).1) (hx i).1, le_trans (hx i).2 (qrLe_toR (hsub i).2)⟩
+
+private theorem bnd_2_hm_w3 {v : ℝ} (hl : 2 ≤ v) (hh : v ≤ 2 * hminus) :
+    (qrToQ q2 : ℝ) ≤ v ∧ v ≤ (qrToQ qHmHi : ℝ) := by
+  simp only [q2, qHmHi, qrToQ_toR]; norm_num; exact ⟨hl, le_trans hh two_hminus_hi_rat⟩
+
+private theorem bnd_hm_h0_w3 {v : ℝ} (hl : 2 * hminus ≤ v) (hh : v ≤ 2 * h0) :
+    (qrToQ qHmLo : ℝ) ≤ v ∧ v ≤ (qrToQ qH0 : ℝ) := by
+  simp only [qHmLo, qH0, qrToQ_toR]; norm_num; exact ⟨le_trans two_hminus_lo_rat hl, by linarith [two_h0_rat]⟩
+
+private theorem bnd_qHmLo_h0_w3 {v : ℝ} (hl : 4927 / 2000 ≤ v) (hh : v ≤ 2 * h0) :
+    (qrToQ qHmLo : ℝ) ≤ v ∧ v ≤ (qrToQ qH0 : ℝ) := by
+  simp only [qHmLo, qH0, qrToQ_toR]; norm_num; exact ⟨hl, by linarith [two_h0_rat]⟩
+
+private theorem bnd_hm_s8_w3 {v : ℝ} (hl : 2 * hminus ≤ v) (hh : v ≤ Real.sqrt 8) :
+    (qrToQ qHmLo : ℝ) ≤ v ∧ v ≤ (qrToQ qS8 : ℝ) := by
+  simp only [qHmLo, qS8, qrToQ_toR]; norm_num; exact ⟨le_trans two_hminus_lo_rat hl, le_trans hh sqrt8_le_rat⟩
+
+private theorem bnd_h0_s8_w3 {v : ℝ} (hl : 2 * h0 ≤ v) (hh : v ≤ Real.sqrt 8) :
+    (qrToQ qH0 : ℝ) ≤ v ∧ v ≤ (qrToQ qS8 : ℝ) := by
+  simp only [qH0, qS8, qrToQ_toR]; norm_num; exact ⟨by linarith [two_h0_rat], le_trans hh sqrt8_le_rat⟩
+
+private theorem bnd_eq2_w3 {v : ℝ} (h : v = 2) : (qrToQ q2 : ℝ) ≤ v ∧ v ≤ (qrToQ q2 : ℝ) := by
+  simp only [q2, qrToQ_toR]; norm_num; exact ⟨le_of_eq h.symm, le_of_eq h⟩
+
+private theorem bnd_eqHmLo_w3 {v : ℝ} (h : v = 4927 / 2000) :
+    (qrToQ qHmLo : ℝ) ≤ v ∧ v ≤ (qrToQ qHmLo : ℝ) := by
+  simp only [qHmLo, qrToQ_toR]; norm_num; exact ⟨le_of_eq h.symm, le_of_eq h⟩
 
 private theorem eta_symm_w3 (a b c : ℝ) : eta_y a c b ^ 2 = eta_y a b c ^ 2 := by
   unfold eta_y etaY etaX upsX; ring_nf
@@ -199,7 +278,7 @@ theorem close_seq354_id_rad2_eta (cfg : RestFormulaCfg)
 /-- Universal `Z2_15_24` 2D `{2, 4}` + `4`-pin closer for `[.rad2Gt2, .eta126Lt]`
 (used by `FHBVYXZv2a` and all 4 bands of `QITNPEA5400790175a`!). -/
 theorem close_z2_35_4_rad2_eta (cfg : RestFormulaCfg)
-    (hlm_z2 : ∀ i : Fin 6, cfg.lmMask (cOxIdx3 i) = cfg.lmMask i)
+    (_hlm_z2 : ∀ i : Fin 6, cfg.lmMask (cOxIdx3 i) = cfg.lmMask i)
     (hlm2 : cfg.lmMask 2 = true) (hlm4 : cfg.lmMask 4 = true)
     (y1 y2 y3 y4 y5 y6 lo4 : ℝ)
     (h1l : 2.4635 ≤ y1) (h1h : y1 ≤ 2.6508)
@@ -376,9 +455,8 @@ theorem nliRestFHBVYXZv2a : bank_FHBVYXZv2a := by
         (by linarith [two_hminus_lo_rat]) (by linarith [two_hplus_eq])
         ha2l ha2h ha3l ha3h le_rfl ha4l (le_trans ha4h two_hminus_le_sqrt8) ha5l ha5h ha6l ha6h
         (fun c2 c3 c4 c5 c6 _ h2h _ h3h _ h4h _ h5h _ h6h i => by
-          fin_cases i <;> simp [cfg, cfgFhb, vec6]
-          · cases b0 <;> simp at hb0 ⊢ <;> linarith
-          all_goals linarith [two_hminus_lt_two_h0])
+          fin_cases i <;> simp [cfg, cfgFhb, vec6] <;>
+            first | (cases b0 <;> simp at hb0 ⊢ <;> linarith) | linarith [two_hminus_lt_two_h0])
         (fun _ _ _ h => by cases h)
         (fun c2 c6 h2l h2h h6l h6h => by
           rcases eval_rad2_eta_tree cfg ∅ .z2_15_24 (Or.inr rfl) (by intro _ _ h; cases h) (fun _ i => by fin_cases i <;> rfl)
@@ -426,22 +504,18 @@ theorem nliRestFHBVYXZv2a : bank_FHBVYXZv2a := by
         (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
         (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
         (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inr rfl)
-        (boxOK_of_decide _ (by simp [m1_s1_z2_d35F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_s1_z2_d35F_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_s1_z2_d35F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_s1_z2_d35F_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_s1_z2_d35F_box, cfg, cfgFhb, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (boxOK_of_decide _ (by simp [m1_s2_d5F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_s2_d5F_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_s2_d5F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_s2_d5F_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_s2_d5F_box, cfg, cfgFhb, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (boxOK_of_decide _ (by simp [m1_s3_z2_d4F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_s3_z2_d4F_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_s3_z2_d4F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_s3_z2_d4F_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_s3_z2_d4F_box, cfg, cfgFhb, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (boxOK_of_decide _ (by simp [m1_s4_3D_F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_s4_3D_F_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_s4_3D_F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_s4_3D_F_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_s4_3D_F_box, cfg, cfgFhb, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (fun c3 c5 h3l h3h h5l h5h i => by fin_cases i <;> simp [tBox, m1_s1_z2_d35F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
-        (fun c2 c5 c6 h2l h2h h5l h5h h6l h6h i => by fin_cases i <;> simp [tBox, m1_s2_d5F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
-        (fun c2 c4 c6 h2l h2h h4l h4h h6l h6h i => by fin_cases i <;> simp [tBox, m1_s3_z2_d4F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
-        (fun c2 c6 h2l h2h h6l h6h i => by fin_cases i <;> simp [tBox, m1_s4_3D_F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
+        (boxOK_of_bool m1_s1_z2_d35F_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_s1_z2_d35F_box (by decide +kernel))
+        (boxOK_of_bool m1_s2_d5F_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_s2_d5F_box (by decide +kernel))
+        (boxOK_of_bool m1_s3_z2_d4F_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_s3_z2_d4F_box (by decide +kernel))
+        (boxOK_of_bool m1_s4_3D_F_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_s4_3D_F_box (by decide +kernel))
+        (fun c3 c5 h3l h3h h5l h5h => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 q2 q2 q2) (hi := vec6 qH0 qHmHi qHmHi qHmHi qHmHi qHmHi) (sup := m1_s1_z2_d35F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 ha1l ha1 | exact bnd_2_hm_w3 ha2l ha2h | exact bnd_2_hm_w3 h3l h3h | exact bnd_2_hm_w3 ha4l ha4h | exact bnd_2_hm_w3 h5l h5h | exact bnd_2_hm_w3 ha6l ha6h))
+        (fun c2 c5 c6 h2l h2h h5l h5h h6l h6h => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 q2 q2 q2) (hi := vec6 qH0 qHmHi q2 qHmHi qHmHi qHmHi) (sup := m1_s2_d5F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 ha1l ha1 | exact bnd_2_hm_w3 h2l h2h | exact bnd_eq2_w3 rfl | exact bnd_2_hm_w3 ha4l ha4h | exact bnd_2_hm_w3 h5l h5h | exact bnd_2_hm_w3 h6l h6h))
+        (fun c2 c4 c6 h2l h2h h4l h4h h6l h6h => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 q2 q2 q2) (hi := vec6 qH0 qHmHi q2 qHmHi q2 qHmHi) (sup := m1_s3_z2_d4F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 ha1l ha1 | exact bnd_2_hm_w3 h2l h2h | exact bnd_eq2_w3 rfl | exact bnd_2_hm_w3 h4l h4h | exact bnd_2_hm_w3 h6l h6h))
+        (fun c2 c6 h2l h2h h6l h6h => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 q2 q2 q2) (hi := vec6 qH0 qHmHi q2 q2 q2 qHmHi) (sup := m1_s4_3D_F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 ha1l ha1 | exact bnd_2_hm_w3 h2l h2h | exact bnd_eq2_w3 rfl | exact bnd_2_hm_w3 h6l h6h))
     · exact Kepler.Nli.RestCompact.FhbM0.fhb_m0_close a1 a2 a3 a4 a5 a6
         (le_of_not_ge ha1) ha1h ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h
   -- Invoke `hperm_core` at `cOxIdx1 (y1, y2, y3, y4, y5, y6) = (y1, y3, y2, y4, y6, y5)`!
@@ -501,9 +575,8 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
       ha2l ha2h ha3l ha3h (by norm_num) (by linarith [two_hminus_lo_rat]) (by linarith [two_h0_lt_two_hplus, two_hplus_le_sqrt8])
       ha5l ha5h ha6l ha6h
       (fun c2 c3 c4 c5 c6 _ h2h _ h3h _ h4h _ h5h _ h6h i => by
-        fin_cases i <;> simp [cfg, cfg54a, vec6]
-        · cases b0 <;> simp at hb0 ⊢ <;> linarith
-        all_goals linarith [two_hminus_lt_two_h0])
+        fin_cases i <;> simp [cfg, cfg54a, vec6] <;>
+          (cases b0 <;> simp at hb0 ⊢ <;> linarith))
       (fun _ _ _ h => by cases h)
       (fun c2 c6 h2l h2h h6l h6h => by
         rcases eval_rad2_eta_tree cfg ∅ .z2_15_24 (Or.inr rfl) (by intro _ _ h; cases h) (fun _ i => by fin_cases i <;> rfl)
@@ -619,22 +692,18 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
     have hM := hband_M true m1_M_s1_z2_d35_box m1_M_s2_d5_box m1_M_s3_z2_d4F_box m1_M_s4_3D_F_box
       m1_M_s1_z2_d35_tree m1_M_s2_d5_tree m1_M_s3_z2_d4F_tree m1_M_s4_3D_F_tree ⟨h1l, hy1⟩
       m1_M_s1_z2_d35_ok_any m1_M_s2_d5_ok_any m1_M_s3_z2_d4F_ok_any m1_M_s4_3D_F_ok_any
-      (boxOK_of_decide _ (by simp [m1_M_s1_z2_d35_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_M_s1_z2_d35_box, vec6, qrToQ_toR]; norm_num)
-        (fun i => by fin_cases i <;> simp [m1_M_s1_z2_d35_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_M_s1_z2_d35_box, vec6, qrToQ_toR] <;> norm_num))
-      (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_M_s1_z2_d35_box, cfgM, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-      (boxOK_of_decide _ (by simp [m1_M_s2_d5_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_M_s2_d5_box, vec6, qrToQ_toR]; norm_num)
-        (fun i => by fin_cases i <;> simp [m1_M_s2_d5_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_M_s2_d5_box, vec6, qrToQ_toR] <;> norm_num))
-      (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_M_s2_d5_box, cfgM, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-      (boxOK_of_decide _ (by simp [m1_M_s3_z2_d4F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_M_s3_z2_d4F_box, vec6, qrToQ_toR]; norm_num)
-        (fun i => by fin_cases i <;> simp [m1_M_s3_z2_d4F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_M_s3_z2_d4F_box, vec6, qrToQ_toR] <;> norm_num))
-      (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_M_s3_z2_d4F_box, cfgM, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-      (boxOK_of_decide _ (by simp [m1_M_s4_3D_F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_M_s4_3D_F_box, vec6, qrToQ_toR]; norm_num)
-        (fun i => by fin_cases i <;> simp [m1_M_s4_3D_F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_M_s4_3D_F_box, vec6, qrToQ_toR] <;> norm_num))
-      (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_M_s4_3D_F_box, cfgM, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-      (fun a2 a3 a4 a5 a6 h2l' h2h' h3l' h3h' h4l' h4h' h5l' h5h' h6l' h6h' i => by fin_cases i <;> simp [tBox, m1_M_s1_z2_d35_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
-      (fun a2 a4 a5 a6 h2l' h2h' h4l' h4h' h5l' h5h' h6l' h6h' i => by fin_cases i <;> simp [tBox, m1_M_s2_d5_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
-      (fun a2 a4 a6 h2l' h2h' h4l' h4h' h6l' h6h' i => by fin_cases i <;> simp [tBox, m1_M_s3_z2_d4F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
-      (fun a2 a6 h2l' h2h' h6l' h6h' i => by fin_cases i <;> simp [tBox, m1_M_s4_3D_F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat])
+      (boxOK_of_bool m1_M_s1_z2_d35_box (by decide +kernel))
+      (boxLmOK_of_bool _ m1_M_s1_z2_d35_box (by decide +kernel))
+      (boxOK_of_bool m1_M_s2_d5_box (by decide +kernel))
+      (boxLmOK_of_bool _ m1_M_s2_d5_box (by decide +kernel))
+      (boxOK_of_bool m1_M_s3_z2_d4F_box (by decide +kernel))
+      (boxLmOK_of_bool _ m1_M_s3_z2_d4F_box (by decide +kernel))
+      (boxOK_of_bool m1_M_s4_3D_F_box (by decide +kernel))
+      (boxLmOK_of_bool _ m1_M_s4_3D_F_box (by decide +kernel))
+      (fun a2 a3 a4 a5 a6 h2l' h2h' h3l' h3h' h4l' h4h' h5l' h5h' h6l' h6h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qHmLo q2 q2) (hi := vec6 qH0 qHmHi qHmHi qH0 qHmHi qHmHi) (sup := m1_M_s1_z2_d35_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l' h2h' | exact bnd_2_hm_w3 h3l' h3h' | exact bnd_qHmLo_h0_w3 h4l' h4h' | exact bnd_2_hm_w3 h5l' h5h' | exact bnd_2_hm_w3 h6l' h6h'))
+      (fun a2 a4 a5 a6 h2l' h2h' h4l' h4h' h5l' h5h' h6l' h6h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qHmLo q2 q2) (hi := vec6 qH0 qHmHi q2 qH0 qHmHi qHmHi) (sup := m1_M_s2_d5_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l' h2h' | exact bnd_eq2_w3 rfl | exact bnd_qHmLo_h0_w3 h4l' h4h' | exact bnd_2_hm_w3 h5l' h5h' | exact bnd_2_hm_w3 h6l' h6h'))
+      (fun a2 a4 a6 h2l' h2h' h4l' h4h' h6l' h6h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qHmLo q2 q2) (hi := vec6 qH0 qHmHi q2 qH0 q2 qHmHi) (sup := m1_M_s3_z2_d4F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l' h2h' | exact bnd_eq2_w3 rfl | exact bnd_qHmLo_h0_w3 h4l' h4h' | exact bnd_2_hm_w3 h6l' h6h'))
+      (fun a2 a6 h2l' h2h' h6l' h6h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qHmLo q2 q2) (hi := vec6 qH0 qHmHi q2 qHmLo q2 qHmHi) (sup := m1_M_s4_3D_F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l' h2h' | exact bnd_eq2_w3 rfl | exact bnd_eqHmLo_w3 rfl | exact bnd_2_hm_w3 h6l' h6h'))
     by_cases hy4 : y4 ≤ 2 * h0
     · exact hM y2 y3 y4 y5 y6 h2l h2h h3l h3h h4l hy4 h5l h5h h6l h6h
     · let cfgL := cfg54a true false
@@ -642,18 +711,15 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         m1_L_s1_z2_d35_tree m1_L_s2_d5_tree m1_L_s3_z2_d4F_tree ⟨h1l, hy1⟩ (le_of_not_ge hy4)
         (fun a2 a6 h2l' h2h' h6l' h6h' => hM a2 2 (2 * h0) 2 a6 h2l' h2h' le_rfl (by linarith [nb17_two_hminus_bounds.1]) (le_of_lt two_hminus_lt_two_h0) le_rfl le_rfl (by linarith [nb17_two_hminus_bounds.1]) h6l' h6h')
         m1_L_s1_z2_d35_ok_any m1_L_s2_d5_ok_any m1_L_s3_z2_d4F_ok_any
-        (boxOK_of_decide _ (by simp [m1_L_s1_z2_d35_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_L_s1_z2_d35_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_L_s1_z2_d35_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_L_s1_z2_d35_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_L_s1_z2_d35_box, cfgL, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (boxOK_of_decide _ (by simp [m1_L_s2_d5_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_L_s2_d5_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_L_s2_d5_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_L_s2_d5_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_L_s2_d5_box, cfgL, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (boxOK_of_decide _ (by simp [m1_L_s3_z2_d4F_box, vec6, qrToQ_toR]; norm_num) (by simp [m1_L_s3_z2_d4F_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m1_L_s3_z2_d4F_box, vec6, qrToQ_toR] <;> norm_num) (fun i => by fin_cases i <;> simp [m1_L_s3_z2_d4F_box, vec6, qrToQ_toR] <;> norm_num))
-        (fun x hx i => by have hxi := hx i; fin_cases i <;> simp [tBox, m1_L_s3_z2_d4F_box, cfgL, cfg54a, vec6, qrToQ_toR] at hxi ⊢ <;> linarith [two_h0_rat])
-        (fun c3 c5 h3l' h3h' h5l' h5h' i => by fin_cases i <;> simp [tBox, m1_L_s1_z2_d35_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat, sqrt8_le_rat])
-        (fun a2 c5 a6 h2l' h2h' h5l' h5h' h6l' h6h' i => by fin_cases i <;> simp [tBox, m1_L_s2_d5_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat, sqrt8_le_rat])
-        (fun a2 c4 a6 h2l' h2h' h4l' h4h' h6l' h6h' i => by fin_cases i <;> simp [tBox, m1_L_s3_z2_d4F_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_h0_rat, sqrt8_le_rat])
+        (boxOK_of_bool m1_L_s1_z2_d35_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_L_s1_z2_d35_box (by decide +kernel))
+        (boxOK_of_bool m1_L_s2_d5_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_L_s2_d5_box (by decide +kernel))
+        (boxOK_of_bool m1_L_s3_z2_d4F_box (by decide +kernel))
+        (boxLmOK_of_bool _ m1_L_s3_z2_d4F_box (by decide +kernel))
+        (fun c3 c5 h3l' h3h' h5l' h5h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qH0 q2 q2) (hi := vec6 qH0 qHmHi qHmHi qS8 qHmHi qHmHi) (sup := m1_L_s1_z2_d35_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l h2h | exact bnd_2_hm_w3 h3l' h3h' | exact bnd_h0_s8_w3 (le_of_not_ge hy4) h4h | exact bnd_2_hm_w3 h5l' h5h' | exact bnd_2_hm_w3 h6l h6h))
+        (fun a2 c5 a6 h2l' h2h' h5l' h5h' h6l' h6h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qH0 q2 q2) (hi := vec6 qH0 qHmHi q2 qS8 qHmHi qHmHi) (sup := m1_L_s2_d5_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l' h2h' | exact bnd_eq2_w3 rfl | exact bnd_h0_s8_w3 (le_of_not_ge hy4) h4h | exact bnd_2_hm_w3 h5l' h5h' | exact bnd_2_hm_w3 h6l' h6h'))
+        (fun a2 c4 a6 h2l' h2h' h4l' h4h' h6l' h6h' => tBox_mem_of_sub_w3 (lo := vec6 qHmLo q2 q2 qH0 q2 q2) (hi := vec6 qH0 qHmHi q2 qS8 q2 qHmHi) (sup := m1_L_s3_z2_d4F_box) (by decide +kernel) (fun i => by fin_cases i <;> simp only [vec6] <;> first | exact bnd_hm_h0_w3 h1l hy1 | exact bnd_2_hm_w3 h2l' h2h' | exact bnd_eq2_w3 rfl | exact bnd_h0_s8_w3 h4l' h4h' | exact bnd_2_hm_w3 h6l' h6h'))
   · exact Kepler.Nli.RestCompact.FhbM0.q5400_m0_close y1 y2 y3 y4 y5 y6
       (le_of_not_ge hy1) h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
 

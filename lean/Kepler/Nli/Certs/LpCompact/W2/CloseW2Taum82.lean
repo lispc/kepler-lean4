@@ -34,8 +34,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 private noncomputable def F82 (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
   taum y1 y2 y3 y4 y5 y6 + (1182 / 625 : ℝ) +

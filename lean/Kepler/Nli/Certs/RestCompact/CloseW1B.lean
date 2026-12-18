@@ -33,7 +33,6 @@ open Kepler.Nli.RestCompact.CloseW0B
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
 
 /-! ## 0. Shared Arithmetic, Symmetry & Helpers -/
 

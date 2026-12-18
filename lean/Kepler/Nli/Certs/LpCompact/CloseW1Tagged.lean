@@ -27,8 +27,6 @@ open Kepler.Nli.LpCompact
 open scoped BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 0. O(1)-Lookup `FoldI` Prefix Stepping Helpers -/
 

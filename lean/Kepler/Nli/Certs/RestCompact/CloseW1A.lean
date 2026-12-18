@@ -24,7 +24,6 @@ open Kepler.Nli.RestCompact.CombinatorsW0
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
 
 private def deltaXInt (a1 a2 a3 a4 a5 a6 : Int) : Int :=
   a1 * a4 * (-a1 + a2 + a3 - a4 + a5 + a6) +
@@ -278,19 +277,21 @@ theorem v4_fermat_cascade_5_gen (cfg : RestFormulaCfg) (y1 lo4 hiw : ℝ)
     have hdel_z : ∀ z : Fin 6 → ℝ, (∀ i, loA i ≤ z i ∧ z i ≤ hi i) → 0 < deltaXY z := fun z hz => by
       have hz0 : z 0 = y1 := le_antisymm (by simpa [hi] using (hz 0).2) (by simpa [loA] using (hz 0).1)
       exact dX_box_pos_tsk (by linarith) (by linarith) fun i hi0 => by
-        have hzi := hz i; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
-        · exact absurd rfl hi0
-        all_goals simp only [loA, hi, Fin.reduceEq, ↓reduceIte] at hzi; exact ⟨by linarith, by split_ifs at hzi <;> linarith [two_hminus_hi_rat]⟩
+        have hzi := hz i; by_cases hi0' : i = 0
+        · exact absurd hi0' hi0
+        · simp only [loA, hi, ite_eq_right hi0'] at hzi
+          exact ⟨by split_ifs at hzi <;> linarith, by split_ifs at hzi <;> linarith [two_hminus_hi_rat]⟩
     have hpos_z : ∀ z : Fin 6 → ℝ, (∀ i, loA i ≤ z i ∧ z i ≤ hi i) → ∀ i, 0 < z i := fun z hz i => by
       have hzi := (hz i).1; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [loA, Fin.reduceEq, ↓reduceIte] at hzi <;> linarith
     have hlm_z : ∀ z : Fin 6 → ℝ, (∀ i, loA i ≤ z i ∧ z i ≤ hi i) → ∀ i, if cfg.lmMask i then z i ≤ 2 * h0 else 2 * h0 ≤ z i := fun z hz i => by
       have hz0 : z 0 = y1 := le_antisymm (by simpa [hi] using (hz 0).2) (by simpa [loA] using (hz 0).1)
       have hzi := (hz i).2
-      rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
-      · rwa [hz0]
-      all_goals
-        simp only [loA, hi, Fin.reduceEq, ↓reduceIte] at hzi
-        simp only [hlm_w.1, hlm_w.2.1, hlm_w.2.2.1, hlm_w.2.2.2.1, hlm_w.2.2.2.2, ↓reduceIte]
+      by_cases hi0 : i = 0
+      · subst hi0; rwa [hz0]
+      · have hi_w : cfg.lmMask i = true := by
+          fin_cases i <;> first | exact absurd rfl hi0 | exact hlm_w.1 | exact hlm_w.2.1 | exact hlm_w.2.2.1 | exact hlm_w.2.2.2.1 | exact hlm_w.2.2.2.2
+        simp only [loA, hi, ite_eq_right hi0] at hzi
+        simp only [hi_w, ↓reduceIte]
         split_ifs at hzi <;> linarith [two_hminus_lt_two_h0]
     have hcoord : ∀ {z : Fin 6 → ℝ} (hz : ∀ i, loA i ≤ z i ∧ z i ≤ hi i) (i : Fin 6), i ≠ 0 →
         if i ∈ S then loA i ≤ z i ∧ z i ≤ hiw else z i = loA i := fun hz i hi0 => by
@@ -730,7 +731,8 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
           · subst hi0; simp only [cfg, cfgTsk, vec6, Bool.false_eq_true, ↓reduceIte]
             have h0l'' : (2 * h0 : ℝ) ≤ (6627 : ℝ) / 2500 := by rw [two_h0_eq]; norm_num
             have hz0 := (hz 0).1; simp only [tBox] at hz0; norm_num at h0l'; linarith
-          · have hi_m : cfg.lmMask i = true := by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl; exact absurd rfl hi0; all_goals rfl
+          · have hi_m : cfg.lmMask i = true := by
+              fin_cases i <;> first | exact absurd rfl hi0 | rfl
             simp only [hi_m, ↓reduceIte]; exact le_trans (hz i).2 (le_trans (hhi' i hi0) (by linarith [two_h0_eq])))
       (vec6 y1 b2v b3v b4v b5v b6v)
       (tBox_mem_of_check hsub fun i => by
@@ -1011,9 +1013,7 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
         (by have := (hz 0).2; simp [vec6] at this; linarith) fun i hi => by
           have hzi := hz i; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact absurd rfl hi | (simp only [vec6] at hzi; exact ⟨by linarith, by linarith [two_hminus_hi_rat]⟩))
       (fun z hz i => by
-        have hzi := hz i; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
-        · simp only [cfg, cfgTsk, vec6, Bool.false_eq_true, ↓reduceIte] at hzi ⊢; linarith [two_h0_lt_two_hplus]
-        all_goals simp only [cfg, cfgTsk, vec6, ↓reduceIte] at hzi ⊢; linarith [two_hminus_lt_two_h0, two_h0_eq])
+        have hzi := hz i; fin_cases i <;> first | (simp only [cfg, cfgTsk, vec6, Bool.false_eq_true, ↓reduceIte] at hzi ⊢; linarith [two_h0_lt_two_hplus]) | (simp only [cfg, cfgTsk, vec6, ↓reduceIte] at hzi ⊢; linarith [two_hminus_lt_two_h0, two_h0_eq]))
       (fun _ _ _ h => by cases h) (fun _ _ _ _ _ h => False.elim h)
       (fun z hz hz3 => Or.inl (by
         have hzeq : z = vec6 y1 y2 y3 2 y5 y6 := by

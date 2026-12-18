@@ -20,8 +20,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 1200000
 
 
 theorem fin6_val (x : Fin 6 → ℝ) :

@@ -27,8 +27,6 @@ open Kepler.Nli.RestCompact.CombinatorsW0
 open Kepler.Nli.RestCompact.CloseW0B
 
 set_option autoImplicit false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 800000
 
 /-! ## 0. Zero-Overhead `decide +kernel` Box Helpers -/
 

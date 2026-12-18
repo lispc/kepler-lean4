@@ -20,8 +20,6 @@ open Kepler.Nli.RestCompact.SharedW0
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 20000
-set_option maxHeartbeats 400000
 
 private theorem v4_lmMask_perm (cfg : RestFormulaCfg)
     (hlm_v4 : cfg.lmMask 1 = true ∧ cfg.lmMask 2 = true ∧ cfg.lmMask 4 = true ∧ cfg.lmMask 5 = true)
@@ -527,11 +525,12 @@ theorem v4_fermat_cascade_5 (cfg : RestFormulaCfg) (y1 : ℝ)
     have hlm_z : ∀ z : Fin 6 → ℝ, (∀ i, lo i ≤ z i ∧ z i ≤ hi i) → ∀ i, if cfg.lmMask i then z i ≤ 2 * h0 else 2 * h0 ≤ z i := fun z hz i => by
       have hz0 : z 0 = y1 := le_antisymm (by simpa [hi] using (hz 0).2) (by simpa [lo] using (hz 0).1)
       have hzi := (hz i).2
-      rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
-      · rwa [hz0]
-      all_goals
-        simp only [hi, Fin.reduceEq, ↓reduceIte] at hzi
-        simp only [hlm_w.1, hlm_w.2.1, hlm_w.2.2.1, hlm_w.2.2.2.1, hlm_w.2.2.2.2, ↓reduceIte]
+      by_cases hi0 : i = 0
+      · subst hi0; rwa [hz0]
+      · have hi_w : cfg.lmMask i = true := by
+          fin_cases i <;> first | exact absurd rfl hi0 | exact hlm_w.1 | exact hlm_w.2.1 | exact hlm_w.2.2.1 | exact hlm_w.2.2.2.1 | exact hlm_w.2.2.2.2
+        simp only [hi, hi0, ↓reduceIte] at hzi
+        simp only [hi_w, ↓reduceIte]
         split_ifs at hzi <;> linarith [two_hminus_lt_two_h0]
     have hres := pos_of_downward_fermat_left (S := S) (a := lo) (b := hi) (G := fun _ => False)
       (restGamma4F_continuousOn cfg (S := Set.pi Set.univ fun i => Set.Icc (lo i) (hi i))

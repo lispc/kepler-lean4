@@ -30,8 +30,6 @@ open Kepler.Nli.Rqwuddu (rqwudduClosed)
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 400000
 
 /-! ## 0. Helper Lemmas & Verified `cos` Lower Bounds -/
 
@@ -80,7 +78,6 @@ private theorem cosDih_v4_inv_gt_local (thr : ℝ) (p : Fin 6 → Fin 6)
     cosDihCmpTarget thr true (permAct p z) = cosDihCmpTarget thr true z := by
   unfold cosDihCmpTarget permAct deltaX4 upsX
   rcases hp with rfl | rfl | rfl <;> simp only [cOxIdx1, cOxIdx2, cOxIdx3, vec6] <;> ring_nf
-  all_goals (try rw [mul_comm (z 0 ^ 2 * z 1 ^ 2 * 2 + _)])
 
 private theorem mk3D_dom_w2 (y1 y2 y6 : ℝ) (h1l : 2.4635 ≤ y1) (h1h : y1 ≤ 2.6508)
     (h2l : 2 ≤ y2) (h2h : y2 ≤ Real.sqrt 8) (h6l : 2 ≤ y6) (h6h : y6 ≤ Real.sqrt 8) :
@@ -265,7 +262,7 @@ private theorem pem_g3_ge208 (y1 y2 y6 : ℝ)
       (by unfold pem_g3_ge208_m1_box vec6; simp only [qrToQ_def]; norm_num)
       (fun i => by fin_cases i <;> (unfold pem_g3_ge208_m1_box vec6; simp only [qrToQ_def]) <;> norm_num)
       (fun i => by fin_cases i <;> (unfold pem_g3_ge208_m1_box vec6; simp only [qrToQ_def]) <;> norm_num)
-      (fun y hy => by have := (hy 0).2; simp only [tBox, pem_g3_ge208_m1_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [Bool.false_eq_true, ↓reduceIte]; linarith [two_h0_eq])
+      (fun y hy => by have := (hy 0).2; simp only [tBox, pem_g3_ge208_m1_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [↓reduceIte]; linarith [two_h0_eq])
       (by unfold pem_g3_ge208_m1_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (by unfold pem_g3_ge208_m1_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (vec6 y1 y2 2 2 2 y6) hx hdom
@@ -306,7 +303,7 @@ private theorem pem_g3_ge215 (y1 y2 y6 : ℝ)
       (by unfold pem_g3_ge215_m1_box vec6; simp only [qrToQ_def]; norm_num)
       (fun i => by fin_cases i <;> (unfold pem_g3_ge215_m1_box vec6; simp only [qrToQ_def]) <;> norm_num)
       (fun i => by fin_cases i <;> (unfold pem_g3_ge215_m1_box vec6; simp only [qrToQ_def]) <;> norm_num)
-      (fun y hy => by have := (hy 0).2; simp only [tBox, pem_g3_ge215_m1_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [Bool.false_eq_true, ↓reduceIte]; linarith [two_h0_eq])
+      (fun y hy => by have := (hy 0).2; simp only [tBox, pem_g3_ge215_m1_box, vec6, tQR_toQ_toR] at this; norm_num at this; simp only [↓reduceIte]; linarith [two_h0_eq])
       (by unfold pem_g3_ge215_m1_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (by unfold pem_g3_ge215_m1_box vec6; simp only [qrToQ_def]; linarith [two_h0_eq])
       (vec6 y1 y2 2 2 2 y6) hx hdom

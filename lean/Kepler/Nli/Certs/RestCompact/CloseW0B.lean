@@ -23,8 +23,6 @@ open Kepler.Nli.RestCompact.CombinatorsW0
 
 set_option autoImplicit false
 set_option Elab.async false
-set_option maxRecDepth 30000
-set_option maxHeartbeats 400000
 
 /-! ## 0. Shared Helpers & Decidable Box Checkers (`cgs = [.rad2Gt2]`) -/
 
