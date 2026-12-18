@@ -219,8 +219,6 @@ open Kepler.Nli.Engines.OxCompact
 open Kepler.Nli.Engines.OxCompact.PJet96
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 8000000
 
 def qPi : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
   ⟨⟨157079632679489661923, 49999999999999999999⟩, ⟨314159265358979323847, 99999999999999999999⟩⟩
@@ -268,7 +266,7 @@ private theorem const1_eq_sol0_div_pi : const1 = sol0 / Real.pi := by
         _ = 32 * Real.sqrt 2 := by ring
     have hconv : (-16 : ℝ) / (32 * Real.sqrt 2) = -(1 / (2 * Real.sqrt 2)) := by
       field_simp; ring
-    simp only [atn2, hbr, if_true, hconv, Real.arctan_neg, ← hθ]
+    simp only [atn2, hbr, ite_true, hconv, Real.arctan_neg, ← hθ]
   have hd222 : dihY 2 2 2 2 2 2 = Real.arccos (1 / 3) := by
     rw [hd, hsqrt2, hv, Real.arccos_eq_pi_div_two_sub_arcsin (1 / 3)]; ring
   have hsol : solY 2 2 2 2 2 2 = 3 * Real.arccos (1 / 3) - Real.pi := by
@@ -518,7 +516,7 @@ theorem pSlackOk_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ) → �
     (hv : boxValidB b.lo b.hi = true)
     (hE : JetEncl96 (boxMidR b) (boxRadR b) ff root)
     (hok : OxI.pSlackOk (wpOfBox b) root = true) :
-    ∀ x, (tBox b).mem x → 0 < ff x := fun x hx =>
+    ∀ x, (tBox b).mem x → 0 < ff x := fun _ hx =>
   PJet96.pSlackOk_pos (boxRadR_nonneg hv) (boxRadR_le_wp b) hE hok (inBox_iff_tBox_mem.mpr hx)
 
 /-! ### Helper arithmetic for `pCheckQuadCert_pos` -/
@@ -582,7 +580,7 @@ private theorem pSymE_eq_eL (root : OxI.PJet 6) (i j : Fin 6) :
 
 /-- Soundness of Evaluator 2: pure-`Int` completing-the-square `pCheckQuadCert`. -/
 theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ) → ℝ}
-    (hv : boxValidB b.lo b.hi = true)
+    (_hv : boxValidB b.lo b.hi = true)
     (hE : JetEncl96 (boxMidR b) (boxRadR b) ff root)
     (hok : pCheckQuadCert (wpOfBox b) root = true) :
     ∀ x, (tBox b).mem x → 0 < ff x := by
@@ -621,11 +619,11 @@ theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ)
       ≤ δ i * δ j * hE.h ξ i j := by
     intro i j _
     by_cases hi : (wp i).n ≤ 0
-    · simp only [if_pos hi, hδ0 i hi, zero_mul, le_refl]
-    · simp only [if_neg hi]
+    · simp only [hi, ↓reduceIte, hδ0 i hi, zero_mul, le_refl]
+    · simp only [hi, ↓reduceIte]
       by_cases hj : (wp j).n ≤ 0
-      · simp only [if_pos hj, hδ0 j hj, mul_zero, zero_mul, le_refl]
-      · simp only [if_neg hj]
+      · simp only [hj, ↓reduceIte, hδ0 j hj, mul_zero, zero_mul, le_refl]
+      · simp only [hj, ↓reduceIte]
         have hwi : (0 : ℝ) < ((wp i).n : ℝ) := by exact_mod_cast lt_of_not_ge hi
         have hwj : (0 : ℝ) < ((wp j).n : ℝ) := by exact_mod_cast lt_of_not_ge hj
         have hM : (0 : ℝ) ≤ (pIabsN (pSymE root i j) : ℝ) / (OxI.pS : ℝ) :=
@@ -699,11 +697,11 @@ theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ)
         unfold offR A
         by_cases hi : (wp i).n ≤ 0
         · simp [hi]
-        · simp only [if_neg hi, Finset.sum_mul]
+        · simp only [hi, ↓reduceIte, Finset.sum_mul]
           refine Finset.sum_congr rfl fun j _ => ?_
           by_cases hji : j = i
-          · simp [hji, A]
-          · by_cases hj : (wp j).n ≤ 0 <;> simp [hji, hj, A]
+          · simp [hji]
+          · by_cases hj : (wp j).n ≤ 0 <;> simp [hji, hj]
       have hswap : ∑ i : Fin 6, ∑ j : Fin 6, A j i = ∑ i : Fin 6, ∑ j : Fin 6, A i j :=
         Finset.sum_comm
       have hcomb : -(∑ i : Fin 6, offR i * (δ i) ^ 2) =
@@ -722,7 +720,7 @@ theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ)
       · subst hji; simp [A]
       · have hij : i ≠ j := Ne.symm hji
         have ht := hoff_term i j hij
-        simp only [if_neg hji]
+        simp only [hji, ↓reduceIte]
         have hAeq : -(1 / 2 : ℝ) * (A i j + A j i) =
             (if (wp i).n ≤ 0 then (0 : ℝ) else
               if (wp j).n ≤ 0 then (0 : ℝ) else
@@ -730,10 +728,12 @@ theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ)
                   ((((wp j).n : ℝ) / ((wp i).n : ℝ)) * (δ i) ^ 2 +
                    (((wp i).n : ℝ) / ((wp j).n : ℝ)) * (δ j) ^ 2))) := by
           unfold A
-          simp only [if_neg hji, if_neg hij, hM_comm j i]
+          simp only [hji, hij, ↓reduceIte, hM_comm j i]
           by_cases hi : (wp i).n ≤ 0
           · simp [hi]
-          · by_cases hj : (wp j).n ≤ 0 <;> simp [hi, hj] <;> ring
+          · by_cases hj : (wp j).n ≤ 0
+            · simp [hi, hj]
+            · simp [hi, hj]; ring
         rw [hAeq]; exact ht
     have hsub : ∑ i : Fin 6, ((((root.e i i).lo.n : ℝ) / (OxI.pS : ℝ)) - offR i) * (δ i) ^ 2 =
         (∑ i : Fin 6, (((root.e i i).lo.n : ℝ) / (OxI.pS : ℝ)) * (δ i) ^ 2) -
@@ -748,9 +748,9 @@ theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ)
     intro i
     unfold pQuadCostCoord
     by_cases hi : (wp i).n ≤ 0
-    · simp only [if_pos hi, Int.cast_zero, zero_div, neg_zero, hδ0 i hi, zero_mul,
+    · simp only [hi, ↓reduceIte, Int.cast_zero, zero_div, neg_zero, hδ0 i hi, zero_mul,
         show (0 : ℝ) ^ 2 = 0 by norm_num, mul_zero, add_zero, le_refl]
-    · simp only [if_neg hi]
+    · simp only [hi, ↓reduceIte]
       have hwi_pos_I : (0 : Int) < (wp i).n := lt_of_not_ge hi
       set Gi := pIabsN (root.g i)
       set offI := (List.finRange 6).foldl (fun acc j =>
@@ -776,13 +776,13 @@ theorem pCheckQuadCert_pos {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ)
           · simp [hji]
           · by_cases hj : (wp j).n ≤ 0 <;> simp [hji, hj]
         rw [hoff_eq, Int.cast_sum, Finset.sum_div]
-        unfold offR; simp only [if_neg hi]
+        unfold offR; simp only [hi, ↓reduceIte]
         refine Finset.sum_le_sum fun j _ => ?_
         by_cases hji : j = i
         · simp [hji]
         · by_cases hj : (wp j).n ≤ 0
           · simp [hji, hj]
-          · simp only [if_neg hji, if_neg hj]
+          · simp only [hji, hj, ↓reduceIte]
             have hc := div_le_pCeilDiv (pIabsN (pSymE root i j) * (wp j).n) (wp i).n hwi_pos_I
             push_cast at hc
             have hdiv := div_le_div_of_nonneg_right hc (le_of_lt hpS_pos)
@@ -1064,7 +1064,7 @@ theorem pCheckConcave_sound {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ
       intro t ht
       rw [(hφ'd t (Set.Ioo_subset_Icc_self ht)).deriv]
       have hm := (hE.hh _ (inBox_seg2 hp0 hp1 (Set.Ioo_subset_Icc_self ht)) dim dim).2
-      simp only [OxI.PJet.eL, le_refl, ↓reduceIte] at hm
+      simp only [OxI.PJet.eL, le_refl] at hm
       have h0 : ((root.e dim dim).hi.n : ℝ) / (OxI.pS : ℝ) ≤ 0 :=
         div_nonpos_of_nonpos_of_nonneg (by exact_mod_cast hok) (le_of_lt pS_pos_R)
       exact mul_nonpos_of_nonneg_of_nonpos (le_of_lt hdiff_pos)

@@ -29,8 +29,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-- Tag-7 real-number literal table matching `evalLpFun` / `lpLit7S56`. -/
 noncomputable def lpEvalLit7V2 (nd : OxI.NNode 6) : Option ((Fin 6 → ℝ) → ℝ) :=
@@ -251,12 +249,12 @@ private theorem f56_offdiag_sym_lb (box : FlatBox56) (δ : Fin 6 → ℝ)
   by_cases hji : j = i
   · subst hji; simp [A]
   · have hij : i ≠ j := Ne.symm hji
-    simp only [if_neg hji]
+    simp only [hji, ↓reduceIte]
     cases hi : box.getA i
     · simp [A, hi, hδ0 i hi]
     · cases hj : box.getA j
       · simp [A, hj, hδ0 j hj]
-      · simp only [A, if_neg hji, if_neg hij, hi, hj, Bool.and_self, ↓reduceIte]
+      · simp only [A, hji, hij, hi, hj, Bool.and_self, ↓reduceIte]
         rw [hR_sym i j]
         have hwi : (0 : ℝ) < (box.getW i : ℝ) := by exact_mod_cast hactW i hi
         have hwj : (0 : ℝ) < (box.getW j : ℝ) := by exact_mod_cast hactW j hj
@@ -311,7 +309,7 @@ theorem pCheckQuadCert56_pos {b : CBox6} {root : FlatJet6} {ff : (Fin 6 → ℝ)
     have hsub : ∑ i : Fin 6, (if box.getA i then (((root.getE i i).lo : ℝ) / (pS56 : ℝ) - offR i) * (δ i) ^ 2 else 0) =
         (∑ i : Fin 6, if box.getA i then ((root.getE i i).lo : ℝ) / (pS56 : ℝ) * (δ i) ^ 2 else 0) -
         (∑ i : Fin 6, if box.getA i then offR i * (δ i) ^ 2 else 0) := by
-      rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun i _ => by cases box.getA i <;> (simp; try ring)
+      rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun i _ => by cases box.getA i <;> simp; ring
     have hoff_eq : ∑ i : Fin 6, (if box.getA i then offR i * (δ i) ^ 2 else 0) =
         ∑ i : Fin 6, (if box.getA i then
           (∑ j : Fin 6, if j = i then (0 : ℝ) else if box.getA j then R i j * ((box.getW j : ℝ) / (box.getW i : ℝ)) else 0) * (δ i) ^ 2 else 0) := by
@@ -343,7 +341,7 @@ theorem pCheckQuadCert56_pos {b : CBox6} {root : FlatJet6} {ff : (Fin 6 → ℝ)
         · simp [hji]
         · cases hj : box.getA j
           · simp [hji]
-          · simp only [if_neg hji, ↓reduceIte, R]
+          · simp only [hji, ↓reduceIte, R]
             have hc := f56_div_le_fCeilDiv (fIabs (root.getE i j) * box.getW j) (box.getW i) hwi_pos_I
             push_cast at hc
             have hd := div_le_div_of_nonneg_right hc (le_of_lt hpS)
@@ -713,7 +711,7 @@ private theorem f56_chol_stepB (box : FlatBox56) (root : FlatJet6)
         · simp [hji]
         · cases hj : box.getA j
           · simp [hji]
-          · simp only [if_neg hji, ↓reduceIte, R_tot]
+          · simp only [hji, ↓reduceIte, R_tot]
             have hc1 := f56_div_le_fCeilDiv (cholHRad_56 root i j * box.getW j) (box.getW i) hwi_pos_I
             have hc2 := f56_div_le_fCeilDiv (rM i j * box.getW j) (box.getW i) hwi_pos_I
             push_cast at hc1 hc2
@@ -1193,7 +1191,7 @@ private theorem f56_boxPinFace_mem {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b
   intro i; unfold boxPinFace tBox
   by_cases h : i = d
   · subst h; cases toHi <;> (simp only [Function.update_self, ↓reduceIte, Bool.false_eq_true]; exact ⟨le_rfl, le_rfl⟩)
-  · simp only [if_neg h, Function.update_of_ne h]; exact hx i
+  · simp only [h, ↓reduceIte, Function.update_of_ne h]; exact hx i
 
 private theorem f56_boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true) (d : Fin 6) (toHi : Bool) :
     ∀ x, (tBox (boxPinFace b d toHi)).mem x → (tBox b).mem x := by
@@ -1206,7 +1204,7 @@ private theorem f56_boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true)
     cases toHi
     · simp only [Bool.false_eq_true, ↓reduceIte] at hxi; exact ⟨hxi.1, le_trans hxi.2 hle⟩
     · simp only [↓reduceIte] at hxi; exact ⟨le_trans hle hxi.1, hxi.2⟩
-  · simp only [if_neg h] at hxi; exact hxi
+  · simp only [h, ↓reduceIte] at hxi; exact hxi
 
 private theorem f56_symPairs_update_lo {symPairs : List (Fin 6 × Fin 6)} {x : Fin 6 → ℝ}
     (hsym : ∀ p ∈ symPairs, x p.1 ≤ x p.2) (d : Fin 6) {v : ℝ} (hv : v ≤ x d) :
@@ -1316,11 +1314,11 @@ theorem checkLpTreeFlat56_sound
         dsimp only [boxSplitLeft, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxL : (tBox (boxSplitLeft cur dim cut)).mem x := by
         intro i; unfold boxSplitLeft tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihl symPairs (boxSplitLeft cur dim cut) hsubL hchkL x hxL hsym hact
     · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
       have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := by
@@ -1328,11 +1326,11 @@ theorem checkLpTreeFlat56_sound
         dsimp only [boxSplitRight, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxR : (tBox (boxSplitRight cur dim cut)).mem x := by
         intro i; unfold boxSplitRight tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihr symPairs (boxSplitRight cur dim cut) hsubR hchkR x hxR hsym hact
   | monoPin dim toHi tags sqrts child ih =>
     intro symPairs cur hsub hchk x hx hsym hact

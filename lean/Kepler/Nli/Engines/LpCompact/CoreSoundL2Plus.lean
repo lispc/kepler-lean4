@@ -28,8 +28,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 boxValidB boxSplitLeft boxSplitRight tB
 open Kepler.Nli.Engines.OxCompact.PJet96 (JetEncl96 InBox taylor2_exact)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Elementary Integer/Real Arithmetic Helpers -/
 
@@ -189,12 +187,12 @@ private theorem l2_offdiag_sym_lb (wp : Fin 6 → OxI.PInt) (δ : Fin 6 → ℝ)
   by_cases hji : j = i
   · subst hji; simp [A]
   · have hij : i ≠ j := Ne.symm hji
-    simp only [if_neg hji]
+    simp only [hji, ↓reduceIte]
     cases hi : cholActive wp i
     · simp [A, hi, hδ0 i hi]
     · cases hj : cholActive wp j
       · simp [A, hj, hδ0 j hj]
-      · simp only [A, if_neg hji, if_neg hij, hi, hj, Bool.and_self, ↓reduceIte]
+      · simp only [A, hji, hij, hi, hj, Bool.and_self, ↓reduceIte]
         rw [hR_sym i j]
         have hwi : (0 : ℝ) < ((wp i).n : ℝ) := by
           unfold cholActive at hi; simp only [decide_eq_true_eq] at hi; exact_mod_cast hi
@@ -499,7 +497,7 @@ private theorem l2_chol_stepB (wp : Fin 6 → OxI.PInt) (root : OxI.PJet 6)
         · simp [hji]
         · cases hj : cholActive wp j
           · simp [hji]
-          · simp only [if_neg hji, ↓reduceIte, R_tot]
+          · simp only [hji, ↓reduceIte, R_tot]
             have hc1 := l2_div_le_pCeilDiv (cholHRad root i j * (wp j).n) (wp i).n hwi_pos_I
             have hc2 := l2_div_le_pCeilDiv (rM i j * (wp j).n) (wp i).n hwi_pos_I
             push_cast at hc1 hc2
@@ -737,21 +735,21 @@ private theorem guardInterval_mem (g : LpGuard) (b : CBox6) (x : Fin 6 → ℝ) 
       have hcyR : (qrToQ (g.cy i) : ℝ) = ((g.cy i).n : ℝ) / (((g.cy i).d : ℝ) + 1) := by
         simp only [qrToQ_def]; push_cast; rfl
       by_cases hp : 0 < (g.cy i).n
-      · simp only [if_pos hp]
+      · simp only [hp, ↓reduceIte]
         obtain ⟨h1, h2⟩ := ih (init.1.add ((g.cy i).mul (b.lo i)), init.2.add ((g.cy i).mul (b.hi i)))
         rw [qr_add_toR, qr_mul_toR] at h1 h2
         have hcy_pos : 0 < (qrToQ (g.cy i) : ℝ) := by
           rw [hcyR]; exact div_pos (by exact_mod_cast hp) hpos_d
         exact ⟨by nlinarith, by nlinarith⟩
-      · simp only [if_neg hp]
+      · simp only [hp, ↓reduceIte]
         by_cases hn : (g.cy i).n < 0
-        · simp only [if_pos hn]
+        · simp only [hn, ↓reduceIte]
           obtain ⟨h1, h2⟩ := ih (init.1.add ((g.cy i).mul (b.hi i)), init.2.add ((g.cy i).mul (b.lo i)))
           rw [qr_add_toR, qr_mul_toR] at h1 h2
           have hcy_neg : (qrToQ (g.cy i) : ℝ) < 0 := by
             rw [hcyR]; exact div_neg_of_neg_of_pos (by exact_mod_cast hn) hpos_d
           exact ⟨by nlinarith, by nlinarith⟩
-        · simp only [if_neg hn]
+        · simp only [hn, ↓reduceIte]
           have hz : (g.cy i).n = 0 := by omega
           have hcy0 : (qrToQ (g.cy i) : ℝ) = 0 := by rw [hcyR, hz]; simp
           obtain ⟨h1, h2⟩ := ih init
@@ -912,7 +910,7 @@ private theorem l2_boxPinFace_mem {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b)
   intro i; unfold boxPinFace tBox
   by_cases h : i = d
   · subst h; cases toHi <;> (simp only [Function.update_self, ↓reduceIte, Bool.false_eq_true]; exact ⟨le_rfl, le_rfl⟩)
-  · simp only [if_neg h, Function.update_of_ne h]; exact hx i
+  · simp only [h, ↓reduceIte, Function.update_of_ne h]; exact hx i
 
 private theorem l2_boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true) (d : Fin 6) (toHi : Bool) :
     ∀ x, (tBox (boxPinFace b d toHi)).mem x → (tBox b).mem x := by
@@ -926,7 +924,7 @@ private theorem l2_boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true) 
     cases toHi
     · simp only [Bool.false_eq_true, ↓reduceIte] at hxi; exact ⟨hxi.1, le_trans hxi.2 hle⟩
     · simp only [↓reduceIte] at hxi; exact ⟨le_trans hle hxi.1, hxi.2⟩
-  · simp only [if_neg h] at hxi; exact hxi
+  · simp only [h, ↓reduceIte] at hxi; exact hxi
 
 private theorem l2_symPairs_update_lo {symPairs : List (Fin 6 × Fin 6)} {x : Fin 6 → ℝ}
     (hsym : ∀ p ∈ symPairs, x p.1 ≤ x p.2) (d : Fin 6) {v : ℝ} (hv : v ≤ x d) :
@@ -1037,11 +1035,11 @@ theorem checkLpTreeL2Plus_sound
         dsimp only [boxSplitLeft, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxL : (tBox (boxSplitLeft cur dim cut)).mem x := by
         intro i; unfold boxSplitLeft tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihl symPairs (boxSplitLeft cur dim cut) hsubL hchkL x hxL hsym hact
     · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
       have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := by
@@ -1049,11 +1047,11 @@ theorem checkLpTreeL2Plus_sound
         dsimp only [boxSplitRight, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxR : (tBox (boxSplitRight cur dim cut)).mem x := by
         intro i; unfold boxSplitRight tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihr symPairs (boxSplitRight cur dim cut) hsubR hchkR x hxR hsym hact
   | monoPin dim toHi tags sqrts child ih =>
     intro symPairs cur hsub hchk x hx hsym hact

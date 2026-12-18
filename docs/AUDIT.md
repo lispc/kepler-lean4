@@ -1,7 +1,7 @@
 # Independent Audit & Reproducibility Dossier (`Lean + Mathlib v4.37.0`)
 
 > **Latest Attested Release**: `v2.0.0` ([`lispc/kepler-lean4`](https://github.com/lispc/kepler-lean4), commit `1d1835eda`)
-> **Current Development Checkpoint**: `ecf27ef5f` (`v2.1.0` slimming & Mathlib-idiomatic campaign in progress; cold-build telemetry below covers both attested `v2.0.0` and post-`v2.0.0` checkpoint `fa663d405`)
+> **Current Development Checkpoint**: `9eae6b16c` (`v2.1.0` slimming & Mathlib-idiomatic campaign complete across all 5 pillars; queued for `v2.1.0` 0-cache `LEAN_NUM_THREADS=6 lake build` + full-DAG replay)
 > **Toolchain**: `leanprover/lean4:v4.37.0` + pinned `mathlib@v4.37.0` (`b19a33db3379b26e9dd8e640ee93c4f0548fca0a` in `lean/lake-manifest.json`)
 
 ---
@@ -34,12 +34,12 @@ The full end-to-end formal proof of the **Kepler Conjecture** in [`lean/Kepler/F
 | **Zero Custom / Cross-Prover Axioms** | **0** (single Lean 4 prover) | `#print axioms` + `scripts/check_antipatterns.py` |
 | **Zero `unsafe` / `implemented_by` / `@[extern]`** | **0** across all tracked `lean/Kepler/**/*.lean` | `scripts/check_antipatterns.py` + `leanchecker` replay |
 | **Untrusted External Generators** | All Python / C / C++17 / GLPK emitters outside TCB | Kernel re-checks emitted certificates via `decide +kernel` / `rfl` / soundness proofs |
-| **Bare-Kernel Replay (`leanchecker`)** | **`2,848 / 2,848` PASS (`0` FAIL)** at `v2.0.0`; incremental module + root `leanchecker` PASS on every commit to `ecf27ef5f` | `scripts/run_leanchecker.py --root Kepler.Spec` (`v2.0.0`: `2h 13m 53s` on 6 workers, `13.34 CPU·h`; `leanchecker-paranoid Kepler.Spec` PASS `6.29s`) |
+| **Bare-Kernel Replay (`leanchecker`)** | **`2,848 / 2,848` PASS (`0` FAIL)** at `v2.0.0`; incremental module + root `leanchecker` PASS on every commit to `9eae6b16c` | `scripts/run_leanchecker.py --root Kepler.Spec` (`v2.0.0`: `2h 13m 53s` on 6 workers, `13.34 CPU·h`; `leanchecker-paranoid Kepler.Spec` PASS `6.29s`) |
 | **Anti-Tampering (`SafeVerify`)** | **PASS (`rc = 0`)** at `v2.0.0` (`1d1835eda`) | `GasStationManager/SafeVerify --disallow-partial` against both 4-theorem target & zero-`Kepler`-import pure-Mathlib target |
 
 ---
 
-## 2. Post-`v2.0.0` Verified Trajectory (`1d1835eda` → `fa663d405` → `ecf27ef5f`)
+## 2. Post-`v2.0.0` Verified Trajectory (`1d1835eda` → `fa663d405` → `9eae6b16c`)
 
 Since the attested `v2.0.0` release (`13.40 CPU·h`, `2,848` modules, `499,775` tracked LOC), kernel-twinning, engine convergence (`6 → 2` NLI stacks), and Mathlib modernization have cut build cost and codebase size by more than half:
 
@@ -47,7 +47,7 @@ Since the attested `v2.0.0` release (`13.40 CPU·h`, `2,848` modules, `499,775` 
 |---|---:|---:|---:|---:|---|
 | **`v2.0.0` (`1d1835eda`)** | `708` / `499,775` | `2,848` | `13.399 CPU·h` | `~2h 50m` | Full-DAG `2,848/2,848` `leanchecker` + `SafeVerify` PASS; `530.7 MiB` public `.olean`, `2.65 GiB` `.olean.private`, peak RSS `≤ 3.35 GiB` |
 | **Mid-campaign (`fa663d405`)** | — / `404,617` | `2,317` | **`5.372 CPU·h`** (`4.977h user`) | **`1h 32m 09s`** | `Nli 2.810h` (`52.3%`), `Text 0.986h` (`18.4%`), `Graphs 0.914h` (`17.0%`), `LP 0.649h` (`12.1%`), `Geom+Apex 0.012h` (`0.3%`); 4/4 `Kepler.Spec` axioms PASS |
-| **Current (`ecf27ef5f`)** | **`708` / `382,865`** | **`1,656`** | *Queued for `v2.1.0` cold build* | — | Adds `Stage M3a`, `Stage M4-Direct` (`Text/` complete), `Dir 2 Batch B`, `Dir 6b` (`-36` modules, `-13,032` LOC), `Stage M4-NliCertsA/B/C` (`126` files, `-1,384` LOC), `Stage M4-PostDir6b` (`16` files, `-64` LOC, `213 → 0` warns, `23/23` Std3 axioms, `19/19` `leanchecker`); `1,022/1,022` shards SHA-256 PASS |
+| **Current (`9eae6b16c`)** | **`708` / `382,892`** | **`1,656`** | *Launching `v2.1.0` cold `lake build`* | — | Adds `Stage M4-PostDir6b` (`16` files) & `Stage M4-NliEng2` (`22` files, `0` warnings/`HB`/`RD`/`all_goals`, `26/26` axioms & `leanchecker`, peak RSS `2.81 → 2.42 GiB`); **all 5 pillars complete**, `check_antipatterns` `all_goals` baseline `0` |
 
 ---
 
@@ -73,7 +73,7 @@ Since the attested `v2.0.0` release (`13.40 CPU·h`, `2,848` modules, `499,775` 
 
 ### Prerequisites
 - [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0` from `lean/lean-toolchain`)
-- Python `>= 3.11` (stdlib only), C/C++17 compiler, and **GLPK** (`brew install glpk` / `apt install libglpk-dev`)
+- Python `>= 3.12` (stdlib only), C/C++17 compiler, and **GLPK** (`brew install glpk` / `apt install libglpk-dev`)
 - Recommended hardware: `>= 16 GiB` RAM, ~20 GiB free disk (including Mathlib cache)
 
 ### Verification Commands
@@ -91,8 +91,10 @@ python3 scripts/check_codegen.py
 python3 scripts/check_acceptance_targets.py
 python3 scripts/check_antipatterns.py
 
-# 4. Bounded-RAM DAG build + Standard-Three axiom audit (do NOT run raw `lake build`)
-python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms --log-tsv verify_build.tsv
+# 4. Standard Lake build (`defaultTargets = ["KeplerSpec"]`) + `#print axioms` audit
+(cd lean && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
+# (Optional RAM-bounded DAG build with per-module TSV telemetry:)
+# python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms --log-tsv verify_build.tsv
 
 # 5. Independent bare-kernel replay across 100% of Kepler.Spec modules
 python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22 --resume --state-file /tmp/lc_final.json
@@ -100,7 +102,7 @@ python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-
 
 ---
 
-## 5. Active Certificate Seed Inventory (`ecf27ef5f`, `1,022 / 1,022` SHA-256)
+## 5. Active Certificate Seed Inventory (`9eae6b16c`, `1,022 / 1,022` SHA-256)
 
 All `1,022` active manifest entries across `24` certificate families are regenerated offline from `42.7 MiB` of deduplicated in-git seeds under `codegen/` and verified bit-for-bit by `scripts/materialize_certs.py --all --verify` (exact per-family manifests listed in [`codegen/REGISTRY.tsv`](../codegen/REGISTRY.tsv)).
 
@@ -108,6 +110,6 @@ All `1,022` active manifest entries across `24` certificate families are regener
 
 ## 6. Independent Multi-Kernel Notes (`v4.37.0`)
 
-- **`leanchecker` & `leanchecker-paranoid` (C++, bundled in `v4.37.0`)**: Full-DAG replay verified at `v2.0.0` (`2,848/2,848` PASS) and incrementally on every subsequent commit (`Kepler.Spec` checked cleanly through `ecf27ef5f`).
+- **`leanchecker` & `leanchecker-paranoid` (C++, bundled in `v4.37.0`)**: Full-DAG replay verified at `v2.0.0` (`2,848/2,848` PASS) and incrementally on every subsequent commit (`Kepler.Spec` checked cleanly through `9eae6b16c`).
 - **`SafeVerify` (`GasStationManager/SafeVerify`, `--disallow-partial`)**: Passed against both the 4-theorem `Kepler.Spec` surface and a zero-`Kepler`-import pure-Mathlib target (`v2.0.0`).
 - **`lean4lean` (`digama0/lean4lean`)**: Upstream currently targets `v4.36.0` (bundled `v4.37.0` binary reports `incompatible header` on `v4.37.0` `.olean`s); `scripts/run_leanchecker.py --checker-bin <path>` is ready once upstream bumps to `v4.37.0`.

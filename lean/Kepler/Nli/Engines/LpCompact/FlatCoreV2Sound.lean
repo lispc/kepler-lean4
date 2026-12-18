@@ -81,8 +81,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-! ## 1. Accessors & `SBoxOk` -/
 
@@ -318,21 +316,21 @@ private theorem row_nat_eq (w : SBoxW) (e : SHess6) :
     (∀ r4, e.r4 = some r4 → row4Sum w e r4 = natCeilShift56 (∑ k : Fin 6, wAbs (w.get k) (e.get 4 k))) ∧
     (∀ r5, e.r5 = some r5 → row5Sum w r5 = natCeilShift56 (∑ k : Fin 6, wAbs (w.get k) (e.get 5 k))) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold row0Sum; congr 1
+  · unfold row0Sum
     rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get]
-    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs] <;> omega
-  · unfold row1Sum; congr 1
+    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs]
+  · unfold row1Sum
     rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get]
-    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs] <;> omega
-  · unfold row2Sum; congr 1
+    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs]
+  · unfold row2Sum
     rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get]
-    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs] <;> omega
-  · intro r3 hr3; unfold row3Sum; congr 1
+    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs]
+  · intro r3 hr3; unfold row3Sum
     rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get, hr3, Option.getD_some]
-    cases e.r4 <;> cases e.r5 <;> simp [sRow4Zero, sRow5Zero, wAbs] <;> omega
-  · intro r4 hr4; unfold row4Sum; congr 1
+    cases e.r4 <;> cases e.r5 <;> simp [sRow4Zero, sRow5Zero, wAbs]
+  · intro r4 hr4; unfold row4Sum
     rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get, hr4, Option.getD_some]
-    cases e.r5 <;> simp [sRow5Zero, wAbs] <;> omega
+    cases e.r5 <;> simp [sRow5Zero, wAbs]
   · intro r5 hr5; unfold row5Sum; congr 1
     rw [Fin.sum_univ_six]; simp [SBoxW.get, SHess6.get, hr5, Option.getD_some]
 
@@ -356,9 +354,9 @@ theorem sPB56_mem {box : SBox56} {b : CBox6} (hb : SBoxOk box b)
       obtain ⟨ha3, ha4, ha5⟩ := h.hess_rows v g e rfl
       have hgi := h.g_mem i hi
       fin_cases i
-      · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢; rw [if_pos hi, hr0]; exact siMem_inflate hgi hrb
-      · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢; rw [if_pos hi, hr1]; exact siMem_inflate hgi hrb
-      · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢; rw [if_pos hi, hr2]; exact siMem_inflate hgi hrb
+      · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢; simp only [hi, ↓reduceIte, hr0]; exact siMem_inflate hgi hrb
+      · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢; simp only [hi, ↓reduceIte, hr1]; exact siMem_inflate hgi hrb
+      · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢; simp only [hi, ↓reduceIte, hr2]; exact siMem_inflate hgi hrb
       · simp only [sPB56Spec, SVec6.get, SBoxA.get] at hi ⊢
         obtain ⟨r3, h3⟩ := Option.isSome_iff_exists.mp (ha3 hi)
         rw [h3]; dsimp only; rw [hr3 r3 h3]; exact siMem_inflate hgi hrb
@@ -467,7 +465,7 @@ private theorem hessErr56_bound {box : SBox56} {b : CBox6} (hb : SBoxOk box b)
         (∑ i : Fin 6, (rowNat i : ℝ)) / (2 * (pSNat56 : ℝ) * (pSNat56 : ℝ)) := by ring
     linarith
   have htot_eq : hessErr56 box e = natCeilShift57 (∑ i : Fin 6, rowNat i) := by
-    unfold hessErr56; congr 1
+    unfold hessErr56
     rw [Fin.sum_univ_six]; rfl
   rw [htot_eq]
   have hce := div_le_div_of_nonneg_right (nat_div_le_ceilShift57 (∑ i : Fin 6, rowNat i)) (le_of_lt hpS)
@@ -720,7 +718,7 @@ theorem sActiveEncl_coord {box : SBox56} {b : CBox6} (hb : SBoxOk box b)
     refine ⟨fun _ _ => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k).contDiff.contDiffAt, hb.c_mem k, ?_, ?_, ?_, ?_, ?_⟩
     · intro i hi
       rw [hp1 i]; have hik : i ≠ k := fun h => by rw [h, ha] at hi; cases hi
-      rw [if_neg hik]; exact siMem_zero
+      simp only [hik, ↓reduceIte]; exact siMem_zero
     · intro i j _ _ ξ _; rw [hp2 j i]; exact siMem_zero
     · intro _ _ x hx; have := sBoxOk_inactive_delta_zero hb hx ha; linarith
     · intro _ _ h; cases h
@@ -1074,21 +1072,21 @@ private theorem sSqrFullH_r3 (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6) (h3
     ((sSqrFullH a VA PA e).r3.getD sRow3Zero) =
       ⟨sSqE56 VA (e.r3.getD sRow3Zero).e30 PA.p3 PA.p0, sSqE56 VA (e.r3.getD sRow3Zero).e31 PA.p3 PA.p1,
        sSqE56 VA (e.r3.getD sRow3Zero).e32 PA.p3 PA.p2, sSqE56 VA (e.r3.getD sRow3Zero).e33 PA.p3 PA.p3⟩ := by
-  unfold sSqrFullH; dsimp only; rw [if_pos h3]; cases e.r3 <;> simp [sRow3Zero, sSqE56_zero]
+  unfold sSqrFullH; dsimp only; simp only [h3, ↓reduceIte]; cases e.r3 <;> simp [sRow3Zero, sSqE56_zero]
 
 private theorem sSqrFullH_r4 (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6) (h4 : a.a4 = true) :
     ((sSqrFullH a VA PA e).r4.getD sRow4Zero) =
       ⟨sSqE56 VA (e.r4.getD sRow4Zero).e40 PA.p4 PA.p0, sSqE56 VA (e.r4.getD sRow4Zero).e41 PA.p4 PA.p1,
        sSqE56 VA (e.r4.getD sRow4Zero).e42 PA.p4 PA.p2, sSqE56 VA (e.r4.getD sRow4Zero).e43 PA.p4 PA.p3,
        sSqE56 VA (e.r4.getD sRow4Zero).e44 PA.p4 PA.p4⟩ := by
-  unfold sSqrFullH; dsimp only; rw [if_pos h4]; cases e.r4 <;> simp [sRow4Zero, sSqE56_zero]
+  unfold sSqrFullH; dsimp only; simp only [h4, ↓reduceIte]; cases e.r4 <;> simp [sRow4Zero, sSqE56_zero]
 
 private theorem sSqrFullH_r5 (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6) (h5 : a.a5 = true) :
     ((sSqrFullH a VA PA e).r5.getD sRow5Zero) =
       ⟨sSqE56 VA (e.r5.getD sRow5Zero).e50 PA.p5 PA.p0, sSqE56 VA (e.r5.getD sRow5Zero).e51 PA.p5 PA.p1,
        sSqE56 VA (e.r5.getD sRow5Zero).e52 PA.p5 PA.p2, sSqE56 VA (e.r5.getD sRow5Zero).e53 PA.p5 PA.p3,
        sSqE56 VA (e.r5.getD sRow5Zero).e54 PA.p5 PA.p4, sSqE56 VA (e.r5.getD sRow5Zero).e55 PA.p5 PA.p5⟩ := by
-  unfold sSqrFullH; dsimp only; rw [if_pos h5]; cases e.r5 <;> simp [sRow5Zero, sSqE56_zero]
+  unfold sSqrFullH; dsimp only; simp only [h5, ↓reduceIte]; cases e.r5 <;> simp [sRow5Zero, sSqE56_zero]
 
 private theorem sSqrFullH_get (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6)
     (_hr : (a.a3 = true → e.r3.isSome = true) ∧ (a.a4 = true → e.r4.isSome = true) ∧ (a.a5 = true → e.r5.isSome = true))
@@ -1579,7 +1577,7 @@ private theorem idxGetG_cons_v2 {α : Type} {x : α} {pre : List α} {i : Nat} (
   by_cases heq : i = pre.length
   · subst heq; simp [nthOptG]
   · have hsub : pre.length - i = (pre.length - 1 - i) + 1 := by omega
-    rw [if_neg heq, hsub]; rfl
+    simp only [heq, ↓reduceIte]; rw [hsub]; rfl
 
 theorem sRule56_sound {invPosOnly : Bool}
     {lit7 : NNode 6 → Option SJet56} {evalLit7 : NNode 6 → Option ((Fin 6 → ℝ) → ℝ)}
@@ -1616,7 +1614,7 @@ theorem sRule56_sound {invPosOnly : Bool}
       injection hR with hR'; subst hR'; injection hF with hF'; subst hF'
       exact sActiveEncl_const (qrToQ p0 : ℝ) (siMem_packQR56 p0)
   | 1 =>
-      simp only [sRule56] at hR; simp only [evalV2Fun] at hF
+      simp only at hR; simp only at hF
       split at hF
       · rename_i hlt; injection hF with hF'; subst hF'
         exact sActiveEncl_coord hb ⟨a, hlt⟩ hR
@@ -1648,7 +1646,7 @@ theorem sRule56_sound {invPosOnly : Bool}
           simp only [hfa, hfb, Option.some.injEq] at hF; subst hF
           exact sActiveEncl_sub hb hAE hBE
   | 4 =>
-      simp only [sRule56] at hR; simp only [evalV2Fun] at hF
+      simp only at hR; simp only at hF
       simp only [pKidsOK, Bool.and_eq_true, decide_eq_true_eq] at hkids
       split at hR
       · rename_i heq
@@ -1750,8 +1748,8 @@ theorem sFuseNodes56_sound {invPosOnly : Bool}
                 rw [Tree4.get_setAux 7 pre prevF.length i R (by omega)] at hAi
                 rw [idxGetG_cons_v2 (by omega)] at hfi
                 by_cases heq : i = prevF.length
-                · simp only [if_pos heq, Option.some.injEq] at hAi hfi; subst hAi; subst hfi; exact hRE
-                · simp only [if_neg heq] at hAi hfi; exact hpre i A fa (by omega) hAi hfi
+                · simp only [heq, ↓reduceIte, Option.some.injEq] at hAi hfi; subst hAi; subst hfi; exact hRE
+                · simp only [heq, ↓reduceIte] at hAi hfi; exact hpre i A fa (by omega) hAi hfi
               have hlast' : ∀ (A : SJet56) (fa : (Fin 6 → ℝ) → ℝ) (restF : List ((Fin 6 → ℝ) → ℝ)),
                   some R = some A → fr :: prevF = fa :: restF → SActiveEncl box b fa A := by
                 intro A fa _ h1 h2; injection h1 with h1'; injection h2 with h2' _; subst h1'; subst h2'; exact hRE
@@ -1790,7 +1788,7 @@ private theorem foldV2_idxGetG_preserve (evalLit7 : NNode 6 → Option ((Fin 6 �
       | some f =>
         simp only [hf] at h
         rw [foldV2_idxGetG_preserve evalLit7 rest (f :: prevF) outF h i (by simp; omega)]
-        rw [idxGetG_cons_v2 (le_of_lt hi), if_neg (ne_of_lt hi)]
+        rw [idxGetG_cons_v2 (le_of_lt hi), ite_eq_right (ne_of_lt hi)]
 
 /-- When `invPosOnly = true`, every `op = 5` (`inv`) node in a successful `sFuseNodes56` run has
 strictly positive argument across ALL points of `b`! -/
@@ -1827,7 +1825,7 @@ theorem sFuseNodes56_invPos
               simp only [pKidsOK, decide_eq_true_eq] at hok
               have ha_lt : a < prevF.length := hok.2
               have hpres := foldV2_idxGetG_preserve evalLit7 rest (fr :: prevF) outF houtF a (by simp; omega)
-              rw [hpres, idxGetG_cons_v2 (le_of_lt ha_lt), if_neg (ne_of_lt ha_lt)] at hf
+              rw [hpres, idxGetG_cons_v2 (le_of_lt ha_lt), ite_eq_right (ne_of_lt ha_lt)] at hf
               simp only [sRule56] at hR
               cases hA : pre.get a with
               | none => simp [hA] at hR
@@ -1845,8 +1843,8 @@ theorem sFuseNodes56_invPos
                   rw [Tree4.get_setAux 7 pre prevF.length i R (by omega)] at hAi
                   rw [idxGetG_cons_v2 (by omega)] at hfi
                   by_cases heq : i = prevF.length
-                  · simp only [if_pos heq, Option.some.injEq] at hAi hfi; subst hAi; subst hfi; exact hRE
-                  · simp only [if_neg heq] at hAi hfi; exact hpre i A fa (by omega) hAi hfi
+                  · simp only [heq, ↓reduceIte, Option.some.injEq] at hAi hfi; subst hAi; subst hfi; exact hRE
+                  · simp only [heq, ↓reduceIte] at hAi hfi; exact hpre i A fa (by omega) hAi hfi
                 exact sFuseNodes56_invPos hb hlit7 (nd2 :: rest2) (pre.setAux 8 prevF.length R) (some R)
                   (fr :: prevF) root outF hpre' (by simpa [List.length_cons] using hout) houtF
                   m hmem_rest hop f hf x hx
@@ -1874,7 +1872,7 @@ theorem sEvalRoot56_prefix_sqrt_pos {invPosOnly : Bool}
     (hlit7 : ∀ nd R fr, lit7 nd = some R → evalLit7 nd = some fr → SActiveEncl box b fr R)
     {pref tail : List (NNode 6)} {nd : NNode 6} {root : SJet56}
     {acc : List ((Fin 6 → ℝ) → ℝ)} {fa : (Fin 6 → ℝ) → ℝ}
-    (hop : nd.op = 6) (hpref_ne : pref ≠ [])
+    (hop : nd.op = 6) (_hpref_ne : pref ≠ [])
     (hfold : foldV2 evalLit7 pref [] = some acc)
     (hidx : idxGetG acc nd.a = some fa)
     (heval : sEvalRoot56 invPosOnly lit7 box (pref ++ nd :: tail) = some root) :
@@ -1918,8 +1916,8 @@ theorem sEvalRoot56_prefix_sqrt_pos {invPosOnly : Bool}
               rw [Tree4.get_setAux 7 pre prevF.length i R (by omega)] at hAi
               rw [idxGetG_cons_v2 (by omega)] at hfi
               by_cases heq : i = prevF.length
-              · simp only [if_pos heq, Option.some.injEq] at hAi hfi; subst hAi; subst hfi; exact hRE
-              · simp only [if_neg heq] at hAi hfi; exact hpre i A fa0 (by omega) hAi hfi
+              · simp only [heq, ↓reduceIte, Option.some.injEq] at hAi hfi; subst hAi; subst hfi; exact hRE
+              · simp only [heq, ↓reduceIte] at hAi hfi; exact hpre i A fa0 (by omega) hAi hfi
             cases rs with
             | nil =>
               exact ih (pre.setAux 8 prevF.length R) (some R) (fr :: prevF) outF nd0 tail0 root0 hpre' hf

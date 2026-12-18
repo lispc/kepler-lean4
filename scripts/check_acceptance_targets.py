@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""验收 target 静态自检（P0-1，eng-acceptance-gate-w1，2026-11-23 用户明批）。
+"""验收 target 静态自检（`Lean + Mathlib v4.37.0`）。
 
 零编译、零 lake、只读。断言：
-1. `lean/lakefile.toml` 存在一个 `[[lean_lib]]`，其 `roots` 含 `"Kepler.Final"`
-   （即命名验收 target `KeplerAcceptance`）；
-2. `defaultTargets` 是 4.36 的 Text-only 入口 `["KeplerText"]`
-   （2026-11-27 用户裁决：默认只编 Text，其余为 legacy；验收 root 仍不进默认）；
-3. `lean/Kepler/Final.lean` 存在且含根定理探针
-   `#print axioms ... the_kepler_conjecture_e2e`（唯一验收语言，AGENTS §1/§5）；
-4. 验收文档三处注明验收 root：`AGENTS.md` §5、`docs/tools.md` §4、`Makefile`；
-5. 遗留入口隔离（P0-2）：`Makefile` 的 build/check/reprove 是闸门（exit 1），
-   `*.legacy-unsafe` 仅考古；`.github/workflows/ci.yml` 无 `lake build` 且只在
-   `workflow_dispatch` 触发；`lean/scripts/AxiomAudit.lean` 含根面探针；
-6. import 图（纯静态）：报告 `Kepler.Final` 的 import 闭包规模，并断言它不在
-   defaultTargets 闭包内（这正是 P0-1 的问题证据：default build 成功 ≠ 验收）。
-
-退出码：0 = 全部断言通过；1 = 任一失败。CI 静态闸直接调用本脚本。
+1. `lean/lakefile.toml` 存在 `KeplerAcceptance`（`roots = ["Kepler.Final"]`）、
+   `KeplerSpec`（`roots = ["Kepler.Spec"]`）、`KeplerText`（`roots = ["Kepler.Text.Capstone"]`），
+   且 `defaultTargets = ["KeplerSpec"]`（默认 `lake build` 即编全证）；
+2. `lean/Kepler/Final.lean` 与 `lean/scripts/AxiomAudit.lean` 含根定理探针
+   `#print axioms ... the_kepler_conjecture_e2e`；
+3. `AGENTS.md` §5、`docs/tools.md` §4、`Makefile` 均注明验收 root `Kepler.Final` / `KeplerAcceptance`；
+4. `Makefile` 不含 `rm -rf`、不含危险全树 `lake build Kepler`；`.github/workflows/ci.yml` 无 `lake build`
+   且只在 `workflow_dispatch` 触发；
+5. import 图（纯静态）：`Kepler.Final`（1,655）与 `Kepler.Spec`（1,656）闭包完整、`Kepler.Final ∈ Kepler.Spec`、
+   零 legacy 顶层模块。
 """
 from __future__ import annotations
 
@@ -68,8 +64,8 @@ def main() -> int:
     check("lakefile 存在 roots 含 Kepler.Final 的 lean_lib（KeplerAcceptance）",
           bool(acc), "; ".join(lib.get("name", "?") for lib in acc) or "无")
     default_targets = lf.get("defaultTargets")
-    check("defaultTargets == [\"KeplerText\"]（4.36 Text-only 默认）",
-          default_targets == ["KeplerText"],
+    check("defaultTargets == [\"KeplerSpec\"]（默认 lake build 覆盖全证）",
+          default_targets == ["KeplerSpec"],
           f"当前 = {default_targets}")
     text_lib = [lib for lib in libs
                 if lib.get("name") == "KeplerText"
@@ -113,34 +109,15 @@ def main() -> int:
     check("Makefile 注明验收 root = Kepler.Final",
           "Kepler.Final" in makefile and "KeplerAcceptance" in makefile)
 
-    # ---- 5 遗留入口隔离（P0-2） ----
-    # 2026-11-28 refactor-a3：拆除全树误触扳机后的强化断言。
-    # (a) build/check/reprove 仍是闸门（exit 1）；
-    # (b) Makefile 不再含任何 rm -rf（旧 reprove 配方会清空 .lake/build，已删除）；
-    # (c) legacy-unsafe 目标只允许 defaultTargets（KeplerText）语义，唯一裸
-    #     `lake build` 必须伴随「不是 legacy 全树」警告。
-    gate = re.search(r"^build check reprove:.*?(?=^\S)", makefile, re.M | re.S)
-    check("Makefile build/check/reprove 为闸门（exit 1）",
-          gate is not None and "exit 1" in gate.group(0))
-    check("Makefile 保留 legacy-unsafe 考古入口且含「禁止全树构建」",
-          "legacy-unsafe" in makefile and "禁止全树构建" in makefile)
-    check("Makefile 不再含 rm -rf（禁止清空 .lake/build）",
+    # ---- 5 构建入口安全检查 ----
+    check("Makefile 不含 rm -rf（禁止清空 .lake/build）",
           re.search(r"rm\s+-rf", makefile) is None)
-    check("Makefile 已删除 reprove-legacy-unsafe 目标",
-          "reprove-legacy-unsafe" not in makefile)
-    build_legacy = re.search(r"^build-legacy-unsafe:.*?(?=^\S)",
-                             makefile, re.M | re.S)
-    check("build-legacy-unsafe 明示只构建 defaultTargets（非 legacy 全树）",
-          build_legacy is not None
-          and "defaultTargets" in build_legacy.group(0)
-          and "不是 legacy 全树" in build_legacy.group(0))
     recipe_builds = [ln.strip() for ln in makefile.splitlines()
                      if "lake build" in ln
                      and not ln.lstrip().startswith(("#", "@echo"))]
-    check("Makefile 仅允许一条裸 lake build（legacy-unsafe 的 defaultTargets 语义）",
-          recipe_builds == ["cd lean && lake build"], f"当前 = {recipe_builds}")
-    check("Makefile 无显式 lake build <target>（不得点名 legacy/验收 lib）",
-          re.search(r"lake\s+build\s+\S", "\n".join(recipe_builds)) is None)
+    check("Makefile 无显式 lake build Kepler 全树 glob 构建",
+          all(re.search(r"lake\s+build\s+Kepler\b", ln) is None for ln in recipe_builds),
+          f"当前 = {recipe_builds}")
     ci_path = os.path.join(repo, ".github", "workflows", "ci.yml")
     ci = read(ci_path)
     check("ci.yml 不再包含 lake build", "lake build" not in ci)
@@ -204,13 +181,16 @@ def main() -> int:
     check("Kepler.Final 闭包零顶层裸模块（0 legacy root）",
           not bare_legacy_in_final,
           f"bare = {bare_legacy_in_final}")
-    default_cone, default_missing = (
+    check("Kepler.Final 在 defaultTargets（KeplerSpec）闭包内",
+          final_mod in spec_cone,
+          f"Spec closure = {len(spec_cone)}, Final closure = {len(cone)}")
+    text_cone, text_missing = (
         closure_with_missing("Kepler.Text.Capstone")
         if "Kepler.Text.Capstone" in mods else (set(), [])
     )
-    check("Kepler.Final 不在 defaultTargets（KeplerText/Kepler.Text.Capstone）闭包内 —— default build ≠ 验收",
-          final_mod not in default_cone and len(default_cone) > 0 and not default_missing,
-          f"default closure = {len(default_cone)}, Final closure = {len(cone)}")
+    check("KeplerText（Kepler.Text.Capstone）是纯净 Text 子集且不含 Kepler.Final",
+          final_mod not in text_cone and len(text_cone) > 0 and not text_missing,
+          f"Text closure = {len(text_cone)}, Final closure = {len(cone)}")
 
     rc = 1 if FAILS else 0
     print(f"CHECK {'FAIL' if FAILS else 'PASS'}（{len(FAILS)} 条 FAIL）")

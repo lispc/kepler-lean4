@@ -27,8 +27,6 @@ open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 qrRad boxValidB)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 400000
 
 /-! ## 1. `SN` / `SI` Semantics & Pure `Nat`/`Int` Homomorphisms -/
 

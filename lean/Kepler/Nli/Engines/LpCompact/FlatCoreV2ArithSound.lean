@@ -41,8 +41,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-! ## 1. Elementary `Nat` / `Int` / `ℝ` Fixed-Point Lemmas (`2^56`) -/
 
@@ -163,12 +161,12 @@ theorem qrMid_toQ_v2 (a b : QR) :
   rcases a with ⟨an, ad⟩; rcases b with ⟨bn, bd⟩
   unfold qrMid qrToQ; dsimp only
   by_cases hd : (ad == bd) = true
-  · rw [if_pos hd]
+  · simp only [hd, ↓reduceIte]
     have hdeq : ad = bd := by simpa using hd
     subst hdeq
     have hne : (ad : ℚ) + 1 ≠ 0 := by positivity
     push_cast; field_simp [hne]; ring
-  · rw [if_neg hd]
+  · simp only [hd, Bool.false_eq_true, ↓reduceIte]
     unfold QR.add QR.mul OxI.dHalf; dsimp only
     have hda : (ad : ℚ) + 1 ≠ 0 := by positivity
     have hdb : (bd : ℚ) + 1 ≠ 0 := by positivity
@@ -186,12 +184,12 @@ theorem qrRad_toQ_v2 (a b : QR) :
   rcases a with ⟨an, ad⟩; rcases b with ⟨bn, bd⟩
   unfold qrRad qrToQ; dsimp only
   by_cases hd : (ad == bd) = true
-  · rw [if_pos hd]
+  · simp only [hd, ↓reduceIte]
     have hdeq : ad = bd := by simpa using hd
     subst hdeq
     have hne : (ad : ℚ) + 1 ≠ 0 := by positivity
     push_cast; field_simp [hne]; ring
-  · rw [if_neg hd]
+  · simp only [hd, Bool.false_eq_true, ↓reduceIte]
     unfold QR.sub QR.mul OxI.dHalf; dsimp only
     have hda : (ad : ℚ) + 1 ≠ 0 := by positivity
     have hdb : (bd : ℚ) + 1 ≠ 0 := by positivity
@@ -820,7 +818,7 @@ theorem siMem_inv56 {I U : SI} {v : ℝ} (hok : siInv56 I = some U) (hv : siMem 
   cases I with
   | pos l h =>
       have hpos : siInvPos56 (.pos l h) = some U := by
-        cases l <;> cases h <;> simpa [siInv56, siInvPos56] using hok
+        cases l <;> cases h <;> simp_all [siInv56, siInvPos56]
       obtain ⟨hp, hm⟩ := siMem_invPos56 hpos hv
       exact ⟨ne_of_gt hp, hm⟩
   | neg l h =>
@@ -1699,8 +1697,9 @@ private theorem tree4_setAux_node_succ {α : Type} (fuel i' : Nat) (v : Option �
 private theorem ite_congr_iff {α : Type} {p q : Prop} [Decidable p] [Decidable q] (h : p ↔ q) (a b : α) :
     (if p then a else b) = (if q then a else b) := by
   by_cases hp : p
-  · rw [if_pos hp, if_pos (h.mp hp)]
-  · rw [if_neg hp, if_neg (fun hq => hp (h.mpr hq))]
+  · simp only [hp, h.mp hp, ↓reduceIte]
+  · have hq : ¬q := fun hq => hp (h.mpr hq)
+    simp only [hp, hq, ↓reduceIte]
 
 theorem Tree4.get_setAux {α : Type} :
     ∀ (fuel : Nat) (t : Tree4 α) (i j : Nat) (x : α),
@@ -1714,7 +1713,7 @@ theorem Tree4.get_setAux {α : Type} :
           cases j with
           | zero => rfl
           | succ j' =>
-              rw [if_neg (Nat.succ_ne_zero j')]
+              simp only [Nat.succ_ne_zero, ↓reduceIte]
               change (Tree4.node (some x) .empty .empty .empty .empty).get (j' + 1) = none
               rw [tree4_get_node_succ]
               match Nat.land (j' + 1) 3 with
@@ -1722,7 +1721,7 @@ theorem Tree4.get_setAux {α : Type} :
       | node val c0 c1 c2 c3 =>
           cases j with
           | zero => rfl
-          | succ j' => rw [if_neg (Nat.succ_ne_zero j')]; rfl
+          | succ j' => simp only [Nat.succ_ne_zero, ↓reduceIte]; rfl
   | fuel + 1, t, i, j, x, hi => by
       have hi_div : i / 4 < 4 ^ fuel := by
         rw [Nat.pow_succ] at hi; exact Nat.div_lt_of_lt_mul (by omega)
@@ -1733,7 +1732,7 @@ theorem Tree4.get_setAux {α : Type} :
               cases j with
               | zero => rfl
               | succ j' =>
-                  rw [if_neg (Nat.succ_ne_zero j')]
+                  simp only [Nat.succ_ne_zero, ↓reduceIte]
                   change (Tree4.node (some x) .empty .empty .empty .empty).get (j' + 1) = none
                   rw [tree4_get_node_succ]
                   match Nat.land (j' + 1) 3 with
@@ -1743,7 +1742,7 @@ theorem Tree4.get_setAux {α : Type} :
               have hmod : Nat.land (i' + 1) 3 < 4 := by rw [nat_land_3_eq]; exact Nat.mod_lt _ (by decide)
               cases j with
               | zero =>
-                  rw [if_neg (Nat.zero_ne_add_one i'), tree4_setAux_empty_succ]
+                  simp only [Nat.zero_ne_add_one, ↓reduceIte, tree4_setAux_empty_succ]
                   match Nat.land (i' + 1) 3 with
                   | 0 | 1 | 2 | _ + 3 => rfl
               | succ j' =>
@@ -1757,47 +1756,26 @@ theorem Tree4.get_setAux {α : Type} :
                     intro heq; rw [nat_land_3_eq] at heq; rw [nat_shiftRight_2_eq, nat_shiftRight_2_eq]; omega
                   have hne : ri ≠ Nat.land (j' + 1) 3 → j' + 1 ≠ i' + 1 := by
                     intro hneq heq; rw [heq, hri] at hneq; exact hneq rfl
-                  rcases (show ri = 0 ∨ ri = 1 ∨ ri = 2 ∨ ri = 3 by omega) with rfl | rfl | rfl | rfl
+                  rcases (show ri = 0 ∨ ri = 1 ∨ ri = 2 ∨ ri = 3 by omega) with rfl | rfl | rfl | rfl <;>
                   · simp only; rw [tree4_get_node_succ]
                     generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [ih]; exact ite_congr_iff (hiff hrj.symm) _ _
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                  · simp only; rw [tree4_get_node_succ]
-                    generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [ih]; exact ite_congr_iff (hiff hrj.symm) _ _
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                  · simp only; rw [tree4_get_node_succ]
-                    generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [ih]; exact ite_congr_iff (hiff hrj.symm) _ _
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                  · simp only; rw [tree4_get_node_succ]
-                    generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]; rfl
-                    · simp only; rw [ih]; exact ite_congr_iff (hiff hrj.symm) _ _
+                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl <;>
+                    ( simp only
+                      first
+                      | (rw [ih]; exact ite_congr_iff (hiff hrj.symm) _ _)
+                      | (simp only [hne (by rw [hrj]; omega), ↓reduceIte]; rfl) )
       | node val c0 c1 c2 c3 =>
           cases i with
           | zero =>
               cases j with
               | zero => rfl
-              | succ j' => rw [if_neg (Nat.succ_ne_zero j')]; rfl
+              | succ j' => simp only [Nat.succ_ne_zero, ↓reduceIte]; rfl
           | succ i' =>
               have hq : Nat.shiftRight (i' + 1) 2 < 4 ^ fuel := by rw [nat_shiftRight_2_eq]; exact hi_div
               have hmod : Nat.land (i' + 1) 3 < 4 := by rw [nat_land_3_eq]; exact Nat.mod_lt _ (by decide)
               cases j with
               | zero =>
-                  rw [if_neg (Nat.zero_ne_add_one i'), tree4_setAux_node_succ]
+                  simp only [Nat.zero_ne_add_one, ↓reduceIte, tree4_setAux_node_succ]
                   match Nat.land (i' + 1) 3 with
                   | 0 | 1 | 2 | _ + 3 => rfl
               | succ j' =>
@@ -1814,35 +1792,17 @@ theorem Tree4.get_setAux {α : Type} :
                     intro heq; rw [nat_land_3_eq] at heq; rw [nat_shiftRight_2_eq, nat_shiftRight_2_eq]; omega
                   have hne : ri ≠ Nat.land (j' + 1) 3 → j' + 1 ≠ i' + 1 := by
                     intro hneq heq; rw [heq, hri] at hneq; exact hneq rfl
-                  rcases (show ri = 0 ∨ ri = 1 ∨ ri = 2 ∨ ri = 3 by omega) with rfl | rfl | rfl | rfl
+                  rcases (show ri = 0 ∨ ri = 1 ∨ ri = 2 ∨ ri = 3 by omega) with rfl | rfl | rfl | rfl <;>
                   · simp only; rw [tree4_get_node_succ, tree4_get_node_succ]
                     generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [ih0]; exact ite_congr_iff (hiff hrj.symm) _ _
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                  · simp only; rw [tree4_get_node_succ, tree4_get_node_succ]
-                    generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [ih1]; exact ite_congr_iff (hiff hrj.symm) _ _
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                  · simp only; rw [tree4_get_node_succ, tree4_get_node_succ]
-                    generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [ih2]; exact ite_congr_iff (hiff hrj.symm) _ _
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                  · simp only; rw [tree4_get_node_succ, tree4_get_node_succ]
-                    generalize hrj : Nat.land (j' + 1) 3 = rj at hm_j ⊢
-                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [if_neg (hne (by rw [hrj]; omega))]
-                    · simp only; rw [ih3]; exact ite_congr_iff (hiff hrj.symm) _ _
+                    rcases (show rj = 0 ∨ rj = 1 ∨ rj = 2 ∨ rj = 3 by omega) with rfl | rfl | rfl | rfl <;>
+                    ( simp only
+                      first
+                      | (rw [ih0]; exact ite_congr_iff (hiff hrj.symm) _ _)
+                      | (rw [ih1]; exact ite_congr_iff (hiff hrj.symm) _ _)
+                      | (rw [ih2]; exact ite_congr_iff (hiff hrj.symm) _ _)
+                      | (rw [ih3]; exact ite_congr_iff (hiff hrj.symm) _ _)
+                      | simp only [hne (by rw [hrj]; omega), ↓reduceIte] )
 
 
 end Kepler.Nli.Engines.LpCompact.V2Sound

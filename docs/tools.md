@@ -6,7 +6,7 @@
 
 ## 1. 证书分片物化（Clean-Clone）
 
-`Kepler.Spec` 中全部 `.gitignore` 证书分片（`24` 族 `1,175` 个条目）均由 `codegen/` 种子确定性生成：
+`Kepler.Spec` 中全部 `.gitignore` 证书分片（`24` 族 `1,022` 个清单条目）均由 `codegen/` 种子确定性生成：
 
 ```bash
 # 生成缺失/改动分片并校验全部 24 族 SHA-256 清单
@@ -30,13 +30,17 @@ python3 scripts/check_antipatterns.py        # 0 sorry/native_decide/axiom、0 s
 
 ---
 
-## 3. 内存受控 DAG 编译与五槽单模块编译
+## 3. 标准 `lake build` 与内存受控编译
 
-**永久禁止裸跑 `lake build`**（`lake` 无并发内存上限，易触发 OOM）。
+`lean/lakefile.toml` 的 `defaultTargets = ["KeplerSpec"]` 已覆盖完整证明（禁运行 `lake build Kepler` 全树通配构建）。
 
 ```bash
-# 全量或增量内存受控构建 + 根定理 #print axioms 审计
-python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
+# 标准构建（<= 36 GB 内存机器用 LEAN_NUM_THREADS=6 限流；>= 64 GB 可直接 lake build）
+cd lean && lake exe cache get
+LEAN_NUM_THREADS=6 lake build
+
+# 可选：带实时 RSS 护栏与逐模块耗时 TSV 的构建 + 公理审计
+python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms --log-tsv verify.tsv
 ```
 
 **单模块受护编译（Lean 4.37.0 `module` 系统）**：
@@ -47,8 +51,7 @@ python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
 
 ## 4. 唯一验收入口与 `#print axioms` 探针
 
-- 命名验收 target 为 **`KeplerAcceptance`**（`roots = ["Kepler.Final"]`）与 **`KeplerSpec`**（`roots = ["Kepler.Spec"]`）。
-- `lean/lakefile.toml` 中的 `defaultTargets = ["KeplerText"]`（`Kepler.Text.Capstone`）仅覆盖 Text 锥，**不是全库验收**。
+- 命名验收 target 为 **`KeplerAcceptance`**（`roots = ["Kepler.Final"]`）与 **`KeplerSpec`**（`roots = ["Kepler.Spec"]`，即 `defaultTargets`）。
 - 唯一验收语言为编排者亲跑 `#print axioms`（`lean/scripts/AxiomAudit.lean` / `lean/Kepler/Spec.lean`），确认 `Kepler.the_kepler_conjecture_e2e`、`Kepler.the_kepler_conjecture`、`Kepler.spherePackingConstant_three_eq`、`Kepler.leanEval_delta_three_eq` 严格仅依赖 `[propext, Classical.choice, Quot.sound]`。
 
 ---

@@ -42,28 +42,10 @@ LOCAL_PATH_NEEDLES = ("/Us" + "ers/", "c17_" + "backup")
 # Frozen post-extinction baseline allowlists (shrink-only; never grow!)
 GRANDFATHERED_OVER_2000_LOC: frozenset[str] = frozenset({
     "lean/Kepler/Graphs/ArchiveData/Hex.lean",
-    # Consolidated from Kepler/LP/Legacy/LpLitP*.lean into Kepler/LP/Tables/LitRowsP*.lean
-    "lean/Kepler/LP/Tables/LitRowsP3.lean",
-    "lean/Kepler/LP/Tables/LitRowsP4.lean",
-    "lean/Kepler/LP/Tables/LitRowsP5.lean",
-    "lean/Kepler/LP/Tables/LitRowsP6.lean",
-    "lean/Kepler/LP/Tables/LitRowsP7.lean",
 })
 
-# Max count of proof blocks with >=3 `all_goals` per grandfathered file (baseline: 24 blocks across 14 files)
-GRANDFATHERED_ALL_GOALS: dict[str, int] = {
-    "lean/Kepler/Nli/Banks/Rest/NliBanks.lean": 1,
-    "lean/Kepler/Nli/Banks/Rest/NliBanks5.lean": 1,
-    "lean/Kepler/Nli/Banks/Rest/NliHminus.lean": 1,
-    "lean/Kepler/Nli/Masters/RM1_RestQ6.lean": 1,
-    "lean/Kepler/Nli/Certs/RestCompact/CloseW1BPartE.lean": 1,
-    # Consolidated from Kepler/LP/Legacy/LpLitP*.lean into Kepler/LP/Tables/LitRowsP*.lean
-    "lean/Kepler/LP/Tables/LitRowsP3.lean": 2,
-    "lean/Kepler/LP/Tables/LitRowsP4.lean": 2,
-    "lean/Kepler/LP/Tables/LitRowsP5.lean": 2,
-    "lean/Kepler/LP/Tables/LitRowsP6.lean": 2,
-    "lean/Kepler/LP/Tables/LitRowsP7.lean": 2,
-}
+# Max count of proof blocks with >=3 `all_goals` per grandfathered file (cleared to 0!)
+GRANDFATHERED_ALL_GOALS: dict[str, int] = {}
 
 # Grandfathered computable literal archive lists (>= 80 lines without `noncomputable def`)
 GRANDFATHERED_COMP_LIST_DEFS: frozenset[str] = frozenset({

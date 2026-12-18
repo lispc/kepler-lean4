@@ -25,8 +25,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 private theorem fold_cons_start {α : Type} {d : Nat} {step : List α → OxI.NNode d → Option α}
     {n : OxI.NNode d} {ns : List (OxI.NNode d)} {acc res : List α} {v : α}
@@ -155,14 +153,14 @@ theorem fold_mkRhazimCosNodes (rhSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR) (
     set fT   : (Fin 6 → ℝ) → ℝ := fun x => fDiv x - Real.pi / 2
     have hfT : FoldI evalLpFunI [mk2 5 (b0+2) 0, mk2 4 idxL (b0+3), mk2 3 (b0+4) 17] accR =
         some ([fT, fDiv, fInv] ++ accR) := by
-      have s0 : evalLpFunI accR (mk2 5 (b0+2) 0) = some fInv := by simp only [evalLpFunI, evalLpFun, mk2]; rw [hgRho]; try rfl
+      have s0 : evalLpFunI accR (mk2 5 (b0+2) 0) = some fInv := by simp only [evalLpFunI, evalLpFun, mk2]; rw [hgRho]
       have s1 : evalLpFunI ([fInv] ++ accR) (mk2 4 idxL (b0+3)) = some fDiv := by
         simp only [evalLpFunI, evalLpFun, mk2]
-        rw [idxGetG_append [fInv] accR idxL (by omega), hgLR, show b0+3 = accR.length + [].length from by simp [hlR], get_head_lp fInv [] accR]; try rfl
+        rw [idxGetG_append [fInv] accR idxL (by omega), hgLR, show b0+3 = accR.length + [].length from by simp [hlR], get_head_lp fInv [] accR]
       have s2 : evalLpFunI ([fDiv, fInv] ++ accR) (mk2 3 (b0+4) 17) = some fT := by
         simp only [evalLpFunI, evalLpFun, mk2]
         rw [show b0+4 = accR.length + [fInv].length from by simp [hlR], get_head_lp fDiv _ accR,
-            idxGetG_append _ accR 17 (by have := hinvR.hlen; omega), hinvR.hPi2]; try rfl
+            idxGetG_append _ accR 17 (by have := hinvR.hlen; omega), hinvR.hPi2]
       exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 rfl))
     set accT := [fT, fDiv, fInv] ++ accR
     have hinvT : LpPreludeInv accT := hinvR.append _
@@ -186,7 +184,7 @@ theorem fold_mkRhazimCosNodes (rhSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR) (
         cases negSign <;>
         · simp only [Bool.false_eq_true, ↓reduceIte, evalLpFunI, evalLpFun, mk2, fCos]
           rw [idxGetG_append [fRem] accP (b0+6+17) (by omega), hgNS,
-              show b0+6+18 = accP.length + [].length from by simp [hlP], get_head_lp fRem [] accP]; try rfl
+              show b0+6+18 = accP.length + [].length from by simp [hlP], get_head_lp fRem [] accP]
       exact fold_cons_eq s0 (fold_cons_eq s1 rfl)
     set accC := [fCos, fRem] ++ accP
     have hinvC : LpPreludeInv accC := hinvP.append _
@@ -216,12 +214,12 @@ theorem fold_mkRhazimCosNodes (rhSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR) (
     have hfSu : FoldI evalLpFunI [mks (b2+5) u0 u1 u2 u3, mks (b2+11) v0 v1 v2 v3, mk2 4 b3 (b3+1)] accU2 =
         some ([fsu, fs2, fs1] ++ accU2) := by
       refine fold_cons_eq ?_ (fold_cons_eq ?_ (fold_cons_eq ?_ rfl))
-      · simp only [evalLpFunI, evalLpFun, mks]; rw [hgu1]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mks]; rw [idxGetG_cons_old _ _ _ (by omega), hgu2]; try rfl
+      · simp only [evalLpFunI, evalLpFun, mks]; rw [hgu1]
+      · simp only [evalLpFunI, evalLpFun, mks]; rw [idxGetG_cons_old _ _ _ (by omega), hgu2]
       · simp only [evalLpFunI, evalLpFun, mk2]
         rw [show fs2 :: fs1 :: accU2 = [fs2, fs1] ++ accU2 from rfl,
             show b3 + 1 = accU2.length + [fs1].length from by simp [hlU2, b3], get_head_lp fs2 [fs1] accU2,
-            show b3 = accU2.length + [].length from by simp [hlU2, b3], get_in_m_lp [fs2] [] accU2 fs1]; try rfl
+            show b3 = accU2.length + [].length from by simp [hlU2, b3], get_in_m_lp [fs2] [] accU2 fs1]
     set accSu := [fsu, fs2, fs1] ++ accU2
     have hinvSu : LpPreludeInv accSu := hinvU2.append _
     have hlSu : accSu.length = b3 + 3 := by simp [accSu, hlU2, b3]
@@ -234,17 +232,17 @@ theorem fold_mkRhazimCosNodes (rhSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR) (
     have hfS : FoldI evalLpFunI [mk2 2 6 7, mk2 2 b4 8, mk2 2 9 10, mk2 2 (b4+2) 11, mk2 2 (b4+1) (b4+3)] accSu =
         some ([sumX, s3f, s2f, s1f, s0f] ++ accSu) := by
       have h24 : 24 ≤ accSu.length := hinvSu.hlen
-      have k0 : evalLpFunI accSu (mk2 2 6 7) = some s0f := by simp only [evalLpFunI, evalLpFun, mk2]; rw [hx_at hinvSu 0 6, hx_at hinvSu 1 7]; try rfl
+      have k0 : evalLpFunI accSu (mk2 2 6 7) = some s0f := by simp only [evalLpFunI, evalLpFun, mk2]; rw [hx_at hinvSu 0 6, hx_at hinvSu 1 7]
       have k1 : evalLpFunI ([s0f] ++ accSu) (mk2 2 b4 8) = some s1f := by
-        simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4 = accSu.length + [].length from by simp [hlSu, b4], get_head_lp s0f [] accSu, idxGetG_append _ accSu 8 (by omega), hx_at hinvSu 2 8]; try rfl
+        simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4 = accSu.length + [].length from by simp [hlSu, b4], get_head_lp s0f [] accSu, idxGetG_append _ accSu 8 (by omega), hx_at hinvSu 2 8]
       have k2 : evalLpFunI ([s1f, s0f] ++ accSu) (mk2 2 9 10) = some s2f := by
-        simp only [evalLpFunI, evalLpFun, mk2]; rw [idxGetG_append _ accSu 9 (by omega), hx_at hinvSu 3 9, idxGetG_append _ accSu 10 (by omega), hx_at hinvSu 4 10]; try rfl
+        simp only [evalLpFunI, evalLpFun, mk2]; rw [idxGetG_append _ accSu 9 (by omega), hx_at hinvSu 3 9, idxGetG_append _ accSu 10 (by omega), hx_at hinvSu 4 10]
       have k3 : evalLpFunI ([s2f, s1f, s0f] ++ accSu) (mk2 2 (b4+2) 11) = some s3f := by
-        simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+2 = accSu.length + [s1f, s0f].length from by simp [hlSu, b4], get_head_lp s2f _ accSu, idxGetG_append _ accSu 11 (by omega), hx_at hinvSu 5 11]; try rfl
+        simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+2 = accSu.length + [s1f, s0f].length from by simp [hlSu, b4], get_head_lp s2f _ accSu, idxGetG_append _ accSu 11 (by omega), hx_at hinvSu 5 11]
       have k4 : evalLpFunI ([s3f, s2f, s1f, s0f] ++ accSu) (mk2 2 (b4+1) (b4+3)) = some sumX := by
         rw [← hs4_eq]; simp only [evalLpFunI, evalLpFun, mk2]
         rw [show b4+1 = accSu.length + [s0f].length from by simp [hlSu, b4], get_in_m_lp [s3f, s2f] [s0f] accSu s1f,
-            show b4+3 = accSu.length + [s2f, s1f, s0f].length from by simp [hlSu, b4], get_head_lp s3f _ accSu]; try rfl
+            show b4+3 = accSu.length + [s2f, s1f, s0f].length from by simp [hlSu, b4], get_head_lp s3f _ accSu]
       exact fold_cons_eq k0 (fold_cons_eq k1 (fold_cons_eq k2 (fold_cons_eq k3 (fold_cons_eq k4 rfl))))
     set accS := [sumX, s3f, s2f, s1f, s0f] ++ accSu
     have hinvS : LpPreludeInv accS := hinvSu.append _
@@ -272,10 +270,10 @@ theorem fold_mkRhazimCosNodes (rhSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR) (
         if negSign then mk2 3 (b4+5+8) (b4+5+9) else mk2 3 (b4+5+9) (b4+5+8)] accD4 =
         some (fRoot :: fProd :: accD4) := by
       refine fold_cons_eq ?_ (fold_cons_eq ?_ rfl)
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [hgCosD4, hgSuD4]; try rfl
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [hgCosD4, hgSuD4]
       · cases negSign <;>
         · simp only [Bool.false_eq_true, ↓reduceIte, evalLpFunI, evalLpFun, mk2, fRoot]
-          rw [idxGetG_cons_old fProd accD4 (b4 + 5 + 8) (by omega), hgD4, show b4+5+9 = accD4.length from hlD4.symm, idxGetG_cons_top fProd accD4]; try rfl
+          rw [idxGetG_cons_old fProd accD4 (b4 + 5 + 8) (by omega), hgD4, show b4+5+9 = accD4.length from hlD4.symm, idxGetG_cons_top fProd accD4]
     refine ⟨fRoot, fProd :: accD4, ?_, fun x => ?_⟩
     · have hall := fold_append_chain (fold_append_chain (fold_append_chain (fold_append_chain
         (fold_append_chain (fold_append_chain (fold_append_chain (fold_append_chain
@@ -407,15 +405,15 @@ theorem fold_mkSolTanNodes (negSign useSq : Bool) (uc0 : OxI.QR) (uy : Fin 6 →
     have h24 : 24 ≤ accCS.length := hinvCS.hlen
     have gx : ∀ m (j : Fin 6) (k : Nat), k = 6 + j.val → idxGetG (m ++ accCS) k = some (fun x => x j * x j) := fun m j k hk => by
       subst hk; rw [idxGetG_append m accCS (6 + j.val) (by omega)]; exact hinvCS.hx j
-    have k0 : evalLpFunI accCS (mk2 2 7 8) = some a1_0 := by simp only [evalLpFunI, evalLpFun, mk2]; rw [hx_at hinvCS 1 7, hx_at hinvCS 2 8]; try rfl
+    have k0 : evalLpFunI accCS (mk2 2 7 8) = some a1_0 := by simp only [evalLpFunI, evalLpFun, mk2]; rw [hx_at hinvCS 1 7, hx_at hinvCS 2 8]
     have k1 : evalLpFunI ([a1_0] ++ accCS) (mk2 3 b1 9) = some a1_1 := by
-      simp only [evalLpFunI, evalLpFun, mk2]; rw [show b1 = accCS.length + [].length from by simp [hlCS_eq, b1], get_head_lp a1_0 [] accCS, gx _ 3 9 rfl]; try rfl
-    have k2 : evalLpFunI ([a1_1, a1_0] ++ accCS) (mk2 2 6 8) = some a2_0 := by simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 2 8 rfl]; try rfl
+      simp only [evalLpFunI, evalLpFun, mk2]; rw [show b1 = accCS.length + [].length from by simp [hlCS_eq, b1], get_head_lp a1_0 [] accCS, gx _ 3 9 rfl]
+    have k2 : evalLpFunI ([a1_1, a1_0] ++ accCS) (mk2 2 6 8) = some a2_0 := by simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 2 8 rfl]
     have k3 : evalLpFunI ([a2_0, a1_1, a1_0] ++ accCS) (mk2 3 (b1+2) 10) = some a2_1 := by
-      simp only [evalLpFunI, evalLpFun, mk2]; rw [show b1+2 = accCS.length + [a1_1, a1_0].length from by simp [hlCS_eq, b1], get_head_lp a2_0 _ accCS, gx _ 4 10 rfl]; try rfl
-    have k4 : evalLpFunI ([a2_1, a2_0, a1_1, a1_0] ++ accCS) (mk2 2 6 7) = some a3_0 := by simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 1 7 rfl]; try rfl
+      simp only [evalLpFunI, evalLpFun, mk2]; rw [show b1+2 = accCS.length + [a1_1, a1_0].length from by simp [hlCS_eq, b1], get_head_lp a2_0 _ accCS, gx _ 4 10 rfl]
+    have k4 : evalLpFunI ([a2_1, a2_0, a1_1, a1_0] ++ accCS) (mk2 2 6 7) = some a3_0 := by simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 1 7 rfl]
     have k5 : evalLpFunI ([a3_0, a2_1, a2_0, a1_1, a1_0] ++ accCS) (mk2 3 (b1+4) 11) = some a3_1 := by
-      simp only [evalLpFunI, evalLpFun, mk2]; rw [show b1+4 = accCS.length + [a2_1, a2_0, a1_1, a1_0].length from by simp [hlCS_eq, b1], get_head_lp a3_0 _ accCS, gx _ 5 11 rfl]; try rfl
+      simp only [evalLpFunI, evalLpFun, mk2]; rw [show b1+4 = accCS.length + [a2_1, a2_0, a1_1, a1_0].length from by simp [hlCS_eq, b1], get_head_lp a3_0 _ accCS, gx _ 5 11 rfl]
     exact fold_cons_eq k0 (fold_cons_eq k1 (fold_cons_eq k2 (fold_cons_eq k3 (fold_cons_eq k4 (fold_cons_eq k5 rfl)))))
   set accA := mA ++ accCS
   have hinvA : LpPreludeInv accA := hinvCS.append mA
@@ -508,12 +506,12 @@ theorem fold_mkSolTanNodes (negSign useSq : Bool) (uc0 : OxI.QR) (uy : Fin 6 →
     have hfT : FoldI evalLpFunI [mks (b1+6+14) s0 s1 s2 s3, mk2 3 (b+16) (b3+9), mk2 2 (b+30) (b3+9),
         mk2 4 b4 (b4+1), mk2 4 (b3+8) (b4+2), mk2 3 (b4+3) (b4+4)] accE = some (t5 :: [t4, t3, t2, t1, t0] ++ accE) := by
       refine fold_cons_start ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ rfl)))))
-      · simp only [evalLpFunI, evalLpFun, mks]; rw [hgDelE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t2] _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t2, t1] []]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t3, t2, t1, t0] _ (by omega), hgEAE, show b4+2 = b4 + [t1, t0].length from rfl, lp_st accE hlE t2 [t3] _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_st accE hlE t3 [t4] _, show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_hd accE hlE t4 _]; try rfl
+      · simp only [evalLpFunI, evalLpFun, mks]; rw [hgDelE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t2] _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t2, t1] []]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t3, t2, t1, t0] _ (by omega), hgEAE, show b4+2 = b4 + [t1, t0].length from rfl, lp_st accE hlE t2 [t3] _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_st accE hlE t3 [t4] _, show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_hd accE hlE t4 _]
     refine ⟨t5, [t4, t3, t2, t1, t0] ++ accE, ?_, fun x => ?_⟩
     · have hall := fold_append_chain hpreE hfT; unfold mkSolTanNodes; dsimp only; simp only [List.append_assoc] at hall ⊢; exact hall
     · simp only [solTanTarget, t5, t4, t3, t2, t1, t0, fCos, fSin, hfU_clean x, hfDel_clean x, he8_clean x, h_e9]; simp
@@ -527,12 +525,12 @@ theorem fold_mkSolTanNodes (negSign useSq : Bool) (uc0 : OxI.QR) (uy : Fin 6 →
     have hfT : FoldI evalLpFunI [mks (b1+6+14) s0 s1 s2 s3, mk2 2 (b+16) (b3+9), mk2 3 (b+30) (b3+9),
         mk2 4 (b3+8) (b4+2), mk2 4 b4 (b4+1), mk2 3 (b4+3) (b4+4)] accE = some (t5 :: [t4, t3, t2, t1, t0] ++ accE) := by
       refine fold_cons_start ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ rfl)))))
-      · simp only [evalLpFunI, evalLpFun, mks]; rw [hgDelE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t2, t1, t0] _ (by omega), hgEAE, show b4+2 = b4 + [t1, t0].length from rfl, lp_hd accE hlE t2 _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t3, t2] _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t3, t2, t1] []]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_st accE hlE t3 [t4] _, show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_hd accE hlE t4 _]; try rfl
+      · simp only [evalLpFunI, evalLpFun, mks]; rw [hgDelE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t2, t1, t0] _ (by omega), hgEAE, show b4+2 = b4 + [t1, t0].length from rfl, lp_hd accE hlE t2 _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t3, t2] _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t3, t2, t1] []]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_st accE hlE t3 [t4] _, show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_hd accE hlE t4 _]
     refine ⟨t5, [t4, t3, t2, t1, t0] ++ accE, ?_, fun x => ?_⟩
     · have hall := fold_append_chain hpreE hfT; unfold mkSolTanNodes; dsimp only; simp only [List.append_assoc] at hall ⊢; exact hall
     · simp only [solTanTarget, t5, t4, t3, t2, t1, t0, fCos, fSin, hfU_clean x, hfDel_clean x, he8_clean x, h_e9]; simp
@@ -549,14 +547,14 @@ theorem fold_mkSolTanNodes (negSign useSq : Bool) (uc0 : OxI.QR) (uy : Fin 6 →
         mk2 4 (b4+1) (b4+1), mk2 4 (b1+6+14) (b4+3), mk2 4 (b4+2) (b4+2), mk2 4 b4 (b4+5),
         mk2 3 (b4+4) (b4+6)] accE = some (t7 :: [t6, t5, t4, t3, t2, t1, t0] ++ accE) := by
       refine fold_cons_start ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ rfl)))))))
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [hgEAE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t2] _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t3, t2, t1, t0] _ (by omega), hgDelE, show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_hd accE hlE t3 _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+2 = b4 + [t1, t0].length from rfl, lp_st accE hlE t2 [t4, t3] _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+5 = b4 + [t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t5 _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t5, t4, t3, t2, t1] []]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_st accE hlE t4 [t6, t5] _, show b4+6 = b4 + [t5, t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t6 _]; try rfl
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [hgEAE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t2] _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t3, t2, t1, t0] _ (by omega), hgDelE, show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_hd accE hlE t3 _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+2 = b4 + [t1, t0].length from rfl, lp_st accE hlE t2 [t4, t3] _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+5 = b4 + [t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t5 _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t5, t4, t3, t2, t1] []]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_st accE hlE t4 [t6, t5] _, show b4+6 = b4 + [t5, t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t6 _]
     refine ⟨t7, [t6, t5, t4, t3, t2, t1, t0] ++ accE, ?_, fun x => ?_⟩
     · have hall := fold_append_chain hpreE hfT; unfold mkSolTanNodes; dsimp only; simp only [List.append_assoc] at hall ⊢; exact hall
     · simp only [solTanTarget, t7, t6, t5, t4, t3, t2, t1, t0, fCos, fSin, hfU_clean x, hfDel_clean x, he8_clean x, h_e9]; simp
@@ -573,14 +571,14 @@ theorem fold_mkSolTanNodes (negSign useSq : Bool) (uc0 : OxI.QR) (uy : Fin 6 →
         mk2 4 (b4+2) (b4+2), mk2 4 b4 (b4+3), mk2 4 (b4+1) (b4+1), mk2 4 (b1+6+14) (b4+5),
         mk2 3 (b4+4) (b4+6)] accE = some (t7 :: [t6, t5, t4, t3, t2, t1, t0] ++ accE) := by
       refine fold_cons_start ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ rfl)))))))
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [hgEAE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+2 = b4 + [t1, t0].length from rfl, lp_hd accE hlE t2 _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_hd accE hlE t3 _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t3, t2, t1] []]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t4, t3, t2] _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t5, t4, t3, t2, t1, t0] _ (by omega), hgDelE, show b4+5 = b4 + [t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t5 _]; try rfl
-      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_st accE hlE t4 [t6, t5] _, show b4+6 = b4 + [t5, t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t6 _]; try rfl
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [hgEAE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t0] _ (by omega), hgCosE, goE [t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t1, t0] _ (by omega), hgSinE, goE [t1, t0] _ (by omega), hgRqE]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+2 = b4 + [t1, t0].length from rfl, lp_hd accE hlE t2 _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+3 = b4 + [t2, t1, t0].length from rfl, lp_hd accE hlE t3 _, show b4 = b4 + [].length from rfl, lp_st accE hlE t0 [t3, t2, t1] []]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+1 = b4 + [t0].length from rfl, lp_st accE hlE t1 [t4, t3, t2] _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [goE [t5, t4, t3, t2, t1, t0] _ (by omega), hgDelE, show b4+5 = b4 + [t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t5 _]
+      · simp only [evalLpFunI, evalLpFun, mk2]; rw [show b4+4 = b4 + [t3, t2, t1, t0].length from rfl, lp_st accE hlE t4 [t6, t5] _, show b4+6 = b4 + [t5, t4, t3, t2, t1, t0].length from rfl, lp_hd accE hlE t6 _]
     refine ⟨t7, [t6, t5, t4, t3, t2, t1, t0] ++ accE, ?_, fun x => ?_⟩
     · have hall := fold_append_chain hpreE hfT; unfold mkSolTanNodes; dsimp only; simp only [List.append_assoc] at hall ⊢; exact hall
     · simp only [solTanTarget, t7, t6, t5, t4, t3, t2, t1, t0, fCos, fSin, hfU_clean x, hfDel_clean x, he8_clean x, h_e9]; simp
@@ -646,8 +644,26 @@ theorem cosElim_pos_of_treeL2Plus (dihSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.
       · exact vocab_appendAffine Ly 6 0 _ _ rfl nd h
       · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
         rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast
-        all_goals (try simp)
-        cases negSign <;> simp at hlast <;> subst hlast <;> simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · simp
+        · cases negSign <;> simp at hlast <;> subst hlast <;> simp
       · exact vocab_ups _ _ _ _ nd h
       · exact vocab_ups _ _ _ _ nd h
       · simp only [mks, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp

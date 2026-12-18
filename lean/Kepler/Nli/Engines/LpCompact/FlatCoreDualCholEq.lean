@@ -21,8 +21,6 @@ open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 boxValidB)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 400000
 
 /-! ## 5. `sCheckDualChol56_imp` -/
 

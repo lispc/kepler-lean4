@@ -37,8 +37,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 1. Generalized Weighted Unimodality & Multi-Variable Pointwise Fermat-Positivity -/
 

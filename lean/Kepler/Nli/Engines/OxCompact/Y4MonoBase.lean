@@ -20,7 +20,6 @@ namespace Kepler.Nli.Engines.OxCompact
 open Kepler.Text
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 namespace Y4MonoAux
 end Y4MonoAux

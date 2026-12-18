@@ -22,8 +22,6 @@ open Filter
 open scoped Topology BigOperators
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 private theorem fold_cons_start {α : Type} {d : Nat} {step : List α → OxI.NNode d → Option α}
     {n : OxI.NNode d} {ns : List (OxI.NNode d)} {acc res : List α} {v : α}
@@ -116,15 +114,15 @@ private theorem fold_simplex_prefix :
     refine fold_cons_start ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_
       (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ rfl)))))))))
     · simp only [evalLpFunI, evalLpFun, mkc, n24, hq25]
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (24:Nat) = 24 + [].length from rfl, lp_hd acc0 hl0 n24 [], gy _ 4 4 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (25:Nat) = 24 + [n24].length from rfl, lp_hd acc0 hl0 n25 _, gy _ 5 5 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (26:Nat) = 24 + [n25, n24].length from rfl, lp_hd acc0 hl0 y4s _]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 1 7 rfl, gx _ 2 8 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (28:Nat) = 24 + [x4s, y4s, n25, n24].length from rfl, lp_hd acc0 hl0 n28 _, show (27:Nat) = 24 + [y4s, n25, n24].length from rfl, lp_st acc0 hl0 x4s [n28] _]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 2 8 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (30:Nat) = 24 + [n29, n28, x4s, y4s, n25, n24].length from rfl, lp_hd acc0 hl0 n30 _, gx _ 4 10 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 1 7 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (32:Nat) = 24 + [n31, n30, n29, n28, x4s, y4s, n25, n24].length from rfl, lp_hd acc0 hl0 n32 _, gx _ 5 11 rfl]; try rfl
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (24:Nat) = 24 + [].length from rfl, lp_hd acc0 hl0 n24 [], gy _ 4 4 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (25:Nat) = 24 + [n24].length from rfl, lp_hd acc0 hl0 n25 _, gy _ 5 5 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (26:Nat) = 24 + [n25, n24].length from rfl, lp_hd acc0 hl0 y4s _]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 1 7 rfl, gx _ 2 8 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (28:Nat) = 24 + [x4s, y4s, n25, n24].length from rfl, lp_hd acc0 hl0 n28 _, show (27:Nat) = 24 + [y4s, n25, n24].length from rfl, lp_st acc0 hl0 x4s [n28] _]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 2 8 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (30:Nat) = 24 + [n29, n28, x4s, y4s, n25, n24].length from rfl, lp_hd acc0 hl0 n30 _, gx _ 4 10 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 1 7 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (32:Nat) = 24 + [n31, n30, n29, n28, x4s, y4s, n25, n24].length from rfl, lp_hd acc0 hl0 n32 _, gx _ 5 11 rfl]
   set accI := mInit ++ acc0
   have hinvI : LpPreludeInv accI := hinv0.append mInit
   have hlI : accI.length = 34 := by simp [accI, mInit, hl0]
@@ -155,12 +153,12 @@ private theorem fold_simplex_prefix :
   have hfS : FoldI evalLpFunI bS accD = some (mS ++ accD) := by
     have gx : ∀ m (j : Fin 6) (k : Nat), k = 6 + j.val → idxGetG (m ++ accD) k = some (fun x => x j * x j) := fun m j k hk => by subst hk; rw [idxGetG_append m accD (6 + j.val) (by omega)]; exact hinvD.hx j
     refine fold_cons_start ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ (fold_cons_app ?_ rfl)))))
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [hg48D]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 1 7 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (50:Nat) = 49 + [fInvD].length from rfl, lp_hd accD hlD s0 _, gx _ 2 8 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [idxGetG_append _ accD 27 (by omega), hg27D, gx _ 4 10 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (52:Nat) = 49 + [s1, s0, fInvD].length from rfl, lp_hd accD hlD s2 _, gx _ 5 11 rfl]; try rfl
-    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (51:Nat) = 49 + [s0, fInvD].length from rfl, lp_st accD hlD s1 [s3, s2] _, show (53:Nat) = 49 + [s2, s1, s0, fInvD].length from rfl, lp_hd accD hlD s3 _]; try rfl
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [hg48D]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [gx _ 0 6 rfl, gx _ 1 7 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (50:Nat) = 49 + [fInvD].length from rfl, lp_hd accD hlD s0 _, gx _ 2 8 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [idxGetG_append _ accD 27 (by omega), hg27D, gx _ 4 10 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (52:Nat) = 49 + [s1, s0, fInvD].length from rfl, lp_hd accD hlD s2 _, gx _ 5 11 rfl]
+    · simp only [evalLpFunI, evalLpFun, mk2]; rw [show (51:Nat) = 49 + [s0, fInvD].length from rfl, lp_st accD hlD s1 [s3, s2] _, show (53:Nat) = 49 + [s2, s1, s0, fInvD].length from rfl, lp_hd accD hlD s3 _]
   set accS := mS ++ accD
   have hinvS : LpPreludeInv accS := hinvD.append mS
   have hlS : accS.length = 55 := by simp [accS, mS, hlD]

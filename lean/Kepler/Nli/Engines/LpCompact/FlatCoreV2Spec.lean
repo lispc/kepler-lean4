@@ -30,8 +30,6 @@ open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 qrMid qrRad boxValidB)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Shared `FQI` Type & `2^56` `Nat` Constants -/
 

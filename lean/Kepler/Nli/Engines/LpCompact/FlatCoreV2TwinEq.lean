@@ -24,8 +24,6 @@ open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 qrMid qrRad)
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 200000
 
 /-! ## 1. Primitive `Bool.casesOn` / `Bool.rec` / `Nat` Bridges -/
 
@@ -309,13 +307,34 @@ private theorem packQRUpNat56K_eq (q : QR) : packQRUpNat56K q = packQRUpNat56 q 
       | succ d' => rw [packQRUpNat56K_posS, packQRUpNat56_posS, natCeilDivK_eq]
   | negSucc _ => rfl
 
+private theorem sqrtBranch65_have_eq (bLo tLo c : Nat) :
+    (have b1 := c
+     Bool.casesOn (Nat.ble (Nat.mul b1 b1) tLo)
+       (have n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
+        Bool.casesOn (Nat.ble (Nat.mul n1 n1) tLo)
+          (Bool.casesOn (Nat.ble 2 n1) 0
+            (have n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
+             Bool.casesOn (Nat.ble (Nat.mul n2 n2) tLo) (Nat.sub n2 1) n2))
+          n1)
+       b1 : @& Nat) =
+    (if c * c ≤ tLo then c
+     else
+       let n1 := Nat.shiftRight (bLo + tLo / bLo) 1
+       if n1 * n1 ≤ tLo then n1
+       else if n1 > 1 then
+         let n2 := Nat.shiftRight (n1 + tLo / n1) 1
+         if n2 * n2 ≤ tLo then n2 else n2 - 1
+       else 0) := by
+  have hgt : ∀ x : Nat, (2 ≤ x) ↔ (x > 1) := fun _ => by omega
+  simp only [nat_add_eq, nat_sub_eq, nat_mul_eq, nat_div_eq, bool_casesOn_ble, hgt]
+
 private theorem sqrtNewtLoK_eq (bLo tLo : Nat) :
-    (let n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
+    (have n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
      Bool.casesOn (Nat.ble (Nat.mul n1 n1) tLo)
        (Bool.casesOn (Nat.ble 2 n1) 0
-         (let n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
+         (have n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
           Bool.casesOn (Nat.ble (Nat.mul n2 n2) tLo) (Nat.sub n2 1) n2))
-       n1) =
+       n1 : @& Nat) =
     (let n1 := Nat.shiftRight (bLo + tLo / bLo) 1
      if n1 * n1 ≤ tLo then n1
      else if n1 > 1 then
@@ -326,25 +345,25 @@ private theorem sqrtNewtLoK_eq (bLo tLo : Nat) :
   simp only [nat_add_eq, nat_sub_eq, nat_mul_eq, nat_div_eq, bool_casesOn_ble, hgt]
 
 private theorem sqrtLoK_eq (bLo tLo : Nat) :
-    Bool.casesOn (Nat.ble (Nat.mul bLo bLo) tLo)
+    (Bool.casesOn (Nat.ble (Nat.mul bLo bLo) tLo)
       (Bool.casesOn (Nat.ble 65537 bLo)
         (Bool.casesOn (Nat.ble 1 bLo) 0
-          (let n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
+          (have n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
            Bool.casesOn (Nat.ble (Nat.mul n1 n1) tLo)
              (Bool.casesOn (Nat.ble 2 n1) 0
-               (let n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
+               (have n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
                 Bool.casesOn (Nat.ble (Nat.mul n2 n2) tLo) (Nat.sub n2 1) n2))
              n1))
-        (let b1 := Nat.sub bLo 65536
+        (have b1 := Nat.sub bLo 65536
          Bool.casesOn (Nat.ble (Nat.mul b1 b1) tLo)
-           (let n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
+           (have n1 := Nat.shiftRight (Nat.add bLo (Nat.div tLo bLo)) 1
             Bool.casesOn (Nat.ble (Nat.mul n1 n1) tLo)
               (Bool.casesOn (Nat.ble 2 n1) 0
-                (let n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
+                (have n2 := Nat.shiftRight (Nat.add n1 (Nat.div tLo n1)) 1
                  Bool.casesOn (Nat.ble (Nat.mul n2 n2) tLo) (Nat.sub n2 1) n2))
               n1)
            b1))
-      bLo =
+      bLo : @& Nat) =
     (if bLo * bLo ≤ tLo then bLo
      else if 65536 < bLo && (bLo - 65536) * (bLo - 65536) ≤ tLo then bLo - 65536
      else if bLo > 0 then
@@ -355,32 +374,32 @@ private theorem sqrtLoK_eq (bLo tLo : Nat) :
          if n2 * n2 ≤ tLo then n2 else n2 - 1
        else 0
      else 0) := by
-  have hgt : ∀ x : Nat, (2 ≤ x) ↔ (x > 1) := fun _ => by omega
-  simp only [bool_casesOn_ble, nat_add_eq, nat_sub_eq, nat_mul_eq, nat_div_eq, hgt]
+  rw [sqrtBranch65_have_eq bLo tLo (Nat.sub bLo 65536)]
+  rw [bool_casesOn_ble, nat_mul_eq, bool_casesOn_ble, bool_casesOn_ble, sqrtNewtLoK_eq bLo tLo]
   by_cases h0 : bLo * bLo ≤ tLo
   · simp [h0]
   · simp only [h0, ↓reduceIte]
     by_cases h65 : 65537 ≤ bLo
     · have h65' : 65536 < bLo := by omega
       have hbpos : bLo > 0 := by omega
-      by_cases hsq : (bLo - 65536) * (bLo - 65536) ≤ tLo <;>
-        simp [h65, h65', hbpos, hsq]
+      simp only [h65, ↓reduceIte, h65', decide_true, Bool.true_and]
+      by_cases hsq : (bLo - 65536) * (bLo - 65536) ≤ tLo <;> simp [hsq, hbpos]
     · have h65' : ¬(65536 < bLo) := by omega
       have hb0 : (1 ≤ bLo) ↔ (bLo > 0) := by omega
       simp [h65, h65', hb0]
 
 private theorem sqrtHiK_eq (bHi tHi : Nat) :
-    Bool.casesOn (Nat.ble tHi (Nat.mul bHi bHi))
-      (let b1 := Nat.add bHi 65536
+    (Bool.casesOn (Nat.ble tHi (Nat.mul bHi bHi))
+      (have b1 := Nat.add bHi 65536
        Bool.casesOn (Nat.ble tHi (Nat.mul b1 b1))
          (Bool.casesOn (Nat.ble 1 bHi) 0
-           (let n1 := Nat.add (Nat.shiftRight (Nat.add bHi (Nat.div tHi bHi)) 1) 1
+           (have n1 := Nat.add (Nat.shiftRight (Nat.add bHi (Nat.div tHi bHi)) 1) 1
             Bool.casesOn (Nat.ble tHi (Nat.mul n1 n1))
-              (let n2 := Nat.add (Nat.shiftRight (Nat.add n1 (Nat.div tHi n1)) 1) 1
+              (have n2 := Nat.add (Nat.shiftRight (Nat.add n1 (Nat.div tHi n1)) 1) 1
                Bool.casesOn (Nat.ble tHi (Nat.mul n2 n2)) (Nat.add n2 1) n2)
               n1))
          b1)
-      bHi =
+      bHi : @& Nat) =
     (if tHi ≤ bHi * bHi then bHi
      else if tHi ≤ (bHi + 65536) * (bHi + 65536) then bHi + 65536
      else if bHi > 0 then

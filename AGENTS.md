@@ -33,18 +33,19 @@
 
 ## 4. 本机编译与内存硬护栏
 
-- **永久禁止裸 `lake build`（多目标 / 全树 / Assembly / shard）**：`lake` 无并发上限，默认全核扇出易触发 swap 枯竭与 macOS kernel panic。
-- **唯一合法编译方式**：
-  - 批量/DAG 构建：`python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24`（自带内存与压力监控）；
+- **标准构建设定（`defaultTargets = ["KeplerSpec"]`）**：
+  - 外部/全新克隆标准构建命令：`cd lean && LEAN_NUM_THREADS=6 lake build`（在 `≥ 64 GB` 机器可直接 `lake build`）；**永久禁止 `lake build Kepler`**（`Kepler` 通配 glob 仅供单模块成员声明）。
+- **低内存 / 遥测 / 单模块受护编译**：
+  - 内存受限批建：`python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24`（自带内存与压力监控 + 模块耗时 TSV）；
   - 独立单文件：`nice -n 19 lean --threads=1 -o <out.olean> <src.lean>`（显式 `LEAN_PATH`，或经 `lake env`）。
-- **全局并发硬闸（5 槽信号量）**：
+- **全局并发硬闸（5 槽信号量，车道/并行任务）**：
   - 同一时刻全机 **`lean` 进程数 ≤ 5 ∧ `lean` 总 RSS ≤ 24 GB ∧ `kern.memorystatus_vm_pressure_level` < 2**（不以 `Pages free` 或 `swapused` 单独告警）。
   - 每车道 ≤ 1 个 `lean`；所有自写编译脚本必须通过原子目录锁 `/tmp/lean_slot{1,2,3,4,5}.d` 取槽、退出 `trap` 释放（**禁 `exec` 起 lean**，否则 trap 不触发致锁泄漏），并内嵌孤儿自杀检查（`[ "$PPID" = "1" ] && exit 1`）。
 - **Pool 纪律（0 symlink）**：建 island 池一律复制式（`cp -c -R` / `rsync -a --update`，**禁 `ln -sfn`、禁 `--ignore-existing`**），建完核查 `find <池> -type l | wc -l` = 0。
 
 ## 5. 落库与验收流程
 
-- **验收 root = `Kepler.Final` & `Kepler.Spec`**（`lean/lakefile.toml` 命名 target `KeplerAcceptance` / `KeplerSpec`；`defaultTargets = ["KeplerText"]` 仅含 Text 锥，不是全库验收）。
+- **验收 root = `Kepler.Final` & `Kepler.Spec`**（`lean/lakefile.toml` 命名 target `KeplerAcceptance` / `KeplerSpec`，且 `defaultTargets = ["KeplerSpec"]`）。
 - **标准落库四步法**：
   1. **静态治理全过**：`python3 scripts/check_codegen.py`、`python3 scripts/check_acceptance_targets.py`、`python3 scripts/check_antipatterns.py` 全部 `PASS`；核查 `git status` 不混入无关文件。
   2. **五槽受护编译**：按拓扑序编译改动模块直至 `Kepler.Final` / `Kepler.Spec`（`rc=0`，不信旧 `.olean`）。

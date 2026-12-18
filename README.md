@@ -38,7 +38,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ---
 
-## 5-Pillar Architecture (`ecf27ef5f`, `1,656` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`9eae6b16c`, `1,656` Modules in `Kepler.Spec`)
 
 | Pillar | Scope | Tracked (`708` / `382.9k`) | Cold CPU (`fa663d4`) |
 |---|---|---:|---:|
@@ -47,7 +47,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `211` / `109.4k` | `0.986 h` |
 | **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
 | **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `126` / `59.4k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `261` / `145.0k` | `2.810 h` |
+| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `261` / `145.1k` | `2.810 h` |
 
 All `1,022` `.gitignore`d certificate shards are regenerated deterministically from `42.7 MiB` of in-git `codegen/` seeds (`1,022 / 1,022` SHA-256 verified).
 
@@ -88,9 +88,9 @@ kepler-lean4/
 
 ## Verifying & Reproducing From a Clean Clone
 
-Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.11`.
+Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12`.
 
-> **Do NOT run raw `lake build` on workstations with ≤ 36 GB RAM.** `lake` fans out without a memory cap; use the RAM-bounded scripts below.
+> `defaultTargets = ["KeplerSpec"]` builds the full proof. On machines with `≤ 36 GB` RAM, pass `LEAN_NUM_THREADS=6`; do NOT invoke `lake build Kepler` (wildcard glob).
 
 ```sh
 # 1. Materialize all 24 active certificate families from in-git seeds (< 2 min)
@@ -101,9 +101,10 @@ python3 scripts/check_codegen.py
 python3 scripts/check_acceptance_targets.py
 python3 scripts/check_antipatterns.py
 
-# 3. RAM-bounded DAG build + Standard-Three `#print axioms` audit
-#    (5.37 CPU·h / 1h 32m wall on 5 slots @ fa663d4; 13.40 CPU·h @ v2.0.0)
-python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
+# 3. Standard Lake build (`KeplerSpec`, covering Kepler.Final) + Standard-Three `#print axioms`
+(cd lean && lake exe cache get && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
+# (Optional RAM-bounded verifier with per-module TSV telemetry:)
+# python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
 
 # 4. Independent bare C++ kernel replay across all Kepler.Spec modules
 python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22 --resume --state-file /tmp/lc_final.json

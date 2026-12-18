@@ -44,8 +44,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 namespace FlatCoreSoundAux
 
@@ -162,10 +160,10 @@ private theorem fMulUp_ge {w x : Int} (hw : 0 ≤ w) (hx : 0 ≤ x) :
   have hpS := f56_pS_pos_R
   unfold fMulUp
   by_cases hz : (w == 0 || x == 0) = true
-  · rw [if_pos hz]
+  · simp only [hz, ↓reduceIte]
     simp only [Bool.or_eq_true, beq_iff_eq] at hz
     rcases hz with rfl | rfl <;> simp
-  · rw [if_neg hz]
+  · simp only [hz, Bool.false_eq_true, ↓reduceIte]
     have hc := f56_div_le_pCeil56 (w * x)
     push_cast at hc
     have hd := div_le_div_of_nonneg_right hc (le_of_lt hpS)

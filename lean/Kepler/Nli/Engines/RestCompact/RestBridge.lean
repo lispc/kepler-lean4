@@ -39,7 +39,6 @@ open Kepler.NliBanks5 (dX_box_ge_wide)
 open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 1. Standard Domain Helpers -/
 
@@ -637,9 +636,7 @@ theorem restGamma4F_hasDerivWithinAt_axis (axis : Fin 6) (cfg : RestFormulaCfg) 
   have hxp0 : xp 0 = x axis := by simp [xp, axisPerm_0]
   have hxp_pos : ∀ i : Fin 6, 0 < xp i := fun i => hpos (axisPerm axis i)
   have hxp_del : deltaXY xp = deltaXY x := by
-    fin_cases axis
-    · rfl
-    all_goals (unfold deltaXY deltaX xp axisPerm vec6; dsimp only; ring)
+    fin_cases axis <;> first | rfl | (unfold deltaXY deltaX xp axisPerm vec6; dsimp only; ring)
   have hwt_d := weightedTetraF_hasDerivWithinAt_0 gR (fun i => w (axisPerm axis i))
     (if cfg.lmMask axis then gchi1R * (-gR) else 0) xp hxp_pos (by rwa [hxp_del])
     (by rwa [hxp0, axisPerm_0])

@@ -31,7 +31,6 @@ open Kepler.Nli.Engines.OxCompact (qrToQ qrToQ_def FoldI evalOxFun evalOxFunI gc
 open Kepler.Nli.Engines.LpCompact (opaque_fn)
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
 
 /-! ## 1. Real-valued `gamma3f` Target & Exact Identity -/
 

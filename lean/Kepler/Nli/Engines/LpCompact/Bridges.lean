@@ -27,8 +27,6 @@ open Filter
 open scoped Topology
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 6. Vocab + Fold + End-to-End Tree Soundness for ALL 4 DAG Builders -/
 
@@ -100,7 +98,7 @@ theorem vocab_appendAffine (cy : Fin 6 → OxI.QR) :
     intro k accIdx base hk
     have hk1 : 6 - (k + 1) = m := by omega
     have hdef : ∀ k' a' b', appendAffineAux cy (6 - k') k' a' b' = appendAffineTerms cy k' a' b' := fun _ _ _ => rfl
-    unfold appendAffineTerms; rw [hk]; dsimp only [appendAffineAux]; rw [dif_pos (by omega)]
+    unfold appendAffineTerms; rw [hk]; dsimp only [appendAffineAux]; simp only [(by omega : k < 6), ↓reduceDIte]
     simp only [← hk1, hdef]
     split
     · exact ih (k + 1) accIdx base (by omega)
@@ -137,27 +135,27 @@ private theorem fold_xrrBlock (a b c : Fin 6) (acc : List ((Fin 6 → ℝ) → �
   set n5 : (Fin 6 → ℝ) → ℝ := fun x => (n4 x)⁻¹
   set n6 : (Fin 6 → ℝ) → ℝ := fun x => n3 x * n5 x
   have s0 : evalLpFunI acc (mk2 3 a.val b.val) = some n0 := by
-    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hy a, hinv.hy b]; try rfl
+    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hy a, hinv.hy b]
   have s1 : evalLpFunI ([n0] ++ acc) (mk2 4 base base) = some n1 := by
     simp only [evalLpFunI, evalLpFun, mk2]
-    rw [show base = acc.length + [].length from by simp [base], get_head_lp n0 [] acc]; try rfl
+    rw [show base = acc.length + [].length from by simp [base], get_head_lp n0 [] acc]
   have s2 : evalLpFunI ([n1, n0] ++ acc) (mk2 3 (6 + c.val) (base + 1)) = some n2 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n1, n0] acc (6 + c.val) (by omega), hinv.hx c,
-        show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 _ acc]; try rfl
+        show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 _ acc]
   have s3 : evalLpFunI ([n2, n1, n0] ++ acc) (mk2 4 (base + 2) 16) = some n3 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 2 = acc.length + [n1, n0].length from by simp [base], get_head_lp n2 _ acc,
-        idxGetG_append _ acc 16 (by omega), hinv.hc4]; try rfl
+        idxGetG_append _ acc 16 (by omega), hinv.hc4]
   have s4 : evalLpFunI ([n3, n2, n1, n0] ++ acc) (mk2 4 a.val b.val) = some n4 := by
-    simp only [evalLpFunI, evalLpFun, mk2]; rw [get_y _ a, get_y _ b]; try rfl
+    simp only [evalLpFunI, evalLpFun, mk2]; rw [get_y _ a, get_y _ b]
   have s5 : evalLpFunI ([n4, n3, n2, n1, n0] ++ acc) (mk2 5 (base + 4) 0) = some n5 := by
     simp only [evalLpFunI, evalLpFun, mk2]
-    rw [show base + 4 = acc.length + [n3, n2, n1, n0].length from by simp [base], get_head_lp n4 _ acc]; try rfl
+    rw [show base + 4 = acc.length + [n3, n2, n1, n0].length from by simp [base], get_head_lp n4 _ acc]
   have s6 : evalLpFunI ([n5, n4, n3, n2, n1, n0] ++ acc) (mk2 4 (base + 3) (base + 5)) = some n6 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 3 = acc.length + [n2, n1, n0].length from by simp [base], get_in_m_lp [n5, n4] _ acc n3,
-        show base + 5 = acc.length + [n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n5 _ acc]; try rfl
+        show base + 5 = acc.length + [n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n5 _ acc]
   refine ⟨[n5, n4, n3, n2, n1, n0], ?_, rfl⟩
   unfold xrrBlock
   exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 (fold_cons_eq s3
@@ -174,15 +172,15 @@ theorem fold_rhoBlock_pre (i : Fin 6) (acc : List ((Fin 6 → ℝ) → ℝ)) (hi
   set n2 : (Fin 6 → ℝ) → ℝ := fun x => 1 + n1 x
   have hn2 : n2 = (fun x => rho (x i)) := funext fun x => by dsimp only [n2, n1, n0]; rw [rho_eq]; ring
   have s0 : evalLpFunI acc (mk2 3 i.val 14) = some n0 := by
-    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hy i, hinv.hc2]; try rfl
+    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hy i, hinv.hc2]
   have s1 : evalLpFunI ([n0] ++ acc) (mk2 4 base 22) = some n1 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base = acc.length + [].length from by simp [base], get_head_lp n0 [] acc,
-        idxGetG_append [n0] acc 22 (by omega), hinv.hRhoSlope]; try rfl
+        idxGetG_append [n0] acc 22 (by omega), hinv.hRhoSlope]
   have s2 : evalLpFunI ([n1, n0] ++ acc) (mk2 2 13 (base + 1)) = some n2 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n1, n0] acc 13 (by omega), hinv.hc1,
-        show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc]; try rfl
+        show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc]
   refine ⟨[n1, n0], ?_, rfl⟩
   rw [← hn2]; unfold rhoBlock; exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 rfl))
 
@@ -305,7 +303,7 @@ theorem fold_mkCleanDerivNodes (slot : Fin 3) (negate : Bool) (aDih : OxI.QR) :
         · by_cases c2 : (i2.val == 0) = true
           · simp only [c1, c2, Bool.false_eq_true, ↓reduceIte, fr0]; rw [idxGetG_append [fa] acc6 50 (by omega), hgr2]
           · simp only [c1, c2, Bool.false_eq_true, ↓reduceIte, fr0]; rw [idxGetG_append [fa] acc6 53 (by omega), hgr3]
-      rw [hlookup, show 54 = acc6.length + [].length from by simp [hlen6], get_head_lp fa [] acc6]; try rfl
+      rw [hlookup, show 54 = acc6.length + [].length from by simp [hlen6], get_head_lp fa [] acc6]
     set acc7 := [fpa, fa] ++ acc6
     have hfoldBa : FoldI evalLpFunI
         [mkc aDih, mk2 2 (if i1.val == 0 then 47 else if i2.val == 0 then 50 else 53) 54] acc6 = some acc7 :=
@@ -456,9 +454,9 @@ theorem fold_mkCleanDerivNodes (slot : Fin 3) (negate : Bool) (aDih : OxI.QR) :
         dsimp only [fe3, fpa, fr0, fr3, fa]
         by_cases c3 : (i3.val == 0) = true
         · by_cases c1 : (i1.val == 0) = true
-          · have : i1 = i3 := Fin.ext (by simp_all); subst this; simp [c3, fr1, fr3]
+          · have : i1 = i3 := Fin.ext (by simp_all); subst this; simp [c3, fr1]
           · by_cases c2 : (i2.val == 0) = true
-            · have : i2 = i3 := Fin.ext (by simp_all); subst this; simp [c1, c3, fr2, fr3]
+            · have : i2 = i3 := Fin.ext (by simp_all); subst this; simp [c1, c3, fr2]
             · simp [c1, c2, c3]
         · simp [c3]
       have hu : fu x = xrr (x i2) (x i3) (x i4) := hxrr_eq _ _ _ (hpos i2) (hpos i3)
@@ -476,7 +474,7 @@ theorem fold_mkCleanDerivNodes (slot : Fin 3) (negate : Bool) (aDih : OxI.QR) :
         simp only [evalLpFunI, evalLpFun, mk2]
         rw [idxGetG_append mBody acc7 12 (by omega), hinv7.hc0,
             show 72 = acc7.length + [k15, k14, k13, k12, k11, k10, k9, k8, k7, k6, k5, k4, k3, k2, k1, k0].length from by simp [hlen7],
-            get_head_lp k16 _ acc7]; try rfl
+            get_head_lp k16 _ acc7]
       refine ⟨fun x => 0 - k16 x, _, fold_append_chain htot (fold_cons_eq sneg rfl), fun x hpos => by
         dsimp only; rw [hk16_eq x hpos]; ring⟩
   fin_cases slot
@@ -516,26 +514,26 @@ theorem fold_upsBlock (a b c : Fin 6) (acc : List ((Fin 6 → ℝ) → ℝ)) (hi
   have hn5 : n5 = fun x => upsX (x a * x a) (x b * x b) (x c * x c) := by
     funext x; unfold upsX; simp only [n5, n4, n3, n2, n1, n0, Xa, Xb, Xc]; ring
   have s0 : evalLpFunI acc (mk2 2 (6 + a.val) (6 + b.val)) = some n0 := by
-    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hx a, hinv.hx b]; try rfl
+    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hx a, hinv.hx b]
   have s1 : evalLpFunI ([n0] ++ acc) (mk2 3 base (6 + c.val)) = some n1 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base = acc.length + [].length from by simp [base], get_head_lp n0 [] acc,
-        idxGetG_append [n0] acc (6 + c.val) (by omega), hinv.hx c]; try rfl
+        idxGetG_append [n0] acc (6 + c.val) (by omega), hinv.hx c]
   have s2 : evalLpFunI ([n1, n0] ++ acc) (mk2 4 (base + 1) (base + 1)) = some n2 := by
     simp only [evalLpFunI, evalLpFun, mk2]
-    rw [show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc]; try rfl
+    rw [show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc]
   have s3 : evalLpFunI ([n2, n1, n0] ++ acc) (mk2 4 (6 + a.val) (6 + b.val)) = some n3 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n2, n1, n0] acc (6 + a.val) (by omega), hinv.hx a,
-        idxGetG_append [n2, n1, n0] acc (6 + b.val) (by omega), hinv.hx b]; try rfl
+        idxGetG_append [n2, n1, n0] acc (6 + b.val) (by omega), hinv.hx b]
   have s4 : evalLpFunI ([n3, n2, n1, n0] ++ acc) (mk2 4 (base + 3) 16) = some n4 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 3 = acc.length + [n2, n1, n0].length from by simp [base], get_head_lp n3 _ acc,
-        idxGetG_append [n3, n2, n1, n0] acc 16 (by omega), hinv.hc4]; try rfl
+        idxGetG_append [n3, n2, n1, n0] acc 16 (by omega), hinv.hc4]
   have s5 : evalLpFunI ([n4, n3, n2, n1, n0] ++ acc) (mk2 3 (base + 4) (base + 2)) = some n5 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 4 = acc.length + [n3, n2, n1, n0].length from by simp [base], get_head_lp n4 _ acc,
-        show base + 2 = acc.length + [n1, n0].length from by simp [base], get_in_m_lp [n4, n3] [n1, n0] acc n2]; try rfl
+        show base + 2 = acc.length + [n1, n0].length from by simp [base], get_in_m_lp [n4, n3] [n1, n0] acc n2]
   refine ⟨[n4, n3, n2, n1, n0], ?_, rfl⟩
   rw [← hn5]
   exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 (fold_cons_eq s3 (fold_cons_eq s4 (fold_cons_eq s5 rfl)))))
@@ -569,39 +567,39 @@ theorem fold_d4Block (i1 i2 i3 i4 i5 i6 : Fin 6) (idxS : Nat)
   have hn8 : n8 = fun x => deltaX4 (x i1 * x i1) (x i2 * x i2) (x i3 * x i3) (x i4 * x i4) (x i5 * x i5) (x i6 * x i6) := by
     funext x; simp only [n8, n2, n0, n1, n7, n6, n5, n4, n3]; rw [← hpermSum x]; exact dX4_S_eq _ _ _ _ _ _
   have s0 : evalLpFunI acc (mk2 3 (6 + i5.val) (6 + i3.val)) = some n0 := by
-    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hx i5, hinv.hx i3]; try rfl
+    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hx i5, hinv.hx i3]
   have s1 : evalLpFunI ([n0] ++ acc) (mk2 3 (6 + i2.val) (6 + i6.val)) = some n1 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n0] acc (6 + i2.val) (by omega), hinv.hx i2,
-        idxGetG_append [n0] acc (6 + i6.val) (by omega), hinv.hx i6]; try rfl
+        idxGetG_append [n0] acc (6 + i6.val) (by omega), hinv.hx i6]
   have s2 : evalLpFunI ([n1, n0] ++ acc) (mk2 4 base (base + 1)) = some n2 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc,
-        show base = acc.length + [].length from by simp [base], get_in_m_lp [n1] [] acc n0]; try rfl
+        show base = acc.length + [].length from by simp [base], get_in_m_lp [n1] [] acc n0]
   have s3 : evalLpFunI ([n2, n1, n0] ++ acc) (mk2 4 (6 + i4.val) 15) = some n3 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n2, n1, n0] acc (6 + i4.val) (by omega), hinv.hx i4,
-        idxGetG_append [n2, n1, n0] acc 15 (by omega), hinv.hc3]; try rfl
+        idxGetG_append [n2, n1, n0] acc 15 (by omega), hinv.hc3]
   have s4 : evalLpFunI ([n3, n2, n1, n0] ++ acc) (mk2 4 (6 + i1.val) 14) = some n4 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n3, n2, n1, n0] acc (6 + i1.val) (by omega), hinv.hx i1,
-        idxGetG_append [n3, n2, n1, n0] acc 14 (by omega), hinv.hc2]; try rfl
+        idxGetG_append [n3, n2, n1, n0] acc 14 (by omega), hinv.hc2]
   have s5 : evalLpFunI ([n4, n3, n2, n1, n0] ++ acc) (mk2 3 idxS (base + 4)) = some n5 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n4, n3, n2, n1, n0] acc idxS hSlt, hS,
-        show base + 4 = acc.length + [n3, n2, n1, n0].length from by simp [base], get_head_lp n4 _ acc]; try rfl
+        show base + 4 = acc.length + [n3, n2, n1, n0].length from by simp [base], get_head_lp n4 _ acc]
   have s6 : evalLpFunI ([n5, n4, n3, n2, n1, n0] ++ acc) (mk2 3 (base + 5) (base + 3)) = some n6 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 5 = acc.length + [n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n5 _ acc,
-        show base + 3 = acc.length + [n2, n1, n0].length from by simp [base], get_in_m_lp [n5, n4] [n2, n1, n0] acc n3]; try rfl
+        show base + 3 = acc.length + [n2, n1, n0].length from by simp [base], get_in_m_lp [n5, n4] [n2, n1, n0] acc n3]
   have s7 : evalLpFunI ([n6, n5, n4, n3, n2, n1, n0] ++ acc) (mk2 4 (6 + i1.val) (base + 6)) = some n7 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n6, n5, n4, n3, n2, n1, n0] acc (6 + i1.val) (by omega), hinv.hx i1,
-        show base + 6 = acc.length + [n5, n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n6 _ acc]; try rfl
+        show base + 6 = acc.length + [n5, n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n6 _ acc]
   have s8 : evalLpFunI ([n7, n6, n5, n4, n3, n2, n1, n0] ++ acc) (mk2 2 (base + 2) (base + 7)) = some n8 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base + 2 = acc.length + [n1, n0].length from by simp [base], get_in_m_lp [n7, n6, n5, n4, n3] [n1, n0] acc n2,
-        show base + 7 = acc.length + [n6, n5, n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n7 _ acc]; try rfl
+        show base + 7 = acc.length + [n6, n5, n4, n3, n2, n1, n0].length from by simp [base], get_head_lp n7 _ acc]
   refine ⟨[n7, n6, n5, n4, n3, n2, n1, n0], ?_, rfl⟩
   rw [← hn8]
   exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 (fold_cons_eq s3
@@ -620,15 +618,15 @@ theorem fold_rhoBlock (i : Fin 6) (acc : List ((Fin 6 → ℝ) → ℝ)) (hinv :
   set n2 : (Fin 6 → ℝ) → ℝ := fun x => 1 + n1 x
   have hn2 : n2 = fun x => rho (x i) := by funext x; rw [rho_eq]; simp only [n2, n1, n0]; ring
   have s0 : evalLpFunI acc (mk2 3 i.val 14) = some n0 := by
-    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hy i, hinv.hc2]; try rfl
+    simp only [evalLpFunI, evalLpFun, mk2]; rw [hinv.hy i, hinv.hc2]
   have s1 : evalLpFunI ([n0] ++ acc) (mk2 4 base 22) = some n1 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [show base = acc.length + [].length from by simp [base], get_head_lp n0 [] acc,
-        idxGetG_append [n0] acc 22 (by omega), hinv.hRhoSlope]; try rfl
+        idxGetG_append [n0] acc 22 (by omega), hinv.hRhoSlope]
   have s2 : evalLpFunI ([n1, n0] ++ acc) (mk2 2 13 (base + 1)) = some n2 := by
     simp only [evalLpFunI, evalLpFun, mk2]
     rw [idxGetG_append [n1, n0] acc 13 (by omega), hinv.hc1,
-        show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc]; try rfl
+        show base + 1 = acc.length + [n0].length from by simp [base], get_head_lp n1 [n0] acc]
   refine ⟨[n1, n0], ?_, rfl⟩
   rw [← hn2]; exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 rfl))
 
