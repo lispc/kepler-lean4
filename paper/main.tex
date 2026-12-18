@@ -1,0 +1,1088 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={A Single-Kernel Lean 4 Formalization of the Kepler Conjecture},
+  pdfauthor={Zhang Zhuo}
+}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+% Colors and code listings
+\definecolor{codebg}{rgb}{0.97,0.97,0.98}
+\definecolor{codeframe}{rgb}{0.85,0.86,0.90}
+\definecolor{kwcolor}{rgb}{0.10,0.25,0.65}
+\definecolor{cmtcolor}{rgb}{0.38,0.42,0.48}
+\definecolor{strcolor}{rgb}{0.55,0.18,0.12}
+
+\lstdefinelanguage{Lean4}{
+  morekeywords={
+    theorem,lemma,def,abbrev,structure,inductive,where,module,public,import,
+    section,end,namespace,open,scoped,noncomputable,private,protected,
+    example,by,fun,let,in,if,then,else,match,with,have,exact,refine,
+    intro,obtain,rcases,rw,simp,only,linarith,nlinarith,ring,norm_num,
+    decide,omega,positivity,rfl,Prop,Type,Bool,Nat,Int,Real,Set,Fin,
+    Option,List,true,false,set_option,attribute
+  },
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[n]{/-}{-/},
+  morestring=[b]"
+}
+
+\lstset{
+  language=Lean4,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kwcolor}\bfseries,
+  commentstyle=\color{cmtcolor}\itshape,
+  stringstyle=\color{strcolor},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  escapeinside={(*@}{@*)},
+  xleftmargin=0.8em,
+  xrightmargin=0.8em,
+  aboveskip=0.8em,
+  belowskip=0.8em,
+  literate=
+    {∀}{{$\forall$}}1
+    {∃}{{$\exists$}}1
+    {ℝ}{{$\mathbb{R}$}}1
+    {ℕ}{{$\mathbb{N}$}}1
+    {ℤ}{{$\mathbb{Z}$}}1
+    {→}{{$\to$}}1
+    {↔}{{$\leftrightarrow$}}1
+    {≤}{{$\le$}}1
+    {≥}{{$\ge$}}1
+    {∈}{{$\in$}}1
+    {∉}{{$\notin$}}1
+    {∩}{{$\cap$}}1
+    {∪}{{$\cup$}}1
+    {⋃}{{$\bigcup$}}1
+    {⨆}{{$\bigsqcup$}}1
+    {∧}{{$\land$}}1
+    {∨}{{$\lor$}}1
+    {¬}{{$\neg$}}1
+    {≠}{{$\ne$}}1
+    {⟨}{{$\langle$}}1
+    {⟩}{{$\rangle$}}1
+    {π}{{$\pi$}}1
+    {√}{{$\sqrt{}$}}1
+    {×}{{$\times$}}1
+    {·}{{$\cdot$}}1
+    {←}{{$\leftarrow$}}1
+    {▸}{{$\blacktriangleright$}}1
+    {‖}{{$\|$}}1
+    {³}{{$^3$}}1
+    {²}{{$^2$}}1
+    {⁻}{{$^-$}}1
+    {¹}{{$^1$}}1
+    {₀}{{$_0$}}1
+    {₁}{{$_1$}}1
+    {₂}{{$_2$}}1
+    {φ}{{$\varphi$}}1
+    {∣}{{$\mid$}}1
+    {⌊}{{$\lfloor$}}1
+    {⌋}{{$\rfloor$}}1
+    {⌈}{{$\lceil$}}1
+    {⌉}{{$\rceil$}}1
+    {Δ}{{$\Delta$}}1
+    {δ}{{$\delta$}}1
+    {α}{{$\alpha$}}1
+}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\ENNReal}{\ensuremath{\mathbb{R}_{\ge 0}^{\infty}}}
+\DeclareRobustCommand{\StdThree}{\texttt{[propext, Classical.choice, Quot.sound]}}
+\DeclareRobustCommand{\code}[1]{\texttt{#1}}
+
+\title{\textbf{A Single-Kernel Lean~4 Formalization of the Kepler Conjecture}}
+
+\author{Zhang Zhuo \\
+\small Independent Researcher \\
+\small \texttt{mycinbrin@gmail.com}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \texttt{kepler-lean4} (\texttt{v2.1.0}), an end-to-end, unconditional formal proof of the Kepler conjecture in Lean~4 (\texttt{v4.37.0}) and Mathlib.
+Every exported top-level theorem in \code{Kepler.Final} and the standalone single-page specification \code{Kepler.Spec} depends strictly on Lean~4's Standard Three axioms \StdThree{}, with zero \code{sorryAx}, zero \code{native\_decide} (\code{Lean.ofReduceBool}), zero custom or cross-prover axioms, and zero \code{unsafe}, \code{implemented\_by}, or \code{@[extern]} escapes.
+Motivated directly by Hales' 2024 critical retrospective on the Flyspeck project, our formalization eliminates Flyspeck's dual-prover split between HOL Light and Isabelle/HOL, removes Isabelle's \code{by eval} code-generator trust gap, replaces the historical 585-shard \code{native\_decide} graph enumeration with pure-kernel constructive Jordan peeling (\code{StaticPeel}) and bit-packed Iso-DAG replay (\code{StaticCert}), discharges all linear programs via a 128-bit limb-aligned exact integer Farkas checker (\code{DenseCore}), and converges nonlinear inequality verification onto pure-\code{Nat} and integer Bernstein kernel engines (\code{FlatCoreV2}, \code{BernPoly}, \code{FermatPoly}).
+At the top level, \code{Kepler.DensityBridge} pairs the Flyspeck counting bound with an unconditional face-centered cubic (FCC) brick-covering lower bound to establish all three community-standard formulations simultaneously: the Flyspeck counting inequality, the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} constant in $\ENNReal$, and the \texttt{lean-eval} packing density $\Delta(3) = \pi / \sqrt{18}$ in $\R$.
+On a 12-core Apple Silicon workstation with 36~GiB RAM, a zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of the entire 1,656-module dependency closure completes in 45m\,42s wall clock (5.400~CPU$\cdot$h total, peak single-process RSS 3.36~GiB, 321.1~MiB public \code{.olean} footprint)---a three-orders-of-magnitude reduction from Flyspeck's original $\sim$5,000+~CPU$\cdot$h build and a $2.48\times$ CPU reduction relative to our earlier \texttt{v2.0.0} release.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+% =====================================================================
+
+The Kepler conjecture asserts that no packing of congruent spheres in Euclidean three-space $\R^3$ has density exceeding that of the face-centered cubic (FCC) lattice packing, $\pi / \sqrt{18} \approx 0.74048$.
+Formulated by Johannes Kepler in 1611 in \emph{Strena Seu de Nive Sexangula}, the conjecture resisted proof for nearly four centuries until Thomas~C.\ Hales~\cite{hales2005proof}, building on a program initiated with Samuel~P.\ Ferguson, completed a computer-assisted proof published in 2005 and later reorganized into a formal blueprint in \emph{Dense Sphere Packings}~\cite{hales2012dense}.
+Because the original proof relied on extensive custom software---planar graph enumeration, roughly 50,000 linear programs, and nearly a thousand nonlinear inequalities verified by floating-point interval arithmetic---human referees could not obtain complete certainty by hand alone.
+In response, Hales launched the Flyspeck project, which culminated in 2014 (published in 2017) in a landmark formal proof by an international collaboration~\cite{hales2017formal}.
+
+Ten years after Flyspeck's completion, Hales published a candid critical retrospective~\cite{hales2024retrospective} examining the architectural compromises, trust gaps, and maintenance burdens accumulated during Flyspeck.
+That retrospective highlights four structural weaknesses that directly motivate the present work:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Dual-prover split and cross-prover axioms.} Flyspeck split its proof across two distinct proof assistants: Isabelle/HOL (for tame plane graph enumeration~\cite{nipkow2006flyspeck,bauer2006flyspecktame} and linear programming~\cite{obua2009flyspeck}) and HOL Light (for Euclidean geometry, local optimality, nonlinear inequalities~\cite{solovyev2013formal}, and top-level assembly). Connecting the two halves required trusting unverified cross-prover translations and axiom imports between Isabelle and HOL Light.
+  \item \textbf{Code-generation trust gaps (\code{by eval}).} Tame graph classification in Isabelle relied on \code{by eval}, which compiles Isabelle terms to Standard ML and trusts the external compiler and runtime rather than performing kernel-level reduction.
+  \item \textbf{Long external translation chains.} Graphs enumerated in Java and linear programs solved externally passed through multi-stage translation scripts into Isabelle and HOL Light, making end-to-end independent auditing fragile and obscuring the true trusted computing base (TCB).
+  \item \textbf{Extreme computational cost and bitrot.} Replaying Flyspeck's nonlinear inequalities and proof scripts consumed roughly 5,000+ CPU hours on Azure cloud machines~\cite{hales2017formal,hales2024retrospective}, and keeping the heterogeneous multi-tool stack runnable across evolving operating systems and prover versions proved brittle.
+\end{enumerate}
+
+This paper presents \texttt{kepler-lean4} (\texttt{v2.1.0})~\cite{keplerlean4repo} (archived development history in~\cite{keplerarchive2026}), a complete, unconditional, single-kernel formalization of the Kepler conjecture in Lean~4~\cite{demoura2021lean4} (\texttt{leanprover/lean4:v4.37.0}) and Mathlib~\cite{mathlib2020} (pinned commit \texttt{b19a33db3379b26e9dd8e640ee93c4f0548fca0a}).
+Our formalization takes Hales' \emph{Dense Sphere Packings}~\cite{hales2012dense} as its mathematical blueprint and original Flyspeck~\cite{hales2017formal} strictly as a read-only mathematical reference, while rebuilding the computational certificate architecture from first principles around Lean~4's kernel reducer and \code{module} system.
+
+\subsection{Contributions}
+\label{sec:contributions}
+
+The primary contributions of \texttt{kepler-lean4} (\texttt{v2.1.0}) are:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Single-kernel proof under True Standard Three.} All top-level theorems exported in \code{Kepler.Final} and the standalone audit entrypoint \code{Kepler.Spec} depend exclusively on Lean~4's standard foundational axioms \StdThree{}. There is zero \code{sorryAx}, zero \code{native\_decide} (\code{Lean.ofReduceBool}), zero custom or cross-prover axioms, and zero \code{unsafe}, \code{implemented\_by}, or \code{@[extern]} declarations anywhere in the closure. Every computational certificate is checked inside Lean's kernel via \code{decide +kernel} or \code{rfl} against kernel-verified soundness theorems.
+  \item \textbf{Three-in-one statement fidelity and unconditional FCC lower bound.} \code{Kepler.Statement} mirrors Flyspeck's counting inequality verbatim and proves finiteness of bounded packing slices (\code{Packing.finite\_inter\_ball}) to eliminate cardinality-convention ambiguity. \code{Kepler.DensityBridge} constructs an explicit elementary brick covering for the FCC lattice (\code{fcc\_density\_ge}) and derives unconditionally both the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} identity in $\ENNReal$ and the \texttt{lean-eval} density identity $\Delta(3) = \pi/\sqrt{18}$ in $\R$.
+  \item \textbf{Zero-\code{native\_decide} constructive graph classification (\code{StaticPeel} + \code{StaticCert}).} Earlier iterations of our formalization relied on 585 \code{native\_decide} shards. In \texttt{v2.0.0} and \texttt{v2.1.0}, all 585 shards are retired and replaced by constructive Jordan peeling on list hypermaps (\code{StaticPeel}) coupled with a zero-Mathlib, bit-packed Iso-DAG certificate checker (\code{CheckerS7Kernel}) and kernel-verified vertex-star Farkas bundles (\code{VertexStarLP}), closing all four tame graph families (\code{Tri}, \code{Quad}, \code{Pent}, \code{Hex}) under Standard Three.
+  \item \textbf{128-bit limb-aligned Farkas LP fleet (\code{DenseCore}).} Rather than checking $\sim$50,000 linear programs over 19,715 graphs, Tier-3 cut pruning reduces the tame archive to 3,129 \code{S7}-tight graphs (11,347 case-split leaves), verified in a single zero-Mathlib checker using 128-bit limb-aligned \code{BigNat} accumulators (\code{PNTree8}) and non-recursive base-8 lookup trees (\code{L8}).
+  \item \textbf{Converged pure-\code{Nat} nonlinear certificate engines (\code{Kepler/Nli/}).} Through algebraic/analytic dimension reduction and kernel-specialized data structures---sign-tagged pure-\code{Nat} intervals (\code{SI}), bounded-field sparse second-order jets (\code{SJet56}), exact integer multivariate Bernstein tensors (\code{BernPoly}), and $x$-space polynomial shift engines (\code{FermatPoly})---nonlinear verification is compressed into 2.81~CPU$\cdot$h (at checkpoint \texttt{fa663d4}) without external interval-arithmetic axioms.
+  \item \textbf{Deterministic reproducibility and bare-kernel auditing.} From 43.5~MiB of in-git seeds under \code{codegen/}, all 1,022 \code{.gitignore}d certificate shards across 24 active families are deterministically materialized and SHA-256 verified. A full zero-cache build (\code{LEAN\_NUM\_THREADS=6 lake build}) compiles all 1,656 modules in 45m\,42s (5.400~CPU$\cdot$h, peak single-process RSS 3.36~GiB) on consumer Apple Silicon hardware.
+\end{enumerate}
+
+\subsection{Paper Organization}
+\label{sec:org}
+
+Section~\ref{sec:statements} presents the top-level formal statements, statement-fidelity audit against Flyspeck, and the unconditional three-in-one density bridge.
+Section~\ref{sec:arch} describes the five-pillar Lean~4 module architecture, the top-level reduction in \code{Kepler.Assembly.textCapstone}, and the zero-variational local fan contracts.
+Sections~\ref{sec:graphs}, \ref{sec:lp}, and \ref{sec:nli} detail our three pure-kernel computational certificate pillars: \code{StaticPeel}/\code{StaticCert} for graph enumeration, \code{DenseCore} for linear programming, and the converged pure-\code{Nat} / Bernstein NLI engines.
+Section~\ref{sec:tcb} analyzes the trusted computing base, static hygiene guards, bare-kernel replay (\code{leanchecker} and \code{SafeVerify}), bounded-RAM scheduling, and the strictly non-TCB role of AI coding agents.
+Section~\ref{sec:eval} provides quantitative comparisons across Flyspeck, \texttt{v2.0.0}, and \texttt{v2.1.0}.
+Section~\ref{sec:related} discusses related formalizations, negative engineering results, limitations, and future directions.
+
+% =====================================================================
+\section{Top-Level Statements, Fidelity, and the Unconditional 3-in-1 Bridge}
+\label{sec:statements}
+% =====================================================================
+
+A formal proof of a classical theorem is only as convincing as its top-level specification.
+If custom definitions silently encode unintended degeneracies, or if infinite sets collapse to zero under total cardinality conventions, a machine-checked theorem can become vacuously true or subtly weaker than intended.
+To make auditing straightforward and self-contained, \texttt{kepler-lean4} isolates its public specification in a single-page module, \code{lean/Kepler/Spec.lean} (86 lines), backed by \code{lean/Kepler/Final.lean} (60 lines), \code{lean/Kepler/Statement.lean} (133 lines), and \code{lean/Kepler/DensityBridge.lean} (935 lines).
+
+\subsection{Flyspeck Counting Formulation}
+\label{sec:flyspeck-stmt}
+
+In original Flyspeck (\code{text\_formalization/general/the\_main\_statement.hl:19-24} and \code{general/sphere.hl:425}), the Kepler conjecture is formulated in HOL Light as an asymptotic ball-counting bound on centers separated by Euclidean distance at least $2$:
+\begin{verbatim}
+the_kepler_conjecture <=>
+  (!V. packing V
+         ==> (?c. !r. &1 <= r
+                      ==> &(CARD(V INTER ball(vec 0,r))) <=
+                          pi * r pow 3 / sqrt(&18) + c * r pow 2))
+\end{verbatim}
+where \code{packing V <=> (!u v. u IN V /\ v IN V /\ dist(u,v) < \&2 ==> u = v)}.
+
+In \code{Kepler.Statement}, we define \code{Space3 := EuclideanSpace} $\R$ \code{(Fin 3)} and \code{Packing (V : Set Space3) : Prop} verbatim.
+In \code{Kepler.Spec}, the main theorem \code{Kepler.Spec.the\_kepler\_conjecture\_e2e} unfolds every custom definition directly into Mathlib primitives so that an external auditor need not inspect any auxiliary predicate:
+
+\begin{lstlisting}[caption={Unfolded Flyspeck counting theorem in \texttt{lean/Kepler/Spec.lean}.}]
+theorem the_kepler_conjecture_e2e :
+    (*@$\forall$@*) V : Set (EuclideanSpace (*@$\mathbb{R}$@*) (Fin 3)),
+      ((*@$\forall$@*) u (*@$\in$@*) V, (*@$\forall$@*) v (*@$\in$@*) V, dist u v < 2 (*@$\to$@*) u = v) (*@$\to$@*)
+      (*@$\exists$@*) c : (*@$\mathbb{R}$@*), (*@$\forall$@*) r : (*@$\mathbb{R}$@*), 1 (*@$\le$@*) r (*@$\to$@*)
+        ((V (*@$\cap$@*) Metric.ball (0 : EuclideanSpace (*@$\mathbb{R}$@*) (Fin 3)) r).ncard : (*@$\mathbb{R}$@*)) (*@$\le$@*)
+          Real.pi * r ^ 3 / Real.sqrt 18 + c * r ^ 2 :=
+  Kepler.the_kepler_conjecture_e2e
+\end{lstlisting}
+
+Table~\ref{tab:fidelity} documents the item-by-item correspondence between HOL Light Flyspeck and Lean~4.
+Both \code{ball(vec 0, r)} in HOL Light and \code{Metric.ball 0 r} in Mathlib denote open Euclidean balls; both quantify an unconstrained real constant $c \in \R$ outside the universal quantifier over radii $r \ge 1$; and both embed the natural-number cardinality into $\R$.
+
+\begin{table}[t]
+\centering
+\caption{Line-by-line statement fidelity between Flyspeck (HOL Light) and \texttt{kepler-lean4} (Lean~4).}
+\label{tab:fidelity}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Flyspeck (HOL Light) & \texttt{kepler-lean4} (Lean~4 + Mathlib) & Notes \\
+\midrule
+\code{V : real\^{}3 -> bool} & \code{V : Set (EuclideanSpace} $\R$ \code{(Fin 3))} & Standard $L^2$ metric on $\R^3$ \\
+\code{packing V} & \code{Packing V} & $\forall u, v \in V,\ \mathrm{dist}(u,v) < 2 \to u = v$ \\
+\code{ball(vec 0, r)} & \code{Metric.ball 0 r} & Open Euclidean ball \\
+\code{CARD(V INTER ball(vec 0, r))} & \code{(V} $\cap$ \code{Metric.ball 0 r).ncard} & Disambiguated by \code{finite\_inter\_ball} \\
+\code{\&(CARD ...)} & \code{((...).ncard :} $\R$\code{)} & Natural-to-real cast \\
+\code{pi * r pow 3 / sqrt(\&18)} & \code{Real.pi * r \^{} 3 / Real.sqrt 18} & Exact constant $\pi / \sqrt{18}$ \\
+\code{?c. !r. \&1 <= r} & $\exists c : \R,\ \forall r : \R,\ 1 \le r$ & Unconstrained $c \in \R$, identical order \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Disambiguating \code{Set.ncard} via Volume Counting}
+\label{sec:finiteness}
+
+A standard pitfall in interactive theorem proving is that total cardinality operators (\code{CARD} in HOL Light and \code{Set.ncard} in Mathlib) evaluate to $0$ on infinite sets.
+If \code{V} $\cap$ \code{Metric.ball 0 r} could fail to be finite under \code{Packing V}, the counting inequality would hold vacuously on infinite subsets.
+In \code{Kepler.Statement}, we eliminate this semantic ambiguity by proving \code{Packing.finite\_inter\_ball} unconditionally under Standard Three:
+
+\begin{theorem}[\code{Kepler.Packing.finite\_inter\_ball}]
+\label{thm:finite-inter-ball}
+If \code{Packing V} holds for $V \subseteq \R^3$ and $r \in \R$, then \code{(V} $\cap$ \code{Metric.ball 0 r).Finite}.
+\end{theorem}
+
+\begin{proof}[Proof sketch (\code{Statement.lean:62--118})]
+If $r \le 0$, then \code{Metric.ball 0 r =} $\emptyset$, which is finite.
+Assume $r > 0$.
+For any finite subset $T \subseteq V \cap B(0, r)$, distinct centers $u \ne v$ in $T$ satisfy $\mathrm{dist}(u,v) \ge 2$ by \code{Packing.dist\_ge\_two}.
+By the triangle inequality, the unit open balls $\{B(v,1)\}_{v \in T}$ are pairwise disjoint and satisfy $\bigcup_{v \in T} B(v,1) \subseteq B(0, r+1)$.
+Applying Lebesgue measure additivity (\code{measure\_biUnion\_finset}), monotonicity (\code{measure\_mono}), and the three-dimensional Euclidean ball volume formula (\code{EuclideanSpace.volume\_ball\_fin\_three}) yields
+\[
+  |T| \cdot \frac{4\pi}{3} \le (r+1)^3 \cdot \frac{4\pi}{3},
+\]
+and hence $(T.\mathrm{card} : \R) \le (r+1)^3$ since $\pi > 0$.
+If $V \cap B(0,r)$ were infinite, \code{Set.Infinite.exists\_subset\_card\_eq} would produce a finite subset $T$ of cardinality $\lfloor (r+1)^3 \rfloor + 1 > (r+1)^3$, a contradiction.
+\end{proof}
+
+\subsection{The Unconditional FCC Lower Bound and 3-in-1 Equivalence}
+\label{sec:density-bridge}
+
+The Flyspeck counting inequality establishes only the \emph{upper bound} on packing density, without formally exhibiting a packing that attains $\pi / \sqrt{18}$.
+By contrast, two contemporary Lean~4 evaluation benchmarks formulate the Kepler conjecture as an exact \emph{equality} for the optimal sphere-packing density in dimension $3$:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean}}~\cite{spherepackinglean}: defines a structure \code{SpherePacking d} with center set \code{centers}, separation $s > 0$, ball radius $s/2$, finite-ball density in $\ENNReal$, asymptotic upper density $\limsup_{R \to \infty}$, and \code{SpherePackingConstant d} as the $\ENNReal$ supremum over all packings:
+  \begin{lstlisting}[caption={SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} formulation in \texttt{Kepler/Spec.lean}.}]
+SpherePackingBridge.SpherePackingConstant d =
+  (*@$\bigsqcup$@*) S : SpherePackingBridge.SpherePacking d,
+    Filter.limsup
+      (fun R : (*@$\mathbb{R}$@*) =>
+        MeasureTheory.volume
+          (((*@$\bigcup$@*) x : S.centers, Metric.ball (x : EuclideanSpace (*@$\mathbb{R}$@*) (Fin d)) (S.separation / 2)) (*@$\cap$@*)
+            Metric.ball (0 : EuclideanSpace (*@$\mathbb{R}$@*) (Fin d)) R) /
+          MeasureTheory.volume (Metric.ball (0 : EuclideanSpace (*@$\mathbb{R}$@*) (Fin d)) R))
+      Filter.atTop
+  \end{lstlisting}
+  The target theorem is \code{SpherePackingConstant 3 = ENNReal.ofReal (Real.pi / Real.sqrt 18)}.
+
+  \item \textbf{\texttt{leanprover/lean-eval}}~\cite{leaneval}: defines \code{IsPacking X} on $\R^d$ as pairwise disjointness of unit open balls $B(x,1)$, real-valued covered fraction \code{coveredFraction X R} via \code{ENNReal.toReal}, asymptotic density $\limsup_{R \to \infty}$, and $\Delta(d) \in \R$ via \code{sSup}:
+  \begin{lstlisting}[caption={\texttt{lean-eval} packing density formulation in \texttt{Kepler/Spec.lean}.}]
+LeanEvalBridge.(*@$\Delta$@*) d =
+  sSup { (*@$\delta$@*) : (*@$\mathbb{R}$@*) |
+    (*@$\exists$@*) X : Set (EuclideanSpace (*@$\mathbb{R}$@*) (Fin d)),
+      X.Pairwise (fun x y => Disjoint (Metric.ball x 1) (Metric.ball y 1)) (*@$\land$@*)
+      Filter.limsup
+        (fun R : (*@$\mathbb{R}$@*) =>
+          (MeasureTheory.volume
+            (((*@$\bigcup$@*) x (*@$\in$@*) X, Metric.ball x 1) (*@$\cap$@*) Metric.ball (0 : EuclideanSpace (*@$\mathbb{R}$@*) (Fin d)) R)).toReal /
+            (MeasureTheory.volume (Metric.ball (0 : EuclideanSpace (*@$\mathbb{R}$@*) (Fin d)) R)).toReal)
+        Filter.atTop = (*@$\delta$@*) }
+  \end{lstlisting}
+  The target theorem is \code{LeanEvalBridge.}$\Delta$ \code{3 = Real.pi / Real.sqrt 18}.
+\end{enumerate}
+
+Rather than modifying lower-level Flyspeck-aligned definitions, \code{Kepler.DensityBridge} proves a purely additive, unconditional bridge connecting \code{CountingKepler} to both benchmark statements through four lemmas:
+
+\begin{lemma}[Disjointness and scaling invariance]
+\label{lem:scaling}
+For $x, y \in \R^d$, $\mathrm{Disjoint}(B(x,1), B(y,1)) \iff 2 \le \mathrm{dist}(x,y)$ (\code{disjoint\_ball\_one\_iff\_two\_le\_dist}), so \code{LeanEvalBridge.IsPacking X} coincides with \code{Kepler.Packing X}.
+Moreover, for any $S : \code{SpherePacking 3}$, rescaling centers by $c = 2 / S.\mathrm{separation} > 0$ (\code{rescaleSpherePacking S}) produces a packing of separation $2$ satisfying
+\[
+  (\code{rescaleSpherePacking S}).\mathrm{finiteDensity}(cR) = S.\mathrm{finiteDensity}(R)
+\]
+via Haar scaling \code{Measure.addHaar\_smul\_of\_nonneg} and \code{Filter.map (c *} $\cdot$\code{) atTop = atTop}, hence \code{(rescaleSpherePacking S).density = S.density}.
+\end{lemma}
+
+\begin{theorem}[Upper bound from \code{CountingKepler}]
+\label{thm:upper-density}
+If \code{CountingKepler} holds, then for every $S : \code{SpherePacking 3}$,
+\[
+  S.\mathrm{density} \le \mathrm{ofReal}\!\left(\frac{\pi}{\sqrt{18}}\right),
+\]
+and hence $\code{SpherePackingConstant 3} \le \mathrm{ofReal}(\pi / \sqrt{18})$ (\code{spherePackingConstant\_three\_le}).
+\end{theorem}
+
+\begin{proof}[Proof sketch (\code{DensityBridge.lean:311--388})]
+By Lemma~\ref{lem:scaling}, we may pass to $S' = \code{rescaleSpherePacking S}$ of separation $2$, whose centers satisfy \code{Kepler.Packing S'.centers}.
+Choosing $c \in \R$ from \code{CountingKepler} for $S'.\mathrm{centers}$, any point $w \in S'.\mathrm{balls} \cap B(0, R)$ lies in $B(x,1)$ for some $x \in S'.\mathrm{centers} \cap B(0, R+1)$.
+By Theorem~\ref{thm:finite-inter-ball}, this set is finite, so
+\[
+  \mathrm{vol}(S'.\mathrm{balls} \cap B(0,R))
+  \le \bigl|(S'.\mathrm{centers} \cap B(0, R+1))\bigr| \cdot \frac{4\pi}{3}.
+\]
+Dividing by $\mathrm{vol}(B(0,R)) = R^3 \cdot \frac{4\pi}{3}$ for $R \ge 1$ yields
+\[
+  S'.\mathrm{finiteDensity}(R) \le \mathrm{ofReal}\!\left(\frac{\pi (R+1)^3 / \sqrt{18} + c(R+1)^2}{R^3}\right) \xrightarrow{R \to \infty} \mathrm{ofReal}\!\left(\frac{\pi}{\sqrt{18}}\right),
+\]
+and taking $\limsup$ across \code{iSup\_le} finishes the proof.
+\end{proof}
+
+To establish the matching lower bound unconditionally without importing heavy \code{ZLattice} or \code{FundamentalDomain} machinery, \code{DensityBridge.lean} constructs the FCC lattice explicitly and bounds its density via an elementary brick-covering argument:
+\[
+  \code{fccPoint}(a,b,c) := (\sqrt{2}a,\; \sqrt{2}b,\; \sqrt{2}c) \in \R^3, \qquad
+  \code{fccCenters} := \{\code{fccPoint}(a,b,c) \mid a,b,c \in \Z,\; \mathrm{Even}(a+b+c)\}.
+\]
+
+\begin{theorem}[Unconditional FCC lower bound, \code{fcc\_density\_ge}]
+\label{thm:fcc-lb}
+\code{fccCenters} satisfies \code{Kepler.Packing fccCenters} and $\mathrm{ofReal}(\pi/\sqrt{18}) \le \code{fccSpherePacking.density}$.
+\end{theorem}
+
+\begin{proof}[Proof sketch (\code{DensityBridge.lean:412--808})]
+For distinct $(a,b,c) \ne (a',b',c')$ in \code{fccCenters}, let $da = a - a'$, $db = b - b'$, $dc = c - c'$.
+Then $da^2 + db^2 + dc^2 > 0$, and since $2 \mid (da + db + dc)$, we have $(da + db + dc)^2 \equiv 0 \pmod{4}$ and hence $da^2 + db^2 + dc^2 \equiv 0 \pmod{2}$.
+Thus $da^2 + db^2 + dc^2 \ge 2$, giving $\mathrm{dist}^2 = 2(da^2 + db^2 + dc^2) \ge 4$, proving \code{fcc\_packing}.
+
+Next, partition $\R^3$ into half-open rectangular bricks (\code{fccBrick a b k}):
+\[
+  B(a,b,k) := [\sqrt{2}a,\, \sqrt{2}(a+1)) \times [\sqrt{2}b,\, \sqrt{2}(b+1)) \times [2\sqrt{2}k,\, 2\sqrt{2}(k+1)),
+\]
+each of Lebesgue volume $4\sqrt{2}$ (\code{volume\_fccBrick}), containing the canonical FCC center
+\[
+  c(a,b,k) := \code{fccPoint}\bigl(a,\; b,\; \text{if } \mathrm{Even}(a+b) \text{ then } 2k \text{ else } 2k+1\bigr) \in \code{fccCenters}.
+\]
+The map $(a,b,k) \mapsto c(a,b,k)$ is injective (\code{fccBrickCenter\_injective}), and for every $y \in B(a,b,k)$,
+\[
+  \mathrm{dist}(c(a,b,k), y)^2 \le 2 + 2 + 8 = 12 < 16 \implies \mathrm{dist}(c(a,b,k), y) < 4.
+\]
+For $R \ge 6$, let $T \subseteq \Z^3$ be the finite set of triples $(a,b,k)$ whose bricks intersect $B(0, R-5)$.
+Then $B(0, R-5) \subseteq \bigcup_{t \in T} B(t)$ gives $\mathrm{vol}(B(0, R-5)) \le |T| \cdot 4\sqrt{2}$, while the unit balls $B(c(t), 1)$ ($t \in T$) are pairwise disjoint and satisfy $B(c(t), 1) \subseteq \code{fccSpherePacking.balls} \cap B(0, R)$ (since $1 + 4 + (R-5) = R$), giving $|T| \cdot \frac{4\pi}{3} \le \mathrm{vol}(\code{fccSpherePacking.balls} \cap B(0,R))$.
+Combining both inequalities and canceling $\frac{4\pi/3}{4\sqrt{2}} = \frac{\pi}{\sqrt{18}}$ gives
+\[
+  \mathrm{ofReal}\!\left(\frac{\pi}{\sqrt{18}}\left(\frac{R-5}{R}\right)^3\right) \le \code{fccSpherePacking.finiteDensity}(R).
+\]
+Taking $\limsup_{R \to \infty}$ establishes $\mathrm{ofReal}(\pi / \sqrt{18}) \le \code{fccSpherePacking.density} \le \code{SpherePackingConstant 3}$.
+\end{proof}
+
+Combining Theorems~\ref{thm:upper-density} and~\ref{thm:fcc-lb} yields \code{spherePackingConstant\_three\_eq}.
+Finally, noting that \code{S.finiteDensity R <= 1} for all $R$ ensures \code{Filter.limsup (fun R => (f R).toReal) = (Filter.limsup f).toReal} (\code{limsup\_toReal\_eq}), which translates both upper and lower bounds cleanly to $\R$ and proves \code{leanEval\_delta\_three\_eq}.
+
+\subsection{Standalone Audit Entrypoint (\code{Kepler.Spec})}
+\label{sec:spec}
+
+In \code{lean/lakefile.toml}, \code{defaultTargets = ["KeplerSpec"]} makes \code{Kepler.Spec} the sole default target of \code{lake build}.
+In addition to exporting \code{the\_kepler\_conjecture\_e2e}, \code{the\_kepler\_conjecture}, \code{spherePackingConstant\_three\_eq}, and \code{leanEval\_delta\_three\_eq} from \code{Kepler.Final}, \code{Kepler/Spec.lean} provides definitional-fidelity \code{example} checks (\code{rfl}) for \code{SpherePackingConstant} and \code{LeanEvalBridge.}$\Delta$, followed by live \code{\#print axioms} probes on all four theorems.
+Together with \code{lean/scripts/AxiomAudit.lean}, this allows any reviewer to inspect the exact statement and axiom footprint in a single 86-line file.
+
+% =====================================================================
+\section{Five-Pillar Architecture and Top-Level Reduction}
+\label{sec:arch}
+% =====================================================================
+
+In \texttt{kepler-lean4}, the formalization is structured under Lean~4's \code{module} system into an apex layer (\code{Statement}, \code{DensityBridge}, \code{Assembly}, \code{Final}, \code{Spec}) and five orthogonal pillars under \code{lean/Kepler/}: \code{Geom/}, \code{Text/}, \code{Graphs/}, \code{LP/}, and \code{Nli/}.
+Figure~\ref{fig:arch} illustrates the dependency DAG and how deterministic offline certificate generators feed pure-kernel checkers.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.8cm and 0.9cm,
+  pillar/.style={draw=blue!45!black, fill=blue!5, rounded corners=3pt, minimum width=3.3cm, minimum height=1.15cm, align=center, font=\small},
+  apex/.style={draw=green!45!black, fill=green!6, rounded corners=3pt, minimum width=4.8cm, minimum height=1.05cm, align=center, font=\small},
+  ext/.style={draw=gray!65!black, dashed, fill=gray!8, rounded corners=3pt, minimum width=3.3cm, minimum height=1.0cm, align=center, font=\footnotesize},
+  arr/.style={-{Latex[length=2.2mm]}, thick, draw=black!75},
+  darr/.style={-{Latex[length=2.0mm]}, dashed, draw=gray!70}
+]
+
+\node[apex] (spec) {\textbf{Kepler.Spec} \& \textbf{Kepler.Final}\\{\footnotesize 3-in-1 Theorems (Standard Three)}};
+\node[apex, below=0.75cm of spec] (bridge) {\textbf{Statement} / \textbf{DensityBridge} / \textbf{Assembly}\\{\footnotesize \code{assemblyS7}, \code{fcc\_density\_ge}}};
+
+\node[pillar, below left=1.05cm and 2.3cm of bridge] (text) {\textbf{2. Kepler/Text/}\\{\footnotesize \code{textCapstone}, \code{Quad/PentHexDirect}}};
+\node[pillar, below=1.05cm of bridge] (graphs) {\textbf{3. Kepler/Graphs/}\\{\footnotesize \code{StaticPeel} + \code{StaticCert}}};
+\node[pillar, below right=1.05cm and 2.3cm of bridge] (lp) {\textbf{4. Kepler/LP/}\\{\footnotesize \code{DenseCore} + \code{StaticBridge}}};
+
+\node[pillar, below=0.95cm of text] (geom) {\textbf{1. Kepler/Geom/}\\{\footnotesize Solid angle, Cayley--Menger}};
+\node[pillar, below=0.95cm of lp] (nli) {\textbf{5. Kepler/Nli/}\\{\footnotesize \code{FlatCoreV2}, \code{BernPoly}, \code{FermatPoly}}};
+
+\node[ext, below=0.95cm of graphs] (codegen) {\textbf{Untrusted \code{codegen/}}\\Python / C++17 / GLPK\\{\footnotesize (Outside TCB; 43.5~MiB seeds)}};
+
+\draw[arr] (bridge) -- (spec);
+\draw[arr] (text) -- (bridge);
+\draw[arr] (graphs) -- (bridge);
+\draw[arr] (lp) -- (bridge);
+\draw[arr] (nli) -- (bridge);
+\draw[arr] (geom) -- (text);
+\draw[arr] (geom) -- (nli);
+\draw[darr] (codegen) -- node[right, font=\scriptsize, align=left] {1,022 shards\\SHA-256 verified} (graphs);
+\draw[darr] (codegen) -- (lp);
+\draw[darr] (codegen) -- (nli);
+
+\end{tikzpicture}
+\caption{Five-pillar dependency architecture of \texttt{kepler-lean4} (\texttt{v2.1.0}). Dashed arrows denote deterministic offline certificate generation outside the Lean~4 TCB; solid arrows denote kernel-checked Lean~4 \code{module} imports.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Lean~4 \code{module} System and Core/Sound Separation}
+\label{sec:module-sep}
+
+A central systems lesson from \texttt{v2.0.0} was that Lean elaboration time and memory consumption are dominated by two avoidable overheads: loading transitive Mathlib environments across hundreds of certificate-checking shards, and compiling large literal data lists into runtime C/IR code.
+Enabling Lean~4's \code{module} system across the entire repository and enforcing strict \code{Core}/\code{Sound} splitting eliminates both bottlenecks:
+\begin{itemize}[leftmargin=1.5em]
+  \item Every executable checker core and every shard payload module imports \emph{zero} Mathlib modules (pure Lean~4 \code{Init} only), cutting per-file startup from roughly 4--5~s and several gigabytes of RSS to $\sim$0.15~s and $< 200$~MiB.
+  \item Soundness proofs (\code{*Sound*.lean}) and Mathlib alignment bridges are compiled \emph{once} per engine family, connecting pure \code{Nat}/\code{Int}/\code{Bool} checkers to real-analytic definitions in \code{Kepler/Geom/} and \code{Kepler/Text/}.
+  \item Large literal certificate payloads ($\ge 80$ lines) are marked \code{noncomputable def}, suppressing C/IR emission while preserving kernel definitional reduction in \code{decide +kernel}.
+\end{itemize}
+
+\subsection{Foundational Geometry (\code{Kepler/Geom/}) and Mathematical Text (\code{Kepler/Text/})}
+\label{sec:geom-text}
+
+\textbf{Pillar 1 (\code{Kepler/Geom/}, 10 tracked files, 4,083 LOC)} establishes the three-dimensional Euclidean measure and trigonometry layer natively in Mathlib~4.37.0 (\code{EuclideanSpace} $\R$ \code{(Fin 3)}, \code{Convex.nullMeasurableSet}, \code{MeasureTheory.volume}, \code{Real.arccos}), with zero \code{maxHeartbeats} overrides and zero compiler warnings.
+Its ten modules are:
+\begin{itemize}[leftmargin=1.5em]
+  \item \code{Aff.lean} and \code{Coplanar.lean}: affine hulls, \code{affGt} positive affine cones, and coplanarity predicates.
+  \item \code{Azim.lean}, \code{AzimLemmas.lean}, and \code{SectorArea.lean}: planar and spherical azimuth angles and circular sector measures.
+  \item \code{WedgeVolume.lean}, \code{LuneVolume.lean}, \code{SimplexVolume.lean}, and \code{Volume.lean}: spherical wedges, lunes, and 3D Cayley--Menger simplex volume formulas.
+  \item \code{SolidAngle.lean}: Girard's spherical triangle solid-angle volume formula (\code{VOLUME\_SOLID\_TRIANGLE}), stating that for $r > 0$ and non-coplanar $\{v_0, v_1, v_2, v_3\} \subseteq \R^3$,
+  \[
+    \mathrm{vol}\bigl(B(v_0, r) \cap \mathrm{aff}_+(v_0; \{v_1,v_2,v_3\})\bigr)
+    = \frac{r^3}{3}\bigl(\mathrm{dih}_V(v_0,v_1,v_2,v_3) + \mathrm{dih}_V(v_0,v_2,v_3,v_1) + \mathrm{dih}_V(v_0,v_3,v_1,v_2) - \pi\bigr).
+  \]
+  The formal proof avoids a six-step general affine shuffle by proving convexity-based null-measurability (\code{nullMeasurableSet\_ball\_inter\_affGt}), establishing a specialized decomposition around the origin, proving negation invariance, and taking a linear combination of four lune decompositions (three around the cone edges plus one negating the third ray via $\mathrm{dih}_V(0,v_1,v_2,-v_3) = \pi - \mathrm{dih}_V(0,v_1,v_2,v_3)$).
+\end{itemize}
+
+\textbf{Pillar 2 (\code{Kepler/Text/}, 211 tracked files, 109,426 LOC)} formalizes the pure mathematical core of \emph{Dense Sphere Packings}~\cite{hales2012dense}, organized cleanly into six thematic subdirectories: \code{Hypermap/}, \code{Fan/}, \code{Trig/}, \code{Packing/}, \code{Reduction/}, and \code{Local/}.
+\begin{itemize}[leftmargin=1.5em]
+  \item \code{Hypermap/} and \code{Fan/}: finite hypermaps (\code{edgeMap}, \code{nodeMap}, \code{faceMap}), discrete Euler characteristic and spherical Gauss--Bonnet, and geometric fans \code{FAN 0 V E}.
+  \item \code{Trig/} and \code{Packing/}: dihedral angle (\code{dihV}, \code{dihY}), solid angle (\code{solY}), Rogers simplices, saturated packings, Voronoi cells, Marchal's truncation function \code{lmfun}, cell cluster inequalities (\code{UPFZBZM}, \code{JGXZYGW\_KY}), and \code{PackConcl.rdwkarcConcl\_pc}. Specifically, assuming $\neg \code{keplerConjecture}$ yields a saturated packing $V$ failing the asymptotic volume-density bound; since \code{lmfunInequality V} would imply the density bound via \code{UPFZBZM} and \code{JGXZYGW\_KY}, some center $u \in V$ must satisfy
+  \[
+    \sum_{\substack{v \in V,\; v \ne u \\ \mathrm{dist}(u,v) \le 2h_0}} \mathrm{lmfun}(hl([u,v])) > 12.
+  \]
+  Translating $V$ by $-u$ and intersecting with \code{ballAnnulus} preserves the packing property (\code{PACKING\_TRANS}) and re-indexes edge weights via \code{RADV\_TRANS\_EQ}, producing a finite packing $W \subseteq \code{ballAnnulus}$ violating \code{localAnnulusInequality}, hence satisfying $12 < \code{scriptL W}$ (\code{PACKING\_CHAPTER\_MAIN\_CONCLUSION\_discharged}).
+  \item \code{Reduction/}: \code{DensityDevolution.lean} proves \code{cpnknxn} (Zorn extension to a saturated packing), \code{flyspeckDevolution} (converting volume density bounds to ball-counting bounds via Theorem~\ref{thm:finite-inter-ball}), and \code{kcImpTheKc}; \code{ContraveningExistence.lean} applies \code{fcdjdot} (using \code{PackIneqDefA}) to maximize \code{scriptL} over compact annulus configurations and obtain a \code{Contravening} packing $V$ forming a fan \code{FAN 0 V (ESTD V)}.
+\end{itemize}
+
+\subsection{Top-Level Reduction (\code{textCapstone} and \code{assemblyS7})}
+\label{sec:capstone}
+
+The Text pillar culminates in \code{Kepler.Assembly.textCapstone} (\code{lean/Kepler/Text/Capstone.lean}), mirroring HOL Light's \code{kepler\_conjecture\_with\_assumptions} (\code{the\_main\_statement.hl:170-251}).
+In \code{Kepler/Assembly.lean}, \code{assemblyS7} wires the three top-level interfaces directly into \code{textCapstone}:
+
+\begin{lstlisting}[caption={Top-level reduction and mirror disjunction in \texttt{Kepler/Text/Capstone.lean}.}]
+theorem textCapstone : TextCapstone := by
+  intro a (*@$\langle$@*)hTC, (*@$\langle$@*)hAllGood, hLPR(*@$\rangle$@*), hNL(*@$\rangle$@*)
+  obtain (*@$\langle$@*)hpnn, hox3, hlpineq, hpacka(*@$\rangle$@*) := hNL
+  have hmain : lp_main_estimate := Kepler.Text.Local.JejtvgbDirect.lp_main_estimate_proved
+  refine kcImpTheKc ?_
+  by_contra hneg
+  obtain (*@$\langle$@*)W, hWp, hWsub, hWlai(*@$\rangle$@*) := PACKING_CHAPTER_MAIN_CONCLUSION_discharged hneg hpnn hox3
+  have hW12 : 12 < scriptL W := by
+    by_contra hle; exact hWlai ((localAnnulusInequalityScriptL W).mpr (not_lt.1 hle))
+  obtain (*@$\langle$@*)V, hcV(*@$\rangle$@*) := fcdjdot hpacka (*@$\langle$@*)W, hWp, hWsub, hW12(*@$\rangle$@*)
+  have hfanV : FAN 0 V (ESTD V) := contraveningFan V hcV
+  obtain (*@$\langle$@*)L, hL, Hg, hHgIs, hIsoFanHg, y, hyA, hyL(*@$\rangle$@*) :=
+    hTC V hfanV hcV hlpineq hmain
+  obtain (*@$\langle$@*)Hy, hHyIs, hbr1 | hbr2(*@$\rangle$@*) :=
+    elllnyz L y hL (hAllGood y hyA) hyL Hg hHgIs
+  (*@$\cdot$@*) exact hLPR V hfanV (*@$\langle$@*)hlpineq, hmain, (*@$\langle$@*)y, hyA, (*@$\langle$@*)Hy, hHyIs,
+      hypermapIsoTrans hIsoFanHg hbr1(*@$\rangle$@*)(*@$\rangle$@*)(*@$\rangle$@*) hcV
+  (*@$\cdot$@*) have hnegV : Contravening ((fun v => -v) '' V) := contraveningNegative V hcV
+    have hfanN : FAN 0 ((fun v => -v) '' V) (ESTD ((fun v => -v) '' V)) :=
+      contraveningFan _ hnegV
+    have hfn : HypermapIso
+        (hypermapOfFan 0 ((fun v => -v) '' V) (ESTD ((fun v => -v) '' V)) hfanN)
+        (oppositeHypermap (hypermapOfFan 0 V (ESTD V) hfanV)) :=
+      hypermapOfFanNeg V hcV hfanV hfanN
+    have hop : HypermapIso (oppositeHypermap (hypermapOfFan 0 V (ESTD V) hfanV))
+        (oppositeHypermap Hg) := (isoOppositeEq _ _).mp hIsoFanHg
+    exact hLPR _ hfanN (*@$\langle$@*)hlpineq, hmain, (*@$\langle$@*)y, hyA, (*@$\langle$@*)Hy, hHyIs,
+      hypermapIsoTrans (hypermapIsoTrans hfn hop) hbr2(*@$\rangle$@*)(*@$\rangle$@*)(*@$\rangle$@*) hnegV
+\end{lstlisting}
+
+Observe how \code{elllnyz} resolves undirected graph isomorphism: an isomorphism between face-list graphs $L$ and $y$ induces either a direct hypermap isomorphism or an isomorphism with \code{oppositeHypermap Hy}.
+In the mirror branch, spatial inversion $V \mapsto -V$ (\code{contraveningNegative}) preserves \code{Contravening} and conjugates \code{hypermapOfFan} to \code{oppositeHypermap} (\code{hypermapOfFanNeg}), allowing the same \code{LinearProgrammingResultsOn} refutation \code{hLPR} to close both orientations cleanly.
+
+\subsection{Zero-Variational Local Fan Contracts (\code{QuadDirect} and \code{PentHexDirect})}
+\label{sec:local}
+
+Both \code{static\_tame\_classification\_s7} and \code{hLPR} consume \code{lp\_main\_estimate} (\code{JEJTVGB\_concl}), a six-part conjunction of lower bounds on the function $\tau$ (and $\tau_3$) over local fans of $3 \le |V| \le 6$ vertices (corresponding to Chapter~7 of~\cite{hales2012dense}):
+\begin{enumerate}[leftmargin=1.5em]
+  \item \code{JEJTVGB\_std\_concl}: standard 4-, 5-, and 6-gon lower bounds ($0.206$, $d_{\mathrm{tame}}(5) = 0.4819$, and $d_{\mathrm{tame}}(6) = 0.712$);
+  \item \code{JEJTVGB\_std3\_concl}: 3-gon lower bound ($0 \le \tau_3$);
+  \item \code{JEJTVGB\_pent\_diag\_concl}: 5-gon with non-edges $\ge \sqrt{8}$ ($0.616 \le \tau_{\mathrm{fun}}$);
+  \item \code{JEJTVGB\_pent\_pro\_concl}: 5-gon with prolonged edge $\in [2h_0, \sqrt{8}]$ ($0.616 \le \tau_{\mathrm{fun}}$);
+  \item \code{JEJTVGB\_quad\_pro\_concl}: 4-gon with prolonged edge ($0.477 \le \tau_{\mathrm{fun}}$);
+  \item \code{JEJTVGB\_quad\_diag\_concl}: 4-gon with diagonal bounds ($0.467 \le \tau_{\mathrm{fun}}$).
+\end{enumerate}
+In original Flyspeck, \code{JEJTVGB\_concl} was proved through an intricate variational-calculus stack (deforming fans along lunar edges and inductive reductions across dozens of \code{LocalAuto*} files).
+In \texttt{kepler-lean4}, \code{Kepler.Text.Local.JejtvgbDirect} retires the entire variational stack (\code{LocalAuto6..38}, \code{LocalConcl}, \code{ScsV39}) and proves all six contracts directly in \code{QuadDirect} (3- and 4-gons) and \code{PentHexDirect} (5- and 6-gons).
+By decomposing polygons along diagonals into simplices, expressing the Lagrange-multiplier slack via \code{lagrangeF}, and discharging the resulting inequalities on zero-Mathlib \code{Flat56} interval-jet shards (44 merged shards / 8,281 evaluations for \code{QuadDirect}; 88 merged shards / 17,682 evaluations for \code{PentHexDirect}), \code{lp\_main\_estimate\_proved} is established directly under Standard Three.
+
+\subsection{Four Stable Structural Choices vs.\ \emph{Dense Sphere Packings}}
+\label{sec:structural-diffs}
+
+As documented in \code{docs/architecture.md}, four stable structural choices distinguish the formal proof architecture from the informal prose narrative of \emph{Dense Sphere Packings}~\cite{hales2012dense}:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Stars split into fans and hypermaps:} geometric stars are factored into \code{FAN} and \code{Hypermap} layers rather than a single monolithic \code{Star} record.
+  \item \textbf{Score bound in \code{sol0} form:} the squander target is formalized directly as $4\pi - 20 \cdot \mathrm{sol}_0 < \mathrm{tgt}$ rather than the book's approximate ``8~pt'' notation.
+  \item \textbf{Uniform elimination of tame graphs:} FCC and HCP equality cases are not branched separately during graph/LP refutation; all 3,129 tame graphs enter the LP pipeline uniformly, and FCC attainability is proved unconditionally in \code{Kepler.DensityBridge}.
+  \item \textbf{Truncated Voronoi volume correction:} the Voronoi volume inequality includes its exact truncation correction term $\mathrm{vol}(\Omega) + A \ge \sqrt{32}$, avoiding the false naive version without $A$.
+\end{enumerate}
+
+% =====================================================================
+\section{Kernel-Verified Graph Enumeration: \code{StaticPeel} and \code{StaticCert}}
+\label{sec:graphs}
+% =====================================================================
+
+In Phase~2 of Flyspeck~\cite{hales2017formal}, tame plane graph enumeration generated 19,715 tame graphs in Isabelle/HOL via \code{by eval}~\cite{nipkow2006flyspeck,bauer2006flyspecktame} and relied on the \code{JCAJYDU}/\code{PlaneGraphs} pipeline to transfer archive completeness to HOL Light.
+As Hales emphasized in~\cite{hales2024retrospective}, compiled external evaluation (\code{by eval}, or \code{native\_decide} in Lean~4) leaves a gap outside the proof-checking kernel.
+An earlier development version of \texttt{kepler-lean4} similarly relied on 585 \code{native\_decide} shards.
+
+\subsection{Retiring 585 \code{native\_decide} Shards}
+\label{sec:retire-585}
+
+In \texttt{kepler-lean4} \texttt{v2.0.0} and \texttt{v2.1.0}, all 585 \code{native\_decide} shards---together with the legacy \code{PlaneGraphs}, \code{TameSpine}, \code{Reduction}, \code{JCAJYDU}, \code{Hypermap.Part02}, and \code{ProdCert} stacks---are completely retired and deleted from the \code{Kepler.Final} closure.
+They are replaced by Pillar~3 (\code{Kepler/Graphs/}, 95 tracked files, 63,632 LOC), combining constructive Jordan peeling (\code{StaticPeel/}) with a zero-Mathlib bit-packed Iso-DAG certificate checker (\code{StaticCert/}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.7cm and 1.1cm,
+  box/.style={draw=blue!45!black, fill=blue!5, rounded corners=3pt, minimum width=3.2cm, minimum height=0.95cm, align=center, font=\small},
+  cert/.style={draw=orange!60!black, fill=orange!7, rounded corners=3pt, minimum width=3.2cm, minimum height=0.95cm, align=center, font=\small},
+  arr/.style={-{Latex[length=2.2mm]}, thick, draw=black!75}
+]
+\node[box] (fan) {\textbf{Contravening Fan}\\$(V, \code{ESTD}\ V)$, \code{S7} floor};
+\node[box, right=1.1cm of fan] (fgraph) {\textbf{Static \code{fgraph} $\N$ $L$}\\\code{HL L hL}, \code{AllUniq L}};
+\node[box, right=1.1cm of fgraph] (peel) {\textbf{Jordan Peeling}\\\code{Embeds P L hL} $\varphi$};
+
+\node[cert, below=0.95cm of peel] (dag) {\textbf{Iso-DAG Replay}\\\code{CheckerS7Kernel}\\(\code{decide +kernel})};
+\node[cert, left=1.1cm of dag] (vstar) {\textbf{Vertex-Star LPs}\\\code{VertexStarLP}\\(13 cases / 235 branches)};
+\node[box, left=1.1cm of vstar] (arch) {\textbf{Archive Membership}\\\code{inIso L tameArchiveListsS7}\\(3,129 \code{S7} graphs)};
+
+\draw[arr] (fan) -- node[above, font=\scriptsize] {\code{VertexStarLP}} (fgraph);
+\draw[arr] (fgraph) -- node[above, font=\scriptsize] {\code{staticPeel\_seed}} (peel);
+\draw[arr] (peel) -- node[right, font=\scriptsize] {\code{staticPeel\_step}} (dag);
+\draw[arr] (dag) -- node[above, font=\scriptsize] {\code{SoundS7Kernel}} (vstar);
+\draw[arr] (vstar) -- node[above, font=\scriptsize] {\code{S7FilterFgraph}} (arch);
+\end{tikzpicture}
+\caption{Pure-kernel graph classification pipeline in \code{Kepler/Graphs/} (\code{StaticPeel} + \code{StaticCert}), eliminating all 585 \code{native\_decide} shards and legacy \code{PlaneGraphs}/\code{JCAJYDU} imports.}
+\label{fig:staticpeel}
+\end{figure}
+
+\subsection{Constructive Jordan Peeling (\code{StaticPeel})}
+\label{sec:staticpeel}
+
+Figure~\ref{fig:staticpeel} summarizes the graph classification pipeline.
+Given a contravening packing $V$ and its fan \code{FAN 0 V (ESTD V)}, \code{StaticCapstoneBridge.contravening\_staticFgraph\_s7} constructs a static face-list graph $L : \code{fgraph}\ \N$ (a list of cyclic vertex-index lists representing faces) and its canonical list hypermap \code{HL L hL := hypermapOfListStatic L hL}.
+In \code{JordanPeelBase.lean} and \code{JordanPeel.lean}, we prove completeness of top-down Iso-DAG replay without importing \code{PlaneGraphs}:
+\begin{enumerate}[leftmargin=1.5em]
+  \item A partial planar configuration is encoded as a \code{PeelState P}, containing finalized faces \code{P.finals}, open holes \code{P.holes} (cyclic boundary contours), and vertex-degree/squander counters.
+  \item The invariant \code{Embeds P L hL} $\varphi$ asserts that an injective vertex map $\varphi : \N \to \N$ maps every finalized face of \code{P} to a face of $L$ and every hole contour to a valid simple contour in $L$ (\code{BlockValid}, \code{HoleValid}).
+  \item \code{staticPeel\_seed} initializes \code{Embeds} around a maximal-length face of $L$ ($m \in \{3,4,5,6\}$).
+  \item \code{staticPeel\_step} proves---universally over \emph{any} choice of open hole and boundary dart rotation \code{(holeIdx, rot)}---that extending along the face of $L$ incident to that dart (or splitting a hole along an existing chord via the discrete planar Jordan curve theorem in \code{JordanPeelTopo.lean} and \code{JordanPeelIntervals.lean}) preserves \code{Embeds} and strictly reduces the number of uncovered faces.
+  \item When all holes close (\code{P.holes = []}), \code{embeds\_holes\_nil\_iso} produces a graph isomorphism \code{iso\_fgraph P.finals L}.
+\end{enumerate}
+Thus, an untrusted C++20/17 emitter (\code{codegen/static\_peel/gen\_static\_peel\_cert.cc}) can freely pick branching order, merge isomorphic partial states into a compact Iso-DAG, and prune impossible states by squander bounds; Lean~4's kernel proves that \emph{every} \code{StaticTamePlanarS7Hypermap} must reach a leaf in \code{TriData ++ QuadData ++ PentData ++ HexData}.
+
+\subsection{\code{S7} Tightening and Vertex-Star Farkas Certificates (\code{VertexStarLP})}
+\label{sec:vertex-star}
+
+A major algorithmic speedup over Flyspeck's 19,715 tame graphs is \code{S7} vertex-star tightening (\code{Kepler.Text.Tame.Tight.VertexStarLP}).
+For a vertex of degree $d = t + q + r_5 + r_6$ surrounded by $t$ triangles, $q$ quadrilaterals, $r_5$ pentagons, and $r_6$ hexagons, \code{VertexStarLP} formalizes 13 explicit integer Farkas LP certificate bundles covering 235 geometric pattern branches (each checked by \code{checkCase ... = true := by decide +kernel}), tightening the exact vertex squander function \code{squanderVertexS7Exact t q r5 r6}.
+Table~\ref{tab:s7-weights} illustrates sample exact \code{S7} vertex weights formalized in \code{CheckerS7Spec.lean}.
+Filtering the archive against \code{tameTightS7\_fgraph} (\code{S7FilterFgraph.lean}) reduces the surviving tame graph archive from 19,715 graphs in Flyspeck down to just \textbf{3,129} \code{S7}-admissible graphs ($6.3\times$ fewer graphs).
+
+\begin{table}[t]
+\centering
+\caption{Selected exact \code{S7} vertex squander weights \code{squanderVertexS7Exact t q r5 r6} (scaled by $10^4$, squander target \code{15410}) in \code{CheckerS7Spec.lean}.}
+\label{tab:s7-weights}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$t$ & $q$ & $r_5$ & $r_6$ & Degree $d$ & \code{squanderVertexS7Exact} \\
+\midrule
+4 & 0 & 1 & 0 & 5 & 5,915 \\
+2 & 0 & 1 & 0 & 3 & 6,553 \\
+4 & 0 & 0 & 1 & 5 & 7,655 \\
+2 & 0 & 0 & 1 & 3 & 8,854 \\
+3 & 1 & 1 & 0 & 5 & 8,963 \\
+2 & 0 & 2 & 0 & 4 & 9,916 \\
+3 & 1 & 0 & 1 & 5 & 10,284 \\
+5 & 0 & 1 & 0 & 6 & 12,160 \\
+5 & 0 & 0 & 1 & 6 & 13,415 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Mathlib Bit-Packed Iso-DAG Replay (\code{CheckerS7})}
+\label{sec:checkers7}
+
+To replay the Tri, Quad, Pent, and Hex Iso-DAGs inside Lean's kernel without Mathlib overhead, \code{Kepler.Graphs.StaticCert} isolates all kernel computation in pure \code{Init} modules:
+\begin{itemize}[leftmargin=1.5em]
+  \item \code{CheckerS7Spec.lean}: defines the proof-facing specification, including \code{squanderVertexS7Exact}, cascading max-face tightening (\code{effSplitMaxFaceS7}: $6 \to 5 \to 4 \to 3$, tightening the allowed face size whenever $\code{fsq} + 2058 \ge \code{squanderTarget}$, $\code{fsq} + 4819 \ge \code{squanderTarget}$, or $\code{fsq} + 7120 \ge \code{squanderTarget}$), open-hole + closed-vertex Farkas pruning (\code{pruneFarkasS7} with \code{triExcessS7} and \code{tqExcessS7}), and 14-bit archive indexing (\code{archIdx < 16384}).
+  \item \code{CheckerS7Kernel.lean}: implements a kernel-specialized twin \code{checkPackedStaticDagS7K} optimized for Lean~4's C++ WHNF reducer.
+  \item \code{SoundS7Kernel.lean}: proves the equivalence theorem \code{checkPackedStaticDagS7K\_imp} showing that \code{checkPackedStaticDagS7K ... = true} implies \code{checkPackedStaticDagS7Spec ... = true}.
+\end{itemize}
+\code{AllClassification.lean} combines all four families via case analysis on maximum face length (\code{static\_tame\_classification\_all}) and \code{StaticCapstoneBridge.lean} exports \code{static\_tame\_classification\_s7} directly to \code{Kepler.Assembly}:
+
+\begin{lstlisting}[caption={All-4-family classification theorem in \texttt{Kepler/Graphs/StaticPeel/AllClassification.lean}.}]
+theorem static_tame_classification_all {(*@$\alpha$@*) : Type*} [DecidableEq (*@$\alpha$@*)]
+    (H : Hypermap (*@$\alpha$@*)) (htp : StaticTamePlanarHypermap H)
+    (hS7 : (*@$\exists$@*) wH : Set (*@$\alpha$@*) (*@$\to$@*) (*@$\mathbb{N}$@*), AdmissibleS7Hypermap H wH) :
+    (*@$\exists$@*) (L : fgraph (*@$\mathbb{N}$@*)) (hL : GoodList L),
+      H.Iso (HL L hL) (*@$\land$@*)
+      inIso L {a | a (*@$\in$@*) Kepler.Graphs.TriData ++ Kepler.Graphs.QuadData ++
+                       Kepler.Graphs.PentData ++ Kepler.Graphs.HexData}
+\end{lstlisting}
+
+% =====================================================================
+\section{Kernel-Verified Linear Programming: \code{DenseCore} and \code{StaticBridge}}
+\label{sec:lp}
+% =====================================================================
+
+In Flyspeck Phase~3~\cite{hales2017formal,obua2009flyspeck}, roughly 50,000 linear programs over 19,715 tame graphs were verified in Isabelle/HOL, consuming 30--100+ hours of CPU time.
+Pillar~4 (\code{Kepler/LP/}, 126 tracked files, 59,361 LOC) replaces that pipeline with \code{DenseCore}, a unified zero-Mathlib exact integer Farkas dual verifier, coupled with end-to-end geometric soundness bridges (\code{GeoCore/}, \code{Model/}, \code{Tables/}, \code{StaticBridge/}).
+
+\subsection{Tier-3 Cut Pruning Across 3,129 \code{S7} Graphs}
+\label{sec:tier3}
+
+After filtering by \code{S7} admissibility (\code{S7FilterFgraph.lean}), only \textbf{3,129} graphs require LP refutation across three fleets (\code{REGISTRY.tsv} family \code{lp\_densecore\_s7}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{M3 fleet}: 2,664 graphs using full 3-terminal face/edge constraints;
+  \item \textbf{M2.5 fleet}: 449 graphs using face-only / simplified constraints;
+  \item \textbf{Mixed16 fleet}: 16 graphs requiring mixed multi-terminal case splits.
+\end{itemize}
+Together, these 3,129 graphs expand into \textbf{11,347} case-split leaves organized into 103 merged \code{.gitignore}d fleet shards (9.13~MiB total \code{.olean} footprint).
+During the \texttt{v2.1.0} campaign (\code{Dir 6b}), verification-cost-weighted Tier-3 cut pruning retired 21 redundant \code{LpIneqs} inequalities, 32 NLI shards, and \code{GroupALP.lean}, saving 707.86~s of build CPU time without altering any top-level theorem.
+
+\subsection{128-Bit Limb-Aligned \code{BigNat} (\code{PNTree8}) and Bottom-Up \code{L8}}
+\label{sec:densecore-kernel}
+
+Checking a linear programming refutation via Farkas' lemma in Lean's kernel requires checking that a non-negative integer combination of constraint rows cancels every primal variable (or respects variable bounds) while producing a strict inequality against \code{squanderTarget}.
+Using balanced binary trees or \code{Array}/\code{List} accumulators over hundreds of primal variables induces severe thunk and pointer-chasing overhead inside Lean's kernel reducer.
+
+\code{DenseCore/CheckerSpec.lean} and \code{CheckerKernel.lean} solve this in pure \code{Init} Lean~4 through five kernel-level optimizations:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{128-bit limb-aligned \code{BigNat} accumulator (\code{PNTree8}).} Rather than storing a map over up to 512 primal variables, \code{PNTree8} packs all 512 positive and negative dual accumulators into four arbitrary-precision \code{Nat} integers (\code{accP}, \code{accN}, \code{totP}, \code{totN}). Slot $k \in \{0,\dots,511\}$ occupies bits $[128k, 128(k+1))$:
+  \begin{lstlisting}[caption={128-bit limb-aligned \texttt{BigNat} accumulator \texttt{PNTree8} in \texttt{DenseCore/CheckerSpec.lean}.}]
+def PN_MASK : Nat := 340282366920938463463374607431768211455  -- 2^128 - 1
+
+structure PNTree8 where
+  accP : Nat; accN : Nat; totP : Nat; totN : Nat
+
+@[inline] def PNTree8.addP (k d : Nat) (t : PNTree8) : PNTree8 :=
+  (*@$\langle$@*)Nat.add t.accP (Nat.shiftLeft d (Nat.shiftLeft k 7)), t.accN, Nat.add t.totP d, t.totN(*@$\rangle$@*)
+
+@[inline] def PNTree8.get3 (k : Nat) (t : PNTree8) : Nat (*@$\times$@*) Nat :=
+  let sh := Nat.shiftLeft k 7
+  (Nat.land (Nat.shiftRight t.accP sh) PN_MASK, Nat.land (Nat.shiftRight t.accN sh) PN_MASK)
+  \end{lstlisting}
+  Every coefficient addition reduces to GMP-backed C++ primitives \code{Nat.add} and \code{Nat.shiftLeft}, avoiding recursive tree reconstruction completely.
+  \item \textbf{Bit-packed \code{DenseGraphCache}.} Per-graph adjacency, node, edge, and dart-pair tables are packed into single \code{Nat} words (\code{nodeIdxNat}, \code{edgeIdxNat}, \code{rawPairNat}), enabling $O(1)$ bitmask queries (\code{findTriFace}, \code{findEdgeIdx}).
+  \item \textbf{Non-recursive bottom-up base-8 lookup tree (\code{L8}).} Constraint-row tables use 8-ary trees (\code{L8.take8}, \code{L8.take64}) constructed bottom-up with zero \code{Option} allocations and constant-depth bit-shift indexing (\code{L8.getD}).
+  \item \textbf{Hoisted precision selection (\code{selP}).} Per-row scale factors ($p \in \{3,4,5,6,7\}$) are hoisted once per row as \code{mult * selP}.
+  \item \textbf{Contiguous linear \code{autoCloseBounds} sweep.} Variable-bound closing sweeps shift linearly by 128 bits across active slots.
+\end{enumerate}
+
+\subsection{Unified 9-Split-Type \code{DenseTreeCert} and Soundness}
+\label{sec:densetreecert}
+
+When a single LP cannot refute a graph directly, the external GLPK solver emits a branch-and-bound certificate tree \code{DenseTreeCert} (\code{LP/DenseCore/Checker.lean}) supporting nine split constructors plus \code{leaf}:
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Face and sub-archive refinements}: \code{quad} (5-way split), \code{pent} (11-way split), and \code{tri} (2-way split into \code{addTriBig} vs.\ \code{addTriSmall});
+  \item \emph{Metric edge/vertex splits}: \code{s218} ($y_n \ge 2.18$ vs.\ $\le 2.18$), \code{s236} ($y_n \le 2.36$ vs.\ $\ge 2.36$), and \code{edge} ($y_e \ge 2.25$ vs.\ $\le 2.25$);
+  \item \emph{Implied bound injections}: \code{addBig}, \code{mid}, and \code{high} (for 13-edge configurations).
+\end{itemize}
+\code{LP/DenseCore/SoundGeo.lean} and \code{SoundAlignCore.lean} (serving waves \code{SoundAlignA..F}) connect every split constructor and Farkas row constraint back to \code{Contravening V} and \code{FAN 0 V (ESTD V)}, proving that \code{checkDenseTree = true} implies $\neg \code{Contravening V}$ given \code{LpIneqs} and \code{lp\_main\_estimate}.
+\code{AllHlpS7Static.lpArchiveCertificatesTightS7Static} joins the 8 fleet waves (\code{WM3\_00..02}, \code{WM25\_00..03}, \code{WMx\_00}) into \code{Kepler.Assembly.linearProgrammingResultsTightS7}.
+
+% =====================================================================
+\section{Converged Pure-\code{Nat} Nonlinear Inequality Engines (\code{Kepler/Nli/})}
+\label{sec:nli}
+% =====================================================================
+
+In Flyspeck Phase~4~\cite{hales2017formal,solovyev2013formal}, roughly 985 nonlinear inequalities in up to six variables (involving Cayley--Menger determinants $\Delta$, $\sqrt{\Delta}$, $\arctan$, dihedral angles $\mathrm{dih}_Y$, solid angles $\mathrm{sol}_Y$, and $\gamma_4$) generated millions of Taylor-interval subdivision leaves and dominated Flyspeck's 5,000+~CPU$\cdot$h build time.
+Pillar~5 of \texttt{kepler-lean4} (\code{Kepler/Nli/}, 261 tracked files, 145,056 LOC) reduces the entire nonlinear verification suite to \textbf{2.81~CPU$\cdot$h} (measured at checkpoint \texttt{fa663d4}) under Standard Three.
+Historically, our codebase accrued multiple transitional engines (\code{Interval/Cases}, \code{TaylorSecond}, \code{TaylorCert}, \code{NLI6}); by \texttt{v2.1.0}, all legacy engines have been retired and deleted, leaving the converged suite in \code{lean/Kepler/Nli/Engines/} summarized in Table~\ref{tab:nli-engines}.
+
+\begin{table}[t]
+\centering
+\caption{Converged active NLI certificate engines under \code{lean/Kepler/Nli/Engines/}.}
+\label{tab:nli-engines}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Engine Directory & Core Technique & Primary Consumer Families \\
+\midrule
+\code{LpCompact/} (\code{FlatCoreV2}) & Sign-tagged \code{Nat} \code{SI}, 3-ctor \code{SJet56}, \code{Tree4} & \code{LpCompact}, \code{Backport3}, \code{Has140}, \code{T11Direct} \\
+\code{FermatPoly/} & Pre-shifted sparse \code{Nat} polynomial (\code{SN}, $2^{48}$) & \code{LpCompact} polynomial shards \\
+\code{BernPoly/} & Exact integer multivariate Bernstein tensor & \code{Tier1Diet}, \code{OxCompact} 2D primitives \\
+\code{FlatJet56/} & Unified $2^{56}$ \code{SJet56} batch & \code{Tier1Diet}, \code{OxCompact}, \code{Quad/PentHexDirect} \\
+\code{OxCompact/} & Parametric masters + $2^{-96}$ \code{SymK2Kernel} (\code{SI96}) & \code{OxCompact/Masters} (230/230 \code{OXLZLEZ}) \\
+\code{RestCompact/} & \code{Flat56} + DAG derivative engine (\code{DagSound}) & \code{RestCompact}, \code{TskCell3} \\
+\code{Has140/} & Monotonicity collapse + 3D quasi-concave strips & \code{Has140}, \code{T11Direct} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mathematical Dimension Reduction Before Branch-and-Bound}
+\label{sec:nli-reduction}
+
+The largest performance gains come not from raw interval speedups alone, but from eliminating variables, square roots, and $\arctan$ calls mathematically before invoking branch-and-bound (\code{docs/nli-algorithm-playbook.md}):
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Algebraic and Bernstein elimination (0--50 leaves).} Pure polynomial inequalities---or inequalities containing a single $\sqrt{\Delta}$ or $\mathrm{dih}_Y$ term after squaring $A > B\sqrt{\Delta} \iff A^2 - B^2 \Delta > 0$ and bounding $\arctan$ by \code{arctan\_le\_poly9}---are discharged by \code{BernPoly}. For instance, \code{C2570626711} collapsed from 646 leaves to 0 leaves (14~s), and \code{C549} collapsed from 1,983 leaves to 0 leaves (27~s).
+  \item \textbf{Euclidean Schl\"afli + Pad\'e [3/2] smoothing.} Near degenerate boundary corners where $\Delta = 0$, $1/\sqrt{\Delta}$ causes standard derivative intervals to blow up. Applying the Euclidean Schl\"afli identity together with the Pad\'e $[3/2]$ bound $\arctan u \le \frac{u(15+4u^2)}{15+9u^2}$ eliminates all $\sqrt{\Delta}$ and $\arctan$ terms from derivatives, shrinking \code{WKGUESBsym} from 374.7~h to 330 leaves (8~min).
+  \item \textbf{Zero-$\arctan$ derivative pinning and \code{halfatn} rationalization.} On symmetric tetrahedra (\code{TSKAJXY-XLLIPLS}), proving $d_k < \pi/2$ removes the sole $\arctan$ from partial derivatives, $V_4$-symmetry pins four edges, and the rationalization $1 + a_1^2 = \bigl(\frac{y_1(16-y_1^2)}{2\sqrt{\Delta}}\bigr)^2$ maps arguments into $(-1,1)$, compressing 6,512 leaves / 639k LOC down to 52 leaves / 3,692 LOC (3~min).
+  \item \textbf{Conditional monotonicity and hypersurface collapse.} On disjunctive \code{TAUMCOMBO} inequalities, checking monotonicity on the complement $\neg P$ collapses 6D subdivision to 3D/4D (\code{3508342905}: 57,389 $\to$ 976 leaves, 0.83~h). Exact $x_4^*(c)$ hypersurface collapse and additive 3D+3D separation shrink \code{8293089898} (736~h $\to$ 0.32~h) and \code{IXPOTPA} (77.6~h $\to$ 0.065~h).
+  \item \textbf{M\"obius $\pi/4$ shift and $V_4$-orbit quotienting.} Near $|p/q| \approx 1$, the identity $\arctan(p/q) = \frac{\pi}{4} + \arctan\frac{p-q}{p+q}$ avoids truncation singularity, while root-level WLOG ordering and lazy $V_4$-orbit quotient trees prevent duplicating symmetric subtrees.
+\end{enumerate}
+
+Table~\ref{tab:nli-bench} summarizes representative reductions observed when switching from naive 6D branch-and-bound to structured preprocessing and pure-\code{Nat} / Bernstein engines.
+
+\begin{table}[t]
+\centering
+\caption{Selected NLI compression benchmarks from \code{docs/nli-algorithm-playbook.md} and \code{codegen/REGISTRY.tsv}.}
+\label{tab:nli-bench}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Inequality / Family & Baseline Approach & Converged Engine / Strategy & Measured Reduction \\
+\midrule
+\code{C2570626711} & 646 Taylor leaves & \code{BernPoly} (405 terms) & 0 leaves, 14~s \\
+\code{C549} & 1,983 Taylor leaves & \code{BernPoly} (1,280 terms) & 0 leaves, 27~s \\
+\code{TSKAJXY-XLLIPLS} & 6,512 leaves, 639k LOC & \code{halfatn} + 2D \code{SymK2} & 52 leaves, 3,692 LOC (3~min) \\
+\code{WKGUESBsym} & 374.7~CPU$\cdot$h & Schl\"afli + Pad\'e [3/2] & 330 leaves (8~min) \\
+\code{3508342905} (\code{TAUMCOMBO}) & 57,389 6D leaves & Route B $\neg P$ monotonicity & 976 leaves, 0.83~h ($58.8\times$) \\
+\code{8293089898} & 736~CPU$\cdot$h & $x_4^*(c)$ hypersurface collapse & 1,113 leaves, 0.32~h \\
+\code{IXPOTPA} & 77.6~CPU$\cdot$h & 3D+3D separation + \code{Flat56} & 164 leaves, 0.065~h \\
+\code{OXLZLEZ} (230 theorems) & 964 files (2.624~GiB) & 4 Masters (\code{OxCompact}) & 86 shards (5.45~MiB \code{.olean}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{\code{FlatCoreV2}: Sign-Tagged Pure-\code{Nat} Intervals, Bounded-Field \code{SJet56}, and \code{Tree4}}
+\label{sec:flatcorev2}
+
+For strongly coupled multi-$\arctan$ inequalities requiring second-order Taylor interval branch-and-bound, \code{Kepler/Nli/Engines/LpCompact/FlatCoreV2Spec.lean} (with kernel twin \code{FlatCoreV2Kernel.lean} and zero-\code{Taylor*} soundness proof \code{FlatCoreV2Sound.lean}) is co-designed with Lean~4's C++ kernel reducer at fixed-point scale $2^{-56}$ (\code{pSNat56} $= 2^{56}$):
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Sign-tagged pure-\code{Nat} intervals (\code{SI}).} Representing intervals as signed \code{Int} pairs incurs \code{Int.ofNat}/\code{Int.negSucc} pattern matching, signed sign-branching, and \code{Int.ediv} rounding. Instead, \code{SI} separates sign at the constructor level over \code{Nat}:
+  \begin{lstlisting}[caption={Sign-tagged pure-\texttt{Nat} interval \texttt{SI} in \texttt{FlatCoreV2Spec.lean}.}]
+inductive SI where
+  | zero
+  | pos (lo hi : Nat)
+  | neg (lo hi : Nat)
+  | mix (lo hi : Nat)
+  \end{lstlisting}
+  Here \code{zero} represents $[0,0]$, \code{pos lo hi} represents $[\mathrm{lo},\mathrm{hi}]/2^{56}$, \code{neg lo hi} represents $[-\mathrm{hi},-\mathrm{lo}]/2^{56}$, and \code{mix lo hi} represents $[-\mathrm{lo},\mathrm{hi}]/2^{56}$.
+  Multiplications reduce to unsigned \code{Nat.mul} and bit-shifts (\code{Nat.shiftRight \_ 56}), achieving an $8.2\times$ kernel speedup over signed \code{FQI}.
+  \item \textbf{Bounded-field sparse second-order jets (\code{SJet56}).} Because Lean~4's C++ reducer allocates fixed 16-element stack buffers (\code{lean::buffer<expr, 16>}), constructors exceeding 16 fields spill to the heap on every reduction step.
+  \code{SJet56} uses three constructors---\code{const (v : SI)}, \code{lin (v : SI) (g : SVec6)}, and \code{full (v : SI) (g : SVec6) (e : SHess6)}---with at most 6 fields per constructor.
+  Constant and affine nodes omit gradient/Hessian storage altogether, and \code{SHess6} splits the 21 lower-triangular Hessian entries into \code{r012} (6 fields) plus \code{Option SRow3} (4), \code{Option SRow4} (5), and \code{Option SRow5} (6), eliminating thunks on inactive coordinates in 3D--5D slices.
+  \item \textbf{Structural 4-ary radix tree (\code{Tree4}).} Intermediate DAG values live in a 5-field 4-ary radix tree with structural $O(1)$ indexing and zero \code{WellFounded.fix} overhead.
+  \item \textbf{Half-range pure-\code{Nat} scalar $\arctan$.} For $t \in [0, 7/16]$, scalar $\arctan$ evaluates directly on \code{SI} without signed \code{Int} dispatch.
+\end{enumerate}
+
+\subsection{Exact Integer Multivariate Bernstein Positivity (\code{BernPoly})}
+\label{sec:bernpoly}
+
+For polynomial subproblems, \code{Kepler/Nli/Engines/BernPoly/Core.lean} (511 lines) provides an exact integer multivariate Bernstein tensor checker with zero rational \code{gcd} overhead:
+\begin{itemize}[leftmargin=1.5em]
+  \item Recursive Horner representation: \code{Poly 0 =} $\Z$, \code{Poly (n + 1) = List (Poly n)}.
+  \item Exact conversion \code{polyToUB} transforms a trimmed power-basis tensor \code{pTrim p} into unnormalized Bernstein form via binomial degree elevation (\code{ubElevateStep}, \code{ubElevateN}) using only integer additions.
+  \item Soundness theorem \code{evalPoly\_pos\_of\_bern} proves:
+  \[
+    \code{allPos (polyToUB (pTrim p)) = true} \implies \forall x \in [0,1]^n,\; \code{evalPoly p x} > 0,
+  \]
+  discharged by a single \code{by decide}.
+  \item For single-$\arctan$ bounds, \code{arctan\_le\_poly9} proves $\arctan x \le x - \frac{x^3}{3} + \frac{x^5}{5} - \frac{x^7}{7} + \frac{x^9}{9}$ for all $x \ge 0$ by differentiating the difference to $\frac{x^{10}}{1+x^2} \ge 0$.
+\end{itemize}
+Because Bernstein enclosures converge quadratically ($O(h^2)$) rather than linearly ($O(h)$), tensors up to $\prod_{i=1}^n (d_i + 1) \le 2{,}000$ close in seconds.
+
+\subsection{\code{FermatPoly} and Parametric Master Engines}
+\label{sec:fermat-masters}
+
+\textbf{\code{FermatPoly}} (\code{Engines/FermatPoly/Core.lean}) targets 0-$\sqrt{\Delta}$, 0-$\arctan$ polynomial inequalities in squared-edge coordinates $x_i = y_i^2$.
+Using sign-magnitude \code{Nat} fixed-point arithmetic at $2^{48}$ scale (\code{SN}, \code{pS48N}) and a fused translation-only Horner shift (\code{sh1T..sh6T}) with closed-form rounding error bounds (\code{degErr}) and Gershgorin quadratic bounds (\code{sumW6}), \code{FermatPoly} replaces 96 heavy \code{Flat56} shards (32.14~MiB \code{.olean}) with 21 shards totaling 627 LOC.
+
+\textbf{Parametric Masters (\code{OxCompact}, \code{RestCompact}, \code{Has140}).}
+In \code{OxCompact/Masters/CloseAll230.lean}, all 230 \code{OXLZLEZ} inequalities (\code{NliOx.lean}) are derived from just four parametric master theorems (\code{MasterM1..M4}) backed by \code{Bern2DCore} and the $2^{-96}$ pure-\code{Nat} \code{SymK2Kernel} (\code{SI96}), replacing 964 legacy files (2.624~GiB).
+Similarly, \code{Nli/Masters/} (\code{RM1, RM2, RM3b, RM5, TM1, TM3, TM4}) and \code{RestCompact} (\code{checkRestTreeFlat56}) unify 62 \code{rest} and \code{tsk} inequalities onto \code{Flat56} DAGs, while \code{Has140} collapses 1-slot quasi-concave inequalities into 3D affine strips (\code{StripSlot}, \code{StripParams}).
+
+\subsection{Data--Code Separation and Zero-Mathlib Splitting}
+\label{sec:data-code}
+
+Across \code{Graphs}, \code{LP}, and \code{Nli}, two conventions prevent \code{.olean} and compiler-IR blowup:
+marking large certificate payloads ($\ge 80$ lines) as \code{noncomputable def} shrinks \code{.olean} sizes by $38\times$--$42\times$, and generator guards (\code{forbid\_heavy\_imports=True}) isolate pure-\code{Init} shards from Mathlib bridges.
+
+% =====================================================================
+\section{Trusted Computing Base, Anti-Tampering, and Reproducibility}
+\label{sec:tcb}
+% =====================================================================
+
+\subsection{TCB Accounting Under True Standard Three}
+\label{sec:tcb-std3}
+
+Table~\ref{tab:tcb} summarizes the trusted computing base of \texttt{kepler-lean4} relative to Flyspeck~\cite{hales2017formal,hales2024retrospective}.
+In \texttt{kepler-lean4}, only three components are trusted:
+(1)~the Lean~4 (\texttt{v4.37.0}) kernel typechecker (independently replayed by bare C++ \code{leanchecker}),
+(2)~the three foundational axioms \StdThree{}, and
+(3)~the human-auditable top-level statements in \code{Kepler/Spec.lean} and \code{Kepler/Statement.lean}.
+All external Python, C, C++17, and GLPK solvers and emitters in \code{codegen/} lie strictly outside the TCB; corrupted certificates are rejected by \code{decide +kernel}, as verified explicitly by negative-control tests (\code{NegCtl*.lean} / \code{NegControls.lean}) across \code{DenseCore}, \code{BernPoly}, \code{FermatPoly}, \code{FlatJet56}, \code{OxCompact}, and \code{RestCompact}.
+
+\begin{table}[t]
+\centering
+\caption{Trusted computing base comparison between Flyspeck (2014/2017) and \texttt{kepler-lean4} (\texttt{v2.1.0}).}
+\label{tab:tcb}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+TCB Dimension & Flyspeck~\cite{hales2017formal,hales2024retrospective} & \texttt{kepler-lean4} (\texttt{v2.1.0}) \\
+\midrule
+Proof assistants & Dual: HOL Light + Isabelle/HOL & Single: Lean~4 (\texttt{v4.37.0}) + Mathlib \\
+Cross-prover import axioms & Present (Isabelle $\to$ HOL Light) & None (0 custom axioms) \\
+Compiled evaluation escape & Isabelle \code{by eval} (SML trust) & None (0 \code{native\_decide}, 0 \code{@[extern]}) \\
+Unsafe/admit escapes & --- & 0 \code{sorryAx}, 0 \code{unsafe}, 0 \code{implemented\_by} \\
+Axiom footprint & HOL Light + Isabelle + import axioms & Strictly \StdThree{} \\
+External solvers/emitters & Java / C++ / GLPK (outside TCB) & Python / C++17 / GLPK (outside TCB) \\
+Bare-kernel replay & OCaml + Isabelle SML checkers & C++ \code{leanchecker} + \code{SafeVerify} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Static Governance Gates}
+\label{sec:static-gates}
+
+Three stdlib-only Python gates enforce repository-wide trust hygiene in under two seconds before any Lean compilation:
+\begin{itemize}[leftmargin=1.5em]
+  \item \code{scripts/check\_codegen.py}: audits \code{codegen/REGISTRY.tsv}, enforces the in-git ceiling ($\le 20$ files and $\le 5{,}000$ lines for tracked families; larger families must be \code{.gitignore}d with a SHA-256 manifest), checks zero-Mathlib \code{Core}/\code{Sound} separation, and forbids hardcoded local paths.
+  \item \code{scripts/check\_acceptance\_targets.py}: verifies \code{defaultTargets = ["KeplerSpec"]}, confirms \code{KeplerAcceptance} (\code{Kepler.Final}) and \code{KeplerSpec} (\code{Kepler.Spec}), ensures zero legacy root libraries remain, checks the exact static import closures (1,655 modules in \code{Kepler.Final}, 1,656 in \code{Kepler.Spec}), and verifies \code{\#print axioms} probes on \code{the\_kepler\_conjecture\_e2e}.
+  \item \code{scripts/check\_antipatterns.py}: strips nested block comments, line comments, and string literals across all tracked \code{lean/Kepler/**/*.lean} files and asserts: zero occurrences of \code{sorry}, \code{admit}, \code{native\_decide}, \code{axiom}, \code{unsafe}, \code{implemented\_by}, or \code{@[extern}; zero stray \code{-/} lexer hazards; zero proof blocks with $\ge 3$ chained \code{all\_goals} tactics; mandatory \code{noncomputable def} on literal list definitions $\ge 80$ lines; a $2{,}000$-LOC per-file limit outside frozen \code{Hex.lean}; and zero local machine paths.
+\end{itemize}
+
+\subsection{Clean-Clone Reproduction, \code{leanchecker}, and \code{SafeVerify}}
+\label{sec:replay}
+
+From a clean clone, the entire proof is reproduced and verified via five standard commands:
+\begin{verbatim}
+(cd lean && lake exe cache get)
+python3 scripts/materialize_certs.py --all --verify
+python3 scripts/check_codegen.py && python3 scripts/check_acceptance_targets.py \
+  && python3 scripts/check_antipatterns.py
+(cd lean && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
+python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22
+\end{verbatim}
+First, \code{materialize\_certs.py} regenerates all 1,022 \code{.gitignore}d shards across the 24 active certificate families from 43.5~MiB of in-git seeds and verifies bit-for-bit SHA-256 compliance in under two minutes.
+Second, standard Lake builds \code{KeplerSpec} and runs \code{AxiomAudit.lean} to confirm \StdThree{} on \code{Packing.finite\_inter\_ball} and all four top-level theorems.
+
+For independent bare-kernel verification:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Bare C++ kernel replay (\code{leanchecker} and \code{leanchecker-paranoid}).} Our wrapper \code{scripts/run\_leanchecker.py} walks the \code{Kepler.Spec} import DAG with SHA-256-keyed checkpoints, cooperative slot locks, and live RSS/VM-pressure monitoring, isolating prefix-collision umbrella modules (such as \code{Kepler.Assembly}) so \code{leanchecker}'s internal \code{IO.asTask} prefix scan cannot spike memory. At \texttt{v2.0.0}, 2,848/2,848 modules passed \code{leanchecker} in 2h\,13m\,53s (13.34~CPU$\cdot$h) and \code{leanchecker-paranoid Kepler.Spec} passed in 6.29~s. At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s, and full 1,656/1,656 replay results are recorded at \texttt{\detokenize{[TODO_V21_LEANCHECKER_STATS]}}.
+  \item \textbf{Anti-tampering verification (\code{SafeVerify}).} At \texttt{v2.0.0} (\texttt{1d1835eda}), \code{GasStationManager/SafeVerify --disallow-partial}~\cite{safeverify} passed with \code{rc = 0} against both the four-theorem \code{Kepler.Spec} surface and a zero-\code{Kepler}-import pure-Mathlib specification, confirming exact definitional fidelity and zero partial/unsafe tampering.
+\end{enumerate}
+
+\subsection{Bounded-RAM Scheduling and Role of AI Coding Agents Outside the TCB}
+\label{sec:agents}
+
+During development on a 36~GiB workstation, build scripts enforced a cooperative 5-slot directory lock (\code{/tmp/lean\_slot\{1..5\}.d}), single-threaded processes (\code{lean --threads=1}), orphan-parent termination, and global invariants keeping active \code{lean} processes $\le 5$, total RSS $\le 24$~GiB, and macOS VM pressure level $< 2$.
+
+During the refactoring, Mathlib~4.37.0 porting, and certificate-engine convergence of \texttt{kepler-lean4}, AI coding agents assisted with routine tasks such as updating deprecated tactics, splitting \code{Core}/\code{Sound} modules, removing legacy \code{maxHeartbeats} overrides, and authoring Python certificate emitters.
+AI coding agents operate \emph{strictly outside the trusted computing base}: they cannot alter Lean's kernel rules, insert axioms, or bypass static gates.
+Every definition, certificate payload, soundness theorem, and top-level signature was verified by the Lean~4 kernel, checked by \code{check\_antipatterns.py} and \code{check\_acceptance\_targets.py}, audited via live \code{\#print axioms}, and replayed by bare C++ \code{leanchecker} and \code{SafeVerify}.
+
+% =====================================================================
+\section{Quantitative Evaluation: Flyspeck vs.\ \texttt{v2.0.0} vs.\ \texttt{v2.1.0}}
+\label{sec:eval}
+% =====================================================================
+
+We evaluate \texttt{kepler-lean4} (\texttt{v2.1.0}, commit \texttt{ee4c5bd}) against original Flyspeck~\cite{hales2017formal,hales2024retrospective} and our \texttt{v2.0.0} release (\texttt{1d1835eda}).
+All \texttt{v2.1.0} measurements were collected on a 12-core Apple Silicon machine with 36~GiB unified RAM using a zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) targeting \code{KeplerSpec}.
+
+\subsection{Codebase, Module, and Footprint Scaling}
+\label{sec:eval-size}
+
+Table~\ref{tab:comparison} compares Flyspeck, \texttt{v2.0.0}, and \texttt{v2.1.0}, and Table~\ref{tab:pillars} details the 708 tracked \code{.lean} files and 382,892 tracked LOC in \texttt{v2.1.0} across the apex and five pillars.
+
+\begin{table}[t]
+\centering
+\caption{End-to-end comparison: Flyspeck (2014/2017) vs.\ \texttt{kepler-lean4} \texttt{v2.0.0} vs.\ \texttt{v2.1.0}.}
+\label{tab:comparison}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Metric & Flyspeck~\cite{hales2017formal,hales2024retrospective} & \texttt{v2.0.0} (\texttt{1d1835eda}) & \texttt{v2.1.0} (\texttt{ee4c5bd}) \\
+\midrule
+Prover \& kernel & HOL Light + Isabelle & Single Lean~4 (\texttt{v4.37.0}) & Single Lean~4 (\texttt{v4.37.0}) \\
+Axiom / TCB basis & Cross-prover + \code{by eval} & Standard Three only & Standard Three only \\
+Tracked files / LOC & $\sim$701.6k (\code{.hl} + \code{.thy}) & 708 / 499,775 LOC & 708 / 382,892 LOC \\
+Modules in \code{Kepler.Spec} & --- & 2,848 & 1,656 (1,655 in \code{Final}) \\
+Tame graphs (Phase~2) & 19,715 graphs & 3,129 \code{S7} (\code{StaticPeel}) & 3,129 \code{S7} (\code{StaticPeel}) \\
+Linear programs (Phase~3) & $\sim$50,000 LPs (30--100+~h) & 11,347 leaves (\code{DenseCore}) & 11,347 leaves (\code{DenseCore}) \\
+Zero-cache cold CPU & $\sim$5,000+~CPU$\cdot$h (Azure) & 13.399~CPU$\cdot$h & 5.400~CPU$\cdot$h \\
+Cold wall clock & Multi-day cluster & $\sim$2h\,50m (5-slot) & 45m\,42s (2,742.13s, $3.7\times$) \\
+Peak single-proc RSS & Multi-GB prover images & $\le 3.35$~GiB & 3.36~GiB (0 swaps) \\
+Public / private \code{.olean} & --- & 530.7~MiB / 2.65~GiB & 321.1~MiB / 2.29~GiB \\
+\code{leanchecker} full DAG & OCaml + Isabelle SML & 2,848/2,848 (2h\,13m\,53s, 13.34~h) & \texttt{\detokenize{[TODO_V21_LEANCHECKER_STATS]}} \\
+\code{leanchecker-paranoid} & --- & 6.29~s PASS & 7.55~s PASS \\
+\code{SafeVerify} & --- & PASS (\code{--disallow-partial}) & Inherited target \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-pillar breakdown of \texttt{kepler-lean4} \texttt{v2.1.0} (\texttt{ee4c5bd}: 708 tracked files, 382,892 tracked LOC) alongside mid-campaign \texttt{fa663d4} cold-build CPU telemetry (5.372~CPU$\cdot$h across 2,317 modules; distinct from the final \texttt{v2.1.0} 5.400~CPU$\cdot$h full \code{lake build} including \code{.ilean}/\code{.c} emission).}
+\label{tab:pillars}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Pillar & Tracked Files & Tracked LOC & \texttt{fa663d4} CPU$\cdot$h & Core Certificate / Proof Scope \\
+\midrule
+Apex & 5 & 1,334 & 0.003~h (w/ Geom: 0.012~h) & \code{Statement}, \code{DensityBridge}, \code{Assembly}, \code{Final}, \code{Spec} \\
+1. \code{Kepler/Geom/} & 10 & 4,083 & 0.009~h & Volumes, solid/dihedral angles, Cayley--Menger \\
+2. \code{Kepler/Text/} & 211 & 109,426 & 0.986~h & Hypermaps, fans, packing, \code{Quad/PentHexDirect} \\
+3. \code{Kepler/Graphs/} & 95 & 63,632 & 0.914~h & \code{StaticPeel} + \code{StaticCert} Iso-DAG \\
+4. \code{Kepler/LP/} & 126 & 59,361 & 0.649~h & \code{DenseCore} Farkas + \code{GeoCore} + \code{StaticBridge} \\
+5. \code{Kepler/Nli/} & 261 & 145,056 & 2.810~h & \code{FlatCoreV2}, \code{BernPoly}, \code{FermatPoly}, Masters \\
+\midrule
+\textbf{Total} & \textbf{708} & \textbf{382,892} & \textbf{5.372~h} (\texttt{fa663d4}) & \textbf{1,656 \code{Kepler.Spec} modules at \texttt{ee4c5bd}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+From \texttt{v2.0.0} to \texttt{v2.1.0}, tracked LOC fell by 23.4\% (499,775 $\to$ 382,892 LOC), modules in \code{Kepler.Spec} decreased by 41.9\% (2,848 $\to$ 1,656 modules) through shard merging (\code{Dir 2}), Tier-3 LP cut pruning (\code{Dir 6b}), and parameterized generators (notably \code{SoundAlignCore.lean}, which cut \code{SoundAlignA..F} by 69.4\% in LOC and $13.3\times$ in compile time), while public \code{.olean} size shrank by 39.5\% (530.7 $\to$ 321.1~MiB).
+
+\subsection{Zero-Cache Cold Build and Per-Pillar Telemetry}
+\label{sec:eval-build}
+
+On commit \texttt{ee4c5bd}, a clean zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of \code{KeplerSpec} finished in \textbf{45m\,42s} (2,742.13~s wall clock), consuming \textbf{5.400~CPU$\cdot$h} total (4.985~h user + 0.415~h system), including full \code{.ilean} and C emission.
+Relative to \texttt{v2.0.0} (13.399~CPU$\cdot$h and $\sim$2h\,50m wall clock), \texttt{v2.1.0} delivers a \textbf{2.48$\times$} CPU reduction and a \textbf{3.7$\times$} wall-clock speedup, with peak single-process RSS bounded at 3.36~GiB and zero swaps.
+Compared to Flyspeck's $\sim$5,000+~CPU$\cdot$h build, the single-kernel Lean~4 build reduces CPU cost by roughly three orders of magnitude.
+
+At checkpoint \texttt{fa663d4} (2,317 modules, 5.372~CPU$\cdot$h under 5-slot scheduling), per-pillar telemetry attributes 52.3\% of CPU to \code{Kepler/Nli/} (2.810~h), 18.4\% to \code{Text} (0.986~h), 17.0\% to \code{Graphs} (0.914~h), 12.1\% to \code{LP} (0.649~h), and 0.3\% to \code{Geom} + \code{Apex} (0.012~h).
+Subsequent \texttt{v2.1.0} cleanups (\code{M4-Direct}, \code{Dir 6b}, \code{M4-NliCertsA+B/C}, \code{M4-PostDir6b}, and \code{M4-NliEng2}) cleared all remaining \code{maxHeartbeats}, \code{maxRecDepth}, and \code{all\_goals} allowlists across all five pillars while absorbing full \code{lake build} \code{.ilean}/\code{.c} emission overhead within the 5.400~CPU$\cdot$h total.
+
+\subsection{Independent Kernel Replay}
+\label{sec:eval-replay}
+
+At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s.
+The full 1,656/1,656 module-by-module bare C++ \code{leanchecker} DAG replay under \code{scripts/run\_leanchecker.py} is recorded at \texttt{\detokenize{[TODO_V21_LEANCHECKER_STATS]}} (for comparison, the \texttt{v2.0.0} 2,848/2,848 replay completed with zero failures in 2h\,13m\,53s wall clock / 13.34~CPU$\cdot$h).
+
+% =====================================================================
+\section{Related Work, Limitations, and Future Directions}
+\label{sec:related}
+% =====================================================================
+
+\subsection{Related Formalizations}
+\label{sec:rel-work}
+
+The foundational mathematical proof of the Kepler conjecture is Hales~\cite{hales2005proof,hales2012dense}, formalized across HOL Light and Isabelle/HOL by the Flyspeck collaboration~\cite{hales2017formal}.
+Within Flyspeck, Nipkow, Bauer, and Schultz~\cite{nipkow2006flyspeck,bauer2006flyspecktame} formalized tame plane graph enumeration in Isabelle/HOL, Obua and Nipkow~\cite{obua2009flyspeck} verified linear programming bounds, and Solovyev and Hales~\cite{solovyev2013formal} built the HOL Light Taylor-interval nonlinear verification framework.
+Our work directly answers the architectural critiques in Hales' 2024 retrospective~\cite{hales2024retrospective} by unifying the entire proof inside Lean~4's single kernel without \code{by eval} or cross-prover axioms.
+
+In higher dimensions, Viazovska~\cite{viazovska2017sphere} and Cohn et al.~\cite{cohn2017sphere} solved the sphere packing problem in dimensions 8 and 24 using modular forms and linear programming bounds, motivating Lean~4 formalizations such as \texttt{Sphere-Packing-Lean}~\cite{spherepackinglean} and benchmarks in \texttt{lean-eval}~\cite{leaneval} and Caltech $\times$ SAIR Mathathon P15.
+By proving \code{spherePackingConstant\_three\_eq} and \code{leanEval\_delta\_three\_eq} in \code{Kepler.DensityBridge}, our formalization enables $d = 3$ to join $d \in \{1, 2, 8, 24\}$ under uniform Mathlib-compatible definitions.
+
+\subsection{Limitations and Negative Engineering Results}
+\label{sec:limitations}
+
+Several trade-offs and negative results encountered during development merit explicit mention:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Multi-kernel replay (\code{lean4lean}) version lag.} Although \code{scripts/run\_leanchecker.py --checker-bin} accepts alternative Lean~4 typecheckers, the independent Lean-in-Lean checker \code{digama0/lean4lean}~\cite{lean4lean} currently targets \texttt{v4.36.0} and rejects \texttt{v4.37.0} \code{.olean} headers. Dual-kernel replay via \code{lean4lean} awaits upstream alignment with \texttt{v4.37.0}.
+  \item \textbf{Rejected kernel micro-optimization (\code{Dir 6a}).} In \code{Dir 6a}, we evaluated a 6-constructor expansion of \code{FlatCoreV2}. Phase~1 added 5,365 LOC for only a $1.15\times$ speedup, and Phase~2 tree reduction achieved only $1.01\times$--$1.04\times$; the change was therefore judged not worthwhile and excluded from \code{main}.
+  \item \textbf{Rational \code{decide} pitfall.} Running \code{decide +kernel} on rational arithmetic ($\Q$) invokes well-founded \code{Nat.gcd} normalization inside Lean's kernel and stalls on non-trivial certificates; fast kernel checkers must scale explicitly to $\Z$ or $\N$.
+  \item \textbf{Archive list size.} While all 1,022 \code{.gitignore}d shards regenerate from 43.5~MiB of in-git seeds, \code{Hex.lean} remains the sole tracked file over 2,000 LOC as a frozen grandfathered archive list.
+\end{enumerate}
+
+\subsection{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We have presented \texttt{kepler-lean4} (\texttt{v2.1.0}), an unconditional, single-kernel Lean~4 formalization of the Kepler conjecture under True Standard Three \StdThree{}.
+Combining mathematical dimension reduction with kernel-specialized pure-\code{Nat} and integer Bernstein certificate engines, our formalization answers Hales' 2024 retrospective~\cite{hales2024retrospective} directly---eliminating dual-prover axioms, \code{by eval}, and \code{native\_decide} while reducing a 5,000+~CPU$\cdot$h build to 5.400~CPU$\cdot$h (45m\,42s wall clock) on a single 12-core workstation.
+Future work includes completing upstream \code{Sphere-Packing-Lean} / SAIR P15 integration, upstreaming reusable geometry and certificate libraries (3D Cayley--Menger simplex volume, Girard's spherical triangle formula, discrete spherical Gauss--Bonnet, \code{BernPoly}, \code{DenseCore}, and \code{FlatCoreV2}) to Mathlib and standalone Lean~4 packages, and running \code{lean4lean} dual-kernel replay once \code{lean4lean} updates to \texttt{v4.37.0}.
+
+\subsection*{Acknowledgments}
+
+We thank Thomas~C.\ Hales and the Flyspeck collaboration~\cite{hales2005proof,hales2012dense,hales2017formal,hales2024retrospective}, as well as Gertrud Bauer and Tobias Nipkow~\cite{nipkow2006flyspeck,bauer2006flyspecktame}, for making the mathematical blueprint and original formalization publicly available as an enduring reference.
+We also thank the Lean~4 and Mathlib communities~\cite{demoura2021lean4,mathlib2020} for the theorem prover, standard library, and \code{leanchecker} infrastructure, and acknowledge the \texttt{SafeVerify}~\cite{safeverify} and \texttt{lean4lean}~\cite{lean4lean} authors for external verification tooling.
+AI coding agents assisted with routine refactoring, Mathlib porting, and certificate-emitter scripting strictly outside the trusted computing base; all mathematical definitions, certificate checkers, and proofs were independently verified by the Lean~4 kernel, \code{leanchecker}, and \code{SafeVerify}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+
+\section{Standalone Audit Entrypoint (\code{Kepler/Spec.lean})}
+\label{app:spec}
+
+For self-contained verification, Listing~\ref{lst:spec} reproduces the complete exported specification and axiom-audit block from \code{lean/Kepler/Spec.lean} (86 lines), and Listing~\ref{lst:audit} shows \code{lean/scripts/AxiomAudit.lean}.
+Evaluating \code{lake env lean scripts/AxiomAudit.lean} confirms that all five statements depend strictly on \StdThree{}.
+
+\begin{lstlisting}[caption={Standalone human-auditable specification in \texttt{lean/Kepler/Spec.lean}.},label={lst:spec}]
+namespace Kepler.Spec
+
+theorem the_kepler_conjecture_e2e :
+    (*@$\forall$@*) V : Set (EuclideanSpace (*@$\mathbb{R}$@*) (Fin 3)),
+      ((*@$\forall$@*) u (*@$\in$@*) V, (*@$\forall$@*) v (*@$\in$@*) V, dist u v < 2 (*@$\to$@*) u = v) (*@$\to$@*)
+      (*@$\exists$@*) c : (*@$\mathbb{R}$@*), (*@$\forall$@*) r : (*@$\mathbb{R}$@*), 1 (*@$\le$@*) r (*@$\to$@*)
+        ((V (*@$\cap$@*) Metric.ball (0 : EuclideanSpace (*@$\mathbb{R}$@*) (Fin 3)) r).ncard : (*@$\mathbb{R}$@*)) (*@$\le$@*)
+          Real.pi * r ^ 3 / Real.sqrt 18 + c * r ^ 2 :=
+  Kepler.the_kepler_conjecture_e2e
+
+theorem the_kepler_conjecture : Kepler.TheKeplerConjectureStmt :=
+  Kepler.the_kepler_conjecture
+
+theorem spherePackingConstant_three_eq :
+    SpherePackingBridge.SpherePackingConstant 3 =
+      ENNReal.ofReal (Real.pi / Real.sqrt 18) :=
+  Kepler.spherePackingConstant_three_eq
+
+theorem leanEval_delta_three_eq :
+    LeanEvalBridge.(*@$\Delta$@*) 3 = Real.pi / Real.sqrt 18 :=
+  Kepler.leanEval_delta_three_eq
+
+#print axioms the_kepler_conjecture_e2e
+#print axioms the_kepler_conjecture
+#print axioms spherePackingConstant_three_eq
+#print axioms leanEval_delta_three_eq
+
+end Kepler.Spec
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Machine-checked axiom audit script \texttt{lean/scripts/AxiomAudit.lean}.},label={lst:audit}]
+import Kepler.Statement
+import Kepler.Final
+
+#print axioms Kepler.Packing.finite_inter_ball
+#print axioms Kepler.the_kepler_conjecture_e2e
+#print axioms Kepler.the_kepler_conjecture
+#print axioms Kepler.spherePackingConstant_three_eq
+#print axioms Kepler.leanEval_delta_three_eq
+\end{lstlisting}
+
+\end{document}
