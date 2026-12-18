@@ -7,13 +7,10 @@ This directory contains the standalone arXiv-ready LaTeX source for the technica
 - `main.tex`: Complete LaTeX manuscript (`article` class, standard arXiv packages only).
 - `references.bib`: BibTeX bibliography covering Hales (2005, 2012, 2017, 2024), Flyspeck-Tame, Lean 4 / Mathlib, and `kepler-lean4` (`v2.1.0`).
 - `Makefile`: Standard `pdflatex` + `bibtex` build script (`make all`, `make clean`, `make dist`).
+- `kepler_lean4.pdf`: Pre-compiled PDF matching `main.tex` (`v2.1.0`).
 
 ## Building
 
 ```sh
 make
 ```
-
-## Pending Telemetry Placeholder
-
-Search for `[TODO_V21_LEANCHECKER_STATS]` in `main.tex` to fill in the final `v2.1.0` `1,656/1,656` full-DAG `leanchecker` replay wall-clock, CPU, and RSS measurements once the concurrent replay finishes.

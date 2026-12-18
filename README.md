@@ -1,6 +1,6 @@
 # The Kepler Conjecture in Lean 4
 
-[中文版 README](README.zh.md) · **Development history archive**: [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (archived)
+[中文版 README](README.zh.md) · **Technical Paper**: [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) · **Development history archive**: [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (archived)
 
 An end-to-end, unconditional formal proof of the **Kepler conjecture** in **Lean 4 + Mathlib** (`v4.37.0`), rebuilt around **kernel-verified certificates**:
 
@@ -23,14 +23,14 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ## Original Flyspeck vs. This Lean 4 Proof
 
-| Metric | Flyspeck (2014) | Lean 4 Proof (`main`) |
+| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.1.0`) |
 |---|---|---|
 | **Proof Assistant** | `HOL Light + Isabelle/HOL` | `Single Lean 4 + Mathlib` |
 | **Axioms / TCB** | `Cross-prover import + by eval` | `Standard Three only` |
-| **Independent Check** | `OCaml + Isabelle SML` | `100% leanchecker + SafeVerify` |
+| **Independent Check** | `OCaml + Isabelle SML` | `1,656/1,656 leanchecker (48m)` |
 | **Hand-Written LOC** | `~701.6k (.hl + .thy)` | `382.9k tracked (v2.0: 499.8k)` |
-| **Cold Build (`CPU·h`)** | `~5,000+ (Azure)` | `5.37 @ fa663d4 (v2.0: 13.40)` |
-| **Peak RAM / `.olean`** | `Multi-GB images` | `≤ 3.35 GiB / 531 MiB public` |
+| **Cold Build (`CPU·h`)** | `~5,000+ (Azure)` | `5.40 (45m 42s, 3.7×)` |
+| **Peak RAM / `.olean`** | `Multi-GB images` | `3.36 GiB / 321 MiB public` |
 | **Tame Graphs (Phase 2)** | `19,715 graphs` | `3,129 S7 graphs (StaticPeel)` |
 | **Linear Programs (Phase 3)** | `~50,000 LPs (30–100+ h)` | `11,347 leaves (DenseCore, Tier-3)` |
 | **Nonlinear Ineqs (Phase 4)** | `~985 ineqs, millions of leaves` | `Multi-engine certs (2.81 h)` |
@@ -38,7 +38,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ---
 
-## 5-Pillar Architecture (`9eae6b16c`, `1,656` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`v2.1.0` / `ee4c5bd`, `1,656` Modules in `Kepler.Spec`)
 
 | Pillar | Scope | Tracked (`708` / `382.9k`) | Cold CPU (`fa663d4`) |
 |---|---|---:|---:|
@@ -61,6 +61,7 @@ kepler-lean4/
 ├── LICENSE / CITATION.cff           # MIT License & citation metadata
 ├── AGENTS.md                        # Hard build, hygiene & verification rules
 ├── DECISIONS.md                     # Architectural decision log (ADRs)
+├── paper/kepler_lean4.pdf           # arXiv-style technical paper & LaTeX source
 ├── codegen/                         # Certificate emitters + seeds + SHA-256 manifests
 ├── scripts/
 │   ├── materialize_certs.py         # Regenerate & SHA-256-verify all 24 active shard families
@@ -110,7 +111,7 @@ python3 scripts/check_antipatterns.py
 python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22 --resume --state-file /tmp/lc_final.json
 ```
 
-See [`docs/AUDIT.md`](docs/AUDIT.md) for the full attested `v2.0.0` audit (`2,848 / 2,848` `leanchecker`, `SafeVerify`) and post-`v2.0.0` benchmarks, [`docs/priority-queue.md`](docs/priority-queue.md) for live `v2.1.0` work, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
+See [`docs/AUDIT.md`](docs/AUDIT.md) for the full attested `v2.1.0` cold build (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audit (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
 
 ---
 

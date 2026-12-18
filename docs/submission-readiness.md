@@ -1,15 +1,14 @@
 # Public Evaluation & Community Release Readiness
 
-> **Updated**: Post-`v2.0.0` (`Lean + Mathlib v4.37.0`). Clean release repo [`lispc/kepler-lean4`](https://github.com/lispc/kepler-lean4) (`v2.0.0`, `~38 MiB` clone) is already published and audited in [`docs/AUDIT.md`](AUDIT.md).
+> **Updated**: `v2.1.0` (`Lean + Mathlib v4.37.0`, code commit `ee4c5bd`). Clean release repo [`lispc/kepler-lean4`](https://github.com/lispc/kepler-lean4) is published and audited in [`docs/AUDIT.md`](AUDIT.md).
 
 ---
 
-## 1. Completed Foundation (`v2.0.0` Attested)
+## 1. Completed Foundation (`v2.1.0` Attested)
 
 - **True Standard Three**: `Kepler.the_kepler_conjecture_e2e`, `Kepler.the_kepler_conjecture`, `Kepler.spherePackingConstant_three_eq`, and `Kepler.leanEval_delta_three_eq` depend strictly on `[propext, Classical.choice, Quot.sound]` (0 `sorryAx`, 0 `native_decide`, 0 custom axioms).
-- **Standalone Spec & Anti-Tampering**: [`lean/Kepler/Spec.lean`](../lean/Kepler/Spec.lean), `SafeVerify --disallow-partial` (against a zero-`Kepler`-import pure-Mathlib target), and 100% (`2,848/2,848`) bare C++ `leanchecker` replay all PASSED at `v2.0.0`.
-- **Clean-Clone Packaging**: `lean/lean-toolchain` (`v4.37.0`), `lean/lake-manifest.json`, `scripts/materialize_certs.py`, `scripts/verify.py`, `LICENSE`, `CITATION.cff`, and single-file RSS `≤ 3.35 GiB` (no RAM bombs).
-- **Continuous Slimming (`v2.1.0` in progress)**: Post-`v2.0.0` cold build already measured at **`5.37 CPU·h`** (`1h 32m` wall on 5 slots at `fa663d405`), heading toward **`~3.0–3.5 CPU·h`** (`< 45 min` wall) and **`~1,300–1,500` modules** prior to `v2.1.0`.
+- **Standalone Spec & Independent Replay**: [`lean/Kepler/Spec.lean`](../lean/Kepler/Spec.lean), `1,656/1,656` bare C++ `leanchecker` replay (`48m 44s` / `4.83 CPU·h`), `leanchecker-paranoid Kepler.Spec` (`7.55s`), and `SafeVerify --disallow-partial` (`v2.0.0`, against a zero-`Kepler`-import pure-Mathlib target) all PASSED.
+- **Clean-Clone Packaging & Build**: `lean/lean-toolchain` (`v4.37.0`), `lean/lake-manifest.json`, `scripts/materialize_certs.py`, `defaultTargets = ["KeplerSpec"]`, `LICENSE`, `CITATION.cff`; 0-cache `LEAN_NUM_THREADS=6 lake build` finishes in **`45m 42s`** (`5.400 CPU·h`), with `321.1 MiB` public `.olean` and regular-module peak RSS `3.36 GiB` (`0` swaps).
 
 ---
 
@@ -17,10 +16,10 @@
 
 | Platform | Target Statement | Readiness | Remaining External Action |
 |---|---|---|---|
-| **1. Caltech × SAIR Mathathon (P15)** *(Round 2 deadline `2027-01-31`)* | `SpherePackingConstant 3 = ENNReal.ofReal (π / √18)` | **Ready (`v2.0.0` / `v2.1.0`)** | Validate thin adapter against SAIR's exact `MathathonProblems/P15_Kepler.lean` revision & submit repo + writeup |
-| **2. `leanprover/lean-eval`** | `Δ 3 = Real.pi / Real.sqrt 18` | **Ready (`v4.37.0` + `≤ 3.35 GiB` RSS)** | Verify `lean-eval` comparator against pinned `Mathlib` version & submit |
+| **1. Caltech × SAIR Mathathon (P15)** *(Round 2: `2026-12-02`–`2027-01-31` AoE, invitation-only)* | `SpherePackingConstant 3 = ENNReal.ofReal (π / √18)` | **Ready (`v2.1.0`)** | Validate thin adapter against SAIR's exact `MathathonProblems/P15_Kepler.lean` revision & submit repo + writeup |
+| **2. `leanprover/lean-eval`** | `Δ 3 = Real.pi / Real.sqrt 18` | **Ready (`v4.37.0` + `mathlib@b19a33db`)** | Verify `autoImplicit = false` + `nanoda_bin` and submit dedicated repo `lispc/kepler-lean-eval` |
 | **3. `Sphere-Packing-Lean`** | $d = 3$ joins $d \in \{1, 2, 8, 24\}$ | **Bridge proved (`DensityBridge.lean`)** | Upstream $d=3$ bridge alignment PR (**U05**) |
-| **4. `Prove2Me`** | Multi-file DAG Mission | **Compatible (all shards `< 180s`)** | Package mission manifest if submitting as a multi-node DAG |
+| **4. `Prove2Me`** | Multi-file DAG Mission | **Toolchain pinned upstream** | Upstream currently targets `v4.33.1`/`v4.30.0` (pre-`module`); resubmit once upstream bumps to `v4.37.0+` |
 
 ---
 

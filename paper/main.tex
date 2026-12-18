@@ -902,7 +902,7 @@ Second, standard Lake builds \code{KeplerSpec} and runs \code{AxiomAudit.lean} t
 
 For independent bare-kernel verification:
 \begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Bare C++ kernel replay (\code{leanchecker} and \code{leanchecker-paranoid}).} Our wrapper \code{scripts/run\_leanchecker.py} walks the \code{Kepler.Spec} import DAG with SHA-256-keyed checkpoints, cooperative slot locks, and live RSS/VM-pressure monitoring, isolating prefix-collision umbrella modules (such as \code{Kepler.Assembly}) so \code{leanchecker}'s internal \code{IO.asTask} prefix scan cannot spike memory. At \texttt{v2.0.0}, 2,848/2,848 modules passed \code{leanchecker} in 2h\,13m\,53s (13.34~CPU$\cdot$h) and \code{leanchecker-paranoid Kepler.Spec} passed in 6.29~s. At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s, and full 1,656/1,656 replay results are recorded at \texttt{\detokenize{[TODO_V21_LEANCHECKER_STATS]}}.
+  \item \textbf{Bare C++ kernel replay (\code{leanchecker} and \code{leanchecker-paranoid}).} Our wrapper \code{scripts/run\_leanchecker.py} walks the \code{Kepler.Spec} import DAG with SHA-256-keyed checkpoints, cooperative slot locks, and live RSS/VM-pressure monitoring, isolating prefix-collision umbrella modules (such as \code{Kepler.Assembly}) so \code{leanchecker}'s internal \code{IO.asTask} prefix scan cannot spike memory. At \texttt{v2.0.0}, 2,848/2,848 modules passed \code{leanchecker} in 2h\,13m\,53s (13.34~CPU$\cdot$h) and \code{leanchecker-paranoid Kepler.Spec} passed in 6.29~s. At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s, and the full 1,656/1,656 bare \code{leanchecker} DAG replay passed with zero failures in 48m\,44s (2,923.64~s wall clock, 4.83~CPU$\cdot$h sum module wall, 2.75$\times$ faster than \texttt{v2.0.0}).
   \item \textbf{Anti-tampering verification (\code{SafeVerify}).} At \texttt{v2.0.0} (\texttt{1d1835eda}), \code{GasStationManager/SafeVerify --disallow-partial}~\cite{safeverify} passed with \code{rc = 0} against both the four-theorem \code{Kepler.Spec} surface and a zero-\code{Kepler}-import pure-Mathlib specification, confirming exact definitional fidelity and zero partial/unsafe tampering.
 \end{enumerate}
 
@@ -947,7 +947,7 @@ Zero-cache cold CPU & $\sim$5,000+~CPU$\cdot$h (Azure) & 13.399~CPU$\cdot$h & 5.
 Cold wall clock & Multi-day cluster & $\sim$2h\,50m (5-slot) & 45m\,42s (2,742.13s, $3.7\times$) \\
 Peak single-proc RSS & Multi-GB prover images & $\le 3.35$~GiB & 3.36~GiB (0 swaps) \\
 Public / private \code{.olean} & --- & 530.7~MiB / 2.65~GiB & 321.1~MiB / 2.29~GiB \\
-\code{leanchecker} full DAG & OCaml + Isabelle SML & 2,848/2,848 (2h\,13m\,53s, 13.34~h) & \texttt{\detokenize{[TODO_V21_LEANCHECKER_STATS]}} \\
+\code{leanchecker} full DAG & OCaml + Isabelle SML & 2,848/2,848 (2h\,13m\,53s, 13.34~h) & 1,656/1,656 (48m\,44s, 4.83~h) \\
 \code{leanchecker-paranoid} & --- & 6.29~s PASS & 7.55~s PASS \\
 \code{SafeVerify} & --- & PASS (\code{--disallow-partial}) & Inherited target \\
 \bottomrule
@@ -991,7 +991,7 @@ Subsequent \texttt{v2.1.0} cleanups (\code{M4-Direct}, \code{Dir 6b}, \code{M4-N
 \label{sec:eval-replay}
 
 At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s.
-The full 1,656/1,656 module-by-module bare C++ \code{leanchecker} DAG replay under \code{scripts/run\_leanchecker.py} is recorded at \texttt{\detokenize{[TODO_V21_LEANCHECKER_STATS]}} (for comparison, the \texttt{v2.0.0} 2,848/2,848 replay completed with zero failures in 2h\,13m\,53s wall clock / 13.34~CPU$\cdot$h).
+The full 1,656/1,656 module-by-module bare C++ \code{leanchecker} DAG replay under \code{scripts/run\_leanchecker.py} completed with zero failures (\code{passed = 1,656}, \code{failed = 0}) in 48m\,44s (2,923.64~s wall clock, 4.83~CPU$\cdot$h sum module wall, a 2.75$\times$ wall-clock and 2.76$\times$ CPU speedup over the \texttt{v2.0.0} 2,848/2,848 replay of 2h\,13m\,53s / 13.34~CPU$\cdot$h; peak RSS was 3.36~GiB across regular modules and 10.05~GiB on the isolated exclusive umbrella \code{Kepler.Text.Fan.ContraFan}).
 
 % =====================================================================
 \section{Related Work, Limitations, and Future Directions}

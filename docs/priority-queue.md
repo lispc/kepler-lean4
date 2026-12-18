@@ -1,7 +1,7 @@
 # priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
 
 > **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
-> **当前锚点**：`9eae6b16c`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> **当前锚点**：`v2.1.0`（代码基线 `ee4c5bd`，`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
 > `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
 
 ---
@@ -12,7 +12,7 @@
 |---|---:|---:|---:|---:|---|
 | `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
 | 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
-| **当前快照 (`9eae6b16c`)** | **`708` / `382,892`** | **`1,656`** | *准备 `v2.1.0` 标准 `lake build` 冷编* | — | 五柱全部手写证明毕业（含 `M4-PostDir6b` 与 `M4-NliEng2`）；`check_antipatterns` `all_goals` 白名单清零；GitHub CI 全绿；`defaultTargets = ["KeplerSpec"]` |
+| **`v2.1.0` (`ee4c5bd`)** | **`708` / `382,892`** | **`1,656`** | **`5.400 h`** (`4.985h user + 0.415h sys`) | **`45m 42s`** (`2,742.13s`, `lake build -j6`) | `3.7×` 墙钟 / `2.48×` CPU vs `v2.0.0`；峰值 RSS `3.36 GiB`（0 swap）；公有 `.olean 321.1 MiB`；`1,656/1,656` 裸 `leanchecker` PASS（`48m 44s` / `4.83 h`）；`leanchecker-paranoid` `7.55s` PASS |
 
 ---
 
@@ -47,18 +47,19 @@
 
 ---
 
-## 3. 在飞与排队（向 `v2.1.0` 发版推进）
+## 3. 在飞与排队（`v2.1.0` 已发布，后续队列）
 
-### 当前就绪 / 在跑
-- **全部手写证明车道均已合入收官**，当前正用标准 `LEAN_NUM_THREADS=6 lake build` 执行 **`v2.1.0` 零缓存全量冷编译**。
+### `v2.1.0` 已完成终验
+- **零缓存标准冷编译（`LEAN_NUM_THREADS=6 lake build`，`ee4c5bd`）**：`10,091` 作业全部通过，墙钟 **`45m 42s`**（`2,742.13s`）、总 CPU **`5.400 CPU·h`**、单进程峰值 RSS **`3.36 GiB`**（`0` swap）、公有 `.olean 321.1 MiB`。
+- **全图独立核重验**：`1,656 / 1,656` 裸 C++ `leanchecker` PASS（`48m 44s` / `4.83 CPU·h`）+ `leanchecker-paranoid Kepler.Spec` PASS（`7.55s`）+ `AxiomAudit.lean` 严格标准三。
+- **arXiv 技术论文定稿**：`paper/{main.tex,references.bib,Makefile,README.md,kepler_lean4.pdf}`（25 页 PDF，0 占位符）。
 
-### 发版排队队列
-1. **`v2.1.0` 全仓终验**：0 缓存 `LEAN_NUM_THREADS=6 lake build` + `100%` `run_leanchecker.py` + `leanchecker-paranoid` + `SafeVerify` → 刷新 [`AUDIT.md`](AUDIT.md) & `README*` → 同步 `lispc/kepler-lean4 v2.1.0`。
-2. **外部平台对齐复核**：核对 SAIR Mathathon P15、`lean-eval` 与 `prove2.me` 提交规格与缺口清单。
+### 后续排队队列
+1. **外部平台提交与对齐**：`leanprover/lean-eval`（独立提交仓 `lispc/kepler-lean-eval`）与 SAIR Mathathon P15。
+2. **`v2.1.1` 零警告收尾**：清理剩余 `28/708` 文件中的 `301` 条非阻断警告（保持标准三与零性能回退）。
 
 ---
 
 ## 4. 明确止损清单（不做项）
 - 不合入高 LOC 膨胀换微弱加速的微内核改动（如 Dir 6a Phase 1）。
 - 不重写 `PentHexDirect` 的 5/6 边形几何变分归纳。
-- 不再做 Rust `nanoda_bin` 全图单流导出。

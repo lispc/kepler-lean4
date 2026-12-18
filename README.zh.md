@@ -1,6 +1,6 @@
 # 开普勒猜想：Lean 4 形式化重证
 
-[English README](README.md) · **研发历史归档仓**：[`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4)（已归档）
+[English README](README.md) · **技术论文**：[`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) · **研发历史归档仓**：[`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4)（已归档）
 
 在 **Lean 4 + Mathlib**（`v4.37.0`）中基于**内核认证证书**范式从零重造的**开普勒猜想**端到端无条件形式化证明：
 
@@ -23,14 +23,14 @@
 
 ## 原版 Flyspeck vs. 本项目 Lean 4 重证
 
-| 指标 | 原版 Flyspeck (2014) | 本项目 (`main`) |
+| 指标 | 原版 Flyspeck (2014) | 本项目 (`v2.1.0`) |
 |---|---|---|
 | **证明助手** | `HOL Light + Isabelle/HOL` | `单一 Lean 4 + Mathlib` |
 | **公理 / TCB** | `跨系统导入 + by eval` | `仅标准三公理` |
-| **独立重验** | `OCaml + Isabelle SML` | `100% leanchecker + SafeVerify` |
+| **独立重验** | `OCaml + Isabelle SML` | `1,656/1,656 leanchecker (48m)` |
 | **手写代码量** | `~701.6k (.hl + .thy)` | `382.9k 入库 (v2.0: 499.8k)` |
-| **全量冷编译 (`CPU·h`)** | `~5,000+ (Azure)` | `5.37 @ fa663d4 (v2.0: 13.40)` |
-| **峰值内存 / `.olean`** | `数 GB 镜像` | `≤ 3.35 GiB / 531 MiB 公有` |
+| **全量冷编译 (`CPU·h`)** | `~5,000+ (Azure)` | `5.40 (45m 42s, 3.7×)` |
+| **峰值内存 / `.olean`** | `数 GB 镜像` | `3.36 GiB / 321 MiB 公有` |
 | **Phase 2：tame 图** | `19,715 张` | `3,129 张 S7 图 (StaticPeel)` |
 | **Phase 3：线性规划** | `~50,000 道 (30–100+ h)` | `11,347 叶 (DenseCore Tier-3)` |
 | **Phase 4：非线性** | `~985 题，数百万叶` | `多引擎证书栈 (2.81 h)` |
@@ -38,7 +38,7 @@
 
 ---
 
-## 五支柱架构（`9eae6b16c`，`Kepler.Spec` 共 `1,656` 模块）
+## 五支柱架构（`v2.1.0` / `ee4c5bd`，`Kepler.Spec` 共 `1,656` 模块）
 
 | 支柱 | 职责范围 | 入库规模 (`708` / `382.9k`) | 冷编耗时 (`fa663d4`) |
 |---|---|---:|---:|
@@ -61,6 +61,7 @@ kepler-lean4/
 ├── LICENSE / CITATION.cff           # MIT 许可证与学术引用元数据
 ├── AGENTS.md                        # 编译护栏、代码卫生与验收硬规则
 ├── DECISIONS.md                     # 架构裁决日志（ADRs）
+├── paper/kepler_lean4.pdf           # arXiv 格式技术论文与 LaTeX 源码
 ├── codegen/                         # 证书生成器 + 种子 + SHA-256 清单
 ├── scripts/
 │   ├── materialize_certs.py         # 一键生成并校验全部 24 个活跃证书分片族
@@ -110,7 +111,7 @@ python3 scripts/check_antipatterns.py
 python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22 --resume --state-file /tmp/lc_final.json
 ```
 
-完整 `v2.0.0` 审计档案（`2,848 / 2,848` `leanchecker` + `SafeVerify`）与 `v2.0.0` 之后实测进展见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。
+完整 `v2.1.0` 冷编译与全图重验实测（`45m 42s`、`1,656 / 1,656` `leanchecker`）及 `v2.0.0` 审计档案（`2,848 / 2,848` + `SafeVerify`）见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，技术论文见 [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。
 
 ---
 
