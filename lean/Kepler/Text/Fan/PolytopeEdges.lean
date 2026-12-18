@@ -14,10 +14,6 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 This module proves Flyspeck `EXPAND_EDGE_POLYTOPE` (`polyhedron.hl:1893`):
 every 1-dimensional face of a polytope in `ℝ³` is a closed line segment.
-
-Absorbed from the legacy `Kepler.Text.Fan.PolyAuto7` slice; `affDim_p7` and
-`FaceOf_p7` are retained as definitional aliases of `affDim` and `FaceOf`
-for backwards compatibility with `Kepler.Text.Packing.PackingAuto18`.
 -/
 
 set_option autoImplicit false
@@ -25,15 +21,6 @@ set_option autoImplicit false
 namespace Kepler.Text
 
 open Kepler.Geom Classical
-
-/-- HOL `aff_dim` alias (definitionally equal to `Kepler.Text.affDim`). -/
-noncomputable def affDim_p7 (s : Set V3) : ℤ :=
-  if s = ∅ then -1 else (Module.finrank ℝ (vectorSpan ℝ s) : ℤ)
-
-/-- HOL `t face_of s` alias (definitionally equal to `Kepler.Text.FaceOf`). -/
-def FaceOf_p7 (t s : Set V3) : Prop :=
-  t ⊆ s ∧ Convex ℝ t ∧
-    ∀ a b x : V3, a ∈ s → b ∈ s → x ∈ t → x ∈ openSegment ℝ a b → a ∈ t ∧ b ∈ t
 
 private theorem vectorSpan_pair_p7 (a b : V3) :
     vectorSpan ℝ {a, b} = ℝ ∙ (b - a) := by
@@ -165,7 +152,7 @@ private theorem compact_convex_subset_line {s : Set V3} (hcomp : IsCompact s)
 of a polytope is a closed segment. -/
 theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
     (hp : ∃ t : Set V3, t.Finite ∧ p = convexHull ℝ t)
-    (hf : FaceOf_p7 f p) (hdim : affDim_p7 f = 1) :
+    (hf : FaceOf f p) (hdim : affDim f = 1) :
     ∃ a b : V3, f = segment ℝ a b := by
   classical
   obtain ⟨t, htfin, hpt⟩ := hp
@@ -173,9 +160,9 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
   have hpconv : Convex ℝ p := by rw [hpt]; exact convex_convexHull ℝ t
   have hpcomp : IsCompact p := by rw [hpt]; exact htfin.isCompact_convexHull ℝ
   have hfne : f ≠ ∅ := by
-    intro h; have h1 : affDim f = 1 := hdim; rw [h, affDim_empty] at h1; omega
+    intro h; rw [h, affDim_empty] at hdim; omega
   have hfvr : Module.finrank ℝ (vectorSpan ℝ f) = 1 := by
-    have h1 : affDim f = 1 := hdim; simp only [affDim] at h1; rw [ite_eq_right hfne] at h1; exact_mod_cast h1
+    rw [affDim_ne_empty hfne] at hdim; exact_mod_cast hdim
   have hnebot : vectorSpan ℝ f ≠ ⊥ := fun h => by rw [h, finrank_bot] at hfvr; omega
   obtain ⟨d, hd, hd0⟩ : ∃ d : V3, d ∈ vectorSpan ℝ f ∧ d ≠ 0 := by
     by_contra hcon; push Not at hcon; exact hnebot ((Submodule.eq_bot_iff _).2 hcon)
@@ -183,19 +170,8 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
     Submodule.eq_of_le_of_finrank_eq
       (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hd))
       (by rw [finrank_span_singleton hd0, hfvr])
-  have haffclosed : IsClosed (affineSpan ℝ f : Set V3) := by
-    obtain ⟨q, hq⟩ := Set.ne_empty_iff_nonempty.mp hfne
-    have hqaff : q ∈ (affineSpan ℝ f : Set V3) := subset_affineSpan ℝ f hq
-    have hsetEq : (affineSpan ℝ f : Set V3) =
-        (fun w : V3 => w - q) ⁻¹' ((affineSpan ℝ f).direction : Set V3) := by
-      ext w; rw [Set.mem_preimage]
-      refine ⟨fun hw => (AffineSubspace.vadd_mem_iff_mem_direction (v := w - q) (p := q) hqaff).1
-        (by rw [vadd_eq_add, sub_add_cancel]; exact hw), fun hd' => ?_⟩
-      rw [SetLike.mem_coe, ← AffineSubspace.vadd_mem_iff_mem_direction (v := w - q) (p := q) hqaff,
-        vadd_eq_add, sub_add_cancel] at hd'
-      exact hd'
-    rw [hsetEq]
-    exact IsClosed.preimage (continuous_sub_right q) (Submodule.isClosed_of_finiteDimensional _)
+  have haffclosed : IsClosed (affineSpan ℝ f : Set V3) :=
+    AffineSubspace.isClosed_of_finiteDimensional (affineSpan ℝ f)
   have hfclosed : IsClosed f := by
     have hfeq : f = (affineSpan ℝ f : Set V3) ∩ p := Set.ext fun x =>
       ⟨fun hx => ⟨subset_affineSpan ℝ f hx, hf.1 hx⟩,

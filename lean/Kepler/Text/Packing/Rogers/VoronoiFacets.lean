@@ -90,19 +90,19 @@ private theorem barV_zero (V : Set V3) (hP : Packing V) (v : V3) (hv : v ∈ V) 
     have := congrArg List.length heq; simp at this; omega)
   subst hyl; simp only [List.append_nil] at heq; subst heq
   refine ⟨by simp, fun z hz => ?_, ?_⟩
-  · have : z = v := by simpa [setOfList] using hz
+  · have : z = v := by simpa using hz
     exact this ▸ hv
   rw [VORONOI_LIST_SING]
   have := AFF_DIM_VORONOI_CLOSED V v hP
   simp only [List.length_cons, List.length_nil]; omega
 
 private theorem voronoiList_eq_inters_bis (V : Set V3) (ul : List V3)
-    (hsub : setOfList ul ⊆ V) (h1 : 1 ≤ ul.length) :
-    voronoiList V ul = voronoiClosed V (hdV ul) ∩ ⋂₀ {bis (hdV ul) u | u ∈ setOfList ul} := by
-  have hhd_mem : hdV ul ∈ setOfList ul := by
+    (hsub : (ul.toFinset : Set V3) ⊆ V) (h1 : 1 ≤ ul.length) :
+    voronoiList V ul = voronoiClosed V (hdV ul) ∩ ⋂₀ {bis (hdV ul) u | u ∈ (ul.toFinset : Set V3)} := by
+  have hhd_mem : hdV ul ∈ (ul.toFinset : Set V3) := by
     cases ul with
     | nil => simp at h1
-    | cons a t => simp [setOfList, hdV]
+    | cons a t => simp [hdV]
   ext x
   simp only [voronoiList, voronoiSet, Set.mem_inter_iff, Set.mem_sInter, Set.mem_ofPred_eq,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
@@ -120,18 +120,20 @@ theorem KHEJKCI_GEN (V : Set V3) (k r : ℕ) (ul vl : List V3)
   have _ := hs; have _ := hP
   obtain ⟨h, t, rfl, -⟩ := BARV_CONS V k ul hk
   obtain ⟨yl, rfl⟩ := hinit
-  have hsubU : setOfList (h :: t) ⊆ V := BARV_SUBSET V k _ hk
-  have hsubV : setOfList ((h :: t) ++ yl) ⊆ V := BARV_SUBSET V r _ hr
+  have hsubU : ((h :: t).toFinset : Set V3) ⊆ V := BARV_SUBSET V k _ hk
+  have hsubV : (((h :: t) ++ yl).toFinset : Set V3) ⊆ V := BARV_SUBSET V r _ hr
   rw [voronoiList_eq_inters_bis V (h :: t) hsubU (by simp),
     voronoiList_eq_inters_bis V ((h :: t) ++ yl) hsubV (by simp)]
-  change FaceOf (voronoiClosed V h ∩ ⋂₀ {bis h u | u ∈ setOfList ((h :: t) ++ yl)})
-    (voronoiClosed V h ∩ ⋂₀ {bis h u | u ∈ setOfList (h :: t)})
+  change FaceOf (voronoiClosed V h ∩ ⋂₀ {bis h u | u ∈ (((h :: t) ++ yl).toFinset : Set V3)})
+    (voronoiClosed V h ∩ ⋂₀ {bis h u | u ∈ ((h :: t).toFinset : Set V3)})
   refine ⟨fun x ⟨hx1, hx2⟩ => ⟨hx1, Set.mem_sInter.2 fun _ ⟨u, hu, hT⟩ =>
-      hT ▸ hx2 _ ⟨u, List.mem_append_left _ hu, rfl⟩⟩,
+      hT ▸ hx2 _ ⟨u, by
+        simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.mem_append] at hu ⊢
+        tauto, rfl⟩⟩,
     (CONVEX_VORONOI_CLOSED V h).inter
       (convex_sInter fun _ ⟨_, _, hT⟩ => hT ▸ CONVEX_BIS _ _),
     fun a b x ⟨ha1, _⟩ ⟨hb1, _⟩ ⟨_, hx2⟩ hseg => ?_⟩
-  have hstep : ∀ u ∈ setOfList ((h :: t) ++ yl), a ∈ bis h u ∧ b ∈ bis h u := fun u hu =>
+  have hstep : ∀ u ∈ (((h :: t) ++ yl).toFinset : Set V3), a ∈ bis h u ∧ b ∈ bis h u := fun u hu =>
     (BIS_FACE_OF_BIS_LE h u).2.2 a b x (ha1 u (hsubV hu)) (hb1 u (hsubV hu))
       (hx2 _ ⟨u, hu, rfl⟩) hseg
   exact ⟨⟨ha1, Set.mem_sInter.2 fun _ ⟨u, hu, hT⟩ => hT ▸ (hstep u hu).1⟩,
@@ -141,7 +143,7 @@ theorem KHEJKCI (V : Set V3) (k : ℕ) (ul : List V3) (hs : saturated V)
     (hP : Packing V) (hk : barV V k ul) :
     FaceOf (voronoiList V ul) (voronoiClosed V (hdV ul)) := by
   obtain ⟨h, t, rfl, -⟩ := BARV_CONS V k ul hk
-  have h0V : h ∈ V := BARV_SUBSET V k _ hk (by simp [setOfList])
+  have h0V : h ∈ V := BARV_SUBSET V k _ hk (by simp)
   simpa [VORONOI_LIST_SING, hdV] using KHEJKCI_GEN V 0 k [h] (h :: t) hs hP (barV_zero V hP h h0V) hk ⟨t, rfl⟩
 
 theorem VORONOI_BARV_CANONICAL (V : Set V3) (k : ℕ) (ul : List V3)
@@ -332,7 +334,7 @@ theorem IDBEZAL (V : Set V3) (ul : List V3) (k : ℕ) (F : Set V3) (hs : saturat
   · intro hF
     obtain ⟨h, t, hcons, hhd⟩ := BARV_CONS V k ul hbar
     have hcons' : ul = hdV ul :: t := hcons.trans (by rw [← hhd])
-    have hsub : setOfList ul ⊆ V := BARV_SUBSET V k ul hbar
+    have hsub : (ul.toFinset : Set V3) ⊆ V := BARV_SUBSET V k ul hbar
     obtain ⟨K, hKfin, hKeq, hKprop, hKmin⟩ := VORONOI_BARV_CANONICAL V k ul hP hs hbar
     obtain ⟨v, hvV, -, hFv⟩ :=
       (FACET_OF_POLYHEDRON_EXPLICIT_BIS V K (voronoiList V ul) (hdV ul) hKfin hKeq
@@ -352,10 +354,10 @@ theorem IDBEZAL (V : Set V3) (ul : List V3) (k : ℕ) (F : Set V3) (hs : saturat
         INITIAL_SUBLIST_UNIQUE hwinit (INITIAL_SUBLIST_REFL _) (by simp [hbar.1]; omega) rfl
       subst hwEq
       refine ⟨by simp [hbar.1]; omega, fun z hz => ?_, ?_⟩
-      · rcases List.mem_append.1 hz with hz | hz
-        · exact hsub hz
-        · have hzv : z = v := by simpa using hz
-          exact hzv ▸ hvV
+      · simp only [Finset.mem_coe, List.mem_toFinset, List.mem_append, List.mem_singleton] at hz
+        rcases hz with hz | rfl
+        · exact hsub (by simp [hz])
+        · exact hvV
       · have h1 := hF.2.2
         rw [AFF_DIM_VORONOI_LIST V ul k hbar] at h1
         rw [hFext]; simp only [List.length_append, List.length_singleton, hbar.1]; omega

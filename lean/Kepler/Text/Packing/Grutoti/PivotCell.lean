@@ -82,11 +82,11 @@ private theorem p23_pivot_trunc2_form {V : Set V3} {u0 u1 : V3} {ul : List V3}
 
 private theorem p23_pivot_setOfList4_form {V : Set V3} {u0 u1 : V3} {ul : List V3}
     (hb : barV V 3 ul) (htr1 : truncateSimplex 1 ul = [u0, u1]) :
-    setOfList ul = ({u0, u1, elV ul 2, elV ul 3} : Set V3) := by
+    (ul.toFinset : Set V3) = ({u0, u1, elV ul 2, elV ul 3} : Set V3) := by
   obtain ⟨v0, v1, v2, v3, hvul⟩ := BARV_3_EXPLICIT V ul hb
   have h1 : [v0, v1] = [u0, u1] := (TRUNCATE_SIMPLEX_EXPLICIT_1 v0 v1 v2 v3).2.2.symm.trans (hvul ▸ htr1)
   injection h1 with ha hb; injection hb with hc _
-  ext w; simp [hvul, setOfList, elV, ha, hc]
+  ext w; simp [hvul, elV, ha, hc]
 
 private theorem not_nullSet_empty_elim {X : Set V3} (hnnX : ¬ nullSet X) (h : X = ∅) : False :=
   hnnX (h ▸ measure_empty)
@@ -123,8 +123,8 @@ private theorem mcell2_cap_eq {V : Set V3} {u0 u1 : V3} {r d : ℝ} {X : Set V3}
   · simp only [hcond, and_self, ↓reduceIte] at hXm
     rw [htr1, hd0, hd1v] at hXm
     obtain ⟨yl, hyl⟩ := hinit
-    have hu0V : u0 ∈ V := BARV_SUBSET V 3 ul hqbar (by rw [hyl]; simp [setOfList])
-    have hu1V : u1 ∈ V := BARV_SUBSET V 3 ul hqbar (by rw [hyl]; simp [setOfList])
+    have hu0V : u0 ∈ V := BARV_SUBSET V 3 ul hqbar (by rw [hyl]; simp)
+    have hu1V : u1 ∈ V := BARV_SUBSET V 3 ul hqbar (by rw [hyl]; simp)
     have hcapcone := p23_cap_sub_rconeGe2 (Packing.dist_ge_two hp hu0V hu1V hne) hr1 hd hw1
       (by rw [HL_2]; positivity) (lt_of_le_of_lt hw1 hd1)
     refine ⟨fun z hz => p23_affGe_mem_affineSpan2 (hXm ▸ hz).2, Set.Subset.antisymm ?_ ?_⟩
@@ -140,8 +140,8 @@ private theorem mcell3_hull_eq {V : Set V3} {u0 u1 : V3} {X : Set V3} {ul : List
   by_cases hcond : hl (truncateSimplex 2 ul) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl ul
   · simp only [hcond, and_self, ↓reduceIte] at hXm
     rw [p23_pivot_trunc2_form hqbar htr1] at hXm
-    have hsets : setOfList [u0, u1, elV ul 2] ∪ {mxi V ul} = ({u0, u1, elV ul 2, mxi V ul} : Set V3) := by
-      ext w; simp [setOfList]; tauto
+    have hsets : ([u0, u1, elV ul 2].toFinset : Set V3) ∪ {mxi V ul} = ({u0, u1, elV ul 2, mxi V ul} : Set V3) := by
+      ext w; simp; tauto
     rwa [hsets] at hXm
   · exact False.elim (not_nullSet_empty_elim hnnX (by simpa [hcond] using hXm))
 
@@ -177,9 +177,9 @@ theorem p23_pivot_cell_nn (V : Set V3) (u0 u1 : V3) (r d : ℝ) (X : Set V3)
   have hkge2 : 2 ≤ (cellParams V X).1 := p23_edge_cell_k_ge_two V X u0 u1 hm hu0 hu1 hne
   obtain ⟨hcple, hcpbar, hcpX⟩ := cellParams_spec hm
   have hcp0 : (cellParams V X).1 ≠ 0 := by omega
-  have hu0L : u0 ∈ setOfList (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) := by
+  have hu0L : u0 ∈ ((truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset : Set V3) := by
     simpa [VX, hnnX, hcp0] using hu0
-  have hu1L : u1 ∈ setOfList (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) := by
+  have hu1L : u1 ∈ ((truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset : Set V3) := by
     simpa [VX, hnnX, hcp0] using hu1
   have hmhull : m ∈ convexHull ℝ ({u0, u1} : Set V3) := p23_pivot_mid_hull2 u0 u1
   have hmX : m ∈ X := by
@@ -191,8 +191,8 @@ theorem p23_pivot_cell_nn (V : Set V3) (u0 u1 : V3) (r d : ℝ) (X : Set V3)
         hwv ▸ (TRUNCATE_SIMPLEX_EXPLICIT_1 w0 w1 w2 w3).2.2
       have hhd0 : hdV (cellParams V X).2 = w0 := by rw [hwv]; simp [hdV]
       have hhd1 : hdV (cellParams V X).2.tail = w1 := by rw [hwv]; simp [hdV]
-      have hsu : u0 = w0 ∨ u0 = w1 := by simpa [htr1f, setOfList] using hu0L
-      have hsu1 : u1 = w0 ∨ u1 = w1 := by simpa [htr1f, setOfList] using hu1L
+      have hsu : u0 = w0 ∨ u0 = w1 := by simpa [htr1f] using hu0L
+      have hsu1 : u1 = w0 ∨ u1 = w1 := by simpa [htr1f] using hu1L
       rw [hcpX, hcp2, (MCELL_EXPLICIT 2 V _).2.2.1, mcell2]
       by_cases hcond : hl (truncateSimplex 1 (cellParams V X).2) < Real.sqrt 2 ∧
           Real.sqrt 2 ≤ hl (cellParams V X).2
@@ -224,8 +224,8 @@ theorem p23_pivot_cell_nn (V : Set V3) (u0 u1 : V3) (r d : ℝ) (X : Set V3)
         obtain ⟨⟨tl4, htl4⟩, -⟩ := p23_trunc_init_len 3 (cellParams V X).2 (by have := hcpbar.1; omega)
         refine convexHull_mono (fun z hz => ?_) hmhull
         rcases hz with rfl | rfl
-        · simp only [setOfList, Set.mem_ofPred_eq] at hu0L ⊢; rw [htl4]; exact List.mem_append.mpr (Or.inl hu0L)
-        · simp only [setOfList, Set.mem_ofPred_eq] at hu1L ⊢; rw [htl4]; exact List.mem_append.mpr (Or.inl hu1L)
+        · simp only [Finset.mem_coe, List.mem_toFinset] at hu0L ⊢; rw [htl4]; exact List.mem_append.mpr (Or.inl hu0L)
+        · simp only [Finset.mem_coe, List.mem_toFinset] at hu1L ⊢; rw [htl4]; exact List.mem_append.mpr (Or.inl hu1L)
       · exact False.elim (not_nullSet_empty_elim hnnX (by
           rw [hcpX, hcp4, (MCELL_EXPLICIT 4 V _).2.2.2.2 (Nat.le_refl 4), mcell4]; simp [hcond]))
   obtain ⟨hq4le, hqbar, hqXm, hqinit⟩ := cellParamsD_spec hwit
@@ -406,9 +406,9 @@ theorem p23_grutoti_pivot_rev_k34 (V : Set V3) (u0 u1 : V3) (r d : ℝ)
       volume.real (grutotiConicCap u0 u1 r d) * dihX V X (u0, u1) / (2 * Real.pi) := by
   obtain ⟨-, hbarul, hcpX⟩ := cellParams_spec hm
   have hcp0 : (cellParams V X).1 ≠ 0 := by omega
-  have hu0L : u0 ∈ setOfList (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) := by
+  have hu0L : u0 ∈ ((truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset : Set V3) := by
     simpa [VX, hnnX, hcp0] using hu0v
-  have hu1L : u1 ∈ setOfList (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) := by
+  have hu1L : u1 ∈ ((truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset : Set V3) := by
     simpa [VX, hnnX, hcp0] using hu1v
   set ulc := (cellParams V X).2
   obtain ⟨c, hc0, hc1, hcW, hcHl⟩ := p23_region_exists_c V u0 u1 hs hp hu0 hu1 hne hhl
@@ -441,11 +441,11 @@ theorem p23_grutoti_pivot_rev_k34 (V : Set V3) (u0 u1 : V3) (r d : ℝ)
     rw [hk3, (MCELL_EXPLICIT 3 V ulc).2.2.2.1, mcell3] at hcpX
     by_cases hcond : hl (truncateSimplex 2 ulc) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl ulc
     · simp only [hcond, and_self, ↓reduceIte] at hcpX
-      have hS3 : setOfList (truncateSimplex 2 ulc) ∪ {mxi V ulc} ⊆ ({v0, v1, v2, mxi V ulc} : Set V3) := by
+      have hS3 : ((truncateSimplex 2 ulc).toFinset : Set V3) ∪ {mxi V ulc} ⊆ ({v0, v1, v2, mxi V ulc} : Set V3) := by
         have htr2 : truncateSimplex 2 ulc = [v0, v1, v2] :=
           hvul ▸ (TRUNCATE_SIMPLEX_EXPLICIT_2 v0 v1 v2 v3).2
         intro z hz; rw [htr2] at hz
-        simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil,
+        simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil,
           Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff] at hz ⊢; tauto
       obtain ⟨v, w, hXhull, hcop⟩ := p23_rev34_hull_form hne hcpX hS3
         (Set.mem_union_left _ hu0L) (Set.mem_union_left _ hu1L) hnnX
@@ -461,8 +461,8 @@ theorem p23_grutoti_pivot_rev_k34 (V : Set V3) (u0 u1 : V3) (r d : ℝ)
     rw [hk4, (MCELL_EXPLICIT 4 V ulc).2.2.2.2 (Nat.le_refl 4), mcell4] at hcpX
     by_cases hcond : hl ulc < Real.sqrt 2
     · simp only [hcond, ↓reduceIte] at hcpX
-      have hS4 : setOfList ulc ⊆ ({v0, v1, v2, v3} : Set V3) := fun z hz => by
-        simpa [hvul, setOfList] using hz
+      have hS4 : (ulc.toFinset : Set V3) ⊆ ({v0, v1, v2, v3} : Set V3) := fun z hz => by
+        simpa [hvul] using hz
       obtain ⟨v, w, hXhull, hcop⟩ := p23_rev34_hull_form hne hcpX hS4
         (htr3 ▸ hu0L) (htr3 ▸ hu1L) hnnX
       exact False.elim (hfinish v w hXhull hcop)

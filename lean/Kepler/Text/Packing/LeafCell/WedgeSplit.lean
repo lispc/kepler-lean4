@@ -288,8 +288,8 @@ theorem AFF_INTER_IMP_COPLANAR (a b c d : V3)
     Coplanar ({a, b, c, d} : Set V3) := by
   obtain ⟨x, hx1, hx2⟩ := Set.ne_empty_iff_nonempty.mp h
   refine AFF_DIM_LE_2_IMP_COPLANAR _ ?_
-  have hne : ({a, b, c, d} : Set V3) ≠ ∅ := by simp
-  simp only [affDim, hne, ↓reduceIte]
+  have hne : ({a, b, c, d} : Set V3).Nonempty := ⟨a, by simp⟩
+  rw [affDim_of_nonempty hne]
   have hdir_le : ∀ p q : V3, (affineSpan ℝ ({p, q} : Set V3)).direction ≤ Submodule.span ℝ ({q - p} : Set V3) := by
     intro p q
     rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (Set.mem_insert p {q}), Submodule.span_le]

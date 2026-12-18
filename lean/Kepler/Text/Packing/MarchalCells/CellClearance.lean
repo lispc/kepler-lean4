@@ -67,7 +67,7 @@ private theorem volPosLtAffDim3 (S : Set V3) (hv : 0 < volume S) : affDim S = 3 
       rw [hvs, finrank_top, hV3] at hlt; omega
     have h0 := measure_mono_null (subset_affineSpan ℝ S) (Measure.addHaar_affineSubspace volume _ htop)
     rw [h0] at hv; exact hv.false
-  rw [affDim, ite_eq_right hne]; exact_mod_cast le_antisymm hle hge
+  rw [affDim_ne_empty hne]; exact_mod_cast le_antisymm hle hge
 
 private theorem finite_quad_lists {s : Set V3} (hs : s.Finite) :
     {y : List V3 | ∃ u0 ∈ s, ∃ u1 ∈ s, ∃ u2 ∈ s, ∃ u3 ∈ s, y = [u0, u1, u2, u3]}.Finite :=
@@ -100,16 +100,16 @@ private theorem coplanar_null {s : Set V3} (hcop : Coplanar s) : volume s = 0 :=
 
 private theorem barV_entries_dist_le_four {V : Set V3} {u0 u1 u2 u3 : V3}
     (hs : saturated V) (hbar : barV V 3 [u0, u1, u2, u3]) :
-    ∀ z ∈ setOfList [u0, u1, u2, u3], dist z u0 ≤ 4 := by
+    ∀ z ∈ ([u0, u1, u2, u3].toFinset : Set V3), dist z u0 ≤ 4 := by
   have hom := OMEGA_LIST_IN_VORONOI_LIST V [u0, u1, u2, u3] 3 hbar
   obtain ⟨y, hyV, hyd⟩ := hs (omegaList V [u0, u1, u2, u3])
-  have hlt2 : ∀ w ∈ setOfList [u0, u1, u2, u3], dist (omegaList V [u0, u1, u2, u3]) w < 2 := fun w hw => by
+  have hlt2 : ∀ w ∈ ([u0, u1, u2, u3].toFinset : Set V3), dist (omegaList V [u0, u1, u2, u3]) w < 2 := fun w hw => by
     have hcl : omegaList V [u0, u1, u2, u3] ∈ voronoiClosed V w :=
       Set.mem_sInter.1 hom _ ⟨w, hw, rfl⟩
     linarith [hcl y hyV]
   intro z hz
   have h1 := hlt2 z hz; rw [dist_comm] at h1
-  linarith [dist_triangle z (omegaList V [u0, u1, u2, u3]) u0, hlt2 u0 (by simp [setOfList])]
+  linarith [dist_triangle z (omegaList V [u0, u1, u2, u3]) u0, hlt2 u0 (by simp)]
 
 /-! ## AJRIPQN -/
 
@@ -145,10 +145,10 @@ theorem AJRIPQN (V : Set V3) (ul vl : List V3) (i j : ℕ)
     have hu0 : u0 = v := by rw [(TRUNCATE_SIMPLEX_EXPLICIT_0 u0 u1 u2 u3).2.2.2] at htr; simpa using htr
     have hV := BARV_SUBSET V 3 [u0, u1, u2, u3] hbar
     have hbd := barV_entries_dist_le_four hs hbar
-    exact ⟨u0, ⟨hV (by simp [setOfList]), hu0 ▸ hbd u0 (by simp [setOfList])⟩,
-      u1, ⟨hV (by simp [setOfList]), hu0 ▸ hbd u1 (by simp [setOfList])⟩,
-      u2, ⟨hV (by simp [setOfList]), hu0 ▸ hbd u2 (by simp [setOfList])⟩,
-      u3, ⟨hV (by simp [setOfList]), hu0 ▸ hbd u3 (by simp [setOfList])⟩, rfl⟩
+    exact ⟨u0, ⟨hV (by simp), hu0 ▸ hbd u0 (by simp)⟩,
+      u1, ⟨hV (by simp), hu0 ▸ hbd u1 (by simp)⟩,
+      u2, ⟨hV (by simp), hu0 ▸ hbd u2 (by simp)⟩,
+      u3, ⟨hV (by simp), hu0 ▸ hbd u3 (by simp)⟩, rfl⟩
   obtain ⟨_, ⟨wl, ⟨hbarw, _, _⟩, rfl⟩, hS2pos⟩ := pick_pos (X := S1)
     (fam := (fun wl => rogers V wl ∩ S1) '' I2)
     (fun x hx => by
@@ -166,21 +166,21 @@ theorem AJRIPQN (V : Set V3) (ul vl : List V3) (i j : ℕ)
     have hVK := BARV_SUBSET V 3 [u0, u1, u2, u3] hbarK
     have hVW := BARV_SUBSET V 3 wl hbarw
     have hpKu0 : p ∈ voronoiClosed V u0 :=
-      (GLTVHUM_concl V u0 p ⟨hp, hs⟩ (hVK (by simp [setOfList]))).2
+      (GLTVHUM_concl V u0 p ⟨hp, hs⟩ (hVK (by simp))).2
         ⟨[u0, u1, u2, u3], hbarK, hpK, (TRUNCATE_SIMPLEX_EXPLICIT_0 u0 u1 u2 u3).2.2.2⟩
     have hpW0 : p ∈ voronoiClosed V w0 :=
-      (GLTVHUM_concl V w0 p ⟨hp, hs⟩ (hVW (by simp [hwl, setOfList]))).2
+      (GLTVHUM_concl V w0 p ⟨hp, hs⟩ (hVW (by simp [hwl]))).2
         ⟨wl, hbarw, hpS2.1, hwl ▸ (TRUNCATE_SIMPLEX_EXPLICIT_0 w0 w1 w2 w3).2.2.2⟩
     obtain ⟨yp, hypV, hypd⟩ := hs p
     have hd4 := barV_entries_dist_le_four hs hbarK
-    have h12 : ∀ z ∈ setOfList [u0, u1, u2, u3], dist z w0 ≤ 12 := fun z hz => by
+    have h12 : ∀ z ∈ ([u0, u1, u2, u3].toFinset : Set V3), dist z w0 ≤ 12 := fun z hz => by
       have hdu0p : dist u0 p < 2 := by rw [dist_comm]; linarith [hpKu0 yp hypV]
       have hdpw0 : dist p w0 < 2 := by linarith [hpW0 yp hypV]
       linarith [hd4 z hz, dist_triangle z u0 w0, dist_triangle u0 p w0]
-    exact ⟨u0, ⟨hVK (by simp [setOfList]), h12 u0 (by simp [setOfList])⟩,
-      u1, ⟨hVK (by simp [setOfList]), h12 u1 (by simp [setOfList])⟩,
-      u2, ⟨hVK (by simp [setOfList]), h12 u2 (by simp [setOfList])⟩,
-      u3, ⟨hVK (by simp [setOfList]), h12 u3 (by simp [setOfList])⟩, rfl⟩
+    exact ⟨u0, ⟨hVK (by simp), h12 u0 (by simp)⟩,
+      u1, ⟨hVK (by simp), h12 u1 (by simp)⟩,
+      u2, ⟨hVK (by simp), h12 u2 (by simp)⟩,
+      u3, ⟨hVK (by simp), h12 u3 (by simp)⟩, rfl⟩
   let bad := (fun kl => rogers V kl ∩ rogers V wl) '' (I3 \ {zl | rogers V zl = rogers V wl})
   have hbad0 : volume (⋃₀ bad) = 0 :=
     (measure_sUnion_null_iff ((hI3fin.sdiff.image _).countable)).2 <| by

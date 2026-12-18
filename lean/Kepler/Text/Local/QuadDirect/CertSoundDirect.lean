@@ -22,8 +22,6 @@ open Kepler.Nli.Engines.OxCompact.Partial2 (partial1 partial2 coord)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 20000
-set_option maxHeartbeats 200000
 
 /-! ## 1. `SI` Algebraic Identities & `qMulAff0/1/2` Equivalence -/
 

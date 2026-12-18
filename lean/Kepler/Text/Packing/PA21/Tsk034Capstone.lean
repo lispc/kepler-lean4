@@ -98,14 +98,14 @@ theorem p21h_cell3_branch {V X : Set V3} (hs : saturated V) (hp : Packing V)
   · have hX3 : X = mcell 3 V ul := hi ▸ hX
     have hne3 : mcell 3 V ul ≠ ∅ := hX3 ▸ TSKAJXY034W1.p21g_ne_empty hnull
     change (if hl (truncateSimplex 2 ul) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl ul then
-      convexHull ℝ (setOfList (truncateSimplex 2 ul) ∪ {mxi V ul}) else (∅ : Set V3)) ≠ ∅ at hne3
+      convexHull ℝ (((truncateSimplex 2 ul).toFinset : Set V3) ∪ {mxi V ul}) else (∅ : Set V3)) ≠ ∅ at hne3
     split_ifs at hne3 with hcond
     · obtain ⟨u0, u1, u2, u3, rfl⟩ := list4_eq hb.1
       have hT2 : truncateSimplex 2 [u0, u1, u2, u3] = [u0, u1, u2] :=
         (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
       rw [hT2] at hcond
       have hbar2 : barV V 2 [u0, u1, u2] := hT2 ▸ TRUNCATE_SIMPLEX_BARV V 2 3 _ hb (by omega)
-      have hsettri : ({u0, u1, u2} : Set V3) = setOfList [u0, u1, u2] := by ext x; simp [setOfList]
+      have hsettri : ({u0, u1, u2} : Set V3) = ([u0, u1, u2].toFinset : Set V3) := by ext x; simp
       have haff3 : ¬ affineDependent ({u0, u1, u2} : Set V3) :=
         hsettri ▸ BARV_AFFINE_INDEPENDENT V [u0, u1, u2] 2 hp hbar2
       obtain ⟨h01, h02, -, h12, -⟩ := TSKAJXY034W1.p21g_barV_distinct hb
@@ -132,7 +132,7 @@ theorem p21h_cell3_branch {V X : Set V3} (hs : saturated V) (hp : Packing V)
             upsX (dist u0 u1 * dist u0 u1) (dist u0 u2 * dist u0 u2) (dist u1 u2 * dist u1 u2) := by
           unfold upsX; ring
         have hcore := p21h_radv_sqrt u0 u1 u2 haff3 hnp h01 h02
-        change Real.sqrt (_ / _) = radV (setOfList [u0, u1, u2])
+        change Real.sqrt (_ / _) = radV ([u0, u1, u2].toFinset : Set V3)
         rw [← hsettri, hcore, hu]; exact congrArg Real.sqrt (by ring)
       have hup : ∀ a b : V3, a ∈ ({u0, u1, u2} : Set V3) → b ∈ ({u0, u1, u2} : Set V3) →
           dist a b ≤ 2 * Real.sqrt 2 := fun a b ha hbb => by

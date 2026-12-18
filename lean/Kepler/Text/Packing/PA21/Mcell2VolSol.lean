@@ -216,8 +216,8 @@ private theorem p21m_el01_dist_ge_two {V X : Set V3} {ul : List V3}
   obtain ⟨_, huv, _⟩ := MCELL2_VX_PROPS V X ul hs hp hb hX hn
   obtain ⟨u0, u1, u2, u3, hul⟩ := BARV_3_EXPLICIT V ul hb
   have hsub := BARV_SUBSET V 3 [u0, u1, u2, u3] (hul ▸ hb)
-  exact hp.dist_ge_two (hul ▸ hsub (by simp [setOfList, elV]))
-    (hul ▸ hsub (by simp [setOfList, elV])) huv
+  exact hp.dist_ge_two (hul ▸ hsub (by simp [elV]))
+    (hul ▸ hsub (by simp [elV])) huv
 
 theorem GAMMAX_GAMMA2_X (V X : Set V3) (ul : List V3) (y1 y2 y3 y4 y5 y6 : ℝ)
     (hs : saturated V) (hp : Packing V) (hb : barV V 3 ul) (hX : X = mcell2 V ul)
@@ -460,7 +460,7 @@ private theorem p21g_plane_null (v0 p q : V3) :
 
 private theorem p21g_vn_contra {V : Set V3} {ul vm : List V3}
     (h1 : voronoiNondg V ul) (h2 : voronoiNondg V vm)
-    (hset : setOfList ul = setOfList vm) (hlen : ul.length = vm.length + 1) : False := by
+    (hset : (ul.toFinset : Set V3) = (vm.toFinset : Set V3)) (hlen : ul.length = vm.length + 1) : False := by
   have e1 := h1.2.2; have e2 := h2.2.2
   simp only [voronoiList] at e1 e2; rw [hset, hlen] at e1; omega
 
@@ -471,12 +471,12 @@ theorem p21g_barV_distinct {V : Set V3} {x0 x1 x2 x3 : V3}
   have hv1 : voronoiNondg V [x0, x1] := hb.2 _ ⟨⟨[x2, x3], rfl⟩, by simp⟩
   have hv2 : voronoiNondg V [x0, x1, x2] := hb.2 _ ⟨⟨[x3], rfl⟩, by simp⟩
   have hv3 : voronoiNondg V [x0, x1, x2, x3] := hb.2 _ ⟨⟨[], rfl⟩, by simp⟩
-  refine ⟨fun h => p21g_vn_contra hv1 hv0 (by rw [← h]; ext; simp [setOfList]) rfl,
-    fun h => p21g_vn_contra hv2 hv1 (by rw [← h]; ext; simp [setOfList]; tauto) rfl,
-    fun h => p21g_vn_contra hv3 hv2 (by rw [← h]; ext; simp [setOfList]; tauto) rfl,
-    fun h => p21g_vn_contra hv2 hv1 (by rw [← h]; ext; simp [setOfList]) rfl,
-    fun h => p21g_vn_contra hv3 hv2 (by rw [← h]; ext; simp [setOfList]; tauto) rfl,
-    fun h => p21g_vn_contra hv3 hv2 (by rw [← h]; ext; simp [setOfList]) rfl⟩
+  refine ⟨fun h => p21g_vn_contra hv1 hv0 (by rw [← h]; ext; simp) rfl,
+    fun h => p21g_vn_contra hv2 hv1 (by rw [← h]; ext; simp; tauto) rfl,
+    fun h => p21g_vn_contra hv3 hv2 (by rw [← h]; ext; simp; tauto) rfl,
+    fun h => p21g_vn_contra hv2 hv1 (by rw [← h]; ext; simp) rfl,
+    fun h => p21g_vn_contra hv3 hv2 (by rw [← h]; ext; simp; tauto) rfl,
+    fun h => p21g_vn_contra hv3 hv2 (by rw [← h]; ext; simp) rfl⟩
 
 theorem p21g_ne_empty {X : Set V3} (hn : ¬ nullSet X) : X ≠ ∅ :=
   fun h => hn (h ▸ measure_empty)
@@ -489,17 +489,17 @@ private theorem p21g_mcell_ge4 {i : ℕ} {V : Set V3} {ul : List V3} (hi : 4 ≤
 
 private theorem p21g_mcell4_hlt {V : Set V3} {ul : List V3} (hne : mcell 4 V ul ≠ ∅) :
     hl ul < Real.sqrt 2 := by
-  change (if hl ul < Real.sqrt 2 then convexHull ℝ (setOfList ul) else ∅) ≠ ∅ at hne
+  change (if hl ul < Real.sqrt 2 then convexHull ℝ (ul.toFinset : Set V3) else ∅) ≠ ∅ at hne
   split_ifs at hne with h; exact h; exact absurd rfl hne
 
 private theorem p21g_mcell4_hull {V : Set V3} {ul : List V3} (hne : mcell 4 V ul ≠ ∅) :
-    mcell 4 V ul = convexHull ℝ (setOfList ul) := by
-  change (if hl ul < Real.sqrt 2 then convexHull ℝ (setOfList ul) else ∅) = _
+    mcell 4 V ul = convexHull ℝ (ul.toFinset : Set V3) := by
+  change (if hl ul < Real.sqrt 2 then convexHull ℝ (ul.toFinset : Set V3) else ∅) = _
   simp only [p21g_mcell4_hlt hne, ↓reduceIte]
 
 private theorem p21g_VX_m4 (V : Set V3) (wl : List V3)
     (hp : Packing V) (hs : saturated V) (hb : barV V 3 wl)
-    (hnull : ¬ nullSet (mcell 4 V wl)) : VX V (mcell 4 V wl) = setOfList wl := by
+    (hnull : ¬ nullSet (mcell 4 V wl)) : VX V (mcell 4 V wl) = (wl.toFinset : Set V3) := by
   rw [HDTFNFZ (v := 0) hs hp hb rfl hnull,
     LEPJBDJ V wl 4 hs hp hb (by omega) (by omega) (p21g_ne_empty hnull)]
   have hspec := Classical.epsilon_spec (p := fun vl : List V3 => vl.length = 4 ∧ initialSublist vl wl)
@@ -507,7 +507,7 @@ private theorem p21g_VX_m4 (V : Set V3) (wl : List V3)
   obtain ⟨yl, hy⟩ := hspec.2
   have hyl : yl = [] := List.eq_nil_of_length_eq_zero (by
     have := congrArg List.length hy; rw [List.length_append, hspec.1, hb.1] at this; omega)
-  change setOfList (Classical.epsilon (fun vl : List V3 => vl.length = 4 ∧ initialSublist vl wl)) = _
+  change ((Classical.epsilon (fun vl : List V3 => vl.length = 4 ∧ initialSublist vl wl)).toFinset : Set V3) = _
   conv_rhs => rw [hy, hyl, List.append_nil]
 
 private theorem p21g_gamma_of_VX_empty {V X : Set V3} (hVX : VX V X = ∅) :
@@ -555,7 +555,7 @@ private theorem p21g_len_bounds {V : Set V3} (hp : Packing V)
     {u v : V3} (hu : u ∈ ({u0, u1, u2, u3} : Set V3))
     (hv : v ∈ ({u0, u1, u2, u3} : Set V3)) (hne : u ≠ v) :
     2 ≤ dist u v ∧ dist u v ≤ Real.sqrt 8 := by
-  have hset : setOfList [u0, u1, u2, u3] = {u0, u1, u2, u3} := by ext; simp [setOfList]
+  have hset : ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} := by ext; simp
   have hsub : ({u0, u1, u2, u3} : Set V3) ⊆ V := hset ▸ (hb.2 _ ⟨⟨[], rfl⟩, by simp⟩).2.1
   have haff : ¬ affineDependent ({u0, u1, u2, u3} : Set V3) :=
     hset ▸ BARV_AFFINE_INDEPENDENT V [u0, u1, u2, u3] 3 hp hb
@@ -566,10 +566,10 @@ private theorem p21g_len_bounds {V : Set V3} (hp : Packing V)
   rw [mi_sqrt8_eq]; linarith
 
 private theorem p21g_not_coplanar_m4 {V : Set V3} {u0 u1 u2 u3 : V3}
-    (hX4 : mcell 4 V [u0, u1, u2, u3] = convexHull ℝ (setOfList [u0, u1, u2, u3]))
+    (hX4 : mcell 4 V [u0, u1, u2, u3] = convexHull ℝ ([u0, u1, u2, u3].toFinset : Set V3))
     (hnl : ¬ nullSet (mcell 4 V [u0, u1, u2, u3])) :
     ¬ Coplanar ({u0, u1, u2, u3} : Set V3) := by
-  have hset : setOfList [u0, u1, u2, u3] = {u0, u1, u2, u3} := by ext; simp [setOfList]
+  have hset : ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} := by ext; simp
   rw [hset] at hX4
   rintro ⟨p, q, r, hsub⟩
   have hsub2 : convexHull ℝ ({u0, u1, u2, u3} : Set V3) ⊆ (affineSpan ℝ ({p, q, r} : Set V3) : Set V3) :=
@@ -590,7 +590,7 @@ private theorem p21g_rad2_lt2 {u0 u1 u2 u3 : V3}
     (hlt : hl [u0, u1, u2, u3] < Real.sqrt 2) :
     rad2X (dist u0 u1 ^ 2) (dist u0 u2 ^ 2) (dist u0 u3 ^ 2)
       (dist u2 u3 ^ 2) (dist u1 u3 ^ 2) (dist u1 u2 ^ 2) < 2 := by
-  have hset : setOfList [u0, u1, u2, u3] = {u0, u1, u2, u3} := by ext; simp [setOfList]
+  have hset : ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} := by ext; simp
   have haff : ¬ affineDependent ({u0, u1, u2, u3} : Set V3) := fun hd => hnc (p21g_affdep4_coplanar hd)
   have hhl : radV ({u0, u1, u2, u3} : Set V3) = hl [u0, u1, u2, u3] := hset ▸ rfl
   have hnn : 0 ≤ hl [u0, u1, u2, u3] := by rw [← hhl, OAPVION2 _ haff u0 (by simp)]; exact dist_nonneg
@@ -629,7 +629,7 @@ theorem p21g_cell4_antecedents {V X : Set V3} (hs : saturated V)
   have hX4 : X = mcell 4 V [u0, u1, u2, u3] := hX.trans (p21g_mcell_ge4 hi)
   have hnl4 : ¬ nullSet (mcell 4 V [u0, u1, u2, u3]) := hX4 ▸ hn
   have hne4 := p21g_ne_empty hnl4
-  have hset : setOfList [u0, u1, u2, u3] = {u0, u1, u2, u3} := by ext; simp [setOfList]
+  have hset : ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} := by ext; simp
   have hVX : VX V X = {u0, u1, u2, u3} := by rw [hX4, p21g_VX_m4 V _ hp hs hb hnl4, hset]
   have hhlt := p21g_mcell4_hlt hne4
   have hd := p21g_barV_distinct hb

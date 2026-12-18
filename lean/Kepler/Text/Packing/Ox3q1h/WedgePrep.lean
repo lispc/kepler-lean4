@@ -122,7 +122,7 @@ private theorem p25rpi_coplanar_combo {u0 u1 w1 w2 : V3}
   have hTsubU : T ⊆ U := fun _ hx => by simp only [T, U, Set.mem_insert_iff, Set.mem_singleton_iff] at hx ⊢; tauto
   have hdT : Module.finrank ℝ (vectorSpan ℝ T) = 2 := by
     have hdim := NOT_COLLINEAR_AFF_DIM2 u0 u1 w1 hw1
-    simp only [affDim, show ({u0, u1, w1} : Set V3) ≠ ∅ by simp, ↓reduceIte] at hdim
+    rw [affDim_ne_empty (by simp)] at hdim
     exact_mod_cast hdim
   have hpair : Module.finrank ℝ (Submodule.span ℝ ({q - p, r - p} : Set V3)) ≤ 2 := by
     have h2 := finrank_span_finset_le_card (R := ℝ) ({q - p, r - p} : Finset V3)
@@ -169,12 +169,6 @@ private theorem p25rpi_azim_0_or_pi_of_combo {u0 u1 w1 w2 : V3}
   have hn2 : n < 2 := by exact_mod_cast (mul_lt_mul_iff_left₀ Real.pi_pos).mp h2
   rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;> simp [← hn]
 
-private theorem p25rpi_affDim_singleton (a : V3) : affDim ({a} : Set V3) = 0 := by
-  simp only [affDim, (Set.singleton_nonempty a).ne_empty, ↓reduceIte]
-  rw [vectorSpan_eq_span_vsub_set_right ℝ (Set.mem_singleton a)]
-  have : ((fun x : V3 => x -ᵥ a) '' ({a} : Set V3)) = {0} := by simp
-  rw [this, Submodule.span_singleton_eq_bot.mpr rfl]; simp
-
 theorem p25rpi_vor4_affDim0 (V : Set V3) (hp : Packing V) (u0 u1 w1 w2 : V3)
     (hSV : ({u0, u1, w1, w2} : Set V3) ⊆ V)
     (hncop : ¬ Coplanar ({u0, u1, w1, w2} : Set V3))
@@ -203,7 +197,7 @@ theorem p25rpi_vor4_affDim0 (V : Set V3) (hp : Packing V) (u0 u1 w1 w2 : V3)
     (OAPVION2_concl S hind u hu).symm
   have htop : vectorSpan ℝ S = ⊤ := Submodule.eq_top_of_finrank_eq <| by
     have hdim : ((Module.finrank ℝ (vectorSpan ℝ S) : ℕ) : ℤ) = 3 := by
-      rw [← haff3, affDim]; simp [S]
+      rw [← haff3, affDim_of_nonempty ⟨u0, by simp [S]⟩]
     rw [finrank_euclideanSpace_fin]; exact_mod_cast hdim
   have hperp : ∀ z : V3, (∀ u ∈ S, ∀ u' ∈ S, inner ℝ z (u' - u) = 0) → z = 0 := fun z hz => by
     have hzker : ∀ d ∈ vectorSpan ℝ S, inner ℝ z d = 0 := fun d hd => by
@@ -224,7 +218,7 @@ theorem p25rpi_vor4_affDim0 (V : Set V3) (hp : Packing V) (u0 u1 w1 w2 : V3)
     rw [inner_sub_right, inner_sub_left, inner_sub_left]; linear_combination (norm := ring_nf) (hXE - hCE)
   have hsing : voronoiSet V S = {circumcenter S} :=
     Set.ext fun q => ⟨huniq q, fun hq => hq ▸ hcc⟩
-  exact ⟨hsing, hsing ▸ p25rpi_affDim_singleton (circumcenter S)⟩
+  exact ⟨hsing, hsing ▸ affDim_singleton (circumcenter S)⟩
 
 theorem p25rpi_init_len {xl zl : List V3} (h : initialSublist xl zl) :
     xl.length ≤ zl.length := by obtain ⟨t, ht⟩ := h; rw [ht, List.length_append]; omega
@@ -255,11 +249,11 @@ private theorem p25rpi_barV3_of_ncop (V : Set V3) (hp : Packing V) (u0 u1 w1 w2 
     (hncop : ¬ Coplanar ({u0, u1, w1, w2} : Set V3))
     (hrad : radV ({u0, u1, w1, w2} : Set V3) < Real.sqrt 2) :
     barV V 3 [u0, u1, w1, w2] := by
-  have hV3 : setOfList [u0, u1, w1] ⊆ V := (hleaf1.1.2 _ ⟨⟨[], rfl⟩, by simp⟩).2.1
-  have hset : setOfList [u0, u1, w1, w2] = ({u0, u1, w1, w2} : Set V3) := by ext x; simp [setOfList]
-  have hSV : setOfList [u0, u1, w1, w2] ⊆ V := by
+  have hV3 : ([u0, u1, w1].toFinset : Set V3) ⊆ V := (hleaf1.1.2 _ ⟨⟨[], rfl⟩, by simp⟩).2.1
+  have hset : ([u0, u1, w1, w2].toFinset : Set V3) = ({u0, u1, w1, w2} : Set V3) := by ext x; simp
+  have hSV : ([u0, u1, w1, w2].toFinset : Set V3) ⊆ V := by
     intro x hx; rw [hset] at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> first | exact hw2V | exact hV3 (by simp [setOfList])
+    rcases hx with rfl | rfl | rfl | rfl <;> first | exact hw2V | exact hV3 (by simp)
   refine ⟨rfl, fun vl ⟨hinit, hpos⟩ => ?_⟩
   rcases Nat.lt_or_ge vl.length 4 with h4 | h4
   · exact hleaf1.1.2 vl ⟨p25rpi_init_shift hinit (by omega), hpos⟩
@@ -289,9 +283,9 @@ theorem RAD_PI_IMP_WEDGE4 (V : Set V3) (f : ℕ → V3) (w0 : V3) (n : ℕ) (i :
     rcases p25rpi_azim_0_or_pi_of_combo hcolA hcolB hu0u1 (p25rpi_coplanar_combo hcolA hcop) with h0 | hπ
     · exact hA h0
     · linarith
-  have hw2V : f (i + 1) ∈ V := (hlip.1.2 [u0, u1, f (i + 1)] ⟨⟨[], rfl⟩, by simp⟩).2.1 (by simp [setOfList])
+  have hw2V : f (i + 1) ∈ V := (hlip.1.2 [u0, u1, f (i + 1)] ⟨⟨[], rfl⟩, by simp⟩).2.1 (by simp)
   have hbar := p25rpi_barV3_of_ncop V hp u0 u1 (f i) (f (i + 1)) hli hw2V hncop hrad
-  have hset4 : setOfList [u0, u1, f i, f (i + 1)] = ({u0, u1, f i, f (i + 1)} : Set V3) := by ext; simp [setOfList]
+  have hset4 : ([u0, u1, f i, f (i + 1)].toFinset : Set V3) = ({u0, u1, f i, f (i + 1)} : Set V3) := by ext; simp
   have hlt : hl [u0, u1, f i, f (i + 1)] < Real.sqrt 2 := by rwa [hl, hset4]
   have hnn : ¬ nullSet (mcell4 V [u0, u1, f i, f (i + 1)]) := fun h0 => by
     simp only [mcell4, hlt, ↓reduceIte, hset4] at h0
@@ -301,7 +295,7 @@ theorem RAD_PI_IMP_WEDGE4 (V : Set V3) (f : ℕ → V3) (w0 : V3) (n : ℕ) (i :
     simpa [elV] using (CONVEX_HULL_4_SUBSET_AFF_GE_2_2 u0 u1 (f i) (f (i + 1))).trans
       (p25rpi_affGe22_subset_wedgeGe u0 u1 (f i) (f (i + 1)) hcolA hcolB hposA hapi)
   · rw [BumpP4.MCELL4_EDGE V _ u0 u1 hp hs hnn hbar]
-    exact ⟨hu0u1, by rintro x (rfl | rfl) <;> simp [setOfList]⟩
+    exact ⟨hu0u1, by rintro x (rfl | rfl) <;> simp⟩
 
 theorem LEAF_RANK_SUC_INJ (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
     (hp : Packing V) (hs : saturated V) (hr : leaf_rank V [u0, u1] w0 n f)
@@ -323,7 +317,7 @@ theorem DIST_I_SUCI (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i :
     2 ≤ dist (f i) (f (i + 1)) := by
   let _ := hnl
   have hmem : ∀ k : ℕ, f k ∈ V := fun k =>
-    ((LEAF_RANK_LEAF V u0 u1 w0 n f k hr).1.2 [u0, u1, f k] ⟨⟨[], rfl⟩, by simp⟩).2.1 (by simp [setOfList])
+    ((LEAF_RANK_LEAF V u0 u1 w0 n f k hr).1.2 [u0, u1, f k] ⟨⟨[], rfl⟩, by simp⟩).2.1 (by simp)
   exact hp.dist_ge_two (hmem i) (hmem (i + 1)) (LEAF_RANK_SUC_INJ V u0 u1 w0 n f i hp hs hr hnc hn)
 
 theorem p25w_atn2_eq_arctan {A B : ℝ} (hA : 0 < A) :
@@ -591,7 +585,7 @@ theorem cc_4_UL (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ
 
 theorem p25m_vn_contra {V : Set V3} {ul vm : List V3}
     (h1 : voronoiNondg V ul) (h2 : voronoiNondg V vm)
-    (hset : setOfList ul = setOfList vm) (hlen : ul.length = vm.length + 1) : False := by
+    (hset : (ul.toFinset : Set V3) = (vm.toFinset : Set V3)) (hlen : ul.length = vm.length + 1) : False := by
   have e1 := h1.2.2; have e2 := h2.2.2; simp only [voronoiList, hset, hlen] at e1 e2; omega
 
 private theorem p25m_coplanar_hull_null {t : Set V3} (hcop : Coplanar t) :
@@ -616,7 +610,7 @@ theorem CC_4_PROPS (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : 
   have hk4 := cc_4_cc_ke4 V u0 u1 w0 n f i hp hs hr hnc (LEAF_RANK_PERIODIC V _ w0 n f hr) hn hl' h4
   have hcc4 := cc_4_UL V u0 u1 w0 n f i hp hs hr hnc hn h4
   have hnull := CC_CELL_NOT_NULLSET hp hs hl'
-  have hset4 : setOfList [u0, u1, f i, f (i + 1)] = ({u0, u1, f i, f (i + 1)} : Set V3) := by ext; simp [setOfList]
+  have hset4 : ([u0, u1, f i, f (i + 1)].toFinset : Set V3) = ({u0, u1, f i, f (i + 1)} : Set V3) := by ext; simp
   have hhl4 : hl [u0, u1, f i, f (i + 1)] < Real.sqrt 2 := by
     by_contra hcon; rw [hcc4, mcell4, ite_eq_right_iff.mpr fun h => absurd h hcon] at hnull; exact hnull measure_empty
   have hcvx : convexHull ℝ ({u0, u1, f i, f (i + 1)} : Set V3) = ccCell V [u0, u1, f i] := by
@@ -661,7 +655,7 @@ theorem p25w3_betaBumpV1_cc4 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ →
   have hVXc : VX V (ccCell V [u0, u1, f i]) = ({u0, u1, f i, f (i + 1)} : Set V3) := by
     rw [hcc4, HDTFNFZ (v := u0) (k := 4) hs hp hbar4 (BumpP4.MCELL4 V _) hnn, BumpP4.MCELL4,
       LEPJBDJ V _ 4 hs hp hbar4 (by omega) (by omega) hne0, TRUNCATE_SIMPLEX_EXPLICIT_3]
-    ext; simp [setOfList]
+    ext; simp
   have heqVXd : VX V (ccCell V [u0, u1, f i]) \ ({u0, u1} : Set V3) = ({f i, f (i + 1)} : Set V3) := by
     rw [hVXc]; ext q; simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
@@ -673,7 +667,7 @@ theorem p25w3_betaBumpV1_cc4 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ →
       b ∈ ({u0, u1, f i, f (i + 1)} : Set V3) →
       ({a, b} : Set V3) ∈ edgeX V (ccCell V [u0, u1, f i]) := fun a b hab ha hb => by
     rw [hcc4, BumpP4.MCELL4_EDGE V _ a b hp hs hnn hbar4]
-    exact ⟨hab, fun z hz => by rcases hz with rfl | rfl <;> simpa [setOfList] using ‹_›⟩
+    exact ⟨hab, fun z hz => by rcases hz with rfl | rfl <;> simpa using ‹_›⟩
   have key : (ccCell V [u0, u1, f i] ∈ mcellSet V ∧ ¬ nullSet (ccCell V [u0, u1, f i]) ∧
       ({u0, u1} : Set V3) ∈ criticalEdgeX V (ccCell V [u0, u1, f i]) ∧
       VX V (ccCell V [u0, u1, f i]) \ ({u0, u1} : Set V3) ∈ criticalEdgeX V (ccCell V [u0, u1, f i]) ∧
@@ -713,8 +707,8 @@ theorem p25w3_betaBumpV1_cc4 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ →
       obtain ⟨u, v, huv, huX, hvX, huvne⟩ := hg
       have hg' : ({u, v} : Set V3) ∈ edgeX V (ccCell V [u0, u1, f i]) := ⟨u, v, rfl, huX, hvX, huvne⟩
       have hm := (BumpP4.MCELL4_EDGE V _ u v hp hs hnn hbar4).mp (hcc4 ▸ hg')
-      have hu4 : u = u0 ∨ u = u1 ∨ u = f i ∨ u = f (i + 1) := by simpa [setOfList] using hm.2 (by simp)
-      have hv4 : v = u0 ∨ v = u1 ∨ v = f i ∨ v = f (i + 1) := by simpa [setOfList] using hm.2 (by simp)
+      have hu4 : u = u0 ∨ u = u1 ∨ u = f i ∨ u = f (i + 1) := by simpa using hm.2 (by simp)
+      have hv4 : v = u0 ∨ v = u1 ∨ v = f i ∨ v = f (i + 1) := by simpa using hm.2 (by simp)
       rw [huv, heqVXd]
       have mkSub : dist u v < 2 * hminus → ({u, v} : Set V3) ∈ subcriticalEdgeX V (ccCell V [u0, u1, f i]) :=
         fun hd => ⟨u, v, rfl, hg', by linarith [HL_2 u v]⟩

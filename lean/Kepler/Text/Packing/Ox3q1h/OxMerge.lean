@@ -403,7 +403,7 @@ theorem mcell3_dihXb_dih_y (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V
     rw [HDTFNFZ (v := u0) hs hp hbarB hcellB hnnB, hcellB,
       LEPJBDJ V _ 3 hs hp hbarB (by omega) (by omega) (fun h0 => hnnB (by rw [hcellB, h0]; exact measure_empty)),
       hlistB, (TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2, e0, e1, e2]
-    ext; simp [setOfList]
+    ext; simp
   have dSymm := DIHX_SYM V (ccCell V [u1, u0, f (i + 1)]) u0 u1 hp hs (CC_CELL_IN_MCELL_SET hs hp hleafB)
     ⟨u0, u1, rfl, hVX ▸ by simp, hVX ▸ by simp, hu0ne⟩
   have hres := gammaX_gamma3f (V := V) (X := ccCell V [u1, u0, f (i + 1)])
@@ -420,16 +420,16 @@ theorem MCELL3_EDGE_EXPLICIT (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
   have hv0 : voronoiNondg V [u0] := hb.2 _ ⟨⟨[u1, u2, u3], rfl⟩, by simp⟩
   have hv1 : voronoiNondg V [u0, u1] := hb.2 _ ⟨⟨[u2, u3], rfl⟩, by simp⟩
   have hv2 : voronoiNondg V [u0, u1, u2] := hb.2 _ ⟨⟨[u3], rfl⟩, by simp⟩
-  have hd01 : u0 ≠ u1 := fun h => p25m_vn_contra hv1 hv0 (by rw [← h]; ext; simp [setOfList]) rfl
-  have hd02 : u0 ≠ u2 := fun h => p25m_vn_contra hv2 hv1 (by rw [← h]; ext; simp [setOfList]; tauto) rfl
-  have hd12 : u1 ≠ u2 := fun h => p25m_vn_contra hv2 hv1 (by rw [← h]; ext; simp [setOfList]) rfl
+  have hd01 : u0 ≠ u1 := fun h => p25m_vn_contra hv1 hv0 (by rw [← h]; ext; simp) rfl
+  have hd02 : u0 ≠ u2 := fun h => p25m_vn_contra hv2 hv1 (by rw [← h]; ext; simp; tauto) rfl
+  have hd12 : u1 ≠ u2 := fun h => p25m_vn_contra hv2 hv1 (by rw [← h]; ext; simp) rfl
   have hVX : VX V (mcell3 V [u0, u1, u2, u3]) = {u0, u1, u2} := by
     change VX V (mcell 3 V [u0, u1, u2, u3]) = {u0, u1, u2}
     rw [HDTFNFZ (v := u0) (k := 3) hs hp hb rfl hn,
       LEPJBDJ V _ 3 hs hp hb (by omega) (by omega)
         (fun h0 => hn (by change nullSet (mcell 3 V _); rw [h0]; exact measure_empty)),
       (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2]
-    ext; simp [setOfList]
+    ext; simp
   ext e; simp only [edgeX, Set.mem_ofPred_eq, hVX]
   constructor
   · rintro ⟨a, b, rfl, ha, hb, hab⟩
@@ -453,8 +453,8 @@ theorem p25w6_weight3_core (V : Set V3) (u0 u1 v1 v2 : V3)
   have h01 : u0 ≠ u1 := fun h => by
     subst h; obtain ⟨a, b, hpe, -, -, hne⟩ := he
     rcases Set.pair_eq_pair_iff.mp hpe with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact hne rfl
-  have h02 : u0 ≠ v1 := fun h => p25m_vn_contra hv012 hv01 (by rw [← h]; ext; simp [setOfList]; tauto) rfl
-  have h12 : u1 ≠ v1 := fun h => p25m_vn_contra hv012 hv01 (by rw [← h]; ext; simp [setOfList]) rfl
+  have h02 : u0 ≠ v1 := fun h => p25m_vn_contra hv012 hv01 (by rw [← h]; ext; simp; tauto) rfl
+  have h12 : u1 ≠ v1 := fun h => p25m_vn_contra hv012 hv01 (by rw [← h]; ext; simp) rfl
   have hE := MCELL3_EDGE_EXPLICIT V u0 u1 v1 v2 hp hs hnu hb
   let B := criticalEdgeX V (mcell3 V [u0, u1, v1, v2])
   have hEdge : ∀ {a b : V3}, a ≠ b → ({a, b} : Set V3) ∈ edgeX V (mcell3 V [u0, u1, v1, v2]) →

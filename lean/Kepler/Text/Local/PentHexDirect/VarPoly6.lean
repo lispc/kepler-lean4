@@ -22,7 +22,6 @@ open scoped BigOperators
 open Kepler.Geom Kepler.Text
 
 set_option autoImplicit false
-set_option maxHeartbeats 1600000
 
 /-! ## 1. Finite Arithmetic, Update Helpers & Angle Lemma on `Fin 6` -/
 

@@ -17,8 +17,6 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 open Kepler.Geom Kepler.Text
 
-set_option maxHeartbeats 1600000
-
 namespace Kepler.Text.Local.PentHexDirect
 
 private lemma dihTri_add_le_pi_of_lt_two_pi {a p q r : V3}
@@ -177,7 +175,11 @@ private lemma dihTri_pi_dot_eq {a b c : V3} (hcab : 0 < ‖cross3 a b‖) (hcac 
   have hid := four_x1_deltaX_add_deltaX4_sq (‖a‖^2) (‖b‖^2) (‖c‖^2) (dist b c ^ 2) (dist a c ^ 2) (dist a b ^ 2)
   rw [← four_det3_sq_eq_deltaX, ← four_cross_dot_eq_deltaX4, ← four_norm_cross3_sq_eq_upsX, ← four_norm_cross3_sq_eq_upsX] at hid
   have hdot_cr : dot3 (cross3 a b) (cross3 a c) = -(‖cross3 a b‖ * ‖cross3 a c‖) := by
-    rw [dihTri_eq_arccos hcab hcac, Real.cos_arccos (by rw [le_div_iff₀ hpos]; nlinarith) (by rw [div_le_iff₀ hpos]; nlinarith)] at hcos
+    have hsq : dot3 (cross3 a b) (cross3 a c) ^ 2 ≤ (‖cross3 a b‖ * ‖cross3 a c‖) ^ 2 := by
+      have hdet : 0 ≤ 4 * ‖a‖ ^ 2 * (4 * det3 a b c ^ 2) := by positivity
+      linarith only [hid, hdet]
+    rw [dihTri_eq_arccos hcab hcac, Real.cos_arccos (by rw [le_div_iff₀ hpos]; nlinarith only [hsq, hpos])
+      (by rw [div_le_iff₀ hpos]; nlinarith only [hsq, hpos])] at hcos
     linarith [(div_eq_iff hpos.ne').mp hcos]
   have hlag := dot3_cross3_cross3 a b a c; rw [dot3_self, dot3_comm b a] at hlag; linarith
 
@@ -225,8 +227,10 @@ lemma dihTri_lt_pi_caseA {a b c : V3}
         ‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2 - ‖a‖ ^ 2 * ‖c‖ ^ 2 * dot3 a b ^ 2 - ‖a‖ ^ 2 * ‖b‖ ^ 2 * dot3 a c ^ 2 := by rw [mul_pow, hcab_sq, hcac_sq]; ring
     have hdab : dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 2 * ‖b‖ ^ 2) := by nlinarith only [hab_hi, hab_pos, mul_nonneg (norm_nonneg a) (norm_nonneg b)]
     have hdac : dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 2 * ‖c‖ ^ 2) := by nlinarith only [hac_hi, hac_pos, mul_nonneg (norm_nonneg a) (norm_nonneg c)]
-    have h3 : ‖a‖ ^ 2 * ‖c‖ ^ 2 * dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by nlinarith [show 0 ≤ ‖a‖ ^ 2 * ‖c‖ ^ 2 by positivity]
-    have h4 : ‖a‖ ^ 2 * ‖b‖ ^ 2 * dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by nlinarith [show 0 ≤ ‖a‖ ^ 2 * ‖b‖ ^ 2 by positivity]
+    have h3 : ‖a‖ ^ 2 * ‖c‖ ^ 2 * dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by
+      nlinarith only [hdab, show 0 ≤ ‖a‖ ^ 2 * ‖c‖ ^ 2 by positivity]
+    have h4 : ‖a‖ ^ 2 * ‖b‖ ^ 2 * dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by
+      nlinarith only [hdac, show 0 ≤ ‖a‖ ^ 2 * ‖b‖ ^ 2 by positivity]
     nlinarith only [show 0 < (‖cross3 a b‖ * ‖cross3 a c‖) ^ 2 - (dot3 a b * dot3 a c) ^ 2 by linarith,
       show dot3 a b * dot3 a c - ‖cross3 a b‖ * ‖cross3 a c‖ ≥ 0.205 * (‖a‖ ^ 2 * (‖b‖ * ‖c‖)) by linarith, mul_pos hcab hcac, mul_pos hab_pos hac_pos, habc_pos]
 
@@ -511,6 +515,103 @@ private lemma sol0V_bounds6 : (0.55 : ℝ) < sol0V ∧ sol0V < 0.552 := by
   rw [hrt]; have := le_trans hat_lb (Real.arctan_le_arctan_iff.mpr h1s8_lo); have := lt_of_le_of_lt (Real.arctan_le_arctan_iff.mpr h1s8_hi) hat_ub
   have := Real.pi_gt_d4; have := Real.pi_lt_d4; constructor <;> linarith
 
+private lemma poly6_flat_of_det0 {d_min : ℝ} (hd : 2 ≤ d_min) {v : Fin 6 → V3}
+    (hv : v ∈ Poly6 d_min) (hshort : ∀ i : Fin 6, 3.01 < dist (v i) (v (i + 2)))
+    (m : Fin 6) (hdm0 : det3 (v m) (v (m + 1)) (v (m + 5)) = 0) :
+    poly6Angle v m = Real.pi := by
+  rw [poly6Angle_eq_dihTri_adj hd hv m]
+  have hm_pos : 0 < dihTri (v m) (v (m + 1)) (v (m + 5)) :=
+    dihY_pos_of_diag_ge_301 (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 1)).1 (hv.1 (m + 1)).2 (hv.1 (m + 5)).1 (hv.1 (m + 5)).2
+      (by have h := (hshort (m + 5)).le; rw [f6_52, dist_comm] at h; exact h)
+      (by have h := (hv.2.1 (m + 5)).1; rw [f6_51, dist_comm] at h; exact h)
+      (by have h := (hv.2.1 (m + 5)).2; rw [f6_51, dist_comm] at h; exact h) (hv.2.1 m).1 (hv.2.1 m).2
+  obtain ⟨hm1, _, _, hm5⟩ := poly6_cross3_step12 hd hv m
+  have hs := (cos_sin_dihTri (by linarith [(hv.1 m).1]) hm1 hm5 (by rw [hdm0])).2
+  rw [hdm0, mul_zero, zero_div] at hs
+  have hle_pi : dihTri (v m) (v (m + 1)) (v (m + 5)) ≤ Real.pi := by
+    rw [dihTri_eq_arccos hm1 hm5]; exact Real.arccos_le_pi _
+  by_contra hne_pi
+  linarith [Real.sin_pos_of_pos_of_lt_pi hm_pos (lt_of_le_of_ne hle_pi hne_pi)]
+
+private lemma poly6_pole_bound {d_min : ℝ} (hd : 2 ≤ d_min) {v : Fin 6 → V3}
+    (hv : v ∈ Poly6 d_min) (hshort : ∀ i : Fin 6, 3.01 < dist (v i) (v (i + 2))) (m : Fin 6) :
+    (1.47 : ℝ) ≤ rhoV ‖v m‖ * poly6Angle v m + (rhoV ‖v (m + 1)‖ - 1) * Real.pi + (rhoV ‖v (m + 5)‖ - 1) * Real.pi := by
+  have hsol_bounds := sol0V_bounds6
+  have hrho_ge_one : ∀ y : ℝ, 2 ≤ y → 1 ≤ rhoV y := fun y hy => by
+    unfold rhoV const1
+    have : 0 ≤ (solY 2 2 2 2 2 2 / Real.pi) * (y - 2) / (2.52 - 2) :=
+      div_nonneg (mul_nonneg (div_pos (by change (0 : ℝ) < sol0V; linarith [hsol_bounds.1]) Real.pi_pos).le (by linarith)) (by norm_num)
+    linarith
+  have hr0 := hrho_ge_one _ (hv.1 m).1
+  have hr1 := hrho_ge_one _ (hv.1 (m + 1)).1
+  have hr5 := hrho_ge_one _ (hv.1 (m + 5)).1
+  have hang_nn : 0 ≤ poly6Angle v m := by
+    rw [poly6Angle_eq_dihTri_adj hd hv m]; obtain ⟨hm1, _, _, hm5⟩ := poly6_cross3_step12 hd hv m
+    rw [dihTri_eq_arccos hm1 hm5]; exact Real.arccos_nonneg _
+  have h301 : 3.01 ≤ dist (v (m + 1)) (v (m + 5)) := by have := (hshort (m + 5)).le; rw [f6_52, dist_comm] at this; exact this
+  have he5 : 2 ≤ dist (v m) (v (m + 5)) ∧ dist (v m) (v (m + 5)) ≤ 2.52 := by have := hv.2.1 (m + 5); rw [f6_51, dist_comm] at this; exact this
+  have he1 := hv.2.1 m
+  set x1 := ‖v m‖ * ‖v m‖; set x2 := ‖v (m + 1)‖ * ‖v (m + 1)‖; set x3 := ‖v (m + 5)‖ * ‖v (m + 5)‖
+  set x4 := dist (v (m + 1)) (v (m + 5)) * dist (v (m + 1)) (v (m + 5))
+  set x5 := dist (v m) (v (m + 5)) * dist (v m) (v (m + 5)); set x6 := dist (v m) (v (m + 1)) * dist (v m) (v (m + 1))
+  by_cases hsmall : ‖v (m + 1)‖ ≤ 2.20 ∧ ‖v (m + 5)‖ ≤ 2.20
+  · have hd4_neg : deltaX4 x1 x2 x3 x4 x5 x6 < 0 := by
+      unfold deltaX4
+      have hx1 : (4 : ℝ) ≤ x1 ∧ x1 ≤ 6.3504 := ⟨by nlinarith only [(hv.1 m).1], by nlinarith only [(hv.1 m).1, (hv.1 m).2]⟩
+      have hx2b : x2 ≤ 4.84 := by nlinarith only [(hv.1 (m + 1)).1, hsmall.1]
+      have hx3b : x3 ≤ 4.84 := by nlinarith only [(hv.1 (m + 5)).1, hsmall.2]
+      have hx4a : (9.0601 : ℝ) ≤ x4 := by nlinarith only [h301]
+      have hx5b : x5 ≤ 6.3504 := by nlinarith only [he5.1, he5.2]
+      have hx6b : x6 ≤ 6.3504 := by nlinarith only [he1.1, he1.2]
+      have h1 : -x2 * x3 - x1 * x4 + x2 * x5 + x3 * x6 - x5 * x6 + x1 * (-x1 + x2 + x3 - x4 + x5 + x6) ≤
+          -x2 * x3 + x2 * x5 + x3 * x6 - x5 * x6 + x1 * (-x1 + x2 + x3 - 18.1202 + x5 + x6) := by nlinarith only [hx1.1, hx4a]
+      have hx2a : (4 : ℝ) ≤ x2 := by nlinarith only [(hv.1 (m + 1)).1]
+      have hx3a : (4 : ℝ) ≤ x3 := by nlinarith only [(hv.1 (m + 5)).1]
+      have h2 : x2 * x5 + x3 * x6 - x5 * x6 + x1 * (x5 + x6) ≤ x2 * 6.3504 + x3 * 6.3504 - 6.3504 * 6.3504 + x1 * (6.3504 + 6.3504) := by
+        nlinarith only [mul_nonneg (show 0 ≤ x1 + x2 - x6 by linarith only [hx1.1, hx2a, hx6b]) (show 0 ≤ 6.3504 - x5 by linarith only [hx5b]),
+          mul_nonneg (show 0 ≤ x1 + x3 - 6.3504 by linarith only [hx1.1, hx3a]) (show 0 ≤ 6.3504 - x6 by linarith only [hx6b])]
+      have h3 : -x2 * x3 + (x1 + 6.3504) * (x2 + x3) ≤ -4.84 * 4.84 + (x1 + 6.3504) * (4.84 + 4.84) := by
+        nlinarith only [mul_nonneg (show 0 ≤ x1 + 6.3504 - x3 by linarith only [hx1.1, hx3b]) (show 0 ≤ 4.84 - x2 by linarith only [hx2b]),
+          mul_nonneg (show 0 ≤ x1 + 6.3504 - 4.84 by linarith only [hx1.1]) (show 0 ≤ 4.84 - x3 by linarith only [hx3b])]
+      nlinarith only [h1, h2, h3, sq_nonneg (x1 - 4), hx1.1, hx1.2]
+    have hgt_pi2 : Real.pi / 2 < poly6Angle v m := by rw [poly6Angle_eq_dihTri_adj hd hv m]; exact dihY_gt_pi_div_two_of_deltaX4_neg hd4_neg
+    have hpi_gt := Real.pi_gt_d4
+    nlinarith only [hr0, hr1, hr5, hang_nn, hgt_pi2, hpi_gt]
+  · have hbig : 2.20 ≤ ‖v (m + 1)‖ ∨ 2.20 ≤ ‖v (m + 5)‖ := by by_contra h; push Not at h; exact hsmall ⟨h.1.le, h.2.le⟩
+    have hsol_gt := hsol_bounds.1
+    have hrho_eq : ∀ y : ℝ, (rhoV y - 1) * Real.pi = sol0V * (y - 2) / 0.52 := fun y => by unfold rhoV const1 sol0V; field_simp [Real.pi_ne_zero]; ring
+    have hrho_add : 0.21 ≤ (rhoV ‖v (m + 1)‖ - 1) * Real.pi + (rhoV ‖v (m + 5)‖ - 1) * Real.pi := by
+      rw [hrho_eq, hrho_eq]
+      have hnn : ∀ y : ℝ, 2 ≤ y → 0 ≤ sol0V * (y - 2) / 0.52 := fun y hy => div_nonneg (mul_nonneg (by linarith only [hsol_gt]) (by linarith only [hy])) (by norm_num)
+      have hge : ∀ y : ℝ, 2.20 ≤ y → 0.21 ≤ sol0V * (y - 2) / 0.52 := fun y hy => by
+        rw [le_div_iff₀ (by norm_num)]; nlinarith only [hsol_gt, hy]
+      rcases hbig with hb1 | hb5 <;> linarith [hge _ (by assumption), hnn _ (hv.1 (m + 1)).1, hnn _ (hv.1 (m + 5)).1]
+    have hang_ge : 1.26 ≤ poly6Angle v m := by
+      rw [poly6Angle_eq_dihTri_adj hd hv m]; unfold dihTri dihY dihXf
+      by_cases hd4n : deltaX4 x1 x2 x3 x4 x5 x6 < 0
+      · have := Real.pi_gt_d4; have := atn2_pos_of_y_pos (Real.sqrt_nonneg (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) (neg_pos.mpr hd4n); linarith
+      · push Not at hd4n
+        have hd4_le := deltaX4_le_14_of_diag_ge_301 (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 1)).1 (hv.1 (m + 1)).2 (hv.1 (m + 5)).1 (hv.1 (m + 5)).2 h301 he5.1 he5.2 he1.1 he1.2
+        have h4Δ : 2108 ≤ 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by
+          nlinarith only [hd4n, hd4_le, upsX_ge_48_of_box (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 1)).1 (hv.1 (m + 1)).2 he1.1 he1.2,
+            upsX_ge_48_of_box (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 5)).1 (hv.1 (m + 5)).2 he5.1 he5.2, four_x1_deltaX_add_deltaX4_sq x1 x2 x3 x4 x5 x6]
+        have hsq_ge : 45.9 ≤ Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := Real.le_sqrt_of_sq_le (by linarith only [h4Δ])
+        have habs : |-deltaX4 x1 x2 x3 x4 x5 x6| < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by rw [abs_neg, abs_of_nonneg hd4n]; linarith only [hd4_le, hsq_ge]
+        have hatn : atn2 (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) (-deltaX4 x1 x2 x3 x4 x5 x6) =
+            Real.arctan (-deltaX4 x1 x2 x3 x4 x5 x6 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) := by unfold atn2; simp only [habs, ↓reduceIte]
+        have hrat : -0.31 ≤ -deltaX4 x1 x2 x3 x4 x5 x6 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by rw [le_div_iff₀ (by linarith only [hsq_ge])]; nlinarith only [hd4_le, hsq_ge]
+        have harc : -0.31 ≤ Real.arctan (-0.31) := by
+          have hlt : Real.arctan 0.31 ≤ 0.31 := by
+            let g : ℝ → ℝ := fun t => t - Real.arctan t
+            have hdg : ∀ t : ℝ, HasDerivAt g (t ^ 2 / (1 + t ^ 2)) t := fun t =>
+              ((hasDerivAt_id t).sub (Real.hasDerivAt_arctan t)).congr_deriv (by field_simp [show (1 + t ^ 2 : ℝ) ≠ 0 by positivity]; ring)
+            have hle := (monotoneOn_of_deriv_nonneg (convex_Ici 0) (continuous_iff_continuousAt.mpr fun t => (hdg t).continuousAt).continuousOn
+              (fun t _ => (hdg t).differentiableAt.differentiableWithinAt) (fun t _ => by rw [(hdg t).deriv]; positivity)) Set.self_mem_Ici (by norm_num : (0 : ℝ) ≤ 0.31) (by norm_num)
+            simp only [g, sub_zero, Real.arctan_zero] at hle; linarith
+          rw [show (-0.31 : ℝ) = -(0.31 : ℝ) by norm_num, Real.arctan_neg]; linarith
+        rw [hatn]; have := Real.pi_gt_d4; linarith only [this, harc, Real.arctan_le_arctan_iff.mpr hrat]
+    nlinarith only [hr0, hrho_add, hang_ge]
+
 /-- **Antipodal-Vertex Exclusion on `Poly6`**:
 If `v ∈ Poly6 d_min`, all 6 short diagonals are `> 3.01`, and `tau6 v < 0.72`, then
 **EVERY** pair of distinct vertices `i ≠ j` in `Fin 6` satisfies `0 < ‖cross3 (v i) (v j)‖`! -/
@@ -545,104 +646,29 @@ theorem poly6_cross3_pos_all_of_tau_lt {d_min : ℝ} (hd : 2 ≤ d_min) {v : Fin
             ‖v (i + 3)‖ ^ 2 * dot3 (v i) (v i) + 2 * ‖v i‖ * ‖v (i + 3)‖ * dot3 (v i) (v (i + 3)) +
             ‖v i‖ ^ 2 * dot3 (v (i + 3)) (v (i + 3)) := by unfold dot3; simp; ring
         rw [hexp, dot3_self, dot3_self, hdot_anti]; ring
-      exact norm_eq_zero.mp (by nlinarith [norm_nonneg (‖v (i + 3)‖ • v i + ‖v i‖ • v (i + 3))])
+      exact norm_eq_zero.mp (by nlinarith only [hsq, norm_nonneg (‖v (i + 3)‖ • v i + ‖v i‖ • v (i + 3))])
     have hv3_eq : v (i + 3) = -(‖v (i + 3)‖ / ‖v i‖) • v i := by
       have hni : ‖v i‖ ≠ 0 := by linarith [(hv.1 i).1]
       ext k; have hk := congrArg (fun x : V3 => x.ofLp k) hlin0
       simp only [PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, smul_eq_mul] at hk ⊢; field_simp [hni]; linarith
-    have hflat_of_det0 : ∀ m : Fin 6, det3 (v m) (v (m + 1)) (v (m + 5)) = 0 → poly6Angle v m = Real.pi := fun m hdm0 => by
-      rw [poly6Angle_eq_dihTri_adj hd hv m]
-      have hm_pos : 0 < dihTri (v m) (v (m + 1)) (v (m + 5)) :=
-        dihY_pos_of_diag_ge_301 (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 1)).1 (hv.1 (m + 1)).2 (hv.1 (m + 5)).1 (hv.1 (m + 5)).2
-          (by have h := (hshort (m + 5)).le; rw [f6_52, dist_comm] at h; exact h)
-          (by have h := (hv.2.1 (m + 5)).1; rw [f6_51, dist_comm] at h; exact h)
-          (by have h := (hv.2.1 (m + 5)).2; rw [f6_51, dist_comm] at h; exact h) (hv.2.1 m).1 (hv.2.1 m).2
-      obtain ⟨hm1, _, _, hm5⟩ := poly6_cross3_step12 hd hv m
-      have hs := (cos_sin_dihTri (by linarith [(hv.1 m).1]) hm1 hm5 (by rw [hdm0])).2; rw [hdm0, mul_zero, zero_div] at hs
-      have hle_pi : dihTri (v m) (v (m + 1)) (v (m + 5)) ≤ Real.pi := by rw [dihTri_eq_arccos hm1 hm5]; exact Real.arccos_le_pi _
-      by_contra hne_pi; linarith [Real.sin_pos_of_pos_of_lt_pi hm_pos (lt_of_le_of_ne hle_pi hne_pi)]
     have hpos_r : 0 < ‖v (i + 3)‖ / ‖v i‖ := div_pos (by linarith [(hv.1 (i + 3)).1]) (by linarith [(hv.1 i).1])
     have hdet_012 : det3 (v i) (v (i + 1)) (v (i + 2)) = 0 := by
-      have := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift i 1 2 (by decide))
-      have := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift (i + 1) 1 2 (by decide)); rw [f6_11, f6_12, hv3_eq, det3_smul_right, det3_cyclic, det3_cyclic] at this; nlinarith
+      have h0 := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift i 1 2 (by decide))
+      have h1 := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift (i + 1) 1 2 (by decide))
+      rw [f6_11, f6_12, hv3_eq, det3_smul_right, det3_cyclic, det3_cyclic] at h1
+      nlinarith only [h0, h1, hpos_r]
     have hdet_045 : det3 (v i) (v (i + 4)) (v (i + 5)) = 0 := by
-      have := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift i 4 5 (by decide))
-      have := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift (i + 3) 1 2 (by decide)); rw [f6_31, f6_32, hv3_eq, det3_smul_left] at this; nlinarith
-    have ha1 := hflat_of_det0 (i + 1) (by rw [f6_11, f6_15, det3_cyclic, det3_cyclic]; exact hdet_012)
-    have ha2 := hflat_of_det0 (i + 2) (by rw [f6_21, f6_25, hv3_eq, det3_smul_mid, det3_cyclic, hdet_012, mul_zero])
-    have ha4 := hflat_of_det0 (i + 4) (by rw [f6_41, f6_45, hv3_eq, det3_smul_right, det3_cyclic, det3_cyclic, hdet_045, mul_zero])
-    have ha5 := hflat_of_det0 (i + 5) (by rw [f6_51, f6_55, det3_cyclic]; exact hdet_045)
-    have hsol_bounds := sol0V_bounds6
-    have hrho_ge_one : ∀ y : ℝ, 2 ≤ y → 1 ≤ rhoV y := fun y hy => by
-      unfold rhoV const1
-      have : 0 ≤ (solY 2 2 2 2 2 2 / Real.pi) * (y - 2) / (2.52 - 2) :=
-        div_nonneg (mul_nonneg (div_pos (by change (0 : ℝ) < sol0V; linarith [hsol_bounds.1]) Real.pi_pos).le (by linarith)) (by norm_num)
-      linarith
-    have hpole : ∀ m : Fin 6, 1.47 ≤ rhoV ‖v m‖ * poly6Angle v m + (rhoV ‖v (m + 1)‖ - 1) * Real.pi + (rhoV ‖v (m + 5)‖ - 1) * Real.pi := fun m => by
-      have hr0 := hrho_ge_one _ (hv.1 m).1; have hr1 := hrho_ge_one _ (hv.1 (m + 1)).1; have hr5 := hrho_ge_one _ (hv.1 (m + 5)).1
-      have hang_nn : 0 ≤ poly6Angle v m := by
-        rw [poly6Angle_eq_dihTri_adj hd hv m]; obtain ⟨hm1, _, _, hm5⟩ := poly6_cross3_step12 hd hv m
-        rw [dihTri_eq_arccos hm1 hm5]; exact Real.arccos_nonneg _
-      have h301 : 3.01 ≤ dist (v (m + 1)) (v (m + 5)) := by have := (hshort (m + 5)).le; rw [f6_52, dist_comm] at this; exact this
-      have he5 : 2 ≤ dist (v m) (v (m + 5)) ∧ dist (v m) (v (m + 5)) ≤ 2.52 := by have := hv.2.1 (m + 5); rw [f6_51, dist_comm] at this; exact this
-      have he1 := hv.2.1 m
-      set x1 := ‖v m‖ * ‖v m‖; set x2 := ‖v (m + 1)‖ * ‖v (m + 1)‖; set x3 := ‖v (m + 5)‖ * ‖v (m + 5)‖
-      set x4 := dist (v (m + 1)) (v (m + 5)) * dist (v (m + 1)) (v (m + 5))
-      set x5 := dist (v m) (v (m + 5)) * dist (v m) (v (m + 5)); set x6 := dist (v m) (v (m + 1)) * dist (v m) (v (m + 1))
-      by_cases hsmall : ‖v (m + 1)‖ ≤ 2.20 ∧ ‖v (m + 5)‖ ≤ 2.20
-      · have hd4_neg : deltaX4 x1 x2 x3 x4 x5 x6 < 0 := by
-          unfold deltaX4
-          have hx1 : (4 : ℝ) ≤ x1 ∧ x1 ≤ 6.3504 := ⟨by nlinarith [(hv.1 m).1], by nlinarith [(hv.1 m).1, (hv.1 m).2]⟩
-          have hx2b : x2 ≤ 4.84 := by nlinarith [(hv.1 (m + 1)).1, hsmall.1]
-          have hx3b : x3 ≤ 4.84 := by nlinarith [(hv.1 (m + 5)).1, hsmall.2]
-          have hx4a : (9.0601 : ℝ) ≤ x4 := by nlinarith [h301]
-          have hx5b : x5 ≤ 6.3504 := by nlinarith [he5.1, he5.2]
-          have hx6b : x6 ≤ 6.3504 := by nlinarith [he1.1, he1.2]
-          have h1 : -x2 * x3 - x1 * x4 + x2 * x5 + x3 * x6 - x5 * x6 + x1 * (-x1 + x2 + x3 - x4 + x5 + x6) ≤
-              -x2 * x3 + x2 * x5 + x3 * x6 - x5 * x6 + x1 * (-x1 + x2 + x3 - 18.1202 + x5 + x6) := by nlinarith only [hx1.1, hx4a]
-          have h2 : x2 * x5 + x3 * x6 - x5 * x6 + x1 * (x5 + x6) ≤ x2 * 6.3504 + x3 * 6.3504 - 6.3504 * 6.3504 + x1 * (6.3504 + 6.3504) := by
-            nlinarith only [mul_nonneg (show 0 ≤ x1 + x2 - x6 by nlinarith [(hv.1 (m + 1)).1]) (show 0 ≤ 6.3504 - x5 by linarith),
-              mul_nonneg (show 0 ≤ x1 + x3 - 6.3504 by nlinarith [(hv.1 (m + 5)).1]) (show 0 ≤ 6.3504 - x6 by linarith)]
-          have h3 : -x2 * x3 + (x1 + 6.3504) * (x2 + x3) ≤ -4.84 * 4.84 + (x1 + 6.3504) * (4.84 + 4.84) := by
-            nlinarith only [mul_nonneg (show 0 ≤ x1 + 6.3504 - x3 by linarith) (show 0 ≤ 4.84 - x2 by linarith),
-              mul_nonneg (show 0 ≤ x1 + 6.3504 - 4.84 by linarith) (show 0 ≤ 4.84 - x3 by linarith)]
-          nlinarith only [h1, h2, h3, sq_nonneg (x1 - 4), hx1.1, hx1.2]
-        have hgt_pi2 : Real.pi / 2 < poly6Angle v m := by rw [poly6Angle_eq_dihTri_adj hd hv m]; exact dihY_gt_pi_div_two_of_deltaX4_neg hd4_neg
-        have := Real.pi_gt_d4; nlinarith [Real.pi_pos]
-      · have hbig : 2.20 ≤ ‖v (m + 1)‖ ∨ 2.20 ≤ ‖v (m + 5)‖ := by by_contra h; push Not at h; exact hsmall ⟨h.1.le, h.2.le⟩
-        have hsol_gt := hsol_bounds.1
-        have hrho_eq : ∀ y : ℝ, (rhoV y - 1) * Real.pi = sol0V * (y - 2) / 0.52 := fun y => by unfold rhoV const1 sol0V; field_simp [Real.pi_ne_zero]; ring
-        have hrho_add : 0.21 ≤ (rhoV ‖v (m + 1)‖ - 1) * Real.pi + (rhoV ‖v (m + 5)‖ - 1) * Real.pi := by
-          rw [hrho_eq, hrho_eq]
-          have hnn : ∀ y : ℝ, 2 ≤ y → 0 ≤ sol0V * (y - 2) / 0.52 := fun y hy => div_nonneg (mul_nonneg (by linarith) (by linarith)) (by norm_num)
-          have hge : ∀ y : ℝ, 2.20 ≤ y → 0.21 ≤ sol0V * (y - 2) / 0.52 := fun y hy => by rw [le_div_iff₀ (by norm_num)]; nlinarith
-          rcases hbig with hb1 | hb5 <;> linarith [hge _ (by assumption), hnn _ (hv.1 (m + 1)).1, hnn _ (hv.1 (m + 5)).1]
-        have hang_ge : 1.26 ≤ poly6Angle v m := by
-          rw [poly6Angle_eq_dihTri_adj hd hv m]; unfold dihTri dihY dihXf
-          by_cases hd4n : deltaX4 x1 x2 x3 x4 x5 x6 < 0
-          · have := Real.pi_gt_d4; have := atn2_pos_of_y_pos (Real.sqrt_nonneg (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) (neg_pos.mpr hd4n); linarith
-          · push Not at hd4n
-            have hd4_le := deltaX4_le_14_of_diag_ge_301 (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 1)).1 (hv.1 (m + 1)).2 (hv.1 (m + 5)).1 (hv.1 (m + 5)).2 h301 he5.1 he5.2 he1.1 he1.2
-            have h4Δ : 2108 ≤ 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by
-              nlinarith only [hd4n, hd4_le, upsX_ge_48_of_box (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 1)).1 (hv.1 (m + 1)).2 he1.1 he1.2,
-                upsX_ge_48_of_box (hv.1 m).1 (hv.1 m).2 (hv.1 (m + 5)).1 (hv.1 (m + 5)).2 he5.1 he5.2, four_x1_deltaX_add_deltaX4_sq x1 x2 x3 x4 x5 x6]
-            have hsq_ge : 45.9 ≤ Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := Real.le_sqrt_of_sq_le (by linarith only [h4Δ])
-            have habs : |-deltaX4 x1 x2 x3 x4 x5 x6| < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by rw [abs_neg, abs_of_nonneg hd4n]; linarith only [hd4_le, hsq_ge]
-            have hatn : atn2 (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) (-deltaX4 x1 x2 x3 x4 x5 x6) =
-                Real.arctan (-deltaX4 x1 x2 x3 x4 x5 x6 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) := by unfold atn2; simp only [habs, ↓reduceIte]
-            have hrat : -0.31 ≤ -deltaX4 x1 x2 x3 x4 x5 x6 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by rw [le_div_iff₀ (by linarith only [hsq_ge])]; nlinarith only [hd4_le, hsq_ge]
-            have harc : -0.31 ≤ Real.arctan (-0.31) := by
-              have hlt : Real.arctan 0.31 ≤ 0.31 := by
-                let g : ℝ → ℝ := fun t => t - Real.arctan t
-                have hdg : ∀ t : ℝ, HasDerivAt g (t ^ 2 / (1 + t ^ 2)) t := fun t =>
-                  ((hasDerivAt_id t).sub (Real.hasDerivAt_arctan t)).congr_deriv (by field_simp [show (1 + t ^ 2 : ℝ) ≠ 0 by positivity]; ring)
-                have hle := (monotoneOn_of_deriv_nonneg (convex_Ici 0) (continuous_iff_continuousAt.mpr fun t => (hdg t).continuousAt).continuousOn
-                  (fun t _ => (hdg t).differentiableAt.differentiableWithinAt) (fun t _ => by rw [(hdg t).deriv]; positivity)) Set.self_mem_Ici (by norm_num : (0 : ℝ) ≤ 0.31) (by norm_num)
-                simp only [g, sub_zero, Real.arctan_zero] at hle; linarith
-              rw [show (-0.31 : ℝ) = -(0.31 : ℝ) by norm_num, Real.arctan_neg]; linarith
-            rw [hatn]; have := Real.pi_gt_d4; linarith only [this, harc, Real.arctan_le_arctan_iff.mpr hrat]
-        nlinarith only [hr0, hrho_add, hang_ge]
-    have hsol_lt := hsol_bounds.2; have hp0 := hpole i; have hp3 := hpole (i + 3); rw [f6_31, f6_35] at hp3
+      have h0 := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift i 4 5 (by decide))
+      have h1 := hv.2.2.2.2.1 _ _ _ (isCyclic6_shift (i + 3) 1 2 (by decide))
+      rw [f6_31, f6_32, hv3_eq, det3_smul_left] at h1
+      nlinarith only [h0, h1, hpos_r]
+    have ha1 := poly6_flat_of_det0 hd hv hshort (i + 1) (by rw [f6_11, f6_15, det3_cyclic, det3_cyclic]; exact hdet_012)
+    have ha2 := poly6_flat_of_det0 hd hv hshort (i + 2) (by rw [f6_21, f6_25, hv3_eq, det3_smul_mid, det3_cyclic, hdet_012, mul_zero])
+    have ha4 := poly6_flat_of_det0 hd hv hshort (i + 4) (by rw [f6_41, f6_45, hv3_eq, det3_smul_right, det3_cyclic, det3_cyclic, hdet_045, mul_zero])
+    have ha5 := poly6_flat_of_det0 hd hv hshort (i + 5) (by rw [f6_51, f6_55, det3_cyclic]; exact hdet_045)
+    have hsol_lt := sol0V_bounds6.2
+    have hp0 := poly6_pole_bound hd hv hshort i
+    have hp3 := poly6_pole_bound hd hv hshort (i + 3); rw [f6_31, f6_35] at hp3
     have hsum : (∑ m : Fin 6, rhoV ‖v m‖ * poly6Angle v m) = rhoV ‖v i‖ * poly6Angle v i + rhoV ‖v (i + 1)‖ * poly6Angle v (i + 1) +
         rhoV ‖v (i + 2)‖ * poly6Angle v (i + 2) + rhoV ‖v (i + 3)‖ * poly6Angle v (i + 3) +
         rhoV ‖v (i + 4)‖ * poly6Angle v (i + 4) + rhoV ‖v (i + 5)‖ * poly6Angle v (i + 5) := by

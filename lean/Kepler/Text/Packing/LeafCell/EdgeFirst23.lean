@@ -400,7 +400,9 @@ theorem MCELL3_EDGE_FIRST {V : Set V3} {ul : List V3} {u v : V3} (hs : saturated
   have hb4 : ul.length = 4 := hb.1
   have hcard4 : Nat.card ({elV ul 0, elV ul 1, elV ul 2, elV ul 3} : Set V3) = 4 := by
     have hcard := (BARV_IMP_LENGTH_EQ_CARD V ul 3 hp hb).2
-    rw [list4_eq ul hb4, BumpP4.set_of_list4_explicit] at hcard
+    rw [list4_eq ul hb4,
+      show ([ul.getD 0 0, ul.getD 1 0, ul.getD 2 0, ul.getD 3 0].toFinset : Set V3) =
+        {ul.getD 0 0, ul.getD 1 0, ul.getD 2 0, ul.getD 3 0} by ext; simp] at hcard
     rw [list4_eq ul hb4]
     simp only [elV, List.getD_cons_zero, List.getD_cons_succ]
     exact hcard
@@ -438,30 +440,6 @@ theorem SET2_INSERT2 {a b w x y z : V3} (hsub : ({a, b} : Set V3) ⊆ {w, x, y, 
   · exact ⟨w, x, by ext t; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto⟩
   · exact absurd rfl hne
 
-/-- The affine dimension of a 3-point set is at most two (span of the two
-differences off the first point; MCELL4_EDGE_FIRST support). -/
-private theorem pa18e_affDim3_le (x y z : V3) : affDim ({x, y, z} : Set V3) ≤ 2 := by
-  rw [affDim]
-  split
-  · norm_num
-  · have hvs : vectorSpan ℝ ({x, y, z} : Set V3)
-        = Submodule.span ℝ ({y - x, z - x} : Set V3) := by
-      rw [vectorSpan_eq_span_vsub_set_right ℝ (show x ∈ ({x, y, z} : Set V3) from by simp)]
-      apply le_antisymm
-      · rw [Submodule.span_le]
-        rintro q ⟨p, hp, rfl⟩
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-        rcases hp with rfl | rfl | rfl
-        · simp
-        · exact Submodule.subset_span (by simp)
-        · exact Submodule.subset_span (by simp)
-      · rw [Submodule.span_le]
-        rintro q (rfl | rfl)
-        · exact Submodule.subset_span ⟨y, by simp, rfl⟩
-        · exact Submodule.subset_span ⟨z, by simp, rfl⟩
-    rw [hvs]
-    exact_mod_cast pa18_vol4_span_pair_le (y - x) (z - x)
-
 /-- The four entries of a `barV V 3` list are pairwise distinct (from the
 prefix `voronoiNondg` dimensions, the set-only dependence of `voronoiList`,
 and `MHFTTZN1`; MCELL4_EDGE_FIRST support). -/
@@ -481,57 +459,61 @@ theorem pa18e_barV3_distinct (V : Set V3) (a b c d : V3) (hp : Packing V)
     simpa using hnd4.2.2
   -- the singleton Voronoi face is full-dimensional
   have hsing : affDim (voronoiList V [a]) = 3 := by
-    show affDim (voronoiSet V (setOfList [a])) = 3
-    rw [show (setOfList [a] : Set V3) = {a} from by ext x; simp [setOfList], VORONOI_SET_SING]
+    show affDim (voronoiSet V (([a] : List V3).toFinset : Set V3)) = 3
+    rw [show (([a] : List V3).toFinset : Set V3) = {a} from by ext x; simp, VORONOI_SET_SING]
     exact AFF_DIM_VORONOI_CLOSED V a hp
   -- a collision collapses a prefix face onto a shorter certified one
   have hab : a ≠ b := by
     intro h; subst h
     have hset : voronoiList V [a, a] = voronoiList V [a] := by
-      show voronoiSet V (setOfList [a, a]) = voronoiSet V (setOfList [a])
+      show voronoiSet V (([a, a] : List V3).toFinset : Set V3) =
+        voronoiSet V (([a] : List V3).toFinset : Set V3)
       congr 1
-      ext x; simp [setOfList]
+      ext x; simp
     rw [hset, hsing] at hd2
     omega
   have hac : a ≠ c := by
     intro h; subst h
     have hset : voronoiList V [a, b, a] = voronoiList V [a, b] := by
-      show voronoiSet V (setOfList [a, b, a]) = voronoiSet V (setOfList [a, b])
+      show voronoiSet V (([a, b, a] : List V3).toFinset : Set V3) =
+        voronoiSet V (([a, b] : List V3).toFinset : Set V3)
       congr 1
-      ext x; simp [setOfList]; tauto
+      ext x; simp; tauto
     rw [hset] at hd3
     have h2 := hd2
     omega
   have hbc : b ≠ c := by
     intro h; subst h
     have hset : voronoiList V [a, b, b] = voronoiList V [a, b] := by
-      show voronoiSet V (setOfList [a, b, b]) = voronoiSet V (setOfList [a, b])
+      show voronoiSet V (([a, b, b] : List V3).toFinset : Set V3) =
+        voronoiSet V (([a, b] : List V3).toFinset : Set V3)
       congr 1
-      ext x; simp [setOfList]
+      ext x; simp
     rw [hset] at hd3
     have h2 := hd2
     omega
   have had : a ≠ d := by
     intro h; subst h
     have hset : voronoiList V [a, b, c, a] = voronoiList V [a, b, c] := by
-      show voronoiSet V (setOfList [a, b, c, a]) = voronoiSet V (setOfList [a, b, c])
+      show voronoiSet V (([a, b, c, a] : List V3).toFinset : Set V3) =
+        voronoiSet V (([a, b, c] : List V3).toFinset : Set V3)
       congr 1
-      ext x; simp [setOfList]; tauto
+      ext x; simp; tauto
     rw [hset] at hd4
     have h3 := hd3
     omega
   -- the remaining collisions drop the 4-point set to a 3-point set, whose
   -- affine dimension is at most two, contradicting MHFTTZN1
-  have hdim3 : affDim (setOfList [a, b, c, d]) = 3 := MHFTTZN1 V [a, b, c, d] 3 hp hb
+  have hdim3 : affDim ([a, b, c, d].toFinset : Set V3) = 3 := MHFTTZN1 V [a, b, c, d] 3 hp hb
   have hbd : b ≠ d := by
     intro h; subst h
-    have h2 := pa18e_affDim3_le a b c
-    rw [show (setOfList [a, b, c, b] : Set V3) = {a, b, c} from by ext x; simp [setOfList]; tauto] at hdim3
+    have h2 := affDim_triple_le a b c
+    rw [show ([a, b, c, b].toFinset : Set V3) = {a, b, c} from by ext x; simp; tauto] at hdim3
     omega
   have hcd : c ≠ d := by
     intro h; subst h
-    have h2 := pa18e_affDim3_le a b c
-    rw [show (setOfList [a, b, c, c] : Set V3) = {a, b, c} from by ext x; simp [setOfList]] at hdim3
+    have h2 := affDim_triple_le a b c
+    rw [show ([a, b, c, c].toFinset : Set V3) = {a, b, c} from by ext x; simp] at hdim3
     omega
   exact ⟨hab, hac, had, hbc, hbd, hcd⟩
 
@@ -562,10 +544,10 @@ theorem pa18e_affInd_of_barV3 (V : Set V3) (a b c d : V3) (hp : Packing V)
     (fun x : ↥S => (x : V3)) (n := 2) hcardfi, hrange]
   intro hle
   have hdim3 := MHFTTZN1 V [a, b, c, d] 3 hp hb
-  rw [show (setOfList [a, b, c, d] : Set V3) = S from by
-    rw [hS]; ext x; simp [setOfList]] at hdim3
+  rw [show ([a, b, c, d].toFinset : Set V3) = S from by
+    rw [hS]; ext x; simp] at hdim3
   have hdim : affDim S ≤ 2 := by
-    simp only [affDim, hne, ↓reduceIte]
+    rw [affDim_ne_empty hne]
     exact_mod_cast hle
   omega
 

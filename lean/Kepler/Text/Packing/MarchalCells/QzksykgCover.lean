@@ -271,15 +271,6 @@ private theorem p14_face_set3 {v : Fin 4 → V3} {i j k l : Fin 4}
   change _ = Set.range (v ∘ l.succAbove)
   rw [Set.range_comp, Fin.range_succAbove]; rfl
 
-private theorem p14_set2 (a b : V3) : setOfList [a, b] = ({a, b} : Set V3) := by
-  ext z; simp [setOfList]
-
-private theorem p14_set3 (a b c : V3) : setOfList [a, b, c] = ({a, b, c} : Set V3) := by
-  ext z; simp [setOfList]
-
-private theorem p14_set4 (a b c d : V3) : setOfList [a, b, c, d] = ({a, b, c, d} : Set V3) := by
-  ext z; simp [setOfList]
-
 /-! ## `k = 3` and `k = 4` cover branches -/
 
 private theorem p14_k3_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
@@ -292,8 +283,8 @@ private theorem p14_k3_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
   set L := [u0, u1, u2, u3]
   have htr2 : truncateSimplex 2 L = [u0, u1, u2] := (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
   rw [mcell3, ite_eq_left ⟨h1, h2⟩, htr2,
-    show setOfList [u0, u1, u2] ∪ {mxi V L} = ({u0, u1, u2, mxi V L} : Set V3) by
-      ext z; simp [setOfList]; tauto] at hx
+    show ([u0, u1, u2].toFinset : Set V3) ∪ {mxi V L} = ({u0, u1, u2, mxi V L} : Set V3) by
+      ext z; simp; tauto] at hx
   obtain ⟨x1, t1, t2, hx1, ht1, ht2, hsum, hxdec⟩ := convexHull4Imp31 hx
   have hinj4 := p14_barV3_inj hp hb
   have hinj3 : Function.Injective ![u0, u1, u2] := fun a b h => by
@@ -302,7 +293,7 @@ private theorem p14_k3_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
     exact Fin.castSucc_injective 3 this
   have hbar2 : barV V 2 [u0, u1, u2] := htr2 ▸ TRUNCATE_SIMPLEX_BARV V 2 3 L hb (by omega)
   have hlt2 : hl [u0, u1, u2] < Real.sqrt 2 := htr2 ▸ h1
-  have hset3 : setOfList [u0, u1, u2] = ({u0, u1, u2} : Set V3) := p14_set3 u0 u1 u2
+  have hset3 : ([u0, u1, u2].toFinset : Set V3) = ({u0, u1, u2} : Set V3) := by simp
   have hcc2mem : circumcenter ({u0, u1, u2} : Set V3) ∈ convexHull ℝ ({u0, u1, u2} : Set V3) := by
     have := XNHPWAB2 V [u0, u1, u2] 2 hp hbar2 hlt2
     rwa [XNHPWAB1 V [u0, u1, u2] 2 hp hbar2 hlt2, hset3] at this
@@ -330,20 +321,24 @@ private theorem p14_k3_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
       rw [hvl_eq]; exact (TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2
     have hvl1eq : truncateSimplex 1 vl = [![u0, u1, u2] i, ![u0, u1, u2] j] := by
       rw [hvl_eq]; exact (TRUNCATE_SIMPLEX_EXPLICIT_1 _ _ _ _).2.2
-    have hsetvl2 : setOfList (truncateSimplex 2 vl) = setOfList [u0, u1, u2] := by
-      rw [hvl2eq, p14_set3, p14_three_set (v := ![u0, u1, u2]) hbij, p14_range_three, hset3]
+    have hsetvl2 : ((truncateSimplex 2 vl).toFinset : Set V3) = ([u0, u1, u2].toFinset : Set V3) := by
+      rw [hvl2eq, show ([![u0, u1, u2] i, ![u0, u1, u2] j, ![u0, u1, u2] k].toFinset : Set V3) =
+        {![u0, u1, u2] i, ![u0, u1, u2] j, ![u0, u1, u2] k} by simp,
+        p14_three_set (v := ![u0, u1, u2]) hbij, p14_range_three, hset3]
     have hhlvl2 : hl (truncateSimplex 2 vl) < Real.sqrt 2 := by rwa [hl, hsetvl2]
-    have hle := RADV_MONO (setOfList (truncateSimplex 2 vl)) (setOfList (truncateSimplex 1 vl))
+    have hle := RADV_MONO (((truncateSimplex 2 vl).toFinset : Set V3)) (((truncateSimplex 1 vl).toFinset : Set V3))
       (BARV_AFFINE_INDEPENDENT V _ 2 hp (TRUNCATE_SIMPLEX_BARV V 2 3 vl hbvl (by omega)))
-      (by rw [hvl1eq, hvl2eq]; intro z hz; simp [setOfList] at hz ⊢; tauto)
-      (by rw [hvl1eq]; exact Set.ne_empty_iff_nonempty.mpr ⟨![u0, u1, u2] i, by simp [setOfList]⟩)
+      (by rw [hvl1eq, hvl2eq]; intro z hz; simp at hz ⊢; tauto)
+      (by rw [hvl1eq]; exact Set.ne_empty_iff_nonempty.mpr ⟨![u0, u1, u2] i, by simp⟩)
     rw [hvl1eq] at hle
     exact lt_of_le_of_lt hle hhlvl2
   have hω1vl : omegaListN V vl 1 = midpoint ℝ (![u0, u1, u2] i) (![u0, u1, u2] j) := by
     have hb1 : barV V 1 [![u0, u1, u2] i, ![u0, u1, u2] j] := by
       have := TRUNCATE_SIMPLEX_BARV V 1 3 vl hbvl (by omega)
       rwa [hvl_eq, (TRUNCATE_SIMPLEX_EXPLICIT_1 _ _ _ _).2.2] at this
-    rw [hvl_eq, OMEGA_LIST_TRUNCATE_1, XNHPWAB1 V _ 1 hp hb1 hhlpair, p14_set2, CIRCUMCENTER_2]
+    rw [hvl_eq, OMEGA_LIST_TRUNCATE_1, XNHPWAB1 V _ 1 hp hb1 hhlpair,
+      show ([![u0, u1, u2] i, ![u0, u1, u2] j].toFinset : Set V3) =
+        {![u0, u1, u2] i, ![u0, u1, u2] j} by simp, CIRCUMCENTER_2]
   have hω2vl : omegaListN V vl 2 = circumcenter ({u0, u1, u2} : Set V3) := by
     rw [hω2, OMEGA_LIST_TRUNCATE_2, XNHPWAB1 V [u0, u1, u2] 2 hp hbar2 hlt2, hset3]
   have hhdvl : hdV vl = ![u0, u1, u2] i := by rw [hvl_eq]; rfl
@@ -373,8 +368,8 @@ private theorem p14_k4_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
   set v : Fin 4 → V3 := ![u0, u1, u2, u3]
   rw [mcell4, ite_eq_left hhl] at hx
   have hinj4 : Function.Injective v := p14_barV3_inj hp hb
-  have hset4 : setOfList L = Set.range v := by
-    rw [show setOfList L = ({u0, u1, u2, u3} : Set V3) by ext z; simp [L, setOfList], p14_range_four]
+  have hset4 : (L.toFinset : Set V3) = Set.range v := by
+    rw [show (L.toFinset : Set V3) = ({u0, u1, u2, u3} : Set V3) by simp [L], p14_range_four]
   have hx' : x ∈ convexHull ℝ (Set.range v) := hset4 ▸ hx
   let cc4 : V3 := circumcenter (Set.range v)
   have hcc4mem : cc4 ∈ convexHull ℝ (Set.range v) := by
@@ -402,8 +397,10 @@ private theorem p14_k4_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
     have htr2 : truncateSimplex 2 (leftActionList pl L) =
         [v (l.succAbove 0), v (l.succAbove 1), v (l.succAbove 2)] := by
       rw [hvl_eq]; exact (TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2
-    have hsetvl : setOfList (leftActionList pl L) = setOfList L := by
-      rw [hvl_eq, p14_set4, p14_four_set (v := v) hτ, ← hset4]
+    have hsetvl : ((leftActionList pl L).toFinset : Set V3) = (L.toFinset : Set V3) := by
+      rw [hvl_eq, show ([v (l.succAbove 0), v (l.succAbove 1), v (l.succAbove 2), v l].toFinset : Set V3) =
+        {v (l.succAbove 0), v (l.succAbove 1), v (l.succAbove 2), v l} by simp,
+        p14_four_set (v := v) hτ, ← hset4]
     have hhl2 : hl (truncateSimplex 2 (leftActionList pl L)) < Real.sqrt 2 := by
       have hle := HL_DECREASE V (leftActionList pl L) 3 2 hp hbvl (by omega)
       rw [show hl (leftActionList pl L) = hl L by rw [hl, hl, hsetvl]] at hle
@@ -411,11 +408,11 @@ private theorem p14_k4_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
     have hbar2 := TRUNCATE_SIMPLEX_BARV V 2 3 _ hbvl (by omega)
     have homega := XNHPWAB2 V _ 2 hp hbar2 hhl2
     rw [XNHPWAB1 V _ 2 hp hbar2 hhl2, htr2] at homega
-    have hfs : setOfList [v (l.succAbove 0), v (l.succAbove 1), v (l.succAbove 2)] =
+    have hfs : ([v (l.succAbove 0), v (l.succAbove 1), v (l.succAbove 2)].toFinset : Set V3) =
         Set.range (fun s : Fin 3 => v (l.succAbove s)) := by
       ext z
-      refine ⟨fun hz => ?_, fun ⟨s, hs⟩ => by subst hs; fin_cases s <;> simp [setOfList]⟩
-      simp only [setOfList, List.mem_cons, List.not_mem_nil, or_false] at hz
+      refine ⟨fun hz => ?_, fun ⟨s, hs⟩ => by subst hs; fin_cases s <;> simp⟩
+      simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hz
       rcases hz with rfl | rfl | rfl
       · exact ⟨0, rfl⟩
       · exact ⟨1, rfl⟩
@@ -429,8 +426,9 @@ private theorem p14_k4_branch {V : Set V3} {u0 u1 u2 u3 x : V3}
   set vl := leftActionList p L
   have hbvl : barV V 3 vl := YIFVQDV_1 V L 3 p hp hb hhl hperm
   have hltvl : hl vl < Real.sqrt 2 := by
-    have hsetvl : setOfList vl = setOfList L := by
-      rw [hvl_eq, p14_set4, p14_four_set (v := v) hbij, ← hset4]
+    have hsetvl : (vl.toFinset : Set V3) = (L.toFinset : Set V3) := by
+      rw [hvl_eq, show ([v i, v j, v k, v l].toFinset : Set V3) = {v i, v j, v k, v l} by simp,
+        p14_four_set (v := v) hbij, ← hset4]
     rwa [hl, hsetvl]
   have hω1vl : omegaListN V vl 1 = midpoint ℝ (v i) (v j) := by
     rw [OMEGA_LIST_1_EXPLICIT (v i) (v j) (v k) (v l) V vl hs hp hbvl hltvl hvl_eq, CIRCUMCENTER_2]

@@ -27,7 +27,7 @@ namespace Kepler.Text
 open Kepler.Geom Set Classical
 
 private theorem dist_eq_of_voronoiList {V : Set V3} {wl : List V3} {p u0 u1 : V3}
-    (hp : p ∈ voronoiList V wl) (h0 : u0 ∈ setOfList wl) (h1 : u1 ∈ setOfList wl)
+    (hp : p ∈ voronoiList V wl) (h0 : u0 ∈ (wl.toFinset : Set V3)) (h1 : u1 ∈ (wl.toFinset : Set V3))
     (hu0V : u0 ∈ V) (hu1V : u1 ∈ V) : dist p u0 = dist p u1 := by
   have h0' : p ∈ voronoiClosed V u0 := Set.mem_sInter.1 hp _ ⟨u0, h0, rfl⟩
   have h1' : p ∈ voronoiClosed V u1 := Set.mem_sInter.1 hp _ ⟨u1, h1, rfl⟩
@@ -151,8 +151,8 @@ private theorem orth_of_voronoi {V : Set V3} {u0 u1 z s1 : V3}
     (hs1 : s1 = midpoint ℝ u0 u1) (hb1 : barV V 1 [u0, u1]) (hp : Packing V)
     (hz : z ∈ voronoiList V [u0, u1]) : (z - s1) ⬝ᵥ (u1 - u0) = 0 := by
   have hcc := MHFTTZN4 V [u0, u1] 1 z u0 hp hb1 (subset_affineSpan ℝ _ hz)
-    (subset_affineSpan ℝ _ (by simp [setOfList]))
-  have hsetpair : setOfList [u0, u1] = ({u0, u1} : Set V3) := by ext; simp [setOfList]
+    (subset_affineSpan ℝ _ (by simp))
+  have hsetpair : ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) := by ext; simp
   rw [hsetpair, CIRCUMCENTER_2, ← hs1] at hcc
   have hmid : (u0 - s1 : V3) = (1 / 2 : ℝ) • (u0 - u1) := by rw [hs1, midpoint_eq_smul_add]; norm_num; module
   have hmidc : (u0 : Fin 3 → ℝ) - s1.ofLp = (1 / 2 : ℝ) • ((u0 : Fin 3 → ℝ) - u1.ofLp) := by
@@ -188,7 +188,7 @@ theorem mcell2_subset_rogers_pair {V : Set V3}
     rw [hs1eq, OMEGA_LIST_1_EXPLICIT_NEW u0 u1 u2 u3 V [u0, u1, u2, u3] hs hp hb rfl hhl, CIRCUMCENTER_2]
   have hh : hl [u0, u1] = ‖s1 - u0‖ := by
     have hd := HL_EQ_DIST0 V 1 [u0, u1] hp hb1
-    rw [show setOfList [u0, u1] = ({u0, u1} : Set V3) by ext; simp [setOfList], CIRCUMCENTER_2, ← hs1m] at hd
+    rw [show ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) by ext; simp, CIRCUMCENTER_2, ← hs1m] at hd
     simpa [hdV, dist_eq_norm] using hd
   have hd2 : dist u0 u1 = 2 * hl [u0, u1] := by
     have h := dist_midpoint_left (𝕜 := ℝ) u0 u1
@@ -208,7 +208,7 @@ theorem mcell2_subset_rogers_pair {V : Set V3}
     · rw [hmeq, mxi, ite_eq_left (not_lt.mp h2), ← hs2eq]; exact left_mem_segment ℝ s2 s3
   have hmK1 : m ∈ voronoiList V [u0, u1] := (CONVEX_VORONOI_LIST V [u0, u1]).segment_subset hs2K1 hs3K1 hmsegS23
   have heqdist : ∀ w ∈ voronoiList V [u0, u1], dist w u1 = dist w u0 := fun w hw =>
-    (dist_eq_of_voronoiList hw (by simp [setOfList]) (by simp [setOfList]) hu0V hu1V).symm
+    (dist_eq_of_voronoiList hw (by simp) (by simp) hu0V hu1V).symm
   have hw_m : 2 - (hl [u0, u1]) ^ 2 ≤ ‖m - s1‖ ^ 2 := by
     by_cases h2 : hl (truncateSimplex 2 [u0, u1, u2, u3]) < Real.sqrt 2
     · obtain ⟨s, _, hdist, hms⟩ := MXI_EXPLICIT V [u0, u1, u2, u3] u0 u1 u2 u3 hs hp hb rfl h2 hsq

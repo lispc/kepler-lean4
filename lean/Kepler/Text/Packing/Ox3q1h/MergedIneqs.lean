@@ -415,8 +415,10 @@ theorem JSP_BOUNDS (u0 u1 u2 : V3) (hnl : pack_nonlinear_non_ox3q1h)
     have hset : ({u1, u0, u2} : Set V3) = {u0, u1, u2} := by ext z; simp; tauto
     show Collinear ℝ ({u0, u1, u2} : Set V3); rw [← hset]; exact h
   have hhl' : hl [u1, u0, u2] ≤ 1.34 := by
-    have hset : setOfList [u1, u0, u2] = setOfList [u0, u1, u2] := by ext x; simp [setOfList]; tauto
-    simpa [hl, hset] using hhl
+    have hset : ([u1, u0, u2].toFinset : Set V3) = ([u0, u1, u2].toFinset : Set V3) := by
+      ext x; simp; tauto
+    show radV ([u1, u0, u2].toFinset : Set V3) ≤ 1.34
+    rw [hset]; exact hhl
   exact JSPEVYT_EXPLICIT u1 u0 u2 hnl hnc' hhl' (dist_comm u0 u1 ▸ h1) h3
 
 private theorem p25w7_rad2Y_sym23 (y1 y2 y3 y4 y5 y6 : ℝ) :

@@ -74,7 +74,7 @@ private theorem simplexFurthestLt2 (a : V3) (s : Set V3) (hfin : s.Finite)
 
 private theorem k1Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
     (hb : barV V 3 [u0, u1, u2, u3]) (hne : mcell 1 V [u0, u1, u2, u3] ≠ ∅) :
-    V ∩ mcell 1 V [u0, u1, u2, u3] = setOfList (truncateSimplex 0 [u0, u1, u2, u3]) := by
+    V ∩ mcell 1 V [u0, u1, u2, u3] = ((truncateSimplex 0 [u0, u1, u2, u3]).toFinset : Set V3) := by
   set L := [u0, u1, u2, u3]
   rw [(TRUNCATE_SIMPLEX_EXPLICIT_0 u0 u1 u2 u3).2.2.2]
   have hcond : Real.sqrt 2 ≤ hl L := by
@@ -82,7 +82,7 @@ private theorem k1Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
   have hcell : mcell 1 V L = (rogers V L ∩ Metric.closedBall u0 (Real.sqrt 2)) \
       rconeGt u0 u1 (hl (truncateSimplex 1 L) / Real.sqrt 2) := by
     change mcell1 V L = _; rw [mcell1, ite_eq_left hcond]; rfl
-  have hu0V : u0 ∈ V := BARV_SUBSET V 3 L hb (by simp [L, setOfList])
+  have hu0V : u0 ∈ V := BARV_SUBSET V 3 L hb (by simp [L])
   refine Set.Subset.antisymm ?_ ?_
   · rintro x ⟨hxV, hx⟩
     rw [hcell] at hx
@@ -91,16 +91,16 @@ private theorem k1Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
       have h2 := Packing.dist_ge_two hp hxV hu0V hxn
       have hB : dist x u0 ≤ Real.sqrt 2 := Metric.mem_closedBall.mp hx.1.2
       nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
-    simp [setOfList, hxu]
+    simp [hxu]
   · rintro x hx
-    rw [show x = u0 by simpa [setOfList] using hx]
+    rw [show x = u0 by simpa using hx]
     refine ⟨hu0V, hcell ▸ ⟨⟨subset_convexHull ℝ _ ⟨0, by simp [L], rfl⟩, by simp⟩, fun h => ?_⟩⟩
     simp only [rconeGt, Set.mem_ofPred_eq, sub_self, dist_self, zero_mul] at h
     norm_num at h
 
 private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
     (hb : barV V 3 [u0, u1, u2, u3]) (hne : mcell 2 V [u0, u1, u2, u3] ≠ ∅) :
-    V ∩ mcell 2 V [u0, u1, u2, u3] = setOfList (truncateSimplex 1 [u0, u1, u2, u3]) := by
+    V ∩ mcell 2 V [u0, u1, u2, u3] = ((truncateSimplex 1 [u0, u1, u2, u3]).toFinset : Set V3) := by
   set L := [u0, u1, u2, u3]
   have htr1 : truncateSimplex 1 L = [u0, u1] := (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2
   have hcond : hl (truncateSimplex 1 L) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl L := by
@@ -110,19 +110,19 @@ private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
       affGe {u0, u1} {mxi V L, omegaListN V L 3} := by
     change mcell2 V L = _; rw [mcell2, ite_eq_left hcond]; rfl
   have hVsub := BARV_SUBSET V 3 L hb
-  have hu0V : u0 ∈ V := hVsub (by simp [L, setOfList])
-  have hu1V : u1 ∈ V := hVsub (by simp [L, setOfList])
+  have hu0V : u0 ∈ V := hVsub (by simp [L])
+  have hu1V : u1 ∈ V := hVsub (by simp [L])
   have hb1 : barV V 1 [u0, u1] := htr1 ▸ TRUNCATE_SIMPLEX_BARV V 1 3 L hb (by omega)
   have hne01 : u0 ≠ u1 := by
     rintro rfl
     have h1 := (hb.2 [u0, u0] ⟨⟨[u2, u3], rfl⟩, by simp⟩).2.2
     have h0 := (hb.2 [u0] ⟨⟨[u0, u2, u3], rfl⟩, by simp⟩).2.2
     simp only [voronoiList, List.length_cons, List.length_nil,
-      show setOfList [u0, u0] = setOfList [u0] by simp [setOfList]] at h1 h0
+      show ([u0, u0].toFinset : Set V3) = ([u0].toFinset : Set V3) by simp] at h1 h0
     omega
   have hhl1 : hl [u0, u1] = dist u0 u1 / 2 := by
     rw [HL_EQ_DIST0 V 1 [u0, u1] hp hb1,
-      show setOfList [u0, u1] = {u0, u1} by ext z; simp [setOfList],
+      show ([u0, u1].toFinset : Set V3) = {u0, u1} by ext z; simp,
       CIRCUMCENTER_2, show hdV [u0, u1] = u0 from rfl, dist_midpoint_left,
       Real.norm_eq_abs, abs_of_pos two_pos]; ring
   have hspos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr two_pos
@@ -140,8 +140,8 @@ private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
   · rintro x ⟨hxV, hxcell⟩
     rw [htr1]
     by_contra hxS
-    have hx0 : x ≠ u0 := fun h => hxS (by simp [h, setOfList])
-    have hx1 : x ≠ u1 := fun h => hxS (by simp [h, setOfList])
+    have hx0 : x ≠ u0 := fun h => hxS (by simp [h])
+    have hx1 : x ≠ u1 := fun h => hxS (by simp [h])
     rw [hcell] at hxcell
     obtain ⟨⟨hr0, hr1⟩, -⟩ := hxcell
     set e := dist u0 u1
@@ -173,7 +173,7 @@ private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
       have h1 : (p - q).ofLp ⬝ᵥ (p.ofLp - q.ofLp) = ‖p - q‖ ^ 2 := by
         rw [← real_inner_self_eq_norm_sq (p - q), inner_eq_dot]; rfl
       rw [h1, dist_eq_norm, sq]
-    rcases (by simpa [setOfList] using hx : x = u0 ∨ x = u1) with hx0 | hx1
+    rcases (by simpa using hx : x = u0 ∨ x = u1) with hx0 | hx1
     · rw [hx0]
       refine ⟨hu0V, hcell ▸ ⟨⟨by simp [rconeGe], ?_⟩, memAff (by simp)⟩⟩
       simp only [rconeGe, Set.mem_ofPred_eq, hsq]
@@ -185,26 +185,26 @@ private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
 
 private theorem k3Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
     (hb : barV V 3 [u0, u1, u2, u3]) (hne : mcell 3 V [u0, u1, u2, u3] ≠ ∅) :
-    V ∩ mcell 3 V [u0, u1, u2, u3] = setOfList [u0, u1, u2] := by
+    V ∩ mcell 3 V [u0, u1, u2, u3] = ([u0, u1, u2].toFinset : Set V3) := by
   set L := [u0, u1, u2, u3]
   have htr2 : truncateSimplex 2 L = [u0, u1, u2] := (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
   have hcond : hl (truncateSimplex 2 L) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl L := by
     by_contra hc; exact hne (by show mcell3 V L = ∅; rw [mcell3, ite_eq_right hc])
-  have hcell : mcell 3 V L = convexHull ℝ (setOfList [u0, u1, u2] ∪ {mxi V L}) := by
+  have hcell : mcell 3 V L = convexHull ℝ (([u0, u1, u2].toFinset : Set V3) ∪ {mxi V L}) := by
     change mcell3 V L = _; rw [mcell3, ite_eq_left hcond, htr2]
   have hVsub := BARV_SUBSET V 3 L hb
-  have hu0V : u0 ∈ V := hVsub (by simp [L, setOfList])
-  have hu1V : u1 ∈ V := hVsub (by simp [L, setOfList])
-  have hu2V : u2 ∈ V := hVsub (by simp [L, setOfList])
+  have hu0V : u0 ∈ V := hVsub (by simp [L])
+  have hu1V : u1 ∈ V := hVsub (by simp [L])
+  have hu2V : u2 ∈ V := hVsub (by simp [L])
   refine Set.Subset.antisymm ?_ fun x hx =>
-    ⟨hVsub (by simp [L, setOfList] at hx ⊢; tauto), hcell ▸ subset_convexHull ℝ _ (Or.inl hx)⟩
+    ⟨hVsub (by simp [L] at hx ⊢; tauto), hcell ▸ subset_convexHull ℝ _ (Or.inl hx)⟩
   rintro x ⟨hxV, hxcell⟩
   by_contra hxS
   have hbar2 : barV V 2 [u0, u1, u2] := htr2 ▸ TRUNCATE_SIMPLEX_BARV V 2 3 L hb (by omega)
   have hlt2 : dist u0 (omegaListN V L 2) < Real.sqrt 2 := by
     rw [OMEGA_LIST_TRUNCATE_2, XNHPWAB1 V [u0, u1, u2] 2 hp hbar2 (htr2 ▸ hcond.1), dist_comm]
     have h := (HL_EQ_DIST0 V 2 [u0, u1, u2] hp hbar2).symm
-    change dist (circumcenter (setOfList [u0, u1, u2])) u0 = hl [u0, u1, u2] at h
+    change dist (circumcenter ([u0, u1, u2].toFinset : Set V3)) u0 = hl [u0, u1, u2] at h
     rw [h]; exact htr2 ▸ hcond.1
   have hge3 : Real.sqrt 2 ≤ dist u0 (omegaListN V L 3) := by
     have h := WAUFCHE1 V L 3 hp hb
@@ -229,12 +229,12 @@ private theorem k3Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
   have hs3 : omegaListN V L 3 ∈ voronoiList V [u0, u1, u2] := by
     have h3 := OMEGA_LIST_N_IN_VORONOI_LIST V L 3 3 hb le_rfl
     rw [TRUNCATE_SIMPLEX_EXPLICIT_3] at h3
-    exact VORONOI_SET_SUBSET V (setOfList [u0, u1, u2]) (setOfList L)
-      (fun z hz => by simp [L, setOfList] at hz ⊢; tauto) h3
+    exact VORONOI_SET_SUBSET V ([u0, u1, u2].toFinset : Set V3) (L.toFinset : Set V3)
+      (fun z hz => by simp [L] at hz ⊢; tauto) h3
   have hsvl : mxi V L ∈ voronoiList V [u0, u1, u2] :=
     convexHull_min (by rintro z (rfl | rfl) <;> assumption) (CONVEX_VORONOI_LIST V [u0, u1, u2]) hmxiP.1
   have hvc : ∀ y ∈ ({u0, u1, u2} : Set V3), mxi V L ∈ voronoiClosed V y := fun y hy =>
-    Set.mem_sInter.mp hsvl (voronoiClosed V y) ⟨y, by simpa [setOfList] using hy, rfl⟩
+    Set.mem_sInter.mp hsvl (voronoiClosed V y) ⟨y, by simpa using hy, rfl⟩
   have hbase : dist (mxi V L) u0 = Real.sqrt 2 := hmxiP.2
   have h01 : dist (mxi V L) u0 ≤ dist (mxi V L) u1 := hvc u0 (by simp) u1 hu1V
   have h12 : dist (mxi V L) u1 ≤ dist (mxi V L) u2 := hvc u1 (by simp) u2 hu2V
@@ -244,13 +244,13 @@ private theorem k3Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
   have hmV : mxi V L ∉ V := fun hm => by
     have := hvc u0 (by simp) (mxi V L) hm
     rw [dist_self] at this; linarith [Real.sqrt_pos.mpr two_pos]
-  rw [hcell, show setOfList [u0, u1, u2] ∪ {mxi V L} = ({u0, u1, u2, mxi V L} : Set V3) by
-    ext z; simp [setOfList]; tauto] at hxcell
+  rw [hcell, show ([u0, u1, u2].toFinset : Set V3) ∪ {mxi V L} = ({u0, u1, u2, mxi V L} : Set V3) by
+    ext z; simp; tauto] at hxcell
   have hxS' : x ∉ ({u0, u1, u2, mxi V L} : Set V3) := by
     rintro (rfl | rfl | rfl | rfl)
-    · exact hxS (by simp [setOfList])
-    · exact hxS (by simp [setOfList])
-    · exact hxS (by simp [setOfList])
+    · exact hxS (by simp)
+    · exact hxS (by simp)
+    · exact hxS (by simp)
     · exact hmV hxV
   obtain ⟨y, hyS, hxy⟩ := simplexFurthestLt2 (mxi V L) {u0, u1, u2, mxi V L} (by simp) x hxcell hxS'
   have hbound : ‖y - mxi V L‖ ≤ Real.sqrt 2 := by
@@ -266,20 +266,18 @@ private theorem k3Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
 
 private theorem k4Case (V : Set V3) (u0 u1 u2 u3 : V3)
     (hb : barV V 3 [u0, u1, u2, u3]) (hne : mcell 4 V [u0, u1, u2, u3] ≠ ∅) :
-    V ∩ mcell 4 V [u0, u1, u2, u3] = setOfList [u0, u1, u2, u3] := by
+    V ∩ mcell 4 V [u0, u1, u2, u3] = ([u0, u1, u2, u3].toFinset : Set V3) := by
   set L := [u0, u1, u2, u3]
   have hlt : hl L < Real.sqrt 2 := by
     by_contra hc; exact hne (by show mcell4 V L = ∅; rw [mcell4, ite_eq_right hc])
-  have hcell : mcell 4 V L = convexHull ℝ (setOfList L) := by
+  have hcell : mcell 4 V L = convexHull ℝ (L.toFinset : Set V3) := by
     change mcell4 V L = _; rw [mcell4, ite_eq_left hlt]
   have hVsub := BARV_SUBSET V 3 L hb
   refine Set.Subset.antisymm ?_ fun x hx => ⟨hVsub hx, hcell ▸ subset_convexHull ℝ _ hx⟩
   rintro x ⟨hxV, hxHull⟩
   rw [hcell] at hxHull
   by_contra hxS
-  have hfin : (setOfList L).Finite := by
-    rw [show setOfList L = {u0, u1, u2, u3} by ext z; simp [L, setOfList]]; simp
-  obtain ⟨y, hyS, hydist⟩ := simplexFurthestLt2 (omegaList V L) (setOfList L) hfin x hxHull hxS
+  obtain ⟨y, hyS, hydist⟩ := simplexFurthestLt2 (omegaList V L) (L.toFinset : Set V3) L.toFinset.finite_toSet x hxHull hxS
   have hle := Set.mem_sInter.mp (OMEGA_LIST_IN_VORONOI_LIST V L 3 hb)
     (voronoiClosed V y) ⟨y, hyS, rfl⟩ x hxV
   rw [dist_eq_norm, dist_eq_norm, norm_sub_rev (omegaList V L) y,
@@ -293,7 +291,7 @@ cell are exactly the first `k` truncation vertices. -/
 theorem LEPJBDJ (V : Set V3) (ul : List V3) (k : ℕ) (hs : saturated V)
     (hp : Packing V) (hb : barV V 3 ul) (h1 : 1 ≤ k) (h4 : k ≤ 4)
     (hne : mcell k V ul ≠ ∅) :
-    V ∩ mcell k V ul = setOfList (truncateSimplex (k - 1) ul) := by
+    V ∩ mcell k V ul = ((truncateSimplex (k - 1) ul).toFinset : Set V3) := by
   have _ := hs
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hb
   rcases (show k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 by omega) with rfl | rfl | rfl | rfl
@@ -308,7 +306,7 @@ theorem LEPJBDJ_0 (V : Set V3) (ul : List V3) (hs : saturated V)
     (hp : Packing V) (hb : barV V 3 ul) : V ∩ mcell 0 V ul = ∅ := by
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hb
   refine Set.eq_empty_iff_forall_notMem.mpr fun x ⟨hxV, hxr, hxb⟩ => ?_
-  have hu0V : u0 ∈ V := BARV_SUBSET V 3 [u0, u1, u2, u3] hb (by simp [setOfList])
+  have hu0V : u0 ∈ V := BARV_SUBSET V 3 [u0, u1, u2, u3] hb (by simp)
   have hvc : x ∈ voronoiClosed V u0 :=
     (GLTVHUM V u0 x ⟨hp, hs⟩ hu0V).mpr
       ⟨[u0, u1, u2, u3], hb, hxr, (TRUNCATE_SIMPLEX_EXPLICIT_0 u0 u1 u2 u3).2.2.2⟩

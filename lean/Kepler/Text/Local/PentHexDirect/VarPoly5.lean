@@ -22,7 +22,6 @@ open scoped BigOperators
 open Kepler.Geom Kepler.Text
 
 set_option autoImplicit false
-set_option maxHeartbeats 600000
 
 /-! ## 1. Arithmetic, Monotonicity Hypothesis & Angle Helpers on `Fin 5` -/
 

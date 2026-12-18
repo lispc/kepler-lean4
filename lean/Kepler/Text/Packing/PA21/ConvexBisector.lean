@@ -146,7 +146,7 @@ theorem GAMMAX_MCELL1 (V X : Set V3) (ul : List V3) (_hs : saturated V)
     rintro _ rfl
     refine ⟨(_hb.2 ul ⟨⟨[], (List.append_nil ul).symm⟩, by rw [_hb.1]; omega⟩).2.1 ?_,
       hhd ▸ HD_IN_MCELL V ul 1 X _hp _hs _hb (by rw [_hX, BumpP4.MCELL1]) hneX (by omega)⟩
-    cases ul with | nil => exact absurd _hb.1 (by simp) | cons _ _ => simp [setOfList, elV]
+    cases ul with | nil => exact absurd _hb.1 (by simp) | cons _ _ => simp [elV]
   have hTS : totalSolid V X = sol (elV ul 0) X := by
     rw [totalSolid, hvx, setSum, dite_eq_left (Set.finite_singleton _)]
     simp [Set.Finite.toFinset]
@@ -502,7 +502,7 @@ theorem NOT_COPLANAR_R3 (s : Set V3) (h : ¬Coplanar s) :
   have hfr : Module.finrank ℝ (vectorSpan ℝ s) = 3 := by
     have hle := (Submodule.finrank_mono (le_top : vectorSpan ℝ s ≤ ⊤)).trans_eq
       ((finrank_top ℝ V3).trans finrank_euclideanSpace_fin)
-    rw [affDim, ite_eq_right_iff.2 fun h0 => absurd h0 hne] at hge3; omega
+    rw [affDim_ne_empty hne] at hge3; omega
   obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.1 hne
   have htop : affineSpan ℝ s = ⊤ :=
     (AffineSubspace.direction_eq_top_iff_of_nonempty ⟨x, mem_affineSpan ℝ hx⟩).1
@@ -520,8 +520,8 @@ theorem BARV_DISTINCT (V : Set V3) (ul : List V3) (hp : Packing V) (hs : saturat
     simpa using (hb.2 [a, b] ⟨⟨[], rfl⟩, by simp⟩).2.2
   have h2 : affDim (voronoiList V [a]) + 1 = 4 := by
     simpa using (hb.2 [a] ⟨⟨[b], rfl⟩, by simp⟩).2.2
-  have hset : setOfList [a, b] = setOfList [a] := by
-    ext x; simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false]
+  have hset : ([a, b].toFinset : Set V3) = ([a] : List V3).toFinset := by
+    ext x; simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false]
     exact ⟨fun h => h.elim id fun h' => h'.trans heq.symm, Or.inl⟩
   rw [show voronoiList V [a, b] = voronoiList V [a] by rw [voronoiList, voronoiList, hset]] at h1
   omega
@@ -540,19 +540,19 @@ private lemma p21_omega_dist_eq (V : Set V3) (ul : List V3) (hb : barV V 3 ul)
   have htr1 : truncateSimplex 1 ul = [elV ul 0, elV ul 1] := by
     obtain ⟨a, b, c, d, rfl⟩ := BARV_3_EXPLICIT V ul hb
     exact (TRUNCATE_SIMPLEX_EXPLICIT_1 a b c d).2.2
-  have hmem := VORONOI_SET_SUBSET V (setOfList (truncateSimplex 1 ul))
-    (setOfList (truncateSimplex j ul))
+  have hmem := VORONOI_SET_SUBSET V ((truncateSimplex 1 ul).toFinset : Set V3)
+    ((truncateSimplex j ul).toFinset : Set V3)
     (TRUNCATE_SIMPLEX_SUBSET ul j 1 hj1 (by have := hb.1; omega))
     (OMEGA_LIST_N_IN_VORONOI_LIST V ul 3 j hb hj3)
-  have hsub : setOfList (truncateSimplex 1 ul) ⊆ V :=
+  have hsub : ((truncateSimplex 1 ul).toFinset : Set V3) ⊆ V :=
     BARV_SUBSET V 1 _ (TRUNCATE_SIMPLEX_BARV V 1 3 ul hb (by omega))
   rw [htr1] at hmem hsub
   have h0 : omegaListN V ul j ∈ voronoiClosed V (elV ul 0) :=
-    hmem _ ⟨elV ul 0, by simp [setOfList], rfl⟩
+    hmem _ ⟨elV ul 0, by simp, rfl⟩
   have h1 : omegaListN V ul j ∈ voronoiClosed V (elV ul 1) :=
-    hmem _ ⟨elV ul 1, by simp [setOfList], rfl⟩
-  exact le_antisymm (h0 (elV ul 1) (hsub (by simp [setOfList])))
-    (h1 (elV ul 0) (hsub (by simp [setOfList])))
+    hmem _ ⟨elV ul 1, by simp, rfl⟩
+  exact le_antisymm (h0 (elV ul 1) (hsub (by simp)))
+    (h1 (elV ul 0) (hsub (by simp)))
 
 theorem OMEGA_LIST_BISECTOR (V : Set V3) (ul : List V3) (hp : Packing V)
     (hs : saturated V) (hb : barV V 3 ul) (h1 : ¬nullSet (mcell1 V ul)) :

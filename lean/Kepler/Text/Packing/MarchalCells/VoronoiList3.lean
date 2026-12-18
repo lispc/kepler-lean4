@@ -42,7 +42,7 @@ theorem BARV_IMP_u0_IN_V (V : Set V3) (ul : List V3) (u0 u1 u2 u3 : V3)
     (_hs : saturated V) (_hp : Packing V) (hb : barV V 3 ul) (hul : ul = [u0, u1, u2, u3]) :
     u0 ∈ V :=
   (hb.2 ul ⟨⟨[], (List.append_nil _).symm⟩, by rw [hul]; exact Nat.succ_pos 3⟩).2.1
-    (by rw [hul]; simp [setOfList])
+    (by rw [hul]; simp)
 
 /-- HOL `ROGERS_INTER_V_LEMMA` (marchal2.hl:626). -/
 theorem ROGERS_INTER_V_LEMMA (V : Set V3) (ul : List V3) (v : V3)
@@ -157,7 +157,7 @@ theorem U0_NOT_IN_CONVEX_HULL_FROM_ROGERS (V : Set V3) (ul : List V3)
   have hu0mem := convexHull_min hsub (CONVEX_VORONOI_LIST _ _) hcon
   rw [(TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2, voronoiList, voronoiSet,
     Set.mem_sInter] at hu0mem
-  have h0 : dist u0 u1 ≤ dist u0 u0 := hu0mem _ ⟨u1, by simp [setOfList], rfl⟩ u0 hu0V
+  have h0 : dist u0 u1 ≤ dist u0 u0 := hu0mem _ ⟨u1, by simp, rfl⟩ u0 hu0V
   exact hu01 (dist_eq_zero.1 (le_antisymm (by simpa using h0) dist_nonneg))
 
 /-- HOL `RADIAL_VS_RADIAL_NORM` (marchal2.hl:1151). -/
@@ -322,7 +322,7 @@ theorem OMEGA_LIST_1_EXPLICIT_NEW (a b c d : V3) (V : Set V3) (ul : List V3)
   have hb1 : barV V 1 [a, b] :=
     (TRUNCATE_SIMPLEX_EXPLICIT_1 a b c d).2.2 ▸ TRUNCATE_SIMPLEX_BARV V 1 3 _ hb (by omega)
   rw [OMEGA_LIST_TRUNCATE_1, XNHPWAB1 V [a, b] 1 _hp hb1 hh]
-  exact congrArg circumcenter (by ext x; simp [setOfList])
+  simp
 
 /-- HOL `IN_SET_IMP_IN_CONVEX_HULL_SET` (marchal2.hl:1724). -/
 theorem IN_SET_IMP_IN_CONVEX_HULL_SET (a : V3) (S : Set V3) (ha : a ∈ S) :
@@ -390,54 +390,43 @@ theorem CONVEX_HULL_4_SUBSET_AFF_GE_2_2 (a b c d : V3) :
 /-- HOL `AFF_INDEPENDENT_SET_OF_LIST_BARV` (marchal2.hl:2117). -/
 theorem AFF_INDEPENDENT_SET_OF_LIST_BARV (V : Set V3) (ul : List V3)
     (_hp : Packing V) (_hs : saturated V) (_hb : barV V 3 ul) :
-    ¬affineDependent (setOfList ul) := by
-  have hE : setOfList ul = (ul.toFinset : Set V3) := by ext x; simp [setOfList]
-  have hcard : Nat.card (setOfList ul) ≤ 4 := by
-    rw [hE, Nat.card_coe_set_eq, ncard_coe_finset]
+    ¬affineDependent (ul.toFinset : Set V3) := by
+  have hcard : Nat.card (ul.toFinset : Set V3) ≤ 4 := by
+    rw [Nat.card_coe_set_eq, ncard_coe_finset]
     exact (List.toFinset_card_le ul).trans _hb.1.le
   have hdim := MHFTTZN1 V ul 3 _hp _hb
-  exact p6_affdep_of_dim (setOfList ul) (p12_setOfList_finite ul) (by omega)
-
-private theorem p12_affDim_eq_zero (S : Set V3) (h : affDim S = 0) :
-    ∃ a : V3, S = {a} := by
-  have hne : S ≠ ∅ := fun he => by rw [he, affDim_empty] at h; omega
-  obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hne
-  have hbot : vectorSpan ℝ S = ⊥ := Submodule.finrank_eq_zero.mp (by rw [affDim, ite_eq_right hne] at h; omega)
-  refine ⟨a, Set.ext fun b => ⟨fun hb => ?_, fun hb => hb ▸ ha⟩⟩
-  have hdir : b - a ∈ (⊥ : Submodule ℝ V3) :=
-    hbot ▸ (vectorSpan_def ℝ S ▸ Submodule.subset_span (Set.mem_vsub.2 ⟨b, hb, a, ha, rfl⟩))
-  exact sub_eq_zero.mp (Submodule.mem_bot ℝ |>.mp hdir)
+  exact p6_affdep_of_dim (ul.toFinset : Set V3) ul.toFinset.finite_toSet (by omega)
 
 /-- HOL `VORONOI_LIST_3_SINGLETON_EXPLICIT` (marchal2.hl:2231). -/
 theorem VORONOI_LIST_3_SINGLETON_EXPLICIT (V : Set V3) (ul : List V3)
     (_hp : Packing V) (_hs : saturated V) (_hb : barV V 3 ul) :
-    ∃ a, voronoiList V ul = {a} ∧ a = circumcenter (setOfList ul) ∧
+    ∃ a, voronoiList V ul = {a} ∧ a = circumcenter (ul.toFinset : Set V3) ∧
       hl ul = dist (hdV ul) a := by
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul _hb
   have hvn := _hb.2 [u0, u1, u2, u3] ⟨⟨[], (List.append_nil _).symm⟩, by simp⟩
   have hdim0 : affDim (voronoiList V [u0, u1, u2, u3]) = 0 := by have := hvn.2.2; simp at this; omega
-  obtain ⟨a, ha⟩ := p12_affDim_eq_zero _ hdim0
+  obtain ⟨a, ha⟩ := affDim_eq_zero_iff.1 hdim0
   have hamem : a ∈ voronoiList V [u0, u1, u2, u3] := ha ▸ rfl
-  have hcell : ∀ u ∈ setOfList [u0, u1, u2, u3], ∀ w ∈ V, dist a u ≤ dist a w := fun u hu w hw =>
+  have hcell : ∀ u ∈ ([u0, u1, u2, u3].toFinset : Set V3), ∀ w ∈ V, dist a u ≤ dist a w := fun u hu w hw =>
     Set.mem_sInter.1 hamem _ ⟨u, hu, rfl⟩ w hw
-  have hu0 : u0 ∈ setOfList [u0, u1, u2, u3] := by simp [setOfList]
-  have hcell' : ∀ u ∈ setOfList [u0, u1, u2, u3], dist a u = dist a u0 := fun u hu =>
+  have hu0 : u0 ∈ ([u0, u1, u2, u3].toFinset : Set V3) := by simp
+  have hcell' : ∀ u ∈ ([u0, u1, u2, u3].toFinset : Set V3), dist a u = dist a u0 := fun u hu =>
     le_antisymm (hcell u hu u0 (hvn.2.1 hu0)) (hcell u0 hu0 u (hvn.2.1 hu))
   have hdep := AFF_INDEPENDENT_SET_OF_LIST_BARV V [u0, u1, u2, u3] _hp _hs _hb
-  have hne : setOfList [u0, u1, u2, u3] ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨u0, hu0⟩
-  have hdir : vectorSpan ℝ (setOfList [u0, u1, u2, u3]) = ⊤ :=
+  have hne : ([u0, u1, u2, u3].toFinset : Set V3) ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨u0, hu0⟩
+  have hdir : vectorSpan ℝ ([u0, u1, u2, u3].toFinset : Set V3) = ⊤ :=
     Submodule.eq_top_of_finrank_eq (by
       have hdim3 := MHFTTZN1 V [u0, u1, u2, u3] 3 _hp _hb
-      rw [affDim, ite_eq_right hne] at hdim3
+      rw [affDim_ne_empty hne] at hdim3
       rw [finrank_euclideanSpace_fin]; omega)
-  have hspanmem : a ∈ (affineSpan ℝ (setOfList [u0, u1, u2, u3]) : Set V3) := by
-    have hdir2 : a - u0 ∈ (affineSpan ℝ (setOfList [u0, u1, u2, u3])).direction := by
+  have hspanmem : a ∈ (affineSpan ℝ ([u0, u1, u2, u3].toFinset : Set V3) : Set V3) := by
+    have hdir2 : a - u0 ∈ (affineSpan ℝ ([u0, u1, u2, u3].toFinset : Set V3)).direction := by
       rw [direction_affineSpan, hdir]; trivial
     simpa [vadd_eq_add] using AffineSubspace.vadd_mem_of_mem_direction hdir2 (subset_affineSpan ℝ _ hu0)
-  have hac := OAPVION3 (setOfList [u0, u1, u2, u3]) hdep a hspanmem ⟨dist a u0, hcell'⟩
+  have hac := OAPVION3 ([u0, u1, u2, u3].toFinset : Set V3) hdep a hspanmem ⟨dist a u0, hcell'⟩
   refine ⟨a, ha, hac, ?_⟩
-  have hO2 := OAPVION2 (setOfList [u0, u1, u2, u3]) hdep u0 hu0
-  change radV (setOfList [u0, u1, u2, u3]) = dist u0 a
+  have hO2 := OAPVION2 ([u0, u1, u2, u3].toFinset : Set V3) hdep u0 hu0
+  change radV ([u0, u1, u2, u3].toFinset : Set V3) = dist u0 a
   rw [hO2, ← hac, dist_comm]
 
 /-- HOL `SIMPLEX_FURTHEST_LT_2` (marchal2.hl:2393). -/

@@ -26,8 +26,6 @@ open Kepler.OxIslandBridge (tNNode tQR)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 private inductive SRef | p (i : Nat) | s (k : Nat) | e (k : Nat)
 private noncomputable def sGet (get0 : Nat → Option ((Fin 6 → ℝ) → ℝ))

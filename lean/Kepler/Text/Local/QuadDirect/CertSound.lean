@@ -37,8 +37,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. Helper: Box Membership & Squared Bounds -/
 
@@ -199,16 +197,23 @@ private theorem cond_dirty_y1_std3 : LpDeltaCond box_dirty_y1_std3 := by
       have ⟨hd1, hd2⟩ := hd4_lt ha hb hc
       exact ⟨by rw [← div_eq_mul_inv, div_lt_one hpos]; linarith,
              by rw [neg_mul, neg_lt_neg_iff, ← div_eq_mul_inv, div_lt_one hpos]; linarith⟩
-  refine ⟨fun x hx i => ?_, fun x hx => lt_trans (by norm_num) (hD x hx), ?_, ?_⟩
-  · obtain ⟨h0, h1, h2, h3, h4, h5⟩ := hcoords x hx
-    fin_cases i <;> simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5] <;> linarith
-  all_goals
+  have hmatch : ∀ x, (tBox box_dirty_y1_std3).mem x → ∀ k : Nat, k < 3 →
+      (let (i1, i2, i3, i4, i5, i6) := cycPerm k;
+       let p : Nat → ℝ := fun j => if h : j < 6 then x ⟨j, h⟩ else 0;
+       -(deltaX4 (p i1 * p i1) (p i2 * p i2) (p i3 * p i3) (p i4 * p i4) (p i5 * p i5) (p i6 * p i6)) *
+         (p i1 * (Real.sqrt (deltaXY x) * 2))⁻¹ < 1 ∧
+       -1 < -(deltaX4 (p i1 * p i1) (p i2 * p i2) (p i3 * p i3) (p i4 * p i4) (p i5 * p i5) (p i6 * p i6)) *
+         (p i1 * (Real.sqrt (deltaXY x) * 2))⁻¹) := by
     intro x hx k hk; obtain ⟨h0, h1, h2, h3, h4, h5⟩ := hcoords x hx
     match k with
-    | 0 => dsimp [cycPerm]; simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5, h3, h4, h5]; first | exact (hstep hx h0 h1 h2).1 | exact (hstep hx h0 h1 h2).2
-    | 1 => dsimp [cycPerm]; simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5, h3, h4, h5]; first | exact (hstep hx h1 h2 h0).1 | exact (hstep hx h1 h2 h0).2
-    | 2 => dsimp [cycPerm]; simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5, h3, h4, h5]; first | exact (hstep hx h2 h0 h1).1 | exact (hstep hx h2 h0 h1).2
+    | 0 => dsimp [cycPerm]; simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5, h3, h4, h5]; exact hstep hx h0 h1 h2
+    | 1 => dsimp [cycPerm]; simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5, h3, h4, h5]; exact hstep hx h1 h2 h0
+    | 2 => dsimp [cycPerm]; simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5, h3, h4, h5]; exact hstep hx h2 h0 h1
     | _ + 3 => omega
+  refine ⟨fun x hx i => ?_, fun x hx => lt_trans (by norm_num) (hD x hx),
+    fun x hx k hk => (hmatch x hx k hk).1, fun x hx k hk => (hmatch x hx k hk).2⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := hcoords x hx
+  fin_cases i <;> simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5] <;> linarith
 
 private theorem siMem_halfSubQuadLag :
     V2Sound.siMem cHalfSubQuadLag ((1 / 2 : ℝ) - (qrToQ ⟨(7 : Int), 39⟩ : ℝ)) := by

@@ -54,7 +54,7 @@ transitive shim, deleting the statement duplication; delete the copy at
 merge when Auto12's giant lands). -/
 private theorem voronoiList3SingletonExplicit_p16 (V : Set V3) (ul : List V3)
     (_hp : Packing V) (_hs : saturated V) (_hb : barV V 3 ul) :
-    ∃ a, voronoiList V ul = {a} ∧ a = circumcenter (setOfList ul) ∧
+    ∃ a, voronoiList V ul = {a} ∧ a = circumcenter (ul.toFinset : Set V3) ∧
       hl ul = dist (hdV ul) a :=
   VORONOI_LIST_3_SINGLETON_EXPLICIT V ul _hp _hs _hb
 
@@ -64,13 +64,13 @@ circumcenter of the simplex sees every list point at distance `< 2` by
 saturatedness, so the diameter is `< 4`). -/
 private theorem barV3ImpFinite1 {V : Set V3} {ul : List V3} {u v : V3}
     (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul)
-    (huv : {u, v} ⊆ setOfList ul) : dist u v < 4 := by
+    (huv : {u, v} ⊆ (ul.toFinset : Set V3)) : dist u v < 4 := by
   obtain ⟨a, ha1, _ha2, _ha3⟩ := voronoiList3SingletonExplicit_p16 V ul hp hs hb
   have hamem : a ∈ voronoiList V ul := by rw [ha1]; exact rfl
-  have key : ∀ s ∈ setOfList ul, dist a s < 2 := by
+  have key : ∀ s ∈ (ul.toFinset : Set V3), dist a s < 2 := by
     intro s hsmem
     obtain ⟨y, hyV, hyd⟩ := hs a
-    have hmem : a ∈ ⋂₀ {voronoiClosed V w | w ∈ setOfList ul} := hamem
+    have hmem : a ∈ ⋂₀ {voronoiClosed V w | w ∈ (ul.toFinset : Set V3)} := hamem
     have has : a ∈ voronoiClosed V s :=
       Set.mem_sInter.mp hmem (voronoiClosed V s) ⟨s, hsmem, rfl⟩
     have h1 : dist a s ≤ dist a y := by
@@ -85,8 +85,8 @@ private theorem barV3ImpFinite1 {V : Set V3} {ul : List V3} {u v : V3}
 /-- HOL `BARV_3_IMP_FINITE_lemma2` (QZYZMJC.hl:104-110): the whole list sits
 in the radius-`4` ball around any of its points. -/
 private theorem barV3ImpFinite2 {V : Set V3} {ul : List V3} {v : V3}
-    (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hv : v ∈ setOfList ul) :
-    setOfList ul ⊆ Metric.ball v 4 := by
+    (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hv : v ∈ (ul.toFinset : Set V3)) :
+    (ul.toFinset : Set V3) ⊆ Metric.ball v 4 := by
   intro s hsmem
   refine barV3ImpFinite1 hp hs hb ?_
   intro x hx
@@ -133,17 +133,17 @@ private theorem p16q_rooted_lists_finite (V : Set V3) (v : V3) (hs : saturated V
   rintro ul ⟨hb, htr⟩
   have hlen4 : ul.length = 4 := hb.1
   obtain ⟨u0, u1, u2, u3, hul⟩ := BARV_3_EXPLICIT V ul hb
-  have hvsl : v ∈ setOfList ul := by
+  have hvsl : v ∈ (ul.toFinset : Set V3) := by
     refine (SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET ul 0 (by omega)) ?_
     rw [htr]
-    simp [setOfList]
+    simp
   have hV := BARV_SUBSET V 3 ul hb
   have hB := barV3ImpFinite2 hp hs hb hvsl
   subst hul
-  refine ⟨u0, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩,
-    u1, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩,
-    u2, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩,
-    u3, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩, rfl⟩
+  refine ⟨u0, ⟨hV (by simp), hB (by simp)⟩,
+    u1, ⟨hV (by simp), hB (by simp)⟩,
+    u2, ⟨hV (by simp), hB (by simp)⟩,
+    u3, ⟨hV (by simp), hB (by simp)⟩, rfl⟩
 
 /-- HOL `VOLUME_BALL` in `volume.real` form (`q ≥ 0`). -/
 theorem p16_volume_ball_real {c : V3} {q : ℝ} (hq : 0 ≤ q) :
@@ -340,7 +340,7 @@ private theorem mcellSetNotEmpty (V : Set V3) (v : V3) (hs : saturated V)
       have hne0 : mcell i V ul ≠ ∅ := fun hc => hnull (by rw [hc]; exact measure_empty)
       have hL := LEPJBDJ V ul i hs hp hb hi1 hi4 hne0
       rw [hL]
-      have h0mem : v ∈ setOfList (truncateSimplex 0 ul) := by rw [htr]; simp [setOfList]
+      have h0mem : v ∈ ((truncateSimplex 0 ul).toFinset : Set V3) := by rw [htr]; simp
       exact TRUNCATE_SIMPLEX_SUBSET ul (i - 1) 0 (by omega) (by omega) h0mem
 
     exact Set.ne_empty_iff_nonempty.mpr ⟨mcell i V ul, hcellset, hnull, hv1⟩
@@ -473,7 +473,7 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
       obtain ⟨hi4, hb, hvcell⟩ := hp
       have hlen4 : ul.length = 4 := hb.1
       obtain ⟨u0, u1, u2, u3, hul⟩ := BARV_3_EXPLICIT V ul hb
-      have hvsl : v ∈ setOfList ul := by
+      have hvsl : v ∈ (ul.toFinset : Set V3) := by
         rcases Nat.eq_zero_or_pos i with hi0 | hi1
         · subst hi0
           rw [LEPJBDJ_0 V ul hs hp hb] at hvcell
@@ -484,10 +484,10 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
       have hV := BARV_SUBSET V 3 ul hb
       have hB := barV3ImpFinite2 hp hs hb hvsl
       subst hul
-      exact ⟨hi4, u0, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩,
-        u1, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩,
-        u2, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩,
-        u3, ⟨hV (by simp [setOfList]), hB (by simp [setOfList])⟩, rfl⟩
+      exact ⟨hi4, u0, ⟨hV (by simp), hB (by simp)⟩,
+        u1, ⟨hV (by simp), hB (by simp)⟩,
+        u2, ⟨hV (by simp), hB (by simp)⟩,
+        u3, ⟨hV (by simp), hB (by simp)⟩, rfl⟩
     refine Set.Finite.subset
       (Set.Finite.image (fun p : ℕ × List V3 => mcell p.1 V p.2) hpairs) ?_
     rintro X ⟨hm, hvX⟩
@@ -636,9 +636,9 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
       have hL := LEPJBDJ V ul i hs hp hb hi1 hi4 hne0
       have hmemv : v ∈ V ∩ mcell i V ul := by
         rw [hL]
-        have h0mem : v ∈ setOfList (truncateSimplex 0 ul) := by
+        have h0mem : v ∈ ((truncateSimplex 0 ul).toFinset : Set V3) := by
           rw [htr]
-          simp [setOfList]
+          simp
         exact TRUNCATE_SIMPLEX_SUBSET ul (i - 1) 0 (by omega) (by omega) h0mem
       refine Set.mem_sUnion.mpr ⟨mcell i V ul, ⟨⟨i, ul, rfl, hb⟩, hmemv⟩, hxm⟩
   have hunion : ⋃ t ∈ hFfin.toFinset, t ∩ Metric.ball v r'

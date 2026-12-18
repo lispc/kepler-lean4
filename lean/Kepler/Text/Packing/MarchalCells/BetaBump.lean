@@ -68,8 +68,8 @@ private theorem barV_elV_ne {V : Set V3} {ul : List V3} (hb : barV V 3 ul)
   have hsub2 : initialSublist (ul.take (j + 1)) ul := ⟨ul.drop (j + 1), (List.take_append_drop (j + 1) ul).symm⟩
   have h1 := hb.2 (ul.take j) ⟨hsub1, by rw [List.length_take]; omega⟩
   have h2 := hb.2 (ul.take (j + 1)) ⟨hsub2, by rw [List.length_take]; omega⟩
-  have hS : setOfList (ul.take j) = setOfList (ul.take (j + 1)) := by
-    ext x; simp only [setOfList, Set.mem_ofPred_eq, List.take_succ_eq_append_getElem (by omega : j < ul.length),
+  have hS : ((ul.take j).toFinset : Set V3) = ((ul.take (j + 1)).toFinset : Set V3) := by
+    ext x; simp only [Finset.mem_coe, List.mem_toFinset, List.take_succ_eq_append_getElem (by omega : j < ul.length),
       List.mem_append, List.mem_singleton]
     refine ⟨Or.inl, fun h => h.elim id fun hxj => ?_⟩
     have hi_mem : ul[i]'(by omega) ∈ ul.take j := by
@@ -79,7 +79,7 @@ private theorem barV_elV_ne {V : Set V3} {ul : List V3} (hb : barV V 3 ul)
              List.getElem?_eq_getElem (by omega : j < ul.length)] using heq.symm
     exact hxj ▸ hel ▸ hi_mem
   have hvo : voronoiList V (ul.take j) = voronoiList V (ul.take (j + 1)) := by
-    show voronoiSet V (setOfList _) = voronoiSet V (setOfList _); rw [hS]
+    show voronoiSet V _ = voronoiSet V _; rw [hS]
   have e1 := h1.2.2; have e2 := h2.2.2
   rw [hvo, List.length_take] at e1; rw [List.length_take] at e2; omega
 
@@ -106,23 +106,20 @@ private theorem criticalEdgeX_subset_VX {V X e : Set V3} (he : e ∈ criticalEdg
   have hx' : x ∈ ({w, w'} : Set V3) := heq ▸ hx
   rcases hx' with rfl | rfl <;> assumption
 
-theorem set_of_list4_explicit {α : Type} (a b c d : α) :
-    setOfList [a, b, c, d] = {a, b, c, d} := by ext; simp [setOfList]
-
 theorem SET_OF_LIST_TRUNCATE_1 (ul : List V3) (h : 2 ≤ ul.length) :
-    setOfList (truncateSimplex 1 ul) = {elV ul 0, elV ul 1} := by
+    ((truncateSimplex 1 ul).toFinset : Set V3) = {elV ul 0, elV ul 1} := by
   rcases ul with _ | ⟨a, _ | ⟨b, t⟩⟩
   · simp at h
   · simp at h
-  · rw [truncateSimplex_eq_take h]; ext; simp [setOfList, elV]
+  · rw [truncateSimplex_eq_take h]; ext; simp [elV]
 
 theorem SET_OF_LIST_TRUNCATE_2 (ul : List V3) (h : 3 ≤ ul.length) :
-    setOfList (truncateSimplex 2 ul) = {elV ul 0, elV ul 1, elV ul 2} := by
+    ((truncateSimplex 2 ul).toFinset : Set V3) = {elV ul 0, elV ul 1, elV ul 2} := by
   rcases ul with _ | ⟨a, _ | ⟨b, _ | ⟨c, t⟩⟩⟩
   · simp at h
   · simp at h
   · simp at h
-  · rw [truncateSimplex_eq_take h]; ext; simp [setOfList, elV]
+  · rw [truncateSimplex_eq_take h]; ext; simp [elV]
 
 theorem VX_EMPTY (V : Set V3) (vl : List V3) (k : ℕ) (h : nullSet (mcell k V vl)) :
     VX V (mcell k V vl) = ∅ := by simp [VX, h]
@@ -145,7 +142,7 @@ theorem V_CELL1_SINGLE (V : Set V3) (vl : List V3) (_hs : saturated V)
         truncateSimplex_eq_take (by have := _hb.1; omega)]
     rcases vl with _ | ⟨a, t⟩
     · have := _hb.1; simp at this
-    · simp [setOfList, hdV]
+    · simp [hdV]
 
 theorem EDGE_IMP_K2 (V : Set V3) (vl : List V3) (k : ℕ) (_hs : saturated V)
     (_hp : Packing V) (_hb : barV V 3 vl) (_hk : k ≤ 1) :
@@ -194,10 +191,10 @@ theorem MCELL1 (V : Set V3) (ul : List V3) : mcell1 V ul = mcell 1 V ul := by si
 
 theorem MCELL4_EDGE (V : Set V3) (ul : List V3) (u v : V3) (_hp : Packing V)
     (_hs : saturated V) (_hn : ¬nullSet (mcell4 V ul)) (_hb : barV V 3 ul) :
-    ({u, v} : Set V3) ∈ edgeX V (mcell4 V ul) ↔ u ≠ v ∧ {u, v} ⊆ setOfList ul := by
+    ({u, v} : Set V3) ∈ edgeX V (mcell4 V ul) ↔ u ≠ v ∧ {u, v} ⊆ (ul.toFinset : Set V3) := by
   rw [MCELL4] at _hn ⊢
   have hne : mcell 4 V ul ≠ ∅ := fun hc => _hn (by rw [hc]; exact MeasureTheory.measure_empty)
-  have hvx : VX V (mcell 4 V ul) = setOfList ul := by
+  have hvx : VX V (mcell 4 V ul) = (ul.toFinset : Set V3) := by
     rw [hdtfnfz _hs _hp _hb rfl _hn, LEPJBDJ V ul 4 _hs _hp _hb (by omega) (by omega) hne,
         truncateSimplex_eq_take (by have := _hb.1; omega), List.take_of_length_le (by have := _hb.1; omega)]
   exact edgeX_pair_iff hvx
@@ -205,21 +202,21 @@ theorem MCELL4_EDGE (V : Set V3) (ul : List V3) (u v : V3) (_hp : Packing V)
 theorem MCELL3_EDGE (V : Set V3) (ul : List V3) (u v : V3) (_hp : Packing V)
     (_hs : saturated V) (_hn : ¬nullSet (mcell3 V ul)) (_hb : barV V 3 ul) :
     ({u, v} : Set V3) ∈ edgeX V (mcell3 V ul) ↔
-      u ≠ v ∧ {u, v} ⊆ setOfList (truncateSimplex 2 ul) := by
+      u ≠ v ∧ {u, v} ⊆ ((truncateSimplex 2 ul).toFinset : Set V3) := by
   rw [MCELL3] at _hn ⊢
   have hne : mcell 3 V ul ≠ ∅ := fun hc => _hn (by rw [hc]; exact MeasureTheory.measure_empty)
-  have hvx : VX V (mcell 3 V ul) = setOfList (truncateSimplex 2 ul) := by
+  have hvx : VX V (mcell 3 V ul) = ((truncateSimplex 2 ul).toFinset : Set V3) := by
     rw [hdtfnfz _hs _hp _hb rfl _hn, LEPJBDJ V ul 3 _hs _hp _hb (by omega) (by omega) hne]
   exact edgeX_pair_iff hvx
 
 theorem MCELL_EDGE (V : Set V3) (ul : List V3) (k : ℕ) (e : Set V3) (_hk : k < 4)
     (_hp : Packing V) (_hs : saturated V) (_hn : ¬nullSet (mcell k V ul))
     (_hb : barV V 3 ul) (_he : e ∈ edgeX V (mcell k V ul)) :
-    e ⊆ setOfList (truncateSimplex 2 ul) := by
+    e ⊆ ((truncateSimplex 2 ul).toFinset : Set V3) := by
   have hne : mcell k V ul ≠ ∅ := fun hc => _hn (by rw [hc]; exact MeasureTheory.measure_empty)
   obtain ⟨p, q, rfl, hp, hq, -⟩ := _he
   rw [hdtfnfz _hs _hp _hb rfl _hn] at hp hq
-  have hsub : V ∩ mcell k V ul ⊆ setOfList (truncateSimplex 2 ul) := by
+  have hsub : V ∩ mcell k V ul ⊆ ((truncateSimplex 2 ul).toFinset : Set V3) := by
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · rw [LEPJBDJ_0 V ul _hs _hp _hb]; exact Set.empty_subset _
     · rw [LEPJBDJ V ul k _hs _hp _hb hk (by omega) hne,
@@ -227,7 +224,9 @@ theorem MCELL_EDGE (V : Set V3) (ul : List V3) (k : ℕ) (e : Set V3) (_hk : k <
           truncateSimplex_eq_take (by have := _hb.1; omega)]
       have htake : ul.take (k - 1 + 1) = (ul.take 3).take (k - 1 + 1) := by
         rw [List.take_take, Nat.min_eq_left (by omega)]
-      intro z hz; exact List.mem_of_mem_take (htake ▸ hz)
+      intro z hz
+      simp only [Finset.mem_coe, List.mem_toFinset] at hz ⊢
+      exact List.mem_of_mem_take (htake ▸ hz)
   exact Set.insert_subset_iff.2 ⟨hsub hp, Set.singleton_subset_iff.2 (hsub hq)⟩
 
 theorem DIFF_EDGEX (V : Set V3) (X : Set V3) (ul : List V3) (k : ℕ) (e : Set V3)
@@ -309,8 +308,7 @@ theorem SUM_BETA_BUMP_LEMMA (V : Set V3) (X : Set V3) (_hs : saturated V)
     simp only [VX]; split_ifs
     · exact Set.finite_empty
     · exact Set.finite_empty
-    · exact Set.Finite.ofFinset (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset
-        (fun _ => by simp [setOfList])
+    · exact (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset.finite_toSet
   have hfinE : (edgeX V X).Finite :=
     ((hfinVX.prod hfinVX).image fun p : V3 × V3 => ({p.1, p.2} : Set V3)).subset
       fun _ ⟨u, v, heq, hu, hv, _⟩ => ⟨(u, v), ⟨hu, hv⟩, heq.symm⟩
@@ -341,7 +339,7 @@ theorem CRITICAL_EDGEX_BOUND :
       e ∈ criticalEdgeX V X → abs (radV e - h0) ≤ c1 := by
   refine ⟨max |hminus - h0| |hplus - h0|, fun V X e he => ?_⟩
   obtain ⟨u, v, rfl, -, hlo, hhi⟩ := he
-  have hlr : hl [u, v] = radV ({u, v} : Set V3) := congrArg radV (by ext; simp [setOfList])
+  have hlr : hl [u, v] = radV ({u, v} : Set V3) := by simp [hl]
   rw [hlr] at hlo hhi
   rw [abs_le]; constructor
   · linarith [le_max_left |hminus - h0| |hplus - h0|, neg_le_abs (hminus - h0)]

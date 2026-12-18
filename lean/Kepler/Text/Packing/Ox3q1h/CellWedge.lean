@@ -115,18 +115,18 @@ theorem CC_CELL_WEDGE_MATCH_UH (V : Set V3) (ul : List V3) (u0 u1 w0 : V3) (n : 
     rw [hv0', hv1', ← hcarr, ← hcc]; exact hw
   have hfi := MCELL4_FI V vl w0 n f i hp hs hr' hbarvl hnc0 hn hnn hwvl
   have hfiel := MCELL4_FI_EL V vl w0 n f i hp hs hr' hbarvl hnc0 hn hnn hwvl
-  have hsett : setOfList (ccUh V [u0, u1, f j]) =
+  have hsett : ((ccUh V [u0, u1, f j]).toFinset : Set V3) =
       ({u0, u1, f j, (ccUh V [u0, u1, f j]).getD 3 0} : Set V3) := by
     rw [SET_OF_LIST_CC_UH hs hp hlL]
     change ({elV _ 0, elV _ 1, elV _ 2, _} : Set V3) = _
     rw [e0, e1, e2]
   have hinds : ¬ affineDependent ({elV vl 0, elV vl 1, f i, f (i + 1)} : Set V3) := fun haff =>
     hnn (hfi.symm ▸ p25h4_coplanar_hull_null (p25g_affdep4_coplanar haff))
-  have hindt : ¬ affineDependent (setOfList (ccUh V [u0, u1, f j])) := fun haff =>
+  have hindt : ¬ affineDependent ((ccUh V [u0, u1, f j]).toFinset : Set V3) := fun haff =>
     hnncc (by rw [← hcc, CC_CELL4 hp hs hlL hk, hsett]
               exact p25h4_coplanar_hull_null (p25g_affdep4_coplanar (hsett ▸ haff)))
   have hseteq : ({elV vl 0, elV vl 1, f i, f (i + 1)} : Set V3) =
-      setOfList (ccUh V [u0, u1, f j]) :=
+      ((ccUh V [u0, u1, f j]).toFinset : Set V3) :=
     (CONVEX_HULL_EQ_EQ_SET_EQ _ _ hinds hindt).mp (by rw [← hfi, ← hcarr, ← hcc, CC_CELL4 hp hs hlL hk])
   have hB : ({u0, u1, f i, f (i + 1)} : Set V3) = {elV vl 0, elV vl 1, f i, f (i + 1)} := by
     ext q; rcases hswap with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [hv0', hv1', or_left_comm]
@@ -187,13 +187,13 @@ theorem K4_CC_WIM (V : Set V3) (ul : List V3) (w0 : V3) (n : ℕ) (f : ℕ → V
     have hnnuh : ¬ nullSet (mcell4 V (ccUh V [elV ul 1, elV ul 0, f i])) :=
       hcc ▸ CC_CELL_NOT_NULLSET hp hs hlLb
     have hsetuh := BARV3_SET_OF_LIST4 V _ hp hbuh
-    have hcard' : Set.ncard (setOfList (ccUh V [elV ul 1, elV ul 0, f i])) = 4 := by
+    have hcard' : Set.ncard ((ccUh V [elV ul 1, elV ul 0, f i]).toFinset : Set V3) = 4 := by
       rw [hsetuh]
       exact CC_CELL_EXTREME_CARD (pp := (ccUh V [elV ul 1, elV ul 0, f i]).getD 3 0) hp hs hlLb
         (by rw [ite_eq_right (by omega : ccKe V [elV ul 1, elV ul 0, f i] ≠ 3)])
     set vl := [elV ul 0, elV ul 1, f i, (ccUh V [elV ul 1, elV ul 0, f i]).getD 3 0]
-    have hsE : setOfList (ccUh V [elV ul 1, elV ul 0, f i]) = setOfList vl := by
-      rw [hsetuh, g0, g1, g2]; ext q; simp [vl, setOfList]; tauto
+    have hsE : ((ccUh V [elV ul 1, elV ul 0, f i]).toFinset : Set V3) = (vl.toFinset : Set V3) := by
+      rw [hsetuh, g0, g1, g2]; ext q; simp [vl]; tauto
     obtain ⟨hrep1, hrep2⟩ := MCELL4_REPARAM V _ vl hp hs hcard' hsE rfl hnnuh hbuh
     have hchi1 : 0 < chiMsb [elV ul 0, elV ul 1, f i] (f (i + 1)) :=
       LEAF_RANK4_CHI_MSB_ALT V vl w0 n f i hp hs hrep2 hr hnc hn (hrep1 ▸ hnnuh)
@@ -300,7 +300,7 @@ theorem JSPEVYT_EXPLICIT (u0 u1 u2 : V3) (hnl : pack_nonlinear_non_ox3q1h)
   have haff : ¬ affineDependent ({u0, u1, u2} : Set V3) :=
     p25_not_affdep3 (ne₁₂_of_not_collinear hnc) (ne₁₃_of_not_collinear hnc)
       (ne₂₃_of_not_collinear hnc) hnc
-  have hset : setOfList [u0, u1, u2] = ({u0, u1, u2} : Set V3) := by ext x; simp [setOfList]
+  have hset : ([u0, u1, u2].toFinset : Set V3) = ({u0, u1, u2} : Set V3) := by ext x; simp
   have heta : eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) ≤ 1.34 := by
     rw [← RADV_ETAY u0 u1 u2 hnc, ← hset]; exact hhl
   have hsqrt8 : (2.68 : ℝ) ≤ Real.sqrt 8 := by
@@ -418,9 +418,9 @@ theorem cc_bool_model_data (V : Set V3) (f : ℕ → V3) (w0 : V3) (n : ℕ) (u0
       show Collinear ℝ ({u0, u1, f i} : Set V3)
       rwa [show ({u0, u1, f i} : Set V3) = {u1, u0, f i} by ext z; simp; tauto])
     have hhl' : hl [u1, u0, f i] ≤ 1.34 := by
-      have hset : setOfList [u1, u0, f i] = setOfList [u0, u1, f i] := by
-        ext x; simp [setOfList, or_comm, or_left_comm]
-      show radV (setOfList [u1, u0, f i]) ≤ 1.34; rw [hset]; exact hse.le
+      have hset : ([u1, u0, f i].toFinset : Set V3) = ([u0, u1, f i].toFinset : Set V3) := by
+        ext x; simp; tauto
+      show radV ([u1, u0, f i].toFinset : Set V3) ≤ 1.34; rw [hset]; exact hse.le
     have hfar := JSPEVYT_EXPLICIT u1 u0 (f i) hnl hnci' hhl' (dist_comm u0 u1 ▸ hcey.1) hd1i
     exact ⟨hfar, lt_of_le_of_lt hge hfar⟩
 
@@ -473,7 +473,7 @@ theorem LEAF_DOMAIN (V : Set V3) (ul : List V3) (hs : saturated V) (hp : Packing
   · exact absurd hl'.1.1 (by simp)
   · simp only [elV, List.getD_cons_zero, List.getD_cons_succ]
     have hnc : ¬ Collinear3 a b c := fun hcol => GBEWYFX hp hs hl' (by simpa using hcol)
-    have hset : setOfList [a, b, c] = ({a, b, c} : Set V3) := by ext q; simp [setOfList]
+    have hset : ([a, b, c].toFinset : Set V3) = ({a, b, c} : Set V3) := by ext q; simp
     have hrad : radV ({a, b, c} : Set V3) < Real.sqrt 2 := by
       have h2 := hl'.2; rwa [hl, hset] at h2
     have hab := ne₁₂_of_not_collinear hnc
@@ -535,7 +535,7 @@ theorem NOT_COPLANAR_AFF_3 (s : Set V3) (hnc : ¬ Coplanar s) : affDim s = 3 := 
   by_contra hne
   have hsne : s ≠ ∅ := fun he => hnc (he ▸ coplanar_empty)
   have hcast : ((Module.finrank ℝ (vectorSpan ℝ s) : ℕ) : ℤ) ≠ 3 := by
-    rwa [affDim, ite_eq_right hsne] at hne
+    rwa [affDim_ne_empty hsne] at hne
   have hle : Module.finrank ℝ (vectorSpan ℝ s) ≤ 3 := by
     simpa [finrank_euclideanSpace_fin] using Submodule.finrank_le (vectorSpan ℝ s)
   obtain ⟨v1, v2, hspan⟩ : ∃ v1 v2 : V3,

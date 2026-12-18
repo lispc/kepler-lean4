@@ -46,9 +46,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ deltaXY vec6)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
-set_option linter.unusedSimpArgs false
 
 /-! ## 1. Universal Ear Shift-Sign & Secant `deltaY > 0` Helpers -/
 
@@ -124,13 +121,13 @@ private lemma ear_secant_step {y0_hi y1 y2 d f0 b : ℝ}
     0 < deltaY y0_hi y1 y2 d 2 2 := by
   have hprod : ((f0 + b * (y1 - 2)) * (f0 + b * (y2 - 2))) ^ 2 ≤ upsX (y0_hi * y0_hi) (y1 * y1) 4 * upsX (y0_hi * y0_hi) (y2 * y2) 4 := by
     have hu1 := hsec y1 h1; have hu2 := hsec y2 h2
-    nlinarith [mul_le_mul hu1 hu2 (sq_nonneg _) (le_trans (sq_nonneg _) hu1)]
+    nlinarith only [mul_le_mul hu1 hu2 (sq_nonneg _) (le_trans (sq_nonneg _) hu1)]
   have hid : 4 * (y0_hi * y0_hi) * deltaY y0_hi y1 y2 d 2 2 =
       upsX (y0_hi * y0_hi) (y1 * y1) 4 * upsX (y0_hi * y0_hi) (y2 * y2) 4 - deltaX4 (y0_hi * y0_hi) (y1 * y1) (y2 * y2) (d * d) 4 4 ^ 2 := by
     unfold deltaY deltaX upsX deltaX4; ring
   have hsq_lt : deltaX4 (y0_hi * y0_hi) (y1 * y1) (y2 * y2) (d * d) 4 4 ^ 2 < ((f0 + b * (y1 - 2)) * (f0 + b * (y2 - 2))) ^ 2 := by
-    rw [← neg_sq]; exact pow_lt_pow_left₀ hgap (by nlinarith) (by norm_num)
-  nlinarith [show (0 : ℝ) < 4 * (y0_hi * y0_hi) by positivity]
+    rw [← neg_sq]; exact pow_lt_pow_left₀ hgap (by linarith only [hd4_neg]) (by norm_num)
+  nlinarith only [hid, hprod, hsq_lt, show (0 : ℝ) < 4 * (y0_hi * y0_hi) by positivity]
 
 private lemma sub2_pow_bounds {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) :
     0 ≤ y - 2 ∧ y - 2 ≤ 13 / 25 ∧ (y - 2) ^ 2 ≤ (13 / 25) ^ 2 ∧
@@ -154,9 +151,9 @@ theorem ear_deltaY_pos_at_y0_eq_2 {y1 y2 d : ℝ}
   set e := (173 / 100 : ℝ) + (21 / 50) * (y1 + y2)
   have hDe := ear_secant_step (d := e) (f0 := 692 / 100) (b := 173 / 100) (by norm_num) h1 h2 (by norm_num) (by norm_num)
     (fun y hy => by unfold upsX; obtain ⟨s1, s2, s3, s4, s5⟩ := sub2_pow_bounds hy; rw [show y = (y - 2) + 2 by ring]; nlinarith only [s1, s2, s3, s4, s5])
-    (by unfold deltaX4; dsimp only [e]; have : 0 ≤ (y1 - 2) * (63 / 25 - y1) := by nlinarith
-        have : 0 ≤ (y2 - 2) * (63 / 25 - y2) := by nlinarith
-        nlinarith [sq_nonneg (y1 - y2)])
+    (by unfold deltaX4; dsimp only [e]; have hq1 : 0 ≤ (y1 - 2) * (63 / 25 - y1) := by nlinarith only [h1.1, h1.2]
+        have hq2 : 0 ≤ (y2 - 2) * (63 / 25 - y2) := by nlinarith only [h2.1, h2.2]
+        nlinarith only [hq1, hq2, sq_nonneg (y1 - y2)])
     (ear_deltaX4_0_neg ⟨le_rfl, by norm_num⟩ h1 h2 (by linarith))
   linarith
 
@@ -192,11 +189,11 @@ theorem ear_deltaY_pos_of_le_308 {y0 y1 y2 d : ℝ}
     have hu : 0 ≤ u ∧ u ≤ 13 / 25 := ⟨by linarith, by linarith⟩
     have hv : 0 ≤ v ∧ v ≤ 13 / 25 := ⟨by linarith, by linarith⟩
     rw [show y1 = u + 2 by linarith, show y2 = v + 2 by linarith]
-    have hq1 : 0 ≤ u * (13 / 25 - u) := by nlinarith
-    have hq2 : 0 ≤ v * (13 / 25 - v) := by nlinarith
-    have hq3 : 0 ≤ u * v := by nlinarith
-    have hq4 : 0 ≤ (13 / 25 - u) * (13 / 25 - v) := by nlinarith
-    nlinarith [sq_nonneg (u + v - 13 / 25), sq_nonneg (u * v)]
+    have hq1 : 0 ≤ u * (13 / 25 - u) := by nlinarith only [hu.1, hu.2]
+    have hq2 : 0 ≤ v * (13 / 25 - v) := by nlinarith only [hv.1, hv.2]
+    have hq3 : 0 ≤ u * v := by nlinarith only [hu.1, hv.1]
+    have hq4 : 0 ≤ (13 / 25 - u) * (13 / 25 - v) := by nlinarith only [hu.2, hv.2]
+    nlinarith only [hu.1, hu.2, hv.1, hv.2, hq1, hq2, hq3, hq4, sq_nonneg (u + v - 13 / 25), sq_nonneg (u * v)]
   linarith
 
 /-! ## 2. `5T1` Azimuth & Mid-Dihedral Ratio Bounds (`dih2(Ear 1) ≥ 0.322`) -/
@@ -220,10 +217,11 @@ theorem ph_5T1_az_ge {y1 y2 y3 d : ℝ}
   have hd4_d : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (d * d) (2 * 2) (2 * 2) < 0 := by have := ear_deltaX4_0_neg h1 h2 h3 hd; norm_num at this ⊢; exact this
   have hd4_anti : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (d * d) (2 * 2) (2 * 2) ≤ deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) ((301 / 100) * (301 / 100)) (2 * 2) (2 * 2) := by
     have hid : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (d * d) (2 * 2) (2 * 2) - deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) ((301 / 100) * (301 / 100)) (2 * 2) (2 * 2) = -(2 * (y1 * y1)) * (d * d - (301 / 100) * (301 / 100)) := by unfold deltaX4; ring
-    nlinarith [show 0 ≤ d * d - (301 / 100) * (301 / 100) by nlinarith]
+    nlinarith only [hid, h1.1, show 0 ≤ d * d - (301 / 100) * (301 / 100) by nlinarith only [hd]]
   have hsq_d : (37 / 200 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 d 2 2) ≤ deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (d * d) (2 * 2) (2 * 2) ^ 2 := by
-    nlinarith [show (37 / 200 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 d 2 2) ≤ (37 / 200 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 (301 / 100) 2 2) by nlinarith,
-      show deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) ((301 / 100) * (301 / 100)) (2 * 2) (2 * 2) ^ 2 ≤ deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (d * d) (2 * 2) (2 * 2) ^ 2 by nlinarith]
+    nlinarith only [hsq301,
+      show (37 / 200 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 d 2 2) ≤ (37 / 200 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 (301 / 100) 2 2) by nlinarith only [hD_le, h1.1],
+      show deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) ((301 / 100) * (301 / 100)) (2 * 2) (2 * 2) ^ 2 ≤ deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (d * d) (2 * 2) (2 * 2) ^ 2 by nlinarith only [hd4_301, hd4_anti]]
   have hdih := dihY_ge_pi_div_two_add_arctan_of_ratio (by linarith) (by norm_num) hD hd4_d hsq_d
   have hatan := arctan_ge_poly7 (show (0 : ℝ) ≤ 37 / 200 by norm_num); have hpi := Real.pi_gt_d4; norm_num at hatan; linarith
 
@@ -244,11 +242,11 @@ theorem ph_5T1_mid_dih_le {y1 y2 y3 d1 d2 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 
   have hDpos : 0 < deltaY y1 y2 y3 2 d1 d2 := by
     have h := deltaX_gt_of_allCorners5 (x1 := y1 * y1) (x2 := y2 * y2) (x3 := y3 * y3) (x4 := 2 * 2) (x5 := d1 * d1) (x6 := d2 * d2) 1000000 144 4000000 6350400 4000000 6350400 4000000 6350400 4000000 4000000 9060100 10478169 9060100 10478169
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith) (by push_cast; norm_num) (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith)
+      (by push_cast; constructor <;> nlinarith only [h1.1, h1.2]) (by push_cast; constructor <;> nlinarith only [h2.1, h2.2]) (by push_cast; constructor <;> nlinarith only [h3.1, h3.2]) (by push_cast; norm_num) (by push_cast; constructor <;> nlinarith only [hd1.1, hd1.2]) (by push_cast; constructor <;> nlinarith only [hd2.1, hd2.2])
     unfold deltaY; norm_num at h ⊢; linarith
   have hd4_pos : 0 < deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (2 * 2) (d1 * d1) (d2 * d2) := by
     have h := negDeltaX4_lt_of_allCorners5 (x1 := y1 * y1) (x2 := y2 * y2) (x3 := y3 * y3) (x4 := 2 * 2) (x5 := d1 * d1) (x6 := d2 * d2) 1000000 0 4000000 6350400 4000000 6350400 4000000 6350400 4000000 4000000 9060100 10478169 9060100 10478169
-      (by decide +kernel) (by decide +kernel) (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith) (by push_cast; norm_num) (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith)
+      (by decide +kernel) (by decide +kernel) (by push_cast; constructor <;> nlinarith only [h1.1, h1.2]) (by push_cast; constructor <;> nlinarith only [h2.1, h2.2]) (by push_cast; constructor <;> nlinarith only [h3.1, h3.2]) (by push_cast; norm_num) (by push_cast; constructor <;> nlinarith only [hd1.1, hd1.2]) (by push_cast; constructor <;> nlinarith only [hd2.1, hd2.2])
     norm_num at h ⊢; linarith
   have hdih := dihY_le_pi_div_two_sub_arctan_of_ratio (by linarith) (by norm_num) hDpos hd4_pos hsq
   have hatan := arctan_ge_poly7 (show (0 : ℝ) ≤ 498 / 1000 by norm_num); have hpi := Real.pi_lt_d4; norm_num at hatan; linarith
@@ -291,11 +289,10 @@ private lemma ear5_disj2_taum {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d : 
     0 < taum a1 a2 a3 d 2 2 + ((qrToQ c0 : ℝ) + (qrToQ cy1 : ℝ) * a2 + (qrToQ cy2 : ℝ) * a3 + (qrToQ c3 : ℝ) * d) ∨
     0 < taum a1 a2 a3 d 2 2 + ((qrToQ c0' : ℝ) + (qrToQ cy1' : ℝ) * a2 + (qrToQ cy2' : ℝ) * a3 + (qrToQ c3' : ℝ) * d) := by
   have h0 : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  have h2 : (qrToQ (mkQ 2 1) : ℝ) = 2 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   have hres := disj2_direct56_sound (earLin3Direct_spec_ph d3_0 s3_0 s3_1 c0 (mkQ 0 1) cy1 cy2 c3 box hposb)
     (earLin3Direct_spec_ph d3_0 s3_0 s3_1 c0' (mkQ 0 1) cy1' cy2' c3' box hposb) [(1, 2)] tree hchk ![a1, a2, a3, 2, 2, 2] hx
     (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
-  simp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, h2, zero_mul, mul_zero, add_zero, hd, hD, ↓reduceIte] at hres
+  simp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, zero_mul, add_zero, hd, hD, ↓reduceIte] at hres
   simpa only [add_assoc] using hres
 
 private lemma ear5_disj3_taum {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d : ℝ} (h23 : a2 ≤ a3)
@@ -307,11 +304,10 @@ private lemma ear5_disj3_taum {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d : 
     0 < taum a1 a2 a3 d 2 2 + ((qrToQ c0' : ℝ) + (qrToQ cy1' : ℝ) * a2 + (qrToQ cy2' : ℝ) * a3 + (qrToQ c3' : ℝ) * d) ∨
     0 < (qrToQ cl : ℝ) + (qrToQ l1 : ℝ) * a2 + (qrToQ l2 : ℝ) * a3 := by
   have h0 : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  have h2 : (qrToQ (mkQ 2 1) : ℝ) = 2 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   have hres := disj3_direct56_sound (earLin3Direct_spec_ph d3_0 s3_0 s3_1 c0 (mkQ 0 1) cy1 cy2 c3 box hposb)
     (earLin3Direct_spec_ph d3_0 s3_0 s3_1 c0' (mkQ 0 1) cy1' cy2' c3' box hposb) (linearDirect_spec_ph box cl (mkQ 0 1) l1 l2 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1))
     [(1, 2)] tree hchk ![a1, a2, a3, 2, 2, 2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
-  simp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5, linearTarget56, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, h2, zero_mul, mul_zero, add_zero, hd, hD, ↓reduceIte] at hres
+  simp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5, linearTarget56, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, zero_mul, add_zero, hd, hD, ↓reduceIte] at hres
   simpa only [add_assoc] using hres
 
 private lemma ear5_delta_disj2 {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d : ℝ} (h23 : a2 ≤ a3)
@@ -325,7 +321,7 @@ private lemma ear5_delta_disj2 {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d :
   have hres := disj2_flat56_sound (lin3DDelta_spec_56 box d0 s0 s1 (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) cGoal neg)
     (linear_spec_56 box cl (mkQ 0 1) l1 l2 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)) [(1, 2)] tree hchk ![a1, a2, a3, 2, 2, 2] hx
     (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
-  simp only [lin3DDeltaTarget, lin3DDeltaVal, lin3Dd3, lin3Dd4, lin3Dd5, linearTarget56, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, h2, zero_mul, mul_zero, add_zero, hd] at hres
+  simp only [lin3DDeltaTarget, lin3DDeltaVal, lin3Dd3, lin3Dd4, lin3Dd5, linearTarget56, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, h2, zero_mul, add_zero, hd] at hres
   cases neg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hres ⊢ <;> rcases hres with h | h <;> [left; right; left; right] <;> linarith
 
 private lemma ear5_delta_3237_pos {a1 a2 a3 : ℝ} {c h1hi : ℤ}
@@ -336,7 +332,7 @@ private lemma ear5_delta_3237_pos {a1 a2 a3 : ℝ} {c h1hi : ℤ}
   have h := deltaX_gt_of_allCorners5 (x1 := a1 * a1) (x2 := a2 * a2) (x3 := a3 * a3) (x4 := (3237 / 1000) * (3237 / 1000)) (x5 := 2 * 2) (x6 := 2 * 2)
     1000000 c 4000000 h1hi 4000000 6350400 4000000 6350400 10478169 10478169 4000000 4000000 4000000 4000000
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) hchk
-    (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith) (by push_cast; constructor <;> nlinarith) (by push_cast; norm_num) (by push_cast; norm_num) (by push_cast; norm_num)
+    (by push_cast; constructor <;> nlinarith only [ha1.1, ha1.2]) (by push_cast; constructor <;> nlinarith only [ha2.1, ha2.2]) (by push_cast; constructor <;> nlinarith only [ha3.1, ha3.2]) (by push_cast; norm_num) (by push_cast; norm_num) (by push_cast; norm_num)
   unfold deltaY; have : (0 : ℝ) < c := by exact_mod_cast hc
   linarith
 
@@ -379,7 +375,7 @@ private lemma ear5_kink_cert {box : CBox6} {tree : LpTreeL2Plus}
       (linearDirect_spec_ph box cl (mkQ 0 1) (mkQ 1 1) (mkQ 1 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1))
       [(1, 2)] tree hchk ![a1, a2, a3, 2, 2, 2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23) with hm | hl
   · dsimp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5] at hm
-    simp only [hq0, hq12, zero_mul, add_zero, mul_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hm
+    simp only [hq0, hq12, zero_mul, add_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hm
     have hD' : 0 < deltaY a1 a2 a3 ((qrToQ d3_0 : ℝ) + 1 / 2 * (a2 + a3)) 2 2 := by rw [hdk]; exact hDdk
     simp only [hD', ↓reduceIte] at hm; rw [hdk] at hm; linarith
   · dsimp only [linearTarget56] at hl
@@ -421,7 +417,7 @@ theorem ph_5T1_ear1_ge {y1 y2 y3 d : ℝ}
         · exact le_trans (min_le_left _ _) (ear5_quasi_2seg h1 ha2 ha3 (by norm_num) le_rfl hd.1 hed1 hDdk (by unfold ph5A1 at h301; exact h301) (by unfold ph5A1 at hdk_bd; exact hdk_bd))
         · rw [hdk_eq_A] at hdk_bd; exact le_trans (min_le_right _ _) (ear5_quasi_2seg h1 ha2 ha3 (by norm_num) hdk_ge hed2 hed hDhi (by unfold ph5A2 at hdk_bd; exact hdk_bd) (by unfold ph5A2 at hhi2; exact hhi2))
   by_cases hlow1 : y1 ≤ 9 / 4
-  · have hD32 := ear5_delta_3237_pos (c := 20) (h1hi := 5062500) ⟨h1.1, by nlinarith⟩ ha2 ha3 (by decide +kernel) (by decide +kernel)
+  · have hD32 := ear5_delta_3237_pos (c := 20) (h1hi := 5062500) ⟨h1.1, by nlinarith only [h1.1, hlow1]⟩ ha2 ha3 (by decide +kernel) (by decide +kernel)
     obtain ⟨hx, hposb⟩ := ear5_box_ok (box := boxPh5T1Ear1_3237A) rfl ⟨h1.1, hlow1⟩ ha2 ha3
     have hd3 := ear5_disj2_taum h23 hx hposb (mkQ 3237 1000) (mkQ 0 1) (mkQ 0 1) (mkQ (-423) 1000) (mkQ (-7) 50) (mkQ (-7) 50) (mkQ 3 10) (mkQ (-5397) 5000) (mkQ (-23) 50) (mkQ (-23) 50) (mkQ 47 50) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) hD32 certPh5T1Ear1_3237A
     norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hd3; exact hclose (3237 / 1000) hd.2 hD32 (fun _ => le_rfl) (hd3.imp (fun h => by unfold ph5A1; linarith) (fun h => by unfold ph5A2; linarith))
@@ -475,7 +471,7 @@ theorem ph_5T1_ear2_ge {y1 y2 y3 d : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2
         · exact le_trans (min_le_left _ _) (ear5_quasi_2seg h1 ha2 ha3 (by norm_num) le_rfl hd.1 hed1 hDdk (by unfold ph5B1 at h301; exact h301) (by unfold ph5B1 at hdk_b; exact hdk_b))
         · rw [hdk_eq_B] at hdk_b; exact le_trans (min_le_right _ _) (ear5_quasi_2seg h1 ha2 ha3 (by norm_num) hdk_ge hed2 hd.2 hD32 (by unfold ph5B2 at hdk_b; exact hdk_b) (by unfold ph5B2 at h2'; exact h2'))
   by_cases hlow1 : y1 ≤ 117 / 50
-  · have hD32 := ear5_delta_3237_pos (c := 2) (h1hi := 5475600) ⟨h1.1, by nlinarith⟩ ha2 ha3 (by decide +kernel) (by decide +kernel)
+  · have hD32 := ear5_delta_3237_pos (c := 2) (h1hi := 5475600) ⟨h1.1, by nlinarith only [h1.1, hlow1]⟩ ha2 ha3 (by decide +kernel) (by decide +kernel)
     obtain ⟨hx, hposb⟩ := ear5_box_ok (box := boxPh5T1Ear2_3237A) rfl ⟨h1.1, hlow1⟩ ha2 ha3
     have hd3 := ear5_disj2_taum h23 hx hposb (mkQ 3237 1000) (mkQ 0 1) (mkQ 0 1) (mkQ 61 250) (mkQ (-7) 50) (mkQ (-7) 50) (mkQ 1 10) (mkQ (-102) 125) (mkQ (-16) 25) (mkQ (-16) 25) (mkQ 11 10) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) hD32 certPh5T1Ear2_3237A
     norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hd3; exact hclose32 hD32 (hd3.imp (fun h => by unfold ph5B1; linarith) (fun h => by unfold ph5B2; linarith))

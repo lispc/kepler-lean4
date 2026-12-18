@@ -20,7 +20,6 @@ open scoped BigOperators
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Set Classical Complex
 
 set_option autoImplicit false
-set_option maxHeartbeats 1600000
 
 /-! ## 1. Finite Helpers on `Fin 6` & 6-Vertex Fan Primitives -/
 
@@ -156,7 +155,7 @@ theorem convexLocalFan_card6_to_Poly6
       obtain ⟨hdnn, heq⟩ := det3_nonneg_and_dihTri_of_azim_le_pi (hv_ne0 i) hc1 hc2 h12_lt.le
       have hsin := (cos_sin_dihTri (by linarith [(hnorm i).1]) hc1 hc2 hdnn).2; rw [← heq] at hsin
       have hspos := Real.sin_pos_of_pos_of_lt_pi (lt_of_le_of_lt (azim_nonneg 0 (v i) (v (i + 1)) (v (i + 4))) h14_lt_12) h12_lt
-      rw [hsin] at hspos; have := (lt_div_iff₀ (mul_pos hc1 hc2)).mp hspos; nlinarith [(hnorm i).1]
+      rw [hsin] at hspos; have hdiv := (lt_div_iff₀ (mul_pos hc1 hc2)).mp hspos; nlinarith only [hdiv, (hnorm i).1]
     by_cases hcr3 : 0 < ‖cross3 (v i) (v (i + 3))‖
     · have h12_le_13 := azim_le_of_det3_nonneg (hv_ne0 i) hc1 hc2 hcr3 h12_lt (le_trans ((hconv_i i).2 (i + 3)) (hconv_i i).1)
         (by have := hdet_adj (i + 2) i; rwa [f6_21, det3_cyclic, det3_cyclic] at this)
@@ -166,9 +165,9 @@ theorem convexLocalFan_card6_to_Poly6
         have h14_zero : azim 0 (v i) (v (i + 1)) (v (i + 4)) = 0 := le_antisymm (not_lt.mp hle0) (azim_nonneg _ _ _ _)
         obtain ⟨hd14_nn, hd14_eq⟩ := det3_nonneg_and_dihTri_of_azim_le_pi (hv_ne0 i) hc1 hc4 h14_le
         have hcos1 : Real.cos (dihTri (v i) (v (i + 1)) (v (i + 4))) = 1 := by rw [← hd14_eq, h14_zero, Real.cos_zero]
-        rw [(cos_sin_dihTri (by linarith [(hnorm i).1]) hc1 hc4 hd14_nn).1] at hcos1
+        rw [(cos_sin_dihTri (by linarith only [(hnorm i).1]) hc1 hc4 hd14_nn).1] at hcos1
         have hdot_eq : dot3 (cross3 (v i) (v (i + 1))) (cross3 (v i) (v (i + 4))) = ‖cross3 (v i) (v (i + 1))‖ * ‖cross3 (v i) (v (i + 4))‖ := by
-          linarith [(div_eq_iff (mul_pos hc1 hc4).ne').mp hcos1]
+          linarith only [(div_eq_iff (mul_pos hc1 hc4).ne').mp hcos1]
         set r := ‖cross3 (v i) (v (i + 4))‖ / ‖cross3 (v i) (v (i + 1))‖; have hr_pos : 0 < r := div_pos hc4 hc1
         have hpar : cross3 (v i) (v (i + 4)) = r • cross3 (v i) (v (i + 1)) := sub_eq_zero.mp (eq_zero_of_dot_self _ (by
           rw [dot3_sub_left, dot3_sub_right, dot3_sub_right]; simp only [dot3_smul_left, dot3_smul_right, dot3_comm (cross3 (v i) (v (i + 4))) (cross3 (v i) (v (i + 1))), hdot_eq]
@@ -176,41 +175,41 @@ theorem convexLocalFan_card6_to_Poly6
         have hcr_zero : cross3 (v i) (v (i + 4) - r • v (i + 1)) = 0 := by
           have hp0 := congrArg (fun x : V3 => x.ofLp 0) hpar; have hp1 := congrArg (fun x : V3 => x.ofLp 1) hpar; have hp2 := congrArg (fun x : V3 => x.ofLp 2) hpar
           simp [cross3, PiLp.smul_apply] at hp0 hp1 hp2; ext m; fin_cases m <;> (simp [cross3, PiLp.sub_apply, PiLp.smul_apply]; linarith)
-        set a := dot3 (v i) (v (i + 4) - r • v (i + 1)) / ‖v i‖ ^ 2; have hni_pos : 0 < ‖v i‖ := by linarith [(hnorm i).1]
+        set a := dot3 (v i) (v (i + 4) - r • v (i + 1)) / ‖v i‖ ^ 2; have hni_pos : 0 < ‖v i‖ := by linarith only [(hnorm i).1]
         have hv4_eq : v (i + 4) = a • v i + r • v (i + 1) := by
           set w : V3 := v (i + 4) - r • v (i + 1)
           have hlag : ‖v i‖ ^ 2 * ‖w‖ ^ 2 - dot3 (v i) w ^ 2 = 0 := by
-            have h1 := dot3_cross3_cross3 (v i) w (v i) w; rw [hcr_zero, dot3_self, norm_zero, zero_pow (by norm_num), dot3_self, dot3_self, dot3_comm w (v i)] at h1; linarith
+            have h1 := dot3_cross3_cross3 (v i) w (v i) w; rw [hcr_zero, dot3_self, norm_zero, zero_pow (by norm_num), dot3_self, dot3_self, dot3_comm w (v i)] at h1; linarith only [h1]
           have h0 := sub_eq_zero.mp (eq_zero_of_dot_self (w - a • v i) (by
             rw [dot3_sub_left, dot3_sub_right w w (a • v i), dot3_sub_right (a • v i) w (a • v i)]
-            simp only [dot3_smul_left, dot3_smul_right]; rw [dot3_comm w (v i), dot3_self, dot3_self]; dsimp only [a]; field_simp [hni_pos.ne']; nlinarith [hlag]))
-          ext m; have hm := congrArg (fun x : V3 => x.ofLp m) h0; simp only [w, PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hm ⊢; linarith
+            simp only [dot3_smul_left, dot3_smul_right]; rw [dot3_comm w (v i), dot3_self, dot3_self]; dsimp only [a]; field_simp [hni_pos.ne']; nlinarith only [hlag]))
+          ext m; have hm := congrArg (fun x : V3 => x.ofLp m) h0; simp only [w, PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hm ⊢; linarith only [hm]
         have ha_nn : 0 ≤ a := by
-          have hge := hdet_adj (i + 1) (i + 4); rw [f6_11, hv4_eq, det3_cyclic, det3_cyclic, det3_add_left, det3_smul_left, det3_smul_left, det3_self_left, mul_zero, add_zero] at hge; nlinarith
-        have hd01 : 0 < dot3 (v i) (v (i + 1)) := by have := dist_sq_eq_dot3 (v i) (v (i + 1)); nlinarith [(hnorm i).1, (hnorm (i + 1)).1, (hedge i).1, (hedge i).2]
+          have hge := hdet_adj (i + 1) (i + 4); rw [f6_11, hv4_eq, det3_cyclic, det3_cyclic, det3_add_left, det3_smul_left, det3_smul_left, det3_self_left, mul_zero, add_zero] at hge; nlinarith only [hge, hdet012_pos]
+        have hd01 : 0 < dot3 (v i) (v (i + 1)) := by have hd := dist_sq_eq_dot3 (v i) (v (i + 1)); nlinarith only [hd, (hnorm i).1, (hnorm (i + 1)).1, (hedge i).1, (hedge i).2]
         have hd04 : dot3 (v i) (v (i + 4)) ≤ 0.5 * (‖v i‖ * ‖v (i + 4)‖) := by
           have hdist : 2.52 ≤ dist (v i) (v (i + 4)) := by rw [dist_comm]; have := hdiag2 (i + 4); rwa [f6_42] at this
-          have := dist_sq_eq_dot3 (v i) (v (i + 4)); nlinarith [(hnorm i).1, (hnorm i).2, (hnorm (i + 4)).1, (hnorm (i + 4)).2, sq_nonneg (‖v i‖ - ‖v (i + 4)‖)]
+          have hd := dist_sq_eq_dot3 (v i) (v (i + 4)); nlinarith only [hd, hdist, (hnorm i).1, (hnorm i).2, (hnorm (i + 4)).1, (hnorm (i + 4)).2, sq_nonneg (‖v i‖ - ‖v (i + 4)‖)]
         have hd14 : dot3 (v (i + 1)) (v (i + 4)) ≤ 0.5 * (‖v (i + 1)‖ * ‖v (i + 4)‖) := by
           have hdist : 2.52 ≤ dist (v (i + 1)) (v (i + 4)) := by have := hdiag3 (i + 1); rwa [f6_13] at this
-          have := dist_sq_eq_dot3 (v (i + 1)) (v (i + 4)); nlinarith [(hnorm (i + 1)).1, (hnorm (i + 1)).2, (hnorm (i + 4)).1, (hnorm (i + 4)).2, sq_nonneg (‖v (i + 1)‖ - ‖v (i + 4)‖)]
+          have hd := dist_sq_eq_dot3 (v (i + 1)) (v (i + 4)); nlinarith only [hd, hdist, (hnorm (i + 1)).1, (hnorm (i + 1)).2, (hnorm (i + 4)).1, (hnorm (i + 4)).2, sq_nonneg (‖v (i + 1)‖ - ‖v (i + 4)‖)]
         have hnorm4_le : 2 * ‖v (i + 4)‖ ≤ a * ‖v i‖ + r * ‖v (i + 1)‖ := by
           have hsq : ‖v (i + 4)‖ ^ 2 = a * dot3 (v i) (v (i + 4)) + r * dot3 (v (i + 1)) (v (i + 4)) := by
             conv_lhs => rw [← dot3_self]; arg 1; rw [hv4_eq]
             rw [dot3_add_left, dot3_smul_left, dot3_smul_left]
-          nlinarith [(hnorm (i + 4)).1, mul_le_mul_of_nonneg_left hd04 ha_nn, mul_le_mul_of_nonneg_left hd14 hr_pos.le]
+          nlinarith only [hsq, (hnorm (i + 4)).1, mul_le_mul_of_nonneg_left hd04 ha_nn, mul_le_mul_of_nonneg_left hd14 hr_pos.le]
         have hnorm4_ge : a ^ 2 * ‖v i‖ ^ 2 + r ^ 2 * ‖v (i + 1)‖ ^ 2 ≤ ‖v (i + 4)‖ ^ 2 := by
           have hsq : ‖v (i + 4)‖ ^ 2 = a ^ 2 * ‖v i‖ ^ 2 + 2 * a * r * dot3 (v i) (v (i + 1)) + r ^ 2 * ‖v (i + 1)‖ ^ 2 := by
             rw [← dot3_self, hv4_eq, dot3_add_left, dot3_add_right, dot3_add_right]; simp only [dot3_smul_left, dot3_smul_right]; rw [dot3_comm (v (i + 1)) (v i), dot3_self, dot3_self]; ring
-          linarith [show 0 ≤ 2 * a * r * dot3 (v i) (v (i + 1)) by positivity]
-        nlinarith [show 4 * (a ^ 2 * ‖v i‖ ^ 2 + r ^ 2 * ‖v (i + 1)‖ ^ 2) ≤ (a * ‖v i‖ + r * ‖v (i + 1)‖) ^ 2 by nlinarith [norm_nonneg (v (i + 4)), hnorm4_le, hnorm4_ge],
+          linarith only [hsq, show 0 ≤ 2 * a * r * dot3 (v i) (v (i + 1)) by positivity]
+        nlinarith only [show 4 * (a ^ 2 * ‖v i‖ ^ 2 + r ^ 2 * ‖v (i + 1)‖ ^ 2) ≤ (a * ‖v i‖ + r * ‖v (i + 1)‖) ^ 2 by nlinarith only [norm_nonneg (v (i + 4)), hnorm4_le, hnorm4_ge],
           show 0 < r ^ 2 * ‖v (i + 1)‖ ^ 2 by have := (hnorm (i + 1)).1; positivity, sq_nonneg (a * ‖v i‖ - r * ‖v (i + 1)‖)]
-      obtain ⟨hd43_nn, hd43_eq⟩ := det3_nonneg_and_dihTri_of_azim_le_pi (hv_ne0 i) hc4 hcr3 (by linarith [hadd, (hconv_i i).2 (i + 3), (hconv_i i).1, azim_nonneg 0 (v i) (v (i + 1)) (v (i + 4))])
-      have hsin := (cos_sin_dihTri (by linarith [(hnorm i).1]) hc4 hcr3 hd43_nn).2; rw [← hd43_eq] at hsin
+      obtain ⟨hd43_nn, hd43_eq⟩ := det3_nonneg_and_dihTri_of_azim_le_pi (hv_ne0 i) hc4 hcr3 (by linarith only [hadd, (hconv_i i).2 (i + 3), (hconv_i i).1, azim_nonneg 0 (v i) (v (i + 1)) (v (i + 4))])
+      have hsin := (cos_sin_dihTri (by linarith only [(hnorm i).1]) hc4 hcr3 hd43_nn).2; rw [← hd43_eq] at hsin
       have hspos := Real.sin_pos_of_pos_of_lt_pi (x := azim 0 (v i) (v (i + 4)) (v (i + 3)))
-        (by linarith [hadd, h14_lt_12, h12_le_13]) (by linarith [hadd, (hconv_i i).2 (i + 3), (hconv_i i).1, azim_nonneg 0 (v i) (v (i + 1)) (v (i + 4))])
+        (by linarith only [hadd, h14_lt_12, h12_le_13]) (by linarith only [hadd, (hconv_i i).2 (i + 3), (hconv_i i).1, h14_pos])
       rw [hsin] at hspos
-      have hdet43_pos : 0 < det3 (v i) (v (i + 4)) (v (i + 3)) := by have := (lt_div_iff₀ (mul_pos hc4 hcr3)).mp hspos; nlinarith [(hnorm i).1]
+      have hdet43_pos : 0 < det3 (v i) (v (i + 4)) (v (i + 3)) := by have hdiv := (lt_div_iff₀ (mul_pos hc4 hcr3)).mp hspos; nlinarith only [hdiv, (hnorm i).1]
       have hdet34_nn : 0 ≤ det3 (v i) (v (i + 3)) (v (i + 4)) := by have := hdet_adj (i + 3) i; rwa [f6_31, det3_cyclic, det3_cyclic] at this
       rw [det3_swap] at hdet43_pos; linarith
     · have hups0 : upsX (‖v i‖ ^ 2) (‖v (i + 3)‖ ^ 2) (dist (v i) (v (i + 3)) ^ 2) = 0 := by

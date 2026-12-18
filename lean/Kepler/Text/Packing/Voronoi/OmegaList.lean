@@ -281,7 +281,7 @@ theorem AFF_DIM_VORONOI_CLOSED (V : Set V3) (v : V3) (hV : Packing V) :
   have hne : voronoiClosed V v ≠ ∅ := Set.ne_empty_iff_nonempty.2 ⟨v, hball (Metric.mem_ball_self hr)⟩
   have hd : vectorSpan ℝ (voronoiClosed V v) = ⊤ := by
     rw [← direction_affineSpan, CONTAINS_BALL_AFFINE_HULL _ v r hr hball]; exact AffineSubspace.direction_top _ _ _
-  rw [affDim, ite_eq_right_iff.2 (fun h => absurd h hne), hd, finrank_top, finrank_euclideanSpace_fin]; norm_num
+  rw [affDim_ne_empty hne, hd, finrank_top, finrank_euclideanSpace_fin]; norm_num
 
 theorem VORONOI_BALL2 (V : Set V3) (v : V3) (hs : saturated V) :
     voronoiClosed V v ⊆ Metric.ball v 2 := fun x hx => by
@@ -372,12 +372,16 @@ theorem BUTLAST_INITIAL_SUBLIST (ul : List V3) (h : 1 ≤ ul.length) :
 theorem LENGTH_BUTLAST (ul : List V3) (h : 1 ≤ ul.length) : ul.dropLast.length = ul.length - 1 := by
   have _ := h; exact List.length_dropLast
 
-theorem HD_IN_SET_OF_LIST (ul : List V3) (h : 1 ≤ ul.length) : hdV ul ∈ setOfList ul := by
+theorem HD_IN_SET_OF_LIST (ul : List V3) (h : 1 ≤ ul.length) : hdV ul ∈ (ul.toFinset : Set V3) := by
   rcases ul with _ | ⟨a, t⟩; · simp at h
-  simp [setOfList, hdV]
+  simp [hdV]
 
 theorem SET_OF_LIST_INITIAL_SUBLIST_SUBSET {vl ul : List V3} (h : initialSublist vl ul) :
-    setOfList vl ⊆ setOfList ul := by obtain ⟨t, rfl⟩ := h; exact fun _ => List.mem_append_left t
+    (vl.toFinset : Set V3) ⊆ (ul.toFinset : Set V3) := by
+  obtain ⟨t, rfl⟩ := h
+  intro x hx
+  simp only [Finset.mem_coe, List.mem_toFinset] at hx ⊢
+  exact List.mem_append_left t hx
 
 theorem LENGTH_LEFT_ACTION_LIST (ul : List V3) (p : Equiv.Perm ℕ) :
     (leftActionList p ul).length = ul.length := by simp [leftActionList]
@@ -394,14 +398,14 @@ theorem MEM_LEFT_ACTION_LIST (ul : List V3) (p : Equiv.Perm ℕ)
 
 theorem SET_OF_LIST_LEFT_ACTION_LIST (ul : List V3) (p : Equiv.Perm ℕ)
     (hp : permutes p {i : ℕ | i < ul.length}) :
-    setOfList (leftActionList p ul) = setOfList ul := Set.ext (MEM_LEFT_ACTION_LIST ul p hp)
+    ((leftActionList p ul).toFinset : Set V3) = (ul.toFinset : Set V3) := by
+  ext x; simp [MEM_LEFT_ACTION_LIST ul p hp x]
 
 theorem CARD_SET_OF_LIST_EQ_LENGTH_IMP_ALL_DISTINCT (ul : List V3)
-    (h : Nat.card (setOfList ul) = ul.length) (i j : ℕ) (hi : i < ul.length)
+    (h : Nat.card (ul.toFinset : Set V3) = ul.length) (i j : ℕ) (hi : i < ul.length)
     (hj : j < ul.length) (hij : i ≠ j) : elV ul i ≠ elV ul j := by
   have hcard : ul.toFinset.card = ul.length := by
-    have hset : setOfList ul = (ul.toFinset : Set V3) := by ext a; simp [setOfList]
-    rw [hset, Nat.card_eq_card_toFinset] at h; simpa using h
+    rw [Nat.card_eq_card_toFinset] at h; simpa using h
   have hnodup : ul.Nodup :=
     List.dedup_eq_self.1 ((List.dedup_sublist ul).eq_of_length (by rw [← List.card_toFinset, hcard]))
   simp only [elV, List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj, ne_eq, hnodup.getElem_inj_iff]
@@ -417,7 +421,7 @@ private lemma trunc_init_len (k : ℕ) (zl : List V3) (h : k + 1 ≤ zl.length) 
   exact ⟨heps.2, heps.1⟩
 
 theorem BARV_SUBSET (V : Set V3) (k : ℕ) (ul : List V3) (hbar : barV V k ul) :
-    setOfList ul ⊆ V := (hbar.2 ul ⟨INITIAL_SUBLIST_REFL ul, by simp [hbar.1]⟩).2.1
+    (ul.toFinset : Set V3) ⊆ V := (hbar.2 ul ⟨INITIAL_SUBLIST_REFL ul, by simp [hbar.1]⟩).2.1
 
 theorem BARV_CONS (V : Set V3) (k : ℕ) (ul : List V3) (hbar : barV V k ul) :
     ∃ hd : V3, ∃ tl : List V3, ul = hd :: tl ∧ hd = hdV ul := by
@@ -498,7 +502,7 @@ theorem VORONOI_SET_SING (V : Set V3) (u : V3) : voronoiSet V {u} = voronoiClose
   ext x; simp [voronoiSet]
 
 theorem VORONOI_LIST_SING (V : Set V3) (u : V3) : voronoiList V [u] = voronoiClosed V u := by
-  rw [voronoiList, show setOfList [u] = {u} by ext; simp [setOfList], VORONOI_SET_SING]
+  simp [voronoiList, VORONOI_SET_SING]
 
 theorem VORONOI_SET_2 (V : Set V3) (u v : V3) :
     voronoiSet V {u, v} = voronoiClosed V v ∩ voronoiClosed V u := by
@@ -507,26 +511,29 @@ theorem VORONOI_SET_2 (V : Set V3) (u v : V3) :
     fun ⟨hv, hu⟩ _ ⟨w, hw, hT⟩ => hT ▸ hw.elim (· ▸ hu) (· ▸ hv)⟩
 
 theorem LIST_SUBSET (V : Set V3) (ul : List V3) (h : V3) (t : List V3)
-    (hsub : setOfList ul ⊆ V) (hcons : ul = h :: t) : h ∈ V ∧ setOfList t ⊆ V := by
-  subst hcons; exact ⟨hsub (by simp [setOfList]), fun u hu => hsub (List.mem_cons_of_mem h hu)⟩
+    (hsub : (ul.toFinset : Set V3) ⊆ V) (hcons : ul = h :: t) : h ∈ V ∧ (t.toFinset : Set V3) ⊆ V := by
+  subst hcons
+  exact ⟨hsub (by simp), fun u hu => hsub (by simp only [Finset.mem_coe, List.mem_toFinset] at hu ⊢; exact List.mem_cons_of_mem h hu)⟩
 
 theorem VORONOI_LIST_BIS_LE (V : Set V3) (ul : List V3) (h : V3) (t : List V3)
-    (hsub : setOfList ul ⊆ V) (hcons : ul = h :: t) :
-    voronoiList V ul = voronoiClosed V h ∩ ⋂₀ ((fun u : V3 => bisLe u h) '' setOfList t) := by
-  subst hcons; have hVh : h ∈ V := hsub (by simp [setOfList]); ext x
-  simp only [voronoiList, voronoiSet, setOfList, bisLe, Set.mem_inter_iff, Set.mem_sInter,
-    Set.mem_image, Set.mem_ofPred_eq, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, List.mem_cons]
+    (hsub : (ul.toFinset : Set V3) ⊆ V) (hcons : ul = h :: t) :
+    voronoiList V ul = voronoiClosed V h ∩ ⋂₀ ((fun u : V3 => bisLe u h) '' (t.toFinset : Set V3)) := by
+  subst hcons; have hVh : h ∈ V := hsub (by simp); ext x
+  simp only [voronoiList, voronoiSet, bisLe, Set.mem_inter_iff, Set.mem_sInter,
+    Set.mem_image, Set.mem_ofPred_eq, Finset.mem_coe, List.mem_toFinset,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, List.mem_cons]
   refine ⟨fun hx => ⟨hx h (Or.inl rfl), fun u hu => hx u (Or.inr hu) h hVh⟩, ?_⟩
   rintro ⟨hh, ht⟩ v (rfl | hv); · exact hh
   exact fun w hw => le_trans (ht v hv) (hh w hw)
 
 theorem VORONOI_LIST_INTER_BIS (V : Set V3) (ul : List V3) (v : V3) (h : V3) (t : List V3)
-    (hsub : setOfList ul ⊆ V) (hv : v ∈ V) (hcons : ul = h :: t) :
+    (hsub : (ul.toFinset : Set V3) ⊆ V) (hv : v ∈ V) (hcons : ul = h :: t) :
     voronoiList V ul ∩ bis h v = voronoiList V (ul ++ [v]) := by
-  subst hcons; have hVh : h ∈ V := hsub (by simp [setOfList]); ext x
-  simp only [voronoiList, voronoiSet, setOfList, bis, Set.mem_inter_iff, Set.mem_sInter,
-    Set.mem_ofPred_eq, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
-    List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false]
+  subst hcons; have hVh : h ∈ V := hsub (by simp); ext x
+  simp only [voronoiList, voronoiSet, bis, Set.mem_inter_iff, Set.mem_sInter,
+    Set.mem_ofPred_eq, Finset.mem_coe, List.mem_toFinset, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, List.cons_append, List.mem_cons, List.mem_append,
+    List.not_mem_nil, or_false]
   refine ⟨fun ⟨hxl, hbis⟩ w hw => ?_, fun hxm => ⟨fun w hw => hxm w (hw.imp id Or.inl),
     le_antisymm (hxm h (Or.inl rfl) v hv) (hxm v (Or.inr (Or.inr rfl)) h hVh)⟩⟩
   rcases hw with rfl | hw | rfl
@@ -550,7 +557,7 @@ theorem MINIMAL_INTER_INTERS_EXISTS {α : Type*} (s t : Set α) (f : Set (Set α
   · exact absurd (hmin g' ⟨hg'.1.trans hgA.1, heq⟩) (not_le.2 ((hf.subset hgA.1).card_lt_card hg'))
 
 theorem VORONOI_LIST_CANONICAL (V : Set V3) (ul : List V3) (h : V3) (t : List V3)
-    (hV : Packing V) (hs : saturated V) (hsub : setOfList ul ⊆ V) (hcons : ul = h :: t) :
+    (hV : Packing V) (hs : saturated V) (hsub : (ul.toFinset : Set V3) ⊆ V) (hcons : ul = h :: t) :
     ∃ K : Set (Set V3), K.Finite ∧
       voronoiList V ul = ((affineSpan ℝ (voronoiList V ul) : Set V3) ∩ ⋂₀ K) ∧
       (∀ a ∈ K, ∃ v ∈ V, v ≠ h ∧ (a = bisLe v h ∨ a = bisLe h v)) ∧
@@ -558,9 +565,9 @@ theorem VORONOI_LIST_CANONICAL (V : Set V3) (ul : List V3) (h : V3) (t : List V3
   subst hcons
   obtain ⟨hVh, hsubt⟩ := LIST_SUBSET V (h :: t) h t hsub rfl
   obtain ⟨W, hWV, -, hWfin, hWeq⟩ := VORONOI_CLOSED_EQ_FINITE_INTERS_BIS_LE V h hV hs hVh
-  set K₀ : Set (Set V3) := (bisLe h '' W) ∪ ((fun u => bisLe u h) '' setOfList t)
+  set K₀ : Set (Set V3) := (bisLe h '' W) ∪ ((fun u => bisLe u h) '' (t.toFinset : Set V3))
   have hKfin : (K₀ \ {Set.univ}).Finite :=
-    ((hWfin.image _).union ((List.finite_toSet t).image _)).subset Set.sdiff_subset
+    ((hWfin.image _).union ((Finset.finite_toSet t.toFinset).image _)).subset Set.sdiff_subset
   have heqK : voronoiList V (h :: t) =
       ((affineSpan ℝ (voronoiList V (h :: t)) : Set V3) ∩ ⋂₀ (K₀ \ {Set.univ})) := by
     rw [← INTERS_UNIV, ← INTERS_INTER_INTERS, ← hWeq, ← VORONOI_LIST_BIS_LE V (h :: t) h t hsub rfl]
@@ -574,22 +581,19 @@ theorem VORONOI_LIST_CANONICAL (V : Set V3) (ul : List V3) (h : V3) (t : List V3
   · exact ⟨u, hsubt hu, fun h0 => haU (by simp [h0, huniv]), Or.inl rfl⟩
 
 theorem POLYHEDRON_VORONOI_LIST (V : Set V3) (ul : List V3) (hV : Packing V)
-    (hs : saturated V) (hsub : setOfList ul ⊆ V) : polyhedron (voronoiList V ul) := by
+    (hs : saturated V) (hsub : (ul.toFinset : Set V3) ⊆ V) : polyhedron (voronoiList V ul) := by
   rcases ul with _ | ⟨h, t⟩
-  · convert POLYHEDRON_UNIV; ext; simp [voronoiList, voronoiSet, setOfList]
+  · convert POLYHEDRON_UNIV; ext; simp [voronoiList, voronoiSet]
   · obtain ⟨hVh, -⟩ := LIST_SUBSET V (h :: t) h t hsub rfl
     rw [VORONOI_LIST_BIS_LE V (h :: t) h t hsub rfl]
     exact POLYHEDRON_INTER (VORONOI_POLYHEDRON V h hV hs hVh)
-      (POLYHEDRON_INTERS ((List.finite_toSet t).image _) fun _ ⟨u, _, h'⟩ => h' ▸ polyhedron_bisLe u h)
+      (POLYHEDRON_INTERS ((Finset.finite_toSet t.toFinset).image _) fun _ ⟨u, _, h'⟩ => h' ▸ polyhedron_bisLe u h)
 
 theorem CLOSED_VORONOI_LIST (V : Set V3) (ul : List V3) : IsClosed (voronoiList V ul) :=
   isClosed_sInter fun _ ⟨w, _, h⟩ => h ▸ CLOSED_VORONOI_CLOSED V w
 
 theorem CONVEX_VORONOI_LIST (V : Set V3) (ul : List V3) : Convex ℝ (voronoiList V ul) :=
   convex_sInter fun _ ⟨w, _, h⟩ => h ▸ CONVEX_VORONOI_CLOSED V w
-
-private lemma affDim_nonneg_of_ne_empty {s : Set V3} (hs : s ≠ ∅) : 0 ≤ affDim s := by
-  rw [affDim, ite_eq_right_iff.2 fun h => absurd h hs]; exact Nat.cast_nonneg _
 
 private lemma mem_hull_insert_facet {s : Set V3} {p0 v : V3}
     (hsp : polyhedron s) (hcomp : _root_.IsCompact s) (hp0 : p0 ∈ s) (hv : v ∈ s) (hv0 : v ≠ p0) :
@@ -642,7 +646,7 @@ private lemma polytope_of_compact_polyhedron_aux :
         rw [convexHull_singleton]; exact (Set.eq_singleton_iff_unique_mem.2 ⟨hp₀s, hsingle⟩).symm⟩
     have hfacpoly : ∀ f ∈ {f : Set V3 | FacetOf f s}, polytope f := fun f hf => by
       have hfp := FACE_OF_POLYHEDRON_POLYHEDRON hsp hf.1
-      have := affDim_nonneg_of_ne_empty hf.2.1; have := hf.2.2
+      have := affDim_nonneg_iff.2 (Set.ne_empty_iff_nonempty.1 hf.2.1); have := hf.2.2
       exact ih (d - 1) (by omega) f hfp (Metric.isCompact_of_isClosed_isBounded
         (POLYHEDRON_IMP_CLOSED hfp) (hcomp.isBounded.subset hf.1.1)) (by omega)
     let Gfam (f : Set V3) : Set V3 := if hf : FacetOf f s then (hfacpoly f hf).choose else ∅
@@ -666,7 +670,7 @@ private lemma polytope_of_compact_polyhedron_aux :
         exact Set.mem_insert_of_mem _ ⟨Gfam f, ⟨f, hf, rfl⟩, hz⟩) (hstep hvf)
 
 theorem POLYTOPE_VORONOI_LIST (V : Set V3) (ul : List V3) (hV : Packing V)
-    (hs : saturated V) (hsub : setOfList ul ⊆ V) (hne : ul ≠ []) :
+    (hs : saturated V) (hsub : (ul.toFinset : Set V3) ⊆ V) (hne : ul ≠ []) :
     polytope (voronoiList V ul) := by
   have hlen : 1 ≤ ul.length := by cases ul with | nil => exact absurd rfl hne | cons _ _ => simp
   have hcomp := Metric.isCompact_of_isClosed_isBounded (CLOSED_VORONOI_LIST V ul)
@@ -676,7 +680,7 @@ theorem POLYTOPE_VORONOI_LIST (V : Set V3) (ul : List V3) (hV : Packing V)
   · exact ⟨∅, Set.finite_empty, by rw [hs0, convexHull_empty]⟩
   exact polytope_of_compact_polyhedron_aux (affDim (voronoiList V ul)).toNat _
     (POLYHEDRON_VORONOI_LIST V ul hV hs hsub) hcomp
-    (le_of_eq (Int.toNat_of_nonneg (affDim_nonneg_of_ne_empty hs0)).symm)
+    (le_of_eq (Int.toNat_of_nonneg (affDim_nonneg_iff.2 (Set.ne_empty_iff_nonempty.1 hs0))).symm)
 
 theorem POLYTOPE_VORONOI_LIST_BARV (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     (hs : saturated V) (hbar : barV V k ul) : polytope (voronoiList V ul) :=

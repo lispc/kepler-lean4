@@ -26,8 +26,6 @@ open Kepler.Text
 open Kepler.Text.Fan
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-! ## 1. Elementary Geometric Helpers -/
 
@@ -315,8 +313,7 @@ theorem JEJTVGB_quad_pro_concl_proved : JEJTVGB_quad_pro_concl := by
   have hcases : ({vp, wp} : Set V3) = {v0, v1} ∨ ({vp, wp} : Set V3) = {v1, v2} ∨
       ({vp, wp} : Set V3) = {v2, v3} ∨ ({vp, wp} : Set V3) = {v3, v0} := by
     rw [hVeq] at hvpV hwpV; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hvpV hwpV
-    rcases hvpV with rfl | rfl | rfl | rfl <;> rcases hwpV with rfl | rfl | rfl | rfl
-    all_goals first
+    rcases hvpV with rfl | rfl | rfl | rfl <;> rcases hwpV with rfl | rfl | rfl | rfl <;> first
       | exact absurd rfl hne_pw | exact absurd hpe hne_e02 | exact absurd (by simpa [Set.pair_comm] using hpe) hne_e02
       | exact absurd hpe hne_e13 | exact absurd (by simpa [Set.pair_comm] using hpe) hne_e13
       | exact Or.inl rfl | exact Or.inl (Set.pair_comm _ _) | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inl (Set.pair_comm _ _))

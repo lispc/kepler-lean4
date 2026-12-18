@@ -358,8 +358,7 @@ private theorem p16_vx_finite (V X : Set V3) : (VX V X).Finite := by
   · exact Set.finite_empty
   · simp only []; split
     · exact Set.finite_empty
-    · exact Set.Finite.ofFinset
-        (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset (by simp [setOfList])
+    · exact Finset.finite_toSet _
 
 private theorem p16_vx_sub {V : Set V3} (hs : saturated V) (hp : Packing V)
     {X : Set V3} (hm : X ∈ mcellSet V) : VX V X ⊆ V ∩ X := fun z hz => by
@@ -508,7 +507,7 @@ private noncomputable def p16_gammaE (V X : Set V3) (f : ℝ → ℝ) (e : Set V
   else 0
 
 private theorem p16_radV_pair (u v : V3) : radV {u, v} = hl [u, v] := by
-  unfold hl; congr 1; ext; simp [setOfList]
+  unfold hl; congr 1; ext; simp
 
 /-- HOL `KIZHLTL4` (KIZHLTL.hl:533-1032). -/
 theorem KIZHLTL4 : ∀ V : Set V3, ∃ c : ℝ, ∀ r : ℝ, saturated V → Packing V →

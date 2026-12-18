@@ -22,57 +22,47 @@ namespace Kepler.Text
 
 open Kepler.Geom Set Classical
 
-private theorem p7_affDim_affineSpan (s : Set V3) :
-    affDim ((affineSpan ℝ s : Set V3)) = affDim s := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp [affDim_empty]
-  · have hne : s ≠ ∅ := hs.ne_empty
-    have hne2 : (affineSpan ℝ s : Set V3) ≠ ∅ :=
-      fun h0 => hne (Set.subset_empty_iff.1 (h0 ▸ subset_affineSpan ℝ s))
-    simp only [affDim, hne, hne2, ↓reduceIte]
-    rw [← AffineSubspace.direction_eq_vectorSpan (affineSpan ℝ s), direction_affineSpan]
-
 /-- HL `YIFVQDV_lemma_aff_dim` (Rogers.hl:8656). -/
 theorem YIFVQDV_lemma_aff_dim (V : Set V3) (vl : List V3) (hV : Packing V)
-    (hsub : setOfList vl ⊆ V) (hind : ¬ affineDependent (setOfList vl))
+    (hsub : (vl.toFinset : Set V3) ⊆ V) (hind : ¬ affineDependent (vl.toFinset : Set V3))
     (hl2 : hl vl < Real.sqrt 2) :
     affDim (voronoiList V vl) =
-      affDim (⋂₀ {bis (hdV vl) v | v ∈ setOfList vl}) := by
+      affDim (⋂₀ {bis (hdV vl) v | v ∈ (vl.toFinset : Set V3)}) := by
   classical
   cases vl with
   | nil =>
-    have h1 : voronoiList V ([] : List V3) = univ := by ext; simp [voronoiList, voronoiSet, setOfList]
-    have h2 : (⋂₀ {bis (hdV ([] : List V3)) v | v ∈ setOfList ([] : List V3)}) = univ := by
-      ext; simp [setOfList]
+    have h1 : voronoiList V ([] : List V3) = univ := by ext; simp [voronoiList, voronoiSet]
+    have h2 : (⋂₀ {bis (hdV ([] : List V3)) v | v ∈ (([] : List V3).toFinset : Set V3)}) = univ := by
+      ext; simp
     rw [h1, h2]
   | cons a t =>
     set vl := a :: t
-    have hgap : ∀ u ∈ setOfList vl, ∀ v ∈ V \ setOfList vl,
-        dist v (circumcenter (setOfList vl)) > dist u (circumcenter (setOfList vl)) :=
-      fun u hu v hv => XYOFCGX V (setOfList vl) (circumcenter (setOfList vl)) hV hsub hind rfl hl2 u v hu hv
-    obtain ⟨r, hrpos, hrgap⟩ := NEIGHBORHOOD_lemma V (setOfList vl) (circumcenter (setOfList vl)) hV hsub hgap
-    have hdm : hdV vl ∈ setOfList vl := by simp [vl, setOfList, hdV]
-    have hpH : circumcenter (setOfList vl) ∈ (affineSpan ℝ (voronoiList V vl) : Set V3) :=
-      subset_affineSpan ℝ _ (CIRCUMCENTER_IN_VORONOI_SET V (setOfList vl) hV hsub hind hl2)
-    have heq : (affineSpan ℝ (voronoiList V vl) : Set V3) ∩ Metric.ball (circumcenter (setOfList vl)) r =
-        (⋂₀ {bis (hdV vl) v | v ∈ setOfList vl}) ∩ Metric.ball (circumcenter (setOfList vl)) r := by
+    have hgap : ∀ u ∈ (vl.toFinset : Set V3), ∀ v ∈ V \ (vl.toFinset : Set V3),
+        dist v (circumcenter (vl.toFinset : Set V3)) > dist u (circumcenter (vl.toFinset : Set V3)) :=
+      fun u hu v hv => XYOFCGX V (vl.toFinset : Set V3) (circumcenter (vl.toFinset : Set V3)) hV hsub hind rfl hl2 u v hu hv
+    obtain ⟨r, hrpos, hrgap⟩ := NEIGHBORHOOD_lemma V (vl.toFinset : Set V3) (circumcenter (vl.toFinset : Set V3)) hV hsub hgap
+    have hdm : hdV vl ∈ (vl.toFinset : Set V3) := by simp [vl, hdV]
+    have hpH : circumcenter (vl.toFinset : Set V3) ∈ (affineSpan ℝ (voronoiList V vl) : Set V3) :=
+      subset_affineSpan ℝ _ (CIRCUMCENTER_IN_VORONOI_SET V (vl.toFinset : Set V3) hV hsub hind hl2)
+    have heq : (affineSpan ℝ (voronoiList V vl) : Set V3) ∩ Metric.ball (circumcenter (vl.toFinset : Set V3)) r =
+        (⋂₀ {bis (hdV vl) v | v ∈ (vl.toFinset : Set V3)}) ∩ Metric.ball (circumcenter (vl.toFinset : Set V3)) r := by
       ext q
       refine ⟨fun ⟨hqa, hqb⟩ => ⟨AFFINE_HULL_VORONOI_LIST_SUBSET_INTERS_BIS V vl hsub hqa, hqb⟩,
         fun ⟨hqt, hqb⟩ => ⟨subset_affineSpan ℝ _ ?_, hqb⟩⟩
       rw [VORONOI_LIST_EQ_INTERS_BIS V vl hsub (by simp [vl])]
       refine ⟨fun w hw => ?_, hqt⟩
-      by_cases hwS : w ∈ setOfList vl
+      by_cases hwS : w ∈ (vl.toFinset : Set V3)
       · exact (Set.mem_sInter.mp hqt _ ⟨w, hwS, rfl⟩).le
       · have hg := hrgap q hqb (hdV vl) hdm w ⟨hw, hwS⟩
         rw [dist_comm w q, dist_comm (hdV vl) q] at hg; exact hg.le
     have hspaneq := AFFINES_INTER_BALL_EQ_IMP_EQ _ _ _ r
       ⟨affineSpan ℝ (voronoiList V vl), rfl⟩
-      ⟨affineSpan ℝ (⋂₀ {bis (hdV vl) v | v ∈ setOfList vl}), AFFINE_HULL_INTERS_BIS (hdV vl) (setOfList vl)⟩
+      ⟨affineSpan ℝ (⋂₀ {bis (hdV vl) v | v ∈ (vl.toFinset : Set V3)}), AFFINE_HULL_INTERS_BIS (hdV vl) (vl.toFinset : Set V3)⟩
       hrpos heq hpH
-    rw [← p7_affDim_affineSpan (voronoiList V vl), hspaneq]
+    rw [← affDim_affineSpan (voronoiList V vl), hspaneq]
 
 private theorem p7_voronoiNondg_congr {V : Set V3} {a b : List V3}
-    (hset : setOfList a = setOfList b) (hlen : a.length = b.length) :
+    (hset : (a.toFinset : Set V3) = (b.toFinset : Set V3)) (hlen : a.length = b.length) :
     voronoiNondg V a ↔ voronoiNondg V b := by
   simp only [voronoiNondg, voronoiList, hset, hlen]
 
@@ -161,7 +151,7 @@ private theorem p7_affDim_bis2 {u v w : V3} (huv : u ≠ v) (huw : u ≠ w) (hvw
   have hcarrier : (bis u v ∩ bis u w : Set V3) = ↑(K1 ⊓ K2) := by
     rw [← hK1, ← hK2, ← AffineSubspace.coe_inf]
   have hne2 : (bis u v ∩ bis u w : Set V3) ≠ ∅ := Set.Nonempty.ne_empty ⟨_, hc0⟩
-  simp only [affDim, hne2, ↓reduceIte]
+  rw [affDim_ne_empty hne2]
   rw [hcarrier, ← AffineSubspace.direction_eq_vectorSpan,
     AffineSubspace.direction_inf_of_mem_inf hc0mem,
     AffineSubspace.direction_mk', AffineSubspace.direction_mk']
@@ -194,14 +184,14 @@ theorem YIFVQDV_1 (V : Set V3) (ul : List V3) (k : ℕ) (p : Equiv.Perm ℕ)
   classical
   have hlenu : ul.length = k + 1 := hb.1
   have hk3 : k ≤ 3 := BARV_IMP_K_LE_3 V ul k hb
-  have hcardu : Nat.card (setOfList ul) = k + 1 := (BARV_IMP_LENGTH_EQ_CARD V ul k hV hb).2
+  have hcardu : Nat.card (ul.toFinset : Set V3) = k + 1 := (BARV_IMP_LENGTH_EQ_CARD V ul k hV hb).2
   set wl := leftActionList p ul
   have hlenw : wl.length = k + 1 := by rw [LENGTH_LEFT_ACTION_LIST, hlenu]
   have hpermL : permutes p {i : ℕ | i < ul.length} := fun x => by
     have hx := hperm x; simp only [Set.mem_Icc, Set.mem_ofPred_eq] at hx ⊢; omega
-  have hset : setOfList wl = setOfList ul := SET_OF_LIST_LEFT_ACTION_LIST ul p hpermL
-  have hsubu : setOfList ul ⊆ V := BARV_SUBSET V k ul hb
-  have hindu : ¬ affineDependent (setOfList ul) := BARV_AFFINE_INDEPENDENT V ul k hV hb
+  have hset : (wl.toFinset : Set V3) = (ul.toFinset : Set V3) := SET_OF_LIST_LEFT_ACTION_LIST ul p hpermL
+  have hsubu : (ul.toFinset : Set V3) ⊆ V := BARV_SUBSET V k ul hb
+  have hindu : ¬ affineDependent (ul.toFinset : Set V3) := BARV_AFFINE_INDEPENDENT V ul k hV hb
   have hfullu : voronoiNondg V ul := hb.2 ul ⟨INITIAL_SUBLIST_REFL ul, by omega⟩
   have hdistw := CARD_SET_OF_LIST_EQ_LENGTH_IMP_ALL_DISTINCT wl (by rw [hset, hcardu, hlenw])
   refine ⟨hlenw, fun vl' ⟨hinit, hpos⟩ => ?_⟩
@@ -209,13 +199,13 @@ theorem YIFVQDV_1 (V : Set V3) (ul : List V3) (k : ℕ) (p : Equiv.Perm ℕ)
   by_cases heqlen : vl'.length = wl.length
   · have hvl' : vl' = wl := INITIAL_SUBLIST_UNIQUE hinit (INITIAL_SUBLIST_REFL wl) heqlen rfl
     exact hvl' ▸ (p7_voronoiNondg_congr hset (hlenw.trans hlenu.symm)).2 hfullu
-  · have hsub_ul : setOfList vl' ⊆ setOfList ul :=
+  · have hsub_ul : (vl'.toFinset : Set V3) ⊆ (ul.toFinset : Set V3) :=
       (SET_OF_LIST_INITIAL_SUBLIST_SUBSET hinit).trans hset.subset
-    have hsubV : setOfList vl' ⊆ V := hsub_ul.trans hsubu
-    have hind' : ¬ affineDependent (setOfList vl') :=
+    have hsubV : (vl'.toFinset : Set V3) ⊆ V := hsub_ul.trans hsubu
+    have hind' : ¬ affineDependent (vl'.toFinset : Set V3) :=
       fun h => hindu fun hti => h (AffineIndependent.mono hti hsub_ul)
-    have hhl' : ∀ x ∈ setOfList vl', hl vl' < Real.sqrt 2 := fun x hx => by
-      have hleR := RADV_MONO (setOfList ul) (setOfList vl') hindu hsub_ul
+    have hhl' : ∀ x ∈ (vl'.toFinset : Set V3), hl vl' < Real.sqrt 2 := fun x hx => by
+      have hleR := RADV_MONO (ul.toFinset : Set V3) (vl'.toFinset : Set V3) hindu hsub_ul
         (Set.Nonempty.ne_empty ⟨x, hx⟩)
       rw [hl] at hl2 ⊢; linarith
     obtain ⟨tail, htail⟩ := hinit
@@ -231,8 +221,8 @@ theorem YIFVQDV_1 (V : Set V3) (ul : List V3) (k : ℕ) (p : Equiv.Perm ℕ)
         simp only [elV, List.getD_cons_zero, List.getD_cons_succ] at h0 h1
         rw [h0, h1]; exact hdistw 0 1 (by simp at hle; omega) (by simp at hle; omega) (by omega)
       refine ⟨by norm_num, hsubV, ?_⟩
-      have hpair : setOfList [a, b] = ({a, b} : Set V3) := by ext; simp [setOfList]
-      have hdim := YIFVQDV_lemma_aff_dim V [a, b] hV hsubV hind' (hhl' a (by simp [setOfList]))
+      have hpair : ([a, b].toFinset : Set V3) = {a, b} := by simp
+      have hdim := YIFVQDV_lemma_aff_dim V [a, b] hV hsubV hind' (hhl' a (by simp))
       have hinter : (⋂₀ {bis a v | v ∈ ({a, b} : Set V3)}) = bis a b := by
         ext q; simp only [Set.mem_sInter, Set.mem_ofPred_eq, forall_exists_index, and_imp]
         refine ⟨fun h => h _ b (by simp) rfl, fun h _ w hw hEq => ?_⟩
@@ -246,8 +236,8 @@ theorem YIFVQDV_1 (V : Set V3) (ul : List V3) (k : ℕ) (p : Equiv.Perm ℕ)
       have hac : a ≠ c := by rw [h0, h2]; exact hdistw 0 2 (by omega) (by omega) (by omega)
       have hbc : b ≠ c := by rw [h1, h2]; exact hdistw 1 2 (by omega) (by omega) (by omega)
       refine ⟨by norm_num, hsubV, ?_⟩
-      have htri : setOfList [a, b, c] = ({a, b, c} : Set V3) := by ext; simp [setOfList]
-      have hdim := YIFVQDV_lemma_aff_dim V [a, b, c] hV hsubV hind' (hhl' a (by simp [setOfList]))
+      have htri : ([a, b, c].toFinset : Set V3) = {a, b, c} := by simp
+      have hdim := YIFVQDV_lemma_aff_dim V [a, b, c] hV hsubV hind' (hhl' a (by simp))
       have hinter : (⋂₀ {bis a v | v ∈ ({a, b, c} : Set V3)}) = bis a b ∩ bis a c := by
         ext q; simp only [Set.mem_sInter, Set.mem_inter_iff, Set.mem_ofPred_eq, forall_exists_index, and_imp]
         refine ⟨fun h => ⟨h _ b (by simp) rfl, h _ c (by simp) rfl⟩, fun ⟨h1, h2⟩ _ w hw hEq => ?_⟩

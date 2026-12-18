@@ -34,7 +34,7 @@ theorem EMNWUUS1 (V : Set V3) (ul : List V3) (_hs : saturated V) (_hP : Packing 
   unfold mcell4; split_ifs with hlt
   · refine iff_of_true hlt fun hcon => ?_
     obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul _hbar
-    exact Set.notMem_empty u0 (hcon ▸ subset_convexHull ℝ _ (by simp [setOfList]))
+    exact Set.notMem_empty u0 (hcon ▸ subset_convexHull ℝ _ (by simp))
   · exact iff_of_false hlt (fun h => h rfl)
 
 theorem EMNWUUS2 (V : Set V3) (ul : List V3) (hs : saturated V) (hP : Packing V)
@@ -44,7 +44,7 @@ theorem EMNWUUS2 (V : Set V3) (ul : List V3) (hs : saturated V) (hP : Packing V)
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hbar
   constructor
   · intro hlt
-    have h4 : setOfList [u0, u1, u2, u3] = {u0, u1, u2, u3} := by ext; simp [setOfList]
+    have h4 : ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} := by simp
     have hbarind : ¬ affineDependent ({u0, u1, u2, u3} : Set V3) :=
       h4 ▸ BARV_AFFINE_INDEPENDENT V [u0, u1, u2, u3] 3 hP hbar
     have hltR : radV {u0, u1, u2, u3} < Real.sqrt 2 := by simpa only [hl, h4] using hlt
@@ -64,10 +64,10 @@ theorem EMNWUUS2 (V : Set V3) (ul : List V3) (hs : saturated V) (hP : Packing V)
       · change dist u0 u0 < Real.sqrt 2; rw [dist_self]; positivity
       · exact hrad_lt {u0, u1} _ (fun _ h => by simp at h ⊢; tauto) (by simp)
           (OMEGA_LIST_1_EXPLICIT u0 u1 u2 u3 V _ hs hP hbar hlt rfl)
-          (by simpa [hl, setOfList, show ({u0, u1} : Set V3) = {x | x = u0 ∨ x = u1} by ext; simp] using hchain1.trans hlt)
+          (by simpa [hl] using hchain1.trans hlt)
       · exact hrad_lt {u0, u1, u2} _ (fun _ h => by simp at h ⊢; tauto) (by simp)
           (OMEGA_LIST_2_EXPLICIT u0 u1 u2 u3 V _ hs hP hbar hlt rfl)
-          (by simpa [hl, setOfList, show ({u0, u1, u2} : Set V3) = {x | x = u0 ∨ x = u1 ∨ x = u2} by ext; simp] using hchain2.trans hlt)
+          (by simpa [hl] using hchain2.trans hlt)
       · exact hrad_lt {u0, u1, u2, u3} _ Subset.rfl (by simp)
           (OMEGA_LIST_3_EXPLICIT u0 u1 u2 u3 V _ hs hP hbar hlt rfl) hltR
     refine ⟨?_, ?_, ?_, ?_⟩
@@ -154,14 +154,6 @@ private theorem rogers_explicit_local (V : Set V3) (ul : List V3) (hb : barV V 3
     · exact ⟨2, by omega, rfl⟩
     · exact ⟨3, by omega, rfl⟩
 
-private theorem affDim_convexHull_eq (s : Set V3) : affDim (convexHull ℝ s) = affDim s := by
-  by_cases hs : s = ∅
-  · rw [hs, convexHull_empty, affDim_empty]
-  · have hne : convexHull ℝ s ≠ ∅ :=
-      Set.ne_empty_iff_nonempty.2 (Set.Nonempty.convexHull (Set.ne_empty_iff_nonempty.1 hs))
-    rw [affDim, ite_eq_right hne, affDim, ite_eq_right hs,
-        ← direction_affineSpan (k := ℝ), affineSpan_convexHull, direction_affineSpan (k := ℝ)]
-
 private theorem hd_eq_of_rogers_eq (V : Set V3) (ul vl : List V3) (hs : saturated V) (hP : Packing V)
     (hul : barV V 3 ul) (hvl : barV V 3 vl) (hrogers : rogers V ul = rogers V vl) :
     hdV ul = hdV vl := by
@@ -169,7 +161,7 @@ private theorem hd_eq_of_rogers_eq (V : Set V3) (ul vl : List V3) (hs : saturate
     subset_convexHull ℝ _ (by simp)
   have hV : hdV ul ∈ V := BARV_SUBSET V 3 ul hul (HD_IN_SET_OF_LIST ul (by rw [hul.1]; omega))
   obtain ⟨v0, v1, v2, v3, hvle⟩ := BARV_3_EXPLICIT V vl hvl
-  have hv0 : v0 ∈ V := BARV_SUBSET V 3 vl hvl (by simp [hvle, setOfList])
+  have hv0 : v0 ∈ V := BARV_SUBSET V 3 vl hvl (by simp [hvle])
   have hgl := (GLTVHUM_concl V v0 (hdV ul) ⟨hP, hs⟩ hv0).2
     ⟨vl, hvl, hmem, hvle ▸ (TRUNCATE_SIMPLEX_EXPLICIT_0 v0 v1 v2 v3).2.2.2⟩
   have hdist : dist (hdV ul) v0 = 0 := le_antisymm (by simpa using hgl (hdV ul) hV) dist_nonneg
@@ -221,7 +213,7 @@ theorem NJIUTIU (V : Set V3) (ul vl : List V3) (hs : saturated V) (hP : Packing 
       ¬ affineDependent ({hdV wl, omegaListN V wl 1, omegaListN V wl 2, omegaListN V wl 3} : Set V3) :=
     fun wl hbw hdw hdep => by
       have := AFF_DEPENDENT_AFF_DIM_4 _ _ _ _ hdep
-      rw [rogers_explicit_local V wl hbw, affDim_convexHull_eq] at hdw; omega
+      rw [rogers_explicit_local V wl hbw, affDim_convexHull] at hdw; omega
   have hW : ({hdV ul, omegaListN V ul 1, omegaListN V ul 2, omegaListN V ul 3} : Set V3) =
       {hdV vl, omegaListN V vl 1, omegaListN V vl 2, omegaListN V vl 3} :=
     (CONVEX_HULL_EQ_EQ_SET_EQ _ _ (hnd ul hul hdim) (hnd vl hvl hdimv)).1
@@ -259,8 +251,8 @@ theorem TEZFFSK (V : Set V3) (ul vl : List V3) (k : ℕ) (hs : saturated V)
     have h1 := TRUNCATE_TRUNCATE_SIMPLEX wl i k hik (by rw [hbw.1]; omega)
     have h3 := HL_DECREASE V (truncateSimplex k wl) k i hP (TRUNCATE_SIMPLEX_BARV V k 3 wl hbw hk) hik
     rw [h1] at h3; linarith
-  have hsub_tr : ∀ m ≤ k, setOfList (truncateSimplex m [v0, v1, v2, v3]) ⊆
-      setOfList (truncateSimplex m [u0, u1, u2, u3]) := fun m hmk v hv => by
+  have hsub_tr : ∀ m ≤ k, ((truncateSimplex m [v0, v1, v2, v3]).toFinset : Set V3) ⊆
+      ((truncateSimplex m [u0, u1, u2, u3]).toFinset : Set V3) := fun m hmk v hv => by
     by_contra hnot
     have hbu := TRUNCATE_SIMPLEX_BARV V m 3 [u0, u1, u2, u3] hul (by omega)
     have hbv := TRUNCATE_SIMPLEX_BARV V m 3 [v0, v1, v2, v3] hvl (by omega)
@@ -269,16 +261,16 @@ theorem TEZFFSK (V : Set V3) (ul vl : List V3) (k : ℕ) (hs : saturated V)
     have hind_u := BARV_AFFINE_INDEPENDENT V _ m hP hbu
     have hind_v := BARV_AFFINE_INDEPENDENT V _ m hP hbv
     have hgap := XYOFCGX V _ _ hP (BARV_SUBSET V m _ hbu) hind_u rfl hltu
-    have hu0_in : u0 ∈ setOfList (truncateSimplex m [u0, u1, u2, u3]) := by
+    have hu0_in : u0 ∈ ((truncateSimplex m [u0, u1, u2, u3]).toFinset : Set V3) := by
       have := HD_IN_SET_OF_LIST (truncateSimplex m [u0, u1, u2, u3])
         (by rw [LENGTH_TRUNCATE_SIMPLEX m _ (by simp; omega)]; omega)
       rwa [HD_TRUNCATE_SIMPLEX _ m (by simp; omega)] at this
-    have hv0_in : v0 ∈ setOfList (truncateSimplex m [v0, v1, v2, v3]) := by
+    have hv0_in : v0 ∈ ((truncateSimplex m [v0, v1, v2, v3]).toFinset : Set V3) := by
       have := HD_IN_SET_OF_LIST (truncateSimplex m [v0, v1, v2, v3])
         (by rw [LENGTH_TRUNCATE_SIMPLEX m _ (by simp; omega)]; omega)
       rwa [HD_TRUNCATE_SIMPLEX _ m (by simp; omega)] at this
-    have hcu : circumcenter (setOfList (truncateSimplex m [u0, u1, u2, u3])) =
-        circumcenter (setOfList (truncateSimplex m [v0, v1, v2, v3])) := by
+    have hcu : circumcenter ((truncateSimplex m [u0, u1, u2, u3]).toFinset : Set V3) =
+        circumcenter ((truncateSimplex m [v0, v1, v2, v3]).toFinset : Set V3) := by
       rw [← XNHPWAB1 V _ m hP hbu hltu, ← XNHPWAB1 V _ m hP hbv hltvm,
           OMEGA_LIST_LEMMA V _ m (by simp; omega), OMEGA_LIST_LEMMA V _ m (by simp; omega),
           homega m (by omega)]
@@ -288,7 +280,8 @@ theorem TEZFFSK (V : Set V3) (ul vl : List V3) (k : ℕ) (hs : saturated V)
     exact lt_irrefl _ h1
   have hcard4 : ({v0, v1, v2, v3} : Set V3).ncard = 4 := by
     have h := (BARV_IMP_LENGTH_EQ_CARD V [v0, v1, v2, v3] 3 hP hvl).2
-    rwa [show setOfList [v0, v1, v2, v3] = {v0, v1, v2, v3} by ext; simp [setOfList]] at h
+    rw [Nat.card_coe_set_eq] at h
+    simpa using h
   have hle3 : ∀ a b c : V3, ({a, b, c} : Set V3).ncard ≤ 3 := fun a b c => by
     have := Set.ncard_insert_le a ({b, c} : Set V3)
     have := Set.ncard_insert_le b ({c} : Set V3)
@@ -306,31 +299,31 @@ theorem TEZFFSK (V : Set V3) (ul vl : List V3) (k : ℕ) (hs : saturated V)
   have hv13 : v1 ≠ v3 := hvne v1 v3 v0 v2 (by ext; simp; tauto)
   have hv23 : v2 ≠ v3 := hvne v2 v3 v0 v1 (by ext; simp; tauto)
   have hu1 : 1 ≤ k → u1 = v1 := fun hk1 => by
-    have hmem : v1 ∈ setOfList [u0, u1] := by
+    have hmem : v1 ∈ ([u0, u1].toFinset : Set V3) := by
       have := hsub_tr 1 hk1; rw [(TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2,
         (TRUNCATE_SIMPLEX_EXPLICIT_1 v0 v1 v2 v3).2.2] at this
-      exact this (by simp [setOfList])
-    simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hmem
+      exact this (by simp)
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h | h
     · exact absurd (hd0.symm.trans h.symm) hv01
     · exact h.symm
   have hu2 : 2 ≤ k → u2 = v2 := fun hk2 => by
     have hd1 := hu1 (by omega)
-    have hmem : v2 ∈ setOfList [u0, u1, u2] := by
+    have hmem : v2 ∈ ([u0, u1, u2].toFinset : Set V3) := by
       have := hsub_tr 2 hk2; rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2,
         (TRUNCATE_SIMPLEX_EXPLICIT_2 v0 v1 v2 v3).2] at this
-      exact this (by simp [setOfList])
-    simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hmem
+      exact this (by simp)
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h | h | h
     · exact absurd (hd0.symm.trans h.symm) hv02
     · exact absurd (hd1.symm.trans h.symm) hv12
     · exact h.symm
   have hu3 : 3 ≤ k → u3 = v3 := fun hk3 => by
     have hd1 := hu1 (by omega); have hd2 := hu2 (by omega)
-    have hmem : v3 ∈ setOfList [u0, u1, u2, u3] := by
+    have hmem : v3 ∈ ([u0, u1, u2, u3].toFinset : Set V3) := by
       have := hsub_tr 3 hk3; rw [TRUNCATE_SIMPLEX_EXPLICIT_3, TRUNCATE_SIMPLEX_EXPLICIT_3] at this
-      exact this (by simp [setOfList])
-    simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hmem
+      exact this (by simp)
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h | h | h | h
     · exact absurd (hd0.symm.trans h.symm) hv03
     · exact absurd (hd1.symm.trans h.symm) hv13

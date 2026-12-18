@@ -268,22 +268,17 @@ theorem CLOSED_ROGERS (V : Set V3) (ul : List V3)
     IsClosed (rogers V ul) :=
   ((p12_rogers_finite V ul).isCompact_convexHull ℝ).isClosed
 
-/-- The point-set of a list is finite. -/
-theorem p12_setOfList_finite (l : List V3) : (setOfList l).Finite := by
-  rw [show setOfList l = (l.toFinset : Set V3) by ext a; simp [setOfList]]
-  exact l.toFinset.finite_toSet
-
 /-- HOL `CLOSED_SET_OF_LIST_KY_LEMMA_1` (marchal2.hl:376). -/
 theorem CLOSED_SET_OF_LIST_KY_LEMMA_1 (V : Set V3) (ul : List V3)
     (_hs : saturated V) (_hp : Packing V) (_hb : barV V 3 ul) :
-    IsClosed (convexHull ℝ (setOfList (truncateSimplex 2 ul) ∪ {mxi V ul})) :=
-  (((p12_setOfList_finite _).union (Set.finite_singleton _)).isCompact_convexHull ℝ).isClosed
+    IsClosed (convexHull ℝ (((truncateSimplex 2 ul).toFinset : Set V3) ∪ {mxi V ul})) :=
+  (((truncateSimplex 2 ul).toFinset.finite_toSet.union (Set.finite_singleton _)).isCompact_convexHull ℝ).isClosed
 
 /-- HOL `CLOSED_SET_OF_LIST_KY_LEMMA_2` (marchal2.hl:396). -/
 theorem CLOSED_SET_OF_LIST_KY_LEMMA_2 (V : Set V3) (ul : List V3)
     (_hs : saturated V) (_hp : Packing V) (_hb : barV V 3 ul) :
-    IsClosed (convexHull ℝ (setOfList ul)) :=
-  ((p12_setOfList_finite ul).isCompact_convexHull ℝ).isClosed
+    IsClosed (convexHull ℝ (ul.toFinset : Set V3)) :=
+  (ul.toFinset.finite_toSet.isCompact_convexHull ℝ).isClosed
 
 /-- HOL `CLOSED_RCONE_GE` (marchal2.hl:413). -/
 theorem CLOSED_RCONE_GE (v0 v1 : V3) (a : ℝ) (_ha : 0 < a) : IsClosed (rconeGe v0 v1 a) := by
@@ -314,11 +309,11 @@ theorem BARV_IMP_HL_1_POS_LT (V : Set V3) (ul : List V3)
   have hne : u0 ≠ u1 := by
     have haff := MHFTTZN1 V [u0, u1] 1 _hp hbar1
     intro he
-    rw [he, show setOfList [u1, u1] = ({u1} : Set V3) by ext x; simp [setOfList],
+    rw [he, show ([u1, u1].toFinset : Set V3) = ({u1} : Set V3) by simp,
       affDim_singleton] at haff
     omega
   rw [(TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2, HL_EQ_DIST0 V 1 [u0, u1] _hp hbar1,
-    show setOfList [u0, u1] = {u0, u1} by ext x; simp [setOfList], CIRCUMCENTER_2]
+    show ([u0, u1].toFinset : Set V3) = {u0, u1} by simp, CIRCUMCENTER_2]
   change 0 < dist (midpoint ℝ u0 u1) u0
   rw [dist_midpoint_left, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
   exact mul_pos (by norm_num) (dist_pos.mpr hne)
@@ -513,7 +508,7 @@ theorem p12_barV_head_tail_ne {V : Set V3} {u0 u1 u2 u3 : V3}
     (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2 ▸ TRUNCATE_SIMPLEX_BARV V 1 3 _ hb (by norm_num)
   have haff := MHFTTZN1 V [u0, u1] 1 hp hbar1
   intro he
-  rw [he, show setOfList [u1, u1] = ({u1} : Set V3) by ext x; simp [setOfList],
+  rw [he, show ([u1, u1].toFinset : Set V3) = ({u1} : Set V3) by simp,
     affDim_singleton] at haff
   omega
 

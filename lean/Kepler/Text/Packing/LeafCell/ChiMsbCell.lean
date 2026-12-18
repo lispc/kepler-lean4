@@ -114,7 +114,7 @@ private theorem pa18_initSublist_three {a b c : V3} {zl : List V3}
   · rcases hyl with ⟨rfl, rfl, rfl, _⟩; exact Or.inl rfl
 
 theorem pa18_voronoiNondg_congr {V : Set V3} {a b : List V3}
-    (hset : setOfList a = setOfList b) (hlen : a.length = b.length) :
+    (hset : (a.toFinset : Set V3) = (b.toFinset : Set V3)) (hlen : a.length = b.length) :
     voronoiNondg V a ↔ voronoiNondg V b := by
   simp only [voronoiNondg, voronoiList, hset, hlen]
 
@@ -123,15 +123,17 @@ theorem ZASUVOR {V : Set V3} {u0 u1 u2 : V3} (hp : Packing V) (hs : saturated V)
     leaf V [u1, u0, u2] ∧ stem [u0, u1, u2] = stem [u1, u0, u2] := by
   have _ := hs
   obtain ⟨hbar, hhl⟩ := hl'
-  have hset : setOfList [u1, u0, u2] = setOfList [u0, u1, u2] := by ext x; simp [setOfList]; tauto
-  have hsetp : setOfList [u1, u0] = setOfList [u0, u1] := by ext x; simp [setOfList]; tauto
+  have hset : ([u1, u0, u2].toFinset : Set V3) = ([u0, u1, u2].toFinset : Set V3) := by
+    ext x; simp; tauto
+  have hsetp : ([u1, u0].toFinset : Set V3) = ([u0, u1].toFinset : Set V3) := by
+    ext x; simp; tauto
   have hfull : voronoiNondg V [u0, u1, u2] := hbar.2 _ ⟨⟨[], by simp⟩, by simp⟩
   have hbar' : barV V 2 [u1, u0, u2] := ⟨rfl, fun vl ⟨hini, hpos⟩ => by
     rcases pa18_initSublist_three hini hpos with rfl | rfl | rfl
     · exact (pa18_voronoiNondg_congr hset rfl).mpr hfull
     · exact (pa18_voronoiNondg_congr hsetp rfl).mpr (hbar.2 [u0, u1] ⟨⟨[u2], rfl⟩, by simp⟩)
     · refine ⟨by norm_num, fun x hx => ?_, ?_⟩
-      · rcases List.mem_cons.mp hx with rfl | hx'; · exact hfull.2.1 (by simp [setOfList])
+      · rcases List.mem_cons.mp hx with rfl | hx'; · exact hfull.2.1 (by simp)
         · exact absurd hx' (by simp)
       · show affDim (voronoiList V [u1]) + ((1 : ℕ) : ℤ) = 4
         rw [VORONOI_LIST_SING V u1, AFF_DIM_VORONOI_CLOSED V u1 hp]; norm_num⟩
@@ -143,7 +145,7 @@ theorem ZASUVOR {V : Set V3} {u0 u1 u2 : V3} (hp : Packing V) (hs : saturated V)
 
 theorem truncate_set_of_list {vl : List V3} {k : ℕ}
     (hk : 0 < k) (hlen : vl.length = k + 1) :
-    setOfList vl ⊆ setOfList (truncateSimplex (k - 1) vl) ∪ {vl.getD k 0} := by
+    (vl.toFinset : Set V3) ⊆ ((truncateSimplex (k - 1) vl).toFinset : Set V3) ∪ {vl.getD k 0} := by
   have hspec : (truncateSimplex (k - 1) vl).length = (k - 1) + 1 ∧
       initialSublist (truncateSimplex (k - 1) vl) vl :=
     Classical.epsilon_spec (p := fun xl : List V3 => xl.length = (k - 1) + 1 ∧ initialSublist xl vl)
@@ -158,8 +160,8 @@ theorem truncate_set_of_list {vl : List V3} {k : ℕ}
     rw [hyl, List.getD_append_right _ _ _ _ htrlen.le, htrlen]; simp
   intro x hx
   rw [hyl] at hx
-  rcases List.mem_append.mp hx with hx' | hx'
-  · exact Or.inl hx'
+  rcases List.mem_append.mp (List.mem_toFinset.mp hx) with hx' | hx'
+  · exact Or.inl (Finset.mem_coe.mpr (List.mem_toFinset.mpr hx'))
   · rw [hyk]; exact Or.inr (by simpa using hx')
 
 theorem list3_eq (ul : List V3) (h : ul.length = 3) :
@@ -208,7 +210,7 @@ private theorem pa18_dist_lt_half_plane (x a b : V3) :
 theorem FUZBZGI_0 {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
     (hp : Packing V) (hs : saturated V) (hl' : leaf V ul)
     (hv : voronoiList V ul = convexHull ℝ ({p1, p2} : Set V3)) (hne : p1 ≠ p2)
-    (hc : circumcenter (setOfList ul) = t1 • p1 + t2 • p2) (hts : t1 + t2 = 1)
+    (hc : circumcenter (ul.toFinset : Set V3) = t1 • p1 + t2 • p2) (hts : t1 + t2 = 1)
     (hfac : ∀ f, FacetOf f (voronoiList V ul) → f = {p1} ∨ f = {p2}) :
     0 < t2 := by
   have _ := hfac
@@ -217,23 +219,23 @@ theorem FUZBZGI_0 {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
     rw [hv, convexHull_pair]; exact FACET_OF_SEGMENT p1 p2 hne
   obtain ⟨vl, hbar3, htr, hom⟩ := NWVRFMF (V := V) (ul := ul) (p := p1) hp hs hl' hfac1
   have hvl4 : vl.length = 4 := hbar3.1
-  have hsub : setOfList ul ⊆ setOfList vl := htr ▸ SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET vl 2 (by omega)
-  have hhdvmem : hdV vl ∈ setOfList vl := HD_IN_SET_OF_LIST vl (by omega)
-  have helV3mem : elV vl 3 ∈ setOfList vl := by
+  have hsub : (ul.toFinset : Set V3) ⊆ (vl.toFinset : Set V3) :=
+    htr ▸ SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET vl 2 (by omega)
+  have hhdvmem : hdV vl ∈ (vl.toFinset : Set V3) := HD_IN_SET_OF_LIST vl (by omega)
+  have helV3mem : elV vl 3 ∈ (vl.toFinset : Set V3) := by
     have h3lt : 3 < vl.length := by omega
-    show elV vl 3 ∈ vl
     rw [show elV vl 3 = vl[3]'h3lt from List.getD_eq_getElem (l := vl) (0 : V3) h3lt]
-    exact List.getElem_mem h3lt
+    exact Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.getElem_mem h3lt))
   have helV3V : elV vl 3 ∈ V := BARV_SUBSET V 3 vl hbar3 helV3mem
-  have helV3notin : elV vl 3 ∉ setOfList ul := fun hmem => by
-    have hsub' : setOfList vl ⊆ setOfList ul := fun x hx => by
+  have helV3notin : elV vl 3 ∉ (ul.toFinset : Set V3) := fun hmem => by
+    have hsub' : (vl.toFinset : Set V3) ⊆ (ul.toFinset : Set V3) := fun x hx => by
       rcases truncate_set_of_list (k := 3) (by omega) hvl4 hx with h | h
       · exact htr ▸ h
       · rw [Set.mem_singleton_iff.mp h]; exact hmem
     have h1 := MHFTTZN1 V vl 3 hp hbar3
     have h2 := MHFTTZN1 V ul 2 hp hbar
     rw [Set.Subset.antisymm hsub' hsub] at h1; omega
-  have hcirc : circumcenter (setOfList vl) = p1 := by
+  have hcirc : circumcenter (vl.toFinset : Set V3) = p1 := by
     obtain ⟨a, hcell, hca, -⟩ := VORONOI_LIST_3_SINGLETON_EXPLICIT V vl hp hs hbar3
     have hmem : omegaList V vl ∈ voronoiList V vl := by
       have h0 := OMEGA_LIST_N_IN_VORONOI_LIST V vl 3 3 hbar3 le_rfl
@@ -253,22 +255,22 @@ theorem FUZBZGI_0 {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
       (hv ▸ subset_convexHull ℝ _ (by simp))
   have hd2 : 0 ≤ (hdV ul - elV vl 3) ⬝ᵥ (2 • p2 - (hdV ul + elV vl 3)) :=
     (DIST_LE_HALF_PLANE p2 (hdV ul) (elV vl 3)).mp (hp2closed (elV vl 3) helV3V)
-  have hhdu : hdV ul ∈ setOfList ul := HD_IN_SET_OF_LIST ul (by rw [hbar.1]; omega)
-  have hXY := XYOFCGX V (setOfList ul) (circumcenter (setOfList ul)) hp
+  have hhdu : hdV ul ∈ (ul.toFinset : Set V3) := HD_IN_SET_OF_LIST ul (by rw [hbar.1]; omega)
+  have hXY := XYOFCGX V (ul.toFinset : Set V3) (circumcenter (ul.toFinset : Set V3)) hp
     (BARV_SUBSET V 2 ul hbar) (BARV_AFFINE_INDEPENDENT V ul 2 hp hbar) rfl hl'.2
     (hdV ul) (elV vl 3) hhdu ⟨helV3V, helV3notin⟩
-  have hposdot := (pa18_dist_lt_half_plane (circumcenter (setOfList ul)) (hdV ul) (elV vl 3)).mp
+  have hposdot := (pa18_dist_lt_half_plane (circumcenter (ul.toFinset : Set V3)) (hdV ul) (elV vl 3)).mp
     (by rwa [dist_comm _ (hdV ul), dist_comm _ (elV vl 3)])
-  have hvec : 2 • circumcenter (setOfList ul) - (hdV ul + elV vl 3)
+  have hvec : 2 • circumcenter (ul.toFinset : Set V3) - (hdV ul + elV vl 3)
       = t1 • (2 • p1 - (hdV ul + elV vl 3)) + t2 • (2 • p2 - (hdV ul + elV vl 3)) := by
     rw [hc]
     conv_lhs => rw [show hdV ul + elV vl 3 = (t1 + t2) • (hdV ul + elV vl 3) by rw [hts, one_smul]]
     simp only [smul_add, add_smul, smul_sub, smul_comm (2 : ℕ)]; abel
-  have hvecPi : 2 • (circumcenter (setOfList ul)).ofLp - ((hdV ul).ofLp + (elV vl 3).ofLp)
+  have hvecPi : 2 • (circumcenter (ul.toFinset : Set V3)).ofLp - ((hdV ul).ofLp + (elV vl 3).ofLp)
       = t1 • (2 • p1.ofLp - ((hdV ul).ofLp + (elV vl 3).ofLp))
         + t2 • (2 • p2.ofLp - ((hdV ul).ofLp + (elV vl 3).ofLp)) := by
     simpa using congrArg (fun z : V3 => (z : Fin 3 → ℝ)) hvec
-  have hdot : (hdV ul - elV vl 3) ⬝ᵥ (2 • circumcenter (setOfList ul) - (hdV ul + elV vl 3))
+  have hdot : (hdV ul - elV vl 3) ⬝ᵥ (2 • circumcenter (ul.toFinset : Set V3) - (hdV ul + elV vl 3))
       = t1 * ((hdV ul - elV vl 3) ⬝ᵥ (2 • p1 - (hdV ul + elV vl 3)))
         + t2 * ((hdV ul - elV vl 3) ⬝ᵥ (2 • p2 - (hdV ul + elV vl 3))) := by
     rw [hvecPi, dotProduct_add, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
@@ -278,14 +280,14 @@ theorem FUZBZGI_0 {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
 theorem FUZBZGI_1 {V : Set V3} {ul : List V3} (hp : Packing V)
     (hs : saturated V) (hl' : leaf V ul) :
     ∃ p1 p2 : V3, ∃ t1 t2 : ℝ, voronoiList V ul = convexHull ℝ ({p1, p2} : Set V3) ∧
-      p1 ≠ p2 ∧ circumcenter (setOfList ul) = t1 • p1 + t2 • p2 ∧ t1 + t2 = 1 ∧
+      p1 ≠ p2 ∧ circumcenter (ul.toFinset : Set V3) = t1 • p1 + t2 • p2 ∧ t1 + t2 = 1 ∧
       0 < t1 ∧ 0 < t2 := by
   obtain ⟨p1, p2, hv, hne, hfac⟩ := YBZFUPO hp hs hl'
-  have hspan : circumcenter (setOfList ul) ∈ (affineSpan ℝ (voronoiList V ul) : Set V3) :=
+  have hspan : circumcenter (ul.toFinset : Set V3) ∈ (affineSpan ℝ (voronoiList V ul) : Set V3) :=
     (MHFTTZN3 V ul 2 hp hl'.1 ▸ Set.mem_singleton _).1
   rw [hv, affineSpan_convexHull] at hspan
   obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hspan
-  have hcc : circumcenter (setOfList ul) = (1 - r) • p1 + r • p2 := by
+  have hcc : circumcenter (ul.toFinset : Set V3) = (1 - r) • p1 + r • p2 := by
     rw [← hr, AffineMap.lineMap_apply_module]
   have hpos2 : 0 < r := FUZBZGI_0 hp hs hl' hv hne hcc (by ring) hfac
   have hpos1 : 0 < 1 - r := FUZBZGI_0 hp hs hl' (hv.trans (congrArg _ (Set.pair_comm p1 p2)))
@@ -359,9 +361,9 @@ theorem CHI_MSB_CONVEX (ul : List V3) : Convex ℝ {p | 0 ≤ chiMsb ul p} := by
   exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
 
 theorem AFFINE_IMP_CHI_MSB_0 (ul : List V3) (p : V3) (hlen : ul.length = 3)
-    (hp : p ∈ affineSpan ℝ (setOfList ul)) : chiMsb ul p = 0 := by
+    (hp : p ∈ affineSpan ℝ (ul.toFinset : Set V3)) : chiMsb ul p = 0 := by
   obtain ⟨a, b, c, rfl⟩ : ∃ a b c, ul = [a, b, c] := ⟨_, _, _, list3_eq ul hlen⟩
-  have hset : setOfList [a, b, c] = ({a, b, c} : Set V3) := by ext t; simp [setOfList]
+  have hset : ([a, b, c].toFinset : Set V3) = ({a, b, c} : Set V3) := by ext t; simp
   rw [hset] at hp
   have hdir : (p -ᵥ a : V3) ∈ vectorSpan ℝ ({a, b, c} : Set V3) := by
     have h := AffineSubspace.vsub_mem_direction hp (mem_affineSpan ℝ (Set.mem_insert a ({b, c} : Set V3)))
@@ -445,20 +447,20 @@ theorem CHI_MSB_COPLANAR (a b c d : V3) :
 theorem JDHAWAY_0 {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
     (hp : Packing V) (hs : saturated V) (hl' : leaf V ul)
     (hv : voronoiList V ul = convexHull ℝ ({p1, p2} : Set V3)) (hne : p1 ≠ p2)
-    (hc : circumcenter (setOfList ul) = t1 • p1 + t2 • p2) (hts : t1 + t2 = 1)
+    (hc : circumcenter (ul.toFinset : Set V3) = t1 • p1 + t2 • p2) (hts : t1 + t2 = 1)
     (hpos : 0 < t1 ∧ 0 < t2) : chiMsb ul p1 ≠ 0 := by
   have _ := hs
   intro hchi
   obtain ⟨a, b, c, rfl⟩ : ∃ a b c, ul = [a, b, c] := ⟨_, _, _, list3_eq ul hl'.1.1⟩
-  have hcop : Coplanar (insert p1 (setOfList [a, b, c])) := by
-    have hins : insert p1 (setOfList [a, b, c]) =
+  have hcop : Coplanar (insert p1 ([a, b, c].toFinset : Set V3)) := by
+    have hins : insert p1 ([a, b, c].toFinset : Set V3) =
         ({[a, b, c].getD 0 0, [a, b, c].getD 1 0, [a, b, c].getD 2 0, p1} : Set V3) := by
-      ext t; simp [setOfList]; tauto
+      ext t; simp; tauto
     exact hins ▸ CHI_MSB_IMP_COPLANAR [a, b, c] p1 hchi
   have haff := COPLANAR_INSERT p1 (MHFTTZN1 V [a, b, c] 2 hp hl'.1) hcop
   have hv2 : p1 ∈ (affineSpan ℝ (voronoiList V [a, b, c]) : Set V3) := by
     rw [hv, affineSpan_convexHull]; exact mem_affineSpan ℝ (by simp)
-  have hp1c : p1 = circumcenter (setOfList [a, b, c]) :=
+  have hp1c : p1 = circumcenter ([a, b, c].toFinset : Set V3) :=
     Set.mem_singleton_iff.mp (MHFTTZN3 V [a, b, c] 2 hp hl'.1 ▸ ⟨hv2, haff⟩)
   have hz2 : t2 • p1 = t2 • p2 := by
     have h1 : t1 • p1 + t2 • p1 = t1 • p1 + t2 • p2 := by
@@ -468,14 +470,14 @@ theorem JDHAWAY_0 {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
 
 theorem JDHAWAY_1 {V : Set V3} {ul : List V3} (hp : Packing V)
     (hs : saturated V) (hl' : leaf V ul) :
-    chiMsb ul (circumcenter (setOfList ul)) = 0 := by
+    chiMsb ul (circumcenter (ul.toFinset : Set V3)) = 0 := by
   have _ := hs
   exact AFFINE_IMP_CHI_MSB_0 ul _ hl'.1.1 (BARV_CIRCUMCENTER_EXISTS V ul 2 hp hl'.1)
 
 theorem JDWAWAY {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
     (hp : Packing V) (hs : saturated V) (hl' : leaf V ul)
     (hv : voronoiList V ul = convexHull ℝ ({p1, p2} : Set V3)) (hne : p1 ≠ p2)
-    (hc : circumcenter (setOfList ul) = t1 • p1 + t2 • p2) (hts : t1 + t2 = 1)
+    (hc : circumcenter (ul.toFinset : Set V3) = t1 • p1 + t2 • p2) (hts : t1 + t2 = 1)
     (hpos : 0 < t1 ∧ 0 < t2) :
     chiMsb ul p1 ≠ 0 ∧ chiMsb ul p2 ≠ 0 ∧ (chiMsb ul p1 < 0 ↔ 0 < chiMsb ul p2) := by
   have h1 := JDHAWAY_0 hp hs hl' hv hne hc hts hpos
@@ -489,7 +491,7 @@ theorem JDWAWAY {V : Set V3} {ul : List V3} {p1 p2 : V3} {t1 t2 : ℝ}
 
 theorem CC_CELL4 {V : Set V3} {ul : List V3} (hp : Packing V)
     (hs : saturated V) (hl' : leaf V ul) (h4 : ccKe V ul = 4) :
-    ccCell V ul = convexHull ℝ (setOfList (ccUh V ul)) := by
+    ccCell V ul = convexHull ℝ ((ccUh V ul).toFinset : Set V3) := by
   have _ := hp; have _ := hs; have _ := hl'
   unfold ccCell ccKe at *
   rw [h4]
@@ -516,7 +518,7 @@ theorem BARV3_TRUNC2 {V : Set V3} {ul : List V3} (hb : barV V 3 ul) :
 
 theorem CC_CELL3 {V : Set V3} {ul : List V3} (hp : Packing V)
     (hs : saturated V) (hl' : leaf V ul) (h3 : ccKe V ul = 3) :
-    ccCell V ul = convexHull ℝ (setOfList (truncateSimplex 2 (ccUh V ul)) ∪
+    ccCell V ul = convexHull ℝ (((truncateSimplex 2 (ccUh V ul)).toFinset : Set V3) ∪
       {mxi V (ccUh V ul)}) := by
   have hbar := pa18_ccUh_spec hp hs hl'
   unfold ccCell ccKe at *
@@ -536,9 +538,9 @@ theorem LIST_OF_CC_UH {V : Set V3} {ul : List V3} (hs : saturated V)
 
 theorem SET_OF_LIST_CC_UH {V : Set V3} {ul : List V3} (hs : saturated V)
     (hp : Packing V) (hl' : leaf V ul) :
-    setOfList (ccUh V ul) = {(ccUh V ul).getD 0 0, (ccUh V ul).getD 1 0,
+    ((ccUh V ul).toFinset : Set V3) = {(ccUh V ul).getD 0 0, (ccUh V ul).getD 1 0,
       (ccUh V ul).getD 2 0, (ccUh V ul).getD 3 0} := by
-  rw [LIST_OF_CC_UH hs hp hl']; ext t; simp [setOfList]
+  rw [LIST_OF_CC_UH hs hp hl']; ext t; simp
 
 theorem CC_CELL34 {V : Set V3} {ul : List V3} {pp : V3} (hp : Packing V)
     (hs : saturated V) (hl' : leaf V ul)
@@ -549,7 +551,7 @@ theorem CC_CELL34 {V : Set V3} {ul : List V3} {pp : V3} (hp : Packing V)
   by_cases h3 : ccKe V ul = 3
   · simp only [h3, ↓reduceIte] at hpp
     rw [CC_CELL3 hp hs hl' h3, hpp, BARV3_TRUNC2 hbar.1]
-    congr 1; ext t; simp [setOfList]; tauto
+    congr 1; ext t; simp; tauto
   · have h4 : ccKe V ul = 4 := (CC_KE_34 V ul).resolve_left h3
     simp only [h3, ↓reduceIte] at hpp
     rw [CC_CELL4 hp hs hl' h4, SET_OF_LIST_CC_UH hs hp hl', hpp]

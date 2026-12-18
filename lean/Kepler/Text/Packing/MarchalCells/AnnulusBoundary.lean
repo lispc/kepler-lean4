@@ -111,9 +111,6 @@ theorem p15_arcV_sym (u v w : V3) : arcV u v w = arcV u w v := by
 theorem p15_dihV_range (x y z t : V3) : 0 ≤ dihV x y z t ∧ dihV x y z t ≤ Real.pi :=
   ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
 
-theorem p15_setOfList_finite {α : Type*} (ul : List α) : (setOfList ul).Finite :=
-  ul.toFinset.finite_toSet.subset fun _ hx => List.mem_toFinset.mpr hx
-
 theorem p15_card_image {α β : Type*} (F : α → β) (S : Set α)
     (hInj : Set.InjOn F S) : Nat.card ↥(F '' S) = Nat.card ↥S :=
   Nat.card_congr (Equiv.Set.imageOfInjOn F S hInj).symm
@@ -150,11 +147,11 @@ theorem ROGERS_SUBSET_VORONOI_CLOSED (V : Set V3) (ul : List V3) (hs : saturated
   · exact p15_omega_mem_voronoi_hd V ul hb (by omega)
 
 theorem p15_barV3ImpFinite2 {V : Set V3} {ul : List V3} {v : V3}
-    (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hv : v ∈ setOfList ul) :
-    setOfList ul ⊆ Metric.ball v 4 := by
+    (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hv : v ∈ (ul.toFinset : Set V3)) :
+    (ul.toFinset : Set V3) ⊆ Metric.ball v 4 := by
   obtain ⟨a, ha1, -, -⟩ := VORONOI_LIST_3_SINGLETON_EXPLICIT V ul hp hs hb
   have hamem : a ∈ voronoiList V ul := ha1 ▸ Set.mem_singleton a
-  have key : ∀ s ∈ setOfList ul, dist a s < 2 := fun s hsmem => by
+  have key : ∀ s ∈ (ul.toFinset : Set V3), dist a s < 2 := fun s hsmem => by
     obtain ⟨y, hyV, hyd⟩ := hs a
     exact lt_of_le_of_lt ((Set.mem_sInter.mp hamem _ ⟨s, hsmem, rfl⟩) y hyV) hyd
   intro s hsmem
@@ -198,8 +195,8 @@ theorem HD_IN_MCELL (V : Set V3) (ul : List V3) (i : ℕ) (X : Set V3)
 theorem FINITE_MCELL_SET_lemma1 (V : Set V3) (ul : List V3) (i : ℕ) (r : ℝ) (X : Set V3)
     (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hX : X = mcell i V ul)
     (hball : X ⊆ Metric.ball 0 r) (hne : X ≠ ∅) :
-    ∀ u ∈ setOfList ul, u ∈ Metric.ball 0 (r + 6) := by
-  have hsub : setOfList ul ⊆ Metric.ball (hdV ul) 4 :=
+    ∀ u ∈ (ul.toFinset : Set V3), u ∈ Metric.ball 0 (r + 6) := by
+  have hsub : (ul.toFinset : Set V3) ⊆ Metric.ball (hdV ul) 4 :=
     p15_barV3ImpFinite2 hp hs hb (HD_IN_SET_OF_LIST ul (by rw [hb.1]; omega))
   have hhd0 : dist (hdV ul) 0 < r + 2 := by
     rcases Nat.eq_zero_or_pos i with rfl | hpos
@@ -234,10 +231,10 @@ theorem FINITE_MCELL_SET_LEMMA : FINITE_MCELL_SET_LEMMA_concl := by
   · exact Or.inl hne
   · refine Or.inr ⟨(min i 4, ul), ⟨min_le_right i 4, ?_⟩, ?_⟩
     · obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hbul
-      have hm : ∀ u ∈ setOfList [u0, u1, u2, u3], u ∈ B := fun u hu =>
+      have hm : ∀ u ∈ ([u0, u1, u2, u3].toFinset : Set V3), u ∈ B := fun u hu =>
         ⟨BARV_SUBSET V 3 _ hbul hu, FINITE_MCELL_SET_lemma1 V _ i r X hp hs hbul hXmul hballX hne u hu⟩
-      exact ⟨(u0, u1, u2, u3), ⟨hm u0 (by simp [setOfList]), hm u1 (by simp [setOfList]),
-        hm u2 (by simp [setOfList]), hm u3 (by simp [setOfList])⟩, rfl⟩
+      exact ⟨(u0, u1, u2, u3), ⟨hm u0 (by simp), hm u1 (by simp),
+        hm u2 (by simp), hm u3 (by simp)⟩, rfl⟩
     · rcases le_or_gt i 4 with hle | hgt
       · rw [min_eq_left hle, hXmul]
       · rw [min_eq_right hgt.le, hXmul]
@@ -426,14 +423,14 @@ theorem PACKING_BALL_BOUNDARY (V : Set V3) (p : V3) (k1 k2 : ℝ) (hp : Packing 
 /-! ## Radius-4 enclosure of Marchal cells (`MCELL_SUBSET_BALL_4`) -/
 
 private theorem p15_hl_pair2 (u v : V3) : hl [u, v] = dist u v / 2 := by
-  have hset : setOfList [u, v] = ({u, v} : Set V3) := by ext x; simp [setOfList]
+  have hset : ([u, v].toFinset : Set V3) = ({u, v} : Set V3) := by ext x; simp
   have hcc : circumcenter ({u, v} : Set V3) = midpoint ℝ u v := CIRCUMCENTER_2 u v
   have key : radV ({u, v} : Set V3) = dist (circumcenter ({u, v} : Set V3)) u :=
     (Classical.epsilon_spec (p := fun c : ℝ => ∀ w ∈ ({u, v} : Set V3),
         c = dist (circumcenter ({u, v} : Set V3)) w)
       ⟨dist (midpoint ℝ u v) u, fun w hw => by
         rw [hcc]; rcases hw with rfl | rfl <;> simp⟩) u (Set.mem_insert u {v})
-  show radV (setOfList [u, v]) = dist u v / 2
+  show radV (([u, v].toFinset : Set V3)) = dist u v / 2
   rw [hset, key, hcc]; simp; ring
 
 theorem p15_omega_dist_hd (V : Set V3) (ul : List V3) (hp : Packing V)
@@ -452,7 +449,7 @@ theorem MCELL_SUBSET_BALL_4 (V : Set V3) (X : Set V3) (hp : Packing V) (hs : sat
   obtain ⟨i, ul, rfl, hb⟩ := hm
   obtain ⟨u0, u1, u2, u3, hul⟩ := BARV_3_EXPLICIT V ul hb
   refine ⟨hdV ul, ?_⟩
-  have hlist4 : setOfList ul ⊆ Metric.ball (hdV ul) 4 :=
+  have hlist4 : (ul.toFinset : Set V3) ⊆ Metric.ball (hdV ul) 4 :=
     p15_barV3ImpFinite2 hp hs hb (HD_IN_SET_OF_LIST ul (by rw [hb.1]; omega))
   have hrog : rogers V ul ⊆ Metric.ball (hdV ul) 4 := by
     rw [ROGERS_EXPLICIT V ul hs hp hb]

@@ -126,15 +126,11 @@ private theorem p20g_apex_dist3 (V X : Set V3) (a b c d : V3)
   obtain ⟨hlow, hhigh⟩ := p20g_mcell3_cond hXW hneX
   have hT2 := (TRUNCATE_SIMPLEX_EXPLICIT_2 a b c d).2
   have hT3 := TRUNCATE_SIMPLEX_EXPLICIT_3 a b c d
-  have hsubV : setOfList [a, b, c, d] ⊆ V := (hbarW.2 [a, b, c, d] ⟨⟨[], rfl⟩, by simp⟩).2.1
-  have hne_of_dim : ∀ {S : Set V3}, 0 ≤ affDim S → S.Nonempty := fun {S} h => by
-    by_contra hc
-    have he : S = ∅ := Set.eq_empty_iff_forall_notMem.2 fun x hx => hc ⟨x, hx⟩
-    rw [he, affDim_empty] at h; norm_num at h
-  have hK2ne : (voronoiList V [a, b, c]).Nonempty := hne_of_dim <| by
+  have hsubV : ([a, b, c, d].toFinset : Set V3) ⊆ V := (hbarW.2 [a, b, c, d] ⟨⟨[], rfl⟩, by simp⟩).2.1
+  have hK2ne : (voronoiList V [a, b, c]).Nonempty := affDim_nonneg_iff.1 <| by
     have h2 := (hbarW.2 [a, b, c] ⟨INITIAL_SUBLIST_APPEND [a, b, c] [d], by simp⟩).2.2
     simp only [List.length_cons, List.length_nil] at h2; omega
-  have hK3ne : (voronoiList V [a, b, c, d]).Nonempty := hne_of_dim <| by
+  have hK3ne : (voronoiList V [a, b, c, d]).Nonempty := affDim_nonneg_iff.1 <| by
     have h3 := (hbarW.2 [a, b, c, d] ⟨⟨[], rfl⟩, by simp⟩).2.2
     simp only [List.length_cons, List.length_nil] at h3; omega
   have hw2 : omegaListN V [a, b, c, d] 2 ∈ voronoiList V [a, b, c] :=
@@ -147,7 +143,7 @@ private theorem p20g_apex_dist3 (V X : Set V3) (a b c d : V3)
     refine Set.sInter_mono (fun K hK => ?_) h3
     obtain ⟨v, hv, rfl⟩ := hK
     refine ⟨v, ?_, rfl⟩
-    simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hv ⊢
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hv ⊢
     tauto
   obtain ⟨s, hseg, hdistS, hsmx⟩ :=
     MXI_EXPLICIT V [a, b, c, d] a b c d hs hp hbarW rfl hlow hhigh
@@ -162,15 +158,15 @@ private theorem p20g_apex_dist3 (V X : Set V3) (a b c d : V3)
   have heq_dist : ∀ x ∈ ({a, b, c} : Set V3), dist (mxi V [a, b, c, d]) x = Real.sqrt 2 := by
     intro x hx
     have hcA : mxi V [a, b, c, d] ∈ voronoiClosed V a :=
-      hmxi_mem _ ⟨a, by simp [setOfList], rfl⟩
-    have hx_list : x ∈ setOfList [a, b, c] := by
+      hmxi_mem _ ⟨a, by simp, rfl⟩
+    have hx_list : x ∈ ([a, b, c].toFinset : Set V3) := by
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-      rcases hx with rfl | rfl | rfl <;> simp [setOfList]
+      rcases hx with rfl | rfl | rfl <;> simp
     have hcX : mxi V [a, b, c, d] ∈ voronoiClosed V x := hmxi_mem _ ⟨x, hx_list, rfl⟩
     have hxV : x ∈ V := hsubV (by
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-      rcases hx with rfl | rfl | rfl <;> simp [setOfList])
-    have haV : a ∈ V := hsubV (by simp [setOfList])
+      rcases hx with rfl | rfl | rfl <;> simp)
+    have haV : a ∈ V := hsubV (by simp)
     rw [← hda]
     exact le_antisymm (hcX a haV) (hcA x hxV)
   exact ⟨hda, heq_dist b (by simp), heq_dist c (by simp)⟩
@@ -217,17 +213,17 @@ private theorem p20g_dihX_edge (V X : Set V3) (u0 u1 u2 : V3)
     exact ⟨v, w, rfl⟩
   have hq2 : (cellParamsD V X [a, b]).2 = [a, b, v, w] := by rw [hy, hyl]; rfl
   rw [hq2] at hbarQ hXQ
-  have hsetQ : setOfList [a, b, v] = ({a, b, c} : Set V3) := by
-    have h3 : V ∩ X = setOfList [a, b, v] := by
+  have hsetQ : ([a, b, v].toFinset : Set V3) = ({a, b, c} : Set V3) := by
+    have h3 : V ∩ X = ([a, b, v].toFinset : Set V3) := by
       rw [hXQ, ← (TRUNCATE_SIMPLEX_EXPLICIT_2 a b v w).2]
       exact LEPJBDJ V [a, b, v, w] 3 hs hp hbarQ (by omega) (by omega) (hXQ ▸ hXne)
-    have h2 : V ∩ X = setOfList [a, b, c] := by
+    have h2 : V ∩ X = ([a, b, c].toFinset : Set V3) := by
       rw [hW, ← (TRUNCATE_SIMPLEX_EXPLICIT_2 a b c d).2]
       exact LEPJBDJ V [a, b, c, d] 3 hs hp hbarW (by omega) (by omega) (hW ▸ hXne)
-    rw [← h3, h2]; ext z; simp [setOfList]
+    rw [← h3, h2]; ext z; simp
   have hdW := p20k_barV_distinct (x0 := a) (x1 := b) (x2 := v) (x3 := w) hbarQ
   have hvc : v = c := by
-    have hvin : v ∈ ({a, b, c} : Set V3) := hsetQ ▸ (by simp [setOfList] : v ∈ setOfList [a, b, v])
+    have hvin : v ∈ ({a, b, c} : Set V3) := hsetQ ▸ (by simp : v ∈ ([a, b, v].toFinset : Set V3))
     rcases hvin with h | h | h
     · exact absurd h.symm hdW.2.1
     · exact absurd h.symm hdW.2.2.2.1
@@ -240,7 +236,7 @@ private theorem p20g_dihX_edge (V X : Set V3) (u0 u1 u2 : V3)
       rw [hXQ]; change mcell3 V [a, b, v, w] = _
       unfold mcell3; split_ifs with h
       · rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 a b v w).2]
-        congr 1; ext z; simp [setOfList]; tauto
+        congr 1; ext z; simp; tauto
       · exact absurd hcq h
     exact hn (p20g_hull4_coplanar_null hxhull hcop)
   have hnc2 : ¬ Collinear ℝ ({a, b, mxi V [a, b, v, w]} : Set V3) := fun hcol =>
@@ -331,7 +327,7 @@ theorem gammaX_gamma3f (V X : Set V3) (ul : List V3) (u0 u1 u2 u3 : V3)
     rw [hX]; change mcell3 V [u0, u1, u2, u3] = _
     unfold mcell3; split_ifs with h
     · rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2]
-      congr 1; ext z; simp only [setOfList, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil,
+      congr 1; ext z; simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil,
         Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff, or_false]; tauto
     · exact absurd hcq h
   have hnc : ¬ Coplanar ({u0, u1, u2, m} : Set V3) := fun hcop =>
@@ -340,7 +336,7 @@ theorem gammaX_gamma3f (V X : Set V3) (ul : List V3) (u0 u1 u2 u3 : V3)
     rw [HDTFNFZ (v := u0) hs hp hb hX hn, hX,
       LEPJBDJ V [u0, u1, u2, u3] 3 hs hp hb (by omega) (by omega) (hX ▸ hXne),
       (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2]
-    ext z; simp [setOfList]
+    ext z; simp
   have hcol3 : ¬ Collinear ℝ ({u0, u1, u2} : Set V3) := fun hcol =>
     hnc (p20k_cop_of_col hd.1 hcol (fun _ hz => hz))
   have hne_m : ∀ {x : V3}, dist x m = Real.sqrt 2 → x ≠ m := fun hdx h => by

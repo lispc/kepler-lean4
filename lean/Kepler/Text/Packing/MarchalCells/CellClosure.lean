@@ -106,7 +106,7 @@ theorem MXI_EXPLICIT (V : Set V3) (ul : List V3) (u0 u1 u2 u3 : V3)
   have hl2' : hl [u0, u1, u2] < Real.sqrt 2 := hTR2 ▸ h2
   have hlt2 : dist u0 (omegaListN V [u0, u1, u2, u3] 2) < Real.sqrt 2 := by
     rw [OMEGA_LIST_TRUNCATE_2 V u0 u1 u2 u3, XNHPWAB1 V [u0, u1, u2] 2 hp hbar2 hl2', dist_comm]
-    change dist (circumcenter (setOfList [u0, u1, u2])) (hdV [u0, u1, u2]) < Real.sqrt 2
+    change dist (circumcenter ([u0, u1, u2].toFinset : Set V3)) (hdV [u0, u1, u2]) < Real.sqrt 2
     rw [← HL_EQ_DIST0 V 2 [u0, u1, u2] hp hbar2]
     exact hl2'
   obtain ⟨a, ha1, -, ha3⟩ := VORONOI_LIST_3_SINGLETON_EXPLICIT V [u0, u1, u2, u3] hp hs hb
@@ -177,7 +177,7 @@ private theorem p12_mcell2_affGe_disjoint (V : Set V3) (ul : List V3)
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hb
   have hu0V : u0 ∈ V := BARV_IMP_u0_IN_V V [u0, u1, u2, u3] u0 u1 u2 u3 hs hp hb rfl
   have hu1V : u1 ∈ V :=
-    (hb.2 [u0, u1] ⟨⟨[u2, u3], rfl⟩, by norm_num⟩).2.1 (by simp [setOfList])
+    (hb.2 [u0, u1] ⟨⟨[u2, u3], rfl⟩, by norm_num⟩).2.1 (by simp)
   have hu01 : u0 ≠ u1 := p12_barV_head_tail_ne hp hb
   have hω_vor : ∀ {i : ℕ} {v : V3}, i = 2 ∨ i = 3 → v ∈ ({u0, u1} : Set V3) →
       omegaListN V [u0, u1, u2, u3] i ∈ voronoiClosed V v := by
@@ -186,9 +186,9 @@ private theorem p12_mcell2_affGe_disjoint (V : Set V3) (ul : List V3)
     refine Set.mem_sInter.mp hmem _ ⟨v, ?_, rfl⟩
     rcases hi with rfl | rfl
     · rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2]
-      rcases hv with rfl | rfl <;> simp [setOfList]
+      rcases hv with rfl | rfl <;> simp
     · rw [TRUNCATE_SIMPLEX_EXPLICIT_3 u0 u1 u2 u3]
-      rcases hv with rfl | rfl <;> simp [setOfList]
+      rcases hv with rfl | rfl <;> simp
   rw [Set.disjoint_left]
   intro a ha ha'
   simp only [hdV, Set.mem_insert_iff, Set.mem_singleton_iff, List.tail_cons, List.headD_cons] at ha ha'
@@ -245,12 +245,12 @@ theorem CLOSED_MCELL (V : Set V3) (ul : List V3)
     · show IsClosed (mcell3 V ul); rw [mcell3]
       split_ifs with hcond
       · exact (Set.Finite.isCompact_convexHull ℝ
-          ((p12_setOfList_finite (truncateSimplex 2 ul)).union (Set.finite_singleton _))).isClosed
+          (((truncateSimplex 2 ul).toFinset.finite_toSet).union (Set.finite_singleton _))).isClosed
       · exact isClosed_empty
   · rw [mcell]; simp only [show k ≠ 0 by omega, show k ≠ 1 by omega, show k ≠ 2 by omega,
       show k ≠ 3 by omega, ↓reduceIte, mcell4]
     split_ifs
-    · exact (Set.Finite.isCompact_convexHull ℝ (p12_setOfList_finite ul)).isClosed
+    · exact (Set.Finite.isCompact_convexHull ℝ ul.toFinset.finite_toSet).isClosed
     · exact isClosed_empty
 
 /-! ## `proj_point`, Projections, and Affine-Hull Lemmas -/

@@ -25,8 +25,8 @@ namespace Kepler.Assembly
 theorem localAnnulusInequalityScriptL (V : Set V3) :
     localAnnulusInequality V ↔ scriptL V ≤ 12 := by
   have hhl : ∀ v : V3, hl [0, v] = ‖v‖ / 2 := fun v => by
-    change radV (setOfList [0, v]) = ‖v‖ / 2
-    rw [show setOfList [0, v] = ({0, v} : Set V3) by ext x; simp [setOfList],
+    change radV (([0, v] : List V3).toFinset : Set V3) = ‖v‖ / 2
+    rw [show (([0, v] : List V3).toFinset : Set V3) = ({0, v} : Set V3) by ext x; simp,
       RADV2 0 v, dist_zero_left]; ring
   by_cases hV : V.Finite
   · simp only [localAnnulusInequality, setSum, scriptL, hV, ↓reduceDIte, hhl]

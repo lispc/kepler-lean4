@@ -88,7 +88,8 @@ private theorem initialSublist_truncate_truncate (ul : List V3) {i j : ℕ} (hij
 
 private theorem voronoiList_initialSublist_mono (V : Set V3) (t u : List V3)
     (h : initialSublist t u) : voronoiList V u ⊆ voronoiList V t :=
-  VORONOI_SET_SUBSET V (setOfList t) (setOfList u) (SET_OF_LIST_INITIAL_SUBLIST_SUBSET h)
+  VORONOI_SET_SUBSET V (t.toFinset : Set V3) (u.toFinset : Set V3)
+    (SET_OF_LIST_INITIAL_SUBLIST_SUBSET h)
 
 /-- Rogers.hl:1360 `OMEGA_LIST_N_IN_FACET`. -/
 theorem OMEGA_LIST_N_IN_FACET (V : Set V3) (ul : List V3) (k i : ℕ) (hP : Packing V)
@@ -116,7 +117,7 @@ theorem OMEGA_LIST_N_IN_VORONOI_LIST_GEN (V : Set V3) (ul : List V3) (k i j : �
 /-- Rogers.hl:1468 `TRUNCATE_SIMPLEX_SUBSET`. -/
 theorem TRUNCATE_SIMPLEX_SUBSET (ul : List V3) (i j : ℕ) (hji : j ≤ i)
     (hi : i + 1 ≤ ul.length) :
-    setOfList (truncateSimplex j ul) ⊆ setOfList (truncateSimplex i ul) :=
+    ((truncateSimplex j ul).toFinset : Set V3) ⊆ ((truncateSimplex i ul).toFinset : Set V3) :=
   SET_OF_LIST_INITIAL_SUBLIST_SUBSET (initialSublist_truncate_truncate ul hji hi)
 
 /-- Rogers.hl:1484 `OMEGA_LIST_N_EQ_GEN`. -/
@@ -129,7 +130,7 @@ theorem OMEGA_LIST_N_EQ_GEN (V : Set V3) (ul : List V3) (k i j : ℕ) (_hP : Pac
 
 /-- Rogers.hl:1551 `SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET`. -/
 theorem SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET (ul : List V3) (k : ℕ)
-    (h : k + 1 ≤ ul.length) : setOfList (truncateSimplex k ul) ⊆ setOfList ul :=
+    (h : k + 1 ≤ ul.length) : ((truncateSimplex k ul).toFinset : Set V3) ⊆ (ul.toFinset : Set V3) :=
   SET_OF_LIST_INITIAL_SUBLIST_SUBSET
     ((TRUNCATE_SIMPLEX_INITIAL_SUBLIST k (truncateSimplex k ul) ul).mp ⟨rfl, h⟩).1
 
@@ -165,10 +166,6 @@ private theorem p6b_affineSpan_subset {s t : Set V3} {p : V3} (hps : p ∈ s) (h
     (SetLike.mem_coe.mpr (mem_affineSpan ℝ hpt))
   rwa [vsub_vadd] at hv
 
-private theorem p6b_finrank_sup_le (M N : Submodule ℝ V3) :
-    Module.finrank ℝ ↥(M ⊔ N) ≤ Module.finrank ℝ ↥M + Module.finrank ℝ ↥N := by
-  have := Submodule.finrank_sup_add_finrank_inf_eq M N; omega
-
 private theorem p6b_span_two_of_finrank {W : Submodule ℝ V3}
     (hfr : Module.finrank ℝ ↥W ≤ 2) :
     ∃ d : Fin 2 → V3, W ≤ Submodule.span ℝ (Set.range d) := by
@@ -191,7 +188,7 @@ theorem AFF_DIM_LE_2_IMP_COPLANAR (s : Set V3) (h : affDim s ≤ 2) : Coplanar s
   classical
   rcases s.eq_empty_or_nonempty with rfl | ⟨p0, hp0s⟩
   · exact ⟨0, 0, 0, Set.empty_subset _⟩
-  · simp only [affDim, Set.Nonempty.ne_empty ⟨p0, hp0s⟩, ↓reduceIte] at h
+  · rw [affDim_of_nonempty ⟨p0, hp0s⟩] at h
     obtain ⟨d, hd⟩ := p6b_span_two_of_finrank (Int.ofNat_le.mp h)
     refine ⟨p0, p0 + d 0, p0 + d 1, p6b_affineSpan_subset hp0s (by simp) (hd.trans ?_)⟩
     rw [vectorSpan_eq_span_vsub_set_right ℝ (show p0 ∈ ({p0, p0 + d 0, p0 + d 1} : Set V3) by simp)]
@@ -227,78 +224,14 @@ theorem ROGERS_AFF_DIM_FULL (V : Set V3) (ul : List V3) (hbar : barV V 3 ul)
     have hF : Module.finrank ℝ (Submodule.span ℝ (↑(TT.image fun k => omegaListN V ul k -ᵥ u) : Set V3)) ≤
         (TT.image fun k => omegaListN V ul k -ᵥ u).card := finrank_span_finset_le_card _
     exact (Submodule.finrank_mono (hmono.trans h2)).trans (hF.trans (Finset.card_image_le.trans_eq hTTcard))
-  have hcne : convexHull ℝ S ≠ ∅ :=
-    Set.Nonempty.ne_empty ⟨u, subset_convexHull ℝ S ⟨i, hi4, rfl⟩⟩
   have hrogers : rogers V ul = convexHull ℝ S := by rw [rogers, h4len]
-  rw [hrogers, affDim] at hdim
-  simp only [hcne, ↓reduceIte] at hdim
+  rw [hrogers, affDim_of_nonempty ⟨u, subset_convexHull ℝ S ⟨i, hi4, rfl⟩⟩] at hdim
   omega
 
 /-- Rogers.hl:1657 `AFF_DIM_FINITE_UNION_LE`. -/
 theorem AFF_DIM_FINITE_UNION_LE (s t : Set V3) (hs : s.Finite) :
-    affDim (s ∪ t) ≤ (Nat.card s : ℤ) + affDim t := by
-  classical
-  rcases s.eq_empty_or_nonempty with rfl | ⟨y0, hy0s⟩
-  · rw [Set.empty_union]; exact le_add_of_nonneg_left (Nat.cast_nonneg _)
-  · have hsne : s ≠ ∅ := Set.Nonempty.ne_empty ⟨y0, hy0s⟩
-    let := hs.fintype
-    set A : Finset V3 := (hs.toFinset.erase y0).image (· -ᵥ y0)
-    have hcard : Nat.card s = hs.toFinset.card := by rw [Nat.card_eq_fintype_card, hs.card_toFinset]
-    have hAcard : (A.card : ℤ) ≤ (Nat.card s : ℤ) - 1 := by
-      have h1 : A.card ≤ (hs.toFinset.erase y0).card := Finset.card_image_le
-      have h2 := Finset.card_erase_add_one (hs.mem_toFinset.mpr hy0s)
-      omega
-    have hAdiff : ∀ x ∈ s, (x -ᵥ y0 : V3) ∈ Submodule.span ℝ (A : Set V3) := fun x hx => by
-      by_cases hxy : x = y0
-      · subst hxy; simp
-      · exact Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_image.2
-          ⟨x, Finset.mem_erase.2 ⟨hxy, hs.mem_toFinset.mpr hx⟩, rfl⟩))
-    rcases t.eq_empty_or_nonempty with rfl | ⟨x0, hx0⟩
-    · rw [Set.union_empty, affDim_empty, affDim]
-      simp only [hsne, ↓reduceIte]
-      rw [vectorSpan_eq_span_vsub_set_right ℝ hy0s]
-      have hsub : Submodule.span ℝ ((· -ᵥ y0) '' s) ≤ Submodule.span ℝ (A : Set V3) :=
-        Submodule.span_le.mpr fun _ ⟨x, hx, hEq⟩ => hEq ▸ hAdiff x hx
-      have hfr := (Submodule.finrank_mono hsub).trans (finrank_span_finset_le_card A)
-      omega
-    · have htne : t ≠ ∅ := Set.Nonempty.ne_empty ⟨x0, hx0⟩
-      set M : Submodule ℝ V3 :=
-        Submodule.span ℝ (A : Set V3) ⊔ vectorSpan ℝ t ⊔ Submodule.span ℝ ({x0 -ᵥ y0} : Set V3)
-      have hA_le : Submodule.span ℝ (A : Set V3) ≤ M := le_sup_left.trans le_sup_left
-      have hT_le : vectorSpan ℝ t ≤ M := le_sup_right.trans le_sup_left
-      have hD_le : Submodule.span ℝ ({x0 -ᵥ y0} : Set V3) ≤ M := le_sup_right
-      have hkey : vectorSpan ℝ (s ∪ t) ≤ M := by
-        rw [vectorSpan_def, Submodule.span_le]
-        rintro _ ⟨p, hp, q, hq, rfl⟩
-        dsimp only
-        have hxy : (x0 -ᵥ y0 : V3) ∈ M := hD_le (Submodule.subset_span rfl)
-        rcases hp with hp | hp <;> rcases hq with hq | hq
-        · rw [show (p -ᵥ q : V3) = (p -ᵥ y0) - (q -ᵥ y0) by simp [vsub_eq_sub]]
-          exact M.sub_mem (hA_le (hAdiff p hp)) (hA_le (hAdiff q hq))
-        · rw [show (p -ᵥ q : V3) = (p -ᵥ y0) - (x0 -ᵥ y0) - (q -ᵥ x0) by simp only [vsub_eq_sub]; abel]
-          exact M.sub_mem (M.sub_mem (hA_le (hAdiff p hp)) hxy)
-            (hT_le (vsub_mem_vectorSpan ℝ hq hx0))
-        · rw [show (p -ᵥ q : V3) = (p -ᵥ x0) + (x0 -ᵥ y0) - (q -ᵥ y0) by simp only [vsub_eq_sub]; abel]
-          exact M.sub_mem (M.add_mem (hT_le (vsub_mem_vectorSpan ℝ hp hx0)) hxy)
-            (hA_le (hAdiff q hq))
-        · exact hT_le (vsub_mem_vectorSpan ℝ hp hq)
-      have hfrD : Module.finrank ℝ (Submodule.span ℝ ({x0 -ᵥ y0} : Set V3)) ≤ 1 := by
-        by_cases h0 : (x0 -ᵥ y0 : V3) = 0
-        · rw [h0, Submodule.span_singleton_eq_bot.mpr rfl]; simp
-        · exact (finrank_span_singleton h0).le
-      have hfrM : Module.finrank ℝ M ≤ A.card + Module.finrank ℝ (vectorSpan ℝ t) + 1 := by
-        have e1 := p6b_finrank_sup_le (Submodule.span ℝ (A : Set V3) ⊔ vectorSpan ℝ t)
-          (Submodule.span ℝ ({x0 -ᵥ y0} : Set V3))
-        have e2 := p6b_finrank_sup_le (Submodule.span ℝ (A : Set V3)) (vectorSpan ℝ t)
-        have hAfr : Module.finrank ℝ (Submodule.span ℝ (A : Set V3)) ≤ A.card :=
-          finrank_span_finset_le_card A
-        show Module.finrank ℝ ↥(Submodule.span ℝ (A : Set V3) ⊔ vectorSpan ℝ t ⊔
-          Submodule.span ℝ ({x0 -ᵥ y0} : Set V3)) ≤ _
-        omega
-      have hunion : (s ∪ t) ≠ ∅ := Set.Nonempty.ne_empty ⟨y0, Set.mem_union_left _ hy0s⟩
-      simp only [affDim, hunion, htne, ↓reduceIte]
-      have hmono := (Submodule.finrank_mono hkey).trans hfrM
-      omega
+    affDim (s ∪ t) ≤ (Nat.card s : ℤ) + affDim t :=
+  affDim_union_le s t hs
 
 /-- Rogers.hl:1682 `DUUNHOR`. -/
 theorem DUUNHOR (V : Set V3) (ul vl : List V3) (hP : Packing V) (hs : saturated V)

@@ -186,18 +186,19 @@ theorem CARD_MCELL_CONTAINS_POINT_klemma :
     · rw [VX, ite_eq_left hnull] at hu0vx; exact hu0vx.elim
     by_cases hk0 : (cellParams V X).1 = 0
     · rw [VX, ite_eq_right hnull, ite_eq_left hk0] at hu0vx; exact hu0vx.elim
-    have hu0tr : u0 ∈ setOfList (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) := by
+    have hu0tr : u0 ∈ ((truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset : Set V3) := by
       rwa [VX, ite_eq_right hnull, ite_eq_right hk0] at hu0vx
     obtain ⟨⟨yl, hyl⟩, -⟩ := (TRUNCATE_SIMPLEX_INITIAL_SUBLIST ((cellParams V X).1 - 1)
       (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) (cellParams V X).2).1
       ⟨rfl, by have := hbarp.1; omega⟩
-    have hu0list : u0 ∈ setOfList (cellParams V X).2 := hyl ▸ List.mem_append_left _ hu0tr
+    have hu0list : u0 ∈ ((cellParams V X).2.toFinset : Set V3) :=
+      Finset.mem_coe.mpr (List.mem_toFinset.mpr (hyl ▸ List.mem_append_left _ (List.mem_toFinset.mp hu0tr)))
     obtain ⟨a, b, c, d, hulp⟩ := BARV_3_EXPLICIT V (cellParams V X).2 hbarp
-    have hpts : ∀ z ∈ setOfList (cellParams V X).2, z ∈ S := fun z hz =>
+    have hpts : ∀ z ∈ ((cellParams V X).2.toFinset : Set V3), z ∈ S := fun z hz =>
       ⟨BARV_SUBSET V 3 _ hbarp hz, p15_barV3ImpFinite2 hp hs hbarp hu0list hz⟩
     exact ⟨((cellParams V X).1, (cellParams V X).2),
-      ⟨hk4, a, hpts a (by simp [hulp, setOfList]), b, hpts b (by simp [hulp, setOfList]),
-            c, hpts c (by simp [hulp, setOfList]), d, hpts d (by simp [hulp, setOfList]), hulp⟩, hXp.symm⟩
+      ⟨hk4, a, hpts a (by simp [hulp]), b, hpts b (by simp [hulp]),
+            c, hpts c (by simp [hulp]), d, hpts d (by simp [hulp]), hulp⟩, hXp.symm⟩
   have hdomfin : ((Set.Iic (4 : ℕ)) ×ˢ L).Finite := (Set.finite_Iic 4).prod hLfin
   have hS125 : Nat.card S ≤ 125 := BOUNDS_V4_klemma u0 V hp
   have h1 : Nat.card {X : Set V3 | X ∈ mcellSet V ∧ u0 ∈ VX V X} ≤ Nat.card ↥((Set.Iic (4 : ℕ)) ×ˢ L) := by
@@ -237,7 +238,7 @@ private theorem finite_VX_raw (V X : Set V3) : (VX V X).Finite := by
   simp only [VX]; split_ifs
   · exact Set.finite_empty
   · exact Set.finite_empty
-  · exact p15_setOfList_finite _
+  · exact Finset.finite_toSet _
 
 private theorem finite_edgeX_raw (V X : Set V3) : (edgeX V X).Finite :=
   (((finite_VX_raw V X).prod (finite_VX_raw V X)).image fun p : V3 × V3 => ({p.1, p.2} : Set V3)).subset
@@ -263,9 +264,7 @@ theorem CARD_EDGEX_LE_16 (V : Set V3) (X : Set V3) (_hp : Packing V) (_hs : satu
         ⟨(cellParams V X).2.take ((cellParams V X).1 - 1 + 1),
           List.length_take_of_le (by rw [hbarq.1]; omega),
           ⟨(cellParams V X).2.drop _, (List.take_append_drop _ _).symm⟩⟩).1
-    have hfinL : (setOfList tl).Finite := Set.Finite.ofFinset tl.toFinset fun _ => by simp [setOfList]
-    have heqf : hfinL.toFinset = tl.toFinset := by ext; simp [setOfList]
-    rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hfinL, heqf]
+    rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
     exact (List.toFinset_card_le tl).trans (by omega)
   have hfin := finite_VX_raw V X
   have hsub : edgeX V X ⊆ (fun p : V3 × V3 => ({p.1, p.2} : Set V3)) '' (VX V X ×ˢ VX V X) :=

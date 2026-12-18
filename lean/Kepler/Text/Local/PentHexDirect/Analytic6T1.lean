@@ -36,9 +36,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ deltaXY)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1600000
-set_option linter.unusedSimpArgs false
 
 /-! ## 1. Ear Infeasibility Bound (`d ≤ 7/4 + 11/25 * (y1 + y2)`) & Bucket Specs -/
 
@@ -175,9 +172,9 @@ theorem ph_6T1_mid_delta_pos_of_le_173 {y0 y1 y2 d4 d5 d6 : ℝ}
     have ha0 : 0 < a := by linarith
     have hb0 : 0 < b := by linarith
     rw [abs_le, le_div_iff₀ (by positivity), div_le_iff₀ (by positivity)]
-    exact ⟨by nlinarith [show d * d ≤ (173 / 100 + (21 / 50) * (a + b)) ^ 2 by nlinarith,
-      show 0 ≤ (27 / 100 : ℝ) * (a - b) ^ 2 by positivity, show 4 ≤ a + b by linarith],
-      by nlinarith [show (301 / 100 : ℝ) ^ 2 ≤ d * d by nlinarith, show (a - b) ^ 2 ≤ (52 / 100 : ℝ) ^ 2 by nlinarith]⟩
+    exact ⟨by nlinarith only [hd.2, show d * d ≤ (173 / 100 + (21 / 50) * (a + b)) ^ 2 by nlinarith only [hd.1, hd.2, ha.1, hb.1],
+      show 0 ≤ (27 / 100 : ℝ) * (a - b) ^ 2 by positivity, show 4 ≤ a + b by linarith only [ha.1, hb.1]],
+      by nlinarith only [ha.1, ha.2, hb.1, hb.2, show (301 / 100 : ℝ) ^ 2 ≤ d * d by nlinarith only [hd.1], show (a - b) ^ 2 ≤ (52 / 100 : ℝ) ^ 2 by nlinarith only [ha.1, ha.2, hb.1, hb.2]]⟩
   set c1 := (y1 * y1 + y2 * y2 - d4 * d4) / (2 * y1 * y2)
   set c2 := (y0 * y0 + y2 * y2 - d5 * d5) / (2 * y0 * y2)
   set c3 := (y0 * y0 + y1 * y1 - d6 * d6) / (2 * y0 * y1)
@@ -187,9 +184,9 @@ theorem ph_6T1_mid_delta_pos_of_le_173 {y0 y1 y2 d4 d5 d6 : ℝ}
     have : y1 ≠ 0 := by linarith
     have : y2 ≠ 0 := by linarith
     unfold deltaY deltaX; dsimp only [c1, c2, c3]; field_simp; ring
-  have h1sq : c1 ^ 2 ≤ (46 / 100 : ℝ) ^ 2 := by nlinarith [abs_le.mp hc1]
-  have h2sq : c2 ^ 2 ≤ (46 / 100 : ℝ) ^ 2 := by nlinarith [abs_le.mp hc2]
-  have h3sq : c3 ^ 2 ≤ (46 / 100 : ℝ) ^ 2 := by nlinarith [abs_le.mp hc3]
+  have h1sq : c1 ^ 2 ≤ (46 / 100 : ℝ) ^ 2 := by nlinarith only [abs_le.mp hc1]
+  have h2sq : c2 ^ 2 ≤ (46 / 100 : ℝ) ^ 2 := by nlinarith only [abs_le.mp hc2]
+  have h3sq : c3 ^ 2 ≤ (46 / 100 : ℝ) ^ 2 := by nlinarith only [abs_le.mp hc3]
   have hprod_abs : |c1 * c2 * c3| ≤ (46 / 100 : ℝ) ^ 3 := by
     rw [abs_mul, abs_mul]
     calc |c1| * |c2| * |c3| ≤ (46 / 100) * (46 / 100) * (46 / 100) := by gcongr
@@ -240,7 +237,7 @@ theorem ph_6T1_mid_dy4_pos {y0 y1 y2 d4 d5 d6 : ℝ}
       (by simpa [l4, h4', qr_val_301_ph, hq397, x] using he5) (by simpa [l5, h5', qr_val_301_ph, hq397, x] using he6)
     have hpos : ∀ z, (tBox box).mem z → ∀ i : Fin 6, 0 < z i := fun z hz i => by
       have hi := mem_tBox_coord_ph hz i
-      fin_cases i <;> simp [l0, rl1, rl2, l3, l4, l5, hl1, hl2, ha1p, ha2p, qr_val_2_ph, qr_val_301_ph] at hi ⊢ <;> linarith
+      fin_cases i <;> simp [l0, rl1, rl2, l3, l4, l5, hl1, hl2, qr_val_2_ph, qr_val_301_ph] at hi ⊢ <;> linarith
     have hres := cleanDeriv_pos_flat56_5 0 false (mkQ 0 1) mkPhDy4 (fun _ _ => rfl) box sym tree hpos hchk x hx hsym
     simpa only [cleanDerivTarget, h0q, Bool.false_eq_true, ↓reduceIte, Fin.val_zero, add_zero, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
   have h113 : (qrToQ ⟨113, 49⟩ : ℝ) = 113 / 50 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
@@ -433,8 +430,7 @@ private lemma ear6_cert_eval {box : CBox6} {tree : LpTreeL2Plus}
     (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h12)
   simp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hres
   have h0 : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  have h2 : (qrToQ (mkQ 2 1) : ℝ) = 2 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  simp only [h0, h2, zero_mul, zero_add, add_zero, hD, ↓reduceIte] at hres; linarith
+  simp only [h0, zero_mul, add_zero, hD, ↓reduceIte] at hres; linarith
 
 theorem ph_6T1_ear_bucket {y0 y1 y2 d : ℝ}
     (h0 : 2 ≤ y0 ∧ y0 ≤ 63 / 25) (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -450,8 +446,8 @@ theorem ph_6T1_ear_bucket {y0 y1 y2 d : ℝ}
       obtain ⟨b, hlo, hlb⟩ := hord y0 y2 y1 d h0 h2 h1 hd hD h21
       rw [bk6Lo_comm] at hlo; rw [taum_swap23_5] at hlb; exact ⟨b, hlo, hlb⟩
   intro a0 a1 a2 e ha0 ha1 ha2 he hD h12
-  have hs1 : 0 ≤ (a1 - 2) * (63 / 25 - a1) := by nlinarith
-  have hs2 : 0 ≤ (a2 - 2) * (63 / 25 - a2) := by nlinarith
+  have hs1 : 0 ≤ (a1 - 2) * (63 / 25 - a1) := by nlinarith only [ha1.1, ha1.2]
+  have hs2 : 0 ≤ (a2 - 2) * (63 / 25 - a2) := by nlinarith only [ha2.1, ha2.2]
   have hdiff : 0 ≤ (a1 - a2) ^ 2 := sq_nonneg _
   set dB0 := (71 / 50 : ℝ) + (21 / 50) * (a1 + a2)
   set dB1 := (77 / 50 : ℝ) + (21 / 50) * (a1 + a2)
@@ -544,9 +540,9 @@ private lemma mid6T1_eval_one (b0 b1 b2 : Fin 5) {cGoal : OxI.QR} (symPairs : Li
   have hd3 : lin3Dd3 (qrToQ (bk6Spec b0.val).2.1 : ℝ) 0 (qrToQ (bk6Spec b0.val).2.2 : ℝ) x = bk6Lo b0 y1 y2 := by
     simp only [lin3Dd3, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, zero_mul, add_zero]; exact bk6Spec_eq_bk6Lo b0 y1 y2
   have hd4 : lin3Dd4 (qrToQ (bk6Spec b1.val).2.1 : ℝ) (qrToQ (bk6Spec b1.val).2.2 : ℝ) x = bk6Lo b1 y0 y2 := by
-    simp only [lin3Dd4, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; exact bk6Spec_eq_bk6Lo b1 y0 y2
+    simp only [lin3Dd4, x, Matrix.cons_val_zero, Matrix.cons_val]; exact bk6Spec_eq_bk6Lo b1 y0 y2
   have hd5 : lin3Dd5 (qrToQ (bk6Spec b2.val).2.1 : ℝ) (qrToQ (bk6Spec b2.val).2.2 : ℝ) x = bk6Lo b2 y0 y1 := by
-    simp only [lin3Dd5, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; exact bk6Spec_eq_bk6Lo b2 y0 y1
+    simp only [lin3Dd5, x, Matrix.cons_val_zero, Matrix.cons_val_one]; exact bk6Spec_eq_bk6Lo b2 y0 y1
   have hDpos := ph_6T1_mid_delta_pos_of_le_173 h0 h1 h2 (bk6Lo_bounds b0 h1 h2) (bk6Lo_bounds b1 h0 h2) (bk6Lo_bounds b2 h0 h1)
   simp only [lin3DDirectTaumTarget, hd3, hd4, hd5, hc, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, zero_mul, add_zero, hDpos, ↓reduceIte] at hres; linarith
 

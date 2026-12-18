@@ -91,22 +91,6 @@ theorem EVENTUALLY_RADIAL_AFF_GE (a b c d : V3)
 
 /-! ## `affDim` bound & `FUN_AFFINE_KLEMMA` -/
 
-private theorem p13u_affDimTripleLe (a b c : V3) : affDim {a, b, c} ≤ 2 := by
-  have hgen : vectorSpan ℝ ({a, b, c} : Set V3) ≤ Submodule.span ℝ ({b - a, c - a} : Set V3) := by
-    rw [vectorSpan_eq_span_vsub_set_right ℝ (by simp : a ∈ ({a, b, c} : Set V3))]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨q, rfl | rfl | rfl, rfl⟩
-    · simp
-    · exact Submodule.subset_span (by simp)
-    · exact Submodule.subset_span (by simp)
-  have h1 := finrank_span_finset_le_card (R := ℝ) ({b - a, c - a} : Finset V3)
-  unfold Set.finrank at h1
-  rw [show (({b - a, c - a} : Finset V3) : Set V3) = {b - a, c - a} by simp] at h1
-  have h2 : Module.finrank ℝ (vectorSpan ℝ ({a, b, c} : Set V3)) ≤ 2 :=
-    (Submodule.finrank_mono hgen).trans (h1.trans ((Finset.card_insert_le _ _).trans (by simp)))
-  rw [affDim, ite_eq_right (Set.Nonempty.ne_empty ⟨a, by simp⟩)]
-  omega
-
 /-- HOL `FUN_AFFINE_KLEMMA` (URRPHBZ2.hl:146-206). -/
 theorem FUN_AFFINE_KLEMMA (a b c d : V3) (h1 : affDim {a, b, c} = 2)
     (h2 : d ∉ (affineSpan ℝ {a, b, c} : Set V3)) :
@@ -120,10 +104,10 @@ theorem FUN_AFFINE_KLEMMA (a b c d : V3) (h1 : affDim {a, b, c} = 2)
   have hdirle : vectorSpan ℝ {a, b, c} ≤ vectorSpan ℝ {b, c, d} := by
     simpa only [direction_affineSpan] using AffineSubspace.direction_le hle
   have hrk1 : Module.finrank ℝ (vectorSpan ℝ {a, b, c}) = 2 := by
-    rw [affDim, ite_eq_right (Set.Nonempty.ne_empty ⟨a, by simp⟩)] at h1; omega
+    rw [affDim_of_nonempty ⟨a, by simp⟩] at h1; omega
   have hrk2 : Module.finrank ℝ (vectorSpan ℝ {b, c, d}) ≤ 2 := by
-    have h := p13u_affDimTripleLe b c d
-    rw [affDim, ite_eq_right (Set.Nonempty.ne_empty ⟨b, by simp⟩)] at h; omega
+    have h := affDim_triple_le b c d
+    rw [affDim_of_nonempty ⟨b, by simp⟩] at h; omega
   have hdir : (affineSpan ℝ {a, b, c}).direction = (affineSpan ℝ {b, c, d}).direction := by
     simp only [direction_affineSpan]
     exact Submodule.eq_of_le_of_finrank_le hdirle (by omega)
@@ -208,7 +192,7 @@ private theorem p13u_erHull4 (a b c d : V3)
       (convexHull_mono (by intro q hq; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hq ⊢; tauto) hy) hseg
 
 private theorem p13u_voronoiList_mem_closed {V : Set V3} {ul : List V3} {x y : V3}
-    (hx : x ∈ voronoiList V ul) (hy : y ∈ setOfList ul) :
+    (hx : x ∈ voronoiList V ul) (hy : y ∈ (ul.toFinset : Set V3)) :
     x ∈ voronoiClosed V y :=
   Set.mem_sInter.mp hx (voronoiClosed V y) ⟨y, hy, rfl⟩
 
@@ -224,9 +208,9 @@ private theorem p13u_erHull4_vertex (a b c d : V3)
     · exact subset_affineSpan ℝ _ (by simp)
   have hdirle : vectorSpan ℝ {a, b, c, d} ≤ vectorSpan ℝ {b, c, d} := by
     simpa only [direction_affineSpan] using AffineSubspace.direction_le hle
-  have h2 := p13u_affDimTripleLe b c d
-  rw [affDim, ite_eq_right (Set.Nonempty.ne_empty ⟨b, by simp⟩)] at h2
-  rw [affDim, ite_eq_right (Set.Nonempty.ne_empty ⟨a, by simp⟩)] at h3
+  have h2 := affDim_triple_le b c d
+  rw [affDim_of_nonempty ⟨b, by simp⟩] at h2
+  rw [affDim_of_nonempty ⟨a, by simp⟩] at h3
   have := Submodule.finrank_mono hdirle
   omega
 
@@ -282,7 +266,7 @@ private theorem p13u_k4Case (V : Set V3) (u0 u1 u2 u3 v : V3) (k : ℕ)
   split at hvin
   · rename_i hlt
     rw [ite_eq_left hlt]
-    have hS : setOfList L = ({u0, u1, u2, u3} : Set V3) := by ext x; simp [L, setOfList]
+    have hS : (L.toFinset : Set V3) = ({u0, u1, u2, u3} : Set V3) := by simp [L]
     rw [hS] at hvin ⊢
     have h3 : affDim ({u0, u1, u2, u3} : Set V3) = 3 := hS ▸ MHFTTZN1 V L 3 hp hb
     have hvS : v ∈ ({u0, u1, u2, u3} : Set V3) := by
@@ -322,7 +306,7 @@ private theorem p13u_k3Case (V : Set V3) (u0 u1 u2 u3 v : V3)
     EventuallyRadial v (mcell 3 V [u0, u1, u2, u3]) := by
   set L := [u0, u1, u2, u3]
   have ht2 : truncateSimplex 2 L = [u0, u1, u2] := (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
-  have hset3 : setOfList [u0, u1, u2] = ({u0, u1, u2} : Set V3) := by ext x; simp [setOfList]
+  have hset3 : ([u0, u1, u2].toFinset : Set V3) = ({u0, u1, u2} : Set V3) := by simp
   have hcap3 := LEPJBDJ V L 3 hs hp hb (by omega) (by omega) (Set.ne_empty_iff_nonempty.mpr ⟨v, hvin⟩)
   rw [show (3 : ℕ) - 1 = 2 from rfl, ht2] at hcap3
   have hv3 : v ∈ ({u0, u1, u2} : Set V3) := hset3 ▸ hcap3 ▸ ⟨hv, hvin⟩
@@ -332,8 +316,8 @@ private theorem p13u_k3Case (V : Set V3) (u0 u1 u2 u3 v : V3)
   split at hvin
   · rename_i hcond
     rw [ite_eq_left hcond, ht2]
-    have hunion : setOfList [u0, u1, u2] ∪ {mxi V L} = ({u0, u1, u2, mxi V L} : Set V3) := by
-      ext x; simp [setOfList]; tauto
+    have hunion : ([u0, u1, u2].toFinset : Set V3) ∪ {mxi V L} = ({u0, u1, u2, mxi V L} : Set V3) := by
+      ext x; simp; tauto
     rw [hunion]
     have h2lt : hl [u0, u1, u2] < Real.sqrt 2 := ht2 ▸ hcond.1
     obtain ⟨s, -, hdist, hmeq⟩ := MXI_EXPLICIT V L u0 u1 u2 u3 hs hp hb rfl hcond.1 hcond.2
@@ -343,7 +327,7 @@ private theorem p13u_k3Case (V : Set V3) (u0 u1 u2 u3 v : V3)
       intro hmem
       have hperp := MHFTTZN4 V [u0, u1, u2] 2 (mxi V L) (mxi V L) hp hbar2
         (subset_affineSpan ℝ _ hmV) (hset3.symm ▸ hmem)
-      have hmcc : mxi V L = circumcenter (setOfList [u0, u1, u2]) :=
+      have hmcc : mxi V L = circumcenter ([u0, u1, u2].toFinset : Set V3) :=
         sub_eq_zero.mp (inner_self_eq_zero.mp (inner_eq_dot .. ▸ hperp))
       have hd1 : dist u0 (mxi V L) = hl [u0, u1, u2] := by
         rw [hmcc, dist_comm]; exact (HL_EQ_DIST0 V 2 [u0, u1, u2] hp hbar2).symm
@@ -366,7 +350,7 @@ private theorem p13u_k2Case (V : Set V3) (u0 u1 u2 u3 v : V3)
     EventuallyRadial v (mcell 2 V [u0, u1, u2, u3]) := by
   set L := [u0, u1, u2, u3]
   have ht1 : truncateSimplex 1 L = [u0, u1] := (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2
-  have hset2 : setOfList [u0, u1] = ({u0, u1} : Set V3) := by ext x; simp [setOfList]
+  have hset2 : ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) := by simp
   have hcap2 := LEPJBDJ V L 2 hs hp hb (by omega) (by omega) (Set.ne_empty_iff_nonempty.mpr ⟨v, hvin⟩)
   rw [show (2 : ℕ) - 1 = 1 from rfl, ht1] at hcap2
   have hv2 : v ∈ ({u0, u1} : Set V3) := hset2 ▸ hcap2 ▸ ⟨hv, hvin⟩
@@ -376,10 +360,10 @@ private theorem p13u_k2Case (V : Set V3) (u0 u1 u2 u3 v : V3)
     have hu01 : u0 ≠ u1 := by
       intro he
       have h3 := MHFTTZN1 V L 3 hp hb
-      have heq : setOfList L = ({u0, u2, u3} : Set V3) := by
-        ext x; simp [L, setOfList, he]
+      have heq : (L.toFinset : Set V3) = ({u0, u2, u3} : Set V3) := by
+        ext x; simp [L, he]
       rw [heq] at h3
-      have := p13u_affDimTripleLe u0 u2 u3
+      have := affDim_triple_le u0 u2 u3
       omega
     have ha0 : 0 < hl [u0, u1] / Real.sqrt 2 :=
       div_pos (ht1 ▸ BARV_IMP_HL_1_POS_LT V L hs hp hb) (Real.sqrt_pos.mpr two_pos)
@@ -389,13 +373,13 @@ private theorem p13u_k2Case (V : Set V3) (u0 u1 u2 u3 v : V3)
       ht1 ▸ OMEGA_LIST_N_IN_VORONOI_LIST_GEN V L 3 1 3 hp hs hb (by omega) (by omega)
     have hmV : mxi V L ∈ voronoiList V [u0, u1] :=
       ht1 ▸ p13u_mxi_in_voronoi hs hp hb (by omega) hcond.2
-    have hu0V : u0 ∈ V := BARV_SUBSET V 3 L hb (by simp [L, setOfList])
-    have hu1V : u1 ∈ V := BARV_SUBSET V 3 L hb (by simp [L, setOfList])
+    have hu0V : u0 ∈ V := BARV_SUBSET V 3 L hb (by simp [L])
+    have hu1V : u1 ∈ V := BARV_SUBSET V 3 L hb (by simp [L])
     have notInPair : ∀ {q : V3}, q ∈ voronoiList V [u0, u1] → q ∉ ({u0, u1} : Set V3) := by
       rintro q hq (hq0 | hq1)
-      · have h1 := p13u_voronoiList_mem_closed hq (show u1 ∈ setOfList [u0, u1] by simp [setOfList]) u0 hu0V
+      · have h1 := p13u_voronoiList_mem_closed hq (show u1 ∈ ([u0, u1].toFinset : Set V3) by simp) u0 hu0V
         rw [hq0, dist_self] at h1; linarith [dist_pos.mpr hu01]
-      · have h1 := p13u_voronoiList_mem_closed hq (show u0 ∈ setOfList [u0, u1] by simp [setOfList]) u1 hu1V
+      · have h1 := p13u_voronoiList_mem_closed hq (show u0 ∈ ([u0, u1].toFinset : Set V3) by simp) u1 hu1V
         rw [hq1, dist_self] at h1; linarith [dist_pos.mpr hu01.symm]
     have hdis : Disjoint ({u0, u1} : Set V3) ({mxi V L, omegaListN V L 3} : Set V3) :=
       Set.disjoint_right.mpr <| by

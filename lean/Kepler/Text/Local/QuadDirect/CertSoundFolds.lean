@@ -27,8 +27,6 @@ open Kepler.OxIslandBridge (tNNode tQR)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. Compact `FoldI evalLpFunI` Step Helpers -/
 

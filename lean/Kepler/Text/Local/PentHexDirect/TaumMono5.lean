@@ -17,7 +17,6 @@ public import Kepler.Text.Local.PentHexDirect.VarPoly5
 open Kepler.Geom Kepler.Text
 
 set_option autoImplicit false
-set_option maxHeartbeats 600000
 
 namespace Kepler.Text.Local.PentHexDirect
 
@@ -68,7 +67,7 @@ private lemma hasDerivAt_quad_dih {x y5 c1 c0 a2 a1 a0 deriv : ℝ} {f d4 Δ : �
 
 /-- Derivative of `t ↦ dihY y1 y2 y3 y4 t y6` (slot 5). -/
 private lemma dihY_1_hasDerivAt_y5 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 0 < y1) (hΔ : 0 < deltaY y1 y2 y3 y4 y5 y6)
-    (hu1 : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6)) (hu2 : 0 < upsX (y1 * y1) (y3 * y3) (y5 * y5)) :
+    (hu1 : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6)) (_hu2 : 0 < upsX (y1 * y1) (y3 * y3) (y5 * y5)) :
     HasDerivAt (fun t => dihY y1 y2 y3 y4 t y6)
       (-(2 * y5 * y1 * deltaX4 (y3 * y3) (y1 * y1) (y2 * y2) (y6 * y6) (y4 * y4) (y5 * y5)) /
         (upsX (y1 * y1) (y3 * y3) (y5 * y5) * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y5 := by
@@ -84,7 +83,7 @@ private lemma dihY_1_hasDerivAt_y5 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 0 < y1) (hΔ
     show Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 (y5 * y5) x6) = 2 * y1 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6) by
       rw [show 4 * x1 * deltaX x1 x2 x3 x4 (y5 * y5) x6 = (2 * y1) ^ 2 * deltaY y1 y2 y3 y4 y5 y6 by unfold deltaY; dsimp only [x1, x2, x3, x4, x6]; ring,
         Real.sqrt_mul (by positivity), Real.sqrt_sq (by linarith : 0 ≤ 2 * y1)]]
-  field_simp [hy1.ne', (Real.sqrt_pos.mpr hΔ).ne', hu1.ne', hu2.ne']; dsimp only [x1]; ring
+  field_simp [hy1.ne', (Real.sqrt_pos.mpr hΔ).ne', hu1.ne']; dsimp only [x1]; ring
 
 private lemma dihY_2_hasDerivAt_y5 {y1 y2 y3 y4 y5 y6 : ℝ} (hy2 : 0 < y2) (hΔ : 0 < deltaY y1 y2 y3 y4 y5 y6)
     (hu1 : 0 < upsX (y2 * y2) (y3 * y3) (y4 * y4)) (hu2 : 0 < upsX (y2 * y2) (y1 * y1) (y6 * y6)) :

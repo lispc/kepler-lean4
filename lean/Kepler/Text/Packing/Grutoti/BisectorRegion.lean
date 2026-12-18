@@ -150,8 +150,8 @@ theorem p23_edge_cell_k_ge_two (V : Set V3) (X : Set V3) (u0 u1 : V3)
         have := (p23_trunc_init_len ((cellParams V X).1 - 1) (cellParams V X).2 (by omega)).2
         omega
       rcases h : truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2 with _ | ⟨a, _ | ⟨b, t2⟩⟩
-      · simp [setOfList, h] at hu0
-      · simp only [setOfList, h, Set.mem_ofPred_eq, List.mem_singleton] at hu0 hu1
+      · simp [h] at hu0
+      · simp only [h, Finset.mem_coe, List.mem_toFinset, List.mem_singleton] at hu0 hu1
         exact absurd (hu0.trans hu1.symm) hne
       · rw [h] at hlen; simp at hlen; omega
 
@@ -217,8 +217,8 @@ private theorem p23_bis_closed (u0 u1 : V3) : IsClosed (p23Bis u0 u1) :=
 
 theorem p23_voronoiList_pair (V : Set V3) (u0 u1 : V3) :
     voronoiList V [u0, u1] = voronoiClosed V u0 ∩ voronoiClosed V u1 := by
-  change ⋂₀ {voronoiClosed V v | v ∈ setOfList [u0, u1]} = _
-  ext x; simp [setOfList]; grind
+  change ⋂₀ {voronoiClosed V v | v ∈ (([u0, u1] : List V3).toFinset : Set V3)} = _
+  ext x; simp; grind
 
 theorem p23_voronoiList_sub_bis (V : Set V3) (u0 u1 : V3)
     (hu0 : u0 ∈ V) (hu1 : u1 ∈ V) :

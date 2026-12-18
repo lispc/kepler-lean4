@@ -32,7 +32,7 @@ private theorem p13t_omega3_dist (V : Set V3) (u0 u1 u2 u3 : V3)
     (hs : saturated V) (hp : Packing V) (hb : barV V 3 [u0, u1, u2, u3]) :
     dist u0 (omegaListN V [u0, u1, u2, u3] 3) = hl [u0, u1, u2, u3] := by
   obtain ⟨a, hsing, hacc, -⟩ := VORONOI_LIST_3_SINGLETON_EXPLICIT V [u0, u1, u2, u3] hp hs hb
-  have hs3cc : omegaListN V [u0, u1, u2, u3] 3 = circumcenter (setOfList [u0, u1, u2, u3]) := by
+  have hs3cc : omegaListN V [u0, u1, u2, u3] 3 = circumcenter (([u0, u1, u2, u3].toFinset : Set V3)) := by
     change closestPoint (voronoiList V (truncateSimplex 3 [u0, u1, u2, u3])) _ = _
     rw [TRUNCATE_SIMPLEX_REFL 3 _ hb.1, hsing, CLOSEST_POINT_SING, hacc]
   rw [hs3cc, dist_comm]
@@ -42,7 +42,7 @@ private theorem p13t_omega1_mid (V : Set V3) (u0 u1 u2 u3 : V3)
     (hp : Packing V) (hbar1 : barV V 1 [u0, u1]) (hhh : hl [u0, u1] < Real.sqrt 2) :
     omegaListN V [u0, u1, u2, u3] 1 = midpoint ℝ u0 u1 := by
   rw [OMEGA_LIST_TRUNCATE_1, XNHPWAB1 V [u0, u1] 1 hp hbar1 hhh,
-    show setOfList [u0, u1] = ({u0, u1} : Set V3) by ext x; simp [setOfList], CIRCUMCENTER_2]
+    show ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) by ext x; simp, CIRCUMCENTER_2]
 
 private theorem p13t_mcell1_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
     (hs : saturated V) (hp : Packing V) (hb : barV V 3 ul)
@@ -67,8 +67,8 @@ private theorem p13t_mcell1_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   have hseg : s ∈ segment ℝ s2 s3 := by simpa [s, s2, s3, ← hsm] using hseg0
   have hdist : dist u0 s = Real.sqrt 2 := by simpa [s, ← hsm] using hdist0
   have h3h : p ∈ convexHull ℝ ({u0, u1, u2, s} : Set V3) := by
-    rw [hTR2, show setOfList [u0, u1, u2] ∪ {s} = ({u0, u1, u2, s} : Set V3) by
-      ext x; simp [setOfList]; tauto] at hm3
+    rw [hTR2, show ([u0, u1, u2].toFinset : Set V3) ∪ {s} = ({u0, u1, u2, s} : Set V3) by
+      ext x; simp; tauto] at hm3
     exact hm3
   have hrog4 : p ∈ convexHull ℝ ({u0, s1, s2, s3} : Set V3) := by
     have h := hm1.1.1; rwa [ROGERS_EXPLICIT V L hs hp hb] at h
@@ -86,10 +86,10 @@ private theorem p13t_mcell1_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   have hs1mid : s1 = midpoint ℝ u0 u1 := p13t_omega1_mid V u0 u1 u2 u3 hp hbar1 hhh
   have hs1' : s1 = (1 / 2 : ℝ) • (u0 + u1) := by
     rw [hs1mid, midpoint_eq_smul_add]; norm_num
-  have hs2cc : s2 = circumcenter (setOfList [u0, u1, u2]) :=
+  have hs2cc : s2 = circumcenter (([u0, u1, u2].toFinset : Set V3)) :=
     p13t_omega2_cc V u0 u1 u2 u3 hp hbar2 h2lt
   have hs2dist : dist u0 s2 = hl [u0, u1, u2] := p13t_omega2_dist V u0 u1 u2 u3 hp hbar2 h2lt
-  have hset3 : setOfList [u0, u1, u2] = ({u0, u1, u2} : Set V3) := by ext x; simp [setOfList]
+  have hset3 : ([u0, u1, u2].toFinset : Set V3) = ({u0, u1, u2} : Set V3) := by ext x; simp
   have hs2hull : s2 ∈ convexHull ℝ ({u0, u1, u2} : Set V3) := by
     have h := XNHPWAB2 V [u0, u1, u2] 2 hp hbar2 h2lt
     rwa [← OMEGA_LIST_TRUNCATE_2 V u0 u1 u2 u3, hset3] at h
@@ -102,7 +102,7 @@ private theorem p13t_mcell1_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   have hs3vor : s3 ∈ voronoiList V [u0, u1, u2] := by
     have h := OMEGA_LIST_N_IN_VORONOI_LIST V L 3 3 hb le_rfl
     rw [TRUNCATE_SIMPLEX_REFL 3 _ hb.1] at h
-    exact p13t_voronoiList_mono (fun x hx => by simp [L, setOfList] at hx ⊢; tauto) h
+    exact p13t_voronoiList_mono (fun x hx => by simp [L] at hx ⊢; tauto) h
   have hsvor : s ∈ voronoiList V [u0, u1, u2] :=
     (CONVEX_VORONOI_LIST V [u0, u1, u2]).segment_subset hs2vor hs3vor hseg
   have hsnot : s ∉ (affineSpan ℝ ({u0, u1, u2} : Set V3) : Set V3) :=
@@ -189,8 +189,8 @@ private theorem p13t_mcell1_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
         rw [TRUNCATE_SIMPLEX_REFL 1 [u0, u1] hbar1.1] at h
         change omegaListN V [u0, u1, u2, u3] 1 ∈ _
         rw [OMEGA_LIST_TRUNCATE_1]; exact h
-      have hsub12 : setOfList [u0, u1] ⊆ setOfList [u0, u1, u2] := fun z hz => by
-        simp [setOfList] at hz ⊢; tauto
+      have hsub12 : ([u0, u1].toFinset : Set V3) ⊆ ([u0, u1, u2].toFinset : Set V3) := fun z hz => by
+        simp at hz ⊢; tauto
       have hnvor : n ∈ voronoiList V [u0, u1] :=
         (CONVEX_VORONOI_LIST V [u0, u1]).segment_subset
           (p13t_voronoiList_mono hsub12 hs2vor) (p13t_voronoiList_mono hsub12 hs3vor)
@@ -208,8 +208,8 @@ private theorem p13t_mcell1_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
           (max_le hnball hs1ball)
       have horth1 : inner ℝ (q - s1) (u1 - s1) = 0 := by
         have h := MHFTTZN4 V [u0, u1] 1 q u1 hp hbar1 (subset_affineSpan ℝ _ hqvor)
-          (subset_affineSpan ℝ _ (by simp [setOfList]))
-        rw [← inner_eq_dot, show setOfList [u0, u1] = {u0, u1} by ext z; simp [setOfList],
+          (subset_affineSpan ℝ _ (by simp))
+        rw [← inner_eq_dot, show ([u0, u1].toFinset : Set V3) = {u0, u1} by ext z; simp,
           CIRCUMCENTER_2, ← hs1mid] at h
         exact h
       have hinner_q : inner ℝ (q - u0) (u1 - u0) = (1 / 2) * ‖u1 - u0‖ ^ 2 := by

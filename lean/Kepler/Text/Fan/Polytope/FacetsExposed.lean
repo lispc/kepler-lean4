@@ -210,7 +210,7 @@ private theorem affDim_slice {s : Set V3} {F : Set (Set V3)}
   have h1 := Submodule.finrank_sup_add_finrank_inf_eq
     (vectorSpan ℝ s ⊓ LinearMap.ker (dotRight (a h))) (ℝ ∙ (z - p))
   rw [hsup, hinf, finrank_bot, finrank_span_singleton hzp] at h1
-  simp only [affDim, ite_eq_right hune, ite_eq_right hsne]
+  rw [affDim_ne_empty hune, affDim_ne_empty hsne]
   rw [vectorSpan_slice a b hF hs hFprop hmin hsne h hh]
   omega
 
@@ -244,7 +244,7 @@ theorem FACET_OF_POLYHEDRON_EXPLICIT {s : Set V3} {F : Set (Set V3)}
         Module.finrank ℝ (vectorSpan ℝ (s ∩ {y : V3 | a j ⬝ᵥ y = b j})) := by
       have h1 : affDim c = affDim (s ∩ {y : V3 | a j ⬝ᵥ y = b j}) :=
         hcdim.trans (affDim_slice a b hF hs hFprop hmin hse j hjF).symm
-      simp only [affDim, ite_eq_right hcne, ite_eq_right hun] at h1
+      rw [affDim_ne_empty hcne, affDim_ne_empty hun] at h1
       exact_mod_cast h1
     have hveq : vectorSpan ℝ c = vectorSpan ℝ (s ∩ {y : V3 | a j ⬝ᵥ y = b j}) :=
       Submodule.eq_of_le_of_finrank_le (vectorSpan_mono ℝ hcu) hfeq2.symm.le

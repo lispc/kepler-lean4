@@ -368,13 +368,13 @@ theorem CARD4_IN_PAIRS {α : Type*} (a b c d e f : α)
   grind
 
 theorem BARV3_SET_OF_LIST4 (V : Set V3) (ul : List V3) (_hp : Packing V) (hb : barV V 3 ul) :
-    setOfList ul = {elV ul 0, elV ul 1, elV ul 2, elV ul 3} := by
+    (ul.toFinset : Set V3) = {elV ul 0, elV ul 1, elV ul 2, elV ul 3} := by
   rcases ul with _ | ⟨u0, _ | ⟨u1, _ | ⟨u2, _ | ⟨u3, _ | ⟨e, t⟩⟩⟩⟩⟩
   · exact absurd hb.1 (by simp)
   · exact absurd hb.1 (by simp)
   · exact absurd hb.1 (by simp)
   · exact absurd hb.1 (by simp)
-  · ext x; simp [setOfList, elV]
+  · ext x; simp [elV]
   · exact absurd hb.1 (by simp)
 
 theorem STRICT_SORT_FINITE {α : Type*} [Nonempty α] {lt : α → α → Prop} (s : Set α) (n : ℕ)
@@ -633,7 +633,7 @@ theorem RADV_ETAY (u0 u1 u2 : V3) (hnc : ¬ Collinear3 u0 u1 u2) :
 
 theorem RADV2 (u v : V3) : radV {u, v} = (1 / 2 : ℝ) * dist u v := by
   have h := HL_2 u v
-  rw [hl, show setOfList [u, v] = {u, v} by ext x; simp [setOfList]] at h
+  rw [hl, show ([u, v].toFinset : Set V3) = {u, v} by ext x; simp] at h
   linarith
 
 private theorem p25g_mem_affSpan3 {a u v p : V3}

@@ -414,39 +414,20 @@ theorem RE_EQVL_SCALE2 (a b t : ℝ) (ht : 0 < t) :
 theorem RE_EQVL_REFL (a : ℝ) : reEqvl a a := ⟨1, one_pos, by ring⟩
 
 /-- HOL `AFF_DIM_3` (leaf_cell.hl:209-226). -/
-theorem AFF_DIM_3 (a b c : V3) : affDim {a, b, c} ≤ 2 := by
-  rw [affDim]; split; · norm_num
-  have hsub : vectorSpan ℝ {a, b, c} ≤ Submodule.span ℝ ({a - b, a - c} : Set V3) := by
-    rw [vectorSpan_eq_span_vsub_set_left (k := ℝ) (Set.mem_insert a _), Submodule.span_le]
-    rintro _ ⟨x, rfl | rfl | rfl, rfl⟩
-    · simp
-    · exact Submodule.subset_span (by simp)
-    · exact Submodule.subset_span (by simp)
-  have hcard : Module.finrank ℝ (Submodule.span ℝ ({a - b, a - c} : Set V3)) ≤ 2 := by
-    refine (finrank_span_le_card (R := ℝ) (M := V3) (s := ({a - b, a - c} : Set V3))).trans ?_
-    have h1 := Set.ncard_insert_le (a - b) ({a - c} : Set V3)
-    rw [Set.ncard_singleton, Set.ncard_eq_toFinset_card'] at h1
-    omega
-  have := (Submodule.finrank_mono hsub).trans hcard
-  omega
+theorem AFF_DIM_3 (a b c : V3) : affDim {a, b, c} ≤ 2 :=
+  affDim_triple_le a b c
 
 /-- HOL `COPLANAR_IMP_AFF_DIM` (leaf_cell.hl:209-226). -/
 theorem COPLANAR_IMP_AFF_DIM {s : Set V3} (h : Coplanar s) : affDim s ≤ 2 := by
   obtain ⟨u, v, w, hsub⟩ := h
-  by_cases hse : s = ∅
-  · rw [hse, affDim_empty]; norm_num
-  · have hmono := affDim_mono hsub (Set.ne_empty_iff_nonempty.1 hse)
-    have hspanne : (affineSpan ℝ ({u, v, w} : Set V3) : Set V3) ≠ ∅ :=
-      Set.ne_empty_iff_nonempty.2 ⟨u, subset_affineSpan ℝ _ (by simp)⟩
-    have hspaneq : affDim (affineSpan ℝ ({u, v, w} : Set V3) : Set V3) = affDim {u, v, w} := by
-      simp only [affDim, hspanne, ite_false, show ({u, v, w} : Set V3) ≠ ∅ by simp]
-      rw [← AffineSubspace.direction_eq_vectorSpan, direction_affineSpan]
-    exact (hmono.trans hspaneq.le).trans (AFF_DIM_3 u v w)
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp [affDim_empty]
+  · exact (affDim_mono hsub hne).trans ((affDim_affineSpan _).le.trans (affDim_triple_le u v w))
 
 /-- HOL `NOT_COLLINEAR_AFF_DIM2` (leaf_cell.hl:3913-3926). -/
 theorem NOT_COLLINEAR_AFF_DIM2 (a b c : V3) (h : ¬Collinear3 a b c) :
     affDim {a, b, c} = 2 := by
-  have hle := AFF_DIM_3 a b c
+  have hle := affDim_triple_le a b c
   have hgt : 1 < Module.finrank ℝ (vectorSpan ℝ {a, b, c}) := by
     by_contra h1; exact h ((collinear_iff_finrank_le_one (s := {a, b, c})).2 (by omega))
   simp [affDim] at hle ⊢; omega
@@ -454,48 +435,8 @@ theorem NOT_COLLINEAR_AFF_DIM2 (a b c : V3) (h : ¬Collinear3 a b c) :
 /-- Inserting a point outside the affine span raises the affine dimension by one. -/
 theorem pa18_affDim_insert (S : Set V3) (y : V3) (hne : S.Nonempty)
     (hy : y ∉ (affineSpan ℝ S : Set V3)) :
-    affDim (insert y S) = affDim S + 1 := by
-  obtain ⟨y0, hy0⟩ := hne
-  set D := vectorSpan ℝ S
-  have mD : ∀ a ∈ S, ∀ b ∈ S, a - b ∈ D := fun a ha b hb =>
-    Submodule.subset_span (Set.mem_vsub.2 ⟨a, ha, b, hb, rfl⟩)
-  have hvec : vectorSpan ℝ (insert y S) = D ⊔ Submodule.span ℝ {y - y0} := by
-    have hgen : y - y0 ∈ vectorSpan ℝ (insert y S) :=
-      Submodule.subset_span (Set.mem_vsub.2 ⟨y, Set.mem_insert _ _, y0, Set.mem_insert_of_mem _ hy0, rfl⟩)
-    refine le_antisymm ?_ (sup_le (vectorSpan_mono ℝ (Set.subset_insert y S))
-      (Submodule.span_singleton_le_iff_mem _ _ |>.2 hgen))
-    rw [vectorSpan_def, Submodule.span_le]
-    rintro _ ⟨x, rfl | hx, x', rfl | hx', rfl⟩
-    · simp
-    · change x - x' ∈ D ⊔ Submodule.span ℝ {x - y0}
-      rw [show x - x' = (x - y0) - (x' - y0) by abel]
-      exact sub_mem (Submodule.mem_sup_right (Submodule.subset_span rfl))
-        (Submodule.mem_sup_left (mD x' hx' y0 hy0))
-    · change x - x' ∈ D ⊔ Submodule.span ℝ {x' - y0}
-      rw [show x - x' = (x - y0) - (x' - y0) by abel]
-      exact sub_mem (Submodule.mem_sup_left (mD x hx y0 hy0))
-        (Submodule.mem_sup_right (Submodule.subset_span rfl))
-    · exact Submodule.mem_sup_left (mD x hx x' hx')
-  have hvD : y - y0 ∉ D := fun h => hy <| by
-    have hmem : (y - y0) +ᵥ y0 ∈ (affineSpan ℝ S : Set V3) :=
-      AffineSubspace.vadd_mem_of_mem_direction (by rw [direction_affineSpan]; exact h)
-        (subset_affineSpan ℝ S hy0)
-    rwa [vadd_eq_add, sub_add_cancel] at hmem
-  have hinf : D ⊓ Submodule.span ℝ {y - y0} = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro w ⟨hwD, hwS⟩
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 hwS
-    by_cases hs : s = 0
-    · simp [hs]
-    · exfalso; apply hvD
-      simpa [smul_smul, inv_mul_cancel₀ hs] using Submodule.smul_mem D s⁻¹ hwD
-  have hfr : Module.finrank ℝ (vectorSpan ℝ (insert y S)) = Module.finrank ℝ (vectorSpan ℝ S) + 1 := by
-    have h2 := Submodule.finrank_sup_add_finrank_inf_eq D (Submodule.span ℝ {y - y0})
-    have hne0 : y - y0 ≠ 0 := fun h0 => hvD (by rw [h0]; exact Submodule.zero_mem D)
-    rw [hinf, finrank_bot, finrank_span_singleton hne0] at h2
-    rw [hvec]; dsimp only [D] at h2; omega
-  simp only [affDim, show insert y S ≠ ∅ by simp, Set.ne_empty_iff_nonempty.2 ⟨y0, hy0⟩,
-    ite_false, hfr]; omega
+    affDim (insert y S) = affDim S + 1 :=
+  affDim_insert_of_notMem hne hy
 
 /-- HOL `COPLANAR_INSERT` (leaf_cell.hl:227-240). -/
 theorem COPLANAR_INSERT {s : Set V3} (p : V3) (h : affDim s = 2)
@@ -503,7 +444,7 @@ theorem COPLANAR_INSERT {s : Set V3} (p : V3) (h : affDim s = 2)
   by_contra hcon
   have hne : s.Nonempty := Set.ne_empty_iff_nonempty.1 fun h0 => by simp [h0, affDim_empty] at h
   have hle := COPLANAR_IMP_AFF_DIM hc
-  rw [pa18_affDim_insert s p hne hcon, h] at hle
+  rw [affDim_insert_of_notMem hne hcon, h] at hle
   norm_num at hle
 
 /-- HOL `COPLANAR_UNION` (leaf_cell.hl:241-303). -/
@@ -573,7 +514,7 @@ theorem WEDGE_WEDGE_GE (u0 u1 v1 v2 : V3) (h1 : ¬Collinear3 u0 u1 v1)
 theorem GBEWYFX {V : Set V3} {ul : List V3} (hp : Packing V) (hs : saturated V)
     (hl' : leaf V ul) : ¬Collinear3 ul[0]! ul[1]! ul[2]! := by
   have _ := hs
-  have hdim0 : affDim (setOfList ul) = 2 := MHFTTZN1 V ul 2 hp hl'.1
+  have hdim0 : affDim (ul.toFinset : Set V3) = 2 := MHFTTZN1 V ul 2 hp hl'.1
   obtain ⟨a, b, c, rfl⟩ : ∃ a b c, ul = [a, b, c] := by
     have h3 := hl'.1.1
     rcases ul with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | _⟩⟩⟩
@@ -582,7 +523,7 @@ theorem GBEWYFX {V : Set V3} {ul : List V3} (hp : Packing V) (hs : saturated V)
     · simp at h3
     · exact ⟨a, b, c, rfl⟩
     · simp at h3
-  have hset : setOfList [a, b, c] = ({a, b, c} : Set V3) := by ext; simp [setOfList]
+  have hset : ([a, b, c].toFinset : Set V3) = ({a, b, c} : Set V3) := by ext; simp
   rw [hset] at hdim0
   simp only [affDim, show ({a, b, c} : Set V3) ≠ ∅ by simp, ite_false] at hdim0
   intro hcol
@@ -591,23 +532,11 @@ theorem GBEWYFX {V : Set V3} {ul : List V3} (hp : Packing V) (hs : saturated V)
   have h1 := (collinear_iff_finrank_le_one (s := ({a, b, c} : Set V3))).1 hcol
   omega
 
-private theorem pa18_affDim_zero_sing {S : Set V3} (h : affDim S = 0) :
-    ∃ a : V3, S = {a} := by
-  have hne : S ≠ ∅ := fun he => by simp [he, affDim_empty] at h
-  obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.1 hne
-  have hfr : Module.finrank ℝ (vectorSpan ℝ S) = 0 := by
-    simp only [affDim, hne, ite_false] at h; omega
-  have hbot : vectorSpan ℝ S = ⊥ := Submodule.finrank_eq_zero.mp hfr
-  refine ⟨a, Set.ext fun b => ⟨fun hb => ?_, fun hb => hb.symm ▸ ha⟩⟩
-  have hdir : b - a ∈ vectorSpan ℝ S := Submodule.subset_span (Set.mem_vsub.2 ⟨b, hb, a, ha, rfl⟩)
-  rw [hbot, Submodule.mem_bot] at hdir
-  exact sub_eq_zero.mp hdir
-
 private theorem pa18_facet_segment {a b : V3} (hne : a ≠ b) {f : Set V3}
     (hf : FacetOf f (segment ℝ a b)) : f = {a} ∨ f = {b} := by
   have hfdim : affDim f = 0 := by
     have := hf.2.2; rw [(affDim_segment a b).2 hne] at this; omega
-  obtain ⟨x, rfl⟩ := pa18_affDim_zero_sing hfdim
+  obtain ⟨x, rfl⟩ := affDim_eq_zero_iff.1 hfdim
   rcases (EXTREME_POINT_OF_SEGMENT a b x).1 (faceOf_sing.1 hf.1) with rfl | rfl
   · exact Or.inl rfl
   · exact Or.inr rfl
@@ -622,7 +551,7 @@ theorem YBZFUPO {V : Set V3} {ul : List V3} (hp : Packing V) (hs : saturated V)
   obtain ⟨F, hFfin, hFconv⟩ := POLYTOPE_VORONOI_LIST_BARV V ul 2 hp hs hl'.1
   have hface := FaceOf.refl (CONVEX_VORONOI_LIST V ul)
   obtain ⟨a, b, hab⟩ := EXPAND_EDGE_POLYTOPE ⟨F, hFfin, hFconv.symm⟩
-    ⟨hface.1, hface.2.1, hface.2.2⟩ (by simpa only [affDim_p7, affDim] using hdim)
+    ⟨hface.1, hface.2.1, hface.2.2⟩ hdim
   have hne : a ≠ b := fun heq => by
     subst heq; rw [hab, segment_same, affDim_singleton] at hdim; norm_num at hdim
   exact ⟨a, b, hab.trans (convexHull_pair a b).symm, hne, fun f hf =>

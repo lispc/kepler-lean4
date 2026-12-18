@@ -87,7 +87,7 @@ theorem OMEGA_LIST_0_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
 private theorem omega_list_prefix_circumcenter (V : Set V3) (p suf : List V3) (k : ℕ)
     (hpack : Packing V) (hbar : barV V 3 (p ++ suf)) (hlt : hl (p ++ suf) < Real.sqrt 2)
     (hlen : p.length = k + 1) (hk : k < 3) :
-    omegaList V p = circumcenter (setOfList p) := by
+    omegaList V p = circumcenter (p.toFinset : Set V3) := by
   have hbp : barV V k p := by
     simpa [hlen] using BARV_INITIAL_SUBLIST V 3 (p ++ suf) p hbar (INITIAL_SUBLIST_APPEND p suf) (by omega)
   have hmono := XNHPWAB4 V (p ++ suf) 3 hpack hbar hlt k 3 hk (le_refl 3)
@@ -100,7 +100,7 @@ theorem OMEGA_LIST_1_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
     omegaListN V ul 1 = circumcenter {a, b} := by
   subst hul
   rw [OMEGA_LIST_TRUNCATE_1, omega_list_prefix_circumcenter V [a, b] [c, d] 1 _hpack hbar _hlt rfl (by omega)]
-  exact congrArg circumcenter (by ext; simp [setOfList])
+  simp
 
 theorem OMEGA_LIST_2_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
     (_hsat : saturated V) (_hpack : Packing V) (hbar : barV V 3 ul)
@@ -108,7 +108,7 @@ theorem OMEGA_LIST_2_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
     omegaListN V ul 2 = circumcenter {a, b, c} := by
   subst hul
   rw [OMEGA_LIST_TRUNCATE_2, omega_list_prefix_circumcenter V [a, b, c] [d] 2 _hpack hbar _hlt rfl (by omega)]
-  exact congrArg circumcenter (by ext; simp [setOfList])
+  simp
 
 theorem OMEGA_LIST_3_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
     (_hsat : saturated V) (_hpack : Packing V) (hbar : barV V 3 ul)
@@ -117,7 +117,7 @@ theorem OMEGA_LIST_3_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
   subst hul
   change omegaList V [a, b, c, d] = circumcenter {a, b, c, d}
   rw [XNHPWAB1 V [a, b, c, d] 3 _hpack hbar _hlt]
-  exact congrArg circumcenter (by ext; simp [setOfList])
+  simp
 
 theorem BARV_3_EXPLICIT (V : Set V3) (vl : List V3) (h : barV V 3 vl) :
     ∃ u0 u1 u2 u3 : V3, vl = [u0, u1, u2, u3] := by
@@ -125,28 +125,12 @@ theorem BARV_3_EXPLICIT (V : Set V3) (vl : List V3) (h : barV V 3 vl) :
   rcases vl with _ | ⟨u0, _ | ⟨u1, _ | ⟨u2, _ | ⟨u3, _ | _⟩⟩⟩⟩ <;> simp_all
 
 theorem AFF_DIM_LE_LENGTH (xl : List V3) (n : ℕ) (h : xl.length = n) :
-    affDim (setOfList xl) < (n : ℤ) := by
+    affDim (xl.toFinset : Set V3) < (n : ℤ) := by
   rcases xl with _ | ⟨a, t⟩
-  · have : setOfList ([] : List V3) = ∅ := by ext; simp [setOfList]
-    simp [affDim, this]; omega
-  · have hne : setOfList (a :: t) ≠ ∅ :=
-      Set.ne_empty_iff_nonempty.mpr ⟨a, by simp [setOfList]⟩
-    have hfr : Module.finrank ℝ (vectorSpan ℝ (setOfList (a :: t))) ≤ t.length := by
-      let S : Finset V3 := (t.map (· - a)).toFinset
-      have hle : vectorSpan ℝ (setOfList (a :: t)) ≤ Submodule.span ℝ (S : Set V3) := by
-        rw [vectorSpan_eq_span_vsub_set_right ℝ (show a ∈ setOfList (a :: t) by simp [setOfList]),
-            Submodule.span_le]
-        rintro _ ⟨p, hp, rfl⟩
-        rcases List.mem_cons.mp hp with rfl | hpt
-        · simp
-        · exact Submodule.subset_span (by simp [S]; exact hpt)
-      calc Module.finrank ℝ (vectorSpan ℝ (setOfList (a :: t)))
-          ≤ Module.finrank ℝ (Submodule.span ℝ (S : Set V3)) := Submodule.finrank_mono hle
-        _ ≤ S.card := by simpa using finrank_span_le_card (R := ℝ) (S : Set V3)
-        _ ≤ (t.map (· - a)).length := List.toFinset_card_le _
-        _ = t.length := List.length_map _
-    simp only [affDim, ite_eq_right hne]
-    simp only [List.length_cons] at h
+  · simp [affDim_empty] at *; omega
+  · have h1 := affDim_le_card ((a :: t).toFinset.finite_toSet) ⟨a, by simp⟩
+    have hcard : Nat.card ((a :: t).toFinset : Set V3) ≤ (a :: t).length := by
+      rw [Nat.card_eq_card_toFinset]; simpa using List.toFinset_card_le (a :: t)
     omega
 
 theorem CONVEX_HULL_SUBSET (S S' : Set V3) (h : S ⊆ S') :

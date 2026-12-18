@@ -32,9 +32,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ deltaXY)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
-set_option linter.unusedSimpArgs false
 
 /-! ## 1. Shared Box-Membership & 64-Corner `LpDeltaCond` Builders -/
 
@@ -168,7 +165,7 @@ theorem ph_dy5_pos {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) 
     (by simpa [boxPhDy5, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1) (by simpa [boxPhDy5, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using h2)
     (by simpa [boxPhDy5, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using h3) (by simpa [boxPhDy5, vec6_3_ph, qr_val_252_ph, qr_val_301_ph] using h4)
     (by simpa [boxPhDy5, vec6_4_ph, qr_val_2_ph, qr_val_252_ph] using h5) (by simpa [boxPhDy5, vec6_5_ph, qr_val_2_ph, qr_val_252_ph] using h6)
-  have hpos := box_pos_of_mem (b := boxPhDy5) fun i => by fin_cases i <;> simp [boxPhDy5, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph, qr_val_2_ph, qr_val_252_ph, qr_val_301_ph]
+  have hpos := box_pos_of_mem (b := boxPhDy5) fun i => by fin_cases i <;> simp [boxPhDy5, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph, qr_val_2_ph, qr_val_252_ph]
   have hres := cleanDeriv_pos_flat56_5 1 false (mkQ 0 1) mkPhDy5 (fun _ _ => rfl) boxPhDy5 [] treePhDy5 hpos certPhDy5 _ hx (by simp)
   have h0q : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   simpa only [cleanDerivTarget, h0q, Bool.false_eq_true, ↓reduceIte, Fin.val_one, Fin.val_zero, add_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres

@@ -31,7 +31,8 @@ private theorem p25_el2_ne_el3 {V : Set V3} {ul : List V3} (hp : Packing V) (hs 
   omega
 
 private theorem p25_elV_mem {ul : List V3} {j : ℕ} (hj : j < ul.length) :
-    elV ul j ∈ setOfList ul := by
+    elV ul j ∈ (ul.toFinset : Set V3) := by
+  rw [Finset.mem_coe, List.mem_toFinset]
   show ul.getD j 0 ∈ ul
   rw [List.getD_eq_getElem _ _ hj]; exact List.getElem_mem hj
 
@@ -445,7 +446,7 @@ theorem MCELL4_FULL_WEDGE (V : Set V3) (X : Set V3) (ul : List V3) (w0 : V3) (n 
   exact hne (hX4.trans (hxv.trans (by rw [hfivl, hfiul, e0, e1])))
 
 private theorem p25r_list4_nodup {ul : List V3} (hlen : ul.length = 4)
-    (hc : Set.ncard (setOfList ul) = 4) : ul.Nodup := by
+    (hc : Set.ncard (ul.toFinset : Set V3) = 4) : ul.Nodup := by
   rw [List.nodup_iff_injective_getElem]
   intro i j hij
   by_contra hne
@@ -460,7 +461,7 @@ private theorem p25r_getD_idxOf {l : List V3} {x : V3} (hx : x ∈ l) :
 
 private theorem p25r_idxOf_getD {l : List V3} (hn : l.Nodup) {j : ℕ} (hj : j < l.length) :
     l.idxOf (l.getD j 0) = j := by
-  have hlt := List.idxOf_lt_length_iff.mpr (p25_elV_mem hj)
+  have hlt := List.idxOf_lt_length_iff.mpr (List.mem_toFinset.mp (Finset.mem_coe.mp (p25_elV_mem hj)))
   exact (hn.getElem_inj_iff (hi := hlt) (hj := hj)).mp (by
     rw [List.getElem_idxOf hlt]; exact List.getD_eq_getElem _ _ hj)
 
@@ -468,18 +469,18 @@ private noncomputable def p25r_idxMap (ul vl : List V3) (j : ℕ) : ℕ :=
   if j < 4 then vl.idxOf (ul.getD j 0) else j
 
 private theorem p25r_idxMap_comp {ul vl : List V3} (hul : ul.length = 4) (hvl : vl.length = 4)
-    (hset : setOfList ul = setOfList vl) (hnu : ul.Nodup) (j : ℕ) :
+    (hset : (ul.toFinset : Set V3) = (vl.toFinset : Set V3)) (hnu : ul.Nodup) (j : ℕ) :
     p25r_idxMap vl ul (p25r_idxMap ul vl j) = j := by
   by_cases hj : j < 4
-  · have hmem : ul.getD j 0 ∈ setOfList vl := hset ▸ p25_elV_mem (hul ▸ hj)
+  · have hmem : ul.getD j 0 ∈ vl := List.mem_toFinset.mp (Finset.mem_coe.mp (hset ▸ p25_elV_mem (hul ▸ hj)))
     have hlt : vl.idxOf (ul.getD j 0) < 4 := hvl ▸ List.idxOf_lt_length_iff.mpr hmem
     simp only [p25r_idxMap, hj, hlt, ↓reduceIte, p25r_getD_idxOf hmem]
     exact p25r_idxOf_getD hnu (hul ▸ hj)
   · simp only [p25r_idxMap, hj, ↓reduceIte]
 
 theorem MCELL4_REPARAM (V : Set V3) (ul vl : List V3) (hp : Packing V)
-    (hs : saturated V) (hc : Set.ncard (setOfList ul) = 4)
-    (hs' : setOfList ul = setOfList vl) (hl : vl.length = 4)
+    (hs : saturated V) (hc : Set.ncard (ul.toFinset : Set V3) = 4)
+    (hs' : (ul.toFinset : Set V3) = (vl.toFinset : Set V3)) (hl : vl.length = 4)
     (hnn : ¬ nullSet (mcell4 V ul)) (hb : barV V 3 ul) :
     mcell4 V ul = mcell4 V vl ∧ barV V 3 vl := by
   have hnu := p25r_list4_nodup hb.1 hc
@@ -491,7 +492,7 @@ theorem MCELL4_REPARAM (V : Set V3) (ul vl : List V3) (hp : Packing V)
   have hperm : permutes p (Set.Icc 0 3) := fun x => by
     change x ∈ Set.Icc 0 3 ↔ p25r_idxMap ul vl x ∈ Set.Icc 0 3
     by_cases hx : x < 4
-    · have hm : ul.getD x 0 ∈ setOfList vl := hs' ▸ p25_elV_mem (hb.1 ▸ hx)
+    · have hm : ul.getD x 0 ∈ vl := List.mem_toFinset.mp (Finset.mem_coe.mp (hs' ▸ p25_elV_mem (hb.1 ▸ hx)))
       have hlt : vl.idxOf (ul.getD x 0) < 4 := hl ▸ List.idxOf_lt_length_iff.mpr hm
       simp only [p25r_idxMap, hx, ↓reduceIte, Set.mem_Icc]; omega
     · simp only [p25r_idxMap, hx, ↓reduceIte]
@@ -500,7 +501,7 @@ theorem MCELL4_REPARAM (V : Set V3) (ul vl : List V3) (hp : Packing V)
   have hqget : ∀ i, i < 4 → ul.getD (p.symm i) 0 = vl.getD i 0 := fun i hi => by
     rw [(Equiv.symm_apply_eq p).mpr (hfg i).symm]
     simp only [p25r_idxMap, hi, ↓reduceIte]
-    have hm : vl.getD i 0 ∈ setOfList ul := hs'.symm ▸ p25_elV_mem (hl ▸ hi)
+    have hm : vl.getD i 0 ∈ ul := List.mem_toFinset.mp (Finset.mem_coe.mp (hs'.symm ▸ p25_elV_mem (hl ▸ hi)))
     exact p25r_getD_idxOf hm
   have hleft : leftActionList p ul = vl := by
     rw [leftActionList, hb.1, show List.range 4 = [0, 1, 2, 3] from rfl]

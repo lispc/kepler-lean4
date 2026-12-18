@@ -28,8 +28,6 @@ open Kepler.Geom (V3)
 open Kepler.Text
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. Shared Triangle / Lagrange & Indexing Helpers -/
 

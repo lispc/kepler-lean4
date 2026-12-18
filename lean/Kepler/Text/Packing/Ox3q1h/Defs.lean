@@ -439,17 +439,17 @@ theorem REUHADY (V : Set V3) (u0 u1 v1 v2 : V3) (hs : saturated V) (hp : Packing
   have htrL1 : truncateSimplex 1 [u0, u1, v1] = [u0, u1] := by
     rw [truncateSimplex1_pair [u0, u1, v1] (by simp)]
     rfl
-  have htr1 : setOfList (truncateSimplex 1 [u0, u1, v1]) = ({u0, u1} : Set V3) := by
+  have htr1 : ((truncateSimplex 1 [u0, u1, v1]).toFinset : Set V3) = ({u0, u1} : Set V3) := by
     rw [htrL1]
     ext q
-    simp [setOfList]
+    simp
   have htrL2 : truncateSimplex 1 [u0, u1, v2] = [u0, u1] := by
     rw [truncateSimplex1_pair [u0, u1, v2] (by simp)]
     rfl
-  have htr2 : setOfList (truncateSimplex 1 [u0, u1, v2]) = ({u0, u1} : Set V3) := by
+  have htr2 : ((truncateSimplex 1 [u0, u1, v2]).toFinset : Set V3) = ({u0, u1} : Set V3) := by
     rw [htrL2]
     ext q
-    simp [setOfList]
+    simp
   refine REUHADY_p24 V u0 u1 [u0, u1, v1] [u0, u1, v2] v1 v2 {u0, u1} v1 v2 hs hp
     hd8 rfl hnz ⟨hlt1, hlt2⟩ ⟨hbar1, hbar2⟩ ⟨htr1, htr2, rfl, rfl,
     fun X hX => EWYBJUA hs hp hl1 hl2 hX.1 hX.2 hnz⟩
@@ -519,33 +519,31 @@ theorem s_leaf_collinear (V : Set V3) (ul : List V3) (x : V3) (_hp : Packing V)
     have h := hsingle.2.2
     rw [show ((([elV ul 0] : List V3).length : ℤ)) = 1 from by simp] at h; omega
   intro hcol
-  have vlist_eq : ∀ l1 l2 : List V3, setOfList l1 = setOfList l2 →
+  have vlist_eq : ∀ l1 l2 : List V3, (l1.toFinset : Set V3) = (l2.toFinset : Set V3) →
       voronoiList V l1 = voronoiList V l2 := fun l1 l2 h => by
-    show voronoiSet V (setOfList l1) = voronoiSet V (setOfList l2); rw [h]
+    show voronoiSet V (l1.toFinset : Set V3) = voronoiSet V (l2.toFinset : Set V3); rw [h]
   by_cases hab : elV ul 0 = elV ul 1
   · rw [hab] at hdim2 hdim3
-    rw [vlist_eq [elV ul 1, elV ul 1] [elV ul 1] (by ext q; simp [setOfList])] at hdim2; omega
+    rw [vlist_eq [elV ul 1, elV ul 1] [elV ul 1] (by ext q; simp)] at hdim2; omega
   by_cases hax : elV ul 0 = x
   · rw [← hax] at hdim1
     rw [vlist_eq [elV ul 0, elV ul 1, elV ul 0] [elV ul 0, elV ul 1]
-      (by ext q; simp [setOfList]; tauto)] at hdim1; omega
+      (by ext q; simp; tauto)] at hdim1; omega
   by_cases hbx : elV ul 1 = x
   · rw [← hbx] at hdim1
     rw [vlist_eq [elV ul 0, elV ul 1, elV ul 1] [elV ul 0, elV ul 1]
-      (by ext q; simp [setOfList])] at hdim1; omega
+      (by ext q; simp)] at hdim1; omega
   · obtain ⟨p, hpmem⟩ : (voronoiList V [elV ul 0, elV ul 1, x] : Set V3).Nonempty := by
       by_contra hcon; push Not at hcon
       rw [hcon, affDim_empty] at hdim1; omega
     simp only [voronoiList, voronoiSet, Set.mem_sInter] at hpmem
-    have hmem : ∀ w ∈ (setOfList [elV ul 0, elV ul 1, x] : Set V3),
-        ∀ z ∈ (setOfList [elV ul 0, elV ul 1, x] : Set V3), dist p w ≤ dist p z :=
+    have hmem : ∀ w ∈ (([elV ul 0, elV ul 1, x] : List V3).toFinset : Set V3),
+        ∀ z ∈ (([elV ul 0, elV ul 1, x] : List V3).toFinset : Set V3), dist p w ≤ dist p z :=
       fun w hw z hz => hpmem (voronoiClosed V w) ⟨w, hw, rfl⟩ z (hfull.2.1 hz)
     have hab' : dist p (elV ul 0) = dist p (elV ul 1) :=
-      le_antisymm (hmem _ (by simp [setOfList]) _ (by simp [setOfList]))
-        (hmem _ (by simp [setOfList]) _ (by simp [setOfList]))
+      le_antisymm (hmem _ (by simp) _ (by simp)) (hmem _ (by simp) _ (by simp))
     have hax' : dist p (elV ul 0) = dist p x :=
-      le_antisymm (hmem _ (by simp [setOfList]) _ (by simp [setOfList]))
-        (hmem _ (by simp [setOfList]) _ (by simp [setOfList]))
+      le_antisymm (hmem _ (by simp) _ (by simp)) (hmem _ (by simp) _ (by simp))
     rcases p25_collinear3_eq_dist hcol hab hab' hax' with he | he
     · exact hax he.symm
     · exact hbx he.symm

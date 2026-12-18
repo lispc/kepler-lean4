@@ -26,13 +26,13 @@ open Kepler.Geom Set Classical MeasureTheory EuclideanGeometry
 (RDWKARC.hl closing segment; via `RADV_TRANS_EQ` and the `setOfList` pair
 form, same route as PA2's private `hlPairAdd_p2`). -/
 private theorem hlPairAdd_pc {a u : V3} (ha : a ≠ 0) : hl [0, a] = hl [u, a + u] := by
-  have hsl : ∀ x y : V3, setOfList [x, y] = {x, y} := by
+  have hsl : ∀ x y : V3, ([x, y].toFinset : Set V3) = {x, y} := by
     intro x y
     ext b
-    simp [setOfList]
+    simp
   have hkey := RADV_TRANS_EQ (0 : V3) a u (Ne.symm ha)
   rw [zero_add] at hkey
-  show radV (setOfList [0, a]) = radV (setOfList [u, a + u])
+  show radV (([0, a] : List V3).toFinset : Set V3) = radV (([u, a + u] : List V3).toFinset : Set V3)
   rw [hsl, hsl]
   exact hkey
 
@@ -42,10 +42,10 @@ private theorem setSumCongr_pc {α : Type*} {s : Set α} {f g : α → ℝ}
     (h : ∀ a ∈ s, f a = g a) : setSum s f = setSum s g := by
   by_cases hs : Set.Finite s
   · unfold setSum
-    rw [dif_pos hs, dif_pos hs]
+    simp only [hs, ↓reduceDIte]
     exact Finset.sum_congr rfl fun a ha => h a (hs.mem_toFinset.mp ha)
   · unfold setSum
-    rw [dif_neg hs, dif_neg hs]
+    simp only [hs, ↓reduceDIte]
 
 /-- `setSum` re-indexes along an injective image (Lean form of HOL
 `SUM_EQ_GENERAL_INVERSES`; junk convention wagers finiteness on both sides,
@@ -56,7 +56,7 @@ private theorem setSumImage_pc (g : V3 → V3) (A : Set V3) (f : V3 → ℝ)
   classical
   have himg : (g '' A).Finite := hA.image g
   unfold setSum
-  rw [dif_pos himg, dif_pos hA, Set.Finite.toFinset_image g hA himg,
+  simp only [himg, hA, ↓reduceDIte, Set.Finite.toFinset_image g hA himg,
     Finset.sum_image (fun a ha b hb h => hinj (hA.mem_toFinset.mp ha)
       (hA.mem_toFinset.mp hb) h)]
 

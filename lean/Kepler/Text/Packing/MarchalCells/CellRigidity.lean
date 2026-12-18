@@ -149,7 +149,7 @@ private theorem p15_volPosLtAffDim3 (S : Set V3) (hv : 0 < volume S) : affDim S 
     have h0 := measure_mono_null (subset_affineSpan ℝ S)
       (Measure.addHaar_affineSubspace volume (affineSpan ℝ S) htop)
     exact hv.ne' h0
-  rw [affDim, ite_eq_right hne]
+  rw [affDim_ne_empty hne]
   exact_mod_cast le_antisymm hle hge
 
 /-- Common-permutation Rogers simplex extracted from a non-null cell. -/
@@ -248,23 +248,23 @@ theorem MCELL_ID_OMEGA_LIST_N (V : Set V3) (i j : ℕ) (ul vl : List V3) (hp : P
     exact (hPu.2 k (by omega) hk.2).symm.trans ((homegpq k hk.2).trans (hQv.2 k (by omega) hk.2))
   · have hbru := p15_mcell4_cond hne; have hbrv := p15_mcell4_cond hne'
     have hI4 : Set.Icc 0 (4 - 1) = {n : ℕ | n < 4} := p15_Icc_eq_Iio 4 (by omega)
-    have hset_p : setOfList (leftActionList p ul) = setOfList ul :=
+    have hset_p : ((leftActionList p ul).toFinset : Set V3) = (ul.toFinset : Set V3) :=
       SET_OF_LIST_LEFT_ACTION_LIST ul p (by rwa [hul.1, ← hI4])
-    have hset_q : setOfList (leftActionList q vl) = setOfList vl :=
+    have hset_q : ((leftActionList q vl).toFinset : Set V3) = (vl.toFinset : Set V3) :=
       SET_OF_LIST_LEFT_ACTION_LIST vl q (by rwa [hvl.1, ← hI4])
     have htr_p := TRUNCATE_SIMPLEX_REFL 3 (leftActionList p ul) (by simp [leftActionList, hul.1])
     have htr_q := TRUNCATE_SIMPLEX_REFL 3 (leftActionList q vl) (by simp [leftActionList, hvl.1])
     have hltp : hl (truncateSimplex 3 (leftActionList p ul)) < Real.sqrt 2 := by
-      rw [htr_p]; show radV (setOfList _) < _; rwa [hset_p]
+      rw [htr_p]; show radV ((leftActionList p ul).toFinset : Set V3) < _; rwa [hset_p]
     have hlist : leftActionList p ul = leftActionList q vl := by
       rw [← htr_p, ← htr_q]
       exact TEZFFSK V _ _ 3 hs hp hbar_p hbar_q hrog hdim (by omega) hltp
-    have hset_eq : setOfList ul = setOfList vl := by rw [← hset_p, ← hset_q, hlist]
+    have hset_eq : (ul.toFinset : Set V3) = (vl.toFinset : Set V3) := by rw [← hset_p, ← hset_q, hlist]
     intro k hk
     obtain rfl : k = 3 := by omega
-    have hu : omegaListN V ul 3 = circumcenter (setOfList ul) := by
+    have hu : omegaListN V ul 3 = circumcenter ((ul.toFinset : Set V3)) := by
       simpa [omegaList, hul.1] using XNHPWAB1 V ul 3 hp hul hbru
-    have hv : omegaListN V vl 3 = circumcenter (setOfList vl) := by
+    have hv : omegaListN V vl 3 = circumcenter ((vl.toFinset : Set V3)) := by
       simpa [omegaList, hvl.1] using XNHPWAB1 V vl 3 hp hvl hbrv
     rw [hu, hv, hset_eq]
 
@@ -272,17 +272,17 @@ theorem MCELL_ID_OMEGA_LIST_N (V : Set V3) (i j : ℕ) (ul vl : List V3) (hp : P
 
 private theorem p15w1_trunc_leftAction (p : Equiv.Perm ℕ) (ul : List V3) (k : ℕ)
     (hk : k < ul.length) (hperm : permutes p (Set.Icc 0 k)) :
-    setOfList (truncateSimplex k (leftActionList p ul)) = setOfList (truncateSimplex k ul) := by
+    ((truncateSimplex k (leftActionList p ul)).toFinset : Set V3) = ((truncateSimplex k ul).toFinset : Set V3) := by
   have hlenp : (leftActionList p ul).length = ul.length := by simp [leftActionList]
   have htr : ∀ (L : List V3), k < L.length →
-      setOfList (truncateSimplex k L) = {x : V3 | ∃ j ≤ k, L.getD j default = x} := fun L hL => by
+      ((truncateSimplex k L).toFinset : Set V3) = {x : V3 | ∃ j ≤ k, L.getD j default = x} := fun L hL => by
     obtain ⟨⟨yl, hyl⟩, hlen⟩ := (TRUNCATE_SIMPLEX_INITIAL_SUBLIST k (truncateSimplex k L) L).1 ⟨rfl, hL⟩
     have hget : ∀ j ≤ k, (truncateSimplex k L).getD j default = L.getD j default := fun j hjk => by
       have hj : j < (truncateSimplex k L).length := by omega
       have := congrArg (fun l : List V3 => l[j]?) hyl
       simp only [List.getD_eq_getElem?_getD, this, List.getElem?_append_left hj]
     ext x
-    simp only [setOfList, Set.mem_ofPred_eq, List.mem_iff_getElem]
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_iff_getElem]
     constructor
     · rintro ⟨j, hj, rfl⟩
       have hjk : j ≤ k := by omega
@@ -310,7 +310,7 @@ theorem p15w1_trunc_set_eq (V : Set V3) (i : ℕ) (ul vl : List V3)
     (hp : Packing V) (hs : saturated V) (hul : barV V 3 ul) (hvl : barV V 3 vl)
     (hcell : mcell i V ul = mcell i V vl) (hnull : ¬nullSet (mcell i V ul))
     (hi : i ∈ ({2, 3} : Set ℕ)) :
-    setOfList (truncateSimplex (i - 1) ul) = setOfList (truncateSimplex (i - 1) vl) := by
+    ((truncateSimplex (i - 1) ul).toFinset : Set V3) = ((truncateSimplex (i - 1) vl).toFinset : Set V3) := by
   have hi234 : i ∈ ({2, 3, 4} : Set ℕ) := by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi ⊢; omega
   obtain ⟨p, q, hperm_p, _, hperm_q, _, hbar_p, hbar_q, hrog, hdim⟩ :=
@@ -325,7 +325,7 @@ theorem p15w1_trunc_set_eq (V : Set V3) (i : ℕ) (ul vl : List V3)
   have hsetp := p15w1_trunc_leftAction p ul (i - 1) hik hperm_p
   have hsetq := p15w1_trunc_leftAction q vl (i - 1) (by rw [hvl.1, ← hul.1]; exact hik) hperm_q
   have hhlp : hl (truncateSimplex (i - 1) (leftActionList p ul)) = hl (truncateSimplex (i - 1) ul) := by
-    show radV (setOfList _) = radV (setOfList _); rw [hsetp]
+    simp only [hl, hsetp]
   have htr := TEZFFSK V (leftActionList p ul) (leftActionList q vl) (i - 1) hs hp
     hbar_p hbar_q hrog hdim (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi; omega)
     (by rwa [hhlp])
@@ -337,13 +337,13 @@ private theorem p15w1_mxi_eq_of_lt (V : Set V3) (ul vl : List V3) (_hp : Packing
     (hω3 : omegaListN V ul 3 = omegaListN V vl 3)
     (hbu : hl (truncateSimplex 2 ul) < Real.sqrt 2)
     (hbv : hl (truncateSimplex 2 vl) < Real.sqrt 2)
-    (humem : hdV ul ∈ setOfList (truncateSimplex 2 vl)) :
+    (humem : hdV ul ∈ ((truncateSimplex 2 vl).toFinset : Set V3)) :
     mxi V ul = mxi V vl := by
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hul
   obtain ⟨v0, v1, v2, v3, rfl⟩ := BARV_3_EXPLICIT V vl hvl
   rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 v0 v1 v2 v3).2] at humem
-  have huV : u0 ∈ V := BARV_SUBSET V 3 [u0, u1, u2, u3] hul (by simp [setOfList])
-  have hvV : v0 ∈ V := BARV_SUBSET V 3 [v0, v1, v2, v3] hvl (by simp [setOfList])
+  have huV : u0 ∈ V := BARV_SUBSET V 3 [u0, u1, u2, u3] hul (by simp)
+  have hvV : v0 ∈ V := BARV_SUBSET V 3 [v0, v1, v2, v3] hvl (by simp)
   have hcellmem : convexHull ℝ
       ({omegaListN V [v0, v1, v2, v3] 2, omegaListN V [v0, v1, v2, v3] 3} : Set V3) ⊆
       voronoiList V [v0, v1, v2] := by
@@ -354,7 +354,7 @@ private theorem p15w1_mxi_eq_of_lt (V : Set V3) (ul vl : List V3) (_hp : Packing
     · have h3 := OMEGA_LIST_N_IN_VORONOI_LIST V [v0, v1, v2, v3] 3 3 hvl le_rfl
       rw [TRUNCATE_SIMPLEX_EXPLICIT_3 v0 v1 v2 v3] at h3
       intro T ⟨v, hv, hT⟩
-      exact h3 T ⟨v, by simp [setOfList] at hv ⊢; tauto, hT⟩
+      exact h3 T ⟨v, by simp at hv ⊢; tauto, hT⟩
   simp only [mxi, ite_eq_right (not_le.mpr hbu), ite_eq_right (not_le.mpr hbv)]
   refine congrArg Classical.epsilon (funext fun q => propext ?_)
   simp only [hω2, hω3, hdV]
@@ -362,7 +362,7 @@ private theorem p15w1_mxi_eq_of_lt (V : Set V3) (ul vl : List V3) (_hp : Packing
       ({omegaListN V [v0, v1, v2, v3] 2, omegaListN V [v0, v1, v2, v3] 3} : Set V3),
       dist q u0 = dist q v0 := fun hq => by
     have hqv := hcellmem hq
-    have h1 : q ∈ voronoiClosed V v0 := Set.mem_sInter.1 hqv _ ⟨v0, by simp [setOfList], rfl⟩
+    have h1 : q ∈ voronoiClosed V v0 := Set.mem_sInter.1 hqv _ ⟨v0, by simp, rfl⟩
     have h2 : q ∈ voronoiClosed V u0 := Set.mem_sInter.1 hqv _ ⟨u0, humem, rfl⟩
     exact le_antisymm (h2 v0 hvV) (h1 u0 huV)
   exact ⟨fun ⟨hq, hd⟩ => ⟨hq, by change dist q v0 = _; rw [← heq hq]; exact hd⟩,
@@ -371,7 +371,7 @@ private theorem p15w1_mxi_eq_of_lt (V : Set V3) (ul vl : List V3) (_hp : Packing
 private theorem p15w1_mxi_mixed_contra (V : Set V3) (ul vl : List V3) (hp : Packing V)
     (hul : barV V 3 ul) (hvl : barV V 3 vl)
     (hω2 : omegaListN V ul 2 = omegaListN V vl 2)
-    (hhdmem : hdV vl ∈ setOfList (truncateSimplex 2 ul))
+    (hhdmem : hdV vl ∈ ((truncateSimplex 2 ul).toFinset : Set V3))
     (hlt : hl (truncateSimplex 2 ul) < Real.sqrt 2)
     (hge : Real.sqrt 2 ≤ hl (truncateSimplex 2 vl)) : False := by
   have hbaru2 := TRUNCATE_SIMPLEX_BARV V 2 3 ul hul (by omega)
@@ -399,15 +399,15 @@ theorem p15w1_mxi_2_main (V : Set V3) (i j : ℕ) (ul vl : List V3) (hp : Packin
     homega 2 ⟨by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi; omega, by omega⟩
   have hω3 : omegaListN V ul 3 = omegaListN V vl 3 :=
     homega 3 ⟨by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi; omega, le_rfl⟩
-  have hhdmem : ∀ (L : List V3), L.length = 4 → hdV L ∈ setOfList (truncateSimplex (i - 1) L) := fun L hL => by
+  have hhdmem : ∀ (L : List V3), L.length = 4 → hdV L ∈ ((truncateSimplex (i - 1) L).toFinset : Set V3) := fun L hL => by
     have hik : i - 1 < L.length := by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi; omega
     rw [← HD_TRUNCATE_SIMPLEX L (i - 1) hik]
     exact HD_IN_SET_OF_LIST _ (by rw [LENGTH_TRUNCATE_SIMPLEX (i - 1) L hik]; omega)
-  have humem : hdV ul ∈ setOfList (truncateSimplex 2 vl) :=
+  have humem : hdV ul ∈ ((truncateSimplex 2 vl).toFinset : Set V3) :=
     TRUNCATE_SIMPLEX_SUBSET vl 2 (i - 1)
       (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi; omega)
       (by rw [hvl.1]; omega) (htrunc ▸ hhdmem ul hul.1)
-  have hvdmem : hdV vl ∈ setOfList (truncateSimplex 2 ul) :=
+  have hvdmem : hdV vl ∈ ((truncateSimplex 2 ul).toFinset : Set V3) :=
     TRUNCATE_SIMPLEX_SUBSET ul 2 (i - 1)
       (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi; omega)
       (by rw [hul.1]; omega) (htrunc.symm ▸ hhdmem vl hvl.1)

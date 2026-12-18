@@ -30,6 +30,7 @@ public import Mathlib.Data.Set.Lattice.Order
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.Order.BooleanAlgebra.Set
 public import Mathlib.Order.SetNotation
@@ -191,6 +192,190 @@ theorem affDim_hyperplane {a : V3} (ha : a ≠ 0) (b : ℝ) :
   have hHne : H.Nonempty := ⟨p0, hp0⟩
   simp only [affDim, hHne.ne_empty, ↓reduceIte]
   rw [key, h1]; rfl
+
+theorem affDim_of_nonempty {s : Set V3} (hs : s.Nonempty) :
+    affDim s = (Module.finrank ℝ (vectorSpan ℝ s) : ℤ) := by
+  simp [affDim, hs.ne_empty]
+
+theorem affDim_ne_empty {s : Set V3} (hs : s ≠ ∅) :
+    affDim s = (Module.finrank ℝ (vectorSpan ℝ s) : ℤ) := by
+  simp [affDim, hs]
+
+theorem affDim_nonneg_of_nonempty {s : Set V3} (hs : s.Nonempty) : 0 ≤ affDim s := by
+  rw [affDim_of_nonempty hs]; exact Nat.cast_nonneg _
+
+theorem affDim_nonneg_iff {s : Set V3} : 0 ≤ affDim s ↔ s.Nonempty := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [affDim_empty]
+  · exact ⟨fun _ => hs, fun _ => affDim_nonneg_of_nonempty hs⟩
+
+theorem affDim_le_three (s : Set V3) : affDim s ≤ 3 := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · rw [affDim_empty]; norm_num
+  · rw [affDim_of_nonempty hs]
+    have hle : Module.finrank ℝ (vectorSpan ℝ s) ≤ 3 :=
+      (Submodule.finrank_le (vectorSpan ℝ s)).trans_eq finrank_euclideanSpace_fin
+    exact_mod_cast hle
+
+theorem affDim_affineSpan (s : Set V3) : affDim (affineSpan ℝ s : Set V3) = affDim s := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [affDim_empty, AffineSubspace.span_empty]
+  · rw [affDim_of_nonempty hs, affDim_of_nonempty (hs.mono (subset_affineSpan ℝ s)),
+      ← AffineSubspace.direction_eq_vectorSpan (affineSpan ℝ s), direction_affineSpan]
+
+theorem affDim_convexHull (s : Set V3) : affDim (convexHull ℝ s) = affDim s := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [affDim_empty]
+  · rw [affDim_of_nonempty hs, affDim_of_nonempty (hs.mono (subset_convexHull ℝ s)),
+      ← direction_affineSpan ℝ (convexHull ℝ s), affineSpan_convexHull, direction_affineSpan]
+
+theorem affDim_eq_zero_iff {s : Set V3} : affDim s = 0 ↔ ∃ a : V3, s = {a} := by
+  constructor
+  · intro h
+    have hne : s.Nonempty := affDim_nonneg_iff.1 (by omega)
+    rw [affDim_of_nonempty hne, Nat.cast_eq_zero, Submodule.finrank_eq_zero] at h
+    rw [vectorSpan_eq_bot_iff_subsingleton] at h
+    obtain ⟨a, ha⟩ := hne
+    exact ⟨a, Set.Subset.antisymm (fun x hx => h hx ha) (Set.singleton_subset_iff.2 ha)⟩
+  · rintro ⟨a, rfl⟩
+    exact affDim_singleton a
+
+theorem affDim_le_card {s : Set V3} (hfin : s.Finite) (hne : s.Nonempty) :
+    affDim s + 1 ≤ (Nat.card s : ℤ) := by
+  have : Fintype ↥s := hfin.fintype
+  have : Nonempty ↥s := hne.to_subtype
+  have h1 := finrank_vectorSpan_range_add_one_le (k := ℝ) (V := V3) (P := V3) (fun x : ↥s => (x : V3))
+  rw [Subtype.range_coe] at h1
+  rw [affDim_of_nonempty hne, Nat.card_eq_fintype_card]
+  omega
+
+theorem affDim_triple_le (a b c : V3) : affDim ({a, b, c} : Set V3) ≤ 2 := by
+  have h1 := affDim_le_card (s := ({a, b, c} : Set V3)) (by simp) ⟨a, by simp⟩
+  have h2 : Nat.card ({a, b, c} : Set V3) ≤ 3 := by
+    simpa [Nat.card_eq_fintype_card] using
+      (Finset.card_le_three : ({a, b, c} : Finset V3).card ≤ 3)
+  omega
+
+theorem affDim_insert_le {s : Set V3} (hs : s.Nonempty) (y : V3) :
+    affDim (insert y s) ≤ affDim s + 1 := by
+  rw [affDim_of_nonempty hs, affDim_of_nonempty ⟨y, Set.mem_insert y s⟩]
+  have hle : vectorSpan ℝ (insert y s) ≤ vectorSpan ℝ (insert y (affineSpan ℝ s : Set V3)) :=
+    vectorSpan_mono ℝ (Set.insert_subset_insert (subset_affineSpan ℝ s))
+  have hfr := (Submodule.finrank_mono hle).trans (finrank_vectorSpan_insert_le (affineSpan ℝ s) y)
+  rw [direction_affineSpan] at hfr
+  exact_mod_cast hfr
+
+theorem affDim_insert_of_notMem {s : Set V3} (hs : s.Nonempty) {y : V3}
+    (hy : y ∉ (affineSpan ℝ s : Set V3)) :
+    affDim (insert y s) = affDim s + 1 := by
+  obtain ⟨y0, hy0⟩ := hs
+  set D := vectorSpan ℝ s
+  have mD : ∀ a ∈ s, ∀ b ∈ s, a - b ∈ D := fun a ha b hb =>
+    vsub_mem_vectorSpan ℝ ha hb
+  have hvec : vectorSpan ℝ (insert y s) = D ⊔ (ℝ ∙ (y - y0)) := by
+    have hgen : y - y0 ∈ vectorSpan ℝ (insert y s) :=
+      vsub_mem_vectorSpan ℝ (Set.mem_insert _ _) (Set.mem_insert_of_mem _ hy0)
+    refine le_antisymm ?_ (sup_le (vectorSpan_mono ℝ (Set.subset_insert y s))
+      (Submodule.span_le.2 (Set.singleton_subset_iff.2 hgen)))
+    rw [vectorSpan_def, Submodule.span_le]
+    rintro _ ⟨x, hx, x', hx', rfl⟩
+    dsimp only; rw [vsub_eq_sub]
+    rcases hx with rfl | hx <;> rcases hx' with rfl | hx'
+    · simp
+    · rw [show x - x' = (x - y0) - (x' - y0) by abel]
+      exact sub_mem (Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton _)))
+        (Submodule.mem_sup_left (mD x' hx' y0 hy0))
+    · rw [show x - x' = (x - y0) - (x' - y0) by abel]
+      exact sub_mem (Submodule.mem_sup_left (mD x hx y0 hy0))
+        (Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton _)))
+    · exact Submodule.mem_sup_left (mD x hx x' hx')
+  have hvD : y - y0 ∉ D := fun h => hy (by
+    have hmem := AffineSubspace.vadd_mem_of_mem_direction
+      (by rw [direction_affineSpan]; exact h) (subset_affineSpan ℝ s hy0)
+    rwa [vadd_eq_add, sub_add_cancel] at hmem)
+  have hinf : D ⊓ (ℝ ∙ (y - y0)) = ⊥ := by
+    rw [Submodule.eq_bot_iff]; rintro _ ⟨hwK, hwS⟩
+    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hwS
+    by_cases ht0 : t = 0
+    · simp [ht0]
+    · exfalso; apply hvD
+      rw [show y - y0 = t⁻¹ • (t • (y - y0)) from by rw [inv_smul_smul₀ ht0]]
+      exact Submodule.smul_mem _ _ hwK
+  have hne0 : y - y0 ≠ 0 := fun h => hvD (h ▸ Submodule.zero_mem D)
+  have hfr := Submodule.finrank_sup_add_finrank_inf_eq D (ℝ ∙ (y - y0))
+  rw [← hvec, hinf, finrank_bot, finrank_span_singleton hne0] at hfr
+  rw [affDim_of_nonempty ⟨y0, hy0⟩, affDim_of_nonempty ⟨y0, Set.mem_insert_of_mem y hy0⟩]
+  change (Module.finrank ℝ (vectorSpan ℝ (insert y s)) : ℤ) = (Module.finrank ℝ D : ℤ) + 1
+  omega
+
+theorem affDim_union_le (s t : Set V3) (hs : s.Finite) :
+    affDim (s ∪ t) ≤ (Nat.card s : ℤ) + affDim t := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty =>
+    simp only [Set.empty_union, Nat.card_eq_fintype_card, Fintype.card_of_isEmpty,
+      CharP.cast_eq_zero, zero_add, le_refl]
+  | insert ha hs' ih =>
+    rename_i a s'
+    have hcard : Nat.card (insert a s' : Set V3) = Nat.card s' + 1 := by
+      rw [Nat.card_coe_set_eq, Set.ncard_insert_of_notMem ha hs', ← Nat.card_coe_set_eq]
+    rw [Set.insert_union, hcard]
+    rcases (s' ∪ t).eq_empty_or_nonempty with hst | hst
+    · have hs0 : s' = ∅ := Set.eq_empty_of_subset_empty (hst ▸ Set.subset_union_left)
+      have ht0 : t = ∅ := Set.eq_empty_of_subset_empty (hst ▸ Set.subset_union_right)
+      simp [hs0, ht0, affDim_singleton, affDim_empty]
+    · have hle := affDim_insert_le hst a
+      push_cast; omega
+
+theorem affDim_inter_hyperplane {A H : Set V3} {c : V3} {d : ℝ}
+    (hH : ∀ x : V3, x ∈ H ↔ c ⬝ᵥ x = d)
+    (hA : (affineSpan ℝ A : Set V3) = A) (hIntNe : (A ∩ H).Nonempty)
+    (hnot : ¬ A ⊆ H) : affDim (A ∩ H) = affDim A - 1 := by
+  obtain ⟨p0, hp0A, hp0H⟩ := hIntNe
+  have hp0H' : c ⬝ᵥ p0 = d := (hH p0).1 hp0H
+  obtain ⟨z, hzA, hzH⟩ := Set.not_subset.mp hnot
+  have hu_ex : ∃ u ∈ vectorSpan ℝ A, c ⬝ᵥ u ≠ 0 := by
+    refine ⟨z - p0, vsub_mem_vectorSpan ℝ hzA hp0A, fun h0 => hzH ((hH z).2 ?_)⟩
+    have : c ⬝ᵥ z - c ⬝ᵥ p0 = 0 := Eq.trans (dotProduct_sub c.ofLp z.ofLp p0.ofLp).symm h0
+    linarith
+  obtain ⟨u, huD, hu0⟩ := hu_ex
+  set K : Submodule ℝ V3 := vectorSpan ℝ (A ∩ H)
+  have hKkerle : K ≤ LinearMap.ker (dotRight c) := by
+    dsimp only [K]; rw [vectorSpan_def, Submodule.span_le]
+    rintro _ ⟨x, hx, y, hy, rfl⟩
+    show c ⬝ᵥ (x - y) = 0
+    rw [show c ⬝ᵥ (x - y) = c ⬝ᵥ x - c ⬝ᵥ y from dotProduct_sub c.ofLp x.ofLp y.ofLp,
+      (hH x).1 hx.2, (hH y).1 hy.2, sub_self]
+  have hKle : K ≤ vectorSpan ℝ A := vectorSpan_mono ℝ Set.inter_subset_left
+  have hkerD : ∀ w ∈ vectorSpan ℝ A, c ⬝ᵥ w = 0 → w ∈ K := fun w hwD hw0 => by
+    have hmemA : w +ᵥ p0 ∈ A := hA ▸ AffineSubspace.vadd_mem_of_mem_direction
+      (direction_affineSpan ℝ A ▸ hwD) (subset_affineSpan ℝ A hp0A)
+    have hmemH : c ⬝ᵥ (w +ᵥ p0) = d := by
+      show c.ofLp ⬝ᵥ (w.ofLp + p0.ofLp) = d
+      rw [dotProduct_add, hw0, hp0H', zero_add]
+    have h1 : w +ᵥ p0 ∈ A ∩ H := ⟨hmemA, (hH _).2 hmemH⟩
+    have h2 : p0 ∈ A ∩ H := ⟨hp0A, hp0H⟩
+    simpa using vsub_mem_vectorSpan ℝ h1 h2
+  have hsup : vectorSpan ℝ A = K ⊔ (ℝ ∙ u) := by
+    refine le_antisymm (fun w hwD => ?_) (sup_le hKle (Submodule.span_le.2 (Set.singleton_subset_iff.2 huD)))
+    refine Submodule.mem_sup.2 ⟨w - (c ⬝ᵥ w / c ⬝ᵥ u) • u, hkerD _
+      (sub_mem hwD (Submodule.smul_mem _ _ huD)) ?_,
+      (c ⬝ᵥ w / c ⬝ᵥ u) • u, Submodule.mem_span_singleton.2 ⟨_, rfl⟩, sub_add_cancel _ _⟩
+    show c.ofLp ⬝ᵥ (w.ofLp - (c ⬝ᵥ w / c ⬝ᵥ u) • u.ofLp) = 0
+    rw [dotProduct_sub, dotProduct_smul, smul_eq_mul, div_mul_cancel₀ _ hu0, sub_self]
+  have hinf : K ⊓ (ℝ ∙ u) = ⊥ := by
+    rw [Submodule.eq_bot_iff]; rintro _ ⟨hwK, hwS⟩
+    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 hwS
+    have h1 : s * (c ⬝ᵥ u) = 0 := by
+      have hk : c.ofLp ⬝ᵥ (s • u.ofLp) = 0 := hKkerle hwK
+      rwa [dotProduct_smul, smul_eq_mul] at hk
+    rw [(mul_eq_zero.mp h1).resolve_right hu0, zero_smul]
+  have hune : u ≠ 0 := fun h => hu0 (by simp [h])
+  have hfr := Submodule.finrank_sup_add_finrank_inf_eq K (ℝ ∙ u)
+  rw [hinf, finrank_bot, finrank_span_singleton hune, ← hsup] at hfr
+  rw [affDim_of_nonempty (⟨p0, hp0A, hp0H⟩ : (A ∩ H).Nonempty),
+    affDim_of_nonempty ⟨p0, hp0A⟩]
+  change (Module.finrank ℝ K : ℤ) = (Module.finrank ℝ (vectorSpan ℝ A) : ℤ) - 1
+  omega
 
 theorem mem_rint_iff {s : Set V3} {x : V3} :
     x ∈ intrinsicInterior ℝ s ↔

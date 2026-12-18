@@ -1,7 +1,7 @@
 # priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
 
 > **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
-> **当前锚点**：`6199cf570`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> **当前锚点**：`e5547397d`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
 > `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
 
 ---
@@ -12,11 +12,11 @@
 |---|---:|---:|---:|---:|---|
 | `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
 | 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
-| **当前快照 (`6199cf570`)** | **`709` / `387,639`** | **`1,800`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Dir 2`（`-522` 模块）、`Stage M4e`/`Graphs2`、`Stage M4-NliEng`（`0` `all_goals >= 3`）与 `SoundAlignA–F`（`13.3×` / `-6,570` LOC）；`>2,000` LOC 文件仅剩 `1` 个（`Hex.lean`） |
+| **当前快照 (`e5547397d`)** | **`709` / `387,255`** | **`1,692`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Stage M3a`、`Stage M4-Direct`（`Text/` 毕业）与 `Dir 2 Batch B`（`nli_rest_compact -108` 模块）；`Apex/Geom/Text/Graphs/LP` 4 柱半均已毕业 |
 
 ---
 
-## 2. 已落库里程碑（`fa663d405 → 6199cf570`）
+## 2. 已落库里程碑（`fa663d405 → e5547397d`）
 
 - **`M1a` (`fa663d405`) & `M1b` (`03e914153`)**：纯数学 `Text/` 非 Direct 模块清零 `maxHeartbeats`（`45` 个文件现代 Mathlib 重写）。
 - **`Wave 3C` (`c59c8fa8c`)**：`LP.DenseCore.Fleet.S7Cover*` SIMD 纯 `Nat` 内核 + `PentChunks` 直切（`3.94×`）。
@@ -34,6 +34,9 @@
 - **`Stage M4-Graphs2` (`7a263d482`)**：`Graphs/StaticCert/Sound*` 11 文件清零（`-172` LOC，`11 → 0 maxHeartbeats`，`464 → 0` warnings，`-26.6%` CPU），**`Graphs/` 整柱毕业**。
 - **`Stage M4-NliEng` (`67afaf1bf`)**：`Nli/{Banks,Masters,Engines}` `37` 文件 Mathlib 化（`-887` LOC，`-138.82s` / `-39.7%` CPU，`39 → 0 maxHeartbeats`，`528 → 0` warnings，清零最后 `36` 处 `all_goals >= 3`）。
 - **`LP SoundAlignA–F` (`6199cf570`)**：新增 `SoundAlignCore.lean` 参数化生成器（`9,473 → 2,903` LOC `-69.4%`，`119.98s → 9.05s = 13.3×`，`24 → 0 set_option`，`548 → 0` warnings）。
+- **`Stage M3a` (`e104bed51`)**：`67` 个非 Direct `Text/` 模块消除 `setOfList`/`affDim` 遗留包装（`-440` LOC）。
+- **`Stage M4-Direct` (`0539cafb2`)**：`PentHexDirect`/`QuadDirect` `26` 文件清零剩余 `25` 处 `maxHeartbeats`、`18` 处 `maxRecDepth`、`0` warnings、`-26.1%` CPU，**`Text/` 整柱毕业**。
+- **`Dir 2 Batch B` (`e5547397d`)**：`nli_rest_compact` 合并 `153 → 45`（`-108` 模块，`-2,957` LOC，`-24.42s` CPU）。
 - **已证否 / 止损归档**：**Dir 6a**（`FlatCoreV2` 6-构造子 Phase 1 `+5,365` LOC 仅换 `1.15×`，Phase 2 树缩减 `1.01×–1.04×` `NO-GO`）决定不合入 `main`。
 
 ---
@@ -41,13 +44,12 @@
 ## 3. 在飞与排队（维持 5 路互斥并行向 `v2.1.0` 推进）
 
 ### 在飞 / 待验收
-1. **`Stage M3a`（非 Direct `Text/` 内部接口消除 `setOfList`/`affDim`）**：已完成待合入（`67` 文件，`-440` LOC，代码中 `0` 处 `setOfList`）。
-2. **`Dir 6b`（按验证成本加权的 LP 割集剪枝）**、**`Stage M4-Direct`（`Text/` 剩余 Direct 文件收官）**、**`Dir 2 Batch B`（`RestCompact/Shards` 合并）**、**`Stage M4-NliEng2`（`LpCompact` Sound 瘦身）** 与 **`Stage M4-NliCertsA`（`Tier1Diet` / `Has140`）**：`5` 路并行推进中。
+1. **`Dir 6b`（按验证成本加权的 LP 割集剪枝）**：已完成待合入（`Kepler.Spec -36` 模块，`-13,032` LOC，`-707.86s` CPU）。
+2. **`Stage M4-NliEng2`（`Nli/Engines/{LpCompact,RestCompact,OxCompact}` `22` 文件）**、**`Stage M4-NliCertsA`（`Tier1Diet`/`Has140` `50` 文件）**、**`Stage M4-NliCertsB`（`Backport3`/`OxCompact/Masters`/`T11Direct`/`TskCell3` `54` 文件）** 与 **`Stage M4-NliCertsC`（`RestCompact`/`LpCompact`/`Assembly`/`TextBridges` `46` 文件）**：`4` 路并行收官 `Nli/` 整柱中。
 
 ### 依赖门控排队队列
-1. **`Stage M4-NliCertsB`**：`Nli/Certs/` 剩余子族按目录拆分接力。
-2. **门禁焊死**：同步收紧 `scripts/check_antipatterns.py` 白名单（移除已清零的 `all_goals` 与 `LitRowsP3..P7` 等豁免条目）。
-3. **`v2.1.0` 发布与全仓审计**：0 缓存全量 `verify.py` + `100%` `run_leanchecker.py` + `SafeVerify` → 刷新 [`AUDIT.md`](AUDIT.md) & `README*` → 同步 `lispc/kepler-lean4 v2.1.0`。
+1. **门禁焊死**：同步收紧 `scripts/check_antipatterns.py` 白名单（移除已清零的 `all_goals` 与 `LitRowsP3..P7` 等豁免条目）。
+2. **`v2.1.0` 发布与全仓审计**：0 缓存全量 `verify.py` + `100%` `run_leanchecker.py` + `SafeVerify` → 刷新 [`AUDIT.md`](AUDIT.md) & `README*` → 同步 `lispc/kepler-lean4 v2.1.0`。
 
 ---
 

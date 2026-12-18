@@ -20,8 +20,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 vec6 mk2 mkc mks mk7 boxValidB boxSplit
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-- Exact rational constructor `n / d` (`d ≥ 1`, `QR` stores denominator minus 1). -/
 def mkQ (n : Int) (d : Nat) : QR := ⟨n, d - 1⟩

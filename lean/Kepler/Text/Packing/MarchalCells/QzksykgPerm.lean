@@ -93,29 +93,6 @@ theorem p14_norm_sq_dot (v : V3) :
     ‖v‖ ^ 2 = (v : Fin 3 → ℝ) ⬝ᵥ (v : Fin 3 → ℝ) := by
   rw [← real_inner_self_eq_norm_sq v, EuclideanSpace.inner_eq_star_dotProduct]; simp
 
-private theorem p14_affDim_voronoiClosed {V : Set V3} {u : V3} (hp : Packing V)
-    (hu : u ∈ V) : affDim (voronoiClosed V u) = 3 := by
-  have hne : (voronoiClosed V u).Nonempty := ⟨u, fun _ _ => by simp⟩
-  have h1 : (⊤ : Submodule ℝ V3) ≤ vectorSpan ℝ (voronoiClosed V u) := by
-    rw [vectorSpan_def, ← (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.span_eq]
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨i, rfl⟩
-    refine Submodule.subset_span (Set.mem_vsub.2 ⟨u + EuclideanSpace.basisFun (Fin 3) ℝ i, ?_, u,
-      fun _ _ => by simp, by simp [vsub_eq_sub]⟩)
-    intro w hw
-    rcases eq_or_ne w u with rfl | hne
-    · exact le_rfl
-    · have hsep := Packing.dist_ge_two hp hu hw hne.symm
-      have hnorm1 : dist (u + EuclideanSpace.basisFun (Fin 3) ℝ i) u = 1 := by
-        rw [dist_eq_norm, add_sub_cancel_left, EuclideanSpace.basisFun_apply, PiLp.norm_single]; simp
-      have htri := dist_triangle u (u + EuclideanSpace.basisFun (Fin 3) ℝ i) w
-      rw [dist_comm u (u + _), hnorm1] at htri
-      show dist (u + EuclideanSpace.basisFun (Fin 3) ℝ i) u ≤ _
-      rw [hnorm1]; linarith
-  have h2 : vectorSpan ℝ (voronoiClosed V u) = ⊤ := (le_antisymm h1 le_top).symm
-  rw [affDim, ite_eq_right hne.ne_empty, h2, finrank_top]
-  exact_mod_cast finrank_euclideanSpace_fin
-
 /-- Left action of a permutation swapping `0` and `1` and fixing the tail. -/
 theorem p14_leftActionList_swap01 (u0 u1 u2 u3 : V3) (p : Equiv.Perm ℕ)
     (h0 : p 0 = 1) (h1 : p 1 = 0) (hfix : ∀ j : ℕ, 2 ≤ j → p j = j) :
@@ -155,14 +132,14 @@ theorem p14_mem_V_of_barV {V : Set V3} {u0 u1 u2 u3 : V3}
     (hb : barV V 3 [u0, u1, u2, u3]) :
     u0 ∈ V ∧ u1 ∈ V ∧ u2 ∈ V ∧ u3 ∈ V := by
   have hsub := BARV_SUBSET V 3 [u0, u1, u2, u3] hb
-  exact ⟨hsub (by simp [setOfList]), hsub (by simp [setOfList]),
-         hsub (by simp [setOfList]), hsub (by simp [setOfList])⟩
+  exact ⟨hsub (by simp), hsub (by simp),
+         hsub (by simp), hsub (by simp)⟩
 
 private theorem p14_barV_swap01 {V : Set V3} {u0 u1 u2 u3 : V3} (hp : Packing V)
     (hb : barV V 3 [u0, u1, u2, u3]) : barV V 3 [u1, u0, u2, u3] := by
   have hV := p14_mem_V_of_barV hb
   refine ⟨rfl, fun w ⟨⟨yl, hy⟩, hwne⟩ => ?_⟩
-  have hcongr : ∀ {a b : List V3}, setOfList a = setOfList b → a.length = b.length →
+  have hcongr : ∀ {a b : List V3}, (a.toFinset : Set V3) = (b.toFinset : Set V3) → a.length = b.length →
       voronoiNondg V b → voronoiNondg V a := fun hs hl h => by
     simpa only [voronoiNondg, voronoiList, hs, hl] using h
   match w with
@@ -170,23 +147,23 @@ private theorem p14_barV_swap01 {V : Set V3} {u0 u1 u2 u3 : V3} (hp : Packing V)
   | [x] =>
     simp only [List.cons_append, List.nil_append, List.cons.injEq] at hy
     rcases hy with ⟨rfl, -⟩
-    refine ⟨by norm_num, fun q hq => by simp [setOfList] at hq; rw [hq]; exact hV.2.1, ?_⟩
-    have hv : voronoiList V [u1] = voronoiClosed V u1 := by ext z; simp [voronoiList, voronoiSet, setOfList]
-    rw [hv, p14_affDim_voronoiClosed hp hV.2.1]; norm_num
+    refine ⟨by norm_num, fun q hq => by simp at hq; rw [hq]; exact hV.2.1, ?_⟩
+    have hv : voronoiList V [u1] = voronoiClosed V u1 := VORONOI_LIST_SING V u1
+    rw [hv, AFF_DIM_VORONOI_CLOSED V u1 hp]; norm_num
   | [x, y] =>
     simp only [List.cons_append, List.nil_append, List.cons.injEq] at hy
     rcases hy with ⟨rfl, rfl, -⟩
-    exact hcongr (a := [u1, u0]) (b := [u0, u1]) (by ext z; simp [setOfList]; tauto) rfl
+    exact hcongr (a := [u1, u0]) (b := [u0, u1]) (by ext z; simp; tauto) rfl
       (hb.2 [u0, u1] ⟨INITIAL_SUBLIST_APPEND [u0, u1] [u2, u3], by simp⟩)
   | [x, y, z] =>
     simp only [List.cons_append, List.nil_append, List.cons.injEq] at hy
     rcases hy with ⟨rfl, rfl, rfl, -⟩
-    exact hcongr (a := [u1, u0, u2]) (b := [u0, u1, u2]) (by ext q; simp [setOfList]; tauto) rfl
+    exact hcongr (a := [u1, u0, u2]) (b := [u0, u1, u2]) (by ext q; simp; tauto) rfl
       (hb.2 [u0, u1, u2] ⟨INITIAL_SUBLIST_APPEND [u0, u1, u2] [u3], by simp⟩)
   | [x, y, z, w'] =>
     simp only [List.cons_append, List.nil_append, List.cons.injEq] at hy
     rcases hy with ⟨rfl, rfl, rfl, rfl, -⟩
-    exact hcongr (a := [u1, u0, u2, u3]) (b := [u0, u1, u2, u3]) (by ext q; simp [setOfList]; tauto) rfl
+    exact hcongr (a := [u1, u0, u2, u3]) (b := [u0, u1, u2, u3]) (by ext q; simp; tauto) rfl
       (hb.2 [u0, u1, u2, u3] ⟨⟨[], by simp⟩, by simp⟩)
   | _ :: _ :: _ :: _ :: _ :: _ =>
     have := congrArg List.length hy; simp at this
@@ -200,7 +177,7 @@ private theorem p14_mxi_swap {V : Set V3} {u0 u1 u2 u3 : V3}
   have hT1 := (TRUNCATE_SIMPLEX_EXPLICIT_2 u1 u0 u2 u3).2
   have hT2 := (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
   have hhl : hl (truncateSimplex 2 [u1, u0, u2, u3]) = hl (truncateSimplex 2 [u0, u1, u2, u3]) := by
-    rw [hl, hl, hT1, hT2]; congr 1; ext x; simp [setOfList]; tauto
+    rw [hl, hl, hT1, hT2]; congr 1; ext x; simp; tauto
   unfold mxi
   rw [hhl, hω2, hω3]
   by_cases hc : Real.sqrt 2 ≤ hl (truncateSimplex 2 [u0, u1, u2, u3])
@@ -212,13 +189,13 @@ private theorem p14_mxi_swap {V : Set V3} {u0 u1 u2 u3 : V3}
       · have hmem := OMEGA_LIST_N_IN_VORONOI_LIST V [u0, u1, u2, u3] 3 2 hb (by omega)
         rw [hT2, voronoiList, voronoiSet, Set.mem_sInter] at hmem
         exact le_antisymm
-          ((hmem _ ⟨u0, by simp [setOfList], rfl⟩) u1 hV.2.1)
-          ((hmem _ ⟨u1, by simp [setOfList], rfl⟩) u0 hV.1)
+          ((hmem _ ⟨u0, by simp, rfl⟩) u1 hV.2.1)
+          ((hmem _ ⟨u1, by simp, rfl⟩) u0 hV.1)
       · have hmem := OMEGA_LIST_N_IN_VORONOI_LIST V [u0, u1, u2, u3] 3 3 hb le_rfl
         rw [TRUNCATE_SIMPLEX_EXPLICIT_3, voronoiList, voronoiSet, Set.mem_sInter] at hmem
         exact le_antisymm
-          ((hmem _ ⟨u0, by simp [setOfList], rfl⟩) u1 hV.2.1)
-          ((hmem _ ⟨u1, by simp [setOfList], rfl⟩) u0 hV.1)
+          ((hmem _ ⟨u0, by simp, rfl⟩) u1 hV.2.1)
+          ((hmem _ ⟨u1, by simp, rfl⟩) u0 hV.1)
     have hseg : ∀ q ∈ convexHull ℝ {omegaListN V [u0, u1, u2, u3] 2, omegaListN V [u0, u1, u2, u3] 3},
         dist q u0 = dist q u1 := fun q hq =>
       p14_seg_dist_eq (hωDist 2 (by simp)) (hωDist 3 (by simp))
@@ -237,7 +214,7 @@ theorem p14_swap_pack {V : Set V3} {u0 u1 u2 u3 : V3}
       omegaListN V [u1, u0, u2, u3] 3 = omegaListN V [u0, u1, u2, u3] 3 ∧
       mxi V [u1, u0, u2, u3] = mxi V [u0, u1, u2, u3] := by
   have hbV := p14_barV_swap01 hp hb
-  have hhl1 : hl [u1, u0] = hl [u0, u1] := by rw [hl, hl]; congr 1; ext x; simp [setOfList]; tauto
+  have hhl1 : hl [u1, u0] = hl [u0, u1] := by rw [hl, hl]; congr 1; ext x; simp; tauto
   have hw1 : omegaListN V [u1, u0, u2, u3] 1 = omegaListN V [u0, u1, u2, u3] 1 := by
     rw [OMEGA_LIST_1_EXPLICIT_NEW u1 u0 u2 u3 V _ hs hp hbV rfl (hhl1 ▸ hhl),
         OMEGA_LIST_1_EXPLICIT_NEW u0 u1 u2 u3 V _ hs hp hb rfl hhl]
@@ -246,14 +223,14 @@ theorem p14_swap_pack {V : Set V3} {u0 u1 u2 u3 : V3}
     show closestPoint (voronoiList V (truncateSimplex 2 [u1, u0, u2, u3])) (omegaListN V _ 1) =
          closestPoint (voronoiList V (truncateSimplex 2 [u0, u1, u2, u3])) (omegaListN V _ 1)
     rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u1 u0 u2 u3).2, (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2,
-      voronoiList, voronoiList, show setOfList [u1, u0, u2] = setOfList [u0, u1, u2] by
-        ext x; simp [setOfList]; tauto, hw1]
+      voronoiList, voronoiList, show ([u1, u0, u2].toFinset : Set V3) = ([u0, u1, u2].toFinset : Set V3) by
+        ext x; simp; tauto, hw1]
   have hw3 : omegaListN V [u1, u0, u2, u3] 3 = omegaListN V [u0, u1, u2, u3] 3 := by
     show closestPoint (voronoiList V (truncateSimplex 3 [u1, u0, u2, u3])) (omegaListN V _ 2) =
          closestPoint (voronoiList V (truncateSimplex 3 [u0, u1, u2, u3])) (omegaListN V _ 2)
     rw [TRUNCATE_SIMPLEX_EXPLICIT_3, TRUNCATE_SIMPLEX_EXPLICIT_3, voronoiList, voronoiList,
-      show setOfList [u1, u0, u2, u3] = setOfList [u0, u1, u2, u3] by
-        ext x; simp [setOfList]; tauto, hw2]
+      show ([u1, u0, u2, u3].toFinset : Set V3) = ([u0, u1, u2, u3].toFinset : Set V3) by
+        ext x; simp; tauto, hw2]
   exact ⟨hbV, hw1, hw2, hw3, p14_mxi_swap hb hw2 hw3⟩
 
 /-! ## Permutation kit & invariance theorems -/
@@ -297,9 +274,9 @@ private theorem p14_mcell2_swap {V : Set V3} {u0 u1 u2 u3 : V3}
   have hhl1 : hl (truncateSimplex 1 [u1, u0, u2, u3]) = hl (truncateSimplex 1 [u0, u1, u2, u3]) := by
     rw [hl, hl, (TRUNCATE_SIMPLEX_EXPLICIT_1 u1 u0 u2 u3).2.2,
       (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2]
-    congr 1; ext x; simp [setOfList]; tauto
+    congr 1; ext x; simp; tauto
   have hhlfull : hl [u1, u0, u2, u3] = hl [u0, u1, u2, u3] := by
-    rw [hl, hl]; congr 1; ext x; simp [setOfList]; tauto
+    rw [hl, hl]; congr 1; ext x; simp; tauto
   unfold mcell2
   rw [hhl1, hhlfull]
   by_cases hcond : hl (truncateSimplex 1 [u0, u1, u2, u3]) < Real.sqrt 2 ∧
@@ -376,7 +353,7 @@ theorem MCELL2_PERMUTE_01 (V : Set V3) (ul : List V3) (hs : saturated V)
   have hhlv : hl (truncateSimplex 1 [u0, u1, u2, u3]) = hl (truncateSimplex 1 [u1, u0, u2, u3]) := by
     rw [(TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2,
       (TRUNCATE_SIMPLEX_EXPLICIT_1 u1 u0 u2 u3).2.2, hl, hl]
-    congr 1; ext x; simp [setOfList]; tauto
+    congr 1; ext x; simp; tauto
   have hm2 : mcell2 V [u0, u1, u2, u3] = mcell2 V [u1, u0, u2, u3] := by
     rw [← (MCELL_EXPLICIT 2 V _).2.2.1, ← (MCELL_EXPLICIT 2 V _).2.2.1]
     exact (p14_mcell2_swap hs hp hb).symm
@@ -421,17 +398,17 @@ theorem RVFXZBU_p14 {V : Set V3} {ul : List V3} {i : ℕ} {p : Equiv.Perm ℕ}
         · rw [show x = 3 by omega, hfix 3 le_rfl]; omega
       · intro hpx; change p x < 4 at hpx; change x < 4
         by_contra hx; rw [hfix x (by omega)] at hpx; exact hx hpx
-    have hsetFull : setOfList (leftActionList p [u0, u1, u2, u3]) = setOfList [u0, u1, u2, u3] :=
+    have hsetFull : ((leftActionList p [u0, u1, u2, u3]).toFinset : Set V3) = ([u0, u1, u2, u3].toFinset : Set V3) :=
       SET_OF_LIST_LEFT_ACTION_LIST [u0, u1, u2, u3] p hperm4
-    have hsetTr2 : setOfList (truncateSimplex 2 (leftActionList p [u0, u1, u2, u3])) =
-        setOfList (truncateSimplex 2 [u0, u1, u2, u3]) := by
+    have hsetTr2 : ((truncateSimplex 2 (leftActionList p [u0, u1, u2, u3])).toFinset : Set V3) =
+        ((truncateSimplex 2 [u0, u1, u2, u3]).toFinset : Set V3) := by
       rw [p14_leftActionList_four_explicit, (TRUNCATE_SIMPLEX_EXPLICIT_2 ..).2,
         (TRUNCATE_SIMPLEX_EXPLICIT_2 ..).2]
       have hsymm : ∀ j < 3, p.symm j < 3 := fun j hj => by
         by_contra h; have := hfix (p.symm j) (Nat.le_of_not_lt h)
         rw [Equiv.apply_symm_apply] at this; omega
       ext x
-      simp only [setOfList, List.mem_cons, List.not_mem_nil, or_false]
+      simp only [Finset.mem_coe, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false]
       constructor
       · rintro (rfl | rfl | rfl)
         · have := hsymm 0 (by omega); interval_cases p.symm 0 <;> simp
@@ -463,7 +440,7 @@ theorem RVFXZBU_p14 {V : Set V3} {ul : List V3} {i : ℕ} {p : Equiv.Perm ℕ}
         LEFT_ACTION_LIST_PROPERTIES hpack hsat hbar hcond.1 hcond.2 hperm hfix rfl
       rw [ite_eq_left hcond, ite_eq_left hcond, hsetTr2, hmxi]
     · simp [hcond]
-  · have hset : setOfList (leftActionList p ul) = setOfList ul :=
+  · have hset : ((leftActionList p ul).toFinset : Set V3) = (ul.toFinset : Set V3) :=
       SET_OF_LIST_LEFT_ACTION_LIST ul p (hbar.1 ▸ hpermLt hperm hfix)
     rw [(MCELL_EXPLICIT 4 V _).2.2.2.2 le_rfl, (MCELL_EXPLICIT 4 V _).2.2.2.2 le_rfl,
       mcell4, mcell4, show hl (leftActionList p ul) = hl ul by rw [hl, hl, hset], hset]
@@ -478,6 +455,6 @@ theorem ynhyjit_i3_p14 {V : Set V3} {ul vl : List V3} {p : Equiv.Perm ℕ}
     (hvl : vl = leftActionList p ul) :
     barV V 3 vl ∧
       ∀ j : ℕ, 2 ≤ j → j ≤ 3 → omegaListN V vl j = omegaListN V ul j :=
-  ynhyjit_p14 hsat hpack hbar (by simp) h1 h2 hperm hfix hvl
+  ynhyjit_p14 (i := 3) hsat hpack hbar (by simp) h1 h2 hperm hfix hvl
 
 end Kepler.Text

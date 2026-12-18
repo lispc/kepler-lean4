@@ -186,14 +186,16 @@ private theorem p15_leftActionList_getD {α : Type*} [Inhabited α] (p : Equiv.P
   simp [leftActionList]
 
 private theorem p15_leftActionList_of_nodup {α : Type*} [Inhabited α] {ul vl : List α}
-    (hul : ul.Nodup) (hlen : vl.length = ul.length) (hset : setOfList vl = setOfList ul) :
+    (hul : ul.Nodup) (hlen : vl.length = ul.length)
+    (hset : (vl.toFinset : Set α) = (ul.toFinset : Set α)) :
     ∃ p : Equiv.Perm ℕ, (∀ j : ℕ, ul.length ≤ j → p j = j) ∧
       permutes p {j : ℕ | j < ul.length} ∧ vl = leftActionList p ul := by
   have hex : ∀ i : Fin ul.length, ∃ j : Fin ul.length, vl[j.1]'(by omega) = ul[i.1] := by
     intro i
     have hmem : ul[i.1] ∈ vl := by
-      have : ul[i.1] ∈ setOfList vl := hset ▸ List.getElem_mem i.2
-      simpa [setOfList] using this
+      have : ul[i.1] ∈ (vl.toFinset : Set α) :=
+        hset ▸ Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.getElem_mem i.2))
+      simpa using this
     obtain ⟨j, hj⟩ := List.mem_iff_get.mp hmem
     exact ⟨⟨j.1, by omega⟩, hj⟩
   choose g hg using hex
@@ -242,9 +244,9 @@ theorem LEFT_ACTION_LIST_2_EXISTS {α : Type*} [Inhabited α] (u0 u1 u2 d x y z 
       [x, y, z, d] = leftActionList p [u0, u1, u2, d] := by
   obtain ⟨h01, h02, _, h12, _, _⟩ := p15_card4_distinct hcard
   have hnodu : ([u0, u1, u2] : List α).Nodup := by simp [h01, h02, h12]
-  have hsetL : setOfList [x, y, z] = setOfList [u0, u1, u2] := by
-    have : ∀ (a b c : α), setOfList [a, b, c] = ({a, b, c} : Set α) := fun a b c => by
-      ext w; simp [setOfList]
+  have hsetL : ([x, y, z].toFinset : Set α) = ([u0, u1, u2].toFinset : Set α) := by
+    have : ∀ (a b c : α), ([a, b, c].toFinset : Set α) = ({a, b, c} : Set α) := fun a b c => by
+      ext w; simp
     rw [this, this, hset]
   obtain ⟨p, hpfix, hpperm, hpeq⟩ :=
     p15_leftActionList_of_nodup (ul := [u0, u1, u2]) (vl := [x, y, z]) hnodu rfl hsetL
@@ -262,9 +264,9 @@ theorem LEFT_ACTION_LIST_3_EXISTS {α : Type*} [Inhabited α] (u0 u1 u2 u3 x y z
       [x, y, z, t] = leftActionList p [u0, u1, u2, u3] := by
   obtain ⟨h01, h02, h03, h12, h13, h23⟩ := p15_card4_distinct hcard
   have hnodu : ([u0, u1, u2, u3] : List α).Nodup := by simp [h01, h02, h03, h12, h13, h23]
-  have hsetL : setOfList [x, y, z, t] = setOfList [u0, u1, u2, u3] := by
-    have : ∀ (a b c d : α), setOfList [a, b, c, d] = ({a, b, c, d} : Set α) := fun a b c d => by
-      ext w; simp [setOfList]
+  have hsetL : ([x, y, z, t].toFinset : Set α) = ([u0, u1, u2, u3].toFinset : Set α) := by
+    have : ∀ (a b c d : α), ([a, b, c, d].toFinset : Set α) = ({a, b, c, d} : Set α) := fun a b c d => by
+      ext w; simp
     rw [this, this, hset]
   obtain ⟨p, _, hpperm, hpeq⟩ :=
     p15_leftActionList_of_nodup (ul := [u0, u1, u2, u3]) (vl := [x, y, z, t]) hnodu rfl hsetL
@@ -345,7 +347,7 @@ private theorem p15_leftActionList_initialSublist (p : Equiv.Perm ℕ) (ul : Lis
 private theorem p15_mcell4_verts_eq (V : Set V3) (ul vl : List V3)
     (hp : Packing V) (hs : saturated V) (hul : barV V 3 ul) (hvl : barV V 3 vl)
     (hcell : mcell 4 V ul = mcell 4 V vl) (hnull : ¬nullSet (mcell 4 V ul)) :
-    setOfList ul = setOfList vl := by
+    (ul.toFinset : Set V3) = (vl.toFinset : Set V3) := by
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hul
   obtain ⟨v0, v1, v2, v3, rfl⟩ := BARV_3_EXPLICIT V vl hvl
   have hltu' : hl [u0, u1, u2, u3] < Real.sqrt 2 := by
@@ -366,8 +368,8 @@ private theorem p15_mcell4_verts_eq (V : Set V3) (ul vl : List V3)
     (by rw [LENGTH_LEFT_ACTION_LIST]; exact hvl.1)
   have htr := TEZFFSK V (leftActionList p [u0, u1, u2, u3])
     (leftActionList q [v0, v1, v2, v3]) 3 hs hp hbar_p hbar_q hrog hdim (by norm_num)
-    (by rw [htrp]; change radV (setOfList _) < _; rw [hsetp]; exact hltu')
-  have hsetpq := congrArg setOfList htr
+    (by rw [htrp]; change radV ((leftActionList p [u0, u1, u2, u3]).toFinset : Set V3) < _; rw [hsetp]; exact hltu')
+  have hsetpq := congrArg (fun l : List V3 => (l.toFinset : Set V3)) htr
   rw [htrp, htrq] at hsetpq
   rw [← hsetp, hsetpq, hsetq]
 
@@ -395,12 +397,12 @@ private theorem p15_cellParamsD_exists_of_VX (V X : Set V3) (u v : V3)
     unfold VX at hu; simp only [hn, ite_false] at hu; exact absurd h0 (by simp [k] at *; grind)
   have hu' : u ∈ truncateSimplex (k - 1) ul := by
     unfold VX at hu; simp only [hn, ite_false] at hu
-    change u ∈ if k = 0 then ∅ else setOfList (truncateSimplex (k - 1) ul) at hu
-    simpa [hk0, setOfList] using hu
+    change u ∈ if k = 0 then ∅ else ((truncateSimplex (k - 1) ul).toFinset : Set V3) at hu
+    simpa [hk0] using hu
   have hv' : v ∈ truncateSimplex (k - 1) ul := by
     unfold VX at hv; simp only [hn, ite_false] at hv
-    change v ∈ if k = 0 then ∅ else setOfList (truncateSimplex (k - 1) ul) at hv
-    simpa [hk0, setOfList] using hv
+    change v ∈ if k = 0 then ∅ else ((truncateSimplex (k - 1) ul).toFinset : Set V3) at hv
+    simpa [hk0] using hv
   have htrlen : (truncateSimplex (k - 1) ul).length = k := by
     have := LENGTH_TRUNCATE_SIMPLEX (k - 1) ul (by have := hcp.1; have := hcp.2.1.1; omega)
     omega
@@ -493,12 +495,12 @@ theorem DIHX_SYM (V : Set V3) (X : Set V3) (u v : V3) (hp : Packing V) (hs : sat
     rw [hk] at heq12 hnel
     have hmxi := MCELL_ID_MXI_2 V 3 3 q1.2 q2.2 hp hs hq1.2.1 hq2.2.1 heq12 hnel (by simp) (by simp)
     have htrunc := p15w1_trunc_set_eq V 3 q1.2 q2.2 hp hs hq1.2.1 hq2.2.1 heq12 hnel (by simp)
-    have hset1 : setOfList (truncateSimplex 2 q1.2) = ({u, v, elV q1.2 2} : Set V3) := by
+    have hset1 : ((truncateSimplex 2 q1.2).toFinset : Set V3) = ({u, v, elV q1.2 2} : Set V3) := by
       conv_lhs => rw [p15_init_eq_uv hq1.2.2.2 hq1.2.1.1]
-      rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2]; ext x; simp [setOfList]
-    have hset2 : setOfList (truncateSimplex 2 q2.2) = ({v, u, elV q2.2 2} : Set V3) := by
+      rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2]; ext x; simp
+    have hset2 : ((truncateSimplex 2 q2.2).toFinset : Set V3) = ({v, u, elV q2.2 2} : Set V3) := by
       conv_lhs => rw [p15_init_eq_uv hq2.2.2.2 hq2.2.1.1]
-      rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2]; ext x; simp [setOfList]
+      rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 _ _ _ _).2]; ext x; simp
     have hbu : elV q2.2 2 ≠ u := hel2.2 ▸ hne_el hq2.2.1 (by omega) (by omega) (by omega)
     have hbv : elV q2.2 2 ≠ v := hel2.1 ▸ hne_el hq2.2.1 (by omega) (by omega) (by omega)
     have hmem : elV q2.2 2 ∈ ({u, v, elV q1.2 2} : Set V3) := by
@@ -511,12 +513,12 @@ theorem DIHX_SYM (V : Set V3) (X : Set V3) (u v : V3) (hp : Packing V) (hs : sat
   · simp only [Nat.reduceEqDiff, ite_false, ite_true, dihu4, hel1.1, hel1.2, hel2.1, hel2.2]
     rw [hk] at heq12 hnel
     have hverts := p15_mcell4_verts_eq V q1.2 q2.2 hp hs hq1.2.1 hq2.2.1 heq12 hnel
-    have hset1 : setOfList q1.2 = ({u, v, elV q1.2 2, elV q1.2 3} : Set V3) := by
+    have hset1 : (q1.2.toFinset : Set V3) = ({u, v, elV q1.2 2, elV q1.2 3} : Set V3) := by
       conv_lhs => rw [p15_init_eq_uv hq1.2.2.2 hq1.2.1.1]
-      ext x; simp [setOfList]
-    have hset2 : setOfList q2.2 = ({v, u, elV q2.2 2, elV q2.2 3} : Set V3) := by
+      ext x; simp
+    have hset2 : (q2.2.toFinset : Set V3) = ({v, u, elV q2.2 2, elV q2.2 3} : Set V3) := by
       conv_lhs => rw [p15_init_eq_uv hq2.2.2.2 hq2.2.1.1]
-      ext x; simp [setOfList]
+      ext x; simp
     have hfull : ({u, v, elV q1.2 2, elV q1.2 3} : Set V3) = {u, v, elV q2.2 2, elV q2.2 3} := by
       rw [← hset1, hverts, hset2, Set.insert_comm v u]
     have hau : elV q1.2 2 ≠ u := hel1.1 ▸ hne_el hq1.2.1 (by omega) (by omega) (by omega)

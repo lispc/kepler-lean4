@@ -110,9 +110,6 @@ private theorem pa18_ccKe_eq4_imp {V : Set V3} {ul : List V3} (h4 : ccKe V ul = 
     hl (ccUh V ul) < Real.sqrt 2 := by
   unfold ccKe at h4; split_ifs at h4 with h <;> [exact h; norm_num at h4]
 
-private theorem pa18_set4 (a b c d : V3) : setOfList [a, b, c, d] = ({a, b, c, d} : Set V3) := by
-  ext t; simp [setOfList]
-
 private theorem pa18_pair_eq_cases {a b c d : V3} (h : ({a, b} : Set V3) = {c, d}) :
     (c = a ∧ d = b) ∨ (c = b ∧ d = a) := by
   have hc : c ∈ ({a, b} : Set V3) := h ▸ by simp
@@ -132,8 +129,8 @@ theorem pa18_getD3_1 (a b c : V3) : ([a, b, c] : List V3).getD 1 0 = b := rfl
 theorem pa18_getD3_2 (a b c : V3) : ([a, b, c] : List V3).getD 2 0 = c := rfl
 
 theorem pa18_set3 (a b c : V3) :
-    setOfList [a, b, c] = ({a, b, c} : Set V3) := by
-  ext t; simp [setOfList]
+    ([a, b, c].toFinset : Set V3) = ({a, b, c} : Set V3) := by
+  ext t; simp
 
 /-- Subsets of a coplanar set are Lebesgue-null. -/
 theorem pa18_coplanar_measure_null {s t : Set V3} (hcop : Coplanar s)
@@ -365,9 +362,11 @@ theorem CARD4_ALL_DISTINCT {a b c d : V3} (h4 : Nat.card ({a, b, c, d} : Set V3)
 
 /-- HOL `LENGTH4_SET2`. -/
 theorem LENGTH4_SET2 {a b c d e f : V3} (h4 : Nat.card ({a, b, c, d} : Set V3) = 4)
-    (hset : setOfList [a, b, c, d] = setOfList [a, b, e, f]) :
+    (hset : ([a, b, c, d].toFinset : Set V3) = ([a, b, e, f].toFinset : Set V3)) :
     (e = c ∧ f = d) ∨ (e = d ∧ f = c) := by
-  rw [pa18_set4, pa18_set4] at hset
+  have h4s : ∀ (p q r s : V3), ([p, q, r, s].toFinset : Set V3) = {p, q, r, s} := fun p q r s => by
+    ext t; simp
+  rw [h4s, h4s] at hset
   obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := CARD4_ALL_DISTINCT h4
   obtain ⟨_, hae, haf, hbe, hbf, hef⟩ := CARD4_ALL_DISTINCT (hset ▸ h4)
   have he : e ∈ ({a, b, c, d} : Set V3) := hset ▸ by simp
@@ -378,9 +377,9 @@ theorem LENGTH4_SET2 {a b c d e f : V3} (h4 : Nat.card ({a, b, c, d} : Set V3) =
 /-- HOL `LENGTH4_SET2_SWAP01`. -/
 theorem LENGTH4_SET2_SWAP01 {a b c d e f : V3}
     (h4 : Nat.card ({a, b, c, d} : Set V3) = 4)
-    (hset : setOfList [a, b, c, d] = setOfList [b, a, e, f]) :
+    (hset : ([a, b, c, d].toFinset : Set V3) = ([b, a, e, f].toFinset : Set V3)) :
     (e = c ∧ f = d) ∨ (e = d ∧ f = c) :=
-  LENGTH4_SET2 h4 (hset.trans (by ext t; simp [setOfList]; tauto))
+  LENGTH4_SET2 h4 (hset.trans (by ext t; simp; tauto))
 
 /-- HOL `MCELL4_NONPLANAR` (leaf_cell.hl:1608-1629). -/
 private theorem pa18_mcell4_nonplanar {V : Set V3} {vl : List V3} (hp : Packing V)
@@ -388,7 +387,7 @@ private theorem pa18_mcell4_nonplanar {V : Set V3} {vl : List V3} (hp : Packing 
   simp only [mcell4, hhl, ↓reduceIte]
   intro hcop
   obtain ⟨x, hplane, hsub⟩ := coplanar_eq_coplanar_alt.1 hcop
-  have h1 : affDim (setOfList vl) ≤ 2 :=
+  have h1 : affDim (vl.toFinset : Set V3) ≤ 2 :=
     COPLANAR_IMP_AFF_DIM (coplanar_eq_coplanar_alt.2
       ⟨x, hplane, fun q hq => hsub (subset_convexHull ℝ _ hq)⟩)
   have h2 := MHFTTZN1 V vl 3 hp hb
@@ -476,7 +475,7 @@ theorem CC_CELL_INDEPENDENT {V : Set V3} {ul : List V3} {pp : V3}
     Subtype.range_coe]
   intro hle
   refine CC_CELL_NOT_COPLANAR_EXTREME hp hs hl' hpp (AFF_DIM_LE_2_IMP_COPLANAR S ?_)
-  simp only [affDim, hne, ↓reduceIte]; exact_mod_cast hle
+  rw [affDim_ne_empty hne]; exact_mod_cast hle
 
 /-- HOL `CC_CELL_CONVEX_HULL_INJ` (leaf_cell.hl:2709-2731). -/
 theorem CC_CELL_CONVEX_HULL_INJ {V : Set V3} {ul vl : List V3} {pu pv : V3}
@@ -509,7 +508,7 @@ theorem FUEIMOV_K {V : Set V3} {ul vl : List V3} (hs : saturated V) (hp : Packin
 theorem MCELL4_EXTREME_POINT {V : Set V3} {ul vl : List V3} (hs : saturated V)
     (hp : Packing V) (hl1 : leaf V ul) (hl2 : leaf V vl)
     (heq : ccCell V ul = ccCell V vl) (h4 : ccKe V ul = 4) :
-    setOfList (ccUh V ul) = setOfList (ccUh V vl) := by
+    ((ccUh V ul).toFinset : Set V3) = ((ccUh V vl).toFinset : Set V3) := by
   have h4v : ccKe V vl = 4 := (FUEIMOV_K hs hp hl1 hl2 heq).symm.trans h4
   rw [SET_OF_LIST_CC_UH hs hp hl1, SET_OF_LIST_CC_UH hs hp hl2]
   exact CC_CELL_CONVEX_HULL_INJ hp hs hl1 hl2 (by simp [h4]) (by simp [h4v]) heq
@@ -521,7 +520,7 @@ theorem STEM_OF_LEAF {V : Set V3} {ul : List V3} (hl' : leaf V ul) :
   have hinit : initialSublist [ul.getD 0 0, ul.getD 1 0]
       [ul.getD 0 0, ul.getD 1 0, ul.getD 2 0] := ⟨[ul.getD 2 0], rfl⟩
   rw [((TRUNCATE_SIMPLEX_INITIAL_SUBLIST 1 _ _).2 ⟨hinit, by simp⟩).1]
-  ext t; simp [setOfList]
+  ext t; simp
 
 /-- HOL `FUEIMOV_4` (leaf_cell.hl:2793-2894). -/
 theorem FUEIMOV_4 {V : Set V3} {ul vl : List V3} (hs : saturated V) (hp : Packing V)
@@ -548,13 +547,15 @@ theorem FUEIMOV_4 {V : Set V3} {ul vl : List V3} (hs : saturated V) (hp : Packin
   have hV3 : 0 < chiMsb [vl.getD 0 0, vl.getD 1 0, vl.getD 2 0] ((ccUh V vl).getD 3 0) :=
     (show chiMsb vl _ = _ by conv_lhs => rw [hvl3]) ▸ K4_CHI_MSB_POS hp hs hl2 h4v
   rw [e0, e1, e2, f0, f1, f2] at hset4
+  have h4s : ∀ (p q r s : V3), ({p, q, r, s} : Set V3) = ([p, q, r, s].toFinset : Set V3) :=
+    fun p q r s => by ext t; simp
   rcases pa18_pair_eq_cases (STEM_OF_LEAF hl1 ▸ STEM_OF_LEAF hl2 ▸ hst) with
     ⟨hv0, hv1⟩ | ⟨hv0, hv1⟩
-  · rw [hv0, hv1, ← pa18_set4, ← pa18_set4] at hset4
+  · rw [hv0, hv1, h4s, h4s] at hset4
     rcases LENGTH4_SET2 hcard4 hset4 with ⟨he1, _⟩ | ⟨he1, he2⟩
     · exact absurd (by rw [hul3, hvl3, hv0, hv1, he1]) hne
     · rw [chi_msb_swap_23] at hU3; rw [hv0, hv1, he1, he2] at hV3; linarith
-  · rw [hv0, hv1, ← pa18_set4, ← pa18_set4] at hset4
+  · rw [hv0, hv1, h4s, h4s] at hset4
     rcases LENGTH4_SET2_SWAP01 hcard4 hset4 with ⟨he1, he2⟩ | ⟨he1, he2⟩
     · rw [chi_msb_swap_01] at hU3; rw [hv0, hv1, he1, he2] at hV3; linarith
     · rw [LIST_OF_CC_UH hs hp hl2, f0.trans hv0, f1.trans hv1, f2.trans he1, he2, e1, e0, e2]
@@ -580,11 +581,11 @@ theorem MXI_NOT_IN_V {V : Set V3} {ul : List V3} (hs : saturated V) (hp : Packin
 theorem MCELL_V_INTER_EXTREME {V : Set V3} {ul : List V3} (hs : saturated V)
     (hp : Packing V) (hl' : leaf V ul) (h3 : ccKe V ul = 3) :
     V ∩ {(ccUh V ul).getD 0 0, (ccUh V ul).getD 1 0, (ccUh V ul).getD 2 0,
-        mxi V (ccUh V ul)} = setOfList ul := by
-  have hul3 : setOfList ul = {ul.getD 0 0, ul.getD 1 0, ul.getD 2 0} := by
+        mxi V (ccUh V ul)} = (ul.toFinset : Set V3) := by
+  have hul3 : (ul.toFinset : Set V3) = {ul.getD 0 0, ul.getD 1 0, ul.getD 2 0} := by
     conv_lhs => rw [list3_eq ul hl'.1.1]
     exact pa18_set3 _ _ _
-  have hsubV : setOfList ul ⊆ V := BARV_SUBSET V 2 ul hl'.1
+  have hsubV : (ul.toFinset : Set V3) ⊆ V := BARV_SUBSET V 2 ul hl'.1
   obtain ⟨f0, f1, f2⟩ := EL_CC_UH hp hs hl'
   rw [f0, f1, f2, hul3]
   ext q

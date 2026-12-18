@@ -61,17 +61,6 @@ namespace Kepler.Text
 
 open Kepler.Geom Set Classical
 
-private theorem p7_setOfList_finite (ul : List V3) : (setOfList ul).Finite :=
-  (Finset.finite_toSet ul.toFinset).subset fun _ hx => List.mem_toFinset.mpr hx
-
-private theorem p7_natCard_setOfList_le (ul : List V3) :
-    Nat.card (setOfList ul) ≤ ul.length := by
-  have hfin := p7_setOfList_finite ul
-  have := hfin.fintype
-  have hfe : hfin.toFinset = ul.toFinset := by ext x; simp [setOfList]
-  rw [Nat.card_eq_fintype_card, ← hfin.card_toFinset, hfe]
-  exact List.toFinset_card_le ul
-
 private theorem p7_truncate_initial {ul : List V3} {i : ℕ} (hlen : i + 1 ≤ ul.length) :
     initialSublist (truncateSimplex i ul) ul :=
   (Classical.epsilon_spec (p := fun vl : List V3 => vl.length = i + 1 ∧ initialSublist vl ul)
@@ -79,31 +68,32 @@ private theorem p7_truncate_initial {ul : List V3} {i : ℕ} (hlen : i + 1 ≤ u
       ⟨ul.drop (i + 1), (List.take_append_drop (i + 1) ul).symm⟩⟩).2
 
 theorem BARV_AFFINE_INDEPENDENT (V : Set V3) (ul : List V3) (k : ℕ)
-    (hV : Packing V) (hb : barV V k ul) : ¬ affineDependent (setOfList ul) := by
+    (hV : Packing V) (hb : barV V k ul) : ¬ affineDependent ((ul.toFinset : Set V3)) := by
   have hlen : ul.length = k + 1 := hb.1
-  have hle := p7_natCard_setOfList_le ul
+  have hle : Nat.card (ul.toFinset : Set V3) ≤ ul.length := by
+    rw [Nat.card_eq_card_toFinset]; simpa using List.toFinset_card_le ul
   have hdim := MHFTTZN1 V ul k hV hb
-  exact p6_affdep_of_dim _ (p7_setOfList_finite ul) (by omega)
+  exact p6_affdep_of_dim _ ul.toFinset.finite_toSet (by omega)
 
 theorem BARV_IMP_LENGTH_EQ_CARD (V : Set V3) (ul : List V3) (k : ℕ)
     (hV : Packing V) (hb : barV V k ul) :
-    ul.length = k + 1 ∧ Nat.card (setOfList ul) = k + 1 := by
+    ul.length = k + 1 ∧ Nat.card ((ul.toFinset : Set V3)) = k + 1 := by
   refine ⟨hb.1, ?_⟩
   have hlen : ul.length = k + 1 := hb.1
-  have hfin := p7_setOfList_finite ul
+  have hfin := ul.toFinset.finite_toSet
   have := hfin.fintype
-  have hne : setOfList ul ≠ ∅ :=
+  have hne : (ul.toFinset : Set V3) ≠ ∅ :=
     Set.ne_empty_iff_nonempty.mpr ⟨hdV ul, HD_IN_SET_OF_LIST ul (by omega)⟩
-  have hpos : 0 < Nat.card (setOfList ul) :=
+  have hpos : 0 < Nat.card ((ul.toFinset : Set V3)) :=
     Nat.card_pos_iff.mpr ⟨⟨hdV ul, HD_IN_SET_OF_LIST ul (by omega)⟩, hfin⟩
-  have hle := p7_natCard_setOfList_le ul
-  have h4 := (affineIndependent_iff_finrank_vectorSpan_eq ℝ (Subtype.val : ↥(setOfList ul) → V3)
-    (show Fintype.card ↥(setOfList ul) = Nat.card (setOfList ul) - 1 + 1 by
+  have hle : Nat.card (ul.toFinset : Set V3) ≤ ul.length := by
+    rw [Nat.card_eq_card_toFinset]; simpa using List.toFinset_card_le ul
+  have h4 := (affineIndependent_iff_finrank_vectorSpan_eq ℝ (Subtype.val : ↥((ul.toFinset : Set V3)) → V3)
+    (show Fintype.card ↥((ul.toFinset : Set V3)) = Nat.card ((ul.toFinset : Set V3)) - 1 + 1 by
       rw [← Nat.card_eq_fintype_card]; omega)).mp
     (not_not.mp (BARV_AFFINE_INDEPENDENT V ul k hV hb))
   rw [Subtype.range_val] at h4
-  have haffdim : affDim (setOfList ul) = (Module.finrank ℝ (vectorSpan ℝ (setOfList ul)) : ℤ) := by
-    simp only [affDim, hne, ↓reduceIte]
+  have haffdim := affDim_ne_empty hne
   have hdimk := MHFTTZN1 V ul k hV hb
   omega
 
@@ -223,28 +213,28 @@ theorem RADV_MONO (s t : Set V3) (hind : ¬ affineDependent s) (hts : t ⊆ s)
 
 theorem HL_PROPERTIES (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     (hb : barV V k ul) :
-    ∀ w ∈ setOfList ul, dist (circumcenter (setOfList ul)) w = hl ul :=
-  fun w hw => (OAPVION2_concl (setOfList ul) (BARV_AFFINE_INDEPENDENT V ul k hV hb) w hw).symm
+    ∀ w ∈ (ul.toFinset : Set V3), dist (circumcenter ((ul.toFinset : Set V3))) w = hl ul :=
+  fun w hw => (OAPVION2_concl ((ul.toFinset : Set V3)) (BARV_AFFINE_INDEPENDENT V ul k hV hb) w hw).symm
 
 theorem BARV_CIRCUMCENTER_EXISTS (V : Set V3) (ul : List V3) (k : ℕ)
     (hV : Packing V) (hb : barV V k ul) :
-    circumcenter (setOfList ul) ∈ (affineSpan ℝ (setOfList ul) : Set V3) :=
-  OAPVION1_concl (setOfList ul)
+    circumcenter ((ul.toFinset : Set V3)) ∈ (affineSpan ℝ ((ul.toFinset : Set V3)) : Set V3) :=
+  OAPVION1_concl ((ul.toFinset : Set V3))
     (Set.ne_empty_iff_nonempty.mpr ⟨hdV ul, HD_IN_SET_OF_LIST ul (by rw [hb.1]; omega)⟩)
     (BARV_AFFINE_INDEPENDENT V ul k hV hb)
 
 theorem HL_EQ_DIST0 (V : Set V3) (k : ℕ) (ul : List V3) (hV : Packing V)
-    (hb : barV V k ul) : hl ul = dist (circumcenter (setOfList ul)) (hdV ul) :=
+    (hb : barV V k ul) : hl ul = dist (circumcenter ((ul.toFinset : Set V3))) (hdV ul) :=
   (HL_PROPERTIES V ul k hV hb (hdV ul) (HD_IN_SET_OF_LIST ul (by rw [hb.1]; omega))).symm
 
 theorem BARV_CIRCUMCENTER_PROJECTION (V : Set V3) (ul : List V3) (k i : ℕ)
     (hV : Packing V) (hb : barV V k ul) (hik : i ≤ k) :
-    ∃ n : V3, circumcenter (setOfList ul)
-        = circumcenter (setOfList (truncateSimplex i ul)) + n ∧
-      ∀ v ∈ setOfList (truncateSimplex i ul), ∀ w ∈ setOfList (truncateSimplex i ul),
+    ∃ n : V3, circumcenter ((ul.toFinset : Set V3))
+        = circumcenter (((truncateSimplex i ul).toFinset : Set V3)) + n ∧
+      ∀ v ∈ ((truncateSimplex i ul).toFinset : Set V3), ∀ w ∈ ((truncateSimplex i ul).toFinset : Set V3),
         (v - w) ⬝ᵥ n = 0 := by
   have hlen : i + 1 ≤ ul.length := by rw [hb.1]; omega
-  exact AFFINE_HULL_CIRCUMCENTER_PROJECTION (setOfList ul) (setOfList (truncateSimplex i ul))
+  exact AFFINE_HULL_CIRCUMCENTER_PROJECTION ((ul.toFinset : Set V3)) (((truncateSimplex i ul).toFinset : Set V3))
     (BARV_AFFINE_INDEPENDENT V ul k hV hb)
     (SET_OF_LIST_INITIAL_SUBLIST_SUBSET (p7_truncate_initial hlen))
     (Set.ne_empty_iff_nonempty.mpr ⟨hdV (truncateSimplex i ul),
@@ -253,7 +243,7 @@ theorem BARV_CIRCUMCENTER_PROJECTION (V : Set V3) (ul : List V3) (k i : ℕ)
 theorem HL_DECREASE (V : Set V3) (ul : List V3) (k i : ℕ) (hV : Packing V)
     (hb : barV V k ul) (hik : i ≤ k) : hl (truncateSimplex i ul) ≤ hl ul := by
   have hlen : i + 1 ≤ ul.length := by rw [hb.1]; omega
-  exact RADV_MONO (setOfList ul) (setOfList (truncateSimplex i ul))
+  exact RADV_MONO ((ul.toFinset : Set V3)) (((truncateSimplex i ul).toFinset : Set V3))
     (BARV_AFFINE_INDEPENDENT V ul k hV hb)
     (SET_OF_LIST_INITIAL_SUBLIST_SUBSET (p7_truncate_initial hlen))
     (Set.ne_empty_iff_nonempty.mpr ⟨hdV (truncateSimplex i ul),
@@ -305,12 +295,12 @@ private theorem p7_proj_dist_lt_affine (S : Set V3) (p v x n : V3)
 
 theorem XNHPWAB1 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     (hb : barV V k ul) (hl2 : hl ul < Real.sqrt 2) :
-    omegaList V ul = circumcenter (setOfList ul) := by
+    omegaList V ul = circumcenter ((ul.toFinset : Set V3)) := by
   induction k generalizing ul with
   | zero =>
     have h1 : ul = [hdV ul] := LENGTH_1_LEMMA ul hb.1
-    have hset : setOfList ul = {hdV ul} := by
-      rw [h1]; ext x; simp [setOfList, hdV]
+    have hset : (ul.toFinset : Set V3) = {hdV ul} := by
+      rw [h1]; simp [hdV]
     have hw : omegaList V ul = hdV ul := by
       show omegaListN V ul (ul.length - 1) = hdV ul
       rw [hb.1]; rfl
@@ -320,38 +310,38 @@ theorem XNHPWAB1 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     have hvb := TRUNCATE_SIMPLEX_BARV V k (k + 1) ul hb (by omega)
     have hihr := ih (truncateSimplex k ul) hvb
       (lt_of_le_of_lt (HL_DECREASE V ul (k + 1) k hV hb (by omega)) hl2)
-    have hp0 : circumcenter (setOfList (truncateSimplex k ul)) ∈ (affineSpan ℝ (setOfList ul) : Set V3) :=
+    have hp0 : circumcenter (((truncateSimplex k ul).toFinset : Set V3)) ∈ (affineSpan ℝ ((ul.toFinset : Set V3)) : Set V3) :=
       affineSpan_mono ℝ (SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET ul k (by omega))
         (BARV_CIRCUMCENTER_EXISTS V (truncateSimplex k ul) k hV hvb)
     have hvne := Set.ne_empty_iff_nonempty.mp (BARV_IMP_VORONOI_LIST_NOT_EMPTY V ul (k + 1) hb)
     set A : Set V3 := (affineSpan ℝ (voronoiList V ul) : Set V3)
     obtain ⟨p, hpA, hpclose⟩ : ∃ q ∈ A, ∀ z ∈ A,
-        dist (circumcenter (setOfList (truncateSimplex k ul))) q ≤
-          dist (circumcenter (setOfList (truncateSimplex k ul))) z :=
+        dist (circumcenter (((truncateSimplex k ul).toFinset : Set V3))) q ≤
+          dist (circumcenter (((truncateSimplex k ul).toFinset : Set V3))) z :=
       ⟨closestPoint A _, p7_closest_point_exists A _ ⟨hvne.some, mem_affineSpan ℝ hvne.some_mem⟩
         (AffineSubspace.isClosed_of_finiteDimensional _) (AffineSubspace.convex _)⟩
-    have hhdmem : hdV ul ∈ setOfList ul := HD_IN_SET_OF_LIST ul (by omega)
-    have hpspan : p ∈ (affineSpan ℝ (setOfList ul) : Set V3) := by
+    have hhdmem : hdV ul ∈ (ul.toFinset : Set V3) := HD_IN_SET_OF_LIST ul (by omega)
+    have hpspan : p ∈ (affineSpan ℝ ((ul.toFinset : Set V3)) : Set V3) := by
       by_contra hcontra
-      obtain ⟨x, n, hpxn, hx, horth⟩ := AFFINE_HULL_PROJECTION_EXISTS (setOfList ul) p
+      obtain ⟨x, n, hpxn, hx, horth⟩ := AFFINE_HULL_PROJECTION_EXISTS ((ul.toFinset : Set V3)) p
         (Set.ne_empty_iff_nonempty.mpr ⟨hdV ul, hhdmem⟩)
-      have hlt2 := p7_proj_dist_lt_affine (setOfList ul) p
-        (circumcenter (setOfList (truncateSimplex k ul))) x n hp0 hcontra hpxn hx horth
+      have hlt2 := p7_proj_dist_lt_affine ((ul.toFinset : Set V3)) p
+        (circumcenter (((truncateSimplex k ul).toFinset : Set V3))) x n hp0 hcontra hpxn hx horth
       have hxA : x ∈ A := (MHFTTZN2 V ul (k + 1) hV hb x).mpr fun u hu =>
-        (AFFINE_HULL_PROJECTION_DIST_EQ (setOfList ul) p u (hdV ul) x n hu hhdmem
+        (AFFINE_HULL_PROJECTION_DIST_EQ ((ul.toFinset : Set V3)) p u (hdV ul) x n hu hhdmem
           ((MHFTTZN2 V ul (k + 1) hV hb p).mp hpA u hu).symm hpxn horth).symm
       rw [dist_comm x, dist_comm p] at hlt2
       exact absurd hlt2 (not_lt.mpr (hpclose x hxA))
-    have hc : p = circumcenter (setOfList ul) :=
+    have hc : p = circumcenter ((ul.toFinset : Set V3)) :=
       Set.mem_singleton_iff.mp (MHFTTZN3 V ul (k + 1) hV hb ▸ ⟨hpA, hpspan⟩)
     have hpvl : p ∈ voronoiList V ul := by
       rw [hc]
       refine Set.mem_sInter.mpr ?_
       rintro _ ⟨v, hv, rfl⟩ w hw
-      by_cases hwS : w ∈ setOfList ul
+      by_cases hwS : w ∈ (ul.toFinset : Set V3)
       · rw [HL_PROPERTIES V ul (k + 1) hV hb v hv, HL_PROPERTIES V ul (k + 1) hV hb w hwS]
       · rw [dist_comm _ v, dist_comm _ w]
-        exact le_of_lt (XYOFCGX V (setOfList ul) (circumcenter (setOfList ul)) hV
+        exact le_of_lt (XYOFCGX V ((ul.toFinset : Set V3)) (circumcenter ((ul.toFinset : Set V3))) hV
           (BARV_SUBSET V (k + 1) ul hb) (BARV_AFFINE_INDEPENDENT V ul (k + 1) hV hb) rfl hl2
           v w hv ⟨hw, hwS⟩)
     have htrunc : truncateSimplex (k + 1) ul = ul :=
@@ -410,30 +400,30 @@ theorem AFFINE_HULL_PROJECTION_SEPARATES (S : Set V3) (p : V3) (hfin : S.Finite)
 
 theorem XNHPWAB2 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     (hb : barV V k ul) (hl2 : hl ul < Real.sqrt 2) :
-    omegaList V ul ∈ convexHull ℝ (setOfList ul) := by
-  by_cases hmem : omegaList V ul ∈ convexHull ℝ (setOfList ul)
+    omegaList V ul ∈ convexHull ℝ ((ul.toFinset : Set V3)) := by
+  by_cases hmem : omegaList V ul ∈ convexHull ℝ ((ul.toFinset : Set V3))
   · exact hmem
   · have hc := XNHPWAB1 V ul k hV hb hl2
     have hind := BARV_AFFINE_INDEPENDENT V ul k hV hb
     have hSV := BARV_SUBSET V k ul hb
-    obtain ⟨u, huS, husep⟩ := AFFINE_HULL_PROJECTION_SEPARATES (setOfList ul)
-      (omegaList V ul) (p7_setOfList_finite ul)
+    obtain ⟨u, huS, husep⟩ := AFFINE_HULL_PROJECTION_SEPARATES ((ul.toFinset : Set V3))
+      (omegaList V ul) ul.toFinset.finite_toSet
       (hc ▸ BARV_CIRCUMCENTER_EXISTS V ul k hV hb) hmem
-    by_cases hdel : setOfList ul \ {u} = ∅
-    · have hSu : setOfList ul = {u} := Set.Subset.antisymm
+    by_cases hdel : (ul.toFinset : Set V3) \ {u} = ∅
+    · have hSu : (ul.toFinset : Set V3) = {u} := Set.Subset.antisymm
         (fun x hx => by
           by_contra hne
-          have hxx : x ∈ setOfList ul \ {u} := ⟨hx, hne⟩
+          have hxx : x ∈ (ul.toFinset : Set V3) \ {u} := ⟨hx, hne⟩
           rw [hdel] at hxx; exact hxx)
         (Set.singleton_subset_iff.mpr huS)
       exact absurd (by rw [hc, hSu, CIRCUMCENTER_1, convexHull_singleton]; exact rfl) hmem
-    · have hind_t := p7_hind_subset (setOfList ul) (setOfList ul \ {u}) hind Set.sdiff_subset
-      obtain ⟨n0, hdec, hn0⟩ := AFFINE_HULL_CIRCUMCENTER_PROJECTION (setOfList ul)
-        (setOfList ul \ {u}) hind Set.sdiff_subset hdel
+    · have hind_t := p7_hind_subset ((ul.toFinset : Set V3)) ((ul.toFinset : Set V3) \ {u}) hind Set.sdiff_subset
+      obtain ⟨n0, hdec, hn0⟩ := AFFINE_HULL_CIRCUMCENTER_PROJECTION ((ul.toFinset : Set V3))
+        ((ul.toFinset : Set V3) \ {u}) hind Set.sdiff_subset hdel
       obtain ⟨v, hvdel⟩ := Set.ne_empty_iff_nonempty.mp hdel
-      set p0 := circumcenter (setOfList ul \ {u})
-      have hp0mem : p0 ∈ (affineSpan ℝ (setOfList ul \ {u}) : Set V3) :=
-        OAPVION1 (setOfList ul \ {u}) hdel hind_t
+      set p0 := circumcenter ((ul.toFinset : Set V3) \ {u})
+      have hp0mem : p0 ∈ (affineSpan ℝ ((ul.toFinset : Set V3) \ {u}) : Set V3) :=
+        OAPVION1 ((ul.toFinset : Set V3) \ {u}) hdel hind_t
       have hpe : omegaList V ul = p0 + n0 := hc.trans hdec
       have hA : dist (omegaList V ul) v ^ 2 = dist p0 v ^ 2 + ‖n0‖ ^ 2 := by
         rw [dist_eq_norm, dist_eq_norm, show omegaList V ul - v = (p0 - v) + n0 by rw [hpe]; abel,
@@ -452,7 +442,7 @@ theorem XNHPWAB2 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
           ← inner_eq_dot, real_inner_comm] at hsep
         rw [← inner_eq_dot, show (p0 - u : V3) = -(u - p0) by abel, inner_neg_left]
         linarith
-      have hxy := XYOFCGX V (setOfList ul \ {u}) p0 hV (Set.sdiff_subset.trans hSV) hind_t rfl
+      have hxy := XYOFCGX V ((ul.toFinset : Set V3) \ {u}) p0 hV (Set.sdiff_subset.trans hSV) hind_t rfl
         (lt_of_le_of_lt (RADV_MONO _ _ hind Set.sdiff_subset hdel) hl2)
         v u hvdel ⟨hSV huS, fun h => h.2 rfl⟩
       rw [dist_comm u p0, dist_comm v p0] at hxy
@@ -466,44 +456,44 @@ theorem XNHPWAB4 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
   have hblen : ul.length = k + 1 := hb.1
   have hbj := TRUNCATE_SIMPLEX_BARV V j k ul hb hjk
   have hbi := TRUNCATE_SIMPLEX_BARV V i k ul hb (by omega)
-  have hsub : setOfList (truncateSimplex i ul) ⊆ setOfList (truncateSimplex j ul) := by
+  have hsub : ((truncateSimplex i ul).toFinset : Set V3) ⊆ ((truncateSimplex j ul).toFinset : Set V3) := by
     rw [← TRUNCATE_TRUNCATE_SIMPLEX ul i j hij.le (by omega)]
     exact SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET (truncateSimplex j ul) i (by rw [hbj.1]; omega)
-  have hyne : setOfList (truncateSimplex i ul) ≠ ∅ :=
+  have hyne : ((truncateSimplex i ul).toFinset : Set V3) ≠ ∅ :=
     Set.ne_empty_iff_nonempty.mpr ⟨hdV _, HD_IN_SET_OF_LIST _ (by rw [hbi.1]; omega)⟩
   have hinx := BARV_AFFINE_INDEPENDENT V (truncateSimplex j ul) j hV hbj
   have hiny := BARV_AFFINE_INDEPENDENT V (truncateSimplex i ul) i hV hbi
-  obtain ⟨v, hvx, hvy⟩ : ∃ v ∈ setOfList (truncateSimplex j ul),
-      v ∉ setOfList (truncateSimplex i ul) := by
+  obtain ⟨v, hvx, hvy⟩ : ∃ v ∈ ((truncateSimplex j ul).toFinset : Set V3),
+      v ∉ ((truncateSimplex i ul).toFinset : Set V3) := by
     by_contra hcon; push Not at hcon
     have h1 := MHFTTZN1 V (truncateSimplex j ul) j hV hbj
     have h2 := MHFTTZN1 V (truncateSimplex i ul) i hV hbi
     rw [Set.Subset.antisymm hcon hsub] at h1; omega
-  by_cases hd0 : dist (circumcenter (setOfList (truncateSimplex i ul)))
-      (circumcenter (setOfList (truncateSimplex j ul))) = 0
+  by_cases hd0 : dist (circumcenter (((truncateSimplex i ul).toFinset : Set V3)))
+      (circumcenter (((truncateSimplex j ul).toFinset : Set V3))) = 0
   · have hcxy := dist_eq_zero.mp hd0
-    have hxy := XYOFCGX V (setOfList (truncateSimplex i ul))
-      (circumcenter (setOfList (truncateSimplex i ul))) hV
+    have hxy := XYOFCGX V (((truncateSimplex i ul).toFinset : Set V3))
+      (circumcenter (((truncateSimplex i ul).toFinset : Set V3))) hV
       (BARV_SUBSET V i _ hbi) hiny rfl
       (lt_of_le_of_lt (HL_DECREASE V ul k i hV hb (by omega)) hl2)
       (hdV (truncateSimplex i ul)) v (HD_IN_SET_OF_LIST _ (by rw [hbi.1]; omega))
       ⟨BARV_SUBSET V j _ hbj hvx, hvy⟩
-    show radV (setOfList (truncateSimplex i ul)) < radV (setOfList (truncateSimplex j ul))
+    show radV (((truncateSimplex i ul).toFinset : Set V3)) < radV (((truncateSimplex j ul).toFinset : Set V3))
     rw [OAPVION2_concl _ hiny _ (HD_IN_SET_OF_LIST _ (by rw [hbi.1]; omega)),
       OAPVION2_concl _ hinx _ hvx, ← hcxy, dist_comm _ (hdV _), dist_comm _ v]
     exact hxy
-  · obtain ⟨hsq, hs0, ht0⟩ := AFFINE_HULL_RADV (setOfList (truncateSimplex j ul))
-      (setOfList (truncateSimplex i ul)) hinx hsub hyne
-    have hpos : 0 < dist (circumcenter (setOfList (truncateSimplex i ul)))
-        (circumcenter (setOfList (truncateSimplex j ul))) :=
+  · obtain ⟨hsq, hs0, ht0⟩ := AFFINE_HULL_RADV (((truncateSimplex j ul).toFinset : Set V3))
+      (((truncateSimplex i ul).toFinset : Set V3)) hinx hsub hyne
+    have hpos : 0 < dist (circumcenter (((truncateSimplex i ul).toFinset : Set V3)))
+        (circumcenter (((truncateSimplex j ul).toFinset : Set V3))) :=
       lt_of_le_of_ne dist_nonneg (Ne.symm hd0)
-    show radV (setOfList (truncateSimplex i ul)) < radV (setOfList (truncateSimplex j ul))
+    show radV (((truncateSimplex i ul).toFinset : Set V3)) < radV (((truncateSimplex j ul).toFinset : Set V3))
     nlinarith
 
 theorem OMEGA_LIST_N_IN_CONVEX_HULL (V : Set V3) (ul : List V3) (k i : ℕ)
     (hV : Packing V) (hb : barV V k ul) (hik : i ≤ k)
     (hl2 : hl ul < Real.sqrt 2) :
-    omegaListN V ul i ∈ convexHull ℝ (setOfList ul) := by
+    omegaListN V ul i ∈ convexHull ℝ ((ul.toFinset : Set V3)) := by
   have hblen : ul.length = k + 1 := hb.1
   rw [← OMEGA_LIST_LEMMA V ul i (by omega)]
   exact convexHull_mono (SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET ul i (by omega))
@@ -514,18 +504,18 @@ theorem WAUFCHE1 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     (hb : barV V k ul) : hl ul ≤ dist (omegaList V ul) (hdV ul) := by
   have hdVmem := HD_IN_SET_OF_LIST ul (by rw [hb.1]; omega)
   have hind := BARV_AFFINE_INDEPENDENT V ul k hV hb
-  obtain ⟨x, n, hp, hx, hn⟩ := AFFINE_HULL_PROJECTION_EXISTS (setOfList ul)
+  obtain ⟨x, n, hp, hx, hn⟩ := AFFINE_HULL_PROJECTION_EXISTS ((ul.toFinset : Set V3))
     (omegaList V ul) (Set.ne_empty_iff_nonempty.mpr ⟨hdV ul, hdVmem⟩)
   have homem := OMEGA_LIST_IN_VORONOI_LIST V ul k hb
-  have hxc : x = circumcenter (setOfList ul) :=
-    OAPVION3_concl (setOfList ul) hind x hx ⟨dist x (hdV ul), fun v hv =>
-      AFFINE_HULL_PROJECTION_DIST_EQ (setOfList ul) (omegaList V ul) v (hdV ul) x n hv hdVmem
+  have hxc : x = circumcenter ((ul.toFinset : Set V3)) :=
+    OAPVION3_concl ((ul.toFinset : Set V3)) hind x hx ⟨dist x (hdV ul), fun v hv =>
+      AFFINE_HULL_PROJECTION_DIST_EQ ((ul.toFinset : Set V3)) (omegaList V ul) v (hdV ul) x n hv hdVmem
         (le_antisymm
           ((homem _ ⟨v, hv, rfl⟩) _ (BARV_SUBSET V k ul hb hdVmem))
           ((homem _ ⟨hdV ul, hdVmem, rfl⟩) _ (BARV_SUBSET V k ul hb hv))) hp hn⟩
-  show radV (setOfList ul) ≤ dist (omegaList V ul) (hdV ul)
-  rw [OAPVION2_concl (setOfList ul) hind (hdV ul) hdVmem, ← hxc]
-  exact AFFINE_HULL_PROJECTION_DIST_LE (setOfList ul) (omegaList V ul) (hdV ul) x n hdVmem hp hx hn
+  show radV ((ul.toFinset : Set V3)) ≤ dist (omegaList V ul) (hdV ul)
+  rw [OAPVION2_concl ((ul.toFinset : Set V3)) hind (hdV ul) hdVmem, ← hxc]
+  exact AFFINE_HULL_PROJECTION_DIST_LE ((ul.toFinset : Set V3)) (omegaList V ul) (hdV ul) x n hdVmem hp hx hn
 
 theorem WAUFCHE2 (V : Set V3) (ul : List V3) (k : ℕ) (hV : Packing V)
     (hb : barV V k ul) (hl2 : hl ul < Real.sqrt 2) :
@@ -627,9 +617,9 @@ theorem AFFINES_INTER_BALL_EQ_IMP_EQ (s t : Set V3) (x : V3) (r : ℝ)
   exact Set.image_injective.mpr (fun _ _ h => sub_left_inj.mp h) hsubspace
 
 theorem VORONOI_LIST_EQ_INTERS_BIS (V : Set V3) (ul : List V3)
-    (hsub : setOfList ul ⊆ V) (h1 : 1 ≤ ul.length) :
+    (hsub : (ul.toFinset : Set V3) ⊆ V) (h1 : 1 ≤ ul.length) :
     voronoiList V ul =
-      voronoiClosed V (hdV ul) ∩ ⋂₀ {bis (hdV ul) u | u ∈ setOfList ul} := by
+      voronoiClosed V (hdV ul) ∩ ⋂₀ {bis (hdV ul) u | u ∈ (ul.toFinset : Set V3)} := by
   have hhd_mem := HD_IN_SET_OF_LIST ul h1
   ext x
   refine ⟨fun hx => ?_, fun ⟨hx1, hxI⟩ => ?_⟩
@@ -643,11 +633,11 @@ theorem VORONOI_LIST_EQ_INTERS_BIS (V : Set V3) (ul : List V3)
     exact hC ▸ hx1 w hw
 
 theorem AFFINE_HULL_VORONOI_LIST_SUBSET_INTERS_BIS (V : Set V3) (ul : List V3)
-    (hsub : setOfList ul ⊆ V) :
+    (hsub : (ul.toFinset : Set V3) ⊆ V) :
     (affineSpan ℝ (voronoiList V ul) : Set V3) ⊆
-      ⋂₀ {bis (hdV ul) u | u ∈ setOfList ul} := by
+      ⋂₀ {bis (hdV ul) u | u ∈ (ul.toFinset : Set V3)} := by
   cases ul with
-  | nil => intro z _ T hT; exact absurd hT (by simp [setOfList])
+  | nil => intro z _ T hT; exact absurd hT (by simp)
   | cons a t =>
     rw [VORONOI_LIST_EQ_INTERS_BIS V (a :: t) hsub (Nat.succ_pos _)]
     intro z hz

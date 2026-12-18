@@ -33,38 +33,37 @@ private theorem reuhady_elV_mem : ∀ {ul : List V3} {i : ℕ}, i < ul.length �
   | _ :: _, _ + 1, h => List.mem_cons_of_mem _ (reuhady_elV_mem (by simpa using h))
 
 private theorem reuhady_barV2_not_collinear (V : Set V3) (ul : List V3)
-    (hp : Packing V) (hbar : barV V 2 ul) : ¬ Collinear ℝ (setOfList ul) := by
+    (hp : Packing V) (hbar : barV V 2 ul) : ¬ Collinear ℝ (ul.toFinset : Set V3) := by
   intro hcol
-  have hd : affDim (setOfList ul) = 2 := MHFTTZN1 V ul 2 hp hbar
-  have hne : setOfList ul ≠ ∅ := by
-    rintro h0; rw [affDim, h0] at hd; simp at hd
-  rw [affDim, ite_eq_right hne] at hd
-  have hrank : Module.finrank ℝ (vectorSpan ℝ (setOfList ul)) ≤ 1 :=
+  have hd : affDim (ul.toFinset : Set V3) = 2 := MHFTTZN1 V ul 2 hp hbar
+  have hne : (ul.toFinset : Set V3).Nonempty := affDim_nonneg_iff.1 (by omega)
+  rw [affDim_of_nonempty hne] at hd
+  have hrank : Module.finrank ℝ (vectorSpan ℝ (ul.toFinset : Set V3)) ≤ 1 :=
     Collinear.finrank_le_one hcol
   omega
 
 private theorem reuhady_extract {V : Set V3} {u0 u1 v : V3} {vl : List V3}
     (hp : Packing V) (hbar : barV V 2 vl)
-    (htr : setOfList (truncateSimplex 1 vl) = ({u0, u1} : Set V3))
+    (htr : ((truncateSimplex 1 vl).toFinset : Set V3) = ({u0, u1} : Set V3))
     (hv : v = elV vl 2) :
     u0 ∈ V ∧ u1 ∈ V ∧ ¬ Collinear3 u0 u1 v := by
   have hlen : vl.length = 3 := hbar.1
   have htr' : ({elV vl 0, elV vl 1} : Set V3) = {u0, u1} := by
     rw [← htr, truncateSimplex1_pair vl (by omega)]
-    ext x; simp [setOfList]
+    ext x; simp
   have hm0 : elV vl 0 ∈ vl := reuhady_elV_mem (by omega)
   have hm1 : elV vl 1 ∈ vl := reuhady_elV_mem (by omega)
-  have hV : setOfList vl ⊆ V := (hbar.2 vl ⟨⟨[], by simp⟩, by omega⟩).2.1
-  have hu0 : u0 ∈ vl := by
+  have hV : (vl.toFinset : Set V3) ⊆ V := (hbar.2 vl ⟨⟨[], by simp⟩, by omega⟩).2.1
+  have hu0 : u0 ∈ (vl.toFinset : Set V3) := by
     have hm : u0 ∈ ({elV vl 0, elV vl 1} : Set V3) := by rw [htr']; simp
     rcases Set.mem_insert_iff.mp hm with rfl | h1
-    · exact hm0
-    · rw [Set.mem_singleton_iff.mp h1]; exact hm1
-  have hu1 : u1 ∈ vl := by
+    · exact Finset.mem_coe.mpr (List.mem_toFinset.mpr hm0)
+    · rw [Set.mem_singleton_iff.mp h1]; exact Finset.mem_coe.mpr (List.mem_toFinset.mpr hm1)
+  have hu1 : u1 ∈ (vl.toFinset : Set V3) := by
     have hm : u1 ∈ ({elV vl 0, elV vl 1} : Set V3) := by rw [htr']; simp
     rcases Set.mem_insert_iff.mp hm with rfl | h1
-    · exact hm0
-    · rw [Set.mem_singleton_iff.mp h1]; exact hm1
+    · exact Finset.mem_coe.mpr (List.mem_toFinset.mpr hm0)
+    · rw [Set.mem_singleton_iff.mp h1]; exact Finset.mem_coe.mpr (List.mem_toFinset.mpr hm1)
   refine ⟨hV hu0, hV hu1, fun hc => reuhady_barV2_not_collinear V vl hp hbar (Collinear.subset ?_ hc)⟩
   intro x hx
   rcases vl with _ | ⟨a, _ | ⟨b, _ | ⟨c, tl⟩⟩⟩
@@ -73,7 +72,7 @@ private theorem reuhady_extract {V : Set V3} {u0 u1 v : V3} {vl : List V3}
   · simp at hlen
   · have htl : tl = [] := by simpa using hlen
     subst htl
-    have hx' : x = a ∨ x = b ∨ x = c := by simpa [setOfList] using hx
+    have hx' : x = a ∨ x = b ∨ x = c := by simpa using hx
     have h0 : a ∈ ({u0, u1} : Set V3) := by rw [← htr']; simp [elV]
     have h1 : b ∈ ({u0, u1} : Set V3) := by rw [← htr']; simp [elV]
     rcases hx' with rfl | rfl | rfl
@@ -241,8 +240,8 @@ theorem REUHADY_p24 : ∀ (V : Set V3) (u0 u1 : V3) (vl1 vl2 : List V3) (v1 v2 :
     e = {u0, u1} → ¬(azim u0 u1 w1 w2 = 0) →
     hl vl1 < Real.sqrt 2 ∧ hl vl2 < Real.sqrt 2 →
     barV V 2 vl1 ∧ barV V 2 vl2 →
-    setOfList (truncateSimplex 1 vl1) = e ∧
-    setOfList (truncateSimplex 1 vl2) = e ∧
+    ((truncateSimplex 1 vl1).toFinset : Set V3) = e ∧
+    ((truncateSimplex 1 vl2).toFinset : Set V3) = e ∧
     v1 = elV vl1 2 ∧ v2 = elV vl2 2 ∧
     (∀ X : Set V3, X ∈ mcellSet V ∧ e ∈ edgeX V X →
       X ⊆ wedgeGe u0 u1 v1 v2 ∨ X ⊆ wedgeGe u0 u1 v2 v1) →

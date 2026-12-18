@@ -63,14 +63,6 @@ namespace Kepler.Text
 
 open Kepler.Geom Set Classical MeasureTheory
 
-private theorem affDim_le_three (s : Set V3) : affDim s ≤ 3 := by
-  by_cases hs0 : s = ∅
-  · rw [hs0, affDim_empty]; omega
-  · rw [affDim, ite_eq_right_iff.mpr fun h => absurd h hs0]
-    have h := Submodule.finrank_mono (le_top : vectorSpan ℝ s ≤ ⊤)
-    rw [finrank_top, finrank_euclideanSpace_fin] at h
-    exact Nat.cast_le.2 (by simpa using h)
-
 private theorem range_union_Ico_image (f : ℕ → V3) {m : ℕ} (hm : m ≤ 4) :
     (Finset.range m).image f ∪ (Finset.Ico m 4).image f = (Finset.range 4).image f := by
   ext z; simp only [Finset.mem_union, Finset.mem_image, Finset.mem_range, Finset.mem_Ico]
@@ -432,8 +424,8 @@ theorem DUUNHOR_concl : ∀ (V : Set V3) (ul vl : List V3), Packing V → satura
       Nat.card_eq_fintype_card.trans (Fintype.card_coe _)
     rw [h1]; exact Nat.cast_le.2 (Finset.card_image_le.trans (by simp))
   have h1 := affDim_mono (fun w (hw : w ∈ rogers V ul ∩ rogers V vl) => hcover w hw.1 hw.2) hIntne
-  rw [p2g_affDim_convexHull] at h1
-  have h2 := p2g_AFF_DIM_FINITE_UNION_LE
+  rw [affDim_convexHull] at h1
+  have h2 := affDim_union_le
     (((Finset.range k).image fu : Finset V3) : Set V3)
     (voronoiList V (truncateSimplex k ul) ∩ voronoiList V (truncateSimplex k vl))
     (Finset.finite_toSet _)

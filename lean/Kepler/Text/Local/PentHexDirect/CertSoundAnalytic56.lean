@@ -25,8 +25,6 @@ open Kepler.Nli.Kc
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. 64-Corner Concavity / Convexity Checkers & Elementary Box Preconditions -/
 
@@ -69,10 +67,10 @@ theorem quad_concave_gt_of_endpoints5 {a b c bound u v t : ℝ} (ha : a ≤ 0)
     have hconc : 0 ≤ (-a) * (v - u) * ((t - u) * (v - t)) :=
       mul_nonneg (mul_nonneg (by linarith) (by linarith)) (mul_nonneg (by linarith) (by linarith))
     rcases eq_or_lt_of_le hut with rfl | hlt
-    · nlinarith
-    · have := mul_pos (sub_pos.mpr hlt) (by linarith : 0 < a * v ^ 2 + b * v + c - bound)
-      have := mul_nonneg (by linarith : 0 ≤ v - t) (by linarith : 0 ≤ a * u ^ 2 + b * u + c - bound)
-      nlinarith
+    · exact hu
+    · have h1 := mul_pos (sub_pos.mpr hlt) (by linarith : 0 < a * v ^ 2 + b * v + c - bound)
+      have h2 := mul_nonneg (by linarith : 0 ≤ v - t) (by linarith : 0 ≤ a * u ^ 2 + b * u + c - bound)
+      nlinarith only [hid, hconc, h1, h2, huv]
 
 /-- Convex quadratic (`0 ≤ a`) is strictly below `bound` on `[u, v]` if it is at both endpoints. -/
 theorem quad_convex_lt_of_endpoints5 {a b c bound u v t : ℝ} (ha : 0 ≤ a)
@@ -171,7 +169,9 @@ theorem deltaX_gt_of_allCorners5 (D c l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 l6 h6 : ℤ)
     (div_nonneg (by exact_mod_cast hl5) hDr.le) (div_nonneg (by exact_mod_cast hl6) hDr.le) hx1 hx2 hx3 hx4 hx5 hx6 fun b1 b2 b3 b4 b5 b6 => ?_
   have h := allCorners6_5_real_lt D (-c) 3 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 l6 h6 (gZ := fun a1 a2 a3 a4 a5 a6 => -deltaXZ5 a1 a2 a3 a4 a5 a6)
     (gR := fun a1 a2 a3 a4 a5 a6 => -deltaX a1 a2 a3 a4 a5 a6) (by positivity)
-    (fun b1 b2 b3 b4 b5 b6 => by have := of_decide_eq_true (allCorners6_5_spec hchk b1 b2 b3 b4 b5 b6); nlinarith)
+    (fun b1 b2 b3 b4 b5 b6 => by
+      have hz := of_decide_eq_true (allCorners6_5_spec hchk b1 b2 b3 b4 b5 b6)
+      linarith [show (-c) * D ^ 3 = -(c * D * D * D) by ring])
     (fun a1 a2 a3 a4 a5 a6 => by unfold deltaX deltaXZ5; push_cast; field_simp [hDr.ne']) b1 b2 b3 b4 b5 b6
   push_cast at h; linarith
 
@@ -189,7 +189,9 @@ private theorem allCorners6_5_affine1_lt {D B l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 l6 h
     (p1 : G ((l1 : ℝ) / D) x2 x3 x4 x5 x6 < (B : ℝ) → G ((h1 : ℝ) / D) x2 x3 x4 x5 x6 < (B : ℝ) → G x1 x2 x3 x4 x5 x6 < (B : ℝ)) :
     G x1 x2 x3 x4 x5 x6 < (B : ℝ) := by
   have hcor := allCorners6_5_real_lt D B 2 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 l6 h6 (by exact_mod_cast pow_pos hD 2)
-    (fun b1 b2 b3 b4 b5 b6 => by have := of_decide_eq_true (allCorners6_5_spec hchk b1 b2 b3 b4 b5 b6); nlinarith) hhom
+    (fun b1 b2 b3 b4 b5 b6 => by
+      have hz := of_decide_eq_true (allCorners6_5_spec hchk b1 b2 b3 b4 b5 b6)
+      linarith [show B * D ^ 2 = B * D * D by ring]) hhom
   exact peel6_5 (R := fun y => y < (B : ℝ)) (f := G) hcor
     (fun b1 b2 b3 b4 b5 => affine_lt_fn5 (ha6 _ _ _ _ _) hx6.1 hx6.2) (fun b1 b2 b3 b4 => affine_lt_fn5 (ha5 _ _ _ _ x6) hx5.1 hx5.2)
     (fun b1 b2 b3 => affine_lt_fn5 (ha4 _ _ _ x5 x6) hx4.1 hx4.2) (fun b1 b2 => affine_lt_fn5 (ha3 _ _ x4 x5 x6) hx3.1 hx3.2)
@@ -245,8 +247,19 @@ private theorem twoEulerAY_pos_of_pent_box {y1 y2 y3 y4 y5 y6 u4 u5 : ℝ}
     (hsum : 0 < 2 * (4 ^ 2 - u4 ^ 2) + (63 / 25 : ℝ) * (8 - u5 ^ 2) + (63 / 25 : ℝ) * (8 - u5 ^ 2)) :
     0 < twoEulerAY y1 y2 y3 y4 y5 y6 := by
   rw [show twoEulerAY y1 y2 y3 y4 y5 y6 = y1 * ((y2 + y3) ^ 2 - y4 ^ 2) + y2 * (y1 ^ 2 + y3 ^ 2 - y5 ^ 2) + y3 * (y1 ^ 2 + y2 ^ 2 - y6 ^ 2) by unfold twoEulerAY; ring]
-  nlinarith [show 4 ^ 2 - u4 ^ 2 ≤ (y2 + y3) ^ 2 - y4 ^ 2 by nlinarith, show 8 - u5 ^ 2 ≤ y1 ^ 2 + y3 ^ 2 - y5 ^ 2 by nlinarith,
-    show 8 - u5 ^ 2 ≤ y1 ^ 2 + y2 ^ 2 - y6 ^ 2 by nlinarith]
+  have h1 : 4 ^ 2 - u4 ^ 2 ≤ (y2 + y3) ^ 2 - y4 ^ 2 := by nlinarith only [hy2.1, hy3.1, hy4.1, hy4.2]
+  have h2 : 8 - u5 ^ 2 ≤ y1 ^ 2 + y3 ^ 2 - y5 ^ 2 := by nlinarith only [hy1.1, hy3.1, hy5.1, hy5.2]
+  have h3 : 8 - u5 ^ 2 ≤ y1 ^ 2 + y2 ^ 2 - y6 ^ 2 := by nlinarith only [hy1.1, hy2.1, hy6.1, hy6.2]
+  have hm1 : 2 * (4 ^ 2 - u4 ^ 2) ≤ y1 * ((y2 + y3) ^ 2 - y4 ^ 2) := by
+    have : 0 ≤ 4 ^ 2 - u4 ^ 2 := by nlinarith only [hsum, _hu5]
+    nlinarith only [h1, hy1.1, this]
+  have hm2 : (63 / 25 : ℝ) * (8 - u5 ^ 2) ≤ y2 * (y1 ^ 2 + y3 ^ 2 - y5 ^ 2) := by
+    have : 8 - u5 ^ 2 ≤ 0 := by linarith only [_hu5]
+    nlinarith only [h2, hy2.1, hy2.2, this]
+  have hm3 : (63 / 25 : ℝ) * (8 - u5 ^ 2) ≤ y3 * (y1 ^ 2 + y2 ^ 2 - y6 ^ 2) := by
+    have : 8 - u5 ^ 2 ≤ 0 := by linarith only [_hu5]
+    nlinarith only [h3, hy3.1, hy3.2, this]
+  linarith only [hsum, hm1, hm2, hm3]
 
 /-- Strict positivity of `twoEulerAY` on any 5/6-gon ear or 1B quad box (`y4 ≤ 3237/1000, y5, y6 ≤ 301/100`). -/
 theorem twoEulerAY_pos_of_pent_ear {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -387,7 +400,7 @@ private theorem arctan_le_self_of_nonneg5 {t : ℝ} (ht : 0 ≤ t) : Real.arctan
     (fun s hs => (hderiv s (interior_subset hs)).differentiableAt.differentiableWithinAt)
     fun s hs => by
       rw [(hderiv s (interior_subset hs)).deriv]
-      exact sub_nonneg.mpr (div_le_one_of_le₀ (by nlinarith) (by positivity))
+      exact sub_nonneg.mpr (div_le_one_of_le₀ (by nlinarith only [sq_nonneg s]) (by positivity))
   have h0 := hmono ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩ ht
   simp only [g, Real.arctan_zero, sub_zero] at h0; linarith
 
@@ -401,7 +414,7 @@ private theorem dihY_ge_pi_sub_of_neg_d4_5 {y1 y2 y3 y4 y5 y6 eps : ℝ}
   set x := Real.sqrt (4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
   set y := -deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
   unfold deltaY at hsmall
-  have hxy : x < |y| := by rw [abs_of_pos hneg]; nlinarith [show 0 ≤ y from hneg.le]
+  have hxy : x < |y| := by rw [abs_of_pos hneg]; nlinarith only [hneg, heps1, hsmall]
   simp only [not_lt.mpr hxy.le, ↓reduceIte, hneg]
   linarith [le_trans (arctan_le_self_of_nonneg5 (div_nonneg (Real.sqrt_nonneg _) hneg.le)) ((div_le_iff₀ hneg).mpr hsmall)]
 
@@ -418,7 +431,8 @@ theorem upsX_pos_of_deltaY_pos_5 {y1 y2 y3 y4 y5 y6 : ℝ}
       g4d_deltaX_p231564 _ _ _ _ _ _,
     show upsX (y2 * y2) (y1 * y1) (y6 * y6) = upsX (y1 * y1) (y2 * y2) (y6 * y6) by unfold upsX; ring] at hid
   have hy2sq : 0 < y2 * y2 := mul_pos hy2 hy2
-  exact pos_of_mul_pos_left (by nlinarith [sq_nonneg (deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) (y4 * y4))]) hu126.le
+  have hsq : 0 ≤ (deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) (y4 * y4)) ^ 2 := sq_nonneg _
+  exact pos_of_mul_pos_left (by linarith only [hid, mul_pos (mul_pos hy2sq (by linarith only [hd])) (by norm_num : (0 : ℝ) < 4), hsq]) hu126.le
 
 private theorem lagrangeF56_ge_flat_floor {y1 y2 y3 y4 y5 y6 : ℝ}
     (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
@@ -432,18 +446,19 @@ private theorem lagrangeF56_ge_flat_floor {y1 y2 y3 y4 y5 y6 : ℝ}
   have hc1_lo : (175 / 1000 : ℝ) ≤ const1 := by
     have h := mem_qConst1.1; simp only [Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI] at h
     norm_num [qConst1, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at h; linarith
-  have hrho1 : 1 + (25 / 13 : ℝ) * (175 / 1000) * (y1 - 2) ≤ rho y1 := by rw [rho_eq]; nlinarith
-  have hrho2 : 1 ≤ rho y2 := by rw [rho_eq]; nlinarith [const1_pos]
-  have hrho3 : 1 ≤ rho y3 := by rw [rho_eq]; nlinarith [const1_pos]
+  have hrho1 : 1 + (25 / 13 : ℝ) * (175 / 1000) * (y1 - 2) ≤ rho y1 := by rw [rho_eq]; nlinarith only [hy1.1, hc1_lo]
+  have hrho2 : 1 ≤ rho y2 := by rw [rho_eq]; nlinarith only [hy2.1, const1_pos]
+  have hrho3 : 1 ≤ rho y3 := by rw [rho_eq]; nlinarith only [hy3.1, const1_pos]
   rw [show lagrangeF56 y1 y2 y3 y4 y5 y6 = ((1 / 2 : ℝ) * rho y1 + 11 / 80) * dihY y1 y2 y3 y4 y5 y6 +
       ((1 / 2 : ℝ) * rho y2 - 11 / 80) * dihY y2 y3 y1 y5 y6 y4 + ((1 / 2 : ℝ) * rho y3 - 11 / 80) * dihY y3 y1 y2 y6 y4 y5 -
       (1 / 2 : ℝ) * (Real.pi + sol0) + (-2 / 25 : ℝ) * (2 * y1 - y2 - y3) by
     unfold lagrangeF56 lagrangeFGen5; rw [taum_eq_rho_dihY]; ring]
   have hm1 : ((1 / 2 : ℝ) * (1 + (25 / 13 : ℝ) * (175 / 1000) * (y1 - 2)) + 11 / 80) * (Real.pi - 1 / 1000) ≤
-      ((1 / 2 : ℝ) * rho y1 + 11 / 80) * dihY y1 y2 y3 y4 y5 y6 := by nlinarith
-  have hm2 := mul_nonneg (by linarith : 0 ≤ (1 / 2 : ℝ) * rho y2 - 11 / 80) (dihY_nonneg_5 y2 y3 y1 y5 y6 y4)
-  have hm3 := mul_nonneg (by linarith : 0 ≤ (1 / 2 : ℝ) * rho y3 - 11 / 80) (dihY_nonneg_5 y3 y1 y2 y6 y4 y5)
-  nlinarith
+      ((1 / 2 : ℝ) * rho y1 + 11 / 80) * dihY y1 y2 y3 y4 y5 y6 := by
+    nlinarith only [hrho1, hd1, hpi_lo, hy1.1]
+  have hm2 := mul_nonneg (by linarith only [hrho2] : 0 ≤ (1 / 2 : ℝ) * rho y2 - 11 / 80) (dihY_nonneg_5 y2 y3 y1 y5 y6 y4)
+  have hm3 := mul_nonneg (by linarith only [hrho3] : 0 ≤ (1 / 2 : ℝ) * rho y3 - 11 / 80) (dihY_nonneg_5 y3 y1 y2 y6 y4 y5)
+  nlinarith only [hm1, hm2, hm3, hy1.1, hy1.2, hy2.1, hy2.2, hy3.1, hy3.2, hpi_lo, hpi_hi, hsol_hi]
 
 /-- **Exact Parabolic `y4`-Unimodality Collapse** (`6D → 5D`, upgraded to `cDih = 11/80`, `y5, y6 ≤ 301/100`, `c ≤ 0.155`):
 If `deltaY(y4_0) > 0`, `num1(y4_0) > 0`, and `c ≤ lagrangeF56(y4_0)` (with `c ≤ 155/1000`),
@@ -462,35 +477,40 @@ theorem lagrangeF56_ge_of_y4_lo {y1 y2 y3 y4 y5 y6 y4_0 c : ℝ}
   have hy2p : 0 < y2 := by linarith
   have hy3p : 0 < y3 := by linarith
   have he1p : 0 < e1 := by
-    have : 1 ≤ rho y1 := by rw [rho_eq]; nlinarith [const1_pos]
-    dsimp only [e1]; linarith
-  have hu126 : 0 < upsX x1 x2 x6 := upsX_pos_of_pent_face hy1 hy2 ⟨hy6.1, by linarith⟩
+    have : 1 ≤ rho y1 := by rw [rho_eq]; nlinarith only [hy1.1, const1_pos]
+    dsimp only [e1]; linarith only [this]
+  have hu126 : 0 < upsX x1 x2 x6 := upsX_pos_of_pent_face hy1 hy2 ⟨hy6.1, by linarith only [hy6.2]⟩
   have hu_prod : (169 : ℝ) ≤ upsX x1 x2 x6 * upsX x1 x3 x5 := by
     have hlow : ∀ a b d : ℝ, (2 ≤ a ∧ a ≤ 63 / 25) → (2 ≤ b ∧ b ≤ 63 / 25) → (2 ≤ d ∧ d ≤ 301 / 100) → (13 : ℝ) ≤ upsX (a * a) (b * b) (d * d) := fun a b d ha hb hd => by
       rw [show upsX (a * a) (b * b) (d * d) = (a + b + d) * (a + b - d) * (a + d - b) * (b + d - a) by unfold upsX; ring]
-      nlinarith [show (6 : ℝ) * (99 / 100) ≤ (a + b + d) * (a + b - d) by nlinarith, show (148 / 100 : ℝ) * (148 / 100) ≤ (a + d - b) * (b + d - a) by nlinarith]
-    nlinarith [hlow y1 y2 y6 hy1 hy2 hy6, hlow y1 y3 y5 hy1 hy3 ⟨hy5.1, by linarith⟩]
+      have p1 : (6 : ℝ) * (99 / 100) ≤ (a + b + d) * (a + b - d) := by nlinarith only [ha.1, hb.1, hd.1, hd.2]
+      have p2 : (148 / 100 : ℝ) * (148 / 100) ≤ (a + d - b) * (b + d - a) := by nlinarith only [ha.1, ha.2, hb.1, hb.2, hd.1]
+      nlinarith only [p1, p2]
+    nlinarith only [hlow y1 y2 y6 hy1 hy2 hy6, hlow y1 y3 y5 hy1 hy3 ⟨hy5.1, by linarith only [hy5.2]⟩]
   let Dq (s : ℝ) : ℝ := deltaX x1 x2 x3 s x5 x6
   let B := x1 * (-x1 + x2 + x3 + x5 + x6) + x2 * x5 + x3 * x6 - x2 * x3 - x5 * x6
   let C := x2 * x5 * (x1 - x2 + x3 - x5 + x6) + x3 * x6 * (x1 + x2 - x3 + x5 - x6) - x1 * x3 * x5 - x1 * x2 * x6
   have hDq_eq : ∀ s, Dq s = (-x1) * s ^ 2 + B * s + C := fun s => by dsimp only [Dq, B, C]; unfold deltaX; ring
   have hDq_diff : ∀ s s0, Dq s - Dq s0 = (s - s0) * (deltaX4 x1 x2 x3 s x5 x6 + x1 * (s - s0)) := fun s s0 => by dsimp only [Dq]; unfold deltaX deltaX4; ring
   set eps : ℝ := min (1 / 1000000 : ℝ) (Dq (y4_0 * y4_0) / 2)
-  have hDq0 : 0 < Dq (y4_0 * y4_0) := hD0; have heps_pos : 0 < eps := lt_min (by norm_num) (by linarith [hDq0])
+  have hDq0 : 0 < Dq (y4_0 * y4_0) := hD0; have heps_pos : 0 < eps := lt_min (by norm_num) (by linarith only [hDq0])
   have hfloor : ∀ t, y4_0 < t → 0 ≤ Dq (t * t) → Dq (t * t) ≤ eps → c ≤ lagrangeF56 y1 y2 y3 t y5 y6 := fun t ht _ hDte => by
     have hd4_neg : deltaX4 x1 x2 x3 (t * t) x5 x6 < 0 := by
       by_contra hge; push Not at hge
-      have : 0 < (t * t - y4_0 * y4_0) * (deltaX4 x1 x2 x3 (t * t) x5 x6 + x1 * (t * t - y4_0 * y4_0)) :=
-        mul_pos (by nlinarith) (by dsimp only [x1]; linarith [hge, mul_pos (mul_pos hy1p hy1p) (show (0 : ℝ) < t * t - y4_0 * y4_0 by nlinarith)])
+      have ht2 : 0 < t * t - y4_0 * y4_0 := by nlinarith only [ht, hy4_0.1]
+      have hx1p : 0 < x1 := mul_pos hy1p hy1p
+      have hpos1 : 0 < (t * t - y4_0 * y4_0) * (deltaX4 x1 x2 x3 (t * t) x5 x6 + x1 * (t * t - y4_0 * y4_0)) :=
+        mul_pos ht2 (by linarith only [hge, mul_pos hx1p ht2])
       have heps_le : eps ≤ Dq (y4_0 * y4_0) / 2 := min_le_right _ _
-      linarith [hDq_diff (t * t) (y4_0 * y4_0)]
+      linarith only [hDq_diff (t * t) (y4_0 * y4_0), hpos1, hDte, heps_le, hDq0]
     have h4xD : 4 * x1 * Dq (t * t) ≤ 1 / 10000 := by
-      have : x1 ≤ (63 / 25 : ℝ) ^ 2 := by dsimp only [x1]; nlinarith
-      nlinarith [min_le_left (1 / 1000000 : ℝ) (Dq (y4_0 * y4_0) / 2)]
+      have hx1_le : x1 ≤ (63 / 25 : ℝ) ^ 2 := by dsimp only [x1]; nlinarith only [hy1.1, hy1.2]
+      have hx1_nn : 0 ≤ x1 := mul_nonneg hy1p.le hy1p.le
+      nlinarith only [hx1_le, hx1_nn, hDte, min_le_left (1 / 1000000 : ℝ) (Dq (y4_0 * y4_0) / 2)]
     have hd4_ge10 : (10 : ℝ) ≤ -deltaX4 x1 x2 x3 (t * t) x5 x6 := by
       have hid := four_delta_add_d4_sq_5 x1 x2 x3 (t * t) x5 x6
-      have : (100 : ℝ) ≤ (deltaX4 x1 x2 x3 (t * t) x5 x6) ^ 2 := by change 4 * x1 * Dq (t * t) + _ = _ at hid; linarith
-      nlinarith
+      have hsq100 : (100 : ℝ) ≤ (deltaX4 x1 x2 x3 (t * t) x5 x6) ^ 2 := by change 4 * x1 * Dq (t * t) + _ = _ at hid; linarith only [hid, h4xD, hu_prod]
+      nlinarith only [hsq100, hd4_neg]
     have hsqrt_le : Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 t y5 y6) ≤ (1 / 1000 : ℝ) * (-deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (t * t) (y5 * y5) (y6 * y6)) := by
       have : Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 t y5 y6) ≤ 1 / 100 := Real.sqrt_le_iff.mpr ⟨by norm_num, by change 4 * x1 * Dq (t * t) ≤ (1 / 100 : ℝ) ^ 2; linarith⟩
       linarith
@@ -509,37 +529,40 @@ theorem lagrangeF56_ge_of_y4_lo {y1 y2 y3 y4 y5 y6 y4_0 c : ℝ}
   by_cases hsmall : Dq (y4 * y4) ≤ eps; · exact hfloor y4 hy4_gt hD hsmall
   push Not at hsmall; have hDy4_pos : 0 < Dq (y4 * y4) := lt_trans heps_pos hsmall
   have hu_mono : ∀ a b : ℝ, 0 < a → a ≤ b → xrr y2 y3 a ≤ xrr y2 y3 b := fun a b ha hab => by
-    unfold xrr; exact mul_le_mul_of_nonneg_left (sub_le_sub_left (div_le_div_of_nonneg_right (by nlinarith) (by positivity)) 1) (by norm_num)
+    unfold xrr; exact mul_le_mul_of_nonneg_left (sub_le_sub_left (div_le_div_of_nonneg_right (by nlinarith only [ha, hab]) (by positivity)) 1) (by norm_num)
   have hD_pos_Icc : ∀ {p q : ℝ}, 0 < p → p ≤ q → 0 < Dq (p * p) → 0 < Dq (q * q) → ∀ t ∈ Set.Icc p q, 0 < deltaY y1 y2 y3 t y5 y6 := fun {p q} hp _ hDp hDq t ht => by
     change 0 < Dq (t * t); rw [hDq_eq (t * t)]
-    exact quad_concave_gt_of_endpoints5 (by dsimp only [x1]; nlinarith) (mul_self_le_mul_self hp.le ht.1) (mul_self_le_mul_self (le_trans hp.le ht.1) ht.2) (by rw [← hDq_eq]; exact hDp) (by rw [← hDq_eq]; exact hDq)
+    exact quad_concave_gt_of_endpoints5 (by dsimp only [x1]; nlinarith only [hy1p]) (mul_self_le_mul_self hp.le ht.1) (mul_self_le_mul_self (le_trans hp.le ht.1) ht.2) (by rw [← hDq_eq]; exact hDp) (by rw [← hDq_eq]; exact hDq)
   by_cases hNy4 : 0 ≤ N (xrr y2 y3 y4)
-  · have hD_on := hD_pos_Icc (by linarith) hy4_gt.le hD0 hDy4_pos
+  · have hD_on := hD_pos_Icc (by linarith only [hy4_0.1]) hy4_gt.le hD0 hDy4_pos
     have hN_on : ∀ t ∈ Set.Icc y4_0 y4, 0 ≤ N (xrr y2 y3 t) := fun t ht => by
       rcases eq_or_lt_of_le ht.2 with rfl | _; exact hNy4
       by_contra hneg; push Not at hneg
-      have h0' : N (xrr y2 y3 t) / 2 < N (xrr y2 y3 y4_0) := by linarith [hnum0, hneg]
-      have h1' : N (xrr y2 y3 t) / 2 < N (xrr y2 y3 y4) := by linarith [hNy4, hneg]
+      have h0' : N (xrr y2 y3 t) / 2 < N (xrr y2 y3 y4_0) := by linarith only [hnum0, hneg]
+      have h1' : N (xrr y2 y3 t) / 2 < N (xrr y2 y3 y4) := by linarith only [hNy4, hneg]
       simp_rw [hN_quad] at h0' h1'
-      have := quad_concave_gt_of_endpoints5 (by linarith) (hu_mono y4_0 t (by linarith) ht.1) (hu_mono t y4 (by linarith [ht.1]) ht.2) h0' h1'
-      linarith [(hN_quad (xrr y2 y3 t)).symm]
+      have := quad_concave_gt_of_endpoints5 (by linarith only [he1p]) (hu_mono y4_0 t (by linarith only [hy4_0.1]) ht.1) (hu_mono t y4 (by linarith only [hy4_0.1, ht.1]) ht.2) h0' h1'
+      linarith only [this, hN_quad (xrr y2 y3 t), hneg]
     exact le_trans hF0 (monotoneOn_of_deriv_nonneg (convex_Icc y4_0 y4) (fun t ht => (hF_deriv t (hD_on t ht)).continuousAt.continuousWithinAt)
       (fun t ht => (hF_deriv t (hD_on t (interior_subset ht))).differentiableAt.differentiableWithinAt) (fun t ht => by
         have htc := interior_subset ht; rw [(hF_deriv t (hD_on t htc)).deriv]
-        have := upsX_pos_of_deltaY_pos_5 hy2p (hD_on t htc) hu126; have := hN_on t htc; have : 0 < t := by linarith [htc.1]
+        have := upsX_pos_of_deltaY_pos_5 hy2p (hD_on t htc) hu126; have := hN_on t htc; have : 0 < t := by linarith only [hy4_0.1, htc.1]
         have : 0 < Real.sqrt (deltaY y1 y2 y3 t y5 y6) := Real.sqrt_pos.mpr (hD_on t htc); positivity)
       ⟨le_rfl, hy4_gt.le⟩ ⟨hy4_gt.le, le_rfl⟩ hy4_gt.le)
   · push Not at hNy4
     have hu_y4 := upsX_pos_of_deltaY_pos_5 hy2p hDy4_pos hu126
     have hy4_lt_sum : y4 < y2 + y3 := by
       rw [show upsX (y2 * y2) (y3 * y3) (y4 * y4) = (y2 + y3 + y4) * (y2 + y3 - y4) * (y2 + y4 - y3) * (y3 + y4 - y2) by unfold upsX; ring] at hu_y4
-      have : 0 < (y2 + y3 + y4) * (y2 + y4 - y3) * (y3 + y4 - y2) := mul_pos (mul_pos (by linarith) (by linarith)) (by linarith)
-      by_contra hge; push Not at hge; nlinarith
+      have hpos3 : 0 < (y2 + y3 + y4) * (y2 + y4 - y3) * (y3 + y4 - y2) :=
+        mul_pos (mul_pos (by linarith only [hy2p, hy3p, hy4_0.1, hy4]) (by linarith only [hy2.1, hy3.2, hy4_0.1, hy4]))
+          (by linarith only [hy2.2, hy3.1, hy4_0.1, hy4])
+      by_contra hge; push Not at hge; nlinarith only [hu_y4, hpos3, hge]
     have hD_end : Dq ((y2 + y3) * (y2 + y3)) ≤ 0 := by
       have hid := four_delta_add_d4_sq_5 (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) ((y2 + y3) * (y2 + y3))
       rw [show deltaX (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) ((y2 + y3) * (y2 + y3)) = Dq ((y2 + y3) * (y2 + y3)) from g4d_deltaX_p231564 _ _ _ _ _ _,
         show upsX (y2 * y2) (y3 * y3) ((y2 + y3) * (y2 + y3)) = 0 by unfold upsX; ring, zero_mul] at hid
-      have : 0 < y2 * y2 := mul_pos hy2p hy2p; nlinarith [sq_nonneg (deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) ((y2 + y3) * (y2 + y3)))]
+      have hsq_nn : 0 ≤ (deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) (y5 * y5) (y6 * y6) ((y2 + y3) * (y2 + y3))) ^ 2 := sq_nonneg _
+      nlinarith only [hid, hsq_nn, mul_pos hy2p hy2p]
     have hcont : ContinuousOn (fun t : ℝ => Dq (t * t)) (Set.Icc y4 (y2 + y3)) := by
       rw [show (fun t : ℝ => Dq (t * t)) = fun t => (-x1) * (t * t) ^ 2 + B * (t * t) + C from funext fun t => hDq_eq (t * t)]; fun_prop
     obtain ⟨t_near, ht_mem, ht_eq⟩ := intermediate_value_Icc' hy4_lt_sum.le hcont ⟨by linarith, hsmall.le⟩
@@ -580,13 +603,14 @@ private theorem ear56_hu_lt16 {y2 y3 t : ℝ}
         ((y2 + y3) * (y2 + y3) - t * t) * (t * t - (y2 - y3) * (y2 - y3)) := by unfold upsX; ring
     have hsq : 0 < t * t - (y2 - y3) * (y2 - y3) := by
       rw [hfac] at hu; by_contra hle; push Not at hle
-      nlinarith [show 0 ≤ (y2 + y3) * (y2 + y3) - t * t by nlinarith]
-    exact div_pos (by linarith) (by nlinarith)
+      have hsub_nn : 0 ≤ (y2 + y3) * (y2 + y3) - t * t := by nlinarith only [hle, h2.1, h3.1]
+      nlinarith only [hu, hle, hsub_nn]
+    exact div_pos (by linarith only [hsq]) (by nlinarith only [h2.1, h3.1])
   rw [hid] at hu
-  have : 0 < y2 * y2 * (y3 * y3) / 16 * xrr y2 y3 t := by
-    have : 0 < y2 * y2 * (y3 * y3) := mul_pos (by nlinarith) (by nlinarith)
-    nlinarith
-  by_contra hge; push Not at hge; nlinarith
+  have hpos1 : 0 < y2 * y2 * (y3 * y3) / 16 * xrr y2 y3 t := by
+    have hmul : 0 < y2 * y2 * (y3 * y3) := mul_pos (by nlinarith only [h2.1]) (by nlinarith only [h3.1])
+    nlinarith only [hmul, hupos]
+  by_contra hge; push Not at hge; nlinarith only [hu, hpos1, hge]
 
 /-- Auxiliary decreasing factor `H(u)` in `d/dt [taum(y1, y2, y3, t, 2, 2)]`. -/
 noncomputable def ear56Hfun (y1 y2 y3 u : ℝ) : ℝ :=
@@ -607,21 +631,29 @@ theorem ear56_hh_anti {y1 y2 y3 u1 u2 : ℝ}
   let A := (8 - v) * rho y2 + (8 - w) * rho y3
   let B := 8 * (v - w) * (rho y2 - rho y3)
   have hxb : ∀ {a b : ℝ}, 2 ≤ a ∧ a ≤ 63 / 25 → 2 ≤ b ∧ b ≤ 63 / 25 → (251 / 100 : ℝ) ≤ xrr a b 2 ∧ xrr a b 2 ≤ 4 := fun {a b} ha hb => by
-    rw [xrr_eq_4div56 (by linarith) (by linarith)]; have h : 0 < a * b := mul_pos (by linarith) (by linarith)
-    exact ⟨(le_div_iff₀ h).mpr (by nlinarith), (div_le_iff₀ h).mpr (by nlinarith)⟩
-  have hrb : ∀ {a : ℝ}, 2 ≤ a ∧ a ≤ 63 / 25 → 1 ≤ rho a ∧ rho a ≤ (1185 / 1000 : ℝ) := fun ha => by rw [rho_eq]; exact ⟨by nlinarith [const1_pos], by nlinarith [const1_pos]⟩
+    rw [xrr_eq_4div56 (by linarith only [ha.1]) (by linarith only [hb.1])]
+    have h : 0 < a * b := mul_pos (by linarith only [ha.1]) (by linarith only [hb.1])
+    exact ⟨(le_div_iff₀ h).mpr (by nlinarith only [ha.1, ha.2, hb.1, hb.2]), (div_le_iff₀ h).mpr (by nlinarith only [ha.1, hb.1])⟩
+  have hrb : ∀ {a : ℝ}, 2 ≤ a ∧ a ≤ 63 / 25 → 1 ≤ rho a ∧ rho a ≤ (1185 / 1000 : ℝ) := fun ha => by
+    rw [rho_eq]; exact ⟨by nlinarith only [ha.1, const1_pos], by nlinarith only [ha.1, ha.2, hc1_hi, const1_pos]⟩
   have hv_b := hxb h1 h3; have hw_b := hxb h1 h2; have hr2_b := hrb h2; have hr3_b := hrb h3
-  have hA_ge : (8 : ℝ) ≤ A := by dsimp only [A]; nlinarith
+  have hA_ge : (8 : ℝ) ≤ A := by dsimp only [A]; nlinarith only [hv_b.1, hv_b.2, hw_b.1, hw_b.2, hr2_b.1, hr3_b.1]
   have hB_abs : -(23 / 10 : ℝ) ≤ B ∧ B ≤ (23 / 10 : ℝ) := by
-    dsimp only [B]; constructor <;> nlinarith [show -(15 / 10 : ℝ) ≤ v - w ∧ v - w ≤ 15 / 10 from ⟨by linarith, by linarith⟩,
-      show -(185 / 1000 : ℝ) ≤ rho y2 - rho y3 ∧ rho y2 - rho y3 ≤ 185 / 1000 from ⟨by linarith, by linarith⟩]
+    dsimp only [B]
+    have hvw : -(15 / 10 : ℝ) ≤ v - w ∧ v - w ≤ 15 / 10 := ⟨by linarith only [hv_b.1, hw_b.2], by linarith only [hv_b.2, hw_b.1]⟩
+    have hrr : -(185 / 1000 : ℝ) ≤ rho y2 - rho y3 ∧ rho y2 - rho y3 ≤ 185 / 1000 :=
+      ⟨by linarith only [hr2_b.1, hr3_b.2], by linarith only [hr2_b.2, hr3_b.1]⟩
+    constructor <;> nlinarith only [hvw.1, hvw.2, hrr.1, hrr.2]
   have hdiff : ear56Hfun y1 y2 y3 u1 - ear56Hfun y1 y2 y3 u2 =
       (u2 - u1) * (A * u1 * u2 + B * (u1 + u2 - 16)) / (u1 * (16 - u1) * (u2 * (16 - u2))) := by
     unfold ear56Hfun; dsimp only [v, w, A, B]; field_simp [show u1 ≠ 0 by linarith, show 16 - u1 ≠ 0 by linarith, show u2 ≠ 0 by linarith, show 16 - u2 ≠ 0 by linarith]; ring
   have hnum_pos : 0 < A * u1 * u2 + B * (u1 + u2 - 16) := by
-    have : (8 : ℝ) * (57 / 10) * (57 / 10) ≤ A * u1 * u2 := by nlinarith [show (8 : ℝ) * (57 / 10) ≤ A * u1 by nlinarith]
-    nlinarith [show -(16 : ℝ) ≤ u1 + u2 - 16 ∧ u1 + u2 - 16 ≤ 16 from ⟨by linarith, by linarith⟩]
-  have hden_pos : 0 < u1 * (16 - u1) * (u2 * (16 - u2)) := mul_pos (by nlinarith) (by nlinarith)
+    have hAu1 : (8 : ℝ) * (57 / 10) ≤ A * u1 := by nlinarith only [hA_ge, hu1]
+    have hAu1u2 : (8 : ℝ) * (57 / 10) * (57 / 10) ≤ A * u1 * u2 := by nlinarith only [hAu1, hu1, h12]
+    have hsum16 : -(16 : ℝ) ≤ u1 + u2 - 16 ∧ u1 + u2 - 16 ≤ 16 := ⟨by linarith only [hu1, h12], by linarith only [hu2, h12]⟩
+    nlinarith only [hAu1u2, hB_abs.1, hB_abs.2, hsum16.1, hsum16.2]
+  have hden_pos : 0 < u1 * (16 - u1) * (u2 * (16 - u2)) :=
+    mul_pos (mul_pos (by linarith only [hu1]) (by linarith only [h12, hu2])) (mul_pos (by linarith only [hu1, h12]) (by linarith only [hu2]))
   linarith [hdiff, div_nonneg (mul_nonneg (sub_nonneg.mpr h12) hnum_pos.le) hden_pos.le]
 
 private theorem ear56_dx4_ge5 {y1 y2 y3 t : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (ht : 301 / 100 ≤ t) :
@@ -629,9 +661,10 @@ private theorem ear56_dx4_ge5 {y1 y2 y3 t : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 
   have hid : -(deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (t * t) (2 * 2) (2 * 2)) =
       (y2 * y2 - 4) * (y3 * y3 - 4) + y1 * y1 * (y1 * y1 + 2 * (t * t) - y2 * y2 - y3 * y3 - 8) := by
     unfold deltaX4; ring
-  have h0 : 0 ≤ (y2 * y2 - 4) * (y3 * y3 - 4) := mul_nonneg (by nlinarith) (by nlinarith)
-  have h1' : (5 / 4 : ℝ) ≤ y1 * y1 + 2 * (t * t) - y2 * y2 - y3 * y3 - 8 := by nlinarith
-  nlinarith [show (4 : ℝ) ≤ y1 * y1 by nlinarith]
+  have h0 : 0 ≤ (y2 * y2 - 4) * (y3 * y3 - 4) := mul_nonneg (by nlinarith only [h2.1]) (by nlinarith only [h3.1])
+  have h1' : (5 / 4 : ℝ) ≤ y1 * y1 + 2 * (t * t) - y2 * y2 - y3 * y3 - 8 := by nlinarith only [h1.1, h2.1, h2.2, h3.1, h3.2, ht]
+  have h4y1 : (4 : ℝ) ≤ y1 * y1 := by nlinarith only [h1.1]
+  nlinarith only [hid, h0, h1', h4y1]
 
 /-- On ANY ear `(y1, y2, y3, t, 2, 2)` with `t ≥ 3.01`, `deltaX4 < 0` (so `deltaY` is strictly decreasing in `t`). -/
 theorem ear56_deltaX4_neg {y1 y2 y3 t : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (ht : 301 / 100 ≤ t) :
@@ -640,8 +673,12 @@ theorem ear56_deltaX4_neg {y1 y2 y3 t : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) 
 theorem ear56_deltaY_strictAnti {y1 y2 y3 a b : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (ha : 301 / 100 ≤ a) (hab : a < b) :
     deltaY y1 y2 y3 b 2 2 < deltaY y1 y2 y3 a 2 2 := by
   have hdiff : deltaY y1 y2 y3 b 2 2 - deltaY y1 y2 y3 a 2 2 = (b * b - a * a) * (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (a * a) (2 * 2) (2 * 2) - y1 * y1 * (b * b - a * a)) := by unfold deltaY deltaX deltaX4; ring
-  have := ear56_deltaX4_neg h1 h2 h3 ha
-  nlinarith [mul_neg_of_pos_of_neg (by nlinarith : 0 < b * b - a * a) (by linarith [mul_pos (by nlinarith : 0 < y1 * y1) (by nlinarith : 0 < b * b - a * a)] : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (a * a) (2 * 2) (2 * 2) - y1 * y1 * (b * b - a * a) < 0)]
+  have hd4 := ear56_deltaX4_neg h1 h2 h3 ha
+  have hba : 0 < b * b - a * a := by nlinarith only [ha, hab]
+  have hy1_pos : 0 < y1 * y1 := by nlinarith only [h1.1]
+  have hmul : (b * b - a * a) * (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (a * a) (2 * 2) (2 * 2) - y1 * y1 * (b * b - a * a)) < 0 :=
+    mul_neg_of_pos_of_neg hba (by linarith only [hd4, mul_pos hy1_pos hba])
+  linarith only [hdiff, hmul]
 
 /-- Exact derivative of `s ↦ taum y1 y2 y3 s 2 2 + b_d * s` on `deltaY > 0`. -/
 theorem ear56_lin_hasDerivAt {y1 y2 y3 b_d t : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (ht : 301 / 100 ≤ t) (hDt : 0 < deltaY y1 y2 y3 t 2 2) :
@@ -654,7 +691,9 @@ theorem ear56_lin_hasDerivAt {y1 y2 y3 b_d t : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63
     funext fun s => taum_eq_rho_dihY y1 y2 y3 s 2 2] at hd_tau
   refine (hd_tau.add (by simpa using (hasDerivAt_id t).const_mul b_d)).congr_deriv ?_
   set u := xrr y2 y3 t
-  have hu_ge : (57 / 10 : ℝ) ≤ u := by dsimp only [u]; rw [xrr_eq_4div56 hy2_ne hy3_ne, le_div_iff₀ (show 0 < y2 * y3 by nlinarith)]; nlinarith
+  have hu_ge : (57 / 10 : ℝ) ≤ u := by
+    dsimp only [u]; rw [xrr_eq_4div56 hy2_ne hy3_ne, le_div_iff₀ (mul_pos (by linarith only [h2.1]) (by linarith only [h3.1]))]
+    nlinarith only [h2.1, h2.2, h3.1, h3.2, ht]
   have hu_lt := ear56_hu_lt16 h2 h3 hu_t
   have hups_eq : upsX (y2 * y2) (y3 * y3) (t * t) = (y2 ^ 2 * y3 ^ 2 / 16) * (u * (16 - u)) := by dsimp only [u]; unfold upsX xrr; field_simp [hy2_ne, hy3_ne]; ring
   have hnum_eq : num1 (rho y1) (rho y2) (rho y3) u (xrr y1 y3 2) (xrr y1 y2 2) =
@@ -683,22 +722,24 @@ theorem taum_ear_quasiconcave_Icc {y1 y2 y3 b_d d_lo d_hi d : ℝ}
       have hs0 : 0 < s / Real.sqrt (deltaY y1 y2 y3 s 2 2) := div_pos (by linarith [hs.1]) (Real.sqrt_pos.mpr hDs)
       have hrat_lt : s / Real.sqrt (deltaY y1 y2 y3 s 2 2) < t / Real.sqrt (deltaY y1 y2 y3 t 2 2) := by
         rw [div_lt_div_iff₀ (Real.sqrt_pos.mpr hDs) (Real.sqrt_pos.mpr hDt)]
-        nlinarith [hs.1, hlo, hst, Real.sqrt_lt_sqrt hDt.le (ear56_deltaY_strictAnti h1 h2 h3 (by linarith [hs.1]) hst),
-          Real.sqrt_nonneg (deltaY y1 y2 y3 s 2 2), Real.sqrt_nonneg (deltaY y1 y2 y3 t 2 2)]
-      have hu_t := upsX_pos_of_deltaY_pos_5 (by linarith) hDt (upsX_pos_of_pent_face h1 h2 ⟨le_rfl, by norm_num⟩)
+        have hsq_lt := Real.sqrt_lt_sqrt hDt.le (ear56_deltaY_strictAnti h1 h2 h3 (by linarith only [hlo, hs.1]) hst)
+        nlinarith only [hs.1, hlo, hst, hsq_lt, Real.sqrt_nonneg (deltaY y1 y2 y3 s 2 2), Real.sqrt_nonneg (deltaY y1 y2 y3 t 2 2)]
+      have hu_t := upsX_pos_of_deltaY_pos_5 (by linarith only [h2.1]) hDt (upsX_pos_of_pent_face h1 h2 ⟨le_rfl, by norm_num⟩)
       have hu_le : xrr y2 y3 s ≤ xrr y2 y3 t := by
-        unfold xrr; have h23 : 0 < 2 * y2 * y3 := by nlinarith
-        linarith [div_le_div_of_nonneg_right (show y2 * y2 + y3 * y3 - t * t ≤ y2 * y2 + y3 * y3 - s * s by nlinarith [hs.1]) h23.le]
+        unfold xrr; have h23 : 0 < 2 * y2 * y3 := mul_pos (mul_pos (by norm_num) (by linarith only [h2.1])) (by linarith only [h3.1])
+        linarith only [div_le_div_of_nonneg_right (show y2 * y2 + y3 * y3 - t * t ≤ y2 * y2 + y3 * y3 - s * s by nlinarith only [hs.1, hlo, hst]) h23.le]
       have hu_ge57 : (57 / 10 : ℝ) ≤ xrr y2 y3 s := by
-        rw [xrr_eq_4div56 (by linarith) (by linarith), le_div_iff₀ (show 0 < y2 * y3 by nlinarith)]; nlinarith [hs.1]
+        rw [xrr_eq_4div56 (by linarith only [h2.1]) (by linarith only [h3.1]), le_div_iff₀ (mul_pos (by linarith only [h2.1]) (by linarith only [h3.1]))]
+        nlinarith only [hs.1, hlo, h2.1, h2.2, h3.1, h3.2]
       have hH_le := ear56_hh_anti h1 h2 h3 hu_ge57 hu_le (ear56_hu_lt16 h2 h3 hu_t)
       have hHs_nonpos : ear56Hfun y1 y2 y3 (xrr y2 y3 s) ≤ 0 := by
-        have : 0 < 2 * y1 * (s / Real.sqrt (deltaY y1 y2 y3 s 2 2)) := mul_pos (by linarith) hs0
-        dsimp only [f'] at hfs; nlinarith
+        have hmul_pos : 0 < 2 * y1 * (s / Real.sqrt (deltaY y1 y2 y3 s 2 2)) := mul_pos (by linarith only [h1.1]) hs0
+        dsimp only [f'] at hfs; nlinarith only [hfs, hb, hmul_pos]
       dsimp only [f'] at hfs ⊢
-      nlinarith [show 0 < 2 * y1 by linarith,
-        show (t / Real.sqrt (deltaY y1 y2 y3 t 2 2)) * ear56Hfun y1 y2 y3 (xrr y2 y3 t) ≤
-          (s / Real.sqrt (deltaY y1 y2 y3 s 2 2)) * ear56Hfun y1 y2 y3 (xrr y2 y3 s) by nlinarith]
+      have hmul_t : (t / Real.sqrt (deltaY y1 y2 y3 t 2 2)) * ear56Hfun y1 y2 y3 (xrr y2 y3 t) ≤
+          (s / Real.sqrt (deltaY y1 y2 y3 s 2 2)) * ear56Hfun y1 y2 y3 (xrr y2 y3 s) := by
+        nlinarith only [hrat_lt, hH_le, hHs_nonpos, hs0]
+      nlinarith only [h1.1, hfs, hmul_t]
   by_cases hfd : 0 ≤ f' d
   · have hmono := monotoneOn_of_deriv_nonneg (convex_Icc d_lo d)
       (fun s hs => (hderiv_on s ⟨hs.1, le_trans hs.2 hd2⟩).continuousAt.continuousWithinAt)
@@ -722,8 +763,8 @@ private lemma ear56_deltaY_sum_nonpos {y1 y2 y3 : ℝ} (h2 : 2 ≤ y2) :
     deltaY y1 y2 y3 (y2 + y3) 2 2 ≤ 0 := by
   have hid : 4 * (y2 * y2) * deltaY y1 y2 y3 (y2 + y3) 2 2 =
       -(deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) 4 4 ((y2 + y3) * (y2 + y3))) ^ 2 := by unfold deltaY deltaX deltaX4; ring
-  have : 0 < 4 * (y2 * y2) := by nlinarith
-  nlinarith [sq_nonneg (deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) 4 4 ((y2 + y3) * (y2 + y3)))]
+  have h4y2 : 0 < 4 * (y2 * y2) := by nlinarith only [h2]
+  nlinarith only [hid, h4y2, sq_nonneg (deltaX4 (y2 * y2) (y3 * y3) (y1 * y1) 4 4 ((y2 + y3) * (y2 + y3)))]
 
 theorem atn2_eq_arctan {A B : ℝ} (hA : 0 < A) :
     atn2 A B = Real.arctan (B / A) := by
@@ -741,7 +782,10 @@ private lemma ear56_flat_id {y1 : ℝ} (hy1 : y1 ≤ 63 / 25) :
     norm_num [qSol0, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at h2; linarith
   have hrew : rho y1 * Real.pi - (Real.pi + sol0) = (25 / 13 : ℝ) * sol0 * (y1 - 63 / 25) := by
     rw [rho_eq]; linear_combination (25 / 13 : ℝ) * (y1 - 2) * pi_mul_const1
-  rw [hrew]; nlinarith [sub_nonpos.mpr hy1]
+  have hsol0 : (0 : ℝ) ≤ sol0 := by
+    have h1 := mem_qSol0.1; simp only [Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI] at h1
+    norm_num [qSol0, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at h1; linarith
+  rw [hrew]; nlinarith only [sub_nonpos.mpr hy1, hsol, hsol0]
 
 /-- **Unified 1D Ear Quasiconcavity Up to the Flat Boundary (`deltaY = 0`)**:
 For ANY `b_d ≥ 0`, `3.01 ≤ d_lo ≤ d` with `0 < deltaY(d)`, and ANY lower bound `d_lb ≥ 3.01`
@@ -766,8 +810,8 @@ theorem taum_ear_quasiconcave_to_flat {y1 y2 y3 b_d d_lo d d_lb B : ℝ}
   have hlb_le_max : d_lb ≤ d_max := by by_contra hgt; push Not at hgt; linarith [ear56_deltaY_strictAnti h1 h2 h3 (by linarith) hgt]
   have hrho1_le : rho y1 ≤ (6 / 5 : ℝ) := by
     have h := mem_qConst1.2; simp only [Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI] at h
-    norm_num [qConst1, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at h; rw [rho_eq]; nlinarith [const1_pos]
-  have hrho_nn : ∀ y : ℝ, 2 ≤ y → 0 ≤ rho y := fun y hy => by rw [rho_eq]; nlinarith [const1_pos]
+    norm_num [qConst1, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at h; rw [rho_eq]; nlinarith only [h1.1, h1.2, h, const1_pos]
+  have hrho_nn : ∀ y : ℝ, 2 ≤ y → 0 ≤ rho y := fun y hy => by rw [rho_eq]; nlinarith only [hy, const1_pos]
   apply le_of_forall_pos_le_add; intro eps heps
   set eps1 : ℝ := eps / 4; have heps1 : 0 < eps1 := by positivity
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp (Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds)) (eps1 / 2) (by positivity)
@@ -781,10 +825,12 @@ theorem taum_ear_quasiconcave_to_flat {y1 y2 y3 b_d d_lo d d_lb B : ℝ}
   have hDs_lt : deltaY y1 y2 y3 s 2 2 < dD := by
     have hdist := hη (show |s - d_max| < η by rw [abs_of_neg (by linarith)]; linarith [le_max_right ((d + d_max) / 2) (d_max - min (η / 2) (eps1 / (b_d + 1))), min_le_left (η / 2) (eps1 / (b_d + 1))])
     dsimp only at hD_max; rw [hD_max, Real.dist_eq, sub_zero, abs_of_pos hDs] at hdist; exact hdist
-  have hrad_pos : 0 < Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 s 2 2) := Real.sqrt_pos.mpr (mul_pos (by nlinarith) hDs)
+  have hrad_pos : 0 < Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 s 2 2) :=
+    Real.sqrt_pos.mpr (mul_pos (mul_pos (by norm_num) (mul_pos (by linarith only [h1.1]) (by linarith only [h1.1]))) hDs)
   have hrad_lt : Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 s 2 2) < 5 / M' := by
     rw [Real.sqrt_lt' (by positivity)]
-    have h1' : 4 * (y1 * y1) * deltaY y1 y2 y3 s 2 2 < (4 * (63 / 25 : ℝ) ^ 2 + 1) * dD := by nlinarith [show 4 * (y1 * y1) < 4 * (63 / 25 : ℝ) ^ 2 + 1 by nlinarith]
+    have hy1_sq : 4 * (y1 * y1) < 4 * (63 / 25 : ℝ) ^ 2 + 1 := by nlinarith only [h1.1, h1.2]
+    have h1' : 4 * (y1 * y1) * deltaY y1 y2 y3 s 2 2 < (4 * (63 / 25 : ℝ) ^ 2 + 1) * dD := by nlinarith only [hy1_sq, hDs, hDs_lt]
     rwa [show (4 * (63 / 25 : ℝ) ^ 2 + 1) * dD = (5 / M') ^ 2 by dsimp only [dD]; field_simp] at h1'
   have harg_ge : M ≤ -(deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (s * s) 4 4) / Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 s 2 2) := by
     refine le_trans (le_max_left M 1) ((le_div_iff₀ hrad_pos).mpr ?_)
@@ -799,13 +845,14 @@ theorem taum_ear_quasiconcave_to_flat {y1 y2 y3 b_d d_lo d d_lb B : ℝ}
     linarith [(abs_lt.mp hdist).1]
   have hbd_close : b_d * d_lb - eps1 ≤ b_d * s := by
     have hdiff : d_max - s ≤ eps1 / (b_d + 1) := by linarith [le_max_right ((d + d_max) / 2) (d_max - min (η / 2) (eps1 / (b_d + 1))), min_le_right (η / 2) (eps1 / (b_d + 1))]
-    have hfrac : b_d * (eps1 / (b_d + 1)) ≤ eps1 := by rw [mul_div_assoc', div_le_iff₀ (by linarith)]; nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left hdiff hb, mul_le_mul_of_nonneg_left hlb_le_max hb]
+    have hfrac : b_d * (eps1 / (b_d + 1)) ≤ eps1 := by rw [mul_div_assoc', div_le_iff₀ (by linarith only [hb])]; nlinarith only [hb, heps1]
+    nlinarith only [mul_le_mul_of_nonneg_left hdiff hb, mul_le_mul_of_nonneg_left hlb_le_max hb, hfrac]
   have htaum_s : B - eps ≤ taum y1 y2 y3 s 2 2 + b_d * s := by
     rw [taum_eq_rhoDih]
     have h2' := mul_nonneg (hrho_nn y2 h2.1) (dihY_nonneg_5 y2 y3 y1 2 2 s)
     have h3' := mul_nonneg (hrho_nn y3 h3.1) (dihY_nonneg_5 y3 y1 y2 2 s 2)
-    have h1' : rho y1 * Real.pi - (6 / 5 : ℝ) * (eps1 / 2) ≤ rho y1 * dihY y1 y2 y3 s 2 2 := by nlinarith [hrho_nn y1 h1.1]
+    have h1' : rho y1 * Real.pi - (6 / 5 : ℝ) * (eps1 / 2) ≤ rho y1 * dihY y1 y2 y3 s 2 2 := by
+      nlinarith only [hrho_nn y1 h1.1, hrho1_le, hdih1_ge, heps1]
     dsimp only [eps1] at h1' hbd_close; linarith [ear56_flat_id h1.2]
   linarith [taum_ear_quasiconcave_Icc h1 h2 h3 hb hlo hd1 hs_gt.le hDs, le_min (by linarith : B - eps ≤ taum y1 y2 y3 d_lo 2 2 + b_d * d_lo) htaum_s]
 
@@ -827,10 +874,10 @@ theorem taum_ear_quasiconcave_to_flat_nonneg {y1 y2 y3 b_d d_lo d d_lb B : ℝ}
       · rw [zero_div, Real.arctan_zero, sub_zero]; ring
       · linarith
       · linarith
-    have hrho2 : 0 ≤ rho y2 := by rw [rho_eq]; nlinarith [const1_pos]
-    have hrho3 : 0 ≤ rho y3 := by rw [rho_eq]; nlinarith [const1_pos]
+    have hrho2 : 0 ≤ rho y2 := by rw [rho_eq]; nlinarith only [h2.1, const1_pos]
+    have hrho3 : 0 ≤ rho y3 := by rw [rho_eq]; nlinarith only [h3.1, const1_pos]
     have htaum : (5513 / 5200 : ℝ) * (y1 - 63 / 25) ≤ taum y1 y2 y3 d 2 2 := by
-      rw [taum_eq_rhoDih, hdih1]; nlinarith [ear56_flat_id h1.2, mul_nonneg hrho2 (dihY_nonneg_5 y2 y3 y1 2 2 d), mul_nonneg hrho3 (dihY_nonneg_5 y3 y1 y2 2 d 2)]
+      rw [taum_eq_rhoDih, hdih1]; linarith only [ear56_flat_id h1.2, mul_nonneg hrho2 (dihY_nonneg_5 y2 y3 y1 2 2 d), mul_nonneg hrho3 (dihY_nonneg_5 y3 y1 y2 2 d 2)]
     linarith [mul_le_mul_of_nonneg_left hlb_le hb]
   · exact taum_ear_quasiconcave_to_flat h1 h2 h3 hb hlo hd1 hDpos hlb hDlb hB_lo hB_flat
 

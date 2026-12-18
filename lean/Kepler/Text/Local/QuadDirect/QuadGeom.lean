@@ -32,7 +32,6 @@ namespace Kepler.Text.Local.QuadDirect
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Set Classical Complex
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Elementary `atn2`, `dihY`, `solY`, `dihV`, `tau3 = taum` Bridge -/
 

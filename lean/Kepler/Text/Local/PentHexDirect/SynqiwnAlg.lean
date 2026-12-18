@@ -73,12 +73,16 @@ theorem deltaX4_neg_of_y2_y3_eq2_pro {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) 
     deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) < 0 := by
   subst hy2; subst hy3; unfold deltaX4
   set x1 := y1 * y1; set x4 := y4 * y4; set x5 := y5 * y5; set x6 := y6 * y6
-  obtain ⟨_, _⟩ := sq_box hy1 hy1' (by norm_num); obtain ⟨_, _⟩ := sq_box hy5 hy5' (by norm_num); obtain ⟨_, _⟩ := sq_box hy6 hy6' (by norm_num)
-  have hx4 : (9.0601 : ℝ) ≤ x4 := by nlinarith
-  have ha : (4 + x1 - x6) * (9.0601 - x5) ≥ 0 := by nlinarith
+  obtain ⟨hx1a, hx1b⟩ := sq_box hy1 hy1' (by norm_num)
+  obtain ⟨hx5a, hx5b⟩ := sq_box hy5 hy5' (by norm_num)
+  obtain ⟨hx6a, hx6b⟩ := sq_box hy6 hy6' (by norm_num)
+  have hx4 : (9.0601 : ℝ) ≤ x4 := by nlinarith only [hy4]
+  have ha : (4 + x1 - x6) * (9.0601 - x5) ≥ 0 := mul_nonneg (by linarith only [hx1a, hx6b]) (by linarith only [hx5b])
   by_cases hx1c : x1 ≤ 5.0601
-  · nlinarith [show (4 + x1 - 9.0601) * (x6 - 4) ≤ 0 by nlinarith]
-  · nlinarith [show (4 + x1 - 9.0601) * (6.3504 - x6) ≥ 0 by nlinarith]
+  · have hb : (4 + x1 - 9.0601) * (x6 - 4) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith only [hx1c]) (by linarith only [hx6a])
+    nlinarith only [hx1a, hx1c, hx4, hx5a, hx5b, hx6a, hx6b, ha, hb]
+  · have hb : (4 + x1 - 9.0601) * (6.3504 - x6) ≥ 0 := mul_nonneg (by linarith only [hx1c]) (by linarith only [hx6b])
+    nlinarith only [hx1c, hx1b, hx4, hx5a, hx5b, hx6a, hx6b, ha, hb]
 
 /-- Symmetric prolonged-edge Case A (`y5 ∈ [2, 2.52], y6 ∈ [2, 3.01]`). -/
 theorem deltaX4_neg_of_y2_y3_eq2_pro_sym {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1' : y1 ≤ 2.52) (hy2 : y2 = 2) (hy3 : y3 = 2)
@@ -98,9 +102,14 @@ theorem deltaX4_neg_of_y2_y5_eq2 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1
     deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) < 0 := by
   subst hy2; subst hy5; unfold deltaX4
   set x1 := y1 * y1; set x3 := y3 * y3; set x4 := y4 * y4; set x6 := y6 * y6
-  obtain ⟨_, _⟩ := sq_box hy1 hy1' (by norm_num); obtain ⟨_, _⟩ := sq_box hy3 hy3' (by norm_num); obtain ⟨_, _⟩ := sq_box hy6 hy6' (by norm_num)
-  nlinarith [show (9.0601 : ℝ) ≤ x4 by nlinarith, show (x1 + x6 - 4) * (6.3504 - x3) ≥ 0 by nlinarith,
-    show (x1 + 6.3504 - 4) * (6.3504 - x6) ≥ 0 by nlinarith, show (x1 - 4) * (x1 + 1.4194) ≥ 0 by nlinarith]
+  obtain ⟨hx1a, hx1b⟩ := sq_box hy1 hy1' (by norm_num)
+  obtain ⟨hx3a, hx3b⟩ := sq_box hy3 hy3' (by norm_num)
+  obtain ⟨hx6a, hx6b⟩ := sq_box hy6 hy6' (by norm_num)
+  have hx4 : (9.0601 : ℝ) ≤ x4 := by nlinarith only [hy4]
+  have h1 : (x1 + x6 - 4) * (6.3504 - x3) ≥ 0 := mul_nonneg (by linarith only [hx1a, hx6a]) (by linarith only [hx3b])
+  have h2 : (x1 + 6.3504 - 4) * (6.3504 - x6) ≥ 0 := mul_nonneg (by linarith only [hx1a]) (by linarith only [hx6b])
+  have h3 : (x1 - 4) * (x1 + 1.4194) ≥ 0 := mul_nonneg (by linarith only [hx1a]) (by linarith only [hx1a])
+  nlinarith only [hx1a, hx1b, hx3a, hx3b, hx4, hx6a, hx6b, h1, h2, h3]
 
 /-- **SYNQIWN Case C**: `y3 = 2 ∧ y6 = 2`, `y4 ≥ 3.01` ⟹ `deltaX4 < 0`. -/
 theorem deltaX4_neg_of_y3_y6_eq2 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1' : y1 ≤ 2.52) (hy2 : 2 ≤ y2) (hy2' : y2 ≤ 2.52)
@@ -113,8 +122,11 @@ theorem deltaX4_neg_of_y3_y5_eq2 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1
     (hy3 : y3 = 2) (hy4 : 3.01 ≤ y4) (hy5 : y5 = 2) (hy6 : 2 ≤ y6) (hy6' : y6 ≤ 2.52) :
     deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) < 0 := by
   subst hy3; subst hy5; unfold deltaX4
-  obtain ⟨_, _⟩ := sq_box hy1 hy1' (by norm_num); obtain ⟨_, _⟩ := sq_box hy2 hy2' (by norm_num); obtain ⟨_, _⟩ := sq_box hy6 hy6' (by norm_num)
-  nlinarith [show (9.0601 : ℝ) ≤ y4 * y4 by nlinarith]
+  obtain ⟨hx1a, hx1b⟩ := sq_box hy1 hy1' (by norm_num)
+  obtain ⟨hx2a, hx2b⟩ := sq_box hy2 hy2' (by norm_num)
+  obtain ⟨hx6a, hx6b⟩ := sq_box hy6 hy6' (by norm_num)
+  have hx4 : (9.0601 : ℝ) ≤ y4 * y4 := by nlinarith only [hy4]
+  nlinarith only [hx1a, hx1b, hx2a, hx2b, hx4, hx6a, hx6b]
 
 /-- **SYNQIWN Case E**: `y2 = 2 ∧ y6 = 2`, `y4 ≥ 3.01` ⟹ `deltaX4 < 0`. -/
 theorem deltaX4_neg_of_y2_y6_eq2 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1' : y1 ≤ 2.52) (hy2 : y2 = 2)
@@ -127,8 +139,12 @@ theorem deltaX4_neg_of_y5_y6_eq2 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1
     (hy3 : 2 ≤ y3) (hy3' : y3 ≤ 2.52) (hy4 : 3.01 ≤ y4) (hy5 : y5 = 2) (hy6 : y6 = 2) :
     deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) < 0 := by
   subst hy5; subst hy6; unfold deltaX4
-  obtain ⟨_, _⟩ := sq_box hy1 hy1' (by norm_num); obtain ⟨_, _⟩ := sq_box hy2 hy2' (by norm_num); obtain ⟨_, _⟩ := sq_box hy3 hy3' (by norm_num)
-  nlinarith [show (9.0601 : ℝ) ≤ y4 * y4 by nlinarith, show -(y2 * y2 - 4) * (y3 * y3 - 4) ≤ 0 by nlinarith]
+  obtain ⟨hx1a, hx1b⟩ := sq_box hy1 hy1' (by norm_num)
+  obtain ⟨hx2a, hx2b⟩ := sq_box hy2 hy2' (by norm_num)
+  obtain ⟨hx3a, hx3b⟩ := sq_box hy3 hy3' (by norm_num)
+  have hx4 : (9.0601 : ℝ) ≤ y4 * y4 := by nlinarith only [hy4]
+  have h23 : -(y2 * y2 - 4) * (y3 * y3 - 4) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith only [hx2a]) (by linarith only [hx3a])
+  nlinarith only [hx1a, hx1b, hx2a, hx2b, hx3a, hx3b, hx4, h23]
 
 /-! ## 2. Non-Collinearity with Origin (`upsX > 0`) for 1-edge and 2-edge chains -/
 
@@ -143,17 +159,17 @@ lemma upsX_eq_four_gram (u v : V3) :
     upsX (‖u‖ ^ 2) (‖v‖ ^ 2) (dist u v ^ 2) =
       4 * (‖u‖ ^ 2 * ‖v‖ ^ 2 - ((u : Fin 3 → ℝ) ⬝ᵥ (v : Fin 3 → ℝ)) ^ 2) := by
   have hd := two_dot_eq_norm_sq_sub_dist_sq u v
-  unfold upsX; nlinarith
+  unfold upsX; nlinarith only [hd]
 
 /-- Any edge in `[2, 2.52]` with norms `≥ 2` has strictly positive dot product `≥ 0.82`. -/
 lemma dot_pos_of_edge {u v : V3}
     (hu : 2 ≤ ‖u‖) (hv : 2 ≤ ‖v‖) (he : dist u v ≤ 2.52) :
     0.82 ≤ (u : Fin 3 → ℝ) ⬝ᵥ (v : Fin 3 → ℝ) := by
   have hd := two_dot_eq_norm_sq_sub_dist_sq u v
-  have h1 : (4 : ℝ) ≤ ‖u‖ ^ 2 := by nlinarith
-  have h2 : (4 : ℝ) ≤ ‖v‖ ^ 2 := by nlinarith
-  have h3 : dist u v ^ 2 ≤ 6.3504 := by nlinarith [dist_nonneg (x := u) (y := v)]
-  linarith
+  have h1 : (4 : ℝ) ≤ ‖u‖ ^ 2 := by nlinarith only [hu]
+  have h2 : (4 : ℝ) ≤ ‖v‖ ^ 2 := by nlinarith only [hv]
+  have h3 : dist u v ^ 2 ≤ 6.3504 := by nlinarith only [he, dist_nonneg (x := u) (y := v)]
+  linarith only [hd, h1, h2, h3]
 
 /-- `u` and `w` connected by a 2-edge chain `(u, v, w)` (edges `≤ 2.52`, norms `∈ [2, 2.52]`,
 `2 ≤ dist u w`) are NEVER collinear with `0` (`upsX > 0`)! -/
@@ -164,14 +180,16 @@ theorem upsX_pos_of_two_step {u v w : V3} (hu : 2 ≤ ‖u‖) (hu' : ‖u‖ �
   have hdot : uw = u.ofLp 0 * w.ofLp 0 + u.ofLp 1 * w.ofLp 1 + u.ofLp 2 * w.ofLp 2 := by simp [uw, dotProduct, Fin.sum_univ_three]
   have hsu := norm_sq_v3 u; have hsw := norm_sq_v3 w
   have hcs : uw ^ 2 ≤ ‖u‖ ^ 2 * ‖w‖ ^ 2 := by
-    nlinarith [show ‖u‖ ^ 2 * ‖w‖ ^ 2 - uw ^ 2 = (u.ofLp 0 * w.ofLp 1 - u.ofLp 1 * w.ofLp 0) ^ 2 + (u.ofLp 0 * w.ofLp 2 - u.ofLp 2 * w.ofLp 0) ^ 2 +
+    nlinarith only [show ‖u‖ ^ 2 * ‖w‖ ^ 2 - uw ^ 2 = (u.ofLp 0 * w.ofLp 1 - u.ofLp 1 * w.ofLp 0) ^ 2 + (u.ofLp 0 * w.ofLp 2 - u.ofLp 2 * w.ofLp 0) ^ 2 +
         (u.ofLp 1 * w.ofLp 2 - u.ofLp 2 * w.ofLp 1) ^ 2 by rw [hsu, hsw, hdot]; ring,
       sq_nonneg (u.ofLp 0 * w.ofLp 1 - u.ofLp 1 * w.ofLp 0), sq_nonneg (u.ofLp 0 * w.ofLp 2 - u.ofLp 2 * w.ofLp 0), sq_nonneg (u.ofLp 1 * w.ofLp 2 - u.ofLp 2 * w.ofLp 1)]
   rcases lt_or_eq_of_le hcs with hlt | heq
-  · linarith
+  · linarith only [hlt]
   · exfalso
-    rcases mul_eq_zero.mp (show (uw - ‖u‖ * ‖w‖) * (uw + ‖u‖ * ‖w‖) = 0 by nlinarith) with h | h
-    · have hd := two_dot_eq_norm_sq_sub_dist_sq u w; change 2 * uw = _ at hd; nlinarith
+    rcases mul_eq_zero.mp (show (uw - ‖u‖ * ‖w‖) * (uw + ‖u‖ * ‖w‖) = 0 by
+        rw [show (uw - ‖u‖ * ‖w‖) * (uw + ‖u‖ * ‖w‖) = uw ^ 2 - ‖u‖ ^ 2 * ‖w‖ ^ 2 by ring, heq, sub_self]) with h | h
+    · have hd := two_dot_eq_norm_sq_sub_dist_sq u w; change 2 * uw = _ at hd
+      nlinarith only [hd, h, hu, hu', hw, hw', huw]
     · have hsum0 : ‖‖w‖ • u + ‖u‖ • w‖ ^ 2 = 0 := by
         rw [norm_sq_v3]; simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
         linear_combination -(‖w‖ ^ 2 * hsu) - ‖u‖ ^ 2 * hsw - 2 * ‖u‖ * ‖w‖ * hdot +
@@ -181,17 +199,17 @@ theorem upsX_pos_of_two_step {u v w : V3} (hu : 2 ≤ ‖u‖) (hu' : ‖u‖ �
           ‖w‖ * ((u : Fin 3 → ℝ) ⬝ᵥ (v : Fin 3 → ℝ)) + ‖u‖ * ((w : Fin 3 → ℝ) ⬝ᵥ (v : Fin 3 → ℝ)) := by
         simp only [dotProduct, Fin.sum_univ_three, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring
       have huv_pos := dot_pos_of_edge hu hv huv; have hvw_pos : 0.82 ≤ (w : Fin 3 → ℝ) ⬝ᵥ (v : Fin 3 → ℝ) := by simpa [dotProduct_comm] using dot_pos_of_edge hv hw hvw
-      nlinarith
+      nlinarith only [hdotv, hdot_exp, huv_pos, hvw_pos, hu, hw]
 
 /-- Non-collinearity for a 1-edge pair `(u, w)` with `2 ≤ dist u w ≤ 2.52`. -/
 theorem upsX_pos_of_edge {u w : V3} (hu : 2 ≤ ‖u‖) (hu' : ‖u‖ ≤ 2.52) (hw : 2 ≤ ‖w‖) (hw' : ‖w‖ ≤ 2.52)
     (he_lo : 2 ≤ dist u w) (he_hi : dist u w ≤ 2.52) : 0 < upsX (‖u‖ ^ 2) (‖w‖ ^ 2) (dist u w ^ 2) := by
   rw [upsX_eq_four_gram]; have hd := two_dot_eq_norm_sq_sub_dist_sq u w; have hpos := dot_pos_of_edge hu hw he_hi
   have hlt : (u : Fin 3 → ℝ) ⬝ᵥ (w : Fin 3 → ℝ) < ‖u‖ * ‖w‖ := by
-    have : (‖u‖ - ‖w‖) ^ 2 ≤ (0.52 : ℝ) ^ 2 := by nlinarith
-    have : (4 : ℝ) ≤ dist u w ^ 2 := by nlinarith
-    nlinarith
-  nlinarith
+    have h1 : (‖u‖ - ‖w‖) ^ 2 ≤ (0.52 : ℝ) ^ 2 := by nlinarith only [hu, hu', hw, hw']
+    have h2 : (4 : ℝ) ≤ dist u w ^ 2 := by nlinarith only [he_lo]
+    nlinarith only [hd, h1, h2]
+  nlinarith only [hlt, hpos, hu, hw]
 
 /-! ## 3. Strict positivity of `dihY` when `y4 ≥ 3.01` -/
 
@@ -200,10 +218,17 @@ lemma deltaX4_le_14_of_diag_ge_301 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (h
     (hy3 : 2 ≤ y3) (hy3' : y3 ≤ 2.52) (hy4 : 3.01 ≤ y4) (hy5 : 2 ≤ y5) (hy5' : y5 ≤ 2.52) (hy6 : 2 ≤ y6) (hy6' : y6 ≤ 2.52) :
     deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) ≤ 14 := by
   unfold deltaX4; set x1 := y1 * y1; set x2 := y2 * y2; set x3 := y3 * y3; set x5 := y5 * y5; set x6 := y6 * y6
-  obtain ⟨_, _⟩ := sq_box hy1 hy1' (by norm_num); obtain ⟨_, _⟩ := sq_box hy2 hy2' (by norm_num); obtain ⟨_, _⟩ := sq_box hy3 hy3' (by norm_num)
-  obtain ⟨_, _⟩ := sq_box hy5 hy5' (by norm_num); obtain ⟨_, _⟩ := sq_box hy6 hy6' (by norm_num)
-  nlinarith [show (9.0601 : ℝ) ≤ y4 * y4 by nlinarith, show (x1 + x2 - x6) * (6.3504 - x5) ≥ 0 by nlinarith,
-    show (x1 + x3 - 6.3504) * (6.3504 - x6) ≥ 0 by nlinarith, show (x1 + 6.3504 - x3) * (6.3504 - x2) ≥ 0 by nlinarith, show x1 * (6.3504 - x3) ≥ 0 by nlinarith]
+  obtain ⟨hx1a, hx1b⟩ := sq_box hy1 hy1' (by norm_num)
+  obtain ⟨hx2a, hx2b⟩ := sq_box hy2 hy2' (by norm_num)
+  obtain ⟨hx3a, hx3b⟩ := sq_box hy3 hy3' (by norm_num)
+  obtain ⟨hx5a, hx5b⟩ := sq_box hy5 hy5' (by norm_num)
+  obtain ⟨hx6a, hx6b⟩ := sq_box hy6 hy6' (by norm_num)
+  have hx4 : (9.0601 : ℝ) ≤ y4 * y4 := by nlinarith only [hy4]
+  have h1 : (x1 + x2 - x6) * (6.3504 - x5) ≥ 0 := mul_nonneg (by linarith only [hx1a, hx2a, hx6b]) (by linarith only [hx5b])
+  have h2 : (x1 + x3 - 6.3504) * (6.3504 - x6) ≥ 0 := mul_nonneg (by linarith only [hx1a, hx3a]) (by linarith only [hx6b])
+  have h3 : (x1 + 6.3504 - x3) * (6.3504 - x2) ≥ 0 := mul_nonneg (by linarith only [hx1a, hx3b]) (by linarith only [hx2b])
+  have h4 : x1 * (6.3504 - x3) ≥ 0 := mul_nonneg (by linarith only [hx1a]) (by linarith only [hx3b])
+  nlinarith only [hx1a, hx1b, hx2a, hx2b, hx3a, hx3b, hx4, hx5a, hx5b, hx6a, hx6b, h1, h2, h3, h4]
 
 /-- Lower bound `48 ≤ upsX` on `y1, y2, y6 ∈ [2, 2.52]` (sharp at regular `[2,2,2]`). -/
 lemma upsX_ge_48_of_box {y1 y2 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1' : y1 ≤ 2.52) (hy2 : 2 ≤ y2) (hy2' : y2 ≤ 2.52) (hy6 : 2 ≤ y6) (hy6' : y6 ≤ 2.52) :
@@ -221,7 +246,12 @@ theorem dihY_pos_of_diag_ge_301 {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 2 ≤ y1) (hy1'
   · have hd4_le := deltaX4_le_14_of_diag_ge_301 hy1 hy1' hy2 hy2' hy3 hy3' hy4 hy5 hy5' hy6 hy6'
     have hu1 := upsX_ge_48_of_box hy1 hy1' hy2 hy2' hy6 hy6'; have hu2 := upsX_ge_48_of_box hy1 hy1' hy3 hy3' hy5 hy5'
     have hid := four_x1_deltaX_add_deltaX4_sq (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-    have h4xd_pos : 0 < 4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by nlinarith [le_of_not_gt hd4]
+    have h4xd_pos : 0 < 4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
+      have hprod : (2304 : ℝ) ≤ upsX (y1 * y1) (y2 * y2) (y6 * y6) * upsX (y1 * y1) (y3 * y3) (y5 * y5) := by
+        nlinarith only [hu1, hu2]
+      have hd4_sq : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) ^ 2 ≤ 196 := by
+        nlinarith only [hd4_le, le_of_not_gt hd4]
+      linarith only [hid, hprod, hd4_sq]
     unfold dihY dihXf; linarith [neg_pi_div_two_lt_atn2 (y := -(deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))) (Real.sqrt_pos.mpr h4xd_pos)]
 
 /-! ## 4. Extensions for `Poly5M2` & `5T1` `deltaY ≥ 20` -/
@@ -262,7 +292,7 @@ private lemma dihY_ratio_step {y1 y2 y3 y4 y5 y6 r sgn : ℝ} (hsgn : sgn = 1 �
   have hspos : 0 < S := Real.sqrt_pos.mpr (by positivity)
   have hrat : r ≤ (sgn * d4) / S := by
     rw [le_div_iff₀ hspos]; have hss : (r * S) ^ 2 ≤ (sgn * d4) ^ 2 := by rw [mul_pow, Real.sq_sqrt (by positivity), mul_pow]; rcases hsgn with rfl | rfl <;> simpa using hsq
-    nlinarith
+    nlinarith only [hss, hsd, _hr, hspos]
   have hd_eq : dihY y1 y2 y3 y4 y5 y6 - Real.pi / 2 = Real.arctan (-d4 / S) := by
     unfold dihY dihXf
     rw [show √(4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) = S from rfl,
@@ -317,28 +347,33 @@ theorem deltaY_ge_20_of_dih2_ge_0322 {y0 y1 y2 d : ℝ} (hy0 : 2.25 ≤ y0) (hy0
     (hΔ : 0 ≤ deltaY y0 y1 y2 d 2 2) (hdih : 0.322 ≤ dihY y1 y0 y2 2 d 2) : 20 ≤ deltaY y0 y1 y2 d 2 2 := by
   have hΔeq : deltaY y1 y0 y2 2 d 2 = deltaY y0 y1 y2 d 2 2 := by unfold deltaY deltaX; ring
   have hΔ' : 0 ≤ deltaY y1 y0 y2 2 d 2 := hΔeq ▸ hΔ
-  obtain ⟨_, _⟩ := sq_box hy1 hy1' (by norm_num); obtain ⟨_, _⟩ := sq_box hy0 hy0' (by norm_num)
-  obtain ⟨_, _⟩ := sq_box hy2 hy2' (by norm_num); obtain ⟨_, _⟩ := sq_box hd1 hd2 (by norm_num)
-  have hlin : 4 * (y1 - 2) ≤ y1 * y1 - 4 := by nlinarith
-  have hq : 0 ≤ (y1 * y1 - 4) * (5.3824 - y1 * y1) := by nlinarith
+  obtain ⟨hx1a, hx1b⟩ := sq_box hy1 hy1' (by norm_num)
+  obtain ⟨hx0a, hx0b⟩ := sq_box hy0 hy0' (by norm_num)
+  obtain ⟨hx2a, hx2b⟩ := sq_box hy2 hy2' (by norm_num)
+  obtain ⟨hxda, hxdb⟩ := sq_box hd1 hd2 (by norm_num)
+  have hlin : 4 * (y1 - 2) ≤ y1 * y1 - 4 := by nlinarith only [hy1]
+  have hq : 0 ≤ (y1 * y1 - 4) * (5.3824 - y1 * y1) := mul_nonneg (by linarith only [hx1a]) (by linarith only [hx1b])
   have hu1 : 55.37 + 30 * (y1 - 2) ≤ upsX (y1 * y1) (y0 * y0) (2 * 2) :=
-    le_trans (by unfold upsX; nlinarith) (upsX_mono_slot2 (y1 := y1) (y2 := 2) (a := 2.25 * 2.25) (b := y0 * y0) (by linarith) (by linarith))
+    le_trans (by unfold upsX; nlinarith only [hlin, hq, hy1, hx1a, hx1b])
+      (upsX_mono_slot2 (y1 := y1) (y2 := 2) (a := 2.25 * 2.25) (b := y0 * y0) (by linarith only [hx0a]) (by linarith only [hx1a, hx0a, hx0b]))
   have hu2 : 57.858 + 70 * (y1 - 2) ≤ upsX (y1 * y1) (y2 * y2) (d * d) := by
-    have hs := upsX_mono_slot2 (y1 := y1) (y2 := d) (a := 2 * 2) (b := y2 * y2) (by linarith) (by linarith)
+    have hs := upsX_mono_slot2 (y1 := y1) (y2 := d) (a := 2 * 2) (b := y2 * y2) (by linarith only [hx2a]) (by linarith only [hx1a, hxda, hx2a, hx2b])
     have hid : (3.237 ^ 2 - 3.01 ^ 2) * upsX (y1 * y1) (2 * 2) (d * d) =
         (3.237 ^ 2 - d * d) * upsX (y1 * y1) (2 * 2) (3.01 * 3.01) + (d * d - 3.01 ^ 2) * upsX (y1 * y1) (2 * 2) (3.237 * 3.237) +
         (3.237 ^ 2 - 3.01 ^ 2) * (3.237 ^ 2 - d * d) * (d * d - 3.01 ^ 2) := by unfold upsX; ring
-    have he1 : 57.858 + 70 * (y1 - 2) ≤ upsX (y1 * y1) (2 * 2) (3.01 * 3.01) := by unfold upsX; nlinarith
-    have he2 : 57.858 + 70 * (y1 - 2) ≤ upsX (y1 * y1) (2 * 2) (3.237 * 3.237) := by unfold upsX; nlinarith
-    have hpos_p : 0 ≤ (3.237 ^ 2 - 3.01 ^ 2) * (3.237 ^ 2 - d * d) * (d * d - 3.01 ^ 2) := mul_nonneg (mul_nonneg (by norm_num) (by linarith)) (by linarith)
+    have he1 : 57.858 + 70 * (y1 - 2) ≤ upsX (y1 * y1) (2 * 2) (3.01 * 3.01) := by unfold upsX; nlinarith only [hlin, hq, hy1, hx1a, hx1b]
+    have he2 : 57.858 + 70 * (y1 - 2) ≤ upsX (y1 * y1) (2 * 2) (3.237 * 3.237) := by unfold upsX; nlinarith only [hlin, hq, hy1, hx1a, hx1b]
+    have hpos_p : 0 ≤ (3.237 ^ 2 - 3.01 ^ 2) * (3.237 ^ 2 - d * d) * (d * d - 3.01 ^ 2) := mul_nonneg (mul_nonneg (by norm_num) (by linarith only [hxdb])) (by linarith only [hxda])
     have hlow : (3.237 ^ 2 - 3.01 ^ 2) * (57.858 + 70 * (y1 - 2)) ≤ (3.237 ^ 2 - 3.01 ^ 2) * upsX (y1 * y1) (2 * 2) (d * d) := by
-      have h1 := mul_le_mul_of_nonneg_left he1 (show 0 ≤ 3.237 ^ 2 - d * d by linarith)
-      have h2 := mul_le_mul_of_nonneg_left he2 (show 0 ≤ d * d - 3.01 ^ 2 by linarith)
+      have h1 := mul_le_mul_of_nonneg_left he1 (show 0 ≤ 3.237 ^ 2 - d * d by linarith only [hxdb])
+      have h2 := mul_le_mul_of_nonneg_left he2 (show 0 ≤ d * d - 3.01 ^ 2 by linarith only [hxda])
       linarith [hid, hpos_p, show (3.237 ^ 2 - d * d) * (57.858 + 70 * (y1 - 2)) + (d * d - 3.01 ^ 2) * (57.858 + 70 * (y1 - 2)) = (3.237 ^ 2 - 3.01 ^ 2) * (57.858 + 70 * (y1 - 2)) by ring]
     linarith [mul_le_mul_of_nonneg_left hs (show (0 : ℝ) ≤ 3.237 ^ 2 - 3.01 ^ 2 by norm_num)]
   have hd4_pos : 0 < deltaX4 (y1 * y1) (y0 * y0) (y2 * y2) (2 * 2) (d * d) (2 * 2) := by
-    unfold deltaX4; nlinarith [mul_nonneg (show 0 ≤ y1 * y1 + y2 * y2 - 4 by linarith) (show 0 ≤ d * d - 9.0601 by linarith),
-      mul_nonneg (show 0 ≤ y1 * y1 + 9.0601 - y0 * y0 by linarith) (show 0 ≤ y2 * y2 - 4 by linarith)]
+    unfold deltaX4
+    have ha := mul_nonneg (show 0 ≤ y1 * y1 + y2 * y2 - 4 by linarith only [hx1a, hx2a]) (show 0 ≤ d * d - 9.0601 by linarith only [hxda])
+    have hb := mul_nonneg (show 0 ≤ y1 * y1 + 9.0601 - y0 * y0 by linarith only [hx1a, hx0b]) (show 0 ≤ y2 * y2 - 4 by linarith only [hx2a])
+    nlinarith only [hx1a, hx1b, hx0a, hx0b, hx2a, hx2b, hxda, hxdb, ha, hb]
   have hΔpos : 0 < deltaY y1 y0 y2 2 d 2 := by
     by_contra hle; have h0 := le_antisymm (not_lt.mp hle) hΔ'
     have hdih0 : dihY y1 y0 y2 2 d 2 = 0 := by
@@ -361,14 +396,15 @@ theorem deltaY_ge_20_of_dih2_ge_0322 {y0 y1 y2 d : ℝ} (hy0 : 2.25 ≤ y0) (hy0
   have hcm := four_x1_deltaX_add_deltaX4_sq (y1 * y1) (y0 * y0) (y2 * y2) (2 * 2) (d * d) (2 * 2)
   have hSD : (0.3335 : ℝ) ^ 2 * D4 ^ 2 ≤ S ^ 2 := by have : 0.3335 * D4 ≤ S := (le_div_iff₀ hd4_pos).mp hrat; nlinarith only [this, hd4_pos]
   have hprod : 199.9 * (4 * (y1 * y1)) ≤ upsX (y1 * y1) (y0 * y0) (2 * 2) * upsX (y1 * y1) (y2 * y2) (d * d) :=
-    le_trans (by nlinarith) (mul_le_mul hu1 hu2 (by linarith [hy1]) (le_trans (by linarith [hy1]) hu1))
+    le_trans (by nlinarith only [hy1, hy1', hq, hx1a, hx1b])
+      (mul_le_mul hu1 hu2 (by linarith only [hy1]) (le_trans (by linarith only [hy1]) hu1))
   have hΔ_ge : 20 ≤ deltaY y1 y0 y2 2 d 2 := by
     have hS2_eq : S ^ 2 + D4 ^ 2 = upsX (y1 * y1) (y0 * y0) (2 * 2) * upsX (y1 * y1) (y2 * y2) (d * d) := by rw [hS_sq]; exact hcm
     have hlow : (0.3335 : ℝ) ^ 2 * (199.9 * (4 * (y1 * y1))) ≤ (1 + 0.3335 ^ 2) * (4 * (y1 * y1) * deltaY y1 y0 y2 2 d 2) := by
       have := mul_le_mul_of_nonneg_left (hS2_eq.symm ▸ hprod) (by positivity : (0 : ℝ) ≤ 0.3335 ^ 2); linarith [hSD]
     have h4y1 : 0 < 4 * (y1 * y1) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_right (by norm_num : 20 * (1 + (0.3335 : ℝ) ^ 2) ≤ (0.3335 : ℝ) ^ 2 * 199.9) h4y1.le,
-      show 0 < (1 + (0.3335 : ℝ) ^ 2) * (4 * (y1 * y1)) by positivity]
+    have hbound := mul_le_mul_of_nonneg_right (by norm_num : 20 * (1 + (0.3335 : ℝ) ^ 2) ≤ (0.3335 : ℝ) ^ 2 * 199.9) h4y1.le
+    nlinarith only [hlow, hbound, h4y1]
   rwa [hΔeq] at hΔ_ge
 
 end Kepler.Text.Local.PentHexDirect

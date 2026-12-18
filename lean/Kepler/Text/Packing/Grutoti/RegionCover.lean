@@ -29,10 +29,10 @@ private theorem p23_fam_eq {V : Set V3} {u0 u1 : V3} {vl : List V3}
 
 private theorem p23_barV3ImpFinite1 {V : Set V3} {ul : List V3} {u v : V3}
     (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul)
-    (huv : {u, v} ⊆ setOfList ul) : dist u v < 4 := by
+    (huv : {u, v} ⊆ (ul.toFinset : Set V3)) : dist u v < 4 := by
   obtain ⟨a, ha1, -, -⟩ := VORONOI_LIST_3_SINGLETON_EXPLICIT V ul hp hs hb
   have hamem : a ∈ voronoiList V ul := ha1.symm ▸ rfl
-  have key : ∀ s ∈ setOfList ul, dist a s < 2 := fun s hsmem => by
+  have key : ∀ s ∈ (ul.toFinset : Set V3), dist a s < 2 := fun s hsmem => by
     obtain ⟨y, hyV, hyd⟩ := hs a
     have has : a ∈ voronoiClosed V s := Set.mem_sInter.mp hamem _ ⟨s, hsmem, rfl⟩
     exact lt_of_le_of_lt (has y hyV) hyd
@@ -40,8 +40,8 @@ private theorem p23_barV3ImpFinite1 {V : Set V3} {ul : List V3} {u v : V3}
     _ < 4 := by rw [dist_comm u a]; linarith [key u (huv (by simp)), key v (huv (by simp))]
 
 private theorem p23_barV3ImpFinite2 {V : Set V3} {ul : List V3} {v : V3}
-    (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hv : v ∈ setOfList ul) :
-    setOfList ul ⊆ Metric.ball v 4 := fun s hsmem =>
+    (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hv : v ∈ (ul.toFinset : Set V3)) :
+    (ul.toFinset : Set V3) ⊆ Metric.ball v 4 := fun s hsmem =>
   p23_barV3ImpFinite1 hp hs hb fun x hx => by
     rcases (by simpa using hx : x = s ∨ x = v) with rfl | rfl <;> assumption
 
@@ -53,12 +53,12 @@ theorem p23_family_finite (V : Set V3) (u0 u1 : V3)
     (fun p : V3 × (V3 × (V3 × V3)) => [p.1, p.2.1, p.2.2.1, p.2.2.2])
   refine himg.subset fun vl ⟨hb, htr⟩ => ?_
   obtain ⟨v2, v3, rfl⟩ := p23_fam_eq hb htr
-  have hsub := p23_barV3ImpFinite2 hp hs hb (v := u0) (by simp [setOfList])
+  have hsub := p23_barV3ImpFinite2 hp hs hb (v := u0) (by simp)
   have hVsub := BARV_SUBSET V 3 _ hb
-  have hmem : ∀ i ∈ setOfList [u0, u1, v2, v3], i ∈ V ∩ Metric.ball u0 4 :=
+  have hmem : ∀ i ∈ ([u0, u1, v2, v3].toFinset : Set V3), i ∈ V ∩ Metric.ball u0 4 :=
     fun i hi => ⟨hVsub hi, hsub hi⟩
-  exact ⟨(u0, (u1, (v2, v3))), ⟨hmem u0 (by simp [setOfList]), hmem u1 (by simp [setOfList]),
-    hmem v2 (by simp [setOfList]), hmem v3 (by simp [setOfList])⟩, rfl⟩
+  exact ⟨(u0, (u1, (v2, v3))), ⟨hmem u0 (by simp), hmem u1 (by simp),
+    hmem v2 (by simp), hmem v3 (by simp)⟩, rfl⟩
 
 /-- the head of a family list is `u0` -/
 theorem p23_hdV_eq_u0 {V : Set V3} {u0 u1 : V3} {vl : List V3}
@@ -263,7 +263,7 @@ private theorem p23_mcell3_sub_span {V : Set V3} {ul : List V3} {u0 u1 : V3}
   · refine convexHull_min (𝕜 := ℝ) (fun z hz => ?_) (AffineSubspace.convex _)
     rcases hz with hz | hz
     · rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 v2 v3).2] at hz
-      rcases (by simpa [setOfList] using hz : z = u0 ∨ z = u1 ∨ z = v2) with rfl | rfl | rfl <;> assumption
+      rcases (by simpa using hz : z = u0 ∨ z = u1 ∨ z = v2) with rfl | rfl | rfl <;> assumption
     · rw [Set.mem_singleton_iff] at hz; exact hz ▸ hm
   · exact Set.empty_subset _
 
@@ -276,7 +276,7 @@ private theorem p23_mcell4_sub_span {V : Set V3} {ul : List V3} {u0 u1 : V3}
   intro S h0 h1 h2 h3
   rw [(MCELL_EXPLICIT 4 V [u0, u1, v2, v3]).2.2.2.2 le_rfl]; unfold mcell4; split
   · refine convexHull_min (𝕜 := ℝ) (fun z hz => ?_) (AffineSubspace.convex _)
-    rcases (by simpa [setOfList] using hz : z = u0 ∨ z = u1 ∨ z = v2 ∨ z = v3) with
+    rcases (by simpa using hz : z = u0 ∨ z = u1 ∨ z = v2 ∨ z = v3) with
       rfl | rfl | rfl | rfl <;> assumption
   · exact Set.empty_subset _
 

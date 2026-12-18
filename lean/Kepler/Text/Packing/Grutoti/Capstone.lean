@@ -87,7 +87,7 @@ private theorem p23_vx_forward_bridge (V : Set V3) (vl : List V3) (k : ℕ) (X :
   have hXne : X ≠ ∅ := fun he =>
     hnull (by rw [nullSet, he]; exact MeasureTheory.measure_empty)
   have hvx : VX V X = V ∩ X := HDTFNFZ (v := 0) hs hp hb hX hnull
-  have hint : V ∩ X = setOfList (truncateSimplex (k - 1) vl) := by
+  have hint : V ∩ X = ((truncateSimplex (k - 1) vl).toFinset : Set V3) := by
     rw [hX]
     exact LEPJBDJ V vl k hs hp hb (by omega) hk4 (fun h0 => hXne (hX.trans h0))
   rw [hvx, hint]
@@ -97,8 +97,7 @@ private theorem p23_vx_forward_bridge (V : Set V3) (vl : List V3) (k : ℕ) (X :
     have := (p23_trunc_init_len (k - 1) vl (by omega)).2; omega
   obtain ⟨t, ht⟩ := (p23_trunc_init_len 1 (truncateSimplex (k - 1) vl) h12).1
   rw [htrw] at ht
-  exact ⟨by show u0 ∈ truncateSimplex (k - 1) vl; rw [ht]; simp,
-    by show u1 ∈ truncateSimplex (k - 1) vl; rw [ht]; simp⟩
+  exact ⟨by rw [ht]; simp, by rw [ht]; simp⟩
 
 private theorem p23_vx_forward_bridge_cell (V : Set V3) (vl : List V3) (k : ℕ)
     (X : Set V3) (u0 u1 : V3) (hs : saturated V) (hp : Packing V) (hb : barV V 3 vl)
@@ -236,11 +235,11 @@ private theorem grutoti_pivot_pointwise (V : Set V3) (u0 u1 : V3) (e : Set V3) (
       rcases Nat.lt_or_ge (cellParams V X).1 3 with hk2 | hk34
       · have hkcp2 : (cellParams V X).1 = 2 := by omega
         have hbarcp : barV V 3 (cellParams V X).2 := hcp.2.1
-        have hu0L : u0 ∈ setOfList (truncateSimplex 1 (cellParams V X).2) := by
+        have hu0L : u0 ∈ ((truncateSimplex 1 (cellParams V X).2).toFinset : Set V3) := by
           unfold VX at hu0VX; simp only [ite_eq_right hnullX] at hu0VX
           rw [ite_eq_right (show (cellParams V X).1 ≠ 0 by omega)] at hu0VX
           rw [show (cellParams V X).1 - 1 = 1 from by omega] at hu0VX; exact hu0VX
-        have hu1L : u1 ∈ setOfList (truncateSimplex 1 (cellParams V X).2) := by
+        have hu1L : u1 ∈ ((truncateSimplex 1 (cellParams V X).2).toFinset : Set V3) := by
           unfold VX at hu1VX; simp only [ite_eq_right hnullX] at hu1VX
           rw [ite_eq_right (show (cellParams V X).1 ≠ 0 by omega)] at hu1VX
           rw [show (cellParams V X).1 - 1 = 1 from by omega] at hu1VX; exact hu1VX
@@ -248,9 +247,9 @@ private theorem grutoti_pivot_pointwise (V : Set V3) (u0 u1 : V3) (e : Set V3) (
         have htr1f : truncateSimplex 1 (cellParams V X).2 = [w0, w1] := by
           rw [hwv]; exact (TRUNCATE_SIMPLEX_EXPLICIT_1 w0 w1 w2 w3).2.2
         have hsu : u0 ∈ ({w0, w1} : Set V3) := by
-          rw [htr1f] at hu0L; simpa [setOfList] using hu0L
+          rw [htr1f] at hu0L; simpa using hu0L
         have hsu1 : u1 ∈ ({w0, w1} : Set V3) := by
-          rw [htr1f] at hu1L; simpa [setOfList] using hu1L
+          rw [htr1f] at hu1L; simpa using hu1L
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hsu hsu1
         rcases hsu with hsu' | hsu'
         · rcases hsu1 with hsu1' | hsu1'

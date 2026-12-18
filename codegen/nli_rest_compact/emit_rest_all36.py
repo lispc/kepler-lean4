@@ -978,26 +978,32 @@ def emit_cert_pack(
     ns_prefix: str = "Kepler.Nli.RestCompact",
     engine: str = "flat56",
     l2plus_trees: set[str] | None = None,
-    max_shard_evals: int = 160,
+    max_shard_evals: int = 600,
     max_batch_evals: int = 8,
-    max_shard_leaves: int = 120,
+    max_shard_leaves: int = 400,
+    max_shard_lines: int = 1400,
+    fold_max_lines: int = 1700,
 ) -> tuple[list[str], dict]:
     raw_bytes = json_path.read_bytes()
     in_sha = emit.sha256_bytes(raw_bytes)
     data = json.loads(raw_bytes.decode("utf-8"))
     trees = data.get("trees", [])
+    cert_id = data.get("id") or data.get("decl")
+    # Note: R5-PartB2 (`FhbM0Core`, `manifest_fhb_m0.sha256`) retired the 6D `m0_*` trees for
+    # `nliRestFHBVYXZv2a` and `nliRestQITNPEA5400790175a`; skip them before packing/emission.
+    fhb_m0_retired = {"nliRestFHBVYXZv2a", "nliRestQITNPEA5400790175a"}
+    if cert_id in fhb_m0_retired:
+        trees = [tr for tr in trees if not tr["tree_id"].startswith("m0_")]
     if not trees:
         return [], {"trees": 0, "flat56_trees": 0, "l2plus_trees": 0, "shards": 0}
 
     l2plus_trees = l2plus_trees or set()
-    cert_id = data.get("id") or data.get("decl")
     cert_mod = safe_ident(cert_id)
     ns_dir = Path(*ns_prefix.split("."))
     shards_dir = lean_root / ns_dir / "Shards"
     shards_dir.mkdir(parents=True, exist_ok=True)
 
-    tree_specs = []
-    flat_work: list[dict] = []
+    parsed_trees = []
     n_f56 = 0
     n_l2p = 0
     for tr in trees:
@@ -1056,24 +1062,70 @@ def emit_cert_pack(
                 ctx.ords = []
             if not any(lf["k"] == "cor" for lf in lvs):
                 ctx.cgs = []
-        se = max_shard_evals if t_eng == "flat56" else min(max_shard_evals, 68)
-        be = max_batch_evals if t_eng == "flat56" else min(max_batch_evals, 4)
-        disp, subs = split_node_for_shards(root_node, se, max_shard_leaves=max_shard_leaves)
-        tree_specs.append((tr, ctx, t_id, disp, subs))
-        for sub in subs:
-            flat_work.append({
-                "t_id": t_id,
-                "ctx": ctx,
-                "engine": t_eng,
-                "max_shard_evals": se,
-                "max_batch_evals": be,
-                "sub_id": sub["id"],
-                "node": sub["node"],
-                "cost": sub["cost"],
-                "leaves": sub["leaves"],
-            })
+        hdr_decls, dags_nm, cgs_s, ords_s, sym_s = ctx.emit_header_decls(t_id)
+        parsed_trees.append((tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s))
 
-    # 2. Shared DAG definitions `<CertId>_Defs.lean` (always imports Flat56Core which re-exports Core!)
+    # 1. Try folding small certs directly into `<CertId>.lean` if <= fold_max_lines
+    top_fqn = f"{ns_prefix}.Shards.{cert_mod}"
+    folded_lines: list[str] = [
+        emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib folded RestCompact cert for {cert_id}").rstrip("\n"),
+        f"import {FLAT56_IMPORT}",
+        "",
+    ]
+    if cert_mod == "SH_D1_M0_MSSSSS":
+        # Preserve empty `_S00` namespace at top level so tracked `SharedW0.lean` opens cleanly without edits.
+        folded_lines.extend([
+            f"namespace {ns_prefix}.Shards.SH_D1_M0_MSSSSS_S00",
+            f"end {ns_prefix}.Shards.SH_D1_M0_MSSSSS_S00",
+            "",
+        ])
+    folded_lines.extend([
+        f"namespace {top_fqn}",
+        "",
+        "open OxI",
+        "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+        "open Kepler.Nli.Engines.LpCompact (vec6Nat)",
+        "open Kepler.Nli.Engines.RestCompact",
+        "",
+        "set_option autoImplicit false",
+        "set_option Elab.async false",
+        "set_option maxRecDepth 200000",
+        "set_option maxHeartbeats 4000000",
+        "",
+    ])
+    for tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s in parsed_trees:
+        be = max_batch_evals if ctx.engine == "flat56" else min(max_batch_evals, 4)
+        folded_lines.extend(hdr_decls)
+        mlines, _, t_top, h_top = emit_microbatched_tree(
+            ctx, root_node, f"{t_id}_p0", dags_nm, cgs_s, ords_s, sym_s, max_batch_evals=be
+        )
+        folded_lines.extend(mlines)
+        chk = ctx.check_fn
+        any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
+        rbox_lit = box_lit(rlo, rhi)
+        folded_lines.append(f"noncomputable def {t_id}_box : CBox6 := {rbox_lit}")
+        folded_lines.append(f"noncomputable abbrev {t_id}_tree : RestTree := {t_top}")
+        folded_lines.append(
+            f"theorem {t_id}_ok : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {h_top}"
+        )
+        folded_lines.append(
+            f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
+        )
+        folded_lines.append("")
+    folded_lines.extend([f"end {top_fqn}", ""])
+    folded_src = "\n".join(folded_lines)
+    if (folded_src.count("\n") + 1) <= fold_max_lines:
+        top_path = shards_dir / f"{cert_mod}.lean"
+        emit.write_lean_file(top_path, folded_src, max_lines=2000, require_header=True, forbid_heavy_imports=True)
+        stats = {
+            "trees": len(trees),
+            "flat56_trees": n_f56,
+            "l2plus_trees": n_l2p,
+            "shards": 0,
+        }
+        return [str(top_path.relative_to(lean_root))], stats
+
+    # 2. Sharded emission for larger certs: `<CertId>_Defs.lean` + packed `<CertId>_Snn.lean` + `<CertId>.lean`
     defs_mod = f"{cert_mod}_Defs"
     defs_fqn = f"{ns_prefix}.Shards.{defs_mod}"
     defs_lines: list[str] = [
@@ -1091,20 +1143,50 @@ def emit_cert_pack(
         "",
     ]
     tree_meta: dict[str, tuple[str, str, str, str]] = {}
-    for _, ctx, t_id, _, _ in tree_specs:
-        hdr_decls, dags_nm, cgs_s, ords_s, sym_s = ctx.emit_header_decls(t_id)
+    tree_specs = []
+    flat_work: list[dict] = []
+    for tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s in parsed_trees:
         defs_lines.extend(hdr_decls)
         tree_meta[t_id] = (dags_nm, cgs_s, ords_s, sym_s)
+        se = max_shard_evals if ctx.engine == "flat56" else min(max_shard_evals, 68)
+        be = max_batch_evals if ctx.engine == "flat56" else min(max_batch_evals, 4)
+        disp, subs = split_node_for_shards(root_node, se, max_shard_leaves=max_shard_leaves)
+        tree_specs.append((tr, ctx, t_id, disp, subs))
+        for sub in subs:
+            sub_id = sub["id"]
+            pfx = f"{t_id}_p{sub_id}"
+            mlines, b_top, t_top, h_top = emit_microbatched_tree(
+                ctx, sub["node"], pfx, dags_nm, cgs_s, ords_s, sym_s,
+                max_batch_evals=be,
+            )
+            nloc = sum(x.count("\n") + 1 for x in mlines) + 1
+            flat_work.append({
+                "t_id": t_id,
+                "ctx": ctx,
+                "engine": ctx.engine,
+                "max_shard_evals": se,
+                "max_batch_evals": be,
+                "sub_id": sub_id,
+                "node": sub["node"],
+                "cost": sub["cost"],
+                "leaves": sub["leaves"],
+                "mlines": mlines,
+                "b_top": b_top,
+                "t_top": t_top,
+                "h_top": h_top,
+                "nloc": nloc,
+            })
     defs_lines.extend(["", f"end {defs_fqn}", ""])
     defs_path = shards_dir / f"{defs_mod}.lean"
     emit.write_lean_file(defs_path, "\n".join(defs_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
     emitted_rel: list[str] = [str(defs_path.relative_to(lean_root))]
 
-    # 3. Bin-pack work items (keeping flat56 and l2plus items in separate shards!)
+    # 3. Bin-pack work items (keeping flat56 and l2plus items in separate shards, bounded by evals, leaves & lines)
     shard_groups: list[list[dict]] = []
     cur_grp: list[dict] = []
     cur_cost = 0
     cur_lvs = 0
+    cur_lines = 24
     cur_eng = None
     for item in flat_work:
         se = item["max_shard_evals"]
@@ -1112,15 +1194,18 @@ def emit_cert_pack(
             item["engine"] != cur_eng
             or cur_cost + item["cost"] > se
             or cur_lvs + item["leaves"] > max_shard_leaves
+            or cur_lines + item["nloc"] > max_shard_lines
         ):
             shard_groups.append(cur_grp)
             cur_grp = []
             cur_cost = 0
             cur_lvs = 0
+            cur_lines = 24
             cur_eng = None
         cur_grp.append(item)
         cur_cost += item["cost"]
         cur_lvs += item["leaves"]
+        cur_lines += item["nloc"]
         cur_eng = item["engine"]
     if cur_grp:
         shard_groups.append(cur_grp)
@@ -1157,34 +1242,24 @@ def emit_cert_pack(
         for item in grp:
             t_id = item["t_id"]
             sub_id = item["sub_id"]
-            dags_nm, cgs_s, ords_s, sym_s = tree_meta[t_id]
-            pfx = f"{t_id}_p{sub_id}"
-            mlines, b_top, t_top, h_top = emit_microbatched_tree(
-                item["ctx"], item["node"], pfx, dags_nm, cgs_s, ords_s, sym_s,
-                max_batch_evals=item["max_batch_evals"],
-            )
-            body_lines.extend(mlines)
+            body_lines.extend(item["mlines"])
             body_lines.append("")
-            ref_lookup[(t_id, sub_id)] = (f"{mod_fqn}.{b_top}", f"{mod_fqn}.{t_top}", f"{mod_fqn}.{h_top}")
+            ref_lookup[(t_id, sub_id)] = (
+                f"{mod_fqn}.{item['b_top']}",
+                f"{mod_fqn}.{item['t_top']}",
+                f"{mod_fqn}.{item['h_top']}",
+            )
         body_lines.extend([f"end {mod_fqn}", ""])
         out_path = shards_dir / f"{s_mod}.lean"
         emit.write_lean_file(out_path, "\n".join(body_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
         emitted_rel.append(str(out_path.relative_to(lean_root)))
 
     # 4. Zero-Mathlib per-cert aggregator `<CertId>.lean` exporting `_box`, `_tree`, `_ok`, `_ok_any`
-    # Note: R5-PartB2 (`FhbM0Core`, `manifest_fhb_m0.sha256`) retired the 6D `m0_*` trees for
-    # `nliRestFHBVYXZv2a` and `nliRestQITNPEA5400790175a`; keep their umbrella imports & glue aligned.
-    fhb_m0_retired = {"nliRestFHBVYXZv2a", "nliRestQITNPEA5400790175a"}
-    active_tree_specs = [
-        spec for spec in tree_specs
-        if not (cert_id in fhb_m0_retired and spec[2].startswith("m0_"))
-    ]
     used_shard_fqns = {
         ref_lookup[(t_id, sub["id"])][0].rsplit(".", 1)[0]
-        for _, _, t_id, _, subs in active_tree_specs
+        for _, _, t_id, _, subs in tree_specs
         for sub in subs
     }
-    top_fqn = f"{ns_prefix}.Shards.{cert_mod}"
     top_lines: list[str] = [
         emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib aggregator for {cert_id}").rstrip("\n"),
         f"import {defs_fqn}",
@@ -1208,7 +1283,7 @@ def emit_cert_pack(
         "set_option maxHeartbeats 4000000",
         "",
     ])
-    for tr, ctx, t_id, disp, subs in active_tree_specs:
+    for tr, ctx, t_id, disp, subs in tree_specs:
         dags_nm, cgs_s, ords_s, sym_s = tree_meta[t_id]
         rmap = {sub["id"]: ref_lookup[(t_id, sub["id"])] for sub in subs}
         dlines, b_top, t_top, h_top = emit_dispatch_tree(ctx, disp, t_id, dags_nm, cgs_s, ords_s, sym_s, rmap)
@@ -1257,9 +1332,11 @@ def main():
                     help="Specific <CertId>:<tree_id> entries to emit with l2plus fallback")
     ap.add_argument("--l2plus-certs", type=str, nargs="*", default=[],
                     help="Specific <CertId> packs to emit entirely with l2plus fallback")
-    ap.add_argument("--max-shard-evals", type=int, default=160)
+    ap.add_argument("--max-shard-evals", type=int, default=600)
     ap.add_argument("--max-batch-evals", type=int, default=8)
-    ap.add_argument("--max-shard-leaves", type=int, default=120)
+    ap.add_argument("--max-shard-leaves", type=int, default=400)
+    ap.add_argument("--max-shard-lines", type=int, default=1400)
+    ap.add_argument("--fold-max-lines", type=int, default=1700)
     ap.add_argument("--manifest", type=Path, default=None)
     args = ap.parse_args()
 
@@ -1288,6 +1365,8 @@ def main():
                 max_shard_evals=args.max_shard_evals,
                 max_batch_evals=args.max_batch_evals,
                 max_shard_leaves=args.max_shard_leaves,
+                max_shard_lines=args.max_shard_lines,
+                fold_max_lines=args.fold_max_lines,
             )
             all_emitted.extend(rels)
             tot_f56_trees += st["flat56_trees"]

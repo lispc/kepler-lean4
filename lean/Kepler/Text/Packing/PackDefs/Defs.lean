@@ -122,9 +122,6 @@ def closestPoint (K : Set V3) (x : V3) : V3 :=
 
 /-! ## Sphere-chapter primitives (general/sphere.hl) -/
 
-/-- HOL `set_of_list` (azure sets.ml:2492): `h INSERT set_of_list t`. -/
-def setOfList {α : Type*} (ul : List α) : Set α := {x | x ∈ ul}
-
 /-- HOL `initial_sublist` (sphere.hl:321): `?yl. zl = APPEND xl yl`. -/
 def initialSublist (xl zl : List V3) : Prop := ∃ yl, zl = xl ++ yl
 
@@ -142,11 +139,11 @@ def voronoiClosed (V : Set V3) (v : V3) : Set V3 :=
 def voronoiSet (V W : Set V3) : Set V3 := ⋂₀ {voronoiClosed V v | v ∈ W}
 
 /-- HOL `voronoi_list` (sphere.hl:314): `voronoi_set V (set_of_list wl)`. -/
-def voronoiList (V : Set V3) (ul : List V3) : Set V3 := voronoiSet V (setOfList ul)
+def voronoiList (V : Set V3) (ul : List V3) : Set V3 := voronoiSet V (ul.toFinset : Set V3)
 
 /-- HOL `voronoi_nondg` (sphere.hl:317). -/
 def voronoiNondg (V : Set V3) (ul : List V3) : Prop :=
-  ul.length < 5 ∧ setOfList ul ⊆ V ∧ affDim (voronoiList V ul) + (ul.length : ℤ) = 4
+  ul.length < 5 ∧ (ul.toFinset : Set V3) ⊆ V ∧ affDim (voronoiList V ul) + (ul.length : ℤ) = 4
 
 /-- HOL `barV` (sphere.hl:324): `LENGTH ul = k+1 /\ !vl. initial_sublist vl ul /\
 0 < LENGTH vl ==> voronoi_nondg V vl`. -/
@@ -211,7 +208,7 @@ def wedgeGe (v0 v1 w1 w2 : V3) : Set V3 :=
 
 /-- HOL `hl` (pack_defs.hl:26): `radV (set_of_list ul)`; half-length for
 pairs, circumradius for simplices. -/
-def hl (ul : List V3) : ℝ := radV (setOfList ul)
+def hl (ul : List V3) : ℝ := radV (ul.toFinset : Set V3)
 
 /-! ## pack_defs.hl: the 51 definitions -/
 
@@ -276,13 +273,13 @@ and `sqrt 2 <= hl ul`, the convex hull of the first three points together with
 `mxi V ul`; empty otherwise. -/
 def mcell3 (V : Set V3) (ul : List V3) : Set V3 :=
   if hl (truncateSimplex 2 ul) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl ul then
-    convexHull ℝ (setOfList (truncateSimplex 2 ul) ∪ {mxi V ul})
+    convexHull ℝ (((truncateSimplex 2 ul).toFinset : Set V3) ∪ {mxi V ul})
   else ∅
 
 /-- HOL `mcell4` (pack_defs.hl:71-74): for `hl ul < sqrt 2`, the convex hull
 of all four points (the Delaunay tetrahedron itself); empty otherwise. -/
 def mcell4 (_V : Set V3) (ul : List V3) : Set V3 :=
-  if hl ul < Real.sqrt 2 then convexHull ℝ (setOfList ul) else ∅
+  if hl ul < Real.sqrt 2 then convexHull ℝ (ul.toFinset : Set V3) else ∅
 
 /-- HOL `mcell` (pack_defs.hl:76-78): dispatch on `i` (anything `> 3` gives
 `mcell4`). -/
@@ -309,7 +306,7 @@ def VX (V : Set V3) (X : Set V3) : Set V3 :=
   if nullSet X then ∅
   else
     let p := cellParams V X
-    if p.1 = 0 then ∅ else setOfList (truncateSimplex (p.1 - 1) p.2)
+    if p.1 = 0 then ∅ else ((truncateSimplex (p.1 - 1) p.2).toFinset : Set V3)
 
 /-- HOL `edgeX` (pack_defs.hl:96): `{ {u,v} | VX V X u /\ VX V X v /\ u ≠ v }`. -/
 def edgeX (V : Set V3) (X : Set V3) : Set (Set V3) :=

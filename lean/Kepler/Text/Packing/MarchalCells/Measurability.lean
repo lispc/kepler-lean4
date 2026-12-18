@@ -116,14 +116,14 @@ theorem INTER_RCONE_GE_LE_lemma {a b p s : V3} {r : ℝ}
   inter_rcone_ge_le_aux hab hs hr hpa hpb hinv hmem
 
 private theorem hl_pair (u v : V3) : hl [u, v] = dist u v / 2 := by
-  have hset : setOfList [u, v] = ({u, v} : Set V3) := by ext; simp [setOfList]
+  have hset : ([u, v].toFinset : Set V3) = ({u, v} : Set V3) := by simp
   have hcc : circumcenter ({u, v} : Set V3) = midpoint ℝ u v := CIRCUMCENTER_2 u v
   have hexi : ∃ c : ℝ, ∀ w ∈ ({u, v} : Set V3), c = dist (circumcenter ({u, v} : Set V3)) w :=
     ⟨dist (midpoint ℝ u v) u, fun w hw => by
       rw [hcc]; rcases hw with rfl | rfl <;> simp⟩
   have key : radV ({u, v} : Set V3) = dist (circumcenter ({u, v} : Set V3)) u :=
     Classical.epsilon_spec hexi u (Set.mem_insert u {v})
-  change radV (setOfList [u, v]) = _
+  change radV ([u, v].toFinset : Set V3) = _
   rw [hset, key, hcc]; simp; ring
 
 theorem MCELL_2_PROPERTIES_lemma1 {V : Set V3} {ul : List V3} {p : V3}
@@ -141,7 +141,7 @@ theorem MCELL_2_PROPERTIES_lemma1 {V : Set V3} {ul : List V3} {p : V3}
   have hb1 : barV V 1 [u0, u1] := hT ▸ TRUNCATE_SIMPLEX_BARV V 1 3 [u0, u1, u2, u3] hbar (by omega)
   have hab : ¬(u0 = u1) := by
     rintro rfl; have := BARV_IMP_LENGTH_EQ_CARD V [u0, u0] 1 hpack hb1
-    have : Nat.card (setOfList [u0, u0]) = 1 := by simp [setOfList]
+    have : Nat.card ([u0, u0].toFinset : Set V3) = 1 := by simp
     omega
   have hhl : hl [u0, u1] = dist u0 u1 / 2 := hl_pair u0 u1
   have hmid : dist (midpoint ℝ u0 u1) u0 = hl [u0, u1] := by
@@ -151,7 +151,7 @@ theorem MCELL_2_PROPERTIES_lemma1 {V : Set V3} {ul : List V3} {p : V3}
   by_cases hp1 : p = u1
   · subst hp1; rw [dist_midpoint_right, hhl, Real.norm_ofNat]; linarith
   have hsub := BARV_SUBSET V 1 [u0, u1] hb1
-  have hle2 : 2 ≤ dist u0 u1 := Packing.dist_ge_two hpack (hsub (by simp [setOfList])) (hsub (by simp [setOfList])) hab
+  have hle2 : 2 ≤ dist u0 u1 := Packing.dist_ge_two hpack (hsub (by simp)) (hsub (by simp)) hab
   have hhl1 : 1 ≤ hl [u0, u1] := by rw [hhl]; linarith
   have hr : 0 < hl [u0, u1] / Real.sqrt 2 := div_pos (by linarith) (by positivity)
   have hinv : 1 / 2 ≤ (hl [u0, u1] / Real.sqrt 2) ^ 2 := by
@@ -160,9 +160,6 @@ theorem MCELL_2_PROPERTIES_lemma1 {V : Set V3} {ul : List V3} {p : V3}
 
 private theorem rogers_isCompact (V : Set V3) (ul : List V3) : IsCompact (rogers V ul) :=
   (Set.Finite.image _ (Set.finite_Iio ul.length)).isCompact_convexHull (𝕜 := ℝ)
-
-private theorem finite_setOfList (ul : List V3) : (setOfList ul).Finite :=
-  Set.Finite.ofFinset ul.toFinset (fun _ => by simp [setOfList])
 
 private theorem mcell_ge_four (V : Set V3) (ul : List V3) {k : ℕ} (hk : 4 ≤ k) :
     mcell k V ul = mcell4 V ul := by
@@ -185,11 +182,11 @@ theorem BOUNDED_MCELL (V : Set V3) (ul : List V3) (k : ℕ)
       exact lt_add_of_le_of_pos (MCELL_2_PROPERTIES_lemma1 hsat hpack hbar hx) one_pos
     · change Bornology.IsBounded (mcell3 V ul); rw [mcell3]
       split_ifs
-      · exact ((finite_setOfList _).union (Set.finite_singleton _)).isCompact_convexHull (𝕜 := ℝ) |>.isBounded
+      · exact (((truncateSimplex 2 ul).toFinset.finite_toSet).union (Set.finite_singleton _)).isCompact_convexHull (𝕜 := ℝ) |>.isBounded
       · exact Bornology.isBounded_empty
   · rw [mcell_ge_four V ul hk, mcell4]
     split_ifs
-    · exact (finite_setOfList ul).isCompact_convexHull (𝕜 := ℝ) |>.isBounded
+    · exact ul.toFinset.finite_toSet.isCompact_convexHull (𝕜 := ℝ) |>.isBounded
     · exact Bornology.isBounded_empty
 
 private theorem continuous_rcone (v w : V3) (a : ℝ) :
@@ -272,11 +269,11 @@ theorem MEASURABLE_MCELL (V : Set V3) (ul : List V3) (k : ℕ)
       · exact MeasurableSet.empty
     · change MeasurableSet (mcell3 V ul); rw [mcell3]
       split_ifs
-      · exact ((finite_setOfList _).union (Set.finite_singleton _)).isCompact_convexHull (𝕜 := ℝ) |>.measurableSet
+      · exact (((truncateSimplex 2 ul).toFinset.finite_toSet).union (Set.finite_singleton _)).isCompact_convexHull (𝕜 := ℝ) |>.measurableSet
       · exact MeasurableSet.empty
   · rw [mcell_ge_four V ul hk, mcell4]
     split_ifs
-    · exact (finite_setOfList ul).isCompact_convexHull (𝕜 := ℝ) |>.measurableSet
+    · exact ul.toFinset.finite_toSet.isCompact_convexHull (𝕜 := ℝ) |>.measurableSet
     · exact MeasurableSet.empty
 
 theorem URRPHBZ1 (V : Set V3) (ul : List V3) (k : ℕ) (hsat : saturated V)

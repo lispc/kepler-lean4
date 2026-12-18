@@ -39,13 +39,13 @@ open Kepler.Geom Set Classical MeasureTheory
 
 /-- marchal3.hl:1034 `HL_2` (HOL: `hl [u; v] = inv (&2) * dist (u, v)`). -/
 theorem HL_2 (u v : V3) : hl [u, v] = dist u v / 2 := by
-  have hset : setOfList [u, v] = ({u, v} : Set V3) := by ext x; simp [setOfList]
+  have hset : ([u, v].toFinset : Set V3) = ({u, v} : Set V3) := by ext x; simp
   have hcc : circumcenter ({u, v} : Set V3) = midpoint ℝ u v := CIRCUMCENTER_2 u v
   have hexi : ∃ c : ℝ, ∀ w ∈ ({u, v} : Set V3), c = dist (circumcenter ({u, v} : Set V3)) w :=
     ⟨dist (midpoint ℝ u v) u, fun w hw => by
       rw [hcc]; rcases hw with rfl | rfl <;> simp⟩
   have key := Classical.epsilon_spec hexi u (Set.mem_insert u {v})
-  change radV (setOfList [u, v]) = _
+  change radV (([u, v].toFinset : Set V3)) = _
   rw [hset, radV, key, hcc]; simp; ring
 
 private def p15_dotR (a : V3) : V3 →ₗ[ℝ] ℝ where
@@ -125,8 +125,8 @@ private theorem p15_affDim_voronoiList2 (V : Set V3) (u0 u1 : V3)
       nlinarith [sq_nonneg (‖w - u0‖ - 2), sq_nonneg (‖w - u1‖ - 2)]
     nlinarith [norm_nonneg (w - p)]
   have hpair : S = voronoiClosed V u1 ∩ voronoiClosed V u0 := by
-    change voronoiSet V (setOfList [u0, u1]) = _
-    rw [show setOfList [u0, u1] = ({u0, u1} : Set V3) by ext x; simp [setOfList], VORONOI_SET_2]
+    change voronoiSet V (([u0, u1].toFinset : Set V3)) = _
+    rw [show ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) by ext x; simp, VORONOI_SET_2]
   have hdeq : ∀ v ∈ D, dist (p + v) u0 = dist (p + v) u1 := fun v hv => by
     have h0 : ‖(p + v) - u0‖ ^ 2 = d2 ^ 2 + ‖v‖ ^ 2 := by
       rw [show (p + v) - u0 = (p - u0) + v by abel, norm_add_sq_real, hDmid0 v hv, hpu0]; ring
@@ -209,7 +209,7 @@ private theorem p15_affDim_voronoiList2 (V : Set V3) (u0 u1 : V3)
     rw [hpair] at hx; exact le_antisymm (hx.2 u1 hu1) (hx.1 u0 hu0)
   have hd_le : affDim S ≤ 2 := (affDim_mono hSsub ⟨p, hpS⟩).trans (p15_affDim_bis_pair hne).le
   have hd_ge : (2 : ℤ) ≤ affDim S := by
-    rw [affDim, ite_eq_right (Set.ne_empty_iff_nonempty.mpr ⟨p, hpS⟩)]; exact_mod_cast hfrS
+    rw [affDim_of_nonempty ⟨p, hpS⟩]; exact_mod_cast hfrS
   exact le_antisymm hd_le hd_ge
 
 /-- marchal3.hl:1054 `HL_LE_SQRT2_IMP_BARV_1`. -/
@@ -222,14 +222,14 @@ theorem HL_LE_SQRT2_IMP_BARV_1 (V : Set V3) (u0 u1 : V3) (hs : saturated V) (hp 
   rcases vl with _ | ⟨a, _ | ⟨b, _ | ⟨c, tl⟩⟩⟩
   · exact absurd hpos (by simp)
   · obtain ⟨rfl, -⟩ := List.cons.inj hyl
-    refine ⟨by norm_num, fun x hx => by simp [setOfList] at hx; exact hx ▸ hu0, ?_⟩
+    refine ⟨by norm_num, fun x hx => by simp at hx; exact hx ▸ hu0, ?_⟩
     have hsing : voronoiList V [u0] = voronoiClosed V u0 := by
-      change voronoiSet V (setOfList [u0]) = _
-      rw [show setOfList [u0] = ({u0} : Set V3) by ext x; simp [setOfList], VORONOI_SET_SING]
+      change voronoiSet V (([u0].toFinset : Set V3)) = _
+      rw [show ([u0].toFinset : Set V3) = ({u0} : Set V3) by ext x; simp, VORONOI_SET_SING]
     rw [hsing, AFF_DIM_VORONOI_CLOSED V u0 hp]; norm_num
   · obtain ⟨rfl, h2⟩ := List.cons.inj hyl
     obtain ⟨rfl, -⟩ := List.cons.inj h2
-    refine ⟨by norm_num, fun x hx => by simp [setOfList] at hx; rcases hx with rfl | rfl <;> assumption, ?_⟩
+    refine ⟨by norm_num, fun x hx => by simp at hx; rcases hx with rfl | rfl <;> assumption, ?_⟩
     rw [p15_affDim_voronoiList2 V u0 u1 hp hu0 hu1 hne h]; norm_num
   · simp at hyl
 
@@ -348,13 +348,14 @@ theorem FINITE_EDGE_X2 (V : Set V3) (e : Set V3) (u0 u1 : V3) (hp : Packing V)
   obtain ⟨⟨yl, hyl⟩, -⟩ := (TRUNCATE_SIMPLEX_INITIAL_SUBLIST ((cellParams V X).1 - 1)
     (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2) (cellParams V X).2).1
     ⟨rfl, by rw [hbarp.1]; omega⟩
-  have hu0list : u0 ∈ setOfList (cellParams V X).2 := hyl ▸ List.mem_append_left yl hu0vx
+  have hu0list : u0 ∈ ((cellParams V X).2.toFinset : Set V3) :=
+    Finset.mem_coe.mpr (List.mem_toFinset.mpr (hyl ▸ List.mem_append_left yl (List.mem_toFinset.mp hu0vx)))
   obtain ⟨a, b, c, d, hulp⟩ := BARV_3_EXPLICIT V (cellParams V X).2 hbarp
-  have hpts : ∀ z ∈ setOfList (cellParams V X).2, z ∈ B := fun z hz =>
+  have hpts : ∀ z ∈ ((cellParams V X).2.toFinset : Set V3), z ∈ B := fun z hz =>
     ⟨BARV_SUBSET V 3 _ hbarp hz, p15_barV3ImpFinite2 hp hs hbarp hu0list hz⟩
   refine ⟨((cellParams V X).1, (cellParams V X).2), ⟨hk4, ⟨(a, b, c, d), ?_, hulp.symm⟩⟩, hXp.symm⟩
-  exact ⟨hpts a (by simp [hulp, setOfList]), hpts b (by simp [hulp, setOfList]),
-    hpts c (by simp [hulp, setOfList]), hpts d (by simp [hulp, setOfList])⟩
+  exact ⟨hpts a (by simp [hulp]), hpts b (by simp [hulp]),
+    hpts c (by simp [hulp]), hpts d (by simp [hulp])⟩
 
 /-! ## marchal3.hl:2304-2350: LIFT_* continuity kit -/
 
@@ -443,8 +444,8 @@ private theorem p15_mcell_subset_ball4_hd (V : Set V3) (ul : List V3) (hp : Pack
     (hs : saturated V) (hb : barV V 3 ul) :
     ∀ j : ℕ, j ≤ 4 → mcell j V ul ⊆ Metric.ball (hdV ul) 4 := by
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hb
-  have hlist : setOfList [u0, u1, u2, u3] ⊆ Metric.ball u0 4 :=
-    p15_barV3ImpFinite2 hp hs hb (by simp [setOfList])
+  have hlist : ([u0, u1, u2, u3].toFinset : Set V3) ⊆ Metric.ball u0 4 :=
+    p15_barV3ImpFinite2 hp hs hb (by simp)
   have htr1 : truncateSimplex 1 [u0, u1, u2, u3] = [u0, u1] := (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2
   have htr2 : truncateSimplex 2 [u0, u1, u2, u3] = [u0, u1, u2] := (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
   have hHL2 : hl (truncateSimplex 1 [u0, u1, u2, u3]) = dist u0 u1 / 2 := by rw [htr1, HL_2]
@@ -478,7 +479,7 @@ private theorem p15_mcell_subset_ball4_hd (V : Set V3) (ul : List V3) (hp : Pack
     · obtain ⟨s, -, hsdist, hsmxi⟩ := MXI_EXPLICIT V _ u0 u1 u2 u3 hs hp hb rfl hcond.1 hcond.2
       refine convexHull_min (fun z hz => ?_) (convex_ball _ _) hx
       rcases hz with hz | rfl
-      · exact hlist (by rw [htr2] at hz; simp [setOfList] at hz ⊢; tauto)
+      · exact hlist (by rw [htr2] at hz; simp at hz ⊢; tauto)
       · exact Metric.mem_ball.mpr (by rw [dist_comm, ← hsmxi, hsdist]; linarith)
     · exact hx.elim
   · intro x hx

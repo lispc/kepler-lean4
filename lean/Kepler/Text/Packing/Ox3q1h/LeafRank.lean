@@ -57,7 +57,7 @@ theorem S_LEAF_SUBSET_PACKING (V : Set V3) (ul : List V3) (hp : Packing V)
     (hs : saturated V) : s_leaf V ul ⊆ V := by
   let _ := hp; let _ := hs
   intro x hx
-  exact (hx.1.1.2 [elV ul 0, elV ul 1, x] ⟨⟨[], rfl⟩, by simp⟩).2.1 (by simp [setOfList])
+  exact (hx.1.1.2 [elV ul 0, elV ul 1, x] ⟨⟨[], rfl⟩, by simp⟩).2.1 (by simp)
 
 theorem p25_not_affdep3 {a b x : V3} (hab : a ≠ b) (hax : a ≠ x) (_hbx : b ≠ x)
     (hcol : ¬ Collinear3 a b x) : ¬ affineDependent ({a, b, x} : Set V3) := by
@@ -86,7 +86,7 @@ theorem S_LEAF_BOUNDED (V : Set V3) (ul : List V3) (hp : Packing V) (hs : satura
   have haff := p25_not_affdep3 (ne₁₂_of_not_collinear hnc) (ne₁₃_of_not_collinear hnc)
     (ne₂₃_of_not_collinear hnc) hnc
   have hradlt : radV ({elV ul 0, elV ul 1, x} : Set V3) < Real.sqrt 2 := by
-    have h2 := hx.1.2; rw [hl, show setOfList [elV ul 0, elV ul 1, x] = {elV ul 0, elV ul 1, x} by ext; simp [setOfList]] at h2
+    have h2 := hx.1.2; rw [hl, show ([elV ul 0, elV ul 1, x].toFinset : Set V3) = {elV ul 0, elV ul 1, x} by ext; simp] at h2
     exact h2
   have d0 := OAPVION2_concl ({elV ul 0, elV ul 1, x} : Set V3) haff (elV ul 0) (by simp)
   have d1 := OAPVION2_concl ({elV ul 0, elV ul 1, x} : Set V3) haff x (by simp)
@@ -477,7 +477,7 @@ theorem MCELL3_CONVEX_HULL (V : Set V3) (ul : List V3) (hp : Packing V)
   let _ := hp; let _ := hs
   by_cases hlt : hl (truncateSimplex 2 ul) < Real.sqrt 2 ∧ Real.sqrt 2 ≤ hl ul
   · rw [mcell3, ite_eq_left_iff.mpr fun h => absurd hlt h, BARV3_TRUNC2 hb]
-    congr 1; ext q; simp [setOfList, elV]; tauto
+    congr 1; ext q; simp [elV]; tauto
   · exfalso; apply hn; simp [mcell3, hlt, nullSet]
 
 theorem MCELL3_DIHX_POS (V : Set V3) (X : Set V3) (ul : List V3) (hs : saturated V)
@@ -527,7 +527,7 @@ theorem MCELL3_DOMAIN (V : Set V3) (ul : List V3) (hs : saturated V) (hp : Packi
   have hnc : ¬ Collinear3 a b c := fun hcol => GBEWYFX hp hs hl3 (by simpa using hcol)
   have hab := ne₁₂_of_not_collinear hnc; have hac := ne₁₃_of_not_collinear hnc; have hbc := ne₂₃_of_not_collinear hnc
   have haff := p25_not_affdep3 hab hac hbc hnc
-  have hset : setOfList [a, b, c] = ({a, b, c} : Set V3) := by ext; simp [setOfList]
+  have hset : ([a, b, c].toFinset : Set V3) = ({a, b, c} : Set V3) := by ext; simp
   have hrad : radV ({a, b, c} : Set V3) < Real.sqrt 2 := by simpa [hl, hset] using hl3.2
   have hdist_lt : ∀ p q : V3, p ∈ ({a, b, c} : Set V3) → q ∈ ({a, b, c} : Set V3) → dist p q < 2 * Real.sqrt 2 :=
     fun p q hp' hq' => by
@@ -607,12 +607,12 @@ theorem MCELL4_LEAF_S_LEAF (V : Set V3) (ul : List V3) (u : V3) (hp : Packing V)
     (hl' : leaf V [elV ul 0, elV ul 1, u]) (hu : u ∈ ({elV ul 2, elV ul 3} : Set V3)) :
     u ∈ s_leaf V [elV ul 0, elV ul 1] := by
   have hne' : mcell4 V ul ≠ ∅ := fun h0 => hn (h0 ▸ measure_empty)
-  have htr : setOfList (truncateSimplex 3 ul) = ({elV ul 0, elV ul 1, elV ul 2, elV ul 3} : Set V3) := by
+  have htr : ((truncateSimplex 3 ul).toFinset : Set V3) = ({elV ul 0, elV ul 1, elV ul 2, elV ul 3} : Set V3) := by
     have hul4 : ul = [elV ul 0, elV ul 1, elV ul 2, elV ul 3] := by
       have h4 := hb.1
       rcases ul with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | _⟩⟩⟩⟩ <;> simp_all [elV]
     conv_lhs => rw [hul4]
-    rw [TRUNCATE_SIMPLEX_EXPLICIT_3]; ext; simp [setOfList]
+    rw [TRUNCATE_SIMPLEX_EXPLICIT_3]; ext; simp
   have hVX4 : VX V (mcell4 V ul) = ({elV ul 0, elV ul 1, elV ul 2, elV ul 3} : Set V3) := by
     rw [HDTFNFZ (X := mcell4 V ul) (v := elV ul 0) (k := 4) hs hp hb rfl hn, BumpP4.MCELL4,
       LEPJBDJ V ul 4 hs hp hb (by omega) (by omega) hne', htr]

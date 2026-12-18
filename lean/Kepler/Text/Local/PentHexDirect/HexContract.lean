@@ -25,8 +25,6 @@ open Kepler.Geom (V3)
 open Kepler.Text
 
 set_option autoImplicit false
-set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 private lemma poly6_norm_bound {v : Fin 6 → V3} (hv : v ∈ Poly6 2.52) (k : Fin 6) :
     2 ≤ ‖v k‖ ∧ ‖v k‖ ≤ 63 / 25 :=

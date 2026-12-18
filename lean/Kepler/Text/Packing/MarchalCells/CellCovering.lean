@@ -56,7 +56,7 @@ private theorem p13_barV_hd_ne (V : Set V3) (u0 u1 u2 u3 : V3)
   have h1 := (hb.2 [u0, u0] ⟨⟨[u2, u3], rfl⟩, by simp⟩).2.2
   have h0 := (hb.2 [u0] ⟨⟨[u0, u2, u3], rfl⟩, by simp⟩).2.2
   simp only [voronoiList, List.length_cons, List.length_nil,
-    show setOfList [u0, u0] = setOfList [u0] by simp [setOfList]] at h1 h0
+    show ([u0, u0].toFinset : Set V3) = ([u0].toFinset : Set V3) by simp] at h1 h0
   omega
 
 private theorem p13_hull_break4 (a b c d x : V3) (hx : x ∈ segment ℝ a b) :
@@ -110,8 +110,8 @@ theorem SLTSTLO1 (V : Set V3) (ul : List V3) (p : V3) (hs : saturated V)
   obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hb
   set L := [u0, u1, u2, u3]
   have hVsub := BARV_SUBSET V 3 L hb
-  have hu0V : u0 ∈ V := hVsub (by simp [L, setOfList])
-  have hu1V : u1 ∈ V := hVsub (by simp [L, setOfList])
+  have hu0V : u0 ∈ V := hVsub (by simp [L])
+  have hu1V : u1 ∈ V := hVsub (by simp [L])
   have hu01 : u0 ≠ u1 := p13_barV_hd_ne V u0 u1 u2 u3 hb
   have hTR1 : truncateSimplex 1 L = [u0, u1] := (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2
   have hTR2 : truncateSimplex 2 L = [u0, u1, u2] := (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2
@@ -123,7 +123,7 @@ theorem SLTSTLO1 (V : Set V3) (ul : List V3) (p : V3) (hs : saturated V)
     rw [(MCELL_EXPLICIT 4 V L).2.2.2.2 le_rfl, mcell4, ite_eq_left hH]
     refine convexHull_min ?_ (convex_convexHull ℝ _) hRog2
     rintro z (rfl | rfl | rfl | rfl)
-    · exact subset_convexHull ℝ _ (by simp [L, setOfList])
+    · exact subset_convexHull ℝ _ (by simp [L])
     · exact OMEGA_LIST_N_IN_CONVEX_HULL V L 3 1 hp hb (by omega) hH
     · exact OMEGA_LIST_N_IN_CONVEX_HULL V L 3 2 hp hb (by omega) hH
     · exact OMEGA_LIST_N_IN_CONVEX_HULL V L 3 3 hp hb (by omega) hH
@@ -173,7 +173,7 @@ theorem SLTSTLO1 (V : Set V3) (ul : List V3) (p : V3) (hs : saturated V)
             rw [← hsEq]
             have hbar2 : barV V 2 [u0, u1, u2] :=
               hTR2 ▸ TRUNCATE_SIMPLEX_BARV V 2 3 L hb (by omega)
-            have hw2 : omegaListN V L 2 ∈ convexHull ℝ (setOfList [u0, u1, u2]) := by
+            have hw2 : omegaListN V L 2 ∈ convexHull ℝ ([u0, u1, u2].toFinset : Set V3) := by
               rw [OMEGA_LIST_TRUNCATE_2 V u0 u1 u2 u3]
               exact XNHPWAB2 V [u0, u1, u2] 2 hp hbar2 (hTR2 ▸ hLT2)
             have hEqSet : ({u0, u1, omegaListN V L 2, omegaListN V L 3} : Set V3) =
@@ -183,9 +183,9 @@ theorem SLTSTLO1 (V : Set V3) (ul : List V3) (p : V3) (hs : saturated V)
             · refine convexHull_min ?_ (convex_convexHull ℝ _) hR3
               rintro z (rfl | rfl | rfl | rfl)
               · exact convexHull_mono Set.subset_union_left hw2
-              · exact subset_convexHull ℝ _ (by simp [setOfList])
-              · exact subset_convexHull ℝ _ (by simp [setOfList])
-              · exact subset_convexHull ℝ _ (by simp [setOfList])
+              · exact subset_convexHull ℝ _ (by simp)
+              · exact subset_convexHull ℝ _ (by simp)
+              · exact subset_convexHull ℝ _ (by simp)
             · exfalso; apply hpaff
               have hEq2 : ({s, omegaListN V L 3, u0, u1} : Set V3) =
                   {u0, u1, mxi V L, omegaListN V L 3} := by rw [← hsEq]; ext z; simp; tauto
@@ -421,13 +421,13 @@ theorem p13_disjoint_mcell1_mcell2 (V : Set V3) (ul : List V3) (p : V3)
   · exact h1
 
 theorem p13_hl_pair (u v : V3) : hl [u, v] = dist u v / 2 := by
-  have hset : setOfList [u, v] = ({u, v} : Set V3) := by ext x; simp [setOfList]
+  have hset : ([u, v].toFinset : Set V3) = ({u, v} : Set V3) := by simp
   have hcc := CIRCUMCENTER_2 u v
   have hexi : ∃ c : ℝ, ∀ w ∈ ({u, v} : Set V3), c = dist (circumcenter ({u, v} : Set V3)) w :=
     ⟨dist (midpoint ℝ u v) u, fun w hw => by rcases hw with rfl | rfl <;> simp [hcc]⟩
   have key : radV ({u, v} : Set V3) = dist (circumcenter ({u, v} : Set V3)) u :=
     Classical.epsilon_spec hexi u (by simp)
-  change radV (setOfList [u, v]) = dist u v / 2
+  change radV ([u, v].toFinset : Set V3) = dist u v / 2
   rw [hset, key, hcc]; simp; ring
 
 /-- Off `Z`, `mcell0` and `mcell2` are disjoint. -/
@@ -443,9 +443,9 @@ theorem p13_disjoint_mcell0_mcell2 (V : Set V3) (ul : List V3) (p : V3)
   · have hfar : Real.sqrt 2 ≤ dist p u0 := not_lt.mp (Metric.mem_ball.not.mp h0.2)
     have hVsub := BARV_SUBSET V 3 L hb
     have hle : dist p u0 ≤ dist p u1 :=
-      ((GLTVHUM_concl V u0 p ⟨hp, hs⟩ (hVsub (by simp [L, setOfList]))).mpr
+      ((GLTVHUM_concl V u0 p ⟨hp, hs⟩ (hVsub (by simp [L]))).mpr
         ⟨L, hb, hpZ.1, (TRUNCATE_SIMPLEX_EXPLICIT_0 u0 u1 u2 u3).2.2.2⟩)
-        u1 (hVsub (by simp [L, setOfList]))
+        u1 (hVsub (by simp [L]))
     set a := hl (truncateSimplex 1 L) / Real.sqrt 2
     set e := dist u0 u1
     have hc1 : dist p u0 * e * a ≤ inner ℝ (p - u0) (u1 - u0) := by

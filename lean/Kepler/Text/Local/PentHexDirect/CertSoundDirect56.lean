@@ -27,8 +27,6 @@ open Kepler.Nli.Engines.OxCompact.Partial2 (partial1 partial2 coord)
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
-set_option maxRecDepth 20000
-set_option maxHeartbeats 200000
 
 /-! ## 1. `SI` Algebraic Identities & `phMulAff0/1/2` Equivalence -/
 
@@ -1463,12 +1461,12 @@ private theorem ph_lin3Dd3_encl {cur : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 cur
         lin3Dd3 d3_0 s3_0 s3_1 := by funext x; unfold lin3Dd3; ring
     simp only [ite_self] at h
     rw [hfun] at h; exact h
-  cases s3_0S <;> cases s3_1S
-  · have hz0 : s3_0 = 0 := by simpa [V2Sound.siMem] using hs3_0
-    have hz1 : s3_1 = 0 := by simpa [V2Sound.siMem] using hs3_1
-    have hfun : lin3Dd3 d3_0 s3_0 s3_1 = fun _ => d3_0 := by funext x; unfold lin3Dd3; rw [hz0, hz1]; ring
-    rw [hfun]; exact V2Sound.sActiveEncl_const d3_0 hd3_0
-  all_goals exact hlin
+  cases s3_0S <;> cases s3_1S <;> first
+    | (have hz0 : s3_0 = 0 := by simpa [V2Sound.siMem] using hs3_0
+       have hz1 : s3_1 = 0 := by simpa [V2Sound.siMem] using hs3_1
+       have hfun : lin3Dd3 d3_0 s3_0 s3_1 = fun _ => d3_0 := by funext x; unfold lin3Dd3; rw [hz0, hz1]; ring
+       rw [hfun]; exact V2Sound.sActiveEncl_const d3_0 hd3_0)
+    | exact hlin
 
 private theorem ph_lin3Dd4_encl {cur : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 cur) cur)
     (d4_0 s4 : ℝ) {d4_0S s4S : SI}
@@ -1490,11 +1488,11 @@ private theorem ph_lin3Dd4_encl {cur : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 cur
         lin3Dd4 d4_0 s4 := by funext x; unfold lin3Dd4; ring
     simp only [ite_self] at h
     rw [hfun] at h; exact h
-  cases s4S
-  · have hz : s4 = 0 := by simpa [V2Sound.siMem] using hs4
-    have hfun : lin3Dd4 d4_0 s4 = fun _ => d4_0 := by funext x; unfold lin3Dd4; rw [hz]; ring
-    rw [hfun]; exact V2Sound.sActiveEncl_const d4_0 hd4_0
-  all_goals exact hlin
+  cases s4S <;> first
+    | (have hz : s4 = 0 := by simpa [V2Sound.siMem] using hs4
+       have hfun : lin3Dd4 d4_0 s4 = fun _ => d4_0 := by funext x; unfold lin3Dd4; rw [hz]; ring
+       rw [hfun]; exact V2Sound.sActiveEncl_const d4_0 hd4_0)
+    | exact hlin
 
 private theorem ph_lin3Dd5_encl {cur : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 cur) cur)
     (d5_0 s5 : ℝ) {d5_0S s5S : SI}
@@ -1516,11 +1514,11 @@ private theorem ph_lin3Dd5_encl {cur : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 cur
         lin3Dd5 d5_0 s5 := by funext x; unfold lin3Dd5; ring
     simp only [ite_self] at h
     rw [hfun] at h; exact h
-  cases s5S
-  · have hz : s5 = 0 := by simpa [V2Sound.siMem] using hs5
-    have hfun : lin3Dd5 d5_0 s5 = fun _ => d5_0 := by funext x; unfold lin3Dd5; rw [hz]; ring
-    rw [hfun]; exact V2Sound.sActiveEncl_const d5_0 hd5_0
-  all_goals exact hlin
+  cases s5S <;> first
+    | (have hz : s5 = 0 := by simpa [V2Sound.siMem] using hs5
+       have hfun : lin3Dd5 d5_0 s5 = fun _ => d5_0 := by funext x; unfold lin3Dd5; rw [hz]; ring
+       rw [hfun]; exact V2Sound.sActiveEncl_const d5_0 hd5_0)
+    | exact hlin
 
 /-- Family 3: Direct 3D `evalPhLin3DDirect56` spec (ONLY needs `0 < x 0, x 1, x 2`!). -/
 theorem lin3DDirect_spec_ph
@@ -1637,8 +1635,9 @@ theorem lin3DDirect_spec_ph
             have hrho1 : rho (y 1) = 1 + (y 1 - 2) * ((25 / 13 : ℝ) * const1) := by rw [rho_eq]; ring
             have hrho2 : rho (y 2) = 1 + (y 2 - 2) * ((25 / 13 : ℝ) * const1) := by rw [rho_eq]; ring
             unfold lin3DDirectTaumTarget; dsimp only
-            rw [ite_cond_eq_true _ _ (eq_true hDy), hD0_id, hD1_id, hD2_id, htau, hrho0, hrho1, hrho2]
-            ring
+            split_ifs with hcond
+            · rw [hD0_id, hD1_id, hD2_id, htau, hrho0, hrho1, hrho2]; ring
+            · exact absurd hDy hcond
   | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => cases hev
 
 /-- Convenience `evPhEarLin3` spec (ONLY needs `0 < x 0, x 1, x 2`!). -/

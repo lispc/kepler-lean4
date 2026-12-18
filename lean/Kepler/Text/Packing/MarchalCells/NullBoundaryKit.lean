@@ -97,52 +97,8 @@ private theorem p13t_aff_coords_unique {a b c d p : V3}
   obtain ⟨h1, h2, h4, h3⟩ := p13t_aff_eq_zero hli (by linarith) h0
   exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
-private theorem p13t_affDim_insert (S : Set V3) (y : V3) (hne : S.Nonempty)
-    (hy : y ∉ (affineSpan ℝ S : Set V3)) :
-    affDim (insert y S) = affDim S + 1 := by
-  obtain ⟨y0, hy0⟩ := hne
-  set D := vectorSpan ℝ S
-  have mD : ∀ a ∈ S, ∀ b ∈ S, a - b ∈ D := fun a ha b hb =>
-    Submodule.subset_span (Set.mem_vsub.mpr ⟨a, ha, b, hb, rfl⟩)
-  have hvec : vectorSpan ℝ (insert y S) = D ⊔ Submodule.span ℝ {y - y0} := by
-    refine le_antisymm ?_ (sup_le (vectorSpan_mono (k := ℝ) (Set.subset_insert y S))
-      ((Submodule.span_singleton_le_iff_mem _ _).mpr
-        (Submodule.subset_span (Set.mem_vsub.mpr ⟨y, Set.mem_insert _ _, y0, Set.mem_insert_of_mem _ hy0, rfl⟩))))
-    rw [vectorSpan_def, Submodule.span_le]
-    rintro _ ⟨x, hx, x', hx', rfl⟩
-    change x - x' ∈ D ⊔ Submodule.span ℝ {y - y0}
-    rcases Set.mem_insert_iff.mp hx with hxe | hx <;> rcases Set.mem_insert_iff.mp hx' with hxe' | hx'
-    · rw [hxe, hxe', sub_self]; exact Submodule.zero_mem _
-    · rw [hxe, show y - x' = (y - y0) - (x' - y0) by abel]
-      exact Submodule.sub_mem _ (Submodule.mem_sup_right (Submodule.subset_span rfl))
-        (Submodule.mem_sup_left (mD x' hx' y0 hy0))
-    · rw [hxe', show x - y = (x - y0) - (y - y0) by abel]
-      exact Submodule.sub_mem _ (Submodule.mem_sup_left (mD x hx y0 hy0))
-        (Submodule.mem_sup_right (Submodule.subset_span rfl))
-    · exact Submodule.mem_sup_left (mD x hx x' hx')
-  have hvD : y - y0 ∉ D := fun h => hy <| by
-    have hm := AffineSubspace.vadd_mem_of_mem_direction
-      (by rw [direction_affineSpan]; exact h) (subset_affineSpan ℝ S hy0)
-    rwa [vadd_eq_add, sub_add_cancel] at hm
-  have hinf : D ⊓ Submodule.span ℝ {y - y0} = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro w ⟨hwD, hwS⟩
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.mp hwS
-    by_cases hs : s = 0
-    · simp [hs]
-    · exact absurd (by simpa [smul_smul, inv_mul_cancel₀ hs] using Submodule.smul_mem D s⁻¹ hwD) hvD
-  have hvyne : y - y0 ≠ 0 := fun h0 => hvD (h0 ▸ Submodule.zero_mem D)
-  have hfr : Module.finrank ℝ (vectorSpan ℝ (insert y S)) = Module.finrank ℝ (vectorSpan ℝ S) + 1 := by
-    have h2 := Submodule.finrank_sup_add_finrank_inf_eq D (Submodule.span ℝ {y - y0})
-    rw [hinf, finrank_bot, finrank_span_singleton hvyne, ← hvec] at h2
-    omega
-  have hneS : S ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨y0, hy0⟩
-  have hneI : insert y S ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨y0, Set.mem_insert_of_mem _ hy0⟩
-  simp only [affDim, hneI, hneS, ↓reduceIte, hfr]
-  omega
-
 theorem p13t_voronoiList_mono {V : Set V3} {vl ul : List V3}
-    (h : setOfList vl ⊆ setOfList ul) : voronoiList V ul ⊆ voronoiList V vl :=
+    (h : (vl.toFinset : Set V3) ⊆ (ul.toFinset : Set V3)) : voronoiList V ul ⊆ voronoiList V vl :=
   fun _ hx _ ⟨v, hv, hs⟩ => hx _ ⟨v, h hv, hs⟩
 
 theorem p13t_barV2_ne (V : Set V3) (a b c : V3) (hb : barV V 2 [a, b, c]) :
@@ -151,18 +107,18 @@ theorem p13t_barV2_ne (V : Set V3) (a b c : V3) (hb : barV V 2 [a, b, c]) :
   have h2 : affDim (voronoiList V [a, b]) + 2 = 4 := (hb.2 [a, b] ⟨⟨[c], rfl⟩, by simp⟩).2.2
   have h1 : affDim (voronoiList V [a]) + 1 = 4 := (hb.2 [a] ⟨⟨[b, c], rfl⟩, by simp⟩).2.2
   refine ⟨fun he => ?_, fun he => ?_, fun he => ?_⟩ <;> subst he
-  · have : voronoiList V [a, a] = voronoiList V [a] := congrArg (voronoiSet V) (by ext x; simp [setOfList])
+  · have : voronoiList V [a, a] = voronoiList V [a] := congrArg (voronoiSet V) (by ext x; simp)
     rw [this] at h2; omega
   · have : voronoiList V [a, b, a] = voronoiList V [a, b] :=
-      congrArg (voronoiSet V) (by ext x; simp [setOfList]; tauto)
+      congrArg (voronoiSet V) (by ext x; simp; tauto)
     rw [this] at h3; omega
   · have : voronoiList V [a, b, b] = voronoiList V [a, b] :=
-      congrArg (voronoiSet V) (by ext x; simp [setOfList])
+      congrArg (voronoiSet V) (by ext x; simp)
     rw [this] at h3; omega
 
 theorem p13t_omega2_cc (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
     (hbar2 : barV V 2 [u0, u1, u2]) (h2lt : hl [u0, u1, u2] < Real.sqrt 2) :
-    omegaListN V [u0, u1, u2, u3] 2 = circumcenter (setOfList [u0, u1, u2]) := by
+    omegaListN V [u0, u1, u2, u3] 2 = circumcenter (([u0, u1, u2].toFinset : Set V3)) := by
   rw [OMEGA_LIST_TRUNCATE_2 V u0 u1 u2 u3]
   exact XNHPWAB1 V [u0, u1, u2] 2 hp hbar2 h2lt
 
@@ -174,10 +130,10 @@ theorem p13t_omega2_dist (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
 
 private theorem p13t_omega3_cc_dist (V : Set V3) (u0 u1 u2 u3 : V3)
     (hs : saturated V) (hp : Packing V) (hb : barV V 3 [u0, u1, u2, u3]) :
-    omegaListN V [u0, u1, u2, u3] 3 = circumcenter (setOfList [u0, u1, u2, u3]) ∧
+    omegaListN V [u0, u1, u2, u3] 3 = circumcenter (([u0, u1, u2, u3].toFinset : Set V3)) ∧
       dist u0 (omegaListN V [u0, u1, u2, u3] 3) = hl [u0, u1, u2, u3] := by
   obtain ⟨a, hsing, hacc, -⟩ := VORONOI_LIST_3_SINGLETON_EXPLICIT V [u0, u1, u2, u3] hp hs hb
-  have hcc : omegaListN V [u0, u1, u2, u3] 3 = circumcenter (setOfList [u0, u1, u2, u3]) := by
+  have hcc : omegaListN V [u0, u1, u2, u3] 3 = circumcenter (([u0, u1, u2, u3].toFinset : Set V3)) := by
     show closestPoint (voronoiList V (truncateSimplex 3 [u0, u1, u2, u3]))
       (omegaListN V [u0, u1, u2, u3] 2) = _
     rw [TRUNCATE_SIMPLEX_REFL 3 _ hb.1, hsing, CLOSEST_POINT_SING, hacc]
@@ -189,9 +145,9 @@ theorem p13t_notMem_aff_of_vor (V : Set V3) (u0 u1 u2 : V3) (x : V3)
     (hxfar : hl [u0, u1, u2] < dist u0 x) :
     x ∉ (affineSpan ℝ ({u0, u1, u2} : Set V3) : Set V3) := by
   intro hmem
-  have hset : ({u0, u1, u2} : Set V3) = setOfList [u0, u1, u2] := by ext y; simp [setOfList]
+  have hset : ({u0, u1, u2} : Set V3) = ([u0, u1, u2].toFinset : Set V3) := by ext y; simp
   have hperp := MHFTTZN4 V [u0, u1, u2] 2 x x hp hbar2 (subset_affineSpan ℝ _ hxvor) (hset ▸ hmem)
-  have hxcc : x = circumcenter (setOfList [u0, u1, u2]) :=
+  have hxcc : x = circumcenter (([u0, u1, u2].toFinset : Set V3)) :=
     sub_eq_zero.mp (inner_self_eq_zero.mp (by rw [inner_eq_dot]; exact hperp))
   have hd : dist u0 x = hl [u0, u1, u2] := by
     rw [hxcc, dist_comm]; exact (HL_EQ_DIST0 V 2 [u0, u1, u2] hp hbar2).symm
@@ -209,7 +165,7 @@ theorem p13t_li_triple (u0 u1 u2 s : V3)
     exact (Finset.card_le_card (fun x hx => by simp_all)).trans (List.toFinset_card_le [u0, u1, u2, s])
   have hd4 : affDim ({u0, u1, u2, s} : Set V3) = 3 := by
     rw [show ({u0, u1, u2, s} : Set V3) = insert s {u0, u1, u2} by ext x; simp; tauto,
-      p13t_affDim_insert _ _ ⟨u0, by simp⟩ hsnot, hdim3]; norm_num
+      affDim_insert_of_notMem ⟨u0, by simp⟩ hsnot, hdim3]; norm_num
   have hliSet := AFFINE_INDEPENDENT_IMP_INDEPENDENT ({u0, u1, u2, s} : Set V3)
     (p6_affdep_of_dim _ (by simp) (by omega)) u2 (by simp)
   let e : Fin 3 ↪ {y // y ∈ ({u0, u1, u2, s} : Set V3) \ {u2}} :=
@@ -325,14 +281,14 @@ theorem p13t_omega_coords_unique {u0 u1 u2 s1 s2 s3 p : V3}
 theorem p13t_circ2_notMem_aff_pair (V : Set V3) (u0 u1 u2 : V3)
     (hp : Packing V) (hbar2 : barV V 2 [u0, u1, u2])
     (hlt : hl [u0, u1, u2] < Real.sqrt 2) (hu01 : u0 ≠ u1) :
-    circumcenter (setOfList [u0, u1, u2]) ∉
+    circumcenter (([u0, u1, u2].toFinset : Set V3)) ∉
       (affineSpan ℝ ({u0, u1} : Set V3) : Set V3) := by
   intro hmem
   obtain ⟨c, hc⟩ := (mem_affineSpan_pair_iff_exists_lineMap_eq (p₁ := u0) (p₂ := u1)).mp hmem
-  set cc := circumcenter (setOfList [u0, u1, u2])
+  set cc := circumcenter (([u0, u1, u2].toFinset : Set V3))
   have hc' : cc = (1 - c) • u0 + c • u1 := by rw [← hc, AffineMap.lineMap_apply_module]
-  have hd0 := HL_PROPERTIES V [u0, u1, u2] 2 hp hbar2 u0 (by simp [setOfList])
-  have hd1 := HL_PROPERTIES V [u0, u1, u2] 2 hp hbar2 u1 (by simp [setOfList])
+  have hd0 := HL_PROPERTIES V [u0, u1, u2] 2 hp hbar2 u0 (by simp)
+  have hd1 := HL_PROPERTIES V [u0, u1, u2] 2 hp hbar2 u1 (by simp)
   have e0 : dist cc u0 = |c| * dist u1 u0 := by
     rw [hc', dist_eq_norm, dist_eq_norm,
       show (1 - c) • u0 + c • u1 - u0 = c • (u1 - u0) by simp [sub_smul, smul_sub]; abel,
@@ -368,12 +324,12 @@ theorem p13t_mcell2_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   obtain ⟨s, hseg, hdist, hsm⟩ :=
     MXI_EXPLICIT_OLD V [u0, u1, u2, u3] u0 u1 u2 u3 hs hp hb rfl hcond3.1 hcond3.2
   have h3h : p ∈ convexHull ℝ ({u0, u1, u2, s} : Set V3) := by
-    have hset : setOfList (truncateSimplex 2 [u0, u1, u2, u3]) ∪ {mxi V [u0, u1, u2, u3]}
-        = ({u0, u1, u2, s} : Set V3) := by rw [hTR2, ← hsm]; ext x; simp [setOfList]; tauto
+    have hset : ((truncateSimplex 2 [u0, u1, u2, u3]).toFinset : Set V3) ∪ {mxi V [u0, u1, u2, u3]}
+        = ({u0, u1, u2, s} : Set V3) := by rw [hTR2, ← hsm]; ext x; simp; tauto
     rwa [hset] at h3
   have hs2dist := p13t_omega2_dist V u0 u1 u2 u3 hp hbar2 h2lt
   have hs2hull : omegaListN V [u0, u1, u2, u3] 2 ∈ convexHull ℝ ({u0, u1, u2, u2} : Set V3) := by
-    rw [show ({u0, u1, u2, u2} : Set V3) = setOfList [u0, u1, u2] by ext x; simp [setOfList],
+    rw [show ({u0, u1, u2, u2} : Set V3) = ([u0, u1, u2].toFinset : Set V3) by ext x; simp,
       OMEGA_LIST_TRUNCATE_2 V u0 u1 u2 u3]
     exact XNHPWAB2 V [u0, u1, u2] 2 hp hbar2 h2lt
   rw [CONVEX_HULL_4] at hs2hull h3h
@@ -386,7 +342,7 @@ theorem p13t_mcell2_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   have hs3vor : omegaListN V [u0, u1, u2, u3] 3 ∈ voronoiList V [u0, u1, u2] := by
     have h := OMEGA_LIST_N_IN_VORONOI_LIST V [u0, u1, u2, u3] 3 3 hb le_rfl
     rw [TRUNCATE_SIMPLEX_REFL 3 _ hb.1] at h
-    exact p13t_voronoiList_mono (fun x hx => by simp [setOfList] at hx ⊢; tauto) h
+    exact p13t_voronoiList_mono (fun x hx => by simp at hx ⊢; tauto) h
   obtain ⟨α, β, hα, hβ, hαβpos, hsdiv⟩ := mem_segment_iff_div.mp hseg
   set A : ℝ := α / (α + β)
   set B : ℝ := β / (α + β)
@@ -434,7 +390,7 @@ theorem p13t_mcell2_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
     linear_combination htsum + t4 * hsum3 + t4 * r * hmsum
   obtain ⟨hu01, hu02, hu12⟩ := p13t_barV2_ne V u0 u1 u2 hbar2
   have hli := p13t_li_triple u0 u1 u2 s
-    (by rw [show ({u0, u1, u2} : Set V3) = setOfList [u0, u1, u2] by ext x; simp [setOfList]]
+    (by rw [show ({u0, u1, u2} : Set V3) = ([u0, u1, u2].toFinset : Set V3) by ext x; simp]
         exact MHFTTZN1 V [u0, u1, u2] 2 hp hbar2)
     hsnot hu02 hu12
     (fun h => hsnot (h ▸ subset_affineSpan ℝ _ (by simp))) hu01
@@ -480,8 +436,8 @@ theorem p13t_mcell0_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   have hseg : s ∈ segment ℝ s2 s3 := by rw [← hsm']; exact hseg0
   have hdist : dist u0 s = Real.sqrt 2 := by rw [← hsm']; exact hdist0
   have h3h : p ∈ convexHull ℝ ({u0, u1, u2, s} : Set V3) := by
-    have hset : setOfList (truncateSimplex 2 [u0, u1, u2, u3]) ∪ {s} = ({u0, u1, u2, s} : Set V3) := by
-      rw [hTR2]; ext x; simp [setOfList]; tauto
+    have hset : ((truncateSimplex 2 [u0, u1, u2, u3]).toFinset : Set V3) ∪ {s} = ({u0, u1, u2, s} : Set V3) := by
+      rw [hTR2]; ext x; simp; tauto
     rwa [hset] at h3
   have hfar : Real.sqrt 2 ≤ dist p u0 := by simpa [Metric.mem_ball, not_lt, hdV] using h0.2
   have hrog4 : p ∈ convexHull ℝ ({u0, s1, s2, s3} : Set V3) := by
@@ -493,17 +449,17 @@ theorem p13t_mcell0_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   have hs1mid : s1 = midpoint ℝ u0 u1 := by
     show omegaListN V [u0, u1, u2, u3] 1 = midpoint ℝ u0 u1
     rw [OMEGA_LIST_TRUNCATE_1 V u0 u1 u2 u3, XNHPWAB1 V [u0, u1] 1 hp hbar1 hhh,
-      show setOfList [u0, u1] = ({u0, u1} : Set V3) by ext x; simp [setOfList], CIRCUMCENTER_2]
-  have hs2cc : s2 = circumcenter (setOfList [u0, u1, u2]) := p13t_omega2_cc V u0 u1 u2 u3 hp hbar2 h2lt
+      show ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) by ext x; simp, CIRCUMCENTER_2]
+  have hs2cc : s2 = circumcenter (([u0, u1, u2].toFinset : Set V3)) := p13t_omega2_cc V u0 u1 u2 u3 hp hbar2 h2lt
   have hs2dist : dist u0 s2 = hl [u0, u1, u2] := p13t_omega2_dist V u0 u1 u2 u3 hp hbar2 h2lt
-  have hset2 : ({u0, u1, u2} : Set V3) = setOfList [u0, u1, u2] := by ext x; simp [setOfList]
+  have hset2 : ({u0, u1, u2} : Set V3) = ([u0, u1, u2].toFinset : Set V3) := by ext x; simp
   have hs2P : s2 ∈ (affineSpan ℝ ({u0, u1, u2} : Set V3) : Set V3) :=
     hs2cc ▸ hset2 ▸ BARV_CIRCUMCENTER_EXISTS V [u0, u1, u2] 2 hp hbar2
   have hs1P : s1 ∈ (affineSpan ℝ ({u0, u1, u2} : Set V3) : Set V3) :=
     affineSpan_mono ℝ (by intro z hz; simp at hz ⊢; tauto : ({u0, u1} : Set V3) ⊆ {u0, u1, u2})
       (convexHull_subset_affineSpan _ (hs1mid ▸ Convex.midpoint_mem (convex_convexHull ℝ _)
         (subset_convexHull ℝ _ (by simp)) (subset_convexHull ℝ _ (by simp))))
-  obtain ⟨hs3cc, hd03⟩ : s3 = circumcenter (setOfList [u0, u1, u2, u3]) ∧
+  obtain ⟨hs3cc, hd03⟩ : s3 = circumcenter (([u0, u1, u2, u3].toFinset : Set V3)) ∧
       dist u0 s3 = hl [u0, u1, u2, u3] := p13t_omega3_cc_dist V u0 u1 u2 u3 hs hp hb
   obtain ⟨n, hn, horth⟩ := BARV_CIRCUMCENTER_PROJECTION V [u0, u1, u2, u3] 3 2 hp hb (by omega)
   have hs3n : s3 = s2 + n := by rw [hs3cc, hn, hTR2, ← hs2cc]
@@ -548,12 +504,12 @@ theorem p13t_mcell0_mcell3_subset_Z (V : Set V3) (ul : List V3) (p : V3)
   -- Orthogonal decomposition of `p - u0` along `s1 - s2`, `u0 - s1`, and `n`
   obtain ⟨m, hm, hmorth⟩ := BARV_CIRCUMCENTER_PROJECTION V [u0, u1, u2] 2 1 hp hbar2 (by omega)
   have hs2m : s2 = s1 + m := by
-    rw [hs2cc, hm, hTR1, show setOfList [u0, u1] = ({u0, u1} : Set V3) by ext x; simp [setOfList],
+    rw [hs2cc, hm, hTR1, show ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) by ext x; simp,
       CIRCUMCENTER_2, ← hs1mid]
   have hperp_yz : inner ℝ (s1 - s2) (u0 - s1) = 0 := by
     have hm0 : inner ℝ m (u1 - u0) = 0 := by
       rw [inner_eq_dot, dotProduct_comm]
-      exact hmorth u1 (by rw [hTR1]; simp [setOfList]) u0 (by rw [hTR1]; simp [setOfList])
+      exact hmorth u1 (by rw [hTR1]; simp) u0 (by rw [hTR1]; simp)
     rw [show s1 - s2 = -m by rw [hs2m]; abel,
       show u0 - s1 = (-(1 / 2 : ℝ)) • (u1 - u0) by
         rw [hs1mid, left_sub_midpoint, show (⅟(2 : ℝ)) = (1 / 2 : ℝ) by norm_num,

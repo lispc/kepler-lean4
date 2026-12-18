@@ -294,8 +294,7 @@ private theorem p18_vx_finite (V X : Set V3) : (VX V X).Finite := by
   unfold VX; dsimp only; split_ifs
   · exact Set.finite_empty
   · exact Set.finite_empty
-  · exact Set.Finite.ofFinset (truncateSimplex ((cellParams V X).1 - 1) (cellParams V X).2).toFinset
-      fun _ => by simp [setOfList]
+  · exact Finset.finite_toSet _
 
 private theorem p18_edgex_finite (V X : Set V3) : (edgeX V X).Finite :=
   ((p18_vx_finite V X).prod (p18_vx_finite V X)).image (fun p : V3 × V3 => ({p.1, p.2} : Set V3))
@@ -315,9 +314,7 @@ private theorem p18_vx_card_le4 (V X : Set V3) (hm : X ∈ mcellSet V) :
         ⟨(cellParams V X).2.take ((cellParams V X).1 - 1 + 1),
           List.length_take_of_le (by rw [hbarq.1]; omega),
           ⟨(cellParams V X).2.drop _, (List.take_append_drop _ _).symm⟩⟩).1
-    have hfinL : (setOfList l).Finite := Set.Finite.ofFinset l.toFinset fun _ => by simp [setOfList]
-    rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hfinL,
-      show hfinL.toFinset = l.toFinset by ext x; simp [setOfList]]
+    rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
     exact (List.toFinset_card_le l).trans (by omega)
 
 private theorem p18_card_edgex_le16 (V X : Set V3) (hm : X ∈ mcellSet V) :

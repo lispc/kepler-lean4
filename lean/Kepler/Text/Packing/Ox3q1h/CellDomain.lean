@@ -23,8 +23,8 @@ private theorem p25rpi_mem6 {V : Set V3} {u0 u1 : V3} {f : ℕ → V3} {i : ℕ}
     (hcc4 : ccCell V [u0, u1, f i] = mcell4 V [u0, u1, f i, f (i + 1)])
     (hnull : ¬ nullSet (ccCell V [u0, u1, f i]))
     (hbar4 : barV V 3 [u0, u1, f i, f (i + 1)])
-    {p q : V3} (hp4 : p ∈ setOfList [u0, u1, f i, f (i + 1)])
-    (hq4 : q ∈ setOfList [u0, u1, f i, f (i + 1)]) (hpq : p ≠ q) :
+    {p q : V3} (hp4 : p ∈ ([u0, u1, f i, f (i + 1)].toFinset : Set V3))
+    (hq4 : q ∈ ([u0, u1, f i, f (i + 1)].toFinset : Set V3)) (hpq : p ≠ q) :
     ({p, q} : Set V3) ∈ criticalEdgeX V (ccCell V [u0, u1, f i]) ↔ criticalEdgeY (dist p q) := by
   rw [critical_edgeX_critical_edge_y]
   refine ⟨fun h => h.2, fun hc => ⟨?_, hc⟩⟩
@@ -86,8 +86,8 @@ theorem critical_weight_wtcount6_y (V : Set V3) (u0 u1 w0 : V3) (n : ℕ)
     rintro _ ⟨p, q, rfl, hEd, -, -⟩
     rw [hcc4, BumpP4.MCELL4_EDGE V _ p q hp hs (hcc4 ▸ hnull) hbar4] at hEd
     obtain ⟨hpq, hsub⟩ := hEd
-    have hp4 : p = u0 ∨ p = u1 ∨ p = f i ∨ p = f (i + 1) := by simpa [setOfList] using hsub (by simp)
-    have hq4 : q = u0 ∨ q = u1 ∨ q = f i ∨ q = f (i + 1) := by simpa [setOfList] using hsub (by simp)
+    have hp4 : p = u0 ∨ p = u1 ∨ p = f i ∨ p = f (i + 1) := by simpa using hsub (by simp)
+    have hq4 : q = u0 ∨ q = u1 ∨ q = f i ∨ q = f (i + 1) := by simpa using hsub (by simp)
     rcases hp4 with rfl | rfl | rfl | rfl <;> rcases hq4 with rfl | rfl | rfl | rfl <;>
       first | (simp [E6, Set.pair_eq_pair_iff]; done) | exact absurd rfl hpq
   have heq : criticalEdgeX V (ccCell V [u0, u1, f i]) =
@@ -96,12 +96,12 @@ theorem critical_weight_wtcount6_y (V : Set V3) (u0 u1 w0 : V3) (n : ℕ)
   rw [heq]
   exact congrArg (fun x : ℕ => (1 : ℝ) / (x : ℝ))
     (p25rpi_wtcount6_core _ u0 u1 f i ((Set.toFinite E6).subset hsub6)
-      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu01)
-      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu02)
-      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu03)
-      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu13)
-      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu14)
-      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu34)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp) (by simp) hu01)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp) (by simp) hu02)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp) (by simp) hu03)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp) (by simp) hu13)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp) (by simp) hu14)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp) (by simp) hu34)
       hu01 hu02 hu03 hu13 hu14 hu34)
 
 theorem c_4_azim_mcell_dih_y (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
@@ -433,14 +433,14 @@ theorem ETA_Y_POS_LE_ALT (u0 u1 u2 : V3) :
 theorem ETA_Y_LEMMA (u0 u1 u2 : V3) (r : ℝ) (hnc : ¬ Collinear3 u0 u1 u2)
     (hr : 0 < r) (hrl : r ≤ hl [u0, u1, u2]) :
     r ^ 2 ≤ eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) ^ 2 := by
-  have hset : setOfList [u0, u1, u2] = {u0, u1, u2} := by ext; simp [setOfList]
+  have hset : ([u0, u1, u2].toFinset : Set V3) = {u0, u1, u2} := by ext; simp
   rw [← RADV_ETAY u0 u1 u2 hnc]
   exact (sq_le_sq₀ hr.le ((RADV_ETAY u0 u1 u2 hnc).symm ▸ ETA_Y_POS_LE_ALT u0 u1 u2)).mpr (hset ▸ hrl)
 
 theorem ETA_Y_LEMMA_ALT (u0 u1 u2 : V3) (r : ℝ) (hnc : ¬ Collinear3 u0 u1 u2)
     (hrl : hl [u0, u1, u2] ≤ r) :
     eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) ^ 2 ≤ r ^ 2 := by
-  have hset : setOfList [u0, u1, u2] = {u0, u1, u2} := by ext; simp [setOfList]
+  have hset : ([u0, u1, u2].toFinset : Set V3) = {u0, u1, u2} := by ext; simp
   have hnn : 0 ≤ radV ({u0, u1, u2} : Set V3) := (RADV_ETAY u0 u1 u2 hnc).symm ▸ ETA_Y_POS_LE_ALT u0 u1 u2
   have hrl' : radV ({u0, u1, u2} : Set V3) ≤ r := hset ▸ hrl
   rw [← RADV_ETAY u0 u1 u2 hnc]
@@ -464,8 +464,8 @@ theorem real_model_fhbv2 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
   obtain ⟨-, -, -, -, -, -, -, hcolB, -, -, -, -⟩ :=
     CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
   have hETAge : (1.34 : ℝ) ≤ eta_y (dist u0 u1) (dist u0 (f (i + 1))) (dist u1 (f (i + 1))) := by
-    rw [← RADV_ETAY u0 u1 (f (i + 1)) hcolB, ← show setOfList [u0, u1, f (i + 1)] = {u0, u1, f (i + 1)} by
-      ext; simp [setOfList]]
+    rw [← RADV_ETAY u0 u1 (f (i + 1)) hcolB, ← show ([u0, u1, f (i + 1)].toFinset : Set V3) = {u0, u1, f (i + 1)} by
+      ext; simp]
     exact not_lt.mp heta
   rcases proj_bank_FHBVYXZv2a hnl (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
       (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
@@ -521,8 +521,8 @@ theorem real_model_fhbv2_sym (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ →
     ⟨hd02, hd12⟩ hd03 hd13 hd23 hr]
   obtain ⟨-, -, -, -, -, -, hcolA, -, -, -, -, -⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
   have hETAge : (1.34 : ℝ) ≤ eta_y (dist u0 u1) (dist u0 (f i)) (dist u1 (f i)) := by
-    rw [← RADV_ETAY u0 u1 (f i) hcolA, ← show setOfList [u0, u1, f i] = {u0, u1, f i} by
-      ext; simp [setOfList]]
+    rw [← RADV_ETAY u0 u1 (f i) hcolA, ← show ([u0, u1, f i].toFinset : Set V3) = {u0, u1, f i} by
+      ext; simp]
     exact not_lt.mp heta
   obtain ⟨hlo1, hhi1, hd02lo, -, hd03lo, -, hd23lo, -, hd12lo, -, hd13lo, -, hrad2lt, -⟩ :=
     MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr h4
@@ -703,8 +703,8 @@ theorem pkLeafRankCriticalEdge (V : Set V3) (hp : Packing V) (hs : saturated V)
   have hr : leaf_rank V [u0, u1] w0 n f := ⟨hfimg, hfper, hfmono⟩
   have hleaf : ∀ j, leaf V [u0, u1, f j] := fun j => (LEAF_RANK_S_LEAF V [u0, u1] w0 n f j hr).1
   have hsub := BARV_SUBSET V 2 [u0, u1, f 0] (hleaf 0).1
-  have hmem0 : u0 ∈ V := hsub (by simp [setOfList])
-  have hmem1 : u1 ∈ V := hsub (by simp [setOfList])
+  have hmem0 : u0 ∈ V := hsub (by simp)
+  have hmem1 : u1 ∈ V := hsub (by simp)
   have hneg2 : ∑ i ∈ Finset.Icc 0 (n - 1), gg_mcell V f u0 u1 i < 0 := by
     have hgg : ∑ i ∈ Finset.Icc 0 (n - 1), gg_mcell V f u0 u1 i =
         setSum {X : Set V3 | X ∈ mcellSet V ∧ ({u0, u1} : Set V3) ∈ edgeX V X}

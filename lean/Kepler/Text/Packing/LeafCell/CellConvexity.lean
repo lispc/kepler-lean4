@@ -96,7 +96,7 @@ noncomputable section
 /-- HOL `CELL3_NONDEG` (leaf_cell.hl:1529-1575). -/
 theorem CELL3_NONDEG {V : Set V3} {ul : List V3} (hp : Packing V)
     (hs : saturated V) (hl' : leaf V ul) (h3 : ccKe V ul = 3) :
-    (mxi V (ccUh V ul)) ∉ affineSpan ℝ (setOfList ul) ∧
+    (mxi V (ccUh V ul)) ∉ affineSpan ℝ (ul.toFinset : Set V3) ∧
       0 < chiMsb ul (mxi V (ccUh V ul)) := by
   have hbar := (Classical.choose_spec (cc_uh_exists V ul)) hp hs hl'
   have hQ := Classical.choose_spec (Classical.choose_spec (cc_pe_exists V ul)) hp hs hl'
@@ -104,7 +104,7 @@ theorem CELL3_NONDEG {V : Set V3} {ul : List V3} (hp : Packing V)
   have ho3 : omegaListN V (ccUh V ul) 3 = ccPe1 V ul := by
     have : omegaList V (ccUh V ul) = omegaListN V (ccUh V ul) 3 := by simp [omegaList, hlen4]
     exact this ▸ hbar.2.2
-  have ho2 : omegaListN V (ccUh V ul) 2 = circumcenter (setOfList ul) := by
+  have ho2 : omegaListN V (ccUh V ul) 2 = circumcenter (ul.toFinset : Set V3) := by
     have hstab : omegaListN V (ccUh V ul) 2 = omegaListN V (truncateSimplex 2 (ccUh V ul)) 2 :=
       OMEGA_LIST_N_LEMMA V (ccUh V ul) 2 0 (by omega)
     have hstab2 : omegaListN V ul 2 = omegaList V ul := by simp [omegaList, hl'.1.1]
@@ -115,9 +115,9 @@ theorem CELL3_NONDEG {V : Set V3} {ul : List V3} (hp : Packing V)
     rw [hmxi, CHI_MSB_ADDITIVE ul _ _ (1 - t) t (by ring), ho2, ho3,
       JDHAWAY_1 hp hs hl', mul_zero, zero_add]
   have htpos : 0 < t := lt_of_le_of_ne ht0 fun htz => by
-    have hmx0 : mxi V (ccUh V ul) = circumcenter (setOfList ul) := by
+    have hmx0 : mxi V (ccUh V ul) = circumcenter (ul.toFinset : Set V3) := by
       simp [hmxi, ← htz, ho2, ho3]
-    have hd : dist (circumcenter (setOfList ul)) (hdV ul) = Real.sqrt 2 := by
+    have hd : dist (circumcenter (ul.toFinset : Set V3)) (hdV ul) = Real.sqrt 2 := by
       rw [dist_comm, ← hmx0, show hdV ul = (ccUh V ul).getD 0 0 from by
         rw [(EL_CC_UH hp hs hl').1]; cases ul <;> rfl]
       exact hdist
@@ -135,8 +135,8 @@ theorem CELL_NN {V : Set V3} {ul : List V3} {p : V3} (hp : Packing V)
   have hul3 := list3_eq ul h3l
   have hchi0 : ∀ i ∈ ({0, 1, 2} : Set ℕ), 0 ≤ chiMsb ul (ul.getD i 0) := by
     intro i hi
-    have hmem : ul.getD i 0 ∈ setOfList ul := by
-      rw [hul3]; rcases hi with rfl | rfl | rfl <;> simp [setOfList]
+    have hmem : ul.getD i 0 ∈ (ul.toFinset : Set V3) := by
+      rw [hul3]; rcases hi with rfl | rfl | rfl <;> simp
     rw [AFFINE_IMP_CHI_MSB_0 ul _ h3l (mem_affineSpan ℝ hmem)]
   refine convexHull_min ?_ (CHI_MSB_CONVEX ul) (h34 ▸ hp')
   intro q hq
@@ -234,8 +234,7 @@ private theorem pa18_vol4_linInd {a b c d : V3}
   have h2' : Module.finrank ℝ (vectorSpan ℝ ({a, b, c, d} : Set V3)) ≤ 2 := by
     rw [pa18_vol4_vectorSpan4]; change ({b - a, c - a, d - a} : Set V3).finrank ℝ ≤ 2; omega
   have haff : affDim ({a, b, c, d} : Set V3) ≤ 2 := by
-    rw [affDim]; split; · norm_num
-    · exact_mod_cast h2'
+    rw [affDim_of_nonempty ⟨a, by simp⟩]; exact_mod_cast h2'
   exact h (AFF_DIM_LE_2_IMP_COPLANAR _ haff)
 
 private theorem pa18_vol4_hull_pos {a b c d : V3}
@@ -341,9 +340,9 @@ theorem MXI_IN_VORONOI_LIST {V : Set V3} {vl : List V3} (hp : Packing V)
 /-- HOL `VORONOI_LIST_EQ` (leaf_cell.hl:1666-1687). -/
 theorem VORONOI_LIST_EQ {V : Set V3} {ul : List V3} {p : V3} {k : ℕ}
     (hp : p ∈ voronoiList V ul) (hb : barV V k ul) :
-    ∃ r : ℝ, ∀ q ∈ setOfList ul, dist p q = r := by
+    ∃ r : ℝ, ∀ q ∈ (ul.toFinset : Set V3), dist p q = r := by
   rw [voronoiList, voronoiSet, Set.mem_sInter] at hp
-  have hle : ∀ v ∈ setOfList ul, ∀ w ∈ V, dist p v ≤ dist p w :=
+  have hle : ∀ v ∈ (ul.toFinset : Set V3), ∀ w ∈ V, dist p v ≤ dist p w :=
     fun v hv => hp _ ⟨v, hv, rfl⟩
   have hhd := HD_IN_SET_OF_LIST ul (by have := hb.1; omega)
   have hsub := BARV_SUBSET V k ul hb
@@ -362,8 +361,8 @@ theorem MCELL3_NONPLANAR {V : Set V3} {vl : List V3} (hp : Packing V)
     ¬Coplanar (mcell3 V vl) := by
   have e0 := BARV3_TRUNC2 hb
   have hb2 := TRUNCATE_SIMPLEX_BARV V 2 3 vl hb (by omega)
-  have hT : setOfList (truncateSimplex 2 vl) =
-      ({vl.getD 0 0, vl.getD 1 0, vl.getD 2 0} : Set V3) := by rw [e0]; ext; simp [setOfList]
+  have hT : ((truncateSimplex 2 vl).toFinset : Set V3) =
+      ({vl.getD 0 0, vl.getD 1 0, vl.getD 2 0} : Set V3) := by rw [e0]; ext; simp
   have hncol : ¬Collinear3 (vl.getD 0 0) (vl.getD 1 0) (vl.getD 2 0) := by
     have := GBEWYFX hp hs ⟨hb2, h2⟩; rwa [e0] at this
   have hmxi := MXI_IN_VORONOI_LIST hp hs hb h1 h2
@@ -376,17 +375,17 @@ theorem MCELL3_NONPLANAR {V : Set V3} {vl : List V3} (hp : Packing V)
       (pa18_ncol3_affDep hncol) (mxi V vl) hmem
       ⟨Real.sqrt 2, fun w hw => by rw [hr w (hT.symm ▸ hw), ← hr0, hd0]⟩
     have hhlbad : hl (truncateSimplex 2 vl) = Real.sqrt 2 := by
-      change radV (setOfList (truncateSimplex 2 vl)) = Real.sqrt 2
+      change radV ((truncateSimplex 2 vl).toFinset : Set V3) = Real.sqrt 2
       rw [hT, NOT_COL_IMP_RADV _ _ _ hncol (vl.getD 0 0) (by simp), ← hcirc, hd0]
     linarith
   rintro ⟨u, v, w, hcsub⟩
-  have hm3 : mcell3 V vl = convexHull ℝ (setOfList (truncateSimplex 2 vl) ∪ {mxi V vl}) := by
+  have hm3 : mcell3 V vl = convexHull ℝ (((truncateSimplex 2 vl).toFinset : Set V3) ∪ {mxi V vl}) := by
     simp [mcell3, h1, h2]
   have hdimU : affDim (insert (mxi V vl) ({vl.getD 0 0, vl.getD 1 0, vl.getD 2 0} : Set V3)) ≤ 2 :=
     COPLANAR_IMP_AFF_DIM ⟨u, v, w, fun q hq => hcsub <| by
       rw [hm3]; exact subset_convexHull ℝ _ (by
         rw [hT]; simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff] at hq ⊢; tauto)⟩
-  rw [pa18_affDim_insert _ _ ⟨vl.getD 0 0, by simp⟩ hnotin,
+  rw [affDim_insert_of_notMem ⟨vl.getD 0 0, by simp⟩ hnotin,
     NOT_COLLINEAR_AFF_DIM2 _ _ _ hncol] at hdimU
   norm_num at hdimU
 
@@ -571,7 +570,7 @@ theorem CHI_MSB_POS2 (a b c d p : V3) (hd : a ≠ b ∧ b ≠ c)
       have hE : hfin.toFinset = {c, b} := by ext w; simp
       rw [hE, Finset.sum_pair hd.1] at hdsum hdsum1
       refine AFFINE_IMP_CHI_MSB_0 [c, b, p] d (by norm_num) ?_
-      have hset : setOfList [c, b, p] = ({c, b, p} : Set V3) := by ext; simp [setOfList]
+      have hset : ([c, b, p].toFinset : Set V3) = ({c, b, p} : Set V3) := by ext; simp
       rw [hset]
       have hsub : affineSpan ℝ ({c, b} : Set V3) ≤ affineSpan ℝ ({c, b, p} : Set V3) :=
         affineSpan_mono ℝ (by intro x hx; rcases hx with rfl | rfl <;> simp)

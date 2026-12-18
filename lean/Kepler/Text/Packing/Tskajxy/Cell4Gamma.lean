@@ -73,17 +73,13 @@ private theorem p20k_mcell_ge4 {i : ℕ} {V : Set V3} {ul : List V3} (hi : 4 ≤
   (MCELL_EXPLICIT i V ul).2.2.2.2 hi
 
 private theorem p20k_mcell4_hull {V : Set V3} {ul : List V3} (hne : mcell 4 V ul ≠ ∅) :
-    mcell 4 V ul = convexHull ℝ (setOfList ul) := by
+    mcell 4 V ul = convexHull ℝ (ul.toFinset : Set V3) := by
   have hexp : mcell 4 V ul =
-      if hl ul < Real.sqrt 2 then convexHull ℝ (setOfList ul) else (∅ : Set V3) := rfl
+      if hl ul < Real.sqrt 2 then convexHull ℝ (ul.toFinset : Set V3) else (∅ : Set V3) := rfl
   rw [hexp] at hne ⊢
   split_ifs at hne ⊢
   · rfl
   · exact absurd rfl hne
-
-private theorem p20k_setOfList_four (a b c d : V3) :
-    setOfList [a, b, c, d] = ({a, b, c, d} : Set V3) := by
-  ext z; simp [setOfList]
 
 theorem p20k_barV_distinct {V : Set V3} {x0 x1 x2 x3 : V3}
     (hb : barV V 3 [x0, x1, x2, x3]) :
@@ -93,20 +89,21 @@ theorem p20k_barV_distinct {V : Set V3} {x0 x1 x2 x3 : V3}
   have h2 : affDim (voronoiList V [x0, x1, x2]) + 3 = 4 := (hb.2 [x0, x1, x2] ⟨⟨[x3], rfl⟩, by simp⟩).2.2
   have h3 : affDim (voronoiList V [x0, x1, x2, x3]) + 4 = 4 := (hb.2 _ ⟨⟨[], rfl⟩, by simp⟩).2.2
   have contra : ∀ {ul vm : List V3} {m : ℤ}, affDim (voronoiList V ul) + (m + 1) = 4 →
-      affDim (voronoiList V vm) + m = 4 → setOfList ul = setOfList vm → False := fun {ul vm _} hu hv hs => by
+      affDim (voronoiList V vm) + m = 4 →
+      (ul.toFinset : Set V3) = (vm.toFinset : Set V3) → False := fun {ul vm _} hu hv hs => by
     have : voronoiList V ul = voronoiList V vm := congrArg (voronoiSet V) hs
     rw [this] at hu; omega
-  refine ⟨fun h => contra h1 h0 (by subst h; ext z; simp [setOfList]),
-    fun h => contra h2 h1 (by subst h; ext z; simp [setOfList]; tauto),
-    fun h => contra h3 h2 (by subst h; ext z; simp [setOfList]; tauto),
-    fun h => contra h2 h1 (by subst h; ext z; simp [setOfList]),
-    fun h => contra h3 h2 (by subst h; ext z; simp [setOfList]; tauto),
-    fun h => contra h3 h2 (by subst h; ext z; simp [setOfList])⟩
+  refine ⟨fun h => contra h1 h0 (by subst h; ext z; simp),
+    fun h => contra h2 h1 (by subst h; ext z; simp; tauto),
+    fun h => contra h3 h2 (by subst h; ext z; simp; tauto),
+    fun h => contra h2 h1 (by subst h; ext z; simp),
+    fun h => contra h3 h2 (by subst h; ext z; simp; tauto),
+    fun h => contra h3 h2 (by subst h; ext z; simp)⟩
 
 private theorem p20k_VX_m4 (V : Set V3) (wl : List V3)
     (hp : Packing V) (hs : saturated V) (hb : barV V 3 wl)
     (hnull : ¬ nullSet (mcell 4 V wl)) :
-    VX V (mcell 4 V wl) = setOfList wl := by
+    VX V (mcell 4 V wl) = (wl.toFinset : Set V3) := by
   rw [HDTFNFZ (v := 0) hs hp hb rfl hnull,
     LEPJBDJ V wl 4 hs hp hb (by omega) le_rfl (p20k_ne_empty hnull),
     TRUNCATE_SIMPLEX_REFL 3 wl hb.1]
@@ -211,12 +208,13 @@ private theorem p20k_dihX_m4 (V X : Set V3)
     (a b c d : V3) (hbarW : barV V 3 [a, b, c, d]) (hmW : mcell 4 V [a, b, c, d] = X) :
     dihX V X (a, b) = dihV a b c d := by
   have hVXw : VX V X = ({a, b, c, d} : Set V3) := by
-    rw [← hmW, p20k_VX_m4 V [a, b, c, d] hp hs hbarW (hmW.symm ▸ hn), p20k_setOfList_four]
+    rw [← hmW, p20k_VX_m4 V [a, b, c, d] hp hs hbarW (hmW.symm ▸ hn)]
+    ext z; simp
   have heps := p20k_cellParamsD_spec (vl := [a, b]) le_rfl hmW.symm hbarW ⟨[c, d], rfl⟩
   have hq1 : (cellParamsD V X [a, b]).1 = 4 :=
     MCELL_CELL_PARAMETERS_D_EXIST V [a, b, c, d] [a, b] 4 X le_rfl hp hs hmW.symm hbarW ⟨[c, d], rfl⟩ hn
   have hXw : X = mcell 4 V (cellParamsD V X [a, b]).2 := hq1 ▸ heps.2.2.1
-  have hseteq : setOfList (cellParamsD V X [a, b]).2 = ({a, b, c, d} : Set V3) := by
+  have hseteq : ((cellParamsD V X [a, b]).2.toFinset : Set V3) = ({a, b, c, d} : Set V3) := by
     rw [← p20k_VX_m4 V _ hp hs heps.2.1 (hXw ▸ hn), ← hXw, hVXw]
   rw [dihX]; simp only [hn, ↓reduceIte, hq1, show (4 : ℕ) ≠ 2 by decide, show (4 : ℕ) ≠ 3 by decide]
   obtain ⟨yl, hy⟩ := heps.2.2.2
@@ -226,8 +224,8 @@ private theorem p20k_dihX_m4 (V X : Set V3)
   · rw [hy] at hbar; simp [barV] at hbar
   · rw [hy] at hbar hseteq
     have hdistW := p20k_barV_distinct hbar
-    have hvin : v ∈ ({a, b, c, d} : Set V3) := hseteq ▸ (by simp [setOfList] : v ∈ setOfList [a, b, v, w])
-    have hwin : w ∈ ({a, b, c, d} : Set V3) := hseteq ▸ (by simp [setOfList] : w ∈ setOfList [a, b, v, w])
+    have hvin : v ∈ ({a, b, c, d} : Set V3) := hseteq ▸ (by simp : v ∈ ([a, b, v, w].toFinset : Set V3))
+    have hwin : w ∈ ({a, b, c, d} : Set V3) := hseteq ▸ (by simp : w ∈ ([a, b, v, w].toFinset : Set V3))
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hvin hwin
     have hvcd : v = c ∨ v = d := by
       rcases hvin with h | h | h | h
@@ -367,7 +365,8 @@ private theorem p20k_not_coplanar {V X : Set V3} {u0 u1 u2 u3 : V3}
       · exact AffineSubspace.mem_mk'.mpr (Submodule.subset_span (by simp [vsub_eq_sub]))
     exact fun z hz => ⟨z -ᵥ p, AffineSubspace.mem_mk'.mp (hW hz), by simp⟩
   have hvX : volume X ≤ 0 := by
-    rw [hX4, p20k_mcell4_hull (hX4 ▸ p20k_ne_empty hn), p20k_setOfList_four]
+    rw [hX4, p20k_mcell4_hull (hX4 ▸ p20k_ne_empty hn),
+      show ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} by ext; simp]
     exact (measure_mono (hsub2.trans hspan)).trans_eq (p20k_plane_null p (q - p) (r - p))
   exact hn (le_antisymm hvX zero_le)
 
@@ -474,7 +473,8 @@ theorem SOL_SOL_Y_EXPLICIT (V X : Set V3) (ul : List V3) (u0 u1 u2 u3 : V3) (i :
   have hd := p20k_barV_distinct hb
   have hX4 : X = mcell 4 V [u0, u1, u2, u3] := by rw [hX, p20k_mcell_ge4 hi]
   have hXhull : X = convexHull ℝ ({u0, u1, u2, u3} : Set V3) := by
-    rw [hX4, p20k_mcell4_hull (hX4 ▸ p20k_ne_empty hn), p20k_setOfList_four]
+    rw [hX4, p20k_mcell4_hull (hX4 ▸ p20k_ne_empty hn),
+      show ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} by ext; simp]
   have hnc := p20k_not_coplanar hX4 hn
   have t10 : dist u1 u0 = y1 := dist_comm u1 u0 ▸ hy1
   have t20 : dist u2 u0 = y2 := dist_comm u2 u0 ▸ hy2
@@ -531,10 +531,12 @@ theorem gammaX_gamm4fgcy (V X : Set V3) (ul : List V3) (u0 u1 u2 u3 : V3) (i : �
   have hX4 : X = mcell 4 V [u0, u1, u2, u3] := by rw [hX, p20k_mcell_ge4 hi]
   have hne : X ≠ ∅ := p20k_ne_empty hn
   have hVX : VX V X = {u0, u1, u2, u3} := by
-    rw [hX4, p20k_VX_m4 V _ hp hs hb (hX4 ▸ hn), p20k_setOfList_four]
+    rw [hX4, p20k_VX_m4 V _ hp hs hb (hX4 ▸ hn)]
+    ext; simp
   have hvol : volume.real X = volY y1 y2 y3 y4 y5 y6 := by
-    rw [hX4, p20k_mcell4_hull (hX4 ▸ hne), p20k_setOfList_four, volume_real_convexHull_tetra,
-      hy1, hy2, hy3, hy4, hy5, hy6]
+    rw [hX4, p20k_mcell4_hull (hX4 ▸ hne),
+      show ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} by ext; simp,
+      volume_real_convexHull_tetra, hy1, hy2, hy3, hy4, hy5, hy6]
     simp only [volY, volXf, pow_two]
   obtain ⟨hs0, hs1, hs2, hs3⟩ := SOL_SOL_Y_EXPLICIT V X [u0, u1, u2, u3] u0 u1 u2 u3 i
     y1 y2 y3 y4 y5 y6 hs hp hb hi hX hn rfl hy1 hy2 hy3 hy4 hy5 hy6

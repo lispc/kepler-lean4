@@ -25,7 +25,6 @@ public import Kepler.Text.Local.PentHexDirect.VarPoly5
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Set Classical Complex
 
 set_option autoImplicit false
-set_option maxHeartbeats 600000
 
 namespace Kepler.Text.Local.PentHexDirect
 
@@ -231,23 +230,48 @@ lemma dihTri_lt_pi_of_adj_diag {a b c : V3}
   have h2bc := two_dot_eq_norm_sq_sub_dist_sq b c; rw [← dot3_eq_dotProduct] at h2bc
   have hcr_prod : ‖a‖ ^ 2 * dot3 b c = dot3 a b * dot3 a c - ‖cross3 a b‖ * ‖cross3 a c‖ := by linarith
   have hsq8 : Real.sqrt 8 ^ 2 = 8 := Real.sq_sqrt (by norm_num)
-  have hdab_nn : 0 ≤ dot3 a b := by nlinarith [show dist a b ^ 2 ≤ 8 by nlinarith [dist_nonneg (x := a) (y := b), Real.sqrt_nonneg 8], ha1, hb1]
-  have hdbc_nn : 0 ≤ dot3 b c := by nlinarith [show dist b c ^ 2 ≤ 8 by nlinarith [dist_nonneg (x := b) (y := c), Real.sqrt_nonneg 8], hb1, hc1]
+  have hdab_nn : 0 ≤ dot3 a b := by
+    have hsq : dist a b ^ 2 ≤ 8 := by nlinarith only [hab2, dist_nonneg (x := a) (y := b), Real.sqrt_nonneg 8, hsq8]
+    nlinarith only [h2ab, hsq, ha1, hb1]
+  have hdbc_nn : 0 ≤ dot3 b c := by
+    have hsq : dist b c ^ 2 ≤ 8 := by nlinarith only [hbc2, dist_nonneg (x := b) (y := c), Real.sqrt_nonneg 8, hsq8]
+    nlinarith only [h2bc, hsq, hb1, hc1]
   have hcross_sq : ∀ x y : V3, ‖cross3 x y‖ ^ 2 = ‖x‖ ^ 2 * ‖y‖ ^ 2 - dot3 x y ^ 2 := fun x y => by
     rw [← dot3_self (cross3 x y), dot3_cross3_cross3, dot3_self, dot3_self, dot3_comm y x]; ring
-  rcases le_or_gt (dot3 a c) 0 with hdac_le | hdac_pos; · nlinarith [mul_pos hcab hcac]
+  rcases le_or_gt (dot3 a c) 0 with hdac_le | hdac_pos
+  · have hm := mul_nonpos_of_nonneg_of_nonpos hdab_nn hdac_le
+    have hsa := mul_nonneg (sq_nonneg ‖a‖) hdbc_nn
+    nlinarith only [hcr_prod, hm, hsa, mul_pos hcab hcac]
   · have hdab_ub : dot3 a b ≤ 0.7 * (‖a‖ * ‖b‖) := by
-      nlinarith [mul_nonneg (by linarith : 0 ≤ 2.52 - ‖a‖) (by linarith : 0 ≤ ‖a‖ - 2),
-        mul_nonneg (by linarith : 0 ≤ 2.52 - ‖b‖) (by linarith : 0 ≤ ‖b‖ - 2), mul_nonneg (by linarith : 0 ≤ 2.52 - ‖a‖) (by linarith : 0 ≤ 2.52 - ‖b‖)]
-    have hdac_ub : dot3 a c ≤ 0.5 * (‖a‖ * ‖c‖) := by nlinarith
-    have h1 : dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 2 * ‖b‖ ^ 2) := by nlinarith
-    have h2 : dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 2 * ‖c‖ ^ 2) := by nlinarith
-    have h3 : ‖a‖ ^ 2 * ‖c‖ ^ 2 * dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by nlinarith [sq_nonneg ‖a‖, sq_nonneg ‖c‖]
-    have h4 : ‖a‖ ^ 2 * ‖b‖ ^ 2 * dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by nlinarith [sq_nonneg ‖a‖, sq_nonneg ‖b‖]
+      have hsq : 4 ≤ dist a b ^ 2 := by nlinarith only [hab1]
+      nlinarith only [h2ab, hsq, ha1, ha2, hb1, hb2,
+        mul_nonneg (by linarith only [ha2] : 0 ≤ 2.52 - ‖a‖) (by linarith only [ha1] : 0 ≤ ‖a‖ - 2),
+        mul_nonneg (by linarith only [hb2] : 0 ≤ 2.52 - ‖b‖) (by linarith only [hb1] : 0 ≤ ‖b‖ - 2),
+        mul_nonneg (by linarith only [ha2] : 0 ≤ 2.52 - ‖a‖) (by linarith only [hb2] : 0 ≤ 2.52 - ‖b‖)]
+    have hdac_ub : dot3 a c ≤ 0.5 * (‖a‖ * ‖c‖) := by
+      have hsq : 6.3504 ≤ dist a c ^ 2 := by nlinarith only [hac1]
+      nlinarith only [h2ac, hsq, ha1, ha2, hc1, hc2,
+        mul_nonneg (by linarith only [ha2] : 0 ≤ 2.52 - ‖a‖) (by linarith only [ha1] : 0 ≤ ‖a‖ - 2),
+        mul_nonneg (by linarith only [hc2] : 0 ≤ 2.52 - ‖c‖) (by linarith only [hc1] : 0 ≤ ‖c‖ - 2),
+        mul_nonneg (by linarith only [ha2] : 0 ≤ 2.52 - ‖a‖) (by linarith only [hc2] : 0 ≤ 2.52 - ‖c‖)]
+    have h1 : dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 2 * ‖b‖ ^ 2) := by
+      nlinarith only [hdab_nn, hdab_ub, ha1, hb1]
+    have h2 : dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 2 * ‖c‖ ^ 2) := by
+      nlinarith only [hdac_pos, hdac_ub, ha1, hc1]
+    have h3 : ‖a‖ ^ 2 * ‖c‖ ^ 2 * dot3 a b ^ 2 ≤ 0.49 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by
+      have := mul_le_mul_of_nonneg_left h1 (mul_nonneg (sq_nonneg ‖a‖) (sq_nonneg ‖c‖))
+      linarith only [this]
+    have h4 : ‖a‖ ^ 2 * ‖b‖ ^ 2 * dot3 a c ^ 2 ≤ 0.25 * (‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2) := by
+      have := mul_le_mul_of_nonneg_left h2 (mul_nonneg (sq_nonneg ‖a‖) (sq_nonneg ‖b‖))
+      linarith only [this]
     have h5 : (‖cross3 a b‖ * ‖cross3 a c‖) ^ 2 - (dot3 a b * dot3 a c) ^ 2 =
         ‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2 - ‖a‖ ^ 2 * ‖c‖ ^ 2 * dot3 a b ^ 2 - ‖a‖ ^ 2 * ‖b‖ ^ 2 * dot3 a c ^ 2 := by rw [mul_pow, hcross_sq, hcross_sq]; ring
-    have hsq_lt : (dot3 a b * dot3 a c) ^ 2 < (‖cross3 a b‖ * ‖cross3 a c‖) ^ 2 := by linarith [show 0 < ‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2 by positivity]
-    nlinarith [show dot3 a b * dot3 a c < ‖cross3 a b‖ * ‖cross3 a c‖ by nlinarith [mul_pos hcab hcac, mul_nonneg hdab_nn hdac_pos.le], mul_nonneg (sq_nonneg ‖a‖) hdbc_nn]
+    have ha4_pos : 0 < ‖a‖ ^ 4 * ‖b‖ ^ 2 * ‖c‖ ^ 2 := mul_pos (mul_pos (pow_pos (by linarith only [ha1]) 4) (pow_pos (by linarith only [hb1]) 2)) (pow_pos (by linarith only [hc1]) 2)
+    have hsq_lt : (dot3 a b * dot3 a c) ^ 2 < (‖cross3 a b‖ * ‖cross3 a c‖) ^ 2 := by
+      linarith only [h3, h4, h5, ha4_pos]
+    have hlt_prod : dot3 a b * dot3 a c < ‖cross3 a b‖ * ‖cross3 a c‖ := by
+      nlinarith only [hsq_lt, mul_pos hcab hcac, mul_nonneg hdab_nn hdac_pos.le]
+    nlinarith only [hcr_prod, hlt_prod, mul_nonneg (sq_nonneg ‖a‖) hdbc_nn]
 
 /-! ## 3. Cyclic 5-Vertex Extraction from `ConvexLocalFan V E FF` (`V.ncard = 5`) -/
 
