@@ -52,11 +52,14 @@
 ### `v2.1.0` 已完成终验
 - **零缓存标准冷编译（`LEAN_NUM_THREADS=6 lake build`，`ee4c5bd`）**：`10,091` 作业全部通过，墙钟 **`45m 42s`**（`2,742.13s`）、总 CPU **`5.400 CPU·h`**、单进程峰值 RSS **`3.36 GiB`**（`0` swap）、公有 `.olean 321.1 MiB`。
 - **全图独立核重验**：`1,656 / 1,656` 裸 C++ `leanchecker` PASS（`48m 44s` / `4.83 CPU·h`）+ `leanchecker-paranoid Kepler.Spec` PASS（`7.55s`）+ `AxiomAudit.lean` 严格标准三。
+- **Rust `nanoda_bin 0.4.31` 外部核重验**：`leanexport` 导出 `Kepler.Spec.leanEval_delta_three_eq`（`2.8 GiB`，`1m 52s`）后 `nanoda_bin` **PASS（`rc = 0`）**，耗时 **`52m 09s`**，峰值 RSS `14.05 GiB`。
 - **arXiv 技术论文定稿**：`paper/{main.tex,references.bib,Makefile,README.md,kepler_lean4.pdf}`（25 页 PDF，0 占位符）。
 
 ### 后续排队队列
-1. **外部平台提交与对齐**：`leanprover/lean-eval`（独立提交仓 `lispc/kepler-lean-eval`）与 SAIR Mathathon P15。
-2. **`v2.1.1` 零警告收尾**：清理剩余 `28/708` 文件中的 `301` 条非阻断警告（保持标准三与零性能回退）。
+1. **外部平台提交与对齐**：`leanprover/lean-eval`（专用公开提交仓 `lispc/kepler-lean-eval` 已完成 `autoImplicit = false` 适配并验证 `Kepler` 闭包 `21,771` 作业通过）与 SAIR Mathathon P15。
+2. **`v2.1.1` 零警告 + 默认 `autoImplicit = false`**：
+   - 清理剩余 `28/708` 文件中的 `301` 条非阻断警告（保持标准三与零性能回退）；
+   - 在 `lean/lakefile.toml` 启用 `[leanOptions] autoImplicit = false`，为目前依赖隐式自动绑定的 **36** 个模块补齐显式绑定（`Geom`: `Azim`, `AzimLemmas`, `LuneVolume`; `Graphs`: `GoodList/{GoodListCore,GoodListDefs}`, `ListAux`, `QuasiOrder`, `Rotation`, `StaticCert/SoundKernel`; `LP`: `LPFarkas`, `Farkas/ColMajorRealSound`, `GeoCore/{LpCond,LpFanAzimKit,LpFanAzimSumDelete,LpFanDeleteKit,LpGeoQuadDict,LpSplitTransport}`; `Nli`: `Kernels/TextBridges/IneqClosureDefs`; `Text`: `Fan/{AzimBridge,ContraFan/Separation,Fan,Topology/{CyclicWedge,RconeFrame,RwDart,WedgeDisjoint}}`, `Hypermap/{Defs,Walkup}`, `Local/{LocalFan/{CircularFan,LunarAngleMono,LunarHalfCircle},Scs/Defs,TameLp/{LpFanYKit,RestrictedDih2k}}`, `Packing/{Grutoti/RegionCover,MarchalCells/VoronoiList3,PA21/WedgeClosedForm}`）。
 
 ---
 
