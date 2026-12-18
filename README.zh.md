@@ -25,16 +25,16 @@
 
 | 指标 | 原版 Flyspeck (2014) | 本项目 (`v2.1.0`) |
 |---|---|---|
-| **证明助手** | `HOL Light + Isabelle/HOL` | `单一 Lean 4 + Mathlib` |
-| **公理 / TCB** | `跨系统导入 + by eval` | `仅标准三公理` |
-| **独立重验** | `OCaml + Isabelle SML` | `1,656/1,656 leanchecker (48m)` |
-| **手写代码量** | `~701.6k (.hl + .thy)` | `382.9k 入库 (v2.0: 499.8k)` |
-| **全量冷编译 (`CPU·h`)** | `~5,000+ (Azure)` | `5.40 (45m 42s, 3.7×)` |
-| **峰值内存 / `.olean`** | `数 GB 镜像` | `3.36 GiB / 321 MiB 公有` |
-| **Phase 2：tame 图** | `19,715 张` | `3,129 张 S7 图 (StaticPeel)` |
-| **Phase 3：线性规划** | `~50,000 道 (30–100+ h)` | `11,347 叶 (DenseCore Tier-3)` |
-| **Phase 4：非线性** | `~985 题，数百万叶` | `多引擎证书栈 (2.81 h)` |
-| **顶层陈述** | `Flyspeck 计数上界` | `三合一 (Flyspeck + SAIR + lean-eval)` |
+| **证明助手** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
+| **公理 / TCB** | 跨系统导入 + `by eval` | 仅标准三公理 |
+| **独立重验** | OCaml + SML 内核 | `leanchecker` + `nanoda` |
+| **手写代码量** | ~701.6k | 382.9k |
+| **全量冷编译 (`CPU·h`)** | ~5,000+ | 5.40 |
+| **峰值内存** | 数 GB | 3.36 GiB |
+| **Phase 2：tame 图** | 19,715 张 | 3,129 张 |
+| **Phase 3：线性规划** | ~50,000 道 | 11,347 叶 |
+| **Phase 4：非线性** | ~985 题（数百万叶） | 2.81 CPU·h |
+| **顶层陈述** | Flyspeck 上界 | Flyspeck + SAIR + `lean-eval` |
 
 ---
 

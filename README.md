@@ -25,16 +25,16 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 | Metric | Flyspeck (2014) | Lean 4 Proof (`v2.1.0`) |
 |---|---|---|
-| **Proof Assistant** | `HOL Light + Isabelle/HOL` | `Single Lean 4 + Mathlib` |
-| **Axioms / TCB** | `Cross-prover import + by eval` | `Standard Three only` |
-| **Independent Check** | `OCaml + Isabelle SML` | `1,656/1,656 leanchecker (48m)` |
-| **Hand-Written LOC** | `~701.6k (.hl + .thy)` | `382.9k tracked (v2.0: 499.8k)` |
-| **Cold Build (`CPU·h`)** | `~5,000+ (Azure)` | `5.40 (45m 42s, 3.7×)` |
-| **Peak RAM / `.olean`** | `Multi-GB images` | `3.36 GiB / 321 MiB public` |
-| **Tame Graphs (Phase 2)** | `19,715 graphs` | `3,129 S7 graphs (StaticPeel)` |
-| **Linear Programs (Phase 3)** | `~50,000 LPs (30–100+ h)` | `11,347 leaves (DenseCore, Tier-3)` |
-| **Nonlinear Ineqs (Phase 4)** | `~985 ineqs, millions of leaves` | `Multi-engine certs (2.81 h)` |
-| **Top-Level Scope** | `Flyspeck counting bound` | `3-in-1 (Flyspeck + SAIR + lean-eval)` |
+| **Proof Assistant** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
+| **Axioms / TCB** | Cross-prover + `by eval` | Standard Three only |
+| **Independent Check** | OCaml + SML kernels | `leanchecker` + `nanoda` |
+| **Hand-Written LOC** | ~701.6k | 382.9k |
+| **Cold Build (`CPU·h`)** | ~5,000+ | 5.40 |
+| **Peak RAM** | Multi-GB | 3.36 GiB |
+| **Tame Graphs (Phase 2)** | 19,715 | 3,129 |
+| **Linear Programs (Phase 3)** | ~50,000 LPs | 11,347 leaves |
+| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 2.81 CPU·h |
+| **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + `lean-eval` |
 
 ---
 
