@@ -1479,10 +1479,6 @@ def lpIneqStatement_126 : Prop :=
 def lpIneqTable : List (String × Prop) :=
   [
     ("6184614449", lpIneqStatement_000),
-    ("4821120729", lpIneqStatement_001),
-    ("8631418063", lpIneqStatement_002),
-    ("8346775862", lpIneqStatement_003),
-    ("6762190381", lpIneqStatement_004),
     ("3137600529", lpIneqStatement_005),
     ("6284721194", lpIneqStatement_006),
     ("9185711902", lpIneqStatement_007),
@@ -1553,10 +1549,6 @@ def lpIneqTable : List (String × Prop) :=
     ("3296257235", lpIneqStatement_088),
     ("5490182221", lpIneqStatement_089),
     ("5735387903", lpIneqStatement_090),
-    ("9563139965 f", lpIneqStatement_091),
-    ("9563139965 e", lpIneqStatement_092),
-    ("9563139965 d", lpIneqStatement_093),
-    ("5691615370", lpIneqStatement_095),
     ("3862621143 side", lpIneqStatement_098),
     ("8293089898", lpIneqStatement_099),
     ("2513405547", lpIneqStatement_100),
@@ -1588,7 +1580,7 @@ def lpIneqTable : List (String × Prop) :=
 def lpIneqIds : List String := lpIneqTable.map Prod.fst
 
 set_option maxRecDepth 2048 in
-theorem lpIneqTable_length : lpIneqTable.length = 104 := rfl
+theorem lpIneqTable_length : lpIneqTable.length = 96 := rfl
 
 set_option maxRecDepth 2048 in
 theorem lpIneqIds_eq : lpIneqIds = lpIneqsIds := rfl

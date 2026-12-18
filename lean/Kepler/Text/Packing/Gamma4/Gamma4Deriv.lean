@@ -31,7 +31,6 @@ public import Kepler.Nli.Core.Monotone
 public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 
 @[expose] public section
-set_option maxHeartbeats 4000000
 open Filter
 open scoped Topology
 
@@ -263,31 +262,31 @@ private theorem atn2_of_neg {A B : ℝ} (hA : 0 < A) (hB : B < 0) :
     atn2 A B = -(Real.pi / 2) - Real.arctan (A / B) := by
   unfold atn2
   by_cases h1 : |B| < A
-  · rw [if_pos h1]
+  · rw [ite_eq_left h1]
     have hBA : B / A < 0 := div_neg_of_neg_of_pos hB hA
     have hrec : A / B = (B / A)⁻¹ := by field_simp [ne_of_lt hB]
     rw [hrec, Real.arctan_inv_of_neg hBA]
     ring
-  · rw [if_neg h1]
+  · rw [ite_eq_right h1]
     by_cases h2 : 0 < B
     · exact absurd h2 (not_lt.mpr hB.le)
-    · rw [if_neg h2]
+    · rw [ite_eq_right h2]
       by_cases h3 : B < 0
-      · rw [if_pos h3]
+      · rw [ite_eq_left h3]
       · exact absurd hB h3
 
 private theorem atn2_of_pos {A B : ℝ} (hA : 0 < A) (hB : 0 < B) :
     atn2 A B = Real.pi / 2 - Real.arctan (A / B) := by
   unfold atn2
   by_cases h1 : |B| < A
-  · rw [if_pos h1]
+  · rw [ite_eq_left h1]
     have hBA : 0 < B / A := div_pos hB hA
     have hrec : A / B = (B / A)⁻¹ := by field_simp [ne_of_gt hB]
     rw [hrec, Real.arctan_inv_of_pos hBA]
     ring
-  · rw [if_neg h1]
+  · rw [ite_eq_right h1]
     by_cases h2 : 0 < B
-    · rw [if_pos h2]
+    · rw [ite_eq_left h2]
     · exact absurd hB h2
 
 /-- Derivative of `atn2 (A t) (B t)` for `A t > 0`, all `atn2` branches. -/
@@ -320,7 +319,7 @@ private theorem hasDerivAt_atn2 {A B : ℝ → ℝ} {A' B' t : ℝ}
         (fun s => Real.arctan (B s / A s)) := by
       filter_upwards [hev] with s hs
       unfold atn2
-      exact if_pos hs
+      exact ite_eq_left hs
     have hdiv : HasDerivAt (fun s => B s / A s) ((B' * A t - B t * A') / (A t) ^ 2) t :=
       hB'.div hA' (ne_of_gt hA)
     have hmain : HasDerivAt (fun s => Real.arctan (B s / A s))

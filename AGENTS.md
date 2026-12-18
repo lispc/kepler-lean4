@@ -1,63 +1,59 @@
 # AGENTS.md — 本仓库的现行硬规则
 
-> 给所有接手本仓库的 agent。**先读完这份 ~135 行宪法，再动手。**
-> 违反以下任何一条，产出作废。历史裁决演进见 [`DECISIONS.md`](DECISIONS.md)；完整雷区登记册见 [`docs/pitfall-register.md`](docs/pitfall-register.md)。
+> 给所有接手本仓库的 agent。**先读完这份宪法，再动手。**
+> 违反以下任何一条，产出作废。历史裁决演进见 [`DECISIONS.md`](DECISIONS.md)；完整雷区登记册见 [`docs/pitfall-register.md`](docs/pitfall-register.md)；最新独立审计与基线见 [`docs/AUDIT.md`](docs/AUDIT.md)。
 
-## 1. 终局目标、工具链与验收
+## 1. 现状、终局口径与工具链
 
-- **终局目标（2026-12-10 用户裁决升级）**：**真·标准三**——
-  `#print axioms Kepler.the_kepler_conjecture_e2e`（`lean/Kepler/Final.lean`）=
-  **`[propext, Classical.choice, Quot.sound]`**（**零 `sorryAx`、零 `native_decide`**）。
-  - 当前在库的 585 条图枚举 `native_decide` shard 是**正在逐族清零的过渡基座**
-    （`Kepler/Graphs/ProdCert/*` 纯内核 Iso-DAG 路线推进中：Tri 已落库、Quad/Hex/Pent 逐族替代；**绝不允许再新增任何 `native_decide`**）。
-  - `Kepler.Assembly.textCapstone`（Text 锥）已是标准三、零 `sorryAx`；顶层三合一桥
-    `lean/Kepler/DensityBridge.lean` 已直通 `SAIR/Sphere-Packing-Lean` 与 `lean-eval` 陈述。
-- **唯一实时账本**：**绝不在本文件或 README 手抄动态债务计数**——所有实时 SORRIED、子债分解、在飞车道唯一出处为 [`docs/priority-queue.md`](docs/priority-queue.md)（报锥内 sorry 须给 `Text / Assembly` 分解）。
-- **工具链（2026-12-01 / 12-10 裁决）**：
-  - 默认工具链 = **Lean 4.32.2**（`lean/lean-toolchain`，`.lake` = 4.32 池，`.lake-432` 为兼容 symlink）。
-  - 短期维持 4.32.2 冻结以保护 16+ GB 已编 `.olean`；原 4.36 Text 世界保留于 `.lake-436/`。
-    等 585→0 与 NLI/hLP 收官（或旧 `Interval/Cases` 清空）后，在统一窗口联动完成 4.36+ 升级、Text T3 定义解耦与引擎迁入 `Kepler/Nli/Engines/`。
-- **唯一验收语言**：编排者**亲跑** `#print axioms`（不转述车道日志）。
+- **现行底线（真·标准三已达成，只准守牢不准回退）**：
+  - `lean/Kepler/Final.lean`（`Kepler.the_kepler_conjecture_e2e`、`Kepler.the_kepler_conjecture`、`Kepler.spherePackingConstant_three_eq`、`Kepler.leanEval_delta_three_eq`）与单页独立审计入口 `lean/Kepler/Spec.lean` 的全部导出定理均严格依赖 **`[propext, Classical.choice, Quot.sound]`**（**零 `sorryAx`、零 `native_decide` / `Lean.ofReduceBool`、零自定义或跨证明器公理、零 `unsafe` / `implemented_by` / `@[extern]`**）。
+  - 585 条历史图枚举 `native_decide` shard 已全部退役并由纯内核 `Graphs/StaticPeel` + `Graphs/StaticCert` Iso-DAG 替代；**永久禁止新增任何 `native_decide`**。
+  - **禁止在本文件手抄动态指标**——实时冷编耗时、模块数、LOC 与审计遥测以 [`docs/AUDIT.md`](docs/AUDIT.md) 与 [`docs/priority-queue.md`](docs/priority-queue.md) 为准。
+- **工具链与模块架构**：
+  - 默认工具链 = **`leanprover/lean4:v4.37.0`** + 锁定 `mathlib4 v4.37.0`（`lean/lean-toolchain`、`lean/lake-manifest.json`），全仓启用 Lean 4 `module` 系统与 5-pillar 布局（`Kepler/{Geom,Text,Graphs,LP,Nli}/` + 顶层 `Statement` / `DensityBridge` / `Assembly` / `Final` / `Spec`）。
+  - 历史 `4.32.2` / `4.36` 池与 **Text T3 93 模块冻结已解除**：`Kepler/Text/` 全部模块均可按规范重构、用 `grind` / Mathlib API 精简（但须保持零 `sorryAx`、零陈述漂移、通过静态闸与重放验证）。
+- **唯一验收语言**：编排者**亲跑** `#print axioms`（`lean/scripts/AxiomAudit.lean` 或直接对目标定理），并通过 `scripts/run_leanchecker.py` 独立内核重放（不转述车道日志）。
 
 ## 2. 禁造边（最高优先）
 
-- 严禁**新增** `axiom` / `sorry` / `admit` / `native_decide` / 假定理。能改内核 `decide` 的必须改。
-- 严禁改陈述来让证明通过：陈述改动只走 **SF 通道**（`docs/statement-fix-proposals.md`，路径不可移动，`auto_gate.sh` 依赖它）；定义改动只走 **DEF-FIX 通道**（`docs/def-fix-charters/`）。
-- 严禁删 `sorry` 假装关闭；删除面必须恰好等于被真证的声明。
-- 上游为假桩时判 **BLOCKED** 并报告，不绕着假桩凑证。
+- 严禁**新增** `axiom` / `sorry` / `admit` / `native_decide` / `unsafe` / `implemented_by` / `@[extern]` / 假定理。
+- 严禁改陈述来让证明通过：顶层/接口陈述改动只走 **SF 通道**（`docs/statement-fix-proposals.md`）；核心定义改动只走 **DEF-FIX 通道**（`docs/def-fix-charters/`）。
+- 不允许通过弱化或删除目标定理来“减行/提速”；任何重构必须保持 `Kepler.Spec` / `Kepler.Final` 导出签名与 `SafeVerify`（`--disallow-partial`）完全兼容。
+- 严禁在 `lean/Kepler/**/*.lean`、`codegen/` 与活跃 `scripts/` 中写入本机硬编码路径（如 `/Users/...`、`c17_backup`、`check_antipatterns.py` 自动拦截）。
 
-## 3. 车道纪律与必读规范
+## 3. 车道纪律、目录与代码规范
 
-- **隔离开发**：车道在 `/tmp/<lane>/`（APFS 拷贝或独立副本）工作，**主仓 tracked 文件与 `.lake` 对车道只读、零改动**；产物（`patch.diff` / `DELIVERY.md` / `logs/`）备份至 `~/c17_backup/lane_snapshots/<lane>/`（**0 symlink**）。
-- **异步与不限时（2026-11-22 裁决）**：子任务一律异步派发；**subagent 永不设置超时**（不得传 timeout 或用外部 killer 限时；物理内存护栏不是 agent 超时）。派单记录与发信回执同批落账；1 小时无产出可发一行状态检查。
-- **新 NLI 车道开工前必读**：
-  1. [`docs/nli-algorithm-playbook.md`](docs/nli-algorithm-playbook.md) — 30 秒算法选型决策树、十大武器库（`BernPoly`/`Has1`/`K2T`/L4 等）、代码瘦身 5 条铁律与反模式；预计墙钟 **> 5 h** 或单叶成本明显高于 HOL 基线（> 3×）须先汇报审批，严禁盲跑暴力农场。
-  2. [`docs/nli-checker-inventory.md`](docs/nli-checker-inventory.md) — **「黄金 4 件套」准入**（新债仅限 `BernPoly` / `K2T` / `Has1` / 紧凑 `OxIsland`，禁止在 `TaylorCert/` 派生新分叉；新引擎一律放 `lean/Kepler/Nli/Engines/`；历史活引擎与 `CertTM` **永久冻结/退役**）。
-- **Text 模块规范**：[`docs/text-hol-index.md`](docs/text-hol-index.md)（`python3 scripts/gen_text_hol_index.py` 重建）列出全部 `Kepler.Text.*` 模块的 HOL `.hl` 对应与 `T0/T1/T2/T3` 爆炸层级（**T3 93 模块在 4.32 池冻结不动**）。**目录铁律**：禁止再把新 NLI/LP 放进 `lean/Kepler/Text/` 根目录；禁止新增 `*Auto<N>` / `Part<N>` 或 >2,000 行巨石文件，新 Text 模块放入按章节划分的子目录（`Tame/`、`Local/`、`Packing/` 等）。
-- **Codegen 治理规范（2026-12-10 确立）**：[`codegen/README.md`](codegen/README.md) + [`codegen/REGISTRY.tsv`](codegen/REGISTRY.tsv)（静态闸 `make check-codegen`）。所有新生成器落入 `codegen/<family>/` 并复用 `codegen/lib/{emit,slot_compile}.py`（3 行来源头 + `noncomputable def` + 禁造边与 `-/` 检查）；**进 git 硬门槛**：`≤ 20` 文件且 `≤ 5,000` 行可 tracked 进 git，超出则一律走 `.gitignore` + 生成器 + 紧凑输入 + `manifest.sha256`。
+- **隔离开发**：实验/大改动先在 `/tmp/<lane>/` 或 scratch 隔离验证，**不污染主仓 tracked 文件与只读 `.olean` 池**；正式落库产物按需备份至 `~/c17_backup/lane_snapshots/<lane>/`（**0 symlink**）。
+- **异步与不限时（2026-11-22 裁决）**：子任务一律异步派发；**subagent 永不设置超时**（不得传 timeout 或用外部 killer 限时；物理内存护栏不是 agent 超时）。
+- **五柱目录与卫生铁律**（由 `python3 scripts/check_antipatterns.py` 静态强制）：
+  - 禁止新增 `*Auto*` / `*Part<N>` / `*Dirty*` / `*Legacy*` 文件；禁止 blanket `import Mathlib`；禁止新增非表类 `> 2,000` LOC 文件；大型字面量列表（≥ 80 行）必须标 `noncomputable def`。
+  - `lean/Kepler/Text/` 根目录不放新模块，统一归入按主题划分的子目录（`Hypermap/`、`Fan/`、`Trig/`、`Packing/`、`Local/`、`Reduction/`）。
+  - NLI 引擎统一放在 `lean/Kepler/Nli/Engines/`；优先收敛与复用（如纯 `Nat` `SI`/`SJet56`、`BernPoly`、`FermatPoly`），**避免再派生平行引擎分叉**。参考 [`docs/nli-algorithm-playbook.md`](docs/nli-algorithm-playbook.md) 与 [`docs/nli-checker-inventory.md`](docs/nli-checker-inventory.md)。
+- **Codegen 治理规范**：[`codegen/README.md`](codegen/README.md) + [`codegen/REGISTRY.tsv`](codegen/REGISTRY.tsv)（静态闸 `python3 scripts/check_codegen.py`）。所有生成器落入 `codegen/<family>/` 并复用 `codegen/lib/{emit,slot_compile}.py`（3 行来源头 + `noncomputable def` + 禁造边与 `-/` 检查）；**进 git 硬门槛**：`≤ 20` 文件且 `≤ 5,000` 行可 tracked 进 git，超出则一律走 `.gitignore` + 生成器 + 紧凑种子 + `manifest.sha256`（由 `python3 scripts/materialize_certs.py --all --verify` 比特精确物化）。
 
 ## 4. 本机编译与内存硬护栏
 
-- **永久禁止裸 `lake build`（多目标 / 全树 / Assembly / shard）**：`lake` 无并发上限，默认全核扇出（12 路 × 10+ GB RSS）会直接触发 swap 枯竭与 macOS kernel panic。
-- **唯一合法编译方式**：独立单文件 `nice -n 19 lake env lean --threads=1 -o <out.olean> <src.lean>`（或直调 `lean` + 显式 `LEAN_PATH`）。
-- **全局并发硬闸（5 槽信号量，2026-12-10 放宽）**：
+- **永久禁止裸 `lake build`（多目标 / 全树 / Assembly / shard）**：`lake` 无并发上限，默认全核扇出易触发 swap 枯竭与 macOS kernel panic。
+- **唯一合法编译方式**：
+  - 批量/DAG 构建：`python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24`（自带内存与压力监控）；
+  - 独立单文件：`nice -n 19 lean --threads=1 -o <out.olean> <src.lean>`（显式 `LEAN_PATH`，或经 `lake env`）。
+- **全局并发硬闸（5 槽信号量）**：
   - 同一时刻全机 **`lean` 进程数 ≤ 5 ∧ `lean` 总 RSS ≤ 24 GB ∧ `kern.memorystatus_vm_pressure_level` < 2**（不以 `Pages free` 或 `swapused` 单独告警）。
-  - 每车道 ≤ 1 个 `lean`；所有编译脚本必须通过原子目录锁 `/tmp/lean_slot{1,2,3,4,5}.d` 取槽、退出 `trap` 释放（**禁 `exec` 起 lean**，否则 trap 不触发致锁泄漏），并内嵌孤儿自杀检查（`[ "$PPID" = "1" ] && exit 1`）。
-- **Pool 纪律（0 symlink）**：建 island 池一律复制式（`cp -c -R` / `rsync -a --update`，**禁 `ln -sfn`、禁 `--ignore-existing`**），建完核查 `find <池> -type l | wc -l` = 0。`LEAN_PATH` 首个含 `Kepler/` 的目录独占解析。
-- **CertShards 历史 precompile 口径**：若需重建旧 `CertShards`（580 R 族），须走 `precompileModules` + `--load-dynlib`（实测 13.9×），但正常优先走 `ProdCert` 纯内核替换。
+  - 每车道 ≤ 1 个 `lean`；所有自写编译脚本必须通过原子目录锁 `/tmp/lean_slot{1,2,3,4,5}.d` 取槽、退出 `trap` 释放（**禁 `exec` 起 lean**，否则 trap 不触发致锁泄漏），并内嵌孤儿自杀检查（`[ "$PPID" = "1" ] && exit 1`）。
+- **Pool 纪律（0 symlink）**：建 island 池一律复制式（`cp -c -R` / `rsync -a --update`，**禁 `ln -sfn`、禁 `--ignore-existing`**），建完核查 `find <池> -type l | wc -l` = 0。
 
 ## 5. 落库与验收流程
 
-- **验收 root = `Kepler.Final`**（`lean/lakefile.toml` 命名 target `KeplerAcceptance`，roots = `["Kepler.Final"]`；`defaultTargets = ["KeplerText"]` 仅含 Text 锥，**不是**全库验收；静态自检 `python3 scripts/check_acceptance_targets.py` / `make acceptance-check`）。
-- **标准落库四步法**（`auto_gate.sh` 的全树 Text roots 构建步已永久禁用）：
-  1. **备份与静态审计**：车道产物先备份至 `~/c17_backup/lane_snapshots/<lane>/`（0 symlink）；核查零新增 `sorry`/`admit`/`axiom`/`native_decide`；检查 `git status` 严防混入并发会话文件。
-  2. **主仓五槽受护编译**：按拓扑序单文件编译新/改模块 → 视涉及范围重编 `Kepler.Nli.Assembly.Nli` / `Kepler.Assembly` / `Kepler.Final`（改 `Assembly.lean` 必重编 `Assembly.olean` `rc=0`，不信旧 olean）。
-  3. **编排者亲跑 `#print axioms` 与根面比对**：对每条新闭合定理验证 `[propext, Classical.choice, Quot.sound]`（0 `sorryAx`）；复跑 `Kepler.the_kepler_conjecture_e2e` 与基线逐字节 diff（除非本笔刻意消去 `native_decide` shard）。
-  4. **单笔提交与对账**：一个落库一笔 commit（`git add` 精确指定本笔路径）；更新 `docs/priority-queue.md`（及涉及的 live 战役文档）。
+- **验收 root = `Kepler.Final` & `Kepler.Spec`**（`lean/lakefile.toml` 命名 target `KeplerAcceptance` / `KeplerSpec`；`defaultTargets = ["KeplerText"]` 仅含 Text 锥，不是全库验收）。
+- **标准落库四步法**：
+  1. **静态治理全过**：`python3 scripts/check_codegen.py`、`python3 scripts/check_acceptance_targets.py`、`python3 scripts/check_antipatterns.py` 全部 `PASS`；核查 `git status` 不混入无关文件。
+  2. **五槽受护编译**：按拓扑序编译改动模块直至 `Kepler.Final` / `Kepler.Spec`（`rc=0`，不信旧 `.olean`）。
+  3. **亲跑 `#print axioms` 与独立内核重放**：验证所有受影响定理与顶层导出定理均为 `[propext, Classical.choice, Quot.sound]`；对改动模块及根入口运行 `leanchecker` 重放通过。
+  4. **单笔提交与对账**：精确 `git add` 本笔路径，一笔改动一笔 commit；同步更新 [`docs/AUDIT.md`](docs/AUDIT.md) / [`docs/priority-queue.md`](docs/priority-queue.md) 中对应实测数。
 
 ## 6. 文档纪律与遇难先查原版
 
-- **三层权威序**：账本层（`docs/priority-queue.md` / `docs/trust-base.md` / `docs/e2e-reachability-map.tsv`）> 入口层（`README*` / `AGENTS.md` / `docs/README.md`）> 历史层（`DECISIONS.md` 旧条目 / `docs/history/` / `docs/archive/`，只增不改，纠错加 `ERRATA`）。
+- **三层权威序**：账本层（`docs/AUDIT.md` / `docs/priority-queue.md`）> 入口层（`README*` / `AGENTS.md` / `docs/README.md`）> 历史层（`DECISIONS.md` 旧条目 / `docs/history/` / `docs/archive/`，只增不改，纠错加 `ERRATA`）。
 - **止损**：单件超过 ~450 行或 3 轮结构性卡死即止损交班；不确定标 `UNRESOLVED`，以机器证据（编译/`#print axioms`/反例探针）为准。**遇复杂数学先查原版** `reference/flyspeck/`（HOL Light）与 `reference/afp-flyspeck-tame/`（Isabelle AFP），不盲猜。
 - **证否口径（2026-11-22 裁决）**：资源预算耗尽只产生 `PAUSE_COST` / `BUDGET_EXHAUSTED`，不得外推成数学 NO-GO；NO-GO 必须钉死具体对象（原命题 vs 某方法 vs 某优化目标）。
 

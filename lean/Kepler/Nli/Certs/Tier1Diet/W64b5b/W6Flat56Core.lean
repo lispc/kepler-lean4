@@ -17,7 +17,6 @@ module
 
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.MatanCore
 public import Kepler.Nli.Engines.LpCompact.FlatCore
-public import Kepler.Nli.Engines.RestCompact.Flat56Core
 
 @[expose] public section
 
@@ -29,11 +28,10 @@ open Kepler.Nli.Engines.OxCompact (vec6 CBox6 OxDebtCfg CompactLeaf
 open Kepler.Nli.Engines.LpCompact (pS56 pSNat56 natCeilShift56 natCeilDiv
   pFloorDiv pCeilDiv vec6Nat boxPinFace memSymPair cbox_ext
   FQI SI siAdd siSub siMul56 siNeg siToFQI siOne56
-  atanLoNonNeg56 atanHiNonNeg56
-  SBox56 SJet56 mkSBox56 sVB56 sSlackOk56 sJetToFlatJet6
+  atanLoNonNeg56 atanHiNonNeg56 oxLit7S56
+  SBox56 SJet56 mkSBox56 sVB56 sEvalRoot56 sSlackOk56
   sAddJet56 sSubJet56 sMulJetK56 sMulJetS56 sSqrJet56 sInvJet56 sUnaryJet56
-  mkFlatBox56 pSlackOk56 pCheckDualChol56 pCheckMonoDir56)
-open Kepler.Nli.Engines.RestCompact (pEvalOxRootFlat56)
+  sCheckDualChol56 sCheckMonoDir56)
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
@@ -45,9 +43,9 @@ def checkQitLeafFlat56 (cfg : OxDebtCfg) (root : CBox6) (lf : CompactLeaf) : Boo
   let b : CBox6 := ⟨lf.lo, lf.hi⟩
   boxSubB b root &&
   boxValidB lf.lo lf.hi &&
-  let fb := mkFlatBox56 b
-  match pEvalOxRootFlat56 fb (mkOxNodes cfg lf.sig lf.s0 lf.s1 lf.s2 lf.s3) with
-  | some r => pSlackOk56 fb r
+  let sb := mkSBox56 b
+  match sEvalRoot56 true oxLit7S56 sb (mkOxNodes cfg lf.sig lf.s0 lf.s1 lf.s2 lf.s3) with
+  | some r => sSlackOk56 sb r
   | none => false
 
 def checkQitBatchFlat56 (cfg : OxDebtCfg) (root : CBox6) (leaves : List CompactLeaf) : Bool :=
@@ -352,9 +350,9 @@ def checkWtMonoStepFlat56 (m4 sub008 : Bool) (cur : CBox6) (dim : Fin 6) (toHi :
     match dim3dOf6 dim with
     | none => false
     | some d3 =>
-        let b3 := cbox3dOf6 cur
-        match evalWtFlat56 m4 sub008 (mkSBox56 b3) with
-        | some root => pCheckMonoDir56 (mkFlatBox56 b3) (sJetToFlatJet6 root) d3 toHi
+        let sb := mkSBox56 (cbox3dOf6 cur)
+        match evalWtFlat56 m4 sub008 sb with
+        | some root => sCheckMonoDir56 sb root d3 toHi
         | none => false
   else false
 
@@ -370,9 +368,9 @@ def checkWtTreeFlat56 (m4 sub008 : Bool)
       else false
   | cur, .dualChol lam =>
       if boxValidB cur.lo cur.hi then
-        let b3 := cbox3dOf6 cur
-        match evalWtFlat56 m4 sub008 (mkSBox56 b3) with
-        | some root => pCheckDualChol56 (mkFlatBox56 b3) (sJetToFlatJet6 root) (lam3dOf6 lam)
+        let sb := mkSBox56 (cbox3dOf6 cur)
+        match evalWtFlat56 m4 sub008 sb with
+        | some root => sCheckDualChol56 sb root (lam3dOf6 lam)
         | none => false
       else false
   | cur, .bisect dim cut l r =>

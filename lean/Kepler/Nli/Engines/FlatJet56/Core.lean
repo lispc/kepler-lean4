@@ -15,7 +15,6 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Engines.LpCompact.FlatCore
-public import Kepler.Nli.Engines.RestCompact.Flat56Core
 public import Kepler.Nli.Certs.OxCompact.Masters.WingConcavCore
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtCore
 
@@ -27,11 +26,10 @@ open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 boxValidB boxSubB boxSplitLeft boxSplitRight
   OxDebtCfg OxDerivMode CompactLeaf mkOxDerivNodes)
 open Kepler.Nli.Engines.LpCompact (LpGuard LpTreeL2Plus
-  mkFlatBox56 pSlackOk56 checkLpLeafFlat56 checkMonoStepFlat56 checkConcaveStepFlat56
+  mkSBox56 oxLit7S56 sEvalRoot56 sSlackOk56 checkLpLeafFlat56 checkMonoStepFlat56 checkConcaveStepFlat56
   checkLpTreeFlat56 checkLpTreeFlat56_bisect_eq checkLpTreeFlat56_monoPin_eq
   checkLpTreeFlat56_concaveSplit_eq
   guardMonoSafeB guardConcSafeB guardPrunedB boxPinFace memSymPair cbox_ext)
-open Kepler.Nli.Engines.RestCompact (pEvalOxRootFlat56)
 open Kepler.Nli.OxCompact.Masters (LeafD2 mkOxD2WingNodes)
 open Kepler.Nli.Tier1Diet.W64b5b (SimTreeL2Plus)
 
@@ -45,9 +43,9 @@ def checkD2WingLeafFlat56 (cfg : OxDebtCfg) (root : CBox6) (lf : LeafD2) : Bool 
   let b : CBox6 := ⟨lf.lo, lf.hi⟩
   boxSubB b root &&
   boxValidB lf.lo lf.hi &&
-  let fb := mkFlatBox56 b
-  match pEvalOxRootFlat56 fb (mkOxD2WingNodes cfg) with
-  | some r => pSlackOk56 fb r
+  let sb := mkSBox56 b
+  match sEvalRoot56 true oxLit7S56 sb (mkOxD2WingNodes cfg) with
+  | some r => sSlackOk56 sb r
   | none => false
 
 def checkD2WingBatchFlat56 (cfg : OxDebtCfg) (root : CBox6) (leaves : List LeafD2) : Bool :=
@@ -66,9 +64,9 @@ def checkDerivLeafFlat56 (mode : OxDerivMode) (cfg : OxDebtCfg) (root : CBox6)
   let b : CBox6 := ⟨lf.lo, lf.hi⟩
   boxSubB b root &&
   boxValidB lf.lo lf.hi &&
-  let fb := mkFlatBox56 b
-  match pEvalOxRootFlat56 fb (mkOxDerivNodes mode cfg lf.s0 lf.s1 lf.s2 lf.s3) with
-  | some r => pSlackOk56 fb r
+  let sb := mkSBox56 b
+  match sEvalRoot56 true oxLit7S56 sb (mkOxDerivNodes mode cfg lf.s0 lf.s1 lf.s2 lf.s3) with
+  | some r => sSlackOk56 sb r
   | none => false
 
 def checkDerivBatchFlat56 (mode : OxDerivMode) (cfg : OxDebtCfg) (root : CBox6)

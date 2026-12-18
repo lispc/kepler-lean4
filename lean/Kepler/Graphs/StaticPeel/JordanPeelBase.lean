@@ -24,9 +24,6 @@ public import Kepler.Graphs.StaticCert.Defs
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
-set_option linter.unusedVariables false
-set_option linter.unusedSectionVars false
 
 namespace Kepler.Text.Tame.Static
 
@@ -102,34 +99,32 @@ theorem nodeMap_HL_of_mem_face {F : List ℕ} (hFL : F ∈ L) {d : ℕ × ℕ} (
   have hdL : d ∈ listOfDarts L := rxMemListDarts.mpr ⟨F, hFL, hd⟩
   rw [nodeMap_HL hL hdL, rxFindFace_eq_of_mem hL.1 hFL hd]
 
+theorem listPairs_map_fst {α : Type*} (l : List α) : (listPairs l).map Prod.fst = l :=
+  List.map_fst_zip (by cases l <;> simp)
+
+theorem listPairs_set_ncard {L : fgraph ℕ} (hL : GoodList L) {f : List ℕ} (hf : f ∈ L) :
+    ({d : ℕ × ℕ | d ∈ listPairs f}).ncard = f.length := by
+  have hcoe : ({d : ℕ × ℕ | d ∈ listPairs f} : Set (ℕ × ℕ)) = ↑(listPairs f).toFinset := by
+    ext x; simp
+  have hnd : (listPairs f).Nodup :=
+    flatten_nodup_mem hL.1 (List.mem_map.mpr ⟨f, hf, rfl⟩)
+  rw [hcoe, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd, listPairs_length]
+
 theorem listPairs_getElem {F : List ℕ} {i : ℕ} (hi : i < F.length) :
     (listPairs F)[i]'(by rw [listPairs_length]; exact hi) =
       (F[i]'hi, F[(i + 1) % F.length]'(Nat.mod_lt _ (by omega))) := by
   have h1 : i < (F.drop 1 ++ F.take 1).length := by cases F <;> simp at hi ⊢; omega
-  have hzip : ∀ (l₁ l₂ : List ℕ) (j : ℕ) (h : j < (l₁.zip l₂).length)
-      (h1 : j < l₁.length) (h2 : j < l₂.length), (l₁.zip l₂)[j]'h = (l₁[j]'h1, l₂[j]'h2) := by
-    intro l₁; induction l₁ with
-    | nil => intro l₂ j h; cases l₂ <;> simp at h
-    | cons a t ih =>
-      intro l₂ j h h1 h2
-      cases l₂ with
-      | nil => simp at h2
-      | cons b t' =>
-        cases j with
-        | zero => simp
-        | succ j' =>
-          rw [List.zip_cons_cons] at h
-          exact ih t' j' (by simpa using h) (by simpa using h1) (by simpa using h2)
-  have hpair := hzip F (F.drop 1 ++ F.take 1) i (by rw [List.length_zip]; omega) hi h1
-  exact hpair.trans (Prod.ext rfl (by
-    rcases Nat.lt_or_ge i (F.length - 1) with hlt | hge
-    · have hd : i < (F.drop 1).length := by simp; omega
-      rw [List.getElem_append_left hd, List.getElem_drop]
-      exact getElem_eq_of_eq _ _ (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
-    · have hd : (F.drop 1).length ≤ i := by simp; omega
-      rw [List.getElem_append_right hd, List.getElem_take]
-      exact getElem_eq_of_eq _ _ (by
-        rw [show i + 1 = F.length by omega, Nat.mod_self]; simp; omega)))
+  have hpair : (listPairs F)[i]'(by rw [listPairs_length]; exact hi) =
+      (F[i]'hi, (F.drop 1 ++ F.take 1)[i]'h1) := List.getElem_zip
+  refine hpair.trans (Prod.ext rfl ?_)
+  rcases Nat.lt_or_ge i (F.length - 1) with hlt | hge
+  · have hd : i < (F.drop 1).length := by simp; omega
+    rw [List.getElem_append_left hd, List.getElem_drop]
+    exact getElem_eq_of_eq _ _ (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
+  · have hd : (F.drop 1).length ≤ i := by simp; omega
+    rw [List.getElem_append_right hd, List.getElem_take]
+    exact getElem_eq_of_eq _ _ (by
+      rw [show i + 1 = F.length by omega, Nat.mod_self]; simp; omega)
 
 theorem pow_faceMap_of_face {F : List ℕ} (hFL : F ∈ L) (hnd : F.Nodup) (hne : F ≠ [])
     (i k : ℕ) (hi : i < F.length) :
@@ -220,55 +215,27 @@ theorem nodeMap_symm_fst (hGN : GoodListNodesStatic L hL) {d : ℕ × ℕ}
     rw [← h]; exact (HL L hL).mem_node_self _
   exact node_fst_eq hL hGN hd hm
 
+theorem listPairs_rotate (a : List ℕ) (n : ℕ) : listPairs (a.rotate n) = (listPairs a).rotate n := by
+  by_cases ha : a = []
+  · subst ha; simp [listPairs]
+  have hpos : 0 < a.length := List.length_pos_iff_ne_nil.mpr ha
+  apply List.ext_getElem (by simp [listPairs_length])
+  intro j hj1 hj2
+  have hjR : j < (a.rotate n).length := by rwa [← listPairs_length]
+  have hjA : (j + n) % a.length < a.length := Nat.mod_lt _ hpos
+  rw [listPairs_getElem hjR, List.getElem_rotate, List.getElem_rotate]
+  conv_rhs => rw [List.getElem_rotate]; simp only [listPairs_length]; rw [listPairs_getElem hjA]
+  refine Prod.ext rfl (getElem_eq_of_eq _ _ ?_)
+  rw [List.length_rotate]
+  simp only [Nat.mod_add_mod]
+  congr 1; omega
+
 theorem listPairs_cong_iff {a b : List ℕ} (hc : cong a b) :
     (∀ d, d ∈ listPairs a ↔ d ∈ listPairs b) ∧ a.length = b.length := by
   obtain ⟨n, rfl⟩ := hc
   refine ⟨fun d => ?_, (List.length_rotate a n).symm⟩
-  have hlen : (a.rotate n).length = a.length := List.length_rotate a n
-  by_cases ha : a = []
-  · subst ha; simp [listPairs]
-  have hpos : 0 < a.length := List.length_pos_iff_ne_nil.mpr ha
-  constructor <;> intro hd
-  · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hd
-    have hiA : i < a.length := by rw [← listPairs_length]; exact hi
-    rw [listPairs_getElem hiA]
-    set j := (i + a.length - n % a.length) % a.length
-    have hj : j < (a.rotate n).length := by rw [hlen]; exact Nat.mod_lt _ hpos
-    have hlp := listPairs_getElem hj
-    have hj_mod : (j + n) % a.length = i := by
-      dsimp only [j]
-      have hsub : i + a.length - n % a.length + n % a.length = i + a.length := by
-        have := Nat.mod_lt n hpos; omega
-      have h1 : ((i + a.length - n % a.length) % a.length + n) % a.length =
-          ((i + a.length - n % a.length) + n % a.length) % a.length := by
-        conv_lhs => rw [Nat.add_mod, Nat.mod_mod]
-        conv_rhs => rw [Nat.add_mod, Nat.mod_mod]
-      rw [h1, hsub, Nat.add_mod_right, Nat.mod_eq_of_lt hiA]
-    have heq1 : (a.rotate n)[j]'hj = a[i]'hiA := by
-      rw [List.getElem_rotate]; exact getElem_eq_of_eq _ _ hj_mod
-    have heq2 : (a.rotate n)[(j + 1) % (a.rotate n).length]'(Nat.mod_lt _ (by omega)) =
-        a[(i + 1) % a.length]'(Nat.mod_lt _ hpos) := by
-      rw [List.getElem_rotate]
-      refine getElem_eq_of_eq _ _ ?_
-      rw [hlen, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show j + 1 + n = (j + n) + 1 by omega,
-        Nat.add_mod (j + n) 1, hj_mod, Nat.add_mod i 1, Nat.mod_eq_of_lt hiA]
-    rw [← heq1, ← heq2, ← hlp]; exact List.getElem_mem _
-  · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hd
-    have hjR : j < (a.rotate n).length := by rw [← listPairs_length]; exact hj
-    rw [listPairs_getElem hjR]
-    set i := (j + n) % a.length
-    have hi : i < a.length := Nat.mod_lt _ hpos
-    have hlp := listPairs_getElem hi
-    have heq1 : (a.rotate n)[j]'hjR = a[i]'hi := by rw [List.getElem_rotate]
-    have heq2 : (a.rotate n)[(j + 1) % (a.rotate n).length]'(Nat.mod_lt _ (by omega)) =
-        a[(i + 1) % a.length]'(Nat.mod_lt _ hpos) := by
-      rw [List.getElem_rotate]
-      refine getElem_eq_of_eq _ _ ?_
-      rw [hlen, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show j + 1 + n = (j + n) + 1 by omega,
-        Nat.add_mod (j + n) 1, Nat.add_mod ((j + n) % a.length) 1, Nat.mod_mod]
-    rw [heq1, heq2, ← hlp]; exact List.getElem_mem _
+  rw [listPairs_rotate]
+  exact List.mem_rotate.symm
 
 end ListHypermapFacts
 
@@ -489,7 +456,7 @@ theorem placedDarts_subset_listOfDarts {P : PeelState} {L : fgraph ℕ} {hL : Go
   exact rxMemListDarts.mpr ⟨F, hFL, (listPairs_cong_iff hcong).1 d |>.mp hdlp⟩
 
 theorem placedDarts_faceMap_closed {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
-    {φ : ℕ → ℕ} (hUniq : AllUniq L) (hemb : Embeds P L hL φ)
+    {φ : ℕ → ℕ} (_hUniq : AllUniq L) (hemb : Embeds P L hL φ)
     {d : ℕ × ℕ} (hd : d ∈ placedDarts P φ) :
     (HL L hL).faceMap d ∈ placedDarts P φ := by
   obtain ⟨lp, hlp, hdlp⟩ := List.mem_flatten.mp hd
@@ -503,7 +470,7 @@ theorem placedDarts_faceMap_closed {P : PeelState} {L : fgraph ℕ} {hL : GoodLi
 
 theorem placedDarts_faceMap_iff {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
     {φ : ℕ → ℕ} (hUniq : AllUniq L) (hemb : Embeds P L hL φ)
-    {d : ℕ × ℕ} (hd : d ∈ listOfDarts L) :
+    {d : ℕ × ℕ} (_hd : d ∈ listOfDarts L) :
     (HL L hL).faceMap d ∈ placedDarts P φ ↔ d ∈ placedDarts P φ := by
   constructor
   · intro hfd
@@ -800,7 +767,7 @@ theorem staticPeel_seed {L : fgraph ℕ} (hL : GoodList L) (hUniq : AllUniq L)
     simp [holeDarts, seedState, hmap_rev]
   refine ⟨φ, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi j hj hij
-    simp only [Set.mem_setOf_eq, seedState] at hi hj
+    simp only [Set.mem_ofPred_eq, seedState] at hi hj
     simp only [φ, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj] at hij
     exact (List.Nodup.getElem_inj_iff hnd).mp hij
   · intro f hf v hv; simp [seedState] at hf; subst hf; exact List.mem_range.mp hv
@@ -810,14 +777,7 @@ theorem staticPeel_seed {L : fgraph ℕ} (hL : GoodList L) (hUniq : AllUniq L)
   · intro f hf; simp [seedState] at hf; subst hf; exact ⟨F₀, hF₀, hmap_range ▸ ⟨0, by simp⟩⟩
   · rw [hplaced_eq]; exact flatten_nodup_mem hL.1 (List.mem_map.mpr ⟨F₀, hF₀, rfl⟩)
   · rw [hhole_eq]
-    have hrev_nd : F₀.reverse.Nodup := List.nodup_reverse.mpr hnd
-    have hnd_lp : (listPairs F₀.reverse).Nodup := by
-      have hfst : (listPairs F₀.reverse).map Prod.fst = F₀.reverse := by
-        apply List.ext_getElem (by simp [listPairs_length])
-        intro i hi1 hi2; rw [List.getElem_map, listPairs_getElem hi2]
-      refine List.Nodup.of_map Prod.fst ?_
-      rw [hfst]; exact hrev_nd
-    exact hnd_lp
+    exact List.Nodup.of_map Prod.fst (by rw [listPairs_map_fst]; exact List.nodup_reverse.mpr hnd)
   · intro d
     rw [hplaced_eq, hhole_eq, hlp_rev]
     constructor
@@ -995,17 +955,6 @@ theorem embeds_holes_nil_iso {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
   have hn_closed : ∀ d ∈ placedDarts P φ, (HL L hL).nodeMap d ∈ placedDarts P φ := by
     intro d hd
     have hdL := placedDarts_subset_listOfDarts hemb hd
-    have hfe : (HL L hL).faceMap ((HL L hL).edgeMap ((HL L hL).nodeMap d)) ∈ placedDarts P φ →
-        (HL L hL).nodeMap d ∈ placedDarts P φ := by
-      intro h
-      have h1 : (HL L hL).edgeMap ((HL L hL).nodeMap d) ∈ placedDarts P φ :=
-        (placedDarts_faceMap_iff hUniq hemb ((mem_darts_HL_iff hL).mp
-          ((HL L hL).edgeMap_permutes.apply_mem ((HL L hL).nodeMap_permutes.apply_mem
-            ((mem_darts_HL_iff hL).mpr hdL))))).mp h
-      have h2 := he_closed _ h1
-      have hp := congrArg (fun p : Equiv.Perm (ℕ × ℕ) => p ((HL L hL).nodeMap d)) (plain_HL hL)
-      simpa [Equiv.Perm.mul_apply] using (hp ▸ h2)
-    -- Simpler: `n = e * f⁻¹`!
     have hfi : (HL L hL).faceMap.symm d ∈ placedDarts P φ := by
       have h1 : (HL L hL).faceMap ((HL L hL).faceMap.symm d) ∈ placedDarts P φ := by
         simpa using hd
@@ -1064,15 +1013,11 @@ theorem embeds_holes_nil_iso {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
     have hplEq : listPairs F' = listPairs F :=
       flatten_nodup_inj hL.1 (List.mem_map.mpr ⟨F', hF'L, rfl⟩) (List.mem_map.mpr ⟨F, hFL, rfl⟩) hdF' hdF
     have hFeq : F' = F := by
-      have hfst : ∀ l : List ℕ, (listPairs l).map Prod.fst = l := fun l => by
-        apply List.ext_getElem (by simp [listPairs_length])
-        intro i hi1 hi2
-        rw [List.getElem_map, listPairs_getElem hi2]
-      rw [← hfst F', ← hfst F, hplEq]
+      rw [← listPairs_map_fst F', ← listPairs_map_fst F, hplEq]
     exact ⟨f, hf, hFeq ▸ hcong⟩
   · -- `Set.InjOn φ (⋃ F ∈ {f | f ∈ P.finals}, {x | x ∈ F})`
     intro u hu v hv huv
-    simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hu hv
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hu hv
     obtain ⟨fu, hfu, hufu⟩ := hu
     obtain ⟨fv, hfv, hvfv⟩ := hv
     exact hemb.inj (hemb.finals_verts fu hfu u hufu) (hemb.finals_verts fv hfv v hvfv) huv

@@ -337,30 +337,498 @@ def cornerWSum (k : Fin 7) : RatQ :=
   | ⟨5, _⟩ => RatQ.add (RatQ.add hi hi) (RatQ.add hi lo)
   | ⟨6, _⟩ => RatQ.add (RatQ.add hi hi) (RatQ.add hi hi)
 
+/-! ## 4. Pure-`Nat` sign-tagged integer + rational kernel twin (`SZ`, `NRat`, `checkSlice7CornersK`) -/
+
+inductive SZ where
+  | zero : SZ
+  | pos (n : Nat) : SZ
+  | neg (n : Nat) : SZ
+
+namespace SZ
+
+@[inline] def ofNat (n : Nat) : SZ :=
+  Nat.casesOn n .zero (fun m => .pos (Nat.succ m))
+
+@[inline] def negOfNat (n : Nat) : SZ :=
+  Nat.casesOn n .zero (fun m => .neg (Nat.succ m))
+
+@[inline] def flip : SZ → SZ
+  | .zero => .zero
+  | .pos n => .neg n
+  | .neg n => .pos n
+
+@[inline] def add : SZ → SZ → SZ
+  | .zero, b => b
+  | a, .zero => a
+  | .pos x, .pos y => .pos (Nat.add x y)
+  | .neg x, .neg y => .neg (Nat.add x y)
+  | .pos x, .neg y => Bool.casesOn (Nat.ble x y) (.pos (Nat.sub x y)) (negOfNat (Nat.sub y x))
+  | .neg x, .pos y => Bool.casesOn (Nat.ble y x) (.pos (Nat.sub y x)) (negOfNat (Nat.sub x y))
+
+@[inline] def sub (a b : SZ) : SZ := add a b.flip
+
+@[inline] def mul : SZ → SZ → SZ
+  | .zero, _ => .zero
+  | _, .zero => .zero
+  | .pos x, .pos y => .pos (Nat.mul x y)
+  | .neg x, .neg y => .pos (Nat.mul x y)
+  | .pos x, .neg y => .neg (Nat.mul x y)
+  | .neg x, .pos y => .neg (Nat.mul x y)
+
+@[inline] def mulPosNat (k : Nat) : SZ → SZ
+  | .zero => .zero
+  | .pos x => .pos (Nat.mul k x)
+  | .neg x => .neg (Nat.mul k x)
+
+@[inline] def posB : SZ → Bool
+  | .pos n => Nat.ble 1 n
+  | _ => false
+
+@[inline] def isZero : SZ → Bool
+  | .zero => true
+  | _ => false
+
+end SZ
+
+inductive NRat where
+  | zero : NRat
+  | pos (n d : Nat) : NRat
+  | neg (n d : Nat) : NRat
+
+namespace NRat
+
+@[inline] def normPos (n d : Nat) : NRat :=
+  let g := Nat.gcd n d
+  Bool.casesOn (Nat.ble g 1) (.pos (Nat.div n g) (Nat.div d g)) (.pos n d)
+
+@[inline] def normNeg (n d : Nat) : NRat :=
+  let g := Nat.gcd n d
+  Bool.casesOn (Nat.ble g 1) (.neg (Nat.div n g) (Nat.div d g)) (.neg n d)
+
+@[inline] def ofQR (q : QR) : NRat :=
+  let d := Nat.succ q.d
+  Int.casesOn q.n
+    (fun k => Nat.casesOn k .zero (fun m => normPos (Nat.succ m) d))
+    (fun m => normNeg (Nat.succ m) d)
+
+@[inline] def flip : NRat → NRat
+  | .zero => .zero
+  | .pos n d => .neg n d
+  | .neg n d => .pos n d
+
+@[inline] def isZero : NRat → Bool
+  | .zero => true
+  | _ => false
+
+@[inline] def den : NRat → Nat
+  | .zero => 1
+  | .pos _ d => d
+  | .neg _ d => d
+
+@[inline] def numSZ : NRat → SZ
+  | .zero => .zero
+  | .pos n _ => .pos n
+  | .neg n _ => .neg n
+
+def add (a b : NRat) : NRat :=
+  match a with
+  | .zero => b
+  | .pos na da =>
+    match b with
+    | .zero => a
+    | .pos nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (.pos (Nat.add (Nat.mul na db) (Nat.mul nb da)) (Nat.mul da db))
+        (.pos (Nat.add na nb) da)
+    | .neg nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (let p := Nat.mul na db; let q := Nat.mul nb da; let d := Nat.mul da db
+         Bool.casesOn (Nat.ble p q) (.pos (Nat.sub p q) d)
+           (Nat.casesOn (Nat.sub q p) .zero (fun m => .neg (Nat.succ m) d)))
+        (Bool.casesOn (Nat.ble na nb) (.pos (Nat.sub na nb) da)
+           (Nat.casesOn (Nat.sub nb na) .zero (fun m => .neg (Nat.succ m) da)))
+  | .neg na da =>
+    match b with
+    | .zero => a
+    | .neg nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (.neg (Nat.add (Nat.mul na db) (Nat.mul nb da)) (Nat.mul da db))
+        (.neg (Nat.add na nb) da)
+    | .pos nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (let p := Nat.mul nb da; let q := Nat.mul na db; let d := Nat.mul da db
+         Bool.casesOn (Nat.ble p q) (.pos (Nat.sub p q) d)
+           (Nat.casesOn (Nat.sub q p) .zero (fun m => .neg (Nat.succ m) d)))
+        (Bool.casesOn (Nat.ble nb na) (.pos (Nat.sub nb na) da)
+           (Nat.casesOn (Nat.sub na nb) .zero (fun m => .neg (Nat.succ m) da)))
+
+@[inline] def sub (a b : NRat) : NRat := add a b.flip
+
+def mul (a b : NRat) : NRat :=
+  match a with
+  | .zero => .zero
+  | .pos na da =>
+    match b with
+    | .zero => .zero
+    | .pos nb db => .pos (Nat.mul na nb) (Nat.mul da db)
+    | .neg nb db => .neg (Nat.mul na nb) (Nat.mul da db)
+  | .neg na da =>
+    match b with
+    | .zero => .zero
+    | .pos nb db => .neg (Nat.mul na nb) (Nat.mul da db)
+    | .neg nb db => .pos (Nat.mul na nb) (Nat.mul da db)
+
+def div (a b : NRat) : NRat :=
+  match a with
+  | .zero => .zero
+  | .pos na da =>
+    match b with
+    | .zero => .zero
+    | .pos nb db => .pos (Nat.mul na db) (Nat.mul da nb)
+    | .neg nb db => .neg (Nat.mul na db) (Nat.mul da nb)
+  | .neg na da =>
+    match b with
+    | .zero => .zero
+    | .pos nb db => .neg (Nat.mul na db) (Nat.mul da nb)
+    | .neg nb db => .pos (Nat.mul na db) (Nat.mul da nb)
+
+@[inline] def leB (a b : NRat) : Bool :=
+  match a with
+  | .zero =>
+    match b with
+    | .neg _ _ => false
+    | _ => true
+  | .pos na da =>
+    match b with
+    | .pos nb db => Nat.ble (Nat.mul na db) (Nat.mul nb da)
+    | _ => false
+  | .neg na da =>
+    match b with
+    | .neg nb db => Nat.ble (Nat.mul nb da) (Nat.mul na db)
+    | _ => true
+
+@[inline] def eqB (a b : NRat) : Bool :=
+  match a with
+  | .zero => isZero b
+  | .pos na da =>
+    match b with
+    | .pos nb db => Nat.beq (Nat.mul na db) (Nat.mul nb da)
+    | _ => false
+  | .neg na da =>
+    match b with
+    | .neg nb db => Nat.beq (Nat.mul na db) (Nat.mul nb da)
+    | _ => false
+
+end NRat
+
+@[inline] def mixK (s t : NRat) (a b : QR) : NRat :=
+  NRat.add (NRat.mul s (NRat.ofQR a)) (NRat.mul t (NRat.ofQR b))
+
+def common2Z (a b : NRat) : SZ × SZ × Nat :=
+  match a with
+  | .zero => (.zero, b.numSZ, b.den)
+  | .pos na da =>
+    match b with
+    | .zero => (.pos na, .zero, da)
+    | .pos nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (.pos (Nat.mul na db), .pos (Nat.mul nb da), Nat.mul da db)
+        (.pos na, .pos nb, da)
+    | .neg nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (.pos (Nat.mul na db), .neg (Nat.mul nb da), Nat.mul da db)
+        (.pos na, .neg nb, da)
+  | .neg na da =>
+    match b with
+    | .zero => (.neg na, .zero, da)
+    | .pos nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (.neg (Nat.mul na db), .pos (Nat.mul nb da), Nat.mul da db)
+        (.neg na, .pos nb, da)
+    | .neg nb db =>
+      Bool.casesOn (Nat.beq da db)
+        (.neg (Nat.mul na db), .neg (Nat.mul nb da), Nat.mul da db)
+        (.neg na, .neg nb, da)
+
+def common4Z (a0 a1 a2 a3 : NRat) : SZ × SZ × SZ × SZ × Nat :=
+  let (x0, x1, d01) := common2Z a0 a1
+  let (x2, x3, d23) := common2Z a2 a3
+  Bool.casesOn (Nat.beq d01 d23)
+    (x0.mulPosNat d23, x1.mulPosNat d23, x2.mulPosNat d01, x3.mulPosNat d01, Nat.mul d01 d23)
+    (x0, x1, x2, x3, d01)
+
+def common6Z (a0 a1 a2 a3 a4 a5 : NRat) : SZ × SZ × SZ × SZ × SZ × SZ × Nat :=
+  let (x0, x1, d01) := common2Z a0 a1
+  let (x2, x3, d23) := common2Z a2 a3
+  let (x4, x5, d45) := common2Z a4 a5
+  let (y0, y1, y2, y3, d03) : SZ × SZ × SZ × SZ × Nat :=
+    Bool.casesOn (Nat.beq d01 d23)
+      (x0.mulPosNat d23, x1.mulPosNat d23, x2.mulPosNat d01, x3.mulPosNat d01, Nat.mul d01 d23)
+      (x0, x1, x2, x3, d01)
+  Bool.casesOn (Nat.beq d03 d45)
+    (y0.mulPosNat d45, y1.mulPosNat d45, y2.mulPosNat d45, y3.mulPosNat d45,
+     x4.mulPosNat d03, x5.mulPosNat d03, Nat.mul d03 d45)
+    (y0, y1, y2, y3, x4, x5, d03)
+
+def shiftPoly3Z (a0 a1 a2 a3 r0 r1 : SZ) (Dr : Nat) : SZ × SZ × SZ × SZ :=
+  let Dr2 := Nat.mul Dr Dr
+  let Dr3 := Nat.mul Dr2 Dr
+  let r0_2 := r0.mul r0
+  let r0_3 := r0_2.mul r0
+  let r1_2 := r1.mul r1
+  let r1_3 := r1_2.mul r1
+  let c0 := (a0.mulPosNat Dr3).add
+    (((a1.mul r0).mulPosNat Dr2).add
+      (((a2.mul r0_2).mulPosNat Dr).add (a3.mul r0_3)))
+  let c1 := r1.mul
+    ((a1.mulPosNat Dr2).add
+      (((a2.mul r0).mulPosNat (Nat.mul 2 Dr)).add ((a3.mul r0_2).mulPosNat 3)))
+  let c2 := r1_2.mul ((a2.mulPosNat Dr).add ((a3.mul r0).mulPosNat 3))
+  let c3 := r1_3.mul a3
+  (c0, c1, c2, c3)
+
+def p2b3Z (c0 c1 c2 c3 : SZ) : SZ × SZ × SZ × SZ :=
+  let b0 := c0.mulPosNat 3
+  let b1 := b0.add c1
+  let b2 := b0.add ((c1.mulPosNat 2).add c2)
+  let b3 := (c0.add (c1.add (c2.add c3))).mulPosNat 3
+  (b0, b1, b2, b3)
+
+def allPosP2B3Z (c0 c1 c2 c3 : SZ) : Bool :=
+  c0.posB &&
+  ((c0.mulPosNat 3).add c1).posB &&
+  ((c0.mulPosNat 3).add ((c1.mulPosNat 2).add c2)).posB &&
+  (c0.add (c1.add (c2.add c3))).posB
+
+def shiftPoly5Z (a0 a1 a2 a3 a4 a5 r0 r1 : SZ) (Dr : Nat) :
+    SZ × SZ × SZ × SZ × SZ × SZ :=
+  let Dr2 := Nat.mul Dr Dr
+  let Dr3 := Nat.mul Dr2 Dr
+  let Dr4 := Nat.mul Dr3 Dr
+  let Dr5 := Nat.mul Dr4 Dr
+  let r0_2 := r0.mul r0
+  let r0_3 := r0_2.mul r0
+  let r0_4 := r0_3.mul r0
+  let r0_5 := r0_4.mul r0
+  let r1_2 := r1.mul r1
+  let r1_3 := r1_2.mul r1
+  let r1_4 := r1_3.mul r1
+  let r1_5 := r1_4.mul r1
+  let c0 := (a0.mulPosNat Dr5).add
+    (((a1.mul r0).mulPosNat Dr4).add
+      (((a2.mul r0_2).mulPosNat Dr3).add
+        (((a3.mul r0_3).mulPosNat Dr2).add
+          (((a4.mul r0_4).mulPosNat Dr).add (a5.mul r0_5)))))
+  let c1 := r1.mul
+    ((a1.mulPosNat Dr4).add
+      (((a2.mul r0).mulPosNat (Nat.mul 2 Dr3)).add
+        (((a3.mul r0_2).mulPosNat (Nat.mul 3 Dr2)).add
+          (((a4.mul r0_3).mulPosNat (Nat.mul 4 Dr)).add ((a5.mul r0_4).mulPosNat 5)))))
+  let c2 := r1_2.mul
+    ((a2.mulPosNat Dr3).add
+      (((a3.mul r0).mulPosNat (Nat.mul 3 Dr2)).add
+        (((a4.mul r0_2).mulPosNat (Nat.mul 6 Dr)).add ((a5.mul r0_3).mulPosNat 10))))
+  let c3 := r1_3.mul
+    ((a3.mulPosNat Dr2).add
+      (((a4.mul r0).mulPosNat (Nat.mul 4 Dr)).add ((a5.mul r0_2).mulPosNat 10)))
+  let c4 := r1_4.mul ((a4.mulPosNat Dr).add ((a5.mul r0).mulPosNat 5))
+  let c5 := r1_5.mul a5
+  (c0, c1, c2, c3, c4, c5)
+
+def p2b5Z (c0 c1 c2 c3 c4 c5 : SZ) : SZ × SZ × SZ × SZ × SZ × SZ :=
+  let c0_10 := c0.mulPosNat 10
+  let c0_5 := c0.mulPosNat 5
+  let b0 := c0_10
+  let b1 := c0_10.add (c1.mulPosNat 2)
+  let b2 := c0_10.add ((c1.mulPosNat 4).add c2)
+  let b3 := c0_10.add ((c1.mulPosNat 6).add ((c2.mulPosNat 3).add c3))
+  let b4 := (c0_5.add ((c1.mulPosNat 4).add ((c2.mulPosNat 3).add ((c3.mulPosNat 2).add c4)))).mulPosNat 2
+  let b5 := (c0.add (c1.add (c2.add (c3.add (c4.add c5))))).mulPosNat 10
+  (b0, b1, b2, b3, b4, b5)
+
+def allPosP2B5Z (c0 c1 c2 c3 c4 c5 : SZ) : Bool :=
+  let c0_5 := c0.mulPosNat 5
+  let c0_10 := c0.mulPosNat 10
+  c0.posB &&
+  (c0_5.add c1).posB &&
+  (c0_10.add ((c1.mulPosNat 4).add c2)).posB &&
+  (c0_10.add ((c1.mulPosNat 6).add ((c2.mulPosNat 3).add c3))).posB &&
+  (c0_5.add ((c1.mulPosNat 4).add ((c2.mulPosNat 3).add ((c3.mulPosNat 2).add c4)))).posB &&
+  (c0.add (c1.add (c2.add (c3.add (c4.add c5))))).posB
+
+def wSumK : Fin 7 → NRat
+  | ⟨0, _⟩ => .pos 8 1
+  | ⟨1, _⟩ => .pos 52897 6250
+  | ⟨2, _⟩ => .pos 27897 3125
+  | ⟨3, _⟩ => .pos 27897 3125
+  | ⟨4, _⟩ => .pos 27897 3125
+  | ⟨5, _⟩ => .pos 58691 6250
+  | ⟨6, _⟩ => .pos 30794 3125
+
+structure PolyNRat where
+  c00 : NRat
+  c10 : NRat
+  c01 : NRat
+  c20 : NRat
+  c11 : NRat
+  c02 : NRat
+  c30 : NRat
+  c21 : NRat
+  c12 : NRat
+  c03 : NRat
+  c40 : NRat
+  c31 : NRat
+  c22 : NRat
+  c13 : NRat
+  c04 : NRat
+  c50 : NRat
+  c41 : NRat
+  c32 : NRat
+  c23 : NRat
+  c14 : NRat
+  c05 : NRat
+
+def mkCornerPoly (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
+    (rA rBb wsum rC : NRat) : PolyNRat :=
+  let m1 := NRat.ofQR pLo.m1
+  let m4 := NRat.ofQR pLo.m4
+  let c00b := NRat.add (mixK s t pLo.c00 pHi.c00)
+                (NRat.add (NRat.mul rA m1) (NRat.add (NRat.mul rBb wsum) rC))
+  let c10b := NRat.add (mixK s t pLo.c10 pHi.c10) rA
+  let c01b := mixK s t pLo.c01 pHi.c01
+  let c20b := mixK s t pLo.c20 pHi.c20
+  let c02b := mixK s t pLo.c02 pHi.c02
+  let c11 := mixK s t pLo.c11 pHi.c11
+  let c30 := mixK s t pLo.c30 pHi.c30
+  let c21 := mixK s t pLo.c21 pHi.c21
+  let c12 := mixK s t pLo.c12 pHi.c12
+  let c03 := mixK s t pLo.c03 pHi.c03
+  let c40 := mixK s t pLo.c40 pHi.c40
+  let c31 := mixK s t pLo.c31 pHi.c31
+  let c22 := mixK s t pLo.c22 pHi.c22
+  let c13 := mixK s t pLo.c13 pHi.c13
+  let c04 := mixK s t pLo.c04 pHi.c04
+  let c50 := mixK s t pLo.c50 pHi.c50
+  let c41 := mixK s t pLo.c41 pHi.c41
+  let c32 := mixK s t pLo.c32 pHi.c32
+  let c23 := mixK s t pLo.c23 pHi.c23
+  let c14 := mixK s t pLo.c14 pHi.c14
+  let c05 := mixK s t pLo.c05 pHi.c05
+  Bool.casesOn hasBump
+    ⟨c00b, c10b, c01b, c20b, c11, c02b, c30, c21, c12, c03, c40, c31, c22, c13, c04, c50, c41, c32, c23, c14, c05⟩
+    (let a1b := NRat.sub (NRat.mul m1 (.pos 1 2)) (.pos 63 50)
+     let a4b := NRat.sub (NRat.mul m4 (.pos 1 2)) (.pos 63 50)
+     let d00 := NRat.mul (.pos 125000 106929) (NRat.sub (NRat.mul a4b a4b) (NRat.mul a1b a1b))
+     let d10 := NRat.mul (.pos 125000 106929) a1b.flip
+     let d01 := NRat.mul (.pos 125000 106929) a4b
+     ⟨NRat.add c00b d00, NRat.add c10b d10, NRat.add c01b d01,
+      NRat.add c20b (.neg 31250 106929), c11, NRat.add c02b (.pos 31250 106929),
+      c30, c21, c12, c03, c40, c31, c22, c13, c04, c50, c41, c32, c23, c14, c05⟩)
+
+def checkCornerK (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
+    (rA rBb wsum rC ra1 rb1 ra4 rb4 : NRat) : Bool :=
+  let m1 := NRat.ofQR pLo.m1
+  let m4 := NRat.ofQR pLo.m4
+  Bool.casesOn (NRat.eqB m1 (NRat.ofQR pHi.m1) && NRat.eqB m4 (NRat.ofQR pHi.m4)) false (
+    let cp := mkCornerPoly s t pLo pHi hasBump rA rBb wsum rC
+    let (r10, r11, d1) := common2Z (NRat.sub ra1 m1) (NRat.sub rb1 ra1)
+    let (r40, r41, d4) := common2Z (NRat.sub ra4 m4) (NRat.sub rb4 ra4)
+    let isDeg3 :=
+      cp.c40.isZero && cp.c31.isZero && cp.c22.isZero && cp.c13.isZero && cp.c04.isZero &&
+      cp.c50.isZero && cp.c41.isZero && cp.c32.isZero && cp.c23.isZero && cp.c14.isZero && cp.c05.isZero
+    Bool.casesOn isDeg3
+      (let (a00, a01, a02, a03, a04, a05, d0) := common6Z cp.c00 cp.c01 cp.c02 cp.c03 cp.c04 cp.c05
+       let (a10, a11, a12, a13, a14, _, d1r) := common6Z cp.c10 cp.c11 cp.c12 cp.c13 cp.c14 .zero
+       let (a20, a21, a22, a23, d2r) := common4Z cp.c20 cp.c21 cp.c22 cp.c23
+       let (a30, a31, a32, _, d3r) := common4Z cp.c30 cp.c31 cp.c32 .zero
+       let (a40, a41, _, _, d4r) := common4Z cp.c40 cp.c41 .zero .zero
+       let (a50, _, d5r) := common2Z cp.c50 .zero
+       let (q00, q01, q02, q03, q04, q05) := shiftPoly5Z a00 a01 a02 a03 a04 a05 r40 r41 d4
+       let (b00, b01, b02, b03, b04, b05) := p2b5Z q00 q01 q02 q03 q04 q05
+       let (q10, q11, q12, q13, q14, q15) := shiftPoly5Z a10 a11 a12 a13 a14 .zero r40 r41 d4
+       let (b10, b11, b12, b13, b14, b15) := p2b5Z q10 q11 q12 q13 q14 q15
+       let (q20, q21, q22, q23, q24, q25) := shiftPoly5Z a20 a21 a22 a23 .zero .zero r40 r41 d4
+       let (b20, b21, b22, b23, b24, b25) := p2b5Z q20 q21 q22 q23 q24 q25
+       let (q30, q31, q32, q33, q34, q35) := shiftPoly5Z a30 a31 a32 .zero .zero .zero r40 r41 d4
+       let (b30, b31, b32, b33, b34, b35) := p2b5Z q30 q31 q32 q33 q34 q35
+       let (q40, q41, q42, q43, q44, q45) := shiftPoly5Z a40 a41 .zero .zero .zero .zero r40 r41 d4
+       let (b40, b41, b42, b43, b44, b45) := p2b5Z q40 q41 q42 q43 q44 q45
+       let (q50, q51, q52, q53, q54, q55) := shiftPoly5Z a50 .zero .zero .zero .zero .zero r40 r41 d4
+       let (b50, b51, b52, b53, b54, b55) := p2b5Z q50 q51 q52 q53 q54 q55
+       let k01 := Nat.mul d0 d1r
+       let k23 := Nat.mul d2r d3r
+       let k45 := Nat.mul d4r d5r
+       let k0 := Nat.mul (Nat.mul d1r k23) k45
+       let k1 := Nat.mul (Nat.mul d0 k23) k45
+       let k2 := Nat.mul (Nat.mul k01 d3r) k45
+       let k3 := Nat.mul (Nat.mul k01 d2r) k45
+       let k4 := Nat.mul (Nat.mul k01 k23) d5r
+       let k5 := Nat.mul (Nat.mul k01 k23) d4r
+       let chkCol := fun (v0 v1 v2 v3 v4 v5 : SZ) =>
+         let (u0, u1, u2, u3, u4, u5) :=
+           shiftPoly5Z (v0.mulPosNat k0) (v1.mulPosNat k1) (v2.mulPosNat k2)
+                       (v3.mulPosNat k3) (v4.mulPosNat k4) (v5.mulPosNat k5) r10 r11 d1
+         allPosP2B5Z u0 u1 u2 u3 u4 u5
+       chkCol b00 b10 b20 b30 b40 b50 &&
+       chkCol b01 b11 b21 b31 b41 b51 &&
+       chkCol b02 b12 b22 b32 b42 b52 &&
+       chkCol b03 b13 b23 b33 b43 b53 &&
+       chkCol b04 b14 b24 b34 b44 b54 &&
+       chkCol b05 b15 b25 b35 b45 b55)
+      (let (a00, a01, a02, a03, d0) := common4Z cp.c00 cp.c01 cp.c02 cp.c03
+       let (a10, a11, a12, _, d1r) := common4Z cp.c10 cp.c11 cp.c12 .zero
+       let (a20, a21, d2r) := common2Z cp.c20 cp.c21
+       let (a30, _, d3r) := common2Z cp.c30 .zero
+       let (q00, q01, q02, q03) := shiftPoly3Z a00 a01 a02 a03 r40 r41 d4
+       let (b00, b01, b02, b03) := p2b3Z q00 q01 q02 q03
+       let (q10, q11, q12, q13) := shiftPoly3Z a10 a11 a12 .zero r40 r41 d4
+       let (b10, b11, b12, b13) := p2b3Z q10 q11 q12 q13
+       let (q20, q21, q22, q23) := shiftPoly3Z a20 a21 .zero .zero r40 r41 d4
+       let (b20, b21, b22, b23) := p2b3Z q20 q21 q22 q23
+       let (q30, q31, q32, q33) := shiftPoly3Z a30 .zero .zero .zero r40 r41 d4
+       let (b30, b31, b32, b33) := p2b3Z q30 q31 q32 q33
+       let k01 := Nat.mul d0 d1r
+       let k23 := Nat.mul d2r d3r
+       let k0 := Nat.mul d1r k23
+       let k1 := Nat.mul d0 k23
+       let k2 := Nat.mul k01 d3r
+       let k3 := Nat.mul k01 d2r
+       let chkCol := fun (v0 v1 v2 v3 : SZ) =>
+         let (u0, u1, u2, u3) :=
+           shiftPoly3Z (v0.mulPosNat k0) (v1.mulPosNat k1) (v2.mulPosNat k2) (v3.mulPosNat k3) r10 r11 d1
+         allPosP2B3Z u0 u1 u2 u3
+       chkCol b00 b10 b20 b30 &&
+       chkCol b01 b11 b21 b31 &&
+       chkCol b02 b12 b22 b32 &&
+       chkCol b03 b13 b23 b33))
+
+def checkSlice7CornersK (cdLo cdHi : QR)
+    (pLo pHi : Fin 7 → Poly2D)
+    (hasBump : Bool) (cB cA cBb cC a1 b1 a4 b4 : QR) : Bool :=
+  let rLo := NRat.ofQR cdLo
+  let rHi := NRat.ofQR cdHi
+  let rB  := NRat.ofQR cB
+  (NRat.leB rLo rB && NRat.leB rB rHi) && (
+    let rA  := NRat.ofQR cA
+    let rBb := NRat.ofQR cBb
+    let rC  := NRat.ofQR cC
+    let ra1 := NRat.ofQR a1; let rb1 := NRat.ofQR b1
+    let ra4 := NRat.ofQR a4; let rb4 := NRat.ofQR b4
+    let t := Bool.casesOn (NRat.eqB rLo rHi) (NRat.div (NRat.sub rB rLo) (NRat.sub rHi rLo)) .zero
+    let s := NRat.sub (.pos 1 1) t
+    checkCornerK s t (pLo 0) (pHi 0) hasBump rA rBb (wSumK 0) rC ra1 rb1 ra4 rb4 &&
+    checkCornerK s t (pLo 1) (pHi 1) hasBump rA rBb (wSumK 1) rC ra1 rb1 ra4 rb4 &&
+    checkCornerK s t (pLo 2) (pHi 2) hasBump rA rBb (wSumK 2) rC ra1 rb1 ra4 rb4 &&
+    checkCornerK s t (pLo 3) (pHi 3) hasBump rA rBb (wSumK 3) rC ra1 rb1 ra4 rb4 &&
+    checkCornerK s t (pLo 4) (pHi 4) hasBump rA rBb (wSumK 4) rC ra1 rb1 ra4 rb4 &&
+    checkCornerK s t (pLo 5) (pHi 5) hasBump rA rBb (wSumK 5) rC ra1 rb1 ra4 rb4 &&
+    checkCornerK s t (pLo 6) (pHi 6) hasBump rA rBb (wSumK 6) rC ra1 rb1 ra4 rb4)
+
 /-- Check ONE slice `(hasBump, cB, cA, cBb, cC, [a1,b1] x [a4,b4])` against a 7-corner master
 pair `(pLo, pHi)` on `[cdLo, cdHi]`. -/
 def checkSlice7Corners (cdLo cdHi : QR)
     (pLo pHi : Fin 7 → Poly2D)
     (hasBump : Bool) (cB cA cBb cC a1 b1 a4 b4 : QR) : Bool :=
-  let rLo := RatQ.ofQR cdLo
-  let rHi := RatQ.ofQR cdHi
-  let rB  := RatQ.ofQR cB
-  let rA  := RatQ.ofQR cA
-  let rBb := RatQ.ofQR cBb
-  let rC  := RatQ.ofQR cC
-  let ra1 := RatQ.ofQR a1; let rb1 := RatQ.ofQR b1
-  let ra4 := RatQ.ofQR a4; let rb4 := RatQ.ofQR b4
-  let inB := rLo.leB rB && rB.leB rHi
-  let t : RatQ :=
-    if rLo.eqB rHi then RatQ.zero
-    else RatQ.div (RatQ.sub rB rLo) (RatQ.sub rHi rLo)
-  inB &&
-  (List.finRange 7).all fun k =>
-    let pl := RPoly2D.ofPoly2D (pLo k)
-    let ph := RPoly2D.ofPoly2D (pHi k)
-    pl.m1.eqB ph.m1 && pl.m4.eqB ph.m4 &&
-    let pComb := RPoly2D.comb t pl ph
-    let pTot := pComb.addSliceTerms hasBump rA rBb (cornerWSum k) rC
-    checkRPoly2DBern pTot ra1 rb1 ra4 rb4
+  checkSlice7CornersK cdLo cdHi pLo pHi hasBump cB cA cBb cC a1 b1 a4 b4
 
 end Kepler.Nli.OxCompact.Masters

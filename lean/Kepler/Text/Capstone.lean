@@ -55,7 +55,7 @@ namespace Kepler.Assembly
 `TheNonlinearInequalities`. -/
 theorem textCapstone : TextCapstone := by
   intro a ⟨hTC, ⟨hAllGood, hLPR⟩, hNL⟩
-  obtain ⟨hpnn, hox3, _hmnt, hlpineq, hpacka⟩ := hNL
+  obtain ⟨hpnn, hox3, hlpineq, hpacka⟩ := hNL
   have hmain : lp_main_estimate := Kepler.Text.Local.JejtvgbDirect.lp_main_estimate_proved
   refine kcImpTheKc ?_
   by_contra hneg

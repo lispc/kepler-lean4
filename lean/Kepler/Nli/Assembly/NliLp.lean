@@ -9,13 +9,10 @@ public import Kepler.LP.StaticBridge.IdLists
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Text.Capstone
 public import Kepler.Text.Local.TameLp.Root
-public import Kepler.Nli.Banks.Rest.Nli5691615370
 public import Kepler.Nli.Banks.Rest.Nli8673686234
 public import Kepler.Nli.Certs.Slim.C549Close
 public import Kepler.Nli.Engines.BernPoly.GroupALP
 public import Kepler.Nli.Certs.Tier1Diet.IntervalClose
-public import Kepler.Nli.Certs.Tier1Diet.T11PolyClose
-public import Kepler.Nli.Certs.Tier1Diet.T11TaumClose
 public import Kepler.Nli.Certs.Tier1Diet.LpWhalesClose
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.W5bClose
 public import Kepler.Nli.Certs.Backport3.Backport3PolyClose
@@ -44,39 +41,6 @@ theorem nliLp_6184614449 : CertifiedIneqHolds "6184614449" := by
   rw [if_pos (by decide : "6184614449" ∈ lpIneqIds)]
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
   exact Kepler.Nli.Tier1Diet.IntervalClose.mainEstimate_6184614449_proved y1 y2 y3 y4 y5 y6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2
-    h4.1 h4.2 h5.1 h5.2 h6.1 h6.2
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[1]）。T11 同 id 共享证明（`nliT11_4821120729`，
-盒/结论逐字同；2026-12-01 义务图 `existing_proof_candidate` 落地）。 -/
-theorem nliLp_4821120729 : CertifiedIneqHolds "4821120729" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "4821120729" ∈ lpIneqIds)]
-  intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
-  exact Kepler.Nli.Tier1Diet.T11PolyClose.mainEstimate_4821120729_proved y1 y2 y3 y4 y5 y6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2
-    h4.1 h4.2 h5.1 h5.2 h6.1 h6.2
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[2]）。T11 同 id 共享证明（`nliT11_8631418063`）。 -/
-theorem nliLp_8631418063 : CertifiedIneqHolds "8631418063" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "8631418063" ∈ lpIneqIds)]
-  intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
-  exact Kepler.Nli.Tier1Diet.IntervalClose.mainEstimate_8631418063_proved y1 y2 y3 y4 y5 y6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2
-    h4.1 h4.2 h5.1 h5.2 h6.1 h6.2
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[3]）。T11 同 id 共享证明（`nliT11_8346775862`）。 -/
-theorem nliLp_8346775862 : CertifiedIneqHolds "8346775862" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "8346775862" ∈ lpIneqIds)]
-  intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
-  exact Kepler.Nli.Tier1Diet.IntervalClose.mainEstimate_8346775862_proved y1 y2 y3 y4 y5 y6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2
-    h4.1 h4.2 h5.1 h5.2 h6.1 h6.2
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[4]）。T11 同 id 共享证明（`nliT11_6762190381`，lp-t11-shared 模板）。 -/
-theorem nliLp_6762190381 : CertifiedIneqHolds "6762190381" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "6762190381" ∈ lpIneqIds)]
-  intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
-  exact Kepler.Nli.Tier1Diet.T11TaumClose.mainEstimate_6762190381_proved y1 y2 y3 y4 y5 y6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2
     h4.1 h4.2 h5.1 h5.2 h6.1 h6.2
 
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[5]）。 -/
@@ -321,21 +285,6 @@ theorem nliLp_5735387903 : CertifiedIneqHolds "5735387903" := by
   rw [if_pos (by decide : "5735387903" ∈ lpIneqIds)]
   exact Kepler.Nli.Backport3.Backport3PolyClose.lpStmt_5735387903
 
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[91]）。 -/
-theorem nliLp_9563139965_f : CertifiedIneqHolds "9563139965 f" := Kepler.Nli.LpCompact.CloseW1.nliLp_9563139965_f
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[92]）。 -/
-theorem nliLp_9563139965_e : CertifiedIneqHolds "9563139965 e" := Kepler.Nli.LpCompact.CloseW1.nliLp_9563139965_e
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[93]）。 -/
-theorem nliLp_9563139965_d : CertifiedIneqHolds "9563139965 d" := Kepler.Nli.LpCompact.CloseW1.nliLp_9563139965_d
-
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[95]）。 -/
-theorem nliLp_5691615370 : CertifiedIneqHolds "5691615370" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [if_pos (by decide : "5691615370" ∈ lpIneqIds)]
-  exact Kepler.Nli5691615370.lpIneqStatement_095_proved
-
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[98]）。 -/
 theorem nliLp_3862621143_side : CertifiedIneqHolds "3862621143 side" := by
   unfold CertifiedIneqHolds lpIneqProp
@@ -488,14 +437,6 @@ theorem nliLpIneqs : LpIneqs := by
   rcases hid with rfl | hid
   · exact nliLp_6184614449
   rcases hid with rfl | hid
-  · exact nliLp_4821120729
-  rcases hid with rfl | hid
-  · exact nliLp_8631418063
-  rcases hid with rfl | hid
-  · exact nliLp_8346775862
-  rcases hid with rfl | hid
-  · exact nliLp_6762190381
-  rcases hid with rfl | hid
   · exact nliLp_3137600529
   rcases hid with rfl | hid
   · exact nliLp_6284721194
@@ -635,14 +576,6 @@ theorem nliLpIneqs : LpIneqs := by
   · exact nliLp_5490182221
   rcases hid with rfl | hid
   · exact nliLp_5735387903
-  rcases hid with rfl | hid
-  · exact nliLp_9563139965_f
-  rcases hid with rfl | hid
-  · exact nliLp_9563139965_e
-  rcases hid with rfl | hid
-  · exact nliLp_9563139965_d
-  rcases hid with rfl | hid
-  · exact nliLp_5691615370
   rcases hid with rfl | hid
   · exact nliLp_3862621143_side
   rcases hid with rfl | hid

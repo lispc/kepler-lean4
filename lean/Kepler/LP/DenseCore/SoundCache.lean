@@ -10,6 +10,7 @@
 module
 
 public import Kepler.LP.DenseCore.SoundPack
+public import Kepler.LP.DenseCore.CheckerSoundCache
 public import Kepler.LP.DenseCore.SplitMixed
 public import Kepler.LP.M25.Fleet.M25PathStateSound
 public import Kepler.LP.M25.Fleet.M25CheckSoundM3Geo
@@ -17,10 +18,6 @@ public import Kepler.LP.M25.Fleet.M25CheckSoundM3Geo
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 1000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
 
 namespace Kepler.Text.LP.DenseCore.Sound
 
@@ -364,7 +361,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     Nat.land (Nat.shiftRight w 25) 31 = (st.ctx.gdata.prevDart (u, v)).1 ∧
     (st.ctx.gdata.nextDart (u, v)).1 = v ∧
     (st.ctx.gdata.prevDart (u, v)).2 = u
-  nodeInfo_spec : ∀ (i : Nat) (hi : i < dgc.nE),
+  nodeInfo_spec : ∀ (i : Nat) (_hi : i < dgc.nE),
     let ni := dgc.nodeInfoTree.getD 2 i defaultNodeInfo
     let v := el st.ctx.gdata i
     ni.v = v ∧ ni.ynId < dgc.nVars ∧ ni.lnId < dgc.nVars ∧ ni.rhoId < dgc.nVars ∧
@@ -375,7 +372,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     (∀ k ∈ ni.rhazimIds, k < dgc.nVars) ∧
     (ni.azimIds.map (denseVal st dgc)).sum = ((st.ctx.gdata.nodeDarts v).map (fun d => st.ctx.P (.inl (.azim d)))).sum ∧
     (ni.rhazimIds.map (denseVal st dgc)).sum = ((st.ctx.gdata.nodeDarts v).map (fun d => st.ctx.P (.inl (.rhazim d)))).sum
-  faceInfo_spec : ∀ (i : Nat) (hi : i < dgc.nF),
+  faceInfo_spec : ∀ (i : Nat) (_hi : i < dgc.nF),
     let fi := dgc.faceInfoTree.getD 2 i defaultFaceInfo
     fi.flen = (st.ctx.gdata.faces.getD i []).length ∧
     fi.isOld = fs.oldFlags.getD i false ∧
@@ -386,7 +383,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     (∀ k ∈ fi.rhazimIds, k < dgc.nVars) ∧
     (fi.azimIds.map (denseVal st dgc)).sum = ((pk st.ctx.gdata i).map (fun d => st.ctx.P (.inl (.azim d)))).sum ∧
     (fi.rhazimIds.map (denseVal st dgc)).sum = ((pk st.ctx.gdata i).map (fun d => st.ctx.P (.inl (.rhazim d)))).sum
-  dartInfo_spec : ∀ (i : Nat) (hi : i < dgc.nD),
+  dartInfo_spec : ∀ (i : Nat) (_hi : i < dgc.nD),
     let di := dgc.dartInfoTree.getD 3 i defaultDartInfo
     let d := dr st.ctx.gdata i
     di.d = d ∧ di.fi = st.ctx.gdata.faceOf d ∧ di.isOld = fs.oldFlags.getD di.fi false ∧
@@ -404,7 +401,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     di.e6Cls = Core.edgeClass fs d ∧
     di.diagGeS8 = Core.inPairs fs.geS8Pairs (d.2, (st.ctx.gdata.prevDart d).1) ∧
     di.flen = (st.ctx.gdata.faces.getD di.fi []).length
-  dk3_spec : ∀ (i : Nat) (hi : i < dgc.nD3),
+  dk3_spec : ∀ (i : Nat) (_hi : i < dgc.nD3),
     let d3 := dgc.dk3Tree.getD 3 i defaultD3Info
     let d := dk st.ctx.gdata 3 i
     let nxt := st.ctx.gdata.nextDart d
@@ -449,7 +446,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     denseVal st dgc d3.yapexY6Id = st.ctx.P (.inl (.y6 yapex)) ∧
     d3.isQuad23Diag = Core.isQuad23Diag fs d ∧
     d3.isQuad23Apex = Core.isQuad23Apex fs d nxt
-  dk4_spec : ∀ (i : Nat) (hi : i < dgc.nD4),
+  dk4_spec : ∀ (i : Nat) (_hi : i < dgc.nD4),
     let d4 := dgc.dk4Tree.getD 3 i defaultD4Info
     let d := dk st.ctx.gdata 4 i
     let nxt := st.ctx.gdata.nextDart d
@@ -477,7 +474,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     d4.diagGeS8 = Core.inPairs fs.geS8Pairs (d.2, prv.1) ∧
     d4.isQuad4 = Core.isQuad4Face fs (st.ctx.gdata.faces.getD d4.fi []) ∧
     d4.isPent1 = Core.isPent1Face fs d prv nxt (st.ctx.gdata.faces.getD d4.fi [])
-  dk5_spec : ∀ (i : Nat) (hi : i < dgc.nD5),
+  dk5_spec : ∀ (i : Nat) (_hi : i < dgc.nD5),
     let d5 := dgc.dk5Tree.getD 3 i defaultD5Info
     let d := dk st.ctx.gdata 5 i
     d5.fi = st.ctx.gdata.faceOf d ∧ d5.fi < dgc.nF ∧
@@ -485,7 +482,7 @@ structure DenseCacheValid (st : LpGeoState) (fs : DenseFaceState) (dgc : DenseGr
     d5.tauId < dgc.nVars ∧
     denseVal st dgc d5.tauId = st.ctx.P (.inl (.tau (st.ctx.gdata.faceOf d))) ∧
     d5.isPent0 = Core.isPent0Face fs (st.ctx.gdata.faces.getD d5.fi [])
-  dk6_spec : ∀ (i : Nat) (hi : i < dgc.nD6),
+  dk6_spec : ∀ (i : Nat) (_hi : i < dgc.nD6),
     let d6 := dgc.dk6Tree.getD 3 i defaultD6Info
     let d := dk st.ctx.gdata 6 i
     d6.fi = st.ctx.gdata.faceOf d ∧ d6.fi < dgc.nF ∧
@@ -717,7 +714,8 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
   have hgdata : st.ctx.gdata = ⟨fs.faces⟩ := by
     show ({ faces := st.ctx.L } : GraphData) = ⟨fs.faces⟩; rw [hfaces]
   set g := st.ctx.gdata
-  unfold buildDenseCache at hgc
+  rw [buildDenseCache_eq_spec] at hgc
+  unfold buildDenseCacheSpec at hgc
   by_cases hfb : facesBoundOk fs.faces = false
   · rw [hfb] at hgc; simp at hgc
   have hfb_t : facesBoundOk fs.faces = true := Bool.eq_true_of_not_eq_false hfb
@@ -756,8 +754,8 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
   have hbRh : baseRh = baseAz + nD := rfl
   have hnVars : nVars = baseRh + nD := rfl
   by_cases hsz : (Nat.blt 31 nE || Nat.blt 63 nEd || Nat.blt 127 nD || Nat.blt 512 nVars) = true
-  · rw [if_pos hsz] at hgc; cases hgc
-  rw [if_neg hsz] at hgc
+  · rw [ite_eq_left hsz] at hgc; cases hgc
+  rw [ite_eq_right hsz] at hgc
   have hsz_ok : nE ≤ 31 ∧ nEd ≤ 63 ∧ nD ≤ 127 ∧ nVars ≤ 512 := by
     simp only [Bool.or_eq_true, Nat.blt_eq, not_or, not_lt] at hsz
     exact ⟨hsz.1.1.1, hsz.1.1.2, hsz.1.2, hsz.2⟩
@@ -833,11 +831,11 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
       | cons a tl ih =>
         unfold Core.elementsGo
         by_cases hc : tl.contains a = true
-        · rw [if_pos hc]; refine ⟨ih.1, fun x => ?_⟩
+        · rw [ite_eq_left hc]; refine ⟨ih.1, fun x => ?_⟩
           rw [ih.2, List.mem_cons]; constructor
           · exact Or.inr
           · rintro (rfl | h); exact List.contains_iff_mem.mp hc; exact h
-        · rw [if_neg hc]
+        · rw [ite_eq_right hc]
           have hna : a ∉ tl := fun h => hc (List.contains_iff_mem.mpr h)
           refine ⟨List.nodup_cons.mpr ⟨fun h => hna ((ih.2 a).mp h), ih.1⟩, fun x => ?_⟩
           rw [List.mem_cons, List.mem_cons, ih.2]
@@ -983,7 +981,7 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
     · simp only [hhas, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
           hsupMask_eq hd1 hd2, hflatMask_eq hd1 hd2]
     · have h0 : supMask = 0 ∧ flatMask = 0 := by
-        simp only [Bool.or_eq_true, Bool.not_eq_true', Nat.beq_eq, not_or] at hhas
+        simp only [Bool.or_eq_true, Bool.not_eq_true', not_or] at hhas
         exact ⟨by cases h : Nat.beq supMask 0; exact absurd h hhas.1; exact Nat.eq_of_beq_eq_true h,
                by cases h : Nat.beq flatMask 0; exact absurd h hhas.2; exact Nat.eq_of_beq_eq_true h⟩
       rw [h0.1] at hsupMask_eq; rw [h0.2] at hflatMask_eq
@@ -995,22 +993,22 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
       (if !Nat.beq geS8Mask 0 then bitTest geS8Mask (pairKey u v) else false) = inPairs fs.geS8Pairs (u, v) := by
     intro u v hu hv
     by_cases hhas : (!Nat.beq geS8Mask 0) = true
-    · rw [if_pos hhas, hgeS8Mask_eq hu hv]
+    · rw [ite_eq_left hhas, hgeS8Mask_eq hu hv]
     · have h0 : geS8Mask = 0 := by
         cases h : Nat.beq geS8Mask 0
         · exact absurd (by simp [h]) hhas
         · exact Nat.eq_of_beq_eq_true h
-      rw [if_neg hhas, ← hgeS8Mask_eq hu hv, h0, bitTest_zero]
+      rw [ite_eq_right hhas, ← hgeS8Mask_eq hu hv, h0, bitTest_zero]
   have hge3_fast : ∀ {u v}, u < 32 → v < 32 →
       (if !Nat.beq ge3Mask 0 then bitTest ge3Mask (pairKey u v) else false) = inPairs fs.ge3Pairs (u, v) := by
     intro u v hu hv
     by_cases hhas : (!Nat.beq ge3Mask 0) = true
-    · rw [if_pos hhas, hge3Mask_eq hu hv]
+    · rw [ite_eq_left hhas, hge3Mask_eq hu hv]
     · have h0 : ge3Mask = 0 := by
         cases h : Nat.beq ge3Mask 0
         · exact absurd (by simp [h]) hhas
         · exact Nat.eq_of_beq_eq_true h
-      rw [if_neg hhas, ← hge3Mask_eq hu hv, h0, bitTest_zero]
+      rw [ite_eq_right hhas, ← hge3Mask_eq hu hv, h0, bitTest_zero]
   have hq23_diag_fast : ∀ d, (if !fs.quad23s.isEmpty then isQuad23Diag fs d else false) = isQuad23Diag fs d := by
     intro d; cases h : fs.quad23s with
     | nil => simp [isQuad23Diag, h]
@@ -1027,11 +1025,11 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
     have hv32 := helems_lt v hv
     have hni_eq : Nat.land (Nat.shiftRight nmRes.1 (Nat.shiftLeft v 3)) 255 = elems.idxOf v := by
       change getByte nmRes.1 v = elems.idxOf v
-      rw [hnm.2 v hv32, if_pos hv, Nat.zero_add]
+      rw [hnm.2 v hv32, ite_eq_left hv, Nat.zero_add]
     have hni_lt : elems.idxOf v < nE := List.idxOf_lt_length_iff.mpr hv
     dsimp only; rw [hni_eq]
     refine ⟨by omega, ?_⟩
-    unfold denseVal; dsimp only [dgc0]; rw [if_pos hni_lt]
+    unfold denseVal; dsimp only [dgc0]; rw [ite_eq_left hni_lt]
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hni_lt, Option.getD_some, List.getElem_idxOf]
   have hdv_ye : ∀ {d : Nat × Nat}, d ∈ g.darts →
       let ei := Nat.sub (Nat.land (Nat.shiftRight edgeIdxNat (Nat.shiftLeft (pairKey d.1 d.2) 3)) 255) 1
@@ -1045,7 +1043,7 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
     have hcm : canonPair d ∈ edges := by
       rw [← hdeq]; exact hedges_spec.2.2.1 rd hrd (bitTest_zero _)
     have hgb := hedges_getByte d.1 d.2 hdlt.1 hdlt.2
-    rw [if_pos hcm] at hgb
+    rw [ite_eq_left hcm] at hgb
     have hei_eq : Nat.sub (Nat.land (Nat.shiftRight edgeIdxNat (Nat.shiftLeft (pairKey d.1 d.2) 3)) 255) 1 =
         edges.idxOf (canonPair d) := by
       change Nat.sub (getByte edgeIdxNat (pairKey d.1 d.2)) 1 = _
@@ -1057,7 +1055,7 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
     dsimp only; rw [hei_eq]
     refine ⟨hei_lt, by simp only [nat_add_eq]; omega, by rw [he_eq]; exact canonPair_spec d, ?_⟩
     unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
     have hsub : baseYe + edges.idxOf (canonPair d) - baseYe = edges.idxOf (canonPair d) := by omega
     rw [hsub, he_eq]
     rcases canonPair_spec d with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1068,28 +1066,28 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
     intro fi hfi
     refine ⟨by simp only [nat_add_eq]; omega, ?_⟩
     unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
     rw [show baseSol + fi - baseSol = fi by omega]
   have hdv_tau : ∀ {fi : Nat}, fi < nF →
       Nat.add baseTau fi < nVars ∧ denseVal st dgc0 (Nat.add baseTau fi) = st.ctx.P (.inl (.tau fi)) := by
     intro fi hfi
     refine ⟨by simp only [nat_add_eq]; omega, ?_⟩
     unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
     rw [show baseTau + fi - baseTau = fi by omega]
   have hdv_az : ∀ {di : Nat}, di < nD →
       Nat.add baseAz di < nVars ∧ denseVal st dgc0 (Nat.add baseAz di) = st.ctx.P (.inl (.azim (dr g di))) := by
     intro di hdi
     refine ⟨by simp only [nat_add_eq]; omega, ?_⟩
     unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
     rw [show baseAz + di - baseAz = di by omega]
   have hdv_rh : ∀ {di : Nat}, di < nD →
       Nat.add baseRh di < nVars ∧ denseVal st dgc0 (Nat.add baseRh di) = st.ctx.P (.inl (.rhazim (dr g di))) := by
     intro di hdi
     refine ⟨by simp only [nat_add_eq]; omega, ?_⟩
     unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
     rw [show baseRh + di - baseRh = di by omega]
   have hdarts_eq_L : g.darts = listOfDarts st.ctx.L := by
     unfold GraphData.darts GraphData.pairLists listOfDarts
@@ -1127,11 +1125,11 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
       | cons a tl ih =>
         intro x hx; unfold Core.elementsGo
         by_cases hc : tl.contains a = true
-        · rw [if_pos hc]
+        · rw [ite_eq_left hc]
           rcases List.mem_cons.mp hx with rfl | htl
           · exact ih x (List.contains_iff_mem.mp hc)
           · exact ih x htl
-        · rw [if_neg hc]
+        · rw [ite_eq_right hc]
           rcases List.mem_cons.mp hx with rfl | htl
           · exact List.mem_cons_self ..
           · exact List.mem_cons_of_mem _ (ih x htl)
@@ -1148,15 +1146,14 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
       | cons f rest ih =>
         rw [buildRawDartsAll_cons]
         simp only [List.filter_append, List.map_append, List.map_cons,
-          List.zip_cons_cons, List.filterMap_cons, List.flatten_append, ih]
-        congr 1
+          List.zip_cons_cons, List.filterMap_cons, ih]
         have hs := buildRawDartsFace_spec fi0 f.length (Core.listPairs f) di0 (listPairs_length_eq f).symm
         have hall_fl : ∀ rd ∈ buildRawDartsFace fi0 f.length (Core.listPairs f) di0, rd.flen = f.length := by
           intro rd hrd
           obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hrd
           exact (hs.2 j (by omega)).2.2.2.1
         by_cases hf : f.length = k
-        · rw [if_pos (beq_iff_eq.mpr hf)]
+        · rw [ite_eq_left (beq_iff_eq.mpr hf)]
           have hfilt : (buildRawDartsFace fi0 f.length (Core.listPairs f) di0).filter (fun rd => Nat.beq rd.flen k) =
               buildRawDartsFace fi0 f.length (Core.listPairs f) di0 :=
             List.filter_eq_self.mpr (fun rd hrd => Nat.beq_eq.mpr ((hall_fl rd hrd).trans hf))
@@ -1164,7 +1161,7 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
           congr 1
           apply List.ext_getElem (by rw [List.length_map]; exact hs.1)
           intro j hj1 hj2; simp only [List.getElem_map]; exact (hs.2 j hj2).1
-        · rw [if_neg (by simp [beq_iff_eq, hf])]
+        · rw [ite_eq_right (by simp [beq_iff_eq, hf])]
           have hfilt : (buildRawDartsFace fi0 f.length (Core.listPairs f) di0).filter (fun rd => Nat.beq rd.flen k) = [] :=
             List.filter_eq_nil_iff.mpr (fun rd hrd => by simp [Nat.beq_eq, hall_fl rd hrd, hf])
           rw [hfilt]; rfl
@@ -1275,13 +1272,13 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
         exact canonPair_spec rd.d
       edgeIdx_spec := fun {u v ei} hu hv hfind => by
         unfold findEdgeIdx at hfind
-        rw [if_pos (by simp [Nat.blt_eq, hu, hv])] at hfind
+        rw [ite_eq_left (by simp [Nat.blt_eq, hu, hv])] at hfind
         dsimp only at hfind
         have hgb := hedges_getByte u v hu hv
         change (if Nat.beq (getByte edgeIdxNat (pairKey u v)) 0 then none else some (Nat.sub (getByte edgeIdxNat (pairKey u v)) 1)) = some ei at hfind
         rw [hgb] at hfind
         by_cases hcm : canonPair (u, v) ∈ edges
-        · rw [if_pos hcm] at hfind
+        · rw [ite_eq_left hcm] at hfind
           have hne0 : Nat.beq (edges.idxOf (canonPair (u, v)) + 1) 0 = false := by
             cases h : Nat.beq (edges.idxOf (canonPair (u, v)) + 1) 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
           simp only [hne0, Bool.false_eq_true, ↓reduceIte, Option.some.injEq, nat_sub_eq] at hfind
@@ -1291,14 +1288,14 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
           refine ⟨hedges_len ▸ hei_lt, ?_⟩
           rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hei_lt, Option.getD_some, List.getElem_idxOf]
           exact canonPair_spec (u, v)
-        · rw [if_neg hcm] at hfind; simp at hfind
+        · rw [ite_eq_right hcm] at hfind; simp at hfind
       rawPair_spec := fun {u v} hu hv hbit => by
         have hget := hrawPair u v hu hv
         dsimp only at hbit ⊢
         cases hf : rawDarts.find? (fun x => decide (x.d = (u, v))) with
         | none =>
           rw [hf, getWord32_zero] at hget
-          rw [hget] at hbit; simp [nat_land_eq] at hbit
+          rw [hget] at hbit; simp at hbit
         | some rd' =>
           rw [hf] at hget
           have hdeq : rd'.d = (u, v) := of_decide_eq_true (by simpa using List.find?_some hf)
@@ -1328,15 +1325,15 @@ theorem buildDenseCache_sound {st0 : LpGeoState} {fs : DenseFaceState} {st : LpG
           unfold el; rw [← helems_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
         have hln_ev : denseVal st dgc0 (Nat.add baseLn i) = st.ctx.P (.inl (.ln (el g i))) := by
           unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-          rw [if_neg (by omega), if_pos (by omega), show baseLn + i - baseLn = i by omega,
+          rw [ite_eq_right (by omega), ite_eq_left (by omega), show baseLn + i - baseLn = i by omega,
               List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, hv_eq]
         have hrho_ev : denseVal st dgc0 (Nat.add baseRho i) = st.ctx.P (.inl (.rho (el g i))) := by
           unfold denseVal; dsimp only [dgc0]; simp only [nat_add_eq]
-          rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), show baseRho + i - baseRho = i by omega,
+          rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega), show baseRho + i - baseRho = i by omega,
               List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, hv_eq]
         have hyn_ev : denseVal st dgc0 i = st.ctx.P (.inl (.yn (el g i))) := by
           unfold denseVal; dsimp only [dgc0]
-          rw [if_pos hi, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, hv_eq]
+          rw [ite_eq_left hi, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, hv_eq]
         have hnds_map : ((rawDarts.filter (fun rd => Nat.beq rd.d.1 elems[i])).map (fun rd => rd.d)) =
             g.nodeDarts (el g i) := by
           rw [hv_eq]; unfold GraphData.nodeDarts

@@ -8,40 +8,8 @@ public import Kepler.Text.Packing.PackDefs.Defs
 public import Kepler.Text.Packing.LeafCell.WedgeSplit
 public import Kepler.Text.Trig.SphereKit
 public import Kepler.Statement
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Analysis.Complex.Trigonometric
-public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Lp.WithLp
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Real.Pi.Bounds
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Finset.Defs
-public import Mathlib.Data.Finset.NAry
-public import Mathlib.Data.Nat.ModEq
-public import Mathlib.Data.Real.Basic
-public import Mathlib.Data.Set.Basic
-public import Mathlib.Data.Set.Defs
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Data.Set.Insert
-public import Mathlib.Data.Set.Operations
-public import Mathlib.Logic.Equiv.Defs
-public import Mathlib.Order.Interval.Set.Defs
-public import Mathlib.Order.Interval.Set.Nat
-public import Mathlib.Order.Lattice.Nat
-public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Tactic.FieldSimp
-public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.NormNum.RealSqrt
-public import Mathlib.Tactic.Positivity
-public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 @[expose] public section
 
@@ -53,8 +21,6 @@ shared tau constants (`rhoFun`, `rho`, `cstab`, `tgt`, `dTame`, `tauFun`, `tau3`
 the `ScsV39` structure and realization sets (`BBsV39`, `BBprimeV39`, `BBprime2V39`,
 `MMsV39`), the `JEJTVGB_*` registry, and arrow/slice/subdivision operators.
 -/
-
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -364,38 +330,6 @@ theorem la1psort_add_left (k : ℕ) (i j : ℕ) :
     exact Nat.add_mod_left k i
   simp only [psort, h]
 
-theorem la1periodic2_mod {α : Sort u} {f : ℕ → ℕ → α} {k : ℕ}
-    (h : Periodic2 f k) (i j : ℕ) : f i j = f (i % k) (j % k) := by
-  have step1 : ∀ (n : ℕ) (x : ℕ), f (x + n * k) j = f x j := by
-    intro n
-    induction n with
-    | zero => intro x; simp
-    | succ m ih =>
-        intro x
-        have he : x + (m + 1) * k = (x + m * k) + k := by rw [Nat.succ_mul, Nat.add_assoc]
-        rw [he, (h (x + m * k) j).1]
-        exact ih x
-  have step2 : ∀ (n : ℕ) (x y : ℕ), f x (y + n * k) = f x y := by
-    intro n
-    induction n with
-    | zero => intro x y; simp
-    | succ m ih =>
-        intro x y
-        have he : y + (m + 1) * k = (y + m * k) + k := by rw [Nat.succ_mul, Nat.add_assoc]
-        rw [he, (h x (y + m * k)).2]
-        exact ih x y
-  have main1 : ∀ x : ℕ, f x j = f (x % k) j := by
-    intro x
-    have hx := step1 (x / k) (x % k)
-    rw [Nat.mul_comm, Nat.mod_add_div] at hx
-    exact hx
-  have main2 : ∀ (x y : ℕ), f x y = f x (y % k) := by
-    intro x y
-    have hy := step2 (y / k) x (y % k)
-    rw [Nat.mul_comm, Nat.mod_add_div] at hy
-    exact hy
-  rw [main1 i, main2]
-
 theorem la1periodic_mul {α : Sort u} {f : ℕ → α} {k : ℕ} (h : Periodic f k) :
     ∀ n x, f (x + n * k) = f x := by
   intro n
@@ -403,16 +337,19 @@ theorem la1periodic_mul {α : Sort u} {f : ℕ → α} {k : ℕ} (h : Periodic f
   | zero => intro x; simp
   | succ m ih =>
       intro x
-      have he : x + (m + 1) * k = (x + m * k) + k := by rw [Nat.succ_mul, Nat.add_assoc]
-      rw [he, h]
+      rw [show x + (m + 1) * k = (x + m * k) + k from by rw [Nat.succ_mul, Nat.add_assoc], h]
       exact ih x
 
 theorem la1periodic_mod {α : Sort u} {f : ℕ → α} {k : ℕ} (h : Periodic f k)
     (x : ℕ) : f x = f (x % k) := by
   have hx := la1periodic_mul h (x / k) (x % k)
-  have he : x % k + x / k * k = x := by rw [Nat.mul_comm]; exact Nat.mod_add_div x k
-  rw [he] at hx
-  exact hx
+  rwa [Nat.mul_comm, Nat.mod_add_div] at hx
+
+theorem la1periodic2_mod {α : Sort u} {f : ℕ → ℕ → α} {k : ℕ}
+    (h : Periodic2 f k) (i j : ℕ) : f i j = f (i % k) (j % k) := by
+  have h1 : Periodic (fun x => f x j) k := fun x => (h x j).1
+  have h2 : Periodic (fun y => f (i % k) y) k := fun y => (h (i % k) y).2
+  rw [la1periodic_mod h1 i, la1periodic_mod h2 j]
 
 /-- HOL `ASSOCD_v39` (appendix.hl:465; list recursion). Data-typed (`Type`):
 the Prop-valued `J` list uses (appendix.hl:641/650 term-lets) are skipped. -/
@@ -593,25 +530,13 @@ theorem unadorned_MMs_concl :
     ∀ s : ScsV39, unadornedV39 s → MMsV39 s = BBprime2V39 s := by
   intro s ⟨hlo, hhi, hstr, ham, hbm⟩
   ext vv
-  simp only [MMsV39, BBprime2V39, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨hb2, -, -, -, -, -⟩
-    exact hb2
-  · rintro ⟨⟨hBB, hmin, hneg⟩, hidx⟩
-    refine ⟨⟨⟨hBB, hmin, hneg⟩, hidx⟩, ?_, ?_, ?_, ?_, ?_⟩
-    · intro i hi
-      rw [hstr] at hi
-      exact hi.elim
-    · intro i hi
-      rw [hlo] at hi
-      exact hi.elim
-    · intro i hi
-      rw [hhi] at hi
-      exact hi.elim
-    · intro i j
-      exact ham ▸ (hBB.2.2.1 i j).1
-    · intro i j
-      exact hbm ▸ (hBB.2.2.1 i j).2
+  simp only [MMsV39, BBprime2V39, Set.mem_ofPred_eq]
+  exact ⟨fun h => h.1, fun h => ⟨h,
+    fun i hi => (hstr ▸ hi).elim,
+    fun i hi => (hlo ▸ hi).elim,
+    fun i hi => (hhi ▸ hi).elim,
+    fun i j => ham ▸ (h.1.1.2.2.1 i j).1,
+    fun i j => hbm ▸ (h.1.1.2.2.1 i j).2⟩⟩
 
 /-- HOL `scs_M` (appendix.hl:875). -/
 def scsM (s : ScsV39) : Set ℕ :=
@@ -680,15 +605,8 @@ theorem la1csAdj_diag6 {a1 a2 : ℝ} {i j x y : ℕ}
     (hxy : (x % 6 = i % 6 ∧ y % 6 = j % 6) ∨ (x % 6 = j % 6 ∧ y % 6 = i % 6))
     (hd : scsDiag 6 i j) : csAdj 6 a1 a2 x y = a2 := by
   obtain ⟨hd1, hd2, hd3⟩ := hd
-  rcases hxy with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · simp only [csAdj, h1, h2]
-    split
-    · exfalso; omega
-    split
-    · exfalso; omega
-    · rfl
-  · simp only [csAdj, h1, h2]
-    split
+  rcases hxy with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only [csAdj, h1, h2] <;>
+  · split
     · exfalso; omega
     split
     · exfalso; omega

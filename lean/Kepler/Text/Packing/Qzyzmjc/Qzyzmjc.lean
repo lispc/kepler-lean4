@@ -21,8 +21,6 @@ HOL provenance: `packing/QZYZMJC.hl`.
 
 @[expose] public section
 
-set_option maxHeartbeats 20000000
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical MeasureTheory
@@ -35,14 +33,14 @@ by `MCELL_EXPLICIT`). -/
 private theorem mcellSet2 (V : Set V3) :
     mcellSet V = {X | ∃ i ul, X = mcell i V ul ∧ barV V 3 ul ∧ i ≤ 4} := by
   ext X
-  simp only [mcellSet, Set.mem_setOf_eq]
+  simp only [mcellSet, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨i, ul, rfl, hb⟩
     rcases le_or_gt i 4 with hi | hi
     · exact ⟨i, ul, rfl, hb, hi⟩
     · refine ⟨4, ul, ?_, hb, le_refl 4⟩
-      rw [mcell, if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_neg (by omega)]
+      simp only [mcell, show i ≠ 0 by omega, show i ≠ 1 by omega, show i ≠ 2 by omega,
+        show i ≠ 3 by omega, ↓reduceIte]
       rfl
   · rintro ⟨i, ul, rfl, hb, _hi⟩
     exact ⟨i, ul, rfl, hb⟩
@@ -76,7 +74,7 @@ private theorem barV3ImpFinite1 {V : Set V3} {ul : List V3} {u v : V3}
     have has : a ∈ voronoiClosed V s :=
       Set.mem_sInter.mp hmem (voronoiClosed V s) ⟨s, hsmem, rfl⟩
     have h1 : dist a s ≤ dist a y := by
-      simpa only [voronoiClosed, Set.mem_setOf_eq] using has y hyV
+      simpa only [voronoiClosed, Set.mem_ofPred_eq] using has y hyV
     calc dist a s ≤ dist a y := h1
       _ < 2 := hyd
   have hdu : dist a u < 2 := key u (huv (by simp))
@@ -184,6 +182,14 @@ witness cell: `mcell_set` membership is `mcellSet2`, and
 `v ∈ V ∩ mcell i V ul` follows from LEPJBDJ (the non-null cell is nonempty)
 plus `set_of_list (truncate_simplex 0 ul) = {v} ⊆ set_of_list
 (truncate_simplex (i - 1) ul)` (TRUNCATE_SIMPLEX_SUBSET). -/
+private theorem p16q_ball_sub_voronoi {V : Set V3} {v : V3} {r : ℝ}
+    (hp : Packing V) (hv : v ∈ V) (hr : r ≤ 1) :
+    Metric.ball v r ⊆ voronoiClosed V v := fun x hx w hw => by
+  by_cases hwv : w = v
+  · subst hwv; exact le_rfl
+  · have hbx : dist x v < r := Metric.mem_ball.mp hx
+    linarith [hp.dist_ge_two hw hv hwv, dist_triangle v x w, dist_comm v x, dist_comm v w]
+
 private theorem mcellSetNotEmpty (V : Set V3) (v : V3) (hs : saturated V)
     (hp : Packing V) (hv : v ∈ V) :
     {X | X ∈ mcellSet V ∧ ¬nullSet X ∧ v ∈ V ∩ X} ≠ ∅ := by
@@ -306,24 +312,10 @@ private theorem mcellSetNotEmpty (V : Set V3) (v : V3) (hs : saturated V)
       rintro ul ⟨hb, htr⟩
       exact hnullR ul hb htr
     -- (c) ball v 1 ⊆ voronoiClosed V v ∩ ball v √2, hence null
-    have hsubB1 : Metric.ball v 1 ⊆ voronoiClosed V v ∩ Metric.ball v (Real.sqrt 2) := by
-      intro x hx
-      have hbx : dist x v < 1 := by simpa using hx
-      have hvc : x ∈ voronoiClosed V v := by
-        intro w hw
-        by_cases hwv : w = v
-        · subst hwv
-          exact le_refl _
-        · have h2 : 2 ≤ dist w v := hp.dist_ge_two hw hv hwv
-          have htri : dist v w ≤ dist v x + dist x w := dist_triangle v x w
-          have hdvx : dist v x = dist x v := dist_comm v x
-          have hdwv : dist v w = dist w v := dist_comm v w
-          linarith
-      refine ⟨hvc, ?_⟩
-      have h12 : (1:ℝ) < Real.sqrt 2 :=
-        (Real.lt_sqrt (by norm_num : (0:ℝ) ≤ (1:ℝ))).mpr
-          (by norm_num : (1:ℝ) ^ 2 < 2)
-      simpa using lt_trans hbx h12
+    have hsubB1 : Metric.ball v 1 ⊆ voronoiClosed V v ∩ Metric.ball v (Real.sqrt 2) := fun x hx =>
+      ⟨p16q_ball_sub_voronoi hp hv le_rfl hx,
+        Metric.mem_ball.mpr (lt_trans (Metric.mem_ball.mp hx)
+          ((Real.lt_sqrt zero_le_one).mpr (by norm_num : (1 : ℝ) ^ 2 < 2)))⟩
     -- (d) ball v 1 is null but has volume 4π/3 > 0
     have hnullB1 : volume (Metric.ball v 1) = 0 :=
       measure_mono_null hsubB1 hnullVC
@@ -351,7 +343,7 @@ private theorem mcellSetNotEmpty (V : Set V3) (v : V3) (hs : saturated V)
       have h0mem : v ∈ setOfList (truncateSimplex 0 ul) := by rw [htr]; simp [setOfList]
       exact TRUNCATE_SIMPLEX_SUBSET ul (i - 1) 0 (by omega) (by omega) h0mem
 
-    exact Set.nonempty_iff_ne_empty.mp ⟨mcell i V ul, hcellset, hnull, hv1⟩
+    exact Set.ne_empty_iff_nonempty.mpr ⟨mcell i V ul, hcellset, hnull, hv1⟩
 
 /-! ## QZYZMJC (QZYZMJC.hl:36-39, 503-1108) -/
 
@@ -371,89 +363,39 @@ private theorem p16q_radial_shrink {x : V3} {C : Set V3} {s r : ℝ}
 private theorem p16q_setSumCongr {α : Type*} {s : Set α} {f g : α → ℝ}
     (h : ∀ a ∈ s, f a = g a) : setSum s f = setSum s g := by
   classical
-  by_cases hs0 : s.Finite
-  · unfold setSum
-    rw [dif_pos hs0, dif_pos hs0]
-    exact Finset.sum_congr rfl fun a ha => h a ((Set.Finite.mem_toFinset hs0).mp ha)
-  · unfold setSum
-    rw [dif_neg hs0, dif_neg hs0]
+  by_cases hs0 : s.Finite <;> simp only [setSum, hs0, ↓reduceDIte]
+  exact Finset.sum_congr rfl fun a ha => h a (hs0.mem_toFinset.mp ha)
 
-/-- setSum superset transfer (localized copy of the later
-`p16_setSum_superset_eq`, which sits below the consumer). -/
+/-- setSum superset transfer. -/
 private theorem p16q_setSum_superset_eq {α : Type*} {s t : Set α} (hs : s.Finite)
     (ht : t.Finite) (hsub : s ⊆ t) (f : α → ℝ)
     (hz : ∀ a ∈ t, a ∉ s → f a = 0) : setSum s f = setSum t f := by
-  have hsd : ht.toFinset \ hs.toFinset ⊆ ht.toFinset := fun a ha =>
-    (Finset.mem_sdiff.mp ha).1
   have hsplit : ∑ x ∈ ht.toFinset \ hs.toFinset, f x + ∑ x ∈ hs.toFinset, f x
       = ∑ x ∈ ht.toFinset, f x := Finset.sum_sdiff
-      (fun a ha => (Set.Finite.mem_toFinset ht).mpr
-        (hsub ((Set.Finite.mem_toFinset hs).mp ha)))
-  have hzero : ∑ x ∈ ht.toFinset \ hs.toFinset, f x = 0 := by
-    refine Finset.sum_eq_zero fun x hx => ?_
-    have h1 : x ∈ t := (Set.Finite.mem_toFinset ht).mp (Finset.mem_sdiff.mp hx).1
-    have h2 : x ∉ s := by
-      intro hcon
-      exact absurd ((Set.Finite.mem_toFinset hs).mpr hcon) (Finset.mem_sdiff.mp hx).2
-    exact hz x h1 h2
-  unfold setSum
-  rw [dif_pos hs, dif_pos ht]
+      fun a ha => ht.mem_toFinset.mpr (hsub (hs.mem_toFinset.mp ha))
+  have hzero : ∑ x ∈ ht.toFinset \ hs.toFinset, f x = 0 :=
+    Finset.sum_eq_zero fun x hx =>
+      hz x (ht.mem_toFinset.mp (Finset.mem_sdiff.mp hx).1)
+        fun hcon => (Finset.mem_sdiff.mp hx).2 (hs.mem_toFinset.mpr hcon)
+  simp only [setSum, hs, ht, ↓reduceDIte]
   linarith [hsplit, hzero]
 
-/-- setSum scalar (localized copy of the later `p16_setSum_lmull`). -/
+/-- setSum scalar. -/
 private theorem p16q_setSum_lmull {α : Type*} {s : Set α} (hs : s.Finite) (c : ℝ)
     (f : α → ℝ) : setSum s (fun x => c * f x) = c * setSum s f := by
-  unfold setSum
-  rw [dif_pos hs, dif_pos hs, Finset.mul_sum]
+  simp only [setSum, hs, ↓reduceDIte, Finset.mul_sum]
 
-/-- a.e.-disjoint finite union in ENNReal (localized copy of the later
-`p16_ae_biUnion`). -/
-private theorem p16q_ae_biUnion {ι : Type} [DecidableEq ι] (s : Finset ι) (f : ι → Set V3)
-    (hm : ∀ i ∈ s, MeasurableSet (f i))
-    (hpair : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → volume (f i ∩ f j) = 0) :
-    volume (⋃ i ∈ s, f i) = ∑ i ∈ s, volume (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    have himem : i ∈ insert i s := Finset.mem_insert_self _ _
-    have hms : MeasurableSet (⋃ j ∈ s, f j) :=
-      MeasurableSet.biUnion (Set.Finite.countable s.finite_toSet)
-        (fun j hj => hm j (Finset.mem_insert_of_mem hj))
-    have hnull : volume ((f i) ∩ ⋃ j ∈ s, f j) = 0 := by
-      have heq : ((f i) ∩ ⋃ j ∈ s, f j) = ⋃ j ∈ (s : Set ι), (f i ∩ f j) := by
-        ext x
-        simp [Set.mem_inter_iff]
-      rw [heq, MeasureTheory.measure_biUnion_null_iff
-        (Set.Finite.countable s.finite_toSet)]
-      intro j hj
-      exact hpair i himem j (Finset.mem_insert_of_mem hj)
-        (fun hcon => hi (by rw [hcon]; exact hj))
-    have hadd := MeasureTheory.measure_union_add_inter (μ := volume) (f i) hms
-    rw [hnull, add_zero] at hadd
-    rw [Finset.set_biUnion_insert]
-    rw [Finset.sum_insert hi]
-    calc volume ((f i) ∪ ⋃ x ∈ (s : Set ι), f x)
-        = volume ((f i) ∪ ⋃ j ∈ s, f j) := rfl
-      _ = volume (f i) + volume (⋃ j ∈ s, f j) := hadd
-      _ = volume (f i) + ∑ j ∈ s, volume (f j) := by
-            rw [ih (fun j hj => hm j (Finset.mem_insert_of_mem hj))
-              (fun j hj k hk hjk => hpair j (Finset.mem_insert_of_mem hj) k
-                (Finset.mem_insert_of_mem hk) hjk)]
-
-/-- The `volume.real` form of the a.e.-disjoint finite union identity
-(localized copy of the later `p16_vol_biUnion_finset_real`). -/
+/-- The `volume.real` form of the a.e.-disjoint finite union identity. -/
 private theorem p16q_vol_biUnion_finset_real {ι : Type} [DecidableEq ι] (s : Finset ι)
     (f : ι → Set V3) (hm : ∀ i ∈ s, MeasurableSet (f i))
     (hpair : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → volume (f i ∩ f j) = 0)
     (htop : ∀ i ∈ s, volume (f i) ≠ ⊤) :
     volume.real (⋃ i ∈ s, f i) = ∑ i ∈ s, volume.real (f i) := by
-  have hae := p16q_ae_biUnion s f hm hpair
-  have hsumne : ∑ i ∈ s, volume (f i) ≠ ⊤ := ENNReal.sum_ne_top.mpr htop
-  have hutop : volume (⋃ i ∈ s, f i) ≠ ⊤ := by rw [hae]; exact hsumne
+  have hd : Set.Pairwise (↑s) (Function.onFun (AEDisjoint volume) f) :=
+    fun i hi j hj hij => hpair i hi j hj hij
+  have hm' : ∀ i ∈ s, NullMeasurableSet (f i) volume := fun i hi => (hm i hi).nullMeasurableSet
   show (volume (⋃ i ∈ s, f i)).toReal = ∑ i ∈ s, (volume (f i)).toReal
-  rw [hae]
-  exact ENNReal.toReal_sum (f := fun i => volume (f i)) (fun i hi => htop i hi)
+  rw [MeasureTheory.measure_biUnion_finset₀ hd hm', ENNReal.toReal_sum htop]
 
 /-- A ball has finite volume (localized copy of the later
 `p16_volume_ball_lt_top`, hypothesis-free so it adds no linter noise). -/
@@ -499,12 +441,12 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
   have hAS : {X | X ∈ mcellSet V ∧ v ∈ VX V X}
       = {X | X ∈ mcellSet V ∧ ¬nullSet X ∧ v ∈ V ∩ X} := by
     ext X
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     constructor
     · rintro ⟨hm, hvx⟩
       by_cases hnull : nullSet X
       · exfalso
-        rw [VX, if_pos hnull] at hvx
+        simp only [VX, hnull, ↓reduceIte] at hvx
         exact absurd hvx (Set.notMem_empty v)
       · have hm' := hm
         rw [mcellSet2 V] at hm'
@@ -527,7 +469,7 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
         p.1 ≤ 4 ∧ barV V 3 p.2 ∧ v ∈ V ∩ mcell p.1 V p.2} : Set (ℕ × List V3)).Finite := by
       refine Set.Finite.subset (hI4.prod hlistfin) ?_
       rintro ⟨i, ul⟩ hp
-      simp only [Set.mem_setOf_eq] at hp
+      simp only [Set.mem_ofPred_eq] at hp
       obtain ⟨hi4, hb, hvcell⟩ := hp
       have hlen4 : ul.length = 4 := hb.1
       obtain ⟨u0, u1, u2, u3, hul⟩ := BARV_3_EXPLICIT V ul hb
@@ -537,7 +479,7 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
           rw [LEPJBDJ_0 V ul hs hp hb] at hvcell
           exact absurd hvcell (Set.notMem_empty v)
         · rw [LEPJBDJ V ul i hs hp hb hi1 (by omega)
-            (Set.nonempty_iff_ne_empty.mp (Set.nonempty_of_mem hvcell.2))] at hvcell
+            (Set.ne_empty_iff_nonempty.mpr (Set.nonempty_of_mem hvcell.2))] at hvcell
           exact (SET_OF_LIST_TRUNCATE_SIMPLEX_SUBSET ul (i - 1) (by omega)) hvcell
       have hV := BARV_SUBSET V 3 ul hb
       have hB := barV3ImpFinite2 hp hs hb hvsl
@@ -574,7 +516,7 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
       {X : Set V3 | X ∈ mcellSet V ∧ ¬nullSet X ∧ v ∈ V ∩ X}, r₀ ≤ f X := by
     have hne : ((hFfin.toFinset.filter fun X : Set V3 =>
         X ∈ {X : Set V3 | X ∈ mcellSet V ∧ ¬nullSet X ∧ v ∈ V ∩ X} : Finset (Set V3))).Nonempty := by
-      obtain ⟨X, hXS⟩ := Set.nonempty_iff_ne_empty.mpr hneS
+      obtain ⟨X, hXS⟩ := Set.ne_empty_iff_nonempty.mp hneS
       exact ⟨X, Finset.mem_filter.mpr
         ⟨(Set.Finite.mem_toFinset hFfin).mpr ⟨hXS.1, hXS.2.2⟩, hXS⟩⟩
     have himg : (((hFfin.toFinset.filter fun X : Set V3 =>
@@ -666,23 +608,13 @@ theorem QZYZMJC : ∀ (V : Set V3) (v : V3), saturated V → Packing V → v ∈
   have hsumdef : setSum {X : Set V3 | X ∈ mcellSet V ∧ v ∈ V ∩ X}
         (fun t => volume.real (t ∩ Metric.ball v r'))
       = ∑ t ∈ hFfin.toFinset, volume.real (t ∩ Metric.ball v r') := by
-    unfold setSum
-    rw [dif_pos hFfin]
+    simp only [setSum, hFfin, ↓reduceDIte]
   -- Step I/J/K: the union of the cells meets the small ball in the whole ball
   have hcover : Metric.ball v r' ⊆
       ⋃₀ {X : Set V3 | X ∈ mcellSet V ∧ v ∈ V ∩ X} := by
     intro x hx
-    have hbx : dist x v < r' := by simpa using hx
-    have hvc : x ∈ voronoiClosed V v := by
-      intro w hw
-      by_cases hwv : w = v
-      · subst hwv
-        exact le_refl _
-      · have h2 : 2 ≤ dist w v := hp.dist_ge_two hw hv hwv
-        have htri : dist v w ≤ dist v x + dist x w := dist_triangle v x w
-        have hdvx : dist v x = dist x v := dist_comm v x
-        have hdwv : dist v w = dist w v := dist_comm v w
-        linarith
+    have hbx : dist x v < r' := Metric.mem_ball.mp hx
+    have hvc : x ∈ voronoiClosed V v := p16q_ball_sub_voronoi hp hv hr'lt1.le hx
     obtain ⟨ul, hb, hxr, htr⟩ := (GLTVHUM V v x ⟨hp, hs⟩ hv).mp hvc
     have hlen : ul.length = 4 := hb.1
     obtain ⟨i, hi4, hxm⟩ := SLTSTLO1 V ul x hs hp hb hxr

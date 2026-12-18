@@ -22,7 +22,6 @@ public import Kepler.Graphs.StaticCert.Defs
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.LP.DenseCore
 
@@ -203,12 +202,12 @@ private theorem greedy1Cover_sound (n : Nat) (d : Nat → Nat)
     have hrest : ∀ r' ∈ rest, r'.2 ≤ maskSum n d r'.1 :=
       fun r' hr' => hreqs r' (List.mem_cons_of_mem _ hr')
     by_cases h0 : ((used &&& m) == 0) = true
-    · rw [if_pos h0]
+    · rw [ite_eq_left h0]
       have hdisj : (used &&& m) = 0 := beq_iff_eq.mp h0
       apply ih hrest (used ||| m) (s1 + e)
       rw [maskSum_disjoint_union n d used m hdisj]
       omega
-    · rw [if_neg h0]
+    · rw [ite_eq_right h0]
       exact ih hrest used s1 hs1
 
 private theorem anySeed1CoverExceeds_false (n baseSum : Nat) (d : Nat → Nat)
@@ -231,7 +230,7 @@ private theorem anySeed1CoverExceeds_false (n baseSum : Nat) (d : Nat → Nat)
       have he0 : e0 ≤ maskSum n d m0 := hseeds (m0, e0) (List.mem_cons_self ..)
       have hs1 : greedy1Cover allReqs m0 e0 ≤ ((List.range n).map d).sum :=
         greedy1Cover_sound n d allReqs hall m0 e0 he0
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
       exact ih rest (fun r' hr' => hseeds r' (List.mem_cons_of_mem _ hr'))
 
 private theorem maskSum2_step (n : Nat) (d : Nat → Nat) (c1 c2 m : Nat)
@@ -250,7 +249,7 @@ private theorem maskSum2_step (n : Nat) (d : Nat → Nat) (c1 c2 m : Nat)
     rw [Nat.testBit_and] at h0
     rw [Nat.testBit_or, Nat.testBit_or, Nat.testBit_and]
     have hs := hsub i
-    cases hc1 : c1.testBit i <;> cases hc2 : c2.testBit i <;> cases hm : m.testBit i <;> simp_all <;> omega
+    cases hc1 : c1.testBit i <;> cases hc2 : c2.testBit i <;> cases hm : m.testBit i <;> simp_all
   induction List.range n with
   | nil => simp
   | cons a l ih =>
@@ -280,7 +279,7 @@ private theorem greedy2Cover_sound (n : Nat) (d : Nat → Nat)
     have hrest : ∀ r' ∈ rest, r'.2 ≤ maskSum n d r'.1 :=
       fun r' hr' => hreqs r' (List.mem_cons_of_mem _ hr')
     by_cases h0 : ((m &&& c2) == 0) = true
-    · rw [if_pos h0]
+    · rw [ite_eq_left h0]
       have hdisj : (m &&& c2) = 0 := beq_iff_eq.mp h0
       apply ih hrest (c1 ||| m) (c2 ||| (c1 &&& m)) (s2 + e)
       · intro i hi
@@ -291,7 +290,7 @@ private theorem greedy2Cover_sound (n : Nat) (d : Nat → Nat)
         · exact Or.inl hc1
       · rw [maskSum2_step n d c1 c2 m hsub hdisj]
         omega
-    · rw [if_neg h0]
+    · rw [ite_eq_right h0]
       exact ih hrest c1 c2 s2 hsub hs2
 
 private theorem mem_insertDesc {x r : Nat × Nat} {l : List (Nat × Nat)}
@@ -536,122 +535,122 @@ private theorem scanVertS7_spec (v : Nat) (y : fgraph ℕ) :
     let PQ : List Nat → Prop := fun g => g.contains v = true ∧ (g.length = 3 ∨ g.length = 4)
     unfold scanVertS7
     by_cases hc : f.contains v = true
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       by_cases h3 : (f.length == 3) = true
       · have hf3 : f.length = 3 := beq_iff_eq.mp h3
-        rw [if_pos h3]
+        rw [ite_eq_left h3]
         have hrec := ih (fi + 1) (t + 1) q r5 r6 (mAll ||| (1 <<< fi)) (mTri ||| (1 <<< fi))
           (mTQ ||| (1 <<< fi)) (bsAll + squanderFace f.length) bsTQ
           (hbit_lt mAll hmA) (hbit_lt mTri hmT) (hbit_lt mTQ hmQ) hdrop'
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · rw [hrec.1, List.filter_cons, if_pos (by rw [hc, hf3]; rfl), List.length_cons]; omega
-        · rw [hrec.2.1, List.filter_cons, if_neg (by rw [hc, hf3]; decide)]
-        · rw [hrec.2.2.1, List.filter_cons, if_neg (by rw [hc, hf3]; decide)]
-        · rw [hrec.2.2.2.1, List.filter_cons, if_neg (by rw [hc, hf3]; decide)]
+        · rw [hrec.1, List.filter_cons, ite_eq_left (by rw [hc, hf3]; rfl), List.length_cons]; omega
+        · rw [hrec.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf3]; decide)]
+        · rw [hrec.2.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf3]; decide)]
+        · rw [hrec.2.2.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf3]; decide)]
         · intro k; rw [hrec.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
           exact hbit_add mAll k PA hc
         · intro k; rw [hrec.2.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
           exact hbit_add mTri k PT ⟨hc, hf3⟩
         · intro k; rw [hrec.2.2.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
           exact hbit_add mTQ k PQ ⟨hc, Or.inl hf3⟩
-        · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, if_pos hc, List.map_cons, List.sum_cons]; omega
-        · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, if_pos (by rw [hc, hf3]; rfl), List.map_cons, List.sum_cons, hf3]
+        · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, ite_eq_left hc, List.map_cons, List.sum_cons]; omega
+        · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, ite_eq_left (by rw [hc, hf3]; rfl), List.map_cons, List.sum_cons, hf3]
           simp [squanderFace]
-      · rw [if_neg h3]
+      · rw [ite_eq_right h3]
         have hne3 : f.length ≠ 3 := fun h => h3 (beq_iff_eq.mpr h)
         by_cases h4 : (f.length == 4) = true
         · have hf4 : f.length = 4 := beq_iff_eq.mp h4
-          rw [if_pos h4]
+          rw [ite_eq_left h4]
           have hrec := ih (fi + 1) t (q + 1) r5 r6 (mAll ||| (1 <<< fi)) mTri
             (mTQ ||| (1 <<< fi)) (bsAll + squanderFace f.length) (bsTQ + 2058)
             (hbit_lt mAll hmA) (fun k hk => by have := hmT k hk; omega) (hbit_lt mTQ hmQ) hdrop'
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · rw [hrec.1, List.filter_cons, if_neg (by rw [hc, hf4]; decide)]
-          · rw [hrec.2.1, List.filter_cons, if_pos (by rw [hc, hf4]; rfl), List.length_cons]; omega
-          · rw [hrec.2.2.1, List.filter_cons, if_neg (by rw [hc, hf4]; decide)]
-          · rw [hrec.2.2.2.1, List.filter_cons, if_neg (by rw [hc, hf4]; decide)]
+          · rw [hrec.1, List.filter_cons, ite_eq_right (by rw [hc, hf4]; decide)]
+          · rw [hrec.2.1, List.filter_cons, ite_eq_left (by rw [hc, hf4]; rfl), List.length_cons]; omega
+          · rw [hrec.2.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf4]; decide)]
+          · rw [hrec.2.2.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf4]; decide)]
           · intro k; rw [hrec.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
             exact hbit_add mAll k PA hc
           · intro k; rw [hrec.2.2.2.2.2.1]
             exact hbit_keep mTri k PT (fun h => hne3 h.2)
           · intro k; rw [hrec.2.2.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
             exact hbit_add mTQ k PQ ⟨hc, Or.inr hf4⟩
-          · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, if_pos hc, List.map_cons, List.sum_cons]; omega
-          · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, if_pos (by rw [hc, hf4]; rfl), List.map_cons, List.sum_cons, hf4]
+          · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, ite_eq_left hc, List.map_cons, List.sum_cons]; omega
+          · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, ite_eq_left (by rw [hc, hf4]; rfl), List.map_cons, List.sum_cons, hf4]
             have hsf4 : squanderFace 4 = 2058 := rfl
             rw [hsf4]; omega
-        · rw [if_neg h4]
+        · rw [ite_eq_right h4]
           have hne4 : f.length ≠ 4 := fun h => h4 (beq_iff_eq.mpr h)
           by_cases h5 : (f.length == 5) = true
           · have hf5 : f.length = 5 := beq_iff_eq.mp h5
-            rw [if_pos h5]
+            rw [ite_eq_left h5]
             have hrec := ih (fi + 1) t q (r5 + 1) r6 (mAll ||| (1 <<< fi)) mTri mTQ
               (bsAll + squanderFace f.length) bsTQ
               (hbit_lt mAll hmA) (fun k hk => by have := hmT k hk; omega)
               (fun k hk => by have := hmQ k hk; omega) hdrop'
             refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-            · rw [hrec.1, List.filter_cons, if_neg (by rw [hc, hf5]; decide)]
-            · rw [hrec.2.1, List.filter_cons, if_neg (by rw [hc, hf5]; decide)]
-            · rw [hrec.2.2.1, List.filter_cons, if_pos (by rw [hc, hf5]; rfl), List.length_cons]; omega
-            · rw [hrec.2.2.2.1, List.filter_cons, if_neg (by rw [hc, hf5]; decide)]
+            · rw [hrec.1, List.filter_cons, ite_eq_right (by rw [hc, hf5]; decide)]
+            · rw [hrec.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf5]; decide)]
+            · rw [hrec.2.2.1, List.filter_cons, ite_eq_left (by rw [hc, hf5]; rfl), List.length_cons]; omega
+            · rw [hrec.2.2.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf5]; decide)]
             · intro k; rw [hrec.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
               exact hbit_add mAll k PA hc
             · intro k; rw [hrec.2.2.2.2.2.1]; exact hbit_keep mTri k PT (fun h => hne3 h.2)
             · intro k; rw [hrec.2.2.2.2.2.2.1]; exact hbit_keep mTQ k PQ (fun h => h.2.elim hne3 hne4)
-            · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, if_pos hc, List.map_cons, List.sum_cons]; omega
-            · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, if_neg (by rw [hc, hf5]; decide)]
-          · rw [if_neg h5]
+            · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, ite_eq_left hc, List.map_cons, List.sum_cons]; omega
+            · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, ite_eq_right (by rw [hc, hf5]; decide)]
+          · rw [ite_eq_right h5]
             have hne5 : f.length ≠ 5 := fun h => h5 (beq_iff_eq.mpr h)
             by_cases h6 : (f.length == 6) = true
             · have hf6 : f.length = 6 := beq_iff_eq.mp h6
-              rw [if_pos h6]
+              rw [ite_eq_left h6]
               have hrec := ih (fi + 1) t q r5 (r6 + 1) (mAll ||| (1 <<< fi)) mTri mTQ
                 (bsAll + squanderFace f.length) bsTQ
                 (hbit_lt mAll hmA) (fun k hk => by have := hmT k hk; omega)
                 (fun k hk => by have := hmQ k hk; omega) hdrop'
               refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-              · rw [hrec.1, List.filter_cons, if_neg (by rw [hc, hf6]; decide)]
-              · rw [hrec.2.1, List.filter_cons, if_neg (by rw [hc, hf6]; decide)]
-              · rw [hrec.2.2.1, List.filter_cons, if_neg (by rw [hc, hf6]; decide)]
-              · rw [hrec.2.2.2.1, List.filter_cons, if_pos (by rw [hc, hf6]; rfl), List.length_cons]; omega
+              · rw [hrec.1, List.filter_cons, ite_eq_right (by rw [hc, hf6]; decide)]
+              · rw [hrec.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf6]; decide)]
+              · rw [hrec.2.2.1, List.filter_cons, ite_eq_right (by rw [hc, hf6]; decide)]
+              · rw [hrec.2.2.2.1, List.filter_cons, ite_eq_left (by rw [hc, hf6]; rfl), List.length_cons]; omega
               · intro k; rw [hrec.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
                 exact hbit_add mAll k PA hc
               · intro k; rw [hrec.2.2.2.2.2.1]; exact hbit_keep mTri k PT (fun h => hne3 h.2)
               · intro k; rw [hrec.2.2.2.2.2.2.1]; exact hbit_keep mTQ k PQ (fun h => h.2.elim hne3 hne4)
-              · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, if_pos hc, List.map_cons, List.sum_cons]; omega
-              · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, if_neg (by rw [hc, hf6]; decide)]
-            · rw [if_neg h6]
+              · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, ite_eq_left hc, List.map_cons, List.sum_cons]; omega
+              · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, ite_eq_right (by rw [hc, hf6]; decide)]
+            · rw [ite_eq_right h6]
               have hne6 : f.length ≠ 6 := fun h => h6 (beq_iff_eq.mpr h)
               have hrec := ih (fi + 1) t q r5 r6 (mAll ||| (1 <<< fi)) mTri mTQ
                 (bsAll + squanderFace f.length) bsTQ
                 (hbit_lt mAll hmA) (fun k hk => by have := hmT k hk; omega)
                 (fun k hk => by have := hmQ k hk; omega) hdrop'
               refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-              · rw [hrec.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne3 h.2)]
-              · rw [hrec.2.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne4 h.2)]
-              · rw [hrec.2.2.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne5 h.2)]
-              · rw [hrec.2.2.2.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne6 h.2)]
+              · rw [hrec.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne3 h.2)]
+              · rw [hrec.2.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne4 h.2)]
+              · rw [hrec.2.2.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne5 h.2)]
+              · rw [hrec.2.2.2.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq]; exact fun h => hne6 h.2)]
               · intro k; rw [hrec.2.2.2.2.1, Nat.testBit_or, Bool.or_eq_true, hbit_eq, or_assoc]
                 exact hbit_add mAll k PA hc
               · intro k; rw [hrec.2.2.2.2.2.1]; exact hbit_keep mTri k PT (fun h => hne3 h.2)
               · intro k; rw [hrec.2.2.2.2.2.2.1]; exact hbit_keep mTQ k PQ (fun h => h.2.elim hne3 hne4)
-              · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, if_pos hc, List.map_cons, List.sum_cons]; omega
-              · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, if_neg (by simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq]; rintro ⟨_, h | h⟩; exact hne3 h; exact hne4 h)]
-    · rw [if_neg hc]
+              · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, ite_eq_left hc, List.map_cons, List.sum_cons]; omega
+              · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq]; rintro ⟨_, h | h⟩; exact hne3 h; exact hne4 h)]
+    · rw [ite_eq_right hc]
       have hrec := ih (fi + 1) t q r5 r6 mAll mTri mTQ bsAll bsTQ
         (fun k hk => by have := hmA k hk; omega)
         (fun k hk => by have := hmT k hk; omega)
         (fun k hk => by have := hmQ k hk; omega) hdrop'
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hrec.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
-      · rw [hrec.2.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
-      · rw [hrec.2.2.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
-      · rw [hrec.2.2.2.1, List.filter_cons, if_neg (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
+      · rw [hrec.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
+      · rw [hrec.2.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
+      · rw [hrec.2.2.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
+      · rw [hrec.2.2.2.1, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
       · intro k; rw [hrec.2.2.2.2.1]; exact hbit_keep mAll k PA hc
       · intro k; rw [hrec.2.2.2.2.2.1]; exact hbit_keep mTri k PT (fun h => hc h.1)
       · intro k; rw [hrec.2.2.2.2.2.2.1]; exact hbit_keep mTQ k PQ (fun h => hc h.1)
-      · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, if_neg hc]
-      · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, if_neg (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
+      · rw [hrec.2.2.2.2.2.2.2.1, List.filter_cons, ite_eq_right hc]
+      · rw [hrec.2.2.2.2.2.2.2.2, List.filter_cons, ite_eq_right (by simp only [Bool.and_eq_true]; exact fun h => hc h.1)]
 
 private theorem mem_fgraphVertsAux {vs acc : List Nat} {u : Nat}
     (hu : u ∈ fgraphVertsAux vs acc) : u ∈ vs ∨ u ∈ acc := by
@@ -687,7 +686,7 @@ private theorem list_sum_map_eq_range_sum {α : Type*} (l : List α) (f : α →
     | cons a tl ih =>
       simp only [List.length_cons, List.range'_succ, List.map_cons, List.sum_cons]
       have h0 : k - k < tl.length + 1 := by omega
-      rw [dif_pos h0]
+      rw [dite_eq_left h0]
       simp only [Nat.sub_self, List.getElem_cons_zero]
       rw [ih (k + 1)]
       congr 2
@@ -696,7 +695,7 @@ private theorem list_sum_map_eq_range_sum {α : Type*} (l : List α) (f : α →
       obtain ⟨j, hj, rfl⟩ := List.mem_range'.mp hi
       have h1 : k + 1 + 1 * j - (k + 1) = j := by omega
       have h2 : k + 1 + 1 * j - k = j + 1 := by omega
-      rw [dif_pos (by omega), dif_pos (by omega)]
+      rw [dite_eq_left (by omega), dite_eq_left (by omega)]
       simp only [h1, h2, List.getElem_cons_succ]
   simpa [List.range_eq_range'] using hgen 0 l
 
@@ -721,10 +720,10 @@ private theorem sc_squanderVertexS7_eq (t q r5 r6 : Nat) :
     Kepler.Graphs.StaticCert.squanderTarget, squanderTarget]
   by_cases h1 : r5 + r6 = 0
   · simp [h1]
-  · simp only [if_neg h1]
+  · simp only [ite_eq_right h1]
     by_cases h2 : t + q + (r5 + r6) < 3 ∨ 6 < t + q + (r5 + r6)
     · simp [h2]
-    · simp only [if_neg h2]
+    · simp only [ite_eq_right h2]
       have h3iff' : ∀ a b c : Prop, ((a ∧ b) ∧ c) ↔ (a ∧ b ∧ c) := fun _ _ _ => by tauto
       have hbool : ∀ a b c : Nat, ((Nat.beq a 5 = false ∨ Nat.beq b 0 = false) ∨ Nat.beq c 1 = false) ↔
           ¬(a = 5 ∧ b = 0 ∧ c = 1) := by
@@ -801,9 +800,9 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
   let preF (F : List Nat) : List Nat :=
     if h : F ∈ y then Classical.choose (hHom2' F h) else []
   have hpreF_mem : ∀ {F : List Nat} (h : F ∈ y), preF F ∈ L := by
-    intro F h; simp only [preF, dif_pos h]; exact (Classical.choose_spec (hHom2' F h)).1
+    intro F h; simp only [preF, dite_eq_left h]; exact (Classical.choose_spec (hHom2' F h)).1
   have hpreF_cong : ∀ {F : List Nat} (h : F ∈ y), cong ((preF F).map φ) (orient F) := by
-    intro F h; simp only [preF, dif_pos h]; exact (Classical.choose_spec (hHom2' F h)).2
+    intro F h; simp only [preF, dite_eq_left h]; exact (Classical.choose_spec (hHom2' F h)).2
   have hpreF_len : ∀ {F : List Nat} (h : F ∈ y), (preF F).length = F.length := by
     intro F h
     have hc := cong_length (hpreF_cong h)
@@ -826,10 +825,10 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
   have hbase_le_wy : ∀ i, base i ≤ wy i := by
     intro i
     by_cases h : i < y.length
-    · simp only [base, wy, dif_pos h]
+    · simp only [base, wy, dite_eq_left h]
       rw [← hpreF_len (List.getElem_mem h), ← sc_squanderFace_eq]
       exact hadm1 _ (hpreF_mem (List.getElem_mem h))
-    · simp [base, wy, dif_neg h]
+    · simp [base, wy, dite_eq_right h]
   have hwy_sum : ((List.range y.length).map wy).sum = (L.map w).sum := by
     rw [← (hperm_faces.map w).sum_eq, List.map_map, list_sum_map_eq_range_sum y (w ∘ preF)]
     rfl
@@ -970,7 +969,7 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
           intro l p; induction l with
           | nil => simp
           | cons a tl ih =>
-            by_cases hp : p a = true <;> simp [List.filter_cons, hp, ih]
+            by_cases hp : p a = true <;> simp [hp, ih]
         rw [hgen, list_sum_map_eq_range_sum]
       rw [hfilter_sum, hfilter_sum]
       unfold maskSum
@@ -985,7 +984,7 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
         | cons a tl ih =>
           have ha : a < y.length := hl a (List.mem_cons_self ..)
           have ihtl := ih (fun x hx => hl x (List.mem_cons_of_mem _ hx))
-          simp only [List.map_cons, List.sum_cons, dif_pos ha]
+          simp only [List.map_cons, List.sum_cons, dite_eq_left ha]
           have hbit : mask.testBit a = (y[a].contains u && P y[a].length) := by
             cases hb : (y[a].contains u && P y[a].length) with
             | true =>
@@ -999,13 +998,13 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
                 rw [h1, h2] at hb; cases hb
           rw [hbit]
           by_cases hcond : (y[a].contains u && P y[a].length) = true
-          · rw [if_pos hcond, if_pos hcond, if_pos hcond]
+          · rw [ite_eq_left hcond, ite_eq_left hcond, ite_eq_left hcond]
             have hle : squanderFace y[a].length ≤ w (preF y[a]) := by
-              simpa only [wy, base, dif_pos ha] using hbase_le_wy a
+              simpa only [wy, base, dite_eq_left ha] using hbase_le_wy a
             have hd_a : d a = w (preF y[a]) - squanderFace y[a].length := by
-              simp only [d, wy, base, dif_pos ha]
+              simp only [d, wy, base, dite_eq_left ha]
             omega
-          · rw [if_neg hcond, if_neg hcond, if_neg hcond]
+          · rw [ite_eq_right hcond, ite_eq_right hcond, ite_eq_right hcond]
             omega
       exact hcombine (List.range y.length) (fun i hi => List.mem_range.mp hi)
     have hmAll_sum : res.2.2.2.2.2.2.2.1 + maskSum y.length d res.2.2.2.2.1 =
@@ -1068,55 +1067,55 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
       intro r' hr'
       change r' ∈ (if _ then _ else _) at hr'
       by_cases c1 : (res.1 == 5 && res.2.1 == 0 && res.2.2.1 + res.2.2.2.1 == 1) = true
-      · rw [if_pos c1] at hr'
+      · rw [ite_eq_left c1] at hr'
         rcases List.mem_cons.mp hr' with rfl | hm
         · simp only [Bool.and_eq_true, beq_iff_eq] at c1
           rw [hmTri_sum]; exact hadm3 v hv_L (by rw [hvt, c1.1.1, c1.1.2, c1.2])
         · exact hr0_ok r' hm
-      · rw [if_neg c1] at hr'
+      · rw [ite_eq_right c1] at hr'
         by_cases c2 : (res.1 == 2 && res.2.1 == 0 && res.2.2.1 + res.2.2.2.1 == 1) = true
-        · rw [if_pos c2] at hr'
+        · rw [ite_eq_left c2] at hr'
           rcases List.mem_cons.mp hr' with rfl | hm
           · simp only [Bool.and_eq_true, beq_iff_eq] at c2
             rw [hmTri_sum]; exact hadmTri.1 v hv_L (by rw [hvt, c2.1.1, c2.1.2, c2.2])
           · exact hr0_ok r' hm
-        · rw [if_neg c2] at hr'
+        · rw [ite_eq_right c2] at hr'
           by_cases c3 : (res.1 == 4 && res.2.1 == 0 && res.2.2.1 + res.2.2.2.1 == 1) = true
-          · rw [if_pos c3] at hr'
+          · rw [ite_eq_left c3] at hr'
             rcases List.mem_cons.mp hr' with rfl | hm
             · simp only [Bool.and_eq_true, beq_iff_eq] at c3
               rw [hmTri_sum]; exact hadmTri.2 v hv_L (by rw [hvt, c3.1.1, c3.1.2, c3.2])
             · exact hr0_ok r' hm
-          · rw [if_neg c3] at hr'
+          · rw [ite_eq_right c3] at hr'
             exact hr0_ok r' hr'
     by_cases d1 : (res.1 == 3 && res.2.1 == 1 && res.2.2.1 + res.2.2.2.1 == 1 && decide (res.2.2.2.2.2.2.2.2 < 3164)) = true
-    · rw [if_pos d1] at hr
+    · rw [ite_eq_left d1] at hr
       rcases List.mem_cons.mp hr with rfl | hm
       · simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at d1
         have h := hadmTQ.1 v hv_L (by rw [hvt, d1.1.1.1, d1.1.1.2, d1.1.2])
         rw [← hmTQ_sum] at h; exact Nat.sub_le_iff_le_add'.mpr h
       · exact hr1_ok r hm
-    · rw [if_neg d1] at hr
+    · rw [ite_eq_right d1] at hr
       by_cases d2 : (res.1 == 2 && res.2.1 == 2 && res.2.2.1 + res.2.2.2.1 == 1 && decide (res.2.2.2.2.2.2.2.2 < 7667)) = true
-      · rw [if_pos d2] at hr
+      · rw [ite_eq_left d2] at hr
         rcases List.mem_cons.mp hr with rfl | hm
         · simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at d2
           have h := hadmTQ.2.1 v hv_L (by rw [hvt, d2.1.1.1, d2.1.1.2, d2.1.2])
           rw [← hmTQ_sum] at h; exact Nat.sub_le_iff_le_add'.mpr h
         · exact hr1_ok r hm
-      · rw [if_neg d2] at hr
+      · rw [ite_eq_right d2] at hr
         by_cases d3 : (res.1 == 2 && res.2.1 == 1 && res.2.2.1 + res.2.2.2.1 == 2 && decide (res.2.2.2.2.2.2.2.2 < 2664)) = true
-        · rw [if_pos d3] at hr
+        · rw [ite_eq_left d3] at hr
           rcases List.mem_cons.mp hr with rfl | hm
           · simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at d3
             have h := hadmTQ.2.2 v hv_L (by rw [hvt, d3.1.1.1, d3.1.1.2, d3.1.2])
             rw [← hmTQ_sum] at h; exact Nat.sub_le_iff_le_add'.mpr h
           · exact hr1_ok r hm
-        · rw [if_neg d3] at hr
+        · rw [ite_eq_right d3] at hr
           exact hr1_ok r hr
   unfold isTameTightS7Fgraph
   dsimp only
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   set reqs := sortReqsDesc ((fgraphVerts y).flatMap (vertReqsS7 y))
   have hall_reqs : ∀ r ∈ reqs, r.2 ≤ maskSum y.length d r.1 := by
     intro r hr
@@ -1126,7 +1125,7 @@ theorem isTameTightS7Fgraph_of_fgraph_iso {L y : fgraph ℕ}
   rw [anySeed1CoverExceeds_false y.length (baseSquanderSum y) d reqs hall_reqs htotal_lt 8 reqs hall_reqs]
   simp only [Bool.false_eq_true, ↓reduceIte]
   have hs2 := greedy2Cover_sound y.length d reqs hall_reqs 0 0 0 (by simp) (by simp [maskSum])
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
 
 /-- **Pure `fgraph`-Level S7 Archive Filter Bridge**: any `GoodList` `L` satisfying
 `tameTightS7_fgraph L` that is isomorphic to a graph in `tameArchiveLists` is ALREADY

@@ -65,7 +65,7 @@ theorem contraveningLpFan (V : Set V3) (hc : Contravening V) : LpFan V (ESTD V) 
   refine ⟨hfan, fullySurrounded_of_surroundedNode hfan hc.2.2.2.2.2.1, ?_, hc.2.1, hc.1⟩
   intro v w hv hw hvw hnotE
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hmem : {v, w} ∈ ESTD V :=
     ContraFan.mem_ESTD.mpr ⟨v, w, rfl, hv, hw, hvw,
       by linarith [ContraFan.two_h0, hcon]⟩
@@ -161,27 +161,27 @@ theorem exists_nodeInverse {L : fgraph ℕ} {h' : V3 → ℕ}
   refine ⟨fun x => if hx : x ∈ elementsOfList L then h x else 0, ?_, ?_, ?_, ?_⟩
   · intro x hx
     have hH : (fun x => if hx : x ∈ elementsOfList L then h x else 0) x = h x :=
-      dif_pos hx
+      dite_eq_left hx
     rw [hH]
     exact ⟨hmem x hx, heq x hx⟩
   · intro v hv
     have hm : h' v ∈ elementsOfList L := hbij.mapsTo hv
     have hH : (fun x => if hx : x ∈ elementsOfList L then h x else 0) (h' v) =
-        h (h' v) := dif_pos hm
+        h (h' v) := dite_eq_left hm
     rw [hH]
     exact hbij.injOn (hmem (h' v) hm) hv (heq (h' v) hm)
   · refine ⟨?_, ?_, ?_⟩
     · intro x hx
       have hH : (fun x => if hx : x ∈ elementsOfList L then h x else 0) x = h x :=
-        dif_pos hx
+        dite_eq_left hx
       rw [hH]
       exact hmem x hx
     · intro x hx y hy hEq
       have e1 : h x = h y := by
         have q1 : (fun x => if hx : x ∈ elementsOfList L then h x else 0) x = h x :=
-          dif_pos hx
+          dite_eq_left hx
         have q2 : (fun x => if hx : x ∈ elementsOfList L then h x else 0) y = h y :=
-          dif_pos hy
+          dite_eq_left hy
         rw [q1, q2] at hEq
         exact hEq
       have e2 : h' (h x) = h' (h y) := congrArg h' e1
@@ -190,10 +190,10 @@ theorem exists_nodeInverse {L : fgraph ℕ} {h' : V3 → ℕ}
     · intro y hy
       have hm : h' y ∈ elementsOfList L := hbij.mapsTo hy
       have hH : (fun x => if hx : x ∈ elementsOfList L then h x else 0) (h' y) =
-          h (h' y) := dif_pos hm
+          h (h' y) := dite_eq_left hm
       exact ⟨h' y, hm, hH.trans (hbij.injOn (hmem (h' y) hm) hy (heq (h' y) hm))⟩
   · intro x hx
-    exact dif_neg hx
+    exact dite_eq_right hx
 
 /-! ### Node Cardinality Chain (HOL `fan_list_nodes_iso_BIJ`, `list_hypermap_iso-compiled.hl:777-787`)
 
@@ -311,7 +311,7 @@ private theorem lpNodeIterComm {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
 private theorem lpOrbitTransport {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
     {hL : GoodList L} {f : V3 × V3 → ℕ × ℕ}
     (hfan : FAN 0 V E)
-    (hisoDart : Set.BijOn f ↑(hypermapOfFanTl V E hfan).darts
+    (_hisoDart : Set.BijOn f ↑(hypermapOfFanTl V E hfan).darts
         ↑(hypermapOfList L hL).darts)
     (hisoComm : ∀ d ∈ (hypermapOfFanTl V E hfan).darts,
         (hypermapOfList L hL).edgeMap (f d) =
@@ -346,17 +346,17 @@ private theorem lpFanNodeCardLe {V : Set V3} {E : Set (Set V3)} (hlpfan : LpFan 
   have hex : ∀ v : V3, ∃ w : V3, v ∈ V → {v, w} ∈ E := by
     intro v
     by_cases hv : v ∈ V
-    · obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr (lpFan_setOfEdge_ne hlpfan hv)
+    · obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp (lpFan_setOfEdge_ne hlpfan hv)
       exact ⟨w, fun _ => hw.1⟩
     · exact ⟨v, fun hv' => absurd hv' hv⟩
   choose w hw using hex
   have hd1 : ∀ v ∈ V, (v, w v) ∈ dart1OfFan V E := fun v hv => by
-    simp only [dart1OfFan, Set.mem_setOf_eq]
+    simp only [dart1OfFan, Set.mem_ofPred_eq]
     exact hw v hv
   have hg : ∀ v ∈ V, (hypermapOfFanTl V E hlpfan.1).node (v, w v) ∈
       (hypermapOfFanTl V E hlpfan.1).nodeSet := by
     intro v hv
-    exact Set.mem_setOf.mpr ⟨(v, w v), mem_dartsTl (hd1 v hv), rfl⟩
+    exact Set.mem_ofPred.mpr ⟨(v, w v), mem_dartsTl (hd1 v hv), rfl⟩
   refine Set.ncard_le_ncard_of_injOn
     (fun v : V3 => (hypermapOfFanTl V E hlpfan.1).node (v, w v)) hg ?_ ?_
   · intro a ha b hb hEq
@@ -393,15 +393,15 @@ private theorem lpIsoNodeCardLe {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
   have hmaps : ∀ O ∈ (hypermapOfFanTl V E hfan).nodeSet,
       f '' O ∈ (hypermapOfList L hL).nodeSet := by
     intro O hO
-    obtain ⟨d, hd, rfl⟩ := Set.mem_setOf.mp hO
+    obtain ⟨d, hd, rfl⟩ := Set.mem_ofPred.mp hO
     show f '' (hypermapOfFanTl V E hfan).node d ∈ (hypermapOfList L hL).nodeSet
     rw [lpOrbitTransport hfan hisoDart hisoComm (dartsTl_mem hd)]
-    exact Set.mem_setOf.mpr ⟨f d,
+    exact Set.mem_ofPred.mpr ⟨f d,
       Finset.mem_coe.mpr (hisoDart.mapsTo (Finset.mem_coe.mpr hd)), rfl⟩
   refine Set.ncard_le_ncard_of_injOn (fun O : Set (V3 × V3) => f '' O) hmaps ?_ ?_
   · intro O hO O' hO' hEq
-    obtain ⟨d, hd, rfl⟩ := Set.mem_setOf.mp hO
-    obtain ⟨e, he, rfl⟩ := Set.mem_setOf.mp hO'
+    obtain ⟨d, hd, rfl⟩ := Set.mem_ofPred.mp hO
+    obtain ⟨e, he, rfl⟩ := Set.mem_ofPred.mp hO'
     have hEq' : f '' (hypermapOfFanTl V E hfan).node d =
         f '' (hypermapOfFanTl V E hfan).node e := hEq
     have hfd : f d ∈ f '' (hypermapOfFanTl V E hfan).node e := by
@@ -457,8 +457,8 @@ private theorem lpNodeMapsTo {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
         ↑(hypermapOfList L hL).darts)
     (hdecomp : ∀ d ∈ dart1OfFan V E, f d = (h' d.1, h' d.2)) {v : V3} (hv : v ∈ V) :
     h' v ∈ elementsOfList L := by
-  obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr (lpFan_setOfEdge_ne hlpfan hv)
-  have hd : (v, w) ∈ dart1OfFan V E := Set.mem_setOf.mpr hw.1
+  obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp (lpFan_setOfEdge_ne hlpfan hv)
+  have hd : (v, w) ∈ dart1OfFan V E := Set.mem_ofPred.mpr hw.1
   have hfd : f (v, w) ∈ (↑(hypermapOfList L hL).darts : Set (ℕ × ℕ)) :=
     hisoDart.mapsTo (Finset.mem_coe.mpr (mem_dartsTl hd))
   have hproj := listOfDarts_fst_snd_mem_elementsOfList (lpMemDartsList hfd)
@@ -781,7 +781,6 @@ preserves the second component) → `lpNodeMapListFst` (`fst_n_list_ext_power`,
 `list_hypermap.vhl:742`). -/
 
 open Kepler.Assembly (findFaceDarts nList prevEl)
-set_option maxHeartbeats 1000000 in
 /-- A1: HOL MONO_AZIM_SIGMA_FAN（topology.hl:29）。 -/
 theorem lpMonoAzimSigma {x : V3} (hfan : FAN x V E) (hu : {v, u} ∈ E)
     (hw : {v, w} ∈ E) (hne : sigmaFan x V E v w ≠ u) :
@@ -817,7 +816,7 @@ theorem lpMonoAzimSigma {x : V3} (hfan : FAN x V E) (hu : {v, u} ∈ E)
         else 2 * Real.pi - azim x v w (sigmaFan x V E v w) :=
     azim_compl (z := x) (w := v) (w1 := w) (w2 := sigmaFan x V E v w)
       (fan_not_collinear hfan hw) (fan_not_collinear hfan hσE)
-  rw [if_neg hne0] at hC1
+  rw [ite_eq_right hne0] at hC1
   have hwu0 : azim x v u w ≠ 0 := by
     intro h0
     exact huw (unique_azim0_point_fan (x := x) (V := V) (E := E) (v := v) (u := u) (w := w) hfan hu hw h0)
@@ -825,7 +824,7 @@ theorem lpMonoAzimSigma {x : V3} (hfan : FAN x V E) (hu : {v, u} ∈ E)
       = if azim x v u w = 0 then 0 else 2 * Real.pi - azim x v u w :=
     azim_compl (z := x) (w := v) (w1 := u) (w2 := w)
       (fan_not_collinear hfan hu) (fan_not_collinear hfan hw)
-  rw [if_neg hwu0] at hC2
+  rw [ite_eq_right hwu0] at hC2
   -- 极小性：azim w σ ≤ azim w u
   have hminw : azim x v w (sigmaFan x V E v w) ≤ azim x v w u := hmin u huS huw
   -- 算术矛盾
@@ -919,7 +918,6 @@ theorem lpSigmaCycleDistinct {x : V3} (hfan : FAN x V E) {v u : V3}
   exact hmin (t2 - t1) (by omega) (by omega)
     (lpSigmaIterInject hfan huS2 huS t1 hshift)
 
-set_option maxHeartbeats 1000000 in
 /-- A5：σ-轨道覆盖整个邻集（单循环性；HOL key_lemma_cyclic_fan +
 ORBITS_EQ_SET_EDGE_FAN 的合并重构，两案例矛盾）。 -/
 theorem lpSigmaOrbitCovers {x : V3} (hfan : FAN x V E) (hV : V.Finite) {v w : V3}
@@ -1013,7 +1011,7 @@ theorem lpSigmaOrbitCovers {x : V3} (hfan : FAN x V E) (hV : V.Finite) {v w : V3
           else 2 * Real.pi - azim x v w uk1 :=
       azim_compl (z := x) (w := v) (w1 := w) (w2 := uk1)
         (fan_not_collinear hfan hw) (fan_not_collinear hfan (hEof uk1 huk1S))
-    rw [if_neg hθk1] at hC1
+    rw [ite_eq_right hθk1] at hC1
     -- θ(a) = θ(k-1) + azim x v uk1 a（sum2，因 θ(k-1) ≤ θ(a)）
     have hsumA : azim x v w a = azim x v w uk1 + azim x v uk1 a :=
       sum2_azim_fan hfan hw (hEof uk1 huk1S) (hEof a ha) hA.le
@@ -1124,7 +1122,7 @@ theorem lpFanNodeEqSetOfEdge (hfan : FAN 0 V E) {v w : V3}
     rw [Equiv.Perm.coe_pow] at hn
     rw [nodeMapTl_iterate hw n] at hn
     rw [← hn]
-    exact Set.mem_setOf.mpr ⟨rfl, Kepler.Text.image_power_map_points hfan hwe n⟩
+    exact Set.mem_ofPred.mpr ⟨rfl, Kepler.Text.image_power_map_points hfan hwe n⟩
   · rintro ⟨hy1, hu⟩
     obtain ⟨n, hn⟩ := lpSigmaOrbitCovers hfan hfan.2.2.1.1 hwe y.2 hu
     refine ⟨n, ?_⟩
@@ -1159,7 +1157,7 @@ private theorem lpPrevSndOfPairs {l : List ℕ}
           + (l.zip (l.drop 1 ++ l.take 1)).length - 1)
           % (l.zip (l.drop 1 ++ l.take 1)).length) d := by
     unfold prevEl
-    rw [if_neg (show ¬(d ∉ l.zip (l.drop 1 ++ l.take 1)) from not_not.mpr hd), li_idxOf_congr]
+    rw [ite_eq_right (show ¬(d ∉ l.zip (l.drop 1 ++ l.take 1)) from not_not.mpr hd), li_idxOf_congr]
     split
     · rename_i h0
       rw [h0, getD_wrap_prev hpos]
@@ -1177,7 +1175,7 @@ private theorem lpPrevSndOfPairs {l : List ℕ}
       omega
     have hzero : (l.zip (l.drop 1 ++ l.take 1)).length - 1 - (l.drop 1).length = 0 := by
       omega
-    rw [List.getElem_zip, List.getElem_append hv, dif_neg hneg]
+    rw [List.getElem_zip, List.getElem_append hv, dite_eq_right hneg]
     simp only [hzero, List.getElem_take]
     show l[0] = d.1
     exact hdx.symm
@@ -1188,7 +1186,7 @@ private theorem lpPrevSndOfPairs {l : List ℕ}
       getD_eq_getElem_of_lt hlt2]
     have hv : i - 1 < (l.drop 1 ++ l.take 1).length := by omega
     have hcond : i - 1 < (l.drop 1).length := by omega
-    rw [List.getElem_zip, List.getElem_append hv, dif_pos hcond]
+    rw [List.getElem_zip, List.getElem_append hv, dite_eq_left hcond]
     have hdrop : ((l.drop 1)[i - 1]'(by omega))
         = l[1 + (i - 1)]'(by omega) := List.getElem_drop
     simp only [hdrop, show 1 + (i - 1) = i from by omega]
@@ -1256,7 +1254,7 @@ theorem lpExistsHdecomp {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
   have hex : ∀ x : V3, ∃ wx : V3, x ∈ V → wx ∈ setOfEdge x V E := by
     intro x
     by_cases hx : x ∈ V
-    · obtain ⟨wv, hwv⟩ := Set.nonempty_iff_ne_empty.mpr (lpFan_setOfEdge_ne hlpfan hx)
+    · obtain ⟨wv, hwv⟩ := Set.ne_empty_iff_nonempty.mp (lpFan_setOfEdge_ne hlpfan hx)
       exact ⟨wv, fun _ => hwv⟩
     · exact ⟨x, fun hv => absurd hv hx⟩
   choose w hw using hex
@@ -1266,7 +1264,7 @@ theorem lpExistsHdecomp {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
     intro d hd
     have hV := dart1OfFan_fst_snd_mem hfan hd
     have hd1 : (d.1, w d.1) ∈ dart1OfFan V E := by
-      simp only [dart1OfFan, Set.mem_setOf_eq]
+      simp only [dart1OfFan, Set.mem_ofPred_eq]
       exact (properties_of_setOfEdge_fan 0 V E d.1 (w d.1) hfan).mpr (hw d.1 hV.1)
     have hmem : (d.1, w d.1) ∈ {dd : V3 × V3 | dd.1 = d.1 ∧ dd.2 ∈ setOfEdge d.1 V E} :=
       ⟨rfl, hw d.1 hV.1⟩
@@ -1307,7 +1305,7 @@ theorem lpExistsHdecomp {V : Set V3} {E : Set (Set V3)} {L : fgraph ℕ}
     rw [hEl] at hcomm
     -- hcomm : ((f d).2, (f d).1) = f (d.2, d.1)
     have hswapin : (d.2, d.1) ∈ dart1OfFan V E := by
-      simp only [dart1OfFan, Set.mem_setOf_eq]
+      simp only [dart1OfFan, Set.mem_ofPred_eq]
       rw [Set.pair_comm]
       exact hd
     have hFST2 := hFST (d.2, d.1) hswapin

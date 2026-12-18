@@ -11,7 +11,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Env
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Text
 
@@ -127,13 +126,13 @@ theorem g4d_mm1_bounds : (5023 : ℝ) / 5000 ≤ mm1 ∧ mm1 ≤ 507 / 500 := by
       mul_le_mul_of_nonneg_left hthi (by norm_num)
     have h2 : (550796 : ℝ) / 1000000 * (7071 / 2500) ≤ sol0 * Real.sqrt 8 :=
       mul_le_mul hslo h8lo.le (by norm_num) (by linarith)
-    nlinarith [h1, h2]
+    linarith [h1, h2]
   · rw [hmm, div_le_iff₀ htpos]
     have h1 : sol0 * Real.sqrt 8 ≤ (551408 : ℝ) / 1000000 * (282843 / 100000) :=
       mul_le_mul hshi h8hi (by positivity) (by linarith)
     have h2 : (507 : ℝ) / 500 * (1538208 / 1000000) ≤ 507 / 500 * tau0 :=
       mul_le_mul_of_nonneg_left htlo (by norm_num)
-    nlinarith [h1, h2]
+    linarith [h1, h2]
 
 /-- `mm2 = (6·sol0 − π)·√2/(6·tau0) ∈ [0.0248, 0.02557]` (true ≈ 0.02541). -/
 theorem g4d_mm2_bounds : (0.0248 : ℝ) ≤ mm2 ∧ mm2 ≤ 0.02557 := by
@@ -161,7 +160,7 @@ theorem g4d_mm2_bounds : (0.0248 : ℝ) ≤ mm2 ∧ mm2 ≤ 0.02557 := by
     have hPr : (6 * (550796 : ℝ) / 1000000 - 3.1416) * (1414213 / 1000000)
         ≤ (6 * sol0 - Real.pi) * Real.sqrt 2 :=
       mul_le_mul hNlo hr2lo.le (by norm_num) (by linarith)
-    nlinarith [hDen, hNum, hPr]
+    linarith [hDen, hNum, hPr]
   · rw [hmm, div_le_iff₀ htpos]
     have hNum : (6 * sol0 - Real.pi) * Real.sqrt 2
         ≤ (6 * (551408 : ℝ) / 1000000 - 3.141592) * (1414214 / 1000000) :=
@@ -171,6 +170,6 @@ theorem g4d_mm2_bounds : (0.0248 : ℝ) ≤ mm2 ∧ mm2 ≤ 0.02557 := by
     have hNum2 : (6 * (551408 : ℝ) / 1000000 - 3.141592) * (1414214 / 1000000)
         ≤ 0.02557 * (6 * (1538208 / 1000000)) := by
       norm_num
-    nlinarith [hNum, hDen, hNum2]
+    linarith [hNum, hDen, hNum2]
 
 end Kepler.Text

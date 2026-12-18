@@ -18,8 +18,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFan
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -33,7 +31,7 @@ private theorem soe_splitFanEdge_eq {V : Set V3} {E : Set (Set V3)} {v w x : V3}
     setOfEdge x V (splitFanEdge V E v w) = setOfEdge x V E := by
   ext y
   unfold setOfEdge splitFanEdge
-  simp only [Set.mem_setOf_eq, Set.mem_insert_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff]
   constructor
   · rintro ⟨heq | hE, hy⟩
     · exfalso
@@ -94,7 +92,7 @@ theorem n_split_fan_face {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     rw [← h] at hθ
     have hz : azim 0 v w v = 0 := by
       unfold azim
-      rw [if_pos]
+      rw [ite_eq_left]
       right
       exact collinear3_pair_right (v0 := (0 : V3)) (v1 := v) (x := v) rfl
     rw [hz] at hθ

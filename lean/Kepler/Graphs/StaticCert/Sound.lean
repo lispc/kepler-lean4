@@ -9,6 +9,7 @@ module
 
 public import Kepler.Graphs.StaticCert.SoundBase
 public import Kepler.Graphs.StaticCert.SoundPrePrune
+public import Kepler.Graphs.StaticCert.SoundKernel
 
 @[expose] public section
 
@@ -1117,7 +1118,8 @@ theorem checkPackedStaticDag_sound
     intro slot Q hget
     obtain ⟨e, he, rfl⟩ := StaticCertMap.get_ofList_mem hget
     exact hseeds e he
-  exact (checkPackedStaticLoop_sound ps [.todo root] (StaticCertMap.ofList seeds) htbl hok).1
+  have hokSpec := checkPackedStaticDagK_imp maxFace arch archDepth seeds root ps hok
+  exact (checkPackedStaticLoop_sound ps [.todo root] (StaticCertMap.ofList seeds) htbl hokSpec).1
 
 /-- Term-mode helper combining `checkPackedStaticDag_sound` with `arch.toListAux [] = archList`. -/
 theorem checkPackedStaticDag_sound_arch

@@ -22,39 +22,6 @@ open Kepler.Graphs
 open Kepler.Graphs.StaticCert
 open Kepler.Graphs.StaticCert.QuadCert
 
-private theorem iso_orbit_image_quad {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {p : Equiv.Perm α} {q : Equiv.Perm β} {S : Finset α} {f : α → β}
-    (hp : ∀ a, a ∉ S → p a = a) (hcomm : ∀ x ∈ S, q (f x) = f (p x)) {x : α} (hx : x ∈ S) :
-    orbitMap q (f x) = f '' orbitMap p x := by
-  have hpow : ∀ n, (q ^ n) (f x) = f ((p ^ n) x) := by
-    intro n; induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', Equiv.Perm.mul_apply, ih, pow_succ', Equiv.Perm.mul_apply]
-      have hmem : (p ^ n) x ∈ S := by
-        clear ih
-        induction n with
-        | zero => simpa using hx
-        | succ k ihk =>
-          rw [pow_succ', Equiv.Perm.mul_apply]
-          by_contra hnot
-          have hfix : p (p ((p ^ k) x)) = p ((p ^ k) x) := hp _ hnot
-          exact hnot ((p.injective hfix).symm ▸ ihk)
-      exact hcomm _ hmem
-  ext y
-  simp only [orbitMap, Set.mem_setOf_eq, Set.mem_image]
-  constructor
-  · rintro ⟨n, rfl⟩; exact ⟨(p ^ n) x, ⟨n, rfl⟩, (hpow n).symm⟩
-  · rintro ⟨a, ⟨n, rfl⟩, rfl⟩; exact ⟨n, hpow n⟩
-
-private theorem listPairs_set_ncard_quad {L : fgraph ℕ} (hL : GoodList L) {f : List ℕ} (hf : f ∈ L) :
-    ({d : ℕ × ℕ | d ∈ listPairs f}).ncard = f.length := by
-  have hcoe : ({d : ℕ × ℕ | d ∈ listPairs f} : Set (ℕ × ℕ)) = ↑(listPairs f).toFinset := by
-    ext x; simp
-  have hnd : (listPairs f).Nodup :=
-    (List.nodup_flatten.mp hL.1).1 (listPairs f) (List.mem_map.mpr ⟨f, hf, rfl⟩)
-  rw [hcoe, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd, listPairs_length]
-
 /-- Pure `fgraph`-level `Quad S7` classification via `StaticPeel` + pure-kernel `QuadCertChain`. -/
 theorem static_tame_classification_quad_fgraph
     {L : fgraph ℕ} {hL : GoodList L}
@@ -86,11 +53,11 @@ theorem static_tame_classification_quad {α : Type*} [DecidableEq α]
     have hfxD : f x ∈ (HL L hL).darts := hbij.1 hx
     obtain ⟨F, hFL, hdF⟩ := rxMemListDarts.mp ((mem_darts_HL_iff hL).mp hfxD)
     have hfi : (HL L hL).face (f x) = f '' H.face x :=
-      iso_orbit_image_quad H.faceMap_permutes (fun a ha => (hcomm a ha).2.2) hx
+      iso_orbit_image H.faceMap_permutes (fun a ha => (hcomm a ha).2.2) hx
     have hlen : F.length = 4 := by
       have hfc : (H.face x).ncard = F.length := by
         rw [← (hbij.2.1.mono (H.face_subset_darts hx)).ncard_image, ← hfi,
-          face_HL_eq_listPairs hL hFL (hUniq F hFL) hdF, listPairs_set_ncard_quad hL hFL]
+          face_HL_eq_listPairs hL hFL (hUniq F hFL) hdF, listPairs_set_ncard hL hFL]
       omega
     exact ⟨F, hFL, hlen⟩
   exact ⟨L, hL, hiso, static_tame_classification_quad_fgraph hUniq hGN hRest htame hmaxL hex4L⟩

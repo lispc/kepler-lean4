@@ -247,7 +247,7 @@ private def poly549 : Poly 5 :=
 
 /-- Kernel-decided Bernstein positivity of `poly549` on `[0, 1]^5` (1,280 terms). -/
 private theorem poly549_bern_pos : allPos (polyToUB (pTrim poly549)) = true := by
-  decide
+  decide +kernel
 
 private theorem num_x1_pos {x1 x2 x3 x5 x6 : ℝ}
     (h1 : 4 ≤ x1 ∧ x1 ≤ 6.3504) (h2 : 4 ≤ x2 ∧ x2 ≤ 6.3504)

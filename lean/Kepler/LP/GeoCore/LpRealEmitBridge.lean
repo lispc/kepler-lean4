@@ -26,8 +26,6 @@ public import Kepler.LP.GeoCore.LpRealConstBounds
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.RealEmit
 
 open Kepler.Text Kepler.Text.LP Kepler.Text.LP.G5

@@ -33,9 +33,6 @@ public import Kepler.LP.Farkas.PackedCheck
 
 @[expose] public section
 
-set_option maxHeartbeats 0
-set_option maxRecDepth 1000000
-
 namespace Kepler.Text.LP.G5
 
 open Kepler.Text.LP
@@ -77,14 +74,14 @@ through. -/
 theorem get_cons_of_ne {s : Kepler.LP.SparseI} (p : Nat × Int) (k : Nat)
     (h : p.1 ≠ k) :
     Kepler.LP.SparseI.get (p :: s) k = Kepler.LP.SparseI.get s k := by
-  simp only [Kepler.LP.SparseI.get, List.foldr_cons, if_neg h]
+  simp only [Kepler.LP.SparseI.get, List.foldr_cons, ite_eq_right h]
 
 /-- `Kepler.LP.SparseI.get` on a cons with a matching key adds the
 coefficient. -/
 theorem get_cons_eq {s : Kepler.LP.SparseI} (i : Nat) (a : Int) (k : Nat)
     (h : i = k) :
     Kepler.LP.SparseI.get ((i, a) :: s) k = a + Kepler.LP.SparseI.get s k := by
-  simp only [Kepler.LP.SparseI.get, List.foldr_cons, if_pos h]
+  simp only [Kepler.LP.SparseI.get, List.foldr_cons, ite_eq_left h]
 
 /-- Entries of rows `≥ i+1` have keys `≥ i+1`, so a smaller key reads 0. -/
 theorem get_colEntriesM_gt (j : Nat) : ∀ (ms : List (List (Nat × Int)))
@@ -96,9 +93,9 @@ theorem get_colEntriesM_gt (j : Nat) : ∀ (ms : List (List (Nat × Int)))
     intro i k hk
     simp only [TermB.colEntriesM]
     by_cases ha : TermB.denseCoeffM m j = 0
-    · rw [if_pos ha]
+    · rw [ite_eq_left ha]
       exact ih (i + 1) k (by omega)
-    · rw [if_neg ha, get_cons_of_ne (i, TermB.denseCoeffM m j) k (by
+    · rw [ite_eq_right ha, get_cons_of_ne (i, TermB.denseCoeffM m j) k (by
         intro h
         simp at h
         omega)]
@@ -112,8 +109,8 @@ theorem get_colEntriesM_self (j : Nat) (m : List (Nat × Int))
       = TermB.denseCoeffM m j := by
   simp only [TermB.colEntriesM]
   by_cases ha : TermB.denseCoeffM m j = 0
-  · rw [if_pos ha, get_colEntriesM_gt j ms (i + 1) i (by omega), ha.symm]
-  · rw [if_neg ha, get_cons_eq i (TermB.denseCoeffM m j) i rfl,
+  · rw [ite_eq_left ha, get_colEntriesM_gt j ms (i + 1) i (by omega), ha.symm]
+  · rw [ite_eq_right ha, get_cons_eq i (TermB.denseCoeffM m j) i rfl,
       get_colEntriesM_gt j ms (i + 1) i (by omega), add_zero]
 
 /-- **Synchronized shift**: dropping the head mapped row shifts the entry
@@ -129,8 +126,8 @@ theorem get_colEntriesM_shiftIdx (j : Nat) :
     intro i k
     simp only [TermB.colEntriesM]
     by_cases ha : TermB.denseCoeffM m j = 0
-    · rw [if_pos ha, if_pos ha, ih (i + 1) k]
-    · rw [if_neg ha, if_neg ha]
+    · rw [ite_eq_left ha, ite_eq_left ha, ih (i + 1) k]
+    · rw [ite_eq_right ha, ite_eq_right ha]
       by_cases hik : i = k
       · rw [get_cons_eq (i + 1) (TermB.denseCoeffM m j) (k + 1) (by rw [hik]),
           get_cons_eq i (TermB.denseCoeffM m j) k hik,
@@ -210,9 +207,9 @@ theorem denseFoldM_eq_sum_d (j : Nat) : ∀ (m : List (Nat × Int)) (acc : Int)
     have hstep : (((if t.1 == j then acc + t.2 else acc : Int)) : ℝ)
         = (acc : ℝ) + (if t.1 = j then ((t.2 : ℝ)) else 0) := by
       by_cases hc : t.1 = j
-      · rw [if_pos (by simp [hc]), if_pos hc]; push_cast; ring
-      · rw [if_neg (by simp [hc]), if_neg hc]; ring
-    rw [hstep] <;> ring
+      · rw [ite_eq_left (by simp [hc]), ite_eq_left hc]; push_cast; ring
+      · rw [ite_eq_right (by simp [hc]), ite_eq_right hc]; ring
+    rw [hstep]; ring
 
 /-- Accumulated coefficient in Finset-sum form with an explicit default. -/
 theorem denseCoeffM_eq_sum_d (m : List (Nat × Int)) (j : Nat) (d : Nat × Int) :
@@ -255,10 +252,10 @@ theorem sum_denseCoeffM_d (ncols : Nat) (m : List (Nat × Int)) (x : List ℝ)
             = if (m.getD k d).1 = j then
                 (((m.getD k d).2 : ℝ)) * x.getD j 0 else 0 := by
           intro j _
-          by_cases h : (m.getD k d).1 = j <;> simp [h]
+          by_cases h : (m.getD k d).1 = j <;> simp
         rw [Finset.sum_congr rfl hstep, Finset.sum_ite_eq (Finset.range ncols)
           (m.getD k d).1 (fun j => (((m.getD k d).2 : ℝ)) * x.getD j 0),
-          if_pos (Finset.mem_range.mpr hkl)]
+          ite_eq_left (Finset.mem_range.mpr hkl)]
 
 /-- The built LP's row `i` at `x` is the sparse sum over the `i`-th mapped
 row (explicit `getD` default). -/
@@ -325,19 +322,19 @@ theorem objSum_eq_lsumR (cols : List LpVarX) (P : LpVarX → ℝ) :
         = (((TermB.lnObj cs j : Int) : ℝ)) * P (cs.getD j LpVarX.dummy) := fun j _ => rfl
     rw [Finset.sum_congr rfl hpre, ih]
     by_cases hc : TermB.isLnVar c = true
-    · rw [List.filter_cons, if_pos hc]
+    · rw [List.filter_cons, ite_eq_left hc]
       have h0 : TermB.lnObj (c :: cs) 0 = (1 : Int) := by
         show (if TermB.isLnVar c then (1 : Int) else 0) = 1
-        rw [if_pos hc]
+        rw [ite_eq_left hc]
       rw [h0, Int.cast_one]
       simp only [lsumR, List.map_cons, one_mul, List.getD_cons_zero]
       ring
-    · rw [List.filter_cons, if_neg hc]
+    · rw [List.filter_cons, ite_eq_right hc]
       have h0 : TermB.lnObj (c :: cs) 0 = (0 : Int) := by
         show (if TermB.isLnVar c then (1 : Int) else 0) = 0
-        rw [if_neg hc]
+        rw [ite_eq_right hc]
       rw [h0, Int.cast_zero]
-      simp only [lsumR, List.map_cons, zero_mul, List.getD_cons_zero]
+      simp only [zero_mul, List.getD_cons_zero]
       ring
 
 /-- The built LP's objective at the terminal point is the `ln` sum of the

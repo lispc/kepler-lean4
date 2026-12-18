@@ -45,8 +45,6 @@ public import Kepler.LP.GeoCore.LpModelSatXGapDict
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP

@@ -31,8 +31,6 @@ public import Kepler.Text.Local.DihedralBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -57,7 +55,7 @@ theorem fFanPairExt_card3 {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     (h3 : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 3) :
     fFanPairExt 0 V E (v, w) = (w, sigmaFan 0 V E v w) := by
   have h1 : fFanPairExt 0 V E (v, w) = fFanPair 0 V E (v, w) := by
-    simp only [fFanPairExt, if_pos hd]
+    simp only [fFanPairExt, ite_eq_left hd]
   rw [h1, ← faceMapTl_apply (hfan := hfan) hd]
   exact (wk_fan3 hfan hd h3).2.1
 
@@ -65,7 +63,7 @@ theorem fFanPairExt_card3 {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
 theorem invFunFFanPairExt_apply' {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN 0 V E) {v w : V3} (hd : (v, w) ∈ dart1OfFan V E) :
     Function.invFun (fFanPairExt 0 V E) (v, w) = (sigmaFan 0 V E v w, v) := by
-  rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd]
+  rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd]
 
 /-! ## §2 `d2` Slot and 3-Face Closure Step `σ_u w' = w` -/
 
@@ -98,7 +96,7 @@ theorem yapex_d2_slot {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
       = (sigmaFan 0 V E v w, w) := by
     rw [hfeq]
     unfold eFanPairExt eFanPair
-    rw [if_pos hdwu]
+    rw [ite_eq_left hdwu]
   have hinv := invFunFFanPairExt_apply' hfan hd'
   have hσ : sigmaFan 0 V E (sigmaFan 0 V E (sigmaFan 0 V E v w) w)
       (sigmaFan 0 V E v w) = w :=
@@ -145,7 +143,7 @@ theorem yapex_deltaY_identity {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
         (Function.invFun (fFanPairExt 0 V E) (Function.invFun
         (fFanPairExt 0 V E) (eFanPairExt V E (fFanPairExt 0 V E (v, w))))).2
       = dist w (sigmaFan 0 V E (sigmaFan 0 V E v w) w)
-    rw [hinv2, yk_invFunFFanPairExt_apply hfan, if_pos hduw', hσ]
+    rw [hinv2, yk_invFunFFanPairExt_apply hfan, ite_eq_left hduw', hσ]
   have hy6d2 : y6Fan (Function.invFun (fFanPairExt 0 V E)
         (eFanPairExt V E (fFanPairExt 0 V E (v, w))))
       = dist (sigmaFan 0 V E (sigmaFan 0 V E v w) w) (sigmaFan 0 V E v w) := by
@@ -228,7 +226,7 @@ theorem YapexFanCore_of_guard2 (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
         (fFanPairExt 0 ctx.V ctx.E (v, w)) = (sigmaFan 0 ctx.V ctx.E v w, w) := by
     rw [hfeq]
     unfold eFanPairExt eFanPair
-    rw [if_pos hdwu]
+    rw [ite_eq_left hdwu]
   have h3' : ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face
       (sigmaFan 0 ctx.V ctx.E v w, w)).ncard = 3 := by
     rw [← he]; exact hcard2

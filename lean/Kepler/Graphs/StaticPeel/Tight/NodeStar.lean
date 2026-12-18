@@ -21,7 +21,6 @@ public import Kepler.Graphs.StaticPeel.Tight.PentCut3Way
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -94,26 +93,22 @@ def finShift {k : ℕ} (hk : 1 ≤ k) (s : ℕ) : Fin k ≃ Fin k where
   invFun j := ⟨(j.1 + (k - s % k)) % k, Nat.mod_lt _ (by omega)⟩
   left_inv i := by
     apply Fin.ext; dsimp only
+    have hsm : s % k ≤ k := le_of_lt (Nat.mod_lt s (by omega))
     have h1 : ((i.1 + s) % k + (k - s % k)) % k = (i.1 + s + (k - s % k)) % k := by
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    rw [h1]
-    have hsm : s % k ≤ k := le_of_lt (Nat.mod_lt s (by omega))
     have h2 : i.1 + s + (k - s % k) = i.1 + (s / k + 1) * k := by
       have hdm := Nat.div_add_mod s k
-      rw [show (s / k + 1) * k = k * (s / k) + k by ring]
-      omega
-    rw [h2, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.2]
+      rw [show (s / k + 1) * k = k * (s / k) + k by ring]; omega
+    rw [h1, h2, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.2]
   right_inv j := by
     apply Fin.ext; dsimp only
+    have hsm : s % k ≤ k := le_of_lt (Nat.mod_lt s (by omega))
     have h1 : ((j.1 + (k - s % k)) % k + s) % k = (j.1 + (k - s % k) + s) % k := by
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    rw [h1]
-    have hsm : s % k ≤ k := le_of_lt (Nat.mod_lt s (by omega))
     have h2 : j.1 + (k - s % k) + s = j.1 + (s / k + 1) * k := by
       have hdm := Nat.div_add_mod s k
-      rw [show (s / k + 1) * k = k * (s / k) + k by ring]
-      omega
-    rw [h2, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2]
+      rw [show (s / k + 1) * k = k * (s / k) + k by ring]; omega
+    rw [h1, h2, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2]
 
 private theorem finShift_next {k : ℕ} (hk : 1 ≤ k) (s : ℕ) (i : Fin k) :
     finShift hk s ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩ =
@@ -281,8 +276,10 @@ private theorem ybox6_ns {V : Set V3} (hlpfan : LpFan V (ESTD V)) {y : V3 × V3}
     ⟨by linarith [y5_lo hfan hpack hy1], by linarith [y5_hi_std2 hfan rfl hy1, two_mul_h0_eq_ns]⟩,
     ⟨by linarith [y6_lo hfan hpack hy1], by linarith [y6_hi_std2 rfl hy1, two_mul_h0_eq_ns]⟩⟩
 
+private theorem two_eq_two0_ns : (2.0 : ℝ) = 2 := by norm_num
+
 private theorem up02_ns {y : ℝ} (h : (2 : ℝ) ≤ y ∧ y ≤ 2.52) : (2.0 : ℝ) ≤ y ∧ y ≤ (2.52 : ℝ) :=
-  ⟨by linarith [h.1], by linarith [h.2]⟩
+  ⟨two_eq_two0_ns ▸ h.1, h.2⟩
 
 private theorem dart3_tau_eq_taum_ns {V : Set V3} (hlpfan : LpFan V (ESTD V))
     (hmain : lp_main_estimate) {y : V3 × V3} (hy3 : y ∈ dartsK 3 (hypermapOfFanTl V (ESTD V) hlpfan.1)) :
@@ -326,7 +323,9 @@ private theorem two_pi_rho_bounds {v : V3} (hv : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2
   have hln : lplnFan v = (2.52 - ‖v‖) / 0.52 := by
     unfold lplnFan lpynFan lmfun
     have hh0 : h0 = 1.26 := rfl
-    rw [if_pos (by rw [hh0] at hv' ⊢; linarith), hh0]; norm_num; ring
+    have hle : ‖v‖ ≤ 2.52 := hv.2
+    rw [ite_eq_left_iff.mpr fun h => absurd (by rw [hh0]; linarith : ‖v‖ / 2 ≤ h0) h, hh0]
+    norm_num; ring
   rw [hln]
   unfold lpConst1
   have hpi_ne : (Real.pi : ℝ) ≠ 0 := ne_of_gt Real.pi_pos
@@ -435,7 +434,7 @@ theorem starData_of_node (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contraveni
   -- Sum over `Fin k` ↔ `setSum (H.node d)`
   have hsum_node : ∀ g : V3 × V3 → ℝ, ∑ i : Fin k, g (ds i) = setSum (H.node d) g := by
     intro g
-    rw [setSum, dif_pos hfinN]
+    simp only [setSum, hfinN, ↓reduceDIte]
     refine Finset.sum_bij (fun i _ => ds i) ?_ ?_ ?_ ?_
     · intro i _; exact hfinN.mem_toFinset.mpr (hds_node i)
     · intro a _ b _ hab; exact hds_inj hab
@@ -517,7 +516,7 @@ theorem starData_of_node (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contraveni
       · intro _ _; rfl
     refine ⟨?_, ?_⟩
     · rw [hcard_eq, ← Set.ncard_eq_toFinset_card Sset hfinS]
-    · rw [setSum, dif_pos hfinS]; exact hsum_eq
+    · simp only [setSum, hfinS, ↓reduceDIte]; exact hsum_eq
   have hall := hclass_bij (fun _ => True)
   have hsum_t_all : ∑ i : Fin k, tauVEF_p2 V (ESTD V) (H.face (ds i)) =
       setSum (setOfFaceMeetingNode H d) (fun f => tauVEF_p2 V (ESTD V) f) := by

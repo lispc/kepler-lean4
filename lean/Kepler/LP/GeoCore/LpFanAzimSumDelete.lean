@@ -12,8 +12,6 @@ public import Kepler.LP.GeoCore.LpFanDeleteKit
 
 @[expose] public section
 
-set_option maxHeartbeats 8000000
-
 namespace Kepler.Text.LP.GeoCore.FanDeleteKit
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -106,7 +104,7 @@ theorem sigmaFanDelete1 (hfan : FAN 0 V E) {v w : V3}
     by_cases hS2eq : setOfEdge w V E2 = {v}
     · -- 退化形：S2 = {v}，两边都等于 v
       have hL : sigmaFan 0 V E2 w v = v := by
-        rw [sigmaFan_eq 0 V E2 w v, if_pos hS2eq]
+        rw [sigmaFan_eq 0 V E2 w v, ite_eq_left hS2eq]
       have hw''v' : w'' = v := hw''v_of hS2eq
       rw [hL, hw''v']
     · -- 非退化形：w'' 是 E2 中 v 的下一邻点
@@ -300,15 +298,15 @@ theorem azimDartSumDelete_core (hfan : FAN 0 V E) {v w w' : V3}
     have hw''v : sigmaFan 0 V E w w' = v := hw''v_of hS2eq
     have hL : azimDart V E2 (w, v) = 2 * Real.pi := by
       rw [azimDart_eq V E2 (w, v),
-        if_neg (show ¬ ((w, v).1 = (w, v).2) from hwv)]
-      rw [azimFan_eq 0 V E2 (w, v).1 (w, v).2, if_neg
+        ite_eq_right (show ¬ ((w, v).1 = (w, v).2) from hwv)]
+      rw [azimFan_eq 0 V E2 (w, v).1 (w, v).2, ite_eq_right
         (show ¬ 1 < (setOfEdge (w, v).1 V E2).ncard from hcard2)]
     have hw''vv : w'' = v := by
       rw [hw'']
       exact hw''v
     rw [hL, hA, hB, hw''vv]
     have hcomp := azim_compl hnc_wv hnc_ww'
-    rw [if_neg hne0] at hcomp
+    rw [ite_eq_right hne0] at hcomp
     linarith
 
 /-- HOL `azim_dart_sum_delete`（`lp_ineqs_proofs2-compiled.hl:354`，

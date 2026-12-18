@@ -31,8 +31,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanAddDiag
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.SplitTransport
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -80,23 +78,40 @@ theorem split5_cases (a0 a1 a2 a3 a4 : ℝ) :
     (a2 ≤ sqrt8 ∧ a4 ≤ sqrt8) ∨
     (a3 ≤ sqrt8 ∧ a0 ≤ sqrt8) ∨
     (a4 ≤ sqrt8 ∧ a1 ≤ sqrt8) := by
-  rcases le_total a0 sqrt8 with h0 | h0 <;>
-  rcases le_total a1 sqrt8 with h1 | h1 <;>
-  rcases le_total a2 sqrt8 with h2 | h2 <;>
-  rcases le_total a3 sqrt8 with h3 | h3 <;>
-  rcases le_total a4 sqrt8 with h4 | h4 <;> tauto
+  rcases le_total sqrt8 a0 with h0 | h0
+  · rcases le_total sqrt8 a2 with h2 | h2
+    · rcases le_total sqrt8 a1 with h1 | h1
+      · rcases le_total sqrt8 a3 with h3 | h3
+        · rcases le_total sqrt8 a4 with h4 | h4
+          · exact Or.inl ⟨h0, h1, h2, h3, h4⟩
+          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, h1, h2⟩)))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h3, h0, h1⟩))))
+      · rcases le_total sqrt8 a3 with h3 | h3
+        · rcases le_total sqrt8 a4 with h4 | h4
+          · exact Or.inr (Or.inr (Or.inl ⟨h1, h3, h4⟩))
+          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h4, h1⟩)))))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h3⟩)))))))
+    · rcases le_total sqrt8 a4 with h4 | h4
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h2, h4, h0⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h2, h4⟩))))))))
+  · rcases le_total sqrt8 a2 with h2 | h2
+    · rcases le_total sqrt8 a3 with h3 | h3
+      · exact Or.inr (Or.inl ⟨h0, h2, h3⟩)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h3, h0⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h0, h2⟩))))))
 
 /-- Exact Lean mirror of HOL `split6_lemma` (`prove_flyspeck_lp.hl:510-518`):
 7-way exhaustive real-order cover for a hexagon's six diagonals `(a0..a5)`. -/
 theorem split6_cases (a0 a1 a2 a3 a4 a5 : ℝ) :
     (sqrt8 ≤ a0 ∧ sqrt8 ≤ a1 ∧ sqrt8 ≤ a2 ∧ sqrt8 ≤ a3 ∧ sqrt8 ≤ a4 ∧ sqrt8 ≤ a5) ∨
     a0 ≤ sqrt8 ∨ a1 ≤ sqrt8 ∨ a2 ≤ sqrt8 ∨ a3 ≤ sqrt8 ∨ a4 ≤ sqrt8 ∨ a5 ≤ sqrt8 := by
-  rcases le_total a0 sqrt8 with h0 | h0 <;>
-  rcases le_total a1 sqrt8 with h1 | h1 <;>
-  rcases le_total a2 sqrt8 with h2 | h2 <;>
-  rcases le_total a3 sqrt8 with h3 | h3 <;>
-  rcases le_total a4 sqrt8 with h4 | h4 <;>
-  rcases le_total a5 sqrt8 with h5 | h5 <;> tauto
+  rcases le_total sqrt8 a0 with h0 | h0; swap; exact Or.inr (Or.inl h0)
+  rcases le_total sqrt8 a1 with h1 | h1; swap; exact Or.inr (Or.inr (Or.inl h1))
+  rcases le_total sqrt8 a2 with h2 | h2; swap; exact Or.inr (Or.inr (Or.inr (Or.inl h2)))
+  rcases le_total sqrt8 a3 with h3 | h3; swap; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h3))))
+  rcases le_total sqrt8 a4 with h4 | h4; swap; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h4)))))
+  rcases le_total sqrt8 a5 with h5 | h5; swap; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h5)))))
+  exact Or.inl ⟨h0, h1, h2, h3, h4, h5⟩
 
 theorem split218_cases (y : ℝ) : (109 / 50 : ℝ) ≤ y ∨ y ≤ (109 / 50 : ℝ) := le_total _ _
 theorem split236_cases (y : ℝ) : y ≤ (59 / 25 : ℝ) ∨ (59 / 25 : ℝ) ≤ y := le_total _ _
@@ -511,7 +526,7 @@ noncomputable def lpCondTrans1 (ctx : LpGeoCtx) {d : ℕ × ℕ}
       have hnf : HF.node (ctx.g a) = {y | y ∈ dart1OfFan ctx.V E' ∧ y.1 = (ctx.g a).1} := by
         rw [nodeTl_eq_image hfan' hga_d1]
         ext y
-        simp only [Set.mem_image, Set.mem_setOf_eq]
+        simp only [Set.mem_image, Set.mem_ofPred_eq]
         constructor
         · rintro ⟨w, hw, rfl⟩
           exact ⟨(properties_of_setOfEdge_fan 0 ctx.V E' (ctx.g a).1 w hfan').mpr hw, rfl⟩
@@ -553,7 +568,7 @@ noncomputable def lpCondTrans1 (ctx : LpGeoCtx) {d : ℕ × ℕ}
         rwa [← heq]
     unfold GoodListNodesTl
     ext S
-    simp only [Hypermap.nodeSet, setOfOrbits, nodesOfListSet, Set.mem_image, Set.mem_setOf_eq]
+    simp only [Hypermap.nodeSet, setOfOrbits, nodesOfListSet, Set.mem_image, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨a, ha, rfl⟩
       have haL : a ∈ listOfDarts L' := List.mem_toFinset.mp (Finset.mem_coe.mp ha)

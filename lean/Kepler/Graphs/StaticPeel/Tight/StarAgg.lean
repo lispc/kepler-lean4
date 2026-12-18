@@ -19,7 +19,6 @@ public import Kepler.Graphs.StaticPeel.Tight.NodeStar
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 1000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -72,6 +71,13 @@ private theorem sum_filter_linear_le {k : ℕ} (F : Finset (Fin k)) (g h : Fin k
     (F.card : ℝ) * c ≤ ∑ i ∈ F, g i + ∑ i ∈ F, h i := by
   have h1 := Finset.sum_le_sum hpt
   rw [Finset.sum_const, nsmul_eq_mul, Finset.sum_add_distrib] at h1
+  exact h1
+
+private theorem sum_filter_sub_le {k : ℕ} (F : Finset (Fin k)) (g h : Fin k → ℝ) (c m : ℝ)
+    (hpt : ∀ i ∈ F, c ≤ g i - m * h i) :
+    c * (F.card : ℝ) ≤ ∑ i ∈ F, g i - m * ∑ i ∈ F, h i := by
+  have h1 := Finset.sum_le_sum hpt
+  rw [Finset.sum_const, nsmul_eq_mul, mul_comm, Finset.sum_sub_distrib, ← Finset.mul_sum] at h1
   exact h1
 
 /-- Extract the scalar `StarAggData` from any `S : StarData k`. -/
@@ -135,55 +141,48 @@ def starAggOf {k : ℕ} (S : StarData k) :
     hP1 := by
       have h := sum_filter_linear_le F3 S.t (fun i => 0.626 * S.a i) 0.77 fun i hi =>
         S.htri_p1 i (Finset.mem_filter.mp hi).2
-      rw [← Finset.mul_sum] at h; linarith
-    hP2 := by
-      have h := sum_filter_linear_le F3 S.t (fun i => -0.259 * S.a i) (-0.32) fun i hi => by
-        linarith [S.htri_p2 i (Finset.mem_filter.mp hi).2]
-      rw [← Finset.mul_sum] at h; linarith
-    hP3 := by
-      have h := sum_filter_linear_le F3 S.t (fun i => -0.507 * S.a i) (-0.724) fun i hi => by
-        linarith [S.htri_p3 i (Finset.mem_filter.mp hi).2]
-      rw [← Finset.mul_sum] at h; linarith
+      rwa [← Finset.mul_sum, mul_comm] at h
+    hP2 := by exact sum_filter_sub_le F3 S.t S.a (-0.32) 0.259 fun i hi =>
+      S.htri_p2 i (Finset.mem_filter.mp hi).2
+    hP3 := by exact sum_filter_sub_le F3 S.t S.a (-0.724) 0.507 fun i hi =>
+      S.htri_p3 i (Finset.mem_filter.mp hi).2
     hA3lo := by
       have h := Finset.sum_le_sum fun i (hi : i ∈ F3) => S.htri_az_lo i (Finset.mem_filter.mp hi).2
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hA3hi := by
       have h := Finset.sum_le_sum fun i (hi : i ∈ F3) => S.htri_az_hi i (Finset.mem_filter.mp hi).2
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hQ3 := by
       have h := sum_filter_linear_le F4 S.t (fun i => 0.7573 * S.a i) 1.433 fun i hi =>
         S.hquad_q3 i (Finset.mem_filter.mp hi).2
-      rw [← Finset.mul_sum] at h; linarith
-    hQ4 := by
-      have h := sum_filter_linear_le F4 S.t (fun i => -0.453 * S.a i) (-0.777) fun i hi => by
-        linarith [S.hquad_q4 i (Finset.mem_filter.mp hi).2]
-      rw [← Finset.mul_sum] at h; linarith
+      rwa [← Finset.mul_sum, mul_comm] at h
+    hQ4 := by exact sum_filter_sub_le F4 S.t S.a (-0.777) 0.453 fun i hi =>
+      S.hquad_q4 i (Finset.mem_filter.mp hi).2
     hT4lo := by
       have h := Finset.sum_le_sum fun i (hi : i ∈ F4) => S.hquad_tau i (Finset.mem_filter.mp hi).2
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hA4lo := by
       have h := Finset.sum_le_sum fun i (hi : i ∈ F4) =>
         S.hnontri_az_lo i (by have := (Finset.mem_filter.mp hi).2; omega)
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hA4hi := by
       have h := Finset.sum_le_sum fun i (_ : i ∈ F4) => S.ha_hi i
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hT5lo := by
       have h := Finset.sum_le_sum fun i (hi : i ∈ F5) => by
         have h5 : 5 ≤ S.flen i := (Finset.mem_filter.mp hi).2
         have h6 : S.flen i ≤ 6 := (S.hflen i).2
-        have hcases : S.flen i = 5 ∨ S.flen i = 6 := by omega
-        rcases hcases with h5' | h6'
+        rcases (by omega : S.flen i = 5 ∨ S.flen i = 6) with h5' | h6'
         · exact S.hpent_tau i h5'
-        · linarith [S.hhex_tau i h6']
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+        · exact le_trans (by norm_num) (S.hhex_tau i h6')
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hA5lo := by
       have h := Finset.sum_le_sum fun i (hi : i ∈ F5) =>
         S.hnontri_az_lo i (by have := (Finset.mem_filter.mp hi).2; omega)
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
     hA5hi := by
       have h := Finset.sum_le_sum fun i (_ : i ∈ F5) => S.ha_hi i
-      rw [Finset.sum_const, nsmul_eq_mul] at h; linarith
+      rwa [Finset.sum_const, nsmul_eq_mul, mul_comm] at h
   }, rfl, rfl, rfl, hcard, rfl, hT_sp.1, hT_sp.2⟩
 
 /-! ## Pure Scalar Arithmetic Theorems on `StarAggData` -/

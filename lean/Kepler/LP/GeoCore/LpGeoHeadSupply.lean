@@ -22,8 +22,6 @@ public import Kepler.Text.Local.FullySurroundedSlice
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.HeadSupply
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -51,7 +49,7 @@ theorem lplnFan_eq_linear {v : V3} (hv : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2 * h0) :
     lplnFan v = ((lndefM : ℚ) : ℝ) - ((inv052M : ℚ) : ℝ) * lpynFan v := by
   unfold lplnFan lpynFan lmfun lndefM inv052M
   have hh0 : h0 = 1.26 := rfl
-  rw [if_pos (by rw [hh0] at hv ⊢; linarith)]
+  rw [ite_eq_left (by rw [hh0] at hv ⊢; linarith)]
   rw [hh0]; norm_num; ring
 
 theorem lprhoFan_eq_exact {v : V3} (hv : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2 * h0) :
@@ -306,18 +304,21 @@ private theorem tau_hi_estd {V : Set V3} {hfan : FAN 0 V (ESTD V)}
     rintro f' ⟨d, hd, rfl⟩
     have hdt := hadm1 d hd
     have hd0 : 0 ≤ dTame ((hypermapOfFanTl V (ESTD V) hlpfan.1).face d).ncard := by
-      unfold dTame; split <;> try norm_num
-      split <;> try norm_num
-      split <;> try norm_num
-      split <;> try norm_num
-      unfold tgt; norm_num
+      unfold dTame tgt
+      split
+      · norm_num
+      · split
+        · norm_num
+        · split
+          · norm_num
+          · split <;> norm_num
     exact le_trans hd0 hdt
   have hfinFS : (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet.Finite :=
     (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet_finite
   have hle_sum : tauVEF_p2 V (ESTD V) f
       ≤ setSum (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet
           (fun f' => tauVEF_p2 V (ESTD V) f') := by
-    rw [setSum, dif_pos hfinFS]
+    rw [setSum, dite_eq_left hfinFS]
     exact Finset.single_le_sum (fun x hx => hnonneg x (hfinFS.mem_toFinset.mp hx))
       (hfinFS.mem_toFinset.mpr hf)
   have hsum := sum_tauVEF_upper_bound V (ESTD V) hlpfan.1 hlpfan.2.1 (le_of_lt hc.2.2.1)

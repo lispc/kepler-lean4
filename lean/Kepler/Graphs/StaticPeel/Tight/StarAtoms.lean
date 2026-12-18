@@ -26,7 +26,6 @@ public import Kepler.LP.GeoCore.LpGeoOrbitSums
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -103,7 +102,7 @@ theorem kcTausumHi (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
     lp_tau_estd hlpfan hc hmain
   have hle : setSum (setOfFaceMeetingNode (kcH V hfan) d) (fun f => tauVEF_p2 V (ESTD V) f) ≤
       setSum (kcH V hfan).faceSet (fun f => tauVEF_p2 V (ESTD V) f) := by
-    rw [setSum, dif_pos hfinN, setSum, dif_pos hfinF]
+    simp only [setSum, hfinN, hfinF, ↓reduceDIte]
     exact Finset.sum_le_sum_of_subset_of_nonneg
       (fun x hx => hfinF.mem_toFinset.mpr (hsub (hfinN.mem_toFinset.mp hx)))
       (fun x hx _ => hnn x (hfinF.mem_toFinset.mp hx))
@@ -152,7 +151,7 @@ theorem kcQ4_per_dart (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening 
     have hmem1 : fFanPairExt 0 V (ESTD V) y ∈ orbitMap (kcH V hfan).faceMap y := by
       refine ⟨1, ?_⟩
       rw [pow_one, faceMapTl_apply hyd]
-      simp only [fFanPairExt, if_pos hyd]
+      simp only [fFanPairExt, hyd, ↓reduceIte]
     exact orbitMap_eq_of_mem (kcH V hfan).faceMap_permutes hmem1
   have h4f : ((kcH V hfan).face (fFanPairExt 0 V (ESTD V) y)).ncard = 4 := by
     rw [hface_eq]; exact h4
@@ -201,7 +200,7 @@ theorem kcCase50_sum (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V
   have hfinF : (setOfFaceMeetingNode H d).Finite := finiteSetOfFaceMeetingNode H d
   have hsum_eq : setSum (setOfFaceMeetingNode H d) (fun f => tauVEF_p2 V (ESTD V) f) =
       ∑ y ∈ hfinN.toFinset, tauVEF_p2 V (ESTD V) (H.face y) := by
-    rw [setSum, dif_pos hfinF]
+    simp only [setSum, hfinF, ↓reduceDIte]
     symm
     refine Finset.sum_bij (fun y _ => H.face y) ?_ ?_ ?_ ?_
     · intro y hy
@@ -262,7 +261,10 @@ theorem kcCase50_sum (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V
     have hsum_le := Finset.sum_le_sum hpt
     have hsum_az : ∑ y ∈ hfinN.toFinset, azimDart V (ESTD V) y = 2 * Real.pi := by
       have h1 := SUM_AZIM_DART_NODE_TL hfan (dartsTl_mem hd) (fun y hy _ => hfs y hy)
-      rwa [setSum, dif_pos hfinN] at h1
+      rw [setSum] at h1
+      change (if h : (H.node d).Finite then ∑ w ∈ h.toFinset, azimDart V (ESTD V) w else 0) = 2 * Real.pi at h1
+      simp only [hfinN, ↓reduceDIte] at h1
+      exact h1
     have hcard : hfinN.toFinset.card = 5 := by
       rw [← Set.ncard_eq_toFinset_card _ hfinN]; exact h5
     have hlhs : ∑ y ∈ hfinN.toFinset,

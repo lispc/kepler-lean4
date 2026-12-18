@@ -33,8 +33,6 @@ public import Kepler.LP.M25.FamSupply3
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.Quad
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -79,7 +77,7 @@ theorem y4pFan_hi {V : Set V3} (hlpfan : LpFan V (ESTD V))
     (hge : 2.52 ≤ y4pFan V (ESTD V) d) :
     y4pFan V (ESTD V) d ≤ 4.37 := by
   by_contra hlt
-  push_neg at hlt
+  push Not at hlt
   have hfan : FAN 0 V (ESTD V) := hlpfan.1
   have hsub : V ⊆ ballAnnulus := hlpfan.2.2.2.1
   have hpack : Packing V := hlpfan.2.2.2.2
@@ -100,7 +98,7 @@ theorem y4pFan_hi {V : Set V3} (hlpfan : LpFan V (ESTD V))
         orbitMap (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap d := by
       refine ⟨1, ?_⟩
       rw [pow_one, faceMapTl_apply hd]
-      simp only [fFanPairExt, if_pos hd]
+      simp only [fFanPairExt, ite_eq_left hd]
     have hEq := orbitMap_eq_of_mem
       (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap_permutes hmem1
     show (orbitMap (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap
@@ -135,9 +133,9 @@ theorem y4pFan_hi {V : Set V3} (hlpfan : LpFan V (ESTD V))
     have h := (INVERSE1_SIGMA_FAN hfan).2.1 v hwvE
     rwa [← hu_def] at h
   have hinvwu : Function.invFun (fFanPairExt 0 V (ESTD V)) (w, u) = (v, w) := by
-    rw [yk_invFunFFanPairExt_apply hfan (w, u), if_pos hwu1, hσwu]
+    rw [yk_invFunFFanPairExt_apply hfan (w, u), ite_eq_left hwu1, hσwu]
   have hinvvw : Function.invFun (fFanPairExt 0 V (ESTD V)) (v, w) = (w', v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd]
   have hy4p : y4pFan V (ESTD V) (v, w) = dist w w' := by
     rw [(ys_eq_alt hfan hd).2.2.2.1]
   have hy9 : y9Fan V (ESTD V) (v, w) = dist w u := by
@@ -260,6 +258,8 @@ theorem ineq119TauVEF {V : Set V3} (hlpfan : LpFan V (ESTD V))
           (y6Fan (v, w))) :
     tauVEF_p2 V (ESTD V) ((hypermapOfFanTl V (ESTD V) hlpfan.1).face (v, w))
       - 0.453 * azimDart V (ESTD V) (v, w) + 0.777 ≥ 0 := by
+  let _ := hb5
+  let _ := hb6
   have hfan : FAN 0 V (ESTD V) := hlpfan.1
   have hfs : FullySurrounded V (ESTD V) := hlpfan.2.1
   have hsub : V ⊆ ballAnnulus := hlpfan.2.2.2.1
@@ -274,7 +274,7 @@ theorem ineq119TauVEF {V : Set V3} (hlpfan : LpFan V (ESTD V))
       rw [pow_one, faceMapTl_apply hd]
       show fFanPair 0 V (ESTD V) (v, w) = f
       rw [hf]
-      simp only [fFanPairExt, if_pos hd]
+      simp only [fFanPairExt, ite_eq_left hd]
     have hEq := orbitMap_eq_of_mem
       (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap_permutes hmem1
     show (orbitMap (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap f).ncard = 4
@@ -379,7 +379,7 @@ theorem ineq119TauVEF {V : Set V3} (hlpfan : LpFan V (ESTD V))
             show dist v w' = y5Fan V (ESTD V) (v, w) from hy5'.symm] at h
         exact h
       linarith
-  · push_neg at hc301
+  · push Not at hc301
     -- branch c <= 3.01: side row 098 twice
     have hside := (hlpineq "3862621143 side" (by decide) :
       Kepler.Assembly.lpIneqStatement_098)

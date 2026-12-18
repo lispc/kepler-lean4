@@ -17,11 +17,6 @@ public import Kepler.LP.M25.DeltaY3
 
 @[expose] public section
 
-set_option maxHeartbeats 500000
-set_option maxRecDepth 1000000
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-set_option linter.unusedTactic false
 
 namespace Kepler.Text.LP.M25.Fleet.Sound
 
@@ -379,7 +374,7 @@ theorem mSatRX_yy15_gen {st0 : LpGeoState} {ps : PathState} {st : LpGeoState}
   have hle := (hb.2.2.2.2.1 hc4).2
   have hs8 : sqrt8 = Real.sqrt 8 := rfl
   rw [hs8] at hle
-  unpack_row; norm_num; linarith
+  unpack_row; linarith
 
 /-! ## §3 Four Split-Diagonal `dihY`-Monotonicity Families (`ineq104`, `ineq73`, `ineq74`, `ineq105`) -/
 
@@ -645,22 +640,22 @@ private theorem nextEl_prevEl_of_nodup' {s : List (Nat × Nat)} (hnd : s.Nodup)
   unfold prevEl
   have hbeq_idx : ∀ y, @List.idxOf (Nat × Nat) instBEqOfDecidableEq y s = s.idxOf y :=
     fun y => congrFun (congrFun (congrArg (@List.idxOf (Nat × Nat)) instBEqProd_eq_dec'.symm) y) s
-  rw [if_neg (not_not.mpr hx), hbeq_idx]
+  rw [ite_eq_right (not_not.mpr hx), hbeq_idx]
   by_cases h0 : s.idxOf x = 0
-  · rw [if_pos h0, hlast_get s hpos x]
+  · rw [ite_eq_left h0, hlast_get s hpos x]
     have hiL : s.idxOf s[s.length - 1] = s.length - 1 := hidx_get s hnd (s.length - 1) (by omega)
-    unfold nextEl; rw [if_pos hiL]
+    unfold nextEl; rw [ite_eq_left hiL]
     have hhd : s.headD s[s.length - 1] = s[0] := by cases s with | nil => simp at hpos | cons _ _ => rfl
     rw [hhd]
     have heq : s[0] = s[s.idxOf x] := by congr 1; omega
     rw [heq]; exact List.getElem_idxOf hlt
-  · rw [if_neg h0]
+  · rw [ite_eq_right h0]
     have hlt1 : s.idxOf x - 1 < s.length := by omega
     have hg : s.getD (s.idxOf x - 1) x = s[s.idxOf x - 1] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt1]; rfl
     rw [hg]
     have hi1 : s.idxOf s[s.idxOf x - 1] = s.idxOf x - 1 := hidx_get s hnd (s.idxOf x - 1) hlt1
-    unfold nextEl; rw [if_neg (by omega), hi1]
+    unfold nextEl; rw [ite_eq_right (by omega), hi1]
     have heq1 : s.idxOf x - 1 + 1 = s.idxOf x := by omega
     rw [heq1, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact List.getElem_idxOf hlt
@@ -690,7 +685,7 @@ theorem mSatRX_ineq118_gen (hmain : lp_main_estimate)
     rcases he' with ⟨u1, u2, hpair, _, hmem⟩
     rw [himg] at hmem
     obtain ⟨x, hx, hgx⟩ := hmem
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [listPairs_4, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
     have hdist : dist v w = dist (st.ctx.h x.1) (st.ctx.h x.2) := by
       rw [st.ctx.hgdec] at hgx; obtain ⟨rfl, rfl⟩ := Prod.mk.inj hgx
       rcases Set.pair_eq_pair_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -722,7 +717,7 @@ theorem mSatRX_ineq118_gen (hmain : lp_main_estimate)
     have he_ce := hedge_in (c, e) (by simp); have he_ea := hedge_in (e, a) (by simp)
     have hac_ge : (3 : ℝ) ≤ dist (st.ctx.h a) (st.ctx.h c) := ge3_of_inPairs' hpv hac3
     have hbe_ge : (3 : ℝ) ≤ dist (st.ctx.h b) (st.ctx.h e) := ge3_of_inPairs' hpv hbe3
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
+    simp only [listPairs_4, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
     rw [st.ctx.hgdec x, st.ctx.hgdec y] at hne hneE ⊢
     rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl
     · exact absurd rfl hne
@@ -833,10 +828,10 @@ theorem mSatRX_tauB4h_gen (hmain : lp_main_estimate)
         prevEl [(a, b), (b, c), (c, e), (e, a)] (c, e) = (b, c) ∧
         prevEl [(a, b), (b, c), (c, e), (e, a)] (e, a) = (c, e) := by
       refine ⟨?_, ?_, ?_, ?_⟩
-      · unfold prevEl; rw [if_neg (by simp), hbeq_idx, if_pos hi0]; rfl
-      · unfold prevEl; rw [if_neg (by simp), hbeq_idx, hi1]; rfl
-      · unfold prevEl; rw [if_neg (by simp), hbeq_idx, hi2]; rfl
-      · unfold prevEl; rw [if_neg (by simp), hbeq_idx, hi3]; rfl
+      · unfold prevEl; rw [ite_eq_right (by simp), hbeq_idx, ite_eq_left hi0]; rfl
+      · unfold prevEl; rw [ite_eq_right (by simp), hbeq_idx, hi1]; rfl
+      · unfold prevEl; rw [ite_eq_right (by simp), hbeq_idx, hi2]; rfl
+      · unfold prevEl; rw [ite_eq_right (by simp), hbeq_idx, hi3]; rfl
     intro x hx hne_x
     have hd_cases : d = (a, b) ∨ d = (b, c) ∨ d = (c, e) ∨ d = (e, a) := by
       simpa [listPairs_4] using hd_in
@@ -915,7 +910,7 @@ theorem mSatRX_tauB4h_gen (hmain : lp_main_estimate)
     have he_ce := hedge_in (c, e) (by simp); have he_ea := hedge_in (e, a) (by simp)
     have hac_ge : Real.sqrt 8 ≤ dist (st.ctx.h a) (st.ctx.h c) := geS8_of_inPairs' hpv hac8
     have hbe_ge : Real.sqrt 8 ≤ dist (st.ctx.h b) (st.ctx.h e) := geS8_of_inPairs' hpv hbe8
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
+    simp only [listPairs_4, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
     rw [st.ctx.hgdec x, st.ctx.hgdec y] at hne hneE ⊢
     rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl
     · exact absurd rfl hne
@@ -967,7 +962,7 @@ theorem mSatRX_tau5h_gen (hmain : lp_main_estimate)
     rcases he' with ⟨u1, u2, hpair, _, hmem⟩
     rw [himg] at hmem
     obtain ⟨x, hx, hgx⟩ := hmem
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [listPairs_5, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
     have hdist : dist v w = dist (st.ctx.h x.1) (st.ctx.h x.2) := by
       rw [st.ctx.hgdec] at hgx; obtain ⟨rfl, rfl⟩ := Prod.mk.inj hgx
       rcases Set.pair_eq_pair_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -1004,7 +999,7 @@ theorem mSatRX_tau5h_gen (hmain : lp_main_estimate)
     have hcg_ge : Real.sqrt 8 ≤ dist (st.ctx.h c) (st.ctx.h g) := geS8_of_inPairs' hpv hcg8
     have hea_ge : Real.sqrt 8 ≤ dist (st.ctx.h e) (st.ctx.h a) := geS8_of_inPairs' hpv hea8
     have hgb_ge : Real.sqrt 8 ≤ dist (st.ctx.h g) (st.ctx.h b) := geS8_of_inPairs' hpv hgb8
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
+    simp only [listPairs_5, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
     rw [st.ctx.hgdec x, st.ctx.hgdec y] at hne hneE ⊢
     rcases hx with rfl | rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl | rfl
     · exact absurd rfl hne
@@ -1072,18 +1067,18 @@ theorem mSatRX_perimZ_gen
   rw [← hw'] at hσvw hw'v1 hf4
   rw [← hw', ← hu] at hFace huw'1 hσw'v hf2 hf3
   have hinv : Function.invFun (fFanPairExt 0 st.ctx.V st.ctx.E) d = (w', d.1) := by
-    rw [yk_invFunFFanPairExt_apply st.ctx.hfan d, if_pos hd1, hσvw]
+    rw [yk_invFunFFanPairExt_apply st.ctx.hfan d, ite_eq_left hd1, hσvw]
   have hσwu : sigmaFan 0 st.ctx.V st.ctx.E d.2 u = d.1 := by
     have h := (INVERSE1_SIGMA_FAN st.ctx.hfan).2.1 d.1 (by rw [Set.pair_comm]; exact hd1)
     rwa [← hu] at h
   have hinvfd : Function.invFun (fFanPairExt 0 st.ctx.V st.ctx.E) (d.2, u) = d := by
-    rw [yk_invFunFFanPairExt_apply st.ctx.hfan (d.2, u), if_pos hwu1, hσwu]
+    rw [yk_invFunFFanPairExt_apply st.ctx.hfan (d.2, u), ite_eq_left hwu1, hσwu]
   -- Every dart of `face d` has edge length in `[2, 2.52]`, and both diagonals `dist d.2 w'`, `dist u d.1 ≥ 3`!
   have hface_le252 : ∀ z ∈ (hypermapOfFanTl st.ctx.V st.ctx.E st.ctx.hfan).face d,
       2 ≤ dist z.1 z.2 ∧ dist z.1 z.2 ≤ 2.52 := by
     intro z hz; rw [hd, himg] at hz
     obtain ⟨x, hx, rfl⟩ := hz
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [listPairs_4, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
     rw [st.ctx.hgdec]
     rcases hx with rfl | rfl | rfl | rfl
     · exact (hpv.edgeClass_bounds (hmem_L _ (by simp)) |>.1 hab0).2
@@ -1111,7 +1106,7 @@ theorem mSatRX_perimZ_gen
     have he_ce := hedge_in (c, e) (by simp); have he_ea := hedge_in (e, a) (by simp)
     have hac_ge : (3 : ℝ) ≤ dist (st.ctx.h a) (st.ctx.h c) := ge3_of_inPairs' hpv hac3
     have hbe_ge : (3 : ℝ) ≤ dist (st.ctx.h b) (st.ctx.h e) := ge3_of_inPairs' hpv hbe3
-    simp only [listPairs_4, listPairs_5, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
+    simp only [listPairs_4, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hx hy
     rw [st.ctx.hgdec x, st.ctx.hgdec y] at hne hneE ⊢
     rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl
     · exact absurd rfl hne
@@ -1181,16 +1176,14 @@ theorem mSatRX_perimZ_gen
       rw [hFace] at hmem; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
       rcases hmem with h | h | h | h <;> obtain ⟨rfl, rfl⟩ := Prod.mk.inj h <;>
         rw [Set.pair_eq_pair_iff] at hpair <;>
-        simp only [hne_v_w, hne_v_w.symm, hne_w_u, hne_w_u.symm, hne_u_w', hne_u_w'.symm,
-          hne_w'_v, hne_w'_v.symm, hne_vu, hne_vu.symm, hne_ww', hne_ww'.symm,
-          and_false, false_and, or_self] at hpair
+        simp only [hne_v_w, hne_w_u.symm, hne_u_w', hne_w'_v.symm,
+          hne_vu, hne_vu.symm, and_false, false_and, or_self] at hpair
     · rintro ⟨x1, x2, hpair, _, hmem⟩
       rw [hFace] at hmem; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
       rcases hmem with h | h | h | h <;> obtain ⟨rfl, rfl⟩ := Prod.mk.inj h <;>
         rw [Set.pair_eq_pair_iff] at hpair <;>
-        simp only [hne_v_w, hne_v_w.symm, hne_w_u, hne_w_u.symm, hne_u_w', hne_u_w'.symm,
-          hne_w'_v, hne_w'_v.symm, hne_vu, hne_vu.symm, hne_ww', hne_ww'.symm,
-          and_false, false_and, or_self] at hpair
+        simp only [hne_v_w.symm, hne_w_u, hne_u_w'.symm, hne_w'_v,
+          hne_ww', hne_ww'.symm, and_false, false_and, or_self] at hpair
   have hy4d_ge : (3 : ℝ) ≤ dist d.2 w' := hface_diag3 (d.2, u) (w', d.1) hwu_mem hw'v_mem h4dist.2.1 h4dist.2.2.2
   have hy4fd_ge : (3 : ℝ) ≤ dist d.1 u := hface_diag3 d (u, w') hd_mem huw'_mem h4dist.1 h4dist.2.2.1
   have hb6 := hface_le252 d hd_mem
@@ -1288,7 +1281,7 @@ theorem mSatRX_crossdiag_gen (hlpineq : LpIneqs)
         dist (st.ctx.h u0) (st.ctx.h u2) := by
       rw [hinv_d]; unfold y4Fan; rw [hfd_inv, st.ctx.hgdec]
     have he_d : eFanPairExt st.ctx.V st.ctx.E (st.ctx.g d) = st.ctx.g (u2, u0) := by
-      unfold eFanPairExt eFanPair; rw [if_pos hd1, hdeq, st.ctx.hgdec, st.ctx.hgdec]
+      unfold eFanPairExt eFanPair; rw [ite_eq_left hd1, hdeq, st.ctx.hgdec, st.ctx.hgdec]
     have hfe_d : fFanPairExt 0 st.ctx.V st.ctx.E (eFanPairExt st.ctx.V st.ctx.E (st.ctx.g d)) = st.ctx.g (u0, u1) := by
       rw [he_d]
       have hnx := st.ctx.g_nextDart hu20
@@ -1444,7 +1437,7 @@ theorem mSatRX_yapex_gen (hlpineq : LpIneqs)
       rw [graphData_prevDart_eq_prevEl hu12, hpu12]
     have hefd : eFanPairExt st.ctx.V st.ctx.E (fFanPairExt 0 st.ctx.V st.ctx.E (st.ctx.g d)) = st.ctx.g (u0, u2) := by
       rw [hfd_eq]; unfold eFanPairExt eFanPair
-      rw [if_pos (st.ctx.g_mem_dart1 hu20), st.ctx.hgdec, st.ctx.hgdec]
+      rw [ite_eq_left (st.ctx.g_mem_dart1 hu20), st.ctx.hgdec, st.ctx.hgdec]
     have hd2_eq : yapexD2 st.ctx i = st.ctx.g (u3, u0) := by
       unfold yapexD2; rw [hefd]
       have hpr := st.ctx.g_prevDart hu02
@@ -1473,7 +1466,7 @@ theorem mSatRX_yapex_gen (hlpineq : LpIneqs)
         (wk_fan3 st.ctx.hfan hd1 h3d).2.2.2.2.2.2.1
       have he : eFanPairExt st.ctx.V st.ctx.E (fFanPairExt 0 st.ctx.V st.ctx.E (v, w)) =
           (sigmaFan 0 st.ctx.V st.ctx.E v w, w) := by
-        rw [hfeq]; unfold eFanPairExt eFanPair; rw [if_pos hdwu]
+        rw [hfeq]; unfold eFanPairExt eFanPair; rw [ite_eq_left hdwu]
       have h3' : ((hypermapOfFanTl st.ctx.V st.ctx.E st.ctx.hfan).face
           (sigmaFan 0 st.ctx.V st.ctx.E v w, w)).ncard = 3 := by rw [← he]; exact hcard2
       unfold yapexD2; rw [hdvw]; exact yapex_deltaY_nonneg st.ctx.hfan hd1 h3d h3'

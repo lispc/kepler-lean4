@@ -66,8 +66,6 @@ public import Kepler.Graphs.GoodList.GoodListDefs
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.Cover
 
 open Kepler.Text.LP Kepler.Text.LP.G5

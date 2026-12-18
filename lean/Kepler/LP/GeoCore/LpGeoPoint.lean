@@ -28,8 +28,6 @@ public import Kepler.LP.Model.FamIndex
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.GeoCore.Point
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -322,6 +320,7 @@ theorem lsumR_bijOn {α β : Type} [DecidableEq α] [DecidableEq β]
     (F : β → ℝ) (f : α → β) (l : List α) (hl : l.Nodup) (s : Set β)
     (hbij : Set.BijOn f (↑l.toFinset : Set α) s) (hfin : s.Finite) :
     ∑ x ∈ l.toFinset, F (f x) = ∑ v ∈ hfin.toFinset, F v := by
+  let _ := hl
   have hinj : Set.InjOn f (↑l.toFinset : Set α) := fun a ha b hb heq =>
     hbij.injOn ha hb heq
   have himgset : Set.image f (↑l.toFinset : Set α) = s := by
@@ -381,7 +380,7 @@ theorem lnSumX_geo_eq_scriptL {V : Set V3} {E : Set (Set V3)} {hfan : FAN 0 V E}
     rfl
   rw [hsum, sum_elements_bijOn h hbij hVfin]
   unfold scriptL
-  rw [dif_pos hVfin]
+  rw [dite_eq_left hVfin]
 
 /-- **MainSat 供给**（`lnsum_ineq` 的完整移植）：`Contravening` 的
 `scriptL V > 12` 合取项经主件搬运 ⟹ 见证点满足主行。 -/

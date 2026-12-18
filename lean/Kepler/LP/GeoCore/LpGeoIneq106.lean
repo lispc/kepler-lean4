@@ -25,8 +25,6 @@ public import Kepler.Text.Local.TrigHelpersCompat
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.Ineq106
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP Kepler.Text.LP.G5
@@ -38,6 +36,57 @@ open Kepler.Text.LP.GeoCore.YBridge Kepler.Text.LP.GeoCore.StdNonlin
 
 /-! ## §1 Positivity of `deltaY` on `[2, 2.52]^5 × {2.52}` -/
 
+/-- `deltaX` is strictly positive on `[4, 6.3504]^5 × [4, 8]`. -/
+theorem deltaX_pos_Icc_4_63504_c {x1 x2 x3 c x5 x6 : ℝ}
+    (hc : 4 ≤ c ∧ c ≤ 8)
+    (h1 : 4 ≤ x1 ∧ x1 ≤ 6.3504) (h2 : 4 ≤ x2 ∧ x2 ≤ 6.3504)
+    (h3 : 4 ≤ x3 ∧ x3 ≤ 6.3504) (h5 : 4 ≤ x5 ∧ x5 ≤ 6.3504)
+    (h6 : 4 ≤ x6 ∧ x6 ≤ 6.3504) :
+    0 < deltaX x1 x2 x3 c x5 x6 := by
+  set u1 := x1 - 4
+  set u2 := x2 - 4
+  set u3 := x3 - 4
+  set u5 := x5 - 4
+  set u6 := x6 - 4
+  obtain ⟨hu1_0, hu1_1⟩ : 0 ≤ u1 ∧ u1 ≤ 2.3504 := ⟨by linarith, by linarith⟩
+  obtain ⟨hu2_0, hu2_1⟩ : 0 ≤ u2 ∧ u2 ≤ 2.3504 := ⟨by linarith, by linarith⟩
+  obtain ⟨hu3_0, hu3_1⟩ : 0 ≤ u3 ∧ u3 ≤ 2.3504 := ⟨by linarith, by linarith⟩
+  obtain ⟨hu5_0, hu5_1⟩ : 0 ≤ u5 ∧ u5 ≤ 2.3504 := ⟨by linarith, by linarith⟩
+  obtain ⟨hu6_0, hu6_1⟩ : 0 ≤ u6 ∧ u6 ≤ 2.3504 := ⟨by linarith, by linarith⟩
+  have hquad : ∀ a b : ℝ, 0 ≤ a → a ≤ 2.3504 → 0 ≤ b → b ≤ 2.3504 →
+      0 ≤ 4 * c - (4 + b) * a := fun a b ha0 ha1 hb0 hb1 => by
+    have hmul : (4 + b) * a ≤ (4 + 2.3504) * 2.3504 :=
+      mul_le_mul (by linarith) ha1 ha0 (by norm_num)
+    linarith [hc.1]
+  have hid : deltaX x1 x2 x3 c x5 x6 =
+      (c * (12 - c) * 4 - c * u1 ^ 2)
+      + u1 * (u2 * (c - u6) + u3 * (c - u5) + c * u5 + c * u6 + u2 * u5 + u3 * u6 + c * (8 - c))
+      + u2 * (4 * c - (4 + u5) * u2) + u5 * (4 * c - (4 + u2) * u5)
+      + u3 * (4 * c - (4 + u6) * u3) + u6 * (4 * c - (4 + u3) * u6)
+      + (c - 4) * (u2 * u5 + u3 * u6)
+      + (8 - c) * (u2 * u3 + u5 * u6)
+      + 4 * (u2 * u6 + u3 * u5)
+      + u2 * u3 * u5 + u2 * u3 * u6 + u2 * u5 * u6 + u3 * u5 * u6 := by
+    simp only [deltaX, u1, u2, u3, u5, u6]
+    ring
+  have hlead : 0 < c * (12 - c) * 4 - c * u1 ^ 2 := by
+    have hu1sq : u1 ^ 2 ≤ (2.3504 : ℝ) ^ 2 := sq_le_sq' (by linarith [hu1_0]) hu1_1
+    have h1 : c * u1 ^ 2 ≤ c * (2.3504 : ℝ) ^ 2 := mul_le_mul_of_nonneg_left hu1sq (by linarith [hc.1])
+    have h2 : 0 < c * ((12 - c) * 4 - (2.3504 : ℝ) ^ 2) :=
+      mul_pos (by linarith [hc.1]) (by linarith [hc.2])
+    linarith
+  have hq25 : 0 ≤ 4 * c - (4 + u5) * u2 := hquad u2 u5 hu2_0 hu2_1 hu5_0 hu5_1
+  have hq52 : 0 ≤ 4 * c - (4 + u2) * u5 := hquad u5 u2 hu5_0 hu5_1 hu2_0 hu2_1
+  have hq36 : 0 ≤ 4 * c - (4 + u6) * u3 := hquad u3 u6 hu3_0 hu3_1 hu6_0 hu6_1
+  have hq63 : 0 ≤ 4 * c - (4 + u3) * u6 := hquad u6 u3 hu6_0 hu6_1 hu3_0 hu3_1
+  have hc5 : 0 ≤ c - u5 := by linarith [hc.1, hu5_1]
+  have hc6 : 0 ≤ c - u6 := by linarith [hc.1, hu6_1]
+  have hc4 : 0 ≤ c - 4 := by linarith [hc.1]
+  have h8c : 0 ≤ 8 - c := by linarith [hc.2]
+  have hcpos : 0 ≤ c := by linarith [hc.1]
+  rw [hid]
+  positivity
+
 /-- `deltaX` is strictly positive on `[4, 6.3504]^5 × {6.3504}` (in particular
 for `y1, y2, y3, y5, y6 ∈ [2, 2.52]` and `y4 = 2.52`). -/
 theorem deltaY_pos_of_Icc_252 {y1 y2 y3 y5 y6 : ℝ}
@@ -45,42 +94,13 @@ theorem deltaY_pos_of_Icc_252 {y1 y2 y3 y5 y6 : ℝ}
     (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52) (h5 : 2 ≤ y5 ∧ y5 ≤ 2.52)
     (h6 : 2 ≤ y6 ∧ y6 ≤ 2.52) :
     0 < deltaY y1 y2 y3 2.52 y5 y6 := by
-  unfold deltaY deltaX
-  set x1 := y1 * y1
-  set x2 := y2 * y2
-  set x3 := y3 * y3
-  set x5 := y5 * y5
-  set x6 := y6 * y6
-  have hx1 : 4 ≤ x1 ∧ x1 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : 4 ≤ x2 ∧ x2 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : 4 ≤ x3 ∧ x3 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : 4 ≤ x5 ∧ x5 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : 4 ≤ x6 ∧ x6 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have ha : 0 ≤ x1 - 4 := by linarith
-  have hb : 0 ≤ 6.3504 - x1 := by linarith
-  have hc : 0 ≤ x2 - 4 := by linarith
-  have hd : 0 ≤ 6.3504 - x2 := by linarith
-  have he : 0 ≤ x3 - 4 := by linarith
-  have hf : 0 ≤ 6.3504 - x3 := by linarith
-  have hg : 0 ≤ x5 - 4 := by linarith
-  have hh : 0 ≤ 6.3504 - x5 := by linarith
-  have hi : 0 ≤ x6 - 4 := by linarith
-  have hj : 0 ≤ 6.3504 - x6 := by linarith
-  have hbound :
-      x1 * (2.52 * 2.52) * (-x1 + x2 + x3 - 2.52 * 2.52 + x5 + x6) +
-      x2 * x5 * (x1 - x2 + x3 + 2.52 * 2.52 - x5 + x6) +
-      x3 * x6 * (x1 + x2 - x3 + 2.52 * 2.52 + x5 - x6) -
-      x2 * x3 * (2.52 * 2.52) - x1 * x3 * x5 - x1 * x2 * x6 - (2.52 * 2.52) * x5 * x6
-      ≥ 4 * (6.3504) * (4 + 4 + 4 + 4 - 6.3504 - 6.3504)
-        - (6.3504 - 4) * (6.3504 - 4) * 6.3504 * 2 := by
-    nlinarith [mul_nonneg ha hc, mul_nonneg ha he, mul_nonneg ha hg, mul_nonneg ha hi,
-      mul_nonneg hb hd, mul_nonneg hb hf, mul_nonneg hb hh, mul_nonneg hb hj,
-      mul_nonneg hc he, mul_nonneg hc hg, mul_nonneg hc hi,
-      mul_nonneg hd hf, mul_nonneg hd hh, mul_nonneg hd hj,
-      mul_nonneg he hg, mul_nonneg he hi, mul_nonneg hf hh, mul_nonneg hf hj,
-      mul_nonneg hg hi, mul_nonneg hh hj,
-      sq_nonneg (x2 - x6), sq_nonneg (x3 - x5), sq_nonneg (x2 - x3), sq_nonneg (x5 - x6)]
-  linarith
+  unfold deltaY
+  have sq_bounds : ∀ {y : ℝ}, 2 ≤ y ∧ y ≤ 2.52 → 4 ≤ y * y ∧ y * y ≤ 6.3504 := fun {y} hy =>
+    ⟨mul_self_le_mul_self (by norm_num) hy.1 |>.trans_eq' (by norm_num),
+     (mul_self_le_mul_self (by linarith [hy.1]) hy.2).trans_eq (by norm_num)⟩
+  rw [show (2.52 : ℝ) * 2.52 = 6.3504 by norm_num]
+  exact deltaX_pos_Icc_4_63504_c (by norm_num)
+    (sq_bounds h1) (sq_bounds h2) (sq_bounds h3) (sq_bounds h5) (sq_bounds h6)
 
 /-! ## §2 Non-triangular face diagonal bound (`y4'_lo_2h0`) -/
 
@@ -101,7 +121,7 @@ private theorem fullySurrounded_conforming_106 (V : Set V3) (E : Set (Set V3))
       show (if (v, u).1 = (v, u).2 then 2 * Real.pi else
         if (setOfEdge (v, u).1 V E).ncard > 1 then
           azim 0 (v, u).1 (v, u).2 (sigmaFan 0 V E (v, u).1 (v, u).2) else 2 * Real.pi) = _
-      rw [if_neg hne, if_pos (hcard v hvV)]
+      rw [ite_eq_right hne, ite_eq_left (hcard v hvV)]
     rw [heq] at hlt
     refine ⟨lt_of_le_of_ne (azim_nonneg 0 v u _) (fun h0 => ?_), hlt⟩
     have hsoene : setOfEdge v V E ≠ {u} := by
@@ -155,7 +175,7 @@ theorem y4pFan_ge_252_of_card_gt_3 {V : Set V3} (hlpfan : LpFan V (ESTD V))
       rw [faceMapTl_apply hd]; rfl
     rw [h6, ← inverse_sigma_fan_eq_inverse1 hfan hba]
   have hww'1 : (w, u') ∈ dart1OfFan V (ESTD V) := (INVERSE1_SIGMA_FAN hfan).1 v hba
-  have hww'_f : (w, u') ∈ f := ⟨1, by simp [Function.iterate_one, hfw]⟩
+  have hww'_f : (w, u') ∈ f := ⟨1, by simp [hfw]⟩
   have huv1 : (u, v) ∈ dart1OfFan V (ESTD V) := by
     show {u, v} ∈ ESTD V
     rw [Set.pair_comm]; exact hvu1
@@ -166,7 +186,7 @@ theorem y4pFan_ge_252_of_card_gt_3 {V : Set V3} (hlpfan : LpFan V (ESTD V))
         ⟨hsym, FAN_EDGE_EL_V hfan hsym⟩
     have hz2 : H.faceMap (u, v) = fFanPairExt 0 V (ESTD V) (u, v) := by
       rw [faceMapTl_apply hz1]
-      simp only [fFanPairExt, if_pos hz1]
+      simp only [fFanPairExt, ite_eq_left hz1]
     have hedg : {v, u} ∈ ESTD V := by
       rw [Set.pair_comm]; exact hz1
     have hinv : inverseSigmaFan 0 V (ESTD V) v u = w := by
@@ -174,7 +194,7 @@ theorem y4pFan_ge_252_of_card_gt_3 {V : Set V3} (hlpfan : LpFan V (ESTD V))
       rw [inverse_sigma_fan_eq_inverse1 hfan hedg] at h3'
       exact h3'
     rw [hz2]
-    simp only [fFanPairExt, if_pos hz1, fFanPair]
+    simp only [fFanPairExt, ite_eq_left hz1, fFanPair]
     rw [hinv]
   have huv_f : (u, v) ∈ f := by
     have hfin := H.face_finite (v, w)
@@ -322,7 +342,7 @@ theorem mSatRX_ineq106_guarded (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
   have hmono := dih_y_mono_p22 _ _ _ 2.52 _ _ _ hy4p_ge (by linarith [hb1.1]) (by norm_num) hd_pos hd'_nn
   have haz := azimDart_eq_dihY_clean ctx.hfan hfs hd1
   simp only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, liftModel, modelOf, lsumR,
-    List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one, Rat.cast_intCast, LpGeoCtx.P, lpGeoPoint]
+    List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one, LpGeoCtx.P, lpGeoPoint]
   rw [haz]
   norm_num
   linarith
@@ -341,7 +361,7 @@ theorem mSatRX_ineq119_of_quad (ctx : LpGeoCtx) {i : Nat}
     mSatRX ctx.P (modelOfReal ctx.gdata (.inl .ineq119) i) := by
   have hdL := ctx.dk_mem_darts hi
   simp only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, liftModel, modelOf, lsumR,
-    List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one, Rat.cast_intCast, LpGeoCtx.P,
+    List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one, LpGeoCtx.P,
     lpGeoPoint, lptauList, lptauFan]
   rw [ctx.lpFanFace_faceOf_eq hdL, abs_of_nonneg htau_nn]
   norm_num
@@ -359,7 +379,7 @@ theorem mSatRX_ineq120_of_quad (ctx : LpGeoCtx) {i : Nat}
     mSatRX ctx.P (modelOfReal ctx.gdata (.inl .ineq120) i) := by
   have hdL := ctx.dk_mem_darts hi
   simp only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, liftModel, modelOf, lsumR,
-    List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one, Rat.cast_intCast, LpGeoCtx.P,
+    List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one, LpGeoCtx.P,
     lpGeoPoint, lptauList, lptauFan]
   rw [ctx.lpFanFace_faceOf_eq hdL, abs_of_nonneg htau_nn]
   norm_num

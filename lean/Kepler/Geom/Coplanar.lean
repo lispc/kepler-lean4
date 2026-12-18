@@ -27,10 +27,6 @@ Provides subset monotonicity and coplanarity of sets of size at most three.
 
 namespace Kepler.Geom
 
-private theorem mem_affineSpan_coe {p : V3} {s : Set V3} (hp : p ∈ s) :
-    p ∈ (affineSpan ℝ s : Set V3) :=
-  SetLike.mem_coe.mpr (mem_affineSpan ℝ hp)
-
 /-- HOL `coplanar`（trig2.hl:1548）：`s` 含于三点的仿射包。 -/
 def Coplanar (s : Set V3) : Prop :=
   ∃ u v w : V3, s ⊆ affineSpan ℝ {u, v, w}
@@ -41,21 +37,16 @@ theorem Coplanar.subset {s t : Set V3} (hst : s ⊆ t) (ht : Coplanar t) : Copla
   exact ⟨u, v, w, hst.trans htw⟩
 
 /-- 单点共面（HOL `COPLANAR_SING`）。 -/
-theorem coplanar_singleton (x : V3) : Coplanar ({x} : Set V3) := by
-  refine ⟨x, x, x, fun p hp => ?_⟩
-  rw [Set.mem_singleton_iff] at hp
-  subst hp
-  exact mem_affineSpan_coe (by simp)
+theorem coplanar_singleton (x : V3) : Coplanar ({x} : Set V3) :=
+  ⟨x, x, x, fun _ hp => by obtain rfl := hp; exact mem_affineSpan ℝ (by simp)⟩
 
 /-- 两点共面（HOL `COPLANAR_PAIR`）。 -/
-theorem coplanar_pair (x y : V3) : Coplanar ({x, y} : Set V3) := by
-  refine ⟨x, y, y, fun p hp => ?_⟩
-  rw [show ({x, y, y} : Set V3) = {x, y} from by ext q; simp]
-  exact mem_affineSpan_coe hp
+theorem coplanar_pair (x y : V3) : Coplanar ({x, y} : Set V3) :=
+  ⟨x, y, y, fun _ hp => by rcases hp with rfl | rfl <;> exact mem_affineSpan ℝ (by simp)⟩
 
 /-- 三点共面：`{x, y, z}` 含于自身的仿射包。 -/
 theorem coplanar_triple (x y z : V3) : Coplanar ({x, y, z} : Set V3) :=
-  ⟨x, y, z, fun _ hp => mem_affineSpan_coe hp⟩
+  ⟨x, y, z, fun _ hp => mem_affineSpan ℝ hp⟩
 
 /-- 空集共面。 -/
 theorem coplanar_empty : Coplanar (∅ : Set V3) :=

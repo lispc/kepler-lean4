@@ -99,8 +99,6 @@ abbrev qrToQ (q : OxI.QR) : ℚ := (Kepler.OxIslandBridge.tQR q).toQ
 
 theorem qrToQ_def (q : OxI.QR) : qrToQ q = (q.n : ℚ) / ((q.d : ℚ) + 1) := rfl
 
-theorem qrToQ_eq_qrVal (q : OxI.QR) : qrToQ q = qrVal q := rfl
-
 /-- Box view compatible with both `CBox6.mem` (`rfl`-equal) and `Text/Local/QuadDirect`. -/
 def tBox (b : CBox6) : Kepler.Text.TaylorSecond.NLI6.Box6 := ⟨b.lo, b.hi⟩
 
@@ -180,37 +178,11 @@ theorem evalOxFunI_eq_evalOxFun6I : evalOxFunI = evalOxFun6I := by
   | 7 => match a with | 0 | 1 | 2 | 3 | 4 | 5 | _ + 6 => rfl
   | 8 | 9 | 10 | _ + 12 => rfl
 
--- Six Ox tag-7 rational intervals (for `RestCompact/Flat56Sound` & `WkgXllClose`)
-def qPi2 : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
-  ⟨⟨157079632679489661923, 99999999999999999999⟩, ⟨314159265358979323847, 199999999999999999999⟩⟩
-def qPi4 : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
-  ⟨⟨157079632679489661923, 199999999999999999999⟩, ⟨314159265358979323847, 399999999999999999999⟩⟩
-def q8Mm1 : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
-  ⟨⟨2024161663, 249999999⟩, ⟨5060404461, 624999999⟩⟩
+-- Retained Ox tag-7 rational intervals used by `TskCell3`
 def q4Mm1Pi : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
   ⟨⟨12886213371, 9999999999⟩, ⟨2577242829, 1999999999⟩⟩
-def qGchi0 : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
-  ⟨⟨126748738239, 129999999999⟩, ⟨126748756869, 129999999999⟩⟩
 def qGchi1 : Kepler.Text.TaylorSecond.Wt0Jet.QI :=
   ⟨⟨80896879, 649999999⟩, ⟨632007, 5078124⟩⟩
-
-theorem mem_qPi2 : qPi2.toQI.mem (Real.pi / 2) := by
-  obtain ⟨hp1, hp2⟩ := pi_bounds_real
-  simp only [Kepler.Text.TaylorSecond.QInterval.mem, Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI,
-    qPi2, qrToQ_def]
-  push_cast at hp1 hp2 ⊢; constructor <;> linarith
-
-theorem mem_qPi4 : qPi4.toQI.mem (Real.pi / 4) := by
-  obtain ⟨hp1, hp2⟩ := pi_bounds_real
-  simp only [Kepler.Text.TaylorSecond.QInterval.mem, Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI,
-    qPi4, qrToQ_def]
-  push_cast at hp1 hp2 ⊢; constructor <;> linarith
-
-theorem mem_q8Mm1 : q8Mm1.toQI.mem (8 * mm1) := by
-  obtain ⟨h1, h2⟩ := mm1_bounds_real
-  simp only [Kepler.Text.TaylorSecond.QInterval.mem, Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI,
-    q8Mm1, qrToQ_def]
-  push_cast; constructor <;> linarith
 
 theorem mem_q4Mm1Pi : q4Mm1Pi.toQI.mem (4 * mm1 / Real.pi) := by
   obtain ⟨h1, h2⟩ := mm1_bounds_real
@@ -222,24 +194,6 @@ theorem mem_q4Mm1Pi : q4Mm1Pi.toQI.mem (4 * mm1 / Real.pi) := by
   push_cast; constructor
   · rw [le_div_iff₀ hpi]; nlinarith
   · rw [div_le_iff₀ hpi]; nlinarith
-
-theorem mem_qGchi0 : qGchi0.toQI.mem gchi0R := by
-  obtain ⟨hm1a, hm1b⟩ := mm1_bounds_real
-  obtain ⟨hm2a, hm2b⟩ := mm2_bounds_real
-  obtain ⟨hp1, hp2⟩ := pi_bounds_real
-  push_cast at hp1 hp2
-  have hpi : (0 : ℝ) < Real.pi := by linarith
-  have h4a : (12886213371 / 10000000000 : ℝ) ≤ 4 * mm1 / Real.pi := by
-    rw [le_div_iff₀ hpi]; nlinarith
-  have h4b : 4 * mm1 / Real.pi ≤ (2577242829 / 2000000000 : ℝ) := by
-    rw [div_le_iff₀ hpi]; nlinarith
-  have hm2pa : (80896879 / 10000000000 : ℝ) ≤ mm2 / Real.pi := by
-    rw [le_div_iff₀ hpi]; nlinarith
-  have hm2pb : mm2 / Real.pi ≤ (632007 / 78125000 : ℝ) := by
-    rw [div_le_iff₀ hpi]; nlinarith
-  simp only [Kepler.Text.TaylorSecond.QInterval.mem, Kepler.Text.TaylorSecond.Wt0Jet.QI.toQI,
-    qGchi0, qrToQ_def]
-  push_cast; unfold gchi0R; constructor <;> linarith
 
 theorem mem_qGchi1 : qGchi1.toQI.mem gchi1R := by
   obtain ⟨hm2a, hm2b⟩ := mm2_bounds_real
@@ -1134,243 +1088,5 @@ theorem pCheckConcave_sound {b : CBox6} {root : OxI.PJet 6} {ff : (Fin 6 → ℝ
     have hφ1 : φ 1 = ff p1 := by simp [φ]
     have hmin := min_endpoints_of_antitone_deriv hφd hanti hs0_mem
     rw [hφ0, hφ1, hφs0] at hmin; exact hmin
-
-/-! ## 5. Master Recursive `checkLpTree_sound` -/
-
-private theorem boxPinFace_mem {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x)
-    (d : Fin 6) (toHi : Bool) :
-    (tBox (boxPinFace b d toHi)).mem
-      (Function.update x d (if toHi then (qrToQ (b.hi d) : ℝ) else (qrToQ (b.lo d) : ℝ))) := by
-  intro i
-  unfold boxPinFace tBox
-  by_cases h : i = d
-  · subst h; cases toHi <;> simp [Function.update_self, qrToQ, Kepler.OxIslandBridge.tQR,
-      Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  · simp only [if_neg h, Function.update_of_ne h]; exact hx i
-
-private theorem boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true) (d : Fin 6) (toHi : Bool) :
-    ∀ x, (tBox (boxPinFace b d toHi)).mem x → (tBox b).mem x := by
-  intro x hx i
-  have hxi := hx i
-  dsimp only [boxPinFace, tBox] at hxi
-  dsimp only [tBox]
-  by_cases h : i = d
-  · subst h
-    have hle : (qrVal (b.lo i) : ℝ) ≤ (qrVal (b.hi i) : ℝ) := by
-      exact_mod_cast (qrVal_le _ _).mp (List.all_eq_true.mp hv i (List.mem_finRange i))
-    cases toHi
-    · simp only [Bool.false_eq_true, ↓reduceIte] at hxi
-      exact ⟨hxi.1, le_trans hxi.2 hle⟩
-    · simp only [↓reduceIte] at hxi
-      exact ⟨le_trans hle hxi.1, hxi.2⟩
-  · simp only [if_neg h] at hxi; exact hxi
-
-private theorem boxSplitLeft_mem {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x)
-    (d : Fin 6) (c : OxI.QR) (hle : x d ≤ (qrToQ c : ℝ)) :
-    (tBox (boxSplitLeft b d c)).mem x := by
-  intro i; unfold boxSplitLeft tBox
-  by_cases h : i = d
-  · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-  · simp only [if_neg h]; exact hx i
-
-private theorem boxSplitRight_mem {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x)
-    (d : Fin 6) (c : OxI.QR) (hge : (qrToQ c : ℝ) ≤ x d) :
-    (tBox (boxSplitRight b d c)).mem x := by
-  intro i; unfold boxSplitRight tBox
-  by_cases h : i = d
-  · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-  · simp only [if_neg h]; exact hx i
-
-private theorem symPairs_update_lo {symPairs : List (Fin 6 × Fin 6)} {x : Fin 6 → ℝ}
-    (hsym : ∀ p ∈ symPairs, x p.1 ≤ x p.2) (d : Fin 6) {v : ℝ} (hv : v ≤ x d) :
-    ∀ p ∈ symPairs.filter (fun p => p.2 != d),
-      Function.update x d v p.1 ≤ Function.update x d v p.2 := by
-  intro p hp
-  simp only [List.mem_filter, bne_iff_ne] at hp
-  have hbase := hsym p hp.1
-  rw [Function.update_of_ne hp.2]
-  by_cases h1 : p.1 = d
-  · subst h1; simp only [Function.update_self]; linarith
-  · rw [Function.update_of_ne h1]; exact hbase
-
-private theorem symPairs_update_hi {symPairs : List (Fin 6 × Fin 6)} {x : Fin 6 → ℝ}
-    (hsym : ∀ p ∈ symPairs, x p.1 ≤ x p.2) (d : Fin 6) {v : ℝ} (hv : x d ≤ v) :
-    ∀ p ∈ symPairs.filter (fun p => p.1 != d),
-      Function.update x d v p.1 ≤ Function.update x d v p.2 := by
-  intro p hp
-  simp only [List.mem_filter, bne_iff_ne] at hp
-  have hbase := hsym p hp.1
-  rw [Function.update_of_ne hp.2]
-  by_cases h2 : p.2 = d
-  · subst h2; simp only [Function.update_self]; linarith
-  · rw [Function.update_of_ne h2]; exact hbase
-
-/-- **Master generic `checkLpTree` soundness**. -/
-theorem checkLpTree_sound
-    (mkNodes : Nat → List OxI.QR → List (OxI.NNode 6))
-    (F : (Fin 6 → ℝ) → ℝ) (root : CBox6)
-    (hvocab : ∀ tags sqrts nd, nd ∈ mkNodes tags sqrts → nd.op ≤ 7 ∨ nd.op = 11)
-    (heval : ∀ tags sqrts, mkNodes tags sqrts ≠ [] →
-      ∃ ff fs, FoldI evalLpFunI (mkNodes tags sqrts) [] = some (ff :: fs) ∧
-        (∀ x, (tBox root).mem x → ff x = F x)) :
-    ∀ (tree : LpTree) (symPairs : List (Fin 6 × Fin 6)) (cur : CBox6),
-      (∀ x, (tBox cur).mem x → (tBox root).mem x) →
-      checkLpTree mkNodes symPairs cur tree = true →
-      ∀ x, (tBox cur).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → 0 < F x := by
-  intro tree
-  induction tree with
-  | k2t tags sqrts =>
-    intro symPairs cur hsub hchk x hx _
-    unfold checkLpTree at hchk
-    dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := by
-          intro hemp
-          unfold pEvalRoot at hr
-          simp [mkLpCert, hemp, OxCompact.SymK2.pFuseNodesSymK2S] at hr
-        obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
-        obtain ⟨hE⟩ := pEvalRoot_sound hv (hvocab tags sqrts) hfold hr
-        have hpos := pSlackOk_pos hv hE hchk x hx
-        rw [← hff x (hsub x hx)]; exact hpos
-      · cases hchk
-    · cases hchk
-  | quad tags sqrts =>
-    intro symPairs cur hsub hchk x hx _
-    unfold checkLpTree at hchk
-    dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := by
-          intro hemp
-          unfold pEvalRoot at hr
-          simp [mkLpCert, hemp, OxCompact.SymK2.pFuseNodesSymK2S] at hr
-        obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
-        obtain ⟨hE⟩ := pEvalRoot_sound hv (hvocab tags sqrts) hfold hr
-        have hpos := pCheckQuadCert_pos hv hE hchk x hx
-        rw [← hff x (hsub x hx)]; exact hpos
-      · cases hchk
-    · cases hchk
-  | bisect dim cut l r ihl ihr =>
-    intro symPairs cur hsub hchk x hx hsym
-    unfold checkLpTree at hchk
-    simp only [Bool.and_eq_true] at hchk
-    obtain ⟨⟨⟨hlo_c, hc_hi⟩, hchkL⟩, hchkR⟩ := hchk
-    have hlo_cR : (qrToQ (cur.lo dim) : ℝ) ≤ (qrToQ cut : ℝ) := by
-      exact_mod_cast (qrVal_le _ _).mp hlo_c
-    have hc_hiR : (qrToQ cut : ℝ) ≤ (qrToQ (cur.hi dim) : ℝ) := by
-      exact_mod_cast (qrVal_le _ _).mp hc_hi
-    by_cases hle : x dim ≤ (qrToQ cut : ℝ)
-    · have hsubL : ∀ y, (tBox (boxSplitLeft cur dim cut)).mem y → (tBox root).mem y := by
-        intro y hy; apply hsub; intro i; have hyi := hy i
-        dsimp only [boxSplitLeft, tBox] at hyi; dsimp only [tBox]
-        by_cases h : i = dim
-        · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
-      exact ihl symPairs (boxSplitLeft cur dim cut) hsubL hchkL x (boxSplitLeft_mem hx dim cut hle) hsym
-    · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
-      have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := by
-        intro y hy; apply hsub; intro i; have hyi := hy i
-        dsimp only [boxSplitRight, tBox] at hyi; dsimp only [tBox]
-        by_cases h : i = dim
-        · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
-      exact ihr symPairs (boxSplitRight cur dim cut) hsubR hchkR x (boxSplitRight_mem hx dim cut hge) hsym
-  | monoPin dim toHi tags sqrts child ih =>
-    intro symPairs cur hsub hchk x hx hsym
-    unfold checkLpTree at hchk
-    dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      cases hr : pEvalRoot (wpOfBox cur) (mkLpCert cur (mkNodes tags sqrts)) with
-      | none => simp only [hr] at hchk; cases hchk
-      | some r =>
-        simp only [hr] at hchk
-        by_cases hmono : pCheckMonoDir (wpOfBox cur) r dim toHi = true
-        · rw [if_pos hmono] at hchk
-          have hne : mkNodes tags sqrts ≠ [] := by
-            intro hemp
-            unfold pEvalRoot at hr
-            simp [mkLpCert, hemp, OxCompact.SymK2.pFuseNodesSymK2S] at hr
-          obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
-          obtain ⟨hE⟩ := pEvalRoot_sound hv (hvocab tags sqrts) hfold hr
-          have hle := pCheckMonoDir_sound hv hE dim toHi hmono x hx
-          set x' := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
-          have hx' : (tBox (boxPinFace cur dim toHi)).mem x' := boxPinFace_mem hx dim toHi
-          have hsub' : ∀ y, (tBox (boxPinFace cur dim toHi)).mem y → (tBox root).mem y :=
-            fun y hy => hsub y (boxPinFace_sub hv dim toHi y hy)
-          have hsym' : ∀ p ∈ symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim),
-              x' p.1 ≤ x' p.2 := by
-            cases toHi
-            · simp only [Bool.false_eq_true, ↓reduceIte] at x' ⊢
-              exact symPairs_update_lo hsym dim (hx dim).1
-            · simp only [↓reduceIte] at x' ⊢
-              exact symPairs_update_hi hsym dim (hx dim).2
-          have hpos' := ih _ (boxPinFace cur dim toHi) hsub' hchk x' hx' hsym'
-          have hffx' : ff x' = F x' := hff x' (hsub' x' hx')
-          have hffx : ff x = F x := hff x (hsub x hx)
-          linarith
-        · rw [if_neg hmono] at hchk; cases hchk
-    · cases hchk
-  | concaveSplit dim tags sqrts loChild hiChild ihLo ihHi =>
-    intro symPairs cur hsub hchk x hx hsym
-    unfold checkLpTree at hchk
-    dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      cases hr : pEvalRoot (wpOfBox cur) (mkLpCert cur (mkNodes tags sqrts)) with
-      | none => simp only [hr] at hchk; cases hchk
-      | some r =>
-        simp only [hr] at hchk
-        by_cases hconc : pCheckConcave r dim = true
-        · rw [if_pos hconc] at hchk
-          rw [Bool.and_eq_true] at hchk
-          have hne : mkNodes tags sqrts ≠ [] := by
-            intro hemp
-            unfold pEvalRoot at hr
-            simp [mkLpCert, hemp, OxCompact.SymK2.pFuseNodesSymK2S] at hr
-          obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
-          obtain ⟨hE⟩ := pEvalRoot_sound hv (hvocab tags sqrts) hfold hr
-          have hmin := pCheckConcave_sound hv hE dim hconc x hx
-          set xLo := Function.update x dim (qrToQ (cur.lo dim) : ℝ)
-          set xHi := Function.update x dim (qrToQ (cur.hi dim) : ℝ)
-          have hxLo : (tBox (boxPinFace cur dim false)).mem xLo := by
-            simpa only [Bool.false_eq_true, ↓reduceIte] using boxPinFace_mem hx dim false
-          have hxHi : (tBox (boxPinFace cur dim true)).mem xHi := by
-            simpa only [↓reduceIte] using boxPinFace_mem hx dim true
-          have hsubLo : ∀ y, (tBox (boxPinFace cur dim false)).mem y → (tBox root).mem y :=
-            fun y hy => hsub y (boxPinFace_sub hv dim false y hy)
-          have hsubHi : ∀ y, (tBox (boxPinFace cur dim true)).mem y → (tBox root).mem y :=
-            fun y hy => hsub y (boxPinFace_sub hv dim true y hy)
-          have hposLo := ihLo _ (boxPinFace cur dim false) hsubLo hchk.1 xLo hxLo
-            (symPairs_update_lo hsym dim (hx dim).1)
-          have hposHi := ihHi _ (boxPinFace cur dim true) hsubHi hchk.2 xHi hxHi
-            (symPairs_update_hi hsym dim (hx dim).2)
-          have h1 : ff xLo = F xLo := hff xLo (hsubLo xLo hxLo)
-          have h2 : ff xHi = F xHi := hff xHi (hsubHi xHi hxHi)
-          have h3 : ff x = F x := hff x (hsub x hx)
-          have hmin_pos : 0 < min (ff xLo) (ff xHi) := lt_min (by linarith) (by linarith)
-          linarith
-        · rw [if_neg hconc] at hchk; cases hchk
-    · cases hchk
-  | symPrune a b =>
-    intro symPairs cur _ hchk x hx hsym
-    unfold checkLpTree at hchk
-    rw [Bool.and_eq_true] at hchk
-    have hmem : (a, b) ∈ symPairs := by
-      obtain ⟨p, hp, hpeq⟩ := List.any_eq_true.mp hchk.1
-      rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at hpeq
-      rcases p with ⟨p1, p2⟩; simp only at hpeq; rcases hpeq with ⟨rfl, rfl⟩; exact hp
-    have hab : x a ≤ x b := hsym (a, b) hmem
-    have hlt : (qrToQ (cur.hi b) : ℝ) < (qrToQ (cur.lo a) : ℝ) := by
-      exact_mod_cast (qrVal_lt _ _).mp hchk.2
-    have ha := (hx a).1
-    have hb := (hx b).2
-    dsimp only [tBox, qrToQ, Kepler.OxIslandBridge.tQR, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hlt ha hb
-    linarith
 
 end Kepler.Nli.Engines.LpCompact

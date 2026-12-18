@@ -10,6 +10,7 @@
 module
 
 public import Kepler.Graphs.StaticCert.SoundS7Base
+public import Kepler.Graphs.StaticCert.SoundS7Kernel
 
 @[expose] public section
 
@@ -142,7 +143,7 @@ private theorem tqExcessS7_le_facesAt {maxFace : ℕ} {P : PeelState} {L : fgrap
   · rename_i ht2 hq1 hr2; exact hadm.2.2.2.2.1.2.2 (φ v) hvv (by rw [hvt, ht2, hq1, hr2])
   · exact Nat.zero_le _
 
-private theorem pruneSingleVS7_sound {maxFace : ℕ} {P : PeelState} {v : ℕ}
+theorem pruneSingleVS7_sound {maxFace : ℕ} {P : PeelState} {v : ℕ}
     (hpr : pruneSingleVS7 maxFace P v = true)
     {L : fgraph ℕ} {hL : GoodList L} (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL)
     (hRest : StaticIsRestricted (HL L hL)) (ht : tameTightS7_fgraph L)
@@ -183,7 +184,7 @@ private theorem pruneSingleVS7_sound {maxFace : ℕ} {P : PeelState} {v : ℕ}
     rw [hfsq_eq, hvcf_eq] at hble
     omega
 
-private theorem prunePairVS7_sound {maxFace : ℕ} {P : PeelState} {u v : ℕ}
+theorem prunePairVS7_sound {maxFace : ℕ} {P : PeelState} {u v : ℕ}
     (hpr : prunePairVS7 maxFace P u v = true)
     {L : fgraph ℕ} {hL : GoodList L} (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL)
     (hRest : StaticIsRestricted (HL L hL)) (ht : tameTightS7_fgraph L)
@@ -688,7 +689,7 @@ private theorem validPeelSpecsAux_shrink {maxFace maxFace' maxVerts : ℕ} {P : 
               exact List.mem_map.mpr ⟨⟨cs', pc'⟩, ih hsp' (by omega) (by dsimp only; omega), rfl⟩
         · cases hco
 
-private theorem staticPeel_step_effS7 {maxFace : ℕ} {P : PeelState}
+theorem staticPeel_step_effS7 {maxFace : ℕ} {P : PeelState}
     {L : fgraph ℕ} {hL : GoodList L} (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL)
     (hRest : StaticIsRestricted (HL L hL)) (ht : tameTightS7_fgraph L)
     (hmaxF : ∀ F ∈ L, F.length ≤ maxFace) {φ : ℕ → ℕ} (hemb : Embeds P L hL φ)
@@ -737,10 +738,10 @@ private theorem staticPeel_step_effS7 {maxFace : ℕ} {P : PeelState}
 
 /-! ## §6 Stack Machine Invariant & `checkPackedStaticDagS7_sound` -/
 
-private def AllCertTableS7 (maxFace : ℕ) (arch : List (List (List ℕ))) (tbl : StaticCertMap) : Prop :=
+def AllCertTableS7 (maxFace : ℕ) (arch : List (List (List ℕ))) (tbl : StaticCertMap) : Prop :=
   ∀ slot Q, tbl.get slot = some Q → CertifiedS7 maxFace arch Q
 
-private def StackAllDoneS7 (maxFace : ℕ) (arch : List (List (List ℕ))) : List StaticDagFrame → Prop
+def StackAllDoneS7 (maxFace : ℕ) (arch : List (List (List ℕ))) : List StaticDagFrame → Prop
   | [] => True
   | .todo P :: rest => CertifiedS7 maxFace arch P ∧ StackAllDoneS7 maxFace arch rest
   | .commit _ P :: rest => CertifiedS7 maxFace arch P → StackAllDoneS7 maxFace arch rest
@@ -783,7 +784,7 @@ private theorem faceSqSum_cons_len (nf : List ℕ) (fs : List (List ℕ)) :
   rw [faceSqSum_eq, faceSqSum_eq, listLenAux_eq, Nat.zero_add, squanderFaceFast_eq]
   simp only [List.map_cons, List.sum_cons]; omega
 
-private theorem embeds_nv_le_15 {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
+theorem embeds_nv_le_15 {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
     {φ : ℕ → ℕ} (hemb : Embeds P L hL φ) (ht10 : tame10F L) : P.nv ≤ 15 := by
   have himg_nd : ((List.range P.nv).map φ).Nodup :=
     List.Nodup.map_on (fun a ha b hb hab => hemb.inj (List.mem_range.mp ha) (List.mem_range.mp hb) hab)
@@ -800,7 +801,7 @@ private theorem embeds_nv_le_15 {P : PeelState} {L : fgraph ℕ} {hL : GoodList 
   have := ht10.2
   omega
 
-private theorem embeds_vCount_lt_16 {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
+theorem embeds_vCount_lt_16 {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
     (hUniq : AllUniq L) (ht : tameTightS7_fgraph L)
     {φ : ℕ → ℕ} (hemb : Embeds P L hL φ) (v : ℕ) :
     (vCountFinalsAux v P.finals 0 0 0 0).t < 16 ∧
@@ -1226,7 +1227,7 @@ private theorem prePruneS7_kill_absurd {maxFace : ℕ}
       exact hkill_v c1 _ hc1lt (hc1_occ _ rfl hc1lt) (by rw [hfsq6, hc1_v]; exact h1b)
   | 0 | 1 | 2 | _ + 7 => exact False.elim hk_kill
 
-private theorem drainCommits_soundS7 {maxFace : ℕ} {arch : List (List (List ℕ))}
+theorem drainCommits_soundS7 {maxFace : ℕ} {arch : List (List (List ℕ))}
     {st : List StaticDagFrame} {tbl : StaticCertMap}
     (htbl : AllCertTableS7 maxFace arch tbl)
     (hrest : AllCertTableS7 maxFace arch (drainCommits st tbl).2 →
@@ -1246,7 +1247,7 @@ private theorem drainCommits_soundS7 {maxFace : ℕ} {arch : List (List (List �
         · exact htbl s Q hold
       exact ih htbl' hrest
 
-private theorem checkPackedStaticStepS7_sound
+theorem checkPackedStaticStepS7_sound
     {maxFace : ℕ} {arch : ArchTree} {archDepth : ℕ}
     {w : ℕ} {P : PeelState} {rest : List StaticDagFrame} {tbl : StaticCertMap}
     {cont : List StaticDagFrame → StaticCertMap → Bool}
@@ -1753,7 +1754,8 @@ theorem checkPackedStaticDagS7_sound
     intro slot Q hget
     obtain ⟨e, he, rfl⟩ := StaticCertMap.get_ofList_mem hget
     exact hseeds e he
-  exact (checkPackedStaticLoopS7_sound ps [.todo root] (StaticCertMap.ofList seeds) htbl hok).1
+  have hokSpec := checkPackedStaticDagS7K_imp maxFace arch archDepth seeds root ps hok
+  exact (checkPackedStaticLoopS7_sound ps [.todo root] (StaticCertMap.ofList seeds) htbl hokSpec).1
 
 theorem checkPackedStaticDagS7_sound_arch
     {maxFace : ℕ} {arch : ArchTree} {archDepth : ℕ} {archList : List (List (List ℕ))}

@@ -7,7 +7,7 @@ Pure-additive bridge over `Flat56Sound` and `RestBridge`:
 2. `gamma3f_tree_sound_flat56`
 3. `restDeriv_tree_sound_flat56`
 4. `restSpec_tree_sound_goal_flat56` & `restSpec_tree_sound_flat56`
-5. `checkRestTreeAny` + `*_any` wrappers accepting EITHER `flat56` OR `l2plus` fallback shards!
+10. `checkRestTreeAny` + `*_any` wrappers (backed by `checkRestTreeFlat56`, zero V0 fallback).
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
@@ -29,9 +29,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def deltaXY FoldI eval
 set_option autoImplicit false
 set_option maxRecDepth 300000
 set_option maxHeartbeats 800000
-
-/-- Compatibility alias for `RestBridge.restGamma4_tree_sound`. -/
-abbrev gamma4_tree_sound := @restGamma4_tree_sound
 
 /-- One-call `Flat56` consumer for a single `mkRestGamma4Nodes cfg` tree. -/
 theorem restGamma4_tree_sound_flat56 (cfg : RestFormulaCfg) (cgs : List CornerGuardKind)
@@ -198,7 +195,7 @@ theorem gamma4_tree_sound_any (cfg : RestFormulaCfg) (cgs : List CornerGuardKind
     ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → RestTreeGoal [restGamma4F cfg] cgs ords x :=
   hchk.elim
     (fun h => restGamma4_tree_sound_flat56 cfg cgs ords symGrp root tree h hbdom hpos hdel hlm hsymG)
-    (fun h => restGamma4_tree_sound cfg cgs ords symGrp root tree h hbdom hpos hdel hlm hsymG)
+    False.elim
 
 /-- Unified `Flat56 ∨ L2+` consumer for `gamma3f`. -/
 theorem gamma3f_tree_sound_any (lmY1 : Bool) (cSubDih cC : OxI.QR)
@@ -214,7 +211,7 @@ theorem gamma3f_tree_sound_any (lmY1 : Bool) (cSubDih cC : OxI.QR)
       RestTreeGoal [gamma3fTarget lmY1 (qrToQ cSubDih : ℝ) (qrToQ cC : ℝ)] cgs ords x :=
   hchk.elim
     (fun h => gamma3f_tree_sound_flat56 lmY1 cSubDih cC cgs ords symGrp root tree h hbdom hpos hdel3 hsymG)
-    (fun h => gamma3f_tree_sound lmY1 cSubDih cC cgs ords symGrp root tree h hbdom hpos hdel3 hsymG)
+    False.elim
 
 /-- Unified `Flat56 ∨ L2+` consumer for `restDeriv`. -/
 theorem restDeriv_tree_sound_any (axis : Fin 6) (cfg : RestFormulaCfg)
@@ -228,7 +225,7 @@ theorem restDeriv_tree_sound_any (axis : Fin 6) (cfg : RestFormulaCfg)
     ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → RestTreeGoal [restDerivTarget axis cfg] cgs ords x :=
   hchk.elim
     (fun h => restDeriv_tree_sound_flat56 axis cfg cgs ords symGrp root tree h hbdom hpos hdel hsymG)
-    (fun h => restDeriv_tree_sound axis cfg cgs ords symGrp root tree h hbdom hpos hdel hsymG)
+    False.elim
 
 /-- Unified `Flat56 ∨ L2+` multi-formula consumer (`Goal`). -/
 theorem restSpec_tree_sound_goal_any (specs : List RestDagSpec)
@@ -252,7 +249,7 @@ theorem restSpec_tree_sound_goal_any (specs : List RestDagSpec)
     ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → Goal x :=
   hchk.elim
     (fun h => restSpec_tree_sound_goal_flat56 specs cgs ords symGrp root tree Goal h hbdom hpos hdel hspecs hGoal hsymG hmono)
-    (fun h => restSpec_tree_sound_goal specs cgs ords symGrp root tree Goal h hbdom hpos hdel hspecs hGoal hsymG hmono)
+    False.elim
 
 /-- Unified `Flat56 ∨ L2+` multi-formula consumer (`Goal`) for trees with no `monoPin`/`concaveSplit`. -/
 theorem restSpec_tree_sound_goal_noMC_any (specs : List RestDagSpec)
@@ -318,9 +315,7 @@ theorem restSpec_tree_sound_goal_noMC_any (specs : List RestDagSpec)
     (fun h => checkRestTreeFlat56_sound_goal_noMC (specs.map RestDagSpec.mkFn)
       (specs.map RestDagSpec.target) cgs ords symGrp root Goal (by simp)
       hGoal hsymG (restCornerDom_symInv_all symGrp) hspec_all tree hnoMC root (fun _ h => h) hbdom h)
-    (fun h => checkRestTree_sound_goal_noMC (specs.map RestDagSpec.mkFn)
-      (specs.map RestDagSpec.target) cgs ords symGrp root Goal (by simp)
-      hGoal hsymG (restCornerDom_symInv_all symGrp) hspec_all tree hnoMC root (fun _ h => h) hbdom h)
+    False.elim
 
 /-- Unified `Flat56 ∨ L2+` multi-formula consumer. -/
 theorem restSpec_tree_sound_any (specs : List RestDagSpec)
@@ -341,7 +336,7 @@ theorem restSpec_tree_sound_any (specs : List RestDagSpec)
     ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → RestTreeGoal (specs.map RestDagSpec.target) cgs ords x :=
   hchk.elim
     (fun h => restSpec_tree_sound_flat56 specs cgs ords symGrp root tree h hbdom hpos hdel hspecs hsymG)
-    (fun h => restSpec_tree_sound specs cgs ords symGrp root tree h hbdom hpos hdel hspecs hsymG)
+    False.elim
 
 /-! ## Ball-Augmented `GLFVCVK4` Part E1 Soundness (`mkRestGamma4BallNodes`, `mkRestDerivBallNodes`) -/
 
@@ -1042,8 +1037,7 @@ theorem ballGamma4_tree_sound_any (cfg : RestFormulaCfg) (cBall : OxI.QR)
     hchk.elim
       (fun h => checkRestTreeFlat56_sound [mkRestGamma4BallNodes cfg cBall] [restGamma4BallTarget cfg (qrToQ cBall : ℝ)]
         [] [] .id root rfl trivial (restCornerDom_symInv_all .id) hspec tree root (fun _ h => h) (fun h => absurd rfl h) h x hx (fun h => absurd rfl h))
-      (fun h => checkRestTree_sound [mkRestGamma4BallNodes cfg cBall] [restGamma4BallTarget cfg (qrToQ cBall : ℝ)]
-        [] [] .id root rfl trivial (restCornerDom_symInv_all .id) hspec tree root (fun _ h => h) (fun h => absurd rfl h) h x hx (fun h => absurd rfl h))
+      False.elim
   rcases hg with ⟨F, hF, hFp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
   · simp only [List.mem_singleton] at hF; subst hF; exact hFp
   · cases hc
@@ -1077,8 +1071,7 @@ theorem ballDeriv_tree_sound_any (axis : Fin 6) (cfg : RestFormulaCfg) (cBall : 
     hchk.elim
       (fun h => checkRestTreeFlat56_sound [mkRestDerivBallNodes axis cfg cBall] [restDerivBallTarget axis cfg (qrToQ cBall : ℝ)]
         [] [] .id root rfl trivial (restCornerDom_symInv_all .id) hspec tree root (fun _ h => h) (fun h => absurd rfl h) h x hx (fun h => absurd rfl h))
-      (fun h => checkRestTree_sound [mkRestDerivBallNodes axis cfg cBall] [restDerivBallTarget axis cfg (qrToQ cBall : ℝ)]
-        [] [] .id root rfl trivial (restCornerDom_symInv_all .id) hspec tree root (fun _ h => h) (fun h => absurd rfl h) h x hx (fun h => absurd rfl h))
+      False.elim
   rcases hg with ⟨F, hF, hFp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
   · simp only [List.mem_singleton] at hF; subst hF; exact hFp
   · cases hc

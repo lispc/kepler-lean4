@@ -29,7 +29,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Sharp
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 

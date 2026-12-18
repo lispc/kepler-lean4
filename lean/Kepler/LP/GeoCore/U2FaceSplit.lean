@@ -52,8 +52,6 @@ public import Kepler.LP.TreeCoverBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.G5
 
 open Kepler.Text.LP

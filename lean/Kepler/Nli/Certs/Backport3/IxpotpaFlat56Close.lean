@@ -29,7 +29,6 @@ open Kepler.Nli.Backport3.IxpotpaFlat56Fold
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2400000
 
 /-! ## 1. Elementary Helpers (`g3Fun`, `upsX`, `etaY`, Möbius shift, `arctan` lower bound) -/
 
@@ -37,22 +36,31 @@ private theorem sqrt8_eq_two_sqrt2 : Real.sqrt 8 = 2 * Real.sqrt 2 := by
   have h : (8 : ℝ) = 2 ^ 2 * 2 := by norm_num
   rw [h, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
 
+private theorem le_mul_self_of_le {a y : ℝ} (ha : 0 ≤ a) (h : a ≤ y) : a * a ≤ y * y :=
+  mul_le_mul h h ha (le_trans ha h)
+
+private theorem mul_self_le_of_le {y b : ℝ} (hy : 0 ≤ y) (h : y ≤ b) : y * y ≤ b * b :=
+  mul_le_mul h h hy (le_trans hy h)
+
 private theorem upsX_pos_slab (y1 a b : ℝ)
     (hy1l : (2.4635 : ℝ) ≤ y1) (hy1h : y1 ≤ 2.6508)
     (hal : (2 : ℝ) ≤ a) (hah : a ≤ 2.46352)
     (hbl : (2 : ℝ) ≤ b) (hbh : b ≤ 2.46352) :
     0 < upsX (y1 * y1) (a * a) (b * b) := by
-  have hx1 : (6.0688 : ℝ) ≤ y1 * y1 := by nlinarith
-  have hx2 : y1 * y1 ≤ (7.0268 : ℝ) := by nlinarith
-  have ha1 : (4 : ℝ) ≤ a * a := by nlinarith
-  have ha2 : a * a ≤ (6.069 : ℝ) := by nlinarith
-  have hb1 : (4 : ℝ) ≤ b * b := by nlinarith
-  have hb2 : b * b ≤ (6.069 : ℝ) := by nlinarith
+  have hx1 : (6.0688 : ℝ) ≤ y1 * y1 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy1l)
+  have hx2 : y1 * y1 ≤ (7.0268 : ℝ) := le_trans (mul_self_le_of_le (by linarith) hy1h) (by norm_num)
+  have ha1 : (4 : ℝ) ≤ a * a := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hal)
+  have ha2 : a * a ≤ (6.069 : ℝ) := le_trans (mul_self_le_of_le (by linarith) hah) (by norm_num)
+  have hb1 : (4 : ℝ) ≤ b * b := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hbl)
+  have hb2 : b * b ≤ (6.069 : ℝ) := le_trans (mul_self_le_of_le (by linarith) hbh) (by norm_num)
   have hfac : upsX (y1 * y1) (a * a) (b * b) =
       y1 * y1 * (2 * (a * a + b * b) - y1 * y1) - (a * a - b * b) ^ 2 := by
     unfold upsX; ring
   rw [hfac]
-  nlinarith
+  have hm : (6.0688 : ℝ) * (2 * (4 + 4) - 7.0268) ≤ y1 * y1 * (2 * (a * a + b * b) - y1 * y1) :=
+    mul_le_mul hx1 (by linarith) (by norm_num) (by linarith)
+  have hdiff : (a * a - b * b) ^ 2 ≤ (6.069 - 4 : ℝ) ^ 2 := by nlinarith only [ha1, ha2, hb1, hb2]
+  linarith
 
 private theorem etaY_sq_eq_div (y1 a b : ℝ) (hups : 0 < upsX (y1 * y1) (a * a) (b * b)) :
     etaY y1 a b ^ 2 = (y1 * y1) * (a * a) * (b * b) / upsX (y1 * y1) (a * a) (b * b) := by
@@ -357,20 +365,21 @@ private theorem g3_domain_pos (y1 a b : ℝ)
     0 < y1 * y1 + a * a - b * b ∧
     0 < 2 * upsX (y1 * y1) (a * a) (b * b) - y1 * y1 * (a * a) * (b * b) ∧
     0 < a * a * (b * b) - 4 * (a * a + b * b - y1 * y1) := by
-  have hy1_sq_lo : (6.0688 : ℝ) ≤ y1 * y1 := by nlinarith
-  have hy1_sq_hi : y1 * y1 ≤ (7.0268 : ℝ) := by nlinarith
-  have ha_sq_lo : (4 : ℝ) ≤ a * a := by nlinarith
-  have ha_sq_hi : a * a ≤ (6.069 : ℝ) := by nlinarith
-  have hb_sq_lo : (4 : ℝ) ≤ b * b := by nlinarith
-  have hb_sq_hi : b * b ≤ (6.069 : ℝ) := by nlinarith
+  have hy1_sq_lo : (6.0688 : ℝ) ≤ y1 * y1 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy1l)
+  have hy1_sq_hi : y1 * y1 ≤ (7.0268 : ℝ) := le_trans (mul_self_le_of_le (by linarith) hy1h) (by norm_num)
+  have ha_sq_lo : (4 : ℝ) ≤ a * a := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hal)
+  have ha_sq_hi : a * a ≤ (6.069 : ℝ) := le_trans (mul_self_le_of_le (by linarith) hah) (by norm_num)
+  have hb_sq_lo : (4 : ℝ) ≤ b * b := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hbl)
+  have hb_sq_hi : b * b ≤ (6.069 : ℝ) := le_trans (mul_self_le_of_le (by linarith) hbh) (by norm_num)
   have hups : 0 < upsX (y1 * y1) (a * a) (b * b) := upsX_pos_slab y1 a b hy1l hy1h hal hah hbl hbh
   have heta_le : etaY y1 a b ^ 2 ≤ (1.34 : ℝ) ^ 2 := le_of_not_gt heta
   rw [etaY_sq_eq_div y1 a b hups, div_le_iff₀ hups] at heta_le
   have halx : 0 < a * a * (b * b) - 4 * (a * a + b * b - y1 * y1) := by
     have hfac : a * a * (b * b) - 4 * (a * a + b * b - y1 * y1) =
         (a * a - 4) * (b * b - 4) + 4 * (y1 * y1 - 4) := by ring
-    rw [hfac]; nlinarith
-  refine ⟨by linarith, by linarith, by linarith, by nlinarith, halx⟩
+    have hp := mul_nonneg (sub_nonneg.mpr ha_sq_lo) (sub_nonneg.mpr hb_sq_lo)
+    rw [hfac]; linarith
+  refine ⟨by linarith, by linarith, by linarith, by nlinarith only [heta_le, hy1_sq_hi, ha_sq_hi, hb_sq_hi, hups], halx⟩
 
 private theorem four_x1_delta_add_d4_sq (x1 x2 x3 x4 x5 x6 : ℝ) :
     4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2 =
@@ -535,14 +544,14 @@ private theorem g3_m0_z1 {y1 a b : ℝ}
 
 private theorem b3_kill_of_corner {x1_lo R2 : ℝ}
     (hx1_lo : 4 ≤ x1_lo) (hR2_hi : R2 ≤ 5)
-    (hd_pos : 0 < 16 + x1_lo - 4 * R2) (hu_pos : 0 < 4 * R2 - x1_lo)
+    (hd_pos : 0 < 16 + x1_lo - 4 * R2) (_hu_pos : 0 < 4 * R2 - x1_lo)
     (hkey : 100 * (4 * R2 - x1_lo) ^ 2 < 407 * (16 + x1_lo - 4 * R2) ^ 2)
     {y1 y2 y3 y4 y5 y6 : ℝ}
     (hx1 : x1_lo ≤ y1 * y1)
-    (hx2l : 4 ≤ y2 * y2) (hx2h : y2 * y2 ≤ R2) (hx3l : 4 ≤ y3 * y3) (hx3h : y3 * y3 ≤ R2)
+    (_hx2l : 4 ≤ y2 * y2) (hx2h : y2 * y2 ≤ R2) (hx3l : 4 ≤ y3 * y3) (hx3h : y3 * y3 ≤ R2)
     (hx4 : 8 ≤ y4 * y4)
-    (hx5l : 4 ≤ y5 * y5) (hx5h : y5 * y5 ≤ R2) (hx6l : 4 ≤ y6 * y6) (hx6h : y6 * y6 ≤ R2)
-    (hups1 : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6))
+    (_hx5l : 4 ≤ y5 * y5) (hx5h : y5 * y5 ≤ R2) (_hx6l : 4 ≤ y6 * y6) (hx6h : y6 * y6 ≤ R2)
+    (_hups1 : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6))
     (hups2 : 0 < upsX (y1 * y1) (y3 * y3) (y5 * y5)) :
     4 * yOfX x1DeltaX y1 y2 y3 y4 y5 y6 < 3.07 * yOfX delta4SquaredX y1 y2 y3 y4 y5 y6 := by
   set x1 := y1 * y1; set x2 := y2 * y2; set x3 := y3 * y3
@@ -556,27 +565,38 @@ private theorem b3_kill_of_corner {x1_lo R2 : ℝ}
   have hba_le : (b - a) * (c - d) ≤ (a + b) * 1 := by
     have hcd_hi : c - d ≤ 1 := by linarith
     have hcd_lo : -1 ≤ c - d := by linarith
-    nlinarith
+    nlinarith only [ha0, hb0, hcd_hi, hcd_lo]
   have hd4_id : -deltaX4 x1 x2 x3 x4 x5 x6 - x1 * (16 + x1_lo - 4 * R2) =
       x1 * (2 * (x4 - 8) + (x1 - x1_lo) + (a + b + c + d)) - (b - a) * (c - d) := by
     dsimp only [a, b, c, d]; unfold deltaX4; ring
-  have hd4_lb : x1 * (16 + x1_lo - 4 * R2) ≤ -deltaX4 x1 x2 x3 x4 x5 x6 := by nlinarith [hd4_id, hba_le]
+  have hd4_lb : x1 * (16 + x1_lo - 4 * R2) ≤ -deltaX4 x1 x2 x3 x4 x5 x6 := by
+    nlinarith only [hd4_id, hba_le, hx1_lo, hx1, hx4, ha0, hb0, hc0, hd0]
   have hu1_id : upsX x1 x2 x6 = x1 * (4 * R2 - x1 - 2 * (a + b)) - (x2 - x6) ^ 2 := by
     dsimp only [a, b]; unfold upsX; ring
   have hu2_id : upsX x1 x3 x5 = x1 * (4 * R2 - x1 - 2 * (c + d)) - (x3 - x5) ^ 2 := by
     dsimp only [c, d]; unfold upsX; ring
-  have hu1_ub : upsX x1 x2 x6 ≤ x1 * (4 * R2 - x1_lo) := by nlinarith [hu1_id, sq_nonneg (x2 - x6)]
-  have hu2_ub : upsX x1 x3 x5 ≤ x1 * (4 * R2 - x1_lo) := by nlinarith [hu2_id, sq_nonneg (x3 - x5)]
+  have hu1_ub : upsX x1 x2 x6 ≤ x1 * (4 * R2 - x1_lo) := by
+    have hpos : 0 ≤ x1 * (x1 - x1_lo + 2 * (a + b)) := mul_nonneg hx1_pos.le (by linarith)
+    have hnn := sq_nonneg (x2 - x6)
+    nlinarith only [hu1_id, hpos, hnn]
+  have hu2_ub : upsX x1 x3 x5 ≤ x1 * (4 * R2 - x1_lo) := by
+    have hpos : 0 ≤ x1 * (x1 - x1_lo + 2 * (c + d)) := mul_nonneg hx1_pos.le (by linarith)
+    have hnn := sq_nonneg (x3 - x5)
+    nlinarith only [hu2_id, hpos, hnn]
   have hU_ub : upsX x1 x2 x6 * upsX x1 x3 x5 ≤ x1 ^ 2 * (4 * R2 - x1_lo) ^ 2 := by
-    have hmul := mul_le_mul hu1_ub hu2_ub hups2.le (by nlinarith); nlinarith
+    have hmul := mul_le_mul hu1_ub hu2_ub hups2.le (mul_nonneg hx1_pos.le (by linarith))
+    rwa [show x1 * (4 * R2 - x1_lo) * (x1 * (4 * R2 - x1_lo)) = x1 ^ 2 * (4 * R2 - x1_lo) ^ 2 by ring] at hmul
   have hd4_sq : x1 ^ 2 * (16 + x1_lo - 4 * R2) ^ 2 ≤ deltaX4 x1 x2 x3 x4 x5 x6 ^ 2 := by
     have hd_nn : 0 ≤ x1 * (16 + x1_lo - 4 * R2) := mul_nonneg hx1_pos.le hd_pos.le
-    have h1 : (x1 * (16 + x1_lo - 4 * R2)) ^ 2 ≤ (-deltaX4 x1 x2 x3 x4 x5 x6) ^ 2 := by nlinarith [hd4_lb, hd_nn]
-    nlinarith
+    have hmul := mul_le_mul hd4_lb hd4_lb hd_nn (le_trans hd_nn hd4_lb)
+    rwa [show x1 * (16 + x1_lo - 4 * R2) * (x1 * (16 + x1_lo - 4 * R2)) = x1 ^ 2 * (16 + x1_lo - 4 * R2) ^ 2 by ring,
+      show (-deltaX4 x1 x2 x3 x4 x5 x6) * (-deltaX4 x1 x2 x3 x4 x5 x6) = deltaX4 x1 x2 x3 x4 x5 x6 ^ 2 by ring] at hmul
   have hstrict : 100 * (upsX x1 x2 x6 * upsX x1 x3 x5) < 407 * deltaX4 x1 x2 x3 x4 x5 x6 ^ 2 := by
     have hsq_pos : 0 < x1 ^ 2 := sq_pos_of_pos hx1_pos
-    have hmid : 100 * (x1 ^ 2 * (4 * R2 - x1_lo) ^ 2) < 407 * (x1 ^ 2 * (16 + x1_lo - 4 * R2) ^ 2) := by nlinarith
-    nlinarith
+    have hmid : 100 * (x1 ^ 2 * (4 * R2 - x1_lo) ^ 2) < 407 * (x1 ^ 2 * (16 + x1_lo - 4 * R2) ^ 2) := by
+      have h1 := mul_lt_mul_of_pos_left hkey hsq_pos
+      linarith [h1]
+    linarith [hmid, hU_ub, hd4_sq]
   have hid := four_x1_delta_add_d4_sq x1 x2 x3 x4 x5 x6
   simp only [yOfX, x1DeltaX, delta4SquaredX]; linarith
 
@@ -592,8 +612,13 @@ private theorem b3_kill_m1 {y1 y2 y3 y4 y5 y6 : ℝ}
     rwa [Real.mul_self_sqrt (by norm_num)] at hsq
   exact b3_kill_of_corner (x1_lo := 2.4635 * 2.4635) (R2 := 2.047 * 2.047)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith)
-    hx4 (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) hups1 hups2
+    (le_mul_self_of_le (by norm_num) hy1)
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy2l)) (mul_self_le_of_le (by linarith) hy2h)
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy3l)) (mul_self_le_of_le (by linarith) hy3h)
+    hx4
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy5l)) (mul_self_le_of_le (by linarith) hy5h)
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy6l)) (mul_self_le_of_le (by linarith) hy6h)
+    hups1 hups2
 
 private theorem b3_kill_m0 {y1 y2 y3 y4 y5 y6 : ℝ}
     (hy1 : (2.52 : ℝ) ≤ y1) (hy2l : (2 : ℝ) ≤ y2) (hy2h : y2 ≤ 2.064)
@@ -607,8 +632,13 @@ private theorem b3_kill_m0 {y1 y2 y3 y4 y5 y6 : ℝ}
     rwa [Real.mul_self_sqrt (by norm_num)] at hsq
   exact b3_kill_of_corner (x1_lo := 2.52 * 2.52) (R2 := 2.064 * 2.064)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith)
-    hx4 (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) hups1 hups2
+    (le_mul_self_of_le (by norm_num) hy1)
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy2l)) (mul_self_le_of_le (by linarith) hy2h)
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy3l)) (mul_self_le_of_le (by linarith) hy3h)
+    hx4
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy5l)) (mul_self_le_of_le (by linarith) hy5h)
+    (le_trans (by norm_num) (le_mul_self_of_le (by norm_num) hy6l)) (mul_self_le_of_le (by linarith) hy6h)
+    hups1 hups2
 
 private theorem bank_proj_slab (y1 y2 y6 : ℝ)
     (h1 : 2 * hminus ≤ y1) (h1' : y1 ≤ 2 * hplus)
@@ -661,7 +691,9 @@ theorem nliRestIXPOTPA : bank_IXPOTPA := by
         hdom2.1 hdom2.2.1 hdom2.2.2.1 hdom2.2.2.2.1 hdom2.2.2.2.2]
   rw [hsplit]
   by_cases hcut : y1 ≤ 2.52
-  · have hm : h0cut y1 = 1 := by unfold h0cut h0; rw [if_pos (by linarith)]
+  · have hm : h0cut y1 = 1 := by
+      unfold h0cut; rw [show h0 = (63 / 50 : ℝ) by unfold h0; norm_num]
+      simp only [show y1 ≤ 2 * (63 / 50 : ℝ) by linarith, ↓reduceIte]
     rw [hm]
     by_cases h1in : y2 ≤ 2.047 ∧ y6 ≤ 2.047
     · by_cases h2in : y3 ≤ 2.047 ∧ y5 ≤ 2.047
@@ -687,7 +719,9 @@ theorem nliRestIXPOTPA : bank_IXPOTPA := by
         have hg2 := (g3_m1_z1 hs135.1 hcut hs135.2.2.1 hs135.2.2.2.1 hs135.2.2.2.2.1 hs135.2.2.2.2.2 h2out).resolve_left he6q
         linarith
   · have hy1_ge : (2.52 : ℝ) ≤ y1 := le_of_not_ge hcut
-    have hm : h0cut y1 = 0 := by unfold h0cut h0; rw [if_neg (by linarith)]
+    have hm : h0cut y1 = 0 := by
+      unfold h0cut; rw [show h0 = (63 / 50 : ℝ) by unfold h0; norm_num]
+      simp only [show ¬(y1 ≤ 2 * (63 / 50 : ℝ)) by linarith, ↓reduceIte]
     rw [hm]
     by_cases h1in : y2 ≤ 2.064 ∧ y6 ≤ 2.064
     · by_cases h2in : y3 ≤ 2.064 ∧ y5 ≤ 2.064

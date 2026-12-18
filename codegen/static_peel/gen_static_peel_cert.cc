@@ -26,6 +26,13 @@ using namespace std;
 
 static const int TGT = 15410;
 
+// ---- Mode flags (auto-selected from --family unless overridden on CLI) ----
+static bool g_use_s7a = false;     // Strong-prune CheckerS7A (A1a+A1b+A1d+A1e+tag0) for Quad/Hex/Pent
+static bool g_use_pair_eff = true; // A1e disjoint pair witness (veff, veff2-1) inside CheckerS7A
+static string g_bmode = "baseline";// Dart selection: baseline (Tri), hmin_deg_1ply (Quad), hsum_deg_1ply (Hex/Pent)
+static int g_work_cap_override = 0;// Optional work_cap override for tuning (0 = family default)
+static int g_kill_div = 6;         // Weight divisor for O(1)-killed specs in S7A mark_cuts
+
 // ---- Tiny BigUint for arbitrary-precision Lean Nat literals ----
 struct BigUint {
     vector<uint32_t> d; // base 10^9, little-endian
@@ -193,6 +200,30 @@ static VStats compute_stats(const PeelState& P, int maxFace) {
         st.minW[v] = min_vertex_weight(effMaxF, st.t[v], st.q[v], st.r5[v], st.r6[v], st.hOcc[v]);
     }
     return st;
+}
+
+static bool fast_prunable_s7a(const PeelState& P, int maxFace) {
+    VStats st = compute_stats(P, maxFace);
+    if (st.fsq >= TGT) return true;
+    if (P.holes.empty() && (P.nv < 13 || P.nv > 15)) return true;
+    for (int v = 0; v < P.nv; ++v)
+        if (st.fsq + st.minW[v] >= TGT + st.placedFS[v]) return true;
+    uint32_t fmask[16] = {0}, hmask[16] = {0};
+    for (size_t fi = 0; fi < P.finals.size(); ++fi)
+        for (int v : P.finals[fi]) fmask[v] |= (1u << fi);
+    for (size_t hi = 0; hi < P.holes.size(); ++hi)
+        for (int v : P.holes[hi]) hmask[v] |= (1u << hi);
+    for (int u = 0; u < P.nv; ++u) {
+        if (st.minW[u] <= st.placedFS[u]) continue;
+        for (int v = u + 1; v < P.nv; ++v) {
+            if (st.minW[v] <= st.placedFS[v]) continue;
+            if ((fmask[u] & fmask[v]) == 0 && (hmask[u] & hmask[v]) == 0) {
+                if (st.fsq + st.minW[u] + st.minW[v] >= TGT + st.placedFS[u] + st.placedFS[v])
+                    return true;
+            }
+        }
+    }
+    return false;
 }
 
 struct DualEntry {
@@ -464,7 +495,7 @@ static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) 
                 vector<pair<uint64_t, uint64_t>> flds;
                 flds.push_back({4, 8});
                 flds.push_back({(uint64_t)D, 64});
-                if (maxFace >= 5) {
+                if (maxFace >= 5 || g_use_s7a) {
                     for (const auto& de : duals)
                         flds.push_back({(uint64_t)de.v + 16ULL * (uint64_t)de.kind + 64ULL * de.y, 16384ULL});
                 } else {
@@ -476,7 +507,7 @@ static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) 
                 vector<pair<uint64_t, uint64_t>> flds;
                 flds.push_back({5, 8});
                 flds.push_back({(uint64_t)D, 4294967296ULL});
-                if (maxFace >= 5) {
+                if (maxFace >= 5 || g_use_s7a) {
                     for (const auto& de : duals)
                         flds.push_back({(uint64_t)de.v + 16ULL * (uint64_t)de.kind + 64ULL * de.y, 274877906944ULL});
                 } else {
@@ -595,64 +626,266 @@ static PeelState apply_peel_spec(const PeelState& P, int holeIdx, int rot, const
     return ch;
 }
 
+struct WitnessS7A {
+    int vcl = 16;   // 0..15 active closed witness outside C; 16 = unused
+    int veff = 16;  // 0..15 active non-C witness; 16 = unused
+    int veff2 = 0;  // 0 = unused; u2+1 = active disjoint partner for veff (A1e)
+};
+
+static WitnessS7A pick_witnesses_s7a(int maxFace, const PeelState& P, int holeIdx, int rot) {
+    vector<int> C = rotate_vec(P.holes[holeIdx], rot);
+    bool inC[16] = {false};
+    for (int v : C) if (v < 16) inC[v] = true;
+    VStats pst = compute_stats(P, maxFace);
+    int effMaxF = eff_split_max_face_s7(maxFace, pst.fsq);
+
+    // 1. Best closed witness vcl (hOcc == 0, not in C, max s7V - placedFS > 0)
+    int best_vcl = 16, best_vcl_exc = 0;
+    for (int v = 0; v < P.nv; ++v) {
+        if (inC[v] || pst.hOcc[v] != 0) continue;
+        int ex = s7V(pst.t[v], pst.q[v], pst.r5[v], pst.r6[v]) - pst.placedFS[v];
+        if (ex > best_vcl_exc) { best_vcl_exc = ex; best_vcl = v; }
+    }
+    int vcl_killed_k = 99;
+    if (best_vcl < 16) {
+        for (int k = 4; k <= effMaxF; ++k) {
+            if (pst.fsq + faceW(k) + best_vcl_exc >= TGT) { vcl_killed_k = k; break; }
+        }
+    }
+
+    // 2. Best single non-C witness veff (prefer killing smallest k >= 4)
+    int best_veff = 16, best_k_killed = 99, best_veff_exc = 0;
+    for (int v = 0; v < P.nv; ++v) {
+        if (inC[v] || v == best_vcl) continue;
+        int killed_k = 99;
+        for (int k = 4; k <= effMaxF; ++k) {
+            int fsqk = pst.fsq + faceW(k);
+            int effk = eff_split_max_face_s7(maxFace, fsqk);
+            int mw = min_vertex_weight(effk, pst.t[v], pst.q[v], pst.r5[v], pst.r6[v], pst.hOcc[v]);
+            if (fsqk + mw >= TGT + pst.placedFS[v]) { killed_k = k; break; }
+        }
+        if (killed_k < 99) {
+            int ex = pst.minW[v] - pst.placedFS[v];
+            if (killed_k < best_k_killed || (killed_k == best_k_killed && ex > best_veff_exc)) {
+                best_k_killed = killed_k; best_veff_exc = ex; best_veff = v;
+            }
+        }
+    }
+
+    // 3. Optional A1e: disjoint pair (u1, u2) outside C, ONLY if it kills a strictly smaller k than vcl & best_veff!
+    int single_best_k = min(vcl_killed_k, best_k_killed);
+    int best_pair_k = single_best_k;
+    int pair_u1 = -1, pair_u2 = -1;
+    if (g_use_pair_eff && effMaxF >= 4 && single_best_k > 4) {
+        uint32_t fmask[16] = {0}, hmask[16] = {0};
+        for (size_t fi = 0; fi < P.finals.size(); ++fi)
+            for (int v : P.finals[fi]) fmask[v] |= (1u << fi);
+        for (size_t hi = 0; hi < P.holes.size(); ++hi) {
+            if ((int)hi == holeIdx) continue;
+            for (int v : P.holes[hi]) hmask[v] |= (1u << hi);
+        }
+        for (int k = 4; k < best_pair_k && k <= effMaxF; ++k) {
+            int fsqk = pst.fsq + faceW(k);
+            int effk = eff_split_max_face_s7(maxFace, fsqk);
+            int mwk[16];
+            for (int v = 0; v < P.nv; ++v) {
+                mwk[v] = inC[v] ? 0 : min_vertex_weight(effk, pst.t[v], pst.q[v], pst.r5[v], pst.r6[v], pst.hOcc[v]);
+            }
+            bool found = false;
+            for (int u = 0; u < P.nv && !found; ++u) {
+                if (inC[u] || mwk[u] <= pst.placedFS[u]) continue;
+                for (int v = u + 1; v < P.nv; ++v) {
+                    if (inC[v] || mwk[v] <= pst.placedFS[v]) continue;
+                    if ((fmask[u] & fmask[v]) || (hmask[u] & hmask[v])) continue;
+                    if (fsqk + mwk[u] + mwk[v] >= TGT + pst.placedFS[u] + pst.placedFS[v]) {
+                        best_pair_k = k; pair_u1 = u; pair_u2 = v; found = true; break;
+                    }
+                }
+            }
+            if (found) break;
+        }
+    }
+    if (pair_u1 >= 0) {
+        return {best_vcl, pair_u1, pair_u2 + 1};
+    }
+    // If vcl already kills everything best_veff kills, skip veff (16) to save work in Lean!
+    if (vcl_killed_k <= best_k_killed) best_veff = 16;
+    return {best_vcl, best_veff, 0};
+}
+
 static vector<PeelState> static_peel_succs_prepruned(int maxFace, const PeelState& P, int holeIdx, int rot,
-                                                     int& raw_spec_count) {
+                                                     int& raw_spec_count, const WitnessS7A* wit_override = nullptr) {
     vector<int> C = rotate_vec(P.holes[holeIdx], rot);
     int m = (int)C.size();
     int c0 = (m > 0) ? C[0] : 0;
     int c1 = (m > 1) ? C[1] : 0;
 
-    // Exact match to `twoVScanFinals c0 c1 P.finals`
-    int fsqP = 0;
-    int t0 = 0, q0 = 0, r50 = 0, r60 = 0;
-    int t1 = 0, q1 = 0, r51 = 0, r61 = 0;
-    for (const auto& f : P.finals) {
-        int k = (int)f.size();
-        fsqP += faceW(k);
-        bool b0 = (find(f.begin(), f.end(), c0) != f.end());
-        bool b1 = (find(f.begin(), f.end(), c1) != f.end());
-        if (k == 3) { if (b0) t0++; if (b1) t1++; }
-        else if (k == 4) { if (b0) q0++; if (b1) q1++; }
-        else if (k == 5) { if (b0) r50++; if (b1) r51++; }
-        else if (k == 6) { if (b0) r60++; if (b1) r61++; }
+    if (!g_use_s7a) {
+        // Legacy exact match to `Checker.lean` / `CheckerS7.lean` (keeps Tri 100% bit-exact!)
+        int fsqP = 0;
+        int t0 = 0, q0 = 0, r50 = 0, r60 = 0;
+        int t1 = 0, q1 = 0, r51 = 0, r61 = 0;
+        for (const auto& f : P.finals) {
+            int k = (int)f.size();
+            fsqP += faceW(k);
+            bool b0 = (find(f.begin(), f.end(), c0) != f.end());
+            bool b1 = (find(f.begin(), f.end(), c1) != f.end());
+            if (k == 3) { if (b0) t0++; if (b1) t1++; }
+            else if (k == 4) { if (b0) q0++; if (b1) q1++; }
+            else if (k == 5) { if (b0) r50++; if (b1) r51++; }
+            else if (k == 6) { if (b0) r60++; if (b1) r61++; }
+        }
+        int effMaxF = eff_split_max_face_s7(maxFace, fsqP);
+
+        bool c0Ok = (c0 < P.nv);
+        bool c1Ok = (c1 < P.nv);
+        int hRest0 = 0, hRest1 = 0;
+        for (int hi = 0; hi < (int)P.holes.size(); ++hi) {
+            if (hi == holeIdx) continue;
+            const auto& h = P.holes[hi];
+            if (find(h.begin(), h.end(), c0) != h.end()) hRest0++;
+            if (find(h.begin(), h.end(), c1) != h.end()) hRest1++;
+        }
+
+        bool k_kill[7][2][2] = {{{false}}};
+        int kCap = min(effMaxF, (maxFace >= 5) ? 6 : 4);
+        for (int k = 3; k <= kCap; ++k) {
+            int fsqk = fsqP + faceW(k);
+            int nt0 = t0 + (k == 3), nq0 = q0 + (k == 4), nr50 = r50 + (k == 5), nr60 = r60 + (k == 6);
+            int nt1 = t1 + (k == 3), nq1 = q1 + (k == 4), nr51 = r51 + (k == 5), nr61 = r61 + (k == 6);
+            k_kill[k][0][0] = c0Ok && check_prune_known(maxFace, fsqk, nt0, nq0, nr50, nr60, hRest0);
+            k_kill[k][0][1] = c0Ok && check_prune_known(maxFace, fsqk, nt0, nq0, nr50, nr60, hRest0 + 1);
+            k_kill[k][1][0] = c1Ok && check_prune_known(maxFace, fsqk, nt1, nq1, nr51, nr61, hRest1);
+            k_kill[k][1][1] = c1Ok && check_prune_known(maxFace, fsqk, nt1, nq1, nr51, nr61, hRest1 + 1);
+        }
+
+        auto killAll = [&](int k) {
+            return (k_kill[k][0][0] && k_kill[k][0][1]) || (k_kill[k][1][0] && k_kill[k][1][1]);
+        };
+        int effClamped = effMaxF;
+        if (maxFace >= 5) {
+            if (effClamped == 6 && killAll(6)) effClamped = 5;
+            if (effClamped == 5 && killAll(5)) effClamped = 4;
+            if (effClamped == 4 && killAll(4)) effClamped = 3;
+        } else {
+            if (effClamped == 4 && killAll(4)) effClamped = 3;
+        }
+        if (effClamped == 3 && killAll(3)) {
+            raw_spec_count = 0;
+            return {};
+        }
+
+        vector<pair<int, int>> tmp;
+        vector<PeelSpec> specs;
+        gen_specs_aux(effClamped, 15, P, C, m, effClamped, 1, 2, 0, tmp, specs);
+        raw_spec_count = (int)specs.size();
+
+        vector<PeelState> res;
+        res.reserve(specs.size());
+        for (const auto& sp : specs) {
+            int lastCi = 1, extraLen = 0;
+            for (auto [ci, p] : sp.contacts) {
+                lastCi = ci;
+                extraLen += p + 1;
+            }
+            int k = 2 + extraLen + sp.pClose;
+            bool c0Open = !(sp.pClose == 0 && m == lastCi + 1);
+            bool c1Open = true;
+            if (!sp.contacts.empty()) {
+                if (sp.contacts[0].first == 2 && sp.contacts[0].second == 0) c1Open = false;
+            } else {
+                c1Open = !(sp.pClose == 0 && m == 2);
+            }
+            bool killed = false;
+            if (k >= 3 && k <= kCap) {
+                killed = k_kill[k][0][c0Open ? 1 : 0] || k_kill[k][1][c1Open ? 1 : 0];
+            }
+            if (killed) continue;
+            PeelState child = apply_peel_spec(P, holeIdx, rot, sp);
+            if (child.holes.empty() && (child.nv < 13 || child.nv > 15)) continue;
+            res.push_back(std::move(child));
+        }
+        return res;
     }
+
+    // ---- CheckerS7A exact 1-to-1 mirror (`runSplitS7A` in CheckerS7ASpec.lean) ----
+    VStats pst = compute_stats(P, maxFace);
+    int fsqP = pst.fsq;
     int effMaxF = eff_split_max_face_s7(maxFace, fsqP);
 
-    bool c0Ok = (c0 < P.nv);
-    bool c1Ok = (c1 < P.nv);
-    int hRest0 = 0, hRest1 = 0;
+    bool inC[16] = {false};
+    for (int v : C) if (v < 16) inC[v] = true;
+
+    int hRest[16] = {0};
+    uint32_t fmask[16] = {0}, hmask[16] = {0};
+    for (size_t fi = 0; fi < P.finals.size(); ++fi)
+        for (int v : P.finals[fi]) fmask[v] |= (1u << fi);
     for (int hi = 0; hi < (int)P.holes.size(); ++hi) {
         if (hi == holeIdx) continue;
-        const auto& h = P.holes[hi];
-        if (find(h.begin(), h.end(), c0) != h.end()) hRest0++;
-        if (find(h.begin(), h.end(), c1) != h.end()) hRest1++;
+        for (int v : P.holes[hi]) {
+            if (v < 16) { hRest[v]++; hmask[v] |= (1u << hi); }
+        }
     }
 
-    // Precompute kill booleans guarded by effMaxF (exact match to v3.1 Lean)
-    bool k_kill[7][2][2] = {{{false}}};
-    int kCap = min(effMaxF, (maxFace >= 5) ? 6 : 4);
-    for (int k = 3; k <= kCap; ++k) {
+    WitnessS7A wit = wit_override ? *wit_override : pick_witnesses_s7a(maxFace, P, holeIdx, rot);
+    bool vclOk = (wit.vcl < P.nv) && !inC[wit.vcl] && (hRest[wit.vcl] == 0);
+    int vclExc = vclOk ? max(0, s7V(pst.t[wit.vcl], pst.q[wit.vcl], pst.r5[wit.vcl], pst.r6[wit.vcl]) - pst.placedFS[wit.vcl]) : 0;
+    bool veffOk = (wit.veff < P.nv) && !inC[wit.veff];
+    int u2 = (wit.veff2 > 0) ? (wit.veff2 - 1) : 16;
+    bool pairOk = (wit.veff2 > 0) && veffOk && (u2 < P.nv) && (wit.veff != u2) && !inC[u2]
+                  && ((fmask[wit.veff] & fmask[u2]) == 0) && ((hmask[wit.veff] & hmask[u2]) == 0);
+
+    auto outKill = [&](int k) -> bool {
         int fsqk = fsqP + faceW(k);
-        int nt0 = t0 + (k == 3), nq0 = q0 + (k == 4), nr50 = r50 + (k == 5), nr60 = r60 + (k == 6);
-        int nt1 = t1 + (k == 3), nq1 = q1 + (k == 4), nr51 = r51 + (k == 5), nr61 = r61 + (k == 6);
-        k_kill[k][0][0] = c0Ok && check_prune_known(maxFace, fsqk, nt0, nq0, nr50, nr60, hRest0);
-        k_kill[k][0][1] = c0Ok && check_prune_known(maxFace, fsqk, nt0, nq0, nr50, nr60, hRest0 + 1);
-        k_kill[k][1][0] = c1Ok && check_prune_known(maxFace, fsqk, nt1, nq1, nr51, nr61, hRest1);
-        k_kill[k][1][1] = c1Ok && check_prune_known(maxFace, fsqk, nt1, nq1, nr51, nr61, hRest1 + 1);
+        int effk = eff_split_max_face_s7(maxFace, fsqk);
+        int w1 = veffOk ? min_vertex_weight(effk, pst.t[wit.veff], pst.q[wit.veff], pst.r5[wit.veff], pst.r6[wit.veff], hRest[wit.veff]) : 0;
+        if (vclOk && fsqk + vclExc >= TGT) return true;
+        if (veffOk && fsqk + w1 >= TGT + pst.placedFS[wit.veff]) return true;
+        if (pairOk) {
+            int w2 = min_vertex_weight(effk, pst.t[u2], pst.q[u2], pst.r5[u2], pst.r6[u2], hRest[u2]);
+            if (fsqk + w1 + w2 >= TGT + pst.placedFS[wit.veff] + pst.placedFS[u2]) return true;
+        }
+        return false;
+    };
+
+    bool c0Ok = (c0 < P.nv), c1Ok = (c1 < P.nv);
+    int hRest0 = (c0 < 16) ? hRest[c0] : 0;
+    int hRest1 = (c1 < 16) ? hRest[c1] : 0;
+    int b0 = (vclOk && c0 < 16 && (fmask[c0] & fmask[wit.vcl]) == 0) ? vclExc : 0;
+    int b1 = (vclOk && c1 < 16 && (fmask[c1] & fmask[wit.vcl]) == 0) ? vclExc : 0;
+
+    bool k_kill[7][2][2] = {{{false}}};
+    bool outK[7] = {false};
+    int kCap = min(effMaxF, 6);
+    for (int k = 3; k <= kCap; ++k) {
+        if (k >= 4 && outKill(k)) {
+            outK[k] = true;
+            k_kill[k][0][0] = k_kill[k][0][1] = k_kill[k][1][0] = k_kill[k][1][1] = true;
+            continue;
+        }
+        int fsqk = fsqP + faceW(k);
+        int effk = eff_split_max_face_s7(maxFace, fsqk);
+        int nt0 = pst.t[c0] + (k == 3), nq0 = pst.q[c0] + (k == 4), nr50 = pst.r5[c0] + (k == 5), nr60 = pst.r6[c0] + (k == 6);
+        int nt1 = pst.t[c1] + (k == 3), nq1 = pst.q[c1] + (k == 4), nr51 = pst.r5[c1] + (k == 5), nr61 = pst.r6[c1] + (k == 6);
+        auto chk = [&](int boost, int nt, int nq, int nr5, int nr6, int ho) {
+            int mw = min_vertex_weight(effk, nt, nq, nr5, nr6, ho);
+            int pl = 2058 * nq + 4819 * nr5 + 7120 * nr6;
+            return fsqk + boost + mw >= TGT + pl;
+        };
+        k_kill[k][0][0] = c0Ok && chk(b0, nt0, nq0, nr50, nr60, hRest0);
+        k_kill[k][0][1] = c0Ok && chk(b0, nt0, nq0, nr50, nr60, hRest0 + 1);
+        k_kill[k][1][0] = c1Ok && chk(b1, nt1, nq1, nr51, nr61, hRest1);
+        k_kill[k][1][1] = c1Ok && chk(b1, nt1, nq1, nr51, nr61, hRest1 + 1);
     }
 
     auto killAll = [&](int k) {
-        return (k_kill[k][0][0] && k_kill[k][0][1]) || (k_kill[k][1][0] && k_kill[k][1][1]);
+        return outK[k] || (k_kill[k][0][0] && k_kill[k][0][1]) || (k_kill[k][1][0] && k_kill[k][1][1]);
     };
     int effClamped = effMaxF;
-    if (maxFace >= 5) {
-        if (effClamped == 6 && killAll(6)) effClamped = 5;
-        if (effClamped == 5 && killAll(5)) effClamped = 4;
-        if (effClamped == 4 && killAll(4)) effClamped = 3;
-    } else {
-        if (effClamped == 4 && killAll(4)) effClamped = 3;
-    }
-    if (effClamped == 3 && killAll(3)) {
+    if (effClamped == 6 && killAll(6)) effClamped = 5;
+    if (effClamped == 5 && killAll(5)) effClamped = 4;
+    if (effClamped == 4 && killAll(4)) effClamped = 3;
+    if (effClamped == 3 && ((k_kill[3][0][0] && k_kill[3][0][1]) || (k_kill[3][1][0] && k_kill[3][1][1]))) {
         raw_spec_count = 0;
         return {};
     }
@@ -683,6 +916,32 @@ static vector<PeelState> static_peel_succs_prepruned(int maxFace, const PeelStat
             killed = k_kill[k][0][c0Open ? 1 : 0] || k_kill[k][1][c1Open ? 1 : 0];
         }
         if (killed) continue;
+        // A1a: intermediate contact pre-prune (with A1d vcl boost if disjoint!)
+        if (!sp.contacts.empty()) {
+            int fsqk = fsqP + faceW(k);
+            int effk = eff_split_max_face_s7(maxFace, fsqk);
+            int prevCi = 1;
+            int ncs = (int)sp.contacts.size();
+            for (int j = 0; j < ncs; ++j) {
+                int ci = sp.contacts[j].first;
+                int p = sp.contacts[j].second;
+                int nextCi = (j + 1 < ncs) ? sp.contacts[j + 1].first : m;
+                int nextP = (j + 1 < ncs) ? sp.contacts[j + 1].second : sp.pClose;
+                bool leftOpen = !(p == 0 && ci == prevCi + 1);
+                bool rightOpen = !(nextP == 0 && nextCi == ci + 1);
+                int v = C[ci];
+                if (v < P.nv) {
+                    int newH = hRest[v] + (leftOpen ? 1 : 0) + (rightOpen ? 1 : 0);
+                    int nt = pst.t[v] + (k == 3), nq = pst.q[v] + (k == 4), nr5 = pst.r5[v] + (k == 5), nr6 = pst.r6[v] + (k == 6);
+                    int mw = min_vertex_weight(effk, nt, nq, nr5, nr6, newH);
+                    int pl = 2058 * nq + 4819 * nr5 + 7120 * nr6;
+                    int boost = (vclOk && (fmask[v] & fmask[wit.vcl]) == 0) ? vclExc : 0;
+                    if (fsqk + boost + mw >= TGT + pl) { killed = true; break; }
+                }
+                prevCi = ci;
+            }
+            if (killed) continue;
+        }
         PeelState child = apply_peel_spec(P, holeIdx, rot, sp);
         if (child.holes.empty() && (child.nv < 13 || child.nv > 15)) continue;
         res.push_back(std::move(child));
@@ -906,40 +1165,108 @@ static pair<int, int> choose_hole_rot(const PeelState& P, int maxFace = 4) {
         int k = (int)f.size();
         for (int v : f) { deg[v]++; if (k >= 5) exc[v]++; }
     }
-    if (maxFace >= 5) {
-        int best_hi = 0, best_rot = 0, best_score = 1e9;
+    if (g_bmode == "baseline") {
+        if (maxFace >= 5) {
+            int best_hi = 0, best_rot = 0, best_score = 1e9;
+            for (int hi = 0; hi < (int)P.holes.size(); ++hi) {
+                const auto& h = P.holes[hi];
+                int hm = (int)h.size();
+                for (int pos = 0; pos < hm; ++pos) {
+                    int v0 = h[pos], v1 = h[(pos + 1) % hm];
+                    int dmax = max(deg[v0], deg[v1]);
+                    int dsum = deg[v0] + deg[v1];
+                    int hsum = P.height[v0] + P.height[v1];
+                    int sc = (maxFace == 6)
+                        ? (hm * 10000 - dmax * 1000 - (exc[v0] + exc[v1]) * 400 - dsum * 50 + hsum * 10)
+                        : (hm * 10000 - (exc[v0] + exc[v1]) * 1000 - dmax * 200 - dsum * 30 + hsum * 10);
+                    if (sc < best_score) { best_score = sc; best_hi = hi; best_rot = pos; }
+                }
+            }
+            return {best_hi, best_rot};
+        }
+        int best_hi = 0, best_rot = 0;
+        int best_h = 999, best_deg = -1, best_hlen = 999;
         for (int hi = 0; hi < (int)P.holes.size(); ++hi) {
             const auto& h = P.holes[hi];
             int hm = (int)h.size();
             for (int pos = 0; pos < hm; ++pos) {
-                int v0 = h[pos], v1 = h[(pos + 1) % hm];
-                int dmax = max(deg[v0], deg[v1]);
-                int dsum = deg[v0] + deg[v1];
-                int hsum = P.height[v0] + P.height[v1];
-                int sc = (maxFace == 6)
-                    ? (hm * 10000 - dmax * 1000 - (exc[v0] + exc[v1]) * 400 - dsum * 50 + hsum * 10)
-                    : (hm * 10000 - (exc[v0] + exc[v1]) * 1000 - dmax * 200 - dsum * 30 + hsum * 10);
-                if (sc < best_score) { best_score = sc; best_hi = hi; best_rot = pos; }
+                int v = h[pos];
+                int hv = P.height[v];
+                int dv = deg[v];
+                if (hv < best_h || (hv == best_h && (dv > best_deg || (dv == best_deg && hm < best_hlen)))) {
+                    best_h = hv; best_deg = dv; best_hlen = hm;
+                    best_hi = hi; best_rot = pos;
+                }
             }
         }
         return {best_hi, best_rot};
     }
-    int best_hi = 0, best_rot = 0;
-    int best_h = 999, best_deg = -1, best_hlen = 999;
+
+    // Axis B lookahead dart selector (`hmin_deg_1ply` on Quad, `hsum_deg_1ply` on Hex/Pent)
+    struct DE { int hi, pos, hm, surv, raw, hmin, hsum, dmax; vector<PeelState> ch; };
+    vector<DE> ev;
+    int best_zero = -1, best_zero_raw = 1e9;
+    int best_unit = -1;
+    tuple<int, int, int, int> best_unit_k = {1e9, 1e9, 1e9, 1e9};
+
     for (int hi = 0; hi < (int)P.holes.size(); ++hi) {
         const auto& h = P.holes[hi];
         int hm = (int)h.size();
         for (int pos = 0; pos < hm; ++pos) {
-            int v = h[pos];
-            int hv = P.height[v];
-            int dv = deg[v];
-            if (hv < best_h || (hv == best_h && (dv > best_deg || (dv == best_deg && hm < best_hlen)))) {
-                best_h = hv; best_deg = dv; best_hlen = hm;
-                best_hi = hi; best_rot = pos;
+            int raw_specs = 0;
+            vector<PeelState> ch = static_peel_succs_prepruned(maxFace, P, hi, pos, raw_specs);
+            int surv = (int)ch.size();
+            int v0 = h[pos], v1 = h[(pos + 1) % hm];
+            int h0 = P.height[v0], h1 = P.height[v1];
+            int hmin = min(h0, h1), hsum = h0 + h1;
+            int dmax = max(deg[v0], deg[v1]);
+            if (surv == 0 && raw_specs < best_zero_raw) {
+                best_zero_raw = raw_specs; best_zero = (int)ev.size();
             }
+            if (surv == 1) {
+                auto uk = make_tuple(hsum, hm, raw_specs, -dmax);
+                if (uk < best_unit_k) { best_unit_k = uk; best_unit = (int)ev.size(); }
+            }
+            ev.push_back({hi, pos, hm, surv, raw_specs, hmin, hsum, dmax, std::move(ch)});
         }
     }
-    return {best_hi, best_rot};
+    if (best_zero >= 0) return {ev[best_zero].hi, ev[best_zero].pos};
+
+    // 1-ply dead-end check (surv <= 3, all open children immediately fast-prunable!)
+    if (g_bmode.find("1ply") != string::npos) {
+        int best_d = -1;
+        pair<int, int> best_dk = {1e9, 1e9};
+        for (int i = 0; i < (int)ev.size(); ++i) {
+            if (ev[i].surv > 3) continue;
+            bool ok = true;
+            for (const auto& c : ev[i].ch)
+                if (!fast_prunable_s7a(c, maxFace) && !c.holes.empty()) { ok = false; break; }
+            if (ok) {
+                pair<int, int> dk = {ev[i].surv, ev[i].raw};
+                if (dk < best_dk) { best_dk = dk; best_d = i; }
+            }
+        }
+        if (best_d >= 0) return {ev[best_d].hi, ev[best_d].pos};
+    }
+
+    if (best_unit >= 0) return {ev[best_unit].hi, ev[best_unit].pos};
+
+    int best = 0;
+    if (g_bmode == "hmin_deg_1ply") {
+        for (int i = 1; i < (int)ev.size(); ++i) {
+            auto ka = make_tuple(ev[i].hmin, -ev[i].dmax, ev[i].surv, ev[i].hm, ev[i].raw);
+            auto kb = make_tuple(ev[best].hmin, -ev[best].dmax, ev[best].surv, ev[best].hm, ev[best].raw);
+            if (ka < kb) best = i;
+        }
+    } else {
+        // Default Axis B: hsum_deg_1ply
+        for (int i = 1; i < (int)ev.size(); ++i) {
+            auto ka = make_tuple(ev[i].hsum, -ev[i].dmax, ev[i].surv, ev[i].hm, ev[i].raw);
+            auto kb = make_tuple(ev[best].hsum, -ev[best].dmax, ev[best].surv, ev[best].hm, ev[best].raw);
+            if (ka < kb) best = i;
+        }
+    }
+    return {ev[best].hi, ev[best].pos};
 }
 
 // ---- Emit Lean PeelState literal ----
@@ -1048,7 +1375,7 @@ struct Pass1Graph {
         int raw_specs = 0;
         vector<PeelState> ch = static_peel_succs_prepruned(maxFace, P, hi, rot, raw_specs);
         int killed_specs = max(0, raw_specs - (int)ch.size());
-        nodes[id].self_work = 2 + killed_specs;
+        nodes[id].self_work = g_use_s7a ? (2 + killed_specs / g_kill_div) : (2 + killed_specs);
         long long w = 1;
         vector<int> cids;
         cids.reserve(ch.size());
@@ -1069,7 +1396,10 @@ struct Pass1Graph {
     // Repeat until 0 cross-theorem un-cut targets remain -> guarantees Pass 2 == Pass 1 EXACTLY!
     void mark_cuts(int max_thm_words, int /*min_hub_words*/, vector<int>& cut_postorder) {
         int N = (int)nodes.size();
-        int work_cap = (maxFace == 6) ? min(max_thm_words, 320) : min(max_thm_words, 450);
+        int work_cap = (g_work_cap_override > 0)
+            ? g_work_cap_override
+            : (g_use_s7a ? max(max_thm_words, 900)
+                         : ((maxFace == 6) ? min(max_thm_words, 320) : min(max_thm_words, 450)));
         for (int iter = 0; iter < 16; ++iter) {
             vector<long long> rem(N, 1);
             auto cut_size = [&](auto& self, int u) -> void {
@@ -1136,6 +1466,8 @@ struct SubThm {
 struct SubDagEmitter {
     int maxFace;
     const unordered_map<string, ArchEntry>* archMap;
+    const unordered_map<string, pair<int, int>>* p1_choices = nullptr;
+    const unordered_set<string>* p1_needs_commit = nullptr;
     struct GlobalEntry {
         int thm_id;
         PeelState state;
@@ -1152,9 +1484,10 @@ struct SubDagEmitter {
         // First collect words with placeholder slots: global refs use negative slots `-(thm_id + 1)`,
         // local commits use non-negative slots `0, 1, ...`! Then remap to `[0..S-1]` (seeds) and `[S..]` (local)!
         struct PendingWord {
-            int kind; // 0 = raw string, 1 = tag1 split+commit(hi, rot, local_slot), 2 = tag6 merge(mir, raw_slot, perm, fmH, fmF)
+            int kind; // 0 = raw string, 1 = split (tag 0/1), 2 = tag6 merge(mir, raw_slot, perm, fmH, fmF)
             string raw;
-            int hi = 0, rot = 0, slot = 0;
+            int hi = 0, rot = 0, slot = 0, vcl = 16, veff = 16, veff2 = 0;
+            bool need_commit = true;
             bool mir = false;
             vector<int> perm, fmH, fmF;
         };
@@ -1201,7 +1534,7 @@ struct SubDagEmitter {
                 vector<pair<uint64_t, uint64_t>> flds;
                 flds.push_back({7, 8});
                 flds.push_back({mir ? 1ULL : 0ULL, 2});
-                flds.push_back({(uint64_t)ae.idx, (maxFace >= 5) ? 16384ULL : 4096ULL});
+                flds.push_back({(uint64_t)ae.idx, (maxFace >= 5 || g_use_s7a) ? 16384ULL : 4096ULL});
                 for (int v : perm) flds.push_back({(uint64_t)v, 16});
                 for (int f : fmF) flds.push_back({(uint64_t)f, 32});
                 pwords.push_back({0, pack_fields(flds).to_dec()});
@@ -1245,18 +1578,33 @@ struct SubDagEmitter {
                 }
             }
             d_nodes++;
-            auto [hi, rot] = choose_hole_rot(P, maxFace);
+            pair<int, int> hr;
+            if (p1_choices) {
+                auto cit = p1_choices->find(c.key);
+                if (cit != p1_choices->end() && cit->second.first < (int)P.holes.size() &&
+                    cit->second.second < (int)P.holes[cit->second.first].size()) {
+                    hr = cit->second;
+                } else {
+                    hr = choose_hole_rot(P, maxFace);
+                }
+            } else {
+                hr = choose_hole_rot(P, maxFace);
+            }
+            int hi = hr.first, rot = hr.second;
             assert(hi < 16 && rot < 16);
-            int lslot = next_local_slot++;
+            bool need_commit = !g_use_s7a || !p1_needs_commit || (p1_needs_commit->count(c.key) > 0);
+            int lslot = need_commit ? (next_local_slot++) : 0;
+            WitnessS7A wit = g_use_s7a ? pick_witnesses_s7a(maxFace, P, hi, rot) : WitnessS7A{};
             PendingWord sw;
             sw.kind = 1; sw.hi = hi; sw.rot = rot; sw.slot = lslot;
+            sw.vcl = wit.vcl; sw.veff = wit.veff; sw.veff2 = wit.veff2; sw.need_commit = need_commit;
             pwords.push_back(std::move(sw));
             int raw_specs = 0;
-            vector<PeelState> ch = static_peel_succs_prepruned(maxFace, P, hi, rot, raw_specs);
+            vector<PeelState> ch = static_peel_succs_prepruned(maxFace, P, hi, rot, raw_specs, g_use_s7a ? &wit : nullptr);
             for (const auto& child : ch) {
                 self(self, child, false);
             }
-            local_committed[c.key] = {lslot, P, c};
+            if (need_commit) local_committed[c.key] = {lslot, P, c};
         };
 
         dfs(dfs, rootP, true);
@@ -1268,9 +1616,20 @@ struct SubDagEmitter {
             if (pw.kind == 0) {
                 final_words.push_back(pw.raw);
             } else if (pw.kind == 1) {
-                int actual_slot = S + pw.slot;
-                uint64_t w = 1 + 8 * ((uint64_t)pw.hi + 16ULL * ((uint64_t)pw.rot + 16ULL * (uint64_t)actual_slot));
-                final_words.push_back(to_string(w));
+                if (g_use_s7a) {
+                    if (!pw.need_commit) {
+                        uint64_t body = (uint64_t)pw.hi + 16ULL * ((uint64_t)pw.rot + 16ULL * ((uint64_t)pw.vcl + 32ULL * ((uint64_t)pw.veff + 32ULL * (uint64_t)pw.veff2)));
+                        final_words.push_back(to_string(0 + 8 * body));
+                    } else {
+                        int actual_slot = S + pw.slot;
+                        uint64_t body = (uint64_t)pw.hi + 16ULL * ((uint64_t)pw.rot + 16ULL * ((uint64_t)pw.vcl + 32ULL * ((uint64_t)pw.veff + 32ULL * ((uint64_t)pw.veff2 + 32ULL * (uint64_t)actual_slot))));
+                        final_words.push_back(to_string(1 + 8 * body));
+                    }
+                } else {
+                    int actual_slot = S + pw.slot;
+                    uint64_t w = 1 + 8 * ((uint64_t)pw.hi + 16ULL * ((uint64_t)pw.rot + 16ULL * (uint64_t)actual_slot));
+                    final_words.push_back(to_string(w));
+                }
             } else {
                 int actual_slot = (pw.slot < 0) ? (-(pw.slot + 1)) : (S + pw.slot);
                 vector<pair<uint64_t, uint64_t>> flds;
@@ -1386,7 +1745,10 @@ static void write_subdag_lean_files(const string& out_dir, const string& family,
         ofstream out(spath);
         out << "/-\n  Auto-generated zero-Mathlib StaticPeel certificate shard (`" << modStr << "`).\n";
         out << "  Generated by `codegen/static_peel/gen_static_peel_cert.cc`.\n-/\n";
-        if (maxFace >= 5) {
+        if (g_use_s7a) {
+            out << "import Kepler.Graphs.StaticCert.CheckerS7A\n";
+            if (maxFace >= 5) out << "import Kepler.Graphs.StaticCert." << famCap << "CertArchTree\n";
+        } else if (maxFace >= 5) {
             out << "import Kepler.Graphs.StaticCert.CheckerS7\n";
             out << "import Kepler.Graphs.StaticCert." << famCap << "CertArchTree\n";
         } else {
@@ -1403,7 +1765,8 @@ static void write_subdag_lean_files(const string& out_dir, const string& family,
             out << "open Kepler.Graphs.StaticCert." << famCap << "ArchTree\n";
         }
         out << "\nset_option maxRecDepth 2000000\n\n";
-        string checkFn = (maxFace >= 5) ? "checkPackedStaticDagS7" : "checkPackedStaticDag";
+        string checkFn = g_use_s7a ? "checkPackedStaticDagS7A"
+                       : ((maxFace >= 5) ? "checkPackedStaticDagS7" : "checkPackedStaticDag");
         for (int i = lo; i < hi; ++i) {
             const auto& t = thms[i];
             out << "noncomputable def seeds_" << i << " : List (Nat × PeelState) := [";
@@ -1445,7 +1808,10 @@ static void write_subdag_lean_files(const string& out_dir, const string& family,
         ofstream out(cpath);
         out << "/-\n  Auto-generated StaticPeel Soundness Chain (`" << modName << "`).\n";
         out << "  Generated by `codegen/static_peel/gen_static_peel_cert.cc`.\n-/\n";
-        if (maxFace >= 5) {
+        if (g_use_s7a) {
+            out << "import Kepler.Graphs.StaticCert.SoundS7A\n";
+            if (maxFace >= 5) out << "import Kepler.Graphs.StaticCert." << famCap << "CertArchToList\n";
+        } else if (maxFace >= 5) {
             out << "import Kepler.Graphs.StaticCert.SoundS7\n";
             out << "import Kepler.Graphs.StaticCert." << famCap << "CertArchToList\n";
         } else {
@@ -1473,10 +1839,11 @@ static void write_subdag_lean_files(const string& out_dir, const string& family,
                        : (family == "quad") ? "quadArchTree_toList"
                        : (family == "pent") ? "pentArchTree_toList"
                        : "hexArchTree_toList";
-        string certPred = (maxFace >= 5) ? "CertifiedS7" : "Certified";
-        string soundFn = (maxFace >= 5) ? "checkPackedStaticDagS7_sound_arch" : "checkPackedStaticDag_sound_arch";
-        string nilFn = (maxFace >= 5) ? "forall_seedsS7_nil" : "forall_seeds_nil";
-        string consFn = (maxFace >= 5) ? "forall_seedsS7_cons" : "forall_seeds_cons";
+        string certPred = (maxFace >= 5 || g_use_s7a) ? "CertifiedS7" : "Certified";
+        string soundFn = g_use_s7a ? "checkPackedStaticDagS7A_sound_arch"
+                       : ((maxFace >= 5) ? "checkPackedStaticDagS7_sound_arch" : "checkPackedStaticDag_sound_arch");
+        string nilFn = (maxFace >= 5 || g_use_s7a) ? "forall_seedsS7_nil" : "forall_seeds_nil";
+        string consFn = (maxFace >= 5 || g_use_s7a) ? "forall_seedsS7_cons" : "forall_seeds_cons";
         for (int i = lo; i < hi; ++i) {
             const auto& t = thms[i];
             out << "theorem cert_" << i << " : " << certPred << " " << maxFace << " " << archList << " r" << i
@@ -1493,8 +1860,13 @@ static void write_subdag_lean_files(const string& out_dir, const string& family,
             out << " ok_" << i << "\n";
         }
         if (isLast) {
-            out << "\ntheorem certified_" << family << "_seed : " << certPred << " " << maxFace << " "
-                << archList << " (seedState " << maxFace << ") := cert_" << (M - 1) << "\n";
+            if (g_use_s7a && maxFace == 4) {
+                out << "\ntheorem certified_" << family << "_seed : Certified 4 "
+                    << archList << " (seedState 4) := certifiedS7_to_certified cert_" << (M - 1) << "\n";
+            } else {
+                out << "\ntheorem certified_" << family << "_seed : " << certPred << " " << maxFace << " "
+                    << archList << " (seedState " << maxFace << ") := cert_" << (M - 1) << "\n";
+            }
         }
         out << "\nend Kepler.Graphs.StaticCert." << famCap << "Cert\n";
     }
@@ -1509,6 +1881,7 @@ int main(int argc, char** argv) {
     int max_shard_words = 12000;
     int min_hub_words = 50;
     bool dry_run = false;
+    bool cli_s7a_set = false, cli_bmode_set = false;
     for (int i = 1; i < argc; ++i) {
         string a = argv[i];
         if (a == "--family" && i + 1 < argc) family = argv[++i];
@@ -1518,10 +1891,22 @@ int main(int argc, char** argv) {
         else if (a == "--max-shard-words" && i + 1 < argc) max_shard_words = atoi(argv[++i]);
         else if (a == "--min-hub-words" && i + 1 < argc) min_hub_words = atoi(argv[++i]);
         else if (a == "--dry-run") dry_run = true;
+        else if (a == "--s7a") { g_use_s7a = true; cli_s7a_set = true; }
+        else if (a == "--no-s7a") { g_use_s7a = false; cli_s7a_set = true; }
+        else if (a == "--no-pair-eff") { g_use_pair_eff = false; }
+        else if (a == "--bmode" && i + 1 < argc) { g_bmode = argv[++i]; cli_bmode_set = true; }
+        else if (a == "--work-cap" && i + 1 < argc) { g_work_cap_override = atoi(argv[++i]); }
+        else if (a == "--kill-div" && i + 1 < argc) { g_kill_div = max(1, atoi(argv[++i])); }
     }
     if ((family != "tri" && family != "quad" && family != "pent" && family != "hex") || archive_path.empty() || (!dry_run && out_dir.empty())) {
         fprintf(stderr, "Usage: %s --family tri|quad|pent|hex --archive <Tri|Quad|Pent|Hex.lean> --out-dir <dir> [--max-thm-words N] [--max-shard-words N] [--dry-run]\n", argv[0]);
         return 1;
+    }
+    if (!cli_s7a_set) g_use_s7a = (family != "tri");
+    if (!cli_bmode_set) {
+        if (family == "tri") g_bmode = "baseline";
+        else if (family == "quad") g_bmode = "hmin_deg_1ply";
+        else g_bmode = "hsum_deg_1ply";
     }
     int maxFace = (family == "tri") ? 3 : (family == "quad") ? 4 : (family == "pent") ? 5 : 6;
     string famCap = (family == "tri") ? "Tri" : (family == "quad") ? "Quad" : (family == "pent") ? "Pent" : "Hex";
@@ -1558,9 +1943,23 @@ int main(int argc, char** argv) {
     vector<int> cut_order;
     p1.mark_cuts(max_thm_words, min_hub_words, cut_order);
 
+    unordered_map<string, pair<int, int>> p1_choices;
+    unordered_set<string> p1_needs_commit;
+    if (g_use_s7a) {
+        for (const auto& nd : p1.nodes) {
+            if (nd.is_split && !nd.canon.key.empty()) {
+                p1_choices[nd.canon.key] = {nd.hi, nd.rot};
+                if (nd.merge_refs > 0) p1_needs_commit.insert(nd.canon.key);
+            }
+        }
+    }
     SubDagEmitter em;
     em.maxFace = maxFace;
     em.archMap = &archMap;
+    if (g_use_s7a) {
+        em.p1_choices = &p1_choices;
+        em.p1_needs_commit = &p1_needs_commit;
+    }
     for (int u : cut_order) {
         em.emit_cut(p1.nodes[u].state, p1.nodes[u].canon, max_thm_words);
     }

@@ -9,8 +9,6 @@ public import Kepler.LP.GeoCore.LpNodesCheck
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.M25.FamExtract
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -25,12 +23,12 @@ open Kepler.Text.LP.M25.FamFg Kepler.Text.LP.M25.FamExtractCore
 theorem quad_nextEl (a b c e : ℕ) :
     nextEl ([(a, b), (b, c), (c, e), (e, a)] : List (ℕ × ℕ)) (a, b) = (b, c) := by
   simp only [nextEl, List.idxOf_cons_self, List.length_cons]
-  rw [if_neg (by norm_num), List.getD_cons_succ, List.getD_cons_zero]
+  rw [ite_eq_right (by norm_num), List.getD_cons_succ, List.getD_cons_zero]
 
 theorem quad_prevEl (a b c e : ℕ) :
     prevEl ([(a, b), (b, c), (c, e), (e, a)] : List (ℕ × ℕ)) (a, b) = (e, a) := by
-  simp only [prevEl, List.mem_cons, List.mem_nil_iff, List.idxOf_cons_self, List.length_cons]
-  rw [if_neg (by simp), if_pos trivial]
+  simp only [prevEl, List.mem_cons, List.mem_nil_iff, List.idxOf_cons_self]
+  rw [ite_eq_right (by simp), ite_eq_left trivial]
   rfl
 
 /-- The fan face of the 4-dart is the image of the explicit 4-dart list. -/
@@ -80,7 +78,7 @@ theorem quad_vPrime (ctx : LpGeoCtx) {a b c e : ℕ} {l : List ℕ}
   have hface := quad_face_eq ctx hab hfind
   intro v
   rw [hface]
-  simp only [vPrime_p2, Set.mem_setOf_eq, Set.mem_image, Set.mem_insert_iff,
+  simp only [vPrime_p2, Set.mem_ofPred_eq, Set.mem_image, Set.mem_insert_iff,
     Set.mem_singleton_iff]
   constructor
   · rintro ⟨-, w, p, (rfl | rfl | rfl | rfl), hg⟩
@@ -110,11 +108,11 @@ theorem quad_hedges (ctx : LpGeoCtx) {a b c e : ℕ}
       ({ctx.h p, ctx.h q} : Set V3) ∈ ctx.E := by
     intro p q hpq
     have h := ctx.g_mem_dart1 hpq
-    simp only [dart1OfFan, Set.mem_setOf_eq] at h
+    simp only [dart1OfFan, Set.mem_ofPred_eq] at h
     rwa [ctx.hgdec (p, q)] at h
   intro v w
   rw [hface]
-  simp only [ePrime_p2, Set.mem_setOf_eq]
+  simp only [ePrime_p2, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨x, y, hxy, -, hmem⟩
     rw [Set.mem_image] at hmem
@@ -229,7 +227,7 @@ theorem pent_vPrime (ctx : LpGeoCtx) {a b c e f : ℕ} {l : List ℕ}
   have hface := pent_face_eq ctx hab hfind
   intro v
   rw [hface]
-  simp only [vPrime_p2, Set.mem_setOf_eq, Set.mem_image, Set.mem_insert_iff,
+  simp only [vPrime_p2, Set.mem_ofPred_eq, Set.mem_image, Set.mem_insert_iff,
     Set.mem_singleton_iff]
   constructor
   · rintro ⟨-, w, p, (rfl | rfl | rfl | rfl | rfl), hg⟩
@@ -262,11 +260,11 @@ theorem pent_hedges (ctx : LpGeoCtx) {a b c e f : ℕ}
       ({ctx.h p, ctx.h q} : Set V3) ∈ ctx.E := by
     intro p q hpq
     have h := ctx.g_mem_dart1 hpq
-    simp only [dart1OfFan, Set.mem_setOf_eq] at h
+    simp only [dart1OfFan, Set.mem_ofPred_eq] at h
     rwa [ctx.hgdec (p, q)] at h
   intro v w
   rw [hface]
-  simp only [ePrime_p2, Set.mem_setOf_eq]
+  simp only [ePrime_p2, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨x, y, hxy, -, hmem⟩
     rw [Set.mem_image] at hmem

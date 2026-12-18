@@ -21,7 +21,6 @@ for backwards compatibility with `Kepler.Text.Packing.PackingAuto18`.
 -/
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text
 
@@ -176,7 +175,7 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
   have hfne : f ≠ ∅ := by
     intro h; have h1 : affDim f = 1 := hdim; rw [h, affDim_empty] at h1; omega
   have hfvr : Module.finrank ℝ (vectorSpan ℝ f) = 1 := by
-    have h1 : affDim f = 1 := hdim; simp only [affDim, if_neg hfne] at h1; exact_mod_cast h1
+    have h1 : affDim f = 1 := hdim; simp only [affDim] at h1; rw [ite_eq_right hfne] at h1; exact_mod_cast h1
   have hnebot : vectorSpan ℝ f ≠ ⊥ := fun h => by rw [h, finrank_bot] at hfvr; omega
   obtain ⟨d, hd, hd0⟩ : ∃ d : V3, d ∈ vectorSpan ℝ f ∧ d ≠ 0 := by
     by_contra hcon; push Not at hcon; exact hnebot ((Submodule.eq_bot_iff _).2 hcon)
@@ -185,7 +184,7 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
       (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hd))
       (by rw [finrank_span_singleton hd0, hfvr])
   have haffclosed : IsClosed (affineSpan ℝ f : Set V3) := by
-    obtain ⟨q, hq⟩ := Set.nonempty_iff_ne_empty.mpr hfne
+    obtain ⟨q, hq⟩ := Set.ne_empty_iff_nonempty.mp hfne
     have hqaff : q ∈ (affineSpan ℝ f : Set V3) := subset_affineSpan ℝ f hq
     have hsetEq : (affineSpan ℝ f : Set V3) =
         (fun w : V3 => w - q) ⁻¹' ((affineSpan ℝ f).direction : Set V3) := by
@@ -196,7 +195,7 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
         vadd_eq_add, sub_add_cancel] at hd'
       exact hd'
     rw [hsetEq]
-    exact IsClosed.preimage (continuous_sub_right q) (Submodule.closed_of_finiteDimensional _)
+    exact IsClosed.preimage (continuous_sub_right q) (Submodule.isClosed_of_finiteDimensional _)
   have hfclosed : IsClosed f := by
     have hfeq : f = (affineSpan ℝ f : Set V3) ∩ p := Set.ext fun x =>
       ⟨fun hx => ⟨subset_affineSpan ℝ f hx, hf.1 hx⟩,
@@ -204,7 +203,7 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
     rw [hfeq]; exact haffclosed.inter hpcomp.isClosed
   have hfcomp : IsCompact f :=
     Metric.isCompact_of_isClosed_isBounded hfclosed (hpcomp.isBounded.subset hf.1)
-  obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hfne
+  obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hfne
   have hab : a ≠ a + d := fun h => hd0 (by
     have h3 := congrArg (fun z : V3 => z - a) h
     rw [sub_self, add_sub_cancel_left] at h3; exact h3.symm)
@@ -216,6 +215,6 @@ theorem EXPAND_EDGE_POLYTOPE {f p : Set V3}
     rw [mem_affineSpan_pair_p7]
     exact ⟨s, by rw [show (a + d) - a = d from by rw [add_sub_cancel_left], hs]; abel⟩
   exact compact_convex_subset_line hfcomp hfconv
-    (Set.nonempty_iff_ne_empty.mpr hfne) hab hsubline
+    (Set.ne_empty_iff_nonempty.mp hfne) hab hsubline
 
 end Kepler.Text

@@ -12,7 +12,7 @@ Contents:
    - `d1`:     `sqrt(Delta) * ∂F/∂y1` for `y1 >= 2*h0` (1 sqrt, 0 atan)
    - `d2`:     `sqrt(Delta) * ∂F/∂y2` for `y2 <= 2*h0` using exact `shift_lo` on `dih_2` (1 sqrt, 1 atan)
 2. Parametric DAG builders (`mkOxDerivNodes`) reusing `OxCompact.Core.oxLit7P` and `SymK2.pCheckFuseSymK2S`.
-3. Batch derivative leaf checker `checkDerivBatch` and non-V4 plain cover tree checker `checkPlainTree`.
+3. Single derivative leaf checker `checkDerivLeaf` and non-V4 plain cover tree checker `checkPlainTree`.
 4. Root-box side-condition helper `checkDerivRootB` (extends `checkOxRootB` with `dX4 > 0` check for `d2`).
 
 Soundness, `HasDerivAt` bridge, MVT pinning, B/`cA`/`cBb` dominance, and 7-orbit wing-slab V4
@@ -303,10 +303,6 @@ noncomputable def checkDerivLeaf (mode : OxDerivMode) (cfg : OxDebtCfg) (root : 
   boxSubB ⟨lf.lo, lf.hi⟩ root &&
   boxValidB lf.lo lf.hi &&
   SymK2.pCheckFuseSymK2S oxLit7P (wpOfLeaf lf) (mkOxDerivCert mode cfg lf)
-
-noncomputable def checkDerivBatch (mode : OxDerivMode) (cfg : OxDebtCfg) (root : CBox6)
-    (leaves : List CompactLeaf) : Bool :=
-  leaves.all (checkDerivLeaf mode cfg root)
 
 /-- Non-V4 plain tree checker (rejects `.mirror` nodes; used for `d2` where `y2` is distinguished). -/
 def checkPlainTree (certBoxes : Array CBox6) : CBox6 → CompactTree → Bool

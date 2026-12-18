@@ -34,15 +34,13 @@ public import Mathlib.Tactic.Linarith
 
 @[expose] public section
 
-set_option maxHeartbeats 0
-
 /-- The spike-sum identity over `ℝ` (mirror of `sum_ite_mul_getD`). -/
 theorem sum_ite_mul_getDR (n k : ℕ) (b : ℝ) (x : List ℝ) (hk : k < n) :
     ∑ j ∈ Finset.range n, (if j = k then b else 0) * x.getD j 0 = b * x.getD k 0 := by
   have h : ∀ j ∈ Finset.range n, (if j = k then b else 0) * x.getD j 0 =
       if j = k then b * x.getD j 0 else 0 := fun j _ => by
     by_cases hjk : j = k <;> simp [hjk]
-  rw [Finset.sum_congr rfl h, Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr hk)]
+  rw [Finset.sum_congr rfl h, Finset.sum_ite_eq', ite_eq_left (Finset.mem_range.mpr hk)]
 
 
 namespace Kepler.LP
@@ -128,12 +126,12 @@ theorem dotCTP_castR (d n : ℕ) (t : ITree)
     have hwf' : ∀ q ∈ col, q.1 < n :=
       fun q hq => hwf q (List.mem_cons_of_mem _ hq)
     have hbk : ITree.getPad d t n k = t.toList.getD k 0 := by
-      rw [ITree.getPad, if_pos hk]
+      rw [ITree.getPad, ite_eq_left hk]
       exact (ITree.getF_bridge d t hf k (lt_of_lt_of_le hk hn)).symm
     have hto : (castLR (padTake d n t)).getD k 0 =
         ((t.toList.getD k 0 : Int) : ℝ) := by
       rw [getD_castLR]
-      rw [padTake_get d n t k (lt_of_lt_of_le hk hn), ITree.getPad, if_pos hk,
+      rw [padTake_get d n t k (lt_of_lt_of_le hk hn), ITree.getPad, ite_eq_left hk,
         ← ITree.getF_bridge d t hf k (lt_of_lt_of_le hk hn)]
     show ((a * ITree.getPad d t n k + dotCTP d n col t : Int) : ℝ) = _
     rw [Int.cast_add, Int.cast_mul, ih hwf', hbk]
@@ -210,9 +208,9 @@ theorem checkDualCMT_soundR (lp : LPCM) (d : ℕ) (yt : ITree) (D : ℕ) (G : In
     rcases Nat.lt_or_ge i lp.b.length with hlt | hge
     · have hmem : yt.toList.getD i 0 ∈ yt.toList :=
         getD_mem_of_lt (by rw [hflen]; exact hi)
-      rw [ITree.getPad, if_pos hlt, ← ITree.getF_bridge d yt hfull i hi]
+      rw [ITree.getPad, ite_eq_left hlt, ← ITree.getF_bridge d yt hfull i hi]
       exact Int.cast_nonneg (ITree.allPos_list yt hpos _ hmem)
-    · rw [ITree.getPad, if_neg (by omega)]
+    · rw [ITree.getPad, ite_eq_right (by omega)]
       norm_num
   have hpwf : ∀ (j : ℕ) (p : ℕ × Int), p ∈ lp.col j → p.1 < lp.b.length := by
     intro j p hp
@@ -302,13 +300,13 @@ theorem checkDualCMT_soundR (lp : LPCM) (d : ℕ) (yt : ITree) (D : ℕ) (G : In
           have hid2 : i < 2 ^ d := by rwa [hclen] at hid
           rcases Nat.lt_or_ge i lp.b.length with hlt | hge
           · rw [hgetD i, padTake_get d lp.b.length yt i hid2,
-              ITree.getPad, if_pos hlt, ← ITree.getF_bridge d yt hfull i hid2]
+              ITree.getPad, ite_eq_left hlt, ← ITree.getF_bridge d yt hfull i hid2]
             have hmem : yt.toList.getD i 0 ∈ yt.toList :=
               getD_mem_of_lt (by rw [hflen]; exact hid2)
             exact mul_le_mul_of_nonneg_left (hxrows i hlt)
               (Int.cast_nonneg (ITree.allPos_list yt hpos _ hmem))
           · rw [hgetD i, padTake_get d lp.b.length yt i hid2,
-              ITree.getPad, if_neg (by omega)]
+              ITree.getPad, ite_eq_right (by omega)]
             norm_num
       _ = ((bDotTP d lp.b.length lp.b yt 0 : Int) : ℝ) := by
           have hbcast := bDotTP_castR d lp.b.length yt hfull hn lp.b 0 (by omega)
@@ -322,7 +320,7 @@ theorem checkDualCMT_soundR (lp : LPCM) (d : ℕ) (yt : ITree) (D : ℕ) (G : In
             have him : i < 2 ^ d - lp.b.length := Finset.mem_range.mp himem
             have hi2 : lp.b.length + i < 2 ^ d := by omega
             rw [padTake_get d lp.b.length yt (lp.b.length + i) hi2,
-              ITree.getPad, if_neg (by omega)]
+              ITree.getPad, ite_eq_right (by omega)]
             norm_num
           rw [Finset.sum_eq_zero hpad, add_zero]
           refine Finset.sum_congr rfl fun k _ => ?_
@@ -356,7 +354,7 @@ theorem checkDualCMTF_soundR (lp : LPCM) (d : ℕ) (certY : List Int)
 `LPFarkas` is `private`). -/
 private theorem getD_mem_selfR {α : Type u} :
     ∀ (l : List α) (i : Nat) (d : α), i < l.length → l.getD i d ∈ l
-  | [], i, _, hi => absurd hi (Nat.not_lt_zero _)
+  | [], _, _, hi => absurd hi (Nat.not_lt_zero _)
   | _ :: _, 0, _, _ => List.Mem.head _
   | a :: t, k + 1, d, hi =>
       List.Mem.tail a (getD_mem_selfR t k d (Nat.le_of_succ_le_succ hi))

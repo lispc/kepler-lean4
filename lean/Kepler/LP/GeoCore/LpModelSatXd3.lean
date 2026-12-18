@@ -21,8 +21,6 @@ public import Kepler.LP.GeoCore.LpGeoYBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.D3
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -55,7 +53,7 @@ theorem dart3_f_eq (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ dartKIdx ctx.gdata 3)
       = fFanPair 0 ctx.V ctx.E d := faceMapTl_apply hd1
   have hE : fFanPairExt 0 ctx.V ctx.E d = fFanPair 0 ctx.V ctx.E d := by
     unfold fFanPairExt
-    rw [if_pos hd1]
+    rw [ite_eq_left hd1]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmaps
   rcases hmaps with h | h | h
   · exfalso
@@ -123,7 +121,7 @@ theorem dart3_y_invf_eq (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ dartKIdx ctx.gdat
   · show y3Fan ctx.V ctx.E (sigmaFan 0 ctx.V ctx.E d.1 d.2, d.1) = y2Fan d
     rw [g3, hσuv, h2]
   · show y4pFan ctx.V ctx.E (sigmaFan 0 ctx.V ctx.E d.1 d.2, d.1) = y6Fan d
-    simp only [g4p, hσuv, h6, dist_comm]
+    simp only [g4p, hσuv, h6]
   · show y5Fan ctx.V ctx.E (sigmaFan 0 ctx.V ctx.E d.1 d.2, d.1)
       = y4Fan ctx.V ctx.E d
     rw [g5, hσuv, dist_comm, ← h4p, y4p_eq_y4 ctx.hfan hd3]
@@ -172,7 +170,7 @@ theorem dart3_azim3_eq_dih3Y_at_P (ctx : LpGeoCtx) {i : Nat}
   have hfs : FullySurrounded ctx.V ctx.E := ctx.hlpfan.2.1
   have hinv : Function.invFun (fFanPairExt 0 ctx.V ctx.E) d
       = (sigmaFan 0 ctx.V ctx.E d.1 d.2, d.1) := by
-    rw [yk_invFunFFanPairExt_apply ctx.hfan d, if_pos hd1]
+    rw [yk_invFunFFanPairExt_apply ctx.hfan d, ite_eq_left hd1]
   have haz : lpazim3Fan ctx.V ctx.E d
       = azimDart ctx.V ctx.E (Function.invFun (fFanPairExt 0 ctx.V ctx.E) d) := rfl
   rw [haz, hinv, azimDart_eq_dihY_clean ctx.hfan hfs huv1]
@@ -220,7 +218,7 @@ theorem dart3_rhazim3_eq_rhazim2_perm_at_P (ctx : LpGeoCtx) {i : Nat}
   have hsub : ctx.V ⊆ ballAnnulus := ctx.hlpfan.2.2.2.1
   have hinv : Function.invFun (fFanPairExt 0 ctx.V ctx.E) d
       = (sigmaFan 0 ctx.V ctx.E d.1 d.2, d.1) := by
-    rw [yk_invFunFFanPairExt_apply ctx.hfan d, if_pos hd1]
+    rw [yk_invFunFFanPairExt_apply ctx.hfan d, ite_eq_left hd1]
   have haz : lprhazim3Fan ctx.V ctx.E d
       = lprhazimFan ctx.V ctx.E (Function.invFun (fFanPairExt 0 ctx.V ctx.E) d) := rfl
   rw [haz, hinv, rhazimFan_eq_rhazim_clean ctx.hfan hfs hsub huv1]

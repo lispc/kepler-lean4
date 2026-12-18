@@ -11,7 +11,6 @@ public import Kepler.Text.Packing.CountSpheres.SphericalVoronoi
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text
 
@@ -22,7 +21,7 @@ private lemma not_localAnnulus_to_lfun_sum {V : Set V3} (hfin : V.Finite)
     (hV : V ⊆ ballAnnulus) (hloc : ¬ localAnnulusInequality V) :
     12 < ∑ v ∈ hfin.toFinset, lfun (‖v‖ / 2) := by
   unfold localAnnulusInequality at hloc
-  rw [setSum, dif_pos hfin] at hloc
+  rw [setSum, dite_eq_left hfin] at hloc
   push Not at hloc
   have heq : ∑ v ∈ hfin.toFinset, lmfun (hl [0, v]) = ∑ v ∈ hfin.toFinset, lfun (‖v‖ / 2) := by
     refine Finset.sum_congr rfl fun v hv => ?_
@@ -125,8 +124,8 @@ theorem XULJEPR_full (V : Set V3) (hP : Packing V) (hV : V ⊆ ballAnnulus)
       htpos := fun v hv => by
         dsimp only [θ]
         by_cases hvv0 : v = v0
-        · rw [if_pos hvv0]; exact ⟨by norm_num, by linarith [Real.pi_gt_three]⟩
-        · rw [if_neg hvv0]; exact cs_THETA_BOUNDS v (hV'a (hV'fin.mem_toFinset.mp hv)) }
+        · rw [ite_eq_left hvv0]; exact ⟨by norm_num, by linarith [Real.pi_gt_three]⟩
+        · rw [ite_eq_right hvv0]; exact cs_THETA_BOUNDS v (hV'a (hV'fin.mem_toFinset.mp hv)) }
   obtain ⟨k, hk3, hksum, hasum⟩ := C.exists_spherical_voronoi_counts
   have hcos_eq : ∀ v ∈ Vfin, Real.cos (θ v) =
       if v = v0 then Real.cos 0.797
@@ -134,8 +133,8 @@ theorem XULJEPR_full (V : Set V3) (hP : Packing V) (hV : V ⊆ ballAnnulus)
     intro v hv
     dsimp only [θ]
     by_cases hvv0 : v = v0
-    · simp only [if_pos hvv0]
-    · simp only [if_neg hvv0]
+    · simp only [ite_eq_left hvv0]
+    · simp only [ite_eq_right hvv0]
       have hvn := (ckq_in_ball_annulus v).mp (hV'a (hV'fin.mem_toFinset.mp hv))
       have h1 := cs_cosg (‖v‖ / 2) ⟨by linarith [hvn.1], by linarith [hvn.2.1, show (2 : ℝ) * h0 = 2.52 by norm_num [h0]]⟩
       simpa only [show ‖v‖ / 2 / 2 = ‖v‖ / 4 by ring] using h1

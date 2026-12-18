@@ -11,6 +11,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Engines.LpCompact.FlatCoreSoundBase
+public import Kepler.Nli.Engines.LpCompact.FlatCoreDualCholEq
 
 @[expose] public section
 
@@ -30,331 +31,6 @@ open scoped Topology
 set_option autoImplicit false
 set_option maxRecDepth 300000
 set_option maxHeartbeats 400000
-
-private theorem pRuleFlat56_sound {b : CBox6} (hv : boxValidB b.lo b.hi = true)
-    (pre : List FlatJet6) (prevF : List ((Fin 6 → ℝ) → ℝ))
-    (hlen : pre.length = prevF.length)
-    (hpre : ∀ (i : Nat) (A : FlatJet6) (fa : (Fin 6 → ℝ) → ℝ),
-      idxGetFlat pre pre.length i = some A → idxGetG prevF i = some fa → ActiveEncl b fa A)
-    (nd : OxI.NNode 6) {R : FlatJet6} {fr : (Fin 6 → ℝ) → ℝ}
-    (hR : pRuleFlat56 (mkFlatBox56 b) pre.length pre nd = some R)
-    (hF : evalLpFunI prevF nd = some fr) :
-    ActiveEncl b fr R := by
-  have hget : ∀ i A, idxGetFlat pre pre.length i = some A →
-      ∃ fa, idxGetG prevF i = some fa ∧ ActiveEncl b fa A := by
-    intro i A hA
-    have hi : i < pre.length := by
-      unfold idxGetFlat at hA; split at hA; assumption; cases hA
-    have hiF : i < prevF.length := by omega
-    have hsome : ∃ fa, idxGetG prevF i = some fa := by
-      unfold idxGetG
-      have hlt : prevF.length - 1 - i < prevF.length := by omega
-      have hnth : ∀ {α : Type} (l : List α) (k : Nat), k < l.length → ∃ v, nthOptG l k = some v := by
-        intro α l
-        induction l with
-        | nil => intro k hk; simp at hk
-        | cons x xs ih =>
-          intro k hk
-          cases k with
-          | zero => exact ⟨x, rfl⟩
-          | succ k => exact ih k (by simp at hk; omega)
-      exact hnth prevF (prevF.length - 1 - i) hlt
-    obtain ⟨fa, hfa⟩ := hsome
-    exact ⟨fa, hfa, hpre i A fa hA hfa⟩
-  rcases nd with ⟨op, a, bIdx, p0, p1, p2, p3, n0, n1, lit⟩
-  unfold pRuleFlat56 at hR
-  unfold evalLpFunI evalLpFun at hF
-  match op with
-  | 0 =>
-      simp only [Option.some.injEq] at hR hF; subst hR; subst hF
-      exact activeEncl_mkConst (qrToQ p0 : ℝ) (fPackQR56 p0) (fqiMem_packQR56 p0)
-  | 1 =>
-      have hcoord : ∀ (k : Fin 6) (R : FlatJet6),
-          mkCoordFlat6 (mkFlatBox56 b) k.val = some R →
-          ActiveEncl b (fun x : Fin 6 → ℝ => x k) R := by
-        intro k R0 hR0
-        have hp1 : ∀ (i : Fin 6) (y : Fin 6 → ℝ), partial1 i (fun x : Fin 6 → ℝ => x k) y =
-            if i = k then (1 : ℝ) else 0 := by
-          intro i y; unfold partial1 coord
-          rw [(hasFDerivAt_apply k y).fderiv]; simp [Pi.single_apply, eq_comm]
-        have hp2 : ∀ (i j : Fin 6) (ξ : Fin 6 → ℝ), partial2 j i (fun x : Fin 6 → ℝ => x k) ξ = 0 := by
-          intro i j ξ
-          have hev : (fun y : Fin 6 → ℝ => partial1 i (fun x : Fin 6 → ℝ => x k) y) =
-              fun _ => if i = k then (1 : ℝ) else 0 := funext (hp1 i)
-          unfold partial2; rw [hev]; simp
-        fin_cases k <;>
-          (simp only [mkCoordFlat6, Option.some.injEq] at hR0; subst hR0
-           refine ⟨fun x _ => contDiffAt_apply ℝ (fun _ : Fin 6 => ℝ) _ x, fqiMem_packQR56 _, ?_, ?_, fun h => by cases h⟩
-           · intro i hi; rw [hp1]; fin_cases i <;> simp_all [FlatBox56.getA, FlatJet6.getG, fqiMem_one, fqiMem_zero]
-           · intro i j _ _ ξ _; rw [hp2]; fin_cases i <;> fin_cases j <;> exact fqiMem_zero)
-      by_cases ha : a < 6
-      · simp only [ha, ↓reduceDIte, Option.some.injEq] at hF; subst hF
-        exact hcoord ⟨a, ha⟩ R hR
-      · unfold mkCoordFlat6 at hR
-        match a, ha with
-        | 0, ha | 1, ha | 2, ha | 3, ha | 4, ha | 5, ha => omega
-        | _ + 6, _ => cases hR
-  | 2 =>
-      cases hA : idxGetFlat pre pre.length a with
-      | none => simp [hA] at hR
-      | some A =>
-        cases hB : idxGetFlat pre pre.length bIdx with
-        | none => simp [hA, hB] at hR
-        | some B =>
-          simp only [hA, hB, Option.some.injEq] at hR; subst hR
-          obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-          obtain ⟨fb, hfb, hBE⟩ := hget bIdx B hB
-          simp only [hfa, hfb, Option.some.injEq] at hF; subst hF
-          exact activeEncl_add hv hAE hBE
-  | 3 =>
-      cases hA : idxGetFlat pre pre.length a with
-      | none => simp [hA] at hR
-      | some A =>
-        cases hB : idxGetFlat pre pre.length bIdx with
-        | none => simp [hA, hB] at hR
-        | some B =>
-          simp only [hA, hB, Option.some.injEq] at hR; subst hR
-          obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-          obtain ⟨fb, hfb, hBE⟩ := hget bIdx B hB
-          simp only [hfa, hfb, Option.some.injEq] at hF; subst hF
-          exact activeEncl_sub hv hAE hBE
-  | 4 =>
-      by_cases hab : a == bIdx
-      · rw [if_pos hab] at hR
-        have heqIdx : a = bIdx := by simpa using hab
-        subst heqIdx
-        cases hA : idxGetFlat pre pre.length a with
-        | none => simp [hA] at hR
-        | some A =>
-          simp only [hA, Option.some.injEq] at hR; subst hR
-          obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-          simp only [hfa, Option.some.injEq] at hF; subst hF
-          by_cases hAc : A.isConst = true
-          · rw [if_pos hAc]
-            obtain ⟨ka, hka⟩ := hAE.const_ok hAc
-            have hvm := fqiMem_mul hAE.v_mem hAE.v_mem
-            rw [hka] at hvm
-            have hfeq : (fun x => fa x * fa x) = fun _ => ka * ka := funext fun x => by rw [hka x]
-            rw [hfeq]; exact activeEncl_mkConst (ka * ka) (fMul A.v A.v) hvm
-          · rw [if_neg hAc]; exact activeEncl_sqr hv hAE
-      · rw [if_neg hab] at hR
-        cases hA : idxGetFlat pre pre.length a with
-        | none => simp [hA] at hR
-        | some A =>
-          cases hB : idxGetFlat pre pre.length bIdx with
-          | none => simp [hA, hB] at hR
-          | some B =>
-            simp only [hA, hB, Option.some.injEq] at hR; subst hR
-            obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-            obtain ⟨fb, hfb, hBE⟩ := hget bIdx B hB
-            simp only [hfa, hfb, Option.some.injEq] at hF; subst hF
-            by_cases hAB : (A.isConst && B.isConst) = true
-            · rw [if_pos hAB]; rw [Bool.and_eq_true] at hAB
-              obtain ⟨ka, hka⟩ := hAE.const_ok hAB.1; obtain ⟨kb, hkb⟩ := hBE.const_ok hAB.2
-              have hvm := fqiMem_mul hAE.v_mem hBE.v_mem; rw [hka, hkb] at hvm
-              have hfeq : (fun x => fa x * fb x) = fun _ => ka * kb := funext fun x => by rw [hka x, hkb x]
-              rw [hfeq]; exact activeEncl_mkConst (ka * kb) (fMul A.v B.v) hvm
-            · rw [if_neg hAB]
-              by_cases hBc : B.isConst = true
-              · rw [if_pos hBc]; exact activeEncl_mulK hv hAE hBE hBc
-              · rw [if_neg hBc]
-                by_cases hAc : A.isConst = true
-                · rw [if_pos hAc]
-                  have hcomm : (fun x => fa x * fb x) = fun x => fb x * fa x := funext fun x => mul_comm _ _
-                  rw [hcomm]; exact activeEncl_mulK hv hBE hAE hAc
-                · rw [if_neg hAc]; exact activeEncl_mulS hv hAE hBE
-  | 5 =>
-      cases hA : idxGetFlat pre pre.length a with
-      | none => simp [hA] at hR
-      | some A =>
-        simp only [hA] at hR
-        obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-        simp only [hfa, Option.some.injEq] at hF; subst hF
-        unfold fInvJet56 at hR
-        by_cases hAc : A.isConst = true
-        · rw [if_pos hAc] at hR
-          split at hR
-          · rename_i hok; injection hR with hReq; subst hReq
-            obtain ⟨ka, hka⟩ := hAE.const_ok hAc
-            have hv0 := hAE.v_mem; rw [hka] at hv0
-            obtain ⟨_, hinv⟩ := fqiMem_inv hok hv0
-            have hfeq : (fun x => (fa x)⁻¹) = fun _ => ka⁻¹ := funext fun x => by rw [hka x]
-            rw [hfeq]; exact activeEncl_mkConst ka⁻¹ (fInv A.v) hinv
-          · cases hR
-        · rw [if_neg hAc] at hR
-          dsimp only at hR
-          split at hR
-          · rename_i hok; injection hR with hReq; subst hReq
-            rw [Bool.and_eq_true] at hok
-            obtain ⟨h0c, hinvV⟩ := fqiMem_inv hok.1 hAE.v_mem
-            refine activeEncl_unary hv (fun t : ℝ => t⁻¹) hAE _ _ _ _ ?_ hinvV ?_ ?_ ?_
-            · intro x hx
-              exact contDiffAt_inv ℝ (fqiMem_inv hok.2 (fVB56_mem hv hAE hx)).1
-            · rw [deriv_inv_eq h0c]; exact fqiMem_neg (fqiMem_mul hinvV hinvV)
-            · intro x hx
-              obtain ⟨h0x, hinvB⟩ := fqiMem_inv hok.2 (fVB56_mem hv hAE hx)
-              rw [deriv_inv_eq h0x]; exact fqiMem_neg (fqiMem_mul hinvB hinvB)
-            · intro x hx
-              obtain ⟨h0x, hinvB⟩ := fqiMem_inv hok.2 (fVB56_mem hv hAE hx)
-              rw [deriv2_inv_eq h0x]
-              exact fqiMem_dbl (fqiMem_mul (fqiMem_mul hinvB hinvB) hinvB)
-          · cases hR
-  | 6 =>
-      cases hA : idxGetFlat pre pre.length a with
-      | none => simp [hA] at hR
-      | some A =>
-        simp only [hA] at hR
-        obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-        simp only [hfa, Option.some.injEq] at hF; subst hF
-        unfold fSqrtJet56 at hR
-        dsimp only at hR
-        cases hbr1 : fSqrtBracket56 A.v p0 p1 with
-        | none => simp [hbr1] at hR
-        | some uV =>
-          cases hbr2 : fSqrtBracket56 (fVB56 (mkFlatBox56 b) A) p2 p3 with
-          | none => simp [hbr1, hbr2] at hR
-          | some uB =>
-            simp only [hbr1, hbr2] at hR
-            split at hR
-            · rename_i hpos; injection hR with hReq; subst hReq
-              rw [Bool.and_eq_true, Bool.and_eq_true] at hpos
-              obtain ⟨hcPos, huVm⟩ := fSqrtBracket56_sound hbr1 hAE.v_mem
-              have hInvV1 : fInvOK (fDbl uV) = true := by unfold fInvOK; simp [hpos.1.1]
-              have hInvV2 : fInvOK (fDbl uB) = true := by unfold fInvOK; simp [hpos.1.2]
-              have hInvVB : fInvOK (fDbl (fVB56 (mkFlatBox56 b) A)) = true := by unfold fInvOK; simp [hpos.2]
-              refine activeEncl_unary hv Real.sqrt hAE _ _ _ _ ?_ huVm ?_ ?_ ?_
-              · intro x hx
-                obtain ⟨hxPos, _⟩ := fSqrtBracket56_sound hbr2 (fVB56_mem hv hAE hx)
-                exact Real.contDiffAt_sqrt (ne_of_gt hxPos)
-              · rw [deriv_sqrt_eq hcPos]
-                exact (fqiMem_inv hInvV1 (by simpa [two_mul] using fqiMem_dbl huVm)).2
-              · intro x hx
-                obtain ⟨hxPos, huBm⟩ := fSqrtBracket56_sound hbr2 (fVB56_mem hv hAE hx)
-                rw [deriv_sqrt_eq hxPos]
-                exact (fqiMem_inv hInvV2 (by simpa [two_mul] using fqiMem_dbl huBm)).2
-              · intro x hx
-                have hVBm := fVB56_mem hv hAE hx
-                obtain ⟨hxPos, huBm⟩ := fSqrtBracket56_sound hbr2 hVBm
-                rw [deriv2_sqrt_eq hxPos]
-                have h1 : fqiMem (fInv (fDbl uB)) (2 * Real.sqrt (fa x))⁻¹ := by
-                  have h1' := (fqiMem_inv hInvV2 (fqiMem_dbl huBm)).2
-                  rwa [← two_mul] at h1'
-                have h2 : fqiMem (fInv (fDbl (fVB56 (mkFlatBox56 b) A))) (2 * fa x)⁻¹ := by
-                  have h2' := (fqiMem_inv hInvVB (fqiMem_dbl hVBm)).2
-                  rwa [← two_mul] at h2'
-                exact fqiMem_neg (fqiMem_mul h1 h2)
-            · cases hR
-  | 7 =>
-      unfold lpLit7Flat56 at hR
-      match a with
-      | 0 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fPi2 fPi2_mem
-      | 1 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fPi4 fPi4_mem
-      | 2 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fPi fPi_mem
-      | 3 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fSol0 fSol0_mem
-      | 4 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fConst1 fConst1_mem
-      | 5 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fRhoSlope fRhoSlope_mem
-      | 6 => simp at hR hF; subst hR; subst hF; exact activeEncl_mkConst _ fSqrt8 fSqrt8_mem
-      | _ + 7 => cases hR
-  | 11 =>
-      cases hA : idxGetFlat pre pre.length a with
-      | none => simp [hA] at hR
-      | some A =>
-        simp only [hA] at hR
-        obtain ⟨fa, hfa, hAE⟩ := hget a A hA
-        simp only [hfa, Option.some.injEq] at hF; subst hF
-        unfold fAtanJet56 at hR
-        split at hR
-        · injection hR with hReq; subst hReq
-          refine activeEncl_unary hv Real.arctan hAE _ _ _ _
-            (fun _ _ => Real.contDiff_arctan.contDiffAt)
-            (fAtanValuePX_sound hAE.v_mem) ?_ ?_ ?_
-          · rw [(Real.hasDerivAt_arctan _).deriv, one_div]; exact fAtanFirst_sound hAE.v_mem
-          · intro x hx
-            rw [(Real.hasDerivAt_arctan _).deriv, one_div]
-            exact fAtanFirst_sound (fVB56_mem hv hAE hx)
-          · intro x hx
-            rw [deriv2_arctan_eq]; exact fCapTight_sound (fVB56_mem hv hAE hx)
-        · cases hR
-  | 8 | 9 | 10 | _ + 12 => cases hR
-
-private theorem idxGetFlat_cons {x : FlatJet6} {pre : List FlatJet6} {i : Nat} :
-    idxGetFlat (x :: pre) (pre.length + 1) i =
-      if i = pre.length then some x else idxGetFlat pre pre.length i := by
-  unfold idxGetFlat
-  by_cases heq : i = pre.length
-  · subst heq; simp [listGetFlat]
-  · by_cases hlt : i < pre.length
-    · have hlt1 : i < pre.length + 1 := by omega
-      have hsub : pre.length - i = (pre.length - 1 - i) + 1 := by omega
-      simp only [heq, hlt, hlt1, ↓reduceIte, Nat.add_sub_cancel, hsub, listGetFlat]
-    · have hnot : ¬ i < pre.length + 1 := by omega
-      simp [heq, hlt, hnot]
-
-private theorem idxGetG_cons {α : Type} {x : α} {pre : List α} {i : Nat}
-    (hi : i ≤ pre.length) :
-    idxGetG (x :: pre) i =
-      if i = pre.length then some x else idxGetG pre i := by
-  unfold idxGetG
-  simp only [List.length_cons, Nat.add_sub_cancel]
-  by_cases heq : i = pre.length
-  · subst heq; simp [nthOptG]
-  · have hsub : pre.length - i = (pre.length - 1 - i) + 1 := by omega
-    rw [if_neg heq, hsub]; rfl
-
-private theorem pFuseNodesFlat56_sound {b : CBox6} (hv : boxValidB b.lo b.hi = true) :
-    ∀ (nodes : List (OxI.NNode 6)) (pre : List FlatJet6) (prevF : List ((Fin 6 → ℝ) → ℝ))
-      (out : List FlatJet6) (outF : List ((Fin 6 → ℝ) → ℝ)),
-      pre.length = prevF.length →
-      (∀ (i : Nat) (A : FlatJet6) (fa : (Fin 6 → ℝ) → ℝ),
-        idxGetFlat pre pre.length i = some A → idxGetG prevF i = some fa → ActiveEncl b fa A) →
-      pFuseNodesFlat56 (mkFlatBox56 b) nodes pre.length pre = some out →
-      FoldI evalLpFunI nodes prevF = some outF →
-      out.length = outF.length ∧
-      (∀ (A : FlatJet6) (fa : (Fin 6 → ℝ) → ℝ) (restA : List FlatJet6) (restF : List ((Fin 6 → ℝ) → ℝ)),
-        out = A :: restA → outF = fa :: restF → ActiveEncl b fa A)
-  | [], pre, prevF, out, outF, hlen, hpre, hout, houtF => by
-      simp only [pFuseNodesFlat56, Option.some.injEq] at hout; subst hout
-      simp only [FoldI, Option.some.injEq] at houtF; subst houtF
-      refine ⟨hlen, fun A fa restA restF hA hF => ?_⟩
-      subst hA; subst hF
-      have hiA : idxGetFlat (A :: restA) (A :: restA).length restA.length = some A := by
-        simp [idxGetFlat, listGetFlat]
-      have hiF : idxGetG (fa :: restF) restA.length = some fa := by
-        simp only [List.length_cons] at hlen
-        have hlr : restA.length = restF.length := by omega
-        rw [hlr]; simp [idxGetG, nthOptG]
-      exact hpre restA.length A fa hiA hiF
-  | nd :: rest, pre, prevF, out, outF, hlen, hpre, hout, houtF => by
-      simp only [pFuseNodesFlat56] at hout
-      split at hout
-      · cases hR : pRuleFlat56 (mkFlatBox56 b) pre.length pre nd with
-        | none => simp [hR] at hout
-        | some R =>
-          simp only [hR] at hout
-          simp only [FoldI] at houtF
-          cases hfr : evalLpFunI prevF nd with
-          | none => simp [hfr] at houtF
-          | some fr =>
-            simp only [hfr] at houtF
-            have hRE : ActiveEncl b fr R := pRuleFlat56_sound hv pre prevF hlen hpre nd hR hfr
-            have hpre' : ∀ (i : Nat) (A : FlatJet6) (fa : (Fin 6 → ℝ) → ℝ),
-                idxGetFlat (R :: pre) (R :: pre).length i = some A →
-                idxGetG (fr :: prevF) i = some fa → ActiveEncl b fa A := by
-              intro i A fa hAi hfi
-              simp only [List.length_cons] at hAi
-              have hi_le : i ≤ prevF.length := by
-                unfold idxGetFlat at hAi
-                split at hAi
-                · omega
-                · cases hAi
-              rw [idxGetFlat_cons] at hAi; rw [idxGetG_cons hi_le, ← hlen] at hfi
-              by_cases heq : i = pre.length
-              · simp only [if_pos heq, Option.some.injEq] at hAi hfi
-                subst hAi; subst hfi; exact hRE
-              · simp only [if_neg heq] at hAi hfi; exact hpre i A fa hAi hfi
-            exact pFuseNodesFlat56_sound hv rest (R :: pre) (fr :: prevF) out outF
-              (by simp [hlen]) hpre' (by simpa [List.length_cons] using hout) houtF
-      · cases hout
 
 /-- Tag-7 real-number literal table matching `evalLpFun` / `lpLit7S56`. -/
 noncomputable def lpEvalLit7V2 (nd : OxI.NNode 6) : Option ((Fin 6 → ℝ) → ℝ) :=
@@ -424,6 +100,36 @@ private theorem sActiveEncl_to_activeEncl {b : CBox6} {ff : (Fin 6 → ℝ) → 
     have hi' : (flatBox56ToSBox (mkFlatBox56 b)).a.get i = true := by fin_cases i <;> exact hi
     have hj' : (flatBox56ToSBox (mkFlatBox56 b)).a.get j = true := by fin_cases j <;> exact hj
     rw [V2Sound.sJetToFlatJet6_getE]; exact fqiMem_of_siMem (h.e_mem i j hi' hj' ξ hξ)
+  const_ok := fun hc => by rw [V2Sound.sJetToFlatJet6_isConst] at hc; cases hc
+
+theorem sActiveEncl_mkSBox56_to_activeEncl {b : CBox6} {ff : (Fin 6 → ℝ) → ℝ} {X : SJet56}
+    (hv : boxValidB b.lo b.hi = true)
+    (h : V2Sound.SActiveEncl (mkSBox56 b) b ff X) :
+    ActiveEncl b ff (sJetToFlatJet6 X) where
+  diff2 := fun x hx => h.diff2 x hx
+  v_mem := by rw [V2Sound.sJetToFlatJet6_v]; exact fqiMem_of_siMem h.v_mem
+  g_mem := fun i hi => by
+    have hm := mkSBox56_matches_mkFlatBox56 hv
+    have hi' : (mkSBox56 b).a.get i = true := by
+      fin_cases i
+      · exact hm.a0.trans hi
+      · exact hm.a1.trans hi
+      · exact hm.a2.trans hi
+      · exact hm.a3.trans hi
+      · exact hm.a4.trans hi
+      · exact hm.a5.trans hi
+    rw [V2Sound.sJetToFlatJet6_getG]; exact fqiMem_of_siMem (h.g_mem i hi')
+  e_mem := fun i j hi hj ξ hξ => by
+    have hm := mkSBox56_matches_mkFlatBox56 hv
+    have hact : ∀ k : Fin 6, (mkFlatBox56 b).getA k = true → (mkSBox56 b).a.get k = true := by
+      intro k hk; fin_cases k
+      · exact hm.a0.trans hk
+      · exact hm.a1.trans hk
+      · exact hm.a2.trans hk
+      · exact hm.a3.trans hk
+      · exact hm.a4.trans hk
+      · exact hm.a5.trans hk
+    rw [V2Sound.sJetToFlatJet6_getE]; exact fqiMem_of_siMem (h.e_mem i j (hact i hi) (hact j hj) ξ hξ)
   const_ok := fun hc => by rw [V2Sound.sJetToFlatJet6_isConst] at hc; cases hc
 
 theorem pEvalRootFlat56_ne_nil {box : FlatBox56} {nodes : List (OxI.NNode 6)} {root : FlatJet6}
@@ -1322,6 +1028,103 @@ theorem pCheckConcave56_sound {b : CBox6} {root : FlatJet6} {ff : (Fin 6 → ℝ
     have hx_upd : Function.update x dim (x dim) = x := Function.update_eq_self dim x
     simpa only [g, hx_upd] using f56_min_endpoints_of_antitone_deriv hg_diff hanti (hx dim)
 
+/-! ## 6b. Pure-`Nat` `SBox56` + `SJet56` Leaf & Monotonicity Soundness -/
+
+theorem sCheckQuadCert56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) → ℝ}
+    (hv : boxValidB b.lo b.hi = true) (h : V2Sound.SActiveEncl (mkSBox56 b) b ff root)
+    (hok : sCheckQuadCert56 (mkSBox56 b) root = true) :
+    ∀ x, (tBox b).mem x → 0 < ff x :=
+  pCheckQuadCert56_pos hv (sActiveEncl_mkSBox56_to_activeEncl hv h) (sCheckQuadCert56_imp hv hok)
+
+theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) → ℝ}
+    (hv : boxValidB b.lo b.hi = true) (h : V2Sound.SActiveEncl (mkSBox56 b) b ff root)
+    (lam1024 : Fin 6 → Nat)
+    (hok : sCheckDualChol56 (mkSBox56 b) root lam1024 = true) :
+    ∀ x, (tBox b).mem x → 0 < ff x := by
+  have hAE := sActiveEncl_mkSBox56_to_activeEncl hv h
+  have hG : ∀ i : Fin 6, (mkFlatBox56 b).getA i = true →
+      ((sJetToFlatJet6 root).getG i).lo ≤ ((sJetToFlatJet6 root).getG i).hi := by
+    intro i hi
+    have hm := hAE.g_mem i hi
+    have hle : (((sJetToFlatJet6 root).getG i).lo : ℝ) / (pS56 : ℝ) ≤
+               (((sJetToFlatJet6 root).getG i).hi : ℝ) / (pS56 : ℝ) := le_trans hm.1 hm.2
+    have hle' : (((sJetToFlatJet6 root).getG i).lo : ℝ) ≤ (((sJetToFlatJet6 root).getG i).hi : ℝ) := by
+      have hp := f56_pS_pos_R
+      have h1 := mul_le_mul_of_nonneg_right hle (le_of_lt hp)
+      rwa [div_mul_cancel₀ _ (ne_of_gt hp), div_mul_cancel₀ _ (ne_of_gt hp)] at h1
+    exact_mod_cast hle'
+  have hE : ∀ i j : Fin 6, (mkFlatBox56 b).getA i = true → (mkFlatBox56 b).getA j = true →
+      ((sJetToFlatJet6 root).getE i j).lo ≤ ((sJetToFlatJet6 root).getE i j).hi := by
+    intro i j hi hj
+    have hm := hAE.e_mem i j hi hj (boxMidR b) (boxMidR_mem hv)
+    have hle : (((sJetToFlatJet6 root).getE i j).lo : ℝ) / (pS56 : ℝ) ≤
+               (((sJetToFlatJet6 root).getE i j).hi : ℝ) / (pS56 : ℝ) := le_trans hm.1 hm.2
+    have hle' : (((sJetToFlatJet6 root).getE i j).lo : ℝ) ≤ (((sJetToFlatJet6 root).getE i j).hi : ℝ) := by
+      have hp := f56_pS_pos_R
+      have h1 := mul_le_mul_of_nonneg_right hle (le_of_lt hp)
+      rwa [div_mul_cancel₀ _ (ne_of_gt hp), div_mul_cancel₀ _ (ne_of_gt hp)] at h1
+    exact_mod_cast hle'
+  obtain ⟨L, D, y, hw⟩ := sCheckDualChol56_imp hv hG hE hok
+  exact verifyDualCholWitness56_pos hv hAE lam1024 L D y hw
+
+theorem sCheckMonoDir56_sound {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) → ℝ}
+    (hv : boxValidB b.lo b.hi = true) (h : V2Sound.SActiveEncl (mkSBox56 b) b ff root)
+    (dim : Fin 6) (toHi : Bool)
+    (hok : sCheckMonoDir56 (mkSBox56 b) root dim toHi = true) :
+    ∀ x, (tBox b).mem x →
+      ff (Function.update x dim (if toHi then (qrToQ (b.hi dim) : ℝ) else (qrToQ (b.lo dim) : ℝ))) ≤ ff x := by
+  obtain ⟨hact_m, hhi_le, hlo_ge⟩ := sCheckMonoDir56_spec (mkSBox56 b) root dim toHi hok
+  have hact : (mkSBox56 b).a.get dim = true := by fin_cases dim <;> exact hact_m
+  have hp_eq : (sPB56 (mkSBox56 b) root).get dim =
+      match dim.val with
+      | 0 => (sPB56 (mkSBox56 b) root).p0 | 1 => (sPB56 (mkSBox56 b) root).p1
+      | 2 => (sPB56 (mkSBox56 b) root).p2 | 3 => (sPB56 (mkSBox56 b) root).p3
+      | 4 => (sPB56 (mkSBox56 b) root).p4 | _ => (sPB56 (mkSBox56 b) root).p5 := by
+    fin_cases dim <;> rfl
+  intro x hx
+  set a : ℝ := (qrToQ (b.lo dim) : ℝ)
+  set c_hi : ℝ := (qrToQ (b.hi dim) : ℝ)
+  set g : ℝ → ℝ := fun t => ff (Function.update x dim t)
+  have hg_diff : ∀ t ∈ Set.Icc a c_hi, HasDerivAt g (partial1 dim ff (Function.update x dim t)) t :=
+    fun t ht => f56_hasDerivAt_update h.diff2 x dim t (f56_update_mem_tBox hx dim ht)
+  have hg_cont : ContinuousOn g (Set.Icc a c_hi) :=
+    fun t ht => (hg_diff t ht).continuousAt.continuousWithinAt
+  have hg_diffIoo : DifferentiableOn ℝ g (Set.Ioo a c_hi) :=
+    fun t ht => (hg_diff t (Set.Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt
+  have hx_mem : x dim ∈ Set.Icc a c_hi := hx dim
+  have hx_upd : Function.update x dim (x dim) = x := Function.update_eq_self dim x
+  cases toHi
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    have hderiv_nn : ∀ t ∈ Set.Ioo a c_hi, 0 ≤ deriv g t := by
+      intro t ht
+      rw [(hg_diff t (Set.Ioo_subset_Icc_self ht)).deriv]
+      have hm := fqiMem_of_siMem (V2Sound.sPB56_mem (V2Sound.mkSBox56_ok hv) h
+        (f56_update_mem_tBox hx dim (Set.Ioo_subset_Icc_self ht)) dim hact)
+      rw [hp_eq] at hm
+      have h0 : (0 : ℝ) ≤ ((siToFQI _).lo : ℝ) / (pS56 : ℝ) :=
+        div_nonneg (by exact_mod_cast hlo_ge rfl) (le_of_lt f56_pS_pos_R)
+      exact le_trans h0 hm.1
+    have hmono := monotoneOn_of_deriv_nonneg (convex_Icc a c_hi) hg_cont
+      (by simpa only [interior_Icc] using hg_diffIoo)
+      (by simpa only [interior_Icc] using hderiv_nn)
+    have ha_mem : a ∈ Set.Icc a c_hi := ⟨le_rfl, le_trans hx_mem.1 hx_mem.2⟩
+    simpa only [g, hx_upd] using hmono ha_mem hx_mem hx_mem.1
+  · simp only [↓reduceIte]
+    have hderiv_np : ∀ t ∈ Set.Ioo a c_hi, deriv g t ≤ 0 := by
+      intro t ht
+      rw [(hg_diff t (Set.Ioo_subset_Icc_self ht)).deriv]
+      have hm := fqiMem_of_siMem (V2Sound.sPB56_mem (V2Sound.mkSBox56_ok hv) h
+        (f56_update_mem_tBox hx dim (Set.Ioo_subset_Icc_self ht)) dim hact)
+      rw [hp_eq] at hm
+      have h0 : ((siToFQI _).hi : ℝ) / (pS56 : ℝ) ≤ 0 :=
+        div_nonpos_of_nonpos_of_nonneg (by exact_mod_cast hhi_le rfl) (le_of_lt f56_pS_pos_R)
+      exact le_trans hm.2 h0
+    have hanti := antitoneOn_of_deriv_nonpos (convex_Icc a c_hi) hg_cont
+      (by simpa only [interior_Icc] using hg_diffIoo)
+      (by simpa only [interior_Icc] using hderiv_np)
+    have hb_mem : c_hi ∈ Set.Icc a c_hi := ⟨le_trans hx_mem.1 hx_mem.2, le_rfl⟩
+    simpa only [g, hx_upd] using hanti hx_mem hb_mem hx_mem.2
+
 /-! ## 7. Master Recursive `checkLpTreeFlat56_sound` & `checkLpTreeFlat56_single_sound` -/
 
 private theorem checkLpLeafFlat56_sound
@@ -1336,42 +1139,50 @@ private theorem checkLpLeafFlat56_sound
   intro x hx
   cases leaf with
   | k2t tags sqrts =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
         have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
         rw [foldI_evalLpFunI_eq_foldV2] at hfold
-        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.flatBox56ToSBox_ok hv) lpLit7S56_sound hfold hr
-        rw [← hff x (hsub x hx)]; exact V2Sound.sSlackOk56_pos (V2Sound.flatBox56ToSBox_ok hv) hAE hchk x hx
-      · cases hchk
-    · cases hchk
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x (hsub x hx)]; exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok hv) hAE hchk x hx
   | quad tags sqrts =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
+        have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
-        have hAE := pEvalRootFlat56_sound hv hfold hr
-        rw [← hff x (hsub x hx)]; exact pCheckQuadCert56_pos hv hAE hchk x hx
-      · cases hchk
-    · cases hchk
+        rw [foldI_evalLpFunI_eq_foldV2] at hfold
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x (hsub x hx)]; exact sCheckQuadCert56_pos hv hAE hchk x hx
   | dualChol tags sqrts lam =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
+        have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hne
-        have hAE := pEvalRootFlat56_sound hv hfold hr
-        rw [← hff x (hsub x hx)]; exact pCheckDualChol56_pos hv hAE lam hchk x hx
-      · cases hchk
-    · cases hchk
+        rw [foldI_evalLpFunI_eq_foldV2] at hfold
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x (hsub x hx)]; exact sCheckDualChol56_pos hv hAE lam hchk x hx
   | disj _ _ | bisect _ _ _ _ | monoPin _ _ _ _ _ | concaveSplit _ _ _ _ _ | symPrune _ _ | guardPrune =>
     simp [checkLpLeafFlat56] at hchk
 
@@ -1545,16 +1356,19 @@ theorem checkLpTreeFlat56_sound
             | nil =>
               obtain ⟨_, hev⟩ := hspec 0 mk F rfl rfl
               unfold checkMonoStepFlat56 at hmstep
-              split at hmstep
-              · rename_i hv
-                cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mk tags sqrts) with
-                | none => simp [hr] at hmstep
+              cases hv : boxValidB cur.lo cur.hi with
+              | false => simp [hv] at hmstep
+              | true =>
+                simp only [hv, ↓reduceIte] at hmstep
+                cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mk tags sqrts) with
+                | none => rw [hr] at hmstep; cases hmstep
                 | some r =>
-                  simp only [hr] at hmstep
-                  have hne : mk tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+                  rw [hr] at hmstep
+                  have hne : mk tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
                   obtain ⟨ff, fs, hfold, hff⟩ := hev tags sqrts hne
-                  have hAE := pEvalRootFlat56_sound hv hfold hr
-                  have hle := pCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
+                  rw [foldI_evalLpFunI_eq_foldV2] at hfold
+                  have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+                  have hle := sCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
                   set x' := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
                   have hx' : (tBox (boxPinFace cur dim toHi)).mem x' := f56_boxPinFace_mem hx dim toHi
                   have hsub' : ∀ y, (tBox (boxPinFace cur dim toHi)).mem y → (tBox root).mem y :=
@@ -1569,7 +1383,6 @@ theorem checkLpTreeFlat56_sound
                   simp only [List.mem_singleton] at hF'mem; subst hF'mem
                   have h1 := hff x' (hsub' x' hx'); have h2 := hff x (hsub x hx)
                   exact ⟨F', List.mem_singleton.mpr rfl, by linarith⟩
-              · cases hmstep
         · cases hchk
   | concaveSplit dim tags sqrts loChild hiChild ihLo ihHi =>
     intro symPairs cur hsub hchk x hx hsym hact
@@ -1594,16 +1407,20 @@ theorem checkLpTreeFlat56_sound
             | nil =>
               obtain ⟨_, hev⟩ := hspec 0 mk F rfl rfl
               unfold checkConcaveStepFlat56 at hcstep
-              split at hcstep
-              · rename_i hv
-                cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mk tags sqrts) with
-                | none => simp [hr] at hcstep
+              cases hv : boxValidB cur.lo cur.hi with
+              | false => simp [hv] at hcstep
+              | true =>
+                simp only [hv, ↓reduceIte] at hcstep
+                cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mk tags sqrts) with
+                | none => rw [hr] at hcstep; cases hcstep
                 | some r =>
-                  simp only [hr] at hcstep
-                  have hne : mk tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+                  rw [hr] at hcstep
+                  have hne : mk tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
                   obtain ⟨ff, fs, hfold, hff⟩ := hev tags sqrts hne
-                  have hAE := pEvalRootFlat56_sound hv hfold hr
-                  have hmin := pCheckConcave56_sound hv hAE dim hcstep x hx
+                  rw [foldI_evalLpFunI_eq_foldV2] at hfold
+                  have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+                  have hmin := V2Sound.sCheckConcave56_sound hAE dim hcstep x hx
+                  rw [show V2Sound.qrToQ = qrToQ from funext fun q => by rw [qrToQ_def]; rfl] at hmin
                   set xLo := Function.update x dim (qrToQ (cur.lo dim) : ℝ)
                   set xHi := Function.update x dim (qrToQ (cur.hi dim) : ℝ)
                   have hxLo : (tBox (boxPinFace cur dim false)).mem xLo := f56_boxPinFace_mem hx dim false
@@ -1623,7 +1440,6 @@ theorem checkLpTreeFlat56_sound
                   have h1 := hff xLo (hsubLo xLo hxLo); have h2 := hff xHi (hsubHi xHi hxHi); have h3 := hff x (hsub x hx)
                   have hltmin : 0 < min (ff xLo) (ff xHi) := lt_min (by linarith) (by linarith)
                   exact ⟨FHi, List.mem_singleton.mpr rfl, by linarith⟩
-              · cases hcstep
         · cases hchk
   | symPrune a b =>
     intro symPairs cur _ hchk x hx hsym _

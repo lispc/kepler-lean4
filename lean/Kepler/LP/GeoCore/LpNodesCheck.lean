@@ -30,8 +30,6 @@ public import Kepler.LP.GeoCore.LpIsoBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.GeoCore.Nodes
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -122,7 +120,7 @@ theorem prevEl_listPairs_snd {l : List ℕ}
           + (l.zip (l.drop 1 ++ l.take 1)).length - 1)
           % (l.zip (l.drop 1 ++ l.take 1)).length) d := by
     unfold prevEl
-    rw [if_neg (show ¬(d ∉ l.zip (l.drop 1 ++ l.take 1)) from not_not.mpr hd),
+    rw [ite_eq_right (show ¬(d ∉ l.zip (l.drop 1 ++ l.take 1)) from not_not.mpr hd),
       li_idxOf_congr]
     split
     · rename_i h0
@@ -140,7 +138,7 @@ theorem prevEl_listPairs_snd {l : List ℕ}
       omega
     have hzero : (l.zip (l.drop 1 ++ l.take 1)).length - 1 - (l.drop 1).length = 0 := by
       omega
-    rw [List.getElem_zip, List.getElem_append hv, dif_neg hneg]
+    rw [List.getElem_zip, List.getElem_append hv, dite_eq_right hneg]
     simp only [hzero, List.getElem_take]
     show l[0] = d.1
     exact hdx.symm
@@ -150,7 +148,7 @@ theorem prevEl_listPairs_snd {l : List ℕ}
       getD_eq_getElem_of_lt hlt2]
     have hv : i - 1 < (l.drop 1 ++ l.take 1).length := by omega
     have hcond : i - 1 < (l.drop 1).length := by omega
-    rw [List.getElem_zip, List.getElem_append hv, dif_pos hcond]
+    rw [List.getElem_zip, List.getElem_append hv, dite_eq_left hcond]
     have hdrop : ((l.drop 1)[i - 1]'(by omega))
         = l[1 + (i - 1)]'(by omega) := List.getElem_drop
     simp only [hdrop, show 1 + (i - 1) = i from by omega]
@@ -203,7 +201,7 @@ theorem mem_orbitMap_iff_iterNList {L : fgraph ℕ} (hL : GoodList L) {d : ℕ �
     (hd : d ∈ listOfDarts L) (e : ℕ × ℕ) :
     e ∈ orbitMap (hypermapOfList L hL).nodeMap d ↔ ∃ k, iterNList L k d = e := by
   unfold orbitMap
-  simp only [Set.mem_setOf_eq]
+  simp only [Set.mem_ofPred_eq]
   constructor
   · rintro ⟨n, hn⟩
     refine ⟨n, ?_⟩

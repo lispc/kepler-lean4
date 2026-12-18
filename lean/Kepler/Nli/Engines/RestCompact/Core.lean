@@ -1,22 +1,17 @@
 /-
-Kepler.Nli.Engines.RestCompact.Core — Zero-Mathlib Shared `RestCompact` L2+ Engine Core.
+Kepler.Nli.Engines.RestCompact.Core — Zero-Mathlib Shared `RestCompact` DAG & Tree Core.
 
 STRICT ZERO-MATHLIB MODULE: imports ONLY `CornerGuardCore` and `Gamma3fCore`
 (which import ONLY `LpCompact.CoreL2Plus`, pure `Init`, zero Mathlib).
 
-Every generated `Rest + Tsk` certificate shard (W0 and W1–W3) imports ONLY this module,
-achieving < 600 MB peak RSS and `by decide +kernel` verification!
-
 Contents:
-1. `pEvalOxRoot` reusing `OxCompact.SymK2.pFuseNodesSymK2S OxCompact.oxLit7P` +
-   `LpCompact.Core.{pCheckQuadCert, pCheckMonoDir, pCheckConcave}` +
-   `LpCompact.CoreL2Plus.pCheckDualChol`.
+1. Rational helpers (`qrEqB`, `qrMidRed`) and `RestFormulaCfg`.
 2. Three parametric 0-Mathlib DAG builders (ZERO new tag-7 constants!):
    - `mkRestGamma4Nodes`: general `gamma4/w + cB*dihY + cC [+ bump]` (3-state Möbius shifts)
    - `mkRestDerivNodes`: cancellation-free Schläfli `sqrt(Delta)*∂F/∂y_axis` for ALL 6 axes
    - `mkCosDihCmpNodes`: 0-`atan` `cos(c)*sqrt(u1*u2) - dx4` / `dx4 - cos(c)*sqrt(u1*u2)`
-3. `RestTree` (`k2t`, `quad`, `dualChol`, `disj`, `corner`, `ord`, `bisect`, `v4Split`,
-   `z2Split`, `monoPin`, `concaveSplit`) + `checkRestTree` + micro-batching lemmas.
+3. `SymGroupKind`, `Z2SplitMode`, box splitters, and `RestTree` (`k2t`, `quad`, `dualChol`,
+   `disj`, `corner`, `ord`, `bisect`, `v4Split`, `z2Split`, `monoPin`, `concaveSplit`).
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
@@ -30,40 +25,13 @@ public import Kepler.Nli.Engines.RestCompact.Gamma3fCore
 namespace Kepler.Nli.Engines.RestCompact
 
 open OxI
-open Kepler.Nli.Engines.OxCompact (vec6 CBox6 qrMid qrRad boxValidB
-  boxSplitLeft boxSplitRight oxLit7P mk2 mkc mks mk7 cOxIdx1 cOxIdx2 cOxIdx3)
-open Kepler.Nli.Engines.OxCompact.SymK2 (pFuseNodesSymK2S)
-open Kepler.Nli.Engines.LpCompact (wpOfBox mkLpCert pCheckQuadCert pCheckMonoDir
-  pCheckConcave pCheckDualChol boxPinFace cbox_ext vec6Nat)
+open Kepler.Nli.Engines.OxCompact (CBox6 mk2 mkc mks mk7 cOxIdx1 cOxIdx2 cOxIdx3)
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 2000000
 
-/-! ## 1. Pure-`Int` Root Evaluation on `oxLit7P` -/
-
-/-- Check that every `inv` (`op = 5`) node in `nodes` has strictly positive whole-box input
-`0 < (pVB wp A).lo.n` inside the forward trace `l` (stored in reverse).
-This unconditionally certifies `1 - t > 0` (`sm = 1`), `t + 1 > 0` (`sm = 2`), `ups > 0`,
-and `2 * y * sqrt(Delta) > 0` on every certified leaf with zero global box assumptions! -/
-def pAllInvPosAux (wp : Fin 6 → PInt) (l : List (PJet 6)) : List (NNode 6) → Bool
-  | [] => true
-  | nd :: rest =>
-      (if nd.op == 5 then
-        match idxGetG l nd.a with
-        | some A => decide (0 < (pVB wp A).lo.n)
-        | none => false
-       else true) && pAllInvPosAux wp l rest
-
-/-- Evaluate a 6-variable DAG certificate with `OxCompact.oxLit7P` (`2^-96` packed jets)
-and verify all `inv` (`op = 5`) inputs are strictly positive on the leaf box. -/
-noncomputable def pEvalOxRoot (wp : Fin 6 → PInt) (cert : NLICert 6) : Option (PJet 6) :=
-  match pFuseNodesSymK2S oxLit7P wp cert cert.nodes [] with
-  | some l =>
-      match l with
-      | root :: _ => if pAllInvPosAux wp l cert.nodes then some root else none
-      | [] => none
-  | none => none
+/-! ## 1. Rational Helpers (`qrEqB`, `qrMidRed`) -/
 
 /-- Exact `QR` equality test (`a ≤ b ∧ b ≤ a`, handles unreduced denominators). -/
 def qrEqB (a b : QR) : Bool :=
@@ -526,52 +494,6 @@ inductive RestTree where
   | monoPin (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) (child : RestTree) : RestTree
   | concaveSplit (dim : Fin 6) (tags : Nat) (sqrts : List QR) (loChild hiChild : RestTree) : RestTree
 
-/-- Pure-kernel leaf checker (`k2t` / `quad` / `dualChol`) on `oxLit7P`. -/
-noncomputable def checkRestLeaf (mkNodes : Nat → List QR → List (NNode 6))
-    (cur : CBox6) : RestTree → Bool
-  | .k2t tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalOxRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root => pSlackOk wp root
-        | none => false
-      else false
-  | .quad tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalOxRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root => pCheckQuadCert wp root
-        | none => false
-      else false
-  | .dualChol tags sqrts lam =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalOxRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root => pCheckDualChol wp root lam
-        | none => false
-      else false
-  | _ => false
-
-/-- Pure-kernel `MonoPin` step check on `oxLit7P`. -/
-noncomputable def checkRestMonoStep (mkNodes : Nat → List QR → List (NNode 6))
-    (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
-  if boxValidB cur.lo cur.hi then
-    let wp := wpOfBox cur
-    match pEvalOxRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-    | some root => pCheckMonoDir wp root dim toHi
-    | none => false
-  else false
-
-/-- Pure-kernel `ConcaveSplit` step check on `oxLit7P`. -/
-noncomputable def checkRestConcaveStep (mkNodes : Nat → List QR → List (NNode 6))
-    (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
-  if boxValidB cur.lo cur.hi then
-    let wp := wpOfBox cur
-    match pEvalOxRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-    | some root => pCheckConcave root dim
-    | none => false
-  else false
-
 /-- Check whether `cg` is in `allowedCGs`. -/
 def memCornerGuard (cgs : List CornerGuardKind) (cg : CornerGuardKind) : Bool :=
   cgs.any (fun c => c == cg)
@@ -579,156 +501,5 @@ def memCornerGuard (cgs : List CornerGuardKind) (cg : CornerGuardKind) : Bool :=
 /-- Check whether `(a, b)` is in `allowedOrds`. -/
 def memOrdGuard (ords : List (Fin 6 × Fin 6)) (a b : Fin 6) : Bool :=
   ords.any (fun p => p.1 == a && p.2 == b)
-
-/-- Top-down pure-kernel `RestTree` verifier!
-Note: `monoPin` and `concaveSplit` are allowed ONLY on single-DAG unguarded trees
-(`mkDags = [mk]`, `cgs = []`, `ords = []`), matching `solve_fermat_tree` identically. -/
-noncomputable def checkRestTree
-    (mkDags : List (Nat → List QR → List (NNode 6)))
-    (cgs : List CornerGuardKind)
-    (ords : List (Fin 6 × Fin 6))
-    (symGrp : SymGroupKind) : CBox6 → RestTree → Bool
-  | cur, .k2t tags sqrts =>
-      match mkDags[0]? with
-      | some mk => checkRestLeaf mk cur (.k2t tags sqrts)
-      | none => false
-  | cur, .quad tags sqrts =>
-      match mkDags[0]? with
-      | some mk => checkRestLeaf mk cur (.quad tags sqrts)
-      | none => false
-  | cur, .dualChol tags sqrts lam =>
-      match mkDags[0]? with
-      | some mk => checkRestLeaf mk cur (.dualChol tags sqrts lam)
-      | none => false
-  | cur, .disj dagIdx leaf =>
-      match mkDags[dagIdx]? with
-      | some mk => checkRestLeaf mk cur leaf
-      | none => false
-  | cur, .corner cg =>
-      memCornerGuard cgs cg && boxValidB cur.lo cur.hi && checkCornerGuardB cg cur
-  | cur, .ord a b =>
-      memOrdGuard ords a b && checkOrdGuardB a b cur
-  | cur, .bisect dim cut l r =>
-      (cur.lo dim).le cut && cut.le (cur.hi dim) &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitLeft cur dim cut) l &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitRight cur dim cut) r
-  | cur, .v4Split t0000 t0001 t0011 t0101 t0110 t0111 t1111 =>
-      (symGrp == .v4) && boxValidB cur.lo cur.hi && boxV4SymB cur &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur false false false false) t0000 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur false false false true)  t0001 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur false false true  true)  t0011 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur false true  false true)  t0101 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur false true  true  false) t0110 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur false true  true  true)  t0111 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitV4 cur true  true  true  true)  t1111
-  | cur, .z2Split mode t00 t01 t11 =>
-      let (ia, ib) := mode.pair
-      mode.allowedIn symGrp && boxValidB cur.lo cur.hi && boxPermSymB mode.perm cur &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitPair cur ia ib false false) t00 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitPair cur ia ib false true)  t01 &&
-      checkRestTree mkDags cgs ords symGrp (boxSplitPair cur ia ib true  true)  t11
-  | cur, .monoPin dim toHi tags sqrts child =>
-      match mkDags, cgs, ords with
-      | [mk], [], [] =>
-          if checkRestMonoStep mk cur dim toHi tags sqrts then
-            checkRestTree [mk] [] [] symGrp (boxPinFace cur dim toHi) child
-          else false
-      | _, _, _ => false
-  | cur, .concaveSplit dim tags sqrts loChild hiChild =>
-      match mkDags, cgs, ords with
-      | [mk], [], [] =>
-          if checkRestConcaveStep mk cur dim tags sqrts then
-            checkRestTree [mk] [] [] symGrp (boxPinFace cur dim false) loChild &&
-            checkRestTree [mk] [] [] symGrp (boxPinFace cur dim true)  hiChild
-          else false
-      | _, _, _ => false
-
-/-! ## 4. Micro-Batching Composition Lemmas (Pure `Init`, Zero Mathlib) -/
-
-theorem checkRestTree_bisect_eq
-    {mkDags : List (Nat → List QR → List (NNode 6))}
-    {cgs : List CornerGuardKind} {ords : List (Fin 6 × Fin 6)} {symGrp : SymGroupKind}
-    {cur : CBox6} {dim : Fin 6} {cut : QR} {l r : RestTree}
-    (bL bR : CBox6)
-    (hc : ((cur.lo dim).le cut && cut.le (cur.hi dim)) = true)
-    (hl : checkRestTree mkDags cgs ords symGrp bL l = true)
-    (hr : checkRestTree mkDags cgs ords symGrp bR r = true)
-    (hbL : bL = boxSplitLeft cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbR : bR = boxSplitRight cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkRestTree mkDags cgs ords symGrp cur (.bisect dim cut l r) = true := by
-  subst hbL; subst hbR
-  simp only [checkRestTree, Bool.and_eq_true] at hc ⊢
-  exact ⟨⟨hc, hl⟩, hr⟩
-
-theorem checkRestTree_v4Split_eq
-    {mkDags : List (Nat → List QR → List (NNode 6))}
-    {cgs : List CornerGuardKind} {ords : List (Fin 6 × Fin 6)} {symGrp : SymGroupKind}
-    {cur : CBox6} {t0 t1 t2 t3 t4 t5 t6 : RestTree}
-    (b0 b1 b2 b3 b4 b5 b6 : CBox6)
-    (hpre : ((symGrp == .v4) && boxValidB cur.lo cur.hi && boxV4SymB cur) = true)
-    (h0 : checkRestTree mkDags cgs ords symGrp b0 t0 = true)
-    (h1 : checkRestTree mkDags cgs ords symGrp b1 t1 = true)
-    (h2 : checkRestTree mkDags cgs ords symGrp b2 t2 = true)
-    (h3 : checkRestTree mkDags cgs ords symGrp b3 t3 = true)
-    (h4 : checkRestTree mkDags cgs ords symGrp b4 t4 = true)
-    (h5 : checkRestTree mkDags cgs ords symGrp b5 t5 = true)
-    (h6 : checkRestTree mkDags cgs ords symGrp b6 t6 = true)
-    (hb0 : b0 = boxSplitV4 cur false false false false := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb1 : b1 = boxSplitV4 cur false false false true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb2 : b2 = boxSplitV4 cur false false true  true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb3 : b3 = boxSplitV4 cur false true  false true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb4 : b4 = boxSplitV4 cur false true  true  false := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb5 : b5 = boxSplitV4 cur false true  true  true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb6 : b6 = boxSplitV4 cur true  true  true  true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkRestTree mkDags cgs ords symGrp cur (.v4Split t0 t1 t2 t3 t4 t5 t6) = true := by
-  subst hb0; subst hb1; subst hb2; subst hb3; subst hb4; subst hb5; subst hb6
-  simp only [checkRestTree, Bool.and_eq_true] at hpre ⊢
-  exact ⟨⟨⟨⟨⟨⟨⟨hpre, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩
-
-theorem checkRestTree_z2Split_eq
-    {mkDags : List (Nat → List QR → List (NNode 6))}
-    {cgs : List CornerGuardKind} {ords : List (Fin 6 × Fin 6)} {symGrp : SymGroupKind}
-    {cur : CBox6} {mode : Z2SplitMode} {t00 t01 t11 : RestTree}
-    (b00 b01 b11 : CBox6)
-    (hpre : (mode.allowedIn symGrp && boxValidB cur.lo cur.hi && boxPermSymB mode.perm cur) = true)
-    (h00 : checkRestTree mkDags cgs ords symGrp b00 t00 = true)
-    (h01 : checkRestTree mkDags cgs ords symGrp b01 t01 = true)
-    (h11 : checkRestTree mkDags cgs ords symGrp b11 t11 = true)
-    (hb00 : b00 = boxSplitPair cur mode.pair.1 mode.pair.2 false false := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb01 : b01 = boxSplitPair cur mode.pair.1 mode.pair.2 false true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hb11 : b11 = boxSplitPair cur mode.pair.1 mode.pair.2 true  true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkRestTree mkDags cgs ords symGrp cur (.z2Split mode t00 t01 t11) = true := by
-  subst hb00; subst hb01; subst hb11
-  simp only [checkRestTree, Bool.and_eq_true] at hpre ⊢
-  exact ⟨⟨⟨hpre, h00⟩, h01⟩, h11⟩
-
-theorem checkRestTree_monoPin_eq
-    {mk : Nat → List QR → List (NNode 6)} {symGrp : SymGroupKind}
-    {cur : CBox6} {dim : Fin 6} {toHi : Bool}
-    {tags : Nat} {sqrts : List QR} {child : RestTree}
-    (bC : CBox6)
-    (hstep : checkRestMonoStep mk cur dim toHi tags sqrts = true)
-    (hch : checkRestTree [mk] [] [] symGrp bC child = true)
-    (hbC : bC = boxPinFace cur dim toHi := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkRestTree [mk] [] [] symGrp cur (.monoPin dim toHi tags sqrts child) = true := by
-  subst hbC
-  unfold checkRestTree; dsimp only
-  rw [if_pos hstep]; exact hch
-
-theorem checkRestTree_concaveSplit_eq
-    {mk : Nat → List QR → List (NNode 6)} {symGrp : SymGroupKind}
-    {cur : CBox6} {dim : Fin 6}
-    {tags : Nat} {sqrts : List QR} {loChild hiChild : RestTree}
-    (bLo bHi : CBox6)
-    (hstep : checkRestConcaveStep mk cur dim tags sqrts = true)
-    (hlo : checkRestTree [mk] [] [] symGrp bLo loChild = true)
-    (hhi : checkRestTree [mk] [] [] symGrp bHi hiChild = true)
-    (hbLo : bLo = boxPinFace cur dim false := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbHi : bHi = boxPinFace cur dim true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkRestTree [mk] [] [] symGrp cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
-  subst hbLo; subst hbHi
-  unfold checkRestTree; dsimp only
-  rw [if_pos hstep]; simp only [Bool.and_eq_true]
-  exact ⟨hlo, hhi⟩
 
 end Kepler.Nli.Engines.RestCompact

@@ -9,40 +9,11 @@ public import Kepler.Text.Packing.PackDefs.Defs
 public import Kepler.Text.Packing.LeafCell.WedgeSplit
 public import Kepler.Text.Trig.SphereKit
 public import Kepler.Statement
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Analysis.Complex.Trigonometric
-public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Lp.WithLp
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Real.Pi.Bounds
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Finset.Defs
-public import Mathlib.Data.Finset.NAry
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.Data.Real.Basic
-public import Mathlib.Data.Set.Basic
-public import Mathlib.Data.Set.Defs
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Data.Set.Insert
-public import Mathlib.Data.Set.Operations
-public import Mathlib.Logic.Equiv.Defs
-public import Mathlib.Order.Interval.Set.Defs
-public import Mathlib.Order.Interval.Set.Nat
-public import Mathlib.Order.Lattice.Nat
-public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.NormNum.RealSqrt
-public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 @[expose] public section
 
@@ -53,8 +24,6 @@ Proves `FZIOTEF_REFL`, `FZIOTEF_TRANS`, `PPBTYDQ_concl`, `MXQTIED_concl`,
 `OIQKKEP_concl`, `scs_3T1`, `pos_imp_scs_arrow_empty_p22`, and defines all
 concrete `ScsV39` systems (`scs*I*`, `scs*T*`, `scs*M*`).
 -/
-
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -148,7 +117,7 @@ theorem la1shift_ncard {Q P : ℕ → Prop} {k i : ℕ} (hk : 0 < k)
     {j | j < k ∧ Q j}.ncard = {m | m < k ∧ P m}.ncard := by
   have himg : {m | m < k ∧ P m} = (fun j => (i + j) % k) '' {j | j < k ∧ Q j} := by
     ext m
-    simp only [Set.mem_setOf_eq, Set.mem_image]
+    simp only [Set.mem_ofPred_eq, Set.mem_image]
     constructor
     · rintro ⟨hm, hP⟩
       obtain ⟨j, hj, hjm⟩ := la1shift_surj hk m hm
@@ -204,11 +173,8 @@ private theorem w5cF1_atn2_eq_arctan {x y : ℝ} (hx : 0 < x) :
     have hinv := Real.arctan_inv_of_neg hz
     rw [inv_div] at hinv
     linarith
-  · -- `y = 0`: `|y| < x` holds, contradicting `hb1` — unreachable branch
-    have hy0 : y = 0 := le_antisymm (by linarith) (by linarith)
-    rw [hy0] at hb1
-    simp at hb1
-    exact absurd hx (not_lt.mpr hb1)
+  · have hy0 : y = 0 := by linarith
+    rw [hy0] at hb1; simp at hb1; linarith
 
 /-- `cos (π/2 + w) = -sin w`. -/
 private theorem w5cF1_cos_pi_half_add (w : ℝ) :
@@ -298,27 +264,12 @@ theorem PPBTYDQ_concl : ∀ (u v p : V3), ¬Collinear ℝ ({0, v, p} : Set V3) �
     arcV 0 u p + arcV 0 p v < Real.pi →
     ¬(0 ∈ convexHull ℝ ({u, v} : Set V3)) := by
   intro u v p hv hu hlt hconv
-  have h2set : ∀ (a b : V3), ({a, a, b} : Set V3) = {a, b} := by
-    intro a b
-    ext z
-    simp
-  have hu0 : u ≠ 0 := by
-    intro he
-    refine hu ?_
-    rw [he, h2set]
-    exact collinear_pair ℝ 0 p
-  have hv0 : v ≠ 0 := by
-    intro he
-    refine hv ?_
-    rw [he, h2set]
-    exact collinear_pair ℝ 0 p
-  have hp0 : p ≠ 0 := by
-    intro he
-    refine hu ?_
-    rw [he]
-    have hz : ({0, u, (0:V3)} : Set V3) = {0, u} := by ext z; simp; tauto
-    rw [hz]
-    exact collinear_pair ℝ 0 u
+  have h2set : ∀ (a b : V3), ({a, a, b} : Set V3) = {a, b} := fun a b => by ext z; simp
+  have hu0 : u ≠ 0 := fun he => hu (by rw [he, h2set]; exact collinear_pair ℝ 0 p)
+  have hv0 : v ≠ 0 := fun he => hv (by rw [he, h2set]; exact collinear_pair ℝ 0 p)
+  have hp0 : p ≠ 0 := fun he => hu (by
+    rw [he, show ({0, u, (0:V3)} : Set V3) = {0, u} from by ext z; simp; tauto]
+    exact collinear_pair ℝ 0 u)
   have hcomb : ∃ a b : ℝ, 0 ≤ a ∧ 0 ≤ b ∧ 0 < a + b ∧ a • u + b • v = (0:V3) := by
     rw [convexHull_pair] at hconv
     rw [mem_segment_iff_div] at hconv
@@ -364,7 +315,7 @@ theorem MXQTIED_concl : ∀ (s s' : ScsV39) (v : ℕ → V3), isScsV39 s → isS
   intro s s' v _ _ hb hb' _ hkk hv hvs' hdd hnb hmono
   obtain hu' := hb'.1
   rw [unadorned_MMs_concl s' hu']
-  simp only [MMsV39, BBprime2V39, BBprimeV39, Set.mem_setOf_eq] at hv
+  simp only [MMsV39, BBprime2V39, BBprimeV39, Set.mem_ofPred_eq] at hv
   obtain ⟨⟨⟨hBBs, hmin, hneg⟩, hidx⟩, -, -, -, -, -⟩ := hv
   -- dsv and taustar agree pointwise on s vs s' (J-side sums are empty)
   have hJs : ∀ i j, s.J i j = False := hb.2
@@ -405,7 +356,7 @@ theorem MXQTIED_concl : ∀ (s s' : ScsV39) (v : ℕ → V3), isScsV39 s → isS
     have seteq : {i : ℕ | i < s'.k ∧ s'.a i (i + 1) = dist (x i) (x (i + 1))} =
         {i : ℕ | i < s.k ∧ s.a i (i + 1) = dist (x i) (x (i + 1))} := by
       ext i
-      simp only [Set.mem_setOf_eq]
+      simp only [Set.mem_ofPred_eq]
       constructor
       · rintro ⟨hlt, hval⟩
         exact ⟨by rw [hkk]; exact hlt, by rw [← hnb i]; exact hval⟩
@@ -465,20 +416,7 @@ theorem OIQKKEP_concl : ∀ (u v : V3) (c : ℝ), u ∈ ballAnnulus → v ∈ ba
     mul_pos (lt_of_lt_of_le (by norm_num) hux) (lt_of_lt_of_le (by norm_num) hvx)
   have e1 : arcV 0 u v = Real.arccos (u ⬝ᵥ v / (‖u‖ * ‖v‖)) := w5cF1_arcV_zero u v
   have hnormsub : dist u v ^ 2 = ‖u‖ ^ 2 + ‖v‖ ^ 2 - 2 * (u ⬝ᵥ v) := by
-    have h1 : (u : V3) ⬝ᵥ u = ‖u‖ ^ 2 := by
-      rw [← Kepler.Geom.inner_eq_dot]
-      exact real_inner_self_eq_norm_sq u
-    have h2 : (v : V3) ⬝ᵥ v = ‖v‖ ^ 2 := by
-      rw [← Kepler.Geom.inner_eq_dot]
-      exact real_inner_self_eq_norm_sq v
-    have h3 : (u - v : V3) ⬝ᵥ (u - v : V3) = ‖u - v‖ ^ 2 := by
-      rw [← Kepler.Geom.inner_eq_dot]
-      exact real_inner_self_eq_norm_sq (u - v)
-    have h4 : (u - v : V3) ⬝ᵥ (u - v : V3) = u ⬝ᵥ u - 2 * (u ⬝ᵥ v) + v ⬝ᵥ v := by
-      rw [← Kepler.Geom.inner_eq_dot (u - v : V3) (u - v : V3)]
-      simp only [inner_sub_left, inner_sub_right, real_inner_comm, Kepler.Geom.inner_eq_dot]
-      ring
-    rw [dist_eq_norm, ← h3, h4, h1, h2]
+    rw [dist_eq_norm, norm_sub_sq_real, Kepler.Geom.inner_eq_dot]
     ring
   have hdc2 : dist u v ^ 2 ≤ c ^ 2 := by
     have hge : (0:ℝ) ≤ dist u v := by
@@ -719,15 +657,15 @@ theorem pos_imp_scs_arrow_empty_p22 (s : ScsV39)
   rw [Set.mem_singleton_iff] at hs'
   subst hs'
   by_contra hne
-  obtain ⟨vv, hvv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨vv, hvv⟩ := Set.ne_empty_iff_nonempty.mp hne
   -- keep `BBindexV39 = BBindexMinV39` opaque: unfolding it to
   -- `encard-match = choice-projection` breaks dependent case analysis;
   -- projections instead of rcases so the contaminated equation is never cleared
-  simp only [MMsV39, Set.mem_setOf_eq] at hvv
+  simp only [MMsV39, Set.mem_ofPred_eq] at hvv
   have hp2 := hvv.1
-  simp only [BBprime2V39, Set.mem_setOf_eq] at hp2
+  simp only [BBprime2V39, Set.mem_ofPred_eq] at hp2
   have hbp := hp2.1
-  simp only [BBprimeV39, Set.mem_setOf_eq] at hbp
+  simp only [BBprimeV39, Set.mem_ofPred_eq] at hbp
   linarith [h vv hbp.1, hbp.2.2]
 
 

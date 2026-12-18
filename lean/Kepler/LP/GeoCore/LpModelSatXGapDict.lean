@@ -45,8 +45,6 @@ public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.GapDict
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -99,7 +97,7 @@ theorem crossdiag_d2 (ctx : LpGeoCtx) {d : Nat × Nat}
   have hgd1 : ctx.g d ∈ dart1OfFan ctx.V ctx.E := ctx.g_mem_dart1 hd
   have hE : eFanPairExt ctx.V ctx.E (ctx.g d) = ((ctx.g d).2, (ctx.g d).1) := by
     unfold eFanPairExt eFanPair
-    rw [if_pos hgd1]
+    rw [ite_eq_left hgd1]
   rw [hE]
 
 /-- **`yapex_sup_flat` dictionary**:
@@ -124,7 +122,7 @@ theorem yapex_d2 (ctx : LpGeoCtx) {d : Nat × Nat}
       = ((fFanPairExt 0 ctx.V ctx.E (ctx.g d)).2,
           (fFanPairExt 0 ctx.V ctx.E (ctx.g d)).1) := by
     unfold eFanPairExt eFanPair
-    rw [if_pos hfd1]
+    rw [ite_eq_left hfd1]
   rw [hE]
 
 /-! ## §3 The fan-level cores (the true remaining statements) -/

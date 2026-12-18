@@ -18,7 +18,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Deriv2
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 open Filter
 open scoped Topology
@@ -229,7 +228,7 @@ theorem g4d_hasDerivAt_sq_comp {F : ℝ → ℝ} {F' x : ℝ} (hF : HasDerivAt F
     HasDerivAt (fun t => F (t * t)) (F' * (2 * x)) x := by
   have h := HasDerivAt.comp (𝕜 := ℝ) (x := x) (h := fun t : ℝ => t * t) (h₂ := F)
     hF (g4d_hasDerivAt_sq x)
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 /-- `t ↦ √(F t)/12`. -/
 private theorem hasDerivAt_sqrt_div12 {F : ℝ → ℝ} {F' x : ℝ}

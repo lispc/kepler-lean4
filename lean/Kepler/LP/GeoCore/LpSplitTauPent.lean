@@ -18,8 +18,6 @@ public import Kepler.Text.Local.FullySurroundedSlice
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.SplitTauPent
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -44,7 +42,7 @@ theorem vPrime_eq_fst_image {V : Set V3} {E : Set (Set V3)}
     vPrime_p2 V ((hypermapOfFanTl V E hfan).face d) =
       Prod.fst '' ((hypermapOfFanTl V E hfan).face d) := by
   ext v
-  simp only [vPrime_p2, Set.mem_setOf_eq, Set.mem_image]
+  simp only [vPrime_p2, Set.mem_ofPred_eq, Set.mem_image]
   constructor
   · rintro ⟨_, w, hvw⟩
     exact ⟨(v, w), hvw, rfl⟩
@@ -442,7 +440,7 @@ theorem lpTau_split5_one_diag_ctx (st : LpGeoState) (hlpineq : LpIneqs) (hmain :
   dsimp only at hf_fan
   have hf02 : fFanPairExt 0 st.ctx.V (lpCondTrans1 st.ctx h12 h3).E (st.ctx.h v0, st.ctx.h v2)
       = (st.ctx.h v2, st.ctx.h v3) := by
-    unfold fFanPairExt; rw [if_pos hd02_1, hE'_eq]
+    unfold fFanPairExt; rw [ite_eq_left hd02_1, hE'_eq]
     have h := hf_fan.2.2.1
     rw [hσ12] at h
     have hf12_old := fFanPair_of_prevEl st.ctx h12 h23 hprev23

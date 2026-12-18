@@ -72,8 +72,6 @@ public import Kepler.LP.GeoCore.LpModelSatR
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelR2
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP Kepler.Text.LP.G5
@@ -200,7 +198,7 @@ theorem famGuard2Var_root_true (var : Bool) (g : GraphData) (P : LpPointX)
     famGuard2Var var g true f P i := by
   have hc : ((true : Bool) = true ∧ isClosedRootFam97 f = true) := ⟨rfl, hf⟩
   unfold famGuard2Var
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
   trivial
 
 /-- V2 quad guard at `std = true` is unconditional (`ineq119`). -/
@@ -213,7 +211,7 @@ theorem famGuard2Var_ineq119_true (g : GraphData) (P : LpPointX) (i : Nat) :
         (FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq120)) :=
     ⟨rfl, Or.inl rfl⟩
   unfold famGuard2Var
-  rw [if_neg hc97, if_pos hcq]
+  rw [ite_eq_right hc97, ite_eq_left hcq]
 
 /-- V2 quad guard at `std = true` is unconditional (`ineq120`). -/
 theorem famGuard2Var_ineq120_true (g : GraphData) (P : LpPointX) (i : Nat) :
@@ -225,7 +223,7 @@ theorem famGuard2Var_ineq120_true (g : GraphData) (P : LpPointX) (i : Nat) :
         (FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq120)) :=
     ⟨rfl, Or.inr rfl⟩
   unfold famGuard2Var
-  rw [if_neg hc97, if_pos hcq]
+  rw [ite_eq_right hc97, ite_eq_left hcq]
 
 /-- V1 quad guard = the `dart_std4` box (`ineq119`). -/
 theorem famGuard2Var_ineq119_box {g : GraphData} {P : LpPointX} {i : Nat}
@@ -237,7 +235,7 @@ theorem famGuard2Var_ineq119_box {g : GraphData} {P : LpPointX} {i : Nat}
       ((FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq119 ∨
         (FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq120)) := by simp
   unfold famGuard2Var
-  rw [if_neg hc97, if_neg hcq]
+  rw [ite_eq_right hc97, ite_eq_right hcq]
   show (true : Bool) = true ∧ dartStd4Box g P i
   exact ⟨rfl, hb⟩
 
@@ -251,7 +249,7 @@ theorem famGuard2Var_ineq120_box {g : GraphData} {P : LpPointX} {i : Nat}
       ((FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq119 ∨
         (FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq120)) := by simp
   unfold famGuard2Var
-  rw [if_neg hc97, if_neg hcq]
+  rw [ite_eq_right hc97, ite_eq_right hcq]
   show (true : Bool) = true ∧ dartStd4Box g P i
   exact ⟨rfl, hb⟩
 
@@ -285,8 +283,8 @@ theorem modelSatR2Var_false_of_true {g : GraphData} {P : LpPointX}
         simp
       have hg' : famGuard2Var false g true f P i := hg
       unfold famGuard2Var at hg' ⊢
-      rw [if_neg hc97, if_neg hqF] at hg'
-      rw [if_neg hc97, if_neg hqT]
+      rw [ite_eq_right hc97, ite_eq_right hqF] at hg'
+      rw [ite_eq_right hc97, ite_eq_right hqT]
       exact hg'
 
 /-! ## §4 The guarded model (`ModelSatR2`) and its terminal bridge -/

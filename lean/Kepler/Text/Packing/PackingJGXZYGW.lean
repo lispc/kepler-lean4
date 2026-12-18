@@ -21,27 +21,15 @@ module
 
 public import Kepler.Statement
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.ENNReal.Basic
-public import Mathlib.Data.Real.Basic
-public import Mathlib.Data.Set.Basic
-public import Mathlib.Data.Set.Disjoint
 public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Data.Set.Operations
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-public import Mathlib.Order.SetNotation
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.Positivity
-public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Tactic.NormNum.RealSqrt
+public import Mathlib.Tactic.Ring
 
 @[expose] public section
-
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -92,9 +80,7 @@ private theorem jg_set_finite_inter_ball (S : Set Space3) (hV : Packing S) (p : 
     exact hTpack.finite_inter_ball r
   have him2 : ((fun x => x + p) '' ((fun x => x - p) '' (S ∩ Metric.ball p r))).Finite :=
     Finite.image (fun x : Space3 => x + p) hTfin
-  refine Set.Finite.subset him2 ?_
-  intro x hx
-  exact ⟨x - p, ⟨x, hx, rfl⟩, by abel⟩
+  refine Set.Finite.subset him2 fun x hx => ⟨x - p, ⟨x, hx, rfl⟩, by abel_nf⟩
 
 /-! ### The density chain on open cells (pack1.hl:329-:592) -/
 
@@ -123,31 +109,16 @@ private theorem jg_packing_subset_unions_ball (S : Set Space3) (p : Space3) (r :
   rw [Metric.mem_ball]
   linarith
 
-/-- HOL `measurable_packing_lm1` (pack1.hl:339). -/
-private theorem jg_measurable_packing_lm1 (S : Set Space3) (p : Space3) (r : ℝ) :
-    MeasurableSet ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r) :=
-  ((isOpen_iUnion fun v => isOpen_iUnion fun (_ : v ∈ S) => isOpen_ball).inter
-    isOpen_ball).measurableSet
-
 /-- Rewrite of a finite-set-indexed union as a `Finset`-indexed union. -/
 private theorem jg_biUnion_toFinset_eq {α ι : Type*} [DecidableEq ι] {t : Set ι}
     (ht : t.Finite) (f : ι → Set α) : (⋃ i ∈ t, f i) = ⋃ i ∈ Set.Finite.toFinset ht, f i := by
   ext x
   simp
 
-/-- HOL `measurable_packing_lm2` (pack1.hl:353). -/
-private theorem jg_measurable_packing_lm2 (S : Set Space3) (p : Space3) (r : ℝ) (hr : 0 ≤ r)
-    (hV : Packing S) :
-    MeasurableSet (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), Metric.ball v 1) :=
-  Set.Finite.measurableSet_biUnion (jg_set_finite_inter_ball S hV p (r + 1))
-    fun _ _ => measurableSet_ball
-
 /-- The volume of a ball in `Space3` is finite. -/
 private theorem jg_volume_ball_ne_top (c : Space3) (q : ℝ) : volume (Metric.ball c q) ≠ ⊤ := by
-  intro hq
-  rw [EuclideanSpace.volume_ball_fin_three] at hq
-  exact ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-    ENNReal.ofReal_ne_top hq
+  rw [EuclideanSpace.volume_ball_fin_three]
+  exact ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top
 
 /-- The volume of a unit ball in `Space3`. -/
 private theorem jg_volume_ball_one (c : Space3) :
@@ -165,133 +136,78 @@ private theorem jg_volume_ball (c : Space3) (q : ℝ) (hq : 0 ≤ q) :
   ring
 
 /-- HOL `measure_ineq_lm53_1` (pack1.hl:357). -/
-private theorem jg_measure_ineq_lm53_1 (S : Set Space3) (p : Space3) (r : ℝ) (hr : 0 ≤ r)
-    (hV : Packing S) :
+private theorem jg_measure_ineq_lm53_1 (S : Set Space3) (p : Space3) (r : ℝ) :
     (volume ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r)).toReal ≤
       (volume (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), Metric.ball v 1)).toReal := by
-  classical
   have hsub := jg_packing_subset_unions_ball S p r
   have hsub2 : (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), Metric.ball v 1) ⊆ Metric.ball p (r + 3) := by
     intro x hx
     obtain ⟨v, hv, hxv⟩ := Set.mem_iUnion₂.mp hx
     rw [Metric.mem_ball] at hxv ⊢
-    have h1 : dist p x ≤ dist p v + dist x v := by
-      linarith [dist_triangle p v x, dist_comm v x]
-    linarith [Metric.mem_ball.mp hv.2, hxv, dist_comm x p, dist_comm v p]
-  have hL : volume ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r) ≠ ⊤ :=
-    fun hc => jg_volume_ball_ne_top p (r + 3)
-      (top_le_iff.mp (le_trans (le_of_eq hc.symm) (le_trans (measure_mono hsub)
-        (measure_mono hsub2))))
+    linarith [dist_triangle x v p, Metric.mem_ball.mp hv.2]
   have hR : volume (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), Metric.ball v 1) ≠ ⊤ :=
-    fun hc => jg_volume_ball_ne_top p (r + 3)
-      (top_le_iff.mp (le_trans (le_of_eq hc.symm) (measure_mono hsub2)))
+    ne_top_of_le_ne_top (jg_volume_ball_ne_top p (r + 3)) (measure_mono hsub2)
+  have hL : volume ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r) ≠ ⊤ :=
+    ne_top_of_le_ne_top hR (measure_mono hsub)
   exact (ENNReal.toReal_le_toReal hL hR).mpr (measure_mono hsub)
 
 /-- HOL `card_eq_ball_point` (pack1.hl:371). -/
-private theorem jg_card_eq_ball_point (S : Set Space3) (p : Space3) (r : ℝ) (hr : 0 ≤ r)
-    (hV : Packing S) :
+private theorem jg_card_eq_ball_point (S : Set Space3) (p : Space3) (r : ℝ) (hV : Packing S) :
     ({q : Set Space3 | ∃ x ∈ (S ∩ Metric.ball p (r + 1)), q = Metric.ball x 1}).ncard =
       (S ∩ Metric.ball p (r + 1)).ncard := by
   classical
-  have hinj : Set.InjOn (fun x : Space3 => Metric.ball x 1)
-      (S ∩ Metric.ball p (r + 1)) := by
+  have hinj : Set.InjOn (fun x : Space3 => Metric.ball x 1) (S ∩ Metric.ball p (r + 1)) := by
     intro x hx y hy hxy
-    have hxy' : Metric.ball x 1 = Metric.ball y 1 := hxy
     by_contra hne
-    have h1 : x ∈ Metric.ball y 1 := by
-      have hx1 : x ∈ Metric.ball x 1 := Metric.mem_ball_self one_pos
-      rwa [hxy'] at hx1
-    have h2 : y ∈ Metric.ball x 1 := by
-      have hy1 : y ∈ Metric.ball y 1 := Metric.mem_ball_self one_pos
-      rw [← hxy'] at hy1
-      exact hy1
-    rw [Metric.mem_ball] at h1 h2
-    have h3 : 2 ≤ dist x y := hV.dist_ge_two hx.1 hy.1 hne
-    linarith [dist_comm x y]
+    have h1 : x ∈ Metric.ball y 1 := by simpa only [← hxy] using Metric.mem_ball_self one_pos
+    rw [Metric.mem_ball] at h1
+    linarith [hV.dist_ge_two hx.1 hy.1 hne, dist_comm x y]
   have hEq : {q : Set Space3 | ∃ x ∈ (S ∩ Metric.ball p (r + 1)), q = Metric.ball x 1} =
       (fun x : Space3 => Metric.ball x 1) '' (S ∩ Metric.ball p (r + 1)) := by
-    ext q
-    simp only [Set.mem_setOf_eq, Set.mem_image]
-    tauto
+    ext q; simp only [Set.mem_ofPred_eq, Set.mem_image]; tauto
   rw [hEq, Set.InjOn.ncard_image hinj]
 
-/-- HOL `measure_ineq_lm53_2` (pack1.hl:363), Step 1: the volume inside
-`ball p r` is at most the number of unit balls centered in `ball p (r+1)`
-times the unit-ball volume `4π/3`. -/
-private theorem jg_measure_ineq_lm53_2 (S : Set Space3) (p : Space3) (r : ℝ) (hr : 0 ≤ r)
-    (hV : Packing S) :
+/-- HOL `measure_ineq_lm53_2` (pack1.hl:363), Step 1. -/
+private theorem jg_measure_ineq_lm53_2 (S : Set Space3) (p : Space3) (r : ℝ) (hV : Packing S) :
     (volume ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r)).toReal ≤
       (({q : Set Space3 |
         ∃ v ∈ (S ∩ Metric.ball p (r + 1)), q = Metric.ball v 1}).ncard : ℝ) *
         4 * Real.pi / 3 := by
   classical
   have hfin : (S ∩ Metric.ball p (r + 1)).Finite := jg_set_finite_inter_ball S hV p (r + 1)
-  have hinj : Set.InjOn (fun v : Space3 => Metric.ball v 1) (S ∩ Metric.ball p (r + 1)) := by
-    intro x hx y hy hxy
-    have hxy' : Metric.ball x 1 = Metric.ball y 1 := hxy
-    by_contra hne
-    have h1 : x ∈ Metric.ball y 1 := by
-      have hx1 : x ∈ Metric.ball x 1 := Metric.mem_ball_self one_pos
-      rwa [hxy'] at hx1
-    have h2 : y ∈ Metric.ball x 1 := by
-      have hy1 : y ∈ Metric.ball y 1 := Metric.mem_ball_self one_pos
-      rw [← hxy'] at hy1
-      exact hy1
-    rw [Metric.mem_ball] at h1 h2
-    have h3 : 2 ≤ dist x y := hV.dist_ge_two hx.1 hy.1 hne
-    linarith [dist_comm x y]
-  have himg : {q : Set Space3 | ∃ v ∈ (S ∩ Metric.ball p (r + 1)), q = Metric.ball v 1} =
-      (fun v : Space3 => Metric.ball v 1) '' (S ∩ Metric.ball p (r + 1)) := by
-    ext q
-    simp only [Set.mem_setOf_eq, Set.mem_image]
-    tauto
-  have hcard : ((Set.Finite.toFinset hfin).card : ℝ) =
-      ((S ∩ Metric.ball p (r + 1)).ncard : ℝ) := by
-    rw [Set.ncard_eq_toFinset_card (S ∩ Metric.ball p (r + 1)) hfin]
-  -- the union of the unit balls inside `ball p (r + 2)` has finite volume
   have hsub : (⋃ v ∈ Set.Finite.toFinset hfin, Metric.ball v 1) ⊆ Metric.ball p (r + 2) := by
     intro x hx
     obtain ⟨v, hv, hxv⟩ := Set.mem_iUnion₂.mp hx
     rw [Metric.mem_ball] at hxv ⊢
-    have h1 : dist p x ≤ dist p v + dist v x := dist_triangle p v x
-    have hvb : dist v p < r + 1 :=
-      Metric.mem_ball.mp ((Set.Finite.mem_toFinset hfin).mp hv).2
-    linarith [h1, hxv, hvb, dist_comm p v, dist_comm v x, dist_comm x p]
+    have hvb : dist v p < r + 1 := Metric.mem_ball.mp ((Set.Finite.mem_toFinset hfin).mp hv).2
+    linarith [dist_triangle x v p]
   have hU : (volume (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), Metric.ball v 1)).toReal ≤
       ((Set.Finite.toFinset hfin).card : ℝ) * 4 * Real.pi / 3 := by
     rw [jg_biUnion_toFinset_eq hfin (fun v => Metric.ball v 1)]
     have hneU : volume (⋃ v ∈ Set.Finite.toFinset hfin, Metric.ball v 1) ≠ ⊤ :=
-      fun hc => jg_volume_ball_ne_top p (r + 2)
-        (top_le_iff.mp (le_trans (le_of_eq hc.symm) (measure_mono hsub)))
-    have hle1 : (volume (⋃ v ∈ Set.Finite.toFinset hfin, Metric.ball v 1)).toReal ≤
-        (∑ v ∈ Set.Finite.toFinset hfin, volume (Metric.ball v 1)).toReal :=
-      (ENNReal.toReal_le_toReal hneU
-        (ENNReal.sum_ne_top.mpr fun v (_ : v ∈ Set.Finite.toFinset hfin) =>
-          jg_volume_ball_ne_top v 1)).mpr
-        (measure_biUnion_finset_le (Set.Finite.toFinset hfin) (fun v => Metric.ball v 1))
+      ne_top_of_le_ne_top (jg_volume_ball_ne_top p (r + 2)) (measure_mono hsub)
+    have hle1 := (ENNReal.toReal_le_toReal hneU
+      (ENNReal.sum_ne_top.mpr fun v _ => jg_volume_ball_ne_top v 1)).mpr
+      (measure_biUnion_finset_le (Set.Finite.toFinset hfin) (fun v => Metric.ball v 1))
     have hle2 : (∑ v ∈ Set.Finite.toFinset hfin, volume (Metric.ball v 1)).toReal =
         ((Set.Finite.toFinset hfin).card : ℝ) * 4 * Real.pi / 3 := by
-      rw [ENNReal.toReal_sum (fun v (_ : v ∈ Set.Finite.toFinset hfin) =>
-        jg_volume_ball_ne_top v 1)]
-      have hall : ∀ v ∈ Set.Finite.toFinset hfin, (volume (Metric.ball v 1)).toReal =
-          4 * Real.pi / 3 := fun v _ => jg_volume_ball_one v
-      calc (∑ v ∈ Set.Finite.toFinset hfin, (volume (Metric.ball v 1)).toReal)
-          = ∑ v ∈ Set.Finite.toFinset hfin, (4 * Real.pi / 3) :=
-            Finset.sum_congr rfl fun v hv => hall v hv
-        _ = ((Set.Finite.toFinset hfin).card : ℝ) * 4 * Real.pi / 3 := by
-            rw [Finset.sum_const, nsmul_eq_mul]; ring
+      rw [ENNReal.toReal_sum fun v _ => jg_volume_ball_ne_top v 1,
+        Finset.sum_congr rfl fun v _ => jg_volume_ball_one v, Finset.sum_const, nsmul_eq_mul]
+      ring
     exact hle1.trans hle2.le
   calc (volume ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r)).toReal
       ≤ (volume (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), Metric.ball v 1)).toReal :=
-        jg_measure_ineq_lm53_1 S p r hr hV
+        jg_measure_ineq_lm53_1 S p r
     _ ≤ ((Set.Finite.toFinset hfin).card : ℝ) * 4 * Real.pi / 3 := hU
+    _ = ((S ∩ Metric.ball p (r + 1)).ncard : ℝ) * 4 * Real.pi / 3 := by
+        rw [Set.ncard_eq_toFinset_card _ hfin]
     _ = ({q : Set Space3 |
           ∃ v ∈ (S ∩ Metric.ball p (r + 1)), q = Metric.ball v 1}.ncard : ℝ) *
           4 * Real.pi / 3 := by
-        rw [hcard, himg, Set.InjOn.ncard_image hinj]
+        rw [jg_card_eq_ball_point S p r hV]
 
 /-- HOL `voronoi_in_ball` (pack1.hl:285). -/
-private theorem jg_voronoi_in_ball (x v : Space3) (S : Set Space3) (hV : Packing S)
+private theorem jg_voronoi_in_ball (x v : Space3) (S : Set Space3)
     (hs : jg_saturated S) (hx : x ∈ jg_voronoi_open S v) : dist x v < 2 := by
   obtain ⟨y, hyS, hxy⟩ := hs x
   rcases eq_or_ne y v with rfl | hyv
@@ -305,62 +221,40 @@ private theorem jg_open_voronoi (v : Space3) (S : Set Space3) (hV : Packing S)
   classical
   rw [Metric.isOpen_iff]
   rintro x₀ hx₀
-  have hD : dist x₀ v < 2 := jg_voronoi_in_ball x₀ v S hV hs hx₀
-  set F : Set Space3 := (S ∩ Metric.ball v 4) \ {v} with hFdef
+  have hD : dist x₀ v < 2 := jg_voronoi_in_ball x₀ v S hs hx₀
+  set F : Set Space3 := (S ∩ Metric.ball v 4) \ {v}
   have hFfin : F.Finite := (jg_set_finite_inter_ball S hV v 4).sdiff
-  have hpos : ∀ w ∈ F, 0 < dist x₀ w - dist x₀ v := by
-    intro w hw
-    obtain ⟨⟨hwS, -⟩, hwv⟩ := hw
-    have hwne : w ≠ v := by simpa using hwv
-    linarith [hx₀ w hwS hwne]
   have hmin : ∃ m : ℝ, 0 < m ∧ ∀ w ∈ F, dist x₀ v + m ≤ dist x₀ w := by
     by_cases hFe : F = ∅
-    · refine ⟨1, one_pos, ?_⟩
-      intro w hw
-      exact absurd hw (by rw [hFe]; simp)
-    · have hne : Set.Finite.toFinset hFfin |>.Nonempty := by
-        obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr hFe
-        exact ⟨w, Set.Finite.mem_toFinset hFfin |>.mpr hw⟩
-      have htne : ((Set.Finite.toFinset hFfin).image
-          (fun w => dist x₀ w - dist x₀ v)).Nonempty := by
-        obtain ⟨w, hw⟩ := hne
-        exact ⟨dist x₀ w - dist x₀ v, Finset.mem_image.mpr ⟨w, hw, rfl⟩⟩
-      refine ⟨(Set.Finite.toFinset hFfin).image
-        (fun w : Space3 => dist x₀ w - dist x₀ v) |>.min' htne, ?_, ?_⟩
+    · exact ⟨1, one_pos, fun w hw => absurd hw (hFe ▸ Set.notMem_empty w)⟩
+    · have hne : Set.Finite.toFinset hFfin |>.Nonempty :=
+        let ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp hFe
+        ⟨w, hFfin.mem_toFinset.mpr hw⟩
+      have htne : ((hFfin.toFinset).image (fun w => dist x₀ w - dist x₀ v)).Nonempty :=
+        hne.image _
+      refine ⟨(hFfin.toFinset.image (fun w : Space3 => dist x₀ w - dist x₀ v)).min' htne, ?_, ?_⟩
       · rcases Finset.mem_image.mp (Finset.min'_mem _ htne) with ⟨w₀, hw₀, hw₀eq⟩
+        obtain ⟨⟨hwS, -⟩, hwv⟩ := hFfin.mem_toFinset.mp hw₀
         rw [← hw₀eq]
-        exact hpos w₀ (Set.Finite.mem_toFinset hFfin |>.mp hw₀)
+        linarith [hx₀ w₀ hwS (by simpa using hwv)]
       · intro w hw
-        have hwT : w ∈ Set.Finite.toFinset hFfin := (Set.Finite.mem_toFinset hFfin).mpr hw
-        have himg : (fun w : Space3 => dist x₀ w - dist x₀ v) w ∈
-            (Set.Finite.toFinset hFfin).image (fun w : Space3 => dist x₀ w - dist x₀ v) :=
-          Finset.mem_image.mpr ⟨w, hwT, rfl⟩
-        have hle := Finset.min'_le _ _ himg
+        have hle := Finset.min'_le (hFfin.toFinset.image (fun w : Space3 => dist x₀ w - dist x₀ v))
+          (dist x₀ w - dist x₀ v)
+          (Finset.mem_image.mpr ⟨w, hFfin.mem_toFinset.mpr hw, rfl⟩)
         linarith
   obtain ⟨m, hmpos, hmle⟩ := hmin
   refine ⟨min (m / 3) ((2 - dist x₀ v) / 3), lt_min (by linarith) (by linarith), ?_⟩
-  intro y hy
+  intro y hy w hwS hwv
   rw [Metric.mem_ball] at hy
   have hy1 := lt_of_lt_of_le hy (min_le_left _ _)
   have hy2 := lt_of_lt_of_le hy (min_le_right _ _)
-  intro w hwS hwv
   by_cases hwF : w ∈ F
-  · have hwb : dist w v < 4 := by
-      have h5 := hwF.1.2
-      rw [Metric.mem_ball] at h5
-      exact h5
-    have h1 : dist x₀ w ≤ dist x₀ y + dist y w := dist_triangle x₀ y w
-    have h2 := hmle w hwF
-    have h3 : dist y v ≤ dist y x₀ + dist x₀ v := dist_triangle y x₀ v
-    linarith [hy1, hy2, h1, h2, h3, dist_comm x₀ y]
+  · linarith [hmle w hwF, dist_triangle x₀ y w, dist_triangle y x₀ v, dist_comm x₀ y]
   · have hw4 : (4 : ℝ) ≤ dist v w := by
       by_contra hc
       exact hwF ⟨⟨hwS, by rw [Metric.mem_ball]; linarith [lt_of_not_ge hc, dist_comm v w]⟩,
         by simpa using hwv⟩
-    have h1 : dist v w ≤ dist v y + dist y w := dist_triangle v y w
-    have h2 : dist y v ≤ dist y x₀ + dist x₀ v := dist_triangle y x₀ v
-    have h3 : dist v y = dist y v := dist_comm v y
-    linarith [hy1, hy2]
+    linarith [dist_triangle v y w, dist_triangle y x₀ v, dist_comm v y]
 
 /-- HOL `measurable_voronoi` (pack1.hl:322). -/
 private theorem jg_measurable_voronoi (v : Space3) (S : Set Space3) (hV : Packing S)
@@ -368,203 +262,64 @@ private theorem jg_measurable_voronoi (v : Space3) (S : Set Space3) (hV : Packin
   (jg_open_voronoi v S hV hs).measurableSet
 
 /-- HOL `voronoi_subset_ball` (pack1.hl:380). -/
-private theorem jg_voronoi_subset_ball (v : Space3) (S : Set Space3) (hV : Packing S)
-    (hs : jg_saturated S) : jg_voronoi_open S v ⊆ Metric.ball v 2 := by
-  intro x hx
-  rw [Metric.mem_ball]
-  exact jg_voronoi_in_ball x v S hV hs hx
-
-/-- HOL `all_voronoi_subset_ball` (pack1.hl:383). -/
-private theorem jg_all_voronoi_subset_ball (v : Space3) (S : Set Space3) (p : Space3) (r : ℝ)
-    (hV : Packing S) (hs : jg_saturated S) (hv : v ∈ Metric.ball p (r + 1)) :
-    jg_voronoi_open S v ⊆ Metric.ball p (r + 3) := by
-  intro x hx
-  rw [Metric.mem_ball] at hv ⊢
-  have h1 : dist p x ≤ dist p v + dist x v := by
-    linarith [dist_triangle p v x, dist_comm v x]
-  have h2 : dist x v < 2 := jg_voronoi_in_ball x v S hV hs hx
-  linarith [hv, h1, h2, dist_comm x p, dist_comm v p]
+private theorem jg_voronoi_subset_ball (v : Space3) (S : Set Space3)
+    (hs : jg_saturated S) : jg_voronoi_open S v ⊆ Metric.ball v 2 :=
+  fun x hx => Metric.mem_ball.mpr (jg_voronoi_in_ball x v S hs hx)
 
 /-- HOL `unions_voronoi_center_in_ball_subset_ball` (pack1.hl:385). -/
 private theorem jg_unions_voronoi_center_in_ball_subset_ball (S : Set Space3) (p : Space3)
-    (r : ℝ) (hV : Packing S) (hs : jg_saturated S) :
+    (r : ℝ) (hs : jg_saturated S) :
     (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), jg_voronoi_open S v) ⊆ Metric.ball p (r + 3) := by
   intro x hx
   obtain ⟨v, hv, hxv⟩ := Set.mem_iUnion₂.mp hx
-  exact jg_all_voronoi_subset_ball v S p r hV hs hv.2 hxv
-
-/-- HOL `map_to_voronoi` (pack1.hl:388). -/
-private def jg_map_to_voronoi (q : Space3 × Set Space3) : Set Space3 :=
-  jg_voronoi_open q.2 q.1
-
-/-- HOL `surj_map_to_voronoi_db` (pack1.hl:390). -/
-private theorem jg_surj_map_to_voronoi_db (S : Set Space3) (p : Space3) (r : ℝ) :
-    jg_map_to_voronoi '' ((S ∩ Metric.ball p (r + 1)) ×ˢ {S}) =
-      {q : Set Space3 | ∃ v : Space3, ∃ w : Set Space3,
-        v ∈ S ∩ Metric.ball p (r + 1) ∧ w = S ∧ q = jg_voronoi_open w v} := by
-  ext q
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    rcases a with ⟨v, w⟩
-    have hv : v ∈ (S ∩ Metric.ball p (r + 1)) := ha.1
-    have hwS : w = S := ha.2
-    refine ⟨v, w, hv, hwS, ?_⟩
-    rw [hwS]
-    rfl
-  · rintro ⟨v, w, hv, hwS, hqv⟩
-    have hv' : v ∈ (S ∩ Metric.ball p (r + 1)) := hv
-    have hwS' : w = S := hwS
-    have hqv' : q = jg_voronoi_open w v := hqv
-    subst hqv'
-    rw [hwS']
-    exact ⟨(v, S), ⟨hv', rfl⟩, rfl⟩
-
-/-- HOL `finite_set_voronoi_center_in_ball` (pack1.hl:394). -/
-private theorem jg_finite_set_voronoi_center_in_ball (S : Set Space3) (p : Space3) (r : ℝ)
-    (hr : 0 ≤ r) (hV : Packing S) :
-    {q : Set Space3 | ∃ v : Space3, ∃ w : Set Space3,
-      v ∈ S ∩ Metric.ball p (r + 1) ∧ w = S ∧ q = jg_voronoi_open w v}.Finite := by
-  rw [← jg_surj_map_to_voronoi_db S p r]
-  exact Set.Finite.image _ (Set.Finite.prod (jg_set_finite_inter_ball S hV p (r + 1))
-    (Set.finite_singleton S))
-
-/-- HOL `measurable_unions_voronoi` (pack1.hl:398). -/
-private theorem jg_measurable_unions_voronoi (S : Set Space3) (p : Space3) (r : ℝ)
-    (hr : 0 ≤ r) (hV : Packing S) (hs : jg_saturated S) :
-    MeasurableSet (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), jg_voronoi_open S v) :=
-  Set.Finite.measurableSet_biUnion (jg_set_finite_inter_ball S hV p (r + 1))
-    fun v _ => jg_measurable_voronoi v S hV hs
-
-/-- HOL `negligible_voronoi` (pack1.hl:400): distinct open cells are
-disjoint, hence null. -/
-private theorem jg_negligible_voronoi (S : Set Space3) (p : Space3) (r : ℝ) :
-    ∀ s ∈ {q : Set Space3 | ∃ v : Space3, ∃ w : Set Space3,
-        v ∈ S ∩ Metric.ball p (r + 1) ∧ w = S ∧ q = jg_voronoi_open w v},
-      ∀ t ∈ {q : Set Space3 | ∃ v : Space3, ∃ w : Set Space3,
-        v ∈ S ∩ Metric.ball p (r + 1) ∧ w = S ∧ q = jg_voronoi_open w v},
-        s ≠ t → volume (s ∩ t) = 0 := by
-  intro s hs t ht hne
-  obtain ⟨v, S', hvS, hS', hsv⟩ := hs
-  obtain ⟨v', S'', hvS', hS'', hst⟩ := ht
-  have hvSm : v ∈ S := hvS.1
-  have hvS'm : v' ∈ S := hvS'.1
-  have hsv' : s = jg_voronoi_open S v := by rw [hsv, hS']
-  have hst' : t = jg_voronoi_open S v' := by rw [hst, hS'']
-  have hvne : v ≠ v' := by
-    intro h
-    exact hne (by rw [hsv', hst', h])
-  have hempty : (jg_voronoi_open S v ∩ jg_voronoi_open S v') = ∅ := by
-    rw [Set.eq_empty_iff_forall_notMem]
-    intro x hx
-    have h1 : dist x v < dist x v' := hx.1 v' hvS'm (fun h => hvne h.symm)
-    have h2 : dist x v' < dist x v := hx.2 v hvSm hvne
-    linarith
-  rw [hsv', hst', hempty]
-  exact measure_empty
-
-/-- HOL `inj_map_to_voronoi` (pack1.hl:407). -/
-private theorem jg_inj_map_to_voronoi (S : Set Space3) (p : Space3) (r : ℝ) (hr : 0 ≤ r)
-    (hV : Packing S) :
-    ∀ q1 ∈ ((S ∩ Metric.ball p (r + 1)) ×ˢ {S}),
-      ∀ q2 ∈ ((S ∩ Metric.ball p (r + 1)) ×ˢ {S}),
-        jg_map_to_voronoi q1 = jg_map_to_voronoi q2 → q1 = q2 := by
-  intro q1 hq1 q2 hq2 heq
-  rcases q1 with ⟨x, w1⟩
-  rcases q2 with ⟨y, w2⟩
-  have hx : x ∈ (S ∩ Metric.ball p (r + 1)) := hq1.1
-  have hw1 : w1 = S := hq1.2
-  have hy : y ∈ (S ∩ Metric.ball p (r + 1)) := hq2.1
-  have hw2 : w2 = S := hq2.2
-  simp only [jg_map_to_voronoi] at heq
-  rw [hw1, hw2] at heq
-  have hxy : x = y := by
-    by_contra hne
-    have hxS : x ∈ S := hx.1
-    have h1 : x ∈ jg_voronoi_open S x := by
-      intro w _ hwx
-      rw [dist_self]
-      exact lt_of_le_of_ne dist_nonneg fun hc => hwx (dist_eq_zero.mp hc.symm).symm
-    rw [heq] at h1
-    have h2 := h1 x hxS hne
-    rw [dist_self] at h2
-    exact absurd h2 (not_lt.mpr dist_nonneg)
-  rw [hw1, hw2, hxy]
+  rw [Metric.mem_ball]
+  linarith [dist_triangle x v p, Metric.mem_ball.mp hv.2, jg_voronoi_in_ball x v S hs hxv]
 
 /-- The volume of an open cell is finite (it sits inside `ball v 2`). -/
-private theorem jg_volume_cell_ne_top (v : Space3) (S : Set Space3) (hV : Packing S)
+private theorem jg_volume_cell_ne_top (v : Space3) (S : Set Space3)
     (hs : jg_saturated S) : volume (jg_voronoi_open S v) ≠ ⊤ :=
-  fun hc => jg_volume_ball_ne_top v 2
-    (top_le_iff.mp (le_trans (le_of_eq hc.symm) (measure_mono (jg_voronoi_subset_ball v S hV hs))))
+  ne_top_of_le_ne_top (jg_volume_ball_ne_top v 2) (measure_mono (jg_voronoi_subset_ball v S hs))
 
-/-- HOL `measure_unions_sum_voronoi` (pack1.hl:417), open-cell form:
-finite additivity over the pairwise disjoint open cells. -/
+/-- HOL `measure_unions_sum_voronoi` (pack1.hl:417), open-cell form. -/
 private theorem jg_measure_unions_sum_voronoi (S : Set Space3) (p : Space3) (r : ℝ)
-    (hr : 0 ≤ r) (hV : Packing S) (hs : jg_saturated S)
-    (hfin : (S ∩ Metric.ball p (r + 1)).Finite) :
+    (hV : Packing S) (hs : jg_saturated S) (hfin : (S ∩ Metric.ball p (r + 1)).Finite) :
     (volume (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), jg_voronoi_open S v)).toReal =
       ∑ v ∈ Set.Finite.toFinset hfin, (volume (jg_voronoi_open S v)).toReal := by
   classical
   rw [jg_biUnion_toFinset_eq hfin (fun v => jg_voronoi_open S v)]
-  have hdisj : Set.PairwiseDisjoint
-      ((Set.Finite.toFinset hfin : Finset Space3) : Set Space3)
+  have hdisj : Set.PairwiseDisjoint ((hfin.toFinset : Finset Space3) : Set Space3)
       (fun v => jg_voronoi_open S v) := by
     intro v hv w hw hne
     show Disjoint (jg_voronoi_open S v) (jg_voronoi_open S w)
     rw [Set.disjoint_iff_inter_eq_empty, Set.eq_empty_iff_forall_notMem]
     intro x hx
-    have hvS : v ∈ S := ((Set.Finite.mem_toFinset hfin).mp hv).1
-    have hwS : w ∈ S := ((Set.Finite.mem_toFinset hfin).mp hw).1
-    have h1 : dist x v < dist x w := hx.1 w hwS (Ne.symm hne)
-    have h2 : dist x w < dist x v := hx.2 v hvS hne
-    linarith
-  rw [MeasureTheory.measure_biUnion_finset hdisj
-    (fun v (_ : v ∈ Set.Finite.toFinset hfin) => jg_measurable_voronoi v S hV hs)]
-  exact ENNReal.toReal_sum (fun v (_ : v ∈ Set.Finite.toFinset hfin) =>
-    jg_volume_cell_ne_top v S hV hs)
+    linarith [hx.1 w (hfin.mem_toFinset.mp hw).1 hne.symm, hx.2 v (hfin.mem_toFinset.mp hv).1 hne]
+  rw [MeasureTheory.measure_biUnion_finset hdisj fun v _ => jg_measurable_voronoi v S hV hs]
+  exact ENNReal.toReal_sum fun v _ => jg_volume_cell_ne_top v S hs
 
 /-- HOL `sum_measure_voronoi_le_ball` (pack1.hl:470), open-cell form. -/
 private theorem jg_sum_measure_voronoi_le_ball (S : Set Space3) (p : Space3) (r : ℝ)
-    (hr : 0 ≤ r) (hV : Packing S) (hs : jg_saturated S)
-    (hfin : (S ∩ Metric.ball p (r + 1)).Finite) :
+    (hV : Packing S) (hs : jg_saturated S) (hfin : (S ∩ Metric.ball p (r + 1)).Finite) :
     ∑ v ∈ Set.Finite.toFinset hfin, (volume (jg_voronoi_open S v)).toReal ≤
       (volume (Metric.ball p (r + 3))).toReal := by
-  classical
-  have hsubT : (⋃ v ∈ Set.Finite.toFinset hfin, jg_voronoi_open S v) ⊆
-      Metric.ball p (r + 3) := by
-    rw [← jg_biUnion_toFinset_eq hfin (fun v => jg_voronoi_open S v)]
-    exact jg_unions_voronoi_center_in_ball_subset_ball S p r hV hs
-  have hneUT : volume (⋃ v ∈ Set.Finite.toFinset hfin, jg_voronoi_open S v) ≠ ⊤ :=
-    fun hc => jg_volume_ball_ne_top p (r + 3)
-      (top_le_iff.mp (le_trans (le_of_eq hc.symm) (measure_mono hsubT)))
-  have hneB : volume (Metric.ball p (r + 3)) ≠ ⊤ := jg_volume_ball_ne_top p (r + 3)
-  have hstep : ∑ v ∈ Set.Finite.toFinset hfin, (volume (jg_voronoi_open S v)).toReal
-      ≤ (volume (⋃ v ∈ Set.Finite.toFinset hfin, jg_voronoi_open S v)).toReal := by
-    rw [← jg_biUnion_toFinset_eq hfin (fun v => jg_voronoi_open S v)]
-    exact (jg_measure_unions_sum_voronoi S p r hr hV hs hfin).symm.le
-  calc ∑ v ∈ Set.Finite.toFinset hfin, (volume (jg_voronoi_open S v)).toReal
-      ≤ (volume (⋃ v ∈ Set.Finite.toFinset hfin, jg_voronoi_open S v)).toReal := hstep
-    _ ≤ (volume (Metric.ball p (r + 3))).toReal :=
-          (ENNReal.toReal_le_toReal hneUT hneB).mpr (measure_mono hsubT)
+  have hsubT : (⋃ v ∈ (S ∩ Metric.ball p (r + 1)), jg_voronoi_open S v) ⊆ Metric.ball p (r + 3) :=
+    jg_unions_voronoi_center_in_ball_subset_ball S p r hs
+  have hneUT := ne_top_of_le_ne_top (jg_volume_ball_ne_top p (r + 3)) (measure_mono hsubT)
+  rw [← jg_measure_unions_sum_voronoi S p r hV hs hfin]
+  exact (ENNReal.toReal_le_toReal hneUT (jg_volume_ball_ne_top p (r + 3))).mpr (measure_mono hsubT)
 
 /-- HOL `ineq_lm5_3_step3` (pack1.hl:476), open-cell form. -/
 private theorem jg_ineq_lm5_3_step3 (S : Set Space3) (p : Space3) (r : ℝ) (A : Space3 → ℝ)
-    (hr : 0 ≤ r) (hV : Packing S) (hs : jg_saturated S) (hfcc : jg_fcc_compatible A S)
-    (hfin : (S ∩ Metric.ball p (r + 1)).Finite) :
+    (hfcc : jg_fcc_compatible A S) (hfin : (S ∩ Metric.ball p (r + 1)).Finite) :
     Real.sqrt 32 * ((S ∩ Metric.ball p (r + 1)).ncard : ℝ) ≤
       ∑ v ∈ Set.Finite.toFinset hfin, (A v + (volume (jg_voronoi_open S v)).toReal) := by
   have h1 : ∑ v ∈ Set.Finite.toFinset hfin, Real.sqrt 32 ≤
-      ∑ v ∈ Set.Finite.toFinset hfin, (A v + (volume (jg_voronoi_open S v)).toReal) := by
-    refine Finset.sum_le_sum fun v hv => ?_
-    have hvT : v ∈ (S ∩ Metric.ball p (r + 1)) := (Set.Finite.mem_toFinset hfin).mp hv
-    have hh := hfcc v hvT.1
-    linarith
+      ∑ v ∈ Set.Finite.toFinset hfin, (A v + (volume (jg_voronoi_open S v)).toReal) :=
+    Finset.sum_le_sum fun v hv => by linarith [hfcc v (hfin.mem_toFinset.mp hv).1]
   have h2 : Real.sqrt 32 * ((S ∩ Metric.ball p (r + 1)).ncard : ℝ) =
       ∑ v ∈ Set.Finite.toFinset hfin, Real.sqrt 32 := by
-    rw [Set.ncard_eq_toFinset_card (S ∩ Metric.ball p (r + 1)) hfin, Finset.sum_const,
-      nsmul_eq_mul]
-    exact mul_comm _ _
-  rw [h2]
-  exact h1
+    rw [Set.ncard_eq_toFinset_card _ hfin, Finset.sum_const, nsmul_eq_mul, mul_comm]
+  rwa [h2]
 
 /-- HOL `ineq_lm5_3_step4` (pack1.hl:485): for every `c ≥ 0` the constant
 `c' = 63π/√18 + 4c/√32` absorbs the `(1 + 3/r)³` and packing-count error
@@ -655,8 +410,8 @@ theorem jgxzygw_p (S : Set Space3) (p : Space3) (hV : Packing S)
   have hfin : (S ∩ Metric.ball p (r + 1)).Finite := jg_set_finite_inter_ball S hV p (r + 1)
   have hneg' : (∑ v ∈ Set.Finite.toFinset hfin, A v) ≤ C * (r + 1) ^ 2 :=
     hC (r + 1) (by linarith) hfin
-  have hstep3 := jg_ineq_lm5_3_step3 S p r A hr0 hV hs hfcc hfin
-  have hsum := jg_sum_measure_voronoi_le_ball S p r hr0 hV hs hfin
+  have hstep3 := jg_ineq_lm5_3_step3 S p r A hfcc hfin
+  have hsum := jg_sum_measure_voronoi_le_ball S p r hV hs hfin
   -- √32 · n ≤ C (r+1)² + (1 + 3/r)³ · vol(ball p r)
   have hrne : (r : ℝ) ≠ 0 := by linarith
   have hsq18 : (0:ℝ) < Real.sqrt 18 := Real.sqrt_pos.mpr (by norm_num)
@@ -680,13 +435,11 @@ theorem jgxzygw_p (S : Set Space3) (p : Space3) (hV : Packing S)
   -- 4π/(3·√32) = π/√18
   have h2sqrt : (0:ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
   have h18 : Real.sqrt 18 = 3 * Real.sqrt 2 := by
-    rw [show (18 : ℝ) = 9 * 2 from by norm_num,
-      Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 9) 2]
-    norm_num
+    rw [show (18 : ℝ) = 3 ^ 2 * 2 from by norm_num,
+      Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
   have h32 : Real.sqrt 32 = 4 * Real.sqrt 2 := by
-    rw [show (32 : ℝ) = 16 * 2 from by norm_num,
-      Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 16) 2]
-    norm_num
+    rw [show (32 : ℝ) = 4 ^ 2 * 2 from by norm_num,
+      Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
   have h43 : (4:ℝ) * Real.sqrt 18 = 3 * Real.sqrt 32 := by rw [h18, h32]; ring
   have hpidiv : 4 * Real.pi / (3 * Real.sqrt 32) = Real.pi / Real.sqrt 18 := by
     have kpos : (0:ℝ) < 3 * Real.sqrt 32 * Real.sqrt 18 := by positivity
@@ -705,24 +458,20 @@ theorem jgxzygw_p (S : Set Space3) (p : Space3) (hV : Packing S)
   have hKpos : 0 ≤ 4 * Real.pi / (3 * Real.sqrt 32) := by
     refine div_nonneg (mul_nonneg (by norm_num) (le_of_lt Real.pi_pos)) ?_
     exact le_of_lt (mul_pos (by norm_num) hsq32)
-  -- Step 1 + card: the left-hand volume is at most n · 4π/3
-  have h1 := jg_measure_ineq_lm53_2 S p r hr0 hV
-  rw [jg_card_eq_ball_point S p r hr0 hV] at h1
-  -- ... ≤ M · (π/√18 · (1+3/r)³ + C(r+1)²/(r³·√32)) ≤ M · (π/√18 + c'/r)
+  have h1 := jg_measure_ineq_lm53_2 S p r hV
+  rw [jg_card_eq_ball_point S p r hV] at h1
   have h3 : (C * (r + 1) ^ 2 + (1 + 3 / r) ^ 3 * (volume (Metric.ball p r)).toReal) *
         (4 * Real.pi / (3 * Real.sqrt 32)) =
       (volume (Metric.ball p r)).toReal *
         (Real.pi / Real.sqrt 18 * (1 + 3 / r) ^ 3 +
           C * (r + 1) ^ 2 / (r ^ 3 * Real.sqrt 32)) := by
     have e1 : (1 + 3 / r) ^ 3 = 1 + 9 / r + 27 / r ^ 2 + 27 / r ^ 3 := by
-      field_simp
-      ring
+      field_simp; ring
     rw [hpidiv, hM, e1]
     field_simp [hrne, hsq18.ne', hsq32.ne', h2sqrt.ne']
-    all_goals
-      have hCres : (3:ℝ) * Real.sqrt 32 * (C * (r + 1) ^ 2)
-          = 4 * Real.sqrt 18 * (C * (r + 1) ^ 2) := by rw [h43.symm]
-      linarith [hCres]
+    have hCres : (3:ℝ) * Real.sqrt 32 * (C * (r + 1) ^ 2)
+        = 4 * Real.sqrt 18 * (C * (r + 1) ^ 2) := by rw [h43.symm]
+    linarith [hCres]
   have hbound : (volume ((⋃ v ∈ S, Metric.ball v 1) ∩ Metric.ball p r)).toReal ≤
       (Real.pi / Real.sqrt 18 + c' / r) * (volume (Metric.ball p r)).toReal := by
     have hrw : ((S ∩ Metric.ball p (r + 1)).ncard : ℝ) * 4 * Real.pi / 3 =

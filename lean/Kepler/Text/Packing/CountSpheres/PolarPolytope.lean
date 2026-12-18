@@ -12,7 +12,6 @@ public import Mathlib.Analysis.Convex.KreinMilman
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.CountSpheres
 
@@ -351,7 +350,7 @@ lemma active_card_ge_three {p : V3} (hp : p ∈ C.verts) : 3 ≤ (C.active p).ca
     intro z hz
     exact C.extreme_active_ker hp fun w hw => congrFun (LinearMap.mem_ker.mp hz) ⟨w, hw⟩
   have hrank := LinearMap.finrank_le_finrank_of_injective hinj
-  simp [finrank_euclideanSpace_fin, Module.finrank_pi_fintype, Fintype.card_coe] at hrank
+  simp [Fintype.card_coe] at hrank
   exact hrank
 
 lemma verts_finite : C.verts.Finite := by

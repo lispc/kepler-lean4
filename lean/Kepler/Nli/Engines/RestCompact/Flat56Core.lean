@@ -30,80 +30,16 @@ namespace Kepler.Nli.Engines.RestCompact
 
 open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 boxValidB boxSplitLeft boxSplitRight mk2 mkc)
-open Kepler.Nli.Engines.LpCompact (pS56 FQI FlatBox56 FlatJet6 mkFlatBox56 mkConstFlat6
-  fInv fMul fNeg fDbl fVB56 fUnaryJet56 idxGetFlat pRuleFlat56
-  fPi2 fPi4 pSlackOk56 pCheckQuadCert56 pCheckDualChol56 pCheckMonoDir56 pCheckConcave56
+open Kepler.Nli.Engines.LpCompact (pS56 FQI FlatBox56 FlatJet6 mkFlatBox56
+  pSlackOk56 pCheckQuadCert56 pCheckDualChol56 pCheckMonoDir56 pCheckConcave56
+  sCheckQuadCert56 sCheckDualChol56 sCheckMonoDir56
   boxPinFace cbox_ext oxLit7S56 sEvalRoot56 sSlackOk56 mkSBox56 flatBox56ToSBox sJetToFlatJet6)
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 2000000
 
-/-! ## 1. Pre-Packed `2^56` Ox Tag-7 Constants (`fOxLit7_56`) -/
-
-/-- Tight `2^-56` enclosure of `8 * mm1` (from `OxCompact.CoreSound.mem_q8Mm1`). -/
-def f8Mm1 : FQI := ⟨583424877518364384, 583424912509532049⟩
-
-/-- Tight `2^-56` enclosure of `4 * mm1 / pi` (from `OxCompact.CoreSound.mem_q4Mm1Pi`). -/
-def f4Mm1Pi : FQI := ⟨92854953177363685, 92854958754621464⟩
-
-/-- Tight `2^-56` enclosure of `gchi0R` (from `OxCompact.CoreSound.mem_qGchi0`). -/
-def fGchi0 : FQI := ⟨70255454806503499, 70255465132911015⟩
-
-/-- Tight `2^-56` enclosure of `gchi1R` (from `OxCompact.CoreSound.mem_qGchi1`). -/
-def fGchi1 : FQI := ⟨8968053024488273, 8968054909071502⟩
-
-/-- `2^56` tag-7 literal table matching `OxCompact.oxLit7P` (`0..5`). -/
-def fOxLit7_56 (nd : NNode 6) : Option FlatJet6 :=
-  match nd.a with
-  | 0 => some (mkConstFlat6 fPi2)
-  | 1 => some (mkConstFlat6 fPi4)
-  | 2 => some (mkConstFlat6 f8Mm1)
-  | 3 => some (mkConstFlat6 f4Mm1Pi)
-  | 4 => some (mkConstFlat6 fGchi0)
-  | 5 => some (mkConstFlat6 fGchi1)
-  | _ => none
-
-/-! ## 2. Single-Pass Strictly-Positive `inv` & Flat Ox DAG Evaluator -/
-
-/-- Hoisted `inv` jet enforcing strictly positive input (`0 < A.v.lo` and `0 < (fVB56 box A).lo`)
-so every certified leaf unconditionally satisfies `InvPosCond` in a single forward pass. -/
-def fInvPosJet56 (box : FlatBox56) (A : FlatJet6) : Option FlatJet6 :=
-  if A.isConst then
-    if decide (0 < A.v.lo) then some (mkConstFlat6 (fInv A.v)) else none
-  else
-    let VB := fVB56 box A
-    if decide (0 < A.v.lo) && decide (0 < VB.lo) then
-      let invV := fInv A.v
-      let invB := fInv VB
-      let invB2 := fMul invB invB
-      let uFv := fNeg (fMul invV invV)
-      let uFb := fNeg invB2
-      let uSb := fDbl (fMul invB2 invB)
-      some (fUnaryJet56 box A invV uFv uFb uSb)
-    else none
-
-/-- Single-node `Flat56` rule on the `oxLit7P` tag-7 vocabulary with strictly-positive `inv`. -/
-def pRuleOxFlat56 (box : FlatBox56) (len : Nat) (pre : List FlatJet6) (nd : NNode 6) :
-    Option FlatJet6 :=
-  match nd.op with
-  | 5 =>
-      match idxGetFlat pre len nd.a with
-      | some A => fInvPosJet56 box A
-      | none => none
-  | 7 => fOxLit7_56 nd
-  | _ => pRuleFlat56 box len pre nd
-
-/-- Forward DAG evaluator on `FlatJet6` with `oxLit7P` constants and strictly-positive `inv`. -/
-def pFuseNodesOxFlat56 (box : FlatBox56) :
-    List (NNode 6) → Nat → List FlatJet6 → Option (List FlatJet6)
-  | [], _, pre => some pre
-  | nd :: rest, len, pre =>
-      if pKidsOK len nd then
-        match pRuleOxFlat56 box len pre nd with
-        | some R => pFuseNodesOxFlat56 box rest (len + 1) (R :: pre)
-        | none => none
-      else none
+/-! ## 1. Flat Ox Evaluator (`pEvalOxRootFlat56`) -/
 
 /-- Evaluate a 6-variable `RestCompact` DAG at `2^56` and return its root `FlatJet6`. -/
 def pEvalOxRootFlat56 (box : FlatBox56) (nodes : List (NNode 6)) : Option FlatJet6 :=
@@ -117,37 +53,33 @@ def pEvalOxRootFlat56 (box : FlatBox56) (nodes : List (NNode 6)) : Option FlatJe
 def checkRestLeafFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) : RestTree → Bool
   | .k2t tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let box := mkSBox56 cur
-        match sEvalRoot56 true oxLit7S56 box (mkNodes tags sqrts) with
-        | some root => sSlackOk56 box root
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (let box := mkSBox56 cur
+         match sEvalRoot56 true oxLit7S56 box (mkNodes tags sqrts) with
+         | some root => sSlackOk56 box root
+         | none => false)
   | .quad tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let box := mkFlatBox56 cur
-        match pEvalOxRootFlat56 box (mkNodes tags sqrts) with
-        | some root => pCheckQuadCert56 box root
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (let box := mkSBox56 cur
+         match sEvalRoot56 true oxLit7S56 box (mkNodes tags sqrts) with
+         | some root => sCheckQuadCert56 box root
+         | none => false)
   | .dualChol tags sqrts lam =>
-      if boxValidB cur.lo cur.hi then
-        let box := mkFlatBox56 cur
-        match pEvalOxRootFlat56 box (mkNodes tags sqrts) with
-        | some root => pCheckDualChol56 box root lam
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (let box := mkSBox56 cur
+         match sEvalRoot56 true oxLit7S56 box (mkNodes tags sqrts) with
+         | some root => sCheckDualChol56 box root lam
+         | none => false)
   | _ => false
 
 /-- Pure-kernel `Flat56` `MonoPin` step check on `fOxLit7_56`. -/
 def checkRestMonoStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
-  if boxValidB cur.lo cur.hi then
-    let box := mkFlatBox56 cur
-    match pEvalOxRootFlat56 box (mkNodes tags sqrts) with
-    | some root => pCheckMonoDir56 box root dim toHi
-    | none => false
-  else false
+  Bool.casesOn (boxValidB cur.lo cur.hi) false
+    (let box := mkSBox56 cur
+     match sEvalRoot56 true oxLit7S56 box (mkNodes tags sqrts) with
+     | some root => sCheckMonoDir56 box root dim toHi
+     | none => false)
 
 /-- Pure-kernel `Flat56` `ConcaveSplit` step check on `fOxLit7_56`. -/
 def checkRestConcaveStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
@@ -220,14 +152,13 @@ def checkRestTreeFlat56
           else false
       | _, _, _ => false
 
-/-- Unified zero-Mathlib predicate satisfied by EITHER a `Flat56` shard OR an `L2+` fallback shard. -/
+/-- Unified zero-Mathlib predicate backed by `checkRestTreeFlat56` (`∨ False` preserves `Or.inl` shard signatures). -/
 def checkRestTreeAny
     (mkDags : List (Nat → List QR → List (NNode 6)))
     (cgs : List CornerGuardKind)
     (ords : List (Fin 6 × Fin 6))
     (symGrp : SymGroupKind) (cur : CBox6) (tree : RestTree) : Prop :=
-  checkRestTreeFlat56 mkDags cgs ords symGrp cur tree = true ∨
-  checkRestTree mkDags cgs ords symGrp cur tree = true
+  checkRestTreeFlat56 mkDags cgs ords symGrp cur tree = true ∨ False
 
 /-! ## 4. Micro-Batching Composition Lemmas (Pure `Init`, Zero Mathlib) -/
 

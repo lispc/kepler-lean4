@@ -23,8 +23,6 @@ public import Kepler.LP.GeoCore.LpGraphIsoBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.M25.FamExtractCore
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp

@@ -257,11 +257,21 @@ theorem fqi_to_siMem {I : FQI} {v : ℝ}
           rw [neg_div, neg_div]
           exact ⟨by linarith, by linarith⟩
       | ofNat b =>
-          simp only [Int.cast_negSucc] at hlo
-          dsimp only [siMem]; push_cast at hlo ⊢
-          rw [neg_div] at hlo ⊢
-          have hhi' : v ≤ (b : ℝ) / (pSNat56 : ℝ) := by simpa using hhi
-          exact ⟨by linarith, hhi'⟩
+          cases b with
+          | zero =>
+              change siMem (.neg (a + 1) 0) v
+              simp only [Int.cast_negSucc] at hlo
+              dsimp only [siMem]; push_cast at hlo ⊢
+              rw [neg_div] at hlo ⊢
+              have hhi' : v ≤ 0 := by simpa using hhi
+              exact ⟨by linarith, by simpa using hhi'⟩
+          | succ b' =>
+              change siMem (.mix (a + 1) (b' + 1)) v
+              simp only [Int.cast_negSucc] at hlo
+              dsimp only [siMem]; push_cast at hlo ⊢
+              rw [neg_div] at hlo ⊢
+              have hhi' : v ≤ ((b' + 1 : Nat) : ℝ) / (pSNat56 : ℝ) := by simpa using hhi
+              exact ⟨by linarith, by push_cast at hhi' ⊢; exact hhi'⟩
 
 theorem siMem_zero : siMem .zero 0 := rfl
 

@@ -4,7 +4,7 @@ Kepler.Nli.Tier1Diet.W64b5b.LpExtCore — Zero-Mathlib L2+ Extension for Waves W
 STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.LpCompact.CoreL2Plus`.
 Provides:
 1. `SimTreeL2Plus` cover tree extending `LpTreeL2Plus` with `simMonoPin` (simultaneous
-   disjunctive coordinate monotonicity pinning) + `checkSimTreeL2Plus` + micro-batching lemmas.
+   disjunctive coordinate monotonicity pinning).
 2. Parametric zero-Mathlib DAG builders for ALL 5 Wave W4b Box B `mud`/`flatTerm2` whales
    (`mkW4b2320Nodes`, `mkW4b7903Nodes`, `mkW4b7997Nodes`, `mkW4b2565Nodes`, `mkW4b1008Nodes`,
    `mkDeltaGtNodes`).
@@ -22,9 +22,8 @@ public import Kepler.Nli.Engines.LpCompact.CoreL2Plus
 namespace Kepler.Nli.Tier1Diet.W64b5b
 
 open OxI
-open Kepler.Nli.Engines.OxCompact (vec6 CBox6 boxValidB boxSplitLeft boxSplitRight mk2 mkc mks)
-open Kepler.Nli.Engines.LpCompact (LpGuard LpTreeL2Plus checkLpLeafL2Plus checkMonoStep checkConcaveStep
-  guardMonoSafeB guardConcSafeB guardPrunedB boxPinFace memSymPair cbox_ext
+open Kepler.Nli.Engines.OxCompact (CBox6 mk2 mkc mks)
+open Kepler.Nli.Engines.LpCompact (LpGuard LpTreeL2Plus
   lpPreludeNodes lpDeltaBlock lpDihBlock upsBlock rhoBlock deltaFromABlock)
 
 set_option autoImplicit false
@@ -44,130 +43,6 @@ inductive SimTreeL2Plus where
   | concaveSplit (dim : Fin 6) (tags : Nat) (sqrts : List QR) (loChild hiChild : SimTreeL2Plus) : SimTreeL2Plus
   | symPrune (a b : Fin 6) : SimTreeL2Plus
   | guardPrune : SimTreeL2Plus
-
-/-- Check `checkMonoStep` simultaneously for every DAG in `mkDags` with matching `(tag, sqrts)`. -/
-noncomputable def checkSimMonoAll :
-    List (Nat → List QR → List (NNode 6)) → List Nat → List (List QR) →
-    CBox6 → Fin 6 → Bool → Bool
-  | [], [], [], _, _, _ => true
-  | mk :: mks, t :: ts, sq :: sqs, cur, dim, toHi =>
-      checkMonoStep mk cur dim toHi t sq && checkSimMonoAll mks ts sqs cur dim toHi
-  | _, _, _, _, _, _ => false
-
-noncomputable def checkSimTreeL2Plus
-    (mkDags : List (Nat → List QR → List (NNode 6)))
-    (guard : Option LpGuard)
-    (symPairs : List (Fin 6 × Fin 6)) : CBox6 → SimTreeL2Plus → Bool
-  | cur, .k2t tags sqrts =>
-      match mkDags[0]? with
-      | some mk => checkLpLeafL2Plus mk cur (.k2t tags sqrts)
-      | none => false
-  | cur, .quad tags sqrts =>
-      match mkDags[0]? with
-      | some mk => checkLpLeafL2Plus mk cur (.quad tags sqrts)
-      | none => false
-  | cur, .dualChol tags sqrts lam =>
-      match mkDags[0]? with
-      | some mk => checkLpLeafL2Plus mk cur (.dualChol tags sqrts lam)
-      | none => false
-  | cur, .disj dagIdx leaf =>
-      match mkDags[dagIdx]? with
-      | some mk => checkLpLeafL2Plus mk cur leaf
-      | none => false
-  | cur, .bisect dim cut l r =>
-      (cur.lo dim).le cut && cut.le (cur.hi dim) &&
-      checkSimTreeL2Plus mkDags guard symPairs (boxSplitLeft cur dim cut) l &&
-      checkSimTreeL2Plus mkDags guard symPairs (boxSplitRight cur dim cut) r
-  | cur, .monoPin dim toHi tags sqrts child =>
-      match mkDags with
-      | [mk] =>
-          if guardMonoSafeB guard cur dim toHi && checkMonoStep mk cur dim toHi tags sqrts then
-            let nsp := symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)
-            checkSimTreeL2Plus [mk] guard nsp (boxPinFace cur dim toHi) child
-          else false
-      | _ => false
-  | cur, .simMonoPin dim toHi tags sqrts child =>
-      if guardMonoSafeB guard cur dim toHi && checkSimMonoAll mkDags tags sqrts cur dim toHi then
-        let nsp := symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)
-        checkSimTreeL2Plus mkDags guard nsp (boxPinFace cur dim toHi) child
-      else false
-  | cur, .concaveSplit dim tags sqrts loChild hiChild =>
-      match mkDags with
-      | [mk] =>
-          if guardConcSafeB guard cur dim && checkConcaveStep mk cur dim tags sqrts then
-            let nspLo := symPairs.filter (fun p => p.2 != dim)
-            let nspHi := symPairs.filter (fun p => p.1 != dim)
-            checkSimTreeL2Plus [mk] guard nspLo (boxPinFace cur dim false) loChild &&
-            checkSimTreeL2Plus [mk] guard nspHi (boxPinFace cur dim true) hiChild
-          else false
-      | _ => false
-  | cur, .symPrune a b =>
-      memSymPair symPairs a b && (cur.hi b).lt (cur.lo a)
-  | cur, .guardPrune =>
-      match guard with
-      | some g => boxValidB cur.lo cur.hi && guardPrunedB g cur
-      | none => false
-
-/-! ### Micro-batching composition lemmas (pure `Init`) -/
-
-theorem checkSimTree_bisect_eq
-    {mkDags : List (Nat → List QR → List (NNode 6))}
-    {guard : Option LpGuard} {symPairs : List (Fin 6 × Fin 6)}
-    {cur : CBox6} {dim : Fin 6} {cut : QR} {l r : SimTreeL2Plus}
-    (bL bR : CBox6)
-    (hc : ((cur.lo dim).le cut && cut.le (cur.hi dim)) = true)
-    (hl : checkSimTreeL2Plus mkDags guard symPairs bL l = true)
-    (hr : checkSimTreeL2Plus mkDags guard symPairs bR r = true)
-    (hbL : bL = boxSplitLeft cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbR : bR = boxSplitRight cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkSimTreeL2Plus mkDags guard symPairs cur (.bisect dim cut l r) = true := by
-  subst hbL; subst hbR
-  simp only [checkSimTreeL2Plus, Bool.and_eq_true] at hc ⊢
-  exact ⟨⟨hc, hl⟩, hr⟩
-
-theorem checkSimTree_monoPin_eq
-    {mk : Nat → List QR → List (NNode 6)}
-    {guard : Option LpGuard} {symPairs : List (Fin 6 × Fin 6)}
-    {cur : CBox6} {dim : Fin 6} {toHi : Bool}
-    {tags : Nat} {sqrts : List QR} {child : SimTreeL2Plus}
-    (bC : CBox6)
-    (hstep : (guardMonoSafeB guard cur dim toHi && checkMonoStep mk cur dim toHi tags sqrts) = true)
-    (hch : checkSimTreeL2Plus [mk] guard
-      (symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)) bC child = true)
-    (hbC : bC = boxPinFace cur dim toHi := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkSimTreeL2Plus [mk] guard symPairs cur (.monoPin dim toHi tags sqrts child) = true := by
-  subst hbC
-  unfold checkSimTreeL2Plus; dsimp only; rw [if_pos hstep]; exact hch
-
-theorem checkSimTree_simMonoPin_eq
-    {mkDags : List (Nat → List QR → List (NNode 6))}
-    {guard : Option LpGuard} {symPairs : List (Fin 6 × Fin 6)}
-    {cur : CBox6} {dim : Fin 6} {toHi : Bool}
-    {tags : List Nat} {sqrts : List (List QR)} {child : SimTreeL2Plus}
-    (bC : CBox6)
-    (hstep : (guardMonoSafeB guard cur dim toHi && checkSimMonoAll mkDags tags sqrts cur dim toHi) = true)
-    (hch : checkSimTreeL2Plus mkDags guard
-      (symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)) bC child = true)
-    (hbC : bC = boxPinFace cur dim toHi := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkSimTreeL2Plus mkDags guard symPairs cur (.simMonoPin dim toHi tags sqrts child) = true := by
-  subst hbC
-  unfold checkSimTreeL2Plus; dsimp only; rw [if_pos hstep]; exact hch
-
-theorem checkSimTree_concaveSplit_eq
-    {mk : Nat → List QR → List (NNode 6)}
-    {guard : Option LpGuard} {symPairs : List (Fin 6 × Fin 6)}
-    {cur : CBox6} {dim : Fin 6}
-    {tags : Nat} {sqrts : List QR} {loChild hiChild : SimTreeL2Plus}
-    (bLo bHi : CBox6)
-    (hstep : (guardConcSafeB guard cur dim && checkConcaveStep mk cur dim tags sqrts) = true)
-    (hlo : checkSimTreeL2Plus [mk] guard (symPairs.filter (fun p => p.2 != dim)) bLo loChild = true)
-    (hhi : checkSimTreeL2Plus [mk] guard (symPairs.filter (fun p => p.1 != dim)) bHi hiChild = true)
-    (hbLo : bLo = boxPinFace cur dim false := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbHi : bHi = boxPinFace cur dim true := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkSimTreeL2Plus [mk] guard symPairs cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
-  subst hbLo; subst hbHi
-  unfold checkSimTreeL2Plus; dsimp only; rw [if_pos hstep]
-  simp only [Bool.and_eq_true]; exact ⟨hlo, hhi⟩
 
 /-! ## 2. Shared Building Blocks for Wave W4b (`eulerTaum`, `mud222`, `flatTerm2`, `deltaGt`) -/
 

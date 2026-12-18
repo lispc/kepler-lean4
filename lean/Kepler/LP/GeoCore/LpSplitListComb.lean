@@ -23,8 +23,6 @@ public import Kepler.LP.GeoCore.LpGraphIsoBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.SplitListComb
 
 open Kepler.Assembly (listPairs listOfDarts findFaceDarts nextEl prevEl eList fList nList GoodList)
@@ -158,14 +156,14 @@ theorem nextEl_rot1 {α : Type} [BEq α] [LawfulBEq α] {a : α} {rest : List α
       by_cases hlast : (b :: tl).idxOf x = tl.length
       · have hc1 : (b :: tl).idxOf x + 1 = tl.length + 1 := by omega
         have hc2 : (b :: tl).idxOf x ≠ tl.length + 1 := by omega
-        rw [if_neg hc2, if_pos hc1]
+        rw [ite_eq_right hc2, ite_eq_left hc1]
         simp only [List.headD_cons]
         rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp; omega)]
         have hsub : (b :: tl).idxOf x + 1 - (b :: tl).length = 0 := by simp; omega
         rw [hsub]; rfl
       · have hc1 : (b :: tl).idxOf x + 1 ≠ tl.length + 1 := by omega
         have hc2 : (b :: tl).idxOf x ≠ tl.length + 1 := by omega
-        rw [if_neg hc2, if_neg hc1]
+        rw [ite_eq_right hc2, ite_eq_right hc1]
         have hlt2 : (b :: tl).idxOf x + 1 < (b :: tl).length := by simp; omega
         rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt2,
           List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_cons_succ,
@@ -200,8 +198,8 @@ theorem prevEl_rot1 {α : Type} [DecidableEq α] {a : α} {rest : List α}
       have hidx2 : ((b :: tl) ++ [x]).idxOf x = (b :: tl).length := by
         rw [List.idxOf_append_of_notMem hne_a, List.idxOf_cons_self, add_zero]
       unfold prevEl
-      rw [if_neg (not_not.mpr hxr'), if_neg (not_not.mpr hx), hidx1, hidx2, if_pos rfl,
-        if_neg (by simp)]
+      rw [ite_eq_right (not_not.mpr hxr'), ite_eq_right (not_not.mpr hx), hidx1, hidx2, ite_eq_left rfl,
+        ite_eq_right (by simp)]
       have hlt : (b :: tl).length - 1 < (b :: tl).length := by simp
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt,
         List.getElem?_eq_getElem hlt, Option.getD_some,
@@ -213,12 +211,12 @@ theorem prevEl_rot1 {α : Type} [DecidableEq α] {a : α} {rest : List α}
       have hidx2 : ((b :: tl) ++ [a]).idxOf x = (b :: tl).idxOf x :=
         List.idxOf_append_of_mem hxr
       unfold prevEl
-      rw [if_neg (not_not.mpr hxr'), if_neg (not_not.mpr hx), hidx1, hidx2]
+      rw [ite_eq_right (not_not.mpr hxr'), ite_eq_right (not_not.mpr hx), hidx1, hidx2]
       by_cases h0 : (b :: tl).idxOf x = 0
-      · rw [if_pos h0, if_neg (by omega), h0]
+      · rw [ite_eq_left h0, ite_eq_right (by omega), h0]
         simp only [Nat.add_sub_cancel, List.getD_cons_zero]
         exact getLastD_append_singleton (b :: tl) a x
-      · rw [if_neg h0, if_neg (by omega)]
+      · rw [ite_eq_right h0, ite_eq_right (by omega)]
         have hlt : (b :: tl).idxOf x - 1 < (b :: tl).length := by
           have := List.idxOf_lt_length_of_mem hxr; omega
         rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt,
@@ -373,7 +371,7 @@ theorem u2splitFacesAt_append_skip {L₁ L₂ : fgraph ℕ} {d : ℕ × ℕ}
     have hda : d ∉ a.zip (GraphData.rot1 a) := by
       rw [show a.zip (GraphData.rot1 a) = listPairs a from graphData_listPairs_eq a]
       exact hnot a (List.mem_cons_self ..)
-    simp only [List.cons_append, u2splitFacesAt, if_neg hda]
+    simp only [List.cons_append, u2splitFacesAt, ite_eq_right hda]
     rw [ih (fun l hl => hnot l (List.mem_cons_of_mem _ hl))]
 
 /-- **Exact decomposition of `u2splitFacesAt L d`** under `GoodList L`, `d ∈ listOfDarts L`,
@@ -410,12 +408,12 @@ theorem u2splitFacesAt_decomp {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ
     congr 1
     unfold u2splitFacesAt
     have hprs : f.zip (GraphData.rot1 f) = listPairs f := graphData_listPairs_eq f
-    simp only [hprs, if_pos hdf]
+    simp only [hprs, ite_eq_left hdf]
     change (if ((u2rotL f ((listPairs f).idxOf d)).getLastD 0 ::
         (u2rotL f ((listPairs f).idxOf d)).dropLast).length ≤ 3 then _ else _) = _
     rw [hrf_eq]
     have hgt3 : ¬((w1 :: d.1 :: d.2 :: u :: tail).length ≤ 3) := by simp
-    rw [if_neg hgt3]
+    rw [ite_eq_right hgt3]
     rfl
   have hlp_rf := listPairs_four_plus w1 d.1 d.2 u tail
   have hn_rf : (listPairs (w1 :: d.1 :: d.2 :: u :: tail)).Nodup :=
@@ -434,7 +432,7 @@ theorem u2splitFacesAt_decomp {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ
         show (d.1, d.2) = d from Prod.eta d]
       simp [List.idxOf_cons_self]
     unfold prevEl
-    rw [if_neg (not_not.mpr hd_in), hidx]
+    rw [ite_eq_right (not_not.mpr hd_in), hidx]
     rfl
   -- Compute `fList L d = (d.2, u)`
   have hnext_d : fList L d = (d.2, u) := by
@@ -447,7 +445,7 @@ theorem u2splitFacesAt_decomp {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ
     rw [List.idxOf_cons_ne _ hne, show (d.1, d.2) = d from Prod.eta d, List.idxOf_cons_self]
     simp only [List.length_cons, Nat.add_sub_cancel]
     have hne_len : (0 + 1 : Nat) ≠ ((u :: tail).zip (tail ++ [w1])).length + 2 := by omega
-    rw [if_neg hne_len]
+    rw [ite_eq_right hne_len]
     rfl
   -- Compute `prevEl (findFaceDarts L d) (w1, d.1) = (last (u :: tail), w1)`
   have hw1v_in : (w1, d.1) ∈ listPairs f :=
@@ -461,7 +459,7 @@ theorem u2splitFacesAt_decomp {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ
     have hidx0 : @List.idxOf (ℕ × ℕ) instBEqOfDecidableEq (w1, d.1)
         ((w1, d.1) :: (d.1, d.2) :: (d.2, u) :: (u :: tail).zip (tail ++ [w1])) = 0 := by
       simp [List.idxOf_cons_self]
-    rw [if_neg (not_not.mpr hm), hidx0, if_pos rfl]
+    rw [ite_eq_right (not_not.mpr hm), hidx0, ite_eq_left rfl]
     -- `getLastD` of `(w1, d.1) :: (d.1, d.2) :: (d.2, u) :: (u :: tail).zip (tail ++ [w1])`
     have hzip_ne : (u :: tail).zip (tail ++ [w1]) ≠ [] := by
       apply List.ne_nil_of_length_pos
@@ -589,7 +587,7 @@ theorem u2splitFacesAt_elementsOfList_eq {L : fgraph ℕ} (hL : GoodList L) {d :
     (hd : d ∈ listOfDarts L) (h3 : 3 < (findFaceDarts L d).length) :
     elementsOfList (u2splitFacesAt L d) = elementsOfList L := by
   ext x
-  simp only [elementsOfList, listOfElements, Set.mem_setOf_eq, List.mem_eraseDups]
+  simp only [elementsOfList, listOfElements, Set.mem_ofPred_eq, List.mem_eraseDups]
   exact u2splitFacesAt_mem_flatten hL hd h3 x
 
 /-- `GraphData.elements ⟨u2splitFacesAt L d⟩` is a permutation of `GraphData.elements ⟨L⟩`. -/
@@ -604,9 +602,9 @@ theorem u2splitFacesAt_elements_perm {L : fgraph ℕ} (hL : GoodList L) {d : ℕ
     | cons b s ihs =>
       intro z; unfold GraphData.elements.go
       by_cases hb : b ∈ s
-      · simp only [if_pos hb, ihs, List.mem_cons]
+      · simp only [ite_eq_left hb, ihs, List.mem_cons]
         exact ⟨Or.inr, fun h => h.elim (fun hzb => hzb ▸ hb) id⟩
-      · simp only [if_neg hb, List.mem_cons, ihs]
+      · simp only [ite_eq_right hb, List.mem_cons, ihs]
   have hnod_go : ∀ xs : List ℕ, (GraphData.elements.go xs).Nodup := by
     intro xs
     induction xs with
@@ -614,8 +612,8 @@ theorem u2splitFacesAt_elements_perm {L : fgraph ℕ} (hL : GoodList L) {d : ℕ
     | cons a t ih =>
       unfold GraphData.elements.go
       by_cases h : a ∈ t
-      · simp only [if_pos h]; exact ih
-      · simp only [if_neg h]
+      · simp only [ite_eq_left h]; exact ih
+      · simp only [ite_eq_right h]
         exact List.nodup_cons.mpr ⟨fun hm => h ((hmem_go t a).mp hm), ih⟩
   have hnod1 : (GraphData.elements ⟨u2splitFacesAt L d⟩).Nodup := hnod_go _
   have hnod2 : (GraphData.elements ⟨L⟩).Nodup := hnod_go _
@@ -714,7 +712,7 @@ theorem u2splitFacesAt_fList {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ}
     rw [List.idxOf_cons_self]
     simp only [List.length_cons, Nat.add_sub_cancel]
     have hne0 : (0 : Nat) ≠ ((u :: tail).zip (tail ++ [w1'])).length + 1 := by omega
-    rw [if_neg hne0]
+    rw [ite_eq_right hne0]
     rfl
   -- Case 4: `fList L' d_prev2 = (w1, d.2)`
   have hzip_ne : (u :: tail).zip (tail ++ [w1']) ≠ [] :=
@@ -767,7 +765,7 @@ theorem u2splitFacesAt_fList {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ}
     have heq_len : ((u :: tail).zip (tail ++ [w1'])).length - 1 + 1 + 1 =
         ((w1', d.2) :: (d.2, u) :: (u :: tail).zip (tail ++ [w1'])).length - 1 := by
       simp
-    rw [if_pos heq_len]
+    rw [ite_eq_left heq_len]
     rfl
   -- Case 5: all other darts `x ∈ listOfDarts L'`
   refine ⟨hc1, hc2, hc3, hc4, ?_⟩
@@ -805,7 +803,7 @@ theorem u2splitFacesAt_fList {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ}
         unfold nextEl; rw [List.idxOf_cons_self]
         simp only [List.length_cons, Nat.add_sub_cancel]
         have hne0 : (0 : Nat) ≠ ((u :: tail).zip (tail ++ [w1'])).length + 2 := by omega
-        rw [if_neg hne0]
+        rw [ite_eq_right hne0]
         exact Prod.eta d
       rw [hfL', hfL]
     · exact absurd (Prod.eta d) hx_d
@@ -864,7 +862,7 @@ theorem u2splitFacesAt_fList {L : fgraph ℕ} (hL : GoodList L) {d : ℕ × ℕ}
       simp only [List.length_cons, Nat.add_sub_cancel]
       have hcA : tl.idxOf x + 1 ≠ tl.length := by omega
       have hcB : tl.idxOf x + 1 + 1 ≠ tl.length + 1 := by omega
-      rw [if_neg hcA, if_neg hcB]
+      rw [ite_eq_right hcA, ite_eq_right hcB]
       rfl
   · -- Face in `L₂` (untouched!)
     have hgL : g ∈ L := by rw [hLeq]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hg2)

@@ -27,8 +27,6 @@ public import Kepler.LP.StaticBridge.LpIneqProps
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -67,7 +65,7 @@ theorem ineq_p11_of_guards_p11
       (p5, x5, q5), (p6, x6, q6)] : List (ℝ × ℝ × ℝ)),
       (e.2.1 < e.1 ∨ e.2.2 < e.2.1)
   · exact Or.inl hv
-  push_neg at hv
+  push Not at hv
   right
   have g1 := hv (p1, x1, q1) (by simp)
   have g2 := hv (p2, x2, q2) (by simp)

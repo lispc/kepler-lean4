@@ -23,6 +23,7 @@ module
 
 public import Kepler.Nli.Engines.LpCompact.CoreL2Plus
 public import Kepler.Nli.Engines.LpCompact.FlatCoreV2
+public import Kepler.Nli.Engines.LpCompact.FlatCoreNatLeaf
 
 @[expose] public section
 
@@ -66,8 +67,6 @@ def cholTwoPS2_56 : Int := 10384593717069655257060992658440192
 @[inline] def fCeilDiv (a b : Int) : Int := (a + b - 1).ediv b
 
 def fqiOne : FQI := ⟨pS56, pS56⟩
-
-@[inline] def fqiIsZero (I : FQI) : Bool := (I.lo == 0) && (I.hi == 0)
 
 def fPackQR56 (q : QR) : FQI :=
   let den : Int := (q.d : Int) + 1
@@ -191,10 +190,6 @@ def fAtanHiPt (q : Int) : Int :=
 
 def fAtanValuePX (V : FQI) : FQI := ⟨fAtanLoPt V.lo, fAtanHiPt V.hi⟩
 
-def fAtanClassOK (V : FQI) : Bool :=
-  (decide (-pS56 < V.lo) && decide (V.hi < pS56)) ||
-  decide (V.hi < -pS56) || decide (pS56 < V.lo)
-
 def fAtanFirst (V : FQI) : FQI :=
   let R := fIabs V
   let lo := Int.ediv pS56Cube (pS56Sq + R * R)
@@ -263,15 +258,6 @@ def FlatBox56.getA (box : FlatBox56) : Fin 6 → Bool
   | ⟨0, _⟩ => box.a0 | ⟨1, _⟩ => box.a1 | ⟨2, _⟩ => box.a2
   | ⟨3, _⟩ => box.a3 | ⟨4, _⟩ => box.a4 | ⟨5, _⟩ => box.a5
 
-/-- Flat 6-vector of `FQI` partial bounds (ZERO `Fin 6 →` closure!). -/
-structure FlatVec6 where
-  p0 : FQI
-  p1 : FQI
-  p2 : FQI
-  p3 : FQI
-  p4 : FQI
-  p5 : FQI
-
 /-- 28-field flat second-order Taylor jet (`v`, `g0..g5`, lower-triangular `e00..e55`)
 plus O(1) `isConst` flag. ZERO `Fin 6 →` closures! -/
 structure FlatJet6 where
@@ -327,38 +313,6 @@ def mkConstFlat6 (v : FQI) : FlatJet6 :=
    fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
    fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, true⟩
 
-def mkCoordFlat6 (box : FlatBox56) (k : Nat) : Option FlatJet6 :=
-  match k with
-  | 0 => some ⟨box.c0, if box.a0 then fqiOne else fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | 1 => some ⟨box.c1, fqiZero, if box.a1 then fqiOne else fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | 2 => some ⟨box.c2, fqiZero, fqiZero, if box.a2 then fqiOne else fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | 3 => some ⟨box.c3, fqiZero, fqiZero, fqiZero, if box.a3 then fqiOne else fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | 4 => some ⟨box.c4, fqiZero, fqiZero, fqiZero, fqiZero, if box.a4 then fqiOne else fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | 5 => some ⟨box.c5, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, if box.a5 then fqiOne else fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-               fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | _ => none
-
-def lpLit7Flat56 (nd : NNode 6) : Option FlatJet6 :=
-  match nd.a with
-  | 0 => some (mkConstFlat6 fPi2)
-  | 1 => some (mkConstFlat6 fPi4)
-  | 2 => some (mkConstFlat6 fPi)
-  | 3 => some (mkConstFlat6 fSol0)
-  | 4 => some (mkConstFlat6 fConst1)
-  | 5 => some (mkConstFlat6 fRhoSlope)
-  | 6 => some (mkConstFlat6 fSqrt8)
-  | _ => none
 
 /-! ## 4. Active-Coordinate-Skipping Inflation (`fSum256`, `fErr56`, `fVB56`, `fPB56`) -/
 
@@ -399,17 +353,6 @@ def fVB56 (box : FlatBox56) (X : FlatJet6) : FQI :=
     let infl := fInfl56 box X
     ⟨X.v.lo - infl, X.v.hi + infl⟩
 
-def fPB56 (box : FlatBox56) (X : FlatJet6) : FlatVec6 :=
-  if X.isConst then ⟨fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero⟩
-  else
-    let p0 := if box.a0 then let s := fRowSum56 box X.e00 X.e10 X.e20 X.e30 X.e40 X.e50; ⟨X.g0.lo - s, X.g0.hi + s⟩ else fqiZero
-    let p1 := if box.a1 then let s := fRowSum56 box X.e10 X.e11 X.e21 X.e31 X.e41 X.e51; ⟨X.g1.lo - s, X.g1.hi + s⟩ else fqiZero
-    let p2 := if box.a2 then let s := fRowSum56 box X.e20 X.e21 X.e22 X.e32 X.e42 X.e52; ⟨X.g2.lo - s, X.g2.hi + s⟩ else fqiZero
-    let p3 := if box.a3 then let s := fRowSum56 box X.e30 X.e31 X.e32 X.e33 X.e43 X.e53; ⟨X.g3.lo - s, X.g3.hi + s⟩ else fqiZero
-    let p4 := if box.a4 then let s := fRowSum56 box X.e40 X.e41 X.e42 X.e43 X.e44 X.e54; ⟨X.g4.lo - s, X.g4.hi + s⟩ else fqiZero
-    let p5 := if box.a5 then let s := fRowSum56 box X.e50 X.e51 X.e52 X.e53 X.e54 X.e55; ⟨X.g5.lo - s, X.g5.hi + s⟩ else fqiZero
-    ⟨p0, p1, p2, p3, p4, p5⟩
-
 def fPBCoord56 (box : FlatBox56) (X : FlatJet6) (i : Fin 6) : FQI :=
   let s :=
     match i.val with
@@ -421,335 +364,6 @@ def fPBCoord56 (box : FlatBox56) (X : FlatJet6) (i : Fin 6) : FQI :=
     | _ => fRowSum56 box X.e50 X.e51 X.e52 X.e53 X.e54 X.e55
   let gi := X.getG i
   ⟨gi.lo - s, gi.hi + s⟩
-
-/-! ## 5. Flat Jet Operations (Active-Skipped, Hoisted, Closure-Free!) -/
-
-def fAddJet56 (box : FlatBox56) (A B : FlatJet6) : FlatJet6 :=
-  if A.isConst && B.isConst then mkConstFlat6 (fAdd A.v B.v)
-  else if B.isConst then { A with v := fAdd A.v B.v }
-  else if A.isConst then { B with v := fAdd A.v B.v }
-  else
-    let a0 := box.a0; let a1 := box.a1; let a2 := box.a2
-    let a3 := box.a3; let a4 := box.a4; let a5 := box.a5
-    { v := fAdd A.v B.v
-      g0 := if a0 then fAdd A.g0 B.g0 else fqiZero
-      g1 := if a1 then fAdd A.g1 B.g1 else fqiZero
-      g2 := if a2 then fAdd A.g2 B.g2 else fqiZero
-      g3 := if a3 then fAdd A.g3 B.g3 else fqiZero
-      g4 := if a4 then fAdd A.g4 B.g4 else fqiZero
-      g5 := if a5 then fAdd A.g5 B.g5 else fqiZero
-      e00 := if a0 then fAdd A.e00 B.e00 else fqiZero
-      e10 := if a1 && a0 then fAdd A.e10 B.e10 else fqiZero
-      e11 := if a1 then fAdd A.e11 B.e11 else fqiZero
-      e20 := if a2 && a0 then fAdd A.e20 B.e20 else fqiZero
-      e21 := if a2 && a1 then fAdd A.e21 B.e21 else fqiZero
-      e22 := if a2 then fAdd A.e22 B.e22 else fqiZero
-      e30 := if a3 && a0 then fAdd A.e30 B.e30 else fqiZero
-      e31 := if a3 && a1 then fAdd A.e31 B.e31 else fqiZero
-      e32 := if a3 && a2 then fAdd A.e32 B.e32 else fqiZero
-      e33 := if a3 then fAdd A.e33 B.e33 else fqiZero
-      e40 := if a4 && a0 then fAdd A.e40 B.e40 else fqiZero
-      e41 := if a4 && a1 then fAdd A.e41 B.e41 else fqiZero
-      e42 := if a4 && a2 then fAdd A.e42 B.e42 else fqiZero
-      e43 := if a4 && a3 then fAdd A.e43 B.e43 else fqiZero
-      e44 := if a4 then fAdd A.e44 B.e44 else fqiZero
-      e50 := if a5 && a0 then fAdd A.e50 B.e50 else fqiZero
-      e51 := if a5 && a1 then fAdd A.e51 B.e51 else fqiZero
-      e52 := if a5 && a2 then fAdd A.e52 B.e52 else fqiZero
-      e53 := if a5 && a3 then fAdd A.e53 B.e53 else fqiZero
-      e54 := if a5 && a4 then fAdd A.e54 B.e54 else fqiZero
-      e55 := if a5 then fAdd A.e55 B.e55 else fqiZero
-      isConst := false }
-
-def fSubJet56 (box : FlatBox56) (A B : FlatJet6) : FlatJet6 :=
-  if A.isConst && B.isConst then mkConstFlat6 (fSub A.v B.v)
-  else if B.isConst then { A with v := fSub A.v B.v }
-  else
-    let a0 := box.a0; let a1 := box.a1; let a2 := box.a2
-    let a3 := box.a3; let a4 := box.a4; let a5 := box.a5
-    { v := fSub A.v B.v
-      g0 := if a0 then fSub A.g0 B.g0 else fqiZero
-      g1 := if a1 then fSub A.g1 B.g1 else fqiZero
-      g2 := if a2 then fSub A.g2 B.g2 else fqiZero
-      g3 := if a3 then fSub A.g3 B.g3 else fqiZero
-      g4 := if a4 then fSub A.g4 B.g4 else fqiZero
-      g5 := if a5 then fSub A.g5 B.g5 else fqiZero
-      e00 := if a0 then fSub A.e00 B.e00 else fqiZero
-      e10 := if a1 && a0 then fSub A.e10 B.e10 else fqiZero
-      e11 := if a1 then fSub A.e11 B.e11 else fqiZero
-      e20 := if a2 && a0 then fSub A.e20 B.e20 else fqiZero
-      e21 := if a2 && a1 then fSub A.e21 B.e21 else fqiZero
-      e22 := if a2 then fSub A.e22 B.e22 else fqiZero
-      e30 := if a3 && a0 then fSub A.e30 B.e30 else fqiZero
-      e31 := if a3 && a1 then fSub A.e31 B.e31 else fqiZero
-      e32 := if a3 && a2 then fSub A.e32 B.e32 else fqiZero
-      e33 := if a3 then fSub A.e33 B.e33 else fqiZero
-      e40 := if a4 && a0 then fSub A.e40 B.e40 else fqiZero
-      e41 := if a4 && a1 then fSub A.e41 B.e41 else fqiZero
-      e42 := if a4 && a2 then fSub A.e42 B.e42 else fqiZero
-      e43 := if a4 && a3 then fSub A.e43 B.e43 else fqiZero
-      e44 := if a4 then fSub A.e44 B.e44 else fqiZero
-      e50 := if a5 && a0 then fSub A.e50 B.e50 else fqiZero
-      e51 := if a5 && a1 then fSub A.e51 B.e51 else fqiZero
-      e52 := if a5 && a2 then fSub A.e52 B.e52 else fqiZero
-      e53 := if a5 && a3 then fSub A.e53 B.e53 else fqiZero
-      e54 := if a5 && a4 then fSub A.e54 B.e54 else fqiZero
-      e55 := if a5 then fSub A.e55 B.e55 else fqiZero
-      isConst := false }
-
-/-- Scalar multiplication `A * c` for constant `c : FQI`. -/
-def fMulJetK56 (box : FlatBox56) (A : FlatJet6) (c : FQI) : FlatJet6 :=
-  let a0 := box.a0; let a1 := box.a1; let a2 := box.a2
-  let a3 := box.a3; let a4 := box.a4; let a5 := box.a5
-  { v := fMul A.v c
-    g0 := if a0 then fMul c A.g0 else fqiZero
-    g1 := if a1 then fMul c A.g1 else fqiZero
-    g2 := if a2 then fMul c A.g2 else fqiZero
-    g3 := if a3 then fMul c A.g3 else fqiZero
-    g4 := if a4 then fMul c A.g4 else fqiZero
-    g5 := if a5 then fMul c A.g5 else fqiZero
-    e00 := if a0 then fMul c A.e00 else fqiZero
-    e10 := if a1 && a0 then fMul c A.e10 else fqiZero
-    e11 := if a1 then fMul c A.e11 else fqiZero
-    e20 := if a2 && a0 then fMul c A.e20 else fqiZero
-    e21 := if a2 && a1 then fMul c A.e21 else fqiZero
-    e22 := if a2 then fMul c A.e22 else fqiZero
-    e30 := if a3 && a0 then fMul c A.e30 else fqiZero
-    e31 := if a3 && a1 then fMul c A.e31 else fqiZero
-    e32 := if a3 && a2 then fMul c A.e32 else fqiZero
-    e33 := if a3 then fMul c A.e33 else fqiZero
-    e40 := if a4 && a0 then fMul c A.e40 else fqiZero
-    e41 := if a4 && a1 then fMul c A.e41 else fqiZero
-    e42 := if a4 && a2 then fMul c A.e42 else fqiZero
-    e43 := if a4 && a3 then fMul c A.e43 else fqiZero
-    e44 := if a4 then fMul c A.e44 else fqiZero
-    e50 := if a5 && a0 then fMul c A.e50 else fqiZero
-    e51 := if a5 && a1 then fMul c A.e51 else fqiZero
-    e52 := if a5 && a2 then fMul c A.e52 else fqiZero
-    e53 := if a5 && a3 then fMul c A.e53 else fqiZero
-    e54 := if a5 && a4 then fMul c A.e54 else fqiZero
-    e55 := if a5 then fMul c A.e55 else fqiZero
-    isConst := false }
-
-/-- Specialized squaring `A * A` (computes `VA`, `PA` once and halves all `g`/`e` ops!). -/
-def fSqrJet56 (box : FlatBox56) (A : FlatJet6) : FlatJet6 :=
-  let VA := fVB56 box A
-  let PA := fPB56 box A
-  let a0 := box.a0; let a1 := box.a1; let a2 := box.a2
-  let a3 := box.a3; let a4 := box.a4; let a5 := box.a5
-  let sqE (ae pai paj : FQI) : FQI := fDbl (fAdd (fMul VA ae) (fMul pai paj))
-  { v := fMul A.v A.v
-    g0 := if a0 then fDbl (fMul A.v A.g0) else fqiZero
-    g1 := if a1 then fDbl (fMul A.v A.g1) else fqiZero
-    g2 := if a2 then fDbl (fMul A.v A.g2) else fqiZero
-    g3 := if a3 then fDbl (fMul A.v A.g3) else fqiZero
-    g4 := if a4 then fDbl (fMul A.v A.g4) else fqiZero
-    g5 := if a5 then fDbl (fMul A.v A.g5) else fqiZero
-    e00 := if a0 then sqE A.e00 PA.p0 PA.p0 else fqiZero
-    e10 := if a1 && a0 then sqE A.e10 PA.p1 PA.p0 else fqiZero
-    e11 := if a1 then sqE A.e11 PA.p1 PA.p1 else fqiZero
-    e20 := if a2 && a0 then sqE A.e20 PA.p2 PA.p0 else fqiZero
-    e21 := if a2 && a1 then sqE A.e21 PA.p2 PA.p1 else fqiZero
-    e22 := if a2 then sqE A.e22 PA.p2 PA.p2 else fqiZero
-    e30 := if a3 && a0 then sqE A.e30 PA.p3 PA.p0 else fqiZero
-    e31 := if a3 && a1 then sqE A.e31 PA.p3 PA.p1 else fqiZero
-    e32 := if a3 && a2 then sqE A.e32 PA.p3 PA.p2 else fqiZero
-    e33 := if a3 then sqE A.e33 PA.p3 PA.p3 else fqiZero
-    e40 := if a4 && a0 then sqE A.e40 PA.p4 PA.p0 else fqiZero
-    e41 := if a4 && a1 then sqE A.e41 PA.p4 PA.p1 else fqiZero
-    e42 := if a4 && a2 then sqE A.e42 PA.p4 PA.p2 else fqiZero
-    e43 := if a4 && a3 then sqE A.e43 PA.p4 PA.p3 else fqiZero
-    e44 := if a4 then sqE A.e44 PA.p4 PA.p4 else fqiZero
-    e50 := if a5 && a0 then sqE A.e50 PA.p5 PA.p0 else fqiZero
-    e51 := if a5 && a1 then sqE A.e51 PA.p5 PA.p1 else fqiZero
-    e52 := if a5 && a2 then sqE A.e52 PA.p5 PA.p2 else fqiZero
-    e53 := if a5 && a3 then sqE A.e53 PA.p5 PA.p3 else fqiZero
-    e54 := if a5 && a4 then sqE A.e54 PA.p5 PA.p4 else fqiZero
-    e55 := if a5 then sqE A.e55 PA.p5 PA.p5 else fqiZero
-    isConst := false }
-
-/-- General product `A * B` on flat jets (active-skipped, lower-triangular 21 entries). -/
-def fMulJetS56 (box : FlatBox56) (A B : FlatJet6) : FlatJet6 :=
-  let VA := fVB56 box A
-  let VB := fVB56 box B
-  let PA := fPB56 box A
-  let PB := fPB56 box B
-  let a0 := box.a0; let a1 := box.a1; let a2 := box.a2
-  let a3 := box.a3; let a4 := box.a4; let a5 := box.a5
-  let mulE (ae be pai paj pbi pbj : FQI) : FQI :=
-    fAdd (fAdd (fMul VA be) (fMul pbi paj)) (fAdd (fMul VB ae) (fMul pai pbj))
-  { v := fMul A.v B.v
-    g0 := if a0 then fAdd (fMul A.v B.g0) (fMul B.v A.g0) else fqiZero
-    g1 := if a1 then fAdd (fMul A.v B.g1) (fMul B.v A.g1) else fqiZero
-    g2 := if a2 then fAdd (fMul A.v B.g2) (fMul B.v A.g2) else fqiZero
-    g3 := if a3 then fAdd (fMul A.v B.g3) (fMul B.v A.g3) else fqiZero
-    g4 := if a4 then fAdd (fMul A.v B.g4) (fMul B.v A.g4) else fqiZero
-    g5 := if a5 then fAdd (fMul A.v B.g5) (fMul B.v A.g5) else fqiZero
-    e00 := if a0 then mulE A.e00 B.e00 PA.p0 PA.p0 PB.p0 PB.p0 else fqiZero
-    e10 := if a1 && a0 then mulE A.e10 B.e10 PA.p1 PA.p0 PB.p1 PB.p0 else fqiZero
-    e11 := if a1 then mulE A.e11 B.e11 PA.p1 PA.p1 PB.p1 PB.p1 else fqiZero
-    e20 := if a2 && a0 then mulE A.e20 B.e20 PA.p2 PA.p0 PB.p2 PB.p0 else fqiZero
-    e21 := if a2 && a1 then mulE A.e21 B.e21 PA.p2 PA.p1 PB.p2 PB.p1 else fqiZero
-    e22 := if a2 then mulE A.e22 B.e22 PA.p2 PA.p2 PB.p2 PB.p2 else fqiZero
-    e30 := if a3 && a0 then mulE A.e30 B.e30 PA.p3 PA.p0 PB.p3 PB.p0 else fqiZero
-    e31 := if a3 && a1 then mulE A.e31 B.e31 PA.p3 PA.p1 PB.p3 PB.p1 else fqiZero
-    e32 := if a3 && a2 then mulE A.e32 B.e32 PA.p3 PA.p2 PB.p3 PB.p2 else fqiZero
-    e33 := if a3 then mulE A.e33 B.e33 PA.p3 PA.p3 PB.p3 PB.p3 else fqiZero
-    e40 := if a4 && a0 then mulE A.e40 B.e40 PA.p4 PA.p0 PB.p4 PB.p0 else fqiZero
-    e41 := if a4 && a1 then mulE A.e41 B.e41 PA.p4 PA.p1 PB.p4 PB.p1 else fqiZero
-    e42 := if a4 && a2 then mulE A.e42 B.e42 PA.p4 PA.p2 PB.p4 PB.p2 else fqiZero
-    e43 := if a4 && a3 then mulE A.e43 B.e43 PA.p4 PA.p3 PB.p4 PB.p3 else fqiZero
-    e44 := if a4 then mulE A.e44 B.e44 PA.p4 PA.p4 PB.p4 PB.p4 else fqiZero
-    e50 := if a5 && a0 then mulE A.e50 B.e50 PA.p5 PA.p0 PB.p5 PB.p0 else fqiZero
-    e51 := if a5 && a1 then mulE A.e51 B.e51 PA.p5 PA.p1 PB.p5 PB.p1 else fqiZero
-    e52 := if a5 && a2 then mulE A.e52 B.e52 PA.p5 PA.p2 PB.p5 PB.p2 else fqiZero
-    e53 := if a5 && a3 then mulE A.e53 B.e53 PA.p5 PA.p3 PB.p5 PB.p3 else fqiZero
-    e54 := if a5 && a4 then mulE A.e54 B.e54 PA.p5 PA.p4 PB.p5 PB.p4 else fqiZero
-    e55 := if a5 then mulE A.e55 B.e55 PA.p5 PA.p5 PB.p5 PB.p5 else fqiZero
-    isConst := false }
-
-/-- Generic unary chain-rule jet assembly (`uV`, `uFv`, `uFb`, `uSb`, `PA` hoisted once). -/
-def fUnaryJet56 (box : FlatBox56) (A : FlatJet6) (uV uFv uFb uSb : FQI) : FlatJet6 :=
-  if A.isConst then mkConstFlat6 uV
-  else
-    let PA := fPB56 box A
-    let a0 := box.a0; let a1 := box.a1; let a2 := box.a2
-    let a3 := box.a3; let a4 := box.a4; let a5 := box.a5
-    let uE (ae pai paj : FQI) : FQI :=
-      fAdd (fMul (fMul uSb paj) pai) (fMul uFb ae)
-    { v := uV
-      g0 := if a0 then fMul uFv A.g0 else fqiZero
-      g1 := if a1 then fMul uFv A.g1 else fqiZero
-      g2 := if a2 then fMul uFv A.g2 else fqiZero
-      g3 := if a3 then fMul uFv A.g3 else fqiZero
-      g4 := if a4 then fMul uFv A.g4 else fqiZero
-      g5 := if a5 then fMul uFv A.g5 else fqiZero
-      e00 := if a0 then uE A.e00 PA.p0 PA.p0 else fqiZero
-      e10 := if a1 && a0 then uE A.e10 PA.p1 PA.p0 else fqiZero
-      e11 := if a1 then uE A.e11 PA.p1 PA.p1 else fqiZero
-      e20 := if a2 && a0 then uE A.e20 PA.p2 PA.p0 else fqiZero
-      e21 := if a2 && a1 then uE A.e21 PA.p2 PA.p1 else fqiZero
-      e22 := if a2 then uE A.e22 PA.p2 PA.p2 else fqiZero
-      e30 := if a3 && a0 then uE A.e30 PA.p3 PA.p0 else fqiZero
-      e31 := if a3 && a1 then uE A.e31 PA.p3 PA.p1 else fqiZero
-      e32 := if a3 && a2 then uE A.e32 PA.p3 PA.p2 else fqiZero
-      e33 := if a3 then uE A.e33 PA.p3 PA.p3 else fqiZero
-      e40 := if a4 && a0 then uE A.e40 PA.p4 PA.p0 else fqiZero
-      e41 := if a4 && a1 then uE A.e41 PA.p4 PA.p1 else fqiZero
-      e42 := if a4 && a2 then uE A.e42 PA.p4 PA.p2 else fqiZero
-      e43 := if a4 && a3 then uE A.e43 PA.p4 PA.p3 else fqiZero
-      e44 := if a4 then uE A.e44 PA.p4 PA.p4 else fqiZero
-      e50 := if a5 && a0 then uE A.e50 PA.p5 PA.p0 else fqiZero
-      e51 := if a5 && a1 then uE A.e51 PA.p5 PA.p1 else fqiZero
-      e52 := if a5 && a2 then uE A.e52 PA.p5 PA.p2 else fqiZero
-      e53 := if a5 && a3 then uE A.e53 PA.p5 PA.p3 else fqiZero
-      e54 := if a5 && a4 then uE A.e54 PA.p5 PA.p4 else fqiZero
-      e55 := if a5 then uE A.e55 PA.p5 PA.p5 else fqiZero
-      isConst := false }
-
-/-- Hoisted `inv` jet: calls `fInv` ONCE on `A.v` and ONCE on `VB`. -/
-def fInvJet56 (box : FlatBox56) (A : FlatJet6) : Option FlatJet6 :=
-  if A.isConst then
-    if fInvOK A.v then some (mkConstFlat6 (fInv A.v)) else none
-  else
-    let VB := fVB56 box A
-    if fInvOK A.v && fInvOK VB then
-      let invV := fInv A.v
-      let invB := fInv VB
-      let invB2 := fMul invB invB
-      let uFv := fNeg (fMul invV invV)
-      let uFb := fNeg invB2
-      let uSb := fDbl (fMul invB2 invB)
-      some (fUnaryJet56 box A invV uFv uFb uSb)
-    else none
-
-/-- Hoisted `sqrt` jet with pure-`Int` a posteriori `2^-56` bracket checks. -/
-def fSqrtJet56 (box : FlatBox56) (p0 p1 p2 p3 : QR) (A : FlatJet6) : Option FlatJet6 :=
-  let VB := fVB56 box A
-  match fSqrtBracket56 A.v p0 p1, fSqrtBracket56 VB p2 p3 with
-  | some uV, some uB =>
-      let twoV1 := fDbl uV
-      let twoV2 := fDbl uB
-      let twoVB := fDbl VB
-      if decide (0 < twoV1.lo) && decide (0 < twoV2.lo) && decide (0 < twoVB.lo) then
-        let uFv := fInv twoV1
-        let uFb := fInv twoV2
-        let uSb := fNeg (fMul uFb (fInv twoVB))
-        some (fUnaryJet56 box A uV uFv uFb uSb)
-      else none
-  | _, _ => none
-
-/-- Hoisted native `atan` jet (tag 11). -/
-def fAtanJet56 (box : FlatBox56) (A : FlatJet6) : Option FlatJet6 :=
-  if fAtanClassOK A.v then
-    let VB := fVB56 box A
-    let uV := fAtanValuePX A.v
-    let uFv := fAtanFirst A.v
-    let uFb := fAtanFirst VB
-    let uSb := fCapTight VB
-    some (fUnaryJet56 box A uV uFv uFb uSb)
-  else none
-
-/-! ## 6. Flat DAG Evaluator (`pRuleFlat56`, `pFuseNodesFlat56`, `pEvalRootFlat56`) -/
-
-def listGetFlat : List FlatJet6 → Nat → Option FlatJet6
-  | [], _ => none
-  | x :: _, 0 => some x
-  | _ :: xs, k + 1 => listGetFlat xs k
-
-@[inline] def idxGetFlat (pre : List FlatJet6) (len i : Nat) : Option FlatJet6 :=
-  if i < len then listGetFlat pre (len - 1 - i) else none
-
-def pRuleFlat56 (box : FlatBox56) (len : Nat) (pre : List FlatJet6) (nd : NNode 6) :
-    Option FlatJet6 :=
-  match nd.op with
-  | 0 => some (mkConstFlat6 (fPackQR56 nd.p0))
-  | 1 => mkCoordFlat6 box nd.a
-  | 2 =>
-      match idxGetFlat pre len nd.a, idxGetFlat pre len nd.b with
-      | some A, some B => some (fAddJet56 box A B)
-      | _, _ => none
-  | 3 =>
-      match idxGetFlat pre len nd.a, idxGetFlat pre len nd.b with
-      | some A, some B => some (fSubJet56 box A B)
-      | _, _ => none
-  | 4 =>
-      if nd.a == nd.b then
-        match idxGetFlat pre len nd.a with
-        | some A => some (if A.isConst then mkConstFlat6 (fMul A.v A.v) else fSqrJet56 box A)
-        | none => none
-      else
-        match idxGetFlat pre len nd.a, idxGetFlat pre len nd.b with
-        | some A, some B =>
-            some (if A.isConst && B.isConst then mkConstFlat6 (fMul A.v B.v)
-                  else if B.isConst then fMulJetK56 box A B.v
-                  else if A.isConst then fMulJetK56 box B A.v
-                  else fMulJetS56 box A B)
-        | _, _ => none
-  | 5 =>
-      match idxGetFlat pre len nd.a with
-      | some A => fInvJet56 box A
-      | none => none
-  | 6 =>
-      match idxGetFlat pre len nd.a with
-      | some A => fSqrtJet56 box nd.p0 nd.p1 nd.p2 nd.p3 A
-      | none => none
-  | 7 => lpLit7Flat56 nd
-  | 11 =>
-      match idxGetFlat pre len nd.a with
-      | some A => fAtanJet56 box A
-      | none => none
-  | _ => none
-
-def pFuseNodesFlat56 (box : FlatBox56) :
-    List (NNode 6) → Nat → List FlatJet6 → Option (List FlatJet6)
-  | [], _, pre => some pre
-  | nd :: rest, len, pre =>
-      if pKidsOK len nd then
-        match pRuleFlat56 box len pre nd with
-        | some R => pFuseNodesFlat56 box rest (len + 1) (R :: pre)
-        | none => none
-      else none
 
 def flatBox56ToSBox (box : FlatBox56) : SBox56 :=
   ⟨⟨fqiToSI box.c0, fqiToSI box.c1, fqiToSI box.c2, fqiToSI box.c3, fqiToSI box.c4, fqiToSI box.c5⟩,
@@ -993,44 +607,41 @@ def pCheckDualChol56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Na
 def checkMonoStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
   if boxValidB cur.lo cur.hi then
-    let box := mkFlatBox56 cur
-    match pEvalRootFlat56 box (mkNodes tags sqrts) with
-    | some root => pCheckMonoDir56 box root dim toHi
+    let box := mkSBox56 cur
+    match sEvalRoot56 false lpLit7S56 box (mkNodes tags sqrts) with
+    | some root => sCheckMonoDir56 box root dim toHi
     | none => false
   else false
 
 def checkConcaveStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
   if boxValidB cur.lo cur.hi then
-    let box := mkFlatBox56 cur
-    match pEvalRootFlat56 box (mkNodes tags sqrts) with
-    | some root => pCheckConcave56 box root dim
+    let box := mkSBox56 cur
+    match sEvalRoot56 false lpLit7S56 box (mkNodes tags sqrts) with
+    | some root => sCheckConcave56 box root dim
     | none => false
   else false
 
 def checkLpLeafFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let box := flatBox56ToSBox (mkFlatBox56 cur)
-        match sEvalRoot56 false lpLit7S56 box (mkNodes tags sqrts) with
-        | some root => sSlackOk56 box root
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (let box := mkSBox56 cur
+         match sEvalRoot56 false lpLit7S56 box (mkNodes tags sqrts) with
+         | some root => sSlackOk56 box root
+         | none => false)
   | .quad tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let box := mkFlatBox56 cur
-        match pEvalRootFlat56 box (mkNodes tags sqrts) with
-        | some root => pCheckQuadCert56 box root
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (let box := mkSBox56 cur
+         match sEvalRoot56 false lpLit7S56 box (mkNodes tags sqrts) with
+         | some root => sCheckQuadCert56 box root
+         | none => false)
   | .dualChol tags sqrts lam =>
-      if boxValidB cur.lo cur.hi then
-        let box := mkFlatBox56 cur
-        match pEvalRootFlat56 box (mkNodes tags sqrts) with
-        | some root => pCheckDualChol56 box root lam
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (let box := mkSBox56 cur
+         match sEvalRoot56 false lpLit7S56 box (mkNodes tags sqrts) with
+         | some root => sCheckDualChol56 box root lam
+         | none => false)
   | _ => false
 
 /-- Top-down pure-kernel `Flat56` L2+ cover tree verifier (exact same interface as `checkLpTreeL2Plus`). -/

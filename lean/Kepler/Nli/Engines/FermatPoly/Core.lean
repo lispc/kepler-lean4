@@ -809,8 +809,370 @@ def checkUy2Core (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
     else
       testSh baseErr w6 (shift5Only c1 c2 c3 c4 c5 w5 tot1)
 
+/-! ### Kernel Twin for `checkUy2Core` (`List.rec` + `Bool.casesOn` + `SN.casesOn` + `Nat.shiftRight`) -/
+
+@[inline] def snAddK (x y : SN) : SN :=
+  SN.casesOn x
+    (fun a => SN.casesOn y (fun b => .pos (Nat.add a b))
+      (fun b => Bool.casesOn (Nat.ble b a) (.neg (Nat.sub b a)) (.pos (Nat.sub a b))))
+    (fun a => SN.casesOn y
+      (fun b => Bool.casesOn (Nat.ble a b) (.neg (Nat.sub a b)) (.pos (Nat.sub b a)))
+      (fun b => .neg (Nat.add a b)))
+
+@[inline] def snMulCK (c : Nat) (s : SN) : SN :=
+  SN.casesOn s
+    (fun m => .pos (Nat.shiftRight (Nat.mul m c) 48))
+    (fun m => .neg (Nat.shiftRight (Nat.mul m c) 48))
+
+@[inline] def snMulIntK (k : Int) (s : SN) : SN :=
+  Int.casesOn k
+    (fun m => Nat.casesOn m (.pos 0) (fun m' =>
+      SN.casesOn s (fun n => .pos (Nat.mul (Nat.succ m') n)) (fun n => .neg (Nat.mul (Nat.succ m') n))))
+    (fun m =>
+      SN.casesOn s (fun n => .neg (Nat.mul (Nat.succ m) n)) (fun n => .pos (Nat.mul (Nat.succ m) n)))
+
+@[inline] def snAbsK (s : SN) : Nat :=
+  SN.casesOn s (fun n => n) (fun n => n)
+
+@[inline] def mulCeil48K (a b : Nat) : Nat :=
+  Nat.shiftRight (Nat.add pS48M1 (Nat.mul a b)) 48
+
+@[inline] def mulFl48K (a b : Nat) : Nat :=
+  Nat.shiftRight (Nat.mul a b) 48
+
+@[inline] def xBound48K (c w : Nat) : Nat :=
+  Nat.shiftRight (Nat.add pS48M1 (Nat.add c w)) 48
+
+@[inline] def natMaxK (a b : Nat) : Nat :=
+  Bool.casesOn (Nat.ble a b) a b
+
+noncomputable def addS1K (xs ys : S1) : S1 :=
+  List.rec (fun ys => ys) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => snAddK x y :: ih ys) ys) xs ys
+noncomputable def addS2K (xs ys : S2) : S2 :=
+  List.rec (fun ys => ys) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS1K x y :: ih ys) ys) xs ys
+noncomputable def addS3K (xs ys : S3) : S3 :=
+  List.rec (fun ys => ys) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS2K x y :: ih ys) ys) xs ys
+noncomputable def addS4K (xs ys : S4) : S4 :=
+  List.rec (fun ys => ys) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS3K x y :: ih ys) ys) xs ys
+noncomputable def addS5K (xs ys : S5) : S5 :=
+  List.rec (fun ys => ys) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS4K x y :: ih ys) ys) xs ys
+noncomputable def addS6K (xs ys : S6) : S6 :=
+  List.rec (fun ys => ys) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS5K x y :: ih ys) ys) xs ys
+
+noncomputable def scZS1K (s : SN) : ZP1 → S1 := List.rec [] (fun k _ ih => snMulIntK k s :: ih)
+noncomputable def scZS2K (s : SN) : ZP2 → S2 := List.rec [] (fun p _ ih => scZS1K s p :: ih)
+noncomputable def scZS3K (s : SN) : ZP3 → S3 := List.rec [] (fun p _ ih => scZS2K s p :: ih)
+noncomputable def scZS4K (s : SN) : ZP4 → S4 := List.rec [] (fun p _ ih => scZS3K s p :: ih)
+noncomputable def scZS5K (s : SN) : ZP5 → S5 := List.rec [] (fun p _ ih => scZS4K s p :: ih)
+noncomputable def scZS6K (s : SN) : ZP6 → S6 := List.rec [] (fun p _ ih => scZS5K s p :: ih)
+
+noncomputable def addSh1K (xs ys : S6) : S6 :=
+  List.rec (List.rec [] (fun p5 _ ih => ([] :: p5) :: ih))
+    (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS5K x ([] :: y) :: ih ys) ys) xs ys
+noncomputable def addSh2AuxK (xs ys : S5) : S5 :=
+  List.rec (List.rec [] (fun p4 _ ih => ([] :: p4) :: ih))
+    (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addS4K x ([] :: y) :: ih ys) ys) xs ys
+noncomputable def addSh2K (xs ys : S6) : S6 :=
+  List.rec (List.rec [] (fun p5 _ ih => (List.rec [] (fun p4 _ ih4 => ([] :: p4) :: ih4) p5) :: ih))
+    (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addSh2AuxK x y :: ih ys) ys) xs ys
+
+@[inline] noncomputable def mulLinZS0K (a b : SN) (p : ZP6) : S6 := addS6K (scZS6K a p) ([] :: scZS6K b p)
+@[inline] noncomputable def mulLinZS1K (a b : SN) (p : ZP6) : S6 := addSh1K (scZS6K a p) (scZS6K b p)
+@[inline] noncomputable def mulLinZS2K (a b : SN) (p : ZP6) : S6 := addSh2K (scZS6K a p) (scZS6K b p)
+
+noncomputable def mapSc1K (c : Nat) : S1 → S1 := List.rec [] (fun y _ ih => snMulCK c y :: ih)
+noncomputable def mapSc2K (c : Nat) : S2 → S2 := List.rec [] (fun y _ ih => mapSc1K c y :: ih)
+noncomputable def mapSc3K (c : Nat) : S3 → S3 := List.rec [] (fun y _ ih => mapSc2K c y :: ih)
+noncomputable def mapSc4K (c : Nat) : S4 → S4 := List.rec [] (fun y _ ih => mapSc3K c y :: ih)
+noncomputable def mapSc5K (c : Nat) : S5 → S5 := List.rec [] (fun y _ ih => mapSc4K c y :: ih)
+
+noncomputable def addSc1K (c : Nat) (xs ys : S1) : S1 :=
+  List.rec (mapSc1K c) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => snAddK x (snMulCK c y) :: ih ys) ys) xs ys
+noncomputable def addSc2K (c : Nat) (xs ys : S2) : S2 :=
+  List.rec (mapSc2K c) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addSc1K c x y :: ih ys) ys) xs ys
+noncomputable def addSc3K (c : Nat) (xs ys : S3) : S3 :=
+  List.rec (mapSc3K c) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addSc2K c x y :: ih ys) ys) xs ys
+noncomputable def addSc4K (c : Nat) (xs ys : S4) : S4 :=
+  List.rec (mapSc4K c) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addSc3K c x y :: ih ys) ys) xs ys
+noncomputable def addSc5K (c : Nat) (xs ys : S5) : S5 :=
+  List.rec (mapSc5K c) (fun x xs ih ys => List.rec (x :: xs) (fun y ys _ => addSc4K c x y :: ih ys) ys) xs ys
+
+noncomputable def mulLinS3StepK (a b : Nat) (prev : S2) (xs : S3) : S3 :=
+  List.rec (fun p => [mapSc2K b p]) (fun r _ ih p => addSc2K b (mapSc2K a r) p :: ih r) xs prev
+noncomputable def mulLinS3AuxK (a b : Nat) (xs : S3) : S3 :=
+  List.casesOn xs [] (fun r rs => mapSc2K a r :: mulLinS3StepK a b r rs)
+noncomputable def mulLinS3_4K (a b : Nat) : S4 → S4 := List.rec [] (fun p _ ih => mulLinS3AuxK a b p :: ih)
+noncomputable def mulLinS3_5K (a b : Nat) : S5 → S5 := List.rec [] (fun p _ ih => mulLinS3_4K a b p :: ih)
+noncomputable def mulLinS3K (a b : Nat) : S6 → S6 := List.rec [] (fun p _ ih => mulLinS3_5K a b p :: ih)
+
+noncomputable def eval1TK (c : Nat) : S1 → SN :=
+  List.rec sn0 (fun a qs ih => List.casesOn qs a (fun _ _ => snAddK a (snMulCK c ih)))
+noncomputable def eval2TK (c : Nat) : S2 → S1 :=
+  List.rec [] (fun a qs ih => List.casesOn qs a (fun _ _ => addSc1K c a ih))
+
+noncomputable def sh1StepK (c : Nat) (prev : SN) (xs : S1) : S1 :=
+  List.rec (fun p => [p]) (fun r _ ih p => snAddK p (snMulCK c r) :: ih r) xs prev
+noncomputable def sh1TK (c : Nat) : S1 → S1 :=
+  List.rec [] (fun a qs ih => List.casesOn qs [a] (fun _ _ => sh1StepK c a ih))
+
+noncomputable def sh2StepK (c : Nat) (prev : S1) (xs : S2) : S2 :=
+  List.rec (fun p => [p]) (fun r _ ih p => addSc1K c p r :: ih r) xs prev
+noncomputable def sh2TK (c : Nat) : S2 → S2 :=
+  List.rec [] (fun a qs ih => List.casesOn qs [a] (fun _ _ => sh2StepK c a ih))
+
+noncomputable def sh3StepK (c : Nat) (prev : S2) (xs : S3) : S3 :=
+  List.rec (fun p => [p]) (fun r _ ih p => addSc2K c p r :: ih r) xs prev
+noncomputable def sh3TK (c : Nat) : S3 → S3 :=
+  List.rec [] (fun a qs ih => List.casesOn qs [a] (fun _ _ => sh3StepK c a ih))
+
+noncomputable def sh4StepK (c : Nat) (prev : S3) (xs : S4) : S4 :=
+  List.rec (fun p => [p]) (fun r _ ih p => addSc3K c p r :: ih r) xs prev
+noncomputable def sh4TK (c : Nat) : S4 → S4 :=
+  List.rec [] (fun a qs ih => List.casesOn qs [a] (fun _ _ => sh4StepK c a ih))
+
+noncomputable def sh5StepK (c : Nat) (prev : S4) (xs : S5) : S5 :=
+  List.rec (fun p => [p]) (fun r _ ih p => addSc4K c p r :: ih r) xs prev
+noncomputable def sh5TK (c : Nat) : S5 → S5 :=
+  List.rec [] (fun a qs ih => List.casesOn qs [a] (fun _ _ => sh5StepK c a ih))
+
+noncomputable def sh6StepK (c : Nat) (prev : S5) (xs : S6) : S6 :=
+  List.rec (fun p => [p]) (fun r _ ih p => addSc5K c p r :: ih r) xs prev
+noncomputable def sh6TK (c : Nat) : S6 → S6 :=
+  List.rec [] (fun a qs ih => List.casesOn qs [a] (fun _ _ => sh6StepK c a ih))
+
+noncomputable def mapEval1_2K (c5 : Nat) : S2 → S2 := List.rec [] (fun p _ ih => List.casesOn p [] (fun _ _ => [eval1TK c5 p]) :: ih)
+noncomputable def mapEval1_3K (c5 : Nat) : S3 → S3 := List.rec [] (fun p _ ih => mapEval1_2K c5 p :: ih)
+noncomputable def mapEval1_4K (c5 : Nat) : S4 → S4 := List.rec [] (fun p _ ih => mapEval1_3K c5 p :: ih)
+noncomputable def mapEval1_5K (c5 : Nat) : S5 → S5 := List.rec [] (fun p _ ih => mapEval1_4K c5 p :: ih)
+noncomputable def mapEval1_6K (c5 : Nat) : S6 → S6 := List.rec [] (fun p _ ih => mapEval1_5K c5 p :: ih)
+
+noncomputable def mapSh1Only_2K (c5 : Nat) : S2 → S2 := List.rec [] (fun p _ ih => sh1TK c5 p :: ih)
+noncomputable def mapSh1Only_3K (c5 : Nat) : S3 → S3 := List.rec [] (fun p _ ih => mapSh1Only_2K c5 p :: ih)
+noncomputable def mapSh1Only_4K (c5 : Nat) : S4 → S4 := List.rec [] (fun p _ ih => mapSh1Only_3K c5 p :: ih)
+noncomputable def mapSh1Only_5K (c5 : Nat) : S5 → S5 := List.rec [] (fun p _ ih => mapSh1Only_4K c5 p :: ih)
+noncomputable def mapSh1Only_6K (c5 : Nat) : S6 → S6 := List.rec [] (fun p _ ih => mapSh1Only_5K c5 p :: ih)
+
+@[inline] noncomputable def mapSh1_6K (c5 w5 : Nat) (p : S6) : S6 :=
+  Bool.casesOn (Nat.beq w5 0) (mapSh1Only_6K c5 p) (mapEval1_6K c5 p)
+
+noncomputable def mapEval2_3K (c4 : Nat) : S3 → S3 := List.rec [] (fun p _ ih => List.casesOn p [] (fun _ _ => [eval2TK c4 p]) :: ih)
+noncomputable def mapEval2_4K (c3 c4 : Nat) : S4 → S4 := List.rec [] (fun p _ ih => sh3TK c3 (mapEval2_3K c4 p) :: ih)
+noncomputable def mapEval2_5K (c2 c3 c4 : Nat) : S5 → S5 := List.rec [] (fun p _ ih => sh4TK c2 (mapEval2_4K c3 c4 p) :: ih)
+noncomputable def mapEval2_6K (c1 c2 c3 c4 : Nat) : S6 → S6 := List.rec [] (fun p _ ih => sh5TK c1 (mapEval2_5K c2 c3 c4 p) :: ih)
+
+noncomputable def mapSh2Only_3K (c4 : Nat) : S3 → S3 := List.rec [] (fun p _ ih => sh2TK c4 p :: ih)
+noncomputable def mapSh2Only_4K (c3 c4 : Nat) : S4 → S4 := List.rec [] (fun p _ ih => sh3TK c3 (mapSh2Only_3K c4 p) :: ih)
+noncomputable def mapSh2Only_5K (c2 c3 c4 : Nat) : S5 → S5 := List.rec [] (fun p _ ih => sh4TK c2 (mapSh2Only_4K c3 c4 p) :: ih)
+noncomputable def mapSh2Only_6K (c1 c2 c3 c4 : Nat) : S6 → S6 := List.rec [] (fun p _ ih => sh5TK c1 (mapSh2Only_5K c2 c3 c4 p) :: ih)
+
+@[inline] noncomputable def shift5OnlyK (c0 c1 c2 c3 c4 w4 : Nat) (ps : S6) : S6 :=
+  sh6TK c0 (Bool.casesOn (Nat.beq w4 0) (mapSh2Only_6K c1 c2 c3 c4 ps) (mapEval2_6K c1 c2 c3 c4 ps))
+
+noncomputable def sumTail1K (w5 : Nat) (xs : S1) (curW acc : Nat) : Nat :=
+  List.rec (fun _ acc => acc)
+    (fun v vs ih curW acc =>
+      let acc' := Nat.add acc (mulCeil48K (snAbsK v) curW)
+      List.casesOn vs acc' (fun _ _ => ih (mulCeil48K curW w5) acc'))
+    xs curW acc
+
+noncomputable def splitHT1K (w5 : Nat) (xs : S1) (xProd : Nat) : S1 × Nat :=
+  List.casesOn xs ([], 0) (fun b0 bs => ([b0], sumTail1K w5 bs (mulCeil48K xProd w5) 0))
+
+noncomputable def splitHT2K (x4 w5 : Nat) (xs : S2) (xProd : Nat) : S2 × Nat :=
+  List.rec (fun _ => ([], 0))
+    (fun p ps ih xProd =>
+      let he1 := splitHT1K w5 p xProd
+      List.casesOn ps ([he1.1], he1.2)
+        (fun _ _ =>
+          let he2 := ih (mulCeil48K xProd x4)
+          (he1.1 :: he2.1, Nat.add he1.2 he2.2)))
+    xs xProd
+
+noncomputable def splitHT3K (x3 x4 w5 : Nat) (xs : S3) (xProd : Nat) : S3 × Nat :=
+  List.rec (fun _ => ([], 0))
+    (fun p ps ih xProd =>
+      let he1 := splitHT2K x4 w5 p xProd
+      List.casesOn ps ([he1.1], he1.2)
+        (fun _ _ =>
+          let he2 := ih (mulCeil48K xProd x3)
+          (he1.1 :: he2.1, Nat.add he1.2 he2.2)))
+    xs xProd
+
+noncomputable def splitHT4K (x2 x3 x4 w5 : Nat) (xs : S4) (xProd : Nat) : S4 × Nat :=
+  List.rec (fun _ => ([], 0))
+    (fun p ps ih xProd =>
+      let he1 := splitHT3K x3 x4 w5 p xProd
+      List.casesOn ps ([he1.1], he1.2)
+        (fun _ _ =>
+          let he2 := ih (mulCeil48K xProd x2)
+          (he1.1 :: he2.1, Nat.add he1.2 he2.2)))
+    xs xProd
+
+noncomputable def splitHT5K (x1 x2 x3 x4 w5 : Nat) (xs : S5) (xProd : Nat) : S5 × Nat :=
+  List.rec (fun _ => ([], 0))
+    (fun p ps ih xProd =>
+      let he1 := splitHT4K x2 x3 x4 w5 p xProd
+      List.casesOn ps ([he1.1], he1.2)
+        (fun _ _ =>
+          let he2 := ih (mulCeil48K xProd x1)
+          (he1.1 :: he2.1, Nat.add he1.2 he2.2)))
+    xs xProd
+
+noncomputable def splitHT6K (x0 x1 x2 x3 x4 w5 : Nat) (xs : S6) (xProd : Nat) : S6 × Nat :=
+  List.rec (fun _ => ([], 0))
+    (fun p ps ih xProd =>
+      let he1 := splitHT5K x1 x2 x3 x4 w5 p xProd
+      List.casesOn ps ([he1.1], he1.2)
+        (fun _ _ =>
+          let he2 := ih (mulCeil48K xProd x0)
+          (he1.1 :: he2.1, Nat.add he1.2 he2.2)))
+    xs xProd
+
+noncomputable def sumW1K (minDeg w5 : Nat) (xs : S1) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) : Nat :=
+  List.rec (fun _ _ _ acc => acc)
+    (fun v vs ih deg curEv wp acc =>
+      let acc' :=
+        Bool.casesOn (Nat.blt deg minDeg)
+          (Bool.casesOn (Bool.casesOn ev false curEv)
+            (Nat.add acc (mulCeil48K (snAbsK v) wp))
+            (SN.casesOn v (fun _ => acc) (fun m => Nat.add acc (mulCeil48K m wp))))
+          acc
+      List.casesOn vs acc' (fun _ _ => ih (Nat.add deg 1) (Bool.casesOn curEv true false) (mulCeil48K wp w5) acc'))
+    xs deg curEv wp acc
+
+noncomputable def sumW2K (minDeg w4 w5 : Nat) (xs : S2) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) : Nat :=
+  List.rec (fun _ _ _ acc => acc)
+    (fun p ps ih deg curEv wp acc =>
+      let acc' := sumW1K minDeg w5 p deg (Bool.casesOn ev false curEv) true wp acc
+      List.casesOn ps acc' (fun _ _ => ih (Nat.add deg 1) (Bool.casesOn curEv true false) (mulCeil48K wp w4) acc'))
+    xs deg curEv wp acc
+
+noncomputable def sumW3K (minDeg w3 w4 w5 : Nat) (xs : S3) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) : Nat :=
+  List.rec (fun _ _ _ acc => acc)
+    (fun p ps ih deg curEv wp acc =>
+      let acc' := sumW2K minDeg w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc
+      List.casesOn ps acc' (fun _ _ => ih (Nat.add deg 1) (Bool.casesOn curEv true false) (mulCeil48K wp w3) acc'))
+    xs deg curEv wp acc
+
+noncomputable def sumW4K (minDeg w2 w3 w4 w5 : Nat) (xs : S4) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) : Nat :=
+  List.rec (fun _ _ _ acc => acc)
+    (fun p ps ih deg curEv wp acc =>
+      let acc' := sumW3K minDeg w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc
+      List.casesOn ps acc' (fun _ _ => ih (Nat.add deg 1) (Bool.casesOn curEv true false) (mulCeil48K wp w2) acc'))
+    xs deg curEv wp acc
+
+noncomputable def sumW5K (minDeg w1 w2 w3 w4 w5 : Nat) (xs : S5) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) : Nat :=
+  List.rec (fun _ _ _ acc => acc)
+    (fun p ps ih deg curEv wp acc =>
+      let acc' := sumW4K minDeg w2 w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc
+      List.casesOn ps acc' (fun _ _ => ih (Nat.add deg 1) (Bool.casesOn curEv true false) (mulCeil48K wp w1) acc'))
+    xs deg curEv wp acc
+
+noncomputable def sumW6K (minDeg w0 w1 w2 w3 w4 w5 : Nat) (xs : S6) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) : Nat :=
+  List.rec (fun _ _ _ acc => acc)
+    (fun p ps ih deg curEv wp acc =>
+      let acc' := sumW5K minDeg w1 w2 w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc
+      List.casesOn ps acc' (fun _ _ => ih (Nat.add deg 1) (Bool.casesOn curEv true false) (mulCeil48K wp w0) acc'))
+    xs deg curEv wp acc
+
+noncomputable def getSLK {α} (z : α) (n : Nat) (xs : List α) : α :=
+  Nat.rec (fun l => List.casesOn l z (fun x _ => x)) (fun _ ih l => List.casesOn l z (fun _ tl => ih tl)) n xs
+
+@[inline] noncomputable def getCoefS6K (p : S6) (i0 i1 i2 i3 i4 i5 : Nat) : SN :=
+  getSLK sn0 i5 (getSLK [] i4 (getSLK [] i3 (getSLK [] i2 (getSLK [] i1 (getSLK [] i0 p)))))
+
+noncomputable def checkBound0S6K (epsErr w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
+  SN.casesOn (getCoefS6K p 0 0 0 0 0 0)
+    (fun a0 => Nat.blt (Nat.add (sumW6K 1 w0 w1 w2 w3 w4 w5 p 0 true true pS48N 0) epsErr) a0)
+    (fun _ => false)
+
+noncomputable def quadCostCoordS6K (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) (i : Fin 6) : Int :=
+  let wi := getW6 w0 w1 w2 w3 w4 w5 i
+  let gi : Int := (mulCeil48K (snAbsK (getGS6 p i)) wi : Int)
+  let off : Nat := (List.finRange 6).foldl (fun acc j =>
+    Bool.casesOn (j == i)
+      (let wj := getW6 w0 w1 w2 w3 w4 w5 j
+       Nat.add acc (mulCeil48K (snAbsK (getHOffS6 p i j)) (mulCeil48K wi wj)))
+      acc) 0
+  let qlo : Int :=
+    SN.casesOn (getQDiagS6 p i)
+      (fun m => (mulFl48K m (mulFl48K wi wi) : Int))
+      (fun m => -(mulCeil48K m (mulCeil48K wi wi) : Int))
+  let di : Int := 2 * qlo - (off : Int)
+  Bool.casesOn (decide (0 < di && gi ≤ di)) (gi - iFlDiv di 2) (iClDiv (gi * gi) (2 * di))
+
+noncomputable def checkQuadS6K (epsErr w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
+  SN.casesOn (getCoefS6K p 0 0 0 0 0 0)
+    (fun a0 =>
+      let rem3 : Int := (sumW6K 3 w0 w1 w2 w3 w4 w5 p 0 true true pS48N 0 : Int)
+      let qcost : Int :=
+        quadCostCoordS6K w0 w1 w2 w3 w4 w5 p 0 +
+        quadCostCoordS6K w0 w1 w2 w3 w4 w5 p 1 +
+        quadCostCoordS6K w0 w1 w2 w3 w4 w5 p 2 +
+        quadCostCoordS6K w0 w1 w2 w3 w4 w5 p 3 +
+        quadCostCoordS6K w0 w1 w2 w3 w4 w5 p 4 +
+        quadCostCoordS6K w0 w1 w2 w3 w4 w5 p 5
+      decide (rem3 + qcost + (epsErr : Int) < (a0 : Int)))
+    (fun _ => false)
+
+/-- Kernel twin of `checkUy2Core` using `List.rec`, `Bool.casesOn`, `SN.casesOn`, and `Nat.shiftRight`. -/
+noncomputable def checkUy2CoreK (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
+    (a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : QR) : Bool :=
+  let (ey1A, ey1B) := boxEYAdd add1 a1 b1
+  let (ey2A, ey2B) := boxEYAdd add2 a2 b2
+  let (ey3A, ey3B) := boxEYAdd add3 a3 b3
+  let m1A := snOfInt (iqMid ey1A * pSh16I); let r1A := iqRad ey1A
+  let m1B := snOfInt (iqMid ey1B * pSh16I); let r1B := iqRad ey1B
+  let m2A := snOfInt (iqMid ey2A * pSh16I); let r2A := iqRad ey2A
+  let m2B := snOfInt (iqMid ey2B * pSh16I); let r2B := iqRad ey2B
+  let m3A := snOfInt (iqMid ey3A * pSh16I); let r3A := iqRad ey3A
+  let m3B := snOfInt (iqMid ey3B * pSh16I); let r3B := iqRad ey3B
+  let (l4A, l4B) := boxL4_48 a4 b4
+  Bool.casesOn (Bool.casesOn (Nat.blt 0 l4A) (Nat.blt 0 l4B) true) false (
+    let pin := addS6K (addS6K (mulLinZS0K m1A m1B zC1) (mulLinZS1K m2A m2B zC2)) (mulLinZS2K m3A m3B zC3)
+    let p := mulLinS3K l4A l4B pin
+    let isZeroC := cLin.n == 0
+    let tot :=
+      Bool.casesOn isZeroC
+        (let dc := qrDen cLin; let ds := qrDen s0
+         let q0s := snOfInt (iFlDiv (cLin.n * s0.n * pS48I) (2 * dc * ds))
+         let q1s := snOfInt (iFlDiv (cLin.n * ds * pS48I) (2 * dc * s0.n))
+         addS6K p (addS6K (scZS6K q0s zQ0) (scZS6K q1s zQ1)))
+        p
+    let (c1, w1) := boxCW48 a1 b1
+    let (c2, w2) := boxCW48 a2 b2
+    let (c3, w3) := boxCW48 a3 b3
+    let (c4, w4) := boxCW48 a4 b4
+    let (c5, w5) := boxCW48 a5 b5
+    let (c6, w6) := boxCW48 a6 b6
+    let X := natMaxK 1 (natMaxK (xBound48K c1 w1) (natMaxK (xBound48K c2 w2) (natMaxK (xBound48K c3 w3)
+               (natMaxK (xBound48K c4 w4) (natMaxK (xBound48K c5 w5) (xBound48K c6 w6))))))
+    let x1 := boxXIQ a1 b1; let x2 := boxXIQ a2 b2; let x3 := boxXIQ a3 b3
+    let x4 := boxXIQ a4 b4; let x5 := boxXIQ a5 b5; let x6 := boxXIQ a6 b6
+    let (ac1, ac2, ac3) := coarseAbsC123 x1 x2 x3 x4 x5 x6
+    let d1 := r1A + pCl32 (r1B * x1.hi)
+    let d2 := r2A + pCl32 (r2B * x2.hi)
+    let d3 := r3A + pCl32 (r3B * x3.hi)
+    let l4Hi := (iqQR b4).hi
+    let eps32 := pCl32 (l4Hi * (pCl32 (d1 * ac1) + pCl32 (d2 * ac2) + pCl32 (d3 * ac3)))
+    let maxDeg := Bool.casesOn isZeroC 8 7
+    let baseErr : Nat := Nat.add (Nat.mul eps32.toNat pSh16N) (totalRoundErr X maxDeg)
+    let tot1 := mapSh1_6K c6 w6 tot
+    let testSh (err : Nat) (w6Eff : Nat) (sh : S6) : Bool :=
+      Bool.casesOn useQuad
+        (checkBound0S6K err w1 w2 w3 w4 w5 w6Eff sh)
+        (checkQuadS6K err w1 w2 w3 w4 w5 w6Eff sh)
+    Bool.casesOn (Bool.casesOn (Nat.blt 0 w6) false (Nat.blt (Nat.mul w6 1024) pS48N))
+      (testSh baseErr w6 (shift5OnlyK c1 c2 c3 c4 c5 w5 tot1))
+      (let (head6, tailErr) :=
+         splitHT6K (Nat.add c1 w1) (Nat.add c2 w2) (Nat.add c3 w3) (Nat.add c4 w4) (Nat.add c5 w5) w6 tot1 pS48N
+       let shFast := shift5OnlyK c1 c2 c3 c4 c5 w5 head6
+       Bool.casesOn (testSh (Nat.add baseErr tailErr) 0 shFast)
+         (testSh baseErr w6 (shift5OnlyK c1 c2 c3 c4 c5 w5 tot1))
+         true))
+
 /-- Verify `0 < uy2Core cLin` on box `b` in slot `slot`. -/
-def checkUy2Leaf (slot : Fin 3) (cLin s0 : QR) (useQuad : Bool) (b : CBox6) : Bool :=
+noncomputable def checkUy2Leaf (slot : Fin 3) (cLin s0 : QR) (useQuad : Bool) (b : CBox6) : Bool :=
   if !(decide (cLin.n ≤ 0) && decide (0 < s0.n)) then false
   else
     let (i1, i2, i3, i4, i5, i6) := fCycPerm slot
@@ -825,7 +1187,7 @@ def checkUy2Leaf (slot : Fin 3) (cLin s0 : QR) (useQuad : Bool) (b : CBox6) : Bo
          diffSqNonnegB a2 b2 a3 b3 a4) then false
     else
       let z0 : QR := ⟨0, 0⟩
-      checkUy2Core z0 z0 z0 cLin s0 useQuad a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6
+      checkUy2CoreK z0 z0 z0 cLin s0 useQuad a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6
 
 /-- Pure-data recursive cover tree for `FermatPoly` (`0-sqrt`, `0-inv`, `0-atan`). -/
 inductive FermatTree where
@@ -838,7 +1200,7 @@ def memSymPair (pairs : List (Fin 6 × Fin 6)) (a b : Fin 6) : Bool :=
   pairs.any (fun p => p.1 == a && p.2 == b)
 
 /-- Top-down pure-kernel `FermatPoly` cover tree verifier. -/
-def checkFermatTree (slot : Fin 3) (cLin : QR) (symPairs : List (Fin 6 × Fin 6)) :
+noncomputable def checkFermatTree (slot : Fin 3) (cLin : QR) (symPairs : List (Fin 6 × Fin 6)) :
     CBox6 → FermatTree → Bool
   | cur, .leaf s0 useQuad => checkUy2Leaf slot cLin s0 useQuad cur
   | cur, .bisect dim cut l r =>
@@ -880,7 +1242,7 @@ theorem checkFermatTree_bisect_eq
 /-! ## 6. 1-Parameter `aDih ≥ 0` Extension (`taum + aDih * dih1`) -/
 
 /-- Verify `0 < uy2TargetADih slot aDih cLin` (`0 ≤ aDih`, `cLin ≤ 0`) on box `b`. -/
-def checkUy2LeafADih (slot : Fin 3) (aDih cLin s0 : QR) (useQuad : Bool) (b : CBox6) : Bool :=
+noncomputable def checkUy2LeafADih (slot : Fin 3) (aDih cLin s0 : QR) (useQuad : Bool) (b : CBox6) : Bool :=
   if !(decide (0 ≤ aDih.n) && decide (cLin.n ≤ 0) && decide (0 < s0.n)) then false
   else
     let (i1, i2, i3, i4, i5, i6) := fCycPerm slot
@@ -900,10 +1262,10 @@ def checkUy2LeafADih (slot : Fin 3) (aDih cLin s0 : QR) (useQuad : Bool) (b : CB
          qrPosIccB a4 b4 && qrPosIccB a5 b5 && qrPosIccB a6 b6 &&
          (decide (cLin.n == 0) || diffSqNonnegB a2 b2 a3 b3 a4)) then false
     else
-      checkUy2Core add1 add2 add3 cLin s0 useQuad a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6
+      checkUy2CoreK add1 add2 add3 cLin s0 useQuad a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6
 
 /-- Top-down pure-kernel `FermatPoly` cover tree verifier with `aDih ≥ 0`. -/
-def checkFermatTreeADih (slot : Fin 3) (aDih cLin : QR) (symPairs : List (Fin 6 × Fin 6)) :
+noncomputable def checkFermatTreeADih (slot : Fin 3) (aDih cLin : QR) (symPairs : List (Fin 6 × Fin 6)) :
     CBox6 → FermatTree → Bool
   | cur, .leaf s0 useQuad => checkUy2LeafADih slot aDih cLin s0 useQuad cur
   | cur, .bisect dim cut l r =>

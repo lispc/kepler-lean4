@@ -23,7 +23,6 @@ public import Kepler.Text.Local.Scs.MainEstimate
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 open Filter
 open scoped Topology
@@ -37,10 +36,9 @@ theorem taum_at_regular : taum 2 2 2 2 2 2 = 0 := by
   have hc : Real.pi * const1 =
       dihY 2 2 2 2 2 2 + dihY 2 2 2 2 2 2 + dihY 2 2 2 2 2 2 - Real.pi := by
     unfold const1 solY
-    norm_num
     field_simp
   unfold taum solY lnazim
-  simp only [hly, mul_one]
+  simp only [hly]
   nlinarith [hc]
 
 /-! ## P1 — the `y1`-slot derivative kit -/
@@ -89,7 +87,7 @@ theorem taum_hasDerivAt_y1 (a1 a2 a3 : ℝ) (h1 : 0 < a1) (h2 : 0 < a2) (h3 : 0 
       (taumTaperSlope * dihY a1 a2 a3 2 2 2
         + ly a1 * g4dDDihY1 a1 a2 a3 2 2 2) a1 := by
     have h := hly.mul hD1
-    convert h using 1 <;> try rfl
+    exact h
   have hln2 : HasDerivAt (fun t => lnazim a2 a3 t 2 2 2)
       (ly a2 * g4dDDihY3 a2 a3 a1 2 2 2) a1 := by
     simpa [lnazim] using hD2.const_mul (ly a2)
@@ -111,7 +109,7 @@ theorem taum_hasDerivAt_y1 (a1 a2 a3 : ℝ) (h1 : 0 < a1) (h2 : 0 < a2) (h3 : 0 
           + ly a2 * g4dDDihY3 a2 a3 a1 2 2 2
           + ly a3 * g4dDDihY2 a3 a1 a2 2 2 2)) a1 :=
     (hsol.mul_const (1 + const1)).sub (((hln1.add hln2).add hln3).const_mul const1)
-  convert hmain using 1 <;> try rfl
+  exact hmain
 
 
 /-! ## P2 — monotonicity assembly for `mainEstimate_OMKYNLT_3336871894` -/
@@ -134,10 +132,12 @@ theorem deltaY_reg_box_pos {a b c : ℝ} (ha : 2 ≤ a) (ha' : a ≤ ((63 : ℝ)
   have hc2 : (4 : ℝ) ≤ c ^ 2 := by nlinarith
   have hc2' : c ^ 2 ≤ 6.3504 := by nlinarith
   have h1 : (128 : ℝ) ≤ 16 * (a ^ 2 + b ^ 2 + c ^ 2 - 4) := by nlinarith
-  have e1 : (a ^ 2 - b ^ 2) ^ 2 ≤ 5.5244 := by nlinarith
-  have e2 : (a ^ 2 - c ^ 2) ^ 2 ≤ 5.5244 := by nlinarith
-  have e3 : (b ^ 2 - c ^ 2) ^ 2 ≤ 5.5244 := by nlinarith
-  nlinarith
+  have sq_diff_le : ∀ u v : ℝ, 4 ≤ u → u ≤ 6.3504 → 4 ≤ v → v ≤ 6.3504 →
+      (u - v) ^ 2 ≤ 5.5244 := fun u v hu hu' hv hv' => by nlinarith
+  have e1 := sq_diff_le (a ^ 2) (b ^ 2) ha2 ha2' hb2 hb2'
+  have e2 := sq_diff_le (a ^ 2) (c ^ 2) ha2 ha2' hc2 hc2'
+  have e3 := sq_diff_le (b ^ 2) (c ^ 2) hb2 hb2' hc2 hc2'
+  linarith
 
 /-- The `(y1,y2,y3)` 3-cycle leaves `deltaY 2 2 2` invariant (even edge
 permutation `231564` of `deltaX`). -/

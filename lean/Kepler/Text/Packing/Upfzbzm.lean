@@ -14,8 +14,6 @@ public import Kepler.Text.Packing.PackingJGXZYGW
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
-
 noncomputable section
 
 namespace Kepler.Text
@@ -37,146 +35,86 @@ monotonicity argument on `[0, ∞)`, bootstrapped from Mathlib's
 `mm2 = (6·sol0 − π)·√2/(6·tau0)` with ample slack for the two Flyspeck
 bounds. All final comparisons are exact rational `norm_num` checks. -/
 
-private theorem p19_mono {f : ℝ → ℝ}
-    (hC : Continuous f) (hD : Differentiable ℝ f)
-    (hd : ∀ x : ℝ, 0 ≤ x → 0 ≤ deriv f x) : MonotoneOn f (Set.Ici 0) :=
-  monotoneOn_of_deriv_nonneg (convex_Ici (0 : ℝ)) hC.continuousOn hD.differentiableOn
-    (fun x hx => hd x (by
-      have hlt : 0 < x := by simpa [interior_Ici, Set.mem_Ioi] using hx
-      exact hlt.le))
+private theorem p19_nonneg_of_deriv_nonneg {f : ℝ → ℝ}
+    (hC : Continuous f) (hD : Differentiable ℝ f) (hf0 : f 0 = 0)
+    (hd : ∀ x : ℝ, 0 ≤ x → 0 ≤ deriv f x) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ f t := by
+  have h := monotoneOn_of_deriv_nonneg (convex_Ici (0 : ℝ)) hC.continuousOn hD.differentiableOn
+    (fun x hx => hd x (by simpa [interior_Ici] using hx : 0 < x).le)
+    (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
+  linarith
 
-private theorem p19_antitone {f : ℝ → ℝ}
-    (hC : Continuous f) (hD : Differentiable ℝ f)
-    (hd : ∀ x : ℝ, 0 ≤ x → deriv f x ≤ 0) : AntitoneOn f (Set.Ici 0) :=
-  antitoneOn_of_deriv_nonpos (convex_Ici (0 : ℝ)) hC.continuousOn hD.differentiableOn
-    (fun x hx => hd x (by
-      have hlt : 0 < x := by simpa [interior_Ici, Set.mem_Ioi] using hx
-      exact hlt.le))
+private theorem p19_nonpos_of_deriv_nonpos {f : ℝ → ℝ}
+    (hC : Continuous f) (hD : Differentiable ℝ f) (hf0 : f 0 = 0)
+    (hd : ∀ x : ℝ, 0 ≤ x → deriv f x ≤ 0) {t : ℝ} (ht : 0 ≤ t) : f t ≤ 0 := by
+  have h := antitoneOn_of_deriv_nonpos (convex_Ici (0 : ℝ)) hC.continuousOn hD.differentiableOn
+    (fun x hx => hd x (by simpa [interior_Ici] using hx : 0 < x).le)
+    (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
+  linarith
 
 private theorem p19_cos_le_taylor4 {t : ℝ} (ht : 0 ≤ t) :
-    Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 := by
-  have hC : Continuous (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24)) := by fun_prop
-  have hD : Differentiable ℝ (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24)) := by
-    fun_prop
-  have step := p19_antitone (f := fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24)) hC hD
-    (by intro x hx
-        have hderiv : deriv (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24)) x
-            = -Real.sin x + x - x ^ 3 / 6 := by
-          simp (disch := fun_prop); ring
-        rw [hderiv]
-        have := Real.sin_ge_sub_cube hx
-        linarith)
-  have step2 := step (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  have hz : (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24)) 0 = 0 := by simp
-  rw [hz] at step2
-  linarith
+    Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 :=
+  sub_nonpos.mp <| p19_nonpos_of_deriv_nonpos
+    (f := fun s => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24))
+    (by fun_prop) (by fun_prop) (by simp)
+    (fun x hx => by
+      have hd : deriv (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24)) x =
+          -Real.sin x + x - x ^ 3 / 6 := by simp (disch := fun_prop); ring
+      rw [hd]; linarith [Real.sin_ge_sub_cube hx]) ht
 
 private theorem p19_sin_le_taylor5 {t : ℝ} (ht : 0 ≤ t) :
-    Real.sin t ≤ t - t ^ 3 / 6 + t ^ 5 / 120 := by
-  have hC : Continuous (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120)) := by fun_prop
-  have hD : Differentiable ℝ (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120)) := by
-    fun_prop
-  have step := p19_antitone (f := fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120)) hC hD
-    (by intro x hx
-        have hderiv : deriv (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120)) x
-            = Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24) := by
-          simp (disch := fun_prop); ring
-        rw [hderiv]
-        have := p19_cos_le_taylor4 hx
-        linarith)
-  have step2 := step (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  have hz : (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120)) 0 = 0 := by simp
-  rw [hz] at step2
-  linarith
+    Real.sin t ≤ t - t ^ 3 / 6 + t ^ 5 / 120 :=
+  sub_nonpos.mp <| p19_nonpos_of_deriv_nonpos
+    (f := fun s => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120))
+    (by fun_prop) (by fun_prop) (by simp)
+    (fun x hx => by
+      have hd : deriv (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120)) x =
+          Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24) := by simp (disch := fun_prop); ring
+      rw [hd]; linarith [p19_cos_le_taylor4 hx]) ht
 
 private theorem p19_cos_ge_taylor6 {t : ℝ} (ht : 0 ≤ t) :
-    1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 ≤ Real.cos t := by
-  have hC : Continuous (fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720)) := by fun_prop
-  have hD : Differentiable ℝ (fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720)) := by fun_prop
-  have step := p19_mono (f := fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720)) hC hD
-    (by intro x hx
-        have hderiv : deriv (fun s : ℝ => Real.cos s -
-            (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720)) x
-            = -Real.sin x + x - x ^ 3 / 6 + x ^ 5 / 120 := by
-          simp (disch := fun_prop); ring
-        rw [hderiv]
-        have := p19_sin_le_taylor5 hx
-        linarith)
-  have step2 := step (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  have hz : (fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720)) 0 = 0 := by simp
-  rw [hz] at step2
-  linarith
+    1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 ≤ Real.cos t :=
+  sub_nonneg.mp <| p19_nonneg_of_deriv_nonneg
+    (f := fun s => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720))
+    (by fun_prop) (by fun_prop) (by simp)
+    (fun x hx => by
+      have hd : deriv (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720)) x =
+          -Real.sin x + x - x ^ 3 / 6 + x ^ 5 / 120 := by simp (disch := fun_prop); ring
+      rw [hd]; linarith [p19_sin_le_taylor5 hx]) ht
 
 private theorem p19_sin_ge_taylor7 {t : ℝ} (ht : 0 ≤ t) :
-    t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040 ≤ Real.sin t := by
-  have hC : Continuous (fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040)) := by fun_prop
-  have hD : Differentiable ℝ (fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040)) := by fun_prop
-  have step := p19_mono (f := fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040)) hC hD
-    (by intro x hx
-        have hderiv : deriv (fun s : ℝ => Real.sin s -
-            (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040)) x
-            = Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720) := by
-          simp (disch := fun_prop); ring
-        rw [hderiv]
-        have := p19_cos_ge_taylor6 hx
-        linarith)
-  have step2 := step (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  have hz : (fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040)) 0 = 0 := by simp
-  rw [hz] at step2
-  linarith
+    t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040 ≤ Real.sin t :=
+  sub_nonneg.mp <| p19_nonneg_of_deriv_nonneg
+    (f := fun s => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040))
+    (by fun_prop) (by fun_prop) (by simp)
+    (fun x hx => by
+      have hd : deriv (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040)) x =
+          Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720) := by
+        simp (disch := fun_prop); ring
+      rw [hd]; linarith [p19_cos_ge_taylor6 hx]) ht
 
 private theorem p19_cos_le_taylor8 {t : ℝ} (ht : 0 ≤ t) :
-    Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 + t ^ 8 / 40320 := by
-  have hC : Continuous (fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320)) := by fun_prop
-  have hD : Differentiable ℝ (fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320)) := by fun_prop
-  have step := p19_antitone (f := fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320)) hC hD
-    (by intro x hx
-        have hderiv : deriv (fun s : ℝ => Real.cos s -
-            (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320)) x
-            = -Real.sin x + x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 := by
-          simp (disch := fun_prop); ring
-        rw [hderiv]
-        have := p19_sin_ge_taylor7 hx
-        linarith)
-  have step2 := step (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  have hz : (fun s : ℝ => Real.cos s -
-      (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320)) 0 = 0 := by simp
-  rw [hz] at step2
-  linarith
+    Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 + t ^ 8 / 40320 :=
+  sub_nonpos.mp <| p19_nonpos_of_deriv_nonpos
+    (f := fun s => Real.cos s - (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320))
+    (by fun_prop) (by fun_prop) (by simp)
+    (fun x hx => by
+      have hd : deriv (fun s : ℝ => Real.cos s -
+          (1 - s ^ 2 / 2 + s ^ 4 / 24 - s ^ 6 / 720 + s ^ 8 / 40320)) x =
+          -Real.sin x + x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 := by
+        simp (disch := fun_prop); ring
+      rw [hd]; linarith [p19_sin_ge_taylor7 hx]) ht
 
 private theorem p19_sin_le_taylor9 {t : ℝ} (ht : 0 ≤ t) :
-    Real.sin t ≤ t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040 + t ^ 9 / 362880 := by
-  have hC : Continuous (fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880)) := by fun_prop
-  have hD : Differentiable ℝ (fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880)) := by
-    fun_prop
-  have step := p19_antitone (f := fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880)) hC hD
-    (by intro x hx
-        have hderiv : deriv (fun s : ℝ => Real.sin s -
-            (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880)) x
-            = Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320) := by
-          simp (disch := fun_prop); ring
-        rw [hderiv]
-        have := p19_cos_le_taylor8 hx
-        linarith)
-  have step2 := step (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  have hz : (fun s : ℝ => Real.sin s -
-      (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880)) 0 = 0 := by simp
-  rw [hz] at step2
-  linarith
+    Real.sin t ≤ t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040 + t ^ 9 / 362880 :=
+  sub_nonpos.mp <| p19_nonpos_of_deriv_nonpos
+    (f := fun s => Real.sin s - (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880))
+    (by fun_prop) (by fun_prop) (by simp)
+    (fun x hx => by
+      have hd : deriv (fun s : ℝ => Real.sin s -
+          (s - s ^ 3 / 6 + s ^ 5 / 120 - s ^ 7 / 5040 + s ^ 9 / 362880)) x =
+          Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320) := by
+        simp (disch := fun_prop); ring
+      rw [hd]; linarith [p19_cos_le_taylor8 hx]) ht
 
 private theorem p19_arcsin_bounds :
     (0.3398369 : ℝ) < Real.arcsin (1 / 3) ∧ Real.arcsin (1 / 3) < 0.3398370 := by
@@ -279,36 +217,19 @@ theorem ZERO_LE_MM2_LEMMA : 0 ≤ mm2 := le_of_lt ZERO_LT_MM2_LEMMA
 
 /-- HOL `SQRT_OF_32_lemma` (UPFZBZM_support_lemmas.hl:134). -/
 theorem SQRT_OF_32_lemma : Real.sqrt 32 = 8 * Real.sqrt (1 / 2) := by
-  have h64 : (64 : ℝ) = (8 : ℝ) ^ 2 := by norm_num
-  have h8 : (8 : ℝ) = Real.sqrt 64 := by
-    rw [h64]
-    exact (Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 8)).symm
-  have h32 : (32 : ℝ) = 64 * (1 / 2) := by norm_num
-  calc Real.sqrt 32 = Real.sqrt (64 * (1 / 2)) := by rw [h32]
-    _ = Real.sqrt 64 * Real.sqrt (1 / 2) :=
-        Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 64) (1 / 2)
-    _ = 8 * Real.sqrt (1 / 2) := by rw [h8]
+  rw [show (32 : ℝ) = 8 ^ 2 * (1 / 2) from by norm_num, Real.sqrt_mul (by norm_num),
+    Real.sqrt_sq (by norm_num)]
 
 /-- HOL `m1_minus_12m2` (UPFZBZM_support_lemmas.hl:147): the density gap
 identity `mm1 - 12 * mm2 = sqrt(1/2)`; combined with `SQRT_OF_32_lemma` this
 is exactly `sqrt 32 = 8 * (mm1 - 12 * mm2)`. -/
 theorem m1_minus_12m2 : mm1 - 12 * mm2 = Real.sqrt (1 / 2) := by
   have h8 : Real.sqrt 8 = 2 * Real.sqrt 2 := by
-    have h4 : Real.sqrt 4 = 2 := by
-      rw [show (4 : ℝ) = (2 : ℝ) ^ 2 from by norm_num]
-      exact Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)
-    calc Real.sqrt 8 = Real.sqrt (4 * 2) := by rw [show (8 : ℝ) = 4 * 2 from by norm_num]
-      _ = Real.sqrt 4 * Real.sqrt 2 := Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4) 2
-      _ = 2 * Real.sqrt 2 := by rw [h4]
+    rw [show (8 : ℝ) = 2 ^ 2 * 2 from by norm_num, Real.sqrt_mul (by norm_num),
+      Real.sqrt_sq (by norm_num)]
   have hin : Real.sqrt (1 / 2) = Real.sqrt 2 / 2 := by
-    rw [Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 1) 2, Real.sqrt_one]
-    have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)
-    have hnz : Real.sqrt 2 ≠ 0 := by
-      rintro h
-      rw [h] at hsq
-      norm_num at hsq
-    field_simp
-    rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    rw [Real.sqrt_div zero_le_one 2, Real.sqrt_one, div_eq_div_iff (by positivity) (by norm_num),
+      ← sq, Real.sq_sqrt (by norm_num)]; norm_num
   have hne : tau0 ≠ 0 := tau0_not_zero
   have htau : tau0 = 4 * (Real.pi - 5 * sol0) := by
     unfold tau0 sol0
@@ -399,8 +320,8 @@ lmfun-sum)` is `fcc_compatible`. Core: `vol(voronoi_open) + G v = 8 mm1 -
 `sqrt 32 = 8 * (mm1 - 12 * mm2) ≤ 8 mm1 - 8 mm2 * (edge sum)`.
 
 DISCHARGES: none (internal part of UPFZBZM; feeds the capstone). -/
-theorem FCC_COMPATABILITY_FUNC (V : Set V3) (hs : saturated V) (hp : Packing V)
-    (hcc : cellClusterInequality V) (_hT : TSKAJXY_statement)
+theorem FCC_COMPATABILITY_FUNC (V : Set V3) (_hs : saturated V) (_hp : Packing V)
+    (_hcc : cellClusterInequality V) (_hT : TSKAJXY_statement)
     (hlm : lmfunInequality V) (G : V3 → ℝ)
     (hG : G = fun u => -volume.real (voronoiOpenP19 V u) + 8 * mm1 -
       8 * mm2 * setSum {v | v ∈ V ∧ v ≠ u ∧ dist u v ≤ 2 * h0}
@@ -443,62 +364,43 @@ algebra; `_p19`-private to avoid clashing with the parallel lanes
 sides; pattern of PackingAuto2's private `setSumCongr_p2`). -/
 private theorem p19_setSumCongr {α : Type*} {s : Set α} {f g : α → ℝ}
     (h : ∀ a ∈ s, f a = g a) : setSum s f = setSum s g := by
-  by_cases hs : Set.Finite s
-  · unfold setSum
-    rw [dif_pos hs, dif_pos hs]
-    exact Finset.sum_congr rfl fun a ha => h a (hs.mem_toFinset.mp ha)
-  · unfold setSum
-    rw [dif_neg hs, dif_neg hs]
+  by_cases hs : Set.Finite s <;> simp only [setSum, hs, ↓reduceDIte]
+  exact Finset.sum_congr rfl fun a ha => h a (hs.mem_toFinset.mp ha)
 
 /-- HOL `SUM_ADD` in `setSum` form. -/
 private theorem p19_setSum_add {α : Type*} {s : Set α} (f g : α → ℝ) :
     setSum s (fun a => f a + g a) = setSum s f + setSum s g := by
-  by_cases hs : Set.Finite s
-  · unfold setSum
-    rw [dif_pos hs, dif_pos hs, dif_pos hs]
-    exact Finset.sum_add_distrib
-  · unfold setSum
-    rw [dif_neg hs, dif_neg hs, dif_neg hs]
-    simp
+  by_cases hs : Set.Finite s <;> simp only [setSum, hs, ↓reduceDIte]
+  · exact Finset.sum_add_distrib
+  · simp
 
 /-- HOL `SUM_SUB` in `setSum` form. -/
 private theorem p19_setSum_sub {α : Type*} {s : Set α} (f g : α → ℝ) :
     setSum s (fun a => f a - g a) = setSum s f - setSum s g := by
-  by_cases hs : Set.Finite s
-  · unfold setSum
-    rw [dif_pos hs, dif_pos hs, dif_pos hs, Finset.sum_sub_distrib]
-  · unfold setSum
-    rw [dif_neg hs, dif_neg hs, dif_neg hs]
-    simp
+  by_cases hs : Set.Finite s <;> simp only [setSum, hs, ↓reduceDIte]
+  · rw [Finset.sum_sub_distrib]
+  · simp
 
 /-- HOL `SUM_NEG` in `setSum` form. -/
 private theorem p19_setSum_neg {α : Type*} {s : Set α} (f : α → ℝ) :
     setSum s (fun a => -f a) = -setSum s f := by
-  by_cases hs : Set.Finite s
-  · unfold setSum
-    rw [dif_pos hs, dif_pos hs, Finset.sum_neg_distrib]
-  · unfold setSum
-    rw [dif_neg hs, dif_neg hs]
-    simp
+  by_cases hs : Set.Finite s <;> simp only [setSum, hs, ↓reduceDIte]
+  · rw [Finset.sum_neg_distrib]
+  · simp
 
 /-- HOL `SUM_LMUL` in `setSum` form. -/
 private theorem p19_setSum_smul {α : Type*} {s : Set α} (c : ℝ) (f : α → ℝ) :
     setSum s (fun a => c * f a) = c * setSum s f := by
-  by_cases hs : Set.Finite s
-  · unfold setSum
-    rw [dif_pos hs, dif_pos hs]
-    exact (Finset.mul_sum _ _ _).symm
-  · unfold setSum
-    rw [dif_neg hs, dif_neg hs]
-    simp
+  by_cases hs : Set.Finite s <;> simp only [setSum, hs, ↓reduceDIte]
+  · exact (Finset.mul_sum _ _ _).symm
+  · simp
 
 /-- HOL `SUM_CONST` in `setSum` form, folded into the `Nat.card` shape of
 `KIZHLTL2` (finiteness consumed from `Statement.Packing.finite_inter_ball`). -/
 private theorem p19_setSum_const {α : Type*} {s : Set α} (hs : s.Finite) (c : ℝ) :
     setSum s (fun _ => c) = (Nat.card s : ℝ) * c := by
-  unfold setSum
-  rw [dif_pos hs, Finset.sum_const, nsmul_eq_mul]
-  simp [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card s hs]
+  simp only [setSum, hs, ↓reduceDIte, Finset.sum_const, nsmul_eq_mul,
+    Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card s hs]
 
 /-- The `T1 + T2 + T3 = Σ_B gammaX` regrouping core over the finite cell
 family `B` (finiteness is consumed exactly where the HL proof consumes
@@ -507,14 +409,8 @@ private theorem p19_setSum_split3 {s : Set (Set V3)} (hf : s.Finite)
     (volF tsF inG : Set V3 → ℝ) (a b : ℝ) :
     setSum s volF - a * setSum s tsF + b * setSum s inG
       = setSum s (fun X => volF X - a * tsF X + b * inG X) := by
-  unfold setSum
-  rw [dif_pos hf, dif_pos hf, dif_pos hf, dif_pos hf,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib]
-  have e1 : ∑ x ∈ hf.toFinset, a * tsF x = a * ∑ x ∈ hf.toFinset, tsF x :=
-    (Finset.mul_sum _ _ _).symm
-  have e2 : ∑ x ∈ hf.toFinset, b * inG x = b * ∑ x ∈ hf.toFinset, inG x :=
-    (Finset.mul_sum _ _ _).symm
-  rw [e1, e2]
+  simp only [setSum, hf, ↓reduceDIte, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    ← Finset.mul_sum]
 
 /-- The epsilon-fixed pair representation of an edge: if `e` is a two-point
 set `{u, v}` then `Classical.epsilon` returns a pair whose unordered pair is
@@ -542,12 +438,11 @@ private theorem p19_inner_guard_congr (V X : Set V3) :
             dihX V X (q.1, q.2) * lmfun (hl [q.1, q.2])
           else 0) := by
   refine p19_setSumCongr (fun e he => ?_)
-  simp only [edgeX, Set.mem_setOf_eq] at he
+  simp only [edgeX, Set.mem_ofPred_eq] at he
   obtain ⟨u, v, rfl, hu, hv, hne⟩ := he
   have hmemUV : {u, v} ∈ edgeX V X := ⟨u, v, rfl, hu, hv, hne⟩
-  -- zeta-normalize the `let q := …` guard, then identify the epsilon pair
   simp only []
-  rw [p19_epsilon_pair (e := {u, v}) ⟨(u, v), rfl⟩, if_pos hmemUV]
+  rw [p19_epsilon_pair (e := {u, v}) ⟨(u, v), rfl⟩]
 
 /-- GIANT — HOL `NEGLIGIBLE_FUNC` (UPFZBZM.hl:66-220, part 2 of UPFZBZM):
 the same functional `G` has quadratic growth (`negligible_fun_0`). HL proof
@@ -752,7 +647,7 @@ private theorem JGXZYGW_p19 (S : Set V3) (p : V3) (hV : Packing S)
   obtain ⟨A, hfcc, hneg⟩ := hA
   obtain ⟨C, hC0, hC⟩ := hneg
   exact jgxzygw_p S p hV hs ⟨A, fun v hv => hfcc v hv, C, hC0,
-    fun r hr hfin => by simpa only [setSum, dif_pos hfin] using hC r hr⟩
+    fun r hr hfin => by simpa only [setSum, hfin, ↓reduceDIte] using hC r hr⟩
 
 /-- HOL `JGXZYGW_KY` (RDWKARC.hl:76-91): `JGXZYGW` at the origin with the
 `negligible_fun_0` functional form. -/
@@ -766,12 +661,8 @@ theorem JGXZYGW_KY (S : Set V3) (hV : Packing S) (hs : saturated S)
 /-- HOL `PACKING_TRANS` (RDWKARC.hl:115): packings are translation
 invariant. -/
 theorem PACKING_TRANS (V : Set V3) (hV : Packing V) (x : V3) :
-    Packing {u | u + x ∈ V} := by
-  intro u hu v hv hlt
-  have hd : dist (u + x) (v + x) = dist u v := by
-    rw [dist_eq_norm, dist_eq_norm]
-    abel
-  exact add_right_cancel (hV _ hu _ hv (by rwa [hd]))
+    Packing {u | u + x ∈ V} := fun u hu v hv hlt =>
+  add_right_cancel (hV _ hu _ hv (by simpa only [dist_add_right] using hlt))
 
 /-- The circumradius of a two-point set is half the distance
 (RDWKARC.hl `RADV_TRANS_EQ` core: `radV {u,v}` via `Marchal_cells_3.HL_2`). -/
@@ -837,10 +728,6 @@ private theorem radV_pair (u v : V3) (huv : u ≠ v) :
 translation invariant. -/
 theorem RADV_TRANS_EQ (u v x : V3) (h : ¬(u = v)) :
     radV {u, v} = radV {u + x, v + x} := by
-  have hd : dist (u + x) (v + x) = dist u v := by
-    rw [dist_eq_norm, dist_eq_norm]
-    abel
-  rw [radV_pair u v (fun huv => h huv),
-    radV_pair (u + x) (v + x) (by simp [h]), hd]
+  rw [radV_pair u v h, radV_pair (u + x) (v + x) (by simp [h]), dist_add_right]
 
 end Kepler.Text

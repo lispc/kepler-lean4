@@ -396,7 +396,7 @@ def main() -> None:
         cert_parts.append(f"noncomputable def box_{cname} : CBox6 := {box_lit(box)}")
         cert_parts.append(f"noncomputable def tree_{cname} : LpTreeL2Plus :=\n  {emit_tree_expr(cinfo['tree'])}")
         cert_parts.append(
-            f"theorem cert_{cname} : checkLpTreeFlat56 [{dag_fn}] none [] box_{cname} tree_{cname} = true := by decide\n"
+            f"theorem cert_{cname} : checkLpTreeFlat56 [{dag_fn}] none [] box_{cname} tree_{cname} = true := by decide +kernel\n"
         )
     cert_parts.append("end Kepler.Nli.Backport3.IyouSharpV2Cert\n")
     cert_src = "\n".join(cert_parts)

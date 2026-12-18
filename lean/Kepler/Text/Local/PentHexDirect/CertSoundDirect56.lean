@@ -77,12 +77,12 @@ private theorem phMulAff0_eq (box : SBox56) (av s : SI) (B : SJet56) :
     simp only [ph_siMul56_comm s bg.p0, ph_siMul56_comm s bg.p1, ph_siMul56_comm s bg.p2,
       ph_siMul56_comm s bg.p3, ph_siMul56_comm s bg.p4, ph_siMul56_comm s bg.p5]
   | full bv bg be =>
-    simp only [phMulAff0, sMulJetS56, sMulG56, sMulFullH, sMulE56, sVB56, gradSum56, wAbs,
+    simp only [phMulAff0, sMulJetS56, sMulG56, sMulFullH, sMulE56, sVB56Spec, sPB56_eq, gradSum56, wAbs,
       sHessZero, sRow012Zero, sRow3Zero, sRow4Zero, sRow5Zero, Option.getD_none,
       Nat.add_zero, ph_siAdd_zero_l, ph_siAdd_zero_r, ph_siMul56_zero_l, ph_siMul56_zero_r]
-    simp only [ph_siMul56_comm s (sPB56 box _).p0, ph_siMul56_comm s (sPB56 box _).p1,
-      ph_siMul56_comm s (sPB56 box _).p2, ph_siMul56_comm s (sPB56 box _).p3,
-      ph_siMul56_comm s (sPB56 box _).p4, ph_siMul56_comm s (sPB56 box _).p5]
+    simp only [ph_siMul56_comm s (sPB56Spec box _).p0, ph_siMul56_comm s (sPB56Spec box _).p1,
+      ph_siMul56_comm s (sPB56Spec box _).p2, ph_siMul56_comm s (sPB56Spec box _).p3,
+      ph_siMul56_comm s (sPB56Spec box _).p4, ph_siMul56_comm s (sPB56Spec box _).p5]
 
 private theorem phMulAff1_eq (box : SBox56) (av s : SI) (B : SJet56) :
     phMulAff1 box av s B = sMulJetS56 box (.lin av ⟨.zero, s, .zero, .zero, .zero, .zero⟩) B := by
@@ -95,12 +95,12 @@ private theorem phMulAff1_eq (box : SBox56) (av s : SI) (B : SJet56) :
     simp only [ph_siMul56_comm s bg.p0, ph_siMul56_comm s bg.p1, ph_siMul56_comm s bg.p2,
       ph_siMul56_comm s bg.p3, ph_siMul56_comm s bg.p4, ph_siMul56_comm s bg.p5]
   | full bv bg be =>
-    simp only [phMulAff1, sMulJetS56, sMulG56, sMulFullH, sMulE56, sVB56, gradSum56, wAbs,
+    simp only [phMulAff1, sMulJetS56, sMulG56, sMulFullH, sMulE56, sVB56Spec, sPB56_eq, gradSum56, wAbs,
       sHessZero, sRow012Zero, sRow3Zero, sRow4Zero, sRow5Zero, Option.getD_none,
       Nat.zero_add, Nat.add_zero, ph_siAdd_zero_l, ph_siAdd_zero_r, ph_siMul56_zero_l, ph_siMul56_zero_r]
-    simp only [ph_siMul56_comm s (sPB56 box _).p0, ph_siMul56_comm s (sPB56 box _).p1,
-      ph_siMul56_comm s (sPB56 box _).p2, ph_siMul56_comm s (sPB56 box _).p3,
-      ph_siMul56_comm s (sPB56 box _).p4, ph_siMul56_comm s (sPB56 box _).p5]
+    simp only [ph_siMul56_comm s (sPB56Spec box _).p0, ph_siMul56_comm s (sPB56Spec box _).p1,
+      ph_siMul56_comm s (sPB56Spec box _).p2, ph_siMul56_comm s (sPB56Spec box _).p3,
+      ph_siMul56_comm s (sPB56Spec box _).p4, ph_siMul56_comm s (sPB56Spec box _).p5]
 
 private theorem phMulAff2_eq (box : SBox56) (av s : SI) (B : SJet56) :
     phMulAff2 box av s B = sMulJetS56 box (.lin av ⟨.zero, .zero, s, .zero, .zero, .zero⟩) B := by
@@ -113,12 +113,12 @@ private theorem phMulAff2_eq (box : SBox56) (av s : SI) (B : SJet56) :
     simp only [ph_siMul56_comm s bg.p0, ph_siMul56_comm s bg.p1, ph_siMul56_comm s bg.p2,
       ph_siMul56_comm s bg.p3, ph_siMul56_comm s bg.p4, ph_siMul56_comm s bg.p5]
   | full bv bg be =>
-    simp only [phMulAff2, sMulJetS56, sMulG56, sMulFullH, sMulE56, sVB56, gradSum56, wAbs,
+    simp only [phMulAff2, sMulJetS56, sMulG56, sMulFullH, sMulE56, sVB56Spec, sPB56_eq, gradSum56, wAbs,
       sHessZero, sRow012Zero, sRow3Zero, sRow4Zero, sRow5Zero, Option.getD_none,
       Nat.zero_add, Nat.add_zero, ph_siAdd_zero_l, ph_siAdd_zero_r, ph_siMul56_zero_l, ph_siMul56_zero_r]
-    simp only [ph_siMul56_comm s (sPB56 box _).p0, ph_siMul56_comm s (sPB56 box _).p1,
-      ph_siMul56_comm s (sPB56 box _).p2, ph_siMul56_comm s (sPB56 box _).p3,
-      ph_siMul56_comm s (sPB56 box _).p4, ph_siMul56_comm s (sPB56 box _).p5]
+    simp only [ph_siMul56_comm s (sPB56Spec box _).p0, ph_siMul56_comm s (sPB56Spec box _).p1,
+      ph_siMul56_comm s (sPB56Spec box _).p2, ph_siMul56_comm s (sPB56Spec box _).p3,
+      ph_siMul56_comm s (sPB56Spec box _).p4, ph_siMul56_comm s (sPB56Spec box _).p5]
 
 /-! ## 2. Constant Membership & `SActiveEncl → ActiveEncl` Bridge -/
 
@@ -222,9 +222,10 @@ private theorem ph_qrToQ_lt {a b : OxI.QR} (h : a.lt b = true) : (qrToQ a : ℝ)
 
 private theorem ph_mkSBox_a_of_flat {b : CBox6} (i : Fin 6)
     (hi : (mkFlatBox56 b).getA i = true) : (mkSBox56 b).a.get i = true := by
+  rw [mkSBox56_eq]
   fin_cases i <;>
     (simp only [mkFlatBox56, FlatBox56.getA, decide_eq_true_eq] at hi;
-     simp only [mkSBox56, SBoxA.get, decide_eq_true_eq];
+     simp only [mkSBox56Spec, SBoxA.get, decide_eq_true_eq];
      exact ph_packQRUpNat56_pos_of_fPack hi)
 
 private theorem ph_sActiveEncl_to_activeEncl {b : CBox6} {ff : (Fin 6 → ℝ) → ℝ} {X : SJet56}
@@ -326,9 +327,9 @@ private theorem checkPhLeafDirect_sound
   cases leaf with
   | k2t tags sqrts =>
     unfold checkPhLeafDirect at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      cases he : evs[idx]? with
+    cases hv : boxValidB cur.lo cur.hi <;> simp only [hv] at hchk
+    · cases hchk
+    · cases he : evs[idx]? with
       | none => rw [he] at hchk; cases hchk
       | some ev =>
         rw [he] at hchk; dsimp only at hchk
@@ -341,12 +342,11 @@ private theorem checkPhLeafDirect_sound
           refine ⟨F, List.mem_of_getElem? hFi, ?_⟩
           rw [← hff x hx]
           exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok hv) hAE hchk x hx
-    · cases hchk
   | quad tags sqrts =>
     unfold checkPhLeafDirect at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      cases he : evs[idx]? with
+    cases hv : boxValidB cur.lo cur.hi <;> simp only [hv] at hchk
+    · cases hchk
+    · cases he : evs[idx]? with
       | none => rw [he] at hchk; cases hchk
       | some ev =>
         rw [he] at hchk; dsimp only at hchk
@@ -358,13 +358,12 @@ private theorem checkPhLeafDirect_sound
           obtain ⟨ff, hAE, hff⟩ := hsp.sound cur tags sqrts r hv hsub hr
           refine ⟨F, List.mem_of_getElem? hFi, ?_⟩
           rw [← hff x hx]
-          exact pCheckQuadCert56_pos hv (ph_sActiveEncl_to_activeEncl hAE) hchk x hx
-    · cases hchk
+          exact sCheckQuadCert56_pos hv hAE hchk x hx
   | dualChol tags sqrts lam =>
     unfold checkPhLeafDirect at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      cases he : evs[idx]? with
+    cases hv : boxValidB cur.lo cur.hi <;> simp only [hv] at hchk
+    · cases hchk
+    · cases he : evs[idx]? with
       | none => rw [he] at hchk; cases hchk
       | some ev =>
         rw [he] at hchk; dsimp only at hchk
@@ -376,8 +375,7 @@ private theorem checkPhLeafDirect_sound
           obtain ⟨ff, hAE, hff⟩ := hsp.sound cur tags sqrts r hv hsub hr
           refine ⟨F, List.mem_of_getElem? hFi, ?_⟩
           rw [← hff x hx]
-          exact pCheckDualChol56_pos hv (ph_sActiveEncl_to_activeEncl hAE) lam hchk x hx
-    · cases hchk
+          exact sCheckDualChol56_pos hv hAE lam hchk x hx
   | bisect _ _ _ _ | monoPin _ _ _ _ _ | concaveSplit _ _ _ _ _ | symPrune _ _ | disj _ _ | guardPrune =>
     simp [checkPhLeafDirect] at hchk
 
@@ -436,9 +434,9 @@ theorem checkPhTreeDirect_sound
         split at hchk
         · rename_i hstep
           unfold checkPhMonoStepDirect at hstep; dsimp only at hstep
-          split at hstep
-          · rename_i hv
-            cases hr : ev (mkSBox56 cur) tags sqrts with
+          cases hv : boxValidB cur.lo cur.hi <;> simp only [hv] at hstep
+          · cases hstep
+          · cases hr : ev (mkSBox56 cur) tags sqrts with
             | none => rw [hr] at hstep; cases hstep
             | some r =>
               rw [hr] at hstep; dsimp only at hstep
@@ -451,7 +449,7 @@ theorem checkPhTreeDirect_sound
                   | cons _ _ => simp at hlen
                   | nil => simp at hF0i; subst hF0i; rfl
               obtain ⟨ff, hAE, hff⟩ := hsp0.sound cur tags sqrts r hv hsub hr
-              have hle := pCheckMonoDir56_sound hv (ph_sActiveEncl_to_activeEncl hAE) dim toHi hstep x hx
+              have hle := sCheckMonoDir56_sound hv hAE dim toHi hstep x hx
               let xpin := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
               have hxpin : (tBox (boxPinFace cur dim toHi)).mem xpin := ph_boxPinFace_mem hx dim toHi
               have hsym' : ∀ p ∈ symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim),
@@ -470,7 +468,6 @@ theorem checkPhTreeDirect_sound
               have hpin_in : (tBox cur).mem xpin := ph_boxPinFace_sub hv dim toHi xpin hxpin
               refine ⟨F, List.mem_singleton_self F, ?_⟩
               rw [← hff x hx]; rw [← hff xpin hpin_in] at hFpos; linarith
-          · cases hstep
         · cases hchk
   | concaveSplit dim tags sqrts loChild hiChild ihLo ihHi =>
     intro symPairs cur hsub hchk x hx hsym
@@ -486,9 +483,9 @@ theorem checkPhTreeDirect_sound
           simp only [Bool.and_eq_true] at hchk
           obtain ⟨hlo, hhi⟩ := hchk
           unfold checkPhConcaveStepDirect at hstep; dsimp only at hstep
-          split at hstep
-          · rename_i hv
-            cases hr : ev (mkSBox56 cur) tags sqrts with
+          cases hv : boxValidB cur.lo cur.hi <;> simp only [hv] at hstep
+          · cases hstep
+          · cases hr : ev (mkSBox56 cur) tags sqrts with
             | none => rw [hr] at hstep; cases hstep
             | some r =>
               rw [hr] at hstep; dsimp only at hstep
@@ -525,7 +522,6 @@ theorem checkPhTreeDirect_sound
               rw [← hff xlo hlo_in] at hFLpos
               rw [← hff xhi hhi_in] at hFHpos
               exact lt_of_lt_of_le (lt_min hFLpos hFHpos) hmin
-          · cases hstep
         · cases hchk
   | symPrune a b =>
     intro symPairs cur _ hchk x hx hsym
@@ -1071,6 +1067,177 @@ theorem evalPhTetraGeom56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
               rw [Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 2) (by rw [hsym]; exact hdpx), hsym]
               simp only [deltaXY] at hsq' ⊢; rw [hsq']
 
+private theorem phMulAff0K_eq (box : SBox56) (av s : SI) (B : SJet56) :
+    phMulAff0K box av s B = phMulAff0 box av s B := by
+  cases B with
+  | const bv =>
+    cases bv <;> simp only [phMulAff0K, phMulAff0, siMul56K_eq]
+  | lin bv bg =>
+    simp only [phMulAff0K, phMulAff0, bool_casesOn_ite, siMul56K_eq, siAddK_eq]
+  | full bv bg be =>
+    rcases be with ⟨r012, r3, r4, r5⟩
+    simp only [phMulAff0K, phMulAff0, bool_casesOn_ite, wAbsK_eq,
+      natCeilShift56K_eq, siInflateK_eq, siMul56K_eq, siAddK_eq]
+    cases r3 <;> cases r4 <;> cases r5 <;> rfl
+
+private theorem phMulAff1K_eq (box : SBox56) (av s : SI) (B : SJet56) :
+    phMulAff1K box av s B = phMulAff1 box av s B := by
+  cases B with
+  | const bv =>
+    cases bv <;> simp only [phMulAff1K, phMulAff1, siMul56K_eq]
+  | lin bv bg =>
+    simp only [phMulAff1K, phMulAff1, bool_casesOn_ite, siMul56K_eq, siAddK_eq]
+  | full bv bg be =>
+    rcases be with ⟨r012, r3, r4, r5⟩
+    simp only [phMulAff1K, phMulAff1, bool_casesOn_ite, wAbsK_eq,
+      natCeilShift56K_eq, siInflateK_eq, siMul56K_eq, siAddK_eq]
+    cases r3 <;> cases r4 <;> cases r5 <;> rfl
+
+private theorem phMulAff2K_eq (box : SBox56) (av s : SI) (B : SJet56) :
+    phMulAff2K box av s B = phMulAff2 box av s B := by
+  cases B with
+  | const bv =>
+    cases bv <;> simp only [phMulAff2K, phMulAff2, siMul56K_eq]
+  | lin bv bg =>
+    simp only [phMulAff2K, phMulAff2, bool_casesOn_ite, siMul56K_eq, siAddK_eq]
+  | full bv bg be =>
+    rcases be with ⟨r012, r3, r4, r5⟩
+    simp only [phMulAff2K, phMulAff2, bool_casesOn_ite, wAbsK_eq,
+      natCeilShift56K_eq, siInflateK_eq, siMul56K_eq, siAddK_eq]
+    cases r3 <;> cases r4 <;> cases r5 <;> rfl
+
+private theorem evalPhDeltaDirect56K_eq (box : SBox56) (x0 x1 x2 x3 x4 x5 : SJet56) :
+    evalPhDeltaDirect56K box x0 x1 x2 x3 x4 x5 = evalPhDeltaDirect56 box x0 x1 x2 x3 x4 x5 := by
+  unfold evalPhDeltaDirect56K evalPhDeltaDirect56
+  simp only [sSubJet56K_eq, sAddJet56K_eq, sMulJetS56K_eq, sSqrJet56K_eq, sMulJetK56K_eq]
+
+private theorem evalPhSolDirect56K_eq (box : SBox56) (y2 a1 a2 a3 sqrtD : SJet56) :
+    evalPhSolDirect56K box y2 a1 a2 a3 sqrtD = evalPhSolDirect56 box y2 a1 a2 a3 sqrtD := by
+  unfold evalPhSolDirect56K evalPhSolDirect56
+  simp only [bool_casesOn_ite, phMulAff0K_eq, phMulAff1K_eq, phMulAff2K_eq,
+    sAddJet56K_eq, sMulJetK56K_eq, sInvJet56K_eq, sAtanJet56K_eq, sMulJetS56K_eq]
+
+private theorem evalPhDihDirect56K_eq (box : SBox56) (tag : Nat) (S yTwoSqrtD xk xb xc xd xe xf : SJet56) :
+    evalPhDihDirect56K box tag S yTwoSqrtD xk xb xc xd xe xf =
+      evalPhDihDirect56 box tag S yTwoSqrtD xk xb xc xd xe xf := by
+  unfold evalPhDihDirect56K evalPhDihDirect56
+  simp only [sAddJet56K_eq, sMulJetS56K_eq, sSubJet56K_eq, sMulJetK56K_eq,
+    sInvJet56K_eq, bool_casesOn_beq, sAtanJet56K_eq, beq_iff_eq]
+
+private theorem evalPhTetraGeom56K_eq (box : SBox56) (tags : Nat) (s0 s1 s2 s3 : OxI.QR) :
+    evalPhTetraGeom56K box tags s0 s1 s2 s3 = evalPhTetraGeom56 box tags s0 s1 s2 s3 := by
+  unfold evalPhTetraGeom56K evalPhTetraGeom56
+  simp only [bool_casesOn_ite, sSqrJet56K_eq, evalPhDeltaDirect56K_eq, sSqrtJet56K_eq,
+    sAddJet56K_eq, sMulJetK56K_eq, evalPhSolDirect56K_eq, evalPhDihDirect56K_eq,
+    phMulAff0K_eq, phMulAff1K_eq, phMulAff2K_eq]
+
+private theorem phOptAddLinK_eq (acc yJ : SJet56) (cS : SI) :
+    phOptAddLinK acc yJ cS = phOptAddLin acc yJ cS := by
+  cases cS <;> simp only [phOptAddLinK, phOptAddLin, sAddJet56K_eq, sMulJetK56K_eq]
+
+private theorem phLin3DJet3K_eq (box : SBox56) (d3_0 s3_0 s3_1 : SI) :
+    phLin3DJet3K box d3_0 s3_0 s3_1 = phLin3DJet3 box d3_0 s3_0 s3_1 := by
+  cases s3_0 <;> cases s3_1 <;>
+    simp only [phLin3DJet3K, phLin3DJet3, bool_casesOn_ite, siAddK_eq, siMul56K_eq]
+
+private theorem phLin3DJet4K_eq (box : SBox56) (d4_0 s4 : SI) :
+    phLin3DJet4K box d4_0 s4 = phLin3DJet4 box d4_0 s4 := by
+  cases s4 <;>
+    simp only [phLin3DJet4K, phLin3DJet4, bool_casesOn_ite, siAddK_eq, siMul56K_eq]
+
+private theorem phLin3DJet5K_eq (box : SBox56) (d5_0 s5 : SI) :
+    phLin3DJet5K box d5_0 s5 = phLin3DJet5 box d5_0 s5 := by
+  cases s5 <;>
+    simp only [phLin3DJet5K, phLin3DJet5, bool_casesOn_ite, siAddK_eq, siMul56K_eq]
+
+private theorem evalPhEulerDirect56_eq (c0Eff cy0 cy1 cy2 cy3 cy4 cy5 : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List OxI.QR) :
+    evalPhEulerDirect56 c0Eff cy0 cy1 cy2 cy3 cy4 cy5 box tags sqrts =
+      evalPhEulerDirect56Spec c0Eff cy0 cy1 cy2 cy3 cy4 cy5 box tags sqrts := by
+  cases sqrts with
+  | nil => rfl
+  | cons s0 r1 => cases r1 with
+    | nil => rfl
+    | cons s1 r2 => cases r2 with
+      | nil => rfl
+      | cons s2 r3 => cases r3 with
+        | nil => rfl
+        | cons s3 r4 => cases r4 with
+          | cons _ _ => rfl
+          | nil =>
+            unfold evalPhEulerDirect56 evalPhEulerDirect56Spec
+            dsimp only
+            rw [evalPhTetraGeom56K_eq]
+            cases evalPhTetraGeom56 box tags s0 s1 s2 s3 with
+            | none => rfl
+            | some tup =>
+              rcases tup with ⟨sol, dih0, dih1, dih2⟩
+              dsimp only
+              simp only [bool_casesOn_ite, siMul56K_eq, siSubK_eq, sAddJet56K_eq,
+                phMulAff0K_eq, phMulAff1K_eq, phMulAff2K_eq, phOptAddLinK_eq]
+
+private theorem evalPhLagrangeDirect56_eq (cHalfSub cTwoDih cR1 c0Eff : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List OxI.QR) :
+    evalPhLagrangeDirect56 cHalfSub cTwoDih cR1 c0Eff box tags sqrts =
+      evalPhLagrangeDirect56Spec cHalfSub cTwoDih cR1 c0Eff box tags sqrts := by
+  cases sqrts with
+  | nil => rfl
+  | cons s0 r1 => cases r1 with
+    | nil => rfl
+    | cons s1 r2 => cases r2 with
+      | nil => rfl
+      | cons s2 r3 => cases r3 with
+        | nil => rfl
+        | cons s3 r4 => cases r4 with
+          | cons _ _ => rfl
+          | nil =>
+            unfold evalPhLagrangeDirect56 evalPhLagrangeDirect56Spec
+            dsimp only
+            rw [evalPhTetraGeom56K_eq]
+            cases evalPhTetraGeom56 box tags s0 s1 s2 s3 with
+            | none => rfl
+            | some tup =>
+              rcases tup with ⟨sol, dih0, dih1, dih2⟩
+              dsimp only
+              simp only [bool_casesOn_ite, siAddK_eq, siMul56K_eq, siSubK_eq,
+                sAddJet56K_eq, sSubJet56K_eq, sMulJetK56K_eq,
+                phMulAff0K_eq, phMulAff1K_eq, phMulAff2K_eq]
+
+private theorem evalPhLin3DDirect56_eq
+    (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List OxI.QR) :
+    evalPhLin3DDirect56 d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 box tags sqrts =
+      evalPhLin3DDirect56Spec d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 box tags sqrts := by
+  cases sqrts with
+  | nil => rfl
+  | cons s0 r1 => cases r1 with
+    | nil => rfl
+    | cons s1 r2 => cases r2 with
+      | nil => rfl
+      | cons s2 r3 => cases r3 with
+        | nil => rfl
+        | cons s3 r4 => cases r4 with
+          | cons _ _ => rfl
+          | nil =>
+            unfold evalPhLin3DDirect56 evalPhLin3DDirect56Spec
+            dsimp only
+            simp only [bool_casesOn_ite, phLin3DJet3K_eq, phLin3DJet4K_eq, phLin3DJet5K_eq,
+              sSqrJet56K_eq, evalPhDeltaDirect56K_eq, sSqrtJet56K_eq]
+            cases sSqrtJet56 box s0 s1 s2 s3 (evalPhDeltaDirect56 box _ _ _ _ _ _).1 with
+            | none => rfl
+            | some sqrtD =>
+              dsimp only
+              simp only [sAddJet56K_eq, sMulJetK56K_eq, evalPhDihDirect56K_eq,
+                phMulAff0K_eq, phMulAff1K_eq, phMulAff2K_eq,
+                siAddK_eq, siMul56K_eq, siSubK_eq, phOptAddLinK_eq]
+
+private theorem evalPhLinearDirect56_eq (c0 c1 c2 c3 c4 c5 c6 : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List OxI.QR) :
+    evalPhLinearDirect56 c0 c1 c2 c3 c4 c5 c6 box tags sqrts =
+      evalPhLinearDirect56Spec c0 c1 c2 c3 c4 c5 c6 box tags sqrts := by
+  unfold evalPhLinearDirect56 evalPhLinearDirect56Spec
+  simp only [bool_casesOn_ite, siAddK_eq, siMul56K_eq]
+
 /-! ## 5. `PhDirectSpec` Constructors for All 4 Evaluator Families -/
 
 /-- Family 1: Direct Euler-factored `taum + c0 + sum_i cy_i * y_i` spec (ZERO `LpDeltaCond` needed!). -/
@@ -1095,7 +1262,8 @@ theorem eulerDirect_spec_ph (c0 : OxI.QR) (cy : Fin 6 → OxI.QR)
   refine ⟨fun cur tags sqrts R hv hsub hev => ?_⟩
   have hb := V2Sound.mkSBox56_ok hv
   set box := mkSBox56 cur
-  unfold evalPhEulerDirect56 at hev
+  rw [evalPhEulerDirect56_eq] at hev
+  unfold evalPhEulerDirect56Spec at hev
   match sqrts with
   | [s0, s1, s2, s3] =>
     cases hg : evalPhTetraGeom56 box tags s0 s1 s2 s3 with
@@ -1199,7 +1367,8 @@ theorem lagrangeDirect_pos_ph (cDih r1 c0 : OxI.QR)
     refine ⟨fun cur tags sqrts R hv hsub hev => ?_⟩
     have hb := V2Sound.mkSBox56_ok hv
     set box := mkSBox56 cur
-    unfold evalPhLagrangeDirect56 at hev
+    rw [evalPhLagrangeDirect56_eq] at hev
+    unfold evalPhLagrangeDirect56Spec at hev
     match sqrts with
     | [s0, s1, s2, s3] =>
       cases hg : evalPhTetraGeom56 box tags s0 s1 s2 s3 with
@@ -1370,7 +1539,8 @@ theorem lin3DDirect_spec_ph
       (lin3DDirectTaumTarget d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0 cy0 cy1 cy2 c3) := by
   refine ⟨fun cur tags sqrts R hv hsub hev => ?_⟩
   have hb := V2Sound.mkSBox56_ok hv
-  unfold evalPhLin3DDirect56 at hev
+  rw [evalPhLin3DDirect56_eq] at hev
+  unfold evalPhLin3DDirect56Spec at hev
   match sqrts with
   | [s0, s1, s2, s3] =>
     dsimp only at hev
@@ -1523,7 +1693,9 @@ theorem linearDirect_spec_ph (root : CBox6) (c0 c1 c2 c3 c4 c5 c6 : OxI.QR) :
         (qrToQ c3 : ℝ) (qrToQ c4 : ℝ) (qrToQ c5 : ℝ) (qrToQ c6 : ℝ)) := by
   refine ⟨fun cur _ _ R hv _ hev => ?_⟩
   have hb := V2Sound.mkSBox56_ok hv
-  unfold evPhLinear evalPhLinearDirect56 at hev
+  unfold evPhLinear at hev
+  rw [evalPhLinearDirect56_eq] at hev
+  unfold evalPhLinearDirect56Spec at hev
   injection hev with hR; subst hR
   have hc0 := V2Sound.siMem_packQR56 c0; have hc1 := V2Sound.siMem_packQR56 c1
   have hc2 := V2Sound.siMem_packQR56 c2; have hc3 := V2Sound.siMem_packQR56 c3

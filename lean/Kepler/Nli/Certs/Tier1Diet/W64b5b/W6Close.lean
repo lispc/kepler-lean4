@@ -29,7 +29,6 @@ open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 8000000
 
 /-! ## 1. Exact Algebraic Bridge for `wt1` & `wt0` (`gamma3fXDivSqrtdelta` ↔ `mkWtDivSqrtDeltaNodes`) -/
 
@@ -270,7 +269,7 @@ theorem nliCell3QZECFICwt1 : bank_QZECFICwt1 := by
           norm_num <;> constructor <;> linarith [hm.1, hm.2, hh0]
       · intro p hp; simp only [List.mem_singleton] at hp; subst hp; exact hab
     · simp only [decide_eq_false hcut]
-      push_neg at hcut
+      push Not at hcut
       rw [wtTargetFun_eq_wtTargetFun3d (by simp [Kepler.Nli.Engines.OxCompact.vec6]; linarith [hm.1])
         (by simp [Kepler.Nli.Engines.OxCompact.vec6]; linarith) (by simp [Kepler.Nli.Engines.OxCompact.vec6]; linarith)]
       have htree := checkWtTreeFlat56_sound false true Shards.tree_wt1_b2 [(4, 5)] Shards.box_wt1_b2 Shards.cert_wt1_b2
@@ -289,8 +288,10 @@ theorem nliCell3QZECFICwt1 : bank_QZECFICwt1 := by
   unfold wtTargetFun at hwt_pos
   unfold h0cut
   by_cases hcut : y4 ≤ 2 * h0
-  · simp only [decide_eq_true hcut, if_pos hcut, ↓reduceIte, Kepler.Nli.Engines.OxCompact.vec6] at hwt_pos ⊢; linarith
-  · simp only [decide_eq_false hcut, if_neg hcut, Bool.false_eq_true, ↓reduceIte, Kepler.Nli.Engines.OxCompact.vec6] at hwt_pos ⊢; linarith
+  · rw [decide_eq_true hcut] at hwt_pos
+    simp only [hcut, ↓reduceIte, Kepler.Nli.Engines.OxCompact.vec6] at hwt_pos ⊢; linarith
+  · rw [decide_eq_false hcut] at hwt_pos
+    simp only [hcut, Bool.false_eq_true, ↓reduceIte, Kepler.Nli.Engines.OxCompact.vec6] at hwt_pos ⊢; linarith
 
 /-! ## 3. Wave W6 Theorem 2/3: `nliCell3QZECFICwt0` (`262.79 MiB → ~0.78 MiB`, `337×`!) -/
 
@@ -359,21 +360,25 @@ private theorem rad2_gt2_of_HW {y1 y2 y3 y4 y5 y6 c1 c2 c3 c4 c5 c6 : ℝ}
   have hdpos : 0 < deltaX (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) * 4 := by linarith
   rw [gt_iff_lt, lt_div_iff₀ hdpos]; linarith
 
+private theorem sq_le_mul_self {a y : ℝ} (ha : 0 ≤ a) (h : a ≤ y) : a ^ 2 ≤ y * y := by
+  rw [sq]; exact mul_le_mul h h ha (le_trans ha h)
+
 theorem nliRestQITNPEA1_1_2 : bank_QITNPEA1_1_2 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   norm_num [bank_QITNPEA1lo, bank_QITNPEA1hi, bankGenMid] at h3l h3h h4l h4h ⊢
   have hm := nb17_two_hminus_bounds
   have hp : hplus = 1.3254 := rfl
   have hh0 : (2 * h0 : ℝ) = 63 / 25 := by norm_num [h0]
-  have hx1l : (4927 / 2000 : ℝ) ^ 2 ≤ y1 * y1 := by nlinarith [hm.1]
+  have hx1l : (4927 / 2000 : ℝ) ^ 2 ≤ y1 * y1 := sq_le_mul_self (by norm_num) (by linarith [hm.1])
   have hx1h : y1 * y1 ≤ 7.02674064 := sq_le_hplus y1 (by linarith [hm.1]) h1h
   have hx2l : (4 : ℝ) ≤ y2 * y2 := sq_ge_4 y2 h2l
   have hx2h : y2 * y2 ≤ 8 := sq_le_8 y2 (by linarith) (le_sqrt8 y2 h2h)
-  have hx3l : (4927 / 2000 : ℝ) ^ 2 ≤ y3 * y3 := by nlinarith [hm.1]
+  have hx3l : (4927 / 2000 : ℝ) ^ 2 ≤ y3 * y3 := sq_le_mul_self (by norm_num) (by linarith [hm.1])
   have h2hp_le_s8 : (2 * hplus : ℝ) ≤ Real.sqrt 8 := by
     rw [hp, Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
   have hx3h : y3 * y3 ≤ 8 := sq_le_8 y3 (by linarith [hm.1]) (le_trans h3h h2hp_le_s8)
-  have hx4l : (6627 / 2500 : ℝ) ^ 2 ≤ y4 * y4 := by rw [hp] at h4l; nlinarith
+  have hx4l : (6627 / 2500 : ℝ) ^ 2 ≤ y4 * y4 := by
+    rw [hp] at h4l; exact sq_le_mul_self (by norm_num) (by linarith)
   have hx4h : y4 * y4 ≤ 8 := sq_le_8 y4 (by rw [hp] at h4l; linarith) h4h
   have hx5l : (4 : ℝ) ≤ y5 * y5 := sq_ge_4 y5 h5l
   have hx5h : y5 * y5 ≤ 8 := sq_le_8 y5 (by linarith) (le_sqrt8 y5 h5h)
@@ -384,46 +389,46 @@ theorem nliRestQITNPEA1_1_2 : bank_QITNPEA1_1_2 := by
   · right
     exact rad2_gt2_of_HW (c1 := (4927 / 2000) ^ 2) (c2 := 4) (c3 := (63 / 25) ^ 2)
       (c4 := (6627 / 2500) ^ 2) (c5 := 4) (c6 := 4)
-      (by norm_num) hx1l hx1h (by norm_num) hx2l hx2h (by norm_num) (by nlinarith) hx3h
+      (by norm_num) hx1l hx1h (by norm_num) hx2l hx2h (by norm_num) (sq_le_mul_self (by norm_num) h3c) hx3h
       (by norm_num) hx4l hx4h (by norm_num) hx5l hx5h (by norm_num) hx6l hx6h
       (by norm_num [rhoX, deltaX])
-  push_neg at h3c
+  push Not at h3c
   -- Corner 2: y2 >= 52897/25000
   by_cases h2c : (52897 / 25000 : ℝ) ≤ y2
   · right
     exact rad2_gt2_of_HW (c1 := (4927 / 2000) ^ 2) (c2 := (52897 / 25000) ^ 2) (c3 := (4927 / 2000) ^ 2)
       (c4 := (6627 / 2500) ^ 2) (c5 := 4) (c6 := 4)
-      (by norm_num) hx1l hx1h (by norm_num) (by nlinarith) hx2h (by norm_num) hx3l hx3h
+      (by norm_num) hx1l hx1h (by norm_num) (sq_le_mul_self (by norm_num) h2c) hx2h (by norm_num) hx3l hx3h
       (by norm_num) hx4l hx4h (by norm_num) hx5l hx5h (by norm_num) hx6l hx6h
       (by norm_num [rhoX, deltaX])
-  push_neg at h2c
+  push Not at h2c
   -- Corner 3: y5 >= 52897/25000
   by_cases h5c : (52897 / 25000 : ℝ) ≤ y5
   · right
     exact rad2_gt2_of_HW (c1 := (4927 / 2000) ^ 2) (c2 := 4) (c3 := (4927 / 2000) ^ 2)
       (c4 := (6627 / 2500) ^ 2) (c5 := (52897 / 25000) ^ 2) (c6 := 4)
       (by norm_num) hx1l hx1h (by norm_num) hx2l hx2h (by norm_num) hx3l hx3h
-      (by norm_num) hx4l hx4h (by norm_num) (by nlinarith) hx5h (by norm_num) hx6l hx6h
+      (by norm_num) hx4l hx4h (by norm_num) (sq_le_mul_self (by norm_num) h5c) hx5h (by norm_num) hx6l hx6h
       (by norm_num [rhoX, deltaX])
-  push_neg at h5c
+  push Not at h5c
   -- Corner 4: y6 >= 52897/25000
   by_cases h6c : (52897 / 25000 : ℝ) ≤ y6
   · right
     exact rad2_gt2_of_HW (c1 := (4927 / 2000) ^ 2) (c2 := 4) (c3 := (4927 / 2000) ^ 2)
       (c4 := (6627 / 2500) ^ 2) (c5 := 4) (c6 := (52897 / 25000) ^ 2)
       (by norm_num) hx1l hx1h (by norm_num) hx2l hx2h (by norm_num) hx3l hx3h
-      (by norm_num) hx4l hx4h (by norm_num) hx5l hx5h (by norm_num) (by nlinarith) hx6h
+      (by norm_num) hx4l hx4h (by norm_num) hx5l hx5h (by norm_num) (sq_le_mul_self (by norm_num) h6c) hx6h
       (by norm_num [rhoX, deltaX])
-  push_neg at h6c
+  push Not at h6c
   -- Corner 5: y4 >= 43833817/16000000
   by_cases h4c : (43833817 / 16000000 : ℝ) ≤ y4
   · right
     exact rad2_gt2_of_HW (c1 := (4927 / 2000) ^ 2) (c2 := 4) (c3 := (4927 / 2000) ^ 2)
       (c4 := (43833817 / 16000000) ^ 2) (c5 := 4) (c6 := 4)
       (by norm_num) hx1l hx1h (by norm_num) hx2l hx2h (by norm_num) hx3l hx3h
-      (by norm_num) (by nlinarith) hx4h (by norm_num) hx5l hx5h (by norm_num) hx6l hx6h
+      (by norm_num) (sq_le_mul_self (by norm_num) h4c) hx4h (by norm_num) hx5l hx5h (by norm_num) hx6l hx6h
       (by norm_num [rhoX, deltaX])
-  push_neg at h4c
+  push Not at h4c
   -- Shrunk active box: close directly via landed OxCompact.oxDebt_pos_of_compact!
   left
   let yv : Fin 6 → ℝ := Kepler.Nli.Engines.OxCompact.vec6 y1 y2 y3 y4 y5 y6
@@ -437,9 +442,9 @@ theorem nliRestQITNPEA1_1_2 : bank_QITNPEA1_1_2 := by
         norm_num <;> constructor <;> linarith [hm.1, hp]
     have hpos := hox hmem
     unfold oxGenFCfg Shards.cfg_qit_b11 oxGenF at hpos
-    simp only [yv, Kepler.Nli.Engines.OxCompact.vec6, qrToQ_def, ↓reduceIte, Bool.false_eq_true] at hpos
+    simp only [yv, Kepler.Nli.Engines.OxCompact.vec6, ↓reduceIte, Bool.false_eq_true] at hpos
     norm_num at hpos ⊢; linarith
-  · push_neg at h1c
+  · push Not at h1c
     have hox := oxDebt_pos_of_qitFlat56 Shards.cfg_qit_b01 Shards.root_qit_b01
       Shards.batches_qit_b01 Shards.tree_qit_b01
       Shards.root_qit_b01_ok Shards.batches_qit_b01_ok Shards.tree_qit_b01_ok yv
@@ -449,7 +454,7 @@ theorem nliRestQITNPEA1_1_2 : bank_QITNPEA1_1_2 := by
         norm_num <;> constructor <;> linarith [hm.1, hp]
     have hpos := hox hmem
     unfold oxGenFCfg Shards.cfg_qit_b01 oxGenF at hpos
-    simp only [yv, Kepler.Nli.Engines.OxCompact.vec6, qrToQ_def, ↓reduceIte, Bool.false_eq_true] at hpos
+    simp only [yv, Kepler.Nli.Engines.OxCompact.vec6, ↓reduceIte, Bool.false_eq_true] at hpos
     norm_num at hpos ⊢; linarith
 
 end Kepler.Nli.Tier1Diet.W64b5b

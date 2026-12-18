@@ -26,8 +26,6 @@ public import Kepler.LP.DenseCore.Fleet.Waves.WMx_00Sound
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.LP.StaticBridge
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -45,19 +43,17 @@ theorem lpArchiveCertificatesTightS7Static (hlpineq : LpIneqs) (hmain : lp_main_
   intro V hfan L hL hiso
   obtain ⟨hL', hnodes⟩ := goodListNodesArchiveS7 L hL
   rcases tameArchiveListsS7_mem_fleets L hL with h | h | h
-  · exact by
-      simp only [Kepler.Text.LP.DenseCore.Fleet.S7ListsA.m3All, List.mem_append, or_assoc] at h
-      rcases h with hw0 | hw1 | hw2
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_00Sound.sound hlpineq hmain L hw0 hL' hnodes V hfan hiso
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_01Sound.sound hlpineq hmain L hw1 hL' hnodes V hfan hiso
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_02Sound.sound hlpineq hmain L hw2 hL' hnodes V hfan hiso
-  · exact by
-      simp only [Kepler.Text.LP.DenseCore.Fleet.S7ListsB.m25All, List.mem_append, or_assoc] at h
-      rcases h with hw0 | hw1 | hw2 | hw3
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_00Sound.sound hlpineq hmain L hw0 hL' hnodes V hfan hiso
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_01Sound.sound hlpineq hmain L hw1 hL' hnodes V hfan hiso
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_02Sound.sound hlpineq hmain L hw2 hL' hnodes V hfan hiso
-      · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_03Sound.sound hlpineq hmain L hw3 hL' hnodes V hfan hiso
+  · simp only [Kepler.Text.LP.DenseCore.Fleet.S7ListsA.m3All, List.mem_append, or_assoc] at h
+    rcases h with hw0 | hw1 | hw2
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_00Sound.sound hlpineq hmain L hw0 hL' hnodes V hfan hiso
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_01Sound.sound hlpineq hmain L hw1 hL' hnodes V hfan hiso
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_02Sound.sound hlpineq hmain L hw2 hL' hnodes V hfan hiso
+  · simp only [Kepler.Text.LP.DenseCore.Fleet.S7ListsB.m25All, List.mem_append, or_assoc] at h
+    rcases h with hw0 | hw1 | hw2 | hw3
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_00Sound.sound hlpineq hmain L hw0 hL' hnodes V hfan hiso
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_01Sound.sound hlpineq hmain L hw1 hL' hnodes V hfan hiso
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_02Sound.sound hlpineq hmain L hw2 hL' hnodes V hfan hiso
+    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_03Sound.sound hlpineq hmain L hw3 hL' hnodes V hfan hiso
   · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WMx_00Sound.sound hlpineq hmain L h hL' hnodes V hfan hiso
 
 end Kepler.LP.StaticBridge

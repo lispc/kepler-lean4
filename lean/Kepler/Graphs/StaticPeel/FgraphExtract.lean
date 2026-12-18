@@ -21,9 +21,6 @@ public import Kepler.Graphs.GoodList.GoodListDefs
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
-set_option linter.unusedVariables false
-set_option linter.unusedSectionVars false
 
 namespace Kepler.Text.Tame.Static
 
@@ -84,11 +81,11 @@ theorem resFn_bijective [DecidableEq α] {s : Finset α} {f : α → α}
   · intro x y hxy
     unfold resFn at hxy
     by_cases hx : x ∈ s <;> by_cases hy : y ∈ s
-    · simp only [hx, hy, if_true] at hxy
+    · simp only [hx, hy, ite_true] at hxy
       exact hbij.2.1 hx hy hxy
-    · simp only [hx, hy, if_true, if_false] at hxy
+    · simp only [hx, hy, ite_true, ite_false] at hxy
       exact absurd (hxy ▸ hbij.1 hx) hy
-    · simp only [hx, hy, if_true, if_false] at hxy
+    · simp only [hx, hy, ite_true, ite_false] at hxy
       exact absurd (hxy.symm ▸ hbij.1 hy) hx
     · simpa [hx, hy] using hxy
   · intro y
@@ -119,68 +116,26 @@ theorem flatten_nodup_mem {L : List (List α)} (h : L.flatten.Nodup) {l : List �
 
 theorem flatten_nodup_inj {L : List (List α)} (h : L.flatten.Nodup) {l₁ l₂ : List α}
     (h1 : l₁ ∈ L) (h2 : l₂ ∈ L) {x : α} (hx1 : x ∈ l₁) (hx2 : x ∈ l₂) : l₁ = l₂ := by
-  have hpw := (List.nodup_flatten.mp h).2
-  induction L with
-  | nil => cases h1
-  | cons a t ih =>
-    have hcons := List.pairwise_cons.mp hpw
-    have hflat_t : t.flatten.Nodup := by
-      have := List.nodup_flatten.mp h
-      exact List.nodup_flatten.mpr ⟨fun l hl => this.1 l (List.mem_cons_of_mem _ hl), hcons.2⟩
-    rcases List.mem_cons.mp h1 with rfl | h1'
-    · rcases List.mem_cons.mp h2 with rfl | h2'
-      · rfl
-      · exact False.elim (hcons.1 l₂ h2' hx1 hx2)
-    · rcases List.mem_cons.mp h2 with rfl | h2'
-      · exact False.elim (hcons.1 l₁ h1' hx2 hx1)
-      · exact ih hflat_t h1' h2' hcons.2
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp h1
+  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp h2
+  have hpw := List.pairwise_iff_getElem.mp (List.nodup_flatten.mp h).2
+  rcases Nat.lt_trichotomy i j with hlt | rfl | hgt
+  · exact False.elim (hpw i j hi hj hlt hx1 hx2)
+  · rfl
+  · exact False.elim (hpw j i hj hi hgt hx2 hx1)
 
-private theorem getElem_zip' {l₁ l₂ : List α} {i : ℕ} (h : i < (l₁.zip l₂).length)
-    (h1 : i < l₁.length) (h2 : i < l₂.length) :
-    (l₁.zip l₂)[i]'h = (l₁[i]'h1, l₂[i]'h2) := by
-  induction l₁ generalizing l₂ i with
-  | nil => cases l₂ <;> simp at h
-  | cons a t ih =>
-    cases l₂ with
-    | nil => simp at h2
-    | cons b t' =>
-      cases i with
-      | zero => simp
-      | succ i' =>
-        rw [List.zip_cons_cons] at h
-        show ((a, b) :: (t.zip t'))[i' + 1]'h
-            = ((a :: t)[i' + 1]'(by simpa using h1), (b :: t')[i' + 1]'(by simpa using h2))
-        rw [List.getElem_cons, List.getElem_cons, List.getElem_cons]
-        exact ih (by simpa using h) (by simpa using h1) (by simpa using h2)
-
-private theorem mem_zip_fst {l₁ l₂ : List α} {p : α × α} (h : p ∈ l₁.zip l₂) : p.1 ∈ l₁ :=
-  (List.of_mem_zip h).1
-
-private theorem nodup_zip_of_nodup_left {l₁ l₂ : List α} (h : l₁.Nodup) : (l₁.zip l₂).Nodup := by
-  induction l₁ generalizing l₂ with
-  | nil => simp
-  | cons a t ih =>
-    cases l₂ with
-    | nil => simp
-    | cons b t' =>
-      rw [List.zip_cons_cons, List.nodup_cons]
-      refine ⟨fun hm => (List.nodup_cons.mp h).1 (mem_zip_fst hm),
-        ih (List.nodup_cons.mp h).2⟩
+private theorem nodup_zip_of_nodup_left {l₁ l₂ : List α} (h : l₁.Nodup) : (l₁.zip l₂).Nodup :=
+  List.pairwise_iff_getElem.mpr fun i j hi hj hij hEq => by
+    simp only [List.length_zip, lt_min_iff] at hi hj
+    rw [List.getElem_zip, List.getElem_zip] at hEq
+    exact (List.pairwise_iff_getElem.mp h) i j hi.1 hj.1 hij (congrArg Prod.fst hEq)
 
 private theorem mem_zip_ex {l₁ l₂ : List α} {p : α × α} (h : p ∈ l₁.zip l₂) :
     ∃ i : ℕ, i < l₁.length ∧ i < l₂.length ∧ l₁[i]? = some p.1 ∧ l₂[i]? = some p.2 := by
-  induction l₁ generalizing l₂ with
-  | nil => cases l₂ <;> simp at h
-  | cons a t ih =>
-    cases l₂ with
-    | nil => simp at h
-    | cons b t' =>
-      rw [List.zip_cons_cons, List.mem_cons] at h
-      rcases h with rfl | h
-      · exact ⟨0, by simp, by simp, rfl, rfl⟩
-      · obtain ⟨i, hi1, hi2, e1, e2⟩ := ih h
-        exact ⟨i + 1, by simp only [List.length_cons]; omega,
-          by simp only [List.length_cons]; omega, by simpa using e1, by simpa using e2⟩
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp h
+  have hi' : i < l₁.length ∧ i < l₂.length := by simpa [List.length_zip] using hi
+  rw [List.getElem_zip]
+  exact ⟨i, hi'.1, hi'.2, List.getElem?_eq_getElem hi'.1, List.getElem?_eq_getElem hi'.2⟩
 
 private theorem rot1_length (L : List α) : (L.drop 1 ++ L.take 1).length = L.length := by
   cases L <;> simp
@@ -200,17 +155,10 @@ private theorem getElem_rot1 (L : List α) (i : ℕ) (hi : i < L.length) :
 private theorem getElem_rot1' (L : List α) {i : ℕ}
     (hi : i < (L.drop 1 ++ L.take 1).length) :
     (L.drop 1 ++ L.take 1)[i]'hi =
-      L[(i + 1) % L.length]'(by
-        have hi' : i < L.length := by rw [← rot1_length]; exact hi
-        exact Nat.mod_lt _ (by omega)) := by
-  have hilen : i < L.length := by rw [← rot1_length]; exact hi
-  have hmod : (i + 1) % L.length < L.length := Nat.mod_lt _ (by omega)
-  have h1 : (L.drop 1 ++ L.take 1)[i]? = some ((L.drop 1 ++ L.take 1)[i]'hi) :=
-    List.getElem?_eq_some_iff.mpr ⟨hi, rfl⟩
-  have h2 : L[(i + 1) % L.length]? = some (L[(i + 1) % L.length]'hmod) :=
-    List.getElem?_eq_some_iff.mpr ⟨hmod, rfl⟩
+      L[(i + 1) % L.length]'(Nat.mod_lt _ (by rw [rot1_length] at hi; omega)) := by
+  have hilen : i < L.length := by rwa [← rot1_length]
   have h3 := getElem_rot1 L i hilen
-  rw [h1, h2] at h3
+  rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (Nat.mod_lt _ (by omega))] at h3
   exact Option.some.inj h3
 
 private theorem getElemListPairs {s : List α} {j : ℕ} (h1 : j < s.length)
@@ -219,7 +167,7 @@ private theorem getElemListPairs {s : List α} {j : ℕ} (h1 : j < s.length)
       show j < (s.zip (s.drop 1 ++ s.take 1)).length
       rw [List.length_zip]; exact lt_min_iff.mpr ⟨h1, h2⟩) =
       (s[j]'h1, (s.drop 1 ++ s.take 1)[j]'h2) :=
-  getElem_zip' (by show j < (s.zip (s.drop 1 ++ s.take 1)).length; rw [List.length_zip]; exact lt_min_iff.mpr ⟨h1, h2⟩) h1 h2
+  List.getElem_zip
 
 private theorem getElemConN {l : List α} {a b : ℕ} (ha : a < l.length)
     (hb : b < l.length) (hab : a = b) : l[a]'ha = l[b]'hb := by
@@ -232,33 +180,12 @@ theorem listPairs_length (s : List α) : (listPairs s).length = s.length := by
 theorem listPairs_map (φ : α → β) (l : List α) :
     listPairs (l.map φ) = (listPairs l).map (fun d => (φ d.1, φ d.2)) := by
   unfold listPairs
-  have hdrop : (l.map φ).drop 1 = (l.drop 1).map φ := by cases l <;> simp
-  have htake : (l.map φ).take 1 = (l.take 1).map φ := by cases l <;> simp
-  rw [hdrop, htake, ← List.map_append]
-  have hzip : ∀ (xs ys : List α),
-      (xs.map φ).zip (ys.map φ) = (xs.zip ys).map (fun d => (φ d.1, φ d.2)) := by
-    intro xs
-    induction xs with
-    | nil => intro ys; simp
-    | cons x xs ih =>
-      intro ys
-      cases ys with
-      | nil => simp
-      | cons y ys => simp [ih ys]
-  exact hzip l (l.drop 1 ++ l.take 1)
+  rw [← List.map_drop, ← List.map_take, ← List.map_append, List.zip_map]
+  rfl
 
 theorem nodup_map_on {f : α → β} {l : List α}
-    (hinj : ∀ u ∈ l, ∀ v ∈ l, f u = f v → u = v) (hnd : l.Nodup) : (l.map f).Nodup := by
-  induction l with
-  | nil => simp
-  | cons a t ih =>
-    rw [List.nodup_cons] at hnd
-    rw [List.map_cons, List.nodup_cons]
-    refine ⟨?_, ih (fun u hu v hv => hinj u (List.mem_cons_of_mem _ hu) v (List.mem_cons_of_mem _ hv)) hnd.2⟩
-    intro hm
-    obtain ⟨b, hb, hba⟩ := List.mem_map.mp hm
-    have heq := hinj b (List.mem_cons_of_mem _ hb) a (List.mem_cons_self ..) hba
-    exact hnd.1 (heq ▸ hb)
+    (hinj : ∀ u ∈ l, ∀ v ∈ l, f u = f v → u = v) (hnd : l.Nodup) : (l.map f).Nodup :=
+  hnd.map_on hinj
 
 private theorem getD_eq_getElem_of_lt {l : List α} {i : ℕ} (hi : i < l.length) (d : α) :
     l.getD i d = l[i]'hi := by
@@ -281,15 +208,14 @@ theorem nextEl_eq_getD [BEq α] [LawfulBEq α] {l : List α} {x : α} (hmem : x 
   unfold nextEl
   have hlt : l.idxOf x < l.length := List.idxOf_lt_length_iff.mpr hmem
   by_cases hlast : l.idxOf x = l.length - 1
-  · rw [if_pos hlast]
+  · rw [ite_eq_left_iff.mpr (fun h => absurd hlast h)]
     have hmod : (l.idxOf x + 1) % l.length = 0 := by
       rw [show l.idxOf x + 1 = l.length by omega, Nat.mod_self]
     rw [hmod]
     cases l with
     | nil => cases hmem
     | cons a t => rfl
-  · rw [if_neg hlast]
-    rw [Nat.mod_eq_of_lt (by omega)]
+  · rw [ite_eq_right_iff.mpr (fun h => absurd h hlast), Nat.mod_eq_of_lt (by omega)]
 
 theorem prevEl_eq_getD_idxOf [DecidableEq α] [BEq α] [LawfulBEq α] {l : List α} {x : α}
     (hmem : x ∈ l) :
@@ -309,14 +235,15 @@ theorem prevEl_eq_getD_idxOf [DecidableEq α] [BEq α] [LawfulBEq α] {l : List 
         have h2 : (a == x) = false := beq_false_of_ne h
         rw [h1, h2]; simp [ih]
   unfold prevEl
-  rw [if_neg (not_not.mpr hmem), hidxEq l]
+  simp only [hmem, not_true_eq_false, ↓reduceIte, hidxEq l]
   by_cases h0 : l.idxOf x = 0
-  · rw [if_pos h0, li_getLastD_getD (List.length_pos_of_mem hmem) x, h0, Nat.zero_add,
-      Nat.mod_eq_of_lt (by have := List.length_pos_of_mem hmem; omega)]
+  · simp only [h0, ↓reduceIte, li_getLastD_getD (List.length_pos_of_mem hmem) x, Nat.zero_add]
+    rw [Nat.mod_eq_of_lt (by have := List.length_pos_of_mem hmem; omega)]
   · have hlt : l.idxOf x < l.length := List.idxOf_lt_length_iff.mpr hmem
-    rw [if_neg h0, show (l.idxOf x + l.length - 1) % l.length = l.idxOf x - 1 from by
-      have hz : l.idxOf x + l.length - 1 = (l.idxOf x - 1) + l.length := by omega
-      rw [hz, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+    simp only [h0, ↓reduceIte,
+      show (l.idxOf x + l.length - 1) % l.length = l.idxOf x - 1 from by
+        have hz : l.idxOf x + l.length - 1 = (l.idxOf x - 1) + l.length := by omega
+        rw [hz, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
 
 theorem nextEl_mem_of_mem [BEq α] [LawfulBEq α] {l : List α} {x : α} (hmem : x ∈ l) :
     nextEl l x ∈ l := by
@@ -378,25 +305,27 @@ theorem prevEl_nextEl [DecidableEq α] [BEq α] [LawfulBEq α] {l : List α} (hn
   rw [hmod, getD_eq_getElem_of_lt (List.idxOf_lt_length_iff.mpr hmem)]
   exact List.getElem_idxOf (List.idxOf_lt_length_iff.mpr hmem)
 
+private theorem idxOf_map_on [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
+    {f : α → β} {l : List α} (hinj : ∀ u ∈ l, ∀ v ∈ l, f u = f v → u = v)
+    {x : α} (hx : x ∈ l) : (l.map f).idxOf (f x) = l.idxOf x := by
+  induction l with
+  | nil => cases hx
+  | cons a t ih =>
+    simp only [List.map_cons, List.idxOf_cons]
+    by_cases hax : a = x
+    · subst hax; simp
+    · have hfax : f a ≠ f x := fun h => hax (hinj a (List.mem_cons_self ..) x hx h)
+      have hxt : x ∈ t := (List.mem_cons.mp hx).resolve_left (Ne.symm hax)
+      simp only [beq_false_of_ne hax, beq_false_of_ne hfax, Bool.false_eq_true, ↓reduceIte]
+      exact congrArg (· + 1)
+        (ih (fun u hu v hv => hinj u (List.mem_cons_of_mem _ hu) v (List.mem_cons_of_mem _ hv)) hxt)
+
 theorem nextEl_map [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β] {f : α → β} {l : List α}
     (hinj : ∀ u ∈ l, ∀ v ∈ l, f u = f v → u = v) {x : α} (hx : x ∈ l) :
     nextEl (l.map f) (f x) = f (nextEl l x) := by
-  have hidx : (l.map f).idxOf (f x) = l.idxOf x := by
-    induction l with
-    | nil => cases hx
-    | cons a t ih =>
-      simp only [List.map_cons, List.idxOf_cons]
-      by_cases hax : a = x
-      · subst hax; simp
-      · have hfax : f a ≠ f x := fun h => hax (hinj a (List.mem_cons_self ..) x hx h)
-        have hxt : x ∈ t := (List.mem_cons.mp hx).resolve_left (Ne.symm hax)
-        have hb1 : (a == x) = false := beq_false_of_ne hax
-        have hb2 : (f a == f x) = false := beq_false_of_ne hfax
-        simp only [hb1, hb2, Bool.false_eq_true, ↓reduceIte]
-        rw [ih (fun u hu v hv => hinj u (List.mem_cons_of_mem _ hu) v (List.mem_cons_of_mem _ hv)) hxt]
   have hpos : 0 < l.length := List.length_pos_of_mem hx
   have hfx : f x ∈ l.map f := List.mem_map_of_mem hx
-  rw [nextEl_eq_getD hfx, nextEl_eq_getD hx, hidx, List.length_map]
+  rw [nextEl_eq_getD hfx, nextEl_eq_getD hx, idxOf_map_on hinj hx, List.length_map]
   have hlt : (l.idxOf x + 1) % l.length < l.length := Nat.mod_lt _ hpos
   rw [getD_eq_getElem_of_lt (by rw [List.length_map]; exact hlt),
       getD_eq_getElem_of_lt hlt, List.getElem_map]
@@ -404,20 +333,7 @@ theorem nextEl_map [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β] {f : α → �
 theorem prevEl_map [DecidableEq α] [DecidableEq β] {f : α → β} {l : List α}
     (hinj : ∀ u ∈ l, ∀ v ∈ l, f u = f v → u = v) {x : α} (hx : x ∈ l) :
     prevEl (l.map f) (f x) = f (prevEl l x) := by
-  have hidx : @List.idxOf β instBEqOfDecidableEq (f x) (l.map f) =
-      @List.idxOf α instBEqOfDecidableEq x l := by
-    induction l with
-    | nil => cases hx
-    | cons a t ih =>
-      simp only [List.map_cons, List.idxOf_cons]
-      by_cases hax : a = x
-      · subst hax; simp
-      · have hfax : f a ≠ f x := fun h => hax (hinj a (List.mem_cons_self ..) x hx h)
-        have hxt : x ∈ t := (List.mem_cons.mp hx).resolve_left (Ne.symm hax)
-        have hb1 : (@BEq.beq α instBEqOfDecidableEq a x) = false := beq_false_of_ne hax
-        have hb2 : (@BEq.beq β instBEqOfDecidableEq (f a) (f x)) = false := beq_false_of_ne hfax
-        simp only [hb1, hb2, Bool.false_eq_true, ↓reduceIte]
-        rw [ih (fun u hu v hv => hinj u (List.mem_cons_of_mem _ hu) v (List.mem_cons_of_mem _ hv)) hxt]
+  have hidx := @idxOf_map_on α β instBEqOfDecidableEq inferInstance instBEqOfDecidableEq inferInstance f l hinj x hx
   have hpos : 0 < l.length := List.length_pos_of_mem hx
   have hfx : f x ∈ l.map f := List.mem_map_of_mem hx
   rw [@prevEl_eq_getD_idxOf β _ instBEqOfDecidableEq _ (l.map f) (f x) hfx,
@@ -434,7 +350,7 @@ theorem injNumExists {s : Set α} (hs : s.Finite) : ∃ φ : α → ℕ, Set.Inj
   intro x hx y hy hxy
   have hxf : x ∈ fs := hs.mem_toFinset.mpr hx
   have hyf : y ∈ fs := hs.mem_toFinset.mpr hy
-  simp only [hxf, hyf, dif_pos] at hxy
+  simp only [hxf, hyf, dite_eq_left] at hxy
   have hfin : e ⟨x, hxf⟩ = e ⟨y, hyf⟩ := Fin.ext hxy
   exact congrArg Subtype.val (e.injective hfin)
 
@@ -539,6 +455,7 @@ def rxElementsOfList (L : List (List α)) : Set α := {x | x ∈ rxListOfElement
 def rxNodesOfListSet (L : List (List α)) : Set (Set (α × α)) :=
   (fun x : α => {d | d ∈ rxListOfDarts L ∧ d.1 = x}) '' rxElementsOfList L
 
+omit [DecidableEq α] in
 theorem rxMemListDarts {L : List (List α)} {d : α × α} :
     d ∈ rxListOfDarts L ↔ ∃ l ∈ L, d ∈ listPairs l := by
   constructor
@@ -645,10 +562,11 @@ theorem rxNList_rxFList {L : List (List α)} (hn : (rxListOfDarts L).Nodup)
   rw [rxFindFace_rxFList hn hd]
   exact congrArg rxESwap (prevEl_nextEl (rxFindFace_nodup hn d) ((rxDartInFindFace L d).mpr hd))
 
+omit [DecidableEq α] in
 private theorem bijOn_rxESwap {L : List (List α)} (hL : rxGoodList L) :
     Set.BijOn rxESwap {d | d ∈ rxListOfDarts L} {d | d ∈ rxListOfDarts L} :=
   ⟨fun d hd => hL.2.2 d hd,
-   fun a _ b _ h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h),
+   fun _ _ _ _ h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h),
    fun y hy => ⟨rxESwap y, hL.2.2 y hy, rfl⟩⟩
 
 private theorem bijOn_rxFList {L : List (List α)} (hn : (rxListOfDarts L).Nodup) :
@@ -730,6 +648,7 @@ theorem faceMap_hypermapOfListG (L : List (List α)) (hL : rxGoodList L) {d : α
 def rxGoodListNodes (L : List (List α)) (hL : rxGoodList L) : Prop :=
   (hypermapOfListG L hL).nodeSet = rxNodesOfListSet L
 
+omit [DecidableEq α] in
 /-- `UNIQ_LIST_OF_DARTS` (`RXOKSKC.hl`:25). -/
 theorem rxUniqListOfDarts {L : List (List α)} (h1 : L.Nodup) (h2 : ∀ l ∈ L, l.Nodup)
     (h3 : ∀ x ∈ L, ∀ y ∈ L, x ≠ y → List.Disjoint (listPairs x) (listPairs y)) :
@@ -792,7 +711,7 @@ private theorem existsListFaceNodeFunc (H : Hypermap α) (hr : StaticIsRestricte
     else []
   refine ⟨f, fun x hx => ?_⟩
   have hfx : f x = List.ofFn fun i : Fin (H.face x).ncard => H.node ((H.faceMap ^ (i : ℕ)) x) :=
-    if_pos hx
+    ite_eq_left_iff.mpr (fun h => absurd hx h)
   have hEL : ∀ i < (H.face x).ncard, (f x)[i]? = some (H.node ((H.faceMap ^ i) x)) := by
     intro i hi; rw [hfx, List.getElem?_eq_some_iff]
     exact ⟨by rw [List.length_ofFn]; exact hi, by rw [List.getElem_ofFn]⟩
@@ -1440,7 +1359,8 @@ section IsoTransport
 
 variable {α β : Type*} [DecidableEq α] [DecidableEq β]
 
-private theorem iso_pow_comm {H : Hypermap α} {f : α → β}
+omit [DecidableEq β] in
+theorem iso_pow_comm {H : Hypermap α} {f : α → β}
     {p : Equiv.Perm α} {q : Equiv.Perm β} (hp : PermutesOn p H.darts)
     (hcomm : ∀ x ∈ H.darts, q (f x) = f (p x)) (k : ℕ) {z : α} (hz : z ∈ H.darts) :
     (q ^ k) (f z) = f ((p ^ k) z) := by
@@ -1450,7 +1370,8 @@ private theorem iso_pow_comm {H : Hypermap α} {f : α → β}
     rw [pow_succ', Equiv.Perm.mul_apply, ih, hcomm _ (hp.pow_apply_mem k hz),
       pow_succ', Equiv.Perm.mul_apply]
 
-private theorem iso_orbit_image {H : Hypermap α} {f : α → β}
+omit [DecidableEq β] in
+theorem iso_orbit_image {H : Hypermap α} {f : α → β}
     {p : Equiv.Perm α} {q : Equiv.Perm β} (hp : PermutesOn p H.darts)
     (hcomm : ∀ x ∈ H.darts, q (f x) = f (p x)) {z : α} (hz : z ∈ H.darts) :
     orbitMap q (f z) = f '' orbitMap p z := by
@@ -1549,13 +1470,14 @@ private theorem iso_combComponent_image {H : Hypermap α} {G : Hypermap β} {f :
         refine ⟨fun i => if i ≤ k then q i else z, ?_, by simp [hq0], fun i hi => ?_⟩
         · rw [H.isPath_iff]; intro i hi'
           rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hi') with hlt | heq
-          · simp only [Nat.le_of_lt hlt, show i + 1 ≤ k by omega, if_true]
+          · simp only [Nat.le_of_lt hlt, show i + 1 ≤ k by omega, ite_true]
             exact (H.isPath_iff q k).mp hq i hlt
-          · rw [heq, if_pos le_rfl, if_neg (by omega)]; exact hqstep
+          · rw [heq, ite_eq_left_iff.mpr (fun h => absurd le_rfl h), ite_eq_right_iff.mpr (fun h => by omega)]
+            exact hqstep
         · by_cases hik : i ≤ k
-          · simp only [hik, if_true]; exact hqf i hik
+          · simp only [hik, ite_true]; exact hqf i hik
           · have hiEq : i = k + 1 := by omega
-            dsimp only; rw [if_neg hik, hiEq]; exact ⟨hz, hfz⟩
+            dsimp only; rw [ite_eq_right_iff.mpr (fun h => absurd h hik), hiEq]; exact ⟨hz, hfz⟩
     obtain ⟨q, hq, hq0, hqf⟩ := hbuild n le_rfl
     exact ⟨q n, ⟨q, n, hq0, rfl, hq⟩, (hqf n le_rfl).2.trans hpn⟩
   · rintro ⟨y, ⟨q, n, hq0, hqn, hq⟩, rfl⟩
@@ -1596,7 +1518,7 @@ theorem iso_preserves_staticIsRestricted {H : Hypermap α} {G : Hypermap β}
     simpa [Set.ncard_coe_finset] using h1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hempty
-    obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hr.darts_ne_empty
+    obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hr.darts_ne_empty
     have hfx : f x ∈ G.darts := hbij.1 hx
     rw [hempty] at hfx; simp at hfx
   · unfold Hypermap.Planar Hypermap.numberOfNodes Hypermap.numberOfEdges Hypermap.numberOfFaces

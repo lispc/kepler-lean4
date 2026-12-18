@@ -16,8 +16,6 @@ public import Kepler.LP.GeoCore.LpGeoQuadDict
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.GeoCore.Quad
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -30,6 +28,7 @@ theorem dihY_imp_deltaY_ne {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 0 < y1)
     (hdih : dihY y1 y2 y3 y4 y5 y6 < Real.pi)
     (hd4 : delta4Y y1 y2 y3 y4 y5 y6 < 0) :
     deltaY y1 y2 y3 y4 y5 y6 ≠ 0 := by
+  let _ := hy1
   intro h0
   have hdY : deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
       = deltaY y1 y2 y3 y4 y5 y6 := rfl
@@ -41,10 +40,10 @@ theorem dihY_imp_deltaY_ne {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 0 < y1)
     unfold atn2
     have hx0 : ¬ |(-(deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4)
         (y5 * y5) (y6 * y6)))| < 0 := not_lt.mpr (abs_nonneg _)
-    rw [if_neg hx0]
+    rw [ite_eq_right hx0]
     have hpos : 0 < -(deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4)
         (y5 * y5) (y6 * y6)) := by rw [hD4]; linarith
-    rw [if_pos hpos, zero_div, Real.arctan_zero]
+    rw [ite_eq_left hpos, zero_div, Real.arctan_zero]
     ring
   linarith
 
@@ -346,7 +345,7 @@ theorem atn_sqrt_833 : Real.arctan (Real.sqrt 0.833) < 0.74 := by
       rw [hu]
       have hden : (0 : ℝ) < 1 + Real.sqrt 0.833 := by positivity
       rw [neg_lt, lt_div_iff₀ hden]
-      nlinarith [hb0]
+      linarith [hb0]
     rw [← hs, atan_ratio_split hw1, Real.arctan_neg]
     ring
   rw [hsplit]
@@ -360,13 +359,13 @@ theorem atn_sqrt_833 : Real.arctan (Real.sqrt 0.833) < 0.74 := by
     rw [hu, div_le_iff₀ (by positivity)]
     have hlo : (0.91268 : ℝ) ≤ Real.sqrt 0.833 :=
       Real.le_sqrt_of_sq_le (by norm_num : (0.91268 : ℝ) ^ 2 ≤ 0.833)
-    nlinarith [hlo]
+    linarith [hlo]
   have hu_lo : 0.0456486 ≤ u := by
     rw [hu, le_div_iff₀ (by positivity)]
     have hhi : Real.sqrt 0.833 ≤ 0.9126883368 := by
       rw [Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 0.9126883368)]
       norm_num
-    nlinarith
+    linarith
   have hP := atan_ge_P3 u (le_of_lt hu_pos)
   have h3u : u ^ 3 ≤ (0.045654 : ℝ) ^ 3 := by
     have h2 : u * u ≤ 0.045654 * 0.045654 :=
@@ -378,7 +377,7 @@ theorem atn_sqrt_833 : Real.arctan (Real.sqrt 0.833) < 0.74 := by
       _ = 0.045654 ^ 3 := by ring
   have hnum : (0.0456486 : ℝ) - 0.045654 ^ 3 / 3 ≤ atnP3 u := by
     unfold atnP3
-    nlinarith [h3u, hu_lo]
+    linarith [h3u, hu_lo]
   have harc : (0.0456 : ℝ) ≤ Real.arctan u := by linarith
   have hpi := pi_div_four_lt
   linarith
@@ -403,7 +402,7 @@ theorem dihY_eq_atan_div {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 0 < y1)
   have hC0 : 0 < C := hd4
   have hSq : (0 : ℝ) ≤ 4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6 := by positivity
   by_cases hlt : |(-C)| < S
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     have hCS : 0 < C / S := by
       have hSpos : 0 < S := by
         have : |(-C)| < S := hlt
@@ -422,11 +421,11 @@ theorem dihY_eq_atan_div {y1 y2 y3 y4 y5 y6 : ℝ} (hy1 : 0 < y1)
       rw [show -C / S = -(C / S) by ring, Real.arctan_neg]]
     rw [harc]
     ring
-  · rw [if_neg hlt]
+  · rw [ite_eq_right hlt]
     have hneg : ¬ (0 < -C) := by linarith
-    rw [if_neg hneg]
+    rw [ite_eq_right hneg]
     have hyneg : (-C) < 0 := by linarith
-    rw [if_pos hyneg]
+    rw [ite_eq_left hyneg]
     have harc : Real.arctan (S / (-C)) = - Real.arctan (S / C) := by
       rw [show S / (-C) = -(S / C) by ring, Real.arctan_neg]
     rw [harc]
@@ -463,13 +462,13 @@ theorem dihY_lt_atn_sqrt_iff {b y1 y2 y3 y4 y5 y6 : ℝ} (hb : 0 < b) (hy1 : 0 <
   · intro h
     -- forward: 4·y1²·Δ < b·C² ⟹ S/C < √b
     have hA : S ^ 2 < (Real.sqrt b * C) ^ 2 := by
-      rw [hSsq, hbc2]
-      nlinarith [h]
+      rw [hSsq, hbc2, mul_assoc]
+      exact h
     have h1 : S < Real.sqrt b * C := by
       by_contra hle
-      push_neg at hle
+      push Not at hle
       have : (Real.sqrt b * C) ^ 2 ≤ S ^ 2 := by
-        nlinarith [hbc.le, hS0, hle]
+        simpa [sq] using mul_self_le_mul_self hbc.le hle
       linarith
     rw [div_lt_iff₀ hC0]
     linarith
@@ -479,9 +478,20 @@ theorem dihY_lt_atn_sqrt_iff {b y1 y2 y3 y4 y5 y6 : ℝ} (hb : 0 < b) (hy1 : 0 <
       rw [div_lt_iff₀ hC0] at h
       linarith
     have hA : S ^ 2 < (Real.sqrt b * C) ^ 2 := by
-      nlinarith [mul_self_lt_mul_self hS0 h1]
+      simpa [sq] using mul_self_lt_mul_self hS0 h1
     rw [hSsq, hbc2] at hA
-    nlinarith [hA]
+    linarith [hA]
+
+private theorem sq_box_bounds {a b y : ℝ} (ha : 0 ≤ a) (hy : a ≤ y ∧ y ≤ b) :
+    a * a ≤ y * y ∧ y * y ≤ b ^ 2 := by
+  have hy0 : 0 ≤ y := le_trans ha hy.1
+  rw [sq]
+  exact ⟨mul_le_mul hy.1 hy.1 ha hy0, mul_le_mul hy.2 hy.2 hy0 (le_trans hy0 hy.2)⟩
+
+private theorem sq_box_bounds_2h0 {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 2 * h0) :
+    (4 : ℝ) ≤ y * y ∧ y * y ≤ ((2 : ℝ) * h0) ^ 2 := by
+  have hs := sq_box_bounds (by norm_num) hy
+  exact ⟨by linarith, hs.2⟩
 
 /-! ## §4 C2: `quad_3862621143_revised_wlog` (HOL `lp_details.hl:1548-1731`) -/
 
@@ -512,35 +522,28 @@ theorem quad3862621143RevisedWlog (hlpineq : Kepler.Assembly.LpIneqs) :
   by_cases hS : d1 + d2 ≤ 2.15
   · exact Or.inr (Or.inl (by
       have ht : 0.206 ≤ t1 + t2 := not_lt.mp hA
-      nlinarith))
-  push_neg at hS
+      linarith))
+  push Not at hS
   by_cases hC : e1 < 0
   · exact Or.inr (Or.inr (Or.inl hC))
   by_cases hE : e2 < 0
   · exact Or.inr (Or.inr (Or.inr (Or.inl hE)))
   by_cases hO : d2 < d1
   · exact Or.inr (Or.inr (Or.inr (Or.inr hO)))
-  push_neg at hC hE hO
+  push Not at hC hE hO
   -- hA : 0.206 ≤ t1+t2, hS : 2.15 < d1+d2, hC : 0 ≤ e1, hE : 0 ≤ e2, hO : d1 ≤ d2
   -- JNTEFVP (126) for both triples: delta4Y > 0
-  have hy1sq : (4 : ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h1b.1], by nlinarith [h1b.2]⟩
-  have hy2sq : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h2b.1], by nlinarith [h2b.2]⟩
-  have hy3sq : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h3b.1], by nlinarith [h3b.2]⟩
-  have hy5sq : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h5b.1], by nlinarith [h5b.2]⟩
-  have hy6sq : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h6b.1], by nlinarith [h6b.2]⟩
-  have hy7sq : (4 : ℝ) ≤ y7 * y7 ∧ y7 * y7 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h7b.1], by nlinarith [h7b.2]⟩
-  have hy8sq : (4 : ℝ) ≤ y8 * y8 ∧ y8 * y8 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h8b.1], by nlinarith [h8b.2]⟩
-  have hy9sq : (4 : ℝ) ≤ y9 * y9 ∧ y9 * y9 ≤ ((2 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h9b.1], by nlinarith [h9b.2]⟩
+  have hy1sq : (4 : ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h1b
+  have hy2sq : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h2b
+  have hy3sq : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h3b
+  have hy5sq : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h5b
+  have hy6sq : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h6b
+  have hy7sq : (4 : ℝ) ≤ y7 * y7 ∧ y7 * y7 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h7b
+  have hy8sq : (4 : ℝ) ≤ y8 * y8 ∧ y8 * y8 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h8b
+  have hy9sq : (4 : ℝ) ≤ y9 * y9 ∧ y9 * y9 ≤ ((2 : ℝ) * h0) ^ 2 := sq_box_bounds_2h0 h9b
   have hy0sq : (8 : ℝ) ≤ y0 * y0 ∧ y0 * y0 ≤ ((4 : ℝ) * h0) ^ 2 :=
-    ⟨by nlinarith [h0b.1], by nlinarith [h0b.2]⟩
+    let hs := sq_box_bounds (by norm_num) h0b
+    ⟨le_trans (by norm_num) hs.1, hs.2⟩
   have h126 := (hlpineq "JNTEFVP 1" (by decide) : Kepler.Assembly.lpIneqStatement_126)
   have hJ1raw := h126 (y1 * y1) (y7 * y7) (y2 * y2) (y9 * y9) (y6 * y6) (y0 * y0)
     hy1sq hy7sq hy2sq hy9sq hy6sq hy0sq
@@ -583,7 +586,7 @@ theorem quad3862621143RevisedWlog (hlpineq : Kepler.Assembly.LpIneqs) :
       · exact absurd hδ (not_lt.mpr hE)
     refine Or.inr (Or.inl ?_)
     linarith [atn_sqrt_3418]
-  push_neg at hy039
+  push Not at hy039
   -- branch 2..5: y0 ≤ 3.9, atoms 104 (b = 38.0)
   have h104 := (hlpineq "3253650737" (by decide) : Kepler.Assembly.lpIneqStatement_104)
   have hd104_1 : d1 < Real.arctan (Real.sqrt 38.0) := by
@@ -613,7 +616,7 @@ theorem quad3862621143RevisedWlog (hlpineq : Kepler.Assembly.LpIneqs) :
       · simpa [← ht2] using ht
     refine Or.inr (Or.inl ?_)
     linarith [atn_sqrt_38]
-  push_neg at hd111
+  push Not at hd111
   -- hd111 : d1 ≤ 1.11; hS : 2.15 < d1+d2 -> 1.04 < d2
   have hd104a : 1.04 < d2 := by linarith
   -- atom 102 (b = 2.9, taum > 0.21) on T2
@@ -637,7 +640,7 @@ theorem quad3862621143RevisedWlog (hlpineq : Kepler.Assembly.LpIneqs) :
       · simpa [← ht1] using ht
     refine Or.inr (Or.inl ?_)
     linarith [atn_sqrt_38]
-  push_neg at hd945
+  push Not at hd945
   -- hd945 : d1 ≤ 0.945; hS -> 1.205 < d2
   have hd105b : 1.205 < d2 := by linarith
   -- atom 100 (b = 6.8158, taum > 0.316) on T2
@@ -661,7 +664,7 @@ theorem quad3862621143RevisedWlog (hlpineq : Kepler.Assembly.LpIneqs) :
       · simpa [← ht1] using ht
     refine Or.inr (Or.inl ?_)
     linarith [atn_sqrt_38]
-  push_neg at hd074
+  push Not at hd074
   -- branch 5: d1 ≤ 0.74 and d2 < atn(√38) < 1.41 -> d1+d2 < 2.15, contradiction
   exfalso
   linarith [atn_sqrt_38]
@@ -736,13 +739,16 @@ theorem atn_sqrt_39609 : (1.621 : ℝ) < Real.pi - Real.arctan (Real.sqrt 396.09
     have hle : Real.sqrt 396.09 ≤ 19.90203 := by
       rw [Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 19.90203)]
       norm_num
-    nlinarith
+    calc (0.0502461 : ℝ) * Real.sqrt 396.09
+        ≤ 0.0502461 * 19.90203 := mul_le_mul_of_nonneg_left hle (by norm_num)
+      _ ≤ 1 := by norm_num
   have hu_hi : (Real.sqrt 396.09)⁻¹ ≤ 0.0502462 := by
     rw [show (Real.sqrt 396.09)⁻¹ = 1 / Real.sqrt 396.09 from (one_div _).symm]
     rw [div_le_iff₀ hb]
     have hge : (19.902005 : ℝ) ≤ Real.sqrt 396.09 :=
       Real.le_sqrt_of_sq_le (by norm_num : (19.902005 : ℝ) ^ 2 ≤ 396.09)
-    nlinarith
+    calc (1 : ℝ) ≤ 0.0502462 * 19.902005 := by norm_num
+      _ ≤ 0.0502462 * Real.sqrt 396.09 := mul_le_mul_of_nonneg_left hge (by norm_num)
   have hu_pos : 0 ≤ (Real.sqrt 396.09)⁻¹ := by positivity
   have hP := atan_ge_P3 ((Real.sqrt 396.09)⁻¹) hu_pos
   have hnum : (0.0502461 : ℝ) - 0.0502462 ^ 3 / 3 ≤ atnP3 ((Real.sqrt 396.09)⁻¹) := by
@@ -758,7 +764,7 @@ theorem atn_sqrt_39609 : (1.621 : ℝ) < Real.pi - Real.arctan (Real.sqrt 396.09
         _ ≤ 0.0502462 * 0.0502462 * 0.0502462 :=
           mul_le_mul_of_nonneg_left hu_hi (by norm_num)
         _ = 0.0502462 ^ 3 := by ring
-    nlinarith [hu_lo, h3]
+    linarith [hu_lo, h3]
   have harc : (0.0502038 : ℝ) ≤ Real.arctan ((Real.sqrt 396.09)⁻¹) := by linarith
   have hpi := Real.pi_gt_d20
   linarith
@@ -798,10 +804,10 @@ theorem quad4240815464A (hlpineq : Kepler.Assembly.LpIneqs) :
   · exact Or.inr (Or.inr (Or.inl hc))
   by_cases hd : dl < 0
   · exact Or.inr (Or.inr (Or.inr hd))
-  push_neg at ha hb hc hd
+  push Not at ha hb hc hd
   by_cases hdh161 : 1.621 ≤ dh
   · exact Or.inr (Or.inr (Or.inl (by linarith)))
-  push_neg at hdh161
+  push Not at hdh161
   have hkey : delta4Y y1 y2 y3 y4 y5 y6 < 0 →
       ¬(4 * Kepler.Assembly.x1DeltaY y1 y2 y3 y4 y5 y6
         < 396.09 * Kepler.Assembly.delta4SquaredY y1 y2 y3 y4 y5 y6) := by
@@ -830,7 +836,7 @@ theorem quad4240815464A (hlpineq : Kepler.Assembly.LpIneqs) :
       ⟨hy436, by linarith [h4b.2, h4h0]⟩ h5b h6b with hlt | hδ
     · exact absurd hlt (hkey hδ4)
     · exact absurd hδ (not_lt.mpr hd)
-  push_neg at hy436
+  push Not at hy436
   by_cases hy4301 : y4 ≤ 3.01
   · have h4box : (2.52 : ℝ) ≤ y4 ∧ y4 ≤ 3.01 :=
       ⟨by linarith [h4b.1, hh0], hy4301⟩
@@ -859,7 +865,7 @@ theorem quad4240815464A (hlpineq : Kepler.Assembly.LpIneqs) :
           exact h
         · linarith
       exact Or.inr (Or.inr (Or.inl (by rw [htq12]; linarith)))
-    · push_neg at h23
+    · push Not at h23
       have hA : t1 + 0.7573 * dh - 1.433
           > -(0.10 - 0.0011 + 0.115 * (y3 - 2) + 0.135 * (y2 - 2)) := by
         have h108 := (hlpineq "2608321088x" (by decide) :
@@ -875,7 +881,7 @@ theorem quad4240815464A (hlpineq : Kepler.Assembly.LpIneqs) :
         · rw [← ht2] at h; exact h
         · linarith
       exact Or.inr (Or.inr (Or.inl (by rw [htq12]; linarith)))
-  · push_neg at hy4301
+  · push Not at hy4301
     have h4box : (3.01 : ℝ) ≤ y4 ∧ y4 ≤ 3.36 := ⟨le_of_lt hy4301, le_of_lt hy436⟩
     have hyx : Kepler.Text.yOfX (Kepler.Assembly.delta234X (((2 : ℝ) * h0) ^ 2) 4 4)
         y1 y2 y3 y4 y5 y6
@@ -896,7 +902,7 @@ theorem quad4240815464A (hlpineq : Kepler.Assembly.LpIneqs) :
         · rw [← ht1, ← hdh_def] at h; linarith
         · exact absurd h (not_lt.mpr (le_of_lt h98))
       exact Or.inr (Or.inr (Or.inl (by rw [htq12]; linarith)))
-    · push_neg at h98
+    · push Not at h98
       have h114 := (hlpineq "8384429938" (by decide) :
         Kepler.Assembly.lpIneqStatement_114)
       have hδ4 : delta4Y y1 y2 y3 y4 y5 y6 < 0 := by

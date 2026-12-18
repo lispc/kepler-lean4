@@ -19,9 +19,6 @@ public import Kepler.Graphs.StaticPeel.JordanPeelTopo
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
-set_option linter.unusedVariables false
-set_option linter.unusedSectionVars false
 
 namespace Kepler.Text.Tame.Static
 
@@ -72,7 +69,7 @@ theorem mem_validPeelSpecsAux {maxFace maxVerts : ℕ} {P : PeelState} {C : List
       curLen ≤ maxFace →
       P.nv + curFresh ≤ maxVerts →
       (∀ (i : ℕ) (hi : i < sp.contacts.length),
-        let prevCi := if h0 : i = 0 then lastCi else (sp.contacts[i - 1]'(by omega)).1
+        let prevCi := if _h0 : i = 0 then lastCi else (sp.contacts[i - 1]'(by omega)).1
         let cur := sp.contacts[i]'hi
         prevCi < cur.1 ∧ cur.1 < m ∧
         (cur.2 = 0 → prevCi + 1 < cur.1 → hasEdge P (C.getD prevCi 0) (C.getD cur.1 0) = false)) →
@@ -96,14 +93,17 @@ theorem mem_validPeelSpecsAux {maxFace maxVerts : ℕ} {P : PeelState} {C : List
       simp only [List.map_nil, List.sum_nil, Nat.zero_add, List.length_nil, Nat.add_zero,
         ↓reduceDIte] at hclose
       obtain ⟨h3, hmaxF, hmaxV, hnoE⟩ := hclose
-      rw [if_pos (by simp [hlen, hnv])]
+      have hcond_nil : (decide (curLen ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts)) = true := by
+        simp [hlen, hnv]
+      rw [ite_eq_left_iff.mpr fun h => absurd hcond_nil h]
       set minP := if curLen < 3 then 3 - curLen else 0
       set remF := maxFace - curLen
       set remV := maxVerts - (P.nv + curFresh)
       set maxP := if remF ≤ remV then remF else remV
       have hmin_le : minP ≤ pClose := by dsimp only [minP]; split <;> omega
       have hle_max : pClose ≤ maxP := by dsimp only [maxP, remF, remV]; split <;> omega
-      rw [if_pos (by omega)]
+      have hminmax : minP ≤ maxP := by omega
+      rw [ite_eq_left_iff.mpr fun h => absurd hminmax h]
       rw [List.mem_filterMap]
       refine ⟨pClose - minP, List.mem_range.mpr (by omega), ?_⟩
       have hp_eq : minP + (pClose - minP) = pClose := by omega
@@ -129,7 +129,7 @@ theorem mem_validPeelSpecsAux {maxFace maxVerts : ℕ} {P : PeelState} {C : List
       have hcond_top : (decide (curLen + 1 ≤ maxFace) && decide (P.nv + curFresh ≤ maxVerts) &&
           decide (lastCi + 1 < m)) = true := by
         simp only [Bool.and_eq_true, decide_eq_true_eq]; omega
-      rw [if_pos (by simpa using hcond_top)]
+      simp only [hcond_top, ↓reduceIte]
       rw [List.mem_flatMap]
       refine ⟨nextCi - (lastCi + 1), List.mem_range.mpr (by omega), ?_⟩
       have hnci_eq : lastCi + 1 + (nextCi - (lastCi + 1)) = nextCi := by omega
@@ -176,32 +176,30 @@ def extractContactsAux (hc F_rot : List ℕ) : ℕ → List (ℕ × ℕ)
 
 theorem extractContactsAux_mem {hc F_rot : List ℕ} :
     ∀ n p, p ∈ extractContactsAux hc F_rot n ↔
-      ∃ (hj1 : 2 ≤ p.1) (hj2 : p.1 < n) (hj3 : p.1 < F_rot.length),
+      ∃ (_hj1 : 2 ≤ p.1) (_hj2 : p.1 < n) (hj3 : p.1 < F_rot.length),
         F_rot[p.1]'hj3 ∈ hc ∧ p.2 = hc.idxOf (F_rot[p.1]'hj3) := by
   intro n; induction n with
   | zero => intro p; simp [extractContactsAux]
   | succ n ih =>
     intro p; unfold extractContactsAux; dsimp only
-    by_cases hn : 2 ≤ n ∧ n < F_rot.length
-    · rw [dif_pos hn]
-      by_cases hmem : F_rot[n]'hn.2 ∈ hc
-      · rw [if_pos hmem, List.mem_append, ih, List.mem_singleton]
-        constructor
-        · rintro (⟨h1, h2, h3, h4, h5⟩ | rfl)
-          · exact ⟨h1, by omega, h3, h4, h5⟩
-          · exact ⟨hn.1, by omega, hn.2, hmem, rfl⟩
-        · rintro ⟨h1, h2, h3, h4, h5⟩
-          rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h2) with hlt | heq
-          · exact Or.inl ⟨h1, hlt, h3, h4, h5⟩
-          · right; exact Prod.ext heq (by subst heq; exact h5)
-      · rw [if_neg hmem, ih]
-        constructor
-        · rintro ⟨h1, h2, h3, h4, h5⟩; exact ⟨h1, by omega, h3, h4, h5⟩
-        · rintro ⟨h1, h2, h3, h4, h5⟩
-          rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h2) with hlt | heq
-          · exact ⟨h1, hlt, h3, h4, h5⟩
-          · subst heq; exact absurd h4 hmem
-    · rw [dif_neg hn, ih]
+    split_ifs with hn hmem
+    · rw [List.mem_append, ih, List.mem_singleton]
+      constructor
+      · rintro (⟨h1, h2, h3, h4, h5⟩ | rfl)
+        · exact ⟨h1, by omega, h3, h4, h5⟩
+        · exact ⟨hn.1, by omega, hn.2, hmem, rfl⟩
+      · rintro ⟨h1, h2, h3, h4, h5⟩
+        rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h2) with hlt | heq
+        · exact Or.inl ⟨h1, hlt, h3, h4, h5⟩
+        · right; exact Prod.ext heq (by subst heq; exact h5)
+    · rw [ih]
+      constructor
+      · rintro ⟨h1, h2, h3, h4, h5⟩; exact ⟨h1, by omega, h3, h4, h5⟩
+      · rintro ⟨h1, h2, h3, h4, h5⟩
+        rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h2) with hlt | heq
+        · exact ⟨h1, hlt, h3, h4, h5⟩
+        · subst heq; exact absurd h4 hmem
+    · rw [ih]
       constructor
       · rintro ⟨h1, h2, h3, h4, h5⟩; exact ⟨h1, by omega, h3, h4, h5⟩
       · rintro ⟨h1, h2, h3, h4, h5⟩
@@ -240,7 +238,7 @@ theorem buildSpecContacts_length (prevJ : ℕ) (cs : List (ℕ × ℕ)) :
 theorem buildSpecContacts_getElem :
     ∀ (prevJ : ℕ) (cs : List (ℕ × ℕ)) (i : ℕ) (hi : i < cs.length),
       (buildSpecContacts prevJ cs)[i]'(by rw [buildSpecContacts_length]; exact hi) =
-        ((cs[i]'hi).2, (cs[i]'hi).1 - (if h0 : i = 0 then prevJ else (cs[i - 1]'(by omega)).1) - 1) := by
+        ((cs[i]'hi).2, (cs[i]'hi).1 - (if _h0 : i = 0 then prevJ else (cs[i - 1]'(by omega)).1) - 1) := by
   intro prevJ cs
   induction cs generalizing prevJ with
   | nil => intro i hi; simp at hi
@@ -284,14 +282,14 @@ theorem freshIndices_succ (cs : List (ℕ × ℕ)) (n : ℕ) :
   by_cases h : 2 ≤ n ∧ n ∉ cs.map Prod.fst
   · have hb : (decide (2 ≤ n) && !(cs.map Prod.fst).contains n) = true := by
       simp [h.1, h.2]
-    rw [hb, if_pos h]; simp
+    rw [hb, ite_eq_left_iff.mpr fun h' => absurd h h']; simp
   · have hb : (decide (2 ≤ n) && !(cs.map Prod.fst).contains n) = false := by
       cases h1 : decide (2 ≤ n)
       · simp
       · cases h2 : (cs.map Prod.fst).contains n
         · exfalso; exact h ⟨of_decide_eq_true h1, by simpa using h2⟩
         · simp
-    rw [hb, if_neg h]; simp
+    rw [hb, ite_eq_right_iff.mpr fun h' => absurd h' h]; simp
 
 theorem freshIndices_le_two (cs : List (ℕ × ℕ)) {n : ℕ} (hn : n ≤ 2) :
     freshIndices cs n = [] := by
@@ -319,7 +317,6 @@ theorem freshIndices_getElem_of_fresh {cs : List (ℕ × ℕ)} {k j : ℕ}
     (freshIndices cs j).length < (freshIndices cs k).length ∧
     (freshIndices cs k)[(freshIndices cs j).length]'(by
       have hsp := freshIndices_split (cs := cs) (a := j) (b := k) (Nat.le_of_lt hjk)
-      have hpos : 0 < k - j := by omega
       have hcons : (List.range (k - j)).map (· + j) = j :: (List.range (k - j - 1)).map (· + (j + 1)) := by
         apply List.ext_getElem (by simp; omega)
         intro i hi1 hi2
@@ -374,13 +371,15 @@ theorem freshIndices_len_between {cs : List (ℕ × ℕ)} {a b : ℕ}
   | zero => intro _; simp
   | succ r ih =>
     intro hr
+    have hne : 2 ≤ a + 1 + r ∧ a + 1 + r ∉ cs.map Prod.fst :=
+      ⟨by omega, hno (a + 1 + r) (by omega) (by omega)⟩
     rw [show a + 1 + (r + 1) = (a + 1 + r) + 1 by omega, freshIndices_succ, List.length_append,
-      ih (by omega), if_pos ⟨by omega, hno (a + 1 + r) (by omega) (by omega)⟩]
+      ih (by omega), ite_eq_left_iff.mpr fun h => absurd hne h]
     simp; omega
 
 theorem freshIndices_len_step_contact {cs : List (ℕ × ℕ)} {j : ℕ} (hj : j ∈ cs.map Prod.fst) :
     (freshIndices cs (j + 1)).length = (freshIndices cs j).length := by
-  rw [freshIndices_succ, if_neg (fun h => h.2 hj), List.append_nil]
+  rw [freshIndices_succ, ite_eq_right_iff.mpr fun h => absurd hj h.2, List.append_nil]
 
 /-! ## §3 Exact Sub-Hole Interval Accounting (`SubHoleRec`) -/
 
@@ -543,13 +542,13 @@ theorem applyContacts_master
       cases tl with
       | nil => exact hlt_res
       | cons t0 ts =>
-        simp only [List.cons_ne_nil, ↓reduceDIte, List.getLast_cons] at hlt_res ⊢
+        simp only [List.cons_ne_nil, ↓reduceDIte] at hlt_res ⊢
         exact hlt_res
     · rw [hih.2.2.2.2.2]
       dsimp only [holesAcc', p]
       by_cases hseal : (j - lastJ - 1 == 0 && ci == lastCi + 1) = true
-      · rw [if_pos hseal, if_pos hseal]; simp
-      · rw [if_neg hseal, if_neg hseal]; simp [List.append_assoc]
+      · simp [hseal]
+      · simp [hseal, List.append_assoc]
 
 /-! ## §4 Exact Dart Characterization of Every Emitted Sub-Hole -/
 
@@ -560,7 +559,7 @@ OR `d` is a reversed face dart `(F_rot[(j+1)%k], F_rot[j])` for `jStart ≤ j < 
 theorem subHole_listPairs_iff {hc F_rot : List ℕ}
     (hm3 : 3 ≤ hc.length) (hk3 : 3 ≤ F_rot.length)
     {iStart iEnd jStart jEnd : ℕ}
-    (hi1 : 1 ≤ iStart) (hi2 : iStart < iEnd) (hi3 : iEnd ≤ hc.length)
+    (_hi1 : 1 ≤ iStart) (hi2 : iStart < iEnd) (hi3 : iEnd ≤ hc.length)
     (hj1 : 1 ≤ jStart) (hj2 : jStart < jEnd) (hj3 : jEnd ≤ F_rot.length)
     (hmatch1 : F_rot[jStart]'(by omega) = hc[iStart]'(by omega))
     (hmatch2 : F_rot[jEnd % F_rot.length]'(Nat.mod_lt _ (by omega)) =
@@ -599,6 +598,55 @@ theorem subHole_listPairs_iff {hc F_rot : List ℕ}
     rw [getElem_eq_of_eqI _ (by rw [List.length_reverse, hfr_len]; exact ha) hsub,
       List.getElem_reverse, List.getElem_take, List.getElem_drop]
     exact getElem_eq_of_eqI _ _ (by rw [hfr_len]; omega)
+  have hrev_pair : ∀ a (ha : a ≤ p),
+      (sh[(iEnd - iStart) + a]'(by omega), sh[((iEnd - iStart) + a + 1) % sh.length]'(Nat.mod_lt _ (by omega))) =
+        (F_rot[(jEnd - 1 - a + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)),
+         F_rot[jEnd - 1 - a]'(by omega)) := by
+    intro a ha
+    set idx := (iEnd - iStart) + a
+    set j := jEnd - 1 - a
+    by_cases ha0 : a = 0
+    · have hidx_eq : idx = iEnd - iStart := by omega
+      have hj_eq : j = jEnd - 1 := by omega
+      have he1 : sh[idx]'(by omega) = F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)) := by
+        rw [getElem_eq_of_eqI _ (by omega : iEnd - iStart < sh.length) hidx_eq,
+          hsh_get_arc (iEnd - iStart) (by omega)]
+        have hm1 : (iStart + (iEnd - iStart)) % hc.length = iEnd % hc.length :=
+          congrArg (· % hc.length) (by omega)
+        rw [getElem_eq_of_eqI _ (Nat.mod_lt _ (by omega)) hm1, ← hmatch2]
+        exact getElem_eq_of_eqI _ _ (congrArg (· % F_rot.length) (by omega))
+      have he2 : sh[(idx + 1) % sh.length]'(Nat.mod_lt _ (by omega)) = F_rot[j]'(by omega) := by
+        by_cases hp0 : p = 0
+        · have hwrap : (idx + 1) % sh.length = 0 := by
+            rw [show idx + 1 = sh.length by omega, Nat.mod_self]
+          rw [getElem_eq_of_eqI _ (by omega : 0 < sh.length) hwrap, hsh_get_arc 0 (by omega),
+            getElem_eq_of_eqI _ (by omega : iStart < hc.length) (by rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]),
+            ← hmatch1]
+          exact getElem_eq_of_eqI _ _ (by omega)
+        · have hmod1 : (idx + 1) % sh.length = (iEnd - iStart + 1) + 0 := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + 0 < sh.length) hmod1,
+            hsh_get_fr 0 (by omega)]
+          exact getElem_eq_of_eqI _ _ (by omega)
+      exact Prod.ext he1 he2
+    · have ha1 : a - 1 < p := by omega
+      have he1 : sh[idx]'(by omega) = F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)) := by
+        rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + (a - 1) < sh.length) (by omega),
+          hsh_get_fr (a - 1) ha1]
+        exact getElem_eq_of_eqI _ _ (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
+      have he2 : sh[(idx + 1) % sh.length]'(Nat.mod_lt _ (by omega)) = F_rot[j]'(by omega) := by
+        by_cases halast : a = p
+        · have hwrap : (idx + 1) % sh.length = 0 := by
+            rw [show idx + 1 = sh.length by omega, Nat.mod_self]
+          rw [getElem_eq_of_eqI _ (by omega : 0 < sh.length) hwrap, hsh_get_arc 0 (by omega),
+            getElem_eq_of_eqI _ (by omega : iStart < hc.length) (by rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]),
+            ← hmatch1]
+          exact getElem_eq_of_eqI _ _ (by omega)
+        · have hmod1 : (idx + 1) % sh.length = (iEnd - iStart + 1) + a := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + a < sh.length) hmod1,
+            hsh_get_fr a (by omega)]
+      exact Prod.ext he1 he2
   refine ⟨hsh3, fun d => ⟨?_, ?_⟩⟩
   · intro hd
     obtain ⟨idx, hidx, rfl⟩ := List.mem_iff_getElem.mp hd
@@ -614,54 +662,13 @@ theorem subHole_listPairs_iff {hc F_rot : List ℕ}
       refine Prod.ext (getElem_eq_of_eqI _ _ (Nat.mod_eq_of_lt (by omega)))
         (getElem_eq_of_eqI _ _ (congrArg (· % hc.length) (by omega)))
     · right
-      -- idx ≥ iEnd - iStart: reverse darts of `F_rot`!
       let a := idx - (iEnd - iStart)
-      have ha_le : a ≤ p := by omega
-      let j := jEnd - 1 - a
-      refine ⟨j, by omega, by omega, ?_⟩
-      by_cases ha0 : a = 0
-      · have hidx_eq : idx = iEnd - iStart := by omega
-        have hj_eq : j = jEnd - 1 := by omega
-        have he1 : sh[idx]'hidxS = F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)) := by
-          rw [getElem_eq_of_eqI hidxS (by omega : iEnd - iStart < sh.length) hidx_eq,
-            hsh_get_arc (iEnd - iStart) (by omega)]
-          have hm1 : (iStart + (iEnd - iStart)) % hc.length = iEnd % hc.length :=
-            congrArg (· % hc.length) (by omega)
-          rw [getElem_eq_of_eqI _ (Nat.mod_lt _ (by omega)) hm1, ← hmatch2]
-          exact getElem_eq_of_eqI _ _ (congrArg (· % F_rot.length) (by omega))
-        have he2 : sh[(idx + 1) % sh.length]'(Nat.mod_lt _ (by omega)) = F_rot[j]'(by omega) := by
-          by_cases hp0 : p = 0
-          · have hwrap : (idx + 1) % sh.length = 0 := by
-              rw [show idx + 1 = sh.length by omega, Nat.mod_self]
-            rw [getElem_eq_of_eqI _ (by omega : 0 < sh.length) hwrap, hsh_get_arc 0 (by omega),
-              getElem_eq_of_eqI _ (by omega : iStart < hc.length) (by rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]),
-              ← hmatch1]
-            exact getElem_eq_of_eqI _ _ (by omega)
-          · have hmod1 : (idx + 1) % sh.length = (iEnd - iStart + 1) + 0 := by
-              rw [Nat.mod_eq_of_lt (by omega)]; omega
-            rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + 0 < sh.length) hmod1,
-              hsh_get_fr 0 (by omega)]
-            exact getElem_eq_of_eqI _ _ (by omega)
-        exact Prod.ext he1 he2
-      · -- a ≥ 1 (so p ≥ 1)
-        have ha1 : a - 1 < p := by omega
-        have he1 : sh[idx]'hidxS = F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)) := by
-          rw [getElem_eq_of_eqI hidxS (by omega : (iEnd - iStart + 1) + (a - 1) < sh.length) (by omega),
-            hsh_get_fr (a - 1) ha1]
-          exact getElem_eq_of_eqI _ _ (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
-        have he2 : sh[(idx + 1) % sh.length]'(Nat.mod_lt _ (by omega)) = F_rot[j]'(by omega) := by
-          by_cases halast : a = p
-          · have hwrap : (idx + 1) % sh.length = 0 := by
-              rw [show idx + 1 = sh.length by omega, Nat.mod_self]
-            rw [getElem_eq_of_eqI _ (by omega : 0 < sh.length) hwrap, hsh_get_arc 0 (by omega),
-              getElem_eq_of_eqI _ (by omega : iStart < hc.length) (by rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]),
-              ← hmatch1]
-            exact getElem_eq_of_eqI _ _ (by omega)
-          · have hmod1 : (idx + 1) % sh.length = (iEnd - iStart + 1) + a := by
-              rw [Nat.mod_eq_of_lt (by omega)]; omega
-            rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + a < sh.length) hmod1,
-              hsh_get_fr a (by omega)]
-        exact Prod.ext he1 he2
+      refine ⟨jEnd - 1 - a, by omega, by omega, ?_⟩
+      have hp := hrev_pair a (by omega)
+      refine Prod.ext ?_ ?_
+      · exact (getElem_eq_of_eqI hidxS (by omega) (by omega)).trans (congrArg Prod.fst hp)
+      · exact (getElem_eq_of_eqI (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
+          (congrArg (· % sh.length) (by omega))).trans (congrArg Prod.snd hp)
   · rintro (⟨i, hi_lo, hi_hi, rfl⟩ | ⟨j, hj_lo, hj_hi, rfl⟩)
     · let idx := i - iStart
       have hidx : idx < sh.length := by omega
@@ -678,51 +685,12 @@ theorem subHole_listPairs_iff {hc F_rot : List ℕ}
     · let a := jEnd - 1 - j
       let idx := (iEnd - iStart) + a
       have hidx : idx < sh.length := by omega
-      have hlp := listPairs_getElem hidx
+      have hp := hrev_pair a (by omega)
       have heq : (listPairs sh)[idx]'(by rw [listPairs_length]; exact hidx) =
           (F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)), F_rot[j]'(by omega)) := by
-        rw [hlp]
-        by_cases ha0 : a = 0
-        · have hidx_eq : idx = iEnd - iStart := by omega
-          have he1 : sh[idx]'hidx = F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)) := by
-            rw [getElem_eq_of_eqI hidx (by omega : iEnd - iStart < sh.length) hidx_eq,
-              hsh_get_arc (iEnd - iStart) (by omega)]
-            have hm1 : (iStart + (iEnd - iStart)) % hc.length = iEnd % hc.length :=
-              congrArg (· % hc.length) (by omega)
-            rw [getElem_eq_of_eqI _ (Nat.mod_lt _ (by omega)) hm1, ← hmatch2]
-            exact getElem_eq_of_eqI _ _ (congrArg (· % F_rot.length) (by omega))
-          have he2 : sh[(idx + 1) % sh.length]'(Nat.mod_lt _ (by omega)) = F_rot[j]'(by omega) := by
-            by_cases hp0 : p = 0
-            · have hwrap : (idx + 1) % sh.length = 0 := by
-                rw [show idx + 1 = sh.length by omega, Nat.mod_self]
-              rw [getElem_eq_of_eqI _ (by omega : 0 < sh.length) hwrap, hsh_get_arc 0 (by omega),
-                getElem_eq_of_eqI _ (by omega : iStart < hc.length) (by rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]),
-                ← hmatch1]
-              exact getElem_eq_of_eqI _ _ (by omega)
-            · have hmod1 : (idx + 1) % sh.length = (iEnd - iStart + 1) + 0 := by
-                rw [Nat.mod_eq_of_lt (by omega)]; omega
-              rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + 0 < sh.length) hmod1,
-                hsh_get_fr 0 (by omega)]
-              exact getElem_eq_of_eqI _ _ (by omega)
-          exact Prod.ext he1 he2
-        · have he1 : sh[idx]'hidx = F_rot[(j + 1) % F_rot.length]'(Nat.mod_lt _ (by omega)) := by
-            rw [getElem_eq_of_eqI hidx (by omega : (iEnd - iStart + 1) + (a - 1) < sh.length) (by omega),
-              hsh_get_fr (a - 1) (by omega)]
-            exact getElem_eq_of_eqI _ _ (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
-          have he2 : sh[(idx + 1) % sh.length]'(Nat.mod_lt _ (by omega)) = F_rot[j]'(by omega) := by
-            by_cases halast : a = p
-            · have hwrap : (idx + 1) % sh.length = 0 := by
-                rw [show idx + 1 = sh.length by omega, Nat.mod_self]
-              rw [getElem_eq_of_eqI _ (by omega : 0 < sh.length) hwrap, hsh_get_arc 0 (by omega),
-                getElem_eq_of_eqI _ (by omega : iStart < hc.length) (by rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]),
-                ← hmatch1]
-              exact getElem_eq_of_eqI _ _ (by omega)
-            · have hmod1 : (idx + 1) % sh.length = (iEnd - iStart + 1) + a := by
-                rw [Nat.mod_eq_of_lt (by omega)]; omega
-              rw [getElem_eq_of_eqI _ (by omega : (iEnd - iStart + 1) + a < sh.length) hmod1,
-                hsh_get_fr a (by omega)]
-              exact getElem_eq_of_eqI _ _ (by omega)
-          exact Prod.ext he1 he2
+        rw [listPairs_getElem hidx, hp]
+        exact Prod.ext (getElem_eq_of_eqI _ _ (congrArg (· % F_rot.length) (by omega)))
+          (getElem_eq_of_eqI _ _ (by omega))
       rw [← heq]; exact List.getElem_mem _
 
 end Kepler.Text.Tame.Static

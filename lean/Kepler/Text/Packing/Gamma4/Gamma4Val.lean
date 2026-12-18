@@ -20,7 +20,6 @@ public import Kepler.Nli.Interval.Trans
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Text
 

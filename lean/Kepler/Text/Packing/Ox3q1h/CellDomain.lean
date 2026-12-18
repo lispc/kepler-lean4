@@ -1,6 +1,3 @@
-/-
-Kepler.Text.Packing.Ox3q1h.CellDomain — Modular `OXLZLEZ` / 3q1h cell-cluster layer.
--/
 module
 
 public import Kepler.Text.Packing.Ox3q1h.WedgePrep
@@ -16,51 +13,24 @@ with `azim_mcell` (`c_4_azim_mcell_dih_y`), and proves the quarter-cell `gg_mcel
 bounds (`GG_MCELL_QUARTER`, `GG_MCELL_BETA`, `GG_MCELL_NONBETA`, `real_model_gamma_qu`).
 -/
 
-set_option maxHeartbeats 5000000
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical MeasureTheory
 open scoped Pointwise
 
-private theorem p25rpi_mem4 (u0 u1 : V3) (f : ℕ → V3) (i : ℕ) (z : V3)
-    (hz : z ∈ setOfList [u0, u1, f i, f (i + 1)]) :
-    z = u0 ∨ z = u1 ∨ z = f i ∨ z = f (i + 1) := by
-  simp only [setOfList, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil] at hz
-  rcases hz with h | h | h | h | h
-  · exact Or.inl h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inl h))
-  · exact Or.inr (Or.inr (Or.inr h))
-  · exact h.elim
-
-private theorem p25rpi_sub4 (u0 u1 : V3) (f : ℕ → V3) (i : ℕ) (p q : V3)
-    (hp4 : p = u0 ∨ p = u1 ∨ p = f i ∨ p = f (i + 1))
-    (hq4 : q = u0 ∨ q = u1 ∨ q = f i ∨ q = f (i + 1)) :
-    ({p, q} : Set V3) ⊆ setOfList [u0, u1, f i, f (i + 1)] := by
-  intro z hz
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-  rcases hz with rfl | rfl
-  · rcases hp4 with rfl | rfl | rfl | rfl <;> simp [setOfList]
-  · rcases hq4 with rfl | rfl | rfl | rfl <;> simp [setOfList]
-
-private theorem p25rpi_mem6 (V : Set V3) (u0 u1 : V3) (f : ℕ → V3) (i : ℕ)
+private theorem p25rpi_mem6 {V : Set V3} {u0 u1 : V3} {f : ℕ → V3} {i : ℕ}
     (hp : Packing V) (hs : saturated V)
     (hcc4 : ccCell V [u0, u1, f i] = mcell4 V [u0, u1, f i, f (i + 1)])
     (hnull : ¬ nullSet (ccCell V [u0, u1, f i]))
     (hbar4 : barV V 3 [u0, u1, f i, f (i + 1)])
-    (p q : V3) (hp4 : p = u0 ∨ p = u1 ∨ p = f i ∨ p = f (i + 1))
-    (hq4 : q = u0 ∨ q = u1 ∨ q = f i ∨ q = f (i + 1)) (hpq : p ≠ q) :
-    (({p, q} : Set V3) ∈ criticalEdgeX V (ccCell V [u0, u1, f i]) ↔
-      criticalEdgeY (dist p q)) := by
-  have hnn4 : ¬ nullSet (mcell4 V [u0, u1, f i, f (i + 1)]) := by
-    rw [← hcc4]
-    exact hnull
-  rw [critical_edgeX_critical_edge_y V (ccCell V [u0, u1, f i]) p q]
+    {p q : V3} (hp4 : p ∈ setOfList [u0, u1, f i, f (i + 1)])
+    (hq4 : q ∈ setOfList [u0, u1, f i, f (i + 1)]) (hpq : p ≠ q) :
+    ({p, q} : Set V3) ∈ criticalEdgeX V (ccCell V [u0, u1, f i]) ↔ criticalEdgeY (dist p q) := by
+  rw [critical_edgeX_critical_edge_y]
   refine ⟨fun h => h.2, fun hc => ⟨?_, hc⟩⟩
   rw [hcc4]
-  exact (BumpP4.MCELL4_EDGE V [u0, u1, f i, f (i + 1)] p q hp hs hnn4 hbar4).mpr
-    ⟨hpq, p25rpi_sub4 u0 u1 f i p q hp4 hq4⟩
+  exact (BumpP4.MCELL4_EDGE V _ p q hp hs (hcc4 ▸ hnull) hbar4).mpr
+    ⟨hpq, by rintro _ (rfl | rfl); exact hp4; exact hq4⟩
 
 private theorem p25rpi_wtcount6_core (B : Set (Set V3)) (u0 u1 : V3) (f : ℕ → V3)
     (i : ℕ) (hB : B.Finite)
@@ -72,354 +42,155 @@ private theorem p25rpi_wtcount6_core (B : Set (Set V3)) (u0 u1 : V3) (f : ℕ �
     (hE5 : ({f i, f (i + 1)} : Set V3) ∈ B ↔ criticalEdgeY (dist (f i) (f (i + 1))))
     (h01 : u0 ≠ u1) (h02 : u0 ≠ f i) (h03 : u0 ≠ f (i + 1))
     (h13 : u1 ≠ f i) (h14 : u1 ≠ f (i + 1)) (h34 : f i ≠ f (i + 1)) :
-    Set.ncard ((insert ({f i, f (i + 1)} : Set V3) (insert ({u1, f (i + 1)} : Set V3)
-      (insert ({u1, f i} : Set V3) (insert ({u0, f (i + 1)} : Set V3)
-        (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3)
-          (∅ : Set (Set V3)))))))) ∩ B) =
+    Set.ncard (({{f i, f (i + 1)}, {u1, f (i + 1)}, {u1, f i},
+      {u0, f (i + 1)}, {u0, f i}, {u0, u1}} : Set (Set V3)) ∩ B) =
       wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) := by
-  rw [CARD_INSERT_INTER ({f i, f (i + 1)} : Set V3)
-    (insert ({u1, f (i + 1)} : Set V3) (insert ({u1, f i} : Set V3)
-      (insert ({u0, f (i + 1)} : Set V3)
-        (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3))))))) B hB]
-  rw [hE5]
-  have n5 : ({f i, f (i + 1)} : Set V3) ∉ (insert ({u1, f (i + 1)} : Set V3)
-      (insert ({u1, f i} : Set V3) (insert ({u0, f (i + 1)} : Set V3)
-        (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3))))))) := by
-    simp [Set.pair_eq_pair_iff, ne_comm, eq_comm, h01, h02, h03, h13, h14, h34]
-  simp only [n5, not_false_iff, and_true]
-  rw [CARD_INSERT_INTER ({u1, f (i + 1)} : Set V3)
-    (insert ({u1, f i} : Set V3) (insert ({u0, f (i + 1)} : Set V3)
-      (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3)))))) B hB]
-  rw [hE4]
-  have n4 : ({u1, f (i + 1)} : Set V3) ∉ (insert ({u1, f i} : Set V3)
-      (insert ({u0, f (i + 1)} : Set V3)
-        (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3)))))) := by
-    simp [Set.pair_eq_pair_iff, ne_comm, eq_comm, h01, h02, h03, h13, h14, h34]
-  simp only [n4, not_false_iff, and_true]
-  rw [CARD_INSERT_INTER ({u1, f i} : Set V3)
-    (insert ({u0, f (i + 1)} : Set V3)
-      (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3))))) B hB]
-  rw [hE3]
-  have n3 : ({u1, f i} : Set V3) ∉ (insert ({u0, f (i + 1)} : Set V3)
-      (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3))))) := by
-    simp [Set.pair_eq_pair_iff, ne_comm, eq_comm, h01, h02, h03, h13, h14, h34]
-  simp only [n3, not_false_iff, and_true]
-  rw [CARD_INSERT_INTER ({u0, f (i + 1)} : Set V3)
-    (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) (∅ : Set (Set V3)))) B hB]
-  rw [hE2]
-  have n2 : ({u0, f (i + 1)} : Set V3) ∉ (insert ({u0, f i} : Set V3)
-      (insert ({u0, u1} : Set V3) (∅ : Set (Set V3)))) := by
-    simp [Set.pair_eq_pair_iff, ne_comm, eq_comm, h01, h02, h03, h13, h14, h34]
-  simp only [n2, not_false_iff, and_true]
-  rw [CARD_INSERT_INTER ({u0, f i} : Set V3)
-    (insert ({u0, u1} : Set V3) (∅ : Set (Set V3))) B hB]
-  rw [hE1]
-  have n1 : ({u0, f i} : Set V3) ∉ (insert ({u0, u1} : Set V3) (∅ : Set (Set V3))) := by
-    simp [Set.pair_eq_pair_iff, ne_comm, eq_comm, h01, h02, h03, h13, h14, h34]
-  simp only [n1, not_false_iff, and_true]
-  rw [CARD_INSERT_INTER ({u0, u1} : Set V3) (∅ : Set (Set V3)) B hB]
-  rw [hE0]
-  have n0 : ({u0, u1} : Set V3) ∉ (∅ : Set (Set V3)) := by simp
-  simp only [n0, not_false_iff, and_true]
-  simp only [Set.empty_inter, Set.ncard_empty]
-  unfold wtcount6Y wtcount3Y
-  split_ifs <;> omega
+  have step : ∀ (e : Set V3) (S : Set (Set V3)), e ∉ S →
+      (insert e S ∩ B).ncard = (if e ∈ B then 1 else 0) + (S ∩ B).ncard := fun e S he => by
+    rw [CARD_INSERT_INTER e S B hB]; simp only [he, not_false_eq_true, and_true]
+    split_ifs <;> omega
+  have step1 : ({{u0, u1}} ∩ B).ncard = if ({u0, u1} : Set V3) ∈ B then 1 else 0 := by
+    rw [show ({{u0, u1}} : Set (Set V3)) = insert {u0, u1} ∅ by ext; simp, step _ _ (by simp)]
+    simp
+  rw [step _ _ (by simp [Set.pair_eq_pair_iff, eq_comm, h02, h03, h13, h14, h34]),
+    step _ _ (by simp [Set.pair_eq_pair_iff, eq_comm, h01, h03, h13, h14, h34]),
+    step _ _ (by simp [Set.pair_eq_pair_iff, eq_comm, h01, h02, h13, h14]),
+    step _ _ (by simp [Set.pair_eq_pair_iff, eq_comm, h01, h02, h03, h14, h34]),
+    step _ _ (by simp [Set.pair_eq_pair_iff, eq_comm, h01, h02, h13]),
+    step1, hE0, hE1, hE2, hE3, hE4, hE5]
+  unfold wtcount6Y wtcount3Y; split_ifs <;> omega
 
 theorem critical_weight_wtcount6_y (V : Set V3) (u0 u1 w0 : V3) (n : ℕ)
     (f : ℕ → V3) (i : ℕ) (hp : Packing V) (hs : saturated V)
     (hr : leaf_rank V [u0, u1] w0 n f) (hnc : ¬ Collinear3 u0 u1 w0) (hn : 1 < n)
-    (h4 : cc_4 V u0 u1 f i) (hcey : criticalEdgeY (dist u0 u1)) :
+    (h4 : cc_4 V u0 u1 f i) (_hcey : criticalEdgeY (dist u0 u1)) :
     criticalWeight V (ccCell V [u0, u1, f i]) =
       1 / (wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))) := by
   obtain ⟨-, -, -, -, -, hcc4, -, -, hleafA, hleafB, hnull, hbar4⟩ :=
     CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
-  have hnn4 : ¬ nullSet (mcell4 V [u0, u1, f i, f (i + 1)]) := by
-    rw [← hcc4]
-    exact hnull
-
   have hdA := LEAF_DOMAIN V [u0, u1, f i] hs hp hleafA
   have hdB := LEAF_DOMAIN V [u0, u1, f (i + 1)] hs hp hleafB
-  have eA0 : elV [u0, u1, f i] 0 = u0 := rfl
-  have eA1 : elV [u0, u1, f i] 1 = u1 := rfl
-  have eA2 : elV [u0, u1, f i] 2 = f i := rfl
-  have eB0 : elV [u0, u1, f (i + 1)] 0 = u0 := rfl
-  have eB1 : elV [u0, u1, f (i + 1)] 1 = u1 := rfl
-  have eB2 : elV [u0, u1, f (i + 1)] 2 = f (i + 1) := rfl
-  simp only [eA0, eA1, eA2] at hdA
-  simp only [eB0, eB1, eB2] at hdB
-  have hu01 : u0 ≠ u1 := by
-    intro he
-    have h2 := hdA.2.2.2.1
-    rw [he] at h2
-    rw [dist_self] at h2
-    linarith
-  have hu02 : u0 ≠ f i := by
-    intro he
-    have h2 := hdA.2.2.1
-    rw [he] at h2
-    rw [dist_self] at h2
-    linarith
-  have hu03 : u0 ≠ f (i + 1) := by
-    intro he
-    have h2 := hdB.2.2.1
-    rw [he] at h2
-    rw [dist_self] at h2
-    linarith
-  have hu13 : u1 ≠ f i := by
-    intro he
-    have h2 := hdA.2.1
-    rw [he] at h2
-    rw [dist_self] at h2
-    linarith
-  have hu14 : u1 ≠ f (i + 1) := by
-    intro he
-    have h2 := hdB.2.1
-    rw [he] at h2
-    rw [dist_self] at h2
-    linarith
+  have ne_of_d2 : ∀ {a b : V3}, (2 : ℝ) ≤ dist a b → a ≠ b := fun h he => by
+    rw [he, dist_self] at h; linarith
+  have hu01 : u0 ≠ u1 := ne_of_d2 hdA.2.2.2.1
+  have hu02 : u0 ≠ f i := ne_of_d2 hdA.2.2.1
+  have hu03 : u0 ≠ f (i + 1) := ne_of_d2 hdB.2.2.1
+  have hu13 : u1 ≠ f i := ne_of_d2 hdA.2.1
+  have hu14 : u1 ≠ f (i + 1) := ne_of_d2 hdB.2.1
   have hu34 : f i ≠ f (i + 1) := LEAF_RANK_SUC_INJ V u0 u1 w0 n f i hp hs hr hnc hn
-
-  have hE0 := p25rpi_mem6 V u0 u1 f i hp hs hcc4 hnull hbar4 u0 u1
-    (Or.inl rfl) (Or.inr (Or.inl rfl)) hu01
-  have hE1 := p25rpi_mem6 V u0 u1 f i hp hs hcc4 hnull hbar4 u0 (f i)
-    (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hu02
-  have hE2 := p25rpi_mem6 V u0 u1 f i hp hs hcc4 hnull hbar4 u0 (f (i + 1))
-    (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) hu03
-  have hE3 := p25rpi_mem6 V u0 u1 f i hp hs hcc4 hnull hbar4 u1 (f i)
-    (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inl rfl))) hu13
-  have hE4 := p25rpi_mem6 V u0 u1 f i hp hs hcc4 hnull hbar4 u1 (f (i + 1))
-    (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hu14
-  have hE5 := p25rpi_mem6 V u0 u1 f i hp hs hcc4 hnull hbar4 (f i) (f (i + 1))
-    (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hu34
-
-  have hfin6 : Set.Finite (insert ({f i, f (i + 1)} : Set V3)
-      (insert ({u1, f (i + 1)} : Set V3) (insert ({u1, f i} : Set V3)
-        (insert ({u0, f (i + 1)} : Set V3) (insert ({u0, f i} : Set V3)
-          (insert ({u0, u1} : Set V3) (∅ : Set (Set V3)))))))) := by simp
-  have hsub6 : ∀ e ∈ criticalEdgeX V (ccCell V [u0, u1, f i]),
-      e ∈ insert ({f i, f (i + 1)} : Set V3) (insert ({u1, f (i + 1)} : Set V3)
-        (insert ({u1, f i} : Set V3) (insert ({u0, f (i + 1)} : Set V3)
-          (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3)
-            (∅ : Set (Set V3))))))) := by
-    intro e he
-    simp only [criticalEdgeX, Set.mem_setOf_eq] at he
-    obtain ⟨p, q, rfl, hEd, -, -⟩ := he
-    rw [hcc4, BumpP4.MCELL4_EDGE V [u0, u1, f i, f (i + 1)] p q hp hs hnn4 hbar4] at hEd
+  let E6 : Set (Set V3) := {{f i, f (i + 1)}, {u1, f (i + 1)}, {u1, f i},
+    {u0, f (i + 1)}, {u0, f i}, {u0, u1}}
+  have hsub6 : criticalEdgeX V (ccCell V [u0, u1, f i]) ⊆ E6 := by
+    rintro _ ⟨p, q, rfl, hEd, -, -⟩
+    rw [hcc4, BumpP4.MCELL4_EDGE V _ p q hp hs (hcc4 ▸ hnull) hbar4] at hEd
     obtain ⟨hpq, hsub⟩ := hEd
-    have hp4 := p25rpi_mem4 u0 u1 f i p (hsub (by simp))
-    have hq4 := p25rpi_mem4 u0 u1 f i q (hsub (by simp))
-    rcases hp4 with rfl | rfl | rfl | rfl <;>
-      rcases hq4 with rfl | rfl | rfl | rfl <;>
-        first
-          | (simp [Set.pair_eq_pair_iff, hu01, hu02, hu03, hu13, hu14, hu34]; done)
-          | exact absurd rfl hpq
-  have hBfin : (criticalEdgeX V (ccCell V [u0, u1, f i])).Finite :=
-    hfin6.subset hsub6
+    have hp4 : p = u0 ∨ p = u1 ∨ p = f i ∨ p = f (i + 1) := by simpa [setOfList] using hsub (by simp)
+    have hq4 : q = u0 ∨ q = u1 ∨ q = f i ∨ q = f (i + 1) := by simpa [setOfList] using hsub (by simp)
+    rcases hp4 with rfl | rfl | rfl | rfl <;> rcases hq4 with rfl | rfl | rfl | rfl <;>
+      first | (simp [E6, Set.pair_eq_pair_iff]; done) | exact absurd rfl hpq
   have heq : criticalEdgeX V (ccCell V [u0, u1, f i]) =
-      insert ({f i, f (i + 1)} : Set V3) (insert ({u1, f (i + 1)} : Set V3)
-        (insert ({u1, f i} : Set V3) (insert ({u0, f (i + 1)} : Set V3)
-          (insert ({u0, f i} : Set V3) (insert ({u0, u1} : Set V3) ∅))))) ∩
-        criticalEdgeX V (ccCell V [u0, u1, f i]) := by
-    ext e
-    exact ⟨fun he => ⟨hsub6 e he, he⟩, fun h => h.2⟩
-
-  have hCW : criticalWeight V (ccCell V [u0, u1, f i]) =
-      1 / ((criticalEdgeX V (ccCell V [u0, u1, f i])).ncard : ℝ) := rfl
-  rw [hCW, heq]
+      E6 ∩ criticalEdgeX V (ccCell V [u0, u1, f i]) := (Set.inter_eq_right.mpr hsub6).symm
+  change 1 / ((criticalEdgeX V (ccCell V [u0, u1, f i])).ncard : ℝ) = _
+  rw [heq]
   exact congrArg (fun x : ℕ => (1 : ℝ) / (x : ℝ))
-    (p25rpi_wtcount6_core (criticalEdgeX V (ccCell V [u0, u1, f i])) u0 u1 f i hBfin
-      hE0 hE1 hE2 hE3 hE4 hE5 hu01 hu02 hu03 hu13 hu14 hu34)
+    (p25rpi_wtcount6_core _ u0 u1 f i ((Set.toFinite E6).subset hsub6)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu01)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu02)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu03)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu13)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu14)
+      (p25rpi_mem6 hp hs hcc4 hnull hbar4 (by simp [setOfList]) (by simp [setOfList]) hu34)
+      hu01 hu02 hu03 hu13 hu14 hu34)
 
 theorem c_4_azim_mcell_dih_y (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (i : ℕ) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
-    (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
-    (hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f)
+    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
+    (_hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
+    (_hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f)
     (h4 : cc_4 V u0 u1 f i) :
     azim_mcell V f u0 u1 i =
       dihY (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) := by
-  obtain ⟨hke, hhl4, hcvx, hncop, hwsub, hcc4, hcolA, hcolB, hleafA, hleafB, hnull,
-    hbar4⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
+  obtain ⟨-, -, -, -, hwsub, hcc4, hcolA, hcolB, -, -, hnull, hbar4⟩ :=
+    CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
   have hreu : azim_mcell V f u0 u1 i = azim u0 u1 (f i) (f (i + 1)) :=
     LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr
-  have hnn4 : ¬ nullSet (mcell4 V [u0, u1, f i, f (i + 1)]) := by
-    rw [← hcc4]
-    exact hnull
-  have hsub4 : mcell4 V [u0, u1, f i, f (i + 1)] ⊆ wedgeGe u0 u1 (f i) (f (i + 1)) := by
-    rw [← hcc4]
-    exact hwsub
   have hlt := MCELL4_AZIM_LT_PI V [u0, u1, f i, f (i + 1)] w0 n f i hp hs hr hbar4 hnc
-    hn hnn4 hsub4
+    hn (hcc4 ▸ hnull) (hcc4 ▸ hwsub)
   rw [hreu, azim_dihv_same hcolA hcolB hlt]
   exact DIHV_EQ_DIH_Y_4PT_B u0 u1 (f i) (f (i + 1)) hcolA hcolB
 
 theorem NOT_COPLANAR_IMP_CARD4_ALT (u0 u1 u2 u3 : V3)
     (hnc : ¬ Coplanar ({u0, u1, u2, u3} : Set V3)) :
     Set.ncard ({u0, u1, u2, u3} : Set V3) = 4 := by
-  by_contra hcon
-  push_neg at hcon
-
-  have hdup : u0 = u1 ∨ u0 = u2 ∨ u0 = u3 ∨ u1 = u2 ∨ u1 = u3 ∨ u2 = u3 := by
-    by_contra hall
-    push_neg at hall
-    apply hcon
-    rw [Set.ncard_insert_of_notMem (show u0 ∉ ({u1, u2, u3} : Set V3) from by simp [hall.1,
-      hall.2.1, hall.2.2.1]),
-      Set.ncard_insert_of_notMem (show u1 ∉ ({u2, u3} : Set V3) from by simp [hall.2.2.2.1,
-        hall.2.2.2.2.1]),
-      Set.ncard_insert_of_notMem (show u2 ∉ ({u3} : Set V3) from by simp [hall.2.2.2.2.2]),
-      Set.ncard_singleton]
-  have mem3 : ∀ (t1 t2 t3 a : V3), a = t1 ∨ a = t2 ∨ a = t3 →
-      a ∈ ({t1, t2, t3} : Set V3) := by
-    intro t1 t2 t3 a hh
-    rcases hh with hh | hh | hh
-    · simp [hh]
-    · simp [hh]
-    · simp [hh]
-  rcases hdup with h | h | h | h | h | h
-  · exact hnc ⟨u0, u2, u3, fun a ha => SetLike.mem_coe.mpr (mem_affineSpan ℝ (by
-      refine mem3 u0 u2 u3 a ?_
-      rcases ha with ha | ha | ha | ha
-      · exact Or.inl ha
-      · exact Or.inl (ha.trans h.symm)
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inr (Or.inr ha)))⟩
-  · exact hnc ⟨u0, u1, u3, fun a ha => SetLike.mem_coe.mpr (mem_affineSpan ℝ (by
-      refine mem3 u0 u1 u3 a ?_
-      rcases ha with ha | ha | ha | ha
-      · exact Or.inl ha
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inl (ha.trans h.symm)
-      · exact Or.inr (Or.inr ha)))⟩
-  · exact hnc ⟨u0, u1, u2, fun a ha => SetLike.mem_coe.mpr (mem_affineSpan ℝ (by
-      refine mem3 u0 u1 u2 a ?_
-      rcases ha with ha | ha | ha | ha
-      · exact Or.inl ha
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inr (Or.inr ha)
-      · exact Or.inl (ha.trans h.symm)))⟩
-  · exact hnc ⟨u0, u2, u3, fun a ha => SetLike.mem_coe.mpr (mem_affineSpan ℝ (by
-      refine mem3 u0 u2 u3 a ?_
-      rcases ha with ha | ha | ha | ha
-      · exact Or.inl ha
-      · exact Or.inr (Or.inl (ha.trans h))
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inr (Or.inr ha)))⟩
-  · exact hnc ⟨u0, u1, u2, fun a ha => SetLike.mem_coe.mpr (mem_affineSpan ℝ (by
-      refine mem3 u0 u1 u2 a ?_
-      rcases ha with ha | ha | ha | ha
-      · exact Or.inl ha
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inr (Or.inr ha)
-      · exact Or.inr (Or.inl (ha.trans h.symm))))⟩
-  · exact hnc ⟨u0, u1, u2, fun a ha => SetLike.mem_coe.mpr (mem_affineSpan ℝ (by
-      refine mem3 u0 u1 u2 a ?_
-      rcases ha with ha | ha | ha | ha
-      · exact Or.inl ha
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inr (Or.inr ha)
-      · exact Or.inr (Or.inr (ha.trans h.symm))))⟩
+  have cop3 : ∀ a b c : V3, ({u0, u1, u2, u3} : Set V3) = {a, b, c} → False :=
+    fun a b c h => hnc (h ▸ coplanar_triple a b c)
+  have h01 : u0 ≠ u1 := fun h => cop3 u0 u2 u3 (by subst h; ext; simp)
+  have h02 : u0 ≠ u2 := fun h => cop3 u0 u1 u3 (by subst h; ext; simp; tauto)
+  have h03 : u0 ≠ u3 := fun h => cop3 u0 u1 u2 (by subst h; ext; simp; tauto)
+  have h12 : u1 ≠ u2 := fun h => cop3 u0 u1 u3 (by subst h; ext; simp)
+  have h13 : u1 ≠ u3 := fun h => cop3 u0 u1 u2 (by subst h; ext; simp; tauto)
+  have h23 : u2 ≠ u3 := fun h => cop3 u0 u1 u2 (by subst h; ext; simp)
+  rw [Set.ncard_insert_of_notMem (by simp [h01, h02, h03]),
+    Set.ncard_insert_of_notMem (by simp [h12, h13]),
+    Set.ncard_insert_of_notMem (by simp [h23]), Set.ncard_singleton]
 
 private theorem p25_mem_affSpan3 {a u v p : V3}
     (hp : (p - a : V3) ∈ Submodule.span ℝ ({u - a, v - a} : Set V3)) :
     p ∈ (affineSpan ℝ ({a, u, v} : Set V3) : Set V3) := by
-  have hpv : (p : V3) = (p -ᵥ a) +ᵥ a := (vsub_vadd p a).symm
-  rw [hpv]
+  rw [show p = (p -ᵥ a) +ᵥ a from (vsub_vadd p a).symm]
   refine AffineSubspace.vadd_mem_of_mem_direction ?_ (mem_affineSpan ℝ (by simp))
-  rw [direction_affineSpan,
-    vectorSpan_eq_span_vsub_set_right ℝ (show (a : V3) ∈ ({a, u, v} : Set V3) from by simp)]
-  have hsub : ({u - a, v - a} : Set V3) ⊆
-      ((fun q : V3 => (q -ᵥ a)) '' ({a, u, v} : Set V3)) := by
-    intro z hz
-    rcases Set.mem_insert_iff.mp hz with rfl | hz
-    · exact ⟨u, by simp, rfl⟩
-    · rcases Set.mem_singleton_iff.mp hz with rfl
-      exact ⟨v, by simp, rfl⟩
-  exact Submodule.span_mono hsub hp
+  rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (by simp : a ∈ ({a, u, v} : Set V3))]
+  refine Submodule.span_mono ?_ hp
+  rintro _ (rfl | rfl); exact ⟨u, by simp, rfl⟩; exact ⟨v, by simp, rfl⟩
 
 theorem p25_affdep4_coplanar {a b c d : V3}
     (h : affineDependent ({a, b, c, d} : Set V3)) :
     Coplanar ({a, b, c, d} : Set V3) := by
-
-  rcases eq_or_ne a b with hab | hab
-  · have hset : ({a, b, c, d} : Set V3) = ({b, c, d} : Set V3) := by
-      rw [hab]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact coplanar_triple b c d
-  rcases eq_or_ne a c with hac | hac
-  · have hset : ({a, b, c, d} : Set V3) = ({b, c, d} : Set V3) := by
-      rw [hac]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact coplanar_triple b c d
-  rcases eq_or_ne a d with had | had
-  · have hset : ({a, b, c, d} : Set V3) = ({b, c, d} : Set V3) := by
-      rw [had]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact coplanar_triple b c d
-  have hmem_a : (a : V3) ∈ ({a, b, c, d} : Set V3) := by simp
-  have hdiff : (({a, b, c, d} : Set V3) \ {a}) = ({b, c, d} : Set V3) := by
-    ext z
-    by_cases hz : z = a
-    · subst hz; simp [hab, hac, had]
-    · simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, hz,
-        not_false_iff]
-      tauto
-  have himg : ((fun p : V3 => (p -ᵥ a)) '' ({b, c, d} : Set V3))
-      = ({b - a, c - a, d - a} : Set V3) := by
-    rw [Set.image_insert_eq, Set.image_insert_eq, Set.image_singleton]
-    rfl
+  rcases eq_or_ne a b with rfl | hab
+  · rw [show ({a, a, c, d} : Set V3) = {a, c, d} by ext; simp]; exact coplanar_triple a c d
+  rcases eq_or_ne a c with rfl | hac
+  · rw [show ({a, b, a, d} : Set V3) = {b, a, d} by ext; simp]; exact coplanar_triple b a d
+  rcases eq_or_ne a d with rfl | had
+  · rw [show ({a, b, c, a} : Set V3) = {b, c, a} by ext; simp]; exact coplanar_triple b c a
+  have hdiff : ({a, b, c, d} : Set V3) \ {a} = {b, c, d} := by
+    ext z; by_cases hz : z = a <;> simp [hz, hab, hac, had]
   rw [affineDependent,
-    affineIndependent_set_iff_linearIndependent_vsub (k := ℝ) hmem_a, hdiff, himg] at h
-  have h' : ¬ LinearIndepOn ℝ id ({b - a, c - a, d - a} : Set V3) := h
+    affineIndependent_set_iff_linearIndependent_vsub (k := ℝ) (by simp : a ∈ ({a, b, c, d} : Set V3)),
+    hdiff, Set.image_insert_eq, Set.image_insert_eq, Set.image_singleton] at h
   by_cases hbb : (b - a : V3) ∈ Submodule.span ℝ ({c - a, d - a} : Set V3)
-  · refine ⟨a, c, d, ?_⟩
-    intro p hp
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-    rcases hp with he | he | he | he
-    · rw [he]; exact mem_affineSpan ℝ (by simp)
-    · rw [he]; exact p25_mem_affSpan3 hbb
-    · rw [he]; exact mem_affineSpan ℝ (by simp)
-    · rw [he]; exact mem_affineSpan ℝ (by simp)
-  · by_cases hcc : (c - a : V3) ∈ Submodule.span ℝ ({b - a, d - a} : Set V3)
-    · refine ⟨a, b, d, ?_⟩
-      intro p hp
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-      rcases hp with he | he | he | he
-      · rw [he]; exact mem_affineSpan ℝ (by simp)
-      · rw [he]; exact mem_affineSpan ℝ (by simp)
-      · rw [he]; exact p25_mem_affSpan3 hcc
-      · rw [he]; exact mem_affineSpan ℝ (by simp)
-    · by_cases hdd : (d - a : V3) ∈ Submodule.span ℝ ({b - a, c - a} : Set V3)
-      · refine ⟨a, b, c, ?_⟩
-        intro p hp
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-        rcases hp with he | he | he | he
-        · rw [he]; exact mem_affineSpan ℝ (by simp)
-        · rw [he]; exact mem_affineSpan ℝ (by simp)
-        · rw [he]; exact mem_affineSpan ℝ (by simp)
-        · rw [he]; exact p25_mem_affSpan3 hdd
-      · exfalso
-        have hda : d ≠ a := fun heq => hdd (by rw [heq]; simp)
-        have hca : c ≠ a := fun heq => hcc (by rw [heq]; simp)
-        have s1 : LinearIndepOn ℝ id ({d - a} : Set V3) :=
-          LinearIndepOn.singleton (show (d - a : V3) ≠ 0 from sub_ne_zero.mpr hda)
-        have s2 : LinearIndepOn ℝ id ({c - a, d - a} : Set V3) :=
-          LinearIndepOn.id_insert (s := ({d - a} : Set V3)) s1
-            (fun hm => hcc (Submodule.span_mono (Set.subset_insert _ _) hm))
-        exact h' (LinearIndepOn.id_insert (s := ({c - a, d - a} : Set V3)) s2 hbb)
+  · refine ⟨a, c, d, ?_⟩; rintro _ (rfl | rfl | rfl | rfl)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact p25_mem_affSpan3 hbb
+    · exact mem_affineSpan ℝ (by simp)
+    · exact mem_affineSpan ℝ (by simp)
+  by_cases hcc : (c - a : V3) ∈ Submodule.span ℝ ({b - a, d - a} : Set V3)
+  · refine ⟨a, b, d, ?_⟩; rintro _ (rfl | rfl | rfl | rfl)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact p25_mem_affSpan3 hcc
+    · exact mem_affineSpan ℝ (by simp)
+  by_cases hdd : (d - a : V3) ∈ Submodule.span ℝ ({b - a, c - a} : Set V3)
+  · refine ⟨a, b, c, ?_⟩; rintro _ (rfl | rfl | rfl | rfl)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact p25_mem_affSpan3 hdd
+  exfalso
+  have s1 : LinearIndepOn ℝ id ({d - a} : Set V3) := LinearIndepOn.singleton (sub_ne_zero.mpr had.symm)
+  have s2 : LinearIndepOn ℝ id ({c - a, d - a} : Set V3) :=
+    LinearIndepOn.id_insert s1 fun hm => hcc (Submodule.span_mono (Set.subset_insert _ _) hm)
+  exact h (LinearIndepOn.id_insert s2 hbb)
 
 theorem radius_le_circumradius (u0 u1 u2 u3 : V3)
     (hnc : ¬ Coplanar ({u0, u1, u2, u3} : Set V3)) :
     dist u0 u1 ≤ 2 * radV {u0, u1, u2, u3} := by
-  have haff : ¬ affineDependent ({u0, u1, u2, u3} : Set V3) :=
-    fun hd => hnc (p25_affdep4_coplanar hd)
-  have d0 := OAPVION2_concl ({u0, u1, u2, u3} : Set V3) haff u0 (by simp)
-  have d1 := OAPVION2_concl ({u0, u1, u2, u3} : Set V3) haff u1 (by simp)
-  have htri : dist u0 u1 ≤
-      dist u0 (circumcenter ({u0, u1, u2, u3} : Set V3)) +
-        dist (circumcenter ({u0, u1, u2, u3} : Set V3)) u1 :=
-    dist_triangle _ _ _
-  rw [dist_comm u0 (circumcenter ({u0, u1, u2, u3} : Set V3)), ← d0, ← d1] at htri
+  have haff : ¬ affineDependent ({u0, u1, u2, u3} : Set V3) := fun hd => hnc (p25_affdep4_coplanar hd)
+  have htri := dist_triangle u0 (circumcenter ({u0, u1, u2, u3} : Set V3)) u1
+  rw [dist_comm u0 (circumcenter _), ← OAPVION2_concl _ haff u0 (by simp),
+    ← OAPVION2_concl _ haff u1 (by simp)] at htri
   linarith
 
 theorem radius_le_circumradius_all (u0 u1 u2 u3 : V3)
@@ -430,22 +201,17 @@ theorem radius_le_circumradius_all (u0 u1 u2 u3 : V3)
       dist u1 u2 ≤ 2 * radV {u0, u1, u2, u3} ∧
       dist u1 u3 ≤ 2 * radV {u0, u1, u2, u3} ∧
       dist u2 u3 ≤ 2 * radV {u0, u1, u2, u3} := by
-  have hperm : ∀ (p q r s : V3), ({p, q, r, s} : Set V3) = ({u0, u1, u2, u3} : Set V3) →
-      dist p q ≤ 2 * radV ({u0, u1, u2, u3} : Set V3) := by
-    intro p q r s he
-    have hkey := radius_le_circumradius p q r s (by rw [he]; exact hnc)
-    rw [he] at hkey
-    exact hkey
+  have hperm : ∀ p q r s : V3, ({p, q, r, s} : Set V3) = {u0, u1, u2, u3} →
+      dist p q ≤ 2 * radV {u0, u1, u2, u3} := fun p q r s he => by
+    have hkey := radius_le_circumradius p q r s (he ▸ hnc); rwa [he] at hkey
   refine ⟨hperm u0 u1 u2 u3 rfl, hperm u0 u2 u1 u3 ?_, hperm u0 u3 u1 u2 ?_,
-    hperm u1 u2 u0 u3 ?_, hperm u1 u3 u0 u2 ?_, hperm u2 u3 u0 u1 ?_⟩
-  repeat' ext q
-  repeat' simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-  all_goals tauto
+    hperm u1 u2 u0 u3 ?_, hperm u1 u3 u0 u2 ?_, hperm u2 u3 u0 u1 ?_⟩ <;>
+    (ext; simp; tauto)
 
 theorem MCELL4_DOMAIN (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
-    (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
-    (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
+    (_hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
+    (_hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
+    (_hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
     (hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f)
     (h4 : cc_4 V u0 u1 f i) :
     2 * hminus ≤ dist u0 u1 ∧ dist u0 u1 ≤ 2 * hplus ∧
@@ -458,73 +224,33 @@ theorem MCELL4_DOMAIN (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i
           (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) < 2 ∧
       0 < deltaY (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) := by
-  obtain ⟨-, hhl4, -, hncop, -, hcc4, -, -, -, -, hnull4, hbar4⟩ :=
+  obtain ⟨-, hhl4, -, hncop, -, -, -, -, -, -, -, hbar4⟩ :=
     CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
-  have hnn4 : ¬ nullSet (mcell4 V [u0, u1, f i, f (i + 1)]) := by
-    rw [← hcc4]
-    exact hnull4
-  have hcard4 := NOT_COPLANAR_IMP_CARD4_ALT u0 u1 (f i) (f (i + 1)) hncop
-  obtain ⟨hd01, hd02, hd03, hd12, hd13, hd23⟩ := p25m_card4_ne hcard4
-  have hset4 : setOfList [u0, u1, f i, f (i + 1)]
-      = ({u0, u1, f i, f (i + 1)} : Set V3) :=
-    BARV3_SET_OF_LIST4 V [u0, u1, f i, f (i + 1)] hp hbar4
-  have hsub : setOfList [u0, u1, f i, f (i + 1)] ⊆ V :=
-    BARV_SUBSET V 3 [u0, u1, f i, f (i + 1)] hbar4
-  have hinV : ∀ z : V3, z ∈ ({u0, u1, f i, f (i + 1)} : Set V3) → z ∈ V := by
-    intro z hz
-    rw [← hset4] at hz
-    exact hsub hz
+  obtain ⟨-, hd02, hd03, hd12, hd13, hd23⟩ :=
+    p25m_card4_ne (NOT_COPLANAR_IMP_CARD4_ALT u0 u1 (f i) (f (i + 1)) hncop)
+  have hset4 := BARV3_SET_OF_LIST4 V [u0, u1, f i, f (i + 1)] hp hbar4
+  have hsub := BARV_SUBSET V 3 [u0, u1, f i, f (i + 1)] hbar4
   have hge2 : ∀ p q : V3, p ∈ ({u0, u1, f i, f (i + 1)} : Set V3) →
-      q ∈ ({u0, u1, f i, f (i + 1)} : Set V3) → p ≠ q → 2 ≤ dist p q := by
-    intro p q hp1 hp2 hne
-    exact hp.dist_ge_two (hinV _ hp1) (hinV _ hp2) hne
-  have hrad : radV ({u0, u1, f i, f (i + 1)} : Set V3) < Real.sqrt 2 := by
-    have hcv : hl [u0, u1, f i, f (i + 1)] < Real.sqrt 2 := hhl4
-    unfold hl at hcv
-    rw [hset4] at hcv
-    exact hcv
-  have haff : ¬ affineDependent ({u0, u1, f i, f (i + 1)} : Set V3) :=
-    fun hd => hncop (p25_affdep4_coplanar hd)
+      q ∈ ({u0, u1, f i, f (i + 1)} : Set V3) → p ≠ q → 2 ≤ dist p q :=
+    fun p q hp1 hp2 hne => hp.dist_ge_two (hsub (hset4 ▸ hp1)) (hsub (hset4 ▸ hp2)) hne
+  have hrad : radV ({u0, u1, f i, f (i + 1)} : Set V3) < Real.sqrt 2 := hset4 ▸ hhl4
+  have haff : ¬ affineDependent ({u0, u1, f i, f (i + 1)} : Set V3) := fun hd => hncop (p25_affdep4_coplanar hd)
   have hnn0 : 0 ≤ radV ({u0, u1, f i, f (i + 1)} : Set V3) := by
-    rw [OAPVION2_concl ({u0, u1, f i, f (i + 1)} : Set V3) haff u0 (by simp)]
-    exact dist_nonneg
+    rw [OAPVION2_concl _ haff u0 (by simp)]; exact dist_nonneg
   have h6 := radius_le_circumradius_all u0 u1 (f i) (f (i + 1)) hncop
-  have hlt2 : ∀ x : ℝ, x ≤ 2 * radV ({u0, u1, f i, f (i + 1)} : Set V3) →
-      x < 2 * Real.sqrt 2 := by
-    intro x hx
-    linarith [hrad]
-  refine ⟨hcey.1, hcey.2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact hge2 u0 (f i) (by simp) (by simp) hd02
-  · exact hlt2 _ h6.2.1
-  · exact hge2 u0 (f (i + 1)) (by simp) (by simp) hd03
-  · exact hlt2 _ h6.2.2.1
-  · exact hge2 (f i) (f (i + 1)) (by simp) (by simp) hd23
-  · exact hlt2 _ h6.2.2.2.2.2
-  · exact hge2 u1 (f i) (by simp) (by simp) hd12
-  · exact hlt2 _ h6.2.2.2.1
-  · exact hge2 u1 (f (i + 1)) (by simp) (by simp) hd13
-  · exact hlt2 _ h6.2.2.2.2.1
-  · have hG := GDRQXLGv3 u0 u1 (f i) (f (i + 1)) hncop
-    simp only [pow_two] at hG
-    have hY : rad2YP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-          (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
-        = rad2XP25 (dist u0 u1 * dist u0 u1) (dist u0 (f i) * dist u0 (f i))
-            (dist u0 (f (i + 1)) * dist u0 (f (i + 1)))
-            (dist (f i) (f (i + 1)) * dist (f i) (f (i + 1)))
-            (dist u1 (f (i + 1)) * dist u1 (f (i + 1)))
-            (dist u1 (f i) * dist u1 (f i)) := rfl
-    rw [hY, ← hG]
-    have hmul1 : radV ({u0, u1, f i, f (i + 1)} : Set V3)
-        * radV ({u0, u1, f i, f (i + 1)} : Set V3)
-        ≤ radV ({u0, u1, f i, f (i + 1)} : Set V3) * Real.sqrt 2 :=
-      mul_le_mul_of_nonneg_left (le_of_lt hrad) hnn0
-    have hmul2 : radV ({u0, u1, f i, f (i + 1)} : Set V3) * Real.sqrt 2
-        < Real.sqrt 2 * Real.sqrt 2 :=
-      mul_lt_mul_of_pos_right hrad (by norm_num : (0:ℝ) < Real.sqrt 2)
-    have hsqrt : Real.sqrt 2 * Real.sqrt 2 = 2 :=
-      Real.mul_self_sqrt (by norm_num : (0:ℝ) ≤ 2)
-    linarith
-  · exact (coplanar_delta_y u0 u1 (f i) (f (i + 1))).mp hncop
+  refine ⟨hcey.1, hcey.2,
+    hge2 u0 (f i) (by simp) (by simp) hd02, by linarith [h6.2.1],
+    hge2 u0 (f (i + 1)) (by simp) (by simp) hd03, by linarith [h6.2.2.1],
+    hge2 (f i) (f (i + 1)) (by simp) (by simp) hd23, by linarith [h6.2.2.2.2.2],
+    hge2 u1 (f i) (by simp) (by simp) hd12, by linarith [h6.2.2.2.1],
+    hge2 u1 (f (i + 1)) (by simp) (by simp) hd13, by linarith [h6.2.2.2.2.1], ?_,
+    (coplanar_delta_y u0 u1 (f i) (f (i + 1))).mp hncop⟩
+  have hG := GDRQXLGv3 u0 u1 (f i) (f (i + 1)) hncop
+  simp only [pow_two] at hG
+  change rad2XP25 _ _ _ _ _ _ < 2
+  rw [← hG, ← pow_two]
+  have hsq := (sq_lt_sq₀ hnn0 (Real.sqrt_nonneg 2)).mpr hrad
+  rwa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at hsq
 
 theorem real_model_azim_c4 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
@@ -533,44 +259,30 @@ theorem real_model_azim_c4 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V
     (hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f) :
     ∀ i, cc_4 V u0 u1 f i → azim_mcell V f u0 u1 i < 2.8 := by
   intro i h4
-  have hdih := c_4_azim_mcell_dih_y V u0 u1 w0 n f i hn hp hs hsize h0 h1 hper hnc hcey
-    hr h4
-  have hbox := MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr
-    h4
-  have hbank := proj_bank_BIXPCGW6652007036a2 hnl
-  have hs8 : Real.sqrt 8 = 2 * Real.sqrt 2 := by
-    have h42 : (8:ℝ) = 4 * 2 := by norm_num
-    have hge : (0:ℝ) ≤ 4 := by norm_num
-    rw [h42, Real.sqrt_mul hge]
-    norm_num
-  have hle8 : ∀ q : ℝ, q < 2 * Real.sqrt 2 → q ≤ Real.sqrt 8 := by
-    intro q hq
-    rw [hs8]
-    exact le_of_lt hq
-  rw [hdih]
-  refine hbank _ _ _ _ _ _ hbox.1 hbox.2.1 hbox.2.2.1 (hle8 _ hbox.2.2.2.1)
-    hbox.2.2.2.2.1 (hle8 _ hbox.2.2.2.2.2.1) hbox.2.2.2.2.2.2.1
-    (hle8 _ hbox.2.2.2.2.2.2.2.1) hbox.2.2.2.2.2.2.2.2.2.2.1
-    (hle8 _ hbox.2.2.2.2.2.2.2.2.2.2.2.1) hbox.2.2.2.2.2.2.2.2.1
-    (hle8 _ hbox.2.2.2.2.2.2.2.2.2.1)
+  have hbox := MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr h4
+  rw [c_4_azim_mcell_dih_y V u0 u1 w0 n f i hn hp hs hsize h0 h1 hper hnc hcey hr h4]
+  have hle8 : ∀ q : ℝ, q < 2 * Real.sqrt 2 → q ≤ Real.sqrt 8 := fun _ hq => by
+    rw [mi_sqrt8_eq]; exact hq.le
+  exact proj_bank_BIXPCGW6652007036a2 hnl _ _ _ _ _ _ hbox.1 hbox.2.1 hbox.2.2.1
+    (hle8 _ hbox.2.2.2.1) hbox.2.2.2.2.1 (hle8 _ hbox.2.2.2.2.2.1)
+    hbox.2.2.2.2.2.2.1 (hle8 _ hbox.2.2.2.2.2.2.2.1)
+    hbox.2.2.2.2.2.2.2.2.2.2.1 (hle8 _ hbox.2.2.2.2.2.2.2.2.2.2.2.1)
+    hbox.2.2.2.2.2.2.2.2.1 (hle8 _ hbox.2.2.2.2.2.2.2.2.2.1)
 
 theorem gammaX_gamma4fgcy_ALT (V : Set V3) (X : Set V3) (u0 u1 u2 u3 : V3)
     (hs : saturated V) (hp : Packing V) (hb : barV V 3 [u0, u1, u2, u3])
     (hX : X = mcell4 V [u0, u1, u2, u3]) (hn : ¬ nullSet X) :
     gammaX V X lmfun =
       gamma4fgcyP25 (dist u0 u1) (dist u0 u2) (dist u0 u3) (dist u2 u3)
-        (dist u1 u3) (dist u1 u2) lmfun := by
-
-  have h := gammaX_gamm4fgcy (V := V) (X := X) (ul := [u0, u1, u2, u3]) (u0 := u0)
-    (u1 := u1) (u2 := u2) (u3 := u3) (i := 4)
-    (y1 := dist u0 u1) (y2 := dist u0 u2) (y3 := dist u0 u3) (y4 := dist u2 u3)
-    (y5 := dist u1 u3) (y6 := dist u1 u2) hs hp hb (by omega) hX hn (hul := rfl)
-    (hy1 := rfl) (hy2 := rfl) (hy3 := rfl) (hy4 := rfl) (hy5 := rfl) (hy6 := rfl)
-  exact h.2
+        (dist u1 u3) (dist u1 u2) lmfun :=
+  (gammaX_gamm4fgcy (V := V) (X := X) (ul := [u0, u1, u2, u3]) (u0 := u0) (u1 := u1) (u2 := u2)
+    (u3 := u3) (i := 4) (y1 := dist u0 u1) (y2 := dist u0 u2) (y3 := dist u0 u3)
+    (y4 := dist u2 u3) (y5 := dist u1 u3) (y6 := dist u1 u2)
+    hs hp hb (by omega) hX hn rfl rfl rfl rfl rfl rfl rfl).2
 
 theorem GG_MCELL_QUARTER (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
-    (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
+    (_hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
+    (_hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
     (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
     (hcey : criticalEdgeY (dist u0 u1)) (h4 : cc_4 V u0 u1 f i)
     (hd1 : dist u0 (f i) < 2 * hminus ∧ dist u1 (f i) < 2 * hminus)
@@ -580,40 +292,25 @@ theorem GG_MCELL_QUARTER (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     gg_mcell V f u0 u1 i =
       gamma4fgcyP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun := by
-
-  have hl' : leaf V [u0, u1, f i] := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
-  have hcc := cc_4_cc_cell V u0 u1 w0 n f i hp hs hper hl' hr hnc hn h4
-  obtain ⟨hke, hhl4, hcvx, hncop, hwsub, hcc4, hcolA, hcolB, hleafA, hleafB, hnull,
-    hbar4⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
-  have hcey' : criticalEdgeY (dist (f i) (f (i + 1))) → False := fun hc =>
-    absurd hd4 (not_lt.mpr hc.1)
-  have hnc2 : ¬ criticalEdgeY (dist u0 (f i)) := fun hc =>
-    absurd hd1.1 (not_lt.mpr hc.1)
-  have hnc3 : ¬ criticalEdgeY (dist u0 (f (i + 1))) := fun hc =>
-    absurd hd2 (not_lt.mpr hc.1)
-  have hnc5 : ¬ criticalEdgeY (dist u1 (f (i + 1))) := fun hc =>
-    absurd hd3 (not_lt.mpr hc.1)
-  have hnc6 : ¬ criticalEdgeY (dist u1 (f i)) := fun hc =>
-    absurd hd1.2 (not_lt.mpr hc.1)
+  obtain ⟨-, -, -, -, -, hcc4, -, -, -, -, hnull, hbar4⟩ :=
+    CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
   have hwt : wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
       (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) = 1 := by
-    unfold wtcount6Y wtcount3Y
-    rw [if_pos hcey, if_neg hnc2, if_neg hnc3, if_neg hcey', if_neg hnc5, if_neg hnc6]
-  have hnot0 : ¬ (criticalEdgeY (dist u0 u1) ∧
-      criticalEdgeY (dist (f i) (f (i + 1))) ∧
-      dist u0 (f i) < 2 * hminus ∧ dist u0 (f (i + 1)) < 2 * hminus ∧
-      dist u1 (f i) < 2 * hminus ∧ dist u1 (f (i + 1)) < 2 * hminus) :=
-    fun hc => hcey' hc.2.1
-  have hwb := CC_4_BETA_BUMP_0 V u0 u1 w0 n f i hp hs hr hnc hn h4 hnot0
-  have hgw := critical_weight_wtcount6_y V u0 u1 w0 n f i hp hs hr hnc hn h4 hcey
-  have hgam := gammaX_gamma4fgcy_ALT V (ccCell V [u0, u1, f i]) u0 u1 (f i) (f (i + 1))
-    hs hp hbar4 hcc4 hnull
-  rw [hcc, hgw, hwt, hwb, hgam]
-  all_goals norm_num
+    simp only [wtcount6Y, wtcount3Y, hcey, ↓reduceIte,
+      show ¬ criticalEdgeY (dist u0 (f i)) from fun hc => not_lt.mpr hc.1 hd1.1,
+      show ¬ criticalEdgeY (dist u0 (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd2,
+      show ¬ criticalEdgeY (dist (f i) (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd4,
+      show ¬ criticalEdgeY (dist u1 (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd3,
+      show ¬ criticalEdgeY (dist u1 (f i)) from fun hc => not_lt.mpr hc.1 hd1.2]
+  rw [cc_4_cc_cell V u0 u1 w0 n f i hp hs hper (LEAF_RANK_LEAF V u0 u1 w0 n f i hr) hr hnc hn h4,
+    critical_weight_wtcount6_y V u0 u1 w0 n f i hp hs hr hnc hn h4 hcey, hwt,
+    CC_4_BETA_BUMP_0 V u0 u1 w0 n f i hp hs hr hnc hn h4 (fun hc => not_lt.mpr hc.2.1.1 hd4),
+    gammaX_gamma4fgcy_ALT V _ u0 u1 (f i) (f (i + 1)) hs hp hbar4 hcc4 hnull]
+  norm_num
 
 theorem GG_MCELL_BETA (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
-    (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
+    (_hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
+    (_hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
     (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
     (hcey : criticalEdgeY (dist u0 u1)) (h4 : cc_4 V u0 u1 f i)
     (hd1 : dist u0 (f i) < 2 * hminus ∧ dist u1 (f i) < 2 * hminus)
@@ -624,31 +321,27 @@ theorem GG_MCELL_BETA (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i
       gamma4fgcyP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
           (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun / 2 +
         bump (dist u0 u1 / 2) - bump (dist (f i) (f (i + 1)) / 2) := by
-
-  have hl' : leaf V [u0, u1, f i] := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
-  obtain ⟨hke, hhl4, hcvx, hncop, hwsub, hcc4, hcolA, hcolB, hleafA, hleafB, hnull,
-    hbar4⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
-  have hn2 : ¬ criticalEdgeY (dist u0 (f i)) := fun hc => absurd hd1.1 (not_lt.mpr hc.1)
-  have hn3 : ¬ criticalEdgeY (dist u0 (f (i + 1))) := fun hc => absurd hd2 (not_lt.mpr hc.1)
-  have hn5 : ¬ criticalEdgeY (dist u1 (f (i + 1))) := fun hc => absurd hd3 (not_lt.mpr hc.1)
-  have hn6 : ¬ criticalEdgeY (dist u1 (f i)) := fun hc => absurd hd1.2 (not_lt.mpr hc.1)
+  obtain ⟨-, -, -, -, -, hcc4, -, -, -, -, hnull, hbar4⟩ :=
+    CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
+  have hwt : wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
+      (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) = 2 := by
+    simp only [wtcount6Y, wtcount3Y, hcey, hcey', ↓reduceIte,
+      show ¬ criticalEdgeY (dist u0 (f i)) from fun hc => not_lt.mpr hc.1 hd1.1,
+      show ¬ criticalEdgeY (dist u0 (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd2,
+      show ¬ criticalEdgeY (dist u1 (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd3,
+      show ¬ criticalEdgeY (dist u1 (f i)) from fun hc => not_lt.mpr hc.1 hd1.2]
   have hwb : betaBumpV1 V {u0, u1} (ccCell V [u0, u1, f i]) =
       bump (dist u0 u1 / 2) - bump (dist (f i) (f (i + 1)) / 2) := by
     rw [p25w3_betaBumpV1_cc4 V u0 u1 w0 n f i hp hs hr hnc hn h4]
-    exact if_pos ⟨hcey, hcey', hd1.1, hd2, hd1.2, hd3⟩
-  have hwt : wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-      (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) = 2 := by
-    unfold wtcount6Y wtcount3Y
-    rw [if_pos hcey, if_neg hn2, if_neg hn3, if_pos hcey', if_neg hn5, if_neg hn6]
-  rw [cc_4_cc_cell V u0 u1 w0 n f i hp hs hper hl' hr hnc hn h4,
+    simp only [hcey, hcey', hd1.1, hd2, hd1.2, hd3, and_self, ↓reduceIte]
+  rw [cc_4_cc_cell V u0 u1 w0 n f i hp hs hper (LEAF_RANK_LEAF V u0 u1 w0 n f i hr) hr hnc hn h4,
     critical_weight_wtcount6_y V u0 u1 w0 n f i hp hs hr hnc hn h4 hcey,
-    gammaX_gamma4fgcy_ALT V (ccCell V [u0, u1, f i]) u0 u1 (f i) (f (i + 1)) hs hp hbar4
-      hcc4 hnull, hwb, hwt]
+    gammaX_gamma4fgcy_ALT V _ u0 u1 (f i) (f (i + 1)) hs hp hbar4 hcc4 hnull, hwb, hwt]
   ring
 
 theorem GG_MCELL_NONBETA (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
-    (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
+    (_hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
+    (_hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
     (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
     (hcey : criticalEdgeY (dist u0 u1)) (h4 : cc_4 V u0 u1 f i)
     (hnot : ¬ ((dist u0 (f i) < 2 * hminus ∧ dist u1 (f i) < 2 * hminus) ∧
@@ -660,20 +353,17 @@ theorem GG_MCELL_NONBETA (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
           (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun /
         (wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
           (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))) := by
-
-  have hl' : leaf V [u0, u1, f i] := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
-  obtain ⟨hke, hhl4, hcvx, hncop, hwsub, hcc4, hcolA, hcolB, hleafA, hleafB, hnull,
-    hbar4⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
+  obtain ⟨-, -, -, -, -, hcc4, -, -, -, -, hnull, hbar4⟩ :=
+    CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
   have hwb : betaBumpV1 V {u0, u1} (ccCell V [u0, u1, f i]) = 0 := by
     rw [p25w3_betaBumpV1_cc4 V u0 u1 w0 n f i hp hs hr hnc hn h4]
-    rw [if_neg (by
-      intro hc
-      obtain ⟨-, h2, h3, h4', h5, h6⟩ := hc
-      exact hnot ⟨⟨h3, h5⟩, h4', h6, h2⟩)]
-  rw [cc_4_cc_cell V u0 u1 w0 n f i hp hs hper hl' hr hnc hn h4,
+    simp only [show ¬(criticalEdgeY (dist u0 u1) ∧ criticalEdgeY (dist (f i) (f (i + 1))) ∧
+      dist u0 (f i) < 2 * hminus ∧ dist u0 (f (i + 1)) < 2 * hminus ∧
+      dist u1 (f i) < 2 * hminus ∧ dist u1 (f (i + 1)) < 2 * hminus) from
+        fun ⟨_, h2, h3, h4', h5, h6⟩ => hnot ⟨⟨h3, h5⟩, h4', h6, h2⟩, ↓reduceIte]
+  rw [cc_4_cc_cell V u0 u1 w0 n f i hp hs hper (LEAF_RANK_LEAF V u0 u1 w0 n f i hr) hr hnc hn h4,
     critical_weight_wtcount6_y V u0 u1 w0 n f i hp hs hr hnc hn h4 hcey,
-    gammaX_gamma4fgcy_ALT V (ccCell V [u0, u1, f i]) u0 u1 (f i) (f (i + 1)) hs hp hbar4
-      hcc4 hnull, hwb]
+    gammaX_gamma4fgcy_ALT V _ u0 u1 (f i) (f (i + 1)) hs hp hbar4 hcc4 hnull, hwb]
   ring
 
 theorem GG_MCELL_GENERAL (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
@@ -689,74 +379,32 @@ theorem GG_MCELL_GENERAL (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
           (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))) +
         beta_bumpA_yP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
           (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) := by
-
-  by_cases hfull : criticalEdgeY (dist u0 u1) ∧
-      criticalEdgeY (dist (f i) (f (i + 1))) ∧
+  by_cases hfull : criticalEdgeY (dist u0 u1) ∧ criticalEdgeY (dist (f i) (f (i + 1))) ∧
       dist u0 (f i) < 2 * hminus ∧ dist u0 (f (i + 1)) < 2 * hminus ∧
       dist u1 (f i) < 2 * hminus ∧ dist u1 (f (i + 1)) < 2 * hminus
-  ·
-    obtain ⟨hc1, hc4, hd02, hd03, hd16, hd15⟩ := hfull
-    have hl' : leaf V [u0, u1, f i] := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
-
-    have hn2 : ¬ criticalEdgeY (dist u0 (f i)) :=
-      fun hc => absurd hd02 (not_lt.mpr hc.1)
-    have hn3 : ¬ criticalEdgeY (dist u0 (f (i + 1))) :=
-      fun hc => absurd hd03 (not_lt.mpr hc.1)
-    have hn5 : ¬ criticalEdgeY (dist u1 (f (i + 1))) :=
-      fun hc => absurd hd15 (not_lt.mpr hc.1)
-    have hn6 : ¬ criticalEdgeY (dist u1 (f i)) :=
-      fun hc => absurd hd16 (not_lt.mpr hc.1)
-
+  · obtain ⟨hc1, hc4, hd02, hd03, hd16, hd15⟩ := hfull
     have hwt : wtcount6Y (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) = 2 := by
-      unfold wtcount6Y wtcount3Y
-      rw [if_pos hc1, if_neg hn2, if_neg hn3, if_pos hc4, if_neg hn5, if_neg hn6]
-
+      simp only [wtcount6Y, wtcount3Y, hc1, hc4, ↓reduceIte,
+        show ¬ criticalEdgeY (dist u0 (f i)) from fun hc => not_lt.mpr hc.1 hd02,
+        show ¬ criticalEdgeY (dist u0 (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd03,
+        show ¬ criticalEdgeY (dist u1 (f (i + 1))) from fun hc => not_lt.mpr hc.1 hd15,
+        show ¬ criticalEdgeY (dist u1 (f i)) from fun hc => not_lt.mpr hc.1 hd16]
     have hb : beta_bumpA_yP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-        (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
-        = bump (dist u0 u1 / 2) - bump (dist (f i) (f (i + 1)) / 2) := by
-      simp only [beta_bumpA_yP25]
-      rw [if_pos hc1, if_pos hd02, if_pos hd03, if_pos hc4, if_pos hd15, if_pos hd16]
-      ring
-
+        (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) =
+        bump (dist u0 u1 / 2) - bump (dist (f i) (f (i + 1)) / 2) := by
+      simp only [beta_bumpA_yP25, hc1, hd02, hd03, hc4, hd15, hd16, ↓reduceIte]; ring
     rw [GG_MCELL_BETA V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
-      ⟨hd02, hd16⟩ hd03 hd15 hc4 hr, hwt, hb]
-    ring
-  ·
-    have hl' : leaf V [u0, u1, f i] := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
-
-    have h5 : ¬ ((dist u0 (f i) < 2 * hminus ∧ dist u1 (f i) < 2 * hminus) ∧
-        dist u0 (f (i + 1)) < 2 * hminus ∧ dist u1 (f (i + 1)) < 2 * hminus ∧
-        criticalEdgeY (dist (f i) (f (i + 1)))) := fun hc =>
-      hfull ⟨hcey, hc.2.2.2, hc.1.1, hc.2.1, hc.1.2, hc.2.2.1⟩
-    rw [GG_MCELL_NONBETA V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
-      h5 hr]
-
+      ⟨hd02, hd16⟩ hd03 hd15 hc4 hr, hwt, hb]; ring
+  · rw [GG_MCELL_NONBETA V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
+      (fun hc => hfull ⟨hcey, hc.2.2.2, hc.1.1, hc.2.1, hc.1.2, hc.2.2.1⟩) hr]
     have hb0 : beta_bumpA_yP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
         (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) = 0 := by
-
-      simp only [beta_bumpA_yP25]
-      by_cases e1 : criticalEdgeY (dist u0 u1)
-      · rw [if_pos e1]
-        by_cases e2 : dist u0 (f i) < 2 * hminus
-        · rw [if_pos e2]
-          by_cases e3 : dist u0 (f (i + 1)) < 2 * hminus
-          · rw [if_pos e3]
-            by_cases e4 : criticalEdgeY (dist (f i) (f (i + 1)))
-            · rw [if_pos e4]
-              by_cases e5 : dist u1 (f (i + 1)) < 2 * hminus
-              · rw [if_pos e5]
-                by_cases e6 : dist u1 (f i) < 2 * hminus
-                · rw [if_pos e6]
-                  exact absurd ⟨e1, e4, e2, e3, e6, e5⟩ hfull
-                · rw [if_neg e6]; ring
-              · rw [if_neg e5]; ring
-            · rw [if_neg e4]; ring
-          · rw [if_neg e3]; ring
-        · rw [if_neg e2]; ring
-      · rw [if_neg e1]; ring
-    rw [hb0]
-    ring
+      simp only [beta_bumpA_yP25, hcey, ↓reduceIte]
+      split_ifs with e2 e3 e4 e5 e6
+      · exact absurd ⟨hcey, e4, e2, e3, e6, e5⟩ hfull
+      all_goals ring
+    rw [hb0, add_zero]
 
 theorem real_model_gamma_qu (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
@@ -768,61 +416,35 @@ theorem real_model_gamma_qu (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → 
         dist u0 (f (i + 1)) < 2 * hminus ∧ dist u1 (f (i + 1)) < 2 * hminus ∧
         dist (f i) (f (i + 1)) < 2 * hminus →
       -0.0057 ≤ gg_mcell V f u0 u1 i := by
-
-  intro i h4 hsmall
-  obtain ⟨⟨hd02, hd12⟩, hd03, hd13, hd23⟩ := hsmall
-  have hgg := GG_MCELL_QUARTER V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
-    ⟨hd02, hd12⟩ hd03 hd13 hd23 hr
+  rintro i h4 ⟨⟨hd02, hd12⟩, hd03, hd13, hd23⟩
+  rw [GG_MCELL_QUARTER V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
+    ⟨hd02, hd12⟩ hd03 hd13 hd23 hr]
   obtain ⟨hlo1, hhi1, hd02lo, -, hd03lo, -, hd23lo, -, hd12lo, -, hd13lo, -, -, -⟩ :=
     MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr h4
   have hbank := proj_bank_BIXPCGW9455898160 hnl (dist u0 u1) (dist u0 (f i))
     (dist u0 (f (i + 1))) (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
-    hlo1 hhi1 hd02lo (le_of_lt hd02) hd03lo (le_of_lt hd03) hd23lo (le_of_lt hd23)
-    hd13lo (le_of_lt hd13) hd12lo (le_of_lt hd12)
-  have hgam : gamma4fgcyP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-      (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun
-      = gamma4fgcy (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-        (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun := rfl
-  rw [hgg, hgam]
-  linarith
+    hlo1 hhi1 hd02lo hd02.le hd03lo hd03.le hd23lo hd23.le hd13lo hd13.le hd12lo hd12.le
+  change -0.0057 ≤ gamma4fgcy _ _ _ _ _ _ lmfun; linarith
 
 theorem ETA_Y_POS_LE_ALT (u0 u1 u2 : V3) :
-    0 ≤ eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) := by
-
-  have hform : eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2)
-      = Real.sqrt (dist u0 u1 * dist u0 u1 * (dist u0 u2 * dist u0 u2)
-          * (dist u1 u2 * dist u1 u2)
-        / upsX (dist u0 u1 * dist u0 u1) (dist u0 u2 * dist u0 u2)
-          (dist u1 u2 * dist u1 u2)) := rfl
-  rw [hform]
-  exact Real.sqrt_nonneg _
+    0 ≤ eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) :=
+  Real.sqrt_nonneg _
 
 theorem ETA_Y_LEMMA (u0 u1 u2 : V3) (r : ℝ) (hnc : ¬ Collinear3 u0 u1 u2)
     (hr : 0 < r) (hrl : r ≤ hl [u0, u1, u2]) :
     r ^ 2 ≤ eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) ^ 2 := by
-  have hset : setOfList [u0, u1, u2] = ({u0, u1, u2} : Set V3) := by
-    ext x; simp [setOfList]
-  have hrl' : r ≤ radV (setOfList [u0, u1, u2]) := hrl
-  rw [hset] at hrl'
+  have hset : setOfList [u0, u1, u2] = {u0, u1, u2} := by ext; simp [setOfList]
   rw [← RADV_ETAY u0 u1 u2 hnc]
-  have hnn : 0 ≤ radV ({u0, u1, u2} : Set V3) := by
-    rw [RADV_ETAY u0 u1 u2 hnc]
-    exact ETA_Y_POS_LE_ALT u0 u1 u2
-  exact (sq_le_sq₀ (le_of_lt hr) hnn).mpr hrl'
+  exact (sq_le_sq₀ hr.le ((RADV_ETAY u0 u1 u2 hnc).symm ▸ ETA_Y_POS_LE_ALT u0 u1 u2)).mpr (hset ▸ hrl)
 
 theorem ETA_Y_LEMMA_ALT (u0 u1 u2 : V3) (r : ℝ) (hnc : ¬ Collinear3 u0 u1 u2)
     (hrl : hl [u0, u1, u2] ≤ r) :
     eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) ^ 2 ≤ r ^ 2 := by
-  have hset : setOfList [u0, u1, u2] = ({u0, u1, u2} : Set V3) := by
-    ext x; simp [setOfList]
-  have hrl' : radV (setOfList [u0, u1, u2]) ≤ r := hrl
-  rw [hset] at hrl'
+  have hset : setOfList [u0, u1, u2] = {u0, u1, u2} := by ext; simp [setOfList]
+  have hnn : 0 ≤ radV ({u0, u1, u2} : Set V3) := (RADV_ETAY u0 u1 u2 hnc).symm ▸ ETA_Y_POS_LE_ALT u0 u1 u2
+  have hrl' : radV ({u0, u1, u2} : Set V3) ≤ r := hset ▸ hrl
   rw [← RADV_ETAY u0 u1 u2 hnc]
-  have hnn : 0 ≤ radV ({u0, u1, u2} : Set V3) := by
-    rw [RADV_ETAY u0 u1 u2 hnc]
-    exact ETA_Y_POS_LE_ALT u0 u1 u2
-  have hr0 : (0 : ℝ) ≤ r := le_trans hnn hrl'
-  exact (sq_le_sq₀ hnn hr0).mpr hrl'
+  exact (sq_le_sq₀ hnn (hnn.trans hrl')).mpr hrl'
 
 theorem real_model_fhbv2 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
@@ -835,111 +457,53 @@ theorem real_model_fhbv2 (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
           dist (f i) (f (i + 1)) < 2 * hminus) ∧
         ¬ (hl [u0, u1, f (i + 1)] < 1.34) →
       0.0057 ≤ gg_mcell V f u0 u1 i := by
-
-  intro i hcase
-  obtain ⟨⟨h4, ⟨hd02, hd12⟩, hd03, hd13, hd23⟩, heta⟩ := hcase
-
-  have hgg := GG_MCELL_QUARTER V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
-    ⟨hd02, hd12⟩ hd03 hd13 hd23 hr
-
+  rintro i ⟨⟨h4, ⟨hd02, hd12⟩, hd03, hd13, hd23⟩, heta⟩
+  rw [GG_MCELL_QUARTER V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
+    ⟨hd02, hd12⟩ hd03 hd13 hd23 hr]
   have hbox := MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr h4
-  have hbank := proj_bank_FHBVYXZv2a hnl
-
-  obtain ⟨hke, hhl4, hcvx, hncop, hwsub, hcc4, hcolA, hcolB, hleafA, hleafB, hnull,
-    hbar4⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
-  have hsetl : setOfList [u0, u1, f (i + 1)] = ({u0, u1, f (i + 1)} : Set V3) := by
-    ext q; simp [setOfList]
-  have hhlE : hl [u0, u1, f (i + 1)]
-      = eta_y (dist u0 u1) (dist u0 (f (i + 1))) (dist u1 (f (i + 1))) := by
-    unfold hl
-    rw [hsetl, RADV_ETAY u0 u1 (f (i + 1)) hcolB]
-  have hETAge : (1.34 : ℝ) ≤ eta_y (dist u0 u1) (dist u0 (f (i + 1)))
-      (dist u1 (f (i + 1))) := by
-    rw [← hhlE]
-    exact le_of_not_gt heta
-
-  have hgamma : (0.0057 : ℝ) < gamma4fgcyP25 (dist u0 u1) (dist u0 (f i))
-      (dist u0 (f (i + 1))) (dist (f i) (f (i + 1))) (dist u1 (f (i + 1)))
-      (dist u1 (f i)) lmfun := by
-    rcases hbank (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-        (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
-        hbox.1 hbox.2.1 hbox.2.2.1 (le_of_lt hd02) hbox.2.2.2.2.1 (le_of_lt hd03)
-        hbox.2.2.2.2.2.2.1 (le_of_lt hd23) hbox.2.2.2.2.2.2.2.2.2.2.1 (le_of_lt hd13)
-        hbox.2.2.2.2.2.2.2.2.1 (le_of_lt hd12) with hdisj | hdisj | hdisj
-    · exact hdisj
-    · exact absurd hdisj (by
-
-        have h2 : yOfX rad2X (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-            (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
-            = rad2YP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-              (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) := rfl
-        rw [h2] at hdisj
-        exact absurd hdisj (not_lt.mpr (le_of_lt hbox.2.2.2.2.2.2.2.2.2.2.2.2.1)))
-    · exact absurd hdisj (not_lt.mpr
-        ((sq_le_sq₀ (by norm_num : (0 : ℝ) ≤ 1.34)
-            (ETA_Y_POS_LE_ALT _ _ _)).mpr hETAge))
-
-  have hgam : gamma4fgcyP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-      (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun
-      = gamma4fgcy (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-        (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) lmfun := rfl
-  rw [hgg, hgam]
-  linarith
+  obtain ⟨-, -, -, -, -, -, -, hcolB, -, -, -, -⟩ :=
+    CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
+  have hETAge : (1.34 : ℝ) ≤ eta_y (dist u0 u1) (dist u0 (f (i + 1))) (dist u1 (f (i + 1))) := by
+    rw [← RADV_ETAY u0 u1 (f (i + 1)) hcolB, ← show setOfList [u0, u1, f (i + 1)] = {u0, u1, f (i + 1)} by
+      ext; simp [setOfList]]
+    exact not_lt.mp heta
+  rcases proj_bank_FHBVYXZv2a hnl (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
+      (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
+      hbox.1 hbox.2.1 hbox.2.2.1 hd02.le hbox.2.2.2.2.1 hd03.le hbox.2.2.2.2.2.2.1 hd23.le
+      hbox.2.2.2.2.2.2.2.2.2.2.1 hd13.le hbox.2.2.2.2.2.2.2.2.1 hd12.le with hdisj | hdisj | hdisj
+  · change 0.0057 ≤ gamma4fgcy _ _ _ _ _ _ lmfun; linarith
+  · exact absurd hdisj (not_lt.mpr hbox.2.2.2.2.2.2.2.2.2.2.2.2.1.le)
+  · exact absurd hdisj (not_lt.mpr ((sq_le_sq₀ (by norm_num) (ETA_Y_POS_LE_ALT _ _ _)).mpr hETAge))
 
 theorem p25w4_deltaX_sym23 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x1 x2 x3 x4 x5 x6 = deltaX x1 x3 x2 x4 x6 x5 := by
-  unfold deltaX; ring
+    deltaX x1 x2 x3 x4 x5 x6 = deltaX x1 x3 x2 x4 x6 x5 := by unfold deltaX; ring
 
-private theorem p25w4_deltaX4_sym23 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX4 x1 x2 x3 x4 x5 x6 = deltaX4 x1 x3 x2 x4 x6 x5 := by
-  unfold deltaX4; ring
-
-theorem p25w4_dihY_sym23 (a b c d e g : ℝ) :
-    dihY a b c d e g = dihY a c b d g e := by
-  show dihXf (a * a) (b * b) (c * c) (d * d) (e * e) (g * g)
-    = dihXf (a * a) (c * c) (b * b) (d * d) (g * g) (e * e)
+theorem p25w4_dihY_sym23 (a b c d e g : ℝ) : dihY a b c d e g = dihY a c b d g e := by
+  change dihXf _ _ _ _ _ _ = dihXf _ _ _ _ _ _
   unfold dihXf
-  rw [p25w4_deltaX_sym23 (a * a) (b * b) (c * c) (d * d) (e * e) (g * g),
-    p25w4_deltaX4_sym23 (a * a) (b * b) (c * c) (d * d) (e * e) (g * g)]
+  rw [p25w4_deltaX_sym23, show deltaX4 (a * a) (b * b) (c * c) (d * d) (e * e) (g * g) =
+    deltaX4 (a * a) (c * c) (b * b) (d * d) (g * g) (e * e) by unfold deltaX4; ring]
 
 theorem p25w4_deltaX_sym26 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x1 x2 x3 x4 x5 x6 = deltaX x1 x6 x5 x4 x3 x2 := by
-  unfold deltaX; ring
+    deltaX x1 x2 x3 x4 x5 x6 = deltaX x1 x6 x5 x4 x3 x2 := by unfold deltaX; ring
 
-private theorem p25w4_deltaX4_sym26 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX4 x1 x2 x3 x4 x5 x6 = deltaX4 x1 x6 x5 x4 x3 x2 := by
-  unfold deltaX4; ring
-
-theorem p25w4_dihY_sym26 (a b c d e g : ℝ) :
-    dihY a b c d e g = dihY a g e d c b := by
-  show dihXf (a * a) (b * b) (c * c) (d * d) (e * e) (g * g)
-    = dihXf (a * a) (g * g) (e * e) (d * d) (c * c) (b * b)
+theorem p25w4_dihY_sym26 (a b c d e g : ℝ) : dihY a b c d e g = dihY a g e d c b := by
+  change dihXf _ _ _ _ _ _ = dihXf _ _ _ _ _ _
   unfold dihXf
-  rw [p25w4_deltaX_sym26 (a * a) (b * b) (c * c) (d * d) (e * e) (g * g),
-    p25w4_deltaX4_sym26 (a * a) (b * b) (c * c) (d * d) (e * e) (g * g)]
-
-private theorem p25w4_rhoX_sym23 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    rhoX x1 x2 x3 x4 x5 x6 = rhoX x1 x3 x2 x4 x6 x5 := by
-  unfold rhoX; ring
+  rw [p25w4_deltaX_sym26, show deltaX4 (a * a) (b * b) (c * c) (d * d) (e * e) (g * g) =
+    deltaX4 (a * a) (g * g) (e * e) (d * d) (c * c) (b * b) by unfold deltaX4; ring]
 
 theorem p25w4_rad2YP25_sym23 (y1 y2 y3 y4 y5 y6 : ℝ) :
     rad2YP25 y1 y2 y3 y4 y5 y6 = rad2YP25 y1 y3 y2 y4 y6 y5 := by
   unfold rad2YP25 rad2XP25 rad2X
-  rw [p25w4_rhoX_sym23 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6),
-    p25w4_deltaX_sym23 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)]
-
-private theorem p25w4_volY_sym23 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    volY y1 y2 y3 y4 y5 y6 = volY y1 y3 y2 y4 y6 y5 := by
-  unfold volY volXf
-  rw [p25w4_deltaX_sym23 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)]
+  rw [show rhoX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) =
+    rhoX (y1 * y1) (y3 * y3) (y2 * y2) (y4 * y4) (y6 * y6) (y5 * y5) by unfold rhoX; ring,
+    p25w4_deltaX_sym23]
 
 theorem p25w4_gamma4fgcy_sym23 (y1 y2 y3 y4 y5 y6 : ℝ) (f : ℝ → ℝ) :
     gamma4fgcyP25 y1 y2 y3 y4 y5 y6 f = gamma4fgcyP25 y1 y3 y2 y4 y6 y5 f := by
-  unfold gamma4fgcyP25 vol4fP25
-  rw [p25w4_volY_sym23 y1 y2 y3 y4 y5 y6]
-  unfold solY
-  simp only [p25w4_dihY_sym23, p25w4_dihY_sym26]
-  ring
+  unfold gamma4fgcyP25 vol4fP25 volY volXf solY
+  rw [p25w4_deltaX_sym23]; simp only [p25w4_dihY_sym23, p25w4_dihY_sym26]; ring
 
 theorem real_model_fhbv2_sym (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
@@ -952,54 +516,25 @@ theorem real_model_fhbv2_sym (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ →
           dist (f i) (f (i + 1)) < 2 * hminus) ∧
         ¬ (hl [u0, u1, f i] < 1.34) →
       0.0057 ≤ gg_mcell V f u0 u1 i := by
-
-  intro i hcase
-  obtain ⟨⟨h4, ⟨hd02, hd12⟩, hd03, hd13, hd23⟩, heta⟩ := hcase
-  have hgg := GG_MCELL_QUARTER V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
-    ⟨hd02, hd12⟩ hd03 hd13 hd23 hr
-  have hbank := proj_bank_FHBVYXZv2a hnl
-  obtain ⟨hke, hhl4, hcvx, hncop, hwsub, hcc4, hcolA, hcolB, hleafA, hleafB, hnull,
-    hbar4⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
-  have hsetl : setOfList [u0, u1, f i] = ({u0, u1, f i} : Set V3) := by
-    ext q; simp [setOfList]
-  have hhlE : hl [u0, u1, f i]
-      = eta_y (dist u0 u1) (dist u0 (f i)) (dist u1 (f i)) := by
-    unfold hl
-    rw [hsetl, RADV_ETAY u0 u1 (f i) hcolA]
-  have hETAge : (1.34 : ℝ) ≤ eta_y (dist u0 u1) (dist u0 (f i))
-      (dist u1 (f i)) := by
-    rw [← hhlE]
-    exact le_of_not_gt heta
+  rintro i ⟨⟨h4, ⟨hd02, hd12⟩, hd03, hd13, hd23⟩, heta⟩
+  rw [GG_MCELL_QUARTER V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey h4
+    ⟨hd02, hd12⟩ hd03 hd13 hd23 hr]
+  obtain ⟨-, -, -, -, -, -, hcolA, -, -, -, -, -⟩ := CC_4_PROPS V u0 u1 w0 n f i hp hs hr hnc hn h4
+  have hETAge : (1.34 : ℝ) ≤ eta_y (dist u0 u1) (dist u0 (f i)) (dist u1 (f i)) := by
+    rw [← RADV_ETAY u0 u1 (f i) hcolA, ← show setOfList [u0, u1, f i] = {u0, u1, f i} by
+      ext; simp [setOfList]]
+    exact not_lt.mp heta
   obtain ⟨hlo1, hhi1, hd02lo, -, hd03lo, -, hd23lo, -, hd12lo, -, hd13lo, -, hrad2lt, -⟩ :=
     MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr h4
-  have hgamma : (0.0057 : ℝ) < gamma4fgcyP25 (dist u0 u1) (dist u0 (f i))
-      (dist u0 (f (i + 1))) (dist (f i) (f (i + 1))) (dist u1 (f (i + 1)))
-      (dist u1 (f i)) lmfun := by
-    rcases hbank (dist u0 u1) (dist u0 (f (i + 1))) (dist u0 (f i))
-        (dist (f i) (f (i + 1))) (dist u1 (f i)) (dist u1 (f (i + 1)))
-        hlo1 hhi1 hd03lo (le_of_lt hd03) hd02lo (le_of_lt hd02)
-        hd23lo (le_of_lt hd23) hd12lo (le_of_lt hd12) hd13lo (le_of_lt hd13)
-      with hdisj | hdisj | hdisj
-    · have h1 : gamma4fgcy (dist u0 u1) (dist u0 (f (i + 1))) (dist u0 (f i))
-          (dist (f i) (f (i + 1))) (dist u1 (f i)) (dist u1 (f (i + 1))) lmfun
-          = gamma4fgcyP25 (dist u0 u1) (dist u0 (f (i + 1))) (dist u0 (f i))
-            (dist (f i) (f (i + 1))) (dist u1 (f i)) (dist u1 (f (i + 1))) lmfun := rfl
-      rw [h1, p25w4_gamma4fgcy_sym23] at hdisj
-      exact hdisj
-    · have hr2 : yOfX rad2X (dist u0 u1) (dist u0 (f (i + 1))) (dist u0 (f i))
-          (dist (f i) (f (i + 1))) (dist u1 (f i)) (dist u1 (f (i + 1)))
-          = rad2YP25 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-            (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) := by
-        rw [p25w4_rad2YP25_sym23 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-          (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))]
-        rfl
-      rw [hr2] at hdisj
-      exact absurd hdisj (not_lt.mpr (le_of_lt hrad2lt))
-    · exact absurd hdisj (not_lt.mpr
-        ((sq_le_sq₀ (by norm_num : (0 : ℝ) ≤ 1.34)
-            (ETA_Y_POS_LE_ALT _ _ _)).mpr hETAge))
-  rw [hgg]
-  linarith
+  rcases proj_bank_FHBVYXZv2a hnl (dist u0 u1) (dist u0 (f (i + 1))) (dist u0 (f i))
+      (dist (f i) (f (i + 1))) (dist u1 (f i)) (dist u1 (f (i + 1)))
+      hlo1 hhi1 hd03lo hd03.le hd02lo hd02.le hd23lo hd23.le hd12lo hd12.le hd13lo hd13.le with
+      hdisj | hdisj | hdisj
+  · change (0.0057 : ℝ) < gamma4fgcyP25 _ _ _ _ _ _ lmfun at hdisj
+    rw [p25w4_gamma4fgcy_sym23] at hdisj; linarith
+  · change rad2YP25 _ _ _ _ _ _ > 2 at hdisj
+    rw [p25w4_rad2YP25_sym23] at hdisj; linarith
+  · exact absurd hdisj (not_lt.mpr ((sq_le_sq₀ (by norm_num) (ETA_Y_POS_LE_ALT _ _ _)).mpr hETAge))
 
 theorem CC_3_PROPS (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : ℕ)
     (hnl : pack_nonlinear_non_ox3q1h) (hp : Packing V) (hs : saturated V)
@@ -1042,75 +577,34 @@ theorem CC_3_PROPS (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3) (i : 
         (azim u0 u1 (f i) (f (i + 1)) < Real.pi ∧
             dist (f i) (f (i + 1)) ≤ 2 * Real.sqrt 2 →
           y4 = dist (f i) (f (i + 1)))) := by
-
   simp only [cc_4] at hno4
-  have hd := NO_4CELL_IMP_K3 V (wedgeGe u0 u1 (f i) (f (i + 1))) [u0, u1] w0 n f i
-    hp hs hr hnc rfl hn hno4
-  obtain ⟨hk3b, hk3a, hsubA, hsubB, hne⟩ := hd
-  simp [elV] at hk3b hk3a hsubA hsubB hne
-
-  have hleafA : leaf V [u0, u1, f i] := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
-  have hleafB : leaf V [u0, u1, f (i + 1)] := LEAF_RANK_LEAF V u0 u1 w0 n f (i + 1) hr
-  have hleafB2 : leaf V [u1, u0, f (i + 1)] := (ZASUVOR hp hs hleafB).1
-
-  have hbarA : barV V 3 (ccUh V [u0, u1, f i]) :=
-    (Classical.choose_spec (cc_uh_exists V [u0, u1, f i])) hp hs hleafA |>.1
-  have hbarB : barV V 3 (ccUh V [u1, u0, f (i + 1)]) :=
-    (Classical.choose_spec (cc_uh_exists V [u1, u0, f (i + 1)])) hp hs hleafB2 |>.1
-
-  have hccA3 : ccCell V [u0, u1, f i] = mcell 3 V (ccUh V [u0, u1, f i]) := by
-    show mcell (ccKe V [u0, u1, f i]) V (ccUh V [u0, u1, f i]) = _
-    rw [hk3a]
-  have hccB3 : ccCell V [u1, u0, f (i + 1)] = mcell 3 V (ccUh V [u1, u0, f (i + 1)]) := by
-    show mcell (ccKe V [u1, u0, f (i + 1)]) V (ccUh V [u1, u0, f (i + 1)]) = _
-    rw [hk3b]
-  have hnnA : ¬ nullSet (ccCell V [u0, u1, f i]) :=
-    CC_CELL_NOT_NULLSET (V := V) (ul := [u0, u1, f i]) hp hs hleafA
-  have hnnB : ¬ nullSet (ccCell V [u1, u0, f (i + 1)]) :=
-    CC_CELL_NOT_NULLSET (V := V) (ul := [u1, u0, f (i + 1)]) hp hs hleafB2
-  have hbbA : betaBumpV1 V {u0, u1} (ccCell V [u0, u1, f i]) = 0 := by
-    have heq : betaBumpV1 V {u0, u1} (ccCell V [u0, u1, f i]) =
-        betaBump V {u0, u1} (mcell 3 V (ccUh V [u0, u1, f i])) := by rw [hccA3]; rfl
-    rw [heq]
-    refine BumpP4.MCELL_BUMP_0 V (ccUh V [u0, u1, f i]) {u0, u1} 3 (by omega) hp hs
-      hbarA ?_
-    rw [← hccA3]
-    exact hnnA
-  have hbbB : betaBumpV1 V {u0, u1} (ccCell V [u1, u0, f (i + 1)]) = 0 := by
-    have heq : betaBumpV1 V {u0, u1} (ccCell V [u1, u0, f (i + 1)]) =
-        betaBump V {u0, u1} (mcell 3 V (ccUh V [u1, u0, f (i + 1)])) := by
-      rw [hccB3]; rfl
-    rw [heq]
-    refine BumpP4.MCELL_BUMP_0 V (ccUh V [u1, u0, f (i + 1)]) {u0, u1} 3 (by omega) hp hs
-      hbarB ?_
-    rw [← hccB3]
-    exact hnnB
-
-  obtain ⟨-, hd12i, hd02i, hd01i, hi12, hi02, hi01, hetai⟩ :=
-    LEAF_DOMAIN V [u0, u1, f i] hs hp hleafA
-  obtain ⟨-, hd12s, hd02s, -, hi12s, hi02s, -, hetas⟩ :=
-    LEAF_DOMAIN V [u0, u1, f (i + 1)] hs hp hleafB
-  have eV0 : ∀ (p q r : V3), elV [p, q, r] 0 = p := fun _ _ _ => rfl
-  have eV1 : ∀ (p q r : V3), elV [p, q, r] 1 = q := fun _ _ _ => rfl
-  have eV2 : ∀ (p q r : V3), elV [p, q, r] 2 = r := fun _ _ _ => rfl
-  simp only [eV0, eV1, eV2] at hd12i hd02i hd01i hi12 hi02 hetai
-  simp only [eV0, eV1, eV2] at hd12s hd02s hi12s hi02s hetas
-  have hcolA : ¬ Collinear3 u0 u1 (f i) := by
-    simpa using GBEWYFX (V := V) (ul := [u0, u1, f i]) hp hs hleafA
-  have hcolB : ¬ Collinear3 u0 u1 (f (i + 1)) := by
-    simpa using GBEWYFX (V := V) (ul := [u0, u1, f (i + 1)]) hp hs hleafB
-
-  refine ⟨hk3a, hbarA, hbarB, hbbA, hbbB, hk3b, hsubA, hsubB, hne, hcolA, hcolB,
+  obtain ⟨hk3b, hk3a, hsubA, hsubB, hne⟩ :=
+    NO_4CELL_IMP_K3 V (wedgeGe u0 u1 (f i) (f (i + 1))) [u0, u1] w0 n f i hp hs hr hnc rfl hn hno4
+  simp only [elV, List.getD_cons_zero, List.getD_cons_succ] at hk3b hk3a hsubA hsubB hne
+  have hleafA := LEAF_RANK_LEAF V u0 u1 w0 n f i hr
+  have hleafB := LEAF_RANK_LEAF V u0 u1 w0 n f (i + 1) hr
+  have hleafB2 := (ZASUVOR hp hs hleafB).1
+  have hbarA := (Classical.choose_spec (cc_uh_exists V [u0, u1, f i]) hp hs hleafA).1
+  have hbarB := (Classical.choose_spec (cc_uh_exists V [u1, u0, f (i + 1)]) hp hs hleafB2).1
+  have hnnA := CC_CELL_NOT_NULLSET (V := V) (ul := [u0, u1, f i]) hp hs hleafA
+  have hnnB := CC_CELL_NOT_NULLSET (V := V) (ul := [u1, u0, f (i + 1)]) hp hs hleafB2
+  have hbb : ∀ {wl : List V3}, ccKe V wl = 3 → barV V 3 (ccUh V wl) → ¬ nullSet (ccCell V wl) →
+      betaBumpV1 V {u0, u1} (ccCell V wl) = 0 := fun {wl} hk3 hbar hnn => by
+    have h3 : ccCell V wl = mcell 3 V (ccUh V wl) := by
+      show mcell (ccKe V wl) V (ccUh V wl) = _; rw [hk3]
+    rw [h3]; exact BumpP4.MCELL_BUMP_0 V (ccUh V wl) {u0, u1} 3 (by omega) hp hs hbar (h3 ▸ hnn)
+  obtain ⟨-, hd12i, hd02i, hd01i, hi12, hi02, hi01, hetai⟩ := LEAF_DOMAIN V [u0, u1, f i] hs hp hleafA
+  obtain ⟨-, hd12s, hd02s, -, hi12s, hi02s, -, hetas⟩ := LEAF_DOMAIN V [u0, u1, f (i + 1)] hs hp hleafB
+  obtain ⟨y4, hy4a, hy4b, hy4c, hy4d, hy4e, hy4f⟩ :=
+    WEDGE3_Y4 V f w0 n i u0 u1 (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
+      (dist u1 (f (i + 1))) (dist u1 (f i)) hnl hn hp hs hnc hr hcey hno4 rfl rfl rfl rfl rfl
+  exact ⟨hk3a, hbarA, hbarB, hbb hk3a hbarA hnnA, hbb hk3b hbarB hnnB, hk3b, hsubA, hsubB, hne,
+    by simpa using GBEWYFX hp hs hleafA, by simpa using GBEWYFX hp hs hleafB,
     hleafA.2, hleafB.2, hleafB2.2, hleafA, hleafB, hleafB2,
     hd01i, hd02i, hd02s, hd12i, hd12s, hi01.le, hi02.le, hi02s.le, hi12.le, hi12s.le,
-    hetai, hetas,
-    hnnA, hnnB,
-    LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr, ?_⟩
-  obtain ⟨y4, hy4a, hy4b, hy4c, hy4d, hy4e, hy4f⟩ :=
-    WEDGE3_Y4 V f w0 n i u0 u1 (dist u0 u1) (dist u0 (f i))
-      (dist u0 (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i)) hnl hn hp hs hnc hr
-      hcey hno4 rfl rfl rfl rfl rfl
-  exact ⟨y4, hy4a, hy4b, hy4c, hy4d, hy4e, fun h => hy4f h.1 h.2⟩
+    hetai, hetas, hnnA, hnnB,
+    LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr,
+    ⟨y4, hy4a, hy4b, hy4c, hy4d, hy4e, fun h => hy4f h.1 h.2⟩⟩
 
 theorem real_model_gckb (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
@@ -1120,113 +614,57 @@ theorem real_model_gckb (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     ∀ i, 0.606 ≤ azim_mcell V f u0 u1 i := by
   intro i
   have hbank := proj_bank_GCKBQEA hnl
-  have hq8 : Real.sqrt 8 = 2 * Real.sqrt 2 := mi_sqrt8_eq
+  have hle8 : ∀ q : ℝ, q ≤ 2 * Real.sqrt 2 → q ≤ Real.sqrt 8 := fun _ hq => mi_sqrt8_eq.symm ▸ hq
   by_cases h4 : cc_4 V u0 u1 f i
   · obtain ⟨hlo1, hhi1, hd02lo, hd02hi, hd03lo, hd03hi, hd23lo, hd23hi, hd12lo, hd12hi,
       hd13lo, hd13hi, -, -⟩ :=
       MCELL4_DOMAIN V u0 u1 w0 n f i hnl hn hp hs hsize h0 h1 hper hnc hcey hr h4
-    have haz := c_4_azim_mcell_dih_y V u0 u1 w0 n f i hn hp hs hsize h0 h1 hper hnc
-      hcey hr h4
-    rw [haz]
-    have hb := hbank (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1)))
-      (dist (f i) (f (i + 1))) (dist u1 (f (i + 1))) (dist u1 (f i))
-      hlo1 hhi1 hd02lo (le_trans (le_of_lt hd02hi) (le_of_eq hq8.symm))
-      hd03lo (le_trans (le_of_lt hd03hi) (le_of_eq hq8.symm))
-      hd23lo (le_trans (le_of_lt hd23hi) (le_of_eq hq8.symm))
-      hd13lo (le_trans (le_of_lt hd13hi) (le_of_eq hq8.symm))
-      hd12lo (le_trans (le_of_lt hd12hi) (le_of_eq hq8.symm))
-    linarith
+    rw [c_4_azim_mcell_dih_y V u0 u1 w0 n f i hn hp hs hsize h0 h1 hper hnc hcey hr h4]
+    linarith [hbank _ _ _ _ _ _ hlo1 hhi1 hd02lo (hle8 _ hd02hi.le) hd03lo (hle8 _ hd03hi.le)
+      hd23lo (hle8 _ hd23hi.le) hd13lo (hle8 _ hd13hi.le) hd12lo (hle8 _ hd12hi.le)]
   · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
       hd02lo, hd03lo, hd12lo, hd13lo, -, hd02hi, hd03hi, hd12hi, hd13hi,
       -, -, -, -, haz, y4, hy4lo, hy4hi, -, hdih, -, -⟩ :=
       CC_3_PROPS V u0 u1 w0 n f i hnl hp hs hr hnc hcey hsize hn h4
     rw [haz]
-    have hb := hbank (dist u0 u1) (dist u0 (f i)) (dist u0 (f (i + 1))) y4
-      (dist u1 (f (i + 1))) (dist u1 (f i))
-      hcey.1 hcey.2 hd02lo (le_trans hd02hi (le_of_eq hq8.symm)) hd03lo
-      (le_trans hd03hi (le_of_eq hq8.symm)) hy4lo (le_trans hy4hi (le_of_eq hq8.symm))
-      hd13lo (le_trans hd13hi (le_of_eq hq8.symm)) hd12lo (le_trans hd12hi (le_of_eq hq8.symm))
-    linarith
+    linarith [hbank _ _ _ _ _ _ hcey.1 hcey.2 hd02lo (hle8 _ hd02hi) hd03lo (hle8 _ hd03hi)
+      hy4lo (hle8 _ hy4hi) hd13lo (hle8 _ hd13hi) hd12lo (hle8 _ hd12hi)]
 
 private theorem p25w6_order_azim_sum2pi0 (x y z : V3) (n : ℕ) (g : ℕ → V3)
     (h1 : ¬ Collinear3 x y z) (h2 : ∀ i, i < n → ¬ Collinear3 x y (g i))
     (h3 : g n = g 0) (hn : 1 < n)
     (h4 : ∀ j k, j < n → k < n → j < k → azim x y z (g j) < azim x y z (g k)) :
     ∑ i ∈ Finset.Icc 0 (n - 1), azim x y (g i) (g (i + 1)) = 2 * Real.pi := by
-  have hcol : ∀ i, i < n → ¬ Collinear3 x y (g i) := h2
-  have key : ∀ p q, p < q → q < n →
-      azim x y (g p) (g q) = azim x y z (g q) - azim x y z (g p) := by
-    intro p q hpq hqn
-    have hchain : azim x y z (g p) < azim x y z (g q) := h4 p q (by omega) hqn hpq
-    have h := AZIM_BASE_SHIFT_LE x y z (g p) (g p) (g q)
-      h1 (hcol p (by omega)) (hcol p (by omega)) (hcol q (by omega)) (le_refl _) hchain.le
-    rw [azim_self] at h
-    linarith
-  have comp : ∀ p q, p < q → q < n →
-      azim x y (g q) (g p)
-        = 2 * Real.pi - (azim x y z (g q) - azim x y z (g p)) := by
-    intro p q hpq hqn
-    have hchain : azim x y z (g p) < azim x y z (g q) := h4 p q (by omega) hqn hpq
-    have hpos : (0:ℝ) < azim x y (g p) (g q) := by
-      rw [key p q hpq hqn]; linarith
-    have hc := azim_compl (hcol p (by omega)) (hcol q (by omega))
-    rw [key p q hpq hqn,
-      if_neg (by rw [← key p q hpq hqn]; exact ne_of_gt hpos)] at hc
-    exact hc
-  have hIcc : Finset.Icc 0 (n - 1) = Finset.range n := by
-    ext i
-    simp only [Finset.mem_Icc, Finset.mem_range]
-    omega
-  rw [hIcc]
-
-  have tel : ∀ m, 1 ≤ m → m ≤ n - 1 →
-      ∑ i ∈ Finset.range m, azim x y (g i) (g (i + 1))
-        = azim x y z (g m) - azim x y z (g 0) := by
-    intro m hm1 hm2
-    induction m with
-    | zero => omega
+  have key : ∀ p q, p < q → q < n → azim x y (g p) (g q) = azim x y z (g q) - azim x y z (g p) :=
+    fun p q hpq hqn => by
+      have h := AZIM_BASE_SHIFT_LE x y z (g p) (g p) (g q) h1 (h2 p (by omega)) (h2 p (by omega))
+        (h2 q hqn) le_rfl (h4 p q (by omega) hqn hpq).le
+      rw [azim_self] at h; linarith
+  have hIcc : Finset.Icc 0 (n - 1) = Finset.range n := by ext; simp; omega
+  have tel : ∀ m, m ≤ n - 1 → ∑ i ∈ Finset.range m, azim x y (g i) (g (i + 1)) =
+      azim x y z (g m) - azim x y z (g 0) := by
+    intro m hm; induction m with
+    | zero => simp
     | succ k ih =>
-      rw [Finset.sum_range_succ]
-      rcases Nat.eq_zero_or_pos k with hk0 | hk1
-      · subst hk0
-        simp only [Finset.sum_range_zero, Finset.sum_empty, zero_add]
-        have hstep := key 0 1 (by omega) (by omega)
-        linarith
-      · have hkm : k ≤ n - 1 := by omega
-        have hstep := key k (k + 1) (by omega) (by omega)
-        linarith [ih hk1 hkm]
-  have hsplit : ∑ i ∈ Finset.range n, azim x y (g i) (g (i + 1))
-      = (∑ i ∈ Finset.range (n - 1), azim x y (g i) (g (i + 1)))
-        + azim x y (g (n - 1)) (g n) := by
-    have hs := Finset.sum_range_succ (fun i => azim x y (g i) (g (i + 1))) (n - 1)
-    rw [show n - 1 + 1 = n from by omega] at hs
-    exact hs
-  rw [hsplit]
-  have hwrap : azim x y (g (n - 1)) (g n) = 2 * Real.pi
-      - (azim x y z (g (n - 1)) - azim x y z (g 0)) := by
-    rw [h3]
-    exact comp 0 (n - 1) (by omega) (by omega)
-  linarith [tel (n - 1) (by omega) (Nat.le_refl _)]
+      rw [Finset.sum_range_succ, ih (by omega), key k (k + 1) (by omega) (by omega)]; ring
+  rw [hIcc, show n = n - 1 + 1 by omega, Finset.sum_range_succ, tel (n - 1) le_rfl,
+    show n - 1 + 1 = n by omega, h3]
+  have hpos : 0 < azim x y (g 0) (g (n - 1)) := by
+    rw [key 0 (n - 1) (by omega) (by omega)]; linarith [h4 0 (n - 1) (by omega) (by omega) (by omega)]
+  have hc := azim_compl (h2 0 (by omega)) (h2 (n - 1) (by omega))
+  simp only [hpos.ne', ↓reduceIte] at hc
+  rw [key 0 (n - 1) (by omega) (by omega)] at hc; linarith
 
 theorem real_model_sum_azim (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
-    (hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
-    (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
-    (hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f) :
+    (_hnl : pack_nonlinear_non_ox3q1h) (hn : 1 < n) (hp : Packing V) (hs : saturated V)
+    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
+    (_hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
+    (_hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f) :
     ∑ i ∈ Finset.Icc 0 (n - 1), azim_mcell V f u0 u1 i = 2 * Real.pi := by
-  have hfmem : ∀ j, f j ∈ s_leaf V [u0, u1] := by
-    intro j
-    have h1' : f j ∈ f '' (Set.univ : Set ℕ) := ⟨j, Set.mem_univ _, rfl⟩
-    rw [hr.1] at h1'
-    exact h1'
-  have hcol : ∀ i, i < n → ¬ Collinear3 u0 u1 (f i) := by
-    intro i _
-    exact GBEWYFX (V := V) (ul := [u0, u1, f i]) hp hs (hfmem i).1
-  have hper0 : f n = f 0 := by simpa using hr.2.1 0
-  have hgrut := p25w6_order_azim_sum2pi0 u0 u1 w0 n f hnc hcol hper0 hn hr.2.2
-  rw [← hgrut]
-  exact Finset.sum_congr rfl fun i _ =>
-    LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr
+  have hcol : ∀ i, i < n → ¬ Collinear3 u0 u1 (f i) :=
+    fun i _ => LEAF_RANK_COLLINEAR V [u0, u1] w0 n f i hp hs hr
+  rw [← p25w6_order_azim_sum2pi0 u0 u1 w0 n f hnc hcol (by simpa using hr.2.1 0) hn hr.2.2]
+  exact Finset.sum_congr rfl fun i _ => LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr
 
 theorem pkLeafRankCriticalEdge (V : Set V3) (hp : Packing V) (hs : saturated V)
     (hcc : ¬ cellClusterInequality V) (hnl : pack_nonlinear_non_ox3q1h) :
@@ -1236,116 +674,54 @@ theorem pkLeafRankCriticalEdge (V : Set V3) (hp : Packing V) (hs : saturated V)
       u0 ∈ V ∧ u1 ∈ V ∧ periodic f n ∧
       (∀ j, leaf V [u0, u1, f j]) ∧ criticalEdgeY (dist u0 u1) ∧
       ∑ i ∈ Finset.Icc 0 (n - 1), gg_mcell V f u0 u1 i < 0 := by
-  classical
-
-  have hnot : ¬ ∀ u0 u1 : V3, u0 ≠ u1 → hminus ≤ hl [u0, u1] →
-      hl [u0, u1] ≤ hplus →
+  have hnot : ¬ ∀ u0 u1 : V3, u0 ≠ u1 → hminus ≤ hl [u0, u1] → hl [u0, u1] ≤ hplus →
       0 ≤ setSum {X | {u0, u1} ∈ edgeX V X ∧ X ∈ mcellSet V} fun X =>
         gammaX V X lmfun * criticalWeight V X + betaBumpV1 V {u0, u1} X :=
     fun h => hcc (CELL_CLUSTER_ESTIMATE_REDUCE V hp hs h)
   push Not at hnot
   obtain ⟨u0, u1, hu0ne, hlo, hhi, hneg⟩ := hnot
-  set n : ℕ := (s_leaf V [u0, u1]).ncard with hn_def
-  have hfin : (s_leaf V [u0, u1]).Finite := S_LEAF_FINITE V [u0, u1] hp hs
-  have hsize : HasSizeP25 (s_leaf V [u0, u1]) n := ⟨hfin, hn_def.symm⟩
-
+  set n : ℕ := (s_leaf V [u0, u1]).ncard
+  have hsize : HasSizeP25 (s_leaf V [u0, u1]) n := ⟨S_LEAF_FINITE V [u0, u1] hp hs, rfl⟩
   have hn1 : 1 < n := by
-    by_contra hle
-    push Not at hle
-    have hle' : Set.ncard (s_leaf V [u0, u1]) ≤ 1 := hn_def ▸ hle
-    have hnn := CELL_CLUSTER_N_LE_1 V u0 u1 hnl hp hs hlo hhi hle'
-    exact absurd hnn (not_le.mpr hneg)
-  have hn0 : 0 < n := by omega
-
+    by_contra hle; push Not at hle
+    exact not_le.mpr hneg (CELL_CLUSTER_N_LE_1 V u0 u1 hnl hp hs hlo hhi hle)
   have hw0 : ∃ w0 : V3, ¬ Collinear3 u0 u1 w0 := by
-    have hdiff : u1 - u0 ≠ 0 := sub_ne_zero.mpr hu0ne.symm
-    obtain ⟨i, hi⟩ : ∃ i : Fin 3, (((u1 - u0 : V3)) : Fin 3 → ℝ) i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hdiff (by ext j; exact h j)
-    obtain ⟨j, hj⟩ : ∃ j : Fin 3, j ≠ i := by
-      fin_cases i
-      · exact ⟨1, by decide⟩
-      · exact ⟨0, by decide⟩
-      · exact ⟨0, by decide⟩
-    refine ⟨u0 + (WithLp.toLp 2 ((Pi.single j (1 : ℝ) : Fin 3 → ℝ)) : V3), ?_⟩
-    intro hc
-    obtain ⟨c, hc⟩ :=
-      (collinear3_iff_smul (v := u0) (w := u1)
-        (w1 := (u0 + (WithLp.toLp 2 ((Pi.single j (1 : ℝ) : Fin 3 → ℝ)) : V3)))
-        hu0ne.symm).mp hc
-    have hc' : (WithLp.toLp 2 ((Pi.single j (1 : ℝ) : Fin 3 → ℝ)) : V3) =
-        c • (u1 - u0) := by
-      rw [add_sub_cancel_left] at hc
-      exact hc
-    have hleft : (((WithLp.toLp 2 ((Pi.single j (1 : ℝ) : Fin 3 → ℝ)) : V3)) :
-        Fin 3 → ℝ) i = 0 := by
-      show (Pi.single j (1 : ℝ) : Fin 3 → ℝ) i = 0
-      exact Pi.single_eq_of_ne (Ne.symm hj) 1
-    have hcoord : (((c • (u1 - u0) : V3)) : Fin 3 → ℝ) i =
-        c * (((u1 - u0 : V3)) : Fin 3 → ℝ) i := rfl
-    have hzero : c * (((u1 - u0 : V3)) : Fin 3 → ℝ) i = 0 := by
-      have hcf := congrFun (congrArg (fun x : V3 => ((x : V3) : Fin 3 → ℝ)) hc') i
-      rw [hleft, hcoord] at hcf
-      exact hcf.symm
-    have hc0 : c = 0 := by
-      rcases mul_eq_zero.mp hzero with h | h
-      · exact h
-      · exact absurd h hi
-    have hz : (((WithLp.toLp 2 ((Pi.single j (1 : ℝ) : Fin 3 → ℝ)) : V3)) :
-        Fin 3 → ℝ) j = 0 := by
-      have hcf := congrArg (fun x : V3 => ((x : V3) : Fin 3 → ℝ)) hc'
-      rw [hcf, hc0, zero_smul]
-      rfl
-    have h1 : (((WithLp.toLp 2 ((Pi.single j (1 : ℝ) : Fin 3 → ℝ)) : V3)) :
-        Fin 3 → ℝ) j = 1 := by
-      show (Pi.single j (1 : ℝ) : Fin 3 → ℝ) j = 1
-      exact Pi.single_eq_same j 1
-    rw [h1] at hz
-    exact one_ne_zero hz
+    obtain ⟨i, hi⟩ : ∃ i : Fin 3, (u1 - u0 : V3).ofLp i ≠ 0 := by
+      by_contra h; push Not at h; exact sub_ne_zero.mpr hu0ne.symm (by ext j; exact h j)
+    obtain ⟨j, hj⟩ : ∃ j : Fin 3, j ≠ i := by fin_cases i <;> [exact ⟨1, by decide⟩; exact ⟨0, by decide⟩; exact ⟨0, by decide⟩]
+    refine ⟨u0 + WithLp.toLp 2 (Pi.single j (1 : ℝ)), fun hc => ?_⟩
+    obtain ⟨c, hc⟩ := (collinear3_iff_smul hu0ne.symm).mp hc
+    rw [add_sub_cancel_left] at hc
+    have h0 : (0 : ℝ) = c * (u1 - u0 : V3).ofLp i := by
+      simpa [Pi.single_eq_of_ne hj.symm] using congrFun (congrArg WithLp.ofLp hc) i
+    have hc0 : c = 0 := (mul_eq_zero.mp h0.symm).resolve_right hi
+    have h1 : (1 : ℝ) = 0 := by
+      simpa [hc0, Pi.single_eq_same] using congrFun (congrArg WithLp.ofLp hc) j
+    exact one_ne_zero h1
   obtain ⟨w0, hnc⟩ := hw0
-
-  obtain ⟨f, hfimg, hfper, hfmono⟩ := LEAF_RANKING_LEMMA V [u0, u1] w0 n hn0 hp hs hsize hnc
+  obtain ⟨f, hfimg, hfper, hfmono⟩ := LEAF_RANKING_LEMMA V [u0, u1] w0 n (by omega) hp hs hsize hnc
   have hr : leaf_rank V [u0, u1] w0 n f := ⟨hfimg, hfper, hfmono⟩
-  have hleaf : ∀ j, leaf V [u0, u1, f j] := by
-    intro j
-    have hm := LEAF_RANK_S_LEAF V [u0, u1] w0 n f j hr
-    exact hm.1
-  have hmemV : u0 ∈ V ∧ u1 ∈ V := by
-    have hbar : barV V 2 [u0, u1, f 0] := (hleaf 0).1
-    have hsub := BARV_SUBSET V 2 [u0, u1, f 0] hbar
-    constructor
-    · exact hsub (by simp [setOfList])
-    · exact hsub (by simp [setOfList])
-  have hper : periodic f n := LEAF_RANK_PERIODIC V [u0, u1] w0 n f hr
-  have hcey : criticalEdgeY (dist u0 u1) := by
-    unfold criticalEdgeY
-    have h2 := HL_2 u0 u1
-    constructor <;> linarith
-
-  have hgg := LEAF_RANK_GG_SUM V [u0, u1] w0 n f hn1 hp hs hsize hmemV.1 hmemV.2 hnc hr
-  have hgg' : ∑ i ∈ Finset.Icc 0 (n - 1), gg_mcell V f u0 u1 i =
-      setSum {X : Set V3 | X ∈ mcellSet V ∧ ({u0, u1} : Set V3) ∈ edgeX V X}
-        (fun X => gammaX V X lmfun * criticalWeight V X + betaBumpV1 V {u0, u1} X) := hgg
-  have hseteq : {X : Set V3 | X ∈ mcellSet V ∧ ({u0, u1} : Set V3) ∈ edgeX V X}
-      = {X : Set V3 | ({u0, u1} : Set V3) ∈ edgeX V X ∧ X ∈ mcellSet V} := by
-    ext X
-    exact and_comm
+  have hleaf : ∀ j, leaf V [u0, u1, f j] := fun j => (LEAF_RANK_S_LEAF V [u0, u1] w0 n f j hr).1
+  have hsub := BARV_SUBSET V 2 [u0, u1, f 0] (hleaf 0).1
+  have hmem0 : u0 ∈ V := hsub (by simp [setOfList])
+  have hmem1 : u1 ∈ V := hsub (by simp [setOfList])
   have hneg2 : ∑ i ∈ Finset.Icc 0 (n - 1), gg_mcell V f u0 u1 i < 0 := by
-    rw [hgg', p25w3_setSum_congr hseteq]
-    exact hneg
-  exact ⟨u0, u1, n, w0, f, hn1, hsize, hu0ne, hlo, hhi, hnc, hr, hmemV.1, hmemV.2,
-    hper, hleaf, hcey, hneg2⟩
+    have hgg : ∑ i ∈ Finset.Icc 0 (n - 1), gg_mcell V f u0 u1 i =
+        setSum {X : Set V3 | X ∈ mcellSet V ∧ ({u0, u1} : Set V3) ∈ edgeX V X}
+          (fun X => gammaX V X lmfun * criticalWeight V X + betaBumpV1 V {u0, u1} X) :=
+      LEAF_RANK_GG_SUM V [u0, u1] w0 n f hn1 hp hs hsize hmem0 hmem1 hnc hr
+    rw [hgg]; convert hneg using 1
+    exact p25w3_setSum_congr (by ext X; exact and_comm)
+  exact ⟨u0, u1, n, w0, f, hn1, hsize, hu0ne, hlo, hhi, hnc, hr, hmem0, hmem1,
+    LEAF_RANK_PERIODIC V [u0, u1] w0 n f hr, hleaf, ⟨by linarith [HL_2 u0 u1], by linarith [HL_2 u0 u1]⟩, hneg2⟩
 
 theorem pkLeafRankAzimPointwise (V : Set V3) (u0 u1 w0 : V3) (n : ℕ) (f : ℕ → V3)
     (hn : 1 < n) (hp : Packing V) (hs : saturated V)
-    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (h0 : u0 ∈ V) (h1 : u1 ∈ V)
-    (hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
-    (hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f) :
-    ∀ i, azim_mcell V f u0 u1 i = azim u0 u1 (f i) (f (i + 1)) := by
-
-  intro i
-  exact LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr
+    (hsize : HasSizeP25 (s_leaf V [u0, u1]) n) (_h0 : u0 ∈ V) (_h1 : u1 ∈ V)
+    (_hper : periodic f n) (hnc : ¬ Collinear3 u0 u1 w0)
+    (_hcey : criticalEdgeY (dist u0 u1)) (hr : leaf_rank V [u0, u1] w0 n f) :
+    ∀ i, azim_mcell V f u0 u1 i = azim u0 u1 (f i) (f (i + 1)) :=
+  fun i => LEAF_RANK_REUHADY V [u0, u1] w0 n f i hn hp hs hsize hnc hr
 
 theorem LEAF_RANK_PROPS (V : Set V3) (hp : Packing V) (hs : saturated V)
     (hcc : ¬ cellClusterInequality V) (hnl : pack_nonlinear_non_ox3q1h) :
@@ -1361,18 +737,12 @@ theorem LEAF_RANK_PROPS (V : Set V3) (hp : Packing V) (hs : saturated V)
       cc_bool_prep_v11 (cc_data_v8 V f u0 u1) := by
   obtain ⟨u0, u1, n, w0, f, hn, hsize, hu0ne, hlo, hhi, hnc, hr, h0, h1, hper,
     hleaf, hcey, hneg⟩ := pkLeafRankCriticalEdge V hp hs hcc hnl
-  refine ⟨u0, u1, n, w0, f, hn, hsize, hu0ne, hlo, hhi, hnc, hr, h0, h1, hper,
-    hleaf, hcey, hneg, ?_, ?_, ?_, ?_⟩
-  ·
-    exact real_model_sum_azim V u0 u1 w0 n f hnl hn hp hs hsize h0 h1 hper hnc
-      hcey hr
-  ·
-    exact pkLeafRankAzimPointwise V u0 u1 w0 n f hn hp hs hsize h0 h1 hper hnc
-      hcey hr
-  ·
-    exact cc_bool_model_data V f w0 n u0 u1 hnl hn hp hs hsize h0 h1 hnc hcey hr
-  ·
-    exact cc_prep_model_data V f w0 n u0 u1 hn hp hs hnc hr
+  exact ⟨u0, u1, n, w0, f, hn, hsize, hu0ne, hlo, hhi, hnc, hr, h0, h1, hper,
+    hleaf, hcey, hneg,
+    real_model_sum_azim V u0 u1 w0 n f hnl hn hp hs hsize h0 h1 hper hnc hcey hr,
+    pkLeafRankAzimPointwise V u0 u1 w0 n f hn hp hs hsize h0 h1 hper hnc hcey hr,
+    cc_bool_model_data V f w0 n u0 u1 hnl hn hp hs hsize h0 h1 hnc hcey hr,
+    cc_prep_model_data V f w0 n u0 u1 hn hp hs hnc hr⟩
 
 theorem ox3q1h_merge_combine {τ c1 c2 c3 c4 b1 b2 b3 b4 d1 d2 d3 d4 y12 y23 y34 y41 : ℝ}
     {Y bbA bbB γβ γ2 γ3 γ4 dih1 dih2 dih3 dih4 a12 a14 a23 a34 b12 b14 b23 b34 : ℝ}
@@ -1387,15 +757,12 @@ theorem ox3q1h_merge_combine {τ c1 c2 c3 c4 b1 b2 b3 b4 d1 d2 d3 d4 y12 y23 y34
     (hy12 : y12 = (a12 + b12) / 2) (hy23 : y23 = (a23 + b23) / 2)
     (hy34 : y34 = (a34 + b34) / 2) (hy41 : y41 = (a14 + b14) / 2) :
     0 < γβ / 2 + (bbA - bbB) + γ2 + γ3 + γ4 := by
-  have hsum' : τ * dih1 + τ * dih2 + τ * dih3 + τ * dih4 = 2 * Real.pi * τ := by
-    rw [← mul_add, ← mul_add, ← mul_add, hsum]
-    ring
-  rw [hy12, hy23, hy34, hy41] at hconst
-  have hcross : c1 * (a12 + a14 + b14 + b12) + c2 * (a23 + a12 + b12 + b23)
-      + c3 * (a34 + a23 + b23 + b34) + c4 * (a14 + a34 + b34 + b14)
-      = 2 * (c1 + c2) * ((a12 + b12) / 2) + 2 * (c2 + c3) * ((a23 + b23) / 2)
-        + 2 * (c3 + c4) * ((a34 + b34) / 2) + 2 * (c4 + c1) * ((a14 + b14) / 2) := by
-    ring
+  have h1 : τ * dih1 + τ * dih2 + τ * dih3 + τ * dih4 = 2 * Real.pi * τ := by
+    linear_combination τ * hsum
+  have h2 : c1 * (a12 + a14 + b14 + b12) + c2 * (a23 + a12 + b12 + b23)
+      + c3 * (a34 + a23 + b23 + b34) + c4 * (a14 + a34 + b34 + b14) =
+      2 * (c1 + c2) * y12 + 2 * (c2 + c3) * y23 + 2 * (c3 + c4) * y34 + 2 * (c4 + c1) * y41 := by
+    rw [hy12, hy23, hy34, hy41]; ring
   linarith
 
 end Kepler.Text

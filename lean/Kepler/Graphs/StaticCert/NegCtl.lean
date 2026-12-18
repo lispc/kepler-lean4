@@ -6,6 +6,7 @@
   ALL proved in pure kernel `by decide +kernel` with ZERO Mathlib and ZERO `native_decide`!
 -/
 import Kepler.Graphs.StaticCert.Checker
+import Kepler.Graphs.StaticCert.CheckerS7A
 
 namespace Kepler.Graphs.StaticCert
 
@@ -160,6 +161,48 @@ theorem negctl_peel_iso_non_bij :
 An empty stream `[]` on `seedState 3` leaves `.todo (seedState 3)` unclosed and MUST return `false`! -/
 theorem negctl_truncated_stream :
     checkPackedStaticDag 3 triArchTree triArchDepth [] (seedState 3) [] = false := by
+  decide +kernel
+
+/-- Control 9 (`CheckerS7A` strong-prune kernel twin negative controls):
+(a) Truncated stream on `seedState 4` rejected;
+(b) `tag 0` / `tag 1` out-of-bounds `holeIdx` rejected;
+(c) `tag 0` uncommitted split with unclosed children (even with tampered `vcl`/`veff`/`veff2` witnesses) rejected;
+(d) `tag 1` committed split with unclosed children rejected;
+(e) `tag 2` bogus `faceSqSum` prune on `seedState 5` (`fsq = 4819 < 15410`) rejected;
+(f) `tag 2` `tame10` prune on `pinched2SphereState` accepted. -/
+theorem negctl_s7a_truncated_stream :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4) [] = false := by
+  decide +kernel
+
+theorem negctl_s7a_tag0_oob_hole :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4) [0 + 8 * 1] = false := by
+  decide +kernel
+
+theorem negctl_s7a_tag1_oob_hole :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4) [1 + 8 * 1] = false := by
+  decide +kernel
+
+theorem negctl_s7a_tag0_unclosed_children :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4)
+      [0 + 8 * (0 + 16 * (0 + 16 * (16 + 32 * (16 + 32 * 0))))] = false := by
+  decide +kernel
+
+theorem negctl_s7a_tag0_tampered_witness_unclosed :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4)
+      [0 + 8 * (0 + 16 * (0 + 16 * (0 + 32 * (0 + 32 * 1))))] = false := by
+  decide +kernel
+
+theorem negctl_s7a_tag1_unclosed_children :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4)
+      [1 + 8 * (0 + 16 * (0 + 16 * (16 + 32 * (16 + 32 * (0 + 32 * 0)))))] = false := by
+  decide +kernel
+
+theorem negctl_s7a_bogus_facesq_prune :
+    checkPackedStaticDagS7A 5 quadArchTree quadArchDepth [] (seedState 5) [2 + 8 * 0] = false := by
+  decide +kernel
+
+theorem negctl_s7a_tame10_prune :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] pinched2SphereState [2 + 8 * 1] = true := by
   decide +kernel
 
 end Kepler.Graphs.StaticCert

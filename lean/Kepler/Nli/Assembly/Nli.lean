@@ -5,10 +5,9 @@
   with 100% preserved theorem names and types:
   - `Kepler.Nli.Assembly.NliTskCell3` (Component 1a/1b/1c: Cell3 + Tsk + Grk)
   - `Kepler.Nli.Assembly.NliRest`     (Component 1d: 62 Rest inequalities)
-  - `Kepler.Nli.Assembly.NliOx`       (Component 2/5: 230/230 OXLZLEZ via 4 Parametric Masters)
-  - `Kepler.Nli.Assembly.NliT11`      (Component 3/5: 109 `main_nonlinear_terminal_v11`)
-  - `Kepler.Nli.Assembly.NliLp`       (Component 4/5: 127 `LpIneqs`)
-  - Component 5/5 `PackIneqDefA` assembled below (legacy `KcblrqcIneqDef` eliminated by Wave 3B `B7`).
+  - `Kepler.Nli.Assembly.NliOx`       (Component 2/4: 230/230 OXLZLEZ via 4 Parametric Masters)
+  - `Kepler.Nli.Assembly.NliLp`       (Component 3/4: 96 active `LpIneqs`)
+  - Component 4/4 `PackIneqDefA` assembled below (legacy `KcblrqcIneqDef` eliminated by Wave 3B `B7`; unused `NliT11` retired by SF-114).
 
   Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorryAx`, 0 `native_decide`.
 -/
@@ -24,7 +23,6 @@ public import Kepler.Nli.Certs.Tier1Diet.IntervalClose
 public import Kepler.Nli.Assembly.NliTskCell3
 public import Kepler.Nli.Assembly.NliRest
 public import Kepler.Nli.Assembly.NliOx
-public import Kepler.Nli.Assembly.NliT11
 public import Kepler.Nli.Assembly.NliLp
 
 @[expose] public section

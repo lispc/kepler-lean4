@@ -14,7 +14,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Deriv7
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 open Filter
 open scoped Topology

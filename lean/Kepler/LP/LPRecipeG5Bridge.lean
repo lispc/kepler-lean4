@@ -29,8 +29,6 @@ public import Mathlib.Tactic.Linarith
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.G5
 
 open Kepler.Text.LP
@@ -689,7 +687,7 @@ theorem computeRow_sound (g : GraphData) (p : Nat) (f : Fam) (i : Nat) :
     lsum (B.map (fun d => -g d)) = -lsum (B.map g) := by
   induction B with
   | nil => simp [lsum]
-  | cons a t ih => simp only [List.map_cons, lsum, ih] <;> ring
+  | cons a t ih => simp only [List.map_cons, lsum, ih]; ring
 
 /-! ### §5.3b Per-family `computeRow_sound` theorems
 
@@ -1024,11 +1022,9 @@ theorem rowValidOf (g : GraphData) (p : Nat) (f : Fam) (i : Nat)
   refine emitRow_valid P (modelOf g f i) (mulOf f) p (fun v _ => hP v) ?_
   cases f <;>
     simp only [modelOf, mSat, semOf, lsum, ls_map_comp, lsum_mapMk_mul,
-      lsum_map_neg, List.map_cons, List.map_nil, List.map_append,
-      List.cons_append, List.nil_append, List.append_nil, one_mul, mul_one,
-      neg_one_mul, neg_mul, neg_neg, zero_add, add_zero, mul_neg, mul_zero,
-      neg_zero, sub_zero] at h ⊢ <;>
-    try linarith
+      lsum_map_neg, List.map_cons, List.map_nil, one_mul, neg_mul,
+      add_zero] at h ⊢ <;>
+    linarith
 
 /-! ### §5.4 List-level row validity -/
 
@@ -1054,10 +1050,8 @@ theorem mainRow_valid (g : GraphData) (p : Nat) (P : LpVar → ℚ)
     rowSat P (mainRow g p) := by
   rw [mainRow]
   refine emitRow_valid P _ 2 p (fun v _ => hP v) ?_
-  simp only [mSat, lsum, ls_map_comp, lsum_mapMk_mul, lsum_map_neg,
-    List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    List.append_nil, one_mul, mul_one, neg_one_mul, neg_mul, zero_add,
-    add_zero, mul_neg, mul_zero, neg_zero, sub_zero] at h ⊢
+  simp only [mSat, ls_map_comp, lsum_mapMk_mul, lsum_map_neg,
+    one_mul, neg_mul] at h ⊢
   linarith
 
 /-! ## §6 Row system: scatter into dense columns + checker soundness -/
@@ -1143,9 +1137,9 @@ theorem denseFold_eq_sum (col : LpVar → Nat) (i : Nat) :
     have hstep : (((if col t.1 == i then acc + t.2 else acc : Int)) : ℚ)
         = (acc : ℚ) + (if col t.1 = i then ((t.2 : Int) : ℚ) else 0) := by
       by_cases hc : col t.1 = i
-      · rw [if_pos (by simp [hc]), if_pos hc]; push_cast; ring
-      · rw [if_neg (by simp [hc]), if_neg hc]; ring
-    rw [hstep] <;> ring
+      · rw [ite_eq_left (by simp [hc]), ite_eq_left hc]; push_cast; ring
+      · rw [ite_eq_right (by simp [hc]), ite_eq_right hc]; ring
+    rw [hstep]; ring
 
 /-- `denseCoeff` in Finset-sum form (accumulator `0`). -/
 theorem denseCoeff_eq_sum (col : LpVar → Nat) (r : List (LpVar × Int)) (i : Nat) :
@@ -1182,13 +1176,13 @@ theorem sum_denseCoeff (col : LpVar → Nat) (ncols : Nat) (r : List (LpVar × I
         intro j _
         refine Finset.sum_congr rfl ?_
         intro i _
-        by_cases h : col (r.getD j rowDef).1 = i <;> simp [h]
+        by_cases h : col (r.getD j rowDef).1 = i <;> simp
     _ = ∑ j ∈ Finset.range r.length,
           ((r.getD j rowDef).2 : ℚ) * w (col (r.getD j rowDef).1) := by
         refine Finset.sum_congr rfl ?_
         intro j hj
         rw [Finset.sum_ite_eq]
-        rw [if_pos (Finset.mem_range.mpr (hcol j (Finset.mem_range.mp hj)))]
+        rw [ite_eq_left (Finset.mem_range.mpr (hcol j (Finset.mem_range.mp hj)))]
     _ = sparseSum (fun v => w (col v)) r := rfl
 
 /-- The dense Farkas core built from sparse rows over a concrete column map
@@ -1206,6 +1200,7 @@ theorem coreOfRows_cols_getD (col : LpVar → Nat) (ncols : Nat)
     {i j : Nat} (hi : i < ncols) (hj : j < rows.length) :
     ((coreOfRows col ncols rows rhs mults).cols.getD i []).getD j 0
       = denseCoeff col (rows.getD j []) i := by
+  let _ := hj
   have h1 : (coreOfRows col ncols rows rhs mults).cols.getD i []
       = rows.map (fun r => denseCoeff col r i) := by
     show ((List.range ncols).map (fun k => rows.map (fun r => denseCoeff col r k))).getD i []

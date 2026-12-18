@@ -26,8 +26,6 @@ public import Kepler.LP.GeoCore.LpGeoHeadSupply
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.OrbitSums
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -98,7 +96,7 @@ private theorem nodeDarts_eq_node_orbit (ctx : LpGeoCtx) {i : Nat}
     change _ = orbitMap (hypermapOfList ctx.L ctx.hL).nodeMap d0
     rw [hd0_eq]; ext d
     simp only [Finset.mem_coe, List.mem_toFinset, GraphData.nodeDarts,
-      LpGeoCtx.gdata, graphData_darts_eq, List.mem_filter, beq_iff_eq, Set.mem_setOf_eq]
+      LpGeoCtx.gdata, graphData_darts_eq, List.mem_filter, beq_iff_eq, Set.mem_ofPred_eq]
   refine ⟨d0, hd0L, hd0_in.2, hnod, ?_⟩
   rw [hcoe, node_image_eq ctx hd0L]
 
@@ -131,7 +129,7 @@ theorem lsumR_nodeDarts_azim (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ nodeIdx ctx.
   rw [htr]
   have hsum := SUM_AZIM_DART_NODE_TL ctx.hfan (ctx.g_mem_dart1 hd0L)
     (fun d hd _ => ctx.hlpfan.2.1 d hd)
-  rw [setSum, dif_pos hfin] at hsum
+  rw [setSum, dite_eq_left hfin] at hsum
   exact hsum
 
 /-- Exact geometric node sum: `∑_{d ∈ nodeDarts x} rhazim(d) = 2π · rho(x)`. -/
@@ -186,7 +184,7 @@ private theorem fullySurrounded_conforming_local (V : Set V3) (E : Set (Set V3))
       show (if (v, u).1 = (v, u).2 then 2 * Real.pi else
         if (setOfEdge (v, u).1 V E).ncard > 1 then
           azim 0 (v, u).1 (v, u).2 (sigmaFan 0 V E (v, u).1 (v, u).2) else 2 * Real.pi) = _
-      rw [if_neg hne, if_pos (hcard v hvV)]
+      rw [ite_eq_right hne, ite_eq_left (hcard v hvV)]
     rw [heq] at hlt
     refine ⟨lt_of_le_of_ne (azim_nonneg 0 v u _) (fun h0 => ?_), hlt⟩
     have hsoene : setOfEdge v V E ≠ {u} := by
@@ -219,10 +217,10 @@ theorem lpsolFan_face_spec {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     have hlt : azimDart V E y < Real.pi := hfs y (hdartmem y hy)
     have hyne : y.1 ≠ y.2 := by
       intro heq
-      have h2 : azimDart V E y = 2 * Real.pi := by simp only [azimDart, if_pos heq]
+      have h2 : azimDart V E y = 2 * Real.pi := by simp only [azimDart, ite_eq_left heq]
       linarith [Real.pi_pos]
     show (if y.1 = y.2 then 2 * Real.pi else azimFan 0 V E y.1 y.2) = _
-    rw [if_neg hyne]
+    rw [ite_eq_right hyne]
   have h5 := hconf.2.2.2.2.1 (H.face d0) (by rw [← hfeq2]; exact ⟨d0, hd0, rfl⟩)
   have hsol_eq : sol 0 (dartsetLeadsIntoFan 0 V E (H.face d0))
       = (∑ x ∈ hfin.toFinset, azimDart V E x) - ((H.face d0).ncard : ℝ) * Real.pi + 2 * Real.pi := by
@@ -242,7 +240,7 @@ theorem lpsolFan_face_spec {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   have hlpsol : lpsolFan V E (H.face d0)
       = (∑ x ∈ hfin.toFinset, azimDart V E x) - ((H.face d0).ncard : ℝ) * Real.pi + 2 * Real.pi := by
     unfold lpsolFan
-    rw [dif_pos hfin, abs_of_nonneg hsol_nn]
+    rw [dite_eq_left hfin, abs_of_nonneg hsol_nn]
   have hle4 : lpsolFan V E (H.face d0) ≤ 4 * Real.pi := by
     rw [hlpsol, ← hsol_eq]
     have h4pi := SUM_SOL_IN_FACE_SET_EQ_4PI hfan hconf
@@ -328,7 +326,7 @@ theorem lsumR_pk_rhazim (ctx : LpGeoCtx) {k i : Nat} (hi : i ∈ faceKIdx ctx.gd
   show _ = |tauVEF_p2 ctx.V ctx.E (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i)| + _
   rw [abs_of_nonneg htau_nn]
   unfold tauVEF_p2
-  rw [setSum, dif_pos hfin, hcard, hlen]
+  rw [setSum, dite_eq_left hfin, hcard, hlen]
   have hsum_eq : ∑ x ∈ hfin.toFinset, lprhazimFan ctx.V ctx.E x
       = ∑ x ∈ hfin.toFinset, azimDart ctx.V ctx.E x * (1 + sol0 / Real.pi * (1 - lmfun (hDart_p2 x))) := by
     refine Finset.sum_congr rfl fun x hx => ?_
@@ -384,19 +382,20 @@ theorem mSatRX_uncondOrbit (ctx : LpGeoCtx) {f : FamX}
       lsumR, one_mul, add_zero]
     exact hle4
   | inl f0 =>
-    cases f0 <;> simp only [isUncondOrbitFam] at hf <;> try exact absurd hf (by decide)
-    · simp only [mSatRX, modelOfReal, List.map_map, Function.comp_def]
-      rw [lsumR_map_one, lsumR_nodeDarts_azim ctx hi]
-    · simp only [mSatRX, modelOfReal, List.map_map, Function.comp_def]
-      rw [lsumR_map_neg_one, lsumR_nodeDarts_azim ctx hi]
-    · simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
-      rw [lsumR_map_one, lsumR_nodeDarts_rhazim ctx hi]; linarith
-    · simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
-      rw [lsumR_map_neg_one, lsumR_nodeDarts_rhazim ctx hi]; linarith
-    all_goals
-      simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
-      first | rw [lsumR_map_one, lsumR_pk_azim ctx hi] | rw [lsumR_map_neg_one, lsumR_pk_azim ctx hi]
-      push_cast; linarith
+    cases f0 <;> simp only [isUncondOrbitFam] at hf <;>
+      first
+      | exact absurd hf (by decide)
+      | (simp only [mSatRX, modelOfReal, List.map_map, Function.comp_def]
+         first | rw [lsumR_map_one, lsumR_nodeDarts_azim ctx hi]
+               | rw [lsumR_map_neg_one, lsumR_nodeDarts_azim ctx hi])
+      | (simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
+         first | rw [lsumR_map_one, lsumR_nodeDarts_rhazim ctx hi]
+               | rw [lsumR_map_neg_one, lsumR_nodeDarts_rhazim ctx hi]
+         linarith)
+      | (simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
+         first | rw [lsumR_map_one, lsumR_pk_azim ctx hi]
+               | rw [lsumR_map_neg_one, lsumR_pk_azim ctx hi]
+         push_cast; linarith)
   | _ => exact absurd hf (by decide)
 
 /-- **Main `tau_sum` Theorem (8 families)**: All 8 `tau_sum3..6/_neg` families
@@ -407,12 +406,14 @@ theorem mSatRX_tauSums (ctx : LpGeoCtx)
     mSatRX ctx.P (modelOfReal ctx.gdata f i) := by
   cases f with
   | inl f0 =>
-    cases f0 <;> simp only [isTauSumFam] at hf <;> try exact absurd hf (by decide)
-    all_goals
-      have ht := hlptau _ (lpFanFace_mem_faceSet ctx (List.mem_filter.mp hi).1)
-      simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
-      first | rw [lsumR_map_one, lsumR_pk_rhazim ctx hi ht] | rw [lsumR_map_neg_one, lsumR_pk_rhazim ctx hi ht]
-      push_cast; linarith
+    cases f0 <;> simp only [isTauSumFam] at hf <;>
+      first
+      | exact absurd hf (by decide)
+      | (have ht := hlptau _ (lpFanFace_mem_faceSet ctx (List.mem_filter.mp hi).1)
+         simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
+         first | rw [lsumR_map_one, lsumR_pk_rhazim ctx hi ht]
+               | rw [lsumR_map_neg_one, lsumR_pk_rhazim ctx hi ht]
+         push_cast; linarith)
   | _ => exact absurd hf (by decide)
 
 /-- Root `lp_tau` discharge: at `E = ESTD V`, `Contravening V + lp_main_estimate`
@@ -427,11 +428,14 @@ theorem lp_tau_estd {V : Set V3} {hfan : FAN 0 V (ESTD V)}
   rintro f ⟨d, hd, rfl⟩
   have hdt := hadm1 d hd
   have hd0 : 0 ≤ dTame ((hypermapOfFanTl V (ESTD V) hlpfan.1).face d).ncard := by
-    unfold dTame; split <;> try norm_num
-    split <;> try norm_num
-    split <;> try norm_num
-    split <;> try norm_num
-    unfold tgt; norm_num
+    unfold dTame tgt
+    split
+    · norm_num
+    · split
+      · norm_num
+      · split
+        · norm_num
+        · split <;> norm_num
   exact le_trans hd0 hdt
 
 /-! ## §4 Axiom probes -/

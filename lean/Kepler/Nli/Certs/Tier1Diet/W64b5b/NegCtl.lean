@@ -1,23 +1,25 @@
 /-
 Kepler.Nli.Tier1Diet.W64b5b.NegCtl — Pure-Kernel Negative Controls (`by decide +kernel`).
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `MatanCore`, `LpExtCore`, and `OxCompact.Core`.
+STRICT ZERO-MATHLIB MODULE: imports ONLY `MatanCore`, `LpExtCore`, `FlatJet56.Core`, and `OxCompact.Core`.
 Proves `= false` via `by decide +kernel` (True Standard Three, ZERO `native_decide`) on:
 1. Falsified `OP_MATAN` interval/jet (`pMatanInterval` out-of-domain `-1` rejected; falsified W6 `wt1` corner rejected).
 2. Falsified `DualChol` witness (`pCheckDualChol` rejects a shifted negative W6 `wt0` corner).
-3. Falsified `SimMonoPin` step (`checkSimMonoAll` rejects pinning in the wrong direction on W4b `2565248885`).
+3. Falsified `SimMonoPin` step (`checkSimMonoAllFlat56` rejects pinning in the wrong direction on W4b `2565248885`).
 4. Falsified W4b (`2320951108` shifted by `-1/2`) and W5b (`scoutTaum` `8293089898` shifted by `+1/2`) corners rejected.
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 import Kepler.Nli.Certs.Tier1Diet.W64b5b.MatanCore
 import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtCore
+import Kepler.Nli.Engines.FlatJet56.Core
 
 namespace Kepler.Nli.Tier1Diet.W64b5b.NegCtl
 
 open OxI
 open Kepler.Nli.Engines.OxCompact (vec6 CBox6)
 open Kepler.Nli.Engines.LpCompact (vec6Nat)
+open Kepler.Nli.Engines.FlatJet56 (checkSimTreeFlat56 checkSimMonoAllFlat56)
 open Kepler.Nli.Tier1Diet.W64b5b
 
 set_option autoImplicit false
@@ -52,12 +54,12 @@ private noncomputable def negBoxW4b : CBox6 :=
    vec6 ⟨101, 49⟩ ⟨101, 49⟩ ⟨101, 49⟩ ⟨2, 0⟩ ⟨302, 99⟩ ⟨301, 99⟩⟩
 
 theorem negctl_w4b_2320_reject :
-    checkSimTreeL2Plus [mkW4b2320Nodes ⟨-1063, 999⟩] none [] negBoxW4b (.k2t 0 []) = false := by
+    checkSimTreeFlat56 [mkW4b2320Nodes ⟨-1063, 999⟩] none [] negBoxW4b (.k2t 0 []) = false := by
   decide +kernel
 
 /-- Negative control 5: `simMonoPin` rejects empty/mismatched `sqrts` on W4b `2565248885`. -/
 theorem negctl_simMonoPin_reject :
-    checkSimMonoAll
+    checkSimMonoAllFlat56
       [mkDeltaGtNodes ⟨3969, 624⟩ ⟨0, 0⟩ 0 1 5, mkW4b2565Nodes]
       [0, 0] [[], []] negBoxW4b 0 true = false := by
   decide +kernel
@@ -68,7 +70,7 @@ private noncomputable def negBoxW5b : CBox6 :=
    vec6 ⟨63, 24⟩ ⟨101, 49⟩ ⟨101, 49⟩ ⟨2, 0⟩ ⟨303, 99⟩ ⟨101, 49⟩⟩
 
 theorem negctl_w5b_scout_reject :
-    checkSimTreeL2Plus [mkScoutTaumNodes ⟨833, 999⟩ ⟨474, 999⟩ 1] none [] negBoxW5b (.k2t 0 []) = false := by
+    checkSimTreeFlat56 [mkScoutTaumNodes ⟨833, 999⟩ ⟨474, 999⟩ 1] none [] negBoxW5b (.k2t 0 []) = false := by
   decide +kernel
 
 /-- Negative control 7: `mkX4StarLtNodes` rejects false `x4* < 2` where `x4* > 2.3` with full valid sqrt hints! -/
@@ -81,11 +83,11 @@ private noncomputable def negSqrtsX4Lt : List QR :=
    ⟨(369308047923 : Int), 499999999999⟩, ⟨(738616095847 : Int), 999999999999⟩]
 
 theorem negctl_w5b_x4star_lt_reject :
-    checkSimTreeL2Plus [mkX4StarLtNodes ⟨1000, 1832⟩ ⟨2, 0⟩] none [] negBoxW5b (.k2t 0 negSqrtsX4Lt) = false := by
+    checkSimTreeFlat56 [mkX4StarLtNodes ⟨1000, 1832⟩ ⟨2, 0⟩] none [] negBoxW5b (.k2t 0 negSqrtsX4Lt) = false := by
   decide +kernel
 
 theorem negctl_w5b_x4star_lt_quad_reject :
-    checkSimTreeL2Plus [mkX4StarLtNodes ⟨1000, 1832⟩ ⟨2, 0⟩] none [] negBoxW5b (.quad 0 negSqrtsX4Lt) = false := by
+    checkSimTreeFlat56 [mkX4StarLtNodes ⟨1000, 1832⟩ ⟨2, 0⟩] none [] negBoxW5b (.quad 0 negSqrtsX4Lt) = false := by
   decide +kernel
 
 end Kepler.Nli.Tier1Diet.W64b5b.NegCtl

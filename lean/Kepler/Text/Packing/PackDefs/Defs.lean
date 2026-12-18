@@ -20,15 +20,15 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.Data.Nat.Cast.Order.Basic
 public import Mathlib.Data.Nat.Init
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Set.Finite.Lemmas
 public import Mathlib.Data.Set.Insert
-public import Mathlib.Data.Set.Lattice
+public import Mathlib.Data.Set.Lattice.Bounded
 public import Mathlib.Data.Set.Operations
-public import Mathlib.Data.SetLike.Basic
+public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Geometry.Euclidean.Circumcenter
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
@@ -59,7 +59,6 @@ decomposition, dihedral/solid-angle functionals (`dihX`, `totalSolid`, `gammaX`)
 critical edge weights, cell clusters, and `TSKAJXY_statement`.
 -/
 
-set_option maxHeartbeats 5000000
 
 noncomputable section
 
@@ -282,7 +281,7 @@ def mcell3 (V : Set V3) (ul : List V3) : Set V3 :=
 
 /-- HOL `mcell4` (pack_defs.hl:71-74): for `hl ul < sqrt 2`, the convex hull
 of all four points (the Delaunay tetrahedron itself); empty otherwise. -/
-def mcell4 (V : Set V3) (ul : List V3) : Set V3 :=
+def mcell4 (_V : Set V3) (ul : List V3) : Set V3 :=
   if hl ul < Real.sqrt 2 then convexHull ℝ (setOfList ul) else ∅
 
 /-- HOL `mcell` (pack_defs.hl:76-78): dispatch on `i` (anything `> 3` gives

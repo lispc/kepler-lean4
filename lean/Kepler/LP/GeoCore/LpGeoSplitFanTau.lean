@@ -19,8 +19,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanAzim
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -54,13 +52,13 @@ private theorem setSum_pair_sdiff {α : Type*} {s : Set α} {a b : α}
     setSum s f = f a + f b + setSum (s \ {a, b}) f := by
   conv_lhs => rw [← insert_pair_sdiff_of_mem ha hb hab]
   rw [setSum_pair_insert hab (by simp) (by simp)
-    (hs.subset Set.diff_subset) f]
+    (hs.subset Set.sdiff_subset) f]
 
 private theorem setSum_sdiff_singleton_of_mem {α : Type*} {s : Set α} {a : α}
     (ha : a ∈ s) (hs : s.Finite) (f : α → ℝ) :
     setSum s f = f a + setSum (s \ {a}) f := by
   conv_lhs => rw [← insert_sdiff_singleton_of_mem ha]
-  rw [setSum_insert (by simp) (hs.subset Set.diff_subset) f]
+  rw [setSum_insert (by simp) (hs.subset Set.sdiff_subset) f]
 
 /-! ## §1 `tau_split_fan_face_eq` (HOL add_triangle:1250 / vhl:1270) -/
 
@@ -152,7 +150,7 @@ theorem tau_split_fan_face_add {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E
     rw [← h] at hθ
     have hz : azim 0 v w v = 0 := by
       unfold azim
-      rw [if_pos]
+      rw [ite_eq_left]
       right
       exact collinear3_pair_right (v0 := (0 : V3)) (v1 := v) (x := v) rfl
     rw [hz] at hθ

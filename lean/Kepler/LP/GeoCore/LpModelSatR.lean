@@ -33,8 +33,6 @@ public import Kepler.LP.GeoCore.LpGeoCondTemplate
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.ModelR
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP Kepler.Text.LP.G5
@@ -107,7 +105,7 @@ theorem modelSatR_of_ctx (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
       exact mSatRX_tauSums ctx hlptau h4 hi
     · exact mSatRX_stdNonlin14 ctx hE hlpineq hmain h5 hi
   · unfold famGuard at hg
-    rw [if_neg (fun h => h97 h.2)] at hg
+    rw [ite_eq_right (fun h => h97 h.2)] at hg
     cases f with
     | inl f0 =>
       cases f0 with

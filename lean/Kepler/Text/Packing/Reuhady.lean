@@ -10,7 +10,6 @@ public import Kepler.Text.Packing.Grutoti.Capstone
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -39,7 +38,7 @@ private theorem reuhady_barV2_not_collinear (V : Set V3) (ul : List V3)
   have hd : affDim (setOfList ul) = 2 := MHFTTZN1 V ul 2 hp hbar
   have hne : setOfList ul ≠ ∅ := by
     rintro h0; rw [affDim, h0] at hd; simp at hd
-  rw [affDim, if_neg hne] at hd
+  rw [affDim, ite_eq_right hne] at hd
   have hrank : Module.finrank ℝ (vectorSpan ℝ (setOfList ul)) ≤ 1 :=
     Collinear.finrank_le_one hcol
   omega
@@ -78,8 +77,8 @@ private theorem reuhady_extract {V : Set V3} {u0 u1 v : V3} {vl : List V3}
     have h0 : a ∈ ({u0, u1} : Set V3) := by rw [← htr']; simp [elV]
     have h1 : b ∈ ({u0, u1} : Set V3) := by rw [← htr']; simp [elV]
     rcases hx' with rfl | rfl | rfl
-    · rcases h0 with rfl | h0 <;> simp_all
-    · rcases h1 with rfl | h1 <;> simp_all
+    · rcases h0 with rfl | rfl <;> simp
+    · rcases h1 with rfl | rfl <;> simp
     · simp [hv, elV]
 
 private theorem reuhady_hl_pair_lt_sqrt2 {u0 u1 : V3} (hd : dist u0 u1 < Real.sqrt 8) :
@@ -158,7 +157,7 @@ private theorem reuhady_wedgeGe_inter_null (u0 u1 v1 v2 : V3)
   have hne : u0 ≠ u1 := fun h => h1 (collinear3_of_eq h.symm)
   refine measure_mono_null (fun z hz => ?_) (reuhady_two_planes_null u0 u1 v1 v2)
   obtain ⟨ha1, ha2⟩ := hz
-  simp only [wedgeGe, Set.mem_setOf_eq] at ha1 ha2
+  simp only [wedgeGe, Set.mem_ofPred_eq] at ha1 ha2
   by_cases hzcol : Collinear3 u0 u1 z
   · exact Or.inl (reuhady_collinear3_mem_plane hne hzcol)
   · by_cases hθ : azim u0 u1 v1 v2 = 0
@@ -171,7 +170,7 @@ private theorem reuhady_wedgeGe_inter_null (u0 u1 v1 v2 : V3)
             (p23_affGt_sub_affGe _ _ ((azim_eq_azim_iff_alt h1 hzcol h2).mp hφθ)))
         · exfalso
           have hψle : azim u0 u1 v2 z ≤ 2 * Real.pi - azim u0 u1 v1 v2 := by
-            have h' := ha2.2; rw [azim_compl h1 h2, if_neg hθ] at h'; exact h'
+            have h' := ha2.2; rw [azim_compl h1 h2, ite_eq_right hθ] at h'; exact h'
           have hexp := reuhady_exp_azim_mul h1 h2 hzcol
           have hθpos : 0 < azim u0 u1 v1 v2 :=
             lt_of_le_of_ne (azim_nonneg u0 u1 v1 v2) (Ne.symm hθ)
@@ -309,6 +308,6 @@ theorem REUHADY_p24 : ∀ (V : Set V3) (u0 u1 : V3) (vl1 vl2 : List V3) (v1 v2 :
       volume.real D * azim u0 u1 v1 v2 / (2 * Real.pi) := hsum2.symm.trans (hsum1.trans hvolW)
   have h2pi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
   have hDne : volume.real D ≠ 0 := ne_of_gt hvolD
-  exact mul_left_cancel₀ hDne ((div_left_inj' h2pi).mp heq)
+  exact mul_left_cancel₀ hDne ((div_left_inj₀ h2pi).mp heq)
 
 end Kepler.Text

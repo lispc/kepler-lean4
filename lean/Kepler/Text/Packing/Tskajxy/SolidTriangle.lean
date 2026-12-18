@@ -18,35 +18,11 @@ public import Kepler.Text.Trig.SphereKit
 public import Kepler.Text.Fan.Polytope
 public import Kepler.Text.Fan.GaussBonnet.PolyCutHelpers
 public import Kepler.Geom.SimplexVolume
-public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Real.Pi.Bounds
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import Mathlib.Data.ENNReal.Basic
-public import Mathlib.Data.Real.Basic
-public import Mathlib.Data.Set.Basic
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Data.Set.Insert
-public import Mathlib.Data.Set.Operations
-public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
-public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import Mathlib.Order.Filter.Basic
-public import Mathlib.Order.Interval.Set.Defs
-public import Mathlib.Order.SetNotation
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.NormNum.RealSqrt
-public import Mathlib.Tactic.Positivity
-public import Mathlib.Tactic.Push
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.ContinuousOn
-public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 @[expose] public section
 
@@ -57,8 +33,6 @@ Defines the analytic volume and Marchal gamma functionals (`deltaXf`, `deltaX4f`
 `volXf`, `volY`, `vol4f`, `gamma4fgcy`, `vol3r`, `vol3f`, `gamma3f`) and proves
 Girard's solid-angle formula `SOL_SOLID_TRIANGLE` (`TSKAJXY1.hl:111`).
 -/
-
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -145,12 +119,9 @@ theorem KY_COPLANAR_3 (a b c : V3) : Coplanar ({a, b, c} : Set V3) :=
 theorem NEGLIGIBLE_MEASURE_UNION_klema {s t : Set V3} (_hs : MeasurableSet s)
     (_ht : MeasurableSet t) (hnt : nullSet t) :
     volume.real (s ∪ t) = volume.real s := by
-  have h1 : volume (s ∪ t) ≤ volume s := by
-    refine le_trans (measure_union_le s t) ?_
-    rw [show volume t = 0 from hnt, add_zero]
-  have h2 : volume s ≤ volume (s ∪ t) :=
-    measure_mono (Set.subset_union_left (s := s) (t := t))
-  exact congrArg ENNReal.toReal (le_antisymm h1 h2)
+  have h1 : volume (s ∪ t) ≤ volume s :=
+    (measure_union_le s t).trans_eq (by rw [show volume t = 0 from hnt, add_zero])
+  exact congrArg ENNReal.toReal (le_antisymm h1 (measure_mono Set.subset_union_left))
 
 /-! ## The six ALL-CAPS theorems
 
@@ -249,7 +220,7 @@ private theorem sst_span_pair_ne_top (p q : V3) :
     omega
   rw [h, finrank_top] at hle
   have h3 : finrank ℝ V3 = 3 := by
-    simp [V3, finrank_euclideanSpace_fin]
+    simp [V3]
   omega
 
 private theorem sst_plane_null (v0 p q : V3) :
@@ -261,9 +232,115 @@ private theorem sst_plane_null (v0 p q : V3) :
     · rintro ⟨w, hw, rfl⟩
       simpa using hw
     · intro h
-      exact ⟨-v0 + z, by simpa using h, by abel⟩
+      exact ⟨-v0 + z, by simpa using h, by abel_nf⟩
   rw [hpre, measure_preimage_add]
   exact MeasureTheory.Measure.addHaar_submodule volume _ (sst_span_pair_ne_top p q)
+
+private theorem sst_radial_hull {v0 v1 v2 v3 y0 : V3} {r : ℝ}
+    (hr : r = dist v0 y0 / 2) (hd : 0 < dist v0 y0)
+    (hdmin : ∀ z ∈ convexHull ℝ ({v1, v2, v3} : Set V3), dist v0 y0 ≤ dist v0 z) :
+    radialNorm r v0 (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r) := by
+  have hCH4 := CONVEX_HULL_4 v0 v1 v2 v3
+  refine ⟨Set.inter_subset_right, ?_⟩
+  intro u hu t ht hlt
+  have hball' : v0 + t • u ∈ Metric.ball v0 r := by
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
+      Real.norm_eq_abs, abs_of_pos ht]
+    linarith
+  have hKmem : v0 + t • u ∈ convexHull ℝ ({v0, v1, v2, v3} : Set V3) := by
+    obtain ⟨huK, -⟩ := hu
+    rw [hCH4] at huK ⊢
+    obtain ⟨t1, t2, t3, t4, _, h2, h3, h4, hsum, hz⟩ := huK
+    have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
+    have hu' : u = t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0) := by
+      have huEq : u = (v0 : V3) + u - v0 := by rw [add_sub_cancel_left]
+      rw [huEq, hz, ht1]
+      module
+    have hsub' : (v0 : V3) + t • u - v0
+        = (t * t2) • (v1 - v0) + (t * t3) • (v2 - v0) + (t * t4) • (v3 - v0) := by
+      rw [add_sub_cancel_left, hu']
+      module
+    have hσb := sst_sigma_norm v0 v1 v2 v3 y0 hdmin
+      (mul_nonneg ht.le h2) (mul_nonneg ht.le h3) (mul_nonneg ht.le h4) hsub'
+    have hd' : dist (v0 + t • u) v0 = t * ‖u‖ := by
+      rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+    rw [hd'] at hσb
+    have hlt2 : t * t2 + t * t3 + t * t4 < 1 / 2 := by
+      by_contra hge
+      push Not at hge
+      nlinarith [hσb, hlt, hr, hd, hge]
+    refine ⟨1 - (t * t2 + t * t3 + t * t4), t * t2, t * t3, t * t4,
+      by linarith [hlt2], mul_nonneg ht.le h2, mul_nonneg ht.le h3,
+      mul_nonneg ht.le h4, by linarith [hlt2], ?_⟩
+    rw [show (v0 : V3) + t • u
+        = v0 + t • (t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0)) from by rw [hu']]
+    module
+  exact ⟨hKmem, hball'⟩
+
+private theorem sst_cone_sub_hull {v0 v1 v2 v3 y0 : V3} {r : ℝ}
+    (hr : r = dist v0 y0 / 2) (hd : 0 < dist v0 y0)
+    (hdis : Disjoint ({v0} : Set V3) {v1, v2, v3})
+    (hdmin : ∀ z ∈ convexHull ℝ ({v1, v2, v3} : Set V3), dist v0 y0 ≤ dist v0 z) :
+    (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ⊆
+      convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r := by
+  have hAFF := AFF_GT_1_3 v0 v1 v2 v3 hdis
+  have hCH4 := CONVEX_HULL_4 v0 v1 v2 v3
+  rintro z ⟨hzG, hzB⟩
+  have hbz : dist z v0 < r := Metric.mem_ball.1 hzB
+  refine ⟨?_, hzB⟩
+  rw [hAFF] at hzG
+  obtain ⟨t1, t2, t3, t4, h2, h3, h4, hsum, hz'⟩ := hzG
+  rw [hz', hCH4]
+  have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
+  have hsub' : z - v0 = t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0) := by
+    rw [hz', ht1]
+    module
+  have hσb := sst_sigma_norm v0 v1 v2 v3 y0 hdmin h2.le h3.le h4.le hsub'
+  have hσlt : t2 + t3 + t4 < 1 / 2 := by
+    by_contra hge
+    push Not at hge
+    nlinarith [hσb, hbz, hr, hd, hge]
+  refine ⟨1 - (t2 + t3 + t4), t2, t3, t4, by linarith, h2.le, h3.le, h4.le, by linarith, ?_⟩
+  rw [ht1]
+
+private theorem sst_hull_sub_cone_planes {v0 v1 v2 v3 : V3} {r : ℝ}
+    (hdis : Disjoint ({v0} : Set V3) {v1, v2, v3}) :
+    convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r ⊆
+      (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
+        ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
+         (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
+         (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) := by
+  have hAFF := AFF_GT_1_3 v0 v1 v2 v3 hdis
+  have hCH4 := CONVEX_HULL_4 v0 v1 v2 v3
+  rintro z ⟨hzK, hzball⟩
+  rw [hCH4] at hzK
+  obtain ⟨t1, t2, t3, t4, _, h2, h3, h4, hsum, hz⟩ := hzK
+  have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
+  have hsub : z - v0 = t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0) := by
+    rw [hz, ht1]
+    module
+  have mem_plane : ∀ {a b : V3},
+      z - v0 ∈ Submodule.span ℝ ({a - v0, b - v0} : Set V3) →
+      z ∈ (fun w : V3 => v0 + w) '' (Submodule.span ℝ ({a - v0, b - v0} : Set V3)) :=
+    fun h => ⟨z - v0, h, by abel_nf⟩
+  have span_comb : ∀ {a b : V3} {sa sb : ℝ},
+      sa • (a - v0) + sb • (b - v0) ∈ Submodule.span ℝ ({a - v0, b - v0} : Set V3) :=
+    fun {a b sa sb} => Submodule.add_mem _
+      (Submodule.smul_mem _ sa (Submodule.subset_span (by simp)))
+      (Submodule.smul_mem _ sb (Submodule.subset_span (by simp)))
+  by_cases h2p : 0 < t2
+  · by_cases h3p : 0 < t3
+    · by_cases h4p : 0 < t4
+      · exact Or.inl ⟨by rw [hAFF]; exact ⟨t1, t2, t3, t4, h2p, h3p, h4p, hsum, hz⟩, hzball⟩
+      · have h4z : t4 = 0 := le_antisymm (not_lt.mp h4p) h4
+        refine Or.inr (Or.inl (Or.inl (mem_plane ?_)))
+        rw [hsub, h4z, zero_smul, add_zero]; exact span_comb
+    · have h3z : t3 = 0 := le_antisymm (not_lt.mp h3p) h3
+      refine Or.inr (Or.inl (Or.inr (mem_plane ?_)))
+      rw [hsub, h3z, zero_smul, add_zero]; exact span_comb
+  · have h2z : t2 = 0 := le_antisymm (not_lt.mp h2p) h2
+    refine Or.inr (Or.inr (mem_plane ?_))
+    rw [hsub, h2z, zero_smul, zero_add]; exact span_comb
 
 /-- HOL `SOL_SOLID_TRIANGLE` (`TSKAJXY1.hl:111`): Girard's formula for the solid angle of a non-coplanar tetrahedron. -/
 theorem SOL_SOLID_TRIANGLE {a b c : ℝ} (v0 v1 v2 v3 : V3)
@@ -271,45 +348,17 @@ theorem SOL_SOLID_TRIANGLE {a b c : ℝ} (v0 v1 v2 v3 : V3)
     (ha : a = dihV v0 v1 v2 v3) (hb : b = dihV v0 v2 v3 v1)
     (hc : c = dihV v0 v3 v1 v2) :
     sol v0 (convexHull ℝ ({v0, v1, v2, v3} : Set V3)) = a + b + c - Real.pi := by
-  subst ha
-  subst hb
-  subst hc
-  -- apex distinct from face vertices
-  have hv01 : v0 ≠ v1 := by
-    intro h
-    apply hnc
-    have he : ({v0, v1, v2, v3} : Set V3) = {v1, v2, v3} := by
-      rw [h]
-      ext p
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      tauto
-    rw [he]
-    exact coplanar_triple v1 v2 v3
-  have hv02 : v0 ≠ v2 := by
-    intro h
-    apply hnc
-    have he : ({v0, v1, v2, v3} : Set V3) = {v1, v2, v3} := by
-      rw [h]
-      ext p
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      tauto
-    rw [he]
-    exact coplanar_triple v1 v2 v3
-  have hv03 : v0 ≠ v3 := by
-    intro h
-    apply hnc
-    have he : ({v0, v1, v2, v3} : Set V3) = {v1, v2, v3} := by
-      rw [h]
-      ext p
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      tauto
-    rw [he]
-    exact coplanar_triple v1 v2 v3
+  subst ha hb hc
   have hdis : Disjoint ({v0} : Set V3) {v1, v2, v3} := by
     rw [Set.disjoint_singleton_left]
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨hv01, hv02, hv03⟩
-  -- face hull and its distance minimizer
+    intro hv0
+    apply hnc
+    have he : ({v0, v1, v2, v3} : Set V3) = {v1, v2, v3} := by
+      ext p
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv0 ⊢
+      rcases hv0 with rfl | rfl | rfl <;> tauto
+    rw [he]
+    exact coplanar_triple v1 v2 v3
   have hFne : (convexHull ℝ ({v1, v2, v3} : Set V3)).Nonempty :=
     ⟨v1, subset_convexHull ℝ _ (by simp)⟩
   have hFcp : IsCompact (convexHull ℝ ({v1, v2, v3} : Set V3)) :=
@@ -317,206 +366,34 @@ theorem SOL_SOLID_TRIANGLE {a b c : ℝ} (v0 v1 v2 v3 : V3)
   obtain ⟨y0, hy0, hdmin⟩ := hFcp.exists_isMinOn hFne
     (Continuous.continuousOn (Continuous.dist continuous_const continuous_id))
   simp only [IsMinOn, IsMinFilter, Filter.eventually_principal] at hdmin
-  -- v0 outside the face affine hull
   have hv0span : v0 ∉ (affineSpan ℝ ({v1, v2, v3} : Set V3) : Set V3) := by
     intro h
     apply hnc
-    refine ⟨v1, v2, v3, ?_⟩
-    intro z hz
+    refine ⟨v1, v2, v3, fun z hz => ?_⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
     rcases hz with rfl | rfl | rfl | rfl
     · exact h
     · exact mem_affineSpan ℝ (by simp)
     · exact mem_affineSpan ℝ (by simp)
     · exact mem_affineSpan ℝ (by simp)
-  have hFsub : convexHull ℝ ({v1, v2, v3} : Set V3) ⊆
-      (affineSpan ℝ ({v1, v2, v3} : Set V3) : Set V3) :=
-    convexHull_subset_affineSpan _
   have hvy0 : v0 ∉ convexHull ℝ ({v1, v2, v3} : Set V3) := fun hmem =>
-    hv0span (hFsub hmem)
-  have hd : 0 < dist v0 y0 := dist_pos.2 fun h => hvy0 (by
-    rw [h]
-    exact hy0)
+    hv0span (convexHull_subset_affineSpan _ hmem)
+  have hd : 0 < dist v0 y0 := dist_pos.2 fun h => hvy0 (h ▸ hy0)
   set r : ℝ := dist v0 y0 / 2 with hrdef
-  have hr : 0 < r := by rw [hrdef]; linarith
-  -- the tetrahedron hull is closed/measurable
+  have hr : 0 < r := by rw [hrdef]; positivity
   have hKclosed : IsClosed (convexHull ℝ ({v0, v1, v2, v3} : Set V3)) :=
     CLOSED_CONVEX_HULL_FINITE _ (Set.toFinite ({v0, v1, v2, v3} : Set V3))
   have hKmeas : MeasurableSet (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩
       Metric.ball v0 r) :=
     hKclosed.measurableSet.inter Metric.isOpen_ball.measurableSet
-  -- affine characterizations
-  have hAFF := AFF_GT_1_3 v0 v1 v2 v3 hdis
-  have hCH4 := CONVEX_HULL_4 v0 v1 v2 v3
-  -- radiality of the hull inside the half-distance ball
-  have hrad : radialNorm r v0 (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩
-      Metric.ball v0 r) := by
-    refine ⟨Set.inter_subset_right, ?_⟩
-    intro u hu t ht hlt
-    have hball' : v0 + t • u ∈ Metric.ball v0 r := by
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
-        Real.norm_eq_abs, abs_of_pos ht]
-      linarith
-    have hKmem : v0 + t • u ∈ convexHull ℝ ({v0, v1, v2, v3} : Set V3) := by
-      obtain ⟨huK, -⟩ := hu
-      rw [hCH4] at huK
-      obtain ⟨t1, t2, t3, t4, h1, h2, h3, h4, hsum, hz⟩ := huK
-      rw [hCH4]
-      have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
-      have hu' : u = t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0) := by
-        have huEq : u = (v0 : V3) + u - v0 := by rw [add_sub_cancel_left]
-        rw [huEq, hz, ht1]
-        module
-      have hsub' : (v0 : V3) + t • u - v0
-          = (t * t2) • (v1 - v0) + (t * t3) • (v2 - v0) + (t * t4) • (v3 - v0) := by
-        rw [add_sub_cancel_left, hu']
-        module
-      have hball'' : dist (v0 + t • u) v0 < dist v0 y0 / 2 := by
-        rw [Metric.mem_ball] at hball'
-        rwa [hrdef] at hball'
-      have hσb := sst_sigma_norm v0 v1 v2 v3 y0 hdmin
-        (mul_nonneg ht.le h2) (mul_nonneg ht.le h3) (mul_nonneg ht.le h4) hsub'
-      have hd' : dist (v0 + t • u) v0 = t * ‖u‖ := by
-        rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-          abs_of_pos ht]
-      rw [hd'] at hσb
-      have hmid : (t * t2 + t * t3 + t * t4) * dist v0 y0
-          < (1 / 2) * dist v0 y0 := by
-        linarith [hσb, hlt, hrdef]
-      have hlt2 : t * t2 + t * t3 + t * t4 < 1 / 2 := by
-        by_contra hge
-        push_neg at hge
-        nlinarith [hσb, hlt, hrdef, hd, hge]
-      refine ⟨1 - (t * t2 + t * t3 + t * t4), t * t2, t * t3, t * t4,
-        by linarith [hlt2], mul_nonneg ht.le h2, mul_nonneg ht.le h3,
-        mul_nonneg ht.le h4, by linarith [hlt2], ?_⟩
-      rw [show (v0 : V3) + t • u
-          = v0 + t • (t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0)) from by rw [hu']]
-      module
-    exact ⟨hKmem, hball'⟩
-  -- the sol value
+  have hrad := sst_radial_hull hrdef hd hdmin
   have hsol := sol_spec hr hKmeas hrad
-  -- cone points near the apex lie in the hull
-  have hincA : (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ⊆
-      convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r := by
-    intro z hz
-    obtain ⟨hzG, hzB⟩ := hz
-    have hbz : dist z v0 < r := Metric.mem_ball.1 hzB
-    refine ⟨?_, hzB⟩
-    rw [hAFF] at hzG
-    obtain ⟨t1, t2, t3, t4, h2, h3, h4, hsum, hz'⟩ := hzG
-    rw [hz']
-    have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
-    have hsub' : z - v0 = t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0) := by
-      rw [hz', ht1]
-      module
-    have hσb := sst_sigma_norm v0 v1 v2 v3 y0 hdmin h2.le h3.le h4.le hsub'
-    have hmid : (t2 + t3 + t4) * dist v0 y0 < (1 / 2) * dist v0 y0 := by
-      linarith [hσb, hbz, hrdef]
-    have hσlt : t2 + t3 + t4 < 1 / 2 := by
-      by_contra hge
-      push_neg at hge
-      nlinarith [hσb, hbz, hrdef, hd, hge]
-    rw [hCH4]
-    refine ⟨1 - (t2 + t3 + t4), t2, t3, t4, by linarith, h2.le, h3.le, h4.le,
-      by linarith, ?_⟩
-    have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
-    rw [ht1]
-  -- hull points near the apex are cone points or sit in an edge plane
-  have hincB : convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r ⊆
-      (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)) := by
-    rintro z ⟨hzK, hzball⟩
-    rw [hCH4] at hzK
-    obtain ⟨t1, t2, t3, t4, h1, h2, h3, h4, hsum, hz⟩ := hzK
-    have ht1 : t1 = 1 - (t2 + t3 + t4) := by linarith
-    have hsub : z - v0 = t2 • (v1 - v0) + t3 • (v2 - v0) + t4 • (v3 - v0) := by
-      rw [hz, ht1]
-      module
-    by_cases h2p : 0 < t2
-    · by_cases h3p : 0 < t3
-      · by_cases h4p : 0 < t4
-        · have hzX : z ∈ affGt ({v0} : Set V3) {v1, v2, v3} := by
-            rw [hAFF]
-            exact ⟨t1, t2, t3, t4, h2p, h3p, h4p, hsum, hz⟩
-          have hzU : z ∈ (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-              (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-              (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-              (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)) :=
-            Set.mem_union_left (b := (fun z : V3 => v0 + z) ''
-                (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)))
-              (Set.mem_union_left (b := (fun z : V3 => v0 + z) ''
-                  (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))
-                (Set.mem_union_left (b := (fun z : V3 => v0 + z) ''
-                    (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)))
-                  (Set.mem_inter hzX hzball)))
-          exact hzU
-        · have h4z : t4 = 0 := le_antisymm (not_lt.mp h4p) h4
-          have hzW : z - v0 ∈ Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3) := by
-            rw [hsub, h4z, zero_smul, add_zero]
-            exact Submodule.add_mem _
-              (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-              (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-          have hzU : z ∈ (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-              (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-              (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-              (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)) :=
-            Set.mem_union_left (b := (fun z : V3 => v0 + z) ''
-                (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)))
-              (Set.mem_union_left (b := (fun z : V3 => v0 + z) ''
-                  (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))
-                (Set.mem_union_right (a := (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r)
-                  (b := (fun z : V3 => v0 + z) ''
-                    (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)))
-                  ⟨z - v0, hzW, by abel⟩))
-          exact hzU
-      · have h3z : t3 = 0 := le_antisymm (not_lt.mp h3p) h3
-        have hzW : z - v0 ∈ Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3) := by
-          rw [hsub, h3z, zero_smul, add_zero]
-          exact Submodule.add_mem _
-            (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-            (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-        have hzU : z ∈ (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)) :=
-          Set.mem_union_left (b := (fun z : V3 => v0 + z) ''
-              (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)))
-            (Set.mem_union_right (a := (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-                (fun z : V3 => v0 + z) ''
-                  (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)))
-              (b := (fun z : V3 => v0 + z) ''
-                (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))
-              ⟨z - v0, hzW, by abel⟩)
-        exact hzU
-    · have h2z : t2 = 0 := le_antisymm (not_lt.mp h2p) h2
-      have hzW : z - v0 ∈ Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3) := by
-        rw [hsub, h2z, zero_smul, zero_add]
-        exact Submodule.add_mem _
-          (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-          (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-      have hzU : z ∈ (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)) :=
-        Set.mem_union_right (a := (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))
-          (b := (fun z : V3 => v0 + z) ''
-            (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)))
-          ⟨z - v0, hzW, by abel⟩
-      exact hzU
-  -- a genuine interior point of the cone sector (positive volume)
+  have hincA := sst_cone_sub_hull hrdef hd hdis hdmin
+  have hincB := sst_hull_sub_cone_planes (r := r) hdis
   have hXge : 0 ≤ ‖v1 + v2 + v3 - 3 • v0‖ := norm_nonneg _
   set c : ℝ := min (r / (4 + ‖v1 + v2 + v3 - 3 • v0‖)) (1 / 4) with hcdef
-  have h4p : 0 < 4 + ‖v1 + v2 + v3 - 3 • v0‖ := by linarith
-  have hcpos : 0 < c := by
-    rw [hcdef]
-    apply lt_min
-    · exact div_pos hr h4p
-    · norm_num
+  have h4p : 0 < 4 + ‖v1 + v2 + v3 - 3 • v0‖ := by positivity
+  have hcpos : 0 < c := lt_min (div_pos hr h4p) (by norm_num)
   have hcr : c ≤ r / (4 + ‖v1 + v2 + v3 - 3 • v0‖) := min_le_left _ _
   have hc3 : 3 * c < 1 := by
     have hq : c ≤ 1 / 4 := min_le_right _ _
@@ -526,15 +403,13 @@ theorem SOL_SOLID_TRIANGLE {a b c : ℝ} (v0 v1 v2 v3 : V3)
         ≤ (r / (4 + ‖v1 + v2 + v3 - 3 • v0‖)) * ‖v1 + v2 + v3 - 3 • v0‖ := by
       nlinarith [hcr, hXge]
     rw [div_mul_eq_mul_div] at hstep
-    have hlt' : r * ‖v1 + v2 + v3 - 3 • v0‖
-        / (4 + ‖v1 + v2 + v3 - 3 • v0‖) < r := by
-      rw [div_lt_iff₀ h4p]
-      linarith [hr]
+    have hlt' : r * ‖v1 + v2 + v3 - 3 • v0‖ / (4 + ‖v1 + v2 + v3 - 3 • v0‖) < r := by
+      rw [div_lt_iff₀ h4p]; linarith [hr]
     linarith
   have hpt : (1 - 3 * c) • v0 + c • v1 + c • v2 + c • v3
       ∈ (affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r := by
     refine ⟨?_, ?_⟩
-    · rw [hAFF]
+    · rw [AFF_GT_1_3 v0 v1 v2 v3 hdis]
       exact ⟨1 - 3 * c, c, c, c, by linarith, hcpos, hcpos, by ring, rfl⟩
     · rw [Metric.mem_ball, dist_eq_norm]
       have hsubp : (1 - 3 * c) • v0 + c • v1 + c • v2 + c • v3 - v0
@@ -547,106 +422,33 @@ theorem SOL_SOLID_TRIANGLE {a b c : ℝ} (v0 v1 v2 v3 : V3)
     have hp := (Metric.isOpen_ball.inter
       (OPEN_AFF_GT_1_3 v0 v1 v2 v3 hnc)).measure_pos volume hne2
     rwa [Set.inter_comm] at hp
-  -- volume transfer through the null planes
-  have hB0 : volume ((fun z : V3 => v0 + z) ''
-      (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3))) = 0 :=
-    sst_plane_null v0 (v1 - v0) (v2 - v0)
-  have hC0 : volume ((fun z : V3 => v0 + z) ''
-      (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3))) = 0 :=
-    sst_plane_null v0 (v1 - v0) (v3 - v0)
-  have hD0 : volume ((fun z : V3 => v0 + z) ''
-      (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) = 0 :=
-    sst_plane_null v0 (v2 - v0) (v3 - v0)
-  have hle1 : volume (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r)
-      ≤ volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r) := by
-    have h2 := measure_mono (μ := volume) hincB
-    have s1 : volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
+  have hnull : volume (
+      (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
       (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-      (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) ≤
-        volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3))) +
-        volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) :=
-      measure_union_le ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))
-        ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3)))
-    have s2 : volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3))) ≤
-        volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r) +
-        volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3))) :=
-      measure_union_le (affGt ({v0} : Set V3) {v1, v2, v3} ∩ Metric.ball v0 r)
-        ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)))
-    have s3 : volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-      (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3))) ≤
-        volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3))) +
-        volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3))) :=
-      measure_union_le ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-        (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)))
-        ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))
-    calc volume (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r)
-        ≤ volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)) ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) := h2
-      _ ≤ volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)) ∪
-          (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3))) +
-        volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) := s1
-      _ ≤ (volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r ∪
-            (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3))) +
-          volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))) +
-        volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) :=
-          add_le_add_left s3 (volume ((fun z : V3 => v0 + z) ''
-            (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))))
-      _ ≤ ((volume (affGt ({v0} : Set V3) {v1, v2, v3} ∩ Metric.ball v0 r) +
-            volume ((fun z : V3 => v0 + z) ''
-              (Submodule.span ℝ ({v1 - v0, v2 - v0} : Set V3)))) +
-          volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3)))) +
-        volume ((fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) :=
-          add_le_add (add_le_add_left s2 (volume ((fun z : V3 => v0 + z) ''
-            (Submodule.span ℝ ({v1 - v0, v3 - v0} : Set V3))))) le_rfl
-      _ ≤ volume (affGt ({v0} : Set V3) {v1, v2, v3} ∩ Metric.ball v0 r) := by
-          rw [hB0, hC0, hD0]
-          simp
+      (fun z : V3 => v0 + z) '' (Submodule.span ℝ ({v2 - v0, v3 - v0} : Set V3))) = 0 :=
+    measure_union_null
+      (measure_union_null (sst_plane_null v0 (v1 - v0) (v2 - v0))
+        (sst_plane_null v0 (v1 - v0) (v3 - v0)))
+      (sst_plane_null v0 (v2 - v0) (v3 - v0))
+  have hle1 : volume (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r)
+      ≤ volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r) :=
+    (measure_mono hincB).trans ((measure_union_le _ _).trans_eq (by rw [hnull, add_zero]))
   have hvolEq : volume (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r)
       = volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r) :=
-    le_antisymm hle1 (measure_mono (μ := volume) hincA)
-  -- real-valued volumes
-  have hfin1 : volume (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r)
-      < ⊤ := lt_of_le_of_lt (measure_mono Set.inter_subset_right)
-        (measure_ball_lt_top (x := v0) (r := r))
-  have hfin2 : volume ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r)
-      < ⊤ := lt_of_le_of_lt (measure_mono Set.inter_subset_right)
-        (measure_ball_lt_top (x := v0) (r := r))
+    le_antisymm hle1 (measure_mono hincA)
   have hreal : volume.real (convexHull ℝ ({v0, v1, v2, v3} : Set V3) ∩ Metric.ball v0 r)
       = volume.real ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r) := by
-    rw [Measure.real_def, Measure.real_def]
-    have h1 := (ENNReal.toReal_le_toReal hfin1.ne hfin2.ne).2
-      (le_of_eq hvolEq)
-    have h2 := (ENNReal.toReal_le_toReal hfin2.ne hfin1.ne).2
-      (le_of_eq hvolEq.symm)
-    exact le_antisymm h1 h2
-  -- the dihedral sum exceeds π
-  have hXsc : 0 ≤ (dihV v0 v1 v2 v3 + dihV v0 v2 v3 v1 + dihV v0 v3 v1 v2
-      - Real.pi) * r ^ 3 / 3 := by
+    simp only [Measure.real_def, hvolEq]
+  have hst := volume_solid_triangle (v0 := v0) (v1 := v1) (v2 := v2) (v3 := v3) (r := r) hr hnc
+  rw [Set.inter_comm] at hst
+  have hXsc : 0 ≤ (dihV v0 v1 v2 v3 + dihV v0 v2 v3 v1 + dihV v0 v3 v1 v2 - Real.pi) *
+      r ^ 3 / 3 := by
     by_contra hcon
-    push_neg at hcon
-    have hst := volume_solid_triangle (v0 := v0) (v1 := v1) (v2 := v2) (v3 := v3)
-      (r := r) hr hnc
-    rw [Set.inter_comm] at hst
-    rw [hst] at hpos
-    rw [ENNReal.ofReal_eq_zero.mpr hcon.le] at hpos
+    push Not at hcon
+    rw [hst, ENNReal.ofReal_eq_zero.mpr hcon.le] at hpos
     exact absurd hpos (by norm_num)
   have hreal2 : volume.real ((affGt ({v0} : Set V3) {v1, v2, v3}) ∩ Metric.ball v0 r)
-      = (dihV v0 v1 v2 v3 + dihV v0 v2 v3 v1 + dihV v0 v3 v1 v2 - Real.pi)
-          * r ^ 3 / 3 := by
-    have hst := volume_solid_triangle (v0 := v0) (v1 := v1) (v2 := v2) (v3 := v3)
-      (r := r) hr hnc
-    rw [Set.inter_comm] at hst
+      = (dihV v0 v1 v2 v3 + dihV v0 v2 v3 v1 + dihV v0 v3 v1 v2 - Real.pi) * r ^ 3 / 3 := by
     rw [Measure.real_def, hst, ENNReal.toReal_ofReal hXsc]
   rw [hsol, hreal, hreal2]
   field_simp

@@ -9,7 +9,6 @@ public import Kepler.Text.Packing.Grutoti.PivotCell
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -30,7 +29,7 @@ private theorem p23_grutoti_rconeGt_measurable (v w : V3) (a : ℝ) :
   have hset : rconeGt v w a =
       (fun x : V3 => (x - v) ⬝ᵥ (w - v) - (dist x v * dist w v * a)) ⁻¹' (Set.Ioi 0) := by
     ext x
-    simp only [rconeGt, Set.mem_setOf_eq, Set.mem_preimage, Set.mem_Ioi, sub_pos]
+    simp only [rconeGt, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Ioi, sub_pos]
   rw [hset]
   exact ((isOpen_Ioi).preimage hcont).measurableSet
 
@@ -42,8 +41,8 @@ private theorem p23_grutoti_edge_cap_measurable (V : Set V3) (u0 u1 : V3) (e : S
     (r d : ℝ) (hs : saturated V) (hp : Packing V) :
     ∀ X ∈ grutotiEdgeCells V e, MeasurableSet (X ∩ grutotiConicCap u0 u1 r d) := by
   intro X hX
-  obtain ⟨hXm, -⟩ := Set.mem_setOf_eq.mp hX
-  obtain ⟨i, ul, hXeq, hbarul⟩ := Set.mem_setOf_eq.mp hXm
+  obtain ⟨hXm, -⟩ := Set.mem_ofPred_eq.mp hX
+  obtain ⟨i, ul, hXeq, hbarul⟩ := Set.mem_ofPred_eq.mp hXm
   rw [hXeq]
   exact (MEASURABLE_MCELL V ul i hs hp hbarul).inter
     (p23_grutotiConicCap_measurable u0 u1 r d)
@@ -54,10 +53,10 @@ private theorem p23_grutoti_edge_pairwise_null (V : Set V3) (u0 u1 : V3) (e : Se
       volume ((X ∩ grutotiConicCap u0 u1 r d) ∩
         (Y ∩ grutotiConicCap u0 u1 r d)) = 0 := by
   intro X hX Y hY hXY
-  obtain ⟨hXm, -⟩ := Set.mem_setOf_eq.mp hX
-  obtain ⟨hYm, -⟩ := Set.mem_setOf_eq.mp hY
-  obtain ⟨i, ul, hXeq, hbarul⟩ := Set.mem_setOf_eq.mp hXm
-  obtain ⟨j, vl, hYeq, hbarvl⟩ := Set.mem_setOf_eq.mp hYm
+  obtain ⟨hXm, -⟩ := Set.mem_ofPred_eq.mp hX
+  obtain ⟨hYm, -⟩ := Set.mem_ofPred_eq.mp hY
+  obtain ⟨i, ul, hXeq, hbarul⟩ := Set.mem_ofPred_eq.mp hXm
+  obtain ⟨j, vl, hYeq, hbarvl⟩ := Set.mem_ofPred_eq.mp hYm
   have hredX : X = mcell (min i 4) V ul := by rw [hXeq, p23_mcell_reduce]
   have hredY : Y = mcell (min j 4) V vl := by rw [hYeq, p23_mcell_reduce]
   by_cases h0 : volume (X ∩ Y) = 0
@@ -149,7 +148,7 @@ private theorem p23_grutoti_cap_sdiff_null (V : Set V3) (u0 u1 : V3) (e : Set V3
     rintro z ⟨hz, hzT⟩
     by_cases hball : z ∈ Metric.ball u0 1
     · obtain ⟨t, ht, hzr⟩ := hrogers ⟨hball, hDconeC hz⟩
-      obtain ⟨vl0, hvl0, rfl⟩ := Set.mem_setOf_eq.mp ht
+      obtain ⟨vl0, hvl0, rfl⟩ := Set.mem_ofPred_eq.mp ht
       have hbarvl0 : barV V 3 vl0 := hvl0.1
       have htrvl0 : truncateSimplex 1 vl0 = [u0, u1] := hvl0.2
       obtain ⟨i, hi4, hzi⟩ := SLTSTLO1 V vl0 z hs hp hbarvl0 hzr
@@ -166,8 +165,8 @@ private theorem p23_grutoti_cap_sdiff_null (V : Set V3) (u0 u1 : V3) (e : Set V3
             p23_hdTail_eq_u1 ⟨hbarvl0, htrvl0⟩, p23_hdV_eq_u0 ⟨hbarvl0, htrvl0⟩,
             htrvl0] at hzi
           by_cases hcond : Real.sqrt 2 ≤ hl vl0
-          · rw [if_pos hcond] at hzi; exact hzi.2 (hcHl z (hDconeC hz))
-          · rw [if_neg hcond] at hzi; simp at hzi
+          · rw [ite_eq_left hcond] at hzi; exact hzi.2 (hcHl z (hDconeC hz))
+          · rw [ite_eq_right hcond] at hzi; simp at hzi
       · by_cases hnull : nullSet (mcell i V vl0 ∩ D)
         · refine Set.mem_union_left _ (Set.mem_sUnion.mpr ⟨mcell i V vl0 ∩ D,
             ⟨mcell i V vl0, ⟨Set.mem_iUnion₂.mpr ⟨i, Set.mem_Iic.mpr hi4,
@@ -209,7 +208,7 @@ private theorem grutoti_pivot_pointwise (V : Set V3) (u0 u1 : V3) (e : Set V3) (
     exact ENNReal.toReal_zero
   · obtain ⟨hmv, hed⟩ := hX
     rw [he] at hed
-    obtain ⟨p, q, hpq, hpVX, hqVX, _⟩ := Set.mem_setOf_eq.mp hed
+    obtain ⟨p, q, hpq, hpVX, hqVX, _⟩ := Set.mem_ofPred_eq.mp hed
     have hu0VX : u0 ∈ VX V X := by
       have h1 : u0 ∈ ({u0, u1} : Set V3) := by simp
       rw [hpq] at h1
@@ -226,7 +225,7 @@ private theorem grutoti_pivot_pointwise (V : Set V3) (u0 u1 : V3) (e : Set V3) (
         hp hw1 hmv hu0VX hu1VX hwit
       exact p23_pivot_cell_eq V u0 u1 r d X hr hr1 hd hd1 hne hnullX hnX hp
         hw1 hw3 hw4 hwit
-    · obtain ⟨j, wl, hXw, hbarw⟩ := Set.mem_setOf_eq.mp hmv
+    · obtain ⟨j, wl, hXw, hbarw⟩ := Set.mem_ofPred_eq.mp hmv
       have hXwit : ∃ w : ℕ × List V3, w.1 ≤ 4 ∧ barV V 3 w.2 ∧
           X = mcell w.1 V w.2 :=
         ⟨(min j 4, wl), by omega, hbarw, by rw [hXw, p23_mcell_reduce]⟩
@@ -238,12 +237,12 @@ private theorem grutoti_pivot_pointwise (V : Set V3) (u0 u1 : V3) (e : Set V3) (
       · have hkcp2 : (cellParams V X).1 = 2 := by omega
         have hbarcp : barV V 3 (cellParams V X).2 := hcp.2.1
         have hu0L : u0 ∈ setOfList (truncateSimplex 1 (cellParams V X).2) := by
-          unfold VX at hu0VX; simp only [if_neg hnullX] at hu0VX
-          rw [if_neg (show (cellParams V X).1 ≠ 0 by omega)] at hu0VX
+          unfold VX at hu0VX; simp only [ite_eq_right hnullX] at hu0VX
+          rw [ite_eq_right (show (cellParams V X).1 ≠ 0 by omega)] at hu0VX
           rw [show (cellParams V X).1 - 1 = 1 from by omega] at hu0VX; exact hu0VX
         have hu1L : u1 ∈ setOfList (truncateSimplex 1 (cellParams V X).2) := by
-          unfold VX at hu1VX; simp only [if_neg hnullX] at hu1VX
-          rw [if_neg (show (cellParams V X).1 ≠ 0 by omega)] at hu1VX
+          unfold VX at hu1VX; simp only [ite_eq_right hnullX] at hu1VX
+          rw [ite_eq_right (show (cellParams V X).1 ≠ 0 by omega)] at hu1VX
           rw [show (cellParams V X).1 - 1 = 1 from by omega] at hu1VX; exact hu1VX
         obtain ⟨w0, w1, w2, w3, hwv⟩ := BARV_3_EXPLICIT V (cellParams V X).2 hbarcp
         have htr1f : truncateSimplex 1 (cellParams V X).2 = [w0, w1] := by

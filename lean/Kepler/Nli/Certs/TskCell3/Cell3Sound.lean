@@ -24,7 +24,6 @@ open Kepler.Nli.Tier1Diet.W64b5b (evalWtFunI mkMatanCert pEvalRootMatan pEvalRoo
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 8000000
 
 /-! ## 1. Algebraic Bridge for `mkWt2ADivSqrtDeltaNodes` -/
 
@@ -201,18 +200,10 @@ theorem wt2ATargetFun_swap45 (m4 : Bool) (y : Fin 6 → ℝ)
 theorem mkWt2ADivSqrtDeltaNodes_vocab (m4 m5 sub016 : Bool) :
     ∀ nd ∈ mkWt2ADivSqrtDeltaNodes m4 m5 sub016, nd.op ≤ 5 ∨ nd.op = 7 ∨ nd.op = 12 := by
   intro nd hnd
-  cases m4 <;> cases m5 <;> cases sub016 <;>
-    (unfold mkWt2ADivSqrtDeltaNodes at hnd
-     simp only [List.cons_append, List.nil_append, List.mem_cons, List.replicate,
-       ↓reduceIte, Bool.false_eq_true, Bool.true_or, Bool.or_true, Bool.false_or] at hnd
-     rcases hnd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-       h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-       h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-       h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-       h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-       h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
-       h | h | h | h | h | h | h | h | h | h | h <;>
-     (subst h; decide))
+  have hall : (mkWt2ADivSqrtDeltaNodes m4 m5 sub016).all
+      (fun x => decide (x.op ≤ 5 ∨ x.op = 7 ∨ x.op = 12)) = true := by
+    cases m4 <;> cases m5 <;> cases sub016 <;> decide
+  exact of_decide_eq_true (List.all_eq_true.mp hall nd hnd)
 
 theorem mkWt2ADivSqrtDeltaNodes_eval (m4 m5 sub016 : Bool) (root : CBox6)
     (hpos : ∀ y, (tBox root).mem y → 0 < y 3 ∧ 0 < y 4 ∧ 0 < y 5) :
@@ -226,7 +217,7 @@ theorem mkWt2ADivSqrtDeltaNodes_eval (m4 m5 sub016 : Bool) (root : CBox6)
     dsimp only [c3SolTerm, c3DihTerm, c3Delta, Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk2, Kepler.Nli.Engines.OxCompact.mk7, qrVal]; simp only [qrToQ_def]
     norm_num only
     simp only [↓reduceIte, Bool.false_eq_true, add_zero, sub_zero]
-    try rfl
+    rfl
 
 /-! ## 2. Exact `eta_y^2 > 2` Corner Pruning on `[2, √8]^3` (`[4, 8]^3` in `x`-space) -/
 
@@ -262,14 +253,14 @@ theorem eta_y_sq_gt2_of_corner {y4 y5 y6 c4 c5 c6 : ℝ}
     have := mul_le_mul hy' hy' (by linarith) (Real.sqrt_nonneg 8); linarith [hs8]
   set a := y4 * y4; set b := y5 * y5; set c := y6 * y6
   set a0 := c4 * c4; set b0 := c5 * c5; set c0 := c6 * c6
-  have ha0 : 4 ≤ a0 := by nlinarith
-  have ha0a : a0 ≤ a := by nlinarith
+  have ha0 : 4 ≤ a0 := by nlinarith only [h4l]
+  have ha0a : a0 ≤ a := by nlinarith only [h4l, hc4]
   have ha8 : a ≤ 8 := hys8 y4 (by linarith) h4h
-  have hb0 : 4 ≤ b0 := by nlinarith
-  have hb0b : b0 ≤ b := by nlinarith
+  have hb0 : 4 ≤ b0 := by nlinarith only [h5l]
+  have hb0b : b0 ≤ b := by nlinarith only [h5l, hc5]
   have hb8 : b ≤ 8 := hys8 y5 (by linarith) h5h
-  have hc0 : 4 ≤ c0 := by nlinarith
-  have hc0c : c0 ≤ c := by nlinarith
+  have hc0 : 4 ≤ c0 := by nlinarith only [h6l]
+  have hc0c : c0 ≤ c := by nlinarith only [h6l, hc6]
   have hc8 : c ≤ 8 := hys8 y6 (by linarith) h6h
   have hu000 : 0 < upsX a0 b0 c0 := c3_upsX_pos ha0 (by linarith) hb0 (by linarith) hc0 (by linarith)
   have hua00 : 0 < upsX a b0 c0 := c3_upsX_pos (by linarith) ha8 hb0 (by linarith) hc0 (by linarith)
@@ -277,22 +268,27 @@ theorem eta_y_sq_gt2_of_corner {y4 y5 y6 c4 c5 c6 : ℝ}
   have huabc : 0 < upsX a b c := c3_upsX_pos (by linarith) ha8 (by linarith) hb8 (by linarith) hc8
   have hsym12 : ∀ p q r : ℝ, upsX p q r = upsX q p r := fun _ _ _ => by unfold upsX; ring
   have hsym13 : ∀ p q r : ℝ, upsX p q r = upsX r q p := fun _ _ _ => by unfold upsX; ring
+  have hdiff_le : ∀ p q : ℝ, 4 ≤ p → p ≤ 8 → 4 ≤ q → q ≤ 8 → (p - q) ^ 2 ≤ 16 := fun p q hp1 hp2 hq1 hq2 => by
+    nlinarith only [hp1, hp2, hq1, hq2]
   have s1 : a0 * b0 * c0 / upsX a0 b0 c0 ≤ a * b0 * c0 / upsX a b0 c0 :=
-    c3_eta_step1 (by positivity) hu000 hua00 ha0a (by nlinarith)
+    c3_eta_step1 (by nlinarith only [hb0, hc0]) hu000 hua00 ha0a
+      (by have := hdiff_le b0 c0 hb0 (by linarith) hc0 (by linarith); nlinarith only [this, ha0, ha0a])
   have s2 : a * b0 * c0 / upsX a b0 c0 ≤ a * b * c0 / upsX a b c0 := by
-    have h := c3_eta_step1 (b := a) (c := c0) (a1 := b0) (a2 := b) (by nlinarith)
-      (by rwa [hsym12]) (by rwa [hsym12]) hb0b (by nlinarith)
+    have h := c3_eta_step1 (b := a) (c := c0) (a1 := b0) (a2 := b) (by nlinarith only [ha0, ha0a, hc0])
+      (by rwa [hsym12]) (by rwa [hsym12]) hb0b
+      (by have := hdiff_le a c0 (by linarith) ha8 hc0 (by linarith); nlinarith only [this, hb0, hb0b])
     rw [hsym12 b0 a c0, hsym12 b a c0] at h
     simpa only [show b0 * a * c0 = a * b0 * c0 by ring, show b * a * c0 = a * b * c0 by ring] using h
   have s3 : a * b * c0 / upsX a b c0 ≤ a * b * c / upsX a b c := by
-    have h := c3_eta_step1 (b := b) (c := a) (a1 := c0) (a2 := c) (by nlinarith)
-      (by rwa [hsym13]) (by rwa [hsym13]) hc0c (by nlinarith)
+    have h := c3_eta_step1 (b := b) (c := a) (a1 := c0) (a2 := c) (by nlinarith only [ha0, ha0a, hb0, hb0b])
+      (by rwa [hsym13]) (by rwa [hsym13]) hc0c
+      (by have := hdiff_le b a (by linarith) hb8 (by linarith) ha8; nlinarith only [this, hc0, hc0c])
     rw [hsym13 c0 b a, hsym13 c b a] at h
     simpa only [show c0 * b * a = a * b * c0 by ring, show c * b * a = a * b * c by ring] using h
   have hcorner : (2 : ℝ) < a0 * b0 * c0 / upsX a0 b0 c0 := (lt_div_iff₀ hu000).mpr hcut
   have heq : eta_y y4 y5 y6 ^ 2 = a * b * c / upsX a b c := by
     have huns : eta_y y4 y5 y6 = Real.sqrt (a * b * c / upsX a b c) := rfl
-    rw [huns, Real.sq_sqrt (div_nonneg (mul_nonneg (by nlinarith) (by linarith)) huabc.le)]
+    rw [huns, Real.sq_sqrt (div_nonneg (mul_nonneg (by nlinarith only [ha0, ha0a, hb0, hb0b]) (by linarith)) huabc.le)]
   linarith
 
 /-! ## 3. Exact Corner Identity `wt2ATargetFun true true false (1,1,1,2,2,2) = 0` & `nliCell3QZECFICwt0corner` -/
@@ -364,7 +360,7 @@ private theorem wt0_corner_zero : wt2ATargetFun true true false (vec6 1 1 1 2 2 
       rw [eq_div_iff (by positivity)]; nlinarith [hsq2]
     have hmat : matan ((3 - 2 * Real.sqrt 2) ^ 2) = Real.arctan (3 - 2 * Real.sqrt 2) / (3 - 2 * Real.sqrt 2) := by
       have hp2 : (0 : ℝ) < (3 - 2 * Real.sqrt 2) ^ 2 := by positivity
-      unfold matan; rw [if_neg (ne_of_gt hp2), if_pos hp2, Real.sqrt_sq hpos.le]
+      unfold matan; simp only [ne_of_gt hp2, hp2, ↓reduceIte, Real.sqrt_sq hpos.le]
     rw [← hq, hmat]
     have hden : (3 - 2 * Real.sqrt 2) * (8 + 6 * Real.sqrt 2) = 2 * Real.sqrt 2 := by nlinarith [hsq2]
     rw [div_div, hden]
@@ -373,7 +369,7 @@ private theorem wt0_corner_zero : wt2ATargetFun true true false (vec6 1 1 1 2 2 
     have hD : deltaX 4 2 4 2 4 2 = 32 := by norm_num [deltaX]
     simp only [dihXDivSqrtdeltaPosbranch]; rw [hD4, hD]
     have hm2 : matan 2 = Real.arctan (Real.sqrt 2) / Real.sqrt 2 := by
-      unfold matan; rw [if_neg (by norm_num), if_pos (by norm_num)]
+      unfold matan; simp only [show (2 : ℝ) ≠ 0 by norm_num, show (0 : ℝ) < 2 by norm_num, ↓reduceIte]
     rw [show Real.sqrt (4 * 4) = 4 by rw [show (4 : ℝ) * 4 = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)],
         show (4 : ℝ) * 4 * 32 / 16 ^ 2 = 2 by norm_num, hm2]
     field_simp [hsqrt2ne]; norm_num

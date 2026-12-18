@@ -26,8 +26,6 @@ for the Flyspeck `OXLZLEZ` / 3q1h proof, along with finite-set sorting and
 periodic indexing lemmas.
 -/
 
-set_option maxHeartbeats 5000000
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical MeasureTheory
@@ -265,31 +263,23 @@ def ox3q1hP25 : Prop :=
   (∀ y1 y2 y3 y4 y5 y6 : ℝ, (2 * h0) ≤ y1 → y1 ≤ (h0 + hplus) → (2) ≤ y2 → y2 ≤ (2 * hminus) → (2) ≤ y3 → y3 ≤ (2 * hminus) → (2) ≤ y4 → y4 ≤ (hminus + 1) → (2) ≤ y5 → y5 ≤ (2 * hminus) → (2) ≤ y6 → y6 ≤ (2 * hminus) → gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun + (-0.121189) * dihY y1 y2 y3 y4 y5 y6 + (-0.022099) * y1 + (-0.084657) * (y2 + y3 + y5 + y6) + 0.911046 > 0) ∧
   (∀ y1 y2 y3 y4 y5 y6 : ℝ, (2 * h0) ≤ y1 → y1 ≤ (h0 + hplus) → (2) ≤ y2 → y2 ≤ (2 * hminus) → (2) ≤ y3 → y3 ≤ (2 * hminus) → (2) ≤ y4 → y4 ≤ (hminus + 1) → (2) ≤ y5 → y5 ≤ (2 * hminus) → (2) ≤ y6 → y6 ≤ (2 * hminus) → gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun + (-0.121189) * dihY y1 y2 y3 y4 y5 y6 + (-0.016252) * y1 + 0.084657 * (y2 + y3 + y5 + y6) + (-0.45858) > 0)
 
-noncomputable def rad2XP25 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
-  rad2X x1 x2 x3 x4 x5 x6
+noncomputable def rad2XP25 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := rad2X x1 x2 x3 x4 x5 x6
 
 noncomputable def rad2YP25 (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
   rad2XP25 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
 
 noncomputable def beta_bumpA_yP25 (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
-  (if criticalEdgeY y1 then (1:ℝ) else 0) *
-  (if y2 < 2 * hminus then (1:ℝ) else 0) *
-  (if y3 < 2 * hminus then (1:ℝ) else 0) *
-  (if criticalEdgeY y4 then (1:ℝ) else 0) *
-  (if y5 < 2 * hminus then (1:ℝ) else 0) *
-  (if y6 < 2 * hminus then (1:ℝ) else 0) *
+  (if criticalEdgeY y1 then (1:ℝ) else 0) * (if y2 < 2 * hminus then (1:ℝ) else 0) *
+  (if y3 < 2 * hminus then (1:ℝ) else 0) * (if criticalEdgeY y4 then (1:ℝ) else 0) *
+  (if y5 < 2 * hminus then (1:ℝ) else 0) * (if y6 < 2 * hminus then (1:ℝ) else 0) *
   (bump (y1 / 2) - bump (y4 / 2))
 
 noncomputable def vol4fP25 (y1 y2 y3 y4 y5 y6 : ℝ) (f : ℝ → ℝ) : ℝ :=
-  (2 * mm1 / Real.pi) *
-    (solY y1 y2 y3 y4 y5 y6 + solY y1 y5 y6 y4 y2 y3 +
+  (2 * mm1 / Real.pi) * (solY y1 y2 y3 y4 y5 y6 + solY y1 y5 y6 y4 y2 y3 +
       solY y4 y5 y3 y1 y2 y6 + solY y4 y2 y6 y1 y5 y3) -
-    (8 * mm2 / Real.pi) *
-    (f (y1 / 2) * dihY y1 y2 y3 y4 y5 y6 +
-      f (y2 / 2) * dihY y2 y3 y1 y5 y6 y4 +
-      f (y3 / 2) * dihY y3 y1 y2 y6 y4 y5 +
-      f (y4 / 2) * dihY y4 y3 y5 y1 y6 y2 +
-      f (y5 / 2) * dihY y5 y1 y6 y2 y4 y3 +
+    (8 * mm2 / Real.pi) * (f (y1 / 2) * dihY y1 y2 y3 y4 y5 y6 +
+      f (y2 / 2) * dihY y2 y3 y1 y5 y6 y4 + f (y3 / 2) * dihY y3 y1 y2 y6 y4 y5 +
+      f (y4 / 2) * dihY y4 y3 y5 y1 y6 y2 + f (y5 / 2) * dihY y5 y1 y6 y2 y4 y3 +
       f (y6 / 2) * dihY y6 y1 y5 y3 y4 y2)
 
 noncomputable def gamma4fgcyP25 (y1 y2 y3 y4 y5 y6 : ℝ) (f : ℝ → ℝ) : ℝ :=
@@ -312,16 +302,13 @@ noncomputable def azim_mcell (V : Set V3) (f : ℕ → V3) (u0 u1 : V3) (i : ℕ
 
 noncomputable def cc_data_v8 (V : Set V3) (f : ℕ → V3) (u0 u1 : V3) : CcV11 where
   ccReals :=
-    [azim_mcell V f u0 u1,
-     gg_mcell V f u0 u1,
-     fun i => gammaX V (ccCell V [u0, u1, f i]) lmfun *
-       criticalWeight V (ccCell V [u0, u1, f i]),
+    [azim_mcell V f u0 u1, gg_mcell V f u0 u1,
+     fun i => gammaX V (ccCell V [u0, u1, f i]) lmfun * criticalWeight V (ccCell V [u0, u1, f i]),
      fun i => gammaX V (ccCell V [u1, u0, f (i + 1)]) lmfun *
        criticalWeight V (ccCell V [u1, u0, f (i + 1)])]
   ccBools :=
     [fun i => dist (f i) (f (i + 1)) < 2 * hminus,
-     fun i => 2 * hminus ≤ dist (f i) (f (i + 1)) ∧
-       dist (f i) (f (i + 1)) ≤ 2 * hplus,
+     fun i => 2 * hminus ≤ dist (f i) (f (i + 1)) ∧ dist (f i) (f (i + 1)) ≤ 2 * hplus,
      fun i => 2 * hplus < dist (f i) (f (i + 1)),
      fun i => dist u0 (f i) < 2 * hminus ∧ dist u1 (f i) < 2 * hminus,
      fun i => hl [u0, u1, f i] < 1.34,
@@ -330,8 +317,7 @@ noncomputable def cc_data_v8 (V : Set V3) (f : ℕ → V3) (u0 u1 : V3) : CcV11 
   ccCard := (s_leaf V [u0, u1]).ncard
 
 def leaf_rank (V : Set V3) (ul : List V3) (w0 : V3) (n : ℕ) (f : ℕ → V3) : Prop :=
-  f '' (univ : Set ℕ) = s_leaf V ul ∧
-    (∀ i, f (i + n) = f i) ∧
+  f '' (univ : Set ℕ) = s_leaf V ul ∧ (∀ i, f (i + n) = f i) ∧
     ∀ i j, i < n → j < n → i < j →
       azim (elV ul 0) (elV ul 1) w0 (f i) < azim (elV ul 0) (elV ul 1) w0 (f j)
 
@@ -344,210 +330,52 @@ theorem CARD_INSERT_INTER {α : Type*} (a : α) (A B : Set α) (hB : B.Finite) :
       if a ∈ B ∧ a ∉ A then Set.ncard (A ∩ B) + 1 else Set.ncard (A ∩ B) := by
   by_cases h1 : a ∈ B ∧ a ∉ A
   · have hset : (insert a A) ∩ B = insert a (A ∩ B) := by
-      refine Set.ext fun x => ?_
-      simp only [Set.mem_inter_iff, Set.mem_insert_iff]
-      constructor
-      · rintro ⟨(rfl | hx), hxB⟩
-        · exact Or.inl rfl
-        · exact Or.inr ⟨hx, hxB⟩
-      · rintro (rfl | ⟨hxA, hxB⟩)
-        · exact ⟨Or.inl rfl, h1.1⟩
-        · exact ⟨Or.inr hxA, hxB⟩
-    rw [hset, Set.ncard_insert_of_notMem (fun (hm : a ∈ A ∩ B) => absurd hm.1 h1.2)
-      (hB.subset Set.inter_subset_right), if_pos h1]
+      ext x; simp only [Set.mem_inter_iff, Set.mem_insert_iff]; constructor
+      · rintro ⟨rfl | hx, hxB⟩; exacts [Or.inl rfl, Or.inr ⟨hx, hxB⟩]
+      · rintro (rfl | ⟨hxA, hxB⟩); exacts [⟨Or.inl rfl, h1.1⟩, ⟨Or.inr hxA, hxB⟩]
+    rw [hset, Set.ncard_insert_of_notMem (fun (hm : a ∈ A ∩ B) => h1.2 hm.1)
+      (hB.subset Set.inter_subset_right), ite_eq_left h1]
   · have hset : (insert a A) ∩ B = A ∩ B := by
-      refine Set.ext fun x => ?_
-      simp only [Set.mem_inter_iff, Set.mem_insert_iff]
-      constructor
-      · rintro ⟨(rfl | hx), hxB⟩
+      ext x; simp only [Set.mem_inter_iff, Set.mem_insert_iff]; constructor
+      · rintro ⟨rfl | hx, hxB⟩
         · exact ⟨Classical.byContradiction fun hc => h1 ⟨hxB, hc⟩, hxB⟩
         · exact ⟨hx, hxB⟩
-      · rintro ⟨hx, hxB⟩
-        exact ⟨Or.inr hx, hxB⟩
-    rw [hset, if_neg h1]
+      · rintro ⟨hx, hxB⟩; exact ⟨Or.inr hx, hxB⟩
+    rw [hset, ite_eq_right h1]
 
 theorem CARD4_IN_PAIRS {α : Type*} (a b c d e f : α)
     (h4 : Nat.card ({a, b, c, d} : Set α) = 4) (heq : ({a, b, c, d} : Set α) = {a, b, e, f}) :
     ({c, d} : Set α) = {e, f} := by
-  have h4n : ({a, b, c, d} : Set α).ncard = 4 := h4
-  have h3 : ∀ (x y z : α), ({x, y, z} : Set α).ncard ≤ 3 := by
-    intro x y z
-    have hyz : ∀ (y z : α), ({y, z} : Set α).ncard ≤ 2 := by
-      intro y z
-      rcases eq_or_ne y z with hh | hh
-      · rw [show ({y, z} : Set α) = ({y} : Set α) from by simp [hh], Set.ncard_singleton]
-        omega
-      · rw [Set.ncard_pair hh]
-    calc ({x, y, z} : Set α).ncard = (insert x ({y, z} : Set α)).ncard := by simp
-      _ ≤ ({y, z} : Set α).ncard + 1 := Set.ncard_insert_le x _
-      _ ≤ 3 := by have h2 := hyz y z; omega
-  have hq4 : ∀ q : α, q ∈ ({a, b, c, d} : Set α) ↔ (q = a ∨ q = b ∨ q = c ∨ q = d) := by
-    intro q; simp
-  have hq3 : ∀ q : α, q ∈ ({a, b, e, f} : Set α) ↔ (q = a ∨ q = b ∨ q = e ∨ q = f) := by
-    intro q; simp
-
-  have hc : ¬ (c = a ∨ c = b) := by
-    intro hm
-    have hd2 : ({a, b, c, d} : Set α) = ({a, b, d} : Set α) := by
-      ext q
-      rw [hq4]
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      constructor
-      · intro hq
-        rcases hq with hq | hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · rcases hm with hm | hm
-          · exact Or.inl (hq.trans hm)
-          · exact Or.inr (Or.inl (hq.trans hm))
-        · exact Or.inr (Or.inr hq)
-      · intro hq
-        rcases hq with hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · exact Or.inr (Or.inr (Or.inr hq))
-    rw [hd2] at h4n
-    have := h3 a b d
-    omega
-  have hd : ¬ (d = a ∨ d = b) := by
-    intro hm
-    have hd2 : ({a, b, c, d} : Set α) = ({a, b, c} : Set α) := by
-      ext q
-      rw [hq4]
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      constructor
-      · intro hq
-        rcases hq with hq | hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · exact Or.inr (Or.inr hq)
-        · rcases hm with hm | hm
-          · exact Or.inl (hq.trans hm)
-          · exact Or.inr (Or.inl (hq.trans hm))
-      · intro hq
-        rcases hq with hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · exact Or.inr (Or.inr (Or.inl hq))
-    rw [hd2] at h4n
-    have := h3 a b c
-    omega
-
-  have he : ¬ (e = a ∨ e = b) := by
-    intro hm
-    have hd2 : ({a, b, e, f} : Set α) = ({a, b, f} : Set α) := by
-      ext q
-      rw [hq3]
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      constructor
-      · intro hq
-        rcases hq with hq | hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · rcases hm with hm | hm
-          · exact Or.inl (hq.trans hm)
-          · exact Or.inr (Or.inl (hq.trans hm))
-        · exact Or.inr (Or.inr hq)
-      · intro hq
-        rcases hq with hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · exact Or.inr (Or.inr (Or.inr hq))
-    rw [heq, hd2] at h4n
-    have := h3 a b f
-    omega
-  have hf : ¬ (f = a ∨ f = b) := by
-    intro hm
-    have hd2 : ({a, b, e, f} : Set α) = ({a, b, e} : Set α) := by
-      ext q
-      rw [hq3]
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      constructor
-      · intro hq
-        rcases hq with hq | hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · exact Or.inr (Or.inr hq)
-        · rcases hm with hm | hm
-          · exact Or.inl (hq.trans hm)
-          · exact Or.inr (Or.inl (hq.trans hm))
-      · intro hq
-        rcases hq with hq | hq | hq
-        · exact Or.inl hq
-        · exact Or.inr (Or.inl hq)
-        · exact Or.inr (Or.inr (Or.inl hq))
-    rw [heq, hd2] at h4n
-    have := h3 a b e
-    omega
-  have hce : c = e ∨ c = f := by
-    have hm : c ∈ ({a, b, e, f} : Set α) := by rw [← heq]; simp
-    rw [hq3] at hm
-    rcases hm with h | h | h | h
-    · exact absurd (Or.inl h) hc
-    · exact absurd (Or.inr h) hc
-    · exact Or.inl h
-    · exact Or.inr h
-  have hdf : d = e ∨ d = f := by
-    have hm : d ∈ ({a, b, e, f} : Set α) := by rw [← heq]; simp
-    rw [hq3] at hm
-    rcases hm with h | h | h | h
-    · exact absurd (Or.inl h) hd
-    · exact absurd (Or.inr h) hd
-    · exact Or.inl h
-    · exact Or.inr h
-  have hec : e = c ∨ e = d := by
-    have hm : e ∈ ({a, b, c, d} : Set α) := by rw [heq]; simp
-    rw [hq4] at hm
-    rcases hm with h | h | h | h
-    · exact absurd (Or.inl h) he
-    · exact absurd (Or.inr h) he
-    · exact Or.inl h
-    · exact Or.inr h
-  have hfd : f = c ∨ f = d := by
-    have hm : f ∈ ({a, b, c, d} : Set α) := by rw [heq]; simp
-    rw [hq4] at hm
-    rcases hm with h | h | h | h
-    · exact absurd (Or.inl h) hf
-    · exact absurd (Or.inr h) hf
-    · exact Or.inl h
-    · exact Or.inr h
+  have hne : ∀ x y z w : α, ({x, y, z, w} : Set α).ncard = 4 → w ≠ x ∧ w ≠ y := fun x y z w h => by
+    have h3 : ({x, y, z} : Set α).ncard ≤ 3 :=
+      (Set.ncard_insert_le x _).trans (Nat.add_le_add_right
+        ((Set.ncard_insert_le y _).trans (by simp)) 1)
+    refine ⟨fun hwx => ?_, fun hwy => ?_⟩
+    · rw [show ({x, y, z, w} : Set α) = {x, y, z} by subst hwx; ext q; simp; grind] at h; omega
+    · rw [show ({x, y, z, w} : Set α) = {x, y, z} by subst hwy; ext q; simp; grind] at h; omega
+  have h4' : ({a, b, e, f} : Set α).ncard = 4 := heq ▸ h4
+  have hswap1 : ({a, b, d, c} : Set α).ncard = 4 := by
+    rwa [show ({a, b, d, c} : Set α) = {a, b, c, d} by ext q; simp; grind]
+  have hswap2 : ({a, b, f, e} : Set α).ncard = 4 := by
+    rwa [show ({a, b, f, e} : Set α) = {a, b, e, f} by ext q; simp; grind]
+  obtain ⟨hca, hcb⟩ := hne a b d c hswap1
+  obtain ⟨hda, hdb⟩ := hne a b c d h4
+  obtain ⟨hea, heb⟩ := hne a b f e hswap2
+  obtain ⟨hfa, hfb⟩ := hne a b e f h4'
   ext q
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · intro hq
-    rcases hq with hq | hq
-    · rcases hce with hce | hce
-      · exact Or.inl (hq.trans hce)
-      · exact Or.inr (hq.trans hce)
-    · rcases hdf with hdf | hdf
-      · exact Or.inl (hq.trans hdf)
-      · exact Or.inr (hq.trans hdf)
-  · intro hq
-    rcases hq with hq | hq
-    · rcases hec with hec | hec
-      · exact Or.inl (hq.trans hec)
-      · exact Or.inr (hq.trans hec)
-    · rcases hfd with hfd | hfd
-      · exact Or.inl (hq.trans hfd)
-      · exact Or.inr (hq.trans hfd)
+  have hq : q ∈ ({a, b, c, d} : Set α) ↔ q ∈ ({a, b, e, f} : Set α) := by rw [heq]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hq ⊢
+  grind
 
-theorem BARV3_SET_OF_LIST4 (V : Set V3) (ul : List V3) (hp : Packing V)
-    (hb : barV V 3 ul) :
+theorem BARV3_SET_OF_LIST4 (V : Set V3) (ul : List V3) (_hp : Packing V) (hb : barV V 3 ul) :
     setOfList ul = {elV ul 0, elV ul 1, elV ul 2, elV ul 3} := by
-  rcases ul with _ | ⟨u0, t⟩
+  rcases ul with _ | ⟨u0, _ | ⟨u1, _ | ⟨u2, _ | ⟨u3, _ | ⟨e, t⟩⟩⟩⟩⟩
   · exact absurd hb.1 (by simp)
-  rcases t with _ | ⟨u1, t⟩
   · exact absurd hb.1 (by simp)
-  rcases t with _ | ⟨u2, t⟩
   · exact absurd hb.1 (by simp)
-  rcases t with _ | ⟨u3, t⟩
   · exact absurd hb.1 (by simp)
-  · have h4 : (u0 :: u1 :: u2 :: u3 :: t).length = 4 := hb.1
-    cases t with
-    | nil => ext x; simp [setOfList, elV]
-    | cons e t' =>
-      simp only [List.length_cons] at h4
-      omega
+  · ext x; simp [setOfList, elV]
+  · exact absurd hb.1 (by simp)
 
 theorem STRICT_SORT_FINITE {α : Type*} [Nonempty α] {lt : α → α → Prop} (s : Set α) (n : ℕ)
     (hirr : ∀ x y, x ∈ s → y ∈ s → lt x y → lt y x → x = y)
@@ -555,580 +383,306 @@ theorem STRICT_SORT_FINITE {α : Type*} [Nonempty α] {lt : α → α → Prop} 
     (hs : s.Finite ∧ s.ncard = n) :
     ∃ f : ℕ → α, s = f '' Set.Icc 1 n ∧
       ∀ j k, j ∈ Set.Icc 1 n → k ∈ Set.Icc 1 n → j < k → ¬lt (f k) (f j) := by
-  classical
-
-  have Dfin : ∀ x : α, ({z : α | z ∈ s ∧ lt z x ∧ z ≠ x} : Set α).Finite :=
-    fun x => hs.1.subset fun z hz => hz.1
-
-  obtain ⟨mu, hmu⟩ :
-      ∃ mu : α → ℕ, ∀ x, mu x = Set.ncard {z : α | z ∈ s ∧ lt z x ∧ z ≠ x} :=
-    ⟨_, fun _ => rfl⟩
-
-  have key : ∀ x y : α, x ∈ s → y ∈ s → lt x y → x ≠ y → mu x < mu y := by
-    intro x y hx hy hxy hne
-    have hbelow : {z : α | z ∈ s ∧ lt z x ∧ z ≠ x} ⊆
-        {z : α | z ∈ s ∧ lt z y ∧ z ≠ y} := by
-      intro z hz
-      refine ⟨hz.1, htr z x y hz.1 hx hy hz.2.1 hxy, ?_⟩
-      intro hzy
-      have hyx : lt y x := hzy ▸ hz.2.1
-      exact absurd (hzy.trans (hirr x y hx hy hxy hyx).symm) hz.2.2
-    have hxnot : x ∉ ({z : α | z ∈ s ∧ lt z x ∧ z ≠ x} : Set α) := fun h => h.2.2 rfl
-    have hback : ¬ ({z : α | z ∈ s ∧ lt z y ∧ z ≠ y} : Set α) ⊆
-        {z : α | z ∈ s ∧ lt z x ∧ z ≠ x} := by
-      intro hcon
-      exact hxnot (hcon (⟨hx, hxy, hne⟩ :
-        x ∈ ({z : α | z ∈ s ∧ lt z y ∧ z ≠ y} : Set α)))
-    rw [hmu x, hmu y]
-    exact Set.ncard_lt_ncard ⟨hbelow, hback⟩ (Dfin y)
-
-  set l0 : List α := hs.1.toFinset.toList with hl0def
-  have hl0mem : ∀ a, a ∈ l0 ↔ a ∈ s := by
-    intro a
-    rw [hl0def, Finset.mem_toList, Set.Finite.mem_toFinset]
-  have hl0nd : l0.Nodup := by
-    rw [hl0def]; exact hs.1.toFinset.nodup_toList
-  have hl0len : l0.length = n := by
-    rw [hl0def, Finset.length_toList, ← Set.ncard_eq_toFinset_card s hs.1]
-    exact hs.2
-
-  haveI : Std.Total (fun a b => mu a ≤ mu b) := ⟨fun a b => Nat.le_total (mu a) (mu b)⟩
-  haveI : IsTrans α (fun a b => mu a ≤ mu b) := ⟨fun _ _ _ h1 h2 => le_trans h1 h2⟩
-  set l : List α := l0.insertionSort (fun a b => mu a ≤ mu b) with hldef
+  let mu : α → ℕ := fun x => Set.ncard {z : α | z ∈ s ∧ lt z x ∧ z ≠ x}
+  have key : ∀ x y : α, x ∈ s → y ∈ s → lt x y → x ≠ y → mu x < mu y := fun x y hx hy hxy hne =>
+    Set.ncard_lt_ncard ⟨fun z hz => ⟨hz.1, htr z x y hz.1 hx hy hz.2.1 hxy,
+      fun hzy => hz.2.2 (hzy.trans (hirr x y hx hy hxy (hzy ▸ hz.2.1)).symm)⟩,
+      fun hcon => (hcon ⟨hx, hxy, hne⟩).2.2 rfl⟩ (hs.1.subset fun z hz => hz.1)
+  have : Std.Total (fun a b => mu a ≤ mu b) := ⟨fun a b => Nat.le_total (mu a) (mu b)⟩
+  have : IsTrans α (fun a b => mu a ≤ mu b) := ⟨fun _ _ _ => le_trans⟩
+  let l0 : List α := hs.1.toFinset.toList
+  let l : List α := l0.insertionSort (fun a b => mu a ≤ mu b)
+  have hperm := List.perm_insertionSort (fun a b => mu a ≤ mu b) l0
   have hlen : l.length = n := by
-    rw [hldef]
-    have hperml := (List.perm_insertionSort (fun a b => mu a ≤ mu b) l0).length_eq
-    rw [hperml]; exact hl0len
-  have hmem : ∀ a, a ∈ l ↔ a ∈ s := by
-    intro a
-    rw [hldef, List.mem_insertionSort, hl0mem a]
-  have hlnd : l.Nodup := by
-    rw [hldef]
-    exact (List.perm_insertionSort (fun a b => mu a ≤ mu b) l0).nodup_iff.mpr hl0nd
-  have hpair : l.Pairwise (fun a b => mu a ≤ mu b) := by
-    rw [hldef]; exact List.pairwise_insertionSort _ l0
+    rw [hperm.length_eq, Finset.length_toList, ← Set.ncard_eq_toFinset_card s hs.1, hs.2]
+  have hmem : ∀ a, a ∈ l ↔ a ∈ s := fun a => by
+    rw [List.mem_insertionSort, Finset.mem_toList, hs.1.mem_toFinset]
+  have hlnd : l.Nodup := hperm.nodup_iff.mpr hs.1.toFinset.nodup_toList
+  have hpair : l.Pairwise (fun a b => mu a ≤ mu b) := List.pairwise_insertionSort _ l0
   refine ⟨fun i => l.getD (i - 1) (Classical.choice inferInstance), ?_, ?_⟩
-  · refine Set.ext fun x => ?_
-    constructor
+  · ext x; constructor
     · intro hx
-      obtain ⟨i, hi, hli⟩ := List.mem_iff_getElem.mp (hmem x |>.mpr hx)
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ((hmem x).mpr hx)
       exact ⟨i + 1, ⟨by omega, by omega⟩, by
-        show l.getD (i + 1 - 1) (Classical.choice inferInstance) = x
-        rw [show i + 1 - 1 = i from by omega,
-          List.getD_eq_getElem l (Classical.choice inferInstance) hi]
-        exact hli⟩
+        dsimp only; rw [Nat.add_sub_cancel, List.getD_eq_getElem l _ hi]⟩
     · rintro ⟨i, ⟨hi1, hi2⟩, rfl⟩
-      show l.getD (i - 1) (Classical.choice inferInstance) ∈ s
-      have hilt : i - 1 < l.length := by rw [hlen]; omega
-      rw [List.getD_eq_getElem l (Classical.choice inferInstance) hilt]
-      exact (hmem _).mp (List.getElem_mem _)
-  · intro j k kj kk hlt
-    obtain ⟨hj1, hjn⟩ := kj
-    obtain ⟨hk1, hkn⟩ := kk
-    have hjlt : j - 1 < l.length := by rw [hlen]; omega
-    have hklt : k - 1 < l.length := by rw [hlen]; omega
-    intro hlt
-    have hjk : j - 1 ≠ k - 1 := by omega
-    have hne' : l[k - 1] ≠ l[j - 1] := by
-      intro hcon
-      exact hjk (congrArg Fin.val
-        (List.nodup_iff_injective_getElem.mp hlnd
-          (show l[(⟨k - 1, hklt⟩ : Fin l.length).val] =
-              l[(⟨j - 1, hjlt⟩ : Fin l.length).val] from hcon))).symm
-    beta_reduce at hlt
-    rw [List.getD_eq_getElem l (Classical.choice inferInstance) hklt,
-        List.getD_eq_getElem l (Classical.choice inferInstance) hjlt] at hlt
-    have hge : mu l[j - 1] ≤ mu l[k - 1] :=
-      List.pairwise_iff_getElem.mp hpair (j - 1) (k - 1) hjlt hklt (by omega)
-    have hmut : mu l[k - 1] < mu l[j - 1] :=
-      key _ _ (hmem _ |>.mp (List.getElem_mem _)) (hmem _ |>.mp (List.getElem_mem _))
-        hlt hne'
+      have hilt : i - 1 < l.length := by omega
+      dsimp only; rw [List.getD_eq_getElem l _ hilt]
+      exact (hmem _).mp (List.getElem_mem hilt)
+  · rintro j k ⟨hj1, hjn⟩ ⟨hk1, hkn⟩ hjk hlt
+    have hjlt : j - 1 < l.length := by omega
+    have hklt : k - 1 < l.length := by omega
+    dsimp only at hlt
+    rw [List.getD_eq_getElem l _ hklt, List.getD_eq_getElem l _ hjlt] at hlt
+    have hne' : l[k - 1] ≠ l[j - 1] := fun hc => by
+      have := congrArg Fin.val (List.nodup_iff_injective_getElem.mp hlnd
+        (show l[(⟨k - 1, hklt⟩ : Fin l.length).val] = l[(⟨j - 1, hjlt⟩ : Fin l.length).val] from hc))
+      dsimp only at this; omega
+    have hge := List.pairwise_iff_getElem.mp hpair (j - 1) (k - 1) hjlt hklt (by omega)
+    have hmut := key _ _ ((hmem _).mp (List.getElem_mem hklt)) ((hmem _).mp (List.getElem_mem hjlt))
+      hlt hne'
     omega
 
-theorem MOD_INJ1_ALT_p25 {k n : ℕ} (hn : n ≠ 0) (hk : k < n) (hk0 : k ≠ 0)
-    (x : ℕ) : x % n ≠ (x + k) % n := by
-  intro h
+theorem MOD_INJ1_ALT_p25 {k n : ℕ} (_hn : n ≠ 0) (hk : k < n) (hk0 : k ≠ 0) (x : ℕ) :
+    x % n ≠ (x + k) % n := fun h => by
   have hdvd : n ∣ x + k - x := (Nat.modEq_iff_dvd' (Nat.le_add_right x k)).mp h
   rw [Nat.add_sub_cancel_left] at hdvd
-  have hle : n ≤ k := Nat.le_of_dvd (by omega) hdvd
-  omega
+  have := Nat.le_of_dvd (by omega) hdvd; omega
 
 private theorem p25_periodic_mul {α : Type*} {f : ℕ → α} {n : ℕ} (h : periodic f n)
     (k i : ℕ) : f (i + n * k) = f i := by
   induction k with
   | zero => simp
-  | succ k ih =>
-    rw [Nat.mul_succ, ← Nat.add_assoc, h, ih]
+  | succ k ih => rw [Nat.mul_succ, ← Nat.add_assoc, h, ih]
 
-theorem p25_f_mod {α : Type*} {f : ℕ → α} {n : ℕ} (h : periodic f n)
-    (i : ℕ) : f (i % n) = f i := by
-  have h1 := Nat.mod_add_div i n
-  calc f (i % n) = f (i % n + n * (i / n)) := (p25_periodic_mul h (i / n) (i % n)).symm
-    _ = f i := by rw [h1]
+theorem p25_f_mod {α : Type*} {f : ℕ → α} {n : ℕ} (h : periodic f n) (i : ℕ) : f (i % n) = f i := by
+  rw [← p25_periodic_mul h (i / n) (i % n), Nat.mod_add_div]
 
 /-- Image of `{i | i < n}` under an `n`-periodic sequence equals its full range. -/
-theorem PERIODIC_IMAGE {α : Type*} {f : ℕ → α} {n : ℕ} (hn : n ≠ 0)
-    (h : periodic f n) : f '' {i | i < n} = f '' (univ : Set ℕ) := by
-  refine Set.ext fun y => ?_
-  constructor
-  · rintro ⟨i, _, rfl⟩
-    exact ⟨i, Set.mem_univ _, rfl⟩
-  · rintro ⟨i, _, rfl⟩
-    refine ⟨i % n, ?_, p25_f_mod h i⟩
-    have : 0 < n := Nat.pos_of_ne_zero hn
-    exact Nat.mod_lt _ this
+theorem PERIODIC_IMAGE {α : Type*} {f : ℕ → α} {n : ℕ} (hn : n ≠ 0) (h : periodic f n) :
+    f '' {i | i < n} = f '' (univ : Set ℕ) := by
+  ext y; constructor
+  · rintro ⟨i, _, rfl⟩; exact ⟨i, Set.mem_univ _, rfl⟩
+  · rintro ⟨i, _, rfl⟩; exact ⟨i % n, Nat.mod_lt _ (Nat.pos_of_ne_zero hn), p25_f_mod h i⟩
 
 /-- Reduces an index `i` modulo period `n ≥ 1` while preserving `f i` and `f (i + 1)`. -/
 theorem PERIODIC_REDUCE_MOD {α : Type*} {f : ℕ → α} {n : ℕ} (hn : 1 ≤ n)
-    (h : periodic f n) (i : ℕ) :
-    ∃ j, j < n ∧ f i = f j ∧ f (i + 1) = f (j + 1) := by
-  have h0 : i % n < n := Nat.mod_lt i (by have := hn; omega)
-  refine ⟨i % n, h0, ?_, ?_⟩
-  · rw [p25_f_mod h i]
-  · have h1 := Nat.mod_add_div i n
-    have e : i + 1 = i % n + 1 + n * (i / n) := by omega
-    rw [e, p25_periodic_mul h]
+    (h : periodic f n) (i : ℕ) : ∃ j, j < n ∧ f i = f j ∧ f (i + 1) = f (j + 1) := by
+  have h1 := Nat.mod_add_div i n
+  refine ⟨i % n, Nat.mod_lt i (by omega), (p25_f_mod h i).symm, ?_⟩
+  rw [show i + 1 = i % n + 1 + n * (i / n) by omega, p25_periodic_mul h]
 
 /-- Equal residues modulo period `n` give equal values under an `n`-periodic map `f`. -/
 theorem PERIODIC_EQ_IMAGE {α : Type*} {f : ℕ → α} {n : ℕ} (_hn : n ≠ 0)
     (h : periodic f n) {i j : ℕ} (hm : i % n = j % n) : f i = f j := by
-  calc f i = f (i % n) := (p25_f_mod h i).symm
-    _ = f (j % n) := by rw [hm]
-    _ = f j := p25_f_mod h j
+  rw [← p25_f_mod h i, hm, p25_f_mod h j]
 
-theorem F_SUC_PRE {α : Type*} {f : ℕ → α} {n : ℕ} (hn : n ≠ 0) (h : periodic f n)
-    (i : ℕ) : f (i + n - 1 + 1) = f i := by
-  have e : i + n - 1 + 1 = i + n := by omega
-  rw [e, h]
+theorem F_SUC_PRE {α : Type*} {f : ℕ → α} {n : ℕ} (hn : n ≠ 0) (h : periodic f n) (i : ℕ) :
+    f (i + n - 1 + 1) = f i := by
+  rw [show i + n - 1 + 1 = i + n by omega, h]
 
-theorem F_DEMOD {α : Type*} {f : ℕ → α} {n : ℕ} (h : periodic f n) (hn : 1 < n)
-    (i : ℕ) : f (i % n) = f i ∧ f (i % n + 1) = f (i + 1) := by
-  refine ⟨p25_f_mod h i, ?_⟩
+theorem F_DEMOD {α : Type*} {f : ℕ → α} {n : ℕ} (h : periodic f n) (_hn : 1 < n) (i : ℕ) :
+    f (i % n) = f i ∧ f (i % n + 1) = f (i + 1) := by
   have h1 := Nat.mod_add_div i n
-  have e : i + 1 = i % n + 1 + n * (i / n) := by omega
-  rw [e, p25_periodic_mul h]
+  exact ⟨p25_f_mod h i, by rw [show i + 1 = i % n + 1 + n * (i / n) by omega, p25_periodic_mul h]⟩
 
-private theorem p25_finrank_span_pair_le_two (a b : V3) :
-    Module.finrank ℝ (Submodule.span ℝ ({a, b} : Set V3)) ≤ 2 := by
-  have h2 := finrank_span_finset_le_card (R := ℝ) ({a, b} : Finset V3)
-  unfold Set.finrank at h2
-  rw [show (({a, b} : Finset V3) : Set V3) = ({a, b} : Set V3) from by simp] at h2
-  refine h2.trans ?_
-  calc ({a, b} : Finset V3).card ≤ ({b} : Finset V3).card + 1 := Finset.card_insert_le a {b}
-    _ = 2 := by simp
-
-theorem p25_affineSpan_three_ne_top (x v u : V3) :
-    (affineSpan ℝ ({x, v, u} : Set V3)) ≠ ⊤ := by
+theorem p25_affineSpan_three_ne_top (x v u : V3) : (affineSpan ℝ ({x, v, u} : Set V3)) ≠ ⊤ := by
   intro h
-  have hdir : (affineSpan ℝ ({x, v, u} : Set V3)).direction = ⊤ := by
-    rw [h]; exact AffineSubspace.direction_top ℝ V3 V3
-  have hvs : vectorSpan ℝ ({x, v, u} : Set V3)
-      = Submodule.span ℝ ({v - x, u - x} : Set V3) := by
-    rw [vectorSpan_eq_span_vsub_set_right ℝ (show x ∈ ({x, v, u} : Set V3) from by simp)]
-    apply le_antisymm
-    · rw [Submodule.span_le]
-      rintro p ⟨q, hq, rfl⟩
-      rcases hq with rfl | rfl | rfl
+  have hvs : vectorSpan ℝ ({x, v, u} : Set V3) = Submodule.span ℝ ({v - x, u - x} : Set V3) := by
+    rw [vectorSpan_eq_span_vsub_set_right ℝ (show x ∈ ({x, v, u} : Set V3) by simp)]
+    refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
+    · rintro p ⟨q, rfl | rfl | rfl, rfl⟩
       · simp
-      · exact Submodule.subset_span (by left; rfl)
-      · exact Submodule.subset_span (by right; rfl)
-    · rw [Submodule.span_le]
-      rintro p (rfl | rfl)
+      · exact Submodule.subset_span (Or.inl rfl)
+      · exact Submodule.subset_span (Or.inr rfl)
+    · rintro p (rfl | rfl)
       · exact Submodule.subset_span ⟨v, by simp, rfl⟩
       · exact Submodule.subset_span ⟨u, by simp, rfl⟩
-  have hle : Module.finrank ℝ (affineSpan ℝ ({x, v, u} : Set V3)).direction ≤ 2 := by
-    rw [direction_affineSpan, hvs]
-    exact p25_finrank_span_pair_le_two (v - x) (u - x)
-  rw [hdir, finrank_top] at hle
-  exact absurd hle (by norm_num)
-
-private theorem p25_finset_sum_smul_mem_affineSpan {T : Set V3} {s : Finset V3}
-    {f : V3 → ℝ}
-    (hS : ∀ w ∈ s, w ∈ (affineSpan ℝ T : Set V3))
-    (hsum : ∑ w ∈ s, f w = 1) :
-    ∑ w ∈ s, f w • w ∈ (affineSpan ℝ T : Set V3) := by
-  have hne : s.Nonempty :=
-    Finset.nonempty_of_sum_ne_zero (by rw [hsum]; exact one_ne_zero)
-  obtain ⟨b, hb⟩ := hne
-  have hbS : b ∈ (affineSpan ℝ T : Set V3) := hS b hb
-  have hdir : ∑ w ∈ s, f w • (w - b) ∈ (affineSpan ℝ T).direction := by
-    apply Submodule.sum_mem
-    intro w hw
-    exact Submodule.smul_mem _ (f w)
-      (AffineSubspace.vsub_mem_direction (hS w hw) hbS)
-  have hsub : ∑ w ∈ s, f w • (w - b) = (∑ w ∈ s, f w • w) - b := by
-    simp only [smul_sub]
-    rw [Finset.sum_sub_distrib, ← Finset.sum_smul, hsum, one_smul]
-  have hy : ∑ w ∈ s, f w • w = (∑ w ∈ s, f w • (w - b)) +ᵥ b := by
-    rw [vadd_eq_add, hsub]
-    abel
-  rw [hy]
-  exact AffineSubspace.vadd_mem_of_mem_direction hdir hbS
-
-private theorem p25_affGe_subset_affineSpan (s t : Set V3) :
-    affGe s t ⊆ (affineSpan ℝ (s ∪ t : Set V3) : Set V3) := by
-  intro v hv
-  simp only [affGe, Set.mem_setOf_eq, Affsign] at hv
-  obtain ⟨f, hfin, hcomb, _, hone⟩ := hv
-  have hmem : ∀ w ∈ hfin.toFinset, w ∈ (affineSpan ℝ (s ∪ t : Set V3) : Set V3) := by
-    intro w hw
-    have hw' : w ∈ s ∪ t := by
-      rw [← hfin.coe_toFinset]
-      exact hw
-    exact subset_affineSpan ℝ _ hw'
-  rw [hcomb]
-  exact p25_finset_sum_smul_mem_affineSpan hmem hone
+  have hle : Module.finrank ℝ (Submodule.span ℝ ({v - x, u - x} : Set V3)) ≤ 2 := by
+    have h2 := finrank_span_finset_le_card (R := ℝ) ({v - x, u - x} : Finset V3)
+    unfold Set.finrank at h2
+    rw [show (({v - x, u - x} : Finset V3) : Set V3) = {v - x, u - x} by simp] at h2
+    exact h2.trans ((Finset.card_insert_le _ _).trans (by simp))
+  have hdir : (affineSpan ℝ ({x, v, u} : Set V3)).direction = ⊤ :=
+    h ▸ AffineSubspace.direction_top ℝ V3 V3
+  rw [← hvs, ← direction_affineSpan, hdir, finrank_top] at hle
+  norm_num at hle
 
 /-- HOL `NULLSET_AFF_2_1`: any 2-dimensional cone `affGe {x, y} {z}` in `ℝ³` has Lebesgue measure zero. -/
 theorem NULLSET_AFF_2_1 (x y z : V3) : nullSet (affGe {x, y} {z}) := by
-  have hsub := p25_affGe_subset_affineSpan ({x, y} : Set V3) ({z} : Set V3)
-  have h3 : (affineSpan ℝ ({x, y} ∪ {z} : Set V3)) ≠ ⊤ := by
-    rw [show ({x, y} ∪ {z} : Set V3) = ({x, y, z} : Set V3) from by
-      ext q; simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]; tauto]
-    exact p25_affineSpan_three_ne_top x y z
-  refine measure_mono_null hsub ?_
-  exact MeasureTheory.Measure.addHaar_affineSubspace volume
-    (affineSpan ℝ ({x, y} ∪ {z} : Set V3)) h3
+  have hsub : affGe ({x, y} : Set V3) {z} ⊆ (affineSpan ℝ ({x, y, z} : Set V3) : Set V3) := by
+    rintro v ⟨f, hfin, rfl, -, hone⟩
+    have hmem : ∀ w ∈ hfin.toFinset, w ∈ (affineSpan ℝ ({x, y, z} : Set V3) : Set V3) :=
+      fun w hw => subset_affineSpan ℝ _ (by
+        have := hfin.mem_toFinset.mp hw; simp only [Set.mem_union, Set.mem_insert_iff,
+          Set.mem_singleton_iff] at this ⊢; tauto)
+    obtain ⟨b, hb⟩ := Finset.nonempty_of_sum_ne_zero (by rw [hone]; exact one_ne_zero)
+    have hdir : ∑ w ∈ hfin.toFinset, f w • (w - b) ∈ (affineSpan ℝ ({x, y, z} : Set V3)).direction :=
+      Submodule.sum_mem _ fun w hw => Submodule.smul_mem _ _
+        (AffineSubspace.vsub_mem_direction (hmem w hw) (hmem b hb))
+    have hrew : ∑ w ∈ hfin.toFinset, f w • w = (∑ w ∈ hfin.toFinset, f w • (w - b)) +ᵥ b := by
+      simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hone, one_smul, vadd_eq_add]
+      abel
+    rw [hrew]; exact AffineSubspace.vadd_mem_of_mem_direction hdir (hmem b hb)
+  exact measure_mono_null hsub
+    (MeasureTheory.Measure.addHaar_affineSubspace volume _ (p25_affineSpan_three_ne_top x y z))
 
 theorem coplanar_delta_y (u0 u1 u2 u3 : V3) :
     ¬ Coplanar ({u0, u1, u2, u3} : Set V3) ↔
       0 < deltaY (dist u0 u1) (dist u0 u2) (dist u0 u3) (dist u2 u3)
         (dist u1 u3) (dist u1 u2) := by
-  have hdelta : deltaY (dist u0 u1) (dist u0 u2) (dist u0 u3) (dist u2 u3)
-        (dist u1 u3) (dist u1 u2)
-      = deltaP (dist u0 u1 ^ 2) (dist u0 u2 ^ 2) (dist u0 u3 ^ 2)
-          (dist u1 u2 ^ 2) (dist u1 u3 ^ 2) (dist u2 u3 ^ 2) := by
-    simp only [deltaY, pow_two, delta_delta_x]
-  rw [hdelta, POS_EQ_NOT_COPLANANR, coplanar_eq_coplanar_alt]
+  rw [show deltaY (dist u0 u1) (dist u0 u2) (dist u0 u3) (dist u2 u3) (dist u1 u3) (dist u1 u2) =
+      deltaP (dist u0 u1 ^ 2) (dist u0 u2 ^ 2) (dist u0 u3 ^ 2)
+        (dist u1 u2 ^ 2) (dist u1 u3 ^ 2) (dist u2 u3 ^ 2) by
+    simp only [deltaY, pow_two, delta_delta_x], POS_EQ_NOT_COPLANANR, coplanar_eq_coplanar_alt]
 
 private theorem p25_radv_etay_core (u0 u1 u2 : V3) (hnc : ¬ Collinear3 u0 u1 u2)
-    (haff : ¬ affineDependent ({u0, u1, u2} : Set V3))
-    (h01 : u0 ≠ u1) (h02 : u0 ≠ u2) (h12 : u1 ≠ u2) :
+    (haff : ¬ affineDependent ({u0, u1, u2} : Set V3)) (h01 : u0 ≠ u1) :
     radV ({u0, u1, u2} : Set V3) =
       Real.sqrt ((dist u0 u1 * dist u0 u1) * (dist u0 u2 * dist u0 u2)
           * (dist u1 u2 * dist u1 u2)
         / upsX (dist u0 u1 * dist u0 u1) (dist u0 u2 * dist u0 u2)
           (dist u1 u2 * dist u1 u2)) := by
-
-  have hgram : ∀ x y : V3, inner ℝ (x - y) (x - y)
-      = inner ℝ x x + inner ℝ y y - 2 * inner ℝ x y := by
-    intro x y
-    rw [inner_sub_left, inner_sub_right, inner_sub_right, real_inner_comm y x]
-    ring
-  have hgram2 : ∀ (x y : V3) (t : ℝ), inner ℝ (x - t • y) (x - t • y)
-      = inner ℝ x x - 2 * t * inner ℝ x y + t * t * inner ℝ y y := by
-    intro x y t
-    have e : (x - t • y : V3) = x + (-t) • y := by
-      rw [neg_smul]; abel
-    rw [e]
-    simp only [inner_add_left, inner_add_right, real_inner_smul_left,
-      real_inner_smul_right, real_inner_comm y x]
-    ring
-  have hexp : ∀ (r s : ℝ) (x y : V3),
-      inner ℝ (r • x + s • y) (r • x + s • y)
-        = r * r * inner ℝ x x + 2 * r * s * inner ℝ x y + s * s * inner ℝ y y := by
-    intro r s x y
-    simp only [inner_add_left, inner_add_right, real_inner_smul_left,
-      real_inner_smul_right, real_inner_comm y x]
-    ring
-
+  have hexp : ∀ (r s : ℝ) (x y : V3), inner ℝ (r • x + s • y) (r • x + s • y) =
+      r * r * inner ℝ x x + 2 * r * s * inner ℝ x y + s * s * inner ℝ y y := fun r s x y => by
+    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      real_inner_comm y x]; ring
   obtain ⟨gaa, hga⟩ : ∃ x, x = inner ℝ (u1 - u0) (u1 - u0) := ⟨_, rfl⟩
   obtain ⟨gbb, hgb⟩ : ∃ x, x = inner ℝ (u2 - u0) (u2 - u0) := ⟨_, rfl⟩
   obtain ⟨gab, hgc⟩ : ∃ x, x = inner ℝ (u1 - u0) (u2 - u0) := ⟨_, rfl⟩
   obtain ⟨gde, hgd⟩ : ∃ x, x = gaa * gbb - gab * gab := ⟨_, rfl⟩
-
   have dA : gaa = dist u0 u1 * dist u0 u1 := by
-    rw [hga, real_inner_self_eq_norm_sq, dist_eq_norm u0 u1,
-      show (u0 : V3) - u1 = -(u1 - u0) from by abel, norm_neg, pow_two]
+    rw [hga, real_inner_self_eq_norm_sq, dist_eq_norm, show (u0 : V3) - u1 = -(u1 - u0) by abel,
+      norm_neg, pow_two]
   have dB : gbb = dist u0 u2 * dist u0 u2 := by
-    rw [hgb, real_inner_self_eq_norm_sq, dist_eq_norm u0 u2,
-      show (u0 : V3) - u2 = -(u2 - u0) from by abel, norm_neg, pow_two]
+    rw [hgb, real_inner_self_eq_norm_sq, dist_eq_norm, show (u0 : V3) - u2 = -(u2 - u0) by abel,
+      norm_neg, pow_two]
   have hCc : dist u1 u2 * dist u1 u2 = gaa + gbb - 2 * gab := by
-    have h1 : dist u1 u2 * dist u1 u2
-        = inner ℝ ((u1 - u0) - (u2 - u0)) ((u1 - u0) - (u2 - u0)) := by
-      rw [real_inner_self_eq_norm_sq, dist_eq_norm u1 u2,
-        show (u1 : V3) - u2 = (u1 - u0) - (u2 - u0) from by abel, pow_two]
-    rw [h1, hgram, ← hga, ← hgb, ← hgc]
-
-  have hApos : 0 < gaa := by
-    rw [dA]; exact mul_pos (dist_pos.2 h01) (dist_pos.2 h01)
+    rw [dist_eq_norm, ← pow_two, ← real_inner_self_eq_norm_sq,
+      show (u1 : V3) - u2 = (1 : ℝ) • (u1 - u0) + (-1 : ℝ) • (u2 - u0) by
+        rw [one_smul, neg_one_smul]; abel, hexp, ← hga, ← hgb, ← hgc]; ring
+  have hApos : 0 < gaa := dA.symm ▸ mul_pos (dist_pos.2 h01) (dist_pos.2 h01)
   have hDpos : 0 < gde := by
-    have hbna : ((u2 - u0 : V3) - (gab / gaa) • (u1 - u0)) ≠ 0 := by
-      intro hz
-      have hbpara : (u2 - u0 : V3) = (gab / gaa) • (u1 - u0) := sub_eq_zero.mp hz
+    have hbna : (1 : ℝ) • (u2 - u0) + (-(gab / gaa)) • (u1 - u0) ≠ 0 := fun hz => by
+      have hbpara : u2 - u0 = (gab / gaa) • (u1 - u0) := by
+        have := congrArg (· + (gab / gaa) • (u1 - u0)) hz; simpa [one_smul, neg_smul] using this
       refine hnc (show Collinear ℝ ({u0, u1, u2} : Set V3) from ?_)
       rw [collinear_iff_exists_forall_eq_smul_vadd]
-      refine ⟨u0, u1 - u0, ?_⟩
-      intro x hx
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-      rcases hx with rfl | hx
-      · exact ⟨0, by rw [zero_smul, vadd_eq_add, zero_add]⟩
-      rcases hx with rfl | hx
-      · exact ⟨1, by rw [one_smul, vadd_eq_add]; abel⟩
-      · have hu2 : (u2 : V3) = (u2 - u0) + u0 := by abel
-        exact ⟨gab / gaa, by rw [hx, hu2, hbpara, vadd_eq_add]⟩
-    have hpos : 0 < inner ℝ ((u2 - u0) - (gab / gaa) • (u1 - u0))
-        ((u2 - u0) - (gab / gaa) • (u1 - u0)) := by
-      rw [real_inner_self_eq_norm_sq]
-      exact sq_pos_iff.2 (norm_ne_zero_iff.mpr hbna)
-    have hexpD : inner ℝ ((u2 - u0) - (gab / gaa) • (u1 - u0))
-        ((u2 - u0) - (gab / gaa) • (u1 - u0)) = gbb - gab * gab / gaa := by
-      rw [hgram2, real_inner_comm (u1 - u0) (u2 - u0), ← hgb, ← hgc, ← hga]
-      field_simp
-      ring
-    rw [hexpD] at hpos
-    have h2 : gab * gab / gaa < gbb := by linarith
-    have h3 : gab * gab < gaa * gbb := by
-      have h3' : gab * gab < gbb * gaa := (div_lt_iff₀ hApos).mp h2
-      rwa [mul_comm gbb gaa] at h3'
+      refine ⟨u0, u1 - u0, fun x hx => ?_⟩
+      rcases hx with rfl | rfl | rfl
+      · exact ⟨0, by simp⟩
+      · exact ⟨1, by simp⟩
+      · exact ⟨gab / gaa, by rw [← hbpara, vadd_eq_add]; abel⟩
+    have hpos : 0 < gbb - gab * gab / gaa := by
+      have hp : 0 < inner ℝ ((1 : ℝ) • (u2 - u0) + (-(gab / gaa)) • (u1 - u0))
+          ((1 : ℝ) • (u2 - u0) + (-(gab / gaa)) • (u1 - u0)) := by
+        rw [real_inner_self_eq_norm_sq]; exact sq_pos_iff.2 (norm_ne_zero_iff.mpr hbna)
+      rw [hexp, real_inner_comm (u1 - u0) (u2 - u0), ← hgb, ← hgc, ← hga] at hp
+      have heq : 1 * 1 * gbb + 2 * 1 * -(gab / gaa) * gab + -(gab / gaa) * -(gab / gaa) * gaa =
+          gbb - gab * gab / gaa := by field_simp; ring
+      linarith
+    have : gab * gab < gaa * gbb := by
+      have := (div_lt_iff₀ hApos).mp (show gab * gab / gaa < gbb by linarith); linarith
     rw [hgd]; linarith
-  have hDne : gde ≠ 0 := ne_of_gt hDpos
-
+  have hDne : gde ≠ 0 := hDpos.ne'
   obtain ⟨al, hal⟩ : ∃ x, x = gbb * (gaa - gab) / (2 * gde) := ⟨_, rfl⟩
   obtain ⟨be, hbe⟩ : ∃ x, x = gaa * (gbb - gab) / (2 * gde) := ⟨_, rfl⟩
-  have k1 : 2 * (gaa * al + gab * be) = gaa := by
-    rw [hal, hbe]; field_simp; rw [hgd]; ring
-  have k2 : 2 * (gab * al + gbb * be) = gbb := by
-    rw [hal, hbe]; field_simp; rw [hgd]; ring
-  set q : V3 := (al • (u1 - u0) + be • (u2 - u0)) +ᵥ u0 with hqdef
-
-  have hdir : (affineSpan ℝ ({u0, u1, u2} : Set V3)).direction
-      = Submodule.span ℝ ({u1 - u0, u2 - u0} : Set V3) := by
-    rw [direction_affineSpan,
-      vectorSpan_eq_span_vsub_set_right ℝ (show u0 ∈ ({u0, u1, u2} : Set V3) from by simp)]
-    apply le_antisymm
-    · rw [Submodule.span_le]
-      rintro p ⟨z, hz, rfl⟩
-      rcases hz with rfl | rfl | rfl
-      · simp
-      · exact Submodule.subset_span (by simp)
-      · exact Submodule.subset_span (by simp)
-    · rw [Submodule.span_le]
-      rintro p (rfl | rfl)
-      · exact Submodule.subset_span ⟨u1, by simp, rfl⟩
-      · exact Submodule.subset_span ⟨u2, by simp, rfl⟩
-  have hxmem : al • (u1 - u0) + be • (u2 - u0)
-      ∈ (affineSpan ℝ ({u0, u1, u2} : Set V3)).direction := by
-    rw [hdir]
-    exact Submodule.mem_span_pair.mpr ⟨al, be, by abel⟩
-  have hqmem : q ∈ (affineSpan ℝ ({u0, u1, u2} : Set V3) : Set V3) :=
-    AffineSubspace.vadd_mem_of_mem_direction hxmem
-      (subset_affineSpan ℝ ({u0, u1, u2} : Set V3) (by simp))
-
-  have hx0 : (q : V3) - u0 = al • (u1 - u0) + be • (u2 - u0) := by
-    rw [hqdef, vadd_eq_add]; abel
-  have hx1 : (q : V3) - u1 = (al - 1) • (u1 - u0) + be • (u2 - u0) := by
-    have hu1 : (u1 : V3) = (u1 - u0) + u0 := by abel
-    rw [hqdef, vadd_eq_add, hu1]
-    module
-  have hx2 : (q : V3) - u2 = al • (u1 - u0) + (be - 1) • (u2 - u0) := by
-    have hu2 : (u2 : V3) = (u2 - u0) + u0 := by abel
-    rw [hqdef, vadd_eq_add, hu2]
-    module
-  have n0 : ‖(q : V3) - u0‖ ^ 2
-      = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) := by
-    rw [hx0, ← real_inner_self_eq_norm_sq, hexp, ← hga, ← hgb, ← hgc]
-    ring
-  have n1 : ‖(q : V3) - u1‖ ^ 2
-      = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) := by
-    rw [hx1, ← real_inner_self_eq_norm_sq, hexp, ← hga, ← hgb, ← hgc]
-    have hstep : ((al - 1) * (al - 1) * gaa + 2 * (al - 1) * be * gab
-          + be * be * gbb)
-        = al * (gaa * al + gab * be) + be * (gab * al + gbb * be)
-          - (2 * (gaa * al + gab * be) - gaa) := by ring
-    rw [hstep, k1]; ring
-  have n2 : ‖(q : V3) - u2‖ ^ 2
-      = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) := by
-    rw [hx2, ← real_inner_self_eq_norm_sq, hexp, ← hga, ← hgb, ← hgc]
-    have hstep : (al * al * gaa + 2 * al * (be - 1) * gab
-          + (be - 1) * (be - 1) * gbb)
-        = al * (gaa * al + gab * be) + be * (gab * al + gbb * be)
-          - (2 * (gab * al + gbb * be) - gbb) := by ring
-    rw [hstep, k2]; ring
-  have d01 : dist q u0 = dist q u1 := by
+  have k1 : 2 * (gaa * al + gab * be) = gaa := by rw [hal, hbe]; field_simp; rw [hgd]; ring
+  have k2 : 2 * (gab * al + gbb * be) = gbb := by rw [hal, hbe]; field_simp; rw [hgd]; ring
+  set q : V3 := (al • (u1 - u0) + be • (u2 - u0)) +ᵥ u0
+  have hqmem : q ∈ (affineSpan ℝ ({u0, u1, u2} : Set V3) : Set V3) := by
+    refine AffineSubspace.vadd_mem_of_mem_direction ?_ (subset_affineSpan ℝ _ (by simp))
+    rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (show u0 ∈ ({u0, u1, u2} : Set V3) by simp)]
+    exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨u1, by simp, rfl⟩))
+      (Submodule.smul_mem _ _ (Submodule.subset_span ⟨u2, by simp, rfl⟩))
+  have n0 : ‖q - u0‖ ^ 2 = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) := by
+    rw [show q - u0 = al • (u1 - u0) + be • (u2 - u0) by simp only [q, vadd_eq_add]; abel,
+      ← real_inner_self_eq_norm_sq, hexp, ← hga, ← hgb, ← hgc]; ring
+  have n1 : ‖q - u1‖ ^ 2 = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) := by
+    rw [show q - u1 = (al - 1) • (u1 - u0) + be • (u2 - u0) by
+        rw [sub_smul, one_smul]; simp only [q, vadd_eq_add]; abel,
+      ← real_inner_self_eq_norm_sq, hexp, ← hga, ← hgb, ← hgc]
+    calc _ = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) - (2 * (gaa * al + gab * be) - gaa) := by ring
+      _ = _ := by rw [k1]; ring
+  have n2 : ‖q - u2‖ ^ 2 = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) := by
+    rw [show q - u2 = al • (u1 - u0) + (be - 1) • (u2 - u0) by
+        rw [sub_smul, one_smul]; simp only [q, vadd_eq_add]; abel,
+      ← real_inner_self_eq_norm_sq, hexp, ← hga, ← hgb, ← hgc]
+    calc _ = al * (gaa * al + gab * be) + be * (gab * al + gbb * be) - (2 * (gab * al + gbb * be) - gbb) := by ring
+      _ = _ := by rw [k2]; ring
+  have heqd : ∀ w ∈ ({u0, u1, u2} : Set V3), dist q w = dist q u0 := fun w hw => by
     rw [dist_eq_norm, dist_eq_norm]
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-      (by rw [n0, n1])
-  have d02 : dist q u0 = dist q u2 := by
-    rw [dist_eq_norm, dist_eq_norm]
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-      (by rw [n0, n2])
-
-  have hcd : ∃ c : ℝ, ∀ w ∈ ({u0, u1, u2} : Set V3), dist q w = c := by
-    refine ⟨dist q u0, ?_⟩
-    rintro w (rfl | rfl | rfl)
-    · rfl
-    · exact d01.symm
-    · exact d02.symm
-  have hqcc : q = circumcenter ({u0, u1, u2} : Set V3) :=
-    OAPVION3_concl _ haff q hqmem hcd
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by
+      rcases hw with rfl | rfl | rfl <;> [rfl; rw [n1, n0]; rw [n2, n0]])
   have hR := OAPVION2_concl ({u0, u1, u2} : Set V3) haff u0 (by simp)
-  rw [← hqcc] at hR
-
-  have hups : upsX gaa gbb (gaa + gbb - 2 * gab) = 4 * gde := by
-    simp only [upsX]
-    rw [hgd]
-    ring
-  have hfin : ‖(q : V3) - u0‖ ^ 2
-      = (gaa * gbb * (gaa + gbb - 2 * gab)) / (4 * gde) := by
-    rw [n0, hal, hbe]
-    field_simp
-    rw [hgd]
-    ring
-  rw [hR, dist_eq_norm, ← Real.sqrt_sq (norm_nonneg _)]
-  congr 1
-  rw [← dA, ← dB, hCc, hups, hfin]
+  rw [← OAPVION3_concl _ haff q hqmem ⟨dist q u0, heqd⟩, dist_eq_norm,
+    ← Real.sqrt_sq (norm_nonneg _)] at hR
+  rw [hR]; congr 1
+  rw [← dA, ← dB, hCc, show upsX gaa gbb (gaa + gbb - 2 * gab) = 4 * gde by
+    simp only [upsX]; rw [hgd]; ring, n0, hal, hbe]
+  field_simp; rw [hgd]; ring
 
 theorem RADV_ETAY (u0 u1 u2 : V3) (hnc : ¬ Collinear3 u0 u1 u2) :
     radV {u0, u1, u2} = eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2) := by
-  have h01 : u0 ≠ u1 := by
-    intro he
-    refine hnc (show Collinear ℝ ({u0, u1, u2} : Set V3) from ?_)
-    have hset : ({u0, u1, u2} : Set V3) = ({u0, u2} : Set V3) := by
-      rw [he]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact collinear_pair ℝ u0 u2
-  have h02 : u0 ≠ u2 := by
-    intro he
-    refine hnc (show Collinear ℝ ({u0, u1, u2} : Set V3) from ?_)
-    have hset : ({u0, u1, u2} : Set V3) = ({u0, u1} : Set V3) := by
-      rw [he]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact collinear_pair ℝ u0 u1
-  have h12 : u1 ≠ u2 := by
-    intro he
-    refine hnc (show Collinear ℝ ({u0, u1, u2} : Set V3) from ?_)
-    have hset : ({u0, u1, u2} : Set V3) = ({u0, u1} : Set V3) := by
-      rw [he]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact collinear_pair ℝ u0 u1
-  have haff : ¬ affineDependent ({u0, u1, u2} : Set V3) := by
-
-    intro haff
-    have hmem_a : (u0 : V3) ∈ ({u0, u1, u2} : Set V3) := by simp
-    refine haff ((affineIndependent_set_iff_linearIndependent_vsub (k := ℝ) hmem_a).mpr ?_)
-    have hdiff : (({u0, u1, u2} : Set V3) \ {u0}) = ({u1, u2} : Set V3) := by
+  have h01 : u0 ≠ u1 := fun he => hnc (by
+    show Collinear ℝ ({u0, u1, u2} : Set V3)
+    rw [show ({u0, u1, u2} : Set V3) = {u0, u2} by rw [he]; ext q; simp]
+    exact collinear_pair ℝ u0 u2)
+  have h02 : u0 ≠ u2 := fun he => hnc (by
+    show Collinear ℝ ({u0, u1, u2} : Set V3)
+    rw [show ({u0, u1, u2} : Set V3) = {u0, u1} by rw [he]; ext q; simp [or_comm]]
+    exact collinear_pair ℝ u0 u1)
+  have haff : ¬ affineDependent ({u0, u1, u2} : Set V3) := fun haff => by
+    refine haff ((affineIndependent_set_iff_linearIndependent_vsub (k := ℝ)
+      (show u0 ∈ ({u0, u1, u2} : Set V3) by simp)).mpr ?_)
+    have hdiff : (({u0, u1, u2} : Set V3) \ {u0}) = {u1, u2} := by
       ext z
       by_cases hz : z = u0
       · subst hz; simp [h01, h02]
-      · simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, hz,
-          not_false_iff]
-        by_cases h1 : z = u1 <;> by_cases h2 : z = u2 <;> simp [h1, h2]
-    have himg : ((fun p : V3 => (p -ᵥ u0)) '' ({u1, u2} : Set V3))
-        = ({u1 - u0, u2 - u0} : Set V3) := by
-      rw [Set.image_insert_eq, Set.image_singleton]
-      rfl
-    rw [hdiff, himg]
-    apply (linearIndependent_subtype_iff).mpr
-    refine LinearIndepOn.id_insert (s := ({u2 - u0} : Set V3)) ?_ ?_
-    · exact LinearIndepOn.singleton
-        (show (u2 - u0 : V3) ≠ 0 from sub_ne_zero.mpr h02.symm)
-    · intro hm
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hm
-      by_cases hc0 : c = 0
-      · rw [hc0, zero_smul] at hc
-        exact h01 (sub_eq_zero.mp hc.symm).symm
-      · exact hnc ((collinear3_iff_smul (hw := Ne.symm h01)).mpr ⟨c⁻¹, by
-          rw [hc.symm, smul_smul, inv_mul_cancel₀ hc0, one_smul]⟩)
-  have hform : eta_y (dist u0 u1) (dist u0 u2) (dist u1 u2)
-      = Real.sqrt ((dist u0 u1 * dist u0 u1) * (dist u0 u2 * dist u0 u2)
-          * (dist u1 u2 * dist u1 u2)
-        / upsX (dist u0 u1 * dist u0 u1) (dist u0 u2 * dist u0 u2)
-          (dist u1 u2 * dist u1 u2)) := rfl
-  rw [hform]
-  exact p25_radv_etay_core u0 u1 u2 hnc haff h01 h02 h12
+      · simp [hz]
+    rw [hdiff, Set.image_insert_eq, Set.image_singleton]
+    refine linearIndependent_subtype_iff.mpr (LinearIndepOn.id_insert
+      (LinearIndepOn.singleton (sub_ne_zero.mpr h02.symm)) fun hm => ?_)
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hm
+    change c • (u2 - u0) = u1 - u0 at hc
+    rcases eq_or_ne c 0 with rfl | hc0
+    · exact h01 (sub_eq_zero.mp (by simpa using hc.symm)).symm
+    · exact hnc ((collinear3_iff_smul (hw := h01.symm)).mpr ⟨c⁻¹, by
+        rw [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul]⟩)
+  exact p25_radv_etay_core u0 u1 u2 hnc haff h01
 
 theorem RADV2 (u v : V3) : radV {u, v} = (1 / 2 : ℝ) * dist u v := by
-  have hset : setOfList [u, v] = ({u, v} : Set V3) := by
-    ext x
-    simp [setOfList]
   have h := HL_2 u v
-  unfold hl at h
-  rw [hset] at h
-  rw [h]
-  ring
+  rw [hl, show setOfList [u, v] = {u, v} by ext x; simp [setOfList]] at h
+  linarith
 
 private theorem p25g_mem_affSpan3 {a u v p : V3}
     (hp : (p - a : V3) ∈ Submodule.span ℝ ({u - a, v - a} : Set V3)) :
     p ∈ (affineSpan ℝ ({a, u, v} : Set V3) : Set V3) := by
-  have hpv : (p : V3) = (p -ᵥ a) +ᵥ a := (vsub_vadd p a).symm
-  rw [hpv]
+  rw [show p = (p -ᵥ a) +ᵥ a from (vsub_vadd p a).symm]
   refine AffineSubspace.vadd_mem_of_mem_direction ?_ (mem_affineSpan ℝ (by simp))
-  rw [direction_affineSpan,
-    vectorSpan_eq_span_vsub_set_right ℝ (show (a : V3) ∈ ({a, u, v} : Set V3) from by simp)]
-  have hsub : ({u - a, v - a} : Set V3) ⊆
-      ((fun q : V3 => (q -ᵥ a)) '' ({a, u, v} : Set V3)) := by
-    intro z hz
-    rcases Set.mem_insert_iff.mp hz with rfl | hz
-    · exact ⟨u, by simp, rfl⟩
-    · rcases Set.mem_singleton_iff.mp hz with rfl
-      exact ⟨v, by simp, rfl⟩
-  exact Submodule.span_mono hsub hp
+  rw [direction_affineSpan, vectorSpan_eq_span_vsub_set_right ℝ (show a ∈ ({a, u, v} : Set V3) by simp)]
+  refine Submodule.span_mono (fun z hz => ?_) hp
+  rcases Set.mem_insert_iff.mp hz with h | h
+  · rw [h]; exact ⟨u, by simp, rfl⟩
+  · rw [Set.mem_singleton_iff.mp h]; exact ⟨v, by simp, rfl⟩
 
-theorem p25g_affdep4_coplanar {a b c d : V3}
-    (h : affineDependent ({a, b, c, d} : Set V3)) :
+theorem p25g_affdep4_coplanar {a b c d : V3} (h : affineDependent ({a, b, c, d} : Set V3)) :
     Coplanar ({a, b, c, d} : Set V3) := by
-
-  rcases eq_or_ne a b with hab | hab
-  · have hset : ({a, b, c, d} : Set V3) = ({b, c, d} : Set V3) := by
-      rw [hab]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact coplanar_triple b c d
-  rcases eq_or_ne a c with hac | hac
-  · have hset : ({a, b, c, d} : Set V3) = ({b, c, d} : Set V3) := by
-      rw [hac]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact coplanar_triple b c d
-  rcases eq_or_ne a d with had | had
-  · have hset : ({a, b, c, d} : Set V3) = ({b, c, d} : Set V3) := by
-      rw [had]; ext q; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hset]; exact coplanar_triple b c d
-  have hmem_a : (a : V3) ∈ ({a, b, c, d} : Set V3) := by simp
-  have hdiff : (({a, b, c, d} : Set V3) \ {a}) = ({b, c, d} : Set V3) := by
+  rcases eq_or_ne a b with rfl | hab
+  · rw [show ({a, a, c, d} : Set V3) = {a, c, d} by ext q; simp]; exact coplanar_triple a c d
+  rcases eq_or_ne a c with rfl | hac
+  · rw [show ({a, b, a, d} : Set V3) = {b, a, d} by ext q; simp [or_left_comm]]; exact coplanar_triple b a d
+  rcases eq_or_ne a d with rfl | had
+  · rw [show ({a, b, c, a} : Set V3) = {b, c, a} by ext q; simp [or_comm, or_left_comm]]; exact coplanar_triple b c a
+  have hdiff : (({a, b, c, d} : Set V3) \ {a}) = {b, c, d} := by
     ext z
     by_cases hz : z = a
     · subst hz; simp [hab, hac, had]
-    · simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, hz,
-        not_false_iff]
-      tauto
-  have himg : ((fun p : V3 => (p -ᵥ a)) '' ({b, c, d} : Set V3))
-      = ({b - a, c - a, d - a} : Set V3) := by
-    rw [Set.image_insert_eq, Set.image_insert_eq, Set.image_singleton]
-    rfl
-  rw [affineDependent,
-    affineIndependent_set_iff_linearIndependent_vsub (k := ℝ) hmem_a, hdiff, himg] at h
-  have h' : ¬ LinearIndepOn ℝ id ({b - a, c - a, d - a} : Set V3) := h
+    · simp [hz]
+  rw [affineDependent, affineIndependent_set_iff_linearIndependent_vsub (k := ℝ)
+    (show a ∈ ({a, b, c, d} : Set V3) by simp), hdiff, Set.image_insert_eq, Set.image_insert_eq,
+    Set.image_singleton] at h
+  have hcop : ∀ u v w : V3, ({a, b, c, d} : Set V3) = {a, u, v, w} →
+      (w - a : V3) ∈ Submodule.span ℝ ({u - a, v - a} : Set V3) →
+      Coplanar ({a, b, c, d} : Set V3) := fun u v w heq hw => by
+    rw [heq]; refine ⟨a, u, v, fun p hp => ?_⟩
+    rcases hp with rfl | rfl | rfl | rfl
+    · exact mem_affineSpan ℝ (by simp)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact mem_affineSpan ℝ (by simp)
+    · exact p25g_mem_affSpan3 hw
   by_cases hbb : (b - a : V3) ∈ Submodule.span ℝ ({c - a, d - a} : Set V3)
-  · refine ⟨a, c, d, ?_⟩
-    intro p hp
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-    rcases hp with he | he | he | he
-    · rw [he]; exact mem_affineSpan ℝ (by simp)
-    · rw [he]; exact p25g_mem_affSpan3 hbb
-    · rw [he]; exact mem_affineSpan ℝ (by simp)
-    · rw [he]; exact mem_affineSpan ℝ (by simp)
-  · by_cases hcc : (c - a : V3) ∈ Submodule.span ℝ ({b - a, d - a} : Set V3)
-    · refine ⟨a, b, d, ?_⟩
-      intro p hp
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-      rcases hp with he | he | he | he
-      · rw [he]; exact mem_affineSpan ℝ (by simp)
-      · rw [he]; exact mem_affineSpan ℝ (by simp)
-      · rw [he]; exact p25g_mem_affSpan3 hcc
-      · rw [he]; exact mem_affineSpan ℝ (by simp)
-    · by_cases hdd : (d - a : V3) ∈ Submodule.span ℝ ({b - a, c - a} : Set V3)
-      · refine ⟨a, b, c, ?_⟩
-        intro p hp
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-        rcases hp with he | he | he | he
-        · rw [he]; exact mem_affineSpan ℝ (by simp)
-        · rw [he]; exact mem_affineSpan ℝ (by simp)
-        · rw [he]; exact mem_affineSpan ℝ (by simp)
-        · rw [he]; exact p25g_mem_affSpan3 hdd
-      · exfalso
-        have hda : d ≠ a := fun heq => hdd (by rw [heq]; simp)
-        have hca : c ≠ a := fun heq => hcc (by rw [heq]; simp)
-        have s1 : LinearIndepOn ℝ id ({d - a} : Set V3) :=
-          LinearIndepOn.singleton (show (d - a : V3) ≠ 0 from sub_ne_zero.mpr hda)
-        have s2 : LinearIndepOn ℝ id ({c - a, d - a} : Set V3) :=
-          LinearIndepOn.id_insert (s := ({d - a} : Set V3)) s1
-            (fun hm => hcc (Submodule.span_mono (Set.subset_insert _ _) hm))
-        exact h' (LinearIndepOn.id_insert (s := ({c - a, d - a} : Set V3)) s2 hbb)
-
+  · exact hcop c d b (by ext q; simp; tauto) hbb
+  by_cases hcc : (c - a : V3) ∈ Submodule.span ℝ ({b - a, d - a} : Set V3)
+  · exact hcop b d c (by ext q; simp; tauto) hcc
+  by_cases hdd : (d - a : V3) ∈ Submodule.span ℝ ({b - a, c - a} : Set V3)
+  · exact hcop b c d rfl hdd
+  exfalso
+  have s1 : LinearIndepOn ℝ id ({d - a} : Set V3) :=
+    LinearIndepOn.singleton (sub_ne_zero.mpr had.symm)
+  have s2 : LinearIndepOn ℝ id ({c - a, d - a} : Set V3) :=
+    LinearIndepOn.id_insert s1 fun hm => hcc (Submodule.span_mono (Set.subset_insert _ _) hm)
+  exact h (LinearIndepOn.id_insert s2 hbb)
 
 end Kepler.Text

@@ -20,9 +20,6 @@ public import Kepler.LP.ColMajor
 
 @[expose] public section
 
-set_option maxHeartbeats 0
-set_option maxRecDepth 1000000
-
 namespace Kepler.Text.LP.G5
 
 open Kepler.Text.LP
@@ -110,9 +107,9 @@ theorem denseFold_eq_sumX (col : LpVarX → Nat) (i : Nat) :
     have hstep : (((if col t.1 == i then acc + t.2 else acc : Int)) : ℚ)
         = (acc : ℚ) + (if col t.1 = i then ((t.2 : Int) : ℚ) else 0) := by
       by_cases hc : col t.1 = i
-      · rw [if_pos (by simp [hc]), if_pos hc]; push_cast; ring
-      · rw [if_neg (by simp [hc]), if_neg hc]; ring
-    rw [hstep] <;> ring
+      · rw [ite_eq_left (by simp [hc]), ite_eq_left hc]; push_cast; ring
+      · rw [ite_eq_right (by simp [hc]), ite_eq_right hc]; ring
+    rw [hstep]; ring
 
 /-- `denseCoeffX` in Finset-sum form (accumulator `0`). -/
 theorem denseCoeff_eq_sumX (col : LpVarX → Nat) (r : List (LpVarX × Int)) (i : Nat) :
@@ -149,13 +146,13 @@ theorem sum_denseCoeffX (col : LpVarX → Nat) (ncols : Nat) (r : List (LpVarX �
         intro j _
         refine Finset.sum_congr rfl ?_
         intro i _
-        by_cases h : col (r.getD j rowDefX).1 = i <;> simp [h]
+        by_cases h : col (r.getD j rowDefX).1 = i <;> simp
     _ = ∑ j ∈ Finset.range r.length,
           ((r.getD j rowDefX).2 : ℚ) * w (col (r.getD j rowDefX).1) := by
         refine Finset.sum_congr rfl ?_
         intro j hj
         rw [Finset.sum_ite_eq]
-        rw [if_pos (Finset.mem_range.mpr (hcol j (Finset.mem_range.mp hj)))]
+        rw [ite_eq_left (Finset.mem_range.mpr (hcol j (Finset.mem_range.mp hj)))]
     _ = sparseSumX (fun v => w (col v)) r := rfl
 
 /-- The dense Farkas core built from sparse rows over a concrete column map
@@ -173,6 +170,7 @@ theorem coreOfRows_cols_getDX (col : LpVarX → Nat) (ncols : Nat)
     {i j : Nat} (hi : i < ncols) (hj : j < rows.length) :
     ((coreOfRowsX col ncols rows rhs mults).cols.getD i []).getD j 0
       = denseCoeffX col (rows.getD j []) i := by
+  let _ := hj
   have h1 : (coreOfRowsX col ncols rows rhs mults).cols.getD i []
       = rows.map (fun r => denseCoeffX col r i) := by
     show ((List.range ncols).map (fun k => rows.map (fun r => denseCoeffX col r k))).getD i []
@@ -407,7 +405,7 @@ theorem litRowB_spec : ∀ (p : Nat) (f : FamX) (g : GraphData) (i : Nat),
   have hp : p = 3 ∨ p = 4 ∨ p = 5 ∨ p = 6 ∨ p = 7 := by omega
   rcases hp with rfl | rfl | rfl | rfl | rfl <;>
     simp only [litRowB, litRowP3_spec, litRowP4_spec, litRowP5_spec,
-      litRowP6_spec, litRowP7_spec] <;> rfl
+      litRowP6_spec, litRowP7_spec]
 
 /-! ## §3 `coreOfLit` / `coreOfData` -/
 

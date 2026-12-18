@@ -29,8 +29,6 @@ public import Kepler.LP.GeoCore.LpModelSatXDebt
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.PerimZ
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -55,19 +53,23 @@ theorem perimZ_numeric_core {y5 y6 y8 y9 : ℝ}
     (h9a : (2 : ℝ) ≤ y9) (h9b : y9 ≤ 2.52)
     (hs : y5 + y6 + y8 + y9 ≤ (8.472 : ℝ)) :
     y6 * y8 + y9 * y5 < (9 : ℝ) := by
-  set U := y6 + y8 with hU
-  set V := y9 + y5 with hV
-  have hUa : 4 ≤ U := by rw [hU]; linarith
-  have hVa : 4 ≤ V := by rw [hV]; linarith
-  have hUV : U + V ≤ 8.472 := by rw [hU, hV]; linarith
-  have hUVprod : U * V ≥ 4 * (U + V) - 16 := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hUa) (sub_nonneg.mpr hVa)]
-  have hsq : U ^ 2 + V ^ 2 ≤ (8.472 : ℝ) ^ 2 - 8 * 8.472 + 32 := by nlinarith
-  have hprod : 4 * (y6 * y8) ≤ U ^ 2 := by
-    rw [hU]; nlinarith [sq_nonneg (y6 - y8)]
-  have hprod2 : 4 * (y9 * y5) ≤ V ^ 2 := by
-    rw [hV]; nlinarith [sq_nonneg (y9 - y5)]
-  nlinarith
+  let _ := h5b
+  let _ := h6b
+  let _ := h8b
+  let _ := h9b
+  set U := y6 + y8
+  set V := y9 + y5
+  have hUV_lo : (4 : ℝ) ≤ U + V - 4 := by linarith
+  have hUV_hi : U + V - 4 ≤ (4.472 : ℝ) := by linarith
+  have hsq_uv : (U + V - 4) ^ 2 ≤ (4.472 : ℝ) ^ 2 :=
+    sq_le_sq' (by linarith) hUV_hi
+  have hprod_uv : 0 ≤ (U - 4) * (V - 4) := mul_nonneg (by linarith) (by linarith)
+  have hsq1 : 0 ≤ (y6 - y8) ^ 2 := sq_nonneg _
+  have hsq2 : 0 ≤ (y9 - y5) ^ 2 := sq_nonneg _
+  have hid : 4 * (y6 * y8 + y9 * y5) =
+      (U + V - 4) ^ 2 + 16 - 2 * ((U - 4) * (V - 4)) - (y6 - y8) ^ 2 - (y9 - y5) ^ 2 := by
+    simp only [U, V]; ring
+  linarith
 
 /-! ## §2 The quad-vertex dictionary at a 4-dart -/
 
@@ -95,7 +97,7 @@ theorem mSatRX_perimZ_guarded (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
   rw [← hw', ← hu] at hFace huw'1 hσw'v hf2 hf3
   -- inv f d = (w', d.1)
   have hinv : Function.invFun (fFanPairExt 0 ctx.V ctx.E) d = (w', d.1) := by
-    rw [yk_invFunFFanPairExt_apply ctx.hfan d, if_pos hd1, hσvw]
+    rw [yk_invFunFFanPairExt_apply ctx.hfan d, ite_eq_left hd1, hσvw]
   -- σ_w u = d.1
   have hσwu : sigmaFan 0 ctx.V ctx.E d.2 u = d.1 := by
     have h := (INVERSE1_SIGMA_FAN ctx.hfan).2.1 d.1 (by
@@ -103,7 +105,7 @@ theorem mSatRX_perimZ_guarded (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
     rwa [← hu] at h
   -- inv f (f d) = d
   have hinvfd : Function.invFun (fFanPairExt 0 ctx.V ctx.E) (d.2, u) = d := by
-    rw [yk_invFunFFanPairExt_apply ctx.hfan (d.2, u), if_pos hwu1, hσwu]
+    rw [yk_invFunFFanPairExt_apply ctx.hfan (d.2, u), ite_eq_left hwu1, hσwu]
   -- y-identities
   have e1 : y5Fan ctx.V ctx.E (Function.invFun (fFanPairExt 0 ctx.V ctx.E) d)
       = y8Fan ctx.V ctx.E d := rfl
@@ -152,7 +154,7 @@ theorem mSatRX_perimZ_guarded (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
       + y5Fan ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E d)
       + y6Fan (fFanPairExt 0 ctx.V ctx.E d) := by
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     rw [e1, e2, e3, e4] at hlt
     have hh0 : (2 : ℝ) * h0 = 2.52 := by show (2 : ℝ) * 1.26 = 2.52; norm_num
     have hb8 : (2 : ℝ) ≤ y8Fan ctx.V ctx.E d ∧ y8Fan ctx.V ctx.E d ≤ 2.52 := by
@@ -182,7 +184,8 @@ theorem mSatRX_perimZ_guarded (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
       ← hy4fd, ← hy4d, ← hy6, ← hy8, ← hy9, ← hy5] at hpt
     -- the two diagonals are ≥ 3
     have hguard : (9 : ℝ) ≤ y4pFan ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E d)
-        * y4pFan ctx.V ctx.E d := by nlinarith
+        * y4pFan ctx.V ctx.E d :=
+      (by norm_num : (9 : ℝ) = 3 * 3) ▸ mul_le_mul hy4f hy4 (by norm_num) (by linarith)
     linarith
   -- row
   have hdL := ctx.dk_mem_darts hi

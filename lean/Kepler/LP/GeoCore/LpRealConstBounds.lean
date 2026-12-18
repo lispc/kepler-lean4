@@ -26,8 +26,6 @@ public import Kepler.LP.Model.RealSem
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.RealConst
 
 open Kepler.Text Kepler.Text.LP.G5 Kepler.Text.LP.GeoCore.Point

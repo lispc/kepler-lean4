@@ -12,7 +12,6 @@ public import Kepler.LP.DenseCore.SoundTree
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.LP.DenseCore.Sound
 
@@ -34,8 +33,8 @@ theorem canonPair_spec (d : Nat × Nat) :
 theorem canonPair_le (d : Nat × Nat) : (canonPair d).1 ≤ (canonPair d).2 := by
   unfold canonPair
   by_cases hle : Nat.ble d.1 d.2 = true
-  · rw [if_pos hle]; exact Nat.ble_eq.mp hle
-  · rw [if_neg hle]; dsimp only
+  · rw [ite_eq_left hle]; exact Nat.ble_eq.mp hle
+  · rw [ite_eq_right hle]; dsimp only
     have : ¬(d.1 ≤ d.2) := fun h => hle (Nat.ble_eq.mpr h)
     omega
 
@@ -50,17 +49,17 @@ theorem canonPair_eq_iff {u v : Nat} {e : Nat × Nat} (he : e.1 ≤ e.2) :
     · left; exact ⟨by simpa [h] using h1.symm, by simpa [h] using h2.symm⟩
     · right; exact ⟨by simpa [h] using h2.symm, by simpa [h] using h1.symm⟩
   · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · unfold canonPair; dsimp only; rw [if_pos (Nat.ble_eq.mpr he)]
+    · unfold canonPair; dsimp only; rw [ite_eq_left (Nat.ble_eq.mpr he)]
     · unfold canonPair; dsimp only
       by_cases hle : Nat.ble e.2 e.1 = true
-      · rw [if_pos hle]; have := Nat.ble_eq.mp hle; exact Prod.ext (by omega) (by omega)
-      · rw [if_neg hle]
+      · rw [ite_eq_left hle]; have := Nat.ble_eq.mp hle; exact Prod.ext (by omega) (by omega)
+      · rw [ite_eq_right hle]
 
 /-- 8-bit packed array read at slot `k`. -/
 def getByte (n k : Nat) : Nat := Nat.land (Nat.shiftRight n (Nat.shiftLeft k 3)) 255
 
 theorem getByte_zero (k : Nat) : getByte 0 k = 0 := by
-  unfold getByte; simp [nat_land_eq, nat_shr_eq]
+  unfold getByte; simp
 
 private theorem testBit_getByte (n k b : Nat) :
     (getByte n k).testBit b = (decide (b < 8) && n.testBit (8 * k + b)) := by
@@ -84,7 +83,7 @@ theorem getByte_lor_shift {n k v : Nat} (hv : v < 256)
   · simp only [decide_eq_true hb, Bool.true_and]
     by_cases hjk : j = k
     · subst hjk
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       have hsub : 8 * j + b - 8 * j = b := by omega
       rw [decide_eq_true (by omega : 8 * j ≤ 8 * j + b), Bool.true_and, hsub]
       rcases hzero with hz | heq
@@ -98,7 +97,7 @@ theorem getByte_lor_shift {n k v : Nat} (hv : v < 256)
           rw [testBit_getByte, decide_eq_true hb, Bool.true_and] at this
           exact this
         rw [hnb, Bool.or_self]
-    · rw [if_neg hjk, testBit_getByte, decide_eq_true hb, Bool.true_and]
+    · rw [ite_eq_right hjk, testBit_getByte, decide_eq_true hb, Bool.true_and]
       have hv0 : (decide (8 * k ≤ 8 * j + b) && v.testBit (8 * j + b - 8 * k)) = false := by
         by_cases hle : 8 * k ≤ 8 * j + b
         · rw [decide_eq_true hle, Bool.true_and]
@@ -109,18 +108,18 @@ theorem getByte_lor_shift {n k v : Nat} (hv : v < 256)
       rw [hv0, Bool.or_false]
   · simp only [decide_eq_false hb, Bool.false_and]
     by_cases hjk : j = k
-    · rw [if_pos hjk]
+    · rw [ite_eq_left hjk]
       symm
       exact Nat.testBit_lt_two_pow (calc v < 256 := hv
         _ = 2 ^ 8 := by norm_num
         _ ≤ 2 ^ b := Nat.pow_le_pow_right (by omega) (by omega))
-    · rw [if_neg hjk, testBit_getByte, decide_eq_false hb, Bool.false_and]
+    · rw [ite_eq_right hjk, testBit_getByte, decide_eq_false hb, Bool.false_and]
 
 /-- 32-bit packed array read at slot `k`. -/
 def getWord32 (n k : Nat) : Nat := Nat.land (Nat.shiftRight n (Nat.shiftLeft k 5)) 4294967295
 
 theorem getWord32_zero (k : Nat) : getWord32 0 k = 0 := by
-  unfold getWord32; simp [nat_land_eq, nat_shr_eq]
+  unfold getWord32; simp
 
 private theorem testBit_getWord32 (n k b : Nat) :
     (getWord32 n k).testBit b = (decide (b < 32) && n.testBit (32 * k + b)) := by
@@ -150,10 +149,10 @@ theorem getWord32_add_shift {n k w : Nat} (hw : w < 2 ^ 32) (hzero : getWord32 n
         show k * 2 ^ 5 = 32 * k by omega, Nat.pow_mul]
   rw [hadd]
   by_cases hjk : j = k
-  · subst hjk; rw [if_pos rfl, Nat.add_mul_div_right _ _ (hpow_pos j)]
+  · subst hjk; rw [ite_eq_left rfl, Nat.add_mul_div_right _ _ (hpow_pos j)]
     conv_lhs => rw [← Nat.div_add_mod (n / (2 ^ 32) ^ j) (2 ^ 32)]
     rw [hzero, Nat.add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt hw]
-  · rw [if_neg hjk]
+  · rw [ite_eq_right hjk]
     by_cases hlt : j < k
     · have hpow : (2 ^ 32 : Nat) ^ k = (2 ^ 32) ^ j * ((2 ^ 32) ^ (k - j - 1) * 2 ^ 32) := by
         rw [← Nat.pow_succ, ← Nat.pow_add, show j + (k - j - 1 + 1) = k by omega]
@@ -189,17 +188,17 @@ private theorem elementsGo_append_singleton (l : List Nat) (x : Nat) :
     by_cases hax : a = x
     · subst hax
       have hc1 : (tl ++ [a]).contains a = true := List.contains_iff_mem.mpr (by simp)
-      rw [if_pos hc1, ih]
+      rw [ite_eq_left hc1, ih]
       by_cases hc2 : tl.contains a = true
-      · rw [if_pos hc2]
-      · rw [if_neg hc2]; simp
+      · rw [ite_eq_left hc2]
+      · rw [ite_eq_right hc2]; simp
     · have hiff : (tl ++ [x]).contains a = tl.contains a := by
         rw [Bool.eq_iff_iff, List.contains_iff_mem, List.contains_iff_mem]
         simp [hax]
       rw [hiff]
       by_cases hc : tl.contains a = true
-      · rw [if_pos hc, if_pos hc, ih]
-      · rw [if_neg hc, if_neg hc, ih]; simp [hax]
+      · rw [ite_eq_left hc, ite_eq_left hc, ih]
+      · rw [ite_eq_right hc, ite_eq_right hc, ih]; simp [hax]
 
 private theorem elementsGoFast_eq :
     ∀ (l : List Nat) (seen : Nat) (acc : List Nat),
@@ -211,7 +210,7 @@ private theorem elementsGoFast_eq :
     have hbit : (!Nat.beq (Nat.land seen (Nat.shiftLeft 1 x)) 0) = bitTest seen x := rfl
     rw [hbit]
     by_cases hs : bitTest seen x = true
-    · rw [if_pos hs, elementsGoFast_eq xs seen acc]
+    · rw [ite_eq_left hs, elementsGoFast_eq xs seen acc]
       simp only [List.reverse_cons, elementsGo_append_singleton, List.filter_append,
                  List.filter_cons, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
                  List.filter_nil, List.append_nil, List.filter_filter]
@@ -220,7 +219,7 @@ private theorem elementsGoFast_eq :
       by_cases hyx : y = x
       · subst hyx; simp [hs]
       · simp [hyx]
-    · rw [if_neg hs]
+    · rw [ite_eq_right hs]
       have hlor : Nat.lor seen (Nat.shiftLeft 1 x) = setBit seen x := rfl
       rw [hlor, elementsGoFast_eq xs (setBit seen x) (x :: acc)]
       simp only [List.reverse_cons, elementsGo_append_singleton, List.filter_append,
@@ -263,10 +262,10 @@ theorem buildRawDartsFace_go_spec (fi flen startIdx : Nat) (first : Nat × Nat) 
     ∀ (l : List (Nat × Nat)) (prev : Nat × Nat) (off prevDi di : Nat)
       (hlen : off + l.length = prs.length),
       di = startIdx + off →
-      (∀ (hl : l ≠ []), prevDi = startIdx + (off + prs.length - 1) % prs.length) →
+      (∀ (_ : l ≠ []), prevDi = startIdx + (off + prs.length - 1) % prs.length) →
       (∀ k (hk : k < l.length), l[k] = prs[off + k]'(by omega)) →
-      (∀ (hl : l ≠ []), prev = prs.getD ((off + prs.length - 1) % prs.length) (prs[off]'(by
-        have := List.length_pos_iff.mpr hl; omega))) →
+      (∀ (_ : l ≠ []), prev = prs.getD ((off + prs.length - 1) % prs.length) (prs[off]'(by
+        have := List.length_pos_iff.mpr (by assumption); omega))) →
       (∀ (hp : prs ≠ []), first = prs[0]'(List.length_pos_iff.mpr hp)) →
       (buildRawDartsFace.go fi flen startIdx first prev prevDi di l).length = l.length ∧
       ∀ (k : Nat) (hk : k < l.length),
@@ -277,6 +276,7 @@ theorem buildRawDartsFace_go_spec (fi flen startIdx : Nat) (first : Nat × Nat) 
         rd.prevD = prs.getD ((off + k + prs.length - 1) % prs.length) (prs[off + k]'(by omega)) ∧
         rd.nextDi = startIdx + (off + k + 1) % prs.length ∧
         rd.prevDi = startIdx + (off + k + prs.length - 1) % prs.length := by
+  let _ := hflen
   intro l
   induction l with
   | nil => intro _ _ _ _ _ _ _ _ _ _; exact ⟨rfl, fun _ hk => by cases hk⟩
@@ -387,11 +387,11 @@ theorem buildRawDartsAll_cons (fi di : Nat) (f : List Nat) (fs : List (List Nat)
   · rfl
   · rfl
   · simp [buildRawDartsAll, buildRawDartsFace, buildRawDartsFace.go, Core.listPairs, rot1,
-          nat_add_eq, nat_sub_eq, List.getLastD, List.getLast]
+          List.getLastD, List.getLast]
   · simp [buildRawDartsAll, buildRawDartsFace, buildRawDartsFace.go, Core.listPairs, rot1,
-          nat_add_eq, nat_sub_eq, List.getLastD, List.getLast]
+          List.getLastD, List.getLast]
   · simp [buildRawDartsAll, buildRawDartsFace, buildRawDartsFace.go, Core.listPairs, rot1,
-          nat_add_eq, nat_sub_eq, List.getLastD, List.getLast]
+          List.getLastD, List.getLast]
   · rfl
 
 theorem buildRawDartsAll_length :
@@ -420,8 +420,8 @@ theorem checkNodupDartsNat_sound :
         bitTest seen (pairKey rd.d.1 rd.d.2) := rfl
     rw [hbit] at hchk
     by_cases hs : bitTest seen (pairKey rd.d.1 rd.d.2) = true
-    · rw [if_pos hs] at hchk; cases hchk
-    · rw [if_neg hs] at hchk
+    · rw [ite_eq_left hs] at hchk; cases hchk
+    · rw [ite_eq_right hs] at hchk
       have hlor : Nat.lor seen (Nat.shiftLeft 1 (pairKey rd.d.1 rd.d.2)) =
           setBit seen (pairKey rd.d.1 rd.d.2) := rfl
       rw [hlor] at hchk
@@ -470,7 +470,7 @@ theorem buildNodeIdxAndMask_spec :
     have hzero' : ∀ x ∈ rest, getByte (Nat.lor idxNat (Nat.shiftLeft ni (Nat.shiftLeft a 3))) x = 0 := by
       intro x hx
       have hne : x ≠ a := fun h => hnd.1 (h ▸ hx)
-      rw [hidx1 x, if_neg hne]
+      rw [hidx1 x, ite_eq_right hne]
       exact hzero x (List.mem_cons_of_mem _ hx)
     obtain ⟨hmask, hidx⟩ := ih (Nat.add ni 1) _ (setBit m a) hnd.2 hrest_lt
       (by simp only [nat_add_eq, List.length_cons] at hlen ⊢; omega) hzero'
@@ -479,13 +479,13 @@ theorem buildNodeIdxAndMask_spec :
     · rw [hmask k, bitTest_setBit, List.mem_cons]; tauto
     · rw [hidx v hv, hidx1 v]
       by_cases hvr : v ∈ rest
-      · rw [if_pos hvr, if_pos (List.mem_cons_of_mem _ hvr)]
+      · rw [ite_eq_left hvr, ite_eq_left (List.mem_cons_of_mem _ hvr)]
         have hne : a ≠ v := fun h => hnd.1 (h ▸ hvr)
         simp only [List.idxOf_cons, beq_iff_eq, hne, ↓reduceIte, nat_add_eq]; omega
-      · rw [if_neg hvr]
+      · rw [ite_eq_right hvr]
         by_cases hva : v = a
-        · subst hva; rw [if_pos rfl, if_pos (List.mem_cons_self ..), List.idxOf_cons_self, Nat.add_zero]
-        · rw [if_neg hva, if_neg (by simp [hva, hvr])]
+        · subst hva; rw [ite_eq_left rfl, ite_eq_left (List.mem_cons_self ..), List.idxOf_cons_self, Nat.add_zero]
+        · rw [ite_eq_right hva, ite_eq_right (by simp [hva, hvr])]
 
 theorem dedupEdgesAndIdx_spec :
     ∀ (rds : List RawDart) (seen ei idxNat : Nat),
@@ -521,7 +521,7 @@ theorem dedupEdgesAndIdx_spec :
         bitTest seen (pairKey e.1 e.2) := rfl
     rw [hbit]
     by_cases hs : bitTest seen (pairKey e.1 e.2) = true
-    · rw [if_pos hs]
+    · rw [ite_eq_left hs]
       obtain ⟨hlen, hmem, hcov, hnd, hget⟩ := ih seen ei idxNat hrest_lt hzero
       refine ⟨hlen, fun x hx => ?_, fun x hx hns => ?_, hnd, hget⟩
       · obtain ⟨⟨r, hr, rfl⟩, h1, h2, h3⟩ := hmem x hx
@@ -529,7 +529,7 @@ theorem dedupEdgesAndIdx_spec :
       · rcases List.mem_cons.mp hx with rfl | hxr
         · rw [hs] at hns; cases hns
         · exact hcov x hxr hns
-    · rw [if_neg hs]
+    · rw [ite_eq_right hs]
       have hsf : bitTest seen (pairKey e.1 e.2) = false := Bool.eq_false_iff.mpr hs
       have hlor_s : Nat.lor seen (Nat.shiftLeft 1 (pairKey e.1 e.2)) = setBit seen (pairKey e.1 e.2) := rfl
       rw [hlor_s]
@@ -553,11 +553,11 @@ theorem dedupEdgesAndIdx_spec :
           · exact Or.inl hz_e21
         rw [getByte_lor_shift hv hz1 j, h1 j]
         by_cases h2 : j = pairKey e.2 e.1
-        · rw [if_pos h2, if_pos (Or.inl h2)]
-        · rw [if_neg h2]
+        · rw [ite_eq_left h2, ite_eq_left (Or.inl h2)]
+        · rw [ite_eq_right h2]
           by_cases h1' : j = pairKey e.1 e.2
-          · rw [if_pos h1', if_pos (Or.inr h1')]
-          · rw [if_neg h1', if_neg (by tauto)]
+          · rw [ite_eq_left h1', ite_eq_left (Or.inr h1')]
+          · rw [ite_eq_right h1', ite_eq_right (by tauto)]
       -- First prove the non-idxNat parts (which don't depend on v < 256!)
       have hzero_next : v < 256 → ∀ u' v', u' < 32 → v' < 32 →
           bitTest (setBit seen (pairKey e.1 e.2))
@@ -575,7 +575,7 @@ theorem dedupEdgesAndIdx_spec :
         have hnot2 : pairKey u' v' ≠ pairKey e.2 e.1 := by
           intro hk; obtain ⟨h1, h2⟩ := pairKey_inj hu' he_lt.2 hk
           exact hne_c ((canonPair_eq_iff he_le).mpr (Or.inr ⟨h1, h2⟩))
-        rw [hidx2_eq hv, if_neg (by tauto)]
+        rw [hidx2_eq hv, ite_eq_right (by tauto)]
         have hns0 : bitTest seen (pairKey (canonPair (u', v')).1 (canonPair (u', v')).2) = false := by
           cases hb : bitTest seen (pairKey (canonPair (u', v')).1 (canonPair (u', v')).2) with
           | false => rfl
@@ -656,13 +656,13 @@ theorem dedupEdgesAndIdx_spec :
           (by change v + res.1.length < 255; dsimp only [v]; rw [nat_add_eq]; omega) u' v' hu' hv'
         rw [hget, hidx2_eq hv256]
         by_cases hcr : canonPair (u', v') ∈ res.1
-        · rw [if_pos hcr, if_pos (List.mem_cons_of_mem _ hcr)]
+        · rw [ite_eq_left hcr, ite_eq_left (List.mem_cons_of_mem _ hcr)]
           have hne : e ≠ canonPair (u', v') := fun h => he_not_mem (h ▸ hcr)
           have hidx_eq : (e :: res.1).idxOf (canonPair (u', v')) = res.1.idxOf (canonPair (u', v')) + 1 := by
             rw [List.idxOf_cons]; simp [hne]
           change v + res.1.idxOf (canonPair (u', v')) + 1 = ei + (e :: res.1).idxOf (canonPair (u', v')) + 1
           rw [hidx_eq]; dsimp only [v]; rw [nat_add_eq]; omega
-        · rw [if_neg hcr]
+        · rw [ite_eq_right hcr]
           have hmatch : (pairKey u' v' = pairKey e.2 e.1 ∨ pairKey u' v' = pairKey e.1 e.2) ↔
               canonPair (u', v') = e := by
             rw [canonPair_eq_iff he_le]
@@ -674,12 +674,12 @@ theorem dedupEdgesAndIdx_spec :
               · right; rw [h1, h2]
               · left; rw [h1, h2]
           by_cases hce : canonPair (u', v') = e
-          · rw [if_pos (hmatch.mpr hce), if_pos (hce ▸ List.mem_cons_self ..), hce, List.idxOf_cons_self]
+          · rw [ite_eq_left (hmatch.mpr hce), ite_eq_left (hce ▸ List.mem_cons_self ..), hce, List.idxOf_cons_self]
           · have hnotm : canonPair (u', v') ∉ e :: res.1 := by
               intro hm; rcases List.mem_cons.mp hm with h1 | h2
               · exact hce h1
               · exact hcr h2
-            rw [if_neg (mt hmatch.mp hce), if_neg hnotm]
+            rw [ite_eq_right (mt hmatch.mp hce), ite_eq_right hnotm]
 
 /-! ## §4 `buildBoolMask`, `buildPairListMask`, `packRawDart`, `buildRawPairNat` -/
 
@@ -755,7 +755,7 @@ theorem buildPairListMask_spec :
     have hin : inPairs (p :: ps) (u, v) = (uPairEq p (u, v) || inPairs ps (u, v)) := rfl
     rw [hin, Bool.or_eq_true]
     by_cases hp : (Nat.blt p.1 32 && Nat.blt p.2 32) = true
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       simp only [Bool.and_eq_true, Nat.blt_eq] at hp
       rw [buildPairListMask_spec ps _ u v hu hv, bitTest_setBit, bitTest_setBit]
       have hup : uPairEq p (u, v) = true ↔
@@ -770,7 +770,7 @@ theorem buildPairListMask_spec :
           · left; obtain ⟨h1, h2⟩ := pairKey_inj hu hp.1 h; exact ⟨h1.symm, h2.symm⟩
           · right; obtain ⟨h1, h2⟩ := pairKey_inj hu hp.2 h; exact ⟨h2.symm, h1.symm⟩
       rw [hup]; tauto
-    · rw [if_neg hp, buildPairListMask_spec ps m u v hu hv]
+    · rw [ite_eq_right hp, buildPairListMask_spec ps m u v hu hv]
       have hnot : uPairEq p (u, v) = false := by
         cases h : uPairEq p (u, v) with
         | false => rfl
@@ -850,7 +850,7 @@ theorem buildRawPairNat_spec :
       have hne : pairKey x.d.1 x.d.2 ≠ pairKey rd.d.1 rd.d.2 := by
         intro hk; obtain ⟨h1, h2⟩ := pairKey_inj hxlt.1 hrd.1 hk
         exact hnd.1 (List.mem_map.mpr ⟨x, hx, Prod.ext h1 h2⟩)
-      rw [hacc1, if_neg hne]
+      rw [hacc1, ite_eq_right hne]
       exact hzero x (List.mem_cons_of_mem _ hx)
     unfold buildRawPairNat
     dsimp only
@@ -860,13 +860,13 @@ theorem buildRawPairNat_spec :
         rw [List.find?_eq_none]
         intro x hx heq
         exact hnd.1 (List.mem_map.mpr ⟨x, hx, (of_decide_eq_true heq).trans hdeq.symm⟩)
-      rw [hfind_none, hacc1, if_pos (by rw [hdeq])]
-      simp [List.find?_cons, hdeq]
+      rw [hfind_none, hacc1, ite_eq_left (by rw [hdeq])]
+      simp [hdeq]
     · have hkne : pairKey u v ≠ pairKey rd.d.1 rd.d.2 := by
         intro hk; obtain ⟨h1, h2⟩ := pairKey_inj hu hrd.1 hk
         exact hdeq (Prod.ext h1.symm h2.symm)
-      rw [hacc1, if_neg hkne]
-      simp [List.find?_cons, hdeq]
+      rw [hacc1, ite_eq_right hkne]
+      simp [hdeq]
 
 /-! ## §5 `collectNodeDarts`, `buildNodeInfosAux`, `rangeAdd`, `buildFaceInfosAux` -/
 
@@ -926,7 +926,7 @@ theorem rangeAdd_eq_map_range (base k : Nat) :
   apply List.ext_getElem (by rw [rangeAdd_length, List.length_map, List.length_range])
   intro j hj1 hj2
   rw [rangeAdd_getElem base k j (by rwa [rangeAdd_length] at hj1)]
-  simp [nat_add_eq]
+  simp
 
 theorem buildFaceInfosAux_length (oldMask baseSol baseTau baseAz baseRh : Nat) :
     ∀ (fi di : Nat) (fs : List (List Nat)),

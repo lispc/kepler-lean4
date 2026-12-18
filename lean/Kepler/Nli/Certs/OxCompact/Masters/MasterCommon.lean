@@ -4,12 +4,11 @@ Kepler.Nli.OxCompact.Masters.MasterCommon — Shared Parametric Master Combinato
 Provides the small, zero-sorry glue theorems shared by the 4 Master Parametric
 `OXLZLEZ` Theorems (`MasterM1..M4`):
 1. `checkDerivRootB_congr_lmMask` — `checkDerivRootB` depends only on `lmMask` and `root`.
-2. `oxDeriv_pos_of_plainTree` — soundness for plain-tree `d4Full` / `d2` derivative shards.
-3. `oxDerivTarget_d4Full_mono_B` — `∂(√Δ · ∂F/∂y4)/∂B = 2·y1·y4 > 0`.
-4. `oxDerivTarget_d2_mono_B_Bb` — `∂(√Δ · ∂F/∂y2)/∂B < 0` and `∂/∂Bb > 0` on `H_pos_252_H_d1`.
-5. `oxDebt_pin_y4_to` — pins `y4` down to any `y4_base ∈ [root.lo 3, x 3]`.
-6. `oxGenFCfg_corner_pos_of_bern` — convex 2D endpoint + exact 7-corner `BernPoly` positivity.
-7. `master_d2_regime_close` — universal 1-call closure for all 6 pure-`d2` smooth regimes!
+2. `oxDerivTarget_d4Full_mono_B` — `∂(√Δ · ∂F/∂y4)/∂B = 2·y1·y4 > 0`.
+3. `oxDerivTarget_d2_mono_B_Bb` — `∂(√Δ · ∂F/∂y2)/∂B < 0` and `∂/∂Bb > 0` on `H_pos_252_H_d1`.
+4. `oxDebt_pin_y4_sub` — pins `y4` down to any `y4_base ∈ [root.lo 3, x 3]`.
+5. `oxGenFCfg_corner_pos_of_bern` — convex 2D endpoint + exact 7-corner `BernPoly` positivity.
+6. `master_d2_regime_close` — universal 1-call closure for all 6 pure-`d2` smooth regimes!
 -/
 module
 
@@ -45,27 +44,6 @@ theorem checkDerivRootB_congr_lmMask {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
     (hlm : cfg1.lmMask = cfg2.lmMask) :
     checkDerivRootB cfg1 root = checkDerivRootB cfg2 root := by
   unfold checkDerivRootB; simp only [hlm]
-
-/-- Soundness of a zero-Mathlib plain-tree `checkDerivBatch` certificate (`d4Full` or `d2`). -/
-theorem oxDeriv_pos_of_plainTree (mode : OxDerivMode) (cfg : OxDebtCfg) (root : CBox6)
-    (hrootB : checkDerivRootCoreB cfg root = true)
-    (hd2 : DerivD2Cond mode root)
-    (batches : List (List CompactLeaf)) (tree : CompactTree)
-    (hbatches : ∀ b ∈ batches, checkDerivBatch mode cfg root b = true)
-    (htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root tree = true) :
-    ∀ x, (tBox root).mem x → 0 < oxDerivTarget mode cfg x := by
-  have hroot := derivRootCond_of_checkDerivRootB cfg root (by rwa [← checkDerivRootCoreB_eq])
-  have hcert : ∀ idx (h : idx < ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray).size),
-      ∀ x, (tBox (((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray)[idx])).mem x →
-        0 < oxDerivTarget mode cfg x := by
-    intro idx hlt x hx
-    have hmem : ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray)[idx] ∈
-        batches.flatten.map (fun lf => CBox6.mk lf.lo lf.hi) := by simp
-    obtain ⟨lf, hlf_flat, hbox_eq⟩ := List.mem_map.mp hmem
-    obtain ⟨b, hb_mem, hlf_b⟩ := List.mem_flatten.mp hlf_flat
-    rw [← hbox_eq] at hx
-    exact checkDerivBatch_sound hroot hd2 (hbatches b hb_mem) lf hlf_b x hx
-  exact checkPlainTree_sound_gen _ _ hcert tree root htree
 
 /-- Monotonicity of `oxDerivTarget .d4Full` in `cfg.cB`: coefficient is `+2 * x 0 * x 3 > 0`. -/
 theorem oxDerivTarget_d4Full_mono_B {cfg0 cfg : OxDebtCfg} {x : Fin 6 → ℝ}

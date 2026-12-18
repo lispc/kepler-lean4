@@ -28,8 +28,6 @@ public import Kepler.Text.Fan.AzimBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp

@@ -18,8 +18,6 @@ public import Kepler.Text.Local.DihedralBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.YBridge
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -53,7 +51,7 @@ theorem dihY_all_two : dihY 2 2 2 2 2 2 = Real.arccos (1 / 3) := by
     have hbr : |(-16 : ℝ)| < 32 * Real.sqrt 2 := by
       rw [abs_of_neg (by norm_num : (-16 : ℝ) < 0), neg_neg]; linarith
     have hconv : (-16 : ℝ) / (32 * Real.sqrt 2) = -(1 / (2 * Real.sqrt 2)) := by field_simp; ring
-    simp only [atn2, hbr, if_true, hconv, Real.arctan_neg, ← hθ]
+    simp only [atn2, hbr, ite_true, hconv, Real.arctan_neg, ← hθ]
   rw [hd, hsqrt2, hv, Real.arccos_eq_pi_div_two_sub_arcsin (1 / 3)]; ring
 
 theorem const1_eq_lpConst1 : const1 = lpConst1 := by
@@ -63,7 +61,7 @@ theorem const1_eq_lpConst1 : const1 = lpConst1 := by
 
 theorem ly_eq_lmfun_clean {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 2 * h0) : ly y = lmfun (y / 2) := by
   have hh0 : h0 = 1.26 := rfl
-  unfold ly lmfun; rw [if_pos (by rw [hh0]; linarith), hh0]
+  unfold ly lmfun; rw [ite_eq_left (by rw [hh0]; linarith), hh0]
   have hden : (2.52 : ℝ) - 2 = 0.52 := by norm_num
   rw [hden]; field_simp; ring
 
@@ -84,14 +82,14 @@ theorem azimDart_eq_dihV_clean {V : Set V3} {E : Set (Set V3)}
   · have hbr : azimDart V E (v, w) = azim 0 v w (sigmaFan 0 V E v w) := by
       show (if (v : V3) = w then 2 * Real.pi else if (setOfEdge v V E).ncard > 1 then
         azim 0 v w (sigmaFan 0 V E v w) else 2 * Real.pi) = _
-      rw [if_neg (edge_ne_of_fan hfan hd), if_pos hnc]
+      rw [ite_eq_right (edge_ne_of_fan hfan hd), ite_eq_left hnc]
     rw [hbr] at hπ
     exact hbr.trans (azim_dihv_same (hfan.2.2.2.2.1 {v, w} hd)
       (hfan.2.2.2.2.1 {v, sigmaFan 0 V E v w} (sigmaFan_mem_dart1_clean hfan hd)) hπ)
   · have h2pi : azimDart V E (v, w) = 2 * Real.pi := by
       show (if (v : V3) = w then 2 * Real.pi else if (setOfEdge v V E).ncard > 1 then
         azim 0 v w (sigmaFan 0 V E v w) else 2 * Real.pi) = _
-      rw [if_neg (edge_ne_of_fan hfan hd), if_neg hnc]
+      rw [ite_eq_right (edge_ne_of_fan hfan hd), ite_eq_right hnc]
     rw [h2pi] at hπ; linarith [Real.pi_pos]
 
 theorem dihV_eq_dihY_clean {V : Set V3} {E : Set (Set V3)}
@@ -287,7 +285,7 @@ theorem dart3_tauFan_eq_taum {V : Set V3} {E : Set (Set V3)}
   have hv3 := yk_norm_v hsub (yk_in_dart_inV hfan huv).1
   obtain ⟨h1, h2, h3, -, -, -⟩ := ys_eq hfan hd1
   unfold lptauFan; rw [abs_of_nonneg htau_nn]; unfold tauVEF_p2
-  rw [setSum, dif_pos hfin, htoF, hd3.2, Finset.sum_insert (by simp [hne12, hne13]),
+  rw [setSum, dite_eq_left hfin, htoF, hd3.2, Finset.sum_insert (by simp [hne12, hne13]),
       Finset.sum_insert (by simp [hne23]), Finset.sum_singleton, ha1, ha2, ha3]
   unfold hDart_p2
   rw [← ly_eq_lmfun_clean hv1, ← ly_eq_lmfun_clean hv2, ← ly_eq_lmfun_clean hv3,

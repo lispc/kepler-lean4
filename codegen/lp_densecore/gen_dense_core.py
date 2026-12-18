@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# RETIRED EMIT PATH (Wave 3A): the tracked lean/Kepler/LP/DenseCore/Checker*.lean and Sound{Geo,Cache}.lean
+# are hand-maintained since the Wave 3A kernel-twin split; this script is kept for its family tables
+# (imported by gen_dense_fleet.py) and as historical provenance. Do not re-emit over the tracked files.
 """Generate ultra-fast ZERO-Mathlib pure-Init `Kepler/LP/DenseCore/Checker.lean`
 directly from `lean/Kepler/LP/Tables/LitRowsP3.lean`..`LitRowsP7.lean` and `m2d3_boxes.json`.
 

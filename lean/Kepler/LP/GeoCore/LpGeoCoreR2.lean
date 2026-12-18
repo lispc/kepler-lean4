@@ -35,8 +35,6 @@ public import Kepler.LP.GeoCore.LpModelSatR2
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.GeoCore.GeoCoreR2
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP Kepler.Text.LP.G5

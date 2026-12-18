@@ -40,7 +40,6 @@ open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 8000000
 
 /-! ## 1. Standard Domain Helpers -/
 
@@ -95,15 +94,15 @@ private theorem deltaX_step_ge {a1 a2 a3 a4 a5 a6 d : ℝ}
   have hid : deltaX a1 (a2 + d) a3 a4 a5 a6 - deltaX a1 a2 a3 a4 a5 a6 =
       d * (a5 * (a1 + a3 + a4 + a6 - a5 - 2 * a2 - d) + a1 * a4 + a3 * a6 - a1 * a6 - a3 * a4) := by
     unfold deltaX; ring
-  have h14 : (16 : ℝ) ≤ a1 * a4 := by nlinarith
-  have h36 : (16 : ℝ) ≤ a3 * a6 := by nlinarith
-  have h16 : a1 * a6 ≤ (65 : ℝ) := by nlinarith
-  have h34 : a3 * a4 ≤ (65 : ℝ) := by nlinarith
-  have hlin : (-10 : ℝ) ≤ a1 + a3 + a4 + a6 - a5 - 2 * a2 - d := by linarith
-  have h5l : (-100 : ℝ) ≤ a5 * (a1 + a3 + a4 + a6 - a5 - 2 * a2 - d) := by nlinarith
+  have h14 : (16 : ℝ) ≤ a1 * a4 := by nlinarith only [h1.1, h4.1]
+  have h36 : (16 : ℝ) ≤ a3 * a6 := by nlinarith only [h3.1, h6.1]
+  have h16 : a1 * a6 ≤ (65 : ℝ) := by nlinarith only [h1.1, h1.2, h6.1, h6.2]
+  have h34 : a3 * a4 ≤ (65 : ℝ) := by nlinarith only [h3.1, h3.2, h4.1, h4.2]
+  have hlin : (-10 : ℝ) ≤ a1 + a3 + a4 + a6 - a5 - 2 * a2 - d := by linarith only [h1.1, h2.2, h3.1, h4.1, h5.2, h6.1, hd1]
+  have h5l : (-100 : ℝ) ≤ a5 * (a1 + a3 + a4 + a6 - a5 - 2 * a2 - d) := by nlinarith only [h5.1, h5.2, hlin]
   have hcoef : (-500 : ℝ) ≤ a5 * (a1 + a3 + a4 + a6 - a5 - 2 * a2 - d) + a1 * a4 + a3 * a6 - a1 * a6 - a3 * a4 := by
-    linarith
-  nlinarith
+    linarith only [h5l, h14, h36, h16, h34]
+  nlinarith only [hid, hd0, hcoef]
 
 /-- Positive `deltaXY` on the slightly inflated rational outer box
 `[2.4635, 2.6508] × [2, 22627417/8000000]^5` (covering `Real.sqrt 8 < 22627417/8000000`). -/
@@ -112,7 +111,7 @@ theorem dX_box_pos_wide8001 {x : Fin 6 → ℝ}
     (hrng : ∀ i : Fin 6, (2 : ℝ) ≤ x i ∧ x i ≤ 22627417 / 8000000) :
     0 < deltaXY x := by
   have hsq : ∀ i : Fin 6, (4 : ℝ) ≤ x i * x i ∧ x i * x i ≤ 8.001 := fun i =>
-    ⟨by nlinarith [(hrng i).1], by nlinarith [(hrng i).1, (hrng i).2]⟩
+    ⟨by nlinarith only [(hrng i).1], by nlinarith only [(hrng i).1, (hrng i).2]⟩
   let a : Fin 6 → ℝ := fun i => min (x i * x i) 8
   let d : Fin 6 → ℝ := fun i => x i * x i - a i
   have ha : ∀ i : Fin 6, (4 : ℝ) ≤ a i ∧ a i ≤ 8 := fun i =>
@@ -238,14 +237,14 @@ theorem restDerivCoef_eq_lm (cfg : RestFormulaCfg) (x : Fin 6 → ℝ) (k : Fin 
     have hzero : lmfun (x k / 2) = 0 := by
       unfold lmfun
       by_cases hle : x k / 2 ≤ h0
-      · rw [if_pos hle]; have heq : x k / 2 = h0 := by linarith
+      · simp only [hle, ↓reduceIte]; have heq : x k / 2 = h0 := by linarith
         rw [heq]; ring
-      · rw [if_neg hle]
+      · simp only [hle, ↓reduceIte]
     rw [hzero]; split_ifs <;> ring
   · simp only [hmk, ↓reduceIte] at hlm ⊢
     have hpos : 4 * mm1 / Real.pi - (8 * mm2 / Real.pi) * lmfun (x k / 2) = gchi0R + x k * gchi1R := by
       unfold lmfun gchi0R gchi1R
-      rw [if_pos (by linarith)]
+      simp only [show x k / 2 ≤ h0 by linarith, ↓reduceIte]
       unfold h0; norm_num; ring
     rw [hpos]; split_ifs <;> ring
 
@@ -266,7 +265,7 @@ theorem restGamma4F_eq_target (cfg : RestFormulaCfg) (x : Fin 6 → ℝ)
   have hc3 := restDerivCoef_eq_lm cfg x 3 (hlm 3)
   have hc4 := restDerivCoef_eq_lm cfg x 4 (hlm 4)
   have hc5 := restDerivCoef_eq_lm cfg x 5 (hlm 5)
-  simp only [show (0 : Fin 6) = 0 from rfl, show (1 : Fin 6) ≠ 0 by decide,
+  simp only [show (1 : Fin 6) ≠ 0 by decide,
     show (2 : Fin 6) ≠ 0 by decide, show (3 : Fin 6) ≠ 0 by decide,
     show (4 : Fin 6) ≠ 0 by decide, show (5 : Fin 6) ≠ 0 by decide,
     ↓reduceIte, add_zero] at hc0 hc1 hc2 hc3 hc4 hc5
@@ -290,9 +289,16 @@ private theorem dihY_continuousOn_set {S : Set (Fin 6 → ℝ)}
   have hsq0 := hc0.mul hc0; have hsq1 := hc1.mul hc1; have hsq2 := hc2.mul hc2
   have hsq3 := hc3.mul hc3; have hsq4 := hc4.mul hc4; have hsq5 := hc5.mul hc5
   have hdx : ContinuousOn (fun x => deltaX (f0 x * f0 x) (f1 x * f1 x) (f2 x * f2 x) (f3 x * f3 x) (f4 x * f4 x) (f5 x * f5 x)) S := by
-    unfold deltaX; fun_prop (disch := assumption)
+    unfold deltaX
+    exact (((((((hsq0.mul hsq3).mul ((((hsq0.neg.add hsq1).add hsq2).sub hsq3).add hsq4 |>.add hsq5)).add
+      ((hsq1.mul hsq4).mul ((((hsq0.sub hsq1).add hsq2).add hsq3).sub hsq4 |>.add hsq5))).add
+      ((hsq2.mul hsq5).mul ((((hsq0.add hsq1).sub hsq2).add hsq3).add hsq4 |>.sub hsq5))).sub
+      ((hsq1.mul hsq2).mul hsq3)).sub ((hsq0.mul hsq2).mul hsq4)).sub
+      ((hsq0.mul hsq1).mul hsq5)).sub ((hsq3.mul hsq4).mul hsq5)
   have hdx4 : ContinuousOn (fun x => deltaX4 (f0 x * f0 x) (f1 x * f1 x) (f2 x * f2 x) (f3 x * f3 x) (f4 x * f4 x) (f5 x * f5 x)) S := by
-    unfold deltaX4; fun_prop (disch := assumption)
+    unfold deltaX4
+    exact (((((hsq1.neg.mul hsq2).sub (hsq0.mul hsq3)).add (hsq1.mul hsq4)).add (hsq2.mul hsq5)).sub (hsq4.mul hsq5)).add
+      (hsq0.mul ((((hsq0.neg.add hsq1).add hsq2).sub hsq3).add hsq4 |>.add hsq5))
   have hden : ContinuousOn (fun x => Real.sqrt (4 * (f0 x * f0 x) * deltaX (f0 x * f0 x) (f1 x * f1 x) (f2 x * f2 x) (f3 x * f3 x) (f4 x * f4 x) (f5 x * f5 x))) S :=
     ContinuousOn.sqrt ((((continuousOn_const.mul hsq0).mul hdx)))
   have hden_ne : ∀ x ∈ S, Real.sqrt (4 * (f0 x * f0 x) * deltaX (f0 x * f0 x) (f1 x * f1 x) (f2 x * f2 x) (f3 x * f3 x) (f4 x * f4 x) (f5 x * f5 x)) ≠ 0 := by
@@ -304,9 +310,11 @@ private theorem lmfun_continuous_local : Continuous lmfun := by
     funext h; unfold lmfun
     have hh0 : (0 : ℝ) < h0 - 1 := by unfold h0; norm_num
     by_cases hle : h ≤ h0
-    · rw [if_pos hle, max_eq_right (div_nonneg (by linarith) (le_of_lt hh0))]
-    · rw [if_neg hle, max_eq_left (div_nonpos_of_nonpos_of_nonneg (by linarith) (le_of_lt hh0))]
-  rw [heq]; fun_prop
+    · simp only [hle, ↓reduceIte]
+      exact (max_eq_right (div_nonneg (sub_nonneg.mpr hle) hh0.le)).symm
+    · simp only [hle, ↓reduceIte]
+      exact (max_eq_left (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (le_of_not_ge hle)) hh0.le)).symm
+  rw [heq]; exact continuous_const.max ((continuous_const.sub continuous_id).div_const _)
 
 theorem restGamma4F_continuousOn (cfg : RestFormulaCfg) {S : Set (Fin 6 → ℝ)}
     (hpos : ∀ x ∈ S, ∀ i : Fin 6, 0 < x i)
@@ -343,12 +351,29 @@ theorem restGamma4F_continuousOn (cfg : RestFormulaCfg) {S : Set (Fin 6 → ℝ)
     (fun x hx => hpos x hx 4) (fun x hx => by have := hdel x hx; unfold deltaXY at this; unfold deltaX at this ⊢; linarith)
   have hd5 : ContinuousOn (dihYPerm 5) S := dihY_continuousOn_set _ _ _ _ _ _ (hpi 5) (hpi 0) (hpi 4) (hpi 2) (hpi 3) (hpi 1)
     (fun x hx => hpos x hx 5) (fun x hx => by have := hdel x hx; unfold deltaXY at this; unfold deltaX at this ⊢; linarith)
-  have hdelC : ContinuousOn deltaXY S := by unfold deltaXY deltaX; fun_prop (disch := assumption)
+  have hdelC : ContinuousOn deltaXY S := by
+    unfold deltaXY deltaX
+    have hs : ∀ i : Fin 6, ContinuousOn (fun x : Fin 6 → ℝ => x i * x i) S := fun i => (hpi i).mul (hpi i)
+    have ht1 : ContinuousOn (fun x : Fin 6 → ℝ =>
+        (x 0 * x 0) * (x 3 * x 3) * (-(x 0 * x 0) + x 1 * x 1 + x 2 * x 2 - x 3 * x 3 + x 4 * x 4 + x 5 * x 5)) S :=
+      ((hs 0).mul (hs 3)).mul ((((((hs 0).neg.add (hs 1)).add (hs 2)).sub (hs 3)).add (hs 4)).add (hs 5))
+    have ht2 : ContinuousOn (fun x : Fin 6 → ℝ =>
+        (x 1 * x 1) * (x 4 * x 4) * (x 0 * x 0 - x 1 * x 1 + x 2 * x 2 + x 3 * x 3 - x 4 * x 4 + x 5 * x 5)) S :=
+      ((hs 1).mul (hs 4)).mul ((((((hs 0).sub (hs 1)).add (hs 2)).add (hs 3)).sub (hs 4)).add (hs 5))
+    have ht3 : ContinuousOn (fun x : Fin 6 → ℝ =>
+        (x 2 * x 2) * (x 5 * x 5) * (x 0 * x 0 + x 1 * x 1 - x 2 * x 2 + x 3 * x 3 + x 4 * x 4 - x 5 * x 5)) S :=
+      ((hs 2).mul (hs 5)).mul ((((((hs 0).add (hs 1)).sub (hs 2)).add (hs 3)).add (hs 4)).sub (hs 5))
+    exact (((((ht1.add ht2).add ht3).sub (((hs 1).mul (hs 2)).mul (hs 3))).sub
+      (((hs 0).mul (hs 2)).mul (hs 4))).sub (((hs 0).mul (hs 1)).mul (hs 5))).sub (((hs 3).mul (hs 4)).mul (hs 5))
   have hvolC : ContinuousOn (fun x => Real.sqrt (deltaXY x) / 12) S := (hdelC.sqrt).div_const 12
   have hbmpC : ContinuousOn (fun x => if cfg.hasBump then betaBumpForceY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) else 0) S := by
     cases cfg.hasBump
     · exact continuousOn_const
-    · simp only [↓reduceIte]; unfold betaBumpForceY bump h0 hplus; fun_prop (disch := assumption)
+    · simp only [↓reduceIte]; unfold betaBumpForceY bump h0 hplus
+      have hb : ∀ i : Fin 6, ContinuousOn (fun x : Fin 6 → ℝ =>
+          0.005 * (1 - (x i / 2 - 1.26) ^ 2 / (1.3254 - 1.26) ^ 2)) S := fun i =>
+        continuousOn_const.mul (continuousOn_const.sub ((((hpi i).div_const 2).sub continuousOn_const).pow 2 |>.div_const _))
+      exact (hb 0).sub (hb 3)
   have hwC : ∀ i : Fin 6, ContinuousOn (fun x => 4 * mm1 / Real.pi - (8 * mm2 / Real.pi) * lmfun (x i / 2)) S := fun i =>
     continuousOn_const.sub (continuousOn_const.mul (hlm i))
   exact (((continuousOn_const.mul
@@ -447,7 +472,7 @@ private theorem weightedTetraF_hasDerivWithinAt_0 (gR : ℝ) (w : Fin 6 → ℝ 
     have hsqd := sq_nonneg (deltaX4 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5))
     have hx0sq : 0 < x 0 * x 0 := mul_pos (hpos 0) (hpos 0)
     have hd0p : 0 < deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) := hd
-    nlinarith
+    nlinarith only [hE, hsqd, hx0sq, hd0p]
   have hUb_ne : upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
   have hUa_ne : upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
   have hd0_eq : g4dDX1 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = dXPartY 0 x := rfl
@@ -455,7 +480,7 @@ private theorem weightedTetraF_hasDerivWithinAt_0 (gR : ℝ) (w : Fin 6 → ℝ 
   rw [show deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = deltaXY x from rfl]
   rw [hschlafli1]
   field_simp [hsD_ne, hy0_ne, hy1_ne, hy2_ne, hy3_ne, hy4_ne, hy5_ne, hUa_ne, hUb_ne]
-  try (simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne])
+  simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne]
   ring
 
 /-- Canonical tetrahedral symmetry `σ_k : Fin 6 → Fin 6` mapping `0 ↦ k` (`restDihPerm k`). -/
@@ -540,7 +565,7 @@ private theorem weightedTetraF_axisPerm (axis : Fin 6) (gR : ℝ) (w : Fin 6 →
 private theorem lmfun_div2_hasDerivWithinAt_le {y : ℝ} (hy : y ≤ 2 * h0) :
     HasDerivWithinAt (fun t => lmfun (t / 2)) (-(1 / (h0 - 1)) / 2) (Set.Iic y) y := by
   have heq : Set.EqOn (fun t => lmfun (t / 2)) (fun t => (h0 - t / 2) / (h0 - 1)) (Set.Iic y) := by
-    intro t ht; dsimp only; unfold lmfun; rw [if_pos (by linarith [Set.mem_Iic.mp ht])]
+    intro t ht; dsimp only; unfold lmfun; simp only [show t / 2 ≤ h0 by linarith [Set.mem_Iic.mp ht], ↓reduceIte]
   have hd : HasDerivAt (fun t : ℝ => (h0 - t / 2) / (h0 - 1)) (-(1 / (h0 - 1)) / 2) y := by
     have h1 : HasDerivAt (fun t : ℝ => h0 - t / 2) (-(1 / 2 : ℝ)) y :=
       ((hasDerivAt_const y h0).sub ((hasDerivAt_id y).div_const 2)).congr_deriv (by ring)
@@ -568,7 +593,7 @@ theorem restGamma4F_hasDerivWithinAt_axis (axis : Fin 6) (cfg : RestFormulaCfg) 
         + (qrToQ cfg.cC : ℝ) := by
     funext t; unfold restGamma4F weightedTetraF w betaBumpForceY
     rw [gamma4fgcy_eq_sum]; unfold dihYPerm
-    simp only [show (0 : Fin 6) = 0 from rfl, show (1 : Fin 6) ≠ 0 by decide,
+    simp only [show (1 : Fin 6) ≠ 0 by decide,
       show (2 : Fin 6) ≠ 0 by decide, show (3 : Fin 6) ≠ 0 by decide,
       show (4 : Fin 6) ≠ 0 by decide, show (5 : Fin 6) ≠ 0 by decide, ↓reduceIte, add_zero]
     ring
@@ -612,7 +637,9 @@ theorem restGamma4F_hasDerivWithinAt_axis (axis : Fin 6) (cfg : RestFormulaCfg) 
   have hxp0 : xp 0 = x axis := by simp [xp, axisPerm_0]
   have hxp_pos : ∀ i : Fin 6, 0 < xp i := fun i => hpos (axisPerm axis i)
   have hxp_del : deltaXY xp = deltaXY x := by
-    fin_cases axis <;> (unfold deltaXY deltaX xp axisPerm vec6; dsimp only; try ring)
+    fin_cases axis
+    · rfl
+    all_goals (unfold deltaXY deltaX xp axisPerm vec6; dsimp only; ring)
   have hwt_d := weightedTetraF_hasDerivWithinAt_0 gR (fun i => w (axisPerm axis i))
     (if cfg.lmMask axis then gchi1R * (-gR) else 0) xp hxp_pos (by rwa [hxp_del])
     (by rwa [hxp0, axisPerm_0])
@@ -687,7 +714,8 @@ theorem restGamma4F_hasDerivWithinAt_axis (axis : Fin 6) (cfg : RestFormulaCfg) 
     rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 by fin_cases k <;> simp) with rfl | rfl | rfl | rfl | rfl | rfl <;>
     (simp only [axisPerm, vec6, Fin.val_zero, show (1 : Fin 6).val = 1 from rfl, show (2 : Fin 6).val = 2 from rfl,
        show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
-       dXPartY, deltaX4, deltaX5, g4dDX1, g4dDX2, g4dDX3, g4dDX6]; try ring)
+       dXPartY, deltaX4, deltaX5, g4dDX1, g4dDX2, g4dDX3, g4dDX6]
+     first | done | ring)
   have hdx0 := hdx_ax axis 0; have hdx1 := hdx_ax axis 1; have hdx2 := hdx_ax axis 2
   have hdx4 := hdx_ax axis 4; have hdx5 := hdx_ax axis 5
   have hax_cases : axis = 0 ∨ axis = 1 ∨ axis = 2 ∨ axis = 3 ∨ axis = 4 ∨ axis = 5 := by
@@ -705,28 +733,23 @@ theorem restGamma4F_hasDerivWithinAt_axis (axis : Fin 6) (cfg : RestFormulaCfg) 
       show fin6Of 0 = 0 from rfl, show fin6Of 1 = 1 from rfl, show fin6Of 2 = 2 from rfl,
       show fin6Of 3 = 3 from rfl, show fin6Of 4 = 4 from rfl, show fin6Of 5 = 5 from rfl]
     simp only [hdx0, hdx1, hdx2, hdx4, hdx5, hwc,
-      show upsX (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) = upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4) from hu_s _ _ _,
-      show upsX (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) = upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) from hu_s _ _ _,
       show upsX (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) = upsX (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) from hu_s _ _ _,
-      show upsX (x 3 * x 3) (x 5 * x 5) (x 4 * x 4) = upsX (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) from hu_s _ _ _,
-      show upsX (x 1 * x 1) (x 5 * x 5) (x 0 * x 0) = upsX (x 1 * x 1) (x 0 * x 0) (x 5 * x 5) from hu_s _ _ _,
-      show upsX (x 1 * x 1) (x 3 * x 3) (x 2 * x 2) = upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) from hu_s _ _ _,
-      show upsX (x 2 * x 2) (x 4 * x 4) (x 0 * x 0) = upsX (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) from hu_s _ _ _,
-      show upsX (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = upsX (x 2 * x 2) (x 1 * x 1) (x 3 * x 3) from hu_s _ _ _,
-      show upsX (x 4 * x 4) (x 2 * x 2) (x 0 * x 0) = upsX (x 4 * x 4) (x 0 * x 0) (x 2 * x 2) from hu_s _ _ _,
       show upsX (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) = upsX (x 4 * x 4) (x 3 * x 3) (x 5 * x 5) from hu_s _ _ _,
-      show upsX (x 5 * x 5) (x 1 * x 1) (x 0 * x 0) = upsX (x 5 * x 5) (x 0 * x 0) (x 1 * x 1) from hu_s _ _ _,
       show upsX (x 5 * x 5) (x 4 * x 4) (x 3 * x 3) = upsX (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) from hu_s _ _ _]
-    cases cfg.hasBump <;>
-      simp only [↓reduceIte, Bool.false_eq_true, Bool.false_and, Bool.true_and,
-        Bool.false_or, Bool.true_or, beq_self_eq_true,
-        show ((0 : Nat) == 0) = true from rfl, show ((1 : Nat) == 0) = false from rfl,
-        show ((2 : Nat) == 0) = false from rfl, show ((3 : Nat) == 0) = false from rfl,
-        show ((4 : Nat) == 0) = false from rfl, show ((5 : Nat) == 0) = false from rfl,
-        show ((0 : Nat) == 3) = false from rfl, show ((1 : Nat) == 3) = false from rfl,
-        show ((2 : Nat) == 3) = false from rfl, show ((3 : Nat) == 3) = true from rfl,
-        show ((4 : Nat) == 3) = false from rfl, show ((5 : Nat) == 3) = false from rfl] <;>
-      split_ifs <;> field_simp [hsD_ne] <;> ring)
+    rw [add_div, add_div, add_div]
+    refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg (· / _) (by ring)) ?_) ?_
+    · cases cfg.lmMask _
+      · simp only [Bool.false_eq_true, ↓reduceIte, zero_mul, zero_div]
+      · simp only [↓reduceIte]; field_simp [hsD_ne]
+    · cases cfg.hasBump
+      · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, zero_div]
+      · simp only [Bool.true_and, Bool.false_or, Bool.true_or, beq_self_eq_true, ↓reduceIte,
+          show ((1 : Nat) == 0) = false from rfl, show ((2 : Nat) == 0) = false from rfl,
+          show ((3 : Nat) == 0) = false from rfl, show ((4 : Nat) == 0) = false from rfl,
+          show ((5 : Nat) == 0) = false from rfl, show ((0 : Nat) == 3) = false from rfl,
+          show ((1 : Nat) == 3) = false from rfl, show ((2 : Nat) == 3) = false from rfl,
+          show ((4 : Nat) == 3) = false from rfl, show ((5 : Nat) == 3) = false from rfl,
+          Bool.false_eq_true, zero_div, mul_div_cancel_left₀ _ hsD_ne])
 
 /-! ## 4. Left-Derivative Multi-Variable Guarded Downward-Fermat Positivity -/
 
@@ -776,7 +799,7 @@ theorem pos_of_downward_fermat_left
     have hz_ab : ∀ i, a i ≤ z i ∧ z i ≤ b i := fun i => hK_sub hzK i (Set.mem_univ i)
     have hz_le_y : ∀ i, a i ≤ z i ∧ z i ≤ y i := fun i => ⟨(hz_ab i).1, (hzK i (Set.mem_univ i)).2⟩
     have hz_fix : ∀ i, i ∉ S → z i = y i := fun i hi => by
-      have hzi := hzK i (Set.mem_univ i); simp only [if_neg hi] at hzi; exact le_antisymm hzi.2 hzi.1
+      have hzi := hzK i (Set.mem_univ i); simp only [hi, ↓reduceIte] at hzi; exact le_antisymm hzi.2 hzi.1
     have hGz : ¬ G z := fun h => hGy (hG_down y z hz_le_y (fun i => (hy i).2) hz_fix h)
     have hFz_le : F z ≤ F y := hzMin hyK
     by_cases hface : ∃ k ∈ S, z k = a k
@@ -795,7 +818,7 @@ theorem pos_of_downward_fermat_left
           refine hzMin ?_
           intro i _; dsimp only
           by_cases hik : i = k
-          · subst hik; simp only [Function.update_self, if_pos hkS]
+          · subst hik; simp only [Function.update_self, hkS, ↓reduceIte]
             exact ⟨hat, le_trans htz (hz_le_y i).2⟩
           · simp only [Function.update_of_ne hik]; exact hzK i (Set.mem_univ i)
         have hd_nonpos := hasDerivWithinAt_nonpos_of_isMinOn_Icc (hgtS k hkS) hmin_k hderiv
@@ -1007,8 +1030,8 @@ private theorem restDerivCoef_perm_V4 (cfg : RestFormulaCfg) (p : Fin 6 → Fin 
   unfold restDerivCoef permAct
   rw [← hlm k]
   by_cases hk : k = 0
-  · rw [if_pos hk, if_pos (hp0.mp hk)]
-  · rw [if_neg hk, if_neg (fun h => hk (hp0.mpr h))]
+  · subst hk; simp only [hp0.mp rfl, ↓reduceIte]
+  · have hpk : p k ≠ 0 := fun h => hk (hp0.mpr h); simp only [hk, hpk, ↓reduceIte]
 
 private theorem dXPartY_perm_V4 (p : Fin 6 → Fin 6)
     (hp : p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) (k : Fin 6) (x : Fin 6 → ℝ) :
@@ -1026,8 +1049,8 @@ private theorem dihYPerm_perm_V4 (p : Fin 6 → Fin 6)
   rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 by fin_cases k <;> simp) with rfl | rfl | rfl | rfl | rfl | rfl <;>
   (simp only [dihYPerm, permAct, cOxIdx1, cOxIdx2, cOxIdx3, vec6, Fin.val_zero, show (1 : Fin 6).val = 1 from rfl,
      show (2 : Fin 6).val = 2 from rfl, show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl,
-     show (5 : Fin 6).val = 5 from rfl];
-   try exact dihY_sym_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring))
+     show (5 : Fin 6).val = 5 from rfl]
+   first | done | exact dihY_sym_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring))
 
 /-- **Universal 6-Axis `V4` Equivariance of `restDerivTarget`**:
 For EVERY `p ∈ {cOxIdx1, cOxIdx2, cOxIdx3}` and EVERY `axis : Fin 6`,
@@ -1065,27 +1088,23 @@ theorem restDerivTarget_perm_V4_all (axis : Fin 6) (cfg : RestFormulaCfg)
       show fin6Of 3 = 3 from rfl, show fin6Of 4 = 4 from rfl, show fin6Of 5 = 5 from rfl]
     simp only [hc0, hc1, hc2, hc3, hc4, hc5, hdx0, hdx1, hdx2, hdx3, hdx4, hdx5,
       hdih0, hdih1, hdih2, hdih3, hdih4, hdih5, hdel, hlm_ax, permAct, vec6,
+      show ((0 : Nat) == 0) = true from rfl, show ((3 : Nat) == 3) = true from rfl,
+      show ((1 : Nat) == 0) = false from rfl, show ((2 : Nat) == 0) = false from rfl,
+      show ((3 : Nat) == 0) = false from rfl, show ((4 : Nat) == 0) = false from rfl,
+      show ((5 : Nat) == 0) = false from rfl, show ((0 : Nat) == 3) = false from rfl,
+      show ((1 : Nat) == 3) = false from rfl, show ((2 : Nat) == 3) = false from rfl,
+      show ((4 : Nat) == 3) = false from rfl, show ((5 : Nat) == 3) = false from rfl,
+      Bool.or_false, Bool.or_true,
+      Bool.and_false, Bool.and_true, Bool.false_eq_true, ↓reduceIte,
       show upsX (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) = upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4) from hus _ _ _,
       show upsX (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) = upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) from hus _ _ _,
       show upsX (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) = upsX (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) from hus _ _ _,
       show upsX (x 3 * x 3) (x 5 * x 5) (x 4 * x 4) = upsX (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) from hus _ _ _,
-      show upsX (x 1 * x 1) (x 5 * x 5) (x 0 * x 0) = upsX (x 1 * x 1) (x 0 * x 0) (x 5 * x 5) from hus _ _ _,
       show upsX (x 1 * x 1) (x 3 * x 3) (x 2 * x 2) = upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) from hus _ _ _,
-      show upsX (x 2 * x 2) (x 4 * x 4) (x 0 * x 0) = upsX (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) from hus _ _ _,
       show upsX (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = upsX (x 2 * x 2) (x 1 * x 1) (x 3 * x 3) from hus _ _ _,
-      show upsX (x 4 * x 4) (x 2 * x 2) (x 0 * x 0) = upsX (x 4 * x 4) (x 0 * x 0) (x 2 * x 2) from hus _ _ _,
       show upsX (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) = upsX (x 4 * x 4) (x 3 * x 3) (x 5 * x 5) from hus _ _ _,
-      show upsX (x 5 * x 5) (x 1 * x 1) (x 0 * x 0) = upsX (x 5 * x 5) (x 0 * x 0) (x 1 * x 1) from hus _ _ _,
       show upsX (x 5 * x 5) (x 4 * x 4) (x 3 * x 3) = upsX (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) from hus _ _ _]
-    cases cfg.hasBump <;>
-      simp only [Bool.false_and, Bool.true_and, Bool.false_or, Bool.true_or, ↓reduceIte, Bool.false_eq_true,
-        show ((0 : Nat) == 0) = true from rfl, show ((1 : Nat) == 0) = false from rfl,
-        show ((2 : Nat) == 0) = false from rfl, show ((3 : Nat) == 0) = false from rfl,
-        show ((4 : Nat) == 0) = false from rfl, show ((5 : Nat) == 0) = false from rfl,
-        show ((0 : Nat) == 3) = false from rfl, show ((1 : Nat) == 3) = false from rfl,
-        show ((2 : Nat) == 3) = false from rfl, show ((3 : Nat) == 3) = true from rfl,
-        show ((4 : Nat) == 3) = false from rfl, show ((5 : Nat) == 3) = false from rfl] <;>
-      split_ifs <;> ring)
+    first | done | (congr 1; first | done | (congr 1; first | done | ring)))
 
 theorem restDerivTarget_perm_z2_12_45 (axis : Fin 6) (hax : axis = 0 ∨ axis = 3)
     (cfg : RestFormulaCfg)
@@ -1112,84 +1131,9 @@ theorem restDerivTarget_perm_V4 (axis : Fin 6) (hax : axis = 0 ∨ axis = 3)
   have h := restDerivTarget_perm_V4_all axis cfg p hp h1 x
   rcases hax with rfl | rfl <;> rcases hp with rfl | rfl | rfl <;> exact h
 
-/-! ## 6. Convenient Consumer Wrappers for Shards -/
+/-! ## 6. Shared DAG Specifications & `cos` / `norm2hh` Helpers -/
 
-/-- One-call consumer for a single `mkRestGamma4Nodes cfg` tree (optional `rad2Gt2` / `eta126Gt` / `eta126Lt`
-corner guards, optional `V4` / `Z2` symmetry). -/
-theorem restGamma4_tree_sound (cfg : RestFormulaCfg) (cgs : List CornerGuardKind)
-    (ords : List (Fin 6 × Fin 6)) (symGrp : SymGroupKind) (root : CBox6) (tree : RestTree)
-    (hchk : checkRestTree [mkRestGamma4Nodes cfg] cgs ords symGrp root tree = true)
-    (hbdom : cgs ≠ [] → RestBoxDom root)
-    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
-    (hdel : ∀ x, (tBox root).mem x → 0 < deltaXY x)
-    (hlm : ∀ x, (tBox root).mem x → ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
-    (hsymG : SymInvariant symGrp (RestTreeGoal [restGamma4F cfg] cgs ords)) :
-    ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → RestTreeGoal [restGamma4F cfg] cgs ords x := by
-  intro x hx hdom
-  refine checkRestTree_sound [mkRestGamma4Nodes cfg] [restGamma4F cfg] cgs ords symGrp root
-    rfl hsymG (restCornerDom_symInv_all symGrp) ?_ tree root (fun _ h => h) hbdom hchk x hx hdom
-  intro idx mk F hmk hF
-  cases idx with
-  | zero =>
-    simp only [List.getElem?_cons_zero, Option.some.injEq] at hmk hF
-    subst hmk; subst hF
-    refine ⟨fun tags sqrts => mkRestGamma4Nodes_vocab cfg tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkRestGamma4Nodes cfg tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx _ hinv => by
-      rw [hfeq x (hpos x hx) (hdel x hx) hinv, restGamma4F_eq_target cfg x (hlm x hx)]⟩
-  | succ k => simp at hmk
-
-/-- One-call consumer for a single `mkGamma3fNodes` tree (`cgs` may include `eta126Gt`/`eta126Lt`). -/
-theorem gamma3f_tree_sound (lmY1 : Bool) (cSubDih cC : OxI.QR)
-    (cgs : List CornerGuardKind) (ords : List (Fin 6 × Fin 6)) (symGrp : SymGroupKind)
-    (root : CBox6) (tree : RestTree)
-    (hchk : checkRestTree [mkGamma3fNodes lmY1 cSubDih cC] cgs ords symGrp root tree = true)
-    (hbdom : cgs ≠ [] → RestBoxDom root)
-    (hpos : ∀ x, (tBox root).mem x → 0 < x 0 ∧ 0 < x 1 ∧ 0 < x 5)
-    (hdel3 : ∀ x, (tBox root).mem x → RestTreeActive cgs ords x →
-      0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
-    (hsymG : SymInvariant symGrp (RestTreeGoal [gamma3fTarget lmY1 (qrToQ cSubDih : ℝ) (qrToQ cC : ℝ)] cgs ords)) :
-    ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) →
-      RestTreeGoal [gamma3fTarget lmY1 (qrToQ cSubDih : ℝ) (qrToQ cC : ℝ)] cgs ords x := by
-  intro x hx hdom
-  refine checkRestTree_sound [mkGamma3fNodes lmY1 cSubDih cC]
-    [gamma3fTarget lmY1 (qrToQ cSubDih : ℝ) (qrToQ cC : ℝ)] cgs ords symGrp root
-    rfl hsymG (restCornerDom_symInv_all symGrp) ?_ tree root (fun _ h => h) hbdom hchk x hx hdom
-  intro idx mk F hmk hF
-  cases idx with
-  | zero =>
-    simp only [List.getElem?_cons_zero, Option.some.injEq] at hmk hF
-    subst hmk; subst hF
-    refine ⟨fun tags sqrts => mkGamma3fNodes_vocab lmY1 cSubDih cC tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkGamma3fNodes lmY1 cSubDih cC tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx hact hinv =>
-      hfeq x (hpos x hx).1 (hpos x hx).2.1 (hpos x hx).2.2 (hdel3 x hx hact) hinv⟩
-  | succ k => simp at hmk
-
-/-- One-call consumer for a single `mkRestDerivNodes axis cfg` tree (e.g. `SH_D1_M0_MSSSSS`). -/
-theorem restDeriv_tree_sound (axis : Fin 6) (cfg : RestFormulaCfg)
-    (cgs : List CornerGuardKind) (ords : List (Fin 6 × Fin 6)) (symGrp : SymGroupKind)
-    (root : CBox6) (tree : RestTree)
-    (hchk : checkRestTree [mkRestDerivNodes axis cfg] cgs ords symGrp root tree = true)
-    (hbdom : cgs ≠ [] → RestBoxDom root)
-    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
-    (hdel : ∀ x, (tBox root).mem x → 0 < deltaXY x)
-    (hsymG : SymInvariant symGrp (RestTreeGoal [restDerivTarget axis cfg] cgs ords)) :
-    ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → RestTreeGoal [restDerivTarget axis cfg] cgs ords x := by
-  intro x hx hdom
-  refine checkRestTree_sound [mkRestDerivNodes axis cfg] [restDerivTarget axis cfg]
-    cgs ords symGrp root rfl hsymG (restCornerDom_symInv_all symGrp) ?_ tree root (fun _ h => h) hbdom hchk x hx hdom
-  intro idx mk F hmk hF
-  cases idx with
-  | zero =>
-    simp only [List.getElem?_cons_zero, Option.some.injEq] at hmk hF
-    subst hmk; subst hF
-    refine ⟨fun tags sqrts => mkRestDerivNodes_vocab axis cfg tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkRestDerivNodes axis cfg tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx _ hinv => hfeq x (hpos x hx) (fun _ => hdel x hx) hinv⟩
-  | succ k => simp at hmk
-
-/-- Tagged DAG specification for arbitrary multi-formula `checkRestTree` packs
+/-- Tagged DAG specification for arbitrary multi-formula `checkRestTreeFlat56` packs
 (`gamma4`, `deriv`, `gamma3f`, `cosDih`). -/
 inductive RestDagSpec where
   | gamma4 (cfg : RestFormulaCfg)
@@ -1209,86 +1153,6 @@ noncomputable def RestDagSpec.target : RestDagSpec → (Fin 6 → ℝ) → ℝ
   | .gamma3f lmY1 cSubDih cC => gamma3fTarget lmY1 (qrToQ cSubDih : ℝ) (qrToQ cC : ℝ)
   | .cosDih thr isNeg => cosDihCmpTarget (qrToQ thr : ℝ) isNeg
 
-/-- Universal multi-formula consumer for ANY `checkRestTree` pack whose formulas are
-drawn from `{gamma4, deriv, gamma3f, cosDih}`, supporting arbitrary box-restricted
-`SymInvariantOn` super-goals `Goal` (needed for orbit-reduced `V4`/`Z2` Fermat faces). -/
-theorem restSpec_tree_sound_goal (specs : List RestDagSpec)
-    (cgs : List CornerGuardKind) (ords : List (Fin 6 × Fin 6)) (symGrp : SymGroupKind)
-    (root : CBox6) (tree : RestTree) (Goal : (Fin 6 → ℝ) → Prop)
-    (hchk : checkRestTree (specs.map RestDagSpec.mkFn) cgs ords symGrp root tree = true)
-    (hbdom : cgs ≠ [] → RestBoxDom root)
-    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
-    (hdel : ∀ x, (tBox root).mem x → 0 < deltaXY x)
-    (hspecs : ∀ s ∈ specs, match s with
-      | .gamma4 cfg => ∀ x, (tBox root).mem x → ∀ i : Fin 6,
-          if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
-      | .gamma3f _ _ _ => ∀ x, (tBox root).mem x → RestTreeActive cgs ords x →
-          0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)
-      | .deriv _ _ => True
-      | .cosDih _ _ => True)
-    (hGoal : ∀ x, (tBox root).mem x → RestTreeGoal (specs.map RestDagSpec.target) cgs ords x → Goal x)
-    (hsymG : SymInvariantOn symGrp (tBox root).mem Goal)
-    (hmono : ∀ F x y, specs.map RestDagSpec.target = [F] → cgs = [] → ords = [] →
-      (tBox root).mem x → (tBox root).mem y → F y ≤ F x → Goal y → Goal x) :
-    ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → Goal x := by
-  intro x hx hdom
-  refine checkRestTree_sound_goal (specs.map RestDagSpec.mkFn) (specs.map RestDagSpec.target)
-    cgs ords symGrp root Goal (by simp) hGoal hsymG (restCornerDom_symInv_all symGrp) hmono ?_ tree root (fun _ h => h) hbdom hchk x hx hdom
-  intro idx mk F hmk hF
-  simp only [List.getElem?_map, Option.map_eq_some_iff] at hmk hF
-  obtain ⟨s, hs, rfl⟩ := hmk
-  obtain ⟨s', hs', rfl⟩ := hF
-  rw [hs] at hs'; cases hs'
-  have hsmem : s ∈ specs := List.mem_of_getElem? hs
-  have hsp := hspecs s hsmem
-  cases s with
-  | gamma4 cfg =>
-    refine ⟨fun tags sqrts => mkRestGamma4Nodes_vocab cfg tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkRestGamma4Nodes cfg tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx _ hinv => by
-      rw [hfeq x (hpos x hx) (hdel x hx) hinv, ← restGamma4F_eq_target cfg x (hsp x hx)]; rfl⟩
-  | deriv ax cfg =>
-    refine ⟨fun tags sqrts => mkRestDerivNodes_vocab ax cfg tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkRestDerivNodes ax cfg tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx _ hinv => hfeq x (hpos x hx) (fun _ => hdel x hx) hinv⟩
-  | gamma3f lmY1 cSubDih cC =>
-    refine ⟨fun tags sqrts => mkGamma3fNodes_vocab lmY1 cSubDih cC tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkGamma3fNodes lmY1 cSubDih cC tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx hact hinv =>
-      hfeq x (hpos x hx 0) (hpos x hx 1) (hpos x hx 5) (hsp x hx hact) hinv⟩
-  | cosDih thr isNeg =>
-    refine ⟨fun _ sqrts => mkCosDihCmpNodes_vocab thr isNeg sqrts, fun _ sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkCosDihCmpNodes thr isNeg sqrts
-    exact ⟨ff, fs, hfold, fun x _ _ _ => hfeq x⟩
-
-/-- Universal multi-formula consumer for ANY `checkRestTree` pack whose formulas are
-drawn from `{gamma4, deriv, gamma3f, cosDih}`! -/
-theorem restSpec_tree_sound (specs : List RestDagSpec)
-    (cgs : List CornerGuardKind) (ords : List (Fin 6 × Fin 6)) (symGrp : SymGroupKind)
-    (root : CBox6) (tree : RestTree)
-    (hchk : checkRestTree (specs.map RestDagSpec.mkFn) cgs ords symGrp root tree = true)
-    (hbdom : cgs ≠ [] → RestBoxDom root)
-    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
-    (hdel : ∀ x, (tBox root).mem x → 0 < deltaXY x)
-    (hspecs : ∀ s ∈ specs, match s with
-      | .gamma4 cfg => ∀ x, (tBox root).mem x → ∀ i : Fin 6,
-          if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
-      | .gamma3f _ _ _ => ∀ x, (tBox root).mem x → RestTreeActive cgs ords x →
-          0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)
-      | .deriv _ _ => True
-      | .cosDih _ _ => True)
-    (hsymG : SymInvariant symGrp (RestTreeGoal (specs.map RestDagSpec.target) cgs ords)) :
-    ∀ x, (tBox root).mem x → (cgs ≠ [] → RestCornerDom x) → RestTreeGoal (specs.map RestDagSpec.target) cgs ords x := by
-  refine restSpec_tree_sound_goal specs cgs ords symGrp root tree _ hchk hbdom hpos hdel hspecs
-    (fun _ _ h => h) hsymG.toOn ?_
-  intro F x y hFs hcgs hords _ _ hle hy
-  rw [hFs, hcgs, hords] at hy ⊢
-  rcases hy with ⟨F', hF', hpos⟩ | ⟨_, hcg, _⟩ | ⟨_, hp, _⟩
-  · simp only [List.mem_singleton] at hF'; subst hF'
-    exact Or.inl ⟨F', List.mem_singleton.mpr rfl, lt_of_lt_of_le hpos hle⟩
-  · cases hcg
-  · cases hp
-
 /-- Exact rational upper bound `Real.cos 2.3 ≤ -3331380106399 / 5000000000000`
 via 3 angle-doublings of `cos(2.3 / 8)` and `LpCompact.cosPoly10_sinPoly9_bound`. -/
 theorem cos_23_le_thr : Real.cos (2.3 : ℝ) ≤ (-3331380106399 : ℝ) / 5000000000000 := by
@@ -1301,17 +1165,29 @@ theorem cos_23_le_thr : Real.cos (2.3 : ℝ) ≤ (-3331380106399 : ℝ) / 500000
     have h2 := hb.2; unfold Kepler.Nli.Engines.LpCompact.cosPoly10 at h2; linarith
   have hc1_eq : Real.cos (23 / 40 : ℝ) = 2 * Real.cos (23 / 80 : ℝ) ^ 2 - 1 := by
     rw [show (23 / 40 : ℝ) = 2 * (23 / 80 : ℝ) by norm_num, Real.cos_two_mul]
-  have hc1_lo : (8 / 10 : ℝ) ≤ Real.cos (23 / 40 : ℝ) := by rw [hc1_eq]; nlinarith
-  have hc1_hi : Real.cos (23 / 40 : ℝ) ≤ (839192302420655 / 1000000000000000 : ℝ) := by
-    rw [hc1_eq]; nlinarith
+  have hc1_lo : (8 / 10 : ℝ) ≤ Real.cos (23 / 40 : ℝ) := by
+    have hsq : (95 / 100 : ℝ) ^ 2 ≤ Real.cos (23 / 80) ^ 2 := by
+      rw [sq, sq]; exact mul_le_mul hc0_lo hc0_lo (by norm_num) (by linarith)
+    norm_num at hsq; rw [hc1_eq]; linarith
+  have hc1_hi : Real.cos (23 / 40 : ℝ) ≤ (8391923024206546 / 10000000000000000 : ℝ) := by
+    have hsq : Real.cos (23 / 80) ^ 2 ≤ (958955760820241 / 1000000000000000 : ℝ) ^ 2 := by
+      rw [sq, sq]; exact mul_le_mul hc0_hi hc0_hi (by linarith) (by norm_num)
+    norm_num at hsq; rw [hc1_eq]; linarith
   have hc2_eq : Real.cos (23 / 20 : ℝ) = 2 * Real.cos (23 / 40 : ℝ) ^ 2 - 1 := by
     rw [show (23 / 20 : ℝ) = 2 * (23 / 40 : ℝ) by norm_num, Real.cos_two_mul]
-  have hc2_lo : (2 / 10 : ℝ) ≤ Real.cos (23 / 20 : ℝ) := by rw [hc2_eq]; nlinarith
+  have hc2_lo : (2 / 10 : ℝ) ≤ Real.cos (23 / 20 : ℝ) := by
+    have hsq : (8 / 10 : ℝ) ^ 2 ≤ Real.cos (23 / 40) ^ 2 := by
+      rw [sq, sq]; exact mul_le_mul hc1_lo hc1_lo (by norm_num) (by linarith)
+    norm_num at hsq; rw [hc2_eq]; linarith
   have hc2_hi : Real.cos (23 / 20 : ℝ) ≤ (408487440884160 / 1000000000000000 : ℝ) := by
-    rw [hc2_eq]; nlinarith
+    have hsq : Real.cos (23 / 40) ^ 2 ≤ (8391923024206546 / 10000000000000000 : ℝ) ^ 2 := by
+      rw [sq, sq]; exact mul_le_mul hc1_hi hc1_hi (by linarith) (by norm_num)
+    norm_num at hsq; rw [hc2_eq]; linarith
   have hc3_eq : Real.cos (2.3 : ℝ) = 2 * Real.cos (23 / 20 : ℝ) ^ 2 - 1 := by
     rw [show (2.3 : ℝ) = 2 * (23 / 20 : ℝ) by norm_num, Real.cos_two_mul]
-  rw [hc3_eq]; nlinarith
+  have hsq3 : Real.cos (23 / 20) ^ 2 ≤ (408487440884160 / 1000000000000000 : ℝ) ^ 2 := by
+    rw [sq, sq]; exact mul_le_mul hc2_hi hc2_hi (by linarith) (by norm_num)
+  norm_num at hsq3; rw [hc3_eq]; linarith
 
 /-- Bridge from `cosDihCmpTarget (-3331380106399 / 5000000000000) false x > 0` to `dihY x < 2.3`. -/
 theorem dihY_lt_23_of_cosDih_pos {x : Fin 6 → ℝ}

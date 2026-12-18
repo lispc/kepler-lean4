@@ -415,42 +415,6 @@ theorem checkLpTreeL2Plus_bisect_eq
   simp only [checkLpTreeL2Plus, Bool.and_eq_true] at hc ⊢
   exact ⟨⟨hc, hl⟩, hr⟩
 
-theorem checkLpTreeL2Plus_monoPin_eq
-    {mk : Nat → List QR → List (NNode 6)}
-    {guard : Option LpGuard} {symPairs : List (Fin 6 × Fin 6)}
-    {cur : CBox6} {dim : Fin 6} {toHi : Bool}
-    {tags : Nat} {sqrts : List QR} {child : LpTreeL2Plus}
-    (bC : CBox6)
-    (hstep : (guardMonoSafeB guard cur dim toHi && checkMonoStep mk cur dim toHi tags sqrts) = true)
-    (hch : checkLpTreeL2Plus [mk] guard
-      (symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)) bC child = true)
-    (hbC : bC = boxPinFace cur dim toHi := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkLpTreeL2Plus [mk] guard symPairs cur (.monoPin dim toHi tags sqrts child) = true := by
-  subst hbC
-  unfold checkLpTreeL2Plus
-  dsimp only
-  rw [if_pos hstep]
-  exact hch
-
-theorem checkLpTreeL2Plus_concaveSplit_eq
-    {mk : Nat → List QR → List (NNode 6)}
-    {guard : Option LpGuard} {symPairs : List (Fin 6 × Fin 6)}
-    {cur : CBox6} {dim : Fin 6}
-    {tags : Nat} {sqrts : List QR} {loChild hiChild : LpTreeL2Plus}
-    (bLo bHi : CBox6)
-    (hstep : (guardConcSafeB guard cur dim && checkConcaveStep mk cur dim tags sqrts) = true)
-    (hlo : checkLpTreeL2Plus [mk] guard (symPairs.filter (fun p => p.2 != dim)) bLo loChild = true)
-    (hhi : checkLpTreeL2Plus [mk] guard (symPairs.filter (fun p => p.1 != dim)) bHi hiChild = true)
-    (hbLo : bLo = boxPinFace cur dim false := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbHi : bHi = boxPinFace cur dim true := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkLpTreeL2Plus [mk] guard symPairs cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
-  subst hbLo; subst hbHi
-  unfold checkLpTreeL2Plus
-  dsimp only
-  rw [if_pos hstep]
-  simp only [Bool.and_eq_true]
-  exact ⟨hlo, hhi⟩
-
 /-! ## 3. Shared L2+ DAG Building Blocks (Bit-for-bit `lp_compact_l2plus_dags.py` mirror) -/
 
 /-- Exact `d.scale(q, a)` block: `q = 1` -> `[]`; `q = -1` -> `[neg a]`; else `[mkc q, mul a c]`. -/

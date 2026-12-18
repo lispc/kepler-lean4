@@ -32,8 +32,6 @@ public import Kepler.LP.StaticBridge.LpIneqProps
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.SplitTau
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -236,7 +234,7 @@ theorem lpTau_split4 {V : Set V3} {E : Set (Set V3)} (hlpfan : LpFan V E)
   have hy5_dist : y5Fan V E (v, w) = dist v w1 := (ys_eq_alt hfan hd1).2.2.2.2.1
   have hy6_dist : y6Fan (v, w) = dist v w := rfl
   have hinv_d : Function.invFun (fFanPairExt 0 V E) (v, w) = (w1, v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd1]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd1]
   have hy8_dist : y8Fan V E (v, w) = dist w1 u := by
     show y5Fan V E (Function.invFun (fFanPairExt 0 V E) (v, w)) = dist w1 u
     rw [hinv_d]
@@ -363,7 +361,7 @@ theorem lpTau_split4_extra {V : Set V3} {E : Set (Set V3)} (hlpfan : LpFan V E)
   have hy5_dist : y5Fan V E (v, w) = dist v w1 := (ys_eq_alt hfan hd1).2.2.2.2.1
   have hy6_dist : y6Fan (v, w) = dist v w := rfl
   have hinv_d : Function.invFun (fFanPairExt 0 V E) (v, w) = (w1, v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd1]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd1]
   have hy8_dist : y8Fan V E (v, w) = dist w1 u := by
     show y5Fan V E (Function.invFun (fFanPairExt 0 V E) (v, w)) = dist w1 u
     rw [hinv_d]

@@ -180,32 +180,7 @@ def mkOxD2WingNodes (cfg : OxDebtCfg) : List (NNode 6) :=
   let tail := d2WingTailNodes c0 c2 c3 c4 c5 bAlg
   pre ++ head ++ k0 ++ k1 ++ k2 ++ k3 ++ k4 ++ k5 ++ alg ++ tail
 
-/-! ## 3. Batch leaf checker for `d2` wing concavity -/
-
-def mkOxD2WingCert (cfg : OxDebtCfg) (lf : LeafD2) : NLICert 6 :=
-  ⟨lf.lo, lf.hi, fun i => qrMid (lf.lo i) (lf.hi i), fun i => qrRad (lf.lo i) (lf.hi i),
-   mkOxD2WingNodes cfg⟩
-
-def wpOfLeafD2 (lf : LeafD2) : Fin 6 → PInt :=
-  fun i => packQRup (qrRad (lf.lo i) (lf.hi i))
-
-noncomputable def checkD2WingLeaf (cfg : OxDebtCfg) (root : CBox6) (lf : LeafD2) : Bool :=
-  boxSubB ⟨lf.lo, lf.hi⟩ root &&
-  boxValidB lf.lo lf.hi &&
-  SymK2.pCheckFuseSymK2S oxLit7P (wpOfLeafD2 lf) (mkOxD2WingCert cfg lf)
-
-noncomputable def checkD2WingBatch (cfg : OxDebtCfg) (root : CBox6) (leaves : List LeafD2) : Bool :=
-  leaves.all (checkD2WingLeaf cfg root)
-
-theorem checkD2WingBatch_append {cfg : OxDebtCfg} {root : CBox6} {l1 l2 : List LeafD2}
-    (h1 : checkD2WingBatch cfg root l1 = true) (h2 : checkD2WingBatch cfg root l2 = true) :
-    checkD2WingBatch cfg root (l1 ++ l2) = true := by
-  unfold checkD2WingBatch at *; rw [List.all_append, h1, h2]; rfl
-
-theorem checkDerivBatch_append {mode : OxDerivMode} {cfg : OxDebtCfg} {root : CBox6} {l1 l2 : List CompactLeaf}
-    (h1 : checkDerivBatch mode cfg root l1 = true) (h2 : checkDerivBatch mode cfg root l2 = true) :
-    checkDerivBatch mode cfg root (l1 ++ l2) = true := by
-  unfold checkDerivBatch at *; rw [List.all_append, h1, h2]; rfl
+/-! ## 3. Root-box side-condition checks for `d2` wing concavity -/
 
 /-- Zero-Mathlib mirror of `Y4Mono.checkDerivRootB` (valid box, `Delta >= 50`, `2 <= y_i <= 2.8284`,
 and `lmMask` consistency — NO 6-dihedral `shift_lo` guard, which is never used by `Y4Mono` or `d2`!). -/

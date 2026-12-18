@@ -21,13 +21,20 @@ open Kepler.Text
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 8000000
 
 namespace Y4MonoAux
 end Y4MonoAux
 open Y4MonoAux
 
 /-! ## 1. Pure algebraic helpers, `upsX`/`deltaX4` positivity, and V4 symmetry -/
+
+private theorem le_mul_self_of_le {a y : ℝ} (ha : 0 ≤ a) (h : a ≤ y) : a * a ≤ y * y :=
+  mul_le_mul h h ha (le_trans ha h)
+
+private theorem mul_self_le_of_le {y b : ℝ} (hy : 0 ≤ y) (h : y ≤ b) : y * y ≤ b * b :=
+  mul_le_mul h h hy (le_trans hy h)
+
+private theorem upsX_swap23 (a b c : ℝ) : upsX a c b = upsX a b c := by unfold upsX; ring
 
 private theorem fin6_mk0 (h : 0 < 6) : (⟨0, h⟩ : Fin 6) = 0 := rfl
 private theorem fin6_mk1 (h : 1 < 6) : (⟨1, h⟩ : Fin 6) = 1 := rfl
@@ -112,23 +119,24 @@ theorem dXPartY4_pos {x : Fin 6 → ℝ}
       (x 1 * x 1) * (x 2 * x 2 + x 0 * x 0 + x 5 * x 5 + x 3 * x 3 - x 1 * x 1 - 2 * (x 4 * x 4)) := by
     unfold deltaX4; ring
   rw [hfac]
-  have hx0l : (6066 / 1000 : ℝ) ≤ x 0 * x 0 := by nlinarith
-  have hx0h : x 0 * x 0 ≤ (7027 / 1000 : ℝ) := by nlinarith
-  have hx1l : (4 : ℝ) ≤ x 1 * x 1 := by nlinarith
-  have hx1h : x 1 * x 1 ≤ (6072 / 1000 : ℝ) := by nlinarith
-  have hx2l : (4 : ℝ) ≤ x 2 * x 2 := by nlinarith
-  have hx2h : x 2 * x 2 ≤ (6072 / 1000 : ℝ) := by nlinarith
-  have hx3l : (6350 / 1000 : ℝ) ≤ x 3 * x 3 := by nlinarith
-  have hx3h : x 3 * x 3 ≤ (7027 / 1000 : ℝ) := by nlinarith
-  have hx4h : x 4 * x 4 ≤ (6072 / 1000 : ℝ) := by nlinarith
-  have hx5l : (4 : ℝ) ≤ x 5 * x 5 := by nlinarith
-  have hx5h : x 5 * x 5 ≤ (6072 / 1000 : ℝ) := by nlinarith
+  have hx0l : (6066 / 1000 : ℝ) ≤ x 0 * x 0 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) h0l)
+  have hx0h : x 0 * x 0 ≤ (7027 / 1000 : ℝ) := le_trans (mul_self_le_of_le (by linarith) h0h) (by norm_num)
+  have hx1l : (4 : ℝ) ≤ x 1 * x 1 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) h1l)
+  have hx1h : x 1 * x 1 ≤ (6072 / 1000 : ℝ) := le_trans (mul_self_le_of_le (by linarith) h1h) (by norm_num)
+  have hx2l : (4 : ℝ) ≤ x 2 * x 2 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) h2l)
+  have hx2h : x 2 * x 2 ≤ (6072 / 1000 : ℝ) := le_trans (mul_self_le_of_le (by linarith) h2h) (by norm_num)
+  have hx3l : (6350 / 1000 : ℝ) ≤ x 3 * x 3 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) h3l)
+  have hx3h : x 3 * x 3 ≤ (7027 / 1000 : ℝ) := le_trans (mul_self_le_of_le (by linarith) h3h) (by norm_num)
+  have hx4h : x 4 * x 4 ≤ (6072 / 1000 : ℝ) := le_trans (mul_self_le_of_le (by linarith) h4h) (by norm_num)
+  have hx5l : (4 : ℝ) ≤ x 5 * x 5 := le_trans (by norm_num) (le_mul_self_of_le (by norm_num) h5l)
+  have hx5h : x 5 * x 5 ≤ (6072 / 1000 : ℝ) := le_trans (mul_self_le_of_le (by linarith) h5h) (by norm_num)
   have hp1 : (-1 / 100 : ℝ) ≤ x 0 * x 0 - x 5 * x 5 := by linarith
   have hp2 : (0 : ℝ) ≤ x 3 * x 3 - x 2 * x 2 := by linarith
   have hp3 : x 3 * x 3 - x 2 * x 2 ≤ (31 / 10 : ℝ) := by linarith
-  have hprod : (-4 / 100 : ℝ) ≤ (x 0 * x 0 - x 5 * x 5) * (x 3 * x 3 - x 2 * x 2) := by nlinarith
+  have hprod : (-4 / 100 : ℝ) ≤ (x 0 * x 0 - x 5 * x 5) * (x 3 * x 3 - x 2 * x 2) := by
+    nlinarith only [hp1, hp2, hp3]
   have hlin : (21 / 10 : ℝ) ≤ x 2 * x 2 + x 0 * x 0 + x 5 * x 5 + x 3 * x 3 - x 1 * x 1 - 2 * (x 4 * x 4) := by linarith
-  nlinarith
+  nlinarith only [hprod, hlin, hx1l]
 
 theorem dXPartY2_pos {x : Fin 6 → ℝ}
     (h0l : (2463 : ℝ) / 1000 ≤ x 0) (h0h : x 0 ≤ 26508 / 10000)
@@ -233,22 +241,22 @@ theorem oxDerivAlg4_perm (cfg : OxDebtCfg)
   have h12 : cfg.lmMask 2 = cfg.lmMask 1 := hlm_w.1.symm
   have h14 : cfg.lmMask 4 = cfg.lmMask 1 := hlm_w.2.1.symm
   have h15 : cfg.lmMask 5 = cfg.lmMask 1 := hlm_w.2.2.symm
-  have hup_s : ∀ a b c : ℝ, upsX a c b = upsX a b c := fun a b c => by unfold upsX; ring
-  have hf0 : ∀ (k : Fin 6), k = 0 ↔ k.val = 0 := fun k => by cases k; simp
   match p with
   | ⟨0, _⟩ =>
     unfold oxDerivAlg4 oxDerivCoef
     dsimp only [oxIdxOf, cOxIdx1, vec6]
-    simp only [dXPartY, h12, h14, h15, hup_s, show (0 : Fin 6) = 0 from rfl,
+    simp only [dXPartY, h12, h14, h15,
       show (1 : Fin 6) ≠ 0 by decide, show (2 : Fin 6) ≠ 0 by decide,
       show (3 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 0 by decide,
       show (5 : Fin 6) ≠ 0 by decide, ite_true, ite_false]
+    rw [upsX_swap23 (x 3 * x 3) (x 1 * x 1) (x 2 * x 2),
+        upsX_swap23 (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)]
     unfold deltaX4 deltaX5 g4dDX2 g4dDX3 g4dDX6
     ring
   | ⟨1, _⟩ =>
     unfold oxDerivAlg4 oxDerivCoef
     dsimp only [oxIdxOf, cOxIdx2, vec6]
-    simp only [dXPartY, h12, h14, h15, hup_s, show (0 : Fin 6) = 0 from rfl,
+    simp only [dXPartY, h12, h14, h15,
       show (1 : Fin 6) ≠ 0 by decide, show (2 : Fin 6) ≠ 0 by decide,
       show (3 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 0 by decide,
       show (5 : Fin 6) ≠ 0 by decide, ite_true, ite_false]
@@ -257,10 +265,12 @@ theorem oxDerivAlg4_perm (cfg : OxDebtCfg)
   | ⟨2, _⟩ =>
     unfold oxDerivAlg4 oxDerivCoef
     dsimp only [oxIdxOf, cOxIdx3, vec6]
-    simp only [dXPartY, h12, h14, h15, hup_s, show (0 : Fin 6) = 0 from rfl,
+    simp only [dXPartY, h12, h14, h15,
       show (1 : Fin 6) ≠ 0 by decide, show (2 : Fin 6) ≠ 0 by decide,
       show (3 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 0 by decide,
       show (5 : Fin 6) ≠ 0 by decide, ite_true, ite_false]
+    rw [upsX_swap23 (x 3 * x 3) (x 1 * x 1) (x 2 * x 2),
+        upsX_swap23 (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)]
     unfold deltaX4 deltaX5 g4dDX2 g4dDX3 g4dDX6
     ring
 
@@ -287,12 +297,11 @@ theorem oxDerivAlg1_perm (cfg : OxDebtCfg)
   have h12 : cfg.lmMask 2 = cfg.lmMask 1 := hlm_w.1.symm
   have h14 : cfg.lmMask 4 = cfg.lmMask 1 := hlm_w.2.1.symm
   have h15 : cfg.lmMask 5 = cfg.lmMask 1 := hlm_w.2.2.symm
-  have hup_s : ∀ a b c : ℝ, upsX a c b = upsX a b c := fun a b c => by unfold upsX; ring
   match p with
   | ⟨0, _⟩ =>
     unfold oxDerivAlg1 oxDerivCoef
     dsimp only [oxIdxOf, cOxIdx1, vec6]
-    simp only [dXPartY, h12, h14, h15, hup_s, show (0 : Fin 6) = 0 from rfl,
+    simp only [dXPartY, h12, h14, h15,
       show (1 : Fin 6) ≠ 0 by decide, show (2 : Fin 6) ≠ 0 by decide,
       show (3 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 0 by decide,
       show (5 : Fin 6) ≠ 0 by decide, ite_true, ite_false]
@@ -301,19 +310,23 @@ theorem oxDerivAlg1_perm (cfg : OxDebtCfg)
   | ⟨1, _⟩ =>
     unfold oxDerivAlg1 oxDerivCoef
     dsimp only [oxIdxOf, cOxIdx2, vec6]
-    simp only [dXPartY, h12, h14, h15, hup_s, show (0 : Fin 6) = 0 from rfl,
+    simp only [dXPartY, h12, h14, h15,
       show (1 : Fin 6) ≠ 0 by decide, show (2 : Fin 6) ≠ 0 by decide,
       show (3 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 0 by decide,
       show (5 : Fin 6) ≠ 0 by decide, ite_true, ite_false]
+    rw [upsX_swap23 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5),
+        upsX_swap23 (x 0 * x 0) (x 2 * x 2) (x 4 * x 4)]
     unfold deltaX5 g4dDX1 g4dDX2 g4dDX3 g4dDX6
     ring
   | ⟨2, _⟩ =>
     unfold oxDerivAlg1 oxDerivCoef
     dsimp only [oxIdxOf, cOxIdx3, vec6]
-    simp only [dXPartY, h12, h14, h15, hup_s, show (0 : Fin 6) = 0 from rfl,
+    simp only [dXPartY, h12, h14, h15,
       show (1 : Fin 6) ≠ 0 by decide, show (2 : Fin 6) ≠ 0 by decide,
       show (3 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 0 by decide,
       show (5 : Fin 6) ≠ 0 by decide, ite_true, ite_false]
+    rw [upsX_swap23 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5),
+        upsX_swap23 (x 0 * x 0) (x 2 * x 2) (x 4 * x 4)]
     unfold deltaX5 g4dDX1 g4dDX2 g4dDX3 g4dDX6
     ring
 
@@ -476,7 +489,7 @@ theorem Y4MonoAux.continuousAt_oxGenFCfg_coord (cfg : OxDebtCfg) (x : Fin 6 → 
 
 /-- Exact `HasDerivAt` of `oxGenFCfg cfg` in `y4` (`j = 3`) when `2 * h0 < x 3` (`lmMask 3 = false`). -/
 theorem oxGenFCfg_hasDerivAt_y4 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
-    (hmask3 : cfg.lmMask 3 = false)
+    (_hmask3 : cfg.lmMask 3 = false)
     (hpos : ∀ i : Fin 6, 0 < x i) (hd : 0 < deltaXY x)
     (hlm : ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
     (h3gt : 2 * h0 < x 3) :
@@ -544,7 +557,7 @@ theorem oxGenFCfg_hasDerivAt_y4 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
   have hc3 := oxDerivCoef_eq_lm cfg x 3 (hlm 3)
   have hc4 := oxDerivCoef_eq_lm cfg x 4 (hlm 4)
   have hc5 := oxDerivCoef_eq_lm cfg x 5 (hlm 5)
-  simp only [show (0 : Fin 6) = 0 from rfl, show (1 : Fin 6) ≠ 0 by decide,
+  simp only [show (1 : Fin 6) ≠ 0 by decide,
     show (2 : Fin 6) ≠ 0 by decide, show (3 : Fin 6) ≠ 0 by decide,
     show (4 : Fin 6) ≠ 0 by decide, show (5 : Fin 6) ≠ 0 by decide,
     ite_true, ite_false, add_zero] at hc0 hc1 hc2 hc3 hc4 hc5
@@ -596,7 +609,7 @@ theorem oxGenFCfg_hasDerivAt_y4 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
       rw [g4d_deltaX_p435162]; exact hd
     have hsq := sq_nonneg (deltaX4 (x 3 * x 3) (x 2 * x 2) (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1))
     have hx3sq : 0 < x 3 * x 3 := mul_pos (hpos 3) (hpos 3)
-    nlinarith
+    nlinarith only [hE, hd3p, hsq, hx3sq]
   have hUb_ne : upsX (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
   have hUa_ne : upsX (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) ≠ 0 := by
     rw [← hu3a]; exact (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
@@ -610,17 +623,17 @@ theorem oxGenFCfg_hasDerivAt_y4 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
     g4d_deltaX_p516243 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
   have hDp5 : deltaX (x 5 * x 5) (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = deltaXY x :=
     g4d_deltaX_p615342 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
-  simp only [deltaY, dXPartY_eq_dX4_3, zero_mul, add_zero, hDp1, hDp2, hDp3, hDp4, hDp5]
+  simp only [deltaY, dXPartY_eq_dX4_3, zero_mul, hDp1, hDp3, hDp4]
   rw [show deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = deltaXY x from rfl]
   rw [hschlafli4]
   cases cfg.hasBump <;> simp only [ite_true, Bool.false_eq_true, ite_false] <;>
     (field_simp [hsD_ne, hy0_ne, hy1_ne, hy2_ne, hy3_ne, hy4_ne, hy5_ne, hUa_ne, hUb_ne]
-     try (simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne])
+     simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne]
      ring)
 
 /-- Exact `HasDerivAt` of `oxGenFCfg cfg` in `y1` (`j = 0`) when `2 * h0 < x 0` (`lmMask 0 = false`). -/
 theorem oxGenFCfg_hasDerivAt_y1 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
-    (hmask0 : cfg.lmMask 0 = false)
+    (_hmask0 : cfg.lmMask 0 = false)
     (hpos : ∀ i : Fin 6, 0 < x i) (hd : 0 < deltaXY x)
     (hlm : ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
     (h0gt : 2 * h0 < x 0) :
@@ -690,7 +703,7 @@ theorem oxGenFCfg_hasDerivAt_y1 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
   have hc3 := oxDerivCoef_eq_lm cfg x 3 (hlm 3)
   have hc4 := oxDerivCoef_eq_lm cfg x 4 (hlm 4)
   have hc5 := oxDerivCoef_eq_lm cfg x 5 (hlm 5)
-  simp only [show (0 : Fin 6) = 0 from rfl, show (1 : Fin 6) ≠ 0 by decide,
+  simp only [show (1 : Fin 6) ≠ 0 by decide,
     show (2 : Fin 6) ≠ 0 by decide, show (3 : Fin 6) ≠ 0 by decide,
     show (4 : Fin 6) ≠ 0 by decide, show (5 : Fin 6) ≠ 0 by decide,
     ite_true, ite_false, add_zero] at hc0 hc1 hc2 hc3 hc4 hc5
@@ -731,7 +744,7 @@ theorem oxGenFCfg_hasDerivAt_y1 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
     have hsq := sq_nonneg (deltaX4 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5))
     have hx0sq : 0 < x 0 * x 0 := mul_pos (hpos 0) (hpos 0)
     have hd0p : 0 < deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) := hd
-    nlinarith
+    nlinarith only [hE, hd0p, hsq, hx0sq]
   have hUb_ne : upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
   have hUa_ne : upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
   have hd0_eq : g4dDX1 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = dXPartY 0 x := rfl
@@ -745,17 +758,17 @@ theorem oxGenFCfg_hasDerivAt_y1 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
     g4d_deltaX_p516243 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
   have hDp5 : deltaX (x 5 * x 5) (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = deltaXY x :=
     g4d_deltaX_p615342 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
-  simp only [deltaY, dXPartY_eq_dX4_3, hd0_eq, zero_mul, add_zero, hDp1, hDp2, hDp3, hDp4, hDp5]
+  simp only [deltaY, dXPartY_eq_dX4_3, hd0_eq, zero_mul, hDp1, hDp3, hDp4]
   rw [show deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = deltaXY x from rfl]
   rw [hschlafli1]
   cases cfg.hasBump <;> simp only [ite_true, Bool.false_eq_true, ite_false] <;>
     (field_simp [hsD_ne, hy0_ne, hy1_ne, hy2_ne, hy3_ne, hy4_ne, hy5_ne, hUa_ne, hUb_ne]
-     try (simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne])
+     simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne]
      ring)
 
 /-- Exact `HasDerivAt` of `oxGenFCfg cfg` in `y2` (`j = 1`) when `x 1 < 2 * h0` (`lmMask 1 = true`). -/
 theorem oxGenFCfg_hasDerivAt_y2 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
-    (hmask1 : cfg.lmMask 1 = true)
+    (_hmask1 : cfg.lmMask 1 = true)
     (hpos : ∀ i : Fin 6, 0 < x i) (hd : 0 < deltaXY x)
     (hlm : ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
     (h1lt : x 1 < 2 * h0) :
@@ -815,7 +828,7 @@ theorem oxGenFCfg_hasDerivAt_y2 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
   have hc3 := oxDerivCoef_eq_lm cfg x 3 (hlm 3)
   have hc4 := oxDerivCoef_eq_lm cfg x 4 (hlm 4)
   have hc5 := oxDerivCoef_eq_lm cfg x 5 (hlm 5)
-  simp only [show (0 : Fin 6) = 0 from rfl, show (1 : Fin 6) ≠ 0 by decide,
+  simp only [show (1 : Fin 6) ≠ 0 by decide,
     show (2 : Fin 6) ≠ 0 by decide, show (3 : Fin 6) ≠ 0 by decide,
     show (4 : Fin 6) ≠ 0 by decide, show (5 : Fin 6) ≠ 0 by decide,
     ite_true, ite_false, add_zero] at hc0 hc1 hc2 hc3 hc4 hc5
@@ -859,7 +872,7 @@ theorem oxGenFCfg_hasDerivAt_y2 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
       rw [g4d_deltaX_p231564]; exact hd
     have hsq := sq_nonneg (deltaX4 (x 1 * x 1) (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3))
     have hx1sq : 0 < x 1 * x 1 := mul_pos (hpos 1) (hpos 1)
-    nlinarith
+    nlinarith only [hE, hd1p, hsq, hx1sq]
   have hUa_ne : upsX (x 1 * x 1) (x 0 * x 0) (x 5 * x 5) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
   have hUb_ne : upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
   have hd1_eq : g4dDX2 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = dXPartY 1 x := rfl
@@ -874,11 +887,11 @@ theorem oxGenFCfg_hasDerivAt_y2 (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
     g4d_deltaX_p516243 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
   have hDp5 : deltaX (x 5 * x 5) (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = deltaXY x :=
     g4d_deltaX_p615342 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
-  simp only [deltaY, hd1_eq, hd2_eq, hDp1, hDp2, hDp3, hDp4, hDp5]
+  simp only [deltaY, hd1_eq, hd2_eq, hDp1, hDp3, hDp4]
   rw [show deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = deltaXY x from rfl]
   rw [hschlafli2]
   field_simp [hsD_ne, hy0_ne, hy1_ne, hy2_ne, hy3_ne, hy4_ne, hy5_ne, hUa_ne, hUb_ne]
-  try (simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne])
+  simp only [← sq] at hUa_ne hUb_ne; field_simp [hUa_ne, hUb_ne]
   ring
 
 /-! ## 3. Compositional `FoldI evalOxFun6I` soundness for `mkOxDerivNodes` -/
@@ -1208,7 +1221,7 @@ theorem Y4MonoAux.fold_derivCoefBlock {ns : Bool} {acc : List ((Fin 6 → ℝ) �
         unfold oxDerivCoef; simp [hm, w1, w0, gR]
     · have hbeq : (k == 0) = false := beq_false_of_ne hk0
       refine ⟨[w0], ?_, by unfold derivCoefBlock; simp [hbeq], ?_⟩
-      · unfold derivCoefBlock; simp only [Bool.not_false, hbeq, ite_false, ite_true, List.length_singleton]
+      · unfold derivCoefBlock; simp only [Bool.not_false, hbeq, ite_true, List.length_singleton]
         exact fold_cons_eq sw0 rfl
       · simp only [List.length_cons, List.length_nil]
         rw [show base + 1 - 1 = base + 0 by omega, idxGetI_of_prefix _ acc 0 (by simp)]

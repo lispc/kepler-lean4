@@ -24,9 +24,6 @@ public import Kepler.Graphs.StaticPeel.JordanPeelBase
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
-set_option linter.unusedVariables false
-set_option linter.unusedSectionVars false
 
 namespace Kepler.Text.Tame.Static
 
@@ -48,17 +45,17 @@ theorem isContour_concat {α : Type*} [DecidableEq α] {H : Hypermap α}
     H.isContour r (a + b) ∧ r 0 = p 0 ∧ r (a + b) = q b ∧
     (∀ i ≤ a, r i = p i) ∧ (∀ j ≤ b, r (a + j) = q j) := by
   dsimp only
-  refine ⟨?_, by simp, ?_, fun i hi => if_pos hi, fun j _ => ?_⟩
+  refine ⟨?_, by simp, ?_, fun i hi => by simp [hi], fun j _ => ?_⟩
   · rw [H.isContour_iff]; intro i hi
     by_cases hia : i < a
-    · simp only [Nat.le_of_lt hia, show i + 1 ≤ a by omega, if_true]
+    · simp only [Nat.le_of_lt hia, show i + 1 ≤ a by omega, ↓reduceIte]
       exact (H.isContour_iff p a).mp hp i hia
     · by_cases hieq : i = a
       · subst hieq
-        simp only [le_refl, show ¬(i + 1 ≤ i) by omega, if_true, if_false,
+        simp only [le_refl, show ¬(i + 1 ≤ i) by omega, ↓reduceIte,
           show i + 1 - i = 1 by omega, hlink]
         exact (H.isContour_iff q b).mp hq 0 (by omega)
-      · simp only [show ¬(i ≤ a) by omega, show ¬(i + 1 ≤ a) by omega, if_false,
+      · simp only [show ¬(i ≤ a) by omega, show ¬(i + 1 ≤ a) by omega, ↓reduceIte,
           show i + 1 - a = (i - a) + 1 by omega]
         exact (H.isContour_iff q b).mp hq (i - a) (by omega)
   · by_cases hb : b = 0
@@ -150,9 +147,9 @@ theorem contradiction_escape_loop
       exact hq_out (t + i) (by omega) (by omega)
     · by_cases h2 : i ≤ len1 + k2
       · rw [h123.2.2.2.1 i h2]
-        have heq : r12 i = p2 (i - len1) := by dsimp only [r12]; rw [if_neg h1]
+        have heq : r12 i = p2 (i - len1) := by dsimp only [r12]; simp only [h1, ↓reduceIte]
         rw [heq]; exact hp2_out (i - len1) (by omega)
-      · have heq : r i = p3 (i - (len1 + k2)) := by dsimp only [r]; rw [if_neg h2]
+      · have heq : r i = p3 (i - (len1 + k2)) := by dsimp only [r]; simp only [h2, ↓reduceIte]
         rw [heq]
         exact fun hmem => hxs_rem _ hmem (hp3_in (i - (len1 + k2)) (by omega))
   · -- `r 1 = HL.faceMap (r 0)`
@@ -328,6 +325,17 @@ theorem blocks_disjoint_of_ne_last {P : PeelState} {L : fgraph ℕ} {hL : GoodLi
 
 /-! ## §3 Goal 1 (`contact_in_sector`) & Goal 2 (`contacts_strictly_increasing`) -/
 
+private theorem prev_pair_mem_listPairs {hc : List ℕ} {i : ℕ} (hi : i < hc.length) :
+    (hc[(i + hc.length - 1) % hc.length]'(Nat.mod_lt _ (by omega)), hc[i]'hi) ∈ listPairs hc := by
+  have h1 := listPairs_getElem (Nat.mod_lt (i + hc.length - 1) (by omega : 0 < hc.length))
+  have hmod : ((i + hc.length - 1) % hc.length + 1) % hc.length = i := by
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
+      show i + hc.length - 1 + 1 = i + hc.length by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
+  rw [show (hc[(i + hc.length - 1) % hc.length]'(Nat.mod_lt _ (by omega)), hc[i]'hi) =
+      (listPairs hc)[(i + hc.length - 1) % hc.length]'(by rw [listPairs_length]; exact Nat.mod_lt _ (by omega)) by
+    rw [h1]; exact Prod.ext rfl (getElem_eq_of_eq' hi _ hmod.symm)]
+  exact List.getElem_mem _
+
 /-- **Goal 1 (`contact_in_sector`)**:
 Given a rotated hole `hc = C.map φ` with blocks `Bs` (`L_C = Bs.flatten`), and a face-contour
 `q_0, ..., q_j` (`q_{i+1} = f(q_i)`) starting at `q_0 = d_0 ∈ Bs.flatten` with `q_j ∈ listOfDarts L \ placedDarts P φ`:
@@ -348,7 +356,7 @@ theorem contact_in_sector
     {q : ℕ → ℕ × ℕ} {j : ℕ}
     (hq_step : ∀ i < j, q (i + 1) = (HL L hL).faceMap (q i))
     (hq0 : q 0 ∈ Bs.flatten)
-    (hqj_L : q j ∈ listOfDarts L) (hqj_rem : q j ∉ placedDarts P φ)
+    (hqj_L : q j ∈ listOfDarts L) (_hqj_rem : q j ∉ placedDarts P φ)
     (hex_p : ∃ x_p ∈ placedDarts P φ, x_p.1 = (q j).1) :
     q j ∈ Bs.flatten := by
   classical
@@ -362,15 +370,7 @@ theorem contact_in_sector
     have hi_hc : i < hc.length := by omega
     have hbv := hBs_bv i hi_hc
     set d_in := (hc[(i + hc.length - 1) % hc.length]'(Nat.mod_lt _ (by omega)), hc[i]'hi_hc)
-    have hdin_lp : d_in ∈ listPairs hc := by
-      have hlp := listPairs_getElem (Nat.mod_lt (i + hc.length - 1) (by omega : 0 < hc.length))
-      have hmod : ((i + hc.length - 1) % hc.length + 1) % hc.length = i := by
-        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show i + hc.length - 1 + 1 = i + hc.length by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi_hc]
-      rw [show d_in = (listPairs hc)[(i + hc.length - 1) % hc.length]'(by rw [listPairs_length]; exact Nat.mod_lt _ (by omega)) by
-        rw [hlp]; exact Prod.ext rfl (getElem_eq_of_eq' hi_hc _ hmod.symm)]
-      exact List.getElem_mem _
-    have hdin_bdry := (hemb.holes_eq_bdry d_in).mp (hhc_bdry d_in hdin_lp)
+    have hdin_bdry := (hemb.holes_eq_bdry d_in).mp (hhc_bdry d_in (prev_pair_mem_listPairs hi_hc))
     rcases block_nodeMap_mem hbv hdin_bdry.1 hdin_bdry.2.2 hzb with h1 | h2
     · exact Or.inl h1
     · exact Or.inr (List.mem_flatten.mpr ⟨Bs[i]'hi, List.getElem_mem hi, h2⟩)
@@ -591,7 +591,7 @@ connecting `hc[i_t]` to `hc[i_{t+1}]`, and later visits `hc[i_mid]` at `q_{j_end
 `i_t < i_mid < i_{t+1} < hc.length`, then planarity gives **`False`**! -/
 theorem no_crossing_contacts
     {P : PeelState} {L : fgraph ℕ} {hL : GoodList L}
-    (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL) (hRest : StaticIsRestricted (HL L hL))
+    (_hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL) (hRest : StaticIsRestricted (HL L hL))
     {φ : ℕ → ℕ} (hemb : Embeds P L hL φ)
     {hc : List ℕ} (hhc_len : 3 ≤ hc.length) (hhc_nd : hc.Nodup)
     (hhc_bdry : ∀ d ∈ listPairs hc, d ∈ holeDarts P φ)
@@ -630,18 +630,9 @@ theorem no_crossing_contacts
     cyclicArcBetween_blocks_avoids_middle hhc_nd hBs_len hBs_fst hcyc.nodup
       hit_lt hmid_lt hit1_lt hqt1_blk hqt_blk
   -- Helper: every `hc[i]` has a dart in `placedDarts P φ` with `.1 = hc[i]`!
-  have hhc_placed : ∀ (i : ℕ) (hi : i < hc.length), ∃ y ∈ placedDarts P φ, y.1 = hc[i]'hi := by
-    intro i hi
+  have hhc_placed : ∀ (i : ℕ) (hi : i < hc.length), ∃ y ∈ placedDarts P φ, y.1 = hc[i]'hi := fun i hi =>
     let d_in := (hc[(i + hc.length - 1) % hc.length]'(Nat.mod_lt _ (by omega)), hc[i]'hi)
-    have hlp : d_in ∈ listPairs hc := by
-      have h1 := listPairs_getElem (Nat.mod_lt (i + hc.length - 1) (by omega : 0 < hc.length))
-      have hmod : ((i + hc.length - 1) % hc.length + 1) % hc.length = i := by
-        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show i + hc.length - 1 + 1 = i + hc.length by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
-      rw [show d_in = (listPairs hc)[(i + hc.length - 1) % hc.length]'(by rw [listPairs_length]; exact Nat.mod_lt _ (by omega)) by
-        rw [h1]; exact Prod.ext rfl (getElem_eq_of_eq' hi _ hmod.symm)]
-      exact List.getElem_mem _
-    exact ⟨(d_in.2, d_in.1), ((hemb.holes_eq_bdry d_in).mp (hhc_bdry d_in hlp)).2.2, rfl⟩
+    ⟨(d_in.2, d_in.1), ((hemb.holes_eq_bdry d_in).mp (hhc_bdry d_in (prev_pair_mem_listPairs hi))).2.2, rfl⟩
   have hshort_avoids : ∀ d ∈ shortList, d.1 ≠ hc[imid]'(by omega) := by
     intro d hd
     rcases List.mem_append.mp hd with hdF | hdA

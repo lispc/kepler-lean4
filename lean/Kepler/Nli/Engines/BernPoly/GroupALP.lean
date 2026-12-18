@@ -58,7 +58,7 @@ private def p094 : Poly 6 :=
   pNeg (pDeltaX x1 x2 x3 x4 x5 x6)
 
 private theorem p094_bern_pos : allPos (polyToUB (pTrim p094)) = true := by
-  decide
+  decide +kernel
 
 theorem lpIneqStatement_094_proved : lpIneqStatement_094 := by
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
@@ -130,7 +130,7 @@ private def p118 : Poly 5 :=
   pNeg (pDeltaX1 x1 x2 x3 x4 x5 x6)
 
 private theorem p118_bern_pos : allPos (polyToUB (pTrim p118)) = true := by
-  decide
+  decide +kernel
 
 theorem lpIneqStatement_118_proved : lpIneqStatement_118 := by
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
@@ -192,7 +192,7 @@ set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 4000 in
 private theorem p121_tree_ok :
     checkTree ([p121].map (fun p => polyToUB (pTrim p))) tree121 = true := by
-  decide
+  decide +kernel
 
 theorem lpIneqStatement_121_proved : lpIneqStatement_121 := by
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
@@ -281,7 +281,7 @@ private def tree106 : BernTree 6 :=
 
 private theorem p106_tree_ok :
     checkTree ([p106_d4, p106_d].map (fun p => polyToUB (pTrim p))) tree106 = true := by
-  decide
+  decide +kernel
 
 theorem lpIneqStatement_106_proved : lpIneqStatement_106 := by
   intro x1 x2 x3 x4 x5 x6 h1 h2 h3 h4 h5 h6

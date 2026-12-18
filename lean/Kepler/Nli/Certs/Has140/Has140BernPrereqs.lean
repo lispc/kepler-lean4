@@ -153,11 +153,11 @@ private theorem u1_of_bern {s1n s1d : ℤ} (hs1d : (0 : ℝ) < (s1d : ℝ))
   have hsc : (0 : ℝ) < ((40000 : ℝ) * (s1d : ℝ)) ^ 2 := by positivity
   exact (mul_pos_iff_of_pos_left hsc).mp hpos
 
-theorem cert_U1_4 : allPos (polyToUB (pTrim (u1Poly 4 1))) = true := by decide
-theorem cert_U1_217 : allPos (polyToUB (pTrim (u1Poly 47089 10000))) = true := by decide
-theorem cert_U1_226 : allPos (polyToUB (pTrim (u1Poly 51076 10000))) = true := by decide
-theorem cert_U1_235 : allPos (polyToUB (pTrim (u1Poly 55225 10000))) = true := by decide
-theorem cert_U1_252 : allPos (polyToUB (pTrim (u1Poly 63504 10000))) = true := by decide
+theorem cert_U1_4 : allPos (polyToUB (pTrim (u1Poly 4 1))) = true := by decide +kernel
+theorem cert_U1_217 : allPos (polyToUB (pTrim (u1Poly 47089 10000))) = true := by decide +kernel
+theorem cert_U1_226 : allPos (polyToUB (pTrim (u1Poly 51076 10000))) = true := by decide +kernel
+theorem cert_U1_235 : allPos (polyToUB (pTrim (u1Poly 55225 10000))) = true := by decide +kernel
+theorem cert_U1_252 : allPos (polyToUB (pTrim (u1Poly 63504 10000))) = true := by decide +kernel
 
 theorem neg_deltaX4_ear_pos_4 {a b t : ℝ} (ha1 : 2 ≤ a) (ha2 : a ≤ 2.52)
     (hb1 : 2 ≤ b) (hb2 : b ≤ 2.52) (ht1 : 3.01 ≤ t) (ht2 : t ≤ 3.915) :
@@ -251,19 +251,19 @@ private theorem earAff_of_bern {sgn s1n s1d c0n c1n cval : ℤ}
   exact (mul_pos_iff_of_pos_left hsc).mp hpos
 
 -- U2: U(a,b) = 7/4 + (11/25)*(a+b) = (175 + 44*(a+b))/100
-theorem cert_U2_ub : allPos (polyToUB (pTrim (earAffPoly (-1) 4 1 175 44 0))) = true := by decide
+theorem cert_U2_ub : allPos (polyToUB (pTrim (earAffPoly (-1) 4 1 175 44 0))) = true := by decide +kernel
 
 -- L_* (7 affine lower bounds)
-theorem cert_L4_16  : allPos (polyToUB (pTrim (earAffPoly 1 4 1 161 45 16))) = true := by decide
-theorem cert_L3_58  : allPos (polyToUB (pTrim (earAffPoly 1 4 1 126 50 58))) = true := by decide
-theorem cert_L3_100 : allPos (polyToUB (pTrim (earAffPoly 1 4 1 69 59 100))) = true := by decide
-theorem cert_L0_252 : allPos (polyToUB (pTrim (earAffPoly 1 63504 10000 94 54 0))) = true := by decide
-theorem cert_L0_226 : allPos (polyToUB (pTrim (earAffPoly 1 51076 10000 133 49 0))) = true := by decide
-theorem cert_L0_217 : allPos (polyToUB (pTrim (earAffPoly 1 47089 10000 147 47 0))) = true := by decide
-theorem cert_L0_235 : allPos (polyToUB (pTrim (earAffPoly 1 55225 10000 119 51 0))) = true := by decide
+theorem cert_L4_16  : allPos (polyToUB (pTrim (earAffPoly 1 4 1 161 45 16))) = true := by decide +kernel
+theorem cert_L3_58  : allPos (polyToUB (pTrim (earAffPoly 1 4 1 126 50 58))) = true := by decide +kernel
+theorem cert_L3_100 : allPos (polyToUB (pTrim (earAffPoly 1 4 1 69 59 100))) = true := by decide +kernel
+theorem cert_L0_252 : allPos (polyToUB (pTrim (earAffPoly 1 63504 10000 94 54 0))) = true := by decide +kernel
+theorem cert_L0_226 : allPos (polyToUB (pTrim (earAffPoly 1 51076 10000 133 49 0))) = true := by decide +kernel
+theorem cert_L0_217 : allPos (polyToUB (pTrim (earAffPoly 1 47089 10000 147 47 0))) = true := by decide +kernel
+theorem cert_L0_235 : allPos (polyToUB (pTrim (earAffPoly 1 55225 10000 119 51 0))) = true := by decide +kernel
 
 /-- Negative control NC3: corrupted `L4_16` (`1.65 + 0.45*(a+b)`) is rejected by kernel. -/
-theorem nc_bad_L4_16 : allPos (polyToUB (pTrim (earAffPoly 1 4 1 165 45 16))) = false := by decide
+theorem nc_bad_L4_16 : allPos (polyToUB (pTrim (earAffPoly 1 4 1 165 45 16))) = false := by decide +kernel
 
 /-- Universal affine upper bound `U(a, b) = 1.75 + 0.44*(a + b)` for `de(4) ≥ 0`. -/
 noncomputable def affU (a b : ℝ) : ℝ := 175 / 100 + (44 / 100) * (a + b)
@@ -410,9 +410,9 @@ private theorem slot2Split_of_bern {Lc0 Lc1 Sc0 Sc1 : ℤ}
   dsimp only
   linarith
 
-theorem cert_Slot2_2m : allPos (polyToUB (pTrim (slot2SplitPoly 165 34 (-180) 300))) = true := by decide
-theorem cert_Slot2_2a : allPos (polyToUB (pTrim (slot2SplitPoly 125 44 155 218))) = true := by decide
-theorem cert_Slot2_2b : allPos (polyToUB (pTrim (slot2SplitPoly 205 24 (-440) 366))) = true := by decide
+theorem cert_Slot2_2m : allPos (polyToUB (pTrim (slot2SplitPoly 165 34 (-180) 300))) = true := by decide +kernel
+theorem cert_Slot2_2a : allPos (polyToUB (pTrim (slot2SplitPoly 125 44 155 218))) = true := by decide +kernel
+theorem cert_Slot2_2b : allPos (polyToUB (pTrim (slot2SplitPoly 205 24 (-440) 366))) = true := by decide +kernel
 
 theorem slot2_2m_sq_lt {a b : ℝ} (ha1 : 2 ≤ a) (ha2 : a ≤ 2.52)
     (hb1 : 2 ≤ b) (hb2 : b ≤ 2.52) :
@@ -517,12 +517,12 @@ def u3DPdx5Poly (cN : ℤ) : Poly 3 :=
   pAdd (pMul (pConst 2) (pMul (pMul R3 Y3) X2))
        (pMul (pMul R2 Y2) (pSub X301 (pAdd X2 X3)))
 
-theorem cert_U3_PLo_3374 : allPos (polyToUB (pTrim (u3PLoPoly 3374))) = true := by decide
-theorem cert_U3_PLo_3375 : allPos (polyToUB (pTrim (u3PLoPoly 3375))) = true := by decide
-theorem cert_U3_PHi_3374 : allPos (polyToUB (pTrim (u3PHiPoly 3374))) = true := by decide
-theorem cert_U3_PHi_3375 : allPos (polyToUB (pTrim (u3PHiPoly 3375))) = true := by decide
-theorem cert_U3_dP_3374  : allPos (polyToUB (pTrim (u3DPdx5Poly 3374))) = true := by decide
-theorem cert_U3_dP_3375  : allPos (polyToUB (pTrim (u3DPdx5Poly 3375))) = true := by decide
+theorem cert_U3_PLo_3374 : allPos (polyToUB (pTrim (u3PLoPoly 3374))) = true := by decide +kernel
+theorem cert_U3_PLo_3375 : allPos (polyToUB (pTrim (u3PLoPoly 3375))) = true := by decide +kernel
+theorem cert_U3_PHi_3374 : allPos (polyToUB (pTrim (u3PHiPoly 3374))) = true := by decide +kernel
+theorem cert_U3_PHi_3375 : allPos (polyToUB (pTrim (u3PHiPoly 3375))) = true := by decide +kernel
+theorem cert_U3_dP_3374  : allPos (polyToUB (pTrim (u3DPdx5Poly 3374))) = true := by decide +kernel
+theorem cert_U3_dP_3375  : allPos (polyToUB (pTrim (u3DPdx5Poly 3375))) = true := by decide +kernel
 
 private theorem u3_PLo_of_bern {cN : ℤ}
     (hcert : allPos (polyToUB (pTrim (u3PLoPoly cN))) = true)

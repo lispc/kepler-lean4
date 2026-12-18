@@ -8,7 +8,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Deriv6
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 open Filter
 open scoped Topology
@@ -88,8 +87,7 @@ theorem vol4f_hasDerivAt_y4 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
   have hD := (((((d1.add d2).add d3).add d4).add d5).add d6)
   have h := (hS.const_mul (2 * mm1 / Real.pi)).sub (hD.const_mul (8 * mm2 / Real.pi))
   rw [g4dDVol4f4]
-  convert h using 1
-  all_goals first | rfl | ring
+  exact h.congr_deriv (by ring)
 
 theorem vol4f_hasDerivAt_y5 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
     (hy1 : 0 < y1) (hy2 : 0 < y2) (hy3 : 0 < y3) (hy4 : 0 < y4)
@@ -117,8 +115,7 @@ theorem vol4f_hasDerivAt_y5 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
   have hD := (((((d1.add d2).add d3).add d4).add d5).add d6)
   have h := (hS.const_mul (2 * mm1 / Real.pi)).sub (hD.const_mul (8 * mm2 / Real.pi))
   rw [g4dDVol4f5]
-  convert h using 1
-  all_goals first | rfl | ring
+  exact h.congr_deriv (by ring)
 
 theorem vol4f_hasDerivAt_y6 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
     (hy1 : 0 < y1) (hy2 : 0 < y2) (hy3 : 0 < y3) (hy4 : 0 < y4)
@@ -146,7 +143,6 @@ theorem vol4f_hasDerivAt_y6 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
   have hD := (((((d1.add d2).add d3).add d4).add d5).add d6)
   have h := (hS.const_mul (2 * mm1 / Real.pi)).sub (hD.const_mul (8 * mm2 / Real.pi))
   rw [g4dDVol4f6]
-  convert h using 1
-  all_goals first | rfl | ring
+  exact h.congr_deriv (by ring)
 
 end Kepler.Text

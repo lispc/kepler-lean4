@@ -50,8 +50,6 @@ public import Kepler.LP.M25.FamFgWire
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.Debt
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -291,6 +289,7 @@ theorem mSatRX_crossdiag_of_core (ctx : LpGeoCtx) {i : Nat}
     (hi : i ∈ famIndicesX ctx.gdata .crossdiag)
     (hcore : CrossdiagListCore ctx i) :
     mSatRX ctx.P (modelOfReal ctx.gdata .crossdiag i) := by
+  let _ := hi
   have hs8 : sqrt8 = Real.sqrt 8 := rfl
   unfold CrossdiagListCore at hcore
   rw [hs8] at hcore
@@ -323,6 +322,7 @@ theorem mSatRX_yapex_sup_flat_of_core (ctx : LpGeoCtx) {i : Nat}
     (hi : i ∈ famIndicesX ctx.gdata .yapex_sup_flat)
     (hcore : YapexSupFlatListCore ctx i) :
     mSatRX ctx.P (modelOfReal ctx.gdata .yapex_sup_flat i) := by
+  let _ := hi
   have hs8 : sqrt8 = Real.sqrt 8 := rfl
   unfold YapexSupFlatListCore at hcore
   rw [hs8] at hcore

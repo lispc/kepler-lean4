@@ -13,7 +13,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Deriv4
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 open Filter
 open scoped Topology
@@ -66,7 +65,7 @@ theorem solY_hasDerivAt_y1 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y
     dihY_hasDerivAt_y2 y3 y1 y2 y6 y4 y5 hy3 (by rw [g4d_deltaY_p312645]; exact hd)
   have h := ((h1.add h2).add h3).sub_const Real.pi
   rw [g4dDSolY1]
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 theorem solY_hasDerivAt_y2 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y2)
     (hy3 : 0 < y3) (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
@@ -82,7 +81,7 @@ theorem solY_hasDerivAt_y2 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y
     dihY_hasDerivAt_y3 y3 y1 y2 y6 y4 y5 hy3 (by rw [g4d_deltaY_p312645]; exact hd)
   have h := ((h1.add h2).add h3).sub_const Real.pi
   rw [g4dDSolY2]
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 theorem solY_hasDerivAt_y3 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y2)
     (hy3 : 0 < y3) (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
@@ -98,7 +97,7 @@ theorem solY_hasDerivAt_y3 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y
     dihY_hasDerivAt_y1 y3 y1 y2 y6 y4 y5 hy3 (by rw [g4d_deltaY_p312645]; exact hd)
   have h := ((h1.add h2).add h3).sub_const Real.pi
   rw [g4dDSolY3]
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 theorem solY_hasDerivAt_y4 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y2)
     (hy3 : 0 < y3) (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
@@ -114,7 +113,7 @@ theorem solY_hasDerivAt_y4 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y
     dihY_hasDerivAt_y5 y3 y1 y2 y6 y4 y5 hy3 (by rw [g4d_deltaY_p312645]; exact hd)
   have h := ((h1.add h2).add h3).sub_const Real.pi
   rw [g4dDSolY4]
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 theorem solY_hasDerivAt_y5 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y2)
     (hy3 : 0 < y3) (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
@@ -130,7 +129,7 @@ theorem solY_hasDerivAt_y5 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y
     dihY_hasDerivAt_y6 y3 y1 y2 y6 y4 y5 hy3 (by rw [g4d_deltaY_p312645]; exact hd)
   have h := ((h1.add h2).add h3).sub_const Real.pi
   rw [g4dDSolY5]
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 theorem solY_hasDerivAt_y6 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y2)
     (hy3 : 0 < y3) (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
@@ -146,6 +145,6 @@ theorem solY_hasDerivAt_y6 (y1 y2 y3 y4 y5 y6 : ℝ) (hy1 : 0 < y1) (hy2 : 0 < y
     dihY_hasDerivAt_y4 y3 y1 y2 y6 y4 y5 hy3 (by rw [g4d_deltaY_p312645]; exact hd)
   have h := ((h1.add h2).add h3).sub_const Real.pi
   rw [g4dDSolY6]
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 end Kepler.Text

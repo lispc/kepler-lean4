@@ -37,8 +37,6 @@ public import Kepler.LP.GeoCore.LpFanAzimSumDelete
 
 @[expose] public section
 
-set_option maxHeartbeats 8000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.GapDict
 
 attribute [local instance] Classical.propDecidable
@@ -146,9 +144,9 @@ theorem crossdiagFanCore_of_numCore (ctx : LpGeoCtx) {i : Nat}
   have hd2eq : d2 = (w, inverseSigmaFan 0 ctx.V ctx.E w w') := by
     rw [hd2]
     show fFanPairExt 0 ctx.V ctx.E (eFanPairExt ctx.V ctx.E (w, w')) = _
-    rw [eFanPairExt_eq', if_pos hd1]
+    rw [eFanPairExt_eq', ite_eq_left hd1]
     show fFanPairExt 0 ctx.V ctx.E (w', w) = _
-    rw [fFanPairExt_eq', if_pos hw'wDart]
+    rw [fFanPairExt_eq', ite_eq_left hw'wDart]
   set v : V3 := inverseSigmaFan 0 ctx.V ctx.E w w' with hv
   have hσv : sigmaFan 0 ctx.V ctx.E w v = w' := by
     have h1 := (INVERSE1_SIGMA_FAN (x := 0) (v := w) (E := ctx.E) ctx.hfan).2.1 w' hwvE

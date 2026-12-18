@@ -38,8 +38,6 @@ public import Kepler.LP.GeoCore.LpModelSatXYapexDfull
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Text
@@ -66,13 +64,15 @@ theorem ineq_p11_six_p11 {p1 x1 q1 p2 x2 q2 p3 x3 q3 p4 x4 q4 p5 x5 q5 p6 x6 q6 
     (g5 : p5 ≤ x5) (g5' : x5 ≤ q5) (g6 : p6 ≤ x6) (g6' : x6 ≤ q6) : u := by
   rw [ineq_p11_iff_exists_p11] at h
   rcases h with ⟨e, he, hv⟩ | hu
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+  · exfalso
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals
-      (exfalso
-       rcases hv with hv | hv
-       · linarith [g1, g1', g2, g2', g3, g3', g4, g4', g5, g5', g6, g6']
-       · linarith [g1, g1', g2, g2', g3, g3', g4, g4', g5, g5', g6, g6'])
+    · exact hv.elim (fun h => h.not_ge g1) (fun h => h.not_ge g1')
+    · exact hv.elim (fun h => h.not_ge g2) (fun h => h.not_ge g2')
+    · exact hv.elim (fun h => h.not_ge g3) (fun h => h.not_ge g3')
+    · exact hv.elim (fun h => h.not_ge g4) (fun h => h.not_ge g4')
+    · exact hv.elim (fun h => h.not_ge g5) (fun h => h.not_ge g5')
+    · exact hv.elim (fun h => h.not_ge g6) (fun h => h.not_ge g6')
   · exact hu
 
 /-! ## §2 Small symmetry / positivity kit -/
@@ -130,29 +130,24 @@ theorem LEMMA_8673686234_p11
         (Real.sqrt 8, y4, 4 * h0), (2, y5, 2 * h0), (2, y6, 2 * h0)]
       (y2 + y3 + y5 + y6 - 7.99 > 2.75 * (y1 - Real.sqrt 8) ∨
         deltaY y1 y2 y3 y4 y5 y6 < 0 ∨ y4 < y1) := by
-  · -- WLOG reduction (`lp_details.hl:925`)
+  · let _ := h3
+    -- WLOG reduction (`lp_details.hl:925`)
     refine REAL_WLOG_DS_LEMMA_p11
       (P := fun y1 y2 y3 y4 y5 y6 => ineq_p11
         [(Real.sqrt 8, y1, 3), (2, y2, 2 * h0), (2, y3, 2 * h0),
           (Real.sqrt 8, y4, 4 * h0), (2, y5, 2 * h0), (2, y6, 2 * h0)]
         (y2 + y3 + y5 + y6 - 7.99 > 2.75 * (y1 - Real.sqrt 8) ∨
           deltaY y1 y2 y3 y4 y5 y6 < 0 ∨ y4 < y1)) ?_ ?_ ?_
-    ·
-      intro y1 y2 y3 y4 y5 y6
+    · intro y1 y2 y3 y4 y5 y6
       have e : deltaY y1 y3 y2 y4 y6 y5 = deltaY y1 y2 y3 y4 y5 y6 := by
         simp only [deltaY, deltaX]; ring
-      simp only [ineq_p11]
-      rw [e]
-      ring_nf
-      simp only [or_assoc, or_left_comm, or_comm]
-    ·
-      intro y1 y2 y3 y4 y5 y6
+      have hs : y3 + y2 + y6 + y5 = y2 + y3 + y5 + y6 := by ring
+      simp only [ineq_p11, e, hs, or_left_comm, or_comm]
+    · intro y1 y2 y3 y4 y5 y6
       have e : deltaY y1 y5 y6 y4 y2 y3 = deltaY y1 y2 y3 y4 y5 y6 := by
         simp only [deltaY, deltaX]; ring
-      simp only [ineq_p11]
-      rw [e]
-      ring_nf
-      simp only [or_assoc, or_left_comm, or_comm]
+      have hs : y5 + y6 + y2 + y3 = y2 + y3 + y5 + y6 := by ring
+      simp only [ineq_p11, e, hs, or_left_comm, or_comm]
     intro y1 y2 y3 y4 y5 y6 h32 h52 h62
     -- unpack the twelve box bounds of the goal
     rw [ineq_p11_iff_exists_p11]
@@ -160,7 +155,7 @@ theorem LEMMA_8673686234_p11
         (Real.sqrt 8, y4, 4 * h0), (2, y5, 2 * h0), (2, y6, 2 * h0)] :
         List (ℝ × ℝ × ℝ)), (e.2.1 < e.1 ∨ e.2.2 < e.2.1)
     · exact Or.inl hv
-    push_neg at hv
+    push Not at hv
     right
     -- normalized box facts
     have h1lo : Real.sqrt 8 ≤ y1 := hv (Real.sqrt 8, y1, 3) (by simp) |>.1
@@ -193,35 +188,35 @@ theorem LEMMA_8673686234_p11
     -- case analysis
     by_cases hd : deltaY y1 y2 y3 y4 y5 y6 < 0
     · exact Or.inr (Or.inl hd)
-    push_neg at hd
+    push Not at hd
     by_cases h41 : y4 < y1
     · exact Or.inr (Or.inr h41)
-    push_neg at h41
+    push Not at h41
     by_cases hy2 : y2 ≤ 2.07
     · -- ===== case a: `8673686234 a` =====
       have key := ineq_p11_six_p11 (h2 y1 y2 y3 y4 y5 y6)
         h1lo h1hi h2lo hy2 h3lo (by linarith) h4lo h4hi
         h5lo (by linarith) h6lo (by linarith)
       have hlow : 2.75 * (y1 - Real.sqrt 8) ≤ 2.75 * ((y1 + y4) / 2 - Real.sqrt 8) := by
-        nlinarith [h41]
+        linarith [h41]
       have hdd : (0:ℝ) ≤ 0.00385 * deltaY y1 y2 y3 y4 y5 y6 :=
         mul_nonneg (by norm_num) hd
       left
-      nlinarith [key, hlow, hdd]
-    push_neg at hy2
+      linarith [key, hlow, hdd]
+    push Not at hy2
     by_cases hy4 : y4 ≤ 3
     · -- ===== case c: `8673686234 c` =====
       have key := ineq_p11_six_p11 (h4 y1 y2 y3 y4 y5 y6)
         h1lo h1hi (by linarith) h2hi0 h3lo h3hi0 h4lo hy4 h5lo h5hi0 h6lo h6hi0
       have hlow : 2.75 * (y1 - Real.sqrt 8) ≤ 2.75 * ((y1 + y4) / 2 - Real.sqrt 8) := by
-        nlinarith [h41]
+        linarith [h41]
       have hdd : (0:ℝ) ≤ 0.00385 * deltaY y1 y2 y3 y4 y5 y6 :=
         mul_nonneg (by norm_num) hd
       rcases key with hk | hk | hk
-      · left; nlinarith [hk, hlow]
-      · left; nlinarith [hk, hlow, hdd]
+      · left; linarith [hk, hlow]
+      · left; linarith [hk, hlow, hdd]
       · exact absurd hk (not_lt.mpr hd)
-    push_neg at hy4
+    push Not at hy4
     -- ===== ups branch: `3 < y4` =====
     -- construct `y4' ≥ y4` with `deltaY y1 y2 y3 y4' y5 y6 = 0`
     obtain ⟨y4', hy4'ge, hy4'root⟩ := delta_y_root_exists_p11
@@ -262,13 +257,13 @@ theorem LEMMA_8673686234_p11
         h1lo h1hi k5a (by linarith [h5hi0]) k6a (by linarith [h6hi0])
       have hS : q2 + q3 + q5 + q6 ≤ y2 + y3 + y5 + y6 := by linarith
       have hlow : 2.75 * (y1 - Real.sqrt 8) ≤ 2.75 * ((3 + y1) / 2 - Real.sqrt 8) := by
-        nlinarith [h1hi]
+        linarith [h1hi]
       have hz : deltaY 3 q2 q3 y1 q5 q6 = 0 := kroot
       rcases key with hk | hk | hk
-      · left; nlinarith [hk, hS, hlow]
+      · left; linarith [hk, hS, hlow]
       · left
         rw [hz] at hk
-        nlinarith [hk, hS, hlow]
+        linarith [hk, hS, hlow]
       · rw [hz] at hk
         exact absurd hk (lt_irrefl (0:ℝ))
     · -- root at `y1' > 3`: the polynomial obstruction
@@ -283,17 +278,19 @@ theorem LEMMA_8673686234_p11
       rw [hu1, hv1] at hzero
       have hu0 : 0 ≤ u := by
         rw [hu]
-        nlinarith [hy1'3]
+        have : (9 : ℝ) ≤ y1' * y1' := by nlinarith [hy1'3]
+        linarith
       have hv0 : 0 ≤ v := by
         rw [hv]
-        nlinarith [hsq8sq]
+        have : (8 : ℝ) ≤ y1 * y1 := by rw [← hsq8sq]; exact mul_self_le_mul_self hsq8pos.le h1lo
+        linarith
       have hid : deltaX (9 + u) (2.07 * 2.07) (2 * 2) (8 + v) (2 * 2) (2 * 2)
           = -(51.81187204 + 77.7208 * u + 8 * u ^ 2 + 78.4359 * v
               + 17.7151 * u * v + u ^ 2 * v + 9 * v ^ 2 + u * v ^ 2) := by
         simp only [deltaX]; ring
-      rw [hid] at hzero
-      nlinarith [hu0, hv0, sq_nonneg u, sq_nonneg v, mul_nonneg hu0 hv0,
-        mul_nonneg (mul_nonneg hu0 hu0) hv0, mul_nonneg hu0 (mul_nonneg hv0 hv0)]
+      have hpos : 0 < 51.81187204 + 77.7208 * u + 8 * u ^ 2 + 78.4359 * v
+          + 17.7151 * u * v + u ^ 2 * v + 9 * v ^ 2 + u * v ^ 2 := by positivity
+      linarith [hid, hzero, hpos]
 
 /-! ## §4 S3 interface: the plain-inequality form consumed by the fan layer -/
 
@@ -342,22 +339,9 @@ theorem yapex_8673686234_plain_p11
     (hb6 : (2:ℝ) ≤ y6) (hb6' : y6 ≤ 2 * h0)
     (hd : 0 ≤ deltaY y1 y2 y3 y4 y5 y6) (h14 : y1 ≤ y4) :
     (2.75:ℝ) * (y1 - Real.sqrt 8) ≤ y2 + y3 + y5 + y6 - 7.99 := by
-  have h := LEMMA_8673686234_p11 h1 h2 h3 h4 y1 y2 y3 y4 y5 y6
-  rw [ineq_p11_iff_exists_p11] at h
-  rcases h with ⟨e, he, hv⟩ | hconcl
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals
-      (exfalso
-       rcases hv with hv | hv
-       · linarith [hb1, hb1', hb2, hb2', hb3, hb3', hb4, hb4', hb5, hb5',
-           hb6, hb6']
-       · linarith [hb1, hb1', hb2, hb2', hb3, hb3', hb4, hb4', hb5, hb5',
-           hb6, hb6'])
-  · rcases hconcl with hA | hB | hC
-    · linarith
-    · linarith
-    · linarith
+  have hconcl := ineq_p11_six_p11 (LEMMA_8673686234_p11 h1 h2 h3 h4 y1 y2 y3 y4 y5 y6)
+    hb1 hb1' hb2 hb2' hb3 hb3' hb4 hb4' hb5 hb5' hb6 hb6'
+  rcases hconcl with hA | hB | hC <;> linarith
 
 end Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 

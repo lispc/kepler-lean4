@@ -1019,11 +1019,13 @@ def main() -> None:
                     help="Lean source root (default: <repo>/lean)")
     ap.add_argument("--seeds-dir", type=Path, default=HERE / "seeds")
     ap.add_argument("--manifest", type=Path, default=HERE / "manifest_dense_s7.sha256")
+    ap.add_argument("--s7-cover-only", action="store_true",
+                    help="Emit only the 13 modular S7Cover* Lean files and update their manifest entries")
     args = ap.parse_args()
 
     repo = args.repo.resolve()
     src_root = (args.src_root or (repo / "lean")).resolve()
-    dc_dir = src_root / "Kepler/Text/LP/DenseCore"
+    dc_dir = src_root / ("Kepler/LP/DenseCore" if args.s7_cover_only else "Kepler/Text/LP/DenseCore")
     fleet_dir = dc_dir / "Fleet"
     waves_dir = fleet_dir / "Waves"
     fleet_dir.mkdir(parents=True, exist_ok=True)
@@ -1119,6 +1121,2180 @@ def main() -> None:
         rel = str(Path("lean") / path.relative_to(src_root))
         manifest_entries.append((sha, rel))
         return sha
+
+    def emit_s7_cover_stack(m3_aidxs: list[int], m25_aidxs: list[int], mx_aidxs: list[int]) -> None:
+        import bisect
+
+        def slice_range(sorted_idxs: list[int], lo: int, hi: int) -> tuple[int, int]:
+            s = bisect.bisect_left(sorted_idxs, lo)
+            e = bisect.bisect_left(sorted_idxs, hi)
+            return s, e - s
+
+        # 5c. `Fleet/S7CoverBase.lean` (ZERO imports, pure Init SIMD kernel verifier)
+        s7_base_body = """module
+
+@[expose] public section
+
+set_option Elab.async false
+set_option maxRecDepth 2000000
+
+namespace Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
+
+def squanderTargetC : Nat := 15410
+def excessTCountC : Nat := 6295
+
+def squanderVertexC (p q : Nat) : Nat :=
+  if p = 0 ∧ q = 3 then 6177
+  else if p = 0 ∧ q = 4 then 9696
+  else if p = 1 ∧ q = 2 then 6557
+  else if p = 1 ∧ q = 3 then 6176
+  else if p = 2 ∧ q = 1 then 7967
+  else if p = 2 ∧ q = 2 then 4116
+  else if p = 2 ∧ q = 3 then 12846
+  else if p = 3 ∧ q = 1 then 3106
+  else if p = 3 ∧ q = 2 then 8165
+  else if p = 4 ∧ q = 0 then 3466
+  else if p = 4 ∧ q = 1 then 3655
+  else if p = 5 ∧ q = 0 then 395
+  else if p = 5 ∧ q = 1 then 11354
+  else if p = 6 ∧ q = 0 then 6854
+  else if p = 7 ∧ q = 0 then 14493
+  else squanderTargetC
+
+def squanderFaceC (n : Nat) : Nat :=
+  if n = 3 then 0
+  else if n = 4 then 2058
+  else if n = 5 then 4819
+  else if n = 6 then 7120
+  else squanderTargetC
+
+def squanderVertexS7C (t q r5 r6 : Nat) : Nat :=
+  let r := r5 + r6
+  let deg := t + q + r
+  if r = 0 then squanderVertexC t q
+  else if deg < 3 ∨ 6 < deg then squanderTargetC
+  else if deg = 6 ∧ ¬(t = 5 ∧ q = 0 ∧ r = 1) then squanderTargetC
+  else if t = 5 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 0 then 12160
+  else if t = 5 ∧ q = 0 ∧ r5 = 0 ∧ r6 = 1 then 13415
+  else if t = 2 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 0 then 6553
+  else if t = 2 ∧ q = 0 ∧ r5 = 0 ∧ r6 = 1 then 8854
+  else if t = 3 ∧ q = 1 ∧ r5 = 1 ∧ r6 = 0 then 8963
+  else if t = 3 ∧ q = 1 ∧ r5 = 0 ∧ r6 = 1 then 10284
+  else if t = 2 ∧ q = 2 ∧ r5 = 1 ∧ r6 = 0 then 13466
+  else if t = 2 ∧ q = 2 ∧ r5 = 0 ∧ r6 = 1 then 14787
+  else if t = 2 ∧ q = 1 ∧ r5 = 2 ∧ r6 = 0 then 14392
+  else if t = 2 ∧ q = 1 ∧ r5 = 1 ∧ r6 = 1 then squanderTargetC
+  else if t = 2 ∧ q = 1 ∧ r5 = 0 ∧ r6 = 2 then squanderTargetC
+  else if t = 1 ∧ q = 3 ∧ r = 1 then squanderTargetC
+  else if t = 4 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 0 then 5915
+  else if t = 4 ∧ q = 0 ∧ r5 = 0 ∧ r6 = 1 then 7655
+  else if t = 3 ∧ q = 0 ∧ r5 = 2 ∧ r6 = 0 then 11819
+  else if t = 2 ∧ q = 0 ∧ r5 = 2 ∧ r6 = 0 then 9916
+  else if t = 2 ∧ q = 0 ∧ r5 = 3 ∧ r6 = 0 then squanderTargetC
+  else if t = 3 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 1 then 12714
+  else if t = 0 ∧ q = 3 ∧ r5 = 1 ∧ r6 = 0 then 11555
+  else 2058 * q + 4819 * r5 + 7120 * r6
+
+def fgraphVertsAuxC : List Nat → List Nat → List Nat
+  | [], acc => acc.reverse
+  | v :: vs, acc =>
+      if acc.contains v then fgraphVertsAuxC vs acc
+      else fgraphVertsAuxC vs (v :: acc)
+
+def fgraphVertsC (y : List (List Nat)) : List Nat :=
+  fgraphVertsAuxC y.flatten []
+
+def scanVertS7C (v : Nat) : Nat → List (List Nat) →
+    Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat →
+    (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat)
+  | _, [], t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ =>
+      (t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ)
+  | fi, f :: fs, t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ =>
+      if f.contains v then
+        let fl := f.length
+        let bit := 1 <<< fi
+        let mAll' := mAll ||| bit
+        let bsAll' := bsAll + squanderFaceC fl
+        if fl == 3 then
+          scanVertS7C v (fi + 1) fs (t + 1) q r5 r6 mAll' (mTri ||| bit) (mTQ ||| bit) bsAll' bsTQ
+        else if fl == 4 then
+          scanVertS7C v (fi + 1) fs t (q + 1) r5 r6 mAll' mTri (mTQ ||| bit) bsAll' (bsTQ + 2058)
+        else if fl == 5 then
+          scanVertS7C v (fi + 1) fs t q (r5 + 1) r6 mAll' mTri mTQ bsAll' bsTQ
+        else if fl == 6 then
+          scanVertS7C v (fi + 1) fs t q r5 (r6 + 1) mAll' mTri mTQ bsAll' bsTQ
+        else
+          scanVertS7C v (fi + 1) fs t q r5 r6 mAll' mTri mTQ bsAll' bsTQ
+      else
+        scanVertS7C v (fi + 1) fs t q r5 r6 mAll mTri mTQ bsAll bsTQ
+
+def vertReqsS7C (y : List (List Nat)) (v : Nat) : List (Nat × Nat) :=
+  let (t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ) := scanVertS7C v 0 y 0 0 0 0 0 0 0 0 0
+  let r := r5 + r6
+  let sv := squanderVertexS7C t q r5 r6
+  let r0 : List (Nat × Nat) := if bsAll < sv then [(mAll, sv - bsAll)] else []
+  let r1 : List (Nat × Nat) :=
+    if t == 5 && q == 0 && r == 1 then (mTri, excessTCountC) :: r0
+    else if t == 2 && q == 0 && r == 1 then (mTri, 1734) :: r0
+    else if t == 4 && q == 0 && r == 1 then (mTri, 535) :: r0
+    else r0
+  let r2 : List (Nat × Nat) :=
+    if t == 3 && q == 1 && r == 1 && bsTQ < 3164 then (mTQ, 3164 - bsTQ) :: r1
+    else if t == 2 && q == 2 && r == 1 && bsTQ < 7667 then (mTQ, 7667 - bsTQ) :: r1
+    else if t == 2 && q == 1 && r == 2 && bsTQ < 2664 then (mTQ, 2664 - bsTQ) :: r1
+    else r1
+  r2
+
+def insertDescC (x : Nat × Nat) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => [x]
+  | y :: ys => if y.2 ≤ x.2 then x :: y :: ys else y :: insertDescC x ys
+
+def sortReqsDescC : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | x :: xs => insertDescC x (sortReqsDescC xs)
+
+def greedy1CoverC : List (Nat × Nat) → Nat → Nat → Nat
+  | [], _, s1 => s1
+  | (m, e) :: rest, used, s1 =>
+      if (used &&& m) == 0 then
+        greedy1CoverC rest (used ||| m) (s1 + e)
+      else
+        greedy1CoverC rest used s1
+
+def anySeed1CoverExceedsC (baseSum : Nat) (allReqs : List (Nat × Nat)) :
+    Nat → List (Nat × Nat) → Bool
+  | 0, _ => false
+  | _, [] => false
+  | k + 1, (m0, e0) :: rest =>
+      let s1 := greedy1CoverC allReqs m0 e0
+      if squanderTargetC ≤ baseSum + s1 then true
+      else anySeed1CoverExceedsC baseSum allReqs k rest
+
+def greedy2CoverC : List (Nat × Nat) → Nat → Nat → Nat → Nat
+  | [], _, _, s2 => s2
+  | (m, e) :: rest, c1, c2, s2 =>
+      if (m &&& c2) == 0 then
+        greedy2CoverC rest (c1 ||| m) (c2 ||| (c1 &&& m)) (s2 + e)
+      else
+        greedy2CoverC rest c1 c2 s2
+
+def baseSquanderSumC (y : List (List Nat)) : Nat :=
+  (y.map (fun f => squanderFaceC f.length)).sum
+
+def isTameTightS7FgraphCore (y : List (List Nat)) : Bool :=
+  let baseSum := baseSquanderSumC y
+  if squanderTargetC ≤ baseSum then false
+  else
+    let reqs := sortReqsDescC ((fgraphVertsC y).flatMap (vertReqsS7C y))
+    if anySeed1CoverExceedsC baseSum reqs 8 reqs then false
+    else
+      let s2 := greedy2CoverC reqs 0 0 0
+      if 2 * squanderTargetC ≤ 2 * baseSum + s2 then false
+      else true
+
+/-- Pop `g` if it matches the head of `m3`, `m25`, or `mx` (skips calling `isTameTightS7FgraphCore` on all 3,139 survivors!). -/
+def popMatch (g : List (List Nat)) :
+    List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) →
+    Option (List (List (List Nat)) × List (List (List Nat)) × List (List (List Nat)))
+  | a :: m3', m25, mx =>
+      if g == a then some (m3', m25, mx)
+      else match m25 with
+      | b :: m25' =>
+          if g == b then some (a :: m3', m25', mx)
+          else match mx with
+          | c :: mx' => if g == c then some (a :: m3', b :: m25', mx') else none
+          | [] => none
+      | [] => match mx with
+          | c :: mx' => if g == c then some (a :: m3', [], mx') else none
+          | [] => none
+  | [], b :: m25', mx =>
+      if g == b then some ([], m25', mx)
+      else match mx with
+      | c :: mx' => if g == c then some ([], b :: m25', mx') else none
+      | [] => none
+  | [], [], c :: mx' =>
+      if g == c then some ([], [], mx') else none
+  | [], [], [] => none
+
+theorem popMatch_spec {g : List (List Nat)} {m3 m25 mx m3' m25' mx' : List (List (List Nat))}
+    (h : popMatch g m3 m25 mx = some (m3', m25', mx')) :
+    (g ∈ m3 ∨ g ∈ m25 ∨ g ∈ mx) ∧
+    (∀ x, x ∈ m3' → x ∈ m3) ∧ (∀ x, x ∈ m25' → x ∈ m25) ∧ (∀ x, x ∈ mx' → x ∈ mx) := by
+  cases m3 with
+  | cons a r3 =>
+    simp only [popMatch] at h
+    by_cases h1 : (g == a) = true
+    · rw [if_pos h1] at h; cases h
+      exact ⟨Or.inl (by rw [beq_iff_eq.mp h1]; exact List.mem_cons_self ..),
+        fun _ hm => List.mem_cons_of_mem _ hm, fun _ hm => hm, fun _ hm => hm⟩
+    · rw [if_neg h1] at h
+      cases m25 with
+      | cons b r25 =>
+        dsimp only at h
+        by_cases h2 : (g == b) = true
+        · rw [if_pos h2] at h; cases h
+          exact ⟨Or.inr (Or.inl (by rw [beq_iff_eq.mp h2]; exact List.mem_cons_self ..)),
+            fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm, fun _ hm => hm⟩
+        · rw [if_neg h2] at h
+          cases mx with
+          | cons c rx =>
+            dsimp only at h
+            by_cases h3 : (g == c) = true
+            · rw [if_pos h3] at h; cases h
+              exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
+                fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
+            · rw [if_neg h3] at h; cases h
+          | nil => cases h
+      | nil =>
+        dsimp only at h
+        cases mx with
+        | cons c rx =>
+          dsimp only at h
+          by_cases h3 : (g == c) = true
+          · rw [if_pos h3] at h; cases h
+            exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
+              fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
+          · rw [if_neg h3] at h; cases h
+        | nil => cases h
+  | nil =>
+    cases m25 with
+    | cons b r25 =>
+      simp only [popMatch] at h
+      by_cases h2 : (g == b) = true
+      · rw [if_pos h2] at h; cases h
+        exact ⟨Or.inr (Or.inl (by rw [beq_iff_eq.mp h2]; exact List.mem_cons_self ..)),
+          fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm, fun _ hm => hm⟩
+      · rw [if_neg h2] at h
+        cases mx with
+        | cons c rx =>
+          dsimp only at h
+          by_cases h3 : (g == c) = true
+          · rw [if_pos h3] at h; cases h
+            exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
+              fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
+          · rw [if_neg h3] at h; cases h
+        | nil => cases h
+    | nil =>
+      cases mx with
+      | cons c rx =>
+        simp only [popMatch] at h
+        by_cases h3 : (g == c) = true
+        · rw [if_pos h3] at h; cases h
+          exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
+            fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
+        · rw [if_neg h3] at h; cases h
+      | nil => unfold popMatch at h; cases h
+
+def squanderTargetK : Nat := 15410
+def excessTCountK : Nat := 6295
+
+def squanderFaceK (n : Nat) : Nat :=
+  Bool.casesOn (Nat.beq n 3)
+    (Bool.casesOn (Nat.beq n 4)
+      (Bool.casesOn (Nat.beq n 5)
+        (Bool.casesOn (Nat.beq n 6) squanderTargetK 7120)
+        4819)
+      2058)
+    0
+
+def squanderVertexK (p q : Nat) : Nat :=
+  Bool.casesOn (Nat.beq p 0)
+    (Bool.casesOn (Nat.beq p 1)
+      (Bool.casesOn (Nat.beq p 2)
+        (Bool.casesOn (Nat.beq p 3)
+          (Bool.casesOn (Nat.beq p 4)
+            (Bool.casesOn (Nat.beq p 5)
+              (Bool.casesOn (Nat.beq p 6)
+                (Bool.casesOn (Nat.beq p 7) squanderTargetK
+                  (Bool.casesOn (Nat.beq q 0) squanderTargetK 14493))
+                (Bool.casesOn (Nat.beq q 0) squanderTargetK 6854))
+              (Bool.casesOn (Nat.beq q 0)
+                (Bool.casesOn (Nat.beq q 1) squanderTargetK 11354)
+                395))
+            (Bool.casesOn (Nat.beq q 0)
+              (Bool.casesOn (Nat.beq q 1) squanderTargetK 3655)
+              3466))
+          (Bool.casesOn (Nat.beq q 1)
+            (Bool.casesOn (Nat.beq q 2) squanderTargetK 8165)
+            3106))
+        (Bool.casesOn (Nat.beq q 1)
+          (Bool.casesOn (Nat.beq q 2)
+            (Bool.casesOn (Nat.beq q 3) squanderTargetK 12846)
+            4116)
+          7967))
+      (Bool.casesOn (Nat.beq q 2)
+        (Bool.casesOn (Nat.beq q 3) squanderTargetK 6176)
+        6557))
+    (Bool.casesOn (Nat.beq q 3)
+      (Bool.casesOn (Nat.beq q 4) squanderTargetK 9696)
+      6177)
+
+def squanderVertexS7K (t q r5 r6 : Nat) : Nat :=
+  let r := Nat.add r5 r6
+  let deg := Nat.add (Nat.add t q) r
+  let fb := Nat.add (Nat.mul 2058 q) (Nat.add (Nat.mul 4819 r5) (Nat.mul 7120 r6))
+  Bool.casesOn (Nat.beq r 0)
+    (Bool.casesOn (Bool.or (Nat.ble (Nat.succ deg) 3) (Nat.ble 7 deg))
+      (Bool.casesOn (Bool.and (Nat.beq deg 6) (Bool.not (Bool.and (Nat.beq t 5) (Bool.and (Nat.beq q 0) (Nat.beq r 1)))))
+        (Bool.casesOn (Bool.and (Nat.beq t 5) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 1) (Nat.beq r6 0))))
+          (Bool.casesOn (Bool.and (Nat.beq t 5) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 0) (Nat.beq r6 1))))
+            (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 1) (Nat.beq r6 0))))
+              (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 0) (Nat.beq r6 1))))
+                (Bool.casesOn (Bool.and (Nat.beq t 3) (Bool.and (Nat.beq q 1) (Bool.and (Nat.beq r5 1) (Nat.beq r6 0))))
+                  (Bool.casesOn (Bool.and (Nat.beq t 3) (Bool.and (Nat.beq q 1) (Bool.and (Nat.beq r5 0) (Nat.beq r6 1))))
+                    (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 2) (Bool.and (Nat.beq r5 1) (Nat.beq r6 0))))
+                      (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 2) (Bool.and (Nat.beq r5 0) (Nat.beq r6 1))))
+                        (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 1) (Bool.and (Nat.beq r5 2) (Nat.beq r6 0))))
+                          (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 1) (Bool.and (Nat.beq r5 1) (Nat.beq r6 1))))
+                            (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 1) (Bool.and (Nat.beq r5 0) (Nat.beq r6 2))))
+                              (Bool.casesOn (Bool.and (Nat.beq t 1) (Bool.and (Nat.beq q 3) (Nat.beq r 1)))
+                                (Bool.casesOn (Bool.and (Nat.beq t 4) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 1) (Nat.beq r6 0))))
+                                  (Bool.casesOn (Bool.and (Nat.beq t 4) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 0) (Nat.beq r6 1))))
+                                    (Bool.casesOn (Bool.and (Nat.beq t 3) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 2) (Nat.beq r6 0))))
+                                      (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 2) (Nat.beq r6 0))))
+                                        (Bool.casesOn (Bool.and (Nat.beq t 2) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 3) (Nat.beq r6 0))))
+                                          (Bool.casesOn (Bool.and (Nat.beq t 3) (Bool.and (Nat.beq q 0) (Bool.and (Nat.beq r5 1) (Nat.beq r6 1))))
+                                            (Bool.casesOn (Bool.and (Nat.beq t 0) (Bool.and (Nat.beq q 3) (Bool.and (Nat.beq r5 1) (Nat.beq r6 0))))
+                                              fb 11555) 12714) squanderTargetK) 9916) 11819) 7655) 5915) squanderTargetK) squanderTargetK) squanderTargetK) 14392) 14787) 13466) 10284) 8963) 8854) 6553) 13415) 12160)
+        squanderTargetK)
+      squanderTargetK)
+    (squanderVertexK t q)
+
+-- 64-bit lane: dt (0..5) | dq (6..11) | dr5 (12..17) | dr6 (18..23) | sf (24..43) | dbTQ (44..63)
+def dS3 : Nat := 1
+def dS4 : Nat := Nat.add 64 (Nat.add (Nat.shiftLeft 2058 24) (Nat.shiftLeft 2058 44))
+def dS5 : Nat := Nat.add 4096 (Nat.shiftLeft 4819 24)
+def dS6 : Nat := Nat.add 262144 (Nat.shiftLeft 7120 24)
+def dSOther : Nat := Nat.shiftLeft 15410 24
+def mask64 : Nat := Nat.sub (Nat.shiftLeft 1 64) 1
+def mask32 : Nat := Nat.sub (Nat.shiftLeft 1 32) 1
+def mask20 : Nat := Nat.sub (Nat.shiftLeft 1 20) 1
+
+def scanFaceSIMD : List Nat → Nat → Nat → Nat → Nat → List Nat → Nat → Bool → (Nat × Nat × Nat × Nat × List Nat × Bool)
+  | [], fl, _fseen, vm64, vm32, revVs, seen, ok => (fl, vm64, vm32, seen, revVs, ok)
+  | v :: vs, fl, fseen, vm64, vm32, revVs, seen, ok =>
+    let ok' := Bool.and ok (Nat.ble v 31)
+    let vbit := Nat.shiftLeft 1 v
+    Bool.casesOn (Nat.beq (Nat.land fseen vbit) 0)
+      (scanFaceSIMD vs (Nat.add fl 1) fseen vm64 vm32 revVs seen ok')
+      (let fseen' := Nat.lor fseen vbit
+       let vm64' := Nat.add vm64 (Nat.shiftLeft 1 (Nat.mul 64 v))
+       let vm32' := Nat.add vm32 (Nat.shiftLeft 1 (Nat.mul 32 v))
+       Bool.casesOn (Nat.beq (Nat.land seen vbit) 0)
+         (scanFaceSIMD vs (Nat.add fl 1) fseen' vm64' vm32' revVs seen ok')
+         (scanFaceSIMD vs (Nat.add fl 1) fseen' vm64' vm32' (v :: revVs) (Nat.lor seen vbit) ok'))
+
+def scanAllFacesSIMD : Nat → List (List Nat) → Nat → List Nat → Nat → Nat → Nat → Nat → Nat → Bool →
+    (Bool × Nat × List Nat × Nat × Nat × Nat × Nat)
+  | fi, [], _, revVs, baseSum, sAll, mAllV, mTriV, mTQV, ok =>
+    (Bool.and ok (Nat.ble fi 31), baseSum, revVs.reverse, sAll, mAllV, mTriV, mTQV)
+  | fi, f :: fs, seen, revVs, baseSum, sAll, mAllV, mTriV, mTQV, ok =>
+    let res := scanFaceSIMD f 0 0 0 0 revVs seen ok
+    let fl := res.1
+    let vm64 := res.2.1
+    let vm32 := res.2.2.1
+    let seen' := res.2.2.2.1
+    let revVs' := res.2.2.2.2.1
+    let ok' := res.2.2.2.2.2
+    let bit := Nat.shiftLeft 1 fi
+    let mAllV' := Nat.lor mAllV (Nat.mul vm32 bit)
+    Bool.casesOn (Nat.beq fl 3)
+      (Bool.casesOn (Nat.beq fl 4)
+        (Bool.casesOn (Nat.beq fl 5)
+          (Bool.casesOn (Nat.beq fl 6)
+            (scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' (Nat.add baseSum 15410)
+              (Nat.add sAll (Nat.mul vm64 dSOther)) mAllV' mTriV mTQV ok')
+            (scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' (Nat.add baseSum 7120)
+              (Nat.add sAll (Nat.mul vm64 dS6)) mAllV' mTriV mTQV ok'))
+          (scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' (Nat.add baseSum 4819)
+            (Nat.add sAll (Nat.mul vm64 dS5)) mAllV' mTriV mTQV ok'))
+        (scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' (Nat.add baseSum 2058)
+          (Nat.add sAll (Nat.mul vm64 dS4)) mAllV' mTriV (Nat.lor mTQV (Nat.mul vm32 bit)) ok'))
+      (scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' baseSum
+        (Nat.add sAll (Nat.mul vm64 dS3)) mAllV' (Nat.lor mTriV (Nat.mul vm32 bit)) (Nat.lor mTQV (Nat.mul vm32 bit)) ok')
+
+def insertDescK (m e : Nat) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => [(m, e)]
+  | y :: ys =>
+    Bool.casesOn (Nat.ble y.2 e)
+      (y :: insertDescK m e ys)
+      ((m, e) :: y :: ys)
+
+def collectReqsSIMD (sAll mAllV mTriV mTQV : Nat) : List Nat → List (Nat × Nat)
+  | [] => []
+  | v :: vs =>
+    let rest := collectReqsSIMD sAll mAllV mTriV mTQV vs
+    let sh64 := Nat.mul 64 v
+    let sh32 := Nat.mul 32 v
+    let s := Nat.land (Nat.shiftRight sAll sh64) mask64
+    let mAll := Nat.land (Nat.shiftRight mAllV sh32) mask32
+    let mTri := Nat.land (Nat.shiftRight mTriV sh32) mask32
+    let mTQ := Nat.land (Nat.shiftRight mTQV sh32) mask32
+    let t := Nat.land s 63
+    let q := Nat.land (Nat.shiftRight s 6) 63
+    let r5 := Nat.land (Nat.shiftRight s 12) 63
+    let r6 := Nat.land (Nat.shiftRight s 18) 63
+    let bsAll := Nat.land (Nat.shiftRight s 24) mask20
+    let bsTQ := Nat.shiftRight s 44
+    let r := Nat.add r5 r6
+    let sv := squanderVertexS7K t q r5 r6
+    let r0 := Bool.casesOn (Nat.ble (Nat.succ bsAll) sv) rest (insertDescK mAll (Nat.sub sv bsAll) rest)
+    let r1 := Bool.casesOn (Nat.beq q 0) r0
+      (Bool.casesOn (Nat.beq r 1) r0
+        (Bool.casesOn (Nat.beq t 5)
+          (Bool.casesOn (Nat.beq t 2)
+            (Bool.casesOn (Nat.beq t 4) r0 (insertDescK mTri 535 r0))
+            (insertDescK mTri 1734 r0))
+          (insertDescK mTri excessTCountK r0)))
+    Bool.casesOn (Nat.beq r 1)
+      (Bool.casesOn (Nat.beq r 2) r1
+        (Bool.casesOn (Nat.beq t 2) r1
+          (Bool.casesOn (Nat.beq q 1) r1
+            (Bool.casesOn (Nat.ble (Nat.succ bsTQ) 2664) r1 (insertDescK mTQ (Nat.sub 2664 bsTQ) r1)))))
+      (Bool.casesOn (Nat.beq t 3)
+        (Bool.casesOn (Nat.beq t 2) r1
+          (Bool.casesOn (Nat.beq q 2) r1
+            (Bool.casesOn (Nat.ble (Nat.succ bsTQ) 7667) r1 (insertDescK mTQ (Nat.sub 7667 bsTQ) r1))))
+        (Bool.casesOn (Nat.beq q 1) r1
+          (Bool.casesOn (Nat.ble (Nat.succ bsTQ) 3164) r1 (insertDescK mTQ (Nat.sub 3164 bsTQ) r1))))
+
+def greedy1CoverK : List (Nat × Nat) → Nat → Nat → Nat
+  | [], _, s1 => s1
+  | x :: rest, used, s1 =>
+    Bool.casesOn (Nat.beq (Nat.land used x.1) 0)
+      (greedy1CoverK rest used s1)
+      (greedy1CoverK rest (Nat.lor used x.1) (Nat.add s1 x.2))
+
+def anySeed1CoverExceedsK (baseSum : Nat) (allReqs : List (Nat × Nat)) : Nat → List (Nat × Nat) → Bool
+  | 0, _ => false
+  | _, [] => false
+  | k + 1, x :: rest =>
+    let s1 := greedy1CoverK allReqs x.1 x.2
+    Bool.casesOn (Nat.ble squanderTargetK (Nat.add baseSum s1))
+      (anySeed1CoverExceedsK baseSum allReqs k rest)
+      true
+
+def greedy2CoverK : List (Nat × Nat) → Nat → Nat → Nat → Nat
+  | [], _, _, s2 => s2
+  | x :: rest, c1, c2, s2 =>
+    Bool.casesOn (Nat.beq (Nat.land x.1 c2) 0)
+      (greedy2CoverK rest c1 c2 s2)
+      (greedy2CoverK rest (Nat.lor c1 x.1) (Nat.lor c2 (Nat.land c1 x.1)) (Nat.add s2 x.2))
+
+def isTameTightS7FgraphK (y : List (List Nat)) : Bool :=
+  let res := scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true
+  let ok := res.1
+  let baseSum := res.2.1
+  let vs := res.2.2.1
+  let sAll := res.2.2.2.1
+  let mAllV := res.2.2.2.2.1
+  let mTriV := res.2.2.2.2.2.1
+  let mTQV := res.2.2.2.2.2.2
+  Bool.casesOn ok (isTameTightS7FgraphCore y)
+    (Bool.casesOn (Nat.ble squanderTargetK baseSum)
+      (let reqs := collectReqsSIMD sAll mAllV mTriV mTQV vs
+       Bool.casesOn (anySeed1CoverExceedsK baseSum reqs 8 reqs)
+         (let s2 := greedy2CoverK reqs 0 0 0
+          Bool.casesOn (Nat.ble (Nat.mul 2 squanderTargetK) (Nat.add (Nat.mul 2 baseSum) s2))
+            true false)
+         false)
+      false)
+
+def eqNatListK : List Nat → List Nat → Bool
+  | [], [] => true
+  | x :: xs, y :: ys =>
+    Bool.casesOn (Nat.beq x y) false (eqNatListK xs ys)
+  | _, _ => false
+
+def eqFgraphK : List (List Nat) → List (List Nat) → Bool
+  | [], [] => true
+  | x :: xs, y :: ys =>
+    Bool.casesOn (eqNatListK x y) false (eqFgraphK xs ys)
+  | _, _ => false
+
+def checkS7ChunkK : List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) → Bool
+  | [], [], [], [] => true
+  | [], _, _, _ => false
+  | g :: gs, m3, m25, mx =>
+    let fallback := Bool.casesOn (isTameTightS7FgraphK g) (checkS7ChunkK gs m3 m25 mx) false
+    let tryMx := List.casesOn mx fallback (fun c mx' => Bool.casesOn (eqFgraphK g c) fallback (checkS7ChunkK gs m3 m25 mx'))
+    let tryM25 := List.casesOn m25 tryMx (fun b m25' => Bool.casesOn (eqFgraphK g b) tryMx (checkS7ChunkK gs m3 m25' mx))
+    List.casesOn m3 tryM25 (fun a m3' => Bool.casesOn (eqFgraphK g a) tryM25 (checkS7ChunkK gs m3' m25 mx))
+
+-- === Equivalence Proofs ===
+
+private theorem Bool_casesOn_eq_ite {α : Type} (b : Bool) (f t : α) :
+    Bool.casesOn b f t = if b = true then t else f := by
+  cases b <;> rfl
+
+private theorem squanderFaceK_eq (n : Nat) : squanderFaceK n = squanderFaceC n := by
+  unfold squanderFaceK squanderFaceC squanderTargetK squanderTargetC
+  simp only [Bool_casesOn_eq_ite, Nat.beq_eq]
+
+private theorem squanderVertexK_eq (p q : Nat) : squanderVertexK p q = squanderVertexC p q := by
+  unfold squanderVertexK squanderVertexC squanderTargetK squanderTargetC
+  simp only [Bool_casesOn_eq_ite, Nat.beq_eq]
+  by_cases h0 : p = 0 <;> by_cases h1 : p = 1 <;> by_cases h2 : p = 2 <;>
+    by_cases h3 : p = 3 <;> by_cases h4 : p = 4 <;> by_cases h5 : p = 5 <;>
+    by_cases h6 : p = 6 <;> by_cases h7 : p = 7 <;>
+    simp_all
+
+private theorem squanderVertexS7K_eq (t q r5 r6 : Nat) :
+    squanderVertexS7K t q r5 r6 = squanderVertexS7C t q r5 r6 := by
+  unfold squanderVertexS7K squanderVertexS7C squanderTargetK squanderTargetC
+  simp only [Bool_casesOn_eq_ite, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true',
+    Bool.eq_false_iff, ne_eq, Nat.beq_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.add_assoc]
+  rw [squanderVertexK_eq]
+  have h1 : (t + (q + (r5 + r6)) + 1 ≤ 3 ∨ 7 ≤ t + (q + (r5 + r6))) =
+      (t + (q + (r5 + r6)) < 3 ∨ 6 < t + (q + (r5 + r6))) := propext (by omega)
+  simp only [h1]
+
+-- Lane & pack6 helpers
+private theorem div_add_lt {x y B : Nat} (hB : 0 < B) (h : x % B + y % B < B) :
+    (x + y) / B = x / B + y / B := by
+  have hx := Nat.div_add_mod x B
+  have hy := Nat.div_add_mod y B
+  have hxy : x + y = (x % B + y % B) + B * (x / B + y / B) := by
+    rw [Nat.mul_add]; omega
+  rw [hxy, Nat.add_mul_div_left _ _ hB, Nat.div_eq_of_lt h, Nat.zero_add]
+
+private theorem mod_add_lt {x y B : Nat} (h : x % B + y % B < B) :
+    (x + y) % B = x % B + y % B := by
+  have hx := Nat.div_add_mod x B
+  have hy := Nat.div_add_mod y B
+  have hxy : x + y = (x % B + y % B) + B * (x / B + y / B) := by
+    rw [Nat.mul_add]; omega
+  rw [hxy, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h]
+
+private theorem div_pow_add_lt {a b B : Nat} (hB : 0 < B) :
+    ∀ v : Nat, (∀ u < v, (a / B ^ u) % B + (b / B ^ u) % B < B) →
+      (a + b) / B ^ v = a / B ^ v + b / B ^ v
+  | 0, _ => by simp
+  | v + 1, h => by
+    have ih := div_pow_add_lt hB v (fun u hu => h u (Nat.lt_succ_of_lt hu))
+    have hlt := h v (Nat.lt_succ_self v)
+    rw [Nat.pow_succ, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul, ih]
+    exact div_add_lt hB hlt
+
+private theorem lane_add_lt {a b B v : Nat} (hB : 0 < B)
+    (h : ∀ u ≤ v, (a / B ^ u) % B + (b / B ^ u) % B < B) :
+    ((a + b) / B ^ v) % B = (a / B ^ v) % B + (b / B ^ v) % B := by
+  rw [div_pow_add_lt hB v (fun u hu => h u (Nat.le_of_lt hu))]
+  exact mod_add_lt (h v (Nat.le_refl v))
+
+private theorem lane_mul_pow_self {d k v : Nat} (hd : d < 2 ^ k) :
+    ((d * 2 ^ (k * v)) / (2 ^ k) ^ v) % 2 ^ k = d := by
+  rw [← Nat.pow_mul, Nat.mul_div_cancel _ (Nat.pow_pos (by omega)), Nat.mod_eq_of_lt hd]
+
+private theorem lane_mul_pow_ne {d k u v : Nat} (hd : d < 2 ^ k) (hne : u ≠ v) :
+    ((d * 2 ^ (k * u)) / (2 ^ k) ^ v) % 2 ^ k = 0 := by
+  rw [← Nat.pow_mul]
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+  · have hk : k * u + k ≤ k * v := by
+      calc k * u + k = k * (u + 1) := by rw [Nat.mul_add, Nat.mul_one]
+        _ ≤ k * v := Nat.mul_le_mul_left k hlt
+    have hlt2 : d * 2 ^ (k * u) < 2 ^ (k * v) := by
+      calc d * 2 ^ (k * u) < 2 ^ k * 2 ^ (k * u) := Nat.mul_lt_mul_of_pos_right hd (Nat.pow_pos (by omega))
+        _ = 2 ^ (k * u + k) := by rw [Nat.pow_add, Nat.mul_comm]
+        _ ≤ 2 ^ (k * v) := Nat.pow_le_pow_right (by omega) hk
+    rw [Nat.div_eq_of_lt hlt2, Nat.zero_mod]
+  · have hk : k * v + k ≤ k * u := by
+      calc k * v + k = k * (v + 1) := by rw [Nat.mul_add, Nat.mul_one]
+        _ ≤ k * u := Nat.mul_le_mul_left k hgt
+    have hk0 : k * v ≤ k * u := Nat.le_trans (Nat.le_add_right _ _) hk
+    have heq : k * u = k * v + (k * u - k * v) := (Nat.add_sub_cancel' hk0).symm
+    have heq2 : k * u - k * v = k + (k * u - k * v - k) := by omega
+    rw [heq, Nat.pow_add, ← Nat.mul_assoc, Nat.mul_right_comm d (2 ^ (k * v)),
+        Nat.mul_div_cancel _ (Nat.pow_pos (by omega)),
+        heq2, Nat.pow_add, ← Nat.mul_assoc, Nat.mul_comm _ (2 ^ k), Nat.mul_assoc, Nat.mul_mod_right]
+
+private theorem lane_lor (x y k v : Nat) :
+    ((x ||| y) >>> (k * v)) &&& (1 <<< k - 1) =
+      (((x >>> (k * v)) &&& (1 <<< k - 1)) ||| ((y >>> (k * v)) &&& (1 <<< k - 1))) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  by_cases hi : i < k
+  · simp only [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_and, Nat.testBit_two_pow_sub_one,
+      Nat.testBit_shiftRight, Nat.testBit_or, decide_eq_true hi, Bool.and_true]
+  · simp only [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_or, Nat.testBit_and,
+      Nat.testBit_two_pow_sub_one, decide_eq_false hi, Bool.and_false, Bool.or_self]
+
+def pack6 (t q r5 r6 bsAll bsTQ : Nat) : Nat :=
+  t + q * 2 ^ 6 + r5 * 2 ^ 12 + r6 * 2 ^ 18 + bsAll * 2 ^ 24 + bsTQ * 2 ^ 44
+
+private theorem pack6_lt (t q r5 r6 bsAll bsTQ : Nat)
+    (ht : t < 64) (hq : q < 64) (hr5 : r5 < 64) (hr6 : r6 < 64)
+    (hbsAll : bsAll < 2 ^ 20) (hbsTQ : bsTQ < 2 ^ 20) :
+    pack6 t q r5 r6 bsAll bsTQ < 2 ^ 64 := by
+  unfold pack6; omega
+
+private theorem pack6_add {t1 q1 r51 r61 ba1 bt1 t2 q2 r52 r62 ba2 bt2 : Nat} :
+    pack6 t1 q1 r51 r61 ba1 bt1 + pack6 t2 q2 r52 r62 ba2 bt2 =
+      pack6 (t1 + t2) (q1 + q2) (r51 + r52) (r61 + r62) (ba1 + ba2) (bt1 + bt2) := by
+  unfold pack6; simp only [Nat.add_mul]; omega
+
+private theorem unpack6_eq (t q r5 r6 bsAll bsTQ : Nat)
+    (ht : t < 64) (hq : q < 64) (hr5 : r5 < 64) (hr6 : r6 < 64)
+    (hbsAll : bsAll < 2 ^ 20) (_hbsTQ : bsTQ < 2 ^ 20) :
+    let s := pack6 t q r5 r6 bsAll bsTQ
+    (s &&& 63 = t) ∧
+    ((s >>> 6) &&& 63 = q) ∧
+    ((s >>> 12) &&& 63 = r5) ∧
+    ((s >>> 18) &&& 63 = r6) ∧
+    ((s >>> 24) &&& mask20 = bsAll) ∧
+    (s >>> 44 = bsTQ) := by
+  unfold pack6
+  have h6 : (63 : Nat) = 2 ^ 6 - 1 := rfl
+  have hm20 : mask20 = 2 ^ 20 - 1 := rfl
+  rw [hm20]
+  simp only [h6, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+private theorem beq_land_two_pow (x v : Nat) :
+    Nat.beq (Nat.land x (Nat.shiftLeft 1 v)) 0 = !(x.testBit v) := by
+  rw [Nat.land_eq]
+  have hs : Nat.shiftLeft 1 v = 1 <<< v := rfl
+  rw [hs]
+  have h1 : x &&& (1 <<< v) = if x.testBit v then 1 <<< v else 0 := by
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [Nat.testBit_and, Nat.testBit_shiftLeft]
+    by_cases hvi : i = v
+    · subst hvi
+      simp only [ge_iff_le, Nat.le_refl, decide_true, Nat.sub_self, Nat.testBit_one_zero,
+        Bool.and_true]
+      cases x.testBit i <;> simp [Nat.testBit_shiftLeft]
+    · have hne : (decide (i ≥ v) && Nat.testBit 1 (i - v)) = false := by
+        by_cases hge : i ≥ v
+        · have hpos : 0 < i - v := by omega
+          have hpow : 1 < 2 ^ (i - v) := Nat.one_lt_pow (by omega) (by omega)
+          have htb : Nat.testBit 1 (i - v) = false := by
+            rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hpow]; rfl
+          simp [htb]
+        · simp [hge]
+      rw [hne, Bool.and_false]
+      cases x.testBit v <;> simp [Nat.testBit_shiftLeft, hne]
+  rw [h1]
+  cases x.testBit v
+  · rfl
+  · simp only [↓reduceIte, Nat.shiftLeft_eq, Nat.one_mul]
+    have hne : 2 ^ v ≠ 0 := Nat.ne_of_gt (Nat.pow_pos (by omega))
+    rw [Bool.not_true]
+    exact Bool.eq_false_iff.mpr (fun h => hne (Nat.beq_eq.mp h))
+
+private theorem testBit_lor_two_pow (x v w : Nat) :
+    (x ||| Nat.shiftLeft 1 v).testBit w = (x.testBit w || (v == w)) := by
+  have hs : Nat.shiftLeft 1 v = 1 <<< v := rfl
+  rw [hs, Nat.testBit_or, Nat.testBit_shiftLeft]
+  by_cases hvw : v = w
+  · subst hvw; simp
+  · by_cases hge : w ≥ v
+    · have hpos : 0 < w - v := by omega
+      have hpow : 1 < 2 ^ (w - v) := Nat.one_lt_pow (by omega) (by omega)
+      have htb : Nat.testBit 1 (w - v) = false := by
+        rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hpow]; rfl
+      simp [htb, hvw]
+    · simp [hge, hvw]
+
+private theorem shiftLeft_one_eq (k : Nat) : Nat.shiftLeft 1 k = 2 ^ k := by
+  change 1 <<< k = 2 ^ k
+  rw [Nat.shiftLeft_eq, Nat.one_mul]
+
+def fgraphVertsRevC : List Nat → List Nat → List Nat
+  | [], acc => acc
+  | v :: vs, acc =>
+    if acc.contains v then fgraphVertsRevC vs acc
+    else fgraphVertsRevC vs (v :: acc)
+
+private theorem fgraphVertsAuxC_eq_rev (vs acc : List Nat) :
+    fgraphVertsAuxC vs acc = (fgraphVertsRevC vs acc).reverse := by
+  induction vs generalizing acc with
+  | nil => rfl
+  | cons v vs ih =>
+    unfold fgraphVertsAuxC fgraphVertsRevC
+    split <;> exact ih _
+
+private theorem fgraphVertsRevC_append (l1 l2 acc : List Nat) :
+    fgraphVertsRevC (l1 ++ l2) acc = fgraphVertsRevC l2 (fgraphVertsRevC l1 acc) := by
+  induction l1 generalizing acc with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.cons_append, fgraphVertsRevC]
+    split <;> exact ih _
+
+private theorem scanFaceSIMD_ok :
+    ∀ (vs : List Nat) (fl fseen vm64 vm32 : Nat) (revVs : List Nat) (seen : Nat) (ok : Bool),
+      (scanFaceSIMD vs fl fseen vm64 vm32 revVs seen ok).2.2.2.2.2 = true → ok = true := by
+  intro vs
+  induction vs with
+  | nil => intro _ _ _ _ _ _ _ h; exact h
+  | cons v vs ih =>
+    intro fl fseen vm64 vm32 revVs seen ok h
+    unfold scanFaceSIMD at h
+    simp only [Bool_casesOn_eq_ite] at h
+    split at h
+    · split at h
+      · exact (Bool.and_eq_true _ _ |>.mp (ih _ _ _ _ _ _ _ h)).1
+      · exact (Bool.and_eq_true _ _ |>.mp (ih _ _ _ _ _ _ _ h)).1
+    · exact (Bool.and_eq_true _ _ |>.mp (ih _ _ _ _ _ _ _ h)).1
+
+private theorem scanFaceSIMD_spec :
+    ∀ (vs : List Nat) (fl fseen vm64 vm32 : Nat) (revVs : List Nat) (seen : Nat) (ok : Bool),
+      (∀ w, seen.testBit w = true ↔ w ∈ revVs) →
+      (∀ w, fseen.testBit w = true → seen.testBit w = true) →
+      (∀ d < 2 ^ 64, ∀ w, fseen.testBit w = false → ((vm64 * d) / (2 ^ 64) ^ w) % 2 ^ 64 < 2 ^ 64) →
+      (∀ d < 2 ^ 64, ∀ w, fseen.testBit w = true → ((vm64 * d) / (2 ^ 64) ^ w) % 2 ^ 64 = d) →
+      (∀ d < 2 ^ 64, ∀ w, fseen.testBit w = false → ((vm64 * d) / (2 ^ 64) ^ w) % 2 ^ 64 = 0) →
+      (∀ d < 2 ^ 32, ∀ w, fseen.testBit w = true → ((vm32 * d) / (2 ^ 32) ^ w) % 2 ^ 32 = d) →
+      (∀ d < 2 ^ 32, ∀ w, fseen.testBit w = false → ((vm32 * d) / (2 ^ 32) ^ w) % 2 ^ 32 = 0) →
+      let r := scanFaceSIMD vs fl fseen vm64 vm32 revVs seen ok
+      r.1 = fl + vs.length ∧
+      r.2.2.2.2.1 = fgraphVertsRevC vs revVs ∧
+      (∀ w, r.2.2.2.1.testBit w = true ↔ w ∈ r.2.2.2.2.1) ∧
+      (r.2.2.2.2.2 = true → ok = true ∧ (∀ v ∈ vs, v ≤ 31)) ∧
+      (∀ d < 2 ^ 64, ∀ w,
+        ((r.2.1 * d) / (2 ^ 64) ^ w) % 2 ^ 64 =
+          if fseen.testBit w = true ∨ w ∈ vs then d else 0) ∧
+      (∀ d < 2 ^ 32, ∀ w,
+        ((r.2.2.1 * d) / (2 ^ 32) ^ w) % 2 ^ 32 =
+          if fseen.testBit w = true ∨ w ∈ vs then d else 0) := by
+  intro vs
+  induction vs with
+  | nil =>
+    intro fl fseen vm64 vm32 revVs seen ok hseen hfsub _ h64t h64f h32t h32f
+    dsimp [scanFaceSIMD]
+    refine ⟨rfl, rfl, hseen, fun h => ⟨h, fun _ hm => by cases hm⟩, ?_, ?_⟩
+    · intro d hd w
+      by_cases hw : fseen.testBit w = true
+      · simp [hw, h64t d hd w hw]
+      · simp [hw, h64f d hd w (Bool.eq_false_iff.mpr hw)]
+    · intro d hd w
+      by_cases hw : fseen.testBit w = true
+      · simp [hw, h32t d hd w hw]
+      · simp [hw, h32f d hd w (Bool.eq_false_iff.mpr hw)]
+  | cons v vs ih =>
+    intro fl fseen vm64 vm32 revVs seen ok hseen hfsub h64lt h64t h64f h32t h32f
+    unfold scanFaceSIMD
+    simp only [Bool_casesOn_eq_ite, beq_land_two_pow, Bool.not_eq_true']
+    by_cases hfv : fseen.testBit v = true
+    · simp only [hfv, Bool.true_eq_false, ↓reduceIte]
+      have hsub := ih (Nat.add fl 1) fseen vm64 vm32 revVs seen (Bool.and ok (Nat.ble v 31))
+        hseen hfsub h64lt h64t h64f h32t h32f
+      refine ⟨?_, ?_, hsub.2.2.1, ?_, ?_, ?_⟩
+      · rw [hsub.1]; simp [Nat.add_eq]; omega
+      · rw [hsub.2.1, fgraphVertsRevC]
+        have hmem : revVs.contains v = true := List.contains_iff_mem.mpr ((hseen v).mp (hfsub v hfv))
+        rw [if_pos hmem]
+      · intro hok
+        have h1 := hsub.2.2.2.1 hok
+        have hok0 : ok = true := (Bool.and_eq_true _ _ |>.mp h1.1).1
+        have hvle : v ≤ 31 := Nat.le_of_ble_eq_true (Bool.and_eq_true _ _ |>.mp h1.1).2
+        exact ⟨hok0, fun x hx => by cases hx with | head => exact hvle | tail _ hx => exact h1.2 x hx⟩
+      · intro d hd w
+        rw [hsub.2.2.2.2.1 d hd w]
+        by_cases hw : w = v
+        · subst hw; simp [hfv]
+        · simp [List.mem_cons, hw]
+      · intro d hd w
+        rw [hsub.2.2.2.2.2 d hd w]
+        by_cases hw : w = v
+        · subst hw; simp [hfv]
+        · simp [List.mem_cons, hw]
+    · have hfv0 : fseen.testBit v = false := Bool.eq_false_iff.mpr hfv
+      simp only [hfv0, ↓reduceIte]
+      have hsub_seen : ∀ w, (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true ↔
+          fseen.testBit w = true ∨ w = v := by
+        intro w; rw [Nat.lor_eq, testBit_lor_two_pow, Bool.or_eq_true, beq_iff_eq]
+        exact ⟨fun h => h.elim Or.inl (fun e => Or.inr e.symm),
+               fun h => h.elim Or.inl (fun e => Or.inr e.symm)⟩
+      have h64_step : ∀ d < 2 ^ 64, ∀ w,
+          ((Nat.add vm64 (Nat.shiftLeft 1 (Nat.mul 64 v)) * d) / (2 ^ 64) ^ w) % 2 ^ 64 =
+            if (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true then d else 0 := by
+        intro d hd w
+        rw [Nat.add_eq, Nat.mul_eq, shiftLeft_one_eq, Nat.add_mul]
+        rw [Nat.mul_comm (2 ^ (64 * v)) d]
+        rw [lane_add_lt (by omega)]
+        · by_cases hwv : v = w
+          · subst hwv
+            rw [h64f d hd v hfv0, Nat.zero_add, lane_mul_pow_self hd]
+            have ht : (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit v = true := (hsub_seen v).mpr (Or.inr rfl)
+            rw [if_pos ht]
+          · rw [lane_mul_pow_ne hd hwv, Nat.add_zero]
+            by_cases hfw : fseen.testBit w = true
+            · rw [h64t d hd w hfw]
+              have ht : (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true := (hsub_seen w).mpr (Or.inl hfw)
+              rw [if_pos ht]
+            · have hfw0 : fseen.testBit w = false := Bool.eq_false_iff.mpr hfw
+              rw [h64f d hd w hfw0]
+              have hnot : (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = false := by
+                rw [Bool.eq_false_iff]; intro ht; rcases (hsub_seen w).mp ht with h | h <;> simp_all [Ne.symm hwv]
+              rw [if_neg (Bool.eq_false_iff.mp hnot)]
+        · intro u _
+          by_cases huv : v = u
+          · subst huv; rw [h64f d hd v hfv0, Nat.zero_add, lane_mul_pow_self hd]; exact hd
+          · rw [lane_mul_pow_ne hd huv, Nat.add_zero]
+            by_cases hfu : fseen.testBit u = true
+            · rw [h64t d hd u hfu]; exact hd
+            · rw [h64f d hd u (Bool.eq_false_iff.mpr hfu)]; exact Nat.pow_pos (by omega)
+      have h32_step : ∀ d < 2 ^ 32, ∀ w,
+          ((Nat.add vm32 (Nat.shiftLeft 1 (Nat.mul 32 v)) * d) / (2 ^ 32) ^ w) % 2 ^ 32 =
+            if (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true then d else 0 := by
+        intro d hd w
+        rw [Nat.add_eq, Nat.mul_eq, shiftLeft_one_eq, Nat.add_mul]
+        rw [Nat.mul_comm (2 ^ (32 * v)) d]
+        rw [lane_add_lt (by omega)]
+        · by_cases hwv : v = w
+          · subst hwv
+            rw [h32f d hd v hfv0, Nat.zero_add, lane_mul_pow_self hd]
+            have ht : (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit v = true := (hsub_seen v).mpr (Or.inr rfl)
+            rw [if_pos ht]
+          · rw [lane_mul_pow_ne hd hwv, Nat.add_zero]
+            by_cases hfw : fseen.testBit w = true
+            · rw [h32t d hd w hfw]
+              have ht : (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true := (hsub_seen w).mpr (Or.inl hfw)
+              rw [if_pos ht]
+            · have hfw0 : fseen.testBit w = false := Bool.eq_false_iff.mpr hfw
+              rw [h32f d hd w hfw0]
+              have hnot : (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = false := by
+                rw [Bool.eq_false_iff]; intro ht; rcases (hsub_seen w).mp ht with h | h <;> simp_all [Ne.symm hwv]
+              rw [if_neg (Bool.eq_false_iff.mp hnot)]
+        · intro u _
+          by_cases huv : v = u
+          · subst huv; rw [h32f d hd v hfv0, Nat.zero_add, lane_mul_pow_self hd]; exact hd
+          · rw [lane_mul_pow_ne hd huv, Nat.add_zero]
+            by_cases hfu : fseen.testBit u = true
+            · rw [h32t d hd u hfu]; exact hd
+            · rw [h32f d hd u (Bool.eq_false_iff.mpr hfu)]; exact Nat.pow_pos (by omega)
+      by_cases hsv : seen.testBit v = true
+      · simp only [hsv, Bool.true_eq_false, ↓reduceIte]
+        have hfsub' : ∀ w, (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true → seen.testBit w = true := by
+          intro w hw; rcases (hsub_seen w).mp hw with h | rfl
+          · exact hfsub w h
+          · exact hsv
+        have hsub := ih (Nat.add fl 1) (Nat.lor fseen (Nat.shiftLeft 1 v))
+          (Nat.add vm64 (Nat.shiftLeft 1 (Nat.mul 64 v))) (Nat.add vm32 (Nat.shiftLeft 1 (Nat.mul 32 v)))
+          revVs seen (Bool.and ok (Nat.ble v 31)) hseen hfsub'
+          (fun d hd w _ => Nat.mod_lt _ (Nat.pow_pos (by omega)))
+          (fun d hd w hw => by rw [h64_step d hd w, if_pos hw])
+          (fun d hd w hw => by rw [h64_step d hd w, if_neg (Bool.eq_false_iff.mp hw)])
+          (fun d hd w hw => by rw [h32_step d hd w, if_pos hw])
+          (fun d hd w hw => by rw [h32_step d hd w, if_neg (Bool.eq_false_iff.mp hw)])
+        refine ⟨?_, ?_, hsub.2.2.1, ?_, ?_, ?_⟩
+        · rw [hsub.1]; simp [Nat.add_eq]; omega
+        · rw [hsub.2.1, fgraphVertsRevC]
+          have hmem : revVs.contains v = true := List.contains_iff_mem.mpr ((hseen v).mp hsv)
+          rw [if_pos hmem]
+        · intro hok
+          have h1 := hsub.2.2.2.1 hok
+          have hok0 : ok = true := (Bool.and_eq_true _ _ |>.mp h1.1).1
+          have hvle : v ≤ 31 := Nat.le_of_ble_eq_true (Bool.and_eq_true _ _ |>.mp h1.1).2
+          exact ⟨hok0, fun x hx => by cases hx with | head => exact hvle | tail _ hx => exact h1.2 x hx⟩
+        · intro d hd w; rw [hsub.2.2.2.2.1 d hd w]
+          have heqv : ((Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true ∨ w ∈ vs) ↔
+              (fseen.testBit w = true ∨ w ∈ v :: vs) := by
+            rw [hsub_seen w, List.mem_cons]
+            constructor
+            · rintro ((h | h) | h)
+              · exact Or.inl h
+              · exact Or.inr (Or.inl h)
+              · exact Or.inr (Or.inr h)
+            · rintro (h | h | h)
+              · exact Or.inl (Or.inl h)
+              · exact Or.inl (Or.inr h)
+              · exact Or.inr h
+          simp only [heqv]
+        · intro d hd w; rw [hsub.2.2.2.2.2 d hd w]
+          have heqv : ((Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true ∨ w ∈ vs) ↔
+              (fseen.testBit w = true ∨ w ∈ v :: vs) := by
+            rw [hsub_seen w, List.mem_cons]
+            constructor
+            · rintro ((h | h) | h)
+              · exact Or.inl h
+              · exact Or.inr (Or.inl h)
+              · exact Or.inr (Or.inr h)
+            · rintro (h | h | h)
+              · exact Or.inl (Or.inl h)
+              · exact Or.inl (Or.inr h)
+              · exact Or.inr h
+          simp only [heqv]
+      · have hsv0 : seen.testBit v = false := Bool.eq_false_iff.mpr hsv
+        simp only [hsv0, ↓reduceIte]
+        have hseen' : ∀ w, (Nat.lor seen (Nat.shiftLeft 1 v)).testBit w = true ↔ w ∈ v :: revVs := by
+          intro w; rw [Nat.lor_eq, testBit_lor_two_pow, Bool.or_eq_true, beq_iff_eq, hseen w, List.mem_cons]
+          exact ⟨fun h => h.elim Or.inr (fun e => Or.inl e.symm), fun h => h.elim (fun e => Or.inr e.symm) Or.inl⟩
+        have hfsub' : ∀ w, (Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true →
+            (Nat.lor seen (Nat.shiftLeft 1 v)).testBit w = true := by
+          intro w hw; rw [hseen', List.mem_cons]; rcases (hsub_seen w).mp hw with h | rfl
+          · exact Or.inr ((hseen w).mp (hfsub w h))
+          · exact Or.inl rfl
+        have hsub := ih (Nat.add fl 1) (Nat.lor fseen (Nat.shiftLeft 1 v))
+          (Nat.add vm64 (Nat.shiftLeft 1 (Nat.mul 64 v))) (Nat.add vm32 (Nat.shiftLeft 1 (Nat.mul 32 v)))
+          (v :: revVs) (Nat.lor seen (Nat.shiftLeft 1 v)) (Bool.and ok (Nat.ble v 31)) hseen' hfsub'
+          (fun d hd w _ => Nat.mod_lt _ (Nat.pow_pos (by omega)))
+          (fun d hd w hw => by rw [h64_step d hd w, if_pos hw])
+          (fun d hd w hw => by rw [h64_step d hd w, if_neg (Bool.eq_false_iff.mp hw)])
+          (fun d hd w hw => by rw [h32_step d hd w, if_pos hw])
+          (fun d hd w hw => by rw [h32_step d hd w, if_neg (Bool.eq_false_iff.mp hw)])
+        refine ⟨?_, ?_, hsub.2.2.1, ?_, ?_, ?_⟩
+        · rw [hsub.1]; simp [Nat.add_eq]; omega
+        · rw [hsub.2.1, fgraphVertsRevC]
+          have hmem : revVs.contains v = false := by
+            rw [Bool.eq_false_iff]; intro hm; exact hsv ((hseen v).mpr (List.contains_iff_mem.mp hm))
+          rw [if_neg (Bool.eq_false_iff.mp hmem)]
+        · intro hok
+          have h1 := hsub.2.2.2.1 hok
+          have hok0 : ok = true := (Bool.and_eq_true _ _ |>.mp h1.1).1
+          have hvle : v ≤ 31 := Nat.le_of_ble_eq_true (Bool.and_eq_true _ _ |>.mp h1.1).2
+          exact ⟨hok0, fun x hx => by cases hx with | head => exact hvle | tail _ hx => exact h1.2 x hx⟩
+        · intro d hd w; rw [hsub.2.2.2.2.1 d hd w]
+          have heqv : ((Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true ∨ w ∈ vs) ↔
+              (fseen.testBit w = true ∨ w ∈ v :: vs) := by
+            rw [hsub_seen w, List.mem_cons]
+            constructor
+            · rintro ((h | h) | h)
+              · exact Or.inl h
+              · exact Or.inr (Or.inl h)
+              · exact Or.inr (Or.inr h)
+            · rintro (h | h | h)
+              · exact Or.inl (Or.inl h)
+              · exact Or.inl (Or.inr h)
+              · exact Or.inr h
+          simp only [heqv]
+        · intro d hd w; rw [hsub.2.2.2.2.2 d hd w]
+          have heqv : ((Nat.lor fseen (Nat.shiftLeft 1 v)).testBit w = true ∨ w ∈ vs) ↔
+              (fseen.testBit w = true ∨ w ∈ v :: vs) := by
+            rw [hsub_seen w, List.mem_cons]
+            constructor
+            · rintro ((h | h) | h)
+              · exact Or.inl h
+              · exact Or.inr (Or.inl h)
+              · exact Or.inr (Or.inr h)
+            · rintro (h | h | h)
+              · exact Or.inl (Or.inl h)
+              · exact Or.inl (Or.inr h)
+              · exact Or.inr h
+          simp only [heqv]
+
+private theorem dS_eq :
+    dS3 = pack6 1 0 0 0 0 0 ∧
+    dS4 = pack6 0 1 0 0 2058 2058 ∧
+    dS5 = pack6 0 0 1 0 4819 0 ∧
+    dS6 = pack6 0 0 0 1 7120 0 ∧
+    dSOther = pack6 0 0 0 0 15410 0 :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem scanAllFacesSIMD_bounds :
+    ∀ (fs : List (List Nat)) (fi seen : Nat) (revVs : List Nat)
+      (baseSum sAll mAllV mTriV mTQV : Nat) (ok : Bool),
+      (scanAllFacesSIMD fi fs seen revVs baseSum sAll mAllV mTriV mTQV ok).1 = true →
+      ok = true ∧ fi + fs.length ≤ 31 := by
+  intro fs
+  induction fs with
+  | nil =>
+    intro fi seen revVs baseSum sAll mAllV mTriV mTQV ok hok
+    unfold scanAllFacesSIMD at hok
+    exact ⟨(Bool.and_eq_true _ _ |>.mp hok).1, Nat.le_of_ble_eq_true (Bool.and_eq_true _ _ |>.mp hok).2⟩
+  | cons f fs ih =>
+    intro fi seen revVs baseSum sAll mAllV mTriV mTQV ok hok
+    unfold scanAllFacesSIMD at hok
+    simp only [Bool_casesOn_eq_ite] at hok
+    split at hok
+    · have ⟨h1, h2⟩ := ih _ _ _ _ _ _ _ _ _ hok
+      simp only [Nat.add_eq, List.length_cons] at h2 ⊢
+      exact ⟨scanFaceSIMD_ok _ _ _ _ _ _ _ _ h1, by omega⟩
+    · split at hok
+      · have ⟨h1, h2⟩ := ih _ _ _ _ _ _ _ _ _ hok
+        simp only [Nat.add_eq, List.length_cons] at h2 ⊢
+        exact ⟨scanFaceSIMD_ok _ _ _ _ _ _ _ _ h1, by omega⟩
+      · split at hok
+        · have ⟨h1, h2⟩ := ih _ _ _ _ _ _ _ _ _ hok
+          simp only [Nat.add_eq, List.length_cons] at h2 ⊢
+          exact ⟨scanFaceSIMD_ok _ _ _ _ _ _ _ _ h1, by omega⟩
+        · split at hok
+          · have ⟨h1, h2⟩ := ih _ _ _ _ _ _ _ _ _ hok
+            simp only [Nat.add_eq, List.length_cons] at h2 ⊢
+            exact ⟨scanFaceSIMD_ok _ _ _ _ _ _ _ _ h1, by omega⟩
+          · have ⟨h1, h2⟩ := ih _ _ _ _ _ _ _ _ _ hok
+            simp only [Nat.add_eq, List.length_cons] at h2 ⊢
+            exact ⟨scanFaceSIMD_ok _ _ _ _ _ _ _ _ h1, by omega⟩
+
+private theorem hlor32_step (f : List Nat) (fi rf32 bit V : Nat) (f0 : Nat → Nat)
+    (hfi32 : fi < 32) (hbit_eq : bit = 2 ^ fi)
+    (h32f : ∀ d < 2 ^ 32, ∀ w, ((rf32 * d) / (2 ^ 32) ^ w) % 2 ^ 32 = if w ∈ f then d else 0)
+    (hV : ∀ w, (V >>> (32 * w)) &&& mask32 = f0 w) :
+    ∀ w, ((Nat.lor V (Nat.mul rf32 bit)) >>> (32 * w)) &&& mask32 =
+      if f.contains w then f0 w ||| bit else f0 w := by
+  intro w
+  have hbitlt : bit < 2 ^ 32 := by rw [hbit_eq]; exact Nat.pow_lt_pow_right (by omega) hfi32
+  rw [Nat.lor_eq]
+  have hm32 : mask32 = 1 <<< 32 - 1 := rfl
+  rw [hm32, lane_lor, ← hm32, hV w]
+  have hm32' : mask32 = 2 ^ 32 - 1 := rfl
+  have hmul : (Nat.mul rf32 bit >>> (32 * w)) &&& mask32 = if f.contains w then bit else 0 := by
+    rw [hm32', Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.pow_mul, Nat.mul_eq]
+    rw [h32f bit hbitlt w]
+    by_cases hmw : w ∈ f
+    · have hc : f.contains w = true := List.contains_iff_mem.mpr hmw
+      simp [hmw, hc]
+    · have hc : f.contains w = false := Bool.eq_false_iff.mpr (fun h => hmw (List.contains_iff_mem.mp h))
+      simp [hmw, hc]
+  rw [hmul]
+  by_cases hmw : w ∈ f <;> simp [hmw]
+
+private theorem hadd64_hbs (f : List Nat) (fi rf64 sAll : Nat)
+    (t0 q0 r50 r60 bsAll0 bsTQ0 : Nat → Nat)
+    (hfi1 : fi + 1 ≤ 31)
+    (hbdd : ∀ w, t0 w ≤ fi ∧ q0 w ≤ fi ∧ r50 w ≤ fi ∧ r60 w ≤ fi ∧
+      bsAll0 w ≤ fi * 15410 ∧ bsTQ0 w ≤ fi * 2058)
+    (hsall : ∀ w, (sAll / (2 ^ 64) ^ w) % 2 ^ 64 =
+      pack6 (t0 w) (q0 w) (r50 w) (r60 w) (bsAll0 w) (bsTQ0 w))
+    (h64f : ∀ d < 2 ^ 64, ∀ w, ((rf64 * d) / (2 ^ 64) ^ w) % 2 ^ 64 = if w ∈ f then d else 0)
+    (dt dq dr5 dr6 dba dbt dS : Nat)
+    (hdt : dt ≤ 1) (hdq : dq ≤ 1) (hdr5 : dr5 ≤ 1) (hdr6 : dr6 ≤ 1)
+    (hdba : dba ≤ 15410) (hdbt : dbt ≤ 2058)
+    (hdS : dS = pack6 dt dq dr5 dr6 dba dbt) :
+    ∀ u, (sAll / (2 ^ 64) ^ u) % 2 ^ 64 + ((rf64 * dS) / (2 ^ 64) ^ u) % 2 ^ 64 < 2 ^ 64 := by
+  have hdSlt : dS < 2 ^ 64 := by rw [hdS]; exact pack6_lt _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  intro u
+  have hu := hbdd u
+  rw [hsall u, h64f dS hdSlt u]
+  by_cases hmem : u ∈ f
+  · rw [if_pos hmem, hdS, pack6_add]
+    apply pack6_lt
+    · omega
+    · omega
+    · omega
+    · omega
+    · have : (fi + 1) * 15410 ≤ 31 * 15410 := Nat.mul_le_mul_right 15410 hfi1
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    · have : (fi + 1) * 2058 ≤ 31 * 2058 := Nat.mul_le_mul_right 2058 hfi1
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+  · rw [if_neg hmem, Nat.add_zero]
+    apply pack6_lt
+    · omega
+    · omega
+    · omega
+    · omega
+    · have : fi * 15410 ≤ 31 * 15410 := Nat.mul_le_mul_right 15410 (by omega)
+      omega
+    · have : fi * 2058 ≤ 31 * 2058 := Nat.mul_le_mul_right 2058 (by omega)
+      omega
+
+private theorem hadd64_step (f : List Nat) (fi rf64 sAll : Nat)
+    (t0 q0 r50 r60 bsAll0 bsTQ0 : Nat → Nat)
+    (hfi1 : fi + 1 ≤ 31)
+    (hbdd : ∀ w, t0 w ≤ fi ∧ q0 w ≤ fi ∧ r50 w ≤ fi ∧ r60 w ≤ fi ∧
+      bsAll0 w ≤ fi * 15410 ∧ bsTQ0 w ≤ fi * 2058)
+    (hsall : ∀ w, (sAll / (2 ^ 64) ^ w) % 2 ^ 64 =
+      pack6 (t0 w) (q0 w) (r50 w) (r60 w) (bsAll0 w) (bsTQ0 w))
+    (h64f : ∀ d < 2 ^ 64, ∀ w, ((rf64 * d) / (2 ^ 64) ^ w) % 2 ^ 64 = if w ∈ f then d else 0)
+    (dt dq dr5 dr6 dba dbt dS : Nat)
+    (hdt : dt ≤ 1) (hdq : dq ≤ 1) (hdr5 : dr5 ≤ 1) (hdr6 : dr6 ≤ 1)
+    (hdba : dba ≤ 15410) (hdbt : dbt ≤ 2058)
+    (hdS : dS = pack6 dt dq dr5 dr6 dba dbt) :
+    ∀ w, ((Nat.add sAll (Nat.mul rf64 dS)) / (2 ^ 64) ^ w) % 2 ^ 64 =
+      pack6 (if f.contains w then t0 w + dt else t0 w)
+            (if f.contains w then q0 w + dq else q0 w)
+            (if f.contains w then r50 w + dr5 else r50 w)
+            (if f.contains w then r60 w + dr6 else r60 w)
+            (if f.contains w then bsAll0 w + dba else bsAll0 w)
+            (if f.contains w then bsTQ0 w + dbt else bsTQ0 w) := by
+  intro w
+  have hdSlt : dS < 2 ^ 64 := by rw [hdS]; exact pack6_lt _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have hbs := hadd64_hbs f fi rf64 sAll t0 q0 r50 r60 bsAll0 bsTQ0 hfi1 hbdd hsall h64f dt dq dr5 dr6 dba dbt dS hdt hdq hdr5 hdr6 hdba hdbt hdS
+  rw [Nat.add_eq, Nat.mul_eq, lane_add_lt (Nat.pow_pos (by omega)) (fun u _ => hbs u)]
+  rw [hsall w, h64f dS hdSlt w]
+  by_cases hmem : f.contains w = true
+  · have hm : w ∈ f := List.contains_iff_mem.mp hmem
+    rw [if_pos hm, hdS, pack6_add]
+    simp only [hmem, ↓reduceIte]
+  · have hnot : w ∉ f := fun hm => hmem (List.contains_iff_mem.mpr hm)
+    have hmf : f.contains w = false := Bool.eq_false_iff.mpr hmem
+    rw [if_neg hnot, Nat.add_zero]
+    simp only [hmf, Bool.false_eq_true, ↓reduceIte]
+
+private theorem scanAllFacesSIMD_cons_eq (fi : Nat) (f : List Nat) (fs : List (List Nat))
+    (seen : Nat) (revVs : List Nat) (baseSum sAll mAllV mTriV mTQV : Nat) (ok : Bool) :
+    scanAllFacesSIMD fi (f :: fs) seen revVs baseSum sAll mAllV mTriV mTQV ok =
+      let rf := scanFaceSIMD f 0 0 0 0 revVs seen ok
+      let bit := Nat.shiftLeft 1 fi
+      let mAllV' := Nat.lor mAllV (Nat.mul rf.2.2.1 bit)
+      if rf.1 = 3 then
+        scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 baseSum
+          (Nat.add sAll (Nat.mul rf.2.1 dS3)) mAllV' (Nat.lor mTriV (Nat.mul rf.2.2.1 bit)) (Nat.lor mTQV (Nat.mul rf.2.2.1 bit)) rf.2.2.2.2.2
+      else if rf.1 = 4 then
+        scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 2058)
+          (Nat.add sAll (Nat.mul rf.2.1 dS4)) mAllV' mTriV (Nat.lor mTQV (Nat.mul rf.2.2.1 bit)) rf.2.2.2.2.2
+      else if rf.1 = 5 then
+        scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 4819)
+          (Nat.add sAll (Nat.mul rf.2.1 dS5)) mAllV' mTriV mTQV rf.2.2.2.2.2
+      else if rf.1 = 6 then
+        scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 7120)
+          (Nat.add sAll (Nat.mul rf.2.1 dS6)) mAllV' mTriV mTQV rf.2.2.2.2.2
+      else
+        scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 15410)
+          (Nat.add sAll (Nat.mul rf.2.1 dSOther)) mAllV' mTriV mTQV rf.2.2.2.2.2 := by
+  rw [scanAllFacesSIMD]
+  simp only [Bool_casesOn_eq_ite, Nat.beq_eq]
+
+private theorem scanAllFacesSIMD_one_step
+    (f : List Nat) (fs : List (List Nat)) (fi : Nat) (revVs : List Nat)
+    (baseSum baseSum' sAll' mAllV' mTriV' mTQV' : Nat) (seen' : Nat) (revVs' : List Nat) (ok' : Bool)
+    (t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0 : Nat → Nat)
+    (t1 q1 r51 r61 mAll1 mTri1 mTQ1 bsAll1 bsTQ1 : Nat → Nat)
+    (hrev : revVs' = fgraphVertsRevC f revVs)
+    (hbs : baseSum' + baseSquanderSumC fs = baseSum + baseSquanderSumC (f :: fs))
+    (hres : let r := scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' baseSum' sAll' mAllV' mTriV' mTQV' ok'
+      r.1 = true →
+      r.2.1 = baseSum' + baseSquanderSumC fs ∧
+      r.2.2.1 = fgraphVertsAuxC fs.flatten revVs' ∧
+      (∀ w, let sv := scanVertS7C w (fi + 1) fs (t1 w) (q1 w) (r51 w) (r61 w) (mAll1 w) (mTri1 w) (mTQ1 w) (bsAll1 w) (bsTQ1 w)
+        sv.1 < 64 ∧ sv.2.1 < 64 ∧ sv.2.2.1 < 64 ∧ sv.2.2.2.1 < 64 ∧
+        sv.2.2.2.2.2.2.2.1 < 2 ^ 20 ∧ sv.2.2.2.2.2.2.2.2 < 2 ^ 20 ∧
+        (r.2.2.2.1 >>> (64 * w)) &&& mask64 =
+          pack6 sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 sv.2.2.2.2.2.2.2.1 sv.2.2.2.2.2.2.2.2 ∧
+        (r.2.2.2.2.1 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.1 ∧
+        (r.2.2.2.2.2.1 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.1 ∧
+        (r.2.2.2.2.2.2 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.2.1))
+    (hsv : ∀ w, scanVertS7C w fi (f :: fs) (t0 w) (q0 w) (r50 w) (r60 w) (mAll0 w) (mTri0 w) (mTQ0 w) (bsAll0 w) (bsTQ0 w) =
+      scanVertS7C w (fi + 1) fs (t1 w) (q1 w) (r51 w) (r61 w) (mAll1 w) (mTri1 w) (mTQ1 w) (bsAll1 w) (bsTQ1 w))
+    (hok : (scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' baseSum' sAll' mAllV' mTriV' mTQV' ok').1 = true) :
+    let r := scanAllFacesSIMD (Nat.add fi 1) fs seen' revVs' baseSum' sAll' mAllV' mTriV' mTQV' ok'
+    r.2.1 = baseSum + baseSquanderSumC (f :: fs) ∧
+    r.2.2.1 = fgraphVertsAuxC (f :: fs).flatten revVs ∧
+    (∀ w, let sv := scanVertS7C w fi (f :: fs) (t0 w) (q0 w) (r50 w) (r60 w) (mAll0 w) (mTri0 w) (mTQ0 w) (bsAll0 w) (bsTQ0 w)
+      sv.1 < 64 ∧ sv.2.1 < 64 ∧ sv.2.2.1 < 64 ∧ sv.2.2.2.1 < 64 ∧
+      sv.2.2.2.2.2.2.2.1 < 2 ^ 20 ∧ sv.2.2.2.2.2.2.2.2 < 2 ^ 20 ∧
+      (r.2.2.2.1 >>> (64 * w)) &&& mask64 =
+        pack6 sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 sv.2.2.2.2.2.2.2.1 sv.2.2.2.2.2.2.2.2 ∧
+      (r.2.2.2.2.1 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.1 ∧
+      (r.2.2.2.2.2.1 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.1 ∧
+      (r.2.2.2.2.2.2 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.2.1) := by
+  have h := hres hok
+  refine ⟨?_, ?_, ?_⟩
+  · rw [h.1, hbs]
+  · rw [h.2.1, List.flatten_cons, fgraphVertsAuxC_eq_rev, fgraphVertsAuxC_eq_rev, hrev, fgraphVertsRevC_append]
+  · intro w
+    have hw := h.2.2 w
+    dsimp only at hw ⊢
+    rw [hsv w]
+    exact hw
+
+private theorem scanAllFacesSIMD_sound_spec :
+    ∀ (fs : List (List Nat)) (fi seen : Nat) (revVs : List Nat)
+      (baseSum sAll mAllV mTriV mTQV : Nat) (ok : Bool)
+      (t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0 : Nat → Nat),
+      fi + fs.length ≤ 31 →
+      (∀ w, seen.testBit w = true ↔ w ∈ revVs) →
+      (∀ w, t0 w ≤ fi ∧ q0 w ≤ fi ∧ r50 w ≤ fi ∧ r60 w ≤ fi ∧
+        bsAll0 w ≤ fi * 15410 ∧ bsTQ0 w ≤ fi * 2058) →
+      (∀ w, (sAll / (2 ^ 64) ^ w) % 2 ^ 64 =
+        pack6 (t0 w) (q0 w) (r50 w) (r60 w) (bsAll0 w) (bsTQ0 w)) →
+      (∀ w, (mAllV >>> (32 * w)) &&& mask32 = mAll0 w) →
+      (∀ w, (mTriV >>> (32 * w)) &&& mask32 = mTri0 w) →
+      (∀ w, (mTQV >>> (32 * w)) &&& mask32 = mTQ0 w) →
+      let r := scanAllFacesSIMD fi fs seen revVs baseSum sAll mAllV mTriV mTQV ok
+      r.1 = true →
+      r.2.1 = baseSum + baseSquanderSumC fs ∧
+      r.2.2.1 = fgraphVertsAuxC fs.flatten revVs ∧
+      (∀ w, let sv := scanVertS7C w fi fs (t0 w) (q0 w) (r50 w) (r60 w) (mAll0 w) (mTri0 w) (mTQ0 w) (bsAll0 w) (bsTQ0 w)
+        sv.1 < 64 ∧ sv.2.1 < 64 ∧ sv.2.2.1 < 64 ∧ sv.2.2.2.1 < 64 ∧
+        sv.2.2.2.2.2.2.2.1 < 2 ^ 20 ∧ sv.2.2.2.2.2.2.2.2 < 2 ^ 20 ∧
+        (r.2.2.2.1 >>> (64 * w)) &&& mask64 =
+          pack6 sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 sv.2.2.2.2.2.2.2.1 sv.2.2.2.2.2.2.2.2 ∧
+        (r.2.2.2.2.1 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.1 ∧
+        (r.2.2.2.2.2.1 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.1 ∧
+        (r.2.2.2.2.2.2 >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.2.1) := by
+  intro fs
+  induction fs with
+  | nil =>
+    intro fi seen revVs baseSum sAll mAllV mTriV mTQV ok t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+      hfi hseen hbdd hsall hmA hmT hmTQ r _
+    dsimp only [r]
+    unfold scanAllFacesSIMD
+    refine ⟨rfl, (fgraphVertsAuxC_eq_rev [] revVs).symm, ?_⟩
+    intro w
+    have hb := hbdd w
+    have hs := hsall w
+    have h64 : mask64 = 2 ^ 64 - 1 := rfl
+    rw [h64, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.pow_mul]
+    have ht : t0 w < 64 := by omega
+    have hq : q0 w < 64 := by omega
+    have hr5 : r50 w < 64 := by omega
+    have hr6 : r60 w < 64 := by omega
+    have hba : bsAll0 w < 2 ^ 20 := by
+      have : fi * 15410 ≤ 31 * 15410 := Nat.mul_le_mul_right 15410 hfi
+      omega
+    have hbt : bsTQ0 w < 2 ^ 20 := by
+      have : fi * 2058 ≤ 31 * 2058 := Nat.mul_le_mul_right 2058 hfi
+      omega
+    exact ⟨ht, hq, hr5, hr6, hba, hbt, hs, hmA w, hmT w, hmTQ w⟩
+  | cons f fs ih =>
+    intro fi seen revVs baseSum sAll mAllV mTriV mTQV ok t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+      hfi hseen hbdd hsall hmA hmT hmTQ r hok
+    have hfi32 : fi < 32 := by simp at hfi; omega
+    have hfi1' : fi + 1 ≤ 31 := by simp at hfi; omega
+    have hfi1 : fi + 1 + fs.length ≤ 31 := by simp at hfi; omega
+    have hsf := scanFaceSIMD_spec f 0 0 0 0 revVs seen ok hseen
+      (fun w h => by simp at h)
+      (fun _ _ _ _ => by simp)
+      (fun _ _ _ h => by simp at h)
+      (fun _ _ _ _ => by simp)
+      (fun _ _ _ h => by simp at h)
+      (fun _ _ _ _ => by simp)
+    dsimp only at hsf
+    let rf := scanFaceSIMD f 0 0 0 0 revVs seen ok
+    have hfl : rf.1 = f.length := by rw [hsf.1, Nat.zero_add]
+    have hrev : rf.2.2.2.2.1 = fgraphVertsRevC f revVs := hsf.2.1
+    have hseen' : ∀ w, rf.2.2.2.1.testBit w = true ↔ w ∈ rf.2.2.2.2.1 := hsf.2.2.1
+    have h64f : ∀ d < 2 ^ 64, ∀ w, ((rf.2.1 * d) / (2 ^ 64) ^ w) % 2 ^ 64 = if w ∈ f then d else 0 := by
+      intro d hd w; rw [hsf.2.2.2.2.1 d hd w]; simp
+    have h32f : ∀ d < 2 ^ 32, ∀ w, ((rf.2.2.1 * d) / (2 ^ 32) ^ w) % 2 ^ 32 = if w ∈ f then d else 0 := by
+      intro d hd w; rw [hsf.2.2.2.2.2 d hd w]; simp
+    let bit := Nat.shiftLeft 1 fi
+    have hbit_eq : bit = 2 ^ fi := shiftLeft_one_eq fi
+    have h1l_eq : (1 <<< fi : Nat) = bit := rfl
+    have hmA' := hlor32_step f fi rf.2.2.1 bit mAllV mAll0 hfi32 hbit_eq h32f hmA
+    have hmT' := hlor32_step f fi rf.2.2.1 bit mTriV mTri0 hfi32 hbit_eq h32f hmT
+    have hmTQ' := hlor32_step f fi rf.2.2.1 bit mTQV mTQ0 hfi32 hbit_eq h32f hmTQ
+    have h64step := hadd64_step f fi rf.2.1 sAll t0 q0 r50 r60 bsAll0 bsTQ0 hfi1' hbdd hsall h64f
+    have hbss : baseSquanderSumC (f :: fs) = squanderFaceC f.length + baseSquanderSumC fs := by
+      unfold baseSquanderSumC; simp [List.map_cons, List.sum_cons]
+    by_cases h3 : rf.1 = 3
+    · have hf3 : f.length = 3 := hfl ▸ h3
+      have hr_eq : r = scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 baseSum
+          (Nat.add sAll (Nat.mul rf.2.1 dS3)) (Nat.lor mAllV (Nat.mul rf.2.2.1 bit))
+          (Nat.lor mTriV (Nat.mul rf.2.2.1 bit)) (Nat.lor mTQV (Nat.mul rf.2.2.1 bit)) rf.2.2.2.2.2 := by
+        dsimp only [r]; rw [scanAllFacesSIMD_cons_eq]; dsimp only
+        rw [if_pos (by exact h3)]
+      rw [hr_eq] at hok ⊢
+      refine scanAllFacesSIMD_one_step f fs fi revVs baseSum baseSum _ _ _ _ rf.2.2.2.1 rf.2.2.2.2.1 rf.2.2.2.2.2
+        t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+        (fun w => if f.contains w then t0 w + 1 else t0 w) q0 r50 r60
+        (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w)
+        (fun w => if f.contains w then mTri0 w ||| bit else mTri0 w)
+        (fun w => if f.contains w then mTQ0 w ||| bit else mTQ0 w)
+        bsAll0 bsTQ0 hrev (by rw [hbss, hf3]; simp [squanderFaceC]) ?_ ?_ hok
+      · exact ih (Nat.add fi 1) rf.2.2.2.1 rf.2.2.2.2.1 baseSum
+          (Nat.add sAll (Nat.mul rf.2.1 dS3))
+          (Nat.lor mAllV (Nat.mul rf.2.2.1 bit))
+          (Nat.lor mTriV (Nat.mul rf.2.2.1 bit))
+          (Nat.lor mTQV (Nat.mul rf.2.2.1 bit))
+          rf.2.2.2.2.2
+          (fun w => if f.contains w then t0 w + 1 else t0 w) q0 r50 r60
+          (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w)
+          (fun w => if f.contains w then mTri0 w ||| bit else mTri0 w)
+          (fun w => if f.contains w then mTQ0 w ||| bit else mTQ0 w)
+          bsAll0 bsTQ0
+          (by simp [Nat.add_eq]; exact hfi1) hseen'
+          (fun w => by have hb := hbdd w; simp only [Nat.add_eq]; split <;> exact ⟨by omega, by omega, by omega, by omega,
+            by rw [Nat.add_mul, Nat.one_mul]; omega, by rw [Nat.add_mul, Nat.one_mul]; omega⟩)
+          (fun w => by have hs := h64step 1 0 0 0 0 0 dS3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) dS_eq.1 w
+                       simp only [Nat.add_zero, ite_self] at hs; exact hs)
+          hmA' hmT' hmTQ'
+      · intro w; rw [scanVertS7C, hf3, h1l_eq]
+        by_cases hmw : w ∈ f <;> simp [hmw, squanderFaceC]
+    · by_cases h4 : rf.1 = 4
+      · have hf4 : f.length = 4 := hfl ▸ h4
+        have hr_eq : r = scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 2058)
+            (Nat.add sAll (Nat.mul rf.2.1 dS4)) (Nat.lor mAllV (Nat.mul rf.2.2.1 bit))
+            mTriV (Nat.lor mTQV (Nat.mul rf.2.2.1 bit)) rf.2.2.2.2.2 := by
+          dsimp only [r]; rw [scanAllFacesSIMD_cons_eq]; dsimp only
+          rw [if_neg (by exact h3), if_pos (by exact h4)]
+        rw [hr_eq] at hok ⊢
+        refine scanAllFacesSIMD_one_step f fs fi revVs baseSum (Nat.add baseSum 2058) _ _ _ _ rf.2.2.2.1 rf.2.2.2.2.1 rf.2.2.2.2.2
+          t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+          t0 (fun w => if f.contains w then q0 w + 1 else q0 w) r50 r60
+          (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0
+          (fun w => if f.contains w then mTQ0 w ||| bit else mTQ0 w)
+          (fun w => if f.contains w then bsAll0 w + 2058 else bsAll0 w)
+          (fun w => if f.contains w then bsTQ0 w + 2058 else bsTQ0 w)
+          hrev (by rw [hbss, hf4]; simp [squanderFaceC, Nat.add_eq]; omega) ?_ ?_ hok
+        · exact ih (Nat.add fi 1) rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 2058)
+            (Nat.add sAll (Nat.mul rf.2.1 dS4))
+            (Nat.lor mAllV (Nat.mul rf.2.2.1 bit)) mTriV
+            (Nat.lor mTQV (Nat.mul rf.2.2.1 bit))
+            rf.2.2.2.2.2
+            t0 (fun w => if f.contains w then q0 w + 1 else q0 w) r50 r60
+            (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0
+            (fun w => if f.contains w then mTQ0 w ||| bit else mTQ0 w)
+            (fun w => if f.contains w then bsAll0 w + 2058 else bsAll0 w)
+            (fun w => if f.contains w then bsTQ0 w + 2058 else bsTQ0 w)
+            (by simp [Nat.add_eq]; exact hfi1) hseen'
+            (fun w => by have hb := hbdd w; simp only [Nat.add_eq]; split <;> exact ⟨by omega, by omega, by omega, by omega,
+              by rw [Nat.add_mul, Nat.one_mul]; omega, by rw [Nat.add_mul, Nat.one_mul]; omega⟩)
+            (fun w => by have hs := h64step 0 1 0 0 2058 2058 dS4 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) dS_eq.2.1 w
+                         simp only [Nat.add_zero, ite_self] at hs; exact hs)
+            hmA' hmT hmTQ'
+        · intro w; rw [scanVertS7C, hf4, h1l_eq]
+          by_cases hmw : w ∈ f <;> simp [hmw, squanderFaceC]
+      · by_cases h5 : rf.1 = 5
+        · have hf5 : f.length = 5 := hfl ▸ h5
+          have hr_eq : r = scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 4819)
+              (Nat.add sAll (Nat.mul rf.2.1 dS5)) (Nat.lor mAllV (Nat.mul rf.2.2.1 bit))
+              mTriV mTQV rf.2.2.2.2.2 := by
+            dsimp only [r]; rw [scanAllFacesSIMD_cons_eq]; dsimp only
+            rw [if_neg (by exact h3), if_neg (by exact h4), if_pos (by exact h5)]
+          rw [hr_eq] at hok ⊢
+          refine scanAllFacesSIMD_one_step f fs fi revVs baseSum (Nat.add baseSum 4819) _ _ _ _ rf.2.2.2.1 rf.2.2.2.2.1 rf.2.2.2.2.2
+            t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+            t0 q0 (fun w => if f.contains w then r50 w + 1 else r50 w) r60
+            (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0 mTQ0
+            (fun w => if f.contains w then bsAll0 w + 4819 else bsAll0 w) bsTQ0
+            hrev (by rw [hbss, hf5]; simp [squanderFaceC, Nat.add_eq]; omega) ?_ ?_ hok
+          · exact ih (Nat.add fi 1) rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 4819)
+              (Nat.add sAll (Nat.mul rf.2.1 dS5))
+              (Nat.lor mAllV (Nat.mul rf.2.2.1 bit)) mTriV mTQV
+              rf.2.2.2.2.2
+              t0 q0 (fun w => if f.contains w then r50 w + 1 else r50 w) r60
+              (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0 mTQ0
+              (fun w => if f.contains w then bsAll0 w + 4819 else bsAll0 w) bsTQ0
+              (by simp [Nat.add_eq]; exact hfi1) hseen'
+              (fun w => by have hb := hbdd w; simp only [Nat.add_eq]; split <;> exact ⟨by omega, by omega, by omega, by omega,
+                by rw [Nat.add_mul, Nat.one_mul]; omega, by rw [Nat.add_mul, Nat.one_mul]; omega⟩)
+              (fun w => by have hs := h64step 0 0 1 0 4819 0 dS5 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) dS_eq.2.2.1 w
+                           simp only [Nat.add_zero, ite_self] at hs; exact hs)
+              hmA' hmT hmTQ
+          · intro w; rw [scanVertS7C, hf5, h1l_eq]
+            by_cases hmw : w ∈ f <;> simp [hmw, squanderFaceC]
+        · by_cases h6 : rf.1 = 6
+          · have hf6 : f.length = 6 := hfl ▸ h6
+            have hr_eq : r = scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 7120)
+                (Nat.add sAll (Nat.mul rf.2.1 dS6)) (Nat.lor mAllV (Nat.mul rf.2.2.1 bit))
+                mTriV mTQV rf.2.2.2.2.2 := by
+              dsimp only [r]; rw [scanAllFacesSIMD_cons_eq]; dsimp only
+              rw [if_neg (by exact h3), if_neg (by exact h4), if_neg (by exact h5), if_pos (by exact h6)]
+            rw [hr_eq] at hok ⊢
+            refine scanAllFacesSIMD_one_step f fs fi revVs baseSum (Nat.add baseSum 7120) _ _ _ _ rf.2.2.2.1 rf.2.2.2.2.1 rf.2.2.2.2.2
+              t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+              t0 q0 r50 (fun w => if f.contains w then r60 w + 1 else r60 w)
+              (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0 mTQ0
+              (fun w => if f.contains w then bsAll0 w + 7120 else bsAll0 w) bsTQ0
+              hrev (by rw [hbss, hf6]; simp [squanderFaceC, Nat.add_eq]; omega) ?_ ?_ hok
+            · exact ih (Nat.add fi 1) rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 7120)
+                (Nat.add sAll (Nat.mul rf.2.1 dS6))
+                (Nat.lor mAllV (Nat.mul rf.2.2.1 bit)) mTriV mTQV
+                rf.2.2.2.2.2
+                t0 q0 r50 (fun w => if f.contains w then r60 w + 1 else r60 w)
+                (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0 mTQ0
+                (fun w => if f.contains w then bsAll0 w + 7120 else bsAll0 w) bsTQ0
+                (by simp [Nat.add_eq]; exact hfi1) hseen'
+                (fun w => by have hb := hbdd w; simp only [Nat.add_eq]; split <;> exact ⟨by omega, by omega, by omega, by omega,
+                  by rw [Nat.add_mul, Nat.one_mul]; omega, by rw [Nat.add_mul, Nat.one_mul]; omega⟩)
+                (fun w => by have hs := h64step 0 0 0 1 7120 0 dS6 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) dS_eq.2.2.2.1 w
+                             simp only [Nat.add_zero, ite_self] at hs; exact hs)
+                hmA' hmT hmTQ
+            · intro w; rw [scanVertS7C, hf6, h1l_eq]
+              by_cases hmw : w ∈ f <;> simp [hmw, squanderFaceC]
+          · have hfne3 : f.length ≠ 3 := hfl ▸ h3
+            have hfne4 : f.length ≠ 4 := hfl ▸ h4
+            have hfne5 : f.length ≠ 5 := hfl ▸ h5
+            have hfne6 : f.length ≠ 6 := hfl ▸ h6
+            have hr_eq : r = scanAllFacesSIMD (Nat.add fi 1) fs rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 15410)
+                (Nat.add sAll (Nat.mul rf.2.1 dSOther)) (Nat.lor mAllV (Nat.mul rf.2.2.1 bit))
+                mTriV mTQV rf.2.2.2.2.2 := by
+              dsimp only [r]; rw [scanAllFacesSIMD_cons_eq]; dsimp only
+              rw [if_neg (by exact h3), if_neg (by exact h4), if_neg (by exact h5), if_neg (by exact h6)]
+            rw [hr_eq] at hok ⊢
+            refine scanAllFacesSIMD_one_step f fs fi revVs baseSum (Nat.add baseSum 15410) _ _ _ _ rf.2.2.2.1 rf.2.2.2.2.1 rf.2.2.2.2.2
+              t0 q0 r50 r60 mAll0 mTri0 mTQ0 bsAll0 bsTQ0
+              t0 q0 r50 r60
+              (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0 mTQ0
+              (fun w => if f.contains w then bsAll0 w + 15410 else bsAll0 w) bsTQ0
+              hrev (by rw [hbss]; simp [squanderFaceC, squanderTargetC, hfne3, hfne4, hfne5, hfne6, Nat.add_eq]; omega) ?_ ?_ hok
+            · exact ih (Nat.add fi 1) rf.2.2.2.1 rf.2.2.2.2.1 (Nat.add baseSum 15410)
+                (Nat.add sAll (Nat.mul rf.2.1 dSOther))
+                (Nat.lor mAllV (Nat.mul rf.2.2.1 bit)) mTriV mTQV
+                rf.2.2.2.2.2
+                t0 q0 r50 r60
+                (fun w => if f.contains w then mAll0 w ||| bit else mAll0 w) mTri0 mTQ0
+                (fun w => if f.contains w then bsAll0 w + 15410 else bsAll0 w) bsTQ0
+                (by simp [Nat.add_eq]; exact hfi1) hseen'
+                (fun w => by have hb := hbdd w; simp only [Nat.add_eq]; split <;> exact ⟨by omega, by omega, by omega, by omega,
+                  by rw [Nat.add_mul, Nat.one_mul]; omega, by rw [Nat.add_mul, Nat.one_mul]; omega⟩)
+                (fun w => by have hs := h64step 0 0 0 0 15410 0 dSOther (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) dS_eq.2.2.2.2 w
+                             simp only [Nat.add_zero, ite_self] at hs; exact hs)
+                hmA' hmT hmTQ
+            · intro w; rw [scanVertS7C, h1l_eq]
+              by_cases hmw : w ∈ f <;> simp [hmw, squanderFaceC, squanderTargetC, hfne3, hfne4, hfne5, hfne6]
+
+private theorem insertDescK_eq (m e : Nat) (l : List (Nat × Nat)) :
+    insertDescK m e l = insertDescC (m, e) l := by
+  induction l with
+  | nil => rfl
+  | cons y ys ih =>
+    unfold insertDescK insertDescC
+    simp only [Bool_casesOn_eq_ite, Nat.ble_eq]
+    rw [ih]
+
+private theorem greedy1CoverK_eq (l : List (Nat × Nat)) (u s : Nat) :
+    greedy1CoverK l u s = greedy1CoverC l u s := by
+  induction l generalizing u s with
+  | nil => rfl
+  | cons x xs ih =>
+    unfold greedy1CoverK greedy1CoverC
+    simp only [Bool_casesOn_eq_ite, Nat.beq_eq, Nat.land_eq, Nat.lor_eq, Nat.add_eq]
+    cases hb : (u &&& x.1 == 0)
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      have hne : u &&& x.1 ≠ 0 := fun h => by simp [h] at hb
+      rw [if_neg hne, ih]
+    · simp only [↓reduceIte]
+      have heq : u &&& x.1 = 0 := beq_iff_eq.mp hb
+      rw [if_pos heq, ih]
+
+private theorem anySeed1CoverExceedsK_eq (bs : Nat) (all : List (Nat × Nat)) (k : Nat) (l : List (Nat × Nat)) :
+    anySeed1CoverExceedsK bs all k l = anySeed1CoverExceedsC bs all k l := by
+  induction k generalizing l with
+  | zero => rfl
+  | succ k ih =>
+    cases l with
+    | nil => rfl
+    | cons x xs =>
+      unfold anySeed1CoverExceedsK anySeed1CoverExceedsC squanderTargetK squanderTargetC
+      simp only [Bool_casesOn_eq_ite, Nat.ble_eq, Nat.add_eq, greedy1CoverK_eq]
+      rw [ih xs]
+
+private theorem greedy2CoverK_eq (l : List (Nat × Nat)) (c1 c2 s : Nat) :
+    greedy2CoverK l c1 c2 s = greedy2CoverC l c1 c2 s := by
+  induction l generalizing c1 c2 s with
+  | nil => rfl
+  | cons x xs ih =>
+    unfold greedy2CoverK greedy2CoverC
+    simp only [Bool_casesOn_eq_ite, Nat.beq_eq, Nat.land_eq, Nat.lor_eq, Nat.add_eq]
+    cases hb : (x.1 &&& c2 == 0)
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      have hne : x.1 &&& c2 ≠ 0 := fun h => by simp [h] at hb
+      rw [if_neg hne, ih]
+    · simp only [↓reduceIte]
+      have heq : x.1 &&& c2 = 0 := beq_iff_eq.mp hb
+      rw [if_pos heq, ih]
+
+private theorem sortReqsDescC_cons (x : Nat × Nat) (xs : List (Nat × Nat)) :
+    sortReqsDescC (x :: xs) = insertDescC x (sortReqsDescC xs) := rfl
+
+private theorem sortReqsDescC_append_cons (x : Nat × Nat) (xs rest : List (Nat × Nat)) :
+    sortReqsDescC ((x :: xs) ++ rest) = insertDescC x (sortReqsDescC (xs ++ rest)) := rfl
+
+private theorem r1_collect_eq (t q r mTri : Nat) (r0K r0C xs : List (Nat × Nat))
+    (h0 : r0K = sortReqsDescC (r0C ++ xs)) :
+    (if q = 0 then
+      (if r = 1 then
+        (if t = 5 then insertDescC (mTri, excessTCountC) r0K
+        else if t = 2 then insertDescC (mTri, 1734) r0K
+        else if t = 4 then insertDescC (mTri, 535) r0K
+        else r0K)
+      else r0K)
+    else r0K) =
+    sortReqsDescC ((if t == 5 && q == 0 && r == 1 then (mTri, excessTCountC) :: r0C
+      else if t == 2 && q == 0 && r == 1 then (mTri, 1734) :: r0C
+      else if t == 4 && q == 0 && r == 1 then (mTri, 535) :: r0C
+      else r0C) ++ xs) := by
+  by_cases hq : q = 0
+  · by_cases hr : r = 1
+    · by_cases ht5 : t = 5
+      · simp [hq, hr, ht5, h0, sortReqsDescC]
+      · by_cases ht2 : t = 2
+        · simp [hq, hr, ht5, ht2, h0, sortReqsDescC]
+        · by_cases ht4 : t = 4 <;> simp [hq, hr, ht5, ht2, ht4, h0, sortReqsDescC]
+    · simp [hq, hr, h0]
+  · simp [hq, h0]
+
+private theorem r2_collect_eq (t q r mTQ bsTQ : Nat) (r1K r1C xs : List (Nat × Nat))
+    (h1 : r1K = sortReqsDescC (r1C ++ xs)) :
+    (if r = 1 then
+      (if t = 3 then
+        (if q = 1 then (if bsTQ < 3164 then insertDescC (mTQ, 3164 - bsTQ) r1K else r1K) else r1K)
+      else if t = 2 then
+        (if q = 2 then (if bsTQ < 7667 then insertDescC (mTQ, 7667 - bsTQ) r1K else r1K) else r1K)
+      else r1K)
+    else if r = 2 then
+      (if t = 2 then
+        (if q = 1 then (if bsTQ < 2664 then insertDescC (mTQ, 2664 - bsTQ) r1K else r1K) else r1K)
+      else r1K)
+    else r1K) =
+    sortReqsDescC ((if t == 3 && q == 1 && r == 1 && bsTQ < 3164 then (mTQ, 3164 - bsTQ) :: r1C
+      else if t == 2 && q == 2 && r == 1 && bsTQ < 7667 then (mTQ, 7667 - bsTQ) :: r1C
+      else if t == 2 && q == 1 && r == 2 && bsTQ < 2664 then (mTQ, 2664 - bsTQ) :: r1C
+      else r1C) ++ xs) := by
+  by_cases hr1 : r = 1
+  · by_cases ht3 : t = 3
+    · by_cases hq1 : q = 1
+      · by_cases hbs : bsTQ < 3164 <;> simp [hr1, ht3, hq1, hbs, h1, sortReqsDescC]
+      · simp [hr1, ht3, hq1, h1]
+    · by_cases ht2 : t = 2
+      · by_cases hq2 : q = 2
+        · by_cases hbs : bsTQ < 7667 <;> simp [hr1, ht3, ht2, hq2, hbs, h1, sortReqsDescC]
+        · simp [hr1, ht3, ht2, hq2, h1]
+      · simp [hr1, ht3, ht2, h1]
+  · by_cases hr2 : r = 2
+    · by_cases ht2 : t = 2
+      · by_cases hq1 : q = 1
+        · by_cases hbs : bsTQ < 2664 <;> simp [hr1, hr2, ht2, hq1, hbs, h1, sortReqsDescC]
+        · simp [hr1, hr2, ht2, hq1, h1]
+      · simp [hr1, hr2, ht2, h1]
+    · simp [hr1, hr2, h1]
+
+private theorem collectReqsSIMD_eq (y : List (List Nat)) (sAll mAllV mTriV mTQV : Nat)
+    (hspec : ∀ w, let sv := scanVertS7C w 0 y 0 0 0 0 0 0 0 0 0
+        sv.1 < 64 ∧ sv.2.1 < 64 ∧ sv.2.2.1 < 64 ∧ sv.2.2.2.1 < 64 ∧
+        sv.2.2.2.2.2.2.2.1 < 2 ^ 20 ∧ sv.2.2.2.2.2.2.2.2 < 2 ^ 20 ∧
+        (sAll >>> (64 * w)) &&& mask64 =
+          pack6 sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 sv.2.2.2.2.2.2.2.1 sv.2.2.2.2.2.2.2.2 ∧
+        (mAllV >>> (32 * w)) &&& mask32 = sv.2.2.2.2.1 ∧
+        (mTriV >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.1 ∧
+        (mTQV >>> (32 * w)) &&& mask32 = sv.2.2.2.2.2.2.1) :
+    ∀ vs : List Nat, collectReqsSIMD sAll mAllV mTriV mTQV vs = sortReqsDescC (vs.flatMap (vertReqsS7C y)) := by
+  intro vs
+  induction vs with
+  | nil => rfl
+  | cons v vs ih =>
+    unfold collectReqsSIMD
+    rw [List.flatMap_cons]
+    have hs := hspec v
+    rcases hs with ⟨ht, hq, hr5, hr6, hba, hbt, hsall, hmA, hmT, hmTQ⟩
+    have hu := unpack6_eq _ _ _ _ _ _ ht hq hr5 hr6 hba hbt
+    rw [← hsall] at hu
+    change (sAll >>> (64 * v) &&& mask64) &&& 63 = _ ∧ _ at hu
+    have hsh1 : ∀ a b, Nat.shiftRight a b = a >>> b := fun _ _ => rfl
+    have hla1 : ∀ a b, Nat.land a b = a &&& b := fun _ _ => rfl
+    simp only [Nat.mul_eq, hsh1, hla1] at hu ⊢
+    rw [hu.1, hu.2.1, hu.2.2.1, hu.2.2.2.1, hu.2.2.2.2.1, hu.2.2.2.2.2, hmA, hmT, hmTQ]
+    simp only [Bool_casesOn_eq_ite, squanderVertexS7K_eq, Nat.beq_eq, Nat.ble_eq, Nat.add_eq,
+      Nat.sub_eq, insertDescK_eq, excessTCountK, ih]
+    unfold vertReqsS7C
+    dsimp only
+    let sv := scanVertS7C v 0 y 0 0 0 0 0 0 0 0 0
+    have hlt1 : ∀ a b : Nat, (a + 1 ≤ b) = (a < b) := fun _ _ => propext (by omega)
+    simp only [hlt1]
+    have h0 : (if sv.2.2.2.2.2.2.2.1 < squanderVertexS7C sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 then
+        insertDescC (sv.2.2.2.2.1, squanderVertexS7C sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 - sv.2.2.2.2.2.2.2.1)
+          (sortReqsDescC (vs.flatMap (vertReqsS7C y)))
+        else sortReqsDescC (vs.flatMap (vertReqsS7C y))) =
+        sortReqsDescC ((if sv.2.2.2.2.2.2.2.1 < squanderVertexS7C sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 then
+          [(sv.2.2.2.2.1, squanderVertexS7C sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 - sv.2.2.2.2.2.2.2.1)] else []) ++
+          vs.flatMap (vertReqsS7C y)) := by
+      by_cases hb : sv.2.2.2.2.2.2.2.1 < squanderVertexS7C sv.1 sv.2.1 sv.2.2.1 sv.2.2.2.1 <;>
+        simp [hb, sortReqsDescC]
+    have h1 := r1_collect_eq sv.1 sv.2.1 (sv.2.2.1 + sv.2.2.2.1) sv.2.2.2.2.2.1 _ _ _ h0
+    exact r2_collect_eq sv.1 sv.2.1 (sv.2.2.1 + sv.2.2.2.1) sv.2.2.2.2.2.2.1 sv.2.2.2.2.2.2.2.2 _ _ _ h1
+
+theorem isTameTightS7FgraphK_eq (y : List (List Nat)) :
+    isTameTightS7FgraphK y = isTameTightS7FgraphCore y := by
+  unfold isTameTightS7FgraphK
+  simp only [Bool_casesOn_eq_ite]
+  by_cases hok : (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).1 = true
+  · rw [if_pos hok]
+    have hb := scanAllFacesSIMD_bounds y 0 0 [] 0 0 0 0 0 true hok
+    have hs := scanAllFacesSIMD_sound_spec y 0 0 [] 0 0 0 0 0 true
+      (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0)
+      hb.2 (fun _ => ⟨fun h => by simp at h, fun h => by cases h⟩)
+      (fun _ => ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩)
+      (fun _ => by simp [pack6]) (fun _ => by simp) (fun _ => by simp) (fun _ => by simp) hok
+    rcases hs with ⟨hbase, hvs, hspec⟩
+    have hbase' : (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).2.1 = baseSquanderSumC y := by
+      rw [hbase, Nat.zero_add]
+    have hvs' : (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).2.2.1 = fgraphVertsC y := hvs
+    have hreqs := collectReqsSIMD_eq y
+      (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).2.2.2.1
+      (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).2.2.2.2.1
+      (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).2.2.2.2.2.1
+      (scanAllFacesSIMD 0 y 0 [] 0 0 0 0 0 true).2.2.2.2.2.2
+      (fun w => by
+        have hw := hspec w
+        exact ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1, hw.2.2.2.2.1, hw.2.2.2.2.2.1,
+          hw.2.2.2.2.2.2.1, hw.2.2.2.2.2.2.2.1, hw.2.2.2.2.2.2.2.2.1, hw.2.2.2.2.2.2.2.2.2⟩)
+      (fgraphVertsC y)
+    unfold isTameTightS7FgraphCore
+    simp only [Nat.ble_eq, Nat.mul_eq, Nat.add_eq, squanderTargetK, squanderTargetC]
+    rw [hbase', hvs', hreqs, anySeed1CoverExceedsK_eq, greedy2CoverK_eq]
+    rfl
+  · rw [if_neg hok]
+
+private theorem eqNatListK_eq (a b : List Nat) : eqNatListK a b = (a == b) := by
+  induction a generalizing b with
+  | nil => cases b <;> rfl
+  | cons x xs ih =>
+    cases b with
+    | nil => rfl
+    | cons y ys =>
+      unfold eqNatListK
+      simp only [Bool_casesOn_eq_ite, Nat.beq_eq, BEq.beq, List.beq]
+      rw [ih ys]
+      by_cases hxy : x = y
+      · subst hxy; simp [BEq.beq]
+      · simp [BEq.beq, hxy]
+
+private theorem eqFgraphK_eq (a b : List (List Nat)) : eqFgraphK a b = (a == b) := by
+  induction a generalizing b with
+  | nil => cases b <;> rfl
+  | cons x xs ih =>
+    cases b with
+    | nil => rfl
+    | cons y ys =>
+      unfold eqFgraphK
+      simp only [Bool_casesOn_eq_ite, eqNatListK_eq, BEq.beq, List.beq]
+      rw [ih ys]
+      by_cases hxy : x = y
+      · subst hxy; simp [BEq.beq]
+      · simp [BEq.beq, hxy]
+
+theorem checkS7ChunkK_sound :
+    ∀ (arch m3 m25 mx : List (List (List Nat))),
+      checkS7ChunkK arch m3 m25 mx = true →
+      ∀ L ∈ arch, isTameTightS7FgraphCore L = true → L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx := by
+  intro arch
+  induction arch with
+  | nil => intro _ _ _ _ L hL; cases hL
+  | cons g gs ih =>
+    intro m3 m25 mx hstep L hL hs7
+    unfold checkS7ChunkK at hstep
+    simp only [Bool_casesOn_eq_ite, eqFgraphK_eq, isTameTightS7FgraphK_eq] at hstep
+    cases m3 with
+    | cons a m3' =>
+      dsimp only at hstep
+      by_cases ha : (g == a) = true
+      · rw [if_pos ha] at hstep
+        rcases List.mem_cons.mp hL with rfl | hgs
+        · exact Or.inl (beq_iff_eq.mp ha ▸ List.mem_cons_self ..)
+        · rcases ih m3' m25 mx hstep L hgs hs7 with h1 | h2 | h3
+          · exact Or.inl (List.mem_cons_of_mem _ h1)
+          · exact Or.inr (Or.inl h2)
+          · exact Or.inr (Or.inr h3)
+      · rw [if_neg ha] at hstep
+        cases m25 with
+        | cons b m25' =>
+          dsimp only at hstep
+          by_cases hb : (g == b) = true
+          · rw [if_pos hb] at hstep
+            rcases List.mem_cons.mp hL with rfl | hgs
+            · exact Or.inr (Or.inl (beq_iff_eq.mp hb ▸ List.mem_cons_self ..))
+            · rcases ih (a :: m3') m25' mx hstep L hgs hs7 with h1 | h2 | h3
+              · exact Or.inl h1
+              · exact Or.inr (Or.inl (List.mem_cons_of_mem _ h2))
+              · exact Or.inr (Or.inr h3)
+          · rw [if_neg hb] at hstep
+            cases mx with
+            | cons c mx' =>
+              dsimp only at hstep
+              by_cases hc : (g == c) = true
+              · rw [if_pos hc] at hstep
+                rcases List.mem_cons.mp hL with rfl | hgs
+                · exact Or.inr (Or.inr (beq_iff_eq.mp hc ▸ List.mem_cons_self ..))
+                · rcases ih (a :: m3') (b :: m25') mx' hstep L hgs hs7 with h1 | h2 | h3
+                  · exact Or.inl h1
+                  · exact Or.inr (Or.inl h2)
+                  · exact Or.inr (Or.inr (List.mem_cons_of_mem _ h3))
+              · rw [if_neg hc] at hstep
+                by_cases hg : isTameTightS7FgraphCore g = true
+                · rw [if_pos hg] at hstep; cases hstep
+                · rw [if_neg hg] at hstep
+                  rcases List.mem_cons.mp hL with rfl | hgs
+                  · exact absurd hs7 hg
+                  · exact ih (a :: m3') (b :: m25') (c :: mx') hstep L hgs hs7
+            | nil =>
+              dsimp only at hstep
+              by_cases hg : isTameTightS7FgraphCore g = true
+              · rw [if_pos hg] at hstep; cases hstep
+              · rw [if_neg hg] at hstep
+                rcases List.mem_cons.mp hL with rfl | hgs
+                · exact absurd hs7 hg
+                · exact ih (a :: m3') (b :: m25') [] hstep L hgs hs7
+        | nil =>
+          dsimp only at hstep
+          cases mx with
+          | cons c mx' =>
+            dsimp only at hstep
+            by_cases hc : (g == c) = true
+            · rw [if_pos hc] at hstep
+              rcases List.mem_cons.mp hL with rfl | hgs
+              · exact Or.inr (Or.inr (beq_iff_eq.mp hc ▸ List.mem_cons_self ..))
+              · rcases ih (a :: m3') [] mx' hstep L hgs hs7 with h1 | h2 | h3
+                · exact Or.inl h1
+                · exact Or.inr (Or.inl h2)
+                · exact Or.inr (Or.inr (List.mem_cons_of_mem _ h3))
+            · rw [if_neg hc] at hstep
+              by_cases hg : isTameTightS7FgraphCore g = true
+              · rw [if_pos hg] at hstep; cases hstep
+              · rw [if_neg hg] at hstep
+                rcases List.mem_cons.mp hL with rfl | hgs
+                · exact absurd hs7 hg
+                · exact ih (a :: m3') [] (c :: mx') hstep L hgs hs7
+          | nil =>
+            dsimp only at hstep
+            by_cases hg : isTameTightS7FgraphCore g = true
+            · rw [if_pos hg] at hstep; cases hstep
+            · rw [if_neg hg] at hstep
+              rcases List.mem_cons.mp hL with rfl | hgs
+              · exact absurd hs7 hg
+              · exact ih (a :: m3') [] [] hstep L hgs hs7
+    | nil =>
+      dsimp only at hstep
+      cases m25 with
+      | cons b m25' =>
+        dsimp only at hstep
+        by_cases hb : (g == b) = true
+        · rw [if_pos hb] at hstep
+          rcases List.mem_cons.mp hL with rfl | hgs
+          · exact Or.inr (Or.inl (beq_iff_eq.mp hb ▸ List.mem_cons_self ..))
+          · rcases ih [] m25' mx hstep L hgs hs7 with h1 | h2 | h3
+            · exact Or.inl h1
+            · exact Or.inr (Or.inl (List.mem_cons_of_mem _ h2))
+            · exact Or.inr (Or.inr h3)
+        · rw [if_neg hb] at hstep
+          cases mx with
+          | cons c mx' =>
+            dsimp only at hstep
+            by_cases hc : (g == c) = true
+            · rw [if_pos hc] at hstep
+              rcases List.mem_cons.mp hL with rfl | hgs
+              · exact Or.inr (Or.inr (beq_iff_eq.mp hc ▸ List.mem_cons_self ..))
+              · rcases ih [] (b :: m25') mx' hstep L hgs hs7 with h1 | h2 | h3
+                · exact Or.inl h1
+                · exact Or.inr (Or.inl h2)
+                · exact Or.inr (Or.inr (List.mem_cons_of_mem _ h3))
+            · rw [if_neg hc] at hstep
+              by_cases hg : isTameTightS7FgraphCore g = true
+              · rw [if_pos hg] at hstep; cases hstep
+              · rw [if_neg hg] at hstep
+                rcases List.mem_cons.mp hL with rfl | hgs
+                · exact absurd hs7 hg
+                · exact ih [] (b :: m25') (c :: mx') hstep L hgs hs7
+          | nil =>
+            dsimp only at hstep
+            by_cases hg : isTameTightS7FgraphCore g = true
+            · rw [if_pos hg] at hstep; cases hstep
+            · rw [if_neg hg] at hstep
+              rcases List.mem_cons.mp hL with rfl | hgs
+              · exact absurd hs7 hg
+              · exact ih [] (b :: m25') [] hstep L hgs hs7
+      | nil =>
+        dsimp only at hstep
+        cases mx with
+        | cons c mx' =>
+          dsimp only at hstep
+          by_cases hc : (g == c) = true
+          · rw [if_pos hc] at hstep
+            rcases List.mem_cons.mp hL with rfl | hgs
+            · exact Or.inr (Or.inr (beq_iff_eq.mp hc ▸ List.mem_cons_self ..))
+            · rcases ih [] [] mx' hstep L hgs hs7 with h1 | h2 | h3
+              · exact Or.inl h1
+              · exact Or.inr (Or.inl h2)
+              · exact Or.inr (Or.inr (List.mem_cons_of_mem _ h3))
+          · rw [if_neg hc] at hstep
+            by_cases hg : isTameTightS7FgraphCore g = true
+            · rw [if_pos hg] at hstep; cases hstep
+            · rw [if_neg hg] at hstep
+              rcases List.mem_cons.mp hL with rfl | hgs
+              · exact absurd hs7 hg
+              · exact ih [] [] (c :: mx') hstep L hgs hs7
+        | nil =>
+          dsimp only at hstep
+          by_cases hg : isTameTightS7FgraphCore g = true
+          · rw [if_pos hg] at hstep; cases hstep
+          · rw [if_neg hg] at hstep
+            rcases List.mem_cons.mp hL with rfl | hgs
+            · exact absurd hs7 hg
+            · exact ih [] [] [] hstep L hgs hs7
+
+def checkS7Chunk (arch m3 m25 mx : List (List (List Nat))) :
+    Option (List (List (List Nat)) × List (List (List Nat)) × List (List (List Nat))) :=
+  Bool.casesOn (checkS7ChunkK arch m3 m25 mx) none (some ([], [], []))
+
+theorem checkS7Chunk_sound :
+    ∀ (arch m3 m25 mx m3' m25' mx' : List (List (List Nat))),
+      checkS7Chunk arch m3 m25 mx = some (m3', m25', mx') →
+      ∀ L ∈ arch, isTameTightS7FgraphCore L = true → L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx := by
+  intro arch m3 m25 mx m3' m25' mx' h L hL hs7
+  unfold checkS7Chunk at h
+  cases hk : checkS7ChunkK arch m3 m25 mx with
+  | false => rw [hk] at h; cases h
+  | true => exact checkS7ChunkK_sound arch m3 m25 mx hk L hL hs7
+
+theorem checkS7ChunkK_sound_slice
+    {arch m3 m25 mx : List (List (List Nat))} {s3 c3 s25 c25 sx cx : Nat}
+    (h : checkS7ChunkK arch ((m3.drop s3).take c3) ((m25.drop s25).take c25) ((mx.drop sx).take cx) = true) :
+    ∀ L ∈ arch, isTameTightS7FgraphCore L = true → L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx := by
+  intro L hL hs7
+  rcases checkS7ChunkK_sound _ _ _ _ h L hL hs7 with h1 | h2 | h3
+  · exact Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h1))
+  · exact Or.inr (Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h2)))
+  · exact Or.inr (Or.inr (List.mem_of_mem_drop (List.mem_of_mem_take h3)))
+
+theorem checkS7Chunk_sound_slice
+    {arch m3 m25 mx : List (List (List Nat))} {s3 c3 s25 c25 sx cx : Nat}
+    (h : (checkS7Chunk arch ((m3.drop s3).take c3) ((m25.drop s25).take c25) ((mx.drop sx).take cx) == some ([], [], [])) = true) :
+    ∀ L ∈ arch, isTameTightS7FgraphCore L = true → L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx := by
+  intro L hL hs7
+  rcases checkS7Chunk_sound _ _ _ _ [] [] [] (beq_iff_eq.mp h) L hL hs7 with h1 | h2 | h3
+  · exact Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h1))
+  · exact Or.inr (Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h2)))
+  · exact Or.inr (Or.inr (List.mem_of_mem_drop (List.mem_of_mem_take h3)))
+
+theorem mem_drop_take_step {α : Type} {xs : List α} {off n1 n2 : Nat} {P : α → Prop}
+    (h1 : ∀ x ∈ (xs.drop off).take n1, P x)
+    (h2 : ∀ x ∈ (xs.drop (off + n1)).take n2, P x) :
+    ∀ x ∈ (xs.drop off).take (n1 + n2), P x := by
+  intro x hx
+  rw [List.take_add] at hx
+  rcases List.mem_append.mp hx with ht | hd
+  · exact h1 x ht
+  · rw [List.drop_drop] at hd; exact h2 x hd
+
+theorem mem_drop_step {α : Type} {xs : List α} {off n : Nat} {P : α → Prop}
+    (h1 : ∀ x ∈ (xs.drop off).take n, P x)
+    (h2 : ∀ x ∈ xs.drop (off + n), P x) :
+    ∀ x ∈ xs.drop off, P x := by
+  intro x hx
+  rw [← List.take_append_drop n (xs.drop off)] at hx
+  rcases List.mem_append.mp hx with ht | hd
+  · exact h1 x ht
+  · rw [List.drop_drop] at hd; exact h2 x hd
+
+theorem mem_drop_nil {α : Type} {xs : List α} {off : Nat} {P : α → Prop}
+    (h : xs.drop off = []) : ∀ x ∈ xs.drop off, P x := by
+  intro x hx; rw [h] at hx; cases hx
+
+end Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
+"""
+        hdr = E.make_header(
+            generator="codegen/lp_densecore/gen_dense_fleet.py",
+            input_sha256=in_sha,
+            note="Zero-Mathlib S7 flipped chunk verifier & drop/take chaining lemmas (pure Init)",
+        )
+        write_fleet_file(fleet_dir / "S7CoverBase.lean", hdr + s7_base_body, forbid_heavy=True)
+
+        # 5d. Emit 11 zero-Mathlib `S7Cover*` shards (`Tri`, `Quad`, `Pent0..7` via `PentChunks`, `Hex`)
+        n_tri, n_quad, n_pent, n_hex = len(tri), len(quad), len(pent), len(hex_)
+        CHUNK_SZ = 100
+
+        def emit_single_slice_shard(mod_nm: str, arch_mod: str, data_const: str, gbase: int, llen: int) -> None:
+            clines = [
+                "module",
+                "",
+                f"public import {arch_mod}",
+                "public import Kepler.LP.DenseCore.Fleet.S7ListsA",
+                "public import Kepler.LP.DenseCore.Fleet.S7ListsB",
+                "public import Kepler.LP.DenseCore.Fleet.S7CoverBase",
+                "",
+                "@[expose] public section",
+                "",
+                "set_option Elab.async false",
+                "set_option maxRecDepth 2000000",
+                "set_option maxHeartbeats 0",
+                "",
+                f"namespace Kepler.Text.LP.DenseCore.Fleet.{mod_nm}",
+                "",
+                f"open Kepler.Graphs ({data_const})",
+                "open Kepler.Text.LP.DenseCore.Fleet.S7ListsA (m3All)",
+                "open Kepler.Text.LP.DenseCore.Fleet.S7ListsB (m25All mxAll)",
+                "open Kepler.Text.LP.DenseCore.Fleet.S7CoverBase",
+                "",
+            ]
+            sub_chunks: list[tuple[int, int, int]] = []
+            for ci, sub_off in enumerate(range(0, llen, CHUNK_SZ)):
+                sub_len = min(CHUNK_SZ, llen - sub_off)
+                glo, ghi = gbase + sub_off, gbase + sub_off + sub_len
+                s3, c3 = slice_range(m3_aidxs, glo, ghi)
+                s25, c25 = slice_range(m25_aidxs, glo, ghi)
+                sx, cx = slice_range(mx_aidxs, glo, ghi)
+                sub_chunks.append((ci, sub_off, sub_len))
+                clines.append(
+                    f"private theorem c{ci} : checkS7ChunkK (({data_const}.drop {sub_off}).take {sub_len}) "
+                    f"((m3All.drop {s3}).take {c3}) ((m25All.drop {s25}).take {c25}) ((mxAll.drop {sx}).take {cx}) "
+                    f"= true := by decide +kernel"
+                )
+            clines.append("")
+            clines.append(
+                f"theorem sound : ∀ L ∈ ({data_const}.drop 0).take {llen}, "
+                f"isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll := by"
+            )
+            k_last = len(sub_chunks) - 1
+            expr = f"(checkS7ChunkK_sound_slice c{k_last})"
+            acc_len = sub_chunks[k_last][2]
+            for ci in range(k_last - 1, -1, -1):
+                _, sub_off, sub_len = sub_chunks[ci]
+                expr = f"(mem_drop_take_step (off := {sub_off}) (n1 := {sub_len}) (n2 := {acc_len}) (checkS7ChunkK_sound_slice c{ci}) {expr})"
+                acc_len += sub_len
+            assert acc_len == llen
+            clines.append(f"  exact {expr}")
+            clines.append("")
+            clines.append(f"end Kepler.Text.LP.DenseCore.Fleet.{mod_nm}")
+            hdr_s = E.make_header(
+                generator="codegen/lp_densecore/gen_dense_fleet.py",
+                input_sha256=in_sha,
+                note=f"Zero-Mathlib S7 archive cover shard {mod_nm} ({llen} graphs in {len(sub_chunks)}x<={CHUNK_SZ} WHNF-reset chunks)",
+            )
+            write_fleet_file(fleet_dir / f"{mod_nm}.lean", hdr_s + "\n".join(clines) + "\n", forbid_heavy=True)
+
+        emit_single_slice_shard("S7CoverTri",  "Kepler.Graphs.ArchiveData.Tri",  "TriData",  0, n_tri)
+        emit_single_slice_shard("S7CoverQuad", "Kepler.Graphs.ArchiveData.Quad", "QuadData", n_tri, n_quad)
+
+        PENT_CHUNK = 1005
+        PENT_SHARD = 2 * PENT_CHUNK
+        assert n_pent == 16 * PENT_CHUNK
+        for pi in range(8):
+            mod_nm = f"S7CoverPent{pi}"
+            ci_a, ci_b = 2 * pi, 2 * pi + 1
+            nm_a, nm_b = f"chunk{ci_a:02d}", f"chunk{ci_b:02d}"
+            gbase_a = n_tri + n_quad + ci_a * PENT_CHUNK
+            gbase_b = n_tri + n_quad + ci_b * PENT_CHUNK
+            clines = [
+                "module",
+                "",
+                f"public import Kepler.Graphs.ArchiveData.PentChunks.Chunk{ci_a:02d}",
+                f"public import Kepler.Graphs.ArchiveData.PentChunks.Chunk{ci_b:02d}",
+                "public import Kepler.LP.DenseCore.Fleet.S7ListsA",
+                "public import Kepler.LP.DenseCore.Fleet.S7ListsB",
+                "public import Kepler.LP.DenseCore.Fleet.S7CoverBase",
+                "",
+                "@[expose] public section",
+                "",
+                "set_option Elab.async false",
+                "set_option maxRecDepth 2000000",
+                "set_option maxHeartbeats 0",
+                "",
+                f"namespace Kepler.Text.LP.DenseCore.Fleet.{mod_nm}",
+                "",
+                f"open Kepler.Graphs.PentChunks ({nm_a} {nm_b})",
+                "open Kepler.Text.LP.DenseCore.Fleet.S7ListsA (m3All)",
+                "open Kepler.Text.LP.DenseCore.Fleet.S7ListsB (m25All mxAll)",
+                "open Kepler.Text.LP.DenseCore.Fleet.S7CoverBase",
+                "",
+            ]
+            def emit_half(prefix: str, cname: str, gbase_h: int) -> str:
+                subs: list[tuple[int, int, int]] = []
+                for idx, sub_off in enumerate(range(0, PENT_CHUNK, CHUNK_SZ)):
+                    sub_len = min(CHUNK_SZ, PENT_CHUNK - sub_off)
+                    glo, ghi = gbase_h + sub_off, gbase_h + sub_off + sub_len
+                    s3, c3 = slice_range(m3_aidxs, glo, ghi)
+                    s25, c25 = slice_range(m25_aidxs, glo, ghi)
+                    sx, cx = slice_range(mx_aidxs, glo, ghi)
+                    subs.append((idx, sub_off, sub_len))
+                    clines.append(
+                        f"private theorem {prefix}{idx} : checkS7ChunkK (({cname}.drop {sub_off}).take {sub_len}) "
+                        f"((m3All.drop {s3}).take {c3}) ((m25All.drop {s25}).take {c25}) ((mxAll.drop {sx}).take {cx}) "
+                        f"= true := by decide +kernel"
+                    )
+                k_last = len(subs) - 1
+                expr = f"(checkS7ChunkK_sound_slice {prefix}{k_last})"
+                acc_len = subs[k_last][2]
+                for idx in range(k_last - 1, -1, -1):
+                    _, sub_off, sub_len = subs[idx]
+                    expr = f"(mem_drop_take_step (off := {sub_off}) (n1 := {sub_len}) (n2 := {acc_len}) (checkS7ChunkK_sound_slice {prefix}{idx}) {expr})"
+                    acc_len += sub_len
+                assert acc_len == PENT_CHUNK
+                return expr
+            expr_a = emit_half("a", nm_a, gbase_a)
+            clines.append("")
+            expr_b = emit_half("b", nm_b, gbase_b)
+            clines.extend([
+                "",
+                f"private theorem dropA_nil : {nm_a}.drop {PENT_CHUNK} = [] := by decide +kernel",
+                f"private theorem dropB_nil : {nm_b}.drop {PENT_CHUNK} = [] := by decide +kernel",
+                "",
+                f"private theorem soundA : ∀ L ∈ {nm_a}, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=",
+                f"  mem_drop_step (off := 0) (n := {PENT_CHUNK}) {expr_a} (mem_drop_nil dropA_nil)",
+                "",
+                f"private theorem soundB : ∀ L ∈ {nm_b}, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=",
+                f"  mem_drop_step (off := 0) (n := {PENT_CHUNK}) {expr_b} (mem_drop_nil dropB_nil)",
+                "",
+                f"theorem sound : ∀ L ∈ ({nm_a} ++ {nm_b}), isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll := by",
+                "  intro L hL hs7",
+                "  rcases List.mem_append.mp hL with h1 | h2",
+                "  · exact soundA L h1 hs7",
+                "  · exact soundB L h2 hs7",
+                "",
+                f"end Kepler.Text.LP.DenseCore.Fleet.{mod_nm}",
+            ])
+            hdr_p = E.make_header(
+                generator="codegen/lp_densecore/gen_dense_fleet.py",
+                input_sha256=in_sha,
+                note=f"Zero-Mathlib S7 archive cover shard {mod_nm} ({PENT_SHARD} graphs in 2x11x<={CHUNK_SZ} PentChunks slices)",
+            )
+            write_fleet_file(fleet_dir / f"{mod_nm}.lean", hdr_p + "\n".join(clines) + "\n", forbid_heavy=True)
+
+        emit_single_slice_shard("S7CoverHex", "Kepler.Graphs.ArchiveData.Hex", "HexData", n_tri + n_quad + n_pent, n_hex)
+
+    def emit_s7_cover_check(n_tri: int, n_quad: int, n_hex: int) -> None:
+        pent_cases = "\n".join(
+            f"  · exact S7CoverPent{i // 2}.sound L (List.mem_append_{'left' if i % 2 == 0 else 'right'} _ h{i}) hs7"
+            for i in range(16)
+        )
+        pent_binders = " | ".join(f"h{i}" for i in range(16))
+        s7_check_body = f"""module
+
+public import Kepler.LP.DenseCore.S7Filter
+public import Kepler.LP.DenseCore.Fleet.S7ListsA
+public import Kepler.LP.DenseCore.Fleet.S7ListsB
+public import Kepler.LP.DenseCore.Fleet.S7CoverBase
+public import Kepler.LP.DenseCore.Fleet.S7CoverTri
+public import Kepler.LP.DenseCore.Fleet.S7CoverQuad
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent0
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent1
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent2
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent3
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent4
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent5
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent6
+public import Kepler.LP.DenseCore.Fleet.S7CoverPent7
+public import Kepler.LP.DenseCore.Fleet.S7CoverHex
+
+@[expose] public section
+
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+namespace Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
+
+open Kepler.Graphs (TriData QuadData PentData HexData)
+open Kepler.Text.LP.DenseCore
+open Kepler.Text.LP.DenseCore.Fleet.S7ListsA (m3All)
+open Kepler.Text.LP.DenseCore.Fleet.S7ListsB (m25All mxAll)
+open Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
+
+private theorem squanderFaceC_eq (n : Nat) : squanderFaceC n = Kepler.Graphs.squanderFace n := rfl
+private theorem squanderVertexC_eq (p q : Nat) : squanderVertexC p q = Kepler.Graphs.squanderVertex p q := rfl
+private theorem squanderVertexS7C_eq (t q r5 r6 : Nat) :
+    squanderVertexS7C t q r5 r6 = Kepler.Graphs.TameTight.squanderVertexS7 t q r5 r6 := rfl
+
+private theorem fgraphVertsAuxC_eq : ∀ (l acc : List Nat), fgraphVertsAuxC l acc = fgraphVertsAux l acc
+  | [], _ => rfl
+  | v :: vs, acc => by
+      simp only [fgraphVertsAuxC, fgraphVertsAux]
+      split <;> exact fgraphVertsAuxC_eq vs _
+
+private theorem scanVertS7C_eq (v : Nat) : ∀ (fi : Nat) (fs : List (List Nat))
+    (t q r5 r6 mAll mTri mTQ bsAll bsTQ : Nat),
+    scanVertS7C v fi fs t q r5 r6 mAll mTri mTQ bsAll bsTQ =
+    scanVertS7 v fi fs t q r5 r6 mAll mTri mTQ bsAll bsTQ
+  | _, [], _, _, _, _, _, _, _, _, _ => rfl
+  | fi, f :: fs, t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ => by
+      simp only [scanVertS7C, scanVertS7, squanderFaceC_eq]
+      split
+      · split
+        · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
+        · split
+          · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
+          · split
+            · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
+            · split
+              · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
+              · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
+      · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
+
+private theorem vertReqsS7C_eq (y : List (List Nat)) (v : Nat) :
+    vertReqsS7C y v = vertReqsS7 y v := by
+  unfold vertReqsS7C vertReqsS7
+  rw [scanVertS7C_eq]
+  rfl
+
+private theorem insertDescC_eq (x : Nat × Nat) : ∀ (l : List (Nat × Nat)), insertDescC x l = insertDesc x l
+  | [] => rfl
+  | y :: ys => by
+      simp only [insertDescC, insertDesc]
+      split
+      · rfl
+      · rw [insertDescC_eq x ys]
+
+private theorem sortReqsDescC_eq : ∀ (l : List (Nat × Nat)), sortReqsDescC l = sortReqsDesc l
+  | [] => rfl
+  | x :: xs => by simp only [sortReqsDescC, sortReqsDesc, sortReqsDescC_eq xs, insertDescC_eq]
+
+private theorem greedy1CoverC_eq : ∀ (l : List (Nat × Nat)) (u s : Nat),
+    greedy1CoverC l u s = greedy1Cover l u s
+  | [], _, _ => rfl
+  | (m, e) :: rest, u, s => by
+      simp only [greedy1CoverC, greedy1Cover]
+      split <;> exact greedy1CoverC_eq rest _ _
+
+private theorem anySeed1CoverExceedsC_eq (bs : Nat) (all : List (Nat × Nat)) :
+    ∀ (k : Nat) (l : List (Nat × Nat)),
+    anySeed1CoverExceedsC bs all k l = anySeed1CoverExceeds bs all k l
+  | 0, _ => rfl
+  | _ + 1, [] => rfl
+  | k + 1, (m0, e0) :: rest => by
+      simp only [anySeed1CoverExceedsC, anySeed1CoverExceeds, greedy1CoverC_eq, squanderTargetC, Kepler.Graphs.squanderTarget]
+      by_cases h : 15410 ≤ bs + greedy1Cover all m0 e0 <;> simp [h, anySeed1CoverExceedsC_eq]
+
+private theorem greedy2CoverC_eq : ∀ (l : List (Nat × Nat)) (c1 c2 s : Nat),
+    greedy2CoverC l c1 c2 s = greedy2Cover l c1 c2 s
+  | [], _, _, _ => rfl
+  | (m, e) :: rest, c1, c2, s => by
+      simp only [greedy2CoverC, greedy2Cover]
+      split <;> exact greedy2CoverC_eq rest _ _ _
+
+theorem isTameTightS7FgraphCore_eq (y : List (List Nat)) :
+    isTameTightS7FgraphCore y = isTameTightS7Fgraph y := by
+  unfold isTameTightS7FgraphCore isTameTightS7Fgraph
+  have hbs : baseSquanderSumC y = baseSquanderSum y := rfl
+  have hfv : fgraphVertsC y = fgraphVerts y := fgraphVertsAuxC_eq y.flatten []
+  have hvr : (fgraphVertsC y).flatMap (vertReqsS7C y) = (fgraphVerts y).flatMap (vertReqsS7 y) := by
+    rw [hfv]; congr 1; funext v; exact vertReqsS7C_eq y v
+  rw [hbs, hvr, sortReqsDescC_eq]
+  simp only [anySeed1CoverExceedsC_eq, greedy2CoverC_eq, squanderTargetC, Kepler.Graphs.squanderTarget]
+  by_cases h1 : 15410 ≤ baseSquanderSum y <;>
+    by_cases h2 : 2 * 15410 ≤ 2 * baseSquanderSum y + greedy2Cover (sortReqsDesc ((fgraphVerts y).flatMap (vertReqsS7 y))) 0 0 0 <;>
+    simp [h1, h2]
+
+private theorem tri_drop_nil : TriData.drop {n_tri} = [] := by decide +kernel
+private theorem quad_drop_nil : QuadData.drop {n_quad} = [] := by decide +kernel
+private theorem hex_drop_nil : HexData.drop {n_hex} = [] := by decide +kernel
+
+private theorem tri_sound : ∀ L ∈ TriData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
+  mem_drop_step (off := 0) (n := {n_tri}) S7CoverTri.sound (mem_drop_nil tri_drop_nil)
+
+private theorem quad_sound : ∀ L ∈ QuadData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
+  mem_drop_step (off := 0) (n := {n_quad}) S7CoverQuad.sound (mem_drop_nil quad_drop_nil)
+
+private theorem pent_sound : ∀ L ∈ PentData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll := by
+  intro L hL hs7
+  dsimp only [Kepler.Graphs.PentData] at hL
+  simp only [List.mem_append] at hL
+  rcases hL with {pent_binders}
+{pent_cases}
+
+private theorem hex_sound : ∀ L ∈ HexData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
+  mem_drop_step (off := 0) (n := {n_hex}) S7CoverHex.sound (mem_drop_nil hex_drop_nil)
+
+theorem tameArchiveListsS7_mem_fleets (L : List (List Nat)) (hL : L ∈ tameArchiveListsS7) :
+    L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll := by
+  have hmem := List.mem_filter.mp hL
+  have hc : isTameTightS7FgraphCore L = true := by rw [isTameTightS7FgraphCore_eq]; exact hmem.2
+  have ha : L ∈ TriData ++ QuadData ++ PentData ++ HexData := hmem.1
+  simp only [List.mem_append, or_assoc] at ha
+  rcases ha with h1 | h2 | h3 | h4
+  · exact tri_sound L h1 hc
+  · exact quad_sound L h2 hc
+  · exact pent_sound L h3 hc
+  · exact hex_sound L h4 hc
+
+end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
+"""
+        hdr_c = E.make_header(
+            generator="codegen/lp_densecore/gen_dense_fleet.py",
+            input_sha256=in_sha,
+            note="Thin S7 archive cover assembler chaining 11 zero-Mathlib cover shards (ZERO Fleet Core imports)",
+        )
+        write_fleet_file(fleet_dir / "S7CoverCheck.lean", hdr_c + s7_check_body, forbid_heavy=False)
+
+    if args.s7_cover_only:
+        emit_s7_cover_stack(sorted(m3_set), sorted(m25_set), sorted(mx_set))
+        emit_s7_cover_check(len(tri), len(quad), len(hex_))
+        existing: dict[str, str] = {}
+        if args.manifest.is_file():
+            for ln in args.manifest.read_text(encoding="utf-8").splitlines():
+                if ln.strip():
+                    h_val, r_val = ln.split(None, 1)
+                    existing[r_val.strip()] = h_val.strip()
+        for h_val, r_val in manifest_entries:
+            existing[r_val] = h_val
+        args.manifest.parent.mkdir(parents=True, exist_ok=True)
+        args.manifest.write_text(
+            "".join(f"{existing[r_val]}  {r_val}\n" for r_val in sorted(existing)),
+            encoding="utf-8",
+        )
+        print(f"Updated {len(manifest_entries)} S7Cover* entries in {args.manifest}")
+        return
 
     # ------------------------------------------------------------------
     # 3. Emit M3 S7 Core batches (`M3B00..M3B53`, 50 graphs/batch,
@@ -1946,422 +4122,7 @@ def main() -> None:
     )
     write_fleet_file(fleet_dir / "S7ListsB.lean", hdr + "\n".join(lb_lines) + "\n", forbid_heavy=True)
 
-    # 5c. `Fleet/S7CoverBase.lean` (ZERO imports, pure Init flipped S7 chunk verifier)
-    s7_base_body = """set_option Elab.async false
-set_option maxRecDepth 2000000
-set_option maxHeartbeats 0
-
-namespace Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
-
-def squanderTargetC : Nat := 15410
-def excessTCountC : Nat := 6295
-
-def squanderVertexC (p q : Nat) : Nat :=
-  if p = 0 ∧ q = 3 then 6177
-  else if p = 0 ∧ q = 4 then 9696
-  else if p = 1 ∧ q = 2 then 6557
-  else if p = 1 ∧ q = 3 then 6176
-  else if p = 2 ∧ q = 1 then 7967
-  else if p = 2 ∧ q = 2 then 4116
-  else if p = 2 ∧ q = 3 then 12846
-  else if p = 3 ∧ q = 1 then 3106
-  else if p = 3 ∧ q = 2 then 8165
-  else if p = 4 ∧ q = 0 then 3466
-  else if p = 4 ∧ q = 1 then 3655
-  else if p = 5 ∧ q = 0 then 395
-  else if p = 5 ∧ q = 1 then 11354
-  else if p = 6 ∧ q = 0 then 6854
-  else if p = 7 ∧ q = 0 then 14493
-  else squanderTargetC
-
-def squanderFaceC (n : Nat) : Nat :=
-  if n = 3 then 0
-  else if n = 4 then 2058
-  else if n = 5 then 4819
-  else if n = 6 then 7120
-  else squanderTargetC
-
-def squanderVertexS7C (t q r5 r6 : Nat) : Nat :=
-  let r := r5 + r6
-  let deg := t + q + r
-  if r = 0 then squanderVertexC t q
-  else if deg < 3 ∨ 6 < deg then squanderTargetC
-  else if deg = 6 ∧ ¬(t = 5 ∧ q = 0 ∧ r = 1) then squanderTargetC
-  else if t = 5 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 0 then 12160
-  else if t = 5 ∧ q = 0 ∧ r5 = 0 ∧ r6 = 1 then 13415
-  else if t = 2 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 0 then 6553
-  else if t = 2 ∧ q = 0 ∧ r5 = 0 ∧ r6 = 1 then 8854
-  else if t = 3 ∧ q = 1 ∧ r5 = 1 ∧ r6 = 0 then 8963
-  else if t = 3 ∧ q = 1 ∧ r5 = 0 ∧ r6 = 1 then 10284
-  else if t = 2 ∧ q = 2 ∧ r5 = 1 ∧ r6 = 0 then 13466
-  else if t = 2 ∧ q = 2 ∧ r5 = 0 ∧ r6 = 1 then 14787
-  else if t = 2 ∧ q = 1 ∧ r5 = 2 ∧ r6 = 0 then 14392
-  else if t = 2 ∧ q = 1 ∧ r5 = 1 ∧ r6 = 1 then squanderTargetC
-  else if t = 2 ∧ q = 1 ∧ r5 = 0 ∧ r6 = 2 then squanderTargetC
-  else if t = 1 ∧ q = 3 ∧ r = 1 then squanderTargetC
-  else if t = 4 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 0 then 5915
-  else if t = 4 ∧ q = 0 ∧ r5 = 0 ∧ r6 = 1 then 7655
-  else if t = 3 ∧ q = 0 ∧ r5 = 2 ∧ r6 = 0 then 11819
-  else if t = 2 ∧ q = 0 ∧ r5 = 2 ∧ r6 = 0 then 9916
-  else if t = 2 ∧ q = 0 ∧ r5 = 3 ∧ r6 = 0 then squanderTargetC
-  else if t = 3 ∧ q = 0 ∧ r5 = 1 ∧ r6 = 1 then 12714
-  else if t = 0 ∧ q = 3 ∧ r5 = 1 ∧ r6 = 0 then 11555
-  else 2058 * q + 4819 * r5 + 7120 * r6
-
-def fgraphVertsAuxC : List Nat → List Nat → List Nat
-  | [], acc => acc.reverse
-  | v :: vs, acc =>
-      if acc.contains v then fgraphVertsAuxC vs acc
-      else fgraphVertsAuxC vs (v :: acc)
-
-def fgraphVertsC (y : List (List Nat)) : List Nat :=
-  fgraphVertsAuxC y.flatten []
-
-def scanVertS7C (v : Nat) : Nat → List (List Nat) →
-    Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat →
-    (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat)
-  | _, [], t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ =>
-      (t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ)
-  | fi, f :: fs, t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ =>
-      if f.contains v then
-        let fl := f.length
-        let bit := 1 <<< fi
-        let mAll' := mAll ||| bit
-        let bsAll' := bsAll + squanderFaceC fl
-        if fl == 3 then
-          scanVertS7C v (fi + 1) fs (t + 1) q r5 r6 mAll' (mTri ||| bit) (mTQ ||| bit) bsAll' bsTQ
-        else if fl == 4 then
-          scanVertS7C v (fi + 1) fs t (q + 1) r5 r6 mAll' mTri (mTQ ||| bit) bsAll' (bsTQ + 2058)
-        else if fl == 5 then
-          scanVertS7C v (fi + 1) fs t q (r5 + 1) r6 mAll' mTri mTQ bsAll' bsTQ
-        else if fl == 6 then
-          scanVertS7C v (fi + 1) fs t q r5 (r6 + 1) mAll' mTri mTQ bsAll' bsTQ
-        else
-          scanVertS7C v (fi + 1) fs t q r5 r6 mAll' mTri mTQ bsAll' bsTQ
-      else
-        scanVertS7C v (fi + 1) fs t q r5 r6 mAll mTri mTQ bsAll bsTQ
-
-def vertReqsS7C (y : List (List Nat)) (v : Nat) : List (Nat × Nat) :=
-  let (t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ) := scanVertS7C v 0 y 0 0 0 0 0 0 0 0 0
-  let r := r5 + r6
-  let sv := squanderVertexS7C t q r5 r6
-  let r0 : List (Nat × Nat) := if bsAll < sv then [(mAll, sv - bsAll)] else []
-  let r1 : List (Nat × Nat) :=
-    if t == 5 && q == 0 && r == 1 then (mTri, excessTCountC) :: r0
-    else if t == 2 && q == 0 && r == 1 then (mTri, 1734) :: r0
-    else if t == 4 && q == 0 && r == 1 then (mTri, 535) :: r0
-    else r0
-  let r2 : List (Nat × Nat) :=
-    if t == 3 && q == 1 && r == 1 && bsTQ < 3164 then (mTQ, 3164 - bsTQ) :: r1
-    else if t == 2 && q == 2 && r == 1 && bsTQ < 7667 then (mTQ, 7667 - bsTQ) :: r1
-    else if t == 2 && q == 1 && r == 2 && bsTQ < 2664 then (mTQ, 2664 - bsTQ) :: r1
-    else r1
-  r2
-
-def insertDescC (x : Nat × Nat) : List (Nat × Nat) → List (Nat × Nat)
-  | [] => [x]
-  | y :: ys => if y.2 ≤ x.2 then x :: y :: ys else y :: insertDescC x ys
-
-def sortReqsDescC : List (Nat × Nat) → List (Nat × Nat)
-  | [] => []
-  | x :: xs => insertDescC x (sortReqsDescC xs)
-
-def greedy1CoverC : List (Nat × Nat) → Nat → Nat → Nat
-  | [], _, s1 => s1
-  | (m, e) :: rest, used, s1 =>
-      if (used &&& m) == 0 then
-        greedy1CoverC rest (used ||| m) (s1 + e)
-      else
-        greedy1CoverC rest used s1
-
-def anySeed1CoverExceedsC (baseSum : Nat) (allReqs : List (Nat × Nat)) :
-    Nat → List (Nat × Nat) → Bool
-  | 0, _ => false
-  | _, [] => false
-  | k + 1, (m0, e0) :: rest =>
-      let s1 := greedy1CoverC allReqs m0 e0
-      if squanderTargetC ≤ baseSum + s1 then true
-      else anySeed1CoverExceedsC baseSum allReqs k rest
-
-def greedy2CoverC : List (Nat × Nat) → Nat → Nat → Nat → Nat
-  | [], _, _, s2 => s2
-  | (m, e) :: rest, c1, c2, s2 =>
-      if (m &&& c2) == 0 then
-        greedy2CoverC rest (c1 ||| m) (c2 ||| (c1 &&& m)) (s2 + e)
-      else
-        greedy2CoverC rest c1 c2 s2
-
-def baseSquanderSumC (y : List (List Nat)) : Nat :=
-  (y.map (fun f => squanderFaceC f.length)).sum
-
-def isTameTightS7FgraphCore (y : List (List Nat)) : Bool :=
-  let baseSum := baseSquanderSumC y
-  if squanderTargetC ≤ baseSum then false
-  else
-    let reqs := sortReqsDescC ((fgraphVertsC y).flatMap (vertReqsS7C y))
-    if anySeed1CoverExceedsC baseSum reqs 8 reqs then false
-    else
-      let s2 := greedy2CoverC reqs 0 0 0
-      if 2 * squanderTargetC ≤ 2 * baseSum + s2 then false
-      else true
-
-/-- Pop `g` if it matches the head of `m3`, `m25`, or `mx` (skips calling `isTameTightS7FgraphCore` on all 3,139 survivors!). -/
-def popMatch (g : List (List Nat)) :
-    List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) →
-    Option (List (List (List Nat)) × List (List (List Nat)) × List (List (List Nat)))
-  | a :: m3', m25, mx =>
-      if g == a then some (m3', m25, mx)
-      else match m25 with
-      | b :: m25' =>
-          if g == b then some (a :: m3', m25', mx)
-          else match mx with
-          | c :: mx' => if g == c then some (a :: m3', b :: m25', mx') else none
-          | [] => none
-      | [] => match mx with
-          | c :: mx' => if g == c then some (a :: m3', [], mx') else none
-          | [] => none
-  | [], b :: m25', mx =>
-      if g == b then some ([], m25', mx)
-      else match mx with
-      | c :: mx' => if g == c then some ([], b :: m25', mx') else none
-      | [] => none
-  | [], [], c :: mx' =>
-      if g == c then some ([], [], mx') else none
-  | [], [], [] => none
-
-theorem popMatch_spec {g : List (List Nat)} {m3 m25 mx m3' m25' mx' : List (List (List Nat))}
-    (h : popMatch g m3 m25 mx = some (m3', m25', mx')) :
-    (g ∈ m3 ∨ g ∈ m25 ∨ g ∈ mx) ∧
-    (∀ x, x ∈ m3' → x ∈ m3) ∧ (∀ x, x ∈ m25' → x ∈ m25) ∧ (∀ x, x ∈ mx' → x ∈ mx) := by
-  cases m3 with
-  | cons a r3 =>
-    simp only [popMatch] at h
-    by_cases h1 : (g == a) = true
-    · rw [if_pos h1] at h; cases h
-      exact ⟨Or.inl (by rw [beq_iff_eq.mp h1]; exact List.mem_cons_self ..),
-        fun _ hm => List.mem_cons_of_mem _ hm, fun _ hm => hm, fun _ hm => hm⟩
-    · rw [if_neg h1] at h
-      cases m25 with
-      | cons b r25 =>
-        dsimp only at h
-        by_cases h2 : (g == b) = true
-        · rw [if_pos h2] at h; cases h
-          exact ⟨Or.inr (Or.inl (by rw [beq_iff_eq.mp h2]; exact List.mem_cons_self ..)),
-            fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm, fun _ hm => hm⟩
-        · rw [if_neg h2] at h
-          cases mx with
-          | cons c rx =>
-            dsimp only at h
-            by_cases h3 : (g == c) = true
-            · rw [if_pos h3] at h; cases h
-              exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
-                fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
-            · rw [if_neg h3] at h; cases h
-          | nil => cases h
-      | nil =>
-        dsimp only at h
-        cases mx with
-        | cons c rx =>
-          dsimp only at h
-          by_cases h3 : (g == c) = true
-          · rw [if_pos h3] at h; cases h
-            exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
-              fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
-          · rw [if_neg h3] at h; cases h
-        | nil => cases h
-  | nil =>
-    cases m25 with
-    | cons b r25 =>
-      simp only [popMatch] at h
-      by_cases h2 : (g == b) = true
-      · rw [if_pos h2] at h; cases h
-        exact ⟨Or.inr (Or.inl (by rw [beq_iff_eq.mp h2]; exact List.mem_cons_self ..)),
-          fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm, fun _ hm => hm⟩
-      · rw [if_neg h2] at h
-        cases mx with
-        | cons c rx =>
-          dsimp only at h
-          by_cases h3 : (g == c) = true
-          · rw [if_pos h3] at h; cases h
-            exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
-              fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
-          · rw [if_neg h3] at h; cases h
-        | nil => cases h
-    | nil =>
-      cases mx with
-      | cons c rx =>
-        simp only [popMatch] at h
-        by_cases h3 : (g == c) = true
-        · rw [if_pos h3] at h; cases h
-          exact ⟨Or.inr (Or.inr (by rw [beq_iff_eq.mp h3]; exact List.mem_cons_self ..)),
-            fun _ hm => hm, fun _ hm => hm, fun _ hm => List.mem_cons_of_mem _ hm⟩
-        · rw [if_neg h3] at h; cases h
-      | nil => unfold popMatch at h; cases h
-
-def checkS7Chunk : List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) →
-    Option (List (List (List Nat)) × List (List (List Nat)) × List (List (List Nat)))
-  | [], m3, m25, mx => some (m3, m25, mx)
-  | g :: gs, m3, m25, mx =>
-      match popMatch g m3 m25 mx with
-      | some (m3', m25', mx') => checkS7Chunk gs m3' m25' mx'
-      | none => if isTameTightS7FgraphCore g then none else checkS7Chunk gs m3 m25 mx
-
-theorem checkS7Chunk_sound :
-    ∀ (arch m3 m25 mx m3' m25' mx' : List (List (List Nat))),
-      checkS7Chunk arch m3 m25 mx = some (m3', m25', mx') →
-      ∀ L ∈ arch, isTameTightS7FgraphCore L = true → L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx := by
-  intro arch
-  induction arch with
-  | nil => intro _ _ _ _ _ _ _ _ h; cases h
-  | cons g gs ih =>
-    intro m3 m25 mx m3' m25' mx' hstep L hL hs7
-    unfold checkS7Chunk at hstep
-    cases hp : popMatch g m3 m25 mx with
-    | some val =>
-      rw [hp] at hstep
-      obtain ⟨r3, r25, rx⟩ := val
-      obtain ⟨hg_mem, hs3, hs25, hsx⟩ := popMatch_spec hp
-      rcases List.mem_cons.mp hL with rfl | hgs
-      · exact hg_mem
-      · rcases ih r3 r25 rx m3' m25' mx' hstep L hgs hs7 with h1 | h2 | h3
-        · exact Or.inl (hs3 L h1)
-        · exact Or.inr (Or.inl (hs25 L h2))
-        · exact Or.inr (Or.inr (hsx L h3))
-    | none =>
-      rw [hp] at hstep
-      by_cases hg : isTameTightS7FgraphCore g = true
-      · rw [if_pos hg] at hstep; cases hstep
-      · rw [if_neg hg] at hstep
-        rcases List.mem_cons.mp hL with rfl | hgs
-        · exact absurd hs7 hg
-        · exact ih m3 m25 mx m3' m25' mx' hstep L hgs hs7
-
-theorem checkS7Chunk_sound_slice
-    {arch m3 m25 mx : List (List (List Nat))} {s3 c3 s25 c25 sx cx : Nat}
-    (h : (checkS7Chunk arch ((m3.drop s3).take c3) ((m25.drop s25).take c25) ((mx.drop sx).take cx) == some ([], [], [])) = true) :
-    ∀ L ∈ arch, isTameTightS7FgraphCore L = true → L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx := by
-  intro L hL hs7
-  rcases checkS7Chunk_sound _ _ _ _ [] [] [] (beq_iff_eq.mp h) L hL hs7 with h1 | h2 | h3
-  · exact Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h1))
-  · exact Or.inr (Or.inl (List.mem_of_mem_drop (List.mem_of_mem_take h2)))
-  · exact Or.inr (Or.inr (List.mem_of_mem_drop (List.mem_of_mem_take h3)))
-
-theorem mem_drop_take_step {α : Type} {xs : List α} {off n1 n2 : Nat} {P : α → Prop}
-    (h1 : ∀ x ∈ (xs.drop off).take n1, P x)
-    (h2 : ∀ x ∈ (xs.drop (off + n1)).take n2, P x) :
-    ∀ x ∈ (xs.drop off).take (n1 + n2), P x := by
-  intro x hx
-  rw [List.take_add] at hx
-  rcases List.mem_append.mp hx with ht | hd
-  · exact h1 x ht
-  · rw [List.drop_drop] at hd; exact h2 x hd
-
-theorem mem_drop_step {α : Type} {xs : List α} {off n : Nat} {P : α → Prop}
-    (h1 : ∀ x ∈ (xs.drop off).take n, P x)
-    (h2 : ∀ x ∈ xs.drop (off + n), P x) :
-    ∀ x ∈ xs.drop off, P x := by
-  intro x hx
-  rw [← List.take_append_drop n (xs.drop off)] at hx
-  rcases List.mem_append.mp hx with ht | hd
-  · exact h1 x ht
-  · rw [List.drop_drop] at hd; exact h2 x hd
-
-theorem mem_drop_nil {α : Type} {xs : List α} {off : Nat} {P : α → Prop}
-    (h : xs.drop off = []) : ∀ x ∈ xs.drop off, P x := by
-  intro x hx; rw [h] at hx; cases hx
-
-end Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
-"""
-    hdr = E.make_header(
-        generator="codegen/lp_densecore/gen_dense_fleet.py",
-        input_sha256=in_sha,
-        note="Zero-Mathlib S7 flipped chunk verifier & drop/take chaining lemmas (pure Init)",
-    )
-    write_fleet_file(fleet_dir / "S7CoverBase.lean", hdr + s7_base_body, forbid_heavy=True)
-
-    # 5d. Emit 11 zero-Mathlib `S7Cover*` shards (each <= 2,373 graphs, 100-graph theorems for <= 1.8 GiB RSS!)
-    n_tri, n_quad, n_pent, n_hex = len(tri), len(quad), len(pent), len(hex_)
-    import bisect
-
-    def slice_range(sorted_idxs: list[int], lo: int, hi: int) -> tuple[int, int]:
-        s = bisect.bisect_left(sorted_idxs, lo)
-        e = bisect.bisect_left(sorted_idxs, hi)
-        return s, e - s
-
-    cover_specs: list[tuple[str, str, str, int, int, int]] = [
-        # (mod_name, arch_mod, data_const, global_base, local_off, local_len)
-        ("S7CoverTri",  "Kepler.Graphs.ArchiveData.Tri",  "TriData",  0, 0, n_tri),
-        ("S7CoverQuad", "Kepler.Graphs.ArchiveData.Quad", "QuadData", n_tri, 0, n_quad),
-    ]
-    PENT_SHARD = 2010
-    assert n_pent == 8 * PENT_SHARD
-    for pi in range(8):
-        cover_specs.append((
-            f"S7CoverPent{pi}", "Kepler.Graphs.ArchiveData.Pent", "PentData",
-            n_tri + n_quad, pi * PENT_SHARD, PENT_SHARD,
-        ))
-    cover_specs.append((
-        "S7CoverHex", "Kepler.Graphs.ArchiveData.Hex", "HexData",
-        n_tri + n_quad + n_pent, 0, n_hex,
-    ))
-
-    CHUNK_SZ = 100
-    for mod_nm, arch_mod, data_const, gbase, loff, llen in cover_specs:
-        clines = [
-            f"import {arch_mod}",
-            "import Kepler.Text.LP.DenseCore.Fleet.S7ListsA",
-            "import Kepler.Text.LP.DenseCore.Fleet.S7ListsB",
-            "import Kepler.Text.LP.DenseCore.Fleet.S7CoverBase",
-            "",
-            "set_option Elab.async false",
-            "set_option maxRecDepth 2000000",
-            "set_option maxHeartbeats 0",
-            "",
-            f"namespace Kepler.Text.LP.DenseCore.Fleet.{mod_nm}",
-            "",
-            f"open Kepler.Graphs ({data_const})",
-            "open Kepler.Text.LP.DenseCore.Fleet.S7ListsA (m3All)",
-            "open Kepler.Text.LP.DenseCore.Fleet.S7ListsB (m25All mxAll)",
-            "open Kepler.Text.LP.DenseCore.Fleet.S7CoverBase",
-            "",
-        ]
-        sub_chunks: list[tuple[int, int, int]] = []  # (idx, sub_off, sub_len)
-        for ci, sub_off in enumerate(range(loff, loff + llen, CHUNK_SZ)):
-            sub_len = min(CHUNK_SZ, loff + llen - sub_off)
-            glo, ghi = gbase + sub_off, gbase + sub_off + sub_len
-            s3, c3 = slice_range(m3_all_aidxs, glo, ghi)
-            s25, c25 = slice_range(m25_all_aidxs, glo, ghi)
-            sx, cx = slice_range(mx_all_aidxs, glo, ghi)
-            sub_chunks.append((ci, sub_off, sub_len))
-            clines.append(
-                f"private theorem c{ci} : (checkS7Chunk (({data_const}.drop {sub_off}).take {sub_len}) "
-                f"((m3All.drop {s3}).take {c3}) ((m25All.drop {s25}).take {c25}) ((mxAll.drop {sx}).take {cx}) "
-                f"== some ([], [], [])) = true := by decide +kernel"
-            )
-        clines.append("")
-        # Chain sub_chunks right-to-left using `mem_drop_take_step`!
-        clines.append(
-            f"theorem sound : ∀ L ∈ ({data_const}.drop {loff}).take {llen}, "
-            f"isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll := by"
-        )
-        # Build right-nested chain
-        k_last = len(sub_chunks) - 1
-        expr = f"(checkS7Chunk_sound_slice c{k_last})"
-        acc_len = sub_chunks[k_last][2]
-        for ci in range(k_last - 1, -1, -1):
-            _, sub_off, sub_len = sub_chunks[ci]
-            expr = f"(mem_drop_take_step (off := {sub_off}) (n1 := {sub_len}) (n2 := {acc_len}) (checkS7Chunk_sound_slice c{ci}) {expr})"
-            acc_len += sub_len
-        assert acc_len == llen
-        clines.append(f"  exact {expr}")
-        clines.append("")
-        clines.append(f"end Kepler.Text.LP.DenseCore.Fleet.{mod_nm}")
-        hdr = E.make_header(
-            generator="codegen/lp_densecore/gen_dense_fleet.py",
-            input_sha256=in_sha,
-            note=f"Zero-Mathlib S7 archive cover shard {mod_nm} ({llen} graphs in {len(sub_chunks)}x<={CHUNK_SZ} WHNF-reset chunks)",
-        )
-        write_fleet_file(fleet_dir / f"{mod_nm}.lean", hdr + "\n".join(clines) + "\n", forbid_heavy=True)
+    emit_s7_cover_stack(m3_all_aidxs, m25_all_aidxs, mx_all_aidxs)
 
     # 5e. Emit 8 tiny zero-Mathlib `W*GraphsEq.lean` wave-graph equality bridges
     def emit_wave_eq(wnm: str, list_mod: str, list_name: str, bmods: list[str]) -> str:
@@ -2409,163 +4170,7 @@ end Kepler.Text.LP.DenseCore.Fleet.{eq_mod}
         for wi, seg in enumerate(mx_wave_segs)
     ]
 
-    # 5f. Emit thin `Fleet/S7CoverCheck.lean` (ZERO Fleet Core .olean imports! < 2.5 GiB RSS, < 15s!)
-    s7_check_body = f"""import Kepler.Text.LP.DenseCore.S7Filter
-import Kepler.Text.LP.DenseCore.Fleet.S7ListsA
-import Kepler.Text.LP.DenseCore.Fleet.S7ListsB
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverTri
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverQuad
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent0
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent1
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent2
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent3
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent4
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent5
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent6
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverPent7
-import Kepler.Text.LP.DenseCore.Fleet.S7CoverHex
-
-set_option Elab.async false
-set_option maxHeartbeats 2000000
-
-namespace Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
-
-open Kepler.Graphs (TriData QuadData PentData HexData)
-open Kepler.Text.LP.DenseCore
-open Kepler.Text.LP.DenseCore.Fleet.S7ListsA (m3All)
-open Kepler.Text.LP.DenseCore.Fleet.S7ListsB (m25All mxAll)
-open Kepler.Text.LP.DenseCore.Fleet.S7CoverBase
-
-private theorem squanderFaceC_eq (n : Nat) : squanderFaceC n = Kepler.Graphs.squanderFace n := rfl
-private theorem squanderVertexC_eq (p q : Nat) : squanderVertexC p q = Kepler.Graphs.squanderVertex p q := rfl
-private theorem squanderVertexS7C_eq (t q r5 r6 : Nat) :
-    squanderVertexS7C t q r5 r6 = Kepler.Graphs.TameTight.squanderVertexS7 t q r5 r6 := rfl
-
-private theorem fgraphVertsAuxC_eq : ∀ (l acc : List Nat), fgraphVertsAuxC l acc = fgraphVertsAux l acc
-  | [], _ => rfl
-  | v :: vs, acc => by
-      simp only [fgraphVertsAuxC, fgraphVertsAux]
-      split <;> exact fgraphVertsAuxC_eq vs _
-
-private theorem scanVertS7C_eq (v : Nat) : ∀ (fi : Nat) (fs : List (List Nat))
-    (t q r5 r6 mAll mTri mTQ bsAll bsTQ : Nat),
-    scanVertS7C v fi fs t q r5 r6 mAll mTri mTQ bsAll bsTQ =
-    scanVertS7 v fi fs t q r5 r6 mAll mTri mTQ bsAll bsTQ
-  | _, [], _, _, _, _, _, _, _, _, _ => rfl
-  | fi, f :: fs, t, q, r5, r6, mAll, mTri, mTQ, bsAll, bsTQ => by
-      simp only [scanVertS7C, scanVertS7, squanderFaceC_eq]
-      split
-      · split
-        · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
-        · split
-          · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
-          · split
-            · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
-            · split
-              · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
-              · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
-      · exact scanVertS7C_eq v _ fs _ _ _ _ _ _ _ _ _
-
-private theorem vertReqsS7C_eq (y : List (List Nat)) (v : Nat) :
-    vertReqsS7C y v = vertReqsS7 y v := by
-  unfold vertReqsS7C vertReqsS7
-  rw [scanVertS7C_eq]
-  rfl
-
-private theorem insertDescC_eq (x : Nat × Nat) : ∀ (l : List (Nat × Nat)), insertDescC x l = insertDesc x l
-  | [] => rfl
-  | y :: ys => by
-      simp only [insertDescC, insertDesc]
-      split
-      · rfl
-      · rw [insertDescC_eq x ys]
-
-private theorem sortReqsDescC_eq : ∀ (l : List (Nat × Nat)), sortReqsDescC l = sortReqsDesc l
-  | [] => rfl
-  | x :: xs => by simp only [sortReqsDescC, sortReqsDesc, sortReqsDescC_eq xs, insertDescC_eq]
-
-private theorem greedy1CoverC_eq : ∀ (l : List (Nat × Nat)) (u s : Nat),
-    greedy1CoverC l u s = greedy1Cover l u s
-  | [], _, _ => rfl
-  | (m, e) :: rest, u, s => by
-      simp only [greedy1CoverC, greedy1Cover]
-      split <;> exact greedy1CoverC_eq rest _ _
-
-private theorem anySeed1CoverExceedsC_eq (bs : Nat) (all : List (Nat × Nat)) :
-    ∀ (k : Nat) (l : List (Nat × Nat)),
-    anySeed1CoverExceedsC bs all k l = anySeed1CoverExceeds bs all k l
-  | 0, _ => rfl
-  | _ + 1, [] => rfl
-  | k + 1, (m0, e0) :: rest => by
-      simp only [anySeed1CoverExceedsC, anySeed1CoverExceeds, greedy1CoverC_eq, squanderTargetC, Kepler.Graphs.squanderTarget]
-      by_cases h : 15410 ≤ bs + greedy1Cover all m0 e0 <;> simp [h, anySeed1CoverExceedsC_eq]
-
-private theorem greedy2CoverC_eq : ∀ (l : List (Nat × Nat)) (c1 c2 s : Nat),
-    greedy2CoverC l c1 c2 s = greedy2Cover l c1 c2 s
-  | [], _, _, _ => rfl
-  | (m, e) :: rest, c1, c2, s => by
-      simp only [greedy2CoverC, greedy2Cover]
-      split <;> exact greedy2CoverC_eq rest _ _ _
-
-theorem isTameTightS7FgraphCore_eq (y : List (List Nat)) :
-    isTameTightS7FgraphCore y = isTameTightS7Fgraph y := by
-  unfold isTameTightS7FgraphCore isTameTightS7Fgraph
-  have hbs : baseSquanderSumC y = baseSquanderSum y := rfl
-  have hfv : fgraphVertsC y = fgraphVerts y := fgraphVertsAuxC_eq y.flatten []
-  have hvr : (fgraphVertsC y).flatMap (vertReqsS7C y) = (fgraphVerts y).flatMap (vertReqsS7 y) := by
-    rw [hfv]; congr 1; funext v; exact vertReqsS7C_eq y v
-  rw [hbs, hvr, sortReqsDescC_eq]
-  simp only [anySeed1CoverExceedsC_eq, greedy2CoverC_eq, squanderTargetC, Kepler.Graphs.squanderTarget]
-  by_cases h1 : 15410 ≤ baseSquanderSum y <;>
-    by_cases h2 : 2 * 15410 ≤ 2 * baseSquanderSum y + greedy2Cover (sortReqsDesc ((fgraphVerts y).flatMap (vertReqsS7 y))) 0 0 0 <;>
-    simp [h1, h2]
-
-private theorem tri_drop_nil : TriData.drop {n_tri} = [] := by decide +kernel
-private theorem quad_drop_nil : QuadData.drop {n_quad} = [] := by decide +kernel
-private theorem pent_drop_nil : PentData.drop {n_pent} = [] := by decide +kernel
-private theorem hex_drop_nil : HexData.drop {n_hex} = [] := by decide +kernel
-
-private theorem tri_sound : ∀ L ∈ TriData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
-  mem_drop_step (off := 0) (n := {n_tri}) S7CoverTri.sound (mem_drop_nil tri_drop_nil)
-
-private theorem quad_sound : ∀ L ∈ QuadData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
-  mem_drop_step (off := 0) (n := {n_quad}) S7CoverQuad.sound (mem_drop_nil quad_drop_nil)
-
-private theorem pent_sound : ∀ L ∈ PentData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
-  mem_drop_step (off := 0) (n := {PENT_SHARD}) S7CoverPent0.sound
-  (mem_drop_step (off := {1*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent1.sound
-  (mem_drop_step (off := {2*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent2.sound
-  (mem_drop_step (off := {3*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent3.sound
-  (mem_drop_step (off := {4*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent4.sound
-  (mem_drop_step (off := {5*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent5.sound
-  (mem_drop_step (off := {6*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent6.sound
-  (mem_drop_step (off := {7*PENT_SHARD}) (n := {PENT_SHARD}) S7CoverPent7.sound
-    (mem_drop_nil pent_drop_nil))))))))
-
-private theorem hex_sound : ∀ L ∈ HexData, isTameTightS7FgraphCore L = true → L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
-  mem_drop_step (off := 0) (n := {n_hex}) S7CoverHex.sound (mem_drop_nil hex_drop_nil)
-
-theorem tameArchiveListsS7_mem_fleets (L : List (List Nat)) (hL : L ∈ tameArchiveListsS7) :
-    L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll := by
-  have hmem := List.mem_filter.mp hL
-  have hc : isTameTightS7FgraphCore L = true := by rw [isTameTightS7FgraphCore_eq]; exact hmem.2
-  have ha : L ∈ TriData ++ QuadData ++ PentData ++ HexData := hmem.1
-  simp only [List.mem_append, or_assoc] at ha
-  rcases ha with h1 | h2 | h3 | h4
-  · exact tri_sound L h1 hc
-  · exact quad_sound L h2 hc
-  · exact pent_sound L h3 hc
-  · exact hex_sound L h4 hc
-
-end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
-"""
-    hdr = E.make_header(
-        generator="codegen/lp_densecore/gen_dense_fleet.py",
-        input_sha256=in_sha,
-        note="Thin S7 archive cover assembler chaining 11 zero-Mathlib cover shards (ZERO Fleet Core imports)",
-    )
-    write_fleet_file(fleet_dir / "S7CoverCheck.lean", hdr + s7_check_body, forbid_heavy=False)
+    emit_s7_cover_check(len(tri), len(quad), len(hex_))
     print("6. Emitted modular S7 cover stack (S7ListsA/B, S7CoverBase, 11 S7Cover* shards, 8 W*GraphsEq, thin S7CoverCheck)")
 
     # ------------------------------------------------------------------

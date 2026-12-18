@@ -1,58 +1,3 @@
-/-
-Kepler.Text.AzimBridge — the fan-level bridge between the two local-fan
-encodings that blocks the ~35 azim-cycle/hypermap giants (LA4 affine
-lemmas, LA36 registry bridges, the V_E_FF family):
-
-(a) the `azimCycle`-based kit: LA3's `_p3` HYP layer (`dartsOfHyp_p3`/
-    `ee/nn/ffOfHyp_p3`, `azimCycle_p3`, `localFan_p3`) and its `_p4`
-    twins in LA4 (`hyp_p4`, `face_p4`, `dih2k_p4`, `localFan_p4`),
-(b) the `sigmaFan`-based hypermap fan kit of Kepler/Text/Fan.lean
-    (`hypermapOfFan`, `sigmaFan`, `unique_azim_point_fan`,
-    `mono_sigma_fan`, `INVERSE1_SIGMA_FAN`) carrying LA1's `LocalFan`
-    (FAN + hypermap-face-orbit + Dih2k over `dart1OfFan` darts).
-
-Content:
-- §1 definitional twins (`azimCycle`/`EE`/`_p4` = `_p3` bodies, `rfl`);
-- §2 the function-level master bridge: under `FAN x V E` the HYP maps
-  `ee/nn/ffOfHyp_p3` agree with `hypermapOfFan`'s edge/node/face maps
-  *everywhere* (on `dart1OfFan` via `AZIM_CYCLE_EQ_SIGMA_FAN`, on
-  self-pairs both sides are the identity, off `dartsOfHyp` identity);
-- §3 iterate/orbit transports (incl. canonical-`azimCycle` re-renders of
-  LA3's `N_HYP_TO_AZIM_CYCLE_LEM` / `ITER_AZIM_CYCLE_EQ_ITER_SIGMA`);
-- §4 the deferred `azimInFan`/`wedgeInFanGe` rendering bridges
-  (sigmaFan-body vs EE+azimCycle-body), FAN-conditional as required;
-- §5 the HYP hypermap construction on a fan (`exists_hypHyp_of_fan`)
-  with `e∘n∘f = id` — the `FAN`-part of LA3's `HYP_LEMMA`;
-- §6 master face-data extraction `LocalFan ⟹ …` and the two
-  no-isolated converses (`localFan_p3 ↔ LocalFan` under
-  `dartsOfHyp_p3 E V = dart1OfFan V E`);
-- §7 LA4-consumer corollaries (`azimCycle_p4`/`ivsAzimCycle_p4`/the
-  `_p4` of-hyp maps = sigmaFan data on fans; `dih2k_p4 ↔ Dih2k`;
-  `localFan_p4 ↔ LocalFan`).
-
-REMAINING (precise gaps left for the giant family):
-1. LA4 SY-family (`AZIM_CYCLE_EQ/EQ1`, `INV_AZIM_CYCLE_EQ/1`,
-   `NN_OF_HYP_EQ/1`, `FF_OF_HYP_EQ`, `POWER_FF_OF_HYP_EQ`,
-   `POWER_FF_HYP_ID`, `FACE_HYP_FAN_SY`, `DART_OF_HYP_SY_EQ`, …) is now
-   reduced to computing explicit `sigmaFan`/`inverse1SigmaFan` values on
-   the cyclic SY fan (the azimCycle/of-hyp bookkeeping is discharged
-   here); the explicit σ-computation + `hinj` bookkeeping stays in LA4.
-2. LA3 `HYP_LEMMA`-family: §5 supplies the H-construction; the node-map
-   bijection onto V (`FAN_IMP_BIJ_V_NODE_OF_HYP`) and the orbit
-   cyclicity of σ on `EE` (`CYCLIC_SET_IMP_STABLE_SET2`) remain giant.
-3. `azimInFan`/`wedgeInFanGe` def-merge (SphereKit §6 deferral): the
-   FAN-conditional bridge is proved here; an unconditional merge is
-   impossible without normalizing the off-fan junk (the bodies diverge
-   there), so consumers must carry `FAN 0 V E`.
-4. Isolated-dart bookkeeping: the unconditional `LocalFan ↔ localFan_p3`
-   equivalence is FALSE in general — with isolated vertices
-   (`selfPairs ≠ ∅`) `card dartsOfHyp = 2 * card FF` fails while LA1's
-   `Dih2k` (over `dart1OfFan`) still holds; hence the hypothesis
-   `dartsOfHyp_p3 E V = dart1OfFan V E` (e.g. `V = ⋃₀ E`, no isolated
-   vertices) in §6. This is the "residual HYP-layer bookkeeping" of the
-   LA1 `LocalFan` docstring, not a proof gap.
--/
-
 module
 
 public import Kepler.Text.Local.Scs.Defs
@@ -63,185 +8,106 @@ public import Kepler.Text.Trig.SphereKit
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
+/-!
+# Fan-Level Bridge Between `azimCycle` and `sigmaFan` Local-Fan Encodings
+
+Bridges the `azimCycle`-based HYP layer (`_p2`, `_p3`, `_p4`) and the `sigmaFan`-based
+hypermap fan kit (`hypermapOfFan`, `LocalFan`), including pointwise map equalities,
+orbit/iterate transports, `azimInFan`/`wedgeInFanGe` bridges, HYP hypermap construction,
+2-regularity (`localFanLA3TwoNbr_p35`), and `LocalFan ↔ localFan_p3` equivalence.
+-/
 
 namespace Kepler.Text
 
 open Kepler.Geom Kepler.Text.Fan Set Classical
 
-/-- Identity transport on `Hypermap (V3 × V3)` (retained for backwards
-compatibility now that `LocalAuto2`/`LocalAuto3` unify on `instDecidableEqProd`). -/
-noncomputable def hypermap_toDart
-    (H : Hypermap (V3 × V3)) :
-    Hypermap (V3 × V3) :=
-  H
+/-- Identity transport on `Hypermap (V3 × V3)`. -/
+noncomputable def hypermap_toDart (H : Hypermap (V3 × V3)) : Hypermap (V3 × V3) := H
 
 /-- Shorthand for `hypermapOfFan x V E hfan`. -/
-noncomputable def fanHyp {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+noncomputable def fanHyp {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     Hypermap (V3 × V3) :=
   hypermap_toDart (hypermapOfFan x V E hfan)
 
-theorem toDart_darts (H : Hypermap (V3 × V3)) :
-    (hypermap_toDart H).darts = H.darts := rfl
+theorem toDart_darts (H : Hypermap (V3 × V3)) : (hypermap_toDart H).darts = H.darts := rfl
 
-/-- Orbit congruence under pointwise-equal permutations. -/
 theorem orbitMap_congr {f g : Equiv.Perm (V3 × V3)}
     (h : (f : V3 × V3 → V3 × V3) = (g : V3 × V3 → V3 × V3)) (d : V3 × V3) :
     orbitMap f d = orbitMap g d := by
-  unfold orbitMap
-  ext y
-  refine exists_congr fun n => ?_
-  rw [Equiv.Perm.coe_pow, Equiv.Perm.coe_pow, h]
+  ext y; exact exists_congr fun n => by rw [Equiv.Perm.coe_pow, Equiv.Perm.coe_pow, h]
 
-/-- `Dih2k` is preserved by `hypermap_toDart` (definitionally). -/
-theorem Dih2k_toDart (H : Hypermap (V3 × V3)) {k : ℕ}
-    (h : Dih2k H k) :
-    Dih2k (hypermap_toDart H) k := by
-  obtain ⟨hcard, horb, hof, hoe, hon⟩ := h
-  have hdart : (hypermap_toDart H).darts = H.darts :=
-    toDart_darts H
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [hdart]; exact hcard
-  · intro d hd
-    have hb := horb d hd
-    -- `hypermap_toDart` re-tags the structure verbatim: its projections are
-    -- *definitionally* the `@`-explicit instProd projections of `H`
-    -- (`rfl`-shows pin them syntactically so `rw` can fire).
-    rw [show (hypermap_toDart H).faceMap =
-          @Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b) H from rfl,
-      show (hypermap_toDart H).nodeMap =
-          @Hypermap.nodeMap (V3 × V3) (fun a b => instDecidableEqProd a b) H from rfl,
-      toDart_darts H]
-    exact hb
-  · exact hof
-  · exact hoe
-  · exact hon
+theorem Dih2k_toDart (H : Hypermap (V3 × V3)) {k : ℕ} (h : Dih2k H k) :
+    Dih2k (hypermap_toDart H) k := h
 
-/-! ## §0 Helpers: bijections from `permutesF`, finiteness, orders -/
+/-! ## §0 Helpers -/
 
-/-- A plain function satisfying `permutesF_p3` on a finite set is a
-`Set.BijOn` (surjectivity comes from cardinality). -/
 private theorem permutesF_bijOn {α : Type*} {g : α → α} {D : Set α}
     (hp : permutesF_p3 g D) (hfin : D.Finite) : Set.BijOn g D D := by
-  have himg : g '' D ⊆ D := fun y hy => by
-    obtain ⟨x, hx, hxy⟩ := hy
-    have hg : g x ∈ D := hp.1 x hx
-    rw [← hxy]; exact hg
-  have hinj : (g '' D).ncard = D.ncard := Set.InjOn.ncard_image hp.2.2
-  have heq : g '' D = D := Set.eq_of_subset_of_ncard_le himg (le_of_eq hinj.symm) hfin
-  exact ⟨hp.1, hp.2.2, fun y hy => by
-    rw [← heq] at hy
-    obtain ⟨x, hx, hxy⟩ := hy
-    exact ⟨x, hx, hxy⟩⟩
+  have himg : g '' D ⊆ D := by rintro _ ⟨x, hx, rfl⟩; exact hp.1 x hx
+  have heq : g '' D = D := Set.eq_of_subset_of_ncard_le himg (Set.InjOn.ncard_image hp.2.2).ge hfin
+  exact ⟨hp.1, hp.2.2, fun y hy => heq.symm ▸ hy⟩
 
-/-- On a fan the full HYP dart set is finite (`dart1OfFan` finite; the
-self-pairs are a diagonal subset of the finite `V`). -/
 private theorem finite_dartsOfHyp_of_fan {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) : (dartsOfHyp_p3 E V).Finite := by
-  have hV : V.Finite := hfan.2.2.1.1
-  have h2 : (selfPairs_p3 E V).Finite :=
-    (hV.image fun v : V3 => (v, v)).subset
-      (fun p hp => ⟨p.1, hp.2.1, Prod.ext rfl hp.1⟩)
-  exact (finite_dart1_fan hfan).union h2
+    (hfan : FAN x V E) : (dartsOfHyp_p3 E V).Finite :=
+  (finite_dart1_fan hfan).union
+    ((hfan.2.2.1.1.image fun v : V3 => (v, v)).subset fun p hp => ⟨p.1, hp.2.1, Prod.ext rfl hp.1⟩)
 
-/-- `HasOrders` on an `Equiv.Perm` ↔ plain-function `hasOrders_p4`
-(`hasOrders_p3` has the same body and is defeq). -/
 theorem hasOrders_iff_hasOrders_p4 {α : Type*} [DecidableEq α]
     (f : Equiv.Perm α) (k : ℕ) : HasOrders f k ↔ hasOrders_p4 (f : α → α) k := by
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨fun i hi1 hi2 hc => h1 i hi1 hi2 ?_, ?_⟩
-    · exact Equiv.Perm.ext fun a => by rw [Equiv.Perm.coe_pow, hc]; rfl
-    · have h := congrArg (fun g : Equiv.Perm α => (g : α → α)) h2
-      rw [Equiv.Perm.coe_pow] at h
-      exact h
-  · rintro ⟨h1, h2⟩
-    refine ⟨fun i hi1 hi2 hc => h1 i hi1 hi2 ?_, ?_⟩
-    · have h := congrArg (fun g : Equiv.Perm α => (g : α → α)) hc
-      rw [Equiv.Perm.coe_pow] at h
-      exact h
-    · exact Equiv.Perm.ext fun a => by rw [Equiv.Perm.coe_pow, h2]; rfl
+  constructor <;> rintro ⟨h1, h2⟩
+  · exact ⟨fun i hi1 hi2 hc => h1 i hi1 hi2 (Equiv.Perm.ext fun a => by rw [Equiv.Perm.coe_pow, hc]; rfl),
+      by simpa [Equiv.Perm.coe_pow] using congrArg (fun g : Equiv.Perm α => (g : α → α)) h2⟩
+  · exact ⟨fun i hi1 hi2 hc => h1 i hi1 hi2 (by simpa [Equiv.Perm.coe_pow] using congrArg (fun g : Equiv.Perm α => (g : α → α)) hc),
+      Equiv.Perm.ext fun a => by rw [Equiv.Perm.coe_pow, h2]; rfl⟩
 
-/-- Instance-explicit coercion of the LA1-baked `hypermapOfFan` darts
-(the `instProd` instance is supplied, so no instance synthesis occurs). -/
 theorem dartsLA1 (x : V3) (V : Set V3) (E : Set (Set V3)) (hfan : FAN x V E) :
     ((@Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
       (hypermapOfFan x V E hfan)) : Set (V3 × V3)) = dart1OfFan V E :=
   (finite_dart1_fan hfan).coe_toFinset
 
-/-- The dart Finset of `hypermapOfFan` coerces to `dart1OfFan`. -/
-theorem coe_darts_hypermapOfFan {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
-    ((fanHyp hfan).darts : Set (V3 × V3)) = dart1OfFan V E := by
-  show (@Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
-    (hypermapOfFan x V E hfan) : Set (V3 × V3)) = _
-  exact dartsLA1 x V E hfan
+theorem coe_darts_hypermapOfFan {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
+    ((fanHyp hfan).darts : Set (V3 × V3)) = dart1OfFan V E :=
+  dartsLA1 x V E hfan
 
 theorem mem_darts_hypermapOfFan {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     d ∈ (fanHyp hfan).darts ↔ d ∈ dart1OfFan V E := by
-  constructor
-  · intro hmem
-    have h2 := Finset.mem_coe.mpr hmem
-    rw [coe_darts_hypermapOfFan hfan] at h2
-    exact h2
-  · intro hmem
-    have h2 : d ∈ ((fanHyp hfan).darts : Set (V3 × V3)) := by
-      rw [coe_darts_hypermapOfFan hfan]
-      exact hmem
-    exact Finset.mem_coe.mp h2
+  rw [← Finset.mem_coe, coe_darts_hypermapOfFan hfan]
 
 private theorem apply_nodeMap_hypermapOfFan {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
-    (fanHyp hfan).nodeMap d =
-      if d ∈ dart1OfFan V E then nFanPair x V E d else d := by
-  show (@Hypermap.nodeMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-    (hypermapOfFan x V E hfan)) d = _
-  unfold hypermapOfFan extendPerm
-  simp only [Equiv.ofBijective_apply]
-  unfold Kepler.Text.Fan.res
-  rw [(finite_dart1_fan hfan).coe_toFinset]
+    (fanHyp hfan).nodeMap d = if d ∈ dart1OfFan V E then nFanPair x V E d else d := by
+  show (@Hypermap.nodeMap (V3 × V3) (fun a b => instDecidableEqProd a b) (hypermapOfFan x V E hfan)) d = _
+  simp only [hypermapOfFan, extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res,
+    (finite_dart1_fan hfan).coe_toFinset]
 
 private theorem apply_faceMap_hypermapOfFan {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
-    (fanHyp hfan).faceMap d =
-      if d ∈ dart1OfFan V E then fFanPair x V E d else d := by
-  show (@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-    (hypermapOfFan x V E hfan)) d = _
-  unfold hypermapOfFan extendPerm
-  simp only [Equiv.ofBijective_apply]
-  unfold Kepler.Text.Fan.res
-  rw [(finite_dart1_fan hfan).coe_toFinset]
+    (fanHyp hfan).faceMap d = if d ∈ dart1OfFan V E then fFanPair x V E d else d := by
+  show (@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b) (hypermapOfFan x V E hfan)) d = _
+  simp only [hypermapOfFan, extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res,
+    (finite_dart1_fan hfan).coe_toFinset]
 
 private theorem apply_edgeMap_hypermapOfFan {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
-    (fanHyp hfan).edgeMap d =
-      if d ∈ dart1OfFan V E then eFanPair V E d else d := by
-  show (@Hypermap.edgeMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-    (hypermapOfFan x V E hfan)) d = _
-  unfold hypermapOfFan extendPerm
-  simp only [Equiv.ofBijective_apply]
-  unfold Kepler.Text.Fan.res
-  rw [(finite_dart1_fan hfan).coe_toFinset]
+    (fanHyp hfan).edgeMap d = if d ∈ dart1OfFan V E then eFanPair V E d else d := by
+  show (@Hypermap.edgeMap (V3 × V3) (fun a b => instDecidableEqProd a b) (hypermapOfFan x V E hfan)) d = _
+  simp only [hypermapOfFan, extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res,
+    (finite_dart1_fan hfan).coe_toFinset]
 
-/-! ## §1 Definitional twins (`SphereKit` canonical = `_p3` = `_p4` bodies) -/
+/-! ## §1 Definitional twins -/
 
-/-- SphereKit's canonical `azimCycle` is LA3's `azimCycle_p3`. -/
 theorem azimCycle_eq_azimCycle_p3 (W : Set V3) (v w p : V3) :
     azimCycle W v w p = azimCycle_p3 W v w p := rfl
 
-/-- SphereKit's canonical `EE` is LA3's `EE_p3`. -/
 theorem EE_eq_EE_p3 {α : Type*} (v : α) (S : Set (Set α)) : EE v S = EE_p3 v S := rfl
 
-/-- LA4's `azimCycle_p4` body = LA3's `azimCycle_p3` (binder names only). -/
 theorem azimCycle_p4_eq_azimCycle_p3 (W : Set V3) (v u w : V3) :
     azimCycle_p4 W v u w = azimCycle_p3 W v u w := rfl
 
 theorem EE_p4_eq_EE_p3 (v : V3) (S : Set (Set V3)) : EE_p4 v S = EE_p3 v S := rfl
 
-theorem ordPairs_p4_eq_ordPairs_p3 (E : Set (Set V3)) :
-    ordPairs_p4 E = ordPairs_p3 E := rfl
+theorem ordPairs_p4_eq_ordPairs_p3 (E : Set (Set V3)) : ordPairs_p4 E = ordPairs_p3 E := rfl
 
 theorem selfPairs_p4_eq_selfPairs_p3 (E : Set (Set V3)) (V : Set V3) :
     selfPairs_p4 E V = selfPairs_p3 E V := rfl
@@ -257,304 +123,165 @@ theorem nnOfHyp_p4_eq_nnOfHyp_p3 (x : V3) (V : Set V3) (E : Set (Set V3)) (p : V
 
 /-! ## §2 Function-level master bridge: HYP maps = hypermapOfFan maps -/
 
-/-- **Master bridge (edge)**: `eeOfHyp_p3` = `hypermapOfFan`'s edge map
-pointwise (on self-pairs both sides are the identity since `d.1 = d.2`). -/
 theorem eeOfHyp_p3_eq_edgeMap {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     eeOfHyp_p3 x V E d = (fanHyp hfan).edgeMap d := by
+  rw [apply_edgeMap_hypermapOfFan hfan d]; unfold eeOfHyp_p3
   by_cases hd : d ∈ dart1OfFan V E
-  · rw [apply_edgeMap_hypermapOfFan hfan d, if_pos hd,
-      show eeOfHyp_p3 x V E d =
-        if d ∈ dartsOfHyp_p3 E V then (d.2, d.1) else d from rfl,
-      if_pos (c := d ∈ dartsOfHyp_p3 E V) (Set.mem_union_left _ hd)]
-    rfl
-  · rw [apply_edgeMap_hypermapOfFan hfan d, if_neg hd,
-      show eeOfHyp_p3 x V E d =
-        if d ∈ dartsOfHyp_p3 E V then (d.2, d.1) else d from rfl]
-    by_cases hD : d ∈ dartsOfHyp_p3 E V
-    · rw [if_pos hD]
-      rcases (Set.mem_union _ _ _).mp hD with hord | hself
+  · have hD : d ∈ dartsOfHyp_p3 E V := Set.mem_union_left _ hd
+    simp only [hd, hD, ↓reduceIte]; rfl
+  · simp only [hd, ↓reduceIte]
+    split_ifs with hD
+    · rcases hD with hord | hself
       · exact absurd (hord : d ∈ dart1OfFan V E) hd
       · exact Prod.ext hself.1.symm hself.1
-    · rw [if_neg hD]
+    · rfl
 
-/-- **Master bridge (node)**: `nnOfHyp_p3` = `hypermapOfFan`'s node map
-pointwise (on `dart1OfFan` via `AZIM_CYCLE_EQ_SIGMA_FAN`). -/
 theorem nnOfHyp_p3_eq_nodeMap {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     nnOfHyp_p3 x V E d = (fanHyp hfan).nodeMap d := by
+  rw [apply_nodeMap_hypermapOfFan hfan d]; unfold nnOfHyp_p3
   by_cases hd : d ∈ dart1OfFan V E
-  · rw [apply_nodeMap_hypermapOfFan hfan d, if_pos hd,
-      show nnOfHyp_p3 x V E d =
-        if d ∈ dartsOfHyp_p3 E V then (d.1, azimCycle_p3 (EE_p3 d.1 E) x d.1 d.2) else d
-        from rfl,
-      if_pos (c := d ∈ dartsOfHyp_p3 E V) (Set.mem_union_left _ hd),
+  · have hD : d ∈ dartsOfHyp_p3 E V := Set.mem_union_left _ hd
+    simp only [hd, hD, ↓reduceIte,
       AZIM_CYCLE_EQ_SIGMA_FAN hfan ((properties_of_setOfEdge_fan x V E d.1 d.2 hfan).mp hd)]
     rfl
-  · rw [apply_nodeMap_hypermapOfFan hfan d, if_neg hd,
-      show nnOfHyp_p3 x V E d =
-        if d ∈ dartsOfHyp_p3 E V then (d.1, azimCycle_p3 (EE_p3 d.1 E) x d.1 d.2) else d
-        from rfl]
-    by_cases hD : d ∈ dartsOfHyp_p3 E V
-    · rcases (Set.mem_union _ _ _).mp hD with hord | hself
+  · simp only [hd, ↓reduceIte]
+    split_ifs with hD
+    · rcases hD with hord | hself
       · exact absurd (hord : d ∈ dart1OfFan V E) hd
-      · -- self-pair: azimCycle on the empty neighbour set fixes the dart
-        rw [if_pos hD, W_SUBSET_SINGLETON_IMP_IDE (W := EE_p3 d.1 E) (p := d.2)
-          (v := x) (w := d.1) (fun w hw => by rw [hself.2.2] at hw; exact absurd hw (by simp)),
-          Prod.mk.eta]
-    · rw [if_neg hD]
+      · rw [W_SUBSET_SINGLETON_IMP_IDE (W := EE_p3 d.1 E) (p := d.2) (v := x) (w := d.1)
+          (fun w hw => by rw [hself.2.2] at hw; exact False.elim hw), Prod.mk.eta]
+    · rfl
 
-/-- **Master bridge (face)**: `ffOfHyp_p3` = `hypermapOfFan`'s face map
-pointwise (on `dart1OfFan` via `IVS_AZIM_EQ_INVERSE_SIGMA_FAN`). -/
 theorem ffOfHyp_p3_eq_faceMap {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     ffOfHyp_p3 x V E d = (fanHyp hfan).faceMap d := by
+  rw [apply_faceMap_hypermapOfFan hfan d]; unfold ffOfHyp_p3
   by_cases hd : d ∈ dart1OfFan V E
-  · rw [apply_faceMap_hypermapOfFan hfan d, if_pos hd,
-      show ffOfHyp_p3 x V E d =
-        if d ∈ dartsOfHyp_p3 E V then (d.2, ivsAzimCycle_p3 (EE_p3 d.2 E) x d.2 d.1) else d
-        from rfl,
-      if_pos (c := d ∈ dartsOfHyp_p3 E V) (Set.mem_union_left _ hd),
-      IVS_AZIM_EQ_INVERSE_SIGMA_FAN hfan (Set.pair_comm _ _ ▸ hd),
-      inverse_sigma_fan_eq_inverse1 hfan (Set.pair_comm _ _ ▸ hd)]
+  · have hD : d ∈ dartsOfHyp_p3 E V := Set.mem_union_left _ hd
+    have hw : {d.2, d.1} ∈ E := Set.pair_comm d.1 d.2 ▸ hd
+    simp only [hd, hD, ↓reduceIte,
+      IVS_AZIM_EQ_INVERSE_SIGMA_FAN hfan hw, inverse_sigma_fan_eq_inverse1 hfan hw]
     rfl
-  · rw [apply_faceMap_hypermapOfFan hfan d, if_neg hd,
-      show ffOfHyp_p3 x V E d =
-        if d ∈ dartsOfHyp_p3 E V then (d.2, ivsAzimCycle_p3 (EE_p3 d.2 E) x d.2 d.1) else d
-        from rfl]
-    by_cases hD : d ∈ dartsOfHyp_p3 E V
-    · rcases (Set.mem_union _ _ _).mp hD with hord | hself
+  · simp only [hd, ↓reduceIte]
+    split_ifs with hD
+    · rcases hD with hord | hself
       · exact absurd (hord : d ∈ dart1OfFan V E) hd
-      · have hE : EE_p3 d.2 E = (∅ : Set V3) := by rw [← hself.1]; exact hself.2.2
-        rw [if_pos hD, hE, IVS_AZIM_EMPTY_IDE]
+      · rw [show EE_p3 d.2 E = ∅ by rw [← hself.1]; exact hself.2.2, IVS_AZIM_EMPTY_IDE]
         exact Prod.ext hself.1.symm hself.1
-    · rw [if_neg hD]
+    · rfl
 
-/-- Function forms of the §2 master bridge, for orbit/image transport. -/
-theorem ffOfHyp_p3_eq_faceMap_fun {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem ffOfHyp_p3_eq_faceMap_fun {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     ffOfHyp_p3 x V E = ((fanHyp hfan).faceMap : V3 × V3 → V3 × V3) :=
   funext (ffOfHyp_p3_eq_faceMap hfan)
 
-/-- Instance-explicit restatement (the baked projection term is
-definitionally the `@`-projection). -/
-theorem ffOfHyp_p3_eq_faceMapLA1_fun {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem ffOfHyp_p3_eq_faceMapLA1_fun {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     ffOfHyp_p3 x V E = ⇑(@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b)
       (hypermapOfFan x V E hfan)) :=
   ffOfHyp_p3_eq_faceMap_fun hfan
 
-theorem nnOfHyp_p3_eq_nodeMap_fun {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem nnOfHyp_p3_eq_nodeMap_fun {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     nnOfHyp_p3 x V E = ((fanHyp hfan).nodeMap : V3 × V3 → V3 × V3) :=
   funext (nnOfHyp_p3_eq_nodeMap hfan)
 
-theorem eeOfHyp_p3_eq_edgeMap_fun {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem eeOfHyp_p3_eq_edgeMap_fun {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     eeOfHyp_p3 x V E = ((fanHyp hfan).edgeMap : V3 × V3 → V3 × V3) :=
   funext (eeOfHyp_p3_eq_edgeMap hfan)
 
-/-- Instance-explicit restatement of the edge bridge (the baked projection
-term is definitionally the `@`-projection; same shape as
-`ffOfHyp_p3_eq_faceMapLA1_fun`). -/
-theorem eeOfHyp_p3_eq_edgeMapLA1_fun {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem eeOfHyp_p3_eq_edgeMapLA1_fun {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     eeOfHyp_p3 x V E = ⇑(@Hypermap.edgeMap (V3 × V3) (fun a b => instDecidableEqProd a b)
       (hypermapOfFan x V E hfan)) :=
   eeOfHyp_p3_eq_edgeMap_fun hfan
 
-/-- Instance-explicit restatement of the node bridge. -/
-theorem nnOfHyp_p3_eq_nodeMapLA1_fun {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem nnOfHyp_p3_eq_nodeMapLA1_fun {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     nnOfHyp_p3 x V E = ⇑(@Hypermap.nodeMap (V3 × V3) (fun a b => instDecidableEqProd a b)
       (hypermapOfFan x V E hfan)) :=
   nnOfHyp_p3_eq_nodeMap_fun hfan
 
 /-! ## §3 Iterate and orbit transports -/
 
-/-- Face-map iterates = `ffOfHyp_p3` iterates. -/
 theorem iter_faceMap_eq_iter_ffOfHyp {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (k : ℕ) (d : V3 × V3) :
-    ((fanHyp hfan).faceMap : V3 × V3 → V3 × V3)^[k] d =
-      (ffOfHyp_p3 x V E)^[k] d := by
+    ((fanHyp hfan).faceMap : V3 × V3 → V3 × V3)^[k] d = (ffOfHyp_p3 x V E)^[k] d := by
   rw [ffOfHyp_p3_eq_faceMap_fun hfan]
 
-/-- Node-map iterates = `nnOfHyp_p3` iterates. -/
 theorem iter_nodeMap_eq_iter_nnOfHyp {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (k : ℕ) (d : V3 × V3) :
-    ((fanHyp hfan).nodeMap : V3 × V3 → V3 × V3)^[k] d =
-      (nnOfHyp_p3 x V E)^[k] d := by
+    ((fanHyp hfan).nodeMap : V3 × V3 → V3 × V3)^[k] d = (nnOfHyp_p3 x V E)^[k] d := by
   rw [nnOfHyp_p3_eq_nodeMap_fun hfan]
 
-/-- Hypermap faces = `orbitF_p3` of the raw `ffOfHyp_p3` (any start dart). -/
 theorem orbitMap_faceMap_eq_orbitF {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     orbitMap (fanHyp hfan).faceMap d = orbitF_p3 (ffOfHyp_p3 x V E) d := by
-  unfold orbitMap orbitF_p3
-  ext y
-  simp only [Equiv.Perm.coe_pow, iter_faceMap_eq_iter_ffOfHyp hfan]
+  ext y; simp only [orbitMap, orbitF_p3, Equiv.Perm.coe_pow, iter_faceMap_eq_iter_ffOfHyp hfan]
 
-/-- The LA1-baked face-map orbit = `orbitF_p3` of the raw `ffOfHyp_p3`
-(instance-explicit form of `orbitMap_faceMap_eq_orbitF`). -/
 theorem orbitMap_LA1faceMap_eq_orbitF {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     orbitMap (@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-      (hypermapOfFan x V E hfan)) d = orbitF_p3 (ffOfHyp_p3 x V E) d := by
-  unfold orbitMap orbitF_p3
-  ext y
-  simp only [Equiv.Perm.coe_pow, ← ffOfHyp_p3_eq_faceMapLA1_fun hfan]
+      (hypermapOfFan x V E hfan)) d = orbitF_p3 (ffOfHyp_p3 x V E) d :=
+  orbitMap_faceMap_eq_orbitF hfan d
 
-/-- Canonical-`azimCycle` form of LA3's `N_HYP_TO_AZIM_CYCLE_LEM`. -/
 theorem N_HYP_TO_AZIM_CYCLE {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) {u v : V3} (huv : (u, v) ∈ dartsOfHyp_p3 E V) (n : ℕ) :
-    (nnOfHyp_p3 x V E)^[n] (u, v) = (u, (azimCycle (EE u E) x u)^[n] v) := by
-  rw [N_HYP_TO_AZIM_CYCLE_LEM hfan huv n]
-  rfl
+    (nnOfHyp_p3 x V E)^[n] (u, v) = (u, (azimCycle (EE u E) x u)^[n] v) :=
+  N_HYP_TO_AZIM_CYCLE_LEM hfan huv n
 
-/-- Canonical-`azimCycle` form of LA3's `ITER_AZIM_CYCLE_EQ_ITER_SIGMA`. -/
 theorem ITER_AZIM_CYCLE_EQ_ITER_SIGMA' {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) {v u : V3} (hv : {v, u} ∈ E) (a : V3) (ha : a ∈ EE v E) (n : ℕ) :
     (azimCycle (EE v E) x v)^[n] a = (sigmaFan x V E v)^[n] a :=
   ITER_AZIM_CYCLE_EQ_ITER_SIGMA (x := x) (V := V) (E := E) (v := v) (u := u)
-    hfan hv (a := a) (by rw [← EE_eq_EE_p3]; exact ha) n
+    hfan hv (a := a) ha n
 
-/-- On `dart1OfFan` the raw `ffOfHyp_p3` iterates are `fFanPair` iterates
-(the iterates stay on `dart1OfFan` by `fFanPair_mem_dart1`). -/
 theorem iter_ffOfHyp_eq_iter_fFanPair {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) {d : V3 × V3} (hd : d ∈ dart1OfFan V E) (k : ℕ) :
     (ffOfHyp_p3 x V E)^[k] d = (fFanPair x V E)^[k] d := by
   have hmem : ∀ i : ℕ, (fFanPair x V E)^[i] d ∈ dart1OfFan V E := by
-    intro i
-    induction i with
+    intro i; induction i with
     | zero => exact hd
-    | succ j ih2 =>
-      rw [Function.iterate_succ_apply']
-      exact fFanPair_mem_dart1 hfan ih2
-  induction k generalizing d with
+    | succ j ih => rw [Function.iterate_succ_apply']; exact fFanPair_mem_dart1 hfan ih
+  induction k with
   | zero => rfl
   | succ j ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      ffOfHyp_p3_eq_faceMap hfan, apply_faceMap_hypermapOfFan hfan,
-      ih hd hmem, if_pos (hmem j)]
+      ffOfHyp_p3_eq_faceMap hfan, apply_faceMap_hypermapOfFan hfan, ih]
+    simp only [hmem j, ↓reduceIte]
 
-/-! ## §4 The deferred `azimInFan`/`wedgeInFanGe` rendering bridges -/
+/-! ## §4 `azimInFan` and `wedgeInFanGe` rendering bridges -/
 
-/-- `sigmaFan` does not see `V` beyond the neighbour sets (`⋃₀ E ⊆ V`). -/
-theorem sigmaFan_univ_eq {V : Set V3} {E : Set (Set V3)}
-    (hsub : ⋃₀ E ⊆ V) (v u : V3) :
+theorem sigmaFan_univ_eq {V : Set V3} {E : Set (Set V3)} (hsub : ⋃₀ E ⊆ V) (v u : V3) :
     sigmaFan 0 Set.univ E v u = sigmaFan 0 V E v u := by
   have h2 : setOfEdge v Set.univ E = setOfEdge v V E := by
-    ext w
-    simp only [setOfEdge, Set.mem_setOf_eq, Set.mem_univ, true_and]
-    exact ⟨fun hw => ⟨hw.1, hsub (Set.mem_sUnion.mpr ⟨{v, w}, hw.1, by simp⟩)⟩,
-      fun hw => ⟨hw.1, trivial⟩⟩
+    ext w; simp only [setOfEdge, Set.mem_ofPred_eq, Set.mem_univ, and_true]
+    exact ⟨fun hw => ⟨hw, hsub (Set.mem_sUnion.mpr ⟨{v, w}, hw, by simp⟩)⟩, fun hw => hw.1⟩
   simp only [sigmaFan, h2]
 
-/-- THE deferred `azimInFan` bridge (SphereKit §6): the sigmaFan-rendered
-LA1 body equals the EE+azimCycle-rendered LA3 body on fan darts. -/
 theorem azimInFan_eq_azimInFan_p3 {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN 0 V E) {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
     azimInFan d E = azimInFan_p3 d E := by
-  have hu : d.2 ∈ setOfEdge d.1 V E :=
-    (properties_of_setOfEdge_fan 0 V E d.1 d.2 hfan).mp hd
-  have hee : ee d.1 E = EE_p3 d.1 E := rfl
+  have hu := (properties_of_setOfEdge_fan 0 V E d.1 d.2 hfan).mp hd
   unfold azimInFan azimInFan_p3
-  rw [hee, AZIM_CYCLE_EQ_SIGMA_FAN hfan hu, sigmaFan_univ_eq hfan.1]
+  rw [show ee d.1 E = EE_p3 d.1 E from rfl, AZIM_CYCLE_EQ_SIGMA_FAN hfan hu,
+    sigmaFan_univ_eq hfan.1]
 
-/-- The matching `wedgeInFanGe` bridge. -/
 theorem wedgeInFanGe_eq_wedgeInFanGe_p3 {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN 0 V E) {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
     wedgeInFanGe d E = wedgeInFanGe_p3 d E := by
-  have hu : d.2 ∈ setOfEdge d.1 V E :=
-    (properties_of_setOfEdge_fan 0 V E d.1 d.2 hfan).mp hd
-  have hee : ee d.1 E = EE_p3 d.1 E := rfl
+  have hu := (properties_of_setOfEdge_fan 0 V E d.1 d.2 hfan).mp hd
   unfold wedgeInFanGe wedgeInFanGe_p3
-  rw [hee, AZIM_CYCLE_EQ_SIGMA_FAN hfan hu, sigmaFan_univ_eq hfan.1]
+  rw [show ee d.1 E = EE_p3 d.1 E from rfl, AZIM_CYCLE_EQ_SIGMA_FAN hfan hu,
+    sigmaFan_univ_eq hfan.1]
   rfl
 
-/-! ## §5 The HYP hypermap of a fan (`FAN`-part of LA3's `HYP_LEMMA`) -/
+/-! ## §5 The HYP hypermap of a fan -/
 
-private theorem eeOfHyp_p3_eq_eFanPair {x : V3} {V : Set V3} {E : Set (Set V3)}
-    {z : V3 × V3} (hz : z ∈ dartsOfHyp_p3 E V) :
-    eeOfHyp_p3 x V E z = eFanPair V E z := by
-  show (if z ∈ dartsOfHyp_p3 E V then (z.2, z.1) else z) = eFanPair V E z
-  rw [if_pos hz]
-  rfl
-
-private theorem nnOfHyp_isolated' {x : V3} {V : Set V3} {E : Set (Set V3)}
-    {y : V3 × V3} (hy : y.1 = y.2 ∧ y.1 ∈ V ∧ EE_p3 y.1 E = ∅) :
-    nnOfHyp_p3 x V E y = y := by
-  have hd : y ∈ dartsOfHyp_p3 E V := Or.inr (show y ∈ selfPairs_p3 E V from hy)
-  rw [show nnOfHyp_p3 x V E y =
-    if y ∈ dartsOfHyp_p3 E V then (y.1, azimCycle_p3 (EE_p3 y.1 E) x y.1 y.2) else y from rfl,
-    if_pos hd,
-    W_SUBSET_SINGLETON_IMP_IDE (W := EE_p3 y.1 E) (p := y.2) (v := x) (w := y.1)
-      (fun w hw => by rw [hy.2.2] at hw; exact absurd hw (by simp))]
-
-private theorem ffOfHyp_isolated' {x : V3} {V : Set V3} {E : Set (Set V3)}
-    {y : V3 × V3} (hy : y.1 = y.2 ∧ y.1 ∈ V ∧ EE_p3 y.1 E = ∅) :
-    ffOfHyp_p3 x V E y = y := by
-  have hd : y ∈ dartsOfHyp_p3 E V := Or.inr (show y ∈ selfPairs_p3 E V from hy)
-  rw [show ffOfHyp_p3 x V E y =
-    if y ∈ dartsOfHyp_p3 E V then (y.2, ivsAzimCycle_p3 (EE_p3 y.2 E) x y.2 y.1) else y
-    from rfl,
-    if_pos hd,
-    show EE_p3 y.2 E = (∅ : Set V3) from by rw [← hy.1]; exact hy.2.2,
-    show ivsAzimCycle_p3 (∅ : Set V3) x y.2 y.1 = y.1 from by
-      rw [ivsAzimCycle_p3, if_pos (c := (∅ : Set V3) = ∅) rfl]]
-  exact Prod.ext hy.1.symm hy.1
-
-private theorem nnOfHyp_eq_nFanPair' {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) {y : V3 × V3} (hy : y ∈ dart1OfFan V E) :
-    nnOfHyp_p3 x V E y = nFanPair x V E y := by
-  have hy2 : y.2 ∈ setOfEdge y.1 V E :=
-    (properties_of_setOfEdge_fan x V E y.1 y.2 hfan).mp hy
-  have hd : y ∈ dartsOfHyp_p3 E V := Or.inl (show y ∈ ordPairs_p3 E from hy)
-  rw [show nnOfHyp_p3 x V E y =
-    if y ∈ dartsOfHyp_p3 E V then (y.1, azimCycle_p3 (EE_p3 y.1 E) x y.1 y.2) else y
-    from rfl,
-    if_pos hd, AZIM_CYCLE_EQ_SIGMA_FAN hfan hy2]
-  rfl
-
-private theorem ffOfHyp_eq_fFanPair' {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) {y : V3 × V3} (hy : y ∈ dart1OfFan V E) :
-    ffOfHyp_p3 x V E y = fFanPair x V E y := by
-  have hw : {y.2, y.1} ∈ E := Set.pair_comm _ _ ▸ hy
-  have hd : y ∈ dartsOfHyp_p3 E V := Or.inl (show y ∈ ordPairs_p3 E from hy)
-  rw [show ffOfHyp_p3 x V E y =
-    if y ∈ dartsOfHyp_p3 E V then (y.2, ivsAzimCycle_p3 (EE_p3 y.2 E) x y.2 y.1) else y
-    from rfl,
-    if_pos hd, IVS_AZIM_EQ_INVERSE_SIGMA_FAN hfan hw,
-    inverse_sigma_fan_eq_inverse1 hfan hw]
-  rfl
-
-/-- `e∘n∘f = id` for the HYP maps of a fan (pointwise composition law;
-the `FAN`-part of `HYP_LEMMA`). -/
 theorem comp_of_hyp_eq_id {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) (d : V3 × V3) :
     eeOfHyp_p3 x V E (nnOfHyp_p3 x V E (ffOfHyp_p3 x V E d)) = d := by
-  by_cases hd : d ∈ dartsOfHyp_p3 E V
-  · rcases (Set.mem_union _ _ _).mp hd with hord | hself
-    · have hd1 : d ∈ dart1OfFan V E := hord
-      rw [ffOfHyp_eq_fFanPair' hfan hd1]
-      have hf1 : fFanPair x V E d ∈ dart1OfFan V E := fFanPair_mem_dart1 hfan hd1
-      rw [nnOfHyp_eq_nFanPair' hfan hf1]
-      have hn1 : nFanPair x V E (fFanPair x V E d) ∈ dartsOfHyp_p3 E V :=
-        Or.inl (nFanPair_mem_dart1 hfan hf1)
-      rw [eeOfHyp_p3_eq_eFanPair hn1]
-      exact condition_hypermap_fan hfan d hd1
-    · rw [ffOfHyp_isolated' hself, nnOfHyp_isolated' hself]
-      rw [show eeOfHyp_p3 x V E d = (d.2, d.1) from
-        (show (if d ∈ dartsOfHyp_p3 E V then (d.2, d.1) else d) = (d.2, d.1) from
-          by rw [if_pos hd])]
-      exact Prod.ext hself.1.symm hself.1
-  · simp only [ffOfHyp_p3, nnOfHyp_p3, eeOfHyp_p3, if_neg hd]
+  rw [eeOfHyp_p3_eq_edgeMap hfan, nnOfHyp_p3_eq_nodeMap hfan, ffOfHyp_p3_eq_faceMap hfan]
+  simpa [Equiv.Perm.mul_apply] using Equiv.Perm.congr_fun (fanHyp hfan).comp_eq_one d
 
-/-- **The HYP hypermap of a fan**: on a fan the WRGCVDR 4-tuple
-`(darts_of_hyp, ee/nn/ff_of_hyp)` is a `Hypermap` whose components are
-the raw of-hyp maps (the `FAN`-part of LA3's `HYP_LEMMA`). -/
-theorem exists_hypHyp_of_fan {x : V3} {V : Set V3} {E : Set (Set V3)}
-    (hfan : FAN x V E) :
+theorem exists_hypHyp_of_fan {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     ∃ H : Hypermap (V3 × V3),
       (↑H.darts : Set (V3 × V3)) = dartsOfHyp_p3 E V ∧
       (H.edgeMap : V3 × V3 → V3 × V3) = eeOfHyp_p3 x V E ∧
@@ -562,36 +289,19 @@ theorem exists_hypHyp_of_fan {x : V3} {V : Set V3} {E : Set (Set V3)}
       (H.faceMap : V3 × V3 → V3 × V3) = ffOfHyp_p3 x V E := by
   have hfin := finite_dartsOfHyp_of_fan hfan
   have hcoe : (↑hfin.toFinset : Set (V3 × V3)) = dartsOfHyp_p3 E V := hfin.coe_toFinset
-  have hBe : Set.BijOn (eeOfHyp_p3 x V E) (dartsOfHyp_p3 E V) (dartsOfHyp_p3 E V) :=
-    permutesF_bijOn (EE_OF_HYP_PERMUTES_DARTS x V E) hfin
-  have hBn : Set.BijOn (nnOfHyp_p3 x V E) (dartsOfHyp_p3 E V) (dartsOfHyp_p3 E V) :=
-    permutesF_bijOn (FAN_IMP_NN_OF_HYP_PERMUTES_DARTS hfan) hfin
-  have hBf : Set.BijOn (ffOfHyp_p3 x V E) (dartsOfHyp_p3 E V) (dartsOfHyp_p3 E V) :=
-    permutesF_bijOn (FAN_IMP_FACE_MAP_PERMUTES_DARTS hfan) hfin
-  have hBre := bijOn_res hcoe hBe
-  have hBrn := bijOn_res hcoe hBn
-  have hBrf := bijOn_res hcoe hBf
-  have hHe : ((extendPerm hfin.toFinset (eeOfHyp_p3 x V E) hBre :
-      V3 × V3 → V3 × V3)) = eeOfHyp_p3 x V E := by
-    funext d
-    simp only [extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res, hcoe]
-    by_cases hd : d ∈ dartsOfHyp_p3 E V
-    · rw [if_pos hd]
-    · simp only [eeOfHyp_p3, if_neg hd]
-  have hHn : ((extendPerm hfin.toFinset (nnOfHyp_p3 x V E) hBrn :
-      V3 × V3 → V3 × V3)) = nnOfHyp_p3 x V E := by
-    funext d
-    simp only [extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res, hcoe]
-    by_cases hd : d ∈ dartsOfHyp_p3 E V
-    · rw [if_pos hd]
-    · simp only [nnOfHyp_p3, if_neg hd]
-  have hHf : ((extendPerm hfin.toFinset (ffOfHyp_p3 x V E) hBrf :
-      V3 × V3 → V3 × V3)) = ffOfHyp_p3 x V E := by
-    funext d
-    simp only [extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res, hcoe]
-    by_cases hd : d ∈ dartsOfHyp_p3 E V
-    · rw [if_pos hd]
-    · simp only [ffOfHyp_p3, if_neg hd]
+  have hBre := bijOn_res hcoe (permutesF_bijOn (EE_OF_HYP_PERMUTES_DARTS x V E) hfin)
+  have hBrn := bijOn_res hcoe (permutesF_bijOn (FAN_IMP_NN_OF_HYP_PERMUTES_DARTS hfan) hfin)
+  have hBrf := bijOn_res hcoe (permutesF_bijOn (FAN_IMP_FACE_MAP_PERMUTES_DARTS hfan) hfin)
+  have ext_eq : ∀ {g : V3 × V3 → V3 × V3} (hB : Set.BijOn (Kepler.Text.Fan.res g hfin.toFinset) _ _)
+      (hoff : ∀ d, d ∉ dartsOfHyp_p3 E V → g d = d),
+      (extendPerm hfin.toFinset g hB : V3 × V3 → V3 × V3) = g := fun hB hoff => by
+    funext d; simp only [extendPerm, Equiv.ofBijective_apply, Kepler.Text.Fan.res, hcoe]
+    split_ifs with hd
+    · rfl
+    · exact (hoff d hd).symm
+  have hHe := ext_eq hBre fun d hd => by simp [eeOfHyp_p3, hd]
+  have hHn := ext_eq hBrn fun d hd => by simp [nnOfHyp_p3, hd]
+  have hHf := ext_eq hBrf fun d hd => by simp [ffOfHyp_p3, hd]
   exact ⟨
     { darts := hfin.toFinset
       edgeMap := extendPerm hfin.toFinset (eeOfHyp_p3 x V E) hBre
@@ -600,308 +310,154 @@ theorem exists_hypHyp_of_fan {x : V3} {V : Set V3} {E : Set (Set V3)}
       edgeMap_permutes := extendPerm_permutes
       nodeMap_permutes := extendPerm_permutes
       faceMap_permutes := extendPerm_permutes
-      comp_eq_one := by
-        refine Equiv.Perm.ext fun d => ?_
+      comp_eq_one := Equiv.Perm.ext fun d => by
         simp only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply, hHe, hHn, hHf]
         exact comp_of_hyp_eq_id hfan d },
     hcoe, hHe, hHn, hHf⟩
 
-/-! ## §5.5 W1 core: `localFan_p3` ⇒ 2-regular (β lf-alpha-w1) -/
+/-! ## §5.5 W1 core: `localFan_p3` ⇒ 2-regular -/
 
 section W1Core
 
 variable {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
 
-/-- `nnOfHyp_p3` preserves the first coordinate (both `ite` branches). -/
 theorem w1_nnFst (z : V3 × V3) : (nnOfHyp_p3 0 V E z).1 = z.1 := by
-  unfold nnOfHyp_p3
-  split <;> rfl
+  unfold nnOfHyp_p3; split <;> rfl
 
-/-- `nnOfHyp_p3` on a genuine (ord-pair) dart. -/
-theorem w1_nn_apply (V : Set V3) {E : Set (Set V3)} {a b : V3}
-    (hab : {a, b} ∈ E) :
+theorem w1_nn_apply (V : Set V3) {E : Set (Set V3)} {a b : V3} (hab : {a, b} ∈ E) :
     nnOfHyp_p3 0 V E (a, b) = (a, azimCycle_p3 (EE_p3 a E) 0 a b) := by
-  unfold nnOfHyp_p3
-  rw [if_pos (IN_E_IMP_IMP_IN_DARTS (V := V) hab)]
+  simp only [nnOfHyp_p3, IN_E_IMP_IMP_IN_DARTS (V := V) hab, ↓reduceIte]
 
-/-- Step 1 (HOL: the `self_pairs` layer is incompatible with `dih2k`):
-`localFan_p3` has no isolated vertex. -/
 theorem w1NoIso_p35 (h : localFan_p3 V E FF) : ∀ u ∈ V, EE_p3 u E ≠ ∅ := by
-  obtain ⟨H, hdarts, hedge, hnode, hface, hfan, ⟨x, hx, hFF⟩, hdih⟩ := h
-  have hcard := hdih.1
-  have horb := hdih.2.1
+  obtain ⟨H, hdarts, _, hnode, hface, _, ⟨x, hx, _⟩, hdih⟩ := h
+  have hcard := hdih.1; have horb := hdih.2.1
   have hcardPos : 0 < H.darts.card := Finset.card_pos.mpr ⟨x, hx⟩
-  have hFFpos : 0 < FF.ncard := by have := hcard; omega
   intro u hu hEu
-  have hselfD : (u, u) ∈ dartsOfHyp_p3 E V := by
-    have hs : (u, u) ∈ selfPairs_p3 E V := ⟨rfl, hu, hEu⟩
-    exact Set.mem_union_right _ hs
-  have hself : (u, u) ∈ (↑H.darts : Set (V3 × V3)) := by rw [hdarts]; exact hselfD
-  have hselfF : (u, u) ∈ H.darts := Finset.mem_coe.mpr hself
-  -- faceMap fixes it (the `EE u E = ∅` branch of `ivs_azim_cycle`)
+  have hselfD : (u, u) ∈ dartsOfHyp_p3 E V := Set.mem_union_right _ ⟨rfl, hu, hEu⟩
+  have hselfF : (u, u) ∈ H.darts := Finset.mem_coe.mp (hdarts ▸ hselfD)
   have hfixF : (H.faceMap : V3 × V3 → V3 × V3) (u, u) = (u, u) := by
-    rw [hface]
-    unfold ffOfHyp_p3
-    rw [if_pos hselfD]
-    have hivs : ivsAzimCycle_p3 (EE_p3 (u, u).2 E) 0 (u, u).2 (u, u).1 = (u, u).2 := by
-      unfold ivsAzimCycle_p3
-      exact if_pos hEu
-    rw [hivs]
-  have hfaceU : H.face (u, u) = {(u, u)} :=
-    orbitMap_eq_singleton (f := H.faceMap) hfixF
-  -- nodeMap fixes it (the `W ⊆ {p}` branch of `azim_cycle`)
-  have hsubE : EE_p3 (u, u).1 E ⊆ {(u, u).2} := by
-    show (EE_p3 u E : Set V3) ⊆ {u}
-    rw [hEu]
-    exact Set.empty_subset _
+    simp only [hface, ffOfHyp_p3, hselfD, ↓reduceIte, ivsAzimCycle_p3, hEu]
   have hfixN : (H.nodeMap : V3 × V3 → V3 × V3) (u, u) = (u, u) := by
-    rw [hnode]
-    unfold nnOfHyp_p3
-    rw [if_pos hselfD]
-    have hacy : azimCycle_p3 (EE_p3 (u, u).1 E) 0 (u, u).1 (u, u).2 = (u, u).2 :=
-      W_SUBSET_SINGLETON_IMP_IDE hsubE 0 _
-    rw [hacy]
-  -- dih2k's belt conjunct collapses to a singleton dart set
+    simp only [hnode, nnOfHyp_p3, hselfD, ↓reduceIte]
+    rw [W_SUBSET_SINGLETON_IMP_IDE (by rw [hEu]; exact Set.empty_subset _) 0 _]
   have h2 := horb (u, u) hselfF
-  rw [hfaceU, Set.image_singleton, hfixN, Set.union_singleton] at h2
+  rw [show H.face (u, u) = {(u, u)} from orbitMap_eq_singleton (f := H.faceMap) hfixF,
+    Set.image_singleton, hfixN, Set.union_singleton] at h2
   have hcard1 : H.darts.card = 1 := by
-    have hnc := Set.ncard_coe_finset H.darts
-    rw [h2] at hnc
-    simpa using hnc.symm
+    have hnc := Set.ncard_coe_finset H.darts; rw [h2] at hnc; simpa using hnc.symm
   omega
 
-/-- The azimuthal three-neighbor contradiction (`|EE| ≤ 2` core): a third
-neighbor `q` beyond `u0` and its successor `s` forces `2·π ≤ azim < 2·π`. -/
 theorem w1_azim3 (hfan : Fan.FAN 0 V E) {v u0 s q : V3}
     (hu0E : {v, u0} ∈ E) (hsE : {v, s} ∈ E) (hqE : {v, q} ∈ E)
     (hmin1 : azim 0 v u0 s ≤ azim 0 v u0 q)
     (hmin2 : azim 0 v s u0 ≤ azim 0 v s q)
     (hsne : s ≠ u0) : False := by
   have hadd := Fan.sum2_azim_fan hfan hu0E hsE hqE hmin1
-  have hncU : ¬ Collinear3 0 v u0 := Fan.fan_not_collinear hfan hu0E
-  have hncS : ¬ Collinear3 0 v s := Fan.fan_not_collinear hfan hsE
   have hzero : azim 0 v u0 s ≠ 0 := fun hzz =>
-    hsne (Eq.symm (Fan.unique_azim0_point_fan hfan hu0E hsE hzz))
+    hsne (Fan.unique_azim0_point_fan hfan hu0E hsE hzz).symm
   have hcomp : azim 0 v s u0 = 2 * Real.pi - azim 0 v u0 s := by
-    rw [azim_compl hncU hncS, if_neg hzero]
+    simp only [azim_compl (Fan.fan_not_collinear hfan hu0E) (Fan.fan_not_collinear hfan hsE),
+      hzero, ↓reduceIte]
   have hlt := azim_lt_two_pi (v := 0) (w := v) (w1 := u0) (w2 := q)
   linarith
 
-/-- Upper bound: `azim_cycle` = `sigmaFan` under `FAN`, and `nn² = id`
-(`hasOrders_p3 nodeMap 2`) forces `|EE| ≤ 2` via `SIGMA_FAN`-minimality +
-`w1_azim3` (the three-neighbor azimuth contradiction). -/
-theorem w1SigmaBnd_p35 (h : localFan_p3 V E FF) :
-    ∀ u ∈ V, (EE_p3 u E).ncard ≤ 2 := by
-  obtain ⟨H, hdarts, hedge, hnode, hface, hfan, ⟨x, hx, hFF⟩, hdih⟩ := id h
-  have hsub : ⋃₀ E ⊆ V := hfan.1
-  have hVfin : V.Finite := hfan.2.2.1.1
-  have hnn2 : (⇑H.nodeMap)^[2] = id := by
-    have hon := hdih.2.2.2.2
-    exact hon.2
-  have hnnSq : ∀ d : V3 × V3,
-      (⇑H.nodeMap) ((⇑H.nodeMap) d) = d := by
-    intro d
-    have hd := congrFun hnn2 d
-    rw [show (⇑H.nodeMap)^[2]
-        = (⇑H.nodeMap) ∘ (⇑H.nodeMap) from by
-        simp [Function.iterate_succ]] at hd
-    exact hd
+theorem w1SigmaBnd_p35 (h : localFan_p3 V E FF) : ∀ u ∈ V, (EE_p3 u E).ncard ≤ 2 := by
+  obtain ⟨H, _, _, hnode, _, hfan, _, hdih⟩ := id h
+  have hnnSq : ∀ d : V3 × V3, (⇑H.nodeMap) ((⇑H.nodeMap) d) = d := fun d => by
+    simpa [Function.iterate_succ] using congrFun hdih.2.2.2.2.2 d
   intro v hv
-  have hEEne : EE_p3 v E ≠ ∅ := w1NoIso_p35 h v hv
-  have hEEsoe : EE_p3 v E = Fan.setOfEdge v V E := UNI_E_IMP_EE_EQ_SET_OF_EDGE hsub v
-  have hfinEE : (EE_p3 v E).Finite :=
-    hVfin.subset fun w hw => hsub (EE_SUBSET_UNIONS_E v E hw)
-  obtain ⟨u0, hu0⟩ : (EE_p3 v E).Nonempty := Set.nonempty_iff_ne_empty.mpr hEEne
-  have hu0E : {v, u0} ∈ E := hu0
-  have hu0soe : u0 ∈ Fan.setOfEdge v V E := by rw [← hEEsoe]; exact hu0
+  have hEEsoe : EE_p3 v E = Fan.setOfEdge v V E := UNI_E_IMP_EE_EQ_SET_OF_EDGE hfan.1 v
+  obtain ⟨u0, hu0⟩ := Set.ne_empty_iff_nonempty.mp (w1NoIso_p35 h v hv)
+  have hu0soe : u0 ∈ Fan.setOfEdge v V E := hEEsoe ▸ hu0
   by_cases hcA : EE_p3 v E ⊆ {u0}
-  · have h1 := Set.ncard_le_ncard hcA (Set.finite_singleton u0)
-    have h2 : ({u0} : Set V3).ncard = 1 := Set.ncard_singleton u0
-    omega
-  · have hneU : Fan.setOfEdge v V E ≠ {u0} := by
-      intro he
-      have hq0 : ∃ q ∈ EE_p3 v E, q ≠ u0 := by
-        by_contra hcon
-        push_neg at hcon
-        exact hcA fun q hq => hcon q hq
-      obtain ⟨q, hqE, hqu⟩ := hq0
-      have hqS : q ∈ Fan.setOfEdge v V E := by rw [← hEEsoe]; exact hqE
-      rw [he] at hqS
-      exact hqu (by simpa using hqS)
+  · exact (Set.ncard_le_ncard hcA (Set.finite_singleton u0)).trans (by simp)
+  · have hneU : Fan.setOfEdge v V E ≠ {u0} := fun he => hcA fun q hq => by
+      simpa [he] using (hEEsoe ▸ hq : q ∈ Fan.setOfEdge v V E)
     obtain ⟨hsm, hsne, hsmin⟩ := Fan.SIGMA_FAN hneU hfan hu0soe
-    set s : V3 := Fan.sigmaFan 0 V E v u0 with hsdef
-    have hEs : {v, s} ∈ E := hsm.1
+    set s : V3 := Fan.sigmaFan 0 V E v u0
     have hstep1 : (⇑H.nodeMap) (v, u0) = (v, s) := by
-      rw [hnode]
-      exact (w1_nn_apply V hu0E).trans (congrArg (fun t : V3 => (v, t))
-        (AZIM_CYCLE_EQ_SIGMA_FAN hfan hu0soe))
+      rw [hnode, w1_nn_apply V hu0, AZIM_CYCLE_EQ_SIGMA_FAN hfan hu0soe]
     have key := hnnSq (v, u0)
-    rw [hstep1] at key
-    have hstep2 : (⇑H.nodeMap) (v, s) = (v, azimCycle_p3 (EE_p3 v E) 0 v s) := by
-      rw [hnode]
-      exact w1_nn_apply V hEs
-    rw [hstep2] at key
-    have hz : azimCycle_p3 (EE_p3 v E) 0 v s = u0 := congrArg Prod.snd key
-    have hsf2 : Fan.sigmaFan 0 V E v s = u0 := by
-      rw [← AZIM_CYCLE_EQ_SIGMA_FAN hfan hsm]
-      exact hz
-    have hneS : Fan.setOfEdge v V E ≠ {s} := by
-      intro he
-      have hu0s : u0 ∈ ({s} : Set V3) := by rw [← he]; exact hu0soe
-      exact hsne (show u0 = s from by simpa using hu0s).symm
-    obtain ⟨-, hsne2, hsmin2⟩ := Fan.SIGMA_FAN hneS hfan hsm
+    rw [hstep1, hnode, w1_nn_apply V hsm.1] at key
+    have hsf2 : Fan.sigmaFan 0 V E v s = u0 :=
+      (AZIM_CYCLE_EQ_SIGMA_FAN hfan hsm).symm.trans (congrArg Prod.snd key)
+    have hneS : Fan.setOfEdge v V E ≠ {s} := fun he =>
+      hsne (show u0 = s by simpa [he] using hu0soe).symm
+    obtain ⟨-, -, hsmin2⟩ := Fan.SIGMA_FAN hneS hfan hsm
     rw [hsf2] at hsmin2
-    have hsub2 : EE_p3 v E ⊆ {u0, s} := by
-      intro q hq
+    have hsub2 : EE_p3 v E ⊆ {u0, s} := fun q hq => by
       by_cases hqu : q = u0
-      · rw [hqu]
-        exact Set.mem_insert u0 {s}
+      · exact hqu ▸ Set.mem_insert u0 {s}
       · by_cases hqs : q = s
-        · rw [hqs]
-          exact Set.mem_insert_of_mem u0 rfl
-        · exfalso
-          exact w1_azim3 hfan hu0E hEs hq
-            (hsmin q (by rw [← hEEsoe]; exact hq) hqu)
-            (hsmin2 q (by rw [← hEEsoe]; exact hq) hqs) hsne
-    have h2le : (EE_p3 v E).ncard ≤ ({u0, s} : Set V3).ncard :=
-      Set.ncard_le_ncard hsub2 (Set.finite_insert.mpr (Set.finite_singleton s))
-    rw [Set.ncard_insert_of_notMem (a := u0) (s := {s})
-        (fun hmem => hsne (show u0 = s from by simpa using hmem).symm)
-        (Set.finite_singleton s),
-      Set.ncard_singleton] at h2le
-    exact h2le
+        · exact hqs ▸ Set.mem_insert_of_mem u0 rfl
+        · exact False.elim (w1_azim3 hfan hu0 hsm.1 hq
+            (hsmin q (hEEsoe ▸ hq) hqu) (hsmin2 q (hEEsoe ▸ hq) hqs) hsne)
+    exact (Set.ncard_le_ncard hsub2 (Set.toFinite _)).trans (by
+      rw [Set.ncard_insert_of_notMem (by simpa using hsne.symm) (Set.finite_singleton s),
+        Set.ncard_singleton])
 
-/-- Lower bound: belt disjointness (counting: `darts.card = 2*FF.ncard`
-against the `dih2k` orbit-union identity) makes `|EE v E| = 2*t_v` with
-`t_v ≥ 1` — every vertex carries a face dart above it. -/
-theorem w1TwoLe_p35 (h : localFan_p3 V E FF) :
-    ∀ u ∈ V, 2 ≤ (EE_p3 u E).ncard := by
+theorem w1TwoLe_p35 (h : localFan_p3 V E FF) : ∀ u ∈ V, 2 ≤ (EE_p3 u E).ncard := by
   have hnoIso := w1NoIso_p35 h
-  obtain ⟨H, hdarts, hedge, hnode, hface, hfan, ⟨x, hx, hFF⟩, hdih⟩ := h
-  have hcard := hdih.1
-  have horb := hdih.2.1
-  have hsub : ⋃₀ E ⊆ V := hfan.1
-  intro v hv
-  have hEEne : EE_p3 v E ≠ ∅ := hnoIso v hv
-  obtain ⟨u0, hu0⟩ : (EE_p3 v E).Nonempty := Set.nonempty_iff_ne_empty.mpr hEEne
-  have hu0E : {v, u0} ∈ E := hu0
-  have hFFsub : FF ⊆ (↑H.darts : Set (V3 × V3)) := by
-    rw [hFF]; exact H.face_subset_darts hx
-  have hfinFF : FF.Finite := Set.Finite.subset H.darts.finite_toSet hFFsub
+  obtain ⟨H, hdarts, _, hnode, _, _, ⟨x, hx, hFF⟩, hdih⟩ := h
+  have hcard := hdih.1; have horb := hdih.2.1
+  have hfinFF : FF.Finite := H.darts.finite_toSet.subset (hFF ▸ H.face_subset_darts hx)
   have hbelt : (↑H.darts : Set (V3 × V3)) = FF ∪ ((⇑H.nodeMap) '' FF) := by
-    have := horb x hx
-    rwa [← hFF] at this
+    have := horb x hx; rwa [← hFF] at this
   have hninj : Function.Injective (⇑H.nodeMap) := Equiv.injective _
-  have hcardI : ((⇑H.nodeMap) '' FF).ncard = FF.ncard :=
-    Set.InjOn.ncard_image fun a _ b _ hnc => hninj hnc
-  have hdisj : FF ∩ ((⇑H.nodeMap) '' FF) = (∅ : Set (V3 × V3)) := by
+  have hdisj : FF ∩ ((⇑H.nodeMap) '' FF) = ∅ := by
     have hun := Set.ncard_union_add_ncard_inter FF ((⇑H.nodeMap) '' FF) hfinFF
       (hfinFF.image (⇑H.nodeMap))
-    have hcardU : (FF ∪ (⇑H.nodeMap) '' FF).ncard = H.darts.card := by
-      rw [← hbelt, Set.ncard_coe_finset]
-    rw [hcardU, hcardI] at hun
-    have h0 : (FF ∩ (⇑H.nodeMap) '' FF).ncard = 0 := by omega
-    rwa [Set.ncard_eq_zero (hfinFF.subset Set.inter_subset_left)] at h0
-  -- ncard (darts above v) = ncard (EE v E), and the split Sv = Tv ⊔ nn''Tv
-  have hcardSv : ({d : V3 × V3 | d ∈ (↑H.darts : Set (V3 × V3)) ∧ d.1 = v}).ncard
-      = (EE_p3 v E).ncard := by
-    have hSvimg : {d : V3 × V3 | d ∈ (↑H.darts : Set (V3 × V3)) ∧ d.1 = v}
-        = (fun w : V3 => (v, w)) '' (EE_p3 v E) := by
-      ext d
-      obtain ⟨dv, dw⟩ := d
-      simp only [Set.mem_setOf_eq, Set.mem_image]
+    rw [← hbelt, Set.ncard_coe_finset, hninj.injOn.ncard_image] at hun
+    exact (Set.ncard_eq_zero (hfinFF.subset Set.inter_subset_left)).mp (by omega)
+  intro v hv
+  obtain ⟨u0, hu0⟩ := Set.ne_empty_iff_nonempty.mp (hnoIso v hv)
+  set Sv := {d : V3 × V3 | d ∈ (↑H.darts : Set (V3 × V3)) ∧ d.1 = v}
+  set Tv := {d : V3 × V3 | d ∈ FF ∧ d.1 = v}
+  have hcardSv : Sv.ncard = (EE_p3 v E).ncard := by
+    have hSvimg : Sv = (fun w : V3 => (v, w)) '' EE_p3 v E := by
+      ext ⟨dv, dw⟩; simp only [Sv, Set.mem_ofPred_eq, Set.mem_image]
       constructor
-      · rintro ⟨hd, hd1⟩
-        have hdart : (dv, dw) ∈ dartsOfHyp_p3 E V := by
-          rw [← hdarts]; exact hd
-        rcases Set.mem_union _ _ _ |>.mp hdart with hord | hself
-        · exact ⟨dw, hd1 ▸ (show ({dv, dw} : Set V3) ∈ E from hord), by rw [hd1]⟩
-        · rw [hd1] at hself
-          exact absurd hself.2.2 (hnoIso v hv)
-      · rintro ⟨w, hw, hwE⟩
-        injection hwE with h1 h2
-        have hvd : (dv, dw) ∈ (↑H.darts : Set (V3 × V3)) := by
-          rw [hdarts, ← h1, ← h2]
-          exact Set.mem_union_left _ (show (v, w) ∈ ordPairs_p3 E from hw)
-        exact ⟨hvd, h1.symm⟩
-    rw [hSvimg]
-    exact Set.InjOn.ncard_image fun a _ b _ hnc => by simpa using hnc
-  have hsplit : {d : V3 × V3 | d ∈ (↑H.darts : Set (V3 × V3)) ∧ d.1 = v}
-      = {d : V3 × V3 | d ∈ FF ∧ d.1 = v}
-        ∪ ((⇑H.nodeMap) '' {d : V3 × V3 | d ∈ FF ∧ d.1 = v}) := by
-    ext d
-    simp only [Set.mem_setOf_eq, Set.mem_union, Set.mem_image]
+      · rintro ⟨hd, rfl⟩
+        rcases (hdarts ▸ hd : (dv, dw) ∈ dartsOfHyp_p3 E V) with hord | hself
+        · exact ⟨dw, hord, rfl⟩
+        · exact absurd hself.2.2 (hnoIso dv hv)
+      · rintro ⟨w, hw, h⟩; injection h with h1 h2; subst h1 h2
+        exact ⟨hdarts ▸ Set.mem_union_left _ hw, rfl⟩
+    rw [hSvimg]; exact Set.InjOn.ncard_image fun _ _ _ _ h => by simpa using h
+  have hsplit : Sv = Tv ∪ ((⇑H.nodeMap) '' Tv) := by
+    ext d; simp only [Sv, Tv, Set.mem_ofPred_eq, Set.mem_union, Set.mem_image]
     constructor
     · rintro ⟨hd, hd1⟩
-      rcases Set.mem_union _ _ _ |>.mp (hbelt ▸ hd) with hF | hI
+      rcases (hbelt ▸ hd : d ∈ FF ∪ (⇑H.nodeMap) '' FF) with hF | ⟨z, hzF, rfl⟩
       · exact Or.inl ⟨hF, hd1⟩
-      · obtain ⟨z, hzF, hzd⟩ := hI
-        refine Or.inr ⟨z, ⟨hzF, ?_⟩, hzd⟩
-        have hz1 : z.1 = ((⇑H.nodeMap) z).1 := by rw [hnode]; exact (w1_nnFst z).symm
-        rw [hz1, hzd]
-        exact hd1
-    · rintro (⟨hF, hd1⟩ | ⟨z, ⟨hzF, hz1⟩, hzd⟩)
-      · exact ⟨by rw [hbelt]; exact Set.mem_union_left _ hF, hd1⟩
-      · refine ⟨?_, ?_⟩
-        · rw [← hzd, hbelt]
-          exact Set.mem_union_right _ ⟨z, hzF, rfl⟩
-        · rw [← hzd, hnode, w1_nnFst z]
-          exact hz1
-  have hdisjT : ({d : V3 × V3 | d ∈ FF ∧ d.1 = v}
-      ∩ ((⇑H.nodeMap) '' {d : V3 × V3 | d ∈ FF ∧ d.1 = v})) = (∅ : Set (V3 × V3)) := by
-    refine Set.eq_empty_iff_forall_notMem.mpr fun d hd => ?_
-    obtain ⟨hdT, hdI⟩ := hd
-    obtain ⟨z, hzT, hzd⟩ := hdI
-    have hmemFF : d ∈ (FF ∩ ((⇑H.nodeMap) '' FF) : Set (V3 × V3)) :=
-      ⟨hdT.1, z, hzT.1, hzd⟩
-    rw [hdisj] at hmemFF
-    exact hmemFF
-  have hTvfin : ({d : V3 × V3 | d ∈ FF ∧ d.1 = v}).Finite :=
-    hfinFF.subset fun d hd => hd.1
-  have hTvI : (((⇑H.nodeMap) '' {d : V3 × V3 | d ∈ FF ∧ d.1 = v}).ncard)
-      = ({d : V3 × V3 | d ∈ FF ∧ d.1 = v}).ncard :=
-    Set.InjOn.ncard_image fun a _ b _ hnc => hninj hnc
-  have hunT := Set.ncard_union_add_ncard_inter
-    {d : V3 × V3 | d ∈ FF ∧ d.1 = v}
-    (((⇑H.nodeMap) '' {d : V3 × V3 | d ∈ FF ∧ d.1 = v})) hTvfin
+      · exact Or.inr ⟨z, ⟨hzF, by rw [hnode, w1_nnFst] at hd1; exact hd1⟩, rfl⟩
+    · rintro (⟨hF, hd1⟩ | ⟨z, ⟨hzF, hz1⟩, rfl⟩)
+      · exact ⟨hbelt ▸ Or.inl hF, hd1⟩
+      · exact ⟨hbelt ▸ Or.inr ⟨z, hzF, rfl⟩, by rw [hnode, w1_nnFst]; exact hz1⟩
+  have hdisjT : Tv ∩ ((⇑H.nodeMap) '' Tv) = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun d ⟨hdT, z, hzT, hzd⟩ => by
+      have hm : d ∈ FF ∩ (⇑H.nodeMap) '' FF := ⟨hdT.1, z, hzT.1, hzd⟩
+      rw [hdisj] at hm; exact hm
+  have hTvfin : Tv.Finite := hfinFF.subset fun _ hd => hd.1
+  have hunT := Set.ncard_union_add_ncard_inter Tv ((⇑H.nodeMap) '' Tv) hTvfin
     (hTvfin.image (⇑H.nodeMap))
-  rw [← hsplit, hcardSv, hdisjT, Set.ncard_empty, hTvI] at hunT
-  -- Tv nonempty: the dart (v, u0) is in Tv or in its nn-image
-  have hTvne : {d : V3 × V3 | d ∈ FF ∧ d.1 = v}.Nonempty := by
-    have hvd : (v, u0) ∈ (↑H.darts : Set (V3 × V3)) := by
-      rw [hdarts]
-      exact Set.mem_union_left _ (show (v, u0) ∈ ordPairs_p3 E from hu0E)
-    have hin : (v, u0) ∈ {d : V3 × V3 | d ∈ FF ∧ d.1 = v}
-        ∪ ((⇑H.nodeMap) '' {d : V3 × V3 | d ∈ FF ∧ d.1 = v}) := by
-      rw [← hsplit]
-      exact ⟨hvd, rfl⟩
-    rcases Set.mem_union _ _ _ |>.mp hin with hT | hI
+  rw [← hsplit, hcardSv, hdisjT, Set.ncard_empty, hninj.injOn.ncard_image] at hunT
+  have hTvne : Tv.Nonempty := by
+    have hin : (v, u0) ∈ Tv ∪ ((⇑H.nodeMap) '' Tv) :=
+      hsplit ▸ ⟨hdarts ▸ Set.mem_union_left _ hu0, rfl⟩
+    rcases hin with hT | ⟨z, hzT, _⟩
     · exact ⟨(v, u0), hT⟩
-    · obtain ⟨z, hzT, _⟩ := hI
-      exact ⟨z, hzT⟩
-  have hTv1 : 1 ≤ ({d : V3 × V3 | d ∈ FF ∧ d.1 = v}).ncard :=
-    (Set.ncard_pos hTvfin).mpr hTvne
-  have hfin : (EE_p3 v E).ncard = 2 * ({d : V3 × V3 | d ∈ FF ∧ d.1 = v}).ncard := by
-    rw [← hcardSv]; omega
+    · exact ⟨z, hzT⟩
+  have hTv1 : 1 ≤ Tv.ncard := (Set.ncard_pos hTvfin).mpr hTvne
   omega
 
-/-- **Core lemma (lf-alpha-w1)**: HOL `LOFA_IMP_EE_TWO_ELMS` (local_lemmas1
-~:1907) at the `_p3` HYP world — a `localFan_p3` is 2-regular. -/
-theorem localFanLA3TwoNbr_p35 (h : localFan_p3 V E FF) :
-    ∀ u ∈ V, (EE_p3 u E).ncard = 2 := by
-  intro v hv
-  exact le_antisymm (w1SigmaBnd_p35 h v hv) (w1TwoLe_p35 h v hv)
+theorem localFanLA3TwoNbr_p35 (h : localFan_p3 V E FF) : ∀ u ∈ V, (EE_p3 u E).ncard = 2 :=
+  fun v hv => le_antisymm (w1SigmaBnd_p35 h v hv) (w1TwoLe_p35 h v hv)
 
 end W1Core
 
-/-! ## §6 Master face-data extraction and the no-isolated converses -/
+/-! ## §6 Master face-data extraction and converses -/
 
-/-- **MASTER (forward data extraction)**: `LocalFan V E FF` (LA1 form:
-FAN + `hypermapOfFan`-face-orbit + `Dih2k`) yields, in the azimCycle/
-of-hyp encoding, everything the LA4/LA36 consumers need: the FAN, the
-face as a raw-`ffOfHyp_p3` orbit from a `dart1OfFan` dart, the dart
-cardinality, finiteness, plain-function `hasOrders_p4` for the three
-of-hyp maps, and the Dih2k orbit-union identity over `dart1OfFan`. -/
 theorem localFan_data {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : LocalFan V E FF) :
     FAN 0 V E ∧
@@ -917,59 +473,36 @@ theorem localFan_data {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
       ∀ y ∈ dart1OfFan V E,
         orbitF_p3 (ffOfHyp_p3 0 V E) y ∪
           (nnOfHyp_p3 0 V E) '' orbitF_p3 (ffOfHyp_p3 0 V E) y = dart1OfFan V E := by
-  obtain ⟨hfan, x, hx, hFF, hD, -⟩ := h
-  obtain ⟨hcard, horb, hof, hoe, hon⟩ := hD
-  have hx1 : x ∈ dart1OfFan V E := (mem_darts_hypermapOfFan hfan x).mp hx
-  have hfaceOrb : FF = orbitF_p3 (ffOfHyp_p3 0 V E) x := by
-    rw [hFF, orbitMap_LA1faceMap_eq_orbitF hfan x]
-  have hsub : FF ⊆ dart1OfFan V E := by
-    rw [hFF]
-    exact Set.Subset.trans (orbitMap_subset_of_permutesOn
-      (hypermapOfFan 0 V E hfan).faceMap_permutes hx) (dartsLA1 0 V E hfan).subset
-  have hfin : FF.Finite := (finite_dart1_fan hfan).subset hsub
-  refine ⟨hfan, x, hx1, hfaceOrb, hFF, hsub, hfin, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [← dartsLA1 0 V E hfan, Set.ncard_coe_finset]
-    exact hcard
-  · rw [ffOfHyp_p3_eq_faceMapLA1_fun hfan]
-    exact (hasOrders_iff_hasOrders_p4 _ _).mp hof
-  · rw [eeOfHyp_p3_eq_edgeMapLA1_fun hfan]
-    exact (hasOrders_iff_hasOrders_p4 _ _).mp hoe
-  · rw [nnOfHyp_p3_eq_nodeMapLA1_fun hfan]
-    exact (hasOrders_iff_hasOrders_p4 _ _).mp hon
-  · intro y hy
-    have hy2 : y ∈ @Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
-        (hypermapOfFan 0 V E hfan) := (mem_darts_hypermapOfFan hfan y).mpr hy
-    rw [← orbitMap_LA1faceMap_eq_orbitF hfan y, nnOfHyp_p3_eq_nodeMapLA1_fun hfan,
-      ← dartsLA1 0 V E hfan]
-    exact horb y hy2
+  obtain ⟨hfan, x, hx, hFF, ⟨hcard, horb, hof, hoe, hon⟩, -⟩ := h
+  have hsub : FF ⊆ dart1OfFan V E := hFF ▸
+    (orbitMap_subset_of_permutesOn (hypermapOfFan 0 V E hfan).faceMap_permutes hx).trans
+      (dartsLA1 0 V E hfan).subset
+  refine ⟨hfan, x, (mem_darts_hypermapOfFan hfan x).mp hx,
+    by rw [hFF, orbitMap_LA1faceMap_eq_orbitF hfan x], hFF, hsub, (finite_dart1_fan hfan).subset hsub,
+    by rw [← dartsLA1 0 V E hfan, Set.ncard_coe_finset]; exact hcard,
+    by rw [ffOfHyp_p3_eq_faceMapLA1_fun hfan]; exact (hasOrders_iff_hasOrders_p4 _ _).mp hof,
+    by rw [eeOfHyp_p3_eq_edgeMapLA1_fun hfan]; exact (hasOrders_iff_hasOrders_p4 _ _).mp hoe,
+    by rw [nnOfHyp_p3_eq_nodeMapLA1_fun hfan]; exact (hasOrders_iff_hasOrders_p4 _ _).mp hon,
+    fun y hy => by
+      rw [← orbitMap_LA1faceMap_eq_orbitF hfan y, nnOfHyp_p3_eq_nodeMapLA1_fun hfan,
+        ← dartsLA1 0 V E hfan]
+      exact horb y ((mem_darts_hypermapOfFan hfan y).mpr hy)⟩
 
-/-- `Dih2k` transports along component-function equalities between two
-hypermaps: LA3's `dih2k_p3` rendering gives LA1's `Dih2k` rendering. -/
-theorem Dih2k_of_dih2k_p3 {k : ℕ}
-    {H : Hypermap (V3 × V3)}
-    {H2 : Hypermap (V3 × V3)}
+theorem Dih2k_of_dih2k_p3 {k : ℕ} {H H2 : Hypermap (V3 × V3)}
     (hdart : H.darts = H2.darts)
     (hface : ((H2.faceMap : V3 × V3 → V3 × V3)) = ⇑H.faceMap)
     (hnode : ((H2.nodeMap : V3 × V3 → V3 × V3)) = ⇑H.nodeMap)
     (hedge : ((H2.edgeMap : V3 × V3 → V3 × V3)) = ⇑H.edgeMap)
     (h : Dih2k H k) : Dih2k H2 k := by
   obtain ⟨hcard, horb, hof, hoe, hon⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [← hdart]; exact hcard
-  · intro d hd
-    rw [← hdart] at hd ⊢
-    have hb := horb d hd
-    rw [hdart] at hb
-    rw [← orbitMap_congr hface d,
-      congrArg (fun g : V3 × V3 → V3 × V3 => g '' orbitMap H2.faceMap d) hnode.symm] at hb
-    rw [hdart]
-    exact hb
-  · rw [Equiv.Perm.ext (congrFun hface)]; exact hof
-  · rw [Equiv.Perm.ext (congrFun hedge)]; exact hoe
-  · rw [Equiv.Perm.ext (congrFun hnode)]; exact hon
+  refine ⟨hdart ▸ hcard, fun d hd => ?_,
+    Equiv.Perm.ext (congrFun hface) ▸ hof,
+    Equiv.Perm.ext (congrFun hedge) ▸ hoe,
+    Equiv.Perm.ext (congrFun hnode) ▸ hon⟩
+  have hb := horb d (hdart ▸ hd)
+  rw [hdart, ← orbitMap_congr hface d, hnode.symm] at hb
+  exact hb
 
-/-- The mirror direction: LA1's `Dih2k` rendering gives LA3's `dih2k_p3`
-rendering. -/
 theorem dih2k_p3_of_Dih2k {H H' : Hypermap (V3 × V3)} {k : ℕ}
     (hdart : H.darts = H'.darts)
     (hface : ((H.faceMap : V3 × V3 → V3 × V3)) = ⇑H'.faceMap)
@@ -977,294 +510,134 @@ theorem dih2k_p3_of_Dih2k {H H' : Hypermap (V3 × V3)} {k : ℕ}
     (hedge : ((H.edgeMap : V3 × V3 → V3 × V3)) = ⇑H'.edgeMap)
     (h : Dih2k H k) : dih2k_p3 H' k := by
   obtain ⟨hcard, horb, hof, hoe, hon⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [← hdart]; exact hcard
-  · intro d hd
-    rw [← hdart] at hd ⊢
-    have hb := horb d hd
-    rw [show H'.face d = orbitMap H'.faceMap d from rfl,
-      ← orbitMap_congr hface d,
-      congrArg (fun g : V3 × V3 → V3 × V3 => g '' orbitMap H.faceMap d)
-        (funext (congrFun hnode.symm))]
-    exact hb.symm
-  · rw [← hface]; exact (hasOrders_iff_hasOrders_p4 _ _).mp hof
-  · rw [← hedge]; exact (hasOrders_iff_hasOrders_p4 _ _).mp hoe
-  · rw [← hnode]; exact (hasOrders_iff_hasOrders_p4 _ _).mp hon
+  refine ⟨hdart ▸ hcard, fun d hd => ?_,
+    hface ▸ (hasOrders_iff_hasOrders_p4 _ _).mp hof,
+    hedge ▸ (hasOrders_iff_hasOrders_p4 _ _).mp hoe,
+    hnode ▸ (hasOrders_iff_hasOrders_p4 _ _).mp hon⟩
+  rw [← hdart, show H'.face d = orbitMap H'.faceMap d from rfl, ← orbitMap_congr hface d, ← hnode]
+  exact (horb d (hdart ▸ hd)).symm
 
-/-- **MASTER (converse, no-isolated shape)**: LA3's `localFan_p3` gives
-LA1's `LocalFan` provided the isolated self-pair darts are absent
-(`dartsOfHyp_p3 E V = dart1OfFan V E`, e.g. `V = ⋃₀ E`). -/
 theorem LocalFan.of_localFan_p3 {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : localFan_p3 V E FF) (hno : dartsOfHyp_p3 E V = dart1OfFan V E) :
     LocalFan V E FF := by
-  have hkeep : localFan_p3 V E FF := h
+  have hkeep := h
   obtain ⟨H, hdarts, hedge, hnode, hface, hfan, ⟨x, hx, hFF⟩, hdih⟩ := h
-  -- NOTE: component access via plain `.1`/`.2` projections: a flat-pattern
-  -- `obtain` here whnf-unfolds the `dih2k_p3` def past its intended
-  -- conjunction shape and mis-binds the components.
-  have c1 := hdih.1
-  have c2 := hdih.2.1
-  have c3 := hdih.2.2.1
-  have c4 := hdih.2.2.2.1
-  have c5 := hdih.2.2.2.2
-  -- Fun-level bridges from the abstract `localFan_p3` hypermap `H`
-  -- to the `hypermapOfFan` projections via `ff/nn/eeOfHyp_p3`.
-  have hcoF : (H.faceMap : V3 × V3 → V3 × V3) =
-      ⇑(@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-        (hypermapOfFan 0 V E hfan)) :=
-    hface.trans (ffOfHyp_p3_eq_faceMapLA1_fun hfan)
-  have hcoN : (H.nodeMap : V3 × V3 → V3 × V3) =
-      ⇑(@Hypermap.nodeMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-        (hypermapOfFan 0 V E hfan)) :=
-    hnode.trans (nnOfHyp_p3_eq_nodeMapLA1_fun hfan)
-  have hcoE : (H.edgeMap : V3 × V3 → V3 × V3) =
-      ⇑(@Hypermap.edgeMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-        (hypermapOfFan 0 V E hfan)) :=
-    hedge.trans (eeOfHyp_p3_eq_edgeMapLA1_fun hfan)
+  have hcoF := hface.trans (ffOfHyp_p3_eq_faceMapLA1_fun hfan)
+  have hcoN := hnode.trans (nnOfHyp_p3_eq_nodeMapLA1_fun hfan)
+  have hcoE := hedge.trans (eeOfHyp_p3_eq_edgeMapLA1_fun hfan)
   have hDartF : @Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
       (hypermapOfFan 0 V E hfan) = H.darts :=
     Finset.coe_injective ((dartsLA1 0 V E hfan).trans (hno.symm.trans hdarts.symm))
-  have hx1 : x ∈ dart1OfFan V E := by
-    rw [← hno, ← hdarts]
-    exact Finset.mem_coe.mp hx
-  have hx' : x ∈ @Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
-      (hypermapOfFan 0 V E hfan) := by
-    rw [hDartF]
-    exact hx
-  have hFF' : FF = orbitMap (@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b)
-      (hypermapOfFan 0 V E hfan)) x := by
-    rw [hFF]
-    exact orbitMap_congr hcoF x
-  refine ⟨hfan, x, hx', hFF', ?_, ?_⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [hDartF]
-    exact c1
-  · intro d hd
-    have hd' : d ∈ H.darts := by rw [← hDartF]; exact hd
-    rw [hDartF, hcoN.symm, (orbitMap_congr hcoF d).symm]
-    exact (c2 d hd').symm
-  · refine (hasOrders_iff_hasOrders_p4 _ _).mpr ?_
-    rw [← hcoF]
-    exact c3
-  · refine (hasOrders_iff_hasOrders_p4 _ _).mpr ?_
-    rw [← hcoE]
-    exact c4
-  · refine (hasOrders_iff_hasOrders_p4 _ _).mpr ?_
-    rw [← hcoN]
-    exact c5
-  · -- α2 conjunct: 2-regularity from the core lemma (`ee` = `EE_p3` verbatim)
-    intro u hu
-    exact localFanLA3TwoNbr_p35 hkeep u hu
+  refine ⟨hfan, x, hDartF ▸ hx, hFF ▸ orbitMap_congr hcoF x,
+    ⟨hDartF ▸ hdih.1, fun d hd => by
+      rw [hDartF, ← hcoN, ← orbitMap_congr hcoF d]; exact (hdih.2.1 d (hDartF ▸ hd)).symm,
+      (hasOrders_iff_hasOrders_p4 _ _).mpr (hcoF ▸ hdih.2.2.1),
+      (hasOrders_iff_hasOrders_p4 _ _).mpr (hcoE ▸ hdih.2.2.2.1),
+      (hasOrders_iff_hasOrders_p4 _ _).mpr (hcoN ▸ hdih.2.2.2.2)⟩,
+    fun u hu => localFanLA3TwoNbr_p35 hkeep u hu⟩
 
-/-! ## REMAINING notes
+/-! ## §8 `_p2`↔`_p3` vocabulary bridges and `localFan_p3.of_LocalFan` -/
 
-The §7 LA4-consumer corollaries (azimCycle_p4/ivsAzimCycle_p4/nnOfHyp_p4/
-ffOfHyp_p4 data, dih2k_p4 ↔ Dih2k, localFan_p4 ↔ LocalFan) are discharged
-in §9 below: `face_p4_eq_orbitMap`, `dih2k_p4_iff_Dih2k`,
-`hyp_p4_of_fan`, `localFan_p4_of_LocalFan` (registry → `_p4`).  The reverse
-`localFan_p4 → LocalFan` is NOT closable from `_p4` data alone (the
-`LocalFan` 2-regular conjunct is invisible to `hyp_p4`, whose dart layer
-carries no self-pairs); its honest form additionally assumes
-`V ⊆ ⋃₀ E` (cf. LocalAuto36's α2-W2 note), after which the `_p3` route
-`localFan_p4 → localFan_p3 → LocalFan` applies.
-
--/
-
-/-! ## §8 `_p2`↔`_p3` vocabulary bridges and the packaged `localFan_p3.of_LocalFan` -/
-
--- (a) the 11 pairwise bridges
-
-/-- LA2's `azimCycle_p2` body = LA3's `azimCycle_p3` (verbatim twins). -/
 theorem azimCycle_p2_eq_azimCycle_p3 (W : Set V3) (v w p : V3) :
     azimCycle_p2 W v w p = azimCycle_p3 W v w p := rfl
 
-/-- LA2's `ivsAzimCycle_p2` body = LA3's `ivsAzimCycle_p3`. -/
 theorem ivsAzimCycle_p2_eq_ivsAzimCycle_p3 (W : Set V3) (v0 v w : V3) :
     ivsAzimCycle_p2 W v0 v w = ivsAzimCycle_p3 W v0 v w := rfl
 
-/-- LA2's `EE_p2` body = LA3's `EE_p3`. -/
 theorem EE_p2_eq_EE_p3 {α : Type*} (v : α) (S : Set (Set α)) : EE_p2 v S = EE_p3 v S := rfl
 
-/-- LA2's `ordPairs_p2` body = LA3's `ordPairs_p3`. -/
 theorem ordPairs_p2_eq_ordPairs_p3 {α : Type*} (E : Set (Set α)) :
     ordPairs_p2 E = ordPairs_p3 E := rfl
 
-/-- LA2's `selfPairs_p2` body = LA3's `selfPairs_p3`. -/
 theorem selfPairs_p2_eq_selfPairs_p3 {α : Type*} (E : Set (Set α)) (V : Set α) :
     selfPairs_p2 E V = selfPairs_p3 E V := rfl
 
-/-- LA2's `dartsOfHyp_p2` body = LA3's `dartsOfHyp_p3`. -/
 theorem dartsOfHyp_p2_eq_dartsOfHyp_p3 {α : Type*} (E : Set (Set α)) (V : Set α) :
     dartsOfHyp_p2 E V = dartsOfHyp_p3 E V := rfl
 
-/-- LA2's `eeOfHyp_p2` body = LA3's `eeOfHyp_p3`. -/
 theorem eeOfHyp_p2_eq_eeOfHyp_p3 (x : V3) (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
     eeOfHyp_p2 x V E d = eeOfHyp_p3 x V E d := rfl
 
-/-- LA2's `nnOfHyp_p2` body = LA3's `nnOfHyp_p3`. -/
 theorem nnOfHyp_p2_eq_nnOfHyp_p3 (x : V3) (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
     nnOfHyp_p2 x V E d = nnOfHyp_p3 x V E d := rfl
 
-/-- LA2's `ffOfHyp_p2` body = LA3's `ffOfHyp_p3`. -/
 theorem ffOfHyp_p2_eq_ffOfHyp_p3 (x : V3) (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
     ffOfHyp_p2 x V E d = ffOfHyp_p3 x V E d := rfl
 
-/-- LA2's `hasOrders_p2` body = LA3's `hasOrders_p3`. -/
 theorem hasOrders_p2_iff_hasOrders_p3 {α : Type*} (f : α → α) (k : ℕ) :
     hasOrders_p2 f k ↔ hasOrders_p3 f k := Iff.rfl
 
-/-- LA2's `dih2k_p2` body = LA3's `dih2k_p3` (same hypermap `H`). -/
 theorem dih2k_p2_iff_dih2k_p3 {α : Type*} [DecidableEq α] (H : Hypermap α) (k : ℕ) :
     dih2k_p2 H k ↔ dih2k_p3 H k := Iff.rfl
 
-/-- The no-isolated hypothesis in its natural form (every vertex lies on
-an edge) gives the §6 no-isolated premise `hno`; no `FAN` needed (the
-`ordPairs`/`selfPairs` union decomposition is unconditional). -/
 theorem hno_of_no_isolated {V : Set V3} {E : Set (Set V3)}
     (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) : dartsOfHyp_p3 E V = dart1OfFan V E := by
-  ext d
-  simp only [dartsOfHyp_p3, ordPairs_p3, selfPairs_p3, dart1OfFan, Set.mem_union,
-    Set.mem_setOf_eq]
-  constructor
-  · rintro (h | ⟨h12, hd1V, hE⟩)
-    · exact h
-    · obtain ⟨w, hw⟩ := hedge d.1 hd1V
-      have hw' : w ∈ EE_p3 d.1 E := hw
-      rw [hE] at hw'
-      exact (hw' : False).elim
-  · exact fun h => Or.inl h
+  ext d; simp only [dartsOfHyp_p3, ordPairs_p3, selfPairs_p3, dart1OfFan, Set.mem_union,
+    Set.mem_ofPred_eq]
+  refine ⟨?_, Or.inl⟩
+  rintro (h | ⟨_, hd1V, hE⟩)
+  · exact h
+  · obtain ⟨w, hw⟩ := hedge d.1 hd1V
+    have hw' : w ∈ EE_p3 d.1 E := hw
+    rw [hE] at hw'; exact False.elim hw'
 
-/-- The `_p2`-world form of the no-isolated premise (LA2's consumers). -/
 theorem hno_p2_of_no_isolated {V : Set V3} {E : Set (Set V3)}
     (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) : dartsOfHyp_p2 E V = dart1OfFan V E :=
-  dartsOfHyp_p2_eq_dartsOfHyp_p3 (α := V3) E V |>.trans (hno_of_no_isolated hedge)
+  hno_of_no_isolated hedge
 
-/-- **MASTER (forward, packaged)**: LA1's `LocalFan` gives LA3's
-`localFan_p3`, the packaged HYP-hypermap form, provided the isolated
-self-pair darts are absent (`dartsOfHyp_p3 E V = dart1OfFan V E`; see
-`hno_of_no_isolated` for the natural hypothesis producing it). The
-witness hypermap is the HYP hypermap of the fan (`exists_hypHyp_of_fan`),
-whose darts match the fan darts by `hno` and whose components are the raw
-of-hyp maps by construction. -/
 theorem localFan_p3.of_LocalFan {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : LocalFan V E FF) (hno : dartsOfHyp_p3 E V = dart1OfFan V E) :
     localFan_p3 V E FF := by
-  have hld := localFan_data h
-  obtain ⟨hfan, x, hx, hFF, hD, htwo⟩ := h
-  obtain ⟨hfandata, d, hd1, hFFo, hFFm, hsub, hfin, hcard, hoff, hofe, honn, horb⟩ := hld
-  have hpi : hfan = hfandata := rfl
-  subst hpi
+  obtain ⟨_, d, hd1, hFFo, _, _, _, _, hoff, hofe, honn, horb⟩ := localFan_data h
+  obtain ⟨hfan, _, _, _, hD, _⟩ := h
   obtain ⟨H, hdarts, hedge, hnode, hface⟩ := exists_hypHyp_of_fan hfan
   have hcoe : (↑H.darts : Set (V3 × V3)) = dart1OfFan V E := hdarts.trans hno
-  have hfaceOrb : ∀ y : V3 × V3, H.face y = orbitF_p3 (ffOfHyp_p3 0 V E) y := by
-    intro y
-    show orbitMap H.faceMap y = orbitF_p3 (ffOfHyp_p3 0 V E) y
-    unfold orbitMap orbitF_p3
-    ext z
-    simp only [Equiv.Perm.coe_pow, hface]
-  refine ⟨H, hdarts, hedge, hnode, hface, hfan, ?_, ?_⟩
-  · have hdart : d ∈ (↑H.darts : Set (V3 × V3)) := by
-      rw [hdarts]
-      exact Set.mem_union_left _ hd1
-    refine ⟨d, Finset.mem_coe.mpr hdart, ?_⟩
-    rw [hfaceOrb d, hFFo]
-  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · have hHeq : H.darts =
-          (@Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
-            (hypermapOfFan 0 V E hfan)) :=
-        Finset.coe_injective (hcoe.trans (dartsLA1 0 V E hfan).symm)
-      rw [hHeq]
-      exact hD.1
-    · intro y hy
-      have hy1 : y ∈ dart1OfFan V E := by rw [← hcoe]; exact hy
-      have hny : (H.nodeMap : V3 × V3 → V3 × V3) '' H.face y =
-          (nnOfHyp_p3 0 V E) '' orbitF_p3 (ffOfHyp_p3 0 V E) y := by
-        rw [hnode, hfaceOrb y]
-      rw [hcoe, hny, hfaceOrb y]
-      exact (horb y hy1).symm
-    · rw [hface]; exact hoff
-    · rw [hedge]; exact hofe
-    · rw [hnode]; exact honn
+  have hfaceOrb : ∀ y : V3 × V3, H.face y = orbitF_p3 (ffOfHyp_p3 0 V E) y := fun y => by
+    ext z; simp only [Hypermap.face, orbitMap, orbitF_p3, Equiv.Perm.coe_pow, hface]
+  refine ⟨H, hdarts, hedge, hnode, hface, hfan,
+    ⟨d, Finset.mem_coe.mp (hdarts ▸ Set.mem_union_left _ hd1), by rw [hfaceOrb d, hFFo]⟩,
+    ⟨?_, fun y hy => ?_, hface ▸ hoff, hedge ▸ hofe, hnode ▸ honn⟩⟩
+  · have hHeq : H.darts = @Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
+        (hypermapOfFan 0 V E hfan) :=
+      Finset.coe_injective (hcoe.trans (dartsLA1 0 V E hfan).symm)
+    exact hHeq ▸ hD.1
+  · rw [hcoe, hnode, hfaceOrb y]; exact (horb y (hcoe ▸ hy)).symm
 
-/-- LA2's `localFan_p2` and LA3's `localFan_p3` are definitionally the same
-proposition (`Hypermap (V3 × V3)` over the canonical `instDecidableEqProd`). -/
 theorem localFan_p2_iff_localFan_p3 {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)} :
     localFan_p2 V E FF ↔ localFan_p3 V E FF := Iff.rfl
 
-/-- LA3's `localFan_p3` gives LA2's `localFan_p2` (definitional; see
-`localFan_p2_iff_localFan_p3`). -/
 theorem localFan_p2.of_localFan_p3 {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : localFan_p3 V E FF) : localFan_p2 V E FF := h
 
-/-- LA2's `localFan_p2` gives LA3's `localFan_p3` (definitional; see
-`localFan_p2_iff_localFan_p3`). -/
 theorem localFan_p3.of_localFan_p2 {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : localFan_p2 V E FF) : localFan_p3 V E FF := h
 
-/-- The packaged forward transport into LA2's `localFan_p2` encoding
-(mirror of `localFan_p3.of_LocalFan` via the `_p2`↔`_p3` vocabulary
-bridges). -/
 theorem localFan_p2.of_LocalFan {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : LocalFan V E FF) (hno : dartsOfHyp_p3 E V = dart1OfFan V E) :
     localFan_p2 V E FF :=
-  localFan_p2.of_localFan_p3 (localFan_p3.of_LocalFan h hno)
+  localFan_p3.of_LocalFan h hno
 
-/-- The natural downstream (W6) interface: `LocalFan` + every vertex of
-`V` lies on an edge (no isolated vertices) gives LA3's `localFan_p3`
-directly, with the `hno` premise discharged by `hno_of_no_isolated`. -/
 theorem localFan_p3.of_LocalFan_noIso {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) : localFan_p3 V E FF :=
   localFan_p3.of_LocalFan h (hno_of_no_isolated hedge)
 
-/-- Mirror of `localFan_p3.of_LocalFan_noIso` in LA2's `localFan_p2`
-encoding. -/
 theorem localFan_p2.of_LocalFan_noIso {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) : localFan_p2 V E FF :=
   localFan_p2.of_LocalFan h (hno_of_no_isolated hedge)
 
-
-/-- **α2 receipt**: the α2 `LocalFan` (LA1:157, with the 2-regular
-conjunct) is exactly `localFan_p3`.  (→) `localFan_p3.of_LocalFan` with
-`hno` discharged by the conjunct via `hno_of_no_isolated`; (←)
-`LocalFan.of_localFan_p3` with `hno` discharged by the core lemma
-(no self-pair darts) and the conjunct supplied by the core lemma
-(`ee` = `EE_p3` verbatim; of_localFan_p3 above already carries the slot). -/
-theorem localFanEquiv_p35 :
-    LocalFan V E FF ↔ localFan_p3 V E FF := by
+theorem localFanEquiv_p35 : LocalFan V E FF ↔ localFan_p3 V E FF := by
   constructor
   · rintro ⟨hfan, x0, hx0, hFF0, hD0, h2reg⟩
-    refine localFan_p3.of_LocalFan ⟨hfan, x0, hx0, hFF0, hD0, h2reg⟩ (hno_of_no_isolated ?_)
-    intro u hu
+    refine localFan_p3.of_LocalFan ⟨hfan, x0, hx0, hFF0, hD0, h2reg⟩ (hno_of_no_isolated fun u hu => ?_)
     have h2 := h2reg u hu
-    have hne : ¬((ee u E) = ∅) := by
-      intro hE
-      rw [hE, Set.ncard_empty] at h2
-      omega
-    obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr hne
-    exact ⟨w, hw⟩
+    exact Set.ne_empty_iff_nonempty.mp fun hE : ee u E = ∅ => by rw [hE, Set.ncard_empty] at h2; omega
   · intro h3
-    have h2 := localFanLA3TwoNbr_p35 h3
-    have hno : dartsOfHyp_p3 E V = Fan.dart1OfFan V E := by
-      ext d
-      simp only [dartsOfHyp_p3, Fan.dart1OfFan, Set.mem_union, Set.mem_setOf_eq]
-      constructor
-      · rintro (h | ⟨h12, hd1V, hE⟩)
-        · exact h
-        · exfalso
-          have h2 := localFanLA3TwoNbr_p35 h3 d.1 hd1V
-          rw [hE, Set.ncard_empty] at h2
-          omega
-      · exact fun h => Or.inl h
-    exact LocalFan.of_localFan_p3 h3 hno
+    refine LocalFan.of_localFan_p3 h3 (hno_of_no_isolated fun u hu => ?_)
+    have h2 := localFanLA3TwoNbr_p35 h3 u hu
+    exact Set.ne_empty_iff_nonempty.mp fun hE : EE_p3 u E = ∅ => by rw [hE, Set.ncard_empty] at h2; omega
 
-/-! ## §9 `_p4`-consumer corollaries at the canonical `instDecidableEqProd` instance
+/-! ## §9 `_p4`-consumer corollaries -/
 
-`LocalAuto4` elaborates `hyp_p4`/`face_p4`/`dih2k_p4` and `Fan.hypermapOfFan`
-at Mathlib's canonical `instDecidableEqProd`. -/
-
-/-- `face_p4` is the `faceMap` orbit on the dart set (HOL `face H x =
-orbit_map (face_map H) x`); the `y ∈ dart H` conjunct of `face_p4` is
-`faceMap_permutes` applied to the orbit index. -/
 theorem face_p4_eq_orbitMap
     (H : @Hypermap (V3 × V3) (fun a b => instDecidableEqProd a b))
     (p : V3 × V3)
@@ -1272,71 +645,34 @@ theorem face_p4_eq_orbitMap
       Finset (V3 × V3))) :
     face_p4 H p =
       orbitMap (@Hypermap.faceMap (V3 × V3) (fun a b => instDecidableEqProd a b) H) p := by
-  unfold face_p4 orbitMap
-  ext y
-  constructor
-  · rintro ⟨hy, n, hn⟩
-    exact ⟨n, hn⟩
-  · rintro ⟨n, hn⟩
-    refine ⟨?_, n, hn⟩
-    have h2 := (@Hypermap.faceMap_permutes (V3 × V3)
-      (fun a b => instDecidableEqProd a b) H).pow_apply_mem n hp
-    rw [← hn]
-    exact Finset.mem_coe.mp h2
+  ext y; refine ⟨fun ⟨_, n, hn⟩ => ⟨n, hn⟩, fun ⟨n, hn⟩ => ⟨?_, n, hn⟩⟩
+  rw [← hn]
+  exact Finset.mem_coe.mp
+    ((@Hypermap.faceMap_permutes (V3 × V3) (fun a b => instDecidableEqProd a b) H).pow_apply_mem n hp)
 
-/-- LA4's `dih2k_p4` and LA1's registry `Dih2k` are the same proposition at
-the instProd instance: `face_p4 = orbitMap` (`face_p4_eq_orbitMap`), the
-face-union equation is read by symmetry, and the order data goes through
-`hasOrders_iff_hasOrders_p4`. -/
 theorem dih2k_p4_iff_Dih2k
     (H : @Hypermap (V3 × V3) (fun a b => instDecidableEqProd a b)) (k : ℕ) :
-    dih2k_p4 H k ↔
-      @Dih2k (V3 × V3) (fun a b => instDecidableEqProd a b) H k := by
-  constructor
-  · rintro ⟨hcard, horb, hof, hoe, hon⟩
-    refine ⟨hcard, ?_,
-      (hasOrders_iff_hasOrders_p4 (@Hypermap.faceMap (V3 × V3)
-        (fun a b => instDecidableEqProd a b) H) k).mpr hof,
-      (hasOrders_iff_hasOrders_p4 (@Hypermap.edgeMap (V3 × V3)
-        (fun a b => instDecidableEqProd a b) H) 2).mpr hoe,
-      (hasOrders_iff_hasOrders_p4 (@Hypermap.nodeMap (V3 × V3)
-        (fun a b => instDecidableEqProd a b) H) 2).mpr hon⟩
-    intro d hd
-    have h2 := horb d hd
-    rw [face_p4_eq_orbitMap H d hd] at h2
-    exact h2.symm
-  · rintro ⟨hcard, horb, hof, hoe, hon⟩
-    refine ⟨hcard, ?_,
-      (hasOrders_iff_hasOrders_p4 (@Hypermap.faceMap (V3 × V3)
-        (fun a b => instDecidableEqProd a b) H) k).mp hof,
-      (hasOrders_iff_hasOrders_p4 (@Hypermap.edgeMap (V3 × V3)
-        (fun a b => instDecidableEqProd a b) H) 2).mp hoe,
-      (hasOrders_iff_hasOrders_p4 (@Hypermap.nodeMap (V3 × V3)
-        (fun a b => instDecidableEqProd a b) H) 2).mp hon⟩
-    intro p hp
-    rw [face_p4_eq_orbitMap H p hp]
-    exact (horb p hp).symm
+    dih2k_p4 H k ↔ @Dih2k (V3 × V3) (fun a b => instDecidableEqProd a b) H k := by
+  constructor <;> rintro ⟨hcard, horb, hof, hoe, hon⟩
+  · exact ⟨hcard, fun d hd => by rw [← face_p4_eq_orbitMap H d hd]; exact (horb d hd).symm,
+      (hasOrders_iff_hasOrders_p4 _ _).mpr hof, (hasOrders_iff_hasOrders_p4 _ _).mpr hoe,
+      (hasOrders_iff_hasOrders_p4 _ _).mpr hon⟩
+  · exact ⟨hcard, fun p hp => by rw [face_p4_eq_orbitMap H p hp]; exact (horb p hp).symm,
+      (hasOrders_iff_hasOrders_p4 _ _).mp hof, (hasOrders_iff_hasOrders_p4 _ _).mp hoe,
+      (hasOrders_iff_hasOrders_p4 _ _).mp hon⟩
 
-/-- Under `Fan.FAN` the LA4 junk-site hypermap `hyp_p4` is the fan hypermap
-(`dif_pos`). -/
 theorem hyp_p4_of_fan {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) :
     hyp_p4 x V E = Fan.hypermapOfFan x V E hfan := by
-  unfold hyp_p4
-  exact dif_pos hfan
+  simp [hyp_p4, hfan]
 
-/-- Registry → `_p4`: LA1's `LocalFan` gives LA4's `localFan_p4` (the
-2-regular conjunct is dropped; the reverse direction needs `V ⊆ ⋃₀ E`,
-see the REMAINING note). -/
 theorem localFan_p4_of_LocalFan {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
     (h : LocalFan V E FF) : localFan_p4 V E FF := by
-  obtain ⟨hfan, x, hx, hFF, hD, htwo⟩ := h
-  clear htwo
-  have hhp := hyp_p4_of_fan hfan
-  refine ⟨hfan, ⟨x, ?_, ?_⟩, ?_⟩
-  · rw [hhp]; exact hx
-  · rw [hhp, hFF]
+  obtain ⟨hfan, x, hx, hFF, hD, _⟩ := h
+  rw [localFan_p4]; refine ⟨hfan, ⟨x, ?_, ?_⟩, ?_⟩
+  · rw [hyp_p4_of_fan hfan]; exact hx
+  · rw [hyp_p4_of_fan hfan, hFF]
     exact (face_p4_eq_orbitMap (Fan.hypermapOfFan 0 V E hfan) x hx).symm
-  · rw [hhp]
+  · rw [hyp_p4_of_fan hfan]
     exact (dih2k_p4_iff_Dih2k (Fan.hypermapOfFan 0 V E hfan) FF.ncard).mpr hD
 
 end Kepler.Text

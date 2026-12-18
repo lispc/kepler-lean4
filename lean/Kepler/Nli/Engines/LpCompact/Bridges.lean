@@ -494,37 +494,6 @@ theorem fold_mkCleanDerivNodes (slot : Fin 3) (negate : Bool) (aDih : OxI.QR) :
     · unfold mkCleanDerivNodes cycPerm; simp only [List.append_assoc] at hf ⊢; exact hf
     · rw [hfeq x hpos]; simp only [cleanDerivTarget]
       rw [xrr_sym_p22 (x 2) (x 1) (x 3), xrr_sym_p22 (x 2) (x 0) (x 4)]; simp
-theorem cleanDeriv_pos_of_tree (slot : Fin 3) (negate : Bool) (aDih : OxI.QR)
-    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTree)
-    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
-    (hchk : checkLpTree (mkCleanDerivAdapter slot negate aDih) symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < cleanDerivTarget slot negate (qrToQ aDih : ℝ) x := by
-  have hvoc : ∀ tags sqrts nd, nd ∈ mkCleanDerivAdapter slot negate aDih tags sqrts → nd.op ≤ 7 ∨ nd.op = 11 := by
-    intro _ _ nd h
-    unfold mkCleanDerivAdapter mkCleanDerivNodes at h
-    repeat' (first | rcases List.mem_append.mp h with h | h)
-    · exact vocab_lpPrelude nd h
-    · exact vocab_xrr _ _ _ _ nd h
-    · exact vocab_xrr _ _ _ _ nd h
-    · exact vocab_xrr _ _ _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
-    · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-    · cases negate with
-      | false => simp at h
-      | true => simp only [↓reduceIte, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-  have hev : ∀ tags sqrts, mkCleanDerivAdapter slot negate aDih tags sqrts ≠ [] →
-      ∃ ff fs, FoldI evalLpFunI (mkCleanDerivAdapter slot negate aDih tags sqrts) [] = some (ff :: fs) ∧
-        (∀ x, (tBox root).mem x → ff x = cleanDerivTarget slot negate (qrToQ aDih : ℝ) x) := by
-    intro _ _ _
-    obtain ⟨ff, fs, hfold, hff⟩ := fold_mkCleanDerivNodes slot negate aDih
-    exact ⟨ff, fs, hfold, fun x hx => hff x (hpos x hx)⟩
-  exact checkLpTree_sound (mkCleanDerivAdapter slot negate aDih)
-    (cleanDerivTarget slot negate (qrToQ aDih : ℝ)) root hvoc hev tree symPairs root (fun _ h => h) hchk
 
 
 /-- Compositional fold of `upsBlock`. -/

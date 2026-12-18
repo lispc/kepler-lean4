@@ -55,8 +55,6 @@ public import Kepler.LP.GeoCore.LpGeoCondTemplate
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -383,7 +381,7 @@ theorem famGuardX_eq_famGuard2_of_arm {g : GraphData} {std : Bool} {f : FamX}
     {P : LpPointX} {i : Nat} (h : isM1TrueGuardArm f = true) :
     famGuardX g std f P i = famGuard2 g std f P i := by
   unfold famGuardX
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 /-! ## §5 The canonical 225-family guarded model -/
 
@@ -435,7 +433,7 @@ theorem ModelSatX.toModelSatR2 {g : GraphData} {P : LpPointX}
   by_cases harm : isM1TrueGuardArm f = true
   · have hgx : famGuardX g true f P i := by
       unfold famGuardX
-      rw [if_pos harm]
+      rw [ite_eq_left harm]
       exact hg2
     exact h f i hi hgx
   · have hfalse : isM1TrueGuardArm f = false := by

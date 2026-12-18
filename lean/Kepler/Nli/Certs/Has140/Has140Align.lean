@@ -32,9 +32,10 @@ namespace Kepler.Nli.Has140
 open Kepler.Text
 open Kepler.Nli.Has140.Core
 open Kepler.Nli.Engines.OxCompact (CBox6 vec6 boxValidB tBox qrToQ qrToQ_def FoldI mk2 mkc mks mk7)
-open Kepler.Nli.Engines.LpCompact (mkFlatBox56 pEvalRootFlat56 pSlackOk56 pCheckQuadCert56
-  pCheckDualChol56 vec6Nat evalLpFun evalLpFunI pEvalRootFlat56_sound pSlackOk56_pos
-  pCheckQuadCert56_pos pCheckDualChol56_pos)
+open Kepler.Nli.Engines.LpCompact (mkSBox56 sEvalRoot56 lpLit7S56 sSlackOk56 sCheckQuadCert56
+  sCheckDualChol56 vec6Nat evalLpFun evalLpFunI foldI_evalLpFunI_eq_foldV2 lpLit7S56_sound
+  sCheckQuadCert56_pos sCheckDualChol56_pos)
+open Kepler.Nli.Engines.LpCompact.V2Sound (mkSBox56_ok sEvalRoot56_sound sSlackOk56_pos)
 open Kepler.Nli.Has140 (taumX4Atn taumX4Atn_eq_taum)
 
 /-! ## 1. Real interpretation of `CQR` and 3D-to-6D box embedding -/
@@ -532,60 +533,64 @@ theorem checkTreeRec_sound (p : StripParams) (sm : SymMode) (t : CoverTree3D)
       exact False.elim (symGuard_contradict hcert.1 hcert.2 hsym hmem)
     | euler _ _ _ _ _ _ =>
       dsimp only at hcert
-      split at hcert
-      · rename_i hv
-        split at hcert
-        · rename_i r hr
+      cases hv : boxValidB (cBox3To6 b).lo (cBox3To6 b).hi
+      · rw [hv] at hcert; cases hcert
+      · rw [hv] at hcert; dsimp only at hcert
+        cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkEulerDagFlat6 p) with
+        | none => rw [hr] at hcert; cases hcert
+        | some r =>
+          rw [hr] at hcert; dsimp only at hcert
           obtain ⟨ff, fs, hfold, hff⟩ := eval_mkEulerFlat6 p
-          have hAE := pEvalRootFlat56_sound hv hfold hr
+          rw [foldI_evalLpFunI_eq_foldV2] at hfold
+          have hAE := sEvalRoot56_sound (mkSBox56_ok hv) lpLit7S56_sound hfold hr
           have hm6 := mem_cBox3To6 hmem
           have hpos : 0 < ff (pad6 y1 y2 y3) := by
-            rw [Bool.or_eq_true] at hcert
-            rcases hcert with hs | hq
-            · exact pSlackOk56_pos hv hAE hs _ hm6
-            · exact pCheckQuadCert56_pos hv hAE hq _ hm6
+            cases hs : sSlackOk56 (mkSBox56 (cBox3To6 b)) r
+            · rw [hs] at hcert; exact sCheckQuadCert56_pos hv hAE hcert _ hm6
+            · exact sSlackOk56_pos (mkSBox56_ok hv) hAE hs _ hm6
           have heq := hff (pad6 y1 y2 y3) hy1.le hy2.le hy3.le
           rw [heq] at hpos
           simp only [pad6, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hpos
           linarith
-        · cases hcert
-      · cases hcert
     | main _ _ _ _ _ _ sq0 sq1 sq2 sq3 =>
       dsimp only at hcert
-      split at hcert
-      · rename_i hv
-        split at hcert
-        · rename_i r hr
+      cases hv : boxValidB (cBox3To6 b).lo (cBox3To6 b).hi
+      · rw [hv] at hcert; cases hcert
+      · rw [hv] at hcert; dsimp only at hcert
+        cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
+        | none => rw [hr] at hcert; cases hcert
+        | some r =>
+          rw [hr] at hcert; dsimp only at hcert
           obtain ⟨ff, fs, hfold, hff⟩ := eval_mkMainFlat6 p sq0 sq1 sq2 sq3
-          have hAE := pEvalRootFlat56_sound hv hfold hr
+          rw [foldI_evalLpFunI_eq_foldV2] at hfold
+          have hAE := sEvalRoot56_sound (mkSBox56_ok hv) lpLit7S56_sound hfold hr
           have hm6 := mem_cBox3To6 hmem
           have hpos : 0 < ff (pad6 y1 y2 y3) := by
-            rw [Bool.or_eq_true] at hcert
-            rcases hcert with hs | hq
-            · exact pSlackOk56_pos hv hAE hs _ hm6
-            · exact pCheckQuadCert56_pos hv hAE hq _ hm6
+            cases hs : sSlackOk56 (mkSBox56 (cBox3To6 b)) r
+            · rw [hs] at hcert; exact sCheckQuadCert56_pos hv hAE hcert _ hm6
+            · exact sSlackOk56_pos (mkSBox56_ok hv) hAE hs _ hm6
           have heq := hff (pad6 y1 y2 y3) hy1 hy2 hy3 hD
           rw [heq] at hpos
           simp only [pad6, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hpos
           linarith
-        · cases hcert
-      · cases hcert
     | mainChol sq0 sq1 sq2 sq3 l0 l1 l2 =>
       dsimp only at hcert
-      split at hcert
-      · rename_i hv
-        split at hcert
-        · rename_i r hr
+      cases hv : boxValidB (cBox3To6 b).lo (cBox3To6 b).hi
+      · rw [hv] at hcert; cases hcert
+      · rw [hv] at hcert; dsimp only at hcert
+        cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 (cBox3To6 b)) (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
+        | none => rw [hr] at hcert; cases hcert
+        | some r =>
+          rw [hr] at hcert; dsimp only at hcert
           obtain ⟨ff, fs, hfold, hff⟩ := eval_mkMainFlat6 p sq0 sq1 sq2 sq3
-          have hAE := pEvalRootFlat56_sound hv hfold hr
+          rw [foldI_evalLpFunI_eq_foldV2] at hfold
+          have hAE := sEvalRoot56_sound (mkSBox56_ok hv) lpLit7S56_sound hfold hr
           have hm6 := mem_cBox3To6 hmem
-          have hpos := pCheckDualChol56_pos hv hAE (vec6Nat l0 l1 l2 0 0 0) hcert _ hm6
+          have hpos := sCheckDualChol56_pos hv hAE (vec6Nat l0 l1 l2 0 0 0) hcert _ hm6
           have heq := hff (pad6 y1 y2 y3) hy1 hy2 hy3 hD
           rw [heq] at hpos
           simp only [pad6, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hpos
           linarith
-        · cases hcert
-      · cases hcert
   | node b d c l r ihl ihr =>
     dsimp only [checkTreeRec] at hcert
     simp only [Bool.and_eq_true] at hcert

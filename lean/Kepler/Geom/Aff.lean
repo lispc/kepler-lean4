@@ -64,35 +64,35 @@ def affLt (s t : Set V3) : Set V3 := {v | Affsign (fun x => x < 0) s t v}
 /-- HOL `aff_le = affsign sgn_le`。 -/
 def affLe (s t : Set V3) : Set V3 := {v | Affsign (fun x => x ≤ 0) s t v}
 
-/-- 三点并集的 toFinset 求和分解。 -/
-private theorem sum_union_pair_singleton {f : V3 → ℝ} {v0 v1 x : V3}
-    (hfin : ({v0, v1} ∪ {x} : Set V3).Finite) (hv0v1 : v0 ≠ v1) (hx0 : x ≠ v0)
-    (hx1 : x ≠ v1) :
-    ∑ w ∈ hfin.toFinset, f w = f v0 + f v1 + f x := by
-  have h3 : hfin.toFinset = ({v0, v1, x} : Finset V3) := by
-    apply Finset.ext
-    intro w
-    simp only [Set.Finite.mem_toFinset, Set.mem_union, Set.mem_insert_iff,
-      Set.mem_singleton_iff, Finset.mem_insert, Finset.mem_singleton]
-    try tauto
-  rw [h3, Finset.sum_insert (by simp [hv0v1, Ne.symm hx0]),
-    Finset.sum_insert (by simp [Ne.symm hx1]), Finset.sum_singleton]
-  ring
+private theorem sum_pair_eq {M : Type*} [AddCommMonoid M] {s : Set V3}
+    (hfin : s.Finite) {a b : V3} (hs : s = {a, b}) (hab : a ≠ b) (g : V3 → M) :
+    ∑ w ∈ hfin.toFinset, g w = g a + g b := by
+  have h2 : hfin.toFinset = ({a, b} : Finset V3) := by
+    ext w
+    simp [hs]
+  rw [h2, Finset.sum_insert (by simp [hab]), Finset.sum_singleton]
 
-/-- 三点并集的 toFinset 向量和分解。 -/
-private theorem sum_union_pair_singleton_v {f : V3 → ℝ} {v0 v1 x : V3}
-    (hfin : ({v0, v1} ∪ {x} : Set V3).Finite) (hv0v1 : v0 ≠ v1) (hx0 : x ≠ v0)
-    (hx1 : x ≠ v1) :
-    ∑ w ∈ hfin.toFinset, f w • w = f v0 • v0 + f v1 • v1 + f x • x := by
-  have h3 : hfin.toFinset = ({v0, v1, x} : Finset V3) := by
-    apply Finset.ext
-    intro w
-    simp only [Set.Finite.mem_toFinset, Set.mem_union, Set.mem_insert_iff,
-      Set.mem_singleton_iff, Finset.mem_insert, Finset.mem_singleton]
-    try tauto
-  rw [h3, Finset.sum_insert (by simp [hv0v1, Ne.symm hx0]),
-    Finset.sum_insert (by simp [Ne.symm hx1]), Finset.sum_singleton]
-  abel
+private theorem sum_triple_eq {M : Type*} [AddCommMonoid M] {s : Set V3}
+    (hfin : s.Finite) {a b c : V3} (hs : s = {a, b, c})
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (g : V3 → M) :
+    ∑ w ∈ hfin.toFinset, g w = g a + g b + g c := by
+  have h3 : hfin.toFinset = ({a, b, c} : Finset V3) := by
+    ext w
+    simp [hs]
+  rw [h3, Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
+    Finset.sum_singleton, add_assoc]
+
+private theorem union_pair_singleton (a b c : V3) :
+    ({a, b} ∪ {c} : Set V3) = {a, b, c} := by
+  ext w; simp; tauto
+
+private theorem union_singleton_pair (a b c : V3) :
+    ({a} ∪ {b, c} : Set V3) = {a, b, c} := by
+  ext w; simp; tauto
+
+private theorem union_singleton_singleton (a b : V3) :
+    ({a} ∪ {b} : Set V3) = {a, b} := by
+  ext w; simp; tauto
 
 /-- HOL AFF_GT_2_1 的射线刻画：三点互异时
 `y ∈ aff_gt {v0,v1} {x} ↔ ∃ c>0, ∃ h, y - v0 = c•(x - v0) + h•(v1 - v0)`。 -/
@@ -104,82 +104,49 @@ theorem affGt_pair_iff {v0 v1 x y : V3} (hv0v1 : v0 ≠ v1) (hx0 : x ≠ v0)
     ((Set.finite_singleton v1).insert v0).union (Set.finite_singleton x)
   constructor
   · rintro ⟨f, hfin', hsum, hpos, hone⟩
-    have hxm : x ∈ ({v0, v1} ∪ {x} : Set V3) :=
-      Set.mem_union_right _ (Set.mem_singleton x)
-    rw [sum_union_pair_singleton_v hfin' hv0v1 hx0 hx1] at hsum
-    rw [sum_union_pair_singleton hfin' hv0v1 hx0 hx1] at hone
+    rw [sum_triple_eq hfin' (union_pair_singleton v0 v1 x) hv0v1 hx0.symm hx1.symm
+      (fun w => f w • w)] at hsum
+    rw [sum_triple_eq hfin' (union_pair_singleton v0 v1 x) hv0v1 hx0.symm hx1.symm f] at hone
     have hf0 : f v0 = 1 - f v1 - f x := by linarith
     refine ⟨f x, hpos x (Set.mem_singleton x), f v1, ?_⟩
     rw [hsum, hf0]
     module
   · rintro ⟨c, hc, h, hy⟩
-    refine ⟨fun z => if z = x then c else if z = v1 then h else 1 - c - h, hfin, ?_, ?_, ?_⟩
-    · rw [sum_union_pair_singleton_v hfin hv0v1 hx0 hx1]
-      simp only [if_neg (Ne.symm hx0), if_neg hv0v1, if_neg (Ne.symm hx1),
-        if_pos rfl, if_true]
+    let f : V3 → ℝ := fun z => if z = x then c else if z = v1 then h else 1 - c - h
+    refine ⟨f, hfin, ?_, ?_, ?_⟩
+    · rw [sum_triple_eq hfin (union_pair_singleton v0 v1 x) hv0v1 hx0.symm hx1.symm
+        (fun w => f w • w)]
+      simp only [f, ↓reduceIte, hx0.symm, hv0v1, hx1.symm]
       rw [show y = (y - v0) + v0 from (sub_add_cancel y v0).symm, hy]
       module
-    · intro w hw
-      simp only [Set.mem_singleton_iff] at hw
-      rcases hw with rfl
-      simpa using hc
-    · rw [sum_union_pair_singleton hfin hv0v1 hx0 hx1]
-      simp only [if_neg (Ne.symm hx0), if_neg hv0v1, if_neg (Ne.symm hx1),
-        if_pos rfl, if_true]
-      ring
-
+    · rintro w rfl
+      simpa [f] using hc
+    · rw [sum_triple_eq hfin (union_pair_singleton v0 v1 x) hv0v1 hx0.symm hx1.symm f]
+      simp [f, hx0.symm, hv0v1, hx1.symm]
 
 /-- 单点 ∪ 单点 的标量/向量和分解。 -/
 theorem sum_insert_single_s {f : V3 → ℝ} {x v : V3}
     (hfin : ({x} ∪ {v} : Set V3).Finite) (hxv : x ≠ v) :
-    ∑ w ∈ hfin.toFinset, f w = f x + f v := by
-  have h2 : hfin.toFinset = ({x, v} : Finset V3) := by
-    apply Finset.ext
-    intro w
-    simp only [Set.Finite.mem_toFinset, Set.mem_union, Set.mem_singleton_iff,
-      Finset.mem_insert, Finset.mem_singleton]
-    try tauto
-  rw [h2, Finset.sum_insert (by simp [hxv]), Finset.sum_singleton]
+    ∑ w ∈ hfin.toFinset, f w = f x + f v :=
+  sum_pair_eq hfin (union_singleton_singleton x v) hxv f
 
 theorem sum_insert_single_v {f : V3 → ℝ} {x v : V3}
     (hfin : ({x} ∪ {v} : Set V3).Finite) (hxv : x ≠ v) :
-    ∑ w ∈ hfin.toFinset, f w • w = f x • x + f v • v := by
-  have h2 : hfin.toFinset = ({x, v} : Finset V3) := by
-    apply Finset.ext
-    intro w
-    simp only [Set.Finite.mem_toFinset, Set.mem_union, Set.mem_singleton_iff,
-      Finset.mem_insert, Finset.mem_singleton]
-    try tauto
-  rw [h2, Finset.sum_insert (by simp [hxv]), Finset.sum_singleton]
+    ∑ w ∈ hfin.toFinset, f w • w = f x • x + f v • v :=
+  sum_pair_eq hfin (union_singleton_singleton x v) hxv (fun w => f w • w)
 
 /-- 单点 ∪ 两点集 的标量/向量和分解。 -/
 theorem sum_insert_pair_s {f : V3 → ℝ} {x v u : V3}
     (hfin : ({x} ∪ {v, u} : Set V3).Finite) (hxv : x ≠ v) (hxu : x ≠ u)
     (hvu : v ≠ u) :
-    ∑ w ∈ hfin.toFinset, f w = f x + f v + f u := by
-  have h3 : hfin.toFinset = ({x, v, u} : Finset V3) := by
-    apply Finset.ext
-    intro w
-    simp only [Set.Finite.mem_toFinset, Set.mem_union, Set.mem_insert_iff,
-      Set.mem_singleton_iff, Finset.mem_insert, Finset.mem_singleton]
-    try tauto
-  rw [h3, Finset.sum_insert (by simp [hxv, hxu]), Finset.sum_insert (by simp [hvu])]
-  simp only [Finset.sum_singleton]
-  ring
+    ∑ w ∈ hfin.toFinset, f w = f x + f v + f u :=
+  sum_triple_eq hfin (union_singleton_pair x v u) hxv hxu hvu f
 
 theorem sum_insert_pair_v {f : V3 → ℝ} {x v u : V3}
     (hfin : ({x} ∪ {v, u} : Set V3).Finite) (hxv : x ≠ v) (hxu : x ≠ u)
     (hvu : v ≠ u) :
-    ∑ w ∈ hfin.toFinset, f w • w = f x • x + f v • v + f u • u := by
-  have h3 : hfin.toFinset = ({x, v, u} : Finset V3) := by
-    apply Finset.ext
-    intro w
-    simp only [Set.Finite.mem_toFinset, Set.mem_union, Set.mem_insert_iff,
-      Set.mem_singleton_iff, Finset.mem_insert, Finset.mem_singleton]
-    try tauto
-  rw [h3, Finset.sum_insert (by simp [hxv, hxu]), Finset.sum_insert (by simp [hvu])]
-  simp only [Finset.sum_singleton]
-  abel
+    ∑ w ∈ hfin.toFinset, f w • w = f x • x + f v • v + f u • u :=
+  sum_triple_eq hfin (union_singleton_pair x v u) hxv hxu hvu (fun w => f w • w)
 
 /-- 三点组合的 affsign 见证（构造方向）。 -/
 theorem Affsign.of_triple {sgn : ℝ → Prop} {x v u y : V3} (t1 t2 : ℝ)
@@ -189,24 +156,15 @@ theorem Affsign.of_triple {sgn : ℝ → Prop} {x v u y : V3} (t1 t2 : ℝ)
     Affsign sgn {x} {v, u} y := by
   have hfin2 : ({x} ∪ {v, u} : Set V3).Finite :=
     (Set.finite_singleton x).union ((Set.finite_singleton u).insert v)
-  refine ⟨fun z => if z = v then t1 else if z = u then t2 else 1 - t1 - t2,
-    hfin2, ?_, ?_, ?_⟩
-  · rw [sum_insert_pair_v
-        (f := fun z => if z = v then t1 else if z = u then t2 else 1 - t1 - t2)
-        hfin2 hxv hxu hvu]
-    rw [if_pos (rfl : v = v), if_neg (Ne.symm hvu), if_pos (rfl : u = u),
-      if_neg hxv, if_neg hxu, hy]
-  · intro z hz
-    rcases hz with rfl | rfl
-    · simp only [if_pos rfl]
-      exact h1
-    · simp only [if_neg (Ne.symm hvu), if_pos rfl]
-      exact h2
-  · rw [sum_insert_pair_s
-        (f := fun z => if z = v then t1 else if z = u then t2 else 1 - t1 - t2)
-        hfin2 hxv hxu hvu]
-    rw [if_pos (rfl : v = v), if_neg (Ne.symm hvu), if_pos (rfl : u = u),
-      if_neg hxv, if_neg hxu]
+  let f : V3 → ℝ := fun z => if z = v then t1 else if z = u then t2 else 1 - t1 - t2
+  refine ⟨f, hfin2, ?_, ?_, ?_⟩
+  · rw [sum_insert_pair_v hfin2 hxv hxu hvu]
+    simp [f, hxv, hxu, hvu.symm, hy]
+  · rintro z (rfl | rfl)
+    · simpa [f] using h1
+    · simpa [f, hvu.symm] using h2
+  · rw [sum_insert_pair_s hfin2 hxv hxu hvu]
+    simp [f, hxv, hxu, hvu.symm]
     ring
 
 /-- aff_ge {x} {v} 的射线提取。 -/
@@ -221,6 +179,3 @@ theorem affGe_ray {x v y : V3} (hxv : x ≠ v) (hmem : y ∈ affGe {x} {v}) :
   module
 
 end Kepler.Geom
-
-/- 计划中的首批引理（下一块）：（flyspeck.ml:732，
- 系数吸收手术）、 展开律。 -/

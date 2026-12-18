@@ -15,8 +15,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanFSplit
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -31,7 +29,7 @@ theorem setOfEdge_splitFanEdge_w {V : Set V3} {E : Set (Set V3)} {v w : V3}
       = insert (sigmaFan 0 V E v w) (setOfEdge w V E) := by
   ext z
   unfold setOfEdge splitFanEdge
-  simp only [Set.mem_setOf_eq, Set.mem_insert_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff]
   constructor
   · rintro ⟨heq | hE, hz⟩
     · rcases Set.pair_eq_pair_iff.mp heq with ⟨-, hz1⟩ | ⟨h, -⟩
@@ -49,7 +47,7 @@ theorem setOfEdge_splitFanEdge_w1 {V : Set V3} {E : Set (Set V3)} {v w : V3}
       = insert w (setOfEdge (sigmaFan 0 V E v w) V E) := by
   ext z
   unfold setOfEdge splitFanEdge
-  simp only [Set.mem_setOf_eq, Set.mem_insert_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff]
   constructor
   · rintro ⟨heq | hE, hz⟩
     · rcases Set.pair_eq_pair_iff.mp heq with ⟨h, -⟩ | ⟨-, hz1⟩
@@ -68,7 +66,7 @@ theorem setOfEdge_splitFanEdge_eq_of_ne {V : Set V3} {E : Set (Set V3)} {v w x :
     setOfEdge x V (splitFanEdge V E v w) = setOfEdge x V E := by
   ext z
   unfold setOfEdge splitFanEdge
-  simp only [Set.mem_setOf_eq, Set.mem_insert_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff]
   constructor
   · rintro ⟨heq | hE, hz⟩
     · rcases Set.pair_eq_pair_iff.mp heq with ⟨h1, -⟩ | ⟨h2, -⟩
@@ -143,12 +141,12 @@ theorem f_split_fan_face_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     · intro h
       apply hwv_notin
       rw [h] at hdE1
-      simpa only [dart1OfFan, Set.mem_setOf_eq] using hdE1
+      simpa only [dart1OfFan, Set.mem_ofPred_eq] using hdE1
     · intro h
       apply hwv_notin
       rw [h] at hdE1
       have hE : ({sigmaFan 0 V E v w, w} : Set V3) ∈ E := by
-        simpa only [dart1OfFan, Set.mem_setOf_eq] using hdE1
+        simpa only [dart1OfFan, Set.mem_ofPred_eq] using hdE1
       rwa [Set.pair_comm (sigmaFan 0 V E v w) w] at hE
     · intro h
       apply hface

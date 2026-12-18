@@ -23,8 +23,6 @@ public import Kepler.LP.M25.FamBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.M25.FamFg
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp

@@ -487,10 +487,6 @@ theorem mainNonlinearTerminalV11Ids_length : mainNonlinearTerminalV11Ids.length 
 /-- HOL `lp_ineqs`（the_main_statement.hl:29-45）分量清单。 对应 Assembly.lean 占位 `idsLpIneqs`（:177）。 -/
 def lpIneqsIds : List String :=
   ["6184614449",
-  "4821120729",
-  "8631418063",
-  "8346775862",
-  "6762190381",
   "3137600529",
   "6284721194",
   "9185711902",
@@ -561,10 +557,6 @@ def lpIneqsIds : List String :=
   "3296257235",
   "5490182221",
   "5735387903",
-  "9563139965 f",
-  "9563139965 e",
-  "9563139965 d",
-  "5691615370",
   "3862621143 side",
   "8293089898",
   "2513405547",
@@ -593,7 +585,7 @@ def lpIneqsIds : List String :=
 
 -- 生成期条数钉死（内核 `rfl` 可判）。
 set_option maxRecDepth 2048 in
-theorem lpIneqsIds_length : lpIneqsIds.length = 104 := rfl
+theorem lpIneqsIds_length : lpIneqsIds.length = 96 := rfl
 
 /-- HOL `pack_ineq_def_a`（YSSKQOY.hl:30-31）分量清单。 对应 Assembly.lean 占位 `idsPackIneqDefA`（:179）。 -/
 def packIneqDefAIds : List String :=

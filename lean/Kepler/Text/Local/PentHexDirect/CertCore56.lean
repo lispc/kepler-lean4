@@ -626,14 +626,209 @@ noncomputable def evalPhTetraGeom56 (box : SBox56) (tags : Nat) (s0 s1 s2 s3 : Q
           | none => none
           | some dih2 => some (sol, dih0, dih1, dih2)
 
+/-- Kernel-twin `SJet56` Euler-Gram `deltaX` returning `(delta, a1, a2, a3)`. -/
+noncomputable def phMulAff0K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
+  let VA := siInflateK av (natCeilShift56K (wAbsK box.w.w0 s))
+  match B with
+  | .const .zero => .const .zero
+  | .const bv => .lin (siMul56K av bv) ⟨siMul56K s bv, .zero, .zero, .zero, .zero, .zero⟩
+  | .lin bv bg =>
+      let sg0 := siMul56K s bg.p0
+      .full (siMul56K av bv)
+        ⟨siAddK (siMul56K bg.p0 av) (siMul56K s bv), siMul56K bg.p1 av, siMul56K bg.p2 av,
+         siMul56K bg.p3 av, siMul56K bg.p4 av, siMul56K bg.p5 av⟩
+        ⟨⟨siAddK sg0 sg0, siMul56K s bg.p1, .zero, siMul56K s bg.p2, .zero, .zero⟩,
+         Bool.casesOn box.a.a3 none (some ⟨siMul56K s bg.p3, .zero, .zero, .zero⟩),
+         Bool.casesOn box.a.a4 none (some ⟨siMul56K s bg.p4, .zero, .zero, .zero, .zero⟩),
+         Bool.casesOn box.a.a5 none (some ⟨siMul56K s bg.p5, .zero, .zero, .zero, .zero, .zero⟩)⟩
+  | .full bv bg be =>
+      let PB := sPB56K box B; let b0 := be.r012; let sp0 := siMul56K s PB.p0
+      .full (siMul56K av bv)
+        ⟨siAddK (siMul56K bg.p0 av) (siMul56K s bv), siMul56K bg.p1 av, siMul56K bg.p2 av,
+         siMul56K bg.p3 av, siMul56K bg.p4 av, siMul56K bg.p5 av⟩
+        ⟨⟨siAddK (siAddK (siMul56K b0.e00 VA) sp0) sp0,
+          siAddK (siMul56K b0.e10 VA) (siMul56K s PB.p1), siMul56K b0.e11 VA,
+          siAddK (siMul56K b0.e20 VA) (siMul56K s PB.p2), siMul56K b0.e21 VA, siMul56K b0.e22 VA⟩,
+         Bool.casesOn box.a.a3 none
+           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+            some ⟨siAddK (siMul56K rb.e30 VA) (siMul56K s PB.p3), siMul56K rb.e31 VA, siMul56K rb.e32 VA, siMul56K rb.e33 VA⟩),
+         Bool.casesOn box.a.a4 none
+           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+            some ⟨siAddK (siMul56K rb.e40 VA) (siMul56K s PB.p4), siMul56K rb.e41 VA, siMul56K rb.e42 VA, siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
+         Bool.casesOn box.a.a5 none
+           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+            some ⟨siAddK (siMul56K rb.e50 VA) (siMul56K s PB.p5), siMul56K rb.e51 VA, siMul56K rb.e52 VA, siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
+
+noncomputable def phMulAff1K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
+  let VA := siInflateK av (natCeilShift56K (wAbsK box.w.w1 s))
+  match B with
+  | .const .zero => .const .zero
+  | .const bv => .lin (siMul56K av bv) ⟨.zero, siMul56K s bv, .zero, .zero, .zero, .zero⟩
+  | .lin bv bg =>
+      let sg1 := siMul56K s bg.p1
+      .full (siMul56K av bv)
+        ⟨siMul56K bg.p0 av, siAddK (siMul56K bg.p1 av) (siMul56K s bv), siMul56K bg.p2 av,
+         siMul56K bg.p3 av, siMul56K bg.p4 av, siMul56K bg.p5 av⟩
+        ⟨⟨.zero, siMul56K s bg.p0, siAddK sg1 sg1, .zero, siMul56K s bg.p2, .zero⟩,
+         Bool.casesOn box.a.a3 none (some ⟨.zero, siMul56K s bg.p3, .zero, .zero⟩),
+         Bool.casesOn box.a.a4 none (some ⟨.zero, siMul56K s bg.p4, .zero, .zero, .zero⟩),
+         Bool.casesOn box.a.a5 none (some ⟨.zero, siMul56K s bg.p5, .zero, .zero, .zero, .zero⟩)⟩
+  | .full bv bg be =>
+      let PB := sPB56K box B; let b0 := be.r012; let sp1 := siMul56K s PB.p1
+      .full (siMul56K av bv)
+        ⟨siMul56K bg.p0 av, siAddK (siMul56K bg.p1 av) (siMul56K s bv), siMul56K bg.p2 av,
+         siMul56K bg.p3 av, siMul56K bg.p4 av, siMul56K bg.p5 av⟩
+        ⟨⟨siMul56K b0.e00 VA,
+          siAddK (siMul56K b0.e10 VA) (siMul56K s PB.p0),
+          siAddK (siAddK (siMul56K b0.e11 VA) sp1) sp1,
+          siMul56K b0.e20 VA,
+          siAddK (siMul56K b0.e21 VA) (siMul56K s PB.p2),
+          siMul56K b0.e22 VA⟩,
+         Bool.casesOn box.a.a3 none
+           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+            some ⟨siMul56K rb.e30 VA, siAddK (siMul56K rb.e31 VA) (siMul56K s PB.p3), siMul56K rb.e32 VA, siMul56K rb.e33 VA⟩),
+         Bool.casesOn box.a.a4 none
+           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+            some ⟨siMul56K rb.e40 VA, siAddK (siMul56K rb.e41 VA) (siMul56K s PB.p4), siMul56K rb.e42 VA, siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
+         Bool.casesOn box.a.a5 none
+           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+            some ⟨siMul56K rb.e50 VA, siAddK (siMul56K rb.e51 VA) (siMul56K s PB.p5), siMul56K rb.e52 VA, siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
+
+noncomputable def phMulAff2K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
+  let VA := siInflateK av (natCeilShift56K (wAbsK box.w.w2 s))
+  match B with
+  | .const .zero => .const .zero
+  | .const bv => .lin (siMul56K av bv) ⟨.zero, .zero, siMul56K s bv, .zero, .zero, .zero⟩
+  | .lin bv bg =>
+      let sg2 := siMul56K s bg.p2
+      .full (siMul56K av bv)
+        ⟨siMul56K bg.p0 av, siMul56K bg.p1 av, siAddK (siMul56K bg.p2 av) (siMul56K s bv),
+         siMul56K bg.p3 av, siMul56K bg.p4 av, siMul56K bg.p5 av⟩
+        ⟨⟨.zero, .zero, .zero, siMul56K s bg.p0, siMul56K s bg.p1, siAddK sg2 sg2⟩,
+         Bool.casesOn box.a.a3 none (some ⟨.zero, .zero, siMul56K s bg.p3, .zero⟩),
+         Bool.casesOn box.a.a4 none (some ⟨.zero, .zero, siMul56K s bg.p4, .zero, .zero⟩),
+         Bool.casesOn box.a.a5 none (some ⟨.zero, .zero, siMul56K s bg.p5, .zero, .zero, .zero⟩)⟩
+  | .full bv bg be =>
+      let PB := sPB56K box B; let b0 := be.r012; let sp2 := siMul56K s PB.p2
+      .full (siMul56K av bv)
+        ⟨siMul56K bg.p0 av, siMul56K bg.p1 av, siAddK (siMul56K bg.p2 av) (siMul56K s bv),
+         siMul56K bg.p3 av, siMul56K bg.p4 av, siMul56K bg.p5 av⟩
+        ⟨⟨siMul56K b0.e00 VA, siMul56K b0.e10 VA, siMul56K b0.e11 VA,
+          siAddK (siMul56K b0.e20 VA) (siMul56K s PB.p0),
+          siAddK (siMul56K b0.e21 VA) (siMul56K s PB.p1),
+          siAddK (siAddK (siMul56K b0.e22 VA) sp2) sp2⟩,
+         Bool.casesOn box.a.a3 none
+           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+            some ⟨siMul56K rb.e30 VA, siMul56K rb.e31 VA, siAddK (siMul56K rb.e32 VA) (siMul56K s PB.p3), siMul56K rb.e33 VA⟩),
+         Bool.casesOn box.a.a4 none
+           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+            some ⟨siMul56K rb.e40 VA, siMul56K rb.e41 VA, siAddK (siMul56K rb.e42 VA) (siMul56K s PB.p4), siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
+         Bool.casesOn box.a.a5 none
+           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+            some ⟨siMul56K rb.e50 VA, siMul56K rb.e51 VA, siAddK (siMul56K rb.e52 VA) (siMul56K s PB.p5), siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
+
+noncomputable def evalPhDeltaDirect56K (box : SBox56) (x0 x1 x2 x3 x4 x5 : SJet56) :
+    SJet56 × SJet56 × SJet56 × SJet56 :=
+  let a1 := sSubJet56K (sAddJet56K x1 x2) x3
+  let a2 := sSubJet56K (sAddJet56K x0 x2) x4
+  let a3 := sSubJet56K (sAddJet56K x0 x1) x5
+  let xa1 := sMulJetS56K box x0 (sSqrJet56K box a1)
+  let xa2 := sMulJetS56K box x1 (sSqrJet56K box a2)
+  let xa3 := sMulJetS56K box x2 (sSqrJet56K box a3)
+  let t4x := sMulJetS56K box (sMulJetK56K x0 phSiFour) (sMulJetS56K box x1 x2)
+  let ta123 := sMulJetS56K box (sMulJetS56K box a1 a2) a3
+  let delta := sSubJet56K (sAddJet56K t4x ta123) (sAddJet56K (sAddJet56K xa1 xa2) xa3)
+  (delta, a1, a2, a3)
+
+noncomputable def evalPhSolDirect56K (box : SBox56) (y2 a1 a2 a3 sqrtD : SJet56) :
+    Option SJet56 :=
+  let o0 := Bool.casesOn box.a.a0 .zero siOne56
+  let o1 := Bool.casesOn box.a.a1 .zero siOne56
+  let o2 := Bool.casesOn box.a.a2 .zero siOne56
+  let y012 := phMulAff0K box box.c.c0 o0 (phMulAff1K box box.c.c1 o1 y2)
+  let eA2 := sAddJet56K (sMulJetK56K y012 phSiTwo)
+               (sAddJet56K (sAddJet56K (phMulAff0K box box.c.c0 o0 a1)
+                                       (phMulAff1K box box.c.c1 o1 a2))
+                           (phMulAff2K box box.c.c2 o2 a3))
+  match sInvJet56K true box eA2 with
+  | none => none
+  | some invEA2 =>
+    match sAtanJet56K box (sMulJetS56K box sqrtD invEA2) with
+    | none => none
+    | some atSol => some (sMulJetK56K atSol phSiTwo)
+
+noncomputable def evalPhDihDirect56K (box : SBox56) (tag : Nat) (S yTwoSqrtD xk xb xc xd xe xf : SJet56) :
+    Option SJet56 :=
+  let d4 := sAddJet56K (sMulJetS56K box (sSubJet56K xe xc) (sSubJet56K xb xf))
+              (sMulJetS56K box xk (sSubJet56K (sSubJet56K S (sMulJetK56K xk phSiTwo)) (sMulJetK56K xd phSiThree)))
+  match sInvJet56K true box yTwoSqrtD with
+  | none => none
+  | some invDen =>
+    let t := sMulJetS56K box (sSubJet56K (.const .zero) d4) invDen
+    Bool.casesOn (Nat.beq tag 0)
+      (Bool.casesOn (Nat.beq tag 1)
+        (match sInvJet56K true box (sAddJet56K t (.const siOne56)) with
+         | none => none
+         | some invtp1 =>
+           match sAtanJet56K box (sMulJetS56K box (sSubJet56K t (.const siOne56)) invtp1) with
+           | none => none
+           | some atT => some (sAddJet56K (.const phSiThreePi4) atT))
+        (match sInvJet56K true box (sSubJet56K (.const siOne56) t) with
+         | none => none
+         | some inv1mt =>
+           match sAtanJet56K box (sMulJetS56K box (sAddJet56K t (.const siOne56)) inv1mt) with
+           | none => none
+           | some atT => some (sAddJet56K (.const phSiPi4) atT)))
+      (match sAtanJet56K box t with
+       | none => none
+       | some atT => some (sAddJet56K (.const phSiPi2) atT))
+
+noncomputable def evalPhTetraGeom56K (box : SBox56) (tags : Nat) (s0 s1 s2 s3 : QR) :
+    Option (SJet56 × SJet56 × SJet56 × SJet56) :=
+  let t0 := tags % 4
+  let t1 := (tags / 4) % 4
+  let t2 := (tags / 16) % 4
+  let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
+  let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
+  let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
+  let y3 : SJet56 := Bool.casesOn box.a.a3 (.const box.c.c3) (.lin box.c.c3 ⟨.zero, .zero, .zero, siOne56, .zero, .zero⟩)
+  let y4 : SJet56 := Bool.casesOn box.a.a4 (.const box.c.c4) (.lin box.c.c4 ⟨.zero, .zero, .zero, .zero, siOne56, .zero⟩)
+  let y5 : SJet56 := Bool.casesOn box.a.a5 (.const box.c.c5) (.lin box.c.c5 ⟨.zero, .zero, .zero, .zero, .zero, siOne56⟩)
+  let x0 := sSqrJet56K box y0; let x1 := sSqrJet56K box y1; let x2 := sSqrJet56K box y2
+  let x3 := sSqrJet56K box y3; let x4 := sSqrJet56K box y4; let x5 := sSqrJet56K box y5
+  let (delta, a1, a2, a3) := evalPhDeltaDirect56K box x0 x1 x2 x3 x4 x5
+  match sSqrtJet56K box s0 s1 s2 s3 delta with
+  | none => none
+  | some sqrtD =>
+    let S := sAddJet56K (sAddJet56K (sAddJet56K x0 x1) x2) (sAddJet56K (sAddJet56K x3 x4) x5)
+    let twoSqrtD := sMulJetK56K sqrtD phSiTwo
+    match evalPhSolDirect56K box y2 a1 a2 a3 sqrtD with
+    | none => none
+    | some sol =>
+      match evalPhDihDirect56K box t0 S (phMulAff0K box box.c.c0 (Bool.casesOn box.a.a0 .zero siOne56) twoSqrtD) x0 x1 x2 x3 x4 x5 with
+      | none => none
+      | some dih0 =>
+        match evalPhDihDirect56K box t1 S (phMulAff1K box box.c.c1 (Bool.casesOn box.a.a1 .zero siOne56) twoSqrtD) x1 x2 x0 x4 x5 x3 with
+        | none => none
+        | some dih1 =>
+          match evalPhDihDirect56K box t2 S (phMulAff2K box box.c.c2 (Bool.casesOn box.a.a2 .zero siOne56) twoSqrtD) x2 x0 x1 x5 x3 x4 with
+          | none => none
+          | some dih2 => some (sol, dih0, dih1, dih2)
+
+/-- Optional linear term accumulation helper (kernel twin). -/
+noncomputable def phOptAddLinK (acc yJ : SJet56) (cS : SI) : SJet56 :=
+  match cS with
+  | .zero => acc
+  | _ => sAddJet56K acc (sMulJetK56K yJ cS)
+
 /-- Optional linear term accumulation helper (zero-cost when `cS = .zero`). -/
 noncomputable def phOptAddLin (acc yJ : SJet56) (cS : SI) : SJet56 :=
   match cS with
   | .zero => acc
   | _ => sAddJet56 acc (sMulJetK56 yJ cS)
 
-/-- Direct `SJet56` Euler-factored `taum + c0 + sum_i cy_i * y_i`. -/
-noncomputable def evalPhEulerDirect56 (c0Eff cy0 cy1 cy2 cy3 cy4 cy5 : SI)
+/-- Spec `SJet56` Euler-factored `taum + c0 + sum_i cy_i * y_i`. -/
+noncomputable def evalPhEulerDirect56Spec (c0Eff cy0 cy1 cy2 cy3 cy4 cy5 : SI)
     (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
   match sqrts with
   | [s0, s1, s2, s3] =>
@@ -665,8 +860,8 @@ noncomputable def evalPhEulerDirect56 (c0Eff cy0 cy1 cy2 cy3 cy4 cy5 : SI)
       some acc
   | _ => none
 
-/-- Direct `SJet56` Lagrange-factored `0.5*taum + cDih*(dih1 - dih2 - dih3) + r1*(2*y0 - y1 - y2) + c0`. -/
-noncomputable def evalPhLagrangeDirect56 (cHalfSub cTwoDih cR1 c0Eff : SI)
+/-- Spec `SJet56` Lagrange-factored `0.5*taum + cDih*(dih1 - dih2 - dih3) + r1*(2*y0 - y1 - y2) + c0`. -/
+noncomputable def evalPhLagrangeDirect56Spec (cHalfSub cTwoDih cR1 c0Eff : SI)
     (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
   match sqrts with
   | [s0, s1, s2, s3] =>
@@ -711,9 +906,8 @@ noncomputable def evalPhLagrangeDirect56 (cHalfSub cTwoDih cR1 c0Eff : SI)
     let v5 := siAdd d5_0 (siMul56 s5 (siAdd box.c.c0 box.c.c1))
     .lin v5 ⟨if box.a.a0 then s5 else .zero, if box.a.a1 then s5 else .zero, .zero, .zero, .zero, .zero⟩
 
-/-- Direct 3D `SJet56` `taum(y0, y1, y2, d3, d4, d5) + c0 + cy0*y0 + cy1*y1 + cy2*y2 + c3*d3`
-(computes `rho0*dih0 + rho1*dih1 + rho2*dih2 - (pi + sol0)` directly without `sol`!). -/
-noncomputable def evalPhLin3DDirect56
+/-- Spec 3D `SJet56` `taum(y0, y1, y2, d3, d4, d5) + c0 + cy0*y0 + cy1*y1 + cy2*y2 + c3*d3`. -/
+noncomputable def evalPhLin3DDirect56Spec
     (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 : SI)
     (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
   match sqrts with
@@ -760,8 +954,8 @@ noncomputable def evalPhLin3DDirect56
             some acc
   | _ => none
 
-/-- Direct O(1) `SJet56` linear guard `c0 + c1*y0 + ... + c6*y5`. -/
-noncomputable def evalPhLinearDirect56 (c0 c1 c2 c3 c4 c5 c6 : SI)
+/-- Spec O(1) `SJet56` linear guard `c0 + c1*y0 + ... + c6*y5`. -/
+noncomputable def evalPhLinearDirect56Spec (c0 c1 c2 c3 c4 c5 c6 : SI)
     (box : SBox56) (_tags : Nat) (_sqrts : List QR) : Option SJet56 :=
   let v := siAdd
     (siAdd (siAdd c0 (siMul56 c1 box.c.c0))
@@ -775,6 +969,150 @@ noncomputable def evalPhLinearDirect56 (c0 c1 c2 c3 c4 c5 c6 : SI)
      if box.a.a3 then c4 else .zero,
      if box.a.a4 then c5 else .zero,
      if box.a.a5 then c6 else .zero⟩
+  some (.lin v g)
+
+/-- Direct `SJet56` Euler-factored `taum + c0 + sum_i cy_i * y_i` (kernel twin). -/
+noncomputable def evalPhEulerDirect56 (c0Eff cy0 cy1 cy2 cy3 cy4 cy5 : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+    match evalPhTetraGeom56K box tags s0 s1 s2 s3 with
+    | none => none
+    | some (sol, dih0, dih1, dih2) =>
+      let s0' := Bool.casesOn box.a.a0 .zero phSiRhoSlope
+      let s1' := Bool.casesOn box.a.a1 .zero phSiRhoSlope
+      let s2' := Bool.casesOn box.a.a2 .zero phSiRhoSlope
+      let v0 := siMul56K (siSubK box.c.c0 phSiTwo) phSiRhoSlope
+      let v1 := siMul56K (siSubK box.c.c1 phSiTwo) phSiRhoSlope
+      let v2 := siMul56K (siSubK box.c.c2 phSiTwo) phSiRhoSlope
+      let main := sAddJet56K sol
+                    (sAddJet56K (sAddJet56K (phMulAff0K box v0 s0' dih0) (phMulAff1K box v1 s1' dih1))
+                                (phMulAff2K box v2 s2' dih2))
+      let acc := sAddJet56K main (.const c0Eff)
+      let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
+      let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
+      let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
+      let y3 : SJet56 := Bool.casesOn box.a.a3 (.const box.c.c3) (.lin box.c.c3 ⟨.zero, .zero, .zero, siOne56, .zero, .zero⟩)
+      let y4 : SJet56 := Bool.casesOn box.a.a4 (.const box.c.c4) (.lin box.c.c4 ⟨.zero, .zero, .zero, .zero, siOne56, .zero⟩)
+      let y5 : SJet56 := Bool.casesOn box.a.a5 (.const box.c.c5) (.lin box.c.c5 ⟨.zero, .zero, .zero, .zero, .zero, siOne56⟩)
+      let acc := phOptAddLinK acc y0 cy0
+      let acc := phOptAddLinK acc y1 cy1
+      let acc := phOptAddLinK acc y2 cy2
+      let acc := phOptAddLinK acc y3 cy3
+      let acc := phOptAddLinK acc y4 cy4
+      let acc := phOptAddLinK acc y5 cy5
+      some acc
+  | _ => none
+
+/-- Direct `SJet56` Lagrange-factored evaluator (kernel twin). -/
+noncomputable def evalPhLagrangeDirect56 (cHalfSub cTwoDih cR1 c0Eff : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+    match evalPhTetraGeom56K box tags s0 s1 s2 s3 with
+    | none => none
+    | some (sol, dih0, dih1, dih2) =>
+      let s0' := Bool.casesOn box.a.a0 .zero phSiHalfRhoSlope
+      let s1' := Bool.casesOn box.a.a1 .zero phSiHalfRhoSlope
+      let s2' := Bool.casesOn box.a.a2 .zero phSiHalfRhoSlope
+      let v0 := siAddK (siMul56K (siSubK box.c.c0 phSiTwo) phSiHalfRhoSlope) cTwoDih
+      let v1 := siMul56K (siSubK box.c.c1 phSiTwo) phSiHalfRhoSlope
+      let v2 := siMul56K (siSubK box.c.c2 phSiTwo) phSiHalfRhoSlope
+      let main := sAddJet56K (sMulJetK56K sol cHalfSub)
+                    (sAddJet56K (sAddJet56K (phMulAff0K box v0 s0' dih0) (phMulAff1K box v1 s1' dih1))
+                                (phMulAff2K box v2 s2' dih2))
+      let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
+      let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
+      let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
+      let lin := sMulJetK56K (sSubJet56K (sMulJetK56K y0 phSiTwo) (sAddJet56K y1 y2)) cR1
+      some (sAddJet56K (sAddJet56K main (.const c0Eff)) lin)
+  | _ => none
+
+@[inline] noncomputable def phLin3DJet3K (box : SBox56) (d3_0 s3_0 s3_1 : SI) : SJet56 :=
+  match s3_0, s3_1 with
+  | .zero, .zero => .const d3_0
+  | _, _ =>
+    let v3 := siAddK (siAddK d3_0 (siMul56K s3_0 box.c.c0)) (siMul56K s3_1 (siAddK box.c.c1 box.c.c2))
+    .lin v3 ⟨Bool.casesOn box.a.a0 .zero s3_0, Bool.casesOn box.a.a1 .zero s3_1,
+             Bool.casesOn box.a.a2 .zero s3_1, .zero, .zero, .zero⟩
+
+@[inline] noncomputable def phLin3DJet4K (box : SBox56) (d4_0 s4 : SI) : SJet56 :=
+  match s4 with
+  | .zero => .const d4_0
+  | _ =>
+    let v4 := siAddK d4_0 (siMul56K s4 (siAddK box.c.c0 box.c.c2))
+    .lin v4 ⟨Bool.casesOn box.a.a0 .zero s4, .zero, Bool.casesOn box.a.a2 .zero s4, .zero, .zero, .zero⟩
+
+@[inline] noncomputable def phLin3DJet5K (box : SBox56) (d5_0 s5 : SI) : SJet56 :=
+  match s5 with
+  | .zero => .const d5_0
+  | _ =>
+    let v5 := siAddK d5_0 (siMul56K s5 (siAddK box.c.c0 box.c.c1))
+    .lin v5 ⟨Bool.casesOn box.a.a0 .zero s5, Bool.casesOn box.a.a1 .zero s5, .zero, .zero, .zero, .zero⟩
+
+/-- Direct 3D `SJet56` `taum` evaluator (kernel twin). -/
+noncomputable def evalPhLin3DDirect56
+    (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+    let t0 := tags % 4
+    let t1 := (tags / 4) % 4
+    let t2 := (tags / 16) % 4
+    let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
+    let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
+    let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
+    let d3 : SJet56 := phLin3DJet3K box d3_0 s3_0 s3_1
+    let d4 : SJet56 := phLin3DJet4K box d4_0 s4
+    let d5 : SJet56 := phLin3DJet5K box d5_0 s5
+    let x0 := sSqrJet56K box y0; let x1 := sSqrJet56K box y1; let x2 := sSqrJet56K box y2
+    let x3 := sSqrJet56K box d3; let x4 := sSqrJet56K box d4; let x5 := sSqrJet56K box d5
+    let delta := (evalPhDeltaDirect56K box x0 x1 x2 x3 x4 x5).1
+    match sSqrtJet56K box s0 s1 s2 s3 delta with
+    | none => none
+    | some sqrtD =>
+      let S := sAddJet56K (sAddJet56K (sAddJet56K x0 x1) x2) (sAddJet56K (sAddJet56K x3 x4) x5)
+      let twoSqrtD := sMulJetK56K sqrtD phSiTwo
+      match evalPhDihDirect56K box t0 S (phMulAff0K box box.c.c0 (Bool.casesOn box.a.a0 .zero siOne56) twoSqrtD) x0 x1 x2 x3 x4 x5 with
+      | none => none
+      | some dih0 =>
+        match evalPhDihDirect56K box t1 S (phMulAff1K box box.c.c1 (Bool.casesOn box.a.a1 .zero siOne56) twoSqrtD) x1 x2 x0 x4 x5 x3 with
+        | none => none
+        | some dih1 =>
+          match evalPhDihDirect56K box t2 S (phMulAff2K box box.c.c2 (Bool.casesOn box.a.a2 .zero siOne56) twoSqrtD) x2 x0 x1 x5 x3 x4 with
+          | none => none
+          | some dih2 =>
+            let r0 := siAddK siOne56 (siMul56K (siSubK box.c.c0 phSiTwo) phSiRhoSlope)
+            let r1 := siAddK siOne56 (siMul56K (siSubK box.c.c1 phSiTwo) phSiRhoSlope)
+            let r2 := siAddK siOne56 (siMul56K (siSubK box.c.c2 phSiTwo) phSiRhoSlope)
+            let sr0 := Bool.casesOn box.a.a0 .zero phSiRhoSlope
+            let sr1 := Bool.casesOn box.a.a1 .zero phSiRhoSlope
+            let sr2 := Bool.casesOn box.a.a2 .zero phSiRhoSlope
+            let sumRD := sAddJet56K (sAddJet56K (phMulAff0K box r0 sr0 dih0) (phMulAff1K box r1 sr1 dih1))
+                                    (phMulAff2K box r2 sr2 dih2)
+            let acc := sAddJet56K sumRD (.const c0Eff)
+            let acc := phOptAddLinK acc y0 cy0
+            let acc := phOptAddLinK acc y1 cy1
+            let acc := phOptAddLinK acc y2 cy2
+            let acc := phOptAddLinK acc d3 c3
+            some acc
+  | _ => none
+
+/-- Direct O(1) `SJet56` linear guard (kernel twin). -/
+noncomputable def evalPhLinearDirect56 (c0 c1 c2 c3 c4 c5 c6 : SI)
+    (box : SBox56) (_tags : Nat) (_sqrts : List QR) : Option SJet56 :=
+  let v := siAddK
+    (siAddK (siAddK c0 (siMul56K c1 box.c.c0))
+            (siAddK (siMul56K c2 box.c.c1) (siMul56K c3 box.c.c2)))
+    (siAddK (siAddK (siMul56K c4 box.c.c3) (siMul56K c5 box.c.c4))
+            (siMul56K c6 box.c.c5))
+  let g : SVec6 :=
+    ⟨Bool.casesOn box.a.a0 .zero c1,
+     Bool.casesOn box.a.a1 .zero c2,
+     Bool.casesOn box.a.a2 .zero c3,
+     Bool.casesOn box.a.a3 .zero c4,
+     Bool.casesOn box.a.a4 .zero c5,
+     Bool.casesOn box.a.a5 .zero c6⟩
   some (.lin v g)
 
 /-! ### Concrete Pre-Packed Direct Adapters for All `PentHexDirect` Transcendental Families -/
@@ -846,54 +1184,49 @@ noncomputable def evPh6T1Mid (b0 b1 b2 : Nat) (cGoal : QR) :
 noncomputable def checkPhLeafDirect (evs : List (SBox56 → Nat → List QR → Option SJet56))
     (cur : CBox6) (idx : Nat) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        match evs[idx]? with
-        | some ev =>
-            let box := mkSBox56 cur
-            match ev box tags sqrts with
-            | some root => sSlackOk56 box root
-            | none => false
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (match evs[idx]? with
+         | some ev =>
+             let box := mkSBox56 cur
+             match ev box tags sqrts with
+             | some root => sSlackOk56 box root
+             | none => false
+         | none => false)
   | .quad tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        match evs[idx]? with
-        | some ev =>
-            let box := mkSBox56 cur
-            match ev box tags sqrts with
-            | some root => pCheckQuadCert56 (mkFlatBox56 cur) (sJetToFlatJet6 root)
-            | none => false
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (match evs[idx]? with
+         | some ev =>
+             let box := mkSBox56 cur
+             match ev box tags sqrts with
+             | some root => sCheckQuadCert56 box root
+             | none => false
+         | none => false)
   | .dualChol tags sqrts lam =>
-      if boxValidB cur.lo cur.hi then
-        match evs[idx]? with
-        | some ev =>
-            let box := mkSBox56 cur
-            match ev box tags sqrts with
-            | some root => pCheckDualChol56 (mkFlatBox56 cur) (sJetToFlatJet6 root) lam
-            | none => false
-        | none => false
-      else false
+      Bool.casesOn (boxValidB cur.lo cur.hi) false
+        (match evs[idx]? with
+         | some ev =>
+             let box := mkSBox56 cur
+             match ev box tags sqrts with
+             | some root => sCheckDualChol56 box root lam
+             | none => false
+         | none => false)
   | _ => false
 
 noncomputable def checkPhMonoStepDirect (ev : SBox56 → Nat → List QR → Option SJet56)
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
-  if boxValidB cur.lo cur.hi then
-    let box := mkSBox56 cur
-    match ev box tags sqrts with
-    | some root => pCheckMonoDir56 (mkFlatBox56 cur) (sJetToFlatJet6 root) dim toHi
-    | none => false
-  else false
+  Bool.casesOn (boxValidB cur.lo cur.hi) false
+    (let box := mkSBox56 cur
+     match ev box tags sqrts with
+     | some root => sCheckMonoDir56 box root dim toHi
+     | none => false)
 
 noncomputable def checkPhConcaveStepDirect (ev : SBox56 → Nat → List QR → Option SJet56)
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
-  if boxValidB cur.lo cur.hi then
-    let box := mkSBox56 cur
-    match ev box tags sqrts with
-    | some root => pCheckConcave56 (mkFlatBox56 cur) (sJetToFlatJet6 root) dim
-    | none => false
-  else false
+  Bool.casesOn (boxValidB cur.lo cur.hi) false
+    (let box := mkSBox56 cur
+     match ev box tags sqrts with
+     | some root => pCheckConcave56 (mkFlatBox56 cur) (sJetToFlatJet6 root) dim
+     | none => false)
 
 noncomputable def checkPhTreeDirect (evs : List (SBox56 → Nat → List QR → Option SJet56))
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → LpTreeL2Plus → Bool

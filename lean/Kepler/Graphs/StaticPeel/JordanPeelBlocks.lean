@@ -113,7 +113,7 @@ theorem block_fresh_vertex {L : fgraph ℕ} {hL : GoodList L}
     (hFnd : F.Nodup) (hk3 : 3 ≤ F.length)
     {j : ℕ} (hj1 : 1 ≤ j) (hjk : j < F.length)
     (hfresh : ∀ x ∈ D_placed, x.1 ≠ F[j]'hjk) :
-    let qj := (F[j]'hjk, F[(j + 1) % F.length]'(Nat.mod_lt _ (by omega)))
+    let _qj := (F[j]'hjk, F[(j + 1) % F.length]'(Nat.mod_lt _ (by omega)))
     let din' := (F[(j + 1) % F.length]'(Nat.mod_lt _ (by omega)), F[j]'hjk)
     let dout' := (F[j]'hjk, F[j - 1]'(by omega))
     ∃ B, BlockValid L hL (D_placed ++ listPairs F) (F[j]'hjk) din' dout' B := by
@@ -148,13 +148,9 @@ theorem block_fresh_vertex {L : fgraph ℕ} {hL : GoodList L}
   have hB_ne : B ≠ [] := List.length_pos_iff_ne_nil.mp (by omega)
   have hfix_n : ((HL L hL).nodeMap ^ deg) qj = qj := (HL L hL).pow_card_node_apply_self qj
   have hfix_ns : ((HL L hL).nodeMap.symm ^ deg) qj = qj := by
-    apply ((HL L hL).nodeMap ^ deg).injective
-    have hmul1 : (HL L hL).nodeMap * (HL L hL).nodeMap.symm = 1 := Equiv.Perm.ext fun x => by simp
-    have hmul2 : (HL L hL).nodeMap.symm * (HL L hL).nodeMap = 1 := Equiv.Perm.ext fun x => by simp
-    have hmul : (HL L hL).nodeMap ^ deg * (HL L hL).nodeMap.symm ^ deg = 1 := by
-      have hcomm : Commute (HL L hL).nodeMap (HL L hL).nodeMap.symm := hmul1.trans hmul2.symm
-      rw [← hcomm.mul_pow, hmul1, one_pow]
-    rw [← Equiv.Perm.mul_apply, hmul, Equiv.Perm.one_apply, hfix_n]
+    change ((HL L hL).nodeMap⁻¹ ^ deg) qj = qj
+    rw [inv_pow]
+    exact ((HL L hL).nodeMap ^ deg).symm_apply_eq.mpr hfix_n.symm
   have hns_inj : ∀ a b, a < deg → b < deg →
       ((HL L hL).nodeMap.symm ^ a) qj = ((HL L hL).nodeMap.symm ^ b) qj → a = b := by
     intro a b ha hb heq
@@ -271,8 +267,9 @@ theorem buildIntervalsAux_mem_spec
     simp only [buildIntervalsAux, List.mem_append] at hr
     rcases hr with hr1 | hr2
     · by_cases hseal : (j - lastJ - 1 == 0 && ci == lastCi + 1) = true
-      · rw [if_pos hseal] at hr1; simp at hr1
-      · rw [if_neg hseal] at hr1; simp only [List.mem_singleton] at hr1; subst hr1
+      · simp only [hseal, ↓reduceIte, List.not_mem_nil] at hr1
+      · simp only [ite_eq_right_iff.mpr fun h => absurd h hseal, List.mem_singleton] at hr1
+        subst hr1
         dsimp only
         refine ⟨le_rfl, hlci_lt, hci_lt, le_rfl, hlj_lt, hj_lt, ?_, hlast,
           hsub (j, ci) (List.mem_cons_self ..), hno_between, ?_, rfl, rfl⟩
@@ -320,9 +317,9 @@ theorem buildIntervalsAux_pairwise {C : List ℕ} :
     obtain ⟨hbd_tl, hpw_tl⟩ := ih j ci (nextV + (j - lastJ - 1)) hpwJ_c.2 hpwCi_c.2
     simp only [buildIntervalsAux]
     by_cases hseal : (j - lastJ - 1 == 0 && ci == lastCi + 1) = true
-    · rw [if_pos hseal, List.nil_append]
+    · simp only [hseal, ↓reduceIte, List.nil_append]
       exact ⟨fun r hr => let ⟨h1, h2, h3, h4⟩ := hbd_tl r hr; ⟨by omega, h2, by omega, h4⟩, hpw_tl⟩
-    · rw [if_neg hseal, List.singleton_append]
+    · simp only [ite_eq_right_iff.mpr fun h => absurd h hseal, List.singleton_append]
       refine ⟨fun r hr => ?_, List.pairwise_cons.mpr ⟨fun r hr => ?_, hpw_tl⟩⟩
       · rcases List.mem_cons.mp hr with rfl | htl
         · exact ⟨le_rfl, hlci_lt, le_rfl, hlj_lt⟩
@@ -356,7 +353,8 @@ theorem buildIntervalsAux_cover_i {C : List ℕ} {cs_all : List (ℕ × ℕ)} :
         right; refine ⟨lastJ, hieq ▸ hlast, hjeq ▸ hcieq ▸ hsub (j, ci) (List.mem_cons_self ..)⟩
       · left; refine ⟨⟨lastCi, ci, lastJ, j, nextV, arcSlice C lastCi ci ++ (freshRange nextV (j - lastJ - 1)).reverse⟩,
           ?_, hi1, hlt_ci⟩
-        simp only [buildIntervalsAux, if_neg hseal, List.singleton_append, List.mem_cons, true_or]
+        simp only [buildIntervalsAux, ite_eq_right_iff.mpr fun h => absurd h hseal,
+          List.singleton_append, List.mem_cons, true_or]
     · have hi2' : i < (if h : tl = [] then ci else (tl.getLast h).2) := by
         cases tl with
         | nil => simp at hi2; omega
@@ -397,7 +395,8 @@ theorem buildIntervalsAux_cover_j {C : List ℕ} {cs_all : List (ℕ × ℕ)} :
         right; refine ⟨lastCi, hjeq ▸ hlast, hj1eq ▸ hcieq ▸ hsub (j1, ci) (List.mem_cons_self ..)⟩
       · left; refine ⟨⟨lastCi, ci, lastJ, j1, nextV, arcSlice C lastCi ci ++ (freshRange nextV (j1 - lastJ - 1)).reverse⟩,
           ?_, hj1, hlt_j1⟩
-        simp only [buildIntervalsAux, if_neg hseal, List.singleton_append, List.mem_cons, true_or]
+        simp only [buildIntervalsAux, ite_eq_right_iff.mpr fun h => absurd h hseal,
+          List.singleton_append, List.mem_cons, true_or]
     · have hj2' : j < (if h : tl = [] then j1 else (tl.getLast h).1) := by
         cases tl with
         | nil => simp at hj2; omega

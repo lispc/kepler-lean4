@@ -29,7 +29,6 @@ public import Kepler.Text.Packing.PA21.Tsk034Capstone
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
 
 namespace Kepler.Text
 
@@ -47,6 +46,24 @@ private theorem g4s_sqrt128 : Real.sqrt 128 = 8 * Real.sqrt 2 := by
 
 /-! ## `dihY` at the regular configuration -/
 
+/-- `arcsin (1/3) = arctan (1/(2√2))` (PA38 kernel). -/
+private theorem g4s_arcsin_third :
+    Real.arcsin (1 / 3) = Real.arctan (1 / (2 * Real.sqrt 2)) := by
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs : Real.sin (Real.arctan (1 / (2 * Real.sqrt 2))) = 1 / 3 := by
+    rw [Real.sin_arctan]
+    have hden : (1 : ℝ) + (1 / (2 * Real.sqrt 2)) ^ 2 = 9 / 8 := by
+      rw [one_div_pow, mul_pow, hsq2]; norm_num
+    have hr8 : Real.sqrt (9 / 8) = 3 / (2 * Real.sqrt 2) := by
+      have hval : (9 / 8 : ℝ) = (3 / (2 * Real.sqrt 2)) ^ 2 := by
+        rw [div_pow, mul_pow, hsq2]; norm_num
+      rw [hval, Real.sqrt_sq (by positivity)]
+    rw [hden, hr8]
+    field_simp
+  rw [← hs]
+  obtain ⟨hm1, hm2⟩ := Real.arctan_mem_Ioo (1 / (2 * Real.sqrt 2))
+  exact Real.arcsin_sin' ⟨le_of_lt hm1, le_of_lt hm2⟩
+
 /-- The regular-tetrahedron dihedral: `dih_y 2 2 2 2 2 2 = arccos (1/3)`.
 Proof route as PA38 (`p38_dihY222222`): `delta_x = 128`, `delta_x4 = 16`,
 the `atn2` argument pair is `(32√2, −16)` on the `|y| < x` branch, and
@@ -60,26 +77,7 @@ private theorem g4s_dihY222222 : dihY 2 2 2 2 2 2 = Real.arccos (1 / 3) := by
   have hsqrt2 : Real.sqrt (2048 : ℝ) = 32 * Real.sqrt 2 := by
     rw [show (2048 : ℝ) = 1024 * 2 by norm_num, Real.sqrt_mul (by norm_num)]
     norm_num
-  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hs : Real.sin (Real.arctan (1 / (2 * Real.sqrt 2))) = 1 / 3 := by
-    rw [Real.sin_arctan]
-    have hden : (1 : ℝ) + (1 / (2 * Real.sqrt 2)) ^ 2 = 9 / 8 := by
-      have e1 : (1 / (2 * Real.sqrt 2)) ^ 2 = 1 / (2 * Real.sqrt 2) ^ 2 := by
-        rw [one_div_pow]
-      have e2 : (2 * Real.sqrt 2) ^ 2 = 8 := by rw [mul_pow, hsq2]; norm_num
-      rw [e1, e2]
-      norm_num
-    have hr8 : Real.sqrt (9 / 8) = 3 / (2 * Real.sqrt 2) := by
-      have hval : (9 / 8 : ℝ) = (3 / (2 * Real.sqrt 2)) ^ 2 := by
-        rw [div_pow, mul_pow, hsq2]
-        norm_num
-      rw [hval, Real.sqrt_sq (by positivity)]
-    rw [hden, hr8]
-    field_simp
-  have hθ : Real.arcsin (1 / 3) = Real.arctan (1 / (2 * Real.sqrt 2)) := by
-    rw [← hs]
-    obtain ⟨hm1, hm2⟩ := Real.arctan_mem_Ioo (1 / (2 * Real.sqrt 2))
-    exact Real.arcsin_sin' ⟨le_of_lt hm1, le_of_lt hm2⟩
+  have hθ : Real.arcsin (1 / 3) = Real.arctan (1 / (2 * Real.sqrt 2)) := g4s_arcsin_third
   have hv : atn2 (32 * Real.sqrt 2) (-16) = -(Real.arcsin (1 / 3)) := by
     have h1s : (1 : ℝ) < Real.sqrt 2 :=
       (Real.lt_sqrt (x := (1 : ℝ)) (by norm_num)).mpr (by norm_num)
@@ -92,7 +90,7 @@ private theorem g4s_dihY222222 : dihY 2 2 2 2 2 2 = Real.arccos (1 / 3) := by
     have hconv : (-16 : ℝ) / (32 * Real.sqrt 2) = -(1 / (2 * Real.sqrt 2)) := by
       field_simp
       ring
-    simp only [atn2, hbr, if_true, hconv, Real.arctan_neg, ← hθ]
+    simp only [atn2, hbr, ite_true, hconv, Real.arctan_neg, ← hθ]
   rw [hd, hsqrt2, hv, Real.arccos_eq_pi_div_two_sub_arcsin (1 / 3)]
   ring
 
@@ -159,7 +157,7 @@ theorem lmfun_sqrt8_div_two : lmfun (Real.sqrt 8 / 2) = 0 := by
     have hsq : h0 ^ 2 < 2 := by norm_num [h0]
     exact Real.lt_sqrt_of_sq_lt hsq
   show (if Real.sqrt 2 ≤ h0 then (h0 - Real.sqrt 2) / (h0 - 1) else 0) = 0
-  rw [if_neg (by linarith)]
+  rw [ite_eq_right (by linarith)]
 
 /-! ## Corner 1: the all-2s configuration -/
 
@@ -219,29 +217,6 @@ the `8` (all with `delta_x = 128`):
 * slot 4 (`delta_x4 = −16`): `dih = π − arccos(1/3)`
   (`arctan (1/(2√2)) = arcsin(1/3)`). -/
 
-/-- `arcsin (1/3) = arctan (1/(2√2))` (PA38 kernel). -/
-private theorem g4s_arcsin_third :
-    Real.arcsin (1 / 3) = Real.arctan (1 / (2 * Real.sqrt 2)) := by
-  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hs : Real.sin (Real.arctan (1 / (2 * Real.sqrt 2))) = 1 / 3 := by
-    rw [Real.sin_arctan]
-    have hden : (1 : ℝ) + (1 / (2 * Real.sqrt 2)) ^ 2 = 9 / 8 := by
-      have e1 : (1 / (2 * Real.sqrt 2)) ^ 2 = 1 / (2 * Real.sqrt 2) ^ 2 := by
-        rw [one_div_pow]
-      have e2 : (2 * Real.sqrt 2) ^ 2 = 8 := by rw [mul_pow, hsq2]; norm_num
-      rw [e1, e2]
-      norm_num
-    have hr8 : Real.sqrt (9 / 8) = 3 / (2 * Real.sqrt 2) := by
-      have hval : (9 / 8 : ℝ) = (3 / (2 * Real.sqrt 2)) ^ 2 := by
-        rw [div_pow, mul_pow, hsq2]
-        norm_num
-      rw [hval, Real.sqrt_sq (by positivity)]
-    rw [hden, hr8]
-    field_simp
-  rw [← hs]
-  obtain ⟨hm1, hm2⟩ := Real.arctan_mem_Ioo (1 / (2 * Real.sqrt 2))
-  exact Real.arcsin_sin' ⟨le_of_lt hm1, le_of_lt hm2⟩
-
 /-- Class A: the `8` in slot 1 (`delta_x = 128`, `delta_x4 = 0`). -/
 private theorem g4s_dihXf_A {x2 x3 x4 x5 x6 : ℝ}
     (hd : deltaX 8 x2 x3 x4 x5 x6 = 128)
@@ -251,7 +226,7 @@ private theorem g4s_dihXf_A {x2 x3 x4 x5 x6 : ℝ}
     rw [hd, show (4 : ℝ) * 8 * 128 = 64 ^ 2 by norm_num,
       show Real.sqrt ((64 : ℝ) ^ 2) = 64 from Real.sqrt_sq (by norm_num)]
   unfold dihXf
-  rw [hs, hd4, neg_zero, atn2, if_pos (by norm_num), zero_div, Real.arctan_zero]
+  rw [hs, hd4, neg_zero, atn2, ite_eq_left (by norm_num), zero_div, Real.arctan_zero]
   ring
 
 /-- Class B: the `8` in a slot `≠ 1,4` (`delta_x = 128`, `delta_x4 = 32`). -/
@@ -272,7 +247,7 @@ private theorem g4s_dihXf_B {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : x1 = 4)
     rw [abs_of_neg (by norm_num : (-32 : ℝ) < 0), neg_neg]
     calc (32 : ℝ) = 32 * 1 := by ring
       _ < 32 * Real.sqrt 2 := mul_lt_mul_of_pos_left h1s (by norm_num)
-  rw [atn2, if_pos hbr]
+  rw [atn2, ite_eq_left hbr]
   have hconv : (-32 : ℝ) / (32 * Real.sqrt 2) = -(1 / Real.sqrt 2) := by
     have h2 : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
     field_simp
@@ -298,7 +273,7 @@ private theorem g4s_dihXf_C {x1 x2 x3 x5 x6 : ℝ} (h1 : x1 = 4)
     calc (16 : ℝ) = 16 * 1 := by ring
       _ < 16 * (2 * Real.sqrt 2) := mul_lt_mul_of_pos_left (by linarith) (by norm_num)
       _ = 32 * Real.sqrt 2 := by ring
-  rw [atn2, if_pos hbr]
+  rw [atn2, ite_eq_left hbr]
   have hconv : (16 : ℝ) / (32 * Real.sqrt 2) = 1 / (2 * Real.sqrt 2) := by
     have h2 : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
     field_simp

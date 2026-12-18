@@ -16,8 +16,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanNSplit
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -28,13 +26,13 @@ private theorem nFanPairExt_apply_of_mem {x : V3} {V : Set V3} {E : Set (Set V3)
     {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
     nFanPairExt x V E d = nFanPair x V E d := by
   unfold nFanPairExt
-  rw [if_pos hd]
+  rw [ite_eq_left hd]
 
 private theorem nFanPairExt_apply_of_not_mem {x : V3} {V : Set V3} {E : Set (Set V3)}
     {d : V3 × V3} (hd : d ∉ dart1OfFan V E) :
     nFanPairExt x V E d = d := by
   unfold nFanPairExt
-  rw [if_neg hd]
+  rw [ite_eq_right hd]
 
 private theorem nFanPairExt_injective {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) : Function.Injective (nFanPairExt x V E) := by
@@ -130,7 +128,7 @@ theorem inv_n_split_fan_face {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     rw [← h] at hθ
     have hz : azim 0 v w v = 0 := by
       unfold azim
-      rw [if_pos]
+      rw [ite_eq_left]
       right
       exact collinear3_pair_right (v0 := (0 : V3)) (v1 := v) (x := v) rfl
     rw [hz] at hθ
@@ -204,7 +202,7 @@ theorem inv_n_split_fan_face {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
       have hmem : ({w1, w} : Set V3) ∈ E := by
         have hh := hy_mem
         rw [h] at hh
-        simpa only [dart1OfFan, Set.mem_setOf_eq] using hh
+        simpa only [dart1OfFan, Set.mem_ofPred_eq] using hh
       exact hwv_notin (by rwa [← Set.pair_comm w w1] at hmem)
     have hy_ne_b : y ≠ (w1, v) := by
       intro h
@@ -215,7 +213,7 @@ theorem inv_n_split_fan_face {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
       have hmem : ({w, w1} : Set V3) ∈ E := by
         have hh := hy_mem
         rw [h] at hh
-        simpa only [dart1OfFan, Set.mem_setOf_eq] using hh
+        simpa only [dart1OfFan, Set.mem_ofPred_eq] using hh
       exact hwv_notin hmem
     have hd2p : d2 = (w, inverse1SigmaFan 0 V E w v) := by
       show fFanPair 0 V E (v, w) = (w, inverse1SigmaFan 0 V E w v)

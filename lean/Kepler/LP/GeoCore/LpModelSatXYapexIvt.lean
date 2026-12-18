@@ -49,8 +49,6 @@ public import Kepler.Text.Local.TrigHelpersCompat
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Text
@@ -193,7 +191,7 @@ theorem IVT_edge2_flatD_x1_p11 {x1m x1M x2m x2M x3 x4 x5 x6 : ℝ}
       x1m < edge2FlatD_x1f_p11 0 x2 x3 x4 x5 x6
   · -- `x2m` already realizes the strict inequality
     exact Or.inr (h x2m le_rfl hx2)
-  push_neg at h
+  push Not at h
   obtain ⟨x2, hx2a, hx2b, hx2le⟩ := h
   -- the right endpoint value is `x1M` (delta_lemma2)
   have hval : edge2FlatD_x1f_p11 0 x2M x3 x4 x5 x6 = x1M :=

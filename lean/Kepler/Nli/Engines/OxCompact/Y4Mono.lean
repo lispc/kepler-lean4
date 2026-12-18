@@ -615,29 +615,7 @@ theorem mkOxDerivNodes_vocab (mode : OxDerivMode) (cfg : OxDebtCfg) (s0 s1 s2 s3
     · simp [mk2, mkc] at h
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
 
-/-! ## 4. Soundness of `checkDerivBatch`, `checkCompactTree` (V4), and `checkPlainTree` -/
-
-theorem checkDerivLeaf_sound {mode : OxDerivMode} {cfg : OxDebtCfg} {root : CBox6}
-    (hroot : DerivRootCond cfg root) (hd2 : DerivD2Cond mode root)
-    {lf : CompactLeaf} (hchk : checkDerivLeaf mode cfg root lf = true) :
-    ∀ x, (CBox6.mk lf.lo lf.hi).mem x → 0 < oxDerivTarget mode cfg x := by
-  unfold checkDerivLeaf at hchk
-  simp only [Bool.and_eq_true] at hchk
-  obtain ⟨⟨hsub, hval⟩, hpack⟩ := hchk
-  obtain ⟨ff, fs, hfoldF, heqF⟩ := mkOxDerivNodes_eval hroot mode hd2 lf.s0 lf.s1 lf.s2 lf.s3
-  have hpos := pCheckFuseSymK2S_pos_leaf
-    (lf := lf) (cert := mkOxDerivCert mode cfg lf) hval (fun _ => rfl)
-    (mkOxDerivNodes_vocab mode cfg lf.s0 lf.s1 lf.s2 lf.s3) hfoldF hpack
-  intro x hx
-  have hxr : root.mem x := boxSubB_mem_cbox hsub hx
-  rw [← heqF x hxr]
-  exact hpos x hx
-
-theorem checkDerivBatch_sound {mode : OxDerivMode} {cfg : OxDebtCfg} {root : CBox6}
-    (hroot : DerivRootCond cfg root) (hd2 : DerivD2Cond mode root)
-    {leaves : List CompactLeaf} (hbatch : checkDerivBatch mode cfg root leaves = true) :
-    ∀ lf ∈ leaves, ∀ x, (CBox6.mk lf.lo lf.hi).mem x → 0 < oxDerivTarget mode cfg x :=
-  fun lf hmem => checkDerivLeaf_sound hroot hd2 (List.all_eq_true.mp hbatch lf hmem)
+/-! ## 4. Soundness of `checkCompactTree` (V4) and `checkPlainTree` -/
 
 /-- Generic soundness of `checkCompactTree` for ANY V4-invariant function `F`. -/
 theorem checkCompactTree_sound_gen (F : (Fin 6 → ℝ) → ℝ)
@@ -719,58 +697,6 @@ theorem checkPlainTree_sound_gen (F : (Fin 6 → ℝ) → ℝ) (certBoxes : Arra
         by_cases hid : i = d
         · subst hid; simp [CBox6.mem, boxSplitRight]; exact ⟨hge, (hx i).2⟩
         · simp [CBox6.mem, boxSplitRight, hid]; exact hx i
-
-/-- One-shot V4-symmetric derivative positivity (`d4Alg`, `d4Full`, `d1`). -/
-theorem oxDerivV4_pos_of_compact (mode : OxDerivMode)
-    (hmode : mode = .d4Alg ∨ mode = .d4Full ∨ mode = .d1)
-    (cfg : OxDebtCfg) (root : CBox6)
-    (hlm_w : cfg.lmMask 1 = cfg.lmMask 2 ∧ cfg.lmMask 1 = cfg.lmMask 4 ∧ cfg.lmMask 1 = cfg.lmMask 5)
-    (batches : List (List CompactLeaf)) (tree : CompactTree)
-    (hrootB : checkDerivRootB cfg root = true)
-    (hbatches : ∀ b ∈ batches, checkDerivBatch mode cfg root b = true)
-    (htree : checkCompactTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root tree = true) :
-    ∀ x, root.mem x → 0 < oxDerivTarget mode cfg x := by
-  have hroot := derivRootCond_of_checkDerivRootB cfg root hrootB
-  have hd2 : DerivD2Cond mode root := by
-    intro hm; rcases hmode with rfl | rfl | rfl <;> cases hm
-  have hperm : ∀ (p : Fin 3) (x : Fin 6 → ℝ),
-      oxDerivTarget mode cfg (fun i => x (oxIdxOf p i)) = oxDerivTarget mode cfg x := by
-    rcases hmode with rfl | rfl | rfl
-    · exact oxDerivTarget_d4_perm .d4Alg (Or.inl rfl) cfg hlm_w
-    · exact oxDerivTarget_d4_perm .d4Full (Or.inr rfl) cfg hlm_w
-    · exact oxDerivTarget_d1_perm cfg hlm_w
-  have hcert : ∀ idx (h : idx < ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray).size),
-      ∀ x, (((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray)[idx]).mem x →
-        0 < oxDerivTarget mode cfg x := by
-    intro idx hlt x hx
-    have hmem : ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray)[idx] ∈
-        batches.flatten.map (fun lf => CBox6.mk lf.lo lf.hi) := by simp
-    obtain ⟨lf, hlf_flat, hbox_eq⟩ := List.mem_map.mp hmem
-    obtain ⟨b, hb_mem, hlf_b⟩ := List.mem_flatten.mp hlf_flat
-    rw [← hbox_eq] at hx
-    exact checkDerivBatch_sound hroot hd2 (hbatches b hb_mem) lf hlf_b x hx
-  exact checkCompactTree_sound_gen _ hperm _ hcert tree root htree
-
-/-- One-shot `d2` derivative positivity (plain non-V4 tree). -/
-theorem oxDeriv2_pos_of_compact (cfg : OxDebtCfg) (root : CBox6)
-    (hd2 : ∀ x, root.mem x → 0 < dXPartY 4 x)
-    (batches : List (List CompactLeaf)) (tree : CompactTree)
-    (hrootB : checkDerivRootB cfg root = true)
-    (hbatches : ∀ b ∈ batches, checkDerivBatch .d2 cfg root b = true)
-    (htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root tree = true) :
-    ∀ x, root.mem x → 0 < oxDerivTarget .d2 cfg x := by
-  have hroot := derivRootCond_of_checkDerivRootB cfg root hrootB
-  have hcert : ∀ idx (h : idx < ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray).size),
-      ∀ x, (((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray)[idx]).mem x →
-        0 < oxDerivTarget .d2 cfg x := by
-    intro idx hlt x hx
-    have hmem : ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray)[idx] ∈
-        batches.flatten.map (fun lf => CBox6.mk lf.lo lf.hi) := by simp
-    obtain ⟨lf, hlf_flat, hbox_eq⟩ := List.mem_map.mp hmem
-    obtain ⟨b, hb_mem, hlf_b⟩ := List.mem_flatten.mp hlf_flat
-    rw [← hbox_eq] at hx
-    exact checkDerivBatch_sound hroot (fun _ => hd2) (hbatches b hb_mem) lf hlf_b x hx
-  exact checkPlainTree_sound_gen _ _ hcert tree root htree
 
 /-! ## 5. Parameter dominance (`B`, `cBb`), MVT pinning (`y4`, `y1`), & 7-Orbit Wing-Slab Reduction -/
 

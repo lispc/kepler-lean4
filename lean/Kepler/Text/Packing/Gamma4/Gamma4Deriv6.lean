@@ -16,7 +16,6 @@ public import Kepler.Text.Packing.Gamma4.Gamma4Deriv5
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 open Filter
 open scoped Topology
@@ -32,7 +31,7 @@ theorem g4d_lmfun_hasDerivAt_of_lt {x : ℝ} (hx : x < h0) :
     filter_upwards [isOpen_Iio.mem_nhds (Set.mem_Iio.mpr hx)] with q hq
     simp only [Set.mem_Iio] at hq
     simp only [lmfun]
-    rw [if_pos (le_of_lt hq)]
+    rw [ite_eq_left (le_of_lt hq)]
   have h : HasDerivAt (fun q : ℝ => (h0 - q) / (h0 - 1)) ((0 - 1) / (h0 - 1)) x :=
     ((hasDerivAt_const (x := x) (c := h0)).sub (hasDerivAt_id x)).div_const (h0 - 1)
   have h' : HasDerivAt (fun q : ℝ => (h0 - q) / (h0 - 1)) (-1 / (h0 - 1)) x :=
@@ -46,7 +45,7 @@ theorem g4d_lmfun_hasDerivAt_of_gt {x : ℝ} (hx : h0 < x) :
     filter_upwards [isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr hx)] with q hq
     simp only [Set.mem_Ioi] at hq
     simp only [lmfun]
-    rw [if_neg (not_le.mpr hq)]
+    rw [ite_eq_right (not_le.mpr hq)]
   exact (hasDerivAt_const (x := x) (c := 0)).congr_of_eventuallyEq he
 
 /-- `t ↦ lmfun (t/2)`, chain rule: the point is `x`, the inner value `x/2`. -/
@@ -56,7 +55,7 @@ theorem g4d_hasDerivAt_lmfun_div2 {L x : ℝ} (hf : HasDerivAt lmfun L (x / 2)) 
     simpa using (hasDerivAt_id x).div_const 2
   have h := HasDerivAt.comp (𝕜 := ℝ) (x := x) (h := fun t : ℝ => t / 2) (h₂ := lmfun)
     hf hdiv
-  convert h using 1 <;> rfl
+  convert h using 1; rfl
 
 noncomputable def g4dDVol4f1 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ) : ℝ :=
   (2 * mm1 / Real.pi) *
@@ -129,8 +128,7 @@ theorem vol4f_hasDerivAt_y1 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
   have hD := (((((d1.add d2).add d3).add d4).add d5).add d6)
   have h := (hS.const_mul (2 * mm1 / Real.pi)).sub (hD.const_mul (8 * mm2 / Real.pi))
   rw [g4dDVol4f1]
-  convert h using 1
-  all_goals first | rfl | ring
+  exact h.congr_deriv (by ring)
 
 theorem vol4f_hasDerivAt_y2 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
     (hy1 : 0 < y1) (hy2 : 0 < y2) (hy3 : 0 < y3) (hy4 : 0 < y4)
@@ -158,8 +156,7 @@ theorem vol4f_hasDerivAt_y2 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
   have hD := (((((d1.add d2).add d3).add d4).add d5).add d6)
   have h := (hS.const_mul (2 * mm1 / Real.pi)).sub (hD.const_mul (8 * mm2 / Real.pi))
   rw [g4dDVol4f2]
-  convert h using 1
-  all_goals first | rfl | ring
+  exact h.congr_deriv (by ring)
 
 theorem vol4f_hasDerivAt_y3 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
     (hy1 : 0 < y1) (hy2 : 0 < y2) (hy3 : 0 < y3) (hy4 : 0 < y4)
@@ -187,7 +184,6 @@ theorem vol4f_hasDerivAt_y3 (y1 y2 y3 y4 y5 y6 : ℝ) (L : ℝ)
   have hD := (((((d1.add d2).add d3).add d4).add d5).add d6)
   have h := (hS.const_mul (2 * mm1 / Real.pi)).sub (hD.const_mul (8 * mm2 / Real.pi))
   rw [g4dDVol4f3]
-  convert h using 1
-  all_goals first | rfl | ring
+  exact h.congr_deriv (by ring)
 
 end Kepler.Text

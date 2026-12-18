@@ -81,11 +81,6 @@ public import Kepler.LP.GeoCore.LpModelSatX
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
--- `hlpineq`/`hmain` in `LpArchiveCertifiedR2G` are consumed by the *proofs*
--- handed to the bridge, not by the tree predicate; keep the silent form.
-set_option linter.unusedVariables false
-
 namespace Kepler.Text.LP.GeoCore.GeoCoreR2G
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -102,6 +97,9 @@ certificate over the root path condition `MainSatX` — but stated with the
 two frozen LP hypotheses in scope so M2.5's per-graph proofs (whose L-family
 row supply, `mSatRX_ineqNN_guarded` and friends, consumes them) can be
 handed to the bridge without a bespoke wrapper. -/
+-- `hlpineq`/`hmain` in `LpArchiveCertifiedR2G` are consumed by the *proofs*
+-- handed to the bridge, not by the tree predicate; keep the silent form.
+set_option linter.unusedVariables false in
 def LpArchiveCertifiedR2G (hlpineq : Kepler.Assembly.LpIneqs)
     (hmain : lp_main_estimate) : Prop :=
   ∀ L ∈ Kepler.Assembly.tameArchiveLists,

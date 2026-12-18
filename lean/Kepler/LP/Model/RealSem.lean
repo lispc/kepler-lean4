@@ -35,8 +35,6 @@ public import Mathlib.Data.Rat.Cast.Lemmas
 
 @[expose] public section
 
-set_option maxHeartbeats 0
-
 namespace Kepler.Text.LP.G5
 
 open Kepler.Text.LP

@@ -34,7 +34,6 @@ open Kepler.Nli.RestCompact.CloseW0B
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 30000
-set_option maxHeartbeats 1600000
 
 /-! ## 0. Shared Arithmetic, Symmetry & Helpers -/
 
@@ -169,7 +168,7 @@ private theorem glfv_i4_0_wt1 (y1 y2 y3 y4 y5 y6 : ℝ)
   · have hq := Kepler.Nli.Masters.RM3b_MQ1Sub.nliRestQITNPEA1_1_0_proved y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h
       (by simp [bank_QITNPEA1lo]; exact h3l) (by simp [bank_QITNPEA1hi]; exact h3m)
       (by simp [bank_QITNPEA1lo]; exact h4l) (by simp [bank_QITNPEA1hi]; exact h4h) h5l h5h h6l h6h
-    simp only [bankGenMid, show (1 : ℕ) = 1 from rfl, ↓reduceIte, show (0 : ℕ) ≠ 1 from by decide] at hq
+    simp only [bankGenMid, ↓reduceIte, show (0 : ℕ) ≠ 1 from by decide] at hq
     rcases hq with hF | hR
     · exact Or.inl (by linarith)
     · exact Or.inr hR
@@ -214,18 +213,18 @@ private theorem glfv_i4_1_wt1 (y1 y2 y3 y4 y5 y6 : ℝ)
     · have hq := CloseW0B.nliRestQITNPEA1_1_1 y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h
         (by simp [bank_QITNPEA1lo]; exact h3l) (by simp [bank_QITNPEA1hi]; exact h3m)
         (by simp [bank_QITNPEA1lo]; exact h4l) (by simp [bank_QITNPEA1hi]; exact h4m) h5l h5h h6l h6h
-      simp only [bankGenMid, show (1 : ℕ) = 1 from rfl, ↓reduceIte] at hq
+      simp only [bankGenMid, ↓reduceIte] at hq
       rcases hq with hF | hR; exact Or.inl (by linarith); exact Or.inr hR
     · have hq := Kepler.Nli.Tier1Diet.W64b5b.nliRestQITNPEA1_1_2 y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h
         (by simp [bank_QITNPEA1lo]; exact h3l) (by simp [bank_QITNPEA1hi]; exact h3m)
         (by simp [bank_QITNPEA1lo]; exact le_of_not_ge h4m) (by simp [bank_QITNPEA1hi]; exact h4h) h5l h5h h6l h6h
-      simp only [bankGenMid, show (1 : ℕ) = 1 from rfl, show (2 : ℕ) ≠ 1 from by decide, ↓reduceIte] at hq
+      simp only [bankGenMid, show (2 : ℕ) ≠ 1 from by decide, ↓reduceIte] at hq
       rcases hq with hF | hR; exact Or.inl (by linarith); exact Or.inr hR
   · by_cases h4m : y4 ≤ 2 * hplus
     · have hq := Kepler.NliBanks3.nliRestQITNPEA1_2_1 y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h
         (by simp [bank_QITNPEA1lo]; exact le_of_not_ge h3m) (by simp [bank_QITNPEA1hi]; exact h3h)
         (by simp [bank_QITNPEA1lo]; exact h4l) (by simp [bank_QITNPEA1hi]; exact h4m) h5l h5h h6l h6h
-      simp only [bankGenMid, show (1 : ℕ) = 1 from rfl, show (2 : ℕ) ≠ 1 from by decide, ↓reduceIte] at hq
+      simp only [bankGenMid, show (2 : ℕ) ≠ 1 from by decide, ↓reduceIte] at hq
       rcases hq with hF | hR; exact Or.inl (by linarith); exact Or.inr hR
     · have hq := Kepler.NliBanks3.nliRestQITNPEA1_2_2 y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h
         (by simp [bank_QITNPEA1lo]; exact le_of_not_ge h3m) (by simp [bank_QITNPEA1hi]; exact h3h)
@@ -233,102 +232,138 @@ private theorem glfv_i4_1_wt1 (y1 y2 y3 y4 y5 y6 : ℝ)
       simp only [bankGenMid, show (2 : ℕ) ≠ 1 from by decide, ↓reduceIte] at hq
       rcases hq with hF | hR; exact Or.inl (by linarith); exact Or.inr hR
 
+private def qrLeRat (q : OxI.QR) (num : Int) (den : Nat) : Bool := decide (q.n * den ≤ num * (q.d + 1))
+private def ratLeQr (num : Int) (den : Nat) (q : OxI.QR) : Bool := decide (num * (q.d + 1) ≤ q.n * den)
+
+private theorem qrLeRat_sound {q : OxI.QR} {num : Int} {den : Nat} (hd : 0 < den)
+    (h : qrLeRat q num den = true) : (qrToQ q : ℝ) ≤ (num : ℝ) / den := by
+  have h1 : q.n * den ≤ num * (q.d + 1) := of_decide_eq_true h
+  rw [qrToQ_toR, div_le_div_iff₀ (by positivity) (by positivity)]
+  exact_mod_cast h1
+
+private theorem ratLeQr_sound {q : OxI.QR} {num : Int} {den : Nat} (hd : 0 < den)
+    (h : ratLeQr num den q = true) : (num : ℝ) / den ≤ (qrToQ q : ℝ) := by
+  have h1 : num * (q.d + 1) ≤ q.n * den := of_decide_eq_true h
+  rw [qrToQ_toR, div_le_div_iff₀ (by positivity) (by positivity)]
+  exact_mod_cast h1
+
+private def checkBoxOK (b : CBox6) : Bool :=
+  ratLeQr 24635 10000 (b.lo 0) && qrLeRat (b.hi 0) 26508 10000 &&
+  (List.finRange 6).all fun i => ratLeQr 2 1 (b.lo i) && qrLeRat (b.hi i) 22627417 8000000
+
+private theorem boxOK_of_check {b : CBox6} (h : checkBoxOK b = true) : BoxOK b := by
+  simp only [checkBoxOK, Bool.and_eq_true, List.all_eq_true] at h
+  refine ⟨by have := ratLeQr_sound (by norm_num) h.1.1; norm_num at this; linarith,
+          by have := qrLeRat_sound (by norm_num) h.1.2; norm_num at this; linarith,
+          fun i => by have := ratLeQr_sound (by norm_num) (h.2 i (List.mem_finRange i)).1; norm_num at this; linarith,
+          fun i => by exact qrLeRat_sound (by norm_num) (h.2 i (List.mem_finRange i)).2⟩
+
+private def checkPartABox (b : CBox6) (s2 s3 s4 s5 s6 : Bool) : Bool :=
+  checkBoxOK b &&
+  qrLeRat (b.lo 0) 24635 10000 && ratLeQr 26508 10000 (b.hi 0) &&
+  (List.finRange 6).all fun i =>
+    if i == 0 then true
+    else
+      let s := match i with | 1 => s2 | 2 => s3 | 3 => s4 | 4 => s5 | _ => s6
+      if s then qrLeRat (b.lo i) 24635 10000 && ratLeQr 22627417 8000000 (b.hi i)
+      else qrLeRat (b.lo i) 2 1 && ratLeQr 15397 6250 (b.hi i)
+
+private theorem sqrt8_le_hi_rat : Real.sqrt 8 ≤ (22627417 : ℝ) / 8000000 := by
+  rw [Real.sqrt_le_iff]; constructor <;> norm_num
+
+private theorem eval_partA_box (s2 s3 s4 s5 s6 : Bool) (b : CBox6) (t : RestTree)
+    (hok : checkRestTreeAny [] [.rad2Gt2] [] .id b t) (hchk : checkPartABox b s2 s3 s4 s5 s6 = true)
+    {y1 : ℝ} (h1l : 2 * hminus ≤ y1) (h1h : y1 ≤ 2 * hplus)
+    (a2 a3 a4 a5 a6 : ℝ)
+    (h2l : (if s2 then 2 * hminus else 2) ≤ a2) (h2h : a2 ≤ (if s2 then Real.sqrt 8 else 2 * hminus))
+    (h3l : (if s3 then 2 * hminus else 2) ≤ a3) (h3h : a3 ≤ (if s3 then Real.sqrt 8 else 2 * hminus))
+    (h4l : (if s4 then 2 * hminus else 2) ≤ a4) (h4h : a4 ≤ (if s4 then Real.sqrt 8 else 2 * hminus))
+    (h5l : (if s5 then 2 * hminus else 2) ≤ a5) (h5h : a5 ≤ (if s5 then Real.sqrt 8 else 2 * hminus))
+    (h6l : (if s6 then 2 * hminus else 2) ≤ a6) (h6h : a6 ≤ (if s6 then Real.sqrt 8 else 2 * hminus)) :
+    gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := by
+  simp only [checkPartABox, Bool.and_eq_true, List.all_eq_true] at hchk
+  rcases hchk with ⟨⟨⟨hbOK, h0l⟩, h0h⟩, hall⟩
+  have hbnd : ∀ {s : Bool} {a : ℝ}, (if s then 2 * hminus else 2) ≤ a → a ≤ (if s then Real.sqrt 8 else 2 * hminus) →
+      (if s then (24635 : ℝ) / 10000 ≤ a ∧ a ≤ (22627417 : ℝ) / 8000000 else (2 : ℝ) ≤ a ∧ a ≤ (15397 : ℝ) / 6250) := by
+    intro s a hl hh; cases s <;> simp only [Bool.false_eq_true, ↓reduceIte] at hl hh ⊢
+    · exact ⟨hl, le_trans hh (by linarith [two_hminus_hi_rat])⟩
+    · exact ⟨le_trans (by linarith [two_hminus_lo_rat]) hl, le_trans hh sqrt8_le_hi_rat⟩
+  have hmem : (tBox b).mem (vec6 y1 a2 a3 a4 a5 a6) := by
+    intro i
+    have hi := hall i (List.mem_finRange i)
+    simp only [tBox]
+    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6]
+    · exact ⟨le_trans (qrLeRat_sound (by norm_num) h0l) (by linarith [two_hminus_lo_rat]),
+             le_trans (by linarith [two_hplus_rat]) (ratLeQr_sound (by norm_num) h0h)⟩
+    · simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte] at hi
+      have hbi := hbnd h2l h2h; cases s2 <;> simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hi hbi
+      · have hL := qrLeRat_sound (by norm_num) hi.1; norm_num at hL
+        exact ⟨le_trans hL hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+      · exact ⟨le_trans (qrLeRat_sound (by norm_num) hi.1) hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+    · simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte] at hi
+      have hbi := hbnd h3l h3h; cases s3 <;> simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hi hbi
+      · have hL := qrLeRat_sound (by norm_num) hi.1; norm_num at hL
+        exact ⟨le_trans hL hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+      · exact ⟨le_trans (qrLeRat_sound (by norm_num) hi.1) hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+    · simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte] at hi
+      have hbi := hbnd h4l h4h; cases s4 <;> simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hi hbi
+      · have hL := qrLeRat_sound (by norm_num) hi.1; norm_num at hL
+        exact ⟨le_trans hL hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+      · exact ⟨le_trans (qrLeRat_sound (by norm_num) hi.1) hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+    · simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte] at hi
+      have hbi := hbnd h5l h5h; cases s5 <;> simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hi hbi
+      · have hL := qrLeRat_sound (by norm_num) hi.1; norm_num at hL
+        exact ⟨le_trans hL hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+      · exact ⟨le_trans (qrLeRat_sound (by norm_num) hi.1) hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+    · simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte] at hi
+      have hbi := hbnd h6l h6h; cases s6 <;> simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at hi hbi
+      · have hL := qrLeRat_sound (by norm_num) hi.1; norm_num at hL
+        exact ⟨le_trans hL hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+      · exact ⟨le_trans (qrLeRat_sound (by norm_num) hi.1) hbi.1, le_trans hbi.2 (ratLeQr_sound (by norm_num) hi.2)⟩
+  have hdom : RestCornerDom (vec6 y1 a2 a3 a4 a5 a6) := by
+    have hdom_b : ∀ {s : Bool} {a : ℝ}, (if s then 2 * hminus else 2) ≤ a → a ≤ (if s then Real.sqrt 8 else 2 * hminus) →
+        2 ≤ a ∧ a ≤ Real.sqrt 8 := by
+      intro s a hl hh; cases s <;> simp only [Bool.false_eq_true, ↓reduceIte] at hl hh
+      · exact ⟨hl, le_trans hh two_hminus_le_sqrt8⟩
+      · exact ⟨le_trans two_le_two_hminus hl, hh⟩
+    exact restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq])
+      (fun i => by
+        rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6]
+        · exact ⟨le_trans two_le_two_hminus h1l, le_trans h1h two_hplus_le_sqrt8⟩
+        · exact hdom_b h2l h2h
+        · exact hdom_b h3l h3h
+        · exact hdom_b h4l h4h
+        · exact hdom_b h5l h5h
+        · exact hdom_b h6l h6h)
+  exact Or.inr (eval_partA_rad2 b t hok (boxOK_of_check hbOK) (vec6 y1 a2 a3 a4 a5 a6) hmem hdom)
+
 theorem nliRestGLFVCVK4 : bank_GLFVCVK4 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have lift : ∀ {P Q R : Prop}, (P ∨ R) → P ∨ Q ∨ R := fun h => h.elim Or.inl (fun r => Or.inr (Or.inr r))
-  have hpartA : ∀ (b : CBox6) (t : RestTree) (hok : checkRestTreeAny [] [.rad2Gt2] [] .id b t)
-      (hb : BoxOK b) (x : Fin 6 → ℝ) (hx : (tBox b).mem x) (hdom : RestCornerDom x),
-      gamma4fgcy (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) lmfun > 0 ∨
-        yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := fun b t hok hb x hx hdom =>
-    Or.inr (eval_partA_rad2 b t hok hb x hx hdom)
-  have hpA_0_0101 : ∀ a2 a3 a4 a5 a6, 2 * hminus ≤ a2 → a2 ≤ Real.sqrt 8 → 2 ≤ a3 → a3 ≤ 2 * hminus →
-      2 ≤ a4 → a4 ≤ 2 * hminus → 2 ≤ a5 → a5 ≤ 2 * hminus → 2 * hminus ≤ a6 → a6 ≤ Real.sqrt 8 →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_0_0101_box Shards.nliRestGLFVCVK4.partA_i4_0_0101_tree Shards.nliRestGLFVCVK4.partA_i4_0_0101_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0101_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0101_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0101_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0101_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_0_0101_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_0_0111 : ∀ a2 a3 a4 a5 a6, 2 ≤ a2 → a2 ≤ 2 * hminus → 2 * hminus ≤ a3 → a3 ≤ Real.sqrt 8 →
-      2 ≤ a4 → a4 ≤ 2 * hminus → 2 * hminus ≤ a5 → a5 ≤ Real.sqrt 8 → 2 * hminus ≤ a6 → a6 ≤ Real.sqrt 8 →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_0_0111_box Shards.nliRestGLFVCVK4.partA_i4_0_0111_tree Shards.nliRestGLFVCVK4.partA_i4_0_0111_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0111_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_0111_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_0_0111_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_0_1111 : ∀ a2 a3 a4 a5 a6, 2 * hminus ≤ a2 → a2 ≤ Real.sqrt 8 → 2 * hminus ≤ a3 → a3 ≤ Real.sqrt 8 →
-      2 ≤ a4 → a4 ≤ 2 * hminus → 2 * hminus ≤ a5 → a5 ≤ Real.sqrt 8 → 2 * hminus ≤ a6 → a6 ≤ Real.sqrt 8 →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_0_1111_box Shards.nliRestGLFVCVK4.partA_i4_0_1111_tree Shards.nliRestGLFVCVK4.partA_i4_0_1111_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_1111_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_1111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_1111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_0_1111_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_0_1111_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_1_0011 : ∀ a2 a3 a4 a5 a6, 2 * hminus ≤ a2 → a2 ≤ Real.sqrt 8 → 2 * hminus ≤ a3 → a3 ≤ Real.sqrt 8 →
-      2 * hminus ≤ a4 → a4 ≤ Real.sqrt 8 → 2 ≤ a5 → a5 ≤ 2 * hminus → 2 ≤ a6 → a6 ≤ 2 * hminus →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_1_0011_box Shards.nliRestGLFVCVK4.partA_i4_1_0011_tree Shards.nliRestGLFVCVK4.partA_i4_1_0011_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0011_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0011_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0011_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0011_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_1_0011_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_1_0101 : ∀ a2 a3 a4 a5 a6, 2 * hminus ≤ a2 → a2 ≤ Real.sqrt 8 → 2 ≤ a3 → a3 ≤ 2 * hminus →
-      2 * hminus ≤ a4 → a4 ≤ Real.sqrt 8 → 2 ≤ a5 → a5 ≤ 2 * hminus → 2 * hminus ≤ a6 → a6 ≤ Real.sqrt 8 →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_1_0101_box Shards.nliRestGLFVCVK4.partA_i4_1_0101_tree Shards.nliRestGLFVCVK4.partA_i4_1_0101_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0101_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0101_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0101_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0101_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_1_0101_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_1_0110 : ∀ a2 a3 a4 a5 a6, 2 * hminus ≤ a2 → a2 ≤ Real.sqrt 8 → 2 ≤ a3 → a3 ≤ 2 * hminus →
-      2 * hminus ≤ a4 → a4 ≤ Real.sqrt 8 → 2 * hminus ≤ a5 → a5 ≤ Real.sqrt 8 → 2 ≤ a6 → a6 ≤ 2 * hminus →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_1_0110_box Shards.nliRestGLFVCVK4.partA_i4_1_0110_tree Shards.nliRestGLFVCVK4.partA_i4_1_0110_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0110_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0110_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0110_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0110_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_1_0110_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_1_0111 : ∀ a2 a3 a4 a5 a6, 2 ≤ a2 → a2 ≤ 2 * hminus → 2 * hminus ≤ a3 → a3 ≤ Real.sqrt 8 →
-      2 * hminus ≤ a4 → a4 ≤ Real.sqrt 8 → 2 * hminus ≤ a5 → a5 ≤ Real.sqrt 8 → 2 * hminus ≤ a6 → a6 ≤ Real.sqrt 8 →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_1_0111_box Shards.nliRestGLFVCVK4.partA_i4_1_0111_tree Shards.nliRestGLFVCVK4.partA_i4_1_0111_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0111_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_0111_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_1_0111_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
-  have hpA_1_1111 : ∀ a2 a3 a4 a5 a6, 2 * hminus ≤ a2 → a2 ≤ Real.sqrt 8 → 2 * hminus ≤ a3 → a3 ≤ Real.sqrt 8 →
-      2 * hminus ≤ a4 → a4 ≤ Real.sqrt 8 → 2 * hminus ≤ a5 → a5 ≤ Real.sqrt 8 → 2 * hminus ≤ a6 → a6 ≤ Real.sqrt 8 →
-      gamma4fgcy y1 a2 a3 a4 a5 a6 lmfun > 0 ∨ yOfX rad2X y1 a2 a3 a4 a5 a6 > 2 := fun a2 a3 a4 a5 a6 ha2l ha2h ha3l ha3h ha4l ha4h ha5l ha5h ha6l ha6h =>
-    hpartA Shards.nliRestGLFVCVK4.partA_i4_1_1111_box Shards.nliRestGLFVCVK4.partA_i4_1_1111_tree Shards.nliRestGLFVCVK4.partA_i4_1_1111_ok_any
-      ⟨by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_1111_box, vec6, qrToQ_toR],
-       by norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_1111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_1111_box, vec6, qrToQ_toR],
-       fun i => by fin_cases i <;> norm_num [Shards.nliRestGLFVCVK4.partA_i4_1_1111_box, vec6, qrToQ_toR]⟩
-      (vec6 y1 a2 a3 a4 a5 a6)
-      (fun i => by fin_cases i <;> simp [tBox, Shards.nliRestGLFVCVK4.partA_i4_1_1111_box, vec6, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hminus_hi_rat, two_hplus_rat, sqrt8_le_rat])
-      (restCornerDom_of_bounds (by simp only [vec6]; linarith [nb17_two_hminus_bounds.1]) (by simp only [vec6]; linarith [two_hplus_eq]) (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> constructor <;> linarith [two_le_two_hminus, two_hplus_le_sqrt8, two_hminus_le_sqrt8]))
+  have hpA_0_0101 := eval_partA_box true false false false true
+    Shards.nliRestGLFVCVK4.partA_i4_0_0101_box Shards.nliRestGLFVCVK4.partA_i4_0_0101_tree
+    Shards.nliRestGLFVCVK4.partA_i4_0_0101_ok_any (by decide) h1l h1h
+  have hpA_0_0111 := eval_partA_box false true false true true
+    Shards.nliRestGLFVCVK4.partA_i4_0_0111_box Shards.nliRestGLFVCVK4.partA_i4_0_0111_tree
+    Shards.nliRestGLFVCVK4.partA_i4_0_0111_ok_any (by decide) h1l h1h
+  have hpA_0_1111 := eval_partA_box true true false true true
+    Shards.nliRestGLFVCVK4.partA_i4_0_1111_box Shards.nliRestGLFVCVK4.partA_i4_0_1111_tree
+    Shards.nliRestGLFVCVK4.partA_i4_0_1111_ok_any (by decide) h1l h1h
+  have hpA_1_0011 := eval_partA_box true true true false false
+    Shards.nliRestGLFVCVK4.partA_i4_1_0011_box Shards.nliRestGLFVCVK4.partA_i4_1_0011_tree
+    Shards.nliRestGLFVCVK4.partA_i4_1_0011_ok_any (by decide) h1l h1h
+  have hpA_1_0101 := eval_partA_box true false true false true
+    Shards.nliRestGLFVCVK4.partA_i4_1_0101_box Shards.nliRestGLFVCVK4.partA_i4_1_0101_tree
+    Shards.nliRestGLFVCVK4.partA_i4_1_0101_ok_any (by decide) h1l h1h
+  have hpA_1_0110 := eval_partA_box true false true true false
+    Shards.nliRestGLFVCVK4.partA_i4_1_0110_box Shards.nliRestGLFVCVK4.partA_i4_1_0110_tree
+    Shards.nliRestGLFVCVK4.partA_i4_1_0110_ok_any (by decide) h1l h1h
+  have hpA_1_0111 := eval_partA_box false true true true true
+    Shards.nliRestGLFVCVK4.partA_i4_1_0111_box Shards.nliRestGLFVCVK4.partA_i4_1_0111_tree
+    Shards.nliRestGLFVCVK4.partA_i4_1_0111_ok_any (by decide) h1l h1h
+  have hpA_1_1111 := eval_partA_box true true true true true
+    Shards.nliRestGLFVCVK4.partA_i4_1_1111_box Shards.nliRestGLFVCVK4.partA_i4_1_1111_tree
+    Shards.nliRestGLFVCVK4.partA_i4_1_1111_ok_any (by decide) h1l h1h
   -- Split all 5 non-y1 coords at 2*hminus (32 subboxes)
   by_cases h4s : y4 ≤ 2 * hminus
   · -- b4 = 0 (y4 ∈ S)

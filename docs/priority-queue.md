@@ -1,0 +1,57 @@
+# priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
+
+> **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
+> **当前锚点**：`b3e3085c2`（`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
+
+---
+
+## 1. 核心实测指标
+
+| 节点 | Tracked 文件 / LOC | `Kepler.Spec` 模块数 | 冷编译 `CPU·h` (`user+sys`) | 5 槽墙钟 | 备注 |
+|---|---:|---:|---:|---:|---|
+| `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
+| 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
+| **当前快照 (`b3e3085c2`)** | **`708` / `395,268`** | **`2,321`** | *待 `v2.1.0` 收口后全量重测* | — | 已合入 `Wave 2C/3C/3E/4I`、`M1a/b`、`M2`、`M4a–e`、`M4-Graphs`、`Option B`；`>2,000` LOC 文件仅剩 `1` 个（`Hex.lean`） |
+
+---
+
+## 2. 已落库里程碑（`fa663d405 → c22aed149`）
+
+- **`M1a` (`fa663d405`) & `M1b` (`03e914153`)**：纯数学 `Text/` 非 Direct 模块清零 `maxHeartbeats`（`45` 个文件现代 Mathlib 重写）。
+- **`Wave 3C` (`c59c8fa8c`)**：`LP.DenseCore.Fleet.S7Cover*` SIMD 纯 `Nat` 内核 + `PentChunks` 直切（`3.94×`）。
+- **`M4a` (`663b482a9`)**：Top 11 最慢/高 RSS 手写 Sound & Close 瘦身（`-87.5%` 编译 CPU，峰值 RSS `4.85 → 2.02 GiB`）。
+- **`Wave 3E` (`e0f534575`)**：`Backport3/W0` DualChol + `+kernel`（`5.18×`）、`Bern2DCore`（`8.64×`）、`SymK2Kernel`（`4.24×`）。
+- **`Wave 4I` (`e846e9273` + `151571260`)**：`21` 个 `PentHexDirect` & `QuadDirect` 胶水瘦身（`-9,450` LOC，`-47.7%` 编译耗时）。
+- **`Wave 2C` (`8db348e55`)**：`StaticCert` 位打包 S7/S7A 内核（`1.91×–2.36×`，`SoundS7AKernel` RSS `-43%`）。
+- **`M4b` (`459841654`)**：`14` 个慢速/高 RSS Sound & Close 模块（`-69.2%` CPU，`0 maxHeartbeats`，`0` warnings）。
+- **`Stage M2` (`1a16bb756`)**：`Kepler/Geom/` 全 `10` 个文件现代 Mathlib 原生化（`-1,562` LOC，`0 maxHeartbeats`，`0` warnings）。
+- **`Stage M4-Graphs` (`4095bbe3c`)**：`Graphs/StaticPeel/` `18/24` 文件 Mathlib 化（`15 → 0 maxHeartbeats`，指令 `-12.0%`）。
+- **`Option B` (`219e5e8b4`)**：`LitRowsP3..P7` + `NodesS7`（**`311.77s → 31.14s = 10.0×`**，`-8,735` LOC，清零 5/6 超 2k 行文件与 10/13 `all_goals`）。
+- **`Stage M4c` (`b77f60b0a`)**：`14` 个 Nli Sound & Close 模块瘦身（`434.67s → 205.54s = -52.7%`，`0 maxHeartbeats`，`0` warnings），**正式解锁 Dir 6b**。
+- **`Stage M4d` (`c22aed149`) & `Stage M4e` (`b3e3085c2`)**：`LP/GeoCore` + `CoverBridge` `58` 文件与收官 `24` 文件全面清零（`-83 maxHeartbeats`，warnings `3,994 → 0`，`M4e` `-853` LOC / `-21.0%` CPU），**`LP/` 整柱毕业**。
+- **已证否 / 止损归档**：**Dir 6a**（`FlatCoreV2` 6-构造子 Phase 1 `+5,365` LOC 仅换 `1.15×`，Phase 2 树缩减 `1.01×–1.04×` `NO-GO`）决定不合入 `main`。
+
+---
+
+## 3. 在飞与排队（维持 5 路互斥并行向 `v2.1.0` 推进）
+
+### 在飞 / 待验收
+1. **`Dir 2`（4 族小分片合并）**：已完成待编排者落库（`838 → 316` 模块 **`-522`**, `Kepler.Spec 2,321 → 1,799`, `.olean 176 → 50.3 MiB`, CPU `-573.4s`）。
+2. **`Stage M3a`（非 Direct `Text/` 内部接口消除 `setOfList`/`affDim`）**：运行中（已进入下游 `Nli` 重编阶段）。
+3. **`Stage M4-Graphs2`（`Graphs/StaticCert/Sound*.lean` 11 文件）**：运行中（清零 `maxHeartbeats` 与 warnings，收官 `Graphs/` 支柱）。
+4. **`Stage M4-NliEng`（`Nli/Banks` + `Nli/Masters` + 非内核 `Nli/Engines/*Sound*`）**：运行中（顺带清零最后 4 个历史 `all_goals >= 3` 文件）。
+
+### 依赖门控排队队列
+1. **`Dir 6b`（按验证成本加权的 LP 割集剪枝，解锁条件 = `Dir 2` + `Stage M4d` 落地）**：按 `Tier-2*` / `Tier-3` 退役 `20–21` 条 `LpIneqs` ID + `26–32` 分片 + `854` tracked LOC，净省 `+271–317 CPU·s`。
+2. **`LP/DenseCore/SoundAlignA–F` 生成器参数化**（`Dir 2` 落地后）：收敛 `6` 个平行文件（`~9.5k` LOC / `~140s`）。
+3. **`Dir 2 Batch B` + `Stage M4-Direct`**（`Dir 2` 落地后）：合并 `RestCompact/Shards`（182）+ `LpCompact/Shards`，并清理 `PentHexDirect`/`QuadDirect` `25` 个手写健全性文件（`Text/` 整柱毕业）。
+4. **门禁焊死**：同步收紧 `scripts/check_antipatterns.py` 白名单（移除已清零的 `LitRowsP3..P7` 等豁免条目）。
+5. **`v2.1.0` 发布与全仓审计**：0 缓存全量 `verify.py` + `100%` `run_leanchecker.py` + `SafeVerify` → 刷新 [`AUDIT.md`](AUDIT.md) & `README*` → 同步 `lispc/kepler-lean4 v2.1.0`。
+
+---
+
+## 4. 明确止损清单（不做项）
+- 不合入高 LOC 膨胀换微弱加速的微内核改动（如 Dir 6a Phase 1）。
+- 不重写 `PentHexDirect` 的 5/6 边形几何变分归纳。
+- 不再做 Rust `nanoda_bin` 全图单流导出。

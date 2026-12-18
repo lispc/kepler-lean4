@@ -16,7 +16,6 @@ public import Kepler.Text.Fan.GaussBonnet.ConformingBridge
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.Fan.GaussBonnet
 
@@ -117,7 +116,7 @@ private theorem sigmaFan_insert_between {V : Set V3} {E E1 : Set (Set V3)}
       · rw [hw1a]
         have hcomp := azim_compl hnc_a hnc_c
         have hne0 : azim 0 v0 a c ≠ 0 := h0_ac.ne'
-        rw [if_neg hne0] at hcomp
+        rw [ite_eq_right hne0] at hcomp
         have hlt2pi := azim_lt_two_pi 0 v0 a b
         linarith
       · have hle_bw : azim 0 v0 a b ≤ azim 0 v0 a w1 := hbmin w1 hw1E hw1a
@@ -148,13 +147,343 @@ private theorem sigmaFan_insert_between {V : Set V3} {E E1 : Set (Set V3)}
     have hcy_pos : 0 < azim 0 v0 c y :=
       azim_pos_of_ne_edges hfan1 hc_edge (hsubE hyE) (fun h => hc_not (h ▸ hyS))
     have hcomp_ya := azim_compl hnc_a hnc_y
-    rw [if_neg hay_pos.ne'] at hcomp_ya
+    rw [ite_eq_right hay_pos.ne'] at hcomp_ya
     have hcomp_yc := azim_compl hnc_c hnc_y
-    rw [if_neg hcy_pos.ne'] at hcomp_yc
+    rw [ite_eq_right hcy_pos.ne'] at hcomp_yc
     linarith
   · exact hsmin w1 hw1E hw1y
 
 /-! ## 2. Master Diagonal-Split Theorem for Fully Surrounded Fans -/
+
+private theorem affGe_empty_subset_singleton {x : V3} (hx0 : x ≠ 0) :
+    affGe ({(0 : V3)} : Set V3) ∅ ⊆ affGe ({(0 : V3)} : Set V3) {x} := by
+  intro y hy
+  have hy0 : y = 0 := by
+    obtain ⟨f', hfin, hsum, -, hone⟩ := hy
+    have hto : hfin.toFinset = ({(0 : V3)} : Finset V3) := by ext z; simp
+    rw [hto, Finset.sum_singleton] at hsum hone
+    rw [hsum, hone, one_smul]
+  rw [hy0]
+  have h0x : (0 : V3) ≠ x := hx0.symm
+  have hfin : ({(0 : V3)} ∪ ({x} : Set V3)).Finite :=
+    (Set.finite_singleton 0).union (Set.finite_singleton x)
+  have hto : hfin.toFinset = ({(0 : V3), x} : Finset V3) := by ext z; simp; tauto
+  refine ⟨fun z => if z = 0 then 1 else 0, hfin, ?_, ?_, ?_⟩
+  · rw [hto, Finset.sum_pair h0x]; simp [h0x.symm]
+  · intro z hz; rw [Set.mem_singleton_iff] at hz; subst hz; simp [h0x.symm]
+  · rw [hto, Finset.sum_pair h0x]; simp [h0x.symm]
+
+private theorem splitFanDiag_fan {V : Set V3} {E : Set (Set V3)}
+    (hfan : FAN 0 V E) (hcard : ∀ z ∈ V, 1 < (setOfEdge z V E).ncard)
+    {w w1 : V3} (hwV : w ∈ V) (hw1V : w1 ∈ V) (hw1_ne_w : w1 ≠ w)
+    (hdiag_not : ({w, w1} : Set V3) ∉ E)
+    (hnc_ww1 : ¬ Collinear3 0 w w1)
+    (hdiag_yfan : affGt ({(0 : V3)} : Set V3) {w, w1} ⊆ yfan 0 V E) :
+    FAN 0 V (insert ({w, w1} : Set V3) E) := by
+  have ⟨hsubV, hgraph, hfan1', hfan2', hfan6', hfan7'⟩ := hfan
+  refine ⟨?_, ?_, hfan1', hfan2', ?_, ?_⟩
+  · rintro z ⟨e, he, hze⟩
+    rcases Set.mem_insert_iff.mp he with rfl | heE
+    · rcases hze with rfl | rfl <;> assumption
+    · exact hsubV (Set.mem_sUnion.mpr ⟨e, heE, hze⟩)
+  · intro e he
+    rcases Set.mem_insert_iff.mp he with rfl | heE
+    · refine ⟨Set.toFinite ({w, w1} : Set V3), ?_⟩
+      have hto : (Set.toFinite ({w, w1} : Set V3)).toFinset = ({w, w1} : Finset V3) := by
+        ext z; simp
+      rw [hto, Finset.card_pair hw1_ne_w.symm]
+    · exact hgraph e heE
+  · intro e he
+    rcases Set.mem_insert_iff.mp he with rfl | heE
+    · exact hnc_ww1
+    · exact hfan6' e heE
+  · have hoff : ∀ e ∈ E ∪ {s | ∃ z ∈ V, s = {z}},
+        affGe ({(0 : V3)} : Set V3) e ⊆ xfan 0 V E := by
+      rintro e (heE | ⟨z, hzV, rfl⟩)
+      · intro y hy; exact ⟨e, heE, hy⟩
+      · have hcz := hcard z hzV
+        have hne_emp : (setOfEdge z V E).Nonempty := by
+          by_contra hemp
+          rw [Set.not_nonempty_iff_eq_empty] at hemp
+          rw [hemp, Set.ncard_empty] at hcz; omega
+        obtain ⟨z', hz'⟩ := hne_emp
+        have hzz' : {z, z'} ∈ E := (properties_of_setOfEdge_fan 0 V E z z' hfan).mpr hz'
+        have hnc_zz' : ¬ Collinear3 0 z z' := fan6_edge' hfan hzz'
+        intro y hy
+        refine ⟨{z, z'}, hzz', ?_⟩
+        rw [aff_ge_eq_aff_gt_union_aff_ge hnc_zz']
+        exact Set.mem_union_left _ (Set.mem_union_right _ hy)
+    have hpair_inter : ∀ e ∈ E ∪ {s | ∃ z ∈ V, s = {z}},
+        affGe ({(0 : V3)} : Set V3) {w, w1} ∩ affGe ({(0 : V3)} : Set V3) e =
+          affGe ({(0 : V3)} : Set V3) ({w, w1} ∩ e) := by
+      intro e he
+      have hw_mem : ({w} : Set V3) ∈ E ∪ {s | ∃ z ∈ V, s = {z}} := Or.inr ⟨w, hwV, rfl⟩
+      have hw1_mem : ({w1} : Set V3) ∈ E ∪ {s | ∃ z ∈ V, s = {z}} := Or.inr ⟨w1, hw1V, rfl⟩
+      have hdis_gt : Disjoint (affGt ({(0 : V3)} : Set V3) {w, w1})
+          (affGe ({(0 : V3)} : Set V3) e) := by
+        rw [Set.disjoint_left]
+        intro y hy1 hy2
+        exact (hdiag_yfan hy1).2 (hoff e he hy2)
+      have hnot_both : ¬ (w ∈ e ∧ w1 ∈ e) := by
+        rintro ⟨hwe, hw1e⟩
+        rcases he with heE | ⟨z, _, rfl⟩
+        · obtain ⟨a, b, hab, rfl⟩ := edge_eq_pair hgraph heE
+          have heq : ({a, b} : Set V3) = {w, w1} := by
+            ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hwe hw1e ⊢
+            rcases hwe with hwe1 | hwe2 <;> rcases hw1e with hw1e1 | hw1e2
+            · exact absurd (hwe1.trans hw1e1.symm) hw1_ne_w.symm
+            · rw [← hwe1, ← hw1e2]
+            · rw [← hwe2, ← hw1e1]; tauto
+            · exact absurd (hwe2.trans hw1e2.symm) hw1_ne_w.symm
+          exact hdiag_not (heq ▸ heE)
+        · exact hw1_ne_w (hw1e.trans hwe.symm)
+      rw [aff_ge_eq_aff_gt_union_aff_ge hnc_ww1, Set.union_inter_distrib_right,
+        Set.union_inter_distrib_right, hdis_gt.inter_eq, Set.empty_union,
+        hfan7' {w} hw_mem e he, hfan7' {w1} hw1_mem e he]
+      by_cases hwe : w ∈ e
+      · have hw1e : w1 ∉ e := fun h => hnot_both ⟨hwe, h⟩
+        have h1 : ({w} : Set V3) ∩ e = {w} := Set.singleton_inter_of_mem hwe
+        have h2 : ({w1} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hw1e
+        have h3 : ({w, w1} : Set V3) ∩ e = {w} := by
+          ext z; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
+          constructor
+          · rintro ⟨rfl | rfl, hz⟩
+            · rfl
+            · exact absurd hz hw1e
+          · rintro rfl; exact ⟨Or.inl rfl, hwe⟩
+        rw [h1, h2, h3]
+        exact Set.union_eq_left.mpr (affGe_empty_subset_singleton (fan_ne_zero' hfan hwV))
+      · by_cases hw1e : w1 ∈ e
+        · have h1 : ({w} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hwe
+          have h2 : ({w1} : Set V3) ∩ e = {w1} := Set.singleton_inter_of_mem hw1e
+          have h3 : ({w, w1} : Set V3) ∩ e = {w1} := by
+            ext z; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
+            constructor
+            · rintro ⟨rfl | rfl, hz⟩
+              · exact absurd hz hwe
+              · rfl
+            · rintro rfl; exact ⟨Or.inr rfl, hw1e⟩
+          rw [h1, h2, h3]
+          exact Set.union_eq_right.mpr (affGe_empty_subset_singleton (fan_ne_zero' hfan hw1V))
+        · have h1 : ({w} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hwe
+          have h2 : ({w1} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hw1e
+          have h3 : ({w, w1} : Set V3) ∩ e = ∅ := by
+            ext z; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
+              Set.mem_empty_iff_false, iff_false, not_and]
+            rintro (rfl | rfl) <;> assumption
+          rw [h1, h2, h3, Set.union_self]
+    intro e1 he1 e2 he2
+    have hsplit_mem : ∀ e, e ∈ insert ({w, w1} : Set V3) E ∪ {s | ∃ z ∈ V, s = {z}} →
+        e = {w, w1} ∨ e ∈ E ∪ {s | ∃ z ∈ V, s = {z}} := by
+      rintro e (heE1 | heV)
+      · rcases Set.mem_insert_iff.mp heE1 with rfl | heE
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl heE)
+      · exact Or.inr (Or.inr heV)
+    rcases hsplit_mem e1 he1 with rfl | he1' <;> rcases hsplit_mem e2 he2 with rfl | he2'
+    · simp
+    · exact hpair_inter e2 he2'
+    · rw [Set.inter_comm, hpair_inter e1 he1', Set.inter_comm]
+    · exact hfan7' e1 he1' e2 he2'
+
+private theorem splitFanDiag_darts {V : Set V3} {E : Set (Set V3)}
+    {w w1 : V3} (hw1_ne_w : w1 ≠ w)
+    (hfan1 : ∀ z ∈ V, 1 < (setOfEdge z V (insert ({w, w1} : Set V3) E)).ncard) :
+    dartOfFan V (insert ({w, w1} : Set V3) E) =
+      dart1OfFan V E ∪ ({(w1, w), (w, w1)} : Set (V3 × V3)) := by
+  let E1 := insert ({w, w1} : Set V3) E
+  have hdart1_eq : dart1OfFan V E1 = dart1OfFan V E ∪ ({(w1, w), (w, w1)} : Set (V3 × V3)) := by
+    ext d
+    simp only [dart1OfFan, Set.mem_ofPred_eq, Set.mem_union, Set.mem_insert_iff,
+      Set.mem_singleton_iff, E1]
+    constructor
+    · rintro (heq | hE)
+      · right
+        have h1 : d.1 ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert d.1 {d.2}
+        have h2 : d.2 ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem d.1 rfl
+        have hne : d.1 ≠ d.2 := by
+          intro h; rw [h] at heq
+          have hc : ({w, w1} : Set V3).ncard = 2 := Set.ncard_pair hw1_ne_w.symm
+          rw [← heq] at hc; simp at hc
+        rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+        · exact absurd (h1.trans h2.symm) hne
+        · exact Or.inr (Prod.ext h1 h2)
+        · exact Or.inl (Prod.ext h1 h2)
+        · exact absurd (h1.trans h2.symm) hne
+      · exact Or.inl hE
+    · rintro (hE | rfl | rfl)
+      · exact Or.inr hE
+      · exact Or.inl (Set.pair_comm w1 w)
+      · exact Or.inl rfl
+  rw [← hdart1_eq]
+  ext d
+  simp only [dartOfFan, Set.mem_union, Set.mem_ofPred_eq]
+  constructor
+  · rintro (⟨-, hdV, hemp⟩ | hd1)
+    · exfalso; have h1 := hfan1 d.1 hdV; rw [hemp, Set.ncard_empty] at h1; omega
+    · exact hd1
+  · exact Or.inr
+
+private theorem splitFanDiag_setOfEdge {V : Set V3} {E : Set (Set V3)}
+    {w w1 : V3} (hwV : w ∈ V) (hw1V : w1 ∈ V) (hw1_ne_w : w1 ≠ w) :
+    setOfEdge w1 V (insert ({w, w1} : Set V3) E) = insert w (setOfEdge w1 V E) ∧
+    setOfEdge w V (insert ({w, w1} : Set V3) E) = insert w1 (setOfEdge w V E) ∧
+    (∀ z, z ≠ w → z ≠ w1 →
+      setOfEdge z V (insert ({w, w1} : Set V3) E) = setOfEdge z V E) := by
+  let E1 := insert ({w, w1} : Set V3) E
+  refine ⟨?_, ?_, ?_⟩
+  · ext z; simp only [setOfEdge, Set.mem_ofPred_eq, Set.mem_insert_iff]
+    constructor
+    · rintro ⟨heq | hE, hzV⟩
+      · left
+        have hz : z ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w1 rfl
+        have hne : w1 ≠ z := by
+          intro h; rw [← h] at heq
+          have hc : ({w, w1} : Set V3).ncard = 2 := Set.ncard_pair hw1_ne_w.symm
+          rw [← heq] at hc; simp at hc
+        rcases hz with hzw | hzw1
+        · exact hzw
+        · exact absurd hzw1.symm hne
+      · exact Or.inr ⟨hE, hzV⟩
+    · rintro (hzw | ⟨hE, hzV⟩)
+      · rw [hzw]; exact ⟨Or.inl (Set.pair_comm w1 w), hwV⟩
+      · exact ⟨Or.inr hE, hzV⟩
+  · ext z; simp only [setOfEdge, Set.mem_ofPred_eq, Set.mem_insert_iff]
+    constructor
+    · rintro ⟨heq | hE, hzV⟩
+      · left
+        have hz : z ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w rfl
+        have hne : w ≠ z := by
+          intro h; rw [← h] at heq
+          have hc : ({w, w1} : Set V3).ncard = 2 := Set.ncard_pair hw1_ne_w.symm
+          rw [← heq] at hc; simp at hc
+        rcases hz with hzw | hzw1
+        · exact absurd hzw.symm hne
+        · exact hzw1
+      · exact Or.inr ⟨hE, hzV⟩
+    · rintro (rfl | ⟨hE, hzV⟩)
+      · exact ⟨Or.inl rfl, hw1V⟩
+      · exact ⟨Or.inr hE, hzV⟩
+  · intro z hzw hzw1
+    ext y; simp only [setOfEdge, Set.mem_ofPred_eq, Set.mem_insert_iff]
+    constructor
+    · rintro ⟨heq | hE, hyV⟩
+      · exfalso
+        have hz : z ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert z {y}
+        rcases hz with rfl | rfl
+        · exact hzw rfl
+        · exact hzw1 rfl
+      · exact ⟨hE, hyV⟩
+    · rintro ⟨hE, hyV⟩; exact ⟨Or.inr hE, hyV⟩
+
+private theorem splitFanDiag_wedges {V : Set V3} {E : Set (Set V3)}
+    (hfan : FAN 0 V E) (hcard : ∀ z ∈ V, 1 < (setOfEdge z V E).ncard) (h80 : fan80 0 V E)
+    {v w w1 p q : V3} (hvw : {v, w} ∈ E) (hw1v : {w1, v} ∈ E) (hw1q : {w1, q} ∈ E)
+    (hwp : {w, p} ∈ E) (hσw1 : sigmaFan 0 V E w1 v = q) (hσwp : sigmaFan 0 V E w p = v)
+    (hw1_ne_w : w1 ≠ w) (hpw1_ne : p ≠ w1) (hqw_ne : q ≠ w)
+    {f : Set (V3 × V3)} (hf : f ∈ (hypermapOfFan 0 V E hfan).faceSet)
+    (hqw1_f : (q, w1) ∈ f) (hw1v_f : (w1, v) ∈ f) (hvw_f : (v, w) ∈ f) (hwp_f : (w, p) ∈ f) :
+    (0 < azim 0 w1 v w ∧ azim 0 w1 v w < azim 0 w1 v q) ∧
+    (0 < azim 0 w p w1 ∧ azim 0 w p w1 < azim 0 w p v) := by
+  have hwv : {w, v} ∈ E := by rw [Set.pair_comm]; exact hvw
+  have hw_in_wedge_w1 : 0 < azim 0 w1 v w ∧ azim 0 w1 v w < azim 0 w1 v q := by
+    have h1 : 0 < dotV (crossV w1 v) w :=
+      face_vertex_strict_pos hfan hcard h80 hf hw1v_f hwp_f hw1_ne_w.symm (edge_ne_of_fan hfan hvw).symm
+    have h2 : 0 < dotV (crossV q w1) w :=
+      face_vertex_strict_pos hfan hcard h80 hf hqw1_f hwp_f hqw_ne.symm hw1_ne_w.symm
+    have h80_w1v := h80 w1 v hw1v
+    rw [hσw1] at h80_w1v
+    have hw_eq := wedge_eq_inter_halfSpaces (fan6_edge' hfan hw1v) (fan6_edge' hfan hw1q)
+      h80_w1v.1 h80_w1v.2
+    have hmem : w ∈ wedge 0 w1 v q := by rw [hw_eq]; exact ⟨h1, h2⟩
+    exact hmem.2
+  have hw1_in_wedge_w : 0 < azim 0 w p w1 ∧ azim 0 w p w1 < azim 0 w p v := by
+    have h1 : 0 < dotV (crossV w p) w1 :=
+      face_vertex_strict_pos hfan hcard h80 hf hwp_f hw1v_f hw1_ne_w hpw1_ne.symm
+    have h2 : 0 < dotV (crossV v w) w1 :=
+      face_vertex_strict_pos hfan hcard h80 hf hvw_f hw1v_f (edge_ne_of_fan hfan hw1v) hw1_ne_w
+    have h80_wp := h80 w p hwp
+    rw [hσwp] at h80_wp
+    have hw_eq := wedge_eq_inter_halfSpaces (fan6_edge' hfan hwp) (fan6_edge' hfan hwv)
+      h80_wp.1 h80_wp.2
+    have hmem : w1 ∈ wedge 0 w p v := by rw [hw_eq]; exact ⟨h1, h2⟩
+    exact hmem.2
+  exact ⟨hw_in_wedge_w1, hw1_in_wedge_w⟩
+
+private theorem splitFanDiag_fan80 {V : Set V3} {E : Set (Set V3)} {v w w1 p q : V3}
+    (hfan : FAN 0 V E) (hfan1 : FAN 0 V (insert ({w, w1} : Set V3) E)) (h80 : fan80 0 V E)
+    (hw1v : {w1, v} ∈ E) (hwp : {w, p} ∈ E)
+    (hσw1 : sigmaFan 0 V E w1 v = q) (hσwp : sigmaFan 0 V E w p = v)
+    (hσ_w1v : sigmaFan 0 V (insert ({w, w1} : Set V3) E) w1 v = w)
+    (hσ_w1w : sigmaFan 0 V (insert ({w, w1} : Set V3) E) w1 w = q)
+    (hσ_wp : sigmaFan 0 V (insert ({w, w1} : Set V3) E) w p = w1)
+    (hσ_ww1 : sigmaFan 0 V (insert ({w, w1} : Set V3) E) w w1 = v)
+    (hw_in_wedge_w1 : 0 < azim 0 w1 v w ∧ azim 0 w1 v w < azim 0 w1 v q)
+    (hw1_in_wedge_w : 0 < azim 0 w p w1 ∧ azim 0 w p w1 < azim 0 w p v)
+    (h0_w1w : 0 < azim 0 w1 w q) (hlt_w1w : azim 0 w1 w q < azim 0 w1 v q)
+    (h0_ww1 : 0 < azim 0 w w1 v) (hlt_ww1 : azim 0 w w1 v < azim 0 w p v)
+    (hσ_w1_rest : ∀ y ∈ setOfEdge w1 V E, y ≠ v →
+      sigmaFan 0 V (insert ({w, w1} : Set V3) E) w1 y = sigmaFan 0 V E w1 y)
+    (hσ_w_rest : ∀ y ∈ setOfEdge w V E, y ≠ p →
+      sigmaFan 0 V (insert ({w, w1} : Set V3) E) w y = sigmaFan 0 V E w y)
+    (hsoe_other : ∀ z, z ≠ w → z ≠ w1 →
+      setOfEdge z V (insert ({w, w1} : Set V3) E) = setOfEdge z V E) :
+    fan80 0 V (insert ({w, w1} : Set V3) E) := by
+  intro a b hab
+  by_cases ha_w1 : a = w1
+  · rw [ha_w1] at hab ⊢
+    by_cases hb_v : b = v
+    · rw [hb_v, hσ_w1v]
+      have h80_w1v := (h80 w1 v hw1v).2; rw [hσw1] at h80_w1v
+      exact ⟨hw_in_wedge_w1.1, lt_trans hw_in_wedge_w1.2 h80_w1v⟩
+    · by_cases hb_w : b = w
+      · rw [hb_w, hσ_w1w]
+        have h80_w1v := (h80 w1 v hw1v).2; rw [hσw1] at h80_w1v
+        exact ⟨h0_w1w, lt_trans hlt_w1w h80_w1v⟩
+      · have habE : {w1, b} ∈ E := by
+          rcases Set.mem_insert_iff.mp hab with heq | hE
+          · exfalso
+            have hb' : b ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w1 rfl
+            rcases hb' with hbw | hbw1
+            · exact hb_w hbw
+            · exact (edge_ne_of_fan hfan1 hab) hbw1.symm
+          · exact hE
+        have hbS : b ∈ setOfEdge w1 V E := (properties_of_setOfEdge_fan 0 V E w1 b hfan).mp habE
+        rw [hσ_w1_rest b hbS hb_v]
+        exact h80 w1 b habE
+  · by_cases ha_w : a = w
+    · rw [ha_w] at hab ⊢
+      by_cases hb_p : b = p
+      · rw [hb_p, hσ_wp]
+        have h80_wp := (h80 w p hwp).2; rw [hσwp] at h80_wp
+        exact ⟨hw1_in_wedge_w.1, lt_trans hw1_in_wedge_w.2 h80_wp⟩
+      · by_cases hb_w1 : b = w1
+        · rw [hb_w1, hσ_ww1]
+          have h80_wp := (h80 w p hwp).2; rw [hσwp] at h80_wp
+          exact ⟨h0_ww1, lt_trans hlt_ww1 h80_wp⟩
+        · have habE : {w, b} ∈ E := by
+            rcases Set.mem_insert_iff.mp hab with heq | hE
+            · exfalso
+              have hb' : b ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w rfl
+              rcases hb' with hbw | hbw1
+              · exact (edge_ne_of_fan hfan1 hab) hbw.symm
+              · exact hb_w1 hbw1
+            · exact hE
+          have hbS : b ∈ setOfEdge w V E := (properties_of_setOfEdge_fan 0 V E w b hfan).mp habE
+          rw [hσ_w_rest b hbS hb_p]
+          exact h80 w b habE
+    · have habE : {a, b} ∈ E := by
+        rcases Set.mem_insert_iff.mp hab with heq | hE
+        · exfalso
+          have ha' : a ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert a {b}
+          rcases ha' with haw | haw1
+          · exact ha_w haw
+          · exact ha_w1 haw1
+        · exact hE
+      have hσ_eq : sigmaFan 0 V (insert ({w, w1} : Set V3) E) a b = sigmaFan 0 V E a b := by
+        unfold sigmaFan; rw [hsoe_other a ha_w ha_w1]
+      rw [hσ_eq]
+      exact h80 a b habE
 
 /-- Adding the diagonal `{w, σ_v w}` across a non-triangular face (`|face (v, w)| > 3`)
 of a `fan80` fan with all degrees `> 1` yields a valid `FAN 0 V E1` with `fan80 0 V E1`,
@@ -258,253 +587,22 @@ theorem splitFanDiag_suite {V : Set V3} {E : Set (Set V3)}
     rw [Set.pair_comm]
     exact hdiag_sub.trans (dartset_leads_into_subset_yfan hfan hcard h80 hf)
   -- Step 1: `FAN 0 V E1`
-  have hfan1 : FAN 0 V E1 := by
-    have ⟨hsubV, hgraph, hfan1', hfan2', hfan6', hfan7'⟩ := hfan
-    refine ⟨?_, ?_, hfan1', hfan2', ?_, ?_⟩
-    · rintro z ⟨e, he, hze⟩
-      rcases Set.mem_insert_iff.mp he with rfl | heE
-      · rcases hze with rfl | rfl
-        · exact hwV
-        · exact hw1V
-      · exact hsubV (Set.mem_sUnion.mpr ⟨e, heE, hze⟩)
-    · intro e he
-      rcases Set.mem_insert_iff.mp he with rfl | heE
-      · refine ⟨Set.toFinite ({w, w1} : Set V3), ?_⟩
-        have hto : (Set.toFinite ({w, w1} : Set V3)).toFinset = ({w, w1} : Finset V3) := by
-          ext z; simp
-        rw [hto, Finset.card_pair hw1_ne_w.symm]
-      · exact hgraph e heE
-    · intro e he
-      rcases Set.mem_insert_iff.mp he with rfl | heE
-      · exact hnc_ww1
-      · exact hfan6' e heE
-    · -- `fan7`: check intersections with `{w, w1}` using `affGt {0} {w, w1} ⊆ yfan 0 V E`!
-      have hoff : ∀ e ∈ E ∪ {s | ∃ z ∈ V, s = {z}},
-          affGe ({(0 : V3)} : Set V3) e ⊆ xfan 0 V E := by
-        rintro e (heE | ⟨z, hzV, rfl⟩)
-        · intro y hy; exact ⟨e, heE, hy⟩
-        · have hcz := hcard z hzV
-          have hne_emp : (setOfEdge z V E).Nonempty := by
-            by_contra hemp
-            rw [Set.not_nonempty_iff_eq_empty] at hemp
-            rw [hemp, Set.ncard_empty] at hcz; omega
-          obtain ⟨z', hz'⟩ := hne_emp
-          have hzz' : {z, z'} ∈ E := (properties_of_setOfEdge_fan 0 V E z z' hfan).mpr hz'
-          have hnc_zz' : ¬ Collinear3 0 z z' := fan6_edge' hfan hzz'
-          intro y hy
-          refine ⟨{z, z'}, hzz', ?_⟩
-          rw [aff_ge_eq_aff_gt_union_aff_ge hnc_zz']
-          exact Set.mem_union_left _ (Set.mem_union_right _ hy)
-      have hpair_inter : ∀ e ∈ E ∪ {s | ∃ z ∈ V, s = {z}},
-          affGe ({(0 : V3)} : Set V3) {w, w1} ∩ affGe ({(0 : V3)} : Set V3) e =
-            affGe ({(0 : V3)} : Set V3) ({w, w1} ∩ e) := by
-        intro e he
-        have hw_mem : ({w} : Set V3) ∈ E ∪ {s | ∃ z ∈ V, s = {z}} := Or.inr ⟨w, hwV, rfl⟩
-        have hw1_mem : ({w1} : Set V3) ∈ E ∪ {s | ∃ z ∈ V, s = {z}} := Or.inr ⟨w1, hw1V, rfl⟩
-        have hdis_gt : Disjoint (affGt ({(0 : V3)} : Set V3) {w, w1})
-            (affGe ({(0 : V3)} : Set V3) e) := by
-          rw [Set.disjoint_left]
-          intro y hy1 hy2
-          exact (hdiag_yfan hy1).2 (hoff e he hy2)
-        have hnot_both : ¬ (w ∈ e ∧ w1 ∈ e) := by
-          rintro ⟨hwe, hw1e⟩
-          rcases he with heE | ⟨z, _, rfl⟩
-          · obtain ⟨a, b, hab, rfl⟩ := edge_eq_pair hgraph heE
-            have heq : ({a, b} : Set V3) = {w, w1} := by
-              ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hwe hw1e ⊢
-              rcases hwe with hwe1 | hwe2 <;> rcases hw1e with hw1e1 | hw1e2
-              · exact absurd (hwe1.trans hw1e1.symm) hw1_ne_w.symm
-              · rw [← hwe1, ← hw1e2]
-              · rw [← hwe2, ← hw1e1]; tauto
-              · exact absurd (hwe2.trans hw1e2.symm) hw1_ne_w.symm
-            exact hdiag_not (heq ▸ heE)
-          · exact hw1_ne_w (hw1e.trans hwe.symm)
-        rw [aff_ge_eq_aff_gt_union_aff_ge hnc_ww1, Set.union_inter_distrib_right,
-          Set.union_inter_distrib_right, hdis_gt.inter_eq, Set.empty_union,
-          hfan7' {w} hw_mem e he, hfan7' {w1} hw1_mem e he]
-        by_cases hwe : w ∈ e
-        · have hw1e : w1 ∉ e := fun h => hnot_both ⟨hwe, h⟩
-          have h1 : ({w} : Set V3) ∩ e = {w} := Set.singleton_inter_of_mem hwe
-          have h2 : ({w1} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hw1e
-          have h3 : ({w, w1} : Set V3) ∩ e = {w} := by
-            ext z; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
-            constructor
-            · rintro ⟨rfl | rfl, hz⟩
-              · rfl
-              · exact absurd hz hw1e
-            · rintro rfl; exact ⟨Or.inl rfl, hwe⟩
-          rw [h1, h2, h3]
-          have hsub0 : affGe ({(0 : V3)} : Set V3) ∅ ⊆ affGe ({(0 : V3)} : Set V3) {w} := by
-            intro y hy
-            have hy0 : y = 0 := by
-              obtain ⟨f', hfin, hsum, -, hone⟩ := hy
-              have hto : hfin.toFinset = ({(0 : V3)} : Finset V3) := by ext z; simp
-              rw [hto, Finset.sum_singleton] at hsum hone
-              rw [hsum, hone, one_smul]
-            rw [hy0]
-            have h0w : (0 : V3) ≠ w := (fan_ne_zero' hfan hwV).symm
-            have hfin : ({(0 : V3)} ∪ ({w} : Set V3)).Finite :=
-              (Set.finite_singleton 0).union (Set.finite_singleton w)
-            have hto : hfin.toFinset = ({(0 : V3), w} : Finset V3) := by ext z; simp; tauto
-            refine ⟨fun z => if z = 0 then 1 else 0, hfin, ?_, ?_, ?_⟩
-            · rw [hto, Finset.sum_pair h0w]; simp [h0w.symm]
-            · intro z hz; rw [Set.mem_singleton_iff] at hz; subst hz; simp [h0w.symm]
-            · rw [hto, Finset.sum_pair h0w]; simp [h0w.symm]
-          exact Set.union_eq_left.mpr hsub0
-        · by_cases hw1e : w1 ∈ e
-          · have h1 : ({w} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hwe
-            have h2 : ({w1} : Set V3) ∩ e = {w1} := Set.singleton_inter_of_mem hw1e
-            have h3 : ({w, w1} : Set V3) ∩ e = {w1} := by
-              ext z; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
-              constructor
-              · rintro ⟨rfl | rfl, hz⟩
-                · exact absurd hz hwe
-                · rfl
-              · rintro rfl; exact ⟨Or.inr rfl, hw1e⟩
-            rw [h1, h2, h3]
-            have hsub0 : affGe ({(0 : V3)} : Set V3) ∅ ⊆ affGe ({(0 : V3)} : Set V3) {w1} := by
-              intro y hy
-              have hy0 : y = 0 := by
-                obtain ⟨f', hfin, hsum, -, hone⟩ := hy
-                have hto : hfin.toFinset = ({(0 : V3)} : Finset V3) := by ext z; simp
-                rw [hto, Finset.sum_singleton] at hsum hone
-                rw [hsum, hone, one_smul]
-              rw [hy0]
-              have h0w1 : (0 : V3) ≠ w1 := (fan_ne_zero' hfan hw1V).symm
-              have hfin : ({(0 : V3)} ∪ ({w1} : Set V3)).Finite :=
-                (Set.finite_singleton 0).union (Set.finite_singleton w1)
-              have hto : hfin.toFinset = ({(0 : V3), w1} : Finset V3) := by ext z; simp; tauto
-              refine ⟨fun z => if z = 0 then 1 else 0, hfin, ?_, ?_, ?_⟩
-              · rw [hto, Finset.sum_pair h0w1]; simp [h0w1.symm]
-              · intro z hz; rw [Set.mem_singleton_iff] at hz; subst hz; simp [h0w1.symm]
-              · rw [hto, Finset.sum_pair h0w1]; simp [h0w1.symm]
-            exact Set.union_eq_right.mpr hsub0
-          · have h1 : ({w} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hwe
-            have h2 : ({w1} : Set V3) ∩ e = ∅ := Set.singleton_inter_of_notMem hw1e
-            have h3 : ({w, w1} : Set V3) ∩ e = ∅ := by
-              ext z; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
-                Set.mem_empty_iff_false, iff_false, not_and]
-              rintro (rfl | rfl) <;> assumption
-            rw [h1, h2, h3, Set.union_self]
-      intro e1 he1 e2 he2
-      have hsplit_mem : ∀ e, e ∈ E1 ∪ {s | ∃ z ∈ V, s = {z}} →
-          e = {w, w1} ∨ e ∈ E ∪ {s | ∃ z ∈ V, s = {z}} := by
-        rintro e (heE1 | heV)
-        · rcases Set.mem_insert_iff.mp heE1 with rfl | heE
-          · exact Or.inl rfl
-          · exact Or.inr (Or.inl heE)
-        · exact Or.inr (Or.inr heV)
-      rcases hsplit_mem e1 he1 with rfl | he1' <;> rcases hsplit_mem e2 he2 with rfl | he2'
-      · simp
-      · exact hpair_inter e2 he2'
-      · rw [Set.inter_comm, hpair_inter e1 he1', Set.inter_comm]
-      · exact hfan7' e1 he1' e2 he2'
+  have hfan1 : FAN 0 V E1 :=
+    splitFanDiag_fan hfan hcard hwV hw1V hw1_ne_w hdiag_not hnc_ww1 hdiag_yfan
   -- Step 2: `setOfEdge` & degree `> 1` & `dartOfFan`
   have hsoe_sub : ∀ z, setOfEdge z V E ⊆ setOfEdge z V E1 := fun z y hy =>
     ⟨hsubE hy.1, hy.2⟩
   have hcard1 : ∀ z ∈ V, 1 < (setOfEdge z V E1).ncard := fun z hzV =>
     lt_of_lt_of_le (hcard z hzV)
       (Set.ncard_le_ncard (hsoe_sub z) (hfan1.2.2.1.1.subset (fun _ hy => hy.2)))
-  have hdart1_eq : dart1OfFan V E1 = dart1OfFan V E ∪ ({(w1, w), (w, w1)} : Set (V3 × V3)) := by
-    ext d
-    simp only [dart1OfFan, Set.mem_setOf_eq, Set.mem_union, Set.mem_insert_iff,
-      Set.mem_singleton_iff, E1]
-    constructor
-    · rintro (heq | hE)
-      · right
-        have h1 : d.1 ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert d.1 {d.2}
-        have h2 : d.2 ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem d.1 rfl
-        have hne : d.1 ≠ d.2 := by
-          intro h; rw [h] at heq
-          have hc : ({w, w1} : Set V3).ncard = 2 := Set.ncard_pair hw1_ne_w.symm
-          rw [← heq] at hc; simp at hc
-        rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
-        · exact absurd (h1.trans h2.symm) hne
-        · exact Or.inr (Prod.ext h1 h2)
-        · exact Or.inl (Prod.ext h1 h2)
-        · exact absurd (h1.trans h2.symm) hne
-      · exact Or.inl hE
-    · rintro (hE | rfl | rfl)
-      · exact Or.inr hE
-      · exact Or.inl (Set.pair_comm w1 w)
-      · exact Or.inl rfl
-  have hdart_eq : dartOfFan V E1 = dart1OfFan V E ∪ ({(w1, w), (w, w1)} : Set (V3 × V3)) := by
-    rw [← hdart1_eq]
-    ext d
-    simp only [dartOfFan, Set.mem_union, Set.mem_setOf_eq]
-    constructor
-    · rintro (⟨-, hdV, hemp⟩ | hd1)
-      · exfalso; have h1 := hcard1 d.1 hdV; rw [hemp, Set.ncard_empty] at h1; omega
-      · exact hd1
-    · exact Or.inr
+  have hdart_eq : dartOfFan V E1 = dart1OfFan V E ∪ ({(w1, w), (w, w1)} : Set (V3 × V3)) :=
+    splitFanDiag_darts hw1_ne_w hcard1
   -- Step 3: `setOfEdge` at `w1`, `w`, and off `{w1, w}`
-  have hsoe_w1 : setOfEdge w1 V E1 = insert w (setOfEdge w1 V E) := by
-    ext z; simp only [setOfEdge, Set.mem_setOf_eq, Set.mem_insert_iff, E1]
-    constructor
-    · rintro ⟨heq | hE, hzV⟩
-      · left
-        have hz : z ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w1 rfl
-        have hne : w1 ≠ z := by
-          intro h; rw [← h] at heq
-          have hc : ({w, w1} : Set V3).ncard = 2 := Set.ncard_pair hw1_ne_w.symm
-          rw [← heq] at hc; simp at hc
-        rcases hz with hzw | hzw1
-        · exact hzw
-        · exact absurd hzw1.symm hne
-      · exact Or.inr ⟨hE, hzV⟩
-    · rintro (hzw | ⟨hE, hzV⟩)
-      · rw [hzw]; exact ⟨Or.inl (Set.pair_comm w1 w), hwV⟩
-      · exact ⟨Or.inr hE, hzV⟩
-  have hsoe_w : setOfEdge w V E1 = insert w1 (setOfEdge w V E) := by
-    ext z; simp only [setOfEdge, Set.mem_setOf_eq, Set.mem_insert_iff, E1]
-    constructor
-    · rintro ⟨heq | hE, hzV⟩
-      · left
-        have hz : z ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w rfl
-        have hne : w ≠ z := by
-          intro h; rw [← h] at heq
-          have hc : ({w, w1} : Set V3).ncard = 2 := Set.ncard_pair hw1_ne_w.symm
-          rw [← heq] at hc; simp at hc
-        rcases hz with hzw | hzw1
-        · exact absurd hzw.symm hne
-        · exact hzw1
-      · exact Or.inr ⟨hE, hzV⟩
-    · rintro (rfl | ⟨hE, hzV⟩)
-      · exact ⟨Or.inl rfl, hw1V⟩
-      · exact ⟨Or.inr hE, hzV⟩
-  have hsoe_other : ∀ z, z ≠ w → z ≠ w1 → setOfEdge z V E1 = setOfEdge z V E := by
-    intro z hzw hzw1
-    ext y; simp only [setOfEdge, Set.mem_setOf_eq, E1, Set.mem_insert_iff]
-    constructor
-    · rintro ⟨heq | hE, hyV⟩
-      · exfalso
-        have hz : z ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert z {y}
-        rcases hz with rfl | rfl
-        · exact hzw rfl
-        · exact hzw1 rfl
-      · exact ⟨hE, hyV⟩
-    · rintro ⟨hE, hyV⟩; exact ⟨Or.inr hE, hyV⟩
+  obtain ⟨hsoe_w1, hsoe_w, hsoe_other⟩ := splitFanDiag_setOfEdge hwV hw1V hw1_ne_w
   -- Step 4: Strict wedge inclusions via `face_vertex_strict_pos` at `w1` and `w`!
-  have hw_in_wedge_w1 : 0 < azim 0 w1 v w ∧ azim 0 w1 v w < azim 0 w1 v q := by
-    have h1 : 0 < dotV (crossV w1 v) w :=
-      face_vertex_strict_pos hfan hcard h80 hf hw1v_f hwp_f hw1_ne_w.symm (edge_ne_of_fan hfan hvw).symm
-    have h2 : 0 < dotV (crossV q w1) w :=
-      face_vertex_strict_pos hfan hcard h80 hf hqw1_f hwp_f hqw_ne.symm hw1_ne_w.symm
-    have hw_eq := wedge_eq_inter_halfSpaces (fan6_edge' hfan hw1v) (fan6_edge' hfan hw1q)
-      (h80 w1 v hw1v).1 (h80 w1 v hw1v).2
-    have hmem : w ∈ wedge 0 w1 v q := by rw [hw_eq]; exact ⟨h1, h2⟩
-    exact hmem.2
-  have hw1_in_wedge_w : 0 < azim 0 w p w1 ∧ azim 0 w p w1 < azim 0 w p v := by
-    have h1 : 0 < dotV (crossV w p) w1 :=
-      face_vertex_strict_pos hfan hcard h80 hf hwp_f hw1v_f hw1_ne_w hpw1_ne.symm
-    have h2 : 0 < dotV (crossV v w) w1 :=
-      face_vertex_strict_pos hfan hcard h80 hf hvw_f hw1v_f (edge_ne_of_fan hfan hw1v) hw1_ne_w
-    have h80_wp := h80 w p hwp
-    rw [hσwp] at h80_wp
-    have hw_eq := wedge_eq_inter_halfSpaces (fan6_edge' hfan hwp) (fan6_edge' hfan hwv)
-      h80_wp.1 h80_wp.2
-    have hmem : w1 ∈ wedge 0 w p v := by rw [hw_eq]; exact ⟨h1, h2⟩
-    exact hmem.2
+  obtain ⟨hw_in_wedge_w1, hw1_in_wedge_w⟩ :=
+    splitFanDiag_wedges hfan hcard h80 hvw hw1v hw1q hwp rfl hσwp hw1_ne_w hpw1_ne hqw_ne
+      hf hqw1_f hw1v_f hvw_f hwp_f
   -- Apply `sigmaFan_insert_between` at `w1` and `w`!
   have hw_not_w1 : w ∉ setOfEdge w1 V E := fun h =>
     hdiag_not (by rw [Set.pair_comm]; exact (properties_of_setOfEdge_fan 0 V E w1 w hfan).mpr h)
@@ -522,60 +620,9 @@ theorem splitFanDiag_suite {V : Set V3} {E : Set (Set V3)}
       hw1_in_wedge_w.1 hlt_wp_w1
   rw [hσwp] at hσ_ww1 h0_ww1 hlt_ww1
   -- Step 5: `fan80 0 V E1`
-  have h80_1 : fan80 0 V E1 := by
-    intro a b hab
-    by_cases ha_w1 : a = w1
-    · rw [ha_w1] at hab ⊢
-      by_cases hb_v : b = v
-      · rw [hb_v, hσ_w1v]
-        exact ⟨hw_in_wedge_w1.1, lt_trans hw_in_wedge_w1.2 (h80 w1 v hw1v).2⟩
-      · by_cases hb_w : b = w
-        · rw [hb_w, hσ_w1w]
-          exact ⟨h0_w1w, lt_trans hlt_w1w (h80 w1 v hw1v).2⟩
-        · have habE : {w1, b} ∈ E := by
-            rcases Set.mem_insert_iff.mp hab with heq | hE
-            · exfalso
-              have hb' : b ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w1 rfl
-              rcases hb' with hbw | hbw1
-              · exact hb_w hbw
-              · exact (edge_ne_of_fan hfan1 hab) hbw1.symm
-            · exact hE
-          have hbS : b ∈ setOfEdge w1 V E := (properties_of_setOfEdge_fan 0 V E w1 b hfan).mp habE
-          rw [hσ_w1_rest b hbS hb_v]
-          exact h80 w1 b habE
-    · by_cases ha_w : a = w
-      · rw [ha_w] at hab ⊢
-        by_cases hb_p : b = p
-        · rw [hb_p, hσ_wp]
-          have h80_wp := (h80 w p hwp).2; rw [hσwp] at h80_wp
-          exact ⟨hw1_in_wedge_w.1, lt_trans hw1_in_wedge_w.2 h80_wp⟩
-        · by_cases hb_w1 : b = w1
-          · rw [hb_w1, hσ_ww1]
-            have h80_wp := (h80 w p hwp).2; rw [hσwp] at h80_wp
-            exact ⟨h0_ww1, lt_trans hlt_ww1 h80_wp⟩
-          · have habE : {w, b} ∈ E := by
-              rcases Set.mem_insert_iff.mp hab with heq | hE
-              · exfalso
-                have hb' : b ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert_of_mem w rfl
-                rcases hb' with hbw | hbw1
-                · exact (edge_ne_of_fan hfan1 hab) hbw.symm
-                · exact hb_w1 hbw1
-              · exact hE
-            have hbS : b ∈ setOfEdge w V E := (properties_of_setOfEdge_fan 0 V E w b hfan).mp habE
-            rw [hσ_w_rest b hbS hb_p]
-            exact h80 w b habE
-      · have habE : {a, b} ∈ E := by
-          rcases Set.mem_insert_iff.mp hab with heq | hE
-          · exfalso
-            have ha' : a ∈ ({w, w1} : Set V3) := heq ▸ Set.mem_insert a {b}
-            rcases ha' with haw | haw1
-            · exact ha_w haw
-            · exact ha_w1 haw1
-          · exact hE
-        have hσ_eq : sigmaFan 0 V E1 a b = sigmaFan 0 V E a b := by
-          unfold sigmaFan; rw [hsoe_other a ha_w ha_w1]
-        rw [hσ_eq]
-        exact h80 a b habE
+  have h80_1 : fan80 0 V E1 :=
+    splitFanDiag_fan80 hfan hfan1 h80 hw1v hwp rfl hσwp hσ_w1v hσ_w1w hσ_wp hσ_ww1
+      hw_in_wedge_w1 hw1_in_wedge_w h0_w1w hlt_w1w h0_ww1 hlt_ww1 hσ_w1_rest hσ_w_rest hsoe_other
   refine ⟨hfan1, hcard1, hdart_eq, h80_1, hσ_w1w, hσ_w1v, hσ_ww1, hσ_wp, ?_, ?_⟩
   · intro y hyE hyv
     exact hσ_w1_rest y ((properties_of_setOfEdge_fan 0 V E w1 y hfan).mp hyE) hyv

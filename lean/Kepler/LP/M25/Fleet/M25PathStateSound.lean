@@ -15,8 +15,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanAzim
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 1000000
 
 namespace Kepler.Text.LP.M25.Fleet.Sound
 
@@ -100,10 +98,10 @@ private theorem idxOfDartAux_eq (d : Nat × Nat) (s : List (Nat × Nat)) :
     simp only [nat_add_eq]
     by_cases h : x = d
     · subst h
-      rw [if_pos (by simp [pairEq_iff])]
+      rw [ite_eq_left (by simp [pairEq_iff])]
       have : (x :: xs).idxOf x = 0 := by simp [List.idxOf, List.findIdx, List.findIdx.go]
       omega
-    · rw [if_neg (by simpa [pairEq_iff] using h)]
+    · rw [ite_eq_right (by simpa [pairEq_iff] using h)]
       rw [ih (k + 1)]
       have hidx : (x :: xs).idxOf d = xs.idxOf d + 1 :=
         List.idxOf_cons_ne xs (by simpa [beq_iff_eq] using h)
@@ -124,32 +122,32 @@ theorem prevElCore_eq (s : List (Nat × Nat)) (x : Nat × Nat) :
   dsimp only
   by_cases h : x ∈ s
   · have hin : inDarts s x = true := (inDarts_iff s x).mpr h
-    rw [hin, if_neg (by simp), if_neg (not_not.mpr h)]
+    rw [hin, ite_eq_right (by simp), ite_eq_right (not_not.mpr h)]
     simp only [idxOfDartAux_zero, nat_sub_eq]
     have hidx : @List.idxOf (Nat × Nat) instBEqProd x s =
         @List.idxOf (Nat × Nat) instBEqOfDecidableEq x s :=
       congrFun (congrFun (congrArg (@List.idxOf (Nat × Nat)) instBEqProd_eq_dec) x) s
     rw [hidx]
     by_cases h0 : @List.idxOf (Nat × Nat) instBEqOfDecidableEq x s = 0
-    · rw [Nat.beq_eq.mpr h0, if_pos rfl, if_pos h0]
+    · rw [Nat.beq_eq.mpr h0, ite_eq_left rfl, ite_eq_left h0]
     · have h0b : Nat.beq (@List.idxOf (Nat × Nat) instBEqOfDecidableEq x s) 0 = false := by
         cases hb : Nat.beq (@List.idxOf (Nat × Nat) instBEqOfDecidableEq x s) 0 with
         | false => rfl
         | true => exact absurd (Nat.beq_eq.mp hb) h0
-      rw [h0b, if_neg (by simp), if_neg h0]
+      rw [h0b, ite_eq_right (by simp), ite_eq_right h0]
   · have hin : inDarts s x = false := by
       cases hb : inDarts s x with
       | false => rfl
       | true => exact absurd ((inDarts_iff s x).mp hb) h
-    rw [hin]; simp only [Bool.not_false, ↓reduceIte, if_pos h]
+    rw [hin]; simp only [Bool.not_false, ↓reduceIte, ite_eq_left h]
 
 theorem nextElCore_eq (s : List (Nat × Nat)) (x : Nat × Nat) :
     nextElCore s x = nextEl s x := by
   unfold nextElCore nextEl
   simp only [idxOfDartAux_zero, nat_sub_eq, nat_add_eq]
   by_cases h : s.idxOf x = s.length - 1
-  · rw [if_pos (Nat.beq_eq.mpr h), if_pos h]
-  · rw [if_neg (by simp [Nat.beq_eq, h]), if_neg h]
+  · rw [ite_eq_left (Nat.beq_eq.mpr h), ite_eq_left h]
+  · rw [ite_eq_right (by simp [Nat.beq_eq, h]), ite_eq_right h]
 
 theorem fListCore_eq (L : List (List Nat)) (d : Nat × Nat) :
     fListCore L d = fList L d := by
@@ -173,7 +171,7 @@ theorem u2splitFacesAtCore_eq (L : List (List Nat)) (d : Nat × Nat) :
     have hprs : M3.Core.listPairs f = f.zip (GraphData.rot1 f) := listPairs_eq f
     rw [hprs]
     by_cases h : d ∈ f.zip (GraphData.rot1 f)
-    · rw [if_pos ((inDarts_iff _ _).mpr h), if_pos h]
+    · rw [ite_eq_left ((inDarts_iff _ _).mpr h), ite_eq_left h]
       simp only [idxOfDartAux_zero]
       have hk_lt : (f.zip (GraphData.rot1 f)).idxOf d < f.length := by
         have hlt := List.idxOf_lt_length_iff.mpr h
@@ -183,7 +181,7 @@ theorem u2splitFacesAtCore_eq (L : List (List Nat)) (d : Nat × Nat) :
         omega
       rw [u2rotLCore_eq_of_lt hk_lt]
       simp only [Nat.ble_eq]
-    · rw [if_neg (by simp [inDarts_iff, h]), if_neg h, ih]
+    · rw [ite_eq_right (by simp [inDarts_iff, h]), ite_eq_right h, ih]
 
 /-! ## §3 `PathStateValid`: Geometric Invariant Along Any Face-Only Split Path -/
 
@@ -334,11 +332,11 @@ theorem PathStateValid.oldFace_at_dart {st0 : LpGeoState} {ps : PathState} {st :
         intro hlen hold hgo
         unfold isOldFaceAtDart.go at hgo
         by_cases hm : inDarts (M3.Core.listPairs f) d = true
-        · rw [if_pos hm] at hgo
+        · rw [ite_eq_left hm] at hgo
           have hu := hold 0 (by simp) (by simpa using hgo)
           rw [inDarts_iff, listPairsCore_eq_asm] at hm
           exact (hu.2 d hm).1
-        · rw [if_neg hm] at hgo
+        · rw [ite_eq_right hm] at hgo
           refine ih bs (by simpa using hlen) (fun fi hfi hb => ?_) hgo
           exact hold (fi + 1) (by simp; omega) (by simpa using hb)
   exact hgen ps.faces ps.oldFlags hpv.oldFlags_len hpv.old_spec h
@@ -422,7 +420,7 @@ private theorem splitOldFlags_spec (fs : List (List Nat)) (bs : List Bool) (ds :
         rw [List.map_cons, List.flatten_cons, List.nodup_append] at hnd
         exact ⟨hnd.1, hnd.2.1, fun x hx hy => hnd.2.2 x hx x hy rfl⟩
       by_cases hm : inDarts (M3.Core.listPairs f) ds = true
-      · simp only [splitOldFlagsCore, u2splitFacesAtCore, if_pos hm]
+      · simp only [splitOldFlagsCore, u2splitFacesAtCore, ite_eq_left hm]
         have hds_f : ds ∈ Kepler.Assembly.listPairs f := by
           rwa [inDarts_iff, listPairsCore_eq_asm] at hm
         have hrf_len : ((u2rotLCore f (idxOfDartAux ds 0 (M3.Core.listPairs f))).getLastD 0 ::
@@ -437,7 +435,7 @@ private theorem splitOldFlags_spec (fs : List (List Nat)) (bs : List Bool) (ds :
         · have hle_rf : Nat.ble ((u2rotLCore f (idxOfDartAux ds 0 (M3.Core.listPairs f))).getLastD 0 ::
             (u2rotLCore f (idxOfDartAux ds 0 (M3.Core.listPairs f))).dropLast).length 3 = true := by
             rw [hrf_len]; exact hle
-          simp only [if_pos hle, if_pos hle_rf]
+          simp only [ite_eq_left hle, ite_eq_left hle_rf]
           refine ⟨by simp [hlen'], fun fi hfi htrue => ?_⟩
           cases fi with
           | zero => simp at htrue
@@ -452,7 +450,7 @@ private theorem splitOldFlags_spec (fs : List (List Nat)) (bs : List Bool) (ds :
         · have hle_rf : ¬Nat.ble ((u2rotLCore f (idxOfDartAux ds 0 (M3.Core.listPairs f))).getLastD 0 ::
             (u2rotLCore f (idxOfDartAux ds 0 (M3.Core.listPairs f))).dropLast).length 3 = true := by
             rw [hrf_len]; exact hle
-          simp only [if_neg hle, if_neg hle_rf]
+          simp only [ite_eq_right hle, ite_eq_right hle_rf]
           refine ⟨by simp [hlen'], fun fi hfi htrue => ?_⟩
           cases fi with
           | zero => simp at htrue
@@ -467,7 +465,7 @@ private theorem splitOldFlags_spec (fs : List (List Nat)) (bs : List Bool) (ds :
                 unfold listOfDarts; rw [List.mem_flatten]
                 exact ⟨Kepler.Assembly.listPairs rest[j], List.mem_map_of_mem (List.getElem_mem hj), hmem⟩
               exact hnd_all.2.2 ds hds_f this
-      · simp only [splitOldFlagsCore, u2splitFacesAtCore, if_neg hm]
+      · simp only [splitOldFlagsCore, u2splitFacesAtCore, ite_eq_right hm]
         have hds_nf : ds ∉ Kepler.Assembly.listPairs f := by
           intro hc; exact hm ((inDarts_iff _ _).mpr (listPairsCore_eq_asm f ▸ hc))
         obtain ⟨ih_len, ih_spec⟩ := ih bs hnd_all.2.1 hlen'
@@ -559,11 +557,11 @@ theorem step1_untouched_and_quad23
             unfold u2splitFacesAt
             rcases List.mem_cons.mp hmem with rfl | hrest
             · have hnot : ds ∉ fL.zip (GraphData.rot1 fL) := by rwa [zip_rot1_eq_asm]
-              rw [if_neg hnot]; exact List.mem_cons_self ..
+              rw [ite_eq_right hnot]; exact List.mem_cons_self ..
             · by_cases hg : ds ∈ g.zip (GraphData.rot1 g)
-              · rw [if_pos hg]; dsimp only
+              · rw [ite_eq_left hg]; dsimp only
                 split <;> [exact List.mem_cons_of_mem _ hrest; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hrest)]
-              · rw [if_neg hg]; exact List.mem_cons_of_mem _ (ih hrest)
+              · rw [ite_eq_right hg]; exact List.mem_cons_of_mem _ (ih hrest)
         exact hpres st.ctx.L hfL hnds
       have hdL' : d ∈ listOfDarts st'.ctx.L := by
         unfold listOfDarts; rw [List.mem_flatten]
@@ -607,11 +605,11 @@ theorem step1_untouched_and_quad23
             unfold u2splitFacesAt
             rcases List.mem_cons.mp hmem with rfl | hrest
             · have hnot : ds ∉ fT.zip (GraphData.rot1 fT) := by rwa [zip_rot1_eq_asm]
-              rw [if_neg hnot]; exact List.mem_cons_self ..
+              rw [ite_eq_right hnot]; exact List.mem_cons_self ..
             · by_cases hg : ds ∈ g.zip (GraphData.rot1 g)
-              · rw [if_pos hg]; dsimp only
+              · rw [ite_eq_left hg]; dsimp only
                 split <;> [exact List.mem_cons_of_mem _ hrest; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hrest)]
-              · rw [if_neg hg]; exact List.mem_cons_of_mem _ (ih hrest)
+              · rw [ite_eq_right hg]; exact List.mem_cons_of_mem _ (ih hrest)
         exact hpres st.ctx.L hfT hnds_fT
       have hab' : (a, b) ∈ listOfDarts st'.ctx.L := by
         unfold listOfDarts; rw [List.mem_flatten]
@@ -672,13 +670,13 @@ private theorem prevEl_list3 {α : Type} [DecidableEq α] {a b c : α} (hnd : [a
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
   rcases hnd with ⟨⟨hab, hac⟩, hbc, _⟩
   refine ⟨?_, ?_, ?_⟩
-  · unfold prevEl; rw [if_neg (by simp), if_pos (List.idxOf_cons_self)]; rfl
-  · unfold prevEl; rw [if_neg (by simp)]
+  · unfold prevEl; rw [ite_eq_right (by simp), ite_eq_left (List.idxOf_cons_self)]; rfl
+  · unfold prevEl; rw [ite_eq_right (by simp)]
     have hi : [a, b, c].idxOf b = 1 := by rw [List.idxOf_cons_ne _ hab, List.idxOf_cons_self]
-    rw [if_neg (by omega), hi]; rfl
-  · unfold prevEl; rw [if_neg (by simp)]
+    rw [ite_eq_right (by omega), hi]; rfl
+  · unfold prevEl; rw [ite_eq_right (by simp)]
     have hi : [a, b, c].idxOf c = 2 := by rw [List.idxOf_cons_ne _ hac, List.idxOf_cons_ne _ hbc, List.idxOf_cons_self]
-    rw [if_neg (by omega), hi]; rfl
+    rw [ite_eq_right (by omega), hi]; rfl
 
 private theorem prevEl_list4 {α : Type} [DecidableEq α] {a b c e : α} (hnd : [a, b, c, e].Nodup) :
     prevEl [a, b, c, e] a = e ∧ prevEl [a, b, c, e] b = a ∧
@@ -686,17 +684,17 @@ private theorem prevEl_list4 {α : Type} [DecidableEq α] {a b c e : α} (hnd : 
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
   rcases hnd with ⟨⟨hab, hac, hae⟩, ⟨hbc, hbe⟩, hce, _⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · unfold prevEl; rw [if_neg (by simp), if_pos (List.idxOf_cons_self)]; rfl
-  · unfold prevEl; rw [if_neg (by simp)]
+  · unfold prevEl; rw [ite_eq_right (by simp), ite_eq_left (List.idxOf_cons_self)]; rfl
+  · unfold prevEl; rw [ite_eq_right (by simp)]
     have hi : [a, b, c, e].idxOf b = 1 := by rw [List.idxOf_cons_ne _ hab, List.idxOf_cons_self]
-    rw [if_neg (by omega), hi]; rfl
-  · unfold prevEl; rw [if_neg (by simp)]
+    rw [ite_eq_right (by omega), hi]; rfl
+  · unfold prevEl; rw [ite_eq_right (by simp)]
     have hi : [a, b, c, e].idxOf c = 2 := by rw [List.idxOf_cons_ne _ hac, List.idxOf_cons_ne _ hbc, List.idxOf_cons_self]
-    rw [if_neg (by omega), hi]; rfl
-  · unfold prevEl; rw [if_neg (by simp)]
+    rw [ite_eq_right (by omega), hi]; rfl
+  · unfold prevEl; rw [ite_eq_right (by simp)]
     have hi : [a, b, c, e].idxOf e = 3 := by
       rw [List.idxOf_cons_ne _ hae, List.idxOf_cons_ne _ hbe, List.idxOf_cons_ne _ hce, List.idxOf_cons_self]
-    rw [if_neg (by omega), hi]; rfl
+    rw [ite_eq_right (by omega), hi]; rfl
 
 private theorem idxOf_getElem_nodup {α : Type} [DecidableEq α] :
     ∀ (s : List α), s.Nodup → ∀ (i : Nat) (hi : i < s.length), s.idxOf s[i] = i
@@ -721,22 +719,22 @@ private theorem prevEl_nextEl_of_nodup {α : Type} [DecidableEq α] {s : List α
   have hpos : 0 < s.length := by omega
   unfold nextEl
   by_cases hlast : s.idxOf x = s.length - 1
-  · rw [if_pos hlast]
+  · rw [ite_eq_left hlast]
     have hhd : s.headD x = s[0] := by cases s with | nil => simp at hpos | cons _ _ => rfl
     rw [hhd]
     have hmem0 : s[0] ∈ s := List.getElem_mem hpos
     have hi0 : s.idxOf s[0] = 0 := idxOf_getElem_nodup s hnd 0 hpos
-    unfold prevEl; rw [if_neg (not_not.mpr hmem0), if_pos hi0, getLastD_eq_getElem s hpos s[0]]
+    unfold prevEl; rw [ite_eq_right (not_not.mpr hmem0), ite_eq_left hi0, getLastD_eq_getElem s hpos s[0]]
     have heq : s[s.length - 1] = s[s.idxOf x] := by congr 1; omega
     rw [heq]; exact List.getElem_idxOf hlt
-  · rw [if_neg hlast]
+  · rw [ite_eq_right hlast]
     have hlt1 : s.idxOf x + 1 < s.length := by omega
     have hg : s.getD (s.idxOf x + 1) x = s[s.idxOf x + 1] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt1]; rfl
     rw [hg]
     have hmem1 : s[s.idxOf x + 1] ∈ s := List.getElem_mem hlt1
     have hi1 : s.idxOf s[s.idxOf x + 1] = s.idxOf x + 1 := idxOf_getElem_nodup s hnd (s.idxOf x + 1) hlt1
-    unfold prevEl; rw [if_neg (not_not.mpr hmem1), if_neg (by omega), hi1]
+    unfold prevEl; rw [ite_eq_right (not_not.mpr hmem1), ite_eq_right (by omega), hi1]
     simp only [Nat.add_sub_cancel]
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact List.getElem_idxOf hlt
@@ -839,7 +837,7 @@ private theorem quad_split_tri_facts {L : fgraph ℕ} (hL : GoodList L) {v0 v1 v
       unfold u2splitFacesAt
       rcases List.mem_cons.mp hf_fs with rfl | hrest
       · have h12z : (v1, v2) ∈ f.zip (GraphData.rot1 f) := by rwa [zip_rot1_eq_asm]
-        rw [if_pos h12z]
+        rw [ite_eq_left h12z]
         dsimp only at hrf4 ⊢
         rw [hrf4]; simp
       · have hnot : (v1, v2) ∉ g.zip (GraphData.rot1 g) := by
@@ -848,7 +846,7 @@ private theorem quad_split_tri_facts {L : fgraph ℕ} (hL : GoodList L) {v0 v1 v
           have hc2 : (v1, v2) ∈ listOfDarts rest :=
             List.mem_flatten.mpr ⟨_, List.mem_map_of_mem hrest, h12_f⟩
           exact hnd_fs.2.2 (v1, v2) hc1 (v1, v2) hc2 rfl
-        rw [if_neg hnot]
+        rw [ite_eq_right hnot]
         obtain ⟨ha, hb⟩ := ih hnd_fs.2.1 hrest
         exact ⟨List.mem_cons_of_mem _ ha, List.mem_cons_of_mem _ hb⟩
   obtain ⟨ht1, ht2⟩ := hrf_eq L hL.1 hf
@@ -1302,10 +1300,10 @@ theorem pathStateValid_stepPent {st0 : LpGeoState} {ps : PathState} {st st' : Lp
           | cons g rest ih =>
             unfold u2splitFacesAt
             rcases List.mem_cons.mp hm with rfl | hr
-            · rw [if_neg (by rwa [zip_rot1_eq_asm])]; exact List.mem_cons_self ..
+            · rw [ite_eq_right (by rwa [zip_rot1_eq_asm])]; exact List.mem_cons_self ..
             · by_cases hg : ds ∈ g.zip (GraphData.rot1 g)
-              · rw [if_pos hg]; dsimp only; split <;> [exact List.mem_cons_of_mem _ hr; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)]
-              · rw [if_neg hg]; exact List.mem_cons_of_mem _ (ih hr)
+              · rw [ite_eq_left hg]; dsimp only; split <;> [exact List.mem_cons_of_mem _ hr; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)]
+              · rw [ite_eq_right hg]; exact List.mem_cons_of_mem _ (ih hr)
         exact hpres cA.L hfL hnds
       refine ⟨hfL', fun d hd => ?_⟩
       have hdL : d ∈ listOfDarts cA.L := List.mem_flatten.mpr ⟨_, List.mem_map_of_mem hfL, hd⟩

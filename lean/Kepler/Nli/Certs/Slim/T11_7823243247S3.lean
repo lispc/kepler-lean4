@@ -38,7 +38,6 @@ public import Kepler.Text.Local.Scs.AppendixConcl
 
 set_option autoImplicit false
 set_option maxRecDepth 20000
-set_option maxHeartbeats 8000000
 
 namespace Kepler.Nli.Slim.T11_7823243247S3
 
@@ -72,8 +71,8 @@ theorem disj_of_comboF_pos {c y1 y2 y3 x4 x5 x6 : ℝ}
     have hge' : 0 ≤ eulerAX_t11 (y1 * y1) (y2 * y2) (y3 * y3) x4 x5 x6 := le_of_not_gt hge
     rw [hea] at hge'
     have hneg2 : y1 * (x4 - y2 * y2 - y3 * y3) + y2 * (x5 - y1 * y1 - y3 * y3) +
-        y3 * (x6 - y1 * y1 - y2 * y2) - 2 * y1 * y2 * y3 ≤ 0 := by linarith
-    nlinarith
+        y3 * (x6 - y1 * y1 - y2 * y2) - 2 * y1 * y2 * y3 ≤ 0 := by linarith only [hge']
+    nlinarith only [hpos, hneg2, hc, hd', hy1, hy2, hy3]
 
 /-! ## 2. Coordinate-wise concavity of `comboF` in `(x4, x5, x6)` -/
 
@@ -120,12 +119,12 @@ private theorem seg_pos_of_conc {f : ℝ → ℝ} {a u v t : ℝ}
     have hrem : 0 ≤ a * m * (1 - m) * (u - v) * (u - v) := by
       have hsq : 0 ≤ (u - v) * (u - v) := mul_self_nonneg (u - v)
       have h1 : 0 ≤ a * m * (1 - m) := mul_nonneg (mul_nonneg ha hm0) hm1
-      nlinarith
+      nlinarith only [hsq, h1]
     have hlin : 0 < m * f u + (1 - m) * f v := by
       by_cases hm : m = 0
-      · rw [hm]; linarith
+      · rw [hm]; linarith only [hfv]
       · have hmpos : 0 < m := lt_of_le_of_ne hm0 (Ne.symm hm)
-        nlinarith
+        nlinarith only [hmpos, hm1, hfu, hfv]
     linarith
 
 private theorem comboF_pos_of_corners3 {c y1 y2 y3 l4 h4 l5 h5 l6 h6 x4 x5 x6 : ℝ}
@@ -301,39 +300,39 @@ theorem comboBox_pos {a1 w1 a2 w2 a3 w3 Dy n4l n4h n5l n5h n6l n6h Dx c : ℤ}
 /-! ## 4. The 7 certified leaves covering `x4 ≤ x5 ≤ x6` -/
 
 theorem cert_LLL : checkBox782 50 13 50 13 50 13 25 45 59 45 59 45 59 5 0 = true := by
-  decide
+  decide +kernel
 
 theorem cert_LLH_a : checkBox782 50 13 50 13 50 8 25 1125 1475 1125 1475 1475 1916 125 14 = true := by
-  decide
+  decide +kernel
 
 theorem cert_LLH_b : checkBox782 50 13 50 13 58 5 25 1125 1475 1125 1475 1475 1916 125 5 = true := by
-  decide
+  decide +kernel
 
 theorem cert_LHH_a : checkBox782 50 13 50 13 50 13 25 1125 1300 1475 1916 1475 1916 125 18 = true := by
-  decide
+  decide +kernel
 
 theorem cert_LHH_b : checkBox782 50 13 50 13 50 13 25 1300 1475 1475 1916 1475 1916 125 21 = true := by
-  decide
+  decide +kernel
 
 theorem cert_HHH_a : checkBox782 50 13 50 13 50 13 25 1475 1625 1475 1916 1475 1916 125 24 = true := by
-  decide
+  decide +kernel
 
 theorem cert_HHH_b : checkBox782 50 13 50 13 50 13 25 1625 1916 1475 1916 1475 1916 125 28 = true := by
-  decide
+  decide +kernel
 
 /-! ## 5. Negative controls (kernel rejects unsplit/corrupted boxes) -/
 
 /-- NC1: Full unsplit root box `[2, 2.52]^3 × [9, 15.328]^3` with `c = 0` is rejected. -/
 theorem nc_root_c0 : checkBox782 50 13 50 13 50 13 25 1125 1916 1125 1916 1125 1916 125 0 = false := by
-  decide
+  decide +kernel
 
 /-- NC2: Full unsplit root box `[2, 2.52]^3 × [9, 15.328]^3` with `c = 15` is rejected. -/
 theorem nc_root_c15 : checkBox782 50 13 50 13 50 13 25 1125 1916 1125 1916 1125 1916 125 15 = false := by
-  decide
+  decide +kernel
 
 /-- NC3: Corrupted leaf (`HHH_b` with wrong weight `c = 0`) is rejected. -/
 theorem nc_corrupted_leaf : checkBox782 50 13 50 13 50 13 25 1625 1916 1475 1916 1475 1916 125 0 = false := by
-  decide
+  decide +kernel
 
 /-! ## 6. Canonical wedge theorem (`x4 ≤ x5 ≤ x6`) and S3 lift -/
 

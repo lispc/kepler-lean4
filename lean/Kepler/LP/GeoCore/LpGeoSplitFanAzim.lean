@@ -29,8 +29,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanExplicit
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -42,18 +40,18 @@ theorem setSum_congr {α : Type*} {s : Set α} {f g : α → ℝ}
     (h : ∀ x ∈ s, f x = g x) : setSum s f = setSum s g := by
   by_cases hs : s.Finite
   · unfold setSum
-    rw [dif_pos hs, dif_pos hs]
+    rw [dite_eq_left hs, dite_eq_left hs]
     exact Finset.sum_congr rfl (fun x hx =>
       h x ((Set.Finite.mem_toFinset hs).mp hx))
   · unfold setSum
-    rw [dif_neg hs, dif_neg hs]
+    rw [dite_eq_right hs, dite_eq_right hs]
 
 /-- Singleton `setSum`. -/
 theorem setSum_singleton {α : Type*} (f : α → ℝ) (a : α) :
     setSum ({a} : Set α) f = f a := by
   have h0 : setSum (∅ : Set α) f = 0 := by
     unfold setSum
-    rw [dif_pos Set.finite_empty]
+    rw [dite_eq_left Set.finite_empty]
     simp
   have h := setSum_insert (s := (∅ : Set α)) (a := a) (by simp) Set.finite_empty f
   simpa [h0] using h
@@ -144,14 +142,14 @@ theorem azim_split_fan_face_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E
         have hh := hdE1
         rw [h] at hh
         have hh' : ({sigmaFan 0 V E v w, w} : Set V3) ∈ E := by
-          simpa only [dart1OfFan, Set.mem_setOf_eq] using hh
+          simpa only [dart1OfFan, Set.mem_ofPred_eq] using hh
         exact hwv_notin (by rwa [Set.pair_comm (sigmaFan 0 V E v w) w] at hh')
       have hneq_d : d ≠ (w, sigmaFan 0 V E v w) := by
         intro h
         apply hwv_notin
         have hh := hdE1
         rw [h] at hh
-        simpa only [dart1OfFan, Set.mem_setOf_eq] using hh
+        simpa only [dart1OfFan, Set.mem_ofPred_eq] using hh
       exact congrArg Prod.snd (hn.2.2.2.2 d hdE1' hneq_a hne1 hne2 hneq_d)
     have hne : d.1 ≠ d.2 := edge_ne_of_fan hfan hdE1
     have hposE : 1 < (setOfEdge d.1 V E).ncard :=
@@ -170,8 +168,8 @@ theorem azim_split_fan_face_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E
       show (if (setOfEdge d.1 V E').ncard > 1 then
           azim 0 d.1 d.2 (sigmaFan 0 V E' d.1 d.2) else 2 * Real.pi) =
         azim 0 d.1 d.2 (sigmaFan 0 V E' d.1 d.2)
-      rw [if_pos h]
-    simp only [azimDart, if_neg hne]
+      rw [ite_eq_left h]
+    simp only [azimDart, ite_eq_right hne]
     rw [hfanEq (splitFanEdge V E v w) hposE1, hfanEq E hposE, hσ]
   · have h3eq : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 3 := by
       rcases fs_face_card_alt hfan hfs hd with h | h
@@ -265,7 +263,7 @@ theorem azim_split_fan_face_add {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V 
       have h := Kepler.Text.Hypermap.node_subset_darts (hypermapOfFanTl V E hfan)
         (mem_dartsTl hd2E) hmem
       rwa [dartsTl_coe] at h
-    exact hwv_notin (by simpa only [dart1OfFan, Set.mem_setOf_eq] using hdart)
+    exact hwv_notin (by simpa only [dart1OfFan, Set.mem_ofPred_eq] using hdart)
   have hfinN : ((hypermapOfFanTl V E hfan).node d2).Finite :=
     Kepler.Text.Hypermap.node_finite (hypermapOfFanTl V E hfan) d2
   have hsumE : setSum ((hypermapOfFanTl V E hfan).node d2)
@@ -343,7 +341,7 @@ theorem azim_split_fan_face_add {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V 
         (mem_dartsTl hw1vE) hmem
       rwa [dartsTl_coe] at h
     have hh' : ({w1, w} : Set V3) ∈ E := by
-      simpa only [dart1OfFan, Set.mem_setOf_eq] using hdart
+      simpa only [dart1OfFan, Set.mem_ofPred_eq] using hdart
     exact hwv_notin (by rwa [Set.pair_comm w1 w] at hh')
   have hfinNv : ((hypermapOfFanTl V E hfan).node (w1, v)).Finite :=
     Kepler.Text.Hypermap.node_finite (hypermapOfFanTl V E hfan) (w1, v)

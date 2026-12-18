@@ -36,7 +36,7 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrVal_le qrVal_lt FoldI fold
   oxDerivTarget checkPlainTree checkPlainTree_sound_gen DerivRootCond DerivD2Cond
   derivRootCond_of_checkDerivRootB mkOxDerivNodes_eval mks)
 open Kepler.Nli.Engines.LpCompact
-open Kepler.Nli.Engines.RestCompact (pEvalOxRootFlat56 pEvalOxRootFlat56_sound)
+open Kepler.Nli.Engines.RestCompact (oxEvalLit7V2)
 open Kepler.Nli.OxCompact.Masters (LeafD2 mkOxD2WingNodes oxD2WingTarget mkOxD2WingNodes_eval
   checkDerivRootCoreB checkDerivRootCoreB_eq)
 open Kepler.Nli.Tier1Diet.LpDisjExtCore
@@ -53,22 +53,56 @@ private theorem evalOxFun6I_eq_evalOxFunI :
     OxCompact.evalOxFun6I = OxCompact.evalOxFunI :=
   OxCompact.evalOxFunI_eq_evalOxFun6I.symm
 
+private theorem fj_foldI_evalOxFunI_eq_foldV2 :
+    ∀ (nodes : List (NNode 6)) (acc : List ((Fin 6 → ℝ) → ℝ)),
+      FoldI OxCompact.evalOxFunI nodes acc = V2Sound.foldV2 oxEvalLit7V2 nodes acc
+  | [], _ => rfl
+  | nd :: rest, acc => by
+      have hstep : OxCompact.evalOxFunI acc nd = V2Sound.evalV2Fun oxEvalLit7V2 acc nd := by
+        rcases nd with ⟨op, a, nb, p0, p1, p2, p3⟩
+        match op with
+        | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 11 | 8 | 9 | 10 | _ + 12 => rfl
+      simp only [FoldI, V2Sound.foldV2, hstep]
+      cases V2Sound.evalV2Fun oxEvalLit7V2 acc nd with
+      | none => rfl
+      | some f => exact fj_foldI_evalOxFunI_eq_foldV2 rest (f :: acc)
+
+private theorem fj_siMem_pos_of_fqiMem {lo hi : Nat} {v : ℝ} (h : fqiMem ⟨lo, hi⟩ v) :
+    V2Sound.siMem (.pos lo hi) v := by
+  have hpS : (pS56 : ℝ) = (pSNat56 : ℝ) := by norm_num [pS56, pSNat56]
+  unfold fqiMem at h; rw [hpS] at h; simpa [V2Sound.siMem] using h
+
+private theorem fj_oxLit7S56_sound {box : SBox56} {b : CBox6}
+    (nd : NNode 6) (R : SJet56) (fr : (Fin 6 → ℝ) → ℝ)
+    (hR : oxLit7S56 nd = some R) (hF : oxEvalLit7V2 nd = some fr) :
+    V2Sound.SActiveEncl box b fr R := by
+  rcases nd with ⟨op, a, nb, p0, p1, p2, p3⟩
+  unfold oxLit7S56 at hR; unfold oxEvalLit7V2 at hF; dsimp only at hR hF
+  match a with
+  | 0 => injection hR with hR; subst hR; injection hF with hF; subst hF; exact V2Sound.sActiveEncl_const _ (fj_siMem_pos_of_fqiMem Kepler.Nli.Engines.RestCompact.Flat56SoundAux.fPi2_mem)
+  | 1 => injection hR with hR; subst hR; injection hF with hF; subst hF; exact V2Sound.sActiveEncl_const _ (fj_siMem_pos_of_fqiMem Kepler.Nli.Engines.RestCompact.Flat56SoundAux.fPi4_mem)
+  | 2 => injection hR with hR; subst hR; injection hF with hF; subst hF; exact V2Sound.sActiveEncl_const _ (fj_siMem_pos_of_fqiMem Kepler.Nli.Engines.RestCompact.Flat56SoundAux.f8Mm1_mem)
+  | 3 => injection hR with hR; subst hR; injection hF with hF; subst hF; exact V2Sound.sActiveEncl_const _ (fj_siMem_pos_of_fqiMem Kepler.Nli.Engines.RestCompact.Flat56SoundAux.f4Mm1Pi_mem)
+  | 4 => injection hR with hR; subst hR; injection hF with hF; subst hF; exact V2Sound.sActiveEncl_const _ (fj_siMem_pos_of_fqiMem Kepler.Nli.Engines.RestCompact.Flat56SoundAux.fGchi0_mem)
+  | 5 => injection hR with hR; subst hR; injection hF with hF; subst hF; exact V2Sound.sActiveEncl_const _ (fj_siMem_pos_of_fqiMem Kepler.Nli.Engines.RestCompact.Flat56SoundAux.fGchi1_mem)
+  | _ + 6 => cases hR
+
 theorem checkD2WingLeafFlat56_sound {cfg : OxDebtCfg} {root : CBox6} {lf : LeafD2}
     (hchk : checkD2WingLeafFlat56 cfg root lf = true) :
     ∀ x, (tBox (CBox6.mk lf.lo lf.hi)).mem x → 0 < oxD2WingTarget cfg x := by
   unfold checkD2WingLeafFlat56 at hchk
   simp only [Bool.and_eq_true] at hchk
   obtain ⟨⟨_, hval⟩, hok⟩ := hchk
-  cases hr : pEvalOxRootFlat56 (mkFlatBox56 ⟨lf.lo, lf.hi⟩) (mkOxD2WingNodes cfg) with
+  cases hr : sEvalRoot56 true oxLit7S56 (mkSBox56 ⟨lf.lo, lf.hi⟩) (mkOxD2WingNodes cfg) with
   | none => simp [hr] at hok
   | some r =>
     simp only [hr] at hok
     obtain ⟨ff, fs, hfoldF, heqF⟩ := mkOxD2WingNodes_eval cfg
-    rw [evalOxFun6I_eq_evalOxFunI] at hfoldF
-    have hAE := (pEvalOxRootFlat56_sound hval hfoldF hr).1
+    rw [evalOxFun6I_eq_evalOxFunI, fj_foldI_evalOxFunI_eq_foldV2] at hfoldF
+    have hAE := (V2Sound.sEvalRoot56_invPos_sound (V2Sound.mkSBox56_ok hval) fj_oxLit7S56_sound hfoldF hr).1
     intro x hx
     rw [← heqF x]
-    exact pSlackOk56_pos hval hAE hok x hx
+    exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok hval) hAE hok x hx
 
 theorem oxD2Wing_pos_of_flat56 (cfg : OxDebtCfg) (root : CBox6)
     (batches : List (List LeafD2)) (tree : Kepler.Nli.Engines.OxCompact.CompactTree)
@@ -94,17 +128,17 @@ theorem checkDerivLeafFlat56_sound {mode : OxDerivMode} {cfg : OxDebtCfg} {root 
   unfold checkDerivLeafFlat56 at hchk
   simp only [Bool.and_eq_true] at hchk
   obtain ⟨⟨hsub, hval⟩, hok⟩ := hchk
-  cases hr : pEvalOxRootFlat56 (mkFlatBox56 ⟨lf.lo, lf.hi⟩) (mkOxDerivNodes mode cfg lf.s0 lf.s1 lf.s2 lf.s3) with
+  cases hr : sEvalRoot56 true oxLit7S56 (mkSBox56 ⟨lf.lo, lf.hi⟩) (mkOxDerivNodes mode cfg lf.s0 lf.s1 lf.s2 lf.s3) with
   | none => simp [hr] at hok
   | some r =>
     simp only [hr] at hok
     obtain ⟨ff, fs, hfoldF, heqF⟩ := mkOxDerivNodes_eval hroot mode hd2 lf.s0 lf.s1 lf.s2 lf.s3
-    rw [evalOxFun6I_eq_evalOxFunI] at hfoldF
-    have hAE := (pEvalOxRootFlat56_sound hval hfoldF hr).1
+    rw [evalOxFun6I_eq_evalOxFunI, fj_foldI_evalOxFunI_eq_foldV2] at hfoldF
+    have hAE := (V2Sound.sEvalRoot56_invPos_sound (V2Sound.mkSBox56_ok hval) fj_oxLit7S56_sound hfoldF hr).1
     intro x hx
     have hxr : (tBox root).mem x := boxSubB_mem hsub hx
     rw [← heqF x hxr]
-    exact pSlackOk56_pos hval hAE hok x hx
+    exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok hval) hAE hok x hx
 
 theorem oxDeriv_pos_of_flat56 (mode : OxDerivMode) (cfg : OxDebtCfg) (root : CBox6)
     (hrootB : checkDerivRootCoreB cfg root = true)
@@ -186,42 +220,50 @@ private theorem fj56_leaf_sound_pred
   intro x hx hP
   cases leaf with
   | k2t tags sqrts =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
         have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hsig hne
         rw [foldI_evalLpFunI_eq_foldV2] at hfold
-        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.flatBox56ToSBox_ok hv) lpLit7S56_sound hfold hr
-        rw [← hff x (hsub x hx) hP]; exact V2Sound.sSlackOk56_pos (V2Sound.flatBox56ToSBox_ok hv) hAE hchk x hx
-      · cases hchk
-    · cases hchk
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x (hsub x hx) hP]; exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok hv) hAE hchk x hx
   | quad tags sqrts =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
+        have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hsig hne
-        have hAE := pEvalRootFlat56_sound hv hfold hr
-        rw [← hff x (hsub x hx) hP]; exact pCheckQuadCert56_pos hv hAE hchk x hx
-      · cases hchk
-    · cases hchk
+        rw [foldI_evalLpFunI_eq_foldV2] at hfold
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x (hsub x hx) hP]; exact sCheckQuadCert56_pos hv hAE hchk x hx
   | dualChol tags sqrts lam =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
+        have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         obtain ⟨ff, fs, hfold, hff⟩ := heval tags sqrts hsig hne
-        have hAE := pEvalRootFlat56_sound hv hfold hr
-        rw [← hff x (hsub x hx) hP]; exact pCheckDualChol56_pos hv hAE lam hchk x hx
-      · cases hchk
-    · cases hchk
+        rw [foldI_evalLpFunI_eq_foldV2] at hfold
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x (hsub x hx) hP]; exact sCheckDualChol56_pos hv hAE lam hchk x hx
   | disj _ _ | bisect _ _ _ _ | monoPin _ _ _ _ _ | concaveSplit _ _ _ _ _ | symPrune _ _ | guardPrune =>
     simp [checkLpLeafFlat56] at hchk
 
@@ -300,16 +342,20 @@ theorem checkLpTreeFlat56_single_sound_lax
     unfold checkLpTreeFlat56 at hchk; dsimp only at hchk
     split at hchk
     · rename_i hstep; rw [Bool.and_eq_true] at hstep; obtain ⟨hgsafe, hmstep⟩ := hstep
-      unfold checkMonoStepFlat56 at hmstep; split at hmstep
-      · rename_i hv
-        cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mkNodes sig sqrts) with
-        | none => simp [hr] at hmstep
+      unfold checkMonoStepFlat56 at hmstep
+      cases hv : boxValidB cur.lo cur.hi with
+      | false => simp [hv] at hmstep
+      | true =>
+        simp only [hv, ↓reduceIte] at hmstep
+        cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes sig sqrts) with
+        | none => rw [hr] at hmstep; cases hmstep
         | some r =>
-          simp only [hr] at hmstep
-          have hne : mkNodes sig sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+          rw [hr] at hmstep
+          have hne : mkNodes sig sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
           obtain ⟨ff, fs, hfold, hff⟩ := heval sig sqrts hok.1 hne
-          have hAE := pEvalRootFlat56_sound hv hfold hr
-          have hle := pCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
+          rw [foldI_evalLpFunI_eq_foldV2] at hfold
+          have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+          have hle := sCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
           set x' := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
           have hx' := fj56_boxPinFace_mem hx dim toHi
           have hsub' : ∀ y, (tBox (boxPinFace cur dim toHi)).mem y → (tBox root).mem y :=
@@ -323,7 +369,6 @@ theorem checkLpTreeFlat56_single_sound_lax
           have hpos := ih nsp (boxPinFace cur dim toHi) hsub' hok.2 hchk x' hx' hsym' hact'
           have h1 := hff x' (hsub' x' hx'); have h2 := hff x (hsub x hx)
           linarith
-      · cases hmstep
     · cases hchk
   | concaveSplit dim sig sqrts loChild hiChild ihLo ihHi =>
     intro symPairs cur hsub hok hchk x hx hsym hact
@@ -332,16 +377,21 @@ theorem checkLpTreeFlat56_single_sound_lax
     split at hchk
     · rename_i hstep; rw [Bool.and_eq_true] at hstep hchk
       obtain ⟨hgsafe, hcstep⟩ := hstep; obtain ⟨hchkLo, hchkHi⟩ := hchk
-      unfold checkConcaveStepFlat56 at hcstep; split at hcstep
-      · rename_i hv
-        cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mkNodes sig sqrts) with
-        | none => simp [hr] at hcstep
+      unfold checkConcaveStepFlat56 at hcstep
+      cases hv : boxValidB cur.lo cur.hi with
+      | false => simp [hv] at hcstep
+      | true =>
+        simp only [hv, ↓reduceIte] at hcstep
+        cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes sig sqrts) with
+        | none => rw [hr] at hcstep; cases hcstep
         | some r =>
-          simp only [hr] at hcstep
-          have hne : mkNodes sig sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
+          rw [hr] at hcstep
+          have hne : mkNodes sig sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
           obtain ⟨ff, fs, hfold, hff⟩ := heval sig sqrts hok.1.1 hne
-          have hAE := pEvalRootFlat56_sound hv hfold hr
-          have hmin := pCheckConcave56_sound hv hAE dim hcstep x hx
+          rw [foldI_evalLpFunI_eq_foldV2] at hfold
+          have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+          have hmin := V2Sound.sCheckConcave56_sound hAE dim hcstep x hx
+          rw [show V2Sound.qrToQ = qrToQ from funext fun q => by rw [Kepler.Nli.Engines.OxCompact.qrToQ_def]; rfl] at hmin
           set xLo := Function.update x dim (qrToQ (cur.lo dim) : ℝ)
           set xHi := Function.update x dim (qrToQ (cur.hi dim) : ℝ)
           have hxLo := fj56_boxPinFace_mem hx dim false
@@ -359,7 +409,6 @@ theorem checkLpTreeFlat56_single_sound_lax
           have h1 := hff xLo (hsubLo xLo hxLo); have h2 := hff xHi (hsubHi xHi hxHi); have h3 := hff x (hsub x hx)
           have hltmin : 0 < min (ff xLo) (ff xHi) := lt_min (by linarith) (by linarith)
           linarith
-      · cases hcstep
     · cases hchk
   | symPrune a b =>
     intro symPairs cur _ _ hchk x hx hsym _
@@ -653,41 +702,6 @@ theorem disjD234Lt_eulerTaum_of_treeFlat56_lax (thresh aDih c0 : OxI.QR) (cy : F
 
 /-! ## 4. `SimTreeL2Plus` (`W5b`) `Flat56` Soundness & `pEvalRootFlat56_lpDelta_pos` -/
 
-private theorem pFuseNodesFlat56_append (box : FlatBox56) :
-    ∀ (ns1 ns2 : List (OxI.NNode 6)) (len : Nat) (pre out : List FlatJet6),
-      pFuseNodesFlat56 box (ns1 ++ ns2) len pre = some out →
-      ∃ mid, pFuseNodesFlat56 box ns1 len pre = some mid ∧
-        pFuseNodesFlat56 box ns2 (len + ns1.length) mid = some out
-  | [], ns2, len, pre, out, h => ⟨pre, rfl, by simpa using h⟩
-  | nd :: rs, ns2, len, pre, out, h => by
-      simp only [List.cons_append, pFuseNodesFlat56] at h
-      split at h
-      · rename_i hkids
-        cases hr : pRuleFlat56 box len pre nd with
-        | none => rw [hr] at h; cases h
-        | some v =>
-          rw [hr] at h
-          obtain ⟨mid, h1, h2⟩ := pFuseNodesFlat56_append box rs ns2 (len + 1) (v :: pre) out h
-          refine ⟨mid, ?_, ?_⟩
-          · simp only [pFuseNodesFlat56, hkids, ↓reduceIte, hr]; exact h1
-          · simpa [Nat.add_assoc, Nat.add_comm] using h2
-      · cases h
-
-private theorem pFuseNodesFlat56_length (box : FlatBox56) :
-    ∀ (ns : List (OxI.NNode 6)) (len : Nat) (pre out : List FlatJet6),
-      pFuseNodesFlat56 box ns len pre = some out → out.length = pre.length + ns.length
-  | [], len, pre, out, h => by simp only [pFuseNodesFlat56, Option.some.injEq] at h; subst h; simp
-  | nd :: rs, len, pre, out, h => by
-      simp only [pFuseNodesFlat56] at h
-      split at h
-      · cases hr : pRuleFlat56 box len pre nd with
-        | none => rw [hr] at h; cases h
-        | some v =>
-          rw [hr] at h
-          have ih := pFuseNodesFlat56_length box rs (len + 1) (v :: pre) out h
-          simp only [List.length_cons] at ih ⊢; omega
-      · cases h
-
 /-- If `pEvalRootFlat56` succeeds on any DAG beginning with `lpPreludeNodes ++ lpDeltaBlock s0 s1 s2 s3 24`,
 then `0 < deltaXY x` holds at EVERY point `x` of the leaf box `cur`! -/
 theorem pEvalRootFlat56_lpDelta_pos {cur : CBox6} (hv : boxValidB cur.lo cur.hi = true)
@@ -797,9 +811,9 @@ private theorem checkSimMonoAllFlat56_valid :
   | mk :: _, t :: _, sq :: _, cur, dim, toHi, _, h => by
       simp only [checkSimMonoAllFlat56, Bool.and_eq_true] at h
       have hm := h.1; unfold checkMonoStepFlat56 at hm
-      split at hm
-      · assumption
-      · cases hm
+      cases hv : boxValidB cur.lo cur.hi with
+      | false => simp [hv] at hm
+      | true => rfl
 
 private theorem checkSimMonoAllFlat56_get :
     ∀ {mks : List (Nat → List OxI.QR → List (OxI.NNode 6))}
@@ -846,44 +860,56 @@ private theorem sim_checkLpLeafFlat56_sound
   intro x hx
   cases leaf with
   | k2t tags sqrts =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
         have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
         have hr' : pEvalRootFlat56 (mkFlatBox56 cur) (mkNodes tags sqrts) = some (sJetToFlatJet6 r) := by
-          unfold pEvalRootFlat56; rw [hr]
+          unfold pEvalRootFlat56; rw [flatBox56ToSBox_mkFlatBox56 hv, hr]
         obtain ⟨ff, fs, hfold, hff⟩ := heval cur hv tags sqrts (sJetToFlatJet6 r) hsub htok hr' hne
         rw [foldI_evalLpFunI_eq_foldV2] at hfold
-        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.flatBox56ToSBox_ok hv) lpLit7S56_sound hfold hr
-        rw [← hff x hx]; exact V2Sound.sSlackOk56_pos (V2Sound.flatBox56ToSBox_ok hv) hAE hchk x hx
-      · cases hchk
-    · cases hchk
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x hx]; exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok hv) hAE hchk x hx
   | quad tags sqrts =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
-        obtain ⟨ff, fs, hfold, hff⟩ := heval cur hv tags sqrts r hsub htok hr hne
-        have hAE := pEvalRootFlat56_sound hv hfold hr
-        rw [← hff x hx]; exact pCheckQuadCert56_pos hv hAE hchk x hx
-      · cases hchk
-    · cases hchk
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
+        have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
+        have hr' : pEvalRootFlat56 (mkFlatBox56 cur) (mkNodes tags sqrts) = some (sJetToFlatJet6 r) := by
+          unfold pEvalRootFlat56; rw [flatBox56ToSBox_mkFlatBox56 hv, hr]
+        obtain ⟨ff, fs, hfold, hff⟩ := heval cur hv tags sqrts (sJetToFlatJet6 r) hsub htok hr' hne
+        rw [foldI_evalLpFunI_eq_foldV2] at hfold
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x hx]; exact sCheckQuadCert56_pos hv hAE hchk x hx
   | dualChol tags sqrts lam =>
-    unfold checkLpLeafFlat56 at hchk; dsimp only at hchk
-    split at hchk
-    · rename_i hv
-      split at hchk
-      · rename_i r hr
-        have hne : mkNodes tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
-        obtain ⟨ff, fs, hfold, hff⟩ := heval cur hv tags sqrts r hsub htok hr hne
-        have hAE := pEvalRootFlat56_sound hv hfold hr
-        rw [← hff x hx]; exact pCheckDualChol56_pos hv hAE lam hchk x hx
-      · cases hchk
-    · cases hchk
+    unfold checkLpLeafFlat56 at hchk
+    cases hv : boxValidB cur.lo cur.hi with
+    | false => rw [hv] at hchk; cases hchk
+    | true =>
+      rw [hv] at hchk; dsimp only at hchk
+      cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mkNodes tags sqrts) with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+        rw [hr] at hchk
+        have hne : mkNodes tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
+        have hr' : pEvalRootFlat56 (mkFlatBox56 cur) (mkNodes tags sqrts) = some (sJetToFlatJet6 r) := by
+          unfold pEvalRootFlat56; rw [flatBox56ToSBox_mkFlatBox56 hv, hr]
+        obtain ⟨ff, fs, hfold, hff⟩ := heval cur hv tags sqrts (sJetToFlatJet6 r) hsub htok hr' hne
+        rw [foldI_evalLpFunI_eq_foldV2] at hfold
+        have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+        rw [← hff x hx]; exact sCheckDualChol56_pos hv hAE lam hchk x hx
   | disj _ _ | bisect _ _ _ _ | monoPin _ _ _ _ _ | concaveSplit _ _ _ _ _ | symPrune _ _ | guardPrune =>
     simp [checkLpLeafFlat56] at hchk
 
@@ -1007,16 +1033,22 @@ theorem checkSimTreeFlat56_sound
             | cons _ _ => simp at hlen
             | nil =>
               have hev := hspec 0 mk F rfl rfl
-              unfold checkMonoStepFlat56 at hmstep; split at hmstep
-              · rename_i hv
-                cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mk tags sqrts) with
-                | none => simp [hr] at hmstep
+              unfold checkMonoStepFlat56 at hmstep
+              cases hv : boxValidB cur.lo cur.hi with
+              | false => simp [hv] at hmstep
+              | true =>
+                simp only [hv, ↓reduceIte] at hmstep
+                cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mk tags sqrts) with
+                | none => rw [hr] at hmstep; cases hmstep
                 | some r =>
-                  simp only [hr] at hmstep
-                  have hne : mk tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
-                  obtain ⟨ff, fs, hfold, hff⟩ := hev cur hv tags sqrts r hsub htok.1 hr hne
-                  have hAE := pEvalRootFlat56_sound hv hfold hr
-                  have hle := pCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
+                  rw [hr] at hmstep
+                  have hne : mk tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
+                  have hr' : pEvalRootFlat56 (mkFlatBox56 cur) (mk tags sqrts) = some (sJetToFlatJet6 r) := by
+                    unfold pEvalRootFlat56; rw [flatBox56ToSBox_mkFlatBox56 hv, hr]
+                  obtain ⟨ff, fs, hfold, hff⟩ := hev cur hv tags sqrts (sJetToFlatJet6 r) hsub htok.1 hr' hne
+                  rw [foldI_evalLpFunI_eq_foldV2] at hfold
+                  have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+                  have hle := sCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
                   set x' := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
                   have hx' := fj56_boxPinFace_mem hx dim toHi
                   have hsub' : ∀ y, (tBox (boxPinFace cur dim toHi)).mem y → (tBox root).mem y :=
@@ -1031,7 +1063,6 @@ theorem checkSimTreeFlat56_sound
                   simp only [List.mem_singleton] at hF'mem; subst hF'mem
                   have h1 := hff x' (fj56_boxPinFace_sub hv dim toHi x' hx'); have h2 := hff x hx
                   exact ⟨F', List.mem_singleton.mpr rfl, by linarith⟩
-              · cases hmstep
         · cases hchk
   | simMonoPin dim toHi tags sqrts child ih =>
     intro symPairs cur hsub htok hchk x hx hsym hact
@@ -1079,15 +1110,18 @@ theorem checkSimTreeFlat56_sound
         have htok_i : tagOk idx t = true := by
           have := simTagGo56_get tagOk 0 tags htok.1 idx t ht_get; simpa using this
         have hev := hspec idx mk F' hmk_get hF_get
-        unfold checkMonoStepFlat56 at hmstep; rw [if_pos hv] at hmstep
-        cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mk t sq) with
-        | none => simp [hr] at hmstep
+        unfold checkMonoStepFlat56 at hmstep; simp only [hv, ↓reduceIte] at hmstep
+        cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mk t sq) with
+        | none => rw [hr] at hmstep; cases hmstep
         | some r =>
-          simp only [hr] at hmstep
-          have hne : mk t sq ≠ [] := pEvalRootFlat56_ne_nil hr
-          obtain ⟨ff, fs, hfold, hff⟩ := hev cur hv t sq r hsub htok_i hr hne
-          have hAE := pEvalRootFlat56_sound hv hfold hr
-          have hle := pCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
+          rw [hr] at hmstep
+          have hne : mk t sq ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
+          have hr' : pEvalRootFlat56 (mkFlatBox56 cur) (mk t sq) = some (sJetToFlatJet6 r) := by
+            unfold pEvalRootFlat56; rw [flatBox56ToSBox_mkFlatBox56 hv, hr]
+          obtain ⟨ff, fs, hfold, hff⟩ := hev cur hv t sq (sJetToFlatJet6 r) hsub htok_i hr' hne
+          rw [foldI_evalLpFunI_eq_foldV2] at hfold
+          have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+          have hle := sCheckMonoDir56_sound hv hAE dim toHi hmstep x hx
           have h1 := hff x' (fj56_boxPinFace_sub hv dim toHi x' hx'); have h2 := hff x hx
           exact ⟨F', hF'mem, by linarith⟩
     · cases hchk
@@ -1111,16 +1145,23 @@ theorem checkSimTreeFlat56_sound
             | cons _ _ => simp at hlen
             | nil =>
               have hev := hspec 0 mk F rfl rfl
-              unfold checkConcaveStepFlat56 at hcstep; split at hcstep
-              · rename_i hv
-                cases hr : pEvalRootFlat56 (mkFlatBox56 cur) (mk tags sqrts) with
-                | none => simp [hr] at hcstep
+              unfold checkConcaveStepFlat56 at hcstep
+              cases hv : boxValidB cur.lo cur.hi with
+              | false => simp [hv] at hcstep
+              | true =>
+                simp only [hv, ↓reduceIte] at hcstep
+                cases hr : sEvalRoot56 false lpLit7S56 (mkSBox56 cur) (mk tags sqrts) with
+                | none => rw [hr] at hcstep; cases hcstep
                 | some r =>
-                  simp only [hr] at hcstep
-                  have hne : mk tags sqrts ≠ [] := pEvalRootFlat56_ne_nil hr
-                  obtain ⟨ff, fs, hfold, hff⟩ := hev cur hv tags sqrts r hsub htok.1.1 hr hne
-                  have hAE := pEvalRootFlat56_sound hv hfold hr
-                  have hmin := pCheckConcave56_sound hv hAE dim hcstep x hx
+                  rw [hr] at hcstep
+                  have hne : mk tags sqrts ≠ [] := V2Sound.sEvalRoot56_ne_nil hr
+                  have hr' : pEvalRootFlat56 (mkFlatBox56 cur) (mk tags sqrts) = some (sJetToFlatJet6 r) := by
+                    unfold pEvalRootFlat56; rw [flatBox56ToSBox_mkFlatBox56 hv, hr]
+                  obtain ⟨ff, fs, hfold, hff⟩ := hev cur hv tags sqrts (sJetToFlatJet6 r) hsub htok.1.1 hr' hne
+                  rw [foldI_evalLpFunI_eq_foldV2] at hfold
+                  have hAE := V2Sound.sEvalRoot56_sound (V2Sound.mkSBox56_ok hv) lpLit7S56_sound hfold hr
+                  have hmin := V2Sound.sCheckConcave56_sound hAE dim hcstep x hx
+                  rw [show V2Sound.qrToQ = qrToQ from funext fun q => by rw [Kepler.Nli.Engines.OxCompact.qrToQ_def]; rfl] at hmin
                   set xLo := Function.update x dim (qrToQ (cur.lo dim) : ℝ)
                   set xHi := Function.update x dim (qrToQ (cur.hi dim) : ℝ)
                   have hxLo := fj56_boxPinFace_mem hx dim false
@@ -1141,7 +1182,6 @@ theorem checkSimTreeFlat56_sound
                   have h3 := hff x hx
                   have hltmin : 0 < min (ff xLo) (ff xHi) := lt_min (by linarith) (by linarith)
                   exact ⟨FHi, List.mem_singleton.mpr rfl, by linarith⟩
-              · cases hcstep
         · cases hchk
   | symPrune a b =>
     intro symPairs cur _ _ hchk x hx hsym _

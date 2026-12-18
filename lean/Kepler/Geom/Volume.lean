@@ -17,8 +17,8 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Data.ENNReal.Basic
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -65,31 +65,21 @@ theorem volume_real_add_left (x : V3) (S : Set V3) :
     volume.real ((fun y : V3 => x + y) '' S) = volume.real S := by
   have h : (fun y : V3 => x + y) '' S = (fun z : V3 => -x + z) ⁻¹' S := by
     ext z
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      simpa using hy
-    · intro hz
-      exact ⟨-x + z, hz, by simp⟩
+    exact ⟨fun ⟨y, hy, hxy⟩ => by simpa [← hxy] using hy, fun hz => ⟨-x + z, hz, by simp⟩⟩
   rw [h, Measure.real_def, Measure.real_def, measure_preimage_add]
 
 theorem volume_real_add_right (x : V3) (S : Set V3) :
     volume.real ((fun y : V3 => y + x) '' S) = volume.real S := by
   have h : (fun y : V3 => y + x) '' S = (fun z : V3 => z + -x) ⁻¹' S := by
     ext z
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      simpa using hy
-    · intro hz
-      exact ⟨z + -x, hz, by simp⟩
+    exact ⟨fun ⟨y, hy, hxy⟩ => by simpa [← hxy] using hy, fun hz => ⟨z + -x, hz, by simp⟩⟩
   rw [h, Measure.real_def, Measure.real_def, measure_preimage_add_right]
 
 theorem volume_real_smul (c : ℝ) (S : Set V3) :
     volume.real (c • S) = |c| ^ 3 * volume.real S := by
   rw [Measure.real_def, Measure.real_def, Measure.addHaar_smul volume c S,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _)]
-  have hfr : Module.finrank ℝ V3 = 3 := by
-    simp [V3, finrank_euclideanSpace]
-  rw [hfr, abs_pow]
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _),
+    show Module.finrank ℝ V3 = 3 by simp [V3, finrank_euclideanSpace], abs_pow]
 
 /-! ## Radial Volume Scaling (`vol1.hl:458`, `lemma_r_r'`) -/
 
@@ -98,68 +88,41 @@ theorem radialNorm.volume_scaling {x : V3} {C : Set V3} {r s : ℝ}
     volume.real (C ∩ Metric.ball x s) = volume.real C * (s / r) ^ 3 := by
   have hr : 0 < r := lt_trans hs hsr
   have hsrpos : 0 < s / r := div_pos hs hr
-  have hCsub : C ⊆ Metric.ball x r := hC.1
-  have hCball : C ∩ Metric.ball x r = C := Set.inter_eq_left.mpr hCsub
-  have hdiv : (s / r) * r = s := by field_simp
-  have hdiv' : (r / s) * s = r := by field_simp
+  have htr : 0 < r / s := div_pos hr hs
+  have hCball : C ∩ Metric.ball x r = C := Set.inter_eq_left.mpr hC.1
+  have hstep : ∀ {a b : ℝ} {y : V3}, 0 < a → a * b = r → ‖y - x‖ < b →
+      a * ‖y - x‖ < r ∧ ‖x + a • (y - x) - x‖ < r := by
+    intro a b y ha hab hy
+    have h1 : a * ‖y - x‖ < r := by
+      calc a * ‖y - x‖ < a * b := mul_lt_mul_of_pos_left hy ha
+        _ = r := hab
+    refine ⟨h1, ?_⟩
+    simpa [add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ha] using h1
   have himg : (fun y : V3 => x + (s / r) • (y - x)) '' (C ∩ Metric.ball x r) =
       C ∩ Metric.ball x s := by
     ext z
     constructor
     · rintro ⟨y, ⟨hyC, hyball⟩, rfl⟩
-      have hy_norm : ‖y - x‖ < r := by
-        simpa [Metric.mem_ball, dist_eq_norm] using hyball
-      have hxu : x + (y - x) ∈ C := by simpa using hyC
-      have ht_norm : (s / r) * ‖y - x‖ < r := by
-        have h1 : (s / r) * ‖y - x‖ < (s / r) * r :=
-          mul_lt_mul_of_pos_left hy_norm hsrpos
-        rw [hdiv] at h1
-        linarith
-      have hmem : x + (s / r) • (y - x) ∈ C :=
-        hC.2 (y - x) hxu (s / r) hsrpos ht_norm
-      refine ⟨hmem, ?_⟩
-      rw [Metric.mem_ball, dist_eq_norm]
-      have heq : x + (s / r) • (y - x) - x = (s / r) • (y - x) := by abel
-      rw [heq, norm_smul, Real.norm_eq_abs, abs_of_pos hsrpos]
-      have h1 : (s / r) * ‖y - x‖ < (s / r) * r :=
-        mul_lt_mul_of_pos_left hy_norm hsrpos
-      rw [hdiv] at h1
-      exact h1
-    · intro hz
-      have hzC : z ∈ C := hz.1
-      have hz_norm : ‖z - x‖ < s := by
-        simpa [Metric.mem_ball, dist_eq_norm] using hz.2
-      have hxu : x + (z - x) ∈ C := by simpa using hzC
-      have htr : 0 < r / s := div_pos hr hs
-      have ht_norm : (r / s) * ‖z - x‖ < r := by
-        have h1 : (r / s) * ‖z - x‖ < (r / s) * s :=
-          mul_lt_mul_of_pos_left hz_norm htr
-        rw [hdiv'] at h1
-        exact h1
-      have hyC : x + (r / s) • (z - x) ∈ C :=
-        hC.2 (z - x) hxu (r / s) htr ht_norm
-      have hy_norm : ‖x + (r / s) • (z - x) - x‖ < r := by
-        have heq : x + (r / s) • (z - x) - x = (r / s) • (z - x) := by abel
-        rw [heq, norm_smul, Real.norm_eq_abs, abs_of_pos htr]
-        have h1 : (r / s) * ‖z - x‖ < (r / s) * s :=
-          mul_lt_mul_of_pos_left hz_norm htr
-        rw [hdiv'] at h1
-        exact h1
-      refine ⟨x + (r / s) • (z - x), ⟨hyC, ?_⟩, ?_⟩
-      · rw [Metric.mem_ball, dist_eq_norm]; exact hy_norm
-      · have h1 : (s / r) * (r / s) = 1 := by field_simp
-        show x + (s / r) • ((x + (r / s) • (z - x)) - x) = z
-        rw [show x + (r / s) • (z - x) - x = (r / s) • (z - x) by abel]
-        rw [smul_smul, h1, one_smul]
-        abel
+      have hy_norm : ‖y - x‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hyball
+      have hs_lt : (s / r) * ‖y - x‖ < s := by
+        calc (s / r) * ‖y - x‖ < (s / r) * r := mul_lt_mul_of_pos_left hy_norm hsrpos
+          _ = s := by field_simp
+      refine ⟨hC.2 (y - x) (by simpa using hyC) (s / r) hsrpos (by linarith), ?_⟩
+      simpa [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+        abs_of_pos hs, abs_of_pos hr] using hs_lt
+    · rintro ⟨hzC, hzball⟩
+      have hz_norm : ‖z - x‖ < s := by simpa [Metric.mem_ball, dist_eq_norm] using hzball
+      have ⟨ht_norm, hy_norm⟩ := hstep htr (by field_simp) hz_norm
+      refine ⟨x + (r / s) • (z - x),
+        ⟨hC.2 (z - x) (by simpa using hzC) (r / s) htr ht_norm,
+          by simpa [Metric.mem_ball, dist_eq_norm] using hy_norm⟩, ?_⟩
+      simp [add_sub_cancel_left, smul_smul, show (s / r) * (r / s) = 1 by field_simp]
   rw [← himg]
   have hcomp : (fun y : V3 => x + (s / r) • (y - x)) =
-      (fun z : V3 => x + z) ∘ (fun w : V3 => (s / r) • w) ∘
-        (fun y : V3 => y + -x) := by
-    funext y; simp only [Function.comp_apply, sub_eq_add_neg]
+      (fun z : V3 => x + z) ∘ (fun w : V3 => (s / r) • w) ∘ (fun y : V3 => y + -x) := by
+    funext y; simp [sub_eq_add_neg]
   rw [hcomp, Set.image_comp, Set.image_comp, Set.image_smul,
-    volume_real_add_left, volume_real_smul, volume_real_add_right, hCball,
-    abs_of_pos hsrpos]
+    volume_real_add_left, volume_real_smul, volume_real_add_right, hCball, abs_of_pos hsrpos]
   ring
 
 /-! ## Specification of `sol` (`vol1.hl:651`) -/
@@ -171,18 +134,14 @@ theorem sol_radius_independent {x : V3} {C : Set V3} {r₁ r₂ : ℝ}
     3 * volume.real (C ∩ Metric.ball x r₁) / r₁ ^ 3 =
       3 * volume.real (C ∩ Metric.ball x r₂) / r₂ ^ 3 := by
   wlog hle : r₁ ≤ r₂ generalizing r₁ r₂ with H
-  · rw [not_le] at hle
-    exact (H h₂ h₂r h₁ h₁r hle.le).symm
-  rcases eq_or_lt_of_le hle with heq | hlt
-  · rw [heq]
-  have hsub : Metric.ball x r₁ ⊆ Metric.ball x r₂ := Metric.ball_subset_ball hle
+  · exact (H h₂ h₂r h₁ h₁r (le_of_not_ge hle)).symm
+  rcases eq_or_lt_of_le hle with rfl | hlt
+  · rfl
   have hscale := radialNorm.volume_scaling h₂r h₁ hlt
   have hinter : C ∩ Metric.ball x r₁ = (C ∩ Metric.ball x r₂) ∩ Metric.ball x r₁ := by
-    rw [Set.inter_assoc]
-    congr 1
-    exact (Set.inter_eq_right.mpr hsub).symm
+    rw [Set.inter_assoc, Set.inter_eq_right.mpr (Metric.ball_subset_ball hle)]
   rw [hinter, hscale]
-  have hr₂ : r₂ ≠ 0 := ne_of_gt h₂
+  have hr₂ : r₂ ≠ 0 := h₂.ne'
   field_simp
 
 /-- HOL `sol_spec`（vol1.hl:651）：`sol` 的体积密度规格。 -/
@@ -192,7 +151,8 @@ theorem sol_spec {x : V3} {C : Set V3} {r : ℝ}
     sol x C = 3 * volume.real (C ∩ Metric.ball x r) / r ^ 3 := by
   have hex : ∃ r' : ℝ, 0 < r' ∧ MeasurableSet (C ∩ Metric.ball x r') ∧
       radialNorm r' x (C ∩ Metric.ball x r') := ⟨r, hr, hm, hrad⟩
-  rw [sol, dif_pos hex]
+  rw [sol]
+  split_ifs
   exact sol_radius_independent (Classical.choose_spec hex).1 (Classical.choose_spec hex).2.2
     hr hrad
 

@@ -15,7 +15,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text
 
@@ -104,7 +103,7 @@ theorem cs_lmfun_le_one (h : ℝ) (hh : 1 ≤ h) : lmfun h ≤ 1 := by
   · norm_num
 
 theorem cs_lmfun_eq_lfun {h : ℝ} (hle : h ≤ h0) : lmfun h = lfun h := by
-  simp only [lmfun, lfun, if_pos hle]
+  simp only [lmfun, lfun, ite_eq_left hle]
 
 theorem cs_hl_center (v : V3) : hl [0, v] = ‖v‖ / 2 := by
   rw [HL_2, dist_zero_left]
@@ -119,12 +118,12 @@ theorem cs_cosg (h : ℝ) (hb : -2 ≤ h ∧ h ≤ 2) :
 
 theorem cs_setSum_le {α : Type*} {s : Set α} {f g : α → ℝ}
     (hf : s.Finite) (h : ∀ x ∈ s, f x ≤ g x) : setSum s f ≤ setSum s g := by
-  rw [setSum, dif_pos hf, setSum, dif_pos hf]
+  rw [setSum, dite_eq_left hf, setSum, dite_eq_left hf]
   exact Finset.sum_le_sum fun x hx => h x (hf.mem_toFinset.mp hx)
 
 theorem cs_setSum_const {α : Type*} {s : Set α} (hf : s.Finite) (c : ℝ) :
     setSum s (fun _ => c) = (s.ncard : ℝ) * c := by
-  rw [setSum, dif_pos hf, Finset.sum_const, nsmul_eq_mul, Set.ncard_eq_toFinset_card s hf]
+  rw [setSum, dite_eq_left hf, Finset.sum_const, nsmul_eq_mul, Set.ncard_eq_toFinset_card s hf]
 
 theorem cs_lmfun_ineq_center_imp_13 (V : Set V3) (hf : V.Finite) (hV : V ⊆ ballAnnulus)
     (hloc : ¬ localAnnulusInequality V) : 13 ≤ V.ncard := by
@@ -144,7 +143,7 @@ theorem cs_lmfun_ineq_center_subset (V W : Set V3) (hfV : V.Finite) (hfW : W.Fin
     (hWV : W ⊆ V) (h : localAnnulusInequality V) : localAnnulusInequality W := by
   unfold localAnnulusInequality at h ⊢
   refine le_trans ?_ h
-  rw [setSum, dif_pos hfW, setSum, dif_pos hfV]
+  rw [setSum, dite_eq_left hfW, setSum, dite_eq_left hfV]
   exact Finset.sum_le_sum_of_subset_of_nonneg
     (fun x hx => hfV.mem_toFinset.mpr (hWV (hfW.mem_toFinset.mp hx)))
     (fun i _ _ => cs_lmfun_nonneg _)
@@ -227,17 +226,17 @@ theorem cs_XULJEPR_sum {V : Finset V3} (k : V3 → ℕ) (v0 : V3) (hpa : packIne
           else ‖v‖ / 2 * sqrt3 / 4 + Real.sqrt (1 - (‖v‖ / 2 / 2) ^ 2) / 2) (k v)) := by
     intro v hv
     by_cases hvv0 : v = v0
-    · simp only [if_pos hvv0]
+    · simp only [ite_eq_left hvv0]
       have h1 : ‖v‖ / 2 = 1 := by rw [hvv0, hv0n]; norm_num
       rw [h1]; linarith [cs_UKBRPFE_explicit (k v) hpa (hik v hv).1]
-    · simp only [if_neg hvv0, zero_add]
+    · simp only [ite_eq_right hvv0, zero_add]
       exact cs_BIEFJHU_explicit (‖v‖ / 2) (k v) hpa ⟨(hik v hv).2.1, (hik v hv).2.2⟩ (hik v hv).1
   have hsumle := le_trans (Finset.sum_le_sum hterm) hasum
   have hsplit : ∑ v ∈ V, ((if v = v0 then (1 : ℝ) else 0) +
       (0.591 - 0.0331 * (k v : ℝ) + 0.506 * lfun (‖v‖ / 2))) =
       1 + 0.591 * (V.card : ℝ) - 0.0331 * (∑ v ∈ V, (k v : ℝ)) +
         0.506 * (∑ v ∈ V, lfun (‖v‖ / 2)) := by
-    rw [Finset.sum_add_distrib, Finset.sum_ite_eq' V v0 (fun _ => (1 : ℝ)), if_pos hv0,
+    rw [Finset.sum_add_distrib, Finset.sum_ite_eq' V v0 (fun _ => (1 : ℝ)), ite_eq_left hv0,
       Finset.sum_add_distrib, Finset.sum_sub_distrib,
       ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]; ring
   have hka : ∑ v ∈ V, (k v : ℝ) ≤ 6 * (V.card : ℝ) - 12 := by
@@ -259,7 +258,7 @@ private theorem cs_card_packing_ball (r : ℝ) (hr : 0 ≤ r) :
     have hdist := hP.dist_ge_two (hT ▸ hu) (hT ▸ hv) hne
     rw [Function.onFun, disjoint_iff_inter_eq_empty]
     by_contra hne'
-    obtain ⟨w, hwu, hwv⟩ := Set.nonempty_iff_ne_empty.mpr hne'
+    obtain ⟨w, hwu, hwv⟩ := Set.ne_empty_iff_nonempty.mp hne'
     rw [Metric.mem_ball] at hwu hwv
     linarith [dist_triangle u w v, dist_comm u w]
   have hsubB : (⋃ v ∈ T, Metric.ball v 1) ⊆ Metric.ball 0 (r + 1) := by
@@ -567,14 +566,14 @@ theorem cs_YSSKQOY_VECTOR2_ALT (V : Set V3) (v w v0 : V3)
   by_cases hvv : v = v0
   · subst hvv
     have hwv : w ≠ v := hvw.symm
-    simp only [ite_true, if_neg hwv]
+    simp only [ite_true, ite_eq_right hwv]
     linarith [cs_YSSKQOY_VECTOR2 v w (hV hw) (hfar w hw hwv) hpa hv0n]
   · by_cases hwv : w = v0
     · subst hwv
-      simp only [if_neg hvv, ite_true]
+      simp only [ite_eq_right hvv, ite_true]
       rw [cs_arcV_comm]
       linarith [cs_YSSKQOY_VECTOR2 w v (hV hv) (hfar v hv hvv) hpa hv0n]
-    · simp only [if_neg hvv, if_neg hwv]
+    · simp only [ite_eq_right hvv, ite_eq_right hwv]
       exact cs_YSSKQOY_VECTOR v w (hV hv) (hV hw) (hP.dist_ge_two hv hw hvw)
 
 theorem cs_THETA_BOUNDS (v : V3) (hv : v ∈ ballAnnulus) :

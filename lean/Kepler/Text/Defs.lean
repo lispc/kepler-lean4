@@ -117,12 +117,11 @@ def LpIneqs : Prop := AllCertified idsLpIneqs
 /-- HOL `pack_ineq_def_a` (`YSSKQOY.hl:30-31`). -/
 def PackIneqDefA : Prop := Kepler.Text.packIneqDefAP22
 
-/-- **Interface 1 (NLI)**: five-component conjunction of nonlinear inequalities
+/-- **Interface 1 (NLI)**: four-component conjunction of nonlinear inequalities
 (`the_main_statement.hl:55-59`, with the legacy `kcblrqc` component absorbed
-into `LpIneqs`). -/
+into `LpIneqs` and unused `main_nonlinear_terminal_v11` retired via SF-114). -/
 def TheNonlinearInequalities : Prop :=
-  pack_nonlinear_non_ox3q1h ∧ ox3q1hP25 ∧ main_nonlinear_terminal_v11 ∧ LpIneqs ∧
-    PackIneqDefA
+  pack_nonlinear_non_ox3q1h ∧ ox3q1hP25 ∧ LpIneqs ∧ PackIneqDefA
 
 /-- **Interface 2 (LP)**: linear programming infeasibility over an archive `a`. -/
 def LinearProgrammingResultsOn (a : List (fgraph ℕ)) : Prop :=

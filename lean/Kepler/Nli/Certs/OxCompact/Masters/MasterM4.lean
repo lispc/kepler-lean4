@@ -29,7 +29,25 @@ open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
+
+private theorem rootB_of_d2 {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
+    (hlm : cfg1.lmMask = cfg2.lmMask)
+    (h : checkD2WingRootB cfg2 root = true) : checkDerivRootB cfg1 root = true := by
+  rw [checkDerivRootB_congr_lmMask hlm, ← checkDerivRootCoreB_eq]
+  unfold checkD2WingRootB at h
+  exact ((Bool.and_eq_true _ _).mp h).2
+
+private theorem rootB_congr {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
+    (hlm : cfg1.lmMask = cfg2.lmMask)
+    (h : checkDerivRootB cfg2 root = true) : checkDerivRootB cfg1 root = true := by
+  rw [checkDerivRootB_congr_lmMask hlm]
+  exact h
+
+private theorem rootB_of_coreB {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
+    (hlm : cfg1.lmMask = cfg2.lmMask)
+    (h : checkDerivRootCoreB cfg2 root = true) : checkDerivRootB cfg1 root = true := by
+  rw [checkDerivRootB_congr_lmMask hlm, ← checkDerivRootCoreB_eq]
+  exact h
 
 private theorem dXPartY4_pos_252_H_d1 : DerivD2Cond .d2 root_H_pos_252_H_d1 := by
   intro _ x hx
@@ -204,9 +222,8 @@ theorem master_H_pos_252_L {cB cA cBb cC a1 b1 : QR}
     | 4 => exact hx4
     | 5 => exact hx5
   have hroot_pin : DerivRootCond cfgHi root_H_pos_y4pin_L :=
-    derivRootCond_of_checkDerivRootB cfgHi root_H_pos_y4pin_L (by
-      rw [checkDerivRootB_congr_lmMask (cfg1 := cfgHi) (cfg2 := cfg_H_pos_y4pin_L) rfl, ← checkDerivRootCoreB_eq]
-      exact Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_y4pin_L_Tree.hrootB)
+    derivRootCond_of_checkDerivRootB cfgHi root_H_pos_y4pin_L
+      (rootB_congr rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_y4pin_L_Tree.hrootB)
   have hd4_slice : ∀ y, (tBox root_H_pos_y4pin_L).mem y → 0 < oxDerivTarget .d4Full cfgHi y := by
     intro y hy
     refine oxDerivTarget_d4Full_mono_B (cfg0 := cfg_H_pos_y4pin_L) rfl rfl rfl ?_ (hroot_pin.coord_pos y hy 0) (hroot_pin.coord_pos y hy 3) (d4_H_pos_L y hy)
@@ -220,8 +237,7 @@ theorem master_H_pos_252_L {cB cA cBb cC a1 b1 : QR}
   intro y hy hy0l hy0h hy3eq
   refine master_d2_regime_close true true true root_H_pos_252_L_d2 root2_H_pos_252_L
     cdLo_H_pos_252_L cdHi_H_pos_252_L pLo_H_pos_252_L pHi_H_pos_252_L cfgH_LL_d2_lo cfg_H_pos_252_L_d2
-    (by rw [checkDerivRootB_congr_lmMask (cfg1 := cfgH_LL_d2_lo) (cfg2 := cfg_H_pos_252_L_d2) rfl, ← checkDerivRootCoreB_eq]
-        exact Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_252_L_d2_Tree.hrootB)
+    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_252_L_d2_Tree.hrootB)
     ⟨rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ rfl rfl rfl rfl
     (by dsimp [cfgH_LL_d2_lo, cdLo_H_pos_252_L]; simp only [qrToQ_eq_div]; norm_num)
     (by dsimp [cfg_H_pos_252_L_d2, cdHi_H_pos_252_L]; simp only [qrToQ_eq_div]; norm_num)
@@ -262,9 +278,8 @@ theorem master_H_pos_252_H {cB cA cBb cC a1 b1 : QR}
     | 4 => exact hx4
     | 5 => exact hx5
   have hroot_pin : DerivRootCond cfgHi root_H_pos_y4pin_H :=
-    derivRootCond_of_checkDerivRootB cfgHi root_H_pos_y4pin_H (by
-      rw [checkDerivRootB_congr_lmMask (cfg1 := cfgHi) (cfg2 := cfg_H_pos_y4pin_H) rfl, ← checkDerivRootCoreB_eq]
-      exact Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_y4pin_H_Tree.hrootB)
+    derivRootCond_of_checkDerivRootB cfgHi root_H_pos_y4pin_H
+      (rootB_congr rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_y4pin_H_Tree.hrootB)
   have hd4_slice : ∀ y, (tBox root_H_pos_y4pin_H).mem y → 0 < oxDerivTarget .d4Full cfgHi y := fun y hy =>
     oxDerivTarget_d4Full_mono_B (cfg0 := cfg_H_pos_y4pin_H) rfl rfl rfl hB_bounds.1
       (hroot_pin.coord_pos y hy 0) (hroot_pin.coord_pos y hy 3) (d4_H_pos_H y hy)
@@ -273,9 +288,8 @@ theorem master_H_pos_252_H {cB cA cBb cC a1 b1 : QR}
     (by dsimp [root_H_pos_y4pin_H, vec6]; simp only [qrToQ_eq_div]; norm_num) ?_ hx_pin hx0 hx3.1
   intro y hy hy0l hy0h hy3eq
   set cfgF : OxDebtCfg := ⟨true, true, vec6 false true true true true true, cB, cA, cBb, cC⟩
-  have hrootF_B : checkDerivRootB cfgF root_H_pos_252_H_face = true := by
-    rw [checkDerivRootB_congr_lmMask (cfg1 := cfgF) (cfg2 := cfg_H_pos_252_H_d2) rfl, ← checkDerivRootCoreB_eq]
-    exact hrootB_H_pos_252_H_face
+  have hrootF_B : checkDerivRootB cfgF root_H_pos_252_H_face = true :=
+    rootB_of_coreB (cfg2 := cfg_H_pos_252_H_d2) rfl hrootB_H_pos_252_H_face
   have hy_face : (tBox root_H_pos_252_H_face).mem y := by
     intro i; match i with
     | 0 => exact hy 0
@@ -364,9 +378,8 @@ theorem master_H_pos_258_H {cA cC : QR}
     | 4 => exact hx4
     | 5 => exact hx5
   have hroot_pin : DerivRootCond cfgS root_H_pos_y4pin_H :=
-    derivRootCond_of_checkDerivRootB cfgS root_H_pos_y4pin_H (by
-      rw [checkDerivRootB_congr_lmMask (cfg1 := cfgS) (cfg2 := cfg_H_pos_y4pin_H) rfl, ← checkDerivRootCoreB_eq]
-      exact Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_y4pin_H_Tree.hrootB)
+    derivRootCond_of_checkDerivRootB cfgS root_H_pos_y4pin_H
+      (rootB_congr rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_pos_y4pin_H_Tree.hrootB)
   have hd4_slice : ∀ y, (tBox root_H_pos_y4pin_H).mem y → 0 < oxDerivTarget .d4Full cfgS y := fun y hy =>
     oxDerivTarget_d4Full_mono_B (cfg0 := cfg_H_pos_y4pin_H) rfl rfl rfl
       (by dsimp [cfg_H_pos_y4pin_H, cfgS]; simp only [qrToQ_eq_div]; norm_num)
@@ -375,9 +388,8 @@ theorem master_H_pos_258_H {cA cC : QR}
     ⟨(12927 : Int), 4999⟩ ⟨(6627 : Int), 2499⟩ ⟨(12927 : Int), 4999⟩ h252_le_258 le_rfl h252_le_258
     (by dsimp [root_H_pos_y4pin_H, vec6]; simp only [qrToQ_eq_div]; norm_num) ?_ hx_pin hx0 hx3.1
   intro y hy hy0l hy0h hy3eq
-  have hrootF_B : checkDerivRootB cfgS root_H_pos_258_H_face = true := by
-    rw [checkDerivRootB_congr_lmMask (cfg1 := cfgS) (cfg2 := cfg_H_pos_258_H_d2) rfl, ← checkDerivRootCoreB_eq]
-    exact hrootB_H_pos_258_H_face
+  have hrootF_B : checkDerivRootB cfgS root_H_pos_258_H_face = true :=
+    rootB_of_coreB (cfg2 := cfg_H_pos_258_H_d2) rfl hrootB_H_pos_258_H_face
   have hy_face : (tBox root_H_pos_258_H_face).mem y := by
     intro i; match i with
     | 0 => exact ⟨hy0l, hy0h⟩

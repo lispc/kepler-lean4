@@ -25,7 +25,6 @@ public import Kepler.LP.StaticBridge.S7FilterFgraph
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 attribute [-instance] Kepler.Text.dartDecEq2 Kepler.Text.dartDecEq3
 
@@ -47,7 +46,7 @@ theorem isHypermapOfList_HL (L : fgraph ℕ) (hL : Kepler.Assembly.GoodList L) :
     IsHypermapOfList L (HL L hL) where
   darts_eq := by
     ext d
-    simp only [Finset.mem_coe, Set.mem_setOf_eq]
+    simp only [Finset.mem_coe, Set.mem_ofPred_eq]
     exact mem_darts_HL_iff hL
   edgeMap_eq := fun d hd => edgeMap_HL hL ((mem_darts_HL_iff hL).mp hd)
   nodeMap_eq := fun d hd => nodeMap_HL hL ((mem_darts_HL_iff hL).mp hd)
@@ -87,7 +86,7 @@ theorem contravening_staticFgraph_s7
       HypermapIso (hypermapOfFan 0 V (ESTD V) hfan) (HL L hL) ∧
       Kepler.Graphs.StaticCert.tameTightS7_fgraph L ∧
       inIso L {y | y ∈ tameArchiveListsS7} := by
-  letI : DecidableEq (V3 × V3) := Kepler.Text.dartDecEq3
+  let : DecidableEq (V3 × V3) := Kepler.Text.dartDecEq3
   obtain ⟨hstp, hS7⟩ := contravening_staticTame_and_s7 V hfan hc hlpineq hmain
   have hmax6 : ∀ x ∈ (kcH V hfan).darts, ((kcH V hfan).face x).ncard ≤ 6 :=
     fun x hx => (hstp.2.2.2.2.2.2.1 x hx).2

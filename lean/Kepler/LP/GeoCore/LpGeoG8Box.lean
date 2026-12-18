@@ -50,8 +50,6 @@ public import Kepler.LP.GeoCore.LpModelSatR2
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.G8Box
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -79,9 +77,9 @@ theorem dk_mem_darts {g : GraphData} {k i : Nat} (hi : i ∈ dartKIdx g k) :
   obtain ⟨p, hp_zip, hp_eq⟩ := hl_fm
   have hl_p2 : p.2 = l := by
     by_cases hc : (p.1.length == k) = true
-    · rw [if_pos hc] at hp_eq
+    · rw [ite_eq_left hc] at hp_eq
       exact Option.some.inj hp_eq
-    · rw [if_neg hc] at hp_eq
+    · rw [ite_eq_right hc] at hp_eq
       cases hp_eq
   have hl_mem : l ∈ g.pairLists := by
     rw [← hl_p2]

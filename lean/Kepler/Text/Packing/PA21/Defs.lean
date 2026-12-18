@@ -8,16 +8,12 @@ public import Kepler.Text.Packing.MarchalCells.DihedralSymmetry
 public import Kepler.Text.Packing.Tskajxy.Cell3Gamma
 public import Kepler.Text.Trig.SphereKit
 public import Kepler.Nli.Kernels.TextBridges.IneqClosureDefs
-public import Mathlib.Data.Real.Basic
-public import Mathlib.Analysis.Real.Sqrt
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
-
 namespace Kepler.Text
 
-open Kepler.Geom Set Classical MeasureTheory
+open Kepler.Geom Set
 open scoped Matrix
 
 /-! ## Sphere.hl toolkit (atn2-merge, docs/atn2-merge-plan.md §5.3)

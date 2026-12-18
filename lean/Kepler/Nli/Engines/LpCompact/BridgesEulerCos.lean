@@ -233,45 +233,6 @@ theorem fold_mkEulerTaumNodes {root : CBox6} (hcond : LpDeltaCond root)
       h_n63, h_n62, h_n61, h_n60, hn59, hdxy, hfd0_eq x hx, hfd1_eq x hx, hfd2_eq x hx, cycDihY]
     linarith
 
-theorem eulerTaum_pos_of_tree (aDih c0 : OxI.QR) (cy : Fin 6 → OxI.QR)
-    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTree)
-    (hcond : LpDeltaCond root)
-    (hu1 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
-    (hu2 : ∀ x, (tBox root).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
-    (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
-    (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
-    (hchk : checkLpTree (mkEulerTaumAdapter aDih c0 cy) symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x := by
-  have hvoc : ∀ tags sqrts nd, nd ∈ mkEulerTaumAdapter aDih c0 cy tags sqrts → nd.op ≤ 7 ∨ nd.op = 11 := by
-    intro sig sqrts nd h
-    unfold mkEulerTaumAdapter at h
-    match sqrts with
-    | [s0, s1, s2, s3] =>
-      unfold mkEulerTaumNodes at h
-      repeat' (first | rcases List.mem_append.mp h with h | h)
-      · exact vocab_lpPrelude nd h
-      · exact vocab_lpDelta _ _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-      · exact vocab_lpDih _ _ _ nd h
-      · exact vocab_lpDih _ _ _ nd h
-      · exact vocab_lpDih _ _ _ nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-      · exact vocab_appendAffine cy 6 0 _ _ rfl nd h
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  have hev : ∀ tags sqrts, mkEulerTaumAdapter aDih c0 cy tags sqrts ≠ [] →
-      ∃ ff fs, FoldI evalLpFunI (mkEulerTaumAdapter aDih c0 cy tags sqrts) [] = some (ff :: fs) ∧
-        (∀ x, (tBox root).mem x → ff x = eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x) := by
-    intro sig sqrts hne
-    match sqrts with
-    | [s0, s1, s2, s3] => exact fold_mkEulerTaumNodes hcond hu1 hu2 hu3 hea aDih c0 cy sig s0 s1 s2 s3
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [mkEulerTaumAdapter] at hne
-  exact checkLpTree_sound (mkEulerTaumAdapter aDih c0 cy)
-    (eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)))
-    root hvoc hev tree symPairs root (fun _ h => h) hchk
-
 /-! ### DAG 4: `mkCosElimNodes` (0-`atan`, 0-`inv`, 0-`Delta` `-sin(L - pi/2)`) -/
 
 noncomputable def cosElimTarget (dihSlot : Fin 3) (negSign : Bool) (Lc0 : ℝ) (Ly : Fin 6 → ℝ)
@@ -587,48 +548,4 @@ theorem fold_mkCosElimNodes (dihSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR) (L
       exact hall
     · rw [hff x, hp19_eq x]; cases negSign <;> simp [cosElimTarget]
 
-theorem cosElim_pos_of_tree (dihSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR)
-    (Ly : Fin 6 → OxI.QR) (remQ : OxI.QR)
-    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTree)
-    (hchk : checkLpTree (mkCosElimAdapter dihSlot negSign Lc0 Ly remQ) symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < cosElimTarget dihSlot negSign (qrToQ Lc0 : ℝ) (fun i => (qrToQ (Ly i) : ℝ)) (qrToQ remQ : ℝ) x := by
-  have hvoc : ∀ tags sqrts nd, nd ∈ mkCosElimAdapter dihSlot negSign Lc0 Ly remQ tags sqrts → nd.op ≤ 7 ∨ nd.op = 11 := by
-    intro _ sqrts nd h
-    unfold mkCosElimAdapter at h
-    match sqrts with
-    | [u0, u1, u2, u3, v0, v1, v2, v3] =>
-      unfold mkCosElimNodes at h
-      repeat' (first | rcases List.mem_append.mp h with h | h)
-      · exact vocab_lpPrelude nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
-      · exact vocab_appendAffine Ly 6 0 _ _ rfl nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast
-        all_goals (try simp)
-        cases negSign <;> simp at hlast <;> subst hlast <;> simp
-      · exact vocab_ups _ _ _ _ nd h
-      · exact vocab_ups _ _ _ _ nd h
-      · simp only [mks, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl <;> simp
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl | hlast
-        · simp
-        · cases negSign <;> simp at hlast <;> subst hlast <;> simp
-    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | [_, _, _, _, _, _] | [_, _, _, _, _, _, _] |
-      _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  have hev : ∀ tags sqrts, mkCosElimAdapter dihSlot negSign Lc0 Ly remQ tags sqrts ≠ [] →
-      ∃ ff fs, FoldI evalLpFunI (mkCosElimAdapter dihSlot negSign Lc0 Ly remQ tags sqrts) [] = some (ff :: fs) ∧
-        (∀ x, (tBox root).mem x → ff x = cosElimTarget dihSlot negSign (qrToQ Lc0 : ℝ) (fun i => (qrToQ (Ly i) : ℝ)) (qrToQ remQ : ℝ) x) := by
-    intro _ sqrts hne
-    match sqrts with
-    | [u0, u1, u2, u3, v0, v1, v2, v3] =>
-      obtain ⟨ff, fs, hf, hff⟩ := fold_mkCosElimNodes dihSlot negSign Lc0 Ly remQ u0 u1 u2 u3 v0 v1 v2 v3
-      exact ⟨ff, fs, hf, fun x _ => hff x⟩
-    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | [_, _, _, _, _, _] | [_, _, _, _, _, _, _] |
-      _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp [mkCosElimAdapter] at hne
-  exact checkLpTree_sound (mkCosElimAdapter dihSlot negSign Lc0 Ly remQ)
-    (cosElimTarget dihSlot negSign (qrToQ Lc0 : ℝ) (fun i => (qrToQ (Ly i) : ℝ)) (qrToQ remQ : ℝ))
-    root hvoc hev tree symPairs root (fun _ h => h) hchk
 end Kepler.Nli.Engines.LpCompact

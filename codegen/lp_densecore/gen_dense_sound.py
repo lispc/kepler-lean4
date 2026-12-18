@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# RETIRED EMIT PATH (Wave 3A): the tracked lean/Kepler/LP/DenseCore/Checker*.lean and Sound{Geo,Cache}.lean
+# are hand-maintained since the Wave 3A kernel-twin split; this script is kept for its family tables
+# (imported by gen_dense_fleet.py) and as historical provenance. Do not re-emit over the tracked files.
 """Self-contained generator for the DenseCore soundness stack:
   - `MxD3A.lean` + `MxD3B.lean`: 64 general-E Mixed16 dart3 row supplies (0 new NLI)
   - `SoundAlign{A,B,C,D,E,F}.lean`: 156 direct-accumulate alignment theorems (26/file)

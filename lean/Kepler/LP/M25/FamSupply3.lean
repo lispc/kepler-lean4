@@ -20,8 +20,6 @@ public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.M25.FamSupply3
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp

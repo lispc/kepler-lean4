@@ -19,7 +19,6 @@ public import Kepler.Graphs.StaticPeel.Tight.NodeStar
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -390,29 +389,45 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     (rowRhs iq : ℝ) ≤ evalTerms S (rowTerms k iq) := by
   have hk := S.hk
   cases iq with
-  | y1Lo => simp [rowRhs, rowTerms, evalTerms, evalVar_y1]; linarith [S.hy1.1]
-  | y1Hi => simp [rowRhs, rowTerms, evalTerms, evalVar_y1]; linarith [S.hy1.2]
+  | y1Lo => simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_y1, Int.cast_ofNat, Int.cast_one, one_mul]; exact S.hy1.1
+  | y1Hi => simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_y1, Int.cast_neg, Int.cast_ofNat]; linarith [S.hy1.2]
   | uLo i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_u S ⟨i, hv⟩]; linarith [(S.hu ⟨i, hv⟩).1]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_u S ⟨i, hv⟩, Int.cast_ofNat, Int.cast_one, one_mul]
+    exact (S.hu ⟨i, hv⟩).1
   | uHi i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_u S ⟨i, hv⟩]; linarith [(S.hu ⟨i, hv⟩).2]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_u S ⟨i, hv⟩, Int.cast_neg, Int.cast_ofNat]
+    linarith [(S.hu ⟨i, hv⟩).2]
   | eLo i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_e S ⟨i, hv⟩]; linarith [(S.he ⟨i, hv⟩).1]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_e S ⟨i, hv⟩, Int.cast_ofNat, Int.cast_one, one_mul]
+    exact (S.he ⟨i, hv⟩).1
   | eHi i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_e S ⟨i, hv⟩]; linarith [(S.he ⟨i, hv⟩).2]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_e S ⟨i, hv⟩, Int.cast_neg, Int.cast_ofNat]
+    linarith [(S.he ⟨i, hv⟩).2]
   | aNn i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_a S ⟨i, hv⟩]; linarith [S.ha_nn ⟨i, hv⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_a S ⟨i, hv⟩, Int.cast_zero, Int.cast_one, one_mul]
+    exact S.ha_nn ⟨i, hv⟩
   | tNn i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv⟩]; linarith [S.ht_nn ⟨i, hv⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv⟩, Int.cast_zero, Int.cast_one, one_mul]
+    exact S.ht_nn ⟨i, hv⟩
   | rGeA i =>
     simp only [validIneq, patList_length, decide_eq_true_eq] at hv
-    simp [rowRhs, rowTerms, evalTerms, evalVar_r S ⟨i, hv⟩, evalVar_a S ⟨i, hv⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_r S ⟨i, hv⟩, evalVar_a S ⟨i, hv⟩,
+      Int.cast_zero, Int.cast_one, Int.cast_neg, one_mul, neg_one_mul]
     linarith [S.hr_ge_a ⟨i, hv⟩]
   | sumALo =>
     simp only [rowRhs, rowTerms]
@@ -433,68 +448,80 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
   | triP1 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 3 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1⟩, evalVar_a S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1⟩, evalVar_a S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.htri_p1 ⟨i, hv.1⟩ hfl]
   | triP2 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 3 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1⟩, evalVar_a S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1⟩, evalVar_a S ⟨i, hv.1⟩,
+      Int.cast_neg, Int.cast_ofNat]
     linarith [S.htri_p2 ⟨i, hv.1⟩ hfl]
   | tri112 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 3 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
-    simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_t S ⟨i, hv.1⟩,
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_y1, evalVar_t S ⟨i, hv.1⟩,
       evalVar_u S ⟨i, hv.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-      evalVar_e S ⟨i, hv.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]
+      evalVar_e S ⟨i, hv.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]
     linarith [S.htri_112 ⟨i, hv.1⟩ hfl]
   | tri107 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 3 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
-    simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_r S ⟨i, hv.1⟩,
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_y1, evalVar_r S ⟨i, hv.1⟩,
       evalVar_u S ⟨i, hv.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-      evalVar_e S ⟨i, hv.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]
+      evalVar_e S ⟨i, hv.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]
     linarith [S.htri_107 ⟨i, hv.1⟩ hfl]
   | triAzLo i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 3 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_a S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_a S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.htri_az_lo ⟨i, hv.1⟩ hfl]
   | nontri106 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq] at hv
     have hfl : 3 < S.flen ⟨i, hv.1⟩ := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
-    simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_a S ⟨i, hv.1⟩,
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_y1, evalVar_a S ⟨i, hv.1⟩,
       evalVar_u S ⟨i, hv.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-      evalVar_e S ⟨i, hv.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]
+      evalVar_e S ⟨i, hv.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]
     linarith [S.hnontri_106 ⟨i, hv.1⟩ hfl]
   | nontriAzLo i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq] at hv
     have hfl : 3 < S.flen ⟨i, hv.1⟩ := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_a S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_a S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.hnontri_az_lo ⟨i, hv.1⟩ hfl]
   | quadQ3 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 4 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1⟩, evalVar_a S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1⟩, evalVar_a S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.hquad_q3 ⟨i, hv.1⟩ hfl]
   | quadTau i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 4 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.hquad_tau ⟨i, hv.1⟩ hfl]
   | pentTau i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 5 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.hpent_tau ⟨i, hv.1⟩ hfl]
   | pentOppT i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1.1⟩ = 5 := by rw [← patList_getD S ⟨i, hv.1.1⟩]; exact hv.1.2
     have hb0 : brs ⟨i, hv.1.1⟩ = 0 := by rw [← brsList_getD brs ⟨i, hv.1.1⟩]; exact hv.2
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨_, h1, _⟩ | ⟨hb, _⟩ | ⟨hb, _⟩
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1.1⟩]; linarith
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1.1⟩, Int.cast_ofNat]; linarith
     · omega
     · omega
   | pentOppA i =>
@@ -503,9 +530,10 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     have hb0 : brs ⟨i, hv.1.1⟩ = 0 := by rw [← brsList_getD brs ⟨i, hv.1.1⟩]; exact hv.2
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨_, _, h2⟩ | ⟨hb, _⟩ | ⟨hb, _⟩
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_a S ⟨i, hv.1.1⟩,
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_y1, evalVar_a S ⟨i, hv.1.1⟩,
         evalVar_u S ⟨i, hv.1.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]; linarith
+        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]; linarith
     · omega
     · omega
   | pentApex1 i =>
@@ -515,9 +543,10 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨_, h1, _, _⟩ | ⟨hb, _⟩
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_a S ⟨i, hv.1.1⟩,
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_y1, evalVar_a S ⟨i, hv.1.1⟩,
         evalVar_u S ⟨i, hv.1.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]; linarith
+        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]; linarith
     · omega
   | pentApex2 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
@@ -526,9 +555,10 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨_, _, h2, _⟩ | ⟨hb, _⟩
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩,
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩,
         evalVar_u S ⟨i, hv.1.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]; linarith
+        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]; linarith
     · omega
   | pentApex3 i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
@@ -537,9 +567,10 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     have hj : (i + 1) % k < k := Nat.mod_lt _ (by omega)
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨_, _, _, h3⟩ | ⟨hb, _⟩
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩,
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩,
         evalVar_u S ⟨i, hv.1.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]; linarith
+        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]; linarith
     · omega
   | pentBaseB i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
@@ -549,9 +580,10 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨hb, _⟩ | ⟨_, h1, _, _, _⟩
     · omega
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩,
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩,
         evalVar_u S ⟨i, hv.1.1⟩, evalVar_u S ⟨(i + 1) % k, hj⟩,
-        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]; linarith
+        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]; linarith
   | pentBaseD i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1.1⟩ = 5 := by rw [← patList_getD S ⟨i, hv.1.1⟩]; exact hv.1.2
@@ -560,8 +592,9 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨hb, _⟩ | ⟨_, _, h2, _, _⟩
     · omega
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩,
-        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩]; linarith
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_y1, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩,
+        evalVar_e S ⟨i, hv.1.1⟩, evalVar_e S ⟨(i + 1) % k, hj⟩, Int.cast_neg, Int.cast_ofNat]; linarith
   | pentBaseA i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1.1⟩ = 5 := by rw [← patList_getD S ⟨i, hv.1.1⟩]; exact hv.1.2
@@ -569,7 +602,9 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨hb, _⟩ | ⟨_, _, _, h3, _⟩
     · omega
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩]; linarith
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩, Int.cast_ofNat]
+      linarith
   | pentBaseE i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1.1⟩ = 5 := by rw [← patList_getD S ⟨i, hv.1.1⟩]; exact hv.1.2
@@ -577,11 +612,14 @@ private theorem row_sound {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr 
     rcases (hbr ⟨i, hv.1.1⟩).2 hfl with ⟨hb, _⟩ | ⟨hb, _⟩ | ⟨_, _, _, _, h4⟩
     · omega
     · omega
-    · simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩]; linarith
+    · simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+        List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1.1⟩, evalVar_a S ⟨i, hv.1.1⟩, Int.cast_ofNat]
+      linarith
   | hexTau i =>
     simp only [validIneq, patList_length, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
     have hfl : S.flen ⟨i, hv.1⟩ = 6 := by rw [← patList_getD S ⟨i, hv.1⟩]; exact hv.2
-    simp [rowRhs, rowTerms, evalTerms, evalVar_t S ⟨i, hv.1⟩]
+    simp only [rowRhs, rowTerms, evalTerms, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, add_zero, evalVar_t S ⟨i, hv.1⟩, Int.cast_ofNat]
     linarith [S.hhex_tau ⟨i, hv.1⟩ hfl]
 
 private theorem evalTerms_eq_sum_termCoeff {k : Nat} (S : StarData k) (nvars : Nat)
@@ -613,11 +651,11 @@ private theorem rowTerms_lt {k : Nat} (hk : 1 ≤ k) {pat brs : List Nat} (hlen 
     simp only [rowTerms, List.mem_cons, List.mem_map, List.mem_range, List.not_mem_nil, or_false]
   all_goals
     intro p hp
-    first
-    | (rcases hp with ⟨j, hj, rfl⟩; dsimp only; omega; done)
-    | (rcases hp with rfl | ⟨j, hj, rfl⟩ <;> (dsimp only; omega); done)
+    solve
+    | (rcases hp with ⟨j, hj, rfl⟩; dsimp only; omega)
+    | (rcases hp with rfl | ⟨j, hj, rfl⟩ <;> (dsimp only; omega))
     | (rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-       (dsimp only; first | omega | (rename_i i; have := hmod i; omega)); done)
+       (dsimp only; first | omega | (rename_i i; have := hmod i; omega)))
 
 private theorem cert_sum_ge {k : Nat} (S : StarData k) {brs : Fin k → Nat} (hbr : validBranch S brs)
     (cert : List (StarIneq × Nat))
@@ -815,18 +853,16 @@ private theorem targetOf_lt {k : Nat} (S : StarData k) (triOnly : Bool) :
     simp only [Bool.false_eq_true, ↓reduceIte, List.mem_map, List.mem_range] at hp
     rcases hp with ⟨i, hi, rfl⟩; dsimp only; omega
 
-/-- **Master Case Soundness (Total Star Sum)**:
-If `checkCase k t q r5 r6 false rhsNum rhsDen bundles = true` (proved by `decide +kernel`),
-then ANY `S : StarData k` with face counts `(t, q, r5, r6)` satisfies
-`rhsNum / rhsDen ≤ ∑ i, S.t i`! -/
-theorem checkCase_sound_tot {k t q r5 r6 : Nat} {rhsNum rhsDen : Int} {bundles : List PatBundle}
-    (hchk : checkCase k t q r5 r6 false rhsNum rhsDen bundles = true)
+private theorem checkCase_sound_aux {k t q r5 r6 : Nat} (triOnly : Bool)
+    {rhsNum rhsDen : Int} {bundles : List PatBundle}
+    (hchk : checkCase k t q r5 r6 triOnly rhsNum rhsDen bundles = true)
     (S : StarData k)
     (ht : (Finset.univ.filter (fun i => S.flen i = 3)).card = t)
     (hq : (Finset.univ.filter (fun i => S.flen i = 4)).card = q)
     (hr5 : (Finset.univ.filter (fun i => S.flen i = 5)).card = r5)
     (hr6 : (Finset.univ.filter (fun i => S.flen i = 6)).card = r6) :
-    (rhsNum : ℝ) / (rhsDen : ℝ) ≤ ∑ i : Fin k, S.t i := by
+    ∃ s : Nat, (rhsNum : ℝ) / (rhsDen : ℝ) ≤
+      evalTerms (S.rotate s) (targetOf (patList (S.rotate s)) triOnly) := by
   simp only [checkCase, Bool.and_eq_true, List.all_eq_true, List.any_eq_true, List.mem_range,
     beq_iff_eq] at hchk
   obtain ⟨hbun, hrot⟩ := hchk
@@ -845,11 +881,24 @@ theorem checkCase_sound_tot {k t q r5 r6 : Nat} {rhsNum rhsDen : Int} {bundles :
   simp only [checkPatBundle, List.all_eq_true, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at hpb_ok
   have hbr_mem : brsList brs ∈ allBranches pb.1 := by
     rw [← hpat']; exact mem_allBranches_of_valid S' hbr
-  obtain ⟨entry, _, hentry_br, hentry_chk⟩ := hpb_ok (brsList brs) hbr_mem
+  obtain ⟨entry, _, _, hentry_chk⟩ := hpb_ok (brsList brs) hbr_mem
   rw [← hpat'] at hentry_chk
-  have hbound := checkCert_sound S' hbr (targetOf_lt S' false) hentry_chk
-  rw [evalTerms_target_tot S', S.rotate_sum_t s] at hbound
-  exact hbound
+  exact ⟨s, checkCert_sound S' hbr (targetOf_lt S' triOnly) hentry_chk⟩
+
+/-- **Master Case Soundness (Total Star Sum)**:
+If `checkCase k t q r5 r6 false rhsNum rhsDen bundles = true` (proved by `decide +kernel`),
+then ANY `S : StarData k` with face counts `(t, q, r5, r6)` satisfies
+`rhsNum / rhsDen ≤ ∑ i, S.t i`! -/
+theorem checkCase_sound_tot {k t q r5 r6 : Nat} {rhsNum rhsDen : Int} {bundles : List PatBundle}
+    (hchk : checkCase k t q r5 r6 false rhsNum rhsDen bundles = true)
+    (S : StarData k)
+    (ht : (Finset.univ.filter (fun i => S.flen i = 3)).card = t)
+    (hq : (Finset.univ.filter (fun i => S.flen i = 4)).card = q)
+    (hr5 : (Finset.univ.filter (fun i => S.flen i = 5)).card = r5)
+    (hr6 : (Finset.univ.filter (fun i => S.flen i = 6)).card = r6) :
+    (rhsNum : ℝ) / (rhsDen : ℝ) ≤ ∑ i : Fin k, S.t i := by
+  obtain ⟨s, hbound⟩ := checkCase_sound_aux false hchk S ht hq hr5 hr6
+  rwa [evalTerms_target_tot (S.rotate s), S.rotate_sum_t s] at hbound
 
 /-- **Master Case Soundness (Triangle-Only Sum)**:
 If `checkCase k t q r5 r6 true rhsNum rhsDen bundles = true` (proved by `decide +kernel`),
@@ -863,32 +912,12 @@ theorem checkCase_sound_tri {k t q r5 r6 : Nat} {rhsNum rhsDen : Int} {bundles :
     (hr5 : (Finset.univ.filter (fun i => S.flen i = 5)).card = r5)
     (hr6 : (Finset.univ.filter (fun i => S.flen i = 6)).card = r6) :
     (rhsNum : ℝ) / (rhsDen : ℝ) ≤ ∑ i ∈ Finset.univ.filter (fun i => S.flen i = 3), S.t i := by
-  simp only [checkCase, Bool.and_eq_true, List.all_eq_true, List.any_eq_true, List.mem_range,
-    beq_iff_eq] at hchk
-  obtain ⟨hbun, hrot⟩ := hchk
-  have hmem : patList S ∈ allPatsWithCounts k t q r5 r6 := by
-    have h36 : ∀ x ∈ patList S, x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6 := by
-      intro x hx; simp only [patList, List.mem_map] at hx
-      rcases hx with ⟨i, _, rfl⟩; have := S.hflen i; omega
-    have h := mem_allPatsWithCounts (patList S) h36
-    rwa [patList_length, patList_count_eq S 3, patList_count_eq S 4,
-         patList_count_eq S 5, patList_count_eq S 6, ht, hq, hr5, hr6] at h
-  obtain ⟨s, _, pb, hpb_mem, hpb_eq⟩ := hrot (patList S) hmem
-  let S' := S.rotate s
-  have hpat' : patList S' = pb.1 := (patList_rotate S s).trans hpb_eq.symm
-  obtain ⟨brs, hbr⟩ := exists_validBranch S'
-  have hpb_ok := hbun pb hpb_mem
-  simp only [checkPatBundle, List.all_eq_true, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at hpb_ok
-  have hbr_mem : brsList brs ∈ allBranches pb.1 := by
-    rw [← hpat']; exact mem_allBranches_of_valid S' hbr
-  obtain ⟨entry, _, hentry_br, hentry_chk⟩ := hpb_ok (brsList brs) hbr_mem
-  rw [← hpat'] at hentry_chk
-  have hbound := checkCert_sound S' hbr (targetOf_lt S' true) hentry_chk
-  rw [evalTerms_target_tri S'] at hbound
-  have hrot_eq : ∑ i ∈ Finset.univ.filter (fun i => S'.flen i = 3), S'.t i =
+  obtain ⟨s, hbound⟩ := checkCase_sound_aux true hchk S ht hq hr5 hr6
+  rw [evalTerms_target_tri (S.rotate s)] at hbound
+  have hrot_eq : ∑ i ∈ Finset.univ.filter (fun i => (S.rotate s).flen i = 3), (S.rotate s).t i =
       ∑ i ∈ Finset.univ.filter (fun i => S.flen i = 3), S.t i := by
     have h := S.rotate_sum_t_filter s (fun n => n = 3)
-    convert h using 2 <;> (ext i; simp [S'])
+    convert h using 2 <;> (ext i; simp)
   linarith
 
 end Kepler.Text.Tame.Tight

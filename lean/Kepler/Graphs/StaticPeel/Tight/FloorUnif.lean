@@ -20,7 +20,6 @@ public import Kepler.Graphs.StaticPeel.SquanderConsts
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 1000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -85,26 +84,23 @@ def setOfHexMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α)
 theorem setOfTriangles_eq_filter {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
     setOfTrianglesMeetingNode H d = {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard = 3} := by
   ext f
-  simp only [setOfTrianglesMeetingNode, setOfFaceMeetingNode, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨y, hy, rfl, h3, hny⟩; exact ⟨⟨y, hy, rfl, hny⟩, h3⟩
-  · rintro ⟨⟨y, hy, rfl, hny⟩, h3⟩; exact ⟨y, hy, rfl, h3, hny⟩
+  simp only [setOfTrianglesMeetingNode, setOfFaceMeetingNode, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨y, hy, hF, h3, hny⟩ => ⟨⟨y, hy, hF, hny⟩, hF ▸ h3⟩,
+    fun ⟨⟨y, hy, hF, hny⟩, h3⟩ => ⟨y, hy, hF, hF ▸ h3, hny⟩⟩
 
 theorem setOfQuads_eq_filter {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
     setOfQuadrilateralsMeetingNode H d = {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard = 4} := by
   ext f
-  simp only [setOfQuadrilateralsMeetingNode, setOfFaceMeetingNode, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨y, hy, rfl, h4, hny⟩; exact ⟨⟨y, hy, rfl, hny⟩, h4⟩
-  · rintro ⟨⟨y, hy, rfl, hny⟩, h4⟩; exact ⟨y, hy, rfl, h4, hny⟩
+  simp only [setOfQuadrilateralsMeetingNode, setOfFaceMeetingNode, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨y, hy, hF, h4, hny⟩ => ⟨⟨y, hy, hF, hny⟩, hF ▸ h4⟩,
+    fun ⟨⟨y, hy, hF, hny⟩, h4⟩ => ⟨y, hy, hF, hF ▸ h4, hny⟩⟩
 
 theorem setOfExcept_eq_filter {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
     setOfExceptionalMeetingNode H d = {f | f ∈ setOfFaceMeetingNode H d ∧ 5 ≤ f.ncard} := by
   ext f
-  simp only [setOfExceptionalMeetingNode, setOfFaceMeetingNode, Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨y, hy, rfl, h4, hny⟩; exact ⟨⟨y, hy, rfl, hny⟩, by omega⟩
-  · rintro ⟨⟨y, hy, rfl, hny⟩, h5⟩; exact ⟨y, hy, rfl, by omega, hny⟩
+  simp only [setOfExceptionalMeetingNode, setOfFaceMeetingNode, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨y, hy, hF, h4, hny⟩ => ⟨⟨y, hy, hF, hny⟩, by rw [hF]; omega⟩,
+    fun ⟨⟨y, hy, hF, hny⟩, h5⟩ => ⟨y, hy, hF, by rw [← hF]; omega, hny⟩⟩
 
 theorem finite_setOfTQMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
     (setOfTQMeetingNode H d).Finite :=
@@ -123,13 +119,12 @@ theorem setOfTQ_eq_union {α : Type*} [DecidableEq α] (H : Hypermap α) (h9 : T
       setOfTrianglesMeetingNode H d ∪ setOfQuadrilateralsMeetingNode H d := by
   ext f
   rw [setOfTriangles_eq_filter, setOfQuads_eq_filter]
-  simp only [setOfTQMeetingNode, Set.mem_union, Set.mem_setOf_eq]
+  simp only [setOfTQMeetingNode, Set.mem_union, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨hf, hle4⟩
     obtain ⟨y, hy, rfl, hny⟩ := hf
     have hge3 : 3 ≤ (H.face y).ncard := (h9 y hy).1
-    have hcases : (H.face y).ncard = 3 ∨ (H.face y).ncard = 4 := by omega
-    rcases hcases with h3 | h4
+    rcases (by omega : (H.face y).ncard = 3 ∨ (H.face y).ncard = 4) with h3 | h4
     · exact Or.inl ⟨⟨y, hy, rfl, hny⟩, h3⟩
     · exact Or.inr ⟨⟨y, hy, rfl, hny⟩, h4⟩
   · rintro (⟨hf, h3⟩ | ⟨hf, h4⟩)
@@ -142,7 +137,7 @@ theorem setOfTQ_ncard_eq {α : Type*} [DecidableEq α] (H : Hypermap α) (h9 : T
   rw [setOfTQ_eq_union H h9 d]
   have hdisj : Disjoint (setOfTrianglesMeetingNode H d) (setOfQuadrilateralsMeetingNode H d) := by
     rw [Set.disjoint_left, setOfTriangles_eq_filter, setOfQuads_eq_filter]
-    intro f h3 h4; simp only [Set.mem_setOf_eq] at h3 h4; omega
+    intro f h3 h4; simp only [Set.mem_ofPred_eq] at h3 h4; omega
   have hfin := finiteSetOfNMeetingNode H d
   exact Set.ncard_union_eq hdisj hfin.1 hfin.2.1
 
@@ -162,27 +157,26 @@ theorem wt_lt_wtFloorUnif_add_one {α : Type*} (w : Set α → ℝ) (f : Set α)
 private theorem nsum_cast_real' {α : Type*} {s : Set α} (f : α → ℕ) :
     (nsum s f : ℝ) = setSum s (fun x => (f x : ℝ)) := by
   by_cases hs : s.Finite
-  · rw [nsum, dif_pos hs, setSum, dif_pos hs, Nat.cast_sum]
-  · rw [nsum, dif_neg hs, setSum, dif_neg hs]; norm_num
+  · simp only [nsum, setSum, hs, ↓reduceDIte, Nat.cast_sum]
+  · simp only [nsum, setSum, hs, ↓reduceDIte]; norm_num
 
 private theorem setSum_le' {α : Type*} {s : Set α} (hs : s.Finite) {f g : α → ℝ}
     (h : ∀ x ∈ s, f x ≤ g x) : setSum s f ≤ setSum s g := by
-  rw [setSum, dif_pos hs, setSum, dif_pos hs]
+  simp only [setSum, hs, ↓reduceDIte]
   exact Finset.sum_le_sum fun x hx => h x (hs.mem_toFinset.1 hx)
 
 private theorem setSum_mul_const' {α : Type*} {s : Set α} (hs : s.Finite)
     (f : α → ℝ) (c : ℝ) : setSum s (fun x => f x * c) = setSum s f * c := by
-  rw [setSum, dif_pos hs, setSum, dif_pos hs, Finset.sum_mul]
+  simp only [setSum, hs, ↓reduceDIte, Finset.sum_mul]
 
 private theorem setSum_add_one' {α : Type*} {s : Set α} (hs : s.Finite) (g : α → ℕ) :
     setSum s (fun f => (g f : ℝ) + 1) = (nsum s g : ℝ) + (s.ncard : ℝ) := by
   have h1 : setSum s (fun f => (g f : ℝ) + 1) =
       setSum s (fun f => (g f : ℝ)) + setSum s (fun _ => (1 : ℝ)) := by
-    rw [setSum, dif_pos hs, setSum, dif_pos hs, setSum, dif_pos hs, Finset.sum_add_distrib]
+    simp only [setSum, hs, ↓reduceDIte, Finset.sum_add_distrib]
   have hc : setSum s (fun _ => (1 : ℝ)) = (s.ncard : ℝ) := by
     have hcard : hs.toFinset.card = s.ncard := (Set.ncard_eq_toFinset_card s hs).symm
-    rw [setSum, dif_pos hs, Finset.sum_const]
-    simp only [nsmul_eq_mul, mul_one]
+    simp only [setSum, hs, ↓reduceDIte, Finset.sum_const, nsmul_eq_mul, mul_one]
     exact_mod_cast hcard
   rw [h1, ← nsum_cast_real', hc]
 
@@ -193,7 +187,7 @@ theorem floor_sum_transfer {α : Type*} {S : Set (Set α)} (hS : S.Finite) (w : 
     B ≤ nsum S (wtFloorUnif w) := by
   by_cases hne : S.Nonempty
   · have hlt : setSum S (fun f => w f * 10000) < setSum S (fun f => (wtFloorUnif w f : ℝ) + 1) := by
-      rw [setSum, dif_pos hS, setSum, dif_pos hS]
+      simp only [setSum, hS, ↓reduceDIte]
       refine Finset.sum_lt_sum (fun f _ => le_of_lt (wt_lt_wtFloorUnif_add_one w f)) ?_
       obtain ⟨f0, hf0⟩ := hne
       exact ⟨f0, hS.mem_toFinset.mpr hf0, wt_lt_wtFloorUnif_add_one w f0⟩
@@ -228,13 +222,8 @@ theorem adm1FloorUnif_of_adm1 {α : Type*} [DecidableEq α] (H : Hypermap α) (w
     · norm_num [squanderFace, dTame]
     rcases eq_or_ne n 6 with rfl | hn6
     · norm_num [squanderFace, dTame]
-    · have hs : squanderFace n = squanderTarget := by
-        unfold squanderFace
-        rw [if_neg hn3, if_neg hn4, if_neg hn5, if_neg hn6]
-      have hd : dTame n = tgt := by
-        unfold dTame
-        rw [if_neg hn3, if_neg hn4, if_neg hn5, if_neg hn6]
-      rw [hs, hd, squanderTarget]; norm_num [tgt]
+    · simp only [squanderFace, dTame, hn3, hn4, hn5, hn6, ↓reduceIte, squanderTarget]
+      norm_num [tgt]
   unfold wtFloorUnif nfloor
   exact Nat.le_floor (by push_cast; linarith)
 
@@ -257,6 +246,19 @@ theorem totalWeightFloorUnif {α : Type*} [DecidableEq α] (H : Hypermap α) (w 
     have h2' : tgt * 10000 = (squanderTarget : ℝ) := by unfold squanderTarget tgt; norm_num
     linarith
   exact Nat.cast_lt.mp hlt
+
+private theorem sum_ge_const_of_adm1Floor {α : Type*} [DecidableEq α] {H : Hypermap α}
+    {w : Set α → ℕ} (hadm1 : Adm1Floor H w) {d : α} {k : ℕ}
+    {S : Set (Set α)} (hS : S.Finite)
+    (hsub : ∀ f ∈ S, f ∈ setOfFaceMeetingNode H d ∧ f.ncard = k) :
+    squanderFace k * S.ncard ≤ ∑ f ∈ hS.toFinset, w f := by
+  have hcard : hS.toFinset.card = S.ncard := (Set.ncard_eq_toFinset_card _ hS).symm
+  calc squanderFace k * S.ncard
+      = ∑ _f ∈ hS.toFinset, squanderFace k := by rw [Finset.sum_const, smul_eq_mul, hcard, Nat.mul_comm]
+    _ ≤ ∑ f ∈ hS.toFinset, w f := by
+      refine Finset.sum_le_sum fun f hf => ?_
+      obtain ⟨⟨y, hy, rfl, _⟩, hk⟩ := hsub f (hS.mem_toFinset.mp hf)
+      simpa [hk] using hadm1 y hy
 
 /-- Zero-floor-loss combiner: if `B_tq ≤ nsum (setOfTQMeetingNode H d) w`
 and `Adm1Floor H w`, then adding `r5` pentagons and `r6` hexagons gives
@@ -292,29 +294,11 @@ theorem nsum_faceMeeting_ge_tq_add_pent_hex {α : Type*} [DecidableEq α] (H : H
   have hsum_le := Finset.sum_le_sum_of_subset (f := w) hsub
   rw [Finset.sum_union hdisj_TQP_H, Finset.sum_union hdisj_TQ_P] at hsum_le
   have hP_ge : 4819 * (setOfPentMeetingNode H d).ncard ≤ ∑ f ∈ hfinP.toFinset, w f := by
-    have hcard : hfinP.toFinset.card = (setOfPentMeetingNode H d).ncard :=
-      (Set.ncard_eq_toFinset_card _ hfinP).symm
-    calc 4819 * (setOfPentMeetingNode H d).ncard
-        = ∑ _f ∈ hfinP.toFinset, 4819 := by rw [Finset.sum_const, smul_eq_mul, hcard, Nat.mul_comm]
-      _ ≤ ∑ f ∈ hfinP.toFinset, w f := by
-        refine Finset.sum_le_sum fun f hf => ?_
-        obtain ⟨⟨y, hy, rfl, _⟩, h5⟩ := hfinP.mem_toFinset.mp hf
-        have h1 := hadm1 y hy
-        rw [h5, show squanderFace 5 = 4819 by decide] at h1
-        exact h1
+    simpa [squanderFace] using sum_ge_const_of_adm1Floor hadm1 hfinP (fun _ h => h)
   have hH_ge : 7120 * (setOfHexMeetingNode H d).ncard ≤ ∑ f ∈ hfinH.toFinset, w f := by
-    have hcard : hfinH.toFinset.card = (setOfHexMeetingNode H d).ncard :=
-      (Set.ncard_eq_toFinset_card _ hfinH).symm
-    calc 7120 * (setOfHexMeetingNode H d).ncard
-        = ∑ _f ∈ hfinH.toFinset, 7120 := by rw [Finset.sum_const, smul_eq_mul, hcard, Nat.mul_comm]
-      _ ≤ ∑ f ∈ hfinH.toFinset, w f := by
-        refine Finset.sum_le_sum fun f hf => ?_
-        obtain ⟨⟨y, hy, rfl, _⟩, h6⟩ := hfinH.mem_toFinset.mp hf
-        have h1 := hadm1 y hy
-        rw [h6, show squanderFace 6 = 7120 by decide] at h1
-        exact h1
-  rw [nsum, dif_pos hfinTQ] at hB
-  rw [nsum, dif_pos hfinF]
+    simpa [squanderFace] using sum_ge_const_of_adm1Floor hadm1 hfinH (fun _ h => h)
+  simp only [nsum, hfinTQ, ↓reduceDIte] at hB
+  simp only [nsum, hfinF, ↓reduceDIte]
   omega
 
 /-- Zero-floor-loss combiner starting from triangles only. -/
@@ -326,7 +310,7 @@ theorem nsum_faceMeeting_ge_tri_add_pent_hex {α : Type*} [DecidableEq α] (H : 
   have hle_tq : nsum (setOfTrianglesMeetingNode H d) w ≤ nsum (setOfTQMeetingNode H d) w := by
     have hfinT := (finiteSetOfNMeetingNode H d).1
     have hfinTQ := finite_setOfTQMeetingNode H d
-    rw [nsum, dif_pos hfinT, nsum, dif_pos hfinTQ]
+    simp only [nsum, hfinT, hfinTQ, ↓reduceDIte]
     refine Finset.sum_le_sum_of_subset fun f hf => ?_
     rw [hfinTQ.mem_toFinset]
     have hmem := hfinT.mem_toFinset.mp hf

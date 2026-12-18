@@ -17,7 +17,6 @@ public import Mathlib.Tactic.Ring
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.LP.DenseCore.Sound
 
@@ -177,14 +176,14 @@ theorem pnSlot_add_shift {a tot k d : Nat} (hwf : SlotWf a tot) (hlim : tot + d 
   have hpow_pos : ∀ n, 0 < PN_LIMIT ^ n := fun n => Nat.pow_pos hB
   by_cases hjk : j = k
   · subst hjk
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     unfold pnSlot
     rw [Nat.add_mul_div_right _ _ (hpow_pos j)]
     have hr : (a / PN_LIMIT ^ j) % PN_LIMIT ≤ tot := hwf j
     have hlt : (a / PN_LIMIT ^ j) % PN_LIMIT + d < PN_LIMIT := by omega
     conv_lhs => rw [← Nat.div_add_mod (a / PN_LIMIT ^ j) PN_LIMIT]
     rw [Nat.add_assoc, Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
-  · rw [if_neg hjk]
+  · rw [ite_eq_right hjk]
     by_cases hlt_jk : j < k
     · unfold pnSlot
       have hpow : PN_LIMIT ^ k = PN_LIMIT ^ j * (PN_LIMIT ^ (k - j - 1) * PN_LIMIT) := by
@@ -264,10 +263,10 @@ private theorem sum_map_update_range {n k : Nat} (hk : k < n) (f : Nat → ℝ) 
       rcases List.mem_cons.mp hm with rfl | htl
       · have hrest : tl.map (fun j => if j = k then f j + delta else f j) = tl.map f := by
           apply List.map_congr_left
-          intro j hj; have hne : j ≠ k := fun heq => hnd.1 (heq ▸ hj); rw [if_neg hne]
+          intro j hj; have hne : j ≠ k := fun heq => hnd.1 (heq ▸ hj); rw [ite_eq_right hne]
         simp only [List.map_cons, ↓reduceIte, List.sum_cons, hrest]; ring
       · have hne : a ≠ k := fun heq => hnd.1 (heq ▸ htl)
-        simp only [List.map_cons, if_neg hne, List.sum_cons, ih hnd.2 htl]; ring
+        simp only [List.map_cons, ite_eq_right hne, List.sum_cons, ih hnd.2 htl]; ring
   exact hgen (List.range n) List.nodup_range (List.mem_range.mpr hk)
 
 theorem PNTree8.eval_addP {nVars : Nat} (val : Nat → ℝ) (t : PNTree8)
@@ -504,7 +503,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
       have hle : (a :: rest).length ≤ 8 := drop_nil_length_le (h0.1.symm.trans hr0)
       refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
       have hq : i / 8 < 1 := by omega
-      interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+      interval_cases hq0 : i / 8; simp only [L8.get2D]
       · exact hstep c0 h0.2 (by simp) hq0 hi
     | cons b1 t1 =>
       have hl1 : (b1 :: t1) = (a :: rest).drop 8 := by
@@ -518,7 +517,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
           have := drop_nil_length_le (h1.1.symm.trans hr1); rw [hl1, List.length_drop] at this; omega
         refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
         have hq : i / 8 < 2 := by omega
-        interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+        interval_cases hq0 : i / 8; simp only [L8.get2D]
         · exact hstep c0 h0.2 (by simp) hq0 hi
         · exact hstep c1 h1.2 hl1 hq0 hi
       | cons b2 t2 =>
@@ -533,7 +532,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
             have := drop_nil_length_le (h2.1.symm.trans hr2); rw [hl2, List.length_drop] at this; omega
           refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
           have hq : i / 8 < 3 := by omega
-          interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+          interval_cases hq0 : i / 8; simp only [L8.get2D]
           · exact hstep c0 h0.2 (by simp) hq0 hi
           · exact hstep c1 h1.2 hl1 hq0 hi
           · exact hstep c2 h2.2 hl2 hq0 hi
@@ -549,7 +548,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
               have := drop_nil_length_le (h3.1.symm.trans hr3); rw [hl3, List.length_drop] at this; omega
             refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
             have hq : i / 8 < 4 := by omega
-            interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+            interval_cases hq0 : i / 8; simp only [L8.get2D]
             · exact hstep c0 h0.2 (by simp) hq0 hi
             · exact hstep c1 h1.2 hl1 hq0 hi
             · exact hstep c2 h2.2 hl2 hq0 hi
@@ -566,7 +565,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
                 have := drop_nil_length_le (h4.1.symm.trans hr4); rw [hl4, List.length_drop] at this; omega
               refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
               have hq : i / 8 < 5 := by omega
-              interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+              interval_cases hq0 : i / 8; simp only [L8.get2D]
               · exact hstep c0 h0.2 (by simp) hq0 hi
               · exact hstep c1 h1.2 hl1 hq0 hi
               · exact hstep c2 h2.2 hl2 hq0 hi
@@ -584,7 +583,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
                   have := drop_nil_length_le (h5.1.symm.trans hr5); rw [hl5, List.length_drop] at this; omega
                 refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
                 have hq : i / 8 < 6 := by omega
-                interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+                interval_cases hq0 : i / 8; simp only [L8.get2D]
                 · exact hstep c0 h0.2 (by simp) hq0 hi
                 · exact hstep c1 h1.2 hl1 hq0 hi
                 · exact hstep c2 h2.2 hl2 hq0 hi
@@ -603,7 +602,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
                     have := drop_nil_length_le (h6.1.symm.trans hr6); rw [hl6, List.length_drop] at this; omega
                   refine ⟨by rw [List.drop_eq_nil_of_le (by omega)], fun {i} _ hi => ?_⟩
                   have hq : i / 8 < 7 := by omega
-                  interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+                  interval_cases hq0 : i / 8; simp only [L8.get2D]
                   · exact hstep c0 h0.2 (by simp) hq0 hi
                   · exact hstep c1 h1.2 hl1 hq0 hi
                   · exact hstep c2 h2.2 hl2 hq0 hi
@@ -619,7 +618,7 @@ theorem L8.take64_spec {α : Type} (xs : List α) (defv : α) :
                   rw [ht7] at h7; dsimp only at h7 ⊢
                   refine ⟨by rw [h7.1, hl7, List.drop_drop], fun {i} hi64 hi => ?_⟩
                   have hq : i / 8 < 8 := by omega
-                  interval_cases hq0 : i / 8 <;> simp only [L8.get2D]
+                  interval_cases hq0 : i / 8; simp only [L8.get2D]
                   · exact hstep c0 h0.2 (by simp) hq0 hi
                   · exact hstep c1 h1.2 hl1 hq0 hi
                   · exact hstep c2 h2.2 hl2 hq0 hi
@@ -809,7 +808,7 @@ theorem closeSlot_sound (pos neg lo hi gp gn : Nat) (S x : ℝ)
   unfold closeSlot
   dsimp only
   by_cases hle : Nat.ble neg pos = true
-  · rw [if_pos hle]
+  · rw [ite_eq_left hle]
     have hnp : neg ≤ pos := Nat.ble_eq.mp hle
     have hsub : ((Nat.sub pos neg : Nat) : ℝ) = (pos : ℝ) - (neg : ℝ) := by
       rw [nat_sub_eq, Nat.cast_sub hnp]
@@ -817,7 +816,7 @@ theorem closeSlot_sound (pos neg lo hi gp gn : Nat) (S x : ℝ)
       have : (neg : ℝ) ≤ (pos : ℝ) := Nat.cast_le.mpr hnp; linarith
     simp only [nat_add_eq, nat_mul_eq, Nat.cast_add, Nat.cast_mul, hsub]
     nlinarith
-  · rw [if_neg hle]
+  · rw [ite_eq_right hle]
     have hpn : pos < neg := by
       have := Bool.eq_false_iff.mpr hle
       have : ¬(neg ≤ pos) := fun h => by rw [Nat.ble_eq.mpr h] at this; cases this
@@ -904,7 +903,7 @@ theorem closeSeqLn_sound (t : PNTree8) (sBnd sRowSub : Nat) (S : ℝ) (val : Nat
     have hstep : ((gp : ℝ) - (gn : ℝ)) - S * ((pos : ℝ) - (neg : ℝ)) * val off ≤ (gp' : ℝ) - (gn : ℝ) := by
       dsimp only [gp']
       by_cases hlt : Nat.blt pos neg = true
-      · rw [if_pos hlt]
+      · rw [ite_eq_left hlt]
         have hpn : pos < neg := Nat.blt_eq.mp hlt
         have hsub : ((Nat.sub neg pos : Nat) : ℝ) = (neg : ℝ) - (pos : ℝ) := by
           rw [nat_sub_eq, Nat.cast_sub (le_of_lt hpn)]
@@ -912,7 +911,7 @@ theorem closeSeqLn_sound (t : PNTree8) (sBnd sRowSub : Nat) (S : ℝ) (val : Nat
           have : (pos : ℝ) ≤ (neg : ℝ) := Nat.cast_le.mpr (le_of_lt hpn); linarith
         simp only [nat_add_eq, nat_mul_eq, Nat.cast_add, Nat.cast_mul, hsub]
         nlinarith
-      · rw [if_neg hlt]
+      · rw [ite_eq_right hlt]
         have hnp : neg ≤ pos := by
           have := Bool.eq_false_iff.mpr hlt
           have : ¬(pos < neg) := fun h => by rw [Nat.blt_eq.mpr h] at this; cases this
@@ -1026,7 +1025,7 @@ theorem closeSeqYe_sound (t : PNTree8) (dps : DenseDynState)
 private theorem pnSlot_eq_zero_of_shr_zero {a off j : Nat}
     (h : Nat.shiftRight a (128 * off) = 0) : pnSlot a (off + j) = 0 := by
   rw [← pnSlot_eq_land_shr_mul, ← shr_add_mul, h]
-  simp [nat_shr_eq, nat_land_eq]
+  simp
 
 /-- Linear sweep for zero-lower-bound blocks (`sol`, `tau`, `az`, `rh`) with early zero exit. -/
 theorem closeSeqZeroLo_sound (t : PNTree8) (hi : Nat) (S : ℝ) (val : Nat → ℝ) :
@@ -1048,12 +1047,12 @@ theorem closeSeqZeroLo_sound (t : PNTree8) (hi : Nat) (S : ℝ) (val : Nat → �
     unfold closeSeqZeroLo
     by_cases hz : (Nat.beq (Nat.shiftRight t.accP (128 * off)) 0 &&
                    Nat.beq (Nat.shiftRight t.accN (128 * off)) 0) = true
-    · rw [if_pos hz]
+    · rw [ite_eq_left hz]
       simp only [Bool.and_eq_true, Nat.beq_eq] at hz
       have hpz : Nat.shiftRight t.accP (128 * (off + (k + 1))) = 0 := by
-        rw [← shr_add_mul, hz.1]; simp [nat_shr_eq]
+        rw [← shr_add_mul, hz.1]; simp
       have hnz : Nat.shiftRight t.accN (128 * (off + (k + 1))) = 0 := by
-        rw [← shr_add_mul, hz.2]; simp [nat_shr_eq]
+        rw [← shr_add_mul, hz.2]; simp
       have hsum0 : ((List.range (k + 1)).map (fun j =>
           let p := t.get3 (off + j); ((p.1 : ℝ) - (p.2 : ℝ)) * val (off + j))).sum = 0 := by
         have hmap : ((List.range (k + 1)).map (fun j =>
@@ -1070,7 +1069,7 @@ theorem closeSeqZeroLo_sound (t : PNTree8) (hi : Nat) (S : ℝ) (val : Nat → �
         | cons _ _ ih0 => simp [ih0]
       refine ⟨hpz.symm, hnz.symm, ?_⟩
       rw [hsum0]; linarith
-    · rw [if_neg hz]
+    · rw [ite_eq_right hz]
       have hb0 := hb 0 (by omega); simp only [Nat.add_zero] at hb0
       set pos := Nat.land (Nat.shiftRight t.accP (128 * off)) PN_MASK
       set neg := Nat.land (Nat.shiftRight t.accN (128 * off)) PN_MASK
@@ -1078,7 +1077,7 @@ theorem closeSeqZeroLo_sound (t : PNTree8) (hi : Nat) (S : ℝ) (val : Nat → �
       have hstep : ((gp : ℝ) - (gn : ℝ)) - S * ((pos : ℝ) - (neg : ℝ)) * val off ≤ (gp' : ℝ) - (gn : ℝ) := by
         dsimp only [gp']
         by_cases hlt : Nat.blt pos neg = true
-        · rw [if_pos hlt]
+        · rw [ite_eq_left hlt]
           have hpn : pos < neg := Nat.blt_eq.mp hlt
           have hsub : ((Nat.sub neg pos : Nat) : ℝ) = (neg : ℝ) - (pos : ℝ) := by
             rw [nat_sub_eq, Nat.cast_sub (le_of_lt hpn)]
@@ -1086,7 +1085,7 @@ theorem closeSeqZeroLo_sound (t : PNTree8) (hi : Nat) (S : ℝ) (val : Nat → �
             have : (pos : ℝ) ≤ (neg : ℝ) := Nat.cast_le.mpr (le_of_lt hpn); linarith
           simp only [nat_add_eq, nat_mul_eq, Nat.cast_add, Nat.cast_mul, hsub]
           nlinarith
-        · rw [if_neg hlt]
+        · rw [ite_eq_right hlt]
           have hnp : neg ≤ pos := by
             have := Bool.eq_false_iff.mpr hlt
             have : ¬(pos < neg) := fun h => by rw [Nat.blt_eq.mpr h] at this; cases this

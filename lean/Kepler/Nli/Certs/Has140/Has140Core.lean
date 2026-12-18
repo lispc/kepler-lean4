@@ -26,8 +26,8 @@ namespace Kepler.Nli.Has140.Core
 
 open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 vec6 boxValidB mk2 mkc mks mk7)
-open Kepler.Nli.Engines.LpCompact (mkFlatBox56 pEvalRootFlat56 pSlackOk56 pCheckQuadCert56
-  pCheckDualChol56 vec6Nat)
+open Kepler.Nli.Engines.LpCompact (mkSBox56 sEvalRoot56 lpLit7S56 sSlackOk56 sCheckQuadCert56
+  sCheckDualChol56 vec6Nat)
 
 /-! ## 1. Exact offset-denominator rationals `CQR` and conversion to `OxI.QR` -/
 
@@ -424,34 +424,31 @@ def CoverTree3D.box : CoverTree3D → CBox3
   | .leaf b _ => b
   | .node b _ _ _ _ => b
 
-/-- Pure-kernel 3D-active `Flat56` leaf checker (`pSlackOk56 || pCheckQuadCert56`, plus `pCheckDualChol56`). -/
+/-- Pure-kernel 3D-active `Flat56` leaf checker (`sSlackOk56 || sCheckQuadCert56`, plus `sCheckDualChol56`). -/
 def checkLeaf3D (p : StripParams) (sm : SymMode) (b : CBox3) (cert : LeafCert3D) : Bool :=
   match cert with
   | .sym g => symGuardAllowed sm g && symGuardBoxOK b g
   | .euler _ _ _ _ _ _ =>
       let b6 := cBox3To6 b
-      if boxValidB b6.lo b6.hi then
-        let fb := mkFlatBox56 b6
-        match pEvalRootFlat56 fb (mkEulerDagFlat6 p) with
-        | some root => pSlackOk56 fb root || pCheckQuadCert56 fb root
-        | none => false
-      else false
+      Bool.casesOn (boxValidB b6.lo b6.hi) false
+        (let sb := mkSBox56 b6
+         match sEvalRoot56 false lpLit7S56 sb (mkEulerDagFlat6 p) with
+         | some root => Bool.casesOn (sSlackOk56 sb root) (sCheckQuadCert56 sb root) true
+         | none => false)
   | .main _ _ _ _ _ _ sq0 sq1 sq2 sq3 =>
       let b6 := cBox3To6 b
-      if boxValidB b6.lo b6.hi then
-        let fb := mkFlatBox56 b6
-        match pEvalRootFlat56 fb (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
-        | some root => pSlackOk56 fb root || pCheckQuadCert56 fb root
-        | none => false
-      else false
+      Bool.casesOn (boxValidB b6.lo b6.hi) false
+        (let sb := mkSBox56 b6
+         match sEvalRoot56 false lpLit7S56 sb (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
+         | some root => Bool.casesOn (sSlackOk56 sb root) (sCheckQuadCert56 sb root) true
+         | none => false)
   | .mainChol sq0 sq1 sq2 sq3 l0 l1 l2 =>
       let b6 := cBox3To6 b
-      if boxValidB b6.lo b6.hi then
-        let fb := mkFlatBox56 b6
-        match pEvalRootFlat56 fb (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
-        | some root => pCheckDualChol56 fb root (vec6Nat l0 l1 l2 0 0 0)
-        | none => false
-      else false
+      Bool.casesOn (boxValidB b6.lo b6.hi) false
+        (let sb := mkSBox56 b6
+         match sEvalRoot56 false lpLit7S56 sb (mkMainDagFlat6 p sq0 sq1 sq2 sq3) with
+         | some root => sCheckDualChol56 sb root (vec6Nat l0 l1 l2 0 0 0)
+         | none => false)
 
 /-- Batched recursive checker verifying exact guillotine cover + all leaves. -/
 def checkTreeRec (p : StripParams) (sm : SymMode) : CoverTree3D → Bool

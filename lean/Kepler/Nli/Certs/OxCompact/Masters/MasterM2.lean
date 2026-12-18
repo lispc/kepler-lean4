@@ -20,7 +20,13 @@ open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
+
+private theorem rootB_of_d2 {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
+    (hlm : cfg1.lmMask = cfg2.lmMask)
+    (h : checkD2WingRootB cfg2 root = true) : checkDerivRootB cfg1 root = true := by
+  rw [checkDerivRootB_congr_lmMask hlm, ← checkDerivRootCoreB_eq]
+  unfold checkD2WingRootB at h
+  exact ((Bool.and_eq_true _ _).mp h).2
 
 noncomputable def cfgH_LL_d2_lo : OxDebtCfg :=
   ⟨true, false, vec6 true true true true true true, ⟨(-23 : Int), 199⟩, dZero, dZero, dZero⟩
@@ -134,8 +140,7 @@ theorem master_H_LL {cB cA cBb cC a1 b1 a4 b4 : QR}
     0 < oxGenFCfg ⟨true, true, vec6 true true true true true true, cB, cA, cBb, cC⟩ x :=
   master_d2_regime_close true true true root_QH_L_merged_d2_lo root2_H_LL
     cdLo_H_LL cdHi_H_LL pLo_H_LL pHi_H_LL cfgH_LL_d2_lo cfgH_LL_d2_hi
-    (by rw [checkDerivRootB_congr_lmMask (cfg1 := cfgH_LL_d2_lo) (cfg2 := cfg_QH_L_merged_d2_lo) rfl, ← checkDerivRootCoreB_eq]
-        exact Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree.hrootB)
+    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree.hrootB)
     ⟨rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ rfl rfl rfl rfl
     (by dsimp [cfgH_LL_d2_lo, cdLo_H_LL]; simp only [qrToQ_eq_div]; norm_num)
     (by dsimp [cfgH_LL_d2_hi, cdHi_H_LL]; simp only [qrToQ_eq_div]; norm_num)
@@ -160,8 +165,7 @@ theorem master_H_HL {cB cA cBb cC a1 b1 a4 b4 : QR}
     0 < oxGenFCfg ⟨true, true, vec6 false true true true true true, cB, cA, cBb, cC⟩ x :=
   master_d2_regime_close true false true root_QH_H_merged_d2_lo root2_H_HL
     cdLo_H_HL cdHi_H_HL pLo_H_HL pHi_H_HL cfgH_HL_d2_lo cfgH_HL_d2_hi
-    (by rw [checkDerivRootB_congr_lmMask (cfg1 := cfgH_HL_d2_lo) (cfg2 := cfg_QH_H_merged_d2_lo) rfl, ← checkDerivRootCoreB_eq]
-        exact Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree.hrootB)
+    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree.hrootB)
     ⟨rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ rfl rfl rfl rfl
     (by dsimp [cfgH_HL_d2_lo, cdLo_H_HL]; simp only [qrToQ_eq_div]; norm_num)
     (by dsimp [cfgH_HL_d2_hi, cdHi_H_HL]; simp only [qrToQ_eq_div]; norm_num)

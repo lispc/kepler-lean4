@@ -18,7 +18,6 @@ public import Kepler.LP.GeoCore.LpSplitTauPent
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -73,41 +72,10 @@ structure Pent5 (V : Set V3) (hlpfan : LpFan V (ESTD V)) (v0 v1 v2 v3 v4 : V3) :
 
 private theorem two_mul_h0_eq' : (2 : ℝ) * h0 = 2.52 := by unfold h0; norm_num
 
-private theorem orbitMap_eq_of_mem {α : Type*} {f : Equiv.Perm α} {x y : α}
-    (hfin : (orbitMap f x).Finite) (hm : y ∈ orbitMap f x) :
-    orbitMap f y = orbitMap f x := by
-  obtain ⟨k, rfl⟩ := hm
-  have hsub : orbitMap f ((f ^ k) x) ⊆ orbitMap f x := by
-    rintro _ ⟨m, rfl⟩; exact ⟨m + k, by rw [pow_add, Equiv.Perm.mul_apply]⟩
-  have hper : ∃ p > 0, (f ^ p) x = x := by
-    obtain ⟨i, j, hij, heq⟩ : ∃ i j : ℕ, i < j ∧ (f ^ i) x = (f ^ j) x := by
-      by_contra h; push Not at h
-      have hinj : Function.Injective (fun n : ℕ => (f ^ n) x) := fun a b hab => by
-        rcases lt_trichotomy a b with hlt | rfl | hgt
-        · exact absurd hab (h a b hlt)
-        · rfl
-        · exact absurd hab.symm (h b a hgt)
-      exact (Set.infinite_range_of_injective hinj) (hfin.subset (by rintro _ ⟨n, rfl⟩; exact ⟨n, rfl⟩))
-    refine ⟨j - i, by omega, ?_⟩
-    have h1 : (f ^ i) ((f ^ (j - i)) x) = (f ^ i) x := by
-      rw [← Equiv.Perm.mul_apply, ← pow_add, show i + (j - i) = j by omega]; exact heq.symm
-    exact (f ^ i).injective h1
-  obtain ⟨p, hp, hfix⟩ := hper
-  have hpow : ∀ m, (f ^ (m * p)) x = x := fun m => by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [Nat.succ_mul, Nat.add_comm, pow_add, Equiv.Perm.mul_apply, ih, hfix]
-  refine Set.Subset.antisymm hsub ?_
-  rintro _ ⟨m, rfl⟩
-  refine ⟨m + k * p - k, ?_⟩
-  have hle : k ≤ m + k * p := le_trans (Nat.le_mul_of_pos_right k hp) (Nat.le_add_left _ _)
-  rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hle,
-      pow_add, Equiv.Perm.mul_apply, hpow]
-
 private theorem face_eq_of_mem {V : Set V3} {E : Set (Set V3)} {hfan : FAN 0 V E}
     {d1 d2 : V3 × V3} (hm : d2 ∈ (hypermapOfFanTl V E hfan).face d1) :
     (hypermapOfFanTl V E hfan).face d2 = (hypermapOfFanTl V E hfan).face d1 :=
-  orbitMap_eq_of_mem ((hypermapOfFanTl V E hfan).face_finite d1) hm
+  ((hypermapOfFanTl V E hfan).face_eq_of_mem hm).symm
 
 /-- Cyclic rotation of a `Pent5` witness by 1 step. -/
 theorem Pent5.rot {V : Set V3} {hlpfan : LpFan V (ESTD V)} {v0 v1 v2 v3 v4 : V3}
@@ -409,7 +377,7 @@ private theorem pent5_split1 {V : Set V3} {hlpfan : LpFan V (ESTD V)} {v0 v1 v2 
   have hσ40_1 : sigmaFan 0 V E1 v4 v0 = v1 := congrArg Prod.snd hn_sp.2.1
   have hQ_tau : (0.477 : ℝ) ≤ tauVEF_p2 V E1 ((hypermapOfFanTl V E1 hfan1).face (v4, v1)) := by
     have hf41_e : fFanPairExt 0 V E1 (v4, v1) = (v1, v2) := by
-      unfold fFanPairExt; rw [if_pos hd41_1]; exact hf_sp.2.2.1
+      unfold fFanPairExt; simp only [hd41_1, ↓reduceIte]; exact hf_sp.2.2.1
     have hu_eq : inverse1SigmaFan 0 V E1 v1 v4 = v2 := by
       have h1 : inverseSigmaFan 0 V E1 v1 v4 = v2 := congrArg Prod.snd hf_sp.2.2.1
       have h2 := inverse_sigma_fan_eq_inverse1 hfan1 hd14_1

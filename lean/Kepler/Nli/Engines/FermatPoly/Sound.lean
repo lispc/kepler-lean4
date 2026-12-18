@@ -31,7 +31,6 @@ open Kepler.Nli.Engines.LpCompact (uy2Core uy2Target mPolyCore mpPolyCore
   mem_qConst1 qrToQ_eq_real)
 
 set_option autoImplicit false
-set_option maxHeartbeats 800000
 
 /-! ## 1. `2^32` Coarse Interval Soundness (`iqMem`) -/
 
@@ -628,7 +627,10 @@ private theorem deltaY_perm_eq (slot : Fin 3) (x : Fin 6 → ℝ) :
     deltaY (x (fCycPerm slot).1) (x (fCycPerm slot).2.1) (x (fCycPerm slot).2.2.1)
       (x (fCycPerm slot).2.2.2.1) (x (fCycPerm slot).2.2.2.2.1) (x (fCycPerm slot).2.2.2.2.2) =
       deltaY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
-  fin_cases slot <;> (simp [fCycPerm, deltaY, deltaX]; try ring)
+  fin_cases slot
+  · simp [fCycPerm, deltaY, deltaX]
+  · simp [fCycPerm, deltaY, deltaX]; ring
+  · simp [fCycPerm, deltaY, deltaX]; ring
 
 private theorem sqrt_le_amgm {D s0 : ℝ} (hD : 0 < D) (hs0 : 0 < s0) : Real.sqrt D ≤ (s0 + D / s0) / 2 := by
   have hsq : 0 ≤ (Real.sqrt D - s0) ^ 2 := sq_nonneg _
@@ -642,10 +644,11 @@ private theorem pos_of_L4_and_amgm {L4 y4 Ptrue Qamgm Qtrue : ℝ}
     (hL4_pos : 0 < L4) (hL4_le_y4 : L4 ≤ y4) (hL4P_pos : 0 < L4 * Ptrue + Qamgm)
     (hQamgm_le_Qtrue : Qamgm ≤ Qtrue) (hQamgm_nonpos : Qamgm ≤ 0) :
     0 < y4 * Ptrue + Qtrue := by
-  have hPtrue_pos : 0 < Ptrue := by nlinarith
-  nlinarith
+  have hL4P_pos : 0 < L4 * Ptrue := by linarith
+  have hPtrue_pos : 0 < Ptrue := (mul_pos_iff_of_pos_left hL4_pos).mp hL4P_pos
+  have hle : L4 * Ptrue ≤ y4 * Ptrue := mul_le_mul_of_nonneg_right hL4_le_y4 (le_of_lt hPtrue_pos)
+  linarith
 
-set_option maxHeartbeats 2000000 in
 /-- Unified leaf soundness for `checkUy2Core`, backing both `checkUy2Leaf_sound` and `checkUy2LeafADih_sound`. -/
 private theorem checkUy2Core_sound
     {add1 add2 add3 cLin s0 : QR} {useQuad : Bool}
@@ -867,7 +870,7 @@ private theorem checkUy2Core_sound
           unfold totalRoundErr; simp only [nat_add_eq, nat_mul_eq]; rw [← hsum_eq]; push_cast; ring
         rw [htot_r] at hgt
         linarith [(abs_le.mp hsh5).2, (abs_le.mp hht).1, (abs_le.mp hax5).2]
-      · simp only [ht, hfast, ↓reduceIte] at hbranch
+      · simp only [ht, hfast] at hbranch
         exact hfull_case hbranch
     · simp only [htiny, Bool.false_eq_true, ↓reduceIte] at hbranch
       exact hfull_case hbranch
@@ -879,8 +882,8 @@ private theorem checkUy2Core_sound
   have htot0_deg : hasDegS6 maxDeg0 tot0 = true := by
     dsimp only [tot0, maxDeg0]
     by_cases hc0 : (cLin.n == 0) = true
-    · simp only [hc0, ↓reduceIte]; exact hp_deg
-    · simp only [hc0, ↓reduceIte]
+    · simp only [hc0]; exact hp_deg
+    · simp only [hc0]
       exact hasDegS6_add 8 p _ (hasDegS6_mono 7 8 p (by omega) hp_deg)
         (hasDegS6_add 8 _ _ (hasDegS6_mono 5 8 _ (by omega) (hasDegS6_scZS q0s 5 zQ0 zQ0_deg)) (hasDegS6_scZS q1s 8 zQ1 zQ1_deg))
   have hgt0 : (((Nat.mul eps32.toNat pSh16N : Nat) : ℝ) + (((1 + X) * degErr6 X 6 : Nat) : ℝ)) / (pS48N : ℝ) <
@@ -899,7 +902,7 @@ private theorem checkUy2Core_sound
       have hcr0 : (qrToQ cLin : ℝ) = 0 := by rw [qrToQ_eq_div, hcn0]; simp
       rw [add_div] at hgt
       have hL4P_pos : 0 < L4 * Ptrue := by linarith [(abs_le.mp hp_err).2, (abs_le.mp hLPdiff).1]
-      have hPtrue_pos : 0 < Ptrue := by nlinarith
+      have hPtrue_pos : 0 < Ptrue := (mul_pos_iff_of_pos_left hL4_pos).mp hL4P_pos
       have hQ0 : Qtrue = 0 := by dsimp [Qtrue]; rw [hcr0]; ring
       rw [hQ0, add_zero]; exact mul_pos hy4_pos hPtrue_pos
     · have hgt : (((Nat.mul eps32.toNat pSh16N : Nat) : ℝ) + (((1 + X) * degErr6 X 6 : Nat) : ℝ)) / (pS48N : ℝ) <
@@ -979,6 +982,647 @@ private theorem uy2TargetADih_eq_perm (slot : Fin 3) (aDih cLin : QR) (x : Fin 6
         (x p.1) (x p.2.1) (x p.2.2.1) (x p.2.2.2.1) (x p.2.2.2.2.1) (x p.2.2.2.2.2) := by
   fin_cases slot <;> simp [uy2TargetADih, fCycPerm, qrToQ_zero_eq]
 
+private theorem shift48_eq_div (m : Nat) : Nat.shiftRight m 48 = Nat.div m pS48N :=
+  Nat.shiftRight_eq_div_pow m 48
+
+private theorem snAddK_eq : snAddK = snAdd := by
+  funext x y
+  cases x <;> cases y <;> simp only [snAddK, snAdd]
+  · cases Nat.ble _ _ <;> rfl
+  · cases Nat.ble _ _ <;> rfl
+
+private theorem snMulCK_eq (c : Nat) : snMulCK c = snMulC c := by
+  funext s
+  cases s with
+  | pos m => change SN.pos (Nat.shiftRight (Nat.mul m c) 48) = SN.pos (Nat.div (Nat.mul m c) pS48N); rw [shift48_eq_div]
+  | neg m => change SN.neg (Nat.shiftRight (Nat.mul m c) 48) = SN.neg (Nat.div (Nat.mul m c) pS48N); rw [shift48_eq_div]
+
+private theorem snMulIntK_eq : snMulIntK = snMulInt := by
+  funext k s
+  cases k with
+  | ofNat m => cases m <;> cases s <;> rfl
+  | negSucc m => cases s <;> rfl
+
+private theorem snAbsK_eq : snAbsK = snAbs := by
+  funext s; cases s <;> rfl
+
+private theorem mulCeil48K_eq (a b : Nat) : mulCeil48K a b = mulCeil48 a b :=
+  shift48_eq_div (Nat.add pS48M1 (Nat.mul a b))
+
+private theorem mulFl48K_eq (a b : Nat) : mulFl48K a b = mulFl48 a b :=
+  shift48_eq_div (Nat.mul a b)
+
+private theorem xBound48K_eq (c w : Nat) : xBound48K c w = xBound48 c w :=
+  shift48_eq_div (Nat.add pS48M1 (Nat.add c w))
+
+private theorem natMaxK_eq (a b : Nat) : natMaxK a b = max a b := by
+  unfold natMaxK
+  cases h : Nat.ble a b
+  · have hlt : b < a := by
+      have : ¬ (a ≤ b) := fun hle => absurd (Nat.ble_eq.mpr hle) (by rw [h]; decide)
+      omega
+    change a = max a b; exact (Nat.max_eq_left (Nat.le_of_lt hlt)).symm
+  · have hle : a ≤ b := Nat.ble_eq.mp h
+    change b = max a b; exact (Nat.max_eq_right hle).symm
+
+private theorem addS1K_eq : addS1K = addS1 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change snAddK x y :: addS1K xs ys = snAdd x y :: addS1 xs ys; rw [snAddK_eq, ih]
+
+private theorem addS2K_eq : addS2K = addS2 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS1K x y :: addS2K xs ys = addS1 x y :: addS2 xs ys; rw [addS1K_eq, ih]
+
+private theorem addS3K_eq : addS3K = addS3 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS2K x y :: addS3K xs ys = addS2 x y :: addS3 xs ys; rw [addS2K_eq, ih]
+
+private theorem addS4K_eq : addS4K = addS4 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS3K x y :: addS4K xs ys = addS3 x y :: addS4 xs ys; rw [addS3K_eq, ih]
+
+private theorem addS5K_eq : addS5K = addS5 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS4K x y :: addS5K xs ys = addS4 x y :: addS5 xs ys; rw [addS4K_eq, ih]
+
+private theorem addS6K_eq : addS6K = addS6 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS5K x y :: addS6K xs ys = addS5 x y :: addS6 xs ys; rw [addS5K_eq, ih]
+
+private theorem scZS1K_eq (s : SN) : scZS1K s = scZS1 s := by
+  funext p; induction p with | nil => rfl | cons k ks ih =>
+    change snMulIntK k s :: scZS1K s ks = snMulInt k s :: scZS1 s ks; rw [snMulIntK_eq, ih]
+private theorem scZS2K_eq (s : SN) : scZS2K s = scZS2 s := by
+  funext p; induction p with | nil => rfl | cons x xs ih =>
+    change scZS1K s x :: scZS2K s xs = scZS1 s x :: scZS2 s xs; rw [scZS1K_eq, ih]
+private theorem scZS3K_eq (s : SN) : scZS3K s = scZS3 s := by
+  funext p; induction p with | nil => rfl | cons x xs ih =>
+    change scZS2K s x :: scZS3K s xs = scZS2 s x :: scZS3 s xs; rw [scZS2K_eq, ih]
+private theorem scZS4K_eq (s : SN) : scZS4K s = scZS4 s := by
+  funext p; induction p with | nil => rfl | cons x xs ih =>
+    change scZS3K s x :: scZS4K s xs = scZS3 s x :: scZS4 s xs; rw [scZS3K_eq, ih]
+private theorem scZS5K_eq (s : SN) : scZS5K s = scZS5 s := by
+  funext p; induction p with | nil => rfl | cons x xs ih =>
+    change scZS4K s x :: scZS5K s xs = scZS4 s x :: scZS5 s xs; rw [scZS4K_eq, ih]
+private theorem scZS6K_eq (s : SN) : scZS6K s = scZS6 s := by
+  funext p; induction p with | nil => rfl | cons x xs ih =>
+    change scZS5K s x :: scZS6K s xs = scZS5 s x :: scZS6 s xs; rw [scZS5K_eq, ih]
+
+private theorem addSh1K_eq : addSh1K = addSh1 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil =>
+    induction ys with
+    | nil => rfl
+    | cons p5 ps ih =>
+      change ([] :: p5) :: addSh1K [] ps = ([] :: p5) :: List.map (fun p5 => [] :: p5) ps
+      rw [ih]; rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS5K x ([] :: y) :: addSh1K xs ys = addS5 x ([] :: y) :: addSh1 xs ys; rw [addS5K_eq, ih]
+
+private theorem addSh2AuxK_eq : addSh2AuxK = addSh2Aux := by
+  funext xs ys; induction xs generalizing ys with
+  | nil =>
+    induction ys with
+    | nil => rfl
+    | cons p4 ps ih =>
+      change ([] :: p4) :: addSh2AuxK [] ps = ([] :: p4) :: List.map (fun p4 => [] :: p4) ps
+      rw [ih]; rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addS4K x ([] :: y) :: addSh2AuxK xs ys = addS4 x ([] :: y) :: addSh2Aux xs ys; rw [addS4K_eq, ih]
+
+private theorem addSh2K_eq : addSh2K = addSh2 := by
+  funext xs ys; induction xs generalizing ys with
+  | nil =>
+    induction ys with
+    | nil => rfl
+    | cons p5 ps ih =>
+      have hp5 : (List.rec [] (fun p4 _ ih4 => ([] :: p4) :: ih4) p5 : S5) = p5.map (fun p4 => [] :: p4) := by
+        induction p5 with | nil => rfl | cons p4 _ ih4 => change ([] :: p4) :: _ = ([] :: p4) :: _; rw [ih4]
+      change (List.rec [] (fun p4 _ ih4 => ([] :: p4) :: ih4) p5) :: addSh2K [] ps =
+        p5.map (fun p4 => [] :: p4) :: List.map (fun p5 => p5.map (fun p4 => [] :: p4)) ps
+      rw [hp5, ih]; rfl
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addSh2AuxK x y :: addSh2K xs ys = addSh2Aux x y :: addSh2 xs ys; rw [addSh2AuxK_eq, ih]
+
+private theorem mulLinZS0K_eq : mulLinZS0K = mulLinZS0 := by
+  funext a b p; simp only [mulLinZS0K, mulLinZS0, addS6K_eq, scZS6K_eq]
+private theorem mulLinZS1K_eq : mulLinZS1K = mulLinZS1 := by
+  funext a b p; simp only [mulLinZS1K, mulLinZS1, addSh1K_eq, scZS6K_eq]
+private theorem mulLinZS2K_eq : mulLinZS2K = mulLinZS2 := by
+  funext a b p; simp only [mulLinZS2K, mulLinZS2, addSh2K_eq, scZS6K_eq]
+
+private theorem mapSc1K_eq (c : Nat) : mapSc1K c = mapSc1 c := by
+  funext xs; induction xs with | nil => rfl | cons y ys ih =>
+    change snMulCK c y :: mapSc1K c ys = snMulC c y :: mapSc1 c ys; rw [snMulCK_eq, ih]
+private theorem mapSc2K_eq (c : Nat) : mapSc2K c = mapSc2 c := by
+  funext xs; induction xs with | nil => rfl | cons y ys ih =>
+    change mapSc1K c y :: mapSc2K c ys = mapSc1 c y :: mapSc2 c ys; rw [mapSc1K_eq, ih]
+private theorem mapSc3K_eq (c : Nat) : mapSc3K c = mapSc3 c := by
+  funext xs; induction xs with | nil => rfl | cons y ys ih =>
+    change mapSc2K c y :: mapSc3K c ys = mapSc2 c y :: mapSc3 c ys; rw [mapSc2K_eq, ih]
+private theorem mapSc4K_eq (c : Nat) : mapSc4K c = mapSc4 c := by
+  funext xs; induction xs with | nil => rfl | cons y ys ih =>
+    change mapSc3K c y :: mapSc4K c ys = mapSc3 c y :: mapSc4 c ys; rw [mapSc3K_eq, ih]
+private theorem mapSc5K_eq (c : Nat) : mapSc5K c = mapSc5 c := by
+  funext xs; induction xs with | nil => rfl | cons y ys ih =>
+    change mapSc4K c y :: mapSc5K c ys = mapSc4 c y :: mapSc5 c ys; rw [mapSc4K_eq, ih]
+
+private theorem addSc1K_eq (c : Nat) : addSc1K c = addSc1 c := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => exact congrFun (mapSc1K_eq c) ys
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change snAddK x (snMulCK c y) :: addSc1K c xs ys = snAdd x (snMulC c y) :: addSc1 c xs ys; rw [snAddK_eq, snMulCK_eq, ih]
+private theorem addSc2K_eq (c : Nat) : addSc2K c = addSc2 c := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => exact congrFun (mapSc2K_eq c) ys
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addSc1K c x y :: addSc2K c xs ys = addSc1 c x y :: addSc2 c xs ys; rw [addSc1K_eq, ih]
+private theorem addSc3K_eq (c : Nat) : addSc3K c = addSc3 c := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => exact congrFun (mapSc3K_eq c) ys
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addSc2K c x y :: addSc3K c xs ys = addSc2 c x y :: addSc3 c xs ys; rw [addSc2K_eq, ih]
+private theorem addSc4K_eq (c : Nat) : addSc4K c = addSc4 c := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => exact congrFun (mapSc4K_eq c) ys
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addSc3K c x y :: addSc4K c xs ys = addSc3 c x y :: addSc4 c xs ys; rw [addSc3K_eq, ih]
+private theorem addSc5K_eq (c : Nat) : addSc5K c = addSc5 c := by
+  funext xs ys; induction xs generalizing ys with
+  | nil => exact congrFun (mapSc5K_eq c) ys
+  | cons x xs ih => cases ys with
+    | nil => rfl
+    | cons y ys => change addSc4K c x y :: addSc5K c xs ys = addSc4 c x y :: addSc5 c xs ys; rw [addSc4K_eq, ih]
+
+private theorem mulLinS3StepK_eq (a b : Nat) (prev : S2) (xs : S3) :
+    mulLinS3StepK a b prev xs = mulLinS3Step a b prev xs := by
+  induction xs generalizing prev with
+  | nil => change [mapSc2K b prev] = [mapSc2 b prev]; rw [mapSc2K_eq]
+  | cons r rs ih =>
+    change addSc2K b (mapSc2K a r) prev :: mulLinS3StepK a b r rs = addSc2 b (mapSc2 a r) prev :: mulLinS3Step a b r rs
+    rw [addSc2K_eq, mapSc2K_eq, ih]
+
+private theorem mulLinS3AuxK_eq (a b : Nat) : mulLinS3AuxK a b = mulLinS3Aux a b := by
+  funext xs; cases xs with | nil => rfl | cons r rs =>
+    change mapSc2K a r :: mulLinS3StepK a b r rs = mapSc2 a r :: mulLinS3Step a b r rs; rw [mapSc2K_eq, mulLinS3StepK_eq]
+private theorem mulLinS3_4K_eq (a b : Nat) : mulLinS3_4K a b = mulLinS3_4 a b := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mulLinS3AuxK a b p :: mulLinS3_4K a b ps = mulLinS3Aux a b p :: mulLinS3_4 a b ps; rw [mulLinS3AuxK_eq, ih]
+private theorem mulLinS3_5K_eq (a b : Nat) : mulLinS3_5K a b = mulLinS3_5 a b := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mulLinS3_4K a b p :: mulLinS3_5K a b ps = mulLinS3_4 a b p :: mulLinS3_5 a b ps; rw [mulLinS3_4K_eq, ih]
+private theorem mulLinS3K_eq (a b : Nat) : mulLinS3K a b = mulLinS3 a b := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mulLinS3_5K a b p :: mulLinS3K a b ps = mulLinS3_5 a b p :: mulLinS3 a b ps; rw [mulLinS3_5K_eq, ih]
+
+private theorem eval1TK_eq (c : Nat) : eval1TK c = eval1T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change snAddK a (snMulCK c (eval1TK c (b :: qs2))) = snAdd a (snMulC c (eval1T c (b :: qs2)))
+      rw [snAddK_eq, snMulCK_eq, ih]
+private theorem eval2TK_eq (c : Nat) : eval2TK c = eval2T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change addSc1K c a (eval2TK c (b :: qs2)) = addSc1 c a (eval2T c (b :: qs2))
+      rw [addSc1K_eq, ih]
+
+private theorem sh1StepK_eq (c : Nat) (prev : SN) (xs : S1) : sh1StepK c prev xs = sh1Step c prev xs := by
+  induction xs generalizing prev with | nil => rfl | cons r rs ih =>
+    change snAddK prev (snMulCK c r) :: sh1StepK c r rs = snAdd prev (snMulC c r) :: sh1Step c r rs
+    rw [snAddK_eq, snMulCK_eq, ih]
+private theorem sh1TK_eq (c : Nat) : sh1TK c = sh1T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change sh1StepK c a (sh1TK c (b :: qs2)) = _; rw [sh1StepK_eq, ih]; cases qs2 <;> rfl
+
+private theorem sh2StepK_eq (c : Nat) (prev : S1) (xs : S2) : sh2StepK c prev xs = sh2Step c prev xs := by
+  induction xs generalizing prev with | nil => rfl | cons r rs ih =>
+    change addSc1K c prev r :: sh2StepK c r rs = addSc1 c prev r :: sh2Step c r rs; rw [addSc1K_eq, ih]
+private theorem sh2TK_eq (c : Nat) : sh2TK c = sh2T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change sh2StepK c a (sh2TK c (b :: qs2)) = _; rw [sh2StepK_eq, ih]; cases qs2 <;> rfl
+
+private theorem sh3StepK_eq (c : Nat) (prev : S2) (xs : S3) : sh3StepK c prev xs = sh3Step c prev xs := by
+  induction xs generalizing prev with | nil => rfl | cons r rs ih =>
+    change addSc2K c prev r :: sh3StepK c r rs = addSc2 c prev r :: sh3Step c r rs; rw [addSc2K_eq, ih]
+private theorem sh3TK_eq (c : Nat) : sh3TK c = sh3T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change sh3StepK c a (sh3TK c (b :: qs2)) = _; rw [sh3StepK_eq, ih]; cases qs2 <;> rfl
+
+private theorem sh4StepK_eq (c : Nat) (prev : S3) (xs : S4) : sh4StepK c prev xs = sh4Step c prev xs := by
+  induction xs generalizing prev with | nil => rfl | cons r rs ih =>
+    change addSc3K c prev r :: sh4StepK c r rs = addSc3 c prev r :: sh4Step c r rs; rw [addSc3K_eq, ih]
+private theorem sh4TK_eq (c : Nat) : sh4TK c = sh4T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change sh4StepK c a (sh4TK c (b :: qs2)) = _; rw [sh4StepK_eq, ih]; cases qs2 <;> rfl
+
+private theorem sh5StepK_eq (c : Nat) (prev : S4) (xs : S5) : sh5StepK c prev xs = sh5Step c prev xs := by
+  induction xs generalizing prev with | nil => rfl | cons r rs ih =>
+    change addSc4K c prev r :: sh5StepK c r rs = addSc4 c prev r :: sh5Step c r rs; rw [addSc4K_eq, ih]
+private theorem sh5TK_eq (c : Nat) : sh5TK c = sh5T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change sh5StepK c a (sh5TK c (b :: qs2)) = _; rw [sh5StepK_eq, ih]; cases qs2 <;> rfl
+
+private theorem sh6StepK_eq (c : Nat) (prev : S5) (xs : S6) : sh6StepK c prev xs = sh6Step c prev xs := by
+  induction xs generalizing prev with | nil => rfl | cons r rs ih =>
+    change addSc5K c prev r :: sh6StepK c r rs = addSc5 c prev r :: sh6Step c r rs; rw [addSc5K_eq, ih]
+private theorem sh6TK_eq (c : Nat) : sh6TK c = sh6T c := by
+  funext xs; induction xs with | nil => rfl | cons a qs ih => cases qs with
+    | nil => rfl | cons b qs2 =>
+      change sh6StepK c a (sh6TK c (b :: qs2)) = _; rw [sh6StepK_eq, ih]; cases qs2 <;> rfl
+
+private theorem mapEval1_2K_eq (c5 : Nat) : mapEval1_2K c5 = mapSh1_2 c5 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change List.casesOn p [] (fun _ _ => [eval1TK c5 p]) :: mapEval1_2K c5 ps = sh1Axis c5 0 p :: mapSh1_2 c5 0 ps
+    rw [ih]; cases p <;> simp [sh1Axis, eval1TK_eq]
+private theorem mapEval1_3K_eq (c5 : Nat) : mapEval1_3K c5 = mapSh1_3 c5 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapEval1_2K c5 p :: mapEval1_3K c5 ps = mapSh1_2 c5 0 p :: mapSh1_3 c5 0 ps; rw [mapEval1_2K_eq, ih]
+private theorem mapEval1_4K_eq (c5 : Nat) : mapEval1_4K c5 = mapSh1_4 c5 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapEval1_3K c5 p :: mapEval1_4K c5 ps = mapSh1_3 c5 0 p :: mapSh1_4 c5 0 ps; rw [mapEval1_3K_eq, ih]
+private theorem mapEval1_5K_eq (c5 : Nat) : mapEval1_5K c5 = mapSh1_5 c5 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapEval1_4K c5 p :: mapEval1_5K c5 ps = mapSh1_4 c5 0 p :: mapSh1_5 c5 0 ps; rw [mapEval1_4K_eq, ih]
+private theorem mapEval1_6K_eq (c5 : Nat) : mapEval1_6K c5 = mapSh1_6 c5 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapEval1_5K c5 p :: mapEval1_6K c5 ps = mapSh1_5 c5 0 p :: mapSh1_6 c5 0 ps; rw [mapEval1_5K_eq, ih]
+
+private theorem mapSh1Only_2K_eq (c5 w5 : Nat) (hw : Nat.beq w5 0 = false) : mapSh1Only_2K c5 = mapSh1_2 c5 w5 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh1TK c5 p :: mapSh1Only_2K c5 ps = sh1Axis c5 w5 p :: mapSh1_2 c5 w5 ps
+    rw [ih, sh1TK_eq]; simp [sh1Axis, hw]
+private theorem mapSh1Only_3K_eq (c5 w5 : Nat) (hw : Nat.beq w5 0 = false) : mapSh1Only_3K c5 = mapSh1_3 c5 w5 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapSh1Only_2K c5 p :: mapSh1Only_3K c5 ps = mapSh1_2 c5 w5 p :: mapSh1_3 c5 w5 ps
+    rw [mapSh1Only_2K_eq c5 w5 hw, ih]
+private theorem mapSh1Only_4K_eq (c5 w5 : Nat) (hw : Nat.beq w5 0 = false) : mapSh1Only_4K c5 = mapSh1_4 c5 w5 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapSh1Only_3K c5 p :: mapSh1Only_4K c5 ps = mapSh1_3 c5 w5 p :: mapSh1_4 c5 w5 ps
+    rw [mapSh1Only_3K_eq c5 w5 hw, ih]
+private theorem mapSh1Only_5K_eq (c5 w5 : Nat) (hw : Nat.beq w5 0 = false) : mapSh1Only_5K c5 = mapSh1_5 c5 w5 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapSh1Only_4K c5 p :: mapSh1Only_5K c5 ps = mapSh1_4 c5 w5 p :: mapSh1_5 c5 w5 ps
+    rw [mapSh1Only_4K_eq c5 w5 hw, ih]
+private theorem mapSh1Only_6K_eq (c5 w5 : Nat) (hw : Nat.beq w5 0 = false) : mapSh1Only_6K c5 = mapSh1_6 c5 w5 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change mapSh1Only_5K c5 p :: mapSh1Only_6K c5 ps = mapSh1_5 c5 w5 p :: mapSh1_6 c5 w5 ps
+    rw [mapSh1Only_5K_eq c5 w5 hw, ih]
+
+private theorem mapSh1_6K_eq (c5 w5 : Nat) (p : S6) : mapSh1_6K c5 w5 p = mapSh1_6 c5 w5 p := by
+  unfold mapSh1_6K
+  cases hw : Nat.beq w5 0
+  · exact congrFun (mapSh1Only_6K_eq c5 w5 hw) p
+  · have hw0 : w5 = 0 := Nat.eq_of_beq_eq_true hw
+    subst hw0; exact congrFun (mapEval1_6K_eq c5) p
+
+private theorem mapEval2_3K_eq (c4 : Nat) : mapEval2_3K c4 = mapSh2_3 c4 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change List.casesOn p [] (fun _ _ => [eval2TK c4 p]) :: mapEval2_3K c4 ps = sh2Axis c4 0 p :: mapSh2_3 c4 0 ps
+    rw [ih]; cases p <;> simp [sh2Axis, eval2TK_eq]
+private theorem mapEval2_4K_eq (c3 c4 : Nat) : mapEval2_4K c3 c4 = mapSh3_4 c3 c4 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh3TK c3 (mapEval2_3K c4 p) :: mapEval2_4K c3 c4 ps = sh3T c3 (mapSh2_3 c4 0 p) :: mapSh3_4 c3 c4 0 ps
+    rw [sh3TK_eq, mapEval2_3K_eq, ih]
+private theorem mapEval2_5K_eq (c2 c3 c4 : Nat) : mapEval2_5K c2 c3 c4 = mapSh4_5 c2 c3 c4 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh4TK c2 (mapEval2_4K c3 c4 p) :: mapEval2_5K c2 c3 c4 ps = sh4T c2 (mapSh3_4 c3 c4 0 p) :: mapSh4_5 c2 c3 c4 0 ps
+    rw [sh4TK_eq, mapEval2_4K_eq, ih]
+private theorem mapEval2_6K_eq (c1 c2 c3 c4 : Nat) : mapEval2_6K c1 c2 c3 c4 = mapSh5_6 c1 c2 c3 c4 0 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh5TK c1 (mapEval2_5K c2 c3 c4 p) :: mapEval2_6K c1 c2 c3 c4 ps = sh5T c1 (mapSh4_5 c2 c3 c4 0 p) :: mapSh5_6 c1 c2 c3 c4 0 ps
+    rw [sh5TK_eq, mapEval2_5K_eq, ih]
+
+private theorem mapSh2Only_3K_eq (c4 w4 : Nat) (hw : Nat.beq w4 0 = false) : mapSh2Only_3K c4 = mapSh2_3 c4 w4 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh2TK c4 p :: mapSh2Only_3K c4 ps = sh2Axis c4 w4 p :: mapSh2_3 c4 w4 ps
+    rw [ih, sh2TK_eq]; simp [sh2Axis, hw]
+private theorem mapSh2Only_4K_eq (c3 c4 w4 : Nat) (hw : Nat.beq w4 0 = false) : mapSh2Only_4K c3 c4 = mapSh3_4 c3 c4 w4 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh3TK c3 (mapSh2Only_3K c4 p) :: mapSh2Only_4K c3 c4 ps = sh3T c3 (mapSh2_3 c4 w4 p) :: mapSh3_4 c3 c4 w4 ps
+    rw [sh3TK_eq, mapSh2Only_3K_eq c4 w4 hw, ih]
+private theorem mapSh2Only_5K_eq (c2 c3 c4 w4 : Nat) (hw : Nat.beq w4 0 = false) : mapSh2Only_5K c2 c3 c4 = mapSh4_5 c2 c3 c4 w4 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh4TK c2 (mapSh2Only_4K c3 c4 p) :: mapSh2Only_5K c2 c3 c4 ps = sh4T c2 (mapSh3_4 c3 c4 w4 p) :: mapSh4_5 c2 c3 c4 w4 ps
+    rw [sh4TK_eq, mapSh2Only_4K_eq c3 c4 w4 hw, ih]
+private theorem mapSh2Only_6K_eq (c1 c2 c3 c4 w4 : Nat) (hw : Nat.beq w4 0 = false) : mapSh2Only_6K c1 c2 c3 c4 = mapSh5_6 c1 c2 c3 c4 w4 := by
+  funext xs; induction xs with | nil => rfl | cons p ps ih =>
+    change sh5TK c1 (mapSh2Only_5K c2 c3 c4 p) :: mapSh2Only_6K c1 c2 c3 c4 ps = sh5T c1 (mapSh4_5 c2 c3 c4 w4 p) :: mapSh5_6 c1 c2 c3 c4 w4 ps
+    rw [sh5TK_eq, mapSh2Only_5K_eq c2 c3 c4 w4 hw, ih]
+
+private theorem shift5OnlyK_eq (c0 c1 c2 c3 c4 w4 : Nat) (ps : S6) :
+    shift5OnlyK c0 c1 c2 c3 c4 w4 ps = shift5Only c0 c1 c2 c3 c4 w4 ps := by
+  unfold shift5OnlyK shift5Only
+  rw [sh6TK_eq]
+  cases hw : Nat.beq w4 0
+  · rw [mapSh2Only_6K_eq c1 c2 c3 c4 w4 hw]
+  · have hw0 : w4 = 0 := Nat.eq_of_beq_eq_true hw
+    subst hw0; rw [mapEval2_6K_eq]
+
+private theorem sumTail1K_eq (w5 : Nat) (xs : S1) (curW acc : Nat) :
+    sumTail1K w5 xs curW acc = sumTail1 w5 xs curW acc := by
+  induction xs generalizing curW acc with
+  | nil => rfl
+  | cons v vs ih =>
+    cases vs with
+    | nil =>
+      change Nat.add acc (mulCeil48K (snAbsK v) curW) = Nat.add acc (mulCeil48 (snAbs v) curW)
+      rw [snAbsK_eq, mulCeil48K_eq]
+    | cons u us =>
+      change sumTail1K w5 (u :: us) (mulCeil48K curW w5) (Nat.add acc (mulCeil48K (snAbsK v) curW)) =
+        sumTail1 w5 (u :: us) (mulCeil48 curW w5) (Nat.add acc (mulCeil48 (snAbs v) curW))
+      rw [snAbsK_eq, mulCeil48K_eq, mulCeil48K_eq, ih]
+
+private theorem splitHT1K_eq (w5 : Nat) (xs : S1) (xProd : Nat) :
+    splitHT1K w5 xs xProd = splitHT1 w5 xs xProd := by
+  cases xs with
+  | nil => rfl
+  | cons b0 bs =>
+    change ([b0], sumTail1K w5 bs (mulCeil48K xProd w5) 0) = _
+    rw [mulCeil48K_eq, sumTail1K_eq]; rfl
+
+private theorem splitHT2K_eq (x4 w5 : Nat) (xs : S2) (xProd : Nat) :
+    splitHT2K x4 w5 xs xProd = splitHT2 x4 w5 xs xProd := by
+  induction xs generalizing xProd with
+  | nil => rfl
+  | cons p ps ih =>
+    cases ps with
+    | nil => change ([(splitHT1K w5 p xProd).1], (splitHT1K w5 p xProd).2) = _; rw [splitHT1K_eq]; rfl
+    | cons q qs =>
+      change ((splitHT1K w5 p xProd).1 :: (splitHT2K x4 w5 (q :: qs) (mulCeil48K xProd x4)).1,
+              Nat.add (splitHT1K w5 p xProd).2 (splitHT2K x4 w5 (q :: qs) (mulCeil48K xProd x4)).2) = _
+      rw [splitHT1K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem splitHT3K_eq (x3 x4 w5 : Nat) (xs : S3) (xProd : Nat) :
+    splitHT3K x3 x4 w5 xs xProd = splitHT3 x3 x4 w5 xs xProd := by
+  induction xs generalizing xProd with
+  | nil => rfl
+  | cons p ps ih =>
+    cases ps with
+    | nil => change ([(splitHT2K x4 w5 p xProd).1], (splitHT2K x4 w5 p xProd).2) = _; rw [splitHT2K_eq]; rfl
+    | cons q qs =>
+      change ((splitHT2K x4 w5 p xProd).1 :: (splitHT3K x3 x4 w5 (q :: qs) (mulCeil48K xProd x3)).1,
+              Nat.add (splitHT2K x4 w5 p xProd).2 (splitHT3K x3 x4 w5 (q :: qs) (mulCeil48K xProd x3)).2) = _
+      rw [splitHT2K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem splitHT4K_eq (x2 x3 x4 w5 : Nat) (xs : S4) (xProd : Nat) :
+    splitHT4K x2 x3 x4 w5 xs xProd = splitHT4 x2 x3 x4 w5 xs xProd := by
+  induction xs generalizing xProd with
+  | nil => rfl
+  | cons p ps ih =>
+    cases ps with
+    | nil => change ([(splitHT3K x3 x4 w5 p xProd).1], (splitHT3K x3 x4 w5 p xProd).2) = _; rw [splitHT3K_eq]; rfl
+    | cons q qs =>
+      change ((splitHT3K x3 x4 w5 p xProd).1 :: (splitHT4K x2 x3 x4 w5 (q :: qs) (mulCeil48K xProd x2)).1,
+              Nat.add (splitHT3K x3 x4 w5 p xProd).2 (splitHT4K x2 x3 x4 w5 (q :: qs) (mulCeil48K xProd x2)).2) = _
+      rw [splitHT3K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem splitHT5K_eq (x1 x2 x3 x4 w5 : Nat) (xs : S5) (xProd : Nat) :
+    splitHT5K x1 x2 x3 x4 w5 xs xProd = splitHT5 x1 x2 x3 x4 w5 xs xProd := by
+  induction xs generalizing xProd with
+  | nil => rfl
+  | cons p ps ih =>
+    cases ps with
+    | nil => change ([(splitHT4K x2 x3 x4 w5 p xProd).1], (splitHT4K x2 x3 x4 w5 p xProd).2) = _; rw [splitHT4K_eq]; rfl
+    | cons q qs =>
+      change ((splitHT4K x2 x3 x4 w5 p xProd).1 :: (splitHT5K x1 x2 x3 x4 w5 (q :: qs) (mulCeil48K xProd x1)).1,
+              Nat.add (splitHT4K x2 x3 x4 w5 p xProd).2 (splitHT5K x1 x2 x3 x4 w5 (q :: qs) (mulCeil48K xProd x1)).2) = _
+      rw [splitHT4K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem splitHT6K_eq (x0 x1 x2 x3 x4 w5 : Nat) (xs : S6) (xProd : Nat) :
+    splitHT6K x0 x1 x2 x3 x4 w5 xs xProd = splitHT6 x0 x1 x2 x3 x4 w5 xs xProd := by
+  induction xs generalizing xProd with
+  | nil => rfl
+  | cons p ps ih =>
+    cases ps with
+    | nil => change ([(splitHT5K x1 x2 x3 x4 w5 p xProd).1], (splitHT5K x1 x2 x3 x4 w5 p xProd).2) = _; rw [splitHT5K_eq]; rfl
+    | cons q qs =>
+      change ((splitHT5K x1 x2 x3 x4 w5 p xProd).1 :: (splitHT6K x0 x1 x2 x3 x4 w5 (q :: qs) (mulCeil48K xProd x0)).1,
+              Nat.add (splitHT5K x1 x2 x3 x4 w5 p xProd).2 (splitHT6K x0 x1 x2 x3 x4 w5 (q :: qs) (mulCeil48K xProd x0)).2) = _
+      rw [splitHT5K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem sumW1K_eq (minDeg w5 : Nat) (xs : S1) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) :
+    sumW1K minDeg w5 xs deg ev curEv wp acc = sumW1 minDeg w5 xs deg ev curEv wp acc := by
+  induction xs generalizing deg curEv wp acc with
+  | nil => rfl
+  | cons v vs ih =>
+    have hacc :
+        Bool.casesOn (Nat.blt deg minDeg)
+          (Bool.casesOn (Bool.casesOn ev false curEv)
+            (Nat.add acc (mulCeil48K (snAbsK v) wp))
+            (SN.casesOn v (fun _ => acc) (fun m => Nat.add acc (mulCeil48K m wp))))
+          acc =
+        if Nat.blt deg minDeg then acc
+        else if ev && curEv then match v with | .pos _ => acc | .neg m => Nat.add acc (mulCeil48 m wp)
+        else Nat.add acc (mulCeil48 (snAbs v) wp) := by
+      rw [snAbsK_eq]
+      cases Nat.blt deg minDeg <;> cases ev <;> cases curEv <;> cases v <;> simp [mulCeil48K_eq]
+    cases vs with
+    | nil => exact hacc
+    | cons u us =>
+      change sumW1K minDeg w5 (u :: us) (Nat.add deg 1) ev (Bool.casesOn curEv true false) (mulCeil48K wp w5) _ = _
+      have hnot : Bool.casesOn curEv true false = !curEv := by cases curEv <;> rfl
+      rw [hacc, hnot, mulCeil48K_eq, ih]; rfl
+
+private theorem sumW2K_eq (minDeg w4 w5 : Nat) (xs : S2) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) :
+    sumW2K minDeg w4 w5 xs deg ev curEv wp acc = sumW2 minDeg w4 w5 xs deg ev curEv wp acc := by
+  induction xs generalizing deg curEv wp acc with
+  | nil => rfl
+  | cons p ps ih =>
+    have hev : Bool.casesOn ev false curEv = (ev && curEv) := by cases ev <;> rfl
+    have hnot : Bool.casesOn curEv true false = !curEv := by cases curEv <;> rfl
+    cases ps with
+    | nil =>
+      change sumW1K minDeg w5 p deg (Bool.casesOn ev false curEv) true wp acc =
+        sumW1 minDeg w5 p deg (ev && curEv) true wp acc
+      rw [hev, sumW1K_eq]
+    | cons q qs =>
+      change sumW2K minDeg w4 w5 (q :: qs) (Nat.add deg 1) ev (Bool.casesOn curEv true false)
+        (mulCeil48K wp w4) (sumW1K minDeg w5 p deg (Bool.casesOn ev false curEv) true wp acc) = _
+      rw [hev, hnot, sumW1K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem sumW3K_eq (minDeg w3 w4 w5 : Nat) (xs : S3) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) :
+    sumW3K minDeg w3 w4 w5 xs deg ev curEv wp acc = sumW3 minDeg w3 w4 w5 xs deg ev curEv wp acc := by
+  induction xs generalizing deg curEv wp acc with
+  | nil => rfl
+  | cons p ps ih =>
+    have hev : Bool.casesOn ev false curEv = (ev && curEv) := by cases ev <;> rfl
+    have hnot : Bool.casesOn curEv true false = !curEv := by cases curEv <;> rfl
+    cases ps with
+    | nil =>
+      change sumW2K minDeg w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc =
+        sumW2 minDeg w4 w5 p deg (ev && curEv) true wp acc
+      rw [hev, sumW2K_eq]
+    | cons q qs =>
+      change sumW3K minDeg w3 w4 w5 (q :: qs) (Nat.add deg 1) ev (Bool.casesOn curEv true false)
+        (mulCeil48K wp w3) (sumW2K minDeg w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc) = _
+      rw [hev, hnot, sumW2K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem sumW4K_eq (minDeg w2 w3 w4 w5 : Nat) (xs : S4) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) :
+    sumW4K minDeg w2 w3 w4 w5 xs deg ev curEv wp acc = sumW4 minDeg w2 w3 w4 w5 xs deg ev curEv wp acc := by
+  induction xs generalizing deg curEv wp acc with
+  | nil => rfl
+  | cons p ps ih =>
+    have hev : Bool.casesOn ev false curEv = (ev && curEv) := by cases ev <;> rfl
+    have hnot : Bool.casesOn curEv true false = !curEv := by cases curEv <;> rfl
+    cases ps with
+    | nil =>
+      change sumW3K minDeg w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc =
+        sumW3 minDeg w3 w4 w5 p deg (ev && curEv) true wp acc
+      rw [hev, sumW3K_eq]
+    | cons q qs =>
+      change sumW4K minDeg w2 w3 w4 w5 (q :: qs) (Nat.add deg 1) ev (Bool.casesOn curEv true false)
+        (mulCeil48K wp w2) (sumW3K minDeg w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc) = _
+      rw [hev, hnot, sumW3K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem sumW5K_eq (minDeg w1 w2 w3 w4 w5 : Nat) (xs : S5) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) :
+    sumW5K minDeg w1 w2 w3 w4 w5 xs deg ev curEv wp acc = sumW5 minDeg w1 w2 w3 w4 w5 xs deg ev curEv wp acc := by
+  induction xs generalizing deg curEv wp acc with
+  | nil => rfl
+  | cons p ps ih =>
+    have hev : Bool.casesOn ev false curEv = (ev && curEv) := by cases ev <;> rfl
+    have hnot : Bool.casesOn curEv true false = !curEv := by cases curEv <;> rfl
+    cases ps with
+    | nil =>
+      change sumW4K minDeg w2 w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc =
+        sumW4 minDeg w2 w3 w4 w5 p deg (ev && curEv) true wp acc
+      rw [hev, sumW4K_eq]
+    | cons q qs =>
+      change sumW5K minDeg w1 w2 w3 w4 w5 (q :: qs) (Nat.add deg 1) ev (Bool.casesOn curEv true false)
+        (mulCeil48K wp w1) (sumW4K minDeg w2 w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc) = _
+      rw [hev, hnot, sumW4K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem sumW6K_eq (minDeg w0 w1 w2 w3 w4 w5 : Nat) (xs : S6) (deg : Nat) (ev curEv : Bool) (wp acc : Nat) :
+    sumW6K minDeg w0 w1 w2 w3 w4 w5 xs deg ev curEv wp acc = sumW6 minDeg w0 w1 w2 w3 w4 w5 xs deg ev curEv wp acc := by
+  induction xs generalizing deg curEv wp acc with
+  | nil => rfl
+  | cons p ps ih =>
+    have hev : Bool.casesOn ev false curEv = (ev && curEv) := by cases ev <;> rfl
+    have hnot : Bool.casesOn curEv true false = !curEv := by cases curEv <;> rfl
+    cases ps with
+    | nil =>
+      change sumW5K minDeg w1 w2 w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc =
+        sumW5 minDeg w1 w2 w3 w4 w5 p deg (ev && curEv) true wp acc
+      rw [hev, sumW5K_eq]
+    | cons q qs =>
+      change sumW6K minDeg w0 w1 w2 w3 w4 w5 (q :: qs) (Nat.add deg 1) ev (Bool.casesOn curEv true false)
+        (mulCeil48K wp w0) (sumW5K minDeg w1 w2 w3 w4 w5 p deg (Bool.casesOn ev false curEv) true wp acc) = _
+      rw [hev, hnot, sumW5K_eq, mulCeil48K_eq, ih]; rfl
+
+private theorem getSLK_eq {α} (z : α) (n : Nat) (xs : List α) : getSLK z n xs = getSL z n xs := by
+  induction n generalizing xs with
+  | zero => cases xs <;> rfl
+  | succ n ih => cases xs with | nil => rfl | cons _ xs => exact ih xs
+
+private theorem getCoefS6K_eq (p : S6) (i0 i1 i2 i3 i4 i5 : Nat) :
+    getCoefS6K p i0 i1 i2 i3 i4 i5 = getCoefS6 p i0 i1 i2 i3 i4 i5 := by
+  simp only [getCoefS6K, getCoefS6, getSLK_eq]
+
+private theorem checkBound0S6K_eq (epsErr w0 w1 w2 w3 w4 w5 : Nat) (p : S6) :
+    checkBound0S6K epsErr w0 w1 w2 w3 w4 w5 p = checkBound0S6 epsErr w0 w1 w2 w3 w4 w5 p := by
+  unfold checkBound0S6K checkBound0S6
+  rw [getCoefS6K_eq]
+  cases getCoefS6 p 0 0 0 0 0 0 with
+  | pos a0 => dsimp only; rw [sumW6K_eq]
+  | neg _ => rfl
+
+private theorem quadCostCoordS6K_eq (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) (i : Fin 6) :
+    quadCostCoordS6K w0 w1 w2 w3 w4 w5 p i = quadCostCoordS6 w0 w1 w2 w3 w4 w5 p i := by
+  unfold quadCostCoordS6K quadCostCoordS6
+  simp only [snAbsK_eq, mulCeil48K_eq, mulFl48K_eq]
+  have hoff :
+      (List.finRange 6).foldl (fun acc j =>
+        Bool.casesOn (j == i)
+          (let wj := getW6 w0 w1 w2 w3 w4 w5 j
+           Nat.add acc (mulCeil48 (snAbs (getHOffS6 p i j)) (mulCeil48 (getW6 w0 w1 w2 w3 w4 w5 i) wj)))
+          acc) 0 =
+      (List.finRange 6).foldl (fun acc j =>
+        if j == i then acc
+        else
+          let wj := getW6 w0 w1 w2 w3 w4 w5 j
+          Nat.add acc (mulCeil48 (snAbs (getHOffS6 p i j)) (mulCeil48 (getW6 w0 w1 w2 w3 w4 w5 i) wj))) 0 := by
+    congr 1; funext acc j; cases j == i <;> rfl
+  rw [hoff]
+  have hqlo :
+      SN.rec (fun m => (mulFl48 m (mulFl48 (getW6 w0 w1 w2 w3 w4 w5 i) (getW6 w0 w1 w2 w3 w4 w5 i)) : Int))
+        (fun m => -(mulCeil48 m (mulCeil48 (getW6 w0 w1 w2 w3 w4 w5 i) (getW6 w0 w1 w2 w3 w4 w5 i)) : Int))
+        (getQDiagS6 p i) =
+      match getQDiagS6 p i with
+      | .pos m => (mulFl48 m (mulFl48 (getW6 w0 w1 w2 w3 w4 w5 i) (getW6 w0 w1 w2 w3 w4 w5 i)) : Int)
+      | .neg m => -(mulCeil48 m (mulCeil48 (getW6 w0 w1 w2 w3 w4 w5 i) (getW6 w0 w1 w2 w3 w4 w5 i)) : Int) := by
+    cases getQDiagS6 p i <;> rfl
+  have hdec : ∀ {α : Type} (c : Bool) (f t : α), Bool.rec f t c = if c = true then t else f :=
+    fun c _ _ => by cases c <;> rfl
+  dsimp only
+  rw [hqlo]
+  exact hdec _ _ _
+
+private theorem checkQuadS6K_eq (epsErr w0 w1 w2 w3 w4 w5 : Nat) (p : S6) :
+    checkQuadS6K epsErr w0 w1 w2 w3 w4 w5 p = checkQuadS6 epsErr w0 w1 w2 w3 w4 w5 p := by
+  unfold checkQuadS6K checkQuadS6
+  rw [getCoefS6K_eq]
+  cases getCoefS6 p 0 0 0 0 0 0 with
+  | pos a0 =>
+    dsimp only; rw [sumW6K_eq]; simp only [quadCostCoordS6K_eq]
+    have hfold :
+        (List.finRange 6).foldl (fun acc i => acc + quadCostCoordS6 w0 w1 w2 w3 w4 w5 p i) 0 =
+        quadCostCoordS6 w0 w1 w2 w3 w4 w5 p 0 + quadCostCoordS6 w0 w1 w2 w3 w4 w5 p 1 +
+        quadCostCoordS6 w0 w1 w2 w3 w4 w5 p 2 + quadCostCoordS6 w0 w1 w2 w3 w4 w5 p 3 +
+        quadCostCoordS6 w0 w1 w2 w3 w4 w5 p 4 + quadCostCoordS6 w0 w1 w2 w3 w4 w5 p 5 := by
+      have hr : List.finRange 6 = [0, 1, 2, 3, 4, 5] := by decide
+      rw [hr]; simp [List.foldl]
+    rw [hfold]
+  | neg _ => rfl
+
+private theorem or_and_eq_if_not_or (a b t : Bool) :
+    ((if a = true then true else b) && t) =
+      (if (!(a || b)) = true then false else t) := by
+  cases a <;> cases b <;> cases t <;> rfl
+
+private theorem if_and_eq (a b : Bool) :
+    (if a = true then b else false) = (a && b) := by
+  cases a <;> rfl
+
+private theorem checkUy2CoreK_eq (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
+    (a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : QR) :
+    checkUy2CoreK add1 add2 add3 cLin s0 useQuad a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 =
+      checkUy2Core add1 add2 add3 cLin s0 useQuad a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 := by
+  unfold checkUy2CoreK checkUy2Core
+  have h1 : ∀ {α : Type} (c : Bool) (f t : α), Bool.casesOn c f t = if c = true then t else f :=
+    fun c _ _ => by cases c <;> rfl
+  simp only [addS6K_eq, mulLinZS0K_eq, mulLinZS1K_eq, mulLinZS2K_eq, mulLinS3K_eq, scZS6K_eq,
+    xBound48K_eq, natMaxK_eq, mapSh1_6K_eq, shift5OnlyK_eq, splitHT6K_eq,
+    checkBound0S6K_eq, checkQuadS6K_eq, h1, if_and_eq, or_and_eq_if_not_or]
+
 /-- **Main leaf soundness**: `checkUy2Leaf = true` implies `0 < uy2Target` on `tBox b` whenever `0 < deltaY`. -/
 theorem checkUy2Leaf_sound (slot : Fin 3) (cLin s0 : QR) (useQuad : Bool) (b : CBox6)
     (hchk : checkUy2Leaf slot cLin s0 useQuad b = true)
@@ -1002,6 +1646,7 @@ theorem checkUy2Leaf_sound (slot : Fin 3) (cLin s0 : QR) (useQuad : Bool) (b : C
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hcs
   simp only [Bool.and_eq_true] at hbox
   obtain ⟨⟨⟨⟨⟨⟨h1p, h2p⟩, h3p⟩, h4p⟩, h5p⟩, h6p⟩, hdsq⟩ := hbox
+  rw [checkUy2CoreK_eq] at hchk
   exact checkUy2Core_sound hcs.1 hcs.2 h1p h2p h3p h4p h5p h6p (by simp [hdsq]) hchk
     (hx p.1) (hx p.2.1) (hx p.2.2.1) (hx p.2.2.2.1) (hx p.2.2.2.2.1) (hx p.2.2.2.2.2) hd_perm
 
@@ -1024,11 +1669,11 @@ theorem checkFermatTree_sound (slot : Fin 3) (cLin : QR) (symPairs : List (Fin 6
       · refine ihl (boxSplitLeft root dim cut) hL x (fun i => ?_) hsym hd
         unfold tBox boxSplitLeft; by_cases hi : i = dim
         · subst hi; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg hi]; exact hx i
+        · simp only [ite_eq_right hi]; exact hx i
       · refine ihr (boxSplitRight root dim cut) hR x (fun i => ?_) hsym hd
         unfold tBox boxSplitRight; by_cases hi : i = dim
         · subst hi; simp only [↓reduceIte]; exact ⟨le_of_not_ge hle, (hx i).2⟩
-        · simp only [if_neg hi]; exact hx i
+        · simp only [ite_eq_right hi]; exact hx i
   | symPrune a b =>
       intro x hx hsym _
       simp only [checkFermatTree, Bool.and_eq_true] at hchk
@@ -1074,6 +1719,7 @@ theorem checkUy2LeafADih_sound (slot : Fin 3) (aDih cLin s0 : QR) (useQuad : Boo
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hcs
   simp only [Bool.and_eq_true] at hbox
   obtain ⟨⟨⟨⟨⟨⟨h1p, h2p⟩, h3p⟩, h4p⟩, h5p⟩, h6p⟩, hdsqOr0⟩ := hbox
+  rw [checkUy2CoreK_eq] at hchk
   exact checkUy2Core_sound hcs.1.2 hcs.2 h1p h2p h3p h4p h5p h6p hdsqOr0 hchk
     (hx p.1) (hx p.2.1) (hx p.2.2.1) (hx p.2.2.2.1) (hx p.2.2.2.2.1) (hx p.2.2.2.2.2) hd_perm
 
@@ -1095,11 +1741,11 @@ theorem checkFermatTreeADih_sound (slot : Fin 3) (aDih cLin : QR) (symPairs : Li
       · refine ihl (boxSplitLeft root dim cut) hL x (fun i => ?_) hsym hd
         unfold tBox boxSplitLeft; by_cases hi : i = dim
         · subst hi; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg hi]; exact hx i
+        · simp only [ite_eq_right hi]; exact hx i
       · refine ihr (boxSplitRight root dim cut) hR x (fun i => ?_) hsym hd
         unfold tBox boxSplitRight; by_cases hi : i = dim
         · subst hi; simp only [↓reduceIte]; exact ⟨le_of_not_ge hle, (hx i).2⟩
-        · simp only [if_neg hi]; exact hx i
+        · simp only [ite_eq_right hi]; exact hx i
   | symPrune a b =>
       intro x hx hsym _
       simp only [checkFermatTreeADih, Bool.and_eq_true] at hchk

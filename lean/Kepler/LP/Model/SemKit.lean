@@ -34,8 +34,6 @@ public import Kepler.LP.LPRecipeG5Bridge
 
 @[expose] public section
 
-set_option maxHeartbeats 0
-
 namespace Kepler.Text.LP.G5
 
 open Kepler.Text.LP
@@ -135,11 +133,9 @@ theorem rowValidOfDat (g : GraphData) (p : Nat) (f : Fam) (i : Nat)
   refine emitRowDat_valid P (modelOf g f i) (mulOf f) p (fun v _ => hP v) ?_
   cases f <;>
     simp only [modelOf, mSat, semOf, lsum, ls_map_comp, lsum_mapMk_mul,
-      lsum_map_neg, List.map_cons, List.map_nil, List.map_append,
-      List.cons_append, List.nil_append, List.append_nil, one_mul, mul_one,
-      neg_one_mul, neg_mul, neg_neg, zero_add, add_zero, mul_neg, mul_zero,
-      neg_zero, sub_zero] at h ⊢ <;>
-    try linarith
+      lsum_map_neg, List.map_cons, List.map_nil, one_mul, neg_mul,
+      add_zero] at h ⊢ <;>
+    linarith
 
 /-- The emitted row of the `.dat` convention equals the landed `emitRow` at
 scale class `0` (bound/target rows: the two rounding conventions coincide). -/

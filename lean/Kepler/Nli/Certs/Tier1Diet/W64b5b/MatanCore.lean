@@ -18,6 +18,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Engines.LpCompact.CoreL2Plus
+public import Kepler.Nli.Engines.OxCompact.SymK2Kernel
 
 @[expose] public section
 
@@ -441,9 +442,9 @@ noncomputable def checkMatanTree (nodes : List (NNode 6))
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → MatanTree → Bool
   | cur, .k2t =>
       if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalRootMatan wp (mkMatanCert cur nodes) with
-        | some root => pSlackOk wp root
+        match Kepler.Nli.Engines.OxCompact.SymK2K.sEvalRootMatan96K cur nodes with
+        | some root => Kepler.Nli.Engines.OxCompact.SymK2K.sSlackOk96
+            (Kepler.Nli.Engines.OxCompact.SymK2K.mkSBox96 cur) root
         | none => false
       else false
   | cur, .dualChol lam =>

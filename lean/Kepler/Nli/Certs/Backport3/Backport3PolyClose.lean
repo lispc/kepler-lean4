@@ -22,7 +22,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks17
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Nli.Backport3.Backport3PolyClose
 
@@ -44,9 +43,45 @@ private theorem c_evalPoly_pRhoX {n : Nat} (x1 x2 x3 x4 x5 x6 : Poly n) (t : Fin
   simp only [c_evalPoly_add, c_evalPoly_sub, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pSq]
   norm_num; ring
 
+private theorem sq_bounds_of {a b c d y : ℝ} (ha : 0 ≤ a) (hl : a ≤ y) (hh : y ≤ b)
+    (hc : c ≤ a * a) (hd : b * b ≤ d) : c ≤ y * y ∧ y * y ≤ d :=
+  let hy := le_trans ha hl
+  ⟨le_trans hc (mul_le_mul hl hl ha hy), le_trans (mul_le_mul hh hh hy (le_trans hy hh)) hd⟩
+
+private theorem sq_bounds_252 {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) :
+    (4 : ℝ) ≤ y * y ∧ y * y ≤ 3969 / 625 :=
+  sq_bounds_of (by norm_num) hy.1 hy.2 (by norm_num) (by norm_num)
+
+private theorem sq_bounds_2s8 {y : ℝ} (hl : 2 ≤ y) (hh : y ≤ Real.sqrt 8) :
+    (4 : ℝ) ≤ y * y ∧ y * y ≤ 8 :=
+  sq_bounds_of (by norm_num) hl hh (by norm_num) (by rw [Real.mul_self_sqrt (by norm_num)])
+
+private theorem sq_bounds_hmp {y1 : ℝ} (h1l : 2 * hminus ≤ y1) (h1h : y1 ≤ 2 * hplus) :
+    (6068 : ℝ) / 1000 ≤ y1 * y1 ∧ y1 * y1 ≤ 7027 / 1000 := by
+  have hm := Kepler.NliBanks17.nb17_two_hminus_bounds
+  have hp : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
+  exact sq_bounds_of (by norm_num) (by linarith : (2.4635 : ℝ) ≤ y1) (by linarith : y1 ≤ 2.6508)
+    (by norm_num) (by norm_num)
+
+private theorem unit_box_mem {s lo diff z : ℝ} (hd : 0 < diff)
+    (h1 : lo ≤ s * z) (h2 : s * z ≤ lo + diff) :
+    0 ≤ (s * z - lo) / diff ∧ (s * z - lo) / diff ≤ 1 :=
+  ⟨div_nonneg (sub_nonneg.mpr h1) hd.le, (div_le_one hd).mpr (by linarith)⟩
+
+private theorem unit_fin6_mem {v0 v1 v2 v3 v4 v5 : ℝ}
+    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1)
+    (h3 : 0 ≤ v3 ∧ v3 ≤ 1) (h4 : 0 ≤ v4 ∧ v4 ≤ 1) (h5 : 0 ≤ v5 ∧ v5 ≤ 1) :
+    ∀ i : Fin 6, 0 ≤ ![v0, v1, v2, v3, v4, v5] i ∧ ![v0, v1, v2, v3, v4, v5] i ≤ 1
+  | 0 => h0 | 1 => h1 | 2 => h2 | 3 => h3 | 4 => h4 | 5 => h5
+
+private theorem lt_of_sq_lt {a b : ℝ} (hb : 0 ≤ b) (h : a * a < b * b) : a < b := by
+  by_contra hle
+  push Not at hle
+  exact absurd h (not_lt.mpr (mul_le_mul hle hle hb (le_trans hb hle)))
+
 private theorem arctan_half_angle {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     Real.arctan (2 * r / (1 - r * r)) = 2 * Real.arctan r := by
-  have hrr : r * r < 1 := by nlinarith
+  have hrr : r * r < 1 := lt_of_le_of_lt (mul_le_of_le_one_right hr0 hr1.le) hr1
   have hadd := Real.arctan_add hrr
   have heq : (r + r) / (1 - r * r) = 2 * r / (1 - r * r) := by ring
   rw [heq] at hadd
@@ -63,19 +98,22 @@ private theorem dihY_gt_of_tan2_half {y1 y2 y3 y4 y5 y6 c r θ : ℝ}
   have hd : 0 < deltaY y1 y2 y3 y4 y5 y6 := by
     have hnn : 0 ≤ delta4Y y1 y2 y3 y4 y5 y6 * delta4Y y1 y2 y3 y4 y5 y6 := mul_self_nonneg _
     have hch : 0 < c * (4 * (y1 * y1)) := by positivity
-    nlinarith
+    rw [← mul_assoc] at htan
+    exact (mul_pos_iff_of_pos_left hch).mp (lt_of_le_of_lt hnn htan)
   rw [dihY_eq_pi_div_two_sub_arctan hy1 hd]
   set s := Real.sqrt (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6)
   have hs_pos : 0 < s := Real.sqrt_pos.mpr (by positivity)
   have hs_sq : s * s = 4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6 := Real.mul_self_sqrt (by positivity)
   set q := 2 * r / (1 - r * r)
-  have hq0 : 0 ≤ q := div_nonneg (by linarith) (by nlinarith)
+  have hrr : r * r < 1 := lt_of_le_of_lt (mul_le_of_le_one_right hr0 hr1.le) hr1
+  have hq0 : 0 ≤ q := div_nonneg (by linarith) (sub_nonneg.mpr hrr.le)
   have hlt : delta4Y y1 y2 y3 y4 y5 y6 < q * s := by
     have h1 : delta4Y y1 y2 y3 y4 y5 y6 * delta4Y y1 y2 y3 y4 y5 y6 < (q * s) * (q * s) := by
       have : (q * s) * (q * s) = (q * q) * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) := by
         rw [← hs_sq]; ring
-      nlinarith
-    nlinarith [mul_nonneg hq0 hs_pos.le]
+      rw [this]
+      exact lt_of_lt_of_le htan (mul_le_mul_of_nonneg_right hcq (by positivity))
+    exact lt_of_sq_lt (mul_nonneg hq0 hs_pos.le) h1
   have hdiv : delta4Y y1 y2 y3 y4 y5 y6 / s < q := (div_lt_iff₀ hs_pos).mpr hlt
   have ha1 := Real.arctan_strictMono hdiv
   have ha2 : Real.arctan q = 2 * Real.arctan r := arctan_half_angle hr0 hr1
@@ -101,13 +139,15 @@ private theorem dihY_lt_of_d4_pos_or_tan2_half {y1 y2 y3 y4 y5 y6 c r θ : ℝ}
       Real.arctan_pos.mpr (div_pos hd4 hs_pos)
     linarith
   · set q := 2 * r / (1 - r * r)
-    have hq0 : 0 ≤ q := div_nonneg (by linarith) (by nlinarith)
+    have hrr : r * r < 1 := lt_of_le_of_lt (mul_le_of_le_one_right hr0 hr1.le) hr1
+    have hq0 : 0 ≤ q := div_nonneg (by linarith) (sub_nonneg.mpr hrr.le)
     have hlt : -(delta4Y y1 y2 y3 y4 y5 y6) < q * s := by
       have h1 : (-(delta4Y y1 y2 y3 y4 y5 y6)) * (-(delta4Y y1 y2 y3 y4 y5 y6)) < (q * s) * (q * s) := by
         have : (q * s) * (q * s) = (q * q) * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) := by
           rw [← hs_sq]; ring
-        nlinarith
-      nlinarith [mul_nonneg hq0 hs_pos.le]
+        rw [this, neg_mul_neg]
+        exact lt_of_lt_of_le htan (mul_le_mul_of_nonneg_right hcq (by positivity))
+      exact lt_of_sq_lt (mul_nonneg hq0 hs_pos.le) h1
     have hdiv : -(delta4Y y1 y2 y3 y4 y5 y6) / s < q := (div_lt_iff₀ hs_pos).mpr hlt
     have ha1 := Real.arctan_strictMono hdiv
     have hneg : -(delta4Y y1 y2 y3 y4 y5 y6) / s = -(delta4Y y1 y2 y3 y4 y5 y6 / s) := by ring
@@ -123,50 +163,60 @@ theorem deltaY_pos_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25)
     (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have hx1 : (4 : ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_252 h1
+  have hx2 := sq_bounds_252 h2
+  have hx3 := sq_bounds_252 h3
+  have hx4 := sq_bounds_252 h4
+  have hx5 := sq_bounds_252 h5
+  have hx6 := sq_bounds_252 h6
   let t : Fin 6 → ℝ := ![
     (625 * (y1 * y1) - 2500) / 1469, (625 * (y2 * y2) - 2500) / 1469,
     (625 * (y3 * y3) - 2500) / 1469, (625 * (y4 * y4) - 2500) / 1469,
     (625 * (y5 * y5) - 2500) / 1469, (625 * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_W0_d252 degs_W0_d252 tree_W0_d252 hdegs_W0_d252 hcert_W0_d252 t ht
   simp only [ps_W0_d252, List.mem_singleton] at hp; subst hp
   have hev : evalPoly p_W0_d252 t = (625 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
     simp only [p_W0_d252, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     norm_num; ring
-  rw [hev] at hpos; nlinarith [show (0 : ℝ) < 625 ^ 3 by positivity]
+  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
 
 theorem deltaY_pos_of_301 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
     (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25)
     (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ 63504 / 10000 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ 63504 / 10000 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ 63504 / 10000 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (40000 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ 63504 / 10000 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (63504 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ 90601 / 10000 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ 63504 / 10000 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_of (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
+  have hx2 := sq_bounds_of (by norm_num) h2.1 h2.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
+  have hx3 := sq_bounds_of (by norm_num) h3.1 h3.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
+  have hx4 := sq_bounds_of (by norm_num) h4.1 h4.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
+  have hx5 := sq_bounds_of (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num) (c := 63504 / 10000) (d := 90601 / 10000)
+  have hx6 := sq_bounds_of (by norm_num) h6.1 h6.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
   let t : Fin 6 → ℝ := ![
     (10000 * (y1 * y1) - 40000) / 23504, (10000 * (y2 * y2) - 40000) / 23504,
     (10000 * (y3 * y3) - 40000) / 23504, (10000 * (y4 * y4) - 40000) / 23504,
     (10000 * (y5 * y5) - 63504) / 27097, (10000 * (y6 * y6) - 40000) / 23504]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_W0_d301 degs_W0_d301 tree_W0_d301 hdegs_W0_d301 hcert_W0_d301 t ht
   simp only [ps_W0_d301, List.mem_singleton] at hp; subst hp
   have hev : evalPoly p_W0_d301 t = (10000 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
     simp only [p_W0_d301, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     norm_num; ring
-  rw [hev] at hpos; nlinarith [show (0 : ℝ) < 10000 ^ 3 by positivity]
+  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
 
 theorem deltaY_pos_of_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -174,43 +224,55 @@ theorem deltaY_pos_of_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ Real.sqrt 8) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
   have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8nn : (0 : ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
-  have hx1 : (4 : ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (3969 : ℝ) / 625 ≤ y4 * y4 ∧ y4 * y4 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (3969 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_252 h1
+  have hx2 := sq_bounds_252 h2
+  have hx3 := sq_bounds_252 h3
+  have hx4 := sq_bounds_of (by norm_num) h4.1 h4.2 (by norm_num) hs8sq.le (c := 3969 / 625) (d := 8)
+  have hx5 := sq_bounds_of (by norm_num) h5.1 h5.2 (by norm_num) hs8sq.le (c := 3969 / 625) (d := 8)
+  have hx6 := sq_bounds_252 h6
   let t : Fin 6 → ℝ := ![
     (625 * (y1 * y1) - 2500) / 1469, (625 * (y2 * y2) - 2500) / 1469,
     (625 * (y3 * y3) - 2500) / 1469, (625 * (y4 * y4) - 3969) / 1031,
     (625 * (y5 * y5) - 3969) / 1031, (625 * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_W0_ds8 degs_W0_ds8 tree_W0_ds8 hdegs_W0_ds8 hcert_W0_ds8 t ht
   simp only [ps_W0_ds8, List.mem_singleton] at hp; subst hp
   have hev : evalPoly p_W0_ds8 t = (625 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
     simp only [p_W0_ds8, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     norm_num; ring
-  rw [hev] at hpos; nlinarith [show (0 : ℝ) < 625 ^ 3 by positivity]
+  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
 
 /-! ## 3. LP #090 `5735387903` (1-leaf 6D BernPoly!) -/
 
 theorem lpStmt_5735387903 : lpIneqStatement_090 := by
   intro y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6
-  have hx1 : (4 : ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
+  have h20 : (2.0 : ℝ) = 2 := by norm_num
+  have h252 : (2.52 : ℝ) = 63 / 25 := by norm_num
+  rw [h20, h252] at h1 h2 h3 h4 h5 h6
+  have hx1 := sq_bounds_252 h1
+  have hx2 := sq_bounds_252 h2
+  have hx3 := sq_bounds_252 h3
+  have hx4 := sq_bounds_252 h4
+  have hx5 := sq_bounds_252 h5
+  have hx6 := sq_bounds_252 h6
   let t : Fin 6 → ℝ := ![
     (625 * (y1 * y1) - 2500) / 1469, (625 * (y2 * y2) - 2500) / 1469,
     (625 * (y3 * y3) - 2500) / 1469, (625 * (y4 * y4) - 2500) / 1469,
     (625 * (y5 * y5) - 2500) / 1469, (625 * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_LP5735 degs_LP5735 tree_LP5735 hdegs_LP5735 hcert_LP5735 t ht
   simp only [ps_LP5735, List.mem_singleton] at hp; subst hp
   have hev : evalPoly p_LP5735_0 t =
@@ -223,15 +285,15 @@ theorem lpStmt_5735387903 : lpIneqStatement_090 := by
     norm_num; ring
   rw [hev] at hpos
   have htan : delta4Y y1 y2 y3 y4 y5 y6 * delta4Y y1 y2 y3 y4 y5 y6 <
-      (7643 / 10000 : ℝ) * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) := by
-    nlinarith [show (0 : ℝ) < (10000 * 625 ^ 4 : ℝ) by positivity]
+      (7643 / 10000 : ℝ) * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) :=
+    sub_pos.mp ((mul_pos_iff_of_pos_left (by norm_num)).mp hpos)
   have hpi := Real.pi_gt_d6
   exact dihY_gt_of_tan2_half (c := 7643 / 10000) (r := 751 / 2000) (θ := (0.852 : ℝ))
     (by linarith) (by norm_num) htan (by norm_num) (by norm_num) (by norm_num) (by linarith)
 
 theorem nliLp_5735387903 : lpIneqProp "5735387903" := by
   unfold lpIneqProp
-  rw [if_pos (by decide : "5735387903" ∈ lpIneqIds)]
+  rw [ite_eq_left (by decide : "5735387903" ∈ lpIneqIds)]
   exact lpStmt_5735387903
 
 /-! ## 4. `NliBanks2` Replacement (`BIX6652`, `BIX1738`, `BIX7080`, `TADIAMB`) -/
@@ -242,48 +304,51 @@ private theorem bix_delta_pos {y1 y2 y3 y4 y5 y6 : ℝ}
     (h4l : 2 ≤ y4) (h4h : y4 ≤ Real.sqrt 8) (h5l : 2 ≤ y5) (h5h : y5 ≤ Real.sqrt 8)
     (h6l : 2 ≤ y6) (h6h : y6 ≤ Real.sqrt 8) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have hm := Kepler.NliBanks17.nb17_two_hminus_bounds
-  have hp : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
-  have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8nn : (0 : ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
-  have hx1 : (6068 : ℝ) / 1000 ≤ y1 * y1 ∧ y1 * y1 ≤ 7027 / 1000 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_hmp h1l h1h
+  have hx2 := sq_bounds_2s8 h2l h2h
+  have hx3 := sq_bounds_2s8 h3l h3h
+  have hx4 := sq_bounds_2s8 h4l h4h
+  have hx5 := sq_bounds_2s8 h5l h5h
+  have hx6 := sq_bounds_2s8 h6l h6h
   let t : Fin 6 → ℝ := ![
     (1000 * (y1 * y1) - 6068) / 959, (1000 * (y2 * y2) - 4000) / 4000,
     (1000 * (y3 * y3) - 4000) / 4000, (1000 * (y4 * y4) - 4000) / 4000,
     (1000 * (y5 * y5) - 4000) / 4000, (1000 * (y6 * y6) - 4000) / 4000]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_BIX6652_delta degs_BIX6652_delta tree_BIX6652_delta hdegs_BIX6652_delta hcert_BIX6652_delta t ht
   simp only [ps_BIX6652_delta, List.mem_singleton] at hp'; subst hp'
   have hev : evalPoly p_BIX6652_delta t = (1000 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
     simp only [p_BIX6652_delta, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     norm_num; ring
-  rw [hev] at hpos; nlinarith [show (0 : ℝ) < 1000 ^ 3 by positivity]
+  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
 
 theorem nliRestBIXPCGW6652007036a2 : bank_BIXPCGW6652007036a2 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hm := Kepler.NliBanks17.nb17_two_hminus_bounds
-  have hp : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
-  have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8nn : (0 : ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
-  have hx1 : (6068 : ℝ) / 1000 ≤ y1 * y1 ∧ y1 * y1 ≤ 7027 / 1000 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_hmp h1l h1h
+  have hx2 := sq_bounds_2s8 h2l h2h
+  have hx3 := sq_bounds_2s8 h3l h3h
+  have hx4 := sq_bounds_2s8 h4l h4h
+  have hx5 := sq_bounds_2s8 h5l h5h
+  have hx6 := sq_bounds_2s8 h6l h6h
   let t : Fin 6 → ℝ := ![
     (1000 * (y1 * y1) - 6068) / 959, (1000 * (y2 * y2) - 4000) / 4000,
     (1000 * (y3 * y3) - 4000) / 4000, (1000 * (y4 * y4) - 4000) / 4000,
     (1000 * (y5 * y5) - 4000) / 4000, (1000 * (y6 * y6) - 4000) / 4000]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_BIX6652_dih degs_BIX6652_dih tree_BIX6652_dih hdegs_BIX6652_dih hcert_BIX6652_dih t ht
   simp only [ps_BIX6652_dih, List.mem_singleton] at hp'; subst hp'
   have hev : evalPoly p_BIX6652_dih t =
@@ -296,8 +361,8 @@ theorem nliRestBIXPCGW6652007036a2 : bank_BIXPCGW6652007036a2 := by
     norm_num; ring
   rw [hev] at hpos
   have htan : delta4Y y1 y2 y3 y4 y5 y6 * delta4Y y1 y2 y3 y4 y5 y6 <
-      4 * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) := by
-    nlinarith [show (0 : ℝ) < (1000 ^ 4 : ℝ) by positivity]
+      4 * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) :=
+    sub_pos.mp ((mul_pos_iff_of_pos_left (by norm_num)).mp hpos)
   have hd := bix_delta_pos h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hpi := Real.pi_lt_d6
   exact dihY_lt_of_d4_pos_or_tan2_half (c := 4) (r := 619 / 1000) (θ := (2.8 : ℝ))
@@ -307,23 +372,26 @@ theorem nliRestBIXPCGW1738910218a2 : bank_BIXPCGW1738910218a2 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hm := Kepler.NliBanks17.nb17_two_hminus_bounds
   have hp : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
-  have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8nn : (0 : ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
   have h4s8 : y4 ≤ Real.sqrt 8 := by
     have : (2.6508 : ℝ) ≤ Real.sqrt 8 := by rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
     linarith
-  have hx1 : (6068 : ℝ) / 1000 ≤ y1 * y1 ∧ y1 * y1 ≤ 7027 / 1000 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 7027 / 1000 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_hmp h1l h1h
+  have hx2 := sq_bounds_2s8 h2l h2h
+  have hx3 := sq_bounds_2s8 h3l h3h
+  have hx4 := sq_bounds_of (by norm_num) h4l (by linarith : y4 ≤ 2.6508) (by norm_num) (by norm_num) (c := 4) (d := 7027 / 1000)
+  have hx5 := sq_bounds_2s8 h5l h5h
+  have hx6 := sq_bounds_2s8 h6l h6h
   let t : Fin 6 → ℝ := ![
     (1000 * (y1 * y1) - 6068) / 959, (1000 * (y2 * y2) - 4000) / 4000,
     (1000 * (y3 * y3) - 4000) / 4000, (1000 * (y4 * y4) - 4000) / 3027,
     (1000 * (y5 * y5) - 4000) / 4000, (1000 * (y6 * y6) - 4000) / 4000]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_BIX1738 degs_BIX1738 tree_BIX1738 hdegs_BIX1738 hcert_BIX1738 t ht
   simp only [ps_BIX1738, List.mem_cons, List.not_mem_nil, or_false] at hp'
   have hdisj : 0 < delta4Y y1 y2 y3 y4 y5 y6 ∨
@@ -335,7 +403,7 @@ theorem nliRestBIXPCGW1738910218a2 : bank_BIXPCGW1738910218a2 := by
         simp only [p_BIX1738_d4, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4,
           t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         norm_num; ring
-      rw [hev] at hpos; nlinarith [show (0 : ℝ) < (1000 ^ 4 : ℝ) by positivity]
+      rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
     · right
       have hev : evalPoly p_BIX1738_tan t =
           (100 * 1000 ^ 4 : ℝ) *
@@ -345,7 +413,7 @@ theorem nliRestBIXPCGW1738910218a2 : bank_BIXPCGW1738910218a2 := by
           c_evalPoly_pLin, c_evalPoly_pDeltaX, c_evalPoly_pDeltaX4, t, deltaY, delta4Y, yOfX,
           deltaX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         norm_num; ring
-      rw [hev] at hpos; nlinarith [show (0 : ℝ) < (100 * 1000 ^ 4 : ℝ) by positivity]
+      rw [hev] at hpos; exact sub_pos.mp ((mul_pos_iff_of_pos_left (by norm_num)).mp hpos)
   have hd := bix_delta_pos h1l h1h h2l h2h h3l h3h h4l h4s8 h5l h5h h6l h6h
   have hpi := Real.pi_lt_d6
   exact dihY_lt_of_d4_pos_or_tan2_half (c := 73 / 100) (r := 37 / 100) (θ := (2.3 : ℝ))
@@ -354,22 +422,25 @@ theorem nliRestBIXPCGW1738910218a2 : bank_BIXPCGW1738910218a2 := by
 theorem nliRestBIXPCGW7080972881a2 : bank_BIXPCGW7080972881a2 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hm := Kepler.NliBanks17.nb17_two_hminus_bounds
-  have hp : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
   have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8nn : (0 : ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
   have h2ge2 : (2 : ℝ) ≤ y2 := by linarith
-  have hx1 : (6068 : ℝ) / 1000 ≤ y1 * y1 ∧ y1 * y1 ≤ 7027 / 1000 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (6068 : ℝ) / 1000 ≤ y2 * y2 ∧ y2 * y2 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_hmp h1l h1h
+  have hx2 := sq_bounds_of (by norm_num) (by linarith : (2.4635 : ℝ) ≤ y2) h2h (by norm_num) hs8sq.le (c := 6068 / 1000) (d := 8)
+  have hx3 := sq_bounds_2s8 h3l h3h
+  have hx4 := sq_bounds_2s8 h4l h4h
+  have hx5 := sq_bounds_2s8 h5l h5h
+  have hx6 := sq_bounds_2s8 h6l h6h
   let t : Fin 6 → ℝ := ![
     (1000 * (y1 * y1) - 6068) / 959, (1000 * (y2 * y2) - 6068) / 1932,
     (1000 * (y3 * y3) - 4000) / 4000, (1000 * (y4 * y4) - 4000) / 4000,
     (1000 * (y5 * y5) - 4000) / 4000, (1000 * (y6 * y6) - 4000) / 4000]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_BIX7080 degs_BIX7080 tree_BIX7080 hdegs_BIX7080 hcert_BIX7080 t ht
   simp only [ps_BIX7080, List.mem_cons, List.not_mem_nil, or_false] at hp'
   have hdisj : 0 < delta4Y y1 y2 y3 y4 y5 y6 ∨
@@ -381,7 +452,7 @@ theorem nliRestBIXPCGW7080972881a2 : bank_BIXPCGW7080972881a2 := by
         simp only [p_BIX7080_d4, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4,
           t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         norm_num; ring
-      rw [hev] at hpos; nlinarith [show (0 : ℝ) < (1000 ^ 4 : ℝ) by positivity]
+      rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
     · right
       have hev : evalPoly p_BIX7080_tan t =
           (100 * 1000 ^ 4 : ℝ) *
@@ -391,7 +462,7 @@ theorem nliRestBIXPCGW7080972881a2 : bank_BIXPCGW7080972881a2 := by
           c_evalPoly_pLin, c_evalPoly_pDeltaX, c_evalPoly_pDeltaX4, t, deltaY, delta4Y, yOfX,
           deltaX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         norm_num; ring
-      rw [hev] at hpos; nlinarith [show (0 : ℝ) < (100 * 1000 ^ 4 : ℝ) by positivity]
+      rw [hev] at hpos; exact sub_pos.mp ((mul_pos_iff_of_pos_left (by norm_num)).mp hpos)
   have hd := bix_delta_pos h1l h1h h2ge2 h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hpi := Real.pi_lt_d6
   exact dihY_lt_of_d4_pos_or_tan2_half (c := 73 / 100) (r := 37 / 100) (θ := (2.3 : ℝ))
@@ -401,19 +472,23 @@ theorem nliTskTADIAMB : bank_TSKAJXYTADIAMB := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hp : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
   have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8nn : (0 : ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
-  have hx1 : (7026 : ℝ) / 1000 ≤ y1 * y1 ∧ y1 * y1 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx2 : (7026 : ℝ) / 1000 ≤ y2 * y2 ∧ y2 * y2 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 8 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_bounds_of (by norm_num) (by linarith : (2.6508 : ℝ) ≤ y1) h1h (by norm_num) hs8sq.le (c := 7026 / 1000) (d := 8)
+  have hx2 := sq_bounds_of (by norm_num) (by linarith : (2.6508 : ℝ) ≤ y2) h2h (by norm_num) hs8sq.le (c := 7026 / 1000) (d := 8)
+  have hx3 := sq_bounds_2s8 h3l h3h
+  have hx4 := sq_bounds_2s8 h4l h4h
+  have hx5 := sq_bounds_2s8 h5l h5h
+  have hx6 := sq_bounds_2s8 h6l h6h
   let t : Fin 6 → ℝ := ![
     (1000 * (y1 * y1) - 7026) / 974, (1000 * (y2 * y2) - 7026) / 974,
     (1000 * (y3 * y3) - 4000) / 4000, (1000 * (y4 * y4) - 4000) / 4000,
     (1000 * (y5 * y5) - 4000) / 4000, (1000 * (y6 * y6) - 4000) / 4000]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
+    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
   have hdel : 0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
     obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_TADIAMB_delta degs_TADIAMB_delta tree_TADIAMB_delta hdegs_TADIAMB_delta hcert_TADIAMB_delta t ht
     simp only [ps_TADIAMB_delta, List.mem_singleton] at hp'; subst hp'
@@ -422,7 +497,7 @@ theorem nliTskTADIAMB : bank_TSKAJXYTADIAMB := by
       simp only [p_TADIAMB_delta, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaX,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       norm_num; ring
-    rw [hev] at hpos; nlinarith [show (0 : ℝ) < (1000 ^ 3 : ℝ) by positivity]
+    rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
   have hrho : 8 * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) <
       rhoX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
     obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_TADIAMB_rad2 degs_TADIAMB_rad2 tree_TADIAMB_rad2 hdegs_TADIAMB_rad2 hcert_TADIAMB_rad2 t ht
@@ -435,7 +510,7 @@ theorem nliTskTADIAMB : bank_TSKAJXYTADIAMB := by
         c_evalPoly_pDeltaX, c_evalPoly_pLin, t, rhoX, deltaX,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       norm_num; ring
-    rw [hev] at hpos; nlinarith [show (0 : ℝ) < (1000 ^ 4 : ℝ) by positivity]
+    rw [hev] at hpos; exact sub_pos.mp ((mul_pos_iff_of_pos_left (by norm_num)).mp hpos)
   unfold yOfX rad2X
   rw [lt_div_iff₀ (by linarith)]
   linarith

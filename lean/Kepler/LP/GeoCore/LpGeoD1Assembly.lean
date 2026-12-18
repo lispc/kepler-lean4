@@ -22,8 +22,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanTau
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -75,11 +73,11 @@ private theorem fFanPairExt_apply_invFun {V : Set V3} {E : Set (Set V3)} (hfan :
   have hfe : fFanPairExt 0 V E (sigmaFan 0 V E e.1 e.2, e.1)
       = fFanPair 0 V E (sigmaFan 0 V E e.1 e.2, e.1) := by
     simp only [fFanPairExt]
-    exact if_pos hge1
+    exact ite_eq_left hge1
   have hinv : inverseSigmaFan 0 V E e.1 (sigmaFan 0 V E e.1 e.2) = e.2 := by
     have hcomp := (inverse_sigma_fan_comp hfan hsoe).1
     have hext : extensionSigmaFan 0 V E e.1 e.2 = sigmaFan 0 V E e.1 e.2 := by
-      simp only [extensionSigmaFan, if_neg (not_not.mpr hsoe)]
+      simp only [extensionSigmaFan, ite_eq_right (not_not.mpr hsoe)]
     rw [← hext]
     exact congrFun hcomp e.2
   show fFanPairExt 0 V E (sigmaFan 0 V E e.1 e.2, e.1) = e
@@ -107,7 +105,7 @@ theorem dart3_tauVEF_eq_taum {V : Set V3} {E : Set (Set V3)}
   have hv3 := yk_norm_v hsub (yk_in_dart_inV hfan huv).1
   obtain ⟨h1, h2, h3, -, -, -⟩ := ys_eq hfan hd1
   unfold tauVEF_p2
-  rw [setSum, dif_pos hfin, htoF, hd3.2, Finset.sum_insert (by simp [hne12, hne13]),
+  rw [setSum, dite_eq_left hfin, htoF, hd3.2, Finset.sum_insert (by simp [hne12, hne13]),
       Finset.sum_insert (by simp [hne23]), Finset.sum_singleton, ha1, ha2, ha3]
   unfold hDart_p2
   rw [← ly_eq_lmfun_clean hv1, ← ly_eq_lmfun_clean hv2, ← ly_eq_lmfun_clean hv3,
@@ -203,7 +201,7 @@ theorem dart4_azim2_eq_sum {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   obtain ⟨haz1, -⟩ := haz
   have hfext : fFanPairExt 0 V E (v, w) = fFanPair 0 V E (v, w) := by
     simp only [fFanPairExt]
-    exact if_pos hd
+    exact ite_eq_left hd
   rw [hfext, haz1, hd2u, hterm1, hterm2]
 
 /-! ## §2 HOL `dart4_azim_cross_split` (lp_ineqs_proofs:2158) -/
@@ -226,7 +224,7 @@ theorem dart4_azim_cross_split {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E
   have hσvw : sigmaFan 0 V E v w = w' := by rw [hw'_def]; exact hσvw0
   -- `inv f d = (w', v)`, `f (inv f d) = d`, and the face card of `inv f d`
   have hinv : Function.invFun (fFanPairExt 0 V E) (v, w) = (w', v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd, hσvw]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd, hσvw]
   have hw'vF : (w', v) ∈ (hypermapOfFanTl V E hfan).face (v, w) := by
     rw [hfeq]
     exact Set.mem_insert_iff.mpr (Or.inr (Set.mem_insert_iff.mpr
@@ -384,7 +382,7 @@ theorem tauq_cross_split {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
         orbitMap (hypermapOfFanTl V E hfan).faceMap (v, w) := by
       refine ⟨1, ?_⟩
       rw [pow_one, faceMapTl_apply hd]
-      simp only [fFanPairExt, if_pos hd]
+      simp only [fFanPairExt, ite_eq_left hd]
     exact orbitMap_eq_of_mem (hypermapOfFanTl V E hfan).faceMap_permutes hmem1
   have h4f : ((hypermapOfFanTl V E hfan).face (fFanPairExt 0 V E (v, w))).ncard = 4 := by
     rw [hface_eq]; exact h4
@@ -418,7 +416,7 @@ theorem ineq119TauVEF_uncond {V : Set V3} (hlpfan : LpFan V (ESTD V))
         orbitMap (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap (v, w) := by
       refine ⟨1, ?_⟩
       rw [pow_one, faceMapTl_apply hd]
-      simp only [fFanPairExt, if_pos hd]
+      simp only [fFanPairExt, ite_eq_left hd]
     exact orbitMap_eq_of_mem
       (hypermapOfFanTl V (ESTD V) hlpfan.1).faceMap_permutes hmem1
   have h4f : ((hypermapOfFanTl V (ESTD V) hlpfan.1).face

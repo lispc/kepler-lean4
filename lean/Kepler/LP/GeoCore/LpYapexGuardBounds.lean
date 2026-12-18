@@ -37,8 +37,6 @@ public import Kepler.LP.GeoCore.LpModelSatXYapexSupply
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -76,7 +74,7 @@ theorem yapexD2_mem (ctx : LpGeoCtx) {i : Nat}
       = ((fFanPairExt 0 ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))).2,
           (fFanPairExt 0 ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))).1) := by
     unfold eFanPairExt eFanPair
-    rw [if_pos hfd]
+    rw [ite_eq_left hfd]
   rw [he]
   exact yk_ifd_in ctx.hfan (dart1OfFan_swap hfd)
 

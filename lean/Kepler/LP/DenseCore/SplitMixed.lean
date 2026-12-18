@@ -20,7 +20,6 @@ public import Kepler.LP.GeoCore.LpYapexDySlot
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
 
 namespace Kepler.Text.LP.DenseCore.SplitMixed
 
@@ -134,8 +133,8 @@ private theorem elements_go_nodup : ∀ xs : List Nat, (GraphData.elements.go xs
   | x :: t => by
     unfold GraphData.elements.go
     by_cases hx : x ∈ t
-    · rw [if_pos hx]; exact elements_go_nodup t
-    · rw [if_neg hx, List.nodup_cons]
+    · rw [ite_eq_left hx]; exact elements_go_nodup t
+    · rw [ite_eq_right hx, List.nodup_cons]
       refine ⟨?_, elements_go_nodup t⟩
       intro hm
       have hmem : ∀ ys : List Nat, ∀ z, z ∈ GraphData.elements.go ys ↔ z ∈ ys := by
@@ -144,10 +143,10 @@ private theorem elements_go_nodup : ∀ xs : List Nat, (GraphData.elements.go xs
         | cons a rest ih =>
           intro z; unfold GraphData.elements.go
           by_cases ha : a ∈ rest
-          · rw [if_pos ha, ih]; constructor
+          · rw [ite_eq_left ha, ih]; constructor
             · intro hz; exact List.mem_cons_of_mem a hz
             · intro hz; rcases List.mem_cons.mp hz with rfl | hr; exact ha; exact hr
-          · rw [if_neg ha, List.mem_cons, List.mem_cons, ih]
+          · rw [ite_eq_right ha, List.mem_cons, List.mem_cons, ih]
       exact hx ((hmem t x).mp hm)
 
 private theorem gdata_elements_nodup (g : GraphData) : g.elements.Nodup :=
@@ -160,17 +159,17 @@ private theorem mem_elements_go (ys : List Nat) (z : Nat) :
   | cons a rest ih =>
     unfold GraphData.elements.go
     by_cases ha : a ∈ rest
-    · rw [if_pos ha, ih]; constructor
+    · rw [ite_eq_left ha, ih]; constructor
       · intro hz; exact List.mem_cons_of_mem a hz
       · intro hz; rcases List.mem_cons.mp hz with rfl | hr; exact ha; exact hr
-    · rw [if_neg ha, List.mem_cons, List.mem_cons, ih]
+    · rw [ite_eq_right ha, List.mem_cons, List.mem_cons, ih]
 
 private theorem norm_bounds_of_mem_elements (st : LpGeoState) {x : Nat}
     (hx : x ∈ st.ctx.gdata.elements) :
     2 ≤ ‖st.ctx.h x‖ ∧ ‖st.ctx.h x‖ ≤ 2 * h0 := by
   have hx' : x ∈ st.ctx.L.flatten := (mem_elements_go st.ctx.L.flatten x).mp hx
   have hx_el : x ∈ elementsOfList st.ctx.L := by
-    simp only [elementsOfList, listOfElements, Set.mem_setOf_eq, List.mem_eraseDups]
+    simp only [elementsOfList, listOfElements, Set.mem_ofPred_eq, List.mem_eraseDups]
     exact hx'
   exact yk_norm_v st.ctx.hlpfan.2.2.2.1 ((st.ctx.hiff x).mp hx_el)
 
@@ -723,7 +722,7 @@ theorem mSatRX_yapex_sup_flat_gen (ctx : LpGeoCtx) (hlpineq : LpIneqs)
       (wk_fan3 ctx.hfan hd1 h3d).2.2.2.2.2.2.1
     have he : eFanPairExt ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E (v, w)) =
         (sigmaFan 0 ctx.V ctx.E v w, w) := by
-      rw [hfeq]; unfold eFanPairExt eFanPair; rw [if_pos hdwu]
+      rw [hfeq]; unfold eFanPairExt eFanPair; rw [ite_eq_left hdwu]
     have h3' : ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face
         (sigmaFan 0 ctx.V ctx.E v w, w)).ncard = 3 := by rw [← he]; exact hcard2
     unfold yapexD2; rw [hdvw]; exact yapex_deltaY_nonneg ctx.hfan hd1 h3d h3'

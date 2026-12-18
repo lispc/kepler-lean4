@@ -12,14 +12,38 @@ re-exports `Ox3q1h.CoreDefs`.
 
 @[expose] public section
 
-set_option maxHeartbeats 5000000
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical MeasureTheory
 open scoped Pointwise
 
-set_option maxHeartbeats 25000000 in
+private lemma gdrq_cramer (ga gb gc gab gac gbc : ℝ) :
+    let n1 := ga * gb * gc - ga * (gbc * gbc) - gb * (gab * gc) +
+      gb * (gac * gbc) + gc * (gab * gbc) - gc * (gac * gb)
+    let n2 := ga * gb * gc - ga * (gbc * gc) - ga * (gab * gc) +
+      ga * (gbc * gac) + gc * (gab * gac) - gb * (gac * gac)
+    let n3 := ga * gb * gc - ga * (gb * gbc) - ga * (gb * gac) +
+      ga * (gab * gbc) + gb * (gab * gac) - gc * (gab * gab)
+    let dda := ga * gb * gc + 2 * (gbc * gac * gab) -
+      ga * (gbc * gbc) - gb * (gac * gac) - gc * (gab * gab)
+    (ga * n1 + gab * n2 + gac * n3 = ga * dda) ∧
+    (gab * n1 + gb * n2 + gbc * n3 = gb * dda) ∧
+    (gac * n1 + gbc * n2 + gc * n3 = gc * dda) ∧
+    (deltaX ga gb gc (gb + gc - 2 * gbc) (ga + gc - 2 * gac) (ga + gb - 2 * gab) = 4 * dda) ∧
+    (rhoX ga gb gc (gb + gc - 2 * gbc) (ga + gc - 2 * gac) (ga + gb - 2 * gab) =
+      4 * (ga * n1 + gb * n2 + gc * n3)) := by
+  dsimp only
+  refine ⟨by ring, by ring, by ring, ?_, ?_⟩ <;> simp only [deltaX, rhoX] <;> ring
+
+private lemma gdrq_dist_eq (q v0 vi : V3) (gi : ℝ)
+    (hgi : ‖vi - v0‖ ^ 2 = gi) (hmi : inner ℝ (q - v0) (vi - v0) = gi / 2) :
+    dist q vi = dist q v0 := by
+  have hsq : ‖q - vi‖ ^ 2 = ‖q - v0‖ ^ 2 := by
+    rw [show q - vi = (q - v0) - (vi - v0) from by abel, norm_sub_sq_real, hgi, hmi]
+    ring
+  rw [dist_eq_norm, dist_eq_norm]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
 /-- HOL `GDRQXLG`: squared circumradius of a non-coplanar tetrahedron equals `rad2XP25` of its squared edge lengths. -/
 theorem GDRQXLGv3 (v0 v1 v2 v3 : V3) (hnc : ¬ Coplanar ({v0, v1, v2, v3} : Set V3)) :
     radV {v0, v1, v2, v3} ^ 2 =
@@ -27,71 +51,36 @@ theorem GDRQXLGv3 (v0 v1 v2 v3 : V3) (hnc : ¬ Coplanar ({v0, v1, v2, v3} : Set 
         (dist v2 v3 ^ 2) (dist v1 v3 ^ 2) (dist v1 v2 ^ 2) := by
   have haff : ¬ affineDependent ({v0, v1, v2, v3} : Set V3) :=
     fun hd => hnc (p25g_affdep4_coplanar hd)
-
-  have hgram : ∀ x y : V3, inner ℝ (x - y) (x - y)
-      = inner ℝ x x + inner ℝ y y - 2 * inner ℝ x y := by
-    intro x y
-    rw [inner_sub_left, inner_sub_right, inner_sub_right, real_inner_comm y x]
-    ring
-
-  obtain ⟨ga, hga⟩ : ∃ x, x = inner ℝ (v1 - v0) (v1 - v0) := ⟨_, rfl⟩
-  obtain ⟨gb, hgb⟩ : ∃ x, x = inner ℝ (v2 - v0) (v2 - v0) := ⟨_, rfl⟩
-  obtain ⟨gc, hgc⟩ : ∃ x, x = inner ℝ (v3 - v0) (v3 - v0) := ⟨_, rfl⟩
-  obtain ⟨gab, hgab⟩ : ∃ x, x = inner ℝ (v1 - v0) (v2 - v0) := ⟨_, rfl⟩
-  obtain ⟨gac, hgac⟩ : ∃ x, x = inner ℝ (v1 - v0) (v3 - v0) := ⟨_, rfl⟩
-  obtain ⟨gbc, hgbc⟩ : ∃ x, x = inner ℝ (v2 - v0) (v3 - v0) := ⟨_, rfl⟩
-
-  obtain ⟨n1, hn1⟩ : ∃ x, x = ga * gb * gc - ga * (gbc * gbc)
-      - gb * (gab * gc) + gb * (gac * gbc) + gc * (gab * gbc)
-      - gc * (gac * gb) := ⟨_, rfl⟩
-  obtain ⟨n2, hn2⟩ : ∃ x, x = ga * gb * gc - ga * (gbc * gc)
-      - ga * (gab * gc) + ga * (gbc * gac) + gc * (gab * gac)
-      - gb * (gac * gac) := ⟨_, rfl⟩
-  obtain ⟨n3, hn3⟩ : ∃ x, x = ga * gb * gc - ga * (gb * gbc)
-      - ga * (gb * gac) + ga * (gab * gbc) + gb * (gab * gac)
-      - gc * (gab * gab) := ⟨_, rfl⟩
-  obtain ⟨dda, hdda⟩ : ∃ x, x = ga * gb * gc + 2 * (gbc * gac * gab)
-      - ga * (gbc * gbc) - gb * (gac * gac) - gc * (gab * gab) := ⟨_, rfl⟩
-
-  have hc1 : ga * n1 + gab * n2 + gac * n3 = ga * dda := by
-    rw [hn1, hn2, hn3, hdda]
-    ring
-  have hc2 : gab * n1 + gb * n2 + gbc * n3 = gb * dda := by
-    rw [hn1, hn2, hn3, hdda]
-    ring
-  have hc3 : gac * n1 + gbc * n2 + gc * n3 = gc * dda := by
-    rw [hn1, hn2, hn3, hdda]
-    ring
-  have hdelt : deltaX ga gb gc (gb + gc - 2 * gbc) (ga + gc - 2 * gac)
-      (ga + gb - 2 * gab) = 4 * dda := by
-    simp only [deltaX]
-    rw [hdda]
-    ring
-  have hrho : rhoX ga gb gc (gb + gc - 2 * gbc) (ga + gc - 2 * gac)
-      (ga + gb - 2 * gab) = 4 * (ga * n1 + gb * n2 + gc * n3) := by
-    simp only [rhoX]
-    rw [hn1, hn2, hn3]
-    ring
-
-  have dA : dist v0 v1 ^ 2 = ga := by
-    rw [hga, real_inner_self_eq_norm_sq, dist_eq_norm v0 v1,
-      show (v0 : V3) - v1 = -(v1 - v0) from by abel, norm_neg]
-  have dB : dist v0 v2 ^ 2 = gb := by
-    rw [hgb, real_inner_self_eq_norm_sq, dist_eq_norm v0 v2,
-      show (v0 : V3) - v2 = -(v2 - v0) from by abel, norm_neg]
-  have dC : dist v0 v3 ^ 2 = gc := by
-    rw [hgc, real_inner_self_eq_norm_sq, dist_eq_norm v0 v3,
-      show (v0 : V3) - v3 = -(v3 - v0) from by abel, norm_neg]
+  let ga := inner ℝ (v1 - v0) (v1 - v0)
+  let gb := inner ℝ (v2 - v0) (v2 - v0)
+  let gc := inner ℝ (v3 - v0) (v3 - v0)
+  let gab := inner ℝ (v1 - v0) (v2 - v0)
+  let gac := inner ℝ (v1 - v0) (v3 - v0)
+  let gbc := inner ℝ (v2 - v0) (v3 - v0)
+  let n1 := ga * gb * gc - ga * (gbc * gbc) - gb * (gab * gc) +
+    gb * (gac * gbc) + gc * (gab * gbc) - gc * (gac * gb)
+  let n2 := ga * gb * gc - ga * (gbc * gc) - ga * (gab * gc) +
+    ga * (gbc * gac) + gc * (gab * gac) - gb * (gac * gac)
+  let n3 := ga * gb * gc - ga * (gb * gbc) - ga * (gb * gac) +
+    ga * (gab * gbc) + gb * (gab * gac) - gc * (gab * gab)
+  let dda := ga * gb * gc + 2 * (gbc * gac * gab) -
+    ga * (gbc * gbc) - gb * (gac * gac) - gc * (gab * gab)
+  obtain ⟨hc1, hc2, hc3, hdelt, hrho⟩ := gdrq_cramer ga gb gc gab gac gbc
+  have nA : ‖v1 - v0‖ ^ 2 = ga := real_inner_self_eq_norm_sq _ |>.symm
+  have nB : ‖v2 - v0‖ ^ 2 = gb := real_inner_self_eq_norm_sq _ |>.symm
+  have nC : ‖v3 - v0‖ ^ 2 = gc := real_inner_self_eq_norm_sq _ |>.symm
+  have dA : dist v0 v1 ^ 2 = ga := by rw [dist_comm, dist_eq_norm, nA]
+  have dB : dist v0 v2 ^ 2 = gb := by rw [dist_comm, dist_eq_norm, nB]
+  have dC : dist v0 v3 ^ 2 = gc := by rw [dist_comm, dist_eq_norm, nC]
   have d12 : dist v1 v2 ^ 2 = ga + gb - 2 * gab := by
-    rw [dist_eq_norm v1 v2, show (v1 : V3) - v2 = (v1 - v0) - (v2 - v0) from by abel,
-      ← real_inner_self_eq_norm_sq, hgram (v1 - v0) (v2 - v0), ← hga, ← hgb, ← hgab]
+    rw [dist_eq_norm, show v1 - v2 = (v1 - v0) - (v2 - v0) from by abel, norm_sub_sq_real, nA, nB]
+    dsimp only [gab]; ring
   have d13 : dist v1 v3 ^ 2 = ga + gc - 2 * gac := by
-    rw [dist_eq_norm v1 v3, show (v1 : V3) - v3 = (v1 - v0) - (v3 - v0) from by abel,
-      ← real_inner_self_eq_norm_sq, hgram (v1 - v0) (v3 - v0), ← hga, ← hgc, ← hgac]
+    rw [dist_eq_norm, show v1 - v3 = (v1 - v0) - (v3 - v0) from by abel, norm_sub_sq_real, nA, nC]
+    dsimp only [gac]; ring
   have d23 : dist v2 v3 ^ 2 = gb + gc - 2 * gbc := by
-    rw [dist_eq_norm v2 v3, show (v2 : V3) - v3 = (v2 - v0) - (v3 - v0) from by abel,
-      ← real_inner_self_eq_norm_sq, hgram (v2 - v0) (v3 - v0), ← hgb, ← hgc, ← hgbc]
-
+    rw [dist_eq_norm, show v2 - v3 = (v2 - v0) - (v3 - v0) from by abel, norm_sub_sq_real, nB, nC]
+    dsimp only [gbc]; ring
   have hDpos : 0 < dda := by
     have hd : 0 < deltaX (dist v0 v1 ^ 2) (dist v0 v2 ^ 2) (dist v0 v3 ^ 2)
         (dist v2 v3 ^ 2) (dist v1 v3 ^ 2) (dist v1 v2 ^ 2) := by
@@ -100,90 +89,36 @@ theorem GDRQXLGv3 (v0 v1 v2 v3 : V3) (hnc : ¬ Coplanar ({v0, v1, v2, v3} : Set 
         (fun hca => hnc (coplanar_eq_coplanar_alt.mpr hca))
     rw [dA, dB, dC, d23, d13, d12, hdelt] at hd
     linarith
-
-  obtain ⟨t1, ht1⟩ : ∃ x, x = n1 / (2 * dda) := ⟨_, rfl⟩
-  obtain ⟨t2, ht2⟩ : ∃ x, x = n2 / (2 * dda) := ⟨_, rfl⟩
-  obtain ⟨t3, ht3⟩ : ∃ x, x = n3 / (2 * dda) := ⟨_, rfl⟩
-
-  have hdda0 : dda ≠ 0 := ne_of_gt hDpos
+  let t1 := n1 / (2 * dda)
+  let t2 := n2 / (2 * dda)
+  let t3 := n3 / (2 * dda)
+  have hdda0 : dda ≠ 0 := hDpos.ne'
   have col1 : t1 * ga + t2 * gab + t3 * gac = ga / 2 := by
-    rw [ht1, ht2, ht3]
-    field_simp
-    linear_combination hc1
+    dsimp only [t1, t2, t3]; field_simp; linear_combination hc1
   have col2 : t1 * gab + t2 * gb + t3 * gbc = gb / 2 := by
-    rw [ht1, ht2, ht3]
-    field_simp
-    linear_combination hc2
+    dsimp only [t1, t2, t3]; field_simp; linear_combination hc2
   have col3 : t1 * gac + t2 * gbc + t3 * gc = gc / 2 := by
-    rw [ht1, ht2, ht3]
-    field_simp
-    linear_combination hc3
-
-  set q : V3 := (t1 • (v1 - v0) + t2 • (v2 - v0) + t3 • (v3 - v0)) +ᵥ v0 with hqdef
-  have hx0 : (q : V3) - v0 = t1 • (v1 - v0) + t2 • (v2 - v0) + t3 • (v3 - v0) := by
-    rw [hqdef, vadd_eq_add]
-    abel
-
-  have M1 : inner ℝ ((q : V3) - v0) (v1 - v0) = ga / 2 := by
-    rw [hx0]
-    simp only [inner_add_left, real_inner_smul_left]
-    rw [real_inner_comm (v1 - v0) (v2 - v0), real_inner_comm (v1 - v0) (v3 - v0),
-      ← hga, ← hgab, ← hgac]
+    dsimp only [t1, t2, t3]; field_simp; linear_combination hc3
+  let q : V3 := (t1 • (v1 - v0) + t2 • (v2 - v0) + t3 • (v3 - v0)) +ᵥ v0
+  have hx0 : q - v0 = t1 • (v1 - v0) + t2 • (v2 - v0) + t3 • (v3 - v0) := by
+    dsimp only [q]; rw [vadd_eq_add]; abel
+  have M1 : inner ℝ (q - v0) (v1 - v0) = ga / 2 := by
+    rw [hx0]; simp only [inner_add_left, real_inner_smul_left]
+    rw [real_inner_comm (v1 - v0) (v2 - v0), real_inner_comm (v1 - v0) (v3 - v0)]
     exact col1
-  have M2 : inner ℝ ((q : V3) - v0) (v2 - v0) = gb / 2 := by
-    rw [hx0]
-    simp only [inner_add_left, real_inner_smul_left]
-    rw [real_inner_comm (v2 - v0) (v3 - v0), ← hgab, ← hgb, ← hgbc]
+  have M2 : inner ℝ (q - v0) (v2 - v0) = gb / 2 := by
+    rw [hx0]; simp only [inner_add_left, real_inner_smul_left]
+    rw [real_inner_comm (v2 - v0) (v3 - v0)]
     exact col2
-  have M3 : inner ℝ ((q : V3) - v0) (v3 - v0) = gc / 2 := by
-    rw [hx0]
-    simp only [inner_add_left, real_inner_smul_left, ← hgac, ← hgbc, ← hgc]
+  have M3 : inner ℝ (q - v0) (v3 - v0) = gc / 2 := by
+    rw [hx0]; simp only [inner_add_left, real_inner_smul_left]
     exact col3
-
-  have nA : ‖v1 - v0‖ ^ 2 = ga := by rw [hga, real_inner_self_eq_norm_sq]
-  have nB : ‖v2 - v0‖ ^ 2 = gb := by rw [hgb, real_inner_self_eq_norm_sq]
-  have nC : ‖v3 - v0‖ ^ 2 = gc := by rw [hgc, real_inner_self_eq_norm_sq]
-  have nrm1 : ‖(q : V3) - v1‖ ^ 2 = ‖(q : V3) - v0‖ ^ 2 := by
-    have e : ((q : V3) - v1) = ((q : V3) - v0) - (v1 - v0) := by abel
-    have e2 : ‖((q : V3) - v0) - (v1 - v0)‖ ^ 2
-        = ‖(q : V3) - v0‖ ^ 2 + ‖v1 - v0‖ ^ 2
-          - 2 * inner ℝ ((q : V3) - v0) (v1 - v0) := by
-      simp only [← real_inner_self_eq_norm_sq, hgram (q - v0) (v1 - v0)]
-    rw [e, e2, M1, nA]
-    ring
-  have nrm2 : ‖(q : V3) - v2‖ ^ 2 = ‖(q : V3) - v0‖ ^ 2 := by
-    have e : ((q : V3) - v2) = ((q : V3) - v0) - (v2 - v0) := by abel
-    have e2 : ‖((q : V3) - v0) - (v2 - v0)‖ ^ 2
-        = ‖(q : V3) - v0‖ ^ 2 + ‖v2 - v0‖ ^ 2
-          - 2 * inner ℝ ((q : V3) - v0) (v2 - v0) := by
-      simp only [← real_inner_self_eq_norm_sq, hgram (q - v0) (v2 - v0)]
-    rw [e, e2, M2, nB]
-    ring
-  have nrm3 : ‖(q : V3) - v3‖ ^ 2 = ‖(q : V3) - v0‖ ^ 2 := by
-    have e : ((q : V3) - v3) = ((q : V3) - v0) - (v3 - v0) := by abel
-    have e2 : ‖((q : V3) - v0) - (v3 - v0)‖ ^ 2
-        = ‖(q : V3) - v0‖ ^ 2 + ‖v3 - v0‖ ^ 2
-          - 2 * inner ℝ ((q : V3) - v0) (v3 - v0) := by
-      simp only [← real_inner_self_eq_norm_sq, hgram (q - v0) (v3 - v0)]
-    rw [e, e2, M3, nC]
-    ring
-  have dd1 : dist (q : V3) v1 = dist (q : V3) v0 := by
-    rw [dist_eq_norm, dist_eq_norm]
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp nrm1
-  have dd2 : dist (q : V3) v2 = dist (q : V3) v0 := by
-    rw [dist_eq_norm, dist_eq_norm]
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp nrm2
-  have dd3 : dist (q : V3) v3 = dist (q : V3) v0 := by
-    rw [dist_eq_norm, dist_eq_norm]
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp nrm3
-  have hcd : ∃ c : ℝ, ∀ w ∈ ({v0, v1, v2, v3} : Set V3), dist (q : V3) w = c := by
-    refine ⟨dist (q : V3) v0, ?_⟩
-    rintro w (rfl | rfl | rfl | rfl)
-    · rfl
-    · exact dd1
-    · exact dd2
-    · exact dd3
-
+  have hcd : ∃ c : ℝ, ∀ w ∈ ({v0, v1, v2, v3} : Set V3), dist q w = c := by
+    refine ⟨dist q v0, fun w hw => ?_⟩
+    rcases hw with hw | hw | hw | hw <;> rw [hw]
+    · exact gdrq_dist_eq q v0 v1 ga nA M1
+    · exact gdrq_dist_eq q v0 v2 gb nB M2
+    · exact gdrq_dist_eq q v0 v3 gc nC M3
   have hdir : (affineSpan ℝ ({v0, v1, v2, v3} : Set V3)).direction
       = Submodule.span ℝ ({v1 - v0, v2 - v0, v3 - v0} : Set V3) := by
     rw [direction_affineSpan,
@@ -201,48 +136,33 @@ theorem GDRQXLGv3 (v0 v1 v2 v3 : V3) (hnc : ¬ Coplanar ({v0, v1, v2, v3} : Set 
       · exact Submodule.subset_span ⟨v1, by simp, rfl⟩
       · exact Submodule.subset_span ⟨v2, by simp, rfl⟩
       · exact Submodule.subset_span ⟨v3, by simp, rfl⟩
-  have h1m : t1 • (v1 - v0) ∈ Submodule.span ℝ ({v1 - v0, v2 - v0, v3 - v0} : Set V3) :=
-    Submodule.smul_mem _ t1 (Submodule.subset_span (by simp))
-  have h2m : t2 • (v2 - v0) ∈ Submodule.span ℝ ({v1 - v0, v2 - v0, v3 - v0} : Set V3) :=
-    Submodule.smul_mem _ t2 (Submodule.subset_span (by simp))
-  have h3m : t3 • (v3 - v0) ∈ Submodule.span ℝ ({v1 - v0, v2 - v0, v3 - v0} : Set V3) :=
-    Submodule.smul_mem _ t3 (Submodule.subset_span (by simp))
   have hxmem : t1 • (v1 - v0) + t2 • (v2 - v0) + t3 • (v3 - v0)
       ∈ (affineSpan ℝ ({v0, v1, v2, v3} : Set V3)).direction := by
     rw [hdir]
-    exact Submodule.add_mem _ (Submodule.add_mem _ h1m h2m) h3m
-  have hqmem : (q : V3) ∈ (affineSpan ℝ ({v0, v1, v2, v3} : Set V3) : Set V3) :=
+    exact Submodule.add_mem _
+      (Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+        (Submodule.smul_mem _ _ (Submodule.subset_span (by simp))))
+      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+  have hqmem : q ∈ (affineSpan ℝ ({v0, v1, v2, v3} : Set V3) : Set V3) :=
     AffineSubspace.vadd_mem_of_mem_direction hxmem
       (subset_affineSpan ℝ ({v0, v1, v2, v3} : Set V3) (by simp))
-
-  have hqcc : (q : V3) = circumcenter ({v0, v1, v2, v3} : Set V3) :=
+  have hqcc : q = circumcenter ({v0, v1, v2, v3} : Set V3) :=
     OAPVION3_concl _ haff q hqmem hcd
   have hR := OAPVION2_concl ({v0, v1, v2, v3} : Set V3) haff v0 (by simp)
   rw [← hqcc] at hR
-
-  have Xinner : ∀ y : V3, inner ℝ ((q : V3) - v0) y
-      = t1 * inner ℝ (v1 - v0) y + t2 * inner ℝ (v2 - v0) y
-        + t3 * inner ℝ (v3 - v0) y := by
-    intro y
-    rw [hx0]
-    simp only [inner_add_left, real_inner_smul_left]
-  have M1' : inner ℝ (v1 - v0) ((q : V3) - v0) = ga / 2 := by
-    rw [real_inner_comm]
-    exact M1
-  have M2' : inner ℝ (v2 - v0) ((q : V3) - v0) = gb / 2 := by
-    rw [real_inner_comm]
-    exact M2
-  have M3' : inner ℝ (v3 - v0) ((q : V3) - v0) = gc / 2 := by
-    rw [real_inner_comm]
-    exact M3
-  have nfin : ‖(q : V3) - v0‖ ^ 2
-      = (ga * n1 + gb * n2 + gc * n3) / (4 * dda) := by
-    rw [← real_inner_self_eq_norm_sq, Xinner, M1', M2', M3', ht1, ht2, ht3]
-    ring
-
+  have Xinner : ∀ y : V3, inner ℝ (q - v0) y
+      = t1 * inner ℝ (v1 - v0) y + t2 * inner ℝ (v2 - v0) y + t3 * inner ℝ (v3 - v0) y := fun y => by
+    rw [hx0]; simp only [inner_add_left, real_inner_smul_left]
+  have nfin : ‖q - v0‖ ^ 2 = (ga * n1 + gb * n2 + gc * n3) / (4 * dda) := by
+    rw [real_inner_comm] at M1 M2 M3
+    rw [← real_inner_self_eq_norm_sq, Xinner, M1, M2, M3]
+    dsimp only [t1, t2, t3]; ring
   rw [hR, dist_eq_norm, nfin]
-  simp only [rad2XP25, rad2X, dA, dB, dC, d23, d13, d12, hdelt, hrho]
-  ring
+  have hdelt' : deltaX ga gb gc (gb + gc - 2 * gbc) (ga + gc - 2 * gac) (ga + gb - 2 * gab) = 4 * dda := hdelt
+  have hrho' : rhoX ga gb gc (gb + gc - 2 * gbc) (ga + gc - 2 * gac) (ga + gb - 2 * gab) =
+      4 * (ga * n1 + gb * n2 + gc * n3) := hrho
+  simp only [rad2XP25, rad2X, dA, dB, dC, d23, d13, d12, hdelt', hrho']
+  field_simp
 
 theorem DIST_IMP_COLLINEAR (u0 u1 u2 : V3)
     (h1 : 2 ≤ dist u0 u1) (h2 : 2 ≤ dist u0 u2) (h3 : 2 ≤ dist u1 u2)
@@ -360,7 +280,7 @@ theorem DIST_IMP_UPS_X_POS (u0 u1 u2 : V3)
 
   have hcs : (inner ℝ (u1 - u0) (u2 - u0)) ^ 2 < ‖u1 - u0‖ ^ 2 * ‖u2 - u0‖ ^ 2 := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hnorm0 : ‖(inner ℝ (u1 - u0) (u2 - u0)) • (u1 - u0) -
         ‖u1 - u0‖ ^ 2 • (u2 - u0)‖ ^ 2 =
         ‖u1 - u0‖ ^ 2 * (‖u1 - u0‖ ^ 2 * ‖u2 - u0‖ ^ 2 -
@@ -448,30 +368,42 @@ theorem CRITICAL_WEIGHT_POS_LE (V X : Set V3) : 0 ≤ criticalWeight V X :=
 
 theorem GAMMAX_NO_BETA (V : Set V3) (ul : List V3) (X : Set V3) (e : Set V3) (k : ℕ)
     (hp : Packing V) (hs : saturated V) (hb : barV V 3 ul) (hX : X = mcell k V ul)
-    (hn : ¬ nullSet X) (hk : k < 4) (he : e ∈ criticalEdgeX V X)
+    (hn : ¬ nullSet X) (hk : k < 4) (_he : e ∈ criticalEdgeX V X)
     (hg : gammaX V X lmfun ≥ 0) :
     gammaX V X lmfun * criticalWeight V X + betaBumpV1 V e X ≥ 0 := by
-  have hbb : betaBumpV1 V e X = 0 := by
-    have hco : betaBumpV1 V e X = betaBump V e X := rfl
-    have hnm : ¬ nullSet (mcell k V ul) := by rw [← hX]; exact hn
-    rw [hco, hX]
-    exact BumpP4.MCELL_BUMP_0 V ul e k hk hp hs hb hnm
+  have hbb : betaBumpV1 V e X = 0 :=
+    hX ▸ BumpP4.MCELL_BUMP_0 V ul e k hk hp hs hb (hX ▸ hn)
   rw [hbb]
-  exact add_nonneg (mul_nonneg hg (CRITICAL_WEIGHT_POS_LE V X)) (by simp)
+  exact add_nonneg (mul_nonneg hg (CRITICAL_WEIGHT_POS_LE V X)) le_rfl
 
 private theorem p25w_dist_lt_sqrt8 {V : Set V3} {u0 u1 v : V3} (hp : Packing V)
     (hbar : barV V 2 [u0, u1, v]) (hlt : hl [u0, u1, v] < Real.sqrt 2) :
     dist u0 u1 < Real.sqrt 8 := by
-  have hlen : 2 ≤ [u0, u1, v].length := by simp
   have hdec := HL_DECREASE V [u0, u1, v] 2 1 hp hbar (by omega)
   have htrL : truncateSimplex 1 [u0, u1, v] = [u0, u1] := by
-    rw [truncateSimplex1_pair [u0, u1, v] hlen]
-    rfl
+    rw [truncateSimplex1_pair [u0, u1, v] (by simp)]; rfl
   rw [htrL, HL_2] at hdec
   have h82 : (Real.sqrt 8 : ℝ) = 2 * Real.sqrt 2 := by
-    rw [show (8 : ℝ) = 4 * 2 from by norm_num, Real.sqrt_mul (by norm_num)]
-    norm_num
+    rw [show (8 : ℝ) = 4 * 2 from by norm_num, Real.sqrt_mul (by norm_num)]; norm_num
   linarith
+
+private theorem p25_affGt_eq_of_mem {v0 v1 z a : V3}
+    (hv0v1 : v0 ≠ v1) (hz0 : z ≠ v0) (hz1 : z ≠ v1) (ha0 : a ≠ v0) (ha1 : a ≠ v1)
+    (ha : a ∈ affGt {v0, v1} {z}) :
+    affGt {v0, v1} {z} = affGt {v0, v1} {a} := by
+  obtain ⟨c, hc, h, hray⟩ := (affGt_pair_iff hv0v1 hz0 hz1).mp ha
+  have hray' : c • (z - v0) = (a - v0) - h • (v1 - v0) := by rw [hray]; module
+  have key : (z - v0 : V3) = (1 / c) • ((a - v0) - h • (v1 - v0)) := by
+    rw [← hray', smul_smul, one_div_mul_cancel hc.ne', one_smul]
+  ext q
+  rw [affGt_pair_iff hv0v1 hz0 hz1, affGt_pair_iff hv0v1 ha0 ha1]
+  constructor
+  · rintro ⟨c2, hc2, h2, hq2⟩
+    refine ⟨c2 / c, by positivity, h2 - c2 * h / c, ?_⟩
+    rw [hq2, key]; module
+  · rintro ⟨c3, hc3, h3, hq3⟩
+    refine ⟨c3 * c, by positivity, c3 * h + h3, ?_⟩
+    rw [hq3, hray]; module
 
 private theorem p25w_azim_ne_of_leaves {V : Set V3} {u0 u1 v1 v2 : V3}
     (hp : Packing V) (hs : saturated V)
@@ -479,46 +411,14 @@ private theorem p25w_azim_ne_of_leaves {V : Set V3} {u0 u1 v1 v2 : V3}
     azim u0 u1 v1 v2 ≠ 0 := by
   intro h0
   have hnc1 := GBEWYFX (V := V) (ul := [u0, u1, v1]) hp hs hl1
-  simp only [List.getElem!_cons_zero, List.getElem!_cons_succ] at hnc1
   have hnc2 := GBEWYFX (V := V) (ul := [u0, u1, v2]) hp hs hl2
-  simp only [List.getElem!_cons_zero, List.getElem!_cons_succ] at hnc2
-  have hmem : v2 ∈ affGt ({u0, u1} : Set V3) ({v1} : Set V3) :=
-    (azim_eq_zero_iff_alt hnc1 hnc2).mp h0
-  have hv0v1 : (u0 : V3) ≠ u1 := fun he => hnc1 (collinear3_of_eq he.symm)
-  have hv10 : (v1 : V3) ≠ u0 := fun he => hnc1 (collinear3_pair_left he)
-  have hv11 : (v1 : V3) ≠ u1 := fun he => hnc1 (collinear3_pair_right he)
-  have hv20 : (v2 : V3) ≠ u0 := fun he => hnc2 (collinear3_pair_left he)
-  have hv21 : (v2 : V3) ≠ u1 := fun he => hnc2 (collinear3_pair_right he)
-
-  have hiffz : ∀ q : V3, q ∈ affGt ({u0, u1} : Set V3) ({v1} : Set V3) ↔
-      ∃ c : ℝ, 0 < c ∧ ∃ h : ℝ, q - u0 = c • (v1 - u0) + h • (u1 - u0) :=
-    fun q => affGt_pair_iff hv0v1 hv10 hv11
-  have hiffa : ∀ q : V3, q ∈ affGt ({u0, u1} : Set V3) ({v2} : Set V3) ↔
-      ∃ c : ℝ, 0 < c ∧ ∃ h : ℝ, q - u0 = c • (v2 - u0) + h • (u1 - u0) :=
-    fun q => affGt_pair_iff hv0v1 hv20 hv21
-  obtain ⟨c, hc, h, hray⟩ := (hiffz v2).mp hmem
-  have hray' : c • (v1 - u0) = (v2 - u0) - h • (u1 - u0) := by
-    rw [hray]; module
-  have key : (v1 - u0 : V3) = (1 / c) • ((v2 - u0) - h • (u1 - u0)) := by
-    have h1 : (v1 - u0 : V3) = (1 / c) • (c • (v1 - u0)) := by
-      rw [smul_smul, show ((1 : ℝ) / c) * c = 1 from by field_simp, one_smul]
-    rw [h1, hray']
-  have hcone : affGt ({u0, u1} : Set V3) ({v1} : Set V3)
-      = affGt ({u0, u1} : Set V3) ({v2} : Set V3) := by
-    ext q
-    constructor
-    · intro hq
-      obtain ⟨c2, hc2, h2, hq2⟩ := (hiffz q).mp hq
-      refine (hiffa q).mpr ⟨c2 / c, by positivity, h2 - c2 * h / c, ?_⟩
-      rw [hq2, key]
-      module
-    · intro hq
-      obtain ⟨c3, hc3, h3, hq3⟩ := (hiffa q).mp hq
-      refine (hiffz q).mpr ⟨c3 * c, by positivity, c3 * h + h3, ?_⟩
-      rw [hq3, hray]
-      module
-  exact hv (FCHKUGT hs hp (show ccA0 [u0, u1, v1] = ccA0 [u0, u1, v2] from
-    hcone) hl1 hl2)
+  simp only [List.getElem!_cons_zero, List.getElem!_cons_succ] at hnc1 hnc2
+  have hmem := (azim_eq_zero_iff_alt hnc1 hnc2).mp h0
+  have hcone := p25_affGt_eq_of_mem
+    (fun he => hnc1 (collinear3_of_eq he.symm))
+    (fun he => hnc1 (collinear3_pair_left he)) (fun he => hnc1 (collinear3_pair_right he))
+    (fun he => hnc2 (collinear3_pair_left he)) (fun he => hnc2 (collinear3_pair_right he)) hmem
+  exact hv (FCHKUGT hs hp (show ccA0 [u0, u1, v1] = ccA0 [u0, u1, v2] from hcone) hl1 hl2)
 
 /-- HOL `REUHADY`: sum of `dihX` over Marchal cells around edge `{u0, u1}` inside `wedgeGe u0 u1 v1 v2` equals `azim u0 u1 v1 v2`. -/
 theorem REUHADY (V : Set V3) (u0 u1 v1 v2 : V3) (hs : saturated V) (hp : Packing V)
@@ -603,64 +503,43 @@ private theorem p25_collinear3_eq_dist {a b x p : V3} (hcol : Collinear3 a b x)
           _ = b := by abel
     · exact absurd hz1 hY
 
-theorem s_leaf_collinear (V : Set V3) (ul : List V3) (x : V3) (hp : Packing V)
-    (hs : saturated V) (hx : x ∈ s_leaf V ul) : ¬ Collinear3 (elV ul 0) (elV ul 1) x := by
+theorem s_leaf_collinear (V : Set V3) (ul : List V3) (x : V3) (_hp : Packing V)
+    (_hs : saturated V) (hx : x ∈ s_leaf V ul) : ¬ Collinear3 (elV ul 0) (elV ul 1) x := by
   have hleaf : leaf V [elV ul 0, elV ul 1, x] := hx.1
   have hfull := hleaf.1.2 [elV ul 0, elV ul 1, x] ⟨⟨[], rfl⟩, by simp⟩
   have hpair := hleaf.1.2 [elV ul 0, elV ul 1] ⟨⟨[x], rfl⟩, by simp⟩
   have hsingle := hleaf.1.2 [elV ul 0] ⟨⟨[elV ul 1, x], rfl⟩, by simp⟩
   have hdim1 : affDim (voronoiList V [elV ul 0, elV ul 1, x]) = 1 := by
     have h := hfull.2.2
-    rw [show ((([elV ul 0, elV ul 1, x] : List V3).length : ℤ)) = 3 from by simp] at h
-    omega
+    rw [show ((([elV ul 0, elV ul 1, x] : List V3).length : ℤ)) = 3 from by simp] at h; omega
   have hdim2 : affDim (voronoiList V [elV ul 0, elV ul 1]) = 2 := by
     have h := hpair.2.2
-    rw [show ((([elV ul 0, elV ul 1] : List V3).length : ℤ)) = 2 from by simp] at h
-    omega
+    rw [show ((([elV ul 0, elV ul 1] : List V3).length : ℤ)) = 2 from by simp] at h; omega
   have hdim3 : affDim (voronoiList V [elV ul 0]) = 3 := by
     have h := hsingle.2.2
-    rw [show ((([elV ul 0] : List V3).length : ℤ)) = 1 from by simp] at h
-    omega
+    rw [show ((([elV ul 0] : List V3).length : ℤ)) = 1 from by simp] at h; omega
   intro hcol
   have vlist_eq : ∀ l1 l2 : List V3, setOfList l1 = setOfList l2 →
-      voronoiList V l1 = voronoiList V l2 := by
-    intro l1 l2 h
-    show voronoiSet V (setOfList l1) = voronoiSet V (setOfList l2)
-    rw [h]
+      voronoiList V l1 = voronoiList V l2 := fun l1 l2 h => by
+    show voronoiSet V (setOfList l1) = voronoiSet V (setOfList l2); rw [h]
   by_cases hab : elV ul 0 = elV ul 1
   · rw [hab] at hdim2 hdim3
-    have hset := vlist_eq [elV ul 1, elV ul 1] [elV ul 1] (by
-      ext q; simp [setOfList])
-    rw [hset] at hdim2
-    omega
+    rw [vlist_eq [elV ul 1, elV ul 1] [elV ul 1] (by ext q; simp [setOfList])] at hdim2; omega
   by_cases hax : elV ul 0 = x
   · rw [← hax] at hdim1
-    have hset := vlist_eq [elV ul 0, elV ul 1, elV ul 0] [elV ul 0, elV ul 1] (by
-      ext q
-      simp only [setOfList, Set.mem_setOf_eq, List.mem_cons, List.not_mem_nil]
-      tauto)
-    rw [hset] at hdim1
-    omega
+    rw [vlist_eq [elV ul 0, elV ul 1, elV ul 0] [elV ul 0, elV ul 1]
+      (by ext q; simp [setOfList]; tauto)] at hdim1; omega
   by_cases hbx : elV ul 1 = x
   · rw [← hbx] at hdim1
-    have hset := vlist_eq [elV ul 0, elV ul 1, elV ul 1] [elV ul 0, elV ul 1] (by
-      ext q; simp [setOfList])
-    rw [hset] at hdim1
-    omega
-  ·
-    obtain ⟨p, hpmem⟩ : (voronoiList V [elV ul 0, elV ul 1, x] : Set V3).Nonempty := by
-      by_contra hcon
-      push_neg at hcon
-      rw [hcon] at hdim1
-      rw [affDim_empty] at hdim1
-      omega
+    rw [vlist_eq [elV ul 0, elV ul 1, elV ul 1] [elV ul 0, elV ul 1]
+      (by ext q; simp [setOfList])] at hdim1; omega
+  · obtain ⟨p, hpmem⟩ : (voronoiList V [elV ul 0, elV ul 1, x] : Set V3).Nonempty := by
+      by_contra hcon; push Not at hcon
+      rw [hcon, affDim_empty] at hdim1; omega
     simp only [voronoiList, voronoiSet, Set.mem_sInter] at hpmem
     have hmem : ∀ w ∈ (setOfList [elV ul 0, elV ul 1, x] : Set V3),
-        ∀ z ∈ (setOfList [elV ul 0, elV ul 1, x] : Set V3), dist p w ≤ dist p z := by
-      intro w hw z hz
-      have hw' : p ∈ voronoiClosed V w :=
-        hpmem (voronoiClosed V w) ⟨w, hw, rfl⟩
-      exact hw' z (hfull.2.1 hz)
+        ∀ z ∈ (setOfList [elV ul 0, elV ul 1, x] : Set V3), dist p w ≤ dist p z :=
+      fun w hw z hz => hpmem (voronoiClosed V w) ⟨w, hw, rfl⟩ z (hfull.2.1 hz)
     have hab' : dist p (elV ul 0) = dist p (elV ul 1) :=
       le_antisymm (hmem _ (by simp [setOfList]) _ (by simp [setOfList]))
         (hmem _ (by simp [setOfList]) _ (by simp [setOfList]))
@@ -671,54 +550,18 @@ theorem s_leaf_collinear (V : Set V3) (ul : List V3) (x : V3) (hp : Packing V)
     · exact hax he.symm
     · exact hbx he.symm
 
-private theorem p25_affGt_eq_of_mem {v0 v1 z a : V3}
-    (hv0v1 : v0 ≠ v1) (hz0 : z ≠ v0) (hz1 : z ≠ v1) (ha0 : a ≠ v0) (ha1 : a ≠ v1)
-    (ha : a ∈ affGt {v0, v1} {z}) :
-    affGt {v0, v1} {z} = affGt {v0, v1} {a} := by
-  obtain ⟨c, hc, h, hray⟩ := (affGt_pair_iff hv0v1 hz0 hz1).mp ha
-  have hiffz : ∀ q : V3, q ∈ affGt {v0, v1} {z} ↔
-      ∃ c : ℝ, 0 < c ∧ ∃ h : ℝ, q - v0 = c • (z - v0) + h • (v1 - v0) :=
-    fun q => affGt_pair_iff hv0v1 hz0 hz1
-  have hiffa : ∀ q : V3, q ∈ affGt {v0, v1} {a} ↔
-      ∃ c : ℝ, 0 < c ∧ ∃ h : ℝ, q - v0 = c • (a - v0) + h • (v1 - v0) :=
-    fun q => affGt_pair_iff hv0v1 ha0 ha1
-
-  have hray' : c • (z - v0) = (a - v0) - h • (v1 - v0) := by
-    rw [hray]; module
-  have key : (z - v0 : V3) = (1 / c) • ((a - v0) - h • (v1 - v0)) := by
-    have h1 : (z - v0 : V3) = (1 / c) • (c • (z - v0)) := by
-      rw [smul_smul, show ((1 : ℝ) / c) * c = 1 from by field_simp, one_smul]
-    rw [h1, hray']
-  ext q
-  constructor
-  · intro hq
-    obtain ⟨c2, hc2, h2, hq2⟩ := (hiffz q).mp hq
-    refine (hiffa q).mpr ⟨c2 / c, by positivity, h2 - c2 * h / c, ?_⟩
-    rw [hq2, key]
-    module
-  · intro hq
-    obtain ⟨c3, hc3, h3, hq3⟩ := (hiffa q).mp hq
-    refine (hiffz q).mpr ⟨c3 * c, by positivity, c3 * h + h3, ?_⟩
-    rw [hq3, hray]
-    module
-
 theorem p25_leaf_azim_inj (V : Set V3) (ul : List V3) (w0 x y : V3)
     (hp : Packing V) (hs : saturated V) (hnc : ¬ Collinear3 (elV ul 0) (elV ul 1) w0)
     (hx : x ∈ s_leaf V ul) (hy : y ∈ s_leaf V ul)
     (haz : azim (elV ul 0) (elV ul 1) w0 x = azim (elV ul 0) (elV ul 1) w0 y) :
     x = y := by
-  have hcolx : ¬ Collinear3 (elV ul 0) (elV ul 1) x := s_leaf_collinear V ul x hp hs hx
-  have hcoly : ¬ Collinear3 (elV ul 0) (elV ul 1) y := s_leaf_collinear V ul y hp hs hy
-  have hxy : x ∈ affGt {elV ul 0, elV ul 1} {y} :=
-    (azim_eq_azim_iff_alt hnc hcolx hcoly).mp haz
-  have hv0v1 : (elV ul 0 : V3) ≠ elV ul 1 := fun he =>
-    hcoly (collinear3_of_eq he.symm)
-  have hy0 : (y : V3) ≠ elV ul 0 := fun he => hcoly (collinear3_pair_left he)
-  have hy1 : (y : V3) ≠ elV ul 1 := fun he => hcoly (collinear3_pair_right he)
-  have hx0 : (x : V3) ≠ elV ul 0 := fun he => hcolx (collinear3_pair_left he)
-  have hx1 : (x : V3) ≠ elV ul 1 := fun he => hcolx (collinear3_pair_right he)
-  have hcone : affGt {elV ul 0, elV ul 1} {y} = affGt {elV ul 0, elV ul 1} {x} :=
-    p25_affGt_eq_of_mem hv0v1 hy0 hy1 hx0 hx1 hxy
+  have hcolx := s_leaf_collinear V ul x hp hs hx
+  have hcoly := s_leaf_collinear V ul y hp hs hy
+  have hxy := (azim_eq_azim_iff_alt hnc hcolx hcoly).mp haz
+  have hcone := p25_affGt_eq_of_mem
+    (fun he => hcoly (collinear3_of_eq he.symm))
+    (fun he => hcoly (collinear3_pair_left he)) (fun he => hcoly (collinear3_pair_right he))
+    (fun he => hcolx (collinear3_pair_left he)) (fun he => hcolx (collinear3_pair_right he)) hxy
   exact FCHKUGT hs hp (show ccA0 [elV ul 0, elV ul 1, x] = ccA0 [elV ul 0, elV ul 1, y] from
     hcone.symm) hx.1 hy.1
 

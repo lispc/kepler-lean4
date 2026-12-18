@@ -15,8 +15,6 @@ public import Kepler.LP.GeoCore.LpGeoIneq106
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000
-
 namespace Kepler.Text.LP.GeoCore.Quad
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -215,19 +213,19 @@ theorem fan4_cycle {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     rw [Set.pair_comm]
     exact hvw'E
   have hx2' : fFanPairExt 0 V E (u, w') = (w', v) := by
-    rw [fFanPairExt, if_pos huw'1]
+    rw [fFanPairExt, ite_eq_left huw'1]
     show (w', inverseSigmaFan 0 V E w' u) = (w', v)
     rw [← inverse_sigma_fan_eq_inverse1 hfan hw'uE, ← hv3_def, hv3]
   have hx3' : fFanPairExt 0 V E (w', v) = (v, w) := by
-    rw [fFanPairExt, if_pos hw'v1]
+    rw [fFanPairExt, ite_eq_left hw'v1]
     show (v, inverseSigmaFan 0 V E v w') = (v, w)
     rw [← inverse_sigma_fan_eq_inverse1 hfan hvw'E, hinv1vw']
   have hx0' : fFanPairExt 0 V E (v, w) = (w, u) := by
-    rw [fFanPairExt, if_pos hd]
+    rw [fFanPairExt, ite_eq_left hd]
     show (w, inverseSigmaFan 0 V E w v) = (w, u)
     rw [hu_def, inverse_sigma_fan_eq_inverse1 hfan hwvE]
   have hx1' : fFanPairExt 0 V E (w, u) = (u, w') := by
-    rw [fFanPairExt, if_pos hwu1]
+    rw [fFanPairExt, ite_eq_left hwu1]
     show (u, inverseSigmaFan 0 V E u w) = (u, w')
     rw [hw'_def, inverse_sigma_fan_eq_inverse1 hfan huwE]
   rw [hv3] at hface4
@@ -246,8 +244,8 @@ theorem inverse_fFanPairExt_power2 {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0
         (Function.invFun (fFanPairExt 0 V E) (v, w)) = (u, w') := by
   dsimp only
   obtain ⟨-, hwu1, huw'1, hw'v1, hσvw, hσw'v, -, -, -, -⟩ := fan4_cycle hfan hd h4
-  rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd, hσvw]
-  rw [yk_invFunFFanPairExt_apply hfan, if_pos hw'v1, hσw'v]
+  rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd, hσvw]
+  rw [yk_invFunFFanPairExt_apply hfan, ite_eq_left hw'v1, hσw'v]
 
 /-- HOL `y78_eq` (`lp_ineqs_proofs:1622`): `y8 = dist (w',u)` and `y7 = ‖u‖`. -/
 theorem y78_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
@@ -278,7 +276,7 @@ theorem y9_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     {v w : V3} (hd : (v, w) ∈ dart1OfFan V E)
     (h4 : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 4) :
     let u := inverse1SigmaFan 0 V E w v
-    let w' := inverse1SigmaFan 0 V E u w
+    let _w' := inverse1SigmaFan 0 V E u w
     y9Fan V E (v, w) = dist w u := by
   dsimp only
   obtain ⟨-, -, -, -, -, -, hx0, -, -, -⟩ := fan4_cycle hfan hd h4
@@ -295,7 +293,7 @@ theorem dart4_fFanPairExt_power2 {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V
     {v w : V3} (hd : (v, w) ∈ dart1OfFan V E)
     (h4 : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 4) :
     let u := inverse1SigmaFan 0 V E w v
-    let w' := inverse1SigmaFan 0 V E u w
+    let _w' := inverse1SigmaFan 0 V E u w
     fFanPairExt 0 V E (fFanPairExt 0 V E (v, w))
       = Function.invFun (fFanPairExt 0 V E)
           (Function.invFun (fFanPairExt 0 V E) (v, w)) := by
@@ -316,7 +314,7 @@ theorem dart4_yf_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     {v w : V3} (hd : (v, w) ∈ dart1OfFan V E)
     (h4 : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 4) :
     let u := inverse1SigmaFan 0 V E w v
-    let w' := inverse1SigmaFan 0 V E u w
+    let _w' := inverse1SigmaFan 0 V E u w
     y1Fan (fFanPairExt 0 V E (v, w)) = y2Fan (v, w) ∧
     y2Fan (fFanPairExt 0 V E (v, w)) = y7Fan V E (v, w) ∧
     y3Fan V E (fFanPairExt 0 V E (v, w)) = y1Fan (v, w) ∧
@@ -338,15 +336,15 @@ theorem dart4_yf_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   rw [← hu_def, ← hw'_def] at hinv2
   -- inverse-map computations
   have hinvwu : Function.invFun (fFanPairExt 0 V E) (w, u) = (v, w) := by
-    rw [yk_invFunFFanPairExt_apply hfan (w, u), if_pos hwu1]
+    rw [yk_invFunFFanPairExt_apply hfan (w, u), ite_eq_left hwu1]
     have h : sigmaFan 0 V E w u = v := by
       have h := (INVERSE1_SIGMA_FAN hfan).2.1 v (by rw [Set.pair_comm]; exact hd)
       rwa [← hu_def] at h
     rw [h]
   have hinvvw : Function.invFun (fFanPairExt 0 V E) (v, w) = (w', v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd, hσvw]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd, hσvw]
   have hinvuw' : Function.invFun (fFanPairExt 0 V E) (u, w') = (w, u) := by
-    rw [yk_invFunFFanPairExt_apply hfan (u, w'), if_pos huw'1]
+    rw [yk_invFunFFanPairExt_apply hfan (u, w'), ite_eq_left huw'1]
     have h : sigmaFan 0 V E u w' = w := by
       have h := (INVERSE1_SIGMA_FAN hfan).2.1 w huwE
       rwa [← hw'_def] at h
@@ -397,7 +395,7 @@ theorem dart4_y_invf_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     {v w : V3} (hd : (v, w) ∈ dart1OfFan V E)
     (h4 : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 4) :
     let u := inverse1SigmaFan 0 V E w v
-    let w' := inverse1SigmaFan 0 V E u w
+    let _w' := inverse1SigmaFan 0 V E u w
     y1Fan (Function.invFun (fFanPairExt 0 V E) (v, w)) = y3Fan V E (v, w) ∧
     y2Fan (Function.invFun (fFanPairExt 0 V E) (v, w)) = y1Fan (v, w) ∧
     y3Fan V E (Function.invFun (fFanPairExt 0 V E) (v, w)) = y7Fan V E (v, w) ∧
@@ -418,11 +416,11 @@ theorem dart4_y_invf_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   dsimp only at hinv2
   rw [← hu_def, ← hw'_def] at hinv2
   have hinvvw : Function.invFun (fFanPairExt 0 V E) (v, w) = (w', v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd, hσvw]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd, hσvw]
   have hinvw'v : Function.invFun (fFanPairExt 0 V E) (w', v) = (u, w') := by
-    rw [yk_invFunFFanPairExt_apply hfan (w', v), if_pos hw'v1, hσw'v]
+    rw [yk_invFunFFanPairExt_apply hfan (w', v), ite_eq_left hw'v1, hσw'v]
   have hinvuw' : Function.invFun (fFanPairExt 0 V E) (u, w') = (w, u) := by
-    rw [yk_invFunFFanPairExt_apply hfan (u, w'), if_pos huw'1]
+    rw [yk_invFunFFanPairExt_apply hfan (u, w'), ite_eq_left huw'1]
     have h : sigmaFan 0 V E u w' = w := by
       have h := (INVERSE1_SIGMA_FAN hfan).2.1 w huwE
       rwa [← hw'_def] at h
@@ -482,7 +480,7 @@ theorem dart4_cross_eq_y4' {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     {v w : V3} (hd : (v, w) ∈ dart1OfFan V E)
     (h4 : ((hypermapOfFanTl V E hfan).face (v, w)).ncard = 4) :
     let u := inverse1SigmaFan 0 V E w v
-    let w' := inverse1SigmaFan 0 V E u w
+    let _w' := inverse1SigmaFan 0 V E u w
     y4pFan V E (fFanPairExt 0 V E (v, w))
       = y4pFan V E (Function.invFun (fFanPairExt 0 V E) (v, w)) := by
   set u : V3 := inverse1SigmaFan 0 V E w v with hu_def
@@ -494,15 +492,15 @@ theorem dart4_cross_eq_y4' {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   have huw'E : {u, w'} ∈ E := huw'1
   have huwE : {u, w} ∈ E := by rw [Set.pair_comm]; exact hwu1
   have hinvwu : Function.invFun (fFanPairExt 0 V E) (w, u) = (v, w) := by
-    rw [yk_invFunFFanPairExt_apply hfan (w, u), if_pos hwu1]
+    rw [yk_invFunFFanPairExt_apply hfan (w, u), ite_eq_left hwu1]
     have h : sigmaFan 0 V E w u = v := by
       have h := (INVERSE1_SIGMA_FAN hfan).2.1 v (by rw [Set.pair_comm]; exact hd)
       rwa [← hu_def] at h
     rw [h]
   have hinvvw : Function.invFun (fFanPairExt 0 V E) (v, w) = (w', v) := by
-    rw [yk_invFunFFanPairExt_apply hfan (v, w), if_pos hd, hσvw]
+    rw [yk_invFunFFanPairExt_apply hfan (v, w), ite_eq_left hd, hσvw]
   have hinvw'v : Function.invFun (fFanPairExt 0 V E) (w', v) = (u, w') := by
-    rw [yk_invFunFFanPairExt_apply hfan (w', v), if_pos hw'v1, hσw'v]
+    rw [yk_invFunFFanPairExt_apply hfan (w', v), ite_eq_left hw'v1, hσw'v]
   show dist (fFanPairExt 0 V E (v, w)).2
       (Function.invFun (fFanPairExt 0 V E) (fFanPairExt 0 V E (v, w))).1
     = dist (Function.invFun (fFanPairExt 0 V E) (v, w)).2
@@ -564,7 +562,7 @@ theorem quad_diags_imp {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   have haMem : a = v ∨ a = w ∨ a = u ∨ a = w' := by
     have ha' := ha
     rw [hFace] at ha'
-    simp only [vPrime_p2, Set.mem_setOf_eq] at ha'
+    simp only [vPrime_p2, Set.mem_ofPred_eq] at ha'
     obtain ⟨-, y, hy⟩ := ha'
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hy
     rcases hy with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -575,7 +573,7 @@ theorem quad_diags_imp {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
   have hbMem : b = v ∨ b = w ∨ b = u ∨ b = w' := by
     have hb' := hb
     rw [hFace] at hb'
-    simp only [vPrime_p2, Set.mem_setOf_eq] at hb'
+    simp only [vPrime_p2, Set.mem_ofPred_eq] at hb'
     obtain ⟨-, y, hy⟩ := hb'
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hy
     rcases hy with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -584,8 +582,7 @@ theorem quad_diags_imp {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
     · exact Or.inr (Or.inr (Or.inl rfl))
     · exact Or.inr (Or.inr (Or.inr rfl))
   rcases haMem with rfl | rfl | rfl | rfl <;>
-    rcases hbMem with rfl | rfl | rfl | rfl
-  all_goals
+    rcases hbMem with rfl | rfl | rfl | rfl <;>
     first
     | exact absurd rfl hab
     | exact Or.inl (Or.inl rfl)

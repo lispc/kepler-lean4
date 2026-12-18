@@ -25,8 +25,6 @@ public import Kepler.LP.GeoCore.LpGeoD1Assembly
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.GeoCoreXBody
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -96,7 +94,7 @@ theorem modelSatR2_of_ctx (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
   intro f i hi hg
   by_cases h97 : isClosedRootFam97 f = true
   · exact modelSatR_of_ctx ctx hE hc hlpineq hmain f i hi (by
-      unfold famGuard; rw [if_pos ⟨rfl, h97⟩]; trivial)
+      unfold famGuard; rw [ite_eq_left ⟨rfl, h97⟩]; trivial)
   · by_cases harm : isM1TrueGuardArm f = true
     · by_cases h119 : f = .inl .ineq119
       · subst h119; exact mSatRX_ineq119_uncond ctx hE hlpineq hmain hi
@@ -112,9 +110,9 @@ theorem modelSatR2_of_ctx (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
             have hcq : ¬((false : Bool) = true ∧
                 (f = .inl .ineq119 ∨ f = .inl .ineq120)) := by simp
             unfold famGuard2 famGuard2Var at hg
-            rw [if_neg hc97, if_neg hcq] at hg
+            rw [ite_eq_right hc97, ite_eq_right hcq] at hg
             unfold famGuard
-            rw [if_neg hc97]
+            rw [ite_eq_right hc97]
             cases f with
             | inl f0 =>
               cases f0 with

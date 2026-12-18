@@ -17,9 +17,6 @@ public import Kepler.LP.GeoCore.LpRealEmitBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 0
-set_option maxRecDepth 1000000
-
 namespace Kepler.Text.LP.GeoCore.TermReal
 
 open Kepler.Text.LP Kepler.Text.LP.G5 Kepler.LP

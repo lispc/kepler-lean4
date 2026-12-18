@@ -30,8 +30,6 @@ public import Kepler.LP.GeoCore.LpModelSatXYapexIvt
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.YapexIvt
 
 open Kepler.Text
@@ -167,7 +165,7 @@ theorem IVT_delta_x_full_p11 {x1m x1M x2m x2M x3m x3M x4 x5m x5M x6m x6M : ℝ}
       deltaX x1m x2 x3 x4 x5 x6 = 0) ∨
     (∃ x1, x1m < x1 ∧ deltaX x1 x2m x3m x4 x5m x6m = 0) := by
   by_contra h
-  push_neg at h
+  push Not at h
   obtain ⟨hno1, hno2⟩ := h
   -- step 1: `x2` from `IVT_delta_x` (x3/x5/x6 frozen at the high corners)
   rcases IVT_delta_x_p11 (x1m := x1m) (x1M := x1M) (x2m := x2m) (x2M := x2M)
@@ -218,6 +216,13 @@ theorem forall_bij_square_apply_p11 {P : ℝ → Prop} {ym yM x : ℝ}
 hypothesis side transport through `FORALL_BIJ_SQUARE` (the HOL proof does the
 same with `GMATCH_SIMP_TAC FORALL_BIJ_SQUARE`), and the conclusion side
 through `yᵢ = sqrt xᵢ`. -/
+private theorem sqrt_mem_Icc_of_sq_mem {ym yM x : ℝ}
+    (hyM : 0 ≤ yM) (h1 : ym * ym ≤ x) (h2 : x ≤ yM * yM) :
+    0 ≤ x ∧ ym ≤ Real.sqrt x ∧ Real.sqrt x ≤ yM :=
+  ⟨(mul_self_nonneg ym).trans h1,
+    Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h1),
+    (Real.sqrt_le_left hyM).2 (by rw [pow_two]; exact h2)⟩
+
 theorem IVT_delta_y_full_p11 {y1m y1M y2m y2M y3m y3M y4 y5m y5M y6m y6M : ℝ}
     (hy4 : 0 < y4)
     (hy1m : 0 ≤ y1m) (hy2m : 0 ≤ y2m) (hy3m : 0 ≤ y3m)
@@ -243,45 +248,19 @@ theorem IVT_delta_y_full_p11 {y1m y1M y2m y2M y3m y3M y4 y5m y5M y6m y6M : ℝ}
   have hy3M : 0 ≤ y3M := le_trans hy3m hy3
   have hy5M : 0 ≤ y5M := le_trans hy5m hy5
   have hy6M : 0 ≤ y6M := le_trans hy6m hy6
-  -- positivity on the x-side: substitute `yᵢ = sqrt xᵢ` (the `√` inverse
-  -- of the squared-length map, HOL's `FORALL_BIJ_SQUARE` backward direction)
-  have hy2sqrt : ∀ x2, y2m * y2m ≤ x2 → x2 ≤ y2M * y2M →
-      y2m ≤ Real.sqrt x2 ∧ Real.sqrt x2 ≤ y2M := by
-    intro x2 h1 h2
-    have hn : 0 ≤ x2 := le_trans (by nlinarith) h1
-    exact ⟨Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h1), (Real.sqrt_le_left hy2M).2 (by rw [pow_two]; exact h2)⟩
-  have hy3sqrt : ∀ x3, y3m * y3m ≤ x3 → x3 ≤ y3M * y3M →
-      y3m ≤ Real.sqrt x3 ∧ Real.sqrt x3 ≤ y3M := by
-    intro x3 h1 h2
-    have hn : 0 ≤ x3 := le_trans (by nlinarith) h1
-    exact ⟨Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h1), (Real.sqrt_le_left hy3M).2 (by rw [pow_two]; exact h2)⟩
-  have hy5sqrt : ∀ x5, y5m * y5m ≤ x5 → x5 ≤ y5M * y5M →
-      y5m ≤ Real.sqrt x5 ∧ Real.sqrt x5 ≤ y5M := by
-    intro x5 h1 h2
-    have hn : 0 ≤ x5 := le_trans (by nlinarith) h1
-    exact ⟨Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h1), (Real.sqrt_le_left hy5M).2 (by rw [pow_two]; exact h2)⟩
-  have hy6sqrt : ∀ x6, y6m * y6m ≤ x6 → x6 ≤ y6M * y6M →
-      y6m ≤ Real.sqrt x6 ∧ Real.sqrt x6 ≤ y6M := by
-    intro x6 h1 h2
-    have hn : 0 ≤ x6 := le_trans (by nlinarith) h1
-    exact ⟨Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h1), (Real.sqrt_le_left hy6M).2 (by rw [pow_two]; exact h2)⟩
   have hups23x : ∀ x2 x3, y2m * y2m ≤ x2 → x2 ≤ y2M * y2M →
       y3m * y3m ≤ x3 → x3 ≤ y3M * y3M → 0 < upsX x2 x3 (y4 * y4) := by
     intro x2 x3 hx2 hx2' hx3 hx3'
-    obtain ⟨k2a, k2b⟩ := hy2sqrt x2 hx2 hx2'
-    obtain ⟨k3a, k3b⟩ := hy3sqrt x3 hx3 hx3'
+    obtain ⟨hn2, k2a, k2b⟩ := sqrt_mem_Icc_of_sq_mem hy2M hx2 hx2'
+    obtain ⟨hn3, k3a, k3b⟩ := sqrt_mem_Icc_of_sq_mem hy3M hx3 hx3'
     have h := hups23 (Real.sqrt x2) (Real.sqrt x3) k2a k2b k3a k3b
-    have hn2 : 0 ≤ x2 := le_trans (by nlinarith) hx2
-    have hn3 : 0 ≤ x3 := le_trans (by nlinarith) hx3
     rwa [Real.mul_self_sqrt hn2, Real.mul_self_sqrt hn3] at h
   have hups56x : ∀ x5 x6, y5m * y5m ≤ x5 → x5 ≤ y5M * y5M →
       y6m * y6m ≤ x6 → x6 ≤ y6M * y6M → 0 < upsX (y4 * y4) x5 x6 := by
     intro x5 x6 hx5 hx5' hx6 hx6'
-    obtain ⟨k5a, k5b⟩ := hy5sqrt x5 hx5 hx5'
-    obtain ⟨k6a, k6b⟩ := hy6sqrt x6 hx6 hx6'
+    obtain ⟨hn5, k5a, k5b⟩ := sqrt_mem_Icc_of_sq_mem hy5M hx5 hx5'
+    obtain ⟨hn6, k6a, k6b⟩ := sqrt_mem_Icc_of_sq_mem hy6M hx6 hx6'
     have h := hups56 (Real.sqrt x5) (Real.sqrt x6) k5a k5b k6a k6b
-    have hn5 : 0 ≤ x5 := le_trans (by nlinarith) hx5
-    have hn6 : 0 ≤ x6 := le_trans (by nlinarith) hx6
     rwa [Real.mul_self_sqrt hn5, Real.mul_self_sqrt hn6] at h
   have hmonoX : ∀ x2 x3 x5 x6, y2m * y2m ≤ x2 → x2 ≤ y2M * y2M →
       y3m * y3m ≤ x3 → x3 ≤ y3M * y3M →
@@ -289,25 +268,21 @@ theorem IVT_delta_y_full_p11 {y1m y1M y2m y2M y3m y3M y4 y5m y5M y6m y6M : ℝ}
       y6m * y6m ≤ x6 → x6 ≤ y6M * y6M →
       deltaX1f_p11 (y1m * y1m) x2 x3 (y4 * y4) x5 x6 < 0 := by
     intro x2 x3 x5 x6 h2 h2' h3 h3' h5 h5' h6 h6'
-    obtain ⟨k2a, k2b⟩ := hy2sqrt x2 h2 h2'
-    obtain ⟨k3a, k3b⟩ := hy3sqrt x3 h3 h3'
-    obtain ⟨k5a, k5b⟩ := hy5sqrt x5 h5 h5'
-    obtain ⟨k6a, k6b⟩ := hy6sqrt x6 h6 h6'
+    obtain ⟨hn2, k2a, k2b⟩ := sqrt_mem_Icc_of_sq_mem hy2M h2 h2'
+    obtain ⟨hn3, k3a, k3b⟩ := sqrt_mem_Icc_of_sq_mem hy3M h3 h3'
+    obtain ⟨hn5, k5a, k5b⟩ := sqrt_mem_Icc_of_sq_mem hy5M h5 h5'
+    obtain ⟨hn6, k6a, k6b⟩ := sqrt_mem_Icc_of_sq_mem hy6M h6 h6'
     have h := hmono (Real.sqrt x2) (Real.sqrt x3) (Real.sqrt x5) (Real.sqrt x6)
       k2a k2b k3a k3b k5a k5b k6a k6b
     simp only [yOfX] at h
-    have hn2 : 0 ≤ x2 := le_trans (by nlinarith) h2
-    have hn3 : 0 ≤ x3 := le_trans (by nlinarith) h3
-    have hn5 : 0 ≤ x5 := le_trans (by nlinarith) h5
-    have hn6 : 0 ≤ x6 := le_trans (by nlinarith) h6
     rwa [Real.mul_self_sqrt hn2, Real.mul_self_sqrt hn3,
       Real.mul_self_sqrt hn5, Real.mul_self_sqrt hn6] at h
-  have hx1m : y1m * y1m ≤ y1M * y1M := by nlinarith
-  have hx2 : y2m * y2m ≤ y2M * y2M := by nlinarith
-  have hx3 : y3m * y3m ≤ y3M * y3M := by nlinarith
-  have hx5 : y5m * y5m ≤ y5M * y5M := by nlinarith
-  have hx6 : y6m * y6m ≤ y6M * y6M := by nlinarith
-  have hx4pos : 0 < y4 * y4 := by nlinarith
+  have hx1m : y1m * y1m ≤ y1M * y1M := mul_self_le_mul_self hy1m hy1
+  have hx2 : y2m * y2m ≤ y2M * y2M := mul_self_le_mul_self hy2m hy2
+  have hx3 : y3m * y3m ≤ y3M * y3M := mul_self_le_mul_self hy3m hy3
+  have hx5 : y5m * y5m ≤ y5M * y5M := mul_self_le_mul_self hy5m hy5
+  have hx6 : y6m * y6m ≤ y6M * y6M := mul_self_le_mul_self hy6m hy6
+  have hx4pos : 0 < y4 * y4 := mul_pos hy4 hy4
   rcases IVT_delta_x_full_p11 (x1m := y1m * y1m) (x1M := y1M * y1M)
       (x2m := y2m * y2m) (x2M := y2M * y2M) (x3m := y3m * y3m)
       (x3M := y3M * y3M) (x4 := y4 * y4) (x5m := y5m * y5m)
@@ -316,22 +291,12 @@ theorem IVT_delta_y_full_p11 {y1m y1M y2m y2M y3m y3M y4 y5m y5M y6m y6M : ℝ}
     ⟨x2, x3, x5, x6, h2a, h2b, h3a, h3b, h5a, h5b, h6a, h6b, hdx⟩ |
     ⟨x1, hx1, hx1root⟩
   · -- first disjunct: `yᵢ = sqrt xᵢ`
-    have hn2 : 0 ≤ x2 := le_trans (by nlinarith) h2a
-    have hn3 : 0 ≤ x3 := le_trans (by nlinarith) h3a
-    have hn5 : 0 ≤ x5 := le_trans (by nlinarith) h5a
-    have hn6 : 0 ≤ x6 := le_trans (by nlinarith) h6a
-    refine Or.inl ⟨Real.sqrt x2, ?_⟩
-    refine ⟨Real.sqrt x3, ?_⟩
-    refine ⟨Real.sqrt x5, ?_⟩
-    refine ⟨Real.sqrt x6, ?_⟩
-    refine ⟨Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h2a),
-      (Real.sqrt_le_left hy2M).2 (by rw [pow_two]; exact h2b),
-      Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h3a),
-      (Real.sqrt_le_left hy3M).2 (by rw [pow_two]; exact h3b),
-      Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h5a),
-      (Real.sqrt_le_left hy5M).2 (by rw [pow_two]; exact h5b),
-      Real.le_sqrt_of_sq_le (by rw [pow_two]; exact h6a),
-      (Real.sqrt_le_left hy6M).2 (by rw [pow_two]; exact h6b), ?_⟩
+    obtain ⟨hn2, k2a, k2b⟩ := sqrt_mem_Icc_of_sq_mem hy2M h2a h2b
+    obtain ⟨hn3, k3a, k3b⟩ := sqrt_mem_Icc_of_sq_mem hy3M h3a h3b
+    obtain ⟨hn5, k5a, k5b⟩ := sqrt_mem_Icc_of_sq_mem hy5M h5a h5b
+    obtain ⟨hn6, k6a, k6b⟩ := sqrt_mem_Icc_of_sq_mem hy6M h6a h6b
+    refine Or.inl ⟨Real.sqrt x2, Real.sqrt x3, Real.sqrt x5, Real.sqrt x6,
+      k2a, k2b, k3a, k3b, k5a, k5b, k6a, k6b, ?_⟩
     show deltaX (y1m * y1m) (Real.sqrt x2 * Real.sqrt x2)
       (Real.sqrt x3 * Real.sqrt x3) (y4 * y4)
       (Real.sqrt x5 * Real.sqrt x5) (Real.sqrt x6 * Real.sqrt x6) = 0
@@ -339,7 +304,7 @@ theorem IVT_delta_y_full_p11 {y1m y1M y2m y2M y3m y3M y4 y5m y5M y6m y6M : ℝ}
       Real.mul_self_sqrt hn5, Real.mul_self_sqrt hn6]
     exact hdx
   · -- second disjunct: `y1 = sqrt x1`
-    have hx1nn : 0 ≤ x1 := le_trans (by nlinarith) hx1.le
+    have hx1nn : 0 ≤ x1 := (mul_self_nonneg y1m).trans hx1.le
     refine Or.inr ⟨Real.sqrt x1, ?_, ?_⟩
     · rw [Real.lt_sqrt hy1m, pow_two]
       exact hx1

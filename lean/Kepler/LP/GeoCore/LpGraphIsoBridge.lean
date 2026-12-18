@@ -22,8 +22,6 @@ public import Kepler.LP.GeoCore.LpRealEmitBridge
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.Bridge
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -232,11 +230,11 @@ theorem fFanPairExt_eq_faceMapTl (ctx : LpGeoCtx) :
     fFanPairExt 0 ctx.V ctx.E = ⇑(hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceMap := by
   funext x
   by_cases hx : x ∈ dart1OfFan ctx.V ctx.E
-  · rw [faceMapTl_apply hx]; simp [fFanPairExt, if_pos hx]
+  · rw [faceMapTl_apply hx]; simp [fFanPairExt, ite_eq_left hx]
   · have hnm : (hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceMap x = x := by
       simp only [hypermapOfFanTl, hypermapOfFan, extendPerm, Equiv.ofBijective_apply]
-      exact if_neg (fun hmem => hx (by simpa using hmem))
-    rw [hnm]; simp [fFanPairExt, if_neg hx]
+      exact ite_eq_right (fun hmem => hx (by simpa using hmem))
+    rw [hnm]; simp [fFanPairExt, ite_eq_right hx]
 
 theorem g_nextDart (ctx : LpGeoCtx) {d : ℕ × ℕ} (hd : d ∈ listOfDarts ctx.L) :
     ctx.g (GraphData.nextDart ctx.gdata d) = fFanPairExt 0 ctx.V ctx.E (ctx.g d) := by

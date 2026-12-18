@@ -590,47 +590,4 @@ theorem fold_mkDirtyDerivNodes {root : CBox6} (hcond : LpDeltaCond root)
       have hdeq : deltaXY x = deltaY (x 2) (x 0) (x 1) (x 5) (x 3) (x 4) := by unfold deltaXY deltaY deltaX; ring
       rw [hdeq]; try rfl
 
-theorem dirtyDeriv_pos_of_tree (kDirty : Fin 3) (negate : Bool) (aDih : OxI.QR)
-    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTree)
-    (hcond : LpDeltaCond root)
-    (hchk : checkLpTree (mkDirtyDerivAdapter kDirty negate aDih) symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ) x := by
-  have hvoc : ∀ tags sqrts nd, nd ∈ mkDirtyDerivAdapter kDirty negate aDih tags sqrts → nd.op ≤ 7 ∨ nd.op = 11 := by
-    intro tag sqrts nd h
-    unfold mkDirtyDerivAdapter at h
-    match sqrts with
-    | [s0, s1, s2, s3] =>
-      unfold mkDirtyDerivNodes at h
-      repeat' (first | rcases List.mem_append.mp h with h | h)
-      · exact vocab_lpPrelude nd h
-      · exact vocab_lpDelta _ _ _ _ _ nd h
-      · exact vocab_lpDih _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-      · exact vocab_ups _ _ _ _ nd h
-      · exact vocab_ups _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-      · exact vocab_rho _ _ nd h
-      · exact vocab_rho _ _ nd h
-      · exact vocab_rho _ _ nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-      · cases negate <;> simp only [Bool.false_eq_true, ↓reduceIte, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        subst h; simp
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  have hev : ∀ tags sqrts, mkDirtyDerivAdapter kDirty negate aDih tags sqrts ≠ [] →
-      ∃ ff fs, FoldI evalLpFunI (mkDirtyDerivAdapter kDirty negate aDih tags sqrts) [] = some (ff :: fs) ∧
-        (∀ x, (tBox root).mem x → ff x = dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ) x) := by
-    intro tag sqrts hne
-    match sqrts with
-    | [s0, s1, s2, s3] => exact fold_mkDirtyDerivNodes hcond kDirty negate aDih tag s0 s1 s2 s3
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [mkDirtyDerivAdapter] at hne
-  exact checkLpTree_sound (mkDirtyDerivAdapter kDirty negate aDih)
-    (dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ)) root hvoc hev tree symPairs root (fun _ h => h) hchk
 end Kepler.Nli.Engines.LpCompact

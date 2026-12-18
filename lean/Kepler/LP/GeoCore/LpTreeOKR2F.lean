@@ -39,8 +39,6 @@ public import Kepler.LP.Farkas.TermBound
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.TreeOKR2F
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp

@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Insert
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -39,8 +39,6 @@ Avoids importing `Kepler.Text.Local.Scs.Defs` (whose `rho` homograph would colli
 `IneqClosureDefs.rho` in packing and LP consumers).
 -/
 
-set_option maxHeartbeats 5000000
-set_option linter.unusedVariables false
 
 namespace Kepler.Text
 
@@ -98,7 +96,7 @@ private theorem p38_cos_law (x y : V3) :
   have h3 : ‖y‖ * ‖y‖ = (y : Fin 3 → ℝ) ⬝ᵥ (y : Fin 3 → ℝ) := by
     rw [← norm_sq_eq_dot, pow_two]
   rw [h1, h2, h3, p38_coe_sub]
-  simp only [dotProduct_sub, sub_dotProduct, dotProduct_comm]
+  simp only [dotProduct_sub, dotProduct_comm]
   ring
 
 /-- Helper (2026-09-28): the analytic rendering `π/2 + atn2 s (−t) =

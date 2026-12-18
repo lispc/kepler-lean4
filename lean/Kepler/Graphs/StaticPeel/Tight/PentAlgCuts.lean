@@ -27,7 +27,6 @@ public import Kepler.LP.GeoCore.LpSplitTau
 @[expose] public section
 
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.Tame.Tight
 
@@ -149,6 +148,62 @@ private theorem deltaX_pos_box5 {x1 x2 x3 x5 x6 l5 u5 : ℝ}
     (by rw [← hq]; exact step4 4 (Or.inl rfl))
     (by rw [← hq]; exact step4 6.3504 (Or.inr rfl))
 
+private def deltaXInt (x1 x2 x3 x4 x5 x6 : Int) : Int :=
+  x1 * x4 * (-x1 + x2 + x3 - x4 + x5 + x6) +
+    x2 * x5 * (x1 - x2 + x3 + x4 - x5 + x6) +
+    x3 * x6 * (x1 + x2 - x3 + x4 + x5 - x6) -
+    x2 * x3 * x4 - x1 * x3 * x5 - x1 * x2 * x6 - x4 * x5 * x6
+
+private theorem deltaX_pos_of_int {a b c d e g : Int} (h : 0 < deltaXInt a b c d e g) :
+    0 < deltaX ((a : ℝ) / 10000) ((b : ℝ) / 10000) ((c : ℝ) / 10000)
+      ((d : ℝ) / 10000) ((e : ℝ) / 10000) ((g : ℝ) / 10000) := by
+  have hid : deltaX ((a : ℝ) / 10000) ((b : ℝ) / 10000) ((c : ℝ) / 10000)
+      ((d : ℝ) / 10000) ((e : ℝ) / 10000) ((g : ℝ) / 10000) =
+      ((deltaXInt a b c d e g : Int) : ℝ) / 10000 ^ 3 := by
+    unfold deltaX deltaXInt; push_cast; ring
+  rw [hid]
+  exact div_pos (Int.cast_pos.mpr h) (by positivity)
+
+private def checkCornersBox5 (l5 u5 : Int) : Bool :=
+  ([40000, 63504] : List Int).all fun a =>
+    ([40000, 63504] : List Int).all fun b =>
+      ([40000, 63504] : List Int).all fun c =>
+        ([l5, u5] : List Int).all fun e =>
+          ([40000, 63504] : List Int).all fun g =>
+            decide (0 < deltaXInt a b c 80000 e g)
+
+private theorem deltaX_pos_of_checkCorners {l5 u5 : Int} {rl5 ru5 : ℝ}
+    (hl5 : rl5 = (l5 : ℝ) / 10000) (hu5 : ru5 = (u5 : ℝ) / 10000)
+    (hchk : checkCornersBox5 l5 u5 = true) :
+    ∀ a ∈ ({4, (6.3504 : ℝ)} : Set ℝ), ∀ b ∈ ({4, (6.3504 : ℝ)} : Set ℝ),
+      ∀ c ∈ ({4, (6.3504 : ℝ)} : Set ℝ), ∀ e ∈ ({rl5, ru5} : Set ℝ),
+      ∀ g ∈ ({4, (6.3504 : ℝ)} : Set ℝ), 0 < deltaX a b c 8 e g := by
+  have h1 : ∀ a ∈ ([40000, 63504] : List Int), ∀ b ∈ ([40000, 63504] : List Int),
+      ∀ c ∈ ([40000, 63504] : List Int), ∀ e ∈ ([l5, u5] : List Int),
+      ∀ g ∈ ([40000, 63504] : List Int), 0 < deltaXInt a b c 80000 e g := by
+    simpa [checkCornersBox5, List.all_eq_true, decide_eq_true_eq] using hchk
+  have h4 : (4 : ℝ) = ((40000 : Int) : ℝ) / 10000 := by norm_num
+  have h6 : (6.3504 : ℝ) = ((63504 : Int) : ℝ) / 10000 := by norm_num
+  have h8 : (8 : ℝ) = ((80000 : Int) : ℝ) / 10000 := by norm_num
+  rintro a (rfl | rfl) b (rfl | rfl) c (rfl | rfl) e (rfl | rfl) g (rfl | rfl) <;>
+    simp only [h4, h6, h8, hl5, hu5] <;>
+    exact deltaX_pos_of_int (h1 _ (by simp) _ (by simp) _ (by simp) _ (by simp) _ (by simp))
+
+private theorem sq_box_std {y : ℝ} (h : 2 ≤ y ∧ y ≤ 2.52) : 4 ≤ y * y ∧ y * y ≤ 6.3504 :=
+  ⟨by nlinarith, by nlinarith⟩
+
+private theorem corners_std :
+    ∀ a ∈ ({4, (6.3504 : ℝ)} : Set ℝ), ∀ b ∈ ({4, (6.3504 : ℝ)} : Set ℝ),
+      ∀ c ∈ ({4, (6.3504 : ℝ)} : Set ℝ), ∀ e ∈ ({4, (6.3504 : ℝ)} : Set ℝ),
+      ∀ g ∈ ({4, (6.3504 : ℝ)} : Set ℝ), 0 < deltaX a b c 8 e g :=
+  deltaX_pos_of_checkCorners (l5 := 40000) (u5 := 63504) (by norm_num) (by norm_num) (by decide)
+
+private theorem corners_pro :
+    ∀ a ∈ ({4, (6.3504 : ℝ)} : Set ℝ), ∀ b ∈ ({4, (6.3504 : ℝ)} : Set ℝ),
+      ∀ c ∈ ({4, (6.3504 : ℝ)} : Set ℝ), ∀ e ∈ ({(6.3504 : ℝ), 8} : Set ℝ),
+      ∀ g ∈ ({4, (6.3504 : ℝ)} : Set ℝ), 0 < deltaX a b c 8 e g :=
+  deltaX_pos_of_checkCorners (l5 := 63504) (u5 := 80000) (by norm_num) (by norm_num) (by decide)
+
 theorem deltaY_pos_sqrt8_std {y1 y2 y3 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52)
     (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52) (h5 : 2 ≤ y5 ∧ y5 ≤ 2.52) (h6 : 2 ≤ y6 ∧ y6 ≤ 2.52) :
@@ -157,11 +212,8 @@ theorem deltaY_pos_sqrt8_std {y1 y2 y3 y5 y6 : ℝ}
   have hs8 : sqrt8 * sqrt8 = 8 := by unfold sqrt8; exact Real.mul_self_sqrt (by norm_num)
   rw [hs8]
   exact deltaX_pos_box5 (l5 := 4) (u5 := 6.3504)
-    ⟨by nlinarith, by nlinarith⟩ ⟨by nlinarith, by nlinarith⟩
-    ⟨by nlinarith, by nlinarith⟩ ⟨by nlinarith, by nlinarith⟩ ⟨by nlinarith, by nlinarith⟩
-    (by norm_num) (by
-      rintro a (rfl | rfl) b (rfl | rfl) c (rfl | rfl) e (rfl | rfl) g (rfl | rfl) <;>
-        unfold deltaX <;> norm_num)
+    (sq_box_std h1) (sq_box_std h2) (sq_box_std h3) (sq_box_std h5) (sq_box_std h6)
+    (by norm_num) corners_std
 
 theorem deltaY_pos_sqrt8_pro {y1 y2 y3 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52)
@@ -172,16 +224,18 @@ theorem deltaY_pos_sqrt8_pro {y1 y2 y3 y5 y6 : ℝ}
   rw [hs8]
   have hx5 : 6.3504 ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith [hs8, Real.sqrt_nonneg 8]⟩
   exact deltaX_pos_box5 (l5 := 6.3504) (u5 := 8)
-    ⟨by nlinarith, by nlinarith⟩ ⟨by nlinarith, by nlinarith⟩
-    ⟨by nlinarith, by nlinarith⟩ hx5 ⟨by nlinarith, by nlinarith⟩
-    (by norm_num) (by
-      rintro a (rfl | rfl) b (rfl | rfl) c (rfl | rfl) e (rfl | rfl) g (rfl | rfl) <;>
-        unfold deltaX <;> norm_num)
+    (sq_box_std h1) (sq_box_std h2) (sq_box_std h3) hx5 (sq_box_std h6)
+    (by norm_num) corners_pro
 
 /-! ## §2 Lifting `LpIneqs` `y4 = sqrt8` Bounds (`ineq105`, `ineq73`, `ineq74`) to `y4 ≥ sqrt8` -/
 
 private theorem lpIneq_get (hlpineq : LpIneqs) (id : String) (hid : id ∈ idsLpIneqs) :
     lpIneqProp id := hlpineq id hid
+
+private theorem two_eq_two0 : (2.0 : ℝ) = 2 := by norm_num
+
+private theorem box20 {y : ℝ} (h : 2 ≤ y ∧ y ≤ 2.52) : (2.0 : ℝ) ≤ y ∧ y ≤ (2.52 : ℝ) :=
+  ⟨two_eq_two0 ▸ h.1, h.2⟩
 
 theorem sqrt8_lo : (2.828427 : ℝ) ≤ sqrt8 := by
   unfold sqrt8; rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
@@ -195,9 +249,8 @@ theorem ineq105_of_y4_ge_sqrt8 (hlpineq : LpIneqs) {y1 y2 y3 y4 y5 y6 : ℝ}
     (hdnn : 0 ≤ deltaY y1 y2 y3 y4 y5 y6) :
     (4.890 : ℝ) ≤ dihY y1 y2 y3 y4 y5 y6 + 0.458 * (y2 + y3 + y5 + y6) - 0.342 * y1 := by
   have hst : Kepler.Assembly.lpIneqStatement_078 := lpIneq_get hlpineq "9414951439" (by decide)
-  have h0 := hst y1 y2 y3 sqrt8 y5 y6 ⟨by linarith [h1.1], h1.2⟩ ⟨by linarith [h2.1], h2.2⟩
-    ⟨by linarith [h3.1], h3.2⟩ ⟨le_refl _, le_refl _⟩ ⟨by linarith [h5.1], h5.2⟩
-    ⟨by linarith [h6.1], h6.2⟩
+  have h0 := hst y1 y2 y3 sqrt8 y5 y6 (box20 h1) (box20 h2) (box20 h3)
+    ⟨le_refl _, le_refl _⟩ (box20 h5) (box20 h6)
   have hmono := dih_y_mono_p22 y1 y2 y3 sqrt8 y5 y6 y4 h4 (by linarith [h1.1])
     (by linarith [sqrt8_lo]) (deltaY_pos_sqrt8_std h1 h2 h3 h5 h6) hdnn
   norm_num at h0 ⊢; linarith
@@ -209,8 +262,8 @@ theorem ineq73_of_y4_ge_sqrt8 (hlpineq : LpIneqs) {y1 y2 y3 y4 y5 y6 : ℝ}
     (0 : ℝ) ≤ dihY y1 y2 y3 y4 y5 y6 - 1.448 - 0.266 * (y1 - 2) + 0.295 * (y3 - 2) +
       0.57 * (y2 - 2) - 0.745 * (sqrt8 - 2.52) + 0.268 * (y6 - 2) + 0.385 * (y5 - 2.52) := by
   have hst : Kepler.Assembly.lpIneqStatement_046 := lpIneq_get hlpineq "181212899 3" (by decide)
-  have h0 := hst y1 y2 y3 sqrt8 y5 y6 ⟨by linarith [h1.1], h1.2⟩ ⟨by linarith [h2.1], h2.2⟩
-    ⟨by linarith [h3.1], h3.2⟩ ⟨le_refl _, le_refl _⟩ h5 ⟨by linarith [h6.1], h6.2⟩
+  have h0 := hst y1 y2 y3 sqrt8 y5 y6 (box20 h1) (box20 h2) (box20 h3)
+    ⟨le_refl _, le_refl _⟩ h5 (box20 h6)
   have hmono := dih_y_mono_p22 y1 y2 y3 sqrt8 y5 y6 y4 h4 (by linarith [h1.1])
     (by linarith [sqrt8_lo]) (deltaY_pos_sqrt8_pro h1 h2 h3 h5 h6) hdnn
   norm_num at h0 ⊢; linarith
@@ -239,14 +292,11 @@ theorem pent_apex_of_flat1 (hlpineq : LpIneqs) {y1 u0 u1 e0 e1 d1 a t : ℝ}
     (ht : taum y1 u0 u1 d1 e1 e0 + 0.3789 ≤ t) :
     PentCut3WayProp y1 u0 u1 e0 e1 a t := by
   have h100 := (lpIneq_get hlpineq "9922699028" (by decide) : Kepler.Assembly.lpIneqStatement_073)
-    y1 u0 u1 d1 e1 e0 ⟨by linarith [hy1.1], hy1.2⟩ ⟨by linarith [hu0.1], hu0.2⟩
-    ⟨by linarith [hu1.1], hu1.2⟩ hd1 ⟨by linarith [he1.1], he1.2⟩ ⟨by linarith [he0.1], he0.2⟩
+    y1 u0 u1 d1 e1 e0 (box20 hy1) (box20 hu0) (box20 hu1) hd1 (box20 he1) (box20 he0)
   have h101 := (lpIneq_get hlpineq "3318775219" (by decide) : Kepler.Assembly.lpIneqStatement_074)
-    y1 u0 u1 d1 e1 e0 ⟨by linarith [hy1.1], hy1.2⟩ ⟨by linarith [hu0.1], hu0.2⟩
-    ⟨by linarith [hu1.1], hu1.2⟩ hd1 ⟨by linarith [he1.1], he1.2⟩ ⟨by linarith [he0.1], he0.2⟩
+    y1 u0 u1 d1 e1 e0 (box20 hy1) (box20 hu0) (box20 hu1) hd1 (box20 he1) (box20 he0)
   have h102 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
-    y1 u0 u1 d1 e1 e0 ⟨by linarith [hy1.1], hy1.2⟩ ⟨by linarith [hu0.1], hu0.2⟩
-    ⟨by linarith [hu1.1], hu1.2⟩ hd1 ⟨by linarith [he1.1], he1.2⟩ ⟨by linarith [he0.1], he0.2⟩
+    y1 u0 u1 d1 e1 e0 (box20 hy1) (box20 hu0) (box20 hu1) hd1 (box20 he1) (box20 he0)
   rw [← ha] at h100 h101
   right; left
   norm_num at h100 h101 h102 ⊢
@@ -269,11 +319,9 @@ theorem pent_base_of_1B (hlpineq : LpIneqs)
     (ht : taum u1 y1 u3 d1 e34 e1 + 0.477 ≤ t) :
     PentCut3WayProp y1 u0 u1 e0 e1 a t := by
   have h99 := (lpIneq_get hlpineq "5000076558" (by decide) : Kepler.Assembly.lpIneqStatement_072)
-    u1 y1 u3 d1 e34 e1 ⟨by linarith [hu1.1], hu1.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd1 ⟨by linarith [he34.1], he34.2⟩ ⟨by linarith [he1.1], he1.2⟩
+    u1 y1 u3 d1 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd1 (box20 he34) (box20 he1)
   have h102 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
-    u1 y1 u3 d1 e34 e1 ⟨by linarith [hu1.1], hu1.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd1 ⟨by linarith [he34.1], he34.2⟩ ⟨by linarith [he1.1], he1.2⟩
+    u1 y1 u3 d1 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd1 (box20 he34) (box20 he1)
   rw [← haf1] at h99
   have hs8lo := sqrt8_lo
   have hd1hi : d1 ≤ 2.828428 := le_trans hd1.2 sqrt8_hi
@@ -298,17 +346,13 @@ theorem pent_base_of_2B (hlpineq : LpIneqs)
     (ht : taum u1 y1 u3 d1 e34 e1 + taum u3 y1 u0 e0 d2 d1 + 0.103 ≤ t) :
     PentCut3WayProp y1 u0 u1 e0 e1 a t := by
   have h99 := (lpIneq_get hlpineq "5000076558" (by decide) : Kepler.Assembly.lpIneqStatement_072)
-    u1 y1 u3 d1 e34 e1 ⟨by linarith [hu1.1], hu1.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd1 ⟨by linarith [he34.1], he34.2⟩ ⟨by linarith [he1.1], he1.2⟩
+    u1 y1 u3 d1 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd1 (box20 he34) (box20 he1)
   have h102 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
-    u1 y1 u3 d1 e34 e1 ⟨by linarith [hu1.1], hu1.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd1 ⟨by linarith [he34.1], he34.2⟩ ⟨by linarith [he1.1], he1.2⟩
+    u1 y1 u3 d1 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd1 (box20 he34) (box20 he1)
   have h75 := (lpIneq_get hlpineq "181212899 1" (by decide) : Kepler.Assembly.lpIneqStatement_048)
-    y1 u0 u3 d2 d1 e0 ⟨by linarith [hy1.1], hy1.2⟩ ⟨by linarith [hu0.1], hu0.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd2 hd1 ⟨by linarith [he0.1], he0.2⟩
+    y1 u0 u3 d2 d1 e0 (box20 hy1) (box20 hu0) (box20 hu3) hd2 hd1 (box20 he0)
   have h93 := (lpIneq_get hlpineq "7931207804" (by decide) : Kepler.Assembly.lpIneqStatement_066)
-    u3 y1 u0 e0 d2 d1 ⟨by linarith [hu3.1], hu3.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu0.1], hu0.2⟩ ⟨by linarith [he0.1], he0.2⟩ hd2 hd1
+    u3 y1 u0 e0 d2 d1 (box20 hu3) (box20 hy1) (box20 hu0) (box20 he0) hd2 hd1
   rw [← haf1] at h99
   rw [← haA] at h75
   have hd1hi : d1 ≤ 2.828428 := le_trans hd1.2 sqrt8_hi
@@ -336,23 +380,17 @@ theorem pent_base_of_2C (hlpineq : LpIneqs)
     (ht : taum u0 y1 u2 d1 e12 e0 + taum y1 u2 u3 e23 d2 d1 + taum u1 y1 u3 d2 e34 e1 ≤ t) :
     PentCut3WayProp y1 u0 u1 e0 e1 a t := by
   have h99_1 := (lpIneq_get hlpineq "5000076558" (by decide) : Kepler.Assembly.lpIneqStatement_072)
-    u0 y1 u2 d1 e12 e0 ⟨by linarith [hu0.1], hu0.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu2.1], hu2.2⟩ hd1 ⟨by linarith [he12.1], he12.2⟩ ⟨by linarith [he0.1], he0.2⟩
+    u0 y1 u2 d1 e12 e0 (box20 hu0) (box20 hy1) (box20 hu2) hd1 (box20 he12) (box20 he0)
   have h102_1 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
-    u0 y1 u2 d1 e12 e0 ⟨by linarith [hu0.1], hu0.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu2.1], hu2.2⟩ hd1 ⟨by linarith [he12.1], he12.2⟩ ⟨by linarith [he0.1], he0.2⟩
+    u0 y1 u2 d1 e12 e0 (box20 hu0) (box20 hy1) (box20 hu2) hd1 (box20 he12) (box20 he0)
   have h99_2 := (lpIneq_get hlpineq "5000076558" (by decide) : Kepler.Assembly.lpIneqStatement_072)
-    u1 y1 u3 d2 e34 e1 ⟨by linarith [hu1.1], hu1.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd2 ⟨by linarith [he34.1], he34.2⟩ ⟨by linarith [he1.1], he1.2⟩
+    u1 y1 u3 d2 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd2 (box20 he34) (box20 he1)
   have h102_2 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
-    u1 y1 u3 d2 e34 e1 ⟨by linarith [hu1.1], hu1.2⟩ ⟨by linarith [hy1.1], hy1.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ hd2 ⟨by linarith [he34.1], he34.2⟩ ⟨by linarith [he1.1], he1.2⟩
+    u1 y1 u3 d2 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd2 (box20 he34) (box20 he1)
   have h93 := (lpIneq_get hlpineq "7931207804" (by decide) : Kepler.Assembly.lpIneqStatement_066)
-    y1 u2 u3 e23 d2 d1 ⟨by linarith [hy1.1], hy1.2⟩ ⟨by linarith [hu2.1], hu2.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ ⟨by linarith [he23.1], he23.2⟩ hd2 hd1
+    y1 u2 u3 e23 d2 d1 (box20 hy1) (box20 hu2) (box20 hu3) (box20 he23) hd2 hd1
   have h95 := (lpIneq_get hlpineq "5760733457" (by decide) : Kepler.Assembly.lpIneqStatement_068)
-    y1 u2 u3 e23 d2 d1 ⟨by linarith [hy1.1], hy1.2⟩ ⟨by linarith [hu2.1], hu2.2⟩
-    ⟨by linarith [hu3.1], hu3.2⟩ ⟨by linarith [he23.1], he23.2⟩ hd2 hd1
+    y1 u2 u3 e23 d2 d1 (box20 hy1) (box20 hu2) (box20 hu3) (box20 he23) hd2 hd1
   rw [← haf1] at h99_1
   rw [← haf2] at h99_2
   rw [← haA] at h95

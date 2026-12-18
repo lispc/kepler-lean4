@@ -34,8 +34,6 @@ public import Kepler.Text.Trig.EulerAtn2Kit
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.FanAzimKit
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -147,11 +145,11 @@ theorem dihY_le_azimDart (hfan : FAN 0 V E) {d : V3 × V3}
   -- `azim_dart` 的两个分支
   have hdart : azimDart V E (v, w) =
       if 1 < (setOfEdge v V E).ncard then azim 0 v w w' else 2 * Real.pi := by
-    rw [azimDart, if_neg (show ¬ ((v, w).1 = (v, w).2) from hvw)]
+    rw [azimDart, ite_eq_right (show ¬ ((v, w).1 = (v, w).2) from hvw)]
     rfl
   rw [hdart]
   by_cases hcard : 1 < (setOfEdge v V E).ncard
-  · rw [if_pos hcard]
+  · rw [ite_eq_left hcard]
     by_cases hpi : azim 0 v w w' < Real.pi
     · rw [azim_dihv_same hnc1 hnc2 hpi, hdihY]
     · calc dihY (y1Fan (v, w)) (y2Fan (v, w)) (y3Fan V E (v, w))
@@ -159,7 +157,7 @@ theorem dihY_le_azimDart (hfan : FAN 0 V E) {d : V3 × V3}
           = dihV 0 v w w' := hdihY
         _ ≤ Real.pi := dihV_le_pi 0 v w w'
         _ ≤ azim 0 v w w' := (not_lt.mp hpi)
-  · rw [if_neg hcard]
+  · rw [ite_eq_right hcard]
     calc dihY (y1Fan (v, w)) (y2Fan (v, w)) (y3Fan V E (v, w))
           (y4pFan V E (v, w)) (y5Fan V E (v, w)) (y6Fan (v, w))
         ≤ 2 * Real.pi := dihY_le_two_pi _ _ _ _ _ _

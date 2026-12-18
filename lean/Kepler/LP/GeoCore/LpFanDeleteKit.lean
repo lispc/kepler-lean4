@@ -43,8 +43,6 @@ public import Kepler.Text.Trig.EulerAtn2Kit
 
 @[expose] public section
 
-set_option maxHeartbeats 8000000
-
 namespace Kepler.Text.LP.GeoCore.FanDeleteKit
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -64,8 +62,9 @@ theorem azimDart_eq (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
 theorem azimDart_eq_of_card (hfan : FAN 0 V E) {d : V3 × V3} (hne : d.1 ≠ d.2)
     (hcard : 1 < (setOfEdge d.1 V E).ncard) :
     azimDart V E d = azim 0 d.1 d.2 (sigmaFan 0 V E d.1 d.2) := by
-  rw [azimDart_eq V E d, if_neg hne]
-  rw [azimFan_eq 0 V E d.1 d.2, if_pos hcard]
+  let _ := hfan
+  rw [azimDart_eq V E d, ite_eq_right hne]
+  rw [azimFan_eq 0 V E d.1 d.2, ite_eq_left hcard]
 
 theorem sigmaFan_eq (x : V3) (V : Set V3) (E : Set (Set V3)) (v u : V3) :
     sigmaFan x V E v u =
@@ -112,11 +111,11 @@ theorem setOfEdge_delete_eq {v w : V3} (hvw : v ≠ w) :
   constructor
   · intro hx
     rw [setOfEdge] at hx ⊢
-    simp only [Set.mem_setOf_eq, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
     exact ⟨⟨hx.1.1, hx.2⟩, fun hxw => hx.1.2 (by rw [hxw])⟩
   · intro hx
     rw [setOfEdge] at hx ⊢
-    simp only [Set.mem_setOf_eq, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
     exact ⟨⟨hx.1.1, fun heq => hx.2 (pair_eq_snd hvw heq)⟩, hx.1.2⟩
 
 /-- HOL `set_of_edge_delete_eq2`（`lp_ineqs_proofs2-compiled.hl:273`）：
@@ -188,12 +187,12 @@ theorem azim_sum_sigmaFan (hfan : FAN 0 V E) (v w : V3)
       exact sum2_azim_fan hfan hwvE hww'E hxE hmin
 
 /-- 严格大基数给第三个邻点：`2 < ncard S` 时存在 `z ∈ S`、`z ≠ x,y`。 -/
-private theorem exists_third_neighbor (hfan : FAN 0 V E) {b x y : V3}
-    (hx : x ∈ setOfEdge b V E) (hy : y ∈ setOfEdge b V E) (hxy : x ≠ y)
+private theorem exists_third_neighbor (_hfan : FAN 0 V E) {b x y : V3}
+    (_hx : x ∈ setOfEdge b V E) (_hy : y ∈ setOfEdge b V E) (hxy : x ≠ y)
     (hcard : 2 < (setOfEdge b V E).ncard) :
     ∃ z ∈ setOfEdge b V E, z ≠ x ∧ z ≠ y := by
   by_contra h
-  push_neg at h
+  push Not at h
   have hsub : setOfEdge b V E ⊆ ({x, y} : Set V3) := by
     intro z hz
     by_cases hzx : z = x
@@ -213,7 +212,7 @@ theorem sigma_no_two_cycle (hfan : FAN 0 V E) {b x y : V3}
     (h1 : sigmaFan 0 V E b x = y) (h2 : sigmaFan 0 V E b y = x) :
     (setOfEdge b V E).ncard ≤ 2 := by
   by_contra hle
-  push_neg at hle
+  push Not at hle
   obtain ⟨z, hzS, hzx, hzy⟩ := exists_third_neighbor hfan hx hy hxy hle
   have hne_x : setOfEdge b V E ≠ {x} := by
     intro h
@@ -242,7 +241,7 @@ theorem sigma_no_two_cycle (hfan : FAN 0 V E) {b x y : V3}
     intro h0
     exact hxy (unique_azim0_point_fan hfan hbx hby h0)
   have hcomp := azim_compl hnc_x hnc_y
-  rw [if_neg hne0] at hcomp
+  rw [ite_eq_right hne0] at hcomp
   linarith [Real.pi_pos]
 
 /-! ## §4 `sigma_fan_delete1` (HOL :293) -/

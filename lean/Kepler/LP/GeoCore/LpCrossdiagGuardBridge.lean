@@ -53,8 +53,6 @@ public import Kepler.LP.StaticBridge.LpIneqProps
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.Text.LP.GeoCore.ModelX.GapDict
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -143,25 +141,8 @@ theorem deltaX_pos_eight {x1 x2 x3 x5 x6 : ℝ}
     (h1 : 4 ≤ x1 ∧ x1 ≤ 6.3504) (h2 : 4 ≤ x2 ∧ x2 ≤ 6.3504)
     (h3 : 4 ≤ x3 ∧ x3 ≤ 6.3504) (h5 : 4 ≤ x5 ∧ x5 ≤ 6.3504)
     (h6 : 4 ≤ x6 ∧ x6 ≤ 6.3504) :
-    0 < deltaX x1 x2 x3 8 x5 x6 := by
-  have ha : 0 ≤ x1 - 4 := by linarith
-  have hb : 0 ≤ 6.3504 - x1 := by linarith
-  have hc : 0 ≤ x2 - 4 := by linarith
-  have hd : 0 ≤ 6.3504 - x2 := by linarith
-  have he : 0 ≤ x3 - 4 := by linarith
-  have hf : 0 ≤ 6.3504 - x3 := by linarith
-  have hg : 0 ≤ x5 - 4 := by linarith
-  have hh : 0 ≤ 6.3504 - x5 := by linarith
-  have hi : 0 ≤ x6 - 4 := by linarith
-  have hj : 0 ≤ 6.3504 - x6 := by linarith
-  unfold deltaX
-  nlinarith [mul_nonneg ha hc, mul_nonneg ha he, mul_nonneg ha hg, mul_nonneg ha hi,
-    mul_nonneg hb hd, mul_nonneg hb hf, mul_nonneg hb hh, mul_nonneg hb hj,
-    mul_nonneg hc he, mul_nonneg hc hg, mul_nonneg hc hi,
-    mul_nonneg hd hf, mul_nonneg hd hh, mul_nonneg hd hj,
-    mul_nonneg he hg, mul_nonneg he hi, mul_nonneg hf hh, mul_nonneg hf hj,
-    mul_nonneg hg hi, mul_nonneg hh hj,
-    sq_nonneg (x2 - x6), sq_nonneg (x3 - x5), sq_nonneg (x2 - x3), sq_nonneg (x5 - x6)]
+    0 < deltaX x1 x2 x3 8 x5 x6 :=
+  Kepler.Text.LP.GeoCore.Ineq106.deltaX_pos_Icc_4_63504_c (by norm_num) h1 h2 h3 h5 h6
 
 /-- **`deltaY > 0` 于 `[2,2.52]^5 × [√8,3]`**（弦恒等式 + 两端面；
 `y4=3` 面复用 `Kepler.Text.LP.M25.deltaY_pos_of_Icc_3`）。 -/
@@ -261,7 +242,7 @@ theorem crossdiagNumCoreG_of_lpIneqs (ctx : LpGeoCtx)
   have hdL : dk ctx.gdata 3 i ∈ listOfDarts ctx.L := ctx.dk_mem_darts hi
   have hd1 : d ∈ dart1OfFan ctx.V ctx.E := ctx.g_mem_dart1 hdL
   have hed : eFanPairExt ctx.V ctx.E d ∈ dart1OfFan ctx.V ctx.E := by
-    rw [eFanPairExt_eq', if_pos hd1]
+    rw [eFanPairExt_eq', ite_eq_left hd1]
     show {d.2, d.1} ∈ ctx.E
     rw [Set.pair_comm]
     exact hd1
@@ -327,9 +308,9 @@ theorem crossdiagNumCore_of_numCoreG (ctx : LpGeoCtx) {i : Nat}
   have hd2eq : d2 = (w, inverseSigmaFan 0 ctx.V ctx.E w w') := by
     rw [hd2]
     show fFanPairExt 0 ctx.V ctx.E (eFanPairExt ctx.V ctx.E (w, w')) = _
-    rw [eFanPairExt_eq', if_pos hd1]
+    rw [eFanPairExt_eq', ite_eq_left hd1]
     show fFanPairExt 0 ctx.V ctx.E (w', w) = _
-    rw [fFanPairExt_eq', if_pos hw'wDart]
+    rw [fFanPairExt_eq', ite_eq_left hw'wDart]
   set v : V3 := inverseSigmaFan 0 ctx.V ctx.E w w' with hv
   have hσv : sigmaFan 0 ctx.V ctx.E w v = w' := by
     have h1 := (INVERSE1_SIGMA_FAN (x := 0) (v := w) (E := ctx.E) ctx.hfan).2.1 w' hwvE

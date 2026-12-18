@@ -12,9 +12,6 @@ public import Kepler.LP.GeoCore.LpGeoCoreXBody
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 1000000
-set_option linter.unusedSimpArgs false
 
 namespace Kepler.Text.LP.M25.Fleet.Sound
 
@@ -119,7 +116,7 @@ theorem mSatRX_tau_hi_gen (st : LpGeoState) {i : Nat} (hi : i ∈ faceIdx st.ctx
   have hle_sum : tauVEF_p2 st.ctx.V st.ctx.E (lpFanFace st.ctx.V st.ctx.E st.ctx.hfan st.ctx.g st.ctx.gdata i)
       ≤ setSum (hypermapOfFanTl st.ctx.V st.ctx.E st.ctx.hfan).faceSet
           (fun f' => tauVEF_p2 st.ctx.V st.ctx.E f') := by
-    rw [setSum, dif_pos hfinFS]
+    rw [setSum, dite_eq_left hfinFS]
     exact Finset.single_le_sum (fun x hx => st.hlptau x (hfinFS.mem_toFinset.mp hx))
       (hfinFS.mem_toFinset.mpr hf_mem)
   have hsum := sum_tauVEF_upper_bound st.ctx.V st.ctx.E st.ctx.hfan st.ctx.hlpfan.2.1 (le_of_lt st.hc.2.2.1)

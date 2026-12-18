@@ -22,8 +22,6 @@ public import Kepler.LP.GeoCore.LpGeoSplitFanTau
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.SplitFan
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -34,13 +32,13 @@ private theorem fFanPairExt_apply_of_mem {x : V3} {V : Set V3} {E : Set (Set V3)
     {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
     fFanPairExt x V E d = fFanPair x V E d := by
   unfold fFanPairExt
-  rw [if_pos hd]
+  rw [ite_eq_left hd]
 
 private theorem fFanPairExt_apply_of_not_mem {x : V3} {V : Set V3} {E : Set (Set V3)}
     {d : V3 × V3} (hd : d ∉ dart1OfFan V E) :
     fFanPairExt x V E d = d := by
   unfold fFanPairExt
-  rw [if_neg hd]
+  rw [ite_eq_right hd]
 
 private theorem fFanPairExt_injective {x : V3} {V : Set V3} {E : Set (Set V3)}
     (hfan : FAN x V E) : Function.Injective (fFanPairExt x V E) := by
@@ -236,14 +234,14 @@ private theorem faceMap_pow_w1w (hfan : FAN 0 V E) (hfs : FullySurrounded V E)
           have hd : ({w, w1} : Set V3) ∈ E := by
             have hh := hmemE
             rw [h] at hh
-            simpa only [dart1OfFan, Set.mem_setOf_eq] using hh
+            simpa only [dart1OfFan, Set.mem_ofPred_eq] using hh
           exact hwv_notin hd
         have hne_w1w : ((hypermapOfFanTl V E hfan).faceMap ^ n) (v, w) ≠ (w1, w) := by
           intro h
           have hd : ({w1, w} : Set V3) ∈ E := by
             have hh := hmemE
             rw [h] at hh
-            simpa only [dart1OfFan, Set.mem_setOf_eq] using hh
+            simpa only [dart1OfFan, Set.mem_ofPred_eq] using hh
           exact hwv_notin (by rwa [← Set.pair_comm w w1] at hd)
         have hne_w2 : ((hypermapOfFanTl V E hfan).faceMap ^ n) (v, w) ≠
             (sigmaFan 0 V E w1 v, w1) := by

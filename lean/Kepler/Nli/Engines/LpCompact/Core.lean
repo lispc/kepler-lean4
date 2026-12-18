@@ -130,74 +130,16 @@ def pCheckMonoDir (wp : Fin 6 → PInt) (root : PJet 6) (dim : Fin 6) (toHi : Bo
 def pCheckConcave (root : PJet 6) (dim : Fin 6) : Bool :=
   decide ((root.e dim dim).hi.n ≤ 0)
 
-/-! ## 3. Generic recursive cover tree `LpTree` & pure-kernel checker -/
+/-! ## 3. Generic helper `boxPinFace` & `memSymPair` -/
 
 /-- Pin coordinate `d` of box `b` to its lower (`toHi = false`) or upper (`toHi = true`) face. -/
 def boxPinFace (b : CBox6) (d : Fin 6) (toHi : Bool) : CBox6 :=
   let v := if toHi then b.hi d else b.lo d
   ⟨fun i => if i = d then v else b.lo i, fun i => if i = d then v else b.hi i⟩
 
-/-- Pure-data recursive cover tree supporting K2T leaves, QuadCert leaves,
-bisection, in-tree `MonoPin`, in-tree `ConcaveSplit`, and WLOG `symPrune`. -/
-inductive LpTree where
-  | k2t (tags : Nat) (sqrts : List QR) : LpTree
-  | quad (tags : Nat) (sqrts : List QR) : LpTree
-  | bisect (dim : Fin 6) (cut : QR) (l r : LpTree) : LpTree
-  | monoPin (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) (child : LpTree) : LpTree
-  | concaveSplit (dim : Fin 6) (tags : Nat) (sqrts : List QR) (loChild hiChild : LpTree) : LpTree
-  | symPrune (a b : Fin 6) : LpTree
-
 /-- Check that `(a, b)` is one of the allowed WLOG symmetry pairs `x a ≤ x b`. -/
 def memSymPair (pairs : List (Fin 6 × Fin 6)) (a b : Fin 6) : Bool :=
   pairs.any (fun p => p.1 == a && p.2 == b)
-
-/-- Top-down pure-kernel cover tree verifier, parameterized by any DAG builder `mkNodes`. -/
-noncomputable def checkLpTree (mkNodes : Nat → List QR → List (NNode 6))
-    (symPairs : List (Fin 6 × Fin 6)) : CBox6 → LpTree → Bool
-  | cur, .k2t tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root => pSlackOk wp root
-        | none => false
-      else false
-  | cur, .quad tags sqrts =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root => pCheckQuadCert wp root
-        | none => false
-      else false
-  | cur, .bisect dim cut l r =>
-      (cur.lo dim).le cut && cut.le (cur.hi dim) &&
-      checkLpTree mkNodes symPairs (boxSplitLeft cur dim cut) l &&
-      checkLpTree mkNodes symPairs (boxSplitRight cur dim cut) r
-  | cur, .monoPin dim toHi tags sqrts child =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root =>
-            if pCheckMonoDir wp root dim toHi then
-              let nsp := symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)
-              checkLpTree mkNodes nsp (boxPinFace cur dim toHi) child
-            else false
-        | none => false
-      else false
-  | cur, .concaveSplit dim tags sqrts loChild hiChild =>
-      if boxValidB cur.lo cur.hi then
-        let wp := wpOfBox cur
-        match pEvalRoot wp (mkLpCert cur (mkNodes tags sqrts)) with
-        | some root =>
-            if pCheckConcave root dim then
-              let nspLo := symPairs.filter (fun p => p.2 != dim)
-              let nspHi := symPairs.filter (fun p => p.1 != dim)
-              checkLpTree mkNodes nspLo (boxPinFace cur dim false) loChild &&
-              checkLpTree mkNodes nspHi (boxPinFace cur dim true) hiChild
-            else false
-        | none => false
-      else false
-  | cur, .symPrune a b =>
-      memSymPair symPairs a b && (cur.hi b).lt (cur.lo a)
 
 /-! ## 4. Shared LP prelude & reusable DAG blocks -/
 
@@ -697,68 +639,5 @@ noncomputable def checkConcaveStep (mkNodes : Nat → List QR → List (NNode 6)
     | some root => pCheckConcave root dim
     | none => false
   else false
-
-theorem checkLpTree_bisect_eq {mkNodes : Nat → List QR → List (NNode 6)}
-    {symPairs : List (Fin 6 × Fin 6)} {cur : CBox6} {dim : Fin 6} {cut : QR} {l r : LpTree}
-    (bL bR : CBox6)
-    (hc : ((cur.lo dim).le cut && cut.le (cur.hi dim)) = true)
-    (hl : checkLpTree mkNodes symPairs bL l = true)
-    (hr : checkLpTree mkNodes symPairs bR r = true)
-    (hbL : bL = boxSplitLeft cur dim cut := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbR : bR = boxSplitRight cur dim cut := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkLpTree mkNodes symPairs cur (.bisect dim cut l r) = true := by
-  subst hbL; subst hbR
-  simp only [checkLpTree, Bool.and_eq_true] at hc ⊢
-  exact ⟨⟨hc, hl⟩, hr⟩
-
-theorem checkLpTree_monoPin_eq {mkNodes : Nat → List QR → List (NNode 6)}
-    {symPairs : List (Fin 6 × Fin 6)} {cur : CBox6} {dim : Fin 6} {toHi : Bool}
-    {tags : Nat} {sqrts : List QR} {child : LpTree}
-    (bC : CBox6)
-    (hstep : checkMonoStep mkNodes cur dim toHi tags sqrts = true)
-    (hch : checkLpTree mkNodes
-      (symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)) bC child = true)
-    (hbC : bC = boxPinFace cur dim toHi := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkLpTree mkNodes symPairs cur (.monoPin dim toHi tags sqrts child) = true := by
-  subst hbC
-  unfold checkMonoStep at hstep
-  unfold checkLpTree
-  split at hstep
-  · rename_i hv
-    rw [if_pos hv]
-    dsimp only at hstep ⊢
-    cases hr : pEvalRoot (wpOfBox cur) (mkLpCert cur (mkNodes tags sqrts)) with
-    | none => simp [hr] at hstep
-    | some root =>
-        simp only [hr] at hstep ⊢
-        rw [if_pos hstep]
-        exact hch
-  · simp at hstep
-
-theorem checkLpTree_concaveSplit_eq {mkNodes : Nat → List QR → List (NNode 6)}
-    {symPairs : List (Fin 6 × Fin 6)} {cur : CBox6} {dim : Fin 6}
-    {tags : Nat} {sqrts : List QR} {loChild hiChild : LpTree}
-    (bLo bHi : CBox6)
-    (hstep : checkConcaveStep mkNodes cur dim tags sqrts = true)
-    (hlo : checkLpTree mkNodes (symPairs.filter (fun p => p.2 != dim)) bLo loChild = true)
-    (hhi : checkLpTree mkNodes (symPairs.filter (fun p => p.1 != dim)) bHi hiChild = true)
-    (hbLo : bLo = boxPinFace cur dim false := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
-    (hbHi : bHi = boxPinFace cur dim true := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
-    checkLpTree mkNodes symPairs cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
-  subst hbLo; subst hbHi
-  unfold checkConcaveStep at hstep
-  unfold checkLpTree
-  split at hstep
-  · rename_i hv
-    rw [if_pos hv]
-    dsimp only at hstep ⊢
-    cases hr : pEvalRoot (wpOfBox cur) (mkLpCert cur (mkNodes tags sqrts)) with
-    | none => simp [hr] at hstep
-    | some root =>
-        simp only [hr] at hstep ⊢
-        rw [if_pos hstep]
-        simp only [Bool.and_eq_true]
-        exact ⟨hlo, hhi⟩
-  · simp at hstep
 
 end Kepler.Nli.Engines.LpCompact

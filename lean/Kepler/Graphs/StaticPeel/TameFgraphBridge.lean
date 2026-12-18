@@ -10,7 +10,6 @@ module
 
 public import Kepler.Graphs.StaticPeel.JordanPeelBase
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Data.Real.Basic
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Tactic.Linarith
@@ -18,8 +17,6 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
-
-set_option maxHeartbeats 2000000
 
 namespace Kepler.Text.Tame.Static
 
@@ -159,7 +156,7 @@ theorem staticTamePlanar_isRestricted {α : Type*} [DecidableEq α]
   refine ⟨?_, hplanar, hplain, hconn, hsimp, hndj, hedge, ?_, fun x hx => (ht9a x hx).1⟩
   · intro hempty
     have hfs : H.faceSet = ∅ := by
-      ext F; simp only [Hypermap.faceSet, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      ext F; simp only [Hypermap.faceSet, Set.mem_empty_iff_false, iff_false]
       rintro ⟨x, hx, _⟩; rw [hempty] at hx; simp at hx
     have h0 : H.numberOfFaces = 0 := by unfold Hypermap.numberOfFaces; rw [hfs, Set.ncard_empty]
     omega
@@ -188,29 +185,6 @@ private theorem staticMeetingNodeSet_finite {α : Type*} [DecidableEq α]
     (StaticMeetingNodeSet H P x).Finite :=
   H.faceSet_finite.subset (staticMeetingNodeSet_subset_faceSet H P x)
 
-private theorem iso_orbit_image' {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {p : Equiv.Perm α} {q : Equiv.Perm β} {S : Finset α} {f : α → β}
-    (hp : ∀ a, a ∉ S → p a = a) (hcomm : ∀ x ∈ S, q (f x) = f (p x)) {x : α} (hx : x ∈ S) :
-    orbitMap q (f x) = f '' orbitMap p x := by
-  have hpow : ∀ n, (q ^ n) (f x) = f ((p ^ n) x) := by
-    intro n; induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', Equiv.Perm.mul_apply, ih, pow_succ', Equiv.Perm.mul_apply]
-      have hmem : (p ^ n) x ∈ S := by
-        clear ih
-        induction n with
-        | zero => simpa using hx
-        | succ k ihk =>
-          rw [pow_succ', Equiv.Perm.mul_apply]
-          by_contra hnot
-          have hfix : p (p ((p ^ k) x)) = p ((p ^ k) x) := hp _ hnot
-          exact hnot ((p.injective hfix).symm ▸ ihk)
-      exact hcomm _ hmem
-  ext y; constructor
-  · rintro ⟨n, rfl⟩; exact ⟨(p ^ n) x, ⟨n, rfl⟩, (hpow n).symm⟩
-  · rintro ⟨z, ⟨n, rfl⟩, rfl⟩; exact ⟨n, hpow n⟩
-
 private theorem image_injOn_of_bij {α β : Type*} {f : α → β} {S : Set α} {T : Set β}
     (hbij : Set.BijOn f S T) {A : Set (Set α)} (hsub : ∀ X ∈ A, X ⊆ S) :
     Set.InjOn (fun X : Set α => f '' X) A := by
@@ -236,10 +210,10 @@ private theorem iso_meetingNodeSet_image {α β : Type*} [DecidableEq α] [Decid
   have hn : ∀ a ∈ H.darts, G.nodeMap (f a) = f (H.nodeMap a) := fun a ha => (hcomm a ha).2.1
   have hf : ∀ a ∈ H.darts, G.faceMap (f a) = f (H.faceMap a) := fun a ha => (hcomm a ha).2.2
   have hface_img : ∀ a ∈ H.darts, G.face (f a) = f '' H.face a :=
-    fun a ha => iso_orbit_image' H.faceMap_permutes hf ha
+    fun a ha => iso_orbit_image H.faceMap_permutes hf ha
   have hface_card : ∀ a ∈ H.darts, (G.face (f a)).ncard = (H.face a).ncard := fun a ha => by
     rw [hface_img a ha, (hbij.2.1.mono (H.face_subset_darts ha)).ncard_image]
-  have hnode_img : G.node (f x) = f '' H.node x := iso_orbit_image' H.nodeMap_permutes hn hx
+  have hnode_img : G.node (f x) = f '' H.node x := iso_orbit_image H.nodeMap_permutes hn hx
   ext S; constructor
   · rintro ⟨z, hz, rfl, hPz, hzn⟩
     obtain ⟨y, hy, rfl⟩ := hbij.2.2 hz
@@ -262,9 +236,9 @@ private theorem iso_faceSet_image' {α β : Type*} [DecidableEq α] [DecidableEq
   ext S; constructor
   · rintro ⟨z, hz, rfl⟩
     obtain ⟨y, hy, rfl⟩ := hbij.2.2 hz
-    exact ⟨H.face y, ⟨y, hy, rfl⟩, (iso_orbit_image' H.faceMap_permutes hf hy).symm⟩
+    exact ⟨H.face y, ⟨y, hy, rfl⟩, (iso_orbit_image H.faceMap_permutes hf hy).symm⟩
   · rintro ⟨F, ⟨y, hy, rfl⟩, rfl⟩
-    exact ⟨f y, hbij.1 hy, iso_orbit_image' H.faceMap_permutes hf hy⟩
+    exact ⟨f y, hbij.1 hy, iso_orbit_image H.faceMap_permutes hf hy⟩
 
 private theorem iso_nodeSet_image' {α β : Type*} [DecidableEq α] [DecidableEq β]
     {H : Hypermap α} {G : Hypermap β} {f : α → β}
@@ -274,15 +248,15 @@ private theorem iso_nodeSet_image' {α β : Type*} [DecidableEq α] [DecidableEq
   ext S; constructor
   · rintro ⟨z, hz, rfl⟩
     obtain ⟨y, hy, rfl⟩ := hbij.2.2 hz
-    exact ⟨H.node y, ⟨y, hy, rfl⟩, (iso_orbit_image' H.nodeMap_permutes hn hy).symm⟩
+    exact ⟨H.node y, ⟨y, hy, rfl⟩, (iso_orbit_image H.nodeMap_permutes hn hy).symm⟩
   · rintro ⟨N, ⟨y, hy, rfl⟩, rfl⟩
-    exact ⟨f y, hbij.1 hy, iso_orbit_image' H.nodeMap_permutes hn hy⟩
+    exact ⟨f y, hbij.1 hy, iso_orbit_image H.nodeMap_permutes hn hy⟩
 
 private theorem staticNsum_image {α β : Type*} {g : α → β} {A : Set α}
     (hfin : A.Finite) (hinj : Set.InjOn g A) (w : β → ℕ) :
     staticNsum (g '' A) w = staticNsum A (w ∘ g) := by
   have hfin' : (g '' A).Finite := hfin.image g
-  rw [staticNsum, dif_pos hfin', staticNsum, dif_pos hfin]
+  simp only [staticNsum, hfin', hfin, ↓reduceDIte]
   have htf : hfin'.toFinset = hfin.toFinset.image g := by
     ext y; simp [Set.Finite.mem_toFinset]
   rw [htf, Finset.sum_image (fun a ha b hb => hinj (hfin.mem_toFinset.mp ha) (hfin.mem_toFinset.mp hb))]
@@ -331,24 +305,21 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
     have hd_nn : 0 ≤ staticDTame (H.face x).ncard := by
       unfold staticDTame
       by_cases h3' : (H.face x).ncard = 3
-      · rw [if_pos h3']
-      · rw [if_neg h3', if_pos (by omega)]; norm_num
+      · simp only [h3', ↓reduceIte]; rfl
+      · simp only [↓reduceIte, show (H.face x).ncard = 4 by omega]; norm_num
     exact le_trans hd_nn h1
-  have hno_exc : ∀ x ∈ H.darts, StaticExceptMeetingNode H x = ∅ := by
-    intro x hx; ext F
-    simp only [StaticExceptMeetingNode, StaticMeetingNodeSet, Set.mem_setOf_eq,
-      Set.mem_empty_iff_false, iff_false]
-    rintro ⟨y, hy, _, h5, _⟩; have := hle4 y hy; omega
-  have hno_pent : ∀ x ∈ H.darts, StaticPentMeetingNode H x = ∅ := by
-    intro x hx; ext F
-    simp only [StaticPentMeetingNode, StaticMeetingNodeSet, Set.mem_setOf_eq,
-      Set.mem_empty_iff_false, iff_false]
-    rintro ⟨y, hy, _, h5, _⟩; have := hle4 y hy; omega
-  have hno_hex : ∀ x ∈ H.darts, StaticHexMeetingNode H x = ∅ := by
-    intro x hx; ext F
-    simp only [StaticHexMeetingNode, StaticMeetingNodeSet, Set.mem_setOf_eq,
-      Set.mem_empty_iff_false, iff_false]
-    rintro ⟨y, hy, _, h6, _⟩; have := hle4 y hy; omega
+  have hno_meet : ∀ P : ℕ → Prop, (∀ n, P n → 5 ≤ n) → ∀ x ∈ H.darts,
+      StaticMeetingNodeSet H P x = ∅ := by
+    intro P hP x _
+    ext F; simp only [StaticMeetingNodeSet, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+    rintro ⟨y, hy, _, hPy, _⟩
+    have := hle4 y hy; have := hP _ hPy; omega
+  have hno_exc : ∀ x ∈ H.darts, StaticExceptMeetingNode H x = ∅ :=
+    hno_meet _ (fun _ h => h)
+  have hno_pent : ∀ x ∈ H.darts, StaticPentMeetingNode H x = ∅ :=
+    hno_meet _ (fun _ h => by omega)
+  have hno_hex : ∀ x ∈ H.darts, StaticHexMeetingNode H x = ∅ :=
+    hno_meet _ (fun _ h => by omega)
   have hcard_face_eq_node : ∀ x ∈ H.darts,
       (StaticFaceMeetingNode H x).ncard = (H.node x).ncard := by
     intro x hx
@@ -363,7 +334,7 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
       rw [hsimp y hyD] at hinter
       exact (Set.mem_singleton_iff.mp hinter).symm
     have himg : StaticFaceMeetingNode H x = H.face '' H.node x := by
-      ext F; simp only [StaticFaceMeetingNode, StaticMeetingNodeSet, Set.mem_setOf_eq, Set.mem_image]
+      ext F; simp only [StaticFaceMeetingNode, StaticMeetingNodeSet, Set.mem_ofPred_eq, Set.mem_image]
       constructor
       · rintro ⟨y, _, rfl, _, hyn⟩; exact ⟨y, hyn, rfl⟩
       · rintro ⟨y, hyn, rfl⟩; exact ⟨y, H.node_subset_darts hx hyn, rfl, trivial, hyn⟩
@@ -405,8 +376,7 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
     -- Also note `staticSetSum (StaticFaceMeetingNode H x) w < staticTgt`!
     have hsub_lt : staticSetSum (StaticFaceMeetingNode H x) w < staticTgt := by
       unfold StaticFaceMeetingNode
-      rw [staticSetSum, dif_pos hfin]
-      rw [staticSetSum, dif_pos H.faceSet_finite] at htot
+      simp only [staticSetSum, hfin, H.faceSet_finite, ↓reduceDIte] at htot ⊢
       have hsub_fs : hfin.toFinset ⊆ H.faceSet_finite.toFinset := by
         intro F hF
         rw [Set.Finite.mem_toFinset] at hF ⊢
@@ -417,8 +387,8 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
       linarith
     have hbt_lt : staticBTame p q < staticTgt := lt_of_le_of_lt hreal hsub_lt
     unfold StaticFaceMeetingNode at hreal ⊢
-    rw [staticNsum, dif_pos hfin]
-    rw [staticSetSum, dif_pos hfin] at hreal
+    simp only [staticNsum, hfin, ↓reduceDIte]
+    simp only [staticSetSum, hfin, ↓reduceDIte] at hreal
     -- Check all 15 valid `(p, q)` entries (all others have `staticBTame p q = staticTgt`, contradicting `hbt_lt`)!
     have hcase : (squanderVertex p q : ℝ) + (hfin.toFinset.card : ℝ) < 10000 * staticBTame p q + 1 := by
       have hcard_eq : (hfin.toFinset.card : ℝ) = (p : ℝ) + (q : ℝ) := by exact_mod_cast hpq_eq.symm
@@ -427,11 +397,22 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
       have hp7 : p ≤ 7 := by omega
       have hq7 : q ≤ 7 := by omega
       interval_cases p <;> interval_cases q <;>
-        (try omega) <;>
-        (simp [squanderVertex, staticBTame, staticTgt, squanderTarget] at hbt_lt ⊢ <;>
-         norm_num at hbt_lt ⊢)
+        first
+        | omega
+        | (simp [squanderVertex, staticBTame, staticTgt] at hbt_lt ⊢
+           first | done | norm_num)
     exact floor_sum_ge_of_real hne hreal hcase
-  refine ⟨wH, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hexc_absurd : ∀ {x p q r B}, x ∈ H.darts → staticTypeOfNode H x = (p, q, r) → r ≠ 0 → B := by
+    intro x p q r _ hx htype hne
+    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
+    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype
+    dsimp only [staticTypeOfNode] at h1; omega
+  refine ⟨wH, ?_, ?_, fun x hx hty => hexc_absurd hx hty (by omega),
+    fun x hx hty => hexc_absurd hx hty (by omega),
+    fun x hx hty => hexc_absurd hx hty (by omega),
+    fun x hx hty => hexc_absurd hx hty (by omega),
+    fun x hx hty => hexc_absurd hx hty (by omega),
+    fun x hx hty => hexc_absurd hx hty (by omega), ?_, ?_⟩
   · -- Adm1
     intro x hx
     have h1 := hadm1 x hx
@@ -444,31 +425,6 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
       exact Nat.le_floor hge
   · -- Adm2
     intro x hx _; exact hadm2_nat x hx
-  · -- Adm3 (vacuous since `except = 0`)
-    intro x hx htype
-    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
-    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype
-    dsimp only [staticTypeOfNode] at h1; omega
-  · -- S7 Tri (2,0,1) (vacuous)
-    intro x hx htype
-    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
-    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype; dsimp only [staticTypeOfNode] at h1; omega
-  · -- S7 Tri (4,0,1) (vacuous)
-    intro x hx htype
-    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
-    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype; dsimp only [staticTypeOfNode] at h1; omega
-  · -- S7 TQ (3,1,1) (vacuous)
-    intro x hx htype
-    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
-    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype; dsimp only [staticTypeOfNode] at h1; omega
-  · -- S7 TQ (2,2,1) (vacuous)
-    intro x hx htype
-    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
-    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype; dsimp only [staticTypeOfNode] at h1; omega
-  · -- S7 TQ (2,1,2) (vacuous)
-    intro x hx htype
-    have h0 : (StaticExceptMeetingNode H x).ncard = 0 := by rw [hno_exc x hx, Set.ncard_empty]
-    have h1 := congrArg (fun t : ℕ × ℕ × ℕ => t.2.2) htype; dsimp only [staticTypeOfNode] at h1; omega
   · -- S7 Tot (reduces to Adm2 since `r5 = r6 = 0`!)
     intro x hx
     have hr5 : (StaticPentMeetingNode H x).ncard = 0 := by rw [hno_pent x hx, Set.ncard_empty]
@@ -477,8 +433,8 @@ theorem admissibleS7Hypermap_of_tamePlanar_le4 {α : Type*} [DecidableEq α]
     simp only [squanderVertexS7, Nat.add_zero]
     exact hadm2_nat x hx
   · -- Total weight `< 15410`
-    rw [staticNsum, dif_pos H.faceSet_finite]
-    rw [staticSetSum, dif_pos H.faceSet_finite] at htot
+    simp only [staticNsum, H.faceSet_finite, ↓reduceDIte]
+    simp only [staticSetSum, H.faceSet_finite, ↓reduceDIte] at htot
     have hle : ((∑ F ∈ H.faceSet_finite.toFinset, Nat.floor (10000 * w F) : ℕ) : ℝ) ≤
         ∑ F ∈ H.faceSet_finite.toFinset, (10000 * w F) := by
       rw [Nat.cast_sum]
@@ -529,14 +485,6 @@ private theorem mem_of_mem_listPairs_fst {f : List ℕ} {d : ℕ × ℕ} (hd : d
   rw [hfst]
   exact List.getElem_mem hiF
 
-private theorem listPairs_set_ncard {L : fgraph ℕ} (hL : GoodList L) {f : List ℕ} (hf : f ∈ L) :
-    ({d : ℕ × ℕ | d ∈ listPairs f}).ncard = f.length := by
-  have hcoe : ({d : ℕ × ℕ | d ∈ listPairs f} : Set (ℕ × ℕ)) = ↑(listPairs f).toFinset := by
-    ext x; simp
-  rw [hcoe, Set.ncard_coe_finset,
-    List.toFinset_card_of_nodup (flatten_nodup_mem hL.1 (List.mem_map.mpr ⟨f, hf, rfl⟩)),
-    listPairs_length]
-
 private theorem listPairs_set_inj {L : fgraph ℕ} (hL : GoodList L) :
     Set.InjOn (fun f : List ℕ => ({d : ℕ × ℕ | d ∈ listPairs f} : Set (ℕ × ℕ))) {f | f ∈ L} := by
   intro f₁ hf₁ f₂ hf₂ heq
@@ -550,15 +498,12 @@ private theorem listPairs_set_inj {L : fgraph ℕ} (hL : GoodList L) :
     exact this
   have hpl : listPairs f₁ = listPairs f₂ :=
     flatten_nodup_inj hL.1 (List.mem_map.mpr ⟨f₁, hf₁, rfl⟩) (List.mem_map.mpr ⟨f₂, hf₂, rfl⟩) hd1 hd2
-  have hfst : ∀ l : List ℕ, (listPairs l).map Prod.fst = l := fun l => by
-    apply List.ext_getElem (by simp [listPairs_length])
-    intro i _ hi2; rw [List.getElem_map, listPairs_getElem hi2]
-  rw [← hfst f₁, ← hfst f₂, hpl]
+  rw [← listPairs_map_fst f₁, ← listPairs_map_fst f₂, hpl]
 
 private theorem list_sum_eq_staticNsum {α : Type*} {l : List α} (hnd : l.Nodup) (g : α → ℕ) :
     (l.map g).sum = staticNsum {x | x ∈ l} g := by
   have hfin : ({x | x ∈ l} : Set α).Finite := Set.Finite.ofFinset l.toFinset (fun _ => List.mem_toFinset)
-  rw [staticNsum, dif_pos hfin]
+  simp only [staticNsum, hfin, ↓reduceDIte]
   have htf : hfin.toFinset = l.toFinset := by ext x; simp
   rw [htf, List.sum_toFinset _ hnd]
 
@@ -594,7 +539,8 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
     have hinj : Set.InjOn (fun F : Set α => f '' F) (StaticMeetingNodeSet H P x) :=
       image_injOn_of_bij hbij fun F hF => by
         obtain ⟨y, hy, rfl, _, _⟩ := hF; exact H.face_subset_darts hy
-    rw [staticNsum_image hfin hinj wG, staticNsum, dif_pos hfin, staticNsum, dif_pos hfin]
+    rw [staticNsum_image hfin hinj wG]
+    simp only [staticNsum, hfin, ↓reduceDIte]
     refine Finset.sum_congr rfl fun F hF => ?_
     obtain ⟨y, hy, rfl, _, _⟩ := hfin.mem_toFinset.mp hF
     exact natWeightPreimage_apply hbij (H.face_subset_darts hy) wH
@@ -604,7 +550,8 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
     have hinj : Set.InjOn (fun F : Set α => f '' F) H.faceSet :=
       image_injOn_of_bij hbij fun F hF => by
         obtain ⟨y, hy, rfl⟩ := hF; exact H.face_subset_darts hy
-    rw [staticNsum_image hfin hinj wG, staticNsum, dif_pos hfin, staticNsum, dif_pos hfin]
+    rw [staticNsum_image hfin hinj wG]
+    simp only [staticNsum, hfin, ↓reduceDIte]
     refine Finset.sum_congr rfl fun F hF => ?_
     obtain ⟨y, hy, rfl⟩ := hfin.mem_toFinset.mp hF
     exact natWeightPreimage_apply hbij (H.face_subset_darts hy) wH
@@ -625,10 +572,10 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
       have hlen : ((HL L hL).face y).ncard = l.length := by
         rw [hfl]; exact listPairs_set_ncard hL hlL
       refine ⟨l, ?_, hfl.symm⟩
-      simp only [Set.mem_setOf_eq, List.mem_filter, facesAtF, List.contains_eq_mem, decide_eq_true_eq]
+      simp only [Set.mem_ofPred_eq, List.mem_filter, facesAtF, List.contains_eq_mem, decide_eq_true_eq]
       exact ⟨⟨hlL, hy1 ▸ mem_of_mem_listPairs_fst hylp⟩, hlen ▸ hPy⟩
     · rintro ⟨l, hl, rfl⟩
-      simp only [Set.mem_setOf_eq, List.mem_filter, facesAtF, List.contains_eq_mem, decide_eq_true_eq] at hl
+      simp only [Set.mem_ofPred_eq, List.mem_filter, facesAtF, List.contains_eq_mem, decide_eq_true_eq] at hl
       obtain ⟨⟨hlL, hvl⟩, hPl⟩ := hl
       obtain ⟨y, hylp, hy1⟩ := listPairs_fst_mem hvl
       have hyL : y ∈ listOfDarts L := rxMemListDarts.mpr ⟨l, hlL, hylp⟩
@@ -646,7 +593,7 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
     rw [hmeet_list_img hdvL hdv1 P]
     have hsub : {l : List ℕ | l ∈ (facesAtF L v).filter fun l => decide (P l.length)} ⊆ {l | l ∈ L} := by
       intro l hl
-      simp only [Set.mem_setOf_eq, List.mem_filter, facesAtF] at hl; exact hl.1.1
+      simp only [Set.mem_ofPred_eq, List.mem_filter, facesAtF] at hl; exact hl.1.1
     rw [((listPairs_set_inj hL).mono hsub).ncard_image]
     have hnd : ((facesAtF L v).filter fun l => decide (P l.length)).Nodup :=
       ((goodList_nodup hL).filter _).filter _
@@ -664,7 +611,7 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
     have hfin : ({l : List ℕ | l ∈ (facesAtF L v).filter fun l => decide (P l.length)} : Set (List ℕ)).Finite :=
       Set.Finite.ofFinset _ (fun _ => List.mem_toFinset)
     have hsub : {l : List ℕ | l ∈ (facesAtF L v).filter fun l => decide (P l.length)} ⊆ {l | l ∈ L} := by
-      intro l hl; simp only [Set.mem_setOf_eq, List.mem_filter, facesAtF] at hl; exact hl.1.1
+      intro l hl; simp only [Set.mem_ofPred_eq, List.mem_filter, facesAtF] at hl; exact hl.1.1
     rw [staticNsum_image hfin ((listPairs_set_inj hL).mono hsub) wG, list_sum_eq_staticNsum hnd wL]
     rfl
   -- Also note: `degF L v = (HL L hL).node dv |>.ncard` (via `Simple` on `HL L hL`)!
@@ -687,7 +634,7 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
       rw [hG_simp y hyD] at hinter
       exact (Set.mem_singleton_iff.mp hinter).symm
     have himg : StaticMeetingNodeSet (HL L hL) (fun _ => True) dv = (HL L hL).face '' (HL L hL).node dv := by
-      ext F; simp only [StaticMeetingNodeSet, Set.mem_setOf_eq, Set.mem_image]
+      ext F; simp only [StaticMeetingNodeSet, Set.mem_ofPred_eq, Set.mem_image]
       constructor
       · rintro ⟨y, _, rfl, _, hyn⟩; exact ⟨y, hyn, rfl⟩
       · rintro ⟨y, hyn, rfl⟩; exact ⟨y, (HL L hL).node_subset_darts hdvD hyn, rfl, trivial, hyn⟩
@@ -737,7 +684,7 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
       hexcept_eq hx hfxL hfx1]
   have hdeg_H : ∀ {v x}, x ∈ H.darts → f x ∈ listOfDarts L → (f x).1 = v →
       degF L v = (H.node x).ncard := fun {v x} hx hfxL hfx1 => by
-    have hni : (HL L hL).node (f x) = f '' H.node x := iso_orbit_image' H.nodeMap_permutes hn hx
+    have hni : (HL L hL).node (f x) = f '' H.node x := iso_orbit_image H.nodeMap_permutes hn hx
     rw [hdeg_eq_node hfxL hfx1, hni, (hbij.2.1.mono (H.node_subset_darts hx)).ncard_image]
   obtain ⟨_, _, _, _, _, _, ht9a, ht10, ht11a, ht11b, ht12o, _⟩ := htp
   obtain ⟨hA1, hA2, hA3, hAT1, hAT2, hAQ1, hAQ2, hAQ3, hATot, hATotal⟩ := hadmS7
@@ -751,7 +698,7 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
     have hdL : d ∈ listOfDarts L := rxMemListDarts.mpr ⟨face, hface, hdlp⟩
     obtain ⟨x, hx, hfx⟩ := hbij.2.2 ((mem_darts_HL_iff hL).mpr hdL)
     have hfc : (H.face x).ncard = face.length := by
-      have h1 : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image' H.faceMap_permutes hf hx
+      have h1 : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image H.faceMap_permutes hf hx
       rw [← (hbij.2.1.mono (H.face_subset_darts hx)).ncard_image, ← h1, hfx,
         face_HL_eq_listPairs hL hface (hUniq face hface) hdlp, listPairs_set_ncard hL hface]
     rw [← hfc]; exact ht9a x hx
@@ -787,24 +734,8 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
         exact hd1.symm.trans hd_in.2
       rw [himg, hinj.ncard_image]
       have hcoe : {v | v ∈ vertsF L} = ↑(vertsF L).toFinset := by ext v; simp
-      have hnd_v : (vertsF L).Nodup := by
-        unfold vertsF
-        have hloop : ∀ (l acc : List ℕ), acc.Nodup → (List.eraseDupsBy.loop (· == ·) l acc).Nodup := by
-          intro l; induction l with
-          | nil => intro acc hacc; simpa [List.eraseDupsBy.loop] using List.nodup_reverse.mpr hacc
-          | cons a rest ih =>
-            intro acc hacc
-            simp only [List.eraseDupsBy.loop]
-            split
-            · exact ih acc hacc
-            · rename_i hnot
-              refine ih (a :: acc) (List.nodup_cons.mpr ⟨?_, hacc⟩)
-              intro ha
-              have htr : (acc.any fun x2 => a == x2) = true :=
-                List.any_eq_true.mpr ⟨a, ha, beq_self_eq_true a⟩
-              rw [htr] at hnot; exact Bool.noConfusion hnot
-        exact hloop L.flatten [] List.nodup_nil
-      rw [hcoe, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd_v]
+      rw [hcoe, Set.ncard_coe_finset]
+      exact (List.toFinset_card_of_nodup List.nodup_eraseDups).symm
     simp only [tame10F]; rw [hv_card]; rcases ht10 with h | h | h <;> omega
   · -- `tame11aF L`
     intro v hv; obtain ⟨x, hx, hfxL, hfx1⟩ := hv_to_x v hv
@@ -839,11 +770,11 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
       have hfl : (HL L hL).face (f x) = {e | e ∈ listPairs face} := by
         rw [hfx]; exact face_HL_eq_listPairs hL hface (hUniq face hface) hdlp
       have hfc : (H.face x).ncard = face.length := by
-        have hfi : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image' H.faceMap_permutes hf hx
+        have hfi : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image H.faceMap_permutes hf hx
         rw [← (hbij.2.1.mono (H.face_subset_darts hx)).ncard_image, ← hfi, hfl, listPairs_set_ncard hL hface]
       have hw_eq : wL face = wH (H.face x) := by
         show wG {e | e ∈ listPairs face} = wH (H.face x)
-        have hfi : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image' H.faceMap_permutes hf hx
+        have hfi : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image H.faceMap_permutes hf hx
         rw [← hfl, hfi]
         exact natWeightPreimage_apply hbij (H.face_subset_darts hx) wH
       rw [← hfc, hw_eq]; exact hA1 x hx
@@ -973,7 +904,7 @@ theorem tamePlanar_le4_to_staticFgraph {α : Type*} [DecidableEq α]
   obtain ⟨x, hx, hfx⟩ := hbij.2.2 ((mem_darts_HL_iff hL).mpr (rxMemListDarts.mpr ⟨face, hface, hdlp⟩))
   have hfc : (H.face x).ncard = face.length := by
     have hfi : (HL L hL).face (f x) = f '' H.face x :=
-      iso_orbit_image' H.faceMap_permutes (fun a ha => (hcomm a ha).2.2) hx
+      iso_orbit_image H.faceMap_permutes (fun a ha => (hcomm a ha).2.2) hx
     rw [← (hbij.2.1.mono (H.face_subset_darts hx)).ncard_image, ← hfi, hfx,
       face_HL_eq_listPairs hL hface (hUniq face hface) hdlp, listPairs_set_ncard hL hface]
   rw [← hfc]; exact hmaxF_H x hx

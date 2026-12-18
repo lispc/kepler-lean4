@@ -26,8 +26,6 @@ public import Kepler.Text.Capstone
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.Text.LP.GeoCore.StdNonlin
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
