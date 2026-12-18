@@ -32,7 +32,6 @@ open scoped BigOperators
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. `2^-96` packed interval arithmetic (`pqiMem` & `qiMem`) -/
 
@@ -563,7 +562,7 @@ theorem pAtanLoPt_le_arctan (q : PInt) : pintR (pAtanLoPt q) ≤ Real.arctan (pi
       rw [qrVal_dOne, qrVal_toQR] at hR; push_cast at hR; exact hR
     have hq_pos : 0 < pintR q := by linarith
     have hqn : 0 < q.n := by
-      by_contra h; push_neg at h
+      by_contra h; push Not at h
       have : pintR q ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by exact_mod_cast h) (le_of_lt pS_pos_R)
       linarith
     obtain ⟨hlo0, _, hhi⟩ := recipPos_bounds hqn
@@ -579,7 +578,7 @@ theorem pAtanLoPt_le_arctan (q : PInt) : pintR (pAtanLoPt q) ≤ Real.arctan (pi
       rw [qrVal_dZero, qrVal_toQR] at hR; push_cast at hR; exact hR
     exact pAtanLoPoly_le_arctan hq0
   · have hq0 : pintR q ≤ 0 := by
-      by_contra h; push_neg at h
+      by_contra h; push Not at h
       have hQ : qrVal dZero ≤ qrVal q.toQR := by
         have hR : (qrVal dZero : ℝ) ≤ (qrVal q.toQR : ℝ) := by
           rw [qrVal_dZero, qrVal_toQR]; push_cast; linarith
@@ -590,7 +589,7 @@ theorem pAtanLoPt_le_arctan (q : PInt) : pintR (pAtanLoPt q) ≤ Real.arctan (pi
     rw [pintR_neg, Real.arctan_neg] at hat
     rw [pintR_neg]; linarith
   · have hqn : q.n < 0 := by
-      by_contra h; push_neg at h
+      by_contra h; push Not at h
       have hQ : qrVal dZero ≤ qrVal q.toQR := by
         have hR : (qrVal dZero : ℝ) ≤ (qrVal q.toQR : ℝ) := by
           rw [qrVal_dZero, qrVal_toQR]; push_cast
@@ -615,7 +614,7 @@ theorem arctan_le_pAtanHiPt (q : PInt) : Real.arctan (pintR q) ≤ pintR (pAtanH
       rw [qrVal_dOne, qrVal_toQR] at hR; push_cast at hR; exact hR
     have hq_pos : 0 < pintR q := by linarith
     have hqn : 0 < q.n := by
-      by_contra h; push_neg at h
+      by_contra h; push Not at h
       have : pintR q ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by exact_mod_cast h) (le_of_lt pS_pos_R)
       linarith
     obtain ⟨hlo0, hlo, _⟩ := recipPos_bounds hqn
@@ -630,7 +629,7 @@ theorem arctan_le_pAtanHiPt (q : PInt) : Real.arctan (pintR q) ≤ pintR (pAtanH
       rw [qrVal_dZero, qrVal_toQR] at hR; push_cast at hR; exact hR
     exact arctan_le_pAtanHiPoly hq0
   · have hq0 : pintR q ≤ 0 := by
-      by_contra h; push_neg at h
+      by_contra h; push Not at h
       have hQ : qrVal dZero ≤ qrVal q.toQR := by
         have hR : (qrVal dZero : ℝ) ≤ (qrVal q.toQR : ℝ) := by
           rw [qrVal_dZero, qrVal_toQR]; push_cast; linarith
@@ -641,7 +640,7 @@ theorem arctan_le_pAtanHiPt (q : PInt) : Real.arctan (pintR q) ≤ pintR (pAtanH
     rw [pintR_neg, Real.arctan_neg] at hat
     rw [pintR_neg]; linarith
   · have hqn : q.n < 0 := by
-      by_contra h; push_neg at h
+      by_contra h; push Not at h
       have hQ : qrVal dZero ≤ qrVal q.toQR := by
         have hR : (qrVal dZero : ℝ) ≤ (qrVal q.toQR : ℝ) := by
           rw [qrVal_dZero, qrVal_toQR]; push_cast
@@ -650,7 +649,7 @@ theorem arctan_le_pAtanHiPt (q : PInt) : Real.arctan (pintR q) ≤ pintR (pAtanH
       exact h2 ((qrVal_le _ _).mpr hQ)
     have hq_neg : pintR q < 0 := div_neg_of_neg_of_pos (by exact_mod_cast hqn) pS_pos_R
     obtain ⟨_, _, hhi⟩ := recipNeg_bounds hqn
-    have hhi0 : 0 ≤ pintR (pRecipNegHi q) := le_trans (by have := inv_neg''.mpr hq_neg; linarith) hhi
+    have hhi0 : 0 ≤ pintR (pRecipNegHi q) := le_trans (by have := inv_neg_iff.mpr hq_neg; linarith) hhi
     have hat1 : Real.arctan (-(pintR q)⁻¹) ≤ Real.arctan (pintR (pRecipNegHi q)) :=
       Real.arctan_strictMono.monotone hhi
     have hat2 := arctan_le_pAtanHiPoly hhi0
@@ -787,7 +786,7 @@ theorem pqiMem_pCapTight {V : PQI} {v : ℝ} (hv : pqiMem V v) :
         exact div_nonneg (by exact_mod_cast this) (le_of_lt hpS)
       exact ⟨by nlinarith [hv.1], h0'⟩
     · have hhi0 : pintR V.hi ≤ 0 := by
-        by_contra hgt; push_neg at hgt
+        by_contra hgt; push Not at hgt
         have h1' : PInt.le pZero V.lo = false := by
           cases h : PInt.le pZero V.lo with | false => rfl | true => exact absurd h h1
         have hlo_lt : V.lo.n < 0 := by unfold PInt.le pZero at h1'; simp at h1'; exact h1'
@@ -949,7 +948,7 @@ private theorem finRange_sum_eq {n : Nat} (f : Fin n → ℝ) :
   (Fin.sum_univ_def f).symm
 
 private theorem pPB_sum_ge {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → PInt}
-    (hw0 : ∀ i, 0 ≤ wR i) (hwp : ∀ i, wR i ≤ pintR (wp i))
+    (_hw0 : ∀ i, 0 ≤ wR i) (hwp : ∀ i, wR i ≤ pintR (wp i))
     {f : (Fin n → ℝ) → ℝ} {X : PJet n} (hE : JetEncl96 c wR f X)
     {x : Fin n → ℝ} (hx : InBox c wR x) (i : Fin n) {ξ : Fin n → ℝ} (hξ : InBox c wR ξ) :
     |∑ j : Fin n, hE.h ξ i j * (x j - c j)| ≤
@@ -1253,10 +1252,10 @@ noncomputable def jetEncl_mulK {n : Nat} {c wR : Fin n → ℝ} {fA fB : (Fin n 
         have ha := hA.hh x hx i j
         unfold PJet.eL at ha ⊢; unfold pMulJetK
         split_ifs at ha ⊢ with hji
-        · dsimp only; rw [if_pos hji]; exact pqiMem_pMulS hB.hval ha
+        · dsimp only; simp only [hji, ↓reduceIte]; exact pqiMem_pMulS hB.hval ha
         · dsimp only
           have hij : i ≤ j := le_of_lt (lt_of_not_ge hji)
-          rw [if_pos hij]
+          simp only [hij, ↓reduceIte]
           exact pqiMem_pMulS hB.hval ha
       hsym := fun x hx i j => by rw [hA.hsym x hx i j]
       hd1 := fun a b ha hb t ht => by
@@ -1292,12 +1291,12 @@ noncomputable def jetEncl_mulS {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → 
       have hBe := hB.hh x hx i j
       unfold PJet.eL at hAe hBe ⊢; unfold pMulJetS
       split_ifs at hAe hBe ⊢ with hji
-      · dsimp only; rw [if_pos hji]
+      · dsimp only; simp only [hji, ↓reduceIte]
         exact pqiMem_add (pqiMem_add (pqiMem_pMulS hVA hBe) (pqiMem_pMulS hPBi hPAj))
           (pqiMem_add (pqiMem_pMulS hVB hAe) (pqiMem_pMulS hPAi hPBj))
       · dsimp only
         have hij : i ≤ j := le_of_lt (lt_of_not_ge hji)
-        rw [if_pos hij]
+        simp only [hij, ↓reduceIte]
         have hstep := pqiMem_add (pqiMem_add (pqiMem_pMulS hVA hBe) (pqiMem_pMulS hPBj hPAi))
           (pqiMem_add (pqiMem_pMulS hVB hAe) (pqiMem_pMulS hPAj hPBi))
         convert hstep using 1; ring
@@ -1476,7 +1475,7 @@ private theorem nthOptG_some_of_lt {α : Type} :
     ∀ (l : List α) {m : Nat}, m < l.length → ∃ x, nthOptG l m = some x
   | [], _, hm => absurd hm (Nat.not_lt_zero _)
   | a :: _, 0, _ => ⟨a, rfl⟩
-  | _ :: rest, m + 1, hm => nthOptG_some_of_lt rest (Nat.lt_of_succ_lt_succ hm)
+  | _ :: rest, _ + 1, hm => nthOptG_some_of_lt rest (Nat.lt_of_succ_lt_succ hm)
 
 private theorem idxGetG_some_of_lt {α : Type} (l : List α) {k : Nat} (hk : k < l.length) :
     ∃ x, idxGetG l k = some x :=
@@ -1629,7 +1628,7 @@ theorem pRuleSymK2_sound {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → PInt}
     obtain ⟨v, hvR, hv, hg, he⟩ := hLit nd R h7 hR
     exact ⟨fun _ => v, by simp [evalNodeFunI, h7, hvR], ⟨jetEncl_const hv hg he⟩⟩
   · -- op = 11 (atan)
-    simp only [h11, Nat.reduceEqDiff, ↓reduceIte] at hR
+    simp only [h11, ↓reduceIte] at hR
     unfold pKidsOK at hkids; simp only [h11, Bool.and_eq_true, decide_eq_true_eq] at hkids
     obtain ⟨fA, hfA⟩ := idxGetG_some_of_lt fs (by rw [hS.1]; exact hkids.1)
     cases hA : idxGetG ps nd.a with

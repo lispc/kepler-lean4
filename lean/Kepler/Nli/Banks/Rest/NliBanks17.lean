@@ -44,8 +44,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks7
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.NliBanks17
 open Kepler.Text
 
@@ -94,7 +92,9 @@ private theorem marchal_gt_lmfun_123176 {h : ℝ} (h1 : (1.23176 : ℝ) ≤ h)
     rw [e]
   have hlm : lmfun h = (h0 - h) / (h0 - 1) := by
     unfold lmfun
-    rw [if_pos (by rw [h0]; linarith)]
+    split_ifs with hlt
+    · rfl
+    · rw [h0] at hlt; linarith
   -- the cleared certificate, positive on the whole `t`-interval
   have hkey : (0:ℝ) < (1.41421356 - h) * (hplus - h) * (17 * h - 9 * h ^ 2 - 3) *
         (h0 - 1) - (h0 - h) * ((1.41421357 - 1) * 5 * (hplus - 1)) := by
@@ -150,10 +150,9 @@ private theorem marchal_gt_lmfun_h0 {h : ℝ} (h1 : (1.26:ℝ) ≤ h) (h2 : h < 
     nlinarith [hA, h2]
   have hlm : lmfun h = 0 := by
     unfold lmfun
-    by_cases hh : h ≤ h0
-    · rw [if_pos hh, show h = h0 by linarith [show h0 = (1.26:ℝ) from rfl],
-        sub_self, zero_div]
-    · rw [if_neg hh]
+    split_ifs with hh
+    · rw [show h = h0 by linarith [show h0 = (1.26:ℝ) from rfl], sub_self, zero_div]
+    · rfl
   rw [hlm, marchalQuartic]
   exact div_pos hprod hD
 

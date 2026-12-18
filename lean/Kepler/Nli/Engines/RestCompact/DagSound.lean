@@ -24,7 +24,6 @@ open DagSoundAux
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 /-! ## 4. `mkRestDerivNodes` Vocabulary & Fold Soundness (ALL 6 Axes) -/
 
@@ -52,7 +51,7 @@ private theorem restUpsBlock_vocab (xa xb xc c4 base : Nat) :
     ∀ nd ∈ restUpsBlock xa xb xc c4 base, nd.op ≤ 7 ∨ nd.op = 11 := by
   intro nd hnd; unfold restUpsBlock at hnd
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hnd
-  rcases hnd with rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [mk2, mkc, mks, mk7])
+  rcases hnd with rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [mk2])
 
 theorem mkRestDerivNodes_vocab (axis : Fin 6) (cfg : RestFormulaCfg) (dihShift : Nat) (sqrts : List OxI.QR) :
     ∀ nd ∈ mkRestDerivNodes axis cfg dihShift sqrts, nd.op ≤ 7 ∨ nd.op = 11 := by
@@ -262,11 +261,11 @@ private theorem fold_diffCBlock (cfg : RestFormulaCfg) (axis k : Fin 6)
       refine ⟨p1, [p1, p0], fold_cons_eq s0 (fold_cons_eq s1 rfl), rfl, ?_, fun x => by simp [hp1, hp0, hk0]⟩
       rw [show b1 + 1 = acc1.length + [p0].length from by rw [hl1]; rfl]
       exact get_head_ox p1 [p0] acc1
-    · simp only [bC1Pair, hc1, ↓reduceIte]
+    · simp only [bC1Pair, hc1]
       refine ⟨f0, [], rfl, rfl, hget0, fun x => ?_⟩
       by_cases hk0 : k = 0
       · subst hk0
-        have hn0 : cfg.cB.n = 0 := by simp only [Fin.val_zero, beq_self_eq_true, Bool.true_and, bne_iff_ne, ne_eq, decide_eq_true_eq, not_not] at hc1; exact hc1
+        have hn0 : cfg.cB.n = 0 := by simp only [Fin.val_zero, beq_self_eq_true, Bool.true_and, bne_iff_ne, ne_eq, not_not] at hc1; exact hc1
         have hq0 : (qrToQ cfg.cB : ℝ) = 0 := by simp only [qrToQ_def]; simp [hn0]
         simp [hq0]
       · simp [hk0]
@@ -303,7 +302,7 @@ private theorem fold_diffCBlock (cfg : RestFormulaCfg) (axis k : Fin 6)
       refine ⟨q1, [q1, q0], fold_cons_eq s0 (fold_cons_eq s1 rfl), rfl, ?_, rfl, by simp, fun x => by simp [hq1, hq0, ha0]⟩
       rw [show b2 + 1 = acc2.length + [q0].length from by rw [hl2]; rfl]
       exact get_head_ox q1 [q0] acc2
-    · simp only [bC2Pair, hc2, ↓reduceIte]
+    · simp only [bC2Pair, hc2]
       have hhd : acc2.head? = some f1 := by
         -- `f1` is top of `acc2`!
         have htop : bC1Pair.2 = acc2.length - 1 := by
@@ -321,7 +320,7 @@ private theorem fold_diffCBlock (cfg : RestFormulaCfg) (axis k : Fin 6)
       refine ⟨f1, [], rfl, rfl, hget1, hhd, by simp; omega, fun x => ?_⟩
       by_cases ha0 : axis = 0
       · subst ha0
-        have hn0 : cfg.cB.n = 0 := by simp only [Fin.val_zero, beq_self_eq_true, Bool.true_and, bne_iff_ne, ne_eq, decide_eq_true_eq, not_not] at hc2; exact hc2
+        have hn0 : cfg.cB.n = 0 := by simp only [Fin.val_zero, beq_self_eq_true, Bool.true_and, bne_iff_ne, ne_eq, not_not] at hc2; exact hc2
         have hq0 : (qrToQ cfg.cB : ℝ) = 0 := by simp only [qrToQ_def]; simp [hn0]
         simp [hq0]
       · simp [ha0]
@@ -1069,12 +1068,12 @@ private theorem fold_mkRestDerivNodes_core (axis : Fin 6) (cfg : RestFormulaCfg)
           (fold_cons_eq s5 (fold_cons_eq s6 (fold_cons_eq s7 rfl))))))),
         ⟨[bp7, bp6, bp5, bp4, bp3, bp2, bp1, bp0], rfl⟩,
         fun x _ => by simp [hbp7, hbp6, hbp5, hbp4, hbp3, hbp2, hbp1, hbp0, (hsD_eq hnsT x).1]⟩
-    · rw [if_neg hbb]
+    · simp only [hbb, ↓reduceIte, Bool.false_eq_true]
       cases hT : aT with
       | nil => simp [aT, aS, mAlg] at hT
       | cons hd tl =>
         rw [hT] at hhdAD; simp only [List.head?_cons, Option.some.injEq] at hhdAD
-        exact ⟨fAD, tl, by simp [FoldI, hhdAD], ⟨[], by simp [hhdAD]⟩, fun x _ => by rw [if_neg hbb]; ring⟩
+        exact ⟨fAD, tl, by simp [FoldI, hhdAD], ⟨[], by simp [hhdAD]⟩, fun x _ => by ring⟩
   obtain ⟨ff, fs, hfbmp, ⟨mpre, hmpre⟩, hff_eq⟩ := hbmpFold
   have hchain : FoldI evalOxFunI
       (restPreludeNodes needSqrt s.1 s.2.1 s.2.2.1 s.2.2.2 ++

@@ -22,7 +22,6 @@ open Kepler.Nli.Engines.LpCompact (evalLpFunI)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 3. Schläfli Target, `mkSchlafliAdapter_sound`, and All-6-Axis `HasDerivAt` -/
 
@@ -34,7 +33,7 @@ theorem oxGenFCfg_pureHalf (lmMask : Fin 6 → Bool) (x : Fin 6 → ℝ) :
     oxGenFCfg (pureHalfCfg lmMask) x =
       gamma4fgcy (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) lmfun / 2 := by
   unfold oxGenFCfg oxGenF pureHalfCfg
-  simp [qrZero, qrToQ_def]
+  simp [qrZero]
   ring
 
 /-- Canonical `S_4` tetrahedral edge permutation sending edge `axis` to slot `0` (for `lm=false`)
@@ -49,13 +48,19 @@ theorem dihYPerm_comp (k : Nat) (j : Fin 6) (x : Fin 6 → ℝ) :
       dihY a b c d e f = dihY a b' c' d e' f' := fun a b c d e f b' c' e' f' h1 h2 => by
     unfold dihY dihXf; rw [h1, h2]
   match k with
-  | 0 | 1 | 2 | 3 | 4 | _ + 5 =>
-    fin_cases j <;> (
+  | 0 =>
+    fin_cases j <;>
       simp only [dihYPerm, restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
         show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl] <;>
-      (first | rfl | exact hdih _ _ _ _ _ _ _ _ _ _ (by unfold deltaX; ring) (by unfold deltaX4; ring)))
+        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl]
+  | 1 | 2 | 3 | 4 | _ + 5 =>
+    (fin_cases j <;>
+      simp only [dihYPerm, restDihPerm, vec6, Fin.isValue,
+        show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
+        show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
+        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl]) <;>
+      exact hdih _ _ _ _ _ _ _ _ _ _ (by unfold deltaX; ring) (by unfold deltaX4; ring)
 
 theorem gamma4fgcy_tetPerm (k : Nat) (x : Fin 6 → ℝ) :
     gamma4fgcy (x (restDihPerm k 0)) (x (restDihPerm k 1)) (x (restDihPerm k 2))
@@ -157,7 +162,7 @@ theorem buildDiffC_spec {d : DagB} (hd : DagOK d) (hp : PreludeEq d) {C : RestCo
       ck * x axis - ca * x k) := by
   dsimp only
   unfold buildDiffC
-  cases hk : lmMask k <;> cases ha : lmMask axis <;> simp only [hk, ha, Bool.and_true, Bool.and_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+  cases hk : lmMask k <;> cases ha : lmMask axis <;> simp only [Bool.and_true, Bool.and_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
   · -- F, F
     refine dag_step_step (step_dRat hd (mkQR 1 2)) fun d1 cG ok1 e1 hcG => ?_
     have hp := hp.ext e1; have hC := hC.ext e1
@@ -223,7 +228,7 @@ private theorem dag_forIn_cons {α β : Type} (a : α) (as : List α) (s : β)
       match f a s d with
       | (d', ForInStep.done s') => (d', s')
       | (d', ForInStep.yield s') => (forIn as s' f) d' := by
-  simp only [List.forIn_cons, Bind.bind, Pure.pure, Monad.toBind, Monad.toApplicative, Applicative.toPure]
+  simp only [List.forIn_cons, Bind.bind, Pure.pure]
   cases f a s d with
   | mk d' st => cases st <;> rfl
 
@@ -307,7 +312,7 @@ private theorem schlafli_faces2_step (d0 : DagB) (acc0 : Nat)
       let p2 ← dMul p1 idxC2
       dAdd acc1 p2)) d0 := by
     unfold schlafliRun2
-    simp only [List.forIn_cons, List.forIn_nil, Bind.bind, Pure.pure, Monad.toBind, Monad.toApplicative, Applicative.toPure]
+    simp only [List.forIn_cons, List.forIn_nil, Bind.bind, Pure.pure]
   dsimp only
   rw [heq]
   refine dag_step_step (schlafli_face1_step d0 acc0 ia1 ib1 ic1 t1a t1b fAcc f1a f1b hok hp hAcc h1a h1b) fun d1 acc1 ok1 e1 hacc1 => ?_
@@ -632,10 +637,10 @@ theorem mkSchlafliAdapter_sound (axis : Fin 6) (lmMask : Fin 6 → Bool) (root :
             fOut x = if lmMask axis then fAlg x - Real.sqrt (deltaXY x) * dihYPerm axis x * (gchi1R / 2) else fAlg x := by
       intro dCur accIdx fAlg C dNode dxA cNegG hok hpc hCc hacc htop hdN hdxA hng
       cases hlma : lmMask axis
-      · simp only [hlma, Bool.false_eq_true, ↓reduceIte]
+      · simp only [Bool.false_eq_true, ↓reduceIte]
         dsimp only [Bind.bind, Pure.pure, Monad.toBind, Monad.toApplicative, Applicative.toPure]
         exact ⟨fAlg, ⟨hok, DagExt.refl dCur, htop, hacc⟩, fun _ _ => rfl⟩
-      · simp only [hlma, ↓reduceIte]
+      · simp only [↓reduceIte]
         refine dag_ex_step (step_dSqrt hok hdN) fun dSD sD okSD eSD hsD => ?_
         have hpc := hpc.ext eSD; have hCc := hCc.ext eSD; have hacc := hacc.ext eSD; have hdxA := hdxA.ext eSD; have hng := hng.ext eSD
         refine dag_ex_step (step_dMul okSD hpc.hc2 hsD) fun dTwo twoSD okTwo eTwo hTwo => ?_

@@ -21,7 +21,6 @@ open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 namespace Flat56SoundAux
 

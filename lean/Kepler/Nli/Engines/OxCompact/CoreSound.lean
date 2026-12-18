@@ -26,7 +26,6 @@ open Kepler.Nli.Engines.OxCompact.PJet96
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 4000000
 
 /-! ## 0. Local `atn2` → `arctan` & `dihY` → `arctan` bridge (0 `Taylor*`) -/
 
@@ -149,12 +148,12 @@ private theorem dX4LowerQR_sound {root : CBox6}
         (qrVal (if h : j < 6 then (root.hi ⟨j, h⟩).mul (root.hi ⟨j, h⟩) else OxI.dZero) : ℝ) := by
     intro j
     by_cases h : j < 6
-    · simp only [dif_pos h, qrVal_mul, Rat.cast_mul]
+    · simp only [h, ↓reduceDIte, qrVal_mul, Rat.cast_mul]
       have hlo : (qrVal (root.lo ⟨j, h⟩) : ℝ) ≤ x ⟨j, h⟩ := (hx ⟨j, h⟩).1
       have hhi : x ⟨j, h⟩ ≤ (qrVal (root.hi ⟨j, h⟩) : ℝ) := (hx ⟨j, h⟩).2
       have h2 : (2 : ℝ) ≤ (qrVal (root.lo ⟨j, h⟩) : ℝ) := by exact_mod_cast hlo2 ⟨j, h⟩
       exact ⟨by nlinarith, by nlinarith, by nlinarith⟩
-    · simp only [dif_neg h, qrVal_dZero, Rat.cast_zero, mul_zero]
+    · simp only [h, ↓reduceDIte, qrVal_dZero, Rat.cast_zero, mul_zero]
       exact ⟨le_rfl, le_rfl, le_rfl⟩
   dsimp only [dX4LowerQR]
   generalize hp : dihPerm k = tup
@@ -221,15 +220,13 @@ private theorem dX4LowerQR_sound {root : CBox6}
       (qrVal (if OxI.dZero.le linLo then xl1.mul linLo else xh1.mul linLo) : ℝ) ≤
         X1 * (X2 + X3 + X5 + X6 - X1 - 2 * X4) := by
     have hX1nn : 0 ≤ X1 := le_trans h10 h1l
-    by_cases hc : OxI.dZero.le linLo = true
-    · rw [if_pos hc]
-      simp only [qrVal_mul, Rat.cast_mul]
+    split_ifs with hc
+    · simp only [qrVal_mul, Rat.cast_mul]
       have hln : (0 : ℝ) ≤ (qrVal linLo : ℝ) := by
         have h := (qrVal_le _ _).mp hc
         rw [qrVal_dZero] at h; exact_mod_cast h
       nlinarith
-    · rw [if_neg hc]
-      simp only [qrVal_mul, Rat.cast_mul]
+    · simp only [qrVal_mul, Rat.cast_mul]
       have hln : (qrVal linLo : ℝ) ≤ 0 := by
         have hf : ¬ (0 : ℚ) ≤ qrVal linLo := fun h =>
           hc ((qrVal_le _ _).mpr (by rwa [qrVal_dZero]))
@@ -309,7 +306,7 @@ theorem oxRootCond_of_checkOxRootB (cfg : OxDebtCfg) (root : CBox6)
     have hDpos : (0 : ℝ) < deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) := by linarith
     have hden_pos : (0 : ℝ) < 2 * (if h : i1 < 6 then x ⟨i1, h⟩ else 0) *
         Real.sqrt (deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)) := by
-      simp only [dif_pos hi1]
+      simp only [hi1, ↓reduceDIte]
       exact mul_pos (by linarith) (Real.sqrt_pos.mpr hDpos)
     rw [← div_eq_mul_inv, div_lt_one hden_pos]
     rw [Bool.or_eq_true] at hsh
@@ -319,7 +316,7 @@ theorem oxRootCond_of_checkOxRootB (cfg : OxDebtCfg) (root : CBox6)
       linarith
     · have hlt := (qrVal_lt _ _).mp hsq
       rw [qrVal_mul, qrVal_mul, show qrVal (⟨200, 0⟩ : OxI.QR) = 200 by norm_num [qrVal]] at hlt
-      simp only [dif_pos hi1, qrVal_mul] at hlt
+      simp only [hi1, ↓reduceDIte, qrVal_mul] at hlt
       have hltR : (qrVal (dX4LowerQR root k) : ℝ) * (qrVal (dX4LowerQR root k) : ℝ) <
           200 * ((qrVal (root.lo ⟨i1, hi1⟩) : ℝ) * (qrVal (root.lo ⟨i1, hi1⟩) : ℝ)) := by
         exact_mod_cast hlt
@@ -331,7 +328,7 @@ theorem oxRootCond_of_checkOxRootB (cfg : OxDebtCfg) (root : CBox6)
             Real.sqrt (deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5))) ^ 2 =
           4 * (x ⟨i1, hi1⟩ * x ⟨i1, hi1⟩) *
             deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) := by
-        simp only [dif_pos hi1]
+        simp only [hi1, ↓reduceDIte]
         rw [mul_pow, mul_pow, Real.sq_sqrt (le_of_lt hDpos)]; ring
       have hsq_lt : (qrVal (dX4LowerQR root k) : ℝ) ^ 2 <
           (2 * (if h : i1 < 6 then x ⟨i1, h⟩ else 0) *

@@ -28,7 +28,6 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def deltaXY FoldI eval
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-- One-call `Flat56` consumer for a single `mkRestGamma4Nodes cfg` tree. -/
 theorem restGamma4_tree_sound_flat56 (cfg : RestFormulaCfg) (cgs : List CornerGuardKind)
@@ -390,17 +389,17 @@ private theorem inv_lt_len_restDihFromDx4Block (yEdge dx4Idx twoSD c0 c1 pPi2 pP
   unfold restDihFromDx4Block at hnd ⊢
   dsimp only at hnd ⊢
   split at hnd
-  · rename_i h0; rw [if_pos h0]
-    simp only [List.append_eq, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd
-    rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2] at hop ⊢ <;> omega
-  · rename_i h0; rw [if_neg h0]
+  · rename_i h0; simp only [h0, ↓reduceIte]
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd
+    rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2] at hop ⊢
+  · rename_i h0; simp only [h0]
     split at hnd
-    · rename_i h1; rw [if_pos h1]
-      simp only [List.append_eq, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd
-      rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2] at hop ⊢ <;> omega
-    · rename_i h1; rw [if_neg h1]
-      simp only [List.append_eq, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd
-      rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2] at hop ⊢ <;> omega
+    · rename_i h1; simp only [h1, ↓reduceIte]
+      simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd
+      rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2] at hop ⊢
+    · rename_i h1; simp only [h1]
+      simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd
+      rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2] at hop ⊢
 
 private theorem no_inv_restPreludeNodes (needSqrt : Bool) (s0 s1 s2 s3 : OxI.QR)
     (nd : OxI.NNode 6) (hnd : nd ∈ restPreludeNodes needSqrt s0 s1 s2 s3) : nd.op ≠ 5 := by
@@ -469,7 +468,7 @@ private theorem no_inv_addDih_term (lm : Bool) (hasCB : Bool) (kVal dIdx accIdx 
       wBlk ++ bBlk ++ mBlk)) : False := by
   cases lm <;> cases hasCB <;> dsimp only at hnd <;>
     simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte,
-      List.append_eq, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd <;>
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hnd <;>
     rcases hnd with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2, mkc] at hop
 
 private theorem inv_lt_len_mkRestGamma4Nodes (cfg : RestFormulaCfg) (sig : Nat) (sqrts : List OxI.QR)
@@ -639,12 +638,12 @@ private theorem inv_lt_len_mkRestDerivNodes (axis : Fin 6) (cfg : RestFormulaCfg
       · simp only [algBlk, List.mem_cons, List.not_mem_nil, or_false] at halg
         rcases halg with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
           simp [mk2] at hop ⊢
-        · simp only [List.length_append, hpre_len, hdx0, hdx1, hdx2, hdx3, hdx4, hdx5, hcsts, hupsA, hupsB, halg_len]; omega
-        · simp only [List.length_append, hpre_len, hdx0, hdx1, hdx2, hdx3, hdx4, hdx5, hcsts, hupsA, hupsB, halg_len]; omega
+        · simp only [hdx0, hdx1, hdx2, hdx3, hdx4, hdx5, hcsts, hupsA, hupsB, halg_len]; omega
+        · simp only [hdx0, hdx1, hdx2, hdx3, hdx4, hdx5, hcsts, hupsA, hupsB, halg_len]; omega
     · split at hdih
       · cases hdih
       · rename_i hlm
-        rw [if_neg hlm]
+        simp only [hlm, Bool.false_eq_true, ↓reduceIte]
         rcases List.mem_append.mp hdih with hdB | hmul
         · have hlt := inv_lt_len_restDihFromDx4Block _ _ _ _ _ _ _ _ _ nd hdB hop
           have hdB_len : dB.length = (restDihFromDx4Block (↑axis) (dxIdx opp) 49 12 13 17 18 (dihShift % 4) sPos).length := rfl

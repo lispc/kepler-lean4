@@ -21,7 +21,6 @@ open Kepler.Nli.Engines.OxCompact.PJet96
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 2500000
 
 /-! ## 2. `SBox96`, `SJet96`, `JetEncl96` Combinators, & `sSlackOk96` Soundness -/
 
@@ -460,13 +459,27 @@ noncomputable def sjetAdd96_encl {c wR : Fin 6 → ℝ} {fA fB : (Fin 6 → ℝ)
     hval := by
       have ha : si96Mem (sjetVal96 A) (fA c) := by change pqiMem _ _; rw [← toPJet_v]; exact hA.hval
       have hb : si96Mem (sjetVal96 B) (fB c) := by change pqiMem _ _; rw [← toPJet_v]; exact hB.hval
-      cases A <;> cases B <;> simp only [sjetAdd96, sjetVal96] at *
-      all_goals
-        rw [toPJet_v]; change si96Mem _ _
-        first
-        | exact si96Mem_add ha hb
-        | (have ha0 : fA c = 0 := pqiMem_eq_zero_of_pqiZeroB rfl ha; rw [ha0, zero_add]; exact hb)
-        | (have hb0 : fB c = 0 := pqiMem_eq_zero_of_pqiZeroB rfl hb; rw [hb0, add_zero]; exact ha)
+      cases A with
+      | zero =>
+        have ha0 : fA c = 0 := pqiMem_eq_zero_of_pqiZeroB rfl ha
+        rw [ha0, zero_add]
+        cases B <;> (simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact hb)
+      | const _ =>
+        cases B with
+        | zero =>
+          have hb0 : fB c = 0 := pqiMem_eq_zero_of_pqiZeroB rfl hb
+          rw [hb0, add_zero]
+          simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact ha
+        | const _ => simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact si96Mem_add ha hb
+        | full _ _ _ => simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact si96Mem_add ha hb
+      | full _ _ _ =>
+        cases B with
+        | zero =>
+          have hb0 : fB c = 0 := pqiMem_eq_zero_of_pqiZeroB rfl hb
+          rw [hb0, add_zero]
+          simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact ha
+        | const _ => simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact si96Mem_add ha hb
+        | full _ _ _ => simp only [sjetAdd96, sjetVal96] at *; rw [toPJet_v]; exact si96Mem_add ha hb
     hgc := fun i => by
       cases A <;> cases B <;> simp only [sjetAdd96]
       · have ha : hA.g c i = 0 := pqiMem_eq_zero_of_pqiZeroB rfl (hA.hgc i)

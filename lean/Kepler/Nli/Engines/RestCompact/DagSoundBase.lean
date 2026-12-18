@@ -31,7 +31,6 @@ open Kepler.Nli.Engines.LpCompact (opaque_fn)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 1200000
 
 /-! ## 1. Targets (`restGamma4Target` & `restDerivTarget`) -/
 
@@ -100,15 +99,15 @@ theorem restPreludeNodes_vocab (needSqrt : Bool) (s0 s1 s2 s3 : OxI.QR) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [mk2, mkc, mks, mk7])
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [mk2, mkc, mk7])
   · cases needSqrt
     · simp only [Bool.not_false, ↓reduceIte, List.mem_replicate] at h
       rcases h with ⟨_, rfl⟩; left; decide
     · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [mk2, mkc, mks, mk7])
+        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (left; simp [mk2])
   · cases needSqrt <;> simp only [↓reduceIte, Bool.false_eq_true, List.mem_cons, List.not_mem_nil, or_false] at h <;>
-      rcases h with rfl | rfl <;> (left; simp [mk2, mkc, mks, mk7])
+      rcases h with rfl | rfl <;> (left; simp [mk2, mkc, mks])
 
 /-- Fold soundness of `restPreludeNodes needSqrt s0 s1 s2 s3`: produces `acc0` of length 50
 with exact entries for `y_i`, `x_i`, constants `0..4`, tag-7 constants, `S`, `sqrt(Delta)`, `2*sqrt(Delta)`. -/
@@ -200,7 +199,7 @@ theorem fold_restPreludeNodes (needSqrt : Bool) (s0 s1 s2 s3 : OxI.QR) :
       unfold restPreludeNodes; simp only [Bool.not_false, ↓reduceIte, Bool.false_eq_true]
       exact fold_append_chain (fold_append_chain hhead hz20) htail
     have goH : ∀ idx < 28, idxGetG acc0 idx = idxGetG headAcc idx := fun idx hi => by
-      rw [show acc0 = ([n49, n48] ++ z20) ++ headAcc by simp [acc0, List.append_assoc]]
+      rw [show acc0 = ([n49, n48] ++ z20) ++ headAcc by simp [acc0]]
       exact idxGetG_append _ headAcc idx (by omega)
     refine ⟨acc0, n27, n48, n49, hfull, by simp [acc0, z20, hheadLen],
       fun i => by rw [goH i.val (by omega)]; fin_cases i <;> rfl,
@@ -288,7 +287,7 @@ theorem fold_restPreludeNodes (needSqrt : Bool) (s0 s1 s2 s3 : OxI.QR) :
       unfold restPreludeNodes; simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       exact fold_append_chain (fold_append_chain hhead hdel_fold) htail
     have goH : ∀ idx < 28, idxGetG acc0 idx = idxGetG headAcc idx := fun idx hi => by
-      rw [show acc0 = ([n49, n48] ++ mDel) ++ headAcc by simp [acc0, List.append_assoc]]
+      rw [show acc0 = ([n49, n48] ++ mDel) ++ headAcc by simp [acc0]]
       exact idxGetG_append _ headAcc idx (by omega)
     have hD_eq : ∀ x, n47 x = deltaXY x := by
       intro x
@@ -587,7 +586,7 @@ private theorem fold_g4_addDihTerm (cfg : RestFormulaCfg) (k : Fin 6)
       · rw [show base + wBlk.length + 1 = acc1.length + [fb0].length from by rw [hl1]; rfl]
         exact get_head_ox fb1 [fb0] acc1
       · simp only [hfb1, hfb0, hfw0_eq, restDerivCoef, hk0, ↓reduceIte]
-    · simp only [bBlk, wIdx, hcb, ↓reduceIte]
+    · simp only [bBlk, wIdx, hcb]
       refine ⟨fw0, [], rfl, rfl, hgetW0, fun x => ?_⟩
       unfold restDerivCoef; dsimp only
       rw [hfw0_eq]
@@ -595,7 +594,7 @@ private theorem fold_g4_addDihTerm (cfg : RestFormulaCfg) (k : Fin 6)
       · subst hk0
         have hn0 : cfg.cB.n = 0 := by
           simp only [Fin.val_zero, beq_self_eq_true, Bool.true_and, bne_iff_ne, ne_eq,
-            decide_eq_true_eq, not_not] at hcb
+            not_not] at hcb
           exact hcb
         have hq0 : (qrToQ cfg.cB : ℝ) = 0 := by simp only [qrToQ_def]; simp [hn0]
         simp [hq0]
@@ -639,7 +638,6 @@ private def g4BumpPair (cfg : RestFormulaCfg) (a5 u : Nat) : List (OxI.NNode 6) 
        mk2 3 (u + 6) (u + 7), mkc ⟨125000, 106928⟩, mk2 4 (u + 8) (u + 9), mk2 2 a5 (u + 10)
      ], u + 11)
 
-set_option maxHeartbeats 2500000 in
 private theorem fold_mkRestGamma4Nodes_core (cfg : RestFormulaCfg) (sig : Nat)
     (s : OxI.QR × OxI.QR × OxI.QR × OxI.QR)
     (bd0 : List (OxI.NNode 6)) (d0 b1 : Nat)
@@ -1130,7 +1128,7 @@ private theorem fold_mkRestGamma4Nodes_core (cfg : RestFormulaCfg) (sig : Nat)
           exact ⟨tl, by rw [hgetBmp]⟩
       obtain ⟨tl, htl⟩ := hhead14
       refine ⟨fbmp, tl, by simp [hc, FoldI, htl], ⟨[], by simpa using htl.symm⟩, fun x => by simp [hq0]⟩
-    · simp only [hc, if_neg]
+    · simp only [hc]
       obtain ⟨fc0, hfc0⟩ := opaque_fn (fun _ : Fin 6 → ℝ => (qrToQ cfg.cC : ℝ))
       obtain ⟨fc1, hfc1⟩ := opaque_fn (fun x => fbmp x + fc0 x)
       have s0 : evalOxFunI acc14 (mkc cfg.cC) = some fc0 := by

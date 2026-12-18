@@ -33,8 +33,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks3
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.NliQitnpea
 
 open Kepler.Text
@@ -115,31 +113,35 @@ theorem nliRestQITNPEA4003532128a_proved : bank_QITNPEA4003532128a := by
         linarith
       have hline : 0 ≤ (8 - u) * T - 25 := by
         rw [hT]
-        have h1 : (0:ℝ) ≤ u - 0.97325936 := by linarith
-        have h2 : (0:ℝ) ≤ 1.9349472 - u := by linarith
-        nlinarith [mul_nonneg h1 h2]
+        have h1 : (0:ℝ) ≤ u - 0.97325936 := sub_nonneg.mpr hu0
+        have h2 : (0:ℝ) ≤ 1.9349472 - u := sub_nonneg.mpr hu1
+        nlinarith only [mul_nonneg h1 h2, h1, h2]
       have htT : t ≤ T := by
         by_contra hcon
         push Not at hcon
         have hlt : (8 - u) * (T - t) < 0 := mul_neg_of_pos_of_neg h8u (by linarith)
-        nlinarith [ht25, hline, hlt]
+        nlinarith only [ht25, hline, hlt]
       have htu : u ≤ t := by rw [hu, ht]; linarith
       -- ## concavity in t: g(u,t) ≥ g(u,T) since u ≤ t ≤ T
       have hg : 16 * u - 4 * u ^ 2 + 4 * T * u - 2 * T ^ 2
           ≤ 16 * u - 4 * u ^ 2 + 4 * t * u - 2 * t ^ 2 := by
-        have h1 : (0:ℝ) ≤ T - t := by linarith
-        have h2 : (0:ℝ) ≤ T + t - 2 * u := by linarith
-        nlinarith [mul_nonneg h1 h2]
+        have h1 : (0:ℝ) ≤ T - t := sub_nonneg.mpr htT
+        have h2 : (0:ℝ) ≤ T + t - 2 * u := by linarith only [htT, htu]
+        have hid : (16 * u - 4 * u ^ 2 + 4 * t * u - 2 * t ^ 2) -
+            (16 * u - 4 * u ^ 2 + 4 * T * u - 2 * T ^ 2) =
+            2 * ((T - t) * (T + t - 2 * u)) := by ring
+        linarith only [hid, mul_nonneg h1 h2]
       -- ## the concave quadratic in u stays above its endpoint minimum 0.3159…
       have hq : (0.14:ℝ) < 16 * u - 4 * u ^ 2 + 4 * T * u - 2 * T ^ 2 := by
         rw [hT]
-        have h1 : (0:ℝ) ≤ u - 0.97325936 := by linarith
-        have h2 : (0:ℝ) ≤ 1.9349472 - u := by linarith
+        have h1 : (0:ℝ) ≤ u - 0.97325936 := sub_nonneg.mpr hu0
+        have h2 : (0:ℝ) ≤ 1.9349472 - u := sub_nonneg.mpr hu1
+        have hprod : (0:ℝ) ≤ (u - 0.97325936) * (1.9349472 - u) := mul_nonneg h1 h2
         have hq0 : (0.3:ℝ) < 16 * 0.97325936 - 4 * (0.97325936:ℝ) ^ 2
             + 4 * 3.558 * 0.97325936 - 2 * 3.558 ^ 2 := by norm_num
         have hq1 : (13:ℝ) < 16 * 1.9349472 - 4 * (1.9349472:ℝ) ^ 2
             + 4 * 4.12251076208 * 1.9349472 - 2 * 4.12251076208 ^ 2 := by norm_num
-        nlinarith [hq0, hq1, mul_nonneg h1 h2]
+        nlinarith only [hq0, hq1, hprod, h1, h2]
       refine Or.inr (Or.inl ?_)
       rw [dY]
       linarith

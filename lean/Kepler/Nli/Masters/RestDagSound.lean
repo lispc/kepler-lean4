@@ -32,7 +32,6 @@ open Kepler.Nli.Engines.LpCompact (evalLpFunI arctan_shift_hi lpPreludeNodes)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 2000000
 
 theorem oxGenFCfg_eq_sum (cfg : OxDebtCfg) (x : Fin 6 → ℝ) :
     oxGenFCfg cfg x =
@@ -771,7 +770,7 @@ theorem mkEta126GtAdapter_sound (root : CBox6) :
 /-! ## 4. Monotonicity of `H(x) = rhoX x - 8 * deltaX x` on `[4, 8]^6` & Downward-Fermat -/
 
 theorem rhoSub8Delta_mono_0 {a b x2 x3 x4 x5 x6 : ℝ}
-    (hab : a ≤ b) (ha : 4 ≤ a) (hb : b ≤ 8)
+    (hab : a ≤ b) (ha : 4 ≤ a) (_hb : b ≤ 8)
     (h2 : 4 ≤ x2) (h3 : 4 ≤ x3) (h4l : 4 ≤ x4) (h4h : x4 ≤ 8)
     (h5 : 4 ≤ x5) (h6 : 4 ≤ x6) :
     rhoSub8Delta a x2 x3 x4 x5 x6 ≤ rhoSub8Delta b x2 x3 x4 x5 x6 := by
@@ -851,7 +850,7 @@ theorem downward_fermat_guarded {f f' H : ℝ → ℝ} {lo b : ℝ}
     (hbase : 0 < H lo ∨ 0 < f lo) :
     0 < H b ∨ 0 < f b := by
   by_contra hneg
-  push_neg at hneg
+  push Not at hneg
   obtain ⟨hHb, hfb⟩ := hneg
   have hHle : ∀ t ∈ Set.Icc lo b, H t ≤ 0 := fun t ht => le_trans (hHmono t ht) hHb
   have hflo : 0 < f lo := by

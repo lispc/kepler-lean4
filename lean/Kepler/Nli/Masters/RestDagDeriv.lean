@@ -21,22 +21,29 @@ open Kepler.Nli.Engines.LpCompact (evalLpFunI)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 2400000
 
 /-! ## 4. Exact All-6-Axis `HasDerivAt` & `ContinuousOn` for `gamma4fgcy / 2` -/
 
 theorem dXPartY_comp (k : Nat) (j : Fin 6) (x : Fin 6 → ℝ) :
     dXPartY j.val (fun i => x (restDihPerm k i)) = dXPartY (restDihPerm k j).val x := by
   match k with
-  | 0 | 1 | 2 | 3 | 4 | _ + 5 =>
-    fin_cases j <;> (
+  | 0 =>
+    fin_cases j <;>
       simp only [restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
         show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
         show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
         ← dXPartY_eq_dX4_0, ← dXPartY_eq_dX4_1, ← dXPartY_eq_dX4_2,
         ← dXPartY_eq_dX4_3, ← dXPartY_eq_dX4_4, ← dXPartY_eq_dX4_5]
-      try (unfold deltaX4; ring))
+  | 1 | 2 | 3 | 4 | _ + 5 =>
+    (fin_cases j <;>
+      simp only [restDihPerm, vec6, Fin.isValue,
+        show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
+        show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
+        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
+        ← dXPartY_eq_dX4_0, ← dXPartY_eq_dX4_1, ← dXPartY_eq_dX4_2,
+        ← dXPartY_eq_dX4_3, ← dXPartY_eq_dX4_4, ← dXPartY_eq_dX4_5]) <;>
+      (unfold deltaX4; ring)
 
 /-- Exact `HasDerivAt` of `gamma4fgcy / 2 + cC` along ANY coordinate `axis : Fin 6`,
 proved directly from `Y4Mono`'s `oxGenFCfg_hasDerivAt_y1`, `y2`, `y4` + tetrahedral symmetry! -/
@@ -54,7 +61,7 @@ theorem gamma4Div2_hasDerivAt (axis : Fin 6) (lmMask : Fin 6 → Bool) (cC : ℝ
         -(1 / 2 : ℝ) * (if lm k then gchi0R + y k * gchi1R else 4 * mm1 / Real.pi) := by
     intro lm y k
     unfold oxDerivCoef pureHalfCfg
-    cases hlk : lm k <;> simp [hlk, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, qrToQ_def] <;> ring
+    cases hlk : lm k <;> simp [hlk, qrZero, Kepler.Nli.Engines.OxCompact.qrVal] <;> ring
   have hdih_sw : ∀ a b c d e f : ℝ, dihY a b c d e f = dihY a c b d f e := by
     intro a b c d e f; unfold dihY dihXf
     have ha : deltaX (a*a) (b*b) (c*c) (d*d) (e*e) (f*f) = deltaX (a*a) (c*c) (b*b) (d*d) (f*f) (e*e) := by unfold deltaX; ring
@@ -74,7 +81,7 @@ theorem gamma4Div2_hasDerivAt (axis : Fin 6) (lmMask : Fin 6 → Bool) (cC : ℝ
     intro k hlmf hgt p x' lm'
     have hp0 : p 0 = k := by fin_cases k <;> rfl
     have hD' : deltaXY x' = deltaXY x := by
-      fin_cases k <;> (simp only [deltaXY, deltaX, x', p, restDihPerm, vec6, Fin.isValue]; try ring)
+      fin_cases k <;> simp only [deltaXY, deltaX, x', p, restDihPerm, vec6, Fin.isValue] <;> ring
     have hderiv := oxGenFCfg_hasDerivAt_y1 (pureHalfCfg lm') x'
       (by simp [pureHalfCfg, lm', hp0, hlmf]) (fun i => hpos (p i)) (by rw [hD']; exact hd)
       (fun i => hlm (p i)) (by simp [x', hp0]; exact hgt)
@@ -155,18 +162,17 @@ theorem gamma4Div2_hasDerivAt (axis : Fin 6) (lmMask : Fin 6 → Bool) (cC : ℝ
     simp only [hlma, Bool.false_eq_true, ↓reduceIte] at hstrict
     have hd1 := pull_y1 axis hlma hstrict
     have hD' : deltaXY (fun i => x (restDihPerm axis.val i)) = deltaXY x := by
-      fin_cases axis <;> (simp only [deltaXY, deltaX, restDihPerm, vec6, Fin.isValue]; try ring)
+      fin_cases axis <;> simp only [deltaXY, deltaX, restDihPerm, vec6, Fin.isValue] <;> ring
     refine hd1.congr_deriv ?_
     rw [hD']; congr 1
     fin_cases axis <;> (
       dsimp only at hlma ⊢
       simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg1
-      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c4, hdx_c5]
-      simp only [pureHalfCfg, hlma, Bool.false_eq_true, ↓reduceIte, qrZero, qrToQ_def,
-        Kepler.Nli.Engines.OxCompact.qrVal, qrToQ_def,
-        Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero, restDihPerm, vec6, Fin.isValue,
-        hf0, hf1, hf2, hf3, hf4, hf5,
+      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c4, hdx_c5]
+      simp only [pureHalfCfg, hlma, Bool.false_eq_true, ↓reduceIte, qrZero,
+        Kepler.Nli.Engines.OxCompact.qrVal,
+        Int.cast_zero, Nat.cast_zero, zero_add, zero_div, restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
         show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
         show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
@@ -191,89 +197,83 @@ theorem gamma4Div2_hasDerivAt (axis : Fin 6) (lmMask : Fin 6 → Bool) (cC : ℝ
     · -- axis = 0: `p = restDihPerm 2` (`p 1 = 0`)
       have hD' : deltaXY (fun i => x (restDihPerm 2 i)) = deltaXY x := by simp only [deltaXY, deltaX, restDihPerm, vec6, Fin.isValue]; ring
       refine (pull_y2_gen (restDihPerm 2) rfl (by decide) hlma hstrict (gamma4fgcy_tetPerm 2) hD').congr_deriv ?_
-      congr 1; dsimp only at hlma ⊢; simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
+      congr 1; dsimp only at hlma ⊢; simp only [hf0] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg2
       rw [hdih_c 2, hD']
-      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c4, hdx_c5]
-      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero,
-        restDihPerm, vec6, Fin.isValue, hf0, hf1, hf2, hf3, hf4, hf5,
+      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c5]
+      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div,
+        restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
-        show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
-        hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8]
+        show ((2 : Fin 6) : Nat) = 2 from rfl,
+        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl]
       ring
     · -- axis = 1: `p = restDihPerm 0` (`p 1 = 1`)
       have hD' : deltaXY (fun i => x (restDihPerm 0 i)) = deltaXY x := by simp only [deltaXY, deltaX, restDihPerm, vec6, Fin.isValue]
       refine (pull_y2_gen (restDihPerm 0) rfl (by decide) hlma hstrict (gamma4fgcy_tetPerm 0) hD').congr_deriv ?_
-      congr 1; dsimp only at hlma ⊢; simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
+      congr 1; dsimp only at hlma ⊢; simp only [hf1] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg2
       rw [hdih_c 0, hD']
-      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c4, hdx_c5]
-      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero,
-        restDihPerm, vec6, Fin.isValue, hf0, hf1, hf2, hf3, hf4, hf5,
+      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c5]
+      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div,
+        restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
         show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
-        hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8]
+        show ((5 : Fin 6) : Nat) = 5 from rfl, hu1]
       ring
     · -- axis = 2: `p = restDihPerm 1` (`p 1 = 2`)
       have hD' : deltaXY (fun i => x (restDihPerm 1 i)) = deltaXY x := by simp only [deltaXY, deltaX, restDihPerm, vec6, Fin.isValue]; ring
       refine (pull_y2_gen (restDihPerm 1) rfl (by decide) hlma hstrict (gamma4fgcy_tetPerm 1) hD').congr_deriv ?_
-      congr 1; dsimp only at hlma ⊢; simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
+      congr 1; dsimp only at hlma ⊢; simp only [hf2] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg2
       rw [hdih_c 1, hD']
-      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c4, hdx_c5]
-      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero,
-        restDihPerm, vec6, Fin.isValue, hf0, hf1, hf2, hf3, hf4, hf5,
+      simp only [hcoef, hdx_c0, hdx_c1, hdx_c2, hdx_c3, hdx_c5]
+      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div,
+        restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
         show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
-        hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8]
+        show ((4 : Fin 6) : Nat) = 4 from rfl, hu3, hu5]
       ring
     · -- axis = 3: `p = restDihPerm 3 ∘ restDihPerm 2` (`p 1 = 3`)
       let p : Fin 6 → Fin 6 := fun i => restDihPerm 3 (restDihPerm 2 i)
       have hD' : deltaXY (fun i => x (p i)) = deltaXY x := by simp only [deltaXY, deltaX, p, restDihPerm, vec6, Fin.isValue]; ring
       refine (pull_y2_gen p rfl (by decide) hlma hstrict (hcomp_gam 3 2) hD').congr_deriv ?_
-      congr 1; dsimp only at hlma ⊢; simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
+      congr 1; dsimp only at hlma ⊢; simp only [hf3] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg2
       rw [hD']; dsimp only [p]; rw [hdih_comp2 3 2]
-      simp only [hcoef, hdx2_0, hdx2_1, hdx2_2, hdx2_3, hdx2_4, hdx2_5]
-      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero,
-        restDihPerm, vec6, Fin.isValue, hf0, hf1, hf2, hf3, hf4, hf5,
-        show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
-        show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
-        hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8]
+      simp only [hcoef, hdx2_0, hdx2_1, hdx2_2, hdx2_3, hdx2_5]
+      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div,
+        restDihPerm, vec6, Fin.isValue,
+        show ((1 : Fin 6) : Nat) = 1 from rfl, show ((2 : Fin 6) : Nat) = 2 from rfl,
+        show ((3 : Fin 6) : Nat) = 3 from rfl, show ((4 : Fin 6) : Nat) = 4 from rfl,
+        show ((5 : Fin 6) : Nat) = 5 from rfl, hu6]
       ring
     · -- axis = 4: `p = restDihPerm 4 ∘ restDihPerm 2` (`p 1 = 4`)
       let p : Fin 6 → Fin 6 := fun i => restDihPerm 4 (restDihPerm 2 i)
       have hD' : deltaXY (fun i => x (p i)) = deltaXY x := by simp only [deltaXY, deltaX, p, restDihPerm, vec6, Fin.isValue]; ring
       refine (pull_y2_gen p rfl (by decide) hlma hstrict (hcomp_gam 4 2) hD').congr_deriv ?_
-      congr 1; dsimp only at hlma ⊢; simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
+      congr 1; dsimp only at hlma ⊢; simp only [hf4] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg2
       rw [hD']; dsimp only [p]; rw [hdih_comp2 4 2]
-      simp only [hcoef, hdx2_0, hdx2_1, hdx2_2, hdx2_3, hdx2_4, hdx2_5]
-      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero,
-        restDihPerm, vec6, Fin.isValue, hf0, hf1, hf2, hf3, hf4, hf5,
-        show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
-        show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
-        hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8]
+      simp only [hcoef, hdx2_0, hdx2_1, hdx2_2, hdx2_3, hdx2_5]
+      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div,
+        restDihPerm, vec6, Fin.isValue,
+        show ((0 : Fin 6) : Nat) = 0 from rfl, show ((2 : Fin 6) : Nat) = 2 from rfl,
+        show ((3 : Fin 6) : Nat) = 3 from rfl, show ((4 : Fin 6) : Nat) = 4 from rfl,
+        show ((5 : Fin 6) : Nat) = 5 from rfl, hu4, hu7]
       ring
     · -- axis = 5: `p = restDihPerm 5 ∘ restDihPerm 2` (`p 1 = 5`)
       let p : Fin 6 → Fin 6 := fun i => restDihPerm 5 (restDihPerm 2 i)
       have hD' : deltaXY (fun i => x (p i)) = deltaXY x := by simp only [deltaXY, deltaX, p, restDihPerm, vec6, Fin.isValue]; ring
       refine (pull_y2_gen p rfl (by decide) hlma hstrict (hcomp_gam 5 2) hD').congr_deriv ?_
-      congr 1; dsimp only at hlma ⊢; simp only [hf0, hf1, hf2, hf3, hf4, hf5] at hlma ⊢
+      congr 1; dsimp only at hlma ⊢; simp only [hf5] at hlma ⊢
       unfold schlafliTarget oxDerivTarget oxDerivAlg2
       rw [hD']; dsimp only [p]; rw [hdih_comp2 5 2]
-      simp only [hcoef, hdx2_0, hdx2_1, hdx2_2, hdx2_3, hdx2_4, hdx2_5]
-      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, qrToQ_def, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div, zero_mul, add_zero,
-        restDihPerm, vec6, Fin.isValue, hf0, hf1, hf2, hf3, hf4, hf5,
+      simp only [hcoef, hdx2_0, hdx2_1, hdx2_2, hdx2_3, hdx2_5]
+      simp only [pureHalfCfg, hlma, ↓reduceIte, qrZero, Kepler.Nli.Engines.OxCompact.qrVal, Int.cast_zero, Nat.cast_zero, zero_add, zero_div,
+        restDihPerm, vec6, Fin.isValue,
         show ((0 : Fin 6) : Nat) = 0 from rfl, show ((1 : Fin 6) : Nat) = 1 from rfl,
-        show ((2 : Fin 6) : Nat) = 2 from rfl, show ((3 : Fin 6) : Nat) = 3 from rfl,
-        show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl,
-        hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8]
+        show ((3 : Fin 6) : Nat) = 3 from rfl, show ((4 : Fin 6) : Nat) = 4 from rfl,
+        show ((5 : Fin 6) : Nat) = 5 from rfl, hu2, hu8]
       ring
 
 /-- `gamma4DivTarget 2 cC (Function.update x axis ·)` is continuous on `[lo, hi]` whenever
@@ -473,9 +473,9 @@ theorem schlafliTarget_div_sqrt_continuousOn (axis : Fin 6) (lmMask : Fin 6 → 
             (((((hdc 3).mul (hcoord 3)).mul (hdx 1)).add (((hdc 4).mul (hcoord 4)).mul (hdx 0))).mul (hups_inv 3 4 5))).mul continuousOn_const)
     cases hlm : lmMask axis
     · exact halg.congr fun t _ => by
-        dsimp only; rw [hlm, if_neg Bool.false_ne_true]; fin_cases axis <;> rfl
+        dsimp only; simp only [hlm, Bool.false_eq_true, ↓reduceIte]; fin_cases axis <;> rfl
     · exact (halg.sub ((hsdel.mul hdih).mul (continuousOn_const (c := gchi1R / 2)))).congr fun t _ => by
-        simp only [Pi.sub_apply, Pi.mul_apply]; rw [hlm, if_pos rfl]; fin_cases axis <;> rfl
+        simp only [Pi.sub_apply, Pi.mul_apply, hlm, ↓reduceIte]; fin_cases axis <;> rfl
   exact hsch.div hsdel hsdel_ne
 
 end Kepler.Nli.Masters

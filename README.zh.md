@@ -28,7 +28,7 @@
 | **证明助手** | `HOL Light + Isabelle/HOL` | `单一 Lean 4 + Mathlib` |
 | **公理 / TCB** | `跨系统导入 + by eval` | `仅标准三公理` |
 | **独立重验** | `OCaml + Isabelle SML` | `100% leanchecker + SafeVerify` |
-| **手写代码量** | `~701.6k (.hl + .thy)` | `395.1k 入库 (v2.0: 499.8k)` |
+| **手写代码量** | `~701.6k (.hl + .thy)` | `387.6k 入库 (v2.0: 499.8k)` |
 | **全量冷编译 (`CPU·h`)** | `~5,000+ (Azure)` | `5.37 @ fa663d4 (v2.0: 13.40)` |
 | **峰值内存 / `.olean`** | `数 GB 镜像` | `≤ 3.35 GiB / 531 MiB 公有` |
 | **Phase 2：tame 图** | `19,715 张` | `3,129 张 S7 图 (StaticPeel)` |
@@ -38,16 +38,16 @@
 
 ---
 
-## 五支柱架构（`7a263d482`，`Kepler.Spec` 共 `1,799` 模块）
+## 五支柱架构（`6199cf570`，`Kepler.Spec` 共 `1,800` 模块）
 
-| 支柱 | 职责范围 | 入库规模 (`708` / `395.1k`) | 冷编耗时 (`fa663d4`) |
+| 支柱 | 职责范围 | 入库规模 (`709` / `387.6k`) | 冷编耗时 (`fa663d4`) |
 |---|---|---:|---:|
 | **顶层入口与桥** | `Statement`、`DensityBridge`、`Assembly`、`Final`、`Spec` | `5` / `1.3k` | `0.003 h` |
 | **1. `Kepler/Geom/`** | 体积、立体角、二面角、Cayley–Menger | `10` / `4.1k` | `0.009 h` |
 | **2. `Kepler/Text/`** | 超图、Fan、三角、堆积、`Quad/PentHexDirect` | `211` / `109.8k` | `0.986 h` |
 | **3. `Kepler/Graphs/`** | `StaticPeel` Jordan 剥皮 + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas 对偶 + `GeoCore` + `Tables` + `Model` | `125` / `68.0k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`、`FermatPoly`、`BernPoly`、`FlatJet56`、母定理 | `262` / `148.3k` | `2.810 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas 对偶 + `GeoCore` + `Tables` + `Model` | `126` / `61.4k` | `0.649 h` |
+| **5. `Kepler/Nli/`** | `FlatCoreV2`、`FermatPoly`、`BernPoly`、`FlatJet56`、母定理 | `262` / `147.4k` | `2.810 h` |
 
 全部 `1,175` 个 `.gitignore` 证书分片均可从 `39.3 MiB` 入库 `codegen/` 种子确定性物化（`1,175 / 1,175` SHA-256 校验通过）。
 

@@ -22,7 +22,6 @@ open Kepler.Nli.Engines.LpCompact (evalLpFunI)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 1. Weight Formula & `mkGamma4Adapter` Soundness -/
 
@@ -33,14 +32,13 @@ theorem lm_weight_eq (y : ℝ) (lm : Bool)
   cases lm
   · simp only [Bool.false_eq_true, ↓reduceIte] at hlm ⊢
     unfold lmfun
-    by_cases hle : y / 2 ≤ h0
-    · rw [if_pos hle]
-      have heq : y / 2 = h0 := by linarith
+    split_ifs with hle
+    · have heq : y / 2 = h0 := by linarith
       rw [heq]; ring
-    · rw [if_neg hle]; ring
+    · ring
   · simp only [↓reduceIte] at hlm ⊢
     unfold lmfun gchi0R gchi1R
-    rw [if_pos (by linarith)]
+    simp only [show y / 2 ≤ h0 from by linarith, ↓reduceIte]
     have h2 : (2 * h0 - 2 : ℝ) ≠ 0 := by norm_num [h0]
     have h1 : (h0 - 1 : ℝ) ≠ 0 := by norm_num [h0]
     field_simp [h2, h1, Real.pi_ne_zero]; unfold h0; norm_num; ring
@@ -54,7 +52,7 @@ theorem gamma4fgcy_div_eq_sum (w : Nat) (lmMask : Fin 6 → Bool) (x : Fin 6 →
   have hcfg : oxGenFCfg ⟨false, false, lmMask, qrZero, qrZero, qrZero, qrZero⟩ x =
       gamma4fgcy (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) lmfun := by
     unfold oxGenFCfg oxGenF
-    simp [qrZero, qrToQ_def]
+    simp [qrZero]
   have hsum := oxGenFCfg_eq_sum ⟨false, false, lmMask, qrZero, qrZero, qrZero, qrZero⟩ x
   rw [hcfg] at hsum; rw [hsum]
   simp only [Bool.false_eq_true, ↓reduceIte, one_mul, neg_mul, qrZero, qrToQ_def,
@@ -69,7 +67,7 @@ theorem gamma4fgcy_div_eq_sum (w : Nat) (lmMask : Fin 6 → Bool) (x : Fin 6 →
     show ((4 : Fin 6) : Nat) = 4 from rfl, show ((5 : Fin 6) : Nat) = 5 from rfl]
   ring
 
-private theorem gamma4_loop_spec (w : Nat) (hw : 0 < w) (lmMask : Fin 6 → Bool) (root : CBox6)
+private theorem gamma4_loop_spec (w : Nat) (_hw : 0 < w) (lmMask : Fin 6 → Bool) (root : CBox6)
     (C : RestConsts) (cNegG : Nat) (dihs : Fin 6 → Nat)
     (ks : List (Fin 6)) (dCur : DagB) (accIdx : Nat) (fAcc : (Fin 6 → ℝ) → ℝ)
     (hok : DagOK dCur) (hp : PreludeEq dCur) (hC : RestConstsEq dCur C)
@@ -98,7 +96,7 @@ private theorem gamma4_loop_spec (w : Nat) (hw : 0 < w) (lmMask : Fin 6 → Bool
     dsimp only [Bind.bind, Pure.pure, Monad.toBind, Monad.toApplicative, Applicative.toPure]
     obtain ⟨fd, hfd, hfd_eq⟩ := hdihs k
     cases hlmk : lmMask k
-    · simp only [hlmk, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
+    · simp only [Bool.not_false, ↓reduceIte]
       have sw := step_dMul hok hC.hc4mm1 hng
       have sterm := step_dMul sw.1 (hfd.ext sw.2.1) sw.2.2.2
       have sadd := step_dAdd sterm.1 (hacc.ext (sw.2.1.trans sterm.2.1)) sterm.2.2.2
@@ -111,7 +109,7 @@ private theorem gamma4_loop_spec (w : Nat) (hw : 0 < w) (lmMask : Fin 6 → Bool
         | nil => exact sadd.2.2.1
         | cons _ _ => exact htopR (List.cons_ne_nil _ _)
       · rw [hRestEq x hx, hfd_eq x hx]; simp only [List.map_cons, List.sum_cons, hlmk, Bool.false_eq_true, ↓reduceIte]; ring
-    · simp only [hlmk, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       have sp := step_dMul hok (hp.hy k) hC.hgchi1
       have ss := step_dAdd sp.1 (hC.hgchi0.ext sp.2.1) sp.2.2.2
       have sw := step_dMul ss.1 ss.2.2.2 (hng.ext (sp.2.1.trans ss.2.1))

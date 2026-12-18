@@ -33,7 +33,6 @@ open scoped Topology
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 800000
 
 /-- Tag-7 real-number literal table matching `evalOxFun` / `oxLit7S56`. -/
 noncomputable def oxEvalLit7V2 (nd : OxI.NNode 6) : Option ((Fin 6 → ℝ) → ℝ) :=
@@ -193,7 +192,7 @@ private theorem boxSplitRight_lo_ge {cur : CBox6} {dim : Fin 6} {cut : OxI.QR}
   unfold boxSplitRight; dsimp only
   by_cases h : i = dim
   · subst h; simp only [↓reduceIte]; exact hc
-  · simp only [if_neg h]; exact le_rfl
+  · simp only [h, ↓reduceIte]; exact le_rfl
 
 private theorem boxSplitV4_sub {cur : CBox6} (hv : boxValidB cur.lo cur.hi = true)
     (hsym : boxV4SymB cur = true) (b1 b2 b4 b5 : Bool) :
@@ -286,7 +285,7 @@ private theorem boxPinFace_mem_r {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).
   intro i; unfold boxPinFace tBox
   by_cases h : i = d
   · subst h; cases toHi <;> (simp only [Function.update_self, ↓reduceIte, Bool.false_eq_true]; exact ⟨le_rfl, le_rfl⟩)
-  · simp only [if_neg h, Function.update_of_ne h]; exact hx i
+  · simp only [h, ↓reduceIte, Function.update_of_ne h]; exact hx i
 
 private theorem boxPinFace_sub_r {b : CBox6} (hv : boxValidB b.lo b.hi = true) (d : Fin 6) (toHi : Bool) :
     (∀ x, (tBox (boxPinFace b d toHi)).mem x → (tBox b).mem x) ∧
@@ -296,14 +295,14 @@ private theorem boxPinFace_sub_r {b : CBox6} (hv : boxValidB b.lo b.hi = true) (
     intro i; unfold boxPinFace; dsimp only
     by_cases h : i = d
     · subst h; simp only [↓reduceIte]; cases toHi <;> [exact le_rfl; exact hle]
-    · simp only [if_neg h]; exact le_rfl
+    · simp only [h, ↓reduceIte]; exact le_rfl
   refine ⟨fun x hx i => ?_, hlo⟩
   have hxi := hx i; dsimp only [boxPinFace, tBox] at hxi; dsimp only [tBox]
   by_cases h : i = d
   · subst h; cases toHi <;> simp only [Bool.false_eq_true, ↓reduceIte] at hxi
     · exact ⟨hxi.1, le_trans hxi.2 hle⟩
     · exact ⟨le_trans hle hxi.1, hxi.2⟩
-  · simp only [if_neg h] at hxi; exact hxi
+  · simp only [h, ↓reduceIte] at hxi; exact hxi
 
 
 private theorem checkRestLeafFlat56_sound
@@ -512,11 +511,11 @@ theorem checkRestTreeFlat56_sound_goal_ex
         dsimp only [boxSplitLeft, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxL : (tBox (boxSplitLeft cur dim cut)).mem x := by
         intro i; unfold boxSplitLeft tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihl hmcL (boxSplitLeft cur dim cut) hsubL (fun hne => restBoxDom_mono (hbdom hne) (boxSplitLeft_lo_ge dim cut)) hchkL x hxL hdom
     · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
       have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := by
@@ -524,11 +523,11 @@ theorem checkRestTreeFlat56_sound_goal_ex
         dsimp only [boxSplitRight, tBox] at hyi; dsimp only [tBox]
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxR : (tBox (boxSplitRight cur dim cut)).mem x := by
         intro i; unfold boxSplitRight tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihr hmcR (boxSplitRight cur dim cut) hsubR (fun hne => restBoxDom_mono (hbdom hne) (boxSplitRight_lo_ge hlo_cR)) hchkR x hxR hdom
   | v4Split t0 t1 t2 t3 t4 t5 t6 ih0 ih1 ih2 ih3 ih4 ih5 ih6 =>
     intro hmc cur hsub hbdom hchk x hx hdom
@@ -629,12 +628,12 @@ theorem checkRestTreeFlat56_sound_goal_ex
     have hp_goal : ∀ y, (tBox root).mem y → (tBox root).mem (permAct mode.perm y) →
         Goal (permAct mode.perm y) → Goal y := by
       cases symGrp <;> cases mode <;> simp [Z2SplitMode.allowedIn] at hallow <;>
-        simp [SymInvariantOn, Z2SplitMode.perm] at hsymInv ⊢
-      all_goals first | exact hsymInv | exact hsymInv.1 | exact hsymInv.2.1 | exact hsymInv.2.2
+        simp [SymInvariantOn, Z2SplitMode.perm] at hsymInv ⊢ <;>
+        first | exact hsymInv | exact hsymInv.1 | exact hsymInv.2.1 | exact hsymInv.2.2
     have hp_dom : ∀ y, RestCornerDom (permAct mode.perm y) → RestCornerDom y := by
       cases symGrp <;> cases mode <;> simp [Z2SplitMode.allowedIn] at hallow <;>
-        simp [SymInvariant, Z2SplitMode.perm] at hdomInv ⊢
-      all_goals first | exact hdomInv | exact hdomInv.1 | exact hdomInv.2.1 | exact hdomInv.2.2
+        simp [SymInvariant, Z2SplitMode.perm] at hdomInv ⊢ <;>
+        first | exact hdomInv | exact hdomInv.1 | exact hdomInv.2.1 | exact hdomInv.2.2
     have hperm_invol : ∀ y, permAct mode.perm (permAct mode.perm y) = y := by
       intro y; funext i; cases mode <;> (fin_cases i <;> rfl)
     have hperm_a : mode.perm mode.pair.1 = mode.pair.2 := by cases mode <;> rfl

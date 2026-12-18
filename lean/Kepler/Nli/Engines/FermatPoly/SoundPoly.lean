@@ -21,7 +21,6 @@ import Mathlib.Tactic.Positivity
 namespace Kepler.Nli.Engines.FermatPoly
 
 set_option autoImplicit false
-set_option maxHeartbeats 800000
 
 /-! ## 0. Raw `Nat.*` Bridge Lemmas & `2^48` Scale Constants -/
 
@@ -243,7 +242,7 @@ theorem snVal_add (a b : SN) : snVal (snAdd a b) = snVal a + snVal b := by
   cases a with
   | pos x =>
     cases b with
-    | pos y => simp [snAdd, snVal, nat_add_eq, Nat.cast_add, add_div]
+    | pos y => simp [snAdd, snVal, Nat.cast_add, add_div]
     | neg y =>
       unfold snAdd; dsimp only; split_ifs with h
       · simp only [snVal, nat_sub_eq]; rw [Nat.cast_sub (Nat.ble_eq.mp h)]; ring
@@ -254,7 +253,7 @@ theorem snVal_add (a b : SN) : snVal (snAdd a b) = snVal a + snVal b := by
       unfold snAdd; dsimp only; split_ifs with h
       · simp only [snVal, nat_sub_eq]; rw [Nat.cast_sub (Nat.ble_eq.mp h)]; ring
       · simp only [snVal, nat_sub_eq]; rw [Nat.cast_sub (Nat.le_of_not_le (fun hle => h (Nat.ble_eq.mpr hle)))]; ring
-    | neg y => simp [snAdd, snVal, nat_add_eq, Nat.cast_add]; ring
+    | neg y => simp [snAdd, snVal, Nat.cast_add]; ring
 
 theorem snVal_mulInt (k : Int) (s : SN) : snVal (snMulInt k s) = (k : ℝ) * snVal s := by
   cases k with
@@ -1059,7 +1058,7 @@ private theorem evalS3_mulLinS3Step_err (a b X : Nat) {x4 x5 x6 : ℝ} (h4 : |x4
          (((a : ℝ) / (pS48N : ℝ)) + ((b : ℝ) / (pS48N : ℝ)) * x4) * evalS3 x4 x5 x6 rs)| ≤
         ((degErr2 X d + tailErrS3 X d rs : Nat) : ℝ) / (pS48N : ℝ)
   | [], d, prev, hp, _ => by
-      simp only [mulLinS3Step, evalS3, evalL, tailErrS3, mul_zero, add_zero, Nat.add_zero]
+      simp only [mulLinS3Step, evalS3, evalL, tailErrS3, mul_zero, add_zero]
       exact evalS2_mapSc_err b X d h5 h6 prev hp
   | r :: rs, d, prev, hp, hrs => by
       rcases hrs with h | ⟨d', hd, hr⟩

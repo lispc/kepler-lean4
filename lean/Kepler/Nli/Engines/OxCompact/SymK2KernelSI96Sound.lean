@@ -18,7 +18,6 @@ open Kepler.Nli.Engines.OxCompact.PJet96
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 2500000
 
 theorem pS96_eq : pS96 = pS := rfl
 theorem pS96_pos_R : (0 : ℝ) < (pS : ℝ) := by norm_num [pS]

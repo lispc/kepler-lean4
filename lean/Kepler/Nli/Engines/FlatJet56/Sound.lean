@@ -45,7 +45,6 @@ open Kepler.Nli.Tier1Diet.W64b5b (SimTreeL2Plus simTreeTagOk)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. `Ox4M` Wing Concavity (`d2`) & Derivative (`d4Full`/`d2`) `Flat56` Soundness -/
 
@@ -174,7 +173,7 @@ private theorem fj56_boxPinFace_mem {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox 
       (Function.update x d (if toHi then (qrToQ (b.hi d) : ℝ) else (qrToQ (b.lo d) : ℝ))) := by
   intro i; unfold boxPinFace tBox; by_cases h : i = d
   · subst h; simp only [↓reduceIte, Function.update_self]; cases toHi <;> simp
-  · simp only [if_neg h, Function.update_of_ne h]; exact hx i
+  · simp only [h, ↓reduceIte, Function.update_of_ne h]; exact hx i
 
 private theorem fj56_boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true)
     (d : Fin 6) (toHi : Bool) :
@@ -184,7 +183,7 @@ private theorem fj56_boxPinFace_sub {b : CBox6} (hv : boxValidB b.lo b.hi = true
   · subst h; simp only [↓reduceIte] at hyi
     have hle := fj56_qr_le_R ((List.all_eq_true.mp hv) i (List.mem_finRange i))
     cases toHi <;> simp only [Bool.false_eq_true, ↓reduceIte] at hyi <;> constructor <;> linarith
-  · simp only [if_neg h] at hyi; exact hyi
+  · simp only [h, ↓reduceIte] at hyi; exact hyi
 
 private theorem fj56_symPairs_update_lo {symPairs : List (Fin 6 × Fin 6)} {x : Fin 6 → ℝ}
     (hsym : ∀ p ∈ symPairs, x p.1 ≤ x p.2) (d : Fin 6) {v : ℝ} (hv : v ≤ x d) :
@@ -319,22 +318,22 @@ theorem checkLpTreeFlat56_single_sound_lax
         have hyi := hy i; dsimp only [boxSplitLeft, tBox] at hyi ⊢
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxL : (tBox (boxSplitLeft cur dim cut)).mem x := fun i => by
         unfold boxSplitLeft tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihl symPairs (boxSplitLeft cur dim cut) hsubL hok.1 hchkL x hxL hsym hact
     · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
       have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := fun y hy => hsub y fun i => by
         have hyi := hy i; dsimp only [boxSplitRight, tBox] at hyi ⊢
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxR : (tBox (boxSplitRight cur dim cut)).mem x := fun i => by
         unfold boxSplitRight tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihr symPairs (boxSplitRight cur dim cut) hsubR hok.2 hchkR x hxR hsym hact
   | monoPin dim toHi sig sqrts child ih =>
     intro symPairs cur hsub hok hchk x hx hsym hact
@@ -498,22 +497,22 @@ theorem checkLpTreeFlat56_disj2_sound_lax
         have hyi := hy i; dsimp only [boxSplitLeft, tBox] at hyi ⊢
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxL : (tBox (boxSplitLeft cur dim cut)).mem x := fun i => by
         unfold boxSplitLeft tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihl symPairs (boxSplitLeft cur dim cut) hsubL hok.1 hchkL x hxL hsym hact hP
     · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
       have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := fun y hy => hsub y fun i => by
         have hyi := hy i; dsimp only [boxSplitRight, tBox] at hyi ⊢
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxR : (tBox (boxSplitRight cur dim cut)).mem x := fun i => by
         unfold boxSplitRight tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihr symPairs (boxSplitRight cur dim cut) hsubR hok.2 hchkR x hxR hsym hact hP
   | monoPin _ _ _ _ _ _ => intro _ _ _ _ hchk; simp [checkLpTreeFlat56] at hchk
   | concaveSplit _ _ _ _ _ _ _ => intro _ _ _ _ hchk; simp [checkLpTreeFlat56] at hchk
@@ -781,7 +780,7 @@ theorem pEvalRootFlat56_lpDelta_pos {cur : CBox6} (hv : boxValidB cur.lo cur.hi 
     intro x hx
     have hf44_pos : 0 < f44 x := hf44_all x hx
     by_contra hle
-    push_neg at hle
+    push Not at hle
     have h0 : Real.sqrt (deltaXY x) = 0 := Real.sqrt_eq_zero_of_nonpos hle
     have h1 : 0 < Real.sqrt (f44 x) := Real.sqrt_pos.mpr hf44_pos
     linarith [hsqrt_eq x]
@@ -847,7 +846,7 @@ private theorem sim_checkLpLeafFlat56_sound
     (htok : match leaf with
       | .k2t t _ | .quad t _ | .dualChol t _ _ => tagOk t = true
       | _ => False)
-    (heval : ∀ (b : CBox6) (hv : boxValidB b.lo b.hi = true) (tags : Nat) (sqrts : List OxI.QR) (r : FlatJet6),
+    (heval : ∀ (b : CBox6), boxValidB b.lo b.hi = true → ∀ (tags : Nat) (sqrts : List OxI.QR) (r : FlatJet6),
       (∀ x, (tBox b).mem x → (tBox root).mem x) →
       tagOk tags = true →
       pEvalRootFlat56 (mkFlatBox56 b) (mkNodes tags sqrts) = some r →
@@ -924,7 +923,7 @@ theorem checkSimTreeFlat56_sound
     (hlen : mkDags.length = Fs.length)
     (hspec : ∀ (idx : Nat) (mk : Nat → List OxI.QR → List (OxI.NNode 6)) (F : (Fin 6 → ℝ) → ℝ),
       mkDags[idx]? = some mk → Fs[idx]? = some F →
-      ∀ (b : CBox6) (hv : boxValidB b.lo b.hi = true) (tags : Nat) (sqrts : List OxI.QR) (r : FlatJet6),
+      ∀ (b : CBox6), boxValidB b.lo b.hi = true → ∀ (tags : Nat) (sqrts : List OxI.QR) (r : FlatJet6),
         (∀ x, (tBox b).mem x → (tBox root).mem x) →
         tagOk idx tags = true →
         pEvalRootFlat56 (mkFlatBox56 b) (mk tags sqrts) = some r →
@@ -997,22 +996,22 @@ theorem checkSimTreeFlat56_sound
         have hyi := hy i; dsimp only [boxSplitLeft, tBox] at hyi ⊢
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxL : (tBox (boxSplitLeft cur dim cut)).mem x := fun i => by
         unfold boxSplitLeft tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨(hx i).1, hle⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihl symPairs (boxSplitLeft cur dim cut) hsubL htok.1 hchkL x hxL hsym hact
     · have hge : (qrToQ cut : ℝ) ≤ x dim := le_of_lt (lt_of_not_ge hle)
       have hsubR : ∀ y, (tBox (boxSplitRight cur dim cut)).mem y → (tBox root).mem y := fun y hy => hsub y fun i => by
         have hyi := hy i; dsimp only [boxSplitRight, tBox] at hyi ⊢
         by_cases h : i = dim
         · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
-        · simp only [if_neg h] at hyi; exact hyi
+        · simp only [h, ↓reduceIte] at hyi; exact hyi
       have hxR : (tBox (boxSplitRight cur dim cut)).mem x := fun i => by
         unfold boxSplitRight tBox; by_cases h : i = dim
         · subst h; simp only [↓reduceIte]; exact ⟨hge, (hx i).2⟩
-        · simp only [if_neg h]; exact hx i
+        · simp only [h, ↓reduceIte]; exact hx i
       exact ihr symPairs (boxSplitRight cur dim cut) hsubR htok.2 hchkR x hxR hsym hact
   | monoPin dim toHi tags sqrts child ih =>
     intro symPairs cur hsub htok hchk x hx hsym hact

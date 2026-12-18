@@ -20,7 +20,6 @@ open Y4MonoAux
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 8000000
 
 /-- Root-box checker for derivative / MVT pinning boxes (same as `checkOxRootB` without the
 6-dihedral `shift_lo` guard, which is only needed by 6-dih `mkOxNodes` and never by `Y4Mono`). -/
@@ -134,30 +133,35 @@ theorem mkOxDerivNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : DerivRootC
   -- Fold the 6 coefficient blocks k0..k5
   obtain ⟨cm0, hfk0, hlk0, hgk0⟩ := fold_derivCoefBlock hdxH.pre cfg 0 103 104 (by omega) (by omega) hngH hbH
   set accK0 := cm0 ++ accH
+  have hlK0 : 105 ≤ accK0.length := by rw [show accK0 = cm0 ++ accH from rfl, List.length_append]; omega
   have hdxK0 := hdxH.append cm0
   have hngK0 : OxI.idxGetG accK0 103 = some fNegG := by rw [idxGetI_append cm0 accH 103 (by omega)]; exact hngH
   have hbK0 : OxI.idxGetG accK0 104 = some fB := by rw [idxGetI_append cm0 accH 104 (by omega)]; exact hbH
-  obtain ⟨cm1, hfk1, hlk1, hgk1⟩ := fold_derivCoefBlock hdxK0.pre cfg 1 103 104 (by simp [accK0]; omega) (by simp [accK0]; omega) hngK0 hbK0
+  obtain ⟨cm1, hfk1, hlk1, hgk1⟩ := fold_derivCoefBlock hdxK0.pre cfg 1 103 104 (by change 103 < accK0.length; omega) (by change 104 < accK0.length; omega) hngK0 hbK0
   set accK1 := cm1 ++ accK0
+  have hlK1 : 105 ≤ accK1.length := by rw [show accK1 = cm1 ++ accK0 from rfl, List.length_append]; omega
   have hdxK1 := hdxK0.append cm1
-  have hngK1 : OxI.idxGetG accK1 103 = some fNegG := by rw [idxGetI_append cm1 accK0 103 (by simp [accK0]; omega)]; exact hngK0
-  have hbK1 : OxI.idxGetG accK1 104 = some fB := by rw [idxGetI_append cm1 accK0 104 (by simp [accK0]; omega)]; exact hbK0
-  obtain ⟨cm2, hfk2, hlk2, hgk2⟩ := fold_derivCoefBlock hdxK1.pre cfg 2 103 104 (by simp [accK1, accK0]; omega) (by simp [accK1, accK0]; omega) hngK1 hbK1
+  have hngK1 : OxI.idxGetG accK1 103 = some fNegG := by rw [idxGetI_append cm1 accK0 103 (by omega)]; exact hngK0
+  have hbK1 : OxI.idxGetG accK1 104 = some fB := by rw [idxGetI_append cm1 accK0 104 (by omega)]; exact hbK0
+  obtain ⟨cm2, hfk2, hlk2, hgk2⟩ := fold_derivCoefBlock hdxK1.pre cfg 2 103 104 (by change 103 < accK1.length; omega) (by change 104 < accK1.length; omega) hngK1 hbK1
   set accK2 := cm2 ++ accK1
+  have hlK2 : 105 ≤ accK2.length := by rw [show accK2 = cm2 ++ accK1 from rfl, List.length_append]; omega
   have hdxK2 := hdxK1.append cm2
-  have hngK2 : OxI.idxGetG accK2 103 = some fNegG := by rw [idxGetI_append cm2 accK1 103 (by simp [accK1, accK0]; omega)]; exact hngK1
-  have hbK2 : OxI.idxGetG accK2 104 = some fB := by rw [idxGetI_append cm2 accK1 104 (by simp [accK1, accK0]; omega)]; exact hbK1
-  obtain ⟨cm3, hfk3, hlk3, hgk3⟩ := fold_derivCoefBlock hdxK2.pre cfg 3 103 104 (by simp [accK2, accK1, accK0]; omega) (by simp [accK2, accK1, accK0]; omega) hngK2 hbK2
+  have hngK2 : OxI.idxGetG accK2 103 = some fNegG := by rw [idxGetI_append cm2 accK1 103 (by omega)]; exact hngK1
+  have hbK2 : OxI.idxGetG accK2 104 = some fB := by rw [idxGetI_append cm2 accK1 104 (by omega)]; exact hbK1
+  obtain ⟨cm3, hfk3, hlk3, hgk3⟩ := fold_derivCoefBlock hdxK2.pre cfg 3 103 104 (by change 103 < accK2.length; omega) (by change 104 < accK2.length; omega) hngK2 hbK2
   set accK3 := cm3 ++ accK2
+  have hlK3 : 105 ≤ accK3.length := by rw [show accK3 = cm3 ++ accK2 from rfl, List.length_append]; omega
   have hdxK3 := hdxK2.append cm3
-  have hngK3 : OxI.idxGetG accK3 103 = some fNegG := by rw [idxGetI_append cm3 accK2 103 (by simp [accK2, accK1, accK0]; omega)]; exact hngK2
-  have hbK3 : OxI.idxGetG accK3 104 = some fB := by rw [idxGetI_append cm3 accK2 104 (by simp [accK2, accK1, accK0]; omega)]; exact hbK2
-  obtain ⟨cm4, hfk4, hlk4, hgk4⟩ := fold_derivCoefBlock hdxK3.pre cfg 4 103 104 (by simp [accK3, accK2, accK1, accK0]; omega) (by simp [accK3, accK2, accK1, accK0]; omega) hngK3 hbK3
+  have hngK3 : OxI.idxGetG accK3 103 = some fNegG := by rw [idxGetI_append cm3 accK2 103 (by omega)]; exact hngK2
+  have hbK3 : OxI.idxGetG accK3 104 = some fB := by rw [idxGetI_append cm3 accK2 104 (by omega)]; exact hbK2
+  obtain ⟨cm4, hfk4, hlk4, hgk4⟩ := fold_derivCoefBlock hdxK3.pre cfg 4 103 104 (by change 103 < accK3.length; omega) (by change 104 < accK3.length; omega) hngK3 hbK3
   set accK4 := cm4 ++ accK3
+  have hlK4 : 105 ≤ accK4.length := by rw [show accK4 = cm4 ++ accK3 from rfl, List.length_append]; omega
   have hdxK4 := hdxK3.append cm4
-  have hngK4 : OxI.idxGetG accK4 103 = some fNegG := by rw [idxGetI_append cm4 accK3 103 (by simp [accK3, accK2, accK1, accK0]; omega)]; exact hngK3
-  have hbK4 : OxI.idxGetG accK4 104 = some fB := by rw [idxGetI_append cm4 accK3 104 (by simp [accK3, accK2, accK1, accK0]; omega)]; exact hbK3
-  obtain ⟨cm5, hfk5, hlk5, hgk5⟩ := fold_derivCoefBlock hdxK4.pre cfg 5 103 104 (by simp [accK4, accK3, accK2, accK1, accK0]; omega) (by simp [accK4, accK3, accK2, accK1, accK0]; omega) hngK4 hbK4
+  have hngK4 : OxI.idxGetG accK4 103 = some fNegG := by rw [idxGetI_append cm4 accK3 103 (by omega)]; exact hngK3
+  have hbK4 : OxI.idxGetG accK4 104 = some fB := by rw [idxGetI_append cm4 accK3 104 (by omega)]; exact hbK3
+  obtain ⟨cm5, hfk5, hlk5, hgk5⟩ := fold_derivCoefBlock hdxK4.pre cfg 5 103 104 (by change 103 < accK4.length; omega) (by change 104 < accK4.length; omega) hngK4 hbK4
   set accP := cm5 ++ accK4
   have hdxP := hdxK4.append cm5
   -- Track exact indices c0..c5 and bAlg = accP.length
@@ -335,7 +339,7 @@ theorem mkOxDerivNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : DerivRootC
         fold_cons_eq s0' (fold_cons_eq s1' (fold_cons_eq s2' (fold_cons_eq s3'
           (fold_cons_eq s4' (fold_cons_eq s5' (fold_cons_eq s6' (fold_cons_eq s7' rfl)))))))
       refine ⟨q7, [q6, q5, q4, q3, q2, q1, q0] ++ accA, ?_, fun x _ => by unfold oxDerivTarget; simp [hbm, q7, q6, q5, q4, q3]⟩
-      unfold mkOxDerivNodes; dsimp only; simp only [hbm, Bool.not_true, ite_false]
+      unfold mkOxDerivNodes; dsimp only; simp only [hbm, Bool.not_true]
       rw [ec0, ec1, ec2, ec3, ec4, ec5, ebAlg]
       have hlenAlg : (derivAlgBody cfg 3 0 84 1 2 102 93 4 5 75 66 c0 c1 c2 c4 c5 c3 accP.length).length = 57 := by
         unfold derivAlgBody heronUpsNodes; simp
@@ -410,7 +414,7 @@ theorem mkOxDerivNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : DerivRootC
         dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]
         rw [idxGetI_append _ accA (accP.length + 56) (by omega), hidxAlg, idxGetI_of_prefix _ accA 8 (by simp)]; rfl
       refine ⟨q9, [q8, q7, q6, q5, q4, q3, q2, q1, q0] ++ accA, ?_, fun x _ => by unfold oxDerivTarget; simp [hbm, q9, q8, q7, q6, q5, q4, q0]⟩
-      unfold mkOxDerivNodes; dsimp only; simp only [hbm, Bool.not_true, ite_false]
+      unfold mkOxDerivNodes; dsimp only; simp only [hbm, Bool.not_true]
       rw [ec0, ec1, ec2, ec3, ec4, ec5, ebAlg]
       have hlenAlg : (derivAlgBody cfg 0 3 57 1 5 75 93 2 4 66 102 c3 c1 c5 c2 c4 c0 accP.length).length = 57 := by
         unfold derivAlgBody heronUpsNodes; simp
@@ -658,12 +662,12 @@ theorem checkCompactTree_sound_gen (F : (Fin 6 → ℝ) → ℝ)
       rcases le_total (x d) (qrVal c : ℝ) with hle | hge
       · refine checkCompactTree_sound_gen F hperm certBoxes hcert l (boxSplitLeft cur d c) hchk.1 x (fun i => ?_)
         by_cases hid : i = d
-        · subst hid; simp [CBox6.mem, boxSplitLeft]; exact ⟨(hx i).1, hle⟩
-        · simp [CBox6.mem, boxSplitLeft, hid]; exact hx i
+        · subst hid; simp [boxSplitLeft]; exact ⟨(hx i).1, hle⟩
+        · simp [boxSplitLeft, hid]; exact hx i
       · refine checkCompactTree_sound_gen F hperm certBoxes hcert r (boxSplitRight cur d c) hchk.2 x (fun i => ?_)
         by_cases hid : i = d
-        · subst hid; simp [CBox6.mem, boxSplitRight]; exact ⟨hge, (hx i).2⟩
-        · simp [CBox6.mem, boxSplitRight, hid]; exact hx i
+        · subst hid; simp [boxSplitRight]; exact ⟨hge, (hx i).2⟩
+        · simp [boxSplitRight, hid]; exact hx i
 
 /-- Generic soundness of `checkPlainTree` for ANY function `F` (no symmetry needed). -/
 theorem checkPlainTree_sound_gen (F : (Fin 6 → ℝ) → ℝ) (certBoxes : Array CBox6)
@@ -691,12 +695,12 @@ theorem checkPlainTree_sound_gen (F : (Fin 6 → ℝ) → ℝ) (certBoxes : Arra
       rcases le_total (x d) (qrVal c : ℝ) with hle | hge
       · refine checkPlainTree_sound_gen F certBoxes hcert l (boxSplitLeft cur d c) hchk.1 x (fun i => ?_)
         by_cases hid : i = d
-        · subst hid; simp [CBox6.mem, boxSplitLeft]; exact ⟨(hx i).1, hle⟩
-        · simp [CBox6.mem, boxSplitLeft, hid]; exact hx i
+        · subst hid; simp [boxSplitLeft]; exact ⟨(hx i).1, hle⟩
+        · simp [boxSplitLeft, hid]; exact hx i
       · refine checkPlainTree_sound_gen F certBoxes hcert r (boxSplitRight cur d c) hchk.2 x (fun i => ?_)
         by_cases hid : i = d
-        · subst hid; simp [CBox6.mem, boxSplitRight]; exact ⟨hge, (hx i).2⟩
-        · simp [CBox6.mem, boxSplitRight, hid]; exact hx i
+        · subst hid; simp [boxSplitRight]; exact ⟨hge, (hx i).2⟩
+        · simp [boxSplitRight, hid]; exact hx i
 
 /-! ## 5. Parameter dominance (`B`, `cBb`), MVT pinning (`y4`, `y1`), & 7-Orbit Wing-Slab Reduction -/
 
@@ -808,7 +812,7 @@ theorem oxDebt_pin_y4 (cfg : OxDebtCfg) (root : CBox6)
   have hmem_t : ∀ t ∈ Set.Icc a (x 3), root.mem (Function.update x 3 t) := by
     intro t ht i
     by_cases hi : i = 3
-    · subst hi; simp only [Function.update_self, CBox6.mem]
+    · subst hi; simp only [Function.update_self]
       exact ⟨ht.1, le_trans ht.2 (hx 3).2⟩
     · simp only [Function.update_of_ne hi]; exact hx i
   have hle : oxGenFCfg cfg (Function.update x 3 a) ≤ oxGenFCfg cfg (Function.update x 3 (x 3)) := by
@@ -844,8 +848,8 @@ theorem oxDebt_pin_y4 (cfg : OxDebtCfg) (root : CBox6)
   rw [Function.update_eq_self] at hle
   have hface_mem : (pinLoBox root 3).mem (Function.update x 3 a) := by
     intro i; by_cases hi : i = 3
-    · subst hi; simp [CBox6.mem, pinLoBox, a]
-    · simp [CBox6.mem, pinLoBox, hi, Function.update_of_ne hi]; exact hx i
+    · subst hi; simp [pinLoBox, a]
+    · simp [pinLoBox, hi]; exact hx i
   exact lt_of_lt_of_le (hface _ hface_mem) hle
 
 /-- **PIN `y1` (`j = 0`) TO `root.lo 0`** (collapses 5D → 4D)! -/
@@ -860,7 +864,7 @@ theorem oxDebt_pin_y1 (cfg : OxDebtCfg) (root : CBox6)
   have hmem_t : ∀ t ∈ Set.Icc a (x 0), root.mem (Function.update x 0 t) := by
     intro t ht i
     by_cases hi : i = 0
-    · subst hi; simp only [Function.update_self, CBox6.mem]
+    · subst hi; simp only [Function.update_self]
       exact ⟨ht.1, le_trans ht.2 (hx 0).2⟩
     · simp only [Function.update_of_ne hi]; exact hx i
   have hle : oxGenFCfg cfg (Function.update x 0 a) ≤ oxGenFCfg cfg (Function.update x 0 (x 0)) := by
@@ -896,8 +900,8 @@ theorem oxDebt_pin_y1 (cfg : OxDebtCfg) (root : CBox6)
   rw [Function.update_eq_self] at hle
   have hface_mem : (pinLoBox root 0).mem (Function.update x 0 a) := by
     intro i; by_cases hi : i = 0
-    · subst hi; simp [CBox6.mem, pinLoBox, a]
-    · simp [CBox6.mem, pinLoBox, hi, Function.update_of_ne hi]; exact hx i
+    · subst hi; simp [pinLoBox, a]
+    · simp [pinLoBox, hi]; exact hx i
   exact lt_of_lt_of_le (hface _ hface_mem) hle
 
 /-- Single-step wing pin along `y2` (`j = 1`) for `x 1 ≤ cut` using `hd2`. -/
@@ -913,14 +917,14 @@ private theorem ox_wing_pin_y2 (cfg : OxDebtCfg) (root : CBox6) (cut : OxI.QR)
   have hmem_t : ∀ t ∈ Set.Icc (2 : ℝ) (x 1), (wingSlabD2Box root cut).mem (Function.update x 1 t) := by
     intro t ht i
     by_cases hi : i = 1
-    · subst hi; simp only [Function.update_self, CBox6.mem, wingSlabD2Box, ite_true, hlo1]
+    · subst hi; simp only [Function.update_self, wingSlabD2Box, ite_true, hlo1]
       rw [show (qrVal (⟨2, 0⟩ : OxI.QR) : ℝ) = 2 by norm_num [qrVal]]
       exact ⟨ht.1, le_trans ht.2 hx1_le⟩
     · simp only [Function.update_of_ne hi, wingSlabD2Box, hi, ite_false]; exact hx i
   have hmem_r : ∀ t ∈ Set.Icc (2 : ℝ) (x 1), root.mem (Function.update x 1 t) := by
     intro t ht i
     by_cases hi : i = 1
-    · subst hi; simp only [Function.update_self, CBox6.mem, hlo1]
+    · subst hi; simp only [Function.update_self, hlo1]
       rw [show (qrVal (⟨2, 0⟩ : OxI.QR) : ℝ) = 2 by norm_num [qrVal]]
       exact ⟨ht.1, le_trans ht.2 (hx 1).2⟩
     · simp only [Function.update_of_ne hi]; exact hx i
@@ -1023,7 +1027,7 @@ theorem oxDebt_wing_slab_7orbits (cfg : OxDebtCfg) (root : CBox6) (cut : OxI.QR)
       root.mem y → root.mem (Function.update y w 2) := by
     intro w hw y hy i
     by_cases hi : i = w
-    · subst hi; simp only [Function.update_self, CBox6.mem]
+    · subst hi; simp only [Function.update_self]
       have h2le : (2 : ℝ) ≤ y i := hroot.coord_ge2 y hy i
       have hwlo : root.lo i = ⟨2, 0⟩ := by
         rcases hw with hw | hw | hw | hw <;> rw [hw]

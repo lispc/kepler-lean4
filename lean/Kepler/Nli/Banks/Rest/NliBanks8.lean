@@ -12,8 +12,6 @@ Core positivity of `gckbP = 4·x1·deltaX − (0.6936)²·(deltaX4)²` on the bo
 the three `dihXf` branch lemmas, and `nliRestGCKBQEA`.
 -/
 
-set_option maxHeartbeats 4000000
-
 namespace Kepler.NliBanks8
 open Kepler.Text
 open Kepler.NliBanks3
@@ -27,162 +25,53 @@ theorem gckbP_pos (x1 x2 x3 x4 x5 x6 : ℝ)
     (h4 : (4:ℝ) ≤ x4) (h4h : x4 ≤ 8) (h5 : (4:ℝ) ≤ x5) (h5h : x5 ≤ 8)
     (h6 : (4:ℝ) ≤ x6) (h6h : x6 ≤ 8) :
     (0:ℝ) < gckbP x1 x2 x3 x4 x5 x6 := by
-  refine lt_of_lt_of_le ?_ (P_concave_2 x1 x3 x4 x5 x6 h1l h1h h3 h3h h4 h4h h5 h5h h6 h6h 4 8 x2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h2 h2h)
-  refine lt_min ?_ ?_
-  ·
-    refine lt_of_lt_of_le ?_ (P_concave_3 x1 4 x4 x5 x6 h1l h1h (by norm_num) (by norm_num) h4 h4h h5 h5h h6 h6h 4 8 x3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h3 h3h)
-    refine lt_min ?_ ?_
-    ·
-      refine lt_of_lt_of_le ?_ (P_concave_4 x1 4 4 x5 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h h6 h6h 4 8 x4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h4 h4h)
-      refine lt_min ?_ ?_
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 4 4 4 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 4 4 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_44444 x1 h1l h1h
-          ·
-            exact line_44448 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 4 4 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_44484 x1 h1l h1h
-          ·
-            exact line_44488 x1 h1l h1h
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 4 4 8 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 4 8 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_44844 x1 h1l h1h
-          ·
-            exact line_44848 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 4 8 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_44884 x1 h1l h1h
-          ·
-            exact line_44888 x1 h1l h1h
-    ·
-      refine lt_of_lt_of_le ?_ (P_concave_4 x1 4 8 x5 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h h6 h6h 4 8 x4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h4 h4h)
-      refine lt_min ?_ ?_
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 4 8 4 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 8 4 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_48444 x1 h1l h1h
-          ·
-            exact line_48448 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 8 4 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_48484 x1 h1l h1h
-          ·
-            exact line_48488 x1 h1l h1h
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 4 8 8 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 8 8 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_48844 x1 h1l h1h
-          ·
-            exact line_48848 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 4 8 8 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_48884 x1 h1l h1h
-          ·
-            exact line_48888 x1 h1l h1h
-  ·
-    refine lt_of_lt_of_le ?_ (P_concave_3 x1 8 x4 x5 x6 h1l h1h (by norm_num) (by norm_num) h4 h4h h5 h5h h6 h6h 4 8 x3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h3 h3h)
-    refine lt_min ?_ ?_
-    ·
-      refine lt_of_lt_of_le ?_ (P_concave_4 x1 8 4 x5 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h h6 h6h 4 8 x4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h4 h4h)
-      refine lt_min ?_ ?_
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 8 4 4 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 4 4 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_84444 x1 h1l h1h
-          ·
-            exact line_84448 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 4 4 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_84484 x1 h1l h1h
-          ·
-            exact line_84488 x1 h1l h1h
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 8 4 8 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 4 8 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_84844 x1 h1l h1h
-          ·
-            exact line_84848 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 4 8 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_84884 x1 h1l h1h
-          ·
-            exact line_84888 x1 h1l h1h
-    ·
-      refine lt_of_lt_of_le ?_ (P_concave_4 x1 8 8 x5 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h h6 h6h 4 8 x4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h4 h4h)
-      refine lt_min ?_ ?_
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 8 8 4 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 8 4 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_88444 x1 h1l h1h
-          ·
-            exact line_88448 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 8 4 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_88484 x1 h1l h1h
-          ·
-            exact line_88488 x1 h1l h1h
-      ·
-        refine lt_of_lt_of_le ?_ (P_concave_5 x1 8 8 8 x6 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h 4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
-        refine lt_min ?_ ?_
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 8 8 4 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_88844 x1 h1l h1h
-          ·
-            exact line_88848 x1 h1l h1h
-        ·
-          refine lt_of_lt_of_le ?_ (P_concave_6 x1 8 8 8 8 h1l h1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) 4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
-          refine lt_min ?_ ?_
-          ·
-            exact line_88884 x1 h1l h1h
-          ·
-            exact line_88888 x1 h1l h1h
+  let c (b : Bool) : ℝ := if b then 4 else 8
+  have hc_lo : ∀ b : Bool, (4:ℝ) ≤ c b := fun b => by cases b <;> norm_num [c]
+  have hc_hi : ∀ b : Bool, c b ≤ (8:ℝ) := fun b => by cases b <;> norm_num [c]
+  have hlines : ∀ b2 b3 b4 b5 b6 : Bool,
+      (0:ℝ) < gckbP x1 (c b2) (c b3) (c b4) (c b5) (c b6) := by
+    intro b2 b3 b4 b5 b6
+    cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> cases b6 <;> dsimp only [c] <;>
+      first
+      | exact line_44444 x1 h1l h1h | exact line_44448 x1 h1l h1h
+      | exact line_44484 x1 h1l h1h | exact line_44488 x1 h1l h1h
+      | exact line_44844 x1 h1l h1h | exact line_44848 x1 h1l h1h
+      | exact line_44884 x1 h1l h1h | exact line_44888 x1 h1l h1h
+      | exact line_48444 x1 h1l h1h | exact line_48448 x1 h1l h1h
+      | exact line_48484 x1 h1l h1h | exact line_48488 x1 h1l h1h
+      | exact line_48844 x1 h1l h1h | exact line_48848 x1 h1l h1h
+      | exact line_48884 x1 h1l h1h | exact line_48888 x1 h1l h1h
+      | exact line_84444 x1 h1l h1h | exact line_84448 x1 h1l h1h
+      | exact line_84484 x1 h1l h1h | exact line_84488 x1 h1l h1h
+      | exact line_84844 x1 h1l h1h | exact line_84848 x1 h1l h1h
+      | exact line_84884 x1 h1l h1h | exact line_84888 x1 h1l h1h
+      | exact line_88444 x1 h1l h1h | exact line_88448 x1 h1l h1h
+      | exact line_88484 x1 h1l h1h | exact line_88488 x1 h1l h1h
+      | exact line_88844 x1 h1l h1h | exact line_88848 x1 h1l h1h
+      | exact line_88884 x1 h1l h1h | exact line_88888 x1 h1l h1h
+  have p6 : ∀ b2 b3 b4 b5 : Bool, (0:ℝ) < gckbP x1 (c b2) (c b3) (c b4) (c b5) x6 :=
+    fun b2 b3 b4 b5 => lt_of_lt_of_le (lt_min (hlines b2 b3 b4 b5 true) (hlines b2 b3 b4 b5 false))
+      (P_concave_6 x1 (c b2) (c b3) (c b4) (c b5) h1l h1h (hc_lo b2) (hc_hi b2)
+        (hc_lo b3) (hc_hi b3) (hc_lo b4) (hc_hi b4) (hc_lo b5) (hc_hi b5)
+        4 8 x6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h6 h6h)
+  have p5 : ∀ b2 b3 b4 : Bool, (0:ℝ) < gckbP x1 (c b2) (c b3) (c b4) x5 x6 :=
+    fun b2 b3 b4 => lt_of_lt_of_le (lt_min (p6 b2 b3 b4 true) (p6 b2 b3 b4 false))
+      (P_concave_5 x1 (c b2) (c b3) (c b4) x6 h1l h1h (hc_lo b2) (hc_hi b2)
+        (hc_lo b3) (hc_hi b3) (hc_lo b4) (hc_hi b4) h6 h6h
+        4 8 x5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h5 h5h)
+  have p4 : ∀ b2 b3 : Bool, (0:ℝ) < gckbP x1 (c b2) (c b3) x4 x5 x6 :=
+    fun b2 b3 => lt_of_lt_of_le (lt_min (p5 b2 b3 true) (p5 b2 b3 false))
+      (P_concave_4 x1 (c b2) (c b3) x5 x6 h1l h1h (hc_lo b2) (hc_hi b2)
+        (hc_lo b3) (hc_hi b3) h5 h5h h6 h6h
+        4 8 x4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h4 h4h)
+  have p3 : ∀ b2 : Bool, (0:ℝ) < gckbP x1 (c b2) x3 x4 x5 x6 :=
+    fun b2 => lt_of_lt_of_le (lt_min (p4 b2 true) (p4 b2 false))
+      (P_concave_3 x1 (c b2) x4 x5 x6 h1l h1h (hc_lo b2) (hc_hi b2)
+        h4 h4h h5 h5h h6 h6h
+        4 8 x3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h3 h3h)
+  exact lt_of_lt_of_le (lt_min (p3 true) (p3 false))
+    (P_concave_2 x1 x3 x4 x5 x6 h1l h1h h3 h3h h4 h4h h5 h5h h6 h6h
+      4 8 x2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) h2 h2h)
 
 /-! ## `dihXf` branch lemmas -/
 
@@ -196,11 +85,9 @@ theorem dihXf_gt_pi_div_two {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
   have hpos : (0:ℝ) < atn2 (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6))
       (-(deltaX4 x1 x2 x3 x4 x5 x6)) := by
     rw [atn2]
-    by_cases hc : |(-(deltaX4 x1 x2 x3 x4 x5 x6))| < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
-    · rw [if_pos hc]
-      exact Real.arctan_pos.mpr (div_pos hY hX)
-    · rw [if_neg hc, if_pos hY]
-      have := Real.arctan_lt_pi_div_two (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) /
+    split_ifs with hc
+    · exact Real.arctan_pos.mpr (div_pos hY hX)
+    · have := Real.arctan_lt_pi_div_two (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) /
         (-(deltaX4 x1 x2 x3 x4 x5 x6)))
       linarith
   linarith
@@ -215,9 +102,8 @@ theorem dihXf_ge_pi_div_four {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
   have hlow : -(Real.pi / 4) ≤ atn2 (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6))
       (-(deltaX4 x1 x2 x3 x4 x5 x6)) := by
     rw [atn2]
-    by_cases hc : |(-(deltaX4 x1 x2 x3 x4 x5 x6))| < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
-    · rw [if_pos hc]
-      have harg : (-(1:ℝ)) ≤ (-(deltaX4 x1 x2 x3 x4 x5 x6)) /
+    split_ifs with hc hY0 hYneg
+    · have harg : (-(1:ℝ)) ≤ (-(deltaX4 x1 x2 x3 x4 x5 x6)) /
           Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by
         have h2 : deltaX4 x1 x2 x3 x4 x5 x6 /
             Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) ≤ 1 := by
@@ -226,24 +112,18 @@ theorem dihXf_ge_pi_div_four {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
         linarith
       have := Real.arctan_le_arctan_iff.mpr harg
       rwa [Real.arctan_neg, Real.arctan_one] at this
-    · rw [if_neg hc]
-      push_neg at hc
+    · linarith
+    · have h2 : |(-(deltaX4 x1 x2 x3 x4 x5 x6))| = deltaX4 x1 x2 x3 x4 x5 x6 := by
+        rw [abs_neg, abs_of_nonneg h4]
+      rw [h2] at hc
       have hAX : deltaX4 x1 x2 x3 x4 x5 x6 = Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by
-        have h2 : |(-(deltaX4 x1 x2 x3 x4 x5 x6))| = deltaX4 x1 x2 x3 x4 x5 x6 := by
-          rw [abs_neg, abs_of_nonneg h4]
-        rw [h2] at hc
         linarith
-      have hY0 : ¬ (0:ℝ) < -(deltaX4 x1 x2 x3 x4 x5 x6) := by
-        rw [hAX]; linarith
-      rw [if_neg hY0]
-      have hYneg : -(deltaX4 x1 x2 x3 x4 x5 x6) < 0 := by rw [hAX]; linarith
-      rw [if_pos hYneg]
       have hratio : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) /
           (-(deltaX4 x1 x2 x3 x4 x5 x6)) = -1 := by
-        rw [hAX]
-        field_simp
+        rw [hAX]; field_simp
       rw [hratio, Real.arctan_neg, Real.arctan_one]
       linarith
+    · linarith [Real.pi_pos]
   linarith
 
 theorem dihXf_eq_arctan {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
@@ -256,14 +136,15 @@ theorem dihXf_eq_arctan {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
   have hA : (0:ℝ) < deltaX4 x1 x2 x3 x4 x5 x6 := by linarith
   unfold dihXf
   rw [atn2]
-  rw [if_neg (by rw [abs_neg, abs_of_pos hA]; linarith)]
-  rw [if_neg (by linarith : ¬ (0:ℝ) < -(deltaX4 x1 x2 x3 x4 x5 x6))]
-  rw [if_pos (by linarith : -(deltaX4 x1 x2 x3 x4 x5 x6) < 0)]
-  rw [show Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) / (-(deltaX4 x1 x2 x3 x4 x5 x6))
-      = -(Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) / deltaX4 x1 x2 x3 x4 x5 x6) by
-    field_simp]
-  rw [Real.arctan_neg]
-  ring
+  split_ifs with hc1 hc2 hc3
+  · rw [abs_neg, abs_of_pos hA] at hc1; linarith
+  · linarith
+  · rw [show Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) / (-(deltaX4 x1 x2 x3 x4 x5 x6))
+        = -(Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) / deltaX4 x1 x2 x3 x4 x5 x6) by
+      field_simp]
+    rw [Real.arctan_neg]
+    ring
+  · linarith
 
 /-! ## GCKBQEA -/
 
@@ -290,7 +171,7 @@ theorem nliRestGCKBQEA : bank_GCKBQEA := by
       hx4l hx4h hx5l hx5h hx6l hx6h
   have hP : (0:ℝ) < gckbP (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) :=
     gckbP_pos _ _ _ _ _ _ hx1l hx1h hx2l hx2h hx3l hx3h hx4l hx4h hx5l hx5h hx6l hx6h
-  set X := Real.sqrt (4 * (y1*y1) * deltaX (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6)) with hXdef
+  set X := Real.sqrt (4 * (y1*y1) * deltaX (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6))
   have hXsq : X^2 = 4 * (y1*y1) * deltaX (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) :=
     Real.sq_sqrt (by positivity)
   have hXpos : (0:ℝ) < X := Real.sqrt_pos.mpr (by positivity)
@@ -315,12 +196,12 @@ theorem nliRestGCKBQEA : bank_GCKBQEA := by
   · have hb := dihXf_gt_pi_div_two h1 (by linarith) hneg
     unfold dihY
     linarith [Real.pi_gt_d2]
-  · push_neg at hneg
+  · push Not at hneg
     by_cases hle : deltaX4 (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) ≤ X
     · have hb := dihXf_ge_pi_div_four h1 (by linarith) hneg hle
       unfold dihY
       linarith [Real.pi_gt_d2]
-    · push_neg at hle
+    · push Not at hle
       have heq := dihXf_eq_arctan h1 (by linarith) hle
       have hApos : (0:ℝ) < deltaX4 (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) := by
         linarith [hXpos]

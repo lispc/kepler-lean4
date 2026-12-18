@@ -43,8 +43,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks17
 
 @[expose] public section
 
-set_option maxHeartbeats 8000000
-
 namespace Kepler.Text
 
 open Kepler.NliBanks17
@@ -160,7 +158,7 @@ private theorem iys_sq_ranges {y1 y2 y3 y4 y5 y6 : ℝ}
 
 /-- The absolute-value bound: with `-m ≤ x ≤ m`, `x² ≤ m²`. -/
 private theorem iys_sq_abs_le {x m : ℝ} (hx : x ≤ m) (hx' : -m ≤ x)
-    (hm : (0 : ℝ) ≤ m) : x ^ 2 ≤ m * m := by
+    (_hm : (0 : ℝ) ≤ m) : x ^ 2 ≤ m * m := by
   have h1 : x - m ≤ 0 := by linarith
   have h2 : 0 ≤ x + m := by linarith
   have hprod := mul_nonpos_of_nonneg_of_nonpos h2 h1
@@ -314,7 +312,7 @@ theorem iys_deltaY_pos {y1 y2 y3 y4 y5 y6 : ℝ} (hb : iysInBox y1 y2 y3 y4 y5 y
     linarith [huu, hd4sq, hcc, hc2]
   show 0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
   by_contra hnn
-  push_neg at hnn
+  push Not at hnn
   have h4pos : (0 : ℝ) ≤ 4 * (y1 * y1) := by positivity
   have hle : 4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) ≤ 0 :=
     mul_nonpos_of_nonneg_of_nonpos h4pos hnn
@@ -344,7 +342,7 @@ theorem iys_sqrt8_ge : (2.6508 : ℝ) ≤ Real.sqrt 8 := by
   have hsq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
   have hcmp : (2.6508 : ℝ) * 2.6508 ≤ 8 := by norm_num
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have h1 := mul_lt_mul_of_pos_right hcon (by linarith [hpos] : (0 : ℝ) < (2.6508 : ℝ) + Real.sqrt 8)
   nlinarith [hsq, hcmp, h1]
 
@@ -353,7 +351,7 @@ theorem iys_sqrt8_ge_280 : (2.80 : ℝ) ≤ Real.sqrt 8 := by
   have hsq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
   have hcmp : (2.8 : ℝ) * 2.8 ≤ 8 := by norm_num
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have h1 := mul_lt_mul_of_pos_right hcon (by linarith [hpos] : (0 : ℝ) < (2.8 : ℝ) + Real.sqrt 8)
   nlinarith [hsq, hcmp, h1]
 

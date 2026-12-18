@@ -29,7 +29,6 @@ open Kepler.NliBanks5 (HW_1 HW_2 HW_3 HW_4 HW_5 HW_6)
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-! ## 1. Real Value & Faithfulness of `QNorm` -/
 
@@ -44,10 +43,10 @@ theorem QNorm.mkRed_toR (num : Int) (den : Nat) (hd : 0 < den) :
   unfold QNorm.mkRed QNorm.toR
   set g := Nat.gcd num.natAbs den
   by_cases hg : g ≤ 1
-  · simp only [if_pos hg]
+  · simp only [hg, ↓reduceIte]
     have hden : den - 1 + 1 = den := Nat.sub_add_cancel hd
     rw [hden]
-  · simp only [if_neg hg]
+  · simp only [hg, ↓reduceIte]
     have hg_pos : 0 < g := by omega
     have hg_dvd_den : g ∣ den := Nat.gcd_dvd_right num.natAbs den
     have hq_pos : 0 < den / g := Nat.div_pos (Nat.le_of_dvd hd hg_dvd_den) hg_pos
@@ -508,7 +507,7 @@ theorem pos_of_downward_fermat
     have hz_le_y : ∀ i, a i ≤ z i ∧ z i ≤ y i := fun i => ⟨(hz_ab i).1, (hzK i (Set.mem_univ i)).2⟩
     have hz_fix : ∀ i, i ∉ S → z i = y i := fun i hi => by
       have hzi := hzK i (Set.mem_univ i)
-      simp only [if_neg hi] at hzi
+      simp only [hi, ↓reduceIte] at hzi
       exact le_antisymm hzi.2 hzi.1
     have hGz : ¬ G z := fun h => hGy (hG_down y z hz_le_y (fun i => (hy i).2) hz_fix h)
     have hFz_le : F z ≤ F y := hzMin hyK
@@ -527,7 +526,7 @@ theorem pos_of_downward_fermat
           have huK : Function.update z k t ∈ K := by
             intro i _
             by_cases hik : i = k
-            · subst hik; simp only [Function.update_self, if_pos hkS]
+            · subst hik; simp only [Function.update_self, hkS, ↓reduceIte]
               exact ⟨hat, le_trans htz (hz_le_y i).2⟩
             · simp only [Function.update_of_ne hik]; exact hzK i (Set.mem_univ i)
           exact hzMin huK

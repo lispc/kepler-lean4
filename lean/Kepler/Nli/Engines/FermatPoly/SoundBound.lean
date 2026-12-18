@@ -18,7 +18,6 @@ import Mathlib.Tactic.NormNum
 namespace Kepler.Nli.Engines.FermatPoly
 
 set_option autoImplicit false
-set_option maxHeartbeats 800000
 
 /-! ## 1. Floor / Ceil Integer Division Helpers -/
 

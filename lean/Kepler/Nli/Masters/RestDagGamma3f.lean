@@ -22,7 +22,6 @@ open Kepler.Nli.Engines.LpCompact (evalLpFunI)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 400000
 
 /-! ## 2. 3D `gamma3f` Target (`mkGamma3fAdapter_sound`) -/
 
@@ -142,18 +141,17 @@ theorem gamma3fTotal_eq_gamma3f (lm1 : Bool) (cC : ℝ) (x : Fin 6 → ℝ)
   have d_r2b : dihY (Real.sqrt 2) (x 0) (x 1) (x 5) (Real.sqrt 2) (Real.sqrt 2) = dihY (Real.sqrt 2) (x 1) (x 0) (x 5) (Real.sqrt 2) (Real.sqrt 2) := hdih_sw _ _ _ _ _ _
   -- Check `lmfun` evaluations
   have hlm_eq : ∀ y : ℝ, y ≤ 2 * h0 → lmfun (y / 2) = (63 / 13 : ℝ) - (25 / 13 : ℝ) * y := by
-    intro y hy; unfold lmfun; rw [if_pos (by linarith)]; norm_num [h0]; ring
+    intro y hy; unfold lmfun; simp only [show y / 2 ≤ h0 from by linarith, ↓reduceIte]; norm_num [h0]; ring
   rw [d_y0b, d_y1b, d_y5b, d_r0b, d_r1b, d_r2b, d_r0, d_r1, d_r2, d_y0, d_y1, d_y5,
       hlm_eq (x 1) hlm1, hlm_eq (x 5) hlm5]
   cases lm1
   · simp only [Bool.false_eq_true, ↓reduceIte] at hlm0 ⊢
     have hlm0' : lmfun (x 0 / 2) = 0 := by
       unfold lmfun
-      by_cases hle : x 0 / 2 ≤ h0
-      · rw [if_pos hle]
-        have heq : x 0 / 2 = h0 := by linarith
+      split_ifs with hle
+      · have heq : x 0 / 2 = h0 := by linarith
         rw [heq]; ring
-      · rw [if_neg hle]
+      · rfl
     rw [hlm0']; ring
   · simp only [↓reduceIte] at hlm0 ⊢
     rw [hlm_eq (x 0) hlm0]; ring

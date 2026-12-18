@@ -28,7 +28,6 @@ open Kepler.Nli.Masters.Shards.RM2_Cfg
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
 
 /-- NC-1 (`RM1` Bern2D): tightening `5814748276` constant `-0.00127562` to `-0.015` (violating
 the lower bound) is strictly rejected by `checkSlice7Corners`. -/

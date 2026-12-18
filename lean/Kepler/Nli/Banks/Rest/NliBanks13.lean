@@ -22,8 +22,6 @@ public import Kepler.Nli.Banks.Rest.NliBanks12
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.NliBanks13
 open Kepler.Text
 open Kepler.NliBanks12
@@ -45,7 +43,7 @@ noncomputable def matanDerivNeg (t : ℝ) : ℝ :=
 /-- **`matan'` at `0` is `-1/3`** (the removable-singularity stitch): the slope
 is squeezed by the quadratic bracket, `|slope - (-1/3)| ≤ (4/15)|t|`. -/
 theorem nb13_hasDerivAt_matan_zero : HasDerivAt matan (-(1 / 3)) 0 := by
-  have hval : matan 0 = 1 := by unfold matan; rw [if_pos rfl]
+  have hval : matan 0 = 1 := by unfold matan; simp only [↓reduceIte]
   rw [hasDerivAt_iff_tendsto_slope, tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (g := fun y : ℝ => 4 * |y| / 15)
     (Filter.Eventually.of_forall (fun y => by positivity)) ?_ ?_
@@ -103,7 +101,7 @@ theorem nb13_hasDerivAt_matan_pos {t : ℝ} (ht : 0 < t) :
   refine hbase.congr_of_eventuallyEq ?_
   filter_upwards [lt_mem_nhds ht] with u hu
   unfold matan
-  rw [if_neg (ne_of_gt hu), if_pos hu]
+  simp only [ne_of_gt hu, hu, ↓reduceIte]
 
 /-- The pure-arithmetic core of the negative-branch chain rule. -/
 theorem nb13_neg_deriv_alg {s u : ℝ} (hs : s ≠ 0) (hs2 : s ^ 2 = -u) (hs1 : s ≠ 1)
@@ -178,7 +176,7 @@ theorem nb13_hasDerivAt_matan_neg {t : ℝ} (ht : t < 0) (ht1 : -1 < t) :
   have hne : (1 - Real.sqrt (-u)) ≠ 0 := by
     intro h; rw [sub_eq_zero] at h; linarith
   unfold matan
-  rw [if_neg (ne_of_lt hu.2), if_neg (not_lt.mpr hu.2.le)]
+  simp only [ne_of_lt hu.2, not_lt.mpr hu.2.le, ↓reduceIte]
 
 /-- The three-branch x-space derivative of `matan`. -/
 noncomputable def matanDeriv (t : ℝ) : ℝ :=
@@ -191,28 +189,28 @@ theorem nb13_hasDerivAt_matan {t : ℝ} (ht : -1 < t) :
     HasDerivAt matan (matanDeriv t) t := by
   rcases lt_trichotomy t 0 with h | h | h
   · unfold matanDeriv
-    rw [if_neg (ne_of_lt h), if_neg (not_lt.mpr h.le)]
+    simp only [ne_of_lt h, not_lt.mpr h.le, ↓reduceIte]
     exact nb13_hasDerivAt_matan_neg h ht
   · subst h
     unfold matanDeriv
-    rw [if_pos rfl]
+    simp only [↓reduceIte]
     exact nb13_hasDerivAt_matan_zero
   · unfold matanDeriv
-    rw [if_neg (ne_of_gt h), if_pos h]
+    simp only [ne_of_gt h, h, ↓reduceIte]
     exact nb13_hasDerivAt_matan_pos h
 
 /-! ## 4. Consumer-facing corollaries -/
 
 theorem nb13_matanDeriv_zero : matanDeriv 0 = -(1 / 3) := by
-  unfold matanDeriv; rw [if_pos rfl]
+  unfold matanDeriv; simp only [↓reduceIte]
 
 theorem nb13_matanDeriv_pos {t : ℝ} (ht : 0 < t) :
     matanDeriv t = matanDerivPos t := by
-  unfold matanDeriv; rw [if_neg (ne_of_gt ht), if_pos ht]
+  unfold matanDeriv; simp only [ne_of_gt ht, ht, ↓reduceIte]
 
 theorem nb13_matanDeriv_neg {t : ℝ} (ht : t < 0) :
     matanDeriv t = matanDerivNeg t := by
-  unfold matanDeriv; rw [if_neg (ne_of_lt ht), if_neg (not_lt.mpr ht.le)]
+  unfold matanDeriv; simp only [ne_of_lt ht, not_lt.mpr ht.le, ↓reduceIte]
 
 /-- `matan` is continuous on its analytic domain `(-1, ∞)` (at `t = 0` the two
 branches meet; at `t = -1` the `log` branch has a pole: `matan` jumps to the
@@ -230,7 +228,7 @@ theorem nb13_continuousAt_matan {t : ℝ} (ht : -1 < t) : ContinuousAt matan t :
       have hne : (1 - Real.sqrt (-u)) ≠ 0 := by
         intro hh; rw [sub_eq_zero] at hh; linarith
       unfold matan
-      rw [if_neg (ne_of_lt hu.2), if_neg (not_lt.mpr hu.2.le)]
+      simp only [ne_of_lt hu.2, not_lt.mpr hu.2.le, ↓reduceIte]
     have hc : ContinuousAt
         (fun u : ℝ => Real.log ((1 + Real.sqrt (-u)) / (1 - Real.sqrt (-u))) /
           (2 * Real.sqrt (-u))) t := by
@@ -256,7 +254,7 @@ theorem nb13_continuousAt_matan {t : ℝ} (ht : -1 < t) : ContinuousAt matan t :
       · exact mul_ne_zero two_ne_zero (Real.sqrt_ne_zero'.mpr (by linarith : (0:ℝ) < -t))
     exact ContinuousAt.congr hc hev.symm
   · subst h
-    have hval : matan 0 = 1 := by unfold matan; rw [if_pos rfl]
+    have hval : matan 0 = 1 := by unfold matan; simp only [↓reduceIte]
     rw [ContinuousAt, hval, tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero' (g := fun y : ℝ => |y|)
       (Filter.Eventually.of_forall (fun y => by positivity)) ?_ ?_
@@ -282,7 +280,7 @@ theorem nb13_continuousAt_matan {t : ℝ} (ht : -1 < t) : ContinuousAt matan t :
         (fun u : ℝ => Real.arctan (Real.sqrt u) / Real.sqrt u) := by
       filter_upwards [lt_mem_nhds h] with u hu
       unfold matan
-      rw [if_neg (ne_of_gt hu), if_pos hu]
+      simp only [ne_of_gt hu, hu, ↓reduceIte]
     have hc : ContinuousAt (fun u : ℝ => Real.arctan (Real.sqrt u) / Real.sqrt u) t := by
       refine ContinuousAt.div ?_ Real.continuous_sqrt.continuousAt ?_
       · exact Real.continuous_arctan.continuousAt.comp Real.continuous_sqrt.continuousAt

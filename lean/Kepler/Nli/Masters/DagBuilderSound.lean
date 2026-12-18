@@ -21,7 +21,6 @@ open Kepler.Nli.Engines.LpCompact (evalLpFun evalLpFunI lpPreludeNodes)
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
-set_option maxHeartbeats 800000
 
 /-! ## 1. Total Real Evaluator on Reverse-Ordered Node Lists (`evalRevR`) -/
 
@@ -37,7 +36,7 @@ theorem idxGetR_cons_old (v : ℝ) (p : List ℝ) (i : Nat) (hi : i < p.length) 
     idxGetR (v :: p) i = idxGetR p i := by
   unfold idxGetR
   have h1 : i < (v :: p).length := by simp; omega
-  rw [dif_pos h1, dif_pos hi]
+  simp only [h1, hi, ↓reduceDIte]
   have hsub : (v :: p).length - 1 - i = (p.length - 1 - i) + 1 := by simp; omega
   change (v :: p)[(v :: p).length - 1 - i]'(by omega) = p[p.length - 1 - i]'(by omega)
   simp only [hsub, List.getElem_cons_succ]
@@ -95,7 +94,7 @@ theorem dagWellFormed_reverse (rev : List (OxI.NNode 6)) :
   | nil => rfl
   | cons nd rest ih =>
     rw [List.reverse_cons, dagWFGo_append, ih]
-    simp only [revWF, dagWFGo, List.length_reverse, Nat.zero_add, Bool.and_true, Bool.true_and, Bool.and_comm]
+    simp only [revWF, dagWFGo, List.length_reverse, Nat.zero_add, Bool.true_and, Bool.and_comm]
 
 theorem vocab_of_dagNodeWF {n : Nat} {nd : OxI.NNode 6} (h : dagNodeWF n nd = true) :
     nd.op ≤ 7 ∨ nd.op = 11 := by
@@ -122,7 +121,7 @@ theorem vocab_of_revWF {rev : List (OxI.NNode 6)} (hwf : revWF rev = true) :
 /-! ## 2. Universal Bridge: `revWF rev = true → FoldI evalLpFunI rev.reverse [] = some acc` -/
 
 theorem idxGetG_of_eq {acc : List ((Fin 6 → ℝ) → ℝ)} {rev : List (OxI.NNode 6)}
-    (hlen : acc.length = rev.length)
+    (_hlen : acc.length = rev.length)
     (heq : ∀ (i : Nat) (_ : i < rev.length), ∃ f, idxGetG acc i = some f ∧ ∀ x, f x = idxGetR (evalRevR rev x) i)
     {k : Nat} (hk : k < rev.length) :
     ∃ f, idxGetG acc k = some f ∧ ∀ x, f x = idxGetR (evalRevR rev x) k :=
@@ -388,8 +387,7 @@ theorem dagInit_val_consts (sqrts : List OxI.QR) (x : Fin 6 → ℝ) :
     simp [DagB.val, DagB.init, lpPreludeNodes, evalRevR, evalNodeR, idxGetR,
           idxC0, idxC1, idxC2, idxC3, idxC4, idxPi2, idxPi4, idxPi, idxSol0, idxConst1, idxRhoSlope, idxSqrt8,
           Kepler.Nli.Engines.OxCompact.mk2, Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk7,
-          qrToQ_def] <;>
-    norm_num
+          qrToQ_def]
 
 /-- Extending any `DagB` whose `nodes = base` ALREADY folds under `FoldI evalLpFunI` (like
 `mkEulerTaumNodes` or `lpPreludeNodes ++ lpDeltaBlock`) via `runDagFrom`! -/

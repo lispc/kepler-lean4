@@ -38,8 +38,6 @@ public import Kepler.Nli.Kernels.TextBridges.IneqClosureDefs
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000
-
 namespace Kepler.NliBanks12
 open Kepler.Text
 open Filter
@@ -245,7 +243,7 @@ theorem nb12_matan_pos_bracket {t : ℝ} (ht : 0 < t) :
     calc (Real.sqrt t) ^ 3 = Real.sqrt t * Real.sqrt t ^ 2 := by ring
       _ = Real.sqrt t * t := by rw [hs2]
   unfold matan
-  rw [if_neg (ne_of_gt ht), if_pos ht, div_le_iff₀ hs, le_div_iff₀ hs]
+  simp only [ne_of_gt ht, ht, ↓reduceIte, div_le_iff₀ hs, le_div_iff₀ hs]
   constructor
   · have hge : Real.sqrt t - Real.sqrt t ^ 3 / 3 ≤ Real.arctan (Real.sqrt t) :=
       nb12_arctan_ge_sub hs.le
@@ -285,7 +283,7 @@ theorem nb12_matan_neg_bracket {t : ℝ} (ht : t < 0) (ht4 : -(1 / 4) ≤ t) :
   rw [hs3] at hL
   rw [hs3, hs5] at hU
   unfold matan
-  rw [if_neg (ne_of_lt ht), if_neg (not_lt.mpr ht.le)]
+  simp only [ne_of_lt ht, not_lt.mpr ht.le, ↓reduceIte]
   constructor
   · rw [show Real.log ((1 + Real.sqrt (-t)) / (1 - Real.sqrt (-t))) / (2 * Real.sqrt (-t)) =
         (Real.log ((1 + Real.sqrt (-t)) / (1 - Real.sqrt (-t))) / 2) / Real.sqrt (-t) by
@@ -313,7 +311,7 @@ theorem nb12_matan_bracket {t : ℝ} (ht : -(1 / 4) ≤ t) (ht' : t ≤ 1 / 4) :
     constructor <;> nlinarith
   · subst h
     unfold matan
-    rw [if_pos rfl]
+    simp only [↓reduceIte]
     norm_num
   · obtain ⟨h1, h2⟩ := nb12_matan_pos_bracket h
     have ht2 : (0:ℝ) < t ^ 2 := by nlinarith

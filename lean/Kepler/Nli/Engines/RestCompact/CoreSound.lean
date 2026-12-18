@@ -28,7 +28,6 @@ open Kepler.Nli.Engines.LpCompact (arctan_shift_hi opaque_fn)
 
 set_option autoImplicit false
 set_option maxRecDepth 300000
-set_option maxHeartbeats 4000000
 
 /-! ## 1. `InvPosCond` & Symmetry Invariance -/
 
