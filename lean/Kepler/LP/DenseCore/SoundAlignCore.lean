@@ -57,16 +57,16 @@ inductive RhsMode where
   | pos  : Nat → Nat → Nat → Nat → Nat → RhsMode
   | neg  : Nat → Nat → Nat → Nat → Nat → RhsMode
 
-@[inline] def RhsMode.intRhs (p : Nat) : RhsMode → Int
+@[inline] noncomputable def RhsMode.intRhs (p : Nat) : RhsMode → Int
   | .zero => 0
   | .pos v3 v4 v5 v6 v7 => (selP p v3 v4 v5 v6 v7 : Int)
   | .neg v3 v4 v5 v6 v7 => -(selP p v3 v4 v5 v6 v7 : Int)
 
-@[inline] def RhsMode.nextGp (p mult gp : Nat) : RhsMode → Nat
+@[inline] noncomputable def RhsMode.nextGp (p mult gp : Nat) : RhsMode → Nat
   | .pos v3 v4 v5 v6 v7 => Nat.add gp (Nat.mul mult (selP p v3 v4 v5 v6 v7))
   | _ => gp
 
-@[inline] def RhsMode.nextGn (p mult gn : Nat) : RhsMode → Nat
+@[inline] noncomputable def RhsMode.nextGn (p mult gn : Nat) : RhsMode → Nat
   | .neg v3 v4 v5 v6 v7 => Nat.add gn (Nat.mul mult (selP p v3 v4 v5 v6 v7))
   | _ => gn
 
@@ -93,7 +93,7 @@ structure AlignTermSpec (V : Type) where
   c6    : Nat
   c7    : Nat
 
-def applySpec {V : Type} (idOf : V → Nat) (p mult : Nat) (t : PNTree8) :
+noncomputable def applySpec {V : Type} (idOf : V → Nat) (p mult : Nat) (t : PNTree8) :
     List (AlignTermSpec V) → PNTree8
   | [] => t
   | a :: rest =>
@@ -102,7 +102,7 @@ def applySpec {V : Type} (idOf : V → Nat) (p mult : Nat) (t : PNTree8) :
               else PNTree8.addN (idOf a.var) d t
     applySpec idOf p mult t1 rest
 
-def specRowTerms {V : Type} (varOf : V → LpVarX) (p : Nat) :
+noncomputable def specRowTerms {V : Type} (varOf : V → LpVarX) (p : Nat) :
     List (AlignTermSpec V) → List (LpVarX × Int)
   | [] => []
   | a :: rest =>
