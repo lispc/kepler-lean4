@@ -24,6 +24,7 @@ public import Kepler.Graphs.ArchiveData.Tri
 public import Kepler.Graphs.ArchiveData.Quad
 public import Kepler.Graphs.ArchiveData.Pent
 public import Kepler.Graphs.ArchiveData.Hex
+public import Kepler.Graphs.GoodList.GoodListCore
 
 @[expose] public section
 
@@ -113,5 +114,9 @@ theorem all_of_take_drop {l : List (fgraph ℕ)} {n : ℕ}
     l.all goodListB = true := by
   rw [← List.take_append_drop n l, List.all_append, h1, h2]
   rfl
+
+/-- Exact unconditional equivalence between `goodListBK` and `goodListB`. -/
+theorem goodListBK_eq (g : fgraph ℕ) : goodListBK g = goodListB g :=
+  goodListBK_eq_slow g
 
 end Kepler.Assembly

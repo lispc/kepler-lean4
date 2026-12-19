@@ -1,5 +1,5 @@
 /-
-  Kepler/Graphs/GoodList/GoodListShardPentC05 — Zero-Mathlib `GoodList` kernel shard for `PentChunks.chunk05` (50-graph micro-batches).
+  Kepler/Graphs/GoodList/GoodListShardPentC05 — Zero-Mathlib `goodListBK` kernel shard for `PentChunks.chunk05` (200-graph batches).
 -/
 module
 
@@ -15,110 +15,35 @@ namespace Kepler.Assembly
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_00 : (PentChunks.chunk05.take 50).all goodListFastB = true := by
-  decide +kernel
+private theorem goodListPentC05BK_00 : (PentChunks.chunk05.take 200).all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_01 : ((PentChunks.chunk05.drop 50).take 50).all goodListFastB = true := by
-  decide +kernel
+private theorem goodListPentC05BK_01 : ((PentChunks.chunk05.drop 200).take 200).all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_02 : ((PentChunks.chunk05.drop 100).take 50).all goodListFastB = true := by
-  decide +kernel
+private theorem goodListPentC05BK_02 : ((PentChunks.chunk05.drop 400).take 200).all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_03 : ((PentChunks.chunk05.drop 150).take 50).all goodListFastB = true := by
-  decide +kernel
+private theorem goodListPentC05BK_03 : ((PentChunks.chunk05.drop 600).take 200).all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_04 : ((PentChunks.chunk05.drop 200).take 50).all goodListFastB = true := by
-  decide +kernel
+private theorem goodListPentC05BK_04 : ((PentChunks.chunk05.drop 800).take 200).all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_05 : ((PentChunks.chunk05.drop 250).take 50).all goodListFastB = true := by
-  decide +kernel
+private theorem goodListPentC05BK_05 : (PentChunks.chunk05.drop 1000).all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_06 : ((PentChunks.chunk05.drop 300).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_07 : ((PentChunks.chunk05.drop 350).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_08 : ((PentChunks.chunk05.drop 400).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_09 : ((PentChunks.chunk05.drop 450).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_10 : ((PentChunks.chunk05.drop 500).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_11 : ((PentChunks.chunk05.drop 550).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_12 : ((PentChunks.chunk05.drop 600).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_13 : ((PentChunks.chunk05.drop 650).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_14 : ((PentChunks.chunk05.drop 700).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_15 : ((PentChunks.chunk05.drop 750).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_16 : ((PentChunks.chunk05.drop 800).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_17 : ((PentChunks.chunk05.drop 850).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_18 : ((PentChunks.chunk05.drop 900).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_19 : ((PentChunks.chunk05.drop 950).take 50).all goodListFastB = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem goodListPentC05Fast_20 : (PentChunks.chunk05.drop 1000).all goodListFastB = true := by
-  decide +kernel
-
-theorem goodListPentC05Fast : PentChunks.chunk05.all goodListFastB = true :=
-  all_of_take_drop_fn goodListPentC05Fast_00 (all_drop_of_split goodListPentC05Fast_01 (all_drop_of_split goodListPentC05Fast_02 (all_drop_of_split goodListPentC05Fast_03 (all_drop_of_split goodListPentC05Fast_04 (all_drop_of_split goodListPentC05Fast_05 (all_drop_of_split goodListPentC05Fast_06 (all_drop_of_split goodListPentC05Fast_07 (all_drop_of_split goodListPentC05Fast_08 (all_drop_of_split goodListPentC05Fast_09 (all_drop_of_split goodListPentC05Fast_10 (all_drop_of_split goodListPentC05Fast_11 (all_drop_of_split goodListPentC05Fast_12 (all_drop_of_split goodListPentC05Fast_13 (all_drop_of_split goodListPentC05Fast_14 (all_drop_of_split goodListPentC05Fast_15 (all_drop_of_split goodListPentC05Fast_16 (all_drop_of_split goodListPentC05Fast_17 (all_drop_of_split goodListPentC05Fast_18 (all_drop_of_split goodListPentC05Fast_19 (goodListPentC05Fast_20))))))))))))))))))))
+theorem goodListPentC05BK : PentChunks.chunk05.all goodListBK = true :=
+  all_of_take_drop_fn goodListPentC05BK_00 (all_drop_of_split goodListPentC05BK_01 (all_drop_of_split goodListPentC05BK_02 (all_drop_of_split goodListPentC05BK_03 (all_drop_of_split goodListPentC05BK_04 goodListPentC05BK_05))))
 
 end Kepler.Assembly

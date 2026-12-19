@@ -1,5 +1,5 @@
 /-
-  Kepler/Graphs/GoodList/GoodListShardTri — Zero-Mathlib `GoodList` kernel shard for `TriData` (9 graphs).
+  Kepler/Graphs/GoodList/GoodListShardTri — Zero-Mathlib `goodListBK` kernel shard for `TriData` (9 graphs).
 -/
 module
 
@@ -14,7 +14,10 @@ namespace Kepler.Assembly
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-theorem goodListTriFast : TriData.all goodListFastB = true := by
+private theorem goodListTriBK_00 : allGoodListBK TriData = true := by
   decide +kernel
+
+theorem goodListTriBK : TriData.all goodListBK = true := by
+  rw [← allGoodListBK_eq_all]; exact goodListTriBK_00
 
 end Kepler.Assembly
