@@ -53,6 +53,7 @@ def _canonical_archive_bytes(path: pathlib.Path) -> bytes:
     txt = txt.replace("module\n\n", "")
     txt = txt.replace("\n@[expose] public section\n", "")
     txt = re.sub(r"^public import ", "import ", txt, flags=re.M)
+    txt = re.sub(r"^noncomputable def ", "def ", txt, flags=re.M)
     return txt.encode("utf-8")
 
 
