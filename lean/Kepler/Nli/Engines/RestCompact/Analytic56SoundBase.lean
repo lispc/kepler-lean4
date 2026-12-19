@@ -1333,6 +1333,28 @@ noncomputable def ups3Fun (i0 i1 i2 : Fin 6) (x : Fin 6 → ℝ) : ℝ :=
 theorem contDiff_ups3Fun (i0 i1 i2 : Fin 6) : ContDiff ℝ 2 (ups3Fun i0 i1 i2) := by
   have := contDiff_sq6; unfold ups3Fun upsX; fun_prop
 
+private theorem hd_upd_sq_at (x : Fin 6 → ℝ) (k i : Fin 6) :
+    HasDerivAt (fun t : ℝ => Function.update x k t i * Function.update x k t i)
+      (if k = i then 2 * x i else 0) (x k) := by
+  by_cases h : k = i
+  · subst h
+    have heq : (fun t : ℝ => Function.update x k t k * Function.update x k t k) = fun t => t * t := by
+      funext t; rw [Function.update_self]
+    rw [heq, ite_eq_left rfl]
+    exact ((hasDerivAt_id (x k)).mul (hasDerivAt_id (x k))).congr_deriv (by dsimp only [id]; ring)
+  · have heq : (fun t : ℝ => Function.update x k t i * Function.update x k t i) = fun _ => x i * x i := by
+      funext t; rw [Function.update_of_ne (Ne.symm h)]
+    rw [heq, ite_eq_right h]; exact hasDerivAt_const _ _
+
+private theorem hd_upd_y_at (x : Fin 6 → ℝ) (k i : Fin 6) :
+    HasDerivAt (fun t : ℝ => Function.update x k t i) (if k = i then 1 else 0) (x k) := by
+  by_cases h : k = i
+  · subst h
+    rw [show (fun t : ℝ => Function.update x k t k) = id from funext fun t => Function.update_self .., ite_eq_left rfl]
+    exact hasDerivAt_id _
+  · rw [show (fun t : ℝ => Function.update x k t i) = fun _ => x i from funext fun t => Function.update_of_ne (Ne.symm h) t x, ite_eq_right h]
+    exact hasDerivAt_const _ _
+
 theorem ups3Fun_p1 (i0 i1 i2 : Fin 6) (h01 : i0 ≠ i1) (h02 : i0 ≠ i2) (h12 : i1 ≠ i2)
     (x : Fin 6 → ℝ) (k : Fin 6) :
     partial1 k (ups3Fun i0 i1 i2) x =
@@ -1341,7 +1363,7 @@ theorem ups3Fun_p1 (i0 i1 i2 : Fin 6) (h01 : i0 ≠ i1) (h02 : i0 ≠ i2) (h12 :
       else if k = i2 then 2 * x i2 * (2 * (x i0*x i0 + x i1*x i1 - x i2*x i2))
       else 0 := by
   apply partial1_eq_of_hd ((contDiff_ups3Fun i0 i1 i2).contDiffAt.of_le (by norm_num)) k
-  have h0 := hd_upd_sq x k i0; have h1 := hd_upd_sq x k i1; have h2 := hd_upd_sq x k i2
+  have h0 := hd_upd_sq_at x k i0; have h1 := hd_upd_sq_at x k i1; have h2 := hd_upd_sq_at x k i2
   have hd := (((h0.mul h1).const_mul 4).sub (((h0.add h1).sub h2).mul ((h0.add h1).sub h2)))
   have heq : (fun t => ups3Fun i0 i1 i2 (Function.update x k t)) =
       fun t => 4 * ((Function.update x k t i0 * Function.update x k t i0) * (Function.update x k t i1 * Function.update x k t i1))
@@ -1350,12 +1372,15 @@ theorem ups3Fun_p1 (i0 i1 i2 : Fin 6) (h01 : i0 ≠ i1) (h02 : i0 ≠ i2) (h12 :
     funext fun t => by unfold ups3Fun upsX; ring
   rw [heq]; refine hd.congr_deriv ?_
   by_cases hk0 : k = i0
-  · subst hk0; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, h01, h02, h01.symm, h02.symm, ↓reduceIte]; ring
+  · subst hk0
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, h01, h02, ↓reduceIte]; ring
   · by_cases hk1 : k = i1
-    · subst hk1; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hk0, h12, h12.symm, h01, h01.symm, ↓reduceIte]; ring
+    · subst hk1
+      simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hk0, h12, ↓reduceIte]; ring
     · by_cases hk2 : k = i2
-      · subst hk2; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hk0, hk1, h02, h02.symm, h12, h12.symm, ↓reduceIte]; ring
-      · simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hk0, hk1, hk2, Ne.symm hk0, Ne.symm hk1, Ne.symm hk2, ↓reduceIte]
+      · subst hk2
+        simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hk0, hk1, ↓reduceIte]; ring
+      · simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hk0, hk1, hk2, ↓reduceIte]; ring
 
 theorem ups3Fun_p2 (i0 i1 i2 : Fin 6) (h01 : i0 ≠ i1) (h02 : i0 ≠ i2) (h12 : i1 ≠ i2)
     (x : Fin 6 → ℝ) (i j : Fin 6) :
@@ -1383,16 +1408,19 @@ theorem ups3Fun_p2 (i0 i1 i2 : Fin 6) (h01 : i0 ≠ i1) (h02 : i0 ≠ i2) (h12 :
         else if j = c then 8 * x a * x c else 0 := by
     intro a b c hab hac hbc
     apply partial1_eq_of_hd (by have := contDiff_coord6; have := contDiff_sq6; fun_prop) j
-    have ha := (hd_upd_y x j a).const_mul 2
-    have hb := hd_upd_sq x j b; have hc := hd_upd_sq x j c; have ha2 := hd_upd_sq x j a
+    have ha := (hd_upd_y_at x j a).const_mul 2
+    have hb := hd_upd_sq_at x j b; have hc := hd_upd_sq_at x j c; have ha2 := hd_upd_sq_at x j a
     refine (ha.mul (((hb.add hc).sub ha2).const_mul 2)).congr_deriv ?_
     by_cases hja : j = a
-    · subst hja; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hab, hac, hab.symm, hac.symm, ↓reduceIte]; ring
+    · subst hja
+      simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hab, hac, ↓reduceIte]; ring
     · by_cases hjb : j = b
-      · subst hjb; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hja, hbc, hbc.symm, hab, hab.symm, ↓reduceIte]; ring
+      · subst hjb
+        simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hja, hbc, ↓reduceIte]; ring
       · by_cases hjc : j = c
-        · subst hjc; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hja, hjb, hac, hac.symm, hbc, hbc.symm, ↓reduceIte]; ring
-        · simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_self, Function.update_eq_self, Function.update_of_ne, mul_zero, zero_mul, add_zero, zero_add, sub_zero, mul_one, one_mul, hja, hjb, hjc, Ne.symm hja, Ne.symm hjb, Ne.symm hjc, ↓reduceIte]
+        · subst hjc
+          simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hja, hjb, ↓reduceIte]; ring
+        · simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.update_eq_self, hja, hjb, hjc, ↓reduceIte]; ring
   by_cases hi0 : i = i0
   · subst i; simp only [↓reduceIte]; exact go_diag i0 i1 i2 h01 h02 h12
   · by_cases hi1 : i = i1
@@ -1602,8 +1630,8 @@ theorem invUps3_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
   have hup_dep2 : ∀ x, boxMemV2 b x → ∀ i j, (i ≠ i0 ∧ i ≠ i1 ∧ i ≠ i2) ∨ (j ≠ i0 ∧ j ≠ i1 ∧ j ≠ i2) → partial2 j i (ups3Fun i0 i1 i2) x = 0 := fun x _ i j h => by
     rw [ups3Fun_p2 i0 i1 i2 h01 h02 h12]
     rcases h with ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩
-    · simp [h0, h1, h2]
-    · split_ifs <;> simp_all
+    · rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2]
+    · split_ifs <;> rfl
   have hxa := siMem_mul56K (hb.c_mem i0) (hb.c_mem i0)
   have hxb := siMem_mul56K (hb.c_mem i1) (hb.c_mem i1)
   have hxc := siMem_mul56K (hb.c_mem i2) (hb.c_mem i2)
@@ -1651,12 +1679,6 @@ theorem invUps3_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
   obtain ⟨iv, hV_eq, hres2⟩ := hopt_some hres
   obtain ⟨ib, hB_eq, hres3⟩ := hopt_some hres2
   have htuple := Option.some.inj hres3
-  have hjeq := congrArg Prod.fst htuple
-  have hveq := congrArg (fun t => t.2.1) htuple
-  have h0eq := congrArg (fun t => t.2.2.1) htuple
-  have h1eq := congrArg (fun t => t.2.2.2.1) htuple
-  have h2eq := congrArg (fun t => t.2.2.2.2) htuple
-  subst hjeq; subst hveq; subst h0eq; subst h1eq; subst h2eq
   rw [siInvPos56K_eq] at hV_eq hB_eq
   obtain ⟨hposM, hiv⟩ := siMem_invPos56 hV_eq hup_v
   have hposAll : ∀ x, boxMemV2 b x → 0 < ups3Fun i0 i1 i2 x := fun x hx => (siMem_invPos56 hB_eq (hvb x hx)).1
@@ -1676,27 +1698,48 @@ theorem invUps3_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
     change partial2 j' i ((fun s : ℝ => s⁻¹) ∘ ups3Fun i0 i1 i2) ξ = _
     rw [partial2_comp (contDiffAt_inv (n := 2) ℝ (ne_of_gt (hposAll ξ hξ))) (hup_d2 ξ hξ) j' i,
         deriv_inv_a (ne_of_gt (hposAll ξ hξ)), deriv2_inv_a (ne_of_gt (hposAll ξ hξ))]; ring
-  have hJ : J3Encl b i0 i1 i2 (fun x => (ups3Fun i0 i1 i2 x)⁻¹)
-      (let ga := siDblK (siDblK (siMul56K ya (siSubK (siAddK xb xc) xa)))
-       let gb := siDblK (siDblK (siMul56K yb (siSubK (siAddK xa xc) xb)))
-       let gc := siDblK (siDblK (siMul56K yc (siSubK (siAddK xa xb) xc)))
-       let haa := siDblK (siDblK (siSubK (siAddK Xb Xc) (siAddK (siDblK Xa) Xa)))
-       let hbb := siDblK (siDblK (siSubK (siAddK Xa Xc) (siAddK (siDblK Xb) Xb)))
-       let hcc := siDblK (siDblK (siSubK (siAddK Xa Xb) (siAddK (siDblK Xc) Xc)))
-       let hab := siDblK (siDblK (siDblK (siMul56K Ya Yb)))
-       let hac := siDblK (siDblK (siDblK (siMul56K Ya Yc)))
-       let hbc := siDblK (siDblK (siDblK (siMul56K Yb Yc)))
-       let ra := Nat.add (Nat.add (ztMulA (ziAbsA haa) (box.w.get i0)) (ztMulA (ziAbsA hab) (box.w.get i1))) (ztMulA (ziAbsA hac) (box.w.get i2))
-       let rb := Nat.add (Nat.add (ztMulA (ziAbsA hab) (box.w.get i0)) (ztMulA (ziAbsA hbb) (box.w.get i1))) (ztMulA (ziAbsA hbc) (box.w.get i2))
-       let rc := Nat.add (Nat.add (ztMulA (ziAbsA hac) (box.w.get i0)) (ztMulA (ziAbsA hbc) (box.w.get i1))) (ztMulA (ziAbsA hcc) (box.w.get i2))
-       let pa := ziInfA ga ra; let pb := ziInfA gb rb; let pc := ziInfA gc rc
-       let ib2 := siMul56K ib ib; let uFv := siNegK (siMul56K iv iv)
-       let uFb := siNegK ib2; let uSb := siDblK (siMul56K ib2 ib)
-       let sa := siMul56K pa uSb; let sb := siMul56K pb uSb; let sc := siMul56K pc uSb
-       ⟨iv, siMul56K ga uFv, siMul56K gb uFv, siMul56K gc uFv,
-        siAddK (siMul56K sa pa) (siMul56K haa uFb), siAddK (siMul56K sa pb) (siMul56K hab uFb),
-        siAddK (siMul56K sb pb) (siMul56K hbb uFb), siAddK (siMul56K sa pc) (siMul56K hac uFb),
-        siAddK (siMul56K sb pc) (siMul56K hbc uFb), siAddK (siMul56K sc pc) (siMul56K hcc uFb)⟩) := {
+  let ga := siDblK (siDblK (siMul56K ya (siSubK (siAddK xb xc) xa)))
+  let gb := siDblK (siDblK (siMul56K yb (siSubK (siAddK xa xc) xb)))
+  let gc := siDblK (siDblK (siMul56K yc (siSubK (siAddK xa xb) xc)))
+  let haa := siDblK (siDblK (siSubK (siAddK Xb Xc) (siAddK (siDblK Xa) Xa)))
+  let hbb := siDblK (siDblK (siSubK (siAddK Xa Xc) (siAddK (siDblK Xb) Xb)))
+  let hcc := siDblK (siDblK (siSubK (siAddK Xa Xb) (siAddK (siDblK Xc) Xc)))
+  let hab := siDblK (siDblK (siDblK (siMul56K Ya Yb)))
+  let hac := siDblK (siDblK (siDblK (siMul56K Ya Yc)))
+  let hbc := siDblK (siDblK (siDblK (siMul56K Yb Yc)))
+  let ra := Nat.add (Nat.add (ztMulA (ziAbsA haa) (box.w.get i0)) (ztMulA (ziAbsA hab) (box.w.get i1))) (ztMulA (ziAbsA hac) (box.w.get i2))
+  let rb := Nat.add (Nat.add (ztMulA (ziAbsA hab) (box.w.get i0)) (ztMulA (ziAbsA hbb) (box.w.get i1))) (ztMulA (ziAbsA hbc) (box.w.get i2))
+  let rc := Nat.add (Nat.add (ztMulA (ziAbsA hac) (box.w.get i0)) (ztMulA (ziAbsA hbc) (box.w.get i1))) (ztMulA (ziAbsA hcc) (box.w.get i2))
+  let pa := ziInfA ga ra; let pb := ziInfA gb rb; let pc := ziInfA gc rc
+  let ib2 := siMul56K ib ib; let uFv := siNegK (siMul56K iv iv)
+  let uFb := siNegK ib2; let uSb := siDblK (siMul56K ib2 ib)
+  let sa := siMul56K pa uSb; let sb := siMul56K pb uSb; let sc := siMul56K pc uSb
+  let jOut : J3 := ⟨iv, siMul56K ga uFv, siMul56K gb uFv, siMul56K gc uFv,
+    siAddK (siMul56K sa pa) (siMul56K haa uFb), siAddK (siMul56K sa pb) (siMul56K hab uFb),
+    siAddK (siMul56K sb pb) (siMul56K hbb uFb), siAddK (siMul56K sa pc) (siMul56K hac uFb),
+    siAddK (siMul56K sb pc) (siMul56K hbc uFb), siAddK (siMul56K sc pc) (siMul56K hcc uFb)⟩
+  have huFv_m : siMem uFv (-((ups3Fun i0 i1 i2 (boxMidV2 b))⁻¹ * (ups3Fun i0 i1 i2 (boxMidV2 b))⁻¹)) :=
+    siMem_negK (siMem_mul56K hiv hiv)
+  have hbm_all : ∀ ξ, boxMemV2 b ξ → siMem ib (ups3Fun i0 i1 i2 ξ)⁻¹ := fun ξ hξ =>
+    (siMem_invPos56 hB_eq (hvb ξ hξ)).2
+  have hh_mk : ∀ {a b' : Fin 6} {p1a p1b hij : SI},
+      (∀ ξ, boxMemV2 b ξ → siMem p1a (partial1 a (ups3Fun i0 i1 i2) ξ)) →
+      (∀ ξ, boxMemV2 b ξ → siMem p1b (partial1 b' (ups3Fun i0 i1 i2) ξ)) →
+      (∀ ξ, boxMemV2 b ξ → siMem hij (partial2 a b' (ups3Fun i0 i1 i2) ξ)) →
+      ∀ ξ, boxMemV2 b ξ →
+        siMem (siAddK (siMul56K (siMul56K p1a uSb) p1b) (siMul56K hij uFb))
+              (partial2 a b' (fun y => (ups3Fun i0 i1 i2 y)⁻¹) ξ) := by
+    intro a b' p1a p1b hij hpa' hpb' hhij ξ hξ
+    have hbm := hbm_all ξ hξ
+    have hbm2 : siMem ib2 ((ups3Fun i0 i1 i2 ξ)⁻¹ * (ups3Fun i0 i1 i2 ξ)⁻¹) := siMem_mul56K hbm hbm
+    have huSb_m : siMem uSb (((ups3Fun i0 i1 i2 ξ)⁻¹ * (ups3Fun i0 i1 i2 ξ)⁻¹ * (ups3Fun i0 i1 i2 ξ)⁻¹) +
+        ((ups3Fun i0 i1 i2 ξ)⁻¹ * (ups3Fun i0 i1 i2 ξ)⁻¹ * (ups3Fun i0 i1 i2 ξ)⁻¹)) :=
+      siMem_dblK (siMem_mul56K hbm2 hbm)
+    have huFb_m : siMem uFb (-((ups3Fun i0 i1 i2 ξ)⁻¹ * (ups3Fun i0 i1 i2 ξ)⁻¹)) := siMem_negK hbm2
+    rw [hp2_eq ξ hξ b' a]
+    exact siMem_addK (siMem_mul56K (siMem_mul56K (hpa' ξ hξ) huSb_m) (hpb' ξ hξ))
+      (siMem_mul56K (hhij ξ hξ) huFb_m)
+  have hJ : J3Encl b i0 i1 i2 (fun x => (ups3Fun i0 i1 i2 x)⁻¹) jOut := {
     diff2 := hinv_d2
     dep3 := fun x hx k h0 h1 h2 => by rw [hp1_eq x hx k, hup_dep1 x hx k h0 h1 h2, zero_mul]
     dep3_2 := fun x hx i j' h => by
@@ -1705,29 +1748,36 @@ theorem invUps3_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
       · rw [hup_dep1 x hx i h0 h1 h2, hup_dep2 x hx i j' (Or.inl ⟨h0, h1, h2⟩)]; ring
       · rw [hup_dep1 x hx j' h0 h1 h2, hup_dep2 x hx i j' (Or.inr ⟨h0, h1, h2⟩)]; ring
     v_mem := hiv
-    ga_mem := by rw [hp1_eq _ hm]; exact siMem_mul56K hup_ga (siMem_negK (siMem_mul56K hiv hiv))
-    gb_mem := by rw [hp1_eq _ hm]; exact siMem_mul56K hup_gb (siMem_negK (siMem_mul56K hiv hiv))
-    gc_mem := by rw [hp1_eq _ hm]; exact siMem_mul56K hup_gc (siMem_negK (siMem_mul56K hiv hiv))
-    haa_mem := fun ξ hξ => by
-      obtain ⟨_, hbm⟩ := siMem_invPos56 hB_eq (hvb ξ hξ)
-      rw [hp2_eq ξ hξ]; exact siMem_addK (siMem_mul56K (siMem_mul56K (hpa ξ hξ) (siMem_dblK (siMem_mul56K (siMem_mul56K hbm hbm) hbm))) (hpa ξ hξ)) (siMem_mul56K (hup_haa ξ hξ) (siMem_negK (siMem_mul56K hbm hbm)))
-    hba_mem := fun ξ hξ => by
-      obtain ⟨_, hbm⟩ := siMem_invPos56 hB_eq (hvb ξ hξ)
-      rw [hp2_eq ξ hξ]; exact siMem_addK (siMem_mul56K (siMem_mul56K (hpa ξ hξ) (siMem_dblK (siMem_mul56K (siMem_mul56K hbm hbm) hbm))) (hpb ξ hξ)) (siMem_mul56K (hup_hab ξ hξ) (siMem_negK (siMem_mul56K hbm hbm)))
-    hbb_mem := fun ξ hξ => by
-      obtain ⟨_, hbm⟩ := siMem_invPos56 hB_eq (hvb ξ hξ)
-      rw [hp2_eq ξ hξ]; exact siMem_addK (siMem_mul56K (siMem_mul56K (hpb ξ hξ) (siMem_dblK (siMem_mul56K (siMem_mul56K hbm hbm) hbm))) (hpb ξ hξ)) (siMem_mul56K (hup_hbb ξ hξ) (siMem_negK (siMem_mul56K hbm hbm)))
-    hca_mem := fun ξ hξ => by
-      obtain ⟨_, hbm⟩ := siMem_invPos56 hB_eq (hvb ξ hξ)
-      rw [hp2_eq ξ hξ]; exact siMem_addK (siMem_mul56K (siMem_mul56K (hpa ξ hξ) (siMem_dblK (siMem_mul56K (siMem_mul56K hbm hbm) hbm))) (hpc ξ hξ)) (siMem_mul56K (hup_hac ξ hξ) (siMem_negK (siMem_mul56K hbm hbm)))
-    hcb_mem := fun ξ hξ => by
-      obtain ⟨_, hbm⟩ := siMem_invPos56 hB_eq (hvb ξ hξ)
-      rw [hp2_eq ξ hξ]; exact siMem_addK (siMem_mul56K (siMem_mul56K (hpb ξ hξ) (siMem_dblK (siMem_mul56K (siMem_mul56K hbm hbm) hbm))) (hpc ξ hξ)) (siMem_mul56K (hup_hbc ξ hξ) (siMem_negK (siMem_mul56K hbm hbm)))
-    hcc_mem := fun ξ hξ => by
-      obtain ⟨_, hbm⟩ := siMem_invPos56 hB_eq (hvb ξ hξ)
-      rw [hp2_eq ξ hξ]; exact siMem_addK (siMem_mul56K (siMem_mul56K (hpc ξ hξ) (siMem_dblK (siMem_mul56K (siMem_mul56K hbm hbm) hbm))) (hpc ξ hξ)) (siMem_mul56K (hup_hcc ξ hξ) (siMem_negK (siMem_mul56K hbm hbm)))
+    ga_mem := by rw [hp1_eq _ hm]; exact siMem_mul56K hup_ga huFv_m
+    gb_mem := by rw [hp1_eq _ hm]; exact siMem_mul56K hup_gb huFv_m
+    gc_mem := by rw [hp1_eq _ hm]; exact siMem_mul56K hup_gc huFv_m
+    haa_mem := hh_mk hpa hpa hup_haa
+    hba_mem := hh_mk hpa hpb hup_hab
+    hbb_mem := hh_mk hpb hpb hup_hbb
+    hca_mem := hh_mk hpa hpc hup_hac
+    hcb_mem := hh_mk hpb hpc hup_hbc
+    hcc_mem := hh_mk hpc hpc hup_hcc
   }
-  exact ⟨hposAll, hJ, h3_bounds hJ.diff2 hJ.dep3 hJ.dep3_2 hJ.v_mem hJ.ga_mem hJ.gb_mem hJ.gc_mem
-    hJ.haa_mem hJ.hba_mem hJ.hca_mem hJ.hbb_mem hJ.hcb_mem hJ.hcc_mem⟩
+  have hfin : ∀ (jO : J3), J3Encl b i0 i1 i2 (fun x => (ups3Fun i0 i1 i2 x)⁻¹) jO →
+      let wa := box.w.get i0; let wb := box.w.get i1; let wc := box.w.get i2
+      let ra := Nat.add (Nat.add (ztMulA (ziAbsA jO.haa) wa) (ztMulA (ziAbsA jO.hba) wb)) (ztMulA (ziAbsA jO.hca) wc)
+      let rb := Nat.add (Nat.add (ztMulA (ziAbsA jO.hba) wa) (ztMulA (ziAbsA jO.hbb) wb)) (ztMulA (ziAbsA jO.hcb) wc)
+      let rc := Nat.add (Nat.add (ztMulA (ziAbsA jO.hca) wa) (ztMulA (ziAbsA jO.hcb) wb)) (ztMulA (ziAbsA jO.hcc) wc)
+      let gl := Nat.add (Nat.add (ztMulA (ziAbsA jO.ga) wa) (ztMulA (ziAbsA jO.gb) wb)) (ztMulA (ziAbsA jO.gc) wc)
+      let q := Nat.add (Nat.add (ztMulA ra wa) (ztMulA rb wb)) (ztMulA rc wc)
+      ∀ (j' : J3) (ivb' p0' p1' p2' : SI),
+      (jO, ziInfA jO.v (Nat.add gl (Nat.shiftRight (Nat.add q 1) 1)), ziInfA jO.ga ra, ziInfA jO.gb rb, ziInfA jO.gc rc) = (j', ivb', p0', p1', p2') →
+      (∀ x, boxMemV2 b x → 0 < ups3Fun i0 i1 i2 x) ∧
+      J3Encl b i0 i1 i2 (fun x => (ups3Fun i0 i1 i2 x)⁻¹) j' ∧
+      (∀ x, boxMemV2 b x → siMem ivb' ((ups3Fun i0 i1 i2 x)⁻¹)) ∧
+      (∀ x, boxMemV2 b x → siMem p0' (partial1 i0 (fun y => (ups3Fun i0 i1 i2 y)⁻¹) x)) ∧
+      (∀ x, boxMemV2 b x → siMem p1' (partial1 i1 (fun y => (ups3Fun i0 i1 i2 y)⁻¹) x)) ∧
+      (∀ x, boxMemV2 b x → siMem p2' (partial1 i2 (fun y => (ups3Fun i0 i1 i2 y)⁻¹) x)) := by
+    intro jO hJO _ _ _ _ _ _ _ _ j' ivb' p0' p1' p2' ht
+    cases ht
+    let hbnd := h3_bounds hJO.diff2 hJO.dep3 hJO.dep3_2 hJO.v_mem hJO.ga_mem hJO.gb_mem hJO.gc_mem
+      hJO.haa_mem hJO.hba_mem hJO.hca_mem hJO.hbb_mem hJO.hcb_mem hJO.hcc_mem
+    exact ⟨hposAll, hJO, hbnd.1, hbnd.2.1, hbnd.2.2.1, hbnd.2.2.2⟩
+  exact hfin jOut hJ j ivb p0 p1 p2 htuple
 
 end Kepler.Nli.Engines.RestCompact

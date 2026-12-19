@@ -473,11 +473,11 @@ theorem aMulWithL_encl {b : CBox6} {f g : (Fin 6 → ℝ) → ℝ} {A B : AJ}
     by_cases hji : j.val ≤ i.val
     · have heq : afhGet (aMulWithL A B VA PA VB PB).h i j =
           meFL VA VB (afhGet A.h i j) (afhGet B.h i j) (afgGet PA i) (afgGet PA j) (afgGet PB i) (afgGet PB j) := by
-        fin_cases i <;> fin_cases j <;> simp_all [aMulWithL, afhGet, afgGet]
+        fin_cases i <;> fin_cases j <;> (dsimp only at hji ⊢; first | (exfalso; omega) | rfl)
       rw [heq]; exact ht i j
     · have heq : afhGet (aMulWithL A B VA PA VB PB).h i j =
           meFL VA VB (afhGet A.h j i) (afhGet B.h j i) (afgGet PA j) (afgGet PA i) (afgGet PB j) (afgGet PB i) := by
-        fin_cases i <;> fin_cases j <;> simp_all [aMulWithL, afhGet, afgGet]
+        fin_cases i <;> fin_cases j <;> (dsimp only at hji ⊢; first | (exfalso; omega) | rfl)
       rw [heq]
       have h' := ht j i
       rw [partial2_comm (hB.diff2 ξ hξ) i j, partial2_comm (hA.diff2 ξ hξ) i j,
@@ -636,7 +636,7 @@ theorem aUnaryL_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {u : ℝ → ℝ}
     by_cases hji : j.val ≤ i.val
     · have heq : afhGet (aUnaryL A PA uV uFv uFb uSb).h i j =
           siAddK (siMul56K (siMul56K (afgGet PA j) uSb) (afgGet PA i)) (siMul56K (afhGet A.h j i) uFb) := by
-        fin_cases i <;> fin_cases j <;> simp_all [aUnaryL, afhGet, afgGet]
+        fin_cases i <;> fin_cases j <;> (dsimp only at hji ⊢; first | (exfalso; omega) | rfl)
       have h' := ht j i
       rw [partial2_comm (hA.diff2 ξ hξ) i j,
           show deriv (deriv u) (f ξ) * partial1 i f ξ * partial1 j f ξ + deriv u (f ξ) * partial2 j i f ξ =
@@ -644,7 +644,7 @@ theorem aUnaryL_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {u : ℝ → ℝ}
       rw [heq]; exact h'
     · have heq : afhGet (aUnaryL A PA uV uFv uFb uSb).h i j =
           siAddK (siMul56K (siMul56K (afgGet PA i) uSb) (afgGet PA j)) (siMul56K (afhGet A.h i j) uFb) := by
-        fin_cases i <;> fin_cases j <;> simp_all [aUnaryL, afhGet, afgGet]
+        fin_cases i <;> fin_cases j <;> (dsimp only at hji ⊢; first | (exfalso; omega) | rfl)
       rw [heq]; exact ht i j
 
 theorem aInvPosL_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A R : AJ}
