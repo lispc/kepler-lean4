@@ -959,8 +959,10 @@ def main() -> int:
     ap.add_argument("--glpk-lib", default=None, help="GLPK lib dir override")
     ap.add_argument(
         "--allow-glpk-drift",
+        "--allow-solver-drift",
+        dest="allow_glpk_drift",
         action="store_true",
-        help="Allow cross-OS GLPK dual-basis SHA-256 drift on requires_glpk families (StaticPeel self-verifies Farkas soundness)",
+        help="Allow cross-OS GLPK dual-basis (requires_glpk) or C double-Cholesky SDP (requires_cc) SHA-256 drift (emitters verify exact Farkas/GMP soundness)",
     )
     ap.add_argument("-v", "--verbose", action="store_true", help="Stream generator stdout/stderr")
     args = ap.parse_args()
@@ -1043,7 +1045,7 @@ def main() -> int:
             if not (repo / f.manifest_rel).is_file():
                 print(f"[SKIP] {f.name:28s} (manifest not found)")
                 continue
-            allow_drift = args.allow_glpk_drift and f.requires_glpk
+            allow_drift = args.allow_glpk_drift and (f.requires_glpk or f.requires_cc)
             ok, checked, skipped, drift, errs = verify_manifest_file(
                 repo,
                 f.manifest_rel,
@@ -1064,7 +1066,8 @@ def main() -> int:
                 if len(errs) > 10:
                     print(f"       ... and {len(errs) - 10} more")
             elif drift > 0:
-                print(f"[PASS*] {f.name:27s} {ok}/{checked} OK ({drift} GLPK basis drift allowed){skip_note}  ({f.manifest_rel})")
+                drift_kind = "GLPK basis" if f.requires_glpk else "C solver"
+                print(f"[PASS*] {f.name:27s} {ok}/{checked} OK ({drift} {drift_kind} drift allowed){skip_note}  ({f.manifest_rel})")
             else:
                 print(f"[PASS] {f.name:28s} {ok}/{checked} OK{skip_note}  ({f.manifest_rel})")
 
@@ -1076,7 +1079,7 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        drift_note = f", {total_drift} GLPK basis drift allowed" if total_drift else ""
+        drift_note = f", {total_drift} solver drift allowed" if total_drift else ""
         print(
             f"\nMATERIALIZE/VERIFY PASS: {total_ok}/{total_all} files verified 100% SHA-256 OK "
             f"across {len(selected)} families ({total_skipped} skipped{drift_note}, {elapsed:.1f}s)"
