@@ -19,9 +19,114 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from codegen.lib import emit
 
-OUT_PATH = REPO / "lean" / "Kepler" / "Nli" / "T11Direct" / "MonoPolyCerts.lean"
+OUT_PATH = REPO / "lean" / "Kepler" / "Nli" / "Certs" / "T11Direct" / "MonoPolyCerts.lean"
 GEN_REL = "codegen/nli_t11_direct/gen_mono_certs.py"
 INPUT_SHA = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+def _build_num1_poly4_closed_form() -> str:
+    """Symbolically expand `num1Poly4 / 5324800` into a sparse closed-form `Poly 4` literal."""
+    import math
+    def m_add(a, b, s=1):
+        r = dict(a)
+        for k, v in b.items():
+            nv = r.get(k, 0) + s * v
+            if nv:
+                r[k] = nv
+            else:
+                r.pop(k, None)
+        return r
+    def m_mul(a, b):
+        r = {}
+        for k1, v1 in a.items():
+            for k2, v2 in b.items():
+                k = tuple(x + y for x, y in zip(k1, k2))
+                r[k] = r.get(k, 0) + v1 * v2
+        return {k: v for k, v in r.items() if v}
+    def p_add(a, b, s=1):
+        r = dict(a)
+        for k, v in b.items():
+            nv = m_add(r.get(k, {}), v, s)
+            if nv:
+                r[k] = nv
+            else:
+                r.pop(k, None)
+        return r
+    def p_mul(a, b):
+        r = {}
+        for k1, v1 in a.items():
+            for k2, v2 in b.items():
+                k = tuple(x + y for x, y in zip(k1, k2))
+                r[k] = m_add(r.get(k, {}), m_mul(v1, v2))
+        return {k: v for k, v in r.items() if v}
+    def p_cst(n): return {(0, 0, 0, 0): {(0, 0, 0, 0, 0): n}} if n else {}
+    def p_par(idx):
+        t = [0, 0, 0, 0, 0]; t[idx] = 1
+        return {(0, 0, 0, 0): {tuple(t): 1}}
+    def p_var(i):
+        t = [0, 0, 0, 0]; t[i] = 1
+        return {tuple(t): {(0, 0, 0, 0, 0): 1}}
+    c1, a4, w4, X5, X6 = [p_par(i) for i in range(5)]
+    t0, t1, t2, t3 = [p_var(i) for i in range(4)]
+    Y1 = p_add(p_cst(200), p_mul(p_cst(52), t0))
+    Y2 = p_add(p_cst(200), p_mul(p_cst(52), t1))
+    Y3 = p_add(p_cst(200), p_mul(p_cst(52), t2))
+    X4 = p_add(a4, p_mul(w4, t3))
+    E1 = p_add(p_cst(520000), p_mul(c1, p_mul(p_cst(52), t0)))
+    E2 = p_add(p_cst(520000), p_mul(c1, p_mul(p_cst(52), t1)))
+    E3 = p_add(p_cst(520000), p_mul(c1, p_mul(p_cst(52), t2)))
+    V = p_mul(p_cst(4), p_add(p_add(p_add(p_mul(p_cst(2), p_mul(Y2, Y3)), p_mul(Y2, Y2), -1), p_mul(Y3, Y3), -1), p_mul(p_cst(100), X4)))
+    W = p_mul(p_cst(4), p_add(p_add(p_add(p_mul(p_cst(2), p_mul(Y1, Y3)), p_mul(Y1, Y1), -1), p_mul(Y3, Y3), -1), p_mul(p_cst(100), X5)))
+    U = p_mul(p_cst(4), p_add(p_add(p_add(p_mul(p_cst(2), p_mul(Y1, Y2)), p_mul(Y1, Y1), -1), p_mul(Y2, Y2), -1), p_mul(p_cst(100), X6)))
+    Y23 = p_mul(Y2, Y3); Y123 = p_mul(Y1, Y23)
+    tA = p_mul(p_mul(Y1, p_mul(V, V)), E1)
+    tB = p_mul(p_cst(8), p_mul(p_add(p_mul(p_mul(Y23, Y2), W), p_mul(p_mul(Y23, Y3), U), -1), p_add(E2, E3, -1)))
+    tC1 = p_mul(p_mul(p_cst(16), p_mul(Y123, V)), E1)
+    tC2 = p_mul(p_add(p_mul(p_mul(Y2, V), W), p_mul(p_cst(8), p_mul(Y123, V)), -1), E2)
+    tC3 = p_mul(p_add(p_mul(p_mul(Y3, V), U), p_mul(p_cst(8), p_mul(Y123, V)), -1), E3)
+    P = p_mul(p_cst(-4), p_add(p_add(tA, tB), p_add(tC1, p_add(tC2, tC3)), -1))
+    G = 5324800
+    assert all(mv % G == 0 for poly in P.values() for mv in poly.values())
+    Q = {k: {mk: mv // G for mk, mv in poly.items()} for k, poly in P.items()}
+    names = ["c1Num", "a4", "w4", "X5", "X6"]
+    def fmt_poly0(poly):
+        if not poly:
+            return "(0 : Int)"
+        parts = []
+        for mk, mv in sorted(poly.items()):
+            vs = [nm for nm, e in zip(names, mk) for _ in range(e)]
+            if not vs:
+                parts.append(f"({mv})")
+            else:
+                parts.append(f"({mv}) * " + " * ".join(vs) if mv != 1 else " * ".join(vs))
+        return " + ".join(parts)
+    def trim_list(lst):
+        lst = list(lst)
+        while lst and lst[-1] == "[]":
+            lst.pop()
+        return lst
+    d0_blocks = []
+    for d0 in range(3):
+        d1_blocks = []
+        for d1 in range(5):
+            d2_blocks = []
+            for d2 in range(5):
+                # Trim trailing zeros in d3
+                d3s = [Q.get((d0, d1, d2, d3)) for d3 in range(3)]
+                while d3s and not d3s[-1]:
+                    d3s.pop()
+                if not d3s:
+                    d2_blocks.append("[]")
+                else:
+                    d2_blocks.append("[" + ", ".join(fmt_poly0(x or {}) for x in d3s) + "]")
+            d2_blocks = trim_list(d2_blocks)
+            if not d2_blocks:
+                d1_blocks.append("[]")
+            else:
+                d1_blocks.append("[" + ", ".join(d2_blocks) + "]")
+        d1_blocks = trim_list(d1_blocks)
+        d0_blocks.append("    [" + ",\n     ".join(d1_blocks) + "]")
+    return "  [\n" + ",\n".join(d0_blocks) + "\n  ]"
 
 
 def main():
@@ -29,7 +134,9 @@ def main():
 
     lines = [
         hdr,
-        "import Kepler.Nli.T11Direct.BernBoxCore\n",
+        "module\n",
+        "public import Kepler.Nli.Certs.T11Direct.BernBoxCore\n",
+        "@[expose] public section\n",
         "set_option autoImplicit false",
         "set_option maxRecDepth 200000",
         "set_option maxHeartbeats 4000000\n",
@@ -40,29 +147,15 @@ def main():
         "  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1",
         "def fin3 {α : Type} (a0 a1 a2 : α) : Fin 3 → α",
         "  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1 | ⟨2, _⟩ => a2\n",
-        "/-- Exact integer 4D polynomial on `[0,1]^4` equal to",
-        "`520000 * (100*y1) * (100*y2 * 100*y3)^2 * num1(rhoAt c1 y1, rhoAt c1 y2, rhoAt c1 y3, xrr y2 y3 √x4, xrr y1 y3 √x5, xrr y1 y2 √x6)`",
+        "/-- Exact closed-form integer 4D polynomial on `[0,1]^4` (63 nonzero terms, divided by exact GCD `5324800`) equal to",
+        "`(520000 / 5324800) * (100*y1) * (100*y2 * 100*y3)^2 * num1(rhoAt c1 y1, rhoAt c1 y2, rhoAt c1 y3, xrr y2 y3 √x4, xrr y1 y3 √x5, xrr y1 y2 √x6)`",
         "with `y_i = (200 + 52*t_i)/100`, `x4 = (a4 + w4*t_3)/100`, `x5 = X5/100`, `x6 = X6/100`, `c1 = c1Num/10000`. -/",
         "def num1Poly4 (c1Num a4 w4 X5 X6 : Int) : Poly 4 :=",
-        "  let Y1 : Poly 4 := pLin 200 52 ⟨0, by decide⟩",
-        "  let Y2 : Poly 4 := pLin 200 52 ⟨1, by decide⟩",
-        "  let Y3 : Poly 4 := pLin 200 52 ⟨2, by decide⟩",
-        "  let X4 : Poly 4 := pLin a4 w4 ⟨3, by decide⟩",
-        "  let E1 := pAdd (pConst 520000) (pMul (pConst c1Num) (pSub Y1 (pConst 200)))",
-        "  let E2 := pAdd (pConst 520000) (pMul (pConst c1Num) (pSub Y2 (pConst 200)))",
-        "  let E3 := pAdd (pConst 520000) (pMul (pConst c1Num) (pSub Y3 (pConst 200)))",
-        "  let V := pMul (pConst 4) (pAdd (pSub (pSub (pMul (pConst 2) (pMul Y2 Y3)) (pMul Y2 Y2)) (pMul Y3 Y3)) (pMul (pConst 100) X4))",
-        "  let W := pMul (pConst 4) (pAdd (pSub (pSub (pMul (pConst 2) (pMul Y1 Y3)) (pMul Y1 Y1)) (pMul Y3 Y3)) (pConst (100 * X5)))",
-        "  let U := pMul (pConst 4) (pAdd (pSub (pSub (pMul (pConst 2) (pMul Y1 Y2)) (pMul Y1 Y1)) (pMul Y2 Y2)) (pConst (100 * X6)))",
-        "  let Y123 := pMul (pMul Y1 Y2) Y3",
-        "  let Y23 := pMul Y2 Y3",
-        "  let tA := pMul (pMul Y1 (pMul V V)) E1",
-        "  let tB := pMul (pConst 8) (pMul (pSub (pMul (pMul Y23 Y2) W) (pMul (pMul Y23 Y3) U)) (pSub E2 E3))",
-        "  let tC1 := pMul (pMul (pConst 16) (pMul Y123 V)) E1",
-        "  let tC2 := pMul (pSub (pMul (pMul Y2 V) W) (pMul (pConst 8) (pMul Y123 V))) E2",
-        "  let tC3 := pMul (pSub (pMul (pMul Y3 V) U) (pMul (pConst 8) (pMul Y123 V))) E3",
-        "  pMul (pConst (-4)) (pSub (pAdd tA tB) (pAdd tC1 (pAdd tC2 tC3)))\n",
+        _build_num1_poly4_closed_form(),
+        "",
         "def degNum1 : Fin 4 → Nat := fin4 2 4 4 2\n",
+        "theorem allDegsOK_num1Poly4 (c1Num a4 w4 X5 X6 : Int) :",
+        "    allDegsOK [num1Poly4 c1Num a4 w4 X5 X6] [degNum1] = true := by rfl\n",
     ]
 
     superboxes = [
@@ -82,8 +175,8 @@ def main():
                     cname = f"cert_{nm}_{c1}_{x5}_{x6}"
                     lines.append(
                         f"theorem {cname} : allDegsOK [num1Poly4 {c1} {a4} {w4} {x5} {x6}] [degNum1] = true ∧\n"
-                        f"    checkBoxTree [num1Poly4 {c1} {a4} {w4} {x5} {x6}] [degNum1] (unitBox 4) (.leaf [(0, 1)]) = true := by\n"
-                        f"  constructor <;> decide +kernel"
+                        f"    checkBoxTree [num1Poly4 {c1} {a4} {w4} {x5} {x6}] [degNum1] (unitBox 4) (.leaf [(0, 1)]) = true :=\n"
+                        f"  ⟨allDegsOK_num1Poly4 _ _ _ _ _, by decide +kernel⟩"
                     )
         lines.append("")
 

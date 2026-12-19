@@ -425,25 +425,25 @@ def main() -> None:
     hi_3b = bool_vec6_lit((False, False, False, False, False, False))
     rm3b_bands = [
         ("rm3b_delta_pos", "[mkDeltaPosAdapter]", s_3b["delta_pos"]),
-        ("rm3b_m0_m0L_d1", f"[mkRad2Gt2Adapter, mkSchlafliAdapter 0 2 {lm_00}, mkGamma4Adapter {hi_3b} 2 {lm_00} (mkQR (-57) 10000)]", s_3b["m0_m0L_d1"]),
-        ("rm3b_m0_m1_d1",  f"[mkRad2Gt2Adapter, mkSchlafliAdapter 0 2 {lm_01}, mkGamma4Adapter {hi_3b} 2 {lm_01} (mkQR (-57) 10000)]", s_3b["m0_m1_d1"]),
-        ("rm3b_m1_m0L_d3", f"[mkRad2Gt2Adapter, mkSchlafliAdapter 2 2 {lm_10}, mkGamma4Adapter {hi_3b} 2 {lm_10} (mkQR (-57) 10000)]", s_3b["m1_m0L_d3"]),
+        ("rm3b_m0_m0L_d1", f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter 0 2 {lm_00}, mkGamma4Adapter {hi_3b} 2 {lm_00} (mkQR (-57) 10000)]", s_3b["m0_m0L_d1"]),
+        ("rm3b_m0_m1_d1",  f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter 0 2 {lm_01}, mkGamma4Adapter {hi_3b} 2 {lm_01} (mkQR (-57) 10000)]", s_3b["m0_m1_d1"]),
+        ("rm3b_m1_m0L_d3", f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter 2 2 {lm_10}, mkGamma4Adapter {hi_3b} 2 {lm_10} (mkQR (-57) 10000)]", s_3b["m1_m0L_d3"]),
     ]
     emitted.append(emit_bundle_file(
         emit_mod, args.out_dir, "RM3b_Bands",
-        ["Kepler.Nli.Masters.RestDagCore"],
+        ["Kepler.Nli.Masters.RestDagFast"],
         [(p, d, parse_box(it["box"]), [tuple(q) for q in it["sym"]], it["tree"]) for p, d, it in rm3b_bands],
         "codegen/nli_masters/seeds/rm3b_mq1_sub.json",
     ))
     rm3b_core = [
-        (f"rm3b_m1_m1_d{ax+1}", f"[mkRad2Gt2Adapter, mkSchlafliAdapter {ax} 2 {lm_11}, mkGamma4Adapter {hi_3b} 2 {lm_11} (mkQR (-57) 10000)]", s_3b[f"m1_m1_d{ax+1}"])
+        (f"rm3b_m1_m1_d{ax+1}", f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter {ax} 2 {lm_11}, mkGamma4Adapter {hi_3b} 2 {lm_11} (mkQR (-57) 10000)]", s_3b[f"m1_m1_d{ax+1}"])
         for ax in (3, 1, 4, 5)
     ] + [
-        ("rm3b_m1_m1_2D", f"[mkRad2Gt2Adapter, mkGamma4Adapter {hi_3b} 2 {lm_11} (mkQR (-57) 10000)]", s_3b["m1_m1_2D"]),
+        ("rm3b_m1_m1_2D", f"[mkRad2Gt2FastAdapter, mkGamma4Adapter {hi_3b} 2 {lm_11} (mkQR (-57) 10000)]", s_3b["m1_m1_2D"]),
     ]
     emitted.append(emit_bundle_file(
         emit_mod, args.out_dir, "RM3b_Core",
-        ["Kepler.Nli.Masters.RestDagCore"],
+        ["Kepler.Nli.Masters.RestDagFast"],
         [(p, d, parse_box(it["box"]), [tuple(q) for q in it["sym"]], it["tree"]) for p, d, it in rm3b_core],
         "codegen/nli_masters/seeds/rm3b_mq1_sub.json",
     ))
@@ -457,31 +457,31 @@ def main() -> None:
     hi_r5 = bool_vec6_lit((True, False, False, True, False, False))
     emitted.append(emit_bundle_file(
         emit_mod, args.out_dir, "RM5_M0",
-        ["Kepler.Nli.Masters.RestDagCore"],
+        ["Kepler.Nli.Masters.RestDagFast"],
         [
             ("rm5_delta_pos", "[mkDeltaPosAdapter]", parse_box(s_5["delta_pos"]["box"]), [], s_5["delta_pos"]["tree"]),
-            ("rm5_m0_d1", f"[mkRad2Gt2Adapter, mkSchlafliAdapter 0 2 {lm_r5_0}, mkGamma4Adapter {hi_r5} 2 {lm_r5_0} (mkQR (-57) 10000)]",
+            ("rm5_m0_d1", f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter 0 2 {lm_r5_0}, mkGamma4Adapter {hi_r5} 2 {lm_r5_0} (mkQR (-57) 10000)]",
              parse_box(s_5["m0_d1"]["box"]), [], s_5["m0_d1"]["tree"]),
         ],
         "codegen/nli_masters/seeds/rm5_glf_supercrit.json",
     ))
     emitted.extend(emit_sharded_tree(
         emit_mod, args.out_dir, "RM5_M1_D3", "rm5_m1_d3",
-        ["Kepler.Nli.Masters.RestDagCore"],
-        f"[mkRad2Gt2Adapter, mkSchlafliAdapter 2 2 {lm_r5_1}, mkGamma4Adapter {hi_r5} 2 {lm_r5_1} (mkQR (-57) 10000)]",
+        ["Kepler.Nli.Masters.RestDagFast"],
+        f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter 2 2 {lm_r5_1}, mkGamma4Adapter {hi_r5} 2 {lm_r5_1} (mkQR (-57) 10000)]",
         parse_box(s_5["m1_d3"]["box"]), [], s_5["m1_d3"]["tree"],
         "codegen/nli_masters/seeds/rm5_glf_supercrit.json",
         max_evals=200,
     ))
     rm5_rest = [
-        (f"rm5_m1_d{ax+1}", f"[mkRad2Gt2Adapter, mkSchlafliAdapter {ax} 2 {lm_r5_1}, mkGamma4Adapter {hi_r5} 2 {lm_r5_1} (mkQR (-57) 10000)]", s_5[f"m1_d{ax+1}"])
+        (f"rm5_m1_d{ax+1}", f"[mkRad2Gt2FastAdapter, mkSchlafliFastAdapter {ax} 2 {lm_r5_1}, mkGamma4Adapter {hi_r5} 2 {lm_r5_1} (mkQR (-57) 10000)]", s_5[f"m1_d{ax+1}"])
         for ax in (4, 5, 1, 3)
     ] + [
-        ("rm5_m1_1D", f"[mkRad2Gt2Adapter, mkGamma4Adapter {hi_r5} 2 {lm_r5_1} (mkQR (-57) 10000)]", s_5["m1_1D"]),
+        ("rm5_m1_1D", f"[mkRad2Gt2FastAdapter, mkGamma4Adapter {hi_r5} 2 {lm_r5_1} (mkQR (-57) 10000)]", s_5["m1_1D"]),
     ]
     emitted.append(emit_bundle_file(
         emit_mod, args.out_dir, "RM5_M1_Rest",
-        ["Kepler.Nli.Masters.RestDagCore"],
+        ["Kepler.Nli.Masters.RestDagFast"],
         [(p, d, parse_box(it["box"]), [], it["tree"]) for p, d, it in rm5_rest],
         "codegen/nli_masters/seeds/rm5_glf_supercrit.json",
     ))

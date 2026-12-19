@@ -13,6 +13,7 @@ Trust: Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry`, 0 
 module
 
 public import Kepler.Nli.Masters.BoxConcaveBounds
+public import Kepler.Nli.Masters.RestDagFastSound
 public import Kepler.Nli.Masters.Shards.RM3b_Bands
 public import Kepler.Nli.Masters.Shards.RM3b_Core
 public import Kepler.Nli.Banks.Rest.NliBanks17
@@ -66,7 +67,7 @@ private theorem rm3b_fermat_step
       (qrToQ (root.hi i) : ℝ) ≤ (qrToQ (rm3b_delta_pos_box.hi i) : ℝ))
     (hlm : ∀ x, (tBox root).mem x → ∀ i : Fin 6, if lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
     (hchk : checkLpTreeFlat56
-      [mkRad2Gt2Adapter, mkSchlafliAdapter axis 2 lmMask,
+      [mkRad2Gt2FastAdapter, mkSchlafliFastAdapter axis 2 lmMask,
        mkGamma4Adapter (vec6 false false false false false false) 2 lmMask (mkQR (-57) 10000)]
       none [] root tree = true)
     (hbase : ∀ x, (tBox root).mem x → (∀ i : Fin 6, x i ≤ Real.sqrt 8) →
@@ -84,17 +85,17 @@ private theorem rm3b_fermat_step
   have hdisj : ∀ x, (tBox root).mem x →
       0 < rhoSub8DeltaY x ∨ 0 < schlafliTarget axis lmMask x ∨ 0 < gamma4DivTarget 2 (-57 / 10000) x := by
     have hsound := checkLpTreeFlat56_sound
-      [mkRad2Gt2Adapter, mkSchlafliAdapter axis 2 lmMask,
+      [mkRad2Gt2FastAdapter, mkSchlafliFastAdapter axis 2 lmMask,
        mkGamma4Adapter (vec6 false false false false false false) 2 lmMask (mkQR (-57) 10000)]
       [rhoSub8DeltaY, schlafliTarget axis lmMask, gamma4DivTarget 2 (qrToQ (mkQR (-57) 10000) : ℝ)]
       none root rfl
       (by
         intro idx mk F hmk hF
         match idx with
-        | 0 => simp at hmk hF; subst hmk; subst hF; exact mkRad2Gt2Adapter_sound root
+        | 0 => simp at hmk hF; subst hmk; subst hF; exact mkRad2Gt2FastAdapter_sound root
         | 1 =>
           simp at hmk hF; subst hmk; subst hF
-          exact mkSchlafliAdapter_sound axis lmMask root
+          exact mkSchlafliFastAdapter_sound axis lmMask root
             (fun x hx => (hcond x hx).1) (fun x hx => (hcond x hx).2.1) (fun _ x hx => (hcond x hx).2.2 axis)
         | 2 =>
           cases hmk; cases hF
@@ -186,13 +187,13 @@ private theorem rm3b_m1_m1_2D_proved :
     obtain ⟨hD, hdih⟩ := rm3b_delta_and_dih x h0 h1 h2 h3 h4 h5
     exact ⟨fun i => by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, by linarith, hdih⟩
   have hsound := checkLpTreeFlat56_sound
-    [mkRad2Gt2Adapter, mkGamma4Adapter (vec6 false false false false false false) 2 (vec6 true true true true true true) (mkQR (-57) 10000)]
+    [mkRad2Gt2FastAdapter, mkGamma4Adapter (vec6 false false false false false false) 2 (vec6 true true true true true true) (mkQR (-57) 10000)]
     [rhoSub8DeltaY, gamma4DivTarget 2 (qrToQ (mkQR (-57) 10000) : ℝ)]
     none rm3b_m1_m1_2D_box rfl
     (by
       intro idx mk F hmk hF
       match idx with
-      | 0 => simp at hmk hF; subst hmk; subst hF; exact mkRad2Gt2Adapter_sound rm3b_m1_m1_2D_box
+      | 0 => simp at hmk hF; subst hmk; subst hF; exact mkRad2Gt2FastAdapter_sound rm3b_m1_m1_2D_box
       | 1 =>
         cases hmk; cases hF
         exact mkGamma4Adapter_sound (vec6 false false false false false false) 2 (by omega)

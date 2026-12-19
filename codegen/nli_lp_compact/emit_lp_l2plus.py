@@ -601,6 +601,88 @@ def emit_combined_pilot_file(
     }
 
 
+_COS1085_OLD_IMP = "Kepler.Nli.Engines.LpCompact.FlatCore"
+_COS1085_NEW_IMP = "Kepler.Nli.Certs.LpCompact.W1.CosElimFast"
+_COS1085_OLD_DAG = (
+    "mkCosElimAdapter 0 false ⟨(1124806437627 : Int), 499999999999⟩ "
+    "(vec6 ⟨(2 : Int), 4⟩ ⟨(-6211 : Int), 12499⟩ ⟨(-6211 : Int), 12499⟩ "
+    "⟨(1 : Int), 0⟩ ⟨(-6211 : Int), 12499⟩ ⟨(-6211 : Int), 12499⟩) "
+    "⟨(1 : Int), 499999999999⟩"
+)
+_COS1085_NEW_DAG = (
+    "mkCosElimSymFastAdapter false ⟨(1124806437627 : Int), 499999999999⟩ "
+    "⟨(2 : Int), 4⟩ ⟨(-6211 : Int), 12499⟩ ⟨(3 : Int), 19999999⟩"
+)
+_S8_LO = "⟨(1414213562373 : Int), 499999999999⟩"
+_S8_HI = "⟨(2828427124747 : Int), 999999999999⟩"
+_S8_MONO_PAT = re.compile(r"\.monoPin ([45]) (true|false) \d+ \[[^\]]*\] \(")
+
+
+def _strip_s8_monopin(text: str, dims: set[int]) -> str:
+    while True:
+        found = None
+        for m in _S8_MONO_PAT.finditer(text):
+            if int(m.group(1)) in dims:
+                found = m
+                break
+        if found is None:
+            break
+        open_idx = found.end() - 1
+        depth = 0
+        close_idx = -1
+        for i in range(open_idx, len(text)):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    close_idx = i
+                    break
+        assert close_idx != -1, "Unbalanced parens in monoPin"
+        text = text[: found.start()] + text[open_idx + 1 : close_idx] + text[close_idx + 1 :]
+    return text
+
+
+def _apply_shard_speedups(fp: Path) -> None:
+    name = fp.name
+    if name.startswith("Cert_nliLp_1085358243_cos_elim_S") and name.endswith(".lean"):
+        txt = fp.read_text(encoding="utf-8")
+        if _COS1085_OLD_DAG in txt:
+            txt = txt.replace(_COS1085_OLD_IMP, _COS1085_NEW_IMP).replace(_COS1085_OLD_DAG, _COS1085_NEW_DAG)
+            fp.write_text(txt, encoding="utf-8")
+        return
+    if name.startswith("Cert_nliLp_7931207804_") and name.endswith(".lean"):
+        if "_252_s8_" in name:
+            pin_y5, pin_y6 = False, True
+        elif "_s8_s8_" in name:
+            pin_y5, pin_y6 = True, True
+        else:
+            return
+        txt = fp.read_text(encoding="utf-8")
+        if "patchS8Adapter" in txt:
+            return
+        txt = txt.replace(_COS1085_OLD_IMP, "Kepler.Nli.Certs.LpCompact.W2.S8Fast")
+        py5 = "true" if pin_y5 else "false"
+        py6 = "true" if pin_y6 else "false"
+        txt = re.sub(
+            r"(dag\d+ : Nat → List QR → List \(NNode 6\) := )((?:mkCleanDerivLinAdapter|mkMuAdapter|mkUy2Adapter|mkEulerTaumAdapter)[^\n]+)",
+            lambda m: f"{m.group(1)}patchS8Adapter {py5} {py6} ({m.group(2)})",
+            txt,
+        )
+        txt = txt.replace(_S8_LO, "⟨(2 : Int), 0⟩").replace(_S8_HI, "⟨(2 : Int), 0⟩")
+        def _zero_lam(m: re.Match[str]) -> str:
+            vals = m.group(1).split()
+            if pin_y5:
+                vals[4] = "0"
+            if pin_y6:
+                vals[5] = "0"
+            return "vec6Nat " + " ".join(vals)
+        txt = re.sub(r"vec6Nat (\d+ \d+ \d+ \d+ \d+ \d+)", _zero_lam, txt)
+        dims = ({4} if pin_y5 else set()) | ({5} if pin_y6 else set())
+        txt = _strip_s8_monopin(txt, dims)
+        fp.write_text(txt, encoding="utf-8")
+
+
 def emit_wave_from_seeds(
     wave: str,
     seeds_tar: Path,
@@ -638,6 +720,7 @@ def emit_wave_from_seeds(
                 if fp.name in skip:
                     fp.unlink(missing_ok=True)
                     continue
+                _apply_shard_speedups(fp)
                 kept.append(f)
                 total_lines += f["lines"]
                 rel_paths.append(str(fp.relative_to(out_dir)))

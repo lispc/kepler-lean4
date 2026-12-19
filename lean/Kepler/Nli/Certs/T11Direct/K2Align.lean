@@ -314,6 +314,202 @@ theorem idxGetC_cons_lt {β : Type} (v : β) (l : List β) {k : Nat} (hk : k < l
     idxGetC (v :: l) k = idxGetC l k := by
   unfold idxGetC; rw [show (v :: l).length - 1 - k = (l.length - 1 - k) + 1 by simp; omega]; rfl
 
+private theorem nthOptC_append_left {β : Type} : ∀ (r s : List β) (k : Nat), k < r.length →
+    nthOptC (r ++ s) k = nthOptC r k
+  | [], _, _, hk => by simp at hk
+  | _ :: _, _, 0, _ => rfl
+  | _ :: rs, s, k + 1, hk => nthOptC_append_left rs s k (by simp at hk; omega)
+
+private theorem idxGetC_append_lt {β : Type} (r prev : List β) {k : Nat} (hk : k < prev.length) :
+    idxGetC (r ++ prev) k = idxGetC prev k := by
+  induction r with
+  | nil => rfl
+  | cons _ _ ih => rw [List.cons_append, idxGetC_cons_lt _ _ (by simp; omega), ih]
+
+private theorem idxGetC_append_rel {β : Type} (r prev : List β) {j : Nat} (hj : j < r.length) :
+    idxGetC (r ++ prev) (prev.length + j) = idxGetC r j := by
+  unfold idxGetC
+  rw [show (r ++ prev).length - 1 - (prev.length + j) = r.length - 1 - j by simp; omega]
+  exact nthOptC_append_left r prev (r.length - 1 - j) (by omega)
+
+private theorem idxGetC_append_ge_of {β : Type} (r prev : List β) {k n : Nat}
+    (hn : prev.length = n) (hge : n ≤ k) (hlt : k - n < r.length) :
+    idxGetC (r ++ prev) k = idxGetC r (k - n) := by
+  subst hn
+  have heq : k = prev.length + (k - prev.length) := by omega
+  conv_lhs => rw [heq]
+  exact idxGetC_append_rel r prev hlt
+
+private theorem idxGetC_append_lt_of {β : Type} (r prev : List β) {k n : Nat}
+    (hn : prev.length = n) (hk : k < n) :
+    idxGetC (r ++ prev) k = idxGetC prev k := by
+  subst hn; exact idxGetC_append_lt r prev hk
+
+private theorem FoldC_step_cst {d : Nat} {x : Fin d → ℝ} {c : CQR} {rest : List CNode}
+    {r prev : List ℝ} :
+    FoldC (evalPt x) (nCst c :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest ((cqrToR c :: r) ++ prev) := rfl
+
+private theorem FoldC_step_lit {d : Nat} {x : Fin d → ℝ} {k : Nat} {rest : List CNode}
+    {r prev : List ℝ} (hk : k < 5) :
+    FoldC (evalPt x) (nLit k :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest ((valLit k :: r) ++ prev) := by
+  simp only [FoldC, evalPt, nLit, hk, ↓reduceIte, List.cons_append]
+
+private theorem FoldC_step_add {d : Nat} {x : Fin d → ℝ} {a b : Nat} {rest : List CNode}
+    {r prev : List ℝ} {va vb : ℝ}
+    (ha : idxGetC (r ++ prev) a = some va) (hb : idxGetC (r ++ prev) b = some vb) :
+    FoldC (evalPt x) (nAdd a b :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest (((va + vb) :: r) ++ prev) := by
+  simp only [FoldC, evalPt, nAdd, ha, hb, List.cons_append]
+
+private theorem FoldC_step_sub {d : Nat} {x : Fin d → ℝ} {a b : Nat} {rest : List CNode}
+    {r prev : List ℝ} {va vb : ℝ}
+    (ha : idxGetC (r ++ prev) a = some va) (hb : idxGetC (r ++ prev) b = some vb) :
+    FoldC (evalPt x) (nSub a b :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest (((va - vb) :: r) ++ prev) := by
+  simp only [FoldC, evalPt, nSub, ha, hb, List.cons_append]
+
+private theorem FoldC_step_mul {d : Nat} {x : Fin d → ℝ} {a b : Nat} {rest : List CNode}
+    {r prev : List ℝ} {va vb : ℝ}
+    (ha : idxGetC (r ++ prev) a = some va) (hb : idxGetC (r ++ prev) b = some vb) :
+    FoldC (evalPt x) (nMul a b :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest (((va * vb) :: r) ++ prev) := by
+  simp only [FoldC, evalPt, nMul, ha, hb, List.cons_append]
+
+private theorem FoldC_step_inv {d : Nat} {x : Fin d → ℝ} {a : Nat} {rest : List CNode}
+    {r prev : List ℝ} {va : ℝ} (ha : idxGetC (r ++ prev) a = some va) :
+    FoldC (evalPt x) (nInv a :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest ((va⁻¹ :: r) ++ prev) := by
+  simp only [FoldC, evalPt, nInv, ha, List.cons_append]
+
+private theorem FoldC_step_atan {d : Nat} {x : Fin d → ℝ} {a : Nat} {rest : List CNode}
+    {r prev : List ℝ} {va : ℝ} (ha : idxGetC (r ++ prev) a = some va) :
+    FoldC (evalPt x) (nAtan a :: rest) (r ++ prev) =
+      FoldC (evalPt x) rest ((Real.arctan va :: r) ++ prev) := by
+  simp only [FoldC, evalPt, nAtan, ha, List.cons_append]
+
+private theorem FoldC_step_nil {d : Nat} {x : Fin d → ℝ} {r prev : List ℝ} :
+    FoldC (evalPt x) [] (r ++ prev) = some (r ++ prev) := rfl
+
+private theorem FoldC_exists_of_append {d : Nat} {x : Fin d → ℝ} {nodes : List CNode}
+    {prev r : List ℝ} {m : Nat} {k : Nat} {v : ℝ}
+    (hf : FoldC (evalPt x) nodes ([] ++ prev) = some (r ++ prev))
+    (hr : r.length = m)
+    (hget : idxGetC (r ++ prev) k = some v) :
+    ∃ out : List ℝ, FoldC (evalPt x) nodes prev = some out ∧
+      out.length = prev.length + m ∧ idxGetC out k = some v ∧
+      (∀ i < prev.length, idxGetC out i = idxGetC prev i) :=
+  ⟨r ++ prev, hf, by simp [hr, Nat.add_comm], hget, fun _ hi => idxGetC_append_lt r prev hi⟩
+
+private theorem idxGetC_rel_rfl {β : Type} {r prev : List β} {j : Nat} {v : β}
+    (hj : j < r.length) (hv : idxGetC r j = some v) :
+    idxGetC (r ++ prev) (prev.length + j) = some v := by
+  rw [idxGetC_append_rel r prev hj]; exact hv
+
+private theorem idxGetC_ge_rfl {β : Type} {r prev : List β} {k n : Nat} {v : β}
+    (hn : prev.length = n) (hge : n ≤ k) (hlt : k - n < r.length) (hv : idxGetC r (k - n) = some v) :
+    idxGetC (r ++ prev) k = some v := by
+  rw [idxGetC_append_ge_of r prev hn hge hlt]; exact hv
+
+private theorem idxGetC_lt_rfl {β : Type} {r prev : List β} {k n : Nat} {v : β}
+    (hn : prev.length = n) (hk : k < n) (hv : idxGetC prev k = some v) :
+    idxGetC (r ++ prev) k = some v := by
+  rw [idxGetC_append_lt_of r prev hn hk]; exact hv
+
+private def ExtN (n : Nat) (a b : List ℝ) : Prop :=
+  ∀ i < n, idxGetC b i = idxGetC a i
+
+private theorem ExtN.get {n : Nat} {a b : List ℝ} (he : ExtN n a b) {i : Nat} {v : ℝ}
+    (hi : i < n) (h : idxGetC a i = some v) : idxGetC b i = some v := by
+  rw [he i hi]; exact h
+
+private theorem ExtN.trans {m n : Nat} {a b c : List ℝ}
+    (h1 : ExtN m a b) (h2 : ExtN n b c) (hmn : m ≤ n := by omega) : ExtN m a c :=
+  fun i hi => by rw [h2 i (Nat.lt_of_lt_of_le hi hmn), h1 i hi]
+
+private theorem fc_step {d : Nat} {x : Fin d → ℝ} {nd : CNode} {rest : List CNode}
+    {acc : List ℝ} {n : Nat} {v : ℝ} {P : List ℝ → Prop}
+    (hL : acc.length = n) (hv : evalPt x acc nd = some v)
+    (k : ∀ (acc' : List ℝ) (w : ℝ), w = v → acc'.length = n + 1 →
+      ExtN n acc acc' → idxGetC acc' n = some w →
+      ∃ out, FoldC (evalPt x) rest acc' = some out ∧ P out) :
+    ∃ out, FoldC (evalPt x) (nd :: rest) acc = some out ∧ P out := by
+  simp only [FoldC, hv]
+  exact k (v :: acc) v rfl (by simp [hL])
+    (fun i hi => idxGetC_cons_lt _ _ (by omega))
+    (by rw [← hL]; exact idxGetC_cons_self _ _)
+
+private theorem fc_cst {d : Nat} {x : Fin d → ℝ} {c : CQR} {rest : List CNode}
+    {acc : List ℝ} {n : Nat} {P : List ℝ → Prop} (hL : acc.length = n)
+    (k : ∀ (acc' : List ℝ) (w : ℝ), w = cqrToR c → acc'.length = n + 1 →
+      ExtN n acc acc' → idxGetC acc' n = some w →
+      ∃ out, FoldC (evalPt x) rest acc' = some out ∧ P out) :
+    ∃ out, FoldC (evalPt x) (nCst c :: rest) acc = some out ∧ P out :=
+  fc_step hL rfl k
+
+private theorem fc_add {d : Nat} {x : Fin d → ℝ} {a b : Nat} {rest : List CNode}
+    {acc : List ℝ} {n : Nat} {va vb : ℝ} {P : List ℝ → Prop} (hL : acc.length = n)
+    (ha : idxGetC acc a = some va) (hb : idxGetC acc b = some vb)
+    (k : ∀ (acc' : List ℝ) (w : ℝ), w = va + vb → acc'.length = n + 1 →
+      ExtN n acc acc' → idxGetC acc' n = some w →
+      ∃ out, FoldC (evalPt x) rest acc' = some out ∧ P out) :
+    ∃ out, FoldC (evalPt x) (nAdd a b :: rest) acc = some out ∧ P out :=
+  fc_step hL (by simp only [evalPt, nAdd, ha, hb]) k
+
+private theorem fc_sub {d : Nat} {x : Fin d → ℝ} {a b : Nat} {rest : List CNode}
+    {acc : List ℝ} {n : Nat} {va vb : ℝ} {P : List ℝ → Prop} (hL : acc.length = n)
+    (ha : idxGetC acc a = some va) (hb : idxGetC acc b = some vb)
+    (k : ∀ (acc' : List ℝ) (w : ℝ), w = va - vb → acc'.length = n + 1 →
+      ExtN n acc acc' → idxGetC acc' n = some w →
+      ∃ out, FoldC (evalPt x) rest acc' = some out ∧ P out) :
+    ∃ out, FoldC (evalPt x) (nSub a b :: rest) acc = some out ∧ P out :=
+  fc_step hL (by simp only [evalPt, nSub, ha, hb]) k
+
+private theorem fc_mul {d : Nat} {x : Fin d → ℝ} {a b : Nat} {rest : List CNode}
+    {acc : List ℝ} {n : Nat} {va vb : ℝ} {P : List ℝ → Prop} (hL : acc.length = n)
+    (ha : idxGetC acc a = some va) (hb : idxGetC acc b = some vb)
+    (k : ∀ (acc' : List ℝ) (w : ℝ), w = va * vb → acc'.length = n + 1 →
+      ExtN n acc acc' → idxGetC acc' n = some w →
+      ∃ out, FoldC (evalPt x) rest acc' = some out ∧ P out) :
+    ∃ out, FoldC (evalPt x) (nMul a b :: rest) acc = some out ∧ P out :=
+  fc_step hL (by simp only [evalPt, nMul, ha, hb]) k
+
+private theorem fc_inv {d : Nat} {x : Fin d → ℝ} {a : Nat} {rest : List CNode}
+    {acc : List ℝ} {n : Nat} {va : ℝ} {P : List ℝ → Prop} (hL : acc.length = n)
+    (ha : idxGetC acc a = some va)
+    (k : ∀ (acc' : List ℝ) (w : ℝ), w = va⁻¹ → acc'.length = n + 1 →
+      ExtN n acc acc' → idxGetC acc' n = some w →
+      ∃ out, FoldC (evalPt x) rest acc' = some out ∧ P out) :
+    ∃ out, FoldC (evalPt x) (nInv a :: rest) acc = some out ∧ P out :=
+  fc_step hL (by simp only [evalPt, nInv, ha]) k
+
+local macro "fc_get_rel" : tactic => `(tactic| first
+  | exact idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl
+  | (rw [idxGetC_append_lt _ _ (by assumption)]; assumption))
+
+local macro "fc_step_rel" : tactic => `(tactic| repeat first
+  | rw [FoldC_step_cst]
+  | rw [FoldC_step_lit (by omega)]
+  | (rw [FoldC_step_add]; (on_goal 2 => fc_get_rel); (on_goal 2 => fc_get_rel))
+  | (rw [FoldC_step_sub]; (on_goal 2 => fc_get_rel); (on_goal 2 => fc_get_rel))
+  | (rw [FoldC_step_mul]; (on_goal 2 => fc_get_rel); (on_goal 2 => fc_get_rel))
+  | (rw [FoldC_step_inv]; (on_goal 2 => fc_get_rel))
+  | (rw [FoldC_step_atan]; (on_goal 2 => fc_get_rel)))
+
+local macro "fc_get_ge" hL:ident : tactic => `(tactic| first
+  | exact idxGetC_ge_rfl $hL (by omega) (by simp only [List.length_cons, List.length_nil]; omega) rfl
+  | (rw [idxGetC_append_lt_of _ _ $hL (by omega)]; assumption))
+
+local macro "fc_step_ge" hL:ident : tactic => `(tactic| repeat first
+  | rw [FoldC_step_cst]
+  | rw [FoldC_step_lit (by omega)]
+  | (rw [FoldC_step_add]; (on_goal 2 => fc_get_ge $hL); (on_goal 2 => fc_get_ge $hL))
+  | (rw [FoldC_step_sub]; (on_goal 2 => fc_get_ge $hL); (on_goal 2 => fc_get_ge $hL))
+  | (rw [FoldC_step_mul]; (on_goal 2 => fc_get_ge $hL); (on_goal 2 => fc_get_ge $hL))
+  | (rw [FoldC_step_inv]; (on_goal 2 => fc_get_ge $hL))
+  | (rw [FoldC_step_atan]; (on_goal 2 => fc_get_ge $hL)))
+
 /-- Real evaluation of an `Aff3` linear form. -/
 noncomputable def evalAff3 (a : Aff3) (y1 y2 y3 : ℝ) : ℝ :=
   cqrToR a.c0 + cqrToR a.c1 * y1 + cqrToR a.c2 * y2 + cqrToR a.c3 * y3
@@ -325,11 +521,11 @@ theorem FoldC_pushAff3 {d : Nat} (x : Fin d → ℝ) (prev : List ℝ) (v0 v1 v2
       out.length = prev.length + 10 ∧
       idxGetC out (prev.length + 9) = some (cqrToR c0 + cqrToR c1 * y1 + cqrToR c2 * y2 + cqrToR c3 * y3) ∧
       (∀ k < prev.length, idxGetC out k = idxGetC prev k) := by
-  unfold pushAff3
-  simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-    [FoldC, evalPt, nCst, nMul, nAdd, idxGetC_cons_lt, idxGetC_cons_self', h0, h1, h2]
-  exact ⟨_, rfl, by simp, idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega),
-    fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
+  change ∃ out, FoldC (evalPt x) (pushAff3 prev.length v0 v1 v2 c0 c1 c2 c3) ([] ++ prev) = some out ∧ _
+  unfold pushAff3; fc_step_rel
+  refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+  · simp
+  · exact idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl
 
 theorem FoldC_pushDelta {d : Nat} (x : Fin d → ℝ) (prev : List ℝ) (i1 i2 i3 i4 i5 i6 : Nat) (x1 x2 x3 x4 x5 x6 : ℝ)
     (hi1 : i1 < prev.length) (hi2 : i2 < prev.length) (hi3 : i3 < prev.length)
@@ -339,11 +535,11 @@ theorem FoldC_pushDelta {d : Nat} (x : Fin d → ℝ) (prev : List ℝ) (i1 i2 i
     ∃ out : List ℝ, FoldC (evalPt x) (pushDelta prev.length i1 i2 i3 i4 i5 i6) prev = some out ∧
       out.length = prev.length + 35 ∧ idxGetC out (prev.length + 34) = some (deltaX x1 x2 x3 x4 x5 x6) ∧
       (∀ k < prev.length, idxGetC out k = idxGetC prev k) := by
-  unfold pushDelta
-  simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-    [FoldC, evalPt, nMul, nAdd, nSub, idxGetC_cons_lt, idxGetC_cons_self', h1, h2, h3, h4, h5, h6]
-  refine ⟨_, rfl, by simp, ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
-  rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega)]; congr 1; unfold deltaX; ring
+  change ∃ out, FoldC (evalPt x) (pushDelta prev.length i1 i2 i3 i4 i5 i6) ([] ++ prev) = some out ∧ _
+  unfold pushDelta; fc_step_rel
+  refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+  · simp
+  · rw [idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl]; congr 1; unfold deltaX; ring
 
 theorem FoldC_pushD4 {d : Nat} (x : Fin d → ℝ) (prev : List ℝ) (i1 i2 i3 i4 i5 i6 : Nat) (a1 a2 a3 a4 a5 a6 : ℝ)
     (hi1 : i1 < prev.length) (hi2 : i2 < prev.length) (hi3 : i3 < prev.length)
@@ -353,25 +549,26 @@ theorem FoldC_pushD4 {d : Nat} (x : Fin d → ℝ) (prev : List ℝ) (i1 i2 i3 i
     ∃ out : List ℝ, FoldC (evalPt x) (pushD4 prev.length i1 i2 i3 i4 i5 i6) prev = some out ∧
       out.length = prev.length + 16 ∧ idxGetC out (prev.length + 15) = some (deltaX4 a1 a2 a3 a4 a5 a6) ∧
       (∀ k < prev.length, idxGetC out k = idxGetC prev k) := by
-  unfold pushD4; have h2R : cqrToR cTwo = (2 : ℝ) := by norm_num [cqrToR, cTwo]
-  simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-    [FoldC, evalPt, nCst, nMul, nAdd, nSub, idxGetC_cons_lt, idxGetC_cons_self', h1, h2, h3, h4, h5, h6, h2R]
-  refine ⟨_, rfl, by simp, ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
-  rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega)]; congr 1; unfold deltaX4; ring
+  have h2R : cqrToR cTwo = (2 : ℝ) := by norm_num [cqrToR, cTwo]
+  change ∃ out, FoldC (evalPt x) (pushD4 prev.length i1 i2 i3 i4 i5 i6) ([] ++ prev) = some out ∧ _
+  unfold pushD4; fc_step_rel
+  refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+  · simp
+  · rw [idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl, h2R]; congr 1; unfold deltaX4; ring
 
 theorem FoldC_pushRho {d : Nat} (x : Fin d → ℝ) (prev : List ℝ) (iy : Nat) (y : ℝ)
     (hiy : iy < prev.length) (hy : idxGetC prev iy = some y) :
     ∃ out : List ℝ, FoldC (evalPt x) (pushRho prev.length iy) prev = some out ∧
       out.length = prev.length + 6 ∧ idxGetC out (prev.length + 5) = some (rhoICD_t11 y) ∧
       (∀ k < prev.length, idxGetC out k = idxGetC prev k) := by
-  unfold pushRho
   have h1R : cqrToR cOne = (1 : ℝ) := by norm_num [cqrToR, cOne]
   have h2R : cqrToR cTwo = (2 : ℝ) := by norm_num [cqrToR, cTwo]
-  simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-    [FoldC, evalPt, nCst, nSub, nLit, nMul, nAdd, idxGetC_cons_lt, idxGetC_cons_self',
-     hy, h1R, h2R, show (2 : Nat) < 5 by omega, ↓reduceIte, valLit]
-  refine ⟨_, rfl, by simp, ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
-  rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega)]; congr 1; rw [rhoICD_eq_cLy]
+  change ∃ out, FoldC (evalPt x) (pushRho prev.length iy) ([] ++ prev) = some out ∧ _
+  unfold pushRho; fc_step_rel
+  refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+  · simp
+  · rw [idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl, h1R, h2R]; congr 1
+    rw [show valLit 2 = const1 * (25 / 13) from rfl, rhoICD_eq_cLy]
 
 /-- Side condition for Möbius `π/4` shift soundness (`True` for `.plain`). -/
 def dihModeOK (m : DihMode) (d4 denom : ℝ) : Prop :=
@@ -390,30 +587,35 @@ theorem FoldC_pushDih {d : Nat} (x : Fin d → ℝ) (prev : List ℝ)
   have h2R : cqrToR cTwo = (2 : ℝ) := by norm_num [cqrToR, cTwo]
   cases mode with
   | plain =>
-    unfold pushDih pushDihLen
-    simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-      [FoldC, evalPt, nCst, nMul, nSub, nInv, nAtan, nLit, nAdd, idxGetC_cons_lt, idxGetC_cons_self',
-       hd4, hy, hsD, h0R, h2R, show (0 : Nat) < 5 by omega, ↓reduceIte, valLit]
-    refine ⟨_, rfl, by simp, ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
-    rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega)]; congr 1; simp only [zero_sub, div_eq_mul_inv, mul_assoc]
+    change ∃ out, FoldC (evalPt x) (pushDih prev.length id4 iy isD .plain) ([] ++ prev) = some out ∧ _
+    unfold pushDih; fc_step_rel
+    refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+    · simp [pushDihLen]
+    · rw [show prev.length + pushDihLen .plain - 1 = prev.length + 9 by dsimp [pushDihLen],
+          idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl, h0R, h2R]; congr 1
+      rw [show valLit 0 = Real.pi / 2 from rfl]; simp only [zero_sub, div_eq_mul_inv, mul_assoc]
   | mobiusPos =>
-    unfold pushDih pushDihLen
-    simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-      [FoldC, evalPt, nCst, nMul, nSub, nInv, nAtan, nLit, nAdd, idxGetC_cons_lt, idxGetC_cons_self',
-       hd4, hy, hsD, h0R, h2R, show (0 : Nat) < 5 by omega, show (4 : Nat) < 5 by omega, ↓reduceIte, valLit]
-    refine ⟨_, rfl, by simp, ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
-    rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega)]; congr 1
-    rw [arctan_mobiusPos (a := -d4) (b := 2 * y * sD) hden hm,
-        show (0 - d4 - 2 * (y * sD)) * (0 - d4 + 2 * (y * sD))⁻¹ = (-d4 - 2 * y * sD) / (-d4 + 2 * y * sD) by rw [div_eq_mul_inv]; ring]; ring
+    change ∃ out, FoldC (evalPt x) (pushDih prev.length id4 iy isD .mobiusPos) ([] ++ prev) = some out ∧ _
+    unfold pushDih; fc_step_rel
+    refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+    · simp [pushDihLen]
+    · rw [show prev.length + pushDihLen .mobiusPos - 1 = prev.length + 13 by dsimp [pushDihLen],
+          idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl, h0R, h2R]; congr 1
+      rw [show valLit 0 = Real.pi / 2 from rfl, show valLit 4 = Real.pi / 4 from rfl]
+      rw [arctan_mobiusPos (a := -d4) (b := 2 * y * sD) hden hm,
+          show (0 - d4 - 2 * (y * sD)) * (0 - d4 + 2 * (y * sD))⁻¹ = (-d4 - 2 * y * sD) / (-d4 + 2 * y * sD) by rw [div_eq_mul_inv]; ring]
+      ring
   | mobiusNeg =>
-    unfold pushDih pushDihLen
-    simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only
-      [FoldC, evalPt, nCst, nMul, nSub, nInv, nAtan, nLit, nAdd, idxGetC_cons_lt, idxGetC_cons_self',
-       hd4, hy, hsD, h0R, h2R, show (0 : Nat) < 5 by omega, show (4 : Nat) < 5 by omega, ↓reduceIte, valLit]
-    refine ⟨_, rfl, by simp, ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons]; omega)) only [idxGetC_cons_lt]⟩
-    rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons]; omega)]; congr 1
-    rw [arctan_mobiusNeg (a := -d4) (b := 2 * y * sD) hden (by linarith [show 0 < 2 * y * sD + d4 from hm]),
-        show (0 - d4 + 2 * (y * sD)) * (2 * (y * sD) + d4)⁻¹ = (-d4 + 2 * y * sD) / (2 * y * sD - -d4) by rw [div_eq_mul_inv]; ring]; ring
+    change ∃ out, FoldC (evalPt x) (pushDih prev.length id4 iy isD .mobiusNeg) ([] ++ prev) = some out ∧ _
+    unfold pushDih; fc_step_rel
+    refine ⟨_, FoldC_step_nil, ?_, ?_, fun k hk => idxGetC_append_lt _ prev hk⟩
+    · simp [pushDihLen]
+    · rw [show prev.length + pushDihLen .mobiusNeg - 1 = prev.length + 13 by dsimp [pushDihLen],
+          idxGetC_rel_rfl (by simp only [List.length_cons, List.length_nil]; omega) rfl, h0R, h2R]; congr 1
+      rw [show valLit 0 = Real.pi / 2 from rfl, show valLit 4 = Real.pi / 4 from rfl]
+      rw [arctan_mobiusNeg (a := -d4) (b := 2 * y * sD) hden (by linarith [show 0 < 2 * y * sD + d4 from hm]),
+          show (0 - d4 + 2 * (y * sD)) * (2 * (y * sD) + d4)⁻¹ = (-d4 + 2 * y * sD) / (2 * y * sD - -d4) by rw [div_eq_mul_inv]; ring]
+      ring
 
 /-- Shared helper pushing 3 `deltaX4` blocks + 3 `rho` blocks (`66` nodes total). -/
 private theorem FoldC_push3D4_3Rho {d : Nat} (x : Fin d → ℝ) (prev : List ℝ)
@@ -864,8 +1066,232 @@ theorem eval_mkPade1Dag3D (y4a rhs : Aff3) (tag : Nat) (sq : SqHint) (y1 y2 y3 :
     have hs1 : cqrToR ⟨1, 65535⟩ = (1 / 65536 : ℝ) := by norm_num [cqrToR]
     have hs2 : cqrToR ⟨1, 4095⟩ = (1 / 4096 : ℝ) := by norm_num [cqrToR]
     have hscale : ∀ (s N D : ℝ), s ≠ 0 → (s * N) * (s * D)⁻¹ = N * D⁻¹ := fun s N D hs => by rw [mul_inv_rev]; field_simp [hs]
-    have hbody : ∃ b7 : List ℝ,
-        FoldC (evalPt x)
+    have hbody_gen : ∀ (v0 v1 v2 v13 v14 v15 v17 v52 v68 v84 v100 v106 v112 v118 : ℝ),
+        idxGetC b6 0 = some v0 → idxGetC b6 1 = some v1 → idxGetC b6 2 = some v2 →
+        idxGetC b6 13 = some v13 → idxGetC b6 14 = some v14 → idxGetC b6 15 = some v15 →
+        idxGetC b6 17 = some v17 → idxGetC b6 52 = some v52 → idxGetC b6 68 = some v68 →
+        idxGetC b6 84 = some v84 → idxGetC b6 100 = some v100 →
+        idxGetC b6 106 = some v106 → idxGetC b6 112 = some v112 → idxGetC b6 118 = some v118 →
+        ∃ b7 : List ℝ,
+          FoldC (evalPt x)
+            [ nCst cTwo, nMul 119 0, nMul 106 120, nMul 68 68, nCst ⟨15, 0⟩, nMul 123 122,
+              nMul 13 52, nCst ⟨16, 0⟩, nMul 126 125, nAdd 124 127, nCst ⟨36, 0⟩, nMul 129 125,
+              nAdd 124 130, nMul 68 131, nCst ⟨1, 65535⟩, nMul 133 132, nInv 134, nMul 133 128,
+              nMul 136 135, nMul 121 137,
+              nCst ⟨6, 0⟩, nMul 1 84, nMul 139 140, nMul 112 141, nCst ⟨3, 0⟩, nMul 84 84,
+              nMul 143 144, nMul 14 52, nMul 17 146, nAdd 145 147, nCst ⟨1, 4095⟩, nMul 149 148,
+              nInv 150, nMul 149 142, nMul 152 151,
+              nMul 2 100, nMul 139 154, nMul 118 155, nMul 100 100, nMul 143 157, nMul 15 52,
+              nMul 17 159, nAdd 158 160, nMul 149 161, nInv 162, nMul 149 156, nMul 164 163,
+              nAdd 138 153, nAdd 166 165 ] b6 = some b7 ∧
+          b7.length = 168 ∧
+          idxGetC b7 167 = some
+            (2 * v0 * v106 * ((15 * (v68 * v68) + 16 * (v13 * v52)) * (v68 * (15 * (v68 * v68) + 36 * (v13 * v52)))⁻¹) +
+             v112 * (6 * (v1 * v84)) * (3 * (v84 * v84) + v17 * (v14 * v52))⁻¹ +
+             v118 * (6 * (v2 * v100)) * (3 * (v100 * v100) + v17 * (v15 * v52))⁻¹) ∧
+          (∀ k < 119, idxGetC b7 k = idxGetC b6 k) := by
+      intro v0 v1 v2 v13 v14 v15 v17 v52 v68 v84 v100 v106 v112 v118
+        q0 q1 q2 q13 q14 q15 q17 q52 q68 q84 q100 q106 q112 q118
+      have h1 : ∀ (acc : List ℝ), acc.length = 119 →
+          idxGetC acc 0 = some v0 → idxGetC acc 13 = some v13 → idxGetC acc 52 = some v52 →
+          idxGetC acc 68 = some v68 → idxGetC acc 106 = some v106 →
+          ∃ c1 : List ℝ,
+            FoldC (evalPt x)
+              [ nCst cTwo, nMul 119 0, nMul 106 120, nMul 68 68, nCst ⟨15, 0⟩, nMul 123 122,
+                nMul 13 52, nCst ⟨16, 0⟩, nMul 126 125, nAdd 124 127, nCst ⟨36, 0⟩, nMul 129 125,
+                nAdd 124 130, nMul 68 131, nCst ⟨1, 65535⟩, nMul 133 132, nInv 134, nMul 133 128,
+                nMul 136 135, nMul 121 137 ] acc = some c1 ∧
+            c1.length = 139 ∧
+            idxGetC c1 138 = some (v106 * (2 * v0) * ((1/65536 * (15 * (v68 * v68) + 16 * (v13 * v52))) * (1/65536 * (v68 * (15 * (v68 * v68) + 36 * (v13 * v52))))⁻¹)) ∧
+            (∀ k < 119, idxGetC c1 k = idxGetC acc k) := by
+        intro acc hL a0 a13 a52 a68 a106
+        refine fc_cst hL fun c w119 hw119 hL e g119 => ?_
+        have e0 := e; have a0 := e.get (by omega) a0; have a13 := e.get (by omega) a13
+        have a52 := e.get (by omega) a52; have a68 := e.get (by omega) a68; have a106 := e.get (by omega) a106
+        refine fc_mul hL g119 a0 fun c w120 hw120 hL e g120 => ?_
+        have e0 := e0.trans e; have a13 := e.get (by omega) a13; have a52 := e.get (by omega) a52
+        have a68 := e.get (by omega) a68; have a106 := e.get (by omega) a106
+        refine fc_mul hL a106 g120 fun c w121 hw121 hL e g121 => ?_
+        have e0 := e0.trans e; have a13 := e.get (by omega) a13; have a52 := e.get (by omega) a52; have a68 := e.get (by omega) a68
+        refine fc_mul hL a68 a68 fun c w122 hw122 hL e g122 => ?_
+        have e0 := e0.trans e; have a13 := e.get (by omega) a13; have a52 := e.get (by omega) a52; have a68 := e.get (by omega) a68
+        have g121 := e.get (by omega) g121
+        refine fc_cst hL fun c w123 hw123 hL e g123 => ?_
+        have e0 := e0.trans e; have a13 := e.get (by omega) a13; have a52 := e.get (by omega) a52; have a68 := e.get (by omega) a68
+        have g121 := e.get (by omega) g121; have g122 := e.get (by omega) g122
+        refine fc_mul hL g123 g122 fun c w124 hw124 hL e g124 => ?_
+        have e0 := e0.trans e; have a13 := e.get (by omega) a13; have a52 := e.get (by omega) a52; have a68 := e.get (by omega) a68
+        have g121 := e.get (by omega) g121
+        refine fc_mul hL a13 a52 fun c w125 hw125 hL e g125 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121; have g124 := e.get (by omega) g124
+        refine fc_cst hL fun c w126 hw126 hL e g126 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121
+        have g124 := e.get (by omega) g124; have g125 := e.get (by omega) g125
+        refine fc_mul hL g126 g125 fun c w127 hw127 hL e g127 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121
+        have g124 := e.get (by omega) g124; have g125 := e.get (by omega) g125
+        refine fc_add hL g124 g127 fun c w128 hw128 hL e g128 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121
+        have g124 := e.get (by omega) g124; have g125 := e.get (by omega) g125
+        refine fc_cst hL fun c w129 hw129 hL e g129 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121
+        have g124 := e.get (by omega) g124; have g125 := e.get (by omega) g125; have g128 := e.get (by omega) g128
+        refine fc_mul hL g129 g125 fun c w130 hw130 hL e g130 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121
+        have g124 := e.get (by omega) g124; have g128 := e.get (by omega) g128
+        refine fc_add hL g124 g130 fun c w131 hw131 hL e g131 => ?_
+        have e0 := e0.trans e; have a68 := e.get (by omega) a68; have g121 := e.get (by omega) g121; have g128 := e.get (by omega) g128
+        refine fc_mul hL a68 g131 fun c w132 hw132 hL e g132 => ?_
+        have e0 := e0.trans e; have g121 := e.get (by omega) g121; have g128 := e.get (by omega) g128
+        refine fc_cst hL fun c w133 hw133 hL e g133 => ?_
+        have e0 := e0.trans e; have g121 := e.get (by omega) g121; have g128 := e.get (by omega) g128; have g132 := e.get (by omega) g132
+        refine fc_mul hL g133 g132 fun c w134 hw134 hL e g134 => ?_
+        have e0 := e0.trans e; have g121 := e.get (by omega) g121; have g128 := e.get (by omega) g128; have g133 := e.get (by omega) g133
+        refine fc_inv hL g134 fun c w135 hw135 hL e g135 => ?_
+        have e0 := e0.trans e; have g121 := e.get (by omega) g121; have g128 := e.get (by omega) g128; have g133 := e.get (by omega) g133
+        refine fc_mul hL g133 g128 fun c w136 hw136 hL e g136 => ?_
+        have e0 := e0.trans e; have g121 := e.get (by omega) g121; have g135 := e.get (by omega) g135
+        refine fc_mul hL g136 g135 fun c w137 hw137 hL e g137 => ?_
+        have e0 := e0.trans e; have g121 := e.get (by omega) g121
+        refine fc_mul hL g121 g137 fun c w138 hw138 hL e g138 => ?_
+        have e0 := e0.trans e
+        refine ⟨c, rfl, hL, ?_, fun k hk => e0 k (by omega)⟩
+        rw [g138, hw138, hw137, hw136, hw135, hw134, hw133, hw132, hw131, hw130, hw129, hw128, hw127, hw126, hw125, hw124, hw123, hw122, hw121, hw120, hw119, hc2, hc15, hc16, hc36, hs1]
+      obtain ⟨c1, hfc1, hLc1, gc138, frc1⟩ := h1 b6 hLb6 q0 q13 q52 q68 q106
+      have h2 : ∃ c2 : List ℝ,
+          FoldC (evalPt x)
+            [ nCst ⟨6, 0⟩, nMul 1 84, nMul 139 140, nMul 112 141, nCst ⟨3, 0⟩, nMul 84 84,
+              nMul 143 144, nMul 14 52, nMul 17 146, nAdd 145 147, nCst ⟨1, 4095⟩, nMul 149 148,
+              nInv 150, nMul 149 142, nMul 152 151 ] c1 = some c2 ∧
+          c2.length = 154 ∧
+          idxGetC c2 153 = some ((1/4096*(v112*(6*(v1*v84))))*(1/4096*(3*(v84*v84)+v17*(v14*v52)))⁻¹) ∧
+          idxGetC c2 139 = some (6 : ℝ) ∧ idxGetC c2 143 = some (3 : ℝ) ∧ idxGetC c2 149 = some (1 / 4096 : ℝ) ∧
+          (∀ k < 139, idxGetC c2 k = idxGetC c1 k) := by
+        have k1 : idxGetC c1 1 = some v1 := by rw [frc1 _ (by omega)]; exact q1
+        have k14 : idxGetC c1 14 = some v14 := by rw [frc1 _ (by omega)]; exact q14
+        have k17 : idxGetC c1 17 = some v17 := by rw [frc1 _ (by omega)]; exact q17
+        have k52 : idxGetC c1 52 = some v52 := by rw [frc1 _ (by omega)]; exact q52
+        have k84 : idxGetC c1 84 = some v84 := by rw [frc1 _ (by omega)]; exact q84
+        have k112 : idxGetC c1 112 = some v112 := by rw [frc1 _ (by omega)]; exact q112
+        refine fc_cst hLc1 fun c w139 hw139 hL e g139 => ?_
+        have e0 := e; have k1 := e.get (by omega) k1; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17
+        have k52 := e.get (by omega) k52; have k84 := e.get (by omega) k84; have k112 := e.get (by omega) k112
+        refine fc_mul hL k1 k84 fun c w140 hw140 hL e g140 => ?_
+        have e0 := e0.trans e; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17; have k52 := e.get (by omega) k52
+        have k84 := e.get (by omega) k84; have k112 := e.get (by omega) k112; have g139 := e.get (by omega) g139
+        refine fc_mul hL g139 g140 fun c w141 hw141 hL e g141 => ?_
+        have e0 := e0.trans e; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17; have k52 := e.get (by omega) k52
+        have k84 := e.get (by omega) k84; have k112 := e.get (by omega) k112; have g139 := e.get (by omega) g139
+        refine fc_mul hL k112 g141 fun c w142 hw142 hL e g142 => ?_
+        have e0 := e0.trans e; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17; have k52 := e.get (by omega) k52
+        have k84 := e.get (by omega) k84; have g139 := e.get (by omega) g139
+        refine fc_cst hL fun c w143 hw143 hL e g143 => ?_
+        have e0 := e0.trans e; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17; have k52 := e.get (by omega) k52
+        have k84 := e.get (by omega) k84; have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142
+        refine fc_mul hL k84 k84 fun c w144 hw144 hL e g144 => ?_
+        have e0 := e0.trans e; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17; have k52 := e.get (by omega) k52
+        have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142; have g143 := e.get (by omega) g143
+        refine fc_mul hL g143 g144 fun c w145 hw145 hL e g145 => ?_
+        have e0 := e0.trans e; have k14 := e.get (by omega) k14; have k17 := e.get (by omega) k17; have k52 := e.get (by omega) k52
+        have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142; have g143 := e.get (by omega) g143
+        refine fc_mul hL k14 k52 fun c w146 hw146 hL e g146 => ?_
+        have e0 := e0.trans e; have k17 := e.get (by omega) k17; have g139 := e.get (by omega) g139
+        have g142 := e.get (by omega) g142; have g143 := e.get (by omega) g143; have g145 := e.get (by omega) g145
+        refine fc_mul hL k17 g146 fun c w147 hw147 hL e g147 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142
+        have g143 := e.get (by omega) g143; have g145 := e.get (by omega) g145
+        refine fc_add hL g145 g147 fun c w148 hw148 hL e g148 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142; have g143 := e.get (by omega) g143
+        refine fc_cst hL fun c w149 hw149 hL e g149 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142
+        have g143 := e.get (by omega) g143; have g148 := e.get (by omega) g148
+        refine fc_mul hL g149 g148 fun c w150 hw150 hL e g150 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142
+        have g143 := e.get (by omega) g143; have g149 := e.get (by omega) g149
+        refine fc_inv hL g150 fun c w151 hw151 hL e g151 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g142 := e.get (by omega) g142
+        have g143 := e.get (by omega) g143; have g149 := e.get (by omega) g149
+        refine fc_mul hL g149 g142 fun c w152 hw152 hL e g152 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g143 := e.get (by omega) g143
+        have g149 := e.get (by omega) g149; have g151 := e.get (by omega) g151
+        refine fc_mul hL g152 g151 fun c w153 hw153 hL e g153 => ?_
+        have e0 := e0.trans e; have g139 := e.get (by omega) g139; have g143 := e.get (by omega) g143; have g149 := e.get (by omega) g149
+        refine ⟨c, rfl, hL, ?_, ?_, ?_, ?_, fun k hk => e0 k (by omega)⟩
+        · rw [g153, hw153, hw152, hw151, hw150, hw149, hw148, hw147, hw146, hw145, hw144, hw143, hw142, hw141, hw140, hw139, hc3, hc6, hs2]
+        · rw [g139, hw139, hc6]
+        · rw [g143, hw143, hc3]
+        · rw [g149, hw149, hs2]
+      obtain ⟨c2, hfc2, hLc2, gc153, gc139, gc143, gc149, frc2⟩ := h2
+      let s1 := v106*(2*v0)*((1/65536*(15*(v68*v68)+16*(v13*v52)))*(1/65536*(v68*(15*(v68*v68)+36*(v13*v52))))⁻¹)
+      let s2 := (1/4096*(v112*(6*(v1*v84))))*(1/4096*(3*(v84*v84)+v17*(v14*v52)))⁻¹
+      have h3 : ∃ c3 : List ℝ,
+          FoldC (evalPt x)
+            [ nMul 2 100, nMul 139 154, nMul 118 155, nMul 100 100, nMul 143 157, nMul 15 52,
+              nMul 17 159, nAdd 158 160, nMul 149 161, nInv 162, nMul 149 156, nMul 164 163,
+              nAdd 138 153, nAdd 166 165 ] c2 = some c3 ∧
+          c3.length = 168 ∧
+          idxGetC c3 167 = some
+            (2 * v0 * v106 * ((15 * (v68 * v68) + 16 * (v13 * v52)) * (v68 * (15 * (v68 * v68) + 36 * (v13 * v52)))⁻¹) +
+             v112 * (6 * (v1 * v84)) * (3 * (v84 * v84) + v17 * (v14 * v52))⁻¹ +
+             v118 * (6 * (v2 * v100)) * (3 * (v100 * v100) + v17 * (v15 * v52))⁻¹) ∧
+          (∀ k < 119, idxGetC c3 k = idxGetC b6 k) := by
+        have p2 : idxGetC c2 2 = some v2 := by rw [frc2 _ (by omega), frc1 _ (by omega)]; exact q2
+        have p15 : idxGetC c2 15 = some v15 := by rw [frc2 _ (by omega), frc1 _ (by omega)]; exact q15
+        have p17 : idxGetC c2 17 = some v17 := by rw [frc2 _ (by omega), frc1 _ (by omega)]; exact q17
+        have p52 : idxGetC c2 52 = some v52 := by rw [frc2 _ (by omega), frc1 _ (by omega)]; exact q52
+        have p100 : idxGetC c2 100 = some v100 := by rw [frc2 _ (by omega), frc1 _ (by omega)]; exact q100
+        have p118 : idxGetC c2 118 = some v118 := by rw [frc2 _ (by omega), frc1 _ (by omega)]; exact q118
+        have p138 : idxGetC c2 138 = some s1 := by rw [frc2 _ (by omega)]; exact gc138
+        refine fc_mul hLc2 p2 p100 fun c w154 hw154 hL e g154 => ?_
+        have e0 := e; have p15 := e.get (by omega) p15; have p17 := e.get (by omega) p17; have p52 := e.get (by omega) p52
+        have p100 := e.get (by omega) p100; have p118 := e.get (by omega) p118; have p138 := e.get (by omega) p138
+        have p139 := e.get (by omega) gc139; have p143 := e.get (by omega) gc143; have p149 := e.get (by omega) gc149; have p153 := e.get (by omega) gc153
+        refine fc_mul hL p139 g154 fun c w155 hw155 hL e g155 => ?_
+        have e0 := e0.trans e; have p15 := e.get (by omega) p15; have p17 := e.get (by omega) p17; have p52 := e.get (by omega) p52
+        have p100 := e.get (by omega) p100; have p118 := e.get (by omega) p118; have p138 := e.get (by omega) p138
+        have p143 := e.get (by omega) p143; have p149 := e.get (by omega) p149; have p153 := e.get (by omega) p153
+        refine fc_mul hL p118 g155 fun c w156 hw156 hL e g156 => ?_
+        have e0 := e0.trans e; have p15 := e.get (by omega) p15; have p17 := e.get (by omega) p17; have p52 := e.get (by omega) p52
+        have p100 := e.get (by omega) p100; have p138 := e.get (by omega) p138
+        have p143 := e.get (by omega) p143; have p149 := e.get (by omega) p149; have p153 := e.get (by omega) p153
+        refine fc_mul hL p100 p100 fun c w157 hw157 hL e g157 => ?_
+        have e0 := e0.trans e; have p15 := e.get (by omega) p15; have p17 := e.get (by omega) p17; have p52 := e.get (by omega) p52
+        have p138 := e.get (by omega) p138; have p143 := e.get (by omega) p143; have p149 := e.get (by omega) p149
+        have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156
+        refine fc_mul hL p143 g157 fun c w158 hw158 hL e g158 => ?_
+        have e0 := e0.trans e; have p15 := e.get (by omega) p15; have p17 := e.get (by omega) p17; have p52 := e.get (by omega) p52
+        have p138 := e.get (by omega) p138; have p149 := e.get (by omega) p149; have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156
+        refine fc_mul hL p15 p52 fun c w159 hw159 hL e g159 => ?_
+        have e0 := e0.trans e; have p17 := e.get (by omega) p17; have p138 := e.get (by omega) p138
+        have p149 := e.get (by omega) p149; have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156; have g158 := e.get (by omega) g158
+        refine fc_mul hL p17 g159 fun c w160 hw160 hL e g160 => ?_
+        have e0 := e0.trans e; have p138 := e.get (by omega) p138; have p149 := e.get (by omega) p149
+        have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156; have g158 := e.get (by omega) g158
+        refine fc_add hL g158 g160 fun c w161 hw161 hL e g161 => ?_
+        have e0 := e0.trans e; have p138 := e.get (by omega) p138; have p149 := e.get (by omega) p149
+        have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156
+        refine fc_mul hL p149 g161 fun c w162 hw162 hL e g162 => ?_
+        have e0 := e0.trans e; have p138 := e.get (by omega) p138; have p149 := e.get (by omega) p149
+        have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156
+        refine fc_inv hL g162 fun c w163 hw163 hL e g163 => ?_
+        have e0 := e0.trans e; have p138 := e.get (by omega) p138; have p149 := e.get (by omega) p149
+        have p153 := e.get (by omega) p153; have g156 := e.get (by omega) g156
+        refine fc_mul hL p149 g156 fun c w164 hw164 hL e g164 => ?_
+        have e0 := e0.trans e; have p138 := e.get (by omega) p138; have p153 := e.get (by omega) p153; have g163 := e.get (by omega) g163
+        refine fc_mul hL g164 g163 fun c w165 hw165 hL e g165 => ?_
+        have e0 := e0.trans e; have p138 := e.get (by omega) p138; have p153 := e.get (by omega) p153
+        refine fc_add hL p138 p153 fun c w166 hw166 hL e g166 => ?_
+        have e0 := e0.trans e; have g165 := e.get (by omega) g165
+        refine fc_add hL g166 g165 fun c w167 hw167 hL e g167 => ?_
+        have e0 := e0.trans e
+        refine ⟨c, rfl, hL, ?_, fun k hk => by rw [e0 k (by omega), frc2 _ (by omega), frc1 _ hk]⟩
+        rw [g167, hw167, hw166, hw165, hw164, hw163, hw162, hw161, hw160, hw159, hw158, hw157, hw156, hw155, hw154]
+        apply congrArg some
+        dsimp only [s1, s2]
+        rw [hscale (1 / 65536 : ℝ) _ _ (by norm_num), hscale (1 / 4096 : ℝ) _ _ (by norm_num), hscale (1 / 4096 : ℝ) _ _ (by norm_num)]
+        ring
+      obtain ⟨c3, hfc3, hLc3, gc167, frc3⟩ := h3
+      have hcat : FoldC (evalPt x)
           [ nCst cTwo, nMul 119 0, nMul 106 120, nMul 68 68, nCst ⟨15, 0⟩, nMul 123 122,
             nMul 13 52, nCst ⟨16, 0⟩, nMul 126 125, nAdd 124 127, nCst ⟨36, 0⟩, nMul 129 125,
             nAdd 124 130, nMul 68 131, nCst ⟨1, 65535⟩, nMul 133 132, nInv 134, nMul 133 128,
@@ -875,21 +1301,46 @@ theorem eval_mkPade1Dag3D (y4a rhs : Aff3) (tag : Nat) (sq : SqHint) (y1 y2 y3 :
             nInv 150, nMul 149 142, nMul 152 151,
             nMul 2 100, nMul 139 154, nMul 118 155, nMul 100 100, nMul 143 157, nMul 15 52,
             nMul 17 159, nAdd 158 160, nMul 149 161, nInv 162, nMul 149 156, nMul 164 163,
-            nAdd 138 153, nAdd 166 165 ] b6 = some b7 ∧
-        b7.length = 168 ∧ idxGetC b7 167 = some (pade1X y1 y2 y3 (y4 * y4)) ∧ (∀ k < 119, idxGetC b7 k = idxGetC b6 k) := by
-      simp (discharger := first | omega | (simp only [List.length_cons, hLb6]; omega)) only
-        [FoldC, evalPt, nCst, nMul, nAdd, nInv, idxGetC_cons_lt, idxGetC_cons_self',
-         m0, m1, m2, m13, m14, m15, m17, m52, m68, m84, m100, m106, m112, m118, hc2, hc3, hc6, hc15, hc16, hc36, hs1, hs2]
-      refine ⟨_, rfl, by simp [hLb6], ?_, fun k hk => by simp (discharger := first | omega | (simp only [List.length_cons, hLb6]; omega)) only [idxGetC_cons_lt]⟩
-      rw [idxGetC_cons_self' _ _ (by simp only [List.length_cons, hLb6]; omega)]; congr 1
-      rw [hscale (1 / 65536 : ℝ) _ _ (by norm_num), hscale (1 / 4096 : ℝ) _ _ (by norm_num), hscale (1 / 4096 : ℝ) _ _ (by norm_num)]; rfl
+            nAdd 138 153, nAdd 166 165 ] b6 = some c3 := by
+        have h12 := FoldC_append (evalPt x)
+          [ nCst cTwo, nMul 119 0, nMul 106 120, nMul 68 68, nCst ⟨15, 0⟩, nMul 123 122,
+            nMul 13 52, nCst ⟨16, 0⟩, nMul 126 125, nAdd 124 127, nCst ⟨36, 0⟩, nMul 129 125,
+            nAdd 124 130, nMul 68 131, nCst ⟨1, 65535⟩, nMul 133 132, nInv 134, nMul 133 128,
+            nMul 136 135, nMul 121 137 ]
+          [ nCst ⟨6, 0⟩, nMul 1 84, nMul 139 140, nMul 112 141, nCst ⟨3, 0⟩, nMul 84 84,
+            nMul 143 144, nMul 14 52, nMul 17 146, nAdd 145 147, nCst ⟨1, 4095⟩, nMul 149 148,
+            nInv 150, nMul 149 142, nMul 152 151 ] b6 c1 hfc1
+        have h12' : FoldC (evalPt x)
+            [ nCst cTwo, nMul 119 0, nMul 106 120, nMul 68 68, nCst ⟨15, 0⟩, nMul 123 122,
+              nMul 13 52, nCst ⟨16, 0⟩, nMul 126 125, nAdd 124 127, nCst ⟨36, 0⟩, nMul 129 125,
+              nAdd 124 130, nMul 68 131, nCst ⟨1, 65535⟩, nMul 133 132, nInv 134, nMul 133 128,
+              nMul 136 135, nMul 121 137,
+              nCst ⟨6, 0⟩, nMul 1 84, nMul 139 140, nMul 112 141, nCst ⟨3, 0⟩, nMul 84 84,
+              nMul 143 144, nMul 14 52, nMul 17 146, nAdd 145 147, nCst ⟨1, 4095⟩, nMul 149 148,
+              nInv 150, nMul 149 142, nMul 152 151 ] b6 = some c2 := by
+          simpa only [List.cons_append, List.nil_append] using h12.trans hfc2
+        have h123 := FoldC_append (evalPt x)
+          [ nCst cTwo, nMul 119 0, nMul 106 120, nMul 68 68, nCst ⟨15, 0⟩, nMul 123 122,
+            nMul 13 52, nCst ⟨16, 0⟩, nMul 126 125, nAdd 124 127, nCst ⟨36, 0⟩, nMul 129 125,
+            nAdd 124 130, nMul 68 131, nCst ⟨1, 65535⟩, nMul 133 132, nInv 134, nMul 133 128,
+            nMul 136 135, nMul 121 137,
+            nCst ⟨6, 0⟩, nMul 1 84, nMul 139 140, nMul 112 141, nCst ⟨3, 0⟩, nMul 84 84,
+            nMul 143 144, nMul 14 52, nMul 17 146, nAdd 145 147, nCst ⟨1, 4095⟩, nMul 149 148,
+            nInv 150, nMul 149 142, nMul 152 151 ]
+          [ nMul 2 100, nMul 139 154, nMul 118 155, nMul 100 100, nMul 143 157, nMul 15 52,
+            nMul 17 159, nAdd 158 160, nMul 149 161, nInv 162, nMul 149 156, nMul 164 163,
+            nAdd 138 153, nAdd 166 165 ] b6 c2 h12'
+        simpa only [List.cons_append, List.nil_append] using h123.trans hfc3
+      exact ⟨c3, hcat, hLc3, gc167, frc3⟩
+    have hbody := hbody_gen _ _ _ _ _ _ _ _ _ _ _ _ _ _ m0 m1 m2 m13 m14 m15 m17 m52 m68 m84 m100 m106 m112 m118
     obtain ⟨b7, hfb7, hLb7, gP1, frb7⟩ := hbody
     obtain ⟨b8, hfb8, hlb8, gRhs, frb8⟩ := FoldC_pushAff3 x b7 0 1 2 y1 y2 y3 rhs.c0 rhs.c1 rhs.c2 rhs.c3
       (by omega) (by omega) (by omega) (by rw [frb7 _ (by omega)]; exact m0) (by rw [frb7 _ (by omega)]; exact m1) (by rw [frb7 _ (by omega)]; exact m2)
     unfold pushPade1MinusRhs; dsimp only
     rw [FoldC_append_of _ (by rw [hL3]) hfb6, List.append_assoc,
         FoldC_append _ _ _ _ _ hfb7, FoldC_append_of _ (congrArg (fun o => pushAff3 o 0 1 2 rhs.c0 rhs.c1 rhs.c2 rhs.c3) (by omega)) hfb8]
-    have gP1_8 : idxGetC b8 167 = some (pade1X y1 y2 y3 (y4 * y4)) := by rw [frb8 _ (by omega)]; exact gP1
+    have gP1_8 : idxGetC b8 167 = some (pade1X y1 y2 y3 (y4 * y4)) := by
+      rw [frb8 _ (by omega)]; convert gP1 using 2; unfold pade1X; ring
     have gRhs_8 : idxGetC b8 177 = some (evalAff3 rhs y1 y2 y3) := by simpa [hLb7, evalAff3] using gRhs
     simp only [FoldC, evalPt, nSub, gP1_8, gRhs_8]; exact ⟨b8, rfl⟩
 
@@ -976,8 +1427,9 @@ theorem eval_mk7796Poly1Dag4D (tag : Nat) (sq : SqHint) (y1 y2 y3 s : ℝ) :
     have hc002 : cqrToR ⟨2, 999⟩ = (0.002 : ℝ) := by norm_num [cqrToR]
     rw [FoldC_append_of _ (congrArg (fun o => pushD4 o 15 16 17 18 19 19) (by omega)) hfb1,
         FoldC_append_of _ (congrArg (fun o => pushRho o 0) (by omega)) hfb2]
-    simp (discharger := first | omega | (simp only [List.length_cons, hLb2]; omega)) only
-      [FoldC, evalPt, nCst, nMul, nAdd, nSub, idxGetC_cons_lt, idxGetC_cons_self', m0, m15, m19, m54, m70, m76, hc2, hc15, hc36, hc75, hc180, hc576, hc002]
+    rw [show b2 = [] ++ b2 from rfl]
+    fc_step_ge hLb2
+    rw [hc2, hc15, hc36, hc75, hc180, hc576, hc002]
     exact ⟨_, congrArg some (congrArg (· :: _) (by ring))⟩
 
 /-- Family 3c: `mk7796Poly2Dag4D` (pure-poly `dt2 + 0.001*(y1-2) + 0.0005*(y2-y3) + 0.001 > 0` + pruners). -/
@@ -1032,8 +1484,152 @@ theorem eval_mk7796Poly2Dag4D (tag : Nat) (sq : SqHint) (y1 y2 y3 s : ℝ) :
     rw [FoldC_append_of _ (congrArg (fun o => pushD4 o 15 16 17 18 19 19) (by omega)) hfb1,
         FoldC_append_of _ (congrArg (fun o => pushD4 o 16 17 15 19 19 18) (by omega)) hfb2,
         FoldC_append_of _ (congrArg (fun o => pushRho o 1) (by omega)) hfb3]
-    simp (discharger := first | omega | (simp only [List.length_cons, hLb3]; omega)) only
-      [FoldC, evalPt, nCst, nMul, nAdd, nSub, idxGetC_cons_lt, idxGetC_cons_self', m0, m1, m2, m15, m16, m19, m54, m70, m86, m92, hc2, hc3, hc6, hc001, hc0005]
-    exact ⟨_, congrArg some (congrArg (· :: _) (by ring))⟩
+    have htail_gen : ∀ (v0 v1 v2 v15 v16 v19 v54 v70 v86 v92 : ℝ),
+        idxGetC b3 0 = some v0 → idxGetC b3 1 = some v1 → idxGetC b3 2 = some v2 →
+        idxGetC b3 15 = some v15 → idxGetC b3 16 = some v16 → idxGetC b3 19 = some v19 →
+        idxGetC b3 54 = some v54 → idxGetC b3 70 = some v70 → idxGetC b3 86 = some v86 →
+        idxGetC b3 92 = some v92 →
+        ∃ rs : List ℝ,
+          FoldC (evalPt x)
+            [ nAdd 15 16, nSub 93 19, nMul 86 86, nCst ⟨3, 0⟩, nMul 96 95, nMul 16 54, nMul 19 98,
+              nAdd 97 99, nSub 99 97, nMul 94 101, nMul 86 70, nMul 16 103, nMul 19 104, nSub 102 105,
+              nCst ⟨6, 0⟩, nMul 107 1, nMul 92 108, nMul 109 106, nMul 100 100, nCst cTwo, nSub 0 112,
+              nCst ⟨1, 999⟩, nMul 114 113, nAdd 114 115, nSub 1 2, nCst ⟨5, 9999⟩, nMul 118 117,
+              nAdd 116 119, nMul 120 111, nAdd 110 121 ] b3 =
+            some ((v92 * (6 * v1) * ((v15 + v16 - v19) * (v19 * (v16 * v54) - 3 * (v86 * v86)) - v19 * (v16 * (v86 * v70))) +
+                   ((0.001 : ℝ) + 0.001 * (v0 - 2) + 0.0005 * (v1 - v2)) * ((3 * (v86 * v86) + v19 * (v16 * v54)) * (3 * (v86 * v86) + v19 * (v16 * v54)))) :: rs) := by
+      intro v0 v1 v2 v15 v16 v19 v54 v70 v86 v92 q0 q1 q2 q15 q16 q19 q54 q70 q86 q92
+      have h1 : ∃ c1 : List ℝ,
+          FoldC (evalPt x)
+            [ nAdd 15 16, nSub 93 19, nMul 86 86, nCst ⟨3, 0⟩, nMul 96 95, nMul 16 54, nMul 19 98,
+              nAdd 97 99, nSub 99 97, nMul 94 101, nMul 86 70, nMul 16 103, nMul 19 104, nSub 102 105 ] b3 = some c1 ∧
+          c1.length = 107 ∧
+          idxGetC c1 100 = some (3 * (v86 * v86) + v19 * (v16 * v54)) ∧
+          idxGetC c1 106 = some ((v15 + v16 - v19) * (v19 * (v16 * v54) - 3 * (v86 * v86)) - v19 * (v16 * (v86 * v70))) ∧
+          (∀ k < 93, idxGetC c1 k = idxGetC b3 k) := by
+        refine fc_add hLb3 q15 q16 fun c w93 hw93 hL e g93 => ?_
+        have e0 := e; have q15 := e.get (by omega) q15; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q54 := e.get (by omega) q54; have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86
+        refine fc_sub hL g93 q19 fun c w94 hw94 hL e g94 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q54 := e.get (by omega) q54; have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86
+        refine fc_mul hL q86 q86 fun c w95 hw95 hL e g95 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q54 := e.get (by omega) q54; have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g94 := e.get (by omega) g94
+        refine fc_cst hL fun c w96 hw96 hL e g96 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q54 := e.get (by omega) q54; have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86
+        have g94 := e.get (by omega) g94; have g95 := e.get (by omega) g95
+        refine fc_mul hL g96 g95 fun c w97 hw97 hL e g97 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q54 := e.get (by omega) q54; have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g94 := e.get (by omega) g94
+        refine fc_mul hL q16 q54 fun c w98 hw98 hL e g98 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g94 := e.get (by omega) g94; have g97 := e.get (by omega) g97
+        refine fc_mul hL q19 g98 fun c w99 hw99 hL e g99 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g94 := e.get (by omega) g94; have g97 := e.get (by omega) g97
+        refine fc_add hL g97 g99 fun c w100 hw100 hL e g100 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g94 := e.get (by omega) g94
+        have g97 := e.get (by omega) g97; have g99 := e.get (by omega) g99
+        refine fc_sub hL g99 g97 fun c w101 hw101 hL e g101 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g94 := e.get (by omega) g94; have g100 := e.get (by omega) g100
+        refine fc_mul hL g94 g101 fun c w102 hw102 hL e g102 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have q70 := e.get (by omega) q70; have q86 := e.get (by omega) q86; have g100 := e.get (by omega) g100
+        refine fc_mul hL q86 q70 fun c w103 hw103 hL e g103 => ?_
+        have e0 := e0.trans e; have q16 := e.get (by omega) q16; have q19 := e.get (by omega) q19
+        have g100 := e.get (by omega) g100; have g102 := e.get (by omega) g102
+        refine fc_mul hL q16 g103 fun c w104 hw104 hL e g104 => ?_
+        have e0 := e0.trans e; have q19 := e.get (by omega) q19
+        have g100 := e.get (by omega) g100; have g102 := e.get (by omega) g102
+        refine fc_mul hL q19 g104 fun c w105 hw105 hL e g105 => ?_
+        have e0 := e0.trans e; have g100 := e.get (by omega) g100; have g102 := e.get (by omega) g102
+        refine fc_sub hL g102 g105 fun c w106 hw106 hL e g106 => ?_
+        have e0 := e0.trans e; have g100 := e.get (by omega) g100
+        refine ⟨c, rfl, hL, ?_, ?_, fun k hk => e0 k (by omega)⟩
+        · rw [g100, hw100, hw99, hw98, hw97, hw96, hw95, hc3]
+        · rw [g106, hw106, hw105, hw104, hw103, hw102, hw101, hw99, hw98, hw97, hw96, hw95, hw94, hw93, hc3]
+      obtain ⟨c1, hfc1, hLc1, gc100, gc106, frc1⟩ := h1
+      let d2 := 3 * (v86 * v86) + v19 * (v16 * v54)
+      let num2 := (v15 + v16 - v19) * (v19 * (v16 * v54) - 3 * (v86 * v86)) - v19 * (v16 * (v86 * v70))
+      have h2 : ∃ rs : List ℝ,
+          FoldC (evalPt x)
+            [ nCst ⟨6, 0⟩, nMul 107 1, nMul 92 108, nMul 109 106, nMul 100 100, nCst cTwo, nSub 0 112,
+              nCst ⟨1, 999⟩, nMul 114 113, nAdd 114 115, nSub 1 2, nCst ⟨5, 9999⟩, nMul 118 117,
+              nAdd 116 119, nMul 120 111, nAdd 110 121 ] c1 =
+            some ((v92 * (6 * v1) * num2 + ((0.001 : ℝ) + 0.001 * (v0 - 2) + 0.0005 * (v1 - v2)) * (d2 * d2)) :: rs) := by
+        suffices ∃ out : List ℝ,
+            FoldC (evalPt x)
+              [ nCst ⟨6, 0⟩, nMul 107 1, nMul 92 108, nMul 109 106, nMul 100 100, nCst cTwo, nSub 0 112,
+                nCst ⟨1, 999⟩, nMul 114 113, nAdd 114 115, nSub 1 2, nCst ⟨5, 9999⟩, nMul 118 117,
+                nAdd 116 119, nMul 120 111, nAdd 110 121 ] c1 = some out ∧
+            ∃ rs : List ℝ, out = (v92 * (6 * v1) * num2 + ((0.001 : ℝ) + 0.001 * (v0 - 2) + 0.0005 * (v1 - v2)) * (d2 * d2)) :: rs by
+          obtain ⟨_, hf, rs, rfl⟩ := this; exact ⟨rs, hf⟩
+        have p0 : idxGetC c1 0 = some v0 := by rw [frc1 _ (by omega)]; exact q0
+        have p1 : idxGetC c1 1 = some v1 := by rw [frc1 _ (by omega)]; exact q1
+        have p2 : idxGetC c1 2 = some v2 := by rw [frc1 _ (by omega)]; exact q2
+        have p92 : idxGetC c1 92 = some v92 := by rw [frc1 _ (by omega)]; exact q92
+        refine fc_cst hLc1 fun c w107 hw107 hL e g107 => ?_
+        have p0 := e.get (by omega) p0; have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have p92 := e.get (by omega) p92; have p100 := e.get (by omega) gc100; have p106 := e.get (by omega) gc106
+        refine fc_mul hL g107 p1 fun c w108 hw108 hL e g108 => ?_
+        have p0 := e.get (by omega) p0; have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have p92 := e.get (by omega) p92; have p100 := e.get (by omega) p100; have p106 := e.get (by omega) p106
+        refine fc_mul hL p92 g108 fun c w109 hw109 hL e g109 => ?_
+        have p0 := e.get (by omega) p0; have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have p100 := e.get (by omega) p100; have p106 := e.get (by omega) p106
+        refine fc_mul hL g109 p106 fun c w110 hw110 hL e g110 => ?_
+        have p0 := e.get (by omega) p0; have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2; have p100 := e.get (by omega) p100
+        refine fc_mul hL p100 p100 fun c w111 hw111 hL e g111 => ?_
+        have p0 := e.get (by omega) p0; have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2; have g110 := e.get (by omega) g110
+        refine fc_cst hL fun c w112 hw112 hL e g112 => ?_
+        have p0 := e.get (by omega) p0; have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111
+        refine fc_sub hL p0 g112 fun c w113 hw113 hL e g113 => ?_
+        have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111
+        refine fc_cst hL fun c w114 hw114 hL e g114 => ?_
+        have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111; have g113 := e.get (by omega) g113
+        refine fc_mul hL g114 g113 fun c w115 hw115 hL e g115 => ?_
+        have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111; have g114 := e.get (by omega) g114
+        refine fc_add hL g114 g115 fun c w116 hw116 hL e g116 => ?_
+        have p1 := e.get (by omega) p1; have p2 := e.get (by omega) p2
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111
+        refine fc_sub hL p1 p2 fun c w117 hw117 hL e g117 => ?_
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111; have g116 := e.get (by omega) g116
+        refine fc_cst hL fun c w118 hw118 hL e g118 => ?_
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111
+        have g116 := e.get (by omega) g116; have g117 := e.get (by omega) g117
+        refine fc_mul hL g118 g117 fun c w119 hw119 hL e g119 => ?_
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111; have g116 := e.get (by omega) g116
+        refine fc_add hL g116 g119 fun c w120 hw120 hL e g120 => ?_
+        have g110 := e.get (by omega) g110; have g111 := e.get (by omega) g111
+        refine fc_mul hL g120 g111 fun c w121 hw121 hL e g121 => ?_
+        have g110 := e.get (by omega) g110
+        refine fc_add hL g110 g121 fun c w122 hw122 hL e g122 => ?_
+        have hhead : c = w122 :: c.tail := by
+          cases c with
+          | nil => simp at hL
+          | cons hd tl =>
+            have : idxGetC (hd :: tl) 122 = some hd := by
+              have hlen : (hd :: tl).length - 1 = 122 := by simp at hL ⊢; omega
+              rw [← hlen]; simpa using idxGetC_cons_self hd tl
+            rw [this] at g122; cases g122; rfl
+        refine ⟨c, rfl, c.tail, hhead.trans (congrArg (· :: c.tail) ?_)⟩
+        rw [hw122, hw121, hw120, hw119, hw118, hw117, hw116, hw115, hw114, hw113, hw112, hw111, hw110, hw109, hw108, hw107, hc2, hc6, hc001, hc0005]
+      obtain ⟨rs, hfc2⟩ := h2
+      have hcat := FoldC_append (evalPt x)
+        [ nAdd 15 16, nSub 93 19, nMul 86 86, nCst ⟨3, 0⟩, nMul 96 95, nMul 16 54, nMul 19 98,
+          nAdd 97 99, nSub 99 97, nMul 94 101, nMul 86 70, nMul 16 103, nMul 19 104, nSub 102 105 ]
+        [ nCst ⟨6, 0⟩, nMul 107 1, nMul 92 108, nMul 109 106, nMul 100 100, nCst cTwo, nSub 0 112,
+          nCst ⟨1, 999⟩, nMul 114 113, nAdd 114 115, nSub 1 2, nCst ⟨5, 9999⟩, nMul 118 117,
+          nAdd 116 119, nMul 120 111, nAdd 110 121 ] b3 c1 hfc1
+      exact ⟨rs, by simpa only [List.cons_append, List.nil_append] using hcat.trans hfc2⟩
+    exact htail_gen _ _ _ _ _ _ _ _ _ _ m0 m1 m2 m15 m16 m19 m54 m70 m86 m92
 
 end Kepler.Nli.T11Direct.K2Align

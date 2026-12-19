@@ -270,19 +270,35 @@ private theorem num1At4_pos_of_cert {c1Num a4 w4 X5 X6 : Int} (hw4 : 0 < w4) (hc
       (∀ hp : 3 < 4, (a4 : ℝ) + (w4 : ℝ) * t ⟨3, hp⟩ = 100 * x4) :=
     ⟨fun _ => by dsimp [t]; push_cast; ring, fun _ => by dsimp [t]; push_cast; ring,
      fun _ => by dsimp [t]; push_cast; ring, fun _ => by dsimp [t]; field_simp [hw4R.ne']; ring⟩
-  have hmul : evalPoly (num1Poly4 c1Num a4 w4 X5 X6) t =
+  have hmul : (5324800 : ℝ) * evalPoly (num1Poly4 c1Num a4 w4 X5 X6) t =
       (520000 : ℝ) * (100 * y1) * ((100 * y2) * (100 * y3)) ^ 2 *
         num1At4 ((c1Num : ℝ) / 10000) ((100 * y1) / 100) ((100 * y2) / 100) ((100 * y3) / 100) ((100 * x4) / 100) ((X5 : ℝ) / 100) ((X6 : ℝ) / 100) := by
+    have ht0 : t 0 = (100 * y1 - 200) / 52 := rfl
+    have ht1 : t 1 = (100 * y2 - 200) / 52 := rfl
+    have ht2 : t 2 = (100 * y3 - 200) / 52 := rfl
+    have ht3 : t 3 = (100 * x4 - (a4 : ℝ)) / (w4 : ℝ) := rfl
+    rw [← eval_num1Poly4_alg (c1Num : ℝ) (100 * y1) (100 * y2) (100 * y3) (100 * x4) (X5 : ℝ) (X6 : ℝ)
+        (by linarith) (by linarith) (by linarith)]
     unfold num1Poly4
-    simp only [c_evalPoly_add, c_evalPoly_sub, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pLin, hY.1, hY.2.1, hY.2.2.1, hY.2.2.2]
-    push_cast; exact eval_num1Poly4_alg _ _ _ _ _ _ _ (by linarith) (by linarith) (by linarith)
+    simp only [evalPoly, Kepler.Nli.Engines.BernPoly.evalListPoly]
+    change (5324800 : ℝ) * _ = _
+    simp only [show ∀ (f : Fin 4 → ℝ), f (Fin.succ 0) = f 1 from fun _ => rfl]
+    push_cast
+    have ht0' : (100 : ℝ) * y1 = 200 + 52 * t 0 := by linarith [ht0]
+    have ht1' : (100 : ℝ) * y2 = 200 + 52 * t 1 := by linarith [ht1]
+    have ht2' : (100 : ℝ) * y3 = 200 + 52 * t 2 := by linarith [ht2]
+    have ht3' : (100 : ℝ) * x4 = (a4 : ℝ) + (w4 : ℝ) * t 3 := by field_simp [hw4R.ne'] at ht3; linarith
+    rw [ht0', ht1', ht2', ht3']
+    ring
+  have hpos' : (0 : ℝ) < (5324800 : ℝ) * evalPoly (num1Poly4 c1Num a4 w4 X5 X6) t :=
+    mul_pos (by norm_num) hpos
   rw [hmul, show (100 * y1) / 100 = y1 by ring, show (100 * y2) / 100 = y2 by ring,
-      show (100 * y3) / 100 = y3 by ring, show (100 * x4) / 100 = x4 by ring] at hpos
+      show (100 * y3) / 100 = y3 by ring, show (100 * x4) / 100 = x4 by ring] at hpos'
   exact (mul_pos_iff_of_pos_left (by
     have hy1 : 0 < y1 := by linarith
     have hy2 : 0 < y2 := by linarith
     have hy3 : 0 < y3 := by linarith
-    positivity)).mp hpos
+    positivity)).mp hpos'
 
 private theorem num1_pos_of_certs {a4 w4 X5lo X5hi X6lo X6hi : Int} (hw4 : 0 < w4)
     (c400 : Bern4OK (num1Poly4 1754 a4 w4 X5lo X6lo)) (c401 : Bern4OK (num1Poly4 1754 a4 w4 X5lo X6hi))

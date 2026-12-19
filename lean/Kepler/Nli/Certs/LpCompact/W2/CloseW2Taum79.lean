@@ -4,6 +4,7 @@ Wave W2 Taum closure for `nliLp_7931207804` (`lpIneqStatement_066`).
 module
 
 public import Kepler.Nli.Certs.LpCompact.W2.CloseW2TaumBase
+public import Kepler.Nli.Certs.LpCompact.W2.S8FastSound
 public import Kepler.Nli.Engines.FermatPoly.Sound
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_7931_uy2_6d_y5
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_7931207804_fermat_4d_252_252_S0
@@ -35,7 +36,7 @@ namespace Kepler.Nli.LpCompact.W2
 open OxI
 open Kepler.Text
 open Kepler.Assembly (lpIneqStatement_066 lpIneqStatement_075)
-open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
+open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY mk2 mkc mks)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.Engines.FermatPoly
 open Kepler.Nli.LpCompact
@@ -121,6 +122,231 @@ private theorem cond79_of_box (b : CBox6) (hbok : boxIn79B b = true) :
   · intro x hx; obtain ⟨h0, _, h2, _, h4, _⟩ := hb x hx; exact upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
   · intro x hx; obtain ⟨h0, h1, h2, h3, h4, h5⟩ := hb x hx
     exact twoEulerAY_pos_wide h0 h1 h2 ⟨h3.1, by linarith⟩ ⟨by linarith, h4.2⟩ ⟨by linarith, h5.2⟩
+
+private theorem noOp1_of_all {l : List (OxI.NNode 6)} (h : ∀ nd ∈ l, nd.op ≠ 1) : ∀ nd ∈ l, nd.op ≠ 1 := h
+
+private theorem noOp1_append {l1 l2 : List (OxI.NNode 6)}
+    (h1 : ∀ nd ∈ l1, nd.op ≠ 1) (h2 : ∀ nd ∈ l2, nd.op ≠ 1) : ∀ nd ∈ l1 ++ l2, nd.op ≠ 1 := by
+  intro nd hnd; rcases List.mem_append.mp hnd with h | h; exact h1 nd h; exact h2 nd h
+
+private theorem noOp1_d4Block (a b c d e f s o : Nat) : ∀ nd ∈ d4Block a b c d e f s o, nd.op ≠ 1 := by
+  intro nd h; unfold d4Block at h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2]
+
+private theorem noOp1_mMpBlock (slot : Fin 3) (aDih : QR) : ∀ nd ∈ (mMpBlock slot aDih).nodes, nd.op ≠ 1 := by
+  intro nd h
+  have hrho : ∀ y b m, m ∈ rhoBlock y b → m.op ≠ 1 := by
+    intro y b m hm; unfold rhoBlock at hm; simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases hm with rfl|rfl|rfl <;> simp [mk2]
+  fin_cases slot <;>
+  · unfold mMpBlock at h
+    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, cycPerm, List.mem_append, List.mem_cons, List.not_mem_nil,
+      or_false, beq_iff_eq, ↓reduceIte, Nat.reduceEqDiff, false_or] at h
+    split_ifs at h <;> dsimp only at h
+      <;> simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
+    all_goals (repeat' (first
+      | exact (noOp1_d4Block _ _ _ _ _ _ _ _ nd (by assumption))
+      | exact (hrho _ _ nd (by assumption))
+      | (rcases h with h | h)
+      | (subst h; decide)))
+    all_goals (try subst h) <;> simp [mk2, mkc]
+
+private theorem noOp1_deltaFromA (x1 x2 x3 a1 a2 a3 b : Nat) : ∀ nd ∈ deltaFromABlock x1 x2 x3 a1 a2 a3 b, nd.op ≠ 1 := by
+  intro nd h; unfold deltaFromABlock at h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2]
+
+private theorem noOp1_scaleBlock (c : QR) (idx b : Nat) : ∀ nd ∈ scaleBlock c idx b, nd.op ≠ 1 := by
+  intro nd h; unfold scaleBlock at h; split_ifs at h <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at h <;>
+    (try rcases h with rfl|rfl) <;> simp [mk2, mkc]
+
+private theorem noOp1_lpDelta (s0 s1 s2 s3 : QR) (b : Nat) : ∀ nd ∈ lpDeltaBlock s0 s1 s2 s3 b, nd.op ≠ 1 := by
+  intro nd h; unfold lpDeltaBlock at h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
+    simp [mk2, mks]
+
+private theorem noOp1_lpDih (k tag b : Nat) : ∀ nd ∈ lpDihBlock k tag b, nd.op ≠ 1 := by
+  intro nd h; unfold lpDihBlock at h; split_ifs at h <;> simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
+  all_goals rcases h with h | h
+  all_goals (rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2])
+
+private theorem noOp1_appendAffine (cy : Fin 6 → QR) : ∀ fuel k acc base nd, nd ∈ appendAffineAux cy fuel k acc base → nd.op ≠ 1
+  | 0, _, _, _, _, h => by simp [appendAffineAux] at h
+  | fuel + 1, k, acc, base, nd, h => by
+      unfold appendAffineAux at h; dsimp only at h
+      split_ifs at h with hk hc
+      · exact noOp1_appendAffine cy fuel (k + 1) acc base nd h
+      · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with (rfl|rfl|rfl) | h
+        · simp [mkc]
+        · simp [mk2]
+        · simp [mk2]
+        · exact noOp1_appendAffine cy fuel (k + 1) (base + 2) (base + 3) nd h
+      · simp at h
+
+private theorem gated_patchS8_eq (ok : Nat → Bool) (pinY5 pinY6 : Bool) (mk : Nat → List QR → List (OxI.NNode 6)) :
+    gatedAdapter ok (patchS8Adapter pinY5 pinY6 mk) = patchS8Adapter pinY5 pinY6 (gatedAdapter ok mk) := by
+  funext tags sqrts; simp only [gatedAdapter, patchS8Adapter]; split_ifs <;> rfl
+
+private theorem patchS8_hpre_cleanDerivLin (slot : Fin 3) (neg : Bool) (cLin aDih : QR) (hcne : cLin.n ≠ 0) :
+    ∀ tags sqrts, mkCleanDerivLinAdapter slot neg cLin aDih tags sqrts ≠ [] →
+      ∃ rest, mkCleanDerivLinAdapter slot neg cLin aDih tags sqrts = lpPreludeNodes ++ rest ∧ ∀ nd ∈ rest, nd.op ≠ 1 := by
+  have hnz : (cLin.n == 0) = false := by simp [hcne]
+  have hne0 : (cLin.n != 0) = true := by simp [bne, hcne]
+  intro _ sqrts hne; unfold mkCleanDerivLinAdapter at hne ⊢
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+      simp only [hne0, ↓reduceIte] at hne ⊢; unfold mkCleanDerivLinNodes; simp only [hnz, Bool.false_eq_true, ↓reduceIte, List.append_assoc]
+      refine ⟨_, rfl, noOp1_append (noOp1_mMpBlock slot aDih) (noOp1_append (noOp1_deltaFromA _ _ _ _ _ _ _)
+        (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl <;> simp [mk2, mks])
+        (noOp1_append (noOp1_scaleBlock _ _ _) (by intro nd h; cases neg <;> simp [mk2] at h <;> (try rcases h with rfl|rfl) <;> (try subst h) <;> simp [mk2]))))⟩
+  | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [hnz] at hne
+
+private theorem patchS8_hpre_mu (slot : Fin 3) (cLin : QR) (hcne : cLin.n ≠ 0) :
+    ∀ tags sqrts, mkMuAdapter slot cLin tags sqrts ≠ [] →
+      ∃ rest, mkMuAdapter slot cLin tags sqrts = lpPreludeNodes ++ rest ∧ ∀ nd ∈ rest, nd.op ≠ 1 := by
+  have hnz : (cLin.n == 0) = false := by simp [hcne]
+  have hne0 : (cLin.n != 0) = true := by simp [bne, hcne]
+  intro _ sqrts hne; unfold mkMuAdapter at hne ⊢
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+      simp only [hne0, ↓reduceIte] at hne ⊢; unfold mkMuNodes; simp only [hnz, Bool.false_eq_true, ↓reduceIte, List.append_assoc]
+      refine ⟨_, rfl, noOp1_append (noOp1_mMpBlock slot ⟨0, 0⟩) (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp [mk2])
+        (noOp1_append (noOp1_deltaFromA _ _ _ _ _ _ _)
+        (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2, mks])
+        (noOp1_append (noOp1_scaleBlock _ _ _) (by intro nd h; simp only [List.mem_singleton] at h; subst h; simp [mk2])))))⟩
+  | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [hnz] at hne
+
+private theorem patchS8_hpre_uy2 (slot : Fin 3) (cLin : QR) (hcne : cLin.n ≠ 0) :
+    ∀ tags sqrts, mkUy2Adapter slot cLin tags sqrts ≠ [] →
+      ∃ rest, mkUy2Adapter slot cLin tags sqrts = lpPreludeNodes ++ rest ∧ ∀ nd ∈ rest, nd.op ≠ 1 := by
+  have hnz : (cLin.n == 0) = false := by simp [hcne]
+  have hne0 : (cLin.n != 0) = true := by simp [bne, hcne]
+  intro _ sqrts hne; unfold mkUy2Adapter at hne ⊢
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+      simp only [hne0, ↓reduceIte] at hne ⊢; unfold mkUy2Nodes; simp only [hnz, Bool.false_eq_true, ↓reduceIte, List.append_assoc]
+      refine ⟨_, rfl, noOp1_append (noOp1_mMpBlock slot ⟨0, 0⟩) (noOp1_append (noOp1_deltaFromA _ _ _ _ _ _ _)
+        (noOp1_append (noOp1_d4Block _ _ _ _ _ _ _ _)
+        (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2])
+        (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2, mks])
+        (noOp1_append (noOp1_scaleBlock _ _ _) (by intro nd h; simp only [List.mem_singleton] at h; subst h; simp [mk2]))))))⟩
+  | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [hnz] at hne
+
+private theorem patchS8_hpre_euler (ok : Nat → Bool) (aDih c0 : QR) (cy : Fin 6 → QR) :
+    ∀ tags sqrts, gatedAdapter ok (mkEulerTaumAdapter aDih c0 cy) tags sqrts ≠ [] →
+      ∃ rest, gatedAdapter ok (mkEulerTaumAdapter aDih c0 cy) tags sqrts = lpPreludeNodes ++ rest ∧ ∀ nd ∈ rest, nd.op ≠ 1 := by
+  intro sig sqrts hne; unfold gatedAdapter at hne ⊢; split_ifs at hne ⊢ with hs
+  · match sqrts with
+    | [s0, s1, s2, s3] =>
+        unfold mkEulerTaumAdapter mkEulerTaumNodes; simp only [List.append_assoc]
+        refine ⟨_, rfl, noOp1_append (noOp1_lpDelta s0 s1 s2 s3 24)
+          (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2])
+          (noOp1_append (noOp1_lpDih _ _ _) (noOp1_append (noOp1_lpDih _ _ _) (noOp1_append (noOp1_lpDih _ _ _)
+          (noOp1_append (by intro nd h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [mk2, mkc])
+          (by intro nd h; exact noOp1_appendAffine cy _ _ _ _ nd h))))))⟩
+    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [mkEulerTaumAdapter] at hne
+  · exact absurd rfl hne
+
+private theorem euler79_s8_of_box (pinY5 pinY6 : Bool) (b bS8 : CBox6) (sp : List (Fin 6 × Fin 6)) (t : LpTreeL2Plus)
+    (hok : (boxIn79B bS8 && treeTagsOkAt 0 ok79 t) = true)
+    (hchk : CheckLpTreeOK [patchS8Adapter pinY5 pinY6 (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none sp b t)
+    {x : Fin 6 → ℝ} (hmem : (tBox b).mem x)
+    (hs8_mem : ∀ z, (tBox b).mem z → (tBox bS8).mem (subS8 pinY5 pinY6 z))
+    (hsym : ∀ p ∈ sp, x p.1 ≤ x p.2) :
+    let z := subS8 pinY5 pinY6 x
+    0 < F79 (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := by
+  simp only [Bool.and_eq_true] at hok
+  obtain ⟨hc, hu1, hu2, hu3, hea⟩ := cond79_of_box bS8 hok.1
+  have hchk' := checkLpTreeOK_gate_list_of 0 ok79 _ none t sp b hok.2 hchk
+  change CheckLpTreeOK [gatedAdapter ok79 (patchS8Adapter pinY5 pinY6 (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)))] none sp b t at hchk'
+  rw [gated_patchS8_eq] at hchk'
+  have hsp := spec_eulerTaum_tagged ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩) ok79 (fun k => k.val = 0) (fun _ => False) bS8 hc hok79 hu1 hu2 hu3 hea
+  have hp := checkLpTreeFlat56_sound
+    [patchS8Adapter pinY5 pinY6 (gatedAdapter ok79 (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)))]
+    [fun w => eulerTaumTarget (qrToQ ⟨0, 0⟩ : ℝ) (qrToQ ⟨(2083 : Int), 999⟩ : ℝ) (fun i => (qrToQ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩ i) : ℝ)) (subS8 pinY5 pinY6 w)]
+    none b rfl
+    (by intro idx mk F hmk hF; match idx with
+        | 0 => simp only [List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
+               have hs := patchS8Adapter_sound_gen pinY5 pinY6 _ _ (fun w => (tBox bS8).mem w) hsp.1 hsp.2 (patchS8_hpre_euler ok79 _ _ _)
+               exact ⟨hs.1, fun tg sq hn => let ⟨gg, gs, hg, he⟩ := hs.2 tg sq hn; ⟨gg, gs, hg, fun w hw => he w (hs8_mem w hw)⟩⟩
+        | _ + 1 => simp at hmk)
+    t sp b (fun _ h => h) hchk' x hmem hsym trivial
+  obtain ⟨F, hFm, hFx⟩ := hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hFm; subst hFm
+  unfold eulerTaumTarget at hFx
+  simp only [Fin.sum_univ_six, vec6, qrToQ_def] at hFx
+  norm_num at hFx
+  unfold F79; linarith
+
+private theorem fermat79_s8_of_box (pinY5 pinY6 : Bool) (b bS8 : CBox6) (sp : List (Fin 6 × Fin 6)) (t : LpTreeL2Plus)
+    (hok : (boxIn79B bS8 && treeTagsOkAt 4 ok79 t) = true)
+    (hchk : CheckLpTreeOK
+      [patchS8Adapter pinY5 pinY6 (mkCleanDerivLinAdapter 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩),
+       patchS8Adapter pinY5 pinY6 (mkCleanDerivLinAdapter 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩),
+       patchS8Adapter pinY5 pinY6 (mkMuAdapter 0 ⟨(-37 : Int), 99⟩),
+       patchS8Adapter pinY5 pinY6 (mkUy2Adapter 0 ⟨(-37 : Int), 99⟩),
+       patchS8Adapter pinY5 pinY6 (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none sp b t)
+    {x : Fin 6 → ℝ} (hmem : (tBox b).mem x)
+    (hs8_mem : ∀ z, (tBox b).mem z → (tBox bS8).mem (subS8 pinY5 pinY6 z))
+    (hsym : ∀ p ∈ sp, x p.1 ≤ x p.2) :
+    let z := subS8 pinY5 pinY6 x
+    0 < cleanDerivLinCore (-(37 / 100 : ℝ)) (rho (z 0)) (rho (z 1)) (rho (z 2)) (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) ∨
+    0 < -cleanDerivLinCore (-(37 / 100 : ℝ)) (rho (z 0)) (rho (z 1)) (rho (z 2)) (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) ∨
+    0 < muCore (-(37 / 100 : ℝ)) (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) ∨
+    0 < uy2Core (-(37 / 100 : ℝ)) (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) ∨
+    0 < F79 (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := by
+  simp only [Bool.and_eq_true] at hok
+  obtain ⟨hc, hu1, hu2, hu3, hea⟩ := cond79_of_box bS8 hok.1
+  have hcl : (qrToQ ⟨(-37 : Int), 99⟩ : ℝ) = -(37 / 100 : ℝ) := by simp only [qrToQ_def]; norm_num
+  have h0q : (qrToQ ⟨0, 0⟩ : ℝ) = 0 := by simp only [qrToQ_def]; norm_num
+  have hcne : (⟨(-37 : Int), 99⟩ : QR).n ≠ 0 := by decide
+  have hchk' := checkLpTreeOK_gate_list_of 4 ok79 _ none t sp b hok.2 hchk
+  change CheckLpTreeOK
+      [patchS8Adapter pinY5 pinY6 (mkCleanDerivLinAdapter 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩),
+       patchS8Adapter pinY5 pinY6 (mkCleanDerivLinAdapter 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩),
+       patchS8Adapter pinY5 pinY6 (mkMuAdapter 0 ⟨(-37 : Int), 99⟩),
+       patchS8Adapter pinY5 pinY6 (mkUy2Adapter 0 ⟨(-37 : Int), 99⟩),
+       gatedAdapter ok79 (patchS8Adapter pinY5 pinY6 (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)))] none sp b t at hchk'
+  rw [gated_patchS8_eq] at hchk'
+  have hs0 := spec_cleanDerivLin 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩ hcne bS8
+  have hs1 := spec_cleanDerivLin 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩ hcne bS8
+  have hs2 := spec_mu 0 ⟨(-37 : Int), 99⟩ hcne bS8
+  have hs3 := spec_uy2 0 ⟨(-37 : Int), 99⟩ hcne bS8
+  have hs4 := spec_eulerTaum_tagged ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩) ok79 (fun k => k.val = 0) (fun _ => False) bS8 hc hok79 hu1 hu2 hu3 hea
+  set Fs : List ((Fin 6 → ℝ) → ℝ) :=
+    [fun w => cleanDerivLinTarget 0 false (qrToQ ⟨(-37 : Int), 99⟩ : ℝ) (qrToQ ⟨0, 0⟩ : ℝ) (subS8 pinY5 pinY6 w),
+     fun w => cleanDerivLinTarget 0 true (qrToQ ⟨(-37 : Int), 99⟩ : ℝ) (qrToQ ⟨0, 0⟩ : ℝ) (subS8 pinY5 pinY6 w),
+     fun w => muTarget 0 (qrToQ ⟨(-37 : Int), 99⟩ : ℝ) (subS8 pinY5 pinY6 w),
+     fun w => uy2Target 0 (qrToQ ⟨(-37 : Int), 99⟩ : ℝ) (subS8 pinY5 pinY6 w),
+     fun w => eulerTaumTarget (qrToQ ⟨0, 0⟩ : ℝ) (qrToQ ⟨(2083 : Int), 999⟩ : ℝ) (fun i => (qrToQ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩ i) : ℝ)) (subS8 pinY5 pinY6 w)]
+  have hp := checkLpTreeFlat56_sound _ Fs none b rfl (by
+    intro idx mk F hmk hF; match idx with
+    | 0 => simp only [Fs, List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
+           have hs := patchS8Adapter_sound_gen pinY5 pinY6 _ _ (fun w => (tBox bS8).mem w) hs0.1 hs0.2 (patchS8_hpre_cleanDerivLin 0 false _ _ hcne)
+           exact ⟨hs.1, fun tg sq hn => let ⟨gg, gs, hg, he⟩ := hs.2 tg sq hn; ⟨gg, gs, hg, fun w hw => he w (hs8_mem w hw)⟩⟩
+    | 1 => simp only [Fs, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
+           have hs := patchS8Adapter_sound_gen pinY5 pinY6 _ _ (fun w => (tBox bS8).mem w) hs1.1 hs1.2 (patchS8_hpre_cleanDerivLin 0 true _ _ hcne)
+           exact ⟨hs.1, fun tg sq hn => let ⟨gg, gs, hg, he⟩ := hs.2 tg sq hn; ⟨gg, gs, hg, fun w hw => he w (hs8_mem w hw)⟩⟩
+    | 2 => simp only [Fs, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
+           have hs := patchS8Adapter_sound_gen pinY5 pinY6 _ _ (fun w => (tBox bS8).mem w) hs2.1 hs2.2 (patchS8_hpre_mu 0 _ hcne)
+           exact ⟨hs.1, fun tg sq hn => let ⟨gg, gs, hg, he⟩ := hs.2 tg sq hn; ⟨gg, gs, hg, fun w hw => he w (hs8_mem w hw)⟩⟩
+    | 3 => simp only [Fs, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
+           have hs := patchS8Adapter_sound_gen pinY5 pinY6 _ _ (fun w => (tBox bS8).mem w) hs3.1 hs3.2 (patchS8_hpre_uy2 0 _ hcne)
+           exact ⟨hs.1, fun tg sq hn => let ⟨gg, gs, hg, he⟩ := hs.2 tg sq hn; ⟨gg, gs, hg, fun w hw => he w (hs8_mem w hw)⟩⟩
+    | 4 => simp only [Fs, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
+           have hs := patchS8Adapter_sound_gen pinY5 pinY6 _ _ (fun w => (tBox bS8).mem w) hs4.1 hs4.2 (patchS8_hpre_euler ok79 _ _ _)
+           exact ⟨hs.1, fun tg sq hn => let ⟨gg, gs, hg, he⟩ := hs.2 tg sq hn; ⟨gg, gs, hg, fun w hw => he w (hs8_mem w hw)⟩⟩
+    | _ + 5 => simp at hmk) t sp b (fun _ h => h) hchk' x hmem hsym trivial
+  obtain ⟨F, hFm, hFx⟩ := hp; simp only [Fs, List.mem_cons, List.not_mem_nil, or_false] at hFm
+  rcases hFm with rfl|rfl|rfl|rfl|rfl
+  · left; simpa [cleanDerivLinTarget, hcl, h0q] using hFx
+  · right; left; simpa [cleanDerivLinTarget, hcl, h0q] using hFx
+  · right; right; left; simpa [muTarget, hcl] using hFx
+  · right; right; right; left; simpa [uy2Target, hcl] using hFx
+  · right; right; right; right
+    unfold eulerTaumTarget at hFx
+    simp only [Fin.sum_univ_six, vec6, qrToQ_def] at hFx
+    norm_num at hFx
+    unfold F79; linarith
 
 private theorem euler79_of_box (b : CBox6) (sp : List (Fin 6 × Fin 6)) (t : LpTreeL2Plus)
     (hok : (boxIn79B b && treeTagsOkAt 0 ok79 t) = true)
@@ -262,130 +488,163 @@ private theorem s3_79_face_252_252_hi {y1 y2 y3 y4 y5 y6 : ℝ}
   · exact hrun box_nliLp_7931207804_face_3d_252_252_hi_s1 tree_nliLp_7931207804_face_3d_252_252_hi_s1 (by decide) (lpCert cert_nliLp_7931207804_face_3d_252_252_hi_s1) fun i => by
       fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_252_hi_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_2830, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
 
-private theorem s4_79_fermat_252_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
+private def boxPinS8 (pinY5 pinY6 : Bool) (b : CBox6) : CBox6 :=
+  ⟨fun i => if (pinY5 && i.val == 4) || (pinY6 && i.val == 5) then ⟨(1414213562373 : Int), 499999999999⟩ else b.lo i,
+   fun i => if (pinY5 && i.val == 4) || (pinY6 && i.val == 5) then ⟨(2828427124747 : Int), 999999999999⟩ else b.hi i⟩
+
+private theorem boxPinS8_mem (pinY5 pinY6 : Bool) (b : CBox6) :
+    ∀ z, (tBox b).mem z → (tBox (boxPinS8 pinY5 pinY6 b)).mem (subS8 pinY5 pinY6 z) := by
+  intro z hz i
+  have hi := hz i
+  have hlo : (1414213562373 / 500000000000 : ℝ) ≤ Real.sqrt 8 := lo5_le_sqrt8
+  have hhi : Real.sqrt 8 ≤ (2828427124747 / 1000000000000 : ℝ) := sqrt8_le_hi
+  fin_cases i <;> cases pinY5 <;> cases pinY6 <;>
+    (dsimp only [boxPinS8, subS8, tBox] at hi ⊢;
+     simp only [qrToQ_def, Bool.false_and, Bool.true_and, Bool.false_or, Bool.true_or, Bool.or_true,
+       Bool.or_false, ↓reduceIte, beq_self_eq_true, Bool.false_eq_true, Bool.and_true,
+       show (0 : Nat) == 4 ↔ False by decide, show (1 : Nat) == 4 ↔ False by decide,
+       show (2 : Nat) == 4 ↔ False by decide, show (3 : Nat) == 4 ↔ False by decide,
+       show (5 : Nat) == 4 ↔ False by decide, show (0 : Nat) == 5 ↔ False by decide,
+       show (1 : Nat) == 5 ↔ False by decide, show (2 : Nat) == 5 ↔ False by decide,
+       show (3 : Nat) == 5 ↔ False by decide, show (4 : Nat) == 5 ↔ False by decide] at hi ⊢) <;>
+    (try exact hi) <;> (norm_num at hi ⊢; exact ⟨by linarith, by linarith⟩)
+
+private theorem s4_79_fermat_252_s8 {y1 y2 y3 y4 : ℝ}
     (hb1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hb2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25)
-    (hb5 : 63 / 25 ≤ y5 ∧ y5 ≤ 63 / 25)
-    (hb6 : 1414213562373 / 500000000000 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) :
-    0 < cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 y5 y6 ∨
-    0 < -cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 y5 y6 ∨
-    0 < muCore (-(37 / 100 : ℝ)) y1 y2 y3 y4 y5 y6 ∨
-    0 < uy2Core (-(37 / 100 : ℝ)) y1 y2 y3 y4 y5 y6 ∨
-    0 < F79 y1 y2 y3 y4 y5 y6 := by
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B b && treeTagsOkAt 4 ok79 t) = true →
-      CheckLpTreeOK [mkCleanDerivLinAdapter 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩, mkCleanDerivLinAdapter 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩, mkMuAdapter 0 ⟨(-37 : Int), 99⟩, mkUy2Adapter 0 ⟨(-37 : Int), 99⟩, mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)] none [] b t →
-      (tBox b).mem x → _ := fun b t hok hchk hmem => fermat79_of_box b [] t hok hchk hmem (fun _ h => by cases h)
+    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) :
+    0 < cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 (63 / 25) sqrt8 ∨
+    0 < -cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 (63 / 25) sqrt8 ∨
+    0 < muCore (-(37 / 100 : ℝ)) y1 y2 y3 y4 (63 / 25) sqrt8 ∨
+    0 < uy2Core (-(37 / 100 : ℝ)) y1 y2 y3 y4 (63 / 25) sqrt8 ∨
+    0 < F79 y1 y2 y3 y4 (63 / 25) sqrt8 := by
+  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 (63 / 25) 2
+  have hz : subS8 false true x = vec6 y1 y2 y3 y4 (63 / 25) sqrt8 := by
+    funext i; fin_cases i <;> simp [subS8, x, vec6, sqrt8]
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B (boxPinS8 false true b) && treeTagsOkAt 4 ok79 t) = true →
+      CheckLpTreeOK [patchS8Adapter false true (mkCleanDerivLinAdapter 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩), patchS8Adapter false true (mkCleanDerivLinAdapter 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩), patchS8Adapter false true (mkMuAdapter 0 ⟨(-37 : Int), 99⟩), patchS8Adapter false true (mkUy2Adapter 0 ⟨(-37 : Int), 99⟩), patchS8Adapter false true (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none [] b t →
+      (tBox b).mem x → _ := fun b t hok hchk hmem => by
+    have h := fermat79_s8_of_box false true b (boxPinS8 false true b) [] t hok hchk hmem (boxPinS8_mem false true b) (fun _ h => by cases h)
+    rwa [hz] at h
   by_cases hc_0_5799 : y1 ≤ (113 / 50 : ℝ)
   · by_cases hc_1_1385 : y2 ≤ (113 / 50 : ℝ)
     · by_cases hc_2_1855 : y3 ≤ (113 / 50 : ℝ)
       · exact hrun box_nliLp_7931207804_fermat_4d_252_s8_s0 tree_nliLp_7931207804_fermat_4d_252_s8_s0 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_252_s8_s0) fun i => by
-          fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨hb2.1, hc_1_1385⟩; exact ⟨hb3.1, hc_2_1855⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+          fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨hb2.1, hc_1_1385⟩; exact ⟨hb3.1, hc_2_1855⟩; exact ⟨hb4.1, hb4.2⟩
       · exact hrun box_nliLp_7931207804_fermat_4d_252_s8_s1 tree_nliLp_7931207804_fermat_4d_252_s8_s1 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_252_s8_s1) fun i => by
-          fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨hb2.1, hc_1_1385⟩; exact ⟨le_of_not_ge hc_2_1855, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+          fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨hb2.1, hc_1_1385⟩; exact ⟨le_of_not_ge hc_2_1855, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩
     · by_cases hc_2_1855 : y3 ≤ (113 / 50 : ℝ)
       · by_cases hc_3_1134 : y4 ≤ (113 / 50 : ℝ)
         · exact hrun box_nliLp_7931207804_fermat_4d_252_s8_s2 tree_nliLp_7931207804_fermat_4d_252_s8_s2 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_252_s8_s2) fun i => by
-            fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨le_of_not_ge hc_1_1385, hb2.2⟩; exact ⟨hb3.1, hc_2_1855⟩; exact ⟨hb4.1, hc_3_1134⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+            fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨le_of_not_ge hc_1_1385, hb2.2⟩; exact ⟨hb3.1, hc_2_1855⟩; exact ⟨hb4.1, hc_3_1134⟩
         · exact hrun box_nliLp_7931207804_fermat_4d_252_s8_s3 tree_nliLp_7931207804_fermat_4d_252_s8_s3 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_252_s8_s3) fun i => by
-            fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s3, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨le_of_not_ge hc_1_1385, hb2.2⟩; exact ⟨hb3.1, hc_2_1855⟩; exact ⟨le_of_not_ge hc_3_1134, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+            fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s3, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨le_of_not_ge hc_1_1385, hb2.2⟩; exact ⟨hb3.1, hc_2_1855⟩; exact ⟨le_of_not_ge hc_3_1134, hb4.2⟩
       · exact hrun box_nliLp_7931207804_fermat_4d_252_s8_s4 tree_nliLp_7931207804_fermat_4d_252_s8_s4 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_252_s8_s4) fun i => by
-          fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s4, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨le_of_not_ge hc_1_1385, hb2.2⟩; exact ⟨le_of_not_ge hc_2_1855, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+          fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_252_s8_s4, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_5799⟩; exact ⟨le_of_not_ge hc_1_1385, hb2.2⟩; exact ⟨le_of_not_ge hc_2_1855, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩
   · right; right; right; left
     have hcl : (qrToQ cLin_R3_7931_4d_252_s8_y1ge226 : ℝ) = -(37 / 100 : ℝ) := by
       dsimp [cLin_R3_7931_4d_252_s8_y1ge226]; simp only [qrToQ_def]; norm_num
-    have hmem : (tBox box_R3_7931_4d_252_s8_y1ge226).mem x := fun i => by
-      fin_cases i <;> (dsimp [x, box_R3_7931_4d_252_s8_y1ge226, tBox, vec6]; simp only [qrToQ_def]; norm_num)
+    have hs8_b : 1414213562373 / 500000000000 ≤ sqrt8 ∧ sqrt8 ≤ 2828427124747 / 1000000000000 := ⟨lo5_le_sqrt8, sqrt8_le_hi⟩
+    have hmem : (tBox box_R3_7931_4d_252_s8_y1ge226).mem (vec6 y1 y2 y3 y4 (63 / 25) sqrt8) := fun i => by
+      fin_cases i <;> (dsimp [box_R3_7931_4d_252_s8_y1ge226, tBox, vec6]; simp only [qrToQ_def]; norm_num)
       · exact ⟨le_of_not_ge hc_0_5799, hb1.2⟩
       · exact hb2
       · exact hb3
       · exact hb4
-      · exact hb5
-      · exact ⟨by linarith [hb6.1], by linarith [hb6.2]⟩
-    have hD : 0 < deltaY y1 y2 y3 y4 y5 y6 :=
-      deltaY_pos_252_s8_56 hb1 hb2 hb3 hb4 ⟨by linarith [hb5.1], by linarith [hb5.2]⟩ ⟨by linarith [hb6.1], hb6.2⟩
+      · exact ⟨by linarith [hs8_b.1], by linarith [hs8_b.2]⟩
+    have hD : 0 < deltaY y1 y2 y3 y4 (63 / 25) sqrt8 :=
+      deltaY_pos_252_s8_56 hb1 hb2 hb3 hb4 ⟨by norm_num, by norm_num⟩ ⟨by linarith [hs8_b.1], hs8_b.2⟩
     have hp := checkFermatTree_sound 0 cLin_R3_7931_4d_252_s8_y1ge226 sym_R3_7931_4d_252_s8_y1ge226
       box_R3_7931_4d_252_s8_y1ge226 tree_R3_7931_4d_252_s8_y1ge226 cert_R3_7931_4d_252_s8_y1ge226
-      x hmem (fun _ h => by cases h) (by simpa [x, vec6] using hD)
-    simpa [uy2Target, x, vec6, hcl] using hp
+      (vec6 y1 y2 y3 y4 (63 / 25) sqrt8) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
+    simpa [uy2Target, vec6, hcl] using hp
 
-private theorem s5_79_face_252_s8_lo {y1 y2 y3 y4 y5 y6 : ℝ}
+private theorem s5_79_face_252_s8_lo {y1 y2 y3 : ℝ}
     (hb1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hb2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 2 ≤ y4 ∧ y4 ≤ 2)
-    (hb5 : 63 / 25 ≤ y5 ∧ y5 ≤ 63 / 25)
-    (hb6 : 1414213562373 / 500000000000 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) :
-    0 < F79 y1 y2 y3 y4 y5 y6 := by
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B b && treeTagsOkAt 0 ok79 t) = true →
-      CheckLpTreeOK [mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)] none [] b t →
-      (tBox b).mem x → 0 < F79 y1 y2 y3 y4 y5 y6 := fun b t hok hchk hmem => euler79_of_box b [] t hok hchk hmem (fun _ h => by cases h)
+    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) :
+    0 < F79 y1 y2 y3 2 (63 / 25) sqrt8 := by
+  set x : Fin 6 → ℝ := vec6 y1 y2 y3 2 (63 / 25) 2
+  have hz : subS8 false true x = vec6 y1 y2 y3 2 (63 / 25) sqrt8 := by
+    funext i; fin_cases i <;> simp [subS8, x, vec6, sqrt8]
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B (boxPinS8 false true b) && treeTagsOkAt 0 ok79 t) = true →
+      CheckLpTreeOK [patchS8Adapter false true (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none [] b t →
+      (tBox b).mem x → 0 < F79 y1 y2 y3 2 (63 / 25) sqrt8 := fun b t hok hchk hmem => by
+    have h := euler79_s8_of_box false true b (boxPinS8 false true b) [] t hok hchk hmem (boxPinS8_mem false true b) (fun _ h => by cases h)
+    rwa [hz] at h
   by_cases hc_0_2121 : y1 ≤ (113 / 50 : ℝ)
   · by_cases hc_1_69 : y2 ≤ (113 / 50 : ℝ)
     · exact hrun box_nliLp_7931207804_face_3d_252_s8_lo_s0 tree_nliLp_7931207804_face_3d_252_s8_lo_s0 (by decide) (lpCert cert_nliLp_7931207804_face_3d_252_s8_lo_s0) fun i => by
-        fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_lo_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_2121⟩; exact ⟨hb2.1, hc_1_69⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+        fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_lo_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_2121⟩; exact ⟨hb2.1, hc_1_69⟩; exact ⟨hb3.1, hb3.2⟩
     · exact hrun box_nliLp_7931207804_face_3d_252_s8_lo_s1 tree_nliLp_7931207804_face_3d_252_s8_lo_s1 (by decide) (lpCert cert_nliLp_7931207804_face_3d_252_s8_lo_s1) fun i => by
-        fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_lo_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_2121⟩; exact ⟨le_of_not_ge hc_1_69, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+        fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_lo_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_2121⟩; exact ⟨le_of_not_ge hc_1_69, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩
   · exact hrun box_nliLp_7931207804_face_3d_252_s8_lo_s2 tree_nliLp_7931207804_face_3d_252_s8_lo_s2 (by decide) (lpCert cert_nliLp_7931207804_face_3d_252_s8_lo_s2) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_lo_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_2121, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+      fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_lo_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_2121, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩
 
-private theorem s6_79_face_252_s8_hi {y1 y2 y3 y4 y5 y6 : ℝ}
+private theorem s6_79_face_252_s8_hi {y1 y2 y3 : ℝ}
     (hb1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hb2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 63 / 25 ≤ y4 ∧ y4 ≤ 63 / 25)
-    (hb5 : 63 / 25 ≤ y5 ∧ y5 ≤ 63 / 25)
-    (hb6 : 1414213562373 / 500000000000 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) :
-    0 < F79 y1 y2 y3 y4 y5 y6 := by
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B b && treeTagsOkAt 0 ok79 t) = true →
-      CheckLpTreeOK [mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)] none [] b t →
-      (tBox b).mem x → 0 < F79 y1 y2 y3 y4 y5 y6 := fun b t hok hchk hmem => euler79_of_box b [] t hok hchk hmem (fun _ h => by cases h)
+    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) :
+    0 < F79 y1 y2 y3 (63 / 25) (63 / 25) sqrt8 := by
+  set x : Fin 6 → ℝ := vec6 y1 y2 y3 (63 / 25) (63 / 25) 2
+  have hz : subS8 false true x = vec6 y1 y2 y3 (63 / 25) (63 / 25) sqrt8 := by
+    funext i; fin_cases i <;> simp [subS8, x, vec6, sqrt8]
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B (boxPinS8 false true b) && treeTagsOkAt 0 ok79 t) = true →
+      CheckLpTreeOK [patchS8Adapter false true (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none [] b t →
+      (tBox b).mem x → 0 < F79 y1 y2 y3 (63 / 25) (63 / 25) sqrt8 := fun b t hok hchk hmem => by
+    have h := euler79_s8_of_box false true b (boxPinS8 false true b) [] t hok hchk hmem (boxPinS8_mem false true b) (fun _ h => by cases h)
+    rwa [hz] at h
   exact hrun box_nliLp_7931207804_face_3d_252_s8_hi tree_nliLp_7931207804_face_3d_252_s8_hi (by decide) (lpCert cert_nliLp_7931207804_face_3d_252_s8_hi) fun i => by
-    fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_hi, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+    fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_252_s8_hi, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩
 
-private theorem s7_79_fermat_s8_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
+private theorem s7_79_fermat_s8_s8 {y1 y2 y3 y4 : ℝ}
     (hb1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hb2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25)
-    (hb5 : 1414213562373 / 500000000000 ≤ y5 ∧ y5 ≤ 2828427124747 / 1000000000000)
-    (hb6 : 1414213562373 / 500000000000 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) (h23 : y2 ≤ y3) :
-    0 < cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 y5 y6 ∨
-    0 < -cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 y5 y6 ∨
-    0 < muCore (-(37 / 100 : ℝ)) y1 y2 y3 y4 y5 y6 ∨
-    0 < uy2Core (-(37 / 100 : ℝ)) y1 y2 y3 y4 y5 y6 ∨
-    0 < F79 y1 y2 y3 y4 y5 y6 := by
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B b && treeTagsOkAt 4 ok79 t) = true →
-      CheckLpTreeOK [mkCleanDerivLinAdapter 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩, mkCleanDerivLinAdapter 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩, mkMuAdapter 0 ⟨(-37 : Int), 99⟩, mkUy2Adapter 0 ⟨(-37 : Int), 99⟩, mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)] none [(1, 2)] b t →
-      (tBox b).mem x → _ := fun b t hok hchk hmem => fermat79_of_box b [(1, 2)] t hok hchk hmem (fun p hp => by simp at hp; subst hp; exact h23)
+    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) (h23 : y2 ≤ y3) :
+    0 < cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 sqrt8 sqrt8 ∨
+    0 < -cleanDerivLinCore (-(37 / 100 : ℝ)) (rho y1) (rho y2) (rho y3) y1 y2 y3 y4 sqrt8 sqrt8 ∨
+    0 < muCore (-(37 / 100 : ℝ)) y1 y2 y3 y4 sqrt8 sqrt8 ∨
+    0 < uy2Core (-(37 / 100 : ℝ)) y1 y2 y3 y4 sqrt8 sqrt8 ∨
+    0 < F79 y1 y2 y3 y4 sqrt8 sqrt8 := by
+  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 2 2
+  have hz : subS8 true true x = vec6 y1 y2 y3 y4 sqrt8 sqrt8 := by
+    funext i; fin_cases i <;> simp [subS8, x, vec6, sqrt8]
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B (boxPinS8 true true b) && treeTagsOkAt 4 ok79 t) = true →
+      CheckLpTreeOK [patchS8Adapter true true (mkCleanDerivLinAdapter 0 false ⟨(-37 : Int), 99⟩ ⟨0, 0⟩), patchS8Adapter true true (mkCleanDerivLinAdapter 0 true ⟨(-37 : Int), 99⟩ ⟨0, 0⟩), patchS8Adapter true true (mkMuAdapter 0 ⟨(-37 : Int), 99⟩), patchS8Adapter true true (mkUy2Adapter 0 ⟨(-37 : Int), 99⟩), patchS8Adapter true true (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none [(1, 2)] b t →
+      (tBox b).mem x → _ := fun b t hok hchk hmem => by
+    have h := fermat79_s8_of_box true true b (boxPinS8 true true b) [(1, 2)] t hok hchk hmem (boxPinS8_mem true true b) (fun p hp => by simp at hp; subst hp; exact h23)
+    rwa [hz] at h
   by_cases hc_0_3091 : y1 ≤ (113 / 50 : ℝ)
   · exact hrun box_nliLp_7931207804_fermat_4d_s8_s8_s0 tree_nliLp_7931207804_fermat_4d_s8_s8_s0 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_s8_s8_s0) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_s8_s8_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_3091⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+      fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_s8_s8_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_3091⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩
   · exact hrun box_nliLp_7931207804_fermat_4d_s8_s8_s1 tree_nliLp_7931207804_fermat_4d_s8_s8_s1 (by decide) (lpCert cert_nliLp_7931207804_fermat_4d_s8_s8_s1) fun i => by
-      fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_s8_s8_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_3091, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+      fin_cases i <;> (dsimp [x, box_nliLp_7931207804_fermat_4d_s8_s8_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_3091, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩
 
-private theorem s8_79_face_s8_s8_lo {y1 y2 y3 y4 y5 y6 : ℝ}
+private theorem s8_79_face_s8_s8_lo {y1 y2 y3 : ℝ}
     (hb1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hb2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 2 ≤ y4 ∧ y4 ≤ 2)
-    (hb5 : 1414213562373 / 500000000000 ≤ y5 ∧ y5 ≤ 2828427124747 / 1000000000000)
-    (hb6 : 1414213562373 / 500000000000 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) (h23 : y2 ≤ y3) :
-    0 < F79 y1 y2 y3 y4 y5 y6 := by
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B b && treeTagsOkAt 0 ok79 t) = true →
-      CheckLpTreeOK [mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)] none [(1, 2)] b t →
-      (tBox b).mem x → 0 < F79 y1 y2 y3 y4 y5 y6 := fun b t hok hchk hmem => euler79_of_box b [(1, 2)] t hok hchk hmem (fun p hp => by simp at hp; subst hp; exact h23)
+    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h23 : y2 ≤ y3) :
+    0 < F79 y1 y2 y3 2 sqrt8 sqrt8 := by
+  set x : Fin 6 → ℝ := vec6 y1 y2 y3 2 2 2
+  have hz : subS8 true true x = vec6 y1 y2 y3 2 sqrt8 sqrt8 := by
+    funext i; fin_cases i <;> simp [subS8, x, vec6, sqrt8]
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B (boxPinS8 true true b) && treeTagsOkAt 0 ok79 t) = true →
+      CheckLpTreeOK [patchS8Adapter true true (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none [(1, 2)] b t →
+      (tBox b).mem x → 0 < F79 y1 y2 y3 2 sqrt8 sqrt8 := fun b t hok hchk hmem => by
+    have h := euler79_s8_of_box true true b (boxPinS8 true true b) [(1, 2)] t hok hchk hmem (boxPinS8_mem true true b) (fun p hp => by simp at hp; subst hp; exact h23)
+    rwa [hz] at h
   exact hrun box_nliLp_7931207804_face_3d_s8_s8_lo tree_nliLp_7931207804_face_3d_s8_s8_lo (by decide) (lpCert cert_nliLp_7931207804_face_3d_s8_s8_lo) fun i => by
-    fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_s8_s8_lo, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+    fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_s8_s8_lo, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩
 
-private theorem s9_79_face_s8_s8_hi {y1 y2 y3 y4 y5 y6 : ℝ}
+private theorem s9_79_face_s8_s8_hi {y1 y2 y3 : ℝ}
     (hb1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hb2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (hb4 : 63 / 25 ≤ y4 ∧ y4 ≤ 63 / 25)
-    (hb5 : 1414213562373 / 500000000000 ≤ y5 ∧ y5 ≤ 2828427124747 / 1000000000000)
-    (hb6 : 1414213562373 / 500000000000 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) (h23 : y2 ≤ y3) :
-    0 < F79 y1 y2 y3 y4 y5 y6 := by
-  set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B b && treeTagsOkAt 0 ok79 t) = true →
-      CheckLpTreeOK [mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩)] none [(1, 2)] b t →
-      (tBox b).mem x → 0 < F79 y1 y2 y3 y4 y5 y6 := fun b t hok hchk hmem => euler79_of_box b [(1, 2)] t hok hchk hmem (fun p hp => by simp at hp; subst hp; exact h23)
+    (hb3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h23 : y2 ≤ y3) :
+    0 < F79 y1 y2 y3 (63 / 25) sqrt8 sqrt8 := by
+  set x : Fin 6 → ℝ := vec6 y1 y2 y3 (63 / 25) 2 2
+  have hz : subS8 true true x = vec6 y1 y2 y3 (63 / 25) sqrt8 sqrt8 := by
+    funext i; fin_cases i <;> simp [subS8, x, vec6, sqrt8]
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), (boxIn79B (boxPinS8 true true b) && treeTagsOkAt 0 ok79 t) = true →
+      CheckLpTreeOK [patchS8Adapter true true (mkEulerTaumAdapter ⟨0, 0⟩ ⟨(2083 : Int), 999⟩ (vec6 ⟨(59 : Int), 1999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-389 : Int), 4999⟩ ⟨(-37 : Int), 99⟩ ⟨(-27 : Int), 99⟩ ⟨(-27 : Int), 99⟩))] none [(1, 2)] b t →
+      (tBox b).mem x → 0 < F79 y1 y2 y3 (63 / 25) sqrt8 sqrt8 := fun b t hok hchk hmem => by
+    have h := euler79_s8_of_box true true b (boxPinS8 true true b) [(1, 2)] t hok hchk hmem (boxPinS8_mem true true b) (fun p hp => by simp at hp; subst hp; exact h23)
+    rwa [hz] at h
   exact hrun box_nliLp_7931207804_face_3d_s8_s8_hi tree_nliLp_7931207804_face_3d_s8_s8_hi (by decide) (lpCert cert_nliLp_7931207804_face_3d_s8_s8_hi) fun i => by
-    fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_s8_s8_hi, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
+    fin_cases i <;> (dsimp [x, box_nliLp_7931207804_face_3d_s8_s8_hi, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩
 
 private theorem F79_pos_of_fermat4d {y1 y2 y3 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
@@ -458,9 +717,9 @@ theorem lpW2_7931207804 : lpIneqStatement_066 := by
       (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (2 ≤ a4 ∧ a4 ≤ 63 / 25) → 0 < F79 a1 a2 a3 a4 (63 / 25) sqrt8 := by
     intro a1 a2 a3 a4 ha1 ha2 ha3 ha4
     exact F79_pos_of_fermat4d ha1 ha2 ha3 ⟨le_rfl, by norm_num⟩ ⟨by linarith [hs8_b.1], hs8_b.2⟩
-      (s5_79_face_252_s8_lo ha1 ha2 ha3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ hs8_b)
-      (s6_79_face_252_s8_hi ha1 ha2 ha3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ hs8_b)
-      (fun q hq => s4_79_fermat_252_s8 ha1 ha2 ha3 (Set.Ioo_subset_Icc_self hq) ⟨le_rfl, le_rfl⟩ hs8_b)
+      (s5_79_face_252_s8_lo ha1 ha2 ha3)
+      (s6_79_face_252_s8_hi ha1 ha2 ha3)
+      (fun q hq => s4_79_fermat_252_s8 ha1 ha2 ha3 (Set.Ioo_subset_Icc_self hq))
       a4 ha4
   have h_s8_s8 : ∀ a1 a2 a3 a4 : ℝ, (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) →
       (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (2 ≤ a4 ∧ a4 ≤ 63 / 25) → 0 < F79 a1 a2 a3 a4 sqrt8 sqrt8 := by
@@ -472,9 +731,9 @@ theorem lpW2_7931207804 : lpIneqStatement_066 := by
       · rw [← F79_sym]; exact hord a3 a2 ha3 ha2 (le_of_not_ge h23)
     intro b2 b3 hb2 hb3 h23
     exact F79_pos_of_fermat4d ha1 hb2 hb3 ⟨by linarith [hs8_b.1], hs8_b.2⟩ ⟨by linarith [hs8_b.1], hs8_b.2⟩
-      (s8_79_face_s8_s8_lo ha1 hb2 hb3 ⟨le_rfl, le_rfl⟩ hs8_b hs8_b h23)
-      (s9_79_face_s8_s8_hi ha1 hb2 hb3 ⟨le_rfl, le_rfl⟩ hs8_b hs8_b h23)
-      (fun q hq => s7_79_fermat_s8_s8 ha1 hb2 hb3 (Set.Ioo_subset_Icc_self hq) hs8_b hs8_b h23)
+      (s8_79_face_s8_s8_lo ha1 hb2 hb3 h23)
+      (s9_79_face_s8_s8_hi ha1 hb2 hb3 h23)
+      (fun q hq => s7_79_fermat_s8_s8 ha1 hb2 hb3 (Set.Ioo_subset_Icc_self hq) h23)
       a4 ha4
   have h_s8_252 : ∀ a1 a2 a3 a4 : ℝ, (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) →
       (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (2 ≤ a4 ∧ a4 ≤ 63 / 25) → 0 < F79 a1 a2 a3 a4 sqrt8 (63 / 25) :=

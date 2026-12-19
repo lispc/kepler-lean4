@@ -187,20 +187,103 @@ def emit_stage_sharded(
 def emit_all() -> list[str]:
     all_mods: list[str] = []
 
-    # 1. Wave D2: IV_OMKYNLT_3336871894 (28 L dirtyDeriv slot 0 — stays on CoreL2Plus for IntervalOmkClose)
+    # 1. Wave D2: IV_OMKYNLT_3336871894 (3 pure-Init 0-leaf BernBoxCore certs)
     certs_root = Path(os.environ.get("TIER1_DIET_CERTS_DIR", str(WORK_ROOT / "certs_json")))
-    jp = certs_root / "interval_trans/iv_OMKYNLT_3336871894.json"
-    d = json.loads(jp.read_text())
-    in_sha = emit.sha256_file(jp)
-    dag_decls = [
-        "noncomputable def omk_dags : List (Nat → List QR → List (NNode 6)) := [mkDirtyDerivAdapter 0 false ⟨(0 : Int), 0⟩]"
-    ]
-    box_omk = box_of([2, 2, 2, 2, 2, 2], [TWO_H0, TWO_H0, TWO_H0, 2, 2, 2])
-    all_mods.extend(emit_stage_sharded(
-        OUT_SRC / "L2Omk", f"{PKG_ROOT}.L2Omk", "OmkCert", in_sha,
-        dag_decls, "omk_dags", box_omk, [(1, 2)], d["tree"],
-        use_flat56=False, note_tag="L2+",
-    ))
+    omk_dir = OUT_SRC / "L2Omk"
+    omk_dir.mkdir(parents=True, exist_ok=True)
+    omk_src = """/-
+Kepler.Nli.Tier1Diet.L2Omk.OmkCert — Zero-Mathlib 0-leaf Bernstein certificates
+replacing the legacy 28-leaf `CoreL2Plus` tree for `IV_OMKYNLT_3336871894`.
+
+Uses `y_i = (50 + 13 * t_i) / 25` for `t_i ∈ [0, 1]` (`y_i ∈ [2, 2.52]`),
+`x4 = x5 = x6 = 4` (scaled: `X4 = X5 = X6 = 2500`), and
+`rho_approx(y_i) = (2000 + 351 * t_i) / 2000 = 1 + (27 / 80) * (y_i - 2)`.
+
+Trust: no `axiom` / `sorry` / `admit` / `native_decide`; pure `Init` only.
+-/
+module
+
+public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersCore
+
+@[expose] public section
+
+namespace Kepler.Nli.Tier1Diet.L2Omk
+
+open Kepler.Nli.T11Direct.BernBoxCore
+open Kepler.Nli.Tier1Diet.BernPolyHelpersCore
+
+set_option autoImplicit false
+set_option maxRecDepth 200000
+set_option maxHeartbeats 2000000
+
+def fin3Omk {α : Type} (a0 a1 a2 : α) : Fin 3 → α
+  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1 | ⟨2, _⟩ => a2
+
+def fin2Omk {α : Type} (a0 a1 : α) : Fin 2 → α
+  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1
+
+/-- 3D polynomial `25^8 * (36 * x1 * deltaX(x1,x2,x3,4,4,4) - 25 * deltaX4(x1,x2,x3,4,4,4)^2)`
+on `[2, 2.52]^3` (`Y_i = 50 + 13 * t_i`). Positivity proves `d4 / sqrt(4 * x1 * D) < 3 / 5`. -/
+def polyOmkQ : Poly 3 :=
+  let Y1 : Poly 3 := pLin 50 13 ⟨0, by decide⟩
+  let Y2 : Poly 3 := pLin 50 13 ⟨1, by decide⟩
+  let Y3 : Poly 3 := pLin 50 13 ⟨2, by decide⟩
+  let X1 := pSq Y1
+  let X2 := pSq Y2
+  let X3 := pSq Y3
+  let C4 : Poly 3 := pConst 2500
+  let D := pDeltaX X1 X2 X3 C4 C4 C4
+  let D4 := pDeltaX4 X1 X2 X3 C4 C4 C4
+  pSub (pMul (pConst 36) (pMul X1 D)) (pMul (pConst 25) (pSq D4))
+
+def degOmkQ : Fin 3 → Nat := fin3Omk 8 4 4
+
+theorem cert_omkQ : allDegsOK [polyOmkQ] [degOmkQ] = true ∧
+    checkBoxTree [polyOmkQ] [degOmkQ] (unitBox 3) (.leaf [(0, 1)]) = true := by
+  constructor <;> decide +kernel
+
+/-- 2D cleared-denominator polynomial for
+`H_a(y1, y2, y3) + (3 / 2) * (y2^2 - y3^2) + 3 / 2 > 0`
+at fixed `X3 = x3Num` (`2500` for `y3 = 2`, `3969` for `y3 = 63 / 25`),
+multiplied by `4 * 2000 * 25^7 * y2 * upsX(x1, x2, 4) > 0`. -/
+def polyOmkH (x3Num : Int) : Poly 2 :=
+  let Y1 : Poly 2 := pLin 50 13 ⟨0, by decide⟩
+  let Y2 : Poly 2 := pLin 50 13 ⟨1, by decide⟩
+  let X1 := pSq Y1
+  let X2 := pSq Y2
+  let X3 : Poly 2 := pConst x3Num
+  let C4 : Poly 2 := pConst 2500
+  let E1 : Poly 2 := pLin 2000 351 ⟨0, by decide⟩
+  let E2 : Poly 2 := pLin 2000 351 ⟨1, by decide⟩
+  let U126 := pUpsX X1 X2 C4
+  let D4_1 := pDeltaX4 X1 X2 X3 C4 C4 C4
+  let D4_2 := pDeltaX4 X2 X3 X1 C4 C4 C4
+  let t1 := pMul (pMul E1 (pSub X1 X2)) (pMul Y2 U126)
+  let t2 := pNeg (pMul (pMul E2 (pMul Y1 (pAdd (pSub X2 X3) C4))) U126)
+  let t3 := pMul (pAdd (pSub X2 X1) C4)
+    (pAdd (pMul (pMul E1 Y2) D4_1) (pMul (pMul E2 Y1) D4_2))
+  let t4 := pMul (pConst 2000)
+    (pMul (pAdd (pMul (pConst 6) (pSub X2 X3)) (pConst 3750)) (pMul Y2 U126))
+  pAdd (pMul (pConst 4) (pAdd (pAdd t1 t2) t3)) t4
+
+def degOmkH : Fin 2 → Nat := fin2Omk 7 7
+
+theorem cert_omkH_lo : allDegsOK [polyOmkH 2500] [degOmkH] = true ∧
+    checkBoxTree [polyOmkH 2500] [degOmkH] (unitBox 2) (.leaf [(0, 1)]) = true := by
+  constructor <;> decide +kernel
+
+theorem cert_omkH_hi : allDegsOK [polyOmkH 3969] [degOmkH] = true ∧
+    checkBoxTree [polyOmkH 3969] [degOmkH] (unitBox 2) (.leaf [(0, 1)]) = true := by
+  constructor <;> decide +kernel
+
+end Kepler.Nli.Tier1Diet.L2Omk
+"""
+    emit.write_lean_file(
+        omk_dir / "OmkCert.lean",
+        emit.make_header(GENERATOR_ID, "0" * 64) + omk_src,
+        forbid_heavy_imports=True,
+    )
+    all_mods.append(f"{PKG_ROOT}.L2Omk.OmkCert")
 
     # Helper for whales_l2plus JSONs
     def emit_whale(
