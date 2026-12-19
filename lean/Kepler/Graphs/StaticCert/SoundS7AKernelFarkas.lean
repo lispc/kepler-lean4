@@ -13,6 +13,577 @@ public import Kepler.Graphs.StaticCert.SoundS7AKernel
 
 namespace Kepler.Graphs.StaticCert
 
+/-! ### §1a Verified 16-Bit Stride Math Tables & `TblS7A` Invariant -/
+
+private theorem sqV0FastS7A_chk :
+    (List.range 8).all (fun t => (List.range 5).all (fun q =>
+      Nat.beq (sqV0FastS7A t q) (squanderVertexFastS7K t q))) = true := by
+  decide +kernel
+
+theorem sqV0FastS7A_eq (t q : Nat) : sqV0FastS7A t q = squanderVertexFastS7K t q := by
+  by_cases ht : t < 8
+  · by_cases hq : q < 5
+    · have := List.all_eq_true.mp (List.all_eq_true.mp sqV0FastS7A_chk t (List.mem_range.mpr ht)) q (List.mem_range.mpr hq)
+      exact Nat.eq_of_beq_eq_true this
+    · have hq5 : Nat.ble q 4 = false := by cases h : Nat.ble q 4; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+      have h8 : 8 ≤ t + q ∨ q = 5 ∨ q = 6 ∨ q = 7 := by omega
+      unfold sqV0FastS7A squanderVertexFastS7K; rw [hq5]
+      have ht_le : Nat.ble t 7 = true := Nat.ble_eq.mpr (by omega)
+      rw [ht_le]
+      rcases h8 with hge | rfl | rfl | rfl
+      · rw [show Nat.add t q = t + q from rfl, Nat.ble_eq.mpr hge]
+      · have hc : (List.range 8).all (fun t => Nat.beq (squanderVertexFastS7K t 5) 15410) = true := by decide +kernel
+        exact (Nat.eq_of_beq_eq_true (List.all_eq_true.mp hc t (List.mem_range.mpr ht))).symm
+      · have hc : (List.range 8).all (fun t => Nat.beq (squanderVertexFastS7K t 6) 15410) = true := by decide +kernel
+        exact (Nat.eq_of_beq_eq_true (List.all_eq_true.mp hc t (List.mem_range.mpr ht))).symm
+      · have hc : (List.range 8).all (fun t => Nat.beq (squanderVertexFastS7K t 7) 15410) = true := by decide +kernel
+        exact (Nat.eq_of_beq_eq_true (List.all_eq_true.mp hc t (List.mem_range.mpr ht))).symm
+  · have ht8 : Nat.ble t 7 = false := by cases h : Nat.ble t 7; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+    have h8 : Nat.ble 8 (Nat.add t q) = true := Nat.ble_eq.mpr (by change 8 ≤ t + q; omega)
+    unfold sqV0FastS7A squanderVertexFastS7K; rw [ht8, h8]
+
+private theorem tqOpenFastS7A_chk :
+    (List.range 4).all (fun q => (List.range 8).all (fun md =>
+      Nat.beq (tqOpenFastS7A q md) (minVWeightTQFastS7K q md))) = true := by
+  decide +kernel
+
+theorem tqOpenFastS7A_eq (q md : Nat) (hq4 : q ≠ 4) : tqOpenFastS7A q md = minVWeightTQFastS7K q md := by
+  by_cases hq : q < 4
+  · by_cases hmd : md < 8
+    · exact Nat.eq_of_beq_eq_true (List.all_eq_true.mp (List.all_eq_true.mp tqOpenFastS7A_chk q (List.mem_range.mpr hq)) md (List.mem_range.mpr hmd))
+    · have hmd7 : Nat.ble md 7 = false := by cases h : Nat.ble md 7; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+      have hmd8 : Nat.ble 8 md = true := Nat.ble_eq.mpr (by omega)
+      have hq3 : Nat.ble q 3 = true := Nat.ble_eq.mpr (by omega)
+      have hq5 : Nat.ble 5 q = false := by cases h : Nat.ble 5 q; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+      unfold tqOpenFastS7A minVWeightTQFastS7K; rw [hq3, hmd7, hq5, hmd8]
+  · have hq3 : Nat.ble q 3 = false := by cases h : Nat.ble q 3; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+    have hq5 : Nat.ble 5 q = true := Nat.ble_eq.mpr (by omega)
+    unfold tqOpenFastS7A minVWeightTQFastS7K; rw [hq3, hq5]
+
+private theorem sqExactRFastS7A_chk :
+    (List.range 7).all (fun t => (List.range 4).all (fun q => (List.range 4).all (fun r5 =>
+      (List.range 3).all (fun r6 =>
+        if r5 + r6 = 0 then true
+        else Nat.beq (sqExactRFastS7A t q r5 r6 (r5 + r6) (t + q + (r5 + r6))) (squanderVertexS7ExactK t q r5 r6))))) = true := by
+  decide +kernel
+
+theorem sqExactRFastS7A_eq (t q r5 r6 : Nat) (hr : r5 + r6 ≠ 0) :
+    sqExactRFastS7A t q r5 r6 (r5 + r6) (t + q + (r5 + r6)) = squanderVertexS7ExactK t q r5 r6 := by
+  have hr_ne : Bool.casesOn (Nat.beq r5 0) false (Nat.beq r6 0) = false := by
+    cases h5 : Nat.beq r5 0; rfl; cases h6 : Nat.beq r6 0; rfl
+    have := Nat.eq_of_beq_eq_true h5; have := Nat.eq_of_beq_eq_true h6; omega
+  unfold squanderVertexS7ExactK; rw [hr_ne]; dsimp only
+  by_cases hdeg : 3 ≤ t + q + (r5 + r6) ∧ t + q + (r5 + r6) ≤ 6
+  · by_cases hq3 : q ≤ 3
+    · by_cases hr3 : r5 + r6 ≤ 3
+      · by_cases hr6 : r6 ≤ 2
+        · have ht7 : t < 7 := by omega
+          have := List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp sqExactRFastS7A_chk
+            t (List.mem_range.mpr ht7)) q (List.mem_range.mpr (by omega))) r5 (List.mem_range.mpr (by omega))) r6 (List.mem_range.mpr (by omega))
+          have hnz : (r5 + r6 = 0) = False := eq_false hr
+          simp only [hnz, ↓reduceIte] at this
+          have h := Nat.eq_of_beq_eq_true this; unfold squanderVertexS7ExactK at h; rw [hr_ne] at h; exact h
+        · have hnr6 : Nat.ble r6 2 = false := by cases h : Nat.ble r6 2; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+          have hr60 : Nat.beq r6 0 = false := by cases h : Nat.beq r6 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          have hr61 : Nat.beq r6 1 = false := by cases h : Nat.beq r6 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          have hr62 : Nat.beq r6 2 = false := by cases h : Nat.beq r6 2; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          have ht5 : Nat.beq t 5 = false := by cases h : Nat.beq t 5; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          have h3 : Nat.ble 3 (t + q + (r5 + r6)) = true := Nat.ble_eq.mpr hdeg.1
+          have h6 : Nat.ble (t + q + (r5 + r6)) 6 = true := Nat.ble_eq.mpr hdeg.2
+          unfold sqExactRFastS7A
+          simp only [show Nat.add _ _ = _ + _ from rfl, h3, h6]
+          cases hd6 : Nat.beq (t + q + (r5 + r6)) 6 <;> simp [h3, h6, hnr6, hr60, hr61, hr62, ht5, hd6] <;>
+            (cases q.ble 3 <;> cases (r5 + r6).ble 3 <;> rfl)
+      · unfold sqExactRFastS7A; dsimp only
+        have h3 : Nat.ble 3 (t + q + (r5 + r6)) = true := Nat.ble_eq.mpr hdeg.1
+        have h6 : Nat.ble (t + q + (r5 + r6)) 6 = true := Nat.ble_eq.mpr hdeg.2
+        have hnr3 : Nat.ble (r5 + r6) 3 = false := by cases h : Nat.ble (r5 + r6) 3; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+        have hq_b : Nat.ble q 3 = true := Nat.ble_eq.mpr hq3
+        by_cases h6e : t + q + (r5 + r6) = 6
+        · have h5ne : Nat.beq t 5 = false := by cases h : Nat.beq t 5; rfl; exfalso; have := Nat.eq_of_beq_eq_true h; omega
+          simp [h6e, h5ne]; rfl
+        · have hd6 : Nat.beq (t + q + (r5 + r6)) 6 = false := by cases h : Nat.beq (t + q + (r5 + r6)) 6; rfl; exfalso; exact h6e (Nat.eq_of_beq_eq_true h)
+          simp only [show Nat.add _ _ = _ + _ from rfl, h3, h6, hd6, hq_b, hnr3]
+          cases hr60 : Nat.beq r6 0
+          · cases hr61 : Nat.beq r6 1
+            · cases hr62 : Nat.beq r6 2
+              · rfl
+              · have : r6 = 2 := Nat.eq_of_beq_eq_true hr62
+                have : Nat.beq r5 0 = false := by cases h : Nat.beq r5 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+                simp [this]
+            · have : r6 = 1 := Nat.eq_of_beq_eq_true hr61
+              have h50 : Nat.beq r5 0 = false := by cases h : Nat.beq r5 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+              have h51 : Nat.beq r5 1 = false := by cases h : Nat.beq r5 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+              simp [h50, h51]
+          · have : r6 = 0 := Nat.eq_of_beq_eq_true hr60
+            have h50 : Nat.beq r5 0 = false := by cases h : Nat.beq r5 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+            have h51 : Nat.beq r5 1 = false := by cases h : Nat.beq r5 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+            have h52 : Nat.beq r5 2 = false := by cases h : Nat.beq r5 2; rfl; have := Nat.eq_of_beq_eq_true h; omega
+            have h53 : Nat.beq r5 3 = false := by cases h : Nat.beq r5 3; rfl; have := Nat.eq_of_beq_eq_true h; omega
+            simp [h50, h51, h52, h53]
+    · unfold sqExactRFastS7A
+      have h3 : Nat.ble 3 (t + q + (r5 + r6)) = true := Nat.ble_eq.mpr hdeg.1
+      have h6 : Nat.ble (t + q + (r5 + r6)) 6 = true := Nat.ble_eq.mpr hdeg.2
+      have hnq3 : Nat.ble q 3 = false := by cases h : Nat.ble q 3; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+      have hq0 : Nat.beq q 0 = false := by cases h : Nat.beq q 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+      have hq1 : Nat.beq q 1 = false := by cases h : Nat.beq q 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+      have hq2 : Nat.beq q 2 = false := by cases h : Nat.beq q 2; rfl; have := Nat.eq_of_beq_eq_true h; omega
+      have hq3' : Nat.beq q 3 = false := by cases h : Nat.beq q 3; rfl; have := Nat.eq_of_beq_eq_true h; omega
+      have ht5 : Nat.beq t 5 = false := by cases h : Nat.beq t 5; rfl; have := Nat.eq_of_beq_eq_true h; omega
+      simp only [show Nat.add _ _ = _ + _ from rfl, h3, h6]
+      cases hd6 : Nat.beq (t + q + (r5 + r6)) 6
+      · simp only [hnq3]
+        cases hr60 : Nat.beq r6 0
+        · cases hr61 : Nat.beq r6 1
+          · cases hr62 : Nat.beq r6 2
+            · rfl
+            · have hr6v : r6 = 2 := Nat.eq_of_beq_eq_true hr62
+              have hr50 : r5 = 0 := by omega
+              simp [hr50, hq0, hq1]
+          · have hr6v : r6 = 1 := Nat.eq_of_beq_eq_true hr61
+            rcases (by omega : r5 = 0 ∨ r5 = 1) with rfl | rfl <;> (simp [hq0, hq1, hq2, hq3']; try rfl)
+        · have hr6v : r6 = 0 := Nat.eq_of_beq_eq_true hr60
+          rcases (by omega : r5 = 1 ∨ r5 = 2) with rfl | rfl <;> (simp [hq0, hq1, hq2, hq3']; try rfl)
+      · simp [ht5]
+  · unfold sqExactRFastS7A
+    have hok' : Nat.ble 3 (t + q + (r5 + r6)) = false ∨ Nat.ble (t + q + (r5 + r6)) 6 = false := by
+      cases h1 : Nat.ble 3 (t + q + (r5 + r6)); exact Or.inl rfl
+      cases h2 : Nat.ble (t + q + (r5 + r6)) 6; exact Or.inr rfl
+      exfalso; exact hdeg ⟨Nat.ble_eq.mp h1, Nat.ble_eq.mp h2⟩
+    rcases hok' with h1 | h2
+    · simp [show Nat.add _ _ = _ + _ from rfl, h1]
+    · simp [show Nat.add _ _ = _ + _ from rfl, h2]
+      cases Nat.ble 3 (t + q + (r5 + r6)) <;> rfl
+
+private theorem minVOpenRFastS7A_chk :
+    (List.range 2).all (fun eb => (List.range 2).all (fun tb => (List.range 4).all (fun q =>
+      (List.range 4).all (fun r5 => (List.range 3).all (fun r6 => (List.range 7).all (fun md =>
+        if r5 + r6 = 0 then true
+        else Nat.beq (minVOpenRFastS7A (eb + 3) tb q r5 r6 (r5 + r6) md) (minVWeightS7OpenK (eb + 3) tb q r5 r6 md))))))) = true := by
+  decide +kernel
+
+theorem minVOpenRFastS7A_eq (eff t q r5 r6 md : Nat) (hr : r5 + r6 ≠ 0) (hmd : md ≤ 6) :
+    minVOpenRFastS7A eff t q r5 r6 (r5 + r6) md = minVWeightS7OpenK eff t q r5 r6 md := by
+  by_cases hq3 : q ≤ 3
+  · by_cases hr3 : r5 + r6 ≤ 3
+    · by_cases hr6 : r6 ≤ 2
+      · have heff_red : Nat.ble 4 eff = Nat.ble 4 ((if eff ≤ 3 then 0 else 1) + 3) := by
+          by_cases h : eff ≤ 3
+          · simp only [h, ↓reduceIte]; cases hb : Nat.ble 4 eff; rfl; exfalso; have := Nat.ble_eq.mp hb; omega
+          · simp only [h, ↓reduceIte]; exact Nat.ble_eq.mpr (by omega)
+        have ht_red : Nat.beq t 0 = Nat.beq (if t = 0 then 0 else 1) 0 := by
+          cases t <;> rfl
+        have hchk := List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp
+          minVOpenRFastS7A_chk (if eff ≤ 3 then 0 else 1) (List.mem_range.mpr (by split <;> omega)))
+          (if t = 0 then 0 else 1) (List.mem_range.mpr (by split <;> omega)))
+          q (List.mem_range.mpr (by omega))) r5 (List.mem_range.mpr (by omega))) r6 (List.mem_range.mpr (by omega)))
+          md (List.mem_range.mpr (by omega))
+        have hnz : (r5 + r6 = 0) = False := eq_false hr
+        simp only [hnz, ↓reduceIte] at hchk
+        have hl : minVOpenRFastS7A eff t q r5 r6 (r5 + r6) md = minVOpenRFastS7A ((if eff ≤ 3 then 0 else 1) + 3) (if t = 0 then 0 else 1) q r5 r6 (r5 + r6) md := by
+          unfold minVOpenRFastS7A; rw [heff_red, ht_red]
+        have hr_eq : minVWeightS7OpenK eff t q r5 r6 md = minVWeightS7OpenK ((if eff ≤ 3 then 0 else 1) + 3) (if t = 0 then 0 else 1) q r5 r6 md := by
+          unfold minVWeightS7OpenK
+          cases r6 with
+          | succ r6' =>
+            have h6f : Nat.beq (r6' + 1) 0 = false := rfl
+            simp only [h6f, heff_red, ht_red]
+          | zero => cases r5 with
+            | zero => exact absurd rfl hr
+            | succ r5' =>
+              have h6t : Nat.beq 0 0 = true := rfl
+              have h5f : Nat.beq (r5' + 1) 0 = false := rfl
+              simp only [h6t, h5f, heff_red, ht_red]
+        rw [hl, hr_eq]; exact Nat.eq_of_beq_eq_true hchk
+      · have hnr6 : Nat.ble r6 2 = false := by cases h : Nat.ble r6 2; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+        have hr60 : Nat.beq r6 0 = false := by cases h : Nat.beq r6 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        have hr61 : Nat.beq r6 1 = false := by cases h : Nat.beq r6 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        have hr62 : Nat.beq r6 2 = false := by cases h : Nat.beq r6 2; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        unfold minVOpenRFastS7A minVWeightS7OpenK; simp only [hnr6, hr60, hr61, hr62]
+        cases q.ble 3 <;> cases (r5 + r6).ble 3 <;> rfl
+    · have hnr3 : Nat.ble (r5 + r6) 3 = false := by cases h : Nat.ble (r5 + r6) 3; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+      have hq_b : Nat.ble q 3 = true := Nat.ble_eq.mpr hq3
+      unfold minVOpenRFastS7A minVWeightS7OpenK; rw [hq_b, hnr3]
+      cases hr60 : Nat.beq r6 0
+      · cases hr61 : Nat.beq r6 1
+        · cases hr62 : Nat.beq r6 2; rfl
+          have : r6 = 2 := Nat.eq_of_beq_eq_true hr62
+          have : Nat.beq r5 0 = false := by cases h : Nat.beq r5 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          simp [this]
+        · have : r6 = 1 := Nat.eq_of_beq_eq_true hr61
+          have h50 : Nat.beq r5 0 = false := by cases h : Nat.beq r5 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          have h51 : Nat.beq r5 1 = false := by cases h : Nat.beq r5 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+          simp [h50, h51]
+      · have : r6 = 0 := Nat.eq_of_beq_eq_true hr60
+        have h50 : Nat.beq r5 0 = false := by cases h : Nat.beq r5 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        have h51 : Nat.beq r5 1 = false := by cases h : Nat.beq r5 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        have h52 : Nat.beq r5 2 = false := by cases h : Nat.beq r5 2; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        have h53 : Nat.beq r5 3 = false := by cases h : Nat.beq r5 3; rfl; have := Nat.eq_of_beq_eq_true h; omega
+        simp [h50, h51, h52, h53]
+  · have hnq3 : Nat.ble q 3 = false := by cases h : Nat.ble q 3; rfl; exfalso; have := Nat.ble_eq.mp h; omega
+    have hq0 : Nat.beq q 0 = false := by cases h : Nat.beq q 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
+    have hq1 : Nat.beq q 1 = false := by cases h : Nat.beq q 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
+    have hq2 : Nat.beq q 2 = false := by cases h : Nat.beq q 2; rfl; have := Nat.eq_of_beq_eq_true h; omega
+    have hq3' : Nat.beq q 3 = false := by cases h : Nat.beq q 3; rfl; have := Nat.eq_of_beq_eq_true h; omega
+    unfold minVOpenRFastS7A minVWeightS7OpenK; rw [hnq3]
+    cases hr60 : Nat.beq r6 0
+    · cases hr61 : Nat.beq r6 1
+      · cases hr62 : Nat.beq r6 2; rfl; simp only [hq0]; cases r5.beq 0 <;> rfl
+      · simp only [hq0, hq1, hq2, hq3']; cases r5.beq 0 <;> cases r5.beq 1 <;> rfl
+    · simp only [hq0, hq1, hq2, hq3']
+      cases hr50 : Nat.beq r5 0
+      · cases hr51 : Nat.beq r5 1
+        · cases hr52 : Nat.beq r5 2
+          · cases hr53 : Nat.beq r5 3 <;> simp
+          · simp
+        · simp
+      · have hr5v : r5 = 0 := Nat.eq_of_beq_eq_true hr50; have hr6v : r6 = 0 := Nat.eq_of_beq_eq_true hr60; omega
+
+theorem squanderVertexS7ExactFastK_eq (t q r5 r6 : Nat) :
+    squanderVertexS7ExactFastK t q r5 r6 = squanderVertexS7ExactK t q r5 r6 := by
+  unfold squanderVertexS7ExactFastK; dsimp only
+  cases hr0 : Nat.beq (Nat.add r5 r6) 0
+  · simp only
+    exact sqExactRFastS7A_eq t q r5 r6 (fun h => by rw [show Nat.add r5 r6 = r5 + r6 from rfl, h] at hr0; cases hr0)
+  · have hz : r5 + r6 = 0 := Nat.eq_of_beq_eq_true hr0
+    have h5 : r5 = 0 := by omega
+    have h6 : r6 = 0 := by omega
+    subst h5; subst h6; simp only [show Nat.add 0 0 = 0 from rfl, sqV0FastS7A_eq]
+    rw [squanderVertexFastS7K_eq, ← squanderVertexFastK_eq]
+    unfold squanderVertexS7ExactK; rfl
+
+theorem minVertexWeightS7FastK_eq (eff t q r5 r6 hOcc : Nat) :
+    minVertexWeightS7FastK eff t q r5 r6 hOcc = minVertexWeightS7K eff t q r5 r6 hOcc := by
+  unfold minVertexWeightS7FastK minVertexWeightS7K; dsimp only
+  cases h7 : Nat.ble (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc) 7
+  · have h8t : Nat.ble 8 (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc) = true :=
+      Nat.ble_eq.mpr (by
+        have hgt : ¬ (t + q + (r5 + r6) + hOcc ≤ 7) := fun hl => by
+          have := Nat.ble_eq.mpr hl; rw [show Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc = t + q + (r5 + r6) + hOcc from rfl] at h7; rw [this] at h7; cases h7
+        change 8 ≤ t + q + (r5 + r6) + hOcc; omega)
+    rw [h8t]
+  · have h7le : t + q + (r5 + r6) + hOcc ≤ 7 := Nat.ble_eq.mp h7
+    have h8f : Nat.ble 8 (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc) = false := by
+      cases hb : Nat.ble 8 (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc); rfl
+      exfalso; have := Nat.ble_eq.mp hb; change 8 ≤ t + q + (r5 + r6) + hOcc at this; omega
+    rw [h8f]; dsimp only
+    cases hr : Nat.beq (Nat.add r5 r6) 0
+    · dsimp only
+      have hr_ne : r5 + r6 ≠ 0 := fun h => by rw [show Nat.add r5 r6 = r5 + r6 from rfl, h] at hr; cases hr
+      cases h6 : Nat.ble (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc) 6
+      · have h7ge : Nat.ble 7 (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc) = true :=
+          Nat.ble_eq.mpr (by
+            have hgt : ¬ (t + q + (r5 + r6) + hOcc ≤ 6) := fun hl => by
+              have hb := Nat.ble_eq.mpr hl; rw [show Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc = t + q + (r5 + r6) + hOcc from rfl] at h6; rw [hb] at h6; cases h6
+            change 7 ≤ t + q + (r5 + r6) + hOcc; omega)
+        rw [h7ge]
+      · have h6le : t + q + (r5 + r6) + hOcc ≤ 6 := Nat.ble_eq.mp h6
+        have h7f : Nat.ble 7 (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc) = false := by
+          cases hb : Nat.ble 7 (Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) hOcc); rfl
+          exfalso; have := Nat.ble_eq.mp hb; change 7 ≤ t + q + (r5 + r6) + hOcc at this; omega
+        rw [h7f]; dsimp only
+        cases hh : Nat.beq hOcc 0
+        · exact minVOpenRFastS7A_eq eff t q r5 r6 _ hr_ne h6le
+        · have hh0 : hOcc = 0 := Nat.eq_of_beq_eq_true hh
+          subst hh0; rw [show Nat.add (Nat.add (Nat.add t q) (Nat.add r5 r6)) 0 = t + q + (r5 + r6) from rfl]
+          exact sqExactRFastS7A_eq t q r5 r6 hr_ne
+    · dsimp only
+      have hrz : r5 + r6 = 0 := Nat.eq_of_beq_eq_true hr
+      have h5 : r5 = 0 := by omega
+      have h6 : r6 = 0 := by omega
+      subst h5; subst h6
+      cases hh : Nat.beq hOcc 0
+      · dsimp only
+        cases hq4 : Nat.beq q 4
+        · exact tqOpenFastS7A_eq q _ (fun he => by rw [he] at hq4; cases hq4)
+        · cases ht0 : Nat.beq t 0; rfl
+          cases hmd5 : Nat.beq (Nat.add (Nat.add (Nat.add t q) (Nat.add 0 0)) hOcc) 5; rfl
+          cases he5 : Nat.ble 5 eff <;> rfl
+      · exact sqV0FastS7A_eq t q
+
+theorem checkPruneKnownPfsqS7FastK_eq (eff fsq t q r5 r6 hOcc pfsq : Nat) :
+    checkPruneKnownPfsqS7FastK eff fsq t q r5 r6 hOcc pfsq = checkPruneKnownPfsqS7K eff fsq t q r5 r6 hOcc pfsq := by
+  unfold checkPruneKnownPfsqS7FastK checkPruneKnownPfsqS7K
+  rw [minVertexWeightS7FastK_eq]
+
+def TblInvS7A (t : TblS7A) (m : StaticCertMap) : Prop :=
+  ∀ s, tblS7AGet t s = m.get s
+
+def Map4Wf : Nat → Map4S7A → Prop
+  | 0, .leaf _ => True
+  | 0, .empty => True
+  | _ + 1, .empty => True
+  | j + 1, .node c0 c1 c2 c3 => Map4Wf j c0 ∧ Map4Wf j c1 ∧ Map4Wf j c2 ∧ Map4Wf j c3
+  | _, _ => False
+
+private noncomputable def m4Read : Nat → Map4S7A → Nat → Option PeelState
+  | 0, .leaf x, _ => some x
+  | 0, _, _ => none
+  | j + 1, .node c0 c1 c2 c3, y =>
+    let d := Nat.land (Nat.shiftRight y (Nat.shiftLeft j 1)) 3
+    m4Read j (Bool.rec (Bool.rec (Bool.rec c3 c2 (Nat.beq d 2)) c1 (Nat.beq d 1)) c0 (Nat.beq d 0)) y
+  | _ + 1, _, _ => none
+
+private theorem m4Read_empty (k y : Nat) : m4Read k .empty y = none := by
+  cases k <;> rfl
+
+private theorem m4SetAux_succ_empty (j s : Nat) (v : PeelState) :
+    let d := Nat.land (Nat.shiftRight s (Nat.shiftLeft j 1)) 3
+    m4SetAux (j + 1) .empty s v =
+      Bool.rec (Bool.rec (Bool.rec (.node .empty .empty .empty (m4SetAux j .empty s v))
+        (.node .empty .empty (m4SetAux j .empty s v) .empty) (Nat.beq d 2))
+        (.node .empty (m4SetAux j .empty s v) .empty .empty) (Nat.beq d 1))
+        (.node (m4SetAux j .empty s v) .empty .empty .empty) (Nat.beq d 0) := rfl
+
+private theorem m4SetAux_succ_node (j s : Nat) (c0 c1 c2 c3 : Map4S7A) (v : PeelState) :
+    let d := Nat.land (Nat.shiftRight s (Nat.shiftLeft j 1)) 3
+    m4SetAux (j + 1) (.node c0 c1 c2 c3) s v =
+      Bool.rec (Bool.rec (Bool.rec (.node c0 c1 c2 (m4SetAux j c3 s v))
+        (.node c0 c1 (m4SetAux j c2 s v) c3) (Nat.beq d 2))
+        (.node c0 (m4SetAux j c1 s v) c2 c3) (Nat.beq d 1))
+        (.node (m4SetAux j c0 s v) c1 c2 c3) (Nat.beq d 0) := rfl
+
+private theorem m4Read_m4Set_mod (k : Nat) : ∀ (m : Map4S7A) (s s' : Nat) (v : PeelState),
+    Map4Wf k m →
+    Map4Wf k (m4SetAux k m s v) ∧
+    (m4Read k (m4SetAux k m s v) s' = if s' % 4 ^ k = s % 4 ^ k then some v else m4Read k m s') := by
+  induction k with
+  | zero =>
+    intro m s s' v _
+    exact ⟨trivial, by simp [Nat.pow_zero, Nat.mod_one, m4SetAux, m4Read]⟩
+  | succ j ih =>
+    intro m s s' v hwf
+    have hp : 0 < 4 ^ j := Nat.pow_pos (by decide)
+    have hdj : ∀ x, Nat.land (Nat.shiftRight x (Nat.shiftLeft j 1)) 3 = (x / 4 ^ j) % 4 := fun x => by
+      rw [nat_shiftLeft_eq, land_3_eq_mod4, shiftRight_eq_div_shift, show 2 ^ 1 = 2 from rfl, nat_shiftLeft_eq, Nat.one_mul]
+      have : 2 ^ (j * 2) = 4 ^ j := by rw [Nat.mul_comm, Nat.pow_mul]
+      rw [this]; rfl
+    have hmod_split : (s' % 4 ^ (j + 1) = s % 4 ^ (j + 1)) ↔
+        ((s' / 4 ^ j) % 4 = (s / 4 ^ j) % 4 ∧ s' % 4 ^ j = s % 4 ^ j) := by
+      have hpow : 4 ^ (j + 1) = 4 ^ j * 4 := Nat.pow_succ 4 j
+      constructor
+      · intro h
+        have h1 : (s' % 4 ^ (j + 1)) % 4 ^ j = (s % 4 ^ (j + 1)) % 4 ^ j := congrArg (· % 4 ^ j) h
+        have h2 : (s' % 4 ^ (j + 1)) / 4 ^ j = (s % 4 ^ (j + 1)) / 4 ^ j := congrArg (· / 4 ^ j) h
+        rw [hpow, Nat.mod_mul_right_mod, Nat.mod_mul_right_mod] at h1
+        rw [hpow, Nat.mod_mul_right_div_self, Nat.mod_mul_right_div_self] at h2
+        exact ⟨h2, h1⟩
+      · rintro ⟨hd, hm⟩
+        have hdecomp : ∀ x, x % (4 ^ j * 4) = 4 ^ j * ((x / 4 ^ j) % 4) + x % 4 ^ j := fun x => by
+          rw [Nat.mod_mul, Nat.add_comm]
+        rw [hpow, hdecomp s', hdecomp s, hd, hm]
+    have hd_lt : ∀ x, (x / 4 ^ j) % 4 < 4 := fun x => Nat.mod_lt _ (by decide)
+    cases m with
+    | leaf _ => exact False.elim hwf
+    | empty =>
+      have hwfe : Map4Wf j .empty := by cases j <;> trivial
+      have hih := ih .empty s s' v hwfe
+      rw [m4SetAux_succ_empty]
+      simp only [hdj, m4Read_empty]
+      generalize hds : (s / 4 ^ j) % 4 = ds
+      generalize hds' : (s' / 4 ^ j) % 4 = ds'
+      have h1 : ds < 4 := hds ▸ hd_lt s
+      have h2 : ds' < 4 := hds' ▸ hd_lt s'
+      have hdj' : ∀ x, (x >>> (j <<< 1) &&& 3) = (x / 4 ^ j) % 4 := hdj
+      have hb : Nat.beq 0 0 = true ∧ Nat.beq 1 0 = false ∧ Nat.beq 2 0 = false ∧ Nat.beq 3 0 = false ∧
+          Nat.beq 1 1 = true ∧ Nat.beq 0 1 = false ∧ Nat.beq 2 1 = false ∧ Nat.beq 3 1 = false ∧
+          Nat.beq 2 2 = true ∧ Nat.beq 0 2 = false ∧ Nat.beq 1 2 = false ∧ Nat.beq 3 2 = false := by decide
+      refine ⟨?_, ?_⟩
+      · match ds with
+        | 0 | 1 | 2 | 3 => simp [Map4Wf, hwfe, hih.1]
+        | n + 4 => omega
+      · have heq : (s' % 4 ^ (j + 1) = s % 4 ^ (j + 1)) ↔ (ds' = ds ∧ s' % 4 ^ j = s % 4 ^ j) := by
+          rw [hmod_split, hds, hds']
+        simp only [heq]
+        match ds, ds' with
+        | 0, 0 | 1, 1 | 2, 2 | 3, 3 => simp [m4Read, hdj', hds', hih.2, m4Read_empty, hb]
+        | 0, 1 | 0, 2 | 0, 3 | 1, 0 | 1, 2 | 1, 3 | 2, 0 | 2, 1 | 2, 3 | 3, 0 | 3, 1 | 3, 2 => simp [m4Read, hdj', hds', m4Read_empty, hb]
+        | n + 4, _ | _, n + 4 => omega
+    | node c0 c1 c2 c3 =>
+      rcases hwf with ⟨h0, h1, h2, h3⟩
+      rw [m4SetAux_succ_node]
+      simp only [hdj]
+      generalize hds : (s / 4 ^ j) % 4 = ds
+      generalize hds' : (s' / 4 ^ j) % 4 = ds'
+      have hd1 : ds < 4 := hds ▸ hd_lt s
+      have hd2 : ds' < 4 := hds' ▸ hd_lt s'
+      have hdj' : ∀ x, (x >>> (j <<< 1) &&& 3) = (x / 4 ^ j) % 4 := hdj
+      have hb : Nat.beq 0 0 = true ∧ Nat.beq 1 0 = false ∧ Nat.beq 2 0 = false ∧ Nat.beq 3 0 = false ∧
+          Nat.beq 1 1 = true ∧ Nat.beq 0 1 = false ∧ Nat.beq 2 1 = false ∧ Nat.beq 3 1 = false ∧
+          Nat.beq 2 2 = true ∧ Nat.beq 0 2 = false ∧ Nat.beq 1 2 = false ∧ Nat.beq 3 2 = false := by decide
+      refine ⟨?_, ?_⟩
+      · match ds with
+        | 0 => have hi := ih c0 s s' v h0; simp [Map4Wf, hi.1, h1, h2, h3]
+        | 1 => have hi := ih c1 s s' v h1; simp [Map4Wf, h0, hi.1, h2, h3]
+        | 2 => have hi := ih c2 s s' v h2; simp [Map4Wf, h0, h1, hi.1, h3]
+        | 3 => have hi := ih c3 s s' v h3; simp [Map4Wf, h0, h1, h2, hi.1]
+        | n + 4 => omega
+      · have heq : (s' % 4 ^ (j + 1) = s % 4 ^ (j + 1)) ↔ (ds' = ds ∧ s' % 4 ^ j = s % 4 ^ j) := by
+          rw [hmod_split, hds, hds']
+        simp only [heq]
+        match ds, ds' with
+        | 0, 0 => have hi := ih c0 s s' v h0; simp [m4Read, hdj', hds', hb, hi.2]
+        | 1, 1 => have hi := ih c1 s s' v h1; simp [m4Read, hdj', hds', hb, hi.2]
+        | 2, 2 => have hi := ih c2 s s' v h2; simp [m4Read, hdj', hds', hb, hi.2]
+        | 3, 3 => have hi := ih c3 s s' v h3; simp [m4Read, hdj', hds', hb, hi.2]
+        | 0, 1 | 0, 2 | 0, 3 | 1, 0 | 1, 2 | 1, 3 | 2, 0 | 2, 1 | 2, 3 | 3, 0 | 3, 1 | 3, 2 => simp [m4Read, hdj', hds', hb]
+        | n + 4, _ | _, n + 4 => omega
+
+private theorem m4Read_succ (j : Nat) (x : Map4S7A) (s : Nat) :
+    m4Read (j + 1) x s = m4Read j (m4Step x (Nat.land (Nat.shiftRight s (Nat.shiftLeft j 1)) 3)) s := by
+  cases x <;> simp [m4Read, m4Step, m4Read_empty]
+
+private theorem m4Get_eq_m4Read_wf (m : Map4S7A) (s : Nat) (hs : s < 256) :
+    m4Get m s = m4Read 4 m s := by
+  have htop : Nat.shiftRight s 6 = Nat.land (Nat.shiftRight s (Nat.shiftLeft 3 1)) 3 := by
+    rw [show Nat.shiftLeft 3 1 = 6 from rfl, shiftRight_eq_div_shift s 6, land_3_eq_mod4]
+    exact (Nat.mod_eq_of_lt (show s / Nat.shiftLeft 1 6 < 4 by rw [show Nat.shiftLeft 1 6 = 64 from rfl]; omega)).symm
+  have hs0 : Nat.land s 3 = Nat.land (Nat.shiftRight s (Nat.shiftLeft 0 1)) 3 := by
+    rw [show Nat.shiftLeft 0 1 = 0 from rfl]
+    exact congrArg (fun x => Nat.land x 3) (@Nat.shiftRight_zero s).symm
+  have hs1 : Nat.land (Nat.shiftRight s 2) 3 = Nat.land (Nat.shiftRight s (Nat.shiftLeft 1 1)) 3 := rfl
+  have hs2 : Nat.land (Nat.shiftRight s 4) 3 = Nat.land (Nat.shiftRight s (Nat.shiftLeft 2 1)) 3 := rfl
+  rw [m4Read_succ 3, m4Read_succ 2, m4Read_succ 1, m4Read_succ 0]
+  unfold m4Get
+  rw [htop, hs2, hs1, hs0]
+  cases m4Step (m4Step (m4Step (m4Step m (Nat.land (Nat.shiftRight s (Nat.shiftLeft 3 1)) 3))
+    (Nat.land (Nat.shiftRight s (Nat.shiftLeft 2 1)) 3))
+    (Nat.land (Nat.shiftRight s (Nat.shiftLeft 1 1)) 3))
+    (Nat.land (Nat.shiftRight s (Nat.shiftLeft 0 1)) 3) <;> rfl
+
+theorem getAux_setAux_mem (fuel : Nat) : ∀ (m : StaticCertMap) (k k' : Nat) (P Q : PeelState),
+    StaticCertMap.getAux fuel (StaticCertMap.setAux fuel m k P) k' = some Q →
+    Q = P ∨ StaticCertMap.getAux fuel m k' = some Q := by
+  induction fuel with
+  | zero => intro m _ _ _ _ h; exact Or.inr h
+  | succ f ih =>
+    intro m k k' P Q h
+    cases m with
+    | empty =>
+      unfold StaticCertMap.setAux at h
+      cases hk : Nat.beq k 0
+      · simp only [hk, Bool.false_eq_true, ↓reduceIte] at h
+        cases hm : Nat.beq (Nat.mod k 2) 1
+        · simp only [hm, Bool.false_eq_true, ↓reduceIte] at h
+          unfold StaticCertMap.getAux at h
+          cases hk' : Nat.beq k' 0
+          · simp only [hk', Bool.false_eq_true, ↓reduceIte] at h
+            cases hm' : Nat.beq (Nat.mod k' 2) 1
+            · simp only [hm', Bool.false_eq_true, ↓reduceIte] at h
+              rcases ih .empty (Nat.div (k - 1) 2) (Nat.div (k' - 1) 2) P Q h with rfl | hc
+              · exact Or.inl rfl
+              · cases f <;> cases hc
+            · simp only [hm', ↓reduceIte] at h; cases f <;> cases h
+          · simp only [hk', ↓reduceIte] at h; cases h
+        · simp only [hm, ↓reduceIte] at h
+          unfold StaticCertMap.getAux at h
+          cases hk' : Nat.beq k' 0
+          · simp only [hk', Bool.false_eq_true, ↓reduceIte] at h
+            cases hm' : Nat.beq (Nat.mod k' 2) 1
+            · simp only [hm', Bool.false_eq_true, ↓reduceIte] at h; cases f <;> cases h
+            · simp only [hm', ↓reduceIte] at h
+              rcases ih .empty (Nat.div (k - 1) 2) (Nat.div (k' - 1) 2) P Q h with rfl | hc
+              · exact Or.inl rfl
+              · cases f <;> cases hc
+          · simp only [hk', ↓reduceIte] at h; cases h
+      · simp only [hk, ↓reduceIte] at h; unfold StaticCertMap.getAux at h
+        cases hk' : Nat.beq k' 0
+        · simp only [hk', Bool.false_eq_true, ↓reduceIte] at h
+          split at h <;> (cases f <;> cases h)
+        · simp only [hk', ↓reduceIte] at h; injection h with hq; exact Or.inl hq.symm
+    | node v l r =>
+      unfold StaticCertMap.setAux at h
+      cases hk : Nat.beq k 0
+      · simp only [hk, Bool.false_eq_true, ↓reduceIte] at h
+        cases hm : Nat.beq (Nat.mod k 2) 1
+        · simp only [hm, Bool.false_eq_true, ↓reduceIte] at h
+          unfold StaticCertMap.getAux at h ⊢
+          cases hk' : Nat.beq k' 0
+          · simp only [hk', Bool.false_eq_true, ↓reduceIte] at h ⊢
+            cases hm' : Nat.beq (Nat.mod k' 2) 1
+            · simp only [hm', Bool.false_eq_true, ↓reduceIte] at h ⊢
+              exact ih r (Nat.div (k - 1) 2) (Nat.div (k' - 1) 2) P Q h
+            · simp only [hm', ↓reduceIte] at h ⊢; exact Or.inr h
+          · simp only [hk', ↓reduceIte] at h ⊢; exact Or.inr h
+        · simp only [hm, ↓reduceIte] at h
+          unfold StaticCertMap.getAux at h ⊢
+          cases hk' : Nat.beq k' 0
+          · simp only [hk', Bool.false_eq_true, ↓reduceIte] at h ⊢
+            cases hm' : Nat.beq (Nat.mod k' 2) 1
+            · simp only [hm', Bool.false_eq_true, ↓reduceIte] at h ⊢; exact Or.inr h
+            · simp only [hm', ↓reduceIte] at h ⊢
+              exact ih l (Nat.div (k - 1) 2) (Nat.div (k' - 1) 2) P Q h
+          · simp only [hk', ↓reduceIte] at h ⊢; exact Or.inr h
+      · simp only [hk, ↓reduceIte] at h; unfold StaticCertMap.getAux at h ⊢
+        cases hk' : Nat.beq k' 0
+        · simp only [hk', Bool.false_eq_true, ↓reduceIte] at h ⊢; exact Or.inr h
+        · simp only [hk', ↓reduceIte] at h ⊢; injection h with hq; exact Or.inl hq.symm
+
+theorem tblS7ASet_wf {t : TblS7A} (hwf : Map4Wf 4 t.low) (slot : Nat) (P : PeelState) :
+    Map4Wf 4 (tblS7ASet t slot P).low := by
+  unfold tblS7ASet
+  cases Nat.beq slot 0
+  · cases Nat.ble slot 255
+    · exact hwf
+    · exact (m4Read_m4Set_mod 4 t.low slot slot P hwf).1
+  · exact hwf
+
+theorem tblS7AGet_tblS7ASet_mem {t : TblS7A} (hwf : Map4Wf 4 t.low) (slot s : Nat) (P Q : PeelState)
+    (h : tblS7AGet (tblS7ASet t slot P) s = some Q) :
+    Q = P ∨ tblS7AGet t s = some Q := by
+  unfold tblS7ASet tblS7AGet at h; unfold tblS7AGet
+  rw [mapGetAuxK_eq, mapSetAuxK_eq] at h; rw [mapGetAuxK_eq]
+  cases hslot0 : Nat.beq slot 0
+  · cases hslot255 : Nat.ble slot 255
+    · simp only [hslot0, hslot255] at h
+      cases hs0 : Nat.beq s 0
+      · simp only [hs0] at h ⊢
+        cases hs255 : Nat.ble s 255
+        · simp only [hs255] at h ⊢
+          exact getAux_setAux_mem 20 t.high slot s P Q h
+        · simp only [hs255] at h ⊢; exact Or.inr h
+      · simp only [hs0] at h ⊢; exact Or.inr h
+    · simp only [hslot0, hslot255] at h
+      cases hs0 : Nat.beq s 0
+      · simp only [hs0] at h ⊢
+        cases hs255 : Nat.ble s 255
+        · simp only [hs255] at h ⊢; exact Or.inr h
+        · simp only [hs255] at h ⊢
+          have hsl : s < 256 := Nat.lt_of_le_of_lt (Nat.ble_eq.mp hs255) (by decide)
+          rw [m4Get_eq_m4Read_wf _ s hsl, (m4Read_m4Set_mod 4 t.low slot s P hwf).2] at h
+          rw [m4Get_eq_m4Read_wf _ s hsl]
+          split at h
+          · injection h with hq; exact Or.inl hq.symm
+          · exact Or.inr h
+      · simp only [hs0] at h ⊢; exact Or.inr h
+  · simp only [hslot0] at h
+    cases hs0 : Nat.beq s 0
+    · simp only [hs0] at h ⊢; exact Or.inr h
+    · simp only [hs0] at h; injection h with hq; exact Or.inl hq.symm
+
+theorem tblS7AOfList_mem (es : List (Nat × PeelState)) :
+    Map4Wf 4 (tblS7AOfList es).low ∧
+    ∀ s Q, tblS7AGet (tblS7AOfList es) s = some Q → ∃ e ∈ es, e.2 = Q := by
+  induction es with
+  | nil =>
+    refine ⟨trivial, fun s Q h => ?_⟩
+    change tblS7AGet ⟨none, .empty, .empty⟩ s = some Q at h
+    unfold tblS7AGet at h
+    cases hs0 : Nat.beq s 0
+    · simp only [hs0] at h
+      cases hs255 : Nat.ble s 255
+      · simp only [hs255] at h; rw [mapGetAuxK_eq] at h; cases h
+      · simp only [hs255] at h; cases h
+    · simp only [hs0] at h; cases h
+  | cons e rest ih =>
+    unfold tblS7AOfList
+    refine ⟨tblS7ASet_wf ih.1 e.1 e.2, fun s Q h => ?_⟩
+    rcases tblS7AGet_tblS7ASet_mem ih.1 e.1 s e.2 Q h with rfl | h'
+    · exact ⟨e, List.mem_cons_self, rfl⟩
+    · obtain ⟨e', he', hq⟩ := ih.2 s Q h'
+      exact ⟨e', List.mem_cons_of_mem _ he', hq⟩
+
+
 private theorem placedFaceSq_bit_eq (vc v : Nat) :
     let x := Nat.land (Nat.shiftRight vc (Nat.mul 16 v)) 65535
     Nat.add (Nat.add (Nat.mul 2058 (Nat.land (Nat.shiftRight x 4) 15))
@@ -62,7 +633,7 @@ theorem prunePairVS7AFast_imp {maxFace : Nat} {P : PeelState} {nf fsq vc adj fma
       have hvcV := getVCGmp_bit_eq vc v; dsimp only at hvcV
       have hplU := placedFaceSq_bit_eq vc u; dsimp only at hplU
       have hplV := placedFaceSq_bit_eq vc v; dsimp only at hplV
-      rw [hfsq_a, effSplitMaxFaceS7K_eq, minVertexWeightS7K_eq, minVertexWeightS7K_eq, shiftLeft_4_eq_mul16, shiftLeft_4_eq_mul16, hvcU, hvcV, hplU, hplV, hinv.2.2.2.2.2.2.2.1 u, hinv.2.2.2.2.2.2.2.1 v] at h
+      rw [hfsq_a, effSplitMaxFaceS7K_eq, minVertexWeightS7FastK_eq, minVertexWeightS7FastK_eq, minVertexWeightS7K_eq, minVertexWeightS7K_eq, shiftLeft_4_eq_mul16, shiftLeft_4_eq_mul16, hvcU, hvcV, hplU, hplV, hinv.2.2.2.2.2.2.2.1 u, hinv.2.2.2.2.2.2.2.1 v] at h
       exact h
   · simp only [Bool.eq_false_iff.mpr hfm] at h; cases h
 
@@ -86,7 +657,7 @@ private theorem farkasPassS7A_eq (effMaxF : Nat) (P : PeelState) (vc : Nat) (hnv
           Bool.rec (Bool.rec none (Bool.rec (Bool.rec none
             (farkasPassS7A effMaxF P vc rest (Nat.add rhs0 (Nat.mul y (tqExcessS7K t q r5 r6))) (Nat.add y3 dy) (Nat.add y4 dy) yA y0 y0Sum) (Nat.beq kind 2))
             (farkasPassS7A effMaxF P vc rest (Nat.add rhs0 (Nat.mul y (triExcessS7K t q r5 r6))) (Nat.add y3 dy) y4 yA y0 y0Sum) (Nat.beq kind 1)) (Nat.beq h 0))
-            (farkasPassS7A effMaxF P vc rest (Nat.add rhs0 (Nat.mul y (minVertexWeightS7K effMaxF t q r5 r6 h))) (Nat.add y3 dy) (Nat.add y4 dy) (Nat.add yA dy) (Nat.add y0 dy) (Nat.add y0Sum y)) (Nat.beq kind 0))
+            (farkasPassS7A effMaxF P vc rest (Nat.add rhs0 (Nat.mul y (minVertexWeightS7FastK effMaxF t q r5 r6 h))) (Nat.add y3 dy) (Nat.add y4 dy) (Nat.add yA dy) (Nat.add y0 dy) (Nat.add y0Sum y)) (Nat.beq kind 0))
           none (Nat.ble P.nv v) := by
       unfold farkasPassS7A; dsimp only; rw [shiftLeft_4_eq_mul16 v]
     rw [hfp_step] at h; dsimp only at h
@@ -94,7 +665,7 @@ private theorem farkasPassS7A_eq (effMaxF : Nat) (P : PeelState) (vc : Nat) (hnv
     by_cases hnv : Nat.ble P.nv v = true; simp only [hnv] at h; cases h
     simp only [Bool.eq_false_iff.mpr hnv, Bool.false_eq_true, ↓reduceIte] at h ⊢
     have hv16 : v < 16 := Nat.lt_trans (Nat.lt_of_not_le fun hl => hnv (Nat.ble_eq.mpr hl)) hnv16
-    rw [vCountHolesAuxK_eq, minVertexWeightS7K_eq, triExcessS7K_eq, tqExcessS7K_eq] at h
+    rw [vCountHolesAuxK_eq, minVertexWeightS7FastK_eq, minVertexWeightS7K_eq, triExcessS7K_eq, tqExcessS7K_eq] at h
     have hvc := getVCGmp_bit_eq vc v
     have hdy : Nat.shiftLeft y (Nat.mul 16 v) = y * pow16v v := by rw [pow16v_eq_shift, nat_shiftLeft_eq, nat_shiftLeft_eq, Nat.one_mul]
     by_cases hk0 : Nat.beq kind 0 = true
@@ -342,10 +913,10 @@ theorem checkContactsKilledRevS7A_eq (ctx : SplitCtxS7A) (C : List Nat) (fsqk ef
            let t := Nat.land x 15; let q := Nat.land (Nat.shiftRight x 4) 15; let r5 := Nat.land (Nat.shiftRight x 8) 15; let r6 := Nat.shiftRight x 12
            let pl := Nat.add (Nat.add (Nat.mul 2058 q) (Nat.mul 4819 r5)) (Nat.mul 7120 r6)
            let killed := Bool.rec (Bool.rec (Bool.rec
-             (checkPruneKnownPfsqS7K effk fsqB t q r5 (Nat.add r6 1) newH (Nat.add pl 7120))
-             (checkPruneKnownPfsqS7K effk fsqB t q (Nat.add r5 1) r6 newH (Nat.add pl 4819)) (Nat.beq k 5))
-             (checkPruneKnownPfsqS7K effk fsqB t (Nat.add q 1) r5 r6 newH (Nat.add pl 2058)) (Nat.beq k 4))
-             (checkPruneKnownPfsqS7K effk fsqB (Nat.add t 1) q r5 r6 newH pl) (Nat.beq k 3)
+             (checkPruneKnownPfsqS7FastK effk fsqB t q r5 (Nat.add r6 1) newH (Nat.add pl 7120))
+             (checkPruneKnownPfsqS7FastK effk fsqB t q (Nat.add r5 1) r6 newH (Nat.add pl 4819)) (Nat.beq k 5))
+             (checkPruneKnownPfsqS7FastK effk fsqB t (Nat.add q 1) r5 r6 newH (Nat.add pl 2058)) (Nat.beq k 4))
+             (checkPruneKnownPfsqS7FastK effk fsqB (Nat.add t 1) q r5 r6 newH pl) (Nat.beq k 3)
            Bool.rec (checkContactsKilledRevS7A ctx fsqk effk k rest ci pZero) true killed)
           (checkContactsKilledRevS7A ctx fsqk effk k rest ci pZero) (Nat.ble ctx.P.nv v)) := rfl
     rw [hstep]; dsimp only
@@ -375,6 +946,7 @@ theorem checkContactsKilledRevS7A_eq (ctx : SplitCtxS7A) (C : List Nat) (fsqk ef
         cases Nat.beq p 0 <;> cases Nat.beq ci (List.rec 1 (fun nxt _ _ => nxt.1) rest + 1) <;> cases nextPZero <;> cases Nat.beq nextCi (ci + 1) <;> rfl
       have hbool_or : ∀ a b : Bool, Bool.rec a true b = (a || if b = true then true else false) := fun a b => by cases a <;> cases b <;> rfl
       let x := Nat.land (Nat.shiftRight ctx.vc (Nat.mul 16 (natGet C ci))) 65535
+      simp only [checkPruneKnownPfsqS7FastK_eq]
       rw [← hvc, checkPruneKnownPfsqS7K_match _ _ _ (Nat.land x 15) (Nat.land (Nat.shiftRight x 4) 15) (Nat.land (Nat.shiftRight x 8) 15) (Nat.shiftRight x 12) k, hnh, hnil]
       exact hbool_or _ _
     · have hlt : Nat.blt (natGet C ci) ctx.P.nv = false := by cases hb : Nat.blt (natGet C ci) ctx.P.nv; rfl; exfalso; have := Nat.blt_eq.mp hb; have := Nat.ble_eq.mp hble; omega
@@ -730,7 +1302,7 @@ theorem outKillHoistedS7A_eq (maxFace fsqk vc hRestGmp veff veff2 : Nat)
       pairOk pairEx.1 pairEx.2.1 pairEx.2.2.1 pairEx.2.2.2.1 pairEx.2.2.2.2.1 pairEx.2.2.2.2.2 =
     outKillFastS7A maxFace fsqk vc hRestGmp veff veff2 vclOk veffOk pairOk vclExc := by
   dsimp only; unfold outKillHoistedS7A outKillFastS7A
-  cases vclOk <;> cases veffOk <;> cases pairOk <;> rfl
+  cases vclOk <;> cases veffOk <;> cases pairOk <;> simp only [minVertexWeightS7FastK_eq]
 
 theorem minVertexWeightS7_mono_h (effk : Nat) (c : VCountP) (h : Nat) (hh : 1 ≤ h) :
     minVertexWeightS7 effk c h ≤ minVertexWeightS7 effk c (h + 1) := by
@@ -922,6 +1494,7 @@ theorem evalKMaskRowFastS7A_eq (effk fsqk_0 fsqk_1 : Nat) (c0Ok c1Ok : Bool)
     have hm := minVertexWeightS7_mono_h effk ⟨tt, qq, rr5, rr6⟩ hh (Nat.ble_eq.mp h1)
     exact Nat.ble_eq.mpr (by simp only [nat_add_eq] at hle ⊢; omega)
   unfold evalKMaskRowFastS7A evalKMaskRowS7A; dsimp only
+  rw [checkPruneKnownPfsqS7FastK_eq, checkPruneKnownPfsqS7FastK_eq, checkPruneKnownPfsqS7FastK_eq, checkPruneKnownPfsqS7FastK_eq]
   have ha : ∀ (ok : Bool) (fsq tt qq rr5 rr6 hh pp : Nat),
       Bool.rec (motive := fun _ => Bool) false (Bool.rec (motive := fun _ => Bool)
         (checkPruneKnownPfsqS7K effk fsq tt qq rr5 rr6 (Nat.add hh 1) pp)

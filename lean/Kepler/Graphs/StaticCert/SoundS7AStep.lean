@@ -1190,7 +1190,7 @@ private theorem closeLoopS7A_inv (ctx : SplitCtxS7A) (C : List Nat) (contactsRev
          Bool.rec (let k := Nat.add curLen p
            let c0Closed := Bool.rec false (Nat.beq ctx.m (Nat.add lastCi 1)) (Nat.beq p 0)
            let c1Op := Bool.rec c1Open (Bool.rec true (Bool.rec true false (Nat.beq ctx.m 2)) (Nat.beq p 0)) isTop
-           let killed01 := Bool.rec false (Bool.rec false (Nat.beq (Nat.land (Nat.shiftRight ctx.kMask (Nat.add (Nat.mul 4 (Nat.sub k 3)) (Nat.add (Bool.rec 2 0 c0Closed) (Bool.rec 1 0 c1Op)))) 1) 1) (Nat.ble k 6)) (Nat.ble 3 k)
+           let killed01 := Bool.rec false (Bool.rec false (Nat.beq (Nat.land (Nat.shiftRight ctx.kMask (Nat.add (Nat.shiftLeft (Nat.sub k 3) 2) (Nat.add (Bool.rec 2 0 c0Closed) (Bool.rec 1 0 c1Op)))) 1) 1) (Nat.ble k 6)) (Nat.ble 3 k)
            Bool.rec (let killedCt := List.rec false (fun _ _ _ => let fsqk := Nat.add ctx.fsq (squanderFaceFastS7AK k); checkContactsKilledRevS7A ctx fsqk (effSplitMaxFaceS7K ctx.maxFace fsqk) k contactsRev ctx.m (Nat.beq p 0)) contactsRev
              Bool.rec (let child := applyPeelSpecExtFastS7A ctx.P ctx.Cext ctx.cBits ctx.m ctx.holesRest ctx.c0 ctx.c1 contactsRev p
                let pushChild := Bool.rec (checkFaceAndAddS7A (List.rec [] (fun f _ _ => f) child.finals) ctx.nf ctx.fsq ctx.vc ctx.adj ctx.fmask
@@ -1243,7 +1243,7 @@ private theorem closeLoopS7A_inv (ctx : SplitCtxS7A) (C : List Nat) (contactsRev
           | cons hd tl =>
             rcases hd with ⟨a, b⟩
             cases a with | zero => rfl | succ a => cases a with | zero => rfl | succ a => cases a with | zero => cases b <;> rfl | succ _ => rfl
-      have hk01_eq : Bool.rec false (Bool.rec false (Nat.beq (Nat.land (Nat.shiftRight ctx.kMask (Nat.add (Nat.mul 4 (Nat.sub (Nat.add curLen p) 3))
+      have hk01_eq : Bool.rec false (Bool.rec false (Nat.beq (Nat.land (Nat.shiftRight ctx.kMask (Nat.add (Nat.shiftLeft (Nat.sub (Nat.add curLen p) 3) 2)
           (Nat.add (Bool.rec 2 0 (Bool.rec false (Nat.beq ctx.m (Nat.add lastCi 1)) (Nat.beq p 0)))
           (Bool.rec 1 0 (Bool.rec c1Open (Bool.rec true (Bool.rec true false (Nat.beq ctx.m 2)) (Nat.beq p 0)) isTop))))) 1) 1)
           (Nat.ble (Nat.add curLen p) 6)) (Nat.ble 3 (Nat.add curLen p)) =
@@ -1253,6 +1253,7 @@ private theorem closeLoopS7A_inv (ctx : SplitCtxS7A) (C : List Nat) (contactsRev
           | 5 => (if (!(Nat.beq p 0 && Nat.beq ctx.m (lastCi + 1))) = true then k5_0o else k5_0c) || (if specC1Open ctx.m ⟨revAccK contactsRev [], p⟩ = true then k5_1o else k5_1c)
           | 6 => (if (!(Nat.beq p 0 && Nat.beq ctx.m (lastCi + 1))) = true then k6_0o else k6_0c) || (if specC1Open ctx.m ⟨revAccK contactsRev [], p⟩ = true then k6_1o else k6_1c)
           | _ => false := by
+        rw [show Nat.shiftLeft (Nat.sub (Nat.add curLen p) 3) 2 = Nat.mul 4 (Nat.sub (Nat.add curLen p) 3) from by rw [nat_shiftLeft_eq]; change _ * 4 = 4 * _; omega]
         rw [hc1_eq, hm3456, ← hk_eq]
         have hc01 : ∀ b1 b2 : Bool, Nat.add (Bool.rec 2 0 b1) (Bool.rec 1 0 b2) < 4 := fun b1 b2 => by cases b1 <;> cases b2 <;> decide
         have h0eq : (!Bool.rec false (Nat.beq ctx.m (Nat.add lastCi 1)) (Nat.beq p 0)) = !(Nat.beq p 0 && Nat.beq ctx.m (lastCi + 1)) := by
@@ -1612,7 +1613,11 @@ theorem runSplitS7AFast_imp (maxFace : Nat) (P : PeelState) (nf fsq vc adj fmask
   cases hlt : Nat.blt holeIdx (listLenAux P.holes 0)
   · rw [hlt] at h; cases h
   · rw [hlt] at h; simp only [↓reduceIte] at h
-    rw [rotateFastS7AK_eq, packC4MaskLenS7A_eq, noListContainsBothK_eq] at h
+    have hrot0 : ∀ (l : List Nat), Bool.rec (rotateFastS7AK l rot) l (Nat.beq rot 0) = rotateFastS7AK l rot := fun l => by
+      cases hr0 : Nat.beq rot 0; rfl
+      have := Nat.eq_of_beq_eq_true hr0; subst this; unfold rotateFastS7AK
+      cases l; rfl; dsimp only [List.rec]; rw [show Nat.mod 0 _ = 0 from Nat.zero_mod _]; rfl
+    rw [hrot0, rotateFastS7AK_eq, packC4MaskLenS7A_eq, noListContainsBothK_eq] at h
     obtain ⟨h0, hh0_rec⟩ : ∃ h0 : List Nat,
         Option.rec (motive := fun _ => List Nat) [] (fun h => h) (listGetOpt P.holes holeIdx) = h0 := ⟨_, rfl⟩
     rw [hh0_rec] at h
@@ -1678,9 +1683,9 @@ theorem runSplitS7AFast_imp (maxFace : Nat) (P : PeelState) (nf fsq vc adj fmask
       rw [hvclOk_eq, hveffOk_eq, hsub2, hpairOk_eq, nat_ble_succ_eq_blt, nat_ble_succ_eq_blt] at h
       have hvclExc_eq : Bool.rec 0 (let xv := Nat.land (Nat.shiftRight vc (Nat.mul 16 vcl)) 65535; let tv := Nat.land xv 15; let qv := Nat.land (Nat.shiftRight xv 4) 15
           let r5v := Nat.land (Nat.shiftRight xv 8) 15; let r6v := Nat.shiftRight xv 12
-          Nat.sub (squanderVertexS7ExactK tv qv r5v r6v) (Nat.add (Nat.add (Nat.mul 2058 qv) (Nat.mul 4819 r5v)) (Nat.mul 7120 r6v))) vclOk =
+          Nat.sub (squanderVertexS7ExactFastK tv qv r5v r6v) (Nat.add (Nat.add (Nat.mul 2058 qv) (Nat.mul 4819 r5v)) (Nat.mul 7120 r6v))) vclOk =
           if vclOk then let cv := getVCGmp vc vcl; squanderVertexS7Exact cv.t cv.q cv.r5 cv.r6 - placedFaceSq cv else 0 := by
-        dsimp only; have hvc := getVCGmp_bit_eq vc vcl; rw [squanderVertexS7ExactK_eq]; cases vclOk; rfl; simp only [↓reduceIte, ← hvc, placedFaceSq]; rfl
+        dsimp only; have hvc := getVCGmp_bit_eq vc vcl; rw [squanderVertexS7ExactFastK_eq, squanderVertexS7ExactK_eq]; cases vclOk; rfl; simp only [↓reduceIte, ← hvc, placedFaceSq]; rfl
       rw [hvclExc_eq] at h
       simp only [effSplitMaxFaceS7K_eq, evalKMaskRowFastS7A_eq, permBitsGetS7AK_eq] at h
       let vclExc := if vclOk then let cv := getVCGmp vc vcl; squanderVertexS7Exact cv.t cv.q cv.r5 cv.r6 - placedFaceSq cv else 0

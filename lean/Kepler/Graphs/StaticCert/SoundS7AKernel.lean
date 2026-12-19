@@ -858,6 +858,51 @@ private theorem isRotEq3S7A_eq (a b c x y z : Nat) : isRotEq3S7A a b c x y z = i
   rw [hr]; unfold isRotEq3S7A; simp only [hb3]
   cases (Nat.beq a x && Nat.beq b y && Nat.beq c z) <;> cases (Nat.beq a y && Nat.beq b z && Nat.beq c x) <;> cases (Nat.beq a z && Nat.beq b x && Nat.beq c y) <;> rfl
 
+private theorem isRotEq4S7A_eq (a b c d x y z w : Nat) : isRotEq4S7A a b c d x y z w = isRotEqFast [a, b, c, d] [x, y, z, w] := by
+  have hr : isRotEqFast [a, b, c, d] [x, y, z, w] =
+      ((Nat.beq a x && Nat.beq b y && Nat.beq c z && Nat.beq d w) || (Nat.beq a y && Nat.beq b z && Nat.beq c w && Nat.beq d x) ||
+       (Nat.beq a z && Nat.beq b w && Nat.beq c x && Nat.beq d y) || (Nat.beq a w && Nat.beq b x && Nat.beq c y && Nat.beq d z)) := rfl
+  have hb4 : ∀ u v p q : Bool, Bool.rec false (Bool.rec false (Bool.rec false q p) v) u = (u && v && p && q) := fun u v p q => by cases u <;> cases v <;> cases p <;> cases q <;> rfl
+  rw [hr]; unfold isRotEq4S7A; simp only [hb4]
+  cases (Nat.beq a x && Nat.beq b y && Nat.beq c z && Nat.beq d w) <;> cases (Nat.beq a y && Nat.beq b z && Nat.beq c w && Nat.beq d x) <;>
+    cases (Nat.beq a z && Nat.beq b w && Nat.beq c x && Nat.beq d y) <;> cases (Nat.beq a w && Nat.beq b x && Nat.beq c y && Nat.beq d z) <;> rfl
+
+private theorem isRotEq5S7A_eq (a b c d e x y z w u : Nat) :
+    isRotEq5S7A a b c d e x y z w u = isRotEqFast [a, b, c, d, e] [x, y, z, w, u] := by
+  have hr : isRotEqFast [a, b, c, d, e] [x, y, z, w, u] =
+      ((Nat.beq a x && Nat.beq b y && Nat.beq c z && Nat.beq d w && Nat.beq e u) ||
+       (Nat.beq a y && Nat.beq b z && Nat.beq c w && Nat.beq d u && Nat.beq e x) ||
+       (Nat.beq a z && Nat.beq b w && Nat.beq c u && Nat.beq d x && Nat.beq e y) ||
+       (Nat.beq a w && Nat.beq b u && Nat.beq c x && Nat.beq d y && Nat.beq e z) ||
+       (Nat.beq a u && Nat.beq b x && Nat.beq c y && Nat.beq d z && Nat.beq e w)) := rfl
+  have hb5 : ∀ p1 p2 p3 p4 p5 : Bool, Bool.rec false (Bool.rec false (Bool.rec false (Bool.rec false p5 p4) p3) p2) p1 = (p1 && p2 && p3 && p4 && p5) := by
+    intro p1 p2 p3 p4 p5; cases p1 <;> cases p2 <;> cases p3 <;> cases p4 <;> cases p5 <;> rfl
+  rw [hr]; unfold isRotEq5S7A; simp only [hb5]
+  cases (Nat.beq a x && Nat.beq b y && Nat.beq c z && Nat.beq d w && Nat.beq e u) <;>
+    cases (Nat.beq a y && Nat.beq b z && Nat.beq c w && Nat.beq d u && Nat.beq e x) <;>
+    cases (Nat.beq a z && Nat.beq b w && Nat.beq c u && Nat.beq d x && Nat.beq e y) <;>
+    cases (Nat.beq a w && Nat.beq b u && Nat.beq c x && Nat.beq d y && Nat.beq e z) <;>
+    cases (Nat.beq a u && Nat.beq b x && Nat.beq c y && Nat.beq d z && Nat.beq e w) <;> rfl
+
+private theorem isRotEq6S7A_eq (a b c d e f x y z w u v : Nat) :
+    isRotEq6S7A a b c d e f x y z w u v = isRotEqFast [a, b, c, d, e, f] [x, y, z, w, u, v] := by
+  have hr : isRotEqFast [a, b, c, d, e, f] [x, y, z, w, u, v] =
+      ((Nat.beq a x && Nat.beq b y && Nat.beq c z && Nat.beq d w && Nat.beq e u && Nat.beq f v) ||
+       (Nat.beq a y && Nat.beq b z && Nat.beq c w && Nat.beq d u && Nat.beq e v && Nat.beq f x) ||
+       (Nat.beq a z && Nat.beq b w && Nat.beq c u && Nat.beq d v && Nat.beq e x && Nat.beq f y) ||
+       (Nat.beq a w && Nat.beq b u && Nat.beq c v && Nat.beq d x && Nat.beq e y && Nat.beq f z) ||
+       (Nat.beq a u && Nat.beq b v && Nat.beq c x && Nat.beq d y && Nat.beq e z && Nat.beq f w) ||
+       (Nat.beq a v && Nat.beq b x && Nat.beq c y && Nat.beq d z && Nat.beq e w && Nat.beq f u)) := rfl
+  have hb6 : ∀ p1 p2 p3 p4 p5 p6 : Bool, Bool.rec false (Bool.rec false (Bool.rec false (Bool.rec false (Bool.rec false p6 p5) p4) p3) p2) p1 = (p1 && p2 && p3 && p4 && p5 && p6) := by
+    intro p1 p2 p3 p4 p5 p6; cases p1 <;> cases p2 <;> cases p3 <;> cases p4 <;> cases p5 <;> cases p6 <;> rfl
+  rw [hr]; unfold isRotEq6S7A; simp only [hb6]
+  cases (Nat.beq a x && Nat.beq b y && Nat.beq c z && Nat.beq d w && Nat.beq e u && Nat.beq f v) <;>
+    cases (Nat.beq a y && Nat.beq b z && Nat.beq c w && Nat.beq d u && Nat.beq e v && Nat.beq f x) <;>
+    cases (Nat.beq a z && Nat.beq b w && Nat.beq c u && Nat.beq d v && Nat.beq e x && Nat.beq f y) <;>
+    cases (Nat.beq a w && Nat.beq b u && Nat.beq c v && Nat.beq d x && Nat.beq e y && Nat.beq f z) <;>
+    cases (Nat.beq a u && Nat.beq b v && Nat.beq c x && Nat.beq d y && Nat.beq e z && Nat.beq f w) <;>
+    cases (Nat.beq a v && Nat.beq b x && Nat.beq c y && Nat.beq d z && Nat.beq e w && Nat.beq f u) <;> rfl
+
 private theorem checkFacesMapBitsS7A_imp (permBits : Nat) (fs2 : List (List Nat)) (mir : Bool)
     (fs1 : List (List Nat)) (idxs : List Nat)
     (h : checkFacesMapBitsS7A permBits fs2 mir fs1 idxs = true) :
@@ -880,11 +925,27 @@ private theorem checkFacesMapBitsS7A_imp (permBits : Nat) (fs2 : List (List Nat)
             isRotEqFast (mapPermBits permBits f1) (if mir = true then revFast f2 else f2) = true := fun hfb => by
           rw [revFastK_eq, mapPermBitsK_eq, bool_rec_eq_ite] at hfb; exact isRotEqFastK_imp_isRotEqFast _ _ hfb
         have hspec : isRotEqFast (mapPermBits permBits f1) (if mir = true then revFast f2 else f2) = true := by
-          rcases f1 with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | _⟩⟩⟩ <;> try exact hfb_imp hok
-          rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | _⟩⟩⟩ <;> try exact hfb_imp hok
-          dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq3S7A_eq] at hok
-          have hmp : mapPermBits permBits [a, b, c] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c] := by unfold mapPermBits; rfl
-          rw [hmp]; cases mir <;> exact hok
+          rcases f1 with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨g, _ | _⟩⟩⟩⟩⟩⟩
+          · cases hok
+          · cases hok
+          · cases hok
+          · rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | _⟩⟩⟩ <;> try cases hok
+            dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq3S7A_eq] at hok
+            have hmp : mapPermBits permBits [a, b, c] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c] := rfl
+            rw [hmp]; cases mir <;> exact hok
+          · rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨u, _ | _⟩⟩⟩⟩ <;> try cases hok
+            dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq4S7A_eq] at hok
+            have hmp : mapPermBits permBits [a, b, c, d] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c, permBitsGet permBits d] := rfl
+            rw [hmp]; cases mir <;> exact hok
+          · rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨u, _ | ⟨w, _ | _⟩⟩⟩⟩⟩ <;> try cases hok
+            dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq5S7A_eq] at hok
+            have hmp : mapPermBits permBits [a, b, c, d, e] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c, permBitsGet permBits d, permBitsGet permBits e] := rfl
+            rw [hmp]; cases mir <;> exact hok
+          · rcases f2 with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨u, _ | ⟨w, _ | ⟨v, _ | _⟩⟩⟩⟩⟩⟩ <;> try cases hok
+            dsimp only at hok; simp only [permBitsGetS7AK_eq, isRotEq6S7A_eq] at hok
+            have hmp : mapPermBits permBits [a, b, c, d, e, g] = [permBitsGet permBits a, permBitsGet permBits b, permBitsGet permBits c, permBitsGet permBits d, permBitsGet permBits e, permBitsGet permBits g] := rfl
+            rw [hmp]; cases mir <;> exact hok
+          · exact hfb_imp hok
         rw [hspec]; exact ih restIdx hrest
 
 private theorem isNodupNibbles4S7A_aux (n mask code : Nat)
