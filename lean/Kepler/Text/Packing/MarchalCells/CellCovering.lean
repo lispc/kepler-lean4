@@ -239,14 +239,14 @@ theorem RCONE_GE_INTER_VORONOI_CLOSED_PROJECTION_KY_LEMMA (a b : V3) (r : ℝ)
     have hle2 : ‖x - a‖ ^ 2 ≤ ‖x - b‖ ^ 2 := by
       have h3 := hcell b hb
       rw [dist_eq_norm, dist_eq_norm] at h3
-      nlinarith [norm_nonneg (x - a), norm_nonneg (x - b)]
+      exact pow_le_pow_left₀ (norm_nonneg _) h3 2
     have hsqA : ‖x - a‖ ^ 2 = ‖x - (a + t • (b - a))‖ ^ 2 + t ^ 2 * inner ℝ (b - a) (b - a) := by
       rw [show x - a = (x - (a + t • (b - a))) + t • (b - a) by abel, norm_add_sq_real,
         real_inner_smul_right, horthI, hsmul]; ring
     have hsqB : ‖x - b‖ ^ 2 = ‖x - (a + t • (b - a))‖ ^ 2 + (1 - t) ^ 2 * inner ℝ (b - a) (b - a) := by
       rw [show x - b = (x - (a + t • (b - a))) + (t - 1) • (b - a) by module, norm_add_sq_real,
         real_inner_smul_right, horthI, hsmul]; ring
-    nlinarith [mul_pos hDposI (show (0 : ℝ) < 2 * t - 1 by linarith)]
+    nlinarith only [hle2, hsqA, hsqB, mul_pos hDposI (show (0 : ℝ) < 2 * t - 1 by linarith only [htt])]
 
 /-- HOL `RCONEGE_INTER_VORONOI_CLOSED_IMP_RCONEGE` (marchal2.hl:1440). -/
 theorem RCONEGE_INTER_VORONOI_CLOSED_IMP_RCONEGE (V : Set V3) (a b : V3) (r : ℝ)
@@ -282,12 +282,13 @@ theorem RCONEGE_INTER_VORONOI_CLOSED_IMP_RCONEGE (V : Set V3) (a b : V3) (r : �
   have htu : t ≤ u := by
     have h3 := hx2 b hb
     rw [dist_eq_norm, dist_eq_norm] at h3
-    have h6 : ‖x - a‖ ^ 2 ≤ ‖x - b‖ ^ 2 := by nlinarith [norm_nonneg (x - a), norm_nonneg (x - b)]
+    have h6 : ‖x - a‖ ^ 2 ≤ ‖x - b‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h3 2
     rw [hpytA, hpytB] at h6
     by_contra hcon
-    have hlt : 0 < (t - u) * inner ℝ (b - a) (b - a) := mul_pos (by linarith) hDposI
+    have hlt : 0 < (t - u) * inner ℝ (b - a) (b - a) := mul_pos (by linarith only [hcon]) hDposI
     have hsq : t ^ 2 - u ^ 2 = t - u := by linear_combination (t - u) * huw
-    nlinarith
+    have hsub : (t ^ 2 - u ^ 2) * inner ℝ (b - a) (b - a) = (t - u) * inner ℝ (b - a) (b - a) := by rw [hsq]
+    linarith only [h6, hlt, hsub]
   suffices h : dist x b * dist a b * r ≤ inner ℝ (x - b) (a - b) by
     exact h.trans (inner_eq_dot (x - b) (a - b)).le
   rcases eq_or_lt_of_le ht0 with rfl | htp
@@ -295,20 +296,21 @@ theorem RCONEGE_INTER_VORONOI_CLOSED_IMP_RCONEGE (V : Set V3) (a b : V3) (r : �
       by_contra hc
       have hpos : 0 < dist x a * dist b a * r :=
         mul_pos (mul_pos (lt_of_le_of_ne dist_nonneg (Ne.symm hc)) (dist_pos.mpr hab.symm)) hr
-      linarith [hF1I])
+      linarith only [hpos, hconeI, hF1I])
     rw [hxa, dist_eq_norm, real_inner_self_eq_norm_sq]
-    nlinarith [sq_nonneg ‖a - b‖]
+    nlinarith only [hrle, sq_nonneg ‖a - b‖]
   · have hsq2 : (t * ‖x - b‖) ^ 2 ≤ (u * ‖x - a‖) ^ 2 := by
       rw [mul_pow, mul_pow, hpytB, hpytA]
-      nlinarith [sq_nonneg ‖x - s‖, mul_nonneg (sub_nonneg.mpr htu) (add_nonneg hu ht0)]
+      nlinarith only [sq_nonneg ‖x - s‖, mul_nonneg (sub_nonneg.mpr htu) (add_nonneg hu ht0)]
     have hkey2 : t * ‖x - b‖ ≤ u * ‖x - a‖ :=
       le_of_sq_le_sq hsq2 (mul_nonneg hu (norm_nonneg _))
     have h8I : ‖x - a‖ * ‖b - a‖ * r ≤ t * inner ℝ (b - a) (b - a) := by
-      rw [dist_eq_norm, dist_eq_norm] at hconeI; linarith
+      rw [dist_eq_norm, dist_eq_norm] at hconeI; linarith only [hconeI, hF1I]
     have hstep3 : t * ‖x - b‖ * (‖b - a‖ * r) ≤ u * (t * inner ℝ (b - a) (b - a)) :=
       (mul_le_mul_of_nonneg_right hkey2 (mul_nonneg (norm_nonneg _) hr.le)).trans
         (by linear_combination mul_le_mul_of_nonneg_left h8I hu)
-    have hgoalI : ‖x - b‖ * (‖b - a‖ * r) ≤ u * inner ℝ (b - a) (b - a) := by nlinarith
+    have hgoalI : ‖x - b‖ * (‖b - a‖ * r) ≤ u * inner ℝ (b - a) (b - a) :=
+      le_of_mul_le_mul_left (by linarith only [hstep3]) htp
     have h1 : inner ℝ (x - b) (a - b) = u * inner ℝ (b - a) (b - a) := by
       rw [show x - b = (x - s) + -(u • (b - a)) by rw [← hsb]; abel,
         show a - b = -(b - a) by abel, inner_add_left, inner_neg_right, hsI,
@@ -374,7 +376,8 @@ theorem CONVEX_HULL_BREAK_KY_LEMMA (a b c d x : V3) (hx : x ∈ segment ℝ a b)
     rw [CONVEX_HULL_4]
     refine ⟨t1 / q, t1 + t2 - t1 / q, t3, t4,
       div_nonneg ht1 hqpos.le, ?_, ht3, ht4, by linarith, ?_⟩
-    · rw [sub_nonneg, div_le_iff₀ hqpos]; nlinarith
+    · rw [sub_nonneg, div_le_iff₀ hqpos]
+      linarith only [hgt, show (t1 + t2) * q + (t1 + t2) * k = t1 + t2 by linear_combination (t1 + t2) * hqk]
     · rw [← hxL, smul_add, smul_smul, smul_smul, div_mul_cancel₀ _ hqpos.ne',
         add_assoc (t1 • a) ((t1 / q * k) • b), ← add_smul]
       have : t1 / q * k + (t1 + t2 - t1 / q) = t2 := by
@@ -488,9 +491,9 @@ theorem DIST_BETWEEN_FURTHEST_LT (x a b s : V3) (hs : s ∈ segment ℝ a b)
   have hpos : 0 < t * (1 - t) * ‖b - a‖ ^ 2 :=
     mul_pos (mul_pos htpos hupos) (pow_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hab.symm)) 2)
   have hlt2 : ‖x - s‖ ^ 2 < ‖x - a‖ ^ 2 := by
-    nlinarith [mul_le_mul_of_nonneg_left hdb ht0]
+    linarith only [hsq, hpos, mul_le_mul_of_nonneg_left hdb ht0]
   rw [dist_eq_norm, dist_eq_norm]
-  nlinarith [norm_nonneg (x - s), norm_nonneg (x - a)]
+  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) hlt2
 
 end Kepler.Text
 end
@@ -838,7 +841,7 @@ theorem RCONE_GT_EQ_EMPTY_LEMMA (a b : V3) (r : ℝ) (hr : 1 ≤ r) :
   have hcs : (x - a) ⬝ᵥ (b - a) ≤ ‖x - a‖ * ‖b - a‖ :=
     (le_abs_self _).trans (inner_eq_dot (x - a) (b - a) ▸ abs_real_inner_le_norm (x - a) (b - a))
   have h1 : ‖x - a‖ * ‖b - a‖ ≤ ‖x - a‖ * ‖b - a‖ * r := by
-    nlinarith [mul_nonneg (norm_nonneg (x - a)) (norm_nonneg (b - a))]
+    nlinarith only [hr, mul_nonneg (norm_nonneg (x - a)) (norm_nonneg (b - a))]
   exact not_lt.mpr (hcs.trans h1) hx
 
 /-! ## SLTSTLO.hl: `SLTSTLO1` -/
@@ -883,7 +886,8 @@ private theorem p13_hull_break4 (a b c d x : V3) (hx : x ∈ segment ℝ a b) :
           have : t2 / k * (q + k) = t2 / k * q + t2 := by rw [mul_add, div_mul_cancel₀ _ hk0]
           rw [hqk, mul_one] at this; linarith]
     · right; rw [CONVEX_HULL_4]
-      have hν2 : 0 ≤ S - t1 / q := sub_nonneg.mpr ((div_le_iff₀ hqpos).mpr (by nlinarith))
+      have hν2 : 0 ≤ S - t1 / q := sub_nonneg.mpr ((div_le_iff₀ hqpos).mpr (by
+        linarith only [hgt, show S * q + S * k = t1 + t2 by simp only [S]; linear_combination (t1 + t2) * hqk]))
       refine ⟨t1 / q, S - t1 / q, t3, t4, div_nonneg ht1 hqpos.le, hν2, ht3, ht4, by linarith, ?_⟩
       rw [← hxL, smul_add, smul_smul, smul_smul, div_mul_cancel₀ _ hq0,
         add_assoc (t1 • a) ((t1 / q * k) • b) ((S - t1 / q) • b), ← add_smul,

@@ -20,7 +20,7 @@
 -/
 module
 
-public import Kepler.LP.GeoCore.LpGeoCondTemplate
+public import Kepler.LP.GeoCore.LpGeoIneq106
 
 @[expose] public section
 

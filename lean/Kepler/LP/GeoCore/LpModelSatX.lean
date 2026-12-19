@@ -1,60 +1,707 @@
-/-
-  Kepler.Text.LP.GeoCore.LpModelSatX — canonical 225-family guarded model
-  (`ModelX.ModelSatX`), lane `hlp-modelsatx-m2-w1`, 2026-12-10 (user-approved
-  plan A of the `hlp-modelsatx` DEF-FIX charter; pure addition, zero edits to
-  landed files).
-
-  ## What this module is
-
-  The charter's `ModelSatX` (225-family true-guard global model, `main`
-  vacuous) with a `ModelSatX → ModelSatR2` true bridge.  The guard dispatcher
-  `famGuardX` reuses M1's `famGuard2` on the 116 M1 true-guard arms (97
-  root97 + `ineq106` + `ineq119`/`ineq120` + `RHBLO`/`RHBHI` + 14 non-root
-  `yy`) and the HOL shape boxes (`guardOfShape`) on the 109 M2 arms.
-
-  ## M2 arm census (measured against `families_diff.tsv` + the 127-entry
-  ## `Kepler.Assembly` lp_ineq registry)
-
-  * 99 conditional `ineq*` families are `dart3`-shaped: their registered
-    statements (`lpIneqStatement_NNN`, machine-matched against `modelOfX`
-    rows: 84 of 109 coefficient+constant-exact, sym permutation exactly
-    `(1,3,2,4,6,5)`) give `box → body`; these use `LpShape.dart3` (and
-    `LpShape.dart3Big` for the three disjunction statements
-    `ineq77`/`ineq89`/`ineq90`, whose HOL `_std` variants carry the extra
-    P-visible branch hypothesis `6.25 ≤ y4+y5+y6`).
-  * 10 split-only families (2 ad-hoc `dart3` `crossdiag`/`yapex_sup_flat`;
-    6 `dart4` `ineq73`/`ineq74`/`ineq104`/`ineq118`/`perimZ`/`tauB4h`;
-    1 `dart5` `tau5h`; 1 `dartIdx` `ineq105`) have a `y4` slot that HOL
-    instantiates with `y4'_fan` — the quad *other diagonal* — which is NOT a
-    component of `LpVarX`.  Their true guard is therefore not a function of
-    `(g, P, i)` in this interface; it is a split-path condition (`acc` in
-    HOL `verify_lp_case`).  `guardOfShape` falls back to the row itself
-    (`LpShape.splitRow`), i.e. exactly M1's TODO-M2 semantics — sound (the
-    guard implies the row trivially) and no stronger claim is made.  The
-    geometric split templates (with the `y4'` hypothesis explicit) live in
-    `LpModelSatXM2split.lean` for M3 consumption.
-
-  `ModelSatX` is definitionally the 225-family form: `famIndicesX g .main =
-  []` (rfl), so the `main` arm is vacuous.
-
-  ## Main results
-
-  * `ModelSatX.toModelSatR2` — 225-arm true proof, no M2 supply needed
-    (116 arms have identical guards; on the 109 other arms `famGuard2` itself
-    is the row, `famGuard2_of_not_arm`).
-  * `ModelSatX.hpre` / `ModelSatX.toRowSatXR` — terminal-facing rows.
-  * `treeWalkX_of_treeOKR2` — reuse of the landed M1 certificate half.
-  * `famGuardX_eq_famGuard2_of_arm` — the 116-arm guard identity.
-
-  Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
--/
+-- Consolidated from: LpTermBoundReal, LpModelSatR, LpModelSatR2, LpModelSatX
 module
 
-public import Kepler.LP.GeoCore.LpModelSatR2
-public import Kepler.LP.GeoCore.LpGeoCondTemplate
+public import Kepler.LP.Farkas.TermBound
+public import Kepler.LP.GeoCore.LpGeoIneq106
+public import Kepler.LP.GeoCore.LpRealEmitBridge
+public import Kepler.LP.TreeCoverBridge
 
 @[expose] public section
 
+/-! ### Section: `LpTermBoundReal` -/
+section
+namespace Kepler.Text.LP.GeoCore.TermReal
+
+open Kepler.Text.LP Kepler.Text.LP.G5 Kepler.LP
+open Kepler.Text.LP.GeoCore.RealEmit
+
+/-- **Terminal soundness from emitted-row satisfaction**: if a nonnegative real
+point `P` satisfies `rowSatXR P (rowOfDatX T.g T.p e.1 e.2)` for every archived
+instance `e ∈ T.insts` and reaches `12 ≤ Σ ln`, then the certified LP bound
+`G < 12·D` yields `False`. -/
+theorem TermBound.sound_of_rowSat (T : TermB) (tb : TermBound T)
+    (hp : 3 ≤ T.p ∧ T.p ≤ 7)
+    (P : LpVarX → ℝ) (hpos : ∀ v, 0 ≤ P v)
+    (hpre : ∀ e ∈ T.insts, rowSatXR P (rowOfDatX T.g T.p e.1 e.2))
+    (hcols : ∀ e ∈ T.insts,
+      ∀ t ∈ (rowOfDatX T.g T.p e.1 e.2).terms, t.1 ∈ T.cols)
+    (hln : T.cols.filter TermB.isLnVar = T.g.elements.map (fun x => LpVarX.inl (LpVar.ln x)))
+    (hmain : 12 ≤ lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x))))) :
+    False := by
+  have hcsl : tb.lp.cs.length = T.cols.length := by
+    rw [tb.payload]
+    simp [TermB.coreOfLit, TermB.coreOfLitW, TermB.cmOfMapped,
+      List.length_map, List.length_range]
+  have hxlen : (pointOf T P).length = tb.lp.cs.length := by
+    simp [pointOf, List.length_map, List.length_range, hcsl]
+  have hfeas : ∀ i < tb.lp.b.length,
+      cmRowEvalR tb.lp i (pointOf T P) ≤ (tb.lp.b.getD i 0 : ℝ) := by
+    intro i hi
+    have hilen : i < T.insts.length := by
+      have hb : tb.lp.b.length = T.insts.length := by
+        rw [tb.payload]
+        simp [TermB.coreOfLit, TermB.coreOfLitW, TermB.cmOfMapped, TermB.rhsOf]
+      rw [← hb]; exact hi
+    have hm : T.insts.getD i (FamX.main, 0) ∈ T.insts := getD_memX hilen
+    set e : FamX × Nat := T.insts.getD i (FamX.main, 0) with he
+    have hrwsat : rowSatXR P (rowOfDatX T.g T.p e.1 e.2) := hpre _ hm
+    rw [rowSatXR_sparse] at hrwsat
+    have hfun' : TermB.litRowB T.p e.1 T.g e.2 = rowOfDatX T.g T.p e.1 e.2 :=
+      TermB.litRowB_spec T.p e.1 T.g e.2 hp.1 hp.2
+    have hmapped : (T.mapRows (TermB.litRowB T.p)).getD i []
+        = T.mapRow ((TermB.litRowB T.p e.1 T.g e.2).terms) := by
+      show ((T.insts.map (fun e => (TermB.litRowB T.p e.1 T.g e.2).terms))
+          |>.map (T.mapRow)).getD i [] = _
+      rw [getD_map_of_ltX (T.insts.map (fun e => (TermB.litRowB T.p e.1 T.g e.2).terms))
+        (T.mapRow) ([] : List (Nat × Int)) [] (by simpa using hilen)]
+      rw [getD_map_of_ltX T.insts (fun e => (TermB.litRowB T.p e.1 T.g e.2).terms)
+        ([] : List (LpVarX × Int)) (FamX.main, 0) hilen]
+    rw [tb.payload]
+    unfold TermB.coreOfLit TermB.coreOfLitW
+    rw [cmRowEvalR_eq_scatter T.lnObjCols T.cols.length
+      (T.mapRows (TermB.litRowB T.p)) (T.rhsOf (TermB.litRowB T.p)) i (pointOf T P)
+      (T.colOf rowDefX.1, rowDefX.2)]
+    · rw [hmapped, hfun']
+      have hmlen : (T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).length
+          = (rowOfDatX T.g T.p e.1 e.2).terms.length := by
+        simp [TermB.mapRow]
+      have key : ∀ k ∈ Finset.range (T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).length,
+          (((T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).getD k
+              (T.colOf rowDefX.1, rowDefX.2)).2 : ℝ)
+            * (pointOf T P).getD ((T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).getD k
+                (T.colOf rowDefX.1, rowDefX.2)).1 0
+          = (((rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX).2 : ℝ)
+            * P ((rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX).1 := by
+        intro k hkmem
+        show (((rowOfDatX T.g T.p e.1 e.2).terms.map
+            (fun t => (T.colOf t.1, t.2))).getD k (T.colOf rowDefX.1, rowDefX.2)).2
+          * (pointOf T P).getD (((rowOfDatX T.g T.p e.1 e.2).terms.map
+            (fun t => (T.colOf t.1, t.2))).getD k (T.colOf rowDefX.1, rowDefX.2)).1 0 = _
+        rw [getD_mapX (rowOfDatX T.g T.p e.1 e.2).terms
+          (fun t => (T.colOf t.1, t.2)) k rowDefX]
+        have hvk : (rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX
+            ∈ (rowOfDatX T.g T.p e.1 e.2).terms :=
+          getD_memX (by rw [hmlen] at hkmem; exact Finset.mem_range.mp hkmem)
+        rw [pointOf_getD_colOf T P _ (hcols e hm _ hvk)]
+      rw [Finset.sum_congr rfl key, hmlen]
+      rw [show (((have rows := T.mapRows (TermB.litRowB T.p);
+            have rhs := T.rhsOf (TermB.litRowB T.p);
+            TermB.cmOfMapped T.lnObjCols T.cols.length rows rhs).b.getD i 0 : Int) : ℝ)
+          = ((rowOfDatX T.g T.p e.1 e.2).rhs : ℝ) from by
+        show ((T.rhsOf (TermB.litRowB T.p)).getD i 0 : ℝ) = _
+        rw [show T.rhsOf (TermB.litRowB T.p)
+            = T.insts.map (fun e => (TermB.litRowB T.p e.1 T.g e.2).rhs) from rfl]
+        rw [getD_map_of_ltX T.insts (fun e => (TermB.litRowB T.p e.1 T.g e.2).rhs)
+          (0 : Int) (FamX.main, 0) hilen]
+        rw [hfun']]
+      exact hrwsat
+    · intro k hk
+      have hk' : k < (TermB.litRowB T.p e.1 T.g e.2).terms.length := by
+        rw [hmapped] at hk
+        simpa [TermB.mapRow] using hk
+      rw [hmapped, hfun']
+      show (((rowOfDatX T.g T.p e.1 e.2).terms.map
+          (fun t => (T.colOf t.1, t.2))).getD k (T.colOf rowDefX.1, rowDefX.2)).1
+        < T.cols.length
+      rw [getD_mapX (rowOfDatX T.g T.p e.1 e.2).terms
+        (fun t => (T.colOf t.1, t.2)) k rowDefX]
+      have hvk : (rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX
+          ∈ (rowOfDatX T.g T.p e.1 e.2).terms :=
+        getD_memX (by rw [hfun'] at hk'; exact hk')
+      exact List.idxOf_lt_length_iff.mpr (hcols e hm _ hvk)
+  have hdual := checkDualCMTF_soundR tb.lp tb.d tb.Y tb.D tb.G tb.check
+    (pointOf T P) hxlen
+    (fun j hj => by
+      rw [pointOf_getD T P j (by rw [← hcsl]; exact hj)]
+      exact hpos _)
+    (fun i hi => hfeas i hi)
+  have hobj : cmObjR tb.lp (pointOf T P)
+      = lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x)))) := by
+    rw [tb.payload]
+    unfold TermB.coreOfLit
+    rw [cmObjR_cmOfMapped_ln T P (TermB.litRowB T.p), hln, List.map_map]
+    rfl
+  rw [hobj] at hdual
+  have hDpos : (0 : ℝ) < (tb.D : ℝ) := by
+    have h1 : 0 < tb.D := by
+      have h2 := tb.check
+      simp only [checkDualCMTF, checkDualCMTBaseFlat, Bool.and_eq_true,
+        decide_eq_true_eq] at h2
+      exact (h2.1.1.1.1.1).1
+    exact_mod_cast h1
+  have hGD : ((tb.G : ℝ)) / ((tb.D : ℝ)) < 12 := by
+    rw [div_lt_iff₀ hDpos]
+    have h : ((tb.G : Int) : ℝ) < ((12 * (tb.D : Int) : Int) : ℝ) := by
+      exact_mod_cast tb.bound
+    push_cast at h
+    linarith
+  linarith
+
+/-- **Real-constant terminal soundness (`TermBound.sound_real`)**:
+Additive twin of `TermBound.sound` consuming exact true-real-constant model rows
+`mSatRX P (modelOfReal T.g e.1 e.2)` via `RealEmit.rowValidOfReal` (0 rounding
+mismatches for all `3 ≤ p ≤ 7` and all 226 `FamX` families). -/
+theorem TermBound.sound_real (T : TermB) (tb : TermBound T)
+    (hp : 3 ≤ T.p ∧ T.p ≤ 7)
+    (P : LpVarX → ℝ) (hpos : ∀ v, 0 ≤ P v)
+    (hpre : ∀ e ∈ T.insts, mSatRX P (modelOfReal T.g e.1 e.2))
+    (hcols : ∀ e ∈ T.insts,
+      ∀ t ∈ (rowOfDatX T.g T.p e.1 e.2).terms, t.1 ∈ T.cols)
+    (hln : T.cols.filter TermB.isLnVar = T.g.elements.map (fun x => LpVarX.inl (LpVar.ln x)))
+    (hmain : 12 ≤ lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x))))) :
+    False :=
+  TermBound.sound_of_rowSat T tb hp P hpos
+    (fun e he => rowValidOfReal T.g T.p hp e.1 e.2 P hpos (hpre e he))
+    hcols hln hmain
+
+
+end Kepler.Text.LP.GeoCore.TermReal
+end
+
+/-! ### Section: `LpModelSatR` -/
+section
+namespace Kepler.Text.LP.GeoCore.ModelR
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP Kepler.Text.LP.G5
+open Kepler.Graphs
+open Kepler.Text.LP.GeoCore.Point Kepler.Text.LP.GeoCore.RealEmit
+open Kepler.Text.LP.GeoCore.Bridge Kepler.Text.LP.GeoCore.HeadSupply
+open Kepler.Text.LP.GeoCore.OrbitSums Kepler.Text.LP.GeoCore.StdNonlin
+open Kepler.Text.LP.GeoCore.Ineq106 Kepler.Text.LP.GeoCore.CondTemplate
+open Kepler.Text.LP.GeoCore.TermReal
+
+/-! ## §1 Guarded real-constant global model (`famGuard`, `ModelSatR`) -/
+
+/-- HOL-faithful domain guard for every `FamX` family at graph `g`, standard
+flag `std`, real point `P`, and instance index `i`. -/
+def famGuard (g : GraphData) (std : Bool) (f : FamX) (P : LpPointX) (i : Nat) : Prop :=
+  if std = true ∧ isClosedRootFam97 f = true then True
+  else match f with
+    | .inl .ineq106 =>
+        std = true ∧ 3 < (g.faces.getD (g.faceOf (dr g i)) []).length
+    | .RHBLO => P (LpVarX.inl (LpVar.yn (dr g i).1)) ≤ (109 / 50 : ℝ)
+    | .RHBHI => (109 / 50 : ℝ) ≤ P (LpVarX.inl (LpVar.yn (dr g i).1))
+    | _ => mSatRX P (modelOfReal g f i)
+
+/-- **Guarded real-constant global model invariant (`ModelSatR`)**:
+Replaces the unsatisfiable flat `LpFamIdx.ModelSatX`. Every family `f` whose
+HOL domain guard `famGuard g std f P i` holds satisfies its exact real-constant
+model row `mSatRX P (modelOfReal g f i)`. -/
+def ModelSatR (g : GraphData) (std : Bool) (P : LpPointX) : Prop :=
+  ∀ f : FamX, ∀ i ∈ famIndicesX g f,
+    famGuard g std f P i → mSatRX P (modelOfReal g f i)
+
+/-- Project `ModelSatR` to an emitted `.dat` integer row `rowOfDatX g p f i`
+for any archived precision `3 ≤ p ≤ 7` via `RealEmit.rowValidOfReal`. -/
+theorem ModelSatR.toRowSatXR {g : GraphData} {std : Bool} {P : LpPointX}
+    (hM : ModelSatR g std P) (hP : NonnegX P) {p : Nat} (hp : 3 ≤ p ∧ p ≤ 7)
+    {f : FamX} {i : Nat} (hi : i ∈ famIndicesX g f) (hg : famGuard g std f P i) :
+    rowSatXR P (rowOfDatX g p f i) :=
+  rowValidOfReal g p hp f i P hP (hM f i hi hg)
+
+/-- Produce the `TermBound.sound_real` `hpre` hypothesis from `ModelSatR` +
+per-instance index legality and guard discharge. -/
+theorem ModelSatR.hpre {g : GraphData} {std : Bool} {P : LpPointX}
+    (hM : ModelSatR g std P) (insts : List (FamX × Nat))
+    (hi : ∀ e ∈ insts, e.2 ∈ famIndicesX g e.1)
+    (hg : ∀ e ∈ insts, famGuard g std e.1 P e.2) :
+    ∀ e ∈ insts, mSatRX P (modelOfReal g e.1 e.2) :=
+  fun e he => hM e.1 e.2 (hi e he) (hg e he)
+
+/-! ## §2 Unconditional geometric closure of `ModelSatR` (`mSatRX_modelSatR`) -/
+
+/-- At `ctx.P = lpGeoPoint` (unperturbed), `ModelSatR ctx.gdata true ctx.P`
+holds unconditionally across ALL 225 non-`main` families. -/
+theorem modelSatR_of_ctx (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
+    (hc : Kepler.Assembly.Contravening ctx.V)
+    (hlpineq : Kepler.Assembly.LpIneqs) (hmain : lp_main_estimate) :
+    ModelSatR ctx.gdata true ctx.P := by
+  intro f i hi hg
+  by_cases h97 : isClosedRootFam97 f = true
+  · unfold isClosedRootFam97 at h97
+    simp only [Bool.or_eq_true] at h97
+    rcases h97 with (((h1 | h2) | h3) | h4) | h5
+    · exact mSatRX_uncondHead ctx h1 hi
+    · exact mSatRX_stdExactHead ctx hE hc hmain h2 hi
+    · exact mSatRX_uncondOrbit ctx h3 hi
+    · have hlptau : ∀ f' ∈ (hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceSet,
+          0 ≤ tauVEF_p2 ctx.V ctx.E f' := by
+        rcases ctx with ⟨V, E, hfan, L, hL, hnodes, g, h, hlpfan, hgBij, hcomm, hbijH, hgdec, hiff⟩
+        dsimp only at hE hc ⊢; subst hE
+        exact lp_tau_estd hlpfan hc hmain
+      exact mSatRX_tauSums ctx hlptau h4 hi
+    · exact mSatRX_stdNonlin14 ctx hE hlpineq hmain h5 hi
+  · unfold famGuard at hg
+    rw [ite_eq_right (fun h => h97 h.2)] at hg
+    cases f with
+    | inl f0 =>
+      cases f0 with
+      | ineq106 => exact mSatRX_ineq106_guarded ctx hE hlpineq hi hg.2
+      | _ => exact hg
+    | RHBLO => exact mSatRX_RHBLO_guarded ctx hi (by dsimp only at hg; linarith)
+    | RHBHI => exact mSatRX_RHBHI_guarded ctx hi (by dsimp only at hg; linarith)
+    | _ => exact hg
+
+/-! ## §3 R-version tree walk, geo core, archive certificate & bridge -/
+
+/-- **R-version tree certificate predicate**: exact mirror of `TreeOKX` with
+the satisfiable guarded `ModelSatR g true P` in place of unsatisfiable `ModelSatX`. -/
+inductive TreeOKR (bc : LpSplitNode → Nat → LpPointX → Prop)
+    (cg : LpSplitNode → Nat → GraphData → GraphData) :
+    GraphData → (LpPointX → Prop) → LpCaseTree → Prop where
+  | terminal {g acc term} :
+      (∀ P, NonnegX P → ModelSatR g true P → acc P → False) →
+      TreeOKR bc cg g acc (.terminal term)
+  | split {g acc n cs} :
+      (∀ P, NonnegX P → ModelSatR g true P → acc P →
+        ∃ i, ∃ _h : i < cs.length,
+          bc n i P ∧ ModelSatR (cg n i g) true P) →
+      (∀ (i : Nat) (h : i < cs.length),
+        TreeOKR bc cg (cg n i g)
+          (fun P => acc P ∧ bc n i P ∧ ModelSatR (cg n i g) true P)
+          (cs.get ⟨i, h⟩)) →
+      TreeOKR bc cg g acc (.split n cs)
+
+/-- R-version tree walk theorem (mirror of `treeWalkX`). -/
+theorem treeWalkR (bc cg) {g acc t} (h : TreeOKR bc cg g acc t) :
+    ∀ P, NonnegX P → ModelSatR g true P → acc P → False := by
+  induction h with
+  | terminal hleaf => exact hleaf
+  | split hcover _ ih =>
+      intro P hP hM hA
+      obtain ⟨i, hi, hb, hMc⟩ := hcover P hP hM hA
+      exact ih i hi P hP hMc ⟨hA, hb, hMc⟩
+
+/-- Single-terminal refutation interface for WO-3 (consumes `TermBound.sound_real`). -/
+def TerminalRefutedR (g : GraphData) (acc : LpPointX → Prop) : Prop :=
+  ∀ P, NonnegX P → ModelSatR g true P → acc P → False
+
+theorem TreeOKR.terminalRefutedR {bc cg g acc term}
+    (h : TerminalRefutedR g acc) : TreeOKR bc cg g acc (.terminal term) :=
+  TreeOKR.terminal h
+
+/-- Per-graph LP certificate semantics (R-version). -/
+def LpGraphCertifiedR (g : GraphData) : Prop :=
+  ∀ P : LpPointX, NonnegX P → ModelSatR g true P → MainSatX g P → False
+
+theorem lpGraphCertifiedR_of_treeOKR (bc cg) (g t)
+    (h : TreeOKR bc cg g (fun P => MainSatX g P) t) : LpGraphCertifiedR g :=
+  fun P hP hM hMn => treeWalkR bc cg h P hP hM hMn
+
+/-- **R-version Geometric Core (`LpGeoCoreR`)**: mirror of `LpGeoCoreX` with
+the satisfiable guarded `ModelSatR ⟨L⟩ true P`. -/
+def LpGeoCoreR : Prop :=
+  Kepler.Assembly.LpIneqs → lp_main_estimate →
+    ∀ (V : Set V3) (hfan : FAN 0 V (Kepler.Assembly.ESTD V)) (L : fgraph ℕ),
+      L ∈ Kepler.Assembly.tameArchiveLists →
+      Kepler.Assembly.FanHypermapIsoList V hfan L →
+      Kepler.Assembly.Contravening V →
+      ∃ P : LpPointX, NonnegX P ∧ ModelSatR ⟨L⟩ true P ∧ MainSatX ⟨L⟩ P
+
+/-- **R-version Archive Certificate (`LpArchiveCertifiedR`)** (WO-3 target). -/
+def LpArchiveCertifiedR : Prop :=
+  ∀ L ∈ Kepler.Assembly.tameArchiveLists,
+    ∃ (t : LpCaseTree) (bc : LpSplitNode → Nat → LpPointX → Prop)
+      (cg : LpSplitNode → Nat → GraphData → GraphData),
+      TreeOKR bc cg ⟨L⟩ (fun P => MainSatX ⟨L⟩ P) t
+
+/-- **R-version Global Cover Bridge (`lpCoverBridgeR`)**:
+`LpGeoCoreR` + `LpArchiveCertifiedR` ⟹ frozen `lpArchiveCertificatesDebt`
+statement byte-for-byte. -/
+theorem lpCoverBridgeR (hgeo : LpGeoCoreR) (hcert : LpArchiveCertifiedR)
+    (hlpineq : Kepler.Assembly.LpIneqs) (hmain : lp_main_estimate) :
+    ∀ (V : Set V3) (hfan : FAN 0 V (Kepler.Assembly.ESTD V)) (L : fgraph ℕ),
+      L ∈ Kepler.Assembly.tameArchiveLists →
+      Kepler.Assembly.FanHypermapIsoList V hfan L →
+      ¬Kepler.Assembly.Contravening V := by
+  intro V hfan L hL hiso hC
+  obtain ⟨P, hP0, hMs, hMn⟩ := hgeo hlpineq hmain V hfan L hL hiso hC
+  obtain ⟨t, bc, cg, htree⟩ := hcert L hL
+  exact treeWalkR bc cg htree P hP0 hMs hMn
+
+
+end Kepler.Text.LP.GeoCore.ModelR
+end
+
+/-! ### Section: `LpModelSatR2` -/
+section
+namespace Kepler.Text.LP.GeoCore.ModelR2
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP Kepler.Text.LP.G5
+open Kepler.Graphs
+open Kepler.Text.LP.GeoCore.Point Kepler.Text.LP.GeoCore.RealEmit
+open Kepler.Text.LP.GeoCore.Bridge Kepler.Text.LP.GeoCore.HeadSupply
+open Kepler.Text.LP.GeoCore.OrbitSums Kepler.Text.LP.GeoCore.StdNonlin
+open Kepler.Text.LP.GeoCore.ModelR
+
+/-! ## §1 The `dart_std4` y-box, 4-bound form (M0-selected) -/
+
+/-- **The `dart_std4` y-box, 4-bound form** (`lp_body_ineqs_data.hl:91-92`;
+glpk `head.mod:222-223` bounds `y8, y9 ≤ 2.52` on `dart_std4`): the exact
+precondition of HOL `ineq119_tauVEF` / `ineq120_tauVEF`
+(`lp_ineqs_quads-compiled.hl:64-67 / :132-145`) at the LP point `P` on the
+4-dart `dk g 4 i`.
+
+STRUCTURAL-DIFF vs the full 9-component `dart_std4` GLPK box (which also
+bounds `y4 ≥ 2.52`, `y7`, ...): the guard keeps ONLY the four upper
+bounds.  M0 measured on D1 (lane `hlp-cert2-scope-m0-w1`, Evidence §4)
+that the full form lets the obligation set dodge `ineq119`/`ineq120`
+(FEASIBLE_MIP — the certificate half would be FALSE), while the 4-bound
+form is core INFEASIBLE with an exact `glpsol --exact` Farkas certificate.
+The dropped `y4 ≥ 2.52` datum belongs to the GEO half (fan non-edge pairs
+≥ 2.52, `diag4_lo`-class conforming geometry —
+`LpGeoIneq106.y4pFan_ge_252_of_card_gt_3`), not to the certificate-side
+guard. -/
+def dartStd4Box (g : GraphData) (P : LpPointX) (i : Nat) : Prop :=
+  let d := dk g 4 i
+  P (LpVarX.inl (LpVar.y5 d)) ≤ (2.52 : ℝ) ∧
+  P (LpVarX.inl (LpVar.y6 d)) ≤ (2.52 : ℝ) ∧
+  P (LpVarX.y8 d) ≤ (2.52 : ℝ) ∧
+  P (LpVarX.y9 d) ≤ (2.52 : ℝ)
+
+/-! ## §2 The true-guard dispatcher (`famGuard2Var`, V1/V2 wrappers) -/
+
+/-- **True-guard dispatcher** (parameterized twin of `famGuard`).  `var =
+false` is V1 (box guard on the quad families); `var = true` is V2 (`True`
+guard + all instances).  Every non-root97 arm carries its true semantic
+precondition; the 123 not-yet-determined families are EXPLICITLY listed
+below (no catch-all — inventory drift is a compile error), each `TODO-M2`. -/
+def famGuard2Var (var : Bool) (g : GraphData) (std : Bool) (f : FamX)
+    (P : LpPointX) (i : Nat) : Prop :=
+  if std = true ∧ isClosedRootFam97 f = true then True
+  else if var = true ∧ (f = .inl .ineq119 ∨ f = .inl .ineq120) then std = true
+  else match f with
+    | .inl .ineq106 =>
+        -- HOL `3020140039` (`dartX`): P-independent graph condition.
+        std = true ∧ 3 < (g.faces.getD (g.faceOf (dr g i)) []).length
+    | .inl .ineq119 =>
+        -- HOL `3862621143 revised` (`dart_std4`); V1 = 4-bound y-box
+        -- (`dartStd4Box`; M0-selected over the full 9-component box,
+        -- STRUCTURAL-DIFF see `dartStd4Box`), precondition shape of
+        -- `ineq119_tauVEF` (`lp_ineqs_quads-compiled.hl:64-67`).
+        -- TODO-M2 fan-point supply: quad v10 atoms + dart4 dictionary.
+        std = true ∧ dartStd4Box g P i
+    | .inl .ineq120 =>
+        -- HOL `4240815464 a` (`dart_std4`); `ineq120_tauVEF`
+        -- (`lp_ineqs_quads-compiled.hl:132-145`); 4-bound box as above.
+        -- TODO-M2 as above.
+        std = true ∧ dartStd4Box g P i
+    | .RHBLO => P (LpVarX.inl (LpVar.yn (dr g i).1)) ≤ (109 / 50 : ℝ)
+    | .RHBHI => (109 / 50 : ℝ) ≤ P (LpVarX.inl (LpVar.yn (dr g i).1))
+    | .main =>
+        -- Vacuous: `famIndicesX g .main = []` (lnsum = root path cond).
+        mSatRX P (modelOfReal g f i)
+    -- The 123 remaining self-referential families (scope census: 125
+    -- self-ref families minus `ineq119`/`ineq120` now guarded).  Each
+    -- TODO-M2: per-family `dart_std3`/`apex_*`/... box or split-branch
+    -- condition, aligned with `lp_body_ineqs_data.hl` shape names.
+    | .yy1 | .yy2 | .yy3 | .yy4 | .yy5 | .yy6 | .yy7 | .yy8 | .yy9
+    | .yy11 | .yy12 | .yy13 | .yy14 | .yy15
+    | .crossdiag | .perimZ | .tau5h | .tauB4h | .yapex_sup_flat
+    | .ineq0 | .ineq1 | .ineq2 | .ineq3 | .ineq4 | .ineq5 | .ineq6 | .ineq7
+    | .ineq8 | .ineq9 | .ineq10 | .ineq11 | .ineq12 | .ineq13 | .ineq14
+    | .ineq15 | .ineq16 | .ineq17 | .ineq18 | .ineq19 | .ineq20 | .ineq21
+    | .ineq22 | .ineq23 | .ineq24 | .ineq25 | .ineq26 | .ineq27 | .ineq28
+    | .ineq29 | .ineq30 | .ineq31 | .ineq32 | .ineq33 | .ineq34 | .ineq35
+    | .ineq36 | .ineq37 | .ineq38 | .ineq39 | .ineq40 | .ineq41 | .ineq42
+    | .ineq43 | .ineq44 | .ineq45 | .ineq46 | .ineq47 | .ineq48 | .ineq49
+    | .ineq50 | .ineq51 | .ineq52 | .ineq53 | .ineq54 | .ineq55 | .ineq56
+    | .ineq57 | .ineq58 | .ineq59 | .ineq60 | .ineq61 | .ineq62 | .ineq63
+    | .ineq64 | .ineq65 | .ineq66 | .ineq67 | .ineq68 | .ineq69 | .ineq70
+    | .ineq73 | .ineq74
+    | .ineq75 | .ineq76 | .ineq77 | .ineq78 | .ineq79 | .ineq80 | .ineq81
+    | .ineq82 | .ineq83 | .ineq84 | .ineq85 | .ineq86
+    | .ineq88 | .ineq89 | .ineq90 | .ineq91 | .ineq92 | .ineq93 | .ineq94
+    | .ineq95 | .ineq96 | .ineq97 | .ineq98 | .ineq99 | .ineq100 | .ineq101
+    | .ineq102 | .ineq103
+    | .ineq104 | .ineq105 | .ineq118 =>
+        -- TODO-M2 (row self-reference; supply = M2 per-family pilots).
+        mSatRX P (modelOfReal g f i)
+    -- Root97 bare-namespace families: this arm is their `std = false`
+    -- shadow (at `std = true` the leading `if` catches them first).
+    | .rho_def_neg | .sol_lo | .sol_hi
+    | .azim2_lo | .azim2_hi | .azim3_lo | .azim3_hi
+    | .azim2c | .azim2c_neg | .azim3c | .azim3c_neg
+    | .rhazim2c | .rhazim3c
+    | .y8_def_neg | .y9_def_neg | .y8_hi | .y9_hi | .yy10
+    | .tau6 | .ineq116 | .ineq117 =>
+        mSatRX P (modelOfReal g f i)
+    -- Remaining `inl` families (76): all root97 (`famIdxInl` minus the
+    -- three guards); same `std = false` shadow semantics.
+    | .inl _ => mSatRX P (modelOfReal g f i)
+
+/-- V1: box guard on the quad families (HOL-faithful). -/
+def famGuard2V1 (g : GraphData) (std : Bool) (f : FamX) (P : LpPointX)
+    (i : Nat) : Prop := famGuard2Var false g std f P i
+
+/-- V2: `True` guard + all instances on the quad families (`std` only). -/
+def famGuard2V2 (g : GraphData) (std : Bool) (f : FamX) (P : LpPointX)
+    (i : Nat) : Prop := famGuard2Var true g std f P i
+
+/-- **Variant switch point (M0 datum pending)**: flip `false` to `true`
+here to run the whole R2 layer on V2.  ONE line. -/
+def famGuard2 (g : GraphData) (std : Bool) (f : FamX) (P : LpPointX)
+    (i : Nat) : Prop := famGuard2Var false g std f P i
+
+/-! ## §3 Guard shape facts -/
+
+/-- Root97 guards are `True` at `std = true` (any variant). -/
+theorem famGuard2Var_root_true (var : Bool) (g : GraphData) (P : LpPointX)
+    (i : Nat) (f : FamX) (hf : isClosedRootFam97 f = true) :
+    famGuard2Var var g true f P i := by
+  have hc : ((true : Bool) = true ∧ isClosedRootFam97 f = true) := ⟨rfl, hf⟩
+  unfold famGuard2Var
+  rw [ite_eq_left hc]
+  trivial
+
+/-- V2 quad guard at `std = true` is unconditional (`ineq119`). -/
+theorem famGuard2Var_ineq119_true (g : GraphData) (P : LpPointX) (i : Nat) :
+    famGuard2Var true g true (FamX.inl Fam.ineq119) P i := by
+  have hc97 : ¬((true : Bool) = true ∧
+      isClosedRootFam97 (FamX.inl Fam.ineq119) = true) := by decide
+  have hcq : ((true : Bool) = true ∧
+      ((FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq119 ∨
+        (FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq120)) :=
+    ⟨rfl, Or.inl rfl⟩
+  unfold famGuard2Var
+  rw [ite_eq_right hc97, ite_eq_left hcq]
+
+/-- V2 quad guard at `std = true` is unconditional (`ineq120`). -/
+theorem famGuard2Var_ineq120_true (g : GraphData) (P : LpPointX) (i : Nat) :
+    famGuard2Var true g true (FamX.inl Fam.ineq120) P i := by
+  have hc97 : ¬((true : Bool) = true ∧
+      isClosedRootFam97 (FamX.inl Fam.ineq120) = true) := by decide
+  have hcq : ((true : Bool) = true ∧
+      ((FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq119 ∨
+        (FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq120)) :=
+    ⟨rfl, Or.inr rfl⟩
+  unfold famGuard2Var
+  rw [ite_eq_right hc97, ite_eq_left hcq]
+
+/-- V1 quad guard = the `dart_std4` box (`ineq119`). -/
+theorem famGuard2Var_ineq119_box {g : GraphData} {P : LpPointX} {i : Nat}
+    (hb : dartStd4Box g P i) :
+    famGuard2Var false g true (FamX.inl Fam.ineq119) P i := by
+  have hc97 : ¬((true : Bool) = true ∧
+      isClosedRootFam97 (FamX.inl Fam.ineq119) = true) := by decide
+  have hcq : ¬((false : Bool) = true ∧
+      ((FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq119 ∨
+        (FamX.inl Fam.ineq119 : FamX) = FamX.inl Fam.ineq120)) := by simp
+  unfold famGuard2Var
+  rw [ite_eq_right hc97, ite_eq_right hcq]
+  show (true : Bool) = true ∧ dartStd4Box g P i
+  exact ⟨rfl, hb⟩
+
+/-- V1 quad guard = the `dart_std4` box (`ineq120`). -/
+theorem famGuard2Var_ineq120_box {g : GraphData} {P : LpPointX} {i : Nat}
+    (hb : dartStd4Box g P i) :
+    famGuard2Var false g true (FamX.inl Fam.ineq120) P i := by
+  have hc97 : ¬((true : Bool) = true ∧
+      isClosedRootFam97 (FamX.inl Fam.ineq120) = true) := by decide
+  have hcq : ¬((false : Bool) = true ∧
+      ((FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq119 ∨
+        (FamX.inl Fam.ineq120 : FamX) = FamX.inl Fam.ineq120)) := by simp
+  unfold famGuard2Var
+  rw [ite_eq_right hc97, ite_eq_right hcq]
+  show (true : Bool) = true ∧ dartStd4Box g P i
+  exact ⟨rfl, hb⟩
+
+/-- `ModelSatR2` over an explicit variant (V1 = `false`, V2 = `true`). -/
+def ModelSatR2Var (var : Bool) (g : GraphData) (std : Bool) (P : LpPointX) : Prop :=
+  ∀ f : FamX, ∀ i ∈ famIndicesX g f,
+    famGuard2Var var g std f P i → mSatRX P (modelOfReal g f i)
+
+/-- **Variant monotonicity (cert half)**: V2 obligations pointwise imply V1
+— flipping the switch from V1 to V2 only ever strengthens the model, so the
+M0 selection never weakens an already-supplied tree. -/
+theorem modelSatR2Var_false_of_true {g : GraphData} {P : LpPointX}
+    (h : ModelSatR2Var true g true P) : ModelSatR2Var false g true P := by
+  intro f i hi hg
+  by_cases hfq : f = FamX.inl Fam.ineq119 ∨ f = FamX.inl Fam.ineq120
+  · rcases hfq with hf | hf
+    · subst hf
+      exact h _ i hi (famGuard2Var_ineq119_true g P i)
+    · subst hf
+      exact h _ i hi (famGuard2Var_ineq120_true g P i)
+  · refine h f i hi ?_
+    by_cases h97 : isClosedRootFam97 f = true
+    · exact famGuard2Var_root_true true g P i f h97
+    · have hc97 : ¬((true : Bool) = true ∧ isClosedRootFam97 f = true) := by
+        simp [h97]
+      have hqT : ¬((true : Bool) = true ∧
+          (f = FamX.inl Fam.ineq119 ∨ f = FamX.inl Fam.ineq120)) := by
+        simp [hfq]
+      have hqF : ¬((false : Bool) = true ∧
+          (f = FamX.inl Fam.ineq119 ∨ f = FamX.inl Fam.ineq120)) := by
+        simp
+      have hg' : famGuard2Var false g true f P i := hg
+      unfold famGuard2Var at hg' ⊢
+      rw [ite_eq_right hc97, ite_eq_right hqF] at hg'
+      rw [ite_eq_right hc97, ite_eq_right hqT]
+      exact hg'
+
+/-! ## §4 The guarded model (`ModelSatR2`) and its terminal bridge -/
+
+/-- **True-guard real-constant global model invariant (`ModelSatR2`)**:
+every family instance whose TRUE semantic precondition (`famGuard2`) holds
+satisfies its exact real-constant model row.  Follows the `famGuard2`
+switch (V1 by default; one line to flip). -/
+def ModelSatR2 (g : GraphData) (std : Bool) (P : LpPointX) : Prop :=
+  ∀ f : FamX, ∀ i ∈ famIndicesX g f,
+    famGuard2 g std f P i → mSatRX P (modelOfReal g f i)
+
+/-- Terminal-facing row production (mirror of `ModelSatR.hpre`): given
+per-instance index legality and guard discharge, `ModelSatR2` supplies the
+whole `hpre` — no per-family `hguard` slot remains at terminals. -/
+theorem ModelSatR2.hpre {g : GraphData} {std : Bool} {P : LpPointX}
+    (hM : ModelSatR2 g std P) (insts : List (FamX × Nat))
+    (hi : ∀ e ∈ insts, e.2 ∈ famIndicesX g e.1)
+    (hg : ∀ e ∈ insts, famGuard2 g std e.1 P e.2) :
+    ∀ e ∈ insts, mSatRX P (modelOfReal g e.1 e.2) :=
+  fun e he => hM e.1 e.2 (hi e he) (hg e he)
+
+/-- Project `ModelSatR2` to an emitted `.dat` integer row for any archived
+precision `3 ≤ p ≤ 7` (mirror of `ModelSatR.toRowSatXR`). -/
+theorem ModelSatR2.toRowSatXR {g : GraphData} {std : Bool} {P : LpPointX}
+    (hM : ModelSatR2 g std P) (hP : NonnegX P) {p : Nat} (hp : 3 ≤ p ∧ p ≤ 7)
+    {f : FamX} {i : Nat} (hi : i ∈ famIndicesX g f) (hg : famGuard2 g std f P i) :
+    rowSatXR P (rowOfDatX g p f i) :=
+  rowValidOfReal g p hp f i P hP (hM f i hi hg)
+
+/-! ## §5 The `y8_hi` / `y9_hi` root rows imply the box's y8/y9 half -/
+
+/-- The root bound row `y8_hi` is exactly `P (y8 (dr g j)) ≤ 63/25` and
+`63/25 = 2.52` (`LpSemFamX.lean:393`; root97 via `isStdExactHeadFam`). -/
+theorem mSatRX_y8hi_bound (g : GraphData) (P : LpPointX) (j : Nat)
+    (h : mSatRX P (modelOfReal g .y8_hi j)) :
+    P (LpVarX.y8 (dr g j)) ≤ (2.52 : ℝ) := by
+  have h' : mSatRX P (modelOfReal g .y8_hi j)
+      ↔ P (LpVarX.y8 (dr g j)) ≤ ((63 / 25 : ℚ) : ℝ) := by
+    constructor
+    · intro h0
+      simpa only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, lsumR,
+        List.map_cons, List.map_nil, Rat.cast_one, one_mul, add_zero] using h0
+    · intro h0
+      simpa only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, lsumR,
+        List.map_cons, List.map_nil, Rat.cast_one, one_mul, add_zero] using h0
+  have h25 : ((63 / 25 : ℚ) : ℝ) ≤ (2.52 : ℝ) := by norm_num
+  exact ((h'.mp h).trans h25)
+
+/-- The root bound row `y9_hi` is exactly `P (y9 (dr g j)) ≤ 63/25` and
+`63/25 = 2.52` (`LpSemFamX.lean:395`; root97 via `isStdExactHeadFam`). -/
+theorem mSatRX_y9hi_bound (g : GraphData) (P : LpPointX) (j : Nat)
+    (h : mSatRX P (modelOfReal g .y9_hi j)) :
+    P (LpVarX.y9 (dr g j)) ≤ (2.52 : ℝ) := by
+  have h' : mSatRX P (modelOfReal g .y9_hi j)
+      ↔ P (LpVarX.y9 (dr g j)) ≤ ((63 / 25 : ℚ) : ℝ) := by
+    constructor
+    · intro h0
+      simpa only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, lsumR,
+        List.map_cons, List.map_nil, Rat.cast_one, one_mul, add_zero] using h0
+    · intro h0
+      simpa only [mSatRX, modelOfReal, modelOfXR, castModelXR, modelOfX, lsumR,
+        List.map_cons, List.map_nil, Rat.cast_one, one_mul, add_zero] using h0
+  have h25 : ((63 / 25 : ℚ) : ℝ) ≤ (2.52 : ℝ) := by norm_num
+  exact ((h'.mp h).trans h25)
+
+/-- **First free supply block (M2 geo half input)**: the y8/y9 half of the
+`dart_std4` box is implied by `ModelSatR2`'s own root bound rows
+(`y8_hi`/`y9_hi`, rhs `63/25 = 2.52` exactly), given the dart-index
+witnesses.  The y5/y6 half is NOT a root row (root rhs = 3); it is the
+M0/M2 variant-selection datum. -/
+theorem dartStd4Box_hi89_of_modelSatR2 {g : GraphData} {P : LpPointX}
+    (hM : ModelSatR2 g true P) (i : Nat)
+    (h8 : ∃ j ∈ dartIdx g, dr g j = dk g 4 i)
+    (h9 : ∃ j ∈ dartIdx g, dr g j = dk g 4 i) :
+    P (LpVarX.y8 (dk g 4 i)) ≤ (2.52 : ℝ) ∧
+      P (LpVarX.y9 (dk g 4 i)) ≤ (2.52 : ℝ) := by
+  obtain ⟨j8, hj8, hjd8⟩ := h8
+  obtain ⟨j9, hj9, hjd9⟩ := h9
+  have hg8 : famGuard2 g true .y8_hi P j8 := famGuard2Var_root_true false g P j8 .y8_hi
+    (by decide)
+  have hg9 : famGuard2 g true .y9_hi P j9 := famGuard2Var_root_true false g P j9 .y9_hi
+    (by decide)
+  refine ⟨?_, ?_⟩
+  · rw [← hjd8]
+    exact mSatRX_y8hi_bound g P j8 (hM .y8_hi j8 hj8 hg8)
+  · rw [← hjd9]
+    exact mSatRX_y9hi_bound g P j9 (hM .y9_hi j9 hj9 hg9)
+
+/-! ## §6 R2 tree walk (`TreeOKR2` / `treeWalkR2` / `TerminalRefutedR2`) -/
+
+/-- **R2 tree certificate predicate**: exact mirror of `TreeOKR` with the
+true-guard `ModelSatR2 g true P`.  Terminals have NO `hguard` slot: every
+row comes from `ModelSatR2.hpre`; root97 guards are `True`, the `ineq106`
+guard is a decidable graph fact, the quad guards are `dartStd4Box` (V1) or
+unconditional (V2), and branch-family guards (RHB / `yy*` / conditional
+families, `TODO-M2`) are discharged along the split path `bc` / `acc` —
+the shape of HOL `verify_lp_case`
+(`prove_flyspeck_lp.hl:865-980`). -/
+inductive TreeOKR2 (bc : LpSplitNode → Nat → LpPointX → Prop)
+    (cg : LpSplitNode → Nat → GraphData → GraphData) :
+    GraphData → (LpPointX → Prop) → LpCaseTree → Prop where
+  | terminal {g acc term} :
+      (∀ P, NonnegX P → ModelSatR2 g true P → acc P → False) →
+      TreeOKR2 bc cg g acc (.terminal term)
+  | split {g acc n cs} :
+      (∀ P, NonnegX P → ModelSatR2 g true P → acc P →
+        ∃ i, ∃ _h : i < cs.length,
+          bc n i P ∧ ModelSatR2 (cg n i g) true P) →
+      (∀ (i : Nat) (h : i < cs.length),
+        TreeOKR2 bc cg (cg n i g)
+          (fun P => acc P ∧ bc n i P ∧ ModelSatR2 (cg n i g) true P)
+          (cs.get ⟨i, h⟩)) →
+      TreeOKR2 bc cg g acc (.split n cs)
+
+/-- **R2 tree walk theorem (core; true proof by tree induction)** — the
+certificate half of the R2 bridge: a supplied `TreeOKR2` refutes every
+nonnegative point satisfying the guarded model and the path condition. -/
+theorem treeWalkR2 (bc cg) {g acc t} (h : TreeOKR2 bc cg g acc t) :
+    ∀ P, NonnegX P → ModelSatR2 g true P → acc P → False := by
+  induction h with
+  | terminal hleaf => exact hleaf
+  | split hcover _ ih =>
+      intro P hP hM hA
+      obtain ⟨i, hi, hb, hMc⟩ := hcover P hP hM hA
+      exact ih i hi P hP hMc ⟨hA, hb, hMc⟩
+
+/-- Single-terminal refutation interface for the R2 packed certificates
+(M2/M3 consumers assemble it from `TermBound.sound_real` +
+`ModelSatR2.hpre` + decide-level `ineq106` + path-discharged guards). -/
+def TerminalRefutedR2 (g : GraphData) (acc : LpPointX → Prop) : Prop :=
+  ∀ P, NonnegX P → ModelSatR2 g true P → acc P → False
+
+theorem TreeOKR2.terminalRefutedR2 {bc cg g acc term}
+    (h : TerminalRefutedR2 g acc) : TreeOKR2 bc cg g acc (.terminal term) :=
+  TreeOKR2.terminal h
+
+/-- Per-graph LP certificate semantics (R2). -/
+def LpGraphCertifiedR2 (g : GraphData) : Prop :=
+  ∀ P : LpPointX, NonnegX P → ModelSatR2 g true P → MainSatX g P → False
+
+theorem lpGraphCertifiedR2_of_treeOKR2 (bc cg) (g t)
+    (h : TreeOKR2 bc cg g (fun P => MainSatX g P) t) : LpGraphCertifiedR2 g :=
+  fun P hP hM hMn => treeWalkR2 bc cg h P hP hM hMn
+
+/-- **Certificate obligation pinned** (mirror of `hcert_implies_refutation`):
+any archive certificate in the R2 sense forces an unconditional refutation
+at each archive graph. -/
+theorem hcert2_implies_refutation {L : fgraph ℕ}
+    (h : ∀ L ∈ Kepler.Assembly.tameArchiveLists,
+      ∃ (t : LpCaseTree) (bc : LpSplitNode → Nat → LpPointX → Prop)
+        (cg : LpSplitNode → Nat → GraphData → GraphData),
+        TreeOKR2 bc cg ⟨L⟩ (fun P => MainSatX ⟨L⟩ P) t)
+    (hL : L ∈ Kepler.Assembly.tameArchiveLists) :
+    ∀ P, NonnegX P → ModelSatR2 ⟨L⟩ true P → MainSatX ⟨L⟩ P → False := by
+  obtain ⟨t, bc, cg, ht⟩ := h L hL
+  exact fun P hP hM hMn => treeWalkR2 bc cg ht P hP hM hMn
+
+
+end Kepler.Text.LP.GeoCore.ModelR2
+end
+
+/-! ### Section: `LpModelSatX` -/
+section
 namespace Kepler.Text.LP.GeoCore.ModelX
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -287,7 +934,7 @@ noncomputable def Box4PerimZ : Dart4Box :=
 
 /-- The 116 M1 true-guard arms (97 `isClosedRootFam97` + `ineq106` +
 `ineq119`/`ineq120` + `RHBLO`/`RHBHI` + the 14 non-root `yy`). -/
-def isM1TrueGuardArm (f : FamX) : Bool :=
+noncomputable def isM1TrueGuardArm (f : FamX) : Bool :=
   isClosedRootFam97 f ||
   (f = .inl .ineq106) || (f = .inl .ineq119) || (f = .inl .ineq120) ||
   (f = .RHBLO) || (f = .RHBHI) ||
@@ -483,3 +1130,4 @@ theorem treeWalkX_of_treeOKR2 (bc cg) {g acc t} (h : TreeOKR2 bc cg g acc t) :
 
 
 end Kepler.Text.LP.GeoCore.ModelX
+end

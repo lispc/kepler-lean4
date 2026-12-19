@@ -314,17 +314,17 @@ private theorem p15_mem_of_good {u0 u1 w1 w2 v : V3} {r a : ℝ}
       real_inner_smul_left, real_inner_smul_left, inner_eq_dot, inner_eq_dot, inner_eq_dot, h11]
   have hnormUB : ‖p15_comboMap u0 u1 w1 w2 v‖ ≤ x * dist u0 u1 + (y * dist u0 w1 + z * dist u0 w2) := by
     simpa [hcmb, norm_sub_rev, dist_eq_norm] using p15_norm_triple (u1 - u0) (w1 - u0) (w2 - u0) hx0 hy0 hz0
-  have hδ1ge : -(y * dist u0 w1 * dist u0 u1) ≤ y * ((w1 - u0) ⬝ᵥ (u1 - u0)) := by nlinarith [hδlow w1]
-  have hδ2ge : -(z * dist u0 w2 * dist u0 u1) ≤ z * ((w2 - u0) ⬝ᵥ (u1 - u0)) := by nlinarith [hδlow w2]
+  have hδ1ge : -(y * dist u0 w1 * dist u0 u1) ≤ y * ((w1 - u0) ⬝ᵥ (u1 - u0)) := by nlinarith only [hy0, hδlow w1]
+  have hδ2ge : -(z * dist u0 w2 * dist u0 u1) ≤ z * ((w2 - u0) ⬝ᵥ (u1 - u0)) := by nlinarith only [hz0, hδlow w2]
   have hconemem : u0 + p15_comboMap u0 u1 w1 w2 v ∈ rconeGt u0 u1 a := by
     show (u0 + p15_comboMap u0 u1 w1 w2 v - u0) ⬝ᵥ (u1 - u0) >
       dist (u0 + p15_comboMap u0 u1 w1 w2 v) u0 * dist u1 u0 * a
     rw [add_sub_cancel_left, dist_eq_norm, add_sub_cancel_left, dist_comm u1 u0]
     by_cases ha0 : 0 ≤ a
-    · nlinarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hnormUB hD.le) ha0]
+    · nlinarith only [hdoteq, hδ1ge, hδ2ge, hC2, hD, mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hnormUB hD.le) ha0]
     · have hR : ‖p15_comboMap u0 u1 w1 w2 v‖ * dist u0 u1 * a ≤ 0 :=
         mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (norm_nonneg _) hD.le) (le_of_not_ge ha0)
-      nlinarith [mul_pos hD (show 0 < x * dist u0 u1 - y * dist u0 w1 - z * dist u0 w2 by linarith)]
+      nlinarith only [hdoteq, hδ1ge, hδ2ge, hR, mul_pos hD (show 0 < x * dist u0 u1 - y * dist u0 w1 - z * dist u0 w2 by linarith only [hC1])]
   have hcap : u0 + p15_comboMap u0 u1 w1 w2 v ∈ conicCap u0 u1 r a :=
     ⟨Metric.mem_closedBall.mpr (by rw [dist_eq_norm, add_sub_cancel_left]; exact hball.le), hconemem⟩
   have hqform : u0 + p15_comboMap u0 u1 w1 w2 v = (1 - x - y - z) • u0 + x • u1 + y • w1 + z • w2 := by
@@ -343,21 +343,23 @@ private theorem p15_box_pos {u0 u1 w1 w2 : V3} {r a : ℝ} (hr : 0 < r) (ha : a 
   have hκ_ex : ∃ κ : ℝ, 0 < κ ∧ κ * dist u0 u1 > dist u0 w1 + dist u0 w2 ∧
       κ * dist u0 u1 * (1 - a) > (1 + a) * (dist u0 w1 + dist u0 w2) := by
     set D := dist u0 u1; set S := dist u0 w1 + dist u0 w2
+    have hS : 0 < S := by linarith only [hE, hF]
+    have h1ma : 0 < 1 - a := by linarith only [ha]
     by_cases h1a : 0 < 1 + a
-    · refine ⟨(2 * ((1 + a) * S) + (1 - a) * (D + 2 * S)) / ((1 - a) * D),
-        div_pos (by nlinarith) (by nlinarith), ?_, ?_⟩
-      · have hT : (1 - a) * D ≠ 0 := by nlinarith
-        have h1 : S * (1 - a) < (2 * ((1 + a) * S) + (1 - a) * (D + 2 * S)) / ((1 - a) * D) * D * (1 - a) := by
-          rw [mul_assoc, mul_comm D (1 - a), div_mul_cancel₀ _ hT]; nlinarith
-        exact lt_of_mul_lt_mul_right h1 (by linarith)
-      · rw [mul_assoc, mul_comm D (1 - a), div_mul_cancel₀ _ (by nlinarith)]; nlinarith
-    · refine ⟨(D + S) / D, div_pos (by linarith) hD, ?_, ?_⟩
-      · rw [div_mul_cancel₀ _ hD.ne']; linarith
-      · rw [div_mul_cancel₀ _ hD.ne']; nlinarith
+    · have hTD : 0 < (1 - a) * D := mul_pos h1ma hD
+      refine ⟨(2 * ((1 + a) * S) + (1 - a) * (D + 2 * S)) / ((1 - a) * D),
+        div_pos (by nlinarith only [h1a, h1ma, hS, hD]) hTD, ?_, ?_⟩
+      · have h1 : S * (1 - a) < (2 * ((1 + a) * S) + (1 - a) * (D + 2 * S)) / ((1 - a) * D) * D * (1 - a) := by
+          rw [mul_assoc, mul_comm D (1 - a), div_mul_cancel₀ _ hTD.ne']; nlinarith only [h1a, h1ma, hS, hD]
+        exact lt_of_mul_lt_mul_right h1 h1ma.le
+      · rw [mul_assoc, mul_comm D (1 - a), div_mul_cancel₀ _ hTD.ne']; nlinarith only [h1a, h1ma, hS, hD]
+    · refine ⟨(D + S) / D, div_pos (by linarith only [hD, hS]) hD, ?_, ?_⟩
+      · rw [div_mul_cancel₀ _ hD.ne']; linarith only [hD]
+      · rw [div_mul_cancel₀ _ hD.ne']; nlinarith only [h1a, h1ma, hS, hD]
   obtain ⟨κ, hκ0, hκ1, hκ2⟩ := hκ_ex
   set P := κ + 2; set Q := κ * dist u0 u1 + dist u0 w1 + dist u0 w2
-  have hP : 0 < P := by linarith
-  have hQ : 0 < Q := by nlinarith
+  have hP : 0 < P := by linarith only [hκ0]
+  have hQ : 0 < Q := by nlinarith only [hκ0, hD, hE, hF]
   set c := min (1 / (2 * P)) (r / (2 * Q))
   have hc0 : 0 < c := lt_min (by positivity) (by positivity)
   have hc1 : c * P < 1 := by
@@ -388,14 +390,15 @@ private theorem p15_box_pos {u0 u1 w1 w2 : V3} {r a : ℝ} (hr : 0 < r) (ha : a 
   have hvG : vstar ∈ G := by
     simp only [G, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Ioi, Set.mem_Ioo, sub_pos,
       Metric.mem_ball, dist_zero_right, vstar, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    refine ⟨⟨⟨⟨⟨⟨mul_pos hc0 hκ0, hc0⟩, hc0⟩, by nlinarith⟩, by nlinarith⟩, ⟨by nlinarith, by nlinarith⟩⟩, ?_⟩
+    refine ⟨⟨⟨⟨⟨⟨mul_pos hc0 hκ0, hc0⟩, hc0⟩, by nlinarith only [hc0, hκ1]⟩,
+      by nlinarith only [hc0, hκ2]⟩, ⟨by nlinarith only [hc0, hκ0], by nlinarith only [hc1]⟩⟩, ?_⟩
     have hcmbv : p15_comboMap u0 u1 w1 w2 (WithLp.toLp 2 ![c * κ, c, c]) =
         (c * κ) • (u1 - u0) + c • (w1 - u0) + c • (w2 - u0) := by
       dsimp only [p15_comboMap, LinearMap.coe_mk, AddHom.coe_mk]; rw [Fin.sum_univ_three]; simp [p15_bvec]
     have hnb := p15_norm_triple (u1 - u0) (w1 - u0) (w2 - u0) (mul_pos hc0 hκ0) hc0 hc0
     rw [norm_sub_rev u1 u0, norm_sub_rev w1 u0, norm_sub_rev w2 u0,
       ← dist_eq_norm, ← dist_eq_norm, ← dist_eq_norm] at hnb
-    rw [hcmbv]; nlinarith
+    rw [hcmbv]; linarith only [hnb, hc2]
   obtain ⟨ε, hε0, hεsub⟩ := Metric.isOpen_iff.mp hGopen vstar hvG
   have hposB : 0 < volume.real (Metric.ball vstar ε) := by
     rw [Measure.real_def]
@@ -596,12 +599,12 @@ private theorem p15_affDim_voronoiList2 (V : Set V3) (u0 u1 : V3)
   have hDmid1 : ∀ v ∈ D, inner ℝ (p - u1) v = 0 := fun v hv => by
     rw [hmid1, inner_neg_left, ← hmid0, hDmid0 v hv, neg_zero]
   have hd2sq : d2 ^ 2 < 2 := by
-    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
+    nlinarith only [hd2lt, hd2pos, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
   set s : ℝ := Real.sqrt (4 - d2 ^ 2)
   have hsnn : 0 ≤ s := Real.sqrt_nonneg _
   have hsd2 : d2 < s := by
-    have hsq : d2 ^ 2 < s ^ 2 := by rw [Real.sq_sqrt (by linarith)]; linarith
-    nlinarith
+    have hsq : d2 ^ 2 < s ^ 2 := by rw [Real.sq_sqrt (by linarith only [hd2sq])]; linarith only [hd2sq]
+    exact lt_of_pow_lt_pow_left₀ 2 hsnn hsq
   set R : ℝ := (s - d2) / 4
   have hRpos : 0 < R := by positivity
   have hmargin : ∀ w ∈ V, w ≠ u0 → w ≠ u1 → s ≤ ‖w - p‖ := fun w hw hw0 hw1 => by
@@ -614,9 +617,11 @@ private theorem p15_affDim_voronoiList2 (V : Set V3) (u0 u1 : V3)
     have hcross : inner ℝ (w - p) (p - u0) + inner ℝ (w - p) (p - u1) = 0 := by
       rw [← inner_add_right, show (p - u0) + (p - u1) = 0 by rw [hmid0, hmid1]; abel, inner_zero_right]
     have hsq : s ^ 2 ≤ ‖w - p‖ ^ 2 := by
-      rw [Real.sq_sqrt (by linarith)]
-      nlinarith [sq_nonneg (‖w - u0‖ - 2), sq_nonneg (‖w - u1‖ - 2)]
-    nlinarith [norm_nonneg (w - p)]
+      rw [Real.sq_sqrt (by linarith only [hd2sq])]
+      have hsq0 : (4 : ℝ) ≤ ‖w - u0‖ ^ 2 := by nlinarith only [hsep0]
+      have hsq1 : (4 : ℝ) ≤ ‖w - u1‖ ^ 2 := by nlinarith only [hsep1]
+      linarith only [h0, h1, hcross, hsq0, hsq1]
+    exact le_of_sq_le_sq hsq (norm_nonneg _)
   have hpair : S = voronoiClosed V u1 ∩ voronoiClosed V u0 := by
     change voronoiSet V (([u0, u1].toFinset : Set V3)) = _
     rw [show ([u0, u1].toFinset : Set V3) = ({u0, u1} : Set V3) by ext x; simp, VORONOI_SET_2]
@@ -626,7 +631,7 @@ private theorem p15_affDim_voronoiList2 (V : Set V3) (u0 u1 : V3)
     have h1 : ‖(p + v) - u1‖ ^ 2 = d2 ^ 2 + ‖v‖ ^ 2 := by
       rw [show (p + v) - u1 = (p - u1) + v by abel, norm_add_sq_real, hDmid1 v hv, hpu1]; ring
     rw [dist_eq_norm, dist_eq_norm]
-    nlinarith [norm_nonneg ((p + v) - u0), norm_nonneg ((p + v) - u1)]
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (h0.trans h1.symm)
   have hmem : ∀ v ∈ D, ‖v‖ ≤ R → p + v ∈ S := fun v hv hvR => by
     have hmain : ∀ w ∈ V, dist (p + v) u0 ≤ dist (p + v) w := fun w hw => by
       rcases eq_or_ne w u0 with rfl | hw0

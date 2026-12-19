@@ -26,8 +26,8 @@ module
 
 public import Kepler.LP.GeoCore.LpSplitTransport
 public import Kepler.LP.GeoCore.LpGeoD1Assembly
-public import Kepler.LP.GeoCore.LpGeoOrbitSums
-public import Kepler.LP.GeoCore.LpGeoQuadDict
+public import Kepler.LP.GeoCore.LpGeoYBridge
+public import Kepler.LP.GeoCore.LpGeoQuadAtoms
 public import Kepler.LP.StaticBridge.LpIneqProps
 
 @[expose] public section

@@ -17,7 +17,6 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Kernels.TextBridges.Wt1TowerKit
-public import Kepler.Nli.Kernels.TextBridges.Wt1MatanDDAnti
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 
 @[expose] public section

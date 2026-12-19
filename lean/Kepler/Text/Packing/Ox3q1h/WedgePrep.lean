@@ -911,19 +911,19 @@ private theorem p25w_ratio_le {x1 x2 x3 x4 x4' x5 x6 : ℝ} (hx1 : 0 < x1)
   have hsub : d1 = d0 - 2 * x1 * (x4' - x4) := by simp only [d0, d1, deltaX4]; ring
   have hmid : 2 * (D1 - D0) = (d0 + d1) * (x4' - x4) := by simp only [d0, d1, D0, D1, deltaX, deltaX4]; ring
   have hinv : d0 ^ 2 + 4 * x1 * D0 = d1 ^ 2 + 4 * x1 * D1 := by simp only [d0, d1, D0, D1, deltaX, deltaX4]; ring
-  have hdec : d1 ≤ d0 := by nlinarith
+  have hdec : d1 ≤ d0 := by nlinarith only [hsub, hx1, h44]
   have hs0lt : 0 < 4 * x1 * D0 := by positivity
   have hs1lt : 0 < 4 * x1 * D1 := by positivity
   rcases le_or_gt 0 d1 with hP1 | hP1
-  · have hDle : D0 ≤ D1 := by nlinarith
-    have hsq : Real.sqrt (4 * x1 * D0) ≤ Real.sqrt (4 * x1 * D1) := Real.sqrt_le_sqrt (by nlinarith)
-    refine le_trans (div_le_div_of_nonneg_right (by linarith) (Real.sqrt_nonneg _))
+  · have hDle : D0 ≤ D1 := by nlinarith only [hmid, hP1, hdec, h44]
+    have hsq : Real.sqrt (4 * x1 * D0) ≤ Real.sqrt (4 * x1 * D1) := Real.sqrt_le_sqrt (by nlinarith only [hx1, hDle])
+    refine le_trans (div_le_div_of_nonneg_right (by linarith only [hdec]) (Real.sqrt_nonneg _))
       ((div_le_div_iff₀ (Real.sqrt_pos.mpr hs0lt) (Real.sqrt_pos.mpr hs1lt)).mpr
-        (mul_le_mul_of_nonpos_left hsq (by linarith)))
+        (mul_le_mul_of_nonpos_left hsq (by linarith only [hP1])))
   · rcases le_or_gt 0 d0 with hP0 | hP0
-    · exact le_trans (div_nonpos_of_nonpos_of_nonneg (by linarith) (Real.sqrt_nonneg _))
-        (div_nonneg (by linarith) (Real.sqrt_nonneg _))
-    · have hDle : D1 ≤ D0 := by nlinarith
+    · exact le_trans (div_nonpos_of_nonpos_of_nonneg (by linarith only [hP0]) (Real.sqrt_nonneg _))
+        (div_nonneg (by linarith only [hP1]) (Real.sqrt_nonneg _))
+    · have hDle : D1 ≤ D0 := by nlinarith only [hmid, hP0, hP1, h44]
       have hsqnum : d0 ^ 2 * (4 * x1 * D1) ≤ d1 ^ 2 * (4 * x1 * D0) := by
         have hcert : (D1 - D0) * (d1 ^ 2 + 4 * x1 * D1) * (4 * x1) ≤ 0 :=
           mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)) (by positivity)
@@ -949,9 +949,9 @@ private theorem p25w_dihXf_mono_x4 {x1 x2 x3 x4 x4' x5 x6 : ℝ} (hx1 : 0 < x1)
       have hmid : 2 * (deltaX x1 x2 x3 x4' x5 x6 - deltaX x1 x2 x3 x4 x5 x6) =
           (deltaX4 x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4' x5 x6) * (x4' - x4) := by
         simp only [deltaX, deltaX4]; ring
-      by_contra hcon; nlinarith [mul_nonneg (mul_nonneg zero_le_two hx1.le) (sub_nonneg.mpr h44)]
+      by_contra hcon; nlinarith only [hcon, hsub, hmid, hd, hD1, h44, mul_nonneg (mul_nonneg zero_le_two hx1.le) (sub_nonneg.mpr h44)]
     have hz : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4' x5 x6) = 0 :=
-      Real.sqrt_eq_zero_of_nonpos (by nlinarith)
+      Real.sqrt_eq_zero_of_nonpos (by nlinarith only [hx1, hD1])
     rw [hz, p25w_atn2_eq_arctan (Real.sqrt_pos.mpr hs0)]
     have hArcL := (Real.arctan_lt_pi_div_two (-(deltaX4 x1 x2 x3 x4 x5 x6) /
       Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6))).le
@@ -976,16 +976,17 @@ theorem EDGE_LE_2RAD {x1 x2 x3 x4 x5 x6 : ℝ} (hd : 0 < deltaX x1 x2 x3 x4 x5 x
         (-x1*x4*x4 + x1*x4*x5 + x2*x4*x5 - x2*x5*x5 + x1*x4*x6 + x3*x4*x6 +
           x2*x5*x6 + x3*x5*x6 - 2*x4*x5*x6 - x3*x6*x6) ^ 2 +
         4 * deltaX x1 x2 x3 x4 x5 x6 * (x4 * x5 * x6) := by simp only [rhoX, deltaX, upsX]; ring
-    nlinarith [sq_nonneg (-x1*x4*x4 + x1*x4*x5 + x2*x4*x5 - x2*x5*x5 + x1*x4*x6 + x3*x4*x6 +
-      x2*x5*x6 + x3*x5*x6 - 2*x4*x5*x6 - x3*x6*x6)]
+    have hsq := sq_nonneg (-x1*x4*x4 + x1*x4*x5 + x2*x4*x5 - x2*x5*x5 + x1*x4*x6 + x3*x4*x6 +
+      x2*x5*x6 + x3*x5*x6 - 2*x4*x5*x6 - x3*x6*x6)
+    linarith only [hid, hsq]
   have hface : upsX x4 x5 x6 ≤ 4 * x5 * x6 := by
-    have : 4 * x5 * x6 - upsX x4 x5 x6 = (x5 + x6 - x4) ^ 2 := by simp only [upsX]; ring
-    linarith [sq_nonneg (x5 + x6 - x4)]
+    have huf : 4 * x5 * x6 - upsX x4 x5 x6 = (x5 + x6 - x4) ^ 2 := by simp only [upsX]; ring
+    linarith only [huf, sq_nonneg (x5 + x6 - x4)]
   have hchord : x4 ≤ 4 * (x4 * x5 * x6 / upsX x4 x5 x6) := by
-    rw [← mul_div_assoc, le_div_iff₀ hup]; nlinarith
+    rw [← mul_div_assoc, le_div_iff₀ hup]; nlinarith only [h4, hface]
   have heta : x4 * x5 * x6 / upsX x4 x5 x6 ≤ rad2XP25 x1 x2 x3 x4 x5 x6 := by
-    simp only [rad2XP25, rad2X]; rw [div_le_div_iff₀ hup (by positivity)]; linarith
-  linarith
+    simp only [rad2XP25, rad2X]; rw [div_le_div_iff₀ hup (by positivity)]; linarith only [hchi0]
+  linarith only [hchord, heta]
 
 theorem RAD2_Y_SQRT8 {y1 y2 y3 y5 y6 : ℝ} (h5 : 2 ≤ y5) (h6 : 2 ≤ y6)
     (h5' : y5 < 4) (h6' : y6 < 4) (hd : 0 < deltaY y1 y2 y3 (Real.sqrt 8) y5 y6) :

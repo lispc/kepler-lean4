@@ -10,7 +10,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.OxCompact.Y4MonoCore
+public import Kepler.Nli.Engines.OxCompact.Core
 
 @[expose] public section
 

@@ -61,7 +61,6 @@
 module
 
 public import Kepler.Nli.Interval.Div
-public import Kepler.Nli.Interval.Ball
 
 @[expose] public section
 

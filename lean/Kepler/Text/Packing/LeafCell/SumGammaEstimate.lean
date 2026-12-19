@@ -127,7 +127,7 @@ theorem pa18_affSpan2_subset_affGe {u0 u1 v : V3} (h01 : u0 ≠ u1)
 theorem pa18_nullSet_affGe2 (u0 u1 v : V3) :
     nullSet (affGe ({u0, u1} : Set V3) ({v} : Set V3)) :=
   pa18_coplanar_measure_null ⟨u0, u1, v, fun _ hx => by
-    rw [show ({u0, u1, v} : Set V3) = {u0, u1} ∪ {v} by ext w; simp; tauto]
+    rw [show ({u0, u1, v} : Set V3) = {u0, u1} ∪ {v} by ext w; simp; clear * -; tauto]
     exact pa18_affsign_mem_affSpan hx⟩ subset_rfl
 
 /-- HOL `NULLSET_RULES` (union half). -/
@@ -426,14 +426,14 @@ theorem BDXKHTW {V : Set V3} {X : Set V3} {u0 u1 v1 v2 : V3}
       leaf V [a, b, v] → X = ccCell V [a, b, v] → False := fun a b hab hlab hXeq => by
     have hset : ({a, b, v} : Set V3) = {u0, u1, v} := by
       ext t; have ht := Set.ext_iff.mp hab t
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht ⊢; tauto
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht ⊢; clear * - ht; tauto
     have hncab : ¬Collinear3 a b v := fun hcol => hncv (by show Collinear ℝ _; rwa [← hset])
     have hχp : 0 ≤ chiMsb [a, b, v] p := CELL_NN hp hs hlab (hXeq ▸ hpw.1)
     have hχq : 0 ≤ chiMsb [a, b, v] q := CELL_NN hp hs hlab (hXeq ▸ hqX.1)
     have hχx : chiMsb [a, b, v] (c • p + d • q) = 0 := by
       refine AFFINE_IMP_CHI_MSB_0 [a, b, v] _ (by simp) ?_
       rw [pa18_set3, hxdef, hset, show ({u0, u1, v} : Set V3) = {u0, u1} ∪ {v} by
-        ext t; simp; tauto]
+        ext t; simp; clear * -; tauto]
       exact AFF_GT_SUBSET_AFFINE_HULL _ _ hxaffGt
     rw [CHI_MSB_ADDITIVE [a, b, v] p q c d hcd] at hχx
     obtain ⟨hχp0, hχq0⟩ := ADD_NN_ZERO c d _ _ hcpos hdpos hχp hχq hχx
@@ -442,7 +442,7 @@ theorem BDXKHTW {V : Set V3} {X : Set V3} {u0 u1 v1 v2 : V3}
         w ∈ (affineSpan ℝ ({a, b, v} : Set V3) : Set V3) := fun w hw => by
       refine COPLANAR_INSERT w hdim ?_
       convert (CHI_MSB_COPLANAR a b v w).2 hw using 1
-      ext t; simp; tauto
+      ext t; simp; clear * -; tauto
     refine hcopq ⟨a, b, v, ?_⟩
     rintro t (ht | ht | ht | ht) <;> rw [ht]
     · exact hmem p hχp0
@@ -451,7 +451,7 @@ theorem BDXKHTW {V : Set V3} {X : Set V3} {u0 u1 v1 v2 : V3}
     · exact mem_affineSpan ℝ (by rw [hset]; simp)
   by_cases hXYc : X = ccCell V [u0, u1, v]
   · exact hcontra u0 u1 rfl hleafv hXYc
-  · exact hcontra u1 u0 (by ext t; simp; tauto) (ZASUVOR hp hs hleafv).1
+  · exact hcontra u1 u0 (by ext t; simp; clear * -; tauto) (ZASUVOR hp hs hleafv).1
       (pa18w4_swap_via_CFFONNL hp hs hleafv hX he x hxX hxaffGt hXYc)
 
 /-! ### Wedge complements and `EWYBJUA` (leaf_cell.hl:4167-4306) -/
@@ -898,11 +898,11 @@ theorem SUM_GAMMAX_LMFUN_ESTIMATE : SUM_GAMMAX_LMFUN_ESTIMATE_concl := by
   have hT3'fin : T3'.Finite := hT1fin.subset hT3'sub
   have hd1r : (Nat.card T3 : ℝ) ≤ d1 * r ^ 2 := by
     rw [show T3 = (V ∩ Metric.ball 0 r) \ (V ∩ Metric.ball 0 (r - 8)) by
-      ext u; simp [T3]; tauto]
+      ext u; simp [T3]; clear * -; tauto]
     exact hd1 r hr1
   have hd3r : (Nat.card T3' : ℝ) ≤ d3 * r ^ 2 := by
     rw [show T3' = (V ∩ Metric.ball 0 r) \ (V ∩ Metric.ball 0 (r - 16)) by
-      ext u; simp [T3']; tauto]
+      ext u; simp [T3']; clear * -; tauto]
     exact hd3 r hr1
   set B : Set (Set V3) := {X | X ⊆ Metric.ball 0 r ∧ X ∈ mcellSet V}
   set B0 : Set (Set V3) := {X | X ∈ B ∧ criticalEdgeX V X = ∅}
@@ -912,7 +912,7 @@ theorem SUM_GAMMAX_LMFUN_ESTIMATE : SUM_GAMMAX_LMFUN_ESTIMATE_concl := by
   have hB1fin : B1.Finite := hBfin.subset fun _ hX => hX.1
   have hB0pos : 0 ≤ setSum B0 (fun X => gammaX V X lmfun) :=
     p18_setSum_nonneg hB0fin _ fun X hX => hts V X hsat hpack hX.1.2 hX.2
-  have hBsplit : B = B0 ∪ B1 := by ext X; simp only [B0, B1, Set.mem_union, Set.mem_ofPred]; tauto
+  have hBsplit : B = B0 ∪ B1 := by ext X; simp only [B0, B1, Set.mem_union, Set.mem_ofPred]; clear * -; tauto
   have hB0B1disj : Disjoint B0 B1 := Set.disjoint_left.mpr fun _ h1 h2 => h2.2 h1.2
   set T2 : Set (Set V3) := {y | ∃ u ∈ T1, ∃ v ∈ T1, u ≠ v ∧ y = {u, v} ∧ hl [u, v] ≤ hplus}
   let pairsOf (S : Set V3) : Set (Set V3) :=
@@ -951,14 +951,14 @@ theorem SUM_GAMMAX_LMFUN_ESTIMATE : SUM_GAMMAX_LMFUN_ESTIMATE_concl := by
   have hfamcard : ∀ e ∈ T2, (Nat.card (cellCluster V e) : ℝ) ≤ c2 := fun e he => by
     obtain ⟨u, v, rfl, _, huV, _, _, _, _⟩ := hT2pts e he
     rw [show cellCluster V {u, v} = {X | X ∈ mcellSet V ∧ ({u, v} : Set V3) ∈ criticalEdgeX V X}
-      by ext X; simp only [cellCluster, Set.mem_ofPred]; tauto]
+      by ext X; simp only [cellCluster, Set.mem_ofPred]; clear * -; tauto]
     exact Nat.cast_le.mpr (p18_crit_family_card V u v hs hp huV c2n hc2)
   let inB (s : ℝ) (e : Set V3) : Set (Set V3) := {X | X ∈ cellCluster V e ∧ X ⊆ Metric.ball 0 s}
   let outB (s : ℝ) (e : Set V3) : Set (Set V3) := {X | X ∈ cellCluster V e ∧ ¬(X ⊆ Metric.ball 0 s)}
   have hInFin : ∀ s, ∀ e ∈ T2, (inB s e).Finite := fun _ e he => (hfamfin e he).subset fun _ h => h.1
   have hOutFin : ∀ s, ∀ e ∈ T2, (outB s e).Finite := fun _ e he => (hfamfin e he).subset fun _ h => h.1
   have hSplit : ∀ s e, cellCluster V e = inB s e ∪ outB s e := fun s e => by
-    ext X; simp only [inB, outB, Set.mem_union, Set.mem_ofPred]; tauto
+    ext X; simp only [inB, outB, Set.mem_union, Set.mem_ofPred]; clear * -; tauto
   have hDisj : ∀ s e, Disjoint (inB s e) (outB s e) := fun _ _ =>
     Set.disjoint_left.mpr fun _ h1 h2 => h2.2 h1.2
   have hSubLe : ∀ {e : Set V3}, e ∈ T2 → ∀ {S : Set (Set V3)}, S ⊆ cellCluster V e →
@@ -1027,7 +1027,7 @@ theorem SUM_GAMMAX_LMFUN_ESTIMATE : SUM_GAMMAX_LMFUN_ESTIMATE_concl := by
     have hstep : ∀ e, setSum (inB (r - 8) e) (fun X => betaBumpV1 V e X) =
         setSum B8 (fun X => if e ∈ criticalEdgeX V X then betaBumpV1 V e X else 0) := fun e => by
       rw [← p18_setSum_filter htfin]; congr 1
-      ext X; simp only [inB, cellCluster, B8, Set.mem_ofPred]; tauto
+      ext X; simp only [inB, cellCluster, B8, Set.mem_ofPred]; clear * -; tauto
     simp only [hstep]
     rw [p18_setSum_fubini hT2fin htfin]
     refine p18_setSum_eq_zero htfin _ fun X ⟨hsubt, hmX⟩ => ?_
@@ -1049,7 +1049,7 @@ theorem SUM_GAMMAX_LMFUN_ESTIMATE : SUM_GAMMAX_LMFUN_ESTIMATE_concl := by
       · simp [h0]
       · exact (div_le_one (Nat.cast_pos.mpr (Nat.pos_of_ne_zero h0))).mpr
           (by exact_mod_cast Nat.pos_of_ne_zero h0)
-    nlinarith
+    nlinarith only [hgm, hW0, hW1, hcc1pos]
   have hT2Q3 : setSum T2 (fun e => setSum (cellCluster V e) (fun X => betaBumpV1 V e X)) ≤
       32 * (c2 * cc3 * d3) * r ^ 2 := by
     have hQ3split : setSum T2 (fun e => setSum (cellCluster V e) (fun X => betaBumpV1 V e X)) =

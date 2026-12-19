@@ -845,15 +845,18 @@ theorem cf4_rotation_dist_decrease {v w u : V3} (hv : v ≠ 0) (hw : w ≠ 0)
     have hge : c ≤ inner ℝ u w := by
       rcases le_or_gt t1 1 with hle1 | hgt1
       · have hgd : 0 ≤ inner ℝ u w ^ 2 - c ^ 2 := by
-          rw [hid]; exact mul_nonneg (by nlinarith) hcs
+          rw [hid]; exact mul_nonneg (by nlinarith only [ht1, hle1]) hcs
         rcases le_or_gt c 0 with hc0 | hc0
-        · nlinarith [hg, sq_nonneg ‖w‖]
-        · exact (sq_le_sq₀ hc0.le (by nlinarith [hg, sq_nonneg ‖w‖])).mp (by linarith)
+        · have hd0 : 0 ≤ d := by simp only [d]; exact sq_nonneg ‖w‖
+          nlinarith only [hg, ht1, ht2, hle1, hc0, hd0, hgd]
+        · have hd0 : 0 ≤ d := by simp only [d]; exact sq_nonneg ‖w‖
+          exact (sq_le_sq₀ hc0.le (by nlinarith only [hg, ht1, ht2, hc0, hd0])).mp (by linarith only [hgd])
       · have hgd2 : inner ℝ u w ^ 2 - c ^ 2 ≤ 0 := by
-          rw [hid]; exact mul_nonpos_of_nonpos_of_nonneg (by nlinarith) hcs
+          rw [hid]; exact mul_nonpos_of_nonpos_of_nonneg (by nlinarith only [hgt1]) hcs
         rcases le_or_gt c 0 with hc0 | hc0
-        · by_contra hcon; nlinarith
-        · nlinarith [hg, sq_nonneg ‖w‖]
+        · by_contra hcon; nlinarith only [hcon, hc0, hgd2]
+        · have hd0 : 0 ≤ d := by simp only [d]; exact sq_nonneg ‖w‖
+          nlinarith only [hg, ht1, ht2, hgt1, hc0, hd0]
     refine (sq_le_sq₀ dist_nonneg dist_nonneg).mp ?_
     rw [dist_eq_norm, dist_eq_norm, norm_sub_sq_real, norm_sub_sq_real, hnorm]
     linarith
@@ -900,9 +903,9 @@ theorem cf4_rotation_lemma {v u : V3}
     by simp [hsfe], fun t => cf4_orth_pair_norm hev hen _ _ (Real.sin_sq_add_cos_sq _),
     fun t ht => ?_, by fun_prop⟩
   have hsinφt : 0 ≤ Real.sin (φ * t) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg hφ0 ht.1) (by nlinarith [ht.2])
+    Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg hφ0 ht.1) (by nlinarith only [hφ0, hφpi, ht.2])
   have hsin2 : 0 ≤ Real.sin (φ - φ * t) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [ht.2]) (by nlinarith [ht.1])
+    Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith only [hφ0, ht.2]) (by nlinarith only [hφ0, hφpi, ht.1])
   refine (affGe_0_2_char hv0 hu0 hvu _).2
     ⟨(Real.sin φ)⁻¹ * Real.sin (φ - φ * t), (Real.sin φ)⁻¹ * Real.sin (φ * t),
       mul_nonneg (inv_nonneg.2 hsin.le) hsin2, mul_nonneg (inv_nonneg.2 hsin.le) hsinφt, ?_⟩
@@ -978,8 +981,8 @@ theorem cf4_rotation_family_special {v w n : V3} (hv : v ≠ 0) (hw : w ≠ 0)
         rw [dist_eq_norm, dist_eq_norm, hfw, cf4_orth_pair_norm_sq hev, hen,
           hwc, show v - c • v = (1 - c) • v by module, norm_smul, Real.norm_of_nonneg (by linarith), mul_pow]
         have hineq : (Real.cos (Real.pi * t) - c) ^ 2 + Real.sin (Real.pi * t) ^ 2 ≤ (1 - c) ^ 2 := by
-          nlinarith [Real.cos_le_one (Real.pi * t), Real.sin_sq_add_cos_sq (Real.pi * t)]
-        nlinarith [sq_nonneg ‖v‖]
+          nlinarith only [hc, Real.cos_le_one (Real.pi * t), Real.sin_sq_add_cos_sq (Real.pi * t)]
+        nlinarith only [hineq, sq_nonneg ‖v‖]
     · have hwn2 : ‖w‖ = c * ‖v‖ := by rw [hwc, norm_smul, Real.norm_of_nonneg hc.le]
       refine ⟨fun _ => v, continuous_const, rfl, ?_, fun _ => ⟨rfl, hvn⟩, fun _ _ => le_rfl,
         fun hfalse => (hfalse hcol).elim⟩
@@ -1110,7 +1113,7 @@ theorem cf4_aff_ge_inter_segments {v w u p : V3}
   obtain ⟨t, ht, hxt⟩ := (affGe_0_1_char u x).1 hxu
   obtain ⟨a, b, ha, hb, hpab⟩ := (affGe_0_2_char hv0 hu0 hvu p).1 hp
   rcases lt_or_eq_of_le (by linarith : c2 ≤ 1) with hc21 | rfl
-  · have hd0 : 0 < (1 - c2) + a * c2 := by nlinarith
+  · have hd0 : 0 < (1 - c2) + a * c2 := by nlinarith only [hc2, hc21, ha]
     have hkey : (1 - c2) • p + (a * c2) • w = (a * t + b * (1 - c2)) • u := by
       have hva : ((1 - c2) * a) • v + (a * c2) • w = (a * t) • u := by
         rw [show ((1 - c2) * a) • v + (a * c2) • w = a • (c1 • v + c2 • w) by
@@ -1154,7 +1157,7 @@ theorem cf4_continuous_intersection_point {v1 v2 w n : V3} (f : ℝ → V3) (t1 
       rw [← sq_abs]; exact sq_lt_sq₀ (abs_nonneg _) (by positivity) |>.mpr habs
     rw [show hG = ‖v1‖ ^ 2 * ‖v2‖ ^ 2 - inner ℝ v1 v2 ^ 2 by
       simp only [hG, real_inner_self_eq_norm_sq]; ring]
-    nlinarith
+    linarith only [hsq, mul_pow ‖v1‖ ‖v2‖ 2]
   let s : ℝ → ℝ := fun t => -inner ℝ (f t) n / (inner ℝ w n - inner ℝ (f t) n)
   let x : ℝ → V3 := fun t => (1 - s t) • f t + s t • w
   let α : ℝ → ℝ := fun t => (inner ℝ (x t) v1 * inner ℝ v2 v2 - inner ℝ (x t) v2 * inner ℝ v1 v2) / hG
@@ -1265,8 +1268,8 @@ private theorem cf4_in_aff_ge_cases {v1 v2 v w : V3}
     · exact hznb t1 t3 h1n ht3p (sub_eq_zero.mp (by rw [key1, hh0, zero_smul])).symm
     · exact hznb t2 t4 h2n ht4p (sub_eq_zero.mp (by rw [key2, hh0, zero_smul]))
   rcases lt_or_gt_of_ne hdne with hdpn | hdp
-  · have h2n0 : t2 ≤ 0 := by rcases hneg with h1n | h2n <;> nlinarith
-    have hd2p : 0 < t1 * t4 - t2 * t3 := by linarith
+  · have h2n0 : t2 ≤ 0 := hneg.elim (fun h1n => by nlinarith only [hdpn, ht3p, ht4p, h1n]) (fun h2n => h2n.le)
+    have hd2p : 0 < t1 * t4 - t2 * t3 := by linarith only [hdpn]
     refine Or.inr (Or.inl ((affGe_0_2_char hv0 hw0 hvw v1).2
       ⟨(t1 * t4 - t2 * t3)⁻¹ * t4, (t1 * t4 - t2 * t3)⁻¹ * -t2,
         by positivity, mul_nonneg (inv_nonneg.2 hd2p.le) (neg_nonneg.2 h2n0), ?_⟩))
@@ -1274,7 +1277,7 @@ private theorem cf4_in_aff_ge_cases {v1 v2 v w : V3}
       rw [show t4 • v - t2 • w = (t1 * t4 - t2 * t3) • v1 by rw [hveq, hw']; module,
         inv_smul_smul₀ hd2p.ne']
     rw [← hinv]; module
-  · have h1n0 : t1 ≤ 0 := by rcases hneg with h1n | h2n <;> nlinarith
+  · have h1n0 : t1 ≤ 0 := hneg.elim (fun h1n => h1n.le) (fun h2n => by nlinarith only [hdp, ht3p, ht4p, h2n])
     refine Or.inr (Or.inr ((affGe_0_2_char hv0 hw0 hvw v2).2
       ⟨(t2 * t3 - t1 * t4)⁻¹ * t3, (t2 * t3 - t1 * t4)⁻¹ * -t1,
         by positivity, mul_nonneg (inv_nonneg.2 hdp.le) (neg_nonneg.2 h1n0), ?_⟩))
@@ -1352,7 +1355,7 @@ theorem cf4_continuous_lemma_aff_ge {v1 v2 w : V3} (f : ℝ → V3) (h : ℝ) (h
       (segment ℝ (f t) w ∩ affGe {0} ({v1, v2} : Set V3)).Nonempty := fun t ht => by
     rw [le_antisymm ht.2 ht.1]; exact ⟨p0, ⟨u0, u0', hu00, hu00', hu001, hp0eq⟩, hp0cone⟩
   rcases lt_trichotomy (inner ℝ w n) 0 with hwn | hwn | hwn
-  · have hu0z : u0' = 0 := le_antisymm (by nlinarith) hu00'
+  · have hu0z : u0' = 0 := le_antisymm (by nlinarith only [hDu0, hu00, hu00', hf0n, hwn]) hu00'
     have hp0f0 : p0 = f 0 := by
       rw [← hp0eq, hu0z, show u0 = 1 by linarith, zero_smul, one_smul, add_zero]
     exact Or.inr ⟨0, le_rfl, hh, hstart0, Or.inl (hp0f0 ▸ hp0cone)⟩

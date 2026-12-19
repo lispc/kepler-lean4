@@ -558,7 +558,7 @@ private theorem k1Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
       by_contra hxn
       have h2 := Packing.dist_ge_two hp hxV hu0V hxn
       have hB : dist x u0 ≤ Real.sqrt 2 := Metric.mem_closedBall.mp hx.1.2
-      nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
+      nlinarith only [h2, hB, Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
     simp [hxu]
   · rintro x hx
     rw [show x = u0 by simpa using hx]
@@ -624,17 +624,17 @@ private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
         show e = ‖u1 - u0‖ by simp only [e, dist_eq_norm, norm_sub_rev]]; ring
     have h0ge : 2 ≤ dist x u0 := Packing.dist_ge_two hp hxV hu0V hx0
     have h1ge : 2 ≤ dist x u1 := Packing.dist_ge_two hp hxV hu1V hx1
-    have hsum : (dist x u0 + dist x u1) * e * a ≤ e ^ 2 := by linarith
+    have hsum : (dist x u0 + dist x u1) * e * a ≤ e ^ 2 := by linarith only [hc1, hc2, hdot]
     have h4 : 4 * e * a ≤ e ^ 2 := by
       have ha0 : 0 < a := by rw [haL]; positivity
-      nlinarith
+      nlinarith only [hsum, h0ge, h1ge, hepos, ha0]
     have hmul : 4 * e * (e / (2 * Real.sqrt 2)) * Real.sqrt 2 = 2 * e ^ 2 := by
       field_simp [hspos.ne']; ring
     have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     rw [haL] at h4
     have hle2 : 2 * e ^ 2 ≤ e ^ 2 * Real.sqrt 2 := by
-      have := mul_le_mul_of_nonneg_right h4 hspos.le; linarith
-    nlinarith [sq_pos_of_pos hepos]
+      have := mul_le_mul_of_nonneg_right h4 hspos.le; linarith only [this, hmul]
+    nlinarith only [hle2, hsq, hspos, sq_pos_of_pos hepos]
   · intro x hx
     rw [htr1] at hx
     have hsq : ∀ p q : V3, (p - q).ofLp ⬝ᵥ (p.ofLp - q.ofLp) = dist p q * dist p q := fun p q => by
@@ -645,11 +645,11 @@ private theorem k2Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
     · rw [hx0]
       refine ⟨hu0V, hcell ▸ ⟨⟨by simp [rconeGe], ?_⟩, memAff (by simp)⟩⟩
       simp only [rconeGe, Set.mem_ofPred_eq, hsq]
-      nlinarith [mul_nonneg (dist_nonneg (x := u0) (y := u1)) (dist_nonneg (x := u0) (y := u1))]
+      nlinarith only [ha_lt_one, mul_nonneg (dist_nonneg (x := u0) (y := u1)) (dist_nonneg (x := u0) (y := u1))]
     · rw [hx1]
       refine ⟨hu1V, hcell ▸ ⟨⟨?_, by simp [rconeGe]⟩, memAff (by simp)⟩⟩
       simp only [rconeGe, Set.mem_ofPred_eq, hsq]
-      nlinarith [mul_nonneg (dist_nonneg (x := u1) (y := u0)) (dist_nonneg (x := u1) (y := u0))]
+      nlinarith only [ha_lt_one, mul_nonneg (dist_nonneg (x := u1) (y := u0)) (dist_nonneg (x := u1) (y := u0))]
 
 private theorem k3Case (V : Set V3) (u0 u1 u2 u3 : V3) (hp : Packing V)
     (hb : barV V 3 [u0, u1, u2, u3]) (hne : mcell 3 V [u0, u1, u2, u3] ≠ ∅) :
@@ -1216,15 +1216,15 @@ private theorem inter_rcone_ge_le_aux {a b p s : V3} {r : ℝ}
     rw [show p - b = (p - a) - v by rw [hv]; abel, norm_sub_sq_real, hpa_in]; simp only [B, hsq]; ring
   have hcone1 : r ^ 2 * (A ^ 2 + hsq) ≤ A ^ 2 := by
     have h1sq : (‖p - a‖ * r) ^ 2 ≤ A ^ 2 := pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) hr.le) hA_ge 2
-    have : ‖p - a‖ ^ 2 = A ^ 2 + hsq := by simp only [hsq]; ring
-    nlinarith
+    have hpa2 : ‖p - a‖ ^ 2 = A ^ 2 + hsq := by simp only [hsq]; ring
+    nlinarith only [h1sq, hpa2]
   have hcone2 : r ^ 2 * (B ^ 2 + hsq) ≤ B ^ 2 := by
     have h2sq : (‖p - b‖ * r) ^ 2 ≤ B ^ 2 := pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) hr.le) hB_ge 2
-    nlinarith [hpb_sq]
+    nlinarith only [h2sq, hpb_sq]
   have hsq_le_AB : hsq ≤ A * B := by
-    have hsqA : hsq ≤ A ^ 2 := by nlinarith
-    have hsqB : hsq ≤ B ^ 2 := by nlinarith
-    rcases le_total A B with h | h <;> nlinarith
+    have hsqA : hsq ≤ A ^ 2 := by nlinarith only [hcone1, hinv]
+    have hsqB : hsq ≤ B ^ 2 := by nlinarith only [hcone2, hinv]
+    rcases le_total A B with h | h <;> nlinarith only [h, hsqA, hsqB, hApos, hBpos]
   have hsa : s - a = (1 / 2 : ℝ) • v := by rw [hs, midpoint_sub_left, hv]; norm_num
   have hps_sq : ‖p - s‖ ^ 2 = hsq + ((A - B) / 2) ^ 2 := by
     rw [show p - s = (p - a) - (s - a) by abel, norm_sub_sq_real, hsa, norm_smul,
@@ -1237,8 +1237,8 @@ private theorem inter_rcone_ge_le_aux {a b p s : V3} {r : ℝ}
     simp only [B]; ring
   have hsq_d : dist s p ^ 2 ≤ dist s a ^ 2 := by
     rw [dist_eq_norm, dist_eq_norm, norm_sub_rev s p, norm_sub_rev s a, hps_sq, hsa_sq]
-    nlinarith
-  nlinarith [dist_nonneg (x := s) (y := p), dist_nonneg (x := s) (y := a)]
+    nlinarith only [hsq_le_AB]
+  nlinarith only [hsq_d, dist_nonneg (x := s) (y := p), dist_nonneg (x := s) (y := a)]
 
 theorem INTER_RCONE_GE_LE_lemma {a b p s : V3} {r : ℝ}
     (hab : ¬(a = b)) (hs : s = midpoint ℝ a b) (hr : 0 < r)
@@ -1288,7 +1288,7 @@ theorem MCELL_2_PROPERTIES_lemma1 {V : Set V3} {ul : List V3} {p : V3}
   have hhl1 : 1 ≤ hl [u0, u1] := by rw [hhl]; linarith
   have hr : 0 < hl [u0, u1] / Real.sqrt 2 := div_pos (by linarith) (by positivity)
   have hinv : 1 / 2 ≤ (hl [u0, u1] / Real.sqrt 2) ^ 2 := by
-    rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; nlinarith
+    rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; nlinarith only [hhl1]
   exact hmid ▸ inter_rcone_ge_le_aux hab rfl hr hp0 hp1 hinv hcones
 
 private theorem rogers_isCompact (V : Set V3) (ul : List V3) : IsCompact (rogers V ul) :=

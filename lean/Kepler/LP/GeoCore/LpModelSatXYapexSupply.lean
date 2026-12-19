@@ -41,7 +41,7 @@
 module
 
 public import Kepler.LP.GeoCore.LpModelSatXYapexLemma
-public import Kepler.LP.GeoCore.LpModelSatXGapDict
+public import Kepler.LP.GeoCore.LpModelSatXPerimZ
 
 @[expose] public section
 

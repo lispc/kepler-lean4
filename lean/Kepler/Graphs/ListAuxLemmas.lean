@@ -1,35 +1,93 @@
-/-
-Port of the lemma layer of Isabelle AFP "Flyspeck-Tame" `ListAux.thy`.
-
-Source: `reference/afp-flyspeck-tame/ListAux.thy`
-(afp-Flyspeck-Tame-current, downloaded 2026-08-09 from isa-afp.org).
-
-Scope: lemmas about the functions already ported in `Kepler/Graphs/ListAux.lean`
-(`splitAtRec`/`splitAt`, `between`, `minimal`, `min_list`, `replace`, `mapAt`,
-`removeKey`/`removeKeyList`), plus the `distinct` splitting lemmas (`dist_at*`)
-they rely on. Since the ported functions are defined with `BEq`, the lemmas
-assume `[LawfulBEq α]`.
-
-Deliberately skipped:
-- lemmas about functions we did not port (`listProd`, `enum`, `isTable`, ...);
-- the `rotate`-section helper lemmas (`plus_length1`, `rotate_inv1`, ...):
-  Lean's `List.rotate` API (Mathlib `Mathlib.Data.List.Rotate`) covers them,
-  see `RotationLemmas.lean`;
-- `splitAt_rotate_pair_conv`: superseded in this port by
-  `RotationLemmas.rotate_eq_rotate_to_of_cons`;
-- `splitAt_take`/`splitAt_drop`, `fst_splitAt_last`, `fst/snd_splitAt_rev`,
-  `fst/snd_splitAt_upt` (not needed for the Rotation port).
-
-Added for the `GraphProps` port: `length3D`/`length4D`, `split_between`, and
-two auxiliary `splitAt`-over-append lemmas (`splitAtRec_eq_append`,
-`splitAt_append_of_not_mem`, no direct Isabelle counterpart).
--/
+-- Consolidated from: ListAux, ListAuxLemmas, Rotation
 module
 
-public import Kepler.Graphs.ListAux
 
 @[expose] public section
 
+/-! ### Section: `ListAux` -/
+section
+namespace Kepler.Graphs
+
+/-- `ListAux.thy: splitAtRec`. Splits `as` at the first occurrence of `c`,
+accumulating the prefix in `bs`. If `c` does not occur, returns `(bs ++ as, [])`. -/
+def splitAtRec {α : Type _} [BEq α] (c : α) (bs : List α) : List α → List α × List α
+  | [] => (bs, [])
+  | a :: as => if a == c then (bs, as) else splitAtRec c (bs ++ [a]) as
+
+/-- `ListAux.thy: splitAt`. NB: this splits at the first occurrence of the
+*element* `c`; it is NOT Lean's index-based `List.splitAt`. -/
+def splitAt {α : Type _} [BEq α] (c : α) (as : List α) : List α × List α :=
+  splitAtRec c [] as
+
+/-- `ListAux.thy: between`. The vertices strictly between `ram₁` and `ram₂`
+when traversing `vs` cyclically from `ram₁`. -/
+def between {α : Type _} [BEq α] (vs : List α) (ram₁ ram₂ : α) : List α :=
+  let (pre₁, post₁) := splitAt ram₁ vs
+  if post₁.contains ram₂ then
+    let (pre₂, _) := splitAt ram₂ post₁
+    pre₂
+  else
+    let (pre₂, _) := splitAt ram₂ pre₁
+    post₁ ++ pre₂
+
+/-- `ListAux.thy: minimal`. The first element of the list minimizing `m`
+(on ties the earlier element wins, as in Isabelle's `foldr`-style definition).
+Isabelle leaves `minimal m []` unspecified; we return `default` and only ever
+call this on nonempty lists (see `Plane1.minimalFace`/`minimalVertex`). -/
+def minimal {α : Type _} [Inhabited α] (m : α → Nat) : List α → α
+  | [] => default
+  | x :: xs =>
+    if xs.isEmpty then x
+    else
+      let mxs := minimal m xs
+      if m x ≤ m mxs then x else mxs
+
+/-- `ListAux.thy: min_list`. Isabelle leaves `min_list []` unspecified;
+we return `0` and only ever call this on nonempty lists. -/
+def min_list : List Nat → Nat
+  | [] => 0
+  | x :: xs => if xs.isEmpty then x else min x (min_list xs)
+
+/-- `ListAux.thy: replace`. Replaces the FIRST occurrence of `x` by the list `ys`. -/
+def replace {α : Type _} [BEq α] (x : α) (ys : List α) : List α → List α
+  | [] => []
+  | z :: zs => if z == x then ys ++ zs else z :: replace x ys zs
+
+/-- `ListAux.thy: mapAt`. Applies `f` to the elements at positions `ns`
+(indices out of range are skipped). -/
+def mapAt {α : Type _} : List Nat → (α → α) → List α → List α
+  | [], _, as => as
+  | n :: ns, f, as =>
+    if h : n < as.length then mapAt ns f (as.set n (f as[n]))
+    else mapAt ns f as
+
+/-- `ListAux.thy: removeKey`. -/
+def removeKey {α : Type _} {β : Type _} [BEq α] (a : α) (ps : List (α × β)) : List (α × β) :=
+  ps.filter (fun p => a != p.1)
+
+/-- `ListAux.thy: removeKeyList`. -/
+def removeKeyList {α : Type _} {β : Type _} [BEq α] : List α → List (α × β) → List (α × β)
+  | [], ps => ps
+  | w :: ws, ps => removeKey w (removeKeyList ws ps)
+
+/-- `ListAux.thy: length_removeKey` (`[simp]` there). -/
+theorem length_removeKey {α : Type _} {β : Type _} [BEq α] (a : α) (ps : List (α × β)) :
+    (removeKey a ps).length ≤ ps.length :=
+  List.length_filter_le _ _
+
+/-- `ListAux.thy: length_removeKeyList`. Needed for the termination proof of
+`Generator.ExcessNotAtRec`. -/
+theorem length_removeKeyList {α : Type _} {β : Type _} [BEq α] (ws : List α) (ps : List (α × β)) :
+    (removeKeyList ws ps).length ≤ ps.length := by
+  induction ws generalizing ps with
+  | nil => exact Nat.le_refl _
+  | cons w ws ih => exact Nat.le_trans (length_removeKey _ _) (ih _)
+
+end Kepler.Graphs
+end
+
+/-! ### Section: `ListAuxLemmas` -/
+section
 namespace Kepler.Graphs
 
 variable {α β : Type _}
@@ -1163,3 +1221,20 @@ theorem snd_splitAt_rev [BEq α] [LawfulBEq α] {xs : List α} {x : α}
 end SplitAtRange
 
 end Kepler.Graphs
+end
+
+/-! ### Section: `Rotation` -/
+section
+namespace Kepler.Graphs
+
+/-- `Rotation.thy: rotate_to`. Rotates `vs` so that `v` becomes the head. -/
+def rotate_to {α : Type _} [BEq α] (vs : List α) (v : α) : List α :=
+  v :: (splitAt v vs).2 ++ (splitAt v vs).1
+
+/-- `Rotation.thy: rotate_min`. Rotates `vs` so that its minimal element
+becomes the head. -/
+def rotate_min (vs : List Nat) : List Nat :=
+  rotate_to vs (min_list vs)
+
+end Kepler.Graphs
+end

@@ -1,58 +1,872 @@
-/-
-  Kepler.Text.LP.GeoCore.LpCrossdiagGuardBridge — `crossdiag` 的带 guard
-  数值核桥（lane `hlp-modelsatx-crossdiag-guard-w1`，2026-12-10；pure addition）。
-
-  ## 背景
-
-  已落 `LpCrossdiagFanSupply.lean`（`c977d22e0`）把 `CrossdiagFanCore` 归约到
-  **无条件**形状的 `CrossdiagNumCore`（fan 实际值上钉死）。S0 侦察
-  `hlp-modelsatx-crossdiag-numcore-s0-w1` 指出：HOL `crossdiag_fan`
-  （`lp_ineqs_proofs2.vhl:1093`）的同一结论携带 5 条 guard
-  （`diag_le/diag_lo/diag_hi` + `y5/y6 ≤ 2.52`），且 `CrossdiagNumCore` 的
-  「y4' 未截断」形不能由 `LpGeoCtx` 无条件推出（数值见证：
-  `dihY(2,2,2,2,2,2) − (3−√8) − 1.903 < 0`）。
-
-  ## 本件内容（补缺口，不改已落库模块）
-
-  1. `CrossdiagGuard ctx i` — HOL 5 条 guard 的 fan 字形（逐字对应
-     `crossdiag_fan` 的 `ye_fan d ≤ ye_fan (FST d', SND d2)` /
-     `√8 ≤ ye_fan d` / `ye_fan d ≤ 3` / `y5_fan d ≤ 2.52` / `y6_fan d2 ≤ 2.52`）。
-  2. `CrossdiagNumCoreG ctx i` — 数值核的 **r 形**（`r = min (y4pFan E2 d2) 3`，
-     与 `lpIneqStatement_055`（`LpIneqProps.lean:678`）的 y4 槽同位）；
-     `crossdiagNumCoreG_of_lpIneqs` 从 `hlpineq : Kepler.Assembly.LpIneqs`
-     的注册表条目 `1085358243`（`IdLists.lean:540`）供给。
-  3. `deltaY_pos_sqrt8_3` — 盒 `[2,2.52]^5 × [√8,3]` 上 `deltaY > 0`
-     （r 槽单调性所需；landed 只覆盖 `y4≤2.52` 与 `y4=3` 两个面）。
-  4. `deltaY_fan_nonneg` — HOL `fan_delta_y_pos` 的 Lean 重放
-     （`DELTA_Y_POS_4POINTS_B` + `ys_eq`，用于 y4' 端点）。
-  5. `crossdiagNumCore_of_numCoreG` — r 形 + guard ⇒ 已落库
-     `CrossdiagNumCore`（`dih_y_mono_p22` 重放 HOL `dih_y_mono_le4`：
-     `r ≤ y4'` 由 `min` 给出，`y4′_lin ≤ r` 由 `diag_le + diag_hi` 给出）。
-  6. `crossdiagFanCore_of_lpIneqs_guard` / `mSatRX_crossdiag_of_lpIneqs_guard`
-     — 消费链（`hlpineq` + 5 guard ⇒ row），内部复用已落库
-     `crossdiagFanCore_of_numCore` / `mSatRX_crossdiag_of_fanCore`。
-
-  ## 词典缺口（写清，不凑）
-
-  * `lpIneqStatement_055` 是纯 6 实数盒命题，fan 字形与它之间**无变量重排**：
-    六槽顺序与 HOL `crossdiag_fan` 的 `ineq (y1 d2) (y2 d2) (y3 E2 d2) r
-    (y5 E2 d2) (y6 d2)` 逐位一致（`CrossdiagNumCore` 已按 `y3/y5` 的 E 字形
-    对齐；E2↔E 的槽位恒等式在 `crossdiagFanCore_of_numCore` 已证）。
-  * `y5/y6 ≤ 2.52` 与对角三条件**不在** `LpGeoCtx`（`LpGraphIsoBridge.lean:158`），
-    只能由 M3 split guard 供给；本件以 `CrossdiagGuard` 显式钉死，不伪称无条件。
-
-  Trust: no axiom / sorry / admit / native_decide；不改已落库文件。
--/
+-- Consolidated from: LpFanAzimKit, LpFanDeleteKit, LpFanAzimSumDelete, LpCrossdiagFanSupply, LpCrossdiagGuardBridge
 module
 
-public import Kepler.LP.GeoCore.LpCrossdiagFanSupply
+public import Kepler.LP.GeoCore.LpModelSatXPerimZ
 public import Kepler.LP.M25.DeltaY3
-public import Kepler.Text.Local.DihedralBridge
-
 public import Kepler.LP.StaticBridge.LpIneqProps
+public import Kepler.Text.Local.DihedralBridge
+public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
+public import Kepler.Text.Trig.EulerAtn2Kit
 
 @[expose] public section
 
+/-! ### Section: `LpFanAzimKit` -/
+section
+namespace Kepler.Text.LP.GeoCore.FanAzimKit
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
+
+/-! ## §1 `ys_fan_eq` (HOL lp_ineqs_proofs2-compiled.hl:150) -/
+
+/-- HOL `ys_fan_eq`（`lp_ineqs_proofs2-compiled.hl:150`）的 `(v,w)` 字形：
+`v,w ∈ dart1_of_fan` 上 y1..y6 全部显式化。与落库 `ys_eq`
+（`lp_ineqs_proofs:2187`）同陈述，本件仅按 crossdiag kit 命名转出。 -/
+theorem ysFan_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3} (hvw : (v, w) ∈ dart1OfFan V E) :
+    y1Fan (v, w) = ‖v‖ ∧ y2Fan (v, w) = ‖w‖ ∧
+      y3Fan V E (v, w) = ‖sigmaFan 0 V E v w‖ ∧
+      y4pFan V E (v, w) = dist w (sigmaFan 0 V E v w) ∧
+      y5Fan V E (v, w) = dist v (sigmaFan 0 V E v w) ∧
+      y6Fan (v, w) = dist v w :=
+  ys_eq hfan hvw
+
+/-- HOL `ys_fan_eq` 的投影字形（dart 变量形，供 crossdiag 消费）。 -/
+theorem ysFan_eq' {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
+    y1Fan d = ‖d.1‖ ∧ y2Fan d = ‖d.2‖ ∧
+      y3Fan V E d = ‖sigmaFan 0 V E d.1 d.2‖ ∧
+      y4pFan V E d = dist d.2 (sigmaFan 0 V E d.1 d.2) ∧
+      y5Fan V E d = dist d.1 (sigmaFan 0 V E d.1 d.2) ∧
+      y6Fan d = dist d.1 d.2 :=
+  ys_eq_alt hfan hd
+
+/-! ## §2 `dih_y` / `dih_v` range pieces -/
+
+/-- `atn2 a b ≤ π`（`atn2` 的四个分支逐支上界；`Kepler.Text.atn2`
+= sphere.hl:48-52）。 -/
+theorem atn2_le_pi (a b : ℝ) : atn2 a b ≤ Real.pi := by
+  rw [atn2]
+  split_ifs with h1 h2 h3
+  · have h := Real.arctan_lt_pi_div_two (b / a)
+    linarith [Real.pi_pos]
+  · have h := Real.neg_pi_div_two_lt_arctan (a / b)
+    linarith
+  · have h := Real.neg_pi_div_two_lt_arctan (a / b)
+    linarith [Real.pi_pos]
+  · exact le_refl _
+
+/-- `dih_x ≤ 3π/2`（`dih_x = π/2 + atn2`，sphere.hl:153）。 -/
+theorem dihXf_le_three_halves_pi (x1 x2 x3 x4 x5 x6 : ℝ) :
+    dihXf x1 x2 x3 x4 x5 x6 ≤ 3 * Real.pi / 2 := by
+  unfold dihXf
+  have h := atn2_le_pi (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6))
+    (-(deltaX4 x1 x2 x3 x4 x5 x6))
+  linarith
+
+/-- `dih_y ≤ 3π/2 < 2π`（HOL `dih_y` = `dih_x` at squared lengths，sphere.hl:159）。
+覆盖 `azim_fan` 的 `CARD ≤ 1` 即 `2π` 分支。 -/
+theorem dihY_le_three_halves_pi (y1 y2 y3 y4 y5 y6 : ℝ) :
+    dihY y1 y2 y3 y4 y5 y6 ≤ 3 * Real.pi / 2 :=
+  dihXf_le_three_halves_pi (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5)
+    (y6 * y6)
+
+/-- `dih_y ≤ 2π`（上件的弱形，直接喂 `azim_fan` 的 2π 分支）。 -/
+theorem dihY_le_two_pi (y1 y2 y3 y4 y5 y6 : ℝ) :
+    dihY y1 y2 y3 y4 y5 y6 ≤ 2 * Real.pi := by
+  have h := dihY_le_three_halves_pi y1 y2 y3 y4 y5 y6
+  have hp := Real.pi_pos
+  linarith
+
+/-- `dih_v ≤ π`（`dih_v = arcV 0 ...`，`arcV` 为 `arccos`；flyspeck.ml:2995）。 -/
+theorem dihV_le_pi (a b c d : V3) : dihV a b c d ≤ Real.pi := by
+  unfold dihV arcV
+  dsimp only
+  exact Real.arccos_le_pi _
+
+/-! ## §3 `dih_y_le_azim_dart` (HOL lp_ineqs_proofs2-compiled.hl:210) -/
+
+/-- HOL `dih_y_le_azim_dart`（`lp_ineqs_proofs2-compiled.hl:210`）：
+`d ∈ dart1_of_fan` 上 `dih_y(y1..y6) ≤ azim_dart d`。
+
+证明路线（与 HOL 同构，去掉 `azim_dart_eq_azim_fan` 折算）：
+1. `ys_fan_eq` 把 y1..y6 化为 `dist 0 ·`/`dist · ·`；
+2. `DIHV_EQ_DIH_Y_4PT_B` 给 `dihV 0 v w w' = dih_y(ys)`（`w' = σ_v w`；
+   两条 `¬Collinear` 来自 `fan6` 对边 `{v,w}`、`{v,w'}`）；
+3. `azim_fan` 分支：
+   - `CARD > 1`：`azim = azim 0 v w w'`；`azim < π` 时 `azim_dihv_same`
+     给 `azim = dihV`（等式收口）；`π ≤ azim` 时 `dihV ≤ π ≤ azim`；
+   - 否则 `azim_dart = 2π`，由 `dih_y ≤ 3π/2 < 2π` 收口。 -/
+theorem dihY_le_azimDart {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {d : V3 × V3}
+    (hd : d ∈ dart1OfFan V E) :
+    dihY (y1Fan d) (y2Fan d) (y3Fan V E d) (y4pFan V E d) (y5Fan V E d)
+        (y6Fan d) ≤ azimDart V E d := by
+  obtain ⟨v, w⟩ := d
+  have hfan6 : fan6 0 V E := hfan.2.2.2.2.1
+  obtain ⟨hy1, hy2, hy3, hy4, hy5, hy6⟩ := ys_eq hfan hd
+  have hvw : v ≠ w := edge_ne_of_fan hfan hd
+  have hwS : w ∈ setOfEdge v V E :=
+    (properties_of_setOfEdge_fan 0 V E v w hfan).mp hd
+  set w' : V3 := sigmaFan 0 V E v w with hw'
+  have hw'S : w' ∈ setOfEdge v V E := sigma_fan_in_setOfEdge hfan hwS
+  have hwpair : {v, w'} ∈ E :=
+    (properties_of_setOfEdge_fan 0 V E v w' hfan).mpr hw'S
+  have hnc1 : ¬ Collinear3 0 v w := by
+    simpa [Collinear3] using hfan6 {v, w} hd
+  have hnc2 : ¬ Collinear3 0 v w' := by
+    simpa [Collinear3] using hfan6 {v, w'} hwpair
+  -- `dih_y(ys) = dihV 0 v w w'`
+  have hdist0 : ∀ x : V3, dist 0 x = ‖x‖ := fun x => by
+    rw [dist_eq_norm, zero_sub, norm_neg]
+  have hdihY : dihY (y1Fan (v, w)) (y2Fan (v, w)) (y3Fan V E (v, w))
+      (y4pFan V E (v, w)) (y5Fan V E (v, w)) (y6Fan (v, w))
+      = dihV 0 v w w' := by
+    rw [DIHV_EQ_DIH_Y_4PT_B 0 v w w' hnc1 hnc2, hy1, hy2, hy3, hy4, hy5, hy6]
+    simp only [hdist0]
+  -- `azim_dart` 的两个分支
+  have hdart : azimDart V E (v, w) =
+      if 1 < (setOfEdge v V E).ncard then azim 0 v w w' else 2 * Real.pi := by
+    rw [azimDart, ite_eq_right (show ¬ ((v, w).1 = (v, w).2) from hvw)]
+    rfl
+  rw [hdart]
+  by_cases hcard : 1 < (setOfEdge v V E).ncard
+  · rw [ite_eq_left hcard]
+    by_cases hpi : azim 0 v w w' < Real.pi
+    · rw [azim_dihv_same hnc1 hnc2 hpi, hdihY]
+    · calc dihY (y1Fan (v, w)) (y2Fan (v, w)) (y3Fan V E (v, w))
+            (y4pFan V E (v, w)) (y5Fan V E (v, w)) (y6Fan (v, w))
+          = dihV 0 v w w' := hdihY
+        _ ≤ Real.pi := dihV_le_pi 0 v w w'
+        _ ≤ azim 0 v w w' := (not_lt.mp hpi)
+  · rw [ite_eq_right hcard]
+    calc dihY (y1Fan (v, w)) (y2Fan (v, w)) (y3Fan V E (v, w))
+          (y4pFan V E (v, w)) (y5Fan V E (v, w)) (y6Fan (v, w))
+        ≤ 2 * Real.pi := dihY_le_two_pi _ _ _ _ _ _
+
+
+end Kepler.Text.LP.GeoCore.FanAzimKit
+end
+
+/-! ### Section: `LpFanDeleteKit` -/
+section
+namespace Kepler.Text.LP.GeoCore.FanDeleteKit
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
+
+/-! ## §0 Unfolding Equations (`rfl`; All Parameters Explicit for Targeted `rw`) -/
+
+theorem azimFan_eq (x : V3) (V : Set V3) (E : Set (Set V3)) (v w : V3) :
+    azimFan x V E v w =
+      if 1 < (setOfEdge v V E).ncard then azim x v w (sigmaFan x V E v w)
+      else 2 * Real.pi := rfl
+
+theorem azimDart_eq (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
+    azimDart V E d = if d.1 = d.2 then 2 * Real.pi else azimFan 0 V E d.1 d.2 :=
+  rfl
+
+/-- `azimDart` 在非退化（邻点 > 1）dart 上的 σ 显式形。 -/
+theorem azimDart_eq_of_card {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {d : V3 × V3} (hne : d.1 ≠ d.2)
+    (hcard : 1 < (setOfEdge d.1 V E).ncard) :
+    azimDart V E d = azim 0 d.1 d.2 (sigmaFan 0 V E d.1 d.2) := by
+  let _ := hfan
+  rw [azimDart_eq V E d, ite_eq_right hne]
+  rw [azimFan_eq 0 V E d.1 d.2, ite_eq_left hcard]
+
+theorem sigmaFan_eq (x : V3) (V : Set V3) (E : Set (Set V3)) (v u : V3) :
+    sigmaFan x V E v u =
+      if setOfEdge v V E = {u} then u
+      else Classical.epsilon (fun w => w ∈ setOfEdge v V E ∧ w ≠ u ∧
+        ∀ w1 ∈ setOfEdge v V E, w1 ≠ u → azim x v u w ≤ azim x v u w1) :=
+  rfl
+
+/-! ## §1 `fan_delete_edge` (HOL :257) -/
+
+/-- HOL `fan_delete_edge`（`lp_ineqs_proofs2-compiled.hl:257`）：
+删一条边仍是 FAN（`FAN` 的六个合取项逐项单调）。 -/
+theorem fanDeleteEdge {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) (e : Set V3) : FAN x V (E \ {e}) := by
+  obtain ⟨hsub, hgraph, hfan1, hfan2, hfan6, hfan7⟩ := hfan
+  refine ⟨?_, ?_, hfan1, hfan2, ?_, ?_⟩
+  · intro v hv
+    obtain ⟨s, hs, hvs⟩ := Set.mem_sUnion.mp hv
+    exact hsub (Set.mem_sUnion.mpr ⟨s, hs.1, hvs⟩)
+  · intro e' he'
+    exact hgraph e' he'.1
+  · intro e' he'
+    exact hfan6 e' he'.1
+  · intro e1 he1 e2 he2
+    exact hfan7 e1 (he1.imp_left fun h => h.1) e2 (he2.imp_left fun h => h.1)
+
+/-- `fan_delete_edge` 的成对边字形（HOL 调用点 `E DELETE {v,w}`）。 -/
+theorem fanDeleteEdge_pair {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) (v w : V3) :
+    FAN x V (E \ {{v, w}}) :=
+  fanDeleteEdge hfan {v, w}
+
+/-! ## §2 `set_of_edge` Edge-Deletion Laws (HOL :264/:273/:283) -/
+
+/-- 对合边 `{v,x} = {v,w}` 在 `v ≠ w` 时给 `x = w`。 -/
+private theorem pair_eq_snd {v x w : V3} (hvw : v ≠ w)
+    (h : ({v, x} : Set V3) = {v, w}) : x = w := by
+  rcases Set.pair_eq_pair_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
+  · exact h2
+  · exact absurd h1 hvw
+
+/-- HOL `set_of_edge_delete_eq`（`lp_ineqs_proofs2-compiled.hl:264`）。 -/
+theorem setOfEdge_delete_eq {V : Set V3} {E : Set (Set V3)} {v w : V3} (hvw : v ≠ w) :
+    setOfEdge v V (E \ {{v, w}}) = setOfEdge v V E \ {w} := by
+  ext x
+  constructor
+  · intro hx
+    rw [setOfEdge] at hx ⊢
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
+    exact ⟨⟨hx.1.1, hx.2⟩, fun hxw => hx.1.2 (by rw [hxw])⟩
+  · intro hx
+    rw [setOfEdge] at hx ⊢
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff] at hx ⊢
+    exact ⟨⟨hx.1.1, fun heq => hx.2 (pair_eq_snd hvw heq)⟩, hx.1.2⟩
+
+/-- HOL `set_of_edge_delete_eq2`（`lp_ineqs_proofs2-compiled.hl:273`）：
+`v,w ∈ dart1` 时 `set_of_edge v V E = w INSERT (set_of_edge v V (E DELETE {v,w}))`。 -/
+theorem setOfEdge_delete_insert {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) {v w : V3}
+    (hvw : (v, w) ∈ dart1OfFan V E) :
+    setOfEdge v V E = insert w (setOfEdge v V (E \ {{v, w}})) := by
+  have hne : v ≠ w := edge_ne_of_fan hfan hvw
+  have hwS : w ∈ setOfEdge v V E :=
+    (properties_of_setOfEdge_fan x V E v w hfan).mp hvw
+  rw [setOfEdge_delete_eq hne]
+  ext z
+  constructor
+  · intro hz
+    by_cases hzw : z = w
+    · exact Or.inl hzw
+    · exact Or.inr ⟨hz, hzw⟩
+  · rintro (rfl | ⟨hz, -⟩)
+    · exact hwS
+    · exact hz
+
+/-- HOL `card_set_of_edge_delete`（`lp_ineqs_proofs2-compiled.hl:283`）。 -/
+theorem ncard_setOfEdge_delete {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) {v w : V3}
+    (hvw : (v, w) ∈ dart1OfFan V E) :
+    (setOfEdge v V E).ncard = (setOfEdge v V (E \ {{v, w}})).ncard + 1 := by
+  have hne : v ≠ w := edge_ne_of_fan hfan hvw
+  have hnot : w ∉ setOfEdge v V (E \ {{v, w}}) := by
+    intro h
+    exact h.1.2 (Set.mem_singleton {v, w})
+  have hfinE : (setOfEdge v V E).Finite :=
+    remark_finite_fan1 v V E hfan.2.2.1.1
+  have hfin : (setOfEdge v V (E \ {{v, w}})).Finite := by
+    rw [setOfEdge_delete_eq hne]
+    exact hfinE.subset Set.sdiff_subset
+  rw [setOfEdge_delete_insert hfan hvw, Set.ncard_insert_of_notMem hnot hfin]
+
+/-! ## §3 `azim_sum_sigma_fan` (HOL :218) + 2-Cycle Exclusion -/
+
+/-- HOL `azim_sum_sigma_fan`（`lp_ineqs_proofs2-compiled.hl:218`）：
+`x ∈ set_of_edge w V E`、`x ≠ v` 时顶角在 `σ_w v` 处分裂
+（`x = σ_w v` 时右端 `azim w' w' = 0`，`azim_self`）。 -/
+theorem azim_sum_sigmaFan {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) (v w : V3)
+    (hvw : (v, w) ∈ dart1OfFan V E) {x : V3}
+    (hx : x ∈ setOfEdge w V E) (hxv : x ≠ v) :
+    azim 0 w v x
+      = azim 0 w v (sigmaFan 0 V E w v) + azim 0 w (sigmaFan 0 V E w v) x := by
+  set w' : V3 := sigmaFan 0 V E w v with hw'
+  have hwvE : {w, v} ∈ E := by
+    have h : ({v, w} : Set V3) ∈ E := hvw
+    rwa [Set.pair_comm] at h
+  have hwvS : v ∈ setOfEdge w V E :=
+    (properties_of_setOfEdge_fan 0 V E w v hfan).mp hwvE
+  have hw'S : w' ∈ setOfEdge w V E := sigma_fan_in_setOfEdge hfan hwvS
+  have hww'E : {w, w'} ∈ E :=
+    (properties_of_setOfEdge_fan 0 V E w w' hfan).mpr hw'S
+  have hxE : {w, x} ∈ E :=
+    (properties_of_setOfEdge_fan 0 V E w x hfan).mpr hx
+  by_cases hxw' : x = w'
+  · subst hxw'
+    rw [azim_self 0 w w', add_zero]
+  · by_cases hsing : setOfEdge w V E = {v}
+    · exfalso
+      have hxv' : x = v := by
+        have hmem : x ∈ ({v} : Set V3) := hsing ▸ hx
+        exact Set.mem_singleton_iff.mp hmem
+      exact hxv hxv'
+    · have hmin : azim 0 w v w' ≤ azim 0 w v x :=
+        (SIGMA_FAN hsing hfan hwvS).2.2 x hx hxv
+      exact sum2_azim_fan hfan hwvE hww'E hxE hmin
+
+/-- 严格大基数给第三个邻点：`2 < ncard S` 时存在 `z ∈ S`、`z ≠ x,y`。 -/
+private theorem exists_third_neighbor {V : Set V3} {E : Set (Set V3)} (_hfan : FAN 0 V E) {b x y : V3}
+    (_hx : x ∈ setOfEdge b V E) (_hy : y ∈ setOfEdge b V E) (hxy : x ≠ y)
+    (hcard : 2 < (setOfEdge b V E).ncard) :
+    ∃ z ∈ setOfEdge b V E, z ≠ x ∧ z ≠ y := by
+  by_contra h
+  push Not at h
+  have hsub : setOfEdge b V E ⊆ ({x, y} : Set V3) := by
+    intro z hz
+    by_cases hzx : z = x
+    · simp [hzx]
+    · have hzy : z = y := h z hz hzx
+      simp [hzy]
+  have hle := Set.ncard_le_ncard hsub (Set.toFinite ({x, y} : Set V3))
+  have h2 : ({x, y} : Set V3).ncard ≤ 2 := by
+    rw [Set.ncard_pair hxy]
+  exact absurd (le_trans hle h2) (Nat.not_le.mpr hcard)
+
+/-- 无 2-圈：`σ_b x = y`、`σ_b y = x`（`x ≠ y`）时邻集基数不超过 2。
+证明：第三个邻点 `z` 上两次 `sum2_azim_fan` + 补角 `azim_compl`
+得 `azim x z = 2π + azim x z`。 -/
+theorem sigma_no_two_cycle {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {b x y : V3}
+    (hx : x ∈ setOfEdge b V E) (hy : y ∈ setOfEdge b V E) (hxy : x ≠ y)
+    (h1 : sigmaFan 0 V E b x = y) (h2 : sigmaFan 0 V E b y = x) :
+    (setOfEdge b V E).ncard ≤ 2 := by
+  by_contra hle
+  push Not at hle
+  obtain ⟨z, hzS, hzx, hzy⟩ := exists_third_neighbor hfan hx hy hxy hle
+  have hne_x : setOfEdge b V E ≠ {x} := by
+    intro h
+    have h1c : (setOfEdge b V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt (Nat.lt_trans (by norm_num) hle))
+  have hne_y : setOfEdge b V E ≠ {y} := by
+    intro h
+    have h1c : (setOfEdge b V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt (Nat.lt_trans (by norm_num) hle))
+  have hmin1 : azim 0 b x y ≤ azim 0 b x z := by
+    rw [← h1]
+    exact (SIGMA_FAN hne_x hfan hx).2.2 z hzS hzx
+  have hmin2 : azim 0 b y x ≤ azim 0 b y z := by
+    rw [← h2]
+    exact (SIGMA_FAN hne_y hfan hy).2.2 z hzS hzy
+  have hbx : {b, x} ∈ E := (properties_of_setOfEdge_fan 0 V E b x hfan).mpr hx
+  have hby : {b, y} ∈ E := (properties_of_setOfEdge_fan 0 V E b y hfan).mpr hy
+  have hbz : {b, z} ∈ E := (properties_of_setOfEdge_fan 0 V E b z hfan).mpr hzS
+  have hs1 := sum2_azim_fan hfan hbx hby hbz hmin1
+  have hs2 := sum2_azim_fan hfan hby hbx hbz hmin2
+  have hnc_x : ¬ Collinear3 0 b x := by
+    simpa [Collinear3] using hfan.2.2.2.2.1 {b, x} hbx
+  have hnc_y : ¬ Collinear3 0 b y := by
+    simpa [Collinear3] using hfan.2.2.2.2.1 {b, y} hby
+  have hne0 : azim 0 b x y ≠ 0 := by
+    intro h0
+    exact hxy (unique_azim0_point_fan hfan hbx hby h0)
+  have hcomp := azim_compl hnc_x hnc_y
+  rw [ite_eq_right hne0] at hcomp
+  linarith [Real.pi_pos]
+
+/-! ## §4 `sigma_fan_delete1` (HOL :293) -/
+
+/-- `ncard ≤ 1` 且含 `v` 的有限集是 `{v}`。 -/
+theorem eq_singleton_of_ncard_le_one {s : Set V3} {v : V3}
+    (hv : v ∈ s) (hfin : s.Finite) (h : s.ncard ≤ 1) : s = {v} := by
+  refine Set.eq_singleton_iff_unique_mem.mpr ⟨hv, ?_⟩
+  intro z hz
+  by_contra hzv
+  have hsub : ({v, z} : Set V3) ⊆ s := by
+    intro y hy
+    rcases Set.mem_insert_iff.mp hy with rfl | hy
+    · exact hv
+    · rw [Set.mem_singleton_iff] at hy
+      subst hy
+      exact hz
+  have hle := Set.ncard_le_ncard hsub hfin
+  have h2 : ({v, z} : Set V3).ncard = 2 := Set.ncard_pair (Ne.symm hzv)
+  rw [h2] at hle
+  exact absurd (le_trans hle h) (by norm_num)
+
+
+end Kepler.Text.LP.GeoCore.FanDeleteKit
+end
+
+/-! ### Section: `LpFanAzimSumDelete` -/
+section
+namespace Kepler.Text.LP.GeoCore.FanDeleteKit
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
+
+/-- 邻点集非零时 `azim 0 a b c ≠ 0`（`unique_azim0_point_fan` 的瘦封装）。 -/
+private theorem azim_ne_zero_of_fan {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {a b c : V3}
+    (hab : {a, b} ∈ E) (hac : {a, c} ∈ E) (hbc : b ≠ c) :
+    azim 0 a b c ≠ 0 := by
+  intro h0
+  exact hbc (unique_azim0_point_fan hfan hab hac h0)
+
+/-- HOL `sigma_fan_delete1`（`lp_ineqs_proofs2-compiled.hl:293`）：
+`v,w ∈ dart1`、`CARD (set_of_edge w V E) > 1` 时，删掉边 `{w, σ_w v}` 后
+(i) `σ_{E2}(w,v) = σ_E(w, σ_E(w,v))`；
+(ii) 其余邻点 `x ≠ v` 的 σ 不变。 -/
+theorem sigmaFanDelete1 {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3}
+    (hvw : (v, w) ∈ dart1OfFan V E) (hcard : 1 < (setOfEdge w V E).ncard) :
+    sigmaFan 0 V (E \ {{w, sigmaFan 0 V E w v}}) w v
+        = sigmaFan 0 V E w (sigmaFan 0 V E w v) ∧
+      ∀ x ∈ setOfEdge w V (E \ {{w, sigmaFan 0 V E w v}}), x ≠ v →
+        sigmaFan 0 V (E \ {{w, sigmaFan 0 V E w v}}) w x
+          = sigmaFan 0 V E w x := by
+  set w' : V3 := sigmaFan 0 V E w v with hw'
+  set E2 : Set (Set V3) := E \ {{w, w'}} with hE2
+  have hwvE : {w, v} ∈ E := by
+    have h : ({v, w} : Set V3) ∈ E := hvw
+    rwa [Set.pair_comm] at h
+  have hwvS : v ∈ setOfEdge w V E :=
+    (properties_of_setOfEdge_fan 0 V E w v hfan).mp hwvE
+  have hw'S0 : w' ∈ setOfEdge w V E := by
+    rw [hw']
+    exact sigma_fan_in_setOfEdge hfan hwvS
+  have hww'E : {w, w'} ∈ E :=
+    (properties_of_setOfEdge_fan 0 V E w w' hfan).mpr hw'S0
+  have hww'Dart : (w, w') ∈ dart1OfFan V E := hww'E
+  have hw'S : w' ∈ setOfEdge w V E :=
+    (properties_of_setOfEdge_fan 0 V E w w' hfan).mp hww'E
+  have hfan2 : FAN 0 V E2 := fanDeleteEdge_pair hfan w w'
+  have hS2 : setOfEdge w V E2 = setOfEdge w V E \ {w'} := setOfEdge_delete_eq
+    (edge_ne_of_fan hfan hww'E)
+  have hneS : setOfEdge w V E ≠ {v} := by
+    intro h
+    have h1c : (setOfEdge w V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt hcard)
+  have hneS' : setOfEdge w V E ≠ {w'} := by
+    intro h
+    have h1c : (setOfEdge w V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt hcard)
+  obtain ⟨-, hw'ne_v, -⟩ := SIGMA_FAN hneS hfan hwvS
+  have hvS2 : v ∈ setOfEdge w V E2 := by
+    rw [hS2]
+    exact ⟨hwvS, by
+      simp only [Set.mem_singleton_iff]
+      rw [hw']
+      exact Ne.symm hw'ne_v⟩
+  have h2card : (setOfEdge w V E).ncard = (setOfEdge w V E2).ncard + 1 :=
+    ncard_setOfEdge_delete hfan hww'Dart
+  have hfinS2 : (setOfEdge w V E2).Finite := by
+    rw [hS2]
+    exact (remark_finite_fan1 w V E hfan.2.2.1.1).subset Set.sdiff_subset
+  -- S = {v, w'} 的显式形（S2 = {v} 时用）
+  have hSeven_of : setOfEdge w V E2 = {v} -> setOfEdge w V E = {v, w'} := by
+    intro hS2eq
+    have hins := setOfEdge_delete_insert hfan hww'Dart
+    rw [← hE2] at hins
+    rw [hins, hS2eq]
+    ext z
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  -- σ_E(w') = v（双射 + σ(v) = w'；S2 = {v} 时用）
+  have hw''v_of : setOfEdge w V E2 = {v} -> sigmaFan 0 V E w w' = v := by
+    intro hS2eq
+    have hSeven := hSeven_of hS2eq
+    obtain ⟨-, -, hsurj⟩ := sigma_bijOn hfan hwvS
+    obtain ⟨a, haS, haeq⟩ := hsurj hwvS
+    have ha : a = v ∨ a = w' := by
+      rw [hSeven] at haS
+      simpa using haS
+    rcases ha with h | h
+    · rw [h] at haeq
+      exact (hw'ne_v haeq).elim
+    · rw [h] at haeq
+      exact haeq
+  refine ⟨?_, ?_⟩
+  · set w'' : V3 := sigmaFan 0 V E w w' with hw''
+    have hw''S : w'' ∈ setOfEdge w V E := sigma_fan_in_setOfEdge hfan hw'S
+    have hw''ne_w' : w'' ≠ w' := (SIGMA_FAN hneS' hfan hw'S).2.1
+    have hww''E : {w, w''} ∈ E :=
+      (properties_of_setOfEdge_fan 0 V E w w'' hfan).mpr hw''S
+    by_cases hS2eq : setOfEdge w V E2 = {v}
+    · -- 退化形：S2 = {v}，两边都等于 v
+      have hL : sigmaFan 0 V E2 w v = v := by
+        rw [sigmaFan_eq 0 V E2 w v, ite_eq_left hS2eq]
+      have hw''v' : w'' = v := hw''v_of hS2eq
+      rw [hL, hw''v']
+    · -- 非退化形：w'' 是 E2 中 v 的下一邻点
+      have hS2ge : 2 ≤ (setOfEdge w V E2).ncard := by
+        by_contra h
+        have hlt : (setOfEdge w V E2).ncard < 2 := Nat.lt_of_not_le h
+        exact hS2eq (eq_singleton_of_ncard_le_one hvS2 hfinS2
+          (Nat.lt_succ_iff.mp hlt))
+      have hw''v : w'' ≠ v := by
+        intro hEq
+        have hle2 : (setOfEdge w V E).ncard ≤ 2 :=
+          sigma_no_two_cycle hfan hwvS hw'S (Ne.symm hw'ne_v) hw'.symm hEq
+        have hb1 : (setOfEdge w V E2).ncard + 1 ≤ 2 := by
+          rw [← h2card]
+          exact hle2
+        have hb : (setOfEdge w V E2).ncard ≤ 1 := Nat.succ_le_succ_iff.mp hb1
+        exact absurd hS2ge (Nat.not_le.mpr (Nat.lt_succ_iff.mpr hb))
+      have hw''S2 : w'' ∈ setOfEdge w V E2 := by
+        rw [hS2]
+        exact ⟨hw''S, by
+          simp only [Set.mem_singleton_iff]
+          exact hw''ne_w'⟩
+      refine UNIQUE_SIGMA_FAN hS2eq hfan2 hvS2 hw''S2 hw''v ?_
+      intro z hzS2 hzv
+      have hzS : z ∈ setOfEdge w V E := (by
+        rw [hS2] at hzS2
+        exact hzS2.1)
+      have hzw' : z ≠ w' := (by
+        rw [hS2] at hzS2
+        exact hzS2.2)
+      have hs_z : azim 0 w v z
+          = azim 0 w v w' + azim 0 w w' z :=
+        azim_sum_sigmaFan hfan v w hvw hzS hzv
+      have hs_w : azim 0 w v w''
+          = azim 0 w v w' + azim 0 w w' w'' :=
+        azim_sum_sigmaFan hfan v w hvw hw''S hw''v
+      have hmin2 : azim 0 w w' w'' ≤ azim 0 w w' z :=
+        (SIGMA_FAN hneS' hfan hw'S).2.2 z hzS hzw'
+      linarith
+  · intro x hxS2 hxv
+    have hxS : x ∈ setOfEdge w V E := (by
+      rw [hS2] at hxS2
+      exact hxS2.1)
+    have hneSx : setOfEdge w V E ≠ {x} := by
+      intro h
+      have h1c : (setOfEdge w V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+      exact absurd h1c (Nat.ne_of_gt hcard)
+    obtain ⟨hyS, hyne_x, hymin⟩ := SIGMA_FAN hneSx hfan hxS
+    have hyne_w' : sigmaFan 0 V E w x ≠ w' := by
+      intro hEq
+      have hxe : x = v := mono_sigma_fan hfan hxS hwvS (hEq.trans hw'.symm)
+      exact hxv hxe
+    have hyS2 : sigmaFan 0 V E w x ∈ setOfEdge w V E2 := by
+      rw [hS2]
+      exact ⟨hyS, by
+        simp only [Set.mem_singleton_iff]
+        exact hyne_w'⟩
+    have hneS2x : setOfEdge w V E2 ≠ {x} := by
+      intro h
+      have hvmem : v ∈ ({x} : Set V3) := h ▸ hvS2
+      exact hxv (Set.mem_singleton_iff.mp hvmem).symm
+    refine UNIQUE_SIGMA_FAN hneS2x hfan2 hxS2 hyS2 hyne_x ?_
+    intro z hzS2 hzx
+    have hzS : z ∈ setOfEdge w V E := (by
+      rw [hS2] at hzS2
+      exact hzS2.1)
+    exact hymin z hzS hzx
+/-- HOL `azim_dart_sum_delete`（`lp_ineqs_proofs2-compiled.hl:354`）的
+显式 `w'`/`E2` 核心：`w' = σ_w v`、`E2 = E DELETE {w,w'}` 时删边后
+`(w,v)` 的 `azim_dart` 等于两个分支之和。 -/
+theorem azimDartSumDelete_core {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w w' : V3}
+    {E2 : Set (Set V3)} (hE2 : E2 = E \ {{w, w'}})
+    (hvw : (v, w) ∈ dart1OfFan V E) (hcard : 1 < (setOfEdge w V E).ncard)
+    (hw' : w' = sigmaFan 0 V E w v) :
+    azimDart V E2 (w, v)
+      = azimDart V E (w, v) + azimDart V E (w, w') := by
+  set w'' : V3 := sigmaFan 0 V E w w' with hw''
+  have hwvE : {w, v} ∈ E := by
+    have h : ({v, w} : Set V3) ∈ E := hvw
+    rwa [Set.pair_comm] at h
+  have hwvS : v ∈ setOfEdge w V E :=
+    (properties_of_setOfEdge_fan 0 V E w v hfan).mp hwvE
+  have hw'S0 : w' ∈ setOfEdge w V E := by
+    rw [hw']
+    exact sigma_fan_in_setOfEdge hfan hwvS
+  have hww'E : {w, w'} ∈ E :=
+    (properties_of_setOfEdge_fan 0 V E w w' hfan).mpr hw'S0
+  have hww'Dart : (w, w') ∈ dart1OfFan V E := hww'E
+  have hwv : w ≠ v := edge_ne_of_fan hfan hwvE
+  have hww' : w ≠ w' := edge_ne_of_fan hfan hww'E
+  have hw'S : w' ∈ setOfEdge w V E :=
+    (properties_of_setOfEdge_fan 0 V E w w' hfan).mp hww'E
+  have hw''S : w'' ∈ setOfEdge w V E := sigma_fan_in_setOfEdge hfan hw'S
+  have hneS : setOfEdge w V E ≠ {v} := by
+    intro h
+    have h1c : (setOfEdge w V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt hcard)
+  have hneS' : setOfEdge w V E ≠ {w'} := by
+    intro h
+    have h1c : (setOfEdge w V E).ncard = 1 := by rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt hcard)
+  obtain ⟨-, hw'ne_v, hw'min⟩ := SIGMA_FAN hneS hfan hwvS
+  have hw''ne_w' : w'' ≠ w' := (SIGMA_FAN hneS' hfan hw'S).2.1
+  have hS2 : setOfEdge w V E2 = setOfEdge w V E \ {w'} := by
+    rw [hE2]
+    exact setOfEdge_delete_eq hww'
+  have hfan2 : FAN 0 V E2 := by
+    rw [hE2]
+    exact fanDeleteEdge_pair hfan w w'
+  have hfinE : (setOfEdge w V E).Finite :=
+    remark_finite_fan1 w V E hfan.2.2.1.1
+  have hfinS2 : (setOfEdge w V E2).Finite := by
+    rw [hS2]
+    exact hfinE.subset Set.sdiff_subset
+  have hvS2 : v ∈ setOfEdge w V E2 := by
+    rw [hS2]
+    exact ⟨hwvS, by
+      simp only [Set.mem_singleton_iff]
+      rw [hw']
+      exact Ne.symm hw'ne_v⟩
+  -- 三个 azim_dart 的展开
+  have hA : azimDart V E (w, v) = azim 0 w v w' := by
+    have h := azimDart_eq_of_card hfan (d := (w, v)) hwv hcard
+    simpa only [← hw'] using h
+  have hB : azimDart V E (w, w') = azim 0 w w' w'' := by
+    have h := azimDart_eq_of_card hfan (d := (w, w')) hww' hcard
+    simpa only [← hw''] using h
+  have hnc_wv : ¬ Collinear3 0 w v := by
+    simpa [Collinear3] using hfan.2.2.2.2.1 {w, v} hwvE
+  have hnc_ww' : ¬ Collinear3 0 w w' := by
+    simpa [Collinear3] using hfan.2.2.2.2.1 {w, w'} hww'E
+  have hvw' : v ≠ w' := by
+    intro hEq
+    have h2 : sigmaFan 0 V E w w' = w' := by
+      rw [hEq] at hw'
+      exact hw'.symm
+    exact hw''ne_w' (by rw [hw'']; exact h2)
+  have hne0 : azim 0 w v w' ≠ 0 :=
+    azim_ne_zero_of_fan hfan hwvE hww'E hvw'
+  -- S = {v, w'} / σ_E(w') = v 的退化工具
+  have hSeven_of : setOfEdge w V E2 = {v} -> setOfEdge w V E = {v, w'} := by
+    intro hS2eq
+    have hins := setOfEdge_delete_insert hfan hww'Dart
+    rw [← hE2] at hins
+    rw [hins, hS2eq]
+    ext z
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  have hw''v_of : setOfEdge w V E2 = {v} -> sigmaFan 0 V E w w' = v := by
+    intro hS2eq
+    have hSeven := hSeven_of hS2eq
+    obtain ⟨-, -, hsurj⟩ := sigma_bijOn hfan hwvS
+    obtain ⟨a, haS, haeq⟩ := hsurj hwvS
+    have ha : a = v ∨ a = w' := by
+      rw [hSeven] at haS
+      simpa using haS
+    rcases ha with h | h
+    · rw [h] at haeq
+      exact (hw'ne_v haeq).elim
+    · rw [h] at haeq
+      exact haeq
+  by_cases hcard2 : 1 < (setOfEdge w V E2).ncard
+  · -- 非退化分支
+    have hL0 : azimDart V E2 (w, v) = azim 0 w v (sigmaFan 0 V E2 w v) := by
+      have h := azimDart_eq_of_card hfan2 (d := (w, v)) hwv hcard2
+      simpa only using h
+    have hσ1 : sigmaFan 0 V E2 w v = w'' := by
+      rw [hE2]
+      have h := (sigmaFanDelete1 hfan hvw hcard).1
+      rw [← hw'] at h
+      rw [hw'']
+      exact h
+    have hneS2v : setOfEdge w V E2 ≠ {v} := by
+      intro h
+      have h1c : (setOfEdge w V E2).ncard = 1 := by rw [h, Set.ncard_singleton]
+      exact absurd h1c (Nat.ne_of_gt hcard2)
+    have hw''ne_v : w'' ≠ v := by
+      rw [← hσ1]
+      exact (SIGMA_FAN hneS2v hfan2 hvS2).2.1
+    rw [hL0, hσ1, hA, hB]
+    have hww''E : {w, w''} ∈ E :=
+      (properties_of_setOfEdge_fan 0 V E w w'' hfan).mpr hw''S
+    have hle : azim 0 w v w' ≤ azim 0 w v w'' := by
+      have h := hw'min w'' hw''S hw''ne_v
+      rwa [← hw'] at h
+    exact sum2_azim_fan hfan hwvE hww'E hww''E hle
+  · -- 退化分支：E2 邻集 = {v}，S = {v, w'}，σ_E(w') = v，两边都是 2π
+    have hcard2le : (setOfEdge w V E2).ncard ≤ 1 := Nat.le_of_not_gt hcard2
+    have hS2eq : setOfEdge w V E2 = {v} :=
+      eq_singleton_of_ncard_le_one hvS2 hfinS2 hcard2le
+    have hw''v : sigmaFan 0 V E w w' = v := hw''v_of hS2eq
+    have hL : azimDart V E2 (w, v) = 2 * Real.pi := by
+      rw [azimDart_eq V E2 (w, v),
+        ite_eq_right (show ¬ ((w, v).1 = (w, v).2) from hwv)]
+      rw [azimFan_eq 0 V E2 (w, v).1 (w, v).2, ite_eq_right
+        (show ¬ 1 < (setOfEdge (w, v).1 V E2).ncard from hcard2)]
+    have hw''vv : w'' = v := by
+      rw [hw'']
+      exact hw''v
+    rw [hL, hA, hB, hw''vv]
+    have hcomp := azim_compl hnc_wv hnc_ww'
+    rw [ite_eq_right hne0] at hcomp
+    linarith
+
+/-- HOL `azim_dart_sum_delete`（`lp_ineqs_proofs2-compiled.hl:354`，
+`let w' = sigma_fan …` 字形）。 -/
+theorem azimDartSumDelete {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3}
+    (hvw : (v, w) ∈ dart1OfFan V E) (hcard : 1 < (setOfEdge w V E).ncard) :
+    azimDart V (E \ {{w, sigmaFan 0 V E w v}}) (w, v)
+      = azimDart V E (w, v) + azimDart V E (w, sigmaFan 0 V E w v) :=
+  azimDartSumDelete_core (w' := sigmaFan 0 V E w v)
+    (E2 := E \ {{w, sigmaFan 0 V E w v}}) hfan rfl hvw hcard rfl
+
+
+
+end Kepler.Text.LP.GeoCore.FanDeleteKit
+end
+
+/-! ### Section: `LpCrossdiagFanSupply` -/
+section
+namespace Kepler.Text.LP.GeoCore.ModelX.GapDict
+
+attribute [local instance] Classical.propDecidable
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
+open Kepler.Graphs
+open Kepler.Assembly
+open Kepler.Text.LP.G5
+open Kepler.Text.LP.GeoCore.Point
+open Kepler.Text.LP.GeoCore.Bridge
+open Kepler.Text.LP.GeoCore.ModelX
+open Kepler.Text.LP.GeoCore.FanAzimKit
+open Kepler.Text.LP.GeoCore.FanDeleteKit
+
+/-! ## §1 Unfolding Equations for `eFanPairExt` / `fFanPairExt` (`rfl`) -/
+
+theorem eFanPairExt_eq' (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
+    eFanPairExt V E d = if d ∈ dart1OfFan V E then (d.2, d.1) else d := by
+  classical
+  rfl
+
+theorem fFanPairExt_eq' (x : V3) (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
+    fFanPairExt x V E d =
+      if d ∈ dart1OfFan V E then (d.2, inverseSigmaFan x V E d.2 d.1) else d := by
+  classical
+  rfl
+
+/-! ## §2 Numeric Core (`dih_y` Inequality of HOL `Ineq 1085358243`) -/
+
+/-- **`crossdiag` numeric core**：HOL `crossdiag_fan` 证明中
+`Ineq.getexact "1085358243"` 所证的数值不等式（`s ≥ 0`），写在
+`dih_y` 上：`d = g (dk 3 i)`、`d2 = f (e d)`、`d' = f⁻¹ d`、
+`E2 = E DELETE {d.1, d.2}`。
+
+HOL 侧把第 4 槽换成 `r = min (y4'_fan E2 d2) 3`（区间算术需要 `y4' ≤ 3` 的
+箱）；本 core 保留原 `y4' E2 d2`——由 `dih_y_mono_p22`
+（`LocalAuto22.lean:5136`，公开件）与 `min ≤ y4'` 可从 `r` 形证书推出本形
+（`delta_y` 两个前提在 fan 上由 `deltaY_pos_apex` 同款件给）。数值证书本体
+不在本件内。 -/
+def CrossdiagNumCore (ctx : LpGeoCtx) (i : Nat) : Prop :=
+  (1.903 : ℝ) ≤
+    dihY (y1Fan (ctx.g (dk ctx.gdata 3 i)))
+        (y2Fan (fFanPairExt 0 ctx.V ctx.E
+          (eFanPairExt ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))))
+        (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))
+        (y4pFan ctx.V
+          (ctx.E \ {{(ctx.g (dk ctx.gdata 3 i)).1, (ctx.g (dk ctx.gdata 3 i)).2}})
+          (fFanPairExt 0 ctx.V ctx.E
+            (eFanPairExt ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))))
+        (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))
+        (y6Fan (fFanPairExt 0 ctx.V ctx.E
+          (eFanPairExt ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))))
+      - 0.4 * (y1Fan (ctx.g (dk ctx.gdata 3 i)) - 2)
+      + 0.49688 *
+          (y2Fan (fFanPairExt 0 ctx.V ctx.E
+              (eFanPairExt ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))))
+            + y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))
+            + y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))
+            + y6Fan (fFanPairExt 0 ctx.V ctx.E
+                (eFanPairExt ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i)))) - 8)
+      - (y4Fan ctx.V ctx.E
+          (Function.invFun (fFanPairExt 0 ctx.V ctx.E)
+            (ctx.g (dk ctx.gdata 3 i))) - sqrt8)
+
+/-! ## §3 Reduction of `CrossdiagFanCore` to the Numeric Core -/
+
+/-- **`crossdiag` fan core 供给**：`CrossdiagNumCore` ⇒ `CrossdiagFanCore`
+（消费落库 `GapDict` 接口与 row 探针；几何链全部已证，零公理）：
+
+1. `d = g (dk 3 i) ∈ dart1`；`FullySurrounded`（`ctx.hlpfan`）给
+   `1 < ncard (setOfEdge d.1)`（`yk6_fs_ncard_gt1`，Part02:1493）；
+2. `d2 = f (e d) = (d.1, v)`，`v = inverseSigmaFan d.1 d.2`，且
+   `σ_{d.1}(v) = d.2`（`INVERSE1_SIGMA_FAN`，Fan.lean:841）；
+3. `azimDartSumDelete`（HOL :354）把 `azim_dart d + azim_dart d2` 合并成
+   `azim_dart (E DELETE {d.1,d.2}) d2`；
+4. `dihY_le_azimDart`（HOL :210，S1 件）在删边扇上给
+   `dih_y(y1 d2, y2 d2, y3 E2 d2, y4' E2 d2, y5 E2 d2, y6 d2) ≤ azim_dart E2 d2`；
+5. `ys_fan_eq`（HOL :150）+ `sigma_fan_delete1`（HOL :293）对齐
+   `y1 d2 = y1 d`、`y3 E2 d2 = y3 E d`、`y5 E2 d2 = y5 E d`；
+6. 与 `CrossdiagNumCore` 线性收口。 -/
+theorem crossdiagFanCore_of_numCore (ctx : LpGeoCtx) {i : Nat}
+    (hi : i ∈ famIndicesX ctx.gdata .crossdiag)
+    (hnum : CrossdiagNumCore ctx i) :
+    CrossdiagFanCore ctx i := by
+  unfold CrossdiagFanCore
+  unfold CrossdiagNumCore at hnum
+  set d : V3 × V3 := ctx.g (dk ctx.gdata 3 i) with hd
+  set d2 : V3 × V3 := fFanPairExt 0 ctx.V ctx.E (eFanPairExt ctx.V ctx.E d)
+    with hd2
+  set d' : V3 × V3 := Function.invFun (fFanPairExt 0 ctx.V ctx.E) d with hd'
+  obtain ⟨w, w'⟩ := d
+  set E2 : Set (Set V3) := ctx.E \ {{w, w'}} with hE2
+  -- §A d ∈ dart1、ncard > 1
+  have hdL : dk ctx.gdata 3 i ∈ listOfDarts ctx.L := ctx.dk_mem_darts hi
+  have hd1 : (w, w') ∈ dart1OfFan ctx.V ctx.E := by
+    rw [hd]
+    exact ctx.g_mem_dart1 hdL
+  have hwvE : {w, w'} ∈ ctx.E := hd1
+  have hfs : FullySurrounded ctx.V ctx.E := ctx.hlpfan.2.1
+  have hcard : 1 < (setOfEdge w ctx.V ctx.E).ncard :=
+    yk6_fs_ncard_gt1 ctx.hfan hfs hd1
+  -- §B d2 = (w, v)，σ_w v = w'
+  have hw'wE : {w', w} ∈ ctx.E := by rwa [Set.pair_comm] at hwvE
+  have hw'wDart : (w', w) ∈ dart1OfFan ctx.V ctx.E := hw'wE
+  have hd2eq : d2 = (w, inverseSigmaFan 0 ctx.V ctx.E w w') := by
+    rw [hd2]
+    show fFanPairExt 0 ctx.V ctx.E (eFanPairExt ctx.V ctx.E (w, w')) = _
+    rw [eFanPairExt_eq', ite_eq_left hd1]
+    show fFanPairExt 0 ctx.V ctx.E (w', w) = _
+    rw [fFanPairExt_eq', ite_eq_left hw'wDart]
+  set v : V3 := inverseSigmaFan 0 ctx.V ctx.E w w' with hv
+  have hσv : sigmaFan 0 ctx.V ctx.E w v = w' := by
+    have h1 := (INVERSE1_SIGMA_FAN (x := 0) (v := w) (E := ctx.E) ctx.hfan).2.1 w' hwvE
+    simpa only [inverse_sigma_fan_eq_inverse1 ctx.hfan hwvE] using h1
+  have hvE : {w, v} ∈ ctx.E := by
+    rw [hv]
+    have h1 := (INVERSE1_SIGMA_FAN (x := 0) (v := w) (E := ctx.E) ctx.hfan).1 w' hwvE
+    simpa only [inverse_sigma_fan_eq_inverse1 ctx.hfan hwvE] using h1
+  have hvS : v ∈ setOfEdge w ctx.V ctx.E :=
+    (properties_of_setOfEdge_fan 0 ctx.V ctx.E w v ctx.hfan).mp hvE
+  have hw'S : w' ∈ setOfEdge w ctx.V ctx.E :=
+    (properties_of_setOfEdge_fan 0 ctx.V ctx.E w w' ctx.hfan).mp hwvE
+  have hvwDart : (v, w) ∈ dart1OfFan ctx.V ctx.E := by
+    show {v, w} ∈ ctx.E
+    rwa [Set.pair_comm]
+  have hneS' : setOfEdge w ctx.V ctx.E ≠ {w'} := by
+    intro h
+    have h1c : (setOfEdge w ctx.V ctx.E).ncard = 1 := by
+      rw [h, Set.ncard_singleton]
+    exact absurd h1c (Nat.ne_of_gt hcard)
+  have hvw : v ≠ w' := by
+    intro hEq
+    have hne : sigmaFan 0 ctx.V ctx.E w w' ≠ w' :=
+      (SIGMA_FAN hneS' ctx.hfan hw'S).2.1
+    exact hne (hEq ▸ hσv)
+  -- §C E2 = E DELETE {w, σ_w v}，d2 ∈ dart1 E2
+  have hE2sig : E2 = ctx.E \ {{w, sigmaFan 0 ctx.V ctx.E w v}} := by
+    rw [hE2, ← hσv]
+  have hfan2 : FAN 0 ctx.V E2 := by
+    rw [hE2sig]
+    exact fanDeleteEdge_pair ctx.hfan w (sigmaFan 0 ctx.V ctx.E w v)
+  have hd2dart : d2 ∈ dart1OfFan ctx.V E2 := by
+    rw [hd2eq, hE2]
+    refine ⟨hvE, ?_⟩
+    simp only [Set.mem_singleton_iff]
+    intro h
+    exact hvw (by
+      rcases Set.pair_eq_pair_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
+      · exact h2
+      · exact absurd h1 (edge_ne_of_fan ctx.hfan hwvE))
+  -- §D dih_y ≤ azim_dart（删边扇）
+  have hdih := dihY_le_azimDart hfan2 hd2dart
+  -- §E azim_dart 合并
+  have hsum : azimDart ctx.V E2 d2
+      = azimDart ctx.V ctx.E d2 + azimDart ctx.V ctx.E (w, w') := by
+    rw [hd2eq]
+    rw [hE2sig]
+    exact azimDartSumDelete_core ctx.hfan (by rw [hσv]) hvwDart hcard hσv.symm
+  -- §F ys_fan_eq 对齐
+  have hysE := ys_eq_alt ctx.hfan hd1
+  have hys2 := ys_eq_alt hfan2 hd2dart
+  have hσE2 : sigmaFan 0 ctx.V E2 w v = sigmaFan 0 ctx.V ctx.E w w' := by
+    rw [hE2sig]
+    rw [(sigmaFanDelete1 ctx.hfan (v := v) (w := w) hvwDart hcard).1, hσv]
+  have hy1 : y1Fan d2 = y1Fan (w, w') := by
+    rw [hys2.1, hd2eq, ← hysE.1]
+  have hy3 : y3Fan ctx.V E2 d2 = y3Fan ctx.V ctx.E (w, w') := by
+    rw [hys2.2.2.1, hd2eq, hσE2, ← hysE.2.2.1]
+  have hy5 : y5Fan ctx.V E2 d2 = y5Fan ctx.V ctx.E (w, w') := by
+    rw [hys2.2.2.2.2.1, hd2eq, hσE2, ← hysE.2.2.2.2.1]
+  rw [hy1, hy3, hy5] at hdih
+  rw [hsum] at hdih
+  -- §G 线性收口
+  linarith
+
+
+end Kepler.Text.LP.GeoCore.ModelX.GapDict
+end
+
+/-! ### Section: `LpCrossdiagGuardBridge` -/
+section
 namespace Kepler.Text.LP.GeoCore.ModelX.GapDict
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp Kepler.Text.LP
@@ -153,24 +967,24 @@ theorem deltaY_pos_sqrt8_3 {y1 y2 y3 y4 y5 y6 : ℝ}
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
   unfold deltaY
   have q1 : 4 ≤ y1 * y1 ∧ y1 * y1 ≤ 6.3504 :=
-    ⟨by nlinarith [h1.1], by nlinarith [h1.2]⟩
+    ⟨by nlinarith only [h1.1], by nlinarith only [h1.1, h1.2]⟩
   have q2 : 4 ≤ y2 * y2 ∧ y2 * y2 ≤ 6.3504 :=
-    ⟨by nlinarith [h2.1], by nlinarith [h2.2]⟩
+    ⟨by nlinarith only [h2.1], by nlinarith only [h2.1, h2.2]⟩
   have q3 : 4 ≤ y3 * y3 ∧ y3 * y3 ≤ 6.3504 :=
-    ⟨by nlinarith [h3.1], by nlinarith [h3.2]⟩
+    ⟨by nlinarith only [h3.1], by nlinarith only [h3.1, h3.2]⟩
   have q5 : 4 ≤ y5 * y5 ∧ y5 * y5 ≤ 6.3504 :=
-    ⟨by nlinarith [h5.1], by nlinarith [h5.2]⟩
+    ⟨by nlinarith only [h5.1], by nlinarith only [h5.1, h5.2]⟩
   have q6 : 4 ≤ y6 * y6 ∧ y6 * y6 ≤ 6.3504 :=
-    ⟨by nlinarith [h6.1], by nlinarith [h6.2]⟩
+    ⟨by nlinarith only [h6.1], by nlinarith only [h6.1, h6.2]⟩
   have hs8 : (sqrt8) ^ 2 = 8 := by
     rw [sqrt8]
     exact Real.sq_sqrt (by norm_num)
   have hs0 : 0 ≤ sqrt8 := by
     rw [sqrt8]
     exact Real.sqrt_nonneg 8
-  have q4lo : 8 ≤ y4 * y4 := by nlinarith [h4.1, hs8, sq_nonneg (y4 - sqrt8)]
-  have q4hi : y4 * y4 ≤ 9 := by nlinarith [h4.2]
-  have hx1nn : (0 : ℝ) ≤ y1 * y1 := by nlinarith [h1.1]
+  have q4lo : 8 ≤ y4 * y4 := by nlinarith only [h4.1, hs8, hs0]
+  have q4hi : y4 * y4 ≤ 9 := by nlinarith only [h4.1, h4.2, hs0]
+  have hx1nn : (0 : ℝ) ≤ y1 * y1 := mul_self_nonneg y1
   have hchord := deltaX_chord_x4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4)
     (y5 * y5) (y6 * y6)
   have h8 : 0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) 8 (y5 * y5) (y6 * y6) :=
@@ -186,7 +1000,13 @@ theorem deltaY_pos_sqrt8_3 {y1 y2 y3 y4 y5 y6 : ℝ}
     mul_nonneg (sub_nonneg.mpr q4lo) (le_of_lt h9)
   have hcx : 0 ≤ (y1 * y1) * (y4 * y4 - 8) * (9 - y4 * y4) :=
     mul_nonneg (mul_nonneg hx1nn (sub_nonneg.mpr q4lo)) (sub_nonneg.mpr q4hi)
-  nlinarith [hchord, hc8, hc9, hcx]
+  have hpos : 0 < (9 - y4 * y4) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) 8 (y5 * y5) (y6 * y6)
+      + (y4 * y4 - 8) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) 9 (y5 * y5) (y6 * y6) := by
+    by_cases hlt : y4 * y4 < 9
+    · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr hlt) h8) hc9
+    · have hgt : 0 < y4 * y4 - 8 := by linarith only [hlt]
+      exact add_pos_of_nonneg_of_pos hc8 (mul_pos hgt h9)
+  linarith only [hchord, hpos, hcx]
 
 /-! ## §4 HOL `fan_delta_y_pos` (`0 ≤ delta_y` on a Fan) -/
 
@@ -429,4 +1249,4 @@ theorem mSatRX_crossdiag_of_lpIneqs_guard (ctx : LpGeoCtx)
     (crossdiagFanCore_of_lpIneqs_guard ctx hlpineq hi hG)
 
 end Kepler.Text.LP.GeoCore.ModelX.GapDict
-
+end

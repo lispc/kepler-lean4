@@ -26,7 +26,7 @@
 module
 
 public import Kepler.LP.GeoCore.LpSplitListComb
-public import Kepler.LP.GeoCore.LpGeoAddDiagFaces
+public import Kepler.LP.GeoCore.LpGeoSplitFanAzim
 public import Kepler.LP.GeoCore.LpGeoSplitFanAddDiag
 
 @[expose] public section

@@ -44,7 +44,7 @@ module
 namespace Kepler.Assembly
 
 /-- HOL `pack_nonlinear_non_ox3q1h`（merge_ineq.hl:118-134）分量清单。 对应 Assembly.lean 占位 `idsPackNonlinearNonOx3q1h`（:171）。 -/
-def packNonlinearNonOx3q1hIds : List String :=
+noncomputable def packNonlinearNonOx3q1hIds : List String :=
   ["6096597438 b",
   "6096597438 a",
   "1965189142 a",
@@ -132,7 +132,7 @@ set_option maxRecDepth 2048 in
 theorem packNonlinearNonOx3q1hIds_length : packNonlinearNonOx3q1hIds.length = 81 := rfl
 
 /-- HOL `ox3q1h`（merge_ineq.hl:90-92）分量清单（定义序，n 主 i 次）。 对应 Assembly.lean 占位 `idsOx3q1h`（:173）。 -/
-def ox3q1hIds : List String :=
+noncomputable def ox3q1hIds : List String :=
   ["OXLZLEZ 6346351218 0 0",
   "OXLZLEZ 6346351218 1 0",
   "OXLZLEZ 6346351218 2 0",
@@ -369,7 +369,7 @@ set_option maxRecDepth 2048 in
 theorem ox3q1hIds_length : ox3q1hIds.length = 230 := rfl
 
 /-- HOL `main_nonlinear_terminal_v11`（terminal.hl:37）分量清单。 对应 Assembly.lean 占位 `idsMainNonlinearTerminalV11`（:175）。 -/
-def mainNonlinearTerminalV11Ids : List String :=
+noncomputable def mainNonlinearTerminalV11Ids : List String :=
   ["2125338128",
   "2445657182",
   "9096461391",
@@ -485,7 +485,7 @@ set_option maxRecDepth 2048 in
 theorem mainNonlinearTerminalV11Ids_length : mainNonlinearTerminalV11Ids.length = 109 := rfl
 
 /-- HOL `lp_ineqs`（the_main_statement.hl:29-45）分量清单。 对应 Assembly.lean 占位 `idsLpIneqs`（:177）。 -/
-def lpIneqsIds : List String :=
+noncomputable def lpIneqsIds : List String :=
   ["6184614449",
   "3137600529",
   "6284721194",
@@ -567,7 +567,7 @@ set_option maxRecDepth 2048 in
 theorem lpIneqsIds_length : lpIneqsIds.length = 75 := rfl
 
 /-- HOL `pack_ineq_def_a`（YSSKQOY.hl:30-31）分量清单。 对应 Assembly.lean 占位 `idsPackIneqDefA`（:179）。 -/
-def packIneqDefAIds : List String :=
+noncomputable def packIneqDefAIds : List String :=
   ["6096597438 b",
   "6096597438 a",
   "8055810915",
@@ -579,7 +579,7 @@ set_option maxRecDepth 2048 in
 theorem packIneqDefAIds_length : packIneqDefAIds.length = 5 := rfl
 
 /-- HOL `kcblrqc_ineq_def`（tame_lemmas-compiled.hl:45-46）分量清单。 对应 Assembly.lean 占位 `idsKcblrqcIneqDef`（:181）。 -/
-def kcblrqcIneqDefIds : List String :=
+noncomputable def kcblrqcIneqDefIds : List String :=
   ["6184614449",
   "6988401556",
   "4667071578",
@@ -628,7 +628,7 @@ were permanently removed; the interface is stated directly against the real defi
 必须覆盖此定义域的每个键（分量间有重叠——lp_ineqs 与 main/kcblrqc 共享若干
 id——查表按键覆盖即可，重复键无语义影响；无 import 的纯数据文件不提供
 `List.eraseDup`，去重留给接线方）。 -/
-def certLookupDomain : List String :=
+noncomputable def certLookupDomain : List String :=
   packNonlinearNonOx3q1hIds ++ ox3q1hIds ++ mainNonlinearTerminalV11Ids ++ lpIneqsIds ++ packIneqDefAIds ++ kcblrqcIneqDefIds
 
 -- 生成期特例钉子（位置式成员证明，内核可判、零新增公理——String 的 BEq

@@ -26,7 +26,7 @@ public import Kepler.Nli.Assembly.IneqPilot
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Text.Capstone
 public import Kepler.Graphs.StaticPeel.StaticCapstoneBridge
-public import Kepler.LP.StaticBridge.AllHlpS7Static
+public import Kepler.LP.StaticBridge.LpNodesS7
 public import Kepler.Nli.Assembly.Nli
 
 @[expose] public section

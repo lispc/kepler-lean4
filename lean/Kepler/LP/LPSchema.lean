@@ -1,115 +1,528 @@
-/-
-  Kepler/Text/LP/LPSchema — A12-C1 schema 冻结波（2026-10-12）：LP 终端记录的
-  两层数据 schema——缺口 (b) 记录级钉定 + 缺口 (c) split 树数据编码。
-
-  对象（docs/scouts/formal-lp-verify-scout.md §缺口地图 (b)(c)、§立项建议 C1 波）：
-  - HOL `reference/flyspeck/formal_lp/hypermap/main/lp_certificate.hl`（:3-35
-    schema）与 `prove_flyspeck_lp.hl`（:880-902 十型分发表）的 Lean 数据直译；
-  - `Kepler.Text.LP.LPCert` :52-59 在案保真缺口（`LpTerminalCertified` 对 id
-    不敏感）的钉定 schema 消解。
-
-  ## 设计取舍（schema 冻结记录）
-
-  1. **lane 文件选新模块，不 extend LPCert.lean**。LPCert 是手写语义核心
-    （`LpTerminalCertified` 等冻结陈述所在），本模块是纯数据 schema 层；
-    分开后 schema 演进永不触碰冻结陈述文件。叶文件在灌装波经产物模块
-    （`Kepler.LP.T<id 消毒>`）传递 import 获得本模块全部名字，零 import 改动。
-
-  2. **钉定粒度 = 类型索引（缺口 (b) 核心）**。`LpTerminalPin (id : String)`
-    把记录 id 字面量放进类型的索引位：跨记录借见证 = 产物模块发射时的
-    类型错误，不再是纪律承诺。附带 `graphId`/`ti` 字段与 `idCanonical`
-    证明（`id = lpRecordId graphId ti`，decide 闭合），把记录进一步钉到
-    「图 × DFS 终端序」——id 不再是自由字符串，而是从图 id 与 DFS 序规范
-    推导的值（`lpRecordId` 与 `gen_lp_skeleton.py` 的 `f"{hid}_t{ti:04d}"`
-    逐字符同构；本文件用 LPIds/LPLeaf 真实头两条 id 做 rfl 对账演示）。
-    诚实边界：钉定保证「见证与 id 同模块发射、id 为 graph×ti 规范值」；
-    「lp 数据 = 该记录真实族实例 LP」的语义面由 scout G5（族线性化定理）
-    钉死，不在本层（LPCert NEEDS ② 在案）。
-
-  3. **容器选型 = HOL 直译结构体 + List**（缺口 (c)）。`LpCaseTree` 逐字段
-    对应 lp_certificate.hl（constraint_type / terminal_case / split_case /
-    lp_certificate_case / lp_certificate），子树用 `List LpCaseTree`（与
-    Marshal/parse_lpcert 同形，符合 socert 生成侧 chunk-literal 预算）；
-    整数一律 `Int`（int64 ⊂ Int 无损）；split 型用 10 构造子归纳类型 +
-    字符串往返（`name`/`ofName?`/`ofName_name`），把 HOL `verify_lp_case`
-    的字符串分发表冻结成类型。树的旗标/计数/取载全部由**单一 DFS**
-    （`dfsTerminals`）定义性派生——同源枚举天然对齐，杜绝多套遍历漂移，
-    `ti` 的语义（DFS 前序终端序号）即 id 方案的 `t%04d` 分量。
-
-  4. **ColMajor 接口形状**。pin 载荷 = socert `--col-major` 产物五元组
-    `(lp, d, Y, D, G)` 原样（PilotCM204880136538 字段名），外加两个已证
-    合取项（`check` = 产物 `dual_check`、`bound` = 产物 `gamma_lt`）——
-    产物模板只需增发一个 `def pin`（见下手册第 2 步），叶闭合单行
-    `LpTerminalPin.toCertified`，灌装波零 schema 改动。
-
-  ## 工具链对齐（命名与流，不重写）
-
-  - `pipeline/lp/parse_lpcert.py`：读器；`to_cert`/`terminal_info` 字段名
-    与 §1 结构体一一对应（family/indices/coeffs ↔ constraint_type 三元组）。
-  - `pipeline/lp/socert.py --col-major`：产物发射器；灌装波在
-    `emit_col_major_sharded` 的 Assembly 模板**增发第 6 件 `def pin`**
-    （手册模板），Data.lean 五元组字段名不变。
-  - `lean/scripts/gen_lp_skeleton.py`：骨架生成器；`hypermap_id` = 本文件
-    `lpHypermapId`、`collect_flags` = 本文件 `LpCaseTree.flags`、
-    `f"{hid}_t{ti:04d}"` = 本文件 `lpRecordId`（三者均有 rfl 对账演示）。
-    灌装波的叶改写 = 该叶占位行换单行转发（手册第 3 步），生成器本体
-    增一个叶模板变体即可。
-
-  ## 强机器日灌装操作手册（每条 bound 记录的完整步骤）
-
-  1. **产物发射**：`socert.py --col-major` 从该记录终端 LP（SoPlex 精确
-     对偶）发射 `Kepler.LP.T<id 消毒>/`（Data.lean + Assembly.lean，
-     五定理形，PilotCM204880136538 在库样板）。
-  2. **增发 pin**（产物 Assembly.lean 第 6 件，全机械：字面量 + 两个已证
-     名 + 一句 decide；id 写错 = 类型错误，graph/ti 写错 = decide 失败）：
-     ```lean
-     def pin : Kepler.Text.LP.LpTerminalPin "<id>" where
-       graphId := "<graphid>"
-       ti := <ti>
-       idCanonical := by simp [lpRecordId, lpPad4_demo0]
-       lp := lp
-       d := d
-       Y := certY
-       D := certD
-       G := certG
-       check := dual_check
-       bound := gamma_lt
-     ```
-  3. **叶闭合**（LPLeaf*.lean 该叶：占位行换单行转发）：
-     ```lean
-     theorem lpT<id消毒> : LpTerminalCertified "<id>" :=
-       LpTerminalPin.toCertified Kepler.LP.T<id消毒>.pin
-     ```
-  4. **对账自检**（灌装批脚本口径，非逐条手工）：叶 id ∈ LPIds 清单
-     （生成器 1:1 已保证）；`#print axioms lpT<id消毒>` 只含 propext 与
-     Quot.sound（标准三）；多终端图另验 `rootCase.countTerminals` = 该图叶数。
-  5. **审计红线**：跨记录借见证在本 schema 下是类型错误；若见手工写出的
-     五元组（非产物模块转发），即违反灌装纪律，整批打回。
-
-  【infeasible 记录（189 条）】同构 5 步，走 §3 `LpInfeasPin` 外壳
-  （C1b 定形 checker 后注入），见 §3 用法注释。
-
-  【多终端图（G3 数据波，478 张）】每图一条 `LpGraphCert` 字面量 + 逐终端
-  走上面 5 步；图级对账 = `rootCase.countTerminals` 与该图叶数一致。
-
-  ## 演练记录（本波 /tmp 隔离实测，模板可照抄）
-
-  - **产物模块第 6 件**：手册第 2 步模板逐字编译通过（五元组 + dual_check/
-    gamma_lt + pin 全类型核；pin 构造零内核负担，decide 只算 id 字符串）；
-  - **叶单行转发**：真实叶 import 条件下（LPIds + 产物模块、叶 namespace 内
-    全限定转发）编译通过，`#print axioms lpT<id>` = 标准三；
-  - **钉定有效性（反向实测）**：拿 `id = "toy_t0001"` 的 pin 给 `"toy_t0002"`
-    的叶闭合，编译期类型错误（信息自释，灌装工人可直接定位）：
-    `Application type mismatch: The argument LP.Tdemotoy.pin has type
-    LpTerminalPin "toy_t0001" but is expected to have type
-    LpTerminalPin "toy_t0002"`。
--/
+-- Consolidated from: LPFarkas, LPCert, LPSchema
 module
 
-public import Kepler.LP.LPCert
+public import Kepler.LP.ColMajor
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Push
 
 @[expose] public section
 
+/-! ### Section: `LPFarkas` -/
+section
+namespace Kepler.Text.LP
+
+/-! ## §1 Kernel Data Carrier and Checker (Four-Step Path Step 1) -/
+
+/-- **Farkas 证书核**：解析后的缩放整数行系统 + 非负乘子（语义见模块头
+「语义定形」；行 = constraints ∪ bounds ∪ targets，列 = 展开侧平坦
+变量编号，`nvars` 为列数）。
+
+不变式（checker 合取项）：三表平行（rows/rhs/mults 等长）+ 每行长
+= nvars + 每列加权和为零 + rhs 加权和为负。 -/
+structure LpFarkasCore where
+  /-- 变量数（列数） -/
+  nvars : Nat
+  /-- 系数行（10^p 缩放整系数；每行长 = nvars） -/
+  rows : List (List Int)
+  /-- 右端项（10^p 缩放整数值） -/
+  rhs : List Int
+  /-- Farkas 乘子（非负由类型承担，HOL num 乘子直译） -/
+  mults : List Nat
+
+/-- 列和 `∑_j mⱼ · A[j][i]`（越界读 0；结构递归，内核可求值）。 -/
+def coreColSum : List (List Int) → List Nat → Nat → Int
+  | [], [], _ => 0
+  | [], _ :: _, _ => 0
+  | _ :: _, [], _ => 0
+  | r :: rs, m :: ms, i => r.getD i 0 * (m : Int) + coreColSum rs ms i
+
+/-- rhs 加权和 `∑_j mⱼ · bⱼ`（越界读 0）。 -/
+def coreRhsSum : List Int → List Nat → Int
+  | [], [] => 0
+  | [], _ :: _ => 0
+  | _ :: _, [] => 0
+  | b :: bs, m :: ms => b * (m : Int) + coreRhsSum bs ms
+
+/-- 形状检查：三表平行 + 每行长 = nvars。 -/
+def coreShape (d : LpFarkasCore) : Bool :=
+  d.rows.length == d.rhs.length && d.rhs.length == d.mults.length &&
+    d.rows.all (fun r => r.length == d.nvars)
+
+/-- **Farkas checker 内核**：形状良好 + 每列加权和为零（系数恒等式）+
+rhs 加权和为负（`0 ≤ 负数` 矛盾形）。纯 Int 结构递归，decide 可求值。 -/
+def farkasCheck (d : LpFarkasCore) : Bool :=
+  coreShape d &&
+    (List.range d.nvars).all (fun i => coreColSum d.rows d.mults i == 0) &&
+    coreRhsSum d.rhs d.mults < 0
+
+/-! ## §2 Soundness (Pure `ℤ`/`ℚ` Linear Algebra; `Finset` Summation and Sum Exchange) -/
+
+/-! ### `List.getD` Helpers (Self-Contained, Zero Extra API Dependencies) -/
+
+private theorem getD_cons_zero'.{u} {α : Type u} (a : α) (l : List α) (d : α) :
+    (a :: l).getD 0 d = a := rfl
+
+private theorem getD_cons_succ'.{u} {α : Type u} (a : α) (l : List α) (d : α) (k : Nat) :
+    (a :: l).getD (k + 1) d = l.getD k d := rfl
+
+/-! ### Bridge Lemmas (Recursive Kernel ↔ `Finset` Sums Over `ℚ`) -/
+
+/-- 列和桥：内核列和 = 非负乘子加权的列 Finset 和。 -/
+theorem coreColSum_cast (rows : List (List Int)) (ms : List Nat) (h : rows.length = ms.length)
+    (i : Nat) :
+    (coreColSum rows ms i : ℚ) =
+      ∑ j ∈ Finset.range rows.length, (ms.getD j 0 : ℚ) * ((rows.getD j []).getD i 0 : ℚ) := by
+  induction rows generalizing ms with
+  | nil =>
+    cases ms with
+    | nil => rfl
+    | cons m ms => simp at h
+  | cons r rs ih =>
+    cases ms with
+    | nil => simp at h
+    | cons m ms =>
+      simp only [List.length_cons, Nat.succ.injEq] at h
+      have hgoal : (coreColSum (r :: rs) (m :: ms) i : ℚ)
+          = ((r.getD i 0 : ℚ) * (m : ℚ)) + (coreColSum rs ms i : ℚ) := by
+        simp only [coreColSum]
+        push_cast
+        rfl
+      rw [hgoal, ih ms h, List.length_cons, Finset.sum_range_succ']
+      simp only [getD_cons_succ', getD_cons_zero']
+      ring
+
+/-- rhs 和桥：内核 rhs 和 = 非负乘子加权的 rhs Finset 和。 -/
+theorem coreRhsSum_cast (b : List Int) (ms : List Nat) (h : b.length = ms.length) :
+    (coreRhsSum b ms : ℚ) =
+      ∑ j ∈ Finset.range b.length, (ms.getD j 0 : ℚ) * (b.getD j 0 : ℚ) := by
+  induction b generalizing ms with
+  | nil =>
+    cases ms with
+    | nil => rfl
+    | cons m ms => simp at h
+  | cons c cs ih =>
+    cases ms with
+    | nil => simp at h
+    | cons m ms =>
+      simp only [List.length_cons, Nat.succ.injEq] at h
+      have hgoal : (coreRhsSum (c :: cs) (m :: ms) : ℚ)
+          = ((c : ℚ) * (m : ℚ)) + (coreRhsSum cs ms : ℚ) := by
+        simp only [coreRhsSum]
+        push_cast
+        rfl
+      rw [hgoal, ih ms h, List.length_cons, Finset.sum_range_succ']
+      simp only [getD_cons_succ', getD_cons_zero']
+      ring
+
+/-! ### Main Combination Theorems -/
+
+/-- **Farkas 组合求值**：形状良好的系统（三表平行）在任何 ℚ 赋值与
+可行假设（每行 ≤ rhs）下，非负乘子组合的行和 = 加权列和的点积
+≤ 加权 rhs 和。这是 HOL `add_step'` 链（乘子缩放 + 逐条相加 + 逐变量
+对消）的整体语义。 -/
+theorem farkas_combo_eval (d : LpFarkasCore)
+    (hlen : d.rows.length = d.rhs.length ∧ d.rhs.length = d.mults.length)
+    (w : Nat → ℚ)
+    (hsat : ∀ j < d.rows.length,
+      (∑ i ∈ Finset.range d.nvars, ((d.rows.getD j []).getD i 0 : ℚ) * w i)
+        ≤ ((d.rhs.getD j 0 : ℚ))) :
+    (∑ i ∈ Finset.range d.nvars, (coreColSum d.rows d.mults i : ℚ) * w i)
+      ≤ (coreRhsSum d.rhs d.mults : ℚ) := by
+  have key : ∀ j ∈ Finset.range d.rows.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.rows.getD j []).getD i 0 : ℚ) * w i)
+        ≤ (d.mults.getD j 0 : ℚ) * ((d.rhs.getD j 0 : ℚ)) := by
+    intro j hj
+    exact mul_le_mul_of_nonneg_left (hsat j (Finset.mem_range.mp hj)) (Nat.cast_nonneg _)
+  have hsum : ∑ j ∈ Finset.range d.rows.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.rows.getD j []).getD i 0 : ℚ) * w i)
+      ≤ ∑ j ∈ Finset.range d.rows.length, (d.mults.getD j 0 : ℚ) * ((d.rhs.getD j 0 : ℚ)) :=
+    Finset.sum_le_sum key
+  have hsum2 : (∑ j ∈ Finset.range d.rows.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.rows.getD j []).getD i 0 : ℚ) * w i))
+      ≤ (∑ j ∈ Finset.range d.rhs.length, (d.mults.getD j 0 : ℚ) * ((d.rhs.getD j 0 : ℚ))) := by
+    rw [← hlen.1]
+    exact hsum
+  have hlhs : ∑ j ∈ Finset.range d.rows.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.rows.getD j []).getD i 0 : ℚ) * w i)
+      = ∑ i ∈ Finset.range d.nvars, (coreColSum d.rows d.mults i : ℚ) * w i := by
+    have step1 : ∑ j ∈ Finset.range d.rows.length,
+        (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+          ((d.rows.getD j []).getD i 0 : ℚ) * w i)
+        = ∑ j ∈ Finset.range d.rows.length, ∑ i ∈ Finset.range d.nvars,
+          (d.mults.getD j 0 : ℚ) * (((d.rows.getD j []).getD i 0 : ℚ) * w i) :=
+      Finset.sum_congr rfl fun j _ => Finset.mul_sum _ _ _
+    have step2 : ∑ j ∈ Finset.range d.rows.length, ∑ i ∈ Finset.range d.nvars,
+        (d.mults.getD j 0 : ℚ) * (((d.rows.getD j []).getD i 0 : ℚ) * w i)
+        = ∑ i ∈ Finset.range d.nvars, ∑ j ∈ Finset.range d.rows.length,
+          (d.mults.getD j 0 : ℚ) * (((d.rows.getD j []).getD i 0 : ℚ) * w i) :=
+      Finset.sum_comm
+    refine step1.trans (step2.trans ?_)
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have step4 : (∑ j ∈ Finset.range d.rows.length,
+        (d.mults.getD j 0 : ℚ) * ((d.rows.getD j []).getD i 0 : ℚ)) * w i
+        = ∑ j ∈ Finset.range d.rows.length,
+          ((d.mults.getD j 0 : ℚ) * ((d.rows.getD j []).getD i 0 : ℚ)) * w i :=
+      Finset.sum_mul _ _ _
+    calc ∑ j ∈ Finset.range d.rows.length,
+        (d.mults.getD j 0 : ℚ) * (((d.rows.getD j []).getD i 0 : ℚ) * w i)
+        = ∑ j ∈ Finset.range d.rows.length,
+          ((d.mults.getD j 0 : ℚ) * ((d.rows.getD j []).getD i 0 : ℚ)) * w i :=
+          Finset.sum_congr rfl fun j _ => (mul_assoc _ _ _).symm
+      _ = (∑ j ∈ Finset.range d.rows.length,
+          (d.mults.getD j 0 : ℚ) * ((d.rows.getD j []).getD i 0 : ℚ)) * w i := step4.symm
+      _ = (coreColSum d.rows d.mults i : ℚ) * w i := by
+          rw [coreColSum_cast d.rows d.mults (hlen.1.trans hlen.2) i]
+  rw [← hlhs, coreRhsSum_cast d.rhs d.mults hlen.2]
+  exact hsum2
+
+/-- **Farkas 正确性（主定理）**：checker 通过 ⟹ 该行系统在任何 ℚ 赋值下
+不可满足（任一满足全行的赋值导出 `0 ≤ Σ mⱼ bⱼ < 0` 矛盾）。 -/
+theorem farkasCheck_sound (d : LpFarkasCore) (h : farkasCheck d = true) (w : Nat → ℚ) :
+    ¬ ∀ j < d.rows.length,
+      (∑ i ∈ Finset.range d.nvars, ((d.rows.getD j []).getD i 0 : ℚ) * w i)
+        ≤ ((d.rhs.getD j 0 : ℚ)) := by
+  intro hsat
+  have h1 : (d.rows.length == d.rhs.length) = true ∧ (d.rhs.length == d.mults.length) = true ∧
+      (d.rows.all (fun r => r.length == d.nvars)) = true ∧
+      ((List.range d.nvars).all (fun i => coreColSum d.rows d.mults i == 0) = true) ∧
+      coreRhsSum d.rhs d.mults < 0 := by
+    simp only [farkasCheck, coreShape, Bool.and_assoc, Bool.and_eq_true_iff,
+      decide_eq_true_eq] at h
+    exact h
+  obtain ⟨hab, hbm, -, hall, hrhs⟩ := h1
+  have hlen : d.rows.length = d.rhs.length ∧ d.rhs.length = d.mults.length :=
+    ⟨beq_iff_eq.mp hab, beq_iff_eq.mp hbm⟩
+  have hcolQ : ∀ i < d.nvars, (coreColSum d.rows d.mults i : ℚ) = 0 := by
+    intro i hi
+    have hi' := List.all_eq_true.mp hall i (List.mem_range.mpr hi)
+    rw [beq_iff_eq] at hi'
+    rw [hi', Int.cast_zero]
+  have hrhsQ : (coreRhsSum d.rhs d.mults : ℚ) < 0 := Int.cast_lt.mpr hrhs
+  have hcombo := farkas_combo_eval d hlen w hsat
+  have hzero : (∑ i ∈ Finset.range d.nvars, (coreColSum d.rows d.mults i : ℚ) * w i) = 0 :=
+    Finset.sum_eq_zero fun i hi => by rw [hcolQ i (Finset.mem_range.mp hi), zero_mul]
+  rw [hzero] at hcombo
+  exact absurd hrhsQ (not_lt.mpr hcombo)
+
+/-! ### Exactness of `10^p` Decimal Scaling -/
+
+/-- **缩放精确性**：DECIMAL 十进制系数系统（系数 `a/10^p`）与缩放整数
+系统（系数 `a`）逐不等式等价——两边同乘 `10^p > 0` 保序。HOL 侧对应
+`mul_step` 的整体 `precision_constant` 缩放（prove_flyspeck_lp.hl:331）。 -/
+theorem decimal_scale_le_iff {p : Nat} {n : Nat} (A : Nat → ℚ) (b : ℚ) (w : Nat → ℚ) :
+    (∑ i ∈ Finset.range n, (A i / (10 : ℚ) ^ p) * w i) ≤ b / (10 : ℚ) ^ p
+      ↔ (∑ i ∈ Finset.range n, A i * w i) ≤ b := by
+  have hp : (0 : ℚ) < (10 : ℚ) ^ p := by positivity
+  have hsumdiv : (∑ i ∈ Finset.range n, (A i / (10 : ℚ) ^ p) * w i)
+      = (∑ i ∈ Finset.range n, A i * w i) / (10 : ℚ) ^ p := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun i _ => div_mul_eq_mul_div _ _ _
+  constructor
+  · intro h
+    rw [hsumdiv, div_le_iff₀ hp] at h
+    field_simp at h
+    exact h
+  · intro h
+    rw [hsumdiv, div_le_iff₀ hp]
+    field_simp
+    exact h
+
+/-- 缩放不可行性推论：整数 checker 通过 ⟹ 10^p 十进制缩放系统同样
+不可行（与 LpPrecision p3..p7 的缩放口径衔接见 `farkasCheck_scaled_soundP`）。 -/
+theorem farkasCheck_scaled_sound (d : LpFarkasCore) (h : farkasCheck d = true) (p : Nat)
+    (w : Nat → ℚ) :
+    ¬ ∀ j < d.rows.length,
+      (∑ i ∈ Finset.range d.nvars, ((d.rows.getD j []).getD i 0 : ℚ) / (10 : ℚ) ^ p * w i)
+        ≤ ((d.rhs.getD j 0 : ℚ) / (10 : ℚ) ^ p) :=
+  fun hsat =>
+    farkasCheck_sound d h w fun j hj => (decimal_scale_le_iff _ _ _).mp (hsat j hj)
+
+end Kepler.Text.LP
+
+/-! ## §3 Column-Major Kernel (C1.7 B087 Fix)
+
+**Motivation**: Row-major `coreColSum` (§1) traverses all rows for each column `i` and walks
+within each row via `r.getD i 0`. On dense instances such as B087 (327 rows × 230 columns,
+75,210 cells), kernel checking blew up in memory. This section provides a **column-major**
+mirror: coefficients are stored by column (`cols`: `nvars` columns of uniform length equal
+to the row count), so each column `i` is located once and multiplied-accumulated in a single
+pass `∑ⱼ mⱼ · cols[i][j]`, giving `O(cells)` total work. The mathematical values agree
+pointwise with §1 (transposition preserves linear algebra), and soundness bridges into the
+same `ℚ`-layer theorems of §2 (`farkasCheckCol_sound` mirrors `farkasCheck_sound`, and
+`farkasCheckCol_scaled_sound` reuses `decimal_scale_le_iff` for `10^p` scaling).
+
+**Append-only structure**: Existing §1–§2 definitions and theorems remain frozen; this
+section appends a column-major mirror in the same namespace with zero impact on existing
+consumers, targeting the same pure-kernel axiom audit (`[propext]`). -/
+
+namespace Kepler.Text.LP
+
+/-! ### Column-Major Data Carrier and Checker (Column-Major Variant of Step 1) -/
+
+/-- **Farkas 证书核（列主序）**：`LpFarkasCore`（行主序）的转置存储。
+`cols` = 按列存储的系数表（恰 `nvars` 列，每列等长 = 行数）；
+`rhs`/`mults` 仍按行平行（与每列等长一致）。
+
+不变式（checker 合取项，见 `coreShapeCol`/`farkasCheckCol`）：cols 恰
+nvars 列 + rhs/mults 按行平行 + 每列长 = 行数 + 每列加权和为零 +
+rhs 加权和为负。 -/
+structure LpFarkasCoreCol where
+  /-- 变量数（列数；= cols 长） -/
+  nvars : Nat
+  /-- 系数列（10^p 缩放整系数；恰 nvars 列，每列长 = 行数） -/
+  cols : List (List Int)
+  /-- 右端项（10^p 缩放整数值；按行平行） -/
+  rhs : List Int
+  /-- Farkas 乘子（非负由类型承担；按行平行） -/
+  mults : List Nat
+
+/-- 列乘加 `∑_j mⱼ · a[j]`：单列与乘子表的成对直读结构递归
+（与 §1 `coreRhsSum` 同构；任一侧越界读 0）。 -/
+def coreColDot : List Int → List Nat → Int
+  | [], [] => 0
+  | [], _ :: _ => 0
+  | _ :: _, [] => 0
+  | a :: as, m :: ms => a * (m : Int) + coreColDot as ms
+
+/-- 列主序列和 `∑_j mⱼ · cols[i][j]`（越界读 0；内核可求值）：第 i 列
+一次 `getD` 定位后整列一趟乘加——列内 cons 直读、无行内位置游走，
+与行主序 `coreColSum` 同一数学量而求值 O(列位 + 列长）。 -/
+def coreColSumCol (cols : List (List Int)) (ms : List Nat) (i : Nat) : Int :=
+  coreColDot (cols.getD i []) ms
+
+/-- 形状检查（列主序）：cols 恰 nvars 列 + rhs/mults 按行平行 + 每列
+等长（等长值 = 行数 = rhs 长）。 -/
+def coreShapeCol (d : LpFarkasCoreCol) : Bool :=
+  d.cols.length == d.nvars && d.rhs.length == d.mults.length &&
+    d.cols.all (fun c => c.length == d.rhs.length)
+
+/-- **Farkas checker 内核（列主序）**：形状良好 + 每列加权和为零（系数
+恒等式）+ rhs 加权和为负（复用 §1 `coreRhsSum`——rhs/mults 按行平行，
+与列主序无关）。纯 Int 结构递归，decide 可求值，全检查 O(cells)。 -/
+def farkasCheckCol (d : LpFarkasCoreCol) : Bool :=
+  coreShapeCol d &&
+    (List.range d.nvars).all (fun i => coreColSumCol d.cols d.mults i == 0) &&
+    coreRhsSum d.rhs d.mults < 0
+
+/-! ### `List.getD` Helpers (Column-Major Variant; Self-Contained) -/
+
+private theorem getD_mem_self'.{u} {α : Type u} :
+    ∀ (l : List α) (i : Nat) (d : α), i < l.length → l.getD i d ∈ l
+  | [], _, _, hi => absurd hi (Nat.not_lt_zero _)
+  | _ :: _, 0, _, _ => List.Mem.head _
+  | a :: t, k + 1, d, hi =>
+      List.Mem.tail a (getD_mem_self' t k d (Nat.le_of_succ_le_succ hi))
+
+/-! ### Bridge Lemmas (Recursive Kernel ↔ `Finset` Sums Over `ℚ`; Column-Major Mirror of `coreRhsSum_cast` / `coreColSum_cast`) -/
+
+/-- 列乘加桥：内核列乘加 = 非负乘子加权的 Finset 和（无条件成立——
+两侧越界读 0 使 range 取列长即精确）。 -/
+theorem coreColDot_cast (a : List Int) (ms : List Nat) :
+    (coreColDot a ms : ℚ) =
+      ∑ j ∈ Finset.range a.length, (ms.getD j 0 : ℚ) * ((a.getD j 0 : ℚ)) := by
+  induction a generalizing ms with
+  | nil =>
+    cases ms with
+    | nil => simp [coreColDot]
+    | cons m ms => simp [coreColDot]
+  | cons x xs ih =>
+    cases ms with
+    | nil =>
+      simp only [coreColDot]
+      rw [List.length_cons, Finset.sum_range_succ']
+      simp
+    | cons m ms =>
+      have hgoal : (coreColDot (x :: xs) (m :: ms) : ℚ)
+          = ((x : ℚ) * (m : ℚ)) + (coreColDot xs ms : ℚ) := by
+        simp only [coreColDot]
+        push_cast
+        rfl
+      rw [hgoal, ih ms, List.length_cons, Finset.sum_range_succ']
+      simp only [getD_cons_succ', getD_cons_zero']
+      ring
+
+/-- 列主序列和桥：内核列和 = 非负乘子加权的第 i 列 Finset 和
+（`coreColSum_cast` 的列主序镜像；range 取第 i 列自身长——形状良好时
+= 行数 = rhs 长）。 -/
+theorem coreColSumCol_cast (cols : List (List Int)) (ms : List Nat) (i : Nat) :
+    (coreColSumCol cols ms i : ℚ) =
+      ∑ j ∈ Finset.range (cols.getD i []).length,
+        (ms.getD j 0 : ℚ) * ((cols.getD i []).getD j 0 : ℚ) := by
+  simp only [coreColSumCol]
+  exact coreColDot_cast _ ms
+
+/-! ### Main Combination Theorems (Column-Major) -/
+
+/-- **Farkas 组合求值（列主序）**：`farkas_combo_eval` 的列主序镜像——
+形状良好的列主序系统（rhs/mults 平行、每列长 = rhs 长）在任何 ℚ 赋值与
+可行假设（每行 ≤ rhs，行为 `cols[i]` 的第 j 个元素）下，非负乘子组合的
+行和 = 加权列和的点积 ≤ 加权 rhs 和。 -/
+theorem farkas_combo_evalCol (d : LpFarkasCoreCol)
+    (hlen : d.rhs.length = d.mults.length)
+    (hcols : ∀ i < d.nvars, (d.cols.getD i []).length = d.rhs.length)
+    (w : Nat → ℚ)
+    (hsat : ∀ j < d.rhs.length,
+      (∑ i ∈ Finset.range d.nvars, ((d.cols.getD i []).getD j 0 : ℚ) * w i)
+        ≤ ((d.rhs.getD j 0 : ℚ))) :
+    (∑ i ∈ Finset.range d.nvars, (coreColSumCol d.cols d.mults i : ℚ) * w i)
+      ≤ (coreRhsSum d.rhs d.mults : ℚ) := by
+  have key : ∀ j ∈ Finset.range d.rhs.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.cols.getD i []).getD j 0 : ℚ) * w i)
+        ≤ (d.mults.getD j 0 : ℚ) * ((d.rhs.getD j 0 : ℚ)) := by
+    intro j hj
+    exact mul_le_mul_of_nonneg_left (hsat j (Finset.mem_range.mp hj)) (Nat.cast_nonneg _)
+  have hsum2 : (∑ j ∈ Finset.range d.rhs.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.cols.getD i []).getD j 0 : ℚ) * w i))
+      ≤ (∑ j ∈ Finset.range d.rhs.length, (d.mults.getD j 0 : ℚ) * ((d.rhs.getD j 0 : ℚ))) :=
+    Finset.sum_le_sum key
+  have hlhs : ∑ j ∈ Finset.range d.rhs.length,
+      (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+        ((d.cols.getD i []).getD j 0 : ℚ) * w i)
+      = ∑ i ∈ Finset.range d.nvars, (coreColSumCol d.cols d.mults i : ℚ) * w i := by
+    have step1 : ∑ j ∈ Finset.range d.rhs.length,
+        (d.mults.getD j 0 : ℚ) * (∑ i ∈ Finset.range d.nvars,
+          ((d.cols.getD i []).getD j 0 : ℚ) * w i)
+        = ∑ j ∈ Finset.range d.rhs.length, ∑ i ∈ Finset.range d.nvars,
+          (d.mults.getD j 0 : ℚ) * (((d.cols.getD i []).getD j 0 : ℚ) * w i) :=
+      Finset.sum_congr rfl fun j _ => Finset.mul_sum _ _ _
+    have step2 : ∑ j ∈ Finset.range d.rhs.length, ∑ i ∈ Finset.range d.nvars,
+        (d.mults.getD j 0 : ℚ) * (((d.cols.getD i []).getD j 0 : ℚ) * w i)
+        = ∑ i ∈ Finset.range d.nvars, ∑ j ∈ Finset.range d.rhs.length,
+          (d.mults.getD j 0 : ℚ) * (((d.cols.getD i []).getD j 0 : ℚ) * w i) :=
+      Finset.sum_comm
+    refine step1.trans (step2.trans ?_)
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hNi : (d.cols.getD i []).length = d.rhs.length := hcols i (Finset.mem_range.mp hi)
+    have step4 : (∑ j ∈ Finset.range d.rhs.length,
+        (d.mults.getD j 0 : ℚ) * ((d.cols.getD i []).getD j 0 : ℚ)) * w i
+        = ∑ j ∈ Finset.range d.rhs.length,
+          ((d.mults.getD j 0 : ℚ) * ((d.cols.getD i []).getD j 0 : ℚ)) * w i :=
+      Finset.sum_mul _ _ _
+    calc ∑ j ∈ Finset.range d.rhs.length,
+        (d.mults.getD j 0 : ℚ) * (((d.cols.getD i []).getD j 0 : ℚ) * w i)
+        = ∑ j ∈ Finset.range d.rhs.length,
+          ((d.mults.getD j 0 : ℚ) * ((d.cols.getD i []).getD j 0 : ℚ)) * w i :=
+          Finset.sum_congr rfl fun j _ => (mul_assoc _ _ _).symm
+      _ = (∑ j ∈ Finset.range d.rhs.length,
+          (d.mults.getD j 0 : ℚ) * ((d.cols.getD i []).getD j 0 : ℚ)) * w i := step4.symm
+      _ = (coreColSumCol d.cols d.mults i : ℚ) * w i := by
+          rw [coreColSumCol_cast, hNi]
+  rw [← hlhs, coreRhsSum_cast d.rhs d.mults hlen]
+  exact hsum2
+
+/-- **Farkas 正确性（列主序主定理）**：`farkasCheck_sound` 的列主序镜像、
+同一 ℚ 层汇合点——列主序 checker 通过 ⟹ 该系统在任何 ℚ 赋值下不可满足
+（任一满足全行的赋值导出 `0 ≤ Σ mⱼ bⱼ < 0` 矛盾；行 = 各列第 j 个元素）。 -/
+theorem farkasCheckCol_sound (d : LpFarkasCoreCol) (h : farkasCheckCol d = true)
+    (w : Nat → ℚ) :
+    ¬ ∀ j < d.rhs.length,
+      (∑ i ∈ Finset.range d.nvars, ((d.cols.getD i []).getD j 0 : ℚ) * w i)
+        ≤ ((d.rhs.getD j 0 : ℚ)) := by
+  intro hsat
+  have h1 : (d.cols.length == d.nvars) = true ∧ (d.rhs.length == d.mults.length) = true ∧
+      (d.cols.all (fun c => c.length == d.rhs.length)) = true ∧
+      ((List.range d.nvars).all (fun i => coreColSumCol d.cols d.mults i == 0) = true) ∧
+      coreRhsSum d.rhs d.mults < 0 := by
+    simp only [farkasCheckCol, coreShapeCol, Bool.and_assoc, Bool.and_eq_true_iff,
+      decide_eq_true_eq] at h
+    exact h
+  obtain ⟨hcn, hbm, hlen, hall, hrhs⟩ := h1
+  have hcols : ∀ i < d.nvars, (d.cols.getD i []).length = d.rhs.length := by
+    intro i hi
+    have hic : i < d.cols.length := by
+      rw [beq_iff_eq.mp hcn]
+      exact hi
+    have hmem := List.all_eq_true.mp hlen _ (getD_mem_self' d.cols i [] hic)
+    rw [beq_iff_eq] at hmem
+    exact hmem
+  have hcolQ : ∀ i < d.nvars, (coreColSumCol d.cols d.mults i : ℚ) = 0 := by
+    intro i hi
+    have hi' := List.all_eq_true.mp hall i (List.mem_range.mpr hi)
+    rw [beq_iff_eq] at hi'
+    rw [hi', Int.cast_zero]
+  have hrhsQ : (coreRhsSum d.rhs d.mults : ℚ) < 0 := Int.cast_lt.mpr hrhs
+  have hcombo := farkas_combo_evalCol d (beq_iff_eq.mp hbm) hcols w hsat
+  have hzero : (∑ i ∈ Finset.range d.nvars, (coreColSumCol d.cols d.mults i : ℚ) * w i) = 0 :=
+    Finset.sum_eq_zero fun i hi => by rw [hcolQ i (Finset.mem_range.mp hi), zero_mul]
+  rw [hzero] at hcombo
+  exact absurd hrhsQ (not_lt.mpr hcombo)
+
+/-- 缩放不可行性推论（列主序）：`farkasCheck_scaled_sound` 的列主序镜像，
+复用 §2 `decimal_scale_le_iff`——整数列主序 checker 通过 ⟹ 10^p 十进制
+缩放系统同样不可行（与 LpPrecision p3..p7 缩放口径衔接）。 -/
+theorem farkasCheckCol_scaled_sound (d : LpFarkasCoreCol) (h : farkasCheckCol d = true)
+    (p : Nat) (w : Nat → ℚ) :
+    ¬ ∀ j < d.rhs.length,
+      (∑ i ∈ Finset.range d.nvars, ((d.cols.getD i []).getD j 0 : ℚ) / (10 : ℚ) ^ p * w i)
+        ≤ ((d.rhs.getD j 0 : ℚ) / (10 : ℚ) ^ p) :=
+  fun hsat =>
+    farkasCheckCol_sound d h w fun j hj => (decimal_scale_le_iff _ _ _).mp (hsat j hj)
+
+end Kepler.Text.LP
+end
+
+/-! ### Section: `LPCert` -/
+section
+namespace Kepler.Text.LP
+
+open Kepler.LP
+
+/-- **单条 LP 终端记录的证书语义**（P6-D 形诚实最小形；T2 波落定）。
+记录 `id`（形如 `"229367313231_t0000"`，图 id + DFS 终端序）拥有一个
+通过内核列主序弱对偶 checker 的整数化对偶证书，且终端条件
+`γ = G/D < 12` 成立（D > 0 由 checker 合取项 `checkDualCMTBase` 承担）。
+见证形状 = 重跑产物模块（`socert.py --col-major`）的 `(lp, d, Y, D, G)`
+五元组，PilotCM204880136538.lean 在库样板同构。
+
+保真缺口（在案，随接线波消除）：本谓词对 `id` 不敏感（任何合格证书
+见证任何记录）——与 §2a `CertifiedIneqHolds` else-True 回落同型的
+静默退化风险。设防 = 闭合纪律：叶闭合只准走该记录自己的重跑产物
+模块转发（`Kepler.LP.T<id 消毒>` 的 `bound`），不准跨记录借用见证；
+量产接线波落「记录 ↔ 产物模块」恒等钉定后，此缺口收敛为零。
+-- NEEDS: ①记录级钉定（id ↔ lp 数据恒等，随重跑发射波）；
+②12 阈的 Flyspeck 终端语义（`scriptL > 12`）与 `LpIneqs`/覆盖桥的
+接口级语义桥（HOL formal_lp 链，Assembly §2d' 记账）。 -/
+def LpTerminalCertified (_id : String) : Prop :=
+  ∃ (lp : LPCM) (d : ℕ) (Y : List Int) (D : ℕ) (G : Int),
+    checkDualCMTF lp d (ITree.ofList Y d) Y D G = true ∧
+      (G : Int) < 12 * (D : Int)
+
+/-- **单条 infeasible 终端记录的证书语义**（PLACEHOLDER(LP-infeas)）。
+189 条 infeasible 终端（easy 41 + hard 148）的 Flyspeck 证书支 =
+该分支 LP 无可行点（对偶 Farkas 形），现行内核 checker
+（`checkDualCMTF`）只验上界形、无不可行性通道，故本波无法给出
+非平凡语义而不新造机制——与 §2a `PackIneqDefA := True` 同款占位，
+退化防线在案：**不得**经占位平凡闭合为「已证」口径（量产不可行性
+证书波落形后逐条真化）。
+2026-10-12 DEF-FIX 真语义化（章程 lp-infeas-deffix.md）：体已换
+`∃ c : LpFarkasCore, farkasCheck c = true`（内核下沉件
+Kepler.Text.LP.LPFarkas），闸 DEF-FIX。
+-- NEEDS: 不可行性证书通道（Farkas/对偶不可行形，重跑波定形）。 -/
+def LpTerminalInfeasibleCertified (_id : String) : Prop := ∃ c : LpFarkasCore, farkasCheck c = true
+
+/-- 注册表量化：清单中每条记录的 bound 形证书成立（清单 = 定义域，
+T1 折算；退化防线同上——不得借 `LpTerminalCertified` 的 id 无关性
+跨记录套用见证）。 -/
+def AllLpTerminalCertified (ids : List String) : Prop :=
+  ∀ id ∈ ids, LpTerminalCertified id
+
+/-- 注册表量化（infeasible 形；退化防线同 `LpTerminalInfeasibleCertified`）。 -/
+def AllLpTerminalInfeasibleCertified (ids : List String) : Prop :=
+  ∀ id ∈ ids, LpTerminalInfeasibleCertified id
+
+end Kepler.Text.LP
+end
+
+/-! ### Section: `LPSchema` -/
+section
 namespace Kepler.Text.LP
 
 open Kepler.LP
@@ -466,3 +879,4 @@ def LpTerminalInfeasibleCertifiedPinned (id : String) (data : Type)
     (check : data → Prop) : Prop := Nonempty (LpInfeasPin id data check)
 
 end Kepler.Text.LP
+end

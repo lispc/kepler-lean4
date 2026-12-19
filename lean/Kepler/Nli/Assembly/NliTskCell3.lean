@@ -89,20 +89,20 @@ private theorem w2bMqLtLfun (x : ℝ) (hlo : (1.2:ℝ) ≤ x) (hhi : x ≤ (1.22
     marchalQuartic x < (1.26 - x) / (0.26:ℝ) := by
   obtain ⟨hsq2lb, hsq2ub⟩ := w2bsqrt2
   -- P(x) = (1.3254−x)(17x−9x²−3) 的盒下界族
-  have hp1 : (0.1004:ℝ) ≤ 1.3254 - x := by linarith
-  have hp1n : (0:ℝ) ≤ 1.3254 - x := by linarith
-  have hx2 : x ^ 2 ≤ 1.225 * x := by nlinarith [hlo, hhi]
-  have hp2 : (4.17:ℝ) ≤ 17 * x - 9 * x ^ 2 - 3 := by linarith [hx2, hlo]
-  have hp2n : (0:ℝ) ≤ 17 * x - 9 * x ^ 2 - 3 := by linarith [hp2]
+  have hp1 : (0.1004:ℝ) ≤ 1.3254 - x := by linarith only [hhi]
+  have hp1n : (0:ℝ) ≤ 1.3254 - x := by linarith only [hp1]
+  have hx2 : x ^ 2 ≤ 1.225 * x := by nlinarith only [hlo, hhi]
+  have hp2 : (4.17:ℝ) ≤ 17 * x - 9 * x ^ 2 - 3 := by linarith only [hx2, hlo]
+  have hp2n : (0:ℝ) ≤ 17 * x - 9 * x ^ 2 - 3 := by linarith only [hp2]
   -- K(x) = 1.627(1.26−x) − 0.26·P(x) ≤ 0
   have hPlo : (0.1004 * 4.17:ℝ) ≤ (1.3254 - x) * (17 * x - 9 * x ^ 2 - 3) :=
     mul_le_mul hp1 hp2 (by norm_num) hp1n
   have h126x : (1.627:ℝ) * (1.26 - x) ≤ 1.627 * 0.06 :=
-    mul_le_mul_of_nonneg_left (by linarith : (1.26:ℝ) - x ≤ 0.06) (by norm_num)
+    mul_le_mul_of_nonneg_left (by linarith only [hlo] : (1.26:ℝ) - x ≤ 0.06) (by norm_num)
   have hP26 : (0.26:ℝ) * (0.1004 * 4.17) ≤ 0.26 * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3)) :=
     mul_le_mul_of_nonneg_left hPlo (by norm_num)
   have hKle : (0:ℝ) ≥ 1.627 * (1.26 - x)
-      - 0.26 * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3)) := by linarith
+      - 0.26 * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3)) := by linarith only [h126x, hP26]
   -- 目标展开 + 分母常数合并
   unfold marchalQuartic hplus
   rw [show ((Real.sqrt 2 - x) * (x - 1.3254)) * (9 * x ^ 2 - 17 * x + 3)
@@ -115,25 +115,23 @@ private theorem w2bMqLtLfun (x : ℝ) (hlo : (1.2:ℝ) ≤ x) (hhi : x ≤ (1.22
       = 0.0022481772255 + 0.32376762589 * (1.225 - x)
         - 1.4589402152 * (1.225 - x)^2 - 0.635102 * (1.225 - x)^3
         + 2.34 * (1.225 - x)^4 := by ring
-  have hd0 : (0:ℝ) ≤ 1.225 - x := by linarith
-  have hd1 : 1.225 - x ≤ 0.025 := by linarith
-  have hdsq : (1.225 - x)^2 ≤ 0.000625 := by nlinarith [hd0, hd1]
+  have hd0 : (0:ℝ) ≤ 1.225 - x := by linarith only [hhi]
+  have hd1 : 1.225 - x ≤ 0.025 := by linarith only [hlo]
+  have hdsq : (1.225 - x)^2 ≤ 0.000625 := by nlinarith only [hd0, hd1]
   have hdcu : (1.225 - x)^3 ≤ 0.000015625 := by
-    have hstep : (1.225 - x)^2 * (1.225 - x) ≤ 0.000625 * (1.225 - x) := by
-      nlinarith [hdsq, hd0]
+    have hstep : (1.225 - x)^2 * (1.225 - x) ≤ 0.000625 * (1.225 - x) :=
+      mul_le_mul_of_nonneg_right hdsq hd0
     rw [pow_succ]
-    linarith [hstep, hd1]
+    linarith only [hstep, hd1]
   have t1 : (0:ℝ) ≤ 0.32376762589 * (1.225 - x) := mul_nonneg (by norm_num) hd0
-  have t2 : (0:ℝ) ≤ 2.34 * (1.225 - x)^4 := by
-    have dd : (0:ℝ) ≤ (1.225 - x)^2 := by nlinarith [hd0]
-    exact mul_nonneg (by norm_num) (by nlinarith [dd])
+  have t2 : (0:ℝ) ≤ 2.34 * (1.225 - x)^4 := by positivity
   have t3 : (0:ℝ) ≤ -1.4589402152 * (1.225 - x)^2 + 0.0009118376345 := by
-    linarith [hdsq]
+    linarith only [hdsq]
   have t4 : (0:ℝ) ≤ -0.635102 * (1.225 - x)^3 + 0.00000992346875 := by
-    linarith [hdcu]
+    linarith only [hdcu]
   have hQ0 : (0:ℝ) < (1.26 - x) * 0.6740661
         - 0.26 * ((1.4143 - x) * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3))) := by
-    linarith
+    linarith only [hQexp, t1, t2, t3, t4]
   -- u-线性化合拢：H(√2) ≥ H(1.4143) = Q > 0
   have hsplit : (1.26 - x) * ((Real.sqrt 2 - 1) * 1.627)
         - 0.26 * ((Real.sqrt 2 - x) * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3)))
@@ -142,19 +140,18 @@ private theorem w2bMqLtLfun (x : ℝ) (hlo : (1.2:ℝ) ≤ x) (hhi : x ≤ (1.22
         + (Real.sqrt 2 - 1.4143) * (1.627 * (1.26 - x)
             - 0.26 * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3))) := by ring
   have hprod : (0:ℝ) ≤ (Real.sqrt 2 - 1.4143) * (1.627 * (1.26 - x)
-      - 0.26 * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3))) := by
-    have ha : (0:ℝ) ≥ Real.sqrt 2 - 1.4143 := by linarith
-    nlinarith [ha, hKle]
+      - 0.26 * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3))) :=
+    mul_nonneg_of_nonpos_of_nonpos (by linarith only [hsq2ub]) hKle
   have hmain : (0:ℝ) < (1.26 - x) * ((Real.sqrt 2 - 1) * 1.627)
       - 0.26 * ((Real.sqrt 2 - x) * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3))) := by
-    linarith
+    linarith only [hsplit, hQ0, hprod]
   -- 去分母换形收尾
   have hDpos : (0:ℝ) < (Real.sqrt 2 - 1) * 1.627 :=
-    mul_pos (by linarith) (by norm_num)
+    mul_pos (by linarith only [hsq2lb]) (by norm_num)
   rw [div_lt_iff₀ hDpos, div_mul_eq_mul_div, lt_div_iff₀ (by norm_num : (0:ℝ) < 0.26)]
   have hcomm : (Real.sqrt 2 - x) * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3)) * 0.26
       = 0.26 * ((Real.sqrt 2 - x) * ((1.3254 - x) * (17 * x - 9 * x ^ 2 - 3))) := by ring
-  linarith [hcomm, hmain]
+  linarith only [hcomm, hmain]
 
 /-- w2b 服务件：`hminus > 49/40`（spec 方程 + 区间定号反证）。 -/
 private theorem w2bHminusGt : (49:ℝ)/40 < hminus := by
@@ -230,15 +227,15 @@ private theorem w2bupsPos : ∀ x y z : ℝ, (6:ℝ) ≤ x → x ≤ 8 →
   have hform : upsX x y z = x * (2 * (y + z) - x) - (y - z) ^ 2 := by
     unfold upsX; ring
   have hyz : (y - z) ^ 2 ≤ 16 := by
-    have t1 : y - z ≤ 4 := by linarith
-    have t2 : z - y ≤ 4 := by linarith
-    nlinarith [t1, t1, t2, t2]
-  have hmin : (12:ℝ) ≤ 2 * (y + z) - x := by linarith
-  have hxn : (0:ℝ) ≤ x := by linarith
+    have t1 : y - z ≤ 4 := by linarith only [hyu, hz]
+    have t2 : z - y ≤ 4 := by linarith only [hy, hzu]
+    nlinarith only [t1, t2]
+  have hmin : (12:ℝ) ≤ 2 * (y + z) - x := by linarith only [hxu, hy, hz]
+  have hxn : (0:ℝ) ≤ x := by linarith only [hx]
   have hm : (6:ℝ) * 12 ≤ x * (2 * (y + z) - x) :=
-    mul_le_mul hx hmin (by linarith) hxn
+    mul_le_mul hx hmin (by norm_num) hxn
   have h72 : (72:ℝ) ≤ (6:ℝ) * 12 := by norm_num
-  linarith [hform, hyz, hm, h72]
+  linarith only [hform, hyz, hm, h72]
 
 /-- 1a 6/7：HOL ineq entry `CIHTIUM`（ineq.hl:1462；PA21 `bank_CIHTIUM`，
 盒 [1,1]³×[2hmin,√8]³，结论 `eta_y y4 y5 y6 ^ 2 > 2`）。资产状态：
@@ -256,19 +253,28 @@ spec 方程 `marchalQuartic hminus = lmfun hminus` 反证定号 `49/40 < hminus`
 theorem nliCell3CIHTIUM : bank_CIHTIUM := by
   intro y1 y2 y3 y4 y5 y6 _ _ _ _ _ _ h4l h4h h5l h5h h6l h6h
   obtain ⟨h12, h13, _⟩ := mi_hminus_prop
-  have hmn : (0:ℝ) ≤ hminus := by linarith
+  have hmn : (0:ℝ) ≤ hminus := by linarith only [h12]
   have hH : (3:ℝ)/2 < hminus ^ 2 := w2bHminusSq
-  have hA6 : (6:ℝ) < 4 * hminus ^ 2 := by linarith
+  have hA6 : (6:ℝ) < 4 * hminus ^ 2 := by linarith only [hH]
   have hA8 : 4 * hminus ^ 2 ≤ 8 := by
-    have hsq : hminus ^ 2 < (1.3:ℝ) ^ 2 := by nlinarith [h13, hmn]
-    linarith
+    have hsq : hminus ^ 2 < (1.3:ℝ) ^ 2 := by nlinarith only [h13, hmn]
+    linarith only [hsq]
   -- x-空间盒事实：a=y4², b=y5², c=y6² ∈ [4hminus², 8]
-  have b4 : 4 * hminus ^ 2 ≤ y4 * y4 := by nlinarith
-  have b4u : y4 * y4 ≤ 8 := by nlinarith [Real.mul_self_sqrt (show (0:ℝ) ≤ 8 by norm_num)]
-  have b5 : 4 * hminus ^ 2 ≤ y5 * y5 := by nlinarith
-  have b5u : y5 * y5 ≤ 8 := by nlinarith [Real.mul_self_sqrt (show (0:ℝ) ≤ 8 by norm_num)]
-  have b6 : 4 * hminus ^ 2 ≤ y6 * y6 := by nlinarith
-  have b6u : y6 * y6 ≤ 8 := by nlinarith [Real.mul_self_sqrt (show (0:ℝ) ≤ 8 by norm_num)]
+  have hs8 : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
+  have hs8n : (0:ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
+  have hsq2m : (2 * hminus) * (2 * hminus) = 4 * hminus ^ 2 := by ring
+  have b4 : 4 * hminus ^ 2 ≤ y4 * y4 :=
+    hsq2m ▸ mul_le_mul h4l h4l (by linarith only [hmn]) (by linarith only [hmn, h4l])
+  have b4u : y4 * y4 ≤ 8 :=
+    (mul_le_mul h4h h4h (by linarith only [hmn, h4l]) hs8n).trans_eq hs8
+  have b5 : 4 * hminus ^ 2 ≤ y5 * y5 :=
+    hsq2m ▸ mul_le_mul h5l h5l (by linarith only [hmn]) (by linarith only [hmn, h5l])
+  have b5u : y5 * y5 ≤ 8 :=
+    (mul_le_mul h5h h5h (by linarith only [hmn, h5l]) hs8n).trans_eq hs8
+  have b6 : 4 * hminus ^ 2 ≤ y6 * y6 :=
+    hsq2m ▸ mul_le_mul h6l h6l (by linarith only [hmn]) (by linarith only [hmn, h6l])
+  have b6u : y6 * y6 ≤ 8 :=
+    (mul_le_mul h6h h6h (by linarith only [hmn, h6l]) hs8n).trans_eq hs8
   have h4n : (0:ℝ) ≤ y4 * y4 := mul_self_nonneg y4
   have h5n : (0:ℝ) ≤ y5 * y5 := mul_self_nonneg y5
   have h6n : (0:ℝ) ≤ y6 * y6 := mul_self_nonneg y6
@@ -277,14 +283,16 @@ theorem nliCell3CIHTIUM : bank_CIHTIUM := by
   have g5 : (6:ℝ) ≤ y5 * y5 := hA6.le.trans b5
   have g6 : (6:ℝ) ≤ y6 * y6 := hA6.le.trans b6
   -- ups 正性（四处实例）
+  have hA4 : (4:ℝ) ≤ 4 * hminus ^ 2 := by linarith only [hA6]
+  have hA0 : (0:ℝ) ≤ 4 * hminus ^ 2 := by linarith only [hA6]
   have huabc : 0 < upsX (y4*y4) (y5*y5) (y6*y6) :=
-    w2bupsPos _ _ _ g4 b4u g5 b5u (show (4:ℝ) ≤ y6*y6 by linarith) b6u
+    w2bupsPos _ _ _ g4 b4u g5 b5u (by linarith only [g6]) b6u
   have huabA : 0 < upsX (y4*y4) (y5*y5) (4*hminus^2) :=
-    w2bupsPos _ _ _ g4 b4u g5 b5u (show (4:ℝ) ≤ 4*hminus^2 by linarith) hA8
+    w2bupsPos _ _ _ g4 b4u g5 b5u hA4 hA8
   have huAbA : 0 < upsX (4*hminus^2) (y5*y5) (4*hminus^2) :=
-    w2bupsPos _ _ _ hA6.le hA8 g5 b5u (show (4:ℝ) ≤ 4*hminus^2 by linarith) hA8
+    w2bupsPos _ _ _ hA6.le hA8 g5 b5u hA4 hA8
   have huAAA : 0 < upsX (4*hminus^2) (4*hminus^2) (4*hminus^2) :=
-    w2bupsPos _ _ _ hA6.le hA8 hA6.le hA8 (show (4:ℝ) ≤ 4*hminus^2 by linarith) hA8
+    w2bupsPos _ _ _ hA6.le hA8 hA6.le hA8 hA4 hA8
   have hprod : 0 ≤ (y4*y4) * (y5*y5) := mul_nonneg h4n h5n
   -- 槽位差平方界
   have hab2 : ((y4*y4) - (y5*y5))^2 ≤ 4*hminus^2 * (y6*y6) := by nlinarith only [b4, b4u, b5, b5u, b6, hA6]
@@ -296,13 +304,13 @@ theorem nliCell3CIHTIUM : bank_CIHTIUM := by
     w2betaStep3 _ _ _ _ hprod huabA huabc b6 hab2
   have s2 : (4*hminus^2) * (y5*y5) * (4*hminus^2) / upsX (4*hminus^2) (y5*y5) (4*hminus^2)
       ≤ (y4*y4) * (y5*y5) * (4*hminus^2) / upsX (y4*y4) (y5*y5) (4*hminus^2) :=
-    w2betaStep1 _ _ _ _ (mul_nonneg h5n (by linarith)) huAbA huabA b4 hsb2
+    w2betaStep1 _ _ _ _ (mul_nonneg h5n hA0) huAbA huabA b4 hsb2
   have huBAA : 0 < upsX (y5*y5) (4*hminus^2) (4*hminus^2) :=
-    w2bupsPos _ _ _ g5 b5u hA6.le hA8 (show (4:ℝ) ≤ 4*hminus^2 by linarith) hA8
+    w2bupsPos _ _ _ g5 b5u hA6.le hA8 hA4 hA8
   have s1pre : (4*hminus^2) * (4*hminus^2) * (4*hminus^2)
         / upsX (4*hminus^2) (4*hminus^2) (4*hminus^2)
       ≤ (y5*y5) * (4*hminus^2) * (4*hminus^2) / upsX (y5*y5) (4*hminus^2) (4*hminus^2) :=
-    w2betaStep1 _ _ _ _ (mul_nonneg (by linarith) (by linarith)) huAAA huBAA b5 hss0
+    w2betaStep1 _ _ _ _ (mul_nonneg hA0 hA0) huAAA huBAA b5 hss0
   have s1 : (4*hminus^2) * (4*hminus^2) * (4*hminus^2)
         / upsX (4*hminus^2) (4*hminus^2) (4*hminus^2)
       ≤ (4*hminus^2) * (y5*y5) * (4*hminus^2) / upsX (4*hminus^2) (y5*y5) (4*hminus^2) := by
@@ -311,19 +319,21 @@ theorem nliCell3CIHTIUM : bank_CIHTIUM := by
         = (4*hminus^2) * (y5*y5) * (4*hminus^2)
           / upsX (4*hminus^2) (y5*y5) (4*hminus^2) := by
       rw [w2bhsymP (y5*y5) (4*hminus^2) (4*hminus^2)]; ring
-    linarith [s1pre, c1]
+    linarith only [s1pre, c1]
   have hcorner : (2:ℝ) < (4*hminus^2)*(4*hminus^2)*(4*hminus^2)
       / upsX (4*hminus^2) (4*hminus^2) (4*hminus^2) := by
     have hups : upsX (4*hminus^2) (4*hminus^2) (4*hminus^2)
         = 3*((4*hminus^2)*(4*hminus^2)) := by unfold upsX; ring
-    have hAne : (0:ℝ) < (4*hminus^2)*(4*hminus^2) := by nlinarith [hA6.le]
+    have hApos : (0:ℝ) < 4*hminus^2 := by linarith only [hA6]
+    have hAne : (0:ℝ) < (4*hminus^2)*(4*hminus^2) := mul_pos hApos hApos
     have hDne : (0:ℝ) < 3*((4*hminus^2)*(4*hminus^2)) :=
       mul_pos (by norm_num) hAne
     have hkey : (6:ℝ)*((4*hminus^2)*(4*hminus^2))
         < (4*hminus^2)*(4*hminus^2)*(4*hminus^2) := by
-      nlinarith [hA6, hAne.le]
+      have h := mul_lt_mul_of_pos_right hA6 hAne
+      linarith only [h]
     rw [hups, lt_div_iff₀ hDne]
-    linarith [hkey]
+    linarith only [hkey]
   have heq : eta_y y4 y5 y6 ^ 2
       = (y4*y4) * (y5*y5) * (y6*y6) / upsX (y4*y4) (y5*y5) (y6*y6) := by
     have huns : eta_y y4 y5 y6
@@ -348,13 +358,13 @@ private theorem w2upsPos : ∀ x y z : ℝ, (7.02674064:ℝ) ≤ x → x ≤ 8 �
   intro x y z hx hxu hy hyu hz hzu
   have hform : upsX x y z = x * (2 * (y + z) - x) - (y - z) ^ 2 := by
     unfold upsX; ring
-  have hyz : (y - z) ^ 2 ≤ 16 := by nlinarith
-  have hmin : (14.05:ℝ) ≤ 2 * (y + z) - x := by linarith
-  have hxn : (0:ℝ) ≤ x := by linarith
+  have hyz : (y - z) ^ 2 ≤ 16 := by nlinarith only [hy, hyu, hz, hzu]
+  have hmin : (14.05:ℝ) ≤ 2 * (y + z) - x := by linarith only [hxu, hy, hz]
+  have hxn : (0:ℝ) ≤ x := by linarith only [hx]
   have hm : (7.02674064:ℝ) * 14.05 ≤ x * (2 * (y + z) - x) :=
     mul_le_mul hx hmin (by norm_num) hxn
   have h98 : (98:ℝ) ≤ (7.02674064:ℝ) * 14.05 := by norm_num
-  linarith [hform, hyz, hm, h98]
+  linarith only [hform, hyz, hm, h98]
 
 /-- 1a 7/7：HOL ineq entry `CJFZZDW`（ineq.hl:1479；PA21 `bank_CJFZZDW`，
 盒 [1,1]³×[2hplus,√8]²×[2,√8]，结论同 CIHTIUM）。资产状态：
@@ -368,13 +378,18 @@ private theorem w2upsPos : ∀ x y z : ℝ, (7.02674064:ℝ) ≤ x → x ≤ 8 �
 theorem nliCell3CJFZZDW : bank_CJFZZDW := by
   intro y1 y2 y3 y4 y5 y6 _ _ _ _ _ _ h4l h4h h5l h5h h6l h6h
   have hhp : hplus = 1.3254 := rfl
+  have hs8 : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
+  have hs8n : (0:ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
   -- x-空间盒事实：a=y4²∈[7.02674064,8]，b=y5²∈[7.02674064,8]，c=y6²∈[4,8]
-  have b4 : (7.02674064:ℝ) ≤ y4 * y4 := by nlinarith [h4l, hhp]
-  have b4u : y4 * y4 ≤ 8 := by nlinarith [Real.mul_self_sqrt (show (0:ℝ) ≤ 8 by norm_num)]
-  have b5 : (7.02674064:ℝ) ≤ y5 * y5 := by nlinarith [h5l, hhp]
-  have b5u : y5 * y5 ≤ 8 := by nlinarith [Real.mul_self_sqrt (show (0:ℝ) ≤ 8 by norm_num)]
-  have b6 : (4:ℝ) ≤ y6 * y6 := by nlinarith
-  have b6u : y6 * y6 ≤ 8 := by nlinarith [Real.mul_self_sqrt (show (0:ℝ) ≤ 8 by norm_num)]
+  have b4 : (7.02674064:ℝ) ≤ y4 * y4 := by nlinarith only [h4l, hhp]
+  have b4u : y4 * y4 ≤ 8 :=
+    (mul_le_mul h4h h4h (by linarith only [h4l, hhp]) hs8n).trans_eq hs8
+  have b5 : (7.02674064:ℝ) ≤ y5 * y5 := by nlinarith only [h5l, hhp]
+  have b5u : y5 * y5 ≤ 8 :=
+    (mul_le_mul h5h h5h (by linarith only [h5l, hhp]) hs8n).trans_eq hs8
+  have b6 : (4:ℝ) ≤ y6 * y6 := by nlinarith only [h6l]
+  have b6u : y6 * y6 ≤ 8 :=
+    (mul_le_mul h6h h6h (by linarith only [h6l]) hs8n).trans_eq hs8
   have h4n : (0:ℝ) ≤ y4 * y4 := mul_self_nonneg y4
   have h5n : (0:ℝ) ≤ y5 * y5 := mul_self_nonneg y5
   have h6n : (0:ℝ) ≤ y6 * y6 := mul_self_nonneg y6
@@ -504,16 +519,16 @@ theorem nliTskXLLIPLS : bank_TSKAJXYXLLIPLS :=
 theorem nliTskdx4 : bank_TSKAJXYdx4 := by
   intro x1 x2 x3 x4 x5 x6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have e : (2.01 : ℝ) ^ 2 = 4.0401 := by norm_num
-  have h1h' : x1 ≤ 4.0401 := by linarith [h1h, e]
-  have h2h' : x2 ≤ 4.0401 := by linarith [h2h, e]
-  have h4h' : x4 ≤ 4.0401 := by linarith [h4h, e]
-  have h5h' : x5 ≤ 4.0401 := by linarith [h5h, e]
-  have n1 : (0 : ℝ) ≤ x1 := by linarith
-  have n2 : (0 : ℝ) ≤ x2 := by linarith
-  have n3 : (0 : ℝ) ≤ x3 := by linarith
-  have n4 : (0 : ℝ) ≤ x4 := by linarith
-  have n5 : (0 : ℝ) ≤ x5 := by linarith
-  have n6 : (0 : ℝ) ≤ x6 := by linarith
+  have h1h' : x1 ≤ 4.0401 := by linarith only [h1h, e]
+  have h2h' : x2 ≤ 4.0401 := by linarith only [h2h, e]
+  have h4h' : x4 ≤ 4.0401 := by linarith only [h4h, e]
+  have h5h' : x5 ≤ 4.0401 := by linarith only [h5h, e]
+  have n1 : (0 : ℝ) ≤ x1 := by linarith only [h1l]
+  have n2 : (0 : ℝ) ≤ x2 := by linarith only [h2l]
+  have n3 : (0 : ℝ) ≤ x3 := by linarith only [h3l]
+  have n4 : (0 : ℝ) ≤ x4 := by linarith only [h4l]
+  have n5 : (0 : ℝ) ≤ x5 := by linarith only [h5l]
+  have n6 : (0 : ℝ) ≤ x6 := by linarith only [h6l]
   have p11 : x1 * x1 ≤ 4.0401 * 4.0401 := mul_le_mul h1h' h1h' n1 (by norm_num)
   have p12 : (4 : ℝ) * 4 ≤ x1 * x2 := mul_le_mul h1l h2l (by norm_num) n1
   have p13 : (4 : ℝ) * (2.8 : ℝ) ^ 2 ≤ x1 * x3 :=
@@ -529,7 +544,7 @@ theorem nliTskdx4 : bank_TSKAJXYdx4 := by
     mul_le_mul h3l h6l (by norm_num) n3
   have p56 : x5 * x6 ≤ 4.0401 * 8 := mul_le_mul h5h' h6h n6 (by norm_num)
   unfold deltaX4
-  linarith [p11, p12, p13, p14, p15, p16, p23, p25, p36, p56]
+  linarith only [p11, p12, p13, p14, p15, p16, p23, p25, p36, p56]
 
 /-- 1b 10/10：HOL ineq entry `TSKAJXY-eulerA`（ineq.hl:324；PA21
 `bank_TSKAJXYeulerA`，x-空间盒 [2.8²,8]×[4,2.01²]²×[2.8²,8]×[4,2.01²]²）。
@@ -540,24 +555,23 @@ x1+x3−x5、x1+x2−x6 ≥ 7.84+4−4.0401），真余量 ≈26.8。 -/
 theorem nliTskeulerA : bank_TSKAJXYeulerA := by
   intro x1 x2 x3 x4 x5 x6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have e : (2.01 : ℝ) ^ 2 = 4.0401 := by norm_num
-  have h5h' : x5 ≤ 4.0401 := by linarith [h5h, e]
-  have h6h' : x6 ≤ 4.0401 := by linarith [h6h, e]
+  have h5h' : x5 ≤ 4.0401 := by linarith only [h5h, e]
+  have h6h' : x6 ≤ 4.0401 := by linarith only [h6h, e]
   have r1 : (2.8 : ℝ) ≤ Real.sqrt x1 :=
-    (Real.le_sqrt (by norm_num) (by linarith)).mpr h1l
+    (Real.le_sqrt (by norm_num) (by linarith only [h1l])).mpr h1l
   have r2 : (2 : ℝ) ≤ Real.sqrt x2 :=
-    (Real.le_sqrt (by norm_num) (by linarith)).mpr (by linarith)
+    (Real.le_sqrt (by norm_num) (by linarith only [h2l])).mpr (by linarith only [h2l])
   have r3 : (2 : ℝ) ≤ Real.sqrt x3 :=
-    (Real.le_sqrt (by norm_num) (by linarith)).mpr (by linarith)
+    (Real.le_sqrt (by norm_num) (by linarith only [h3l])).mpr (by linarith only [h3l])
   have hsx1 : (0 : ℝ) ≤ Real.sqrt x1 := Real.sqrt_nonneg x1
   have hsx2 : (0 : ℝ) ≤ Real.sqrt x2 := Real.sqrt_nonneg x2
   have hsx3 : (0 : ℝ) ≤ Real.sqrt x3 := Real.sqrt_nonneg x3
-  have t2 : (0 : ℝ) ≤ x2 + x3 - x4 := by linarith
+  have t2 : (0 : ℝ) ≤ x2 + x3 - x4 := by linarith only [h2l, h3l, h4h]
+  have e1 : (2.8 : ℝ) ^ 2 = 7.84 := by norm_num
   have t3 : (7.84 : ℝ) + 4 - 4.0401 ≤ x1 + x3 - x5 := by
-    have e1 : (2.8 : ℝ) ^ 2 = 7.84 := by norm_num
-    linarith [e1, h1l, h3l, h5h']
+    linarith only [e1, h1l, h3l, h5h']
   have t4 : (7.84 : ℝ) + 4 - 4.0401 ≤ x1 + x2 - x6 := by
-    have e1 : (2.8 : ℝ) ^ 2 = 7.84 := by norm_num
-    linarith [e1, h1l, h2l, h6h']
+    linarith only [e1, h1l, h2l, h6h']
   have p12 : (2.8 : ℝ) * 2 ≤ Real.sqrt x1 * Real.sqrt x2 :=
     mul_le_mul r1 r2 (by norm_num) hsx1
   have p123 : (2.8 : ℝ) * 2 * 2 ≤ Real.sqrt x1 * Real.sqrt x2 * Real.sqrt x3 :=
@@ -565,11 +579,11 @@ theorem nliTskeulerA : bank_TSKAJXYeulerA := by
   have z2 : (0 : ℝ) ≤ Real.sqrt x1 * (x2 + x3 - x4) :=
     mul_nonneg hsx1 t2
   have q3 : (2 : ℝ) * ((7.84 : ℝ) + 4 - 4.0401) ≤ Real.sqrt x2 * (x1 + x3 - x5) :=
-    mul_le_mul r2 t3 (by linarith [t3]) hsx2
+    mul_le_mul r2 t3 (by norm_num) hsx2
   have q4 : (2 : ℝ) * ((7.84 : ℝ) + 4 - 4.0401) ≤ Real.sqrt x3 * (x1 + x2 - x6) :=
-    mul_le_mul r3 t4 (by linarith [t4]) hsx3
+    mul_le_mul r3 t4 (by norm_num) hsx3
   unfold eulerAX
-  linarith [p12, p123, z2, q3, q4]
+  linarith only [p123, z2, q3, q4]
 
 /-- 中层骨架 1b 本体：TSKAJXY 十条的显式合取装配（照 PA21 `tsk_bank` def
 逐位对齐 = merge_ineq.hl:1370-1377 string 序）。

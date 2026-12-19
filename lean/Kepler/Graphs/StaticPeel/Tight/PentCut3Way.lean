@@ -1,22 +1,18 @@
-/-
-Kepler 2.0 `S7` Geometric 3-Way Pentagon Cut (`Kepler.Text.Tame.Tight.PentCut3Way`).
-
-Proves the single reusable geometric theorem `pent_cut_3way`:
-For ANY standard 5-face `F = (hypermapOfFanTl V (ESTD V) hfan).face d0` of a
-contravening fan `(V, ESTD V)`, `PentCut3WayProp y1 u0 u1 e0 e1 a t` holds
-(`Opp ∨ Apex ∨ Base`), using ZERO new NLI — only `split5_cases`, `fan_split_fan_face`,
-`tau_split_fan_face_add`, `azim_split_fan_face_add/eq`, `ineq_tau4_pro_tauVEF_gen`,
-`ineq_tau5_diags_tauVEF_gen`, and `PentAlgCuts`.
-
-Zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`.
--/
+-- Consolidated from: PentCut3Way, FloorUnif, StarAtoms
 module
 
+public import Kepler.Graphs.StaticPeel.SquanderConsts
 public import Kepler.Graphs.StaticPeel.Tight.PentAlgCuts
+public import Kepler.LP.GeoCore.LpGeoD1Assembly
+public import Kepler.LP.GeoCore.LpGeoYBridge
 public import Kepler.LP.GeoCore.LpSplitTauPent
+public import Kepler.Nli.Certs.Kc.AzimBridge
+public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
 
 @[expose] public section
 
+/-! ### Section: `PentCut3Way` -/
+section
 set_option autoImplicit false
 
 namespace Kepler.Text.Tame.Tight
@@ -820,3 +816,565 @@ theorem pent_cut_3way {V : Set V3} (hlpfan : LpFan V (ESTD V))
         simpa [dist_comm] using hge)
 
 end Kepler.Text.Tame.Tight
+end
+
+/-! ### Section: `FloorUnif` -/
+section
+set_option autoImplicit false
+
+namespace Kepler.Text.Tame.Tight
+
+open Classical
+open Kepler.Text (Hypermap setSum dTame tgt)
+open Kepler.Text.TameLp
+open Kepler.Graphs (squanderFace squanderVertex squanderTarget excessTCount)
+
+/-! ## §1 Basic Integer Sum, Floor, and Meeting-Node Finiteness -/
+
+/-- Finite-support natural set sum (matches `StaticPeel.staticNsum` verbatim). -/
+noncomputable def nsum {α : Type*} (s : Set α) (f : α → ℕ) : ℕ :=
+  if h : s.Finite then ∑ x ∈ h.toFinset, f x else 0
+
+/-- Scaled natural floor `⌊x * d⌋₊`. -/
+noncomputable def nfloor (d : ℕ) (x : ℝ) : ℕ := ⌊x * (d : ℝ)⌋₊
+
+/-- Uniform `10000`-scaled floor weight: keeps full `tauVEF` surplus on ALL faces. -/
+noncomputable def wtFloorUnif {α : Type*} (w : Set α → ℝ) (f : Set α) : ℕ :=
+  nfloor 10000 (w f)
+
+/-- Integer face-weight lower bound (`Adm1Floor`). -/
+def Adm1Floor {α : Type*} [DecidableEq α] (H : Hypermap α) (w : Set α → ℕ) : Prop :=
+  ∀ x ∈ H.darts, squanderFace (H.face x).ncard ≤ w (H.face x)
+
+theorem wtFloorNN {α : Type*} [DecidableEq α] {H : Hypermap α} {w : Set α → ℝ} {x : α}
+    (hx : x ∈ H.darts) (hw : Adm1 H w) : 0 ≤ w (H.face x) := by
+  have hd : 0 ≤ dTame (H.face x).ncard := by
+    unfold dTame
+    split_ifs <;> norm_num [tgt]
+  linarith [hw x hx]
+
+theorem finiteSetOfFaceMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (x : α) :
+    (setOfFaceMeetingNode H x).Finite :=
+  (Kepler.Text.Hypermap.faceSet_finite H).subset fun _ ⟨y, hy, hF, _⟩ =>
+    hF ▸ (Kepler.Text.Hypermap.mem_darts_iff_face_mem H y).mp hy
+
+theorem finiteSetOfNMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (x : α) :
+    (setOfTrianglesMeetingNode H x).Finite ∧
+      (setOfQuadrilateralsMeetingNode H x).Finite ∧
+        (setOfExceptionalMeetingNode H x).Finite := by
+  have hF := finiteSetOfFaceMeetingNode H x
+  refine ⟨hF.subset ?_, hF.subset ?_, hF.subset ?_⟩
+  · rintro F ⟨y, hy, rfl, _, hyx⟩; exact ⟨y, hy, rfl, hyx⟩
+  · rintro F ⟨y, hy, rfl, _, hyx⟩; exact ⟨y, hy, rfl, hyx⟩
+  · rintro F ⟨y, hy, rfl, _, hyx⟩; exact ⟨y, hy, rfl, hyx⟩
+
+/-! ## §2 Face-Class Sets & Filter Bridges -/
+
+/-- Faces of length ≤ 4 (triangles and quadrilaterals) meeting node `d`. -/
+def setOfTQMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) : Set (Set α) :=
+  {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard ≤ 4}
+
+/-- Pentagons (length = 5) meeting node `d`. -/
+def setOfPentMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) : Set (Set α) :=
+  {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard = 5}
+
+/-- Hexagons (length = 6) meeting node `d`. -/
+def setOfHexMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) : Set (Set α) :=
+  {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard = 6}
+
+theorem setOfTriangles_eq_filter {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
+    setOfTrianglesMeetingNode H d = {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard = 3} := by
+  ext f
+  simp only [setOfTrianglesMeetingNode, setOfFaceMeetingNode, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨y, hy, hF, h3, hny⟩ => ⟨⟨y, hy, hF, hny⟩, hF ▸ h3⟩,
+    fun ⟨⟨y, hy, hF, hny⟩, h3⟩ => ⟨y, hy, hF, hF ▸ h3, hny⟩⟩
+
+theorem setOfQuads_eq_filter {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
+    setOfQuadrilateralsMeetingNode H d = {f | f ∈ setOfFaceMeetingNode H d ∧ f.ncard = 4} := by
+  ext f
+  simp only [setOfQuadrilateralsMeetingNode, setOfFaceMeetingNode, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨y, hy, hF, h4, hny⟩ => ⟨⟨y, hy, hF, hny⟩, hF ▸ h4⟩,
+    fun ⟨⟨y, hy, hF, hny⟩, h4⟩ => ⟨y, hy, hF, hF ▸ h4, hny⟩⟩
+
+theorem setOfExcept_eq_filter {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
+    setOfExceptionalMeetingNode H d = {f | f ∈ setOfFaceMeetingNode H d ∧ 5 ≤ f.ncard} := by
+  ext f
+  simp only [setOfExceptionalMeetingNode, setOfFaceMeetingNode, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨y, hy, hF, h4, hny⟩ => ⟨⟨y, hy, hF, hny⟩, by rw [hF]; omega⟩,
+    fun ⟨⟨y, hy, hF, hny⟩, h5⟩ => ⟨y, hy, hF, by rw [← hF]; omega, hny⟩⟩
+
+theorem finite_setOfTQMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
+    (setOfTQMeetingNode H d).Finite :=
+  (finiteSetOfFaceMeetingNode H d).subset fun _ hf => hf.1
+
+theorem finite_setOfPentMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
+    (setOfPentMeetingNode H d).Finite :=
+  (finiteSetOfFaceMeetingNode H d).subset fun _ hf => hf.1
+
+theorem finite_setOfHexMeetingNode {α : Type*} [DecidableEq α] (H : Hypermap α) (d : α) :
+    (setOfHexMeetingNode H d).Finite :=
+  (finiteSetOfFaceMeetingNode H d).subset fun _ hf => hf.1
+
+theorem setOfTQ_eq_union {α : Type*} [DecidableEq α] (H : Hypermap α) (h9 : Tame9a H) (d : α) :
+    setOfTQMeetingNode H d =
+      setOfTrianglesMeetingNode H d ∪ setOfQuadrilateralsMeetingNode H d := by
+  ext f
+  rw [setOfTriangles_eq_filter, setOfQuads_eq_filter]
+  simp only [setOfTQMeetingNode, Set.mem_union, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hf, hle4⟩
+    obtain ⟨y, hy, rfl, hny⟩ := hf
+    have hge3 : 3 ≤ (H.face y).ncard := (h9 y hy).1
+    rcases (by omega : (H.face y).ncard = 3 ∨ (H.face y).ncard = 4) with h3 | h4
+    · exact Or.inl ⟨⟨y, hy, rfl, hny⟩, h3⟩
+    · exact Or.inr ⟨⟨y, hy, rfl, hny⟩, h4⟩
+  · rintro (⟨hf, h3⟩ | ⟨hf, h4⟩)
+    · exact ⟨hf, by omega⟩
+    · exact ⟨hf, by omega⟩
+
+theorem setOfTQ_ncard_eq {α : Type*} [DecidableEq α] (H : Hypermap α) (h9 : Tame9a H) (d : α) :
+    (setOfTQMeetingNode H d).ncard =
+      (setOfTrianglesMeetingNode H d).ncard + (setOfQuadrilateralsMeetingNode H d).ncard := by
+  rw [setOfTQ_eq_union H h9 d]
+  have hdisj : Disjoint (setOfTrianglesMeetingNode H d) (setOfQuadrilateralsMeetingNode H d) := by
+    rw [Set.disjoint_left, setOfTriangles_eq_filter, setOfQuads_eq_filter]
+    intro f h3 h4; simp only [Set.mem_ofPred_eq] at h3 h4; omega
+  have hfin := finiteSetOfNMeetingNode H d
+  exact Set.ncard_union_eq hdisj hfin.1 hfin.2.1
+
+/-! ## §3 Floor Transfer & Zero-Floor-Loss Combiners -/
+
+theorem wtFloorUnif_le_wt {α : Type*} {w : Set α → ℝ} {f : Set α} (hnn : 0 ≤ w f) :
+    (wtFloorUnif w f : ℝ) ≤ w f * 10000 := by
+  unfold wtFloorUnif nfloor
+  have h : (0 : ℝ) ≤ w f * ((10000 : ℕ) : ℝ) := by push_cast; linarith
+  exact by simpa using Nat.floor_le h
+
+theorem wt_lt_wtFloorUnif_add_one {α : Type*} (w : Set α → ℝ) (f : Set α) :
+    w f * 10000 < (wtFloorUnif w f : ℝ) + 1 := by
+  unfold wtFloorUnif nfloor
+  simpa using Nat.lt_floor_add_one (w f * ((10000 : ℕ) : ℝ))
+
+private theorem nsum_cast_real' {α : Type*} {s : Set α} (f : α → ℕ) :
+    (nsum s f : ℝ) = setSum s (fun x => (f x : ℝ)) := by
+  by_cases hs : s.Finite
+  · simp only [nsum, setSum, hs, ↓reduceDIte, Nat.cast_sum]
+  · simp only [nsum, setSum, hs, ↓reduceDIte]; norm_num
+
+private theorem setSum_le' {α : Type*} {s : Set α} (hs : s.Finite) {f g : α → ℝ}
+    (h : ∀ x ∈ s, f x ≤ g x) : setSum s f ≤ setSum s g := by
+  simp only [setSum, hs, ↓reduceDIte]
+  exact Finset.sum_le_sum fun x hx => h x (hs.mem_toFinset.1 hx)
+
+private theorem setSum_mul_const' {α : Type*} {s : Set α} (hs : s.Finite)
+    (f : α → ℝ) (c : ℝ) : setSum s (fun x => f x * c) = setSum s f * c := by
+  simp only [setSum, hs, ↓reduceDIte, Finset.sum_mul]
+
+private theorem setSum_add_one' {α : Type*} {s : Set α} (hs : s.Finite) (g : α → ℕ) :
+    setSum s (fun f => (g f : ℝ) + 1) = (nsum s g : ℝ) + (s.ncard : ℝ) := by
+  have h1 : setSum s (fun f => (g f : ℝ) + 1) =
+      setSum s (fun f => (g f : ℝ)) + setSum s (fun _ => (1 : ℝ)) := by
+    simp only [setSum, hs, ↓reduceDIte, Finset.sum_add_distrib]
+  have hc : setSum s (fun _ => (1 : ℝ)) = (s.ncard : ℝ) := by
+    have hcard : hs.toFinset.card = s.ncard := (Set.ncard_eq_toFinset_card s hs).symm
+    simp only [setSum, hs, ↓reduceDIte, Finset.sum_const, nsmul_eq_mul, mul_one]
+    exact_mod_cast hcard
+  rw [h1, ← nsum_cast_real', hc]
+
+/-- Generic floor-safe transfer from real `setSum S w` to integer `nsum S (wtFloorUnif w)`:
+if `(B : ℝ) + S.ncard ≤ setSum S w * 10000`, then `B ≤ nsum S (wtFloorUnif w)`. -/
+theorem floor_sum_transfer {α : Type*} {S : Set (Set α)} (hS : S.Finite) (w : Set α → ℝ) {B : ℕ}
+    (hB : (B : ℝ) + (S.ncard : ℝ) ≤ setSum S w * 10000) :
+    B ≤ nsum S (wtFloorUnif w) := by
+  by_cases hne : S.Nonempty
+  · have hlt : setSum S (fun f => w f * 10000) < setSum S (fun f => (wtFloorUnif w f : ℝ) + 1) := by
+      simp only [setSum, hS, ↓reduceDIte]
+      refine Finset.sum_lt_sum (fun f _ => le_of_lt (wt_lt_wtFloorUnif_add_one w f)) ?_
+      obtain ⟨f0, hf0⟩ := hne
+      exact ⟨f0, hS.mem_toFinset.mpr hf0, wt_lt_wtFloorUnif_add_one w f0⟩
+    rw [setSum_mul_const' hS w 10000, setSum_add_one' hS (wtFloorUnif w)] at hlt
+    have hltNat : (B : ℝ) < (nsum S (wtFloorUnif w) : ℝ) + 1 := by linarith
+    have hltNat' : B < nsum S (wtFloorUnif w) + 1 := by exact_mod_cast hltNat
+    omega
+  · rw [Set.not_nonempty_iff_eq_empty] at hne
+    subst hne
+    have hsum0 : setSum (∅ : Set (Set α)) w = 0 := by simp [setSum]
+    have hcard0 : (∅ : Set (Set α)).ncard = 0 := by simp
+    rw [hsum0, hcard0] at hB
+    have hB0 : B = 0 := by
+      have : (B : ℝ) ≤ 0 := by linarith
+      have : B ≤ 0 := by exact_mod_cast this
+      omega
+    rw [hB0]; exact Nat.zero_le _
+
+/-- `Adm1Floor` holds for `wtFloorUnif w`. -/
+theorem adm1FloorUnif_of_adm1 {α : Type*} [DecidableEq α] (H : Hypermap α) (w : Set α → ℝ)
+    (h1 : Adm1 H w) (h9 : Tame9a H) : Adm1Floor H (wtFloorUnif w) := by
+  intro x hx
+  have hle := h1 x hx
+  have h3 : 3 ≤ (H.face x).ncard := (h9 x hx).1
+  have htab : (squanderFace (H.face x).ncard : ℝ) ≤ dTame (H.face x).ncard * 10000 := by
+    generalize (H.face x).ncard = n
+    rcases eq_or_ne n 3 with rfl | hn3
+    · norm_num [squanderFace, dTame]
+    rcases eq_or_ne n 4 with rfl | hn4
+    · norm_num [squanderFace, dTame]
+    rcases eq_or_ne n 5 with rfl | hn5
+    · norm_num [squanderFace, dTame]
+    rcases eq_or_ne n 6 with rfl | hn6
+    · norm_num [squanderFace, dTame]
+    · simp only [squanderFace, dTame, hn3, hn4, hn5, hn6, ↓reduceIte, squanderTarget]
+      norm_num [tgt]
+  unfold wtFloorUnif nfloor
+  exact Nat.le_floor (by push_cast; linarith)
+
+/-- Total weight bound: `nsum H.faceSet (wtFloorUnif w) < squanderTarget`. -/
+theorem totalWeightFloorUnif {α : Type*} [DecidableEq α] (H : Hypermap α) (w : Set α → ℝ)
+    (h1 : Adm1 H w) (htw : setSum H.faceSet w < tgt) :
+    nsum H.faceSet (wtFloorUnif w) < squanderTarget := by
+  have hfin := Kepler.Text.Hypermap.faceSet_finite H
+  have hpoint : ∀ f ∈ H.faceSet, (wtFloorUnif w f : ℝ) ≤ w f * 10000 := by
+    intro f hf
+    obtain ⟨x, hx, rfl⟩ := by
+      simpa [Kepler.Text.Hypermap.faceSet, Kepler.Text.setOfOrbits, Kepler.Text.Hypermap.face] using hf
+    exact wtFloorUnif_le_wt (wtFloorNN hx h1)
+  have hle : (nsum H.faceSet (wtFloorUnif w) : ℝ) ≤ setSum H.faceSet w * 10000 := by
+    rw [nsum_cast_real']
+    calc setSum H.faceSet (fun f => (wtFloorUnif w f : ℝ))
+        ≤ setSum H.faceSet (fun f => w f * 10000) := setSum_le' hfin hpoint
+      _ = setSum H.faceSet w * 10000 := setSum_mul_const' hfin w 10000
+  have hlt : (nsum H.faceSet (wtFloorUnif w) : ℝ) < (squanderTarget : ℝ) := by
+    have h2' : tgt * 10000 = (squanderTarget : ℝ) := by unfold squanderTarget tgt; norm_num
+    linarith
+  exact Nat.cast_lt.mp hlt
+
+private theorem sum_ge_const_of_adm1Floor {α : Type*} [DecidableEq α] {H : Hypermap α}
+    {w : Set α → ℕ} (hadm1 : Adm1Floor H w) {d : α} {k : ℕ}
+    {S : Set (Set α)} (hS : S.Finite)
+    (hsub : ∀ f ∈ S, f ∈ setOfFaceMeetingNode H d ∧ f.ncard = k) :
+    squanderFace k * S.ncard ≤ ∑ f ∈ hS.toFinset, w f := by
+  have hcard : hS.toFinset.card = S.ncard := (Set.ncard_eq_toFinset_card _ hS).symm
+  calc squanderFace k * S.ncard
+      = ∑ _f ∈ hS.toFinset, squanderFace k := by rw [Finset.sum_const, smul_eq_mul, hcard, Nat.mul_comm]
+    _ ≤ ∑ f ∈ hS.toFinset, w f := by
+      refine Finset.sum_le_sum fun f hf => ?_
+      obtain ⟨⟨y, hy, rfl, _⟩, hk⟩ := hsub f (hS.mem_toFinset.mp hf)
+      simpa [hk] using hadm1 y hy
+
+/-- Zero-floor-loss combiner: if `B_tq ≤ nsum (setOfTQMeetingNode H d) w`
+and `Adm1Floor H w`, then adding `r5` pentagons and `r6` hexagons gives
+`B_tq + 4819 * r5 + 7120 * r6 ≤ nsum (setOfFaceMeetingNode H d) w`. -/
+theorem nsum_faceMeeting_ge_tq_add_pent_hex {α : Type*} [DecidableEq α] (H : Hypermap α)
+    (w : Set α → ℕ) (hadm1 : Adm1Floor H w) (d : α) {B_tq : ℕ}
+    (hB : B_tq ≤ nsum (setOfTQMeetingNode H d) w) :
+    B_tq + 4819 * (setOfPentMeetingNode H d).ncard + 7120 * (setOfHexMeetingNode H d).ncard ≤
+      nsum (setOfFaceMeetingNode H d) w := by
+  have hfinF := finiteSetOfFaceMeetingNode H d
+  have hfinTQ := finite_setOfTQMeetingNode H d
+  have hfinP := finite_setOfPentMeetingNode H d
+  have hfinH := finite_setOfHexMeetingNode H d
+  have hdisj_TQ_P : Disjoint hfinTQ.toFinset hfinP.toFinset := by
+    rw [Finset.disjoint_left]; intro f h1 h2
+    have a := (hfinTQ.mem_toFinset.mp h1).2
+    have b := (hfinP.mem_toFinset.mp h2).2
+    omega
+  have hdisj_TQP_H : Disjoint (hfinTQ.toFinset ∪ hfinP.toFinset) hfinH.toFinset := by
+    rw [Finset.disjoint_left]; intro f h1 h2
+    have c := (hfinH.mem_toFinset.mp h2).2
+    rcases Finset.mem_union.mp h1 with h1 | h1
+    · have a := (hfinTQ.mem_toFinset.mp h1).2; omega
+    · have b := (hfinP.mem_toFinset.mp h1).2; omega
+  have hsub : (hfinTQ.toFinset ∪ hfinP.toFinset) ∪ hfinH.toFinset ⊆ hfinF.toFinset := by
+    intro f hf
+    rw [hfinF.mem_toFinset]
+    rcases Finset.mem_union.mp hf with hf | hf
+    · rcases Finset.mem_union.mp hf with hf | hf
+      · exact (hfinTQ.mem_toFinset.mp hf).1
+      · exact (hfinP.mem_toFinset.mp hf).1
+    · exact (hfinH.mem_toFinset.mp hf).1
+  have hsum_le := Finset.sum_le_sum_of_subset (f := w) hsub
+  rw [Finset.sum_union hdisj_TQP_H, Finset.sum_union hdisj_TQ_P] at hsum_le
+  have hP_ge : 4819 * (setOfPentMeetingNode H d).ncard ≤ ∑ f ∈ hfinP.toFinset, w f := by
+    simpa [squanderFace] using sum_ge_const_of_adm1Floor hadm1 hfinP (fun _ h => h)
+  have hH_ge : 7120 * (setOfHexMeetingNode H d).ncard ≤ ∑ f ∈ hfinH.toFinset, w f := by
+    simpa [squanderFace] using sum_ge_const_of_adm1Floor hadm1 hfinH (fun _ h => h)
+  simp only [nsum, hfinTQ, ↓reduceDIte] at hB
+  simp only [nsum, hfinF, ↓reduceDIte]
+  omega
+
+/-- Zero-floor-loss combiner starting from triangles only. -/
+theorem nsum_faceMeeting_ge_tri_add_pent_hex {α : Type*} [DecidableEq α] (H : Hypermap α)
+    (w : Set α → ℕ) (hadm1 : Adm1Floor H w) (d : α) {B_tri : ℕ}
+    (hB : B_tri ≤ nsum (setOfTrianglesMeetingNode H d) w) :
+    B_tri + 4819 * (setOfPentMeetingNode H d).ncard + 7120 * (setOfHexMeetingNode H d).ncard ≤
+      nsum (setOfFaceMeetingNode H d) w := by
+  have hle_tq : nsum (setOfTrianglesMeetingNode H d) w ≤ nsum (setOfTQMeetingNode H d) w := by
+    have hfinT := (finiteSetOfNMeetingNode H d).1
+    have hfinTQ := finite_setOfTQMeetingNode H d
+    simp only [nsum, hfinT, hfinTQ, ↓reduceDIte]
+    refine Finset.sum_le_sum_of_subset fun f hf => ?_
+    rw [hfinTQ.mem_toFinset]
+    have hmem := hfinT.mem_toFinset.mp hf
+    rw [setOfTriangles_eq_filter] at hmem
+    have h3 : f.ncard = 3 := hmem.2
+    exact ⟨hmem.1, by omega⟩
+  exact nsum_faceMeeting_ge_tq_add_pent_hex H w hadm1 d (le_trans hB hle_tq)
+
+end Kepler.Text.Tame.Tight
+end
+
+/-! ### Section: `StarAtoms` -/
+section
+set_option autoImplicit false
+
+namespace Kepler.Text.Tame.Tight
+
+open Classical
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
+open Kepler.Assembly (LpIneqs idsLpIneqs lpIneqProp)
+open Kepler.Text.LP.GeoCore.HeadSupply (contravening_tame9a)
+open Kepler.Text.LP.GeoCore.Quad (ineq119TauVEF ineq120TauVEF)
+open Kepler.Text.LP.GeoCore.SplitFan (dart4_tauVEF_eq_tauq dart4_azim_cross_split)
+open Kepler.Text.LP.GeoCore.YBridge (azimDart_eq_dihY_clean dart3_tauFan_eq_taum)
+open Kepler.Text.LP.GeoCore.OrbitSums (lp_tau_estd)
+
+noncomputable section
+
+/-- Shorthand for the `hypermapOfFanTl` of a contravening ESTD fan. -/
+abbrev kcH (V : Set V3) (hfan : FAN 0 V (ESTD V)) : Hypermap (V3 × V3) :=
+  hypermapOfFanTl V (ESTD V) hfan
+
+/-- Every dart of `dartOfFan V (ESTD V)` lies in `(kcH V hfan).darts`. -/
+theorem dartOfFan_mem_darts (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    {d : V3 × V3} (hd : d ∈ dartOfFan V (ESTD V)) : d ∈ (kcH V hfan).darts := by
+  have hfs : FullySurrounded V (ESTD V) := (contravening_lp_fan_of_fan V hfan hc).2.1
+  have hd1 : d ∈ dart1OfFan V (ESTD V) := (yk_dart1_eq hfan hfs).symm ▸ hd
+  exact mem_dartsTl hd1
+
+/-- Node orbit closure inside `H.darts`. -/
+theorem node_mem_darts {α : Type*} [DecidableEq α] (H : Hypermap α) {d y : α}
+    (hd : d ∈ H.darts) (hy : y ∈ H.node d) : y ∈ H.darts :=
+  H.node_subset_darts hd hy
+
+/-- Unconditional `Tame9a (kcH V hfan)` (direct from `PolarPerimeter` + `FullySurroundedSlice`). -/
+theorem kcTame9a (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V) :
+    Tame9a (kcH V hfan) :=
+  contravening_tame9a V hfan hc
+
+/-- Direct `LpIneqs` lookup helper. -/
+theorem lpIneq_get_sa (hlpineq : LpIneqs) (id : String) (hid : id ∈ idsLpIneqs) :
+    lpIneqProp id := hlpineq id hid
+
+/-! ## §1 Azimuth Bounds (Direct from `AzimBridge` + `LpIneqs`, Zero `KcblrqcIneqDef`) -/
+
+theorem kcAzimTriLo (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    (hlpineq : LpIneqs) {y : V3 × V3} (hy : y ∈ dartOfFan V (ESTD V))
+    (h3 : ((kcH V hfan).face y).ncard = 3) :
+    (0.852 : ℝ) < azimDart V (ESTD V) y := by
+  have h573 : Kepler.Assembly.lpIneqStatement_090 := lpIneq_get_sa hlpineq "5735387903" (by decide)
+  exact Kepler.Nli.Kc.kcAzimTriLo_of_lp573 h573 V hfan y hc hy h3
+
+theorem kcAzimTriHi (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    {y : V3 × V3} (hy : y ∈ dartOfFan V (ESTD V))
+    (h3 : ((kcH V hfan).face y).ncard = 3) :
+    azimDart V (ESTD V) y < (1.893 : ℝ) :=
+  Kepler.Nli.Kc.kcAzimTriHi V hfan y hc hy h3
+
+theorem kcAzimNontri (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    {y : V3 × V3} (hy : y ∈ dartOfFan V (ESTD V))
+    (hgt3 : 3 < ((kcH V hfan).face y).ncard) :
+    (1.15 : ℝ) < azimDart V (ESTD V) y :=
+  Kepler.Nli.Kc.kcAzimNontri V hfan y hc hy hgt3
+
+/-! ## §2 Total Node Tau Upper Bound (`≤ 1.541`) -/
+
+theorem kcTausumHi (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    (hmain : lp_main_estimate) (d : V3 × V3) :
+    setSum (setOfFaceMeetingNode (kcH V hfan) d) (fun f => tauVEF_p2 V (ESTD V) f) ≤ 1.541 := by
+  have hlpfan : LpFan V (ESTD V) := contravening_lp_fan_of_fan V hfan hc
+  have hfinF : (kcH V hfan).faceSet.Finite := (kcH V hfan).faceSet_finite
+  have hfinN : (setOfFaceMeetingNode (kcH V hfan) d).Finite :=
+    finiteSetOfFaceMeetingNode (kcH V hfan) d
+  have hsub : setOfFaceMeetingNode (kcH V hfan) d ⊆ (kcH V hfan).faceSet := by
+    rintro f ⟨y, hy, rfl, _⟩
+    exact ((kcH V hfan).mem_darts_iff_face_mem y).mp hy
+  have hnn : ∀ f ∈ (kcH V hfan).faceSet, 0 ≤ tauVEF_p2 V (ESTD V) f :=
+    lp_tau_estd hlpfan hc hmain
+  have hle : setSum (setOfFaceMeetingNode (kcH V hfan) d) (fun f => tauVEF_p2 V (ESTD V) f) ≤
+      setSum (kcH V hfan).faceSet (fun f => tauVEF_p2 V (ESTD V) f) := by
+    simp only [setSum, hfinN, hfinF, ↓reduceDIte]
+    exact Finset.sum_le_sum_of_subset_of_nonneg
+      (fun x hx => hfinF.mem_toFinset.mpr (hsub (hfinN.mem_toFinset.mp hx)))
+      (fun x hx _ => hnn x (hfinF.mem_toFinset.mp hx))
+  have hsum := sum_tauVEF_upper_bound V (ESTD V) hlpfan.1 hlpfan.2.1 (le_of_lt hc.2.2.1)
+  have htgt := four_pi_sub_20_sol0_lt_tgt
+  have htgt_val : tgt = (1.541 : ℝ) := rfl
+  linarith
+
+/-! ## §3 Quad Per-Dart Atoms (`Q3` = `ineq120`, `Q4` = `ineq119`) via `hlpineq` -/
+
+private theorem dart4Box252_sa {V : Set V3} (hfan : FAN 0 V (ESTD V))
+    {y : V3 × V3} (hyd : y ∈ dart1OfFan V (ESTD V)) :
+    y5Fan V (ESTD V) y ≤ 2.52 ∧ y6Fan y ≤ 2.52 ∧
+      y8Fan V (ESTD V) y ≤ 2.52 ∧ y9Fan V (ESTD V) y ≤ 2.52 := by
+  have hh0 : (2 : ℝ) * h0 = 2.52 := by norm_num [h0]
+  exact ⟨by linarith [y5_hi_std2 hfan rfl hyd],
+    by linarith [y6_hi_std2 rfl hyd],
+    by linarith [y8_hi_std hfan rfl hyd],
+    by linarith [y9_hi_std hfan rfl hyd]⟩
+
+/-- Per-dart `Q3` (`1.433 ≤ tauVEF + 0.7573 * azimDart`) directly from `ineq120TauVEF`. -/
+theorem kcQ3_per_dart (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    (hlpineq : LpIneqs) (hmain : lp_main_estimate)
+    {y : V3 × V3} (hyd : y ∈ dart1OfFan V (ESTD V))
+    (h4 : ((kcH V hfan).face y).ncard = 4) :
+    (1.433 : ℝ) ≤ tauVEF_p2 V (ESTD V) ((kcH V hfan).face y) +
+      0.7573 * azimDart V (ESTD V) y := by
+  have hlpfan := contravening_lp_fan_of_fan V hfan hc
+  obtain ⟨hb5, hb6, hb8, hb9⟩ := dart4Box252_sa hfan hyd
+  have h := ineq120TauVEF (V := V) hlpfan hlpineq hmain
+    (v := y.1) (w := y.2) hyd h4 hb5 hb6 hb8 hb9
+    (dart4_tauVEF_eq_tauq hlpfan.1 hlpfan.2.1 hlpfan.2.2.2.1 hyd h4)
+  linarith
+
+/-- Per-dart `Q4` (`-0.777 ≤ tauVEF - 0.453 * azimDart`) directly from `ineq119TauVEF`. -/
+theorem kcQ4_per_dart (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    (hlpineq : LpIneqs) (hmain : lp_main_estimate)
+    {y : V3 × V3} (hyd : y ∈ dart1OfFan V (ESTD V))
+    (h4 : ((kcH V hfan).face y).ncard = 4) :
+    (-0.777 : ℝ) ≤ tauVEF_p2 V (ESTD V) ((kcH V hfan).face y) -
+      0.453 * azimDart V (ESTD V) y := by
+  have hlpfan := contravening_lp_fan_of_fan V hfan hc
+  obtain ⟨hb5, hb6, hb8, hb9⟩ := dart4Box252_sa hfan hyd
+  have hfd : fFanPairExt 0 V (ESTD V) y ∈ dart1OfFan V (ESTD V) := yk_fd_in hlpfan.1 hyd
+  have hface_eq : (kcH V hfan).face (fFanPairExt 0 V (ESTD V) y) = (kcH V hfan).face y := by
+    have hmem1 : fFanPairExt 0 V (ESTD V) y ∈ orbitMap (kcH V hfan).faceMap y := by
+      refine ⟨1, ?_⟩
+      rw [pow_one, faceMapTl_apply hyd]
+      simp only [fFanPairExt, hyd, ↓reduceIte]
+    exact orbitMap_eq_of_mem (kcH V hfan).faceMap_permutes hmem1
+  have h4f : ((kcH V hfan).face (fFanPairExt 0 V (ESTD V) y)).ncard = 4 := by
+    rw [hface_eq]; exact h4
+  have htauq_f := dart4_tauVEF_eq_tauq hlpfan.1 hlpfan.2.1 hlpfan.2.2.2.1 hfd h4f
+  rw [hface_eq] at htauq_f
+  have h := ineq119TauVEF (V := V) hlpfan hlpineq hmain
+    (v := y.1) (w := y.2) hyd h4 hb5 hb6 hb8 hb9
+    (dart4_tauVEF_eq_tauq hlpfan.1 hlpfan.2.1 hlpfan.2.2.2.1 hyd h4)
+    htauq_f
+    (dart4_azim_cross_split hlpfan.1 hlpfan.2.1 hyd h4)
+  linarith
+
+/-! ## §4 The `(5, 0, 0)` Bisection Atom (`0.04 ≤ ∑_{face meeting d} tauVEF`) -/
+
+private theorem ybox6_sa {V : Set V3} (hlpfan : LpFan V (ESTD V)) {y : V3 × V3}
+    (hy1 : y ∈ dart1OfFan V (ESTD V)) :
+    ((2 : ℝ) ≤ y1Fan y ∧ y1Fan y ≤ 2.52) ∧
+    ((2 : ℝ) ≤ y2Fan y ∧ y2Fan y ≤ 2.52) ∧
+    ((2 : ℝ) ≤ y3Fan V (ESTD V) y ∧ y3Fan V (ESTD V) y ≤ 2.52) ∧
+    ((2 : ℝ) ≤ y4Fan V (ESTD V) y ∧ y4Fan V (ESTD V) y ≤ 2.52) ∧
+    ((2 : ℝ) ≤ y5Fan V (ESTD V) y ∧ y5Fan V (ESTD V) y ≤ 2.52) ∧
+    ((2 : ℝ) ≤ y6Fan y ∧ y6Fan y ≤ 2.52) := by
+  have hfan := hlpfan.1; have hsub := hlpfan.2.2.2.1; have hpack := hlpfan.2.2.2.2
+  have hh0 : (2 : ℝ) * h0 = 2.52 := by unfold h0; norm_num
+  exact ⟨⟨by linarith [y1_lo hfan hsub hy1], by linarith [y1_hi hfan hsub hy1, hh0]⟩,
+    ⟨by linarith [y2_lo hfan hsub hy1], by linarith [y2_hi hfan hsub hy1, hh0]⟩,
+    ⟨by linarith [y3_lo hfan hsub hy1], by linarith [y3_hi hfan hsub hy1, hh0]⟩,
+    ⟨by linarith [y4_lo hfan hpack hy1], by linarith [y4_hi_std2 hfan rfl hy1, hh0]⟩,
+    ⟨by linarith [y5_lo hfan hpack hy1], by linarith [y5_hi_std2 hfan rfl hy1, hh0]⟩,
+    ⟨by linarith [y6_lo hfan hpack hy1], by linarith [y6_hi_std2 rfl hy1, hh0]⟩⟩
+
+/-- Direct `(5, 0, 0)` node tau lower bound (`0.04 ≤ setSum (setOfFaceMeetingNode H d) tauVEF`)
+via `2.1771` bisection on LP #125 (`4652969746 1`) and LP #124 (`4652969746 2`). -/
+theorem kcCase50_sum (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    (hlpineq : LpIneqs) (hmain : lp_main_estimate)
+    {d : V3 × V3} (hd : d ∈ (kcH V hfan).darts)
+    (h5 : ((kcH V hfan).node d).ncard = 5)
+    (hall3 : ∀ y ∈ (kcH V hfan).node d, ((kcH V hfan).face y).ncard = 3) :
+    (0.04 : ℝ) ≤ setSum (setOfFaceMeetingNode (kcH V hfan) d) (fun f => tauVEF_p2 V (ESTD V) f) := by
+  set H := kcH V hfan
+  have hlpfan := contravening_lp_fan_of_fan V hfan hc
+  have hfs := hlpfan.2.1
+  have hsub := hlpfan.2.2.2.1
+  have hsimple : H.Simple := JGTDEBU4 V hc hfan
+  have hfinN : (H.node d).Finite := orbitMap_finite H.nodeMap_permutes d
+  have hfinF : (setOfFaceMeetingNode H d).Finite := finiteSetOfFaceMeetingNode H d
+  have hsum_eq : setSum (setOfFaceMeetingNode H d) (fun f => tauVEF_p2 V (ESTD V) f) =
+      ∑ y ∈ hfinN.toFinset, tauVEF_p2 V (ESTD V) (H.face y) := by
+    simp only [setSum, hfinF, ↓reduceDIte]
+    symm
+    refine Finset.sum_bij (fun y _ => H.face y) ?_ ?_ ?_ ?_
+    · intro y hy
+      have hyn := hfinN.mem_toFinset.mp hy
+      exact hfinF.mem_toFinset.mpr ⟨y, node_mem_darts H hd hyn, rfl, hyn⟩
+    · intro a ha b hb hab
+      have han := hfinN.mem_toFinset.mp ha
+      have hbn := hfinN.mem_toFinset.mp hb
+      exact faceInjOn_of_node hsimple d hd han hbn hab
+    · intro f hf
+      obtain ⟨y, _, rfl, hyn⟩ := hfinF.mem_toFinset.mp hf
+      exact ⟨y, hfinN.mem_toFinset.mpr hyn, rfl⟩
+    · intro _ _; rfl
+  have htau_eq : ∀ y ∈ H.node d, tauVEF_p2 V (ESTD V) (H.face y) =
+      taum (y1Fan y) (y2Fan y) (y3Fan V (ESTD V) y) (y4Fan V (ESTD V) y)
+        (y5Fan V (ESTD V) y) (y6Fan y) := by
+    intro y hyn
+    have hyk : y ∈ dartsK 3 H := ⟨node_mem_darts H hd hyn, hall3 y hyn⟩
+    have hnn := ineq_tau3_tauVEF_std V hlpfan hmain.2.1 y hyk
+    have h1 := dart3_tauFan_eq_taum hfan hfs hsub hyk hnn
+    have h2 : tauVEF_p2 V (ESTD V) (H.face y) =
+        Kepler.Text.LP.GeoCore.Point.lptauFan V (ESTD V) (H.face y) := by
+      unfold Kepler.Text.LP.GeoCore.Point.lptauFan; rw [abs_of_nonneg hnn]
+    rw [h2]; exact h1
+  have haz_eq : ∀ y ∈ H.node d, azimDart V (ESTD V) y =
+      dihY (y1Fan y) (y2Fan y) (y3Fan V (ESTD V) y) (y4Fan V (ESTD V) y)
+        (y5Fan V (ESTD V) y) (y6Fan y) := by
+    intro y hyn
+    have hyd1 : y ∈ dart1OfFan V (ESTD V) := dartsTl_mem (node_mem_darts H hd hyn)
+    have hyk : y ∈ dartsK 3 H := ⟨node_mem_darts H hd hyn, hall3 y hyn⟩
+    rw [azimDart_eq_dihY_clean hfan hfs hyd1, y4p_eq_y4 hfan hyk]
+  rw [hsum_eq]
+  by_cases hex : ∃ y ∈ H.node d, (2.1771 : ℝ) < y4Fan V (ESTD V) y
+  · obtain ⟨y0, hy0n, hy0gt⟩ := hex
+    have hy0d1 : y0 ∈ dart1OfFan V (ESTD V) := dartsTl_mem (node_mem_darts H hd hy0n)
+    obtain ⟨b1, b2, b3, b4, b5, b6⟩ := ybox6_sa hlpfan hy0d1
+    have h125 : Kepler.Assembly.lpIneqStatement_125 := lpIneq_get_sa hlpineq "4652969746 1" (by decide)
+    have hlp := h125 _ _ _ _ _ _ b1 b2 b3 ⟨le_of_lt hy0gt, b4.2⟩ b5 b6
+    rw [← htau_eq y0 hy0n] at hlp
+    have hnn : ∀ y ∈ hfinN.toFinset, 0 ≤ tauVEF_p2 V (ESTD V) (H.face y) := fun y hy => by
+      have hyn := hfinN.mem_toFinset.mp hy
+      exact ineq_tau3_tauVEF_std V hlpfan hmain.2.1 y ⟨node_mem_darts H hd hyn, hall3 y hyn⟩
+    have hge : tauVEF_p2 V (ESTD V) (H.face y0) ≤
+        ∑ y ∈ hfinN.toFinset, tauVEF_p2 V (ESTD V) (H.face y) :=
+      Finset.single_le_sum hnn (hfinN.mem_toFinset.mpr hy0n)
+    linarith
+  · push Not at hex
+    have h124 : Kepler.Assembly.lpIneqStatement_124 := lpIneq_get_sa hlpineq "4652969746 2" (by decide)
+    have hpt : ∀ y ∈ hfinN.toFinset,
+        (0.04 : ℝ) / 5 + 0.312 * (azimDart V (ESTD V) y - 2 * Real.pi / 5) ≤
+          tauVEF_p2 V (ESTD V) (H.face y) := by
+      intro y hy
+      have hyn := hfinN.mem_toFinset.mp hy
+      have hyd1 : y ∈ dart1OfFan V (ESTD V) := dartsTl_mem (node_mem_darts H hd hyn)
+      obtain ⟨b1, b2, b3, b4, b5, b6⟩ := ybox6_sa hlpfan hyd1
+      have hlp := h124 _ _ _ _ _ _ b1 b2 b3 ⟨b4.1, hex y hyn⟩ b5 b6
+      rw [htau_eq y hyn, haz_eq y hyn]; linarith
+    have hsum_le := Finset.sum_le_sum hpt
+    have hsum_az : ∑ y ∈ hfinN.toFinset, azimDart V (ESTD V) y = 2 * Real.pi := by
+      have h1 := SUM_AZIM_DART_NODE_TL hfan (dartsTl_mem hd) (fun y hy _ => hfs y hy)
+      rw [setSum] at h1
+      change (if h : (H.node d).Finite then ∑ w ∈ h.toFinset, azimDart V (ESTD V) w else 0) = 2 * Real.pi at h1
+      simp only [hfinN, ↓reduceDIte] at h1
+      exact h1
+    have hcard : hfinN.toFinset.card = 5 := by
+      rw [← Set.ncard_eq_toFinset_card _ hfinN]; exact h5
+    have hlhs : ∑ y ∈ hfinN.toFinset,
+        ((0.04 : ℝ) / 5 + 0.312 * (azimDart V (ESTD V) y - 2 * Real.pi / 5)) = 0.04 := by
+      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, hcard, ← Finset.mul_sum,
+        Finset.sum_sub_distrib, hsum_az, Finset.sum_const, nsmul_eq_mul, hcard]
+      push_cast; ring
+    linarith
+
+end
+
+end Kepler.Text.Tame.Tight
+end

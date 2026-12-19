@@ -112,7 +112,7 @@ def CertifiedIneqHolds (id : String) : Prop := lpIneqProp id
 def AllCertified (ids : List String) : Prop := ∀ id ∈ ids, CertifiedIneqHolds id
 
 /-- The 127 Flyspeck `lp_ineqs` IDs (`the_main_statement.hl:29-45`). -/
-def idsLpIneqs : List String := lpIneqsIds
+noncomputable def idsLpIneqs : List String := lpIneqsIds
 
 /-- HOL `lp_ineqs` (`the_main_statement.hl:29-45`). -/
 def LpIneqs : Prop := AllCertified idsLpIneqs

@@ -10,7 +10,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`; Standard Three only.
 module
 
 public import Kepler.Nli.Engines.OxCompact.ShapeBank
-public import Kepler.Nli.Engines.OxCompact.Y4MonoCore
+public import Kepler.Nli.Engines.OxCompact.Core
 public import Kepler.Text.Packing.Gamma4.Gamma4EnvNum
 
 @[expose] public section

@@ -44,7 +44,7 @@
 -/
 module
 
-public import Kepler.Text.Local.TrigHelpersCompat
+public import Kepler.Text.Local.DihedralBridge
 
 
 @[expose] public section

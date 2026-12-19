@@ -14,7 +14,7 @@ Zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`.
 -/
 module
 
-public import Kepler.Graphs.StaticPeel.Tight.NodeStar
+public import Kepler.Graphs.StaticPeel.Tight.StarAgg
 
 @[expose] public section
 
@@ -43,10 +43,12 @@ inductive StarIneq where
   | hexTau (i : Nat)
   deriving DecidableEq
 
+noncomputable section
+
 /-- Sparse integer LHS `[(varIdx, coeff)]` for each `StarIneq` on a degree-`k` star.
 Variable indexing: `0 = y1`, `1+i = u i`, `1+k+i = e i`, `1+2k+i = a i`,
 `1+3k+i = t i`, `1+4k+i = r i`. -/
-def rowTerms (k : Nat) : StarIneq → List (Nat × Int)
+noncomputable def rowTerms (k : Nat) : StarIneq → List (Nat × Int)
   | .y1Lo => [(0, 1)]
   | .y1Hi => [(0, -100)]
   | .uLo i => [(1 + i, 1)]
@@ -110,7 +112,7 @@ def rowTerms (k : Nat) : StarIneq → List (Nat × Int)
   | .hexTau i => [(1 + 3 * k + i, 1000)]
 
 /-- Exact integer RHS for each `StarIneq`. -/
-def rowRhs : StarIneq → Int
+noncomputable def rowRhs : StarIneq → Int
   | .y1Lo => 2
   | .y1Hi => -252
   | .uLo _ => 2
@@ -146,7 +148,7 @@ def rowRhs : StarIneq → Int
   | .hexTau _ => 712
 
 /-- Guard checking that `iq` is valid for face-length pattern `pat` and pentagon branch list `brs`. -/
-def validIneq (pat : List Nat) (brs : List Nat) : StarIneq → Bool
+noncomputable def validIneq (pat : List Nat) (brs : List Nat) : StarIneq → Bool
   | .y1Lo | .y1Hi | .sumALo | .sumAHi | .sumRLo | .sumRHi => true
   | .uLo i | .uHi i | .eLo i | .eHi i | .aNn i | .tNn i | .rGeA i => decide (i < pat.length)
   | .triP1 i | .triP2 i | .tri112 i | .tri107 i | .triAzLo i =>
@@ -168,17 +170,17 @@ def validIneq (pat : List Nat) (brs : List Nat) : StarIneq → Bool
 
 /-! ## §2 Pure-Kernel Farkas Checker & Pattern/Branch Exhaustion -/
 
-def termCoeff (ts : List (Nat × Int)) (v : Nat) : Int :=
+noncomputable def termCoeff (ts : List (Nat × Int)) (v : Nat) : Int :=
   ts.foldr (fun p acc => if p.1 == v then p.2 + acc else acc) 0
 
-def certCoeff (k : Nat) (cert : List (StarIneq × Nat)) (v : Nat) : Int :=
+noncomputable def certCoeff (k : Nat) (cert : List (StarIneq × Nat)) (v : Nat) : Int :=
   cert.foldr (fun p acc => (p.2 : Int) * termCoeff (rowTerms k p.1) v + acc) 0
 
-def certRhs (cert : List (StarIneq × Nat)) : Int :=
+noncomputable def certRhs (cert : List (StarIneq × Nat)) : Int :=
   cert.foldr (fun p acc => (p.2 : Int) * rowRhs p.1 + acc) 0
 
 /-- Pure-kernel Farkas check for a single `(pat, brs)` branch. -/
-def checkCert (pat brs : List Nat) (target : List (Nat × Int))
+noncomputable def checkCert (pat brs : List Nat) (target : List (Nat × Int))
     (rhsNum rhsDen : Int) (M : Nat) (cert : List (StarIneq × Nat)) : Bool :=
   let k := pat.length
   let nvars := 1 + 5 * k
@@ -189,7 +191,7 @@ def checkCert (pat brs : List Nat) (target : List (Nat × Int))
   decide ((M : Int) * rhsNum ≤ certRhs cert * rhsDen)
 
 /-- Target list for total star tau `∑ t_i` (`mode = 0`) or triangle-only tau (`mode = 1`). -/
-def targetOf (pat : List Nat) (triOnly : Bool) : List (Nat × Int) :=
+noncomputable def targetOf (pat : List Nat) (triOnly : Bool) : List (Nat × Int) :=
   let k := pat.length
   if triOnly then
     ((List.range k).filter (fun i => pat.getD i 0 == 3)).map (fun i => (1 + 3 * k + i, 1))
@@ -197,7 +199,7 @@ def targetOf (pat : List Nat) (triOnly : Bool) : List (Nat × Int) :=
     (List.range k).map (fun i => (1 + 3 * k + i, 1))
 
 /-- All `3^{r5}` pentagon branch vectors (`0,1,2` at `fl == 5`, `9` elsewhere). -/
-def allBranches : List Nat → List (List Nat)
+noncomputable def allBranches : List Nat → List (List Nat)
   | [] => [[]]
   | fl :: rest =>
       let tails := allBranches rest
@@ -207,12 +209,12 @@ def allBranches : List Nat → List (List Nat)
         tails.map (9 :: ·)
 
 /-- Cyclic left rotation of a list by `s` steps. -/
-def rotateList (l : List Nat) (s : Nat) : List Nat :=
+noncomputable def rotateList (l : List Nat) (s : Nat) : List Nat :=
   let k := l.length
   if k = 0 then [] else (List.range k).map (fun i => l.getD ((i + s) % k) 0)
 
 /-- All lists of length `k` with entries in `{3,4,5,6}` and exact counts `(t, q, r5, r6)`. -/
-def allPatsWithCounts : Nat → Nat → Nat → Nat → Nat → List (List Nat)
+noncomputable def allPatsWithCounts : Nat → Nat → Nat → Nat → Nat → List (List Nat)
   | 0, 0, 0, 0, 0 => [[]]
   | 0, _, _, _, _ => []
   | k + 1, t, q, r5, r6 =>
@@ -225,7 +227,7 @@ def allPatsWithCounts : Nat → Nat → Nat → Nat → Nat → List (List Nat)
 abbrev PatBundle := List Nat × List (List Nat × Nat × List (StarIneq × Nat))
 
 /-- Check that one `PatBundle` covers ALL `brs ∈ allBranches pat` with valid certificates. -/
-def checkPatBundle (triOnly : Bool) (rhsNum rhsDen : Int) (pb : PatBundle) : Bool :=
+noncomputable def checkPatBundle (triOnly : Bool) (rhsNum rhsDen : Int) (pb : PatBundle) : Bool :=
   let pat := pb.1
   let target := targetOf pat triOnly
   (allBranches pat).all (fun brs =>
@@ -233,7 +235,7 @@ def checkPatBundle (triOnly : Bool) (rhsNum rhsDen : Int) (pb : PatBundle) : Boo
 
 /-- Master one-shot case checker: every pattern with counts `(t,q,r5,r6)` rotates into
 some bundle in `bundles`, AND every bundle passes `checkPatBundle`. -/
-def checkCase (k t q r5 r6 : Nat) (triOnly : Bool) (rhsNum rhsDen : Int)
+noncomputable def checkCase (k t q r5 r6 : Nat) (triOnly : Bool) (rhsNum rhsDen : Int)
     (bundles : List PatBundle) : Bool :=
   bundles.all (checkPatBundle triOnly rhsNum rhsDen) &&
   (allPatsWithCounts k t q r5 r6).all (fun pat =>
@@ -290,10 +292,10 @@ private theorem evalVar_r {k : Nat} (S : StarData k) (i : Fin k) :
 noncomputable def evalTerms {k : Nat} (S : StarData k) (ts : List (Nat × Int)) : ℝ :=
   (ts.map (fun p => (p.2 : ℝ) * evalVar S p.1)).sum
 
-def patList {k : Nat} (S : StarData k) : List Nat :=
+noncomputable def patList {k : Nat} (S : StarData k) : List Nat :=
   (List.finRange k).map S.flen
 
-def brsList {k : Nat} (brs : Fin k → Nat) : List Nat :=
+noncomputable def brsList {k : Nat} (brs : Fin k → Nat) : List Nat :=
   (List.finRange k).map brs
 
 private theorem patList_length {k : Nat} (S : StarData k) : (patList S).length = k := by
@@ -308,7 +310,7 @@ private theorem brsList_getD {k : Nat} (brs : Fin k → Nat) (i : Fin k) :
   rw [List.getD_eq_getElem _ _ (by simp [brsList, i.2])]; simp [brsList]
 
 /-- Validity of a pentagon branch assignment `brs : Fin k → Nat` for `StarData k`. -/
-def validBranch {k : Nat} (S : StarData k) (brs : Fin k → Nat) : Prop :=
+noncomputable def validBranch {k : Nat} (S : StarData k) (brs : Fin k → Nat) : Prop :=
   ∀ i : Fin k,
     (S.flen i ≠ 5 → brs i = 9) ∧
     (S.flen i = 5 →
@@ -919,5 +921,7 @@ theorem checkCase_sound_tri {k t q r5 r6 : Nat} {rhsNum rhsDen : Int} {bundles :
     have h := S.rotate_sum_t_filter s (fun n => n = 3)
     convert h using 2 <;> (ext i; simp)
   linarith
+
+end
 
 end Kepler.Text.Tame.Tight

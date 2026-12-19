@@ -5,8 +5,8 @@
 module
 
 public import Kepler.LP.M3.M3CheckCore
-public import Kepler.LP.GeoCore.LpGeoG8Box
-public import Kepler.LP.Farkas.TermB
+public import Kepler.LP.GeoCore.LpGeoCoreXBody
+public import Kepler.LP.Farkas.TermBound
 
 @[expose] public section
 

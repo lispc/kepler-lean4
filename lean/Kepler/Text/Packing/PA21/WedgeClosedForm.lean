@@ -180,22 +180,26 @@ theorem RCONE_PAIR (u v : V3) (t : ℝ) (huv : u ≠ v) (ht : 0 < t) (ht1 : t �
   have hxv : ‖x - v‖ ^ 2 = ‖x - u‖ ^ 2 + D - 2 * A := by
     have := norm_sub_sq_real (x - u) (v - u)
     rw [show (x - u) - (v - u) = x - v by abel] at this; linarith
-  have h2A : 2 * A ≤ D := by nlinarith [pow_le_pow_left₀ (norm_nonneg _) hbis' 2]
+  have h2A : 2 * A ≤ D := by nlinarith only [hxv, pow_le_pow_left₀ (norm_nonneg _) hbis' 2]
   have hA0 : 0 ≤ A := (mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) ht.le).trans hcone'
-  have hB0 : 0 ≤ B := by linarith
+  have hB0 : 0 ≤ B := by linarith only [hAB, h2A, hA0]
   have ht2D : t ^ 2 * D ≤ D := by
-    have : t ^ 2 ≤ 1 := by nlinarith
-    nlinarith [sq_nonneg ‖v - u‖]
+    have ht2 : t ^ 2 ≤ 1 := by nlinarith only [ht, ht1]
+    nlinarith only [ht2, show 0 ≤ D from sq_nonneg ‖v - u‖]
   have hL : ‖x - u‖ ^ 2 * (t ^ 2 * D) ≤ A ^ 2 := by
     have h1 := pow_le_pow_left₀ (mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) ht.le) hcone' 2
-    nlinarith
+    have h2 : (‖x - u‖ * ‖v - u‖ * t) ^ 2 = ‖x - u‖ ^ 2 * (t ^ 2 * D) := by simp only [D]; ring
+    linarith only [h1, h2]
   have hP : (D - 2 * A) * (t ^ 2 * D) ≤ B ^ 2 - A ^ 2 := by
-    have : (D - 2 * A) * (t ^ 2 * D) ≤ (D - 2 * A) * D := mul_le_mul_of_nonneg_left ht2D (by linarith)
-    nlinarith [hAB]
+    have h1 : (D - 2 * A) * (t ^ 2 * D) ≤ (D - 2 * A) * D := mul_le_mul_of_nonneg_left ht2D (by linarith only [h2A])
+    have h2 : (D - 2 * A) * D = B ^ 2 - A ^ 2 := by rw [← hAB]; ring
+    linarith only [h1, h2]
   have hsq : (‖x - v‖ * ‖u - v‖ * t) ^ 2 ≤ B ^ 2 := by
     rw [norm_sub_rev u v]
-    have : (‖x - v‖ * ‖v - u‖ * t) ^ 2 = ‖x - v‖ ^ 2 * (t ^ 2 * D) := by simp only [D]; ring
-    nlinarith [hxv, hL, hP]
+    have h1 : (‖x - v‖ * ‖v - u‖ * t) ^ 2 = ‖x - v‖ ^ 2 * (t ^ 2 * D) := by simp only [D]; ring
+    have h2 : ‖x - v‖ ^ 2 * (t ^ 2 * D) = ‖x - u‖ ^ 2 * (t ^ 2 * D) + (D - 2 * A) * (t ^ 2 * D) := by
+      linear_combination (t ^ 2 * D) * hxv
+    linarith only [h1, h2, hL, hP]
   have hres := (sq_le_sq₀ (mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) ht.le) hB0).1 hsq
   change (x - v) ⬝ᵥ (u - v) ≥ dist x v * dist u v * t
   rw [dist_eq_norm, dist_eq_norm]
@@ -310,18 +314,18 @@ private theorem p21_cone_surf_null (w : V3) (hw : w ≠ 0) (a : ℝ) (ha : 0 < a
     have htnn : 0 ≤ t := hts ▸ mul_nonneg ha.le (Real.sqrt_nonneg _)
     have hs2 : Real.sqrt (t ^ 2 + ‖ζ‖ ^ 2) ^ 2 = t ^ 2 + ‖ζ‖ ^ 2 := Real.sq_sqrt (by positivity)
     have hzsq : a ^ 2 * ‖ζ‖ ^ 2 = t ^ 2 * (1 - a ^ 2) := by
-      have : t ^ 2 = a ^ 2 * Real.sqrt (t ^ 2 + ‖ζ‖ ^ 2) ^ 2 := by nth_rw 1 [hts]; ring
-      nlinarith
+      have h1 : t ^ 2 = a ^ 2 * Real.sqrt (t ^ 2 + ‖ζ‖ ^ 2) ^ 2 := by nth_rw 1 [hts]; ring
+      rw [hs2] at h1; linarith only [h1]
     rcases lt_or_ge a 1 with ha1 | ha1
     · have h4 : ‖ζ‖ ^ 2 = (t * Real.sqrt (1 - a ^ 2) / a) ^ 2 := by
-        rw [div_pow, mul_pow, Real.sq_sqrt (by nlinarith), eq_div_iff (by positivity)]
-        linarith
+        rw [div_pow, mul_pow, Real.sq_sqrt (by nlinarith only [ha, ha1]), eq_div_iff (by positivity)]
+        linarith only [hzsq]
       exact (sq_eq_sq₀ (norm_nonneg _) (div_nonneg (mul_nonneg htnn (Real.sqrt_nonneg _)) ha.le)).1 h4
     · have hz0 : ‖ζ‖ = 0 := by
-        have h1a : 1 ≤ a ^ 2 := by nlinarith
-        have h0 : a ^ 2 * ‖ζ‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg t]) (by positivity)
+        have h1a : 1 ≤ a ^ 2 := by nlinarith only [ha1]
+        have h0 : a ^ 2 * ‖ζ‖ ^ 2 = 0 := le_antisymm (by nlinarith only [hzsq, h1a, sq_nonneg t]) (by positivity)
         exact sq_eq_zero_iff.1 ((mul_eq_zero.1 h0).resolve_left (by positivity))
-      rw [hz0, Real.sqrt_eq_zero_of_nonpos (by nlinarith)]; ring
+      rw [hz0, Real.sqrt_eq_zero_of_nonpos (by nlinarith only [ha1])]; ring
   have hle := (measure_mono hsub).trans_eq
     ((measurePreserving_proj e1 e2 e3 he).measure_preimage hmeas.nullMeasurableSet)
   exact le_antisymm (hle.trans hv2.le) zero_le
@@ -795,20 +799,20 @@ theorem p21w_volume_rcone_slab_wedgeGe (u v w1 w2 : V3) (h a : ℝ)
       rw [hlam x] at hcone hslab
       have hwb := (p21w_wedge_band u v w1 w2 (u + x) e1 e2 e3 he hax hvu hc1).mp hwedge
       simp only [add_sub_cancel_left] at hwb
-      exact ⟨by rw [← dist_eq_norm v u] at hcone; nlinarith [hcone, hDpos],
+      exact ⟨by rw [← dist_eq_norm v u] at hcone; nlinarith only [hcone, hDpos],
         le_of_mul_le_mul_left (by rw [← dist_eq_norm v u, mul_comm h] at hslab; exact hslab) hDpos,
         hwb.1, hwb.2⟩
     · rintro ⟨h1, h2, hb1, hb2⟩
       refine ⟨u + x, ⟨⟨?_, ?_⟩, ?_⟩, add_sub_cancel_left u x⟩
       · simp only [rconeGe, Set.mem_ofPred_eq, add_sub_cancel_left, dist_eq_norm]
-        rw [hlam x, ← dist_eq_norm v u]; nlinarith
+        rw [hlam x, ← dist_eq_norm v u]; nlinarith only [h1, hDpos]
       · simp only [Set.mem_ofPred_eq, add_sub_cancel_left]
-        rw [hlam x, ← dist_eq_norm v u]; nlinarith
+        rw [hlam x, ← dist_eq_norm v u]; nlinarith only [h2, hDpos]
       · exact (p21w_wedge_band u v w1 w2 (u + x) e1 e2 e3 he hax hvu hc1).mpr
           (by simpa [add_sub_cancel_left] using ⟨hb1, hb2⟩)
   have hm := p21w_frustProj_measurable a h (azim u v w1 w2) (zOf e1 e2 (w1 - u))
   have hval0 : 0 ≤ (1 - a ^ 2) / a ^ 2 * h ^ 3 * azim u v w1 w2 / 6 :=
-    div_nonneg (mul_nonneg (mul_nonneg (div_nonneg (by nlinarith) (by positivity))
+    div_nonneg (mul_nonneg (mul_nonneg (div_nonneg (by nlinarith only [ha, ha1]) (by positivity))
       (pow_nonneg hh 3)) hθ0.le) (by norm_num)
   rw [← htrans, Measure.real_def, hset,
     (measurePreserving_proj e1 e2 e3 he).measure_preimage hm.nullMeasurableSet,
@@ -828,7 +832,7 @@ private theorem p21w_ang_im (z : ℂ) : z.im = ‖z‖ * Real.sin (ang z) := by
 private theorem p21w_ang_lt_pi_of_im_pos {g : ℂ} (hg : g ≠ 0) (hIM : 0 < g.im) :
     0 < ang g ∧ ang g < Real.pi := by
   have hsin : 0 < Real.sin (ang g) := by
-    have := p21w_ang_im g; nlinarith [norm_pos_iff.mpr hg]
+    have him := p21w_ang_im g; nlinarith only [him, hIM, norm_pos_iff.mpr hg]
   refine ⟨lt_of_le_of_ne (ang_nonneg g) fun h0 => by simp [← h0] at hsin, ?_⟩
   by_contra hgt; push Not at hgt
   have hne : ang g ≠ Real.pi := fun he => by simp [he] at hsin
@@ -870,7 +874,7 @@ private theorem p21w_cone_to_band {ζ1 ζ2 : ℂ} (h1 : ζ1 ≠ 0) (h2z : ζ2 �
         simp at h1r h2i; rw [h1r, h2i]; ring
       have hsin0 : 0 ≤ Real.sin (ang w - ang g) := by
         have hcs : ‖g‖ * ‖w‖ * Real.sin (ang w - ang g) = f1 * w.im := p21w_cross_sin.symm.trans hcw
-        nlinarith [mul_pos (norm_pos_iff.mpr hg0) (norm_pos_iff.mpr hw0), mul_nonneg hf1 hwim.le]
+        nlinarith only [hcs, mul_pos (norm_pos_iff.mpr hg0) (norm_pos_iff.mpr hw0), mul_nonneg hf1 hwim.le]
       refine ⟨ang_nonneg g, ?_⟩
       by_contra hlt; push Not at hlt
       have hs1 := Real.sin_pos_of_pos_of_lt_pi (sub_pos.mpr hlt) (by linarith [hpsi.2])

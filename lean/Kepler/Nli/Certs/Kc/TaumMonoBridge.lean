@@ -30,7 +30,7 @@ module
 public import Kepler.Text.Trig.SphereKit
 public import Kepler.Text.Packing.Gamma4.Gamma4Deriv4
 public import Kepler.Text.Packing.Gamma4.Gamma4Val
-public import Kepler.Text.Local.TrigHelpersCompat
+public import Kepler.Text.Local.DihedralBridge
 
 public import Kepler.Text.Packing.PackDefs.DuunhorOapvion
 
@@ -604,12 +604,12 @@ theorem upsX_pos_box (a b c : ℝ) (ha : 2 ≤ a) (ha' : a ≤ 2.52)
     (hb : 2 ≤ b) (hb' : b ≤ 2.52) (hc : 2 ≤ c) (hc' : c ≤ 2.52) :
     0 < upsX (a * a) (b * b) (c * c) := by
   unfold upsX
-  have hA : (4:ℝ) ≤ a * a ∧ a * a ≤ (2.52 * 2.52 : ℝ) := by
-    refine ⟨by nlinarith, by nlinarith⟩
-  have hB : (4:ℝ) ≤ b * b ∧ b * b ≤ (2.52 * 2.52 : ℝ) := by
-    refine ⟨by nlinarith, by nlinarith⟩
-  have hC : (4:ℝ) ≤ c * c ∧ c * c ≤ (2.52 * 2.52 : ℝ) := by
-    refine ⟨by nlinarith, by nlinarith⟩
+  have hA : (4:ℝ) ≤ a * a ∧ a * a ≤ (2.52 * 2.52 : ℝ) :=
+    ⟨by nlinarith only [ha], by nlinarith only [ha, ha']⟩
+  have hB : (4:ℝ) ≤ b * b ∧ b * b ≤ (2.52 * 2.52 : ℝ) :=
+    ⟨by nlinarith only [hb], by nlinarith only [hb, hb']⟩
+  have hC : (4:ℝ) ≤ c * c ∧ c * c ≤ (2.52 * 2.52 : ℝ) :=
+    ⟨by nlinarith only [hc], by nlinarith only [hc, hc']⟩
   obtain ⟨hA1, hA2⟩ := hA
   obtain ⟨hB1, hB2⟩ := hB
   obtain ⟨hC1, hC2⟩ := hC
@@ -617,13 +617,13 @@ theorem upsX_pos_box (a b c : ℝ) (ha : 2 ≤ a) (ha' : a ≤ 2.52)
       + 2 * (a * a) * (c * c) + 2 * (a * a) * (b * b) + 2 * (b * b) * (c * c)
       = (c * c) * (2 * (a * a) + 2 * (b * b) - (c * c)) - (a * a - b * b) ^ 2 := by
     ring
-  have hAB : (a * a - b * b) ^ 2 ≤ (2.3504 : ℝ) ^ 2 := by nlinarith [hA1, hA2, hB1, hB2]
-  have hS : (0:ℝ) < 2 * (a * a) + 2 * (b * b) - (c * c) := by linarith
+  have hAB : (a * a - b * b) ^ 2 ≤ (2.3504 : ℝ) ^ 2 := by nlinarith only [hA1, hA2, hB1, hB2]
+  have hS : (0:ℝ) < 2 * (a * a) + 2 * (b * b) - (c * c) := by linarith only [hA1, hB1, hC2]
   have hPle : (4:ℝ) * (2 * (a * a) + 2 * (b * b) - (c * c))
       ≤ (c * c) * (2 * (a * a) + 2 * (b * b) - (c * c)) :=
-    mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+    mul_le_mul_of_nonneg_right hC1 hS.le
   rw [hex]
-  linarith
+  linarith only [hAB, hPle, hA1, hB1, hC2]
 
 /-- `deltaY > 0` on the y-box `[2, 2.52]^6` (via the landed `deltaX ≥ 128`). -/
 theorem deltaY_pos_box {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -631,16 +631,16 @@ theorem deltaY_pos_box {y1 y2 y3 y4 y5 y6 : ℝ}
     (b3 : (2:ℝ) ≤ y3 ∧ y3 ≤ 2.52) (b4 : (2:ℝ) ≤ y4 ∧ y4 ≤ 2.52)
     (b5 : (2:ℝ) ≤ y5 ∧ y5 ≤ 2.52) (b6 : (2:ℝ) ≤ y6 ∧ y6 ≤ 2.52) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have q1 : (4:ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have q2 : (4:ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have q3 : (4:ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have q4 : (4:ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have q5 : (4:ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
-  have q6 : (4:ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 6.3504 := ⟨by nlinarith, by nlinarith⟩
+  have q1 : (4:ℝ) ≤ y1 * y1 ∧ y1 * y1 ≤ 6.3504 := ⟨by nlinarith only [b1.1], by nlinarith only [b1.1, b1.2]⟩
+  have q2 : (4:ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 6.3504 := ⟨by nlinarith only [b2.1], by nlinarith only [b2.1, b2.2]⟩
+  have q3 : (4:ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 6.3504 := ⟨by nlinarith only [b3.1], by nlinarith only [b3.1, b3.2]⟩
+  have q4 : (4:ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 6.3504 := ⟨by nlinarith only [b4.1], by nlinarith only [b4.1, b4.2]⟩
+  have q5 : (4:ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 6.3504 := ⟨by nlinarith only [b5.1], by nlinarith only [b5.1, b5.2]⟩
+  have q6 : (4:ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 6.3504 := ⟨by nlinarith only [b6.1], by nlinarith only [b6.1, b6.2]⟩
   have hx := Kepler.Nli.Slim.C549Bridge.deltaX_ge_128
     (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
     q1.1 q1.2 q2.1 q2.2 q3.1 q3.2 q4.1 q4.2 q5.1 q5.2 q6.1 q6.2
   unfold deltaY
-  linarith
+  linarith only [hx]
 
 end Kepler.Nli.Kc

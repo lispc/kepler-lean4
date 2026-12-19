@@ -1,23 +1,811 @@
-/-
-  Kepler.Text.LP.GeoCore.LpGeoYBridge — Clean, compiled fan↔y-space bridges
-  (`azim_dart = dih_y`, `rhazim_fan = rhazim`, `dart3_sol_fan = sol_y`,
-  `dart3_tau_fan = taum`) for the unperturbed geometric point `lpGeoPoint`
-  (lane `lp-hlp-ck23-modelsat-w1`, 2026-12-08).
-
-  Supersedes the uncompiled `LpDihBridge.lean` (zero edits to tracked files)
-  and adds the 3-face `solY` and `taum` bridges (`dart3_solFan_eq_solY`,
-  `dart3_tauFan_eq_taum`) plus `const1_eq_lpConst1`.
-
-  Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
--/
+-- Consolidated from: LpGeoHeadSupply, LpGeoOrbitSums, LpGeoYBridge
 module
 
-public import Kepler.LP.GeoCore.LpGeoOrbitSums
+public import Kepler.LP.GeoCore.LpGraphIsoBridge
 public import Kepler.Text.Local.DihedralBridge
-
+public import Kepler.Text.Local.FullySurroundedSlice
+public import Kepler.Text.Local.PolarPerimeter
 
 @[expose] public section
 
+/-! ### Section: `LpGeoHeadSupply` -/
+section
+namespace Kepler.Text.LP.GeoCore.HeadSupply
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
+open Kepler.Assembly (listOfDarts GoodList)
+open Kepler.Graphs
+open Kepler.Text.LP Kepler.Text.LP.G5
+open GraphData (oppDart)
+open Kepler.Text.LP.GeoCore.Point
+open Kepler.Text.LP.GeoCore.RealConst
+open Kepler.Text.LP.GeoCore.RealEmit
+open Kepler.Text.LP.GeoCore.Bridge
+
+/-! ## §1 Fan-side arithmetic helpers -/
+
+theorem lmfun_le_one_of_ge_one {t : ℝ} (ht : 1 ≤ t) : lmfun t ≤ 1 := by
+  unfold lmfun
+  split
+  · have hh0 : (0 : ℝ) < h0 - 1 := by show (0 : ℝ) < 1.26 - 1; norm_num
+    rw [div_le_iff₀ hh0]
+    have : h0 = 1.26 := rfl
+    nlinarith
+  · norm_num
+
+theorem lplnFan_eq_linear {v : V3} (hv : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2 * h0) :
+    lplnFan v = ((lndefM : ℚ) : ℝ) - ((inv052M : ℚ) : ℝ) * lpynFan v := by
+  unfold lplnFan lpynFan lmfun lndefM inv052M
+  have hh0 : h0 = 1.26 := rfl
+  rw [ite_eq_left (by rw [hh0] at hv ⊢; linarith)]
+  rw [hh0]; norm_num; ring
+
+theorem lprhoFan_eq_exact {v : V3} (hv : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2 * h0) :
+    lprhoFan v = 1 + lpConst1 * (1 - lplnFan v) := by
+  have hle : lplnFan v ≤ 1 := lmfun_le_one_of_ge_one (by unfold lpynFan; linarith [hv.1])
+  have hpos : 0 ≤ 1 + lpConst1 * (1 - lplnFan v) := by
+    have := mul_nonneg lpConst1_nonneg_clean (show 0 ≤ 1 - lplnFan v by linarith)
+    linarith
+  exact abs_of_nonneg hpos
+
+theorem lprhoFan_bounds {v : V3} (hv : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2 * h0) :
+    1 ≤ lprhoFan v ∧ lprhoFan v ≤ 1 + lpConst1 := by
+  rw [lprhoFan_eq_exact hv]
+  have h0 : 0 ≤ lplnFan v := lmfun_nonneg _
+  have h1 : lplnFan v ≤ 1 := lmfun_le_one_of_ge_one (by unfold lpynFan; linarith [hv.1])
+  have hm0 := mul_nonneg lpConst1_nonneg_clean h0
+  have hm1 := mul_nonneg lpConst1_nonneg_clean (show 0 ≤ 1 - lplnFan v by linarith)
+  constructor <;> linarith
+
+/-! ## §2 Dispatch predicates & helper macro -/
+
+/-- The 54 unconditional head families (`46 B1_UNCOND_EXACT + 8 non-sum B2_UNCOND_REALCONST`)
+that hold for EVERY `LpGeoCtx` (root or split graph). -/
+noncomputable def isUncondHeadFam : FamX → Bool
+  | .inl .yn_lo | .inl .yn_hi | .inl .ln_lo | .inl .ln_hi
+  | .inl .ln_def | .inl .ln_def_neg | .inl .rho_lo | .inl .rho_hi
+  | .inl .rho_def | .rho_def_neg
+  | .inl .tau_lo | .sol_lo
+  | .inl .azim_lo | .inl .azim_hi | .azim2_lo | .azim2_hi | .azim3_lo | .azim3_hi
+  | .inl .rhazim_lo | .inl .rhazim_hi
+  | .inl .ye_lo | .inl .y1_lo | .inl .y1_hi | .inl .y2_lo | .inl .y2_hi
+  | .inl .y3_lo | .inl .y3_hi | .inl .y4_lo | .inl .y5_lo | .inl .y6_lo
+  | .inl .edge_sym | .inl .edge_sym_neg
+  | .inl .y1_def | .inl .y1_def_neg | .inl .y2_def | .inl .y2_def_neg
+  | .inl .y3_def | .inl .y3_def_neg | .inl .y4_def | .inl .y4_def_neg
+  | .inl .y5_def | .inl .y5_def_neg | .inl .y6_def | .inl .y6_def_neg
+  | .y8_def_neg | .y9_def_neg
+  | .azim2c | .azim2c_neg | .azim3c | .azim3c_neg | .rhazim2c | .rhazim3c
+  | .inl .RHA | .inl .RHB => true
+  | _ => false
+
+/-- The 8 root-standard (`E = ESTD V`) exact head families (`B1_STD_EXACT`). -/
+noncomputable def isStdExactHeadFam : FamX → Bool
+  | .inl .ye_hi | .yy10 | .inl .y4_hi | .inl .y5_hi | .inl .y6_hi
+  | .y8_hi | .y9_hi | .inl .tau_hi => true
+  | _ => false
+
+macro "unpack_row" : tactic =>
+  `(tactic| (
+    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf,
+      LpGeoCtx.P, lpGeoPoint, List.map_cons, List.map_nil, lsumR, add_zero,
+      Rat.cast_neg, Rat.cast_one, Rat.cast_zero, Rat.cast_ofNat, Rat.cast_div,
+      Rat.cast_add, Rat.cast_mul, one_mul, neg_one_mul, mul_one]))
+
+/-! ## §3 ALL 54 unconditional head families (`46 B1_UNCOND_EXACT + 8 B2`) -/
+
+/-- **Main Unconditional Head Theorem (54 families)**: For ANY `LpGeoCtx`
+(root OR split graph!), all 54 unconditional head/bound/def/symmetry/RHA/RHB
+families hold at `ctx.P = lpGeoPoint` under `modelOfReal`. -/
+theorem mSatRX_uncondHead (ctx : LpGeoCtx) {f : FamX}
+    (hf : isUncondHeadFam f = true) {i : Nat} (hi : i ∈ famIndicesX ctx.gdata f) :
+    mSatRX ctx.P (modelOfReal ctx.gdata f i) := by
+  have hsub : ctx.V ⊆ ballAnnulus := ctx.hlpfan.2.2.2.1
+  have hpack : Packing ctx.V := ctx.hlpfan.2.2.2.2
+  have hfs : FullySurrounded ctx.V ctx.E := ctx.hlpfan.2.1
+  have hh0 : (2 : ℝ) * h0 = 2.52 := by show (2 : ℝ) * 1.26 = 2.52; norm_num
+  cases f with
+  | inl f0 =>
+    cases f0 <;> simp only [isUncondHeadFam] at hf <;> try exact absurd hf (by decide)
+    · -- rho_def
+      unpack_row; rw [lprhoFan_eq_exact (yk_norm_v hsub (ctx.h_el_mem_V hi))]; linarith
+    · -- ln_def
+      unpack_row; rw [lplnFan_eq_linear (yk_norm_v hsub (ctx.h_el_mem_V hi))]; linarith
+    · -- ln_def_neg
+      unpack_row; rw [lplnFan_eq_linear (yk_norm_v hsub (ctx.h_el_mem_V hi))]; linarith
+    · -- ln_hi
+      unpack_row
+      exact lmfun_le_one_of_ge_one (by unfold lpynFan; linarith [(yk_norm_v hsub (ctx.h_el_mem_V hi)).1])
+    · -- ln_lo
+      unpack_row; unfold lplnFan; linarith [lmfun_nonneg (lpynFan (ctx.h (el ctx.gdata i)) / 2)]
+    · -- azim_hi
+      unpack_row; exact le_of_lt (hfs _ (Set.mem_union_right _ (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))))
+    · -- azim_lo
+      unpack_row; linarith [azimDart_nonneg ctx.V ctx.E (ctx.g (dr ctx.gdata i))]
+    · -- rhazim_hi
+      have hd1 := ctx.g_mem_dart1 (ctx.dr_mem_darts hi)
+      have hrho := (lprhoFan_bounds (yk_norm_v hsub (yk_in_dart_inV ctx.hfan hd1).1)).2
+      have haz : azimDart ctx.V ctx.E (ctx.g (dr ctx.gdata i)) ≤ Real.pi :=
+        le_of_lt (hfs _ (Set.mem_union_right _ hd1))
+      have h1 : lprhoFan (ctx.g (dr ctx.gdata i)).1 * azimDart ctx.V ctx.E (ctx.g (dr ctx.gdata i))
+          ≤ (1 + lpConst1) * Real.pi :=
+        mul_le_mul hrho haz (azimDart_nonneg _ _ _) (by linarith [lpConst1_nonneg_clean])
+      have h2 : (1 + lpConst1) * Real.pi = Real.pi + sol0 := by
+        unfold lpConst1; field_simp [ne_of_gt Real.pi_pos]
+      unpack_row; change lprhoFan _ * azimDart _ _ _ ≤ _; linarith
+    · -- rhazim_lo
+      unpack_row
+      have h0 : 0 ≤ lprhazimFan ctx.V ctx.E (ctx.g (dr ctx.gdata i)) :=
+        ctx.nonnegP (.inl (.rhazim (dr ctx.gdata i)))
+      linarith
+    · -- rho_hi
+      unpack_row; exact (lprhoFan_bounds (yk_norm_v hsub (ctx.h_el_mem_V hi))).2
+    · -- rho_lo
+      unpack_row; linarith [(lprhoFan_bounds (yk_norm_v hsub (ctx.h_el_mem_V hi))).1]
+    · -- tau_lo
+      unpack_row
+      have h0 : 0 ≤ lptauList ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i := ctx.nonnegP (.inl (.tau i))
+      linarith
+    · -- yn_lo
+      unpack_row; unfold lpynFan; linarith [(yk_norm_v hsub (ctx.h_el_mem_V hi)).1]
+    · -- yn_hi
+      unpack_row; unfold lpynFan; norm_num; linarith [(yk_norm_v hsub (ctx.h_el_mem_V hi)).2, hh0]
+    · -- ye_lo
+      unpack_row; unfold lpyeFan; linarith [yk_pack_dist ctx.hfan hpack (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · -- y1_def
+      unpack_row; unfold y1Fan lpynFan; rw [ctx.hgdec]; linarith
+    · -- y1_def_neg
+      unpack_row; unfold y1Fan lpynFan; rw [ctx.hgdec]; linarith
+    · -- y2_def
+      unpack_row; unfold y2Fan lpynFan; rw [ctx.hgdec]; linarith
+    · -- y2_def_neg
+      unpack_row; unfold y2Fan lpynFan; rw [ctx.hgdec]; linarith
+    · -- y3_def
+      unpack_row; unfold y3Fan lpynFan; rw [← ctx.g_prevDart (ctx.dr_mem_darts hi), ctx.hgdec]; linarith
+    · -- y3_def_neg
+      unpack_row; unfold y3Fan lpynFan; rw [← ctx.g_prevDart (ctx.dr_mem_darts hi), ctx.hgdec]; linarith
+    · -- y4_def
+      unpack_row; unfold y4Fan lpyeFan; rw [← ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
+    · -- y4_def_neg
+      unpack_row; unfold y4Fan lpyeFan; rw [← ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
+    · -- y5_def
+      unpack_row; unfold y5Fan lpyeFan; rw [← ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
+    · -- y5_def_neg
+      unpack_row; unfold y5Fan lpyeFan; rw [← ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
+    · -- y6_def
+      unpack_row; unfold y6Fan lpyeFan; linarith
+    · -- y6_def_neg
+      unpack_row; unfold y6Fan lpyeFan; linarith
+    · -- y1_lo..y6_lo, y1_hi..y3_hi
+      unpack_row; linarith [y1_lo ctx.hfan hsub (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · unpack_row; norm_num; linarith [y1_hi ctx.hfan hsub (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)), hh0]
+    · unpack_row; linarith [y2_lo ctx.hfan hsub (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · unpack_row; norm_num; linarith [y2_hi ctx.hfan hsub (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)), hh0]
+    · unpack_row; linarith [y3_lo ctx.hfan hsub (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · unpack_row; norm_num; linarith [y3_hi ctx.hfan hsub (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)), hh0]
+    · unpack_row; linarith [y4_lo ctx.hfan hpack (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · unpack_row; linarith [y5_lo ctx.hfan hpack (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · unpack_row; linarith [y6_lo ctx.hfan hpack (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))]
+    · -- RHA
+      have hd1 := ctx.g_mem_dart1 (ctx.dr_mem_darts hi)
+      have hrho := (lprhoFan_bounds (yk_norm_v hsub (yk_in_dart_inV ctx.hfan hd1).1)).1
+      have hmul := mul_le_mul_of_nonneg_right hrho (azimDart_nonneg ctx.V ctx.E (ctx.g (dr ctx.gdata i)))
+      unpack_row; change azimDart _ _ _ + -(lprhoFan _ * azimDart _ _ _) ≤ 0; linarith
+    · -- RHB
+      have hd1 := ctx.g_mem_dart1 (ctx.dr_mem_darts hi)
+      have hrho := (lprhoFan_bounds (yk_norm_v hsub (yk_in_dart_inV ctx.hfan hd1).1)).2
+      have hmul := mul_le_mul_of_nonneg_right hrho (azimDart_nonneg ctx.V ctx.E (ctx.g (dr ctx.gdata i)))
+      unpack_row; change lprhoFan _ * azimDart _ _ _ + -(1 + lpConst1) * azimDart _ _ _ ≤ 0; linarith
+    · -- edge_sym
+      unpack_row; unfold lpyeFan oppDart; rw [ctx.hgdec, ctx.hgdec, dist_comm]; linarith
+    · -- edge_sym_neg
+      unpack_row; unfold lpyeFan oppDart; rw [ctx.hgdec, ctx.hgdec, dist_comm]; linarith
+  | azim2_hi =>
+    unpack_row; exact le_of_lt (hfs _ (Set.mem_union_right _ (yk_fd_in ctx.hfan (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)))))
+  | azim2_lo =>
+    unpack_row; unfold lpazim2Fan; linarith [azimDart_nonneg ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E (ctx.g (dr ctx.gdata i)))]
+  | azim2c =>
+    unpack_row; unfold lpazim2Fan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
+  | azim2c_neg =>
+    unpack_row; unfold lpazim2Fan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
+  | azim3_hi =>
+    unpack_row; exact le_of_lt (hfs _ (Set.mem_union_right _ (yk_ifd_in ctx.hfan (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)))))
+  | azim3_lo =>
+    unpack_row; unfold lpazim3Fan; linarith [azimDart_nonneg ctx.V ctx.E (Function.invFun (fFanPairExt 0 ctx.V ctx.E) (ctx.g (dr ctx.gdata i)))]
+  | azim3c =>
+    unpack_row; unfold lpazim3Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
+  | azim3c_neg =>
+    unpack_row; unfold lpazim3Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
+  | rhazim2c =>
+    unpack_row; unfold lprhazim2Fan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
+  | rhazim3c =>
+    unpack_row; unfold lprhazim3Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
+  | rho_def_neg =>
+    unpack_row; rw [lprhoFan_eq_exact (yk_norm_v hsub (ctx.h_el_mem_V hi))]; linarith
+  | sol_lo =>
+    unpack_row
+    have h0 : 0 ≤ lpsolList ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i := ctx.nonnegP (.inl (.sol i))
+    linarith
+  | y8_def_neg =>
+    unpack_row; unfold y8Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
+  | y9_def_neg =>
+    unpack_row; unfold y9Fan lpyeFan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
+  | _ => exact absurd hf (by decide)
+
+/-! ## §4 ALL 8 root-standard exact head families (`B1_STD_EXACT`) -/
+
+theorem lpFanFace_mem_faceSet (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ faceIdx ctx.gdata) :
+    lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i ∈
+      (hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceSet := by
+  have hlt : i < ctx.L.length := List.mem_range.mp hi
+  have hl_mem : ctx.L[i] ∈ ctx.L := List.getElem_mem hlt
+  have hget : ctx.gdata.faces.getD i [] = ctx.L[i] := by
+    show ctx.L.getD i [] = ctx.L[i]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
+  have hpos : 0 < (Kepler.Assembly.listPairs ctx.L[i]).length := by
+    rw [listPairs_length]; exact List.length_pos_of_ne_nil (ctx.hL.2.1 _ hl_mem)
+  have hrep_in_lp : repDart ctx.gdata i ∈ Kepler.Assembly.listPairs ctx.L[i] := by
+    unfold repDart
+    rw [hget, graphData_listPairs_eq, List.getD_eq_getElem?_getD,
+        List.getElem?_eq_getElem hpos, Option.getD_some]
+    exact List.getElem_mem hpos
+  have hrep_L : repDart ctx.gdata i ∈ listOfDarts ctx.L := by
+    unfold listOfDarts; rw [List.mem_flatten]
+    exact ⟨Kepler.Assembly.listPairs ctx.L[i], List.mem_map_of_mem hl_mem, hrep_in_lp⟩
+  exact ⟨ctx.g (repDart ctx.gdata i), ctx.g_mem_dartsTl hrep_L, rfl⟩
+
+/-- Direct standard-three `PerimeterBound` from `FAN_PERIMETER_LE_2PI` + `p21_hL_of_fullySurrounded`
+(replaces obsolete `Kepler.Text.TameLpPerimeter.fully_surrounded_perimeter_bound'`). -/
+theorem fully_surrounded_perimeter_bound_direct (V : Set V3) (E : Set (Set V3))
+    (hfan : FAN 0 V E) (hsurr : FullySurrounded V E) :
+    PerimeterBound V E hfan := by
+  intro f hf
+  obtain ⟨d, hd, rfl⟩ := p20_face_representation (hypermapOfFanTl V E hfan) hf
+  have hcl := p21_hL_of_fullySurrounded hfan hsurr d hd
+  have hhedge : ∀ v ∈ vPrime_p2 V ((hypermapOfFanTl V E hfan).face d),
+      ∃ w, {v, w} ∈ ePrime_p2 E ((hypermapOfFanTl V E hfan).face d) :=
+    LOCAL_FAN_IMP_HEDGE hcl.1
+  have hfin : ((hypermapOfFanTl V E hfan).face d).Finite :=
+    orbitMap_finite (hypermapOfFanTl V E hfan).faceMap_permutes d
+  rw [perimSumFaceArc V E _ hcl.1 hhedge hfin]
+  rw [← FAN_PERIMETER hcl.1 hhedge]
+  exact Kepler.Text.Local.FAN_PERIMETER_LE_2PI hcl hhedge
+
+/-- Unconditional `Tame9a` on `hypermapOfFanTl V (ESTD V) hfan` for any contravening fan. -/
+theorem contravening_tame9a (V : Set V3) (hfan : FAN 0 V (ESTD V))
+    (hc : Contravening V) : Tame9a (hypermapOfFanTl V (ESTD V) hfan) :=
+  CRTTXAT (fun V' hfan' hc' => JGTDEBU4 V' hc' hfan') V hc hfan
+    (fully_surrounded_perimeter_bound_direct V (ESTD V) hfan
+      (contravening_lp_fan_of_fan V hfan hc).2.1)
+
+/-- Helper for `tau_hi` at `E = ESTD V`. -/
+private theorem tau_hi_estd {V : Set V3} {hfan : FAN 0 V (ESTD V)}
+    (hlpfan : LpFan V (ESTD V)) (hc : Kepler.Assembly.Contravening V)
+    (hmain : lp_main_estimate) {f : Set (V3 × V3)}
+    (hf : f ∈ (hypermapOfFanTl V (ESTD V) hfan).faceSet) :
+    |tauVEF_p2 V (ESTD V) f| ≤ ((tgtM : ℚ) : ℝ) := by
+  have h9a : Tame9a (hypermapOfFanTl V (ESTD V) hlpfan.1) :=
+    contravening_tame9a V hlpfan.1 hc
+  have hadm1 := MQMSMAB_adm1 V hlpfan hmain h9a
+  have hnonneg : ∀ f' ∈ (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet,
+      0 ≤ tauVEF_p2 V (ESTD V) f' := by
+    rintro f' ⟨d, hd, rfl⟩
+    have hdt := hadm1 d hd
+    have hd0 : 0 ≤ dTame ((hypermapOfFanTl V (ESTD V) hlpfan.1).face d).ncard := by
+      unfold dTame tgt
+      split
+      · norm_num
+      · split
+        · norm_num
+        · split
+          · norm_num
+          · split <;> norm_num
+    exact le_trans hd0 hdt
+  have hfinFS : (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet.Finite :=
+    (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet_finite
+  have hle_sum : tauVEF_p2 V (ESTD V) f
+      ≤ setSum (hypermapOfFanTl V (ESTD V) hlpfan.1).faceSet
+          (fun f' => tauVEF_p2 V (ESTD V) f') := by
+    rw [setSum, dite_eq_left hfinFS]
+    exact Finset.single_le_sum (fun x hx => hnonneg x (hfinFS.mem_toFinset.mp hx))
+      (hfinFS.mem_toFinset.mpr hf)
+  have hsum := sum_tauVEF_upper_bound V (ESTD V) hlpfan.1 hlpfan.2.1 (le_of_lt hc.2.2.1)
+  rw [abs_of_nonneg (hnonneg _ hf)]
+  have htgt_eq : tgt = ((tgtM : ℚ) : ℝ) := by unfold tgt tgtM; norm_num
+  linarith [four_pi_sub_20_sol0_lt_tgt]
+
+/-- **Main Root-Standard Exact Head Theorem (8 families: `ye_hi, yy10, y4_hi,
+y5_hi, y6_hi, y8_hi, y9_hi, tau_hi`)**: At root (`E = ESTD V`, `Contravening V`,
+`lp_main_estimate`), all 8 `B1_STD_EXACT` families hold at `ctx.P = lpGeoPoint`. -/
+theorem mSatRX_stdExactHead (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
+    (hc : Kepler.Assembly.Contravening ctx.V) (hmain : lp_main_estimate)
+    {f : FamX} (hf : isStdExactHeadFam f = true) {i : Nat} (hi : i ∈ famIndicesX ctx.gdata f) :
+    mSatRX ctx.P (modelOfReal ctx.gdata f i) := by
+  have hh0 : (2 : ℝ) * h0 = 2.52 := by show (2 : ℝ) * 1.26 = 2.52; norm_num
+  cases f with
+  | inl f0 =>
+    cases f0 <;> simp only [isStdExactHeadFam] at hf <;> try exact absurd hf (by decide)
+    · -- tau_hi
+      have hf_mem := lpFanFace_mem_faceSet ctx hi
+      rcases ctx with ⟨V, E, hfan, L, hL, hnodes, g, h, hlpfan, hgBij, hcomm, hbijH, hgdec, hiff⟩
+      dsimp only at hE hc hf_mem ⊢
+      subst hE
+      unpack_row; exact tau_hi_estd hlpfan hc hmain hf_mem
+    · unpack_row; unfold lpyeFan; exact (yk_in_std hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))).2
+    · unpack_row; exact y4_hi_std ctx.hfan hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))
+    · unpack_row; exact y5_hi_std ctx.hfan hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))
+    · unpack_row; exact y6_hi_std hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))
+  | y8_hi =>
+    unpack_row; norm_num; linarith [y8_hi_std ctx.hfan hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)), hh0]
+  | y9_hi =>
+    unpack_row; norm_num; linarith [y9_hi_std ctx.hfan hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)), hh0]
+  | yy10 =>
+    unpack_row; unfold lpyeFan; norm_num
+    linarith [(yk_in_std hE (ctx.g_mem_dart1 (ctx.dr_mem_darts hi))).1, hh0]
+  | _ => exact absurd hf (by decide)
+
+/-! ## §5 Guarded `RHBLO` and `RHBHI` (HOL `lp_ineqs_proofs.vhl:1359-1379`) -/
+
+theorem mSatRX_RHBLO_guarded (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ dartIdx ctx.gdata)
+    (hguard : ctx.P (.inl (.yn (dr ctx.gdata i).1)) ≤ 2.18) :
+    mSatRX ctx.P (modelOfReal ctx.gdata .RHBLO i) := by
+  have hd1 := ctx.g_mem_dart1 (ctx.dr_mem_darts hi)
+  have hv := yk_norm_v ctx.hlpfan.2.2.2.1 (yk_in_dart_inV ctx.hfan hd1).1
+  have hyn : lpynFan (ctx.g (dr ctx.gdata i)).1 ≤ 2.18 := by
+    unfold lpynFan; rw [ctx.hgdec]; exact hguard
+  have hrho : lprhoFan (ctx.g (dr ctx.gdata i)).1 ≤ lpRho218 := by
+    rw [lprhoFan_eq_exact hv, lplnFan_eq_linear hv]
+    unfold lpRho218 lndefM inv052M
+    have hlin : (1 : ℝ) - ((2.52 / 0.52 : ℝ) - (1 / 0.52 : ℝ) * lpynFan (ctx.g (dr ctx.gdata i)).1) ≤ 9 / 26 := by linarith
+    have hmul := mul_le_mul_of_nonneg_left hlin lpConst1_nonneg_clean
+    norm_num at hmul ⊢; linarith
+  have hmul := mul_le_mul_of_nonneg_right hrho (azimDart_nonneg ctx.V ctx.E (ctx.g (dr ctx.gdata i)))
+  unpack_row; change lprhoFan _ * azimDart _ _ _ + -lpRho218 * azimDart _ _ _ ≤ 0; linarith
+
+theorem mSatRX_RHBHI_guarded (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ dartIdx ctx.gdata)
+    (hguard : 2.18 ≤ ctx.P (.inl (.yn (dr ctx.gdata i).1))) :
+    mSatRX ctx.P (modelOfReal ctx.gdata .RHBHI i) := by
+  have hd1 := ctx.g_mem_dart1 (ctx.dr_mem_darts hi)
+  have hv := yk_norm_v ctx.hlpfan.2.2.2.1 (yk_in_dart_inV ctx.hfan hd1).1
+  have hyn : 2.18 ≤ lpynFan (ctx.g (dr ctx.gdata i)).1 := by
+    unfold lpynFan; rw [ctx.hgdec]; exact hguard
+  have hrho : lpRho218 ≤ lprhoFan (ctx.g (dr ctx.gdata i)).1 := by
+    rw [lprhoFan_eq_exact hv, lplnFan_eq_linear hv]
+    unfold lpRho218 lndefM inv052M
+    have hlin : (9 / 26 : ℝ) ≤ (1 : ℝ) - ((2.52 / 0.52 : ℝ) - (1 / 0.52 : ℝ) * lpynFan (ctx.g (dr ctx.gdata i)).1) := by linarith
+    have hmul := mul_le_mul_of_nonneg_left hlin lpConst1_nonneg_clean
+    norm_num at hmul ⊢; linarith
+  have hmul := mul_le_mul_of_nonneg_right hrho (azimDart_nonneg ctx.V ctx.E (ctx.g (dr ctx.gdata i)))
+  unpack_row; change lpRho218 * azimDart _ _ _ + -(lprhoFan _ * azimDart _ _ _) ≤ 0; linarith
+
+/-! ## §6 Axiom probes -/
+
+
+end Kepler.Text.LP.GeoCore.HeadSupply
+end
+
+/-! ### Section: `LpGeoOrbitSums` -/
+section
+namespace Kepler.Text.LP.GeoCore.OrbitSums
+
+open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
+open Kepler.Assembly (listPairs listOfDarts findFaceDarts GoodList)
+open Kepler.Graphs
+open Kepler.Text.LP Kepler.Text.LP.G5
+open Kepler.Text.LP.GeoCore.Point
+open Kepler.Text.LP.GeoCore.RealConst
+open Kepler.Text.LP.GeoCore.RealEmit
+open Kepler.Text.LP.GeoCore.Bridge
+open Kepler.Text.LP.GeoCore.HeadSupply
+
+/-! ## §1 Node-orbit sums (`azim_sum/_neg`, `rhazim_sum/_neg`) -/
+
+private theorem node_image_eq (ctx : LpGeoCtx) {d : ℕ × ℕ} (hd : d ∈ listOfDarts ctx.L) :
+    ctx.g '' (hypermapOfList ctx.L ctx.hL).node d
+      = (hypermapOfFanTl ctx.V ctx.E ctx.hfan).node (ctx.g d) := by
+  have hdH : d ∈ (hypermapOfList ctx.L ctx.hL).darts := List.mem_toFinset.mpr hd
+  have hiter : ∀ n : ℕ,
+      (hypermapOfFanTl ctx.V ctx.E ctx.hfan).nodeMap^[n] (ctx.g d)
+        = ctx.g ((hypermapOfList ctx.L ctx.hL).nodeMap^[n] d) ∧
+      (hypermapOfList ctx.L ctx.hL).nodeMap^[n] d ∈ (hypermapOfList ctx.L ctx.hL).darts := by
+    intro n
+    induction n with
+    | zero => exact ⟨rfl, hdH⟩
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih.1,
+          (ctx.hcomm _ ih.2).2.1]
+      refine ⟨rfl, ?_⟩
+      by_contra hnot
+      have hfix := (hypermapOfList ctx.L ctx.hL).nodeMap_permutes _ hnot
+      have hinj := (hypermapOfList ctx.L ctx.hL).nodeMap.injective hfix
+      exact hnot (hinj.symm ▸ ih.2)
+  ext y
+  constructor
+  · rintro ⟨x, ⟨n, rfl⟩, rfl⟩
+    exact ⟨n, by simpa [Equiv.Perm.coe_pow] using (hiter n).1⟩
+  · rintro ⟨n, rfl⟩
+    exact ⟨(hypermapOfList ctx.L ctx.hL).nodeMap^[n] d,
+      ⟨n, by simp [Equiv.Perm.coe_pow]⟩,
+      by simpa [Equiv.Perm.coe_pow] using (hiter n).1.symm⟩
+
+private theorem nodeDarts_eq_node_orbit (ctx : LpGeoCtx) {i : Nat}
+    (hi : i ∈ nodeIdx ctx.gdata) :
+    ∃ d0 ∈ listOfDarts ctx.L,
+      d0.1 = el ctx.gdata i ∧
+      (ctx.gdata.nodeDarts (el ctx.gdata i)).Nodup ∧
+      ctx.g '' (↑(ctx.gdata.nodeDarts (el ctx.gdata i)).toFinset : Set (ℕ × ℕ))
+        = (hypermapOfFanTl ctx.V ctx.E ctx.hfan).node (ctx.g d0) := by
+  set x := el ctx.gdata i
+  have hx_el : x ∈ Kepler.Text.TameLp.elementsOfList ctx.L := by
+    have h1 := ctx.el_mem_elements hi
+    rw [Point.mem_elements] at h1
+    exact (List.mem_eraseDups).mpr h1
+  have hmem_ns : {d | d ∈ listOfDarts ctx.L ∧ d.1 = x} ∈ nodesOfListSet ctx.L :=
+    ⟨x, hx_el, rfl⟩
+  rw [← ctx.hnodes] at hmem_ns
+  rcases hmem_ns with ⟨d0, hd0H, hd0_eq⟩
+  have hd0L : d0 ∈ listOfDarts ctx.L := List.mem_toFinset.mp hd0H
+  have hd0_in : d0 ∈ orbitMap (hypermapOfList ctx.L ctx.hL).nodeMap d0 := ⟨0, rfl⟩
+  rw [hd0_eq] at hd0_in
+  have hnod : (ctx.gdata.nodeDarts x).Nodup := by
+    unfold GraphData.nodeDarts
+    rw [LpGeoCtx.gdata, graphData_darts_eq]
+    exact ctx.hL.1.filter _
+  have hcoe : (↑(ctx.gdata.nodeDarts x).toFinset : Set (ℕ × ℕ))
+      = (hypermapOfList ctx.L ctx.hL).node d0 := by
+    change _ = orbitMap (hypermapOfList ctx.L ctx.hL).nodeMap d0
+    rw [hd0_eq]; ext d
+    simp only [Finset.mem_coe, List.mem_toFinset, GraphData.nodeDarts,
+      LpGeoCtx.gdata, graphData_darts_eq, List.mem_filter, beq_iff_eq, Set.mem_ofPred_eq]
+  refine ⟨d0, hd0L, hd0_in.2, hnod, ?_⟩
+  rw [hcoe, node_image_eq ctx hd0L]
+
+/-- Exact geometric node sum: `∑_{d ∈ nodeDarts x} azim(d) = 2π`. -/
+theorem lsumR_nodeDarts_azim (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ nodeIdx ctx.gdata) :
+    lsumR ((ctx.gdata.nodeDarts (el ctx.gdata i)).map (fun d => ctx.P (.inl (.azim d))))
+      = 2 * Real.pi := by
+  obtain ⟨d0, hd0L, _, hnod, himg⟩ := nodeDarts_eq_node_orbit ctx hi
+  have hfin : ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).node (ctx.g d0)).Finite :=
+    orbitMap_finite (hypermapOfFanTl ctx.V ctx.E ctx.hfan).nodeMap_permutes (ctx.g d0)
+  have hbij : Set.BijOn ctx.g (↑(ctx.gdata.nodeDarts (el ctx.gdata i)).toFinset : Set (ℕ × ℕ))
+      ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).node (ctx.g d0)) := by
+    refine ⟨fun d hd => himg ▸ Set.mem_image_of_mem _ hd, ?_, fun y hy => by
+      rw [← himg] at hy; exact hy⟩
+    intro a ha b hb hab
+    have haL : a ∈ listOfDarts ctx.L := by
+      have := List.mem_toFinset.mp ha
+      simp only [GraphData.nodeDarts, LpGeoCtx.gdata, graphData_darts_eq, List.mem_filter] at this
+      exact this.1
+    have hbL : b ∈ listOfDarts ctx.L := by
+      have := List.mem_toFinset.mp hb
+      simp only [GraphData.nodeDarts, LpGeoCtx.gdata, graphData_darts_eq, List.mem_filter] at this
+      exact this.1
+    exact ctx.hgBij.injOn (Finset.mem_coe.mpr (List.mem_toFinset.mpr haL))
+      (Finset.mem_coe.mpr (List.mem_toFinset.mpr hbL)) hab
+  rw [lsumR_map_toFinset _ _ hnod]
+  have htr := lsumR_bijOn (F := fun y => azimDart ctx.V ctx.E y) (f := ctx.g)
+    (ctx.gdata.nodeDarts (el ctx.gdata i)) hnod _ hbij hfin
+  change ∑ d ∈ (ctx.gdata.nodeDarts (el ctx.gdata i)).toFinset, azimDart ctx.V ctx.E (ctx.g d) = _
+  rw [htr]
+  have hsum := SUM_AZIM_DART_NODE_TL ctx.hfan (ctx.g_mem_dart1 hd0L)
+    (fun d hd _ => ctx.hlpfan.2.1 d hd)
+  rw [setSum, dite_eq_left hfin] at hsum
+  exact hsum
+
+/-- Exact geometric node sum: `∑_{d ∈ nodeDarts x} rhazim(d) = 2π · rho(x)`. -/
+theorem lsumR_nodeDarts_rhazim (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ nodeIdx ctx.gdata) :
+    lsumR ((ctx.gdata.nodeDarts (el ctx.gdata i)).map (fun d => ctx.P (.inl (.rhazim d))))
+      = 2 * Real.pi * ctx.P (.inl (.rho (el ctx.gdata i))) := by
+  have hpt : ∀ d ∈ ctx.gdata.nodeDarts (el ctx.gdata i),
+      ctx.P (.inl (.rhazim d)) = ctx.P (.inl (.rho (el ctx.gdata i))) * ctx.P (.inl (.azim d)) := by
+    intro d hd
+    have hd1 : d.1 = el ctx.gdata i := by
+      simp only [GraphData.nodeDarts, List.mem_filter, beq_iff_eq] at hd; exact hd.2
+    show lprhoFan (ctx.g d).1 * azimDart ctx.V ctx.E (ctx.g d)
+      = lprhoFan (ctx.h (el ctx.gdata i)) * azimDart ctx.V ctx.E (ctx.g d)
+    rw [ctx.hgdec, hd1]
+  have hfac : ∀ l : List (ℕ × ℕ),
+      (∀ d ∈ l, ctx.P (.inl (.rhazim d)) = ctx.P (.inl (.rho (el ctx.gdata i))) * ctx.P (.inl (.azim d))) →
+      lsumR (l.map (fun d => ctx.P (.inl (.rhazim d))))
+        = ctx.P (.inl (.rho (el ctx.gdata i))) * lsumR (l.map (fun d => ctx.P (.inl (.azim d)))) := by
+    intro l hl
+    induction l with
+    | nil => simp [lsumR]
+    | cons a t ih =>
+      simp only [List.map_cons, lsumR]
+      rw [hl a (List.mem_cons_self ..), ih (fun b hb => hl b (List.mem_cons_of_mem _ hb))]
+      ring
+  rw [hfac _ hpt, lsumR_nodeDarts_azim ctx hi]; ring
+
+/-! ## §2 Face-orbit sums (`sol_sum3..6`, `tau_sum3..6`, `sol_hi`) -/
+
+private theorem sol_nonneg_clean (x : V3) (C : Set V3) : 0 ≤ sol x C := by
+  unfold sol
+  split
+  · rename_i h
+    exact div_nonneg (mul_nonneg (by norm_num) MeasureTheory.measureReal_nonneg)
+      (pow_nonneg (le_of_lt (Classical.choose_spec h).1) 3)
+  · exact le_refl 0
+
+private theorem fullySurrounded_conforming_local (V : Set V3) (E : Set (Set V3))
+    (hfan : FAN 0 V E) (hsurr : FullySurrounded V E) :
+    conformingFan 0 V E hfan := by
+  have hsN : ∀ v ∈ V, surroundedNode V E v := fun v _ d hd _ => hsurr d hd
+  have hcard3 : ∀ v ∈ V, 3 ≤ (setOfEdge v V E).ncard := fun v hv =>
+    SURROUNDED_IMP_CARD_SET_OF_EDGE_GE_3_TL hfan hv (hsN v hv)
+  have hcard : ∀ v ∈ V, 1 < (setOfEdge v V E).ncard := fun v hv =>
+    lt_of_lt_of_le (by omega) (hcard3 v hv)
+  have hfan80 : fan80 0 V E := by
+    intro v u he
+    have hvV : v ∈ V := (FAN_in_setOfEdge 0 V E v u hfan he).1
+    have hlt : azimDart V E (v, u) < Real.pi := hsN v hvV (v, u) (Set.mem_union_right _ he) rfl
+    have hne : v ≠ u := edge_ne_of_fan hfan he
+    have heq : azimDart V E (v, u) = azim 0 v u (sigmaFan 0 V E v u) := by
+      show (if (v, u).1 = (v, u).2 then 2 * Real.pi else
+        if (setOfEdge (v, u).1 V E).ncard > 1 then
+          azim 0 (v, u).1 (v, u).2 (sigmaFan 0 V E (v, u).1 (v, u).2) else 2 * Real.pi) = _
+      rw [ite_eq_right hne, ite_eq_left (hcard v hvV)]
+    rw [heq] at hlt
+    refine ⟨lt_of_le_of_ne (azim_nonneg 0 v u _) (fun h0 => ?_), hlt⟩
+    have hsoene : setOfEdge v V E ≠ {u} := by
+      intro h1; have hcp := hcard3 v hvV; rw [h1, Set.ncard_singleton] at hcp; omega
+    have hsig := SIGMA_FAN hsoene hfan ((properties_of_setOfEdge_fan 0 V E v u hfan).mp he)
+    exact hsig.2.1 (unique_azim0_point_fan hfan he
+      ((properties_of_setOfEdge_fan 0 V E v (sigmaFan 0 V E v u) hfan).mpr hsig.1) h0.symm).symm
+  exact PIIJBJK 0 V E hfan ⟨hfan, hcard, hfan80⟩
+
+/-- Under `FAN + FullySurrounded`, on any face `f ∈ faceSet`, `lpsolFan V E f`
+equals both `sol 0 (dartsetLeadsIntoFan 0 V E f)` and the un-abs sum
+`∑ azimDart - f.ncard * π + 2π`, and is bounded above by `4π`. -/
+theorem lpsolFan_face_spec {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E)
+    (hfs : FullySurrounded V E) {f : Set (V3 × V3)}
+    (hf : f ∈ (hypermapOfFanTl V E hfan).faceSet) :
+    ∃ hfin : f.Finite,
+      lpsolFan V E f = (∑ d ∈ hfin.toFinset, azimDart V E d) - (f.ncard : ℝ) * Real.pi + 2 * Real.pi ∧
+      lpsolFan V E f ≤ 4 * Real.pi := by
+  classical
+  set H := hypermapOfFanTl V E hfan
+  have hconf := fullySurrounded_conforming_local V E hfan hfs
+  have hfeq2 : H.faceSet = @Hypermap.faceSet (V3 × V3) (fun a b => instDecidableEqProd a b)
+      (hypermapOfFan 0 V E hfan) := rfl
+  obtain ⟨d0, hd0, rfl⟩ := hf
+  have hfin : (H.face d0).Finite := H.face_finite d0
+  have hdartmem : ∀ y ∈ H.face d0, y ∈ dartOfFan V E := fun y hy =>
+    Set.mem_union_right _ (dartsTl_mem (H.face_subset_darts hd0 hy))
+  have hA : ∀ y ∈ H.face d0, azimDart V E y = azimFan 0 V E y.1 y.2 := by
+    intro y hy
+    have hlt : azimDart V E y < Real.pi := hfs y (hdartmem y hy)
+    have hyne : y.1 ≠ y.2 := by
+      intro heq
+      have h2 : azimDart V E y = 2 * Real.pi := by simp only [azimDart, ite_eq_left heq]
+      linarith [Real.pi_pos]
+    show (if y.1 = y.2 then 2 * Real.pi else azimFan 0 V E y.1 y.2) = _
+    rw [ite_eq_right hyne]
+  have h5 := hconf.2.2.2.2.1 (H.face d0) (by rw [← hfeq2]; exact ⟨d0, hd0, rfl⟩)
+  have hsol_eq : sol 0 (dartsetLeadsIntoFan 0 V E (H.face d0))
+      = (∑ x ∈ hfin.toFinset, azimDart V E x) - ((H.face d0).ncard : ℝ) * Real.pi + 2 * Real.pi := by
+    have h6 := h5.2.2
+    have hz : ∑ᶠ y ∈ H.face d0, (azimFan 0 V E y.1 y.2 - Real.pi)
+        = ∑ x ∈ hfin.toFinset, (azimFan 0 V E x.1 x.2 - Real.pi) := by
+      conv_lhs => rw [← hfin.coe_toFinset, finsum_mem_coe_finset]
+    have hS1 : ∑ x ∈ hfin.toFinset, azimFan 0 V E x.1 x.2
+        = ∑ x ∈ hfin.toFinset, azimDart V E x :=
+      Finset.sum_congr rfl fun x hx => (hA x (hfin.mem_toFinset.mp hx)).symm
+    rw [hz, Finset.sum_sub_distrib, hS1, Finset.sum_const, nsmul_eq_mul,
+        ← Set.ncard_eq_toFinset_card (H.face d0) hfin] at h6
+    linarith
+  have hsol_nn : 0 ≤ (∑ x ∈ hfin.toFinset, azimDart V E x)
+      - ((H.face d0).ncard : ℝ) * Real.pi + 2 * Real.pi := by
+    rw [← hsol_eq]; exact sol_nonneg_clean 0 _
+  have hlpsol : lpsolFan V E (H.face d0)
+      = (∑ x ∈ hfin.toFinset, azimDart V E x) - ((H.face d0).ncard : ℝ) * Real.pi + 2 * Real.pi := by
+    unfold lpsolFan
+    rw [dite_eq_left hfin, abs_of_nonneg hsol_nn]
+  have hle4 : lpsolFan V E (H.face d0) ≤ 4 * Real.pi := by
+    rw [hlpsol, ← hsol_eq]
+    have h4pi := SUM_SOL_IN_FACE_SET_EQ_4PI hfan hconf
+    have hfinFS : H.faceSet.Finite := H.faceSet_finite
+    have hsum : ∑ f' ∈ hfinFS.toFinset, sol 0 (dartsetLeadsIntoFan 0 V E f') = 4 * Real.pi := by
+      have h1 : ∑ᶠ f' ∈ H.faceSet, sol 0 (dartsetLeadsIntoFan 0 V E f') = 4 * Real.pi := by
+        simpa only [← hfeq2] using h4pi
+      rw [← hfinFS.coe_toFinset, finsum_mem_coe_finset] at h1
+      exact h1
+    rw [← hsum]
+    exact Finset.single_le_sum (fun x _ => sol_nonneg_clean 0 _)
+      (hfinFS.mem_toFinset.mpr ⟨d0, hd0, rfl⟩)
+  exact ⟨hfin, hlpsol, hle4⟩
+
+private theorem face_pk_bij (ctx : LpGeoCtx) {i : Nat} (hi : i ∈ faceIdx ctx.gdata) :
+    (pk ctx.gdata i).Nodup ∧
+    (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i).Finite ∧
+    Set.BijOn ctx.g (↑(pk ctx.gdata i).toFinset : Set (ℕ × ℕ))
+      (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i) ∧
+    (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i).ncard = (ctx.L.getD i []).length := by
+  have hlt : i < ctx.L.length := List.mem_range.mp hi
+  have hl_mem : ctx.L[i] ∈ ctx.L := List.getElem_mem hlt
+  have hget : ctx.L.getD i [] = ctx.L[i] := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
+  have hpk_eq : pk ctx.gdata i = Kepler.Assembly.listPairs ctx.L[i] := by
+    rw [LpGeoCtx.gdata, pk_eq_listPairs_getD, hget]
+  have hpos : 0 < (pk ctx.gdata i).length := by
+    rw [hpk_eq, listPairs_length]; exact List.length_pos_of_ne_nil (ctx.hL.2.1 _ hl_mem)
+  have hrep_in : repDart ctx.gdata i ∈ pk ctx.gdata i := by
+    unfold repDart
+    have hf : GraphData.listPairs (ctx.gdata.faces.getD i []) = pk ctx.gdata i := by
+      rw [graphData_listPairs_eq, hpk_eq]; show Kepler.Assembly.listPairs (ctx.L.getD i []) = _; rw [hget]
+    rw [hf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hpos, Option.getD_some]
+    exact List.getElem_mem hpos
+  have hrep_L : repDart ctx.gdata i ∈ listOfDarts ctx.L := by
+    unfold listOfDarts; rw [List.mem_flatten]
+    exact ⟨Kepler.Assembly.listPairs ctx.L[i], List.mem_map_of_mem hl_mem, hpk_eq ▸ hrep_in⟩
+  have hfind : findFaceDarts ctx.L (repDart ctx.gdata i) = pk ctx.gdata i :=
+    hpk_eq ▸ findFaceDarts_eq_of_mem ctx.hL.1 hl_mem (hpk_eq ▸ hrep_in)
+  have hnod : (pk ctx.gdata i).Nodup := hfind ▸ findFaceDarts_nodup ctx.hL.1 _
+  have hface_eq : lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i
+      = ctx.g '' (↑(pk ctx.gdata i).toFinset : Set (ℕ × ℕ)) := by
+    unfold lpFanFace; rw [← ctx.face_image_eq hrep_L, ctx.list_face_eq_findFaceDarts hrep_L, hfind]
+    congr 1; ext x; simp
+  have hinj : Set.InjOn ctx.g (↑(pk ctx.gdata i).toFinset : Set (ℕ × ℕ)) := fun a ha b hb =>
+    ctx.hgBij.injOn
+      (Finset.mem_coe.mpr (List.mem_toFinset.mpr (mem_darts_of_mem_findFace ctx.L (hfind.symm ▸ List.mem_toFinset.mp ha))))
+      (Finset.mem_coe.mpr (List.mem_toFinset.mpr (mem_darts_of_mem_findFace ctx.L (hfind.symm ▸ List.mem_toFinset.mp hb))))
+  exact ⟨hnod, (hypermapOfFanTl ctx.V ctx.E ctx.hfan).face_finite _,
+    ⟨fun x hx => hface_eq.symm ▸ Set.mem_image_of_mem _ hx, hinj, fun y hy => hface_eq ▸ hy⟩,
+    by rw [hface_eq, hinj.ncard_image, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnod,
+           hpk_eq, listPairs_length, hget]⟩
+
+/-- Exact face `azim` sum for any `k`-face (`i ∈ faceKIdx g k`). -/
+theorem lsumR_pk_azim (ctx : LpGeoCtx) {k i : Nat} (hi : i ∈ faceKIdx ctx.gdata k) :
+    lsumR ((pk ctx.gdata i).map (fun d => ctx.P (.inl (.azim d))))
+      = ctx.P (.inl (.sol i)) + ((k : ℝ) - 2) * Real.pi := by
+  have hi_f : i ∈ faceIdx ctx.gdata := (List.mem_filter.mp hi).1
+  have hlen : (ctx.L.getD i []).length = k := beq_iff_eq.mp (List.mem_filter.mp hi).2
+  obtain ⟨hnod, _, hbij, hcard⟩ := face_pk_bij ctx hi_f
+  obtain ⟨hfin2, hsol, _⟩ := lpsolFan_face_spec ctx.hfan ctx.hlpfan.2.1 (lpFanFace_mem_faceSet ctx hi_f)
+  rw [lsumR_map_toFinset _ _ hnod]
+  have htr := lsumR_bijOn (F := fun y => azimDart ctx.V ctx.E y) (f := ctx.g)
+    (pk ctx.gdata i) hnod _ hbij hfin2
+  change ∑ d ∈ (pk ctx.gdata i).toFinset, azimDart ctx.V ctx.E (ctx.g d) = _
+  rw [htr]
+  show _ = lpsolFan ctx.V ctx.E (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i) + _
+  rw [hsol, hcard, hlen]; ring
+
+/-- Exact face `rhazim` sum for any `k`-face where `0 ≤ tauVEF_p2`. -/
+theorem lsumR_pk_rhazim (ctx : LpGeoCtx) {k i : Nat} (hi : i ∈ faceKIdx ctx.gdata k)
+    (htau_nn : 0 ≤ tauVEF_p2 ctx.V ctx.E (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i)) :
+    lsumR ((pk ctx.gdata i).map (fun d => ctx.P (.inl (.rhazim d))))
+      = ctx.P (.inl (.tau i)) + ((k : ℝ) - 2) * (Real.pi + sol0) := by
+  have hi_f : i ∈ faceIdx ctx.gdata := (List.mem_filter.mp hi).1
+  have hlen : (ctx.L.getD i []).length = k := beq_iff_eq.mp (List.mem_filter.mp hi).2
+  obtain ⟨hnod, hfin, hbij, hcard⟩ := face_pk_bij ctx hi_f
+  rw [lsumR_map_toFinset _ _ hnod]
+  have htr := lsumR_bijOn (F := fun y => lprhazimFan ctx.V ctx.E y) (f := ctx.g)
+    (pk ctx.gdata i) hnod _ hbij hfin
+  change ∑ d ∈ (pk ctx.gdata i).toFinset, lprhazimFan ctx.V ctx.E (ctx.g d) = _
+  rw [htr]
+  show _ = |tauVEF_p2 ctx.V ctx.E (lpFanFace ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i)| + _
+  rw [abs_of_nonneg htau_nn]
+  unfold tauVEF_p2
+  rw [setSum, dite_eq_left hfin, hcard, hlen]
+  have hsum_eq : ∑ x ∈ hfin.toFinset, lprhazimFan ctx.V ctx.E x
+      = ∑ x ∈ hfin.toFinset, azimDart ctx.V ctx.E x * (1 + sol0 / Real.pi * (1 - lmfun (hDart_p2 x))) := by
+    refine Finset.sum_congr rfl fun x hx => ?_
+    have hx_f := hfin.mem_toFinset.mp hx
+    obtain ⟨d0, hd0, heq⟩ := lpFanFace_mem_faceSet ctx hi_f
+    have hx_f' : x ∈ (hypermapOfFanTl ctx.V ctx.E ctx.hfan).face d0 := by
+      change x ∈ orbitMap (hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceMap d0
+      rw [heq]; exact hx_f
+    have hx1 : x ∈ dart1OfFan ctx.V ctx.E :=
+      dartsTl_mem ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face_subset_darts hd0 hx_f')
+    have hv := yk_norm_v ctx.hlpfan.2.2.2.1 (yk_in_dart_inV ctx.hfan hx1).1
+    have hrho := lprhoFan_eq_exact hv
+    show lprhoFan x.1 * azimDart ctx.V ctx.E x = _
+    rw [hrho]
+    unfold lpConst1 lplnFan lpynFan hDart_p2; ring
+  rw [hsum_eq]; ring
+
+/-! ## §3 Unified dispatch for all 21 `B2_UNCOND_REALCONST` orbit-sum/sol_hi families -/
+
+/-- The 13 unconditional orbit-sum & `sol_hi` families (valid for ANY `LpGeoCtx`). -/
+def isUncondOrbitFam : FamX → Bool
+  | .inl .azim_sum | .inl .azim_sum_neg | .inl .rhazim_sum | .inl .rhazim_sum_neg
+  | .inl .sol_sum3 | .inl .sol_sum3_neg | .inl .sol_sum4 | .inl .sol_sum4_neg
+  | .inl .sol_sum5 | .inl .sol_sum5_neg | .inl .sol_sum6 | .inl .sol_sum6_neg
+  | .sol_hi => true
+  | _ => false
+
+/-- The 8 face `tau_sum` families (`tau_sum3..6`, `tau_sum3..6_neg`). -/
+def isTauSumFam : FamX → Bool
+  | .inl .tau_sum3 | .inl .tau_sum3_neg | .inl .tau_sum4 | .inl .tau_sum4_neg
+  | .inl .tau_sum5 | .inl .tau_sum5_neg | .inl .tau_sum6 | .inl .tau_sum6_neg => true
+  | _ => false
+
+private theorem lsumR_map_one {α : Type} (l : List α) (f : α → ℝ) :
+    lsumR (l.map (fun d => (1 : ℝ) * f d)) = lsumR (l.map f) :=
+  lsumR_map_congr l _ _ (fun _ _ => one_mul _)
+
+private theorem lsumR_map_neg_one {α : Type} (l : List α) (f : α → ℝ) :
+    lsumR (l.map (fun d => (-1 : ℝ) * f d)) = -lsumR (l.map f) := by
+  induction l with
+  | nil => simp [lsumR]
+  | cons a t ih => simp only [List.map_cons, lsumR, ih]; ring
+
+/-- **Main Unconditional Orbit-Sum Theorem (13 families)**: All 4 node sums,
+all 8 `sol_sum3..6/_neg` face sums, and `sol_hi` hold at `ctx.P` under `modelOfReal`. -/
+theorem mSatRX_uncondOrbit (ctx : LpGeoCtx) {f : FamX}
+    (hf : isUncondOrbitFam f = true) {i : Nat} (hi : i ∈ famIndicesX ctx.gdata f) :
+    mSatRX ctx.P (modelOfReal ctx.gdata f i) := by
+  cases f with
+  | sol_hi =>
+    obtain ⟨_, _, hle4⟩ := lpsolFan_face_spec ctx.hfan ctx.hlpfan.2.1 (lpFanFace_mem_faceSet ctx hi)
+    simp only [mSatRX, modelOfReal, LpGeoCtx.P, lpGeoPoint, List.map_cons, List.map_nil,
+      lsumR, one_mul, add_zero]
+    exact hle4
+  | inl f0 =>
+    cases f0 <;> simp only [isUncondOrbitFam] at hf <;>
+      first
+      | exact absurd hf (by decide)
+      | (simp only [mSatRX, modelOfReal, List.map_map, Function.comp_def]
+         first | rw [lsumR_map_one, lsumR_nodeDarts_azim ctx hi]
+               | rw [lsumR_map_neg_one, lsumR_nodeDarts_azim ctx hi])
+      | (simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
+         first | rw [lsumR_map_one, lsumR_nodeDarts_rhazim ctx hi]
+               | rw [lsumR_map_neg_one, lsumR_nodeDarts_rhazim ctx hi]
+         linarith)
+      | (simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
+         first | rw [lsumR_map_one, lsumR_pk_azim ctx hi]
+               | rw [lsumR_map_neg_one, lsumR_pk_azim ctx hi]
+         push_cast; linarith)
+  | _ => exact absurd hf (by decide)
+
+/-- **Main `tau_sum` Theorem (8 families)**: All 8 `tau_sum3..6/_neg` families
+hold at `ctx.P` under `modelOfReal` whenever `lp_tau` holds on `faceSet`. -/
+theorem mSatRX_tauSums (ctx : LpGeoCtx)
+    (hlptau : ∀ f ∈ (hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceSet, 0 ≤ tauVEF_p2 ctx.V ctx.E f)
+    {f : FamX} (hf : isTauSumFam f = true) {i : Nat} (hi : i ∈ famIndicesX ctx.gdata f) :
+    mSatRX ctx.P (modelOfReal ctx.gdata f i) := by
+  cases f with
+  | inl f0 =>
+    cases f0 <;> simp only [isTauSumFam] at hf <;>
+      first
+      | exact absurd hf (by decide)
+      | (have ht := hlptau _ (lpFanFace_mem_faceSet ctx (List.mem_filter.mp hi).1)
+         simp only [mSatRX, modelOfReal, List.map_cons, List.map_map, Function.comp_def, lsumR]
+         first | rw [lsumR_map_one, lsumR_pk_rhazim ctx hi ht]
+               | rw [lsumR_map_neg_one, lsumR_pk_rhazim ctx hi ht]
+         push_cast; linarith)
+  | _ => exact absurd hf (by decide)
+
+/-- Root `lp_tau` discharge: at `E = ESTD V`, `Contravening V + lp_main_estimate`
+gives `0 ≤ tauVEF_p2 V (ESTD V) f` for every face `f ∈ faceSet`. -/
+theorem lp_tau_estd {V : Set V3} {hfan : FAN 0 V (ESTD V)}
+    (hlpfan : LpFan V (ESTD V)) (hc : Kepler.Assembly.Contravening V)
+    (hmain : lp_main_estimate) :
+    ∀ f ∈ (hypermapOfFanTl V (ESTD V) hfan).faceSet, 0 ≤ tauVEF_p2 V (ESTD V) f := by
+  have h9a : Tame9a (hypermapOfFanTl V (ESTD V) hlpfan.1) :=
+    Kepler.Text.LP.GeoCore.HeadSupply.contravening_tame9a V hlpfan.1 hc
+  have hadm1 := MQMSMAB_adm1 V hlpfan hmain h9a
+  rintro f ⟨d, hd, rfl⟩
+  have hdt := hadm1 d hd
+  have hd0 : 0 ≤ dTame ((hypermapOfFanTl V (ESTD V) hlpfan.1).face d).ncard := by
+    unfold dTame tgt
+    split
+    · norm_num
+    · split
+      · norm_num
+      · split
+        · norm_num
+        · split <;> norm_num
+  exact le_trans hd0 hdt
+
+/-! ## §4 Axiom probes -/
+
+
+end Kepler.Text.LP.GeoCore.OrbitSums
+end
+
+/-! ### Section: `LpGeoYBridge` -/
+section
 namespace Kepler.Text.LP.GeoCore.YBridge
 
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
@@ -297,3 +1085,4 @@ theorem dart3_tauFan_eq_taum {V : Set V3} {E : Set (Set V3)}
 
 
 end Kepler.Text.LP.GeoCore.YBridge
+end

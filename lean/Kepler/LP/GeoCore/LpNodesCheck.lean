@@ -26,7 +26,7 @@
 -/
 module
 
-public import Kepler.LP.GeoCore.LpIsoBridge
+public import Kepler.LP.GeoCore.LpCond
 
 @[expose] public section
 

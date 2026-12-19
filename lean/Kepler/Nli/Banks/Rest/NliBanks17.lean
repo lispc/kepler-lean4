@@ -40,7 +40,7 @@ necessary enabler.  This file proves it.
 -/
 module
 
-public import Kepler.Nli.Banks.Rest.NliBanks7
+public import Kepler.Nli.Banks.Rest.NliBanks5
 
 @[expose] public section
 

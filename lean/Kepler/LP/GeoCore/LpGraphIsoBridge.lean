@@ -17,7 +17,6 @@
 -/
 module
 
-public import Kepler.LP.GeoCore.LpGeoPoint
 public import Kepler.LP.GeoCore.LpRealEmitBridge
 
 @[expose] public section

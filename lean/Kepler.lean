@@ -3,17 +3,15 @@
 import Kepler.Statement
 import Kepler.LP.HelloChecker
 -- Phase 3: LP 证书 checker 试点（稀疏整数化对偶/原始证书，内核 decide 检验）
-import Kepler.LP.Cert
+import Kepler.LP.ColMajor
 import Kepler.LP.W6Align
 import Kepler.LP.W6AlignRoots
 -- Phase 4: 区间算术证书 checker 试点（二进制有理数端点区间 + soundness，内核 decide 检验）
-import Kepler.Nli.Interval.Basic
--- Phase 4: 除法/倒数（divFloorQ 显式误差，Option 语义）+ 区间 recip/div
 import Kepler.Nli.Interval.Div
+-- Phase 4: 除法/倒数（divFloorQ 显式误差，Option 语义）+ 区间 recip/div
 -- Phase 4: 证书式平方根（内核只验证 s²≤n<(s+1)²，Int.sqrt 不可内核归约）
 import Kepler.Nli.Interval.Sqrt
 -- Phase 4: 中点半径包装（dyadic 中心+半径，与 DInterval 双向换算）
-import Kepler.Nli.Interval.Ball
 -- Phase 4: 超越层（Leibniz 交替级数界 + sin/cos/arctan 的 Taylor dyadic 区间/球，
 -- π-shift 范围缩减）
 import Kepler.Nli.Interval.Trans
@@ -49,8 +47,7 @@ import Kepler.Text.Packing.MarchalCells.CellRigidity
 import Kepler.Nli.Interval.Cert
 -- Phase 4 G4: 析取目标证书（bb_sound_disj，覆盖 58 条 disj 案例）
 import Kepler.Nli.Interval.CertDisj
-import Kepler.Graphs.ListAux
-import Kepler.Graphs.Rotation
+import Kepler.Graphs.ListAuxLemmas
 -- Phase 2 (Route B2 StaticPeel): pure-kernel static planar graph classification
 -- replacing legacy Bauer-Nipkow PlaneGraphs, ProdCert/*IsoCert, Hypermap.Part02, and TameSpine.
 import Kepler.Text.Hypermap.Quotient
