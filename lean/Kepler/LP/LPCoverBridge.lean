@@ -61,7 +61,7 @@ module
 public import Kepler.LP.LPRecipeG5Bridge
 public import Kepler.LP.LPSchema
 public import Kepler.Text.Capstone
-public import Kepler.Text.Local.LpMainEstimate
+public import Kepler.Text.Local.Scs.MainEstimate
 public import Kepler.Graphs.GoodList.GoodListDefs
 
 @[expose] public section

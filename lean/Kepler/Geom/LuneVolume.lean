@@ -117,9 +117,8 @@ private theorem dihV_eq_arccos_cos_azim {a b c d : V3}
       rw [norm_sq_eq_dot, hu]
       simp only [WithLp.ofLp_add, WithLp.ofLp_smul, add_dotProduct, dotProduct_add,
         smul_dotProduct, dotProduct_smul, smul_eq_mul, h11, h22, h12, h21]
-      ring_nf
-      nlinarith [Real.sin_sq_add_cos_sq φ]
-    nlinarith [norm_nonneg u, hr.le]
+      linear_combination r ^ 2 * Real.sin_sq_add_cos_sq φ
+    exact (sq_eq_sq₀ (norm_nonneg u) hr.le).mp hsq
   have hu1norm : ‖u1‖ = r1 := hnorm_polar u1 r1 psi hr1 hu1_exp
   have hu2norm : ‖u2‖ = r2 := hnorm_polar u2 r2 (psi + azim a b c d) hr2 hu2_exp
   have hu1u2 : u1 ⬝ᵥ u2 = r1 * r2 * Real.cos (azim a b c d) := by

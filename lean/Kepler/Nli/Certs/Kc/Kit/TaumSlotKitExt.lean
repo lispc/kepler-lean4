@@ -25,7 +25,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Certs.Kc.Kit.TaumSlotKit
-public import Kepler.Text.Packing.Gamma4.Gamma4Deriv
+public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 
 @[expose] public section
 

@@ -21,27 +21,20 @@ import Kepler.Nli.Interval.Trans
 import Kepler.Nli.Interval.Expr
 import Kepler.Geom.Azim
 import Kepler.Geom.Aff
-import Kepler.Geom.AzimLemmas
 -- Phase 5: 体积层基础设施（radial_norm / sol / sol_spec，vol1.hl）
-import Kepler.Geom.Volume
--- Phase 5 体积层：2D 扇形面积（polar coord）
-import Kepler.Geom.SectorArea
--- Phase 5 体积层：HOL VOLUME_BALL_WEDGE（球∩楔形 = azim·2r³/3，flyspeck.ml:5452）
 import Kepler.Geom.WedgeVolume
+-- Phase 5 体积层：2D 扇形面积（polar coord）
+-- Phase 5 体积层：HOL VOLUME_BALL_WEDGE（球∩楔形 = azim·2r³/3，flyspeck.ml:5452）
 -- Phase 5 体积层：dihV + WEDGE_LUNE_GT + HAS_MEASURE_LUNE（flyspeck.ml:2995/3805/5529）
 import Kepler.Geom.LuneVolume
 -- Phase 5 体积层：HOL VOLUME_SOLID_TRIANGLE（球∩三棱锥 = (Σ dihV - π)r³/3，flyspeck.ml:5883）
-import Kepler.Geom.SolidAngle
+import Kepler.Text.Fan.GaussBonnet.DiscreteGaussBonnet
 import Kepler.Text.Fan.Fan
 import Kepler.Text.Fan.TopologyFan
 -- Phase 5: 文字证明移植 —— planarity.hl（Fan 章的平面性部分）
-import Kepler.Text.Fan.GaussBonnet.VectorBridge
-import Kepler.Text.Fan.GaussBonnet.ConvexComponent
-import Kepler.Text.Fan.GaussBonnet.FaceBijectionA
-import Kepler.Text.Fan.GaussBonnet.FaceBijectionB
-import Kepler.Text.Fan.GaussBonnet.DiscreteGaussBonnet
 import Kepler.Text.Fan.GaussBonnet.PolyCutHelpers
-import Kepler.Text.Fan.GaussBonnet.ConformingBridge
+import Kepler.Text.Fan.GaussBonnet.ConvexComponent
+import Kepler.Text.Fan.GaussBonnet.FaceBijection
 import Kepler.Text.Fan.GaussBonnet.SplitFanDiag
 -- Phase 5: planarity.hl:3667 not_cut_inside_fan（1,515 行单证明巨块，切片移植）
 -- Phase 5: planarity.hl:7788 AFF_GT_CUT_XFAN_IMP_EDGE_FAN（1,211 行单证明巨块，9 片切片移植）
@@ -50,7 +43,7 @@ import Kepler.Text.Fan.GaussBonnet.SplitFanDiag
 -- Phase 5: planarity.hl:11111 起加边/DWWUTKW 段（harness 批次 4）
 -- Phase 5: planarity.hl:11439 起 yfan 连通/边界段（harness 批次 5）
 -- Phase 5: Conforming.hl 顶层定义层（conforming_* / N_FAN / f1_fan）
-import Kepler.Text.Fan.PolytopeEdges
+import Kepler.Text.Packing.MarchalCells.CellRigidity
 
 -- Phase 4: 分支定界证书树（二分盒树 + covers/bb_sound，叶为内核 decide 的 checkPos）
 import Kepler.Nli.Interval.Cert

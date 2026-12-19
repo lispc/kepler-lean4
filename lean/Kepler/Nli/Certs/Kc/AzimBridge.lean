@@ -1,6 +1,6 @@
 module
 
-public import Kepler.Text.Local.TameLp.Root
+public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
 public import Kepler.Nli.Certs.Slim.C549Close
 public import Kepler.Nli.Certs.Tier1Diet.LpWhalesClose
 

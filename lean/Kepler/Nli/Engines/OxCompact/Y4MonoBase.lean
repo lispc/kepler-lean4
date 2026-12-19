@@ -11,7 +11,7 @@ module
 
 public import Kepler.Nli.Engines.OxCompact.ShapeBank
 public import Kepler.Nli.Engines.OxCompact.Y4MonoCore
-public import Kepler.Text.Packing.Gamma4.Gamma4Deriv6
+public import Kepler.Text.Packing.Gamma4.Gamma4EnvNum
 
 @[expose] public section
 

@@ -36,9 +36,8 @@ No new `axiom` / `sorry` / `admit` / `native_decide`; audited at the tail.
 -/
 module
 
-public import Kepler.Text.Packing.Gamma4.Gamma4Deriv8
-public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 public import Kepler.Text.Packing.Gamma4.Gamma4EnvNum
+public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 public import Kepler.Nli.Banks.Rest.NliBanks17
 
 @[expose] public section

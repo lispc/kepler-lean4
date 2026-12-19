@@ -1,51 +1,24 @@
+-- Consolidated from: MainEstimate, LpMainEstimate
 module
 
-public import Kepler.Text.Local.Scs.Defs
 public import Kepler.Geom.Aff
 public import Kepler.Geom.Coplanar
 public import Kepler.Geom.LuneVolume
-public import Kepler.Text.Fan.Fan
-public import Kepler.Text.Packing.PackDefs.Defs
-public import Kepler.Text.Packing.LeafCell.WedgeSplit
-public import Kepler.Text.Trig.SphereKit
 public import Kepler.Statement
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Analysis.Complex.Trigonometric
-public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Lp.WithLp
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Real.Pi.Bounds
-public import Mathlib.Analysis.Real.Sqrt
+public import Kepler.Text.Fan.Fan
+public import Kepler.Text.Local.Scs.Defs
+public import Kepler.Text.Packing.LeafCell.WedgeSplit
+public import Kepler.Text.Packing.PackDefs.Defs
+public import Kepler.Text.Trig.SphereKit
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Finset.Defs
-public import Mathlib.Data.Finset.NAry
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Set.Basic
-public import Mathlib.Data.Set.Defs
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Data.Set.Insert
-public import Mathlib.Data.Set.Operations
-public import Mathlib.Logic.Equiv.Defs
-public import Mathlib.Order.Interval.Set.Defs
-public import Mathlib.Order.Interval.Set.Nat
 public import Mathlib.Order.Lattice.Nat
-public import Mathlib.SetTheory.Cardinal.Finite
-public import Mathlib.Tactic.FieldSimp
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.NormNum.RealSqrt
-public import Mathlib.Tactic.Positivity
-public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 @[expose] public section
 
+/-! ### Section: `MainEstimate` -/
+section
 /-!
 # Terminal-11 Main Estimate Registry (`main_nonlinear_terminal_v11`)
 
@@ -57,8 +30,8 @@ namespace Kepler.Text
 open Kepler.Geom Kepler.Text.Fan Set Classical
 noncomputable def matan_t11 (x : ℝ) : ℝ :=
   if x = 0 then 1 else if x > 0 then Real.arctan (Real.sqrt x) / Real.sqrt x else Real.log ((1 + Real.sqrt (-x)) / (1 - Real.sqrt (-x))) / (2 * Real.sqrt (-x))
-def rotate2_t11 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := f x2 x3 x1 x5 x6 x4
-def rotate3_t11 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := f x3 x1 x2 x6 x4 x5
+noncomputable def rotate2_t11 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := f x2 x3 x1 x5 x6 x4
+noncomputable def rotate3_t11 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := f x3 x1 x2 x6 x4 x5
 noncomputable def dihXDivSqrtdeltaPosbranch_t11 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
   let dX4 := deltaX4 x1 x2 x3 x4 x5 x6
   let d := deltaX x1 x2 x3 x4 x5 x6
@@ -66,7 +39,7 @@ noncomputable def dihXDivSqrtdeltaPosbranch_t11 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ 
 noncomputable def delta4SquaredX_t11 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := deltaX4 x1 x2 x3 x4 x5 x6 ^ 2
 noncomputable def tameTableD_t11 (r s : ℕ) : ℝ :=
   if r + 2 * s > 3 then 0.103 * (2 - (s : ℝ)) + 0.2759 * ((r : ℝ) + 2 * (s : ℝ) - 4) else 0
-def node2Y_t11 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ := f y2 y3 y1 y5 y6 y4
+noncomputable def node2Y_t11 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ := f y2 y3 y1 y5 y6 y4
 noncomputable def rhoICD_t11 (y : ℝ) : ℝ := 1 + const1 - const1 * ly y 
 noncomputable def rhazim_t11 (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ := rhoICD_t11 y1 * dihY y1 y2 y3 y4 y5 y6
 noncomputable def rhazim2_t11 : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := node2Y_t11 rhazim_t11 
@@ -80,11 +53,11 @@ noncomputable def taud_t11 (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
   flatTerm_t11 y1 + Real.sqrt (deltaY y1 y2 y3 y4 y5 y6) * muY_t11 y1 y2 y3
 noncomputable def taudX_t11 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
   flatTermX_t11 x1 + Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * muY_t11 (Real.sqrt x1) (Real.sqrt x2) (Real.sqrt x3)
-def deltaX1_t11 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+noncomputable def deltaX1_t11 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
   -x1 * x4 + x2 * x5 - x3 * x5 - x2 * x6 + x3 * x6 + x4 * (-x1 + x2 + x3 - x4 + x5 + x6)
-def delta126x_t11 (s3 s4 s5 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := fun x1 x2 _x3 _x4 _x5 x6 => deltaX x1 x2 s3 s4 s5 x6
-def delta234x_t11 (s1 s5 s6 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := fun _x1 x2 x3 x4 _x5 _x6 => deltaX s1 x2 x3 x4 s5 s6
-def delta135x_t11 (s2 s4 s6 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := fun x1 _x2 x3 _x4 x5 _x6 => deltaX x1 s2 x3 s4 x5 s6
+noncomputable def delta126x_t11 (s3 s4 s5 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := fun x1 x2 _x3 _x4 _x5 x6 => deltaX x1 x2 s3 s4 s5 x6
+noncomputable def delta234x_t11 (s1 s5 s6 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := fun _x1 x2 x3 x4 _x5 _x6 => deltaX s1 x2 x3 x4 s5 s6
+noncomputable def delta135x_t11 (s2 s4 s6 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := fun x1 _x2 x3 _x4 x5 _x6 => deltaX x1 s2 x3 s4 x5 s6
 noncomputable def mud126xV1_t11 (a b c : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
   fun x1 x2 x3 x4 x5 x6 => muY_t11 a (Real.sqrt x1) (Real.sqrt x2) * Real.sqrt (delta126x_t11 (a * a) (b * b) (c * c) x1 x2 x3 x4 x5 x6)
 noncomputable def mud135xV1_t11 (a b c : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
@@ -365,7 +338,7 @@ noncomputable def mainEstimate_5691615370 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ, (3.0 : ℝ) ≤ y1 → y1 ≤ (3.0 : ℝ) → (2 : ℝ) ≤ y2 → y2 ≤ (2.52 : ℝ) → (2 : ℝ) ≤ y3 → y3 ≤ (2.52 : ℝ) → (3.0 : ℝ) ≤ y4 → y4 ≤ (3.0 : ℝ) → (2 : ℝ) ≤ y5 → y5 ≤ (2.52 : ℝ) → (2 : ℝ) ≤ y6 → y6 ≤ (2.52 : ℝ) → (deltaY y1 y2 y3 y4 y5 y6 < (0 : ℝ)) ∨ (y2 + y3 + y5 + y6 > (8.472 : ℝ)) ∨ (y2 < y3) ∨ (y2 < y5) ∨ (y2 < y6 ) ∨ (y3 < y6)
 noncomputable def mainEstimate_4717061266 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ, (2 : ℝ) ≤ y1 → y1 ≤ (2 : ℝ)*h0 → (2 : ℝ) ≤ y2 → y2 ≤ (2 : ℝ)*h0 → (2 : ℝ) ≤ y3 → y3 ≤ (2 : ℝ)*h0 → (2 : ℝ) ≤ y4 → y4 ≤ (2 : ℝ)*h0 → (2 : ℝ) ≤ y5 → y5 ≤ (2 : ℝ)*h0 → (2 : ℝ) ≤ y6 → y6 ≤ (2 : ℝ)*h0 → deltaY y1 y2 y3 y4 y5 y6 > (0 : ℝ)
-def mainNonlinearTerminalV11Ids_t11 : List String :=
+noncomputable def mainNonlinearTerminalV11Ids_t11 : List String :=
   ["2125338128", "2445657182", "9096461391", "8495326405", "OMKYNLT 3336871894", "5541487347",
    "6833979866", "4010906068", "7881254908", "5026777310a", "5405130650", "3603097872",
    "2468307358", "2171548893", "4680581274 delta top issue", "4680581274 delta issue-cayleyR", "4680581274 delta issue-cayleytr", "4680581274 delta issue-cayleytr0",
@@ -500,3 +473,27 @@ noncomputable def get_main_nonlinear (id : String) : Prop :=
   | _ => True
 def main_nonlinear_terminal_v11 : Prop := ∀ id ∈ mainNonlinearTerminalV11Ids_t11, get_main_nonlinear id
 end Kepler.Text
+end
+
+/-! ### Section: `LpMainEstimate` -/
+section
+/-!
+# Kepler.Text.Local.LpMainEstimate
+
+Standalone definition of `lp_main_estimate` (`JEJTVGB_concl`) and its
+definitional equivalence with `JEJTVGB_assume_v39`.
+-/
+
+
+namespace Kepler.Text
+
+/-- HOL `lp_main_estimate` (`JEJTVGB.hl:232`, `new_definition` of the
+`JEJTVGB_concl` conjunction). -/
+def lp_main_estimate : Prop := JEJTVGB_concl
+
+/-- Definitional equivalence between `JEJTVGB_assume_v39` and `lp_main_estimate`. -/
+theorem JEJTVGB_assume_v39_iff_lp_main_estimate :
+    JEJTVGB_assume_v39 ↔ lp_main_estimate := Iff.rfl
+
+end Kepler.Text
+end

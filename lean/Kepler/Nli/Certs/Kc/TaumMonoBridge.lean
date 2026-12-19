@@ -28,7 +28,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Text.Trig.SphereKit
-public import Kepler.Text.Packing.Gamma4.Gamma4Deriv2
+public import Kepler.Text.Packing.Gamma4.Gamma4Deriv4
 public import Kepler.Text.Packing.Gamma4.Gamma4Val
 public import Kepler.Text.Local.TrigHelpersCompat
 

@@ -15,7 +15,7 @@ All declarations are standard-three; see the axiom audit at the tail.
 -/
 module
 
-public import Kepler.Text.Packing.Gamma4.Gamma4Sharp
+public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 public import Kepler.Nli.Interval.Trans
 
 @[expose] public section

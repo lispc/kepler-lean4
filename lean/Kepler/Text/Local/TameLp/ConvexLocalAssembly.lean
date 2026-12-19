@@ -1,9 +1,25 @@
+-- Consolidated from: ConvexLocalAssembly, Root
 module
 
+public import Kepler.Geom.Aff
+public import Kepler.Geom.LuneVolume
+public import Kepler.Graphs.GoodList.GoodListDefs
+public import Kepler.Graphs.StaticPeel.HypermapExt
+public import Kepler.Text.Fan.ContraFan
+public import Kepler.Text.Fan.Fan
+public import Kepler.Text.Fan.GaussBonnet.SplitFanDiag
+public import Kepler.Text.Fan.TopologyFan
+public import Kepler.Text.Local.LocalFan.OrbitKit
+public import Kepler.Text.Local.Scs.MainEstimate
+public import Kepler.Text.Local.TameLp.Jgtdebu
+public import Kepler.Text.Local.TameLp.ListHypermap
 public import Kepler.Text.Local.TameLp.RestrictedDih2k
+public import Kepler.Text.Packing.PackDefs.Defs
 
 @[expose] public section
 
+/-! ### Section: `ConvexLocalAssembly` -/
+section
 /-!
 # Closed-Fan Wedge Kit, `ConvexLocalFan`, `MQMSMAB_adm1`, and hLP Wrappers
 
@@ -606,3 +622,4 @@ theorem ineq_tau5_diags_tauVEF (V : Set V3) (hlpfan : LpFan V (ESTD V))
   rw [htau]; exact hineq _ _ _ hcl hpk hba hnc hnonedge hstd
 
 end Kepler.Text.TameLp
+end

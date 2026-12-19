@@ -14,7 +14,7 @@ Zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`.
 -/
 module
 
-public import Kepler.Text.Local.TameLp.Root
+public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
 public import Kepler.Graphs.StaticPeel.SquanderConsts
 
 @[expose] public section

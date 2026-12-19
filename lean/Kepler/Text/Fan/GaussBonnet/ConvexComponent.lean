@@ -5,7 +5,7 @@ fan is convex (`isConvex_component_yfan`).
 -/
 module
 
-public import Kepler.Text.Fan.GaussBonnet.VectorBridge
+public import Kepler.Text.Fan.GaussBonnet.PolyCutHelpers
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
@@ -161,7 +161,7 @@ private lemma wedge_arc_empty_side {V : Set V3} {E : Set (Set V3)}
     · simp only [σ, hpos, ↓reduceIte, one_mul]; exact mul_pos hs_pos hpos
     · simp only [σ, hpos, ↓reduceIte]
       have hneg : dotV (crossV a b) c < 0 := lt_of_le_of_ne (not_lt.mp hpos) hnc
-      nlinarith [mul_neg_of_pos_of_neg hs_pos hneg]
+      linarith only [mul_neg_of_pos_of_neg hs_pos hneg]
   have hn_ne : n ≠ 0 := fun h => hD_pos.ne' (by rw [h, dotV_zero_left])
   refine ⟨hn_ne, fun t0 ht0 => ?_⟩
   let μ1 : V3 → ℝ := fun y => σ * dotV (crossV xstar c) y
@@ -194,8 +194,8 @@ private lemma wedge_arc_empty_side {V : Set V3} {E : Set (Set V3)}
   let r : ℝ := sstar * (μ2 y / S23)
   have hr_pos : 0 < r := mul_pos hs_pos (div_pos h2 hS23)
   have hr_lt : r < sstar := by
-    have : μ2 y / S23 < 1 := (div_lt_one hS23).mpr (by linarith)
-    nlinarith
+    have hlt1 : μ2 y / S23 < 1 := (div_lt_one hS23).mpr (by linarith only [h3])
+    exact mul_lt_of_lt_one_right hs_pos hlt1
   let t : ℝ := S23 / S123
   have ht_pos : 0 < t := div_pos hS23 hS123
   have ht_lt : t < 1 := (div_lt_one hS123).mpr (by linarith)
@@ -337,7 +337,7 @@ private lemma semicircle_init_mem {V : Set V3} {E : Set (Set V3)}
   · simpa [e3, show (-1 : ℝ) • ((‖a‖)⁻¹ • a) = (‖a‖)⁻¹ • (-a) by simp] using
       smul_mem_component_yfan hfan hU hneg (inv_pos.mpr ha_norm)
   have hsin_pos : 0 < Real.sin (Real.pi * t) :=
-    Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht_pos) (by nlinarith [Real.pi_pos])
+    Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht_pos) (mul_lt_of_lt_one_right Real.pi_pos ht_lt)
   let k2 : ℝ := Real.sin (Real.pi * t) / ‖cperp‖
   have hk2 : 0 < k2 := div_pos hsin_pos hcp_norm
   let rem : ℝ := Real.cos (Real.pi * t) - k2 * αc
@@ -398,7 +398,7 @@ private lemma semicircle_empty_side {V : Set V3} {E : Set (Set V3)}
   have de21 : dotV e2 e1 = 0 := by rw [dotV_comm]; exact de12
   have hduθ : dotV uθ uθ = 1 := by
     simp only [uθ, dotV_add_left, dotV_add_right, dotV_smul_left, dotV_smul_right, de1, de2, de12, de21]
-    nlinarith [Real.sin_sq_add_cos_sq θstar]
+    linear_combination Real.sin_sq_add_cos_sq θstar
   have hduθ3 : dotV uθ e3 = 0 := by simp only [uθ, dotV_add_left, dotV_smul_left, de13, de23]; ring
   have hdn3 : dotV n e3 = 0 := by simp only [n, dotV_sub_left, dotV_smul_left, de13, de23]; ring
   have hdnuθ : dotV n uθ = 0 := by
@@ -414,7 +414,7 @@ private lemma semicircle_empty_side {V : Set V3} {E : Set (Set V3)}
     (isOpen_lt continuous_const (dotV_continuous_right uθ)).inter
       (isOpen_lt (dotV_continuous_right n) ((dotV_continuous_right uθ).mul continuous_const))
   have hsin0 : 0 < Real.sin (Real.pi * t0) :=
-    Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht0.1) (by nlinarith [Real.pi_pos, ht0.2])
+    Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht0.1) (mul_lt_of_lt_one_right Real.pi_pos ht0.2)
   have hduθ_γ : dotV uθ (Real.cos (Real.pi * t0) • e3 + Real.sin (Real.pi * t0) • uθ) =
       Real.sin (Real.pi * t0) := by
     rw [dotV_add_right, dotV_smul_right, dotV_smul_right, hduθ3, hduθ]; ring
@@ -460,8 +460,8 @@ private lemma semicircle_empty_side {V : Set V3} {E : Set (Set V3)}
   have hρ_sq : ρ ^ 2 = β ^ 2 + g ^ 2 := Real.sq_sqrt (by positivity)
   have hα_bd : |α / r| ≤ 1 := by
     rw [abs_div, abs_of_pos hr_pos, div_le_one hr_pos]
-    have : |α| ^ 2 ≤ r ^ 2 := by rw [sq_abs, hr_sq]; nlinarith [sq_nonneg ρ]
-    nlinarith [abs_nonneg α]
+    have : |α| ^ 2 ≤ r ^ 2 := by rw [sq_abs, hr_sq]; linarith only [sq_nonneg ρ]
+    exact (sq_le_sq₀ (abs_nonneg α) hr_pos.le).mp this
   let t : ℝ := Real.arccos (α / r) / Real.pi
   have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le, (div_le_one Real.pi_pos).mpr (Real.arccos_le_pi _)⟩
@@ -470,7 +470,7 @@ private lemma semicircle_empty_side {V : Set V3} {E : Set (Set V3)}
     exact Real.cos_arccos (neg_le_of_abs_le hα_bd) (le_of_abs_le hα_bd)
   have hsin_t : Real.sin (Real.pi * t) = ρ / r := by
     rw [show Real.pi * t = Real.arccos (α / r) by simp only [t]; field_simp, Real.sin_arccos,
-      show 1 - (α / r) ^ 2 = (ρ / r) ^ 2 by field_simp; nlinarith [hr_sq],
+      show 1 - (α / r) ^ 2 = (ρ / r) ^ 2 by field_simp; linarith only [hr_sq],
       Real.sqrt_sq (div_pos hρ_pos hr_pos).le]
   have h1gβ : 1 + (g / β) ^ 2 = (ρ / β) ^ 2 := by
     rw [div_pow, div_pow, one_add_div (pow_ne_zero 2 hβ_pos.ne'), hρ_sq]
@@ -564,11 +564,11 @@ theorem not_neg_mem_of_two_segments {V : Set V3} {E : Set (Set V3)}
     have hduθ : dotV uθ uθ = 1 := by
       simp only [uθ, dotV_add_left, dotV_add_right, dotV_smul_left, dotV_smul_right,
         de1, de2, de12, dotV_comm e2 e1]
-      nlinarith [Real.sin_sq_add_cos_sq θstar]
+      linear_combination Real.sin_sq_add_cos_sq θstar
     have hdn : dotV n n = 1 := by
       simp only [n, dotV_sub_left, dotV_sub_right, dotV_smul_left, dotV_smul_right,
         de1, de2, de12, dotV_comm e2 e1]
-      nlinarith [Real.sin_sq_add_cos_sq θstar]
+      linear_combination Real.sin_sq_add_cos_sq θstar
     have hdn_ne : n ≠ 0 := fun h => by rw [h, dotV_zero_left] at hdn; norm_num at hdn
     have hduθ3 : dotV uθ e3 = 0 := by simp only [uθ, dotV_add_left, dotV_smul_left, de13, de23]; ring
     have hdn3 : dotV n e3 = 0 := by simp only [n, dotV_sub_left, dotV_smul_left, de13, de23]; ring
@@ -597,7 +597,7 @@ theorem not_neg_mem_of_two_segments {V : Set V3} {E : Set (Set V3)}
             dotV_smul_left (a := uθ), dotV_smul_right (b := uθ), dotV_comm e3 uθ]
           ring
         rw [hd_eq, de3, hduθ, hduθ3]
-        nlinarith [Real.sin_sq_add_cos_sq (Real.pi * t)]
+        linear_combination Real.sin_sq_add_cos_sq (Real.pi * t)
       rw [h0, dotV_zero_left] at hd; norm_num at hd
     have hγ0_mem : Γ θstar 0 ∈ yfan 0 V E :=
       hU_sub (by simpa [Γ, e3] using smul_mem_component_yfan hfan hU ha (inv_pos.mpr ha_norm))
@@ -650,9 +650,10 @@ theorem not_neg_mem_of_two_segments {V : Set V3} {E : Set (Set V3)}
     conv_lhs at h => rw [hvhat_exp]
     simp only [dotV_add_left, dotV_add_right, dotV_smul_left, dotV_smul_right,
       de1, de2, de3, de12, dotV_comm e2 e1, de13, de31, de23, dotV_comm e3 e2] at h
-    nlinarith
-  have hc3_bd : |c3| ≤ 1 := abs_le.mpr ⟨by nlinarith [sq_nonneg c1, sq_nonneg c2],
-    by nlinarith [sq_nonneg c1, sq_nonneg c2]⟩
+    linear_combination h
+  have hc3_bd : |c3| ≤ 1 := by
+    have hc3sq : c3 ^ 2 ≤ 1 ^ 2 := by linarith only [hsum_sq, sq_nonneg c1, sq_nonneg c2]
+    simpa [abs_one] using (sq_le_sq.mp hc3sq)
   let t : ℝ := Real.arccos c3 / Real.pi
   have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le, (div_le_one Real.pi_pos).mpr (Real.arccos_le_pi _)⟩
@@ -663,8 +664,8 @@ theorem not_neg_mem_of_two_segments {V : Set V3} {E : Set (Set V3)}
     rw [show Real.pi * t = Real.arccos c3 by simp only [t]; field_simp, Real.sin_arccos]
     congr 1; linarith
   by_cases hρ0 : c1 ^ 2 + c2 ^ 2 = 0
-  · have hc1 : c1 = 0 := by nlinarith [sq_nonneg c1, sq_nonneg c2]
-    have hc2 : c2 = 0 := by nlinarith [sq_nonneg c1, sq_nonneg c2]
+  · have hc1 : c1 = 0 := sq_eq_zero_iff.mp (le_antisymm (by linarith only [hρ0, sq_nonneg c2]) (sq_nonneg c1))
+    have hc2 : c2 = 0 := sq_eq_zero_iff.mp (le_antisymm (by linarith only [hρ0, sq_nonneg c1]) (sq_nonneg c2))
     have hvhat_eq : vhat = Γ 0 t := by
       change vhat = c1 • e1 + c2 • e2 + c3 • e3 at hvhat_exp
       rw [hvhat_exp, hc1, hc2, zero_smul, zero_smul, add_zero, zero_add]
@@ -751,10 +752,10 @@ theorem segment_subset_of_two_segments {V : Set V3} {E : Set (Set V3)}
       have hcna : segment ℝ c (-a) ⊆ U := by
         rintro y ⟨s, t, hs, ht, hst, rfl⟩
         have hpos_den : 0 < s + t * (-lam)⁻¹ := by
-          have : 0 < (-lam)⁻¹ := inv_pos.mpr (neg_pos.mpr hlam_neg)
+          have hinv : 0 < (-lam)⁻¹ := inv_pos.mpr (neg_pos.mpr hlam_neg)
           rcases eq_or_lt_of_le ht with rfl | ht_pos
-          · linarith
-          · nlinarith
+          · linarith only [hst]
+          · exact add_pos_of_nonneg_of_pos hs (mul_pos ht_pos hinv)
         have hpt : (s / (s + t * (-lam)⁻¹)) • c + ((t * (-lam)⁻¹) / (s + t * (-lam)⁻¹)) • b ∈ U :=
           hcb ⟨s / (s + t * (-lam)⁻¹), (t * (-lam)⁻¹) / (s + t * (-lam)⁻¹),
             div_nonneg hs hpos_den.le,
@@ -807,8 +808,8 @@ theorem segment_subset_of_two_segments {V : Set V3} {E : Set (Set V3)}
       rw [hlam_eq, smul_smul, ← add_smul]
       have hpos : 0 < s + t * lam := by
         rcases eq_or_lt_of_le ht with rfl | ht_pos
-        · linarith
-        · nlinarith
+        · linarith only [hst]
+        · exact add_pos_of_nonneg_of_pos hs (mul_pos ht_pos hlam_pos)
       exact smul_mem_component_yfan hfan hU ha hpos
 
 /-- **THE MASTER LEMMA (B5 Core Breakthrough)**:

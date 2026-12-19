@@ -4,6 +4,7 @@ public import Kepler.Text.Hypermap.Planarity
 
 @[expose] public section
 
+section
 /-!
 # Convolution, Möbius Contours, and Combinatorial Jordan Curve Theorem
 
@@ -859,3 +860,360 @@ theorem not_exists_isMoebiusContour_of_planar {α : Type*} [DecidableEq α]
 
 end Hypermap
 end Kepler.Text
+end
+
+/-! ### Section: `Loops` (Part 1: Combinatorial Loop Theory) -/
+section
+namespace Kepler.Text
+
+/-! ## Combinatorial Loop Theory (`hypermap.hl`:6699–6964) -/
+
+structure Loop (α : Type*) [DecidableEq α] where
+  darts : Finset α
+  map : Equiv.Perm α
+  map_permutes : PermutesOn map darts
+  cyclic : ∃ x ∈ darts, orbitMap map x = ↑darts
+
+namespace Loop
+
+variable {α : Type*} [DecidableEq α] {L : Loop α} {x y : α}
+
+def invMap (L : Loop α) : Equiv.Perm α := L.map.symm
+def card (L : Loop α) : ℕ := L.darts.card
+def preCard (L : Loop α) : ℕ := L.darts.card - 1
+
+def IsLoopOf (H : Hypermap α) (L : Loop α) : Prop :=
+  ∀ x ∈ L.darts, H.oneStepContour x (L.map x)
+
+def pathOf (L : Loop α) (x : α) (k : ℕ) : α := (L.map ^ k) x
+
+theorem eq_orbitMap_of_mem (L : Loop α) (hx : x ∈ L.darts) :
+    ↑L.darts = orbitMap L.map x := by
+  obtain ⟨y, -, hyorb⟩ := L.cyclic
+  rw [← hyorb]
+  exact (orbitMap_eq_of_mem L.map_permutes (hyorb.symm ▸ Finset.mem_coe.mpr hx)).symm
+
+theorem card_pos (L : Loop α) :
+    L.darts ≠ ∅ ∧ 0 < L.card ∧ L.card = L.preCard + 1 := by
+  obtain ⟨y, hy, -⟩ := L.cyclic
+  have hc : 0 < L.darts.card := Finset.card_pos.mpr ⟨y, hy⟩
+  exact ⟨Finset.ne_empty_iff_nonempty.mpr ⟨y, hy⟩, hc, by change L.darts.card = L.darts.card - 1 + 1; omega⟩
+
+theorem pow_card_eq_one (L : Loop α) : L.map ^ L.card = 1 := by
+  ext x; rw [Equiv.Perm.one_apply]
+  by_cases hx : x ∈ L.darts
+  · have h2 := L.map_permutes.pow_ncard_orbitMap_apply_self x
+    rw [← L.eq_orbitMap_of_mem hx, Set.ncard_coe_finset] at h2
+    exact h2
+  · exact L.map_permutes.pow L.card x hx
+
+theorem congruence (L : Loop α) (hx : x ∈ L.darts) {n m : ℕ}
+    (hn : n ≤ L.preCard) (h : (L.map ^ n) x = (L.map ^ m) x) :
+    ∃ q : ℕ, m = q * L.card + n := by
+  have hnc : (orbitMap L.map x).ncard = L.darts.card := by
+    rw [← L.eq_orbitMap_of_mem hx, Set.ncard_coe_finset]
+  have hc : 0 < L.darts.card := L.card_pos.2.1
+  have hn' : n < (orbitMap L.map x).ncard := by
+    rw [hnc]; change n ≤ L.darts.card - 1 at hn; omega
+  obtain ⟨q, hq⟩ := L.map_permutes.exists_mul_ncard_add_of_pow_eq hn' h
+  rw [hnc] at hq
+  exact ⟨q, hq⟩
+
+theorem fix_of_not_mem (L : Loop α) (hx : x ∉ L.darts) :
+    L.invMap x = x ∧ L.map x = x :=
+  ⟨L.map_permutes.symm x hx, L.map_permutes x hx⟩
+
+theorem pow_fix_of_not_mem (L : Loop α) (hx : x ∉ L.darts) (m : ℕ) :
+    (L.invMap ^ m) x = x ∧ (L.map ^ m) x = x :=
+  ⟨L.map_permutes.symm.pow m x hx, L.map_permutes.pow m x hx⟩
+
+theorem inverse_on_loop (L : Loop α) :
+    L.map = L.invMap⁻¹ ∧ L.invMap = L.map⁻¹ := ⟨Equiv.symm_symm _, rfl⟩
+
+theorem inverse_evaluation (L : Loop α) (x : α) :
+    L.invMap (L.map x) = x ∧ L.map (L.invMap x) = x :=
+  ⟨Equiv.symm_apply_apply _ _, Equiv.apply_symm_apply _ _⟩
+
+theorem pow_inverse_on_loop (L : Loop α) (m : ℕ) :
+    L.map ^ m = (L.invMap ^ m)⁻¹ ∧ L.invMap ^ m = (L.map ^ m)⁻¹ := by
+  rw [show L.invMap = L.map⁻¹ from rfl, ← inv_pow, ← inv_pow, inv_inv]; exact ⟨rfl, rfl⟩
+
+theorem pow_inverse_evaluation (L : Loop α) (x : α) (m : ℕ) :
+    (L.map ^ m) ((L.invMap ^ m) x) = x ∧ (L.invMap ^ m) ((L.map ^ m) x) = x :=
+  ⟨by rw [(L.pow_inverse_on_loop m).1]; exact Equiv.symm_apply_apply _ _,
+   by rw [(L.pow_inverse_on_loop m).2]; exact Equiv.symm_apply_apply _ _⟩
+
+theorem exists_pow_apply (L : Loop α) (hx : x ∈ L.darts) (hy : y ∈ L.darts) :
+    ∃ k : ℕ, k ≤ L.preCard ∧ y = (L.map ^ k) x := by
+  have h1 := L.eq_orbitMap_of_mem hx
+  have hcard : (orbitMap L.map x).ncard = L.darts.card := by rw [← h1, Set.ncard_coe_finset]
+  have hc : 0 < L.darts.card := L.card_pos.2.1
+  have hmem : y ∈ orbitMap L.map x := h1 ▸ Finset.mem_coe.mp hy
+  rw [orbit_cyclic L.map (by omega : (orbitMap L.map x).ncard ≠ 0)
+    (L.map_permutes.pow_ncard_orbitMap_apply_self x)] at hmem
+  obtain ⟨k, hk, hkeq⟩ := hmem
+  exact ⟨k, by have := Finset.mem_range.mp hk; change k ≤ L.darts.card - 1; omega, hkeq.symm⟩
+
+noncomputable def index (L : Loop α) (x y : α) : ℕ :=
+  if h : x ∈ L.darts ∧ y ∈ L.darts then Classical.choose (L.exists_pow_apply h.1 h.2) else 0
+
+theorem index_spec (L : Loop α) (hx : x ∈ L.darts) (hy : y ∈ L.darts) :
+    L.index x y ≤ L.preCard ∧ y = (L.map ^ L.index x y) x := by
+  simpa [index, hx, hy] using Classical.choose_spec (L.exists_pow_apply hx hy)
+
+theorem index_eq_of_pow_apply (L : Loop α) (hx : x ∈ L.darts) {k : ℕ}
+    (hk : k ≤ L.preCard) (h : y = (L.map ^ k) x) : L.index x y = k := by
+  have hy : y ∈ L.darts := h.symm ▸ L.map_permutes.pow_apply_mem k hx
+  have hmspec := L.index_spec hx hy
+  have hc : 0 < L.darts.card := L.card_pos.2.1
+  have hinj : injOrbit L.map x L.preCard :=
+    L.map_permutes.injOrbit_of_lt_ncard (by
+      rw [← L.eq_orbitMap_of_mem hx, Set.ncard_coe_finset]; change L.darts.card - 1 < L.darts.card; omega)
+  rw [injOrbit_iff_pairwise] at hinj
+  exact hinj _ _ hmspec.1 hk (hmspec.2.symm.trans h)
+
+theorem pow_map_mem (L : Loop α) (hx : x ∈ L.darts) (k : ℕ) :
+    (L.map ^ k) x ∈ L.darts := L.map_permutes.pow_apply_mem k hx
+
+theorem mem_iff_exists_pow (L : Loop α) (hx : x ∈ L.darts) (y : α) :
+    y ∈ L.darts ↔ ∃ i ≤ L.preCard, y = (L.map ^ i) x :=
+  ⟨L.exists_pow_apply hx, by rintro ⟨i, -, rfl⟩; exact L.pow_map_mem hx i⟩
+
+theorem map_mem (L : Loop α) (hx : x ∈ L.darts) : L.map x ∈ L.darts := by
+  simpa using L.pow_map_mem hx 1
+
+theorem pow_invMap_mem (L : Loop α) (hx : x ∈ L.darts) (k : ℕ) :
+    (L.invMap ^ k) x ∈ L.darts := L.map_permutes.symm.pow_apply_mem k hx
+
+theorem invMap_mem (L : Loop α) (hx : x ∈ L.darts) : L.invMap x ∈ L.darts := by
+  simpa using L.pow_invMap_mem hx 1
+
+theorem darts_subset_of_isLoopOf {H : Hypermap α} {L : Loop α}
+    (hloop : IsLoopOf H L) (hxH : x ∈ H.darts) (hxL : x ∈ L.darts) :
+    L.darts ⊆ H.darts := by
+  intro y hy
+  obtain ⟨k, -, rfl⟩ := (L.mem_iff_exists_pow hxL y).mp hy
+  induction k with
+  | zero => simpa using hxH
+  | succ k ih =>
+    rw [pow_succ', Equiv.Perm.mul_apply]
+    have hmem := L.pow_map_mem hxL k
+    rcases hloop _ hmem with h | h <;> rw [h]
+    · exact H.faceMap_apply_mem (ih hmem)
+    · exact H.nodeMap_symm_apply_mem (ih hmem)
+
+theorem isContour_pathOf {H : Hypermap α} {L : Loop α} (hloop : IsLoopOf H L)
+    (hx : x ∈ L.darts) (n : ℕ) : H.isContour (L.pathOf x) n := by
+  rw [H.isContour_iff]
+  intro i _
+  show H.oneStepContour ((L.map ^ i) x) ((L.map ^ (i + 1)) x)
+  rw [pow_succ', Equiv.Perm.mul_apply]
+  exact hloop _ (L.pow_map_mem hx i)
+
+/-! ## Samsara: Constructing Loops from Paths (`hypermap.hl`:6964–7232) -/
+
+theorem injOrbit_iff_le_preCard (L : Loop α) (hx : x ∈ L.darts) (n : ℕ) :
+    n ≤ L.preCard ↔ injOrbit L.map x n := by
+  have hnc : (orbitMap L.map x).ncard = L.darts.card := by
+    rw [← L.eq_orbitMap_of_mem hx, Set.ncard_coe_finset]
+  have hc : 0 < L.darts.card := L.card_pos.2.1
+  constructor
+  · intro hn
+    exact L.map_permutes.injOrbit_of_lt_ncard (by rw [hnc]; change n ≤ L.darts.card - 1 at hn; omega)
+  · intro hinj
+    by_contra hn
+    rw [injOrbit_iff] at hinj
+    have hnl : L.card ≤ n := by change ¬ n ≤ L.darts.card - 1 at hn; change L.darts.card ≤ n; omega
+    have hne := hinj L.card 0 hnl hc
+    rw [L.pow_card_eq_one, pow_zero] at hne
+    exact hne rfl
+
+theorem isInjContour_pathOf {H : Hypermap α} {L : Loop α} (hloop : IsLoopOf H L)
+    (hx : x ∈ L.darts) :
+    H.isInjContour (L.pathOf x) L.preCard ∧
+    H.oneStepContour (L.pathOf x L.preCard) (L.pathOf x 0) := by
+  have hinj := (L.injOrbit_iff_le_preCard hx L.preCard).mp le_rfl
+  rw [injOrbit_iff] at hinj
+  refine ⟨(H.isInjContour_iff _ _).mpr ⟨isContour_pathOf hloop hx L.preCard,
+    fun i j hi hj => (hinj i j hi hj).symm⟩, ?_⟩
+  have hstep := hloop _ (L.pow_map_mem hx L.preCard)
+  have hfix : L.map ((L.map ^ L.preCard) x) = x := by
+    have h1 : (L.map ^ (L.preCard + 1)) x = x := by
+      rw [← L.card_pos.2.2, L.pow_card_eq_one, Equiv.Perm.one_apply]
+    rwa [pow_succ', Equiv.Perm.mul_apply] at h1
+  simpa [pathOf, hfix] using hstep
+
+def IsInjList (p : ℕ → α) (n : ℕ) : Prop :=
+  ∀ i j : ℕ, i ≤ n → j ≤ n → p i = p j → i = j
+
+def pathSupport (p : ℕ → α) (n : ℕ) : Finset α := (Finset.range (n + 1)).image p
+
+theorem mem_pathSupport {p : ℕ → α} {n : ℕ} {y : α} :
+    y ∈ pathSupport p n ↔ ∃ j ≤ n, p j = y := by
+  simp [pathSupport]
+
+def samsara (p : ℕ → α) (n : ℕ) (y : α) : α :=
+  if h : y ∈ pathSupport p n then p ((Nat.find (mem_pathSupport.mp h) + 1) % (n + 1)) else y
+
+def samsaraInv (p : ℕ → α) (n : ℕ) (y : α) : α :=
+  if h : y ∈ pathSupport p n then p ((Nat.find (mem_pathSupport.mp h) + n) % (n + 1)) else y
+
+theorem samsara_apply (p : ℕ → α) (n : ℕ) (hinj : IsInjList p n) {j : ℕ} (hj : j ≤ n) :
+    samsara p n (p j) = p ((j + 1) % (n + 1)) := by
+  have h : p j ∈ pathSupport p n := mem_pathSupport.mpr ⟨j, hj, rfl⟩
+  simp only [samsara, h, ↓reduceDIte]
+  have hspec := Nat.find_spec (mem_pathSupport.mp h)
+  rw [hinj _ _ hspec.1 hj hspec.2]
+
+theorem samsaraInv_apply (p : ℕ → α) (n : ℕ) (hinj : IsInjList p n) {j : ℕ} (hj : j ≤ n) :
+    samsaraInv p n (p j) = p ((j + n) % (n + 1)) := by
+  have h : p j ∈ pathSupport p n := mem_pathSupport.mpr ⟨j, hj, rfl⟩
+  simp only [samsaraInv, h, ↓reduceDIte]
+  have hspec := Nat.find_spec (mem_pathSupport.mp h)
+  rw [hinj _ _ hspec.1 hj hspec.2]
+
+theorem samsara_apply_last (p : ℕ → α) (n : ℕ) (hinj : IsInjList p n) :
+    samsara p n (p n) = p 0 := by
+  rw [samsara_apply p n hinj le_rfl, Nat.mod_self]
+
+theorem samsara_apply_of_lt (p : ℕ → α) (n : ℕ) (hinj : IsInjList p n) {j : ℕ}
+    (hj : j < n) : samsara p n (p j) = p (j + 1) := by
+  rw [samsara_apply p n hinj hj.le, Nat.mod_eq_of_lt (by omega : j + 1 < n + 1)]
+
+theorem from_index {n j : ℕ} (hj : j ≤ n) : ((j + n) % (n + 1) + 1) % (n + 1) = j := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · simp [Nat.mod_eq_of_lt (Nat.lt_succ_self n)]
+  · rw [show j + n = (j - 1) + (n + 1) by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega : j - 1 < n + 1), show j - 1 + 1 = j by omega,
+      Nat.mod_eq_of_lt (by omega : j < n + 1)]
+
+theorem from_index' {n j : ℕ} (hj : j ≤ n) : ((j + 1) % (n + 1) + n) % (n + 1) = j := by
+  rcases eq_or_lt_of_le hj with h | hlt
+  · rw [h, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (Nat.lt_succ_self n)]
+  · rw [Nat.mod_eq_of_lt (by omega : j + 1 < n + 1), show j + 1 + n = j + (n + 1) by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : j < n + 1)]
+
+noncomputable def samsaraPerm {p : ℕ → α} {n : ℕ} (hinj : IsInjList p n) : Equiv.Perm α where
+  toFun := samsara p n
+  invFun := samsaraInv p n
+  left_inv y := by
+    by_cases h : y ∈ pathSupport p n
+    · obtain ⟨i, hi, rfl⟩ := mem_pathSupport.mp h
+      rw [samsara_apply p n hinj hi,
+        samsaraInv_apply p n hinj (Nat.lt_succ_iff.mp (Nat.mod_lt _ (Nat.succ_pos n))), from_index' hi]
+    · simp [samsara, samsaraInv, h]
+  right_inv y := by
+    by_cases h : y ∈ pathSupport p n
+    · obtain ⟨i, hi, rfl⟩ := mem_pathSupport.mp h
+      rw [samsaraInv_apply p n hinj hi,
+        samsara_apply p n hinj (Nat.lt_succ_iff.mp (Nat.mod_lt _ (Nat.succ_pos n))), from_index hi]
+    · simp [samsara, samsaraInv, h]
+
+theorem samsaraPerm_apply {p : ℕ → α} {n : ℕ} (hinj : IsInjList p n) {j : ℕ} (hj : j ≤ n) :
+    (samsaraPerm hinj) (p j) = p ((j + 1) % (n + 1)) := samsara_apply p n hinj hj
+
+theorem samsaraPerm_permutes {p : ℕ → α} {n : ℕ} (hinj : IsInjList p n) :
+    PermutesOn (samsaraPerm hinj) (pathSupport p n) := fun _ hy => by
+  show samsara p n _ = _; simp [samsara, hy]
+
+theorem samsaraPerm_pow_apply (p : ℕ → α) (n : ℕ) (hinj : IsInjList p n) :
+    ((samsaraPerm hinj) ^ (n + 1)) (p 0) = p 0 ∧
+    ∀ j ≤ n, ((samsaraPerm hinj) ^ j) (p 0) = p j := by
+  have key : ∀ j ≤ n, ((samsaraPerm hinj) ^ j) (p 0) = p j := fun j => by
+    induction j with
+    | zero => intro _; simp
+    | succ k ih =>
+      intro hkn
+      rw [pow_succ', Equiv.Perm.mul_apply, ih (by omega)]
+      exact samsara_apply_of_lt p n hinj (by omega)
+  exact ⟨by rw [pow_succ', Equiv.Perm.mul_apply, key n le_rfl]; exact samsara_apply_last p n hinj, key⟩
+
+noncomputable def ofPath (p : ℕ → α) (n : ℕ) (hinj : IsInjList p n) : Loop α where
+  darts := pathSupport p n
+  map := samsaraPerm hinj
+  map_permutes := samsaraPerm_permutes hinj
+  cyclic := ⟨p 0, mem_pathSupport.mpr ⟨0, Nat.zero_le _, rfl⟩, by
+    rw [orbit_cyclic _ (Nat.succ_ne_zero n) (samsaraPerm_pow_apply p n hinj).1,
+      pathSupport, Finset.coe_image]
+    exact Set.image_congr fun k hk =>
+      (samsaraPerm_pow_apply p n hinj).2 k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))⟩
+
+theorem isLoopOf_ofPath {H : Hypermap α} {p : ℕ → α} {n : ℕ}
+    (hinj : H.isInjContour p n) (hclose : H.oneStepContour (p n) (p 0)) :
+    IsLoopOf H (ofPath p n (H.isInjContour_pairwise hinj)) := by
+  intro y hy
+  obtain ⟨j, hj, rfl⟩ := mem_pathSupport.mp hy
+  have hpw := H.isInjContour_pairwise hinj
+  show H.oneStepContour (p j) (samsara p n (p j))
+  rcases eq_or_lt_of_le hj with h | hlt
+  · rwa [h, samsara_apply_last p n hpw]
+  · rw [samsara_apply_of_lt p n hpw hlt]
+    exact (H.isContour_iff p n).mp ((H.isInjContour_iff p n).mp hinj).1 j hlt
+
+theorem darts_eq_pathSupport_pathOf (L : Loop α) (hx : x ∈ L.darts) :
+    L.darts = pathSupport (L.pathOf x) L.preCard := by
+  have hfix : (L.map ^ (L.preCard + 1)) x = x := by
+    rw [← L.card_pos.2.2, L.pow_card_eq_one, Equiv.Perm.one_apply]
+  apply Finset.coe_inj.mp
+  rw [L.eq_orbitMap_of_mem hx, orbit_cyclic L.map (Nat.succ_ne_zero L.preCard) hfix,
+    pathSupport, Finset.coe_image]
+  exact Set.image_congr fun _ _ => rfl
+
+theorem mem_darts_iff_mem_pathSupport (L : Loop α) (hx : x ∈ L.darts) (y : α) :
+    y ∈ L.darts ↔ y ∈ pathSupport (L.pathOf x) L.preCard := by
+  rw [L.darts_eq_pathSupport_pathOf hx]
+
+end Loop
+
+theorem PermutesOn.orbitMap_symm {α : Type*} {f : Equiv.Perm α} {s : Finset α}
+    (hp : PermutesOn f s) (x : α) : orbitMap f.symm x = orbitMap f x := by
+  ext y
+  exact ⟨fun ⟨n, hn⟩ => orbitMap_sym hp ⟨n, ((pow_apply_iff_inv_pow_apply f n y x).mpr hn.symm).symm⟩,
+    fun ⟨n, hn⟩ => orbitMap_sym hp.symm ⟨n, ((pow_apply_iff_inv_pow_apply f n x y).mp hn.symm).symm⟩⟩
+
+theorem PermutesOn.exists_pow_apply_eq_inv_pow {α : Type*} {p : Equiv.Perm α} {s : Finset α}
+    (hp : PermutesOn p s) (n : ℕ) (x : α) : ∃ j : ℕ, (p⁻¹ ^ n) x = (p ^ j) x := by
+  induction n with
+  | zero => exact ⟨0, rfl⟩
+  | succ k ih =>
+    obtain ⟨j, hj⟩ := ih
+    rw [pow_succ', Equiv.Perm.mul_apply, hj]
+    rcases Nat.eq_zero_or_pos j with rfl | hj0
+    · simpa using hp.exists_pow_inv_apply x
+    · refine ⟨j - 1, ?_⟩
+      have e : p ((p ^ (j - 1)) x) = (p ^ j) x := by
+        conv_rhs => rw [show j = (j - 1) + 1 by omega]
+        rw [pow_succ', Equiv.Perm.mul_apply]
+      rw [← e, ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]
+
+noncomputable def bijOnInvFun {α β : Type*} [Nonempty α] {f : α → β}
+    {s : Set α} {t : Set β} (hf : Set.BijOn f s t) : β → α :=
+  open Classical in
+  fun y => if hy : y ∈ t then Classical.choose (hf.surjOn hy) else Classical.arbitrary α
+
+theorem bijOnInvFun_spec {α β : Type*} [Nonempty α] {f : α → β}
+    {s : Set α} {t : Set β} (hf : Set.BijOn f s t) {y : β} (hy : y ∈ t) :
+    bijOnInvFun hf y ∈ s ∧ f (bijOnInvFun hf y) = y := by
+  simpa [bijOnInvFun, hy] using Classical.choose_spec (hf.surjOn hy)
+
+theorem bijOnInvFun_apply {α β : Type*} [Nonempty α] {f : α → β}
+    {s : Set α} {t : Set β} (hf : Set.BijOn f s t) {x : α} (hx : x ∈ s) :
+    bijOnInvFun hf (f x) = x :=
+  have h2 := bijOnInvFun_spec hf (hf.mapsTo hx)
+  hf.injOn h2.1 hx h2.2
+
+theorem bijOnInvFun_bijOn {α β : Type*} [Nonempty α] {f : α → β}
+    {s : Set α} {t : Set β} (hf : Set.BijOn f s t) :
+    Set.BijOn (bijOnInvFun hf) t s :=
+  ⟨fun _ hy => (bijOnInvFun_spec hf hy).1,
+   fun _ hy1 _ hy2 h => by rw [← (bijOnInvFun_spec hf hy1).2, ← (bijOnInvFun_spec hf hy2).2, h],
+   fun x hx => ⟨f x, hf.mapsTo hx, bijOnInvFun_apply hf hx⟩⟩
+
+noncomputable def Equiv.permOfUniquePreimage {β : Type*} (f : β → β)
+    (h : ∀ t : β, ∃! s : β, f s = t) : Equiv.Perm β :=
+  Equiv.ofBijective f ⟨fun a b hab => by
+      obtain ⟨_, -, hu⟩ := h (f a)
+      exact (hu a rfl).trans (hu b hab.symm).symm, fun t => (h t).exists⟩
+
+end Kepler.Text
+end

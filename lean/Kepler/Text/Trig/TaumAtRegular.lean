@@ -39,7 +39,7 @@ theorem taum_at_regular : taum 2 2 2 2 2 2 = 0 := by
     field_simp
   unfold taum solY lnazim
   simp only [hly]
-  nlinarith [hc]
+  linear_combination -hc
 
 /-! ## P1 — the `y1`-slot derivative kit -/
 
@@ -125,19 +125,19 @@ theorem deltaY_reg_box_pos {a b c : ℝ} (ha : 2 ≤ a) (ha' : a ≤ ((63 : ℝ)
     unfold deltaY deltaX
     ring
   rw [e]
-  have ha2 : (4 : ℝ) ≤ a ^ 2 := by nlinarith
-  have ha2' : a ^ 2 ≤ 6.3504 := by nlinarith
-  have hb2 : (4 : ℝ) ≤ b ^ 2 := by nlinarith
-  have hb2' : b ^ 2 ≤ 6.3504 := by nlinarith
-  have hc2 : (4 : ℝ) ≤ c ^ 2 := by nlinarith
-  have hc2' : c ^ 2 ≤ 6.3504 := by nlinarith
-  have h1 : (128 : ℝ) ≤ 16 * (a ^ 2 + b ^ 2 + c ^ 2 - 4) := by nlinarith
+  have ha2 : (4 : ℝ) ≤ a ^ 2 := by nlinarith only [ha]
+  have ha2' : a ^ 2 ≤ 6.3504 := by nlinarith only [ha, ha']
+  have hb2 : (4 : ℝ) ≤ b ^ 2 := by nlinarith only [hb]
+  have hb2' : b ^ 2 ≤ 6.3504 := by nlinarith only [hb, hb']
+  have hc2 : (4 : ℝ) ≤ c ^ 2 := by nlinarith only [hc]
+  have hc2' : c ^ 2 ≤ 6.3504 := by nlinarith only [hc, hc']
+  have h1 : (128 : ℝ) ≤ 16 * (a ^ 2 + b ^ 2 + c ^ 2 - 4) := by linarith only [ha2, hb2, hc2]
   have sq_diff_le : ∀ u v : ℝ, 4 ≤ u → u ≤ 6.3504 → 4 ≤ v → v ≤ 6.3504 →
-      (u - v) ^ 2 ≤ 5.5244 := fun u v hu hu' hv hv' => by nlinarith
+      (u - v) ^ 2 ≤ 5.5244 := fun u v hu hu' hv hv' => by nlinarith only [hu, hu', hv, hv']
   have e1 := sq_diff_le (a ^ 2) (b ^ 2) ha2 ha2' hb2 hb2'
   have e2 := sq_diff_le (a ^ 2) (c ^ 2) ha2 ha2' hc2 hc2'
   have e3 := sq_diff_le (b ^ 2) (c ^ 2) hb2 hb2' hc2 hc2'
-  linarith
+  linarith only [h1, e1, e2, e3]
 
 /-- The `(y1,y2,y3)` 3-cycle leaves `deltaY 2 2 2` invariant (even edge
 permutation `231564` of `deltaX`). -/

@@ -1,19 +1,689 @@
-/-
-Kepler.Text.Gamma4Deriv4 — lane `gamma4-w3`, part 2: `dihY` y-partials.
-
-`dihY y = dihXf (y₁²,…,y₆²)`, so the slot-`k` partial is
-`2·yₖ · (∂dihXf/∂xₖ at the squared arguments)`.  The six `HasDerivAt`
-theorems below state exactly this (`g4dDDihY1..6` are the derivative values).
-The only hypotheses are `0 < a₁` (first argument of the `dihXf` call, needed
-for the square root) and `0 < deltaY` (needed for `4·x₁·Δ ≠ 0`).
--/
+-- Consolidated from: Gamma4Deriv2, Gamma4Deriv3, Gamma4Deriv4
 module
 
-public import Kepler.Text.Packing.Gamma4.Gamma4Deriv3
+public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 
 @[expose] public section
 
+/-! ### Section: `Gamma4Deriv2` -/
+section
+open Filter
+open scoped Topology
 
+namespace Kepler.Text
+
+/-! ## The `x2`–`x6` partial derivatives -/
+
+/-- `∂dihXf/∂x2 = −2·x₁·Δ₃/(A·u₁₂₆)` (the slot pairing is the same twist as
+HOL's `derived_form_dih_x_wrt_x5` using `delta_x6`). -/
+theorem dihXf_hasDerivAt_x2 (x1 x2 x3 x4 x5 x6 : ℝ) (hx1 : 0 < x1)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    HasDerivAt (fun t => dihXf x1 t x3 x4 x5 x6)
+      (-2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)) x2 := by
+  have h := g4d_hasDerivAt_dihXf_aux (x1 := x1) (t := x2)
+    (f := fun t => deltaX x1 t x3 x4 x5 x6)
+    (g := fun t => deltaX4 x1 t x3 x4 x5 x6)
+    (f' := g4dDX2 x1 x2 x3 x4 x5 x6) (g' := x1 - x3 + x5) hx1
+    (g4d_hasDerivAt_deltaX_x2 x1 x2 x3 x4 x5 x6)
+    (g4d_hasDerivAt_deltaX4_x2 x1 x2 x3 x4 x5 x6) hd
+  have h' : HasDerivAt (fun t => dihXf x1 t x3 x4 x5 x6)
+      ((2 * x1 * deltaX4 x1 x2 x3 x4 x5 x6 * g4dDX2 x1 x2 x3 x4 x5 x6
+          - 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 * (x1 - x3 + x5))
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+            * (4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2))) x2 := by
+    simpa only [dihXf] using h
+  refine h'.congr_deriv ?_
+  have hpos : 0 < 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by positivity
+  have hA0 : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) ≠ 0 :=
+    ne_of_gt (Real.sqrt_pos.mpr hpos)
+  have hE := g4d_ups_delta x1 x2 x3 x4 x5 x6
+  have hEpos : 0 < upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [mul_comm, ← hE]; positivity
+  have hu126 : upsX x1 x2 x6 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
+  have hu135 : upsX x1 x3 x5 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
+  have hE' : 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2
+      = upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [add_comm, g4d_ups_delta, mul_comm]
+  have hI := g4d_delta_ident_x2 x1 x2 x3 x4 x5 x6
+  rw [hE']
+  field_simp [hA0, hu126, hu135]
+  linear_combination 2 * hI
+
+/-- `∂dihXf/∂x3 = −2·x₁·Δ₂/(A·u₁₃₅)`. -/
+theorem dihXf_hasDerivAt_x3 (x1 x2 x3 x4 x5 x6 : ℝ) (hx1 : 0 < x1)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    HasDerivAt (fun t => dihXf x1 x2 t x4 x5 x6)
+      (-2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)) x3 := by
+  have h := g4d_hasDerivAt_dihXf_aux (x1 := x1) (t := x3)
+    (f := fun t => deltaX x1 x2 t x4 x5 x6)
+    (g := fun t => deltaX4 x1 x2 t x4 x5 x6)
+    (f' := g4dDX3 x1 x2 x3 x4 x5 x6) (g' := x1 - x2 + x6) hx1
+    (g4d_hasDerivAt_deltaX_x3 x1 x2 x3 x4 x5 x6)
+    (g4d_hasDerivAt_deltaX4_x3 x1 x2 x3 x4 x5 x6) hd
+  have h' : HasDerivAt (fun t => dihXf x1 x2 t x4 x5 x6)
+      ((2 * x1 * deltaX4 x1 x2 x3 x4 x5 x6 * g4dDX3 x1 x2 x3 x4 x5 x6
+          - 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 * (x1 - x2 + x6))
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+            * (4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2))) x3 := by
+    simpa only [dihXf] using h
+  refine h'.congr_deriv ?_
+  have hpos : 0 < 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by positivity
+  have hA0 : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) ≠ 0 :=
+    ne_of_gt (Real.sqrt_pos.mpr hpos)
+  have hE := g4d_ups_delta x1 x2 x3 x4 x5 x6
+  have hEpos : 0 < upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [mul_comm, ← hE]; positivity
+  have hu126 : upsX x1 x2 x6 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
+  have hu135 : upsX x1 x3 x5 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
+  have hE' : 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2
+      = upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [add_comm, g4d_ups_delta, mul_comm]
+  have hI := g4d_delta_ident_x3 x1 x2 x3 x4 x5 x6
+  rw [hE']
+  field_simp [hA0, hu126, hu135]
+  linear_combination 2 * hI
+
+/-- `∂dihXf/∂x4 = 2·x₁/A` (`A = √(4·x₁·Δ)`). -/
+theorem dihXf_hasDerivAt_x4 (x1 x2 x3 x4 x5 x6 : ℝ) (hx1 : 0 < x1)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    HasDerivAt (fun t => dihXf x1 x2 x3 t x5 x6)
+      (2 * x1 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)) x4 := by
+  have h := g4d_hasDerivAt_dihXf_aux (x1 := x1) (t := x4)
+    (f := fun t => deltaX x1 x2 x3 t x5 x6)
+    (g := fun t => deltaX4 x1 x2 x3 t x5 x6)
+    (f' := deltaX4 x1 x2 x3 x4 x5 x6) (g' := -2 * x1) hx1
+    (g4d_hasDerivAt_deltaX_x4 x1 x2 x3 x4 x5 x6)
+    (g4d_hasDerivAt_deltaX4_x4 x1 x2 x3 x4 x5 x6) hd
+  have h' : HasDerivAt (fun t => dihXf x1 x2 x3 t x5 x6)
+      ((2 * x1 * deltaX4 x1 x2 x3 x4 x5 x6 * deltaX4 x1 x2 x3 x4 x5 x6
+          - 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 * (-2 * x1))
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+            * (4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2))) x4 := by
+    simpa only [dihXf] using h
+  refine h'.congr_deriv ?_
+  have hpos : 0 < 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by positivity
+  have hA0 : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) ≠ 0 :=
+    ne_of_gt (Real.sqrt_pos.mpr hpos)
+  have hE := g4d_ups_delta x1 x2 x3 x4 x5 x6
+  have hEpos : 0 < upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [mul_comm, ← hE]; positivity
+  have hu126 : upsX x1 x2 x6 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
+  have hu135 : upsX x1 x3 x5 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
+  have hE' : 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2
+      = upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [add_comm, g4d_ups_delta, mul_comm]
+  rw [hE']
+  field_simp [hA0, hu126, hu135]
+  linear_combination hE' 
+
+/-- `∂dihXf/∂x5 = −2·x₁·Δ₆/(A·u₁₃₅)` (HOL `derived_form_dih_x_wrt_x5`). -/
+theorem dihXf_hasDerivAt_x5 (x1 x2 x3 x4 x5 x6 : ℝ) (hx1 : 0 < x1)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    HasDerivAt (fun t => dihXf x1 x2 x3 x4 t x6)
+      (-2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)) x5 := by
+  have h := g4d_hasDerivAt_dihXf_aux (x1 := x1) (t := x5)
+    (f := fun t => deltaX x1 x2 x3 x4 t x6)
+    (g := fun t => deltaX4 x1 x2 x3 x4 t x6)
+    (f' := deltaX5 x1 x2 x3 x4 x5 x6) (g' := x1 + x2 - x6) hx1
+    (g4d_hasDerivAt_deltaX_x5 x1 x2 x3 x4 x5 x6)
+    (g4d_hasDerivAt_deltaX4_x5 x1 x2 x3 x4 x5 x6) hd
+  have h' : HasDerivAt (fun t => dihXf x1 x2 x3 x4 t x6)
+      ((2 * x1 * deltaX4 x1 x2 x3 x4 x5 x6 * deltaX5 x1 x2 x3 x4 x5 x6
+          - 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 * (x1 + x2 - x6))
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+            * (4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2))) x5 := by
+    simpa only [dihXf] using h
+  refine h'.congr_deriv ?_
+  have hpos : 0 < 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by positivity
+  have hA0 : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) ≠ 0 :=
+    ne_of_gt (Real.sqrt_pos.mpr hpos)
+  have hE := g4d_ups_delta x1 x2 x3 x4 x5 x6
+  have hEpos : 0 < upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [mul_comm, ← hE]; positivity
+  have hu126 : upsX x1 x2 x6 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
+  have hu135 : upsX x1 x3 x5 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
+  have hE' : 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2
+      = upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [add_comm, g4d_ups_delta, mul_comm]
+  have hI := g4d_delta_ident_x5 x1 x2 x3 x4 x5 x6
+  rw [hE']
+  field_simp [hA0, hu126, hu135]
+  linear_combination 2 * hI
+
+/-- `∂dihXf/∂x6 = −2·x₁·Δ₅/(A·u₁₂₆)` (HOL `derived_form_dih_x_wrt_x6`). -/
+theorem dihXf_hasDerivAt_x6 (x1 x2 x3 x4 x5 x6 : ℝ) (hx1 : 0 < x1)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    HasDerivAt (fun t => dihXf x1 x2 x3 x4 x5 t)
+      (-2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)) x6 := by
+  have h := g4d_hasDerivAt_dihXf_aux (x1 := x1) (t := x6)
+    (f := fun t => deltaX x1 x2 x3 x4 x5 t)
+    (g := fun t => deltaX4 x1 x2 x3 x4 x5 t)
+    (f' := g4dDX6 x1 x2 x3 x4 x5 x6) (g' := x1 + x3 - x5) hx1
+    (g4d_hasDerivAt_deltaX_x6 x1 x2 x3 x4 x5 x6)
+    (g4d_hasDerivAt_deltaX4_x6 x1 x2 x3 x4 x5 x6) hd
+  have h' : HasDerivAt (fun t => dihXf x1 x2 x3 x4 x5 t)
+      ((2 * x1 * deltaX4 x1 x2 x3 x4 x5 x6 * g4dDX6 x1 x2 x3 x4 x5 x6
+          - 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 * (x1 + x3 - x5))
+        / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+            * (4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2))) x6 := by
+    simpa only [dihXf] using h
+  refine h'.congr_deriv ?_
+  have hpos : 0 < 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by positivity
+  have hA0 : Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) ≠ 0 :=
+    ne_of_gt (Real.sqrt_pos.mpr hpos)
+  have hE := g4d_ups_delta x1 x2 x3 x4 x5 x6
+  have hEpos : 0 < upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [mul_comm, ← hE]; positivity
+  have hu126 : upsX x1 x2 x6 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).1
+  have hu135 : upsX x1 x3 x5 ≠ 0 := (mul_ne_zero_iff.mp (ne_of_gt hEpos)).2
+  have hE' : 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 + deltaX4 x1 x2 x3 x4 x5 x6 ^ 2
+      = upsX x1 x2 x6 * upsX x1 x3 x5 := by
+    rw [add_comm, g4d_ups_delta, mul_comm]
+  have hI := g4d_delta_ident_x6 x1 x2 x3 x4 x5 x6
+  rw [hE']
+  field_simp [hA0, hu126, hu135]
+  linear_combination 2 * hI
+
+/-! ## Sign verdicts of the `dihXf` partials on the RIBCYXU x-box
+
+The sharp bank box is `[2,2.001]⁶` in the `y` (edge-length) coordinates,
+i.e. `[4, 4.004001]⁶` in the squared-length `x` coordinates.  On that box
+the `dihXf` partials have constant signs `(+,-,-,+,-,-)`: five are proved
+here; the `x1` slot is numerically positive (`min ≈ 0.0588`) but its
+degree-five numerator is left to the next wave (see `DELIVERY.md`). -/
+
+/-- The squared-length box `[4, 4.004001]⁶` (square of `[2,2.001]⁶`). -/
+def g4dInBox (x1 x2 x3 x4 x5 x6 : ℝ) : Prop :=
+  4 ≤ x1 ∧ x1 ≤ 4.004001 ∧ 4 ≤ x2 ∧ x2 ≤ 4.004001 ∧
+    4 ≤ x3 ∧ x3 ≤ 4.004001 ∧ 4 ≤ x4 ∧ x4 ≤ 4.004001 ∧
+      4 ≤ x5 ∧ x5 ≤ 4.004001 ∧ 4 ≤ x6 ∧ x6 ≤ 4.004001
+
+private theorem g4d_box_quad_pos {a b c d e f : ℝ}
+    (ha : 4 ≤ a ∧ a ≤ 4.004001) (hb : 4 ≤ b ∧ b ≤ 4.004001)
+    (hc : 4 ≤ c ∧ c ≤ 4.004001) (hd : 4 ≤ d ∧ d ≤ 4.004001)
+    (he : 4 ≤ e ∧ e ≤ 4.004001) (hf : 4 ≤ f ∧ f ≤ 4.004001) :
+    0 < a * (-a + b + c - 2 * d + e + f) - b * c + b * e + c * f - e * f := by
+  have h1 : 4 * (4 + 4 + 4 + 4 - 4.004001 - 2 * 4.004001) ≤ a * (-a + b + c - 2 * d + e + f) :=
+    mul_le_mul ha.1 (by linarith only [ha.2, hb.1, hc.1, hd.2, he.1, hf.1]) (by norm_num) (by linarith only [ha.1])
+  have hbc : b * c ≤ 4.004001 * 4.004001 := mul_le_mul hb.2 hc.2 (by linarith only [hc.1]) (by norm_num)
+  have hbe : 4 * 4 ≤ b * e := mul_le_mul hb.1 he.1 (by norm_num) (by linarith only [hb.1])
+  have hcf : 4 * 4 ≤ c * f := mul_le_mul hc.1 hf.1 (by norm_num) (by linarith only [hc.1])
+  have hef : e * f ≤ 4.004001 * 4.004001 := mul_le_mul he.2 hf.2 (by linarith only [hf.1]) (by norm_num)
+  linarith only [h1, hbc, hbe, hcf, hef]
+
+private theorem g4d_box_ups_pos {a b c : ℝ}
+    (ha : 4 ≤ a ∧ a ≤ 4.004001) (hb : 4 ≤ b ∧ b ≤ 4.004001) (hc : 4 ≤ c ∧ c ≤ 4.004001) :
+    0 < upsX a b c := by
+  unfold upsX
+  have hab : 4 * 4 ≤ a * b := mul_le_mul ha.1 hb.1 (by norm_num) (by linarith only [ha.1])
+  have hac : 4 * 4 ≤ a * c := mul_le_mul ha.1 hc.1 (by norm_num) (by linarith only [ha.1])
+  have hbc : 4 * 4 ≤ b * c := mul_le_mul hb.1 hc.1 (by norm_num) (by linarith only [hb.1])
+  have haa : a * a ≤ 4.004001 * 4.004001 := mul_le_mul ha.2 ha.2 (by linarith only [ha.1]) (by norm_num)
+  have hbb : b * b ≤ 4.004001 * 4.004001 := mul_le_mul hb.2 hb.2 (by linarith only [hb.1]) (by norm_num)
+  have hcc : c * c ≤ 4.004001 * 4.004001 := mul_le_mul hc.2 hc.2 (by linarith only [hc.1]) (by norm_num)
+  linarith only [hab, hac, hbc, haa, hbb, hcc]
+
+theorem g4d_dihXf_x2_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    -2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) < 0 := by
+  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
+  have hDX : 0 < g4dDX3 x1 x2 x3 x4 x5 x6 := by
+    have heq : g4dDX3 x1 x2 x3 x4 x5 x6 =
+        x6 * (-x6 + x1 + x5 - 2 * x3 + x4 + x2) - x1 * x5 + x1 * x4 + x5 * x2 - x4 * x2 := by
+      unfold g4dDX3; ring
+    rw [heq]; exact g4d_box_quad_pos ⟨h6, h6'⟩ ⟨h1, h1'⟩ ⟨h5, h5'⟩ ⟨h3, h3'⟩ ⟨h4, h4'⟩ ⟨h2, h2'⟩
+  have hu : 0 < upsX x1 x2 x6 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h2, h2'⟩ ⟨h6, h6'⟩
+  have hx1 : 0 < x1 := by linarith only [h1]
+  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6 :=
+    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
+  have hnum : 0 < 2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6 :=
+    mul_pos (mul_pos two_pos hx1) hDX
+  have h : 0 < 2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) :=
+    div_pos hnum hden
+  have hneg : -(2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)) < 0 :=
+    neg_lt_zero.mpr h
+  convert hneg using 1
+  ring
+
+theorem g4d_dihXf_x3_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    -2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) < 0 := by
+  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
+  have hDX : 0 < g4dDX2 x1 x2 x3 x4 x5 x6 := by
+    have heq : g4dDX2 x1 x2 x3 x4 x5 x6 =
+        x5 * (-x5 + x1 + x6 - 2 * x2 + x4 + x3) - x1 * x6 + x1 * x4 + x6 * x3 - x4 * x3 := by
+      unfold g4dDX2; ring
+    rw [heq]; exact g4d_box_quad_pos ⟨h5, h5'⟩ ⟨h1, h1'⟩ ⟨h6, h6'⟩ ⟨h2, h2'⟩ ⟨h4, h4'⟩ ⟨h3, h3'⟩
+  have hu : 0 < upsX x1 x3 x5 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h3, h3'⟩ ⟨h5, h5'⟩
+  have hx1 : 0 < x1 := by linarith only [h1]
+  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5 :=
+    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
+  have hnum : 0 < 2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6 :=
+    mul_pos (mul_pos two_pos hx1) hDX
+  have h : 0 < 2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) :=
+    div_pos hnum hden
+  have hneg : -(2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)) < 0 :=
+    neg_lt_zero.mpr h
+  convert hneg using 1
+  ring
+
+theorem g4d_dihXf_x4_pos {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    0 < 2 * x1 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by
+  obtain ⟨h1, -, -, -, -, -, -, -, -, -, -, -⟩ := hb
+  have hx1 : 0 < x1 := by linarith only [h1]
+  exact div_pos (mul_pos two_pos hx1) (Real.sqrt_pos.mpr (by positivity))
+
+theorem g4d_dihXf_x5_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    -2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) < 0 := by
+  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
+  have hDX : 0 < g4dDX6 x1 x2 x3 x4 x5 x6 := by
+    have heq : g4dDX6 x1 x2 x3 x4 x5 x6 =
+        x3 * (-x3 + x1 + x2 - 2 * x6 + x4 + x5) - x1 * x2 + x1 * x4 + x2 * x5 - x4 * x5 := by
+      unfold g4dDX6; ring
+    rw [heq]; exact g4d_box_quad_pos ⟨h3, h3'⟩ ⟨h1, h1'⟩ ⟨h2, h2'⟩ ⟨h6, h6'⟩ ⟨h4, h4'⟩ ⟨h5, h5'⟩
+  have hu : 0 < upsX x1 x3 x5 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h3, h3'⟩ ⟨h5, h5'⟩
+  have hx1 : 0 < x1 := by linarith only [h1]
+  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5 :=
+    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
+  have hnum : 0 < 2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6 :=
+    mul_pos (mul_pos two_pos hx1) hDX
+  have h : 0 < 2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) :=
+    div_pos hnum hden
+  have hneg : -(2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)) < 0 :=
+    neg_lt_zero.mpr h
+  convert hneg using 1
+  ring
+
+theorem g4d_dihXf_x6_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
+    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
+    -2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) < 0 := by
+  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
+  have hDX : 0 < deltaX5 x1 x2 x3 x4 x5 x6 := by
+    have heq : deltaX5 x1 x2 x3 x4 x5 x6 =
+        x2 * (-x2 + x1 + x3 - 2 * x5 + x4 + x6) - x1 * x3 + x1 * x4 + x3 * x6 - x4 * x6 := by
+      unfold deltaX5; ring
+    rw [heq]; exact g4d_box_quad_pos ⟨h2, h2'⟩ ⟨h1, h1'⟩ ⟨h3, h3'⟩ ⟨h5, h5'⟩ ⟨h4, h4'⟩ ⟨h6, h6'⟩
+  have hu : 0 < upsX x1 x2 x6 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h2, h2'⟩ ⟨h6, h6'⟩
+  have hx1 : 0 < x1 := by linarith only [h1]
+  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6 :=
+    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
+  have hnum : 0 < 2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6 :=
+    mul_pos (mul_pos two_pos hx1) hDX
+  have h : 0 < 2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) :=
+    div_pos hnum hden
+  have hneg : -(2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
+      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)) < 0 :=
+    neg_lt_zero.mpr h
+  convert hneg using 1
+  ring
+
+end Kepler.Text
+end
+
+/-! ### Section: `Gamma4Deriv3` -/
+section
+open Filter
+open scoped Topology
+
+namespace Kepler.Text
+
+/-! ## The `dihXf` partial values as named functions
+
+These are verbatim the derivative values of `dihXf_hasDerivAt_x1..x6`, kept as
+`def`s so that the downstream chain (`dihY`, `solY`, `vol4f`, `gamma4fgcy`)
+can state its derivative in closed form. -/
+
+/-- `∂dihXf/∂x1`, rationalised against `u₁₂₆·u₁₃₅`. -/
+noncomputable def g4dDihX1 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+  2 * (deltaX4 x1 x2 x3 x4 x5 x6 * deltaX x1 x2 x3 x4 x5 x6
+      + x1 * deltaX4 x1 x2 x3 x4 x5 x6 * g4dDX1 x1 x2 x3 x4 x5 x6
+      - 2 * x1 * deltaX x1 x2 x3 x4 x5 x6
+        * (-2 * x1 + x2 + x3 - 2 * x4 + x5 + x6))
+    / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+        * (upsX x1 x2 x6 * upsX x1 x3 x5))
+
+/-- `∂dihXf/∂x2 = −2·x₁·Δ₃/(A·u₁₂₆)`. -/
+noncomputable def g4dDihX2 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+  -2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
+    / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)
+
+/-- `∂dihXf/∂x3 = −2·x₁·Δ₂/(A·u₁₃₅)`. -/
+noncomputable def g4dDihX3 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+  -2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
+    / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)
+
+/-- `∂dihXf/∂x4 = 2·x₁/A`. -/
+noncomputable def g4dDihX4 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+  2 * x1 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6)
+
+/-- `∂dihXf/∂x5 = −2·x₁·Δ₆/(A·u₁₃₅)`. -/
+noncomputable def g4dDihX5 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+  -2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
+    / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)
+
+/-- `∂dihXf/∂x6 = −2·x₁·Δ₅/(A·u₁₂₆)`. -/
+noncomputable def g4dDihX6 (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
+  -2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
+    / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)
+
+/-! ## `deltaX` invariance under the edge permutations of `solY`/`vol4f`
+
+`solY` expands into twelve `dihY` argument tuples and `vol4f` carries six
+more; together they use fourteen permutations of the six edge slots.  All are
+even permutations (tetrahedral rotations) and leave `deltaX` invariant. -/
+
+theorem g4d_deltaX_p231564 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x2 x3 x1 x5 x6 x4 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p312645 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x3 x1 x2 x6 x4 x5 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p156423 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x1 x5 x6 x4 x2 x3 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p561234 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x5 x6 x1 x2 x3 x4 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p615342 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x6 x1 x5 x3 x4 x2 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p453126 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x4 x5 x3 x1 x2 x6 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p534261 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x5 x3 x4 x2 x6 x1 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p345612 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x3 x4 x5 x6 x1 x2 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p426153 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x4 x2 x6 x1 x5 x3 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p264531 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x2 x6 x4 x5 x3 x1 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p642315 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x6 x4 x2 x3 x1 x5 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p435162 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x4 x3 x5 x1 x6 x2 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+theorem g4d_deltaX_p516243 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    deltaX x5 x1 x6 x2 x4 x3 = deltaX x1 x2 x3 x4 x5 x6 := by
+  simp only [deltaX]; ring
+
+/-! The same invariance in `y` coordinates (each `yᵢ²` plays the role of `xᵢ`). -/
+
+theorem g4d_deltaY_p231564 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y2 y3 y1 y5 y6 y4 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p231564 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p312645 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y3 y1 y2 y6 y4 y5 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p312645 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p156423 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y1 y5 y6 y4 y2 y3 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p156423 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p561234 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y5 y6 y1 y2 y3 y4 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p561234 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p615342 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y6 y1 y5 y3 y4 y2 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p615342 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p453126 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y4 y5 y3 y1 y2 y6 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p453126 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p534261 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y5 y3 y4 y2 y6 y1 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p534261 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p345612 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y3 y4 y5 y6 y1 y2 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p345612 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p426153 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y4 y2 y6 y1 y5 y3 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p426153 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p264531 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y2 y6 y4 y5 y3 y1 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p264531 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p642315 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y6 y4 y2 y3 y1 y5 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p642315 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p435162 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y4 y3 y5 y1 y6 y2 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p435162 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+theorem g4d_deltaY_p516243 (y1 y2 y3 y4 y5 y6 : ℝ) :
+    deltaY y5 y1 y6 y2 y4 y3 = deltaY y1 y2 y3 y4 y5 y6 := by
+  simpa only [deltaY] using
+    g4d_deltaX_p516243 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+
+/-! ## Elementary composition helpers -/
+
+/-- Derivative of a quadratic in the `a*(q*q) + (b*q+c)` normal form. -/
+private theorem g4d3_hasDerivAt_quad (a b c x : ℝ) :
+    HasDerivAt (fun q : ℝ => a * (q * q) + (b * q + c)) (a * (x + x) + b) x := by
+  have h1 : HasDerivAt (fun q : ℝ => q * q) (x + x) x := by
+    exact HasDerivAt.congr_deriv
+      ((hasDerivAt_id x).mul (hasDerivAt_id x)) (by norm_num)
+  have h2 : HasDerivAt (fun q : ℝ => b * q + c) (b * 1 + 0) x :=
+    ((hasDerivAt_id x).const_mul b).add (hasDerivAt_const (x := x) (c := c))
+  exact HasDerivAt.congr_deriv ((h1.const_mul a).add h2) (by norm_num)
+
+/-- `∂deltaX/∂x1` (the w2 kit keeps this one private). -/
+theorem g4d3_hasDerivAt_deltaX_x1 (x1 x2 x3 x4 x5 x6 : ℝ) :
+    HasDerivAt (fun t => deltaX t x2 x3 x4 x5 x6) (g4dDX1 x1 x2 x3 x4 x5 x6) x1 := by
+  have h := g4d3_hasDerivAt_quad (-x4)
+    (x4 * (x2 + x3 - x4 + x5 + x6) + x2 * x5 + x3 * x6 - x3 * x5 - x2 * x6)
+    (x2 * x5 * (-x2 + x3 + x4 - x5 + x6) + x3 * x6 * (x2 - x3 + x4 + x5 - x6)
+      - x2 * x3 * x4 - x4 * x5 * x6) x1
+  have he : (fun t => deltaX t x2 x3 x4 x5 x6) = fun q => (-x4) * (q * q)
+      + ((x4 * (x2 + x3 - x4 + x5 + x6) + x2 * x5 + x3 * x6 - x3 * x5 - x2 * x6) * q
+        + (x2 * x5 * (-x2 + x3 + x4 - x5 + x6) + x3 * x6 * (x2 - x3 + x4 + x5 - x6)
+          - x2 * x3 * x4 - x4 * x5 * x6)) := by
+    funext q; unfold deltaX; ring
+  rw [he]
+  exact HasDerivAt.congr_deriv h (by simp only [g4dDX1]; ring)
+
+/-- `t ↦ t*t`. -/
+theorem g4d_hasDerivAt_sq (x : ℝ) : HasDerivAt (fun t : ℝ => t * t) (2 * x) x := by
+  have h := g4d3_hasDerivAt_quad 1 0 0 x
+  have he : (fun t : ℝ => t * t) = fun q : ℝ => 1 * (q * q) + (0 * q + 0) := by
+    funext q; ring
+  rw [he]
+  exact HasDerivAt.congr_deriv h (by ring)
+
+/-- Chain rule for the substitution `t ↦ t*t`. -/
+theorem g4d_hasDerivAt_sq_comp {F : ℝ → ℝ} {F' x : ℝ} (hF : HasDerivAt F F' (x * x)) :
+    HasDerivAt (fun t => F (t * t)) (F' * (2 * x)) x := by
+  have h := HasDerivAt.comp (𝕜 := ℝ) (x := x) (h := fun t : ℝ => t * t) (h₂ := F)
+    hF (g4d_hasDerivAt_sq x)
+  convert h using 1; rfl
+
+/-- `t ↦ √(F t)/12`. -/
+private theorem hasDerivAt_sqrt_div12 {F : ℝ → ℝ} {F' x : ℝ}
+    (hF : HasDerivAt F F' x) (hpos : 0 < F x) :
+    HasDerivAt (fun t => Real.sqrt (F t) / 12) (F' / (24 * Real.sqrt (F x))) x := by
+  have hs : Real.sqrt (F x) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hpos)
+  have h := (hF.sqrt (ne_of_gt hpos)).div_const 12
+  refine h.congr_deriv ?_
+  field_simp
+  ring
+
+/-! ## The six `volY` y-partials
+
+`volY y = √(Δ)/12` with `Δ = deltaY y`; hence `∂volY/∂yᵢ = yᵢ·Δᵢ/(12·√Δ)`,
+where `Δᵢ` is the `xᵢ` partial of `deltaX` at the squared arguments. -/
+
+theorem volY_hasDerivAt_y1 (y1 y2 y3 y4 y5 y6 : ℝ)
+    (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
+    HasDerivAt (fun t => volY t y2 y3 y4 y5 y6)
+      (y1 * g4dDX1 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        / (12 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y1 := by
+  have hdx : HasDerivAt
+      (fun t => deltaX (t * t) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+      (g4dDX1 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        * (2 * y1)) y1 :=
+    g4d_hasDerivAt_sq_comp
+      (g4d3_hasDerivAt_deltaX_x1 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+  have h := hasDerivAt_sqrt_div12 hdx (by simpa only [deltaY] using hd)
+  convert h using 1
+  · funext t
+    simp only [volY, volXf]
+  · simp only [deltaY]
+    field_simp
+    ring
+
+theorem volY_hasDerivAt_y2 (y1 y2 y3 y4 y5 y6 : ℝ)
+    (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
+    HasDerivAt (fun t => volY y1 t y3 y4 y5 y6)
+      (y2 * g4dDX2 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        / (12 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y2 := by
+  have hdx : HasDerivAt
+      (fun t => deltaX (y1 * y1) (t * t) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+      (g4dDX2 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        * (2 * y2)) y2 :=
+    g4d_hasDerivAt_sq_comp
+      (g4d_hasDerivAt_deltaX_x2 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+  have h := hasDerivAt_sqrt_div12 hdx (by simpa only [deltaY] using hd)
+  convert h using 1
+  · funext t
+    simp only [volY, volXf]
+  · simp only [deltaY]
+    field_simp
+    ring
+
+theorem volY_hasDerivAt_y3 (y1 y2 y3 y4 y5 y6 : ℝ)
+    (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
+    HasDerivAt (fun t => volY y1 y2 t y4 y5 y6)
+      (y3 * g4dDX3 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        / (12 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y3 := by
+  have hdx : HasDerivAt
+      (fun t => deltaX (y1 * y1) (y2 * y2) (t * t) (y4 * y4) (y5 * y5) (y6 * y6))
+      (g4dDX3 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        * (2 * y3)) y3 :=
+    g4d_hasDerivAt_sq_comp
+      (g4d_hasDerivAt_deltaX_x3 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+  have h := hasDerivAt_sqrt_div12 hdx (by simpa only [deltaY] using hd)
+  convert h using 1
+  · funext t
+    simp only [volY, volXf]
+  · simp only [deltaY]
+    field_simp
+    ring
+
+theorem volY_hasDerivAt_y4 (y1 y2 y3 y4 y5 y6 : ℝ)
+    (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
+    HasDerivAt (fun t => volY y1 y2 y3 t y5 y6)
+      (y4 * deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        / (12 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y4 := by
+  have hdx : HasDerivAt
+      (fun t => deltaX (y1 * y1) (y2 * y2) (y3 * y3) (t * t) (y5 * y5) (y6 * y6))
+      (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        * (2 * y4)) y4 :=
+    g4d_hasDerivAt_sq_comp
+      (g4d_hasDerivAt_deltaX_x4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+  have h := hasDerivAt_sqrt_div12 hdx (by simpa only [deltaY] using hd)
+  convert h using 1
+  · funext t
+    simp only [volY, volXf]
+  · simp only [deltaY]
+    field_simp
+    ring
+
+theorem volY_hasDerivAt_y5 (y1 y2 y3 y4 y5 y6 : ℝ)
+    (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
+    HasDerivAt (fun t => volY y1 y2 y3 y4 t y6)
+      (y5 * deltaX5 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        / (12 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y5 := by
+  have hdx : HasDerivAt
+      (fun t => deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (t * t) (y6 * y6))
+      (deltaX5 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        * (2 * y5)) y5 :=
+    g4d_hasDerivAt_sq_comp
+      (g4d_hasDerivAt_deltaX_x5 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+  have h := hasDerivAt_sqrt_div12 hdx (by simpa only [deltaY] using hd)
+  convert h using 1
+  · funext t
+    simp only [volY, volXf]
+  · simp only [deltaY]
+    field_simp
+    ring
+
+theorem volY_hasDerivAt_y6 (y1 y2 y3 y4 y5 y6 : ℝ)
+    (hd : 0 < deltaY y1 y2 y3 y4 y5 y6) :
+    HasDerivAt (fun t => volY y1 y2 y3 y4 y5 t)
+      (y6 * g4dDX6 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        / (12 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) y6 := by
+  have hdx : HasDerivAt
+      (fun t => deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (t * t))
+      (g4dDX6 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
+        * (2 * y6)) y6 :=
+    g4d_hasDerivAt_sq_comp
+      (g4d_hasDerivAt_deltaX_x6 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))
+  have h := hasDerivAt_sqrt_div12 hdx (by simpa only [deltaY] using hd)
+  convert h using 1
+  · funext t
+    simp only [volY, volXf]
+  · simp only [deltaY]
+    field_simp
+    ring
+
+end Kepler.Text
+end
+
+/-! ### Section: `Gamma4Deriv4` -/
+section
 open Filter
 open scoped Topology
 
@@ -127,3 +797,4 @@ theorem dihY_hasDerivAt_y6 (a1 a2 a3 a4 a5 a6 : ℝ) (ha1 : 0 < a1)
   · ring
 
 end Kepler.Text
+end
