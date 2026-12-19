@@ -1,6 +1,6 @@
 # The Kepler Conjecture in Lean 4
 
-[中文版 README](README.zh.md) · **Technical Paper**: [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) · **Development history archive**: [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (archived)
+[中文版 README](README.zh.md) · **Official `lean-eval`**: [Accepted (`kepler_conjecture`)](https://lean-lang.org/eval/problems/kepler_conjecture/) · **Technical Paper**: [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) · **Development history archive**: [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (archived)
 
 An end-to-end, unconditional formal proof of the **Kepler conjecture** in **Lean 4 + Mathlib** (`v4.37.0`), rebuilt around **kernel-verified certificates**:
 
@@ -34,7 +34,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **Tame Graphs (Phase 2)** | 19,715 | 3,129 |
 | **Linear Programs (Phase 3)** | ~50,000 LPs | 11,347 leaves |
 | **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 1.16 h build / 0.83 h replay |
-| **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + `lean-eval` |
+| **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + [`lean-eval` (Accepted)](https://lean-lang.org/eval/problems/kepler_conjecture/) |
 
 ---
 
@@ -111,7 +111,7 @@ python3 scripts/check_antipatterns.py
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
-See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.2.0` release (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
+See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.2.0` release (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`, plus official [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) acceptance on `2026-12-19` in `5h 19m` on the standard 6h runner), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
 
 ---
 
