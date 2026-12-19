@@ -7,6 +7,7 @@ module
 
 public import Kepler.Nli.Certs.LpCompact.W3.CloseW3TaumBase
 public import Kepler.Nli.Engines.FermatPoly.Sound
+public import Kepler.Nli.Certs.LpCompact.Fermat5DSound
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_R3_7863_y4_3_5d_y6le235
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_R3_7863_y4_3_5d_y2ge222_y6ge235
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_corner5d
@@ -24,6 +25,7 @@ open Kepler.Text
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.Engines.FermatPoly
+open Kepler.Nli.LpCompact.Fermat5D (checkFermat5DTree_sound)
 open Kepler.Nli.LpCompact
 open Kepler.Nli.LpCompact.W2
 open Filter
@@ -48,7 +50,7 @@ private theorem uy2_54_slot1_y6le235 {y1 y2 y3 y4 y5 y6 : ℝ}
     · exact hb6
   have hD : 0 < deltaY y1 y2 y3 y4 y5 y6 :=
     deltaY_pos_252_30_4 hb1 hb2 hb3 ⟨by linarith [hb4.1], hb4.2⟩ hb5 ⟨hb6.1, by linarith [hb6.2]⟩
-  have hp := checkFermatTree_sound 1 cLin_R3_7863_y4_3_5d_y6le235 sym_R3_7863_y4_3_5d_y6le235
+  have hp := checkFermat5DTree_sound 1 1 cLin_R3_7863_y4_3_5d_y6le235 sym_R3_7863_y4_3_5d_y6le235
     box_R3_7863_y4_3_5d_y6le235 tree_R3_7863_y4_3_5d_y6le235 cert_R3_7863_y4_3_5d_y6le235
     (vec6 y1 y2 y3 y4 y5 y6) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
   simpa [uy2Target, vec6, hcl] using hp
@@ -70,7 +72,7 @@ private theorem uy2_54_slot1_y2ge222_y6ge235 {y1 y2 y3 y4 y5 y6 : ℝ}
     · exact hb6
   have hD : 0 < deltaY y1 y2 y3 y4 y5 y6 :=
     deltaY_pos_252_30_4 hb1 ⟨by linarith [hb2.1], hb2.2⟩ hb3 ⟨by linarith [hb4.1], hb4.2⟩ hb5 ⟨by linarith [hb6.1], hb6.2⟩
-  have hp := checkFermatTree_sound 1 cLin_R3_7863_y4_3_5d_y2ge222_y6ge235 sym_R3_7863_y4_3_5d_y2ge222_y6ge235
+  have hp := checkFermat5DTree_sound 1 1 cLin_R3_7863_y4_3_5d_y2ge222_y6ge235 sym_R3_7863_y4_3_5d_y2ge222_y6ge235
     box_R3_7863_y4_3_5d_y2ge222_y6ge235 tree_R3_7863_y4_3_5d_y2ge222_y6ge235 cert_R3_7863_y4_3_5d_y2ge222_y6ge235
     (vec6 y1 y2 y3 y4 y5 y6) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
   simpa [uy2Target, vec6, hcl] using hp

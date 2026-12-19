@@ -7,6 +7,7 @@ module
 public import Kepler.Nli.Certs.LpCompact.W2.CloseW2TaumBase
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
 public import Kepler.Nli.Engines.FermatPoly.Sound
+public import Kepler.Nli.Certs.LpCompact.Fermat5DSound
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_8248_uy2_6d_y4
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_8248_uy2_5d_252
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_8248_uy2_5d_s8
@@ -31,6 +32,7 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.LpCompact
 open Kepler.Nli.Engines.FermatPoly
+open Kepler.Nli.LpCompact.Fermat5D (checkFermat5DTree_sound)
 open Filter
 open scoped Topology BigOperators
 
@@ -193,7 +195,7 @@ private theorem uy2_82_5d_252 {y1 y2 y3 y5 y6 : ℝ}
     · exact hb6
   have hD : 0 < deltaY y1 y2 y3 (63 / 25) y5 y6 :=
     deltaY_pos_252_30_4 hb1 hb2 hb3 ⟨by norm_num, by norm_num⟩ hb5 hb6
-  have hp := checkFermatTree_sound 1 cLin_R3_8248_uy2_5d_252 sym_R3_8248_uy2_5d_252
+  have hp := checkFermat5DTree_sound 2 1 cLin_R3_8248_uy2_5d_252 sym_R3_8248_uy2_5d_252
     box_R3_8248_uy2_5d_252 tree_R3_8248_uy2_5d_252 cert_R3_8248_uy2_5d_252
     (vec6 y1 y2 y3 (63 / 25) y5 y6) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
   simpa [uy2Target, vec6, hcl] using hp
@@ -211,12 +213,12 @@ private theorem uy2_82_5d_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
     · exact hb1
     · exact hb2
     · exact hb3
-    · exact ⟨by linarith [hb4.1], by linarith [hb4.2]⟩
+    · exact hb4
     · exact hb5
     · exact hb6
   have hD : 0 < deltaY y1 y2 y3 y4 y5 y6 :=
     deltaY_pos_252_30_4 hb1 hb2 hb3 ⟨by linarith [hb4.1], by linarith [hb4.2]⟩ hb5 hb6
-  have hp := checkFermatTree_sound 1 cLin_R3_8248_uy2_5d_s8 sym_R3_8248_uy2_5d_s8
+  have hp := checkFermat5DTree_sound 0 1 cLin_R3_8248_uy2_5d_s8 sym_R3_8248_uy2_5d_s8
     box_R3_8248_uy2_5d_s8 tree_R3_8248_uy2_5d_s8 cert_R3_8248_uy2_5d_s8
     (vec6 y1 y2 y3 y4 y5 y6) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
   simpa [uy2Target, vec6, hcl] using hp

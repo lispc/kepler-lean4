@@ -689,16 +689,23 @@ def _apply_analytic_lp_speedup(text: str) -> str | None:
     return out
 
 
-_ANALYTIC_SKIP_SHARDS = frozenset({
-    "Cert_nliLp_2763799127_cos_elim_S1.lean",
-    "Cert_nliLp_2763799127_cos_elim_S2.lean",
-    "Cert_nliLp_5943578801_cos_elim.lean",
-    "Cert_nliLp_6410081357_cos_elim.lean",
-    "Cert_nliLp_7409690040_cos_elim.lean",
-    "Cert_nliLp_3137600529_cos_elim.lean",
-    "Cert_nliLp_5000076558_cos_elim_S0.lean",
-    "Cert_nliLp_6725783616_cos_elim_S1.lean",
-})
+_COS8_OVERRIDES_PATH = SCRIPT_DIR / "seeds" / "cos8_analytic_overrides.json"
+_COS8_OVERRIDES_CACHE: dict[str, list[tuple[str, str]]] | None = None
+
+
+def _load_cos8_overrides() -> dict[str, list[tuple[str, str]]]:
+    global _COS8_OVERRIDES_CACHE
+    if _COS8_OVERRIDES_CACHE is None:
+        raw = json.loads(_COS8_OVERRIDES_PATH.read_text(encoding="utf-8"))
+        grouped: dict[str, list[tuple[str, str]]] = {}
+        for k, v in raw.items():
+            fname = k.split("::", 1)[0]
+            grouped.setdefault(fname, []).append((v["old"], v["new"]))
+        _COS8_OVERRIDES_CACHE = grouped
+    return _COS8_OVERRIDES_CACHE
+
+
+_ANALYTIC_SKIP_SHARDS: frozenset[str] = frozenset()
 
 
 def _apply_shard_speedups(fp: Path) -> None:
@@ -744,6 +751,10 @@ def _apply_shard_speedups(fp: Path) -> None:
         return
     if name.startswith("Cert_nliLp_") and name.endswith(".lean"):
         txt = fp.read_text(encoding="utf-8")
+        overrides = _load_cos8_overrides().get(name, ())
+        for old_s, new_s in overrides:
+            if old_s in txt:
+                txt = txt.replace(old_s, new_s, 1)
         upgraded = _apply_analytic_lp_speedup(txt)
         if upgraded is not None:
             fp.write_text(upgraded, encoding="utf-8")

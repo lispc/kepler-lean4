@@ -56,6 +56,15 @@ theorem sqrt8_sq : sqrt8 * sqrt8 = 8 := Real.mul_self_sqrt (by norm_num)
 
 theorem sqrt8_pos : (0 : ℝ) < sqrt8 := Real.sqrt_pos.mpr (by norm_num)
 
+private theorem sq_mem_Icc_of_le {y l u : ℝ} (hl0 : 0 ≤ l) (h : l ≤ y ∧ y ≤ u) :
+    l * l ≤ y * y ∧ y * y ≤ u * u :=
+  ⟨mul_le_mul h.1 h.1 hl0 (le_trans hl0 h.1),
+   mul_le_mul h.2 h.2 (le_trans hl0 h.1) (le_trans (le_trans hl0 h.1) h.2)⟩
+
+private theorem sq_mem_of_bounds {y l u L U : ℝ} (hl0 : 0 ≤ l) (h : l ≤ y ∧ y ≤ u)
+    (hL : L ≤ l * l) (hU : u * u ≤ U) : L ≤ y * y ∧ y * y ≤ U :=
+  let s := sq_mem_Icc_of_le hl0 h; ⟨le_trans hL s.1, le_trans s.2 hU⟩
+
 /-- `deltaY > 0` on `[2, 2.52]^3 × [2, 3] × [2, 2.52]^2` (covers `[2, 2.52]^6`, `y4 ∈ [2.52, √8]`, `[√8, 3]`, `[2.52, 2.9]`, `{3}`). -/
 theorem deltaY_pos_252_30_4 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -63,10 +72,12 @@ theorem deltaY_pos_252_30_4 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
   unfold deltaY
+  have hs := fun {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) => sq_mem_of_bounds (by norm_num) hy (by norm_num : (40000 : ℝ) / 10000 ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hs4 := sq_mem_of_bounds (by norm_num) h4 (by norm_num : (40000 : ℝ) / 10000 ≤ 2 * 2) (by norm_num : (3 : ℝ) * 3 ≤ 90000 / 10000)
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 40000 90000 40000 63504 40000 63504
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> norm_num <;> nlinarith
+    (by decide +kernel) (hs h1) (hs h2) (hs h3) hs4 (hs h5) (hs h6)
 
 /-- `deltaY > 0` on `[2, 2.52]^3 × [√8, 3.01] × [2, 2.52]^2`. -/
 theorem deltaY_pos_252_301_4 {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -74,13 +85,13 @@ theorem deltaY_pos_252_301_4 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h4 : sqrt8 ≤ y4 ∧ y4 ≤ 301 / 100)
     (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have hs8sq : sqrt8 * sqrt8 = 8 := sqrt8_sq
-  have hs8nn : (0 : ℝ) ≤ sqrt8 := le_of_lt sqrt8_pos
   unfold deltaY
+  have hs := fun {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) => sq_mem_of_bounds (by norm_num) hy (by norm_num : (40000 : ℝ) / 10000 ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hs4 := sq_mem_of_bounds (le_of_lt sqrt8_pos) h4 (by rw [sqrt8_sq]; norm_num : (80000 : ℝ) / 10000 ≤ sqrt8 * sqrt8) (by norm_num : (301 / 100 : ℝ) * (301 / 100) ≤ 90601 / 10000)
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 80000 90601 40000 63504 40000 63504
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> norm_num <;> nlinarith
+    (by decide +kernel) (hs h1) (hs h2) (hs h3) hs4 (hs h5) (hs h6)
 
 /-- `deltaY > 0` on `[2, 2.52]^4 × [2, 2828427124747/10^12]^2` (covers `y5, y6 ≤ SQRT8_HI`). -/
 theorem deltaY_pos_252_s8_56 {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -90,10 +101,12 @@ theorem deltaY_pos_252_s8_56 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h6 : 2 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
   unfold deltaY
+  have hs := fun {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) => sq_mem_of_bounds (by norm_num) hy (by norm_num : (40000 : ℝ) / 10000 ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hs8 := fun {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 2828427124747 / 1000000000000) => sq_mem_of_bounds (by norm_num) hy (by norm_num : (40000 : ℝ) / 10000 ≤ 2 * 2) (by norm_num : (2828427124747 / 1000000000000 : ℝ) * (2828427124747 / 1000000000000) ≤ 80001 / 10000)
   refine deltaX_pos_of_allCornersDeltaXZ 10000
     40000 63504 40000 63504 40000 63504 40000 63504 40000 80001 40000 80001
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) ?_ ?_ ?_ ?_ ?_ ?_ <;> constructor <;> norm_num <;> nlinarith
+    (by decide +kernel) (hs h1) (hs h2) (hs h3) (hs h4) (hs8 h5) (hs8 h6)
 
 theorem twoEulerAY_pos_wide {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -102,12 +115,28 @@ theorem twoEulerAY_pos_wide {y1 y2 y3 y4 y5 y6 : ℝ}
     (h6 : 2 ≤ y6 ∧ y6 ≤ 2828427124747 / 1000000000000) :
     0 < twoEulerAY y1 y2 y3 y4 y5 y6 := by
   unfold twoEulerAY
-  have h23 : 4 ≤ y2 * y3 := by nlinarith
-  have h123 : 8 ≤ y1 * (y2 * y3) := by nlinarith
-  have ha1 : -1 ≤ y2 * y2 + y3 * y3 - y4 * y4 := by nlinarith
-  have ha2 : -(1 / 1000 : ℝ) ≤ y1 * y1 + y3 * y3 - y5 * y5 := by nlinarith
-  have ha3 : -(1 / 1000 : ℝ) ≤ y1 * y1 + y2 * y2 - y6 * y6 := by nlinarith
-  nlinarith
+  have hs := fun {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) => sq_mem_Icc_of_le (by norm_num) hy
+  have hs4 := sq_mem_Icc_of_le (by norm_num) h4
+  have hs5 := sq_mem_Icc_of_le (by norm_num) h5
+  have hs6 := sq_mem_Icc_of_le (by norm_num) h6
+  have h23 : 4 ≤ y2 * y3 := by linarith [mul_le_mul h2.1 h3.1 (by norm_num : (0 : ℝ) ≤ 2) (by linarith [h2.1])]
+  have h123 : 8 ≤ y1 * (y2 * y3) := by linarith [mul_le_mul h1.1 h23 (by norm_num : (0 : ℝ) ≤ 4) (by linarith [h1.1])]
+  have ha1 : -1 ≤ y2 * y2 + y3 * y3 - y4 * y4 := by linarith [(hs h2).1, (hs h3).1, hs4.2]
+  have ha2 : -(1 / 1000 : ℝ) ≤ y1 * y1 + y3 * y3 - y5 * y5 := by linarith [(hs h1).1, (hs h3).1, hs5.2]
+  have ha3 : -(1 / 1000 : ℝ) ≤ y1 * y1 + y2 * y2 - y6 * y6 := by linarith [(hs h1).1, (hs h2).1, hs6.2]
+  have t1 : (63 / 25 : ℝ) * (-1) ≤ y1 * (y2 * y2 + y3 * y3 - y4 * y4) := by
+    by_cases h : 0 ≤ y2 * y2 + y3 * y3 - y4 * y4
+    · linarith [mul_nonneg (by linarith [h1.1] : (0 : ℝ) ≤ y1) h]
+    · linarith [mul_le_mul_of_nonpos_right h1.2 (le_of_not_ge h), mul_le_mul_of_nonneg_left ha1 (by norm_num : (0 : ℝ) ≤ 63 / 25)]
+  have t2 : (63 / 25 : ℝ) * (-(1 / 1000)) ≤ y2 * (y1 * y1 + y3 * y3 - y5 * y5) := by
+    by_cases h : 0 ≤ y1 * y1 + y3 * y3 - y5 * y5
+    · linarith [mul_nonneg (by linarith [h2.1] : (0 : ℝ) ≤ y2) h]
+    · linarith [mul_le_mul_of_nonpos_right h2.2 (le_of_not_ge h), mul_le_mul_of_nonneg_left ha2 (by norm_num : (0 : ℝ) ≤ 63 / 25)]
+  have t3 : (63 / 25 : ℝ) * (-(1 / 1000)) ≤ y3 * (y1 * y1 + y2 * y2 - y6 * y6) := by
+    by_cases h : 0 ≤ y1 * y1 + y2 * y2 - y6 * y6
+    · linarith [mul_nonneg (by linarith [h3.1] : (0 : ℝ) ≤ y3) h]
+    · linarith [mul_le_mul_of_nonpos_right h3.2 (le_of_not_ge h), mul_le_mul_of_nonneg_left ha3 (by norm_num : (0 : ℝ) ≤ 63 / 25)]
+  linarith
 
 /-! ## 2. `|t_k| < 1` on `[2, 2.52]^6` & One-Sided `deltaX4` Shift Helpers -/
 
@@ -122,12 +151,12 @@ theorem abs_t_lt_one_252 {y1 y2 y3 y4 y5 y6 : ℝ}
         (y1 * (Real.sqrt (deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) * 2))⁻¹ < 1 := by
   set x1 := y1 * y1; set x2 := y2 * y2; set x3 := y3 * y3
   set x4 := y4 * y4; set x5 := y5 * y5; set x6 := y6 * y6
-  have hx1 : 4 ≤ x1 ∧ x1 ≤ 63504 / 10000 := by constructor <;> nlinarith
-  have hx2 : 4 ≤ x2 ∧ x2 ≤ 63504 / 10000 := by constructor <;> nlinarith
-  have hx3 : 4 ≤ x3 ∧ x3 ≤ 63504 / 10000 := by constructor <;> nlinarith
-  have hx4 : 4 ≤ x4 ∧ x4 ≤ 63504 / 10000 := by constructor <;> nlinarith
-  have hx5 : 4 ≤ x5 ∧ x5 ≤ 63504 / 10000 := by constructor <;> nlinarith
-  have hx6 : 4 ≤ x6 ∧ x6 ≤ 63504 / 10000 := by constructor <;> nlinarith
+  have hx1 := sq_mem_of_bounds (by norm_num) h1 (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hx2 := sq_mem_of_bounds (by norm_num) h2 (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hx3 := sq_mem_of_bounds (by norm_num) h3 (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hx4 := sq_mem_of_bounds (by norm_num) h4 (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hx5 := sq_mem_of_bounds (by norm_num) h5 (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
+  have hx6 := sq_mem_of_bounds (by norm_num) h6 (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (63 / 25 : ℝ) * (63 / 25) ≤ 63504 / 10000)
   set u1 := upsX x1 x2 x6; set u2 := upsX x1 x3 x5; set d4 := deltaX4 x1 x2 x3 x4 x5 x6
   have hu1_eq : u1 = 2 * x1 * (x2 + x6) - x1 * x1 - (x2 - x6) * (x2 - x6) := by unfold u1 upsX; ring
   have hu2_eq : u2 = 2 * x1 * (x3 + x5) - x1 * x1 - (x3 - x5) * (x3 - x5) := by unfold u2 upsX; ring
@@ -569,11 +598,16 @@ theorem dmSlotCornersOkB_sound (slot : Fin 3) (b : CBox6) (hok : dmSlotCornersOk
       (by push_cast; exact mul_self_nonneg _) (by push_cast; exact mul_self_nonneg _)
       (by push_cast; exact mul_self_nonneg _) (by push_cast; exact mul_self_nonneg _)
       hb1 hb2 hb3 hb4.1 hb5 hb6 ?_
-    simp only [List.all_eq_true, List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq] at hall
+    simp only [List.all_eq_true, decide_eq_true_eq] at hall
+    have hmem : ∀ {p q : ℚ} {r : ℝ}, r ∈ ({(p : ℝ), (q : ℝ)} : Set ℝ) → ∃ z : ℚ, z ∈ [p, q] ∧ r = (z : ℝ) := by
+      intro p q r hr; rcases hr with rfl | rfl
+      · exact ⟨p, by simp, rfl⟩
+      · exact ⟨q, by simp, rfl⟩
     intro a1 ha1 a2 ha2 a3 ha3 a5 ha5 a6 ha6
-    rcases ha1 with rfl | rfl <;> rcases ha2 with rfl | rfl <;> rcases ha3 with rfl | rfl <;>
-      rcases ha5 with rfl | rfl <;> rcases ha6 with rfl | rfl <;>
-    · rw [← hcast]; exact_mod_cast hall _ (by simp) _ (by simp) _ (by simp) _ (by simp) _ (by simp)
+    obtain ⟨z1, hz1, rfl⟩ := hmem ha1; obtain ⟨z2, hz2, rfl⟩ := hmem ha2
+    obtain ⟨z3, hz3, rfl⟩ := hmem ha3; obtain ⟨z5, hz5, rfl⟩ := hmem ha5
+    obtain ⟨z6, hz6, rfl⟩ := hmem ha6
+    rw [← hcast]; exact_mod_cast hall z1 hz1 z2 hz2 z3 hz3 z5 hz5 z6 hz6
   unfold dmSlotCornersOkB at hok
   fin_cases slot
   · dsimp only [Fin.val_zero] at hok; rw [Bool.and_eq_true] at hok
@@ -858,7 +892,9 @@ theorem muCore_pos_of_le {c0 c y1 y2 y3 y4 y5 y6 : ℝ}
     have hsd : 0 < Real.sqrt (deltaY y1 y2 y3 y4 y5 y6) := Real.sqrt_pos.mpr hD
     positivity
   rw [hu_eq, hdm_eq] at hmu ⊢
-  nlinarith
+  exact lt_of_lt_of_le hmu (by
+    have := mul_le_mul_of_nonneg_left hle (le_of_lt hfac_pos)
+    linarith)
 
 /-! ## 6. Generic CosElim Closure Helpers (`dihY`, `dih2Y`, `dih3Y`) -/
 

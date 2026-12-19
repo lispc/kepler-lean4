@@ -35,6 +35,40 @@ from codegen.lib import emit  # noqa: E402
 GENERATOR_ID = "codegen/nli_lp_compact/emit_fermat_poly.py"
 CORE_IMPORT = "Kepler.Nli.Engines.FermatPoly.Core"
 
+_FERMAT5D_MODES: dict[str, int] = {
+    "7863_5d_y6le226": 0,
+    "7863_5d_y2ge226_y6ge226": 0,
+    "7863_y4_3_5d_y6le235": 1,
+    "7863_y4_3_5d_y2ge222_y6ge235": 1,
+    "8248_uy2_5d_252": 2,
+    "8248_uy2_5d_s8": 0,
+}
+_S8_OLD_LO = "⟨(113137 : Int), 39999⟩"
+_S8_OLD_HI = "⟨(56569 : Int), 19999⟩"
+_S8_NEW_LO = "⟨(1414213562373 : Int), 499999999999⟩"
+_S8_NEW_HI = "⟨(2828427124747 : Int), 999999999999⟩"
+
+
+def _apply_fermat5d_transform(name: str, body: str) -> str:
+    mode = _FERMAT5D_MODES.get(name)
+    if mode is None:
+        return body
+    out = body.replace(
+        "Kepler.Nli.Engines.FermatPoly.Core",
+        "Kepler.Nli.Certs.LpCompact.Fermat5DCore",
+        1,
+    )
+    out = out.replace(
+        "open Kepler.Nli.Engines.FermatPoly",
+        "open Kepler.Nli.Engines.FermatPoly (FermatTree)\nopen Kepler.Nli.LpCompact.Fermat5D",
+        1,
+    )
+    out = out.replace("checkFermatTree_bisect_eq", "checkFermat5DTree_bisect_eq")
+    out = out.replace("checkFermatTree ", f"checkFermat5DTree {mode} ")
+    if mode == 0:
+        out = out.replace(_S8_OLD_LO, _S8_NEW_LO).replace(_S8_OLD_HI, _S8_NEW_HI)
+    return out
+
 
 def qr_lit(pair: list[int]) -> str:
     n, d = pair[0], pair[1]
@@ -208,7 +242,7 @@ def emit_leaf_module(
     lines.append("")
 
     hdr = emit.make_header(GENERATOR_ID, seed_sha)
-    body = hdr + "\n".join(lines)
+    body = _apply_fermat5d_transform(name, hdr + "\n".join(lines))
     emit.assert_safe_lean_source(body, forbid_heavy_imports=True, max_lines=2000)
     return out_path, body
 
@@ -338,7 +372,7 @@ def emit_target_files(
     lines.append("")
 
     hdr = emit.make_header(GENERATOR_ID, seed_sha)
-    body = hdr + "\n".join(lines)
+    body = _apply_fermat5d_transform(name, hdr + "\n".join(lines))
     emit.assert_safe_lean_source(body, forbid_heavy_imports=True, max_lines=2000)
     umb_path = REPO_ROOT / "lean" / "Kepler" / "Nli" / "LpCompact" / wave / f"Cert_R3_{name}.lean"
     emitted.append((umb_path, body, 0))

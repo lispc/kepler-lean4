@@ -5,6 +5,7 @@ module
 
 public import Kepler.Nli.Certs.LpCompact.W3.CloseW3TaumBase
 public import Kepler.Nli.Engines.FermatPoly.Sound
+public import Kepler.Nli.Certs.LpCompact.Fermat5DSound
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_R3_7863_5d_y6le226
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_R3_7863_5d_y2ge226_y6ge226
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863247282_fermat_5d_y56_S3
@@ -28,6 +29,7 @@ open Kepler.Assembly (lpIneqStatement_058 lpIneqStatement_060 lpIneqStatement_06
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.Engines.FermatPoly
+open Kepler.Nli.LpCompact.Fermat5D (checkFermat5DTree_sound)
 open Kepler.Nli.LpCompact
 open Kepler.Nli.LpCompact.W2
 open Filter
@@ -48,12 +50,12 @@ private theorem uy2_78_slot1_y6le226 {y1 y2 y3 y4 y5 y6 : ℝ}
     · exact hb1
     · exact hb2
     · exact hb3
-    · exact ⟨by linarith [hb4.1], by linarith [hb4.2]⟩
+    · exact hb4
     · exact hb5
     · exact hb6
   have hD : 0 < deltaY y1 y2 y3 y4 y5 y6 :=
     deltaY_pos_252_30_4 hb1 hb2 hb3 ⟨by linarith [hb4.1], by linarith [hb4.2]⟩ hb5 ⟨hb6.1, by linarith [hb6.2]⟩
-  have hp := checkFermatTree_sound 1 cLin_R3_7863_5d_y6le226 sym_R3_7863_5d_y6le226
+  have hp := checkFermat5DTree_sound 0 1 cLin_R3_7863_5d_y6le226 sym_R3_7863_5d_y6le226
     box_R3_7863_5d_y6le226 tree_R3_7863_5d_y6le226 cert_R3_7863_5d_y6le226
     (vec6 y1 y2 y3 y4 y5 y6) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
   simpa [uy2Target, vec6, hcl] using hp
@@ -71,12 +73,12 @@ private theorem uy2_78_slot1_y2ge226_y6ge226 {y1 y2 y3 y4 y5 y6 : ℝ}
     · exact hb1
     · exact hb2
     · exact hb3
-    · exact ⟨by linarith [hb4.1], by linarith [hb4.2]⟩
+    · exact hb4
     · exact hb5
     · exact hb6
   have hD : 0 < deltaY y1 y2 y3 y4 y5 y6 :=
     deltaY_pos_252_30_4 hb1 ⟨by linarith [hb2.1], hb2.2⟩ hb3 ⟨by linarith [hb4.1], by linarith [hb4.2]⟩ hb5 ⟨by linarith [hb6.1], hb6.2⟩
-  have hp := checkFermatTree_sound 1 cLin_R3_7863_5d_y2ge226_y6ge226 sym_R3_7863_5d_y2ge226_y6ge226
+  have hp := checkFermat5DTree_sound 0 1 cLin_R3_7863_5d_y2ge226_y6ge226 sym_R3_7863_5d_y2ge226_y6ge226
     box_R3_7863_5d_y2ge226_y6ge226 tree_R3_7863_5d_y2ge226_y6ge226 cert_R3_7863_5d_y2ge226_y6ge226
     (vec6 y1 y2 y3 y4 y5 y6) hmem (fun _ h => by cases h) (by simpa [vec6] using hD)
   simpa [uy2Target, vec6, hcl] using hp
