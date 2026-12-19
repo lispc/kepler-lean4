@@ -39,6 +39,7 @@ from codegen.lib import emit  # noqa: E402
 GENERATOR_ID = "codegen/nli_rest_compact/emit_rest_all36.py"
 DEFAULT_SEEDS_TAR = SCRIPT_DIR / "seeds" / "certs_json.tar.gz"
 FLAT56_IMPORT = "Kepler.Nli.Engines.RestCompact.Flat56Core"
+ANALYTIC56_IMPORT = "Kepler.Nli.Engines.RestCompact.Analytic56Core"
 L2PLUS_IMPORT = "Kepler.Nli.Engines.RestCompact.Core"
 SCALE_SQRT = 10**12
 
@@ -251,6 +252,97 @@ class JetArith:
             n_hi += 1
         return F(n_lo, SCALE_SQRT), F(n_hi, SCALE_SQRT)
 
+    def pqi_neg(self, a: tuple[int, int]) -> tuple[int, int]:
+        return (-a[1], -a[0])
+
+    def pqi_dbl(self, a: tuple[int, int]) -> tuple[int, int]:
+        return (a[0] + a[0], a[1] + a[1])
+
+    def pqi_inf(self, v: tuple[int, int], r: int) -> tuple[int, int]:
+        return v if r == 0 else (v[0] - r, v[1] + r)
+
+    def zt_mul(self, a: int, w: int) -> int:
+        return 0 if a == 0 else ((a * w) >> self.bits) + 1
+
+    def compute_delta6_sqrt4_analytic(self, lo: list[F], hi: list[F]) -> list[F]:
+        cq = [(lo[i] + hi[i]) / 2 for i in range(6)]
+        wq = [(hi[i] - lo[i]) / 2 for i in range(6)]
+        add, sub, dbl, mul = self.pqi_add, self.pqi_sub, self.pqi_dbl, self.pqi_mul
+        y = [(self.pack_qr_lo(c), self.pack_qr_hi(c)) for c in cq]
+        w = [self.pack_qr_hi(wi) for wi in wq]
+        Y = [self.pqi_inf(y[i], w[i]) for i in range(6)]
+        x = [mul(y[i], y[i]) for i in range(6)]
+        X = [mul(Y[i], Y[i]) for i in range(6)]
+        S = add(add(add(x[0], x[1]), x[2]), add(add(x[3], x[4]), x[5]))
+        SX = add(add(add(X[0], X[1]), X[2]), add(add(X[3], X[4]), X[5]))
+
+        def mk_dx_v(x1, x2, x3, x4, x5, x6, Sv):
+            return add(mul(sub(x5, x3), sub(x2, x6)), mul(x1, sub(sub(Sv, dbl(x1)), add(dbl(x4), x4))))
+
+        def yij(i, j):
+            return dbl(dbl(mul(Y[i], Y[j])))
+
+        dxv = [
+            mk_dx_v(x[3], x[2], x[4], x[0], x[5], x[1], S),
+            mk_dx_v(x[4], x[0], x[5], x[1], x[3], x[2], S),
+            mk_dx_v(x[5], x[0], x[4], x[2], x[3], x[1], S),
+            mk_dx_v(x[0], x[1], x[2], x[3], x[4], x[5], S),
+            mk_dx_v(x[1], x[2], x[0], x[4], x[5], x[3], S),
+            mk_dx_v(x[2], x[0], x[1], x[5], x[3], x[4], S),
+        ]
+        a1 = sub(add(x[1], x[2]), x[3])
+        a2 = sub(add(x[0], x[2]), x[4])
+        a3 = sub(add(x[0], x[1]), x[5])
+        Dv = add(sub(sub(sub(dbl(dbl(mul(x[0], mul(x[1], x[2])))),
+                             mul(x[0], mul(a1, a1))),
+                         mul(x[1], mul(a2, a2))),
+                     mul(x[2], mul(a3, a3))),
+                 mul(mul(a1, a2), a3))
+        g = [dbl(mul(y[i], dxv[i])) for i in range(6)]
+        h00 = sub(dbl(mk_dx_v(X[3], X[2], X[4], X[0], X[5], X[1], SX)), dbl(dbl(dbl(mul(X[0], X[3])))))
+        h10 = mul(yij(1, 0), sub(add(X[3], X[4]), X[5]))
+        h11 = sub(dbl(mk_dx_v(X[4], X[0], X[5], X[1], X[3], X[2], SX)), dbl(dbl(dbl(mul(X[1], X[4])))))
+        h20 = mul(yij(2, 0), sub(add(X[3], X[5]), X[4]))
+        h21 = mul(yij(2, 1), sub(add(X[4], X[5]), X[3]))
+        h22 = sub(dbl(mk_dx_v(X[5], X[0], X[4], X[2], X[3], X[1], SX)), dbl(dbl(dbl(mul(X[2], X[5])))))
+        h30 = mul(yij(3, 0), sub(add(add(add(X[1], X[2]), X[4]), X[5]), add(dbl(X[0]), dbl(X[3]))))
+        h31 = mul(yij(3, 1), sub(add(X[0], X[4]), X[2]))
+        h32 = mul(yij(3, 2), sub(add(X[0], X[5]), X[1]))
+        h33 = sub(dbl(mk_dx_v(X[0], X[1], X[2], X[3], X[4], X[5], SX)), dbl(dbl(dbl(mul(X[3], X[0])))))
+        h40 = mul(yij(4, 0), sub(add(X[1], X[3]), X[2]))
+        h41 = mul(yij(4, 1), sub(add(add(add(X[0], X[2]), X[3]), X[5]), add(dbl(X[1]), dbl(X[4]))))
+        h42 = mul(yij(4, 2), sub(add(X[1], X[5]), X[0]))
+        h43 = mul(yij(4, 3), sub(add(X[0], X[1]), X[5]))
+        h44 = sub(dbl(mk_dx_v(X[1], X[2], X[0], X[4], X[5], X[3], SX)), dbl(dbl(dbl(mul(X[4], X[1])))))
+        h50 = mul(yij(5, 0), sub(add(X[2], X[3]), X[1]))
+        h51 = mul(yij(5, 1), sub(add(X[2], X[4]), X[0]))
+        h52 = mul(yij(5, 2), sub(add(add(add(X[0], X[1]), X[3]), X[4]), add(dbl(X[2]), dbl(X[5]))))
+        h53 = mul(yij(5, 3), sub(add(X[0], X[2]), X[4]))
+        h54 = mul(yij(5, 4), sub(add(X[1], X[2]), X[3]))
+        h55 = sub(dbl(mk_dx_v(X[2], X[0], X[1], X[5], X[3], X[4], SX)), dbl(dbl(dbl(mul(X[5], X[2])))))
+        H = [
+            [h00, h10, h20, h30, h40, h50],
+            [h10, h11, h21, h31, h41, h51],
+            [h20, h21, h22, h32, h42, h52],
+            [h30, h31, h32, h33, h43, h53],
+            [h40, h41, h42, h43, h44, h54],
+            [h50, h51, h52, h53, h54, h55],
+        ]
+        zm = self.zt_mul
+        # match exact Nat.add association in aCalcVBPB
+        r = []
+        for i in range(6):
+            a = [self.pqi_abs_max(H[i][j]) for j in range(6)]
+            ri = ((zm(a[0], w[0]) + zm(a[1], w[1])) + (zm(a[2], w[2]) + zm(a[3], w[3]))) + (zm(a[4], w[4]) + zm(a[5], w[5]))
+            r.append(ri)
+        ag = [self.pqi_abs_max(g[i]) for i in range(6)]
+        gl = ((zm(ag[0], w[0]) + zm(ag[1], w[1])) + (zm(ag[2], w[2]) + zm(ag[3], w[3]))) + (zm(ag[4], w[4]) + zm(ag[5], w[5]))
+        q = ((zm(r[0], w[0]) + zm(r[1], w[1])) + (zm(r[2], w[2]) + zm(r[3], w[3]))) + (zm(r[4], w[4]) + zm(r[5], w[5]))
+        vb = self.pqi_inf(Dv, gl + ((q + 1) >> 1))
+        s0, s1 = self.sqrt_brackets_from_pqi(Dv)
+        s2, s3 = self.sqrt_brackets_from_pqi(vb)
+        return [s0, s1, s2, s3]
+
     def compute_sqrt4(self, kind: str, lo: list[F], hi: list[F]) -> list[F]:
         cq = [(lo[i] + hi[i]) / 2 for i in range(6)]
         wq = [(hi[i] - lo[i]) / 2 for i in range(6)]
@@ -259,6 +351,8 @@ class JetArith:
         y = [self.pjet_var(i, cq) for i in range(6)]
         x = [self.pjet_mul(wp, y[i], y[i]) for i in range(6)]
 
+        if kind == "delta6" and getattr(self, "analytic", False):
+            return self.compute_delta6_sqrt4_analytic(lo, hi)
         if kind == "delta6":
             a1 = self.pjet_sub(self.pjet_add(x[1], x[2]), x[3])
             a2 = self.pjet_sub(self.pjet_add(x[0], x[2]), x[4])
@@ -299,6 +393,8 @@ class JetArith:
 
 
 ARITH_FLAT56 = JetArith(bits=56, flat_err=True)
+ARITH_ANALYTIC56 = JetArith(bits=56, flat_err=True)
+ARITH_ANALYTIC56.analytic = True
 ARITH_L2PLUS = JetArith(bits=96, flat_err=False)
 
 
@@ -530,8 +626,15 @@ class TreeEmitCtx:
     def __init__(self, tree_json: dict, engine: str = "flat56"):
         self.tr = tree_json
         self.engine = engine
-        self.arith = ARITH_FLAT56 if engine == "flat56" else ARITH_L2PLUS
-        self.check_fn = "checkRestTreeFlat56" if engine == "flat56" else "checkRestTree"
+        if engine == "analytic56":
+            self.arith = ARITH_ANALYTIC56
+            self.check_fn = "checkRestTreeAnalytic56"
+        elif engine == "flat56":
+            self.arith = ARITH_FLAT56
+            self.check_fn = "checkRestTreeFlat56"
+        else:
+            self.arith = ARITH_L2PLUS
+            self.check_fn = "checkRestTree"
         self.formula = tree_json["formula"]
         self.lm_mask = tree_json.get("lm_mask")
         self.cgs = list(tree_json.get("corner_guards", []))
@@ -601,19 +704,63 @@ class TreeEmitCtx:
             raise ValueError(f"Unknown cos_dih disjunct: {dname}")
         raise ValueError(f"Unknown formula type: {ft}")
 
+    def analytic_spec_expr(self, dname: str) -> tuple[str, str | None]:
+        ft = self.formula["type"]
+        if ft == "gamma4":
+            w = int(self.formula["w"])
+            gQ = F(1, w)
+            cB = F(self.formula["cB"])
+            cC = F(self.formula["cC"])
+            hb = bool(self.formula.get("has_bump", False))
+            lm = [bool(x) for x in self.lm_mask]
+            cfg_s = (
+                f"⟨{qr_lit(gQ)}, ({vec6_bool_lit(lm)}), {qr_lit(cB)}, "
+                f"{qr_lit(cC)}, {'true' if hb else 'false'}⟩"
+            )
+            c_n2_raw = self.formula.get("c_norm2hh")
+            if c_n2_raw is not None and F(c_n2_raw) != 0:
+                c_n2 = F(c_n2_raw)
+                if dname in ("F>0", "H>0"):
+                    return (f".gamma4Ball ({cfg_s}) {qr_lit(c_n2)}", "delta6")
+                if dname.startswith("d") and dname[1:].isdigit():
+                    ax = int(dname[1:]) - 1
+                    return (f".derivBall ⟨{ax}, by decide⟩ ({cfg_s}) {qr_lit(c_n2)}", "delta6")
+                raise ValueError(f"Unknown gamma4-ball disjunct: {dname}")
+            if dname in ("F>0", "H>0"):
+                return (f".gamma4 ({cfg_s})", "delta6")
+            if dname.startswith("d") and dname[1:].isdigit():
+                ax = int(dname[1:]) - 1
+                need_sqrt = lm[ax] or (hb and ax in (0, 3))
+                return (f".deriv ⟨{ax}, by decide⟩ ({cfg_s})", "delta6" if need_sqrt else None)
+            raise ValueError(f"Unknown gamma4 disjunct: {dname}")
+        expr, sk = self.dag_spec_info(dname)
+        return (f".dag ({expr})", sk)
+
     def emit_header_decls(self, prefix: str) -> tuple[list[str], str, str, str, str]:
         decls: list[str] = []
         dag_names: list[str] = []
-        for idx, dname in enumerate(self.disj_names):
-            expr, _ = self.dag_spec_info(dname)
-            nm = f"{prefix}_dag{idx}"
-            dag_names.append(nm)
-            decls.append(f"noncomputable def {nm} : Nat → List QR → List (NNode 6) := {expr}")
-        dags_nm = f"{prefix}_dags"
-        decls.append(
-            f"noncomputable def {dags_nm} : List (Nat → List QR → List (NNode 6)) := ["
-            + ", ".join(dag_names) + "]"
-        )
+        if self.engine == "analytic56":
+            for idx, dname in enumerate(self.disj_names):
+                expr, _ = self.analytic_spec_expr(dname)
+                nm = f"{prefix}_dag{idx}"
+                dag_names.append(nm)
+                decls.append(f"noncomputable def {nm} : RestAnalyticSpec := {expr}")
+            dags_nm = f"{prefix}_dags"
+            decls.append(
+                f"noncomputable def {dags_nm} : List RestAnalyticSpec := ["
+                + ", ".join(dag_names) + "]"
+            )
+        else:
+            for idx, dname in enumerate(self.disj_names):
+                expr, _ = self.dag_spec_info(dname)
+                nm = f"{prefix}_dag{idx}"
+                dag_names.append(nm)
+                decls.append(f"noncomputable def {nm} : Nat → List QR → List (NNode 6) := {expr}")
+            dags_nm = f"{prefix}_dags"
+            decls.append(
+                f"noncomputable def {dags_nm} : List (Nat → List QR → List (NNode 6)) := ["
+                + ", ".join(dag_names) + "]"
+            )
         cgs_s = "[" + ", ".join(CG_MAP[c] for c in self.cgs) + "]"
         ords_s = "[" + ", ".join(f"(⟨{a}, by decide⟩, ⟨{b}, by decide⟩)" for a, b in self.ords) + "]"
         sym_s = SYM_MAP[self.sym_group]
@@ -1010,8 +1157,13 @@ def emit_cert_pack(
         t_id = safe_ident(tr["tree_id"])
         t_key = f"{cert_id}:{tr['tree_id']}"
         t_key_safe = f"{cert_mod}:{t_id}"
-        t_eng = "l2plus" if (engine == "l2plus" or t_key in l2plus_trees or t_key_safe in l2plus_trees) else "flat56"
-        if t_eng == "flat56":
+        if engine == "l2plus" or t_key in l2plus_trees or t_key_safe in l2plus_trees:
+            t_eng = "l2plus"
+        elif engine == "analytic56":
+            t_eng = "analytic56"
+        else:
+            t_eng = "flat56"
+        if t_eng in ("flat56", "analytic56"):
             n_f56 += 1
         else:
             n_l2p += 1
@@ -1065,11 +1217,12 @@ def emit_cert_pack(
         hdr_decls, dags_nm, cgs_s, ords_s, sym_s = ctx.emit_header_decls(t_id)
         parsed_trees.append((tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s))
 
+    top_import = ANALYTIC56_IMPORT if engine == "analytic56" else FLAT56_IMPORT
     # 1. Try folding small certs directly into `<CertId>.lean` if <= fold_max_lines
     top_fqn = f"{ns_prefix}.Shards.{cert_mod}"
     folded_lines: list[str] = [
         emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib folded RestCompact cert for {cert_id}").rstrip("\n"),
-        f"import {FLAT56_IMPORT}",
+        f"import {top_import}",
         "",
     ]
     if cert_mod == "SH_D1_M0_MSSSSS":
@@ -1094,23 +1247,24 @@ def emit_cert_pack(
         "",
     ])
     for tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s in parsed_trees:
-        be = max_batch_evals if ctx.engine == "flat56" else min(max_batch_evals, 4)
+        be = max_batch_evals if ctx.engine in ("flat56", "analytic56") else min(max_batch_evals, 4)
         folded_lines.extend(hdr_decls)
         mlines, _, t_top, h_top = emit_microbatched_tree(
             ctx, root_node, f"{t_id}_p0", dags_nm, cgs_s, ords_s, sym_s, max_batch_evals=be
         )
         folded_lines.extend(mlines)
         chk = ctx.check_fn
-        any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
         rbox_lit = box_lit(rlo, rhi)
         folded_lines.append(f"noncomputable def {t_id}_box : CBox6 := {rbox_lit}")
         folded_lines.append(f"noncomputable abbrev {t_id}_tree : RestTree := {t_top}")
         folded_lines.append(
             f"theorem {t_id}_ok : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {h_top}"
         )
-        folded_lines.append(
-            f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
-        )
+        if ctx.engine != "analytic56":
+            any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
+            folded_lines.append(
+                f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
+            )
         folded_lines.append("")
     folded_lines.extend([f"end {top_fqn}", ""])
     folded_src = "\n".join(folded_lines)
@@ -1130,7 +1284,7 @@ def emit_cert_pack(
     defs_fqn = f"{ns_prefix}.Shards.{defs_mod}"
     defs_lines: list[str] = [
         emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib DAG defs for {cert_id}").rstrip("\n"),
-        f"import {FLAT56_IMPORT}",
+        f"import {top_import}",
         "",
         f"namespace {defs_fqn}",
         "",
@@ -1148,8 +1302,8 @@ def emit_cert_pack(
     for tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s in parsed_trees:
         defs_lines.extend(hdr_decls)
         tree_meta[t_id] = (dags_nm, cgs_s, ords_s, sym_s)
-        se = max_shard_evals if ctx.engine == "flat56" else min(max_shard_evals, 68)
-        be = max_batch_evals if ctx.engine == "flat56" else min(max_batch_evals, 4)
+        se = max_shard_evals if ctx.engine in ("flat56", "analytic56") else min(max_shard_evals, 68)
+        be = max_batch_evals if ctx.engine in ("flat56", "analytic56") else min(max_batch_evals, 4)
         disp, subs = split_node_for_shards(root_node, se, max_shard_leaves=max_shard_leaves)
         tree_specs.append((tr, ctx, t_id, disp, subs))
         for sub in subs:
@@ -1289,16 +1443,17 @@ def emit_cert_pack(
         dlines, b_top, t_top, h_top = emit_dispatch_tree(ctx, disp, t_id, dags_nm, cgs_s, ords_s, sym_s, rmap)
         top_lines.extend(dlines)
         chk = ctx.check_fn
-        any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
         rbox_lit = box_lit([F(x) for x in tr["box_lo"]], [F(x) for x in tr["box_hi"]])
         top_lines.append(f"noncomputable def {t_id}_box : CBox6 := {rbox_lit}")
         top_lines.append(f"noncomputable abbrev {t_id}_tree : RestTree := {t_top}")
         top_lines.append(
             f"theorem {t_id}_ok : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {h_top}"
         )
-        top_lines.append(
-            f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
-        )
+        if ctx.engine != "analytic56":
+            any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
+            top_lines.append(
+                f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
+            )
         top_lines.append("")
     top_lines.extend([f"end {top_fqn}", ""])
     top_path = shards_dir / f"{cert_mod}.lean"
@@ -1327,7 +1482,7 @@ def main():
     ap.add_argument("--wave", type=str, default="ALL", help="Wave filter (W0, W1, W2, W3, or ALL)")
     ap.add_argument("--only", type=str, nargs="*", default=None, help="Optional list of cert IDs/decls to emit")
     ap.add_argument("--ns-prefix", type=str, default="Kepler.Nli.RestCompact")
-    ap.add_argument("--engine", type=str, choices=("flat56", "l2plus"), default="flat56")
+    ap.add_argument("--engine", type=str, choices=("flat56", "analytic56", "l2plus"), default="flat56")
     ap.add_argument("--l2plus-trees", type=str, nargs="*", default=[],
                     help="Specific <CertId>:<tree_id> entries to emit with l2plus fallback")
     ap.add_argument("--l2plus-certs", type=str, nargs="*", default=[],
@@ -1357,7 +1512,12 @@ def main():
                 continue
             if args.only is None and args.wave != "ALL" and d.get("wave") != args.wave:
                 continue
-            c_eng = "l2plus" if (args.engine == "l2plus" or cid in l2_certs) else "flat56"
+            if args.engine == "l2plus" or cid in l2_certs:
+                c_eng = "l2plus"
+            elif args.engine == "analytic56":
+                c_eng = "analytic56"
+            else:
+                c_eng = "flat56"
             rels, st = emit_cert_pack(
                 p, args.lean_root, args.ns_prefix,
                 engine=c_eng,

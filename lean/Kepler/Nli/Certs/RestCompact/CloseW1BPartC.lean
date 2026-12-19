@@ -7,6 +7,7 @@ module
 
 public import Kepler.Nli.Certs.RestCompact.CloseW0B
 public import Kepler.Nli.Certs.RestCompact.Shards.nliRestGLFVCVK4
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 
 @[expose] public section
 
@@ -55,17 +56,17 @@ private theorem gamma4_rad2_V4_goal (p : Fin 6 → Fin 6) (hp : p = cOxIdx1 ∨ 
   exact h
 
 private theorem eval_partA_rad2 (b : CBox6) (t : RestTree)
-    (hok : checkRestTreeAny [] [.rad2Gt2] [] .id b t)
+    (hok : checkRestTreeAnalytic56 [] [.rad2Gt2] [] .id b t = true)
     (hb : BoxOK b) (x : Fin 6 → ℝ) (hx : (tBox b).mem x) (hdom : RestCornerDom x) :
     yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
-  have h := restSpec_tree_sound_any [] [.rad2Gt2] [] .id b t hok
+  have h := restSpec_tree_sound_goal_analytic [] [.rad2Gt2] [] .id b t
+    (fun z => yOfX rad2X (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) > 2) hok
     (fun _ => restBoxDom_of_rat hb.1 hb.2.2.1) (tBox_pos_of_ge2 hb.2.2.1)
     (tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2)
-    (fun _ hs => by cases hs) trivial x hx (fun _ => hdom)
-  rcases h with ⟨_, hF, _⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-  · cases hF
-  · simp only [List.mem_singleton] at hcg; subst hcg; exact hcgp
-  · cases ho
+    (fun _ hs => by cases hs)
+    (fun _ _ htg => by rcases htg with ⟨_, hF, _⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩; cases hF; simp only [List.mem_singleton] at hcg; subst hcg; exact hcgp; cases ho)
+    trivial (fun _ _ _ hFs => by cases hFs) x hx (fun _ => hdom)
+  exact h
 
 /-! ### 2C. Bool Box & Cube Helpers + Part C (`0011` and `0110`) -/
 
@@ -216,6 +217,351 @@ private theorem hs_deriv_g4 {k : Fin 6} {S : Finset (Fin 6)} (hk : k ∈ S) (cfg
   intro s hs; simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl; exact Or.inl ⟨k, hk, rfl⟩; exact Or.inr rfl
 
+private theorem eval_gamma4_sym_rad2_analytic (cfg : RestFormulaCfg) (sym : SymGroupKind)
+    (b : CBox6) (t : RestTree)
+    (hok : checkRestTreeAnalytic56 [.gamma4 cfg] [.rad2Gt2] [] sym b t = true)
+    (hb : BoxOK b) (hlm : BoxLmOK cfg b)
+    (x : Fin 6 → ℝ) (hx : (tBox b).mem x) (hdom : RestCornerDom x) :
+    0 < restGamma4F cfg x ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
+  have hsym : SymInvariant sym (RestTreeGoal [restGamma4F cfg] [.rad2Gt2] []) := by
+    have hp : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
+        ∀ z, RestTreeGoal [restGamma4F cfg] [.rad2Gt2] [] (permAct p z) →
+          RestTreeGoal [restGamma4F cfg] [.rad2Gt2] [] z := fun p hp z hz => by
+      rcases hz with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
+      · simp only [List.mem_singleton] at hF; subst hF
+        exact Or.inl ⟨_, List.mem_singleton.mpr rfl, by rwa [restGamma4F_perm_V4 cfg p hp z] at hFp⟩
+      · simp only [List.mem_singleton] at hcg; subst hcg
+        exact Or.inr (Or.inl ⟨.rad2Gt2, List.mem_singleton.mpr rfl,
+          by dsimp only [cornerGuardProp] at hcgp ⊢; rwa [(v4_perm_invariants p hp z).2.1] at hcgp⟩)
+      · cases ho
+    cases sym with
+    | id => trivial
+    | v4 => exact ⟨hp cOxIdx1 (Or.inl rfl), hp cOxIdx2 (Or.inr (Or.inl rfl)), hp cOxIdx3 (Or.inr (Or.inr rfl))⟩
+    | z2_12_45 => exact hp cOxIdx1 (Or.inl rfl)
+    | z2_14_25 => exact hp cOxIdx2 (Or.inr (Or.inl rfl))
+    | z2_15_24 => exact hp cOxIdx3 (Or.inr (Or.inr rfl))
+  have h := restGamma4_tree_sound_analytic cfg [.rad2Gt2] [] sym b t hok
+    (fun _ => restBoxDom_of_rat hb.1 hb.2.2.1) (tBox_pos_of_ge2 hb.2.2.1)
+    (tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2) hlm hsym x hx (fun _ => hdom)
+  rcases h with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
+  · simp only [List.mem_singleton] at hF; subst hF; exact Or.inl hFp
+  · simp only [List.mem_singleton] at hcg; subst hcg; exact Or.inr hcgp
+  · cases ho
+
+private theorem fermat_sym_rad2_face_eval_analytic (cfg : RestFormulaCfg) (S : Finset (Fin 6))
+    (symGrp : SymGroupKind) (specs : List RestDagSpec) (root : CBox6) (tree : RestTree)
+    (hchk : checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [.rad2Gt2] [] symGrp root tree = true)
+    (hpin : ∀ p : Fin 6 → Fin 6,
+      ((symGrp = .z2_12_45 ∧ p = cOxIdx1) ∨
+       (symGrp = .z2_14_25 ∧ p = cOxIdx2) ∨
+       (symGrp = .z2_15_24 ∧ p = cOxIdx3) ∨
+       (symGrp = .v4 ∧ (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3))) →
+      (∀ i : Fin 6, cfg.lmMask (p i) = cfg.lmMask i) ∧
+      (∀ k ∈ S, p k ∉ S → (qrToQ (root.hi (p k)) : ℝ) ≤ 2))
+    (hspecs_ok : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (h0l : (2.4635 : ℝ) ≤ (qrToQ (root.lo 0) : ℝ))
+    (h0h : (qrToQ (root.hi 0) : ℝ) ≤ 2.6508)
+    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (root.lo i) : ℝ))
+    (hhi : ∀ i : Fin 6, (qrToQ (root.hi i) : ℝ) ≤ 22627417 / 8000000)
+    (hlm_root : ∀ s ∈ specs, match s with
+      | .gamma4 cfg' => ∀ x : Fin 6 → ℝ, (tBox root).mem x → ∀ i : Fin 6,
+          if cfg'.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
+      | _ => True) :
+    ∀ x : Fin 6 → ℝ, (tBox root).mem x → RestCornerDom x → (∀ k ∈ S, 2 < x k) →
+      (0 < restGamma4F cfg x ∨
+       (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨
+       yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2) := by
+  let Goal : (Fin 6 → ℝ) → Prop := fun x =>
+    (∃ k ∈ S, x k ≤ 2) ∨
+    (0 < restGamma4F cfg x ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2)
+  have hsym_p : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
+      (∀ i : Fin 6, cfg.lmMask (p i) = cfg.lmMask i) →
+      (∀ k ∈ S, p k ∉ S → (qrToQ (root.hi (p k)) : ℝ) ≤ 2) →
+      ∀ x : Fin 6 → ℝ, (tBox root).mem x → (tBox root).mem (permAct p x) → Goal (permAct p x) → Goal x := by
+    intro p hp hlm_p hpin_p x _ hpx hGp
+    by_cases hpres : ∀ k ∈ S, p k ∈ S
+    · rcases hGp with ⟨k, hkS, hle⟩ | hF | ⟨k, hkS, hD⟩ | hrad
+      · exact Or.inl ⟨p k, hpres k hkS, hle⟩
+      · exact Or.inr (Or.inl (by rwa [restGamma4F_perm_V4 cfg p hp x] at hF))
+      · exact Or.inr (Or.inr (Or.inl ⟨p k, hpres k hkS, by rwa [restDerivTarget_perm_V4_all k cfg p hp hlm_p x] at hD⟩))
+      · exact Or.inr (Or.inr (Or.inr (by rwa [(v4_perm_invariants p hp x).2.1] at hrad)))
+    · push Not at hpres; obtain ⟨k, hkS, hpk_not⟩ := hpres
+      have hp_invol : ∀ i : Fin 6, p (p i) = i := fun i => by rcases hp with rfl | rfl | rfl <;> fin_cases i <;> rfl
+      have hpx_pk := (hpx (p k)).2
+      rw [show permAct p x (p k) = x k by unfold permAct; rw [hp_invol k]] at hpx_pk
+      exact Or.inl ⟨k, hkS, le_trans hpx_pk (hpin_p k hkS hpk_not)⟩
+  have hsymOn : SymInvariantOn symGrp (tBox root).mem Goal := by
+    cases symGrp with
+    | id => trivial
+    | z2_12_45 => have h := hpin cOxIdx1 (Or.inl ⟨rfl, rfl⟩); exact hsym_p cOxIdx1 (Or.inl rfl) h.1 h.2
+    | z2_14_25 => have h := hpin cOxIdx2 (Or.inr (Or.inl ⟨rfl, rfl⟩)); exact hsym_p cOxIdx2 (Or.inr (Or.inl rfl)) h.1 h.2
+    | z2_15_24 => have h := hpin cOxIdx3 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))); exact hsym_p cOxIdx3 (Or.inr (Or.inr rfl)) h.1 h.2
+    | v4 =>
+      have h1 := hpin cOxIdx1 (Or.inr (Or.inr (Or.inr ⟨rfl, Or.inl rfl⟩)))
+      have h2 := hpin cOxIdx2 (Or.inr (Or.inr (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)))
+      have h3 := hpin cOxIdx3 (Or.inr (Or.inr (Or.inr ⟨rfl, Or.inr (Or.inr rfl)⟩)))
+      exact ⟨hsym_p cOxIdx1 (Or.inl rfl) h1.1 h1.2, hsym_p cOxIdx2 (Or.inr (Or.inl rfl)) h2.1 h2.2,
+             hsym_p cOxIdx3 (Or.inr (Or.inr rfl)) h3.1 h3.2⟩
+  have hmain := restSpec_tree_sound_goal_analytic specs [.rad2Gt2] [] symGrp root tree Goal hchk
+    (fun _ => restBoxDom_of_rat h0l hlo) (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
+    (fun s hs => by
+      have := hlm_root s hs
+      cases s with
+      | gamma4 _ => exact this
+      | deriv _ _ => trivial
+      | _ => rcases hspecs_ok _ hs with ⟨_, _, h⟩ | h <;> cases h)
+    (fun x _ htg => by
+      rcases htg with ⟨F, hFmem, hFpos⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, hp, _⟩
+      · obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hFmem
+        rcases hspecs_ok s hs with ⟨k, hkS, rfl⟩ | rfl
+        · exact Or.inr (Or.inr (Or.inl ⟨k, hkS, hFpos⟩))
+        · exact Or.inr (Or.inl hFpos)
+      · simp only [List.mem_singleton] at hcg; subst hcg; exact Or.inr (Or.inr (Or.inr hcgp))
+      · cases hp)
+    hsymOn (fun _ _ _ _ hc => by cases hc)
+  intro x hx hdom hgt
+  rcases hmain x hx (fun _ => hdom) with ⟨k, hkS, hle⟩ | hrest
+  · exact absurd (hgt k hkS) (not_lt.mpr hle)
+  · exact hrest
+
+private theorem cube3_dom_pt_c {ax1 ax2 ax3 : Fin 6} {base : Fin 6 → ℝ}
+    (hdom_all : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 else base i) ≤ x i ∧
+        x i ≤ (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 * hminus else base i)) → RestCornerDom x)
+    {x : Fin 6 → ℝ} (hfix : ∀ i, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i)
+    (h1l : 2 ≤ x ax1) (h1h : x ax1 ≤ 2 * hminus) (h2l : 2 ≤ x ax2) (h2h : x ax2 ≤ 2 * hminus)
+    (h3l : 2 ≤ x ax3) (h3h : x ax3 ≤ 2 * hminus) : RestCornerDom x :=
+  hdom_all x fun i => by
+    by_cases h1 : i = ax1; · subst h1; simp [h1l, h1h]
+    by_cases h2 : i = ax2; · subst h2; simp [h2l, h2h]
+    by_cases h3 : i = ax3; · subst h3; simp [h3l, h3h]
+    simp [h1, h2, h3, hfix i h1 h2 h3]
+
+private theorem v4_dom_perm_c {p : Fin 6 → Fin 6} (hp : p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3)
+    {x : Fin 6 → ℝ} (hd : RestCornerDom x) : RestCornerDom (permAct p x) := by
+  have hinv := restCornerDom_symInv_all .v4
+  have hx_eq : x = permAct p (permAct p x) := by funext i; rcases hp with rfl | rfl | rfl <;> fin_cases i <;> rfl
+  rcases hp with rfl | rfl | rfl
+  · exact hinv.1 _ (by rwa [← hx_eq])
+  · exact hinv.2.1 _ (by rwa [← hx_eq])
+  · exact hinv.2.2 _ (by rwa [← hx_eq])
+
+private theorem close_cube3_id_band_analytic (cfg : RestFormulaCfg) (ax1 ax2 ax3 : Fin 6)
+    (h12 : ax1 ≠ ax2) (h13 : ax1 ≠ ax3) (h23 : ax2 ≠ ax3)
+    (hlm123 : cfg.lmMask ax1 = true ∧ cfg.lmMask ax2 = true ∧ cfg.lmMask ax3 = true)
+    (base : Fin 6 → ℝ)
+    (hdom_all : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 else base i) ≤ x i ∧
+        x i ≤ (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 * hminus else base i)) → RestCornerDom x)
+    (hlm_all : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 else base i) ≤ x i ∧
+        x i ≤ (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 * hminus else base i)) →
+      ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
+    (b000 : CBox6) (t000 : RestTree)
+    (ok000 : checkRestTreeAnalytic56 [.gamma4 cfg] [.rad2Gt2] [] .id b000 t000 = true)
+    (hb000 : BoxOK b000) (hlm000 : BoxLmOK cfg b000)
+    (hsub000 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → x ax1 = 2 → x ax2 = 2 → x ax3 = 2 → (tBox b000).mem x)
+    (s100 : List RestDagSpec) (b100 : CBox6) (t100 : RestTree)
+    (ok100 : checkRestTreeAnalytic56 (s100.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b100 t100 = true)
+    (hs100 : ∀ s ∈ s100, (∃ k ∈ ({ax1} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb100 : BoxOK b100) (hlm100 : BoxLmOK cfg b100)
+    (hsub100 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → 2 ≤ x ax1 → x ax1 ≤ 2 * hminus → x ax2 = 2 → x ax3 = 2 → (tBox b100).mem x)
+    (s010 : List RestDagSpec) (b010 : CBox6) (t010 : RestTree)
+    (ok010 : checkRestTreeAnalytic56 (s010.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b010 t010 = true)
+    (hs010 : ∀ s ∈ s010, (∃ k ∈ ({ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb010 : BoxOK b010) (hlm010 : BoxLmOK cfg b010)
+    (hsub010 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → x ax1 = 2 → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → x ax3 = 2 → (tBox b010).mem x)
+    (s001 : List RestDagSpec) (b001 : CBox6) (t001 : RestTree)
+    (ok001 : checkRestTreeAnalytic56 (s001.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b001 t001 = true)
+    (hs001 : ∀ s ∈ s001, (∃ k ∈ ({ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb001 : BoxOK b001) (hlm001 : BoxLmOK cfg b001)
+    (hsub001 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → x ax1 = 2 → x ax2 = 2 → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b001).mem x)
+    (s110 : List RestDagSpec) (b110 : CBox6) (t110 : RestTree)
+    (ok110 : checkRestTreeAnalytic56 (s110.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b110 t110 = true)
+    (hs110 : ∀ s ∈ s110, (∃ k ∈ ({ax1, ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb110 : BoxOK b110) (hlm110 : BoxLmOK cfg b110)
+    (hsub110 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → 2 ≤ x ax1 → x ax1 ≤ 2 * hminus → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → x ax3 = 2 → (tBox b110).mem x)
+    (s101 : List RestDagSpec) (b101 : CBox6) (t101 : RestTree)
+    (ok101 : checkRestTreeAnalytic56 (s101.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b101 t101 = true)
+    (hs101 : ∀ s ∈ s101, (∃ k ∈ ({ax1, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb101 : BoxOK b101) (hlm101 : BoxLmOK cfg b101)
+    (hsub101 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → 2 ≤ x ax1 → x ax1 ≤ 2 * hminus → x ax2 = 2 → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b101).mem x)
+    (s011 : List RestDagSpec) (b011 : CBox6) (t011 : RestTree)
+    (ok011 : checkRestTreeAnalytic56 (s011.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b011 t011 = true)
+    (hs011 : ∀ s ∈ s011, (∃ k ∈ ({ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb011 : BoxOK b011) (hlm011 : BoxLmOK cfg b011)
+    (hsub011 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → x ax1 = 2 → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b011).mem x)
+    (s111 : List RestDagSpec) (b111 : CBox6) (t111 : RestTree)
+    (ok111 : checkRestTreeAnalytic56 (s111.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b111 t111 = true)
+    (hs111 : ∀ s ∈ s111, (∃ k ∈ ({ax1, ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb111 : BoxOK b111) (hlm111 : BoxLmOK cfg b111)
+    (hsub111 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → 2 ≤ x ax1 → x ax1 ≤ 2 * hminus → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b111).mem x) :
+    ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) →
+      2 ≤ x ax1 → x ax1 ≤ 2 * hminus → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus →
+      2 ≤ x ax3 → x ax3 ≤ 2 * hminus →
+      0 < restGamma4F cfg x ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
+  have hev := fun (S : Finset (Fin 6)) (specs : List RestDagSpec) (b : CBox6) (t : RestTree)
+      (hok : checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b t = true)
+      (hs : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
+      (hb : BoxOK b) (hlm : BoxLmOK cfg b) =>
+    fermat_sym_rad2_face_eval_analytic cfg S .id specs b t hok
+      (fun _ hp => by rcases hp with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> cases h)
+      hs hb.1 hb.2.1 hb.2.2.1 hb.2.2.2 (fun s hsm => by rcases hs s hsm with ⟨_, _, rfl⟩ | rfl; trivial; exact hlm)
+  have h1s := fun {a : Fin 6} {x : Fin 6 → ℝ} (r : 0 < restGamma4F cfg x ∨ (∃ k ∈ ({a} : Finset (Fin 6)), 0 < restDerivTarget k cfg x) ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2) =>
+    r.imp id (Or.imp (fun ⟨_, hk, hD⟩ => by rw [Finset.mem_singleton.mp hk] at hD; exact hD) id)
+  refine fermat_cube3_rad2 cfg ax1 ax2 ax3 h12 h13 h23 hlm123 base hdom_all hlm_all
+    (fun x hfix h1 h2 h3 => eval_gamma4_sym_rad2_analytic cfg .id b000 t000 ok000 hb000 hlm000 x (hsub000 x hfix h1 h2 h3)
+      (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus])))
+    (fun x hfix h1l h1h h2 h3 => h1s <| hev {ax1} s100 b100 t100 ok100 hs100 hb100 hlm100 x
+      (hsub100 x hfix h1l.le h1h h2 h3) (cube3_dom_pt_c hdom_all hfix h1l.le h1h (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus]))
+      (fun k hk => by simp at hk; subst hk; exact h1l))
+    (fun x hfix h1 h2l h2h h3 => h1s <| hev {ax2} s010 b010 t010 ok010 hs010 hb010 hlm010 x
+      (hsub010 x hfix h1 h2l.le h2h h3) (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) h2l.le h2h (by linarith) (by linarith [two_le_two_hminus]))
+      (fun k hk => by simp at hk; subst hk; exact h2l))
+    (fun x hfix h1 h2 h3l h3h => h1s <| hev {ax3} s001 b001 t001 ok001 hs001 hb001 hlm001 x
+      (hsub001 x hfix h1 h2 h3l.le h3h) (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus]) h3l.le h3h)
+      (fun k hk => by simp at hk; subst hk; exact h3l))
+    (fun x hfix h1l h1h h2l h2h h3 => hev {ax1, ax2} s110 b110 t110 ok110 hs110 hb110 hlm110 x
+      (hsub110 x hfix h1l.le h1h h2l.le h2h h3) (cube3_dom_pt_c hdom_all hfix h1l.le h1h h2l.le h2h (by linarith) (by linarith [two_le_two_hminus]))
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl <;> assumption))
+    (fun x hfix h1l h1h h2 h3l h3h => hev {ax1, ax3} s101 b101 t101 ok101 hs101 hb101 hlm101 x
+      (hsub101 x hfix h1l.le h1h h2 h3l.le h3h) (cube3_dom_pt_c hdom_all hfix h1l.le h1h (by linarith) (by linarith [two_le_two_hminus]) h3l.le h3h)
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl <;> assumption))
+    (fun x hfix h1 h2l h2h h3l h3h => hev {ax2, ax3} s011 b011 t011 ok011 hs011 hb011 hlm011 x
+      (hsub011 x hfix h1 h2l.le h2h h3l.le h3h) (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) h2l.le h2h h3l.le h3h)
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl <;> assumption))
+    (fun x hfix h1l h1h h2l h2h h3l h3h => hev {ax1, ax2, ax3} s111 b111 t111 ok111 hs111 hb111 hlm111 x
+      (hsub111 x hfix h1l.le h1h h2l.le h2h h3l.le h3h) (cube3_dom_pt_c hdom_all hfix h1l.le h1h h2l.le h2h h3l.le h3h)
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl | rfl <;> assumption))
+
+
+private theorem close_cube3_z2_band_analytic (cfg : RestFormulaCfg)
+    (sym : SymGroupKind) (p : Fin 6 → Fin 6)
+    (hp_sym : (sym = .z2_12_45 ∧ p = cOxIdx1) ∨ (sym = .z2_14_25 ∧ p = cOxIdx2))
+    (ax1 ax2 ax3 : Fin 6)
+    (h12 : ax1 ≠ ax2) (h13 : ax1 ≠ ax3) (h23 : ax2 ≠ ax3)
+    (hp_ax : p ax1 = ax2 ∧ p ax2 = ax1 ∧ p ax3 = ax3)
+    (hlm_p : ∀ i : Fin 6, cfg.lmMask (p i) = cfg.lmMask i)
+    (hlm123 : cfg.lmMask ax1 = true ∧ cfg.lmMask ax2 = true ∧ cfg.lmMask ax3 = true)
+    (base : Fin 6 → ℝ)
+    (hdom_all : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 else base i) ≤ x i ∧
+        x i ≤ (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 * hminus else base i)) → RestCornerDom x)
+    (hlm_all : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 else base i) ≤ x i ∧
+        x i ≤ (if i = ax1 ∨ i = ax2 ∨ i = ax3 then 2 * hminus else base i)) →
+      ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
+    (b000 : CBox6) (t000 : RestTree)
+    (ok000 : checkRestTreeAnalytic56 [.gamma4 cfg] [.rad2Gt2] [] sym b000 t000 = true)
+    (hb000 : BoxOK b000) (hlm000 : BoxLmOK cfg b000)
+    (hsub000 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → x ax1 = 2 → x ax2 = 2 → x ax3 = 2 → (tBox b000).mem x)
+    (s010 : List RestDagSpec) (b010 : CBox6) (t010 : RestTree)
+    (ok010 : checkRestTreeAnalytic56 (s010.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b010 t010 = true)
+    (hs010 : ∀ s ∈ s010, (∃ k ∈ ({ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb010 : BoxOK b010) (hlm010 : BoxLmOK cfg b010) (hpin010 : (qrToQ (b010.hi ax1) : ℝ) ≤ 2)
+    (hsub010 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → (x i = base i ∨ x i = base (p i))) →
+      x ax1 = 2 → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → x ax3 = 2 → (tBox b010).mem x)
+    (s001 : List RestDagSpec) (b001 : CBox6) (t001 : RestTree)
+    (ok001 : checkRestTreeAnalytic56 (s001.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b001 t001 = true)
+    (hs001 : ∀ s ∈ s001, (∃ k ∈ ({ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb001 : BoxOK b001) (hlm001 : BoxLmOK cfg b001)
+    (hsub001 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → x ax1 = 2 → x ax2 = 2 → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b001).mem x)
+    (s110 : List RestDagSpec) (b110 : CBox6) (t110 : RestTree)
+    (ok110 : checkRestTreeAnalytic56 (s110.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b110 t110 = true)
+    (hs110 : ∀ s ∈ s110, (∃ k ∈ ({ax1, ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb110 : BoxOK b110) (hlm110 : BoxLmOK cfg b110)
+    (hsub110 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → 2 ≤ x ax1 → x ax1 ≤ 2 * hminus → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → x ax3 = 2 → (tBox b110).mem x)
+    (s011 : List RestDagSpec) (b011 : CBox6) (t011 : RestTree)
+    (ok011 : checkRestTreeAnalytic56 (s011.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b011 t011 = true)
+    (hs011 : ∀ s ∈ s011, (∃ k ∈ ({ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb011 : BoxOK b011) (hlm011 : BoxLmOK cfg b011) (hpin011 : (qrToQ (b011.hi ax1) : ℝ) ≤ 2)
+    (hsub011 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → (x i = base i ∨ x i = base (p i))) →
+      x ax1 = 2 → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b011).mem x)
+    (s111 : List RestDagSpec) (b111 : CBox6) (t111 : RestTree)
+    (ok111 : checkRestTreeAnalytic56 (s111.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b111 t111 = true)
+    (hs111 : ∀ s ∈ s111, (∃ k ∈ ({ax1, ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb111 : BoxOK b111) (hlm111 : BoxLmOK cfg b111)
+    (hsub111 : ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) → 2 ≤ x ax1 → x ax1 ≤ 2 * hminus → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus → 2 ≤ x ax3 → x ax3 ≤ 2 * hminus → (tBox b111).mem x) :
+    ∀ x : Fin 6 → ℝ, (∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → x i = base i) →
+      2 ≤ x ax1 → x ax1 ≤ 2 * hminus → 2 ≤ x ax2 → x ax2 ≤ 2 * hminus →
+      2 ≤ x ax3 → x ax3 ≤ 2 * hminus →
+      0 < restGamma4F cfg x ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
+  have hp_v4 : p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3 := by
+    rcases hp_sym with ⟨_, rfl⟩ | ⟨_, rfl⟩; exact Or.inl rfl; exact Or.inr (Or.inl rfl)
+  have hp_invol : ∀ i : Fin 6, p (p i) = i := fun i => by rcases hp_sym with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> fin_cases i <;> rfl
+  have hp_ne_ax : ∀ i : Fin 6, i ≠ ax1 → i ≠ ax2 → i ≠ ax3 → p i ≠ ax1 ∧ p i ≠ ax2 ∧ p i ≠ ax3 := fun i h1 h2 h3 =>
+    ⟨fun heq => h2 (by rw [← hp_invol i, heq, hp_ax.1]), fun heq => h1 (by rw [← hp_invol i, heq, hp_ax.2.1]),
+     fun heq => h3 (by rw [← hp_invol i, heq, hp_ax.2.2])⟩
+  have hev := fun (S : Finset (Fin 6)) (specs : List RestDagSpec) (b : CBox6) (t : RestTree)
+      (hok : checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b t = true)
+      (hpinS : ∀ k ∈ S, p k ∉ S → (qrToQ (b.hi (p k)) : ℝ) ≤ 2)
+      (hs : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
+      (hb : BoxOK b) (hlm : BoxLmOK cfg b) =>
+    fermat_sym_rad2_face_eval_analytic cfg S sym specs b t hok
+      (fun q hq => by
+        have hqp : q = p := by
+          rcases hp_sym with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+            rcases hq with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, _⟩ <;> cases h1 <;> exact h2
+        subst hqp; exact ⟨hlm_p, hpinS⟩)
+      hs hb.1 hb.2.1 hb.2.2.1 hb.2.2.2 (fun s hsm => by rcases hs s hsm with ⟨_, _, rfl⟩ | rfl; trivial; exact hlm)
+  have h1s := fun {a : Fin 6} {x : Fin 6 → ℝ} (r : 0 < restGamma4F cfg x ∨ (∃ k ∈ ({a} : Finset (Fin 6)), 0 < restDerivTarget k cfg x) ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2) =>
+    r.imp id (Or.imp (fun ⟨_, hk, hD⟩ => by rw [Finset.mem_singleton.mp hk] at hD; exact hD) id)
+  refine fermat_cube3_rad2 cfg ax1 ax2 ax3 h12 h13 h23 hlm123 base hdom_all hlm_all
+    (fun x hfix h1 h2 h3 => eval_gamma4_sym_rad2_analytic cfg sym b000 t000 ok000 hb000 hlm000 x (hsub000 x hfix h1 h2 h3)
+      (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus])))
+    (fun x hfix h1l h1h h2 h3 => by
+      have hr := hev {ax2} s010 b010 t010 ok010 (fun k hk _ => by simp at hk; subst hk; rwa [hp_ax.2.1]) hs010 hb010 hlm010
+        (permAct p x)
+        (hsub010 (permAct p x) (fun i hi1 hi2 hi3 => Or.inr (by have hn := hp_ne_ax i hi1 hi2 hi3; exact hfix (p i) hn.1 hn.2.1 hn.2.2))
+          (by unfold permAct; rw [hp_ax.1]; exact h2) (by unfold permAct; rw [hp_ax.2.1]; exact h1l.le)
+          (by unfold permAct; rw [hp_ax.2.1]; exact h1h) (by unfold permAct; rw [hp_ax.2.2]; exact h3))
+        (v4_dom_perm_c hp_v4 (cube3_dom_pt_c hdom_all hfix h1l.le h1h (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus])))
+        (fun k hk => by simp at hk; subst hk; unfold permAct; rw [hp_ax.2.1]; exact h1l)
+      rcases hr with hF | ⟨k, hk, hD⟩ | hR
+      · rw [restGamma4F_perm_V4 cfg p hp_v4 x] at hF; exact Or.inl hF
+      · simp at hk; subst k; rw [restDerivTarget_perm_V4_all ax2 cfg p hp_v4 hlm_p x, hp_ax.2.1] at hD; exact Or.inr (Or.inl hD)
+      · rw [(v4_perm_invariants p hp_v4 x).2.1] at hR; exact Or.inr (Or.inr hR))
+    (fun x hfix h1 h2l h2h h3 => h1s <| hev {ax2} s010 b010 t010 ok010
+      (fun k hk _ => by simp at hk; subst hk; rwa [hp_ax.2.1]) hs010 hb010 hlm010 x
+      (hsub010 x (fun i hi1 hi2 hi3 => Or.inl (hfix i hi1 hi2 hi3)) h1 h2l.le h2h h3)
+      (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) h2l.le h2h (by linarith) (by linarith [two_le_two_hminus]))
+      (fun k hk => by simp at hk; subst hk; exact h2l))
+    (fun x hfix h1 h2 h3l h3h => h1s <| hev {ax3} s001 b001 t001 ok001
+      (fun k hk hnk => by simp at hk; subst hk; rw [hp_ax.2.2] at hnk; exact absurd (by simp) hnk) hs001 hb001 hlm001 x
+      (hsub001 x hfix h1 h2 h3l.le h3h)
+      (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) (by linarith) (by linarith [two_le_two_hminus]) h3l.le h3h)
+      (fun k hk => by simp at hk; subst hk; exact h3l))
+    (fun x hfix h1l h1h h2l h2h h3 => hev {ax1, ax2} s110 b110 t110 ok110
+      (fun k hk hnk => by simp at hk; rcases hk with rfl | rfl; rw [hp_ax.1] at hnk; exact absurd (by simp) hnk; rw [hp_ax.2.1] at hnk; exact absurd (by simp) hnk)
+      hs110 hb110 hlm110 x (hsub110 x hfix h1l.le h1h h2l.le h2h h3)
+      (cube3_dom_pt_c hdom_all hfix h1l.le h1h h2l.le h2h (by linarith) (by linarith [two_le_two_hminus]))
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl <;> assumption))
+    (fun x hfix h1l h1h h2 h3l h3h => by
+      have hr := hev {ax2, ax3} s011 b011 t011 ok011
+        (fun k hk hnk => by simp at hk; rcases hk with rfl | rfl; rwa [hp_ax.2.1]; rw [hp_ax.2.2] at hnk; exact absurd (by simp) hnk)
+        hs011 hb011 hlm011 (permAct p x)
+        (hsub011 (permAct p x) (fun i hi1 hi2 hi3 => Or.inr (by have hn := hp_ne_ax i hi1 hi2 hi3; exact hfix (p i) hn.1 hn.2.1 hn.2.2))
+          (by unfold permAct; rw [hp_ax.1]; exact h2) (by unfold permAct; rw [hp_ax.2.1]; exact h1l.le)
+          (by unfold permAct; rw [hp_ax.2.1]; exact h1h) (by unfold permAct; rw [hp_ax.2.2]; exact h3l.le)
+          (by unfold permAct; rw [hp_ax.2.2]; exact h3h))
+        (v4_dom_perm_c hp_v4 (cube3_dom_pt_c hdom_all hfix h1l.le h1h (by linarith) (by linarith [two_le_two_hminus]) h3l.le h3h))
+        (fun k hk => by simp at hk; rcases hk with rfl | rfl; unfold permAct; rw [hp_ax.2.1]; exact h1l; unfold permAct; rw [hp_ax.2.2]; exact h3l)
+      rcases hr with hF | ⟨k, hk, hD⟩ | hR
+      · rw [restGamma4F_perm_V4 cfg p hp_v4 x] at hF; exact Or.inl hF
+      · simp only [Finset.mem_insert, Finset.mem_singleton] at hk; rcases hk with hk | hk
+        · rw [hk] at hD; rw [restDerivTarget_perm_V4_all ax2 cfg p hp_v4 hlm_p x, hp_ax.2.1] at hD; exact Or.inr (Or.inl ⟨ax1, by simp, hD⟩)
+        · rw [hk] at hD; rw [restDerivTarget_perm_V4_all ax3 cfg p hp_v4 hlm_p x, hp_ax.2.2] at hD; exact Or.inr (Or.inl ⟨ax3, by simp, hD⟩)
+      · rw [(v4_perm_invariants p hp_v4 x).2.1] at hR; exact Or.inr (Or.inr hR))
+    (fun x hfix h1 h2l h2h h3l h3h => hev {ax2, ax3} s011 b011 t011 ok011
+      (fun k hk hnk => by simp at hk; rcases hk with rfl | rfl; rwa [hp_ax.2.1]; rw [hp_ax.2.2] at hnk; exact absurd (by simp) hnk)
+      hs011 hb011 hlm011 x (hsub011 x (fun i hi1 hi2 hi3 => Or.inl (hfix i hi1 hi2 hi3)) h1 h2l.le h2h h3l.le h3h)
+      (cube3_dom_pt_c hdom_all hfix (by linarith) (by linarith [two_le_two_hminus]) h2l.le h2h h3l.le h3h)
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl <;> assumption))
+    (fun x hfix h1l h1h h2l h2h h3l h3h => hev {ax1, ax2, ax3} s111 b111 t111 ok111
+      (fun k hk hnk => by simp at hk; rcases hk with rfl | rfl | rfl
+                          · rw [hp_ax.1] at hnk; exact absurd (by simp) hnk
+                          · rw [hp_ax.2.1] at hnk; exact absurd (by simp) hnk
+                          · rw [hp_ax.2.2] at hnk; exact absurd (by simp) hnk)
+      hs111 hb111 hlm111 x (hsub111 x hfix h1l.le h1h h2l.le h2h h3l.le h3h)
+      (cube3_dom_pt_c hdom_all hfix h1l.le h1h h2l.le h2h h3l.le h3h)
+      (fun k hk => by simp at hk; rcases hk with rfl | rfl | rfl <;> assumption))
+
+
 private theorem close_partC_z2 (cfg : RestFormulaCfg) (sym : SymGroupKind) (p : Fin 6 → Fin 6)
     (hp_sym : (sym = .z2_12_45 ∧ p = cOxIdx1) ∨ (sym = .z2_14_25 ∧ p = cOxIdx2))
     (ax1 ax2 ax3 : Fin 6) (h12 : ax1 ≠ ax2) (h13 : ax1 ≠ ax3) (h23 : ax2 ≠ ax3)
@@ -226,26 +572,26 @@ private theorem close_partC_z2 (cfg : RestFormulaCfg) (sym : SymGroupKind) (p : 
     (hcfg : cfg.lmMask = fun i => bandLm (bk i))
     (base : Fin 6 → ℝ) (hbase : ∀ i : Fin 6, bandLo (bk i) ≤ base i ∧ base i ≤ bandHi (bk i))
     (b000 : CBox6) (t000 : RestTree)
-    (ok000 : checkRestTreeAny [mkRestGamma4Nodes cfg] [.rad2Gt2] [] sym b000 t000)
+    (ok000 : checkRestTreeAnalytic56 [.gamma4 cfg] [.rad2Gt2] [] sym b000 t000 = true)
     (hc000 : checkFaceBox cfg.lmMask bk (fun i => i == ax1 || i == ax2 || i == ax3) (fun _ => false) none b000 = true)
     (s010 : List RestDagSpec) (b010 : CBox6) (t010 : RestTree)
-    (ok010 : checkRestTreeAny (s010.map RestDagSpec.mkFn) [.rad2Gt2] [] sym b010 t010)
+    (ok010 : checkRestTreeAnalytic56 (s010.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b010 t010 = true)
     (hs010 : ∀ s ∈ s010, (∃ k ∈ ({ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc010 : checkFaceBox cfg.lmMask bk (fun i => i == ax1 || i == ax3) (fun i => i == ax2) (some ax1) b010 = true)
     (s001 : List RestDagSpec) (b001 : CBox6) (t001 : RestTree)
-    (ok001 : checkRestTreeAny (s001.map RestDagSpec.mkFn) [.rad2Gt2] [] sym b001 t001)
+    (ok001 : checkRestTreeAnalytic56 (s001.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b001 t001 = true)
     (hs001 : ∀ s ∈ s001, (∃ k ∈ ({ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc001 : checkFaceBox cfg.lmMask bk (fun i => i == ax1 || i == ax2) (fun i => i == ax3) none b001 = true)
     (s110 : List RestDagSpec) (b110 : CBox6) (t110 : RestTree)
-    (ok110 : checkRestTreeAny (s110.map RestDagSpec.mkFn) [.rad2Gt2] [] sym b110 t110)
+    (ok110 : checkRestTreeAnalytic56 (s110.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b110 t110 = true)
     (hs110 : ∀ s ∈ s110, (∃ k ∈ ({ax1, ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc110 : checkFaceBox cfg.lmMask bk (fun i => i == ax3) (fun i => i == ax1 || i == ax2) none b110 = true)
     (s011 : List RestDagSpec) (b011 : CBox6) (t011 : RestTree)
-    (ok011 : checkRestTreeAny (s011.map RestDagSpec.mkFn) [.rad2Gt2] [] sym b011 t011)
+    (ok011 : checkRestTreeAnalytic56 (s011.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b011 t011 = true)
     (hs011 : ∀ s ∈ s011, (∃ k ∈ ({ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc011 : checkFaceBox cfg.lmMask bk (fun i => i == ax1) (fun i => i == ax2 || i == ax3) (some ax1) b011 = true)
     (s111 : List RestDagSpec) (b111 : CBox6) (t111 : RestTree)
-    (ok111 : checkRestTreeAny (s111.map RestDagSpec.mkFn) [.rad2Gt2] [] sym b111 t111)
+    (ok111 : checkRestTreeAnalytic56 (s111.map RestDagSpec.toAnalytic) [.rad2Gt2] [] sym b111 t111 = true)
     (hs111 : ∀ s ∈ s111, (∃ k ∈ ({ax1, ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc111 : checkFaceBox cfg.lmMask bk (fun _ => false) (fun i => i == ax1 || i == ax2 || i == ax3) none b111 = true) :
     0 < restGamma4F cfg base ∨ yOfX rad2X (base 0) (base 1) (base 2) (base 3) (base 4) (base 5) > 2 := by
@@ -262,7 +608,7 @@ private theorem close_partC_z2 (cfg : RestFormulaCfg) (sym : SymGroupKind) (p : 
     · simp only [hc, ↓reduceIte] at hi
       rcases hc with rfl | rfl | rfl <;> [rw [hbk_ax.1]; rw [hbk_ax.2.1]; rw [hbk_ax.2.2]] <;> exact hi
     · simp only [hc, ↓reduceIte] at hi; rw [le_antisymm hi.2 hi.1]; exact hbase i
-  have hres := CloseW0B.close_cube3_z2_band cfg sym p hp_sym ax1 ax2 ax3 h12 h13 h23 hp_ax
+  have hres := close_cube3_z2_band_analytic cfg sym p hp_sym ax1 ax2 ax3 h12 h13 h23 hp_ax
     (fun i => by simp only [hcfg, hbk_p]) (by rw [hcfg]; dsimp only; rw [hbk_ax.1, hbk_ax.2.1, hbk_ax.2.2]; exact ⟨rfl, rfl, rfl⟩) base
     (fun x hx => restCornerDom_of_bounds
       (by have hb0 := hcube_bnd x hx 0; rcases hbk0 with h | h <;> rw [h] at hb0 <;> simp only [bandLo] at hb0; linarith [nb17_two_hminus_bounds.1]; linarith [two_h0_eq])
@@ -320,34 +666,34 @@ private theorem close_partC_id (cfg : RestFormulaCfg)
     (hcfg : cfg.lmMask = fun i => bandLm (bk i))
     (base : Fin 6 → ℝ) (hbase : ∀ i : Fin 6, bandLo (bk i) ≤ base i ∧ base i ≤ bandHi (bk i))
     (b000 : CBox6) (t000 : RestTree)
-    (ok000 : checkRestTreeAny [mkRestGamma4Nodes cfg] [.rad2Gt2] [] .id b000 t000)
+    (ok000 : checkRestTreeAnalytic56 [.gamma4 cfg] [.rad2Gt2] [] .id b000 t000 = true)
     (hc000 : checkFaceBox cfg.lmMask bk (fun i => i == ax1 || i == ax2 || i == ax3) (fun _ => false) none b000 = true)
     (s100 : List RestDagSpec) (b100 : CBox6) (t100 : RestTree)
-    (ok100 : checkRestTreeAny (s100.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b100 t100)
+    (ok100 : checkRestTreeAnalytic56 (s100.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b100 t100 = true)
     (hs100 : ∀ s ∈ s100, (∃ k ∈ ({ax1} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc100 : checkFaceBox cfg.lmMask bk (fun i => i == ax2 || i == ax3) (fun i => i == ax1) none b100 = true)
     (s010 : List RestDagSpec) (b010 : CBox6) (t010 : RestTree)
-    (ok010 : checkRestTreeAny (s010.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b010 t010)
+    (ok010 : checkRestTreeAnalytic56 (s010.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b010 t010 = true)
     (hs010 : ∀ s ∈ s010, (∃ k ∈ ({ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc010 : checkFaceBox cfg.lmMask bk (fun i => i == ax1 || i == ax3) (fun i => i == ax2) none b010 = true)
     (s001 : List RestDagSpec) (b001 : CBox6) (t001 : RestTree)
-    (ok001 : checkRestTreeAny (s001.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b001 t001)
+    (ok001 : checkRestTreeAnalytic56 (s001.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b001 t001 = true)
     (hs001 : ∀ s ∈ s001, (∃ k ∈ ({ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc001 : checkFaceBox cfg.lmMask bk (fun i => i == ax1 || i == ax2) (fun i => i == ax3) none b001 = true)
     (s110 : List RestDagSpec) (b110 : CBox6) (t110 : RestTree)
-    (ok110 : checkRestTreeAny (s110.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b110 t110)
+    (ok110 : checkRestTreeAnalytic56 (s110.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b110 t110 = true)
     (hs110 : ∀ s ∈ s110, (∃ k ∈ ({ax1, ax2} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc110 : checkFaceBox cfg.lmMask bk (fun i => i == ax3) (fun i => i == ax1 || i == ax2) none b110 = true)
     (s101 : List RestDagSpec) (b101 : CBox6) (t101 : RestTree)
-    (ok101 : checkRestTreeAny (s101.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b101 t101)
+    (ok101 : checkRestTreeAnalytic56 (s101.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b101 t101 = true)
     (hs101 : ∀ s ∈ s101, (∃ k ∈ ({ax1, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc101 : checkFaceBox cfg.lmMask bk (fun i => i == ax2) (fun i => i == ax1 || i == ax3) none b101 = true)
     (s011 : List RestDagSpec) (b011 : CBox6) (t011 : RestTree)
-    (ok011 : checkRestTreeAny (s011.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b011 t011)
+    (ok011 : checkRestTreeAnalytic56 (s011.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b011 t011 = true)
     (hs011 : ∀ s ∈ s011, (∃ k ∈ ({ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc011 : checkFaceBox cfg.lmMask bk (fun i => i == ax1) (fun i => i == ax2 || i == ax3) none b011 = true)
     (s111 : List RestDagSpec) (b111 : CBox6) (t111 : RestTree)
-    (ok111 : checkRestTreeAny (s111.map RestDagSpec.mkFn) [.rad2Gt2] [] .id b111 t111)
+    (ok111 : checkRestTreeAnalytic56 (s111.map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b111 t111 = true)
     (hs111 : ∀ s ∈ s111, (∃ k ∈ ({ax1, ax2, ax3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hc111 : checkFaceBox cfg.lmMask bk (fun _ => false) (fun i => i == ax1 || i == ax2 || i == ax3) none b111 = true) :
     0 < restGamma4F cfg base ∨ yOfX rad2X (base 0) (base 1) (base 2) (base 3) (base 4) (base 5) > 2 := by
@@ -364,7 +710,7 @@ private theorem close_partC_id (cfg : RestFormulaCfg)
     · simp only [hc, ↓reduceIte] at hi
       rcases hc with rfl | rfl | rfl <;> [rw [hbk_ax.1]; rw [hbk_ax.2.1]; rw [hbk_ax.2.2]] <;> exact hi
     · simp only [hc, ↓reduceIte] at hi; rw [le_antisymm hi.2 hi.1]; exact hbase i
-  have hres := CloseW0B.close_cube3_id_band cfg ax1 ax2 ax3 h12 h13 h23
+  have hres := close_cube3_id_band_analytic cfg ax1 ax2 ax3 h12 h13 h23
     (by rw [hcfg]; dsimp only; rw [hbk_ax.1, hbk_ax.2.1, hbk_ax.2.2]; exact ⟨rfl, rfl, rfl⟩) base
     (fun x hx => restCornerDom_of_bounds
       (by have hb0 := hcube_bnd x hx 0; rcases hbk0 with h | h <;> rw [h] at hb0 <;> simp only [bandLo] at hb0; linarith [nb17_two_hminus_bounds.1]; linarith [two_h0_eq])
@@ -437,12 +783,12 @@ private theorem partC_0011_m1_0 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inl rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p456_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg, RestDagSpec.gamma4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p45_f6_ok_any (hs_deriv_g4 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg, RestDagSpec.gamma4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p56_f4_ok_any (hs_deriv_g4 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p4_f56_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p5_f46_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_pnone_f456_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p456_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg, RestDagSpec.gamma4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p45_f6_ok (hs_deriv_g4 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg, RestDagSpec.gamma4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p56_f4_ok (hs_deriv_g4 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p4_f56_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_p5_f46_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_0_pnone_f456_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0011_m1_1 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -455,14 +801,14 @@ private theorem partC_0011_m1_1 (y1 y2 y3 y4 y5 y6 : ℝ)
   have hres := close_partC_id cfg 3 4 5 (by decide) (by decide) (by decide) bk
     (Or.inl rfl) ⟨rfl, rfl, rfl⟩ (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p456_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p56_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p46_f5_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p46_f5_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p46_f5_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p45_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p6_f45_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p6_f45_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p6_f45_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p5_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p4_f56_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_pnone_f456_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p456_fbase_ok (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p56_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p46_f5_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p46_f5_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p46_f5_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p45_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p6_f45_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p6_f45_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p6_f45_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p5_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_p4_f56_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_1_pnone_f456_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0011_m1_2 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -477,12 +823,12 @@ private theorem partC_0011_m1_2 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inl rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p456_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p45_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p56_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p4_f56_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p5_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_pnone_f456_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p456_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p45_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p56_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p4_f56_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_p5_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m1_2_pnone_f456_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0011_m0_0 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -497,12 +843,12 @@ private theorem partC_0011_m0_0 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inr rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p456_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p45_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p56_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p4_f56_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p5_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_pnone_f456_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p456_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p45_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p56_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p4_f56_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_p5_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_0_pnone_f456_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0011_m0_1 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -515,14 +861,14 @@ private theorem partC_0011_m0_1 (y1 y2 y3 y4 y5 y6 : ℝ)
   have hres := close_partC_id cfg 3 4 5 (by decide) (by decide) (by decide) bk
     (Or.inr rfl) ⟨rfl, rfl, rfl⟩ (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p456_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p56_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p46_f5_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p46_f5_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p46_f5_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p45_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p6_f45_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p6_f45_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p6_f45_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p5_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p4_f56_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_pnone_f456_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p456_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p456_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p456_fbase_ok (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p56_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p56_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p56_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p46_f5_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p46_f5_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p46_f5_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p45_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p45_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p45_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p6_f45_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p6_f45_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p6_f45_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p5_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p5_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p5_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 4 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p4_f56_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p4_f56_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_p4_f56_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_pnone_f456_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_pnone_f456_tree Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_1_pnone_f456_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 theorem partC_0011 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -553,7 +899,7 @@ theorem partC_0011 (y1 y2 y3 y4 y5 y6 : ℝ)
             Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_2_box = true := by decide
         exact eval_partA_rad2
           Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_2_box Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_2_tree
-          Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_2_ok_any
+          Shards.nliRestGLFVCVK4.partC_i4_0_0011_m0_2_ok
           (checkFaceBox_ok hbox) (vec6 y1 y2 y3 y4 y5 y6)
           (checkFaceBox_mem hbox fun i => by
             rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -587,12 +933,12 @@ private theorem partC_0110_m1_0 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inl rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p346_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p34_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p36_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p4_f36_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p3_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_pnone_f346_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p346_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p34_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p36_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p4_f36_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_p3_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_0_pnone_f346_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0110_m1_1 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -605,14 +951,14 @@ private theorem partC_0110_m1_1 (y1 y2 y3 y4 y5 y6 : ℝ)
   have hres := close_partC_id cfg 2 3 5 (by decide) (by decide) (by decide) bk
     (Or.inl rfl) ⟨rfl, rfl, rfl⟩ (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p346_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p46_f3_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p46_f3_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p46_f3_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p36_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p34_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg, RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p6_f34_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p6_f34_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p6_f34_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p4_f36_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p3_f46_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg, RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_pnone_f346_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p346_fbase_ok (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p46_f3_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p46_f3_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p46_f3_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p36_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p34_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg, RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p6_f34_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p6_f34_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p6_f34_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p4_f36_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_p3_f46_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg, RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_1_pnone_f346_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0110_m1_2 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -627,12 +973,12 @@ private theorem partC_0110_m1_2 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inl rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p346_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p34_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p36_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p4_f36_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p3_f46_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_pnone_f346_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p346_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p34_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p36_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p4_f36_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg, RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_p3_f46_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m1_2_pnone_f346_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0110_m0_0 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -647,12 +993,12 @@ private theorem partC_0110_m0_0 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inr rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p346_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p34_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p36_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p4_f36_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p3_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_pnone_f346_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p346_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p34_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p36_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p4_f36_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_p3_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_0_pnone_f346_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0110_m0_1 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -665,14 +1011,14 @@ private theorem partC_0110_m0_1 (y1 y2 y3 y4 y5 y6 : ℝ)
   have hres := close_partC_id cfg 2 3 5 (by decide) (by decide) (by decide) bk
     (Or.inr rfl) ⟨rfl, rfl, rfl⟩ (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p346_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p46_f3_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p46_f3_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p46_f3_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p36_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p34_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p6_f34_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p6_f34_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p6_f34_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p4_f36_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p3_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_pnone_f346_ok_any (hs_deriv1 (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p346_fbase_ok (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p46_f3_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p46_f3_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p46_f3_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p36_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p34_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p6_f34_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p6_f34_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p6_f34_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p4_f36_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_p3_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_1_pnone_f346_ok (hs_deriv1 (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 private theorem partC_0110_m0_2 (y1 y2 y3 y4 y5 y6 : ℝ)
@@ -687,12 +1033,12 @@ private theorem partC_0110_m0_2 (y1 y2 y3 y4 y5 y6 : ℝ)
     (Or.inr rfl) ⟨rfl, rfl, rfl⟩ (fun i => by fin_cases i <;> rfl)
     (by funext i; fin_cases i <;> rfl) (vec6 y1 y2 y3 y4 y5 y6)
     (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨‹_›, ‹_›⟩)
-    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p346_fbase_ok_any (by decide)
-    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p34_f6_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p36_f4_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p4_f36_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p3_f46_ok_any (hs_deriv1 (by decide) cfg) (by decide)
-    [RestDagSpec.deriv 2 cfg, RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_pnone_f346_ok_any (hs_deriv2 (by decide) (by decide) cfg) (by decide)
+    Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p346_fbase_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p346_fbase_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p346_fbase_ok (by decide)
+    [RestDagSpec.deriv 5 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p34_f6_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p34_f6_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p34_f6_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p36_f4_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p36_f4_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p36_f4_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p4_f36_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p4_f36_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p4_f36_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p3_f46_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p3_f46_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_p3_f46_ok (hs_deriv1 (by decide) cfg) (by decide)
+    [RestDagSpec.deriv 2 cfg, RestDagSpec.deriv 3 cfg] Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_pnone_f346_box Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_pnone_f346_tree Shards.nliRestGLFVCVK4.partC_i4_0_0110_m0_2_pnone_f346_ok (hs_deriv2 (by decide) (by decide) cfg) (by decide)
   rw [cfgG_eq] at hres; simpa [vec6] using hres
 
 theorem partC_0110 (y1 y2 y3 y4 y5 y6 : ℝ)

@@ -10,6 +10,7 @@ module
 public import Kepler.Nli.Certs.RestCompact.CombinatorsW0
 public import Kepler.Nli.Certs.RestCompact.Shards.nliTskRIBCYXUsym
 public import Kepler.Nli.Certs.RestCompact.Shards.nliTskIYOUOBFsym
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 
 @[expose] public section
 
@@ -484,9 +485,73 @@ theorem v4_fermat_cascade_5_gen (cfg : RestFormulaCfg) (y1 lo4 hiw : ℝ)
     (fun a2 a3 a4 a5 a6 h1 h2 h3 h4 h5 => by simp at h1 h2 h3 h4 h5; exact hf23456 a2 a3 a4 a5 a6 h1.1 h1.2 h2.1 h2.2 h3.1 h3.2 h4.1 h4.2 h5.1 h5.2)
     y2 y3 y4 y5 y6 (by simpa using ⟨h2l, h2h⟩) (by simpa using ⟨h3l, h3h⟩) (by simpa using ⟨h4l, h4h⟩) (by simpa using ⟨h5l, h5h⟩) (by simpa using ⟨h6l, h6h⟩)
 
+private theorem fermat_v4_norad2_face_eval_noMC_analytic (cfg : RestFormulaCfg) (S : Finset (Fin 6))
+    (ords : List (Fin 6 × Fin 6))
+    (specs : List RestDagSpec) (root : CBox6) (tree : RestTree)
+    (hchk : checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [] ords .v4 root tree = true)
+    (hnoMC : restTreeNoMonoConcave tree = true)
+    (hS_sub : ∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5)
+    (hpin : ∀ i : Fin 6, (i = 1 ∨ i = 2 ∨ i = 4 ∨ i = 5) → i ∉ S → (qrToQ (root.hi i) : ℝ) ≤ 2)
+    (hlm_v4 : cfg.lmMask 1 = true ∧ cfg.lmMask 2 = true ∧ cfg.lmMask 4 = true ∧ cfg.lmMask 5 = true)
+    (hspecs_ok : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hord_inv : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
+      ∀ x : Fin 6 → ℝ, (∃ q ∈ ords, permAct p x q.1 < permAct p x q.2) → (∃ q ∈ ords, x q.1 < x q.2))
+    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (root.lo i) : ℝ))
+    (hdel : ∀ x : Fin 6 → ℝ, (tBox root).mem x → 0 < deltaXY x)
+    (hlm_root : ∀ s ∈ specs, match s with
+      | .gamma4 cfg' => ∀ x : Fin 6 → ℝ, (tBox root).mem x → ∀ i : Fin 6,
+          if cfg'.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
+      | _ => True) :
+    ∀ x : Fin 6 → ℝ, (tBox root).mem x → (∀ k ∈ S, 2 < x k) →
+      ((.gamma4 cfg ∈ specs ∧ 0 < restGamma4F cfg x) ∨
+       (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨
+       (∃ q ∈ ords, x q.1 < x q.2)) := by
+  let Goal : (Fin 6 → ℝ) → Prop := fun x =>
+    (∃ k ∈ S, x k ≤ 2) ∨
+    ((.gamma4 cfg ∈ specs ∧ 0 < restGamma4F cfg x) ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨ (∃ q ∈ ords, x q.1 < x q.2))
+  have hsym_step : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
+      ∀ x : Fin 6 → ℝ, (tBox root).mem x → (tBox root).mem (permAct p x) → Goal (permAct p x) → Goal x := by
+    intro p hp x _ hpx hGp
+    by_cases hpres : ∀ k ∈ S, p k ∈ S
+    · rcases hGp with ⟨k, hkS, hle⟩ | ⟨hmem, hF⟩ | ⟨k, hkS, hD⟩ | hord
+      · exact Or.inl ⟨p k, hpres k hkS, hle⟩
+      · exact Or.inr (Or.inl ⟨hmem, by rwa [restGamma4F_perm_V4 cfg p hp x] at hF⟩)
+      · exact Or.inr (Or.inr (Or.inl ⟨p k, hpres k hkS, by
+          rwa [restDerivTarget_perm_V4_all k cfg p hp (fun i => by rcases hp with rfl | rfl | rfl <;> fin_cases i <;> simp [cOxIdx1, cOxIdx2, cOxIdx3, vec6, hlm_v4.1, hlm_v4.2.1, hlm_v4.2.2.1, hlm_v4.2.2.2]) x] at hD⟩))
+      · exact Or.inr (Or.inr (Or.inr (hord_inv p hp x hord)))
+    · push Not at hpres; obtain ⟨k, hkS, hpk_not⟩ := hpres
+      have hp_invol : ∀ i : Fin 6, p (p i) = i := fun i => by rcases hp with rfl | rfl | rfl <;> fin_cases i <;> rfl
+      have hpk_wing : p k = 1 ∨ p k = 2 ∨ p k = 4 ∨ p k = 5 := by
+        rcases hS_sub k hkS with rfl | rfl | rfl | rfl | rfl <;> rcases hp with rfl | rfl | rfl <;> simp [cOxIdx1, cOxIdx2, cOxIdx3, vec6] at hpk_not ⊢
+        all_goals exact absurd hkS hpk_not
+      have hpx_pk := (hpx (p k)).2
+      rw [show permAct p x (p k) = x k by unfold permAct; rw [hp_invol k]] at hpx_pk
+      exact Or.inl ⟨k, hkS, le_trans hpx_pk (hpin (p k) hpk_wing hpk_not)⟩
+  have hmain := restSpec_tree_sound_goal_noMC_analytic specs [] ords .v4 root tree Goal hchk hnoMC
+    (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo) hdel
+    (fun s hs => by
+      have := hlm_root s hs
+      cases s with
+      | gamma4 _ => exact this
+      | deriv _ _ => trivial
+      | _ => rcases hspecs_ok _ hs with ⟨_, _, h⟩ | h <;> cases h)
+    (fun x _ htg => by
+      rcases htg with ⟨F, hFmem, hFpos⟩ | ⟨_, hcg, _⟩ | hord
+      · obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hFmem
+        rcases hspecs_ok s hs with ⟨k, hkS, rfl⟩ | rfl
+        · exact Or.inr (Or.inr (Or.inl ⟨k, hkS, hFpos⟩))
+        · exact Or.inr (Or.inl ⟨hs, hFpos⟩)
+      · cases hcg
+      · exact Or.inr (Or.inr (Or.inr hord)))
+    ⟨hsym_step cOxIdx1 (Or.inl rfl), hsym_step cOxIdx2 (Or.inr (Or.inl rfl)), hsym_step cOxIdx3 (Or.inr (Or.inr rfl))⟩
+  intro x hx hgt
+  rcases hmain x hx (fun h => absurd rfl h) with ⟨k, hkS, hle⟩ | hrest
+  · exact absurd (hgt k hkS) (not_lt.mpr hle)
+  · exact hrest
+
 private theorem eval_v4_noMC_tsk (cfg : RestFormulaCfg) (S : Finset (Fin 6))
     (specs : List RestDagSpec) (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny (specs.map RestDagSpec.mkFn) [] [] .v4 box tree)
+    (hok : checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [] [] .v4 box tree = true)
     (hnoMC : restTreeNoMonoConcave tree = true)
     (hS : ∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5)
     (hpin : ∀ i : Fin 6, (i = 1 ∨ i = 2 ∨ i = 4 ∨ i = 5) → i ∉ S → (qrToQ (box.hi i) : ℝ) ≤ 2)
@@ -500,14 +565,14 @@ private theorem eval_v4_noMC_tsk (cfg : RestFormulaCfg) (S : Finset (Fin 6))
       | _ => True)
     (x : Fin 6 → ℝ) (hx : (tBox box).mem x) (hgt : ∀ k ∈ S, 2 < x k) :
     0 < restGamma4F cfg x ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg x) := by
-  rcases fermat_v4_norad2_face_eval_noMC cfg S [] specs box tree hok hnoMC hS hpin hlm_v4 hs
+  rcases fermat_v4_norad2_face_eval_noMC_analytic cfg S [] specs box tree hok hnoMC hS hpin hlm_v4 hs
     (fun _ _ _ ⟨_, h, _⟩ => by cases h) hlo (tBox_del_of_tsk h0l h0h (fun i _ => hlo i) hhi) hlm_box x hx hgt with ⟨_, hF⟩ | hD | ⟨_, ho, _⟩
   · exact Or.inl hF
   · exact Or.inr hD
   · cases ho
 
 private theorem eval_g4_v4_tsk (cfg : RestFormulaCfg) (sym : SymGroupKind) (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny [mkRestGamma4Nodes cfg] [] [] sym box tree)
+    (hok : checkRestTreeAnalytic56 [.gamma4 cfg] [] [] sym box tree = true)
     (hbt : checkBoxTsk box 2 1 22627417 8000000 = true) (hlm : checkBoxLm cfg.lmMask box = true)
     (x : Fin 6 → ℝ) (hx : (tBox box).mem x) : 0 < restGamma4F cfg x := by
   obtain ⟨h0l, h0h, hlo, hhi⟩ := checkBoxTsk_sound (by norm_num) (by norm_num) hbt
@@ -525,7 +590,7 @@ private theorem eval_g4_v4_tsk (cfg : RestFormulaCfg) (sym : SymGroupKind) (box 
     | z2_12_45 => exact hp cOxIdx1 (Or.inl rfl)
     | z2_14_25 => exact hp cOxIdx2 (Or.inr (Or.inl rfl))
     | z2_15_24 => exact hp cOxIdx3 (Or.inr (Or.inr rfl))
-  rcases gamma4_tree_sound_any cfg [] [] sym box tree hok (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo)
+  rcases restGamma4_tree_sound_analytic cfg [] [] sym box tree hok (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo)
     (tBox_del_of_tsk (by norm_num at h0l; linarith) h0h (fun i _ => hlo i) hhi)
     (checkBoxLm_sound hlm) hsym x hx (fun h => absurd rfl h) with ⟨F, hF, hFp⟩ | ⟨_, hcg, _⟩ | ⟨_, ho, _⟩
   · simp only [List.mem_singleton] at hF; subst hF; exact hFp
@@ -573,7 +638,7 @@ theorem nliTskRIBCYXUsym : bank_TSKAJXYRIBCYXUsym := by
     ⟨by push_cast; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
   have h2_rng : ((2 : Int) : ℝ) / (1 : Nat) ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ ((2 : Int) : ℝ) / (1 : Nat) := by norm_num
   have hev_rib : ∀ (S : Finset (Fin 6)) (b1 b2 b3 b4 b5 : Bool) (specs : List RestDagSpec) (b : CBox6) (t : RestTree),
-      checkRestTreeAny (specs.map RestDagSpec.mkFn) [] ribOrds .v4 b t → restTreeNoMonoConcave t = true →
+      checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [] ribOrds .v4 b t = true → restTreeNoMonoConcave t = true →
       (∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) → checkPinWings S b = true →
       (b1 = decide ((1 : Fin 6) ∈ S) ∧ b2 = decide ((2 : Fin 6) ∈ S) ∧ b3 = decide ((3 : Fin 6) ∈ S) ∧
        b4 = decide ((4 : Fin 6) ∈ S) ∧ b5 = decide ((5 : Fin 6) ∈ S)) →
@@ -600,7 +665,7 @@ theorem nliTskRIBCYXUsym : bank_TSKAJXYRIBCYXUsym := by
       · subst hv; exact ⟨by linarith, by norm_num, by norm_num⟩
       · exact ⟨hv.2, by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
     have h2 := hbd hb2; have h3 := hbd hb3; have h4 := hbd hb4; have h5 := hbd hb5; have h6 := hbd hb6
-    have r := fermat_v4_norad2_face_eval_noMC cfg S ribOrds specs b t hok hnoMC hS (checkPinWings_sound hpinC)
+    have r := fermat_v4_norad2_face_eval_noMC_analytic cfg S ribOrds specs b t hok hnoMC hS (checkPinWings_sound hpinC)
       ⟨rfl, rfl, rfl, rfl⟩ hs ribOrds_v4_inv hlo'
       (tBox_del_of_tsk (hlo' 0) (le_trans h0h' (by norm_num)) (fun i _ => hlo' i) hhi')
       (fun s hsm => by
@@ -630,49 +695,49 @@ theorem nliTskRIBCYXUsym : bank_TSKAJXYRIBCYXUsym := by
     · simp only [ribOrds, List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] at hlt <;> linarith [h2.1, h3.1, h4.1, h5.1, h6.1]
   have hbase : 0 < restGamma4F cfg (vec6 y1 2 2 2 2 2) :=
-    eval_g4_v4_tsk cfg .v4 rib_p23456_fbase_box rib_p23456_fbase_tree rib_p23456_fbase_ok_any (by decide) (by decide) _
+    eval_g4_v4_tsk cfg .v4 rib_p23456_fbase_box rib_p23456_fbase_tree rib_p23456_fbase_ok (by decide) (by decide) _
       (tBox_mem_of_check (show checkSubBox rib_p23456_fbase_box (vec6 2001 2 2 2 2 2) (vec6 1000 1 1 1 1 1) (vec6 15397 2 2 2 2 2) (vec6 6250 1 1 1 1 1) = true by decide)
         fun i => by fin_cases i <;> simp only [vec6] <;> first | exact h1_rng | exact h2_rng)
   have hcas := v4_fermat_cascade_5_gen cfg y1 2 y1 le_rfl (by linarith) (by linarith) h1h
     (by linarith) (le_trans h1h (by linarith [two_hminus_hi_rat]))
     (by simp [cfg, cfgTsk, vec6]; linarith [two_hminus_lt_two_h0]) ⟨rfl, rfl, rfl, rfl, rfl⟩ hbase
-    (fun b6 h6l h6h => (hev_rib {5} false false false false true [.deriv 5 cfg, .gamma4 cfg] rib_p2345_f6_box rib_p2345_f6_tree rib_p2345_f6_ok_any (by decide) (by decide)
+    (fun b6 h6l h6h => (hev_rib {5} false false false false true [.deriv 5 cfg, .gamma4 cfg] rib_p2345_f6_box rib_p2345_f6_tree rib_p2345_f6_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 2 2 2 b6 rfl rfl rfl rfl ⟨h6l, h6h⟩).imp id fun ⟨_, hk, hD⟩ => by simp at hk; subst hk; exact hD)
-    (fun b5 b6 h5l h5h h6l h6h => hev_rib {4, 5} false false false true true [.deriv 4 cfg, .gamma4 cfg] rib_p234_f56_box rib_p234_f56_tree rib_p234_f56_ok_any (by decide) (by decide)
+    (fun b5 b6 h5l h5h h6l h6h => hev_rib {4, 5} false false false true true [.deriv 4 cfg, .gamma4 cfg] rib_p234_f56_box rib_p234_f56_tree rib_p234_f56_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 2 2 b5 b6 rfl rfl rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b3 b6 h3l h3h h6l h6h => hev_rib {2, 5} false true false false true [.deriv 2 cfg, .deriv 5 cfg, .gamma4 cfg] rib_p245_f36_box rib_p245_f36_tree rib_p245_f36_ok_any (by decide) (by decide)
+    (fun b3 b6 h3l h3h h6l h6h => hev_rib {2, 5} false true false false true [.deriv 2 cfg, .deriv 5 cfg, .gamma4 cfg] rib_p245_f36_box rib_p245_f36_tree rib_p245_f36_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 b3 2 2 b6 rfl ⟨h3l, h3h⟩ rfl rfl ⟨h6l, h6h⟩)
-    (fun b3 b5 h3l h3h h5l h5h => hev_rib {2, 4} false true false true false [.deriv 2 cfg, .deriv 4 cfg, .gamma4 cfg] rib_p246_f35_box rib_p246_f35_tree rib_p246_f35_ok_any (by decide) (by decide)
+    (fun b3 b5 h3l h3h h5l h5h => hev_rib {2, 4} false true false true false [.deriv 2 cfg, .deriv 4 cfg, .gamma4 cfg] rib_p246_f35_box rib_p246_f35_tree rib_p246_f35_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 b3 2 b5 2 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ rfl)
-    (fun b3 b5 b6 h3l h3h h5l h5h h6l h6h => hev_rib {2, 4, 5} false true false true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg] rib_p24_f356_box rib_p24_f356_tree rib_p24_f356_ok_any (by decide) (by decide)
+    (fun b3 b5 b6 h3l h3h h5l h5h h6l h6h => hev_rib {2, 4, 5} false true false true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg] rib_p24_f356_box rib_p24_f356_tree rib_p24_f356_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
       (by decide) (by decide) 2 b3 2 b5 b6 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b2 b3 b5 b6 h2l h2h h3l h3h h5l h5h h6l h6h => hev_rib {1, 2, 4, 5} true true false true true [.deriv 1 cfg, .deriv 2 cfg, .deriv 4 cfg] rib_p4_f2356_box rib_p4_f2356_tree rib_p4_f2356_ok_any (by decide) (by decide)
+    (fun b2 b3 b5 b6 h2l h2h h3l h3h h5l h5h h6l h6h => hev_rib {1, 2, 4, 5} true true false true true [.deriv 1 cfg, .deriv 2 cfg, .deriv 4 cfg] rib_p4_f2356_box rib_p4_f2356_tree rib_p4_f2356_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
       (by decide) (by decide) b2 b3 2 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b4 h4l h4h => (hev_rib {3} false false true false false [.deriv 3 cfg, .gamma4 cfg] rib_p2356_f4_box rib_p2356_f4_tree rib_p2356_f4_ok_any (by decide) (by decide)
+    (fun b4 h4l h4h => (hev_rib {3} false false true false false [.deriv 3 cfg, .gamma4 cfg] rib_p2356_f4_box rib_p2356_f4_tree rib_p2356_f4_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 2 b4 2 2 rfl rfl ⟨h4l, h4h⟩ rfl rfl).imp id fun ⟨_, hk, hD⟩ => by simp at hk; subst hk; exact hD)
-    (fun b4 b6 h4l h4h h6l h6h => hev_rib {3, 5} false false true false true [.deriv 3 cfg, .deriv 5 cfg, .gamma4 cfg] rib_p235_f46_box rib_p235_f46_tree rib_p235_f46_ok_any (by decide) (by decide)
+    (fun b4 b6 h4l h4h h6l h6h => hev_rib {3, 5} false false true false true [.deriv 3 cfg, .deriv 5 cfg, .gamma4 cfg] rib_p235_f46_box rib_p235_f46_tree rib_p235_f46_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 2 b4 2 b6 rfl rfl ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-    (fun b4 b5 b6 h4l h4h h5l h5h h6l h6h => hev_rib {3, 4, 5} false false true true true [.deriv 3 cfg, .deriv 4 cfg, .gamma4 cfg] rib_p23_f456_box rib_p23_f456_tree rib_p23_f456_ok_any (by decide) (by decide)
+    (fun b4 b5 b6 h4l h4h h5l h5h h6l h6h => hev_rib {3, 4, 5} false false true true true [.deriv 3 cfg, .deriv 4 cfg, .gamma4 cfg] rib_p23_f456_box rib_p23_f456_tree rib_p23_f456_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
       (by decide) (by decide) 2 2 b4 b5 b6 rfl rfl ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b3 b4 b6 h3l h3h h4l h4h h6l h6h => hev_rib {2, 3, 5} false true true false true [.deriv 2 cfg, .deriv 3 cfg] rib_p25_f346_box rib_p25_f346_tree rib_p25_f346_ok_any (by decide) (by decide)
+    (fun b3 b4 b6 h3l h3h h4l h4h h6l h6h => hev_rib {2, 3, 5} false true true false true [.deriv 2 cfg, .deriv 3 cfg] rib_p25_f346_box rib_p25_f346_tree rib_p25_f346_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
       (by decide) (by decide) 2 b3 b4 2 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-    (fun b3 b4 b5 h3l h3h h4l h4h h5l h5h => hev_rib {2, 3, 4} false true true true false [.deriv 2 cfg, .deriv 3 cfg] rib_p26_f345_box rib_p26_f345_tree rib_p26_f345_ok_any (by decide) (by decide)
+    (fun b3 b4 b5 h3l h3h h4l h4h h5l h5h => hev_rib {2, 3, 4} false true true true false [.deriv 2 cfg, .deriv 3 cfg] rib_p26_f345_box rib_p26_f345_tree rib_p26_f345_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
       (by decide) (by decide) 2 b3 b4 b5 2 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ rfl)
-    (fun b3 b4 b5 b6 h3l h3h h4l h4h h5l h5h h6l h6h => hev_rib {2, 3, 4, 5} false true true true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 3 cfg, .deriv 4 cfg] rib_p2_f3456_box rib_p2_f3456_tree rib_p2_f3456_ok_any (by decide) (by decide)
+    (fun b3 b4 b5 b6 h3l h3h h4l h4h h5l h5h h6l h6h => hev_rib {2, 3, 4, 5} false true true true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 3 cfg, .deriv 4 cfg] rib_p2_f3456_box rib_p2_f3456_tree rib_p2_f3456_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
       (by decide) (by decide) 2 b3 b4 b5 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b2 b3 b4 b5 b6 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h => hev_rib {1, 2, 3, 4, 5} true true true true true [.deriv 1 cfg, .deriv 3 cfg, .deriv 2 cfg, .deriv 4 cfg, .deriv 5 cfg] rib_pnone_f23456_box rib_pnone_f23456_tree rib_pnone_f23456_ok_any (by decide) (by decide)
+    (fun b2 b3 b4 b5 b6 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h => hev_rib {1, 2, 3, 4, 5} true true true true true [.deriv 1 cfg, .deriv 3 cfg, .deriv 2 cfg, .deriv 4 cfg, .deriv 5 cfg] rib_pnone_f23456_box rib_pnone_f23456_tree rib_pnone_f23456_ok (by decide) (by decide)
       (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩)
       (by decide) (by decide) b2 b3 b4 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
     y2 y3 y4 y5 y6 h2l hle1 h3l hle2 h4l hle3 h5l hle4 h6l hle5
@@ -691,7 +756,7 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
   have h2_rng : ((2 : Int) : ℝ) / (1 : Nat) ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ ((2 : Int) : ℝ) / (1 : Nat) := by norm_num
   have h23_rng : ((23 : Int) : ℝ) / (10 : Nat) ≤ (2.3 : ℝ) ∧ (2.3 : ℝ) ≤ ((23 : Int) : ℝ) / (10 : Nat) := by norm_num
   have hev_hi : ∀ (S : Finset (Fin 6)) (b1 b2 b3 b4 b5 : Bool) (specs : List RestDagSpec) (b : CBox6) (t : RestTree),
-      checkRestTreeAny (specs.map RestDagSpec.mkFn) [] [] .v4 b t → restTreeNoMonoConcave t = true →
+      checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [] [] .v4 b t = true → restTreeNoMonoConcave t = true →
       (∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) → checkPinWings S b = true →
       (b1 = decide ((1 : Fin 6) ∈ S) ∧ b2 = decide ((2 : Fin 6) ∈ S) ∧ b3 = decide ((3 : Fin 6) ∈ S) ∧
        b4 = decide ((4 : Fin 6) ∈ S) ∧ b5 = decide ((5 : Fin 6) ∈ S)) →
@@ -755,47 +820,47 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
     have hcas := v4_fermat_cascade_5_gen cfg y1 2.3 (2 * hminus) (by norm_num) (by linarith [nb17_two_hminus_bounds.1])
       (by linarith [nb17_two_hminus_bounds.1]) le_rfl (by linarith [two_hplus_eq]) h1hi_rat
       (by simp [cfg, cfgTsk, vec6]; linarith [two_h0_lt_two_hplus]) ⟨rfl, rfl, rfl, rfl, rfl⟩
-      (eval_g4_v4_tsk cfg .v4 iyo_y4hi_p23456_fbase_box iyo_y4hi_p23456_fbase_tree iyo_y4hi_p23456_fbase_ok_any (by decide) (by decide) _
+      (eval_g4_v4_tsk cfg .v4 iyo_y4hi_p23456_fbase_box iyo_y4hi_p23456_fbase_tree iyo_y4hi_p23456_fbase_ok (by decide) (by decide) _
         (tBox_mem_of_check (show checkSubBox iyo_y4hi_p23456_fbase_box (vec6 6627 2 2 23 2 2) (vec6 2500 1 1 10 1 1) (vec6 22627417 2 2 23 2 2) (vec6 8000000 1 1 10 1 1) = true by decide)
           fun i => by fin_cases i <;> simp only [vec6] <;> first | exact h1_rng | exact h23_rng | exact h2_rng))
-      (fun b6 h6l h6h => (hev_hi {5} false false false false true [.deriv 5 cfg] iyo_y4hi_p2345_f6_box iyo_y4hi_p2345_f6_tree iyo_y4hi_p2345_f6_ok_any (by decide) (by decide)
+      (fun b6 h6l h6h => (hev_hi {5} false false false false true [.deriv 5 cfg] iyo_y4hi_p2345_f6_box iyo_y4hi_p2345_f6_tree iyo_y4hi_p2345_f6_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨5, by decide, rfl⟩)
         (by decide) (by decide) 2 2 2.3 2 b6 rfl rfl rfl rfl ⟨h6l, h6h⟩).imp id fun ⟨_, hk, hD⟩ => by simp at hk; subst hk; exact hD)
-      (fun b5 b6 h5l h5h h6l h6h => hev_hi {4, 5} false false false true true [.deriv 4 cfg] iyo_y4hi_p234_f56_box iyo_y4hi_p234_f56_tree iyo_y4hi_p234_f56_ok_any (by decide) (by decide)
+      (fun b5 b6 h5l h5h h6l h6h => hev_hi {4, 5} false false false true true [.deriv 4 cfg] iyo_y4hi_p234_f56_box iyo_y4hi_p234_f56_tree iyo_y4hi_p234_f56_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
         (by decide) (by decide) 2 2 2.3 b5 b6 rfl rfl rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b3 b6 h3l h3h h6l h6h => hev_hi {2, 5} false true false false true [.deriv 2 cfg] iyo_y4hi_p245_f36_box iyo_y4hi_p245_f36_tree iyo_y4hi_p245_f36_ok_any (by decide) (by decide)
+      (fun b3 b6 h3l h3h h6l h6h => hev_hi {2, 5} false true false false true [.deriv 2 cfg] iyo_y4hi_p245_f36_box iyo_y4hi_p245_f36_tree iyo_y4hi_p245_f36_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
         (by decide) (by decide) 2 b3 2.3 2 b6 rfl ⟨h3l, h3h⟩ rfl rfl ⟨h6l, h6h⟩)
-      (fun b3 b5 h3l h3h h5l h5h => hev_hi {2, 4} false true false true false [.deriv 2 cfg] iyo_y4hi_p246_f35_box iyo_y4hi_p246_f35_tree iyo_y4hi_p246_f35_ok_any (by decide) (by decide)
+      (fun b3 b5 h3l h3h h5l h5h => hev_hi {2, 4} false true false true false [.deriv 2 cfg] iyo_y4hi_p246_f35_box iyo_y4hi_p246_f35_tree iyo_y4hi_p246_f35_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
         (by decide) (by decide) 2 b3 2.3 b5 2 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ rfl)
-      (fun b3 b5 b6 h3l h3h h5l h5h h6l h6h => hev_hi {2, 4, 5} false true false true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg] iyo_y4hi_p24_f356_box iyo_y4hi_p24_f356_tree iyo_y4hi_p24_f356_ok_any (by decide) (by decide)
+      (fun b3 b5 b6 h3l h3h h5l h5h h6l h6h => hev_hi {2, 4, 5} false true false true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg] iyo_y4hi_p24_f356_box iyo_y4hi_p24_f356_tree iyo_y4hi_p24_f356_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
         (by decide) (by decide) 2 b3 2.3 b5 b6 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b2 b3 b5 b6 h2l h2h h3l h3h h5l h5h h6l h6h => hev_hi {1, 2, 4, 5} true true false true true [.deriv 1 cfg, .deriv 2 cfg] iyo_y4hi_p4_f2356_box iyo_y4hi_p4_f2356_tree iyo_y4hi_p4_f2356_ok_any (by decide) (by decide)
+      (fun b2 b3 b5 b6 h2l h2h h3l h3h h5l h5h h6l h6h => hev_hi {1, 2, 4, 5} true true false true true [.deriv 1 cfg, .deriv 2 cfg] iyo_y4hi_p4_f2356_box iyo_y4hi_p4_f2356_tree iyo_y4hi_p4_f2356_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩)
         (by decide) (by decide) b2 b3 2.3 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b4 h4l h4h => Or.inl (eval_g4_v4_tsk cfg .v4 iyo_y4hi_p2356_f4_box iyo_y4hi_p2356_f4_tree iyo_y4hi_p2356_f4_ok_any (by decide) (by decide) _
+      (fun b4 h4l h4h => Or.inl (eval_g4_v4_tsk cfg .v4 iyo_y4hi_p2356_f4_box iyo_y4hi_p2356_f4_tree iyo_y4hi_p2356_f4_ok (by decide) (by decide) _
         (tBox_mem_of_check (show checkSubBox iyo_y4hi_p2356_f4_box (vec6 6627 2 2 23 2 2) (vec6 2500 1 1 10 1 1) (vec6 22627417 2 2 15397 2 2) (vec6 8000000 1 1 6250 1 1) = true by decide)
           fun i => by fin_cases i <;> simp only [vec6] <;>
             first | exact h1_rng | exact h2_rng | exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩)))
-      (fun b4 b6 h4l h4h h6l h6h => hev_hi {3, 5} false false true false true [.deriv 5 cfg, .deriv 3 cfg] iyo_y4hi_p235_f46_box iyo_y4hi_p235_f46_tree iyo_y4hi_p235_f46_ok_any (by decide) (by decide)
+      (fun b4 b6 h4l h4h h6l h6h => hev_hi {3, 5} false false true false true [.deriv 5 cfg, .deriv 3 cfg] iyo_y4hi_p235_f46_box iyo_y4hi_p235_f46_tree iyo_y4hi_p235_f46_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
         (by decide) (by decide) 2 2 b4 2 b6 rfl rfl ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-      (fun b4 b5 b6 h4l h4h h5l h5h h6l h6h => hev_hi {3, 4, 5} false false true true true [.deriv 4 cfg] iyo_y4hi_p23_f456_box iyo_y4hi_p23_f456_tree iyo_y4hi_p23_f456_ok_any (by decide) (by decide)
+      (fun b4 b5 b6 h4l h4h h5l h5h h6l h6h => hev_hi {3, 4, 5} false false true true true [.deriv 4 cfg] iyo_y4hi_p23_f456_box iyo_y4hi_p23_f456_tree iyo_y4hi_p23_f456_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
         (by decide) (by decide) 2 2 b4 b5 b6 rfl rfl ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b3 b4 b6 h3l h3h h4l h4h h6l h6h => hev_hi {2, 3, 5} false true true false true [.deriv 2 cfg] iyo_y4hi_p25_f346_box iyo_y4hi_p25_f346_tree iyo_y4hi_p25_f346_ok_any (by decide) (by decide)
+      (fun b3 b4 b6 h3l h3h h4l h4h h6l h6h => hev_hi {2, 3, 5} false true true false true [.deriv 2 cfg] iyo_y4hi_p25_f346_box iyo_y4hi_p25_f346_tree iyo_y4hi_p25_f346_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
         (by decide) (by decide) 2 b3 b4 2 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-      (fun b3 b4 b5 h3l h3h h4l h4h h5l h5h => hev_hi {2, 3, 4} false true true true false [.deriv 2 cfg] iyo_y4hi_p26_f345_box iyo_y4hi_p26_f345_tree iyo_y4hi_p26_f345_ok_any (by decide) (by decide)
+      (fun b3 b4 b5 h3l h3h h4l h4h h5l h5h => hev_hi {2, 3, 4} false true true true false [.deriv 2 cfg] iyo_y4hi_p26_f345_box iyo_y4hi_p26_f345_tree iyo_y4hi_p26_f345_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
         (by decide) (by decide) 2 b3 b4 b5 2 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ rfl)
-      (fun b3 b4 b5 b6 h3l h3h h4l h4h h5l h5h h6l h6h => hev_hi {2, 3, 4, 5} false true true true true [.deriv 2 cfg, .deriv 4 cfg, .deriv 5 cfg, .deriv 3 cfg] iyo_y4hi_p2_f3456_box iyo_y4hi_p2_f3456_tree iyo_y4hi_p2_f3456_ok_any (by decide) (by decide)
+      (fun b3 b4 b5 b6 h3l h3h h4l h4h h5l h5h h6l h6h => hev_hi {2, 3, 4, 5} false true true true true [.deriv 2 cfg, .deriv 4 cfg, .deriv 5 cfg, .deriv 3 cfg] iyo_y4hi_p2_f3456_box iyo_y4hi_p2_f3456_tree iyo_y4hi_p2_f3456_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
         (by decide) (by decide) 2 b3 b4 b5 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b2 b3 b4 b5 b6 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h => hev_hi {1, 2, 3, 4, 5} true true true true true [.deriv 1 cfg, .deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg, .deriv 3 cfg] iyo_y4hi_pnone_f23456_box iyo_y4hi_pnone_f23456_tree iyo_y4hi_pnone_f23456_ok_any (by decide) (by decide)
+      (fun b2 b3 b4 b5 b6 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h => hev_hi {1, 2, 3, 4, 5} true true true true true [.deriv 1 cfg, .deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg, .deriv 3 cfg] iyo_y4hi_pnone_f23456_box iyo_y4hi_pnone_f23456_tree iyo_y4hi_pnone_f23456_ok (by decide) (by decide)
         (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
         (by decide) (by decide) b2 b3 b4 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
       y2 y3 y4 y5 y6 (by linarith) h2h h3l h3h h4hi h4h h5l h5h h6l h6h
@@ -807,7 +872,7 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
         0 < restDerivTarget 1 cfg (vec6 y1 b2 b3 2 b5 b6) := by
       obtain ⟨h0l', h0h', hlo', hhi'⟩ := checkBoxTsk_sound (by norm_num) (by norm_num) (show checkBoxTsk iyo_y4eq2_d2_box 2 1 22627417 8000000 = true by decide)
       intro b2 b3 b5 b6 hb2l hb2h hb3l hb3h hb5l hb5h hb6l hb6h
-      rcases restDeriv_tree_sound_any 1 cfg [] [] .id iyo_y4eq2_d2_box iyo_y4eq2_d2_tree iyo_y4eq2_d2_ok_any
+      rcases restDeriv_tree_sound_analytic 1 cfg [] [] .id iyo_y4eq2_d2_box iyo_y4eq2_d2_tree iyo_y4eq2_d2_ok
         (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo') (tBox_del_of_tsk (by norm_num at h0l'; linarith) h0h' (fun i _ => hlo' i) hhi')
         trivial (vec6 y1 b2 b3 2 b5 b6)
         (tBox_mem_of_check
@@ -888,7 +953,7 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
       have hP_v4 : ∀ p, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) → ∀ z, 0 < restGamma4F cfg (permAct p z) → 0 < restGamma4F cfg z :=
         fun p hp z h => by rwa [restGamma4F_perm_V4 cfg p hp z] at h
       have hevalW : ∀ (sym : SymGroupKind) (b2 b3 b5 b6 : Bool) (box : CBox6) (tree : RestTree),
-          checkRestTreeAny [mkRestGamma4Nodes cfg] [] [] sym box tree →
+          checkRestTreeAnalytic56 [.gamma4 cfg] [] [] sym box tree = true →
           checkBoxTsk box 2 1 22627417 8000000 = true → checkBoxLm cfg.lmMask box = true →
           checkSubBox box
             (vec6 6627 (if b2 then 56 else 2) (if b3 then 56 else 2) 2 (if b5 then 56 else 2) (if b6 then 56 else 2))
@@ -918,12 +983,12 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
           (a2 = 2 ∨ (2.24 ≤ a2 ∧ a2 ≤ 2 * hminus)) → (a3 = 2 ∨ (2.24 ≤ a3 ∧ a3 ≤ 2 * hminus)) →
           (a5 = 2 ∨ (2.24 ≤ a5 ∧ a5 ≤ 2 * hminus)) → (a6 = 2 ∨ (2.24 ≤ a6 ∧ a6 ≤ 2 * hminus)) →
           ¬(a2 = 2 ∧ a3 = 2 ∧ a5 = 2 ∧ a6 = 2) → 0 < restGamma4F cfg (vec6 y1 a2 a3 2 a5 a6) := by
-        have hf0001 := fun c6 h6 => hevalW .id false false false true iyo_y4eq2_f0001_box iyo_y4eq2_f0001_tree iyo_y4eq2_f0001_ok_any (by decide) (by decide) (by decide) 2 2 2 c6 rfl rfl rfl h6
-        have hf0011 := fun c5 c6 h5 h6 => hevalW .z2_12_45 false false true true iyo_y4eq2_f0011_box iyo_y4eq2_f0011_tree iyo_y4eq2_f0011_ok_any (by decide) (by decide) (by decide) 2 2 c5 c6 rfl rfl h5 h6
-        have hf0101 := fun c3 c6 h3 h6 => hevalW .z2_14_25 false true false true iyo_y4eq2_f0101_box iyo_y4eq2_f0101_tree iyo_y4eq2_f0101_ok_any (by decide) (by decide) (by decide) 2 c3 2 c6 rfl h3 rfl h6
-        have hf0110 := fun c3 c5 h3 h5 => hevalW .z2_15_24 false true true false iyo_y4eq2_f0110_box iyo_y4eq2_f0110_tree iyo_y4eq2_f0110_ok_any (by decide) (by decide) (by decide) 2 c3 c5 2 rfl h3 h5 rfl
-        have hf0111 := fun c3 c5 c6 h3 h5 h6 => hevalW .id false true true true iyo_y4eq2_f0111_box iyo_y4eq2_f0111_tree iyo_y4eq2_f0111_ok_any (by decide) (by decide) (by decide) 2 c3 c5 c6 rfl h3 h5 h6
-        have hf1111 := fun c2 c3 c5 c6 h2 h3 h5 h6 => hevalW .v4 true true true true iyo_y4eq2_f1111_box iyo_y4eq2_f1111_tree iyo_y4eq2_f1111_ok_any (by decide) (by decide) (by decide) c2 c3 c5 c6 h2 h3 h5 h6
+        have hf0001 := fun c6 h6 => hevalW .id false false false true iyo_y4eq2_f0001_box iyo_y4eq2_f0001_tree iyo_y4eq2_f0001_ok (by decide) (by decide) (by decide) 2 2 2 c6 rfl rfl rfl h6
+        have hf0011 := fun c5 c6 h5 h6 => hevalW .z2_12_45 false false true true iyo_y4eq2_f0011_box iyo_y4eq2_f0011_tree iyo_y4eq2_f0011_ok (by decide) (by decide) (by decide) 2 2 c5 c6 rfl rfl h5 h6
+        have hf0101 := fun c3 c6 h3 h6 => hevalW .z2_14_25 false true false true iyo_y4eq2_f0101_box iyo_y4eq2_f0101_tree iyo_y4eq2_f0101_ok (by decide) (by decide) (by decide) 2 c3 2 c6 rfl h3 rfl h6
+        have hf0110 := fun c3 c5 h3 h5 => hevalW .z2_15_24 false true true false iyo_y4eq2_f0110_box iyo_y4eq2_f0110_tree iyo_y4eq2_f0110_ok (by decide) (by decide) (by decide) 2 c3 c5 2 rfl h3 h5 rfl
+        have hf0111 := fun c3 c5 c6 h3 h5 h6 => hevalW .id false true true true iyo_y4eq2_f0111_box iyo_y4eq2_f0111_tree iyo_y4eq2_f0111_ok (by decide) (by decide) (by decide) 2 c3 c5 c6 rfl h3 h5 h6
+        have hf1111 := fun c2 c3 c5 c6 h2 h3 h5 h6 => hevalW .v4 true true true true iyo_y4eq2_f1111_box iyo_y4eq2_f1111_tree iyo_y4eq2_f1111_ok (by decide) (by decide) (by decide) c2 c3 c5 c6 h2 h3 h5 h6
         intro a2 a3 a5 a6 h2 h3 h5 h6 hne
         rcases h2 with rfl | h2 <;> rcases h3 with rfl | h3 <;> rcases h5 with rfl | h5 <;> rcases h6 with rfl | h6
         · exact absurd ⟨rfl, rfl, rfl, rfl⟩ hne
@@ -957,7 +1022,7 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
       by_cases hall : y2 ≤ 2.24 ∧ y3 ≤ 2.24 ∧ y5 ≤ 2.24 ∧ y6 ≤ 2.24
       · have h2001 : ((2001 : Int) : ℝ) / (1000 : Nat) ≤ (2.001 : ℝ) ∧ (2.001 : ℝ) ≤ ((2001 : Int) : ℝ) / (1000 : Nat) := by norm_num
         have h0000 : 0 < restGamma4F cfg (vec6 y1 2.001 2 2 2 2) :=
-          eval_g4_v4_tsk cfg .id iyo_y4eq2_f0000_box iyo_y4eq2_f0000_tree iyo_y4eq2_f0000_ok_any (by decide) (by decide) _
+          eval_g4_v4_tsk cfg .id iyo_y4eq2_f0000_box iyo_y4eq2_f0000_tree iyo_y4eq2_f0000_ok (by decide) (by decide) _
             (tBox_mem_of_check (show checkSubBox iyo_y4eq2_f0000_box (vec6 6627 2001 2 2 2 2) (vec6 2500 1000 1 1 1 1) (vec6 22627417 2001 2 2 2 2) (vec6 8000000 1000 1 1 1 1) = true by decide)
               fun i => by fin_cases i <;> simp only [vec6] <;> first | exact h1_rng | exact h2001 | exact h2_rng)
         have hmk : ∀ a2 a3 a5 a6, 2 ≤ a2 → a2 ≤ 2 * hminus → 2 ≤ a3 → a3 ≤ 2 * hminus → 2 ≤ a5 → a5 ≤ 2 * hminus → 2 ≤ a6 → a6 ≤ 2 * hminus →
@@ -1000,7 +1065,7 @@ theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
           · cases ho
         exact ⟨hp cOxIdx1 (Or.inl rfl), hp cOxIdx2 (Or.inr (Or.inl rfl)), hp cOxIdx3 (Or.inr (Or.inr rfl))⟩
       intro z hz
-      rcases restDeriv_tree_sound_any 3 cfg [] [] .v4 iyo_y4slab_d4_box iyo_y4slab_d4_tree iyo_y4slab_d4_ok_any
+      rcases restDeriv_tree_sound_analytic 3 cfg [] [] .v4 iyo_y4slab_d4_box iyo_y4slab_d4_tree iyo_y4slab_d4_ok
         (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo') (tBox_del_of_tsk (by norm_num at h0l'; linarith) h0h' (fun i _ => hlo' i) hhi')
         hsym_d3 z hz (fun h => absurd rfl h) with ⟨F, hF, hFp⟩ | ⟨_, hcg, _⟩ | ⟨_, ho, _⟩
       · simp only [List.mem_singleton] at hF; subst hF; exact hFp

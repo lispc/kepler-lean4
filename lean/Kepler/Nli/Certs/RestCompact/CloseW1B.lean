@@ -18,6 +18,7 @@ public import Kepler.Nli.Masters.RM3b_MQ1Sub
 public import Kepler.Nli.Certs.RestCompact.CloseW1BPartC
 public import Kepler.Nli.Certs.RestCompact.CloseW1BPartE
 public import Kepler.Nli.Certs.RestCompact.Shards.nliRestGLFVCVK4
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 
 @[expose] public section
 
@@ -135,17 +136,17 @@ private theorem gamma4_rad2_V4_goal (p : Fin 6 → Fin 6) (hp : p = cOxIdx1 ∨ 
   exact h
 
 private theorem eval_partA_rad2 (b : CBox6) (t : RestTree)
-    (hok : checkRestTreeAny [] [.rad2Gt2] [] .id b t)
+    (hok : checkRestTreeAnalytic56 [] [.rad2Gt2] [] .id b t = true)
     (hb : BoxOK b) (x : Fin 6 → ℝ) (hx : (tBox b).mem x) (hdom : RestCornerDom x) :
     yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
-  have h := restSpec_tree_sound_any [] [.rad2Gt2] [] .id b t hok
+  have h := restSpec_tree_sound_goal_analytic [] [.rad2Gt2] [] .id b t
+    (fun z => yOfX rad2X (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) > 2) hok
     (fun _ => restBoxDom_of_rat hb.1 hb.2.2.1) (tBox_pos_of_ge2 hb.2.2.1)
     (tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2)
-    (fun _ hs => by cases hs) trivial x hx (fun _ => hdom)
-  rcases h with ⟨_, hF, _⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-  · cases hF
-  · simp only [List.mem_singleton] at hcg; subst hcg; exact hcgp
-  · cases ho
+    (fun _ hs => by cases hs)
+    (fun _ _ htg => by rcases htg with ⟨_, hF, _⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩; cases hF; simp only [List.mem_singleton] at hcg; subst hcg; exact hcgp; cases ho)
+    trivial (fun _ _ _ hFs => by cases hFs) x hx (fun _ => hdom)
+  exact h
 
 /-! ## 2. `nliRestGLFVCVK4` Sub-Cases -/
 
@@ -271,7 +272,7 @@ private theorem sqrt8_le_hi_rat : Real.sqrt 8 ≤ (22627417 : ℝ) / 8000000 := 
   rw [Real.sqrt_le_iff]; constructor <;> norm_num
 
 private theorem eval_partA_box (s2 s3 s4 s5 s6 : Bool) (b : CBox6) (t : RestTree)
-    (hok : checkRestTreeAny [] [.rad2Gt2] [] .id b t) (hchk : checkPartABox b s2 s3 s4 s5 s6 = true)
+    (hok : checkRestTreeAnalytic56 [] [.rad2Gt2] [] .id b t = true) (hchk : checkPartABox b s2 s3 s4 s5 s6 = true)
     {y1 : ℝ} (h1l : 2 * hminus ≤ y1) (h1h : y1 ≤ 2 * hplus)
     (a2 a3 a4 a5 a6 : ℝ)
     (h2l : (if s2 then 2 * hminus else 2) ≤ a2) (h2h : a2 ≤ (if s2 then Real.sqrt 8 else 2 * hminus))
@@ -341,28 +342,28 @@ theorem nliRestGLFVCVK4 : bank_GLFVCVK4 := by
   have lift : ∀ {P Q R : Prop}, (P ∨ R) → P ∨ Q ∨ R := fun h => h.elim Or.inl (fun r => Or.inr (Or.inr r))
   have hpA_0_0101 := eval_partA_box true false false false true
     Shards.nliRestGLFVCVK4.partA_i4_0_0101_box Shards.nliRestGLFVCVK4.partA_i4_0_0101_tree
-    Shards.nliRestGLFVCVK4.partA_i4_0_0101_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_0_0101_ok (by decide) h1l h1h
   have hpA_0_0111 := eval_partA_box false true false true true
     Shards.nliRestGLFVCVK4.partA_i4_0_0111_box Shards.nliRestGLFVCVK4.partA_i4_0_0111_tree
-    Shards.nliRestGLFVCVK4.partA_i4_0_0111_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_0_0111_ok (by decide) h1l h1h
   have hpA_0_1111 := eval_partA_box true true false true true
     Shards.nliRestGLFVCVK4.partA_i4_0_1111_box Shards.nliRestGLFVCVK4.partA_i4_0_1111_tree
-    Shards.nliRestGLFVCVK4.partA_i4_0_1111_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_0_1111_ok (by decide) h1l h1h
   have hpA_1_0011 := eval_partA_box true true true false false
     Shards.nliRestGLFVCVK4.partA_i4_1_0011_box Shards.nliRestGLFVCVK4.partA_i4_1_0011_tree
-    Shards.nliRestGLFVCVK4.partA_i4_1_0011_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_1_0011_ok (by decide) h1l h1h
   have hpA_1_0101 := eval_partA_box true false true false true
     Shards.nliRestGLFVCVK4.partA_i4_1_0101_box Shards.nliRestGLFVCVK4.partA_i4_1_0101_tree
-    Shards.nliRestGLFVCVK4.partA_i4_1_0101_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_1_0101_ok (by decide) h1l h1h
   have hpA_1_0110 := eval_partA_box true false true true false
     Shards.nliRestGLFVCVK4.partA_i4_1_0110_box Shards.nliRestGLFVCVK4.partA_i4_1_0110_tree
-    Shards.nliRestGLFVCVK4.partA_i4_1_0110_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_1_0110_ok (by decide) h1l h1h
   have hpA_1_0111 := eval_partA_box false true true true true
     Shards.nliRestGLFVCVK4.partA_i4_1_0111_box Shards.nliRestGLFVCVK4.partA_i4_1_0111_tree
-    Shards.nliRestGLFVCVK4.partA_i4_1_0111_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_1_0111_ok (by decide) h1l h1h
   have hpA_1_1111 := eval_partA_box true true true true true
     Shards.nliRestGLFVCVK4.partA_i4_1_1111_box Shards.nliRestGLFVCVK4.partA_i4_1_1111_tree
-    Shards.nliRestGLFVCVK4.partA_i4_1_1111_ok_any (by decide) h1l h1h
+    Shards.nliRestGLFVCVK4.partA_i4_1_1111_ok (by decide) h1l h1h
   -- Split all 5 non-y1 coords at 2*hminus (32 subboxes)
   by_cases h4s : y4 ≤ 2 * hminus
   · -- b4 = 0 (y4 ∈ S)
