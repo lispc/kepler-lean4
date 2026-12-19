@@ -454,7 +454,7 @@ noncomputable def natMinS7AK (a b : Nat) : Nat :=
   Bool.rec (motive := fun _ => Nat) b a (Nat.ble a b)
 
 noncomputable def permBitsGetS7AK (permBits v : Nat) : Nat :=
-  Nat.land (Nat.shiftRight permBits (Nat.mul (nat_lit 4) v)) (nat_lit 15)
+  Nat.land (Nat.shiftRight permBits (Nat.shiftLeft v (nat_lit 2))) (nat_lit 15)
 
 noncomputable def squanderFaceFastS7AK (k : Nat) : Nat :=
   Bool.rec (motive := fun _ => Nat)
@@ -466,12 +466,12 @@ noncomputable def squanderFaceFastS7AK (k : Nat) : Nat :=
     (nat_lit 0) (Nat.beq k (nat_lit 3))
 
 noncomputable def hasEdgeGmpS7AK (adj u v : Nat) : Bool :=
-  Nat.beq (Nat.land (Nat.shiftRight adj (Nat.add (Nat.mul (nat_lit 16) u) v)) (nat_lit 1)) (nat_lit 1)
+  Nat.beq (Nat.land (Nat.shiftRight adj (Nat.add (Nat.shiftLeft u (nat_lit 4)) v)) (nat_lit 1)) (nat_lit 1)
 
 noncomputable def scanHole1GmpS7AK (vs : List Nat) : Nat → Nat :=
   List.rec (motive := fun _ => Nat → Nat)
     (fun acc => acc)
-    (fun v _ ih acc => ih (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) v)))) vs
+    (fun v _ ih acc => ih (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft v (nat_lit 2))))) vs
 
 noncomputable def scanHolesGmpS7AK (hs : List (List Nat)) : Nat → Nat :=
   List.rec (motive := fun _ => Nat → Nat)
@@ -482,24 +482,24 @@ noncomputable def scanHolesGmpS7AK (hs : List (List Nat)) : Nat → Nat :=
       List.rec (motive := fun _ => Nat) fb (fun b r2 _ =>
       List.rec (motive := fun _ => Nat) fb (fun c r3 _ =>
       List.rec (motive := fun _ => Nat)
-        (ih (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) a)))
-          (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) b))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) c))))
+        (ih (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 2))))
+          (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 2)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 2)))))
         (fun d r4 _ =>
         List.rec (motive := fun _ => Nat)
-          (ih (Nat.add (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) a)))
-            (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) b))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) c)))
-            (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) d))))
+          (ih (Nat.add (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 2))))
+            (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 2)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 2))))
+            (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft d (nat_lit 2)))))
           (fun e r5 _ =>
           List.rec (motive := fun _ => Nat)
-            (ih (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) a)))
-              (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) b))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) c)))
-              (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) d))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) e))))
+            (ih (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 2))))
+              (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 2)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 2))))
+              (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft d (nat_lit 2)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft e (nat_lit 2)))))
             (fun g r6 _ =>
             List.rec (motive := fun _ => Nat)
-              (ih (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) a)))
-                (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) b))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) c)))
-                (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) d))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) e)))
-                (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 4) g))))
+              (ih (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add acc (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 2))))
+                (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 2)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 2))))
+                (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft d (nat_lit 2)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft e (nat_lit 2))))
+                (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft g (nat_lit 2)))))
               (fun _ _ _ => fb) r6) r5) r4) r3) r2) r1) h) hs
 
 inductive DagFrameS7A where
@@ -516,8 +516,8 @@ noncomputable def mapTodoSlowS7A (fs : List StaticDagFrame) : List DagFrameS7A :
         (fun slot P => .commit slot P :: ih) fr) fs
 
 noncomputable def addEdgeAdjS7A (adj u v : Nat) : Nat :=
-  Nat.lor adj (Nat.lor (Nat.shiftLeft (nat_lit 1) (Nat.add (Nat.mul (nat_lit 16) u) v))
-    (Nat.shiftLeft (nat_lit 1) (Nat.add (Nat.mul (nat_lit 16) v) u)))
+  Nat.lor adj (Nat.lor (Nat.shiftLeft (nat_lit 1) (Nat.add (Nat.shiftLeft u (nat_lit 4)) v))
+    (Nat.shiftLeft (nat_lit 1) (Nat.add (Nat.shiftLeft v (nat_lit 4)) u)))
 
 noncomputable def checkFaceAndAddS7A {α : Type} (f : List Nat) (nf fsq vc adj fmask : Nat)
     (onOk : Nat → Nat → Nat → Nat → Nat → α) (onBad : α) : α :=
@@ -535,18 +535,20 @@ noncomputable def checkFaceAndAddS7A {α : Type} (f : List Nat) (nf fsq vc adj f
           let m2 := Nat.add bA bB
           Bool.rec (motive := fun _ => α) onBad
             (Bool.rec (motive := fun _ => α)
-              (let vc' := Nat.add (Nat.add (Nat.add vc (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) a)))
-                 (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) b))) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) c))
-               let fm' := Nat.lor fmask (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) a))
-                 (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) b)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) c))))
-               let adj' := addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A adj a b) b c) c a
+              (let vc' := Nat.add (Nat.add (Nat.add vc (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 4))))
+                 (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 4)))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 4)))
+               let fm' := Nat.lor fmask (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft a (nat_lit 5)))
+                 (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft b (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft c (nat_lit 5)))))
+               let sa := Nat.shiftLeft a (nat_lit 4); let sb := Nat.shiftLeft b (nat_lit 4); let sc := Nat.shiftLeft c (nat_lit 4)
+                 let adj' := Nat.lor adj (Nat.lor (Nat.shiftLeft (Nat.lor bB bC) sa)
+                   (Nat.lor (Nat.shiftLeft (Nat.lor bA bC) sb) (Nat.shiftLeft (Nat.lor bA bB) sc)))
                onOk nf' fsq vc' adj' fm')
               onBad
               (Bool.rec (motive := fun _ => Bool)
                 (Bool.rec (motive := fun _ => Bool)
-                  (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) c)) (nat_lit 15)) (nat_lit 15))
-                  true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) b)) (nat_lit 15)) (nat_lit 15)))
-                true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) a)) (nat_lit 15)) (nat_lit 15))))
+                  (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.shiftLeft c (nat_lit 4))) (nat_lit 15)) (nat_lit 15))
+                  true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.shiftLeft b (nat_lit 4))) (nat_lit 15)) (nat_lit 15)))
+                true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.shiftLeft a (nat_lit 4))) (nat_lit 15)) (nat_lit 15))))
             (Bool.rec (motive := fun _ => Bool) false
               (Nat.beq (Nat.land m2 bC) (nat_lit 0)) (Nat.beq (Nat.land bA bB) (nat_lit 0))))
          (Nat.beq (Nat.shiftRight (Nat.lor a (Nat.lor b c)) (nat_lit 4)) (nat_lit 0)))
@@ -561,21 +563,23 @@ noncomputable def checkFaceAndAddS7A {α : Type} (f : List Nat) (nf fsq vc adj f
             let m3 := Nat.add m2 bC
             Bool.rec (motive := fun _ => α) onBad
               (Bool.rec (motive := fun _ => α)
-                (let s := Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) a)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) b)))
-                   (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) c)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) d)))
+                (let s := Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 4))))
+                   (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft d (nat_lit 4))))
                  let vc' := Nat.add vc (Nat.shiftLeft s (nat_lit 4))
-                 let fm' := Nat.lor fmask (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) a)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) b)))
-                   (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) c)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) d))))
-                 let adj' := addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A adj a b) b c) c d) d a
+                 let fm' := Nat.lor fmask (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft a (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft b (nat_lit 5))))
+                   (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft c (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft d (nat_lit 5)))))
+                 let sa := Nat.shiftLeft a (nat_lit 4); let sb := Nat.shiftLeft b (nat_lit 4); let sc := Nat.shiftLeft c (nat_lit 4); let sd := Nat.shiftLeft d (nat_lit 4)
+                   let adj' := Nat.lor adj (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.lor bB bD) sa) (Nat.shiftLeft (Nat.lor bA bC) sb))
+                     (Nat.lor (Nat.shiftLeft (Nat.lor bB bD) sc) (Nat.shiftLeft (Nat.lor bC bA) sd)))
                  onOk nf' (Nat.add fsq (nat_lit 2058)) vc' adj' fm')
                 onBad
                 (Bool.rec (motive := fun _ => Bool)
                   (Bool.rec (motive := fun _ => Bool)
                     (Bool.rec (motive := fun _ => Bool)
-                      (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) d) (nat_lit 4))) (nat_lit 15)) (nat_lit 15))
-                      true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) c) (nat_lit 4))) (nat_lit 15)) (nat_lit 15)))
-                    true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) b) (nat_lit 4))) (nat_lit 15)) (nat_lit 15)))
-                  true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) a) (nat_lit 4))) (nat_lit 15)) (nat_lit 15))))
+                      (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft d (nat_lit 4)) (nat_lit 4))) (nat_lit 15)) (nat_lit 15))
+                      true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft c (nat_lit 4)) (nat_lit 4))) (nat_lit 15)) (nat_lit 15)))
+                    true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft b (nat_lit 4)) (nat_lit 4))) (nat_lit 15)) (nat_lit 15)))
+                  true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft a (nat_lit 4)) (nat_lit 4))) (nat_lit 15)) (nat_lit 15))))
               (Bool.rec (motive := fun _ => Bool) false
                 (Bool.rec (motive := fun _ => Bool) false (Nat.beq (Nat.land m3 bD) (nat_lit 0)) (Nat.beq (Nat.land m2 bC) (nat_lit 0)))
                 (Nat.beq (Nat.land bA bB) (nat_lit 0))))
@@ -593,24 +597,26 @@ noncomputable def checkFaceAndAddS7A {α : Type} (f : List Nat) (nf fsq vc adj f
               let m4 := Nat.add m3 bD
               Bool.rec (motive := fun _ => α) onBad
                 (Bool.rec (motive := fun _ => α)
-                  (let s := Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) a)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) b)))
-                     (Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) c)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) d)))
-                       (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) e)))
+                  (let s := Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 4))))
+                     (Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft d (nat_lit 4))))
+                       (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft e (nat_lit 4))))
                    let vc' := Nat.add vc (Nat.shiftLeft s (nat_lit 8))
-                   let fm' := Nat.lor fmask (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) a)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) b)))
-                     (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) c)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) d))) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) e))))
-                   let adj' := addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A adj a b) b c) c d) d e) e a
+                   let fm' := Nat.lor fmask (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft a (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft b (nat_lit 5))))
+                     (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft c (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft d (nat_lit 5)))) (Nat.shiftLeft bitF (Nat.shiftLeft e (nat_lit 5)))))
+                   let sa := Nat.shiftLeft a (nat_lit 4); let sb := Nat.shiftLeft b (nat_lit 4); let sc := Nat.shiftLeft c (nat_lit 4); let sd := Nat.shiftLeft d (nat_lit 4); let se := Nat.shiftLeft e (nat_lit 4)
+                     let adj' := Nat.lor adj (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.lor bB bE) sa) (Nat.shiftLeft (Nat.lor bA bC) sb))
+                       (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.lor bB bD) sc) (Nat.shiftLeft (Nat.lor bC bE) sd)) (Nat.shiftLeft (Nat.lor bD bA) se)))
                    onOk nf' (Nat.add fsq (nat_lit 4819)) vc' adj' fm')
                   onBad
                   (Bool.rec (motive := fun _ => Bool)
                     (Bool.rec (motive := fun _ => Bool)
                       (Bool.rec (motive := fun _ => Bool)
                         (Bool.rec (motive := fun _ => Bool)
-                          (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) e) (nat_lit 8))) (nat_lit 15)) (nat_lit 15))
-                          true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) d) (nat_lit 8))) (nat_lit 15)) (nat_lit 15)))
-                        true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) c) (nat_lit 8))) (nat_lit 15)) (nat_lit 15)))
-                      true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) b) (nat_lit 8))) (nat_lit 15)) (nat_lit 15)))
-                    true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) a) (nat_lit 8))) (nat_lit 15)) (nat_lit 15))))
+                          (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft e (nat_lit 4)) (nat_lit 8))) (nat_lit 15)) (nat_lit 15))
+                          true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft d (nat_lit 4)) (nat_lit 8))) (nat_lit 15)) (nat_lit 15)))
+                        true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft c (nat_lit 4)) (nat_lit 8))) (nat_lit 15)) (nat_lit 15)))
+                      true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft b (nat_lit 4)) (nat_lit 8))) (nat_lit 15)) (nat_lit 15)))
+                    true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft a (nat_lit 4)) (nat_lit 8))) (nat_lit 15)) (nat_lit 15))))
                 (Bool.rec (motive := fun _ => Bool) false
                   (Bool.rec (motive := fun _ => Bool) false
                     (Bool.rec (motive := fun _ => Bool) false (Nat.beq (Nat.land m4 bE) (nat_lit 0)) (Nat.beq (Nat.land m3 bD) (nat_lit 0)))
@@ -632,14 +638,17 @@ noncomputable def checkFaceAndAddS7A {α : Type} (f : List Nat) (nf fsq vc adj f
                 let m5 := Nat.add m4 bE
                 Bool.rec (motive := fun _ => α) onBad
                   (Bool.rec (motive := fun _ => α)
-                    (let s := Nat.add (Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) a)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) b)))
-                         (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) c)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) d))))
-                       (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) e)) (Nat.shiftLeft (nat_lit 1) (Nat.mul (nat_lit 16) g)))
+                    (let s := Nat.add (Nat.add (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft a (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft b (nat_lit 4))))
+                         (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft c (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft d (nat_lit 4)))))
+                       (Nat.add (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft e (nat_lit 4))) (Nat.shiftLeft (nat_lit 1) (Nat.shiftLeft g (nat_lit 4))))
                      let vc' := Nat.add vc (Nat.shiftLeft s (nat_lit 12))
-                     let fm' := Nat.lor fmask (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) a)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) b)))
-                       (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) c)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) d)))
-                         (Nat.lor (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) e)) (Nat.shiftLeft bitF (Nat.mul (nat_lit 32) g)))))
-                     let adj' := addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A (addEdgeAdjS7A adj a b) b c) c d) d e) e g) g a
+                     let fm' := Nat.lor fmask (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft a (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft b (nat_lit 5))))
+                       (Nat.lor (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft c (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft d (nat_lit 5))))
+                         (Nat.lor (Nat.shiftLeft bitF (Nat.shiftLeft e (nat_lit 5))) (Nat.shiftLeft bitF (Nat.shiftLeft g (nat_lit 5))))))
+                     let sa := Nat.shiftLeft a (nat_lit 4); let sb := Nat.shiftLeft b (nat_lit 4); let sc := Nat.shiftLeft c (nat_lit 4); let sd := Nat.shiftLeft d (nat_lit 4); let se := Nat.shiftLeft e (nat_lit 4); let sg := Nat.shiftLeft g (nat_lit 4)
+                       let adj' := Nat.lor adj (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.lor bB bG) sa) (Nat.shiftLeft (Nat.lor bA bC) sb))
+                         (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.lor bB bD) sc) (Nat.shiftLeft (Nat.lor bC bE) sd))
+                                  (Nat.lor (Nat.shiftLeft (Nat.lor bD bG) se) (Nat.shiftLeft (Nat.lor bE bA) sg))))
                      onOk nf' (Nat.add fsq (nat_lit 7120)) vc' adj' fm')
                     onBad
                     (Bool.rec (motive := fun _ => Bool)
@@ -647,12 +656,12 @@ noncomputable def checkFaceAndAddS7A {α : Type} (f : List Nat) (nf fsq vc adj f
                         (Bool.rec (motive := fun _ => Bool)
                           (Bool.rec (motive := fun _ => Bool)
                             (Bool.rec (motive := fun _ => Bool)
-                              (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) g) (nat_lit 12))) (nat_lit 15)) (nat_lit 15))
-                              true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) e) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
-                            true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) d) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
-                          true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) c) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
-                        true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) b) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
-                      true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.mul (nat_lit 16) a) (nat_lit 12))) (nat_lit 15)) (nat_lit 15))))
+                              (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft g (nat_lit 4)) (nat_lit 12))) (nat_lit 15)) (nat_lit 15))
+                              true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft e (nat_lit 4)) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
+                            true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft d (nat_lit 4)) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
+                          true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft c (nat_lit 4)) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
+                        true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft b (nat_lit 4)) (nat_lit 12))) (nat_lit 15)) (nat_lit 15)))
+                      true (Nat.beq (Nat.land (Nat.shiftRight vc (Nat.add (Nat.shiftLeft a (nat_lit 4)) (nat_lit 12))) (nat_lit 15)) (nat_lit 15))))
                   (Bool.rec (motive := fun _ => Bool) false
                     (Bool.rec (motive := fun _ => Bool) false
                       (Bool.rec (motive := fun _ => Bool) false
@@ -679,8 +688,8 @@ noncomputable def initRootFrameS7A (root : PeelState) : DagFrameS7A :=
     (Nat.ble (nat_lit 16) root.nv)
 
 noncomputable def fmaskDisjointS7A (fmask u v : Nat) : Bool :=
-  let mu := Nat.land (Nat.shiftRight fmask (Nat.mul (nat_lit 32) u)) (nat_lit 4294967295)
-  let mv := Nat.land (Nat.shiftRight fmask (Nat.mul (nat_lit 32) v)) (nat_lit 4294967295)
+  let mu := Nat.land (Nat.shiftRight fmask (Nat.shiftLeft u (nat_lit 5))) (nat_lit 4294967295)
+  let mv := Nat.land (Nat.shiftRight fmask (Nat.shiftLeft v (nat_lit 5))) (nat_lit 4294967295)
   Nat.beq (Nat.land mu mv) (nat_lit 0)
 
 noncomputable def packC4CheckedS7A (vs : List Nat) : Nat → Nat → Option Nat :=
@@ -693,7 +702,7 @@ noncomputable def packC4CheckedS7A (vs : List Nat) : Nat → Nat → Option Nat 
         (Nat.ble (nat_lit 16) v)) vs
 
 noncomputable def cGet4S7A (cBits i : Nat) : Nat :=
-  Nat.land (Nat.shiftRight cBits (Nat.mul (nat_lit 4) i)) (nat_lit 15)
+  Nat.land (Nat.shiftRight cBits (Nat.shiftLeft i (nat_lit 2))) (nat_lit 15)
 
 noncomputable def arcSliceExtS7A (Cext : List Nat) (iStart iEnd : Nat) : List Nat :=
   takeS7AK (Nat.add (Nat.sub iEnd iStart) (nat_lit 1)) (dropS7AK iStart Cext)
@@ -793,7 +802,7 @@ noncomputable def checkContactsKilledRevS7A (ctx : SplitCtxS7A) (fsqk effk k : N
          let b := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
            (Bool.rec (motive := fun _ => Nat) (nat_lit 0) ctx.vclExc (fmaskDisjointS7A ctx.fmask ctx.vcl v)) ctx.vclOk
          let fsqB := Nat.add fsqk b
-         let x := Nat.land (Nat.shiftRight ctx.vc (Nat.mul (nat_lit 16) v)) (nat_lit 65535)
+         let x := Nat.land (Nat.shiftRight ctx.vc (Nat.shiftLeft v (nat_lit 4))) (nat_lit 65535)
          let t := Nat.land x (nat_lit 15)
          let q := Nat.land (Nat.shiftRight x (nat_lit 4)) (nat_lit 15)
          let r5 := Nat.land (Nat.shiftRight x (nat_lit 8)) (nat_lit 15)
@@ -813,6 +822,53 @@ noncomputable def checkContactsKilledRevS7A (ctx : SplitCtxS7A) (fsqk effk k : N
          Bool.rec (motive := fun _ => Bool) (ih ci pZero) true killed)
         (ih ci pZero)
         (Nat.ble ctx.P.nv v)) contactsRev
+
+
+noncomputable def applyPeelSpecExtFastS7A (P : PeelState) (Cext : List Nat) (cBits m : Nat)
+    (holesRest : List (List Nat)) (c0 c1 : Nat) (contactsRev : List (Nat × Nat)) (pClose : Nat) : PeelState :=
+  List.rec (motive := fun _ => PeelState)
+    (let newFace := Bool.rec (motive := fun _ => List Nat)
+       (c0 :: c1 :: freshRangeK pClose P.nv)
+       [c0, c1]
+       (Nat.beq pClose (nat_lit 0))
+     let subHoles := Bool.rec (motive := fun _ => List (List Nat))
+       (appendS7AK holesRest [appendS7AK (arcSliceExtS7A Cext (nat_lit 1) m) (freshRangeRevK pClose P.nv [])])
+       (Bool.rec (motive := fun _ => List (List Nat))
+         (appendS7AK holesRest [arcSliceExtS7A Cext (nat_lit 1) m])
+         holesRest
+         (Nat.beq m (nat_lit 2)))
+       (Nat.beq pClose (nat_lit 0))
+     ⟨Nat.add P.nv pClose, newFace :: P.finals, subHoles⟩)
+    (fun cp rest1 _ =>
+      List.rec (motive := fun _ => PeelState)
+        (let ci := cp.1
+         let p1 := cp.2
+         let vNext := cGet4S7A cBits ci
+         let nextV := Nat.add P.nv p1
+         let faceMid := Bool.rec (motive := fun _ => List Nat)
+           (appendS7AK (freshRangeK p1 P.nv) (vNext :: freshRangeK pClose nextV))
+           (vNext :: freshRangeK pClose nextV)
+           (Nat.beq p1 (nat_lit 0))
+         let newFace := c0 :: c1 :: faceMid
+         let h1 := Bool.rec (motive := fun _ => List (List Nat))
+           [appendS7AK (arcSliceExtS7A Cext (nat_lit 1) ci) (freshRangeRevK p1 P.nv [])]
+           (Bool.rec (motive := fun _ => List (List Nat))
+             [arcSliceExtS7A Cext (nat_lit 1) ci]
+             []
+             (Nat.beq ci (nat_lit 2)))
+           (Nat.beq p1 (nat_lit 0))
+         let subHoles := Bool.rec (motive := fun _ => List (List Nat))
+           (appendS7AK holesRest (appendS7AK h1 [appendS7AK (arcSliceExtS7A Cext ci m) (freshRangeRevK pClose nextV [])]))
+           (Bool.rec (motive := fun _ => List (List Nat))
+             (appendS7AK holesRest (appendS7AK h1 [arcSliceExtS7A Cext ci m]))
+             (appendS7AK holesRest h1)
+             (Nat.beq m (Nat.add ci (nat_lit 1))))
+           (Nat.beq pClose (nat_lit 0))
+         ⟨Nat.add nextV pClose, newFace :: P.finals, subHoles⟩)
+        (fun _ _ _ =>
+          applyPeelSpecExtS7A P Cext cBits m holesRest c0 c1 (revAccK contactsRev []) pClose)
+        rest1)
+    contactsRev
 
 noncomputable def closeLoopS7A (ctx : SplitCtxS7A) (contactsRev : List (Nat × Nat))
     (isTop c1Open : Bool) (lastCi curLen count : Nat) : Nat → List DagFrameS7A → List DagFrameS7A :=
@@ -844,7 +900,7 @@ noncomputable def closeLoopS7A (ctx : SplitCtxS7A) (contactsRev : List (Nat × N
               let effk := effSplitMaxFaceS7K ctx.maxFace fsqk
               checkContactsKilledRevS7A ctx fsqk effk k contactsRev ctx.m (Nat.beq p (nat_lit 0))) contactsRev
             Bool.rec (motive := fun _ => List DagFrameS7A)
-              (let child := applyPeelSpecExtS7A ctx.P ctx.Cext ctx.cBits ctx.m ctx.holesRest ctx.c0 ctx.c1 (revAccK contactsRev []) p
+              (let child := applyPeelSpecExtFastS7A ctx.P ctx.Cext ctx.cBits ctx.m ctx.holesRest ctx.c0 ctx.c1 contactsRev p
                let pushChild :=
                  Bool.rec (motive := fun _ => List DagFrameS7A)
                    (checkFaceAndAddS7A (List.rec (motive := fun _ => List Nat) [] (fun f _ _ => f) child.finals)
@@ -935,7 +991,7 @@ noncomputable def outKillFastS7A (maxFace fsqk vc hRestGmp veff veff2 : Nat)
   Bool.rec (motive := fun _ => Bool)
     (Bool.rec (motive := fun _ => Bool) false
       (let effk := effSplitMaxFaceS7K maxFace fsqk
-       let xe := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) veff)) (nat_lit 65535)
+       let xe := Nat.land (Nat.shiftRight vc (Nat.shiftLeft veff (nat_lit 4))) (nat_lit 65535)
        let te := Nat.land xe (nat_lit 15)
        let qe := Nat.land (Nat.shiftRight xe (nat_lit 4)) (nat_lit 15)
        let r5e := Nat.land (Nat.shiftRight xe (nat_lit 8)) (nat_lit 15)
@@ -946,7 +1002,7 @@ noncomputable def outKillFastS7A (maxFace fsqk vc hRestGmp veff veff2 : Nat)
        Bool.rec (motive := fun _ => Bool)
          (Bool.rec (motive := fun _ => Bool) false
            (let u2 := Nat.sub veff2 (nat_lit 1)
-            let x2 := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) u2)) (nat_lit 65535)
+            let x2 := Nat.land (Nat.shiftRight vc (Nat.shiftLeft u2 (nat_lit 4))) (nat_lit 65535)
             let t2 := Nat.land x2 (nat_lit 15)
             let q2 := Nat.land (Nat.shiftRight x2 (nat_lit 4)) (nat_lit 15)
             let r52 := Nat.land (Nat.shiftRight x2 (nat_lit 8)) (nat_lit 15)
@@ -977,107 +1033,203 @@ noncomputable def evalKMaskRowS7A (effk fsqk_0 fsqk_1 : Nat) (c0Ok c1Ok : Bool)
     (nat_lit 15)
     (Bool.rec (motive := fun _ => Bool) false a0o a0c)
 
-noncomputable def runSplitS7AFast (maxFace : Nat) (P : PeelState) (nf fsqP vc adj fmask holeIdx rot vcl veff veff2 : Nat)
-    (tailFrames : List DagFrameS7A) : Option (List DagFrameS7A) :=
-  Bool.rec (motive := fun _ => Option (List DagFrameS7A))
-    (let h0 := Option.rec (motive := fun _ => List Nat) [] (fun h => h) (listGetOptS7AK P.holes holeIdx)
-     let C := rotateFastS7AK h0 rot
-     let m := listLenS7AK C (nat_lit 0)
-     let c0 := natGetS7AK C (nat_lit 0)
-     let c1 := natGetS7AK C (nat_lit 1)
-     let holesRest := eraseIdxS7AK P.holes holeIdx
-     let effMaxF := effSplitMaxFaceS7K maxFace fsqP
-     let hRestGmp := scanHolesGmpS7AK holesRest (nat_lit 0)
-     let vclOk :=
-       Bool.rec (motive := fun _ => Bool)
-         (Bool.rec (motive := fun _ => Bool) (Nat.beq (permBitsGetS7AK hRestGmp vcl) (nat_lit 0)) false (natContainsS7AK vcl C))
-         false (Nat.ble P.nv vcl)
-     let vclExc :=
-       Bool.rec (motive := fun _ => Nat) (nat_lit 0)
-         (let xv := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) vcl)) (nat_lit 65535)
-          let tv := Nat.land xv (nat_lit 15)
-          let qv := Nat.land (Nat.shiftRight xv (nat_lit 4)) (nat_lit 15)
-          let r5v := Nat.land (Nat.shiftRight xv (nat_lit 8)) (nat_lit 15)
-          let r6v := Nat.shiftRight xv (nat_lit 12)
-          let plv := Nat.add (Nat.add (Nat.mul (nat_lit 2058) qv) (Nat.mul (nat_lit 4819) r5v)) (Nat.mul (nat_lit 7120) r6v)
-          Nat.sub (squanderVertexS7ExactK tv qv r5v r6v) plv)
-         vclOk
-     let veffOk :=
-       Bool.rec (motive := fun _ => Bool) (Bool.rec (motive := fun _ => Bool) true false (natContainsS7AK veff C)) false (Nat.ble P.nv veff)
-     let u2 := Nat.sub veff2 (nat_lit 1)
-     let pairOk :=
+
+noncomputable def extractHoleScanS7A (hs : List (List Nat)) :
+    Nat → Option (List Nat × List (List Nat) × Nat) :=
+  List.rec (motive := fun _ => Nat → Option (List Nat × List (List Nat) × Nat))
+    (fun _ => none)
+    (fun h rest ih idx =>
+      Bool.rec (motive := fun _ => Option (List Nat × List (List Nat) × Nat))
+        (Option.rec (motive := fun _ => Option (List Nat × List (List Nat) × Nat)) none
+          (fun r => some (r.1, h :: r.2.1, scanHolesGmpS7AK [h] r.2.2))
+          (ih (Nat.sub idx (nat_lit 1))))
+        (some (h, rest, scanHolesGmpS7AK rest (nat_lit 0)))
+        (Nat.beq idx (nat_lit 0))) hs
+
+noncomputable def packC4MaskLenS7A (vs : List Nat) : Nat → Nat → Nat → Nat → Option (Nat × Nat × Nat) :=
+  List.rec (motive := fun _ => Nat → Nat → Nat → Nat → Option (Nat × Nat × Nat))
+    (fun _ acc cm len => some (acc, cm, len))
+    (fun v _ ih sh acc cm len =>
+      Bool.rec (motive := fun _ => Option (Nat × Nat × Nat))
+        (ih (Nat.add sh (nat_lit 4)) (Nat.add acc (Nat.shiftLeft v sh)) (Nat.lor cm (Nat.shiftLeft (nat_lit 1) v)) (Nat.add len (nat_lit 1)))
+        none
+        (Nat.ble (nat_lit 16) v)) vs
+
+noncomputable def bitMemS7A (mask v : Nat) : Bool :=
+  Nat.beq (Nat.land (Nat.shiftRight mask v) (nat_lit 1)) (nat_lit 1)
+
+noncomputable def outKillHoistedS7A (maxFace fsqk : Nat)
+    (vclOk : Bool) (vclExc : Nat)
+    (veffOk : Bool) (te qe r5e r6e he ple : Nat)
+    (pairOk : Bool) (t2 q2 r52 r62 h2 pl2 : Nat) : Bool :=
+  Bool.rec (motive := fun _ => Bool)
+    (Bool.rec (motive := fun _ => Bool) false
+      (let effk := effSplitMaxFaceS7K maxFace fsqk
+       let w1 := minVertexWeightS7K effk te qe r5e r6e he
        Bool.rec (motive := fun _ => Bool)
          (Bool.rec (motive := fun _ => Bool) false
-           (Bool.rec (motive := fun _ => Bool)
-             (Bool.rec (motive := fun _ => Bool)
-               (Bool.rec (motive := fun _ => Bool)
-                 (Bool.rec (motive := fun _ => Bool) false (noListContainsBothK veff u2 holesRest) (fmaskDisjointS7A fmask veff u2))
-                 false (natContainsS7AK u2 C))
-               false (Nat.beq veff u2))
-             false (Nat.ble P.nv u2))
-           veffOk)
-         false (Nat.beq veff2 (nat_lit 0))
-     let c0Ok := Nat.ble (Nat.add c0 (nat_lit 1)) P.nv
-     let c1Ok := Nat.ble (Nat.add c1 (nat_lit 1)) P.nv
-     let x0 := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) c0)) (nat_lit 65535)
-     let t0 := Nat.land x0 (nat_lit 15); let q0 := Nat.land (Nat.shiftRight x0 (nat_lit 4)) (nat_lit 15)
-     let r50 := Nat.land (Nat.shiftRight x0 (nat_lit 8)) (nat_lit 15); let r60 := Nat.shiftRight x0 (nat_lit 12)
-     let pfsq0 := Nat.add (Nat.add (Nat.mul (nat_lit 2058) q0) (Nat.mul (nat_lit 4819) r50)) (Nat.mul (nat_lit 7120) r60)
-     let x1 := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) c1)) (nat_lit 65535)
-     let t1 := Nat.land x1 (nat_lit 15); let q1 := Nat.land (Nat.shiftRight x1 (nat_lit 4)) (nat_lit 15)
-     let r51 := Nat.land (Nat.shiftRight x1 (nat_lit 8)) (nat_lit 15); let r61 := Nat.shiftRight x1 (nat_lit 12)
-     let pfsq1 := Nat.add (Nat.add (Nat.mul (nat_lit 2058) q1) (Nat.mul (nat_lit 4819) r51)) (Nat.mul (nat_lit 7120) r61)
-     let hRest0 := permBitsGetS7AK hRestGmp c0
-     let hRest1 := permBitsGetS7AK hRestGmp c1
-     let b0 := Bool.rec (motive := fun _ => Nat) (nat_lit 0) (Bool.rec (motive := fun _ => Nat) (nat_lit 0) vclExc (fmaskDisjointS7A fmask vcl c0)) vclOk
-     let b1 := Bool.rec (motive := fun _ => Nat) (nat_lit 0) (Bool.rec (motive := fun _ => Nat) (nat_lit 0) vclExc (fmaskDisjointS7A fmask vcl c1)) vclOk
-     let m3 := evalKMaskRowS7A effMaxF (Nat.add fsqP b0) (Nat.add fsqP b1) c0Ok c1Ok
-       (Nat.add t0 (nat_lit 1)) q0 r50 r60 hRest0 pfsq0 (Nat.add t1 (nat_lit 1)) q1 r51 r61 hRest1 pfsq1
-     let m4 := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
-       (let fsq4 := Nat.add fsqP (nat_lit 2058)
-        Bool.rec (motive := fun _ => Nat)
-          (evalKMaskRowS7A (effSplitMaxFaceS7K maxFace fsq4) (Nat.add fsq4 b0) (Nat.add fsq4 b1) c0Ok c1Ok
-            t0 (Nat.add q0 (nat_lit 1)) r50 r60 hRest0 (Nat.add pfsq0 (nat_lit 2058))
-            t1 (Nat.add q1 (nat_lit 1)) r51 r61 hRest1 (Nat.add pfsq1 (nat_lit 2058)))
-          (nat_lit 15)
-          (outKillFastS7A maxFace fsq4 vc hRestGmp veff veff2 vclOk veffOk pairOk vclExc))
-       (Nat.ble (nat_lit 4) effMaxF)
-     let m5 := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
-       (let fsq5 := Nat.add fsqP (nat_lit 4819)
-        Bool.rec (motive := fun _ => Nat)
-          (evalKMaskRowS7A (effSplitMaxFaceS7K maxFace fsq5) (Nat.add fsq5 b0) (Nat.add fsq5 b1) c0Ok c1Ok
-            t0 q0 (Nat.add r50 (nat_lit 1)) r60 hRest0 (Nat.add pfsq0 (nat_lit 4819))
-            t1 q1 (Nat.add r51 (nat_lit 1)) r61 hRest1 (Nat.add pfsq1 (nat_lit 4819)))
-          (nat_lit 15)
-          (outKillFastS7A maxFace fsq5 vc hRestGmp veff veff2 vclOk veffOk pairOk vclExc))
-       (Nat.ble (nat_lit 5) effMaxF)
-     let m6 := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
-       (let fsq6 := Nat.add fsqP (nat_lit 7120)
-        Bool.rec (motive := fun _ => Nat)
-          (evalKMaskRowS7A (effSplitMaxFaceS7K maxFace fsq6) (Nat.add fsq6 b0) (Nat.add fsq6 b1) c0Ok c1Ok
-            t0 q0 r50 (Nat.add r60 (nat_lit 1)) hRest0 (Nat.add pfsq0 (nat_lit 7120))
-            t1 q1 r51 (Nat.add r61 (nat_lit 1)) hRest1 (Nat.add pfsq1 (nat_lit 7120)))
-          (nat_lit 15)
-          (outKillFastS7A maxFace fsq6 vc hRestGmp veff veff2 vclOk veffOk pairOk vclExc))
-       (Nat.ble (nat_lit 6) effMaxF)
-     let eff1 := Bool.rec (motive := fun _ => Nat) effMaxF (Bool.rec (motive := fun _ => Nat) (nat_lit 6) (nat_lit 5) (Nat.beq m6 (nat_lit 15))) (Nat.beq effMaxF (nat_lit 6))
-     let eff2 := Bool.rec (motive := fun _ => Nat) eff1 (Bool.rec (motive := fun _ => Nat) (nat_lit 5) (nat_lit 4) (Nat.beq m5 (nat_lit 15))) (Nat.beq eff1 (nat_lit 5))
-     let eff3 := Bool.rec (motive := fun _ => Nat) eff2 (Bool.rec (motive := fun _ => Nat) (nat_lit 4) (nat_lit 3) (Nat.beq m4 (nat_lit 15))) (Nat.beq eff2 (nat_lit 4))
-     Bool.rec (motive := fun _ => Option (List DagFrameS7A))
-       (let kMask := Nat.add m3 (Nat.add (Nat.shiftLeft m4 (nat_lit 4)) (Nat.add (Nat.shiftLeft m5 (nat_lit 8)) (Nat.shiftLeft m6 (nat_lit 12))))
-        Option.rec (motive := fun _ => Option (List DagFrameS7A))
-          (Option.rec (motive := fun _ => Option (List DagFrameS7A)) none
-            (fun newFs => some (appendS7AK (mapTodoSlowS7A newFs) tailFrames))
-            (runSplitS7AK maxFace P holeIdx rot vcl veff veff2 []))
-          (fun cBits =>
-            let Cext := appendS7AK C [c0]
-            let ctx : SplitCtxS7A := ⟨maxFace, P, nf, fsqP, vc, adj, fmask, Cext, cBits, m, holesRest, c0, c1, hRestGmp, vclExc, vcl, vclOk, kMask⟩
-            some (validSpecsS7A eff3 ctx eff3 (nat_lit 1) (nat_lit 2) (nat_lit 0) [] true true tailFrames))
-          (packC4CheckedS7A C (nat_lit 0) (nat_lit 0)))
-       (some tailFrames)
-       (Bool.rec (motive := fun _ => Bool) false (Nat.beq m3 (nat_lit 15)) (Nat.beq eff3 (nat_lit 3))))
-    none
-    (Nat.ble (listLenS7AK P.holes (nat_lit 0)) holeIdx)
+           (let w2 := minVertexWeightS7K effk t2 q2 r52 r62 h2
+            Nat.ble (Nat.add (Nat.add (nat_lit 15410) ple) pl2) (Nat.add (Nat.add fsqk w1) w2))
+           pairOk)
+         true
+         (Nat.ble (Nat.add (nat_lit 15410) ple) (Nat.add fsqk w1)))
+      veffOk)
+    true
+    (Bool.rec (motive := fun _ => Bool) false (Nat.ble (nat_lit 15410) (Nat.add fsqk vclExc)) vclOk)
+
+noncomputable def evalKMaskRowFastS7A (effk fsqk_0 fsqk_1 : Nat) (c0Ok c1Ok : Bool)
+    (t0 q0 r50 r60 h0 p0 t1 q1 r51 r61 h1 p1 : Nat) : Nat :=
+  let a0c := Bool.rec (motive := fun _ => Bool) false (checkPruneKnownPfsqS7K effk fsqk_0 t0 q0 r50 r60 h0 p0) c0Ok
+  let a0o := Bool.rec (motive := fun _ => Bool) false
+    (Bool.rec (motive := fun _ => Bool)
+      (checkPruneKnownPfsqS7K effk fsqk_0 t0 q0 r50 r60 (Nat.add h0 (nat_lit 1)) p0)
+      (Bool.rec (motive := fun _ => Bool)
+        (checkPruneKnownPfsqS7K effk fsqk_0 t0 q0 r50 r60 (Nat.add h0 (nat_lit 1)) p0)
+        true
+        a0c)
+      (Nat.ble (nat_lit 1) h0)) c0Ok
+  Bool.rec (motive := fun _ => Nat)
+    (let a1c := Bool.rec (motive := fun _ => Bool) false (checkPruneKnownPfsqS7K effk fsqk_1 t1 q1 r51 r61 h1 p1) c1Ok
+     let a1o := Bool.rec (motive := fun _ => Bool) false
+       (Bool.rec (motive := fun _ => Bool)
+         (checkPruneKnownPfsqS7K effk fsqk_1 t1 q1 r51 r61 (Nat.add h1 (nat_lit 1)) p1)
+         (Bool.rec (motive := fun _ => Bool)
+           (checkPruneKnownPfsqS7K effk fsqk_1 t1 q1 r51 r61 (Nat.add h1 (nat_lit 1)) p1)
+           true
+           a1c)
+         (Nat.ble (nat_lit 1) h1)) c1Ok
+     Bool.rec (motive := fun _ => Nat)
+       (Nat.lor (Nat.lor (Bool.rec (motive := fun _ => Nat) (nat_lit 0) (nat_lit 3) a0c) (Bool.rec (motive := fun _ => Nat) (nat_lit 0) (nat_lit 12) a0o))
+                (Nat.lor (Bool.rec (motive := fun _ => Nat) (nat_lit 0) (nat_lit 10) a1c) (Bool.rec (motive := fun _ => Nat) (nat_lit 0) (nat_lit 5) a1o)))
+       (nat_lit 15)
+       (Bool.rec (motive := fun _ => Bool) false a1o a1c))
+    (nat_lit 15)
+    (Bool.rec (motive := fun _ => Bool) false a0o a0c)
+
+noncomputable def runSplitS7AFast (maxFace : Nat) (P : PeelState) (nf fsqP vc adj fmask holeIdx rot vcl veff veff2 : Nat)
+    (tailFrames : List DagFrameS7A) : Option (List DagFrameS7A) :=
+  Option.rec (motive := fun _ => Option (List DagFrameS7A)) none (fun ex =>
+    let h0 := ex.1
+    let holesRest := ex.2.1
+    let hRestGmp := ex.2.2
+    let C := rotateFastS7AK h0 rot
+    Option.rec (motive := fun _ => Option (List DagFrameS7A))
+      (Option.rec (motive := fun _ => Option (List DagFrameS7A)) none
+        (fun newFs => some (appendS7AK (mapTodoSlowS7A newFs) tailFrames))
+        (runSplitS7AK maxFace P holeIdx rot vcl veff veff2 []))
+      (fun pm =>
+        let cBits := pm.1
+        let cMask := pm.2.1
+        let m := pm.2.2
+        let c0 := Nat.land cBits (nat_lit 15)
+        let c1 := Nat.land (Nat.shiftRight cBits (nat_lit 4)) (nat_lit 15)
+        let effMaxF := effSplitMaxFaceS7K maxFace fsqP
+        let vclOk :=
+          Bool.rec (motive := fun _ => Bool)
+            (Bool.rec (motive := fun _ => Bool) (Nat.beq (permBitsGetS7AK hRestGmp vcl) (nat_lit 0)) false (bitMemS7A cMask vcl))
+            false (Nat.ble P.nv vcl)
+        let vclExc :=
+          Bool.rec (motive := fun _ => Nat) (nat_lit 0)
+            (let xv := Nat.land (Nat.shiftRight vc (Nat.shiftLeft vcl (nat_lit 4))) (nat_lit 65535)
+             let tv := Nat.land xv (nat_lit 15)
+             let qv := Nat.land (Nat.shiftRight xv (nat_lit 4)) (nat_lit 15)
+             let r5v := Nat.land (Nat.shiftRight xv (nat_lit 8)) (nat_lit 15)
+             let r6v := Nat.shiftRight xv (nat_lit 12)
+             let plv := Nat.add (Nat.add (Nat.mul (nat_lit 2058) qv) (Nat.mul (nat_lit 4819) r5v)) (Nat.mul (nat_lit 7120) r6v)
+             Nat.sub (squanderVertexS7ExactK tv qv r5v r6v) plv)
+            vclOk
+        let veffOk :=
+          Bool.rec (motive := fun _ => Bool) (Bool.rec (motive := fun _ => Bool) true false (bitMemS7A cMask veff)) false (Nat.ble P.nv veff)
+        let veffEx :=
+          Bool.rec (motive := fun _ => Nat × Nat × Nat × Nat × Nat × Nat) (nat_lit 0, nat_lit 0, nat_lit 0, nat_lit 0, nat_lit 0, nat_lit 0)
+            (let xe := Nat.land (Nat.shiftRight vc (Nat.shiftLeft veff (nat_lit 4))) (nat_lit 65535)
+             let te := Nat.land xe (nat_lit 15)
+             let qe := Nat.land (Nat.shiftRight xe (nat_lit 4)) (nat_lit 15)
+             let r5e := Nat.land (Nat.shiftRight xe (nat_lit 8)) (nat_lit 15)
+             let r6e := Nat.shiftRight xe (nat_lit 12)
+             let he := permBitsGetS7AK hRestGmp veff
+             let ple := Nat.add (Nat.add (Nat.mul (nat_lit 2058) qe) (Nat.mul (nat_lit 4819) r5e)) (Nat.mul (nat_lit 7120) r6e)
+             (te, qe, r5e, r6e, he, ple))
+            veffOk
+        let u2 := Nat.sub veff2 (nat_lit 1)
+        let pairOk :=
+          Bool.rec (motive := fun _ => Bool)
+            (Bool.rec (motive := fun _ => Bool) false
+              (Bool.rec (motive := fun _ => Bool)
+                (Bool.rec (motive := fun _ => Bool)
+                  (Bool.rec (motive := fun _ => Bool)
+                    (Bool.rec (motive := fun _ => Bool) false (noListContainsBothK veff u2 holesRest) (fmaskDisjointS7A fmask veff u2))
+                    false (bitMemS7A cMask u2))
+                  false (Nat.beq veff u2))
+                false (Nat.ble P.nv u2))
+              veffOk)
+            false (Nat.beq veff2 (nat_lit 0))
+        let pairEx :=
+          Bool.rec (motive := fun _ => Nat × Nat × Nat × Nat × Nat × Nat) (nat_lit 0, nat_lit 0, nat_lit 0, nat_lit 0, nat_lit 0, nat_lit 0)
+            (let x2 := Nat.land (Nat.shiftRight vc (Nat.shiftLeft u2 (nat_lit 4))) (nat_lit 65535)
+             let t2 := Nat.land x2 (nat_lit 15)
+             let q2 := Nat.land (Nat.shiftRight x2 (nat_lit 4)) (nat_lit 15)
+             let r52 := Nat.land (Nat.shiftRight x2 (nat_lit 8)) (nat_lit 15)
+             let r62 := Nat.shiftRight x2 (nat_lit 12)
+             let h2 := permBitsGetS7AK hRestGmp u2
+             let pl2 := Nat.add (Nat.add (Nat.mul (nat_lit 2058) q2) (Nat.mul (nat_lit 4819) r52)) (Nat.mul (nat_lit 7120) r62)
+             (t2, q2, r52, r62, h2, pl2))
+            pairOk
+        let c0Ok := Nat.ble (Nat.add c0 (nat_lit 1)) P.nv
+        let c1Ok := Nat.ble (Nat.add c1 (nat_lit 1)) P.nv
+        let x0 := Nat.land (Nat.shiftRight vc (Nat.shiftLeft c0 (nat_lit 4))) (nat_lit 65535)
+        let t0 := Nat.land x0 (nat_lit 15); let q0 := Nat.land (Nat.shiftRight x0 (nat_lit 4)) (nat_lit 15)
+        let r50 := Nat.land (Nat.shiftRight x0 (nat_lit 8)) (nat_lit 15); let r60 := Nat.shiftRight x0 (nat_lit 12)
+        let pfsq0 := Nat.add (Nat.add (Nat.mul (nat_lit 2058) q0) (Nat.mul (nat_lit 4819) r50)) (Nat.mul (nat_lit 7120) r60)
+        let x1 := Nat.land (Nat.shiftRight vc (Nat.shiftLeft c1 (nat_lit 4))) (nat_lit 65535)
+        let t1 := Nat.land x1 (nat_lit 15); let q1 := Nat.land (Nat.shiftRight x1 (nat_lit 4)) (nat_lit 15)
+        let r51 := Nat.land (Nat.shiftRight x1 (nat_lit 8)) (nat_lit 15); let r61 := Nat.shiftRight x1 (nat_lit 12)
+        let pfsq1 := Nat.add (Nat.add (Nat.mul (nat_lit 2058) q1) (Nat.mul (nat_lit 4819) r51)) (Nat.mul (nat_lit 7120) r61)
+        let hRest0 := permBitsGetS7AK hRestGmp c0
+        let hRest1 := permBitsGetS7AK hRestGmp c1
+        let b0 := Bool.rec (motive := fun _ => Nat) (nat_lit 0) (Bool.rec (motive := fun _ => Nat) (nat_lit 0) vclExc (fmaskDisjointS7A fmask vcl c0)) vclOk
+        let b1 := Bool.rec (motive := fun _ => Nat) (nat_lit 0) (Bool.rec (motive := fun _ => Nat) (nat_lit 0) vclExc (fmaskDisjointS7A fmask vcl c1)) vclOk
+        let m3 := evalKMaskRowFastS7A effMaxF (Nat.add fsqP b0) (Nat.add fsqP b1) c0Ok c1Ok
+          (Nat.add t0 (nat_lit 1)) q0 r50 r60 hRest0 pfsq0 (Nat.add t1 (nat_lit 1)) q1 r51 r61 hRest1 pfsq1
+        let m4 := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
+          (let fsq4 := Nat.add fsqP (nat_lit 2058)
+           Bool.rec (motive := fun _ => Nat)
+             (evalKMaskRowFastS7A (effSplitMaxFaceS7K maxFace fsq4) (Nat.add fsq4 b0) (Nat.add fsq4 b1) c0Ok c1Ok
+               t0 (Nat.add q0 (nat_lit 1)) r50 r60 hRest0 (Nat.add pfsq0 (nat_lit 2058))
+               t1 (Nat.add q1 (nat_lit 1)) r51 r61 hRest1 (Nat.add pfsq1 (nat_lit 2058)))
+             (nat_lit 15)
+             (outKillHoistedS7A maxFace fsq4 vclOk vclExc veffOk veffEx.1 veffEx.2.1 veffEx.2.2.1 veffEx.2.2.2.1 veffEx.2.2.2.2.1 veffEx.2.2.2.2.2 pairOk pairEx.1 pairEx.2.1 pairEx.2.2.1 pairEx.2.2.2.1 pairEx.2.2.2.2.1 pairEx.2.2.2.2.2))
+          (Nat.ble (nat_lit 4) effMaxF)
+        let m5 := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
+          (let fsq5 := Nat.add fsqP (nat_lit 4819)
+           Bool.rec (motive := fun _ => Nat)
+             (evalKMaskRowFastS7A (effSplitMaxFaceS7K maxFace fsq5) (Nat.add fsq5 b0) (Nat.add fsq5 b1) c0Ok c1Ok
+               t0 q0 (Nat.add r50 (nat_lit 1)) r60 hRest0 (Nat.add pfsq0 (nat_lit 4819))
+               t1 q1 (Nat.add r51 (nat_lit 1)) r61 hRest1 (Nat.add pfsq1 (nat_lit 4819)))
+             (nat_lit 15)
+             (outKillHoistedS7A maxFace fsq5 vclOk vclExc veffOk veffEx.1 veffEx.2.1 veffEx.2.2.1 veffEx.2.2.2.1 veffEx.2.2.2.2.1 veffEx.2.2.2.2.2 pairOk pairEx.1 pairEx.2.1 pairEx.2.2.1 pairEx.2.2.2.1 pairEx.2.2.2.2.1 pairEx.2.2.2.2.2))
+          (Nat.ble (nat_lit 5) effMaxF)
+        let m6 := Bool.rec (motive := fun _ => Nat) (nat_lit 0)
+          (let fsq6 := Nat.add fsqP (nat_lit 7120)
+           Bool.rec (motive := fun _ => Nat)
+             (evalKMaskRowFastS7A (effSplitMaxFaceS7K maxFace fsq6) (Nat.add fsq6 b0) (Nat.add fsq6 b1) c0Ok c1Ok
+               t0 q0 r50 (Nat.add r60 (nat_lit 1)) hRest0 (Nat.add pfsq0 (nat_lit 7120))
+               t1 q1 r51 (Nat.add r61 (nat_lit 1)) hRest1 (Nat.add pfsq1 (nat_lit 7120)))
+             (nat_lit 15)
+             (outKillHoistedS7A maxFace fsq6 vclOk vclExc veffOk veffEx.1 veffEx.2.1 veffEx.2.2.1 veffEx.2.2.2.1 veffEx.2.2.2.2.1 veffEx.2.2.2.2.2 pairOk pairEx.1 pairEx.2.1 pairEx.2.2.1 pairEx.2.2.2.1 pairEx.2.2.2.2.1 pairEx.2.2.2.2.2))
+          (Nat.ble (nat_lit 6) effMaxF)
+        let eff1 := Bool.rec (motive := fun _ => Nat) effMaxF (Bool.rec (motive := fun _ => Nat) (nat_lit 6) (nat_lit 5) (Nat.beq m6 (nat_lit 15))) (Nat.beq effMaxF (nat_lit 6))
+        let eff2 := Bool.rec (motive := fun _ => Nat) eff1 (Bool.rec (motive := fun _ => Nat) (nat_lit 5) (nat_lit 4) (Nat.beq m5 (nat_lit 15))) (Nat.beq eff1 (nat_lit 5))
+        let eff3 := Bool.rec (motive := fun _ => Nat) eff2 (Bool.rec (motive := fun _ => Nat) (nat_lit 4) (nat_lit 3) (Nat.beq m4 (nat_lit 15))) (Nat.beq eff2 (nat_lit 4))
+        Bool.rec (motive := fun _ => Option (List DagFrameS7A))
+          (let kMask := Nat.add m3 (Nat.add (Nat.shiftLeft m4 (nat_lit 4)) (Nat.add (Nat.shiftLeft m5 (nat_lit 8)) (Nat.shiftLeft m6 (nat_lit 12))))
+           let Cext := appendS7AK C [c0]
+           let ctx : SplitCtxS7A := ⟨maxFace, P, nf, fsqP, vc, adj, fmask, Cext, cBits, m, holesRest, c0, c1, hRestGmp, vclExc, vcl, vclOk, kMask⟩
+           some (validSpecsS7A eff3 ctx eff3 (nat_lit 1) (nat_lit 2) (nat_lit 0) [] true true tailFrames))
+          (some tailFrames)
+          (Bool.rec (motive := fun _ => Bool) false (Nat.beq m3 (nat_lit 15)) (Nat.beq eff3 (nat_lit 3))))
+      (packC4MaskLenS7A C (nat_lit 0) (nat_lit 0) (nat_lit 0) (nat_lit 0)))
+    (extractHoleScanS7A P.holes holeIdx)
 
 noncomputable def farkasPassS7A (effMaxF : Nat) (P : PeelState) (vc : Nat) (ds : List (Nat × Nat × Nat)) :
     Nat → Nat → Nat → Nat → Nat → Nat → Option (Nat × Nat × Nat × Nat × Nat × Nat) :=
@@ -1088,13 +1240,13 @@ noncomputable def farkasPassS7A (effMaxF : Nat) (P : PeelState) (vc : Nat) (ds :
       let v := d.2.1
       let y := d.2.2
       Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat × Nat))
-        (let x := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) v)) (nat_lit 65535)
+        (let x := Nat.land (Nat.shiftRight vc (Nat.shiftLeft v (nat_lit 4))) (nat_lit 65535)
          let t := Nat.land x (nat_lit 15)
          let q := Nat.land (Nat.shiftRight x (nat_lit 4)) (nat_lit 15)
          let r5 := Nat.land (Nat.shiftRight x (nat_lit 8)) (nat_lit 15)
          let r6 := Nat.shiftRight x (nat_lit 12)
          let h := vCountHolesAuxK v P.holes (nat_lit 0)
-         let dy := Nat.shiftLeft y (Nat.mul (nat_lit 16) v)
+         let dy := Nat.shiftLeft y (Nat.shiftLeft v (nat_lit 4))
          Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat × Nat))
            (Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat × Nat)) none
              (Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat × Nat))
@@ -1133,6 +1285,204 @@ noncomputable def checkHolesDualY0S7A (D y0 : Nat) (hs : List (List Nat)) : Bool
               (fun _ _ _ => holeSumY0S7A y0 h (nat_lit 0)) r5) r4) r3) r2) r1) h
       Bool.rec (motive := fun _ => Bool) false ih (Nat.ble cs D)) hs
 
+noncomputable def holeMaskS7AK (vs : List Nat) : Nat → Nat :=
+  List.rec (motive := fun _ => Nat → Nat) (fun acc => acc)
+    (fun v _ ih acc => ih (Nat.lor acc (Nat.shiftLeft (nat_lit 1) v))) vs
+
+noncomputable def checkHolesMaskS7AK (mask : Nat) (hs : List (List Nat)) : Bool :=
+  List.rec (motive := fun _ => Bool) true
+    (fun h _ ih =>
+      let hm :=
+        List.rec (motive := fun _ => Nat) (holeMaskS7AK h (nat_lit 0)) (fun a r1 _ =>
+        List.rec (motive := fun _ => Nat) (holeMaskS7AK h (nat_lit 0)) (fun b r2 _ =>
+        List.rec (motive := fun _ => Nat) (holeMaskS7AK h (nat_lit 0)) (fun c r3 _ =>
+        List.rec (motive := fun _ => Nat)
+          (Nat.lor (Nat.shiftLeft (nat_lit 1) a) (Nat.lor (Nat.shiftLeft (nat_lit 1) b) (Nat.shiftLeft (nat_lit 1) c)))
+        (fun d r4 _ =>
+        List.rec (motive := fun _ => Nat)
+          (Nat.lor (Nat.lor (Nat.shiftLeft (nat_lit 1) a) (Nat.shiftLeft (nat_lit 1) b))
+                   (Nat.lor (Nat.shiftLeft (nat_lit 1) c) (Nat.shiftLeft (nat_lit 1) d)))
+        (fun e r5 _ =>
+        List.rec (motive := fun _ => Nat)
+          (Nat.lor (Nat.lor (Nat.shiftLeft (nat_lit 1) a) (Nat.shiftLeft (nat_lit 1) b))
+                   (Nat.lor (Nat.lor (Nat.shiftLeft (nat_lit 1) c) (Nat.shiftLeft (nat_lit 1) d)) (Nat.shiftLeft (nat_lit 1) e)))
+        (fun _ _ _ => holeMaskS7AK h (nat_lit 0)) r5) r4) r3) r2) r1) h
+      let bm := Nat.land hm mask
+      Bool.rec (motive := fun _ => Bool) false ih (Nat.beq (Nat.land bm (Nat.sub bm (nat_lit 1))) (nat_lit 0))) hs
+
+noncomputable def maskLoopS7AK (effMaxF nv vc fmask hGmp : Nat) (fuel : Nat) :
+    Nat → Nat → Nat → Nat → Nat → Bool :=
+  Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Nat → Bool)
+    (fun _ _ _ rhs pfsq => Nat.ble (Nat.add (nat_lit 15410) pfsq) rhs)
+    (fun _ ih v mask usedF rhs pfsq =>
+      Bool.rec (motive := fun _ => Bool)
+        (Bool.rec (motive := fun _ => Bool)
+          (ih (Nat.add v (nat_lit 1)) (Nat.shiftRight mask (nat_lit 1)) usedF rhs pfsq)
+          (Bool.rec (motive := fun _ => Bool) false
+            (let fm := Nat.land (Nat.shiftRight fmask (Nat.shiftLeft v (nat_lit 5))) (nat_lit 4294967295)
+             Bool.rec (motive := fun _ => Bool) false
+               (let x := Nat.land (Nat.shiftRight vc (Nat.shiftLeft v (nat_lit 4))) (nat_lit 65535)
+                let t := Nat.land x (nat_lit 15)
+                let q := Nat.land (Nat.shiftRight x (nat_lit 4)) (nat_lit 15)
+                let r5 := Nat.land (Nat.shiftRight x (nat_lit 8)) (nat_lit 15)
+                let r6 := Nat.shiftRight x (nat_lit 12)
+                let h := Nat.land (Nat.shiftRight hGmp (Nat.shiftLeft v (nat_lit 2))) (nat_lit 15)
+                let pl := Nat.add (Nat.add (Nat.mul (nat_lit 2058) q) (Nat.mul (nat_lit 4819) r5)) (Nat.mul (nat_lit 7120) r6)
+                let w := minVertexWeightS7K effMaxF t q r5 r6 h
+                ih (Nat.add v (nat_lit 1)) (Nat.shiftRight mask (nat_lit 1)) (Nat.lor usedF fm) (Nat.add rhs w) (Nat.add pfsq pl))
+               (Nat.beq (Nat.land usedF fm) (nat_lit 0)))
+            (Nat.ble (Nat.add v (nat_lit 1)) nv))
+          (Nat.beq (Nat.land mask (nat_lit 1)) (nat_lit 1)))
+        (Nat.ble (Nat.add (nat_lit 15410) pfsq) rhs)
+        (Nat.beq mask (nat_lit 0))) fuel
+
+noncomputable def pruneMaskS7AK (maxFace : Nat) (P : PeelState) (fsq vc fmask mask : Nat) : Bool :=
+  Bool.rec (motive := fun _ => Bool) false
+    (let effMaxF := effSplitMaxFaceS7K maxFace fsq
+     let hGmp := scanHolesGmpS7AK P.holes (nat_lit 0)
+     maskLoopS7AK effMaxF P.nv vc fmask hGmp (nat_lit 16) (nat_lit 0) mask (nat_lit 0) fsq (nat_lit 0))
+    (checkHolesMaskS7AK mask P.holes)
+
+noncomputable def checkFinalsDualGmpS7AK (D y3 y4 yA : Nat) (fs : List (List Nat)) : Nat → Option Nat :=
+  List.rec (motive := fun _ => Nat → Option Nat)
+    (fun acc => some acc)
+    (fun f _ ih acc =>
+      let fb := ih (Nat.add acc (Nat.mul D (squanderFaceFastS7AK (listLenS7AK f (nat_lit 0)))))
+      List.rec (motive := fun _ => Option Nat) fb (fun a r1 _ =>
+      List.rec (motive := fun _ => Option Nat) fb (fun b r2 _ =>
+      List.rec (motive := fun _ => Option Nat) fb (fun c r3 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.land (Nat.shiftRight y3 (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight y3 (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                           (Nat.land (Nat.shiftRight y3 (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+         Bool.rec (motive := fun _ => Option Nat) none (ih acc) (Nat.ble cs D))
+      (fun d r4 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                           (Nat.add (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft d (nat_lit 4))) (nat_lit 65535)))
+         Bool.rec (motive := fun _ => Option Nat) none (ih (Nat.add acc (Nat.mul (Nat.sub D cs) (nat_lit 2058)))) (Nat.ble cs D))
+      (fun e r5 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                                    (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft d (nat_lit 4))) (nat_lit 65535))))
+                           (Nat.land (Nat.shiftRight yA (Nat.shiftLeft e (nat_lit 4))) (nat_lit 65535))
+         Bool.rec (motive := fun _ => Option Nat) none (ih (Nat.add acc (Nat.mul (Nat.sub D cs) (nat_lit 4819)))) (Nat.ble cs D))
+      (fun g r6 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                                    (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft d (nat_lit 4))) (nat_lit 65535))))
+                           (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft e (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight yA (Nat.shiftLeft g (nat_lit 4))) (nat_lit 65535)))
+         Bool.rec (motive := fun _ => Option Nat) none (ih (Nat.add acc (Nat.mul (Nat.sub D cs) (nat_lit 7120)))) (Nat.ble cs D))
+      (fun _ _ _ => fb) r6) r5) r4) r3) r2) r1) f) fs
+
+noncomputable def farkasPassSmallS7AK (effMaxF nv vc hGmp : Nat) (fuel : Nat) :
+    Nat → Nat → Nat → Nat → Nat → Nat → Option (Nat × Nat × Nat × Nat × Nat) :=
+  Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Nat → Nat → Option (Nat × Nat × Nat × Nat × Nat))
+    (fun code rhs0 y3 y4 yA y0 =>
+      Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat)) none (some (rhs0, y3, y4, yA, y0)) (Nat.beq code (nat_lit 0)))
+    (fun _ ih code rhs0 y3 y4 yA y0 =>
+      Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat))
+        (let e := Nat.land code (nat_lit 16383)
+         let vk := Nat.land e (nat_lit 63)
+         let kind := Nat.shiftRight vk (nat_lit 4)
+         let v := Nat.land vk (nat_lit 15)
+         let y := Nat.shiftRight e (nat_lit 6)
+         let code' := Nat.shiftRight code (nat_lit 14)
+         Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat))
+           (let x := Nat.land (Nat.shiftRight vc (Nat.shiftLeft v (nat_lit 4))) (nat_lit 65535)
+            let t := Nat.land x (nat_lit 15)
+            let q := Nat.land (Nat.shiftRight x (nat_lit 4)) (nat_lit 15)
+            let r5 := Nat.land (Nat.shiftRight x (nat_lit 8)) (nat_lit 15)
+            let r6 := Nat.shiftRight x (nat_lit 12)
+            let h := Nat.land (Nat.shiftRight hGmp (Nat.shiftLeft v (nat_lit 2))) (nat_lit 15)
+            let dy := Nat.shiftLeft y (Nat.shiftLeft v (nat_lit 4))
+            Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat))
+              (Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat)) none
+                (Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat))
+                  (Bool.rec (motive := fun _ => Option (Nat × Nat × Nat × Nat × Nat)) none
+                    (ih code' (Nat.add rhs0 (Nat.mul y (tqExcessS7K t q r5 r6))) (Nat.add y3 dy) (Nat.add y4 dy) yA y0)
+                    (Nat.beq kind (nat_lit 2)))
+                  (ih code' (Nat.add rhs0 (Nat.mul y (triExcessS7K t q r5 r6))) (Nat.add y3 dy) y4 yA y0)
+                  (Nat.beq kind (nat_lit 1)))
+                (Nat.beq h (nat_lit 0)))
+              (ih code' (Nat.add rhs0 (Nat.mul y (minVertexWeightS7K effMaxF t q r5 r6 h)))
+                (Nat.add y3 dy) (Nat.add y4 dy) (Nat.add yA dy) (Nat.add y0 dy))
+              (Nat.beq kind (nat_lit 0)))
+           none
+           (Nat.ble nv v))
+        (some (rhs0, y3, y4, yA, y0))
+        (Nat.beq code (nat_lit 0))) fuel
+
+-- Also D=1 fast path in checkFinalsDualGmpS7AK1 (skip Nat.mul D and Nat.mul (D-cs) when cs=1 vs 0!)
+noncomputable def checkFinalsDualGmpD1S7AK (y3 y4 yA : Nat) (fs : List (List Nat)) : Nat → Option Nat :=
+  List.rec (motive := fun _ => Nat → Option Nat)
+    (fun acc => some acc)
+    (fun f _ ih acc =>
+      let fb := ih (Nat.add acc (squanderFaceFastS7AK (listLenS7AK f (nat_lit 0))))
+      List.rec (motive := fun _ => Option Nat) fb (fun a r1 _ =>
+      List.rec (motive := fun _ => Option Nat) fb (fun b r2 _ =>
+      List.rec (motive := fun _ => Option Nat) fb (fun c r3 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.land (Nat.shiftRight y3 (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight y3 (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                           (Nat.land (Nat.shiftRight y3 (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+         Bool.rec (motive := fun _ => Option Nat) none (ih acc) (Nat.ble cs (nat_lit 1)))
+      (fun d r4 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                           (Nat.add (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight y4 (Nat.shiftLeft d (nat_lit 4))) (nat_lit 65535)))
+         Bool.rec (motive := fun _ => Option Nat) none
+           (Bool.rec (motive := fun _ => Option Nat) (ih acc) (ih (Nat.add acc (nat_lit 2058))) (Nat.beq cs (nat_lit 0)))
+           (Nat.ble cs (nat_lit 1)))
+      (fun e r5 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                                    (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft d (nat_lit 4))) (nat_lit 65535))))
+                           (Nat.land (Nat.shiftRight yA (Nat.shiftLeft e (nat_lit 4))) (nat_lit 65535))
+         Bool.rec (motive := fun _ => Option Nat) none
+           (Bool.rec (motive := fun _ => Option Nat) (ih acc) (ih (Nat.add acc (nat_lit 4819))) (Nat.beq cs (nat_lit 0)))
+           (Nat.ble cs (nat_lit 1)))
+      (fun g r6 _ =>
+      List.rec (motive := fun _ => Option Nat)
+        (let cs := Nat.add (Nat.add (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft a (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft b (nat_lit 4))) (nat_lit 65535)))
+                                    (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft c (nat_lit 4))) (nat_lit 65535))
+                                             (Nat.land (Nat.shiftRight yA (Nat.shiftLeft d (nat_lit 4))) (nat_lit 65535))))
+                           (Nat.add (Nat.land (Nat.shiftRight yA (Nat.shiftLeft e (nat_lit 4))) (nat_lit 65535))
+                                    (Nat.land (Nat.shiftRight yA (Nat.shiftLeft g (nat_lit 4))) (nat_lit 65535)))
+         Bool.rec (motive := fun _ => Option Nat) none
+           (Bool.rec (motive := fun _ => Option Nat) (ih acc) (ih (Nat.add acc (nat_lit 7120))) (Nat.beq cs (nat_lit 0)))
+           (Nat.ble cs (nat_lit 1)))
+      (fun _ _ _ => fb) r6) r5) r4) r3) r2) r1) f) fs
+
+noncomputable def pruneFarkasSmallS7AK (maxFace : Nat) (P : PeelState) (fsq vc D code : Nat) : Bool :=
+  Bool.rec (motive := fun _ => Bool)
+    (let effMaxF := effSplitMaxFaceS7K maxFace fsq
+     let hGmp := scanHolesGmpS7AK P.holes (nat_lit 0)
+     Option.rec (motive := fun _ => Bool) false (fun st5 =>
+       let fopt := Bool.rec (motive := fun _ => Option Nat)
+         (checkFinalsDualGmpS7AK D st5.2.1 st5.2.2.1 st5.2.2.2.1 P.finals st5.1)
+         (checkFinalsDualGmpD1S7AK st5.2.1 st5.2.2.1 st5.2.2.2.1 P.finals st5.1)
+         (Nat.beq D (nat_lit 1))
+       Option.rec (motive := fun _ => Bool) false (fun rhs =>
+         Bool.rec (motive := fun _ => Bool) false (Nat.ble (Nat.mul (nat_lit 15410) D) rhs)
+           (checkHolesDualY0S7A D st5.2.2.2.2 P.holes))
+         fopt)
+       (farkasPassSmallS7AK effMaxF P.nv vc hGmp (nat_lit 32) code (nat_lit 0) (nat_lit 0) (nat_lit 0) (nat_lit 0) (nat_lit 0)))
+    false
+    (Nat.beq D (nat_lit 0))
+
 noncomputable def pruneFarkasGmpS7AFast (maxFace : Nat) (P : PeelState) (fsq vc D : Nat)
     (duals : List (Nat × Nat × Nat)) : Bool :=
   Bool.rec (motive := fun _ => Bool)
@@ -1157,10 +1507,10 @@ noncomputable def prunePairVS7AFast (maxFace : Nat) (P : PeelState) (fsq vc fmas
           (Option.rec (motive := fun _ => Bool) false (fun pH =>
             let hu := pH.1; let hv := pH.2
             let effMaxF := effSplitMaxFaceS7K maxFace fsq
-            let xu := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) u)) (nat_lit 65535)
+            let xu := Nat.land (Nat.shiftRight vc (Nat.shiftLeft u (nat_lit 4))) (nat_lit 65535)
             let tu := Nat.land xu (nat_lit 15); let qu := Nat.land (Nat.shiftRight xu (nat_lit 4)) (nat_lit 15)
             let r5u := Nat.land (Nat.shiftRight xu (nat_lit 8)) (nat_lit 15); let r6u := Nat.shiftRight xu (nat_lit 12)
-            let xv := Nat.land (Nat.shiftRight vc (Nat.mul (nat_lit 16) v)) (nat_lit 65535)
+            let xv := Nat.land (Nat.shiftRight vc (Nat.shiftLeft v (nat_lit 4))) (nat_lit 65535)
             let tv := Nat.land xv (nat_lit 15); let qv := Nat.land (Nat.shiftRight xv (nat_lit 4)) (nat_lit 15)
             let r5v := Nat.land (Nat.shiftRight xv (nat_lit 8)) (nat_lit 15); let r6v := Nat.shiftRight xv (nat_lit 12)
             let wu := minVertexWeightS7K effMaxF tu qu r5u r6u hu
@@ -1308,7 +1658,7 @@ noncomputable def checkPackedStaticStepS7AFast (maxFace : Nat) (arch : ArchTree)
           (let mir := Nat.beq (Nat.land body (nat_lit 1)) (nat_lit 1)
            let archIdx := Nat.land (Nat.shiftRight body (nat_lit 1)) (nat_lit 16383)
            let r0 := Nat.shiftRight body (nat_lit 15)
-           let n4 := Nat.mul (nat_lit 4) P.nv
+           let n4 := Nat.shiftLeft P.nv (nat_lit 2)
            let permBits := Nat.land r0 (Nat.sub (Nat.shiftLeft (nat_lit 1) n4) (nat_lit 1))
            let r1 := Nat.shiftRight r0 n4
            let fmF := unpackBits5K (listLenS7AK P.finals (nat_lit 0)) r1
@@ -1317,11 +1667,11 @@ noncomputable def checkPackedStaticStepS7AFast (maxFace : Nat) (arch : ArchTree)
            let slot := Nat.land (Nat.shiftRight body (nat_lit 1)) (nat_lit 1048575)
            Option.rec (motive := fun _ => Bool) false (fun target =>
              let r0 := Nat.shiftRight body (nat_lit 21)
-             let n4 := Nat.mul (nat_lit 4) P.nv
+             let n4 := Nat.shiftLeft P.nv (nat_lit 2)
              let permBits := Nat.land r0 (Nat.sub (Nat.shiftLeft (nat_lit 1) n4) (nat_lit 1))
              let r1 := Nat.shiftRight r0 n4
              let nh := listLenS7AK P.holes (nat_lit 0)
-             let nh4 := Nat.mul (nat_lit 4) nh
+             let nh4 := Nat.shiftLeft nh (nat_lit 2)
              let fmH := unpackNibbles4K nh (Nat.land r1 (Nat.sub (Nat.shiftLeft (nat_lit 1) nh4) (nat_lit 1)))
              let r2 := Nat.shiftRight r1 nh4
              let fmF := unpackBits5K (listLenS7AK P.finals (nat_lit 0)) r2
@@ -1332,12 +1682,12 @@ noncomputable def checkPackedStaticStepS7AFast (maxFace : Nat) (arch : ArchTree)
           (Bool.rec (motive := fun _ => Bool) false (cont rest tbl)
             (pruneFarkasS7 maxFace P (Nat.land body (nat_lit 4294967295)) (unpackLargeDualsS7K (nat_lit 32) (Nat.shiftRight body (nat_lit 32)))))
           (Bool.rec (motive := fun _ => Bool) false (cont rest tbl)
-            (pruneFarkasGmpS7AFast maxFace P fsq vc (Nat.land body (nat_lit 63)) (unpackSmallDualsS7K (nat_lit 32) (Nat.shiftRight body (nat_lit 6)))))
+            (pruneFarkasSmallS7AK maxFace P fsq vc (Nat.land body (nat_lit 63)) (Nat.shiftRight body (nat_lit 6))))
           (Nat.beq tag (nat_lit 4)))
         (Nat.ble tag (nat_lit 5)))
       (Bool.rec (motive := fun _ => Bool)
         (Bool.rec (motive := fun _ => Bool) false (cont rest tbl)
-          (pruneFarkasGmpS7AFast maxFace P fsq vc (nat_lit 1) (unpackMaskDualsS7K (nat_lit 16) (nat_lit 0) body)))
+          (pruneMaskS7AK maxFace P fsq vc fmask body))
         (let sub := Nat.land body (nat_lit 3)
          let r := Nat.shiftRight body (nat_lit 2)
          Bool.rec (motive := fun _ => Bool)
