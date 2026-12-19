@@ -1,7 +1,7 @@
-# priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
+# priority-queue.md — 实时工程账本与 `v2.2.0` 推进路线
 
-> **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
-> **当前锚点**：`0248033`（Wave 1–3 性能战役已全量终验；`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，全仓原生 `autoImplicit = false`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.2.0` 队列的唯一权威账本。
+> **当前锚点**：`v2.2.0`（代码基线 `0248033`，`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，全仓原生 `autoImplicit = false`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
 > `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
 
 ---
@@ -13,7 +13,7 @@
 | `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
 | 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
 | **`v2.1.0` (`ee4c5bd`)** | **`708` / `382,892`** | **`1,656`** | **`5.400 h`** (`4.985h user + 0.415h sys`) | **`45m 42s`** (`2,742.13s`, `lake build -j6`) | `3.7×` 墙钟 / `2.48×` CPU vs `v2.0.0`；峰值 RSS `3.36 GiB`（0 swap）；公有 `.olean 321.1 MiB`；`1,656/1,656` 裸 `leanchecker` PASS（`48m 44s` / `4.83 h`）；`leanchecker-paranoid` `7.55s` PASS |
-| **`0248033` (Wave 1–3)** | **`575` / `415,990`** | **`1,303`** | **`3.510 h`** (`3.165h user + 0.345h sys`) | **`26m 59s`** (`1,619.00s`, `LEAN_NUM_THREADS=6 lake build`) | **`-35.0%` CPU / `-41.0%` 墙钟 vs `v2.1.0`**（`9,379` 作业）；`autoImplicit = false`；峰值 RSS `3.88 GiB`（`max_sum_rss = 14.77 GiB`，`0` swap）；公有 `.olean 331.0 MiB`、`.olean.private 2.36 GiB`、`.ir 64.1 MiB`；**`1,303/1,303` `FastReplay` PASS（`22m 34s` / `1.864 h`）**；`807/807` 干净克隆物化一致 |
+| **`v2.2.0` (`0248033`)** | **`575` / `415,990`** | **`1,303`** | **`3.510 h`** (`3.165h user + 0.345h sys`) | **`26m 59s`** (`1,619.00s`, `LEAN_NUM_THREADS=6 lake build`) | **`-35.0%` CPU / `-41.0%` 墙钟 vs `v2.1.0`**（`9,379` 作业）；`autoImplicit = false`；峰值 RSS `3.88 GiB`（`max_sum_rss = 14.77 GiB`，`0` swap）；公有 `.olean 331.0 MiB`、`.olean.private 2.36 GiB`、`.ir 64.1 MiB`；**`1,303/1,303` `FastReplay` PASS（`22m 34s` / `1.864 h`）**；`807/807` 干净克隆物化一致 |
 
 ---
 

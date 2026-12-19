@@ -23,7 +23,7 @@
 
 ## 原版 Flyspeck vs. 本项目 Lean 4 重证
 
-| 指标 | 原版 Flyspeck (2014) | 本项目 (`0248033`) |
+| 指标 | 原版 Flyspeck (2014) | 本项目 (`v2.2.0`) |
 |---|---|---|
 | **证明助手** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
 | **公理 / TCB** | 跨系统导入 + `by eval` | 仅标准三公理 |
@@ -38,7 +38,7 @@
 
 ---
 
-## 五支柱架构（`0248033`，`Kepler.Spec` 共 `1,303` 模块）
+## 五支柱架构（`v2.2.0` / `0248033`，`Kepler.Spec` 共 `1,303` 模块）
 
 | 支柱 | 职责范围 | 入库规模 (`575` / `416.0k`) | Lake 模块墙钟 | `FastReplay` |
 |---|---|---:|---:|---:|
@@ -111,7 +111,7 @@ python3 scripts/check_antipatterns.py
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
-最新实测（`0248033`：`3.510 CPU·h`、`26m 59s` 冷编译、`1,303 / 1,303` `FastReplay` `22m 34s` / `1.864 CPU·h`）、历史 `v2.1.0`（`45m 42s`、`1,656 / 1,656` `leanchecker`）及 `v2.0.0` 审计档案（`2,848 / 2,848` + `SafeVerify`）见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，技术论文见 [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。
+最新 `v2.2.0` 实测（`0248033`：`3.510 CPU·h`、`26m 59s` 冷编译、`1,303 / 1,303` `FastReplay` `22m 34s` / `1.864 CPU·h`）、历史 `v2.1.0`（`45m 42s`、`1,656 / 1,656` `leanchecker`）及 `v2.0.0` 审计档案（`2,848 / 2,848` + `SafeVerify`）见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，技术论文见 [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。
 
 ---
 

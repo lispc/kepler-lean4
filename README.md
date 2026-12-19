@@ -23,7 +23,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ## Original Flyspeck vs. This Lean 4 Proof
 
-| Metric | Flyspeck (2014) | Lean 4 Proof (`0248033`) |
+| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.2.0`) |
 |---|---|---|
 | **Proof Assistant** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
 | **Axioms / TCB** | Cross-prover + `by eval` | Standard Three only |
@@ -38,7 +38,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ---
 
-## 5-Pillar Architecture (`0248033`, `1,303` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`v2.2.0` / `0248033`, `1,303` Modules in `Kepler.Spec`)
 
 | Pillar | Scope | Tracked (`575` / `416.0k`) | Lake Mod-Wall | `FastReplay` |
 |---|---|---:|---:|---:|
@@ -111,7 +111,7 @@ python3 scripts/check_antipatterns.py
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
-See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest verified checkpoint (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
+See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.2.0` release (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
 
 ---
 
