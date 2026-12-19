@@ -117,7 +117,7 @@ def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
         lo = [F(1), F(1), F(1)] + [f_of(p) for p in it["lo"]]
         hi = [F(1), F(1), F(1)] + [f_of(p) for p in it["hi"]]
         dag_s = f"(mkWt2ADivSqrtDeltaNodes {m4} {m5} {sub016})"
-        lines.append(f"noncomputable def box_{nm} : CBox6 :=")
+        lines.append(f"@[expose] noncomputable def box_{nm} : CBox6 :=")
         lines.append(f"  {box_lit(lo, hi)}")
         lines.append(f"noncomputable def tree_{nm} : MatanTree :=")
         lines.append(format_matan_tree(it["tree"], indent=2))
