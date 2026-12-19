@@ -7,13 +7,6 @@ module
 
 public import Kepler.Nli.Certs.Tier1Diet.LpPolyCore
 public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard00
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard01
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard02
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard03
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard04
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard05
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard06
-public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard07
 public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersSound
 public import Kepler.LP.StaticBridge.LpIneqProps
 
@@ -35,19 +28,57 @@ private theorem sq_mem {y lo hi a b : ℝ} (hlo0 : 0 ≤ lo) (h1 : lo ≤ y) (h2
     (ha : a ≤ lo * lo) (hb : hi * hi ≤ b) : a ≤ y * y ∧ y * y ≤ b :=
   ⟨le_trans ha (mul_self_le_mul_self hlo0 h1), le_trans (mul_self_le_mul_self (le_trans hlo0 h1) h2) hb⟩
 
-private theorem checkBoxTree_split_eq {n : Nat} {ps : List (Poly n)} {degs : List (Fin n → Nat)}
-    {b bL bR : Fin n → Nat × Nat} {ax : Fin n} {l r : BernTree n}
-    (hL : boxLeft b ax = bL) (hR : boxRight b ax = bR)
-    (hl : checkBoxTree ps degs bL l = true) (hr : checkBoxTree ps degs bR r = true) :
-    checkBoxTree ps degs b (.split ax l r) = true := by
-  simp only [checkBoxTree, Bool.and_eq_true, hL, hR]; exact ⟨hl, hr⟩
+private theorem evalPoly_pIsZero {n : Nat} {p : Poly n} (h : pIsZero p = true) (t : Fin n → ℝ) :
+    evalPoly p t = 0 := by
+  induction n with
+  | zero =>
+    simp only [pIsZero, decide_eq_true_eq] at h
+    simp [evalPoly, h]
+  | succ m ih =>
+    induction p with
+    | nil => rfl
+    | cons a as iha =>
+      change (pIsZero a && as.all (pIsZero (n := m))) = true at h
+      simp only [Bool.and_eq_true] at h
+      have h1 : evalPoly a (fun i => t i.succ) = 0 := ih h.1 _
+      have h2 : evalPoly as t = 0 := iha h.2
+      change evalPoly a (fun i => t i.succ) + t 0 * evalPoly as t = 0
+      rw [h1, h2]; ring
 
-noncomputable def tree_LP989_glue : BernTree 6 := (.split 3 (.split 2 (.split 1 (.split 2 Kepler.Nli.Tier1Diet.Lp989Shard00.subTree Kepler.Nli.Tier1Diet.Lp989Shard01.subTree) (.split 2 Kepler.Nli.Tier1Diet.Lp989Shard02.subTree Kepler.Nli.Tier1Diet.Lp989Shard03.subTree)) (.split 1 (.split 1 Kepler.Nli.Tier1Diet.Lp989Shard04.subTree Kepler.Nli.Tier1Diet.Lp989Shard05.subTree) Kepler.Nli.Tier1Diet.Lp989Shard06.subTree)) Kepler.Nli.Tier1Diet.Lp989Shard07.subTree)
+private theorem evalPoly_pTrim {n : Nat} (p : Poly n) (t : Fin n → ℝ) :
+    evalPoly (pTrim p) t = evalPoly p t := by
+  induction n with
+  | zero => rfl
+  | succ m ih =>
+    simp only [pTrim]
+    induction p with
+    | nil => rfl
+    | cons a as iha =>
+      simp only [List.map_cons, trimList]
+      by_cases hc : (trimList (as.map (pTrim (n := m)))).isEmpty && pIsZero (pTrim a)
+      · rw [if_pos hc]
+        simp only [Bool.and_eq_true, List.isEmpty_iff] at hc
+        have h1 : evalPoly (pTrim a) (fun i => t i.succ) = 0 := evalPoly_pIsZero hc.2 _
+        have h2 : evalPoly (trimList (as.map (pTrim (n := m)))) t = 0 := by rw [hc.1]; rfl
+        rw [ih a] at h1
+        rw [iha] at h2
+        simp only [evalPoly, Kepler.Nli.Engines.BernPoly.evalListPoly] at h2 ⊢
+        rw [h1, h2]; ring
+      · rw [if_neg hc]
+        simp only [evalPoly, Kepler.Nli.Engines.BernPoly.evalListPoly, ih a] at iha ⊢
+        exact congrArg (evalPoly a (fun i => t i.succ) + t 0 * ·) iha
 
-theorem hcert_LP9893763499 : checkBoxTree ps_LP9893763499 degs_LP9893763499 (unitBox 6) tree_LP989_glue = true := by
-  have hu : unitBox 6 = fin6 (0, 1) (0, 1) (0, 1) (0, 1) (0, 1) (0, 1) := by funext i; fin_cases i <;> rfl
-  rw [hu]; exact
-  (checkBoxTree_split_eq (b := fin6 (0, 1) (0, 1) (0, 1) (0, 1) (0, 1) (0, 1)) (bL := (fin6 (0, 1) (0, 1) (0, 1) (0, 2) (0, 1) (0, 1))) (bR := Kepler.Nli.Tier1Diet.Lp989Shard07.subBox) (ax := 3) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) (checkBoxTree_split_eq (b := fin6 (0, 1) (0, 1) (0, 1) (0, 2) (0, 1) (0, 1)) (bL := (fin6 (0, 1) (0, 1) (0, 2) (0, 2) (0, 1) (0, 1))) (bR := (fin6 (0, 1) (0, 1) (1, 2) (0, 2) (0, 1) (0, 1))) (ax := 2) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) (checkBoxTree_split_eq (b := fin6 (0, 1) (0, 1) (0, 2) (0, 2) (0, 1) (0, 1)) (bL := (fin6 (0, 1) (0, 2) (0, 2) (0, 2) (0, 1) (0, 1))) (bR := (fin6 (0, 1) (1, 2) (0, 2) (0, 2) (0, 1) (0, 1))) (ax := 1) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) (checkBoxTree_split_eq (b := fin6 (0, 1) (0, 2) (0, 2) (0, 2) (0, 1) (0, 1)) (bL := Kepler.Nli.Tier1Diet.Lp989Shard00.subBox) (bR := Kepler.Nli.Tier1Diet.Lp989Shard01.subBox) (ax := 2) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) Kepler.Nli.Tier1Diet.Lp989Shard00.sub_ok Kepler.Nli.Tier1Diet.Lp989Shard01.sub_ok) (checkBoxTree_split_eq (b := fin6 (0, 1) (1, 2) (0, 2) (0, 2) (0, 1) (0, 1)) (bL := Kepler.Nli.Tier1Diet.Lp989Shard02.subBox) (bR := Kepler.Nli.Tier1Diet.Lp989Shard03.subBox) (ax := 2) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) Kepler.Nli.Tier1Diet.Lp989Shard02.sub_ok Kepler.Nli.Tier1Diet.Lp989Shard03.sub_ok)) (checkBoxTree_split_eq (b := fin6 (0, 1) (0, 1) (1, 2) (0, 2) (0, 1) (0, 1)) (bL := (fin6 (0, 1) (0, 2) (1, 2) (0, 2) (0, 1) (0, 1))) (bR := Kepler.Nli.Tier1Diet.Lp989Shard06.subBox) (ax := 1) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) (checkBoxTree_split_eq (b := fin6 (0, 1) (0, 2) (1, 2) (0, 2) (0, 1) (0, 1)) (bL := Kepler.Nli.Tier1Diet.Lp989Shard04.subBox) (bR := Kepler.Nli.Tier1Diet.Lp989Shard05.subBox) (ax := 1) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) Kepler.Nli.Tier1Diet.Lp989Shard04.sub_ok Kepler.Nli.Tier1Diet.Lp989Shard05.sub_ok) Kepler.Nli.Tier1Diet.Lp989Shard06.sub_ok)) Kepler.Nli.Tier1Diet.Lp989Shard07.sub_ok)
+private theorem evalPoly_pScale {n : Nat} (k : Nat) (p : Poly n) (t : Fin n → ℝ) :
+    evalPoly (pScale k p) t = (k : ℝ) * evalPoly p t := by
+  induction n with
+  | zero => simp [pScale, evalPoly]
+  | succ m ih =>
+    simp only [pScale]
+    induction p with
+    | nil => simp [evalPoly, Kepler.Nli.Engines.BernPoly.evalListPoly]
+    | cons a as iha =>
+      simp only [List.map_cons, evalPoly, Kepler.Nli.Engines.BernPoly.evalListPoly, ih a] at iha ⊢
+      rw [iha]; ring
 
 theorem LP3253650737_proved : lpIneqStatement_104 := by
   intro y1 y2 y3 y4 y5 y6 ⟨h1l, h1h⟩ ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩
@@ -239,25 +270,94 @@ theorem LP9893763499_proved : lpIneqStatement_113 := by
   have hx4 : (90601 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (112896 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
   have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
   have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  let t : Fin 6 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y4 * y4) - 90601) / 22295, ((10000 : ℝ) * (y5 * y5) - 40000) / 23504, ((10000 : ℝ) * (y6 * y6) - 40000) / 23504]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
-  obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_LP9893763499 degs_LP9893763499 tree_LP989_glue hdegs_LP9893763499 hcert_LP9893763499 t ht
-  simp only [ps_LP9893763499, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
+  let t4 : Fin 4 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y4 * y4) - 90601) / 22295]
+  have ht4 : ∀ i : Fin 4, 0 ≤ t4 i ∧ t4 i ≤ 1 := by
+    intro i; fin_cases i <;> dsimp [t4] <;> constructor <;> linarith
+  by_cases hp1 : (98 : ℝ) < yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6
+  · exact Or.inr hp1
   · left
-    have heval : evalPoly p_LP9893763499_0 t = (100 * 10000^4 : ℝ) * ((396.09 : ℝ) * delta4SquaredY y1 y2 y3 y4 y5 y6 - 4 * x1DeltaY y1 y2 y3 y4 y5 y6) := by
-      simp only [p_LP9893763499_0, c_evalPoly_sub, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pSq, c_evalPoly_pLin, c_evalPoly_pDeltaX, c_evalPoly_pDeltaX4, t, yOfX, deltaX, deltaX4, x1DeltaY, x1DeltaX, delta4SquaredY, delta4SquaredX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      norm_num; ring
-    rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (100 * 10000^4 : ℝ))).mp hpos
-    linarith
-  · right
-    have heval : evalPoly p_LP9893763499_1 t = (10000^3 : ℝ) * (yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6 - 98) := by
-      simp only [p_LP9893763499_1, c_evalPoly_sub, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, yOfX, deltaX, delta234X, h0, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      norm_num; ring
-    rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-    linarith
+    push Not at hp1
+    have hp1_le : yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6 - 98 ≤ 0 := by linarith
+    have h4_neg : 0 < -10 * deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) +
+        (yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6 - 98) := by
+      obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound [Lp989Shard00.q1] Lp989Shard00.d1 (.leaf [(0, 1)]) Lp989Shard00.h1_deg Lp989Shard00.h1_ok t4 ht4
+      simp only [List.mem_singleton] at hp; subst hp
+      have hsc : (16 : ℝ) * evalPoly Lp989Shard00.q1 t4 = evalPoly Lp989Shard00.q1_ast t4 := by
+        rw [show (16 : ℝ) = ((16 : ℕ) : ℝ) by norm_num, ← evalPoly_pScale 16, ← Lp989Shard00.hq1_eq, evalPoly_pTrim]
+      have hev : evalPoly Lp989Shard00.q1_ast t4 = (10000^3 : ℝ) * (-10 * deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) +
+          (yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6 - 98)) := by
+        simp only [Lp989Shard00.q1_ast, c_evalPoly_add, c_evalPoly_sub, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, c_evalPoly_pDeltaX4, t4, yOfX, deltaX, deltaX4, delta234X, h0, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        norm_num; ring
+      have hpos' : 0 < evalPoly Lp989Shard00.q1_ast t4 := by rw [← hsc]; positivity
+      rw [hev] at hpos'
+      exact (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos'
+    have hd4c_neg : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) < 0 := by linarith
+    have hp0c_pos : 0 < (396.09 : ℝ) * (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000)) ^ 2 -
+        4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) := by
+      obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound Lp989Shard00.ps01 Lp989Shard00.d01 Lp989Shard00.t01 Lp989Shard00.h01_deg Lp989Shard00.h01_ok t4 ht4
+      simp only [Lp989Shard00.ps01, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl
+      · have hsc : (1024 : ℝ) * evalPoly Lp989Shard00.p0d t4 = evalPoly Lp989Shard00.p0c_ast t4 := by
+          rw [show (1024 : ℝ) = ((1024 : ℕ) : ℝ) by norm_num, ← evalPoly_pScale 1024, ← Lp989Shard00.hp0c_eq, evalPoly_pTrim]
+        have hev : evalPoly Lp989Shard00.p0c_ast t4 = (100 * 10000^4 : ℝ) * ((396.09 : ℝ) * (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000)) ^ 2 -
+            4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000)) := by
+          simp only [Lp989Shard00.p0c_ast, c_evalPoly_sub, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pSq, c_evalPoly_pLin, c_evalPoly_pDeltaX, c_evalPoly_pDeltaX4, t4, deltaX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+          norm_num; ring
+        have hpos' : 0 < evalPoly Lp989Shard00.p0c_ast t4 := by rw [← hsc]; positivity
+        rw [hev] at hpos'
+        exact (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (100 * 10000^4 : ℝ))).mp hpos'
+      · exfalso
+        have hsc : (16 : ℝ) * evalPoly Lp989Shard00.p1d t4 = evalPoly Lp989Shard00.p1_ast t4 := by
+          rw [show (16 : ℝ) = ((16 : ℕ) : ℝ) by norm_num, ← evalPoly_pScale 16, ← Lp989Shard00.hp1_eq, evalPoly_pTrim]
+        have hev : evalPoly Lp989Shard00.p1_ast t4 = (10000^3 : ℝ) * (yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6 - 98) := by
+          simp only [Lp989Shard00.p1_ast, c_evalPoly_sub, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t4, yOfX, deltaX, delta234X, h0, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+          norm_num; ring
+        have hpos' : 0 < evalPoly Lp989Shard00.p1_ast t4 := by rw [← hsc]; positivity
+        rw [hev] at hpos'
+        have := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos'
+        linarith
+    -- Exact analytic reduction from x5, x6 ≤ 63504/10000 to x5 = x6 = 63504/10000!
+    have hd4_le : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) ≤
+        deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) := by
+      have hid : deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) -
+          deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) =
+          (63504 / 10000 - y5 * y5) * (y1 * y1 + y2 * y2 - y6 * y6) +
+          (63504 / 10000 - y6 * y6) * (y1 * y1 + y3 * y3 - 63504 / 10000) := by unfold deltaX4; ring
+      have h1 : 0 ≤ (63504 / 10000 - y5 * y5) * (y1 * y1 + y2 * y2 - y6 * y6) :=
+        mul_nonneg (by linarith [hx5.2]) (by linarith [hx1.1, hx2.1, hx6.2])
+      have h2 : 0 ≤ (63504 / 10000 - y6 * y6) * (y1 * y1 + y3 * y3 - 63504 / 10000) :=
+        mul_nonneg (by linarith [hx6.2]) (by linarith [hx1.1, hx3.1])
+      linarith
+    have hu1_pos : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6) := by
+      have hid : upsX (y1 * y1) (y2 * y2) (y6 * y6) = 4 * (y1 * y1) * (y2 * y2) - (y1 * y1 + y2 * y2 - y6 * y6) ^ 2 := by unfold upsX; ring
+      nlinarith only [hid, hx1.1, hx1.2, hx2.1, hx2.2, hx6.1, hx6.2]
+    have hu2_pos : 0 < upsX (y1 * y1) (y3 * y3) (y5 * y5) := by
+      have hid : upsX (y1 * y1) (y3 * y3) (y5 * y5) = 4 * (y1 * y1) * (y3 * y3) - (y1 * y1 + y3 * y3 - y5 * y5) ^ 2 := by unfold upsX; ring
+      nlinarith only [hid, hx1.1, hx1.2, hx3.1, hx3.2, hx5.1, hx5.2]
+    have hu1_le : upsX (y1 * y1) (y2 * y2) (y6 * y6) ≤ upsX (y1 * y1) (y2 * y2) (63504 / 10000) := by
+      have hid : upsX (y1 * y1) (y2 * y2) (63504 / 10000) - upsX (y1 * y1) (y2 * y2) (y6 * y6) =
+          (63504 / 10000 - y6 * y6) * (2 * (y1 * y1) + 2 * (y2 * y2) - y6 * y6 - 63504 / 10000) := by unfold upsX; ring
+      nlinarith only [hid, hx1.1, hx2.1, hx6.2]
+    have hu2_le : upsX (y1 * y1) (y3 * y3) (y5 * y5) ≤ upsX (y1 * y1) (y3 * y3) (63504 / 10000) := by
+      have hid : upsX (y1 * y1) (y3 * y3) (63504 / 10000) - upsX (y1 * y1) (y3 * y3) (y5 * y5) =
+          (63504 / 10000 - y5 * y5) * (2 * (y1 * y1) + 2 * (y3 * y3) - y5 * y5 - 63504 / 10000) := by unfold upsX; ring
+      nlinarith only [hid, hx1.1, hx3.1, hx5.2]
+    have hsq_ge : (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000)) ^ 2 ≤
+        (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) ^ 2 := by
+      nlinarith only [hd4_le, hd4c_neg]
+    have hprod_le : upsX (y1 * y1) (y2 * y2) (y6 * y6) * upsX (y1 * y1) (y3 * y3) (y5 * y5) ≤
+        upsX (y1 * y1) (y2 * y2) (63504 / 10000) * upsX (y1 * y1) (y3 * y3) (63504 / 10000) :=
+      mul_le_mul hu1_le hu2_le hu2_pos.le (le_trans hu1_pos.le hu1_le)
+    have hdisc : 4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) +
+        (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) ^ 2 =
+        upsX (y1 * y1) (y2 * y2) (y6 * y6) * upsX (y1 * y1) (y3 * y3) (y5 * y5) := by
+      unfold upsX deltaX deltaX4; ring
+    have hdisc_c : 4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000) +
+        (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (63504 / 10000) (63504 / 10000)) ^ 2 =
+        upsX (y1 * y1) (y2 * y2) (63504 / 10000) * upsX (y1 * y1) (y3 * y3) (63504 / 10000) := by
+      unfold upsX deltaX deltaX4; ring
+    change 4 * (y1 * y1 * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) <
+        (396.09 : ℝ) * (deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) ^ 2
+    nlinarith only [hp0c_pos, hsq_ge, hprod_le, hdisc, hdisc_c]
 
 end Kepler.Nli.Tier1Diet.LpPolyClose

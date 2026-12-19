@@ -160,9 +160,23 @@ def matanNegSeries56 (r : Nat) : Nat → Nat → Nat → Nat → Int → Int →
       let phi' := natCeilShift56 (phi * r)
       matanNegSeries56 r rem (k + 1) plo' phi' flo' fhi' fplo' fphi' fpplo' fpphi'
 
+def matanPosN56 (xN : Nat) : Nat :=
+  if decide (xN ≤ 1125899906842624) then 4
+  else if decide (xN ≤ 2251799813685248) then 6
+  else if decide (xN ≤ 4503599627370496) then 8
+  else 14
+
+def matanNegN56 (rN : Nat) : Nat :=
+  if decide (rN ≤ 1125899906842624) then 4
+  else if decide (rN ≤ 2251799813685248) then 6
+  else if decide (rN ≤ 4503599627370496) then 8
+  else if decide (rN ≤ qtrNat56) then 16
+  else if decide (rN ≤ halfNat56) then 36
+  else 110
+
 /-- Point evaluator for `(matan x, matan' x, matan'' x)` at `x / 2^56` (`x > -3/4`).
 Uses `FlatCoreV2`'s 1-step `atanLoNonNeg56`/`atanHiNonNeg56` for `x > 1/4` (zero half-angle loops!)
-and short pure-`Nat`-shift power series for `-3/4 < x ≤ 1/4`. -/
+and adaptive pure-`Nat`-shift power series for `-3/4 < x ≤ 1/4`. -/
 def siMatanPt56 (x : Int) : Option ((Int × Int) × (Int × Int) × (Int × Int)) :=
   if decide (x ≤ -threeQtrInt56) then none
   else if x == 0 then
@@ -171,7 +185,7 @@ def siMatanPt56 (x : Int) : Option ((Int × Int) × (Int × Int) × (Int × Int)
           (pFloorDiv (2 * pS56) 5, pCeilDiv (2 * pS56) 5))
   else if decide (0 < x) && decide (x ≤ qtrInt56) then
     let xN := x.toNat
-    let N : Nat := 26
+    let N : Nat := matanPosN56 xN
     let ((flo, fhi), (fplo, fphi), (fpplo, fpphi), phi) :=
       matanPosSeries56 xN (N + 1) 0 pSNat56 pSNat56 0 0 0 0 0 0
     let k1 : Nat := N + 1
@@ -182,7 +196,7 @@ def siMatanPt56 (x : Int) : Option ((Int × Int) × (Int × Int) × (Int × Int)
   else if decide (x < 0) then
     let rN := (-x).toNat
     let omr := pSNat56 - rN
-    let N : Nat := if decide (rN ≤ qtrNat56) then 26 else if decide (rN ≤ halfNat56) then 50 else 110
+    let N : Nat := matanNegN56 rN
     let ((flo, fhi), (fplo, fphi), (fpplo, fpphi), phi) :=
       matanNegSeries56 rN (N + 1) 0 pSNat56 pSNat56 0 0 0 0 0 0
     let k1 : Nat := N + 1

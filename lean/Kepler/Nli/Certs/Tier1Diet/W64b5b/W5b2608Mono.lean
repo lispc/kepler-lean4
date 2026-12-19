@@ -29,7 +29,7 @@ private theorem sq_mem_252_m {z : ℝ} (h : 2 ≤ z ∧ z ≤ 63 / 25) :
   ⟨le_trans (by norm_num) (mul_le_mul h.1 h.1 (by norm_num) (by linarith)),
    le_trans (mul_le_mul h.2 h.2 (by linarith) (by norm_num)) (by norm_num)⟩
 
-private theorem bern4_nonneg {a b t c0 c1 c2 c3 c4 p : ℝ} (ha : a ≤ t) (hb : t ≤ b) (hab : a < b)
+theorem bern4_nonneg {a b t c0 c1 c2 c3 c4 p : ℝ} (ha : a ≤ t) (hb : t ≤ b) (hab : a < b)
     (hc0 : 0 ≤ c0) (hc1 : 0 ≤ c1) (hc2 : 0 ≤ c2) (hc3 : 0 ≤ c3) (hc4 : 0 ≤ c4)
     (hid : (b - a) ^ 4 * p = c0 * (b - t) ^ 4 + 4 * c1 * (t - a) * (b - t) ^ 3 +
       6 * c2 * (t - a) ^ 2 * (b - t) ^ 2 + 4 * c3 * (t - a) ^ 3 * (b - t) + c4 * (t - a) ^ 4) :
@@ -57,7 +57,7 @@ private theorem sqrt_ge_quad_133_513 {t : ℝ} (hlo : 133 ≤ t) (hhi : t ≤ 51
           (c2 := 61073655959959 / 25000000000000) (c3 := 222572988898763 / 50000000000000) (c4 := 768308115742191 / 10 ^ 14) (by ring)
   linarith
 
-private theorem arctan_taylor_bound {x : ℝ} (hx : 0 ≤ x) :
+theorem arctan_taylor_bound {x : ℝ} (hx : 0 ≤ x) :
     x - x ^ 3 / 3 ≤ Real.arctan x ∧ Real.arctan x ≤ x - x ^ 3 / 3 + x ^ 5 / 5 := by
   have mono_ge0 : ∀ (f d : ℝ → ℝ), (∀ t, HasDerivAt f (d t) t) → (∀ t, 0 ≤ d t) → f 0 = 0 → 0 ≤ f x := fun f d hhd hd h0 => by
     have hm := monotoneOn_of_deriv_nonneg (convex_Ici 0) (fun t _ => (hhd t).continuousAt.continuousWithinAt)
@@ -140,7 +140,7 @@ private theorem fold_step_app {β : Type} {eval : List β → OxI.NNode 6 → Op
 
 open OxI (idxGetG) in
 open Kepler.Nli.Engines.OxCompact (mk2 mkc FoldI fold_cons_eq fold_append_chain idxGetG_append idxGetG_cons_old idxGetG_cons_top sumX) in
-private theorem fold_mkD1AlgQuadNodes (aDih c0 c1 c2 cSlope : OxI.QR) :
+theorem fold_mkD1AlgQuadNodes (aDih c0 c1 c2 cSlope : OxI.QR) :
     ∃ ff fs, FoldI evalLpFunI (Shards.mkD1AlgQuadNodes aDih c0 c1 c2 cSlope) [] = some (ff :: fs) ∧
       (∀ x : Fin 6 → ℝ,
         let x1 := x 0 * x 0; let x2 := x 1 * x 1; let x3 := x 2 * x 2

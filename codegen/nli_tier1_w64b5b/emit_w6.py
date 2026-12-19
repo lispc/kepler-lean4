@@ -244,60 +244,90 @@ def emit_matan_seed(seed_path: Path, out_file: Path, mod_label: str, max_batch_e
     return {"file": str(out_file), "lines": len(src.splitlines()), "sha256": sha}
 
 
+def ox_sig_to_a56(sig: int) -> int:
+    """Convert OxCompact 6-bit dihedral signature to Analytic56 base-4 signature."""
+    out = 0
+    for k in range(6):
+        if (sig >> k) & 1:
+            out += 4 ** k
+    return out
+
+
 def emit_qitnpea_seed(seed_path: Path, out_file: Path, batch_size: int = 8) -> dict:
+    """Emit zero-Mathlib W6_Qitnpea using RestCompact.Analytic56Core (.gamma4)."""
     raw = seed_path.read_bytes()
     in_sha = sha_bytes(raw)
     data = json.loads(raw.decode("utf-8"))
     sections = []
+
+    def count_l(nd: dict) -> int:
+        return 1 if nd["k"] == "cert" else count_l(nd["l"]) + count_l(nd["r"])
+
+    def build_tree(nd: dict, leaves: list[dict]) -> str:
+        if nd["k"] == "node":
+            return (
+                f".bisect {nd['dim']} {qr_lit(parse_q(nd['cut']))} "
+                f"({build_tree(nd['l'], leaves)}) ({build_tree(nd['r'], leaves)})"
+            )
+        lf = leaves[nd["idx"]]
+        sq = ", ".join(qr_lit(parse_q(x)) for x in lf["s"])
+        return f".k2t {ox_sig_to_a56(lf['sig'])} [{sq}]"
+
     for band in data["bands"]:
         bn = band["band"]
         lm = " ".join(bool_lit(x) for x in band["lmMask"])
         root_box = [(parse_q(a), parse_q(b)) for a, b in band["root"]]
         leaves = band["leaves"]
         decls = [
-            f"noncomputable def cfg_qit_{bn} : OxDebtCfg :=\n"
-            f"  ⟨true, false, vec6 {lm}, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨(-57 : Int), 9999⟩⟩",
-            f"noncomputable def root_qit_{bn} : CBox6 := {box_lit(root_box)}",
-            f"theorem root_qit_{bn}_ok : checkOxRootB cfg_qit_{bn} root_qit_{bn} = true := by decide +kernel",
+            f"@[expose] noncomputable def cfg_qit_{bn} : RestFormulaCfg :=\n"
+            f"  ⟨⟨1, 1⟩, vec6 {lm}, ⟨0, 0⟩, ⟨(-57 : Int), 9999⟩, false⟩",
+            f"@[expose] noncomputable def specs_qit_{bn} : List RestAnalyticSpec := [.gamma4 cfg_qit_{bn}]",
+            f"@[expose] noncomputable def root_qit_{bn} : CBox6 := {box_lit(root_box)}",
         ]
-        batch_names = []
-        batch_thms = []
-        for bi in range(0, len(leaves), batch_size):
-            chunk = leaves[bi:bi + batch_size]
-            bname = f"batch_qit_{bn}_{bi // batch_size}"
-            tname = f"batch_qit_{bn}_{bi // batch_size}_ok"
-            batch_names.append(bname)
-            batch_thms.append(tname)
+        ctr = [0]
+
+        def rec(nd: dict, bx: list[tuple[F, F]]) -> int:
+            n = count_l(nd)
+            idx = ctr[0]; ctr[0] += 1
+            if n <= batch_size or nd["k"] == "cert":
+                decls.append(f"noncomputable def qit_{bn}_b{idx} : CBox6 := {box_lit(bx)}")
+                decls.append(f"noncomputable def qit_{bn}_t{idx} : RestTree := {build_tree(nd, leaves)}")
+                decls.append(
+                    f"theorem qit_{bn}_ok{idx} : checkRestTreeAnalytic56 specs_qit_{bn} [] [] .id "
+                    f"qit_{bn}_b{idx} qit_{bn}_t{idx} = true := by decide +kernel"
+                )
+                return idx
+            d = nd["dim"]; cut = parse_q(nd["cut"])
+            bl = list(bx); bl[d] = (bx[d][0], cut)
+            br = list(bx); br[d] = (cut, bx[d][1])
+            li = rec(nd["l"], bl)
+            ri = rec(nd["r"], br)
+            decls.append(f"noncomputable def qit_{bn}_b{idx} : CBox6 := {box_lit(bx)}")
+            decls.append(f"noncomputable def qit_{bn}_t{idx} : RestTree := .bisect {d} {qr_lit(cut)} qit_{bn}_t{li} qit_{bn}_t{ri}")
             decls.append(
-                f"noncomputable def {bname} : List CompactLeaf := [\n"
-                + ",\n".join(format_compact_leaf(lf) for lf in chunk)
-                + "\n]"
+                f"theorem qit_{bn}_ok{idx} : checkRestTreeAnalytic56 specs_qit_{bn} [] [] .id "
+                f"qit_{bn}_b{idx} qit_{bn}_t{idx} = true := "
+                f"checkRestTreeAnalytic56_bisect_eq qit_{bn}_b{li} qit_{bn}_b{ri} (by decide +kernel) qit_{bn}_ok{li} qit_{bn}_ok{ri}"
             )
-            decls.append(
-                f"theorem {tname} : checkQitBatchFlat56 cfg_qit_{bn} root_qit_{bn} {bname} = true := by decide +kernel"
-            )
-        decls.append(f"noncomputable def batches_qit_{bn} : List (List CompactLeaf) := [{', '.join(batch_names)}]")
+            return idx
+
+        top = rec(band["tree"], root_box)
+        decls.append(f"@[expose] noncomputable abbrev tree_qit_{bn} : RestTree := qit_{bn}_t{top}")
         decls.append(
-            f"theorem batches_qit_{bn}_ok : ∀ b ∈ batches_qit_{bn}, checkQitBatchFlat56 cfg_qit_{bn} root_qit_{bn} b = true := by\n"
-            + "  intro b hb; simp only [batches_qit_" + bn + ", List.mem_cons, List.not_mem_nil, or_false] at hb\n"
-            + "  rcases hb with " + " | ".join(["rfl"] * len(batch_thms)) + "\n"
-            + "\n".join(f"  · exact {tn}" for tn in batch_thms)
-        )
-        decls.append(f"noncomputable def tree_qit_{bn} : CompactTree :=\n{format_compact_tree(band['tree'])}")
-        decls.append(
-            f"theorem tree_qit_{bn}_ok : checkCompactTree "
-            f"((batches_qit_{bn}.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) "
-            f"root_qit_{bn} tree_qit_{bn} = true := by decide +kernel"
+            f"theorem tree_qit_{bn}_ok : checkRestTreeAnalytic56 specs_qit_{bn} [] [] .id "
+            f"root_qit_{bn} tree_qit_{bn} = true := qit_{bn}_ok{top}"
         )
         sections.append("\n\n".join(decls))
 
     src = (
-        make_hdr(in_sha, f"Zero-Mathlib W6 FlatCoreV2 OxCompact cert for {data['theorem']}")
-        + "import Kepler.Nli.Certs.Tier1Diet.W64b5b.W6Flat56Core\n\n"
+        make_hdr(in_sha, f"Zero-Mathlib W6 Analytic56 cert for {data['theorem']}")
+        + "module\n\n"
+        + "public import Kepler.Nli.Engines.RestCompact.Analytic56Core\n\n"
+        + "@[expose] public section\n\n"
         + "namespace Kepler.Nli.Tier1Diet.W64b5b.Shards\n\n"
         + "open OxI\n"
-        + "open Kepler.Nli.Engines.OxCompact\n"
-        + "open Kepler.Nli.Tier1Diet.W64b5b\n\n"
+        + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+        + "open Kepler.Nli.Engines.RestCompact\n\n"
         + "set_option autoImplicit false\n"
         + "set_option maxRecDepth 200000\n"
         + "set_option maxHeartbeats 8000000\n\n"

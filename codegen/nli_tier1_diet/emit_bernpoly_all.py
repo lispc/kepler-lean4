@@ -791,6 +791,299 @@ def split_berntree_by_budget(node: dict, box: list[tuple[int, int]], max_leaves:
     return split_berntree_by_budget(node["l"], bl, max_leaves) + split_berntree_by_budget(node["r"], br, max_leaves)
 
 
+def emit_lp989_4d_shard(out_dir: Path, tree989: dict, in_sha: str) -> str:
+    """Stage C5: Exact analytic 4D reduction for LP_9893763499 (x5 = x6 = 63504/10000).
+    Collapses 8 6D shards (38 leaves, 122.2s lc, 1,047 MiB RSS) into 1 4D shard (34 leaves + 1-leaf d4<0).
+    """
+    def pmul(a: dict, b: dict) -> dict:
+        r: dict = {}
+        for ea, ca in a.items():
+            for eb, cb in b.items():
+                e = tuple(x + y for x, y in zip(ea, eb))
+                r[e] = r.get(e, 0) + ca * cb
+        return {e: c for e, c in r.items() if c != 0}
+
+    def padd(a: dict, b: dict) -> dict:
+        r = dict(a)
+        for e, c in b.items():
+            r[e] = r.get(e, 0) + c
+        return {e: c for e, c in r.items() if c != 0}
+
+    def psub(a: dict, b: dict) -> dict:
+        return padd(a, {e: -c for e, c in b.items()})
+
+    def pconst(v: int) -> dict:
+        return {(0, 0, 0, 0): v} if v else {}
+
+    def plin(a: int, w: int, i: int) -> dict:
+        r = pconst(a)
+        e = [0, 0, 0, 0]
+        e[i] = 1
+        r[tuple(e)] = w
+        return r
+
+    def pdx(a1, a2, a3, a4, a5, a6):
+        s1 = psub(padd(padd(psub(padd(a2, a3), a1), a5), a6), a4)
+        s2 = psub(padd(padd(psub(padd(a1, a3), a2), a4), a6), a5)
+        s3 = psub(padd(padd(psub(padd(a1, a2), a3), a4), a5), a6)
+        return psub(psub(psub(psub(
+            padd(padd(pmul(pmul(a1, a4), s1), pmul(pmul(a2, a5), s2)), pmul(pmul(a3, a6), s3)),
+            pmul(pmul(a2, a3), a4)), pmul(pmul(a1, a3), a5)), pmul(pmul(a1, a2), a6)), pmul(pmul(a4, a5), a6))
+
+    def pdx4(a1, a2, a3, a4, a5, a6):
+        s1 = psub(padd(padd(psub(padd(a2, a3), a1), a5), a6), a4)
+        return padd(psub(padd(padd(psub(pmul({e: -v for e, v in a2.items()}, a3), pmul(a1, a4)),
+                                   pmul(a2, a5)), pmul(a3, a6)), pmul(a5, a6)), pmul(a1, s1))
+
+    def to_hstr(p: dict, d: int = 0) -> str:
+        if d == 4:
+            return str(p.get((0, 0, 0, 0), 0))
+        if not p:
+            return "[]"
+        md = max(e[d] for e in p)
+        return "[" + ", ".join(
+            to_hstr({e[:d] + (0,) + e[d + 1:]: v for e, v in p.items() if e[d] == k}, d + 1)
+            for k in range(md + 1)
+        ) + "]"
+
+    def to_hpy(p: dict, d: int = 0):
+        if d == 4:
+            return p.get((0, 0, 0, 0), 0)
+        if not p:
+            return []
+        md = max(e[d] for e in p)
+        return [
+            to_hpy({e[:d] + (0,) + e[d + 1:]: v for e, v in p.items() if e[d] == k}, d + 1)
+            for k in range(md + 1)
+        ]
+
+    def pz(d: int):
+        return 0 if d == 4 else []
+
+    def psc(k: int, a, d: int):
+        return k * a if d == 4 else [psc(k, x, d + 1) for x in a]
+
+    def hadd(a, b, d: int):
+        if d == 4:
+            return a + b
+        if not a:
+            return b
+        if not b:
+            return a
+        return [hadd(a[i] if i < len(a) else pz(d + 1), b[i] if i < len(b) else pz(d + 1), d + 1)
+                for i in range(max(len(a), len(b)))]
+
+    def ubelev(u, k: int, d: int):
+        z = pz(d + 1)
+        for _ in range(k):
+            u = [hadd(x, y, d + 1) for x, y in zip(u + [z], [z] + u)]
+        return u
+
+    def ubadd(a, b, d: int):
+        if d == 4:
+            return a + b
+        if not a:
+            return b
+        if not b:
+            return a
+        if len(a) < len(b):
+            a = ubelev(a, len(b) - len(a), d)
+        elif len(b) < len(a):
+            b = ubelev(b, len(a) - len(b), d)
+        return [ubadd(x, y, d + 1) for x, y in zip(a, b)]
+
+    def to_ub(p, d: int = 0):
+        if d == 4:
+            return p
+        if not p:
+            return []
+        if len(p) == 1:
+            return [to_ub(p[0], d + 1)]
+        return ubadd([to_ub(p[0], d + 1)], [pz(d + 1)] + to_ub(p[1:], d), d)
+
+    def elev_deg(b, degs: list[int], d: int = 0):
+        if d == 4:
+            return b
+        tgt = degs[d] + 1
+        if len(b) < tgt:
+            b = ubelev(b, tgt - len(b), d)
+        return [elev_deg(x, degs, d + 1) for x in b]
+
+    def dcr(u, d: int):
+        if len(u) <= 1:
+            return u
+        r = dcr(u[1:], d)
+        z = pz(d + 1)
+        er = [hadd(x, psc(2, y, d + 1), d + 1) for x, y in zip(r + [z], [z] + r)]
+        return [hadd(u[0], er[0], d + 1)] + er[1:]
+
+    def bisect_ub(b, ax: int, is_r: bool, d: int = 0):
+        if d == ax:
+            return dcr(b, d) if is_r else list(reversed(dcr(list(reversed(b)), d)))
+        return [bisect_ub(x, ax, is_r, d + 1) for x in b]
+
+    def flatten(b, d: int = 0) -> list[int]:
+        if d == 4:
+            return [b]
+        out: list[int] = []
+        for x in b:
+            out.extend(flatten(x, d + 1))
+        return out
+
+    def best_w(b0, b1):
+        f0, f1 = flatten(b0), flatten(b1)
+        if all(a > 0 for a in f0):
+            return (1, 0)
+        if all(b > 0 for b in f1):
+            return (0, 1)
+        ln, ld, hn, hd = 0, 1, None, 1
+        for a, b in zip(f0, f1):
+            if b == 0:
+                if a <= 0:
+                    return None
+            elif b > 0:
+                if -a >= 0 and -a * ld >= ln * b:
+                    ln, ld = -a, b
+            else:
+                if a <= 0:
+                    return None
+                if hn is None or a * hd <= hn * (-b):
+                    hn, hd = a, -b
+        if hn is None:
+            return (1, ln // ld + 1)
+        if ln * hd >= hn * ld:
+            return None
+        ki = ln // ld + 1
+        if ki * hd < hn:
+            return (1, ki)
+        w1 = ln * hd + hn * ld
+        w0 = 2 * ld * hd
+        g = gcd(w0, w1)
+        return (w0 // g, w1 // g)
+
+    x1 = plin(40000, 23504, 0)
+    x2 = plin(40000, 23504, 1)
+    x3 = plin(40000, 23504, 2)
+    x4 = plin(90601, 22295, 3)
+    c = pconst(63504)
+    f = pconst(40000)
+    p1 = psub(pdx(c, x2, x3, x4, f, f), pconst(98 * 10000**3))
+    d4c = pdx4(x1, x2, x3, x4, c, c)
+    dc = pdx(x1, x2, x3, x4, c, c)
+    p0c = psub(pmul(pconst(39609), pmul(d4c, d4c)), pmul(pconst(400), pmul(x1, dc)))
+    q1 = padd(pmul(pconst(-100000), d4c), p1)
+    g_q1 = reduce(gcd, [abs(v) for v in q1.values()])
+    q1d = {e: v // g_q1 for e, v in q1.items()}
+    p0d = {e: v // 1024 for e, v in p0c.items()}
+    p1d = {e: v // 16 for e, v in p1.items()}
+    B0 = elev_deg(to_ub(to_hpy(p0d)), [4, 2, 2, 2])
+    B1 = elev_deg(to_ub(to_hpy(p1d)), [4, 2, 2, 2])
+
+    def proj4(nd: dict):
+        if nd["kind"] == "leaf":
+            return ("leaf", 0, 0)
+        if nd["dim"] in (4, 5):
+            return proj4(nd["r"])
+        return ("split", nd["dim"], proj4(nd["l"]), proj4(nd["r"]))
+
+    def simplify(b0, b1, t):
+        w = best_w(b0, b1)
+        if w is not None:
+            return ("leaf", w[0], w[1])
+        _, ax, l, r = t
+        return ("split", ax, simplify(bisect_ub(b0, ax, False), bisect_ub(b1, ax, False), l),
+                simplify(bisect_ub(b0, ax, True), bisect_ub(b1, ax, True), r))
+
+    ts = simplify(B0, B1, proj4(tree989))
+    leaf_thms: list[str] = []
+    ctr = [0]
+
+    def emit_rec(t, box):
+        bx_s = "fin4 " + " ".join(f"({a}, {m_})" for a, m_ in box)
+        if t[0] == "leaf":
+            i = ctr[0]
+            ctr[0] += 1
+            _, w0, w1 = t
+            ws = ([f"(0, {w0})"] if w0 else []) + ([f"(1, {w1})"] if w1 else [])
+            tr_s = f".leaf [{', '.join(ws)}]"
+            leaf_thms.append(f"private theorem leaf_{i} : checkBoxTree ps01 d01 ({bx_s}) ({tr_s}) = true := by decide +kernel")
+            return tr_s, f"leaf_{i}"
+        _, ax, l, r = t
+        a, m_ = box[ax]
+        bl = list(box); bl[ax] = (2 * a, 2 * m_)
+        br = list(box); br[ax] = (2 * a + 1, 2 * m_)
+        bls = "fin4 " + " ".join(f"({x}, {y})" for x, y in bl)
+        brs = "fin4 " + " ".join(f"({x}, {y})" for x, y in br)
+        tl, pl = emit_rec(l, bl)
+        tr_, pr = emit_rec(r, br)
+        return f".split {ax} ({tl}) ({tr_})", f"(split_eq (b := {bx_s}) (bL := {bls}) (bR := {brs}) (ax := {ax}) {pl} {pr})"
+
+    tr_s, pf_s = emit_rec(ts, [(0, 1)] * 4)
+    hdr = emit.make_header(GENERATOR_ID, in_sha, note="Stage C5: 4D reduced LP9893763499 cert (x5=x6=6.3504 exact analytic reduction)")
+    code = (
+        f"{hdr.rstrip()}\n"
+        f"/- {PKG}.Lp989Shard00 — Zero-Mathlib 4D BernPoly cert for LP_9893763499 ({ctr[0]} leaves + 1-leaf d4<0). -/\n"
+        "module\n\n"
+        "public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersCore\n\n"
+        "@[expose] public section\n\n"
+        f"namespace {PKG}.Lp989Shard00\n\n"
+        "open Kepler.Nli.T11Direct.BernBoxCore\n"
+        f"open {PKG}.BernPolyHelpersCore\n\n"
+        "set_option autoImplicit false\n"
+        "set_option maxRecDepth 200000\n"
+        "set_option maxHeartbeats 0\n\n"
+        "noncomputable def q1_ast : Poly 4 :=\n"
+        "  let x1 : Poly 4 := pLin 40000 23504 0\n"
+        "  let x2 : Poly 4 := pLin 40000 23504 1\n"
+        "  let x3 : Poly 4 := pLin 40000 23504 2\n"
+        "  let x4 : Poly 4 := pLin 90601 22295 3\n"
+        "  let c : Poly 4 := pConst 63504\n"
+        "  let f : Poly 4 := pConst 40000\n"
+        "  pAdd (pMul (pConst (-100000)) (pDeltaX4 x1 x2 x3 x4 c c)) (pSub (pDeltaX c x2 x3 x4 f f) (pConst (98 * 10000^3)))\n\n"
+        "noncomputable def p0c_ast : Poly 4 :=\n"
+        "  let x1 : Poly 4 := pLin 40000 23504 0\n"
+        "  let x2 : Poly 4 := pLin 40000 23504 1\n"
+        "  let x3 : Poly 4 := pLin 40000 23504 2\n"
+        "  let x4 : Poly 4 := pLin 90601 22295 3\n"
+        "  let c : Poly 4 := pConst 63504\n"
+        "  pSub (pMul (pConst 39609) (pSq (pDeltaX4 x1 x2 x3 x4 c c))) (pMul (pConst 400) (pMul x1 (pDeltaX x1 x2 x3 x4 c c)))\n\n"
+        "noncomputable def p1_ast : Poly 4 :=\n"
+        "  let x2 : Poly 4 := pLin 40000 23504 1\n"
+        "  let x3 : Poly 4 := pLin 40000 23504 2\n"
+        "  let x4 : Poly 4 := pLin 90601 22295 3\n"
+        "  pSub (pDeltaX (pConst 63504) x2 x3 x4 (pConst 40000) (pConst 40000)) (pConst (98 * 10000^3))\n\n"
+        f"noncomputable def q1 : Poly 4 := {to_hstr(q1d)}\n"
+        f"noncomputable def p0d : Poly 4 := {to_hstr(p0d)}\n"
+        f"noncomputable def p1d : Poly 4 := {to_hstr(p1d)}\n"
+        "noncomputable def d1 : List (Fin 4 → Nat) := [fin4 2 2 2 2]\n"
+        "noncomputable def ps01 : List (Poly 4) := [p0d, p1d]\n"
+        "noncomputable def d01 : List (Fin 4 → Nat) := [fin4 4 2 2 2, fin4 4 2 2 2]\n"
+        f"noncomputable def t01 : BernTree 4 := {tr_s}\n\n"
+        f"theorem hq1_eq : pTrim q1_ast = pScale {g_q1} q1 := by decide +kernel\n"
+        "theorem hp0c_eq : pTrim p0c_ast = pScale 1024 p0d := by decide +kernel\n"
+        "theorem hp1_eq : pTrim p1_ast = pScale 16 p1d := by decide +kernel\n"
+        "theorem h1_deg : allDegsOK [q1] d1 = true := by decide +kernel\n"
+        "theorem h01_deg : allDegsOK ps01 d01 = true := by decide +kernel\n"
+        "theorem h1_ok : checkBoxTree [q1] d1 (unitBox 4) (.leaf [(0, 1)]) = true := by decide +kernel\n\n"
+        "private theorem fin4_ext {α : Type} {f g : Fin 4 → α} (h0 : f 0 = g 0) (h1 : f 1 = g 1) (h2 : f 2 = g 2) (h3 : f 3 = g 3) : f = g := by\n"
+        "  funext ⟨i, hi⟩; match i, hi with | 0, _ => exact h0 | 1, _ => exact h1 | 2, _ => exact h2 | 3, _ => exact h3\n\n"
+        "private theorem split_eq {b bL bR : Fin 4 → Nat × Nat} {ax : Fin 4} {l r : BernTree 4}\n"
+        "    (hl : checkBoxTree ps01 d01 bL l = true) (hr : checkBoxTree ps01 d01 bR r = true)\n"
+        "    (hL : boxLeft b ax = bL := by exact fin4_ext rfl rfl rfl rfl)\n"
+        "    (hR : boxRight b ax = bR := by exact fin4_ext rfl rfl rfl rfl) :\n"
+        "    checkBoxTree ps01 d01 b (.split ax l r) = true := by\n"
+        "  simp only [checkBoxTree, Bool.and_eq_true, hL, hR]; exact ⟨hl, hr⟩\n\n"
+        + "\n".join(leaf_thms)
+        + "\n\ntheorem h01_ok : checkBoxTree ps01 d01 (unitBox 4) t01 = true := by\n"
+        "  have hu : unitBox 4 = fin4 (0, 1) (0, 1) (0, 1) (0, 1) := fin4_ext rfl rfl rfl rfl\n"
+        f"  rw [hu]; exact {pf_s}\n\n"
+        f"end {PKG}.Lp989Shard00\n"
+    )
+    out = out_dir / "Lp989Shard00.lean"
+    emit.write_lean_file(out, code, forbid_heavy_imports=True)
+    return "Lp989Shard00"
+
+
 def build_wave_d4_poly():
     """Emit LpPolyCore.lean + Lp989Shard00..NN.lean + LpPolyClose.lean for ALL 8 LP poly whales."""
     specs_1leaf = [
@@ -838,105 +1131,13 @@ def build_wave_d4_poly():
     core_lines.append(f"end {PKG}.LpPolyCore\n")
     emit.write_lean_file(OUT_SRC / "LpPolyCore.lean", "\n".join(core_lines), forbid_heavy_imports=True)
 
-    # 2. Split LP_9893763499 (38 leaves) into <= 10-leaf zero-Mathlib shards!
-    # Check tree989 directly by splitting at depth where leaves <= 10!
-    sub_id = [0]
-    shard_mods: list[str] = []
-
-    def emit_989_rec(node: dict, box: list[tuple[int, int]]) -> tuple[str, str]:
-        """Return (proof_expr, mod_name_or_empty) proving `checkBoxTree ps degs box node = true`."""
-        if count_leaves(node) <= 10 or node["kind"] == "leaf":
-            si = sub_id[0]; sub_id[0] += 1
-            sname = f"Lp989Shard{si:02d}"
-            shard_mods.append(sname)
-            box_s = fin_ctor(6, [f"({a}, {m})" for a, m in box])
-            scales989 = meta['LP9893763499']['scales']
-            nleaves = count_leaves(node)
-            slines = [
-                hdr.rstrip("\n"),
-                f"/- {PKG}.{sname} — Zero-Mathlib BernPoly shard for LP_9893763499 ({nleaves} leaves). -/",
-                f"import {PKG}.LpPolyCore",
-                "",
-                f"namespace {PKG}.{sname}",
-                "",
-                "open Kepler.Nli.T11Direct.BernBoxCore",
-                f"open {PKG}.BernPolyHelpersCore",
-                f"open {PKG}.LpPolyCore",
-                "",
-                "set_option autoImplicit false",
-                "set_option maxRecDepth 200000",
-                "set_option maxHeartbeats 0",
-                "",
-                f"noncomputable def subBox : Fin 6 → Nat × Nat := {box_s}",
-                f"noncomputable def subTree : BernTree 6 := {fmt_tree(node, scales989)}",
-            ]
-            if nleaves <= 1:
-                slines.append("theorem sub_ok : checkBoxTree ps_LP9893763499 degs_LP9893763499 subBox subTree = true := by decide +kernel")
-            else:
-                slines.extend([
-                    "",
-                    "private theorem fin6_ext {α : Type} {f g : Fin 6 → α}",
-                    "    (h0 : f 0 = g 0) (h1 : f 1 = g 1) (h2 : f 2 = g 2)",
-                    "    (h3 : f 3 = g 3) (h4 : f 4 = g 4) (h5 : f 5 = g 5) : f = g := by",
-                    "  funext ⟨i, hi⟩",
-                    "  match i, hi with",
-                    "  | 0, _ => exact h0 | 1, _ => exact h1 | 2, _ => exact h2",
-                    "  | 3, _ => exact h3 | 4, _ => exact h4 | 5, _ => exact h5",
-                    "",
-                    "private theorem checkBoxTree_split_eq {ps : List (Poly 6)} {degs : List (Fin 6 → Nat)}",
-                    "    {b bL bR : Fin 6 → Nat × Nat} {ax : Fin 6} {l r : BernTree 6}",
-                    "    (hl : checkBoxTree ps degs bL l = true) (hr : checkBoxTree ps degs bR r = true)",
-                    "    (hL : boxLeft b ax = bL := by exact fin6_ext rfl rfl rfl rfl rfl rfl)",
-                    "    (hR : boxRight b ax = bR := by exact fin6_ext rfl rfl rfl rfl rfl rfl) :",
-                    "    checkBoxTree ps degs b (.split ax l r) = true := by",
-                    "  simp only [checkBoxTree, Bool.and_eq_true, hL, hR]; exact ⟨hl, hr⟩",
-                    "",
-                ])
-                leaf_ctr = [0]
-
-                def emit_leaf_rec(nd: dict, bx: list[tuple[int, int]]) -> str:
-                    bx_s = fin_ctor(6, [f"({x}, {y})" for x, y in bx])
-                    if nd["kind"] == "leaf":
-                        li = leaf_ctr[0]; leaf_ctr[0] += 1
-                        lt_s = fmt_tree(nd, scales989)
-                        slines.append(
-                            f"private theorem leaf_{li} : checkBoxTree ps_LP9893763499 degs_LP9893763499 ({bx_s}) ({lt_s}) = true := by decide +kernel"
-                        )
-                        return f"leaf_{li}"
-                    dd = nd["dim"]
-                    aa, mm = bx[dd]
-                    bxl = list(bx); bxl[dd] = (2 * aa, 2 * mm)
-                    bxr = list(bx); bxr[dd] = (2 * aa + 1, 2 * mm)
-                    bxl_s = fin_ctor(6, [f"({x}, {y})" for x, y in bxl])
-                    bxr_s = fin_ctor(6, [f"({x}, {y})" for x, y in bxr])
-                    pl_e = emit_leaf_rec(nd["l"], bxl)
-                    pr_e = emit_leaf_rec(nd["r"], bxr)
-                    return f"(checkBoxTree_split_eq (b := {bx_s}) (bL := {bxl_s}) (bR := {bxr_s}) (ax := {dd}) {pl_e} {pr_e})"
-
-                proof_e = emit_leaf_rec(node, box)
-                slines.append("")
-                slines.append("theorem sub_ok : checkBoxTree ps_LP9893763499 degs_LP9893763499 subBox subTree = true :=")
-                slines.append(f"  {proof_e}")
-            slines.extend([
-                "",
-                f"end {PKG}.{sname}\n",
-            ])
-            emit.write_lean_file(OUT_SRC / f"{sname}.lean", "\n".join(slines), forbid_heavy_imports=True)
-            return f"{PKG}.{sname}.subTree", f"{PKG}.{sname}.subBox", f"{PKG}.{sname}.sub_ok"
-        d = node["dim"]
-        a, m = box[d]
-        bl = list(box); bl[d] = (2 * a, 2 * m)
-        br = list(box); br[d] = (2 * a + 1, 2 * m)
-        tl, bl_e, pl = emit_989_rec(node["l"], bl)
-        tr, br_e, pr = emit_989_rec(node["r"], br)
-        box_e = fin_ctor(6, [f"({x}, {y})" for x, y in box])
-        return (
-            f"(.split {d} {tl} {tr})",
-            f"({box_e})",
-            f"(checkBoxTree_split_eq (b := {box_e}) (bL := {bl_e}) (bR := {br_e}) (ax := {d}) (by funext i; fin_cases i <;> rfl) (by funext i; fin_cases i <;> rfl) {pl} {pr})",
-        )
-
-    tree_989_glue, _, proof_989 = emit_989_rec(tree989, [(0, 1)] * 6)
+    # 2. Stage C5: single 4D reduced LP_9893763499 shard (replaces 8 6D shards Lp989Shard00..07)
+    certs_t1 = WORK_ROOT / "lean/Kepler/Nli/Certs/Tier1Diet"
+    lp_core_path = certs_t1 / "LpPolyCore.lean"
+    lp989_sha = emit.sha256_file(lp_core_path) if lp_core_path.is_file() else in_sha
+    shard_mods = [emit_lp989_4d_shard(certs_t1, tree989, lp989_sha)]
+    print(f"Emitted 4D Lp989Shard00.lean (Stage C5) into {certs_t1}")
+    return shard_mods
 
     # 3. LpPolyClose.lean
     sh_imps = "\n".join(f"import {PKG}.{s}" for s in shard_mods)

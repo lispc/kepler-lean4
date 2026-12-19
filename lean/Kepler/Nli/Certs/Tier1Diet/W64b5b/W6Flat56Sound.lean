@@ -438,29 +438,37 @@ theorem siMatanPt56_sound {x : Int} {fl fh fpl fph fppl fpph : Int}
         rcases Prod.mk.inj h23 with ⟨h2, h3⟩; rcases Prod.mk.inj h2 with ⟨rfl, rfl⟩; rcases Prod.mk.inj h3 with ⟨rfl, rfl⟩
         have hxN_eq : ((x.toNat : Nat) : ℝ) = x := by exact_mod_cast Int.toNat_of_nonneg hposQ.1.le
         have hxr_pos : (0 : ℝ) < (x : ℝ) / pSNat56 := div_pos (by exact_mod_cast hposQ.1) hpS
-        have hinv := matanPosSeries56_inv x.toNat 27 0 pSNat56 pSNat56 0 0 0 0 0 0 (by simp [div_self (ne_of_gt hpS)]) (by simp [div_self (ne_of_gt hpS)])
+        set N := matanPosN56 x.toNat
+        have hNeven : Even N := by dsimp only [N]; unfold matanPosN56; split_ifs <;> decide
+        have hinv := matanPosSeries56_inv x.toNat (N + 1) 0 pSNat56 pSNat56 0 0 0 0 0 0 (by simp [div_self (ne_of_gt hpS)]) (by simp [div_self (ne_of_gt hpS)])
         rw [hxN_eq] at hinv
-        have hser := matan_pos_series_bounds (N := 26) (by decide) hxr_pos
-        set res := matanPosSeries56 x.toNat 27 0 pSNat56 pSNat56 0 0 0 0 0 0
-        have hphi : ((x : ℝ) / pSNat56) ^ 27 ≤ (res.2.2.2 : ℝ) / pSNat56 := by simpa [res] using hinv.2.2.2
-        have hS0 : (∑ k ∈ Finset.range 27, (-1 : ℝ) ^ k * ((x : ℝ) / pSNat56) ^ k / (2 * (k : ℝ) + 1)) =
-            (∑ j ∈ Finset.range 27, (-1 : ℝ) ^ (0 + j) * ((x : ℝ) / pSNat56) ^ (0 + j) / (2 * ((0 + j : ℕ) : ℝ) + 1)) := by simp
-        have hS1 : (∑ k ∈ Finset.range 27, (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ k / (2 * (k : ℝ) + 3)) =
-            (∑ j ∈ Finset.range 27, (-1 : ℝ) ^ (0 + j + 1) * (((0 + j : ℕ) : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ (0 + j) / (2 * ((0 + j : ℕ) : ℝ) + 3)) := by simp
-        have hS2 : (∑ k ∈ Finset.range 27, (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ k / (2 * (k : ℝ) + 5)) =
-            (∑ j ∈ Finset.range 27, (-1 : ℝ) ^ (0 + j) * (((0 + j : ℕ) : ℝ) + 2) * (((0 + j : ℕ) : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ (0 + j) / (2 * ((0 + j : ℕ) : ℝ) + 5)) := by simp
+        have hser := matan_pos_series_bounds hNeven hxr_pos
+        set res := matanPosSeries56 x.toNat (N + 1) 0 pSNat56 pSNat56 0 0 0 0 0 0
+        have hphi : ((x : ℝ) / pSNat56) ^ (N + 1) ≤ (res.2.2.2 : ℝ) / pSNat56 := by simpa [res] using hinv.2.2.2
+        have hS0 : (∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * ((x : ℝ) / pSNat56) ^ k / (2 * (k : ℝ) + 1)) =
+            (∑ j ∈ Finset.range (N + 1), (-1 : ℝ) ^ (0 + j) * ((x : ℝ) / pSNat56) ^ (0 + j) / (2 * ((0 + j : ℕ) : ℝ) + 1)) := by simp
+        have hS1 : (∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ k / (2 * (k : ℝ) + 3)) =
+            (∑ j ∈ Finset.range (N + 1), (-1 : ℝ) ^ (0 + j + 1) * (((0 + j : ℕ) : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ (0 + j) / (2 * ((0 + j : ℕ) : ℝ) + 3)) := by simp
+        have hS2 : (∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ k / (2 * (k : ℝ) + 5)) =
+            (∑ j ∈ Finset.range (N + 1), (-1 : ℝ) ^ (0 + j) * (((0 + j : ℕ) : ℝ) + 2) * (((0 + j : ℕ) : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ (0 + j) / (2 * ((0 + j : ℕ) : ℝ) + 5)) := by simp
         simp only [Int.cast_zero, zero_div, zero_add] at hinv
         refine ⟨hxr_gt, ?_, ?_, ?_⟩
         · rw [int_sub_div56]; simp only [Int.ofNat_eq_natCast, Int.cast_natCast]
-          have ht0 : ((x : ℝ) / pSNat56) ^ 27 / 55 ≤ (natCeilDiv res.2.2.2 55 : ℝ) / pSNat56 := by simpa using term_le_natCeilDiv (m := 1) (d := 55) (by decide) hphi
-          have h0 := hser.1; rw [hS0] at h0; norm_num at h0; exact ⟨by linarith only [hinv.1.1, ht0, h0.1], by linarith only [hinv.1.2, h0.2]⟩
+          have ht0 : ((x : ℝ) / pSNat56) ^ (N + 1) / (2 * ((N + 1 : ℕ) : ℝ) + 1) ≤ (natCeilDiv res.2.2.2 (2 * (N + 1) + 1) : ℝ) / pSNat56 := by
+            have h1 := term_le_natCeilDiv (m := 1) (d := 2 * (N + 1) + 1) (by omega) hphi; push_cast at h1 ⊢; simpa [one_mul] using h1
+          have h0 := hser.1; rw [hS0] at h0; simp only [zero_add] at hinv h0
+          exact ⟨by linarith only [hinv.1.1, ht0, h0.1], by linarith only [hinv.1.2, h0.2]⟩
         · rw [int_add_div56]; simp only [Int.ofNat_eq_natCast, Int.cast_natCast]
-          have ht1 : (28 : ℝ) * ((x : ℝ) / pSNat56) ^ 27 / 57 ≤ (natCeilDiv (res.2.2.2 * 28) 57 : ℝ) / pSNat56 := by simpa using term_le_natCeilDiv (m := 28) (d := 57) (by decide) hphi
-          have h1 := hser.2.1; rw [hS1] at h1; norm_num at h1; exact ⟨by linarith only [hinv.2.1.1, h1.1], by linarith only [hinv.2.1.2, ht1, h1.2]⟩
+          have ht1 : (((N + 1 : ℕ) : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ (N + 1) / (2 * ((N + 1 : ℕ) : ℝ) + 3) ≤ (natCeilDiv (res.2.2.2 * (N + 1 + 1)) (2 * (N + 1) + 3) : ℝ) / pSNat56 := by
+            have h1 := term_le_natCeilDiv (m := N + 1 + 1) (d := 2 * (N + 1) + 3) (by omega) hphi; push_cast at h1 ⊢; exact h1
+          have h1 := hser.2.1; rw [hS1] at h1; simp only [zero_add] at hinv h1
+          exact ⟨by linarith only [hinv.2.1.1, h1.1], by linarith only [hinv.2.1.2, ht1, h1.2]⟩
         · rw [int_sub_div56]; simp only [Int.ofNat_eq_natCast, Int.cast_natCast]
-          have ht2 : (29 : ℝ) * 28 * ((x : ℝ) / pSNat56) ^ 27 / 59 ≤ (natCeilDiv (res.2.2.2 * 29 * 28) 59 : ℝ) / pSNat56 := by
-            have h1 := term_le_natCeilDiv (m := 29 * 28) (d := 59) (by decide) hphi; rw [← Nat.mul_assoc] at h1; linarith only [h1]
-          have h2 := hser.2.2; rw [hS2] at h2; norm_num at h2; exact ⟨by linarith only [hinv.2.2.1.1, ht2, h2.1], by linarith only [hinv.2.2.1.2, h2.2]⟩
+          have ht2 : (((N + 1 : ℕ) : ℝ) + 2) * (((N + 1 : ℕ) : ℝ) + 1) * ((x : ℝ) / pSNat56) ^ (N + 1) / (2 * ((N + 1 : ℕ) : ℝ) + 5) ≤ (natCeilDiv (res.2.2.2 * (N + 1 + 2) * (N + 1 + 1)) (2 * (N + 1) + 5) : ℝ) / pSNat56 := by
+            have h1 := term_le_natCeilDiv (m := (N + 1 + 2) * (N + 1 + 1)) (d := 2 * (N + 1) + 5) (by omega) hphi
+            rw [← Nat.mul_assoc] at h1; push_cast at h1 ⊢; simpa [mul_assoc] using h1
+          have h2 := hser.2.2; rw [hS2] at h2; simp only [zero_add] at hinv h2
+          exact ⟨by linarith only [hinv.2.2.1.1, ht2, h2.1], by linarith only [hinv.2.2.1.2, h2.2]⟩
       · have hcond : (decide (0 < x) && decide (x ≤ qtrInt56)) = false := by
           by_cases h1 : 0 < x
           · simp [h1, show ¬ x ≤ qtrInt56 from fun hle => hposQ ⟨h1, hle⟩]
@@ -471,7 +479,7 @@ theorem siMatanPt56_sound {x : Int} {fl fh fpl fph fppl fpph : Int}
           rcases Prod.mk.inj h with ⟨h1, h23⟩; rcases Prod.mk.inj h1 with ⟨rfl, rfl⟩
           rcases Prod.mk.inj h23 with ⟨h2, h3⟩; rcases Prod.mk.inj h2 with ⟨rfl, rfl⟩; rcases Prod.mk.inj h3 with ⟨rfl, rfl⟩
           set rN := (-x).toNat; set omr := pSNat56 - rN
-          set N : Nat := if decide (rN ≤ qtrNat56) then 26 else if decide (rN ≤ halfNat56) then 50 else 110
+          set N : Nat := matanNegN56 rN
           have hrN_I : (rN : Int) = -x := Int.toNat_of_nonneg (by omega)
           have hrN_lt : rN < pSNat56 := by unfold threeQtrInt56 pSNat56 at *; omega
           have homr_pos : 0 < omr := by omega
