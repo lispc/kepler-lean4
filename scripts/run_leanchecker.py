@@ -240,6 +240,46 @@ def detect_prefix_collisions(
     return {m: pref_counts[m] for m in modules if pref_counts.get(m, 0) > 0}
 
 
+def _toolchain_bin_dir(repo_root: Path) -> Path | None:
+    tc_path = repo_root / "lean" / "lean-toolchain"
+    if tc_path.is_file():
+        tc = tc_path.read_text(encoding="utf-8").strip()
+        elan_dir_name = tc.replace("/", "--").replace(":", "---")
+        cand = Path.home() / ".elan" / "toolchains" / elan_dir_name / "bin"
+        if cand.is_dir():
+            return cand
+    return None
+
+
+def resolve_fast_replay_bin(repo_root: Path, explicit: str | None) -> str:
+    if explicit:
+        return explicit
+    env_bin = os.environ.get("FAST_REPLAY_BIN")
+    if env_bin:
+        return env_bin
+    src = repo_root / "lean" / "scripts" / "FastReplay.lean"
+    out_dir = repo_root / "lean" / ".lake" / "build" / "bin"
+    out_bin = out_dir / "fast_replay"
+    if out_bin.is_file() and (not src.is_file() or out_bin.stat().st_mtime >= src.stat().st_mtime):
+        return str(out_bin)
+    if not src.is_file():
+        raise RuntimeError(f"FastReplay source not found: {src}")
+    tc_bin = _toolchain_bin_dir(repo_root)
+    lean_bin = str(tc_bin / "lean") if (tc_bin and (tc_bin / "lean").is_file()) else (shutil.which("lean") or "lean")
+    leanc_bin = str(tc_bin / "leanc") if (tc_bin and (tc_bin / "leanc").is_file()) else (shutil.which("leanc") or "leanc")
+    libdir = tc_bin.parent / "lib" / "lean" if tc_bin else Path(subprocess.check_output([lean_bin, "--print-libdir"], text=True).strip())
+    out_dir.mkdir(parents=True, exist_ok=True)
+    c_path = out_dir / "FastReplay.c"
+    subprocess.check_call([lean_bin, "--threads=1", "-DautoImplicit=false", "-c", str(c_path), str(src)])
+    subprocess.check_call([
+        leanc_bin, "-O2", "-x", "c", str(c_path),
+        f"-L{libdir}", f"-Wl,-rpath,{libdir}",
+        "-lInit_shared", "-lleanshared", "-lleanshared_1", "-lleanshared_2", "-lleanshared_3",
+        "-o", str(out_bin),
+    ])
+    return str(out_bin)
+
+
 def resolve_checker_bin(repo_root: Path, explicit: str | None) -> str:
     if explicit:
         return explicit
@@ -366,11 +406,11 @@ def parse_peak_rss_mib(log_text: str) -> float | None:
     return None
 
 
-def build_child_cmd(checker_bin: str, mod: str, verbose: bool) -> list[str]:
+def build_child_cmd(checker_bin: str, mod: str, verbose: bool, exact: bool = False) -> list[str]:
     """Build orphan-guarded, `nice -n 19`, peak-RSS-instrumented shell wrapper (NO `exec`!)."""
     checker_q = shlex.quote(checker_bin)
     mod_q = shlex.quote(mod)
-    v_flag = " -v" if verbose else ""
+    v_flag = (" -v" if verbose else "") + (" --exact" if exact else "")
     nice_prefix = "nice -n 19 " if shutil.which("nice") else ""
     time_bin = "/usr/bin/time"
     if os.path.isfile(time_bin):
@@ -481,6 +521,10 @@ def main() -> int:
     ap.add_argument("--olean-root", type=Path, default=None, help=".olean root (default: lean/.lake/build/lib/lean)")
     ap.add_argument("--checker-bin", default=None, help="Path to `leanchecker` (or CLI-compatible `lean4lean`)")
     ap.add_argument(
+        "--fast-replay", action="store_true", default=False,
+        help="Opt-in: use `lean/scripts/FastReplay.lean` with `--exact` (avoids per-module SearchPath full-tree walk)",
+    )
+    ap.add_argument(
         "--max-workers", "--max-jobs", dest="max_workers", type=int, default=DEFAULT_WORKERS,
         help=f"Max concurrent checker workers (1..{MAX_WORKERS_CAP}, default: {DEFAULT_WORKERS})",
     )
@@ -514,7 +558,7 @@ def main() -> int:
     t0 = time.monotonic()
     _, order, missing_src, all_local = build_import_dag(lean_dir, roots)
     target_mods = select_sample(order, args.sample) if args.sample > 0 else list(order)
-    prefix_cols = detect_prefix_collisions(olean_root, target_mods, all_local)
+    prefix_cols = {} if args.fast_replay else detect_prefix_collisions(olean_root, target_mods, all_local)
 
     missing_oleans = [
         m for m in target_mods if not (olean_root / (m.replace(".", "/") + ".olean")).is_file()
@@ -534,7 +578,11 @@ def main() -> int:
         else:
             pending.append(m)
 
-    checker_bin = resolve_checker_bin(repo_root, args.checker_bin)
+    checker_bin = (
+        resolve_fast_replay_bin(repo_root, args.checker_bin)
+        if args.fast_replay and not args.dry_run
+        else (args.checker_bin or str(repo_root / "lean/.lake/build/bin/fast_replay") if args.fast_replay else resolve_checker_bin(repo_root, args.checker_bin))
+    )
     print(f"=== Kepler {slot_pool_n}-Slot Dynamic RAM-Aware Bare-Kernel Verifier ({platform.system()} / {platform.machine()}) ===")
     print(f"  Repo root:          {repo_root}")
     print(f"  Olean root:         {olean_root}")
@@ -714,7 +762,7 @@ def main() -> int:
                 ol_sha = sha256_file(ol)
                 ol_bytes = ol.stat().st_size
                 lpath = log_dir / (mod.replace(".", "_") + ".log")
-                cmd = build_child_cmd(checker_bin, mod, args.verbose_checker)
+                cmd = build_child_cmd(checker_bin, mod, args.verbose_checker, exact=args.fast_replay)
                 try:
                     lf = lpath.open("wb")
                     proc = subprocess.Popen(
