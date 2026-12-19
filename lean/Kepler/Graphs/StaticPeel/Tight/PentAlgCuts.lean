@@ -23,6 +23,7 @@ module
 public import Kepler.LP.GeoCore.LpGeoIneq106
 public import Kepler.LP.GeoCore.Body96.LpGeoBody96Base
 public import Kepler.LP.GeoCore.LpSplitTau
+public import Kepler.Graphs.StaticPeel.Tight.Pent2BClose
 
 @[expose] public section
 
@@ -349,19 +350,22 @@ theorem pent_base_of_2B (hlpineq : LpIneqs)
     u1 y1 u3 d1 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd1 (box20 he34) (box20 he1)
   have h102 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
     u1 y1 u3 d1 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd1 (box20 he34) (box20 he1)
-  have h75 := (lpIneq_get hlpineq "181212899 1" (by decide) : Kepler.Assembly.lpIneqStatement_048)
-    y1 u0 u3 d2 d1 e0 (box20 hy1) (box20 hu0) (box20 hu3) hd2 hd1 (box20 he0)
-  have h93 := (lpIneq_get hlpineq "7931207804" (by decide) : Kepler.Assembly.lpIneqStatement_066)
-    u3 y1 u0 e0 d2 d1 (box20 hu3) (box20 hy1) (box20 hu0) (box20 he0) hd2 hd1
+  have htcyc : taum u3 y1 u0 e0 d2 d1 = taum y1 u0 u3 d2 d1 e0 :=
+    (taum_sym2 u3 y1 u0 e0 d2 d1).1.trans (taum_sym2 y1 u3 u0 d2 e0 d1).2
+  have hb1 := Pent2BClose.pent2B_b1 hy1 hu0 hu3 hd2 hd1 he0
+  have hb2 := Pent2BClose.pent2B_b2 hy1 hu0 hu3 hd2 hd1 he0
+  have hb3 := Pent2BClose.pent2B_b3 hy1 hu0 hu3 hd2 hd1 he0
+  have hb4 := Pent2BClose.pent2B_b4 hy1 hu0 hu3 hd2 hd1 he0
   rw [← haf1] at h99
-  rw [← haA] at h75
+  rw [← haA] at hb1 hb2 hb3 hb4
+  rw [htcyc] at ht
   have hd1hi : d1 ≤ 2.828428 := le_trans hd1.2 sqrt8_hi
   right; right
-  norm_num at h99 h102 h75 h93 ⊢
-  refine ⟨by linarith only [ha_split, ht, h99, h102, h75, h93, hd1hi, hd2.1, he0.1, he1.1, he34.1, hu0.2, hu1.2, hu3.2, hy1.1],
-          by linarith only [ha_split, ht, h99, h102, h75, h93, hd1.1, hd2.1, he0.1, he1.1, he34.1, hu0.2, hu1.2, hu3.2, hy1.1],
-          by linarith only [ha_split, ht, h99, h102, h75, h93, hd1hi, hd2.1, he0.1, he1.1, he34.1, hu0.2, hu1.2, hu3.2, hy1.1],
-          by linarith only [ha_split, ht, h99, h102, h75, h93, hd1.1, hd2.1, he0.1, he1.1, he34.1, hu0.2, hu1.1, hu3.2, hy1.1]⟩
+  norm_num at h99 h102 hb1 hb2 hb3 hb4 ⊢
+  refine ⟨by linarith only [ha_split, ht, h99, h102, hb1, hd1hi, he1.1, he34.1, hu1.2],
+          by linarith only [ha_split, ht, h99, h102, hb2, hd1.1, he1.1, he34.1, hu1.2],
+          by linarith only [ha_split, ht, h99, h102, hb3, hd1hi, he1.1, he34.1, hu1.2],
+          by linarith only [ha_split, ht, h99, h102, hb4, hd1.1, he1.1, he34.1, hu1.1]⟩
 
 /-- `2C_pivot`: `v0` is incident to BOTH diagonals `d1 = dist v0 v2` and `d2 = dist v0 v3`:
 flat quarter 1 `(v1, v2, v0)` (`apex = v1`), middle triangle `A = (v0, v2, v3)` (`apex_A`),
@@ -387,7 +391,7 @@ theorem pent_base_of_2C (hlpineq : LpIneqs)
     u1 y1 u3 d2 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd2 (box20 he34) (box20 he1)
   have h102_2 := (lpIneq_get hlpineq "8248508703" (by decide) : Kepler.Assembly.lpIneqStatement_075)
     u1 y1 u3 d2 e34 e1 (box20 hu1) (box20 hy1) (box20 hu3) hd2 (box20 he34) (box20 he1)
-  have h93 := (lpIneq_get hlpineq "7931207804" (by decide) : Kepler.Assembly.lpIneqStatement_066)
+  have htA := (lpIneq_get hlpineq "8082208587" (by decide) : Kepler.Assembly.lpIneqStatement_069)
     y1 u2 u3 e23 d2 d1 (box20 hy1) (box20 hu2) (box20 hu3) (box20 he23) hd2 hd1
   have h95 := (lpIneq_get hlpineq "5760733457" (by decide) : Kepler.Assembly.lpIneqStatement_068)
     y1 u2 u3 e23 d2 d1 (box20 hy1) (box20 hu2) (box20 hu3) (box20 he23) hd2 hd1
@@ -397,10 +401,10 @@ theorem pent_base_of_2C (hlpineq : LpIneqs)
   have hd1hi : d1 ≤ 2.828428 := le_trans hd1.2 sqrt8_hi
   have hd2hi : d2 ≤ 2.828428 := le_trans hd2.2 sqrt8_hi
   right; right
-  norm_num at h99_1 h102_1 h99_2 h102_2 h93 h95 ⊢
-  refine ⟨by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, h93, h95, hd1.1, hd2.1, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.2, hu1.2, hu2.2, hu3.2, hy1.1],
-          by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, h93, h95, hd1.1, hd2.1, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.2, hu1.2, hu2.2, hu3.2, hy1.1],
-          by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, h93, h95, hd1hi, hd2hi, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.2, hu1.2, hu2.2, hu3.2, hy1.1],
-          by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, h93, h95, hd1.1, hd2.1, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.1, hu1.1, hu2.1, hu3.1, hy1.1]⟩
+  norm_num at h99_1 h102_1 h99_2 h102_2 htA h95 ⊢
+  refine ⟨by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, htA, h95, hd1hi, hd2hi, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.2, hu1.2, hu2.2, hu3.2, hy1.1],
+          by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, htA, h95, hd1hi, hd2hi, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.2, hu1.2, hu2.2, hu3.2, hy1.1],
+          by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, htA, h95, hd1hi, hd2hi, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.2, hu1.2, hu2.2, hu3.2, hy1.1],
+          by linarith only [ha_split, ht, h99_1, h102_1, h99_2, h102_2, htA, h95, hd1hi, hd2hi, he0.1, he1.1, he12.1, he23.1, he34.1, hu0.1, hu1.1, hu2.2, hu3.2, hy1.1]⟩
 
 end Kepler.Text.Tame.Tight
