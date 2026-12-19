@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import os
 import subprocess
@@ -285,7 +286,7 @@ def py_mk_lin3d_direct_taum(
 
 def tree_eval_count(node: dict) -> int:
     k = node["kind"]
-    if k in ("k2t", "quad", "disj"):
+    if k in ("k2t", "quad", "dualChol", "disj"):
         return 1
     if k == "symPrune":
         return 0
@@ -296,6 +297,26 @@ def tree_eval_count(node: dict) -> int:
     if k == "bisect":
         return tree_eval_count(node["l"]) + tree_eval_count(node["r"])
     raise ValueError(k)
+
+
+def tree_leaf_stats(node: dict) -> dict[str, int]:
+    st = {"k2t": 0, "quad": 0, "dualChol": 0, "monoPin": 0, "concaveSplit": 0, "symPrune": 0, "bisect": 0}
+    def walk(n):
+        k = n["kind"]
+        st[k] = st.get(k, 0) + 1
+        if k == "disj":
+            st["disj"] = st.get("disj", 0) - 0
+            walk_leaf(n["leaf"])
+        elif k == "monoPin":
+            walk(n["child"])
+        elif k == "concaveSplit":
+            walk(n["lo"]); walk(n["hi"])
+        elif k == "bisect":
+            walk(n["l"]); walk(n["r"])
+    def walk_leaf(lf):
+        st[lf["kind"]] = st.get(lf["kind"], 0) + 1
+    walk(node)
+    return st
 
 
 _SQRT_SCALE = 1 << 20  # 1048576: tight single-word outward-rounded sqrt hints
@@ -324,6 +345,10 @@ def format_tree(node: dict, indent: int = 2, direct: bool = False) -> str:
     if k == "quad":
         sq = shrink_sqrts(node["sqrts"]) if direct else node["sqrts"]
         return f"{pad}.quad {node['tags']} {E.qr_list_lit(sq)}"
+    if k == "dualChol":
+        sq = shrink_sqrts(node["sqrts"]) if direct else node["sqrts"]
+        lam_s = "vec6Nat " + " ".join(str(int(v)) for v in node["lam"])
+        return f"{pad}.dualChol {node['tags']} {E.qr_list_lit(sq)} ({lam_s})"
     if k == "disj":
         sub = format_tree(node["leaf"], 0, direct=direct)
         return f"{pad}.disj {node['dagIdx']} ({sub})"
@@ -349,54 +374,466 @@ def format_tree(node: dict, indent: int = 2, direct: bool = False) -> str:
     raise ValueError(k)
 
 
-def build_disj_tree(lib, ws, pools: list, root_box, sym_pairs, max_leaves=4000):
-    stats = {"leaves": 0, "evals": 0, "by_dag": [0] * len(pools), "symPrune": 0}
+def bind_chol_api(lib) -> None:
+    if hasattr(lib, "_chol_bound"):
+        return
+    str_arr6 = ctypes.POINTER(ctypes.c_char_p)
+    dbl_ptr = ctypes.POINTER(ctypes.c_double)
+    int_ptr = ctypes.POINTER(ctypes.c_int)
+    u64_ptr = ctypes.POINTER(ctypes.c_uint64)
+    lib.lp_eval_ybox_emit_chol.argtypes = [
+        ctypes.c_void_p, ctypes.c_void_p,
+        str_arr6, str_arr6, str_arr6, str_arr6,
+        dbl_ptr, int_ptr, dbl_ptr,
+        int_ptr, dbl_ptr, dbl_ptr,
+        u64_ptr,
+        int_ptr, int_ptr,
+        dbl_ptr, dbl_ptr,
+        dbl_ptr, dbl_ptr,
+        ctypes.c_char_p, ctypes.c_int, int_ptr,
+        int_ptr,
+    ]
+    lib.lp_eval_ybox_emit_chol.restype = ctypes.c_int
+    lib._chol_bound = True
+
+
+def eval_emit_box_chol(lib, ws, dag, box, max_sqrts: int = 2, want_chol: bool = True) -> dict:
+    bind_chol_api(lib)
+    ln = (ctypes.c_char_p * 6)(*[str(a.numerator).encode() for a, _ in box])
+    ld = (ctypes.c_char_p * 6)(*[str(a.denominator).encode() for a, _ in box])
+    hn = (ctypes.c_char_p * 6)(*[str(b.numerator).encode() for _, b in box])
+    hd = (ctypes.c_char_p * 6)(*[str(b.denominator).encode() for _, b in box])
+    slack = ctypes.c_double(0.0)
+    quad_ok = ctypes.c_int(0)
+    quad_m = ctypes.c_double(0.0)
+    chol_ok = ctypes.c_int(0)
+    chol_m = ctypes.c_double(0.0)
+    sdp_lb = ctypes.c_double(0.0)
+    lam6 = (ctypes.c_uint64 * 6)()
+    mmask = ctypes.c_int(0)
+    cmask = ctypes.c_int(0)
+    g_lo = (ctypes.c_double * 6)()
+    g_hi = (ctypes.c_double * 6)()
+    e_lo = (ctypes.c_double * 21)()
+    e_hi = (ctypes.c_double * 21)()
+    sqrt_buf = ctypes.create_string_buffer(max(1, max_sqrts) * 4 * 64)
+    n_sqrts = ctypes.c_int(0)
+    fail_node = ctypes.c_int(-1)
+    rc = lib.lp_eval_ybox_emit_chol(
+        ws, dag, ln, ld, hn, hd,
+        ctypes.byref(slack), ctypes.byref(quad_ok), ctypes.byref(quad_m),
+        ctypes.byref(chol_ok) if want_chol else None,
+        ctypes.byref(chol_m) if want_chol else None,
+        ctypes.byref(sdp_lb) if want_chol else None,
+        lam6 if want_chol else None,
+        ctypes.byref(mmask), ctypes.byref(cmask),
+        g_lo, g_hi, e_lo, e_hi,
+        sqrt_buf, max_sqrts, ctypes.byref(n_sqrts), ctypes.byref(fail_node),
+    )
+    sqrts: list[F] = []
+    if rc > 0:
+        for s_idx in range(n_sqrts.value):
+            for c in range(4):
+                off = (s_idx * 4 + c) * 64
+                raw = sqrt_buf.raw[off:off + 64].split(b"\x00", 1)[0].decode("ascii")
+                sqrts.append(F(int(raw), E.SCALE_SQRT))
+    return {
+        "rc": rc,
+        "slack": slack.value,
+        "quad_ok": quad_ok.value,
+        "quad_m": quad_m.value,
+        "chol_ok": chol_ok.value,
+        "chol_m": chol_m.value,
+        "sdp_lb": sdp_lb.value,
+        "lam": [int(v) for v in lam6],
+        "mmask": mmask.value,
+        "cmask": cmask.value,
+        "g_lo": list(g_lo),
+        "g_hi": list(g_hi),
+        "e_lo": list(e_lo),
+        "e_hi": list(e_hi),
+        "sqrts": sqrts,
+        "fail_node": fail_node.value,
+    }
+
+
+def _round_cut_clean(lo_k: F, hi_k: F, raw_cut: F) -> F:
+    """Snap cut to a compact denominator (<= 1000 * 2^k) strictly inside (lo_k, hi_k)."""
+    if raw_cut.denominator <= 512:
+        return raw_cut
+    w = hi_k - lo_k
+    for den in (200, 256, 512, 1024, 2048, 4096, 16384):
+        if F(1, den) < w / 8:
+            cand = F(round(float(raw_cut) * den), den)
+            if lo_k < cand < hi_k:
+                return cand
+    return raw_cut
+
+
+_LEAF_MARGIN_EPS = 1e-12
+_LEAF_COST = {"k2t": 0.1100, "quad": 0.1272, "dualChol": 0.1467}
+
+
+def build_opt_lp_tree(
+    lib, ws, pool, root_box, sym_pairs,
+    *,
+    valid_tags: list[int] | None = None,
+    use_chol: bool = True,
+    use_strong: bool = True,
+    ratios: tuple[F, ...] = (F(3, 8), F(1, 2), F(5, 8)),
+    power: float = 0.35,
+    two_ply_k: int = 4,
+    two_ply_gap: float = 0.06,
+    max_leaves: int = 12000,
+    sym_align: bool = True,
+):
+    stats = {"leaves": 0, "k2t": 0, "quad": 0, "dualChol": 0, "monoPin": 0, "concaveSplit": 0, "bisect": 0, "symPrune": 0}
+    vt = valid_tags or []
+
+    def closes(r: dict) -> str | None:
+        if r["rc"] == 2 and r["slack"] > _LEAF_MARGIN_EPS:
+            return "k2t"
+        if r["rc"] == 1 and r["quad_ok"] == 1 and r["quad_m"] > _LEAF_MARGIN_EPS:
+            return "quad"
+        if use_chol and r["rc"] == 1 and r["chol_ok"] == 1 and r["chol_m"] > _LEAF_MARGIN_EPS:
+            return "dualChol"
+        return None
+
+    def eval_best(box, try_all: bool):
+        tag = pool.chooser_fn(box)
+        res = eval_emit_box_chol(lib, ws, pool.get(tag), box, want_chol=use_chol)
+        if res["rc"] == 0 and tag != 0:
+            tag = 0
+            res = eval_emit_box_chol(lib, ws, pool.get(0), box, want_chol=use_chol)
+        if not try_all or not vt:
+            return tag, res
+        ck0 = closes(res)
+        if ck0 == "k2t":
+            return tag, res
+        best_t, best_r, best_ck = tag, res, ck0
+        for t2 in vt:
+            if t2 == tag:
+                continue
+            r2 = eval_emit_box_chol(lib, ws, pool.get(t2), box, want_chol=use_chol)
+            ck2 = closes(r2)
+            if ck2 == "k2t":
+                return t2, r2
+            if ck2 is not None:
+                if best_ck is None or _LEAF_COST[ck2] < _LEAF_COST[best_ck]:
+                    best_t, best_r, best_ck = t2, r2, ck2
+            elif best_ck is None and r2["rc"] == 1 and (best_r["rc"] == 0 or r2["sdp_lb"] > best_r["sdp_lb"]):
+                best_t, best_r = t2, r2
+        return best_t, best_r
+
+    def leaf_score(bb, r, sp):
+        for a, b in sp:
+            if bb[b][1] < bb[a][0]:
+                return ("sym", 0.0)
+        ck = closes(r)
+        if ck is not None:
+            return (ck, 0.0)
+        if r["rc"] == 0:
+            return ("fail", -1e6)
+        lb = r["sdp_lb"] if use_chol else max(r["slack"], r["quad_m"])
+        return ("open", max(r["slack"], lb))
+
     def rec(box, depth, sp):
         for a, b in sp:
             if box[b][1] < box[a][0]:
                 stats["symPrune"] += 1
                 return {"kind": "symPrune", "a": a, "b": b}
+
+        tag, res = eval_best(box, try_all=bool(vt))
+        ck = closes(res)
+        if ck is not None:
+            stats["leaves"] += 1
+            stats[ck] += 1
+            if stats["leaves"] > max_leaves:
+                raise RuntimeError(f"Exceeded max_leaves={max_leaves}")
+            if ck == "dualChol":
+                return {"kind": "dualChol", "tags": tag, "sqrts": res["sqrts"], "lam": res["lam"]}
+            return {"kind": ck, "tags": tag, "sqrts": res["sqrts"]}
+
+        rc = res["rc"]
+        if rc == 1 and res["mmask"] != 0:
+            best_k, best_to_hi, best_w = -1, False, -1.0
+            for k in range(6):
+                wk = float(box[k][1] - box[k][0])
+                if wk <= 0:
+                    continue
+                if res["mmask"] & (1 << (2 * k)):
+                    if wk > best_w:
+                        best_w, best_k, best_to_hi = wk, k, False
+                elif res["mmask"] & (1 << (2 * k + 1)):
+                    if wk > best_w:
+                        best_w, best_k, best_to_hi = wk, k, True
+            if best_k >= 0:
+                stats["monoPin"] += 1
+                nb = list(box)
+                v = box[best_k][1] if best_to_hi else box[best_k][0]
+                nb[best_k] = (v, v)
+                nsp = [p for p in sp if (p[0] != best_k if best_to_hi else p[1] != best_k)]
+                return {
+                    "kind": "monoPin", "dim": best_k, "toHi": best_to_hi,
+                    "tags": tag, "sqrts": res["sqrts"], "child": rec(nb, depth + 1, nsp),
+                }
+
+        if rc == 1 and res["cmask"] != 0:
+            best_c, best_w = -1, -1.0
+            for k in range(6):
+                wk = float(box[k][1] - box[k][0])
+                if wk > 0 and (res["cmask"] & (1 << k)) and wk > best_w:
+                    best_w, best_c = wk, k
+            if best_c >= 0:
+                stats["concaveSplit"] += 1
+                blo = list(box); blo[best_c] = (box[best_c][0], box[best_c][0])
+                bhi = list(box); bhi[best_c] = (box[best_c][1], box[best_c][1])
+                lo_ch = rec(blo, depth + 1, [p for p in sp if p[1] != best_c])
+                hi_ch = rec(bhi, depth + 1, [p for p in sp if p[0] != best_c])
+                return {
+                    "kind": "concaveSplit", "dim": best_c, "tags": tag,
+                    "sqrts": res["sqrts"], "lo": lo_ch, "hi": hi_ch,
+                }
+
+        active = [k for k in range(6) if box[k][1] > box[k][0]]
+        if not active or depth >= 45:
+            raise RuntimeError(f"depth/dim fail at depth={depth}, box={box}, fail_node={res['fail_node']}")
+        w = [0.5 * float(hi - lo) for lo, hi in box]
+        max_w = max(w[k] for k in active)
+        best_k = active[0]
+        best_cut = _round_cut_clean(box[best_k][0], box[best_k][1], (box[best_k][0] + box[best_k][1]) / 2)
+
+        if not use_strong or rc != 1:
+            best_sc = -1.0
+            for k in active:
+                if rc == 1:
+                    gk = max(abs(res["g_lo"][k]), abs(res["g_hi"][k]))
+                    hc = sum(
+                        max(abs(res["e_lo"][E.tri_idx(k, j)]), abs(res["e_hi"][E.tri_idx(k, j)])) * w[j]
+                        for j in active
+                    )
+                    sc = gk * w[k] + 0.5 * w[k] * hc
+                else:
+                    sc = w[k]
+                if sc > best_sc:
+                    best_sc, best_k = sc, k
+            best_cut = (box[best_k][0] + box[best_k][1]) / 2
+        else:
+            cands = [k for k in active if w[k] >= 0.45 * max_w] or active
+            scored: list[tuple[float, int, F, list[tuple[F, F]], dict, list[tuple[F, F]], dict]] = []
+            for k in cands:
+                lo_k, hi_k = box[k]
+                cand_cuts: list[tuple[F, bool]] = []
+                seen: set[F] = set()
+                for r in ratios:
+                    c = _round_cut_clean(lo_k, hi_k, lo_k + (hi_k - lo_k) * r)
+                    if lo_k < c < hi_k and c not in seen:
+                        seen.add(c)
+                        cand_cuts.append((c, r == F(1, 2)))
+                if sym_align:
+                    for a, b in sp:
+                        for sc_pt in ((box[a][1],) if k == b else ()) + ((box[b][0],) if k == a else ()):
+                            if lo_k < sc_pt < hi_k and sc_pt not in seen:
+                                seen.add(sc_pt)
+                                cand_cuts.append((sc_pt, True))
+                for cut, is_mid in cand_cuts:
+                    b1 = list(box); b1[k] = (lo_k, cut)
+                    b2 = list(box); b2[k] = (cut, hi_k)
+                    _, r1 = eval_best(b1, try_all=False)
+                    _, r2 = eval_best(b2, try_all=False)
+                    t1, v1 = leaf_score(b1, r1, sp)
+                    t2, v2 = leaf_score(b2, r2, sp)
+                    if t1 in ("sym", "k2t", "quad", "dualChol") and t2 in ("sym", "k2t", "quad", "dualChol"):
+                        c_tot = (0.0 if t1 == "sym" else _LEAF_COST[t1]) + (0.0 if t2 == "sym" else _LEAF_COST[t2])
+                        sc = 1e9 - c_tot
+                    elif t1 == "fail" or t2 == "fail":
+                        sc = -1e6 + min(v1, v2)
+                    else:
+                        g1 = 0.0 if t1 != "open" else max(0.0, -v1)
+                        g2 = 0.0 if t2 != "open" else max(0.0, -v2)
+                        sc = -(g1 ** power + g2 ** power) * (1.0 if is_mid else 1.01)
+                    scored.append((sc, k, cut, b1, r1, b2, r2))
+            scored.sort(key=lambda x: -x[0])
+            best_sc, best_k, best_cut = scored[0][0], scored[0][1], scored[0][2]
+            if two_ply_k > 0 and best_sc < 1e8 and res["sdp_lb"] > -two_ply_gap:
+                def child_est(bb):
+                    for a, b in sp:
+                        if bb[b][1] < bb[a][0]:
+                            return 0.0
+                    act2 = [kk for kk in range(6) if bb[kk][1] > bb[kk][0]]
+                    w2 = [0.5 * float(hh - ll) for ll, hh in bb]
+                    mw2 = max(w2[kk] for kk in act2)
+                    bc = 1e9
+                    for k2 in [kk for kk in act2 if w2[kk] >= 0.45 * mw2]:
+                        l2, h2 = bb[k2]
+                        c2 = _round_cut_clean(l2, h2, (l2 + h2) / 2)
+                        if not (l2 < c2 < h2):
+                            continue
+                        x1 = list(bb); x1[k2] = (l2, c2)
+                        x2 = list(bb); x2[k2] = (c2, h2)
+                        _, q1 = eval_best(x1, try_all=False)
+                        _, q2 = eval_best(x2, try_all=False)
+                        e1 = leaf_score(x1, q1, sp)
+                        e2 = leaf_score(x2, q2, sp)
+                        def ev(et):
+                            if et[0] == "fail":
+                                return 50.0
+                            if et[0] != "open":
+                                return 0.0
+                            return max(0.0, -et[1]) ** power
+                        val = ev(e1) + ev(e2)
+                        if val < bc:
+                            bc = val
+                    return bc
+                b2_sc = 1e18
+                for item in scored[:two_ply_k]:
+                    _, kk, cut_c, b1, r1, b2, r2 = item
+                    t1_c, _ = leaf_score(b1, r1, sp)
+                    t2_c, _ = leaf_score(b2, r2, sp)
+                    v1_c = 0.0 if t1_c not in ("open", "fail") else (100.0 if t1_c == "fail" else child_est(b1))
+                    v2_c = 0.0 if t2_c not in ("open", "fail") else (100.0 if t2_c == "fail" else child_est(b2))
+                    val = v1_c + v2_c
+                    if val < b2_sc:
+                        b2_sc, best_k, best_cut = val, kk, cut_c
+
+        stats["bisect"] += 1
+        bL = list(box); bL[best_k] = (box[best_k][0], best_cut)
+        bR = list(box); bR[best_k] = (best_cut, box[best_k][1])
+        return {"kind": "bisect", "dim": best_k, "cut": best_cut, "l": rec(bL, depth + 1, sp), "r": rec(bR, depth + 1, sp)}
+
+    tree = rec(root_box, 0, sym_pairs)
+    return tree, stats
+
+
+def build_disj_tree(
+    lib, ws, pools: list, root_box, sym_pairs, max_leaves=4000,
+    use_chol: bool = True, valid_tags_list: list[list[int]] | None = None,
+    use_strong: bool = True, ratios: tuple[F, ...] = (F(3, 8), F(1, 2), F(5, 8)),
+    power: float = 0.35, sym_align: bool = True,
+):
+    stats = {"leaves": 0, "evals": 0, "by_dag": [0] * len(pools), "symPrune": 0, "k2t": 0, "quad": 0, "dualChol": 0}
+
+    def closes(r: dict) -> str | None:
+        if r["rc"] == 2 and r["slack"] > _LEAF_MARGIN_EPS:
+            return "k2t"
+        if r["rc"] == 1 and r["quad_ok"] == 1 and r["quad_m"] > _LEAF_MARGIN_EPS:
+            return "quad"
+        if use_chol and r["rc"] == 1 and r["chol_ok"] == 1 and r["chol_m"] > _LEAF_MARGIN_EPS:
+            return "dualChol"
+        return None
+
+    def eval_any(box):
+        best_leaf = None
+        best_ck = None
+        best_lb = -1e30
+        best_rc = 0
         res0 = None
         for idx, pool in enumerate(pools):
             tag = pool.chooser_fn(box)
-            res = E.eval_emit_box(lib, ws, pool.get(tag), box)
+            res = eval_emit_box_chol(lib, ws, pool.get(tag), box, want_chol=use_chol)
             if res["rc"] == 0 and tag != 0:
                 tag = 0
-                res = E.eval_emit_box(lib, ws, pool.get(0), box)
-            if res["rc"] == 2:
-                stats["leaves"] += 1; stats["evals"] += 1; stats["by_dag"][idx] += 1
-                if stats["leaves"] > max_leaves:
-                    raise RuntimeError(f"max_leaves {max_leaves}")
-                return {"kind": "disj", "dagIdx": idx, "leaf": {"kind": "k2t", "tags": tag, "sqrts": res["sqrts"]}}
-            if res["rc"] == 1 and res["quad_ok"] == 1:
-                stats["leaves"] += 1; stats["evals"] += 1; stats["by_dag"][idx] += 1
-                if stats["leaves"] > max_leaves:
-                    raise RuntimeError(f"max_leaves {max_leaves}")
-                return {"kind": "disj", "dagIdx": idx, "leaf": {"kind": "quad", "tags": tag, "sqrts": res["sqrts"]}}
+                res = eval_emit_box_chol(lib, ws, pool.get(0), box, want_chol=use_chol)
             if idx == 0:
                 res0 = res
-        w = [0.5 * float(hi - lo) for lo, hi in box]
-        best_k, best_sc = -1, -1.0
-        for k in range(6):
-            if w[k] <= 0:
-                continue
-            if res0 is not None and res0["rc"] == 1:
-                gk = max(abs(res0["g_lo"][k]), abs(res0["g_hi"][k]))
-                hc = sum(
-                    max(abs(res0["e_lo"][E.tri_idx(k, j)]), abs(res0["e_hi"][E.tri_idx(k, j)])) * w[j]
-                    for j in range(6) if w[j] > 0
-                )
-                sc = gk * w[k] + 0.5 * w[k] * hc
-            else:
-                sc = w[k] * (1.5 if k >= 3 else 1.0)
-            if sc > best_sc:
-                best_sc, best_k = sc, k
-        if best_k < 0 or depth >= 45:
+            ck = closes(res)
+            if ck == "k2t":
+                return idx, tag, res, ck, res0, 0.0
+            if ck is not None:
+                if best_ck is None or _LEAF_COST[ck] < _LEAF_COST[best_ck]:
+                    best_leaf = (idx, tag, res)
+                    best_ck = ck
+            elif best_ck is None and res["rc"] >= 1:
+                lb = res["sdp_lb"] if use_chol else max(res["slack"], res["quad_m"])
+                lb = max(res["slack"], lb)
+                if best_rc == 0 or lb > best_lb:
+                    best_rc = res["rc"]
+                    best_lb = lb
+        if best_ck is not None:
+            idx, tag, res = best_leaf
+            return idx, tag, res, best_ck, res0, 0.0
+        return -1, -1, res0, None, res0, (best_lb if best_rc >= 1 else -1e6)
+
+    def rec(box, depth, sp):
+        for a, b in sp:
+            if box[b][1] < box[a][0]:
+                stats["symPrune"] += 1
+                return {"kind": "symPrune", "a": a, "b": b}
+        idx, tag, res, ck, res0, best_lb = eval_any(box)
+        if ck is not None:
+            stats["leaves"] += 1; stats["evals"] += 1; stats["by_dag"][idx] += 1; stats[ck] += 1
+            if stats["leaves"] > max_leaves:
+                raise RuntimeError(f"max_leaves {max_leaves}")
+            if ck == "dualChol":
+                return {"kind": "disj", "dagIdx": idx, "leaf": {"kind": "dualChol", "tags": tag, "sqrts": res["sqrts"], "lam": res["lam"]}}
+            return {"kind": "disj", "dagIdx": idx, "leaf": {"kind": ck, "tags": tag, "sqrts": res["sqrts"]}}
+        active = [k for k in range(6) if box[k][1] > box[k][0]]
+        if not active or depth >= 45:
             raise RuntimeError(f"depth/dim fail at {box}")
-        cut = (box[best_k][0] + box[best_k][1]) / 2
-        bL = list(box); bL[best_k] = (box[best_k][0], cut)
-        bR = list(box); bR[best_k] = (cut, box[best_k][1])
-        return {"kind": "bisect", "dim": best_k, "cut": cut, "l": rec(bL, depth+1, sp), "r": rec(bR, depth+1, sp)}
+        w = [0.5 * float(hi - lo) for lo, hi in box]
+        max_w = max(w[k] for k in active)
+        best_k = active[0]
+        best_cut = _round_cut_clean(box[best_k][0], box[best_k][1], (box[best_k][0] + box[best_k][1]) / 2)
+        if not use_strong or res0 is None or res0["rc"] == 0:
+            best_sc = -1.0
+            for k in active:
+                if res0 is not None and res0["rc"] == 1:
+                    gk = max(abs(res0["g_lo"][k]), abs(res0["g_hi"][k]))
+                    hc = sum(
+                        max(abs(res0["e_lo"][E.tri_idx(k, j)]), abs(res0["e_hi"][E.tri_idx(k, j)])) * w[j]
+                        for j in active
+                    )
+                    sc = gk * w[k] + 0.5 * w[k] * hc
+                else:
+                    sc = w[k] * (1.5 if k >= 3 else 1.0)
+                if sc > best_sc:
+                    best_sc, best_k = sc, k
+            best_cut = (box[best_k][0] + box[best_k][1]) / 2
+        else:
+            cands = [k for k in active if w[k] >= 0.45 * max_w] or active
+            best_sc = -1e30
+            def score_child(bb):
+                for a, b in sp:
+                    if bb[b][1] < bb[a][0]:
+                        return ("sym", 0.0)
+                _, _, _, ckc, _, lbc = eval_any(bb)
+                if ckc is not None:
+                    return (ckc, 0.0)
+                if lbc <= -1e5:
+                    return ("fail", lbc)
+                return ("open", lbc)
+            for k in cands:
+                lo_k, hi_k = box[k]
+                cand_cuts: list[tuple[F, bool]] = []
+                seen: set[F] = set()
+                for r in ratios:
+                    c = _round_cut_clean(lo_k, hi_k, lo_k + (hi_k - lo_k) * r)
+                    if lo_k < c < hi_k and c not in seen:
+                        seen.add(c); cand_cuts.append((c, r == F(1, 2)))
+                if sym_align:
+                    for a, b in sp:
+                        for sc_pt in ((box[a][1],) if k == b else ()) + ((box[b][0],) if k == a else ()):
+                            if lo_k < sc_pt < hi_k and sc_pt not in seen:
+                                seen.add(sc_pt); cand_cuts.append((sc_pt, True))
+                for cut, is_mid in cand_cuts:
+                    b1 = list(box); b1[k] = (lo_k, cut)
+                    b2 = list(box); b2[k] = (cut, hi_k)
+                    t1, v1 = score_child(b1)
+                    t2, v2 = score_child(b2)
+                    if t1 in ("sym", "k2t", "quad", "dualChol") and t2 in ("sym", "k2t", "quad", "dualChol"):
+                        c_tot = (0.0 if t1 == "sym" else _LEAF_COST[t1]) + (0.0 if t2 == "sym" else _LEAF_COST[t2])
+                        sc = 1e9 - c_tot
+                    elif t1 == "fail" or t2 == "fail":
+                        sc = -1e6 + min(v1, v2)
+                    else:
+                        g1 = 0.0 if t1 != "open" else max(0.0, -v1)
+                        g2 = 0.0 if t2 != "open" else max(0.0, -v2)
+                        sc = -(g1 ** power + g2 ** power) * (1.0 if is_mid else 1.01)
+                    if sc > best_sc:
+                        best_sc, best_k, best_cut = sc, k, cut
+        bL = list(box); bL[best_k] = (box[best_k][0], best_cut)
+        bR = list(box); bR[best_k] = (best_cut, box[best_k][1])
+        return {"kind": "bisect", "dim": best_k, "cut": best_cut, "l": rec(bL, depth+1, sp), "r": rec(bR, depth+1, sp)}
     t = rec(root_box, 0, sym_pairs)
     return t, stats
 
@@ -430,7 +867,7 @@ def emit_flat56_batched(
     def rec(cur_box: list[tuple[F, F]], node: dict, cur_sp: list[tuple[int, int]], is_root: bool):
         ev = tree_eval_count(node)
         sp_s = sp_lit(cur_sp)
-        if ev <= max_batch_evals or node["kind"] in ("k2t", "quad", "disj", "symPrune"):
+        if ev <= max_batch_evals or node["kind"] in ("k2t", "quad", "dualChol", "disj", "symPrune"):
             idx = fresh()
             xname = box_name if is_root else f"{prefix}_x{idx}"
             tname = tree_name if is_root else f"{prefix}_t{idx}"
@@ -660,6 +1097,7 @@ def mk_linear_expr(c0: F, cy: list[F], direct: bool = False) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dylib", default=None, help="Optional path to prebuilt liblp_k2t_emit.dylib")
+    ap.add_argument("--only", default=None, help="Comma-separated module names to emit (skip pruning/manifest)")
     ap.add_argument("--verify", action="store_true", help="Verify manifest after emission")
     args = ap.parse_args()
 
@@ -679,121 +1117,141 @@ def main() -> int:
 
     total_evals = 0
 
-    def solve1(fn, chooser, box, sym=None, max_leaves=8000):
+    def solve1(fn, chooser, box, sym=None, max_leaves=8000, *, valid_tags=None, use_chol=True, use_strong=True):
         nonlocal total_evals
         pool = E.DagPool(lib, fn, chooser)
-        tree, st = E.build_lp_tree(lib, ws, pool, box, sym or [], max_leaves=max_leaves)
+        tree, st = build_opt_lp_tree(
+            lib, ws, pool, box, sym or [],
+            valid_tags=valid_tags,
+            use_chol=use_chol,
+            use_strong=use_strong,
+            max_leaves=max_leaves,
+        )
         pool.free_all()
         ev = tree_eval_count(tree)
         total_evals += ev
-        return tree, ev
+        return tree, ev, st
 
-    def solve_disj(fn_ch_list, box, sym=None, max_leaves=4000):
+    TAGS_EAR56 = [t0 + 4 * t1 + 16 * t2 for t0 in (0, 2) for t1 in (0, 1) for t2 in (0, 1)]
+    TAGS_MID5 = [0, 1]
+    TAGS_ZERO = [0]
+
+    def solve_disj(fn_ch_list, box, sym=None, max_leaves=4000, *, use_chol=True):
         nonlocal total_evals
         pools = [E.DagPool(lib, f, c) for f, c in fn_ch_list]
-        tree, st = build_disj_tree(lib, ws, pools, box, sym or [], max_leaves=max_leaves)
+        tree, st = build_disj_tree(lib, ws, pools, box, sym or [], max_leaves=max_leaves, use_chol=use_chol)
         for p in pools:
             p.free_all()
         ev = tree_eval_count(tree)
         total_evals += ev
-        return tree, ev
+        return tree, ev, st
+
+    only_set = set(x.strip() for x in args.only.split(",")) if args.only else None
+    def want(name: str) -> bool:
+        return only_set is None or name in only_set
 
     # =========================================================================
     # 1. Shared Small / Deriv / Poly / NegCtl bundle (`CertSmall.lean`)
     # =========================================================================
-    small_parts: list[str] = []
+    if want("CertSmall"):
+        small_parts: list[str] = []
 
-    b_dy5 = [(lo, hi), (lo, hi), (lo, hi), (hi, d301), (lo, hi), (lo, hi)]
-    t, ev = solve1(lambda _: E.py_mk_clean_deriv_nodes(1, False, F(0)), ch0, b_dy5)
-    print(f"  dy5: {ev} evals")
-    small_parts.append(emit_flat56_batched("dy5", "[mkPhDy5]", "boxPhDy5", "treePhDy5", "certPhDy5", b_dy5, t, []))
+        b_dy5 = [(lo, hi), (lo, hi), (lo, hi), (hi, d301), (lo, hi), (lo, hi)]
+        t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(1, False, F(0)), ch0, b_dy5, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  dy5: {ev} evals {st}")
+        small_parts.append(emit_flat56_batched("dy5", "[mkPhDy5]", "boxPhDy5", "treePhDy5", "certPhDy5", b_dy5, t, []))
 
-    b_dy4 = [(lo, hi), (lo, hi), (lo, hi), (lo, hi), (hi, d301), (hi, d301)]
-    t, ev = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, b_dy4, [(1, 2)])
-    print(f"  dy4: {ev} evals")
-    small_parts.append(emit_flat56_batched("dy4", "[mkPhDy4]", "boxPhDy4", "treePhDy4", "certPhDy4", b_dy4, t, [(1, 2)]))
+        b_dy4 = [(lo, hi), (lo, hi), (lo, hi), (lo, hi), (hi, d301), (hi, d301)]
+        t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, b_dy4, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  dy4: {ev} evals {st}")
+        small_parts.append(emit_flat56_batched("dy4", "[mkPhDy4]", "boxPhDy4", "treePhDy4", "certPhDy4", b_dy4, t, [(1, 2)]))
 
-    b_dy4p = [(lo, hi), (lo, hi), (lo, hi), (hi, d301), (hi, d301), (hi, d301)]
-    t, ev = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, b_dy4p, [(1, 2)])
-    print(f"  dy4_pro: {ev} evals")
-    small_parts.append(emit_flat56_batched("dy4p", "[mkPhDy4]", "boxPhDy4Pro", "treePhDy4Pro", "certPhDy4Pro", b_dy4p, t, [(1, 2)]))
+        b_dy4p = [(lo, hi), (lo, hi), (lo, hi), (hi, d301), (hi, d301), (hi, d301)]
+        t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, b_dy4p, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  dy4_pro: {ev} evals {st}")
+        small_parts.append(emit_flat56_batched("dy4p", "[mkPhDy4]", "boxPhDy4Pro", "treePhDy4Pro", "certPhDy4Pro", b_dy4p, t, [(1, 2)]))
 
-    b_num1 = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, d301), (lo, d301)]
-    t, ev = solve1(lambda _: py_mk_lag_num1(cd), ch0, b_num1, [(1, 2)])
-    print(f"  lagNum1(11/80): {ev} evals")
-    small_parts.append(emit_flat56_batched("lagN1", "[mkPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)]))
+        b_num1 = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, d301), (lo, d301)]
+        t, ev, st = solve1(lambda _: py_mk_lag_num1(cd), ch0, b_num1, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  lagNum1(11/80): {ev} evals {st}")
+        small_parts.append(emit_flat56_batched("lagN1", "[mkPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)]))
 
-    b_az = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (lo, lo)]
-    t, ev = solve1(lambda _: py_mk_dih_ratio_poly(F(37, 200) ** 2), ch0, b_az, [(1, 2)])
-    print(f"  5T1_az_ratio: {ev} evals")
-    small_parts.append(emit_flat56_batched("azR", "[mkPh5T1AzRatio]", "boxPh5T1AzRatio", "treePh5T1AzRatio", "certPh5T1AzRatio", b_az, t, [(1, 2)]))
+        b_az = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (lo, lo)]
+        t, ev, st = solve1(lambda _: py_mk_dih_ratio_poly(F(37, 200) ** 2), ch0, b_az, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  5T1_az_ratio: {ev} evals {st}")
+        small_parts.append(emit_flat56_batched("azR", "[mkPh5T1AzRatio]", "boxPh5T1AzRatio", "treePh5T1AzRatio", "certPh5T1AzRatio", b_az, t, [(1, 2)]))
 
-    b_md = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (d301, d3237), (d301, d3237)]
-    t, ev = solve1(lambda _: py_mk_dih_ratio_poly(F(498, 1000) ** 2), ch0, b_md, [(1, 2)])
-    print(f"  5T1_mid_dih_ratio: {ev} evals")
-    small_parts.append(emit_flat56_batched("mdR", "[mkPh5T1MidDihRatio]", "boxPh5T1MidDihRatio", "treePh5T1MidDihRatio", "certPh5T1MidDihRatio", b_md, t, [(1, 2)]))
+        b_md = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (d301, d3237), (d301, d3237)]
+        t, ev, st = solve1(lambda _: py_mk_dih_ratio_poly(F(498, 1000) ** 2), ch0, b_md, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  5T1_mid_dih_ratio: {ev} evals {st}")
+        small_parts.append(emit_flat56_batched("mdR", "[mkPh5T1MidDihRatio]", "boxPh5T1MidDihRatio", "treePh5T1MidDihRatio", "certPh5T1MidDihRatio", b_md, t, [(1, 2)]))
 
-    # Negative controls (must evaluate to `false` by `decide +kernel`!)
-    small_parts.append(
-        "theorem neg_ctl_unsplit_dy5 : checkLpTreeFlat56 [mkPhDy5] none [] boxPhDy5 (.k2t 0 []) = false := by decide +kernel\n"
-        "theorem neg_ctl_unsplit_lagNum1 : checkLpTreeFlat56 [mkPhLagNum1] none [] boxPhLagNum1 (.k2t 0 []) = false := by decide +kernel\n"
-        "theorem neg_ctl_unsplit_azRatio : checkLpTreeFlat56 [mkPh5T1AzRatio] none [] boxPh5T1AzRatio (.k2t 0 []) = false := by decide +kernel\n"
-        "theorem neg_ctl_unsplit_1AEar : checkLpTreeFlat56 [mkPh1AEar] none [] boxPhDy5 (.k2t 0 [mkQ 1 1, mkQ 20 1, mkQ 1 1, mkQ 20 1]) = false := by decide +kernel\n"
-    )
-    em.write_mod("CertSmall", [], "\n".join(small_parts))
+        # Negative controls (must evaluate to `false` by `decide +kernel`!)
+        small_parts.append(
+            "theorem neg_ctl_unsplit_dy5 : checkLpTreeFlat56 [mkPhDy5] none [] boxPhDy5 (.k2t 0 []) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_lagNum1 : checkLpTreeFlat56 [mkPhLagNum1] none [] boxPhLagNum1 (.k2t 0 []) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_azRatio : checkLpTreeFlat56 [mkPh5T1AzRatio] none [] boxPh5T1AzRatio (.k2t 0 []) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_1AEar : checkLpTreeFlat56 [mkPh1AEar] none [] boxPhDy5 (.k2t 0 [mkQ 1 1, mkQ 20 1, mkQ 1 1, mkQ 20 1]) = false := by decide +kernel\n"
+        )
+        em.write_mod("CertSmall", [], "\n".join(small_parts))
 
     # =========================================================================
     # 2. 6T1 shared deriv + infeas + deltaY corners (`CertSmall6.lean`)
     # =========================================================================
-    small6_parts: list[str] = []
+    if want("CertSmall6"):
+        small6_parts: list[str] = []
+        b3d = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
+
+        # 6T1_Mid_dy4 (3 quadrants covering d <= 3.51 + 0.44*(y1+y2-4) <= 3.97)
+        for tag, y1r, y2r, d3hi, sym in [
+            ("LL", (lo, mid), (lo, mid), F(374, 100), [(1, 2)]),
+            ("LH", (lo, mid), (mid, hi), F(386, 100), []),
+            ("HH", (mid, hi), (mid, hi), F(397, 100), [(1, 2)]),
+        ]:
+            bx = [(lo, hi), y1r, y2r, (d301, d3hi), (d301, F(397, 100)), (d301, F(397, 100))]
+            t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, bx, sym, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+            print(f"  6T1_Mid_dy4_{tag}: {ev} evals {st}")
+            small6_parts.append(emit_flat56_batched(
+                f"d6m{tag}", "[mkPhDy4]", f"boxPh6T1Dy4{tag}", f"treePh6T1Dy4{tag}", f"certPh6T1Dy4{tag}", bx, t, sym
+            ))
+
+        # lin_ear_infeas_351_044: -deltaY(y0, y1, y2, 1.75 + 0.44*(y1+y2), 2, 2) > 0
+        fn_inf = lambda _: py_mk_lin3d_delta(F(7, 4), F(0), F(11, 25), F(2), F(0), F(2), F(0), F(0), True)
+        t, ev, st = solve1(fn_inf, ch0, b3d, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+        print(f"  lin_ear_infeas_351_044: {ev} evals {st}")
+        ad_inf = "[" + mk_lin3_delta_expr(F(7, 4), F(0), F(11, 25), F(2), F(0), F(2), F(0), F(0), True) + "]"
+        small6_parts.append(emit_flat56_batched("inf6", ad_inf, "boxPh6T1EarInfeas", "treePh6T1EarInfeas", "certPh6T1EarInfeas", b3d, t, [(1, 2)]))
+
+        # 6T1_Mid deltaY corners: (3.01, 3.01, 3.01), (3.01, L, 3.01), (3.01, L, L)
+        for tag, d4p, d5p, sym in [
+            ("C00", (d301, F(0)), (d301, F(0)), [(1, 2)]),
+            ("C10", (F(7, 4), F(11, 25)), (d301, F(0)), []),
+            ("C11", (F(7, 4), F(11, 25)), (F(7, 4), F(11, 25)), [(1, 2)]),
+        ]:
+            fn_c = lambda _, _d4=d4p, _d5=d5p: py_mk_lin3d_delta(d301, F(0), F(0), _d4[0], _d4[1], _d5[0], _d5[1], F(0), False)
+            t, ev, st = solve1(fn_c, ch0, b3d, sym, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+            print(f"  6T1_Mid_delta_{tag}: {ev} evals {st}")
+            ad_c = "[" + mk_lin3_delta_expr(d301, F(0), F(0), d4p[0], d4p[1], d5p[0], d5p[1], F(0), False) + "]"
+            small6_parts.append(emit_flat56_batched(f"dc6{tag}", ad_c, f"boxPh6T1Delta{tag}", f"treePh6T1Delta{tag}", f"certPh6T1Delta{tag}", b3d, t, sym))
+
+        em.write_mod("CertSmall6", [], "\n".join(small6_parts))
+
     b3d = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
-
-    # 6T1_Mid_dy4 (3 quadrants covering d <= 3.51 + 0.44*(y1+y2-4) <= 3.97)
-    for tag, y1r, y2r, d3hi, sym in [
-        ("LL", (lo, mid), (lo, mid), F(374, 100), [(1, 2)]),
-        ("LH", (lo, mid), (mid, hi), F(386, 100), []),
-        ("HH", (mid, hi), (mid, hi), F(397, 100), [(1, 2)]),
-    ]:
-        bx = [(lo, hi), y1r, y2r, (d301, d3hi), (d301, F(397, 100)), (d301, F(397, 100))]
-        t, ev = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, bx, sym)
-        print(f"  6T1_Mid_dy4_{tag}: {ev} evals")
-        small6_parts.append(emit_flat56_batched(
-            f"d6m{tag}", "[mkPhDy4]", f"boxPh6T1Dy4{tag}", f"treePh6T1Dy4{tag}", f"certPh6T1Dy4{tag}", bx, t, sym
-        ))
-
-    # lin_ear_infeas_351_044: -deltaY(y0, y1, y2, 1.75 + 0.44*(y1+y2), 2, 2) > 0
-    fn_inf = lambda _: py_mk_lin3d_delta(F(7, 4), F(0), F(11, 25), F(2), F(0), F(2), F(0), F(0), True)
-    t, ev = solve1(fn_inf, ch0, b3d, [(1, 2)])
-    print(f"  lin_ear_infeas_351_044: {ev} evals")
-    ad_inf = "[" + mk_lin3_delta_expr(F(7, 4), F(0), F(11, 25), F(2), F(0), F(2), F(0), F(0), True) + "]"
-    small6_parts.append(emit_flat56_batched("inf6", ad_inf, "boxPh6T1EarInfeas", "treePh6T1EarInfeas", "certPh6T1EarInfeas", b3d, t, [(1, 2)]))
-
-    # 6T1_Mid deltaY corners: (3.01, 3.01, 3.01), (3.01, L, 3.01), (3.01, L, L)
-    for tag, d4p, d5p, sym in [
-        ("C00", (d301, F(0)), (d301, F(0)), [(1, 2)]),
-        ("C10", (F(7, 4), F(11, 25)), (d301, F(0)), []),
-        ("C11", (F(7, 4), F(11, 25)), (F(7, 4), F(11, 25)), [(1, 2)]),
-    ]:
-        fn_c = lambda _, _d4=d4p, _d5=d5p: py_mk_lin3d_delta(d301, F(0), F(0), _d4[0], _d4[1], _d5[0], _d5[1], F(0), False)
-        t, ev = solve1(fn_c, ch0, b3d, sym)
-        print(f"  6T1_Mid_delta_{tag}: {ev} evals")
-        ad_c = "[" + mk_lin3_delta_expr(d301, F(0), F(0), d4p[0], d4p[1], d5p[0], d5p[1], F(0), False) + "]"
-        small6_parts.append(emit_flat56_batched(f"dc6{tag}", ad_c, f"boxPh6T1Delta{tag}", f"treePh6T1Delta{tag}", f"certPh6T1Delta{tag}", b3d, t, sym))
-
-    em.write_mod("CertSmall6", [], "\n".join(small6_parts))
 
     # =========================================================================
     # 3. 1A Certificates (5 families: std5, pent_diag, pent_pro) — Direct SJet56!
     # =========================================================================
-    for mod, pfx, ad, nm, c0, box, chooser, sym in [
-        ("Cert1AEar",     "c1ae",  "[evPh1AEar]",     "1AEar",     F(-103, 1000),  [(lo,hi),(lo,hi),(lo,hi),(hi,d301),(lo,lo),(lo,lo)],      ch_ear56, [(1,2)]),
-        ("Cert1AEarDiag", "c1aed", "[evPh1AEarDiag]", "1AEarDiag", F(-1135, 10000),[(lo,hi),(lo,hi),(lo,hi),(d28284,d301),(lo,lo),(lo,lo)],  ch_ear56, [(1,2)]),
-        ("Cert1AMid",     "c1am",  "[evPh1AMid]",     "1AMid",     F(-2759, 10000),[(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)]),
-        ("Cert1AMidDiag", "c1amd", "[evPh1AMidDiag]", "1AMidDiag", F(-43, 100),    [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(d28284,d301),(d28284,d301)], ch_mid5, [(1,2)]),
-        ("Cert1AMidPro",  "c1amp", "[evPh1AMidPro]",  "1AMidPro",  F(-44, 100),    [(lo,hi),(lo,hi),(lo,hi),(hi,hi),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)]),
+    for mod, pfx, ad, nm, c0, box, chooser, sym, vtags in [
+        ("Cert1AEar",     "c1ae",  "[evPh1AEar]",     "1AEar",     F(-103, 1000),  [(lo,hi),(lo,hi),(lo,hi),(hi,d301),(lo,lo),(lo,lo)],      ch_ear56, [(1,2)], TAGS_EAR56),
+        ("Cert1AEarDiag", "c1aed", "[evPh1AEarDiag]", "1AEarDiag", F(-1135, 10000),[(lo,hi),(lo,hi),(lo,hi),(d28284,d301),(lo,lo),(lo,lo)],  ch_ear56, [(1,2)], TAGS_EAR56),
+        ("Cert1AMid",     "c1am",  "[evPh1AMid]",     "1AMid",     F(-2759, 10000),[(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
+        ("Cert1AMidDiag", "c1amd", "[evPh1AMidDiag]", "1AMidDiag", F(-43, 100),    [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(d28284,d301),(d28284,d301)], ch_mid5, [(1,2)], TAGS_MID5),
+        ("Cert1AMidPro",  "c1amp", "[evPh1AMidPro]",  "1AMidPro",  F(-44, 100),    [(lo,hi),(lo,hi),(lo,hi),(hi,hi),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
     ]:
-        t, ev = solve1(lambda sig, _c0=c0: E.py_mk_euler_taum_nodes(F(0), _c0, [F(0)]*6, sig), chooser, box, sym)
-        print(f"  {nm}: {ev} evals")
+        if not want(mod):
+            continue
+        t, ev, st = solve1(lambda sig, _c0=c0: E.py_mk_euler_taum_nodes(F(0), _c0, [F(0)]*6, sig), chooser, box, sym, valid_tags=vtags, use_chol=True, use_strong=True)
+        print(f"  {nm}: {ev} evals {st}")
         em.emit_sharded(mod, pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, direct=True)
 
     # =========================================================================
@@ -805,8 +1263,10 @@ def main() -> int:
         ("Cert1BQCutDiag", "cqcd", "[evPh1BQCutDiag]", "1BQCutDiag", F(-1465, 10000),[(lo,hi),(lo,hi),(lo,hi),(d301,d301),(lo,hi),(d28284,d301)], []),
         ("Cert1BQProCut",  "cqpc", "[evPh1BQProCut]",  "1BQProCut",  F(-152, 1000),  [(lo,hi),(lo,hi),(lo,hi),(d301,d301),(hi,d301),(hi,d301)],   [(1,2)]),
     ]:
-        t, ev = solve1(lambda sig, _c0=c0: py_mk_lag_taum(cd, r1, _c0, sig), ch_ear56, box, sym)
-        print(f"  {nm}: {ev} evals")
+        if not want(mod):
+            continue
+        t, ev, st = solve1(lambda sig, _c0=c0: py_mk_lag_taum(cd, r1, _c0, sig), ch_ear56, box, sym, valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  {nm}: {ev} evals {st}")
         em.emit_sharded(mod, pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, direct=True)
 
     # =========================================================================
@@ -879,12 +1339,14 @@ def main() -> int:
         ("Cert5E2_Flat", "e2_flt", "5T1Ear2_FlatB2",[del_dag(LB2_0, LB2_s0, LB2_s1, F(0), False), g_s32_gt], b_cor234, [(1, 2)], False, False),
     ]
     for mod, pfx, nm, dags, box, sym, single, is_dir in ear_jobs:
+        if not want(mod):
+            continue
         ad_expr = "[" + ", ".join(d[2] for d in dags) + "]"
         if single:
-            t, ev = solve1(dags[0][0], dags[0][1], box, sym)
+            t, ev, st = solve1(dags[0][0], dags[0][1], box, sym, valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
         else:
-            t, ev = solve_disj([(d[0], d[1]) for d in dags], box, sym)
-        print(f"  {nm}: {ev} evals")
+            t, ev, st = solve_disj([(d[0], d[1]) for d in dags], box, sym, use_chol=True)
+        print(f"  {nm}: {ev} evals {st}")
         em.emit_sharded(mod, pfx, ad_expr, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, direct=is_dir)
 
     # =========================================================================
@@ -894,6 +1356,9 @@ def main() -> int:
     Bs = [(F(15, 1000), F(14, 100), F(-10, 100)), (F(65, 1000), F(64, 100), F(-110, 100))]
     b5m = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (d301, d3237), (d301, d3237)]
     for tag, iA, iB in [("A1B1", 0, 0), ("A1B2", 0, 1), ("A2B1", 1, 0), ("A2B2", 1, 1)]:
+        mod = f"Cert5Mid{tag}"
+        if not want(mod):
+            continue
         c0_tot = F(-616, 1000)
         cy_tot = [F(0)] * 6
         g_dags = []
@@ -911,9 +1376,9 @@ def main() -> int:
         m_fn = lambda sig, _c=c0_tot, _cy=cy_tot: E.py_mk_euler_taum_nodes(F(0), _c, _cy, sig)
         all_dags = [(m_fn, ch_mid5, m_expr)] + g_dags
         ad_expr = "[" + ", ".join(d[2] for d in all_dags) + "]"
-        t, ev = solve_disj([(d[0], d[1]) for d in all_dags], b5m, [])
-        print(f"  5T1_Mid_{tag}: {ev} evals")
-        em.emit_sharded(f"Cert5Mid{tag}", f"m5{tag}", ad_expr, f"boxPh5T1Mid{tag}", f"treePh5T1Mid{tag}", f"certPh5T1Mid{tag}", b5m, t, [], direct=True)
+        t, ev, st = solve_disj([(d[0], d[1]) for d in all_dags], b5m, [], use_chol=True)
+        print(f"  5T1_Mid_{tag}: {ev} evals {st}")
+        em.emit_sharded(mod, f"m5{tag}", ad_expr, f"boxPh5T1Mid{tag}", f"treePh5T1Mid{tag}", f"certPh5T1Mid{tag}", b5m, t, [], direct=True)
 
     # =========================================================================
     # 7. 6T1_Ear (5 3D faces with y_cut trick) — Direct SJet56!
@@ -926,70 +1391,79 @@ def main() -> int:
         ("Cert6EarB3", "e6_b3", "6T1EarB3",   F(173, 100),  F(42, 100), F(472, 1000),  F(208, 100)),
     ]
     for mod, pfx, nm, d3_0, s3_1, c0, y0hi in ear6_jobs:
+        if not want(mod):
+            continue
         bx = [(lo, y0hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
         fn, chf, ex = ear_dag(d3_0, F(0), s3_1, (c0, F(0), F(0), F(0), F(0)))
-        t, ev = solve1(fn, chf, bx, [(1, 2)])
-        print(f"  {nm}: {ev} evals")
+        t, ev, st = solve1(fn, chf, bx, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  {nm}: {ev} evals {st}")
         em.emit_sharded(mod, pfx, f"[{ex}]", f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", bx, t, [(1, 2)], direct=True)
 
     # =========================================================================
-    # 8. 6T1_Mid (ALL 35 symmetric 3D buckets, tags = 0, bundled <= 110 evals/shard!) — Direct SJet56!
+    # 8. 6T1_Mid (ALL 35 symmetric 3D buckets, tags = 0, bundled <= 440 evals/shard!) — Direct SJet56!
     # =========================================================================
-    bks6 = [
-        (F(40, 1000),   F(301, 100), F(0)),
-        (F(-175, 1000), F(142, 100), F(42, 100)),
-        (F(-345, 1000), F(154, 100), F(42, 100)),
-        (F(-472, 1000), F(165, 100), F(42, 100)),
-        (F(-552, 1000), F(173, 100), F(42, 100)),
-    ]
-    mid6_decls: list[tuple[int, str]] = []  # (evals, decl_text)
-    mid6_tot = 0
-    for b0 in range(5):
-        for b1 in range(b0, 5):
-            for b2 in range(b1, 5):
-                cg = bks6[b0][0] + bks6[b1][0] + bks6[b2][0] - F(712, 1000)
-                sym = [(0, 1), (1, 2)] if (b0 == b1 == b2) else ([(0, 1)] if b0 == b1 else ([(1, 2)] if b1 == b2 else []))
-                fn_m6 = lambda sig, _b0=b0, _b1=b1, _b2=b2, _cg=cg: py_mk_lin3d_direct_taum(
-                    bks6[_b0][1], F(0), bks6[_b0][2],
-                    bks6[_b1][1], bks6[_b1][2],
-                    bks6[_b2][1], bks6[_b2][2],
-                    _cg, F(0), F(0), F(0), F(0), 0,
-                )
-                t, ev = solve1(fn_m6, ch0, b3d, sym, max_leaves=1000)
-                mid6_tot += ev
-                ad_s = f"[evPh6T1Mid {b0} {b1} {b2} {mkQ_lit(cg)}]"
-                code = emit_flat56_batched(
-                    f"m6_{b0}{b1}{b2}", ad_s,
-                    f"boxPh6T1Mid_{b0}{b1}{b2}", f"treePh6T1Mid_{b0}{b1}{b2}", f"certPh6T1Mid_{b0}{b1}{b2}",
-                    b3d, t, sym, max_batch_evals=8, direct=True,
-                )
-                mid6_decls.append((ev, code))
-    print(f"  6T1_Mid (all 35 buckets): {mid6_tot} evals")
+    if want("Cert6MidAll"):
+        bks6 = [
+            (F(40, 1000),   F(301, 100), F(0)),
+            (F(-175, 1000), F(142, 100), F(42, 100)),
+            (F(-345, 1000), F(154, 100), F(42, 100)),
+            (F(-472, 1000), F(165, 100), F(42, 100)),
+            (F(-552, 1000), F(173, 100), F(42, 100)),
+        ]
+        mid6_decls: list[tuple[int, str]] = []  # (evals, decl_text)
+        mid6_tot = 0
+        mid6_dc = 0
+        for b0 in range(5):
+            for b1 in range(b0, 5):
+                for b2 in range(b1, 5):
+                    cg = bks6[b0][0] + bks6[b1][0] + bks6[b2][0] - F(712, 1000)
+                    sym = [(0, 1), (1, 2)] if (b0 == b1 == b2) else ([(0, 1)] if b0 == b1 else ([(1, 2)] if b1 == b2 else []))
+                    fn_m6 = lambda sig, _b0=b0, _b1=b1, _b2=b2, _cg=cg: py_mk_lin3d_direct_taum(
+                        bks6[_b0][1], F(0), bks6[_b0][2],
+                        bks6[_b1][1], bks6[_b1][2],
+                        bks6[_b2][1], bks6[_b2][2],
+                        _cg, F(0), F(0), F(0), F(0), 0,
+                    )
+                    t, ev, st = solve1(fn_m6, ch0, b3d, sym, max_leaves=1000, valid_tags=TAGS_ZERO, use_chol=True, use_strong=True)
+                    mid6_tot += ev
+                    mid6_dc += st.get("dualChol", 0)
+                    ad_s = f"[evPh6T1Mid {b0} {b1} {b2} {mkQ_lit(cg)}]"
+                    code = emit_flat56_batched(
+                        f"m6_{b0}{b1}{b2}", ad_s,
+                        f"boxPh6T1Mid_{b0}{b1}{b2}", f"treePh6T1Mid_{b0}{b1}{b2}", f"certPh6T1Mid_{b0}{b1}{b2}",
+                        b3d, t, sym, max_batch_evals=8, direct=True,
+                    )
+                    mid6_decls.append((ev, code))
+        print(f"  6T1_Mid (all 35 buckets): {mid6_tot} evals (dualChol={mid6_dc})")
 
-    # Pack 35 6T1_Mid buckets into shards of <= 440 evals & <= 1500 LOC each!
-    cur_ev = 0
-    cur_loc = 0
-    cur_parts: list[str] = []
-    m6_idx = 0
-    m6_mods: list[str] = []
-    for ev, code in mid6_decls:
-        cloc = code.count("\n") + 1
-        if cur_parts and (cur_ev + ev > 440 or cur_loc + cloc > 1500):
+        # Pack 35 6T1_Mid buckets into shards of <= 440 evals & <= 1500 LOC each!
+        cur_ev = 0
+        cur_loc = 0
+        cur_parts: list[str] = []
+        m6_idx = 0
+        m6_mods: list[str] = []
+        for ev, code in mid6_decls:
+            cloc = code.count("\n") + 1
+            if cur_parts and (cur_ev + ev > 440 or cur_loc + cloc > 1500):
+                mname = f"Cert6MidB{m6_idx}"
+                em.write_mod(mname, [], "\n".join(cur_parts))
+                m6_mods.append(mname)
+                m6_idx += 1; cur_ev = 0; cur_loc = 0; cur_parts = []
+            cur_parts.append(code)
+            cur_ev += ev
+            cur_loc += cloc
+        if cur_parts:
             mname = f"Cert6MidB{m6_idx}"
             em.write_mod(mname, [], "\n".join(cur_parts))
             m6_mods.append(mname)
-            m6_idx += 1; cur_ev = 0; cur_loc = 0; cur_parts = []
-        cur_parts.append(code)
-        cur_ev += ev
-        cur_loc += cloc
-    if cur_parts:
-        mname = f"Cert6MidB{m6_idx}"
-        em.write_mod(mname, [], "\n".join(cur_parts))
-        m6_mods.append(mname)
-    # Umbrella importing all Cert6MidB*
-    em.write_mod("Cert6MidAll", [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in m6_mods], "")
+        # Umbrella importing all Cert6MidB*
+        em.write_mod("Cert6MidAll", [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in m6_mods], "")
 
     lib.pbhr_ws_free(ws)
+
+    if only_set is not None:
+        print(f"\nDONE (--only) in {time.time() - t0:.2f}s! Emitted {len(em.all_mods)} shards, total_evals={total_evals}")
+        return 0
 
     # Prune obsolete shards in SHARD_DIR
     expected_names = {p.name for p in em.manifest}

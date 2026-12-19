@@ -10,7 +10,7 @@
 3. `AGENTS.md` §5、`docs/tools.md` §4、`Makefile` 均注明验收 root `Kepler.Final` / `KeplerAcceptance`；
 4. `Makefile` 不含 `rm -rf`、不含危险全树 `lake build Kepler`；`.github/workflows/ci.yml` 无 `lake build`
    且只在 `workflow_dispatch` 触发；
-5. import 图（纯静态）：`Kepler.Final`（1,655）与 `Kepler.Spec`（1,656）闭包完整、`Kepler.Final ∈ Kepler.Spec`、
+5. import 图（纯静态）：`Kepler.Final`（1,656）与 `Kepler.Spec`（1,657）闭包完整、`Kepler.Final ∈ Kepler.Spec`、
    零 legacy 顶层模块。
 """
 from __future__ import annotations
@@ -34,8 +34,8 @@ EXTERNAL_TOP = {
     "Mathlib", "Init", "Std", "Lean", "Batteries", "Aesop", "Qq",
     "ProofWidgets", "Plausible", "Cli",
 }
-EXPECTED_FINAL_CLOSURE = 1655
-EXPECTED_SPEC_CLOSURE = 1656
+EXPECTED_FINAL_CLOSURE = 1634
+EXPECTED_SPEC_CLOSURE = 1635
 ROOT_PROBE = "the_kepler_conjecture_e2e"
 
 FAILS: list[str] = []

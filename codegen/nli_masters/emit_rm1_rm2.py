@@ -584,12 +584,11 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
             lines = [
                 f"/- Zero-Mathlib `FlatJet56` RM2 wing shard `{sname}` ({len(batch)} 0-atan d2 leaves). -/",
                 "import Kepler.Nli.Masters.Shards.RM2_Cfg",
-                "import Kepler.Nli.Engines.FlatJet56.Core",
+                "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
                 "",
                 f"namespace Kepler.Nli.Masters.Shards.{sname}",
                 "",
                 "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-                "open Kepler.Nli.Engines.FlatJet56",
                 "open Kepler.Nli.Masters.Shards.RM2_Cfg",
                 "",
                 "set_option autoImplicit false",
@@ -604,13 +603,13 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
                     sep = "," if li + 1 < len(sub) else ""
                     lines.append(f"  ⟨{vec6_qr(lf['lo'])}, {vec6_qr(lf['hi'])}⟩{sep}")
                 lines.append("]")
-                lines.append(f"private theorem ok{si} : checkD2WingBatchFlat56 cfg_{wn} root_{wn} b{si} = true := by decide +kernel")
+                lines.append(f"private theorem ok{si} : checkD2WingBatchAA1 cfg_{wn} root_{wn} b{si} = true := by decide +kernel")
             if len(subs) == 1:
                 lines.append("noncomputable def leaves : List LeafD2 := b0")
-                lines.append(f"theorem ok : checkD2WingBatchFlat56 cfg_{wn} root_{wn} leaves = true := ok0")
+                lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wn} root_{wn} leaves = true := ok0")
             else:
                 lines.append(f"noncomputable def leaves : List LeafD2 := {fold_app([f'b{i}' for i in range(len(subs))])}")
-                lines.append(f"theorem ok : checkD2WingBatchFlat56 cfg_{wn} root_{wn} leaves = true := {fold_ok('checkD2WingBatchFlat56_append', [f'ok{i}' for i in range(len(subs))])}")
+                lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wn} root_{wn} leaves = true := {fold_ok('checkD2WingBatchAA1_append', [f'ok{i}' for i in range(len(subs))])}")
             lines += ["", f"end Kepler.Nli.Masters.Shards.{sname}", ""]
             write_shard(f"{sname}.lean", "\n".join(lines), f"RM2 wing {wn} shard {sk:02d}")
 
@@ -623,6 +622,7 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         tlines = [
             f"/- Zero-Mathlib cover tree for RM2 wing `{wn}` ({len(leaves)} leaves). -/",
             "import Kepler.Nli.Masters.Shards.RM2_Cfg",
+            "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
             "import Kepler.Nli.Engines.FlatJet56.Core",
         ] + (["import Kepler.Nli.OxCompact.Masters.PlainTreeBatch"] if use_batch_tree else []) + [
             f"import Kepler.Nli.Masters.Shards.{sn}" for sn in shard_names
@@ -684,7 +684,7 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         for sn in reversed(shard_names):
             hbatch_proof = f"(fj56ForallMem_cons Kepler.Nli.Masters.Shards.{sn}.ok {hbatch_proof})"
         tlines += [
-            f"theorem hbatches : ∀ b ∈ batches, checkD2WingBatchFlat56 cfg_{wn} root_{wn} b = true := {hbatch_proof}",
+            f"theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_{wn} root_{wn} b = true := {hbatch_proof}",
             f"theorem hrootB : checkD2WingRootB cfg_{wn} root_{wn} = true := by decide +kernel",
             "",
             f"end Kepler.Nli.Masters.Shards.{tname}",

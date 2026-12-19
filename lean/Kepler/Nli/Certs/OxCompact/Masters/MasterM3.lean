@@ -4,6 +4,7 @@ Kepler.Nli.OxCompact.Masters.MasterM3 — Master Theorem M3 (`H_y4 ≥ 2·h0, B 
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterCommon
+public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_lo_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_hi_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_lo_Tree
@@ -29,22 +30,22 @@ private theorem rootB_of_d2 {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
   exact ((Bool.and_eq_true _ _).mp h).2
 
 theorem d2_H_LH_neg_lo : ∀ x, (tBox root_H_LH_neg_d2_lo).mem x → 0 < oxD2WingTarget cfg_H_LH_neg_d2_lo x :=
-  oxD2Wing_pos_of_flat56 cfg_H_LH_neg_d2_lo root_H_LH_neg_d2_lo
+  oxD2Wing_pos_of_aa1 cfg_H_LH_neg_d2_lo root_H_LH_neg_d2_lo
     Shards.Wing_H_LH_neg_d2_lo_Tree.batches Shards.Wing_H_LH_neg_d2_lo_Tree.tree
     Shards.Wing_H_LH_neg_d2_lo_Tree.hbatches Shards.Wing_H_LH_neg_d2_lo_Tree.htree
 
 theorem d2_H_LH_neg_hi : ∀ x, (tBox root_H_LH_neg_d2_hi).mem x → 0 < oxD2WingTarget cfg_H_LH_neg_d2_hi x :=
-  oxD2Wing_pos_of_flat56 cfg_H_LH_neg_d2_hi root_H_LH_neg_d2_hi
+  oxD2Wing_pos_of_aa1 cfg_H_LH_neg_d2_hi root_H_LH_neg_d2_hi
     Shards.Wing_H_LH_neg_d2_hi_Tree.batches Shards.Wing_H_LH_neg_d2_hi_Tree.tree
     Shards.Wing_H_LH_neg_d2_hi_Tree.hbatches Shards.Wing_H_LH_neg_d2_hi_Tree.htree
 
 theorem d2_H_HH_neg_lo : ∀ x, (tBox root_H_HH_neg_d2_lo).mem x → 0 < oxD2WingTarget cfg_H_HH_neg_d2_lo x :=
-  oxD2Wing_pos_of_flat56 cfg_H_HH_neg_d2_lo root_H_HH_neg_d2_lo
+  oxD2Wing_pos_of_aa1 cfg_H_HH_neg_d2_lo root_H_HH_neg_d2_lo
     Shards.Wing_H_HH_neg_d2_lo_Tree.batches Shards.Wing_H_HH_neg_d2_lo_Tree.tree
     Shards.Wing_H_HH_neg_d2_lo_Tree.hbatches Shards.Wing_H_HH_neg_d2_lo_Tree.htree
 
 theorem d2_H_HH_neg_hi : ∀ x, (tBox root_H_HH_neg_d2_hi).mem x → 0 < oxD2WingTarget cfg_H_HH_neg_d2_hi x :=
-  oxD2Wing_pos_of_flat56 cfg_H_HH_neg_d2_hi root_H_HH_neg_d2_hi
+  oxD2Wing_pos_of_aa1 cfg_H_HH_neg_d2_hi root_H_HH_neg_d2_hi
     Shards.Wing_H_HH_neg_d2_hi_Tree.batches Shards.Wing_H_HH_neg_d2_hi_Tree.tree
     Shards.Wing_H_HH_neg_d2_hi_Tree.hbatches Shards.Wing_H_HH_neg_d2_hi_Tree.htree
 

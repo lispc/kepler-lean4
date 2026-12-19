@@ -8,6 +8,7 @@ and 1D corner master polynomials!
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterM2
+public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_pos_y4pin_L_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_pos_y4pin_H_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_pos_252_L_d2_Tree
@@ -77,7 +78,7 @@ theorem d4_H_pos_H : ∀ x, (tBox root_H_pos_y4pin_H).mem x → 0 < oxDerivTarge
     Shards.Wing_H_pos_y4pin_H_Tree.hbatches Shards.Wing_H_pos_y4pin_H_Tree.htree
 
 theorem d2_H_pos_252_L : ∀ x, (tBox root_H_pos_252_L_d2).mem x → 0 < oxD2WingTarget cfg_H_pos_252_L_d2 x :=
-  oxD2Wing_pos_of_flat56 cfg_H_pos_252_L_d2 root_H_pos_252_L_d2
+  oxD2Wing_pos_of_aa1 cfg_H_pos_252_L_d2 root_H_pos_252_L_d2
     Shards.Wing_H_pos_252_L_d2_Tree.batches Shards.Wing_H_pos_252_L_d2_Tree.tree
     Shards.Wing_H_pos_252_L_d2_Tree.hbatches Shards.Wing_H_pos_252_L_d2_Tree.htree
 
@@ -88,7 +89,7 @@ theorem d1_H_pos_252_H : ∀ x, (tBox root_H_pos_252_H_d1).mem x → 0 < oxDeriv
     Shards.Wing_H_pos_252_H_d1_Tree.hbatches Shards.Wing_H_pos_252_H_d1_Tree.htree
 
 theorem d2_H_pos_252_H : ∀ x, (tBox root_H_pos_252_H_d2).mem x → 0 < oxD2WingTarget cfg_H_pos_252_H_d2 x :=
-  oxD2Wing_pos_of_flat56 cfg_H_pos_252_H_d2 root_H_pos_252_H_d2
+  oxD2Wing_pos_of_aa1 cfg_H_pos_252_H_d2 root_H_pos_252_H_d2
     Shards.Wing_H_pos_252_H_d2_Tree.batches Shards.Wing_H_pos_252_H_d2_Tree.tree
     Shards.Wing_H_pos_252_H_d2_Tree.hbatches Shards.Wing_H_pos_252_H_d2_Tree.htree
 
@@ -99,7 +100,7 @@ theorem d1_H_pos_258_H : ∀ x, (tBox root_H_pos_258_H_d1).mem x → 0 < oxDeriv
     Shards.Wing_H_pos_258_H_d1_Tree.hbatches Shards.Wing_H_pos_258_H_d1_Tree.htree
 
 theorem d2_H_pos_258_H : ∀ x, (tBox root_H_pos_258_H_d2).mem x → 0 < oxD2WingTarget cfg_H_pos_258_H_d2 x :=
-  oxD2Wing_pos_of_flat56 cfg_H_pos_258_H_d2 root_H_pos_258_H_d2
+  oxD2Wing_pos_of_aa1 cfg_H_pos_258_H_d2 root_H_pos_258_H_d2
     Shards.Wing_H_pos_258_H_d2_Tree.batches Shards.Wing_H_pos_258_H_d2_Tree.tree
     Shards.Wing_H_pos_258_H_d2_Tree.hbatches Shards.Wing_H_pos_258_H_d2_Tree.htree
 

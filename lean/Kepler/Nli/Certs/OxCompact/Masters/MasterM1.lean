@@ -7,6 +7,7 @@ reused verbatim by `MasterM2` and `MasterM4` via exact `Q ↔ H` scale invarianc
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterCommon
+public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_hi_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree
@@ -32,28 +33,28 @@ private theorem rootB_of_d2 {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
   exact ((Bool.and_eq_true _ _).mp h).2
 
 theorem d2_QH_L_lo : ∀ x, (tBox root_QH_L_merged_d2_lo).mem x → 0 < oxD2WingTarget cfg_QH_L_merged_d2_lo x :=
-  oxD2Wing_pos_of_flat56 cfg_QH_L_merged_d2_lo root_QH_L_merged_d2_lo
+  oxD2Wing_pos_of_aa1 cfg_QH_L_merged_d2_lo root_QH_L_merged_d2_lo
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree.batches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree.tree
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree.hbatches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree.htree
 
 theorem d2_QH_L_hi : ∀ x, (tBox root_QH_L_merged_d2_hi).mem x → 0 < oxD2WingTarget cfg_QH_L_merged_d2_hi x :=
-  oxD2Wing_pos_of_flat56 cfg_QH_L_merged_d2_hi root_QH_L_merged_d2_hi
+  oxD2Wing_pos_of_aa1 cfg_QH_L_merged_d2_hi root_QH_L_merged_d2_hi
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_hi_Tree.batches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_hi_Tree.tree
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_hi_Tree.hbatches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_hi_Tree.htree
 
 theorem d2_QH_H_lo : ∀ x, (tBox root_QH_H_merged_d2_lo).mem x → 0 < oxD2WingTarget cfg_QH_H_merged_d2_lo x :=
-  oxD2Wing_pos_of_flat56 cfg_QH_H_merged_d2_lo root_QH_H_merged_d2_lo
+  oxD2Wing_pos_of_aa1 cfg_QH_H_merged_d2_lo root_QH_H_merged_d2_lo
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree.batches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree.tree
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree.hbatches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree.htree
 
 theorem d2_QH_H_hi : ∀ x, (tBox root_QH_H_merged_d2_hi).mem x → 0 < oxD2WingTarget cfg_QH_H_merged_d2_hi x :=
-  oxD2Wing_pos_of_flat56 cfg_QH_H_merged_d2_hi root_QH_H_merged_d2_hi
+  oxD2Wing_pos_of_aa1 cfg_QH_H_merged_d2_hi root_QH_H_merged_d2_hi
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_hi_Tree.batches
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_hi_Tree.tree
     Kepler.Nli.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_hi_Tree.hbatches

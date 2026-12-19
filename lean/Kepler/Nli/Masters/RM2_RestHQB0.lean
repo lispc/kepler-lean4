@@ -13,6 +13,7 @@ Trust: Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry`, 0 
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterM2
+public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
 public import Kepler.Nli.Masters.BoxConcaveBounds
 public import Kepler.Nli.Masters.RM5_GlfSupercrit
 public import Kepler.Nli.Masters.Shards.RM2_Wing_H_LH_B0_Tree
@@ -48,14 +49,14 @@ open Kepler.Nli.Masters.Shards.RM2_Bern
 /-! ## 1. `B = 0` Wing Concavity on `H_LH` and `H_HH` (and `H_LL`, `H_HL` via Pilot 1!) -/
 
 private theorem d2_H_LH_B0 : ∀ x, (tBox root_H_LH_B0).mem x → 0 < oxD2WingTarget cfg_H_LH_B0 x :=
-  oxD2Wing_pos_of_flat56 cfg_H_LH_B0 root_H_LH_B0
+  oxD2Wing_pos_of_aa1 cfg_H_LH_B0 root_H_LH_B0
     Kepler.Nli.Masters.Shards.RM2_Wing_H_LH_B0_Tree.batches
     Kepler.Nli.Masters.Shards.RM2_Wing_H_LH_B0_Tree.tree
     Kepler.Nli.Masters.Shards.RM2_Wing_H_LH_B0_Tree.hbatches
     Kepler.Nli.Masters.Shards.RM2_Wing_H_LH_B0_Tree.htree
 
 private theorem d2_H_HH_B0 : ∀ x, (tBox root_H_HH_B0).mem x → 0 < oxD2WingTarget cfg_H_HH_B0 x :=
-  oxD2Wing_pos_of_flat56 cfg_H_HH_B0 root_H_HH_B0
+  oxD2Wing_pos_of_aa1 cfg_H_HH_B0 root_H_HH_B0
     Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_Tree.batches
     Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_Tree.tree
     Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_Tree.hbatches
