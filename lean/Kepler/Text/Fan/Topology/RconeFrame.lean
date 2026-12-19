@@ -15,7 +15,7 @@ namespace Kepler.Text
 
 open Kepler.Geom Kepler.Text.Fan Complex TopologyInternal
 
-variable {x v u w : V3} {V : Set V3} {E : Set (Set V3)}
+variable {x v u w : V3} {V : Set V3} {E : Set (Set V3)} {v1 w1 : V3}
 
 /-! ## `rconeFan` and the Orthonormal `e`-Frame -/
 
@@ -452,7 +452,7 @@ theorem cone_ge_fan_inter_aff_ge_is_empty_fan (hfan : FAN x V E)
       (subset_by_inequality_fan hfan hv he1 he (1 / 2) h (by linarith)).trans hh.subset⟩
   · exact ⟨h, h1, hh0, hh.subset⟩
 
-theorem rcone_subset_cone (hfan : FAN x V E) (he : {v, w} ∈ E) (h0 : 0 < h)
+theorem rcone_subset_cone {h : ℝ} (hfan : FAN x V E) (he : {v, w} ∈ E) (h0 : 0 < h)
     (h1 : h < 1) :
     ∃ h1 : ℝ, 1 > h1 ∧ h1 > 0 ∧
       rconeFan x v h1 ⊆
@@ -531,20 +531,20 @@ theorem continuous_set_fan (_hfan : FAN x V E) (_he : {v, w} ∈ E) (h h1 : ℝ)
   fun _ ⟨hy1, hy2⟩ => ⟨hy1, lt_of_le_of_lt
     (mul_le_mul_of_nonneg_left hle (mul_nonneg dist_nonneg dist_nonneg)) hy2⟩
 
-theorem CTVTAQA (hfan : FAN x V E) (hE1 : E1 ⊆ E) : FAN x V E1 := by
+theorem CTVTAQA {E1 : Set (Set V3)} (hfan : FAN x V E) (hE1 : E1 ⊆ E) : FAN x V E1 := by
   obtain ⟨hsub, hgraph, hfan1, hfan2, hfan6, hfan7⟩ := hfan
   exact ⟨(Set.sUnion_subset_sUnion hE1).trans hsub, fun e he => hgraph e (hE1 he),
     hfan1, hfan2, fun e he => hfan6 e (hE1 he), fun e1 he1 e2 he2 =>
       hfan7 e1 (he1.elim (fun h => Or.inl (hE1 h)) Or.inr)
         e2 (he2.elim (fun h => Or.inl (hE1 h)) Or.inr)⟩
 
-theorem expand_edge_graph_fan (hfan : FAN x V E) (he : e ∈ E) :
+theorem expand_edge_graph_fan {e : Set V3} (hfan : FAN x V E) (he : e ∈ E) :
     ∃ v w : V3, e = {v, w} := by
   obtain ⟨hfin, hcard⟩ := hfan.2.1 e he
   obtain ⟨v, w, -, hfin'⟩ := Finset.card_eq_two.mp hcard
   exact ⟨v, w, by rw [← hfin.coe_toFinset, hfin']; simp⟩
 
-theorem finish_avoids1_fan (hfan : FAN x V E) (he : {v, w} ∈ E)
+theorem finish_avoids1_fan {E' : Set (Set V3)} (hfan : FAN x V E) (he : {v, w} ∈ E)
     (hE' : E' ⊆ E) :
     ∃ h : ℝ, 1 > h ∧ h > 0 ∧
       rwDartFan x V E (x, v, w, sigmaFan x V E v w) h ∩

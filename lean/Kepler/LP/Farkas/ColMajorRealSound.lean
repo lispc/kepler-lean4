@@ -352,7 +352,7 @@ theorem checkDualCMTF_soundR (lp : LPCM) (d : ℕ) (certY : List Int)
 
 /-- In-range `getD` is a member (lane-local copy; the landed helper in
 `LPFarkas` is `private`). -/
-private theorem getD_mem_selfR {α : Type u} :
+private theorem getD_mem_selfR.{u} {α : Type u} :
     ∀ (l : List α) (i : Nat) (d : α), i < l.length → l.getD i d ∈ l
   | [], _, _, hi => absurd hi (Nat.not_lt_zero _)
   | _ :: _, 0, _, _ => List.Mem.head _

@@ -38,7 +38,7 @@ public import Kepler.Nli.Kernels.TextBridges.IneqClosureDefs
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
@@ -98,8 +98,9 @@ private theorem ea1_atn2_xpos (a b : ℝ) (ha : 0 < a) : atn2 a b = Real.arctan 
       rw [neg_pos]
       exact div_neg_of_neg_of_pos h3 ha
     have h1' : a / b = -(-(b / a))⁻¹ := by field_simp
-    have h2' : b / a = -(-(b / a)) := by ring
-    rw [h1', Real.arctan_neg, Real.arctan_inv_of_pos hz, h2', Real.arctan_neg]
+    have h2' : Real.arctan (b / a) = -Real.arctan (-(b / a)) := by
+      rw [← Real.arctan_neg, neg_neg]
+    rw [h1', Real.arctan_neg, Real.arctan_inv_of_pos hz, h2']
     ring
   · have hb0 : b = 0 := by linarith
     rw [hb0] at h1
@@ -110,7 +111,7 @@ private theorem ea1_atn2_xpos (a b : ℝ) (ha : 0 < a) : atn2 a b = Real.arctan 
 private theorem ea1_atn2_ypos (a b : ℝ) (hb : 0 < b) :
     atn2 a b = Real.pi / 2 - Real.arctan (a / b) := by
   rw [atn2]
-  split_ifs with h1 _ _
+  split_ifs with h1
   · have hap : 0 < a := lt_of_le_of_lt (abs_nonneg b) h1
     have hba : 0 < b / a := div_pos hb hap
     rw [show a / b = (b / a)⁻¹ from by field_simp, Real.arctan_inv_of_pos hba]
@@ -121,14 +122,15 @@ private theorem ea1_atn2_ypos (a b : ℝ) (hb : 0 < b) :
 private theorem ea1_atn2_yneg (a b : ℝ) (hb : b < 0) :
     atn2 a b = -(Real.pi / 2) - Real.arctan (a / b) := by
   rw [atn2]
-  split_ifs with h1 h2 _
+  split_ifs with h1 h2
   · have hap : 0 < a := lt_of_le_of_lt (abs_nonneg b) h1
     have hz : 0 < -(b / a) := by
       rw [neg_pos]
       exact div_neg_of_neg_of_pos hb hap
     have h1' : a / b = -(-(b / a))⁻¹ := by field_simp
-    have h2' : b / a = -(-(b / a)) := by ring
-    rw [h1', Real.arctan_neg, Real.arctan_inv_of_pos hz, h2', Real.arctan_neg]
+    have h2' : Real.arctan (b / a) = -Real.arctan (-(b / a)) := by
+      rw [← Real.arctan_neg, neg_neg]
+    rw [h1', Real.arctan_neg, Real.arctan_inv_of_pos hz, h2']
     ring
   · exact absurd (h2.trans hb) (by norm_num : ¬(0:ℝ) < 0)
   · rfl
@@ -136,8 +138,7 @@ private theorem ea1_atn2_yneg (a b : ℝ) (hb : b < 0) :
 /-- Branch 4: the degenerate corner (`y = 0`, `x ≤ 0`) is pinned to `π`. -/
 private theorem ea1_atn2_corner (a b : ℝ) (hb0 : b = 0) (ha : a ≤ 0) :
     atn2 a b = Real.pi := by
-  rw [atn2, hb0, abs_zero, if_neg (not_lt.mpr ha),
-    if_neg (by norm_num : ¬(0:ℝ) < 0), if_neg (by norm_num : ¬(0:ℝ) < 0)]
+  simp only [atn2, hb0, abs_zero, not_lt.mpr ha, lt_irrefl, ↓reduceIte]
 
 /-- HOL `ATN2_BREAKDOWN` (trig1.hl:341-346): the four-branch specification
 of `atn2`; together with the definition these suffice. -/
@@ -152,7 +153,7 @@ theorem ea1_atn2_breakdown (a b : ℝ) :
 /-- HOL `atn2_0` (merge_ineq.hl:581, from `ATN2_BREAKDOWN` at `(0,0)`):
 the junk corner value. -/
 theorem ea1_atn2_0 : atn2 0 0 = Real.pi := by
-  simp only [atn2, abs_zero, if_neg (by norm_num : ¬(0:ℝ) < 0)]
+  simp only [atn2, abs_zero, lt_irrefl, ↓reduceIte]
 
 /-- HOL `ATN2_RNEG` (trig1.hl:420-434): oddness in the second argument,
 off the corner. -/
@@ -212,7 +213,7 @@ theorem ea1_atn2_le_pi2 (a b : ℝ) (ha : 0 < a) : atn2 a b < Real.pi / 2 := by
 
 /-- HOL `pi2_sub_atn2` (merge_ineq.hl:592-598): on the positive quadrant
 the two argument orders are complementary. -/
-theorem ea1_pi2_sub_atn2 (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+theorem ea1_pi2_sub_atn2 (a b : ℝ) (_ha : 0 < a) (hb : 0 < b) :
     Real.pi / 2 - atn2 a b = atn2 b a := by
   rw [ea1_atn2_ypos a b hb, ea1_atn2_xpos b a hb]
   ring
@@ -221,7 +222,7 @@ theorem ea1_pi2_sub_atn2 (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
 `mi_p21e_matan` (PA21:2108). -/
 theorem ea1_matan_pos (z : ℝ) (hz : 0 < z) :
     matan z = Real.arctan (Real.sqrt z) / Real.sqrt z := by
-  rw [matan, if_neg (ne_of_gt hz), if_pos hz]
+  simp only [matan, ne_of_gt hz, hz, ↓reduceIte]
 
 /-! ## The W1 core: `sol_euler_x = sqrt(delta_x) * sol_euler_x_div_sqrtdelta` -/
 
@@ -232,7 +233,7 @@ theorem ea1_matan_pos (z : ℝ) (hz : 0 < z) :
 here; the strengthened 6-premise merge is recorded as `ea1_euler_anchor6`
 (statement only, scout §5.2). -/
 theorem ea1_sol_euler_x_sqrtdelta (x1 x2 x3 x4 x5 x6 : ℝ)
-    (h1 : 0 < x1) (h2 : 0 < x2) (h3 : 0 < x3)
+    (h1 : 0 < x1) (h2 : 0 < x2) (_h3 : 0 < x3)
     (ha : 0 < ea1_eulerAX x1 x2 x3 x4 x5 x6)
     (hd : 0 ≤ deltaX x1 x2 x3 x4 x5 x6) :
     2 * atn2 (2 * ea1_eulerAX x1 x2 x3 x4 x5 x6)
@@ -329,6 +330,6 @@ theorem ea1_regular_tetrahedron_check :
         show (25:ℝ) = 5 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)],
     show (8 * Real.sqrt 2) / 40 = Real.sqrt 2 / 5 from by ring]
   field_simp [show Real.sqrt 2 ≠ 0 from Real.sqrt_ne_zero'.mpr (by norm_num)]
-  all_goals norm_num
+  norm_num
 
 end Kepler.Text

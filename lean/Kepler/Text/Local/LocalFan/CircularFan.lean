@@ -410,7 +410,7 @@ private theorem la5_affGe0_decomp {v w z : V3}
   exact ⟨t2, t3, ht2, ht3, hsum.trans hs⟩
 
 /-- HOL `PGSQVBL` (local_lemmas.hl:3815). -/
-theorem PGSQVBL (h : convexLocalFan_p2 V E FF) {v w : V3} (hvw : {v, w} ⊆ V)
+theorem PGSQVBL {x : V3 × V3} (h : convexLocalFan_p2 V E FF) {v w : V3} (hvw : {v, w} ⊆ V)
     (hx : x ∈ FF) :
     affGe ({0} : Set V3) ({v, w} : Set V3) ⊆ wedgeInFanGe_p2 x E := by
   obtain ⟨hl, hconv⟩ := h
@@ -621,7 +621,7 @@ theorem EMPTY_NOT_EXISTS_IN {α : Type*} (a : Set α) : a = ∅ ↔ ¬ ∃ x, x 
   Set.eq_empty_iff_forall_notMem.trans not_exists.symm
 
 /-- HOL `LUNAR_IMP_INTERIOR_ANGLE1_EQ_PI` (local_lemmas.hl:4222). -/
-theorem LUNAR_IMP_INTERIOR_ANGLE1_EQ_PI (h : convexLocalFan_p2 V E FF)
+theorem LUNAR_IMP_INTERIOR_ANGLE1_EQ_PI {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     (0 : V3) ∈ conv0_p2 ({v, w} : Set V3) ∧
       (∀ u ∈ V \ {v, w}, interiorAngle1_p2 0 FF u = Real.pi ∧

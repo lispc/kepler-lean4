@@ -86,10 +86,12 @@ def rotate6 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ)
 
 /-- `rotate2`/`rotate3` are inverse 3-cycles on the argument triples
 `(x1 x2 x3)` and `(x4 x5 x6)` — pins both permutation tables at once. -/
-example : rotate2 (rotate3 f) x1 x2 x3 x4 x5 x6 = f x1 x2 x3 x4 x5 x6 := rfl
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    rotate2 (rotate3 f) x1 x2 x3 x4 x5 x6 = f x1 x2 x3 x4 x5 x6 := rfl
 
 /-- Two `rotate2`s make one `rotate3`. -/
-example : rotate2 (rotate2 f) x1 x2 x3 x4 x5 x6 = rotate3 f x1 x2 x3 x4 x5 x6 :=
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    rotate2 (rotate2 f) x1 x2 x3 x4 x5 x6 = rotate3 f x1 x2 x3 x4 x5 x6 :=
   rfl
 
 /-! ## Batch 1: the `sqrtdelta` rational family (nonlin_def.hl) -/
@@ -134,7 +136,7 @@ noncomputable def dih4XDivSqrtdeltaPosbranch (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
   rotate4 dihXDivSqrtdeltaPosbranch x1 x2 x3 x4 x5 x6
 
 /-- Pins the `rotate4` argument order for this instance. -/
-example : dih4XDivSqrtdeltaPosbranch x1 x2 x3 x4 x5 x6 =
+example {x1 x2 x3 x4 x5 x6 : ℝ} : dih4XDivSqrtdeltaPosbranch x1 x2 x3 x4 x5 x6 =
     dihXDivSqrtdeltaPosbranch x4 x2 x6 x1 x5 x3 := rfl
 
 /-- HOL `ldih_x_div_sqrtdelta_posbranch` (nonlin_def.hl:144-146); the HOL
@@ -170,7 +172,7 @@ noncomputable def ldih6XDivSqrtdeltaPosbranch (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
 
 /-- Pins the `rotate2` instance (others follow from the generic `rotate`
 checks above). -/
-example : ldih2XDivSqrtdeltaPosbranch x1 x2 x3 x4 x5 x6 =
+example {x1 x2 x3 x4 x5 x6 : ℝ} : ldih2XDivSqrtdeltaPosbranch x1 x2 x3 x4 x5 x6 =
     ldihXDivSqrtdeltaPosbranch x2 x3 x1 x5 x6 x4 := rfl
 
 /-- HOL `sol_euler_x_div_sqrtdelta` (nonlin_def.hl:115-119). Valid when the
@@ -208,7 +210,7 @@ noncomputable def solEuler156XDivSqrtdelta (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
   rotate6 solEulerXDivSqrtdelta x1 x2 x3 x4 x5 x6
 
 /-- Pins the `rotate6` instance against the base definition. -/
-example : solEuler156XDivSqrtdelta x1 x2 x3 x4 x5 x6 =
+example {x1 x2 x3 x4 x5 x6 : ℝ} : solEuler156XDivSqrtdelta x1 x2 x3 x4 x5 x6 =
     solEulerXDivSqrtdelta x6 x1 x5 x3 x4 x2 := rfl
 
 /-- HOL `delta4_squared_x` (sphere.hl:835-836). -/
@@ -306,11 +308,14 @@ def mk135 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) : ℝ → �
 
 /-- Pins the whole `compose6`/`proj`/`two6` stack for `mk_126`:
 setting the 3/4/5 slots to the constant 2. -/
-example : mk126 f x1 x2 x3 x4 x5 x6 = f x1 x2 2 2 2 x6 := rfl
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    mk126 f x1 x2 x3 x4 x5 x6 = f x1 x2 2 2 2 x6 := rfl
 
-example : mk135 f x1 x2 x3 x4 x5 x6 = f x1 2 x3 2 x5 2 := rfl
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    mk135 f x1 x2 x3 x4 x5 x6 = f x1 2 x3 2 x5 2 := rfl
 
-example : mk456 f x1 x2 x3 x4 x5 x6 = f 2 2 2 x4 x5 x6 := rfl
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    mk456 f x1 x2 x3 x4 x5 x6 = f 2 2 2 x4 x5 x6 := rfl
 
 /-- HOL `promote1_to_6` (nonlin_def.hl:254-255). -/
 def promote1To6 (f : ℝ → ℝ) (x1 _x2 _x3 _x4 _x5 _x6 : ℝ) : ℝ := f x1
@@ -318,7 +323,8 @@ def promote1To6 (f : ℝ → ℝ) (x1 _x2 _x3 _x4 _x5 _x6 : ℝ) : ℝ := f x1
 /-- HOL `promote3_to_6` (nonlin_def.hl:251-252). -/
 def promote3To6 (f : ℝ → ℝ → ℝ → ℝ) (x1 x2 x3 _x4 _x5 _x6 : ℝ) : ℝ := f x1 x2 x3
 
-example : promote1To6 f x1 x2 x3 x4 x5 x6 = f x1 := rfl
+example {f : ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    promote1To6 f x1 x2 x3 x4 x5 x6 = f x1 := rfl
 
 /-- Numeric: promotes a unary function onto the first slot. -/
 example : promote1To6 Real.sqrt 9 0 0 0 0 0 = 3 := by
@@ -332,7 +338,8 @@ example : promote3To6 (fun a b c => a + b + c) 1 2 3 4 5 6 = 6 := by
 def scalar6 (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (r : ℝ)
     (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := f x1 x2 x3 x4 x5 x6 * r
 
-example : scalar6 f r x1 x2 x3 x4 x5 x6 = f x1 x2 x3 x4 x5 x6 * r := rfl
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {r x1 x2 x3 x4 x5 x6 : ℝ} :
+    scalar6 f r x1 x2 x3 x4 x5 x6 = f x1 x2 x3 x4 x5 x6 * r := rfl
 
 /-- Numeric: `scalar6 two6 3` is the constant 6. -/
 example : scalar6 two6 3 1 1 1 1 1 1 = 6 := by norm_num [scalar6, two6, constant6]
@@ -372,7 +379,8 @@ def uni (f : ℝ → ℝ) (x : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → �
     (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ := f (x x1 x2 x3 x4 x5 x6)
 
 /-- Pins the uncurrying against the intended use `uni lfun g = lfun ∘ g`. -/
-example : uni lfun g x1 x2 x3 x4 x5 x6 = lfun (g x1 x2 x3 x4 x5 x6) := rfl
+example {g : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {x1 x2 x3 x4 x5 x6 : ℝ} :
+    uni lfun g x1 x2 x3 x4 x5 x6 = lfun (g x1 x2 x3 x4 x5 x6) := rfl
 
 /-- HOL `dummy6` (nonlin_def.hl:263): `constant6 (&0)`. -/
 def dummy6 : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := constant6 0
@@ -388,7 +396,7 @@ noncomputable def solX (x1 x2 x3 x4 x5 x6 : ℝ) : ℝ :=
 
 /-- Consistency with the existing `solY` (SphereKit.lean:105):
 `sol_y y = sol_x` at squared lengths. -/
-example : solY y1 y2 y3 y4 y5 y6 =
+example {y1 y2 y3 y4 y5 y6 : ℝ} : solY y1 y2 y3 y4 y5 y6 =
     solX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := rfl
 
 /-- HOL `vol_x` (sphere.hl:251-252). Verbatim = `volXf`
@@ -420,7 +428,8 @@ noncomputable def gamma2X1DivAV2 (m : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ
   promote1To6 (gamma2XDivAzimV2 m)
 
 /-- Pins the `promote1_to_6` glue. -/
-example : gamma2X1DivAV2 m x1 x2 x3 x4 x5 x6 = gamma2XDivAzimV2 m x1 := rfl
+example {m x1 x2 x3 x4 x5 x6 : ℝ} :
+    gamma2X1DivAV2 m x1 x2 x3 x4 x5 x6 = gamma2XDivAzimV2 m x1 := rfl
 
 /-- HOL `vol3f_456` (nonlin_def.hl:365-378). Original batch-5 list member,
 ported with batch 3 as a `gamma3_x` dependency. NB: only the first `lfun`
@@ -440,7 +449,7 @@ noncomputable def gamma3X (m4 : ℝ) : ℝ → ℝ → ℝ → ℝ → ℝ → �
   mk456 volX - vol3f456 m4
 
 /-- Pins the `mk_456` face selection: slots 1-3 set to the constant 2. -/
-example : gamma3X m4 x1 x2 x3 x4 x5 x6 =
+example {m4 x1 x2 x3 x4 x5 x6 : ℝ} : gamma3X m4 x1 x2 x3 x4 x5 x6 =
     volX 2 2 2 x4 x5 x6 - vol3f456 m4 x1 x2 x3 x4 x5 x6 := rfl
 
 /-- HOL `gamma3f_x_div_sqrtdelta` (nonlin_def.hl:349-363). -/
@@ -475,14 +484,14 @@ noncomputable def gamma23Keep135X (m1 : ℝ) : ℝ → ℝ → ℝ → ℝ → �
 /-- Pins the whole `compose6`/`dummy6`/`scalar6` glue for `gamma23_keep135_x`:
 the `gamma3_x` composite sees slots 1-3 zeroed, and the correction term is
 `0.008 * (dih_x - dih_x∘(x1,2,x3,2,x5,2))`. -/
-example : gamma23Keep135X m1 x1 x2 x3 x4 x5 x6 =
+example {m1 x1 x2 x3 x4 x5 x6 : ℝ} : gamma23Keep135X m1 x1 x2 x3 x4 x5 x6 =
     gamma3X m1 0 0 0 x1 x3 x5 +
       (dihXf x1 x2 x3 x4 x5 x6 - dihXf x1 2 x3 2 x5 2) * 0.008 := rfl
 
 /-- Same pinning for `gamma23_full8_x`: two `gamma3_x` composites (keeping
 126 resp. 135) plus `0.008 * (dih_x - dih_x∘(x1,x2,2,2,2,x6) -
 dih_x∘(x1,2,x3,2,x5,2))`. -/
-example : gamma23Full8X m1 x1 x2 x3 x4 x5 x6 =
+example {m1 x1 x2 x3 x4 x5 x6 : ℝ} : gamma23Full8X m1 x1 x2 x3 x4 x5 x6 =
     gamma3X m1 0 0 0 x1 x2 x6 + gamma3X m1 0 0 0 x1 x3 x5 +
       (dihXf x1 x2 x3 x4 x5 x6 -
         (dihXf x1 x2 2 2 2 x6 + dihXf x1 2 x3 2 x5 2)) * 0.008 := rfl
@@ -533,10 +542,12 @@ noncomputable def dih3Y (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
   dihY y3 y1 y2 y6 y4 y5
 
 /-- Pins the `dih2_y` argument swap. -/
-example : dih2Y y1 y2 y3 y4 y5 y6 = dihY y2 y1 y3 y5 y4 y6 := rfl
+example {y1 y2 y3 y4 y5 y6 : ℝ} :
+    dih2Y y1 y2 y3 y4 y5 y6 = dihY y2 y1 y3 y5 y4 y6 := rfl
 
 /-- Pins the `dih3_y` argument rotation. -/
-example : dih3Y y1 y2 y3 y4 y5 y6 = dihY y3 y1 y2 y6 y4 y5 := rfl
+example {y1 y2 y3 y4 y5 y6 : ℝ} :
+    dih3Y y1 y2 y3 y4 y5 y6 = dihY y3 y1 y2 y6 y4 y5 := rfl
 
 /-- HOL `lfun_y1` (sphere.hl:789-790): the 6-ary `lfun y1`. -/
 noncomputable def lfunY1 (y1 _y2 _y3 _y4 _y5 _y6 : ℝ) : ℝ := lfun y1
@@ -558,7 +569,7 @@ def ups126 : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
 
 /-- Pins the full stack: `ups_126` keeps slots 1,2,6 and zeroes 3,4,5
 (`dummy6`), i.e. it is `ups_x x1 x2 x6`. -/
-example : ups126 x1 x2 x3 x4 x5 x6 = upsX x1 x2 x6 := rfl
+example {x1 x2 x3 x4 x5 x6 : ℝ} : ups126 x1 x2 x3 x4 x5 x6 = upsX x1 x2 x6 := rfl
 
 /-- HOL `dart_std3` (ineq.hl:2697-2704, via `define_dart`): the standard dart
 domain box as a literal list of (lo, value, hi) triples — the shape consumed
@@ -708,7 +719,8 @@ noncomputable def arclengthY1 (a b : ℝ) (y1 _y2 _y3 _y4 _y5 _y6 : ℝ) : ℝ :
   arcLengthICD y1 a b
 
 /-- Pins the y1-first argument order. -/
-example : arclengthY1 a b y1 y2 y3 y4 y5 y6 = arcLengthICD y1 a b := rfl
+example {a b y1 y2 y3 y4 y5 y6 : ℝ} :
+    arclengthY1 a b y1 y2 y3 y4 y5 y6 = arcLengthICD y1 a b := rfl
 
 /-- HOL `acs_sqrt_x1_d4` (sphere.hl:792-793). -/
 noncomputable def acsSqrtX1D4 (x1 _x2 _x3 _x4 _x5 _x6 : ℝ) : ℝ :=
@@ -751,7 +763,8 @@ y-side family. -/
 def node2Y (f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
   f y2 y3 y1 y5 y6 y4
 
-example : node2Y f y1 y2 y3 y4 y5 y6 = f y2 y3 y1 y5 y6 y4 := rfl
+example {f : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} {y1 y2 y3 y4 y5 y6 : ℝ} :
+    node2Y f y1 y2 y3 y4 y5 y6 = f y2 y3 y1 y5 y6 y4 := rfl
 
 /-- HOL `rho` (sphere.hl:201). Canonical name; twin `rho_p2`
 (LocalAuto2.lean:336).  Renamed `rhoICD` (SF35, user-authorized 2026-10-10):
@@ -776,7 +789,8 @@ example : rhazim 2 2 2 2 2 2 = dihY 2 2 2 2 2 2 := by
 /-- HOL `rhazim2` (sphere.hl:226): `node2_y rhazim`. -/
 noncomputable def rhazim2 : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ := node2Y rhazim
 
-example : rhazim2 y1 y2 y3 y4 y5 y6 = rhazim y2 y3 y1 y5 y6 y4 := rfl
+example {y1 y2 y3 y4 y5 y6 : ℝ} :
+    rhazim2 y1 y2 y3 y4 y5 y6 = rhazim y2 y3 y1 y5 y6 y4 := rfl
 
 /-- HOL `cayleyR` (leg/cayleyR_def.hl:32): the 5-vertex Cayley--Menger
 determinant (EDSFZOT/NUHSVLM), quadratic in `x45`. Body emitted mechanically
@@ -851,7 +865,7 @@ noncomputable def muR (y1 y2 y3 y4 y5 y6 y7 y8 y9 x : ℝ) : ℝ :=
     (y8 * y8) (y3 * y3) (y9 * y9) x
 
 /-- Pins the squared-length argument permutation. -/
-example : muR y1 y2 y3 y4 y5 y6 y7 y8 y9 x =
+example {y1 y2 y3 y4 y5 y6 y7 y8 y9 x : ℝ} : muR y1 y2 y3 y4 y5 y6 y7 y8 y9 x =
     cayleyR (y6 * y6) (y5 * y5) (y1 * y1) (y7 * y7) (y4 * y4) (y2 * y2)
       (y8 * y8) (y3 * y3) (y9 * y9) x := rfl
 
@@ -883,7 +897,7 @@ noncomputable def tauq (y1 y2 y3 y4 y5 y6 y7 y8 y9 : ℝ) : ℝ :=
   taum y1 y2 y3 y4 y5 y6 + taum y7 y2 y3 y4 y8 y9
 
 /-- Pins the shared-edge argument layout. -/
-example : tauq y1 y2 y3 y4 y5 y6 y7 y8 y9 =
+example {y1 y2 y3 y4 y5 y6 y7 y8 y9 : ℝ} : tauq y1 y2 y3 y4 y5 y6 y7 y8 y9 =
     taum y1 y2 y3 y4 y5 y6 + taum y7 y2 y3 y4 y8 y9 := rfl
 
 /-! ## Axiom audit (standard three only: propext / Classical.choice /

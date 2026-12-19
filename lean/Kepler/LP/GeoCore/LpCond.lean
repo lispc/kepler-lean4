@@ -782,7 +782,7 @@ preserves the second component) → `lpNodeMapListFst` (`fst_n_list_ext_power`,
 
 open Kepler.Assembly (findFaceDarts nList prevEl)
 /-- A1: HOL MONO_AZIM_SIGMA_FAN（topology.hl:29）。 -/
-theorem lpMonoAzimSigma {x : V3} (hfan : FAN x V E) (hu : {v, u} ∈ E)
+theorem lpMonoAzimSigma {v u w x : V3} (hfan : FAN x V E) (hu : {v, u} ∈ E)
     (hw : {v, w} ∈ E) (hne : sigmaFan x V E v w ≠ u) :
     azim x v u w ≤ azim x v u (sigmaFan x V E v w) := by
   have huS : u ∈ setOfEdge v V E := (properties_of_setOfEdge_fan x V E v u hfan).mp hu

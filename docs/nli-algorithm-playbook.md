@@ -2,7 +2,7 @@
 
 > **LIVE PLAYBOOK（2026-12-10 确立，所有新 NLI 车道开工前必读）**
 > 本文沉淀本项目在数百条非线性不等式（NLI）实战与千倍瘦身中验证过的**算法选型决策树、武器库速查表、代码瘦身铁律与已证伪反模式**。
-> - **配套文档**：族级路线见 [`nli-campaign.md`](nli-campaign.md)；全库最新耗时重估见 [`nli-recost-2026-12-10.md`](nli-recost-2026-12-10.md)；**NLI Checker 引擎总账与黄金 4 件套准入规范**见 [`nli-checker-inventory.md`](nli-checker-inventory.md)；实时计数唯一出处见 [`priority-queue.md`](priority-queue.md)。
+> - **配套文档**：历史族级路线 `nli-campaign.md` 与 `nli-recost-2026-12-10.md` 已归档至 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4)；**NLI Checker 引擎总账与黄金 4 件套准入规范**见 [`nli-checker-inventory.md`](nli-checker-inventory.md)；实时计数唯一出处见 [`priority-queue.md`](priority-queue.md)。
 > - **信任铁律**：本文全部方法**零新增 `axiom`/`sorry`/`admit`/`native_decide`**，验收产物严格保持 `[propext, Classical.choice, Quot.sound]`。
 
 ---

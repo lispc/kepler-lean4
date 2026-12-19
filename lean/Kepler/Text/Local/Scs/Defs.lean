@@ -26,6 +26,8 @@ namespace Kepler.Text
 
 open Kepler.Geom Kepler.Text.Fan Set Classical
 
+universe u
+
 /-! ## Local-fan primitives quoted by the appendix conclusions
 (localization.hl:66-131; `local_fan`'s FAN/face/`dih2k` content over
 `hypermapOfFan`, with `has_orders`/`dih2k` ported below) -/

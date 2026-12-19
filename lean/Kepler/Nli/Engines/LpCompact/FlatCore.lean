@@ -723,7 +723,7 @@ theorem checkLpTreeFlat56_monoPin_eq
   subst hbC
   unfold checkLpTreeFlat56
   dsimp only
-  rw [if_pos hstep]
+  rw [ite_eq_left hstep]
   exact hch
 
 theorem checkLpTreeFlat56_concaveSplit_eq
@@ -741,7 +741,7 @@ theorem checkLpTreeFlat56_concaveSplit_eq
   subst hbLo; subst hbHi
   unfold checkLpTreeFlat56
   dsimp only
-  rw [if_pos hstep]
+  rw [ite_eq_left hstep]
   simp only [Bool.and_eq_true]
   exact ⟨hlo, hhi⟩
 

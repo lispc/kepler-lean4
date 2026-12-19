@@ -52,7 +52,7 @@ private theorem ad_ncol_ne23 {a b c : V3} (h : ¬ Collinear3 a b c) : b ≠ c :=
 private theorem ad_affGe_pair_extract {a p q y : V3} (hpa : p ≠ a) (hqa : q ≠ a)
     (hmem : y ∈ affGe ({a} : Set V3) ({p, q})) :
     ∃ r s : ℝ, 0 ≤ r ∧ 0 ≤ s ∧ y - a = r • (p - a) + s • (q - a) := by
-  simp only [affGe, Set.mem_setOf_eq, Affsign] at hmem
+  simp only [affGe, Set.mem_ofPred_eq, Affsign] at hmem
   obtain ⟨f, hfin, hvec, hsgn, hone⟩ := hmem
   by_cases hpq : p = q
   · subst hpq
@@ -94,8 +94,8 @@ theorem AZIM_SAME_WITHIN_AFF_GE (a u v w z : V3) (hmem : v ∈ affGe {a} {u, w})
     (h1 : ¬ Collinear3 a u v) (h2 : ¬ Collinear3 a u w) :
     azim a u v z = azim a u w z := by
   by_cases hz : Collinear3 a u z
-  · have h1z : azim a u v z = 0 := by unfold azim; rw [if_pos (Or.inr hz)]
-    have h2z : azim a u w z = 0 := by unfold azim; rw [if_pos (Or.inr hz)]
+  · have h1z : azim a u v z = 0 := by unfold azim; simp only [hz, or_true, ↓reduceIte]
+    have h2z : azim a u w z = 0 := by unfold azim; simp only [hz, or_true, ↓reduceIte]
     rw [h1z, h2z]
   · have hau : a ≠ u := ad_ncol_ne12 h1
     obtain ⟨m, n, hm, hn, hv⟩ := ad_affGe_pair_extract (Ne.symm hau)
@@ -119,8 +119,8 @@ theorem AZIM_SAME_WITHIN_AFF_GE_ALT (a u v w z : V3) (hmem : v ∈ affGe {a} {u,
     (h1 : ¬ Collinear3 a u v) (h2 : ¬ Collinear3 a u w) :
     azim a u z v = azim a u z w := by
   by_cases hz : Collinear3 a u z
-  · have h1z : azim a u z v = 0 := by unfold azim; rw [if_pos (Or.inl hz)]
-    have h2z : azim a u z w = 0 := by unfold azim; rw [if_pos (Or.inl hz)]
+  · have h1z : azim a u z v = 0 := by unfold azim; simp only [hz, true_or, ↓reduceIte]
+    have h2z : azim a u z w = 0 := by unfold azim; simp only [hz, true_or, ↓reduceIte]
     rw [h1z, h2z]
   · have hau : a ≠ u := ad_ncol_ne12 h1
     obtain ⟨m, n, hm, hn, hv⟩ := ad_affGe_pair_extract (Ne.symm hau)

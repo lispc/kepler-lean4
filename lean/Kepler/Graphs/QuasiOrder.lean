@@ -41,6 +41,8 @@ def subseteqQle (qle : α → α → Prop) (M N : Set α) : Prop :=
 def seteqQle (qle : α → α → Prop) (M N : Set α) : Prop :=
   subseteqQle qle M N ∧ subseteqQle qle N M
 
+variable {qle : α → α → Prop}
+
 /-- Quasi_Order.thy: `subseteq_qle_refl` -/
 theorem subseteqQle_refl (hq : QuasiOrder qle) (M : Set α) : subseteqQle qle M M :=
   fun x hx => ⟨x, hx, hq.qle_refl x⟩
@@ -56,8 +58,6 @@ theorem subseteqQle_trans (hq : QuasiOrder qle) {A B C : Set α} (hAB : subseteq
 /-- Quasi_Order.thy: `empty_subseteq_qle` -/
 theorem empty_subseteqQle (A : Set α) : subseteqQle qle ∅ A :=
   fun _ hx => hx.elim
-
-variable {qle : α → α → Prop}
 
 /-- Quasi_Order.thy: `subseteq_qleI2` -/
 theorem subseteqQleI2 {M N : Set α} (h : ∀ x ∈ M, ∃ y ∈ N, qle x y) :

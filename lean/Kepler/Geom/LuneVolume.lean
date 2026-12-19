@@ -194,7 +194,7 @@ private theorem zOf_eq_zero_iff_axis {v w e1 e2 e3 : V3}
   · rintro ⟨c, rfl⟩
     rw [zOf_smul, zOf_axis hax he, mul_zero]
 
-private theorem sum_union_two_pairs_eq {M : Type*} [AddCommMonoid M]
+private theorem sum_union_two_pairs_eq {v w x y : V3} {M : Type*} [AddCommMonoid M]
     (hfin : ({v, w} ∪ {x, y} : Set V3).Finite)
     (hvw : v ≠ w) (hvx : v ≠ x) (hvy : v ≠ y)
     (hwx : w ≠ x) (hwy : w ≠ y) (hxy : x ≠ y) (g : V3 → M) :
@@ -369,7 +369,7 @@ private theorem azim_cone_of_combo {x u w v y : V3}
       have hcon := mul_nonneg hry.le
         (Real.sin_nonneg_of_nonneg_of_le_pi (x := φ - Real.pi) (by linarith) (by linarith))
       have hE : ry * Real.sin φ = -(ry * Real.sin (φ - Real.pi)) := by
-        rw [show φ = (φ - Real.pi) + Real.pi by ring, Real.sin_add, Real.cos_pi, Real.sin_pi]
+        rw [Real.sin_sub_pi]
         ring
       rw [hE1] at hE
       have hpos1 : 0 < a * ra * Real.sin θv := mul_pos (mul_pos ha hra) hsinpos

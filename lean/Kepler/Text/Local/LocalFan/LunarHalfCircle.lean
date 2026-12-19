@@ -66,7 +66,7 @@ theorem FIRST_IN_AFF (a : V3) (S : Set V3) :
     a ∈ (affineSpan ℝ (insert a S) : Set V3) :=
   subset_affineSpan ℝ (insert a S) (Set.mem_insert a S)
 
-theorem HALF_CIRCULAR_IN_PLANE (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E)
+theorem HALF_CIRCULAR_IN_PLANE {v w : V3} {n : ℕ} (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E)
     (hn : n < V.ncard) (hw : w = (rhoNode1_p2 FF)^[n] v) :
     {(rhoNode1_p2 FF)^[l] v | l ≤ n} ⊆ affineSpan ℝ ({0, v, rhoNode1_p2 FF v} : Set V3) := by
   obtain ⟨hlo, -⟩ := CVLF_LF_F h
@@ -304,7 +304,7 @@ private theorem sin_azim_cross_combo {v w e z : V3} {α β : ℝ}
   exact ⟨t * (crossProduct ((v : V3) : Fin 3 → ℝ) w ⬝ᵥ crossProduct ((v : V3) : Fin 3 → ℝ) w),
     mul_pos ht hnn, by rw [hsin, hdot]; ring⟩
 
-theorem LUNAR_IMP_HALF_CIRCLE_SUBSET_AFF_GT (h : convexLocalFan_p2 V E FF)
+theorem LUNAR_IMP_HALF_CIRCLE_SUBSET_AFF_GT {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     ∃ i : ℕ, i < V.ncard ∧ w = (rhoNode1_p2 FF)^[i] v ∧
       ((fun l => (rhoNode1_p2 FF)^[l] v) '' {l : ℕ | 0 < l ∧ l < i}) ⊆
@@ -418,7 +418,7 @@ theorem la5_affComb3_in_span {t a b c : V3} {α β γ : ℝ} (hsum : α + β + �
       (S.direction.smul_mem β (AffineSubspace.vsub_mem_direction hb hc))
   simpa using AffineSubspace.vadd_mem_of_mem_direction hdir hc
 
-theorem NEXT_OPOSITE_POINT_IS_NOT_IN_AFF_GT (h : convexLocalFan_p2 V E FF)
+theorem NEXT_OPOSITE_POINT_IS_NOT_IN_AFF_GT {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     ∃ i : ℕ, w = (rhoNode1_p2 FF)^[i] v ∧ i + 1 < V.ncard ∧
       ¬((rhoNode1_p2 FF)^[i + 1] v ∈ affGt ({0, v} : Set V3) ({rhoNode1_p2 FF v} : Set V3)) := by
@@ -481,7 +481,7 @@ theorem FOR_AFF_GT_NOT_INTERSECTION {x y u v : V3} {a1 b1 a2 b2 t tt : ℝ}
   rw [← inv_smul_smul₀ ht.ne' u, h2, smul_add, smul_add, smul_smul, smul_smul, smul_smul,
     div_eq_inv_mul, div_eq_inv_mul, div_eq_inv_mul]
 
-theorem NOT_COLL_RHONODE_SND_POINT (h : convexLocalFan_p2 V E FF)
+theorem NOT_COLL_RHONODE_SND_POINT {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) : ¬ Collinear ℝ ({0, v, rhoNode1_p2 FF w} : Set V3) := by
   have h0c := (LUNAR_IMP_INTERIOR_ANGLE1_EQ_PI h hl).1
   obtain ⟨hlo, hFAN0⟩ := CVLF_LF_F h
@@ -526,7 +526,7 @@ theorem la5_affGt212_extract {x y z u : V3}
         rw [hEq, Finset.sum_insert hxnm, Finset.sum_pair hyz] at hvec hone
         exact ⟨f x, f y, f z, hposz, by linarith, by rw [hvec]; abel⟩
 
-theorem NOT_INTERSECTION_BWT_AFF_GTS (h : convexLocalFan_p2 V E FF)
+theorem NOT_INTERSECTION_BWT_AFF_GTS {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     affGt ({0, v} : Set V3) ({rhoNode1_p2 FF w} : Set V3) ∩
       affGt ({0, v} : Set V3) ({rhoNode1_p2 FF v} : Set V3) = ∅ := by

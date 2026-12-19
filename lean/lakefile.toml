@@ -1,6 +1,9 @@
 name = "kepler"
 defaultTargets = ["KeplerSpec"]
 
+[leanOptions]
+autoImplicit = false
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"

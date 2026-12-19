@@ -230,7 +230,7 @@ theorem checkRestTreeFlat56_monoPin_eq
     checkRestTreeFlat56 [mk] [] [] symGrp cur (.monoPin dim toHi tags sqrts child) = true := by
   subst hbC
   unfold checkRestTreeFlat56; dsimp only
-  rw [if_pos hstep]; exact hch
+  rw [ite_eq_left hstep]; exact hch
 
 theorem checkRestTreeFlat56_concaveSplit_eq
     {mk : Nat → List QR → List (NNode 6)} {symGrp : SymGroupKind}
@@ -245,7 +245,7 @@ theorem checkRestTreeFlat56_concaveSplit_eq
     checkRestTreeFlat56 [mk] [] [] symGrp cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
   subst hbLo; subst hbHi
   unfold checkRestTreeFlat56; dsimp only
-  rw [if_pos hstep]; simp only [Bool.and_eq_true]
+  rw [ite_eq_left hstep]; simp only [Bool.and_eq_true]
   exact ⟨hlo, hhi⟩
 
 /-! ## 5. Ball-Augmented `GLFVCVK4` Part E1 DAG Builders (`norm2hh` Conservative Surrogate) -/

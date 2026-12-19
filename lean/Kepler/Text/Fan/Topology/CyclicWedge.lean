@@ -240,7 +240,7 @@ theorem cyclic_power_sigmaFan (x : V3) (V : Set V3) (E : Set (Set V3))
   exact key_lemma_cyclic x V E hfan hvu (i - j) (by omega) (by omega)
     (iterates_injOn_setOfEdge hfan v j (iterates_mem_setOfEdge hfan v u hu_soe (i - j)) hu_soe hstep)
 
-theorem order_power_sigmaFan (x : V3) (V : Set V3) (E : Set (Set V3))
+theorem order_power_sigmaFan {n : ℕ} (x : V3) (V : Set V3) (E : Set (Set V3))
     (hfan : FAN x V E) {v u : V3} (hvu : {v, u} ∈ E)
     (hn : n = (setOfEdge v V E).ncard) : (sigmaFan x V E v)^[n] u = u := by
   have hu_soe := (properties_of_setOfEdge_fan x V E v u hfan).mp hvu
@@ -446,7 +446,7 @@ theorem complementSet_of_combo {x v w y : V3} (t1 t2 t3 : ℝ)
     simp only [hq, smul_add, smul_smul, mul_div_cancel₀ _ ht3]
   exact hw (by rw [affine_hull_2_fan]; exact ⟨(s1 - t1) / t3, (s2 - t2) / t3, by field_simp; linarith, hsub⟩)
 
-theorem azim_of_affGt_combo (hu : ¬ Collinear3 x v u) (hw : ¬ Collinear3 x v w)
+theorem azim_of_affGt_combo {y : V3} (hu : ¬ Collinear3 x v u) (hw : ¬ Collinear3 x v w)
     (t1 t2 t3 : ℝ) (ht3 : 0 < t3) (ht : t1 + t2 + t3 = 1)
     (hy : y = t1 • x + t2 • v + t3 • w) : azim x v u w = azim x v u y := by
   have hxv : x ≠ v := fun he => hw (collinear3_of_eq he.symm)

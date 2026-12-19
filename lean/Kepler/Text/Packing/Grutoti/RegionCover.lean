@@ -102,7 +102,7 @@ private theorem p23_convex_interface (V : Set V3) (u0 u1 : V3) :
   p23_voronoiList_pair V u0 u1 ▸
     (p23_voronoiClosed_convex V u0).inter (p23_voronoiClosed_convex V u1)
 
-private theorem p23_bis_lower (u0 u1 : V3) (hu0 : u0 ∈ V) (hu1 : u1 ∈ V) {w : V3}
+private theorem p23_bis_lower {V : Set V3} (u0 u1 : V3) (hu0 : u0 ∈ V) (hu1 : u1 ∈ V) {w : V3}
     (hw : w ∈ voronoiList V [u0, u1]) : dist u0 u1 / 2 ≤ dist u0 w := by
   have hpyth := p23_bis_pythagoras u0 u1 w (p23_voronoiList_sub_bis V u0 u1 hu0 hu1 hw)
   exact (pow_le_pow_iff_left₀ (by positivity) dist_nonneg two_ne_zero).mp (by rw [hpyth]; nlinarith)

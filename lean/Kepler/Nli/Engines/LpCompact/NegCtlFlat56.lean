@@ -260,7 +260,7 @@ private theorem deltaY_pos_239_flat56 {y1 y2 y3 y4 y5 y6 : ℝ}
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) ?_ ?_ ?_ ?_ ?_ ?_
   all_goals
-    constructor <;> (try norm_num) <;> nlinarith
+    constructor <;> norm_num <;> nlinarith
 
 /-- **Real End-to-End `Flat56` Bridged Theorem**: verbatim closure of HOL `lp_ineqs` #21
 (`Kepler.Assembly.lpIneqStatement_021`, `2390583444`) proved via `checkLpTreeFlat56_single_sound`

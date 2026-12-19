@@ -59,7 +59,7 @@ theorem azimDart_eq (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
   rfl
 
 /-- `azimDart` 在非退化（邻点 > 1）dart 上的 σ 显式形。 -/
-theorem azimDart_eq_of_card (hfan : FAN 0 V E) {d : V3 × V3} (hne : d.1 ≠ d.2)
+theorem azimDart_eq_of_card {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {d : V3 × V3} (hne : d.1 ≠ d.2)
     (hcard : 1 < (setOfEdge d.1 V E).ncard) :
     azimDart V E d = azim 0 d.1 d.2 (sigmaFan 0 V E d.1 d.2) := by
   let _ := hfan
@@ -77,7 +77,7 @@ theorem sigmaFan_eq (x : V3) (V : Set V3) (E : Set (Set V3)) (v u : V3) :
 
 /-- HOL `fan_delete_edge`（`lp_ineqs_proofs2-compiled.hl:257`）：
 删一条边仍是 FAN（`FAN` 的六个合取项逐项单调）。 -/
-theorem fanDeleteEdge (hfan : FAN x V E) (e : Set V3) : FAN x V (E \ {e}) := by
+theorem fanDeleteEdge {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) (e : Set V3) : FAN x V (E \ {e}) := by
   obtain ⟨hsub, hgraph, hfan1, hfan2, hfan6, hfan7⟩ := hfan
   refine ⟨?_, ?_, hfan1, hfan2, ?_, ?_⟩
   · intro v hv
@@ -91,7 +91,7 @@ theorem fanDeleteEdge (hfan : FAN x V E) (e : Set V3) : FAN x V (E \ {e}) := by
     exact hfan7 e1 (he1.imp_left fun h => h.1) e2 (he2.imp_left fun h => h.1)
 
 /-- `fan_delete_edge` 的成对边字形（HOL 调用点 `E DELETE {v,w}`）。 -/
-theorem fanDeleteEdge_pair (hfan : FAN x V E) (v w : V3) :
+theorem fanDeleteEdge_pair {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) (v w : V3) :
     FAN x V (E \ {{v, w}}) :=
   fanDeleteEdge hfan {v, w}
 
@@ -105,7 +105,7 @@ private theorem pair_eq_snd {v x w : V3} (hvw : v ≠ w)
   · exact absurd h1 hvw
 
 /-- HOL `set_of_edge_delete_eq`（`lp_ineqs_proofs2-compiled.hl:264`）。 -/
-theorem setOfEdge_delete_eq {v w : V3} (hvw : v ≠ w) :
+theorem setOfEdge_delete_eq {V : Set V3} {E : Set (Set V3)} {v w : V3} (hvw : v ≠ w) :
     setOfEdge v V (E \ {{v, w}}) = setOfEdge v V E \ {w} := by
   ext x
   constructor
@@ -120,7 +120,7 @@ theorem setOfEdge_delete_eq {v w : V3} (hvw : v ≠ w) :
 
 /-- HOL `set_of_edge_delete_eq2`（`lp_ineqs_proofs2-compiled.hl:273`）：
 `v,w ∈ dart1` 时 `set_of_edge v V E = w INSERT (set_of_edge v V (E DELETE {v,w}))`。 -/
-theorem setOfEdge_delete_insert (hfan : FAN x V E) {v w : V3}
+theorem setOfEdge_delete_insert {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) {v w : V3}
     (hvw : (v, w) ∈ dart1OfFan V E) :
     setOfEdge v V E = insert w (setOfEdge v V (E \ {{v, w}})) := by
   have hne : v ≠ w := edge_ne_of_fan hfan hvw
@@ -138,7 +138,7 @@ theorem setOfEdge_delete_insert (hfan : FAN x V E) {v w : V3}
     · exact hz
 
 /-- HOL `card_set_of_edge_delete`（`lp_ineqs_proofs2-compiled.hl:283`）。 -/
-theorem ncard_setOfEdge_delete (hfan : FAN x V E) {v w : V3}
+theorem ncard_setOfEdge_delete {x : V3} {V : Set V3} {E : Set (Set V3)} (hfan : FAN x V E) {v w : V3}
     (hvw : (v, w) ∈ dart1OfFan V E) :
     (setOfEdge v V E).ncard = (setOfEdge v V (E \ {{v, w}})).ncard + 1 := by
   have hne : v ≠ w := edge_ne_of_fan hfan hvw
@@ -157,7 +157,7 @@ theorem ncard_setOfEdge_delete (hfan : FAN x V E) {v w : V3}
 /-- HOL `azim_sum_sigma_fan`（`lp_ineqs_proofs2-compiled.hl:218`）：
 `x ∈ set_of_edge w V E`、`x ≠ v` 时顶角在 `σ_w v` 处分裂
 （`x = σ_w v` 时右端 `azim w' w' = 0`，`azim_self`）。 -/
-theorem azim_sum_sigmaFan (hfan : FAN 0 V E) (v w : V3)
+theorem azim_sum_sigmaFan {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) (v w : V3)
     (hvw : (v, w) ∈ dart1OfFan V E) {x : V3}
     (hx : x ∈ setOfEdge w V E) (hxv : x ≠ v) :
     azim 0 w v x
@@ -187,7 +187,7 @@ theorem azim_sum_sigmaFan (hfan : FAN 0 V E) (v w : V3)
       exact sum2_azim_fan hfan hwvE hww'E hxE hmin
 
 /-- 严格大基数给第三个邻点：`2 < ncard S` 时存在 `z ∈ S`、`z ≠ x,y`。 -/
-private theorem exists_third_neighbor (_hfan : FAN 0 V E) {b x y : V3}
+private theorem exists_third_neighbor {V : Set V3} {E : Set (Set V3)} (_hfan : FAN 0 V E) {b x y : V3}
     (_hx : x ∈ setOfEdge b V E) (_hy : y ∈ setOfEdge b V E) (hxy : x ≠ y)
     (hcard : 2 < (setOfEdge b V E).ncard) :
     ∃ z ∈ setOfEdge b V E, z ≠ x ∧ z ≠ y := by
@@ -207,7 +207,7 @@ private theorem exists_third_neighbor (_hfan : FAN 0 V E) {b x y : V3}
 /-- 无 2-圈：`σ_b x = y`、`σ_b y = x`（`x ≠ y`）时邻集基数不超过 2。
 证明：第三个邻点 `z` 上两次 `sum2_azim_fan` + 补角 `azim_compl`
 得 `azim x z = 2π + azim x z`。 -/
-theorem sigma_no_two_cycle (hfan : FAN 0 V E) {b x y : V3}
+theorem sigma_no_two_cycle {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {b x y : V3}
     (hx : x ∈ setOfEdge b V E) (hy : y ∈ setOfEdge b V E) (hxy : x ≠ y)
     (h1 : sigmaFan 0 V E b x = y) (h2 : sigmaFan 0 V E b y = x) :
     (setOfEdge b V E).ncard ≤ 2 := by

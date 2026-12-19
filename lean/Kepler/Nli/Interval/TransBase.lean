@@ -338,7 +338,7 @@ theorem arctan_abs_sub_partial_le_one (n : ℕ) :
       |Real.arctan x - ∑ i ∈ Finset.range n, ((-1:ℝ)^i * x^(2*i+1))/((2*i+1 : ℕ):ℝ)|
         ≤ x^(2*n+1)/((2*n+1 : ℕ):ℝ)} := by
     intro x hx
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     exact arctan_abs_sub_partial_le hx.1 hx.2 n
   have hmem := closure_minimal hsub (isClosed_le hf hg)
     (by rw [closure_Ico (by norm_num : (0:ℝ) ≠ 1)]
@@ -465,7 +465,7 @@ theorem taylorIter_spec (term : ℕ → Dyadic) (den : ℕ → ℤ) (out : Int) 
           = some res := hstep
       rw [show i + (fuel + 1) = (i + 1) + fuel from by omega]
       by_cases hmod : i % 2 = 0
-      · rw [if_pos hmod] at hstep'
+      · rw [ite_eq_left hmod] at hstep'
         have hn1 : (-1:ℝ)^i = 1 := by
           rcases Nat.even_or_odd i with ⟨k, hk⟩ | ⟨k, hk⟩
           · rw [hk, ← two_mul k, pow_mul]
@@ -480,7 +480,7 @@ theorem taylorIter_spec (term : ℕ → Dyadic) (den : ℕ → ℤ) (out : Int) 
           (by rw [Dyadic.toReal_add, hsucc]
               exact add_le_add hhi hq2)
           res hstep'
-      · rw [if_neg hmod] at hstep'
+      · rw [ite_eq_right hmod] at hstep'
         have hn1 : (-1:ℝ)^i = -1 := by
           rcases Nat.even_or_odd i with ⟨k, hk⟩ | ⟨k, hk⟩
           · exact absurd hk (by omega)
@@ -795,7 +795,7 @@ theorem sinPoint_sound {z : Dyadic} {N : ℕ} {out : Int} {K : DInterval}
     (h : sinPoint z N out = some K) : K.mem (Real.sin z.toReal) := by
   unfold sinPoint at h
   by_cases hn : z.isNeg = true
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     have hzn : z.toReal < 0 := (Dyadic.isNeg_iff z).mp hn
     have hnz0 : (0:ℝ) ≤ Dyadic.toReal (-z) := by
       rw [Dyadic.toReal_neg]
@@ -814,7 +814,7 @@ theorem sinPoint_sound {z : Dyadic} {N : ℕ} {out : Int} {K : DInterval}
         ring
       rw [hid]
       exact DInterval.mem_neg ⟨h1, h2⟩
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     have hz0 : 0 ≤ z.toReal := by
       by_contra hc
       exact hn ((Dyadic.isNeg_iff z).mpr (by linarith))
@@ -837,7 +837,7 @@ theorem sinI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y : �
   obtain ⟨hy1, hy2⟩ := hy
   unfold sinI at h
   by_cases hchk : Dyadic.ble (⟨-1, 0⟩ : Dyadic) J.lo && Dyadic.ble J.hi ⟨1, 0⟩
-  · rw [if_pos hchk] at h
+  · rw [ite_eq_left hchk] at h
     have hlo : (-1:ℝ) ≤ J.lo.toReal := by
       have h := Dyadic.ble_toReal (Bool.and_eq_true_iff.mp hchk).1
       rw [Dyadic.toReal_int] at h
@@ -865,7 +865,7 @@ theorem sinI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y : �
         have hmono2 : Real.sin y ≤ Real.sin J.hi.toReal :=
           Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) hy2
         exact ⟨le_trans hl1 hmono1, le_trans hmono2 hh2⟩
-  · rw [if_neg hchk] at h; simp at h
+  · rw [ite_eq_right hchk] at h; simp at h
 
 /-- Interval-level `cos` on `J ⊆ [0, 1]`: `cos` is antitone on `[0, π] ⊇
 [0, 1]`, so the endpoints' point enclosures (reversed) bracket all of
@@ -884,7 +884,7 @@ theorem cosI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y : �
   obtain ⟨hy1, hy2⟩ := hy
   unfold cosI at h
   by_cases hchk : J.lo.isNN && Dyadic.ble J.hi ⟨1, 0⟩
-  · rw [if_pos hchk] at h
+  · rw [ite_eq_left hchk] at h
     have hlo : (0:ℝ) ≤ J.lo.toReal := (Dyadic.isNN_iff J.lo).mp
       (Bool.and_eq_true_iff.mp hchk).1
     have hhi : J.hi.toReal ≤ 1 := by
@@ -910,7 +910,7 @@ theorem cosI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y : �
         have hmono2 : Real.cos J.hi.toReal ≤ Real.cos y :=
           Real.cos_le_cos_of_nonneg_of_le_pi hy0 (by linarith) hy2
         exact ⟨le_trans hlh1 hmono2, le_trans hmono1 hhl2⟩
-  · rw [if_neg hchk] at h; simp at h
+  · rw [ite_eq_right hchk] at h; simp at h
 
 /-- Point-level `arctan` enclosure for `|z.toReal| ≤ 1`: negative inputs
 reduce via `arctan (-u) = -arctan u` (odd). -/
@@ -923,7 +923,7 @@ theorem arctanPoint_sound {z : Dyadic} {N : ℕ} {out : Int} {K : DInterval}
     (h : arctanPoint z N out = some K) : K.mem (Real.arctan z.toReal) := by
   unfold arctanPoint at h
   by_cases hn : z.isNeg = true
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     have hzn : z.toReal < 0 := (Dyadic.isNeg_iff z).mp hn
     have hnz0 : (0:ℝ) ≤ Dyadic.toReal (-z) := by
       rw [Dyadic.toReal_neg]
@@ -942,7 +942,7 @@ theorem arctanPoint_sound {z : Dyadic} {N : ℕ} {out : Int} {K : DInterval}
         ring
       rw [hid]
       exact DInterval.mem_neg ⟨h1, h2⟩
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     have hz0 : 0 ≤ z.toReal := by
       by_contra hc
       exact hn ((Dyadic.isNeg_iff z).mpr (by linarith))
@@ -969,7 +969,7 @@ theorem arctanIBase_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} 
   obtain ⟨hy1, hy2⟩ := hy
   unfold arctanIBase at h
   by_cases hchk : Dyadic.ble (⟨-1, 0⟩ : Dyadic) J.lo && Dyadic.ble J.hi ⟨1, 0⟩
-  · rw [if_pos hchk] at h
+  · rw [ite_eq_left hchk] at h
     have hlo : (-1:ℝ) ≤ J.lo.toReal := by
       have h := Dyadic.ble_toReal (Bool.and_eq_true_iff.mp hchk).1
       rw [Dyadic.toReal_int] at h
@@ -994,7 +994,7 @@ theorem arctanIBase_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} 
         have hmono1 : Real.arctan J.lo.toReal ≤ Real.arctan y := Real.arctan_mono hy1
         have hmono2 : Real.arctan y ≤ Real.arctan J.hi.toReal := Real.arctan_mono hy2
         exact ⟨le_trans hl1 hmono1, le_trans hmono2 hh2⟩
-  · rw [if_neg hchk] at h; simp at h
+  · rw [ite_eq_right hchk] at h; simp at h
 
 /-- Enclosure of `π / 2`: twice the point enclosure of `arctan 1 = π / 4`
 (`Real.arctan_one`).  The caller picks the Taylor order `Nπ` — the
@@ -1121,7 +1121,7 @@ theorem arctanIPos_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {
   have ⟨hy1, hy2⟩ := hy
   unfold arctanIPos at h
   by_cases hchk : Dyadic.ble (⟨1, 0⟩ : Dyadic) J.lo
-  · rw [if_pos hchk] at h
+  · rw [ite_eq_left hchk] at h
     have hJlo : (1:ℝ) ≤ J.lo.toReal := by
       have h := Dyadic.ble_toReal hchk
       rw [Dyadic.toReal_int] at h
@@ -1143,7 +1143,7 @@ theorem arctanIPos_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {
         linarith
       rw [hid]
       exact hsub
-  · rw [if_neg hchk] at h; simp at h
+  · rw [ite_eq_right hchk] at h; simp at h
 
 /-- **Negative large-argument branch** (`J.hi ≤ −1`): odd symmetry
 `arctan y = −arctan(−y)` with `−y ∈ J.neg ⊆ [1, ∞)`. -/
@@ -1158,7 +1158,7 @@ theorem arctanINeg_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {
     (hy : J.mem y) (h : arctanINeg J N out = some K) : K.mem (Real.arctan y) := by
   unfold arctanINeg at h
   by_cases hchk : Dyadic.ble J.hi ⟨-1, 0⟩
-  · rw [if_pos hchk] at h
+  · rw [ite_eq_left hchk] at h
     cases hs : arctanIPos J.neg N out with
     | none => rw [hs] at h; simp at h
     | some L =>
@@ -1170,7 +1170,7 @@ theorem arctanINeg_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {
         ring
       rw [hid]
       exact DInterval.mem_neg hL
-  · rw [if_neg hchk] at h; simp at h
+  · rw [ite_eq_right hchk] at h; simp at h
 
 /-- Union hull of two interval results (`none` if either fails — the
 enclosure is only sound when *both* branches were computable). -/
@@ -1280,19 +1280,19 @@ theorem arctanI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y :
   have ⟨hy1, hy2⟩ := hy
   unfold arctanI at h
   by_cases h1 : Dyadic.ble (⟨-1, 0⟩ : Dyadic) J.lo && Dyadic.ble J.hi ⟨1, 0⟩
-  · rw [if_pos h1] at h
+  · rw [ite_eq_left h1] at h
     exact arctanIBase_sound hy h
-  · rw [if_neg h1] at h
+  · rw [ite_eq_right h1] at h
     by_cases h2 : Dyadic.ble (⟨1, 0⟩ : Dyadic) J.lo
-    · rw [if_pos h2] at h
+    · rw [ite_eq_left h2] at h
       exact arctanIPos_sound hy h
-    · rw [if_neg h2] at h
+    · rw [ite_eq_right h2] at h
       by_cases h3 : Dyadic.ble J.hi ⟨-1, 0⟩
-      · rw [if_pos h3] at h
+      · rw [ite_eq_left h3] at h
         exact arctanINeg_sound hy h
-      · rw [if_neg h3] at h
+      · rw [ite_eq_right h3] at h
         by_cases h4 : Dyadic.ble (⟨-1, 0⟩ : Dyadic) J.lo
-        · rw [if_pos h4] at h
+        · rw [ite_eq_left h4] at h
           apply arctanHull_sound h
           rcases le_total y 1 with hyL | hyR
           · exact Or.inl fun A hA => arctanIBase_sound (J := ⟨J.lo, ⟨1, 0⟩⟩)
@@ -1305,9 +1305,9 @@ theorem arctanI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y :
                 show Dyadic.toReal (⟨1, 0⟩ : Dyadic) ≤ y
                 rw [Dyadic.toReal_int]
                 exact_mod_cast hyR, hy2⟩ hB
-        · rw [if_neg h4] at h
+        · rw [ite_eq_right h4] at h
           by_cases h5 : Dyadic.ble J.hi ⟨1, 0⟩
-          · rw [if_pos h5] at h
+          · rw [ite_eq_left h5] at h
             apply arctanHull_sound h
             rcases le_total y (-1) with hyL | hyR
             · exact Or.inl fun A hA => arctanINeg_sound (J := ⟨J.lo, ⟨-1, 0⟩⟩)
@@ -1320,7 +1320,7 @@ theorem arctanI_sound {J : DInterval} {N : ℕ} {out : Int} {K : DInterval} {y :
                   show Dyadic.toReal (⟨-1, 0⟩ : Dyadic) ≤ y
                   rw [Dyadic.toReal_int]
                   exact_mod_cast hyR, hy2⟩ hB
-          · rw [if_neg h5] at h
+          · rw [ite_eq_right h5] at h
             apply arctanHull_sound h
             rcases le_total y (-1) with hyL | hyR
             · exact Or.inl fun A hA => arctanINeg_sound (J := ⟨J.lo, ⟨-1, 0⟩⟩)
@@ -1386,7 +1386,7 @@ theorem sinRed_sound {I : DInterval} {N : ℕ} {out : Int} {K : DInterval} {x : 
     (hx : I.mem x) (h : sinRed I N out = some K) : K.mem (Real.sin x) := by
   unfold sinRed at h
   by_cases hband : Dyadic.ble (⟨9, -2⟩ : Dyadic) I.lo
-  · rw [if_pos hband] at h
+  · rw [ite_eq_left hband] at h
     cases hs : sinI (I.sub piD) N out with
     | none => rw [hs] at h; simp at h
     | some L =>
@@ -1399,9 +1399,9 @@ theorem sinRed_sound {I : DInterval} {N : ℕ} {out : Int} {K : DInterval} {x : 
         ring
       rw [hid]
       exact DInterval.mem_neg hL
-  · rw [if_neg hband] at h
+  · rw [ite_eq_right hband] at h
     by_cases hband2 : Dyadic.ble I.hi (⟨-9, -2⟩ : Dyadic)
-    · rw [if_pos hband2] at h
+    · rw [ite_eq_left hband2] at h
       cases hs : sinI (I.add piD) N out with
       | none => rw [hs] at h; simp at h
       | some L =>
@@ -1414,7 +1414,7 @@ theorem sinRed_sound {I : DInterval} {N : ℕ} {out : Int} {K : DInterval} {x : 
           ring
         rw [hid]
         exact DInterval.mem_neg hL
-    · rw [if_neg hband2] at h; simp at h
+    · rw [ite_eq_right hband2] at h; simp at h
 
 /-- Full interval-level `sin`: direct on `[-1, 1]`, π-shift reduction
 otherwise (coverage: `[-1, 1] ∪ [2.25, 4.1] ∪ [-4.1, -2.25]`). -/

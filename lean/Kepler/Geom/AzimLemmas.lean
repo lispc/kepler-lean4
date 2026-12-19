@@ -87,7 +87,7 @@ theorem exp_add_I (a b : ℝ) :
 /-! ## Polar Frame Representation of `azim` -/
 
 /-- AzimSpec 在标架处的极坐标展开（z₁ = r₁ e^{iψ}，z₂ = r₂ e^{i(ψ+azim)}）。 -/
-theorem azim_frame_spec (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2)
+theorem azim_frame_spec {v w w1 w2 e1 e2 e3 : V3} (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2)
     (he : Orthonormal3 e1 e2 e3) (hax : (w - v : V3) = dist w v • e3)
     (hw : w ≠ v) :
     ∃ psi r1 r2 : ℝ, 0 < r1 ∧ 0 < r2 ∧
@@ -104,7 +104,7 @@ theorem azim_frame_spec (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2)
   exact ⟨psi, r1, r2, hr1, hr2, zOf_of_rep he hax hrep1, zOf_of_rep he hax hrep2⟩
 
 /-- z 坐标成正实数倍 ⟹ 射线表示。 -/
-theorem rep_smul_of_zOf (he : Orthonormal3 e1 e2 e3)
+theorem rep_smul_of_zOf {e1 e2 e3 w v : V3} (he : Orthonormal3 e1 e2 e3)
     (hax : (w - v : V3) = dist w v • e3) (hw : w ≠ v) (x y : V3) (c : ℝ)
     (hzy : zOf e1 e2 (y - v) = ((c : ℝ) : ℂ) * zOf e1 e2 (x - v)) :
     ∃ h : ℝ, y - v = c • (x - v) + h • (w - v) := by
@@ -149,7 +149,7 @@ private theorem z_eq_of_pos_mul {p q : ℂ} {a b : ℝ} (ha : 0 < a) (hb : 0 < b
 
 /-- HOL AZIM_EQ（flyspeck.ml:2522）：
 `azim v0 v1 w x = azim v0 v1 w y ↔ y ∈ aff_gt {v0,v1} {x}`。 -/
-theorem azim_eq_azim_iff (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x)
+theorem azim_eq_azim_iff {v0 v1 w x y : V3} (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x)
     (hy : ¬ Collinear3 v0 v1 y) :
     azim v0 v1 w x = azim v0 v1 w y ↔ y ∈ affGt {v0, v1} {x} := by
   have hwv : v1 ≠ v0 := fun he => hw (collinear3_of_eq he)
@@ -212,24 +212,24 @@ theorem azim_eq_azim_iff (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 
       (azim_nonneg v0 v1 w x) (azim_lt_two_pi v0 v1 w x) hθeq).symm
 
 /-- HOL AZIM_EQ_ALT（flyspeck.ml:2571）。 -/
-theorem azim_eq_azim_iff_alt (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x)
+theorem azim_eq_azim_iff_alt {v0 v1 w x y : V3} (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x)
     (hy : ¬ Collinear3 v0 v1 y) :
     azim v0 v1 w x = azim v0 v1 w y ↔ x ∈ affGt {v0, v1} {y} := by
   rw [eq_comm]
   exact azim_eq_azim_iff hw hy hx
 
 /-- HOL AZIM_EQ_0（flyspeck.ml:2577）。 -/
-theorem azim_eq_zero_iff (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x) :
+theorem azim_eq_zero_iff {v0 v1 w x : V3} (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x) :
     azim v0 v1 w x = 0 ↔ w ∈ affGt {v0, v1} {x} := by
   simpa [azim_self] using azim_eq_azim_iff hw hx hw
 
 /-- HOL AZIM_EQ_0_ALT（flyspeck.ml:2586）。 -/
-theorem azim_eq_zero_iff_alt (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x) :
+theorem azim_eq_zero_iff_alt {v0 v1 w x : V3} (hw : ¬ Collinear3 v0 v1 w) (hx : ¬ Collinear3 v0 v1 x) :
     azim v0 v1 w x = 0 ↔ x ∈ affGt {v0, v1} {w} := by
   simpa [azim_self, eq_comm] using azim_eq_azim_iff hw hw hx
 
 /-- HOL AZIM_COMPL（flyspeck.ml:2632）。 -/
-theorem azim_compl (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2) :
+theorem azim_compl {z w w1 w2 : V3} (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2) :
     azim z w w2 w1 = if azim z w w1 w2 = 0 then 0
       else 2 * Real.pi - azim z w w1 w2 := by
   have hwz : w ≠ z := fun he => h1 (collinear3_of_eq he)
@@ -275,12 +275,12 @@ theorem azim_compl (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2) :
     · linarith
 
 /-- HOL AZIM_COMPL_EQ_0（flyspeck.ml:2617）。 -/
-theorem azim_compl_eq_zero (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2)
+theorem azim_compl_eq_zero {z w w1 w2 : V3} (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2)
     (h0 : azim z w w1 w2 = 0) : azim z w w2 w1 = 0 := by
   simp [azim_compl h1 h2, h0]
 
 /-- HOL AZIM_EQ_0_SYM（flyspeck.ml:2661）。 -/
-theorem azim_eq_zero_symm (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2) :
+theorem azim_eq_zero_symm {z w w1 w2 : V3} (h1 : ¬ Collinear3 z w w1) (h2 : ¬ Collinear3 z w w2) :
     (azim z w w1 w2 = 0 ↔ azim z w w2 w1 = 0) :=
   ⟨azim_compl_eq_zero h1 h2, azim_compl_eq_zero h2 h1⟩
 

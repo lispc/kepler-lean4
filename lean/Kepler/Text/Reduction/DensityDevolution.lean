@@ -107,7 +107,7 @@ private theorem flyspeckDevolution {V : Set V3} (hV : Packing V)
     simp only [Function.onFun]
     rw [disjoint_iff_inter_eq_empty]
     by_contra hne'
-    obtain ⟨w, hwu, hwv⟩ := Set.nonempty_iff_ne_empty.mpr hne'
+    obtain ⟨w, hwu, hwv⟩ := Set.ne_empty_iff_nonempty.mp hne'
     have hdist := hV.dist_ge_two (hmem u hu) (hmem v hv) hne
     have htri : dist u v ≤ dist u w + dist w v := dist_triangle u w v
     rw [Metric.mem_ball] at hwu hwv
@@ -189,7 +189,6 @@ private theorem flyspeckDevolution {V : Set V3} (hV : Packing V)
             (Real.pi * 4 / 3) := by
       have hrne : (r + 1 : ℝ) ≠ 0 := by linarith
       field_simp
-      all_goals { ring }
     rw [hsplit] at h2
     have h1 : (T.card : ℝ) * (Real.pi * 4 / 3) ≤
         MeasureTheory.volume.real

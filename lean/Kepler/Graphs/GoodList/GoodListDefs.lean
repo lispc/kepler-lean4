@@ -35,7 +35,7 @@ namespace Kepler.Assembly
 
 /-- HOL `list_pairs`（list_hypermap-compiled.hl:19）：`list_pairs list = zip list (rot 1 list)`，
 其中 ssreflect `rot n s = drop n s ++ take n s`（已内联 `n = 1`）。 -/
-def listPairs (l : List α) : List (α × α) := l.zip (l.drop 1 ++ l.take 1)
+def listPairs {α : Type _} (l : List α) : List (α × α) := l.zip (l.drop 1 ++ l.take 1)
 
 /-- HOL `list_of_darts`（list_hypermap-compiled.hl:20-21）：
 `foldr (λlist a. (list_pairs list) ++ a) [] L`，即 `flatten (map list_pairs L)`。 -/
@@ -45,13 +45,13 @@ def listOfDarts (L : fgraph ℕ) : List (ℕ × ℕ) := (L.map listPairs).flatte
 `next_el s x = if (indexl x s = sizel s - 1) then (headl x s) else (nth x s (indexl x s + 1))`。
 折算：`indexl` ↦ `List.idxOf`（`x ∉ s` 时 `idxOf = length`，与 HOL `indexl` 约定一致）、
 `headl x s` ↦ `s.headD x`、`nth x s i` ↦ `s.getD i x`（默认元均为 `x`）。 -/
-def nextEl [BEq α] (s : List α) (x : α) : α :=
+def nextEl {α : Type _} [BEq α] (s : List α) (x : α) : α :=
   if s.idxOf x = s.length - 1 then s.headD x else s.getD (s.idxOf x + 1) x
 
 /-- HOL `prev_el`（seq2-compiled.hl:26-27）逐句镜像：
 `prev_el s x = if ~(MEM x s) then x
   else if (indexl x s = 0) then (last x s) else (nth x s (indexl x s - 1))`。 -/
-def prevEl [DecidableEq α] (s : List α) (x : α) : α :=
+def prevEl {α : Type _} [DecidableEq α] (s : List α) (x : α) : α :=
   if x ∉ s then x else if s.idxOf x = 0 then s.getLastD x else s.getD (s.idxOf x - 1) x
 
 /-- HOL `find_face`（list_hypermap-compiled.hl:47-48 经 `find_list`/`list_of_faces`）：

@@ -172,7 +172,7 @@ theorem checkSimTreeFlat56_monoPin_eq
     (hbC : bC = boxPinFace cur dim toHi := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
     checkSimTreeFlat56 [mk] guard symPairs cur (.monoPin dim toHi tags sqrts child) = true := by
   subst hbC
-  unfold checkSimTreeFlat56; dsimp only; rw [if_pos hstep]; exact hch
+  unfold checkSimTreeFlat56; dsimp only; rw [ite_eq_left hstep]; exact hch
 
 theorem checkSimTreeFlat56_simMonoPin_eq
     {mkDags : List (Nat → List QR → List (NNode 6))}
@@ -186,7 +186,7 @@ theorem checkSimTreeFlat56_simMonoPin_eq
     (hbC : bC = boxPinFace cur dim toHi := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
     checkSimTreeFlat56 mkDags guard symPairs cur (.simMonoPin dim toHi tags sqrts child) = true := by
   subst hbC
-  unfold checkSimTreeFlat56; dsimp only; rw [if_pos hstep]; exact hch
+  unfold checkSimTreeFlat56; dsimp only; rw [ite_eq_left hstep]; exact hch
 
 theorem checkSimTreeFlat56_concaveSplit_eq
     {mk : Nat → List QR → List (NNode 6)}
@@ -201,7 +201,7 @@ theorem checkSimTreeFlat56_concaveSplit_eq
     (hbHi : bHi = boxPinFace cur dim true := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
     checkSimTreeFlat56 [mk] guard symPairs cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
   subst hbLo; subst hbHi
-  unfold checkSimTreeFlat56; dsimp only; rw [if_pos hstep]
+  unfold checkSimTreeFlat56; dsimp only; rw [ite_eq_left hstep]
   simp only [Bool.and_eq_true]; exact ⟨hlo, hhi⟩
 
 theorem fj56ForallMem_nil {α : Type} {P : α → Prop} : ∀ b ∈ ([] : List α), P b :=

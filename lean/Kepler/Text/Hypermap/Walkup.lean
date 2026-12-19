@@ -513,7 +513,7 @@ theorem Perm.pow_apply_eq_pow_apply_cancel (p : Equiv.Perm α) {m k : ℕ} {x : 
   exact (p ^ m).injective h
 
 /-- `hypermap.hl`:2003 `inj_orbit_step`。 -/
-theorem PermutesOn.injOrbit_step (_hp : PermutesOn p s) (h : injOrbit p x n)
+theorem PermutesOn.injOrbit_step {n : ℕ} (_hp : PermutesOn p s) (h : injOrbit p x n)
     (hne : (p ^ (n + 1)) x ≠ x) : injOrbit p x (n + 1) := by
   refine ⟨h, fun j hj hcon => ?_⟩
   by_cases hj0 : j = 0

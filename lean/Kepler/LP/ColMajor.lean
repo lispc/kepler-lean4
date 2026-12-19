@@ -132,7 +132,7 @@ theorem getD_take {α : Type*} :
     ∀ (l : List α) (d : α) (n i : ℕ), i < n →
       (l.take n).getD i d = l.getD i d := by
   intro l d n i hi
-  rw [List.getD_eq_getElem?_getD, List.getElem?_take, if_pos hi,
+  rw [List.getD_eq_getElem?_getD, List.getElem?_take, ite_eq_left hi,
     List.getD_eq_getElem?_getD]
 
 /-! ## Complete binary trees of ints (kernel-friendly indexed access) -/
@@ -239,14 +239,14 @@ theorem ITree.getF_bridge :
       rw [ITree.toList_node]
       rcases Nat.lt_or_ge i (2 ^ d) with hlt | hge
       · have hi' : i < l.toList.length := by omega
-        rw [List.getD_append (α := Int) l.toList r.toList 0 i hi', if_pos hlt]
+        rw [List.getD_append (α := Int) l.toList r.toList 0 i hi', ite_eq_left hlt]
         exact ih l hl i hlt
       · have hni : l.toList.length ≤ i := by omega
         have hin : i - 2 ^ d < 2 ^ d := by
           have := ITree.fullB_iff_toList_len d r hr
           omega
         have hx := List.getD_append_right (α := Int) l.toList r.toList 0 i hni
-        rw [hx, if_neg (by omega), hll]
+        rw [hx, ite_eq_right (by omega), hll]
         exact ih r hr (i - 2 ^ d) hin
 
 /-- Positivity transport: a passing `allPos` makes every entry of the
@@ -319,11 +319,11 @@ theorem padTake_get (d n : ℕ) (t : ITree) (i : ℕ) (hi : i < 2 ^ d) :
 
 /-- Guarded access agrees with the semantic dual vector everywhere. -/
 theorem getPad_eq (d n : ℕ) (t : ITree)
-    (hf : ITree.fullB d t = true) (hn : n ≤ 2 ^ d) (i : ℕ) :
+    (_hf : ITree.fullB d t = true) (hn : n ≤ 2 ^ d) (i : ℕ) :
     ITree.getPad d t n i = (padTake d n t).getD i 0 := by
   rcases Nat.lt_or_ge i (2 ^ d) with h2 | h2
   · rw [padTake_get d n t i h2]
-  · rw [ITree.getPad, if_neg (by omega)]
+  · rw [ITree.getPad, ite_eq_right (by omega)]
     exact Eq.symm (getD_eq_default_of_le (α := Int) (padTake d n t) i
       (by rw [padTake_len]; exact h2))
 
@@ -384,13 +384,13 @@ theorem dotCTP_cast (d n : ℕ) (t : ITree)
     have hwf' : ∀ q ∈ col, q.1 < n :=
       fun q hq => hwf q (List.mem_cons_of_mem _ hq)
     have hbk : ITree.getPad d t n k = t.toList.getD k 0 := by
-      rw [ITree.getPad, if_pos hk]
+      rw [ITree.getPad, ite_eq_left hk]
       exact (ITree.getF_bridge d t hf k (lt_of_lt_of_le hk hn)).symm
     have hto : (castL (padTake d n t)).getD k 0 =
         ((t.toList.getD k 0 : Int) : Rat) := by
       simp only [castL, getD_map' (f := Int.cast) (dα := 0) (dβ := 0)
         Int.cast_zero]
-      rw [padTake_get d n t k (lt_of_lt_of_le hk hn), ITree.getPad, if_pos hk,
+      rw [padTake_get d n t k (lt_of_lt_of_le hk hn), ITree.getPad, ite_eq_left hk,
         ← ITree.getF_bridge d t hf k (lt_of_lt_of_le hk hn)]
     show ((a * ITree.getPad d t n k + dotCTP d n col t : Int) : Rat) = _
     rw [Int.cast_add, Int.cast_mul, ih hwf', hbk]
@@ -470,11 +470,11 @@ theorem checkDualCMT_sound (lp : LPCM) (d : ℕ) (yt : ITree) (D : ℕ) (G : Int
     · show (0 : Rat) ≤ ((ITree.getPad d yt lp.b.length i : Int) : Rat)
       have hmem : yt.toList.getD i 0 ∈ yt.toList :=
         getD_mem_of_lt (by rw [hflen]; exact hi)
-      rw [ITree.getPad, if_pos hlt,
+      rw [ITree.getPad, ite_eq_left hlt,
         ← ITree.getF_bridge d yt hfull i hi]
       exact Int.cast_nonneg (ITree.allPos_list yt hpos _ hmem)
     · show (0 : Rat) ≤ ((ITree.getPad d yt lp.b.length i : Int) : Rat)
-      rw [ITree.getPad, if_neg (by omega)]
+      rw [ITree.getPad, ite_eq_right (by omega)]
       norm_num
   -- well-formedness transported through the accessors
   have hpwf : ∀ (j : ℕ) (p : ℕ × Int), p ∈ lp.col j → p.1 < lp.b.length := by
@@ -566,13 +566,13 @@ theorem checkDualCMT_sound (lp : LPCM) (d : ℕ) (yt : ITree) (D : ℕ) (G : Int
           have hid2 : i < 2 ^ d := by rwa [hclen] at hid
           rcases Nat.lt_or_ge i lp.b.length with hlt | hge
           · rw [hgetD i, padTake_get d lp.b.length yt i hid2,
-              ITree.getPad, if_pos hlt, ← ITree.getF_bridge d yt hfull i hid2]
+              ITree.getPad, ite_eq_left hlt, ← ITree.getF_bridge d yt hfull i hid2]
             have hmem : yt.toList.getD i 0 ∈ yt.toList :=
               getD_mem_of_lt (by rw [hflen]; exact hid2)
             exact mul_le_mul_of_nonneg_left (hxrows i hlt)
               (Int.cast_nonneg (ITree.allPos_list yt hpos _ hmem))
           · rw [hgetD i, padTake_get d lp.b.length yt i hid2,
-              ITree.getPad, if_neg (by omega)]
+              ITree.getPad, ite_eq_right (by omega)]
             norm_num
       _ = ((bDotTP d lp.b.length lp.b yt 0 : Int) : Rat) := by
           have hbcast := bDotTP_cast d lp.b.length yt hfull hn lp.b 0 (by omega)
@@ -586,7 +586,7 @@ theorem checkDualCMT_sound (lp : LPCM) (d : ℕ) (yt : ITree) (D : ℕ) (G : Int
             have him : i < 2 ^ d - lp.b.length := Finset.mem_range.mp himem
             have hi2 : lp.b.length + i < 2 ^ d := by omega
             rw [padTake_get d lp.b.length yt (lp.b.length + i) hi2,
-              ITree.getPad, if_neg (by omega)]
+              ITree.getPad, ite_eq_right (by omega)]
             norm_num
           rw [Finset.sum_eq_zero hpad, add_zero]
           refine Finset.sum_congr rfl fun k _ => ?_
@@ -665,20 +665,20 @@ theorem getF_ofList (d : ℕ) (certY : List Int) (i : ℕ) (hi : i < 2 ^ d) :
     have him : i < 2 ^ (d + 1) := hi
     have hpow : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by omega
     rcases Nat.lt_or_ge i (2 ^ d) with hlt | hge
-    · simp only [ITree.ofList, ITree.getF, if_pos hlt]
+    · simp only [ITree.ofList, ITree.getF, ite_eq_left hlt]
       rw [ih (certY.take (2 ^ d)) i hlt]
       exact getD_take_eq certY (2 ^ d) i hlt
     · have hsub : i - 2 ^ d < 2 ^ d := by
         have hi' : i < 2 ^ d + 2 ^ d := by simpa [hpow] using him
         omega
-      simp only [ITree.ofList, ITree.getF, if_neg (not_lt_of_ge hge)]
+      simp only [ITree.ofList, ITree.getF, ite_eq_right (not_lt_of_ge hge)]
       rw [ih (certY.drop (2 ^ d)) (i - 2 ^ d) hsub]
       exact getD_drop_eq certY (2 ^ d) i hge
 
 theorem getPad_ofList (d n : ℕ) (certY : List Int) (i : ℕ) (hi : i < n)
     (hco : n ≤ 2 ^ d) :
     ITree.getPad d (ITree.ofList certY d) n i = certY.getD i 0 := by
-  rw [ITree.getPad, if_pos hi]
+  rw [ITree.getPad, ite_eq_left hi]
   exact getF_ofList d certY i (lt_of_lt_of_le hi hco)
 
 theorem bDotTP_drop_eq (d n : ℕ) (certY : List Int) (b : List Int) (s : ℕ)

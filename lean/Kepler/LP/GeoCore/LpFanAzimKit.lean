@@ -43,7 +43,7 @@ open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
 /-- HOL `ys_fan_eq`（`lp_ineqs_proofs2-compiled.hl:150`）的 `(v,w)` 字形：
 `v,w ∈ dart1_of_fan` 上 y1..y6 全部显式化。与落库 `ys_eq`
 （`lp_ineqs_proofs:2187`）同陈述，本件仅按 crossdiag kit 命名转出。 -/
-theorem ysFan_eq (hfan : FAN 0 V E) {v w : V3} (hvw : (v, w) ∈ dart1OfFan V E) :
+theorem ysFan_eq {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3} (hvw : (v, w) ∈ dart1OfFan V E) :
     y1Fan (v, w) = ‖v‖ ∧ y2Fan (v, w) = ‖w‖ ∧
       y3Fan V E (v, w) = ‖sigmaFan 0 V E v w‖ ∧
       y4pFan V E (v, w) = dist w (sigmaFan 0 V E v w) ∧
@@ -52,7 +52,7 @@ theorem ysFan_eq (hfan : FAN 0 V E) {v w : V3} (hvw : (v, w) ∈ dart1OfFan V E)
   ys_eq hfan hvw
 
 /-- HOL `ys_fan_eq` 的投影字形（dart 变量形，供 crossdiag 消费）。 -/
-theorem ysFan_eq' (hfan : FAN 0 V E) {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
+theorem ysFan_eq' {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
     y1Fan d = ‖d.1‖ ∧ y2Fan d = ‖d.2‖ ∧
       y3Fan V E d = ‖sigmaFan 0 V E d.1 d.2‖ ∧
       y4pFan V E d = dist d.2 (sigmaFan 0 V E d.1 d.2) ∧
@@ -116,7 +116,7 @@ theorem dihV_le_pi (a b c d : V3) : dihV a b c d ≤ Real.pi := by
    - `CARD > 1`：`azim = azim 0 v w w'`；`azim < π` 时 `azim_dihv_same`
      给 `azim = dihV`（等式收口）；`π ≤ azim` 时 `dihV ≤ π ≤ azim`；
    - 否则 `azim_dart = 2π`，由 `dih_y ≤ 3π/2 < 2π` 收口。 -/
-theorem dihY_le_azimDart (hfan : FAN 0 V E) {d : V3 × V3}
+theorem dihY_le_azimDart {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {d : V3 × V3}
     (hd : d ∈ dart1OfFan V E) :
     dihY (y1Fan d) (y2Fan d) (y3Fan V E d) (y4pFan V E d) (y5Fan V E d)
         (y6Fan d) ≤ azimDart V E d := by

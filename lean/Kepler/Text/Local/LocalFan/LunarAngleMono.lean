@@ -104,7 +104,7 @@ theorem CONV0_AFF_GT_EQ {a b x v : V3} (hx : x ∈ conv0_p2 ({a, b} : Set V3))
           show 1 - α = β by linarith, mul_div_cancel_right₀ _ hβ0]
     linarith
 
-theorem AFF_GT_SAME_WITH_ENDS (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
+theorem AFF_GT_SAME_WITH_ENDS {v w : V3} (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
     affGt ({0, v} : Set V3) ({rhoNode1_p2 FF w} : Set V3) =
       affGt ({0, w} : Set V3) ({rhoNode1_p2 FF w} : Set V3) := by
   have h0c : (0 : V3) ∈ conv0_p2 ({v, w} : Set V3) := (LUNAR_IMP_INTERIOR_ANGLE1_EQ_PI h hl).1
@@ -172,13 +172,13 @@ theorem COLL_IN_AFF_GT_AFF_GT_EQ {x y z a : V3} (hcol : ¬ Collinear ℝ ({x, y,
     (AFF_GT_IN_IMP_SUBSET (COLL_IN_AFF_GT_TOO hcol ha) (INVS_IN_AFF_GT hcol ha))
     (AFF_GT_IN_IMP_SUBSET hcol ha)
 
-private theorem lunar_idx_ne_zero_one (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E)
+private theorem lunar_idx_ne_zero_one {v w : V3} (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E)
     {i : ℕ} (hiw : w = (rhoNode1_p2 FF)^[i] v) : ¬(i = 0) ∧ ¬(i = 1) :=
   ⟨fun h0 => hl.2.2.1 (by simpa [h0] using hiw.symm),
    fun h1 => (LOCAL_FAN_CHARACTER_OF_RHO_NODE (CVLF_LF_F h).1 (hl.2.1 (Set.mem_insert v {w}))).2.2
      (by rw [show rhoNode1_p2 FF v = w by simpa [h1] using hiw.symm]; exact hl.2.2.2)⟩
 
-theorem NEXT_OPOSITE_POINT_IS_NOT_IN_AFF_GT2 (h : convexLocalFan_p2 V E FF)
+theorem NEXT_OPOSITE_POINT_IS_NOT_IN_AFF_GT2 {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     ∃ i : ℕ, w = (rhoNode1_p2 FF)^[i] v ∧ i + 1 < V.ncard ∧ ¬(i = 0) ∧ ¬(i = 1) ∧
       ¬((rhoNode1_p2 FF)^[i + 1] v ∈ affGt ({0, v} : Set V3) ({rhoNode1_p2 FF v} : Set V3)) := by
@@ -186,7 +186,7 @@ theorem NEXT_OPOSITE_POINT_IS_NOT_IN_AFF_GT2 (h : convexLocalFan_p2 V E FF)
   have ⟨h0, h1⟩ := lunar_idx_ne_zero_one h hl hiV
   exact ⟨i, hiV, hi1, h0, h1, hnmem⟩
 
-theorem LUNAR_IMP_HALF_CIRCLE_SUBSET_AFF_GT100 (h : convexLocalFan_p2 V E FF)
+theorem LUNAR_IMP_HALF_CIRCLE_SUBSET_AFF_GT100 {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     ∃ i : ℕ, i < V.ncard ∧ ¬(i = 0) ∧ ¬(i = 1) ∧ w = (rhoNode1_p2 FF)^[i] v ∧
       ((fun l => (rhoNode1_p2 FF)^[l] v) '' {l : ℕ | 0 < l ∧ l < i}) ⊆
@@ -211,7 +211,7 @@ theorem ITER_CARD_MINUS1_EQ_IVS_RN1 (h : localFan_p2 V E FF) {v : V3} (hv : v �
     exact LOFA_IMP_ITER_RHO_NODE_ID h hv
   exact (hrv ▸ IVS_RHO_IDD h hvv).symm
 
-theorem AFF_IVS_RHO_NODE_EQQ (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
+theorem AFF_IVS_RHO_NODE_EQQ {v w : V3} (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
     affGt ({0, w} : Set V3) ({rhoNode1_p2 FF w} : Set V3) =
       affGt ({0, v} : Set V3) ({ivsRhoNode1_p2 FF v} : Set V3) := by
   obtain ⟨hlo, -⟩ := CVLF_LF_F h
@@ -236,7 +236,7 @@ theorem NOT_COLL_IMP_NOT_AFF_SUB {x y z v : V3} (hcol : ¬ Collinear ℝ ({x, y,
     ¬(v ∈ affGt ({x, y} : Set V3) ({z} : Set V3)) := fun hmem =>
   hcol (collinear_triple_iff.mpr (Or.inl (USEFULL_THHM hv hmem)))
 
-theorem HALP_CIRCLE_IS_INTERSECTION (h : convexLocalFan_p2 V E FF)
+theorem HALP_CIRCLE_IS_INTERSECTION {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) :
     ∃ i : ℕ, i < V.ncard ∧ ¬(i = 0) ∧ ¬(i = 1) ∧ w = (rhoNode1_p2 FF)^[i] v ∧
       ((fun l => (rhoNode1_p2 FF)^[l] v) '' {l : ℕ | 0 < l ∧ l < i}) =
@@ -295,7 +295,7 @@ theorem X_IN_AFF_GT_X {S : Set V3} (hS : S.Finite) (x : V3) :
   · rintro _ rfl; simp
   · rw [Finset.sum_eq_single_of_mem x hmem fun _ _ hu => by simp [hu]]; simp
 
-theorem IVS_RNODE_IN_AFF_V (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
+theorem IVS_RNODE_IN_AFF_V {v w : V3} (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
     ivsRhoNode1_p2 FF w ∈ affGt ({0, v} : Set V3) ({rhoNode1_p2 FF v} : Set V3) :=
   AFF_IVS_RHO_NODE_EQQ h ((LUNAR_COMM v w V E).mp hl) ▸ X_IN_AFF_GT_X (by simp) _
 
@@ -363,7 +363,7 @@ private theorem dihv_special_scale {x z w : V3} {t : ℝ} (ht : t ≠ 0) :
     norm_smul, Real.norm_eq_abs, abs_of_pos hsq]
   field_simp
 
-theorem LUNAR_IMP_INTERIOR_ANGLE_EQQ (h : convexLocalFan_p2 V E FF)
+theorem LUNAR_IMP_INTERIOR_ANGLE_EQQ {v w : V3} (h : convexLocalFan_p2 V E FF)
     (hl : lunar_p2 v w V E) : interiorAngle1_p2 0 FF v = interiorAngle1_p2 0 FF w := by
   obtain ⟨hlo, -⟩ := CVLF_LF_F h
   obtain ⟨fv, fw, hfv, hfw, -, hfzero⟩ := la5_conv02_extract (LUNAR_IMP_INTERIOR_ANGLE1_EQ_PI h hl).1
@@ -387,7 +387,7 @@ theorem LUNAR_IMP_INTERIOR_ANGLE_EQQ (h : convexLocalFan_p2 V E FF)
   rw [hvw, smul_smul, dihv_special_scale (mul_ne_zero (div_ne_zero one_ne_zero hfv.ne') (neg_ne_zero.mpr hfw.ne')),
       dihv_swap23]
 
-theorem HKIRPEP (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
+theorem HKIRPEP {v w : V3} (h : convexLocalFan_p2 V E FF) (hl : lunar_p2 v w V E) :
     (∀ u ∈ V \ {v, w}, interiorAngle1_p2 0 FF u = Real.pi) ∧
       0 < interiorAngle1_p2 0 FF v ∧
       interiorAngle1_p2 0 FF v ≤ Real.pi ∧

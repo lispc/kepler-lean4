@@ -271,7 +271,7 @@ theorem unique_azim0_point_fan (hfan : FAN x V E) (hu : {v, u} ∈ E)
   unique1_point_fan hfan hu hw
     ((azim_eq_zero_iff_alt (fan_not_collinear hfan hu) (fan_not_collinear hfan hw)).mp h0)
 
-theorem unique_azim_point_fan (hfan : FAN x V E) (hu : {v, u} ∈ E)
+theorem unique_azim_point_fan {w1 : V3} (hfan : FAN x V E) (hu : {v, u} ∈ E)
     (hw : {v, w} ∈ E) (hw1 : {v, w1} ∈ E) (heq : azim x v u w = azim x v u w1) : w = w1 :=
   unique1_point_fan hfan hw hw1
     ((azim_eq_azim_iff (fan_not_collinear hfan hu) (fan_not_collinear hfan hw)
@@ -289,7 +289,7 @@ theorem UNIQUE_SIGMA_FAN {x : V3} {V : Set V3} {E : Set (Set V3)} {v u w : V3}
     ((properties_of_setOfEdge_fan x V E v _ hfan).mpr hw)
     (le_antisymm (hσmin w hw hwu) (hmin _ hσmem hσne))
 
-theorem sum2_azim_fan (hfan : FAN x V E)
+theorem sum2_azim_fan {w1 w2 : V3} (hfan : FAN x V E)
     (hu : {v, u} ∈ E) (hw1 : {v, w1} ∈ E) (hw2 : {v, w2} ∈ E)
     (hle : azim x v u w1 ≤ azim x v u w2) :
     azim x v u w2 = azim x v u w1 + azim x v w1 w2 := by

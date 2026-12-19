@@ -82,10 +82,13 @@ private theorem deltaX_perm_sym (k : Nat) (hk : k < 6) (x : Fin 6 → ℝ) :
     deltaX (p i1 * p i1) (p i2 * p i2) (p i3 * p i3) (p i4 * p i4) (p i5 * p i5) (p i6 * p i6) =
       deltaXY x := by
   match k with
-  | 0 | 1 | 2 | 3 | 4 | 5 =>
+  | 0 =>
     dsimp [dihPerm, deltaXY]
     simp only [fin6_mk0, fin6_mk1, fin6_mk2, fin6_mk3, fin6_mk4, fin6_mk5]
-    try (unfold deltaX; ring)
+  | 1 | 2 | 3 | 4 | 5 =>
+    dsimp [dihPerm, deltaXY]
+    simp only [fin6_mk0, fin6_mk1, fin6_mk2, fin6_mk3, fin6_mk4, fin6_mk5]
+    unfold deltaX; ring
   | n + 6 => omega
 
 private theorem sqrt_4_y2_delta {y d : ℝ} (hy : 0 < y) (_hd : 0 < d) :
@@ -196,10 +199,13 @@ private theorem dihPerm_sumX (k : Nat) (hk : k < 6) (x : Fin 6 → ℝ) :
     let p : Nat → ℝ := fun j => if h : j < 6 then x ⟨j, h⟩ else 0
     p i1 * p i1 + p i2 * p i2 + p i3 * p i3 + p i4 * p i4 + p i5 * p i5 + p i6 * p i6 = sumX x := by
   match k with
-  | 0 | 1 | 2 | 3 | 4 | 5 =>
+  | 0 =>
     dsimp [dihPerm, sumX]
     simp only [fin6_mk0, fin6_mk1, fin6_mk2, fin6_mk3, fin6_mk4, fin6_mk5]
-    try ring
+  | 1 | 2 | 3 | 4 | 5 =>
+    dsimp [dihPerm, sumX]
+    simp only [fin6_mk0, fin6_mk1, fin6_mk2, fin6_mk3, fin6_mk4, fin6_mk5]
+    ring
   | n + 6 => omega
 
 private theorem dihYPerm_eq (k : Nat) (hk : k < 6) (x : Fin 6 → ℝ) :
@@ -342,7 +348,7 @@ theorem fold_dihNodes {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg r
     intro x
     have hS := dihPerm_sumX k hk x
     rw [hperm] at hS; dsimp only at hS
-    simp only [dif_pos h1, dif_pos h2, dif_pos h3, dif_pos h4, dif_pos h5, dif_pos h6] at hS
+    simp only [dite_eq_left h1, dite_eq_left h2, dite_eq_left h3, dite_eq_left h4, dite_eq_left h5, dite_eq_left h6] at hS
     simp only [n8, n2, n0, n1, n7, n6, n5, n4, n3]
     rw [← hS]
     exact dX4_S_eq (X1 x) (X2 x) (X3 x) (X4 x) (X5 x) (X6 x)
@@ -353,10 +359,10 @@ theorem fold_dihNodes {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg r
     have hypos : (0 : ℝ) < x ⟨i1, h1⟩ := hroot.coord_pos x hx ⟨i1, h1⟩
     have hsym := deltaX_perm_sym k hk x
     rw [hperm] at hsym; dsimp only at hsym
-    simp only [dif_pos h1, dif_pos h2, dif_pos h3, dif_pos h4, dif_pos h5, dif_pos h6] at hsym
+    simp only [dite_eq_left h1, dite_eq_left h2, dite_eq_left h3, dite_eq_left h4, dite_eq_left h5, dite_eq_left h6] at hsym
     have hdy := dihYPerm_eq k hk x
     rw [hperm] at hdy; dsimp only at hdy
-    simp only [dif_pos h1, dif_pos h2, dif_pos h3, dif_pos h4, dif_pos h5, dif_pos h6] at hdy
+    simp only [dite_eq_left h1, dite_eq_left h2, dite_eq_left h3, dite_eq_left h4, dite_eq_left h5, dite_eq_left h6] at hdy
     rw [← hdy, dihY_eq_atn hypos (by rw [hsym]; exact hDpos), hsym]
     have hsq := sqrt_4_y2_delta hypos hDpos
     simp only [n12, n9, n11, n10, hn8_eq x, zero_sub, X1, X2, X3, X4, X5, X6]
@@ -420,7 +426,7 @@ theorem fold_dihNodes {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg r
     intro x hx
     have hlt1 := hroot.shift_ok x hx k hk
     rw [hperm] at hlt1; dsimp only at hlt1
-    simp only [dif_pos h1, dif_pos h2, dif_pos h3, dif_pos h4, dif_pos h5, dif_pos h6] at hlt1
+    simp only [dite_eq_left h1, dite_eq_left h2, dite_eq_left h3, dite_eq_left h4, dite_eq_left h5, dite_eq_left h6] at hlt1
     have ht_eq : n12 x = (-(deltaX4 (X1 x) (X2 x) (X3 x) (X4 x) (X5 x) (X6 x))) *
         (2 * x ⟨i1, h1⟩ * Real.sqrt (deltaXY x))⁻¹ := by
       simp only [n12, n9, n11, n10, hn8_eq x, zero_sub]
@@ -580,8 +586,8 @@ private theorem fold_bumpNodes (accF : (Fin 6 → ℝ) → ℝ) (acc : List ((Fi
   set b9 : (Fin 6 → ℝ) → ℝ := fun _ => (125000 / 106929 : ℝ)
   set b10 : (Fin 6 → ℝ) → ℝ := fun x => b8 x * (125000 / 106929)
   set b11 : (Fin 6 → ℝ) → ℝ := fun x => accF x + b10 x
-  have s0 : evalOxFun6I acc (mkc ⟨1, 1⟩) = some b0 := by simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, hqHalf, b0]
-  have s1 : evalOxFun6I (b0 :: acc) (mkc ⟨63, 49⟩) = some b1 := by simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, hqH0, b1]
+  have s0 : evalOxFun6I acc (mkc ⟨1, 1⟩) = some b0 := by simp [evalOxFun6I, evalNodeFunI, mkc, hqHalf, b0]
+  have s1 : evalOxFun6I (b0 :: acc) (mkc ⟨63, 49⟩) = some b1 := by simp [evalOxFun6I, evalNodeFunI, mkc, hqH0, b1]
   have s2 : evalOxFun6I ([b1, b0] ++ acc) (mk2 4 0 base) = some b2 := by
     have ha : OxI.idxGetG ([b1, b0] ++ acc) 0 = some (fun x => x 0) := by
       rw [idxGetI_append _ _ 0 (by omega)]; exact hinv.hyN 0 (by decide)
@@ -621,7 +627,7 @@ private theorem fold_bumpNodes (accF : (Fin 6 → ℝ) → ℝ) (acc : List ((Fi
           idxGetI_append [b7, b6, b5] _ _ (by simp [base])]; exact get_m b4 [b3, b2, b1, b0]
     dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]; rw [ha, hb]; rfl
   have s9 : evalOxFun6I ([b8, b7, b6, b5, b4, b3, b2, b1, b0] ++ acc) (mkc ⟨125000, 106928⟩) = some b9 := by
-    simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, hqKB, b9]
+    simp [evalOxFun6I, evalNodeFunI, mkc, hqKB, b9]
   have s10 : evalOxFun6I ([b9, b8, b7, b6, b5, b4, b3, b2, b1, b0] ++ acc) (mk2 4 (base + 8) (base + 9)) = some b10 := by
     have ha : OxI.idxGetG ([b9, b8, b7, b6, b5, b4, b3, b2, b1, b0] ++ acc) (base + 8) = some b8 := by
       rw [show [b9, b8, b7, b6, b5, b4, b3, b2, b1, b0] ++ acc =
@@ -726,9 +732,9 @@ theorem mkOxNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg 
   have hVolQ : (qrVal (if cfg.gHalf then (⟨1, 23⟩ : OxI.QR) else ⟨1, 11⟩) : ℝ) = gR / 12 := by
     cases hgh : cfg.gHalf <;> simp [hgh, gR, qrVal] <;> norm_num
   have hGQ : (qrVal (if cfg.gHalf then (⟨1, 1⟩ : OxI.QR) else ⟨1, 0⟩) : ℝ) = gR := by
-    cases hgh : cfg.gHalf <;> (simp [hgh, gR, qrVal]; try norm_num)
+    (cases hgh : cfg.gHalf <;> simp [hgh, gR, qrVal]); norm_num
   have hNegGQ : (qrVal (if cfg.gHalf then (⟨-1, 1⟩ : OxI.QR) else ⟨-1, 0⟩) : ℝ) = -gR := by
-    cases hgh : cfg.gHalf <;> (simp [hgh, gR, qrVal]; try norm_num)
+    (cases hgh : cfg.gHalf <;> simp [hgh, gR, qrVal]); norm_num
   set th0 : (Fin 6 → ℝ) → ℝ := fun _ => gR / 12
   set th1 : (Fin 6 → ℝ) → ℝ := fun x => Real.sqrt (deltaXY x) * (gR / 12)
   set th2 : (Fin 6 → ℝ) → ℝ := fun _ => gR
@@ -748,14 +754,14 @@ theorem mkOxNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg 
       rw [heq]; exact idxGetI_cons_top f (m ++ acc6)
     have h50 := hinv6.hlen
     have s0 : evalOxFun6I acc6 (mkc (if cfg.gHalf then ⟨1, 23⟩ else ⟨1, 11⟩)) = some th0 := by
-      simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, hVolQ, th0]
+      simp [evalOxFun6I, evalNodeFunI, mkc, hVolQ, th0]
     have s1 : evalOxFun6I (th0 :: acc6) (mk2 4 38 base) = some th1 := by
       have ha : OxI.idxGetG (th0 :: acc6) 38 = some (fun x => Real.sqrt (deltaXY x)) := by
         rw [idxGetI_cons_old _ _ _ (by omega)]; exact hinv6.hsqrtD
       have hb : OxI.idxGetG (th0 :: acc6) base = some th0 := idxGetI_cons_top th0 acc6
       dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]; rw [ha, hb]; rfl
     have s2 : evalOxFun6I ([th1, th0] ++ acc6) (mkc (if cfg.gHalf then ⟨1, 1⟩ else ⟨1, 0⟩)) = some th2 := by
-      simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, hGQ, th2]
+      simp [evalOxFun6I, evalNodeFunI, mkc, hGQ, th2]
     have s3 : evalOxFun6I ([th2, th1, th0] ++ acc6) (mk2 4 45 (base + 2)) = some th3 := by
       have ha : OxI.idxGetG ([th2, th1, th0] ++ acc6) 45 = some (fun _ => 8 * mm1) := by
         rw [idxGetI_append _ _ 45 (by omega)]; exact hinv6.h8Mm1
@@ -768,9 +774,9 @@ theorem mkOxNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg 
       have hb : OxI.idxGetG ([th3, th2, th1, th0] ++ acc6) (base + 3) = some th3 := get_m6 th3 [th2, th1, th0]
       dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]; rw [ha, hb]; rfl
     have s5 : evalOxFun6I ([th4, th3, th2, th1, th0] ++ acc6) (mkc (if cfg.gHalf then ⟨-1, 1⟩ else ⟨-1, 0⟩)) = some th5 := by
-      simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, hNegGQ, th5]
+      simp [evalOxFun6I, evalNodeFunI, mkc, hNegGQ, th5]
     have s6 : evalOxFun6I ([th5, th4, th3, th2, th1, th0] ++ acc6) (mkc cfg.cB) = some th6 := by
-      simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, qrVal, th6]
+      simp [evalOxFun6I, evalNodeFunI, mkc, qrVal, th6]
     exact fold_cons_eq s0 (fold_cons_eq s1 (fold_cons_eq s2 (fold_cons_eq s3
       (fold_cons_eq s4 (fold_cons_eq s5 (fold_cons_eq s6 rfl))))))
   set accH := tHeadOut ++ acc6
@@ -942,13 +948,13 @@ theorem mkOxNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg 
             idxGetI_cons_old _ _ _ (by simp [curLin]), idxGetI_cons_top]
       have hb : OxI.idxGetG ([l1, l0] ++ accB) (curLin + 1) = some l1 := get_mB l1 [l0]
       dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]; rw [ha, hb]; rfl
-    have s3 : evalOxFun6I ([l2, l1, l0] ++ accB) (mkc cfg.cA) = some l3 := by simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, qrVal, l3]
+    have s3 : evalOxFun6I ([l2, l1, l0] ++ accB) (mkc cfg.cA) = some l3 := by simp [evalOxFun6I, evalNodeFunI, mkc, qrVal, l3]
     have s4 : evalOxFun6I ([l3, l2, l1, l0] ++ accB) (mk2 4 0 (curLin + 3)) = some l4 := by
       have ha : OxI.idxGetG ([l3, l2, l1, l0] ++ accB) 0 = some (fun x => x 0) := by
         rw [idxGetI_append _ _ 0 (by omega)]; exact hinvB.hyN 0 (by decide)
       have hb : OxI.idxGetG ([l3, l2, l1, l0] ++ accB) (curLin + 3) = some l3 := get_mB l3 [l2, l1, l0]
       dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]; rw [ha, hb]; rfl
-    have s5 : evalOxFun6I ([l4, l3, l2, l1, l0] ++ accB) (mkc cfg.cBb) = some l5 := by simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, qrVal, l5]
+    have s5 : evalOxFun6I ([l4, l3, l2, l1, l0] ++ accB) (mkc cfg.cBb) = some l5 := by simp [evalOxFun6I, evalNodeFunI, mkc, qrVal, l5]
     have s6 : evalOxFun6I ([l5, l4, l3, l2, l1, l0] ++ accB) (mk2 4 (curLin + 2) (curLin + 5)) = some l6 := by
       have ha : OxI.idxGetG ([l5, l4, l3, l2, l1, l0] ++ accB) (curLin + 2) = some l2 := by
         rw [show [l5, l4, l3, l2, l1, l0] ++ accB = [l5, l4, l3] ++ (l2 :: ([l1, l0] ++ accB)) from rfl,
@@ -961,7 +967,7 @@ theorem mkOxNodes_eval {cfg : OxDebtCfg} {root : CBox6} (hroot : OxRootCond cfg 
             idxGetI_append [l6, l5] _ _ (by simp [curLin])]; exact get_mB l4 [l3, l2, l1, l0]
       have hb : OxI.idxGetG ([l6, l5, l4, l3, l2, l1, l0] ++ accB) (curLin + 6) = some l6 := get_mB l6 [l5, l4, l3, l2, l1, l0]
       dsimp only [evalOxFun6I, evalNodeFunI, oxLit7R, mk2]; rw [ha, hb]; rfl
-    have s8 : evalOxFun6I ([l7, l6, l5, l4, l3, l2, l1, l0] ++ accB) (mkc cfg.cC) = some l8 := by simp [evalOxFun6I, evalNodeFunI, oxLit7R, mkc, qrVal, l8]
+    have s8 : evalOxFun6I ([l7, l6, l5, l4, l3, l2, l1, l0] ++ accB) (mkc cfg.cC) = some l8 := by simp [evalOxFun6I, evalNodeFunI, mkc, qrVal, l8]
     have s9 : evalOxFun6I ([l8, l7, l6, l5, l4, l3, l2, l1, l0] ++ accB) (mk2 2 (curLin + 7) (curLin + 8)) = some l9 := by
       have ha : OxI.idxGetG ([l8, l7, l6, l5, l4, l3, l2, l1, l0] ++ accB) (curLin + 7) = some l7 := by
         rw [show [l8, l7, l6, l5, l4, l3, l2, l1, l0] ++ accB = [l8] ++ (l7 :: ([l6, l5, l4, l3, l2, l1, l0] ++ accB)) from rfl,
@@ -1213,12 +1219,12 @@ theorem checkCompactTree_sound {cfg : OxDebtCfg} (certBoxes : Array CBox6)
       rcases le_total (x d) (qrVal c : ℝ) with hle | hge
       · refine checkCompactTree_sound certBoxes hcert l (boxSplitLeft cur d c) hchk.1 x (fun i => ?_)
         by_cases hid : i = d
-        · subst hid; simp [CBox6.mem, boxSplitLeft]; exact ⟨(hx i).1, hle⟩
-        · simp [CBox6.mem, boxSplitLeft, hid]; exact hx i
+        · subst hid; simp [boxSplitLeft]; exact ⟨(hx i).1, hle⟩
+        · simp [boxSplitLeft, hid]; exact hx i
       · refine checkCompactTree_sound certBoxes hcert r (boxSplitRight cur d c) hchk.2 x (fun i => ?_)
         by_cases hid : i = d
-        · subst hid; simp [CBox6.mem, boxSplitRight]; exact ⟨hge, (hx i).2⟩
-        · simp [CBox6.mem, boxSplitRight, hid]; exact hx i
+        · subst hid; simp [boxSplitRight]; exact ⟨hge, (hx i).2⟩
+        · simp [boxSplitRight, hid]; exact hx i
 
 /-- **MASTER ONE-SHOT OX DEBT CLOSURE THEOREM**:
 Given `checkOxRootB = true`, all leaf batches verified (`checkLeafBatch = true`),

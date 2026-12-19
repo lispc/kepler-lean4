@@ -298,7 +298,7 @@ private theorem cf4_aff_ge_eq_smul {v w : V3} (hv : v ≠ 0) (hw : w ≠ 0) (hvw
   exact ⟨fun ⟨t1, t2, ht1, ht2, h⟩ => ⟨t1, t2 * c, ht1, mul_nonneg ht2 hc.le, by rw [h, smul_smul]⟩,
     fun ⟨t1, t2, ht1, ht2, h⟩ => ⟨t1, t2 / c, ht1, div_nonneg ht2 hc.le, by rw [h, smul_smul]; field_simp⟩⟩
 
-theorem cf4_rotation_lemma
+theorem cf4_rotation_lemma {v u : V3}
     (hcol : ¬ Collinear ℝ (insert (0:V3) ({v, u} : Set V3))) (hnorm : ‖v‖ = ‖u‖) :
     ∃ f : ℝ → V3, f 0 = v ∧ f 1 = u ∧ (∀ t, ‖f t‖ = ‖v‖) ∧
       (∀ t ∈ Set.Icc 0 1, f t ∈ affGe {0} ({v, u} : Set V3)) ∧ Continuous f := by

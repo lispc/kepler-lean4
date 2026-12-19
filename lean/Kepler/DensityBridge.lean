@@ -489,10 +489,10 @@ noncomputable def fccBrickCenter (a b k : ℤ) : Kepler.Space3 :=
 lemma fccBrickCenter_mem (a b k : ℤ) : fccBrickCenter a b k ∈ fccCenters := by
   refine ⟨a, b, if Even (a + b) then 2 * k else 2 * k + 1, ?_, rfl⟩
   by_cases h : Even (a + b)
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     rcases h with ⟨m, hm⟩
     exact ⟨m + k, by linarith⟩
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     have hodd : Odd (a + b) := Int.not_even_iff_odd.mp h
     rcases hodd with ⟨m, hm⟩
     exact ⟨m + k + 1, by linarith⟩

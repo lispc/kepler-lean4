@@ -151,7 +151,7 @@ theorem sum_ite_mul_getD (n k : ℕ) (b : Rat) (x : List Rat) (hk : k < n) :
   have h : ∀ j ∈ Finset.range n, (if j = k then b else 0) * x.getD j 0 =
       if j = k then b * x.getD j 0 else 0 := fun j _ => by
     by_cases hjk : j = k <;> simp [hjk]
-  rw [Finset.sum_congr rfl h, Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr hk)]
+  rw [Finset.sum_congr rfl h, Finset.sum_ite_eq', ite_eq_left (Finset.mem_range.mpr hk)]
 
 /-- Bridge: the executable sparse dot product equals the dense `Finset`
 sum, provided all indices are in range. -/

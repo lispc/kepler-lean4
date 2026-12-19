@@ -494,7 +494,7 @@ theorem p21w_wedgeGe_eq_affGe {u v w1 w2 : V3}
 theorem pA_coll_of_ne {a b : V3} (h : a = b) : Collinear3 a b b :=
   h ▸ collinear3_of_eq rfl
 
-theorem pA_uv_ne (V : Set V3) (ul : List V3) (hX : X = mcell2 V ul)
+theorem pA_uv_ne {X : Set V3} (V : Set V3) (ul : List V3) (hX : X = mcell2 V ul)
     (hn : ¬nullSet X) : elV ul 0 ≠ elV ul 1 := fun heq =>
   hn (hX ▸ p21_mcell2_uv_null V ul heq)
 
@@ -541,7 +541,7 @@ theorem pA_mem_affGe_vertex {s t : Set V3} (hfin : (s ∪ t).Finite) {v : V3}
     by rw [Finset.sum_eq_single v (fun _ _ h => by simp [h])
         (fun h => absurd (hfin.mem_toFinset.mpr (Set.mem_union_left _ hv)) h)]; simp⟩
 
-theorem pA_radial_of_mcell2 (V : Set V3) (ul : List V3) (hs : saturated V)
+theorem pA_radial_of_mcell2 {X : Set V3} (V : Set V3) (ul : List V3) (hs : saturated V)
     (hp : Packing V) (hb : barV V 3 ul) (hX : X = mcell2 V ul) (hn : ¬nullSet X) :
     radialNorm (hl (truncateSimplex 1 ul)) (elV ul 0)
       (mcell2 V ul ∩ Metric.ball (elV ul 0) (hl (truncateSimplex 1 ul))) := by

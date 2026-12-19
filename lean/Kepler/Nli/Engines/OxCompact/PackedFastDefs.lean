@@ -574,28 +574,28 @@ noncomputable def evalStep {n : Nat} (cert : NLICert n) (prev : List (Jet n))
          | _, _ => none
   | 5 => match idxGetG prev nd.a with
          | some A =>
-           if han : dInvOK A.v && dInvOK (dVB cert.wq A)
+           if _han : dInvOK A.v && dInvOK (dVB cert.wq A)
            then some (dInv cert.wq A) else none
          | none => none
   | 6 => match idxGetG prev nd.a with
          | some A =>
-           if han : dSqrtOK A.v ⟨nd.p0, nd.p1⟩
+           if _han : dSqrtOK A.v ⟨nd.p0, nd.p1⟩
               && dSqrtOK (dVB cert.wq A) ⟨nd.p2, nd.p3⟩
            then some (dSqrt cert.wq ⟨nd.p0, nd.p1⟩ ⟨nd.p2, nd.p3⟩ A) else none
          | none => none
   | 7 => some nd.lit
   | 8 => match idxGetG prev nd.a with
          | some A =>
-           if hOK : dMatanOK cert.wq A = true then some (dMatan cert.wq A) else none
+           if _hOK : dMatanOK cert.wq A = true then some (dMatan cert.wq A) else none
          | none => none
   | 9 => match idxGetG prev nd.a with
          | some A => if nd.b = 1 then
-             (if hOK : dMatanOK cert.wq A = true then some (dMatan cert.wq A) else none)
+             (if _hOK : dMatanOK cert.wq A = true then some (dMatan cert.wq A) else none)
            else none
          | none => none
   | 10 => match idxGetG prev nd.a with
           | some A =>
-            if hOK : dAtanOK cert.wq A = true then some (dAtan cert.wq A) else none
+            if _hOK : dAtanOK cert.wq A = true then some (dAtan cert.wq A) else none
           | none => none
   -- 11: wide atan (range-reduced reciprocal branch; unconditional, see
   -- `AtanN.dAtanWide` / `AtanN.atanValueWide_mem`)

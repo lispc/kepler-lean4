@@ -72,8 +72,8 @@ theorem proj_nli_PackIneqDefA (h : TheNonlinearInequalities) : PackIneqDefA :=
 
 theorem certifiedIneqHoldsPilotCase : CertifiedIneqHolds "3397113841" := by
   unfold CertifiedIneqHolds lpIneqProp
-  rw [if_neg (by decide : ¬ ("3397113841" ∈ lpIneqIds))]
-  rw [if_pos rfl]
+  rw [ite_eq_right (by decide : ¬ ("3397113841" ∈ lpIneqIds))]
+  rw [ite_eq_left rfl]
   exact ineq_3397113841
 
 theorem linearProgrammingResultsOf (_hnl : TheNonlinearInequalities)

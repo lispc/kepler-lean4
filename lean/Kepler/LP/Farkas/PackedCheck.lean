@@ -98,7 +98,7 @@ theorem sortedRows_cons_cons {p q : Nat × Int} {rest : List (Nat × Int)}
 theorem sortedRows_tail {p : Nat × Int} :
     ∀ {rest : List (Nat × Int)}, sortedRows (p :: rest) = true → sortedRows rest = true
   | [], _ => rfl
-  | q :: rest, h => (sortedRows_cons_cons h).2
+  | _ :: _, h => (sortedRows_cons_cons h).2
 
 /-- The head row index is strictly below every later row index. -/
 theorem sortedRows_head_lt {p : Nat × Int} :
@@ -116,7 +116,7 @@ theorem sortedRows_head_lt {p : Nat × Int} :
 theorem spLookup_cons (p : Nat × Int) (c : List (Nat × Int)) (j : Nat) :
     spLookup (p :: c) j = if p.1 == j then p.2 else spLookup c j := by
   simp only [spLookup, List.find?_cons]
-  cases h : p.1 == j <;> simp [h]
+  cases p.1 == j <;> simp
 
 /-- Lookup in a column whose rows are all strictly above `j0` is 0. -/
 theorem spLookup_eq_zero_of_gt {j0 : Nat} :
@@ -129,7 +129,7 @@ theorem spLookup_eq_zero_of_gt {j0 : Nat} :
         rw [beq_eq_false_iff_ne]
         omega
       rw [hne]
-      simp only [Bool.false_eq_true, if_false]
+      simp only [Bool.false_eq_true, ite_false]
       exact spLookup_eq_zero_of_gt (fun q hq => h q (List.mem_cons_of_mem _ hq))
 
 /-- Dense image length. -/
@@ -214,14 +214,14 @@ theorem spDense_dot_eq_spDotF (c : List (Nat × Int)) (n : Nat) (ms : List Nat)
           by_cases h : p.1 = j
           · subst h
             have hb : (p.1 == p.1) = true := by rw [beq_iff_eq]
-            rw [if_pos hb, if_pos rfl, hzero]
+            rw [ite_eq_left hb, ite_eq_left rfl, hzero]
             simp
           · have hb : (p.1 == j) = false := by rw [beq_eq_false_iff_ne]; exact h
             have hbf : ¬ ((p.1 == j) = true) := by rw [hb]; simp
-            rw [if_neg hbf, if_neg h, zero_add]
+            rw [ite_eq_right hbf, ite_eq_right h, zero_add]
         rw [Finset.sum_congr rfl (fun j _ => h1 j), Finset.sum_add_distrib,
           Finset.sum_ite_eq]
-        rw [if_pos (Finset.mem_range.mpr hj0)]
+        rw [ite_eq_left (Finset.mem_range.mpr hj0)]
       have hpt2 :
           (∑ j ∈ Finset.range n, (ms.getD j 0 : Int) * (spDense (p :: rest) n).getD j 0)
             = (∑ j ∈ Finset.range n, (ms.getD j 0 : Int) * spLookup (p :: rest) j) := by

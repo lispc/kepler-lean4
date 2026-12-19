@@ -72,7 +72,11 @@ public import Kepler.Graphs.QuasiOrder
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Function
-public import Mathlib.Data.Set.Lattice
+public import Mathlib.Data.Set.Lattice.Bounded
+public import Mathlib.Data.Set.Lattice.Disjoint
+public import Mathlib.Data.Set.Lattice.Image
+public import Mathlib.Data.Set.Lattice.Indexed
+public import Mathlib.Data.Set.Lattice.Order
 
 @[expose] public section
 
@@ -187,23 +191,23 @@ theorem pr_Hom_pres_nodes {φ : α → β} {Fs₁ : Fgraph α} {Fs₂ : Fgraph �
   ext x
   constructor
   · rintro ⟨v, hv, rfl⟩
-    simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hv ⊢
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hv ⊢
     obtain ⟨F, hF, hvF⟩ := hv
     obtain ⟨F', hF', hc⟩ := h1 F hF
     exact ⟨F', hF', (cong_mem hc).mp (List.mem_map_of_mem hvF)⟩
   · intro hx
-    simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hx
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hx
     obtain ⟨F', hF', hxF'⟩ := hx
     obtain ⟨F, hF, hc⟩ := h2 F' hF'
     have hxm : x ∈ F.map φ := (cong_mem hc).mpr hxF'
     obtain ⟨v, hvF, rfl⟩ := List.mem_map.mp hxm
-    exact ⟨v, by simp only [Set.mem_iUnion, Set.mem_setOf_eq]; exact ⟨F, hF, hvF⟩, rfl⟩
+    exact ⟨v, by simp only [Set.mem_iUnion, Set.mem_ofPred_eq]; exact ⟨F, hF, hvF⟩, rfl⟩
 
 /-- Node set of a face-set is unchanged by reversing every face. -/
 theorem biUnion_reverse_image (G : Fgraph α) :
     (⋃ F ∈ List.reverse '' G, {v | v ∈ F}) = ⋃ F ∈ G, {v | v ∈ F} := by
   ext v
-  simp only [Set.mem_iUnion, Set.mem_setOf_eq, Set.mem_image]
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_image]
   constructor
   · rintro ⟨F, ⟨F₀, hF₀, rfl⟩, hv⟩
     exact ⟨F₀, hF₀, List.mem_reverse.mp hv⟩
@@ -337,7 +341,7 @@ theorem biUnion_cons_setOf (F₁ : List α) (Fs₁ : fgraph α) :
     (⋃ F ∈ {F | F ∈ F₁ :: Fs₁}, {v | v ∈ F}) =
       {v | v ∈ F₁} ∪ ⋃ F ∈ {F | F ∈ Fs₁}, {v | v ∈ F} := by
   ext v
-  simp only [Set.mem_iUnion, Set.mem_setOf_eq, Set.mem_union]
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_union]
   constructor
   · rintro ⟨F, hF, hv⟩
     rcases List.mem_cons.mp hF with rfl | hF
@@ -396,7 +400,7 @@ theorem is_iso_Cons {φ : α → β} {F₁ : List α} {Fs₁' : fgraph α} {Fs�
         exact ⟨F, (List.mem_cons.mp hF).resolve_left hFne, hc'⟩
       · refine Set.InjOn.mono ?_ hinj
         intro x hx
-        simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hx ⊢
+        simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hx ⊢
         obtain ⟨F, hF, hxF⟩ := hx
         exact ⟨F, List.mem_cons_of_mem _ hF, hxF⟩
     · rw [← biUnion_cons_setOf]; exact hinj
@@ -471,7 +475,7 @@ theorem mapLe_trans {m₁ m₂ m₃ : α → Option β} (h₁ : mapLe m₁ m₂)
   intro x hx
   have e1 := h₁ x hx
   have hx2 : x ∈ mapDom m₂ := by
-    rw [mapDom, Set.mem_setOf_eq] at hx ⊢
+    rw [mapDom, Set.mem_ofPred_eq] at hx ⊢
     rwa [e1] at hx
   exact e1.trans (h₂ x hx2)
 
@@ -481,7 +485,7 @@ theorem mapAdd_le_mapE {m m' h : α → Option β} (hl : mapLe (mapAdd m m') h) 
   cases hx' : m' x with
   | none => simp [mapDom, hx'] at hx
   | some v =>
-    have e := hl x (by rw [mapDom, Set.mem_setOf_eq, mapAdd_eq_right hx']; rfl)
+    have e := hl x (by rw [mapDom, Set.mem_ofPred_eq, mapAdd_eq_right hx']; rfl)
     rw [mapAdd_eq_right hx'] at e
     exact e
 
@@ -492,7 +496,7 @@ theorem mapAdd_le_mapI {m m' h : α → Option β} (hl : mapLe m h) (hr : mapLe 
   cases hx' : m' x with
   | some v =>
     rw [mapAdd_eq_right hx', ← hx']
-    exact hr x (by rw [mapDom, Set.mem_setOf_eq, hx']; rfl)
+    exact hr x (by rw [mapDom, Set.mem_ofPred_eq, hx']; rfl)
   | none =>
     rw [mapAdd_eq_left hx']
     apply hl x
@@ -508,7 +512,7 @@ theorem map_compatI {m m' : α → Option β} {h : α → β} (hl : mapLe m (som
   cases hx' : m' x with
   | none => exact (mapAdd_eq_left hx').symm
   | some v =>
-    have e1 := hr x (by rw [mapDom, Set.mem_setOf_eq, hx']; rfl)
+    have e1 := hr x (by rw [mapDom, Set.mem_ofPred_eq, hx']; rfl)
     have e2 := hl x hx
     rw [hx'] at e1
     rw [mapAdd_eq_right hx']
@@ -532,7 +536,7 @@ theorem injOn_mapAdd {m m' : α → Option β} {f : α → β}
         exact e
     · cases hx' : m' x with
       | some v =>
-        have e := hr x (by rw [mapDom, Set.mem_setOf_eq, hx']; rfl)
+        have e := hr x (by rw [mapDom, Set.mem_ofPred_eq, hx']; rfl)
         rw [hx'] at e
         rw [mapAdd_eq_right hx']
         exact e
@@ -553,10 +557,10 @@ theorem mem_of_mapOf_eq_some [DecidableEq α] {ps : List (α × β)} {x : α} {y
     obtain ⟨a, b⟩ := p
     by_cases h : x = a
     · subst h
-      rw [mapOf_cons, if_pos rfl]
+      rw [mapOf_cons, ite_eq_left rfl]
       intro hh
       exact List.mem_cons.mpr (Or.inl (by rw [Option.some.inj hh]))
-    · rw [mapOf_cons, if_neg h]
+    · rw [mapOf_cons, ite_eq_right h]
       intro hh
       exact List.mem_cons.mpr (Or.inr (ih hh))
 
@@ -572,7 +576,7 @@ theorem mapOf_eq_some_iff [DecidableEq α] {ps : List (α × β)}
     have ha : a ∉ ps.map Prod.fst := (List.nodup_cons.mp hd).1
     by_cases h : x = a
     · subst h
-      rw [mapOf_cons, if_pos rfl]
+      rw [mapOf_cons, ite_eq_left rfl]
       constructor
       · intro hh
         exact List.mem_cons.mpr (Or.inl (by rw [Option.some.inj hh]))
@@ -581,7 +585,7 @@ theorem mapOf_eq_some_iff [DecidableEq α] {ps : List (α × β)}
         · obtain ⟨-, rfl⟩ := (Prod.mk.injEq _ _ _ _).mp hh
           rfl
         · exact absurd (List.mem_map_of_mem hh) ha
-    · rw [mapOf_cons, if_neg h]
+    · rw [mapOf_cons, ite_eq_right h]
       constructor
       · intro hh
         exact List.mem_cons.mpr (Or.inr ((ih hd').mp hh))
@@ -629,7 +633,7 @@ theorem fst_inj_of_nodup_snd {ps : List (α × β)} (hd : (ps.map Prod.snd).Nodu
 theorem injOn_mapOf [DecidableEq α] {ps : List (α × β)}
     (hd : (ps.map Prod.snd).Nodup) : Set.InjOn (mapOf ps) (mapDom (mapOf ps)) := by
   intro x hx y hy hxy
-  rw [mapDom, Set.mem_setOf_eq] at hx
+  rw [mapDom, Set.mem_ofPred_eq] at hx
   obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp hx
   rw [ha] at hxy
   exact fst_inj_of_nodup_snd hd (mem_of_mapOf_eq_some ha) (mem_of_mapOf_eq_some hxy.symm)
@@ -657,10 +661,10 @@ theorem mapOf_zip_submap [DecidableEq α] {xs : List α} {ys : List β} {f : α 
         · intro h
           constructor
           · have hxd : x ∈ mapDom (mapOf ((x, y) :: xs.zip ys)) := by
-              rw [mapDom, Set.mem_setOf_eq, mapOf_cons, if_pos rfl]
+              rw [mapDom, Set.mem_ofPred_eq, mapOf_cons, ite_eq_left rfl]
               rfl
             have e := h x hxd
-            rw [mapOf_cons, if_pos rfl] at e
+            rw [mapOf_cons, ite_eq_left rfl] at e
             exact (Option.some.inj e).symm
           · intro z hz
             have hmem : z ∈ xs := by
@@ -668,21 +672,21 @@ theorem mapOf_zip_submap [DecidableEq α] {xs : List α} {ys : List β} {f : α 
               rwa [List.map_fst_zip (by omega)] at hm
             have hzx : z ≠ x := fun he => hx (he ▸ hmem)
             have hz' : z ∈ mapDom (mapOf ((x, y) :: xs.zip ys)) := by
-              rw [mapDom, Set.mem_setOf_eq] at hz ⊢
-              rw [mapOf_cons, if_neg hzx]
+              rw [mapDom, Set.mem_ofPred_eq] at hz ⊢
+              rw [mapOf_cons, ite_eq_right hzx]
               exact hz
             have e := h z hz'
-            rwa [mapOf_cons, if_neg hzx] at e
+            rwa [mapOf_cons, ite_eq_right hzx] at e
         · rintro ⟨h1, h2⟩
           intro z hz
           by_cases hzx : z = x
           · subst hzx
-            rw [mapOf_cons, if_pos rfl, ← h1]
+            rw [mapOf_cons, ite_eq_left rfl, ← h1]
             rfl
-          · rw [mapOf_cons, if_neg hzx]
+          · rw [mapOf_cons, ite_eq_right hzx]
             apply h2
-            rw [mapDom, Set.mem_setOf_eq] at hz ⊢
-            rw [mapOf_cons, if_neg hzx] at hz
+            rw [mapDom, Set.mem_ofPred_eq] at hz ⊢
+            rw [mapOf_cons, ite_eq_right hzx] at hz
             exact hz
       rw [List.zip_cons_cons, List.map_cons, List.cons.injEq, hstep, ih hlen hd']
 
@@ -749,7 +753,7 @@ theorem compat_correct [BEq α] [BEq β] [LawfulBEq α] [LawfulBEq β] [Decidabl
     constructor
     · -- mapLe (mapOf I) (mapAdd (mapOf I) (mapOf I'))
       intro x hx
-      rw [mapDom, Set.mem_setOf_eq, isSome_mapOf_iff] at hx
+      rw [mapDom, Set.mem_ofPred_eq, isSome_mapOf_iff] at hx
       obtain ⟨⟨a, b⟩, hab, hax⟩ := List.mem_map.mp hx
       have hax' : a = x := hax
       subst hax'
@@ -790,7 +794,7 @@ theorem compat_correct [BEq α] [BEq β] [LawfulBEq α] [LawfulBEq β] [Decidabl
     have hmx : mapOf I' x = some y := (eI' x y).mpr hp
     have hmx' : mapOf I x' = some y' := (eI x' y').mpr hq
     have hx'dom : x' ∈ mapDom (mapOf I) := by
-      rw [mapDom, Set.mem_setOf_eq, hmx']; rfl
+      rw [mapDom, Set.mem_ofPred_eq, hmx']; rfl
     have hle' := hle x' hx'dom
     constructor
     · intro hxx
@@ -801,7 +805,7 @@ theorem compat_correct [BEq α] [BEq β] [LawfulBEq α] [LawfulBEq β] [Decidabl
     · intro hyy
       have hxdom : x ∈ mapDom (mapAdd (mapOf I) (mapOf I')) := by
         rw [mapAdd_dom]
-        exact Or.inr (by rw [mapDom, Set.mem_setOf_eq, hmx]; rfl)
+        exact Or.inr (by rw [mapDom, Set.mem_ofPred_eq, hmx]; rfl)
       have hx'dom2 : x' ∈ mapDom (mapAdd (mapOf I) (mapOf I')) := by
         rw [mapAdd_dom]
         exact Or.inl hx'dom
@@ -873,15 +877,15 @@ theorem mapOf_filter_all_bne [DecidableEq α] [BEq α] [LawfulBEq α]
     · subst ha
       rw [List.filter_cons_of_pos (p := fun xy : α × β => I.all fun q => xy.1 != q.1)
           (all_bne_not_mem_map_fst.mpr hx),
-        mapOf_cons, if_pos rfl, mapOf_cons, if_pos rfl]
+        mapOf_cons, ite_eq_left rfl, mapOf_cons, ite_eq_left rfl]
     · cases hp : (fun xy => I.all fun q => xy.1 != q.1) (a, b) with
       | true =>
         rw [List.filter_cons_of_pos (p := fun xy : α × β => I.all fun q => xy.1 != q.1) hp,
-          mapOf_cons, if_neg ha, mapOf_cons, if_neg ha, ih]
+          mapOf_cons, ite_eq_right ha, mapOf_cons, ite_eq_right ha, ih]
       | false =>
         rw [List.filter_cons_of_neg (p := fun xy : α × β => I.all fun q => xy.1 != q.1)
             (by simp [hp]),
-          mapOf_cons, if_neg ha, ih]
+          mapOf_cons, ite_eq_right ha, ih]
 
 /-- PlaneGraphIso.thy: `merge0_correct`. -/
 theorem merge0_correct [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β] [DecidableEq α]
@@ -1076,7 +1080,7 @@ theorem pr_iso_test_rec_correct [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
         rw [hmerge_eq, mapAdd_dom]
         congr 1
         ext x
-        simp only [mapDom, Set.mem_setOf_eq, isSome_mapOf_iff, hfst]
+        simp only [mapDom, Set.mem_ofPred_eq, isSome_mapOf_iff, hfst]
       refine ⟨φ, ?_, hleI, ?_⟩
       · rw [is_iso_Cons hFs1 hFs2 hnc1 hnc2]
         refine ⟨F₂, hF₂, hlen, hiso, ⟨n, hmapF⟩, ?_⟩
@@ -1117,7 +1121,7 @@ theorem pr_iso_test_rec_correct [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
         List.map_fst_zip (by omega)
       have hdomI' : mapDom (mapOf (F₁.zip (F₂.rotate (n % F₂.length)))) = {v | v ∈ F₁} := by
         ext x
-        simp only [mapDom, Set.mem_setOf_eq, isSome_mapOf_iff, hfst]
+        simp only [mapDom, Set.mem_ofPred_eq, isSome_mapOf_iff, hfst]
       have hcomp : compat (F₁.zip (F₂.rotate (n % F₂.length))) I = true := by
         rw [compat_correct hI hI']
         constructor

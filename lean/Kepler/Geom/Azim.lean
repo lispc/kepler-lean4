@@ -129,7 +129,7 @@ private theorem align_e3_eq {v w e3 f3 : V3} (hwv : w ≠ v)
 
 /-! ## Three-Point Collinearity Characterization -/
 
-theorem collinear3_iff_smul (hw : w ≠ v) :
+theorem collinear3_iff_smul {w v w1 : V3} (hw : w ≠ v) :
     Collinear3 v w w1 ↔ ∃ c : ℝ, w1 - v = c • (w - v) := by
   constructor
   · intro h
@@ -152,7 +152,7 @@ theorem collinear3_iff_smul (hw : w ≠ v) :
     · exact ⟨1, by simp⟩
     · exact ⟨c, by rw [vadd_eq_add, ← hc]; abel⟩
 
-theorem collinear3_of_eq (he : w = v) : Collinear3 v w w1 := by
+theorem collinear3_of_eq {w v w1 : V3} (he : w = v) : Collinear3 v w w1 := by
   subst he
   show Collinear ℝ ({w, w, w1} : Set V3)
   rw [show ({w, w, w1} : Set V3) = {w, w1} by ext x; simp]
@@ -160,7 +160,7 @@ theorem collinear3_of_eq (he : w = v) : Collinear3 v w w1 := by
 
 /-! ## Basic Properties of Orthonormal Frames -/
 
-theorem on3_linearIndependent (h : Orthonormal3 e1 e2 e3) :
+theorem on3_linearIndependent {e1 e2 e3 : V3} (h : Orthonormal3 e1 e2 e3) :
     LinearIndependent ℝ (![e1, e2, e3] : Fin 3 → V3) := by
   obtain ⟨h11, h22, h33, h12, h13, h23, -⟩ := h
   have h21 : (e2 : Fin 3 → ℝ) ⬝ᵥ e1 = 0 := by rwa [dotProduct_comm]
@@ -174,10 +174,10 @@ theorem on3_linearIndependent (h : Orthonormal3 e1 e2 e3) :
     simpa [WithLp.ofLp_add, WithLp.ofLp_smul, add_dotProduct, smul_dotProduct,
       h11, h22, h33, h12, h13, h23, h21, h31, h32] using hdot
 
-noncomputable def on3_basis (h : Orthonormal3 e1 e2 e3) : Module.Basis (Fin 3) ℝ V3 :=
+noncomputable def on3_basis {e1 e2 e3 : V3} (h : Orthonormal3 e1 e2 e3) : Module.Basis (Fin 3) ℝ V3 :=
   basisOfLinearIndependentOfCardEqFinrank (on3_linearIndependent h) (by simp)
 
-theorem on3_expand (h : Orthonormal3 e1 e2 e3) (u : V3) :
+theorem on3_expand {e1 e2 e3 : V3} (h : Orthonormal3 e1 e2 e3) (u : V3) :
     u = (u ⬝ᵥ e1) • e1 + (u ⬝ᵥ e2) • e2 + (u ⬝ᵥ e3) • e3 := by
   have hcopy := h
   obtain ⟨h11, h22, h33, h12, h13, h23, -⟩ := h
@@ -202,7 +202,7 @@ theorem on3_expand (h : Orthonormal3 e1 e2 e3) (u : V3) :
 /-! ## Cross-Product Identities for Right-Handed Frames -/
 
 /-- ON 右手标架满足 `e1 × e2 = e3`（Pi 侧）。 -/
-theorem on3_cross (h : Orthonormal3 e1 e2 e3) :
+theorem on3_cross {e1 e2 e3 : V3} (h : Orthonormal3 e1 e2 e3) :
     crossProduct (e1 : Fin 3 → ℝ) (e2 : Fin 3 → ℝ) = (e3 : Fin 3 → ℝ) := by
   have hcopy := h
   obtain ⟨h11, h22, h33, h12, -, -, hpos⟩ := h
@@ -287,7 +287,7 @@ theorem exists_on3_eq_smul (u : V3) (hu : u ≠ 0) :
 /-! ## Frame Changes and `ℂ` Coordinates -/
 
 /-- 同轴（e3 = f3）两个右手 ON 标架的平面 ℂ 坐标相差一个单位复数倍。 -/
-theorem on3_axis_change (he : Orthonormal3 e1 e2 e3) (hf : Orthonormal3 f1 f2 f3)
+theorem on3_axis_change {e1 e2 e3 f1 f2 f3 : V3} (he : Orthonormal3 e1 e2 e3) (hf : Orthonormal3 f1 f2 f3)
     (h3 : e3 = f3) :
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ x : V3,
       ((x ⬝ᵥ e1) + (x ⬝ᵥ e2) * I = u * ((x ⬝ᵥ f1) + (x ⬝ᵥ f2) * I)) := by
@@ -401,7 +401,7 @@ theorem exists_angle_diff (a b : ℂ) (ha : a ≠ 0) :
 /-! ## Satisfaction of `AzimSpec` -/
 
 /-- 轴向量的平面分量正交性。 -/
-theorem axis_perp (hax : (w - v : V3) = dist w v • e3) (he : Orthonormal3 e1 e2 e3) :
+theorem axis_perp {w v e3 e1 e2 : V3} (hax : (w - v : V3) = dist w v • e3) (he : Orthonormal3 e1 e2 e3) :
     (w - v : V3) ⬝ᵥ e1 = 0 ∧ (w - v : V3) ⬝ᵥ e2 = 0 := by
   obtain ⟨-, -, -, -, he13, he23, -⟩ := he
   constructor
@@ -409,7 +409,7 @@ theorem axis_perp (hax : (w - v : V3) = dist w v • e3) (he : Orthonormal3 e1 e
   · rw [← inner_eq_dot, hax, real_inner_smul_left, inner_eq_dot, dotProduct_comm, he23, mul_zero]
 
 /-- ℂ 坐标等式 → V3 表示（AzimSpec 身体的构造方向）。 -/
-theorem rep_of_zOf {v w : V3} (he : Orthonormal3 e1 e2 e3)
+theorem rep_of_zOf {e1 e2 e3 v w : V3} (he : Orthonormal3 e1 e2 e3)
     (hax : (w - v : V3) = dist w v • e3) (hw : w ≠ v)
     (y : V3) (τ ρ : ℝ) (hy : zOf e1 e2 (y - v) = ρ * Complex.exp (τ * I)) :
     y - v = (ρ * Real.cos τ) • e1 + (ρ * Real.sin τ) • e2
@@ -428,7 +428,7 @@ theorem rep_of_zOf {v w : V3} (he : Orthonormal3 e1 e2 e3)
   rwa [hax, smul_smul, div_mul_cancel₀ _ hd.ne']
 
 /-- V3 表示 → ℂ 坐标等式。 -/
-theorem zOf_of_rep {v w : V3} (he : Orthonormal3 e1 e2 e3)
+theorem zOf_of_rep {e1 e2 e3 v w : V3} (he : Orthonormal3 e1 e2 e3)
     (hax : (w - v : V3) = dist w v • e3)
     {y : V3} {τ ρ hY : ℝ}
     (hy : y - v = (ρ * Real.cos τ) • e1 + (ρ * Real.sin τ) • e2 + hY • (w - v)) :
@@ -452,7 +452,7 @@ theorem zOf_of_rep {v w : V3} (he : Orthonormal3 e1 e2 e3)
   ring
 
 /-- z 坐标非零 ↔ 非共线。 -/
-theorem zOf_ne_zero_iff {v w : V3} (he : Orthonormal3 e1 e2 e3)
+theorem zOf_ne_zero_iff {e1 e2 e3 v w : V3} (he : Orthonormal3 e1 e2 e3)
     (hax : (w - v : V3) = dist w v • e3) (hw : w ≠ v) (y : V3) :
     zOf e1 e2 (y - v) ≠ 0 ↔ ¬ Collinear3 v w y := by
   have hd : 0 < dist w v := dist_pos.mpr hw
@@ -483,7 +483,7 @@ theorem zOf_ne_zero_iff {v w : V3} (he : Orthonormal3 e1 e2 e3)
     rwa [hax, smul_smul, div_mul_cancel₀ _ hd.ne']
 
 /-- AzimSpec 在非退化情形可满足（flyspeck.ml AZIM_EXISTS）。 -/
-theorem azimSpec_exists (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2) :
+theorem azimSpec_exists {v w w1 w2 : V3} (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2) :
     ∃ θ, AzimSpec v w w1 w2 θ := by
   have hwv : w ≠ v := fun he => h1 (collinear3_of_eq he)
   obtain ⟨f1, f2, f3, hf, halign⟩ := exists_on3_eq_smul (w - v) (sub_ne_zero.mpr hwv)
@@ -528,7 +528,7 @@ theorem azimSpec_exists (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2) 
   · simpa [he3f] using rep_of_zOf he hax hwv w2 _ _ hz2e
 
 /-- AzimSpec 见证唯一（flyspeck.ml AZIM_UNIQUE 的角色）。 -/
-theorem azimSpec_unique (hwv : w ≠ v)
+theorem azimSpec_unique {w v w1 w2 : V3} {θ θ' : ℝ} (hwv : w ≠ v)
     (hθ : AzimSpec v w w1 w2 θ) (hθ' : AzimSpec v w w1 w2 θ') : θ = θ' := by
   obtain ⟨hb0, hb1, _, _, hframes⟩ := hθ
   obtain ⟨hb0', hb1', _, _, hframes'⟩ := hθ'
@@ -576,7 +576,7 @@ theorem azimSpec_unique (hwv : w ≠ v)
   exact hk
 
 /-- 非退化情形下 azim 由 spec 决定（flyspeck.ml SELECT_CONV 的角色）。 -/
-theorem azim_eq_of_spec (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2)
+theorem azim_eq_of_spec {v w w1 w2 : V3} (h1 : ¬ Collinear3 v w w1) (h2 : ¬ Collinear3 v w w2)
     {θ : ℝ} (hθ : AzimSpec v w w1 w2 θ) : azim v w w1 w2 = θ := by
   have hwv : w ≠ v := fun he => h1 (collinear3_of_eq he)
   show (if Collinear3 v w w1 ∨ Collinear3 v w w2 then (0 : ℝ)

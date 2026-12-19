@@ -18,7 +18,7 @@ namespace Kepler.Text
 
 section PermWindow
 
-variable {α : Type*} [DecidableEq α] {p : Equiv.Perm α}
+variable {α : Type*} {p : Equiv.Perm α}
 
 /-- Orbit-window power injectivity: `a < b < |orbit|` and `(p^a) x = (p^b) x` is impossible. -/
 theorem orbitMap_pow_inj {s : Finset α} (hp : PermutesOn p s)

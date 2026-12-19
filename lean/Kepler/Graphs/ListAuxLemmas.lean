@@ -190,7 +190,7 @@ theorem splitAtRec_eq_append {c : α} (bs vs : List α) :
       have e2 : splitAtRec c bs (a :: as) = splitAtRec c (bs ++ [a]) as := by
         rw [show splitAtRec c bs (a :: as) =
             if (a == c) then (bs, as) else splitAtRec c (bs ++ [a]) as from rfl,
-          if_neg (fun h' => h (beq_iff_eq.mp h'))]
+          ite_eq_right (fun h' => h (beq_iff_eq.mp h'))]
       rw [e2, ih (bs ++ [a]), e]
       show ((bs ++ [a]) ++ (splitAt c as).1, (splitAt c as).2) =
         (bs ++ ([a] ++ (splitAt c as).1), (splitAt c as).2)
@@ -373,9 +373,9 @@ variable [LawfulBEq α]
 theorem inbetween_inset {x a b : α} {xs : List α} (h : x ∈ between xs a b) : x ∈ xs := by
   rw [between_def] at h
   by_cases hb : (splitAt a xs).2.contains b
-  · rw [if_pos hb] at h
+  · rw [ite_eq_left hb] at h
     exact splitAt_in_snd (splitAt_in_fst h)
-  · rw [if_neg hb] at h
+  · rw [ite_eq_right hb] at h
     rcases List.mem_append.mp h with h | h
     · exact splitAt_in_snd h
     · exact splitAt_in_fst (splitAt_in_fst h)
@@ -398,7 +398,7 @@ theorem set_between_id {x y : α} {xs : List α} (hd : xs.Nodup) (hx : x ∈ xs)
     rw [between_def, ← hsp]
     show (if b.contains x then (splitAt x b).1 else b ++ (splitAt x a).1) = b ++ a
     have hcb : ¬ (b.contains x) := mt List.contains_iff_mem.mp hxb
-    rw [if_neg hcb, splitAt_no_ram hxa]
+    rw [ite_eq_right hcb, splitAt_no_ram hxa]
   rw [hb, hsplit]
   constructor
   · intro h
@@ -438,7 +438,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
     obtain ⟨hdC, hdvD, -⟩ := List.nodup_append.mp hdB'
     have hspB : (C, D) = splitAt v B := splitAt_dist_ram hdB hCD
     have hb1 : between vs r v = C := by
-      rw [hopen v, if_pos (List.contains_iff_mem.mpr hvB), ← hspB]
+      rw [hopen v, ite_eq_left (List.contains_iff_mem.mpr hvB), ← hspB]
     have huC : u ∈ C := hb1 ▸ hu
     obtain ⟨E, F, hEF⟩ := List.append_of_mem huC
     have huB : u ∈ B := by
@@ -450,7 +450,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
       simp [List.append_assoc]
     have hspuB : (E, F ++ v :: D) = splitAt u B := splitAt_dist_ram hdB hB_eq
     have hb2 : between vs r u = E := by
-      rw [hopen u, if_pos (List.contains_iff_mem.mpr huB), ← hspuB]
+      rw [hopen u, ite_eq_left (List.contains_iff_mem.mpr huB), ← hspuB]
     have hvs_eq : vs = (A ++ r :: E) ++ u :: (F ++ v :: D) := by
       rw [hAB, hCD, hEF]
       simp [List.append_assoc]
@@ -465,8 +465,8 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
       rw [between_def, ← hspuvs]
       show (if (F ++ v :: D).contains v then (splitAt v (F ++ v :: D)).1
             else (F ++ v :: D) ++ (splitAt v (A ++ r :: E)).1) = F
-      rw [if_pos hcv, ← hspv]
-    rw [hb1, if_neg hru, hb2, hb3, hEF]
+      rw [ite_eq_left hcv, ← hspv]
+    rw [hb1, ite_eq_right hru, hb2, hb3, hEF]
     simp [List.append_assoc]
   · -- Case 2: `v` does not occur after `r`
     have hcontB : ¬ (B.contains v = true) := mt List.contains_iff_mem.mp hvB
@@ -482,7 +482,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
       obtain ⟨hdC, -, -⟩ := List.nodup_append.mp hdA'
       have hspvA : (C, D) = splitAt v A := splitAt_dist_ram hdA hCD
       have hb1 : between vs r v = B ++ C := by
-        rw [hopen v, if_neg hcontB, ← hspvA]
+        rw [hopen v, ite_eq_right hcontB, ← hspvA]
       have huBC : u ∈ B ++ C := hb1 ▸ hu
       by_cases huB : u ∈ B
       · -- `u` occurs after `r`
@@ -490,7 +490,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
         have hru : r ≠ u := fun h => hrB (h.symm ▸ huB)
         have hspuB : (E, F) = splitAt u B := splitAt_dist_ram hdB hEF
         have hb2 : between vs r u = E := by
-          rw [hopen u, if_pos (List.contains_iff_mem.mpr huB), ← hspuB]
+          rw [hopen u, ite_eq_left (List.contains_iff_mem.mpr huB), ← hspuB]
         have hvs_eq : vs = (A ++ r :: E) ++ u :: F := by
           rw [hAB, hEF]
           simp [List.append_assoc]
@@ -507,10 +507,10 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
           simp [List.append_assoc]
         have hcontvF : ¬ ((F : List α).contains v = true) := mt List.contains_iff_mem.mp hvF
         have hb3 : between vs u v = F ++ C := by
-          rw [between_def, ← hspuvs, if_neg hcontvF]
+          rw [between_def, ← hspuvs, ite_eq_right hcontvF]
           show F ++ (splitAt v (A ++ r :: E)).1 = F ++ C
           rw [← hspvArE]
-        rw [hb1, if_neg hru, hb2, hb3, hEF]
+        rw [hb1, ite_eq_right hru, hb2, hb3, hEF]
         simp [List.append_assoc]
       · -- `u` occurs between `v` and `r`
         have huC : u ∈ C := (List.mem_append.mp huBC).resolve_left huB
@@ -525,7 +525,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
           rw [hCD, hEF]
           simp [List.append_assoc]
         have hb2 : between vs r u = B ++ E := by
-          rw [hopen u, if_neg (mt List.contains_iff_mem.mp huB'), ← hspuA]
+          rw [hopen u, ite_eq_right (mt List.contains_iff_mem.mp huB'), ← hspuA]
         have hvs_eq : vs = E ++ u :: (F ++ v :: D ++ r :: B) := by
           rw [hAB, hCD, hEF]
           simp [List.append_assoc]
@@ -544,13 +544,13 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
           show (if (F ++ v :: D ++ r :: B).contains v then
                   (splitAt v (F ++ v :: D ++ r :: B)).1
                 else (F ++ v :: D ++ r :: B) ++ (splitAt v E).1) = F
-          rw [if_pos hcv, ← hspv]
-        rw [hb1, if_neg hru, hb2, hb3, hEF]
+          rw [ite_eq_left hcv, ← hspv]
+        rw [hb1, ite_eq_right hru, hb2, hb3, hEF]
         simp [List.append_assoc]
     · -- Case 2b: `v = r` (the `rfl` pattern substituted `r` by `v`)
       have hspA : splitAt v A = (A, []) := splitAt_no_ram hrA
       have hb1 : between vs v v = B ++ A := by
-        rw [hopen v, if_neg (mt List.contains_iff_mem.mp hrB), hspA]
+        rw [hopen v, ite_eq_right (mt List.contains_iff_mem.mp hrB), hspA]
       have huBA : u ∈ B ++ A := hb1 ▸ hu
       by_cases huB : u ∈ B
       · -- `u` occurs after `v`
@@ -558,7 +558,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
         have hru : v ≠ u := fun h => hrB (h.symm ▸ huB)
         have hspuB : (E, F) = splitAt u B := splitAt_dist_ram hdB hEF
         have hb2 : between vs v u = E := by
-          rw [hopen u, if_pos (List.contains_iff_mem.mpr huB), ← hspuB]
+          rw [hopen u, ite_eq_left (List.contains_iff_mem.mpr huB), ← hspuB]
         have hvs_eq : vs = (A ++ v :: E) ++ u :: F := by
           rw [hAB, hEF]
           simp [List.append_assoc]
@@ -572,10 +572,10 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
         have hspArE : (A, E) = splitAt v (A ++ v :: E) := splitAt_dist_ram hdArE rfl
         have hcontrF : ¬ ((F : List α).contains v = true) := mt List.contains_iff_mem.mp hrF
         have hb3 : between vs u v = F ++ A := by
-          rw [between_def, ← hspuvs, if_neg hcontrF]
+          rw [between_def, ← hspuvs, ite_eq_right hcontrF]
           show F ++ (splitAt v (A ++ v :: E)).1 = F ++ A
           rw [← hspArE]
-        rw [hb1, if_neg hru, hb2, hb3, hEF]
+        rw [hb1, ite_eq_right hru, hb2, hb3, hEF]
         simp [List.append_assoc]
       · -- `u` occurs before `v`
         have huA : u ∈ A := (List.mem_append.mp huBA).resolve_left huB
@@ -584,7 +584,7 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
         have huB' : u ∉ B := hnotAB u huA
         have hspuA : (E, F) = splitAt u A := splitAt_dist_ram hdA hEF
         have hb2 : between vs v u = B ++ E := by
-          rw [hopen u, if_neg (mt List.contains_iff_mem.mp huB'), ← hspuA]
+          rw [hopen u, ite_eq_right (mt List.contains_iff_mem.mp huB'), ← hspuA]
         have hvs_eq : vs = E ++ u :: (F ++ v :: B) := by
           rw [hAB, hEF]
           simp [List.append_assoc]
@@ -599,8 +599,8 @@ theorem split_between [DecidableEq α] {vs : List α} {r v u : α}
           rw [between_def, ← hspuvs]
           show (if (F ++ v :: B).contains v then (splitAt v (F ++ v :: B)).1
                 else (F ++ v :: B) ++ (splitAt v E).1) = F
-          rw [if_pos hcv, ← hspFrB]
-        rw [hb1, if_neg hru, hb2, hb3, hEF]
+          rw [ite_eq_left hcv, ← hspFrB]
+        rw [hb1, ite_eq_right hru, hb2, hb3, hEF]
         simp [List.append_assoc]
 
 end Between
@@ -617,15 +617,15 @@ theorem minimal_in_set [Inhabited α] (f : α → Nat) :
     intro _
     simp only [minimal]
     by_cases hx : xs.isEmpty
-    · rw [if_pos hx]
+    · rw [ite_eq_left hx]
       exact List.mem_cons_self
-    · rw [if_neg hx]
+    · rw [ite_eq_right hx]
       have hxs : xs ≠ [] := fun e => hx (List.isEmpty_iff.mpr e)
       show (if f x ≤ f (minimal f xs) then x else minimal f xs) ∈ x :: xs
       by_cases hle : f x ≤ f (minimal f xs)
-      · rw [if_pos hle]
+      · rw [ite_eq_left hle]
         exact List.mem_cons_self
-      · rw [if_neg hle]
+      · rw [ite_eq_right hle]
         exact List.mem_cons_of_mem _ (ih hxs)
 
 /-- ListAux.thy: min_list (membership; cf. `min_list_conv_Min`) -/
@@ -637,9 +637,9 @@ theorem min_list_mem : ∀ {xs : List Nat}, xs ≠ [] → min_list xs ∈ xs := 
     intro _
     simp only [min_list]
     by_cases hx : xs.isEmpty
-    · rw [if_pos hx]
+    · rw [ite_eq_left hx]
       exact List.mem_cons_self
-    · rw [if_neg hx]
+    · rw [ite_eq_right hx]
       have hxs : xs ≠ [] := fun e => hx (List.isEmpty_iff.mpr e)
       rcases Nat.le_total x (min_list xs) with hle | hle
       · rw [Nat.min_eq_left hle]
@@ -655,13 +655,13 @@ theorem min_list_le {xs : List Nat} {y : Nat} (h : y ∈ xs) : min_list xs ≤ y
     rw [List.mem_cons] at h
     simp only [min_list]
     by_cases hx : xs.isEmpty
-    · rw [if_pos hx]
+    · rw [ite_eq_left hx]
       have hxs : xs = [] := List.isEmpty_iff.mp hx
       subst hxs
       simp only [List.not_mem_nil, or_false] at h
       subst h
       exact Nat.le_refl _
-    · rw [if_neg hx]
+    · rw [ite_eq_right hx]
       rcases h with rfl | h
       · exact Nat.min_le_left _ _
       · exact Nat.le_trans (Nat.min_le_right _ _) (ih h)
@@ -703,7 +703,7 @@ theorem len_replace_ge_same {x : α} {ys xs : List α} (h : 1 ≤ ys.length) :
     by_cases hz : z = x
     · subst hz
       simp only [replace]
-      rw [if_pos (beq_iff_eq.mpr rfl), List.length_cons, List.length_append]
+      rw [ite_eq_left (beq_iff_eq.mpr rfl), List.length_cons, List.length_append]
       omega
     · have hb : (z == x) = false := beq_eq_false_iff_ne.mpr hz
       simp only [replace, hb, List.length_cons]
@@ -734,11 +734,11 @@ theorem replace1 {f f' : α} {fs ls : List α} (h : f ∈ replace f' fs ls) (hn 
     simp only [replace] at h
     by_cases hl : l = f'
     · subst hl
-      rw [if_pos (beq_iff_eq.mpr rfl)] at h
+      rw [ite_eq_left (beq_iff_eq.mpr rfl)] at h
       rcases List.mem_append.mp h with h | h
       · exact h
       · exact absurd (List.mem_cons_of_mem _ h) hn
-    · rw [if_neg (mt beq_iff_eq.mp hl)] at h
+    · rw [ite_eq_right (mt beq_iff_eq.mp hl)] at h
       rw [List.mem_cons] at h
       rcases h with rfl | h
       · exact absurd List.mem_cons_self hn
@@ -752,7 +752,7 @@ theorem replace2 {f' : α} {fs ls : List α} (h : f' ∉ ls) : replace f' fs ls 
     have hl : l ≠ f' := fun e => h (e ▸ List.mem_cons_self)
     have hls : f' ∉ ls := fun hmem => h (List.mem_cons_of_mem _ hmem)
     simp only [replace]
-    rw [if_neg (mt beq_iff_eq.mp hl), ih hls]
+    rw [ite_eq_right (mt beq_iff_eq.mp hl), ih hls]
 
 /-- ListAux.thy: replace3 -/
 theorem replace3 {f f' : α} {fs ls : List α} (hf' : f' ∈ ls) (hf : f ∈ fs) :
@@ -764,9 +764,9 @@ theorem replace3 {f f' : α} {fs ls : List α} (hf' : f' ∈ ls) (hf : f ∈ fs)
     simp only [replace]
     by_cases hl : l = f'
     · subst hl
-      rw [if_pos (beq_iff_eq.mpr rfl)]
+      rw [ite_eq_left (beq_iff_eq.mpr rfl)]
       exact List.mem_append_left _ hf
-    · rw [if_neg (mt beq_iff_eq.mp hl)]
+    · rw [ite_eq_right (mt beq_iff_eq.mp hl)]
       exact List.mem_cons_of_mem _ (ih (hf'.resolve_left (Ne.symm hl)))
 
 /-- ListAux.thy: replace4 -/
@@ -779,11 +779,11 @@ theorem replace4 {f oldF : α} {fs ls : List α} (hf : f ∈ ls) (hne : oldF ≠
     simp only [replace]
     by_cases hl : l = oldF
     · subst hl
-      rw [if_pos (beq_iff_eq.mpr rfl)]
+      rw [ite_eq_left (beq_iff_eq.mpr rfl)]
       rcases hf with hf | hf
       · exact absurd hf (Ne.symm hne)
       · exact List.mem_append_right _ hf
-    · rw [if_neg (mt beq_iff_eq.mp hl)]
+    · rw [ite_eq_right (mt beq_iff_eq.mp hl)]
       rcases hf with rfl | hf
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (ih hf)
@@ -797,11 +797,11 @@ theorem replace5 {f oldF : α} {newfs fs : List α} (h : f ∈ replace oldF newf
     simp only [replace] at h
     by_cases hz : z = oldF
     · subst hz
-      rw [if_pos (beq_iff_eq.mpr rfl)] at h
+      rw [ite_eq_left (beq_iff_eq.mpr rfl)] at h
       rcases List.mem_append.mp h with h | h
       · exact Or.inr h
       · exact Or.inl (List.mem_cons_of_mem _ h)
-    · rw [if_neg (mt beq_iff_eq.mp hz)] at h
+    · rw [ite_eq_right (mt beq_iff_eq.mp hz)] at h
       rw [List.mem_cons] at h
       rcases h with rfl | h
       · exact Or.inl (List.mem_cons_self)
@@ -823,8 +823,8 @@ theorem length_mapAt {ns : List Nat} {f : α → α} :
     intro as
     simp only [mapAt]
     by_cases hn : n < as.length
-    · rw [dif_pos hn, ih, List.length_set]
-    · rw [dif_neg hn, ih]
+    · rw [dite_eq_left hn, ih, List.length_set]
+    · rw [dite_eq_right hn, ih]
 
 /-! ### removeKey / removeKeyList -/
 
@@ -936,12 +936,12 @@ theorem length_filter_replace1 {P : α → Bool} {x : α} {ys xs : List α}
         List.filter_cons_of_neg (by simpa using hP)]
       omega
     · have hb : ¬ (z == x) = true := fun h => hz (beq_iff_eq.mp h)
-      simp only [replace, if_neg hb, List.filter_cons]
+      simp only [replace, ite_eq_right hb, List.filter_cons]
       have hxs : x ∈ zs := hx.resolve_left (fun h => hz h.symm)
       by_cases hpz : P z
-      · rw [if_pos hpz, if_pos hpz, List.length_cons, List.length_cons, ih hxs]
+      · rw [ite_eq_left hpz, ite_eq_left hpz, List.length_cons, List.length_cons, ih hxs]
         omega
-      · rw [if_neg hpz, if_neg hpz, ih hxs]
+      · rw [ite_eq_right hpz, ite_eq_right hpz, ih hxs]
 
 /-- ListAux.thy: length_filter_replace2 -/
 theorem length_filter_replace2 {P : α → Bool} {x : α} {ys xs : List α}
@@ -958,14 +958,14 @@ theorem length_filter_replace2 {P : α → Bool} {x : α} {ys xs : List α}
         List.filter_cons_of_pos (by simpa using hP), List.length_cons]
       omega
     · have hb : ¬ (z == x) = true := fun h => hz (beq_iff_eq.mp h)
-      simp only [replace, if_neg hb, List.filter_cons]
+      simp only [replace, ite_eq_right hb, List.filter_cons]
       have hxs : x ∈ zs := hx.resolve_left (fun h => hz h.symm)
       by_cases hpz : P z
-      · rw [if_pos hpz, if_pos hpz, List.length_cons, List.length_cons, ih hxs]
+      · rw [ite_eq_left hpz, ite_eq_left hpz, List.length_cons, List.length_cons, ih hxs]
         have hA : 0 < (zs.filter P).length :=
           List.length_pos_of_mem (List.mem_filter.mpr ⟨hxs, hP⟩)
         omega
-      · rw [if_neg hpz, if_neg hpz, ih hxs]
+      · rw [ite_eq_right hpz, ite_eq_right hpz, ih hxs]
 
 end FilterReplace
 
@@ -985,7 +985,7 @@ theorem distinct_set_replace [BEq α] [LawfulBEq α] {x : α} {ys xs : List α}
     by_cases hwx : w = x
     · subst hwx
       have h1 : replace w ys (w :: ws) = ys ++ ws := by simp [replace]
-      rw [h1, List.mem_append, if_pos List.mem_cons_self]
+      rw [h1, List.mem_append, ite_eq_left List.mem_cons_self]
       constructor
       · rintro (h | h)
         · exact Or.inr h
@@ -999,7 +999,7 @@ theorem distinct_set_replace [BEq α] [LawfulBEq α] {x : α} {ys xs : List α}
       rw [h1, List.mem_cons, ih hd.2]
       by_cases hx : x ∈ ws
       · have hx' : x ∈ w :: ws := List.mem_cons_of_mem w hx
-        rw [if_pos hx, if_pos hx']
+        rw [ite_eq_left hx, ite_eq_left hx']
         constructor
         · rintro (rfl | (⟨h, hne⟩ | h))
           · exact Or.inl ⟨List.mem_cons_self, hwx⟩
@@ -1011,7 +1011,7 @@ theorem distinct_set_replace [BEq α] [LawfulBEq α] {x : α} {ys xs : List α}
             · exact Or.inr (Or.inl ⟨h, hne⟩)
           · exact Or.inr (Or.inr h)
       · have hx' : x ∉ w :: ws := fun h => hx ((List.mem_cons.mp h).resolve_left (Ne.symm hwx))
-        rw [if_neg hx, if_neg hx']
+        rw [ite_eq_right hx, ite_eq_right hx']
         constructor
         · rintro (rfl | h)
           · exact List.mem_cons_self
@@ -1058,7 +1058,7 @@ theorem replace_replace [BEq α] [LawfulBEq α] {oldf : α} {newfs xs : List α}
     by_cases hx : x = oldf
     · subst hx
       have h1 : replace x newfs (x :: xs) = newfs ++ xs := by simp [replace]
-      rw [h1, replace_append, if_neg ho, replace2 hd.1]
+      rw [h1, replace_append, ite_eq_right ho, replace2 hd.1]
     · have h2 : replace oldf newfs (x :: xs) = x :: replace oldf newfs xs := by
         simp [replace, hx]
       have h3 : replace oldf newfs (x :: replace oldf newfs xs) =

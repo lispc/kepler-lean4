@@ -430,7 +430,7 @@ theorem VORONOI_LIST_3_SINGLETON_EXPLICIT (V : Set V3) (ul : List V3)
   rw [hO2, ← hac, dist_comm]
 
 /-- HOL `SIMPLEX_FURTHEST_LT_2` (marchal2.hl:2393). -/
-theorem SIMPLEX_FURTHEST_LT_2 (a : V3) (s : Set V3) (hs : s.Finite)
+theorem SIMPLEX_FURTHEST_LT_2 {x : V3} (a : V3) (s : Set V3) (hs : s.Finite)
     (hx : x ∈ convexHull ℝ s) (hxs : x ∉ s) :
     ∃ y, y ∈ s ∧ ‖x - a‖ < ‖y - a‖ := by
   classical

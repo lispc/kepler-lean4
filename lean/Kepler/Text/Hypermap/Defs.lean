@@ -381,7 +381,7 @@ theorem PermutesOn.exists_pow_apply_eq (hf : PermutesOn f s) (h : y = f x) :
   obtain ⟨j, hj⟩ := hf.exists_pow_eq_inv
   exact ⟨j, by rw [← hj, h, ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]⟩
 
-theorem PermutesOn.exists_pow_apply_eq_of_pow (hf : PermutesOn f s) (h : (f ^ n) x = y) :
+theorem PermutesOn.exists_pow_apply_eq_of_pow {n : ℕ} (hf : PermutesOn f s) (h : (f ^ n) x = y) :
     ∃ j : ℕ, x = (f ^ j) y := by
   obtain ⟨j, hj⟩ := (hf.pow n).exists_pow_apply_eq h.symm
   exact ⟨n * j, by rwa [pow_mul]⟩

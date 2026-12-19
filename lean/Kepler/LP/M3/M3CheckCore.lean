@@ -67,7 +67,7 @@ def PNTree.addP : Nat → Nat → Nat → PNTree → PNTree
       | 1 => .node c0 (addP d q delta c1) c2 c3
       | 2 => .node c0 c1 (addP d q delta c2) c3
       | _ => .node c0 c1 c2 (addP d q delta c3)
-  | d + 1, _, _, t => t
+  | _ + 1, _, _, t => t
 
 /-- Add `+delta` to `neg` (i.e. `-delta` to value) at base-4 LSB-first key `k`. -/
 def PNTree.addN : Nat → Nat → Nat → PNTree → PNTree
@@ -88,7 +88,7 @@ def PNTree.addN : Nat → Nat → Nat → PNTree → PNTree
       | 1 => .node c0 (addN d q delta c1) c2 c3
       | 2 => .node c0 c1 (addN d q delta c2) c3
       | _ => .node c0 c1 c2 (addN d q delta c3)
-  | d + 1, _, _, t => t
+  | _ + 1, _, _, t => t
 
 /-- True iff every leaf satisfies `n <= p` (i.e., `0 <= pos - neg`). -/
 def PNTree.allNonneg : PNTree → Bool

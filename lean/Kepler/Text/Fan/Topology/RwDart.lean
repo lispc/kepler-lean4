@@ -261,7 +261,7 @@ private theorem norm_sq_combo {e1 e2 e3 : V3} (he : Orthonormal3 e1 e2 e3)
     inner_eq_dot, h1, h2, h3, h12, h13, h23, dot_comm e2 e1, dot_comm e3 e1, dot_comm e3 e2]
   ring
 
-private theorem spherical_coordinates_eFan (hnc1 : ¬ Collinear3 x v u)
+private theorem spherical_coordinates_eFan {y : V3} (hnc1 : ¬ Collinear3 x v u)
     (hnc2 : ¬ Collinear3 x v y) :
     y = x + (dist y x * Real.cos (azim x v u y) * Real.sin (arcVFan x y v)) •
         e1Fan x v u +
@@ -330,7 +330,7 @@ private theorem spherical_coordinates_eFan (hnc1 : ¬ Collinear3 x v u)
   module
 
 /-- HOL topology.hl:3815 `rw_dart_is_image_set_spherical_coordinate`。 -/
-theorem rw_dart_is_image_set_spherical_coordinate (hfan : FAN x V E)
+theorem rw_dart_is_image_set_spherical_coordinate {h : ℝ} (hfan : FAN x V E)
     (hvu : {v, u} ∈ E) (h0 : 0 < h) (h1 : h < Real.pi / 2) :
     changeSphericalCoordinateFan x v u ''
         rFan (azim x v u u) (azimFan x V E v u) h =
@@ -474,7 +474,7 @@ theorem continuous_changeSphericalCoordinateFan (x v u : V3) :
     (((hc 0).mul (Real.continuous_cos.comp (hc 2))).smul continuous_const))
 
 /-- HOL topology.hl:4436 `connected_rw_dart_fan`。 -/
-theorem connected_rw_dart_fan (hfan : FAN x V E) (hvu : {v, u} ∈ E)
+theorem connected_rw_dart_fan {h : ℝ} (hfan : FAN x V E) (hvu : {v, u} ∈ E)
     (h0 : 0 < h) (h1 : h < Real.pi / 2) :
     IsPreconnected (rwDartFan x V E (x, v, u, sigmaFan x V E v u) (Real.cos h)) := by
   rw [← rw_dart_is_image_set_spherical_coordinate hfan hvu h0 h1]
@@ -482,7 +482,7 @@ theorem connected_rw_dart_fan (hfan : FAN x V E) (hvu : {v, u} ∈ E)
     (continuous_changeSphericalCoordinateFan x v u).continuousOn
 
 /-- HOL topology.hl:4477 `not_empty_rw_dart_fan`。 -/
-theorem not_empty_rw_dart_fan (hfan : FAN x V E) (hvu : {v, u} ∈ E)
+theorem not_empty_rw_dart_fan {h : ℝ} (hfan : FAN x V E) (hvu : {v, u} ∈ E)
     (h0 : 0 < h) (h1 : h < Real.pi / 2) :
     (rwDartFan x V E (x, v, u, sigmaFan x V E v u) (Real.cos h)).Nonempty := by
   rw [← rw_dart_is_image_set_spherical_coordinate hfan hvu h0 h1]

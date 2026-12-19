@@ -149,7 +149,7 @@ theorem ctx_face_ncard_eq (ctx : LpGeoCtx) {d : ℕ × ℕ} (hd : d ∈ listOfDa
   rw [hcoe, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnod]
 
 /-- In a fan, `faceMap (σ_v w, v) = (v, w)` for any `dart1OfFan` dart `(v, w)`. -/
-theorem fan_faceMap_sigma (hfan : FAN 0 V E) {v w : V3} (hd : (v, w) ∈ dart1OfFan V E) :
+theorem fan_faceMap_sigma {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3} (hd : (v, w) ∈ dart1OfFan V E) :
     (hypermapOfFanTl V E hfan).faceMap (sigmaFan 0 V E v w, v) = (v, w) := by
   set w1 := sigmaFan 0 V E v w with hw1
   have hvw1E : ({v, w1} : Set V3) ∈ E :=

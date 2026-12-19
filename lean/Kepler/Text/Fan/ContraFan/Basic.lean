@@ -38,7 +38,7 @@ theorem mem_ESTD {V : Set V3} {e : Set V3} :
 
 /-- HOL `in_ball_annulus`（CKQOWSA_3.hl:33-34）。 -/
 theorem inBallAnnulus {v : V3} (hv : v ∈ ballAnnulus) : 2 ≤ ‖v‖ ∧ ‖v‖ ≤ 2 * h0 := by
-  simp only [ballAnnulus, Set.mem_diff, Set.mem_singleton_iff, mem_closedBall, mem_ball,
+  simp only [ballAnnulus, Set.mem_sdiff, mem_closedBall, mem_ball,
     dist_zero_right, not_lt] at hv
   exact ⟨hv.2, hv.1⟩
 
@@ -66,19 +66,19 @@ theorem fin_sum_three {M : Type*} [AddCommMonoid M] {g : V3 → M} {a b c : V3}
 的组合形式；无条件版：v = 0 时两侧同为 `y = 0`）。 -/
 theorem affGe_0_1_char (v y : V3) :
     y ∈ affGe {0} ({v} : Set V3) ↔ ∃ t : ℝ, 0 ≤ t ∧ y = t • v := by
-  simp only [affGe, Set.mem_setOf_eq, Affsign]
+  simp only [affGe, Set.mem_ofPred_eq, Affsign]
   constructor
   · rintro ⟨f, hfin, hsum, hpos, hone⟩
     by_cases h0v : (0:V3) = v
     · subst h0v
       have hS : hfin.toFinset = ({0} : Finset V3) := by
         ext z
-        simp [Set.Finite.mem_toFinset] <;> tauto
+        simp
       rw [hS, Finset.sum_singleton] at hsum
       exact ⟨0, le_refl 0, by rw [hsum]; simp⟩
     · have hS : hfin.toFinset = ({0, v} : Finset V3) := by
         ext z
-        simp [Set.Finite.mem_toFinset] <;> tauto
+        simp; tauto
       rw [hS, Finset.sum_insert (by simpa using h0v), Finset.sum_singleton] at hsum
       refine ⟨f v, hpos v (by simp), ?_⟩
       rw [hsum]
@@ -89,7 +89,7 @@ theorem affGe_0_1_char (v y : V3) :
       have hfin0 : (({0} : Set V3) ∪ {0} : Set V3).Finite := Set.toFinite _
       have hS : hfin0.toFinset = ({0} : Finset V3) := by
         ext z
-        simp [Set.Finite.mem_toFinset] <;> tauto
+        simp
       refine ⟨fun _ => 1, hfin0, ?_, ?_, ?_⟩
       · rw [hS]
         simp
@@ -100,7 +100,7 @@ theorem affGe_0_1_char (v y : V3) :
     · have hfin0 : (({0} : Set V3) ∪ {v} : Set V3).Finite := Set.toFinite _
       have hS : hfin0.toFinset = ({0, v} : Finset V3) := by
         ext z
-        simp [Set.Finite.mem_toFinset] <;> tauto
+        simp; tauto
       refine ⟨fun z => if z = v then t else 1 - t, hfin0, ?_, ?_, ?_⟩
       · rw [hS, Finset.sum_insert (by simpa using h0v), Finset.sum_singleton]
         simp [h0v]
@@ -116,12 +116,12 @@ theorem affGe_0_2_char {v1 v2 : V3} (h01 : v1 ≠ 0) (h02 : v2 ≠ 0) (h12 : v1 
     (y : V3) :
     y ∈ affGe {0} ({v1, v2} : Set V3) ↔
       ∃ t1 t2 : ℝ, 0 ≤ t1 ∧ 0 ≤ t2 ∧ y = t1 • v1 + t2 • v2 := by
-  simp only [affGe, Set.mem_setOf_eq, Affsign]
+  simp only [affGe, Set.mem_ofPred_eq, Affsign]
   constructor
   · rintro ⟨f, hfin, hsum, hpos, hone⟩
     have hS : hfin.toFinset = ({0, v1, v2} : Finset V3) := by
       ext z
-      simp [Set.Finite.mem_toFinset] <;> tauto
+      simp; tauto
     rw [hS, fin_sum_three (g := fun z => f z • z) (fun h => h01 h.symm)
       (fun h => h02 h.symm) h12] at hsum
     simp only [smul_zero, zero_add] at hsum
@@ -132,7 +132,7 @@ theorem affGe_0_2_char {v1 v2 : V3} (h01 : v1 ≠ 0) (h02 : v2 ≠ 0) (h12 : v1 
     have hfin0 : (({0} : Set V3) ∪ {v1, v2} : Set V3).Finite := Set.toFinite _
     have hS : hfin0.toFinset = ({0, v1, v2} : Finset V3) := by
       ext z
-      simp [Set.Finite.mem_toFinset] <;> tauto
+      simp; tauto
     refine ⟨fun z => if z = v2 then t2 else if z = v1 then t1 else 1 - t1 - t2,
       hfin0, ?_, ?_, ?_⟩
     · rw [hS, fin_sum_three (g := fun z => (if z = v2 then t2 else if z = v1 then t1
@@ -147,18 +147,18 @@ theorem affGe_0_2_char {v1 v2 : V3} (h01 : v1 ≠ 0) (h02 : v2 ≠ 0) (h12 : v1 
         · exact absurd hz (by simp [hz1, hz2])
     · rw [hS, fin_sum_three (g := fun z => if z = v2 then t2 else if z = v1 then t1
           else 1 - t1 - t2) (fun h => h01 h.symm) (fun h => h02 h.symm) h12]
-      simp [hv01, hv02, h12] <;> ring
+      simp [hv01, hv02, h12]; ring
 
 /-- `affGe {0} ∅ = {0}`（CKQOWSA.hl:115 的 `AFF_GE_EQ_AFFINE_HULL` +
 `AFFINE_HULL_SING` 改写在 `x = 0` 的形式）。 -/
 theorem affGe_0_empty : affGe {0} (∅ : Set V3) = {0} := by
   ext y
-  simp only [affGe, Set.mem_setOf_eq, Affsign, Set.mem_singleton_iff]
+  simp only [affGe, Set.mem_ofPred_eq, Affsign, Set.mem_singleton_iff]
   constructor
   · rintro ⟨f, hfin, hsum, -, hone⟩
     have hS : hfin.toFinset = ({0} : Finset V3) := by
       ext z
-      simp [Set.Finite.mem_toFinset] <;> tauto
+      simp
     rw [hS, Finset.sum_singleton] at hsum
     rw [hsum]
     simp
@@ -166,7 +166,7 @@ theorem affGe_0_empty : affGe {0} (∅ : Set V3) = {0} := by
     have hfin0 : (({0} : Set V3) ∪ (∅ : Set V3)).Finite := Set.toFinite _
     have hS : hfin0.toFinset = ({0} : Finset V3) := by
       ext z
-      simp [Set.Finite.mem_toFinset] <;> tauto
+      simp
     refine ⟨fun _ => 1, hfin0, ?_, ?_, ?_⟩
     · rw [hS]
       simp [hy]
@@ -192,14 +192,14 @@ theorem affGe_0_subset {t t' : Set V3} (hsub : t ⊆ t') (h0t' : (0:V3) ∉ t')
     have hzt : z ∈ ({0} : Set V3) ∪ t := by
       simpa only [Set.Finite.mem_toFinset] using hz
     show (if z ∈ ({0} : Set V3) ∪ t then f z else 0) = f z
-    rw [if_pos hzt]
+    simp only [hzt, ↓reduceIte]
   have hside : ∀ z ∈ hfin'.toFinset, z ∉ hfin.toFinset → g z • z = 0 := by
     intro z hz' hz
     have hzn : z ∉ ({0} : Set V3) ∪ t := by
       intro hcontra
       exact hz (by simpa only [Set.Finite.mem_toFinset] using hcontra)
     show (if z ∈ ({0} : Set V3) ∪ t then f z else 0) • z = 0
-    rw [if_neg hzn, zero_smul]
+    simp only [hzn, ↓reduceIte, zero_smul]
   have hvec : ∑ w ∈ hfin.toFinset, g w • w = ∑ w ∈ hfin'.toFinset, g w • w :=
     Finset.sum_subset hSsub hside
   have hscal : ∑ w ∈ hfin.toFinset, g w = ∑ w ∈ hfin'.toFinset, g w :=
@@ -207,7 +207,7 @@ theorem affGe_0_subset {t t' : Set V3} (hsub : t ⊆ t') (h0t' : (0:V3) ∉ t')
       have hzn : z ∉ ({0} : Set V3) ∪ t := fun h =>
         hz (by simpa only [Set.Finite.mem_toFinset] using h)
       show (if z ∈ ({0} : Set V3) ∪ t then f z else 0) = 0
-      rw [if_neg hzn])
+      simp only [hzn, ↓reduceIte])
   refine ⟨g, hfin', ?_, ?_, ?_⟩
   · calc y = ∑ w ∈ hfin.toFinset, f w • w := hsum
       _ = ∑ w ∈ hfin.toFinset, g w • w :=
@@ -218,7 +218,7 @@ theorem affGe_0_subset {t t' : Set V3} (hsub : t ⊆ t') (h0t' : (0:V3) ∉ t')
     · have hpz := hpos z hzt
       have hzt' : z ∈ ({0} : Set V3) ∪ t := Set.mem_union_right _ hzt
       show 0 ≤ (if z ∈ ({0} : Set V3) ∪ t then f z else 0)
-      rw [if_pos hzt']
+      simp only [hzt', ↓reduceIte]
       exact hpz
     · have hz0 : z ≠ 0 := fun h => h0t' (h ▸ hz)
       have hzn : z ∉ ({0} : Set V3) ∪ t := fun h => by
@@ -226,7 +226,7 @@ theorem affGe_0_subset {t t' : Set V3} (hsub : t ⊆ t') (h0t' : (0:V3) ∉ t')
         · exact hz0 h1
         · exact hzt h1
       show 0 ≤ (if z ∈ ({0} : Set V3) ∪ t then f z else 0)
-      rw [if_neg hzn]
+      simp only [hzn, ↓reduceIte, le_refl]
   · calc ∑ w ∈ hfin'.toFinset, g w = ∑ w ∈ hfin.toFinset, g w := hscal.symm
       _ = ∑ w ∈ hfin.toFinset, f w := Finset.sum_congr rfl fun z hz => h1 z hz
       _ = 1 := hone
@@ -265,7 +265,7 @@ theorem dot_pos_lemma {v w : V3} (hv : v ∈ ballAnnulus) (hw : w ∈ ballAnnulu
   obtain ⟨hv2, -⟩ := inBallAnnulus hv
   obtain ⟨hw2, -⟩ := inBallAnnulus hw
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hsqv : (4:ℝ) ≤ ‖v‖ ^ 2 := by nlinarith [hv2]
   have hsqw : (4:ℝ) ≤ ‖w‖ ^ 2 := by nlinarith [hw2]
   have hkey : ‖v - w‖ ^ 2 = ‖v‖ ^ 2 + ‖w‖ ^ 2 - 2 * inner ℝ v w := by

@@ -1373,7 +1373,7 @@ theorem lpIneqLookupAux_isSome_of_mem (l : List (String × Prop)) :
       by_cases hk : k = id
       · rw [hk]
         simp [lpIneqLookupAux]
-      · rw [lpIneqLookupAux, if_neg hk]
+      · rw [lpIneqLookupAux, ite_eq_right hk]
         rcases h with h | h
         · exact absurd h.symm hk
         · exact ih id h
@@ -1391,10 +1391,10 @@ theorem lpIneqLookupAux_some_mem (l : List (String × Prop)) :
       intro id p h
       simp only [lpIneqLookupAux] at h
       by_cases hk : k = id
-      · rw [if_pos hk] at h
+      · rw [ite_eq_left hk] at h
         simp only [Option.some.injEq] at h
         exact ⟨(k, v), by simp, hk, h⟩
-      · rw [if_neg hk] at h
+      · rw [ite_eq_right hk] at h
         obtain ⟨q, hm, hq1, hq2⟩ := ih id p h
         exact ⟨q, List.mem_cons_of_mem (k, v) hm, hq1, hq2⟩
 

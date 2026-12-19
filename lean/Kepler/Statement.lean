@@ -26,8 +26,8 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.ENNReal.Basic
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Logic.Function.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import Mathlib.Tactic.Linarith
@@ -77,7 +77,7 @@ theorem Packing.finite_inter_ball {V : Set Space3} (hV : Packing V) (r : ℝ) :
       simp only [Function.onFun]
       rw [disjoint_iff_inter_eq_empty]
       by_contra hne'
-      obtain ⟨w, hwu, hwv⟩ := Set.nonempty_iff_ne_empty.mpr hne'
+      obtain ⟨w, hwu, hwv⟩ := Set.ne_empty_iff_nonempty.mp hne'
       have : dist u v ≤ dist u w + dist w v := dist_triangle u w v
       rw [Metric.mem_ball] at hwu hwv
       linarith [dist_comm u w ▸ hwu]

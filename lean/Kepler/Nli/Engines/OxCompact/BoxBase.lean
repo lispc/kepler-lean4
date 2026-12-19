@@ -99,7 +99,7 @@ theorem qrVal_mul (a b : OxI.QR) : qrVal (a.mul b) = qrVal a * qrVal b := by
 
 theorem qrVal_inv {a : OxI.QR} (ha : a.n ≠ 0) : qrVal a.inv = (qrVal a)⁻¹ := by
   unfold OxI.QR.inv qrVal
-  rw [if_neg ha]
+  rw [ite_eq_right ha]
   have hna : 1 ≤ a.n.natAbs := Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr ha)
   have hd : (((a.n.natAbs - 1 : Nat) : ℚ) + 1) = (a.n.natAbs : ℚ) := by
     rw [Nat.cast_sub hna]; push_cast; ring

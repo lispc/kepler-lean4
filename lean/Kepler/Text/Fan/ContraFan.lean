@@ -180,7 +180,7 @@ theorem ESTD_fan0 (V : Set V3) : (⋃₀ ESTD V) ⊆ V ∧ Graph (ESTD V) := by
     refine ⟨hfin, ?_⟩
     have hE : hfin.toFinset = ({v, w} : Finset V3) := by
       ext z
-      simp [Set.Finite.mem_toFinset]
+      simp
     rw [hE]
     simp [hvw]
 
@@ -282,7 +282,7 @@ theorem fan7_4_1_one_case (V : Set V3) (hann : V ⊆ ballAnnulus) (hpack : Packi
       exact ⟨Or.inl rfl, Or.inl rfl⟩
   rw [hint]
   ext y
-  simp only [Set.mem_inter_iff, Set.mem_singleton_iff]
+  simp only [Set.mem_inter_iff]
   constructor
   · rintro ⟨hy1, hy2⟩
     obtain ⟨t1, t2, ht1, ht2, hyt1⟩ := (affGe_0_2_char hv1n hv3n h13 y).1 hy1

@@ -146,11 +146,11 @@ theorem nat_ble_succ_eq_blt (a b : Nat) : Nat.ble (Nat.add a 1) b = Nat.blt a b 
     rw [this] at h2; cases h2
   · rfl
 
-theorem bool_rec_eq_ite {α : Type u} (b : Bool) (f t : α) :
+theorem bool_rec_eq_ite {α : Type _} (b : Bool) (f t : α) :
     Bool.rec f t b = if b = true then t else f := by
   cases b <;> rfl
 
-theorem bool_casesOn_eq_ite {α : Type u} (b : Bool) (f t : α) :
+theorem bool_casesOn_eq_ite {α : Type _} (b : Bool) (f t : α) :
     Bool.casesOn b f t = if b = true then t else f := by
   cases b <;> rfl
 

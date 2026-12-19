@@ -17,7 +17,7 @@ namespace Kepler.Text.LP.GeoCore.FanDeleteKit
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
 
 /-- 邻点集非零时 `azim 0 a b c ≠ 0`（`unique_azim0_point_fan` 的瘦封装）。 -/
-private theorem azim_ne_zero_of_fan (hfan : FAN 0 V E) {a b c : V3}
+private theorem azim_ne_zero_of_fan {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {a b c : V3}
     (hab : {a, b} ∈ E) (hac : {a, c} ∈ E) (hbc : b ≠ c) :
     azim 0 a b c ≠ 0 := by
   intro h0
@@ -27,7 +27,7 @@ private theorem azim_ne_zero_of_fan (hfan : FAN 0 V E) {a b c : V3}
 `v,w ∈ dart1`、`CARD (set_of_edge w V E) > 1` 时，删掉边 `{w, σ_w v}` 后
 (i) `σ_{E2}(w,v) = σ_E(w, σ_E(w,v))`；
 (ii) 其余邻点 `x ≠ v` 的 σ 不变。 -/
-theorem sigmaFanDelete1 (hfan : FAN 0 V E) {v w : V3}
+theorem sigmaFanDelete1 {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3}
     (hvw : (v, w) ∈ dart1OfFan V E) (hcard : 1 < (setOfEdge w V E).ncard) :
     sigmaFan 0 V (E \ {{w, sigmaFan 0 V E w v}}) w v
         = sigmaFan 0 V E w (sigmaFan 0 V E w v) ∧
@@ -175,7 +175,7 @@ theorem sigmaFanDelete1 (hfan : FAN 0 V E) {v w : V3}
 /-- HOL `azim_dart_sum_delete`（`lp_ineqs_proofs2-compiled.hl:354`）的
 显式 `w'`/`E2` 核心：`w' = σ_w v`、`E2 = E DELETE {w,w'}` 时删边后
 `(w,v)` 的 `azim_dart` 等于两个分支之和。 -/
-theorem azimDartSumDelete_core (hfan : FAN 0 V E) {v w w' : V3}
+theorem azimDartSumDelete_core {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w w' : V3}
     {E2 : Set (Set V3)} (hE2 : E2 = E \ {{w, w'}})
     (hvw : (v, w) ∈ dart1OfFan V E) (hcard : 1 < (setOfEdge w V E).ncard)
     (hw' : w' = sigmaFan 0 V E w v) :
@@ -311,7 +311,7 @@ theorem azimDartSumDelete_core (hfan : FAN 0 V E) {v w w' : V3}
 
 /-- HOL `azim_dart_sum_delete`（`lp_ineqs_proofs2-compiled.hl:354`，
 `let w' = sigma_fan …` 字形）。 -/
-theorem azimDartSumDelete (hfan : FAN 0 V E) {v w : V3}
+theorem azimDartSumDelete {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {v w : V3}
     (hvw : (v, w) ∈ dart1OfFan V E) (hcard : 1 < (setOfEdge w V E).ncard) :
     azimDart V (E \ {{w, sigmaFan 0 V E w v}}) (w, v)
       = azimDart V E (w, v) + azimDart V E (w, sigmaFan 0 V E w v) :=

@@ -91,12 +91,12 @@ private theorem yk8_invFun_eq_sigmaPrime (hfan : FAN 0 V E)
     rw [extensionSigmaFan]; simp only [hmem, ↓reduceIte, not_true_eq_false]; exact hσσ
   exact yk7_invFun_eq_of_apply hperm.1 hperm.2.1 hperm.2.2 hmem hu hext
 
-private theorem yk8_HfaceMap_val (hfan' : FAN 0 (vPrime_p2 V f) (ePrime_p2 E f))
+private theorem yk8_HfaceMap_val {f : Set (V3 × V3)} (hfan' : FAN 0 (vPrime_p2 V f) (ePrime_p2 E f))
     {d : V3 × V3} (hd : d ∈ dart1OfFan (vPrime_p2 V f) (ePrime_p2 E f)) :
     rFace hfan' d = (d.2, inverseSigmaFan 0 (vPrime_p2 V f) (ePrime_p2 E f) d.2 d.1) := by
   rw [yk2_apply_faceMap hfan' d]; simp only [hd, ↓reduceIte]; rfl
 
-private theorem yk8_HnodeMap_val (hfan' : FAN 0 (vPrime_p2 V f) (ePrime_p2 E f))
+private theorem yk8_HnodeMap_val {f : Set (V3 × V3)} (hfan' : FAN 0 (vPrime_p2 V f) (ePrime_p2 E f))
     {d : V3 × V3} (hd : d ∈ dart1OfFan (vPrime_p2 V f) (ePrime_p2 E f)) :
     rNode hfan' d = (d.1, sigmaFan 0 (vPrime_p2 V f) (ePrime_p2 E f) d.1 d.2) := by
   rw [yk2_apply_nodeMap hfan' d]; simp only [hd, ↓reduceIte]; rfl

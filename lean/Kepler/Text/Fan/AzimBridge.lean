@@ -625,7 +625,8 @@ theorem localFan_p2.of_LocalFan_noIso {V : Set V3} {E : Set (Set V3)} {FF : Set 
     (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) : localFan_p2 V E FF :=
   localFan_p2.of_LocalFan h (hno_of_no_isolated hedge)
 
-theorem localFanEquiv_p35 : LocalFan V E FF ↔ localFan_p3 V E FF := by
+theorem localFanEquiv_p35 {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)} :
+    LocalFan V E FF ↔ localFan_p3 V E FF := by
   constructor
   · rintro ⟨hfan, x0, hx0, hFF0, hD0, h2reg⟩
     refine localFan_p3.of_LocalFan ⟨hfan, x0, hx0, hFF0, hD0, h2reg⟩ (hno_of_no_isolated fun u hu => ?_)

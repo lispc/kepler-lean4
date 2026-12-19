@@ -50,6 +50,8 @@ noncomputable def y8Fan (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) : ℝ :=
 noncomputable def y9Fan (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) : ℝ :=
   dist (fFanPairExt 0 V E d).1 (fFanPairExt 0 V E d).2
 
+variable {V : Set V3} {E : Set (Set V3)}
+
 theorem yk_invFunFFanPairExt_apply (hfan : FAN 0 V E) (d : V3 × V3) :
     Function.invFun (fFanPairExt 0 V E) d =
       if d ∈ dart1OfFan V E then (sigmaFan 0 V E d.1 d.2, d.1) else d := by
@@ -281,7 +283,7 @@ theorem AFF_GT_SUBSET_CLOSURE_DARTSET_LEADS_INTO_FAN_tl
 
 /-! ## 3. Face-Orbit Bookkeeping and Restricted-Fan Agreement (`LVDUCXU.hl`) -/
 
-variable {V : Set V3} {E : Set (Set V3)} {x : V3}
+variable {x : V3}
 
 theorem yk2_darts_coe (hfan : FAN x V E) :
     (↑(@Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)

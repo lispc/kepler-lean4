@@ -37,7 +37,7 @@ theorem y7Fan_eq_y3Fan_inv (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
 
 /-- HOL `y7_lo` (`lp_ineqs_proofs:1306`): `2 ≤ y7_fan (V,E) d`
 (`y7 = y3 ∘ inv f`, `ifd_in` twice + `norm_v`). -/
-theorem y7_lo (hfan : FAN 0 V E) (hsub : V ⊆ ballAnnulus) {d : V3 × V3}
+theorem y7_lo {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) (hsub : V ⊆ ballAnnulus) {d : V3 × V3}
     (hd : d ∈ dart1OfFan V E) : (2 : ℝ) ≤ y7Fan V E d := by
   have h1 : Function.invFun (fFanPairExt 0 V E) d ∈ dart1OfFan V E := yk_ifd_in hfan hd
   have h2 : Function.invFun (fFanPairExt 0 V E)
@@ -47,7 +47,7 @@ theorem y7_lo (hfan : FAN 0 V E) (hsub : V ⊆ ballAnnulus) {d : V3 × V3}
   exact (yk_norm_v hsub (yk_in_dart_inV hfan h2).1).1
 
 /-- HOL `y7_hi` (`lp_ineqs_proofs:1312`): `y7_fan (V,E) d ≤ 2 * h0`. -/
-theorem y7_hi (hfan : FAN 0 V E) (hsub : V ⊆ ballAnnulus) {d : V3 × V3}
+theorem y7_hi {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) (hsub : V ⊆ ballAnnulus) {d : V3 × V3}
     (hd : d ∈ dart1OfFan V E) : y7Fan V E d ≤ 2 * h0 := by
   have h1 : Function.invFun (fFanPairExt 0 V E) d ∈ dart1OfFan V E := yk_ifd_in hfan hd
   have h2 : Function.invFun (fFanPairExt 0 V E)
@@ -58,7 +58,7 @@ theorem y7_hi (hfan : FAN 0 V E) (hsub : V ⊆ ballAnnulus) {d : V3 × V3}
 
 /-- HOL `y8_lo` (`lp_ineqs_proofs:1318`): `2 ≤ y8_fan (V,E) d`
 (`y8 = y5 ∘ inv f`, `pack_dist`). -/
-theorem y8_lo (hfan : FAN 0 V E) (hpack : Packing V) {d : V3 × V3}
+theorem y8_lo {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) (hpack : Packing V) {d : V3 × V3}
     (hd : d ∈ dart1OfFan V E) : (2 : ℝ) ≤ y8Fan V E d := by
   have h2 : Function.invFun (fFanPairExt 0 V E)
       (Function.invFun (fFanPairExt 0 V E) d) ∈ dart1OfFan V E :=
@@ -68,7 +68,7 @@ theorem y8_lo (hfan : FAN 0 V E) (hpack : Packing V) {d : V3 × V3}
 
 /-- HOL `y9_lo` (`lp_ineqs_proofs:1321`): `2 ≤ y9_fan (V,E) d`
 (`y9 = dist (f d)`, `pack_dist`). -/
-theorem y9_lo (hfan : FAN 0 V E) (hpack : Packing V) {d : V3 × V3}
+theorem y9_lo {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) (hpack : Packing V) {d : V3 × V3}
     (hd : d ∈ dart1OfFan V E) : (2 : ℝ) ≤ y9Fan V E d := by
   unfold y9Fan
   exact yk_pack_dist hfan hpack (yk_fd_in hfan hd)

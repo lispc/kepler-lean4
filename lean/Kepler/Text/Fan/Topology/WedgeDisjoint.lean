@@ -19,7 +19,7 @@ namespace TopologyInternal
 end TopologyInternal
 open TopologyInternal
 
-variable {x v u w : V3} {V : Set V3} {E : Set (Set V3)}
+variable {x v u w : V3} {V : Set V3} {E : Set (Set V3)} {w1 w2 : V3}
 
 /-! ## `wedge3Fan` and Orbit Wedges (`topology.hl:1237-1343`) -/
 
@@ -150,7 +150,7 @@ private theorem ncard_gt_one_of_ne_edges (hfan : FAN x V E) (hvw : {v, w} ∈ E)
   have hw1 : w1 = w := Set.mem_singleton_iff.mp (hsoe ▸ (properties_of_setOfEdge_fan x V E v w1 hfan).mp hvw1)
   exact hne hw1.symm
 
-private theorem ifAzimsFan_succ_eq_add (hfan : FAN x V E) (hvu : {v, u} ∈ E)
+private theorem ifAzimsFan_succ_eq_add {i : ℕ} (hfan : FAN x V E) (hvu : {v, u} ∈ E)
     (hcard : 1 < (setOfEdge v V E).ncard) (hin : i < (setOfEdge v V E).ncard) :
     ifAzimsFan x V E v u (i + 1) =
       azim x v u ((sigmaFan x V E v)^[i] u) +
@@ -168,7 +168,7 @@ private theorem ifAzimsFan_succ_eq_add (hfan : FAN x V E) (hvu : {v, u} ∈ E)
     rw [ifAzimsFan_eq_azim x V E v u (i + 1) hsuc]
     exact sum_azim_power_sigmaFan hfan hvu hne_u (i + 1) i (by omega) hsuc
 
-theorem wDart_eq_wedge3_fan (hfan : FAN x V E) (hvu : {v, u} ∈ E)
+theorem wDart_eq_wedge3_fan {i : ℕ} (hfan : FAN x V E) (hvu : {v, u} ∈ E)
     (hin : i < (setOfEdge v V E).ncard) (hcard : 1 < (setOfEdge v V E).ncard) :
     wDartFan x V E (x, v, (sigmaFan x V E v)^[i] u, (sigmaFan x V E v)^[i + 1] u)
       = wedge3Fan x V E v u i := by

@@ -16,7 +16,7 @@ namespace Kepler.Assembly
 
 /-- HOL `list_pairs`（list_hypermap-compiled.hl:19）：`list_pairs list = zip list (rot 1 list)`，
 其中 ssreflect `rot n s = drop n s ++ take n s`（已内联 `n = 1`）。 -/
-def listPairsFast (l : List α) : List (α × α) := l.zip (l.drop 1 ++ l.take 1)
+def listPairsFast {α : Type _} (l : List α) : List (α × α) := l.zip (l.drop 1 ++ l.take 1)
 
 /-- HOL `list_of_darts`（list_hypermap-compiled.hl:20-21）：
 `foldr (λlist a. (list_pairs list) ++ a) [] L`，即 `flatten (map list_pairs L)`。 -/

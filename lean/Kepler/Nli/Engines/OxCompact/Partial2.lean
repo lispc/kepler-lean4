@@ -179,7 +179,7 @@ theorem clm_apply_eq_sum_coordN {n : Nat} (L : (Fin n → ℝ) →L[ℝ] ℝ) (h
     · simp
     · intro b _ hb
       have hjb : ¬ (j = b) := fun hj => hb hj.symm
-      simp only [hjb, if_false, mul_zero]
+      simp only [hjb, ite_false, mul_zero]
     · intro hj; exact absurd (Finset.mem_univ j) hj
   conv_lhs => rw [hdecomp]
   rw [map_sum]

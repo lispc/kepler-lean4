@@ -42,7 +42,7 @@ public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Insert
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -205,21 +205,22 @@ theorem ea4_atn2_smul {c a b : ℝ} (hc : 0 < c) :
   have hcbne : b ≠ 0 → (c * b : ℝ) ≠ 0 := fun hh => mul_ne_zero (ne_of_gt hc) hh
   unfold atn2
   rcases lt_or_ge (abs b) a with h1 | h1
-  · rw [if_pos (hcond.mpr h1), if_pos h1,
-      show (c * b) / (c * a) = b / a from by field_simp]
-  · rw [if_neg (not_lt.mpr (by rw [hcb]; exact mul_le_mul_of_nonneg_left h1 hc.le)),
-      if_neg (not_lt.mpr h1)]
+  · simp only [hcond.mpr h1, h1, ↓reduceIte]
+    rw [show (c * b) / (c * a) = b / a from by field_simp]
+  · have h1c : ¬ |c * b| < c * a :=
+      not_lt.mpr (by rw [hcb]; exact mul_le_mul_of_nonneg_left h1 hc.le)
+    simp only [h1c, not_lt.mpr h1, ↓reduceIte]
     rcases lt_trichotomy b 0 with h2 | h2 | h2
     · have hcbneg : c * b < 0 := by
         have ht := mul_lt_mul_of_pos_left h2 hc
         rwa [mul_zero] at ht
-      rw [if_neg (by linarith : ¬ (0:ℝ) < c * b), if_neg (by linarith : ¬ (0:ℝ) < b),
-        if_pos hcbneg, if_pos (by linarith : b < 0),
-        show (c * a) / (c * b) = a / b from by field_simp [hcbne (ne_of_lt h2)]]
+      simp only [show ¬ (0:ℝ) < c * b by linarith, show ¬ (0:ℝ) < b by linarith,
+        hcbneg, h2, ↓reduceIte]
+      rw [show (c * a) / (c * b) = a / b from by field_simp [hcbne (ne_of_lt h2)]]
     · subst h2
       norm_num
-    · rw [if_pos (mul_pos hc h2), if_pos h2,
-        show (c * a) / (c * b) = a / b from by field_simp [hcbne (ne_of_gt h2)]]
+    · simp only [mul_pos hc h2, h2, ↓reduceIte]
+      rw [show (c * a) / (c * b) = a / b from by field_simp [hcbne (ne_of_gt h2)]]
 
 /-! ## §1 `euler_p` and the translation to `eulerA_x` -/
 

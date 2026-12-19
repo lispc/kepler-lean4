@@ -81,10 +81,10 @@ def farkasCheck (d : LpFarkasCore) : Bool :=
 
 /-! ### `List.getD` Helpers (Self-Contained, Zero Extra API Dependencies) -/
 
-private theorem getD_cons_zero' {α : Type u} (a : α) (l : List α) (d : α) :
+private theorem getD_cons_zero'.{u} {α : Type u} (a : α) (l : List α) (d : α) :
     (a :: l).getD 0 d = a := rfl
 
-private theorem getD_cons_succ' {α : Type u} (a : α) (l : List α) (d : α) (k : Nat) :
+private theorem getD_cons_succ'.{u} {α : Type u} (a : α) (l : List α) (d : α) (k : Nat) :
     (a :: l).getD (k + 1) d = l.getD k d := rfl
 
 /-! ### Bridge Lemmas (Recursive Kernel ↔ `Finset` Sums Over `ℚ`) -/
@@ -332,9 +332,9 @@ def farkasCheckCol (d : LpFarkasCoreCol) : Bool :=
 
 /-! ### `List.getD` Helpers (Column-Major Variant; Self-Contained) -/
 
-private theorem getD_mem_self' {α : Type u} :
+private theorem getD_mem_self'.{u} {α : Type u} :
     ∀ (l : List α) (i : Nat) (d : α), i < l.length → l.getD i d ∈ l
-  | [], i, _, hi => absurd hi (Nat.not_lt_zero _)
+  | [], _, _, hi => absurd hi (Nat.not_lt_zero _)
   | _ :: _, 0, _, _ => List.Mem.head _
   | a :: t, k + 1, d, hi =>
       List.Mem.tail a (getD_mem_self' t k d (Nat.le_of_succ_le_succ hi))

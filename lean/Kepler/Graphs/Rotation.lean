@@ -15,7 +15,7 @@ public import Kepler.Graphs.ListAux
 namespace Kepler.Graphs
 
 /-- `Rotation.thy: rotate_to`. Rotates `vs` so that `v` becomes the head. -/
-def rotate_to [BEq α] (vs : List α) (v : α) : List α :=
+def rotate_to {α : Type _} [BEq α] (vs : List α) (v : α) : List α :=
   v :: (splitAt v vs).2 ++ (splitAt v vs).1
 
 /-- `Rotation.thy: rotate_min`. Rotates `vs` so that its minimal element
