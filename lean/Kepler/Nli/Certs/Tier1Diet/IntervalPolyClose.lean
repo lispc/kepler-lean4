@@ -24,21 +24,214 @@ open Kepler.Nli.Tier1Diet.IntervalPolyCore
 
 set_option autoImplicit false
 
+private theorem h2h0_val : (2 : ℝ) * h0 = 63 / 25 := by norm_num [h0]
+private theorem h4h0_val : (4 : ℝ) * h0 = 126 / 25 := by norm_num [h0]
+private theorem h2hp_val : (2 : ℝ) * hplus = 6627 / 2500 := by norm_num [hplus]
+private theorem h2h0_sq_val : ((2 : ℝ) * h0) ^ (2 : ℕ) = 3969 / 625 := by rw [h2h0_val]; norm_num
+private theorem h4h0_sq_val : ((4 : ℝ) * h0) ^ (2 : ℕ) = 15876 / 625 := by rw [h4h0_val]; norm_num
+private theorem h252_eq_2h0 : (2.52 : ℝ) = 2 * h0 := by norm_num [h0]
+private theorem h2x252_eq_4h0 : (2 : ℝ) * (2.52 : ℝ) = 4 * h0 := by norm_num [h0]
+private theorem h2_0_eq_2 : (2.0 : ℝ) = 2 := by norm_num
+private theorem h3_0_eq_3 : (3.0 : ℝ) = 3 := by norm_num
+private theorem unit_div_mem {y a b d : ℝ} (hd : 0 < d) (hba : 0 < b - a)
+    (h : a / d ≤ y ∧ y ≤ b / d) : 0 ≤ (d * y - a) / (b - a) ∧ (d * y - a) / (b - a) ≤ 1 := by
+  have h1 : a ≤ d * y := by have := (div_le_iff₀ hd).mp h.1; linarith only [this]
+  have h2 : d * y ≤ b := by have := (le_div_iff₀ hd).mp h.2; linarith only [this]
+  exact ⟨div_nonneg (sub_nonneg.mpr h1) hba.le, (div_le_one hba).mpr (by linarith only [h2])⟩
+private theorem unit_div_mem2 {y lo hi d : ℝ} (hd : 0 < d) (hdiff : 0 < hi - lo)
+    (h1 : lo ≤ y) (h2 : y ≤ hi) : 0 ≤ (d * y - d * lo) / (d * (hi - lo)) ∧ (d * y - d * lo) / (d * (hi - lo)) ≤ 1 := by
+  exact ⟨div_nonneg (by linarith only [mul_le_mul_of_nonneg_left h1 hd.le]) (mul_pos hd hdiff).le,
+         (div_le_one (mul_pos hd hdiff)).mpr (by linarith only [mul_le_mul_of_nonneg_left h2 hd.le])⟩
+private theorem unit_div_raw {y a w d : ℝ} (hd : 0 < d) (hw : 0 < w)
+    (h1 : a / d ≤ y) (h2 : y ≤ (a + w) / d) : 0 ≤ (d * y - a) / w ∧ (d * y - a) / w ≤ 1 := by
+  have h1' : a ≤ y * d := (div_le_iff₀ hd).mp h1
+  have h2' : y * d ≤ a + w := (le_div_iff₀ hd).mp h2
+  exact ⟨div_nonneg (by linarith only [h1']) hw.le, (div_le_one hw).mpr (by linarith only [h2'])⟩
+private theorem pos_of_scale {c v : ℝ} (hc : 0 < c) (h : 0 < c * v) : 0 < v :=
+  (mul_pos_iff_of_pos_left hc).mp h
+private theorem p10000_2 : (0 : ℝ) < (10000 : ℝ) ^ 2 := by positivity
+private theorem p10000_3 : (0 : ℝ) < (10000 : ℝ) ^ 3 := by positivity
+private theorem p2500_2 : (0 : ℝ) < (2500 : ℝ) ^ 2 := by positivity
+private theorem p40000_2 : (0 : ℝ) < (40000 : ℝ) ^ 2 := by positivity
+private theorem p40000_3 : (0 : ℝ) < (40000 : ℝ) ^ 3 := by positivity
+private theorem p625_2 : (0 : ℝ) < (625 : ℝ) ^ 2 := by positivity
+private theorem p625_3 : (0 : ℝ) < (625 : ℝ) ^ 3 := by positivity
+private theorem p250000_2 : (0 : ℝ) < (250000 : ℝ) ^ 2 := by positivity
+private theorem p250000_3 : (0 : ℝ) < (250000 : ℝ) ^ 3 := by positivity
+private theorem unit_fin2_mem {v0 v1 : ℝ}
+    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) :
+    ∀ i : Fin 2, 0 ≤ ![v0, v1] i ∧ ![v0, v1] i ≤ 1
+  | 0 => h0 | 1 => h1
+private theorem unit_fin3_mem {v0 v1 v2 : ℝ}
+    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1) :
+    ∀ i : Fin 3, 0 ≤ ![v0, v1, v2] i ∧ ![v0, v1, v2] i ≤ 1
+  | 0 => h0 | 1 => h1 | 2 => h2
+private theorem unit_fin4_mem {v0 v1 v2 v3 : ℝ}
+    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1) (h3 : 0 ≤ v3 ∧ v3 ≤ 1) :
+    ∀ i : Fin 4, 0 ≤ ![v0, v1, v2, v3] i ∧ ![v0, v1, v2, v3] i ≤ 1
+  | 0 => h0 | 1 => h1 | 2 => h2 | 3 => h3
+private theorem unit_fin5_mem {v0 v1 v2 v3 v4 : ℝ}
+    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1) (h3 : 0 ≤ v3 ∧ v3 ≤ 1) (h4 : 0 ≤ v4 ∧ v4 ≤ 1) :
+    ∀ i : Fin 5, 0 ≤ ![v0, v1, v2, v3, v4] i ∧ ![v0, v1, v2, v3, v4] i ≤ 1
+  | 0 => h0 | 1 => h1 | 2 => h2 | 3 => h3 | 4 => h4
+private theorem unit_fin6_mem {v0 v1 v2 v3 v4 v5 : ℝ}
+    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1) (h3 : 0 ≤ v3 ∧ v3 ≤ 1) (h4 : 0 ≤ v4 ∧ v4 ≤ 1) (h5 : 0 ≤ v5 ∧ v5 ≤ 1) :
+    ∀ i : Fin 6, 0 ≤ ![v0, v1, v2, v3, v4, v5] i ∧ ![v0, v1, v2, v3, v4, v5] i ≤ 1
+  | 0 => h0 | 1 => h1 | 2 => h2 | 3 => h3 | 4 => h4 | 5 => h5
+private theorem unit_raw_int {z a w d : ℝ} (hd : 0 < d) (hw : 0 < w)
+    (h1 : a / d ≤ z) (h2 : z ≤ (a + w) / d) : 0 ≤ (d * z - a) / w ∧ (d * z - a) / w ≤ 1 :=
+  unit_div_raw hd hw h1 h2
+private theorem unit_raw_int_b {z a b w d : ℝ} (hd : 0 < d) (hw : 0 < w) (hab : b = a + w)
+    (h : a / d ≤ z ∧ z ≤ b / d) : 0 ≤ (d * z - a) / w ∧ (d * z - a) / w ≤ 1 :=
+  unit_div_raw hd hw h.1 (hab ▸ h.2)
+private theorem unit_raw_int_b' {z a b w d : ℝ} (hd : 0 < d) (hw : 0 < w) (hab : b = a + w)
+    (h1 : a / d ≤ z) (h2 : z ≤ b / d) : 0 ≤ (d * z - a) / w ∧ (d * z - a) / w ≤ 1 :=
+  unit_div_raw hd hw h1 (hab ▸ h2)
+private theorem sq_mem_q {y : ℝ} (loN loD hiN hiD a b d : Nat)
+    (hloD : 0 < loD) (hhiD : 0 < hiD) (hd : 0 < d)
+    (ha : a * (loD * loD) ≤ d * (loN * loN))
+    (hb : d * (hiN * hiN) ≤ b * (hiD * hiD))
+    (h1 : (loN : ℝ) / loD ≤ y) (h2 : y ≤ (hiN : ℝ) / hiD) :
+    (a : ℝ) / d ≤ y * y ∧ y * y ≤ (b : ℝ) / d := by
+  have hloD' : (0 : ℝ) < loD := by exact_mod_cast hloD
+  have hhiD' : (0 : ℝ) < hiD := by exact_mod_cast hhiD
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  have hlo0 : (0 : ℝ) ≤ (loN : ℝ) / loD := by positivity
+  refine ⟨le_trans ?_ (mul_self_le_mul_self hlo0 h1), le_trans (mul_self_le_mul_self (le_trans hlo0 h1) h2) ?_⟩
+  · rw [div_mul_div_comm, div_le_div_iff₀ hd' (mul_pos hloD' hloD')]; rw [mul_comm ((loN : ℝ) * loN) (d : ℝ)]; exact_mod_cast ha
+  · rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos hhiD' hhiD') hd']; rw [mul_comm ((hiN : ℝ) * hiN) (d : ℝ)]; exact_mod_cast hb
+
+
 private theorem sq_mem {y lo hi a b : ℝ} (hlo0 : 0 ≤ lo) (h1 : lo ≤ y) (h2 : y ≤ hi)
     (ha : a ≤ lo * lo) (hb : hi * hi ≤ b) : a ≤ y * y ∧ y * y ≤ b :=
   ⟨le_trans ha (mul_self_le_mul_self hlo0 h1), le_trans (mul_self_le_mul_self (le_trans hlo0 h1) h2) hb⟩
 
+private theorem sq_2_252_10000 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * h0) :
+    (40000 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (63504 : ℝ) / 10000 :=
+  sq_mem_q 2 1 63 25 40000 63504 10000 (by decide) (by decide) (by decide) (by decide) (by decide) (by simpa using h1) (by simpa using (h2.trans_eq h2h0_val))
+
+private theorem sq_2_252_2500 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * h0) :
+    (10000 : ℝ) / 2500 ≤ y * y ∧ y * y ≤ (15876 : ℝ) / 2500 :=
+  sq_mem_q 2 1 63 25 10000 15876 2500 (by decide) (by decide) (by decide) (by decide) (by decide) (by simpa using h1) (by simpa using (h2.trans_eq h2h0_val))
+
+private theorem sq_2_252_625 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * h0) :
+    (2500 : ℝ) / 625 ≤ y * y ∧ y * y ≤ (3969 : ℝ) / 625 :=
+  sq_mem_q 2 1 63 25 2500 3969 625 (by decide) (by decide) (by decide) (by decide) (by decide) (by simpa using h1) (by simpa using (h2.trans_eq h2h0_val))
+
+private theorem sq_2_252_40000 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * h0) :
+    (160000 : ℝ) / 40000 ≤ y * y ∧ y * y ≤ (254016 : ℝ) / 40000 :=
+  sq_mem_q 2 1 63 25 160000 254016 40000 (by decide) (by decide) (by decide) (by decide) (by decide) (by simpa using h1) (by simpa using (h2.trans_eq h2h0_val))
+
+private theorem sq_2_301_10000 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 3.01) :
+    (40000 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (90601 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_301_504_10000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 4 * h0) :
+    (90601 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (254016 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 (h2.trans_eq h4h0_val) (by norm_num) (by norm_num)
+
+private theorem sq_301_355_10000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 3.55) :
+    (90601 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (126025 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_301_33_10000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 3.3) :
+    (90601 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (108900 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_301_6_10000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 6) :
+    (90601 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (360000 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_362_6_10000 {y : ℝ} (h1 : 3.62 ≤ y) (h2 : y ≤ 6) :
+    (131044 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (360000 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_252_301_10000 {y : ℝ} (h1 : 2 * h0 ≤ y) (h2 : y ≤ 3.01) :
+    (63504 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (90601 : ℝ) / 10000 :=
+  sq_mem (by norm_num) (h2h0_val.symm.trans_le h1) h2 (by norm_num) (by norm_num)
+
+private theorem sq_355_504_10000 {y : ℝ} (h1 : 3.55 ≤ y) (h2 : y ≤ 4 * h0) :
+    (126025 : ℝ) / 10000 ≤ y * y ∧ y * y ≤ (254016 : ℝ) / 10000 :=
+  sq_mem (by norm_num) h1 (h2.trans_eq h4h0_val) (by norm_num) (by norm_num)
+
+private theorem sq_33_504_2500 {y : ℝ} (h1 : 3.3 ≤ y) (h2 : y ≤ 4 * h0) :
+    (27225 : ℝ) / 2500 ≤ y * y ∧ y * y ≤ (63504 : ℝ) / 2500 :=
+  sq_mem (by norm_num) h1 (h2.trans_eq h4h0_val) (by norm_num) (by norm_num)
+
+private theorem sq_3_504_625 {y : ℝ} (h1 : 3.0 ≤ y) (h2 : y ≤ 4 * h0) :
+    (5625 : ℝ) / 625 ≤ y * y ∧ y * y ≤ (15876 : ℝ) / 625 :=
+  sq_mem_q 3 1 126 25 5625 15876 625 (by decide) (by decide) (by decide) (by decide) (by decide) (by norm_num at h1 ⊢; exact h1) (by simpa using (h2.trans_eq h4h0_val))
+
+private theorem sq_301_3915_40000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 3.915) :
+    (362404 : ℝ) / 40000 ≤ y * y ∧ y * y ≤ (613089 : ℝ) / 40000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_3166_4_250000 {y : ℝ} (h1 : 3.166 ≤ y) (h2 : y ≤ 4) :
+    (2505889 : ℝ) / 250000 ≤ y * y ∧ y * y ≤ (4000000 : ℝ) / 250000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_2_s8 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ Real.sqrt 8) :
+    (4 : ℝ) ≤ y * y ∧ y * y ≤ 8 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by rw [Real.mul_self_sqrt (by norm_num)])
+
+private theorem sq_2hm_2hp_sq {y : ℝ} (h1 : 2 * hminus ≤ y) (h2 : y ≤ 2 * hplus) :
+    (24635 / 10000 : ℝ) ^ 2 ≤ y * y ∧ y * y ≤ (26508 / 10000 : ℝ) ^ 2 :=
+  sq_mem (lo := 24635 / 10000) (hi := 26508 / 10000) (by norm_num)
+    (le_trans (by have := Kepler.NliBanks17.nb17_hminus_bounds.1; linarith) h1)
+    (le_trans h2 (by rw [h2hp_val]; norm_num)) (by norm_num) (by norm_num)
+
+private theorem sq_2hm_2hp_qit {y : ℝ} (h1 : 2 * hminus ≤ y) (h2 : y ≤ 2 * hplus) :
+    (15172080625 : ℝ) / 2500000000 ≤ y * y ∧ y * y ≤ (17566851600 : ℝ) / 2500000000 :=
+  sq_mem (lo := 24635 / 10000) (hi := 26508 / 10000) (by norm_num)
+    (le_trans (by have := Kepler.NliBanks17.nb17_hminus_bounds.1; linarith) h1)
+    (le_trans h2 (by rw [h2hp_val]; norm_num)) (by norm_num) (by norm_num)
+
+private theorem sq_2_2hm_qit {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * hminus) :
+    (10000000000 : ℝ) / 2500000000 ≤ y * y ∧ y * y ≤ (15172326976 : ℝ) / 2500000000 :=
+  sq_mem (lo := 2) (hi := 246352 / 100000) (by norm_num) h1
+    (le_trans h2 (by have := Kepler.NliBanks17.nb17_hminus_bounds.2; linarith)) (by norm_num) (by norm_num)
+
+private theorem sq_2_21_qit {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2.1) :
+    (10000000000 : ℝ) / 2500000000 ≤ y * y ∧ y * y ≤ (11025000000 : ℝ) / 2500000000 :=
+  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
+
+private theorem sq_eq_of_bounds {y c v : ℝ} (h1 : c ≤ y) (h2 : y ≤ c) (hv : c * c = v) :
+    y * y = v := by rw [le_antisymm h2 h1, hv]
+
+private theorem sq_eq_2_10000 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2) : y * y = (40000 : ℝ) / 10000 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+private theorem sq_eq_2_40000 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2) : y * y = (160000 : ℝ) / 40000 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+private theorem sq_eq_2_625 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2) : y * y = (2500 : ℝ) / 625 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+private theorem sq_eq_2_250000 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2) : y * y = (1000000 : ℝ) / 250000 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+private theorem sq_eq_252_10000 {y : ℝ} (h1 : 2 * h0 ≤ y) (h2 : y ≤ 2 * h0) : y * y = (63504 : ℝ) / 10000 :=
+  sq_eq_of_bounds (h2h0_val.symm.trans_le h1) (h2.trans_eq h2h0_val) (by norm_num)
+private theorem sq_eq_301_10000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 3.01) : y * y = (90601 : ℝ) / 10000 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+private theorem sq_eq_301_250000 {y : ℝ} (h1 : 3.01 ≤ y) (h2 : y ≤ 3.01) : y * y = (2265025 : ℝ) / 250000 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+private theorem sq_eq_336_625 {y : ℝ} (h1 : 3.36 ≤ y) (h2 : y ≤ 3.36) : y * y = (7056 : ℝ) / 625 :=
+  sq_eq_of_bounds h1 h2 (by norm_num)
+
 theorem mainEstimate_2485876245b_proved : mainEstimate_2485876245b := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (40000 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (254016 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h1h := h1h.trans_eq h252_eq_2h0; have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h4h := h4h.trans_eq h252_eq_2h0; have h5h := h5h.trans_eq h2x252_eq_4h0
+  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : (40000 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h4l h4h
+  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (254016 : ℝ) / 10000 := sq_301_504_10000 h5l h5h
+  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_2_301_10000 h6l h6h
   let t : Fin 6 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y4 * y4) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 90601) / 163415, ((10000 : ℝ) * (y6 * y6) - 40000) / 50601]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 90601 + 163415) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (90601 : ℝ) = 40000 + 50601) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C2485876245b degs_C2485876245b tree_C2485876245b hdegs_C2485876245b hcert_C2485876245b t ht
   simp only [ps_C2485876245b, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl
@@ -47,27 +240,30 @@ theorem mainEstimate_2485876245b_proved : mainEstimate_2485876245b := by
       simp only [p_C2485876245b_0, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^2 : ℝ))).mp hpos
-    linarith
+    exact pos_of_scale p10000_2 hpos
   · right
     have heval : evalPoly p_C2485876245b_1 t = (10000^3 : ℝ) * (-(deltaY y1 y2 y3 y4 y5 y6)) := by
       simp only [p_C2485876245b_1, c_evalPoly_neg, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-    linarith
+    exact neg_pos.mp (pos_of_scale p10000_3 hpos)
 
 theorem mainEstimate_6184614449_proved : mainEstimate_6184614449 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (10000 : ℝ) / 2500 ≤ y1 * y1 ∧ y1 * y1 ≤ (15876 : ℝ) / 2500 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (10000 : ℝ) / 2500 ≤ y2 * y2 ∧ y2 * y2 ≤ (15876 : ℝ) / 2500 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (10000 : ℝ) / 2500 ≤ y3 * y3 ∧ y3 * y3 ≤ (15876 : ℝ) / 2500 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (27225 : ℝ) / 2500 ≤ y4 * y4 ∧ y4 * y4 ≤ (63504 : ℝ) / 2500 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (10000 : ℝ) / 2500 ≤ y5 * y5 ∧ y5 * y5 ≤ (15876 : ℝ) / 2500 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (10000 : ℝ) / 2500 ≤ y6 * y6 ∧ y6 * y6 ≤ (15876 : ℝ) / 2500 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have hx1 : (10000 : ℝ) / 2500 ≤ y1 * y1 ∧ y1 * y1 ≤ (15876 : ℝ) / 2500 := sq_2_252_2500 h1l h1h
+  have hx2 : (10000 : ℝ) / 2500 ≤ y2 * y2 ∧ y2 * y2 ≤ (15876 : ℝ) / 2500 := sq_2_252_2500 h2l h2h
+  have hx3 : (10000 : ℝ) / 2500 ≤ y3 * y3 ∧ y3 * y3 ≤ (15876 : ℝ) / 2500 := sq_2_252_2500 h3l h3h
+  have hx4 : (27225 : ℝ) / 2500 ≤ y4 * y4 ∧ y4 * y4 ≤ (63504 : ℝ) / 2500 := sq_33_504_2500 h4l h4h
+  have hx5 : (10000 : ℝ) / 2500 ≤ y5 * y5 ∧ y5 * y5 ≤ (15876 : ℝ) / 2500 := sq_2_252_2500 h5l h5h
+  have hx6 : (10000 : ℝ) / 2500 ≤ y6 * y6 ∧ y6 * y6 ≤ (15876 : ℝ) / 2500 := sq_2_252_2500 h6l h6h
   let t : Fin 6 → ℝ := ![((2500 : ℝ) * (y1 * y1) - 10000) / 5876, ((2500 : ℝ) * (y2 * y2) - 10000) / 5876, ((2500 : ℝ) * (y3 * y3) - 10000) / 5876, ((2500 : ℝ) * (y4 * y4) - 27225) / 36279, ((2500 : ℝ) * (y5 * y5) - 10000) / 5876, ((2500 : ℝ) * (y6 * y6) - 10000) / 5876]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 10000 + 5876) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 10000 + 5876) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 10000 + 5876) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 27225 + 36279) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 10000 + 5876) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 10000 + 5876) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C6184614449 degs_C6184614449 tree_C6184614449 hdegs_C6184614449 hcert_C6184614449 t ht
   simp only [ps_C6184614449, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -75,20 +271,25 @@ theorem mainEstimate_6184614449_proved : mainEstimate_6184614449 := by
     simp only [p_C6184614449_0, c_evalPoly_neg, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (2500^2 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p2500_2 hpos)
 
 theorem mainEstimate_2073661826_proved : mainEstimate_2073661826 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (126025 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (254016 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (63504 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h1h := h1h.trans_eq h252_eq_2h0; have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h5h := h5h.trans_eq h252_eq_2h0; have h6l := h252_eq_2h0.symm.trans_le h6l
+  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : (126025 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (254016 : ℝ) / 10000 := sq_355_504_10000 h4l h4h
+  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h5l h5h
+  have hx6 : (63504 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_252_301_10000 h6l h6h
   let t : Fin 6 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y4 * y4) - 126025) / 127991, ((10000 : ℝ) * (y5 * y5) - 40000) / 23504, ((10000 : ℝ) * (y6 * y6) - 63504) / 27097]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 126025 + 127991) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (90601 : ℝ) = 63504 + 27097) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C2073661826 degs_C2073661826 tree_C2073661826 hdegs_C2073661826 hcert_C2073661826 t ht
   simp only [ps_C2073661826, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -96,8 +297,7 @@ theorem mainEstimate_2073661826_proved : mainEstimate_2073661826 := by
     simp only [p_C2073661826_0, c_evalPoly_neg, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^2 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p10000_2 hpos)
 
 theorem nliLp_JNTEFVP_1_proved :
     ∀ x1 x2 x3 x4 x5 x6 : ℝ,
@@ -110,32 +310,36 @@ theorem nliLp_JNTEFVP_1_proved :
       ((deltaX4 x1 x2 x3 x4 x5 x6) > (0 : ℝ)) := by
   intro x1 x2 x3 x4 x5 x6 ⟨h1l, h1h⟩ ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩
   let t : Fin 6 → ℝ := ![((625 : ℝ) * x1 - 2500) / 1469, ((625 : ℝ) * x2 - 2500) / 1469, ((625 : ℝ) * x3 - 2500) / 1469, ((625 : ℝ) * x4 - 2500) / 1469, ((625 : ℝ) * x5 - 2500) / 1469, ((625 : ℝ) * x6 - 5000) / 10876]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> norm_num [h0] at * <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b' (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) (by norm_num; exact h1l) (by rw [h2h0_val] at h1h; norm_num at h1h; exact h1h))
+    (unit_raw_int_b' (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) (by norm_num; exact h2l) (by rw [h2h0_val] at h2h; norm_num at h2h; exact h2h))
+    (unit_raw_int_b' (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) (by norm_num; exact h3l) (by rw [h2h0_val] at h3h; norm_num at h3h; exact h3h))
+    (unit_raw_int_b' (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) (by norm_num; exact h4l) (by rw [h2h0_val] at h4h; norm_num at h4h; exact h4h))
+    (unit_raw_int_b' (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) (by norm_num; exact h5l) (by rw [h2h0_val] at h5h; norm_num at h5h; exact h5h))
+    (unit_raw_int_b' (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 5000 + 10876) (by norm_num; exact h6l) (by rw [h4h0_val] at h6h; norm_num at h6h; exact h6h))
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_CJNTEFVP_1 degs_CJNTEFVP_1 tree_CJNTEFVP_1 hdegs_CJNTEFVP_1 hcert_CJNTEFVP_1 t ht
   simp only [ps_CJNTEFVP_1, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp
   have heval : evalPoly p_CJNTEFVP_1_0 t = (625^2 : ℝ) * (deltaX4 x1 x2 x3 x4 x5 x6) := by
     simp only [p_CJNTEFVP_1_0, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (625^2 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p625_2 hpos
 
 theorem mainEstimate_5550839403_delta_proved : mainEstimate_5550839403_delta := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := by
-    have hy : y4 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (126025 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := sq_eq_301_10000 h4l h4h
+  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (126025 : ℝ) / 10000 := sq_301_355_10000 h5l h5h
+  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h6l h6h
   let t : Fin 4 → ℝ := ![((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 90601) / 35424, ((10000 : ℝ) * (y6 * y6) - 40000) / 23504]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (126025 : ℝ) = 90601 + 35424) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C5550839403delta degs_C5550839403delta tree_C5550839403delta hdegs_C5550839403delta hcert_C5550839403delta t ht
   simp only [ps_C5550839403delta, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -143,20 +347,25 @@ theorem mainEstimate_5550839403_delta_proved : mainEstimate_5550839403_delta := 
     simp only [p_C5550839403delta_0, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx1, hx4]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p10000_3 hpos
 
 theorem mainEstimate_2485876245a_proved : mainEstimate_2485876245a := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (2500 : ℝ) / 625 ≤ y4 * y4 ∧ y4 * y4 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (5625 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (15876 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h1h := h1h.trans_eq h252_eq_2h0; have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h4h := h4h.trans_eq h252_eq_2h0; have h5h := h5h.trans_eq h2x252_eq_4h0; have h6h := h6h.trans_eq h252_eq_2h0
+  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h1l h1h
+  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h2l h2h
+  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h3l h3h
+  have hx4 : (2500 : ℝ) / 625 ≤ y4 * y4 ∧ y4 * y4 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h4l h4h
+  have hx5 : (5625 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (15876 : ℝ) / 625 := sq_3_504_625 h5l h5h
+  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h6l h6h
   let t : Fin 6 → ℝ := ![((625 : ℝ) * (y1 * y1) - 2500) / 1469, ((625 : ℝ) * (y2 * y2) - 2500) / 1469, ((625 : ℝ) * (y3 * y3) - 2500) / 1469, ((625 : ℝ) * (y4 * y4) - 2500) / 1469, ((625 : ℝ) * (y5 * y5) - 5625) / 10251, ((625 : ℝ) * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15876 : ℝ) = 5625 + 10251) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C2485876245a degs_C2485876245a tree_C2485876245a hdegs_C2485876245a hcert_C2485876245a t ht
   simp only [ps_C2485876245a, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -164,8 +373,7 @@ theorem mainEstimate_2485876245a_proved : mainEstimate_2485876245a := by
     simp only [p_C2485876245a_0, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (625^2 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p625_2 hpos
 
 theorem ineq_3397113841_proved :
     ∀ y1 y2 y3 y4 y5 y6 : ℝ,
@@ -173,41 +381,42 @@ theorem ineq_3397113841_proved :
       3.36 ≤ y4 → y4 ≤ 3.36 → 2 ≤ y5 → y5 ≤ 2 * h0 → 2 ≤ y6 → y6 ≤ 2 * h0 →
       delta4Y y1 y2 y3 y4 y5 y6 < 0 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (7056 : ℝ) / 625 := by
-    have hy : y4 = (84 : ℝ) / 25 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (2500 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h1l h1h
+  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h2l h2h
+  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h3l h3h
+  have hx4 : y4 * y4 = (7056 : ℝ) / 625 := sq_eq_336_625 h4l h4h
+  have hx5 : (2500 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h5l h5h
+  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h6l h6h
   let t : Fin 5 → ℝ := ![((625 : ℝ) * (y1 * y1) - 2500) / 1469, ((625 : ℝ) * (y2 * y2) - 2500) / 1469, ((625 : ℝ) * (y3 * y3) - 2500) / 1469, ((625 : ℝ) * (y5 * y5) - 2500) / 1469, ((625 : ℝ) * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 5, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 5, 0 ≤ t i ∧ t i ≤ 1 := unit_fin5_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C3397113841 degs_C3397113841 tree_C3397113841 hdegs_C3397113841 hcert_C3397113841 t ht
   simp only [ps_C3397113841, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp
   have heval : evalPoly p_C3397113841_0 t = (625^2 : ℝ) * (-(delta4Y y1 y2 y3 y4 y5 y6)) := by
     simp only [p_C3397113841_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx4]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (625^2 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p625_2 hpos)
 
 theorem mainEstimate_3078028960_proved : mainEstimate_3078028960 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (160000 : ℝ) / 40000 ≤ y2 * y2 ∧ y2 * y2 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (160000 : ℝ) / 40000 ≤ y3 * y3 ∧ y3 * y3 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (362404 : ℝ) / 40000 ≤ y4 * y4 ∧ y4 * y4 ≤ (613089 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : y5 * y5 = (160000 : ℝ) / 40000 := by
-    have hy : y5 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx6 : y6 * y6 = (160000 : ℝ) / 40000 := by
-    have hy : y6 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
+  have h1h := h1h.trans_eq h252_eq_2h0; have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0
+  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h1l h1h
+  have hx2 : (160000 : ℝ) / 40000 ≤ y2 * y2 ∧ y2 * y2 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h2l h2h
+  have hx3 : (160000 : ℝ) / 40000 ≤ y3 * y3 ∧ y3 * y3 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h3l h3h
+  have hx4 : (362404 : ℝ) / 40000 ≤ y4 * y4 ∧ y4 * y4 ≤ (613089 : ℝ) / 40000 := sq_301_3915_40000 h4l h4h
+  have hx5 : y5 * y5 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h5l h5h
+  have hx6 : y6 * y6 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h6l h6h
   let t : Fin 4 → ℝ := ![((40000 : ℝ) * (y1 * y1) - 160000) / 94016, ((40000 : ℝ) * (y2 * y2) - 160000) / 94016, ((40000 : ℝ) * (y3 * y3) - 160000) / 94016, ((40000 : ℝ) * (y4 * y4) - 362404) / 250685]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (613089 : ℝ) = 362404 + 250685) hx4)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C3078028960 degs_C3078028960 tree_C3078028960 hdegs_C3078028960 hcert_C3078028960 t ht
   simp only [ps_C3078028960, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl
@@ -216,31 +425,29 @@ theorem mainEstimate_3078028960_proved : mainEstimate_3078028960 := by
       simp only [p_C3078028960_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX1, t, yOfX, deltaX1_t11, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx5, hx6]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (40000^2 : ℝ))).mp hpos
-    linarith
+    exact neg_pos.mp (pos_of_scale p40000_2 hpos)
   · right
     have heval : evalPoly p_C3078028960_1 t = (40000^3 : ℝ) * (deltaY y1 y2 y3 y4 y5 y6 - 20) := by
       simp only [p_C3078028960_1, c_evalPoly_sub, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx5, hx6]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (40000^3 : ℝ))).mp hpos
-    linarith
+    exact sub_pos.mp (pos_of_scale p40000_3 hpos)
 
 theorem mainEstimate_8405387449_proved : mainEstimate_8405387449 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := by
-    have hy : y4 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (126025 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (63504 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h4l h4h
+  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (126025 : ℝ) / 10000 := sq_301_355_10000 h5l h5h
+  have hx6 : (63504 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_252_301_10000 h6l h6h
   let t : Fin 4 → ℝ := ![((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 90601) / 35424, ((10000 : ℝ) * (y6 * y6) - 63504) / 27097]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (126025 : ℝ) = 90601 + 35424) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (90601 : ℝ) = 63504 + 27097) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C8405387449 degs_C8405387449 tree_C8405387449 hdegs_C8405387449 hcert_C8405387449 t ht
   simp only [ps_C8405387449, List.mem_cons, List.not_mem_nil, or_false] at hp
   dsimp only
@@ -257,24 +464,23 @@ theorem mainEstimate_8405387449_proved : mainEstimate_8405387449 := by
       simp only [p_C8405387449_1, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx1, hx4]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-    linarith
+    exact neg_pos.mp (pos_of_scale p10000_3 hpos)
 
 theorem mainEstimate_1348932091_delta_proved : mainEstimate_1348932091_delta := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (63504 : ℝ) / 10000 := by
-    have hy : y4 = (63 : ℝ) / 25 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (108900 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h4l := h252_eq_2h0.symm.trans_le h4l; have h4h := h4h.trans_eq h252_eq_2h0; have h6h := h6h.trans_eq h252_eq_2h0
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : y4 * y4 = (63504 : ℝ) / 10000 := sq_eq_252_10000 h4l h4h
+  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (108900 : ℝ) / 10000 := sq_301_33_10000 h5l h5h
+  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h6l h6h
   let t : Fin 4 → ℝ := ![((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 90601) / 18299, ((10000 : ℝ) * (y6 * y6) - 40000) / 23504]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (108900 : ℝ) = 90601 + 18299) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C1348932091delta degs_C1348932091delta tree_C1348932091delta hdegs_C1348932091delta hcert_C1348932091delta t ht
   simp only [ps_C1348932091delta, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -282,24 +488,23 @@ theorem mainEstimate_1348932091_delta_proved : mainEstimate_1348932091_delta := 
     simp only [p_C1348932091delta_0, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx1, hx4]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p10000_3 hpos
 
 theorem mainEstimate_5557288534_delta_proved : mainEstimate_5557288534_delta := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := by
-    have hy : y4 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (108900 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h6h := h6h.trans_eq h252_eq_2h0
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := sq_eq_301_10000 h4l h4h
+  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (108900 : ℝ) / 10000 := sq_301_33_10000 h5l h5h
+  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h6l h6h
   let t : Fin 4 → ℝ := ![((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 90601) / 18299, ((10000 : ℝ) * (y6 * y6) - 40000) / 23504]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (108900 : ℝ) = 90601 + 18299) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C5557288534delta degs_C5557288534delta tree_C5557288534delta hdegs_C5557288534delta hcert_C5557288534delta t ht
   simp only [ps_C5557288534delta, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -307,26 +512,22 @@ theorem mainEstimate_5557288534_delta_proved : mainEstimate_5557288534_delta := 
     simp only [p_C5557288534delta_0, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx1, hx4]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p10000_3 hpos
 
 theorem mainEstimate_1117202051_proved : mainEstimate_1117202051 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : y3 * y3 = (40000 : ℝ) / 10000 := by
-    have hy : y3 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := by
-    have hy : y4 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : y6 * y6 = (40000 : ℝ) / 10000 := by
-    have hy : y6 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
+  have h1h := h1h.trans_eq h252_eq_2h0; have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h2_0_eq_2; have h5h := h5h.trans_eq h252_eq_2h0
+  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : y3 * y3 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h3l h3h
+  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := sq_eq_301_10000 h4l h4h
+  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h5l h5h
+  have hx6 : y6 * y6 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h6l h6h
   let t : Fin 3 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 40000) / 23504]
-  have ht : ∀ i : Fin 3, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 3, 0 ≤ t i ∧ t i ≤ 1 := unit_fin3_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx5)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C1117202051 degs_C1117202051 tree_C1117202051 hdegs_C1117202051 hcert_C1117202051 t ht
   simp only [ps_C1117202051, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -334,28 +535,20 @@ theorem mainEstimate_1117202051_proved : mainEstimate_1117202051 := by
     simp only [p_C1117202051_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx3, hx4, hx6]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^2 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p10000_2 hpos)
 
 theorem mainEstimate_4680581274_delta_top_issue_proved : mainEstimate_4680581274_delta_top_issue := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (2505889 : ℝ) / 250000 ≤ y1 * y1 ∧ y1 * y1 ≤ (4000000 : ℝ) / 250000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : y2 * y2 = (2265025 : ℝ) / 250000 := by
-    have hy : y2 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx3 : y3 * y3 = (1000000 : ℝ) / 250000 := by
-    have hy : y3 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx4 : (2505889 : ℝ) / 250000 ≤ y4 * y4 ∧ y4 * y4 ≤ (4000000 : ℝ) / 250000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : y5 * y5 = (1000000 : ℝ) / 250000 := by
-    have hy : y5 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx6 : y6 * y6 = (1000000 : ℝ) / 250000 := by
-    have hy : y6 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
+  have hx1 : (2505889 : ℝ) / 250000 ≤ y1 * y1 ∧ y1 * y1 ≤ (4000000 : ℝ) / 250000 := sq_3166_4_250000 h1l h1h
+  have hx2 : y2 * y2 = (2265025 : ℝ) / 250000 := sq_eq_301_250000 h2l h2h
+  have hx3 : y3 * y3 = (1000000 : ℝ) / 250000 := sq_eq_2_250000 h3l h3h
+  have hx4 : (2505889 : ℝ) / 250000 ≤ y4 * y4 ∧ y4 * y4 ≤ (4000000 : ℝ) / 250000 := sq_3166_4_250000 h4l h4h
+  have hx5 : y5 * y5 = (1000000 : ℝ) / 250000 := sq_eq_2_250000 h5l h5h
+  have hx6 : y6 * y6 = (1000000 : ℝ) / 250000 := sq_eq_2_250000 h6l h6h
   let t : Fin 2 → ℝ := ![((250000 : ℝ) * (y1 * y1) - 2505889) / 1494111, ((250000 : ℝ) * (y4 * y4) - 2505889) / 1494111]
-  have ht : ∀ i : Fin 2, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 2, 0 ≤ t i ∧ t i ≤ 1 := unit_fin2_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (4000000 : ℝ) = 2505889 + 1494111) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (4000000 : ℝ) = 2505889 + 1494111) hx4)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C4680581274top degs_C4680581274top tree_C4680581274top hdegs_C4680581274top hcert_C4680581274top t ht
   simp only [ps_C4680581274top, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -363,24 +556,23 @@ theorem mainEstimate_4680581274_delta_top_issue_proved : mainEstimate_4680581274
     simp only [p_C4680581274top_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, hx2, hx3, hx5, hx6]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (250000^3 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p250000_3 hpos)
 
 theorem mainEstimate_4559601669_proved : mainEstimate_4559601669 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : y2 * y2 = (160000 : ℝ) / 40000 := by
-    have hy : y2 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx3 : y3 * y3 = (160000 : ℝ) / 40000 := by
-    have hy : y3 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx4 : (362404 : ℝ) / 40000 ≤ y4 * y4 ∧ y4 * y4 ≤ (613089 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (160000 : ℝ) / 40000 ≤ y5 * y5 ∧ y5 * y5 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (160000 : ℝ) / 40000 ≤ y6 * y6 ∧ y6 * y6 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h1h := h1h.trans_eq h252_eq_2h0; have h5h := h5h.trans_eq h252_eq_2h0; have h6h := h6h.trans_eq h252_eq_2h0
+  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h1l h1h
+  have hx2 : y2 * y2 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h2l h2h
+  have hx3 : y3 * y3 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h3l h3h
+  have hx4 : (362404 : ℝ) / 40000 ≤ y4 * y4 ∧ y4 * y4 ≤ (613089 : ℝ) / 40000 := sq_301_3915_40000 h4l h4h
+  have hx5 : (160000 : ℝ) / 40000 ≤ y5 * y5 ∧ y5 * y5 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h5l h5h
+  have hx6 : (160000 : ℝ) / 40000 ≤ y6 * y6 ∧ y6 * y6 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h6l h6h
   let t : Fin 4 → ℝ := ![((40000 : ℝ) * (y1 * y1) - 160000) / 94016, ((40000 : ℝ) * (y4 * y4) - 362404) / 250685, ((40000 : ℝ) * (y5 * y5) - 160000) / 94016, ((40000 : ℝ) * (y6 * y6) - 160000) / 94016]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (613089 : ℝ) = 362404 + 250685) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C4559601669 degs_C4559601669 tree_C4559601669 hdegs_C4559601669 hcert_C4559601669 t ht
   simp only [ps_C4559601669, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -388,26 +580,22 @@ theorem mainEstimate_4559601669_proved : mainEstimate_4559601669 := by
     simp only [p_C4559601669_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx2, hx3]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (40000^2 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p40000_2 hpos)
 
 theorem mainEstimate_4559601669b_proved : mainEstimate_4559601669b := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : y2 * y2 = (40000 : ℝ) / 10000 := by
-    have hy : y2 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := by
-    have hy : y4 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : y6 * y6 = (40000 : ℝ) / 10000 := by
-    have hy : y6 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
+  have h1h := h1h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h5h := h5h.trans_eq h252_eq_2h0
+  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h1l h1h
+  have hx2 : y2 * y2 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : y4 * y4 = (90601 : ℝ) / 10000 := sq_eq_301_10000 h4l h4h
+  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h5l h5h
+  have hx6 : y6 * y6 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h6l h6h
   let t : Fin 3 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 40000) / 23504]
-  have ht : ∀ i : Fin 3, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 3, 0 ≤ t i ∧ t i ≤ 1 := unit_fin3_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx5)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C4559601669b degs_C4559601669b tree_C4559601669b hdegs_C4559601669b hcert_C4559601669b t ht
   simp only [ps_C4559601669b, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -415,28 +603,20 @@ theorem mainEstimate_4559601669b_proved : mainEstimate_4559601669b := by
     simp only [p_C4559601669b_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx2, hx4, hx6]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^2 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p10000_2 hpos)
 
 theorem mainEstimate_8495326405_proved : mainEstimate_8495326405 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : y2 * y2 = (40000 : ℝ) / 10000 := by
-    have hy : y2 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx3 : (90601 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (360000 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := by
-    have hy : y4 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : y5 * y5 = (63504 : ℝ) / 10000 := by
-    have hy : y5 = (63 : ℝ) / 25 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx6 : (90601 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (360000 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : y2 * y2 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h2l h2h
+  have hx3 : (90601 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (360000 : ℝ) / 10000 := sq_301_6_10000 h3l h3h
+  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h4l h4h
+  have hx5 : y5 * y5 = (63504 : ℝ) / 10000 := sq_eq_252_10000 h5l h5h
+  have hx6 : (90601 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (360000 : ℝ) / 10000 := sq_301_6_10000 h6l h6h
   let t : Fin 2 → ℝ := ![((10000 : ℝ) * (y3 * y3) - 90601) / 269399, ((10000 : ℝ) * (y6 * y6) - 90601) / 269399]
-  have ht : ∀ i : Fin 2, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 2, 0 ≤ t i ∧ t i ≤ 1 := unit_fin2_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (360000 : ℝ) = 90601 + 269399) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (360000 : ℝ) = 90601 + 269399) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C8495326405 degs_C8495326405 tree_C8495326405 hdegs_C8495326405 hcert_C8495326405 t ht
   simp only [ps_C8495326405, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -444,28 +624,20 @@ theorem mainEstimate_8495326405_proved : mainEstimate_8495326405 := by
     simp only [p_C8495326405_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, hx1, hx2, hx4, hx5]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p10000_3 hpos)
 
 theorem mainEstimate_2171548893_proved : mainEstimate_2171548893 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : y2 * y2 = (90601 : ℝ) / 10000 := by
-    have hy : y2 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx3 : (131044 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (360000 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := by
-    have hy : y4 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : y5 * y5 = (90601 : ℝ) / 10000 := by
-    have hy : y5 = (301 : ℝ) / 100 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx6 : (131044 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (360000 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : y2 * y2 = (90601 : ℝ) / 10000 := sq_eq_301_10000 h2l h2h
+  have hx3 : (131044 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (360000 : ℝ) / 10000 := sq_362_6_10000 h3l h3h
+  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h4l h4h
+  have hx5 : y5 * y5 = (90601 : ℝ) / 10000 := sq_eq_301_10000 h5l h5h
+  have hx6 : (131044 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (360000 : ℝ) / 10000 := sq_362_6_10000 h6l h6h
   let t : Fin 2 → ℝ := ![((10000 : ℝ) * (y3 * y3) - 131044) / 228956, ((10000 : ℝ) * (y6 * y6) - 131044) / 228956]
-  have ht : ∀ i : Fin 2, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 2, 0 ≤ t i ∧ t i ≤ 1 := unit_fin2_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (360000 : ℝ) = 131044 + 228956) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (360000 : ℝ) = 131044 + 228956) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C2171548893 degs_C2171548893 tree_C2171548893 hdegs_C2171548893 hcert_C2171548893 t ht
   simp only [ps_C2171548893, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -473,24 +645,22 @@ theorem mainEstimate_2171548893_proved : mainEstimate_2171548893 := by
     simp only [p_C2171548893_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, hx1, hx2, hx4, hx5]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-  linarith
+  exact neg_pos.mp (pos_of_scale p10000_3 hpos)
 
 theorem mainEstimate_8346775862_proved : mainEstimate_8346775862 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (160000 : ℝ) / 40000 ≤ y2 * y2 ∧ y2 * y2 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (160000 : ℝ) / 40000 ≤ y3 * y3 ∧ y3 * y3 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (362404 : ℝ) / 40000 ≤ y4 * y4 ∧ y4 * y4 ≤ (613089 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : y5 * y5 = (160000 : ℝ) / 40000 := by
-    have hy : y5 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx6 : y6 * y6 = (160000 : ℝ) / 40000 := by
-    have hy : y6 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
+  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h1l h1h
+  have hx2 : (160000 : ℝ) / 40000 ≤ y2 * y2 ∧ y2 * y2 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h2l h2h
+  have hx3 : (160000 : ℝ) / 40000 ≤ y3 * y3 ∧ y3 * y3 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h3l h3h
+  have hx4 : (362404 : ℝ) / 40000 ≤ y4 * y4 ∧ y4 * y4 ≤ (613089 : ℝ) / 40000 := sq_301_3915_40000 h4l h4h
+  have hx5 : y5 * y5 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h5l h5h
+  have hx6 : y6 * y6 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h6l h6h
   let t : Fin 4 → ℝ := ![((40000 : ℝ) * (y1 * y1) - 160000) / 94016, ((40000 : ℝ) * (y2 * y2) - 160000) / 94016, ((40000 : ℝ) * (y3 * y3) - 160000) / 94016, ((40000 : ℝ) * (y4 * y4) - 362404) / 250685]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (613089 : ℝ) = 362404 + 250685) hx4)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C8346775862 degs_C8346775862 tree_C8346775862 hdegs_C8346775862 hcert_C8346775862 t ht
   simp only [ps_C8346775862, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl
@@ -499,31 +669,29 @@ theorem mainEstimate_8346775862_proved : mainEstimate_8346775862 := by
       simp only [p_C8346775862_0, c_evalPoly_sub, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx5, hx6]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (40000^3 : ℝ))).mp hpos
-    linarith
+    exact sub_pos.mp (pos_of_scale p40000_3 hpos)
   · right
     have heval : evalPoly p_C8346775862_1 t = (40000^2 : ℝ) * (-(yOfX deltaX4 y1 y2 y3 y4 y5 y6)) := by
       simp only [p_C8346775862_1, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx5, hx6]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (40000^2 : ℝ))).mp hpos
-    linarith
+    exact neg_pos.mp (pos_of_scale p40000_2 hpos)
 
 theorem mainEstimate_9368433105_proved : mainEstimate_9368433105 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := by
-    have hy : y1 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := by
-    have hy : y4 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (126025 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (63504 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0
+  have hx1 : y1 * y1 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : y4 * y4 = (40000 : ℝ) / 10000 := sq_eq_2_10000 h4l h4h
+  have hx5 : (90601 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (126025 : ℝ) / 10000 := sq_301_355_10000 h5l h5h
+  have hx6 : (63504 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_252_301_10000 h6l h6h
   let t : Fin 4 → ℝ := ![((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 90601) / 35424, ((10000 : ℝ) * (y6 * y6) - 63504) / 27097]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (126025 : ℝ) = 90601 + 35424) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (90601 : ℝ) = 63504 + 27097) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C9368433105 degs_C9368433105 tree_C9368433105 hdegs_C9368433105 hcert_C9368433105 t ht
   simp only [ps_C9368433105, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -531,24 +699,22 @@ theorem mainEstimate_9368433105_proved : mainEstimate_9368433105 := by
     simp only [p_C9368433105_0, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx1, hx4]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^2 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p10000_2 hpos
 
 theorem mainEstimate_8631418063_proved : mainEstimate_8631418063 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (160000 : ℝ) / 40000 ≤ y2 * y2 ∧ y2 * y2 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (160000 : ℝ) / 40000 ≤ y3 * y3 ∧ y3 * y3 ≤ (254016 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : y4 * y4 = (160000 : ℝ) / 40000 := by
-    have hy : y4 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
-  have hx5 : (362404 : ℝ) / 40000 ≤ y5 * y5 ∧ y5 * y5 ≤ (613089 : ℝ) / 40000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : y6 * y6 = (160000 : ℝ) / 40000 := by
-    have hy : y6 = (2 : ℝ) / 1 := by norm_num [h0] at *; linarith
-    rw [hy]; norm_num
+  have hx1 : (160000 : ℝ) / 40000 ≤ y1 * y1 ∧ y1 * y1 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h1l h1h
+  have hx2 : (160000 : ℝ) / 40000 ≤ y2 * y2 ∧ y2 * y2 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h2l h2h
+  have hx3 : (160000 : ℝ) / 40000 ≤ y3 * y3 ∧ y3 * y3 ≤ (254016 : ℝ) / 40000 := sq_2_252_40000 h3l h3h
+  have hx4 : y4 * y4 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h4l h4h
+  have hx5 : (362404 : ℝ) / 40000 ≤ y5 * y5 ∧ y5 * y5 ≤ (613089 : ℝ) / 40000 := sq_301_3915_40000 h5l h5h
+  have hx6 : y6 * y6 = (160000 : ℝ) / 40000 := sq_eq_2_40000 h6l h6h
   let t : Fin 4 → ℝ := ![((40000 : ℝ) * (y1 * y1) - 160000) / 94016, ((40000 : ℝ) * (y2 * y2) - 160000) / 94016, ((40000 : ℝ) * (y3 * y3) - 160000) / 94016, ((40000 : ℝ) * (y5 * y5) - 362404) / 250685]
-  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 4, 0 ≤ t i ∧ t i ≤ 1 := unit_fin4_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (254016 : ℝ) = 160000 + 94016) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (613089 : ℝ) = 362404 + 250685) hx5)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C8631418063 degs_C8631418063 tree_C8631418063 hdegs_C8631418063 hcert_C8631418063 t ht
   simp only [ps_C8631418063, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -556,21 +722,26 @@ theorem mainEstimate_8631418063_proved : mainEstimate_8631418063 := by
     simp only [p_C8631418063_0, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx4, hx6]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (40000^2 : ℝ))).mp hpos
+  have hpos' := pos_of_scale p40000_2 hpos
   unfold delta4Y at hpos'
   exact hpos'
 
 theorem mainEstimate_4717061266_proved : mainEstimate_4717061266 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (2500 : ℝ) / 625 ≤ y4 * y4 ∧ y4 * y4 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (2500 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h1l h1h
+  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h2l h2h
+  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h3l h3h
+  have hx4 : (2500 : ℝ) / 625 ≤ y4 * y4 ∧ y4 * y4 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h4l h4h
+  have hx5 : (2500 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h5l h5h
+  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h6l h6h
   let t : Fin 6 → ℝ := ![((625 : ℝ) * (y1 * y1) - 2500) / 1469, ((625 : ℝ) * (y2 * y2) - 2500) / 1469, ((625 : ℝ) * (y3 * y3) - 2500) / 1469, ((625 : ℝ) * (y4 * y4) - 2500) / 1469, ((625 : ℝ) * (y5 * y5) - 2500) / 1469, ((625 : ℝ) * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C4717061266 degs_C4717061266 tree_C4717061266 hdegs_C4717061266 hcert_C4717061266 t ht
   simp only [ps_C4717061266, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -578,20 +749,25 @@ theorem mainEstimate_4717061266_proved : mainEstimate_4717061266 := by
     simp only [p_C4717061266_0, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (625^3 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p625_3 hpos
 
 theorem mainEstimate_2125338128_proved : mainEstimate_2125338128 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h1l h1h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h2l h2h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h3l h3h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx4 : (40000 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h4l h4h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h5l h5h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
-  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_mem (by norm_num [h0, hplus]) h6l h6h (by norm_num [h0, hplus]) (by norm_num [h0, hplus])
+  have h1h := h1h.trans_eq h252_eq_2h0; have h2h := h2h.trans_eq h252_eq_2h0; have h3h := h3h.trans_eq h252_eq_2h0; have h4h := h4h.trans_eq h252_eq_2h0; have h5h := h5h.trans_eq h252_eq_2h0
+  have hx1 : (40000 : ℝ) / 10000 ≤ y1 * y1 ∧ y1 * y1 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h1l h1h
+  have hx2 : (40000 : ℝ) / 10000 ≤ y2 * y2 ∧ y2 * y2 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h2l h2h
+  have hx3 : (40000 : ℝ) / 10000 ≤ y3 * y3 ∧ y3 * y3 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h3l h3h
+  have hx4 : (40000 : ℝ) / 10000 ≤ y4 * y4 ∧ y4 * y4 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h4l h4h
+  have hx5 : (40000 : ℝ) / 10000 ≤ y5 * y5 ∧ y5 * y5 ≤ (63504 : ℝ) / 10000 := sq_2_252_10000 h5l h5h
+  have hx6 : (40000 : ℝ) / 10000 ≤ y6 * y6 ∧ y6 * y6 ≤ (90601 : ℝ) / 10000 := sq_2_301_10000 h6l h6h
   let t : Fin 6 → ℝ := ![((10000 : ℝ) * (y1 * y1) - 40000) / 23504, ((10000 : ℝ) * (y2 * y2) - 40000) / 23504, ((10000 : ℝ) * (y3 * y3) - 40000) / 23504, ((10000 : ℝ) * (y4 * y4) - 40000) / 23504, ((10000 : ℝ) * (y5 * y5) - 40000) / 23504, ((10000 : ℝ) * (y6 * y6) - 40000) / 50601]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (63504 : ℝ) = 40000 + 23504) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (90601 : ℝ) = 40000 + 50601) hx6)
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C2125338128M degs_C2125338128M tree_C2125338128M hdegs_C2125338128M hcert_C2125338128M t ht
   simp only [ps_C2125338128M, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst hp
@@ -599,18 +775,18 @@ theorem mainEstimate_2125338128_proved : mainEstimate_2125338128 := by
     simp only [p_C2125338128M_0, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaY, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   rw [heval] at hpos
-  have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (10000^3 : ℝ))).mp hpos
-  linarith
+  exact pos_of_scale p10000_3 hpos
 
 theorem mainEstimate_4680581274_delta_issue_cayleytr0_proved : mainEstimate_4680581274_delta_issue_cayleytr0 := by
   intro x1 x2 x3 x4 x5 x6 x7 x8 x9 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h h7l h7h h8l h8h h9l h9h
-  have heq5 : x5 = (1000000 : ℝ) / 250000 := by norm_num [h0] at *; linarith
-  have heq6 : x6 = (1000000 : ℝ) / 250000 := by norm_num [h0] at *; linarith
-  have heq8 : x8 = (1000000 : ℝ) / 250000 := by norm_num [h0] at *; linarith
-  have heq9 : x9 = (2265025 : ℝ) / 250000 := by norm_num [h0] at *; linarith
+  have heq5 : x5 = (1000000 : ℝ) / 250000 := by linarith
+  have heq6 : x6 = (1000000 : ℝ) / 250000 := by linarith
+  have heq8 : x8 = (1000000 : ℝ) / 250000 := by linarith
+  have heq9 : x9 = (2265025 : ℝ) / 250000 := by linarith
   let t : Fin 5 → ℝ := ![((250000 : ℝ) * x1 - 1000000) / 587600, ((250000 : ℝ) * x2 - 1000000) / 587600, ((250000 : ℝ) * x3 - 1000000) / 587600, ((250000 : ℝ) * x4 - 2265025) / 240864, ((250000 : ℝ) * x7 - 1000000) / 587600]
+  have h1h : x1 ≤ 3969 / 625 := h1h.trans_eq (by norm_num); have h2h : x2 ≤ 3969 / 625 := h2h.trans_eq (by norm_num); have h3h : x3 ≤ 3969 / 625 := h3h.trans_eq (by norm_num); have h7h : x7 ≤ 3969 / 625 := h7h.trans_eq (by norm_num)
   have ht : ∀ i : Fin 5, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> norm_num [h0] at * <;> linarith
+    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C4680581274cayleytr0 degs_C4680581274cayleytr0 tree_C4680581274cayleytr0 hdegs_C4680581274cayleytr0 hcert_C4680581274cayleytr0 t ht
   simp only [ps_C4680581274cayleytr0, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
@@ -619,37 +795,34 @@ theorem mainEstimate_4680581274_delta_issue_cayleytr0_proved : mainEstimate_4680
       simp only [p_C4680581274cayleytr0_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pCayleytr0, t, cayleytr_t11, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, heq5, heq6, heq8, heq9]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (250000^3 : ℝ))).mp hpos
-    linarith
+    exact neg_pos.mp (pos_of_scale p250000_3 hpos)
   · right; left
     have heval : evalPoly p_C4680581274cayleytr0_1 t = (250000^3 : ℝ) * (deltaX x1 x2 x3 x4 x5 x6 - 10) := by
       simp only [p_C4680581274cayleytr0_1, c_evalPoly_sub, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX, t, deltaX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, heq5, heq6]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (250000^3 : ℝ))).mp hpos
-    linarith
+    linarith [pos_of_scale p250000_3 hpos]
   · right; right
     have heval : evalPoly p_C4680581274cayleytr0_2 t = (250000^2 : ℝ) * (deltaX4 x1 x2 x3 x4 x5 x6) := by
       simp only [p_C4680581274cayleytr0_2, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, heq5, heq6]
       push_cast; ring
     rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (250000^2 : ℝ))).mp hpos
-    linarith
+    linarith [pos_of_scale p250000_2 hpos]
 
 theorem bank_FWGKMBZ_proved : bank_FWGKMBZ := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hmn := Kepler.NliBanks17.nb17_hminus_bounds
-  have hcp : hplus = (1.3254 : ℝ) := rfl
-  have hs8 : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hx1 : (24635 / 10000 : ℝ) ^ 2 ≤ y1 * y1 ∧ y1 * y1 ≤ (26508 / 10000 : ℝ) ^ 2 := ⟨by nlinarith [hmn.1], by nlinarith [hcp]⟩
-  have hx2 : (4 : ℝ) ≤ y2 * y2 ∧ y2 * y2 ≤ 8 := ⟨by nlinarith, by nlinarith [hs8, Real.sqrt_nonneg 8]⟩
-  have hx3 : (4 : ℝ) ≤ y3 * y3 ∧ y3 * y3 ≤ 8 := ⟨by nlinarith, by nlinarith [hs8, Real.sqrt_nonneg 8]⟩
-  have hx4 : (4 : ℝ) ≤ y4 * y4 ∧ y4 * y4 ≤ 8 := ⟨by nlinarith, by nlinarith [hs8, Real.sqrt_nonneg 8]⟩
-  have hx5 : (4 : ℝ) ≤ y5 * y5 ∧ y5 * y5 ≤ 8 := ⟨by nlinarith, by nlinarith [hs8, Real.sqrt_nonneg 8]⟩
-  have hx6 : (4 : ℝ) ≤ y6 * y6 ∧ y6 * y6 ≤ 8 := ⟨by nlinarith, by nlinarith [hs8, Real.sqrt_nonneg 8]⟩
+  have hx1 := sq_2hm_2hp_sq h1l h1h
+  have hx2 := sq_2_s8 h2l h2h
+  have hx3 := sq_2_s8 h3l h3h
+  have hx4 := sq_2_s8 h4l h4h
+  have hx5 := sq_2_s8 h5l h5h
+  have hx6 := sq_2_s8 h6l h6h
   let t : Fin 6 → ℝ := ![((100000000 : ℝ) * (y1 * y1) - 606883225) / 95790839, ((100000000 : ℝ) * (y2 * y2) - 400000000) / 400000000, ((100000000 : ℝ) * (y3 * y3) - 400000000) / 400000000, ((100000000 : ℝ) * (y4 * y4) - 400000000) / 400000000, ((100000000 : ℝ) * (y5 * y5) - 400000000) / 400000000, ((100000000 : ℝ) * (y6 * y6) - 400000000) / 400000000]
   have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> norm_num at * <;> linarith
+    have hx1a : (24635 / 10000 : ℝ) ^ 2 = 606883225 / 100000000 := by norm_num
+    have hx1b : (26508 / 10000 : ℝ) ^ 2 = 702674064 / 100000000 := by norm_num
+    rw [hx1a, hx1b] at hx1
+    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
   obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_CFWGKMBZ degs_CFWGKMBZ tree_CFWGKMBZ hdegs_CFWGKMBZ hcert_CFWGKMBZ t ht
   simp only [ps_CFWGKMBZ, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp
   have heval : evalPoly p_CFWGKMBZ_0 t = (100000000^3 : ℝ) * (yOfX deltaX y1 y2 y3 y4 y5 y6) := by
@@ -662,19 +835,23 @@ theorem bank_FWGKMBZ_proved : bank_FWGKMBZ := by
 theorem bank_QITNPEA3725403817_proved : bank_QITNPEA3725403817 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hmn := Kepler.NliBanks17.nb17_hminus_bounds
-  have hcp : hplus = (1.3254 : ℝ) := rfl
   have hs8 : (2.46352 : ℝ) ≤ Real.sqrt 8 := by
     rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
   have hd : 0 < deltaY y1 y2 y3 y4 y5 y6 := bank_FWGKMBZ_proved y1 y2 y3 y4 y5 y6 h1l h1h h2l (by linarith [hmn.2, hs8]) h3l (by linarith [hmn.2, hs8]) h4l (by linarith [hs8]) h5l (by linarith [hmn.2, hs8]) h6l (by linarith [hmn.2, hs8])
-  have hx1 : (15172080625 : ℝ) / 2500000000 ≤ y1 * y1 ∧ y1 * y1 ≤ (17566851600 : ℝ) / 2500000000 := ⟨by nlinarith [hmn.1], by nlinarith [hcp]⟩
-  have hx2 : (10000000000 : ℝ) / 2500000000 ≤ y2 * y2 ∧ y2 * y2 ≤ (15172326976 : ℝ) / 2500000000 := ⟨by nlinarith, by nlinarith [hmn.2]⟩
-  have hx3 : (10000000000 : ℝ) / 2500000000 ≤ y3 * y3 ∧ y3 * y3 ≤ (15172326976 : ℝ) / 2500000000 := ⟨by nlinarith, by nlinarith [hmn.2]⟩
-  have hx5 : (10000000000 : ℝ) / 2500000000 ≤ y5 * y5 ∧ y5 * y5 ≤ (15172326976 : ℝ) / 2500000000 := ⟨by nlinarith, by nlinarith [hmn.2]⟩
-  have hx6 : (10000000000 : ℝ) / 2500000000 ≤ y6 * y6 ∧ y6 * y6 ≤ (15172326976 : ℝ) / 2500000000 := ⟨by nlinarith, by nlinarith [hmn.2]⟩
-  have hx4 : (10000000000 : ℝ) / 2500000000 ≤ y4 * y4 ∧ y4 * y4 ≤ (11025000000 : ℝ) / 2500000000 := ⟨by nlinarith, by nlinarith⟩
+  have hx1 := sq_2hm_2hp_qit h1l h1h
+  have hx2 := sq_2_2hm_qit h2l h2h
+  have hx3 := sq_2_2hm_qit h3l h3h
+  have hx5 := sq_2_2hm_qit h5l h5h
+  have hx6 := sq_2_2hm_qit h6l h6h
+  have hx4 := sq_2_21_qit h4l h4h
   let t : Fin 6 → ℝ := ![((2500000000 : ℝ) * (y1 * y1) - 15172080625) / 2394770975, ((2500000000 : ℝ) * (y2 * y2) - 10000000000) / 5172326976, ((2500000000 : ℝ) * (y3 * y3) - 10000000000) / 5172326976, ((2500000000 : ℝ) * (y4 * y4) - 10000000000) / 1025000000, ((2500000000 : ℝ) * (y5 * y5) - 10000000000) / 5172326976, ((2500000000 : ℝ) * (y6 * y6) - 10000000000) / 5172326976]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := by
-    intro i; fin_cases i <;> dsimp [t] <;> constructor <;> linarith
+  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (17566851600 : ℝ) = 15172080625 + 2394770975) hx1)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx2)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx3)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (11025000000 : ℝ) = 10000000000 + 1025000000) hx4)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx5)
+    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx6)
   have hd4 : 0 < delta4Y y1 y2 y3 y4 y5 y6 := by
     obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_CQITNPEA3725_d4 degs_CQITNPEA3725_d4 tree_CQITNPEA3725_d4 hdegs_CQITNPEA3725_d4 hcert_CQITNPEA3725_d4 t ht
     simp only [ps_CQITNPEA3725_d4, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp

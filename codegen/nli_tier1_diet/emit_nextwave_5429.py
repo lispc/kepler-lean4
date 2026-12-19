@@ -96,21 +96,19 @@ def main() -> int:
     )
     print(f"Emitted L2Lp_5429.Pin2: {mods_p2}")
 
-    # 2. Emit MainCert (3D at y1=2, y5=2, y6=2)
+    # 2. Emit MainCert (3D at y1=2, y5=2, y6=2) using AnalyticExt
     m3 = data["main3d"]
     box_m3 = [(F(a), F(b)) for a, b in m3["box"]]
     sp_m3 = [(int(a), int(b)) for a, b in m3["symPairs"]]
     cy_lit = elp.vec6_lit([F(x) for x in m3["cy"]])
     ddecls_m3 = [
-        f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
-        f"[mkD234LtAdapter {elp.qr_lit(F(m3['d234Thresh']))}, "
-        f"mkEulerTaumAdapter {elp.qr_lit(F(m3['aDih']))} {elp.qr_lit(F(m3['c0']))} ({cy_lit})]"
+        f"abbrev Main_dags : List ExtAnalyticSpec := "
+        f"[ExtAnalyticSpec.d234Lt {elp.qr_lit(F(m3['d234Thresh']))}, "
+        f"ExtAnalyticSpec.eulerTaum {elp.qr_lit(F(m3['aDih']))} {elp.qr_lit(F(m3['c0']))} ({cy_lit})]"
     ]
     mods_m3 = ediet.emit_stage_sharded(
         out_dir, ns, "MainCert", in_sha, ddecls_m3, "Main_dags", box_m3, sp_m3, m3["tree"],
-        extra_imports=["Kepler.Nli.Tier1Diet.LpDisjExtCore"],
-        extra_opens=["Kepler.Nli.Tier1Diet.LpDisjExtCore"],
-        max_evals=args.max_evals, max_batch_evals=args.max_batch_evals,
+        max_evals=200, max_batch_evals=16, use_flat56=False, use_ext=True, note_tag="AnalyticExt",
     )
     print(f"Emitted L2Lp_5429.MainCert: {mods_m3}")
     return 0

@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORK_ROOT = Path(os.environ.get("TIER1_DIET_WORK_ROOT", str(REPO_ROOT)))
-OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Tier1Diet"
+OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Certs/Tier1Diet"
 
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "codegen/nli_lp_compact"))
@@ -52,6 +52,7 @@ def emit_stage_sharded(
     max_evals: int = 260,
     max_batch_evals: int = 8,
     use_flat56: bool = True,
+    use_ext: bool = False,
     note_tag: str = "FlatJet56",
 ) -> list[str]:
     """Emit 1 or more zero-Mathlib shards + aggregator (if >1 shard) for a single L2+ stage."""
@@ -84,7 +85,14 @@ def emit_stage_sharded(
                 tree=sh["tree"],
                 max_batch_evals=max_batch_evals,
             )
-            if use_flat56:
+            if use_ext:
+                sec = (
+                    sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeExt_bisect_eq")
+                    .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeExt_monoPin_eq")
+                    .replace("checkLpTreeL2Plus_concaveSplit_eq", "checkLpTreeExt_concaveSplit_eq")
+                    .replace("checkLpTreeL2Plus", "checkLpTreeExt")
+                )
+            elif use_flat56:
                 sec = (
                     sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeFlat56_bisect_eq")
                     .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeFlat56_monoPin_eq")
@@ -94,9 +102,15 @@ def emit_stage_sharded(
             body_lines.append(sec)
             extra_open_block = "".join(f"open {o}\n" for o in (extra_opens or []))
             hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib {note_tag} shard {ns_prefix}.{mod_leaf}")
-            core_imp = "Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus"
+            core_imp = (
+                "Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore" if use_ext
+                else ("Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus")
+            )
             imps = [core_imp] + (extra_imports or []) + ([f"{ns_prefix}.{stage_tag}S00"] if sid > 0 else [])
-            flat_open = "open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else ""
+            flat_open = (
+                "open Kepler.Nli.Tier1Diet.AnalyticExt\n" if use_ext
+                else ("open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else "")
+            )
             src = (
                 hdr
                 + "\n".join(f"import {m}" for m in imps)
@@ -148,7 +162,7 @@ def emit_stage_sharded(
             tname = f"tree_{stage_tag}" if is_root else f"{stage_tag}_gt{idx}"
             hname = f"cert_{stage_tag}" if is_root else f"{stage_tag}_gh{idx}"
             vis = "" if is_root else "private "
-            chk_fn = "checkLpTreeFlat56" if use_flat56 else "checkLpTreeL2Plus"
+            chk_fn = "checkLpTreeExt" if use_ext else ("checkLpTreeFlat56" if use_flat56 else "checkLpTreeL2Plus")
             agg_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {elp.box_lit(cur_box)}")
             agg_decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {elp.qr_lit(cut)} {tL} {tR}")
             agg_decls.append(
@@ -159,10 +173,16 @@ def emit_stage_sharded(
 
         glue(box, dispatch, True)
         hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib {note_tag} aggregator {ns_prefix}.{stage_tag} ({len(shards)} shards)")
-        core_imp = "Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus"
+        core_imp = (
+            "Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore" if use_ext
+            else ("Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus")
+        )
         imps = [core_imp] + (extra_imports or []) + emitted_mods
         extra_open_block = "".join(f"open {o}\n" for o in (extra_opens or []))
-        flat_open = "open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else ""
+        flat_open = (
+            "open Kepler.Nli.Tier1Diet.AnalyticExt\n" if use_ext
+            else ("open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else "")
+        )
         agg_src = (
             hdr
             + "\n".join(f"import {m}" for m in imps)
@@ -296,12 +316,17 @@ end Kepler.Nli.Tier1Diet.L2Omk
         c0: F,
         cy: list[F],
         emit_main: bool = True,
+        use_ext: bool = False,
+        pins_use_ext: bool | None = None,
+        max_evals: int = 260,
+        max_batch_evals: int = 8,
     ):
         jp = certs_root / "whales_l2plus" / json_name
         d = json.loads(jp.read_text())
         in_sha = emit.sha256_file(jp)
         ns = f"{PKG_ROOT}.{subpkg}"
         odir = OUT_SRC / subpkg
+        p_ext = use_ext if pins_use_ext is None else pins_use_ext
 
         # Emit clean deriv pin stages in exact sequential order!
         cur_box = list(orig_box)
@@ -312,13 +337,21 @@ end Kepler.Nli.Tier1Diet.L2Omk
             vidx = pin["var_idx"]
             val = F(pin["pinned_to"])
             tag = f"Pin{pidx}"
-            ddecls = [
-                f"noncomputable def {tag}_dags : List (Nat → List QR → List (NNode 6)) := "
-                f"[mkCleanDerivAdapter {cs} {elp.bool_lit(neg)} {elp.qr_lit(a_dih)}]"
-            ]
+            if p_ext:
+                ddecls = [
+                    f"abbrev {tag}_dags : List ExtAnalyticSpec := "
+                    f"[ExtAnalyticSpec.cleanDeriv {cs} {elp.bool_lit(neg)} {elp.qr_lit(a_dih)}]"
+                ]
+            else:
+                ddecls = [
+                    f"noncomputable def {tag}_dags : List (Nat → List QR → List (NNode 6)) := "
+                    f"[mkCleanDerivAdapter {cs} {elp.bool_lit(neg)} {elp.qr_lit(a_dih)}]"
+                ]
             all_mods.extend(emit_stage_sharded(
                 odir, ns, tag, in_sha, ddecls, f"{tag}_dags", cur_box, [], pin["tree"],
-                use_flat56=True, note_tag="L2+",
+                max_evals=max_evals, max_batch_evals=max_batch_evals,
+                use_flat56=not p_ext, use_ext=p_ext,
+                note_tag="AnalyticExt" if p_ext else "L2+",
             ))
             cur_box[vidx] = (val, val)
 
@@ -331,32 +364,45 @@ end Kepler.Nli.Tier1Diet.L2Omk
         sp = [(a, b) for a, b in orig_sym if cur_box[a][1] > cur_box[a][0] and cur_box[b][1] > cur_box[b][0]]
 
         cy_lit = elp.vec6_lit(cy)
-        euler_expr = f"mkEulerTaumAdapter {elp.qr_lit(a_dih)} {elp.qr_lit(c0)} ({cy_lit})"
         extra_imps = []
         extra_opens = []
-        if main_kind == "euler":
-            ddecls = [f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := [{euler_expr}]"]
-        elif main_kind == "disj_delta200":
-            extra_imps = [f"{PKG_ROOT}.LpDisjExtCore"]
-            extra_opens = [f"{PKG_ROOT}.LpDisjExtCore"]
-            ddecls = [
-                f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
-                f"[mkDeltaLtAdapter {elp.qr_lit(F(200))}, {euler_expr}]"
-            ]
-        elif main_kind == "disj_d234_98":
-            extra_imps = [f"{PKG_ROOT}.LpDisjExtCore"]
-            extra_opens = [f"{PKG_ROOT}.LpDisjExtCore"]
-            ddecls = [
-                f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
-                f"[mkD234LtAdapter {elp.qr_lit(F(98))}, {euler_expr}]"
-            ]
+        if use_ext:
+            euler_expr = f"ExtAnalyticSpec.eulerTaum {elp.qr_lit(a_dih)} {elp.qr_lit(c0)} ({cy_lit})"
+            if main_kind == "euler":
+                ddecls = [f"abbrev Main_dags : List ExtAnalyticSpec := [{euler_expr}]"]
+            elif main_kind == "disj_delta200":
+                ddecls = [f"abbrev Main_dags : List ExtAnalyticSpec := [ExtAnalyticSpec.deltaLt {elp.qr_lit(F(200))}, {euler_expr}]"]
+            elif main_kind == "disj_d234_98":
+                ddecls = [f"abbrev Main_dags : List ExtAnalyticSpec := [ExtAnalyticSpec.d234Lt {elp.qr_lit(F(98))}, {euler_expr}]"]
+            else:
+                raise ValueError(main_kind)
         else:
-            raise ValueError(main_kind)
+            euler_expr = f"mkEulerTaumAdapter {elp.qr_lit(a_dih)} {elp.qr_lit(c0)} ({cy_lit})"
+            if main_kind == "euler":
+                ddecls = [f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := [{euler_expr}]"]
+            elif main_kind == "disj_delta200":
+                extra_imps = [f"{PKG_ROOT}.LpDisjExtCore"]
+                extra_opens = [f"{PKG_ROOT}.LpDisjExtCore"]
+                ddecls = [
+                    f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
+                    f"[mkDeltaLtAdapter {elp.qr_lit(F(200))}, {euler_expr}]"
+                ]
+            elif main_kind == "disj_d234_98":
+                extra_imps = [f"{PKG_ROOT}.LpDisjExtCore"]
+                extra_opens = [f"{PKG_ROOT}.LpDisjExtCore"]
+                ddecls = [
+                    f"noncomputable def Main_dags : List (Nat → List QR → List (NNode 6)) := "
+                    f"[mkD234LtAdapter {elp.qr_lit(F(98))}, {euler_expr}]"
+                ]
+            else:
+                raise ValueError(main_kind)
 
         all_mods.extend(emit_stage_sharded(
             odir, ns, "MainCert", in_sha, ddecls, "Main_dags", cur_box, sp, d["tree"],
             extra_imports=extra_imps, extra_opens=extra_opens,
-            use_flat56=True, note_tag="L2+",
+            max_evals=max_evals, max_batch_evals=max_batch_evals,
+            use_flat56=not use_ext, use_ext=use_ext,
+            note_tag="AnalyticExt" if use_ext else "L2+",
         ))
 
     Z = [F(0)] * 6
@@ -372,24 +418,27 @@ end Kepler.Nli.Tier1Diet.L2Omk
     emit_whale("L2Lp_1611", "LP_1611600345x.json",
                box_of([2,2,2,"2.52",2,2], ["2.52","2.52","2.52","3.01","2.52","2.52"]),
                [(2, 1)], "euler", F(0), F(4011, 10000), [F(0), F(-135,1000), F(-115,1000), F(0), F(0), F(0)],
-               emit_main=False)
+               emit_main=False, use_ext=True, max_evals=200, max_batch_evals=16)
     emit_whale("L2Lp_3296", "LP_3296257235.json",
                box_of([2]*6, ["2.52"]*6),
                [(1, 2)], "euler", F(626, 1000), F(-77, 100), Z,
-               emit_main=False)
+               emit_main=False, use_ext=True, max_evals=200, max_batch_evals=16)
     emit_whale("L2Lp_5429", "LP_5429228381.json",
                box_of([2,2,2,"3.01",2,2], ["2.52","2.52","2.52","3.36","2.52","2.52"]),
                [(1, 2)], "disj_d234_98", F(0), F(7, 100), Z,
-               emit_main=False)
+               emit_main=False, use_ext=True, max_evals=200, max_batch_evals=16)
     emit_whale("L2Lp_8519", "LP_8519146937.json",
                box_of([2]*6, ["2.52"]*6),
-               [(1, 2)], "euler", F(-259, 1000), F(32, 100), Z)
+               [(1, 2)], "euler", F(-259, 1000), F(32, 100), Z,
+               use_ext=True, pins_use_ext=False, max_evals=200, max_batch_evals=16)
     emit_whale("L2Lp_4652_1", "LP_4652969746_1.json",
                box_of([2,2,2,"2.1771",2,2], ["2.52"]*6),
-               [(1, 2)], "euler", F(0), F(-4, 100), Z)
+               [(1, 2)], "euler", F(0), F(-4, 100), Z,
+               use_ext=True, max_evals=200, max_batch_evals=16)
     emit_whale("L2Lp_4652_2", "LP_4652969746_2.json",
                box_of([2,2,2,2,2,2], ["2.52","2.52","2.52","2.1771","2.52","2.52"]),
-               [(1, 2)], "euler", F(-312, 1000), F(38407, 100000), Z)
+               [(1, 2)], "euler", F(-312, 1000), F(38407, 100000), Z,
+               use_ext=True, pins_use_ext=False, max_evals=200, max_batch_evals=16)
 
     if WORK_ROOT != REPO_ROOT and (WORK_ROOT / "logs").is_dir():
         (WORK_ROOT / "logs/l2plus_shard_modules.txt").write_text("\n".join(all_mods) + "\n")

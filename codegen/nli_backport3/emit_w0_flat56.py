@@ -40,14 +40,21 @@ def main() -> None:
     )
 
     for name, body in seeds.items():
+        if name.startswith("Cert181212899"):
+            imp_block = "import Kepler.Nli.Engines.LpCompact.AnalyticLpCore\n\n"
+            extra_open = ""
+        else:
+            imp_block = "import Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore\n\n"
+            extra_open = "open Kepler.Nli.Tier1Diet.AnalyticExt\n"
         mod_src = (
             header
-            + "import Kepler.Nli.Engines.LpCompact.FlatCore\n\n"
+            + imp_block
             + "namespace Kepler.Nli.Backport3.W0\n\n"
             + "open OxI\n"
             + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
-            + "open Kepler.Nli.Engines.LpCompact\n\n"
-            + "set_option autoImplicit false\n"
+            + "open Kepler.Nli.Engines.LpCompact\n"
+            + extra_open
+            + "\nset_option autoImplicit false\n"
             + "set_option maxRecDepth 200000\n"
             + "set_option maxHeartbeats 8000000\n\n"
             + body

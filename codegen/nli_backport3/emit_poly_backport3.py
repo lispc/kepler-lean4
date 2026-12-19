@@ -31,7 +31,11 @@ Kepler.Nli.Backport3.Backport3PolyCore — Zero-Mathlib BernPoly certificates fo
 - `W0` `deltaY > 0` boxes (3 leaves: replaces `Kepler.Nli.Slim.DeltaXCorners`)
 - `NliBanks2` (`BIX6652`, `BIX1738`, `BIX7080`, `TADIAMB`: 8 leaves: replaces 11.99 MiB)
 -/
-import Kepler.Nli.Tier1Diet.BernPolyHelpersCore
+module
+
+public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersCore
+
+public section
 
 namespace Kepler.Nli.Backport3.Backport3PolyCore
 
@@ -44,7 +48,7 @@ set_option maxRecDepth 200000
 set_option maxHeartbeats 0
 
 /-- Polynomial `rhoX(x1..x6)` = `2*(p14*p25 + p14*p36 + p25*p36) - p14^2 - p25^2 - p36^2`. -/
-noncomputable def pRhoX {n : Nat} (x1 x2 x3 x4 x5 x6 : Poly n) : Poly n :=
+@[expose] noncomputable def pRhoX {n : Nat} (x1 x2 x3 x4 x5 x6 : Poly n) : Poly n :=
   let p14 := pMul x1 x4
   let p25 := pMul x2 x5
   let p36 := pMul x3 x6
@@ -54,7 +58,7 @@ noncomputable def pRhoX {n : Nat} (x1 x2 x3 x4 x5 x6 : Poly n) : Poly n :=
 
 /-! ## 1. LP_5735387903 (`dihY > 0.852` on `[2.0, 2.52]^6`, 1 leaf) -/
 
-noncomputable def p_LP5735_0 : Poly 6 :=
+@[expose] noncomputable def p_LP5735_0 : Poly 6 :=
   let x1 : Poly 6 := pLin 2500 1469 0
   let x2 : Poly 6 := pLin 2500 1469 1
   let x3 : Poly 6 := pLin 2500 1469 2
@@ -65,15 +69,15 @@ noncomputable def p_LP5735_0 : Poly 6 :=
     (pMul (pConst 30572) (pMul x1 (pDeltaX x1 x2 x3 x4 x5 x6)))
     (pMul (pConst 10000) (pSq (pDeltaX4 x1 x2 x3 x4 x5 x6)))
 
-noncomputable def ps_LP5735 : List (Poly 6) := [p_LP5735_0]
-noncomputable def degs_LP5735 : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2]
-noncomputable def tree_LP5735 : BernTree 6 := .leaf [(0, 1)]
+@[expose] noncomputable def ps_LP5735 : List (Poly 6) := [p_LP5735_0]
+@[expose] noncomputable def degs_LP5735 : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2]
+@[expose] noncomputable def tree_LP5735 : BernTree 6 := .leaf [(0, 1)]
 theorem hdegs_LP5735 : allDegsOK ps_LP5735 degs_LP5735 = true := by decide +kernel
 theorem hcert_LP5735 : checkBoxTree ps_LP5735 degs_LP5735 (unitBox 6) tree_LP5735 = true := by decide +kernel
 
-/-! ## 2. W0 `deltaY > 0` boxes (3 single-leaf certs; retires `Slim.DeltaXCorners`) -/
+/-! ## 2. W0 `deltaY > 0` defs retained for `NegCtl`; proofs replaced by 64-corner concavity in `Backport3PolyClose`. -/
 
-noncomputable def p_W0_d252 : Poly 6 :=
+@[expose] noncomputable def p_W0_d252 : Poly 6 :=
   let x1 : Poly 6 := pLin 2500 1469 0
   let x2 : Poly 6 := pLin 2500 1469 1
   let x3 : Poly 6 := pLin 2500 1469 2
@@ -82,13 +86,11 @@ noncomputable def p_W0_d252 : Poly 6 :=
   let x6 : Poly 6 := pLin 2500 1469 5
   pDeltaX x1 x2 x3 x4 x5 x6
 
-noncomputable def ps_W0_d252 : List (Poly 6) := [p_W0_d252]
-noncomputable def degs_W0_d252 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
-noncomputable def tree_W0_d252 : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_W0_d252 : allDegsOK ps_W0_d252 degs_W0_d252 = true := by decide +kernel
-theorem hcert_W0_d252 : checkBoxTree ps_W0_d252 degs_W0_d252 (unitBox 6) tree_W0_d252 = true := by decide +kernel
+@[expose] noncomputable def ps_W0_d252 : List (Poly 6) := [p_W0_d252]
+@[expose] noncomputable def degs_W0_d252 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
+@[expose] noncomputable def tree_W0_d252 : BernTree 6 := .leaf [(0, 1)]
 
-noncomputable def p_W0_d301 : Poly 6 :=
+@[expose] noncomputable def p_W0_d301 : Poly 6 :=
   let x1 : Poly 6 := pLin 40000 23504 0
   let x2 : Poly 6 := pLin 40000 23504 1
   let x3 : Poly 6 := pLin 40000 23504 2
@@ -97,13 +99,11 @@ noncomputable def p_W0_d301 : Poly 6 :=
   let x6 : Poly 6 := pLin 40000 23504 5
   pDeltaX x1 x2 x3 x4 x5 x6
 
-noncomputable def ps_W0_d301 : List (Poly 6) := [p_W0_d301]
-noncomputable def degs_W0_d301 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
-noncomputable def tree_W0_d301 : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_W0_d301 : allDegsOK ps_W0_d301 degs_W0_d301 = true := by decide +kernel
-theorem hcert_W0_d301 : checkBoxTree ps_W0_d301 degs_W0_d301 (unitBox 6) tree_W0_d301 = true := by decide +kernel
+@[expose] noncomputable def ps_W0_d301 : List (Poly 6) := [p_W0_d301]
+@[expose] noncomputable def degs_W0_d301 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
+@[expose] noncomputable def tree_W0_d301 : BernTree 6 := .leaf [(0, 1)]
 
-noncomputable def p_W0_ds8 : Poly 6 :=
+@[expose] noncomputable def p_W0_ds8 : Poly 6 :=
   let x1 : Poly 6 := pLin 2500 1469 0
   let x2 : Poly 6 := pLin 2500 1469 1
   let x3 : Poly 6 := pLin 2500 1469 2
@@ -112,15 +112,13 @@ noncomputable def p_W0_ds8 : Poly 6 :=
   let x6 : Poly 6 := pLin 2500 1469 5
   pDeltaX x1 x2 x3 x4 x5 x6
 
-noncomputable def ps_W0_ds8 : List (Poly 6) := [p_W0_ds8]
-noncomputable def degs_W0_ds8 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
-noncomputable def tree_W0_ds8 : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_W0_ds8 : allDegsOK ps_W0_ds8 degs_W0_ds8 = true := by decide +kernel
-theorem hcert_W0_ds8 : checkBoxTree ps_W0_ds8 degs_W0_ds8 (unitBox 6) tree_W0_ds8 = true := by decide +kernel
+@[expose] noncomputable def ps_W0_ds8 : List (Poly 6) := [p_W0_ds8]
+@[expose] noncomputable def degs_W0_ds8 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
+@[expose] noncomputable def tree_W0_ds8 : BernTree 6 := .leaf [(0, 1)]
 
 /-! ## 3. NliBanks2 Replacement (`BIX6652`, `BIX1738`, `BIX7080`, `TADIAMB`) -/
 
-noncomputable def p_BIX6652_delta : Poly 6 :=
+@[expose] noncomputable def p_BIX6652_delta : Poly 6 :=
   let x1 : Poly 6 := pLin 6068 959 0
   let x2 : Poly 6 := pLin 4000 4000 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -129,13 +127,11 @@ noncomputable def p_BIX6652_delta : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pDeltaX x1 x2 x3 x4 x5 x6
 
-noncomputable def ps_BIX6652_delta : List (Poly 6) := [p_BIX6652_delta]
-noncomputable def degs_BIX6652_delta : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
-noncomputable def tree_BIX6652_delta : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_BIX6652_delta : allDegsOK ps_BIX6652_delta degs_BIX6652_delta = true := by decide +kernel
-theorem hcert_BIX6652_delta : checkBoxTree ps_BIX6652_delta degs_BIX6652_delta (unitBox 6) tree_BIX6652_delta = true := by decide +kernel
+@[expose] noncomputable def ps_BIX6652_delta : List (Poly 6) := [p_BIX6652_delta]
+@[expose] noncomputable def degs_BIX6652_delta : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
+@[expose] noncomputable def tree_BIX6652_delta : BernTree 6 := .leaf [(0, 1)]
 
-noncomputable def p_BIX6652_dih : Poly 6 :=
+@[expose] noncomputable def p_BIX6652_dih : Poly 6 :=
   let x1 : Poly 6 := pLin 6068 959 0
   let x2 : Poly 6 := pLin 4000 4000 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -144,13 +140,13 @@ noncomputable def p_BIX6652_dih : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pSub (pMul (pConst 16) (pMul x1 (pDeltaX x1 x2 x3 x4 x5 x6))) (pSq (pDeltaX4 x1 x2 x3 x4 x5 x6))
 
-noncomputable def ps_BIX6652_dih : List (Poly 6) := [p_BIX6652_dih]
-noncomputable def degs_BIX6652_dih : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2]
-noncomputable def tree_BIX6652_dih : BernTree 6 := .leaf [(0, 1)]
+@[expose] noncomputable def ps_BIX6652_dih : List (Poly 6) := [p_BIX6652_dih]
+@[expose] noncomputable def degs_BIX6652_dih : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2]
+@[expose] noncomputable def tree_BIX6652_dih : BernTree 6 := .leaf [(0, 1)]
 theorem hdegs_BIX6652_dih : allDegsOK ps_BIX6652_dih degs_BIX6652_dih = true := by decide +kernel
 theorem hcert_BIX6652_dih : checkBoxTree ps_BIX6652_dih degs_BIX6652_dih (unitBox 6) tree_BIX6652_dih = true := by decide +kernel
 
-noncomputable def p_BIX1738_d4 : Poly 6 :=
+@[expose] noncomputable def p_BIX1738_d4 : Poly 6 :=
   let x1 : Poly 6 := pLin 6068 959 0
   let x2 : Poly 6 := pLin 4000 4000 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -159,7 +155,7 @@ noncomputable def p_BIX1738_d4 : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pMul (pConst (1000^2)) (pDeltaX4 x1 x2 x3 x4 x5 x6)
 
-noncomputable def p_BIX1738_tan : Poly 6 :=
+@[expose] noncomputable def p_BIX1738_tan : Poly 6 :=
   let x1 : Poly 6 := pLin 6068 959 0
   let x2 : Poly 6 := pLin 4000 4000 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -168,13 +164,13 @@ noncomputable def p_BIX1738_tan : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pSub (pMul (pConst 292) (pMul x1 (pDeltaX x1 x2 x3 x4 x5 x6))) (pMul (pConst 100) (pSq (pDeltaX4 x1 x2 x3 x4 x5 x6)))
 
-noncomputable def ps_BIX1738 : List (Poly 6) := [p_BIX1738_d4, p_BIX1738_tan]
-noncomputable def degs_BIX1738 : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2, fin6 4 2 2 2 2 2]
-noncomputable def tree_BIX1738 : BernTree 6 := .split 3 (.leaf [(0, 8000), (1, 1)]) (.leaf [(1, 1)])
+@[expose] noncomputable def ps_BIX1738 : List (Poly 6) := [p_BIX1738_d4, p_BIX1738_tan]
+@[expose] noncomputable def degs_BIX1738 : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2, fin6 4 2 2 2 2 2]
+@[expose] noncomputable def tree_BIX1738 : BernTree 6 := .split 3 (.leaf [(0, 8000), (1, 1)]) (.leaf [(1, 1)])
 theorem hdegs_BIX1738 : allDegsOK ps_BIX1738 degs_BIX1738 = true := by decide +kernel
 theorem hcert_BIX1738 : checkBoxTree ps_BIX1738 degs_BIX1738 (unitBox 6) tree_BIX1738 = true := by decide +kernel
 
-noncomputable def p_BIX7080_d4 : Poly 6 :=
+@[expose] noncomputable def p_BIX7080_d4 : Poly 6 :=
   let x1 : Poly 6 := pLin 6068 959 0
   let x2 : Poly 6 := pLin 6068 1932 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -183,7 +179,7 @@ noncomputable def p_BIX7080_d4 : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pMul (pConst (1000^2)) (pDeltaX4 x1 x2 x3 x4 x5 x6)
 
-noncomputable def p_BIX7080_tan : Poly 6 :=
+@[expose] noncomputable def p_BIX7080_tan : Poly 6 :=
   let x1 : Poly 6 := pLin 6068 959 0
   let x2 : Poly 6 := pLin 6068 1932 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -192,13 +188,13 @@ noncomputable def p_BIX7080_tan : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pSub (pMul (pConst 292) (pMul x1 (pDeltaX x1 x2 x3 x4 x5 x6))) (pMul (pConst 100) (pSq (pDeltaX4 x1 x2 x3 x4 x5 x6)))
 
-noncomputable def ps_BIX7080 : List (Poly 6) := [p_BIX7080_d4, p_BIX7080_tan]
-noncomputable def degs_BIX7080 : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2, fin6 4 2 2 2 2 2]
-noncomputable def tree_BIX7080 : BernTree 6 := .split 3 (.leaf [(0, 8000), (1, 1)]) (.leaf [(1, 1)])
+@[expose] noncomputable def ps_BIX7080 : List (Poly 6) := [p_BIX7080_d4, p_BIX7080_tan]
+@[expose] noncomputable def degs_BIX7080 : List (Fin 6 → Nat) := [fin6 4 2 2 2 2 2, fin6 4 2 2 2 2 2]
+@[expose] noncomputable def tree_BIX7080 : BernTree 6 := .split 3 (.leaf [(0, 8000), (1, 1)]) (.leaf [(1, 1)])
 theorem hdegs_BIX7080 : allDegsOK ps_BIX7080 degs_BIX7080 = true := by decide +kernel
 theorem hcert_BIX7080 : checkBoxTree ps_BIX7080 degs_BIX7080 (unitBox 6) tree_BIX7080 = true := by decide +kernel
 
-noncomputable def p_TADIAMB_delta : Poly 6 :=
+@[expose] noncomputable def p_TADIAMB_delta : Poly 6 :=
   let x1 : Poly 6 := pLin 7026 974 0
   let x2 : Poly 6 := pLin 7026 974 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -207,13 +203,11 @@ noncomputable def p_TADIAMB_delta : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pDeltaX x1 x2 x3 x4 x5 x6
 
-noncomputable def ps_TADIAMB_delta : List (Poly 6) := [p_TADIAMB_delta]
-noncomputable def degs_TADIAMB_delta : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
-noncomputable def tree_TADIAMB_delta : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_TADIAMB_delta : allDegsOK ps_TADIAMB_delta degs_TADIAMB_delta = true := by decide +kernel
-theorem hcert_TADIAMB_delta : checkBoxTree ps_TADIAMB_delta degs_TADIAMB_delta (unitBox 6) tree_TADIAMB_delta = true := by decide +kernel
+@[expose] noncomputable def ps_TADIAMB_delta : List (Poly 6) := [p_TADIAMB_delta]
+@[expose] noncomputable def degs_TADIAMB_delta : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
+@[expose] noncomputable def tree_TADIAMB_delta : BernTree 6 := .leaf [(0, 1)]
 
-noncomputable def p_TADIAMB_rad2 : Poly 6 :=
+@[expose] noncomputable def p_TADIAMB_rad2 : Poly 6 :=
   let x1 : Poly 6 := pLin 7026 974 0
   let x2 : Poly 6 := pLin 7026 974 1
   let x3 : Poly 6 := pLin 4000 4000 2
@@ -222,9 +216,9 @@ noncomputable def p_TADIAMB_rad2 : Poly 6 :=
   let x6 : Poly 6 := pLin 4000 4000 5
   pSub (pRhoX x1 x2 x3 x4 x5 x6) (pMul (pConst (8 * 1000)) (pDeltaX x1 x2 x3 x4 x5 x6))
 
-noncomputable def ps_TADIAMB_rad2 : List (Poly 6) := [p_TADIAMB_rad2]
-noncomputable def degs_TADIAMB_rad2 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
-noncomputable def tree_TADIAMB_rad2 : BernTree 6 := .leaf [(0, 1)]
+@[expose] noncomputable def ps_TADIAMB_rad2 : List (Poly 6) := [p_TADIAMB_rad2]
+@[expose] noncomputable def degs_TADIAMB_rad2 : List (Fin 6 → Nat) := [fin6 2 2 2 2 2 2]
+@[expose] noncomputable def tree_TADIAMB_rad2 : BernTree 6 := .leaf [(0, 1)]
 theorem hdegs_TADIAMB_rad2 : allDegsOK ps_TADIAMB_rad2 degs_TADIAMB_rad2 = true := by decide +kernel
 theorem hcert_TADIAMB_rad2 : checkBoxTree ps_TADIAMB_rad2 degs_TADIAMB_rad2 (unitBox 6) tree_TADIAMB_rad2 = true := by decide +kernel
 

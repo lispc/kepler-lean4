@@ -15,6 +15,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`; Standard Three only.
 module
 
 public import Kepler.Nli.Certs.Tier1Diet.LpDisjExtSound
+public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
 public import Kepler.Nli.Engines.FlatJet56.Sound
 public import Kepler.Nli.Engines.FermatPoly.Sound
 public import Kepler.Nli.Certs.Tier1Diet.LpPolyClose
@@ -58,10 +59,13 @@ open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.Engines.FlatJet56
 open Kepler.Nli.Engines.FermatPoly
 open Kepler.Nli.Tier1Diet.LpDisjExtSound
+open Kepler.Nli.Tier1Diet.AnalyticExt
 open Filter
 open scoped Topology
 
 /-! ## 0. Fast kernel-checked box & QR helpers -/
+
+private theorem v2_qrToQ_eq (q : OxI.QR) : Kepler.Nli.Engines.LpCompact.V2Sound.qrToQ q = qrToQ q := rfl
 
 private def qrLe (a b : OxI.QR) : Bool :=
   decide (a.n * ((b.d : Int) + 1) ≤ b.n * ((a.d : Int) + 1))
@@ -336,25 +340,23 @@ private theorem lp1611_face_eval (box : CBox6) (tree : LpTreeL2Plus)
     (hcoords : ∀ {x : Fin 6 → ℝ}, (tBox box).mem x →
       (2 ≤ x 0 ∧ x 0 ≤ 63 / 25) ∧ (2 ≤ x 1 ∧ x 1 ≤ 63 / 25) ∧ (2 ≤ x 2 ∧ x 2 ≤ 63 / 25) ∧
       (63 / 25 ≤ x 3 ∧ x 3 ≤ 301 / 100) ∧ (x 4 = 2) ∧ (x 5 = 2))
-    (hsigs : treeSigsOk false sigLaxOk tree = true)
-    (hcert : checkLpTreeFlat56 [mkEulerTaumAdapter ⟨(0 : Int), 0⟩ ⟨(4011 : Int), 9999⟩
+    (hcert : checkLpTreeExt [ExtAnalyticSpec.eulerTaum ⟨(0 : Int), 0⟩ ⟨(4011 : Int), 9999⟩
       (vec6 ⟨(0 : Int), 0⟩ ⟨(-27 : Int), 199⟩ ⟨(-23 : Int), 199⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)]
       none [(2, 1)] box tree = true)
     {y1 y2 y3 y4 : ℝ} (hmem : (tBox box).mem (vec6 y1 y2 y3 y4 2 2)) (h32 : y3 ≤ y2) :
     0 < taum y1 y2 y3 y4 2 2 + 4011 / 10000 - 27 / 200 * y2 - 23 / 200 * y3 := by
-  have hmain := eulerTaum_pos_of_treeFlat56_lax ⟨(0 : Int), 0⟩ ⟨(4011 : Int), 9999⟩
-    (vec6 ⟨(0 : Int), 0⟩ ⟨(-27 : Int), 199⟩ ⟨(-23 : Int), 199⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
-    none box [(2, 1)] tree (lp1611_cond_box box hcoords)
+  have hspec := specExt_eulerTaum ⟨(0 : Int), 0⟩ ⟨(4011 : Int), 9999⟩
+    (vec6 ⟨(0 : Int), 0⟩ ⟨(-27 : Int), 199⟩ ⟨(-23 : Int), 199⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩) box
+    (fun x hx => by obtain ⟨ha, hb, hc, _, _, _⟩ := hcoords hx; exact ⟨by linarith, by linarith, by linarith⟩)
     (fun x hx => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := hcoords hx; rw [hf]; exact upsX_pos_252 ha hb mem_252_lo)
     (fun x hx => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := hcoords hx; exact upsX_pos_252_336 hb hc ⟨by linarith [hd.1], by linarith [hd.2]⟩)
     (fun x hx => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := hcoords hx; rw [he]; exact upsX_pos_252 ha hc mem_252_lo)
     (fun x hx => by
       obtain ⟨ha, hb, hc, hd, he, hf⟩ := hcoords hx
       rw [he, hf]; exact twoEulerAY_pos_of_252_le336 ha hb hc ⟨by linarith [hd.1], by linarith [hd.2]⟩)
-    hsigs hcert
   have hsym : ∀ p ∈ ([(2, 1)] : List (Fin 6 × Fin 6)), vec6 y1 y2 y3 y4 2 2 p.1 ≤ vec6 y1 y2 y3 y4 2 2 p.2 := by
     intro p hp; simp at hp; subst hp; simpa [vec6] using h32
-  have hpos := hmain (vec6 y1 y2 y3 y4 2 2) hmem hsym trivial
+  have hpos := checkLpTreeExt_1_sound _ _ none box hspec [(2, 1)] tree hcert (vec6 y1 y2 y3 y4 2 2) hmem hsym trivial
   have hq0 : (qrToQ ⟨(0 : Int), 0⟩ : ℝ) = 0 := by
     simp only [qrToQ_def]; norm_num [qrToQ_def]
   have hqc : (qrToQ ⟨(4011 : Int), 9999⟩ : ℝ) = 4011 / 10000 := by
@@ -367,7 +369,7 @@ private theorem lp1611_face_eval (box : CBox6) (tree : LpTreeL2Plus)
       (qrToQ (vec6 (⟨(0 : Int), 0⟩ : OxI.QR) ⟨(-27 : Int), 199⟩ ⟨(-23 : Int), 199⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ i) : ℝ)) =
       y2 * (-(27 / 200 : ℝ)) + y3 * (-(23 / 200 : ℝ)) := by
     rw [Fin.sum_univ_six]; simp [vec6, hq0, hqy1, hqy2]
-  simp only [eulerTaumTarget, hsum] at hpos; simp only [vec6, hq0, hqc, zero_mul, add_zero] at hpos
+  simp only [eulerTaumTarget, v2_qrToQ_eq, hsum] at hpos; simp only [vec6, hq0, hqc, zero_mul, add_zero] at hpos
   linarith
 
 theorem LP1611600345x_proved : lpIneqStatement_109 := by
@@ -387,8 +389,8 @@ theorem LP1611600345x_proved : lpIneqStatement_109 := by
     have hq0 : (qrToQ ⟨(0 : Int), 0⟩ : ℝ) = 0 := by
       simp only [qrToQ_def]; norm_num [qrToQ_def]
     -- Pin y5 -> 2
-    have hp0 := cleanDeriv_pos_of_treeFlat56 1 false ⟨(0 : Int), 0⟩ none L2Lp_1611.box_Pin0 [] L2Lp_1611.tree_Pin0
-      (cbox_pos_of_ok (by decide +kernel)) L2Lp_1611.cert_Pin0
+    have hp0 := checkLpTreeExt_1_sound _ _ none L2Lp_1611.box_Pin0
+      (specExt_cleanDeriv 1 false ⟨(0 : Int), 0⟩ L2Lp_1611.box_Pin0) [] L2Lp_1611.tree_Pin0 L2Lp_1611.cert_Pin0
     have hmono5 := taumCombo_monoOn_y5 0 y1 y2 y3 y4 2 (63 / 25) y6
       (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
       (fun c hc => ⟨by linarith [lp1611_delta_gt33 h1 h2 h3 h4 hc h6], upsX_pos_252 h1 h3 hc⟩)
@@ -396,12 +398,12 @@ theorem LP1611600345x_proved : lpIneqStatement_109 := by
         have hmem : (tBox L2Lp_1611.box_Pin0).mem (vec6 y1 y2 y3 y4 c y6) :=
           mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q252 qrToQ_q301 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252
           h1 h2 h3 h4 ⟨le_of_lt hc.1, le_of_lt hc.2⟩ h6
-        simpa [cleanDerivTarget, hq0, vec6] using hp0 (vec6 y1 y2 y3 y4 c y6) hmem (by simp) trivial)
+        simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp0 (vec6 y1 y2 y3 y4 c y6) hmem (by simp) trivial)
     have hstep5 : taum y1 y2 y3 y4 2 y6 ≤ taum y1 y2 y3 y4 y5 y6 := by
       simpa using hmono5 ⟨by norm_num, by norm_num⟩ h5 h5.1
     -- Pin y6 -> 2
-    have hp1 := cleanDeriv_pos_of_treeFlat56 2 false ⟨(0 : Int), 0⟩ none L2Lp_1611.box_Pin1 [] L2Lp_1611.tree_Pin1
-      (cbox_pos_of_ok (by decide +kernel)) L2Lp_1611.cert_Pin1
+    have hp1 := checkLpTreeExt_1_sound _ _ none L2Lp_1611.box_Pin1
+      (specExt_cleanDeriv 2 false ⟨(0 : Int), 0⟩ L2Lp_1611.box_Pin1) [] L2Lp_1611.tree_Pin1 L2Lp_1611.cert_Pin1
     have hmono6 := taumCombo_monoOn_y6 0 y1 y2 y3 y4 2 2 (63 / 25)
       (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
       (fun c hc => ⟨lt_trans (by norm_num) (lp1611_delta_gt33 (y5 := 2) h1 h2 h3 h4 mem_252_lo hc), upsX_pos_252 h1 h2 hc⟩)
@@ -409,7 +411,7 @@ theorem LP1611600345x_proved : lpIneqStatement_109 := by
         have hmem : (tBox L2Lp_1611.box_Pin1).mem (vec6 y1 y2 y3 y4 2 c) :=
           mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q252 qrToQ_q301 qrToQ_q2 qrToQ_q2 qrToQ_q2 qrToQ_q252
           h1 h2 h3 h4 ⟨le_rfl, le_rfl⟩ ⟨le_of_lt hc.1, le_of_lt hc.2⟩
-        simpa [cleanDerivTarget, hq0, vec6] using hp1 (vec6 y1 y2 y3 y4 2 c) hmem (by simp) trivial)
+        simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp1 (vec6 y1 y2 y3 y4 2 c) hmem (by simp) trivial)
     have hstep6 : taum y1 y2 y3 y4 2 2 ≤ taum y1 y2 y3 y4 2 y6 := by
       simpa using hmono6 ⟨by norm_num, by norm_num⟩ h6 h6.1
     -- FermatPoly elimination of interior y4 ∈ (63/25, 301/100) on y5=y6=2, y3 ≤ y2
@@ -478,11 +480,11 @@ theorem LP1611600345x_proved : lpIneqStatement_109 := by
     have hface : 0 < taum y1 y2 y3 t 2 2 + 4011 / 10000 - 27 / 200 * y2 - 23 / 200 * y3 := by
       rcases hbd with rfl | rfl
       · exact lp1611_face_eval L2Lp_1611.box_FaceLo L2Lp_1611.tree_FaceLo lp1611_faceLo_coords
-          lp1611_faceLo_sigs_ok L2Lp_1611.cert_FaceLo
+          L2Lp_1611.cert_FaceLo
           (mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q252 qrToQ_q252 qrToQ_q2 qrToQ_q2 qrToQ_q2 qrToQ_q2
           h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩) h32
       · exact lp1611_face_eval L2Lp_1611.box_FaceHi L2Lp_1611.tree_FaceHi lp1611_faceHi_coords
-          lp1611_faceHi_sigs_ok L2Lp_1611.cert_FaceHi
+          L2Lp_1611.cert_FaceHi
           (mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q301 qrToQ_q301 qrToQ_q2 qrToQ_q2 qrToQ_q2 qrToQ_q2
           h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩) h32
     dsimp only [g] at hmin_le
@@ -599,7 +601,7 @@ private theorem lp3296_y5_min_endpoints {y1 a b e f : ℝ}
 
 private theorem lp3296_corner_eval (box : CBox6) (sp : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
     (hsub : ∀ x, (tBox box).mem x → ∀ i : Fin 6, 2 ≤ x i ∧ x i ≤ 63 / 25)
-    (hcert : checkLpTreeFlat56 [mkEulerTaumAdapter ⟨(313 : Int), 499⟩ ⟨(-77 : Int), 99⟩
+    (hcert : checkLpTreeExt [ExtAnalyticSpec.eulerTaum ⟨(313 : Int), 499⟩ ⟨(-77 : Int), 99⟩
       (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)]
       none sp box tree = true)
     {y1 a b e f : ℝ} (hmem : (tBox box).mem (vec6 y1 a b 2 e f))
@@ -607,22 +609,21 @@ private theorem lp3296_corner_eval (box : CBox6) (sp : List (Fin 6 × Fin 6)) (t
     77 / 100 < taum y1 a b 2 e f + (313 / 500) * dihY y1 a b 2 e f := by
   have ha : (qrToQ ⟨(313 : Int), 499⟩ : ℝ) = 313 / 500 := by
     simp only [qrToQ_def]; norm_num [qrToQ_def]
-  have hmain := eulerTaum_pos_of_treeFlat56 ⟨(313 : Int), 499⟩ ⟨(-77 : Int), 99⟩
-    (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
-    none box sp tree (lpDeltaCond_of_sub252 hsub)
+  have hspec := specExt_eulerTaum ⟨(313 : Int), 499⟩ ⟨(-77 : Int), 99⟩
+    (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩) box
+    (fun x hx => by have hb := hsub x hx; exact ⟨by linarith [(hb 0).1], by linarith [(hb 1).1], by linarith [(hb 2).1]⟩)
     (fun x hx => by have hb := hsub x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
     (fun x hx => by have hb := hsub x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
     (fun x hx => by have hb := hsub x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
     (fun x hx => by have hb := hsub x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5))
-    hcert
-  have hpos := hmain (vec6 y1 a b 2 e f) hmem hsym trivial
+  have hpos := checkLpTreeExt_1_sound _ _ none box hspec sp tree hcert (vec6 y1 a b 2 e f) hmem hsym trivial
   have hq0 : (qrToQ ⟨(0 : Int), 0⟩ : ℝ) = 0 := by
     simp only [qrToQ_def]; norm_num [qrToQ_def]
   have hqc : (qrToQ ⟨(-77 : Int), 99⟩ : ℝ) = -(77 / 100 : ℝ) := by
     simp only [qrToQ_def]; norm_num [qrToQ_def]
   have hsum : (∑ i : Fin 6, vec6 y1 a b 2 e f i * (qrToQ (vec6 (⟨(0 : Int), 0⟩ : OxI.QR) ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ i) : ℝ)) = 0 := by
     rw [Fin.sum_univ_six]; simp [vec6, hq0]
-  simp only [eulerTaumTarget, hsum] at hpos; simp only [vec6, ha, hqc, add_zero] at hpos
+  simp only [eulerTaumTarget, v2_qrToQ_eq, hsum] at hpos; simp only [vec6, ha, hqc, add_zero] at hpos
   linarith
 
 theorem LP3296257235_proved : lpIneqStatement_088 := by
@@ -638,8 +639,8 @@ theorem LP3296257235_proved : lpIneqStatement_088 := by
   have ha : (qrToQ ⟨(313 : Int), 499⟩ : ℝ) = 313 / 500 := by
     simp only [qrToQ_def]; norm_num [qrToQ_def]
   -- Pin y4 -> 2
-  have hp0 := cleanDeriv_pos_of_treeFlat56 0 false ⟨(313 : Int), 499⟩ none L2Lp_3296.box_Pin0 [] L2Lp_3296.tree_Pin0
-    (cbox_pos_of_ok (by decide +kernel)) L2Lp_3296.cert_Pin0
+  have hp0 := checkLpTreeExt_1_sound _ _ none L2Lp_3296.box_Pin0
+    (specExt_cleanDeriv 0 false ⟨(313 : Int), 499⟩ L2Lp_3296.box_Pin0) [] L2Lp_3296.tree_Pin0 L2Lp_3296.cert_Pin0
   have hmono4 := taumCombo_monoOn_y4 (313 / 500) y1 y2 y3 2 (63 / 25) y5 y6
     (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
     (fun c hc => ⟨lt_trans (by norm_num) (deltaY_pos_of_252 h1 h2 h3 hc h5 h6), upsX_pos_252 h2 h3 hc⟩)
@@ -647,7 +648,7 @@ theorem LP3296257235_proved : lpIneqStatement_088 := by
       have hmem : (tBox L2Lp_3296.box_Pin0).mem (vec6 y1 y2 y3 c y5 y6) :=
         mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252
           h1 h2 h3 ⟨le_of_lt hc.1, le_of_lt hc.2⟩ h5 h6
-      simpa [cleanDerivTarget, ha, vec6] using hp0 (vec6 y1 y2 y3 c y5 y6) hmem (by simp) trivial)
+      simpa [cleanDerivTarget, v2_qrToQ_eq, ha, vec6] using hp0 (vec6 y1 y2 y3 c y5 y6) hmem (by simp) trivial)
   have hstep4 : taum y1 y2 y3 2 y5 y6 + (313 / 500) * dihY y1 y2 y3 2 y5 y6 ≤
       taum y1 y2 y3 y4 y5 y6 + (313 / 500) * dihY y1 y2 y3 y4 y5 y6 := hmono4 ⟨by norm_num, by norm_num⟩ h4 h4.1
   -- Corner evaluations on y4 = 2, (y5, y6) ∈ {2, 63/25}^2
@@ -1659,8 +1660,8 @@ theorem LP5429228381_proved : lpIneqStatement_112 := by
     have hd234_indep : ∀ s t : ℝ, yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 s t =
         yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 y2 y3 y4 y5 y6 := fun _ _ => rfl
     -- Pin y5 -> 2
-    have hp0 := cleanDeriv_pos_of_treeFlat56 1 false ⟨(0 : Int), 0⟩ none L2Lp_5429.box_Pin0 [] L2Lp_5429.tree_Pin0
-      (cbox_pos_of_ok (by decide +kernel)) L2Lp_5429.cert_Pin0
+    have hp0 := checkLpTreeExt_1_sound _ _ none L2Lp_5429.box_Pin0
+      (specExt_cleanDeriv 1 false ⟨(0 : Int), 0⟩ L2Lp_5429.box_Pin0) [] L2Lp_5429.tree_Pin0 L2Lp_5429.cert_Pin0
     have hmono5 := taumCombo_monoOn_y5 0 y1 y2 y3 y4 2 (63 / 25) y6
       (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
       (fun c hc => ⟨lp5429_delta_pos_of_d234 h1 h2 h3 h4 hc h6 (by rw [hd234_indep]; exact hdge), upsX_pos_252 h1 h3 hc⟩)
@@ -1668,12 +1669,12 @@ theorem LP5429228381_proved : lpIneqStatement_112 := by
         have hmem : (tBox L2Lp_5429.box_Pin0).mem (vec6 y1 y2 y3 y4 c y6) :=
           mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q301 qrToQ_q336 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252
           h1 h2 h3 h4 ⟨le_of_lt hc.1, le_of_lt hc.2⟩ h6
-        simpa [cleanDerivTarget, hq0, vec6] using hp0 (vec6 y1 y2 y3 y4 c y6) hmem (by simp) trivial)
+        simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp0 (vec6 y1 y2 y3 y4 c y6) hmem (by simp) trivial)
     have hstep5 : taum y1 y2 y3 y4 2 y6 ≤ taum y1 y2 y3 y4 y5 y6 := by
       simpa using hmono5 ⟨by norm_num, by norm_num⟩ h5 h5.1
     -- Pin y6 -> 2
-    have hp1 := cleanDeriv_pos_of_treeFlat56 2 false ⟨(0 : Int), 0⟩ none L2Lp_5429.box_Pin1 [] L2Lp_5429.tree_Pin1
-      (cbox_pos_of_ok (by decide +kernel)) L2Lp_5429.cert_Pin1
+    have hp1 := checkLpTreeExt_1_sound _ _ none L2Lp_5429.box_Pin1
+      (specExt_cleanDeriv 2 false ⟨(0 : Int), 0⟩ L2Lp_5429.box_Pin1) [] L2Lp_5429.tree_Pin1 L2Lp_5429.cert_Pin1
     have hmono6 := taumCombo_monoOn_y6 0 y1 y2 y3 y4 2 2 (63 / 25)
       (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
       (fun c hc => ⟨lp5429_delta_pos_of_d234 h1 h2 h3 h4 mem_252_lo hc (by rw [hd234_indep]; exact hdge), upsX_pos_252 h1 h2 hc⟩)
@@ -1681,20 +1682,23 @@ theorem LP5429228381_proved : lpIneqStatement_112 := by
         have hmem : (tBox L2Lp_5429.box_Pin1).mem (vec6 y1 y2 y3 y4 2 c) :=
           mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q301 qrToQ_q336 qrToQ_q2 qrToQ_q2 qrToQ_q2 qrToQ_q252
           h1 h2 h3 h4 ⟨le_rfl, le_rfl⟩ ⟨le_of_lt hc.1, le_of_lt hc.2⟩
-        simpa [cleanDerivTarget, hq0, vec6] using hp1 (vec6 y1 y2 y3 y4 2 c) hmem (by simp) trivial)
+        simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp1 (vec6 y1 y2 y3 y4 2 c) hmem (by simp) trivial)
     have hstep6 : taum y1 y2 y3 y4 2 2 ≤ taum y1 y2 y3 y4 2 y6 := by
       simpa using hmono6 ⟨by norm_num, by norm_num⟩ h6 h6.1
     -- MainCert on y5=y6=2 with wing symmetry (y2 <-> y3)
-    have hmain := disjD234Lt_eulerTaum_of_treeFlat56_lax ⟨(98 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(7 : Int), 99⟩
-      (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
-      none L2Lp_5429.box_MainCert [(1, 2)] L2Lp_5429.tree_MainCert lp5429_cond
-      (fun x hx _ => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx; rw [hf]; exact upsX_pos_252 ha hb mem_252_lo)
-      (fun x hx _ => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx; exact upsX_pos_252_336 hb hc ⟨by linarith [hd.1], hd.2⟩)
-      (fun x hx _ => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx; rw [he]; exact upsX_pos_252 ha hc mem_252_lo)
-      (fun x hx _ => by
-        obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx
-        rw [he, hf]; exact twoEulerAY_pos_of_252_le336 ha hb hc ⟨by linarith [hd.1], hd.2⟩)
-      lp5429_sigs_ok L2Lp_5429.cert_MainCert
+    have hmain := checkLpTreeExt_2_sound _ _ _ _ none L2Lp_5429.box_MainCert
+      (specExt_d234Lt ⟨(98 : Int), 0⟩ L2Lp_5429.box_MainCert)
+      (specExt_eulerTaum ⟨(0 : Int), 0⟩ ⟨(7 : Int), 99⟩
+        (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
+        L2Lp_5429.box_MainCert
+        (fun x hx => by obtain ⟨ha, hb, hc, _, _, _⟩ := lp5429_main_coords hx; exact ⟨by linarith, by linarith, by linarith⟩)
+        (fun x hx => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx; rw [hf]; exact upsX_pos_252 ha hb mem_252_lo)
+        (fun x hx => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx; exact upsX_pos_252_336 hb hc ⟨by linarith [hd.1], hd.2⟩)
+        (fun x hx => by obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx; rw [he]; exact upsX_pos_252 ha hc mem_252_lo)
+        (fun x hx => by
+          obtain ⟨ha, hb, hc, hd, he, hf⟩ := lp5429_main_coords hx
+          rw [he, hf]; exact twoEulerAY_pos_of_252_le336 ha hb hc ⟨by linarith [hd.1], hd.2⟩))
+      [(1, 2)] L2Lp_5429.tree_MainCert L2Lp_5429.cert_MainCert
     have hrun : ∀ {a b : ℝ}, (2 ≤ a ∧ a ≤ 63 / 25) → (2 ≤ b ∧ b ≤ 63 / 25) → a ≤ b →
         98 ≤ yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) y1 a b y4 2 2 →
         -(7 / 100 : ℝ) < taum y1 a b y4 2 2 := by
@@ -1719,12 +1723,12 @@ theorem LP5429228381_proved : lpIneqStatement_112 := by
       have hqc : (qrToQ ⟨(7 : Int), 99⟩ : ℝ) = 7 / 100 := by
         simp only [qrToQ_def]; norm_num [qrToQ_def]
       rcases hres with hlt | hpos
-      · exfalso; simp only [vec6, hq98] at hlt
+      · exfalso; simp only [vec6, v2_qrToQ_eq, hq98] at hlt
         change 98 ≤ yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) 4 4) 2 a b y4 2 2 at hda
         linarith
       · have hsum : (∑ i : Fin 6, vec6 2 a b y4 2 2 i * (qrToQ (vec6 (⟨(0 : Int), 0⟩ : OxI.QR) ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ i) : ℝ)) = 0 := by
           rw [Fin.sum_univ_six]; simp [vec6, hq0]
-        simp only [eulerTaumTarget, hsum] at hpos; simp only [vec6, hq0, hqc, zero_mul, add_zero] at hpos
+        simp only [eulerTaumTarget, v2_qrToQ_eq, hsum] at hpos; simp only [vec6, hq0, hqc, zero_mul, add_zero] at hpos
         linarith
     have hbase : -(7 / 100 : ℝ) < taum y1 y2 y3 y4 2 2 := by
       by_cases h23 : y2 ≤ y3
@@ -1780,14 +1784,16 @@ theorem LP8519146937_proved : lpIneqStatement_087 := by
       simpa [cleanDerivTarget, ha, vec6] using hp1 (vec6 y1 y2 y3 y4 2 c) hmem (by simp) trivial)
   have hstep6 := hmono6 ⟨by norm_num, by norm_num⟩ h6 h6.1
   -- MainCert on y5=y6=2 with (y2 <= y3) wing symmetry
-  have hmain := eulerTaum_pos_of_treeFlat56 ⟨(-259 : Int), 999⟩ ⟨(8 : Int), 24⟩
-    (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
-    none L2Lp_8519.box_MainCert [(1, 2)] L2Lp_8519.tree_MainCert (lpDeltaCond_of_sub252 lp8519_main_sub252)
-    (fun x hx => by have hb := lp8519_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
-    (fun x hx => by have hb := lp8519_main_sub252 x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
-    (fun x hx => by have hb := lp8519_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
-    (fun x hx => by have hb := lp8519_main_sub252 x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5))
-    L2Lp_8519.cert_MainCert
+  have hmain := checkLpTreeExt_1_sound _ _ none L2Lp_8519.box_MainCert
+    (specExt_eulerTaum ⟨(-259 : Int), 999⟩ ⟨(8 : Int), 24⟩
+      (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
+      L2Lp_8519.box_MainCert
+      (fun x hx => by have hb := lp8519_main_sub252 x hx; exact ⟨by linarith [(hb 0).1], by linarith [(hb 1).1], by linarith [(hb 2).1]⟩)
+      (fun x hx => by have hb := lp8519_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
+      (fun x hx => by have hb := lp8519_main_sub252 x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
+      (fun x hx => by have hb := lp8519_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
+      (fun x hx => by have hb := lp8519_main_sub252 x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5)))
+    [(1, 2)] L2Lp_8519.tree_MainCert L2Lp_8519.cert_MainCert
   have hrun : ∀ {a b : ℝ}, (2 ≤ a ∧ a ≤ 63 / 25) → (2 ≤ b ∧ b ≤ 63 / 25) → a ≤ b →
       -(8 / 25 : ℝ) < taum y1 a b y4 2 2 + (-(259 / 1000 : ℝ)) * dihY y1 a b y4 2 2 := by
     intro a b ha' hb' hab
@@ -1803,7 +1809,7 @@ theorem LP8519146937_proved : lpIneqStatement_087 := by
       simp only [qrToQ_def]; norm_num [qrToQ_def]
     have hsum : (∑ i : Fin 6, vec6 y1 a b y4 2 2 i * (qrToQ (vec6 (⟨(0 : Int), 0⟩ : OxI.QR) ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ i) : ℝ)) = 0 := by
       rw [Fin.sum_univ_six]; simp [vec6, hq0]
-    simp only [eulerTaumTarget, hsum] at hpos; simp only [vec6, ha, hqc, add_zero] at hpos
+    simp only [eulerTaumTarget, v2_qrToQ_eq, hsum] at hpos; simp only [vec6, ha, hqc, add_zero] at hpos
     linarith
   have hbase : -(8 / 25 : ℝ) < taum y1 y2 y3 y4 2 2 + (-(259 / 1000 : ℝ)) * dihY y1 y2 y3 y4 2 2 := by
     by_cases h23 : y2 ≤ y3
@@ -1830,8 +1836,8 @@ theorem LP4652969746_1_proved : lpIneqStatement_125 := by
   have h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25 := ⟨h6l, h6h⟩
   have hq0 := qrToQ_q0
   -- Pin y4 -> 21771/10000
-  have hp0 := cleanDeriv_pos_of_treeFlat56 0 false ⟨(0 : Int), 0⟩ none L2Lp_4652_1.box_Pin0 [] L2Lp_4652_1.tree_Pin0
-    (cbox_pos_of_ok (by decide +kernel)) L2Lp_4652_1.cert_Pin0
+  have hp0 := checkLpTreeExt_1_sound _ _ none L2Lp_4652_1.box_Pin0
+    (specExt_cleanDeriv 0 false ⟨(0 : Int), 0⟩ L2Lp_4652_1.box_Pin0) [] L2Lp_4652_1.tree_Pin0 L2Lp_4652_1.cert_Pin0
   have hmono4 := taumCombo_monoOn_y4 0 y1 y2 y3 (21771 / 10000) (63 / 25) y5 y6
     (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
     (fun c hc => ⟨lt_trans (by norm_num) (deltaY_pos_of_252 (y4 := c) h1 h2 h3 ⟨by linarith [hc.1], hc.2⟩ h5 h6),
@@ -1840,12 +1846,12 @@ theorem LP4652969746_1_proved : lpIneqStatement_125 := by
       have hmem : (tBox L2Lp_4652_1.box_Pin0).mem (vec6 y1 y2 y3 c y5 y6) :=
         mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q21771 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252
           h1 h2 h3 ⟨le_of_lt hc.1, le_of_lt hc.2⟩ h5 h6
-      simpa [cleanDerivTarget, hq0, vec6] using hp0 (vec6 y1 y2 y3 c y5 y6) hmem (by simp) trivial)
+      simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp0 (vec6 y1 y2 y3 c y5 y6) hmem (by simp) trivial)
   have hstep4 : taum y1 y2 y3 (21771 / 10000) y5 y6 ≤ taum y1 y2 y3 y4 y5 y6 := by
     simpa using hmono4 ⟨by norm_num, by norm_num⟩ h4 h4.1
   -- Pin y5 -> 2
-  have hp1 := cleanDeriv_pos_of_treeFlat56 1 false ⟨(0 : Int), 0⟩ none L2Lp_4652_1.box_Pin1 [] L2Lp_4652_1.tree_Pin1
-    (cbox_pos_of_ok (by decide +kernel)) L2Lp_4652_1.cert_Pin1
+  have hp1 := checkLpTreeExt_1_sound _ _ none L2Lp_4652_1.box_Pin1
+    (specExt_cleanDeriv 1 false ⟨(0 : Int), 0⟩ L2Lp_4652_1.box_Pin1) [] L2Lp_4652_1.tree_Pin1 L2Lp_4652_1.cert_Pin1
   have hmono5 := taumCombo_monoOn_y5 0 y1 y2 y3 (21771 / 10000) 2 (63 / 25) y6
     (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
     (fun c hc => ⟨lt_trans (by norm_num) (deltaY_pos_of_252 (y4 := 21771 / 10000) h1 h2 h3 mem_21771_252 hc h6), upsX_pos_252 h1 h3 hc⟩)
@@ -1853,12 +1859,12 @@ theorem LP4652969746_1_proved : lpIneqStatement_125 := by
       have hmem : (tBox L2Lp_4652_1.box_Pin1).mem (vec6 y1 y2 y3 (21771 / 10000) c y6) :=
         mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q21771 qrToQ_q21771 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252
           h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_of_lt hc.1, le_of_lt hc.2⟩ h6
-      simpa [cleanDerivTarget, hq0, vec6] using hp1 (vec6 y1 y2 y3 (21771 / 10000) c y6) hmem (by simp) trivial)
+      simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp1 (vec6 y1 y2 y3 (21771 / 10000) c y6) hmem (by simp) trivial)
   have hstep5 : taum y1 y2 y3 (21771 / 10000) 2 y6 ≤ taum y1 y2 y3 (21771 / 10000) y5 y6 := by
     simpa using hmono5 ⟨by norm_num, by norm_num⟩ h5 h5.1
   -- Pin y6 -> 2
-  have hp2 := cleanDeriv_pos_of_treeFlat56 2 false ⟨(0 : Int), 0⟩ none L2Lp_4652_1.box_Pin2 [] L2Lp_4652_1.tree_Pin2
-    (cbox_pos_of_ok (by decide +kernel)) L2Lp_4652_1.cert_Pin2
+  have hp2 := checkLpTreeExt_1_sound _ _ none L2Lp_4652_1.box_Pin2
+    (specExt_cleanDeriv 2 false ⟨(0 : Int), 0⟩ L2Lp_4652_1.box_Pin2) [] L2Lp_4652_1.tree_Pin2 L2Lp_4652_1.cert_Pin2
   have hmono6 := taumCombo_monoOn_y6 0 y1 y2 y3 (21771 / 10000) 2 2 (63 / 25)
     (by linarith) (by linarith) (by linarith) (by norm_num) (by norm_num)
     (fun c hc => ⟨lt_trans (by norm_num) (deltaY_pos_of_252 (y4 := 21771 / 10000) (y5 := 2) h1 h2 h3 mem_21771_252 mem_252_lo hc), upsX_pos_252 h1 h2 hc⟩)
@@ -1866,18 +1872,20 @@ theorem LP4652969746_1_proved : lpIneqStatement_125 := by
       have hmem : (tBox L2Lp_4652_1.box_Pin2).mem (vec6 y1 y2 y3 (21771 / 10000) 2 c) :=
         mem_tBox_vec6_of_ok (by decide +kernel) qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q2 qrToQ_q252 qrToQ_q21771 qrToQ_q21771 qrToQ_q2 qrToQ_q2 qrToQ_q2 qrToQ_q252
           h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_of_lt hc.1, le_of_lt hc.2⟩
-      simpa [cleanDerivTarget, hq0, vec6] using hp2 (vec6 y1 y2 y3 (21771 / 10000) 2 c) hmem (by simp) trivial)
+      simpa [cleanDerivTarget, v2_qrToQ_eq, hq0, vec6] using hp2 (vec6 y1 y2 y3 (21771 / 10000) 2 c) hmem (by simp) trivial)
   have hstep6 : taum y1 y2 y3 (21771 / 10000) 2 2 ≤ taum y1 y2 y3 (21771 / 10000) 2 y6 := by
     simpa using hmono6 ⟨by norm_num, by norm_num⟩ h6 h6.1
   -- MainCert on y4=21771/10000, y5=y6=2 with wing symmetry (y2 <= y3)
-  have hmain := eulerTaum_pos_of_treeFlat56 ⟨(0 : Int), 0⟩ ⟨(-1 : Int), 24⟩
-    (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
-    none L2Lp_4652_1.box_MainCert [(1, 2)] L2Lp_4652_1.tree_MainCert (lpDeltaCond_of_sub252 lp4652_1_main_sub252)
-    (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
-    (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
-    (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
-    (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5))
-    L2Lp_4652_1.cert_MainCert
+  have hmain := checkLpTreeExt_1_sound _ _ none L2Lp_4652_1.box_MainCert
+    (specExt_eulerTaum ⟨(0 : Int), 0⟩ ⟨(-1 : Int), 24⟩
+      (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
+      L2Lp_4652_1.box_MainCert
+      (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact ⟨by linarith [(hb 0).1], by linarith [(hb 1).1], by linarith [(hb 2).1]⟩)
+      (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
+      (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
+      (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
+      (fun x hx => by have hb := lp4652_1_main_sub252 x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5)))
+    [(1, 2)] L2Lp_4652_1.tree_MainCert L2Lp_4652_1.cert_MainCert
   have hrun : ∀ {a b : ℝ}, (2 ≤ a ∧ a ≤ 63 / 25) → (2 ≤ b ∧ b ≤ 63 / 25) → a ≤ b →
       1 / 25 < taum y1 a b (21771 / 10000) 2 2 := by
     intro a b ha' hb' hab
@@ -1891,7 +1899,7 @@ theorem LP4652969746_1_proved : lpIneqStatement_125 := by
       simp only [qrToQ_def]; norm_num [qrToQ_def]
     have hsum : (∑ i : Fin 6, vec6 y1 a b (21771 / 10000) 2 2 i * (qrToQ (vec6 (⟨(0 : Int), 0⟩ : OxI.QR) ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ i) : ℝ)) = 0 := by
       rw [Fin.sum_univ_six]; simp [vec6, hq0]
-    simp only [eulerTaumTarget, hsum] at hpos; simp only [vec6, hq0, hqc, zero_mul, add_zero] at hpos
+    simp only [eulerTaumTarget, v2_qrToQ_eq, hsum] at hpos; simp only [vec6, hq0, hqc, zero_mul, add_zero] at hpos
     linarith
   have hbase : 1 / 25 < taum y1 y2 y3 (21771 / 10000) 2 2 := by
     by_cases h23 : y2 ≤ y3
@@ -1945,14 +1953,16 @@ theorem LP4652969746_2_proved : lpIneqStatement_124 := by
       simpa [cleanDerivTarget, ha, vec6] using hp1 (vec6 y1 y2 y3 y4 2 c) hmem (by simp) trivial)
   have hstep6 := hmono6 ⟨by norm_num, by norm_num⟩ h6 h6.1
   -- MainCert on y5=y6=2 with wing symmetry (y2 <= y3)
-  have hmain := eulerTaum_pos_of_treeFlat56 ⟨(-39 : Int), 124⟩ ⟨(38407 : Int), 99999⟩
-    (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
-    none L2Lp_4652_2.box_MainCert [(1, 2)] L2Lp_4652_2.tree_MainCert (lpDeltaCond_of_sub252 lp4652_2_main_sub252)
-    (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
-    (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
-    (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
-    (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5))
-    L2Lp_4652_2.cert_MainCert
+  have hmain := checkLpTreeExt_1_sound _ _ none L2Lp_4652_2.box_MainCert
+    (specExt_eulerTaum ⟨(-39 : Int), 124⟩ ⟨(38407 : Int), 99999⟩
+      (vec6 ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩ ⟨(0 : Int), 0⟩)
+      L2Lp_4652_2.box_MainCert
+      (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact ⟨by linarith [(hb 0).1], by linarith [(hb 1).1], by linarith [(hb 2).1]⟩)
+      (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 1) (hb 5))
+      (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact upsX_pos_252 (hb 1) (hb 2) (hb 3))
+      (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact upsX_pos_252 (hb 0) (hb 2) (hb 4))
+      (fun x hx => by have hb := lp4652_2_main_sub252 x hx; exact twoEulerAY_pos_of_252 (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5)))
+    [(1, 2)] L2Lp_4652_2.tree_MainCert L2Lp_4652_2.cert_MainCert
   have hrun : ∀ {a b : ℝ}, (2 ≤ a ∧ a ≤ 63 / 25) → (2 ≤ b ∧ b ≤ 63 / 25) → a ≤ b →
       -(38407 / 100000 : ℝ) < taum y1 a b y4 2 2 + (-(39 / 125 : ℝ)) * dihY y1 a b y4 2 2 := by
     intro a b ha' hb' hab
@@ -1968,7 +1978,7 @@ theorem LP4652969746_2_proved : lpIneqStatement_124 := by
       simp only [qrToQ_def]; norm_num [qrToQ_def]
     have hsum : (∑ i : Fin 6, vec6 y1 a b y4 2 2 i * (qrToQ (vec6 (⟨(0 : Int), 0⟩ : OxI.QR) ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ i) : ℝ)) = 0 := by
       rw [Fin.sum_univ_six]; simp [vec6, hq0]
-    simp only [eulerTaumTarget, hsum] at hpos; simp only [vec6, ha, hqc, add_zero] at hpos
+    simp only [eulerTaumTarget, v2_qrToQ_eq, hsum] at hpos; simp only [vec6, ha, hqc, add_zero] at hpos
     linarith
   have hbase : -(38407 / 100000 : ℝ) < taum y1 y2 y3 y4 2 2 + (-(39 / 125 : ℝ)) * dihY y1 y2 y3 y4 2 2 := by
     by_cases h23 : y2 ≤ y3

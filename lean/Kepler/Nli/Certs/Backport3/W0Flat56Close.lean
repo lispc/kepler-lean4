@@ -15,7 +15,8 @@ module
 
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.Backport3.Backport3PolyClose
-public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
+public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
+public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
 public import Kepler.Nli.Engines.LpCompact.BridgesFold
 
 public import Kepler.Nli.Engines.LpCompact.BridgesEulerCos
@@ -23,11 +24,6 @@ public import Kepler.Nli.Certs.Backport3.W0.Cert3862621143Side
 public import Kepler.Nli.Certs.Backport3.W0.Cert4667071578
 public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S0
 public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S1
-public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S2
-public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S3
-public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S4
-public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S5
-public import Kepler.Nli.Certs.Backport3.W0.Cert181212899S6
 
 @[expose] public section
 
@@ -41,154 +37,45 @@ open Kepler.Assembly (lpIneqProp lpIneqIds
 open Kepler.Nli.Backport3.Backport3PolyClose (deltaY_pos_of_252 deltaY_pos_of_301 deltaY_pos_of_s8)
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY mk2 mkc mks mk7)
 open Kepler.Nli.Engines.LpCompact
+open Kepler.Nli.Tier1Diet.AnalyticExt
 open Kepler.Nli.Backport3.W0
 
 set_option autoImplicit false
 
-/-! ## 1. `FlatCore (flat56)` Soundness Wrappers for the 4 Wave-W0 Adapters -/
+/-! ## 1. `AnalyticLp` / `AnalyticExt` Soundness Wrappers for the 4 Wave-W0 Adapters -/
 
-private theorem cleanDeriv_pos_of_treeFlat56 (slot : Fin 3) (negate : Bool) (aDih : OxI.QR)
+private theorem cleanDeriv_pos_of_treeExt (slot : Fin 3) (negate : Bool) (aDih : OxI.QR)
     (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
-    (hchk : checkLpTreeFlat56 [mkCleanDerivAdapter slot negate aDih] none symPairs root tree = true) :
+    (hchk : checkLpTreeExt [.cleanDeriv slot negate aDih] none symPairs root tree = true) :
     ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < cleanDerivTarget slot negate (qrToQ aDih : ℝ) x := by
-  intro x hx hsym
-  refine checkLpTreeFlat56_single_sound (mkCleanDerivAdapter slot negate aDih)
-    (cleanDerivTarget slot negate (qrToQ aDih : ℝ)) none root ?_ ?_ symPairs tree hchk x hx hsym trivial
-  · intro _ _ nd h; unfold mkCleanDerivAdapter mkCleanDerivNodes at h
-    repeat' (first | rcases List.mem_append.mp h with h | h)
-    · exact vocab_lpPrelude nd h
-    · exact vocab_xrr _ _ _ _ nd h
-    · exact vocab_xrr _ _ _ _ nd h
-    · exact vocab_xrr _ _ _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
-    · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-    · cases negate
-      · simp at h
-      · simp only [↓reduceIte, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-  · intro _ _ _
-    obtain ⟨ff, fs, hf, hff⟩ := fold_mkCleanDerivNodes slot negate aDih
-    exact ⟨ff, fs, hf, fun y hy => hff y (hpos y hy)⟩
+      0 < cleanDerivTarget slot negate (qrToQ aDih : ℝ) x := fun x hx hsym =>
+  checkLpTreeExt_1_sound (.cleanDeriv slot negate aDih)
+    (cleanDerivTarget slot negate (qrToQ aDih : ℝ)) none root
+    (specExt_cleanDeriv slot negate aDih root) symPairs tree hchk x hx hsym trivial
 
-private theorem dirtyDeriv_pos_of_treeFlat56 (kDirty : Fin 3) (negate : Bool) (aDih : OxI.QR)
+private theorem dirtyDeriv_pos_of_treeExt (kDirty : Fin 3) (negate : Bool) (aDih : OxI.QR)
     (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hcond : LpDeltaCond root)
-    (hchk : checkLpTreeFlat56 [mkDirtyDerivAdapter kDirty negate aDih] none symPairs root tree = true) :
+    (hpos : ∀ x, (tBox root).mem x → 0 < x 0 ∧ 0 < x 1 ∧ 0 < x 2)
+    (hchk : checkLpTreeExt [.dirtyDeriv kDirty negate aDih] none symPairs root tree = true) :
     ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ) x := by
-  intro x hx hsym
-  refine checkLpTreeFlat56_single_sound (mkDirtyDerivAdapter kDirty negate aDih)
-    (dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ)) none root ?_ ?_ symPairs tree hchk x hx hsym trivial
-  · intro tag sqrts nd h; unfold mkDirtyDerivAdapter at h
-    match sqrts with
-    | [s0, s1, s2, s3] =>
-      unfold mkDirtyDerivNodes at h
-      repeat' (first | rcases List.mem_append.mp h with h | h)
-      · exact vocab_lpPrelude nd h
-      · exact vocab_lpDelta s0 s1 s2 s3 24 nd h
-      · exact vocab_lpDih _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-      · exact vocab_ups _ _ _ _ nd h
-      · exact vocab_ups _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl <;> simp
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        repeat' (rcases h with rfl | h; simp)
-      · exact vocab_rho _ _ nd h
-      · exact vocab_rho _ _ nd h
-      · exact vocab_rho _ _ nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl <;> simp
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        repeat' (rcases h with rfl | h; simp)
-      · cases negate
-        · simp at h
-        · simp only [↓reduceIte, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  · intro tag sqrts hne
-    match sqrts with
-    | [s0, s1, s2, s3] => exact fold_mkDirtyDerivNodes hcond kDirty negate aDih tag s0 s1 s2 s3
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [mkDirtyDerivAdapter] at hne
+      0 < dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ) x := fun x hx hsym =>
+  checkLpTreeExt_1_sound (.dirtyDeriv kDirty negate aDih)
+    (dirtyDerivTarget kDirty negate (qrToQ aDih : ℝ)) none root
+    (specExt_dirtyDeriv kDirty negate aDih root hpos) symPairs tree hchk x hx hsym trivial
 
-private theorem eulerTaum_pos_of_treeFlat56 (aDih c0 : OxI.QR) (cy : Fin 6 → OxI.QR)
+private theorem eulerTaum_pos_of_treeExt (aDih c0 : OxI.QR) (cy : Fin 6 → OxI.QR)
     (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hcond : LpDeltaCond root)
+    (hpos : ∀ x, (tBox root).mem x → 0 < x 0 ∧ 0 < x 1 ∧ 0 < x 2)
     (hu1 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
     (hu2 : ∀ x, (tBox root).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
     (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
     (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
-    (hchk : checkLpTreeFlat56 [mkEulerTaumAdapter aDih c0 cy] none symPairs root tree = true) :
+    (hchk : checkLpTreeExt [.eulerTaum aDih c0 cy] none symPairs root tree = true) :
     ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x := by
-  intro x hx hsym
-  refine checkLpTreeFlat56_single_sound (mkEulerTaumAdapter aDih c0 cy)
-    (eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ))) none root ?_ ?_ symPairs tree hchk x hx hsym trivial
-  · intro sig sqrts nd h; unfold mkEulerTaumAdapter at h
-    match sqrts with
-    | [s0, s1, s2, s3] =>
-      unfold mkEulerTaumNodes at h
-      repeat' (first | rcases List.mem_append.mp h with h | h)
-      · exact vocab_lpPrelude nd h
-      · exact vocab_lpDelta s0 s1 s2 s3 24 nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        repeat' (rcases h with rfl | h; simp)
-      · exact vocab_lpDih _ _ _ nd h
-      · exact vocab_lpDih _ _ _ nd h
-      · exact vocab_lpDih _ _ _ nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        repeat' (rcases h with rfl | h; simp)
-      · exact vocab_appendAffine cy 6 0 _ _ rfl nd h
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  · intro sig sqrts hne
-    match sqrts with
-    | [s0, s1, s2, s3] => exact fold_mkEulerTaumNodes hcond hu1 hu2 hu3 hea aDih c0 cy sig s0 s1 s2 s3
-    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp [mkEulerTaumAdapter] at hne
-
-private theorem cosElim_pos_of_treeFlat56 (dihSlot : Fin 3) (negSign : Bool) (Lc0 : OxI.QR)
-    (Ly : Fin 6 → OxI.QR) (remQ : OxI.QR)
-    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeFlat56 [mkCosElimAdapter dihSlot negSign Lc0 Ly remQ] none symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
-      0 < cosElimTarget dihSlot negSign (qrToQ Lc0 : ℝ) (fun i => (qrToQ (Ly i) : ℝ)) (qrToQ remQ : ℝ) x := by
-  intro x hx hsym
-  refine checkLpTreeFlat56_single_sound (mkCosElimAdapter dihSlot negSign Lc0 Ly remQ)
-    (cosElimTarget dihSlot negSign (qrToQ Lc0 : ℝ) (fun i => (qrToQ (Ly i) : ℝ)) (qrToQ remQ : ℝ))
-    none root ?_ ?_ symPairs tree hchk x hx hsym trivial
-  · intro _ sqrts nd h; unfold mkCosElimAdapter at h
-    match sqrts with
-    | [u0, u1, u2, u3, v0, v1, v2, v3] =>
-      unfold mkCosElimNodes at h
-      repeat' (first | rcases List.mem_append.mp h with h | h)
-      · exact vocab_lpPrelude nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> simp
-      · exact vocab_appendAffine Ly 6 0 _ _ rfl nd h
-      · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|hlast <;>
-          first | simp | (cases negSign <;> simp at hlast <;> subst hlast <;> simp)
-      · exact vocab_ups _ _ _ _ nd h
-      · exact vocab_ups _ _ _ _ nd h
-      · simp only [mks, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl <;> simp
-      · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with rfl | hlast
-        · simp
-        · cases negSign <;> simp at hlast <;> subst hlast <;> simp
-    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | [_, _, _, _, _, _] | [_, _, _, _, _, _, _] |
-      _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  · intro _ sqrts hne
-    match sqrts with
-    | [u0, u1, u2, u3, v0, v1, v2, v3] =>
-      obtain ⟨ff, fs, hf, hff⟩ := fold_mkCosElimNodes dihSlot negSign Lc0 Ly remQ u0 u1 u2 u3 v0 v1 v2 v3
-      exact ⟨ff, fs, hf, fun y _ => hff y⟩
-    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | [_, _, _, _, _, _] | [_, _, _, _, _, _, _] |
-      _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp [mkCosElimAdapter] at hne
+      0 < eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x := fun x hx hsym =>
+  checkLpTreeExt_1_sound (.eulerTaum aDih c0 cy)
+    (eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ))) none root
+    (specExt_eulerTaum aDih c0 cy root hpos hu1 hu2 hu3 hea) symPairs tree hchk x hx hsym trivial
 
 /-! ## 2. Elementary Analytic Box Helpers -/
 
@@ -507,11 +394,11 @@ private theorem memVec6_of_checkQR (b : CBox6) (y1 y2 y3 y4 y5 y6 : ℝ)
 private theorem eulerTaum_pos_of_sub252 (a c : OxI.QR) (cy : Fin 6 → OxI.QR)
     (b : CBox6) (tree : LpTreeL2Plus)
     (hsub : ∀ x, (tBox b).mem x → ∀ i : Fin 6, 2 ≤ x i ∧ x i ≤ 63 / 25)
-    (hchk : checkLpTreeFlat56 [mkEulerTaumAdapter a c cy] none [] b tree = true) :
+    (hchk : checkLpTreeExt [.eulerTaum a c cy] none [] b tree = true) :
     ∀ x, (tBox b).mem x →
       0 < eulerTaumTarget (qrToQ a : ℝ) (qrToQ c : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x := fun x hx =>
-  eulerTaum_pos_of_treeFlat56 a c cy b [] tree
-    (lpDeltaCond_of_sub252 hsub)
+  eulerTaum_pos_of_treeExt a c cy b [] tree
+    (fun y hy => ⟨by linarith [(hsub y hy 0).1], by linarith [(hsub y hy 1).1], by linarith [(hsub y hy 2).1]⟩)
     (fun y hy => upsX_pos_of_252 (hsub y hy 0) (hsub y hy 1) (hsub y hy 5))
     (fun y hy => upsX_pos_of_252 (hsub y hy 1) (hsub y hy 2) (hsub y hy 3))
     (fun y hy => upsX_pos_of_252 (hsub y hy 0) (hsub y hy 2) (hsub y hy 4))
@@ -543,11 +430,7 @@ theorem lpW0Flat56_3862621143_side : lpIneqStatement_098 := by
   have hy6q : (qrToQ qr2 : ℝ) ≤ y6 ∧ y6 ≤ (qrToQ qr252 : ℝ) := by simpa [qr2_val, qr252_val] using hy6
   have h252q : (qrToQ qr252 : ℝ) ≤ (63 / 25 : ℝ) ∧ (63 / 25 : ℝ) ≤ (qrToQ qr252 : ℝ) := by rw [qr252_val]; exact ⟨le_rfl, le_rfl⟩
   have h2q : (qrToQ qr2 : ℝ) ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ (qrToQ qr2 : ℝ) := by rw [qr2_val]; exact ⟨le_rfl, le_rfl⟩
-  have hs1 := cleanDeriv_pos_of_treeFlat56 1 false a98 box98_s1 [] tree98_s1
-    (fun x hx i => by
-      have hi := checkSubBoxQR_sound (lo := qr2) (hi := qr301) (by decide) x hx i
-      rw [qr2_val] at hi; linarith)
-    cert98_s1
+  have hs1 := cleanDeriv_pos_of_treeExt 1 false a98 box98_s1 [] tree98_s1 cert98_s1
   have hmono_y5 : MonotoneOn (fun c => taum y1 y2 y3 y4 c y6 + (-(453 / 1000 : ℝ)) * dihY y1 y2 y3 y4 c y6)
       (Set.Icc (63 / 25) (301 / 100)) := by
     refine taumCombo_monoOn_y5 (-(453 / 1000 : ℝ)) y1 y2 y3 y4 (63 / 25) (301 / 100) y6
@@ -564,9 +447,7 @@ theorem lpW0Flat56_3862621143_side : lpIneqStatement_098 := by
       have hp := hs1 (vec6 y1 y2 y3 y4 c y6) hmem (fun _ h => by cases h)
       simpa [cleanDerivTarget, vec6, ha98] using hp
   have hle1 := hmono_y5 ⟨le_refl _, by norm_num⟩ hy5 hy5.1
-  have hsub2 := checkSub252_sound (b := box98_s2) (by decide)
-  have hs2 := cleanDeriv_pos_of_treeFlat56 2 false a98 box98_s2 [] tree98_s2
-    (fun x hx i => by linarith [(hsub2 x hx i).1]) cert98_s2
+  have hs2 := cleanDeriv_pos_of_treeExt 2 false a98 box98_s2 [] tree98_s2 cert98_s2
   have hmono_y6 : MonotoneOn (fun c => taum y1 y2 y3 y4 (63 / 25) c + (-(453 / 1000 : ℝ)) * dihY y1 y2 y3 y4 (63 / 25) c)
       (Set.Icc 2 (63 / 25)) := by
     refine taumCombo_monoOn_y6 (-(453 / 1000 : ℝ)) y1 y2 y3 y4 (63 / 25) 2 (63 / 25)
@@ -583,8 +464,9 @@ theorem lpW0Flat56_3862621143_side : lpIneqStatement_098 := by
       have hp := hs2 (vec6 y1 y2 y3 y4 (63 / 25) c) hmem (fun _ h => by cases h)
       simpa [cleanDerivTarget, vec6, ha98] using hp
   have hle2 := hmono_y6 ⟨le_refl _, by norm_num⟩ hy6 hy6.1
-  have hcond3 : LpDeltaCond box98_s3 := lpDeltaCond_of_sub252 (checkSub252_sound (b := box98_s3) (by decide))
-  have hs3 := dirtyDeriv_pos_of_treeFlat56 1 false a98 box98_s3 [] tree98_s3 hcond3 cert98_s3
+  have hsub3 := checkSub252_sound (b := box98_s3) (by decide)
+  have hs3 := dirtyDeriv_pos_of_treeExt 1 false a98 box98_s3 [] tree98_s3
+    (fun x hx => ⟨by linarith [(hsub3 x hx 0).1], by linarith [(hsub3 x hx 1).1], by linarith [(hsub3 x hx 2).1]⟩) cert98_s3
   have hmono_y2 : MonotoneOn (fun c => taum y1 c y3 y4 (63 / 25) 2 + (-(453 / 1000 : ℝ)) * dihY y1 c y3 y4 (63 / 25) 2)
       (Set.Icc 2 (63 / 25)) := by
     refine taumCombo_monoOn_y2 (-(453 / 1000 : ℝ)) y1 2 (63 / 25) y3 y4 (63 / 25) 2
@@ -601,8 +483,9 @@ theorem lpW0Flat56_3862621143_side : lpIneqStatement_098 := by
       have hp := hs3 (vec6 y1 c y3 y4 (63 / 25) 2) hmem (fun _ h => by cases h)
       simpa [dirtyDerivTarget, vec6, ha98] using hp
   have hle3 := hmono_y2 ⟨le_refl _, by norm_num⟩ hy2 hy2.1
-  have hcond4 : LpDeltaCond box98_s4 := lpDeltaCond_of_sub252 (checkSub252_sound (b := box98_s4) (by decide))
-  have hs4 := dirtyDeriv_pos_of_treeFlat56 2 false a98 box98_s4 [] tree98_s4 hcond4 cert98_s4
+  have hsub4 := checkSub252_sound (b := box98_s4) (by decide)
+  have hs4 := dirtyDeriv_pos_of_treeExt 2 false a98 box98_s4 [] tree98_s4
+    (fun x hx => ⟨by linarith [(hsub4 x hx 0).1], by linarith [(hsub4 x hx 1).1], by linarith [(hsub4 x hx 2).1]⟩) cert98_s4
   have hmono_y3 : MonotoneOn (fun c => taum y1 2 c y4 (63 / 25) 2 + (-(453 / 1000 : ℝ)) * dihY y1 2 c y4 (63 / 25) 2)
       (Set.Icc 2 (63 / 25)) := by
     refine taumCombo_monoOn_y3 (-(453 / 1000 : ℝ)) y1 2 2 (63 / 25) y4 (63 / 25) 2
@@ -654,9 +537,7 @@ theorem lpW0Flat56_4667071578 : lpIneqStatement_086 := by
     unfold a86; simp only [qrToQ_def]; norm_num [qrToQ_def]
   have hc86 : (qrToQ c86 : ℝ) = 181 / 250 := by
     unfold c86; simp only [qrToQ_def]; norm_num [qrToQ_def]
-  have hsub1 := checkSub252_sound (b := box86_s1) (by decide)
-  have hs1 := cleanDeriv_pos_of_treeFlat56 1 false a86 box86_s1 [] tree86_s1
-    (fun x hx i => by linarith [(hsub1 x hx i).1]) cert86_s1
+  have hs1 := cleanDeriv_pos_of_treeExt 1 false a86 box86_s1 [] tree86_s1 cert86_s1
   have hmono_y5_any : ∀ a1 a2 a3 a4 a6 : ℝ,
       (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) →
       (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (2 ≤ a4 ∧ a4 ≤ 63 / 25) → (2 ≤ a6 ∧ a6 ≤ 63 / 25) →
@@ -685,8 +566,9 @@ theorem lpW0Flat56_4667071578 : lpIneqStatement_086 := by
       taum y1 y2 y3 y4 2 y6 + (-(507 / 1000 : ℝ)) * dihY y1 y2 y3 y4 2 y6 := by
     rw [taumCombo_wing _ y1 y2 y3 y4 2 2, taumCombo_wing _ y1 y2 y3 y4 2 y6]
     exact hmono_y5_any y1 y3 y2 y4 2 hy1 hy3 hy2 hy4 ⟨le_refl _, by norm_num⟩ ⟨le_refl _, by norm_num⟩ hy6 hy6.1
-  have hcond2 : LpDeltaCond box86_s2 := lpDeltaCond_of_sub252 (checkSub252_sound (b := box86_s2) (by decide))
-  have hs2 := dirtyDeriv_pos_of_treeFlat56 1 false a86 box86_s2 [] tree86_s2 hcond2 cert86_s2
+  have hsub2 := checkSub252_sound (b := box86_s2) (by decide)
+  have hs2 := dirtyDeriv_pos_of_treeExt 1 false a86 box86_s2 [] tree86_s2
+    (fun x hx => ⟨by linarith [(hsub2 x hx 0).1], by linarith [(hsub2 x hx 1).1], by linarith [(hsub2 x hx 2).1]⟩) cert86_s2
   have hmono_y2_any : ∀ a1 a3 a4 : ℝ,
       (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (2 ≤ a4 ∧ a4 ≤ 63 / 25) →
       MonotoneOn (fun c => taum a1 c a3 a4 2 2 + (-(507 / 1000 : ℝ)) * dihY a1 c a3 a4 2 2) (Set.Icc 2 (63 / 25)) := by
@@ -712,9 +594,7 @@ theorem lpW0Flat56_4667071578 : lpIneqStatement_086 := by
       taum y1 2 y3 y4 2 2 + (-(507 / 1000 : ℝ)) * dihY y1 2 y3 y4 2 2 := by
     rw [taumCombo_wing _ y1 2 2 y4 2 2, taumCombo_wing _ y1 2 y3 y4 2 2]
     exact hmono_y2_any y1 2 y4 hy1 ⟨le_refl _, by norm_num⟩ hy4 ⟨le_refl _, by norm_num⟩ hy3 hy3.1
-  have hsub3 := checkSub252_sound (b := box86_s3) (by decide)
-  have hs3 := cleanDeriv_pos_of_treeFlat56 0 true a86 box86_s3 [] tree86_s3
-    (fun x hx i => by linarith [(hsub3 x hx i).1]) cert86_s3
+  have hs3 := cleanDeriv_pos_of_treeExt 0 true a86 box86_s3 [] tree86_s3 cert86_s3
   have hanti_y4 : AntitoneOn (fun c => taum y1 2 2 c 2 2 + (-(507 / 1000 : ℝ)) * dihY y1 2 2 c 2 2)
       (Set.Icc 2 (63 / 25)) := by
     refine taumCombo_antiOn_y4 (-(507 / 1000 : ℝ)) y1 2 2 2 (63 / 25) 2 2
@@ -774,13 +654,13 @@ theorem lpW0Flat56_181212899_1 : lpIneqStatement_048 := by
         (qrToQ Lc0 : ℝ) = 5687 / 2500 →
         (fun i => (qrToQ (Ly i) : ℝ)) = vec6 (133 / 500) (-(57 / 100)) (-(59 / 200)) (149 / 200) (-(77 / 200)) (-(67 / 250)) →
         (qrToQ rem : ℝ) = 3 / 200000000000 →
-        checkLpTreeFlat56 [mkCosElimAdapter 0 false Lc0 Ly rem] none [] b t = true →
+        checkLpTreeAnalytic [.cosElim 0 false Lc0 Ly rem] none [] b t = true →
         (tBox b).mem x →
         0 < cosElimTarget 0 false (5687 / 2500)
           (vec6 (133 / 500) (-(57 / 100)) (-(59 / 200)) (149 / 200) (-(77 / 200)) (-(67 / 250)))
           (3 / 200000000000) x := by
       intro Lc0 Ly rem b t hLc hLy hRm hchk hmem
-      have hp := cosElim_pos_of_treeFlat56 0 false Lc0 Ly rem b [] t hchk x hmem (fun _ h => by cases h)
+      have hp := cosElim_pos_of_analytic 0 false Lc0 Ly rem none b [] t hchk x hmem (fun _ h => by cases h) trivial
       rwa [hLc, hLy, hRm] at hp
     have hLy_cast : ∀ (Ly : Fin 6 → OxI.QR),
         Ly = vec6 ⟨133, 499⟩ ⟨-57, 99⟩ ⟨-59, 199⟩ ⟨149, 199⟩ ⟨-77, 199⟩ ⟨-67, 249⟩ →

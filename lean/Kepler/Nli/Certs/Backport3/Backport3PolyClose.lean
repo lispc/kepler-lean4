@@ -156,37 +156,179 @@ private theorem dihY_lt_of_d4_pos_or_tan2_half {y1 y2 y3 y4 y5 y6 c r θ : ℝ}
     have ha3 := arctan_le_poly13 hr0
     linarith
 
-/-! ## 2. W0 `deltaY > 0` lemmas (replaces `Kepler.Nli.Slim.DeltaXCorners`) -/
+/-! ## 2. W0 `deltaY > 0` lemmas (pure-Int 64-corner concavity; retires BernPoly delta certs) -/
+
+private def deltaXInt (x1 x2 x3 x4 x5 x6 : Int) : Int :=
+  x1 * x4 * (-x1 + x2 + x3 - x4 + x5 + x6) +
+  x2 * x5 * (x1 - x2 + x3 + x4 - x5 + x6) +
+  x3 * x6 * (x1 + x2 - x3 + x4 + x5 - x6) -
+  x2 * x3 * x4 - x1 * x3 * x5 - x1 * x2 * x6 - x4 * x5 * x6
+
+private def pickI (b : Bool) (lo hi : Int) : Int := if b then hi else lo
+
+private def deltaXCornersPosB (a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : Int) : Bool :=
+  [false, true].all fun c1 =>
+  [false, true].all fun c2 =>
+  [false, true].all fun c3 =>
+  [false, true].all fun c4 =>
+  [false, true].all fun c5 =>
+  [false, true].all fun c6 =>
+    decide (0 < deltaXInt (pickI c1 a1 b1) (pickI c2 a2 b2) (pickI c3 a3 b3)
+      (pickI c4 a4 b4) (pickI c5 a5 b5) (pickI c6 a6 b6))
+
+private theorem deltaXInt_cast (x1 x2 x3 x4 x5 x6 : Int) :
+    (deltaXInt x1 x2 x3 x4 x5 x6 : ℝ) =
+      deltaX (x1 : ℝ) (x2 : ℝ) (x3 : ℝ) (x4 : ℝ) (x5 : ℝ) (x6 : ℝ) := by
+  unfold deltaXInt deltaX; push_cast; ring
+
+private theorem quad_concave_pos {a b c p q x : ℝ} (hc : c ≤ 0) (ha : a ≤ x) (hb : x ≤ b)
+    (h0 : 0 < c * a * a + p * a + q) (h1 : 0 < c * b * b + p * b + q) :
+    0 < c * x * x + p * x + q := by
+  by_cases hab : a = b
+  · subst hab; rw [le_antisymm hb ha]; exact h0
+  · have hd : 0 < b - a := sub_pos.mpr (lt_of_le_of_ne (le_trans ha hb) hab)
+    have hid : (b - a) * (c * x * x + p * x + q) =
+        (b - x) * (c * a * a + p * a + q) + (x - a) * (c * b * b + p * b + q) +
+        (-c) * (b - a) * (b - x) * (x - a) := by ring
+    have hnn : 0 ≤ (-c) * (b - a) * (b - x) * (x - a) :=
+      mul_nonneg (mul_nonneg (mul_nonneg (neg_nonneg.mpr hc) hd.le) (sub_nonneg.mpr hb)) (sub_nonneg.mpr ha)
+    have hpos : 0 < (b - x) * (c * a * a + p * a + q) + (x - a) * (c * b * b + p * b + q) := by
+      by_cases hxa : x = a
+      · subst hxa; rw [sub_self, zero_mul, add_zero]; exact mul_pos hd h0
+      · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr hb) h0.le)
+          (mul_pos (sub_pos.mpr (lt_of_le_of_ne ha (Ne.symm hxa))) h1)
+    exact (mul_pos_iff_of_pos_left hd).mp (by linarith)
+
+private theorem deltaX_concave_1 {a b x1 x2 x3 x4 x5 x6 : ℝ}
+    (hx4 : 0 ≤ x4) (ha : a ≤ x1) (hb : x1 ≤ b)
+    (h0 : 0 < deltaX a x2 x3 x4 x5 x6) (h1 : 0 < deltaX b x2 x3 x4 x5 x6) :
+    0 < deltaX x1 x2 x3 x4 x5 x6 := by
+  let p := x4 * (x2 + x3 - x4 + x5 + x6) + x2 * x5 + x3 * x6 - x3 * x5 - x2 * x6
+  let q := x2 * x5 * (-x2 + x3 + x4 - x5 + x6) + x3 * x6 * (x2 - x3 + x4 + x5 - x6) - x2 * x3 * x4 - x4 * x5 * x6
+  have hf : ∀ u : ℝ, deltaX u x2 x3 x4 x5 x6 = (-x4) * u * u + p * u + q := fun u => by
+    dsimp only [p, q]; unfold deltaX; ring
+  rw [hf] at h0 h1 ⊢
+  exact quad_concave_pos (by linarith) ha hb h0 h1
+
+private theorem deltaX_pos_of_corners_int (s a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : Int)
+    (hs : 0 < s) (ha1 : 0 ≤ a1) (ha2 : 0 ≤ a2) (ha3 : 0 ≤ a3) (ha4 : 0 ≤ a4) (ha5 : 0 ≤ a5) (ha6 : 0 ≤ a6)
+    (hck : deltaXCornersPosB a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 = true)
+    {x1 x2 x3 x4 x5 x6 : ℝ}
+    (h1 : (a1 : ℝ) ≤ (s : ℝ) * x1 ∧ (s : ℝ) * x1 ≤ (b1 : ℝ))
+    (h2 : (a2 : ℝ) ≤ (s : ℝ) * x2 ∧ (s : ℝ) * x2 ≤ (b2 : ℝ))
+    (h3 : (a3 : ℝ) ≤ (s : ℝ) * x3 ∧ (s : ℝ) * x3 ≤ (b3 : ℝ))
+    (h4 : (a4 : ℝ) ≤ (s : ℝ) * x4 ∧ (s : ℝ) * x4 ≤ (b4 : ℝ))
+    (h5 : (a5 : ℝ) ≤ (s : ℝ) * x5 ∧ (s : ℝ) * x5 ≤ (b5 : ℝ))
+    (h6 : (a6 : ℝ) ≤ (s : ℝ) * x6 ∧ (s : ℝ) * x6 ≤ (b6 : ℝ)) :
+    0 < deltaX x1 x2 x3 x4 x5 x6 := by
+  have hc : ∀ (c1 c2 c3 c4 c5 c6 : Bool),
+      0 < deltaX (pickI c1 a1 b1 : ℝ) (pickI c2 a2 b2 : ℝ) (pickI c3 a3 b3 : ℝ)
+        (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) := by
+    intro c1 c2 c3 c4 c5 c6
+    have hall := hck
+    unfold deltaXCornersPosB at hall
+    simp only [List.all_eq_true, List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq] at hall
+    have hi : 0 < deltaXInt (pickI c1 a1 b1) (pickI c2 a2 b2) (pickI c3 a3 b3)
+        (pickI c4 a4 b4) (pickI c5 a5 b5) (pickI c6 a6 b6) :=
+      hall c1 (by cases c1 <;> simp) c2 (by cases c2 <;> simp) c3 (by cases c3 <;> simp)
+        c4 (by cases c4 <;> simp) c5 (by cases c5 <;> simp) c6 (by cases c6 <;> simp)
+    rw [← deltaXInt_cast]
+    exact_mod_cast hi
+  have hs_pos : (0 : ℝ) < (s : ℝ) := by exact_mod_cast hs
+  have ha1' : (0 : ℝ) ≤ a1 := by exact_mod_cast ha1
+  have ha2' : (0 : ℝ) ≤ a2 := by exact_mod_cast ha2
+  have ha3' : (0 : ℝ) ≤ a3 := by exact_mod_cast ha3
+  have ha4' : (0 : ℝ) ≤ a4 := by exact_mod_cast ha4
+  have ha5' : (0 : ℝ) ≤ a5 := by exact_mod_cast ha5
+  have ha6' : (0 : ℝ) ≤ a6 := by exact_mod_cast ha6
+  have hx1_nn : 0 ≤ (s : ℝ) * x1 := le_trans ha1' h1.1
+  have hx2_nn : 0 ≤ (s : ℝ) * x2 := le_trans ha2' h2.1
+  have hx3_nn : 0 ≤ (s : ℝ) * x3 := le_trans ha3' h3.1
+  have hx4_nn : 0 ≤ (s : ℝ) * x4 := le_trans ha4' h4.1
+  have hx5_nn : 0 ≤ (s : ℝ) * x5 := le_trans ha5' h5.1
+  have hx6_nn : 0 ≤ (s : ℝ) * x6 := le_trans ha6' h6.1
+  have hpick_nn : ∀ {a b : Int} (c : Bool), (0 : ℝ) ≤ a → (a : ℝ) ≤ b → 0 ≤ (pickI c a b : ℝ) := by
+    intro a b c ha hab; cases c <;> simp only [pickI, Bool.false_eq_true, ↓reduceIte]
+    · exact ha
+    · exact le_trans ha hab
+  have hb1 : (a1 : ℝ) ≤ b1 := le_trans h1.1 h1.2
+  have hb2 : (a2 : ℝ) ≤ b2 := le_trans h2.1 h2.2
+  have hb3 : (a3 : ℝ) ≤ b3 := le_trans h3.1 h3.2
+  have hb4 : (a4 : ℝ) ≤ b4 := le_trans h4.1 h4.2
+  have hb5 : (a5 : ℝ) ≤ b5 := le_trans h5.1 h5.2
+  have hb6 : (a6 : ℝ) ≤ b6 := le_trans h6.1 h6.2
+  have step1 : ∀ c2 c3 c4 c5 c6,
+      0 < deltaX ((s : ℝ) * x1) (pickI c2 a2 b2 : ℝ) (pickI c3 a3 b3 : ℝ)
+        (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) := fun c2 c3 c4 c5 c6 =>
+    deltaX_concave_1 (hpick_nn c4 ha4' hb4) h1.1 h1.2 (by simpa [pickI] using hc false c2 c3 c4 c5 c6)
+      (by simpa [pickI] using hc true c2 c3 c4 c5 c6)
+  have step2 : ∀ c3 c4 c5 c6,
+      0 < deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) (pickI c3 a3 b3 : ℝ)
+        (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) := fun c3 c4 c5 c6 => by
+    have hrot : ∀ u, deltaX ((s : ℝ) * x1) u (pickI c3 a3 b3 : ℝ) (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) =
+        deltaX u (pickI c3 a3 b3 : ℝ) ((s : ℝ) * x1) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) (pickI c4 a4 b4 : ℝ) := by
+      intro u; unfold deltaX; ring
+    rw [hrot]
+    exact deltaX_concave_1 (hpick_nn c5 ha5' hb5) h2.1 h2.2
+      (by rw [← hrot]; simpa [pickI] using step1 false c3 c4 c5 c6)
+      (by rw [← hrot]; simpa [pickI] using step1 true c3 c4 c5 c6)
+  have step3 : ∀ c4 c5 c6,
+      0 < deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3)
+        (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) := fun c4 c5 c6 => by
+    have hrot : ∀ u, deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) u (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) =
+        deltaX u ((s : ℝ) * x1) ((s : ℝ) * x2) (pickI c6 a6 b6 : ℝ) (pickI c4 a4 b4 : ℝ) (pickI c5 a5 b5 : ℝ) := by
+      intro u; unfold deltaX; ring
+    rw [hrot]
+    exact deltaX_concave_1 (hpick_nn c6 ha6' hb6) h3.1 h3.2
+      (by rw [← hrot]; simpa [pickI] using step2 false c4 c5 c6)
+      (by rw [← hrot]; simpa [pickI] using step2 true c4 c5 c6)
+  have step4 : ∀ c5 c6,
+      0 < deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3)
+        ((s : ℝ) * x4) (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) := fun c5 c6 => by
+    have hrot : ∀ u, deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3) u (pickI c5 a5 b5 : ℝ) (pickI c6 a6 b6 : ℝ) =
+        deltaX u ((s : ℝ) * x2) (pickI c6 a6 b6 : ℝ) ((s : ℝ) * x1) (pickI c5 a5 b5 : ℝ) ((s : ℝ) * x3) := by
+      intro u; unfold deltaX; ring
+    rw [hrot]
+    exact deltaX_concave_1 hx1_nn h4.1 h4.2
+      (by rw [← hrot]; simpa [pickI] using step3 false c5 c6)
+      (by rw [← hrot]; simpa [pickI] using step3 true c5 c6)
+  have step5 : ∀ c6,
+      0 < deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3)
+        ((s : ℝ) * x4) ((s : ℝ) * x5) (pickI c6 a6 b6 : ℝ) := fun c6 => by
+    have hrot : ∀ u, deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3) ((s : ℝ) * x4) u (pickI c6 a6 b6 : ℝ) =
+        deltaX u ((s : ℝ) * x1) (pickI c6 a6 b6 : ℝ) ((s : ℝ) * x2) ((s : ℝ) * x4) ((s : ℝ) * x3) := by
+      intro u; unfold deltaX; ring
+    rw [hrot]
+    exact deltaX_concave_1 hx2_nn h5.1 h5.2
+      (by rw [← hrot]; simpa [pickI] using step4 false c6)
+      (by rw [← hrot]; simpa [pickI] using step4 true c6)
+  have hscaled : 0 < deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3)
+      ((s : ℝ) * x4) ((s : ℝ) * x5) ((s : ℝ) * x6) := by
+    have hrot : ∀ u, deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3) ((s : ℝ) * x4) ((s : ℝ) * x5) u =
+        deltaX u ((s : ℝ) * x1) ((s : ℝ) * x5) ((s : ℝ) * x3) ((s : ℝ) * x4) ((s : ℝ) * x2) := by
+      intro u; unfold deltaX; ring
+    rw [hrot]
+    exact deltaX_concave_1 hx3_nn h6.1 h6.2
+      (by rw [← hrot]; simpa [pickI] using step5 false)
+      (by rw [← hrot]; simpa [pickI] using step5 true)
+  have hhom : deltaX ((s : ℝ) * x1) ((s : ℝ) * x2) ((s : ℝ) * x3) ((s : ℝ) * x4) ((s : ℝ) * x5) ((s : ℝ) * x6) =
+      (s : ℝ) ^ 3 * deltaX x1 x2 x3 x4 x5 x6 := by unfold deltaX; ring
+  rw [hhom] at hscaled
+  exact (mul_pos_iff_of_pos_left (pow_pos hs_pos 3)).mp hscaled
 
 theorem deltaY_pos_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
     (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25)
     (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have hx1 := sq_bounds_252 h1
-  have hx2 := sq_bounds_252 h2
-  have hx3 := sq_bounds_252 h3
-  have hx4 := sq_bounds_252 h4
-  have hx5 := sq_bounds_252 h5
-  have hx6 := sq_bounds_252 h6
-  let t : Fin 6 → ℝ := ![
-    (625 * (y1 * y1) - 2500) / 1469, (625 * (y2 * y2) - 2500) / 1469,
-    (625 * (y3 * y3) - 2500) / 1469, (625 * (y4 * y4) - 2500) / 1469,
-    (625 * (y5 * y5) - 2500) / 1469, (625 * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
-    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
-  obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_W0_d252 degs_W0_d252 tree_W0_d252 hdegs_W0_d252 hcert_W0_d252 t ht
-  simp only [ps_W0_d252, List.mem_singleton] at hp; subst hp
-  have hev : evalPoly p_W0_d252 t = (625 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
-    simp only [p_W0_d252, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    norm_num; ring
-  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
+  have hx1 := sq_bounds_252 h1; have hx2 := sq_bounds_252 h2; have hx3 := sq_bounds_252 h3
+  have hx4 := sq_bounds_252 h4; have hx5 := sq_bounds_252 h5; have hx6 := sq_bounds_252 h6
+  exact deltaX_pos_of_corners_int 625 2500 3969 2500 3969 2500 3969 2500 3969 2500 3969 2500 3969
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide +kernel)
+    ⟨by push_cast; linarith [hx1.1], by push_cast; linarith [hx1.2]⟩ ⟨by push_cast; linarith [hx2.1], by push_cast; linarith [hx2.2]⟩
+    ⟨by push_cast; linarith [hx3.1], by push_cast; linarith [hx3.2]⟩ ⟨by push_cast; linarith [hx4.1], by push_cast; linarith [hx4.2]⟩
+    ⟨by push_cast; linarith [hx5.1], by push_cast; linarith [hx5.2]⟩ ⟨by push_cast; linarith [hx6.1], by push_cast; linarith [hx6.2]⟩
 
 theorem deltaY_pos_of_301 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -199,24 +341,12 @@ theorem deltaY_pos_of_301 {y1 y2 y3 y4 y5 y6 : ℝ}
   have hx4 := sq_bounds_of (by norm_num) h4.1 h4.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
   have hx5 := sq_bounds_of (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num) (c := 63504 / 10000) (d := 90601 / 10000)
   have hx6 := sq_bounds_of (by norm_num) h6.1 h6.2 (by norm_num) (by norm_num) (c := 40000 / 10000) (d := 63504 / 10000)
-  let t : Fin 6 → ℝ := ![
-    (10000 * (y1 * y1) - 40000) / 23504, (10000 * (y2 * y2) - 40000) / 23504,
-    (10000 * (y3 * y3) - 40000) / 23504, (10000 * (y4 * y4) - 40000) / 23504,
-    (10000 * (y5 * y5) - 63504) / 27097, (10000 * (y6 * y6) - 40000) / 23504]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
-    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
-  obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_W0_d301 degs_W0_d301 tree_W0_d301 hdegs_W0_d301 hcert_W0_d301 t ht
-  simp only [ps_W0_d301, List.mem_singleton] at hp; subst hp
-  have hev : evalPoly p_W0_d301 t = (10000 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
-    simp only [p_W0_d301, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    norm_num; ring
-  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
+  exact deltaX_pos_of_corners_int 10000 40000 63504 40000 63504 40000 63504 40000 63504 63504 90601 40000 63504
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide +kernel)
+    ⟨by push_cast; linarith [hx1.1], by push_cast; linarith [hx1.2]⟩ ⟨by push_cast; linarith [hx2.1], by push_cast; linarith [hx2.2]⟩
+    ⟨by push_cast; linarith [hx3.1], by push_cast; linarith [hx3.2]⟩ ⟨by push_cast; linarith [hx4.1], by push_cast; linarith [hx4.2]⟩
+    ⟨by push_cast; linarith [hx5.1], by push_cast; linarith [hx5.2]⟩ ⟨by push_cast; linarith [hx6.1], by push_cast; linarith [hx6.2]⟩
 
 theorem deltaY_pos_of_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
@@ -224,30 +354,16 @@ theorem deltaY_pos_of_s8 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ Real.sqrt 8) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
   have hs8sq : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hx1 := sq_bounds_252 h1
-  have hx2 := sq_bounds_252 h2
-  have hx3 := sq_bounds_252 h3
+  have hx1 := sq_bounds_252 h1; have hx2 := sq_bounds_252 h2; have hx3 := sq_bounds_252 h3
   have hx4 := sq_bounds_of (by norm_num) h4.1 h4.2 (by norm_num) hs8sq.le (c := 3969 / 625) (d := 8)
   have hx5 := sq_bounds_of (by norm_num) h5.1 h5.2 (by norm_num) hs8sq.le (c := 3969 / 625) (d := 8)
   have hx6 := sq_bounds_252 h6
-  let t : Fin 6 → ℝ := ![
-    (625 * (y1 * y1) - 2500) / 1469, (625 * (y2 * y2) - 2500) / 1469,
-    (625 * (y3 * y3) - 2500) / 1469, (625 * (y4 * y4) - 3969) / 1031,
-    (625 * (y5 * y5) - 3969) / 1031, (625 * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
-    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
-  obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_W0_ds8 degs_W0_ds8 tree_W0_ds8 hdegs_W0_ds8 hcert_W0_ds8 t ht
-  simp only [ps_W0_ds8, List.mem_singleton] at hp; subst hp
-  have hev : evalPoly p_W0_ds8 t = (625 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
-    simp only [p_W0_ds8, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    norm_num; ring
-  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
+  exact deltaX_pos_of_corners_int 625 2500 3969 2500 3969 2500 3969 3969 5000 3969 5000 2500 3969
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide +kernel)
+    ⟨by push_cast; linarith [hx1.1], by push_cast; linarith [hx1.2]⟩ ⟨by push_cast; linarith [hx2.1], by push_cast; linarith [hx2.2]⟩
+    ⟨by push_cast; linarith [hx3.1], by push_cast; linarith [hx3.2]⟩ ⟨by push_cast; linarith [hx4.1], by push_cast; linarith [hx4.2]⟩
+    ⟨by push_cast; linarith [hx5.1], by push_cast; linarith [hx5.2]⟩ ⟨by push_cast; linarith [hx6.1], by push_cast; linarith [hx6.2]⟩
 
 /-! ## 3. LP #090 `5735387903` (1-leaf 6D BernPoly!) -/
 
@@ -304,30 +420,14 @@ private theorem bix_delta_pos {y1 y2 y3 y4 y5 y6 : ℝ}
     (h4l : 2 ≤ y4) (h4h : y4 ≤ Real.sqrt 8) (h5l : 2 ≤ y5) (h5h : y5 ≤ Real.sqrt 8)
     (h6l : 2 ≤ y6) (h6h : y6 ≤ Real.sqrt 8) :
     0 < deltaY y1 y2 y3 y4 y5 y6 := by
-  have hx1 := sq_bounds_hmp h1l h1h
-  have hx2 := sq_bounds_2s8 h2l h2h
-  have hx3 := sq_bounds_2s8 h3l h3h
-  have hx4 := sq_bounds_2s8 h4l h4h
-  have hx5 := sq_bounds_2s8 h5l h5h
-  have hx6 := sq_bounds_2s8 h6l h6h
-  let t : Fin 6 → ℝ := ![
-    (1000 * (y1 * y1) - 6068) / 959, (1000 * (y2 * y2) - 4000) / 4000,
-    (1000 * (y3 * y3) - 4000) / 4000, (1000 * (y4 * y4) - 4000) / 4000,
-    (1000 * (y5 * y5) - 4000) / 4000, (1000 * (y6 * y6) - 4000) / 4000]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
-    (unit_box_mem (by norm_num) (by linarith [hx1.1]) (by linarith [hx1.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx2.1]) (by linarith [hx2.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx3.1]) (by linarith [hx3.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
-    (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
-  obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_BIX6652_delta degs_BIX6652_delta tree_BIX6652_delta hdegs_BIX6652_delta hcert_BIX6652_delta t ht
-  simp only [ps_BIX6652_delta, List.mem_singleton] at hp'; subst hp'
-  have hev : evalPoly p_BIX6652_delta t = (1000 ^ 3 : ℝ) * deltaY y1 y2 y3 y4 y5 y6 := by
-    simp only [p_BIX6652_delta, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaY, deltaX,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    norm_num; ring
-  rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
+  have hx1 := sq_bounds_hmp h1l h1h; have hx2 := sq_bounds_2s8 h2l h2h; have hx3 := sq_bounds_2s8 h3l h3h
+  have hx4 := sq_bounds_2s8 h4l h4h; have hx5 := sq_bounds_2s8 h5l h5h; have hx6 := sq_bounds_2s8 h6l h6h
+  exact deltaX_pos_of_corners_int 1000 6068 7027 4000 8000 4000 8000 4000 8000 4000 8000 4000 8000
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide +kernel)
+    ⟨by push_cast; linarith [hx1.1], by push_cast; linarith [hx1.2]⟩ ⟨by push_cast; linarith [hx2.1], by push_cast; linarith [hx2.2]⟩
+    ⟨by push_cast; linarith [hx3.1], by push_cast; linarith [hx3.2]⟩ ⟨by push_cast; linarith [hx4.1], by push_cast; linarith [hx4.2]⟩
+    ⟨by push_cast; linarith [hx5.1], by push_cast; linarith [hx5.2]⟩ ⟨by push_cast; linarith [hx6.1], by push_cast; linarith [hx6.2]⟩
 
 theorem nliRestBIXPCGW6652007036a2 : bank_BIXPCGW6652007036a2 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
@@ -489,15 +589,13 @@ theorem nliTskTADIAMB : bank_TSKAJXYTADIAMB := by
     (unit_box_mem (by norm_num) (by linarith [hx4.1]) (by linarith [hx4.2]))
     (unit_box_mem (by norm_num) (by linarith [hx5.1]) (by linarith [hx5.2]))
     (unit_box_mem (by norm_num) (by linarith [hx6.1]) (by linarith [hx6.2]))
-  have hdel : 0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
-    obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_TADIAMB_delta degs_TADIAMB_delta tree_TADIAMB_delta hdegs_TADIAMB_delta hcert_TADIAMB_delta t ht
-    simp only [ps_TADIAMB_delta, List.mem_singleton] at hp'; subst hp'
-    have hev : evalPoly p_TADIAMB_delta t =
-        (1000 ^ 3 : ℝ) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
-      simp only [p_TADIAMB_delta, c_evalPoly_pDeltaX, c_evalPoly_pLin, t, deltaX,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      norm_num; ring
-    rw [hev] at hpos; exact (mul_pos_iff_of_pos_left (by norm_num)).mp hpos
+  have hdel : 0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) :=
+    deltaX_pos_of_corners_int 1000 7026 8000 7026 8000 4000 8000 4000 8000 4000 8000 4000 8000
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide +kernel)
+      ⟨by push_cast; linarith [hx1.1], by push_cast; linarith [hx1.2]⟩ ⟨by push_cast; linarith [hx2.1], by push_cast; linarith [hx2.2]⟩
+      ⟨by push_cast; linarith [hx3.1], by push_cast; linarith [hx3.2]⟩ ⟨by push_cast; linarith [hx4.1], by push_cast; linarith [hx4.2]⟩
+      ⟨by push_cast; linarith [hx5.1], by push_cast; linarith [hx5.2]⟩ ⟨by push_cast; linarith [hx6.1], by push_cast; linarith [hx6.2]⟩
   have hrho : 8 * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) <
       rhoX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by
     obtain ⟨p, hp', hpos⟩ := checkBoxTree_sound ps_TADIAMB_rad2 degs_TADIAMB_rad2 tree_TADIAMB_rad2 hdegs_TADIAMB_rad2 hcert_TADIAMB_rad2 t ht
