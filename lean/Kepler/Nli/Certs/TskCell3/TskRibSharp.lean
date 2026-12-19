@@ -17,6 +17,7 @@ module
 
 public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
 public import Kepler.Nli.Certs.RestCompact.CloseW1A
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 
 @[expose] public section
 
@@ -40,36 +41,36 @@ private noncomputable def boxRibSharp : CBox6 :=
 
 private noncomputable def ribSharpSqrts : List QR :=
   [⟨353818621933, 31249999999⟩, ⟨11322195901857, 999999999999⟩,
-   ⟨11313691410197, 999999999999⟩, ⟨2832673502573, 249999999999⟩]
+   ⟨113136914771, 9999999999⟩, ⟨11330693943489, 999999999999⟩]
 
 private theorem ribSharp_d0_ok :
-    checkRestTreeFlat56 [mkRestDerivNodes 0 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+    checkRestTreeAnalytic56 [.deriv 0 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
   decide +kernel
 
 private theorem ribSharp_d1_ok :
-    checkRestTreeFlat56 [mkRestDerivNodes 1 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+    checkRestTreeAnalytic56 [.deriv 1 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
   decide +kernel
 
 private theorem ribSharp_d2_ok :
-    checkRestTreeFlat56 [mkRestDerivNodes 2 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+    checkRestTreeAnalytic56 [.deriv 2 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
   decide +kernel
 
 private theorem ribSharp_d3_ok :
-    checkRestTreeFlat56 [mkRestDerivNodes 3 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+    checkRestTreeAnalytic56 [.deriv 3 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
   decide +kernel
 
 private theorem ribSharp_d4_ok :
-    checkRestTreeFlat56 [mkRestDerivNodes 4 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+    checkRestTreeAnalytic56 [.deriv 4 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
   decide +kernel
 
 private theorem ribSharp_d5_ok :
-    checkRestTreeFlat56 [mkRestDerivNodes 5 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+    checkRestTreeAnalytic56 [.deriv 5 cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
   decide +kernel
 
 private theorem ribSharp_deriv_pos (k : Fin 6) (x : Fin 6 → ℝ)
     (hx : ∀ i : Fin 6, (2 : ℝ) ≤ x i ∧ x i ≤ 2.001) :
     0 < restDerivTarget k cfgRibSharp x := by
-  have hok : checkRestTreeFlat56 [mkRestDerivNodes k cfgRibSharp] [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) = true := by
+  have hok : checkRestTreeAnalytic56 [.deriv k cfgRibSharp] [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) = true := by
     fin_cases k
     · exact ribSharp_d0_ok
     · exact ribSharp_d1_ok
@@ -82,7 +83,7 @@ private theorem ribSharp_deriv_pos (k : Fin 6) (x : Fin 6 → ℝ)
     fin_cases i <;>
       (simp only [tBox, boxRibSharp, vec6, qrToQ_toR] at hxi ⊢; norm_num at hxi ⊢;
         exact ⟨by linarith [hxi.1], by linarith [hxi.2]⟩)
-  have hres := restDeriv_tree_sound_flat56 k cfgRibSharp [] [] .id boxRibSharp (.k2t 1 ribSharpSqrts) hok
+  have hres := restDeriv_tree_sound_analytic k cfgRibSharp [] [] .id boxRibSharp (.k2t 1365 ribSharpSqrts) hok
     (fun h => absurd rfl h)
     (tBox_pos_of_ge2 (fun i => by fin_cases i <;> simp [boxRibSharp, vec6, qrToQ_toR]))
     (tBox_del_of_tsk

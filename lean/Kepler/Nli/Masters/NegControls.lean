@@ -50,21 +50,19 @@ theorem nc3_rm2_g3f_mode_guard_reject :
   decide +kernel
 
 /-- NC-4 (`RM3b` `M_Q1_SUB`): tightening the threshold `0.0057` to `1.0` (impossible on `rm3b_m1_m1_2D_box`)
-is strictly rejected by `checkLpTreeFlat56`. -/
+is strictly rejected by `checkMastersTree`. -/
 theorem nc4_rm3b_tightened_reject :
-    checkLpTreeFlat56
-      [mkRad2Gt2Adapter,
-       mkGamma4Adapter (vec6 false false false false false false) 2 (vec6 true true true true true true) (mkQR (-1) 1)]
-      none [] rm3b_m1_m1_2D_box rm3b_m1_m1_2D_tree = false := by
+    checkMastersTree
+      [.rad2Gt2, .gamma4 ⟨⟨1, 1⟩, (vec6 true true true true true true), ⟨0, 0⟩, ⟨(-1 : Int), 0⟩, false⟩]
+      rm3b_m1_m1_2D_box rm3b_m1_m1_2D_tree = false := by
   decide +kernel
 
 /-- NC-5 (`RM5` `GLFVCVK4y4supercrit`): tightening the threshold `0.0057` to `1.0` (impossible on `rm5_m1_1D_box`)
-is strictly rejected by `checkLpTreeFlat56`. -/
+is strictly rejected by `checkMastersTree`. -/
 theorem nc5_rm5_tightened_reject :
-    checkLpTreeFlat56
-      [mkRad2Gt2Adapter,
-       mkGamma4Adapter (vec6 true false false true false false) 2 (vec6 true true true false true true) (mkQR (-1) 1)]
-      none [] rm5_m1_1D_box rm5_m1_1D_tree = false := by
+    checkMastersTree
+      [.rad2Gt2, .gamma4 ⟨⟨1, 1⟩, (vec6 true true true false true true), ⟨0, 0⟩, ⟨(-1 : Int), 0⟩, false⟩]
+      rm5_m1_1D_box rm5_m1_1D_tree = false := by
   decide +kernel
 
 /-- NC-6 (`TM1` `sig ≤ 1` Euler-taum guard): passing `sig = 2` or `sig = 3` (which would enter the

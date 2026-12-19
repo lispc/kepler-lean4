@@ -9,6 +9,8 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Certs.TskCell3.WkgXllCore
+public import Kepler.Nli.Certs.TskCell3.QPadeAnalyticSound
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 public import Kepler.Nli.Certs.TskCell3.Shards.QPadeAll
 public import Kepler.Nli.Certs.TskCell3.Shards.Xll2DAll
 public import Kepler.Nli.Certs.TskCell3.Shards.Wkg2DAll
@@ -277,307 +279,6 @@ theorem qPadeCFTarget_le_restDerivTarget {x : Fin 6 → ℝ}
       show cfgXll.lmMask 1 = true from rfl, show cfgXll.hasBump = false from rfl]
   simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, add_zero, Fin.val_one]; linarith
 
-private theorem fold_qPadePrelude :
-    ∃ (acc0 : List ((Fin 6 → ℝ) → ℝ)) (fS fD : (Fin 6 → ℝ) → ℝ),
-      FoldI evalOxFunI qPadePreludeNodes [] = some acc0 ∧
-      acc0.length = 50 ∧
-      (∀ i : Fin 6, idxGetG acc0 i.val = some (fun x => x i)) ∧
-      (∀ i : Fin 6, idxGetG acc0 (6 + i.val) = some (fun x => x i * x i)) ∧
-      idxGetG acc0 14 = some (fun _ => (2 : ℝ)) ∧
-      idxGetG acc0 15 = some (fun _ => (3 : ℝ)) ∧
-      idxGetG acc0 16 = some (fun _ => (4 : ℝ)) ∧
-      idxGetG acc0 21 = some (fun _ => gchi0R) ∧
-      idxGetG acc0 22 = some (fun _ => gchi1R) ∧
-      idxGetG acc0 27 = some fS ∧
-      idxGetG acc0 47 = some fD ∧
-      (∀ x, fS x = x 0 * x 0 + x 1 * x 1 + x 2 * x 2 + x 3 * x 3 + x 4 * x 4 + x 5 * x 5) ∧
-      (∀ x, fD x = deltaXY x) := by
-  have c0 : (qrToQ ⟨0, 0⟩ : ℝ) = 0 := by simp only [qrToQ_def]; norm_num
-  have c1 : (qrToQ ⟨1, 0⟩ : ℝ) = 1 := by simp only [qrToQ_def]; norm_num
-  have c2 : (qrToQ ⟨2, 0⟩ : ℝ) = 2 := by simp only [qrToQ_def]; norm_num
-  have c3 : (qrToQ ⟨3, 0⟩ : ℝ) = 3 := by simp only [qrToQ_def]; norm_num
-  have c4 : (qrToQ ⟨4, 0⟩ : ℝ) = 4 := by simp only [qrToQ_def]; norm_num
-  have h1 : ∃ accH : List ((Fin 6 → ℝ) → ℝ), FoldI evalOxFunI (qPadePreludeNodes.take 28) [] = some accH ∧
-      accH.length = 28 ∧
-      (∀ i : Fin 6, idxGetG accH i.val = some (fun x => x i)) ∧
-      (∀ i : Fin 6, idxGetG accH (6 + i.val) = some (fun x => x i * x i)) ∧
-      idxGetG accH 14 = some (fun _ => (2 : ℝ)) ∧ idxGetG accH 15 = some (fun _ => (3 : ℝ)) ∧
-      idxGetG accH 16 = some (fun _ => (4 : ℝ)) ∧ idxGetG accH 21 = some (fun _ => gchi0R) ∧
-      idxGetG accH 22 = some (fun _ => gchi1R) ∧
-      idxGetG accH 23 = some (fun x => x 0 * x 0 + x 1 * x 1) ∧
-      ∃ fS, idxGetG accH 27 = some fS ∧ (∀ x, fS x = x 0 * x 0 + x 1 * x 1 + x 2 * x 2 + x 3 * x 3 + x 4 * x 4 + x 5 * x 5) := by
-    simp only [qPadePreludeNodes, List.take, FoldI, evalOxFunI, evalOxFun, mk2, mkc, mk7,
-      idxGetG, nthOptG, List.length_cons, List.length_nil, c0, c1, c2, c3, c4]
-    exact ⟨_, rfl, rfl, fun i => by fin_cases i <;> rfl, fun i => by fin_cases i <;> rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, _, rfl, fun x => show ((x 0 * x 0 + x 1 * x 1) + x 2 * x 2) + ((x 3 * x 3 + x 4 * x 4) + x 5 * x 5) = _ by ring⟩
-  obtain ⟨accH, hhead, hlH, hyH, hxH, h14H, h15H, h16H, h21H, h22H, h23, fS, h27H, hfS⟩ := h1
-  have hx0 : idxGetG accH 6 = some (fun x => x 0 * x 0) := hxH 0
-  have hx1 : idxGetG accH 7 = some (fun x => x 1 * x 1) := hxH 1
-  have hx2 : idxGetG accH 8 = some (fun x => x 2 * x 2) := hxH 2
-  have hx3 : idxGetG accH 9 = some (fun x => x 3 * x 3) := hxH 3
-  have hx4 : idxGetG accH 10 = some (fun x => x 4 * x 4) := hxH 4
-  have hx5 : idxGetG accH 11 = some (fun x => x 5 * x 5) := hxH 5
-  have hdel_raw : ∃ fD mDel, FoldI evalOxFunI ((qPadePreludeNodes.drop 28).take 20) ([] ++ accH) = some ((fD :: mDel) ++ accH) ∧
-      mDel.length = 19 ∧ (∀ x, fD x = deltaXY x) := by
-    dsimp only [qPadePreludeNodes, List.drop, List.take]
-    simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
-      [foldI_cons_app, foldI_nil_app, evalOxFunI, evalOxFun, mk2,
-       idxG_app_lt' hlH, idxG_app_ge hlH, nthOptG_zero, nthOptG_ofNat,
-       List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
-       hx0, hx1, hx2, hx3, hx4, hx5, h16H, h23]
-    exact ⟨_, _, rfl, rfl, fun _ => by unfold deltaXY deltaX; ring⟩
-  obtain ⟨fD, mDel, hdel, hmDel, hfD⟩ := hdel_raw
-  simp only [List.nil_append] at hdel
-  set acc0 := [fun _ : Fin 6 → ℝ => (0 : ℝ), fun _ => (0 : ℝ)] ++ ((fD :: mDel) ++ accH)
-  have htail : FoldI evalOxFunI (qPadePreludeNodes.drop 48) ((fD :: mDel) ++ accH) = some acc0 := by
-    dsimp only [qPadePreludeNodes, List.drop]; simp only [FoldI, evalOxFunI, evalOxFun, mkc, c0, acc0]; rfl
-  have hfull : FoldI evalOxFunI qPadePreludeNodes [] = some acc0 := by
-    rw [show qPadePreludeNodes = qPadePreludeNodes.take 28 ++ ((qPadePreludeNodes.drop 28).take 20 ++ qPadePreludeNodes.drop 48) from rfl]
-    exact fold_append_chain hhead (fold_append_chain hdel htail)
-  have hltH : ∀ k < 28, idxGetG acc0 k = idxGetG accH k := fun k hk => by
-    rw [show acc0 = ([fun _ => (0 : ℝ), fun _ => (0 : ℝ)] ++ (fD :: mDel)) ++ accH by simp [acc0],
-        idxGetG_append _ accH k (by omega)]
-  refine ⟨acc0, fS, fD, hfull, by simp [acc0, hmDel, hlH],
-    fun i => by rw [hltH i.val (by omega)]; exact hyH i,
-    fun i => by rw [hltH (6 + i.val) (by omega)]; exact hxH i,
-    by rw [hltH 14 (by omega)]; exact h14H, by rw [hltH 15 (by omega)]; exact h15H,
-    by rw [hltH 16 (by omega)]; exact h16H, by rw [hltH 21 (by omega)]; exact h21H,
-    by rw [hltH 22 (by omega)]; exact h22H, by rw [hltH 27 (by omega)]; exact h27H,
-    by rw [show acc0 = [fun _ => (0 : ℝ), fun _ => (0 : ℝ)] ++ ((fD :: mDel) ++ accH) from rfl,
-           idxGetG_append _ _ 47 (by simp [hmDel, hlH])]; exact idxG_head_app fD mDel accH (by omega),
-    hfS, hfD⟩
-
-theorem mkQPadeCFNodes_vocab (tags : Nat) (sqrts : List OxI.QR) :
-    ∀ nd ∈ mkQPadeCFNodes tags sqrts, nd.op ≤ 7 ∨ nd.op = 11 := by
-  have h : ∀ nd ∈ mkQPadeCFNodes 0 [], nd.op ≤ 7 ∨ nd.op = 11 := by decide
-  exact fun nd hnd => h nd hnd
-
-private theorem fold_qpade_mid (a : List ((Fin 6 → ℝ) → ℝ)) (hla : a.length = 104)
-    (hya : ∀ i : Fin 6, idxGetG a i.val = some (fun x => x i))
-    (h21a : idxGetG a 21 = some (fun _ => gchi0R))
-    (h22a : idxGetG a 22 = some (fun _ => gchi1R)) :
-    let midNodes : List (OxI.NNode 6) :=
-      [mkc ⟨1, 0⟩, mkc ⟨63, 24⟩, mkc ⟨0, 0⟩, mkc ⟨1, 11⟩] ++
-      (diffCBlock cfgXll 1 4 104 105 106 108).1 ++ (diffCBlock cfgXll 1 0 104 105 106 111).1 ++
-      (diffCBlock cfgXll 1 5 104 105 106 118).1 ++ (diffCBlock cfgXll 1 2 104 105 106 121).1 ++
-      (diffCBlock cfgXll 1 3 104 105 106 124).1
-    ∃ (mMid : List ((Fin 6 → ℝ) → ℝ)) (fd4 fd0 fd5 fd2 fd3 : (Fin 6 → ℝ) → ℝ),
-      FoldI evalOxFunI midNodes a = some (mMid ++ a) ∧ mMid.length = 27 ∧
-      idxGetG (mMid ++ a) 107 = some (fun _ => (1 / 12 : ℝ)) ∧
-      idxGetG (mMid ++ a) 110 = some fd4 ∧ idxGetG (mMid ++ a) 117 = some fd0 ∧
-      idxGetG (mMid ++ a) 120 = some fd5 ∧ idxGetG (mMid ++ a) 123 = some fd2 ∧
-      idxGetG (mMid ++ a) 130 = some fd3 ∧
-      (∀ x, fd4 x = gchi0R * 1 * (x 4 - x 1)) ∧
-      (∀ x, fd0 x = 1 * (gchi0R * (x 0 - x 1) + gchi1R * x 1 * (x 0 - 63 / 25))) ∧
-      (∀ x, fd5 x = gchi0R * 1 * (x 5 - x 1)) ∧ (∀ x, fd2 x = gchi0R * 1 * (x 2 - x 1)) ∧
-      (∀ x, fd3 x = 1 * (gchi0R * (x 3 - x 1) + gchi1R * x 1 * (x 3 - 63 / 25))) := by
-  have hy0 : idxGetG a 0 = some (fun x => x 0) := hya 0
-  have hy1 : idxGetG a 1 = some (fun x => x 1) := hya 1
-  have hy2 : idxGetG a 2 = some (fun x => x 2) := hya 2
-  have hy3 : idxGetG a 3 = some (fun x => x 3) := hya 3
-  have hy4 : idxGetG a 4 = some (fun x => x 4) := hya 4
-  have hy5 : idxGetG a 5 = some (fun x => x 5) := hya 5
-  have hq1 : (qrToQ ⟨1, 0⟩ : ℝ) = 1 := by simp only [qrToQ_def]; norm_num
-  have hq63 : (qrToQ ⟨63, 24⟩ : ℝ) = 63 / 25 := by simp only [qrToQ_def]; norm_num
-  have hq0 : (qrToQ ⟨0, 0⟩ : ℝ) = 0 := by simp only [qrToQ_def]; norm_num
-  have hq12 : (qrToQ ⟨1, 11⟩ : ℝ) = 1 / 12 := by simp only [qrToQ_def]; norm_num
-  dsimp only; dsimp only [diffCBlock, cfgXll, vec6]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, show (3 : Fin 6).val = 3 from rfl,
-    show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
-    show ((0 : Int) != 0) = false from rfl, show (4 == 0) = false from rfl, show (0 == 0) = true from rfl,
-    show (5 == 0) = false from rfl, show (2 == 0) = false from rfl, show (3 == 0) = false from rfl,
-    List.cons_append, List.nil_append, Bool.and_true, Bool.and_false,
-    Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  rw [show a = [] ++ a from rfl]
-  simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
-    [foldI_cons_app, foldI_nil_app, evalOxFunI, evalOxFun, mk2, mkc,
-     idxG_app_lt' hla, idxG_app_ge hla, nthOptG_zero, nthOptG_ofNat,
-     List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
-     hy0, hy1, hy2, hy3, hy4, hy5, h21a, h22a, hq1, hq63, hq0, hq12]
-  simp only [List.nil_append]
-  refine ⟨_, _, _, _, _, _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩ <;>
-    (rw [idxG_app_ge hla (by omega) (by simp)]; rfl)
-
-private theorem fold_qpade_tail (a9 : List ((Fin 6 → ℝ) → ℝ)) (hla9 : a9.length = 143)
-    {fD fdx0 fdx1 fdx2 fdx3 fdx4 fdx5 fd4 fd0 fd5 fd2 fd3 fuA fuB : (Fin 6 → ℝ) → ℝ}
-    (gy : ∀ i : Fin 6, idxGetG a9 i.val = some (fun x => x i))
-    (gx1 : idxGetG a9 7 = some (fun x => x 1 * x 1))
-    (g14 : idxGetG a9 14 = some (fun _ => (2 : ℝ))) (g22 : idxGetG a9 22 = some (fun _ => gchi1R))
-    (g47 : idxGetG a9 47 = some fD)
-    (gd0 : idxGetG a9 58 = some fdx0) (gd1 : idxGetG a9 67 = some fdx1) (gd2 : idxGetG a9 76 = some fdx2)
-    (gd3 : idxGetG a9 85 = some fdx3) (gd4 : idxGetG a9 94 = some fdx4) (gd5 : idxGetG a9 103 = some fdx5)
-    (g107 : idxGetG a9 107 = some (fun _ => (1 / 12 : ℝ)))
-    (g110 : idxGetG a9 110 = some fd4) (g117 : idxGetG a9 117 = some fd0) (g120 : idxGetG a9 120 = some fd5)
-    (g123 : idxGetG a9 123 = some fd2) (g130 : idxGetG a9 130 = some fd3)
-    (guA : idxGetG a9 136 = some fuA) (guB : idxGetG a9 142 = some fuB) :
-    let tailNodes : List (OxI.NNode 6) :=
-      [ mk2 4 1 67, mk2 4 143 107, mk2 4 110 4, mk2 4 145 14, mk2 2 144 146,
-        mk2 4 117 0, mk2 4 148 76, mk2 4 120 5, mk2 4 150 85, mk2 2 149 151,
-        mk2 5 136 0, mk2 4 152 153, mk2 4 154 14, mk2 3 147 155,
-        mk2 4 123 2, mk2 4 157 58, mk2 4 130 3, mk2 4 159 103, mk2 2 158 160,
-        mk2 5 142 0, mk2 4 161 162, mk2 4 163 14, mk2 3 156 164,
-        mk2 5 94 0, mk2 4 94 94, mkc ⟨5, 0⟩, mk2 4 168 167, mk2 4 7 47,
-        mkc ⟨12, 0⟩, mk2 4 171 170, mk2 2 169 172, mk2 5 173 0,
-        mk2 4 1 47, mk2 4 175 166, mkc ⟨8, 8⟩, mk2 4 177 176,
-        mk2 4 175 94, mk2 4 179 174, mkc ⟨50, 8⟩, mk2 4 181 180,
-        mk2 2 178 182, mk2 4 22 183, mk2 3 165 184 ]
-    ∃ ff mTail, FoldI evalOxFunI tailNodes a9 = some (ff :: mTail ++ a9) ∧
-      ∀ x, ff x =
-        (x 1 * fdx1 x * (1 / 12 : ℝ) + fd4 x * x 4 * 2
-          - (fd0 x * x 0 * fdx2 x + fd5 x * x 5 * fdx3 x) * (fuA x)⁻¹ * 2
-          - (fd2 x * x 2 * fdx0 x + fd3 x * x 3 * fdx5 x) * (fuB x)⁻¹ * 2) -
-        gchi1R * ((8 / 9 : ℝ) * (x 1 * fD x * (fdx4 x)⁻¹) +
-          (50 / 9 : ℝ) * (x 1 * fD x * fdx4 x * (5 * (fdx4 x * fdx4 x) + 12 * (x 1 * x 1 * fD x))⁻¹)) := by
-  have gy0 : idxGetG a9 0 = some (fun x => x 0) := gy 0
-  have gy1 : idxGetG a9 1 = some (fun x => x 1) := gy 1
-  have gy2 : idxGetG a9 2 = some (fun x => x 2) := gy 2
-  have gy3 : idxGetG a9 3 = some (fun x => x 3) := gy 3
-  have gy4 : idxGetG a9 4 = some (fun x => x 4) := gy 4
-  have gy5 : idxGetG a9 5 = some (fun x => x 5) := gy 5
-  have hq5 : (qrToQ ⟨5, 0⟩ : ℝ) = 5 := by simp only [qrToQ_def]; norm_num
-  have hq12i : (qrToQ ⟨12, 0⟩ : ℝ) = 12 := by simp only [qrToQ_def]; norm_num
-  have hq89 : (qrToQ ⟨8, 8⟩ : ℝ) = 8 / 9 := by simp only [qrToQ_def]; norm_num
-  have hq509 : (qrToQ ⟨50, 8⟩ : ℝ) = 50 / 9 := by simp only [qrToQ_def]; norm_num
-  dsimp only; rw [show a9 = [] ++ a9 from rfl]
-  simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
-    [foldI_cons_app, foldI_nil_app, evalOxFunI, evalOxFun, mk2, mkc,
-     idxG_app_lt' hla9, idxG_app_ge hla9, nthOptG_zero, nthOptG_ofNat,
-     List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
-     gy0, gy1, gy2, gy3, gy4, gy5, gx1, g14, g22, g47, gd0, gd1, gd2, gd3, gd4, gd5,
-     g107, g110, g117, g120, g123, g130, guA, guB, hq5, hq12i, hq89, hq509]
-  exact ⟨_, _, rfl, fun _ => rfl⟩
-
-theorem fold_mkQPadeCFNodes (tags : Nat) (sqrts : List OxI.QR) :
-    ∃ ff fs, FoldI evalOxFunI (mkQPadeCFNodes tags sqrts) [] = some (ff :: fs) ∧
-      ∀ x, ff x = qPadeCFTarget x := by
-  obtain ⟨acc0, fS, fD, hpre, hlen0, hy, hx, h14, h15, h16, h21, h22, h27, h47, hfS, hfD⟩ := fold_qPadePrelude
-  have hx0 : idxGetG acc0 6 = some (fun x => x 0 * x 0) := hx 0
-  have hx1 : idxGetG acc0 7 = some (fun x => x 1 * x 1) := hx 1
-  have hx2 : idxGetG acc0 8 = some (fun x => x 2 * x 2) := hx 2
-  have hx3 : idxGetG acc0 9 = some (fun x => x 3 * x 3) := hx 3
-  have hx4 : idxGetG acc0 10 = some (fun x => x 4 * x 4) := hx 4
-  have hx5 : idxGetG acc0 11 = some (fun x => x 5 * x 5) := hx 5
-  obtain ⟨fdx0, m0, hdx0, hl0, hf0⟩ := fold_restDx4Block acc0 hx3 hx2 hx4 hx0 hx5 hx1
-    h27 h14 h15 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  set a1 := fdx0 :: m0 ++ acc0; have hla1 : a1.length = 59 := by simp [a1, hlen0]; simp at hl0; omega
-  have g1 : ∀ k < 50, idxGetG a1 k = idxGetG acc0 k := fun k hk => idxGetG_append (fdx0 :: m0) acc0 k (by omega)
-  obtain ⟨fdx1, m1, hdx1, hl1, hf1⟩ := fold_restDx4Block a1
-    (by rw [g1 10 (by omega)]; exact hx 4) (by rw [g1 6 (by omega)]; exact hx 0) (by rw [g1 11 (by omega)]; exact hx 5)
-    (by rw [g1 7 (by omega)]; exact hx 1) (by rw [g1 9 (by omega)]; exact hx 3) (by rw [g1 8 (by omega)]; exact hx 2)
-    (by rw [g1 27 (by omega)]; exact h27) (by rw [g1 14 (by omega)]; exact h14) (by rw [g1 15 (by omega)]; exact h15)
-    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  set a2 := fdx1 :: m1 ++ a1; have hla2 : a2.length = 68 := by simp [a2, hla1]; simp at hl1; omega
-  have g2 : ∀ k < 50, idxGetG a2 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a1 k (by omega), g1 k hk]
-  obtain ⟨fdx2, m2, hdx2, hl2, hf2⟩ := fold_restDx4Block a2
-    (by rw [g2 11 (by omega)]; exact hx 5) (by rw [g2 6 (by omega)]; exact hx 0) (by rw [g2 10 (by omega)]; exact hx 4)
-    (by rw [g2 8 (by omega)]; exact hx 2) (by rw [g2 9 (by omega)]; exact hx 3) (by rw [g2 7 (by omega)]; exact hx 1)
-    (by rw [g2 27 (by omega)]; exact h27) (by rw [g2 14 (by omega)]; exact h14) (by rw [g2 15 (by omega)]; exact h15)
-    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  set a3 := fdx2 :: m2 ++ a2; have hla3 : a3.length = 77 := by simp [a3, hla2]; simp at hl2; omega
-  have g3 : ∀ k < 50, idxGetG a3 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a2 k (by omega), g2 k hk]
-  obtain ⟨fdx3, m3, hdx3, hl3, hf3⟩ := fold_restDx4Block a3
-    (by rw [g3 6 (by omega)]; exact hx 0) (by rw [g3 7 (by omega)]; exact hx 1) (by rw [g3 8 (by omega)]; exact hx 2)
-    (by rw [g3 9 (by omega)]; exact hx 3) (by rw [g3 10 (by omega)]; exact hx 4) (by rw [g3 11 (by omega)]; exact hx 5)
-    (by rw [g3 27 (by omega)]; exact h27) (by rw [g3 14 (by omega)]; exact h14) (by rw [g3 15 (by omega)]; exact h15)
-    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  set a4 := fdx3 :: m3 ++ a3; have hla4 : a4.length = 86 := by simp [a4, hla3]; simp at hl3; omega
-  have g4 : ∀ k < 50, idxGetG a4 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a3 k (by omega), g3 k hk]
-  obtain ⟨fdx4, m4, hdx4, hl4, hf4⟩ := fold_restDx4Block a4
-    (by rw [g4 7 (by omega)]; exact hx 1) (by rw [g4 8 (by omega)]; exact hx 2) (by rw [g4 6 (by omega)]; exact hx 0)
-    (by rw [g4 10 (by omega)]; exact hx 4) (by rw [g4 11 (by omega)]; exact hx 5) (by rw [g4 9 (by omega)]; exact hx 3)
-    (by rw [g4 27 (by omega)]; exact h27) (by rw [g4 14 (by omega)]; exact h14) (by rw [g4 15 (by omega)]; exact h15)
-    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  set a5 := fdx4 :: m4 ++ a4; have hla5 : a5.length = 95 := by simp [a5, hla4]; simp at hl4; omega
-  have g5 : ∀ k < 50, idxGetG a5 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a4 k (by omega), g4 k hk]
-  obtain ⟨fdx5, m5, hdx5, hl5, hf5⟩ := fold_restDx4Block a5
-    (by rw [g5 8 (by omega)]; exact hx 2) (by rw [g5 6 (by omega)]; exact hx 0) (by rw [g5 7 (by omega)]; exact hx 1)
-    (by rw [g5 11 (by omega)]; exact hx 5) (by rw [g5 9 (by omega)]; exact hx 3) (by rw [g5 10 (by omega)]; exact hx 4)
-    (by rw [g5 27 (by omega)]; exact h27) (by rw [g5 14 (by omega)]; exact h14) (by rw [g5 15 (by omega)]; exact h15)
-    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  set a6 := fdx5 :: m5 ++ a5; have hla6 : a6.length = 104 := by simp [a6, hla5]; simp at hl5; omega
-  have g6 : ∀ k < 50, idxGetG a6 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a5 k (by omega), g5 k hk]
-  obtain ⟨mMid, fd4, fd0, fd5, fd2, fd3, hmid, hlMid, g107, g110, g117, g120, g123, g130, hfd4, hfd0, hfd5, hfd2, hfd3⟩ :=
-    fold_qpade_mid a6 hla6 (fun i => by rw [g6 i.val (by omega)]; exact hy i) (by rw [g6 21 (by omega)]; exact h21) (by rw [g6 22 (by omega)]; exact h22)
-  set a7 := mMid ++ a6; have hla7 : a7.length = 131 := by simp [a7, hlMid, hla6]
-  have g7 : ∀ k < 50, idxGetG a7 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a6 k (by omega), g6 k hk]
-  obtain ⟨fuA, muA, huA, hluA, hfuA⟩ := fold_restUpsBlock a7
-    (by rw [g7 7 (by omega)]; exact hx 1) (by rw [g7 6 (by omega)]; exact hx 0) (by rw [g7 11 (by omega)]; exact hx 5)
-    (by rw [g7 16 (by omega)]; exact h16) (by omega) (by omega) (by omega) (by omega)
-  set a8 := fuA :: muA ++ a7; have hla8 : a8.length = 137 := by simp [a8, hla7]; simp at hluA; omega
-  have g8 : ∀ k < 50, idxGetG a8 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a7 k (by omega), g7 k hk]
-  obtain ⟨fuB, muB, huB, hluB, hfuB⟩ := fold_restUpsBlock a8
-    (by rw [g8 7 (by omega)]; exact hx 1) (by rw [g8 8 (by omega)]; exact hx 2) (by rw [g8 9 (by omega)]; exact hx 3)
-    (by rw [g8 16 (by omega)]; exact h16) (by omega) (by omega) (by omega) (by omega)
-  set a9 := fuB :: muB ++ a8; have hla9 : a9.length = 143 := by simp [a9, hla8]; simp at hluB; omega
-  have g9_0 : ∀ k < 50, idxGetG a9 k = idxGetG acc0 k := fun k hk => by rw [idxGetG_append _ a8 k (by omega), g8 k hk]
-  have g9_7 : ∀ k < 131, idxGetG a9 k = idxGetG a7 k := fun k hk => by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA)) ++ a7 by simp [a9, a8, List.append_assoc], idxGetG_append _ a7 k (by omega)]
-  have g9_dx : ∀ {k}, k < 59 → idxGetG a9 k = idxGetG a1 k := fun hk => by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA) ++ mMid ++ (fdx5 :: m5) ++ (fdx4 :: m4) ++ (fdx3 :: m3) ++ (fdx2 :: m2) ++ (fdx1 :: m1)) ++ a1 by
-      simp [a9, a8, a7, a6, a5, a4, a3, a2, List.append_assoc], idxGetG_append _ a1 _ (by omega)]
-  have gd0 : idxGetG a9 58 = some fdx0 := by rw [g9_dx (by omega)]; exact idxG_head_app fdx0 m0 acc0 (by simp at hl0; omega)
-  have gd1 : idxGetG a9 67 = some fdx1 := by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA) ++ mMid ++ (fdx5 :: m5) ++ (fdx4 :: m4) ++ (fdx3 :: m3) ++ (fdx2 :: m2)) ++ a2 by
-      simp [a9, a8, a7, a6, a5, a4, a3, List.append_assoc], idxGetG_append _ a2 67 (by omega)]
-    exact idxG_head_app fdx1 m1 a1 (by simp at hl1; omega)
-  have gd2 : idxGetG a9 76 = some fdx2 := by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA) ++ mMid ++ (fdx5 :: m5) ++ (fdx4 :: m4) ++ (fdx3 :: m3)) ++ a3 by
-      simp [a9, a8, a7, a6, a5, a4, List.append_assoc], idxGetG_append _ a3 76 (by omega)]
-    exact idxG_head_app fdx2 m2 a2 (by simp at hl2; omega)
-  have gd3 : idxGetG a9 85 = some fdx3 := by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA) ++ mMid ++ (fdx5 :: m5) ++ (fdx4 :: m4)) ++ a4 by
-      simp [a9, a8, a7, a6, a5, List.append_assoc], idxGetG_append _ a4 85 (by omega)]
-    exact idxG_head_app fdx3 m3 a3 (by simp at hl3; omega)
-  have gd4 : idxGetG a9 94 = some fdx4 := by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA) ++ mMid ++ (fdx5 :: m5)) ++ a5 by
-      simp [a9, a8, a7, a6, List.append_assoc], idxGetG_append _ a5 94 (by omega)]
-    exact idxG_head_app fdx4 m4 a4 (by simp at hl4; omega)
-  have gd5 : idxGetG a9 103 = some fdx5 := by
-    rw [show a9 = ((fuB :: muB) ++ (fuA :: muA) ++ mMid) ++ a6 by simp [a9, a8, a7, List.append_assoc],
-        idxGetG_append _ a6 103 (by omega)]
-    exact idxG_head_app fdx5 m5 a5 (by simp at hl5; omega)
-  obtain ⟨ff, mTail, htail, hff_eq⟩ := fold_qpade_tail a9 hla9
-    (fun i => by rw [g9_0 i.val (by omega)]; exact hy i)
-    (by rw [g9_0 7 (by omega)]; exact hx 1) (by rw [g9_0 14 (by omega)]; exact h14)
-    (by rw [g9_0 22 (by omega)]; exact h22) (by rw [g9_0 47 (by omega)]; exact h47)
-    gd0 gd1 gd2 gd3 gd4 gd5
-    (by rw [g9_7 107 (by omega)]; exact g107) (by rw [g9_7 110 (by omega)]; exact g110)
-    (by rw [g9_7 117 (by omega)]; exact g117) (by rw [g9_7 120 (by omega)]; exact g120)
-    (by rw [g9_7 123 (by omega)]; exact g123) (by rw [g9_7 130 (by omega)]; exact g130)
-    (by rw [idxGetG_append _ a8 136 (by omega)]; exact idxG_head_app fuA muA a7 (by simp at hluA; omega))
-    (idxG_head_app fuB muB a8 (by simp at hluB; omega))
-  have hfull : FoldI evalOxFunI (mkQPadeCFNodes tags sqrts) [] = some (ff :: (mTail ++ a9)) := by
-    have hch := fold_append_chain (fold_append_chain (fold_append_chain (fold_append_chain
-      (fold_append_chain (fold_append_chain (fold_append_chain (fold_append_chain
-      (fold_append_chain (fold_append_chain hpre hdx0) hdx1) hdx2) hdx3) hdx4) hdx5) hmid) huA) huB) htail
-    rw [hlen0, hla1, hla2, hla3, hla4, hla5, hla7, hla8] at hch
-    have h111 : 108 + (diffCBlock cfgXll 1 4 104 105 106 108).1.length = 111 := by decide
-    have h118 : 111 + (diffCBlock cfgXll 1 0 104 105 106 111).1.length = 118 := by decide
-    have h121 : 118 + (diffCBlock cfgXll 1 5 104 105 106 118).1.length = 121 := by decide
-    have h124 : 121 + (diffCBlock cfgXll 1 2 104 105 106 121).1.length = 124 := by decide
-    have h131 : 124 + (diffCBlock cfgXll 1 3 104 105 106 124).1.length = 131 := by decide
-    have hd4 : (diffCBlock cfgXll 1 4 104 105 106 108).2 = 110 := by decide
-    have hd0 : (diffCBlock cfgXll 1 0 104 105 106 111).2 = 117 := by decide
-    have hd5 : (diffCBlock cfgXll 1 5 104 105 106 118).2 = 120 := by decide
-    have hd2 : (diffCBlock cfgXll 1 2 104 105 106 121).2 = 123 := by decide
-    have hd3 : (diffCBlock cfgXll 1 3 104 105 106 124).2 = 130 := by decide
-    simpa only [mkQPadeCFNodes, List.append_assoc, List.cons_append, List.nil_append, Nat.reduceAdd, Nat.reduceMul,
-      h111, h118, h121, h124, h131, hd4, hd0, hd5, hd2, hd3] using hch
-  refine ⟨ff, mTail ++ a9, hfull, fun x => ?_⟩
-  rw [hff_eq x, hfD x, hfuA x, hfuB x, hfd4 x, hfd0 x, hfd5 x, hfd2 x, hfd3 x,
-      hf0 x (by rw [hfS]; ring), dXPartY_eq_dX4_0, hf1 x (by rw [hfS]; ring), dXPartY_eq_dX4_1,
-      hf2 x (by rw [hfS]; ring), dXPartY_eq_dX4_2, hf3 x (hfS x), dXPartY_eq_dX4_3,
-      hf4 x (by rw [hfS]; ring), dXPartY_eq_dX4_4, hf5 x (by rw [hfS]; ring), dXPartY_eq_dX4_5]
-  have h1q : (qrToQ cfgXll.gQ : ℝ) = 1 := by unfold cfgXll; simp only [qrToQ_def]; norm_num
-  have h0B : (qrToQ cfgXll.cB : ℝ) = 0 := by unfold cfgXll; simp only [qrToQ_def]; norm_num
-  unfold qPadeCFTarget restDerivCoef; rw [h1q, h0B]; dsimp only
-  simp only [cfgXll, vec6, Bool.false_eq_true, ↓reduceIte,
-    show ((1 : Fin 6) = 0) = False by decide, show ((2 : Fin 6) = 0) = False by decide,
-    show ((3 : Fin 6) = 0) = False by decide, show ((4 : Fin 6) = 0) = False by decide,
-    show ((5 : Fin 6) = 0) = False by decide,
-    show 4 * mm1 / Real.pi = gchi0R + (63 / 25 : ℝ) * gchi1R by unfold gchi0R gchi1R; ring]
-  ring
-
 /-! ## 3. Positivity of `d5` (`dXPartY 4`), `deltaXY`, and `restDerivTarget k` for all 4 wings -/
 
 private theorem d5_pos_xll_wkg {x : Fin 6 → ℝ}
@@ -691,32 +392,18 @@ theorem qpade_pos_6d {x : Fin 6 → ℝ}
     (h3l : (6627 / 2500 : ℝ) ≤ x 3) (h3h : x 3 ≤ 22627417 / 8000000)
     (h4l : 2 ≤ x 4) (h4h : x 4 ≤ 15397 / 6250) (h5l : 2 ≤ x 5) (h5h : x 5 ≤ 15397 / 6250) :
     0 < qPadeCFTarget x := by
-  have hgoal := checkRestTreeFlat56_sound [mkQPadeCFNodes] [qPadeCFTarget] [] [] .id
-    box_QPadeAll rfl (by trivial) (restCornerDom_symInv_all .id)
-    (fun idx mk F hmk hF => by
-      cases idx with
-      | zero =>
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at hmk hF; subst hmk hF
-        exact ⟨mkQPadeCFNodes_vocab, fun tags sqrts _ =>
-          let ⟨ff, fs, hf, heq⟩ := fold_mkQPadeCFNodes tags sqrts; ⟨ff, fs, hf, fun z _ _ _ => heq z⟩⟩
-      | succ _ => simp at hmk)
-    tree_QPadeAll box_QPadeAll (fun _ h => h) (fun h => absurd rfl h) ok_QPadeAll x
-    (by
-      have hxvec : vec6 (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) = x := funext fun i => by fin_cases i <;> rfl
-      rw [← hxvec]
-      exact mem_box_6 (show checkSubBox box_QPadeAll (vec6 6627 2 2 6627 2 2) (vec6 2500 1 1 2500 1 1)
-        (vec6 22627417 15397 15397 22627417 15397 15397) (vec6 8000000 6250 6250 8000000 6250 6250) = true by decide)
-        (by simp only [vec6]; exact ⟨by push_cast; exact h0l, by push_cast; exact h0h⟩)
-        (by simp only [vec6]; exact ⟨by norm_num; exact h1l, by push_cast; exact h1h⟩)
-        (by simp only [vec6]; exact ⟨by norm_num; exact h2l, by push_cast; exact h2h⟩)
-        (by simp only [vec6]; exact ⟨by push_cast; exact h3l, by push_cast; exact h3h⟩)
-        (by simp only [vec6]; exact ⟨by norm_num; exact h4l, by push_cast; exact h4h⟩)
-        (by simp only [vec6]; exact ⟨by norm_num; exact h5l, by push_cast; exact h5h⟩))
-    (fun h => absurd rfl h)
-  rcases hgoal with ⟨F, hF, hpos⟩ | ⟨_, hcg, _⟩ | ⟨_, hp, _⟩
-  · simp only [List.mem_singleton] at hF; exact hF ▸ hpos
-  · cases hcg
-  · cases hp
+  have hmem : (tBox box_QPadeAll).mem x := by
+    have hxvec : vec6 (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) = x := funext fun i => by fin_cases i <;> rfl
+    rw [← hxvec]
+    exact mem_box_6 (show checkSubBox box_QPadeAll (vec6 6627 2 2 6627 2 2) (vec6 2500 1 1 2500 1 1)
+      (vec6 22627417 15397 15397 22627417 15397 15397) (vec6 8000000 6250 6250 8000000 6250 6250) = true by decide)
+      (by simp only [vec6]; exact ⟨by push_cast; exact h0l, by push_cast; exact h0h⟩)
+      (by simp only [vec6]; exact ⟨by norm_num; exact h1l, by push_cast; exact h1h⟩)
+      (by simp only [vec6]; exact ⟨by norm_num; exact h2l, by push_cast; exact h2h⟩)
+      (by simp only [vec6]; exact ⟨by push_cast; exact h3l, by push_cast; exact h3h⟩)
+      (by simp only [vec6]; exact ⟨by norm_num; exact h4l, by push_cast; exact h4h⟩)
+      (by simp only [vec6]; exact ⟨by norm_num; exact h5l, by push_cast; exact h5h⟩)
+  exact checkQPadeTree_sound tree_QPadeAll box_QPadeAll ok_QPadeAll x hmem
 
 theorem wing_deriv_pos_6d (k : Fin 6) (hk : k = 1 ∨ k = 2 ∨ k = 4 ∨ k = 5) {x : Fin 6 → ℝ}
     (h0l : (6627 / 2500 : ℝ) ≤ x 0) (h0h : x 0 ≤ 22627417 / 8000000)
@@ -833,7 +520,7 @@ theorem nliTskXLLIPLS : bank_TSKAJXYXLLIPLS := by
   have hz_xll := checkInBox_sound (show checkInBox box_Xll2DAll (vec6 6627 2 2 6627 2 2) (vec6 2500 1 1 2500 1 1)
     (vec6 22627417 201 201 28 201 201) (vec6 8000000 100 100 10 100 100) = true by decide)
   have hbase : 0 < restGamma4F cfgXll (vec6 y1 2 2 y4 2 2) := by
-    have hgoal := restGamma4_tree_sound_flat56 cfgXll [] [] .id box_Xll2DAll tree_Xll2DAll ok_Xll2DAll
+    have hgoal := restGamma4_tree_sound_analytic cfgXll [] [] .id box_Xll2DAll tree_Xll2DAll ok_Xll2DAll
       (fun h => absurd rfl h)
       (tBox_pos_of_ge2 (checkBoxLoGe2_sound (by decide)))
       (fun z hz => by
@@ -868,7 +555,7 @@ theorem nliTskWKGUESBsym : bank_TSKAJXYWKGUESBsym := by
   have hz_wkg := checkInBox_sound (show checkInBox box_Wkg2DAll (vec6 6627 201 2 6627 2 2) (vec6 2500 100 1 2500 1 1)
     (vec6 22627417 15397 15397 22627417 15397 15397) (vec6 8000000 6250 6250 8000000 6250 6250) = true by decide)
   have hbase : 0 < restGamma4F cfgXll (vec6 y1 2.01 2 y4 2 2) := by
-    have hgoal := restGamma4_tree_sound_flat56 cfgXll [] [(⟨0, by decide⟩, ⟨3, by decide⟩)] .id
+    have hgoal := restGamma4_tree_sound_analytic cfgXll [] [(⟨0, by decide⟩, ⟨3, by decide⟩)] .id
       box_Wkg2DAll tree_Wkg2DAll ok_Wkg2DAll (fun h => absurd rfl h)
       (tBox_pos_of_ge2 (checkBoxLoGe2_sound (by decide)))
       (fun z hz => by

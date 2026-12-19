@@ -11,7 +11,7 @@ Trust: Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry`, 0 
 module
 
 public import Kepler.Nli.Masters.BoxConcaveBounds
-public import Kepler.Nli.Masters.RestDagFastSound
+public import Kepler.Nli.Masters.MastersAnalytic56Sound
 public import Kepler.Nli.Masters.Shards.RM5_M0
 public import Kepler.Nli.Masters.Shards.RM5_M1_D3_Tree
 public import Kepler.Nli.Masters.Shards.RM5_M1_Rest
@@ -25,7 +25,7 @@ namespace Kepler.Nli.Masters.RM5_GlfSupercrit
 
 open OxI Kepler.Text
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def deltaXY vec6)
-open Kepler.Nli.Engines.LpCompact (checkLpTreeFlat56 checkLpTreeFlat56_sound LpTreeL2Plus)
+open Kepler.Nli.Engines.RestCompact (RestTree restDerivTarget restGamma4Target restGamma4F_eq_target)
 open Kepler.Nli.Masters
 open Kepler.Nli.Masters.Shards
 
@@ -60,59 +60,50 @@ private theorem rm5_sub_bounds {b : CBox6} {x : Fin 6 → ℝ}
 
 /-- General 1D downward-Fermat step on any sub-box of RM5! -/
 private theorem rm5_fermat_step
-    (axis : Fin 6) (lmMask : Fin 6 → Bool) (root : CBox6) (tree : LpTreeL2Plus)
+    (axis : Fin 6) (lmMask : Fin 6 → Bool) (root : CBox6) (tree : RestTree)
     (hsub : ∀ i : Fin 6,
       (qrToQ (rm5_delta_pos_box.lo i) : ℝ) ≤ (qrToQ (root.lo i) : ℝ) ∧
       (qrToQ (root.hi i) : ℝ) ≤ (qrToQ (rm5_delta_pos_box.hi i) : ℝ))
-    (hallow : lmMask axis = true → vec6 true false false true false false axis = false)
+    (_hallow : lmMask axis = true → vec6 true false false true false false axis = false)
     (hlm : ∀ x, (tBox root).mem x → ∀ i : Fin 6, if lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
-    (hchk : checkLpTreeFlat56
-      [mkRad2Gt2FastAdapter, mkSchlafliFastAdapter axis 2 lmMask,
-       mkGamma4Adapter (vec6 true false false true false false) 2 lmMask (mkQR (-57) 10000)]
-      none [] root tree = true)
+    (hchk : checkMastersTree
+      [.rad2Gt2, .deriv axis ⟨⟨1, 1⟩, lmMask, ⟨0, 0⟩, ⟨0, 0⟩, false⟩,
+       .gamma4 ⟨⟨1, 1⟩, lmMask, ⟨0, 0⟩, ⟨(-57 : Int), 9999⟩, false⟩]
+      root tree = true)
     (hbase : ∀ x, (tBox root).mem x → (∀ i : Fin 6, x i ≤ Real.sqrt 8) →
       0 < rhoSub8DeltaY (Function.update x axis (qrToQ (root.lo axis) : ℝ)) ∨
       0 < gamma4DivTarget 2 (-57 / 10000) (Function.update x axis (qrToQ (root.lo axis) : ℝ))) :
     ∀ x, (tBox root).mem x → (∀ i : Fin 6, x i ≤ Real.sqrt 8) →
       0 < rhoSub8DeltaY x ∨ 0 < gamma4DivTarget 2 (-57 / 10000) x := by
-  have hcond : ∀ x, (tBox root).mem x →
-      (∀ i : Fin 6, 0 < x i) ∧ 0 < deltaXY x ∧
-      (∀ k : Fin 6, if vec6 true false false true false false k then -1 < dihRatio k x else dihRatio k x < 1) := by
+  have hcond : ∀ x, (tBox root).mem x → (∀ i : Fin 6, 0 < x i) ∧ 0 < deltaXY x := by
     intro x hx
     obtain ⟨h0, h1, h2, h3, h4, h5⟩ := rm5_sub_bounds hsub hx
-    obtain ⟨hD, hdih⟩ := rm5_delta_and_dih x h0 h1 h2 h3 h4 h5
-    exact ⟨fun i => by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, by linarith, hdih⟩
-  have hsch_t : lmMask axis = true → ∀ x, (tBox root).mem x → dihRatio axis x < 1 := fun hlma x hx => by
-    have hdih := (hcond x hx).2.2 axis
-    simpa [hallow hlma] using hdih
-  have hdisj : ∀ x, (tBox root).mem x →
+    obtain ⟨hD, _⟩ := rm5_delta_and_dih x h0 h1 h2 h3 h4 h5
+    exact ⟨fun i => by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, by linarith⟩
+  have hbd : Kepler.Nli.Engines.RestCompact.RestBoxDom root :=
+    ⟨by have h0 := (hsub 0).1; simp only [rm5_delta_pos_box, vec6, qrToQ_def] at h0; norm_num at h0
+        change (2.4635 : ℝ) ≤ (qrToQ (root.lo 0) : ℝ); simp only [qrToQ_def]; norm_num; exact h0,
+     fun i => by have hi := (hsub i).1; fin_cases i <;> (simp only [rm5_delta_pos_box, vec6, qrToQ_def] at hi; norm_num at hi; change (2 : ℝ) ≤ (qrToQ (root.lo _) : ℝ); simp only [qrToQ_def]; norm_num; linarith)⟩
+  have hdisj : ∀ x, (tBox root).mem x → (∀ i : Fin 6, x i ≤ Real.sqrt 8) →
       0 < rhoSub8DeltaY x ∨ 0 < schlafliTarget axis lmMask x ∨ 0 < gamma4DivTarget 2 (-57 / 10000) x := by
-    have hsound := checkLpTreeFlat56_sound
-      [mkRad2Gt2FastAdapter, mkSchlafliFastAdapter axis 2 lmMask,
-       mkGamma4Adapter (vec6 true false false true false false) 2 lmMask (mkQR (-57) 10000)]
-      [rhoSub8DeltaY, schlafliTarget axis lmMask, gamma4DivTarget 2 (qrToQ (mkQR (-57) 10000) : ℝ)]
-      none root rfl
-      (by
-        intro idx mk F hmk hF
-        match idx with
-        | 0 => simp at hmk hF; subst hmk; subst hF; exact mkRad2Gt2FastAdapter_sound root
-        | 1 =>
-          simp at hmk hF; subst hmk; subst hF
-          exact mkSchlafliFastAdapter_sound axis lmMask root
-            (fun x hx => (hcond x hx).1) (fun x hx => (hcond x hx).2.1) hsch_t
-        | 2 =>
-          cases hmk; cases hF
-          exact mkGamma4Adapter_sound (vec6 true false false true false false) 2 (by omega) lmMask (mkQR (-57) 10000) root
-            (fun x hx => (hcond x hx).1) (fun x hx => (hcond x hx).2.1) hlm (fun x hx => (hcond x hx).2.2)
-        | n + 3 => simp at hmk)
-      tree [] root (fun _ h => h) hchk
-    intro x hx
-    obtain ⟨F, hFmem, hFpos⟩ := hsound x hx (by simp) trivial
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hFmem
-    rcases hFmem with rfl | rfl | rfl
-    · exact Or.inl hFpos
-    · exact Or.inr (Or.inl hFpos)
-    · right; right; rw [qrToQ_mkQR (-57) 10000 (by omega)] at hFpos; simpa [gamma4DivTarget] using hFpos
+    intro x hx hx8'
+    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := rm5_sub_bounds hsub hx
+    have hcd : Kepler.Nli.Engines.RestCompact.RestCornerDom x :=
+      ⟨by norm_num; linarith, by norm_num; linarith,
+       fun i => ⟨by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, hx8' i⟩,
+       by change 0 < deltaXY x; exact (hcond x hx).2⟩
+    obtain ⟨sp, hsp, hpos⟩ := checkMastersTree_sound
+      [.rad2Gt2, .deriv axis ⟨⟨1, 1⟩, lmMask, ⟨0, 0⟩, ⟨0, 0⟩, false⟩,
+       .gamma4 ⟨⟨1, 1⟩, lmMask, ⟨0, 0⟩, ⟨(-57 : Int), 9999⟩, false⟩]
+      root (by simp) hbd
+      (fun y hy => (hcond y hy).1) (fun y hy => (hcond y hy).2)
+      tree root (fun _ h => h) hbd hchk x hx hcd
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hsp
+    rcases hsp with rfl | rfl | rfl
+    · exact Or.inl hpos
+    · right; left; change 0 < restDerivTarget _ _ x at hpos; rwa [← schlafliTarget_eq_restDerivTarget] at hpos
+    · right; right; change 0 < restGamma4Target _ x at hpos
+      rw [← restGamma4F_eq_target _ x (hlm x hx), ← gamma4DivTarget_eq_restGamma4F lmMask x] at hpos; exact hpos
   intro x hx hx8
   set lo : ℝ := (qrToQ (root.lo axis) : ℝ)
   have hle : lo ≤ x axis := (hx axis).1
@@ -141,9 +132,9 @@ private theorem rm5_fermat_step
     (H := fun t => rhoSub8DeltaY (Function.update x axis t))
     hle
     (gamma4Div2_continuousOn axis (-57 / 10000) x lo (x axis)
-      (fun t ht => (hcond _ (hupd_mem t ht)).1) (fun t ht => (hcond _ (hupd_mem t ht)).2.1))
+      (fun t ht => (hcond _ (hupd_mem t ht)).1) (fun t ht => (hcond _ (hupd_mem t ht)).2))
     ((schlafliTarget_div_sqrt_continuousOn axis lmMask x lo (x axis) hupd_lo2 hupd_hi8
-      (fun t ht => (hcond _ (hupd_mem t ht)).2.1)).continuousWithinAt ⟨hle, le_refl _⟩)
+      (fun t ht => (hcond _ (hupd_mem t ht)).2)).continuousWithinAt ⟨hle, le_refl _⟩)
     (fun t ht => by
       have hm := hupd_mem t ⟨le_of_lt ht.1, le_of_lt ht.2⟩
       have hstr : if lmMask axis then t < 2 * h0 else 2 * h0 < t := by
@@ -157,14 +148,14 @@ private theorem rm5_fermat_step
           simp only [hlma, ↓reduceIte] at hx_lm
           linarith [ht.2]
       have hdd := gamma4Div2_hasDerivAt axis lmMask (-57 / 10000) (Function.update x axis t)
-        (hcond _ hm).1 (hcond _ hm).2.1 (hlm _ hm) (by simpa [Function.update] using hstr)
+        (hcond _ hm).1 (hcond _ hm).2 (hlm _ hm) (by simpa [Function.update] using hstr)
       simpa [Function.update_idem, Function.update_self] using hdd)
     (fun t ht => by simpa [Function.update_eq_self] using rhoSub8DeltaY_mono_axis axis x t hge2 hx8 (le_trans hlo2 ht.1) ht.2)
     (fun t ht => by
       have hm := hupd_mem t ⟨le_of_lt ht.1, ht.2⟩
-      rcases hdisj _ hm with h1 | h2 | h3
+      rcases hdisj _ hm (hupd_hi8 t ⟨le_of_lt ht.1, ht.2⟩) with h1 | h2 | h3
       · exact Or.inl h1
-      · exact Or.inr (Or.inl (div_pos h2 (Real.sqrt_pos.mpr (hcond _ hm).2.1)))
+      · exact Or.inr (Or.inl (div_pos h2 (Real.sqrt_pos.mpr (hcond _ hm).2)))
       · exact Or.inr (Or.inr h3))
     (hbase x hx hx8)
   simpa [Function.update_eq_self] using hres
@@ -182,34 +173,38 @@ private theorem rm5_1D_proved :
       if vec6 true true true false true true i then x i ≤ 2 * h0 else 2 * h0 ≤ x i := by
     intro x hx i; have hi := hx i; fin_cases i <;>
       (simp [tBox, rm5_m1_1D_box, vec6, qrToQ_def, h0] at hi ⊢; norm_num at hi ⊢; linarith)
-  have hcond : ∀ x, (tBox rm5_m1_1D_box).mem x →
-      (∀ i : Fin 6, 0 < x i) ∧ 0 < deltaXY x ∧
-      (∀ k : Fin 6, if vec6 true false false true false false k then -1 < dihRatio k x else dihRatio k x < 1) := by
+  have hcond : ∀ x, (tBox rm5_m1_1D_box).mem x → (∀ i : Fin 6, 0 < x i) ∧ 0 < deltaXY x := by
     intro x hx
     obtain ⟨h0, h1, h2, h3, h4, h5⟩ := rm5_sub_bounds hsub hx
-    obtain ⟨hD, hdih⟩ := rm5_delta_and_dih x h0 h1 h2 h3 h4 h5
-    exact ⟨fun i => by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, by linarith, hdih⟩
-  have hsound := checkLpTreeFlat56_sound
-    [mkRad2Gt2FastAdapter, mkGamma4Adapter (vec6 true false false true false false) 2 (vec6 true true true false true true) (mkQR (-57) 10000)]
-    [rhoSub8DeltaY, gamma4DivTarget 2 (qrToQ (mkQR (-57) 10000) : ℝ)]
-    none rm5_m1_1D_box rfl
-    (by
-      intro idx mk F hmk hF
-      match idx with
-      | 0 => simp at hmk hF; subst hmk; subst hF; exact mkRad2Gt2FastAdapter_sound rm5_m1_1D_box
-      | 1 =>
-        cases hmk; cases hF
-        exact mkGamma4Adapter_sound (vec6 true false false true false false) 2 (by omega)
-          (vec6 true true true false true true) (mkQR (-57) 10000) rm5_m1_1D_box
-          (fun x hx => (hcond x hx).1) (fun x hx => (hcond x hx).2.1) hlm (fun x hx => (hcond x hx).2.2)
-      | n + 2 => simp at hmk)
-    rm5_m1_1D_tree [] rm5_m1_1D_box (fun _ h => h) rm5_m1_1D_ok
+    obtain ⟨hD, _⟩ := rm5_delta_and_dih x h0 h1 h2 h3 h4 h5
+    exact ⟨fun i => by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, by linarith⟩
+  have hbd1 : Kepler.Nli.Engines.RestCompact.RestBoxDom rm5_m1_1D_box :=
+    ⟨by have h0 := (hsub 0).1; simp only [rm5_delta_pos_box, vec6, qrToQ_def] at h0; norm_num at h0
+        change (2.4635 : ℝ) ≤ (qrToQ (rm5_m1_1D_box.lo 0) : ℝ); simp only [qrToQ_def]; norm_num; exact h0,
+     fun i => by have hi := (hsub i).1; fin_cases i <;> (simp only [rm5_delta_pos_box, vec6, qrToQ_def] at hi; norm_num at hi; change (2 : ℝ) ≤ (qrToQ (rm5_m1_1D_box.lo _) : ℝ); simp only [qrToQ_def]; norm_num; linarith)⟩
   intro x hx
-  obtain ⟨F, hFmem, hFpos⟩ := hsound x hx (by simp) trivial
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hFmem
-  rcases hFmem with rfl | rfl
-  · exact Or.inl hFpos
-  · right; rw [qrToQ_mkQR (-57) 10000 (by omega)] at hFpos; simpa [gamma4DivTarget] using hFpos
+  have hsq8_ge : (26508 / 10000 : ℝ) ≤ Real.sqrt 8 := by
+    have h : (26508 / 10000 : ℝ) ^ 2 ≤ 8 := by norm_num
+    have h1 := Real.sqrt_le_sqrt h; rwa [Real.sqrt_sq (by norm_num)] at h1
+  have hcd1 : Kepler.Nli.Engines.RestCompact.RestCornerDom x := by
+    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := rm5_sub_bounds hsub hx
+    have hx_1d : ∀ i : Fin 6, x i ≤ 26508 / 10000 := fun i => by
+      have hi := hx i
+      rcases (by fin_cases i <;> simp : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5) with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        (simp [tBox, rm5_m1_1D_box, vec6, qrToQ_def] at hi; norm_num at hi; linarith)
+    exact ⟨by norm_num; linarith, by norm_num; linarith,
+      fun i => ⟨by match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith, le_trans (hx_1d i) hsq8_ge⟩,
+      by change 0 < deltaXY x; exact (hcond x hx).2⟩
+  obtain ⟨sp, hsp, hpos⟩ := checkMastersTree_sound
+    [.rad2Gt2, .gamma4 ⟨⟨1, 1⟩, vec6 true true true false true true, ⟨0, 0⟩, ⟨(-57 : Int), 9999⟩, false⟩]
+    rm5_m1_1D_box (by simp) hbd1
+    (fun y hy => (hcond y hy).1) (fun y hy => (hcond y hy).2)
+    rm5_m1_1D_tree rm5_m1_1D_box (fun _ h => h) hbd1 rm5_m1_1D_ok x hx hcd1
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hsp
+  rcases hsp with rfl | rfl
+  · exact Or.inl hpos
+  · right; change 0 < restGamma4Target _ x at hpos
+    rw [← restGamma4F_eq_target _ x (hlm x hx), ← gamma4DivTarget_eq_restGamma4F _ x] at hpos; exact hpos
 
 private theorem rm5_m1_d4_proved :
     ∀ x, (tBox rm5_m1_d4_box).mem x → (∀ i : Fin 6, x i ≤ Real.sqrt 8) →

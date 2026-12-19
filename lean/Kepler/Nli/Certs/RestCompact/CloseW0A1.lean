@@ -514,106 +514,82 @@ theorem nliRestQITNPEA9939613598 : bank_QITNPEA9939613598 := by
   -- Step 2: split y1 ≤ 2*h0 vs y1 ≥ 2*h0 (pinned down to 2*h0 via m0_y1pin_d1)
   by_cases hy1 : y1 ≤ 2 * h0
   · exact hm1 y1 y2 y3 y4 y5 y6 h1l hy1 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  · have hpin := pin_axis_down_left 0 (cfg9939 false) (c_const := 0)
+  · have h2hm_lt : 2 * hminus < 2 * h0 := two_hminus_lt_two_h0
+    have h2h0_lt : 2 * h0 < 2 * hplus := two_h0_lt_two_hplus
+    have h2h0_r : (63 / 25 : ℝ) = 2 * h0 := two_h0_rat
+    have h2hp_r : (6627 / 2500 : ℝ) = 2 * hplus := two_hplus_rat
+    have h2hm_hi : 2 * hminus ≤ (15397 / 6250 : ℝ) := two_hminus_hi_rat
+    have hs8_r : Real.sqrt 8 ≤ (22627417 / 8000000 : ℝ) := sqrt8_le_rat
+    have h2h0_pos : (0 : ℝ) < 2 * h0 := by linarith [h2h0_r]
+    have hpin_fix : ∀ y : Fin 6 → ℝ, (∀ i, vec6 (2 * h0) y2 y3 y4 y5 y6 i ≤ y i ∧ y i ≤ vec6 (2 * hplus) y2 y3 y4 y5 y6 i) →
+        2 * h0 ≤ y 0 ∧ y 0 ≤ 2 * hplus ∧ y 1 = y2 ∧ y 2 = y3 ∧ y 3 = y4 ∧ y 4 = y5 ∧ y 5 = y6 := fun y hy =>
+      ⟨(hy 0).1, (hy 0).2,
+       le_antisymm (hy 1).2 (hy 1).1, le_antisymm (hy 2).2 (hy 2).1,
+       le_antisymm (hy 3).2 (hy 3).1, le_antisymm (hy 4).2 (hy 4).1,
+       le_antisymm (hy 5).2 (hy 5).1⟩
+    have hdom_y : ∀ y : Fin 6 → ℝ, (∀ i, vec6 (2 * h0) y2 y3 y4 y5 y6 i ≤ y i ∧ y i ≤ vec6 (2 * hplus) y2 y3 y4 y5 y6 i) →
+        RestCornerDom y := fun y hy => by
+      obtain ⟨b0l, b0h, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+      rw [show y = vec6 (y 0) y2 y3 y4 y5 y6 from funext fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl | assumption]
+      exact hdom_gen (y 0) y2 y3 y4 y5 y6 (le_trans (le_of_lt h2hm_lt) b0l) b0h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
+    have hbox0_l : (2.4635 : ℝ) ≤ (qrToQ (m0_y1pin_d1_box.lo 0) : ℝ) := by simp [m0_y1pin_d1_box, vec6, qrToQ_toR]; norm_num
+    have hbox0_h : (qrToQ (m0_y1pin_d1_box.hi 0) : ℝ) ≤ 2.6508 := by simp [m0_y1pin_d1_box, vec6, qrToQ_toR]; norm_num
+    have hbox_lo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (m0_y1pin_d1_box.lo i) : ℝ) := fun i => by
+      fin_cases i <;> simp [m0_y1pin_d1_box, vec6, qrToQ_toR] <;> norm_num
+    have hbox_hi : ∀ i : Fin 6, (qrToQ (m0_y1pin_d1_box.hi i) : ℝ) ≤ 22627417 / 8000000 := fun i => by
+      fin_cases i <;> simp [m0_y1pin_d1_box, vec6, qrToQ_toR] <;> norm_num
+    have hpin := pin_axis_down_left 0 (cfg9939 false) (c_const := 0)
       (G := fun y => yOfX rad2X (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) > 2)
       (a := vec6 (2 * h0) y2 y3 y4 y5 y6) (b := vec6 (2 * hplus) y2 y3 y4 y5 y6)
       (fun y hy i => by
-        have hdom := hdom_gen (y 0) (y 1) (y 2) (y 3) (y 4) (y 5)
-          (by have h0 := (hy 0).1; simp only [vec6] at h0; linarith [two_hminus_lt_two_h0]) (by simpa only [vec6] using (hy 0).2)
-          (by have := (hy 1).1; simpa [vec6] using le_trans h2l this)
-          (by have := (hy 1).2; simpa [vec6] using le_trans this h2h)
-          (by have := (hy 2).1; simpa [vec6] using le_trans h3l this)
-          (by have := (hy 2).2; simpa [vec6] using le_trans this h3h)
-          (by have := (hy 3).1; simpa [vec6] using le_trans h4l this)
-          (by have := (hy 3).2; simpa [vec6] using le_trans this h4h)
-          (by have := (hy 4).1; simpa [vec6] using le_trans h5l this)
-          (by have := (hy 4).2; simpa [vec6] using le_trans this h5h)
-          (by have := (hy 5).1; simpa [vec6] using le_trans h6l this)
-          (by have := (hy 5).2; simpa [vec6] using le_trans this h6h)
-        have hi := (hdom.2.2.1 i).1; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] at hi <;> linarith)
-      (fun y hy =>
-        (hdom_gen (y 0) (y 1) (y 2) (y 3) (y 4) (y 5)
-          (by have h0 := (hy 0).1; simp only [vec6] at h0; linarith [two_hminus_lt_two_h0]) (by simpa only [vec6] using (hy 0).2)
-          (by have := (hy 1).1; simpa [vec6] using le_trans h2l this)
-          (by have := (hy 1).2; simpa [vec6] using le_trans this h2h)
-          (by have := (hy 2).1; simpa [vec6] using le_trans h3l this)
-          (by have := (hy 2).2; simpa [vec6] using le_trans this h3h)
-          (by have := (hy 3).1; simpa [vec6] using le_trans h4l this)
-          (by have := (hy 3).2; simpa [vec6] using le_trans this h4h)
-          (by have := (hy 4).1; simpa [vec6] using le_trans h5l this)
-          (by have := (hy 4).2; simpa [vec6] using le_trans this h5h)
-          (by have := (hy 5).1; simpa [vec6] using le_trans h6l this)
-          (by have := (hy 5).2; simpa [vec6] using le_trans this h6h)).2.2.2)
+        obtain ⟨b0l, _, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+        rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
+        · exact lt_of_lt_of_le h2h0_pos b0l
+        · rw [e1]; linarith
+        · rw [e2]; linarith
+        · rw [e3]; linarith
+        · rw [e4]; linarith
+        · rw [e5]; linarith)
+      (fun y hy => (hdom_y y hy).2.2.2)
       (fun y hy i => by
-        fin_cases i <;> simp [cfg9939, vec6]
-        · exact (hy 0).1
-        · have := (hy 1).2; simp [vec6] at this; linarith [two_hminus_lt_two_h0]
-        · have := (hy 2).2; simp [vec6] at this; linarith [two_hminus_lt_two_h0]
-        · have := (hy 3).1; simp [vec6] at this; linarith [two_h0_lt_two_hplus]
-        · have := (hy 4).2; simp [vec6] at this; linarith [two_hminus_lt_two_h0]
-        · have := (hy 5).2; simp [vec6] at this; linarith [two_hminus_lt_two_h0])
-      (fun _ _ hlt _ => by simpa [vec6] using hlt)
+        obtain ⟨b0l, _, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+        rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
+        · exact b0l
+        · rw [e1]; exact le_trans h2h h2hm_lt.le
+        · rw [e2]; exact le_trans h3h h2hm_lt.le
+        · simp only [cfg9939, vec6, Bool.false_eq_true, ↓reduceIte]; rw [e3]; linarith [h4l, h2h0_lt]
+        · rw [e4]; exact le_trans h5h h2hm_lt.le
+        · rw [e5]; exact le_trans h6h h2hm_lt.le)
+      (fun _ _ hlt _ => hlt)
       (fun y z hzy hyb _ hGz =>
-        have hdom_of : ∀ w : Fin 6 → ℝ, (∀ i : Fin 6, vec6 (2 * h0) y2 y3 y4 y5 y6 i ≤ w i ∧ w i ≤ vec6 (2 * hplus) y2 y3 y4 y5 y6 i) → RestCornerDom w :=
-          fun w hw => by
-            have heq : w = vec6 (w 0) (w 1) (w 2) (w 3) (w 4) (w 5) := by funext i; fin_cases i <;> rfl
-            rw [heq]
-            exact hdom_gen (w 0) (w 1) (w 2) (w 3) (w 4) (w 5)
-              (by have h0 := (hw 0).1; simp only [vec6] at h0; linarith [two_hminus_lt_two_h0]) (by simpa only [vec6] using (hw 0).2)
-              (by have := (hw 1).1; simpa [vec6] using le_trans h2l this)
-              (by have := (hw 1).2; simpa [vec6] using le_trans this h2h)
-              (by have := (hw 2).1; simpa [vec6] using le_trans h3l this)
-              (by have := (hw 2).2; simpa [vec6] using le_trans this h3h)
-              (by have := (hw 3).1; simpa [vec6] using le_trans h4l this)
-              (by have := (hw 3).2; simpa [vec6] using le_trans this h4h)
-              (by have := (hw 4).1; simpa [vec6] using le_trans h5l this)
-              (by have := (hw 4).2; simpa [vec6] using le_trans this h5h)
-              (by have := (hw 5).1; simpa [vec6] using le_trans h6l this)
-              (by have := (hw 5).2; simpa [vec6] using le_trans this h6h)
         rad2Gt2_downward
-          (hdom_of y (fun i => ⟨le_trans (hzy i).1 (hzy i).2, hyb i⟩))
-          (hdom_of z (fun i => ⟨(hzy i).1, le_trans (hzy i).2 (hyb i)⟩))
+          (hdom_y y (fun i => ⟨le_trans (hzy i).1 (hzy i).2, hyb i⟩))
+          (hdom_y z (fun i => ⟨(hzy i).1, le_trans (hzy i).2 (hyb i)⟩))
           (fun i => (hzy i).2) hGz)
       (fun y hy hy0 => by
-        have hvec : y = vec6 (2 * h0) y2 y3 y4 y5 y6 := by
-          funext i; fin_cases i
-          · exact hy0
-          · exact le_antisymm (hy 1).2 (hy 1).1
-          · exact le_antisymm (hy 2).2 (hy 2).1
-          · exact le_antisymm (hy 3).2 (hy 3).1
-          · exact le_antisymm (hy 4).2 (hy 4).1
-          · exact le_antisymm (hy 5).2 (hy 5).1
+        obtain ⟨_, _, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+        have hvec : y = vec6 (2 * h0) y2 y3 y4 y5 y6 := funext fun i => by
+          rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
         rw [hvec, add_zero, cfg9939_eq]
-        exact hm1 (2 * h0) y2 y3 y4 y5 y6 (le_of_lt two_hminus_lt_two_h0) le_rfl h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h)
+        exact hm1 (2 * h0) y2 y3 y4 y5 y6 (le_of_lt h2hm_lt) le_rfl h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h)
       (fun y hy _ => by
-        have hvec : y = vec6 (y 0) y2 y3 y4 y5 y6 := by
-          funext i; fin_cases i
-          · rfl
-          · exact le_antisymm (hy 1).2 (hy 1).1
-          · exact le_antisymm (hy 2).2 (hy 2).1
-          · exact le_antisymm (hy 3).2 (hy 3).1
-          · exact le_antisymm (hy 4).2 (hy 4).1
-          · exact le_antisymm (hy 5).2 (hy 5).1
-        have hdom_y : RestCornerDom y := by
-          rw [hvec]
-          exact hdom_gen (y 0) y2 y3 y4 y5 y6 (by have h0 := (hy 0).1; simp only [vec6] at h0; linarith [two_hminus_lt_two_h0]) (by simpa only [vec6] using (hy 0).2)
-            h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-        have hd1 := eval_deriv_v4_rad2_a56 0 (Or.inl rfl) (cfg9939 false) ⟨rfl, rfl, rfl, rfl⟩
-          m0_y1pin_d1_box m0_y1pin_d1_tree m0_y1pin_d1_ok
-          (by simp [m0_y1pin_d1_box, vec6, qrToQ_toR]; norm_num)
-          (by simp [m0_y1pin_d1_box, vec6, qrToQ_toR]; norm_num)
-          (fun i => by fin_cases i <;> simp [m0_y1pin_d1_box, vec6, qrToQ_toR] <;> norm_num)
-          (fun i => by fin_cases i <;> simp [m0_y1pin_d1_box, vec6, qrToQ_toR] <;> norm_num)
-          y (by
-            have h0l := (hy 0).1; have h0h := (hy 0).2; simp only [vec6] at h0l h0h
-            rw [hvec]; intro i; fin_cases i <;> simp [tBox, m0_y1pin_d1_box, vec6, qrToQ_toR] <;>
-              constructor <;> linarith [h0l, h0h, two_h0_rat, two_hplus_rat, two_hminus_hi_rat, sqrt8_le_rat])
-          hdom_y
-        rcases hd1 with hD | hR
+        obtain ⟨b0l, b0h, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+        have hmem_y : (tBox m0_y1pin_d1_box).mem y := fun i => by
+          rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;>
+            simp only [tBox, m0_y1pin_d1_box, vec6, qrToQ_toR]
+          · exact ⟨by linarith, by linarith⟩
+          · rw [e1]; exact ⟨by linarith, by linarith⟩
+          · rw [e2]; exact ⟨by linarith, by linarith⟩
+          · rw [e3]; exact ⟨by linarith, by linarith⟩
+          · rw [e4]; exact ⟨by linarith, by linarith⟩
+          · rw [e5]; exact ⟨by linarith, by linarith⟩
+        rcases eval_deriv_v4_rad2_a56 0 (Or.inl rfl) (cfg9939 false) ⟨rfl, rfl, rfl, rfl⟩
+          m0_y1pin_d1_box m0_y1pin_d1_tree m0_y1pin_d1_ok hbox0_l hbox0_h hbox_lo hbox_hi
+          y hmem_y (hdom_y y hy) with hD | hR
         · exact Or.inr (Or.inr hD)
         · exact Or.inr (Or.inl hR))
       (vec6 y1 y2 y3 y4 y5 y6)
-      (fun i => by fin_cases i <;> simp [vec6]; exact ⟨le_of_not_ge hy1, h1h⟩)
+      (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> first | exact ⟨le_of_not_ge hy1, h1h⟩ | exact ⟨le_rfl, le_rfl⟩)
     rcases hpin with hF | hR
     · rw [add_zero, cfg9939_eq] at hF; exact Or.inl hF
     · exact Or.inr hR

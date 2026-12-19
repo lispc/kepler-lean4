@@ -15,7 +15,7 @@ module
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterM2
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
 public import Kepler.Nli.Masters.BoxConcaveBounds
-public import Kepler.Nli.Masters.RestDagGamma3fFastSound
+public import Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Sound
 public import Kepler.Nli.Masters.RM5_GlfSupercrit
 public import Kepler.Nli.Masters.Shards.RM2_Wing_H_LH_B0_Tree
 public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_Tree
@@ -487,6 +487,97 @@ private theorem eta_y_sym26 (y1 y2 y6 : ℝ) : eta_y y1 y6 y2 = eta_y y1 y2 y6 :
   have h2 : upsX (y1 * y1) (y6 * y6) (y2 * y2) = upsX (y1 * y1) (y2 * y2) (y6 * y6) := by unfold upsX; ring
   rw [h1, h2]
 
+private theorem rm2_g3f_del (z : Fin 6 → ℝ)
+    (h0 : (24635 / 10000 : ℝ) ≤ z 0 ∧ z 0 ≤ 6627 / 2500)
+    (h1 : (2 : ℝ) ≤ z 1 ∧ z 1 ≤ 246352 / 100000)
+    (h5 : (2 : ℝ) ≤ z 5 ∧ z 5 ≤ 246352 / 100000)
+    (h2 : z 2 = 2) (h3 : z 3 = 2) (h4 : z 4 = 2) :
+    0 < yOfX deltaX (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := by
+  rw [h2, h3, h4]; unfold yOfX deltaX
+  set a := z 0 * z 0; set b := z 1 * z 1; set c := z 5 * z 5
+  have ha : (6 : ℝ) ≤ a ∧ a ≤ 7.05 := ⟨by nlinarith, by nlinarith⟩
+  have hb : (4 : ℝ) ≤ b ∧ b ≤ 6.07 := ⟨by nlinarith, by nlinarith⟩
+  have hc : (4 : ℝ) ≤ c ∧ c ≤ 6.07 := ⟨by nlinarith, by nlinarith⟩
+  nlinarith [mul_nonneg (sub_nonneg.mpr ha.1) (sub_nonneg.mpr hb.1),
+             mul_nonneg (sub_nonneg.mpr hb.1) (sub_nonneg.mpr hc.1),
+             mul_nonneg (sub_nonneg.mpr hc.1) (sub_nonneg.mpr ha.1),
+             sq_nonneg (b - c), sq_nonneg (a - 6.5)]
+
+private theorem rm2_g3f_del3_act (z : Fin 6 → ℝ)
+    (h0 : (24635 / 10000 : ℝ) ≤ z 0 ∧ z 0 ≤ 6627 / 2500)
+    (h1 : (2 : ℝ) ≤ z 1 ∧ z 1 ≤ 246352 / 100000)
+    (h5 : (2 : ℝ) ≤ z 5 ∧ z 5 ≤ 246352 / 100000)
+    (hact : Kepler.Nli.Engines.RestCompact.RestTreeActive [.eta126Gt] [(⟨5, by decide⟩, ⟨1, by decide⟩)] z) :
+    0 < deltaX 2 2 2 (z 0 * z 0) (z 1 * z 1) (z 5 * z 5) := by
+  have hnot_eta : ¬ Kepler.Nli.Engines.RestCompact.cornerGuardProp .eta126Gt z :=
+    fun hc => hact.1 .eta126Gt (List.mem_singleton_self _) hc
+  have hups_z : 0 < upsX (z 0 * z 0) (z 1 * z 1) (z 5 * z 5) :=
+    upsX_pos_of_Icc_4_8 (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith)
+  unfold Kepler.Nli.Engines.RestCompact.cornerGuardProp eta_y etaY etaX at hnot_eta
+  dsimp only at hnot_eta
+  rw [Real.sq_sqrt (div_nonneg (mul_nonneg (mul_nonneg (mul_self_nonneg _) (mul_self_nonneg _)) (mul_self_nonneg _)) hups_z.le), gt_iff_lt, lt_div_iff₀ hups_z] at hnot_eta
+  push Not at hnot_eta
+  have hid : deltaX 2 2 2 (z 0 * z 0) (z 1 * z 1) (z 5 * z 5) =
+      2 * upsX (z 0 * z 0) (z 1 * z 1) (z 5 * z 5) - z 0 * z 0 * (z 1 * z 1) * (z 5 * z 5) := by
+    unfold deltaX upsX; ring
+  rw [hid]; norm_num at hnot_eta; linarith
+
+private theorem rm2_g3f_target_eq_total (lm1 : Bool) (z : Fin 6 → ℝ)
+    (hz0 : 0 < z 0) (hz1 : 0 < z 1) (hz5 : 0 < z 5)
+    (hd : 0 < deltaX 2 2 2 (z 0 * z 0) (z 1 * z 1) (z 5 * z 5)) :
+    Kepler.Nli.Engines.RestCompact.gamma3fTarget lm1 (qrToQ ⟨0, 0⟩ : ℝ) (qrToQ ⟨(-9 : Int), 999⟩ : ℝ) z =
+      gamma3fTotal lm1 (-(9 / 1000 : ℝ)) z := by
+  have hr : (1 / 2 : ℝ) * Real.sqrt 8 = Real.sqrt 2 := by
+    have h8 : (8 : ℝ) = 2 ^ 2 * 2 := by norm_num
+    rw [h8, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]; ring
+  have hr2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have hrpos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+  have hdsym : ∀ a b c d e f : ℝ,
+      deltaX (a * a) (b * b) (c * c) (d * d) (e * e) (f * f) =
+        deltaX 2 2 2 (z 0 * z 0) (z 1 * z 1) (z 5 * z 5) →
+      0 < a →
+      dihY a b c d e f = Real.pi / 2 + Real.arctan
+        (-(deltaX4 (a * a) (b * b) (c * c) (d * d) (e * e) (f * f)) *
+          (a * (2 * Real.sqrt (deltaX 2 2 2 (z 0 * z 0) (z 1 * z 1) (z 5 * z 5))))⁻¹) := by
+    intro a b c d e f hdeq ha
+    rw [dihY_eq_pi2_add_arctan ha (by unfold deltaY; rwa [hdeq])]
+    unfold deltaY; rw [hdeq]
+  have hd0 := hdsym (Real.sqrt 2) (Real.sqrt 2) (Real.sqrt 2) (z 0) (z 1) (z 5)
+    (by rw [hr2]) hrpos
+  have hd1 := hdsym (Real.sqrt 2) (Real.sqrt 2) (Real.sqrt 2) (z 1) (z 5) (z 0)
+    (by rw [hr2]; unfold deltaX; ring) hrpos
+  have hd2 := hdsym (Real.sqrt 2) (Real.sqrt 2) (Real.sqrt 2) (z 5) (z 0) (z 1)
+    (by rw [hr2]; unfold deltaX; ring) hrpos
+  have hd3 := hdsym (z 0) (Real.sqrt 2) (z 1) (Real.sqrt 2) (z 5) (Real.sqrt 2)
+    (by rw [hr2]; unfold deltaX; ring) hz0
+  have hd4 := hdsym (z 1) (Real.sqrt 2) (z 5) (Real.sqrt 2) (z 0) (Real.sqrt 2)
+    (by rw [hr2]; unfold deltaX; ring) hz1
+  have hd5 := hdsym (z 5) (Real.sqrt 2) (z 1) (Real.sqrt 2) (z 0) (Real.sqrt 2)
+    (by rw [hr2]; unfold deltaX; ring) hz5
+  unfold Kepler.Nli.Engines.RestCompact.gamma3fTarget gamma3fTotal
+  dsimp only
+  rw [hd0, hd1, hd2, hd3, hd4, hd5]
+  simp only [restDihPerm, vec6, Fin.isValue, hr, hr2]
+  rw [show (qrToQ ⟨0, 0⟩ : ℝ) = 0 by norm_num [qrToQ_def],
+      show (qrToQ ⟨(-9 : Int), 999⟩ : ℝ) = -(9 / 1000 : ℝ) by norm_num [qrToQ_def]]
+  unfold gchi0R gchi1R
+  have hlin : ∀ (s a0 a1 a2 a3 a4 a5 : ℝ),
+      s * (1 / 12) + 8 * mm1 * (3 / 4) +
+        ((Real.pi / 2 + a0) + (Real.pi / 2 + a1) + (Real.pi / 2 + a2)) * (4 * mm1 / Real.pi * (-1 / 2)) +
+        (Real.pi / 2 + a3) * ((if lm1 then -(4 * mm1 / Real.pi - 504 * (mm2 / Real.pi) / 13 + z 0 * (200 * (mm2 / Real.pi) / 13)) else -(4 * mm1 / Real.pi)) - 0) +
+        (Real.pi / 2 + a4) * -(4 * mm1 / Real.pi - 504 * (mm2 / Real.pi) / 13 + z 1 * (200 * (mm2 / Real.pi) / 13)) +
+        (Real.pi / 2 + a5) * -(4 * mm1 / Real.pi - 504 * (mm2 / Real.pi) / 13 + z 5 * (200 * (mm2 / Real.pi) / 13)) +
+        -(9 / 1000) =
+      s * (1 / 12) -
+        (1 / 2 * (4 * mm1 / Real.pi) * (2 * ((Real.pi / 2 + a3) + (Real.pi / 2 + a4) + (Real.pi / 2 + a5)) + ((Real.pi / 2 + a0) + (Real.pi / 2 + a1) + (Real.pi / 2 + a2)) - 3 * Real.pi) -
+          8 * mm2 / Real.pi * (if lm1 then (63 / 13 - 25 / 13 * z 0) * (Real.pi / 2 + a3) + ((63 / 13 - 25 / 13 * z 1) * (Real.pi / 2 + a4) + (63 / 13 - 25 / 13 * z 5) * (Real.pi / 2 + a5))
+                              else (63 / 13 - 25 / 13 * z 1) * (Real.pi / 2 + a4) + (63 / 13 - 25 / 13 * z 5) * (Real.pi / 2 + a5))) +
+        -(9 / 1000) := by
+    intro s a0 a1 a2 a3 a4 a5
+    cases lm1 <;> (simp only [Bool.false_eq_true, ↓reduceIte]; field_simp [hpi]; ring)
+  exact hlin _ _ _ _ _ _ _
+
 private theorem rm2_5400b_g3f_ord (y1 y2 y6 : ℝ)
     (h1l : 2 * hminus ≤ y1) (h1h : y1 ≤ 2 * hplus)
     (h2l : 2 ≤ y2) (h2h : y2 ≤ 2 * hminus)
@@ -497,25 +588,6 @@ private theorem rm2_5400b_g3f_ord (y1 y2 y6 : ℝ)
   have hp : hplus = (1.3254 : ℝ) := rfl
   norm_num at hmn hp
   let x : Fin 6 → ℝ := vec6 y1 y2 2 2 2 y6
-  have hdx_all : ∀ (b : CBox6),
-      (∀ i : Fin 6, (qrToQ (b.lo i) : ℝ) ≤ (qrToQ (b.hi i) : ℝ)) →
-      (∀ z, (tBox b).mem z →
-        ((24635 / 10000 : ℝ) ≤ z 0 ∧ z 0 ≤ 6627 / 2500) ∧
-        ((2 : ℝ) ≤ z 1 ∧ z 1 ≤ 246352 / 100000) ∧
-        ((2 : ℝ) ≤ z 5 ∧ z 5 ≤ 246352 / 100000)) →
-      (∀ z, (tBox b).mem z → 0 < z 0 ∧ 0 < z 1 ∧ 0 < z 5) ∧
-      (∀ z, (tBox b).mem z →
-        deltaX4 2 2 2 (z 0 * z 0) (z 1 * z 1) (z 5 * z 5) ≤ 0 ∧
-        deltaX4 2 2 2 (z 1 * z 1) (z 5 * z 5) (z 0 * z 0) ≤ 0 ∧
-        deltaX4 2 2 2 (z 5 * z 5) (z 0 * z 0) (z 1 * z 1) ≤ 0) ∧
-      (∀ z, (tBox b).mem z →
-        0 ≤ deltaX4 (z 0 * z 0) 2 (z 1 * z 1) 2 (z 5 * z 5) 2 ∧
-        0 ≤ deltaX4 (z 1 * z 1) 2 (z 5 * z 5) 2 (z 0 * z 0) 2 ∧
-        0 ≤ deltaX4 (z 5 * z 5) 2 (z 1 * z 1) 2 (z 0 * z 0) 2) := by
-    intro b _ hb
-    refine ⟨fun z hz => by obtain ⟨h0, h1, h5⟩ := hb z hz; exact ⟨by linarith, by linarith, by linarith⟩,
-            fun z hz => by obtain ⟨h0, h1, h5⟩ := hb z hz; exact (g3f_dx4_signs z h0 h1 h5).1,
-            fun z hz => by obtain ⟨h0, h1, h5⟩ := hb z hz; exact (g3f_dx4_signs z h0 h1 h5).2⟩
   have hups : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6) :=
     upsX_pos_of_Icc_4_8 (by nlinarith [hmn.1]) (by nlinarith [hp]) (by nlinarith) (by nlinarith [hmn.2]) (by nlinarith) (by nlinarith [hmn.2])
   have heta_iff : 0 < eta126GtTarget x → eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2 := by
@@ -547,61 +619,107 @@ private theorem rm2_5400b_g3f_ord (y1 y2 y6 : ℝ)
           (by simpa [x, vec6] using hlm1) (by dsimp [x, vec6]; norm_num [h0]; linarith [hmn.2])
           (by dsimp [x, vec6]; norm_num [h0]; linarith [hmn.2]) (by simpa [x, vec6] using hd_pos)
         rw [htot] at hg; dsimp [x, vec6] at hg; linarith
+  have hsym_inv : ∀ (lm1 : Bool),
+      Kepler.Nli.Engines.RestCompact.SymInvariant .id
+        (Kepler.Nli.Engines.RestCompact.RestTreeGoal
+          [Kepler.Nli.Engines.RestCompact.gamma3fTarget lm1 (qrToQ ⟨0, 0⟩ : ℝ) (qrToQ ⟨(-9 : Int), 999⟩ : ℝ)]
+          [.eta126Gt] [(⟨5, by decide⟩, ⟨1, by decide⟩)]) :=
+    fun _ => by trivial
+  have hsq8 : ∀ v : ℝ, v ≤ 6627 / 2500 → v ≤ Real.sqrt 8 := fun v hv =>
+    le_trans hv (by have h := Real.sqrt_le_sqrt (show (6627 / 2500 : ℝ) ^ 2 ≤ 8 by norm_num); rwa [Real.sqrt_sq (by norm_num)] at h)
   by_cases hy1 : y1 ≤ 63 / 25
-  · have hcond := hdx_all rm2_5400b_g3f_L_box
-      (fun i => by fin_cases i <;> (simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_eq_div]; norm_num))
-      (fun z hz =>
-        ⟨by have h := hz 0; change (qrToQ (rm2_5400b_g3f_L_box.lo 0) : ℝ) ≤ z 0 ∧ z 0 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 0) : ℝ) at h; dsimp [rm2_5400b_g3f_L_box, vec6] at h; simp only [qrToQ_eq_div] at h; constructor <;> linarith,
-         by have h := hz 1; change (qrToQ (rm2_5400b_g3f_L_box.lo 1) : ℝ) ≤ z 1 ∧ z 1 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 1) : ℝ) at h; dsimp [rm2_5400b_g3f_L_box, vec6] at h; simp only [qrToQ_eq_div] at h; constructor <;> linarith,
-         by have h := hz 5; change (qrToQ (rm2_5400b_g3f_L_box.lo 5) : ℝ) ≤ z 5 ∧ z 5 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 5) : ℝ) at h; dsimp [rm2_5400b_g3f_L_box, vec6] at h; simp only [qrToQ_eq_div] at h; constructor <;> linarith⟩)
-    have hsound := checkLpTreeFlat56_sound
-      [mkEta126GtFastAdapter, mkGamma3fFastAdapter true (mkQR (-9) 1000)]
-      [eta126GtTarget, gamma3fTotal true (qrToQ (mkQR (-9) 1000) : ℝ)]
-      none rm2_5400b_g3f_L_box rfl
-      (by
-        intro idx mk F hmk hF
-        match idx with
-        | 0 => simp at hmk hF; subst hmk; subst hF; exact mkEta126GtFastAdapter_sound rm2_5400b_g3f_L_box
-        | 1 => cases hmk; cases hF; exact mkGamma3fFastAdapter_sound true (mkQR (-9) 1000) rm2_5400b_g3f_L_box hcond.1 hcond.2.1 hcond.2.2
-        | n + 2 => simp at hmk)
-      rm2_5400b_g3f_L_tree [(1, 5)] rm2_5400b_g3f_L_box (fun _ h => h) rm2_5400b_g3f_L_ok
+  · have hL_rng : ∀ z, (tBox rm2_5400b_g3f_L_box).mem z →
+        ((24635 / 10000 : ℝ) ≤ z 0 ∧ z 0 ≤ 6627 / 2500) ∧
+        ((2 : ℝ) ≤ z 1 ∧ z 1 ≤ 246352 / 100000) ∧
+        ((2 : ℝ) ≤ z 5 ∧ z 5 ≤ 246352 / 100000) := fun z hz =>
+      ⟨by have h := hz 0; change (qrToQ (rm2_5400b_g3f_L_box.lo 0) : ℝ) ≤ z 0 ∧ z 0 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 0) : ℝ) at h; simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def] at h; norm_num at h; exact ⟨by linarith, by linarith⟩,
+       by have h := hz 1; change (qrToQ (rm2_5400b_g3f_L_box.lo 1) : ℝ) ≤ z 1 ∧ z 1 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 1) : ℝ) at h; simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def] at h; norm_num at h; exact ⟨by linarith, by linarith⟩,
+       by have h := hz 5; change (qrToQ (rm2_5400b_g3f_L_box.lo 5) : ℝ) ≤ z 5 ∧ z 5 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 5) : ℝ) at h; simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def] at h; norm_num at h; exact ⟨by linarith, by linarith⟩⟩
+    have hcond : ∀ z, (tBox rm2_5400b_g3f_L_box).mem z → 0 < z 0 ∧ 0 < z 1 ∧ 0 < z 5 :=
+      fun z hz => by obtain ⟨h0, h1, h5⟩ := hL_rng z hz; exact ⟨by linarith, by linarith, by linarith⟩
+    have hsound := Kepler.Nli.Engines.RestCompact.gamma3f_tree_sound_g3analytic
+      true ⟨0, 0⟩ ⟨(-9 : Int), 999⟩ [.eta126Gt] [(⟨5, by decide⟩, ⟨1, by decide⟩)] .id
+      rm2_5400b_g3f_L_box rm2_5400b_g3f_L_tree rm2_5400b_g3f_L_ok
+      (fun _ => ⟨by simp [rm2_5400b_g3f_L_box, vec6, qrVal]; norm_num,
+                 fun i => by fin_cases i <;> (simp only [rm2_5400b_g3f_L_box, vec6, qrVal]; norm_num)⟩)
+      hcond
+      (fun z hz hact => let ⟨h0, h1, h5⟩ := hL_rng z hz; rm2_g3f_del3_act z h0 h1 h5 hact)
+      (hsym_inv true)
     have hxmem : (tBox rm2_5400b_g3f_L_box).mem x := by
-      intro i; fin_cases i <;>
-        (change (qrToQ (rm2_5400b_g3f_L_box.lo _) : ℝ) ≤ _ ∧ _ ≤ (qrToQ (rm2_5400b_g3f_L_box.hi _) : ℝ);
-         dsimp [x, rm2_5400b_g3f_L_box, vec6]; simp only [qrToQ_eq_div]; constructor <;> linarith [hmn.1, hmn.2])
-    obtain ⟨F, hFmem, hFpos⟩ := hsound x hxmem (by simp [x, vec6, hord]) trivial
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hFmem
-    apply hfinish true (by norm_num [h0]; linarith)
-    rcases hFmem with rfl | rfl
-    · exact Or.inl hFpos
-    · right; rw [qrToQ_mkQR (-9) 1000 (by omega)] at hFpos; norm_num at hFpos ⊢; exact hFpos
-  · have hcond := hdx_all rm2_5400b_g3f_H_box
-      (fun i => by fin_cases i <;> (simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_eq_div]; norm_num))
-      (fun z hz =>
-        ⟨by have h := hz 0; change (qrToQ (rm2_5400b_g3f_H_box.lo 0) : ℝ) ≤ z 0 ∧ z 0 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 0) : ℝ) at h; dsimp [rm2_5400b_g3f_H_box, vec6] at h; simp only [qrToQ_eq_div] at h; constructor <;> linarith,
-         by have h := hz 1; change (qrToQ (rm2_5400b_g3f_H_box.lo 1) : ℝ) ≤ z 1 ∧ z 1 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 1) : ℝ) at h; dsimp [rm2_5400b_g3f_H_box, vec6] at h; simp only [qrToQ_eq_div] at h; constructor <;> linarith,
-         by have h := hz 5; change (qrToQ (rm2_5400b_g3f_H_box.lo 5) : ℝ) ≤ z 5 ∧ z 5 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 5) : ℝ) at h; dsimp [rm2_5400b_g3f_H_box, vec6] at h; simp only [qrToQ_eq_div] at h; constructor <;> linarith⟩)
-    have hsound := checkLpTreeFlat56_sound
-      [mkEta126GtFastAdapter, mkGamma3fFastAdapter false (mkQR (-9) 1000)]
-      [eta126GtTarget, gamma3fTotal false (qrToQ (mkQR (-9) 1000) : ℝ)]
-      none rm2_5400b_g3f_H_box rfl
-      (by
-        intro idx mk F hmk hF
-        match idx with
-        | 0 => simp at hmk hF; subst hmk; subst hF; exact mkEta126GtFastAdapter_sound rm2_5400b_g3f_H_box
-        | 1 => cases hmk; cases hF; exact mkGamma3fFastAdapter_sound false (mkQR (-9) 1000) rm2_5400b_g3f_H_box hcond.1 hcond.2.1 hcond.2.2
-        | n + 2 => simp at hmk)
-      rm2_5400b_g3f_H_tree [(1, 5)] rm2_5400b_g3f_H_box (fun _ h => h) rm2_5400b_g3f_H_ok
+      intro i; fin_cases i
+      · change (qrToQ (rm2_5400b_g3f_L_box.lo 0) : ℝ) ≤ y1 ∧ y1 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 0) : ℝ); simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def]; norm_num; exact ⟨by linarith [hmn.1], by linarith⟩
+      · change (qrToQ (rm2_5400b_g3f_L_box.lo 1) : ℝ) ≤ y2 ∧ y2 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 1) : ℝ); simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def]; norm_num; exact ⟨by linarith, by linarith [hmn.2]⟩
+      · change (qrToQ (rm2_5400b_g3f_L_box.lo 2) : ℝ) ≤ 2 ∧ 2 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 2) : ℝ); simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def]; norm_num
+      · change (qrToQ (rm2_5400b_g3f_L_box.lo 3) : ℝ) ≤ 2 ∧ 2 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 3) : ℝ); simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def]; norm_num
+      · change (qrToQ (rm2_5400b_g3f_L_box.lo 4) : ℝ) ≤ 2 ∧ 2 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 4) : ℝ); simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def]; norm_num
+      · change (qrToQ (rm2_5400b_g3f_L_box.lo 5) : ℝ) ≤ y6 ∧ y6 ≤ (qrToQ (rm2_5400b_g3f_L_box.hi 5) : ℝ); simp only [rm2_5400b_g3f_L_box, vec6, qrToQ_def]; norm_num; exact ⟨by linarith, by linarith [hmn.2]⟩
+    have hcdom : Kepler.Nli.Engines.RestCompact.RestCornerDom x :=
+      ⟨by dsimp [x, vec6]; linarith [hmn.1], by dsimp [x, vec6]; linarith,
+       fun i => by fin_cases i <;> (dsimp [x, vec6]; exact ⟨by linarith [hmn.1], hsq8 _ (by linarith [hmn.2])⟩),
+       rm2_g3f_del x ⟨by dsimp [x, vec6]; linarith [hmn.1], by dsimp [x, vec6]; linarith⟩
+         ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩
+         ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩ rfl rfl rfl⟩
+    have hres := hsound x hxmem (fun _ => hcdom)
+    by_cases he2 : eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2
+    · exact Or.inr he2
+    · apply hfinish true (by norm_num [h0]; linarith)
+      rcases hres with ⟨F, hFmem, hFpos⟩ | ⟨cg, hcg, hcgP⟩ | ⟨p, hp, hlt⟩
+      · right; simp only [List.mem_singleton] at hFmem; subst hFmem
+        have hd_pos : 0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) :=
+          rm2_g3f_del3_act x ⟨by dsimp [x, vec6]; linarith [hmn.1], by dsimp [x, vec6]; linarith⟩
+            ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩
+            ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩
+            ⟨fun cg hcg hc => by simp only [List.mem_singleton] at hcg; subst hcg; exact he2 hc,
+             fun p hp hlt => by simp only [List.mem_singleton] at hp; subst hp; dsimp [x, vec6] at hlt; linarith⟩
+        rwa [rm2_g3f_target_eq_total true x (hcond x hxmem).1 (hcond x hxmem).2.1 (hcond x hxmem).2.2 hd_pos] at hFpos
+      · simp only [List.mem_singleton] at hcg; subst hcg; exact absurd hcgP he2
+      · simp only [List.mem_singleton] at hp; subst hp; dsimp [x, vec6] at hlt; linarith
+  · have hH_rng : ∀ z, (tBox rm2_5400b_g3f_H_box).mem z →
+        ((24635 / 10000 : ℝ) ≤ z 0 ∧ z 0 ≤ 6627 / 2500) ∧
+        ((2 : ℝ) ≤ z 1 ∧ z 1 ≤ 246352 / 100000) ∧
+        ((2 : ℝ) ≤ z 5 ∧ z 5 ≤ 246352 / 100000) := fun z hz =>
+      ⟨by have h := hz 0; change (qrToQ (rm2_5400b_g3f_H_box.lo 0) : ℝ) ≤ z 0 ∧ z 0 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 0) : ℝ) at h; simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def] at h; norm_num at h; exact ⟨by linarith, by linarith⟩,
+       by have h := hz 1; change (qrToQ (rm2_5400b_g3f_H_box.lo 1) : ℝ) ≤ z 1 ∧ z 1 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 1) : ℝ) at h; simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def] at h; norm_num at h; exact ⟨by linarith, by linarith⟩,
+       by have h := hz 5; change (qrToQ (rm2_5400b_g3f_H_box.lo 5) : ℝ) ≤ z 5 ∧ z 5 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 5) : ℝ) at h; simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def] at h; norm_num at h; exact ⟨by linarith, by linarith⟩⟩
+    have hcond : ∀ z, (tBox rm2_5400b_g3f_H_box).mem z → 0 < z 0 ∧ 0 < z 1 ∧ 0 < z 5 :=
+      fun z hz => by obtain ⟨h0, h1, h5⟩ := hH_rng z hz; exact ⟨by linarith, by linarith, by linarith⟩
+    have hsound := Kepler.Nli.Engines.RestCompact.gamma3f_tree_sound_g3analytic
+      false ⟨0, 0⟩ ⟨(-9 : Int), 999⟩ [.eta126Gt] [(⟨5, by decide⟩, ⟨1, by decide⟩)] .id
+      rm2_5400b_g3f_H_box rm2_5400b_g3f_H_tree rm2_5400b_g3f_H_ok
+      (fun _ => ⟨by simp [rm2_5400b_g3f_H_box, vec6, qrVal]; norm_num,
+                 fun i => by fin_cases i <;> (simp only [rm2_5400b_g3f_H_box, vec6, qrVal]; norm_num)⟩)
+      hcond
+      (fun z hz hact => let ⟨h0, h1, h5⟩ := hH_rng z hz; rm2_g3f_del3_act z h0 h1 h5 hact)
+      (hsym_inv false)
     have hxmem : (tBox rm2_5400b_g3f_H_box).mem x := by
-      intro i; fin_cases i <;>
-        (change (qrToQ (rm2_5400b_g3f_H_box.lo _) : ℝ) ≤ _ ∧ _ ≤ (qrToQ (rm2_5400b_g3f_H_box.hi _) : ℝ);
-         dsimp [x, rm2_5400b_g3f_H_box, vec6]; simp only [qrToQ_eq_div]; constructor <;> linarith [hmn.1, hmn.2, hp])
-    obtain ⟨F, hFmem, hFpos⟩ := hsound x hxmem (by simp [x, vec6, hord]) trivial
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hFmem
-    apply hfinish false (by norm_num [h0]; linarith)
-    rcases hFmem with rfl | rfl
-    · exact Or.inl hFpos
-    · right; rw [qrToQ_mkQR (-9) 1000 (by omega)] at hFpos; norm_num at hFpos ⊢; exact hFpos
+      intro i; fin_cases i
+      · change (qrToQ (rm2_5400b_g3f_H_box.lo 0) : ℝ) ≤ y1 ∧ y1 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 0) : ℝ); simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def]; norm_num; exact ⟨by linarith [hmn.1], by linarith [hp]⟩
+      · change (qrToQ (rm2_5400b_g3f_H_box.lo 1) : ℝ) ≤ y2 ∧ y2 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 1) : ℝ); simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def]; norm_num; exact ⟨by linarith, by linarith [hmn.2]⟩
+      · change (qrToQ (rm2_5400b_g3f_H_box.lo 2) : ℝ) ≤ 2 ∧ 2 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 2) : ℝ); simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def]; norm_num
+      · change (qrToQ (rm2_5400b_g3f_H_box.lo 3) : ℝ) ≤ 2 ∧ 2 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 3) : ℝ); simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def]; norm_num
+      · change (qrToQ (rm2_5400b_g3f_H_box.lo 4) : ℝ) ≤ 2 ∧ 2 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 4) : ℝ); simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def]; norm_num
+      · change (qrToQ (rm2_5400b_g3f_H_box.lo 5) : ℝ) ≤ y6 ∧ y6 ≤ (qrToQ (rm2_5400b_g3f_H_box.hi 5) : ℝ); simp only [rm2_5400b_g3f_H_box, vec6, qrToQ_def]; norm_num; exact ⟨by linarith, by linarith [hmn.2]⟩
+    have hcdom : Kepler.Nli.Engines.RestCompact.RestCornerDom x :=
+      ⟨by dsimp [x, vec6]; linarith [hmn.1], by dsimp [x, vec6]; linarith [hp],
+       fun i => by fin_cases i <;> (dsimp [x, vec6]; exact ⟨by linarith [hmn.1], hsq8 _ (by linarith [hmn.2, hp])⟩),
+       rm2_g3f_del x ⟨by dsimp [x, vec6]; linarith [hmn.1], by dsimp [x, vec6]; linarith [hp]⟩
+         ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩
+         ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩ rfl rfl rfl⟩
+    have hres := hsound x hxmem (fun _ => hcdom)
+    by_cases he2 : eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2
+    · exact Or.inr he2
+    · apply hfinish false (by norm_num [h0]; linarith)
+      rcases hres with ⟨F, hFmem, hFpos⟩ | ⟨cg, hcg, hcgP⟩ | ⟨p, hp, hlt⟩
+      · right; simp only [List.mem_singleton] at hFmem; subst hFmem
+        have hd_pos : 0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) :=
+          rm2_g3f_del3_act x ⟨by dsimp [x, vec6]; linarith [hmn.1], by dsimp [x, vec6]; linarith [hp]⟩
+            ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩
+            ⟨by dsimp [x, vec6]; linarith, by dsimp [x, vec6]; linarith [hmn.2]⟩
+            ⟨fun cg hcg hc => by simp only [List.mem_singleton] at hcg; subst hcg; exact he2 hc,
+             fun p hp hlt => by simp only [List.mem_singleton] at hp; subst hp; dsimp [x, vec6] at hlt; linarith⟩
+        rwa [rm2_g3f_target_eq_total false x (hcond x hxmem).1 (hcond x hxmem).2.1 (hcond x hxmem).2.2 hd_pos] at hFpos
+      · simp only [List.mem_singleton] at hcg; subst hcg; exact absurd hcgP he2
+      · simp only [List.mem_singleton] at hp; subst hp; dsimp [x, vec6] at hlt; linarith
 
 private theorem rm2_5400b_g3f (y1 y2 y6 : ℝ)
     (h1l : 2 * hminus ≤ y1) (h1h : y1 ≤ 2 * hplus)

@@ -428,36 +428,64 @@ theorem sh_D1_M0_MSSSSS (y1 y2 y3 y4 y5 y6 : ℝ)
     gamma4fgcy (2 * h0) y2 y3 y4 y5 y6 lmfun ≤ gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
   have hF_eq : ∀ t, restGamma4F sh_D1_M0_cfg (vec6 t y2 y3 y4 y5 y6) = gamma4fgcy t y2 y3 y4 y5 y6 lmfun := fun _ => by
     unfold restGamma4F sh_D1_M0_cfg; simp [vec6, qrToQ_toR]
+  have h2hm : 2 * hminus ≤ (2.46352 : ℝ) := by linarith [two_hminus_hi_rat]
+  have h2h0_l : (2.4635 : ℝ) ≤ 2 * h0 := by linarith [two_h0_eq]
+  have h2hp_h : 2 * hplus ≤ (2.6508 : ℝ) := by linarith [two_hplus_eq]
+  have h2hm_8 : 2 * hminus ≤ (22627417 / 8000000 : ℝ) := by linarith [h2hm]
+  have h2hp_8 : 2 * hplus ≤ (22627417 / 8000000 : ℝ) := by linarith [h2hp_h]
+  have h2h0_p : (0 : ℝ) < 2 * h0 := by linarith [h2h0_l]
+  have h2hm_lt : 2 * hminus < 2 * h0 := two_hminus_lt_two_h0
+  have hpin_fix : ∀ y : Fin 6 → ℝ, (∀ i, vec6 (2 * h0) y2 y3 y4 y5 y6 i ≤ y i ∧ y i ≤ vec6 (2 * hplus) y2 y3 y4 y5 y6 i) →
+      2 * h0 ≤ y 0 ∧ y 0 ≤ 2 * hplus ∧ y 1 = y2 ∧ y 2 = y3 ∧ y 3 = y4 ∧ y 4 = y5 ∧ y 5 = y6 := fun y hy =>
+    ⟨(hy 0).1, (hy 0).2,
+     le_antisymm (hy 1).2 (hy 1).1, le_antisymm (hy 2).2 (hy 2).1,
+     le_antisymm (hy 3).2 (hy 3).1, le_antisymm (hy 4).2 (hy 4).1,
+     le_antisymm (hy 5).2 (hy 5).1⟩
   refine le_of_forall_pos_le_add fun ε hε => ?_
   have hpin := pin_axis_down_left 0 sh_D1_M0_cfg (G := fun _ => False)
     (a := vec6 (2 * h0) y2 y3 y4 y5 y6) (b := vec6 (2 * hplus) y2 y3 y4 y5 y6)
     (c_const := -gamma4fgcy (2 * h0) y2 y3 y4 y5 y6 lmfun + ε)
     (fun y hy i => by
-      have hi := (hy i).1
-      rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [vec6] at hi; linarith [two_h0_eq]))
-    (fun y hy => dX_box_pos_wide8001 (by have := (hy 0).1; simp [vec6] at this; linarith [two_h0_eq])
-      (by have := (hy 0).2; simp [vec6] at this; linarith [two_hplus_eq]) fun i => by
-        have h1 := (hy i).1; have h2 := (hy i).2
-        rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;>
-          (simp only [vec6] at h1 h2; exact ⟨by linarith [two_h0_eq], by linarith [two_hplus_eq, two_hminus_hi_rat]⟩))
+      obtain ⟨b0l, _, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+      rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact lt_of_lt_of_le h2h0_p b0l
+      · rw [e1]; linarith
+      · rw [e2]; linarith
+      · rw [e3]; linarith
+      · rw [e4]; linarith
+      · rw [e5]; linarith)
+    (fun y hy => by
+      obtain ⟨b0l, b0h, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+      exact dX_box_pos_wide8001 (le_trans h2h0_l b0l) (le_trans b0h h2hp_h) fun i => by
+        rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
+        · exact ⟨by linarith, le_trans b0h h2hp_8⟩
+        · rw [e1]; exact ⟨h2l, le_trans h2h h2hm_8⟩
+        · rw [e2]; exact ⟨h3l, le_trans h3h h2hm_8⟩
+        · rw [e3]; exact ⟨h4l, le_trans h4h h2hm_8⟩
+        · rw [e4]; exact ⟨h5l, le_trans h5h h2hm_8⟩
+        · rw [e5]; exact ⟨h6l, le_trans h6h h2hm_8⟩)
     (fun y hy i => by
-      have h1 := (hy i).1; have h2 := (hy i).2
-      rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        (simp only [sh_D1_M0_cfg, vec6, Bool.false_eq_true, ↓reduceIte] at h1 h2 ⊢;
-         linarith [two_hminus_lt_two_h0]))
-    (fun _ _ hlt _ => by simpa [vec6] using hlt)
+      obtain ⟨b0l, _, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+      rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact b0l
+      · rw [e1]; exact le_trans h2h h2hm_lt.le
+      · rw [e2]; exact le_trans h3h h2hm_lt.le
+      · rw [e3]; exact le_trans h4h h2hm_lt.le
+      · rw [e4]; exact le_trans h5h h2hm_lt.le
+      · rw [e5]; exact le_trans h6h h2hm_lt.le)
+    (fun _ _ hlt _ => hlt)
     (fun _ _ _ _ _ h => h)
     (fun y hy hy0 => Or.inl (by
-      have heq : y = vec6 (2 * h0) y2 y3 y4 y5 y6 := by
-        funext i; fin_cases i <;>
-          first | simpa [vec6] using hy0 | exact le_antisymm (hy _).2 (hy _).1
+      obtain ⟨_, _, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+      have heq : y = vec6 (2 * h0) y2 y3 y4 y5 y6 := funext fun i => by
+        rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
       rw [heq, hF_eq]; linarith))
     (fun y hy _ => Or.inr (Or.inr (by
-      have h0 := hy 0; have h1 := hy 1; have h2 := hy 2; have h3 := hy 3; have h4 := hy 4; have h5 := hy 5
-      simp only [vec6] at h0 h1 h2 h3 h4 h5
-      exact sh_D1_M0_MSSSSS_deriv y h0.1 h0.2 (by linarith) (by linarith) (by linarith) (by linarith)
-        (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))))
-    (vec6 y1 y2 y3 y4 y5 y6) (fun i => by fin_cases i <;> simp [vec6, h1l, h1h])
+      obtain ⟨b0l, b0h, e1, e2, e3, e4, e5⟩ := hpin_fix y hy
+      exact sh_D1_M0_MSSSSS_deriv y b0l b0h (e1 ▸ h2l) (e1 ▸ h2h) (e2 ▸ h3l) (e2 ▸ h3h)
+        (e3 ▸ h4l) (e3 ▸ h4h) (e4 ▸ h5l) (e4 ▸ h5h) (e5 ▸ h6l) (e5 ▸ h6h))))
+    (vec6 y1 y2 y3 y4 y5 y6)
+    (fun i => by rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] <;> first | exact ⟨h1l, h1h⟩ | exact ⟨le_rfl, le_rfl⟩)
   rcases hpin with hpos | hF
   · rw [hF_eq] at hpos; linarith
   · exact False.elim hF
