@@ -23,33 +23,33 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ## Original Flyspeck vs. This Lean 4 Proof
 
-| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.1.0`) |
+| Metric | Flyspeck (2014) | Lean 4 Proof (`0248033`) |
 |---|---|---|
 | **Proof Assistant** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
 | **Axioms / TCB** | Cross-prover + `by eval` | Standard Three only |
-| **Independent Check** | OCaml + SML kernels | `leanchecker` + `nanoda` |
-| **Hand-Written LOC** | ~701.6k | 382.9k |
-| **Cold Build (`CPU·h`)** | ~5,000+ | 5.40 |
-| **Peak RAM** | Multi-GB | 3.36 GiB |
+| **Independent Check** | OCaml + SML kernels | `FastReplay` (`22m 34s` / `1.86 h`) |
+| **Hand-Written LOC** | ~701.6k | 416.0k (`575` files) |
+| **Cold Build (`CPU·h`)** | ~5,000+ | 3.51 (`26m 59s` wall) |
+| **Peak RAM** | Multi-GB | 3.88 GiB |
 | **Tame Graphs (Phase 2)** | 19,715 | 3,129 |
 | **Linear Programs (Phase 3)** | ~50,000 LPs | 11,347 leaves |
-| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 2.81 CPU·h |
+| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 1.16 h build / 0.83 h replay |
 | **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + `lean-eval` |
 
 ---
 
-## 5-Pillar Architecture (`v2.1.0` / `ee4c5bd`, `1,656` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`0248033`, `1,303` Modules in `Kepler.Spec`)
 
-| Pillar | Scope | Tracked (`708` / `382.9k`) | Cold CPU (`fa663d4`) |
-|---|---|---:|---:|
-| **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` | `0.003 h` |
-| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `10` / `4.1k` | `0.009 h` |
-| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `211` / `109.4k` | `0.986 h` |
-| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `126` / `59.4k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`, `FermatPoly`, `BernPoly`, `FlatJet56`, Masters | `261` / `145.1k` | `2.810 h` |
+| Pillar | Scope | Tracked (`575` / `416.0k`) | Lake Mod-Wall | `FastReplay` |
+|---|---|---:|---:|---:|
+| **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` | `0.002 h` | `0.003 h` |
+| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` | `0.002 h` | `0.002 h` |
+| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `113` / `109.5k` | `0.462 h` | `0.353 h` |
+| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `86` / `67.8k` | `0.549 h` | `0.376 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `88` / `57.6k` | `0.385 h` | `0.299 h` |
+| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `278` / `177.0k` | `1.164 h` | `0.831 h` |
 
-All `1,022` `.gitignore`d certificate shards are regenerated deterministically from `42.7 MiB` of in-git `codegen/` seeds (`1,022 / 1,022` SHA-256 verified).
+All `807` active manifest entries (`.gitignore`d certificate shards) are regenerated deterministically from `43.0 MiB` of deduplicated in-git `codegen/` seeds (`807 / 807` SHA-256 verified on a clean `git archive` export with zero tracked files modified).
 
 ---
 
@@ -75,7 +75,7 @@ kepler-lean4/
 │   ├── lakefile.toml / lake-manifest.json
 │   ├── Kepler/{Statement,DensityBridge,Spec,Assembly,Final}.lean
 │   ├── Kepler/{Geom,Text,Graphs,LP,Nli}/
-│   └── scripts/AxiomAudit.lean      # Standard-Three `#print axioms` audit script
+│   └── scripts/{AxiomAudit,FastReplay}.lean # Standard-Three audit & zero-`unsafe` bare-kernel replay
 └── docs/
     ├── AUDIT.md                     # Reproducibility & attested audit dossier
     ├── priority-queue.md            # Live engineering ledger & v2.1 roadmap
@@ -107,11 +107,11 @@ python3 scripts/check_antipatterns.py
 # (Optional RAM-bounded verifier with per-module TSV telemetry:)
 # python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
 
-# 4. Independent bare C++ kernel replay across all Kepler.Spec modules
-python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22 --resume --state-file /tmp/lc_final.json
+# 4. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~22m 34s)
+python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
-See [`docs/AUDIT.md`](docs/AUDIT.md) for the full attested `v2.1.0` cold build (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audit (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
+See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest verified checkpoint (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
 
 ---
 

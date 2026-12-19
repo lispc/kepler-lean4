@@ -1,7 +1,7 @@
 # priority-queue.md — 实时工程账本与 `v2.1.0` 推进路线
 
 > **CANONICAL** — 现行全仓实时指标、在飞车道与 `v2.1.0` 队列的唯一权威账本。
-> **当前锚点**：`v2.1.0`（代码基线 `ee4c5bd`，`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
+> **当前锚点**：`0248033`（Wave 1–3 性能战役已全量终验；`leanprover/lean4:v4.37.0` + 锁定 `mathlib4 v4.37.0`，全仓原生 `autoImplicit = false`，真·标准三 `[propext, Classical.choice, Quot.sound]`，0 `sorryAx`，0 `native_decide`）。
 > `v2.0.0` 之前的旧版全量日志已归档在 [`lispc/kepler-conjecture-lean4`](https://github.com/lispc/kepler-conjecture-lean4) (`docs/archive/pre-v2/priority-queue-2026-12-15.md`)。
 
 ---
@@ -13,6 +13,7 @@
 | `v2.0.0` (`1d1835eda`) | `708` / `499,775` | `2,848` | `13.399 h` | `~2h 50m` | 已发布至 `lispc/kepler-lean4 v2.0.0`；`2,848/2,848` 裸 `leanchecker` + `SafeVerify` PASS |
 | 后 Wave 4I 基线 (`fa663d405`) | — / `404,617` | `2,317` | **`5.372 h`** (`4.977 h user`) | **`1h 32m 09s`** | 单文件峰值 `4,850 MiB`；Nli `2.810h` / Text `0.986h` / Graphs `0.914h` / LP `0.649h` |
 | **`v2.1.0` (`ee4c5bd`)** | **`708` / `382,892`** | **`1,656`** | **`5.400 h`** (`4.985h user + 0.415h sys`) | **`45m 42s`** (`2,742.13s`, `lake build -j6`) | `3.7×` 墙钟 / `2.48×` CPU vs `v2.0.0`；峰值 RSS `3.36 GiB`（0 swap）；公有 `.olean 321.1 MiB`；`1,656/1,656` 裸 `leanchecker` PASS（`48m 44s` / `4.83 h`）；`leanchecker-paranoid` `7.55s` PASS |
+| **`0248033` (Wave 1–3)** | **`575` / `415,990`** | **`1,303`** | **`3.510 h`** (`3.165h user + 0.345h sys`) | **`26m 59s`** (`1,619.00s`, `LEAN_NUM_THREADS=6 lake build`) | **`-35.0%` CPU / `-41.0%` 墙钟 vs `v2.1.0`**（`9,379` 作业）；`autoImplicit = false`；峰值 RSS `3.88 GiB`（`max_sum_rss = 14.77 GiB`，`0` swap）；公有 `.olean 331.0 MiB`、`.olean.private 2.36 GiB`、`.ir 64.1 MiB`；**`1,303/1,303` `FastReplay` PASS（`22m 34s` / `1.864 h`）**；`807/807` 干净克隆物化一致 |
 
 ---
 
@@ -47,19 +48,23 @@
 
 ---
 
-## 3. 在飞与排队（`v2.1.0` 已发布，后续队列）
+## 3. 在飞与排队（Wave 1–3 已收官终验 `0248033`）
 
-### `v2.1.0` 已完成终验
+### Wave 1–3 性能战役已终验落库（`8967641 → 0248033`）
+- **核心改动**：全仓启用 `autoImplicit = false`（`8967641`）；引入 `Analytic56` / `Gamma3fAnalytic56` / `AnalyticLp` / `AnalyticTetra56` / `AnalyticExt` / `Fermat5D` 解析引擎家族、`StaticCert S7A` 位打包表 + `T34FSS2`、`GoodListBK`；合并精简 `171` 个模块并重打包 `QuadDirect`、`PentHexDirect`、`Mx*`、`TskCell3`、`Masters`、`Tier1Diet`、`Backport3`；新增零 `unsafe` `lean/scripts/FastReplay.lean`（`-92% sys`）；瘦身 7 个引擎 `*Sound*.lean`（`497.6s → 197.6s`，`2.52×`）；对齐 `materialize_certs.py`（`92cd5d3`）与 `Cell3Certs` `@[expose]`（`0248033`）达成 **`807/807`** 干净克隆比特精确复现。
+- **零缓存冷编（`LEAN_NUM_THREADS=6 lake build`，`0248033`）**：`9,379` 作业（`task-912` `1,296` + `task-953` `7` 尾模块）全部通过，墙钟 **`26m 59s`**（`1,619.00s`）、总 CPU **`3.510 CPU·h`**、单进程峰值 RSS **`3.88 GiB`**（`max_sum_rss = 14.77 GiB`，`max_vm_pressure = 1`，`0` swap）；`AxiomAudit.lean`（5/5）+ `Kepler.Spec`（4/4）严格标准三。
+- **独立裸内核重放（`FastReplay`）**：**`1,303 / 1,303` PASS（`0` FAIL，`0` unchecked，`0` 前缀冲突）**，墙钟 **`22m 34s`**（`1,354.2s`）、模块累计 **`1.864 CPU·h`**（`6,709.89s`）、峰值 RSS **`3.68 GiB`**。
+
+### `v2.1.0` 历史终验（`ee4c5bd`）
 - **零缓存标准冷编译（`LEAN_NUM_THREADS=6 lake build`，`ee4c5bd`）**：`10,091` 作业全部通过，墙钟 **`45m 42s`**（`2,742.13s`）、总 CPU **`5.400 CPU·h`**、单进程峰值 RSS **`3.36 GiB`**（`0` swap）、公有 `.olean 321.1 MiB`。
 - **全图独立核重验**：`1,656 / 1,656` 裸 C++ `leanchecker` PASS（`48m 44s` / `4.83 CPU·h`）+ `leanchecker-paranoid Kepler.Spec` PASS（`7.55s`）+ `AxiomAudit.lean` 严格标准三。
 - **Rust `nanoda_bin 0.4.31` 外部核重验**：`leanexport` 导出 `Kepler.Spec.leanEval_delta_three_eq`（`2.8 GiB`，`1m 52s`）后 `nanoda_bin` **PASS（`rc = 0`）**，耗时 **`52m 09s`**，峰值 RSS `14.05 GiB`。
 - **arXiv 技术论文定稿**：`paper/{main.tex,references.bib,Makefile,README.md,kepler_lean4.pdf}`（25 页 PDF，0 占位符）。
 
 ### 后续排队队列
-1. **外部平台提交与对齐**：`leanprover/lean-eval`（专用公开提交仓 `lispc/kepler-lean-eval` 已完成 `autoImplicit = false` 适配并验证 `Kepler` 闭包 `21,771` 作业通过）与 SAIR Mathathon P15。
-2. **`v2.1.1` 零警告 + 默认 `autoImplicit = false`**：
-   - 清理剩余 `28/708` 文件中的 `301` 条非阻断警告（保持标准三与零性能回退）；
-   - 在 `lean/lakefile.toml` 启用 `[leanOptions] autoImplicit = false`，为目前依赖隐式自动绑定的 **36** 个模块补齐显式绑定（`Geom`: `Azim`, `AzimLemmas`, `LuneVolume`; `Graphs`: `GoodList/{GoodListCore,GoodListDefs}`, `ListAux`, `QuasiOrder`, `Rotation`, `StaticCert/SoundKernel`; `LP`: `LPFarkas`, `Farkas/ColMajorRealSound`, `GeoCore/{LpCond,LpFanAzimKit,LpFanAzimSumDelete,LpFanDeleteKit,LpGeoQuadDict,LpSplitTransport}`; `Nli`: `Kernels/TextBridges/IneqClosureDefs`; `Text`: `Fan/{AzimBridge,ContraFan/Separation,Fan,Topology/{CyclicWedge,RconeFrame,RwDart,WedgeDisjoint}}`, `Hypermap/{Defs,Walkup}`, `Local/{LocalFan/{CircularFan,LunarAngleMono,LunarHalfCircle},Scs/Defs,TameLp/{LpFanYKit,RestrictedDih2k}}`, `Packing/{Grutoti/RegionCover,MarchalCells/VoronoiList3,PA21/WedgeClosedForm}`）。
+1. **外部平台提交与对齐**：`leanprover/lean-eval`（私有提交仓 `lispc/kepler-lean-eval` 已同步至 `0248033` / `d12e637`，**`1,303` 模块、原生 `autoImplicit = false`**，并已触发评测 `01a28db9-d199-72ec-b94b-8fbbdd874a57`）与 SAIR Mathathon P15。
+2. **（已完成）默认 `autoImplicit = false`**：已在 `8967641` 合入 `lean/lakefile.toml` 并清零全仓 36 个隐式绑定依赖模块。
+3. **可选清理**：移除已退出 `Kepler.Spec` 闭包的 4 个旧 `RestDagFast*` 源文件及剩余非阻断 linter info/warning。
 
 ---
 

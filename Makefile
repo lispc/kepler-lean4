@@ -1,7 +1,7 @@
 # Kepler Conjecture in Lean 4 (v4.37.0) — Makefile
 #
-# `defaultTargets = ["KeplerSpec"]` covers the full 1,656-module proof closure
-# including `Kepler.Final` (`KeplerAcceptance`, 1,655 modules) and `Kepler.Spec`.
+# `defaultTargets = ["KeplerSpec"]` covers the full 1,303-module proof closure
+# including `Kepler.Final` (`KeplerAcceptance`, 1,302 modules) and `Kepler.Spec`.
 # Never invoke `lake build Kepler` (the wildcard library glob is reserved for
 # single-module membership only). On <= 36 GB RAM machines, cap Lake's thread pool
 # via `LEAN_NUM_THREADS=6` (or use `scripts/verify.py --max-jobs 5 --max-ram-gb 24`).

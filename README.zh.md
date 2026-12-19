@@ -23,33 +23,33 @@
 
 ## 原版 Flyspeck vs. 本项目 Lean 4 重证
 
-| 指标 | 原版 Flyspeck (2014) | 本项目 (`v2.1.0`) |
+| 指标 | 原版 Flyspeck (2014) | 本项目 (`0248033`) |
 |---|---|---|
 | **证明助手** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
 | **公理 / TCB** | 跨系统导入 + `by eval` | 仅标准三公理 |
-| **独立重验** | OCaml + SML 内核 | `leanchecker` + `nanoda` |
-| **手写代码量** | ~701.6k | 382.9k |
-| **全量冷编译 (`CPU·h`)** | ~5,000+ | 5.40 |
-| **峰值内存** | 数 GB | 3.36 GiB |
+| **独立重验** | OCaml + SML 内核 | `FastReplay`（`22m 34s` / `1.86 h`） |
+| **手写代码量** | ~701.6k | 416.0k（`575` 文件） |
+| **全量冷编译 (`CPU·h`)** | ~5,000+ | 3.51（`26m 59s` 墙钟） |
+| **峰值内存** | 数 GB | 3.88 GiB |
 | **Phase 2：tame 图** | 19,715 张 | 3,129 张 |
 | **Phase 3：线性规划** | ~50,000 道 | 11,347 叶 |
-| **Phase 4：非线性** | ~985 题（数百万叶） | 2.81 CPU·h |
+| **Phase 4：非线性** | ~985 题（数百万叶） | 1.16 h 编译 / 0.83 h 重放 |
 | **顶层陈述** | Flyspeck 上界 | Flyspeck + SAIR + `lean-eval` |
 
 ---
 
-## 五支柱架构（`v2.1.0` / `ee4c5bd`，`Kepler.Spec` 共 `1,656` 模块）
+## 五支柱架构（`0248033`，`Kepler.Spec` 共 `1,303` 模块）
 
-| 支柱 | 职责范围 | 入库规模 (`708` / `382.9k`) | 冷编耗时 (`fa663d4`) |
-|---|---|---:|---:|
-| **顶层入口与桥** | `Statement`、`DensityBridge`、`Assembly`、`Final`、`Spec` | `5` / `1.3k` | `0.003 h` |
-| **1. `Kepler/Geom/`** | 体积、立体角、二面角、Cayley–Menger | `10` / `4.1k` | `0.009 h` |
-| **2. `Kepler/Text/`** | 超图、Fan、三角、堆积、`Quad/PentHexDirect` | `211` / `109.4k` | `0.986 h` |
-| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan 剥皮 + `StaticCert` Iso-DAG | `95` / `63.6k` | `0.914 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas 对偶 + `GeoCore` + `Tables` + `Model` | `126` / `59.4k` | `0.649 h` |
-| **5. `Kepler/Nli/`** | `FlatCoreV2`、`FermatPoly`、`BernPoly`、`FlatJet56`、母定理 | `261` / `145.1k` | `2.810 h` |
+| 支柱 | 职责范围 | 入库规模 (`575` / `416.0k`) | Lake 模块墙钟 | `FastReplay` |
+|---|---|---:|---:|---:|
+| **顶层入口与桥** | `Statement`、`DensityBridge`、`Assembly`、`Final`、`Spec` | `5` / `1.3k` | `0.002 h` | `0.003 h` |
+| **1. `Kepler/Geom/`** | 体积、立体角、二面角、Cayley–Menger | `5` / `2.8k` | `0.002 h` | `0.002 h` |
+| **2. `Kepler/Text/`** | 超图、Fan、三角、堆积、`Quad/PentHexDirect` | `113` / `109.5k` | `0.462 h` | `0.353 h` |
+| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan 剥皮 + `StaticCert` Iso-DAG | `86` / `67.8k` | `0.549 h` | `0.376 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas 对偶 + `GeoCore` + `Tables` + `Model` | `88` / `57.6k` | `0.385 h` | `0.299 h` |
+| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`、`Fermat5D`、`BernPoly`、母定理 | `278` / `177.0k` | `1.164 h` | `0.831 h` |
 
-全部 `1,022` 个 `.gitignore` 证书分片均可从 `42.7 MiB` 入库 `codegen/` 种子确定性物化（`1,022 / 1,022` SHA-256 校验通过）。
+全部 `807` 个活跃清单条目（`.gitignore` 证书分片）均可从 `43.0 MiB` 去重入库 `codegen/` 种子确定性物化（已在干净 `git archive` 导出上实测 `807 / 807` SHA-256 比特精确通过，零 tracked 文件被修改）。
 
 ---
 
@@ -75,7 +75,7 @@ kepler-lean4/
 │   ├── lakefile.toml / lake-manifest.json
 │   ├── Kepler/{Statement,DensityBridge,Spec,Assembly,Final}.lean
 │   ├── Kepler/{Geom,Text,Graphs,LP,Nli}/
-│   └── scripts/AxiomAudit.lean      # 标准三 `#print axioms` 审计脚本
+│   └── scripts/{AxiomAudit,FastReplay}.lean # 标准三审计与零 `unsafe` 裸内核重放器
 └── docs/
     ├── AUDIT.md                     # 可复现证据与独立审计档案
     ├── priority-queue.md            # 实时工程账本与 v2.1 推进路线
@@ -107,11 +107,11 @@ python3 scripts/check_antipatterns.py
 # （可选：带实时 RSS 护栏与逐模块耗时 TSV 的构建脚本：）
 # python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
 
-# 4. 独立裸 C++ 内核全库重验 Kepler.Spec 闭包
-python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22 --resume --state-file /tmp/lc_final.json
+# 4. 独立裸 C++ 内核全库重验 Kepler.Spec 闭包（FastReplay，约 22m 34s）
+python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
-完整 `v2.1.0` 冷编译与全图重验实测（`45m 42s`、`1,656 / 1,656` `leanchecker`）及 `v2.0.0` 审计档案（`2,848 / 2,848` + `SafeVerify`）见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，技术论文见 [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。
+最新实测（`0248033`：`3.510 CPU·h`、`26m 59s` 冷编译、`1,303 / 1,303` `FastReplay` `22m 34s` / `1.864 CPU·h`）、历史 `v2.1.0`（`45m 42s`、`1,656 / 1,656` `leanchecker`）及 `v2.0.0` 审计档案（`2,848 / 2,848` + `SafeVerify`）见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，技术论文见 [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。
 
 ---
 
