@@ -67,8 +67,8 @@ private theorem lagrangeF_V3_eq {a b c : V3}
     (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
     (hab : ¬ Collinear3 0 a b) (hbc : ¬ Collinear3 0 b c) (hca : ¬ Collinear3 0 c a) :
     (1 / 2 : ℝ) * tau3 a b c +
-      (7 / 40 : ℝ) * (dihV 0 a b c - dihV 0 b c a - dihV 0 c a b) +
-      (-3 / 20 : ℝ) * (2 * ‖a‖ - ‖b‖ - ‖c‖) =
+      (31 / 200 : ℝ) * (dihV 0 a b c - dihV 0 b c a - dihV 0 c a b) +
+      (-1 / 10 : ℝ) * (2 * ‖a‖ - ‖b‖ - ‖c‖) =
     lagrangeF ‖a‖ ‖b‖ ‖c‖ (dist b c) (dist a c) (dist a b) := by
   have hba : ¬ Collinear3 0 b a := fun h => hab (by simpa [Collinear3, Set.pair_comm] using h)
   have hcb : ¬ Collinear3 0 c b := fun h => hbc (by simpa [Collinear3, Set.pair_comm] using h)
@@ -147,7 +147,7 @@ private theorem quad_diag_core {v0 v1 v2 v3 : V3}
   have hv2 := ne_zero_of_norm_ge_two hn2.1; have hv3 := ne_zero_of_norm_ge_two hn3.1
   obtain ⟨h02, h13, h20, h31⟩ := not_collinear3_diags hn0 hn1 hn2 hn3
     (by linarith [he01.2, sqrt8_bounds.1]) he12.2 he23.2 he30.2 (by linarith) (by linarith)
-  have hsplit := (quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3).2.2 (7 / 40) (-3 / 20)
+  have hsplit := (quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3).2.2 (31 / 200) (-1 / 10)
   dsimp only at hsplit
   rw [hsplit, lagrangeF_V3_eq hv1 hv2 hv0 h12 h20 h01, lagrangeF_V3_eq hv3 hv0 hv2 h30 h02 h23,
       lagrangeF_V3_eq hv2 hv3 hv1 h23 h31 h12, lagrangeF_V3_eq hv0 hv1 hv3 h01 h13 h30]
@@ -243,7 +243,7 @@ private theorem quad_pro_core {v0 v1 v2 v3 : V3}
   have h31 : ¬ Collinear3 0 v3 v1 := fun h => h13 (by simpa [Collinear3, Set.pair_comm] using h)
   have hsp := quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3
   by_cases hboth : 61 / 20 ≤ dist v0 v2 ∧ 61 / 20 ≤ dist v1 v3
-  · have hlag := hsp.2.2 (7 / 40) (-3 / 20); dsimp only at hlag
+  · have hlag := hsp.2.2 (31 / 200) (-1 / 10); dsimp only at hlag
     rw [hlag, lagrangeF_V3_eq hv1 hv2 hv0 h12 h20 h01, lagrangeF_V3_eq hv3 hv0 hv2 h30 h02 h23,
         lagrangeF_V3_eq hv2 hv3 hv1 h23 h31 h12, lagrangeF_V3_eq hv0 hv1 hv3 h01 h13 h30]
     have hf1 : (487 / 4000 : ℝ) ≤ lagrangeF ‖v1‖ ‖v2‖ ‖v0‖ (dist v2 v0) (dist v1 v0) (dist v1 v2) := by

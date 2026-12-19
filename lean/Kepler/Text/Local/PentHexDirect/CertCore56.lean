@@ -10,6 +10,7 @@
 module
 
 public import Kepler.Nli.Engines.LpCompact.FlatCore
+public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56
 
 @[expose] public section
 
@@ -783,35 +784,7 @@ noncomputable def evalPhDihDirect56K (box : SBox56) (tag : Nat) (S yTwoSqrtD xk 
 
 noncomputable def evalPhTetraGeom56K (box : SBox56) (tags : Nat) (s0 s1 s2 s3 : QR) :
     Option (SJet56 × SJet56 × SJet56 × SJet56) :=
-  let t0 := tags % 4
-  let t1 := (tags / 4) % 4
-  let t2 := (tags / 16) % 4
-  let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
-  let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
-  let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
-  let y3 : SJet56 := Bool.casesOn box.a.a3 (.const box.c.c3) (.lin box.c.c3 ⟨.zero, .zero, .zero, siOne56, .zero, .zero⟩)
-  let y4 : SJet56 := Bool.casesOn box.a.a4 (.const box.c.c4) (.lin box.c.c4 ⟨.zero, .zero, .zero, .zero, siOne56, .zero⟩)
-  let y5 : SJet56 := Bool.casesOn box.a.a5 (.const box.c.c5) (.lin box.c.c5 ⟨.zero, .zero, .zero, .zero, .zero, siOne56⟩)
-  let x0 := sSqrJet56K box y0; let x1 := sSqrJet56K box y1; let x2 := sSqrJet56K box y2
-  let x3 := sSqrJet56K box y3; let x4 := sSqrJet56K box y4; let x5 := sSqrJet56K box y5
-  let (delta, a1, a2, a3) := evalPhDeltaDirect56K box x0 x1 x2 x3 x4 x5
-  match sSqrtJet56K box s0 s1 s2 s3 delta with
-  | none => none
-  | some sqrtD =>
-    let S := sAddJet56K (sAddJet56K (sAddJet56K x0 x1) x2) (sAddJet56K (sAddJet56K x3 x4) x5)
-    let twoSqrtD := sMulJetK56K sqrtD phSiTwo
-    match evalPhSolDirect56K box y2 a1 a2 a3 sqrtD with
-    | none => none
-    | some sol =>
-      match evalPhDihDirect56K box t0 S (phMulAff0K box box.c.c0 (Bool.casesOn box.a.a0 .zero siOne56) twoSqrtD) x0 x1 x2 x3 x4 x5 with
-      | none => none
-      | some dih0 =>
-        match evalPhDihDirect56K box t1 S (phMulAff1K box box.c.c1 (Bool.casesOn box.a.a1 .zero siOne56) twoSqrtD) x1 x2 x0 x4 x5 x3 with
-        | none => none
-        | some dih1 =>
-          match evalPhDihDirect56K box t2 S (phMulAff2K box box.c.c2 (Bool.casesOn box.a.a2 .zero siOne56) twoSqrtD) x2 x0 x1 x5 x3 x4 with
-          | none => none
-          | some dih2 => some (sol, dih0, dih1, dih2)
+  evalTetraGeomAnalytic56K box phSiPi2 phSiPi4 phSiThreePi4 tags s0 s1 s2 s3
 
 /-- Optional linear term accumulation helper (kernel twin). -/
 noncomputable def phOptAddLinK (acc yJ : SJet56) (cS : SI) : SJet56 :=

@@ -12,6 +12,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Text.Local.QuadDirect.CertCore
+public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56
 
 @[expose] public section
 
@@ -414,35 +415,7 @@ noncomputable def evalDihDirect56K (box : SBox56) (tag : Nat) (S yTwoSqrtD xk xb
 /-- Kernel-twin `SJet56` tetrahedron geometry `(sol, dih0, dih1, dih2)`. -/
 noncomputable def evalTetraGeom56K (box : SBox56) (tags : Nat) (s0 s1 s2 s3 : QR) :
     Option (SJet56 × SJet56 × SJet56 × SJet56) :=
-  let t0 := tags % 4
-  let t1 := (tags / 4) % 4
-  let t2 := (tags / 16) % 4
-  let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
-  let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
-  let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
-  let y3 : SJet56 := Bool.casesOn box.a.a3 (.const box.c.c3) (.lin box.c.c3 ⟨.zero, .zero, .zero, siOne56, .zero, .zero⟩)
-  let y4 : SJet56 := Bool.casesOn box.a.a4 (.const box.c.c4) (.lin box.c.c4 ⟨.zero, .zero, .zero, .zero, siOne56, .zero⟩)
-  let y5 : SJet56 := Bool.casesOn box.a.a5 (.const box.c.c5) (.lin box.c.c5 ⟨.zero, .zero, .zero, .zero, .zero, siOne56⟩)
-  let x0 := sSqrJet56K box y0; let x1 := sSqrJet56K box y1; let x2 := sSqrJet56K box y2
-  let x3 := sSqrJet56K box y3; let x4 := sSqrJet56K box y4; let x5 := sSqrJet56K box y5
-  let (delta, a1, a2, a3) := evalDeltaDirect56K box x0 x1 x2 x3 x4 x5
-  match sSqrtJet56K box s0 s1 s2 s3 delta with
-  | none => none
-  | some sqrtD =>
-    let S := sAddJet56K (sAddJet56K (sAddJet56K x0 x1) x2) (sAddJet56K (sAddJet56K x3 x4) x5)
-    let twoSqrtD := sMulJetK56K sqrtD qSiTwo
-    match evalSolDirect56K box y2 a1 a2 a3 sqrtD with
-    | none => none
-    | some sol =>
-      match evalDihDirect56K box t0 S (qMulAff0K box box.c.c0 (Bool.casesOn box.a.a0 .zero siOne56) twoSqrtD) x0 x1 x2 x3 x4 x5 with
-      | none => none
-      | some dih0 =>
-        match evalDihDirect56K box t1 S (qMulAff1K box box.c.c1 (Bool.casesOn box.a.a1 .zero siOne56) twoSqrtD) x1 x2 x0 x4 x5 x3 with
-        | none => none
-        | some dih1 =>
-          match evalDihDirect56K box t2 S (qMulAff2K box box.c.c2 (Bool.casesOn box.a.a2 .zero siOne56) twoSqrtD) x2 x0 x1 x5 x3 x4 with
-          | none => none
-          | some dih2 => some (sol, dih0, dih1, dih2)
+  evalTetraGeomAnalytic56K box qSiPi2 qSiPi4 qSiThreePi4 tags s0 s1 s2 s3
 
 /-- Spec `SJet56` Euler-factored `taum + c0 + cy1*y1 + cy2*y2 + cy3*y3` evaluator. -/
 noncomputable def evalEulerDirect56Spec (c0Eff cy1 cy2 cy3 : SI) (box : SBox56) (tags : Nat) (sqrts : List QR) :
@@ -552,16 +525,16 @@ noncomputable def c0EffIneq2 : SI := siSub (siPackQR56 ⟨-103, 999⟩) qSiSol0
 noncomputable def c0EffIneq4a : SI := siSub (siPackQR56 ⟨-159408, 999999⟩) qSiSol0
 noncomputable def c0EffIneq4b : SI := siSub (siPackQR56 ⟨-317592, 999999⟩) qSiSol0
 
-noncomputable def cHalfSubQuadLag : SI := siPackQR56 ⟨13, 39⟩
-noncomputable def cTwoDihQuadLag : SI := siPackQR56 ⟨7, 19⟩
-noncomputable def cR1QuadLag : SI := siPackQR56 ⟨-3, 19⟩
+noncomputable def cHalfSubQuadLag : SI := siPackQR56 ⟨69, 199⟩
+noncomputable def cTwoDihQuadLag : SI := siPackQR56 ⟨31, 99⟩
+noncomputable def cR1QuadLag : SI := siPackQR56 ⟨-1, 9⟩
 noncomputable def c0EffIneq3 : SI :=
   siAdd (siSub (siSub .zero (siMul56 qSiSol0 (siPackQR56 ⟨1, 1⟩)))
-               (siMul56 qSiPi (siPackQR56 ⟨7, 39⟩)))
+               (siMul56 qSiPi (siPackQR56 ⟨31, 199⟩)))
         (siPackQR56 ⟨-467, 3999⟩)
 noncomputable def c0EffIneq5 : SI :=
   siAdd (siSub (siSub .zero (siMul56 qSiSol0 (siPackQR56 ⟨1, 1⟩)))
-               (siMul56 qSiPi (siPackQR56 ⟨7, 39⟩)))
+               (siMul56 qSiPi (siPackQR56 ⟨31, 199⟩)))
         (siPackQR56 ⟨-487, 3999⟩)
 
 noncomputable def evIneq2 : SBox56 → Nat → List QR → Option SJet56 :=

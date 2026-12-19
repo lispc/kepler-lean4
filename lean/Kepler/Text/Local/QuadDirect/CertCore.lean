@@ -149,7 +149,7 @@ def mkCleanY6 (_ : Nat) (_ : List QR) : List (NNode 6) :=
   mkCleanDerivNodes 2 false ⟨0, 0⟩
 
 def mkLagNum1 (_ : Nat) (_ : List QR) : List (NNode 6) :=
-  mkLagrangeNum1Nodes ⟨7, 39⟩
+  mkLagrangeNum1Nodes ⟨31, 199⟩
 
 def mkIneq2 (tags : Nat) (sqrts : List QR) : List (NNode 6) :=
   match sqrts with
@@ -175,13 +175,13 @@ def mkIneq4b (tags : Nat) (sqrts : List QR) : List (NNode 6) :=
 def mkIneq3 (tags : Nat) (sqrts : List QR) : List (NNode 6) :=
   match sqrts with
   | [s0, s1, s2, s3] =>
-      mkLagrangeTaumNodes ⟨7, 39⟩ ⟨-3, 19⟩ ⟨-467, 3999⟩ tags s0 s1 s2 s3
+      mkLagrangeTaumNodes ⟨31, 199⟩ ⟨-1, 9⟩ ⟨-467, 3999⟩ tags s0 s1 s2 s3
   | _ => []
 
 def mkIneq5 (tags : Nat) (sqrts : List QR) : List (NNode 6) :=
   match sqrts with
   | [s0, s1, s2, s3] =>
-      mkLagrangeTaumNodes ⟨7, 39⟩ ⟨-3, 19⟩ ⟨-487, 3999⟩ tags s0 s1 s2 s3
+      mkLagrangeTaumNodes ⟨31, 199⟩ ⟨-1, 9⟩ ⟨-487, 3999⟩ tags s0 s1 s2 s3
   | _ => []
 
 end Kepler.Text.Local.QuadDirect

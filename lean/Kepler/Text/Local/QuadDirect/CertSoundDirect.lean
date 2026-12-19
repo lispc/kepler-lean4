@@ -9,6 +9,7 @@ Trust: zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`.
 module
 
 public import Kepler.Text.Local.QuadDirect.CertCoreQuad
+public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56Sound
 public import Kepler.Text.Local.QuadDirect.CertSoundFolds
 
 @[expose] public section
@@ -942,72 +943,59 @@ private theorem evalDihDirect56K_eq (box : SBox56) (tag : Nat) (S yTwoSqrtD xk x
   simp only [sAddJet56K_eq, sMulJetS56K_eq, sSubJet56K_eq, sMulJetK56K_eq,
     sInvJet56K_eq, bool_casesOn_beq, sAtanJet56K_eq, beq_iff_eq]
 
-private theorem evalTetraGeom56K_eq (box : SBox56) (tags : Nat) (s0 s1 s2 s3 : OxI.QR) :
-    evalTetraGeom56K box tags s0 s1 s2 s3 = evalTetraGeom56 box tags s0 s1 s2 s3 := by
-  unfold evalTetraGeom56K evalTetraGeom56
-  simp only [bool_casesOn_ite, sSqrJet56K_eq, evalDeltaDirect56K_eq, sSqrtJet56K_eq,
-    sAddJet56K_eq, sMulJetK56K_eq, evalSolDirect56K_eq, evalDihDirect56K_eq,
-    qMulAff0K_eq, qMulAff1K_eq, qMulAff2K_eq]
-
-private theorem evalEulerDirect56_eq (c0Eff cy1 cy2 cy3 : SI) (box : SBox56) (tags : Nat) (sqrts : List OxI.QR) :
-    evalEulerDirect56 c0Eff cy1 cy2 cy3 box tags sqrts =
-      evalEulerDirect56Spec c0Eff cy1 cy2 cy3 box tags sqrts := by
-  cases sqrts with
-  | nil => rfl
-  | cons s0 rest =>
-    cases rest with
-    | nil => rfl
-    | cons s1 rest2 =>
-      cases rest2 with
-      | nil => rfl
-      | cons s2 rest3 =>
-        cases rest3 with
-        | nil => rfl
-        | cons s3 rest4 =>
-          cases rest4 with
-          | nil =>
-            unfold evalEulerDirect56 evalEulerDirect56Spec
-            dsimp only
-            rw [evalTetraGeom56K_eq]
-            cases evalTetraGeom56 box tags s0 s1 s2 s3 with
-            | none => rfl
-            | some tup =>
-              rcases tup with ⟨sol, dih0, dih1, dih2⟩
-              dsimp only
-              simp only [bool_casesOn_ite, siMul56K_eq, siSubK_eq, sAddJet56K_eq,
-                qMulAff0K_eq, qMulAff1K_eq, qMulAff2K_eq, sMulJetK56K_eq]
-          | cons _ _ => rfl
-
-private theorem evalLagrangeDirect56_eq (cHalfSub cTwoDih cR1 c0Eff : SI) (box : SBox56)
-    (tags : Nat) (sqrts : List OxI.QR) :
-    evalLagrangeDirect56 cHalfSub cTwoDih cR1 c0Eff box tags sqrts =
-      evalLagrangeDirect56Spec cHalfSub cTwoDih cR1 c0Eff box tags sqrts := by
-  cases sqrts with
-  | nil => rfl
-  | cons s0 rest =>
-    cases rest with
-    | nil => rfl
-    | cons s1 rest2 =>
-      cases rest2 with
-      | nil => rfl
-      | cons s2 rest3 =>
-        cases rest3 with
-        | nil => rfl
-        | cons s3 rest4 =>
-          cases rest4 with
-          | nil =>
-            unfold evalLagrangeDirect56 evalLagrangeDirect56Spec
-            dsimp only
-            rw [evalTetraGeom56K_eq]
-            cases evalTetraGeom56 box tags s0 s1 s2 s3 with
-            | none => rfl
-            | some tup =>
-              rcases tup with ⟨sol, dih0, dih1, dih2⟩
-              dsimp only
-              simp only [bool_casesOn_ite, siAddK_eq, siMul56K_eq, siSubK_eq,
-                sAddJet56K_eq, sSubJet56K_eq, sMulJetK56K_eq,
-                qMulAff0K_eq, qMulAff1K_eq, qMulAff2K_eq]
-          | cons _ _ => rfl
+theorem evalTetraGeom56K_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
+    (hpos : ∀ x, (tBox b).mem x → ∀ i : Fin 6, 0 < x i)
+    (hdpos : ∀ x, (tBox b).mem x → 0 < deltaXY x)
+    (hu1 : ∀ x, (tBox b).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
+    (hu2 : ∀ x, (tBox b).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
+    (hu3 : ∀ x, (tBox b).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
+    (hea : ∀ x, (tBox b).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
+    {tags : Nat} {s0 s1 s2 s3 : OxI.QR} {sol dih0 dih1 dih2 : SJet56}
+    (hev : evalTetraGeom56K (mkSBox56 b) tags s0 s1 s2 s3 = some (sol, dih0, dih1, dih2)) :
+    ∃ (fSol fD0 fD1 fD2 : (Fin 6 → ℝ) → ℝ),
+      V2Sound.SActiveEncl (mkSBox56 b) b fSol sol ∧
+      V2Sound.SActiveEncl (mkSBox56 b) b fD0 dih0 ∧
+      V2Sound.SActiveEncl (mkSBox56 b) b fD1 dih1 ∧
+      V2Sound.SActiveEncl (mkSBox56 b) b fD2 dih2 ∧
+      (∀ x, (tBox b).mem x → fSol x = solY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) ∧
+      (∀ x, (tBox b).mem x → fD0 x = cycDihY 0 x) ∧
+      (∀ x, (tBox b).mem x → fD1 x = cycDihY 1 x) ∧
+      (∀ x, (tBox b).mem x → fD2 x = cycDihY 2 x) := by
+  unfold evalTetraGeom56K at hev
+  obtain ⟨fSol, fD0, fD1, fD2, hSol, hD0, hD1, hD2, _, hEqS, hEq0, hEq1, hEq2⟩ :=
+    AnalyticTetra56Sound.evalTetraGeomAnalytic56K_sound hb q_siMem_pi2 q_siMem_pi4 q_siMem_threePi4 hev
+  have hmem : ∀ x, (tBox b).mem x → V2Sound.boxMemV2 b x := fun x hx => hx
+  refine ⟨fSol, fD0, fD1, fD2, hSol, hD0, hD1, hD2, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    have hsol_id := solY_eq_two_arctan_eulerA (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
+      (hpos x hx 0) (hpos x hx 1) (hpos x hx 2) (hu1 x hx) (hu2 x hx) (hu3 x hx) (hea x hx) (hdpos x hx)
+    rw [hEqS x (hmem x hx), hsol_id]
+    unfold AnalyticTetra56Sound.tDeltaY AnalyticTetra56Sound.tDeltaX AnalyticTetra56Sound.tEulerA2Y AnalyticTetra56Sound.tTwoEulerAY deltaY deltaX twoEulerAY
+    congr 2; congr 1; congr 1; ring
+  · intro x hx
+    rw [hEq0 x (hmem x hx), cycDihY, Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 0) (hdpos x hx)]
+    have hsq' : x 0 * (Real.sqrt (deltaXY x) * 2) = Real.sqrt (4 * (x 0 * x 0) * deltaXY x) := by
+      rw [q_sqrt_4_mul_sq (hpos x hx 0)]; ring
+    unfold AnalyticTetra56Sound.tD4_0Y AnalyticTetra56Sound.tDeltaX4 AnalyticTetra56Sound.tDeltaY AnalyticTetra56Sound.tDeltaX
+    simp only [deltaXY, deltaX, deltaX4] at hsq' ⊢; rw [hsq']
+  · intro x hx
+    have hsym : deltaX (x 1 * x 1) (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) = deltaXY x := by
+      unfold deltaXY deltaX; ring
+    rw [hEq1 x (hmem x hx), cycDihY, Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 1) (by rw [hsym]; exact hdpos x hx), hsym]
+    have hsq' : x 1 * (Real.sqrt (deltaXY x) * 2) = Real.sqrt (4 * (x 1 * x 1) * deltaXY x) := by
+      rw [q_sqrt_4_mul_sq (hpos x hx 1)]; ring
+    unfold AnalyticTetra56Sound.tD4_1Y AnalyticTetra56Sound.tDeltaX4 AnalyticTetra56Sound.tDeltaY AnalyticTetra56Sound.tDeltaX
+    simp only [deltaXY, deltaX, deltaX4] at hsq' ⊢; rw [hsq']
+  · intro x hx
+    have hsym : deltaX (x 2 * x 2) (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) = deltaXY x := by
+      unfold deltaXY deltaX; ring
+    rw [hEq2 x (hmem x hx)]
+    dsimp only [cycDihY]
+    rw [Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 2) (by rw [hsym]; exact hdpos x hx), hsym]
+    have hsq' : x 2 * (Real.sqrt (deltaXY x) * 2) = Real.sqrt (4 * (x 2 * x 2) * deltaXY x) := by
+      rw [q_sqrt_4_mul_sq (hpos x hx 2)]; ring
+    unfold AnalyticTetra56Sound.tD4_2Y AnalyticTetra56Sound.tDeltaX4 AnalyticTetra56Sound.tDeltaY AnalyticTetra56Sound.tDeltaX
+    simp only [deltaXY, deltaX, deltaX4] at hsq' ⊢; rw [hsq']
 
 /-- Direct `SJet56` Euler-taum soundness for `QuadDirect` (`evIneq2`, `evIneq4a`, `evIneq4b`). -/
 theorem eulerTaum_pos_direct_quad (c0 cy1 cy2 cy3 : OxI.QR)
@@ -1035,17 +1023,18 @@ theorem eulerTaum_pos_direct_quad (c0 cy1 cy2 cy3 : OxI.QR)
   intro cur tags sqrts R hv hsub hev
   have hb := V2Sound.mkSBox56_ok hv
   set box := mkSBox56 cur
-  rw [evalEulerDirect56_eq] at hev
-  unfold evalEulerDirect56Spec at hev
+  unfold evalEulerDirect56 at hev
   match sqrts with
   | [s0, s1, s2, s3] =>
-    cases hg : evalTetraGeom56 box tags s0 s1 s2 s3 with
+    cases hg : evalTetraGeom56K box tags s0 s1 s2 s3 with
     | none => simp only [hg] at hev; cases hev
     | some tup =>
       rcases tup with ⟨sol, dih0, dih1, dih2⟩
-      simp only [hg, Option.some.injEq] at hev; subst hev
+      simp only [hg, bool_casesOn_ite, siMul56K_eq, siSubK_eq, sAddJet56K_eq,
+        qMulAff0K_eq, qMulAff1K_eq, qMulAff2K_eq, sMulJetK56K_eq, Option.some.injEq] at hev
+      subst hev
       obtain ⟨fSol, fD0, fD1, fD2, hSol, hD0, hD1, hD2, hEqS, hEq0, hEq1, hEq2⟩ :=
-        evalTetraGeom56_sound hb (fun y hy => hpos y (hsub y hy)) (fun y hy => hdpos y (hsub y hy))
+        evalTetraGeom56K_sound hb (fun y hy => hpos y (hsub y hy)) (fun y hy => hdpos y (hsub y hy))
           (fun y hy => hu1 y (hsub y hy)) (fun y hy => hu2 y (hsub y hy))
           (fun y hy => hu3 y (hsub y hy)) (fun y hy => hea y (hsub y hy)) hg
       have hw0 := q_linAff0_encl hb ((25 / 13 : ℝ) * const1) 0 q_siMem_rhoSlope
@@ -1101,17 +1090,19 @@ theorem lagrangeTaum_pos_direct_quad (cDih r1 c0 : OxI.QR)
   intro cur tags sqrts R hv hsub hev
   have hb := V2Sound.mkSBox56_ok hv
   set box := mkSBox56 cur
-  rw [evalLagrangeDirect56_eq] at hev
-  unfold evalLagrangeDirect56Spec at hev
+  unfold evalLagrangeDirect56 at hev
   match sqrts with
   | [s0, s1, s2, s3] =>
-    cases hg : evalTetraGeom56 box tags s0 s1 s2 s3 with
+    cases hg : evalTetraGeom56K box tags s0 s1 s2 s3 with
     | none => simp only [hg] at hev; cases hev
     | some tup =>
       rcases tup with ⟨sol, dih0, dih1, dih2⟩
-      simp only [hg, Option.some.injEq] at hev; subst hev
+      simp only [hg, bool_casesOn_ite, siAddK_eq, siMul56K_eq, siSubK_eq,
+        sAddJet56K_eq, sSubJet56K_eq, sMulJetK56K_eq,
+        qMulAff0K_eq, qMulAff1K_eq, qMulAff2K_eq, Option.some.injEq] at hev
+      subst hev
       obtain ⟨fSol, fD0, fD1, fD2, hSol, hD0, hD1, hD2, hEqS, hEq0, hEq1, hEq2⟩ :=
-        evalTetraGeom56_sound hb (fun y hy => hpos y (hsub y hy)) (fun y hy => hdpos y (hsub y hy))
+        evalTetraGeom56K_sound hb (fun y hy => hpos y (hsub y hy)) (fun y hy => hdpos y (hsub y hy))
           (fun y hy => hu1 y (hsub y hy)) (fun y hy => hu2 y (hsub y hy))
           (fun y hy => hu3 y (hsub y hy)) (fun y hy => hea y (hsub y hy)) hg
       have hw0 := q_linAff0_encl hb ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) (2 * (qrToQ cDih : ℝ))

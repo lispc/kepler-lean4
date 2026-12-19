@@ -84,7 +84,7 @@ private theorem qr_val_63_24 : (qrToQ ⟨63, 24⟩ : ℝ) = 63 / 25 := by norm_n
 private theorem qr_val_61_19 : (qrToQ ⟨61, 19⟩ : ℝ) = 61 / 20 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_7071 : (qrToQ ⟨7071, 2499⟩ : ℝ) = 7071 / 2500 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_5657 : (qrToQ ⟨5657, 1999⟩ : ℝ) = 5657 / 2000 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-private theorem tqr_lag7_eq : (qrToQ ⟨7, 39⟩ : ℝ) = 7 / 40 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
+private theorem tqr_lag31_eq : (qrToQ ⟨31, 199⟩ : ℝ) = 31 / 200 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem tqr_val_2 : (qrToQ (Kepler.OxIslandBridge.tQR ⟨2, 0⟩) : ℝ) = 2 := qr_val_2
 private theorem tqr_val_3 : (qrToQ (Kepler.OxIslandBridge.tQR ⟨3, 0⟩) : ℝ) = 3 := qr_val_3
 private theorem tqr_val_63_24 : (qrToQ (Kepler.OxIslandBridge.tQR ⟨63, 24⟩) : ℝ) = 63 / 25 := qr_val_63_24
@@ -216,26 +216,26 @@ private theorem cond_dirty_y1_std3 : LpDeltaCond box_dirty_y1_std3 := by
   fin_cases i <;> simp only [fin6_0, fin6_1, fin6_2, fin6_3, fin6_4, fin6_5] <;> linarith
 
 private theorem siMem_halfSubQuadLag :
-    V2Sound.siMem cHalfSubQuadLag ((1 / 2 : ℝ) - (qrToQ ⟨(7 : Int), 39⟩ : ℝ)) := by
-  have heq : (1 / 2 : ℝ) - (qrToQ ⟨(7 : Int), 39⟩ : ℝ) = (qrToQ ⟨(13 : Int), 39⟩ : ℝ) := by
+    V2Sound.siMem cHalfSubQuadLag ((1 / 2 : ℝ) - (qrToQ ⟨(31 : Int), 199⟩ : ℝ)) := by
+  have heq : (1 / 2 : ℝ) - (qrToQ ⟨(31 : Int), 199⟩ : ℝ) = (qrToQ ⟨(69 : Int), 199⟩ : ℝ) := by
     norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  rw [heq]; exact V2Sound.siMem_packQR56 ⟨13, 39⟩
+  rw [heq]; exact V2Sound.siMem_packQR56 ⟨69, 199⟩
 
 private theorem siMem_twoDihQuadLag :
-    V2Sound.siMem cTwoDihQuadLag (2 * (qrToQ ⟨(7 : Int), 39⟩ : ℝ)) := by
-  have heq : 2 * (qrToQ ⟨(7 : Int), 39⟩ : ℝ) = (qrToQ ⟨(7 : Int), 19⟩ : ℝ) := by
+    V2Sound.siMem cTwoDihQuadLag (2 * (qrToQ ⟨(31 : Int), 199⟩ : ℝ)) := by
+  have heq : 2 * (qrToQ ⟨(31 : Int), 199⟩ : ℝ) = (qrToQ ⟨(31 : Int), 99⟩ : ℝ) := by
     norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  rw [heq]; exact V2Sound.siMem_packQR56 ⟨7, 19⟩
+  rw [heq]; exact V2Sound.siMem_packQR56 ⟨31, 99⟩
 
 private theorem siMem_c0EffLag (c0 : OxI.QR) :
     V2Sound.siMem
       (siAdd (siSub (siSub .zero (siMul56 qSiSol0 (siPackQR56 ⟨1, 1⟩)))
-                    (siMul56 qSiPi (siPackQR56 ⟨7, 39⟩)))
+                    (siMul56 qSiPi (siPackQR56 ⟨31, 199⟩)))
              (siPackQR56 c0))
-      (-(sol0 * (1 / 2 : ℝ)) - Real.pi * (qrToQ ⟨(7 : Int), 39⟩ : ℝ) + (qrToQ c0 : ℝ)) := by
+      (-(sol0 * (1 / 2 : ℝ)) - Real.pi * (qrToQ ⟨(31 : Int), 199⟩ : ℝ) + (qrToQ c0 : ℝ)) := by
   have h := V2Sound.siMem_add (V2Sound.siMem_sub (V2Sound.siMem_sub V2Sound.siMem_zero
       (V2Sound.siMem_mul56 q_siMem_sol0 (V2Sound.siMem_packQR56 ⟨1, 1⟩)))
-      (V2Sound.siMem_mul56 q_siMem_pi (V2Sound.siMem_packQR56 ⟨7, 39⟩))) (V2Sound.siMem_packQR56 c0)
+      (V2Sound.siMem_mul56 q_siMem_pi (V2Sound.siMem_packQR56 ⟨31, 199⟩))) (V2Sound.siMem_packQR56 c0)
   have hhalf : (V2Sound.qrToQ ⟨(1 : Int), 1⟩ : ℝ) = 1 / 2 := by norm_num [V2Sound.qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   rw [hhalf, zero_sub] at h; exact h
 
@@ -256,11 +256,11 @@ private theorem quad_num1_pos (box : CBox6) (tree : LpTreeL2Plus)
     (hchk : checkLpTreeFlat56 [mkLagNum1] none [] box tree = true)
     (hpos : ∀ i : Fin 6, 0 < (qrToQ (box.lo i) : ℝ))
     {y1 y2 y3 y4 y5 y6 : ℝ} (hv : (tBox box).mem (vec6 y1 y2 y3 y4 y5 y6)) :
-    0 < num1 ((1 / 2 : ℝ) * rho y1 + 7 / 40) ((1 / 2 : ℝ) * rho y2 - 7 / 40)
-      ((1 / 2 : ℝ) * rho y3 - 7 / 40) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 y6) := by
-  have hres := lagrangeNum1_pos_flat56 ⟨7, 39⟩ mkLagNum1 (fun _ _ => rfl) box [] tree (quad_box_mem_pos hpos) hchk
+    0 < num1 ((1 / 2 : ℝ) * rho y1 + 31 / 200) ((1 / 2 : ℝ) * rho y2 - 31 / 200)
+      ((1 / 2 : ℝ) * rho y3 - 31 / 200) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 y6) := by
+  have hres := lagrangeNum1_pos_flat56 ⟨31, 199⟩ mkLagNum1 (fun _ _ => rfl) box [] tree (quad_box_mem_pos hpos) hchk
     (vec6 y1 y2 y3 y4 y5 y6) hv (by simp)
-  simpa only [lagrangeNum1Target, vec6, tqr_lag7_eq] using hres
+  simpa only [lagrangeNum1Target, vec6, tqr_lag31_eq] using hres
 
 private theorem quad_euler_ge (c0 c1 c2 c3 : OxI.QR) (c0Eff s1 s2 s3 : SI)
     (h0 : V2Sound.siMem c0Eff ((qrToQ c0 : ℝ) - sol0))
@@ -279,7 +279,7 @@ private theorem quad_euler_ge (c0 c1 c2 c3 : OxI.QR) (c0Eff s1 s2 s3 : SI)
     box sym tree hpre.1 hpre.2.1 hpre.2.2.1 hpre.2.2.2.1 hpre.2.2.2.2.1 hpre.2.2.2.2.2 hchk v hv hsym
 
 private theorem quad_lagrange_ge (c0 : OxI.QR) (c0Eff : SI)
-    (hc0 : V2Sound.siMem c0Eff (-(sol0 * (1 / 2 : ℝ)) - Real.pi * (qrToQ ⟨7, 39⟩ : ℝ) + (qrToQ c0 : ℝ)))
+    (hc0 : V2Sound.siMem c0Eff (-(sol0 * (1 / 2 : ℝ)) - Real.pi * (qrToQ ⟨31, 199⟩ : ℝ) + (qrToQ c0 : ℝ)))
     (box : CBox6) (sym : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
     (l4 u4 l6 u6 cD : ℝ) (hl4 : 63 / 25 ≤ l4) (hu4 : u4 ≤ 61 / 20) (hl6 : 2 ≤ l6) (hu6 : u6 ≤ 5657 / 2000) (hcD : 0 ≤ cD)
     (hmem : ∀ x, (tBox box).mem x → (2 ≤ x 0 ∧ x 0 ≤ 63 / 25) ∧ (2 ≤ x 1 ∧ x 1 ≤ 63 / 25) ∧
@@ -289,11 +289,11 @@ private theorem quad_lagrange_ge (c0 : OxI.QR) (c0Eff : SI)
     (v : Fin 6 → ℝ) (hv : (tBox box).mem v) (hsym : ∀ p ∈ sym, v p.1 ≤ v p.2) :
     0 < lagrangeF (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) + (qrToQ c0 : ℝ) := by
   have hpre := quad_box_pre hl4 hu4 hl6 hu6 hcD hmem hΔ
-  have hres := lagrangeTaum_pos_direct_quad ⟨7, 39⟩ ⟨-3, 19⟩ c0 cHalfSubQuadLag cTwoDihQuadLag cR1QuadLag c0Eff
+  have hres := lagrangeTaum_pos_direct_quad ⟨31, 199⟩ ⟨-1, 9⟩ c0 cHalfSubQuadLag cTwoDihQuadLag cR1QuadLag c0Eff
     siMem_halfSubQuadLag siMem_twoDihQuadLag (V2Sound.siMem_packQR56 _) hc0
     box sym tree hpre.1 hpre.2.1 hpre.2.2.1 hpre.2.2.2.1 hpre.2.2.2.2.1 hpre.2.2.2.2.2 hchk v hv hsym
-  have hq2 : (qrToQ ⟨-3, 19⟩ : ℝ) = -3 / 20 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  simpa [tqr_lag7_eq, hq2, lagrangeF] using hres
+  have hq2 : (qrToQ ⟨-1, 9⟩ : ℝ) = -1 / 10 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
+  simpa [tqr_lag31_eq, hq2, lagrangeF] using hres
 
 /-- **Ineq 1 (`std3`)**: `0 ≤ taum y1 y2 y3 y4 y5 y6` on `[2, 63/25]^6`. -/
 
@@ -390,7 +390,7 @@ theorem taum_ge_std4_lo {y1 y2 y3 y4 y5 y6 : ℝ}
     · rw [← taum_swap23 y1 y2 y3 y4 2 2] at h6; exact le_trans (hbase y3 y2 hy3 hy2 h32) (le_trans h6 h5)
   intro a2 a3 ha2 ha3 h23
   have hbox := tBox_eq_bounds box_ineq2_std4_lo 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (63 / 25) 3 2 2 2 2
-    (by simp [box_ineq2_std4_lo, vec6, qr_val_2, qr_val_3, qr_val_63_24])
+    (by simp [box_ineq2_std4_lo, ineq2_std4_lo_sb0, vec6, qr_val_2, qr_val_3, qr_val_63_24])
   have hres := quad_euler_ge ⟨-103, 999⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ c0EffIneq2 .zero .zero .zero
     (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) q_siMem_sol0)
     (by rw [qr_val_zero]; exact V2Sound.siMem_zero) (by rw [qr_val_zero]; exact V2Sound.siMem_zero) (by rw [qr_val_zero]; exact V2Sound.siMem_zero)
@@ -415,7 +415,7 @@ theorem taum_ge_qpro_std_lo {y1 y2 y3 y4 y5 y6 : ℝ}
     · rw [← taum_swap23 y1 y2 y3 y4 2 2] at h6; linarith [hbase y3 y2 hy3 hy2 h32]
   intro a2 a3 ha2 ha3 h23
   have hbox := tBox_eq_bounds box_ineq4a_qpro_std 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (7071 / 2500) (61 / 20) 2 2 2 2
-    (by simp [box_ineq4a_qpro_std, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_7071])
+    (by simp [box_ineq4a_qpro_std, ineq4a_qpro_std_sb0, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_7071])
   have hres := quad_euler_ge ⟨-159408, 999999⟩ ⟨-3, 39⟩ ⟨-3, 39⟩ ⟨3, 24⟩ c0EffIneq4a (siPackQR56 ⟨-3, 39⟩) (siPackQR56 ⟨-3, 39⟩) (siPackQR56 ⟨3, 24⟩)
     (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) q_siMem_sol0) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
     box_ineq4a_qpro_std [(1, 2)] tree_ineq4a_qpro_std (7071 / 2500) (61 / 20) 2 2 0 (by norm_num) le_rfl le_rfl (by norm_num) le_rfl
@@ -433,7 +433,7 @@ theorem taum_ge_qpro_pro_lo {y1 y2 y3 y4 y5 y6 : ℝ}
   have h5 := taum_pin_y5_lo hy1 hy2 hy3 ⟨by linarith, hy4.2⟩ hy5 ⟨by linarith, hy6.2⟩
   have h6 := taum_pin_y6_lo hy1 hy2 hy3 ⟨by linarith, hy4.2⟩ (by norm_num) hy6.1 hy6.2
   have hbox := tBox_eq_bounds box_ineq4b_qpro_pro 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (7071 / 2500) (61 / 20) 2 2 (63 / 25) (63 / 25)
-    (by simp [box_ineq4b_qpro_pro, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_7071])
+    (by simp [box_ineq4b_qpro_pro, ineq4b_qpro_pro_sb0, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_7071])
   have hres := quad_euler_ge ⟨-317592, 999999⟩ ⟨3, 39⟩ ⟨3, 39⟩ ⟨-3, 24⟩ c0EffIneq4b (siPackQR56 ⟨3, 39⟩) (siPackQR56 ⟨3, 39⟩) (siPackQR56 ⟨-3, 24⟩)
     (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) q_siMem_sol0) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
     box_ineq4b_qpro_pro [] tree_ineq4b_qpro_pro (7071 / 2500) (61 / 20) (63 / 25) (63 / 25) 0 (by norm_num) le_rfl (by norm_num) (by norm_num) le_rfl
