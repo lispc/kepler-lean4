@@ -1021,8 +1021,92 @@ noncomputable def evalPhLagrangeDirect56 (cHalfSub cTwoDih cR1 c0Eff : SI)
     let v5 := siAddK d5_0 (siMul56K s5 (siAddK box.c.c0 box.c.c1))
     .lin v5 ⟨Bool.casesOn box.a.a0 .zero s5, Bool.casesOn box.a.a1 .zero s5, .zero, .zero, .zero, .zero⟩
 
-/-- Direct 3D `SJet56` `taum` evaluator (kernel twin). -/
-noncomputable def evalPhLin3DDirect56
+@[inline] noncomputable def phIsZeroK (I : SI) : Bool :=
+  SI.casesOn I true (fun _ _ => false) (fun _ _ => false) (fun _ _ => false)
+
+@[inline] noncomputable def phMAK (acc s x : SI) : SI :=
+  SI.casesOn s acc
+    (fun a b => siAddK acc (siMul56K (.pos a b) x))
+    (fun a b => siAddK acc (siMul56K (.neg a b) x))
+    (fun a b => siAddK acc (siMul56K (.mix a b) x))
+
+/-- Lift a 3D affine-diagonal box `(y0, y1, y2)` into an enclosing 6D `SBox56`
+for `(y0, y1, y2, d3(y), d4(y), d5(y))`. -/
+@[inline] noncomputable def phLin3DBox6K (box : SBox56)
+    (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 : SI) : SBox56 :=
+  let c3 := siAddK (siAddK d3_0 (siMul56K s3_0 box.c.c0)) (siMul56K s3_1 (siAddK box.c.c1 box.c.c2))
+  let c4 := siAddK d4_0 (siMul56K s4 (siAddK box.c.c0 box.c.c2))
+  let c5 := siAddK d5_0 (siMul56K s5 (siAddK box.c.c0 box.c.c1))
+  let w3 := natCeilShift56K (Nat.add (wAbsK box.w.w0 s3_0) (Nat.add (wAbsK box.w.w1 s3_1) (wAbsK box.w.w2 s3_1)))
+  let w4 := natCeilShift56K (Nat.add (wAbsK box.w.w0 s4) (wAbsK box.w.w2 s4))
+  let w5 := natCeilShift56K (Nat.add (wAbsK box.w.w0 s5) (wAbsK box.w.w1 s5))
+  let a3 := Bool.casesOn (Nat.beq w3 Nat.zero) true false
+  let a4 := Bool.casesOn (Nat.beq w4 Nat.zero) true false
+  let a5 := Bool.casesOn (Nat.beq w5 Nat.zero) true false
+  ⟨⟨box.c.c0, box.c.c1, box.c.c2, c3, c4, c5⟩,
+   ⟨box.w.w0, box.w.w1, box.w.w2, w3, w4, w5⟩,
+   ⟨box.a.a0, box.a.a1, box.a.a2, a3, a4, a5⟩⟩
+
+/-- Pull back a 6D analytic `SJet56` along the constant-Jacobian affine map
+`F(y0, y1, y2) = (y0, y1, y2, d3_0 + s3_0*y0 + s3_1*(y1+y2), d4_0 + s4*(y0+y2), d5_0 + s5*(y0+y1))`.
+Emits a purely 3D jet (`r3..r5` empty when `a3..a5 = false`). -/
+noncomputable def phLin3DPullbackK (a3d : SBoxA) (s3_0 s3_1 s4 s5 : SI) (J : SJet56) : SJet56 :=
+  let r3Out : Option SRow3 := Bool.casesOn a3d.a3 none (some sRow3Zero)
+  let r4Out : Option SRow4 := Bool.casesOn a3d.a4 none (some sRow4Zero)
+  let r5Out : Option SRow5 := Bool.casesOn a3d.a5 none (some sRow5Zero)
+  SJet56.casesOn J
+    (fun v => .const v)
+    (fun v g =>
+      Bool.casesOn (phIsZeroK s3_0 && phIsZeroK s3_1 && phIsZeroK s4 && phIsZeroK s5)
+        (.lin v ⟨Bool.casesOn a3d.a0 .zero (phMAK (phMAK (phMAK g.p0 s3_0 g.p3) s4 g.p4) s5 g.p5),
+                 Bool.casesOn a3d.a1 .zero (phMAK (phMAK g.p1 s3_1 g.p3) s5 g.p5),
+                 Bool.casesOn a3d.a2 .zero (phMAK (phMAK g.p2 s3_1 g.p3) s4 g.p4),
+                 .zero, .zero, .zero⟩)
+        (.lin v ⟨Bool.casesOn a3d.a0 .zero g.p0, Bool.casesOn a3d.a1 .zero g.p1,
+                 Bool.casesOn a3d.a2 .zero g.p2, .zero, .zero, .zero⟩))
+    (fun v g e =>
+      Bool.casesOn (phIsZeroK s3_0 && phIsZeroK s3_1 && phIsZeroK s4 && phIsZeroK s5)
+        (let r0 := e.r012
+         let r3 : SRow3 := Option.casesOn e.r3 sRow3Zero id
+         let r4 : SRow4 := Option.casesOn e.r4 sRow4Zero id
+         let r5 : SRow5 := Option.casesOn e.r5 sRow5Zero id
+         let gp0 := Bool.casesOn a3d.a0 .zero (phMAK (phMAK (phMAK g.p0 s3_0 g.p3) s4 g.p4) s5 g.p5)
+         let gp1 := Bool.casesOn a3d.a1 .zero (phMAK (phMAK g.p1 s3_1 g.p3) s5 g.p5)
+         let gp2 := Bool.casesOn a3d.a2 .zero (phMAK (phMAK g.p2 s3_1 g.p3) s4 g.p4)
+         let c0 : SI × SI × SI := Bool.casesOn a3d.a0 (.zero, .zero, .zero)
+           (let m00 := phMAK (phMAK (phMAK r0.e00 s3_0 r3.e30) s4 r4.e40) s5 r5.e50
+            let m30 := phMAK (phMAK (phMAK r3.e30 s3_0 r3.e33) s4 r4.e43) s5 r5.e53
+            let m40 := phMAK (phMAK (phMAK r4.e40 s3_0 r4.e43) s4 r4.e44) s5 r5.e54
+            let m50 := phMAK (phMAK (phMAK r5.e50 s3_0 r5.e53) s4 r5.e54) s5 r5.e55
+            (phMAK (phMAK (phMAK m00 s3_0 m30) s4 m40) s5 m50,
+             Bool.casesOn a3d.a1 .zero
+               (let m10 := phMAK (phMAK (phMAK r0.e10 s3_0 r3.e31) s4 r4.e41) s5 r5.e51
+                phMAK (phMAK m10 s3_1 m30) s5 m50),
+             Bool.casesOn a3d.a2 .zero
+               (let m20 := phMAK (phMAK (phMAK r0.e20 s3_0 r3.e32) s4 r4.e42) s5 r5.e52
+                phMAK (phMAK m20 s3_1 m30) s4 m40)))
+         let c1 : SI × SI := Bool.casesOn a3d.a1 (.zero, .zero)
+           (let m11 := phMAK (phMAK r0.e11 s3_1 r3.e31) s5 r5.e51
+            let m31 := phMAK (phMAK r3.e31 s3_1 r3.e33) s5 r5.e53
+            let m51 := phMAK (phMAK r5.e51 s3_1 r5.e53) s5 r5.e55
+            (phMAK (phMAK m11 s3_1 m31) s5 m51,
+             Bool.casesOn a3d.a2 .zero
+               (let m21 := phMAK (phMAK r0.e21 s3_1 r3.e32) s5 r5.e52
+                let m41 := phMAK (phMAK r4.e41 s3_1 r4.e43) s5 r5.e54
+                phMAK (phMAK m21 s3_1 m31) s4 m41)))
+         let e22 := Bool.casesOn a3d.a2 .zero
+           (let m22 := phMAK (phMAK r0.e22 s3_1 r3.e32) s4 r4.e42
+            let m32 := phMAK (phMAK r3.e32 s3_1 r3.e33) s4 r4.e43
+            let m42 := phMAK (phMAK r4.e42 s3_1 r4.e43) s4 r4.e44
+            phMAK (phMAK m22 s3_1 m32) s4 m42)
+         .full v ⟨gp0, gp1, gp2, .zero, .zero, .zero⟩
+           ⟨⟨c0.1, c0.2.1, c1.1, c0.2.2, c1.2, e22⟩, r3Out, r4Out, r5Out⟩)
+        (.full v ⟨Bool.casesOn a3d.a0 .zero g.p0, Bool.casesOn a3d.a1 .zero g.p1,
+                  Bool.casesOn a3d.a2 .zero g.p2, .zero, .zero, .zero⟩
+          ⟨e.r012, r3Out, r4Out, r5Out⟩))
+
+/-- Exact 3D `SJet56` `taum` evaluator (preserves cross-slope cancellations for `≥ 2` slopes). -/
+noncomputable def evalPhLin3DExact56
     (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 : SI)
     (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
   match sqrts with
@@ -1068,6 +1152,51 @@ noncomputable def evalPhLin3DDirect56
             let acc := phOptAddLinK acc d3 c3
             some acc
   | _ => none
+
+/-- Direct 3D `SJet56` `taum` evaluator: uses closed-form `AnalyticTetra56` + `J^T H6 J` pullback
+when `s3_0 = s4 = s5 = 0` (exact correlation), and falls back to `evalPhLin3DExact56` otherwise. -/
+noncomputable def evalPhLin3DDirect56
+    (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List QR) : Option SJet56 :=
+  Bool.casesOn (phIsZeroK s3_0 && phIsZeroK s4 && phIsZeroK s5)
+    (evalPhLin3DExact56 d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0Eff cy0 cy1 cy2 c3 box tags sqrts)
+    (match sqrts with
+     | [s0, s1, s2, s3] =>
+       let t0 := tags % 4
+       let t1 := (tags / 4) % 4
+       let t2 := (tags / 16) % 4
+       let box6 := phLin3DBox6K box d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5
+       let pre := mkTetraPre56 box6
+       let delta := phLin3DPullbackK box.a s3_0 s3_1 s4 s5 pre.delta
+       Option.casesOn (sSqrtJet56K box s0 s1 s2 s3 delta) none (fun sqrtD =>
+         let twoSqrtD := sMulJetK56K sqrtD phSiTwo
+         let d4_0 := phLin3DPullbackK box.a s3_0 s3_1 s4 s5 (mkD4Jet0 box6.a pre)
+         Option.casesOn (evalDihAnalytic56 box phSiPi2 phSiPi4 phSiThreePi4 t0 d4_0
+             (tetraMulAff0K box box.c.c0 (Bool.casesOn box.a.a0 .zero siOne56) twoSqrtD)) none (fun dih0 =>
+           let d4_1 := phLin3DPullbackK box.a s3_0 s3_1 s4 s5 (mkD4Jet1 box6.a pre)
+           Option.casesOn (evalDihAnalytic56 box phSiPi2 phSiPi4 phSiThreePi4 t1 d4_1
+               (tetraMulAff1K box box.c.c1 (Bool.casesOn box.a.a1 .zero siOne56) twoSqrtD)) none (fun dih1 =>
+             let d4_2 := phLin3DPullbackK box.a s3_0 s3_1 s4 s5 (mkD4Jet2 box6.a pre)
+             Option.casesOn (evalDihAnalytic56 box phSiPi2 phSiPi4 phSiThreePi4 t2 d4_2
+                 (tetraMulAff2K box box.c.c2 (Bool.casesOn box.a.a2 .zero siOne56) twoSqrtD)) none (fun dih2 =>
+               let r0 := siAddK siOne56 (siMul56K (siSubK box.c.c0 phSiTwo) phSiRhoSlope)
+               let r1 := siAddK siOne56 (siMul56K (siSubK box.c.c1 phSiTwo) phSiRhoSlope)
+               let r2 := siAddK siOne56 (siMul56K (siSubK box.c.c2 phSiTwo) phSiRhoSlope)
+               let sr0 := Bool.casesOn box.a.a0 .zero phSiRhoSlope
+               let sr1 := Bool.casesOn box.a.a1 .zero phSiRhoSlope
+               let sr2 := Bool.casesOn box.a.a2 .zero phSiRhoSlope
+               let sumRD := sAddJet56K (sAddJet56K (tetraMulAff0K box r0 sr0 dih0) (tetraMulAff1K box r1 sr1 dih1))
+                                       (tetraMulAff2K box r2 sr2 dih2)
+               let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
+               let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
+               let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
+               let acc := sAddJet56K sumRD (.const c0Eff)
+               let acc := phOptAddLinK acc y0 cy0
+               let acc := phOptAddLinK acc y1 cy1
+               let acc := phOptAddLinK acc y2 cy2
+               let acc := phOptAddLinK acc (phLin3DJet3K box d3_0 s3_0 s3_1) c3
+               some acc))))
+     | _ => none)
 
 /-- Direct O(1) `SJet56` linear guard (kernel twin). -/
 noncomputable def evalPhLinearDirect56 (c0 c1 c2 c3 c4 c5 c6 : SI)

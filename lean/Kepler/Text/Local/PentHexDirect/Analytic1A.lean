@@ -17,7 +17,6 @@ public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56A
 public import Kepler.Text.Local.PentHexDirect.CertSoundDirect56
 public import Kepler.Text.Local.PentHexDirect.Shards.CertSmall
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AEar
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AEarDiag
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMid
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMidDiag
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMidPro

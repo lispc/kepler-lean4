@@ -18,22 +18,13 @@ public import Kepler.Text.Local.PentHexDirect.Analytic1A
 public import Kepler.Text.Local.PentHexDirect.SynqiwnAlg
 public import Kepler.Text.Local.PentHexDirect.PtolemyVpw
 public import Kepler.Text.Local.PentHexDirect.PentGeom
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_301
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_Kink
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_32A
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_32B
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_L20D1
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_L20D2
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1_L20T
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2_301
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2_Kink
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2_32A
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2_32B
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2_Flat
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1A
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E1B
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2A
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert5E2B
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert5MidA1B1
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5MidA1B2
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert5MidA2B1
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert5MidA2B2
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert5MidB2
 
 @[expose] public section
 

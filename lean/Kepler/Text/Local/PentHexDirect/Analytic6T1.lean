@@ -17,12 +17,9 @@ module
 public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56B
 public import Kepler.Text.Local.PentHexDirect.Analytic5T1
 public import Kepler.Text.Local.PentHexDirect.Poly6Base
-public import Kepler.Text.Local.PentHexDirect.Shards.CertSmall6
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert6Ear0
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB0
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB1
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB2
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB3
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarRest
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert6MidAll
 
 @[expose] public section
