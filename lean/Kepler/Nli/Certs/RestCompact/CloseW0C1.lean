@@ -195,21 +195,21 @@ private theorem close_ztg_branch (y1 y2 y3 y4 y5 y6 : ℝ) (b0 b2 b3 : Bool)
     (hb2 : if b2 then y3 ≤ 2 * h0 else 2 * h0 ≤ y3)
     (hb3 : if b3 then y4 ≤ 2 * h0 else 2 * h0 ≤ y4)
     (b000 : CBox6) (t000 : RestTree)
-    (ok000 : checkRestTreeAny [mkRestGamma4Nodes (cfgZ 2 (vec6 b0 true b2 b3 true true))] [.rad2Gt2] [] .id b000 t000)
+    (ok000 : checkRestTreeAnalytic56 [.gamma4 (cfgZ 2 (vec6 b0 true b2 b3 true true))] [.rad2Gt2] [] .id b000 t000 = true)
     (k100 : List (Fin 6)) (b100 : CBox6) (t100 : RestTree)
-    (ok100 : checkRestTreeAny ((k100.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b100 t100)
+    (ok100 : checkRestTreeAnalytic56 ((k100.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b100 t100 = true)
     (k010 : List (Fin 6)) (b010 : CBox6) (t010 : RestTree)
-    (ok010 : checkRestTreeAny ((k010.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b010 t010)
+    (ok010 : checkRestTreeAnalytic56 ((k010.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b010 t010 = true)
     (k001 : List (Fin 6)) (b001 : CBox6) (t001 : RestTree)
-    (ok001 : checkRestTreeAny ((k001.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b001 t001)
+    (ok001 : checkRestTreeAnalytic56 ((k001.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b001 t001 = true)
     (k110 : List (Fin 6)) (b110 : CBox6) (t110 : RestTree)
-    (ok110 : checkRestTreeAny ((k110.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b110 t110)
+    (ok110 : checkRestTreeAnalytic56 ((k110.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b110 t110 = true)
     (k101 : List (Fin 6)) (b101 : CBox6) (t101 : RestTree)
-    (ok101 : checkRestTreeAny ((k101.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b101 t101)
+    (ok101 : checkRestTreeAnalytic56 ((k101.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b101 t101 = true)
     (k011 : List (Fin 6)) (b011 : CBox6) (t011 : RestTree)
-    (ok011 : checkRestTreeAny ((k011.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b011 t011)
+    (ok011 : checkRestTreeAnalytic56 ((k011.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b011 t011 = true)
     (k111 : List (Fin 6)) (b111 : CBox6) (t111 : RestTree)
-    (ok111 : checkRestTreeAny ((k111.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.mkFn) [.rad2Gt2] [] .id b111 t111)
+    (ok111 : checkRestTreeAnalytic56 ((k111.map (fun k => RestDagSpec.deriv k (cfgZ 2 (vec6 b0 true b2 b3 true true)))).map RestDagSpec.toAnalytic) [.rad2Gt2] [] .id b111 t111 = true)
     (hchk : checkZtgCube b0 b2 b3 b000 b100 b010 b001 b110 b101 b011 b111
       k100 k010 k001 k110 k101 k011 k111 = true) :
     gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / (1 + 1 + 1 + 0 + 0) +
@@ -245,7 +245,7 @@ private theorem close_ztg_branch (y1 y2 y3 y4 y5 y6 : ℝ) (b0 b2 b3 : Bool)
       rw [h3e]; cases b3 <;> simpa [cfgZ, vec6] using hb3
     · have h := (hx 4).2; simp at h; simp [cfgZ, vec6]; linarith [two_hminus_lt_two_h0]
     · have h := (hx 5).2; simp at h; simp [cfgZ, vec6]; linarith [two_hminus_lt_two_h0]
-  have hmain := close_cube3_id_band (cfgZ 2 (vec6 b0 true b2 b3 true true)) 1 4 5
+  have hmain := close_cube3_id_band_a56 (cfgZ 2 (vec6 b0 true b2 b3 true true)) 1 4 5
     (by decide) (by decide) (by decide) ⟨rfl, rfl, rfl⟩ (vec6 y1 2 y3 y4 2 2) hdom_all hlm_all
     b000 t000 ok000 (boxOK_of_check c0.1.1.1) (boxLmOK_of_check rfl c0.1.1.2)
     (fun x hfix ha1 ha4 ha5 => ztg_mem_of_bounds h1l h1h h3l h3h h4l h4h hb0 hb2 hb3 c0.1.2 hfix ha1 ha4 ha5)
@@ -285,88 +285,88 @@ theorem nliRestZTGIJCF4_1_1_0_0 : bank_ZTGIJCF4_1_1_0_0 := by
   · by_cases hy3 : y3 ≤ 2 * h0
     · by_cases hy4 : y4 ≤ 2 * h0
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 true true true h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h hy1 hy3 hy4
-          b111_p256_fbase_box b111_p256_fbase_tree b111_p256_fbase_ok_any
-          [1] b111_p56_f2_box b111_p56_f2_tree b111_p56_f2_ok_any
-          [4] b111_p26_f5_box b111_p26_f5_tree b111_p26_f5_ok_any
-          [5] b111_p25_f6_box b111_p25_f6_tree b111_p25_f6_ok_any
-          [1, 4] b111_p6_f25_box b111_p6_f25_tree b111_p6_f25_ok_any
-          [1] b111_p5_f26_box b111_p5_f26_tree b111_p5_f26_ok_any
-          [4, 5] b111_p2_f56_box b111_p2_f56_tree b111_p2_f56_ok_any
-          [5, 1, 4] b111_pnone_f256_box b111_pnone_f256_tree b111_pnone_f256_ok_any
+          b111_p256_fbase_box b111_p256_fbase_tree b111_p256_fbase_ok
+          [1] b111_p56_f2_box b111_p56_f2_tree b111_p56_f2_ok
+          [4] b111_p26_f5_box b111_p26_f5_tree b111_p26_f5_ok
+          [5] b111_p25_f6_box b111_p25_f6_tree b111_p25_f6_ok
+          [1, 4] b111_p6_f25_box b111_p6_f25_tree b111_p6_f25_ok
+          [1] b111_p5_f26_box b111_p5_f26_tree b111_p5_f26_ok
+          [4, 5] b111_p2_f56_box b111_p2_f56_tree b111_p2_f56_ok
+          [5, 1, 4] b111_pnone_f256_box b111_pnone_f256_tree b111_pnone_f256_ok
           (by decide)
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 true true false h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h hy1 hy3 (le_of_not_ge hy4)
-          b110_p256_fbase_box b110_p256_fbase_tree b110_p256_fbase_ok_any
-          [1] b110_p56_f2_box b110_p56_f2_tree b110_p56_f2_ok_any
-          [4] b110_p26_f5_box b110_p26_f5_tree b110_p26_f5_ok_any
-          [5] b110_p25_f6_box b110_p25_f6_tree b110_p25_f6_ok_any
-          [1] b110_p6_f25_box b110_p6_f25_tree b110_p6_f25_ok_any
-          [1, 5] b110_p5_f26_box b110_p5_f26_tree b110_p5_f26_ok_any
-          [4, 5] b110_p2_f56_box b110_p2_f56_tree b110_p2_f56_ok_any
-          [5, 1] b110_pnone_f256_box b110_pnone_f256_tree b110_pnone_f256_ok_any
+          b110_p256_fbase_box b110_p256_fbase_tree b110_p256_fbase_ok
+          [1] b110_p56_f2_box b110_p56_f2_tree b110_p56_f2_ok
+          [4] b110_p26_f5_box b110_p26_f5_tree b110_p26_f5_ok
+          [5] b110_p25_f6_box b110_p25_f6_tree b110_p25_f6_ok
+          [1] b110_p6_f25_box b110_p6_f25_tree b110_p6_f25_ok
+          [1, 5] b110_p5_f26_box b110_p5_f26_tree b110_p5_f26_ok
+          [4, 5] b110_p2_f56_box b110_p2_f56_tree b110_p2_f56_ok
+          [5, 1] b110_pnone_f256_box b110_pnone_f256_tree b110_pnone_f256_ok
           (by decide)
     · by_cases hy4 : y4 ≤ 2 * h0
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 true false true h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h hy1 (le_of_not_ge hy3) hy4
-          b101_p256_fbase_box b101_p256_fbase_tree b101_p256_fbase_ok_any
-          [1] b101_p56_f2_box b101_p56_f2_tree b101_p56_f2_ok_any
-          [4] b101_p26_f5_box b101_p26_f5_tree b101_p26_f5_ok_any
-          [5] b101_p25_f6_box b101_p25_f6_tree b101_p25_f6_ok_any
-          [1] b101_p6_f25_box b101_p6_f25_tree b101_p6_f25_ok_any
-          [5, 1] b101_p5_f26_box b101_p5_f26_tree b101_p5_f26_ok_any
-          [5, 4] b101_p2_f56_box b101_p2_f56_tree b101_p2_f56_ok_any
-          [5, 1] b101_pnone_f256_box b101_pnone_f256_tree b101_pnone_f256_ok_any
+          b101_p256_fbase_box b101_p256_fbase_tree b101_p256_fbase_ok
+          [1] b101_p56_f2_box b101_p56_f2_tree b101_p56_f2_ok
+          [4] b101_p26_f5_box b101_p26_f5_tree b101_p26_f5_ok
+          [5] b101_p25_f6_box b101_p25_f6_tree b101_p25_f6_ok
+          [1] b101_p6_f25_box b101_p6_f25_tree b101_p6_f25_ok
+          [5, 1] b101_p5_f26_box b101_p5_f26_tree b101_p5_f26_ok
+          [5, 4] b101_p2_f56_box b101_p2_f56_tree b101_p2_f56_ok
+          [5, 1] b101_pnone_f256_box b101_pnone_f256_tree b101_pnone_f256_ok
           (by decide)
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 true false false h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h hy1 (le_of_not_ge hy3) (le_of_not_ge hy4)
-          b100_p256_fbase_box b100_p256_fbase_tree b100_p256_fbase_ok_any
-          [1] b100_p56_f2_box b100_p56_f2_tree b100_p56_f2_ok_any
-          [4] b100_p26_f5_box b100_p26_f5_tree b100_p26_f5_ok_any
-          [5] b100_p25_f6_box b100_p25_f6_tree b100_p25_f6_ok_any
-          [1] b100_p6_f25_box b100_p6_f25_tree b100_p6_f25_ok_any
-          [5, 1] b100_p5_f26_box b100_p5_f26_tree b100_p5_f26_ok_any
-          [4] b100_p2_f56_box b100_p2_f56_tree b100_p2_f56_ok_any
-          [5, 1] b100_pnone_f256_box b100_pnone_f256_tree b100_pnone_f256_ok_any
+          b100_p256_fbase_box b100_p256_fbase_tree b100_p256_fbase_ok
+          [1] b100_p56_f2_box b100_p56_f2_tree b100_p56_f2_ok
+          [4] b100_p26_f5_box b100_p26_f5_tree b100_p26_f5_ok
+          [5] b100_p25_f6_box b100_p25_f6_tree b100_p25_f6_ok
+          [1] b100_p6_f25_box b100_p6_f25_tree b100_p6_f25_ok
+          [5, 1] b100_p5_f26_box b100_p5_f26_tree b100_p5_f26_ok
+          [4] b100_p2_f56_box b100_p2_f56_tree b100_p2_f56_ok
+          [5, 1] b100_pnone_f256_box b100_pnone_f256_tree b100_pnone_f256_ok
           (by decide)
   · by_cases hy3 : y3 ≤ 2 * h0
     · by_cases hy4 : y4 ≤ 2 * h0
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 false true true h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h (le_of_not_ge hy1) hy3 hy4
-          b011_p256_fbase_box b011_p256_fbase_tree b011_p256_fbase_ok_any
-          [1] b011_p56_f2_box b011_p56_f2_tree b011_p56_f2_ok_any
-          [4] b011_p26_f5_box b011_p26_f5_tree b011_p26_f5_ok_any
-          [5] b011_p25_f6_box b011_p25_f6_tree b011_p25_f6_ok_any
-          [1] b011_p6_f25_box b011_p6_f25_tree b011_p6_f25_ok_any
-          [1] b011_p5_f26_box b011_p5_f26_tree b011_p5_f26_ok_any
-          [4, 5] b011_p2_f56_box b011_p2_f56_tree b011_p2_f56_ok_any
-          [1, 5] b011_pnone_f256_box b011_pnone_f256_tree b011_pnone_f256_ok_any
+          b011_p256_fbase_box b011_p256_fbase_tree b011_p256_fbase_ok
+          [1] b011_p56_f2_box b011_p56_f2_tree b011_p56_f2_ok
+          [4] b011_p26_f5_box b011_p26_f5_tree b011_p26_f5_ok
+          [5] b011_p25_f6_box b011_p25_f6_tree b011_p25_f6_ok
+          [1] b011_p6_f25_box b011_p6_f25_tree b011_p6_f25_ok
+          [1] b011_p5_f26_box b011_p5_f26_tree b011_p5_f26_ok
+          [4, 5] b011_p2_f56_box b011_p2_f56_tree b011_p2_f56_ok
+          [1, 5] b011_pnone_f256_box b011_pnone_f256_tree b011_pnone_f256_ok
           (by decide)
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 false true false h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h (le_of_not_ge hy1) hy3 (le_of_not_ge hy4)
-          b010_p256_fbase_box b010_p256_fbase_tree b010_p256_fbase_ok_any
-          [1] b010_p56_f2_box b010_p56_f2_tree b010_p56_f2_ok_any
-          [4] b010_p26_f5_box b010_p26_f5_tree b010_p26_f5_ok_any
-          [5] b010_p25_f6_box b010_p25_f6_tree b010_p25_f6_ok_any
-          [1] b010_p6_f25_box b010_p6_f25_tree b010_p6_f25_ok_any
-          [1] b010_p5_f26_box b010_p5_f26_tree b010_p5_f26_ok_any
-          [5, 4] b010_p2_f56_box b010_p2_f56_tree b010_p2_f56_ok_any
-          [1] b010_pnone_f256_box b010_pnone_f256_tree b010_pnone_f256_ok_any
+          b010_p256_fbase_box b010_p256_fbase_tree b010_p256_fbase_ok
+          [1] b010_p56_f2_box b010_p56_f2_tree b010_p56_f2_ok
+          [4] b010_p26_f5_box b010_p26_f5_tree b010_p26_f5_ok
+          [5] b010_p25_f6_box b010_p25_f6_tree b010_p25_f6_ok
+          [1] b010_p6_f25_box b010_p6_f25_tree b010_p6_f25_ok
+          [1] b010_p5_f26_box b010_p5_f26_tree b010_p5_f26_ok
+          [5, 4] b010_p2_f56_box b010_p2_f56_tree b010_p2_f56_ok
+          [1] b010_pnone_f256_box b010_pnone_f256_tree b010_pnone_f256_ok
           (by decide)
     · by_cases hy4 : y4 ≤ 2 * h0
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 false false true h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h (le_of_not_ge hy1) (le_of_not_ge hy3) hy4
-          b001_p256_fbase_box b001_p256_fbase_tree b001_p256_fbase_ok_any
-          [1] b001_p56_f2_box b001_p56_f2_tree b001_p56_f2_ok_any
-          [4] b001_p26_f5_box b001_p26_f5_tree b001_p26_f5_ok_any
-          [5] b001_p25_f6_box b001_p25_f6_tree b001_p25_f6_ok_any
-          [1] b001_p6_f25_box b001_p6_f25_tree b001_p6_f25_ok_any
-          [5] b001_p5_f26_box b001_p5_f26_tree b001_p5_f26_ok_any
-          [5, 4] b001_p2_f56_box b001_p2_f56_tree b001_p2_f56_ok_any
-          [5, 1] b001_pnone_f256_box b001_pnone_f256_tree b001_pnone_f256_ok_any
+          b001_p256_fbase_box b001_p256_fbase_tree b001_p256_fbase_ok
+          [1] b001_p56_f2_box b001_p56_f2_tree b001_p56_f2_ok
+          [4] b001_p26_f5_box b001_p26_f5_tree b001_p26_f5_ok
+          [5] b001_p25_f6_box b001_p25_f6_tree b001_p25_f6_ok
+          [1] b001_p6_f25_box b001_p6_f25_tree b001_p6_f25_ok
+          [5] b001_p5_f26_box b001_p5_f26_tree b001_p5_f26_ok
+          [5, 4] b001_p2_f56_box b001_p2_f56_tree b001_p2_f56_ok
+          [5, 1] b001_pnone_f256_box b001_pnone_f256_tree b001_pnone_f256_ok
           (by decide)
       · exact close_ztg_branch y1 y2 y3 y4 y5 y6 false false false h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h (le_of_not_ge hy1) (le_of_not_ge hy3) (le_of_not_ge hy4)
-          b000_p256_fbase_box b000_p256_fbase_tree b000_p256_fbase_ok_any
-          [1] b000_p56_f2_box b000_p56_f2_tree b000_p56_f2_ok_any
-          [4] b000_p26_f5_box b000_p26_f5_tree b000_p26_f5_ok_any
-          [5] b000_p25_f6_box b000_p25_f6_tree b000_p25_f6_ok_any
-          [1] b000_p6_f25_box b000_p6_f25_tree b000_p6_f25_ok_any
-          [1, 5] b000_p5_f26_box b000_p5_f26_tree b000_p5_f26_ok_any
-          [4] b000_p2_f56_box b000_p2_f56_tree b000_p2_f56_ok_any
-          [1, 5] b000_pnone_f256_box b000_pnone_f256_tree b000_pnone_f256_ok_any
+          b000_p256_fbase_box b000_p256_fbase_tree b000_p256_fbase_ok
+          [1] b000_p56_f2_box b000_p56_f2_tree b000_p56_f2_ok
+          [4] b000_p26_f5_box b000_p26_f5_tree b000_p26_f5_ok
+          [5] b000_p25_f6_box b000_p25_f6_tree b000_p25_f6_ok
+          [1] b000_p6_f25_box b000_p6_f25_tree b000_p6_f25_ok
+          [1, 5] b000_p5_f26_box b000_p5_f26_tree b000_p5_f26_ok
+          [4] b000_p2_f56_box b000_p2_f56_tree b000_p2_f56_ok
+          [1, 5] b000_pnone_f256_box b000_pnone_f256_tree b000_pnone_f256_ok
           (by decide)
 
 /-! ## 5 L0 `V4`-Symmetry Closures -/

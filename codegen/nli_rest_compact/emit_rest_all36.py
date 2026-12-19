@@ -805,8 +805,18 @@ class TreeEmitCtx:
                 core = f".quad {sig} {sqrt_list_lit(sqrts)}"
             elif k == "dchol":
                 lam = lf["lam"]
-                lam_s = "vec6Nat " + " ".join(str(int(v)) for v in lam)
+                lam_t = tuple(int(v) for v in lam)
+                lam_s = "vec6Nat " + " ".join(str(v) for v in lam_t)
                 core = f".dualChol {sig} {sqrt_list_lit(sqrts)} ({lam_s})"
+                if (
+                    self.engine == "analytic56"
+                    and self.tr.get("tree_id") == "m0_y1pin_d1"
+                    and lam_t == (0, 27961, 34319, 0, 72851, 41938)
+                ):
+                    # Analytic56 Hessian differs by ~0.001 on e21/e11 vs Flat56 on this tight box;
+                    # one axis-5 midpoint bisect closes both halves with the same lam (0 engine edits).
+                    cut5 = (lf["lo_f"][5] + lf["hi_f"][5]) / 2
+                    core = f".bisect 5 {qr_lit(cut5)} (\n{pad} {core}) (\n{pad} {core})"
             else:
                 raise ValueError(f"Unknown leaf kind: {k}")
             if len(self.disj_names) == 1:

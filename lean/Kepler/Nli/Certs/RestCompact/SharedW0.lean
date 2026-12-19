@@ -7,6 +7,7 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Engines.RestCompact.Flat56Bridge
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 public import Kepler.Nli.Certs.RestCompact.Shards.SH_D1_M0_MSSSSS
 public import Kepler.Nli.Certs.RestCompact.Shards.SH_GAMMA3F_0090
 
@@ -392,8 +393,8 @@ theorem sh_D1_M0_MSSSSS_deriv (x : Fin 6 → ℝ)
     0 < restDerivTarget 0 sh_D1_M0_cfg x := by
   open Kepler.Nli.RestCompact.Shards.SH_D1_M0_MSSSSS
        Kepler.Nli.RestCompact.Shards.SH_D1_M0_MSSSSS_S00 in
-  have hgoal := restDeriv_tree_sound_any 0 sh_D1_M0_cfg [] [] .v4
-    d1_m0_msssss_box d1_m0_msssss_tree d1_m0_msssss_ok_any (fun h => absurd rfl h)
+  have hgoal := restDeriv_tree_sound_analytic 0 sh_D1_M0_cfg [] [] .v4
+    d1_m0_msssss_box d1_m0_msssss_tree d1_m0_msssss_ok (fun h => absurd rfl h)
     (tBox_pos_of_ge2 fun i => by (fin_cases i <;> simp [d1_m0_msssss_box, vec6, qrToQ_toR]); norm_num)
     (tBox_del_of_wide8001
       (by simp [d1_m0_msssss_box, vec6, qrToQ_toR]; norm_num)

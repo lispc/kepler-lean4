@@ -589,10 +589,10 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
   have hband_M : ∀ (b0 : Bool) (b1 b2 b3 b4 : CBox6) (t1 t2 t3 t4 : RestTree),
       (if b0 then 2 * hminus ≤ y1 ∧ y1 ≤ 2 * h0 else 2 * h0 ≤ y1 ∧ y1 ≤ 2 * hplus) →
       let cfg := cfg54a b0 true
-      checkRestTreeAny [mkRestDerivNodes 2 cfg, mkRestDerivNodes 4 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b1 t1 →
-      checkRestTreeAny [mkRestDerivNodes 4 cfg] [.rad2Gt2, .eta126Lt] [] .id b2 t2 →
-      checkRestTreeAny [mkRestGamma4Nodes cfg, mkRestDerivNodes 3 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b3 t3 →
-      checkRestTreeAny [mkRestGamma4Nodes cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b4 t4 →
+      checkRestTreeAnalytic56 [.deriv 2 cfg, .deriv 4 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b1 t1 = true →
+      checkRestTreeAnalytic56 [.deriv 4 cfg] [.rad2Gt2, .eta126Lt] [] .id b2 t2 = true →
+      checkRestTreeAnalytic56 [.gamma4 cfg, .deriv 3 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b3 t3 = true →
+      checkRestTreeAnalytic56 [.gamma4 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b4 t4 = true →
       BoxOK b1 → BoxLmOK cfg b1 → BoxOK b2 → BoxLmOK cfg b2 →
       BoxOK b3 → BoxLmOK cfg b3 → BoxOK b4 → BoxLmOK cfg b4 →
       (∀ a2 a3 a4 a5 a6, 2 ≤ a2 → a2 ≤ 2 * hminus → 2 ≤ a3 → a3 ≤ 2 * hminus →
@@ -624,7 +624,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
           (cases b0 <;> simp at hb0 ⊢ <;> linarith))
       (fun _ _ _ h => by cases h)
       (fun c2 c6 h2l h2h h6l h6h => by
-        rcases eval_rad2_eta_tree cfg ∅ .z2_15_24 (Or.inr rfl) (by intro _ _ h; cases h) (fun _ i => by fin_cases i <;> rfl)
+        rcases eval_rad2_eta_tree_analytic cfg ∅ .z2_15_24 (Or.inr rfl) (by intro _ _ h; cases h) (fun _ i => by fin_cases i <;> rfl)
           [.gamma4 cfg] b4 t4 ok4 (by intro s hs; simp at hs; exact Or.inr hs) hb4 hlm4
           (vec6 y1 c2 2 (4927 / 2000) 2 c6) (hsub4 c2 c6 h2l h2h h6l h6h)
           (hdom_mk c2 2 (4927 / 2000) 2 c6 h2l h2h le_rfl (by linarith [nb17_two_hminus_bounds.1]) le_rfl (by linarith [two_h0_eq]) le_rfl (by linarith [nb17_two_hminus_bounds.1]) h6l h6h) with hF | ⟨_, h, _⟩ | hR | hE
@@ -633,7 +633,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         · exact Or.inr (Or.inl hR)
         · exact Or.inr (Or.inr hE))
       (fun c2 c4 c6 h2l h2h h4l h4h h6l h6h => by
-        rcases eval_rad2_eta_tree cfg {3} .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; subst hk; simp [cOxIdx3, vec6])
+        rcases eval_rad2_eta_tree_analytic cfg {3} .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; subst hk; simp [cOxIdx3, vec6])
           (fun _ i => by fin_cases i <;> rfl) [.gamma4 cfg, .deriv 3 cfg] b3 t3 ok3
           (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inr rfl; exact Or.inl ⟨3, by decide, rfl⟩)
           hb3 hlm3 (vec6 y1 c2 2 c4 2 c6) (hsub3 c2 c4 c6 h2l h2h (le_of_lt h4l) (le_trans h4h ha4h) h6l h6h)
@@ -643,7 +643,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         · exact Or.inr (Or.inr (Or.inl hR))
         · exact Or.inr (Or.inr (Or.inr hE)))
       (fun c2 c5 c6 h2l h2h h5l h5h h6l h6h => by
-        rcases eval_rad2_eta_tree cfg {4} .id (Or.inl rfl) (by intro h; cases h) (by intro h; cases h)
+        rcases eval_rad2_eta_tree_analytic cfg {4} .id (Or.inl rfl) (by intro h; cases h) (by intro h; cases h)
           [.deriv 4 cfg] b2 t2 ok2 (by intro s hs; simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
           hb2 hlm2 (vec6 y1 c2 2 a4 c5 c6) (hsub2 c2 a4 c5 c6 h2l h2h (by linarith [two_hminus_lo_rat]) ha4h (le_of_lt h5l) h5h h6l h6h)
           (hdom_mk c2 2 a4 c5 c6 h2l h2h le_rfl (by linarith [nb17_two_hminus_bounds.1]) (by linarith [two_hminus_lo_rat]) ha4h (le_of_lt h5l) h5h h6l h6h) with hF | ⟨k, hk, hD⟩ | hR | hE
@@ -652,7 +652,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         · exact Or.inr (Or.inr (Or.inl hR))
         · exact Or.inr (Or.inr (Or.inr hE)))
       (fun c3 c5 h3l h3h h5l h5h =>
-        eval_rad2_eta_tree cfg {2, 4} .z2_15_24 (Or.inr rfl)
+        eval_rad2_eta_tree_analytic cfg {2, 4} .z2_15_24 (Or.inr rfl)
           (by intro _ k hk; simp at hk; rcases hk with rfl | rfl <;> simp [cOxIdx3, vec6])
           (fun _ i => by fin_cases i <;> rfl) [.deriv 2 cfg, .deriv 4 cfg] b1 t1 ok1
           (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
@@ -669,9 +669,9 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         gamma4fgcy y1 a2 2 (2 * h0) 2 a6 lmfun / 2 + betaBumpLb > 0.0057 ∨
           yOfX rad2X y1 a2 2 (2 * h0) 2 a6 > 2 ∨ eta_y y1 a2 a6 ^ 2 < 1.34 ^ 2) →
       let cfg := cfg54a b0 false
-      checkRestTreeAny [mkRestDerivNodes 2 cfg, mkRestDerivNodes 4 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b1 t1 →
-      checkRestTreeAny [mkRestDerivNodes 4 cfg] [.rad2Gt2, .eta126Lt] [] .id b2 t2 →
-      checkRestTreeAny [mkRestDerivNodes 3 cfg, mkRestGamma4Nodes cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b3 t3 →
+      checkRestTreeAnalytic56 [.deriv 2 cfg, .deriv 4 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b1 t1 = true →
+      checkRestTreeAnalytic56 [.deriv 4 cfg] [.rad2Gt2, .eta126Lt] [] .id b2 t2 = true →
+      checkRestTreeAnalytic56 [.deriv 3 cfg, .gamma4 cfg] [.rad2Gt2, .eta126Lt] [] .z2_15_24 b3 t3 = true →
       BoxOK b1 → BoxLmOK cfg b1 → BoxOK b2 → BoxLmOK cfg b2 → BoxOK b3 → BoxLmOK cfg b3 →
       (∀ c3 c5, 2 ≤ c3 → c3 ≤ 2 * hminus → 2 ≤ c5 → c5 ≤ 2 * hminus → (tBox b1).mem (vec6 y1 y2 c3 y4 c5 y6)) →
       (∀ a2 c5 a6, 2 ≤ a2 → a2 ≤ 2 * hminus → 2 ≤ c5 → c5 ≤ 2 * hminus → 2 ≤ a6 → a6 ≤ 2 * hminus → (tBox b2).mem (vec6 y1 a2 2 y4 c5 a6)) →
@@ -703,7 +703,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         · exact Or.inr (Or.inl hR)
         · exact Or.inr (Or.inr hE))
       (fun c2 c4 c6 h2l' h2h' h4l' h4h' h6l' h6h' => by
-        rcases eval_rad2_eta_tree cfg {3} .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; subst hk; simp [cOxIdx3, vec6])
+        rcases eval_rad2_eta_tree_analytic cfg {3} .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; subst hk; simp [cOxIdx3, vec6])
           (fun _ i => by fin_cases i <;> rfl) [.deriv 3 cfg, .gamma4 cfg] b3 t3 ok3
           (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inr rfl)
           hb3 hlm3 (vec6 y1 c2 2 c4 2 c6) (hsub3 c2 c4 c6 h2l' h2h' (le_of_lt h4l') (le_trans h4h' h4h) h6l' h6h')
@@ -713,7 +713,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         · exact Or.inr (Or.inr (Or.inl hR))
         · exact Or.inr (Or.inr (Or.inr hE)))
       (fun c2 c5 c6 h2l' h2h' h5l' h5h' h6l' h6h' => by
-        rcases eval_rad2_eta_tree cfg {4} .id (Or.inl rfl) (by intro h; cases h) (by intro h; cases h)
+        rcases eval_rad2_eta_tree_analytic cfg {4} .id (Or.inl rfl) (by intro h; cases h) (by intro h; cases h)
           [.deriv 4 cfg] b2 t2 ok2 (by intro s hs; simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
           hb2 hlm2 (vec6 y1 c2 2 y4 c5 c6) (hsub2 c2 c5 c6 h2l' h2h' (le_of_lt h5l') h5h' h6l' h6h')
           (hdom_mk c2 2 y4 c5 c6 h2l' h2h' le_rfl (by linarith [nb17_two_hminus_bounds.1]) hy4ge h4h (le_of_lt h5l') h5h' h6l' h6h') with hF | ⟨k, hk, hD⟩ | hR | hE
@@ -722,7 +722,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
         · exact Or.inr (Or.inr (Or.inl hR))
         · exact Or.inr (Or.inr (Or.inr hE)))
       (fun c3 c5 h3l' h3h' h5l' h5h' =>
-        eval_rad2_eta_tree cfg {2, 4} .z2_15_24 (Or.inr rfl)
+        eval_rad2_eta_tree_analytic cfg {2, 4} .z2_15_24 (Or.inr rfl)
           (by intro _ k hk; simp at hk; rcases hk with rfl | rfl <;> simp [cOxIdx3, vec6])
           (fun _ i => by fin_cases i <;> rfl) [.deriv 2 cfg, .deriv 4 cfg] b1 t1 ok1
           (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
@@ -736,7 +736,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
   · let cfgM := cfg54a true true
     have hM := hband_M true m1_M_s1_z2_d35_box m1_M_s2_d5_box m1_M_s3_z2_d4F_box m1_M_s4_3D_F_box
       m1_M_s1_z2_d35_tree m1_M_s2_d5_tree m1_M_s3_z2_d4F_tree m1_M_s4_3D_F_tree ⟨h1l, hy1⟩
-      m1_M_s1_z2_d35_ok_any m1_M_s2_d5_ok_any m1_M_s3_z2_d4F_ok_any m1_M_s4_3D_F_ok_any
+      m1_M_s1_z2_d35_ok m1_M_s2_d5_ok m1_M_s3_z2_d4F_ok m1_M_s4_3D_F_ok
       (boxOK_of_bool m1_M_s1_z2_d35_box (by decide +kernel))
       (boxLmOK_of_bool _ m1_M_s1_z2_d35_box (by decide +kernel))
       (boxOK_of_bool m1_M_s2_d5_box (by decide +kernel))
@@ -755,7 +755,7 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a := by
       exact hband_L true m1_L_s1_z2_d35_box m1_L_s2_d5_box m1_L_s3_z2_d4F_box
         m1_L_s1_z2_d35_tree m1_L_s2_d5_tree m1_L_s3_z2_d4F_tree ⟨h1l, hy1⟩ (le_of_not_ge hy4)
         (fun a2 a6 h2l' h2h' h6l' h6h' => hM a2 2 (2 * h0) 2 a6 h2l' h2h' le_rfl (by linarith [nb17_two_hminus_bounds.1]) (le_of_lt two_hminus_lt_two_h0) le_rfl le_rfl (by linarith [nb17_two_hminus_bounds.1]) h6l' h6h')
-        m1_L_s1_z2_d35_ok_any m1_L_s2_d5_ok_any m1_L_s3_z2_d4F_ok_any
+        m1_L_s1_z2_d35_ok m1_L_s2_d5_ok m1_L_s3_z2_d4F_ok
         (boxOK_of_bool m1_L_s1_z2_d35_box (by decide +kernel))
         (boxLmOK_of_bool _ m1_L_s1_z2_d35_box (by decide +kernel))
         (boxOK_of_bool m1_L_s2_d5_box (by decide +kernel))
