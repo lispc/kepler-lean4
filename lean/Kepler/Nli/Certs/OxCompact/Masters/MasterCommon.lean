@@ -13,7 +13,7 @@ Provides the small, zero-sorry glue theorems shared by the 4 Master Parametric
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Sound
-public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Flat56Sound
+public import Kepler.Nli.Certs.OxCompact.Masters.M2DAnalytic56Sound
 public import Kepler.Nli.Certs.OxCompact.Masters.WingConcavSound
 public import Kepler.Nli.Certs.OxCompact.Masters.Bern2DSound
 public import Kepler.Nli.Engines.FlatJet56.Sound

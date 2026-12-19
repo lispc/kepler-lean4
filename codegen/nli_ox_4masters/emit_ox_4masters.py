@@ -160,6 +160,35 @@ def fmt_tree(tr, indent: int = 0, max_inline_depth: int = 2) -> str:
     return f"(.node {dim} {qr_lit(cut)} {fmt_tree(l, indent + 1)} {fmt_tree(r, indent + 1)})"
 
 
+def preorder_tree2ds(tr, lvs: list[dict]):
+    order: list[dict] = []
+
+    def walk(node):
+        if node[0] == "cert":
+            order.append(lvs[node[1]])
+            return ("cert",)
+        _, dim, cut, l, r = node
+        return ("node", dim, cut, walk(l), walk(r))
+
+    t2ds = walk(tr)
+    assert len(order) == len(lvs)
+    return t2ds, order
+
+
+def fmt_tree2ds(tr, indent: int = 0) -> str:
+    if tr[0] == "cert":
+        return ".cert"
+    _, dim, cut, l, r = tr
+    if indent < 6:
+        pad = "  " * (indent + 1)
+        return (
+            f"(.node {dim} {qr_lit(cut)}\n"
+            f"{pad}{fmt_tree2ds(l, indent + 1)}\n"
+            f"{pad}{fmt_tree2ds(r, indent + 1)})"
+        )
+    return f"(.node {dim} {qr_lit(cut)} {fmt_tree2ds(l, indent + 1)} {fmt_tree2ds(r, indent + 1)})"
+
+
 def parse_exact_bound(expr: str, is_hi: bool) -> F:
     e = expr.strip()
 
@@ -505,123 +534,137 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
     mcfg_lines += ["end Kepler.Nli.OxCompact.Masters.Shards.M2DCfg", ""]
     write_shard("M2DCfg.lean", "\n".join(mcfg_lines), "Zero-Mathlib M2DCfg (9 regimes x 7 corners)")
 
-    # 4. Emit 2D Master Corner leaf shards (PJet 2, <= 50 leaves/shard) & Tree shards
-    # Pack small (corner, ep) certs together into <= 50-leaf shards so tiny regimes compile in 1 file!
+    # 4. Emit 2D Master Corner leaf shards (`M2DAnalytic56Core` + `O(N)` preorder streaming trees)
+    def _fold_app_m(names: list[str]) -> str:
+        if len(names) == 1:
+            return names[0]
+        return f"({names[0]} ++ {_fold_app_m(names[1:])})"
+
+    def _fold_ok_m(names: list[str]) -> str:
+        if len(names) == 1:
+            return names[0]
+        return f"checkLeaf2DBatchAnalytic56_append {names[0]} ({_fold_ok_m(names[1:])})"
+
+    def _emit_ox_batch(lines: list[str], bname: str, okname: str, cfg_e: str, root_e: str, batch: list[dict], sub_sz: int = 30) -> None:
+        subs = [batch[i : i + sub_sz] for i in range(0, len(batch), sub_sz)]
+        if len(subs) == 1:
+            lines.append(f"noncomputable def {bname} : List Leaf2D := [")
+            for li, lf in enumerate(batch):
+                sep = "," if li + 1 < len(batch) else ""
+                sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
+                lines.append(
+                    f"  ⟨{qr_lit(lf['lo'][0])}, {qr_lit(lf['lo'][1])}, "
+                    f"{qr_lit(lf['hi'][0])}, {qr_lit(lf['hi'][1])}, {lf['sig']}, {sq}⟩{sep}"
+                )
+            lines.append("]")
+            lines.append(
+                f"theorem {okname} : checkLeaf2DBatchAnalytic56 {cfg_e} {root_e} {bname} = true := by decide +kernel"
+            )
+        else:
+            for si, sub in enumerate(subs):
+                lines.append(f"noncomputable def {bname}_p{si} : List Leaf2D := [")
+                for li, lf in enumerate(sub):
+                    sep = "," if li + 1 < len(sub) else ""
+                    sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
+                    lines.append(
+                        f"  ⟨{qr_lit(lf['lo'][0])}, {qr_lit(lf['lo'][1])}, "
+                        f"{qr_lit(lf['hi'][0])}, {qr_lit(lf['hi'][1])}, {lf['sig']}, {sq}⟩{sep}"
+                    )
+                lines.append("]")
+                lines.append(
+                    f"private theorem {okname}_p{si} : checkLeaf2DBatchAnalytic56 {cfg_e} {root_e} {bname}_p{si} = true := by decide +kernel"
+                )
+            lines.append(
+                f"noncomputable def {bname} : List Leaf2D := {_fold_app_m([f'{bname}_p{i}' for i in range(len(subs))])}"
+            )
+            lines.append(
+                f"theorem {okname} : checkLeaf2DBatchAnalytic56 {cfg_e} {root_e} {bname} = true := {_fold_ok_m([f'{okname}_p{i}' for i in range(len(subs))])}"
+            )
+
     for rname in REGIME_ORDER:
         j = m2d_data[rname]
-        # Collect list of (ep_tag, ci, batch_idx, leaves_slice)
-        all_chunks: list[tuple[str, int, int, list[dict]]] = []
-        cert_chunks_map: dict[tuple[str, int], list[tuple[str, str]]] = {}
-        bsize = 300
+        rlo = [F(j["y1_lo"]), F(j["y4_lo"])]
+        rhi = [F(j["y1_hi"]), F(j["y4_hi"])]
+        prepared_ox: list[tuple[str, int, object, list[dict]]] = []
+        tot_regime_leaves = 0
         for ci, cname in enumerate(CORNER_NAMES):
             cd = j["corners"][cname]
             eps = ["lo", "hi"] if "hi" in cd else ["lo"]
             for ep in eps:
                 lvs = cd[ep]["leaves"]
-                for bidx, off in enumerate(range(0, len(lvs), bsize)):
-                    all_chunks.append((ep, ci, bidx, lvs[off : off + bsize]))
+                boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in lvs]
+                tr = build_tree(boxes, rlo, rhi, [0, 1])
+                t2ds, ord_lvs = preorder_tree2ds(tr, lvs)
+                prepared_ox.append((ep, ci, t2ds, ord_lvs))
+                tot_regime_leaves += len(ord_lvs)
 
-        # Pack chunks into shards of <= 320 leaves each
-        shards_packed: list[list[tuple[str, int, int, list[dict]]]] = []
-        cur_shard: list[tuple[str, int, int, list[dict]]] = []
-        cur_cnt = 0
-        for ch in all_chunks:
-            n = len(ch[3])
-            if cur_shard and cur_cnt + n > 320:
-                shards_packed.append(cur_shard)
-                cur_shard = []
-                cur_cnt = 0
-            cur_shard.append(ch)
-            cur_cnt += n
-        if cur_shard:
-            shards_packed.append(cur_shard)
-
+        inline_regime = tot_regime_leaves <= 200
+        cert_chunks_map: dict[tuple[str, int], list[tuple[str | None, str]]] = {}
         r_shard_names: list[str] = []
-        for sk, group in enumerate(shards_packed):
-            sname = f"M2D_{rname}_S{sk:02d}"
-            r_shard_names.append(sname)
-            tot_n = sum(len(x[3]) for x in group)
-            lines = [
-                f"/- Zero-Mathlib `FlatCoreV2` `SJet2` corner shard `{sname}` ({tot_n} leaves). -/",
-                "module",
-                "",
-                "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg",
-                "public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Flat56Core",
-                "",
-                "@[expose] public section",
-                "",
-                f"namespace Kepler.Nli.OxCompact.Masters.Shards.{sname}",
-                "",
-                "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-                "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
-                "",
-                "set_option autoImplicit false",
-                "set_option maxRecDepth 500000",
-                "set_option maxHeartbeats 0",
-                "",
-            ]
-            for ep, ci, bidx, batch in group:
-                epCap = "Lo" if ep == "lo" else "Hi"
-                bname = f"b_{ep}_{ci}_{bidx}"
-                okname = f"ok_{ep}_{ci}_{bidx}"
-                cert_chunks_map.setdefault((ep, ci), []).append((sname, bname))
-                sub_sz = 10
-                subs = [batch[i : i + sub_sz] for i in range(0, len(batch), sub_sz)]
-                if len(subs) == 1:
-                    lines.append(f"noncomputable def {bname} : List Leaf2D := [")
-                    for li, lf in enumerate(batch):
-                        sep = "," if li + 1 < len(batch) else ""
-                        sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
-                        lines.append(
-                            f"  ⟨{qr_lit(lf['lo'][0])}, {qr_lit(lf['lo'][1])}, "
-                            f"{qr_lit(lf['hi'][0])}, {qr_lit(lf['hi'][1])}, {lf['sig']}, {sq}⟩{sep}"
-                        )
-                    lines.append("]")
-                    lines.append(
-                        f"theorem {okname} : checkLeaf2DBatchFlat56 cfg{epCap}_{rname}_{ci} root2_{rname} {bname} = true := by decide +kernel"
-                    )
-                else:
-                    for si, sub in enumerate(subs):
-                        lines.append(f"noncomputable def {bname}_p{si} : List Leaf2D := [")
-                        for li, lf in enumerate(sub):
-                            sep = "," if li + 1 < len(sub) else ""
-                            sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
-                            lines.append(
-                                f"  ⟨{qr_lit(lf['lo'][0])}, {qr_lit(lf['lo'][1])}, "
-                                f"{qr_lit(lf['hi'][0])}, {qr_lit(lf['hi'][1])}, {lf['sig']}, {sq}⟩{sep}"
-                            )
-                        lines.append("]")
-                        lines.append(
-                            f"private theorem {okname}_p{si} : checkLeaf2DBatchFlat56 cfg{epCap}_{rname}_{ci} root2_{rname} {bname}_p{si} = true := by decide +kernel"
-                        )
-                    def fold_app_m(names: list[str]) -> str:
-                        if len(names) == 1:
-                            return names[0]
-                        return f"({names[0]} ++ {fold_app_m(names[1:])})"
-                    def fold_ok_m(names: list[str]) -> str:
-                        if len(names) == 1:
-                            return names[0]
-                        return f"checkLeaf2DBatchFlat56_append {names[0]} ({fold_ok_m(names[1:])})"
-                    lines.append(
-                        f"noncomputable def {bname} : List Leaf2D := {fold_app_m([f'{bname}_p{i}' for i in range(len(subs))])}"
-                    )
-                    lines.append(
-                        f"theorem {okname} : checkLeaf2DBatchFlat56 cfg{epCap}_{rname}_{ci} root2_{rname} {bname} = true := {fold_ok_m([f'{okname}_p{i}' for i in range(len(subs))])}"
-                    )
-                lines.append("")
-            lines += [f"end Kepler.Nli.OxCompact.Masters.Shards.{sname}", ""]
-            write_shard(f"{sname}.lean", "\n".join(lines), f"M2D {rname} shard {sk:02d} ({tot_n} SJet2 leaves)")
 
-        # Emit M2D_<rname>_Tree.lean (zero-Mathlib, all 14/7 trees + root checks!)
+        if not inline_regime:
+            max_ox_shard = 500
+            all_chunks: list[tuple[str, int, int, list[dict]]] = []
+            for ep, ci, _, ord_lvs in prepared_ox:
+                k = max(1, (len(ord_lvs) + max_ox_shard - 1) // max_ox_shard)
+                csz = (len(ord_lvs) + k - 1) // k
+                for bidx, off in enumerate(range(0, len(ord_lvs), csz)):
+                    all_chunks.append((ep, ci, bidx, ord_lvs[off : off + csz]))
+
+            shards_packed: list[list[tuple[str, int, int, list[dict]]]] = []
+            cur_shard: list[tuple[str, int, int, list[dict]]] = []
+            cur_cnt = 0
+            for ch in all_chunks:
+                n = len(ch[3])
+                if cur_shard and cur_cnt + n > max_ox_shard:
+                    shards_packed.append(cur_shard)
+                    cur_shard = []
+                    cur_cnt = 0
+                cur_shard.append(ch)
+                cur_cnt += n
+            if cur_shard:
+                shards_packed.append(cur_shard)
+
+            for sk, group in enumerate(shards_packed):
+                sname = f"M2D_{rname}_S{sk:02d}"
+                r_shard_names.append(sname)
+                tot_n = sum(len(x[3]) for x in group)
+                lines = [
+                    f"/- Zero-Mathlib `M2DAnalytic56` `SJet2` corner shard `{sname}` ({tot_n} leaves). -/",
+                    "module",
+                    "",
+                    "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg",
+                    "public import Kepler.Nli.Certs.OxCompact.Masters.M2DAnalytic56Core",
+                    "",
+                    "@[expose] public section",
+                    "",
+                    f"namespace Kepler.Nli.OxCompact.Masters.Shards.{sname}",
+                    "",
+                    "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
+                    "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
+                    "",
+                    "set_option autoImplicit false",
+                    "set_option maxRecDepth 500000",
+                    "set_option maxHeartbeats 0",
+                    "",
+                ]
+                for ep, ci, bidx, batch in group:
+                    epCap = "Lo" if ep == "lo" else "Hi"
+                    bname = f"b_{ep}_{ci}_{bidx}"
+                    okname = f"ok_{ep}_{ci}_{bidx}"
+                    cert_chunks_map.setdefault((ep, ci), []).append((sname, bname))
+                    _emit_ox_batch(lines, bname, okname, f"cfg{epCap}_{rname}_{ci}", f"root2_{rname}", batch, sub_sz=30)
+                    lines.append("")
+                lines += [f"end Kepler.Nli.OxCompact.Masters.Shards.{sname}", ""]
+                write_shard(f"{sname}.lean", "\n".join(lines), f"M2D {rname} analytic shard {sk:02d} ({tot_n} SJet2 leaves)")
+
         tname = f"M2D_{rname}_Tree"
-        rlo = [F(j["y1_lo"]), F(j["y4_lo"])]
-        rhi = [F(j["y1_hi"]), F(j["y4_hi"])]
         tlines = [
-            f"/- Zero-Mathlib 2D cover trees & root checks for `{rname}` (all 7 corners). -/",
+            f"/- Zero-Mathlib `O(N)` preorder stream 2D cover trees & root checks for `{rname}` (all 7 corners). -/",
             "module",
             "",
             "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg",
-            "public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Flat56Core",
+            "public import Kepler.Nli.Certs.OxCompact.Masters.M2DAnalytic56Core",
         ]
         for sn in r_shard_names:
             tlines.append(f"public import Kepler.Nli.Certs.OxCompact.Masters.Shards.{sn}")
@@ -639,37 +682,40 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
             "set_option maxHeartbeats 0",
             "",
         ]
-        for ci, cname in enumerate(CORNER_NAMES):
-            cd = j["corners"][cname]
-            eps = ["lo", "hi"] if "hi" in cd else ["lo"]
-            for ep in eps:
+        if inline_regime:
+            for ep, ci, _, ord_lvs in prepared_ox:
                 epCap = "Lo" if ep == "lo" else "Hi"
-                lvs = cd[ep]["leaves"]
-                boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in lvs]
-                tr = build_tree(boxes, rlo, rhi, [0, 1])
-                bexpr = "[" + ", ".join(
-                    f"Kepler.Nli.OxCompact.Masters.Shards.{sn}.{bn}"
-                    for sn, bn in cert_chunks_map[(ep, ci)]
-                ) + "]"
-                tlines.append(f"noncomputable def batches_{ep}_{ci} : List (List Leaf2D) := {bexpr}")
-                tlines.append(f"noncomputable def tree_{ep}_{ci} : Tree2D :=")
-                tlines.append("  " + fmt_tree(tr, 2))
-                hb2_proof = "oxForallMem_nil"
-                for sn, bn in reversed(cert_chunks_map[(ep, ci)]):
-                    okn = "ok_" + bn[2:]
-                    hb2_proof = f"(oxForallMem_cons Kepler.Nli.OxCompact.Masters.Shards.{sn}.{okn} {hb2_proof})"
-                tlines.append(
-                    f"theorem hbatches_{ep}_{ci} : ∀ b ∈ batches_{ep}_{ci}, checkLeaf2DBatchFlat56 cfg{epCap}_{rname}_{ci} root2_{rname} b = true := {hb2_proof}"
-                )
-                tlines.append(
-                    f"theorem htree_{ep}_{ci} : checkTree2D ((batches_{ep}_{ci}.flatten.map leaf2DBox).toArray) root2_{rname} tree_{ep}_{ci} = true := by decide +kernel"
-                )
-                tlines.append(
-                    f"theorem hroot_{ep}_{ci} : checkCornerRoot2DB cfg{epCap}_{rname}_{ci} root2_{rname} = true := by decide +kernel"
-                )
+                bname = f"b_{ep}_{ci}_0"
+                okname = f"ok_{ep}_{ci}_0"
+                cert_chunks_map.setdefault((ep, ci), []).append((None, bname))
+                _emit_ox_batch(tlines, bname, okname, f"cfg{epCap}_{rname}_{ci}", f"root2_{rname}", ord_lvs, sub_sz=30)
                 tlines.append("")
+        for ep, ci, t2ds, _ in prepared_ox:
+            epCap = "Lo" if ep == "lo" else "Hi"
+            bexpr = "[" + ", ".join(
+                (f"Kepler.Nli.OxCompact.Masters.Shards.{sn}.{bn}" if sn else bn)
+                for sn, bn in cert_chunks_map[(ep, ci)]
+            ) + "]"
+            tlines.append(f"noncomputable def batches_{ep}_{ci} : List (List Leaf2D) := {bexpr}")
+            tlines.append(f"noncomputable def tree_{ep}_{ci} : Tree2DS :=")
+            tlines.append("  " + fmt_tree2ds(t2ds, 2))
+            hb2_proof = "oxForallMem_nil"
+            for sn, bn in reversed(cert_chunks_map[(ep, ci)]):
+                okn = "ok_" + bn[2:]
+                ref = f"Kepler.Nli.OxCompact.Masters.Shards.{sn}.{okn}" if sn else okn
+                hb2_proof = f"(oxForallMem_cons {ref} {hb2_proof})"
+            tlines.append(
+                f"theorem hbatches_{ep}_{ci} : ∀ b ∈ batches_{ep}_{ci}, checkLeaf2DBatchAnalytic56 cfg{epCap}_{rname}_{ci} root2_{rname} b = true := {hb2_proof}"
+            )
+            tlines.append(
+                f"theorem htree_{ep}_{ci} : checkTree2DStream batches_{ep}_{ci} root2_{rname} tree_{ep}_{ci} = true := by decide +kernel"
+            )
+            tlines.append(
+                f"theorem hroot_{ep}_{ci} : checkCornerRoot2DB cfg{epCap}_{rname}_{ci} root2_{rname} = true := by decide +kernel"
+            )
+            tlines.append("")
         tlines += [f"end Kepler.Nli.OxCompact.Masters.Shards.{tname}", ""]
-        write_shard(f"{tname}.lean", "\n".join(tlines), f"M2D {rname} 2D cover trees")
+        write_shard(f"{tname}.lean", "\n".join(tlines), f"M2D {rname} O(N) stream 2D cover trees")
 
     # 5. Emit BernAll184.lean (zero-Mathlib, checks ALL 184 NL slices in 1 file!)
     rows = json.loads((SEEDS_DIR / "ox230_parsed.json").read_text())

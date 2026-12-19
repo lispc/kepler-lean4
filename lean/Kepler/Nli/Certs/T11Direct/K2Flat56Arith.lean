@@ -525,22 +525,30 @@ theorem fqiMem_mul {I J : FQI} {a b : ℝ} (ha : fqiMem I a) (hb : fqiMem J b) :
   · rcases Bool.or_eq_true _ _ |>.mp hz with hI | hJ
     · rw [fqiMem_eq_zero_of_isZero hI ha, zero_mul]; exact fqiMem_zero
     · rw [fqiMem_eq_zero_of_isZero hJ hb, mul_zero]; exact fqiMem_zero
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
-      (by push_cast; nlinarith [show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
-      (by push_cast; nlinarith [show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0, show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
-      (by push_cast; nlinarith [show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0, show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
-      (by push_cast; nlinarith [show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
-      (by push_cast; nlinarith [show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0', show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
-      (by push_cast; nlinarith [show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0', show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
-      (by push_cast; nlinarith [show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
-  · exact fqiMem_mul_aux (by push_cast; nlinarith [show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
-      (by push_cast; nlinarith [show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; exact mul_le_mul haS.1 hbS.1 (by exact_mod_cast hj0) (le_trans (by exact_mod_cast hi0) haS.1))
+      (by push_cast; rw [hprod]; exact mul_le_mul haS.2 hbS.2 (le_trans (by exact_mod_cast hj0) hbS.1) (le_trans (by exact_mod_cast hi0) (le_trans haS.1 haS.2)))
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0, show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0, show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1, show (0 : ℝ) ≤ J.lo by exact_mod_cast hj0])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0', show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hi0', show (0 : ℝ) < I.hi by exact_mod_cast lt_of_not_ge hi1', show (J.hi : ℝ) ≤ 0 by exact_mod_cast hj1])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (0 : ℝ) ≤ I.lo by exact_mod_cast hi0'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
+  · exact fqiMem_mul_aux
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
+      (by push_cast; rw [hprod]; nlinarith only [haS.1, haS.2, hbS.1, hbS.2, show (I.hi : ℝ) ≤ 0 by exact_mod_cast hi1'', show (J.lo : ℝ) < 0 by exact_mod_cast lt_of_not_ge hj0, show (0 : ℝ) < J.hi by exact_mod_cast lt_of_not_ge hj1])
   · have hj0R : (J.lo : ℝ) < 0 := by exact_mod_cast lt_of_not_ge hj0
     have hj1R : (0 : ℝ) < J.hi := by exact_mod_cast lt_of_not_ge hj1
     have hi0R : (I.lo : ℝ) < 0 := by exact_mod_cast lt_of_not_ge hi0''
@@ -548,12 +556,12 @@ theorem fqiMem_mul {I J : FQI} {a b : ℝ} (ha : fqiMem I a) (hb : fqiMem J b) :
     refine fqiMem_mul_aux ?_ ?_
     · rw [Int.cast_min, Int.cast_mul, Int.cast_mul, hprod]
       by_cases hs : 0 ≤ a * pS56
-      · exact le_trans (min_le_right _ _) (by nlinarith)
-      · exact le_trans (min_le_left _ _) (by nlinarith)
+      · exact le_trans (min_le_right _ _) (by nlinarith only [haS.1, haS.2, hbS.1, hbS.2, hs, hj0R, hi1R])
+      · exact le_trans (min_le_left _ _) (by nlinarith only [haS.1, haS.2, hbS.1, hbS.2, hs, hi0R, hj1R])
     · rw [Int.cast_max, Int.cast_mul, Int.cast_mul, hprod]
       by_cases hs : 0 ≤ a * pS56
-      · exact le_trans (by nlinarith) (le_max_right _ _)
-      · exact le_trans (by nlinarith) (le_max_left _ _)
+      · exact le_trans (by nlinarith only [haS.1, haS.2, hbS.1, hbS.2, hs, hj1R, hi1R]) (le_max_right _ _)
+      · exact le_trans (by nlinarith only [haS.1, haS.2, hbS.1, hbS.2, hs, hi0R, hj0R]) (le_max_left _ _)
 
 theorem fqiMem_inv {I : FQI} {v : ℝ} (hok : fInvOK I = true) (hv : fqiMem I v) : v ≠ 0 ∧ fqiMem (fInv I) v⁻¹ := by
   have hpS := f56_pS_pos_R; have hle := fqiMem_lo_le_hi hv
@@ -582,9 +590,9 @@ theorem fqiMem_inv {I : FQI} {v : ℝ} (hok : fInvOK I = true) (hv : fqiMem I v)
     rw [f56_pS56Sq_R, show (-((pS56 : ℝ) * pS56) / -I.lo) / pS56 = pS56 / I.lo by field_simp [ne_of_gt hpS, ne_of_lt hloR]] at hc
     refine ⟨ne_of_lt hv_neg, le_trans hf ?_, le_trans ?_ hc⟩
     · rw [inv_eq_one_div]; have h1 : (1 / v - pS56 / I.hi) * (v * I.hi) = I.hi - v * pS56 := by field_simp [ne_of_lt hv_neg, ne_of_lt hhiR]
-      nlinarith [(le_div_iff₀ hpS).mp hv.2, mul_pos_of_neg_of_neg hv_neg hhiR]
+      nlinarith only [h1, (le_div_iff₀ hpS).mp hv.2, mul_pos_of_neg_of_neg hv_neg hhiR]
     · rw [inv_eq_one_div]; have h1 : (pS56 / I.lo - 1 / v) * (v * I.lo) = v * pS56 - I.lo := by field_simp [ne_of_lt hv_neg, ne_of_lt hloR]
-      nlinarith [(div_le_iff₀ hpS).mp hv.1, mul_pos_of_neg_of_neg hv_neg hloR]
+      nlinarith only [h1, (div_le_iff₀ hpS).mp hv.1, mul_pos_of_neg_of_neg hv_neg hloR]
 
 theorem fSqrtBracket56_sound {I U : FQI} {lo hi : OxI.QR} {v : ℝ}
     (hok : fSqrtBracket56 I lo hi = some U) (hv : fqiMem I v) : 0 < v ∧ fqiMem U (Real.sqrt v) := by
@@ -600,9 +608,9 @@ theorem fSqrtBracket56_sound {I U : FQI} {lo hi : OxI.QR} {v : ℝ}
       have hsLoSqR : (sLo : ℝ) * sLo ≤ I.lo * pS56 := by exact_mod_cast hsLoSq
       have hsHiSqR : (I.hi : ℝ) * pS56 ≤ sHi * sHi := by exact_mod_cast hsHiSq
       refine ⟨lt_of_lt_of_le (div_pos (by exact_mod_cast hIpos) hpS) hv.1,
-        Real.le_sqrt_of_sq_le (le_trans (by rw [sq, div_mul_div_comm, div_le_div_iff₀ (mul_pos hpS hpS) hpS]; nlinarith) hv.1),
+        Real.le_sqrt_of_sq_le (le_trans (by rw [sq, div_mul_div_comm, div_le_div_iff₀ (mul_pos hpS hpS) hpS]; nlinarith only [hsLoSqR, hpS]) hv.1),
         (Real.sqrt_le_left (div_nonneg (by exact_mod_cast le_of_lt (lt_of_lt_of_le hsLoPos hsLe)) hpS.le)).mpr
-          (le_trans hv.2 (by rw [sq, div_mul_div_comm, div_le_div_iff₀ hpS (mul_pos hpS hpS)]; nlinarith))⟩
+          (le_trans hv.2 (by rw [sq, div_mul_div_comm, div_le_div_iff₀ hpS (mul_pos hpS hpS)]; nlinarith only [hsHiSqR, hpS]))⟩
     · cases hok
   · cases hok
 
@@ -694,7 +702,7 @@ theorem fAtanValuePX_sound {V : FQI} {v : ℝ} (hv : fqiMem V v) : fqiMem (fAtan
 theorem fAtanFirst_sound {V : FQI} {v : ℝ} (hv : fqiMem V v) : fqiMem (fAtanFirst V) ((1 + v ^ 2)⁻¹) := by
   have hpS := f56_pS_pos_R; have hpS2 : (0 : ℝ) < (pS56 : ℝ) * pS56 := mul_pos hpS hpS
   set R := fIabs V
-  have hv2_le : v ^ 2 ≤ ((R : ℝ) / pS56) ^ 2 := by rw [← sq_abs v]; nlinarith [abs_nonneg v, fqiMem_iabs hv]
+  have hv2_le : v ^ 2 ≤ ((R : ℝ) / pS56) ^ 2 := by rw [← sq_abs v]; nlinarith only [abs_nonneg v, fqiMem_iabs hv]
   set sqMin := if V.lo ≤ 0 && 0 ≤ V.hi then 0 else min (V.lo * V.lo) (V.hi * V.hi)
   have hsqMin_nn : (0 : Int) ≤ sqMin := by
     dsimp only [sqMin]; split_ifs
@@ -709,10 +717,10 @@ theorem fAtanFirst_sound {V : FQI} {v : ℝ} (hv : fqiMem V v) : fqiMem (fAtanFi
       rcases hcase with hpos | hneg
       · have h0 : 0 < (V.lo : ℝ) / pS56 := div_pos (by exact_mod_cast hpos) hpS
         exact le_trans (div_le_div_of_nonneg_right (min_le_left _ _) hpS2.le)
-          (by rw [show ((V.lo : ℝ) * V.lo) / (pS56 * pS56) = ((V.lo : ℝ) / pS56) ^ 2 by ring]; nlinarith [hv.1])
+          (by rw [show ((V.lo : ℝ) * V.lo) / (pS56 * pS56) = ((V.lo : ℝ) / pS56) ^ 2 by ring]; nlinarith only [h0, hv.1])
       · have h0 : (V.hi : ℝ) / pS56 < 0 := div_neg_of_neg_of_pos (by exact_mod_cast hneg) hpS
         exact le_trans (div_le_div_of_nonneg_right (min_le_right _ _) hpS2.le)
-          (by rw [show ((V.hi : ℝ) * V.hi) / (pS56 * pS56) = ((V.hi : ℝ) / pS56) ^ 2 by ring]; nlinarith [hv.2])
+          (by rw [show ((V.hi : ℝ) * V.hi) / (pS56 * pS56) = ((V.hi : ℝ) / pS56) ^ 2 by ring]; nlinarith only [h0, hv.2])
   have hden1I : (0 : Int) < pS56Sq + R * R := by
     have : (0 : Int) < pS56Sq := by decide
     linarith [mul_self_nonneg R]
@@ -723,7 +731,7 @@ theorem fAtanFirst_sound {V : FQI} {v : ℝ} (hv : fqiMem V v) : fqiMem (fAtanFi
   have hc := div_le_div_of_nonneg_right (f56_div_le_fCeilDiv pS56Cube (pS56Sq + sqMin) hden2I) hpS.le
   push_cast at hf hc; rw [f56_pS56Cube_R, f56_pS56Sq_R] at hf hc
   have hsqMin_nnR : (0 : ℝ) ≤ sqMin := by exact_mod_cast hsqMin_nn
-  have hden1R : (0 : ℝ) < (pS56 : ℝ) * pS56 + (R : ℝ) * R := by nlinarith [mul_self_nonneg (R : ℝ)]
+  have hden1R : (0 : ℝ) < (pS56 : ℝ) * pS56 + (R : ℝ) * R := add_pos_of_pos_of_nonneg hpS2 (mul_self_nonneg _)
   have hden2R : (0 : ℝ) < (pS56 : ℝ) * pS56 + sqMin := by positivity
   rw [show ((pS56 : ℝ) * pS56 * pS56 / (pS56 * pS56 + R * R)) / pS56 = (1 + ((R : ℝ) / pS56) ^ 2)⁻¹ by
     field_simp [ne_of_gt hpS, ne_of_gt hden1R]] at hf
@@ -753,11 +761,11 @@ theorem fCapTight_sound {VB : FQI} {v : ℝ} (hv : fqiMem VB v) : fqiMem (fCapTi
     · simp; positivity
     · have hf := div_le_div_of_nonneg_right (f56_pFloor56_le (VB.lo * VB.lo)) hpS.le; push_cast at hf
       rw [show ((VB.lo : ℝ) * VB.lo / pS56) / pS56 = ((VB.lo : ℝ) / pS56) ^ 2 by ring] at hf
-      exact le_trans hf (by nlinarith [hv.1, div_nonneg (show (0 : ℝ) ≤ VB.lo by exact_mod_cast hpos) hpS.le])
+      exact le_trans hf (by nlinarith only [hv.1, div_nonneg (show (0 : ℝ) ≤ VB.lo by exact_mod_cast hpos) hpS.le])
     · have hneg_hi : VB.hi < 0 := by simp only [Bool.and_eq_true, decide_eq_true_eq] at h0; omega
       have hf := div_le_div_of_nonneg_right (f56_pFloor56_le (VB.hi * VB.hi)) hpS.le; push_cast at hf
       rw [show ((VB.hi : ℝ) * VB.hi / pS56) / pS56 = ((VB.hi : ℝ) / pS56) ^ 2 by ring] at hf
-      exact le_trans hf (by nlinarith [hv.2, div_nonpos_of_nonpos_of_nonneg (show (VB.hi : ℝ) ≤ 0 by exact_mod_cast hneg_hi.le) hpS.le])
+      exact le_trans hf (by nlinarith only [hv.2, div_nonpos_of_nonpos_of_nonneg (show (VB.hi : ℝ) ≤ 0 by exact_mod_cast hneg_hi.le) hpS.le])
   suffices hbd : ∀ b : Int, (2 * u) / (1 + u ^ 2) ^ 2 ≤ (b : ℝ) / pS56 → fqiMem ⟨-b, b⟩ ((-2 * v) / (1 + v ^ 2) ^ 2) by
     unfold fCapTight; dsimp only; apply hbd; split
     · rename_i hRle1
@@ -772,17 +780,19 @@ theorem fCapTight_sound {VB : FQI} {v : ℝ} (hv : fqiMem VB v) : fqiMem (fCapTi
         have hmul : pS56 * pS56 ≤ (pS56 + rr) * (pS56 + r2) := mul_le_mul (by omega) (by omega) (by decide) (by omega)
         have hrem := Int.mul_ediv_add_emod ((pS56 + rr) * (pS56 + r2)) pS56
         have hlt := Int.emod_lt_of_pos ((pS56 + rr) * (pS56 + r2)) hpos
-        change 0 < ((pS56 + rr) * (pS56 + r2)) / pS56; nlinarith
+        change 0 < ((pS56 + rr) * (pS56 + r2)) / pS56; nlinarith only [hpos, hmul, hrem, hlt]
       have hden_pos_R : (0 : ℝ) < den := by exact_mod_cast hden_pos_I
       have hden_le : (den : ℝ) / pS56 ≤ (1 + ((R : ℝ) / pS56) ^ 2) * (1 + (r2 : ℝ) / pS56) := by
         have hf := div_le_div_of_nonneg_right (f56_pFloor56_le ((pS56 + rr) * (pS56 + r2))) hpS.le; push_cast at hf
         rw [show (((pS56 : ℝ) + rr) * (pS56 + r2) / pS56) / pS56 = (1 + (rr : ℝ) / pS56) * (1 + (r2 : ℝ) / pS56) by field_simp [ne_of_gt hpS]] at hf
-        nlinarith [div_nonneg (show (0 : ℝ) ≤ rr by exact_mod_cast hrr_nn) hpS.le, div_nonneg (show (0 : ℝ) ≤ r2 by exact_mod_cast hr2_nn) hpS.le]
+        exact le_trans hf (mul_le_mul_of_nonneg_right (by linarith only [hrr_le]) (by linarith only [div_nonneg (show (0 : ℝ) ≤ r2 by exact_mod_cast hr2_nn) hpS.le]))
       have hRle1R : (R : ℝ) / pS56 ≤ 1 := (div_le_one hpS).mpr (by exact_mod_cast hRle1)
       have hmono : (2 * u) / (1 + u ^ 2) ≤ (2 * ((R : ℝ) / pS56)) / (1 + ((R : ℝ) / pS56) ^ 2) := by
         rw [div_le_div_iff₀ (by positivity) (by positivity)]
-        have : 0 ≤ 1 - u * ((R : ℝ) / pS56) := by nlinarith
-        nlinarith
+        have h1 : 0 ≤ 1 - u * ((R : ℝ) / pS56) := by nlinarith only [hu_nn, hR_bd, hRle1R]
+        have h2 : 0 ≤ 2 * ((R : ℝ) / pS56 - u) * (1 - u * ((R : ℝ) / pS56)) :=
+          mul_nonneg (by linarith only [hR_bd]) h1
+        linarith only [h2, show 2 * ((R : ℝ) / pS56) * (1 + u ^ 2) - 2 * u * (1 + ((R : ℝ) / pS56) ^ 2) = 2 * ((R : ℝ) / pS56 - u) * (1 - u * ((R : ℝ) / pS56)) by ring]
       have hr2_nnR : (0 : ℝ) ≤ (r2 : ℝ) / pS56 := div_nonneg (by exact_mod_cast hr2_nn) hpS.le
       have hR_nnR : (0 : ℝ) ≤ (R : ℝ) / pS56 := by linarith
       have hstep1 : (2 * u) / (1 + u ^ 2) ^ 2 ≤ (2 * ((R : ℝ) / pS56)) / ((1 + ((R : ℝ) / pS56) ^ 2) * (1 + (r2 : ℝ) / pS56)) := by
@@ -797,7 +807,9 @@ theorem fCapTight_sound {VB : FQI} {v : ℝ} (hv : fqiMem VB v) : fqiMem (fCapTi
       have hr2_nnR : (0 : ℝ) ≤ (r2 : ℝ) / pS56 := div_nonneg (by exact_mod_cast hr2_nn) hpS.le
       have hstep1 : (2 * u) / (1 + u ^ 2) ^ 2 ≤ 1 / (1 + (r2 : ℝ) / pS56) :=
         le_trans (show (2 * u) / (1 + u ^ 2) ^ 2 ≤ 1 / (1 + u ^ 2) by
-            rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith [sq_nonneg (u - 1)])
+            rw [div_le_div_iff₀ (by positivity) (by positivity)]
+            have hsq := mul_nonneg (sq_nonneg (u - 1)) (show (0 : ℝ) ≤ 1 + u ^ 2 by positivity)
+            linarith only [hsq, show 1 * (1 + u ^ 2) ^ 2 - 2 * u * (1 + u ^ 2) = (u - 1) ^ 2 * (1 + u ^ 2) by ring])
           (one_div_le_one_div_of_le (by linarith) (by linarith))
       have hc := div_le_div_of_nonneg_right (f56_div_le_fCeilDiv pS56Sq (pS56 + r2) hdenI) hpS.le
       push_cast at hc; rw [f56_pS56Sq_R, show ((pS56 : ℝ) * pS56 / (pS56 + r2)) / pS56 = 1 / (1 + (r2 : ℝ) / pS56) by field_simp [ne_of_gt hpS, ne_of_gt hdenR]] at hc

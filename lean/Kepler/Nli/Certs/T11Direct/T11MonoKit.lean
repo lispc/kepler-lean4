@@ -49,9 +49,12 @@ theorem quad_concave_ge {a b c lo hi x m : ℝ} (ha : a ≤ 0)
         ((hi - x) * (a * lo ^ 2 + b * lo + c) + (x - lo) * (a * hi ^ 2 + b * hi + c)) =
         (-a) * (hi - lo) * (x - lo) * (hi - x) := by ring
     have hnn : 0 ≤ (-a) * (hi - lo) * (x - lo) * (hi - x) :=
-      mul_nonneg (mul_nonneg (mul_nonneg (by linarith) (by linarith)) (by linarith)) (by linarith)
-    nlinarith [mul_le_mul_of_nonneg_left h1.le (show 0 ≤ hi - x by linarith),
-      mul_lt_mul_of_pos_left h2 (show 0 < x - lo by linarith)]
+      mul_nonneg (mul_nonneg (mul_nonneg (by linarith only [ha]) (by linarith only [hlt, hhi])) (by linarith only [hlt])) (by linarith only [hhi])
+    have hm1 := mul_le_mul_of_nonneg_left h1.le (show 0 ≤ hi - x by linarith only [hhi])
+    have hm2 := mul_lt_mul_of_pos_left h2 (show 0 < x - lo by linarith only [hlt])
+    exact lt_of_mul_lt_mul_left
+      (by linarith only [hdiff, hnn, hm1, hm2, show (hi - lo) * m = (hi - x) * m + (x - lo) * m by ring])
+      (by linarith only [hlt, hhi] : 0 ≤ hi - lo)
 
 private theorem concave_step (f : ℝ → ℝ) {lo hi x m a b c : ℝ}
     (ha : a ≤ 0) (hx : lo ≤ x ∧ x ≤ hi) (hf : ∀ t, f t = a * t ^ 2 + b * t + c)
@@ -63,8 +66,11 @@ private theorem affine_gt_of_ends (f : ℝ → ℝ) {lo hi x m : ℝ}
     (haff : (hi - lo) * f x = (hi - x) * f lo + (x - lo) * f hi) : m < f x := by
   rcases eq_or_lt_of_le hx.1 with rfl | hlt
   · exact h1
-  · nlinarith [mul_le_mul_of_nonneg_left h1.le (show 0 ≤ hi - x by linarith),
-      mul_lt_mul_of_pos_left h2 (show 0 < x - lo by linarith)]
+  · have hm1 := mul_le_mul_of_nonneg_left h1.le (show 0 ≤ hi - x by linarith only [hx.2])
+    have hm2 := mul_lt_mul_of_pos_left h2 (show 0 < x - lo by linarith only [hlt])
+    exact lt_of_mul_lt_mul_left
+      (by linarith only [haff, hm1, hm2, show (hi - lo) * m = (hi - x) * m + (x - lo) * m by ring])
+      (by linarith only [hlt, hx.2] : 0 ≤ hi - lo)
 
 private theorem box6_all_true {P : Bool → Bool → Bool → Bool → Bool → Bool → Prop}
     [∀ i1 i2 i3 i4 i5 i6, Decidable (P i1 i2 i3 i4 i5 i6)]
@@ -196,11 +202,15 @@ theorem deltaX4_44_neg {x1 x2 x3 x4 : ℝ}
     (h3l : 4 ≤ x3) (h3h : x3 ≤ 6.3504) (h4l : 7.99 ≤ x4) :
     deltaX4 x1 x2 x3 x4 4 4 < 0 := by
   have _ := h2l; have _ := h3l; unfold deltaX4
-  have : x1 * (-x1 + x2 + x3 - 2 * 7.99 + 4 + 4) - 4 * (-4 + x2 + x3 - 2 * 7.99 + 4 + 4) =
-      (x1 - 4) * (-x1 - 4 + x2 + x3 - 7.98) := by ring
-  have : 4 * (-4 + x2 + x3 - 2 * 7.99 + 4 + 4) + x2 * 4 + x3 * 4 - x2 * x3 - 4 * 4 =
-      -(8 - x2) * (8 - x3) + 0.08 := by ring
-  nlinarith [mul_le_mul (show (1.6 : ℝ) ≤ 8 - x2 by linarith) (show (1.6 : ℝ) ≤ 8 - x3 by linarith) (by norm_num) (by linarith)]
+  have halg : x1 * (-x1 + x2 + x3 - 2 * x4 + 4 + 4) + x2 * 4 + x3 * 4 - x2 * x3 - 4 * 4 =
+      (x1 - 4) * (-x1 - 4 + x2 + x3 - 7.98) - (8 - x2) * (8 - x3) + 0.08 - 2 * x1 * (x4 - 7.99) := by ring
+  have h1 : (x1 - 4) * (-x1 - 4 + x2 + x3 - 7.98) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (by linarith only [h1l]) (by linarith only [h1l, h2h, h3h])
+  have h2 : (1.6 : ℝ) * 1.6 ≤ (8 - x2) * (8 - x3) :=
+    mul_le_mul (by linarith only [h2h]) (by linarith only [h3h]) (by norm_num) (by linarith only [h2h])
+  have h3 : 0 ≤ 2 * x1 * (x4 - 7.99) :=
+    mul_nonneg (by linarith only [h1l]) (by linarith only [h4l])
+  linarith only [halg, h1, h2, h3]
 
 theorem deltaX4_9_lt_four {x1 x2 x3 x5 x6 : ℝ}
     (h1l : 4 ≤ x1) (h1h : x1 ≤ 6.3504) (h2l : 4 ≤ x2) (h2h : x2 ≤ 6.3504)
@@ -210,11 +220,23 @@ theorem deltaX4_9_lt_four {x1 x2 x3 x5 x6 : ℝ}
   have _ := h1h; have _ := h5l; have _ := h6l; unfold deltaX4
   have h56 : x1 * (-x1 + x2 + x3 - 2 * 9 + x5 + x6) + x2 * x5 + x3 * x6 - x2 * x3 - x5 * x6 ≤
       x1 * (-x1 + x2 + x3 - 2 * 9 + 5.02 + 5.02) + x2 * 5.02 + x3 * 5.02 - x2 * x3 - 5.02 * 5.02 := by
-    nlinarith [show 0 ≤ x1 + x2 - x6 by linarith, show 0 ≤ x1 + x3 - 5.02 by linarith]
+    have hd : (x1 * (-x1 + x2 + x3 - 2 * 9 + 5.02 + 5.02) + x2 * 5.02 + x3 * 5.02 - x2 * x3 - 5.02 * 5.02) -
+        (x1 * (-x1 + x2 + x3 - 2 * 9 + x5 + x6) + x2 * x5 + x3 * x6 - x2 * x3 - x5 * x6) =
+        (5.02 - x5) * (x1 + x2 - x6) + (5.02 - x6) * (x1 + x3 - 5.02) := by ring
+    have ha := mul_nonneg (show 0 ≤ 5.02 - x5 by linarith only [h5h]) (show 0 ≤ x1 + x2 - x6 by linarith only [h1l, h2l, h6h])
+    have hb := mul_nonneg (show 0 ≤ 5.02 - x6 by linarith only [h6h]) (show 0 ≤ x1 + x3 - 5.02 by linarith only [h1l, h3l])
+    linarith only [hd, ha, hb]
   have h23 : x1 * (-x1 + x2 + x3 - 2 * 9 + 5.02 + 5.02) + x2 * 5.02 + x3 * 5.02 - x2 * x3 - 5.02 * 5.02 ≤
       x1 * (-x1 + 6.3504 + 6.3504 - 2 * 9 + 5.02 + 5.02) + 6.3504 * 5.02 + 6.3504 * 5.02 - 6.3504 * 6.3504 - 5.02 * 5.02 := by
-    nlinarith [show 0 ≤ x1 + 5.02 - x3 by linarith, show 0 ≤ x1 + 5.02 - 6.3504 by linarith]
-  nlinarith [sq_nonneg (x1 - 4)]
+    have hd : (x1 * (-x1 + 6.3504 + 6.3504 - 2 * 9 + 5.02 + 5.02) + 6.3504 * 5.02 + 6.3504 * 5.02 - 6.3504 * 6.3504 - 5.02 * 5.02) -
+        (x1 * (-x1 + x2 + x3 - 2 * 9 + 5.02 + 5.02) + x2 * 5.02 + x3 * 5.02 - x2 * x3 - 5.02 * 5.02) =
+        (6.3504 - x2) * (x1 + 5.02 - x3) + (6.3504 - x3) * (x1 + 5.02 - 6.3504) := by ring
+    have ha := mul_nonneg (show 0 ≤ 6.3504 - x2 by linarith only [h2h]) (show 0 ≤ x1 + 5.02 - x3 by linarith only [h1l, h3h])
+    have hb := mul_nonneg (show 0 ≤ 6.3504 - x3 by linarith only [h3h]) (show 0 ≤ x1 + 5.02 - 6.3504 by linarith only [h1l])
+    linarith only [hd, ha, hb]
+  have h1 : x1 * (-x1 + 6.3504 + 6.3504 - 2 * 9 + 5.02 + 5.02) + 6.3504 * 5.02 + 6.3504 * 5.02 - 6.3504 * 6.3504 - 5.02 * 5.02 =
+      -(x1 - 4) ^ 2 - 3.2592 * (x1 - 4) + 1.19323584 := by ring
+  linarith only [h56, h23, h1, h1l, sq_nonneg (x1 - 4)]
 
 /-! ## 2. Soundness of `MonoPolyCerts.num1Poly4` and Superboxes S1–S7 -/
 
@@ -264,12 +286,6 @@ private theorem num1At4_pos_of_cert {c1Num a4 w4 X5 X6 : Int} (hw4 : 0 < w4) (hc
     · constructor <;> linarith
     · constructor <;> linarith
     · exact ⟨div_nonneg (by linarith) hw4R.le, (div_le_one hw4R).mpr (by push_cast at h4; linarith)⟩)
-  have hY : (∀ hp : 0 < 4, ((200 : Int) : ℝ) + ((52 : Int) : ℝ) * t ⟨0, hp⟩ = 100 * y1) ∧
-      (∀ hp : 1 < 4, ((200 : Int) : ℝ) + ((52 : Int) : ℝ) * t ⟨1, hp⟩ = 100 * y2) ∧
-      (∀ hp : 2 < 4, ((200 : Int) : ℝ) + ((52 : Int) : ℝ) * t ⟨2, hp⟩ = 100 * y3) ∧
-      (∀ hp : 3 < 4, (a4 : ℝ) + (w4 : ℝ) * t ⟨3, hp⟩ = 100 * x4) :=
-    ⟨fun _ => by dsimp [t]; push_cast; ring, fun _ => by dsimp [t]; push_cast; ring,
-     fun _ => by dsimp [t]; push_cast; ring, fun _ => by dsimp [t]; field_simp [hw4R.ne']; ring⟩
   have hmul : (5324800 : ℝ) * evalPoly (num1Poly4 c1Num a4 w4 X5 X6) t =
       (520000 : ℝ) * (100 * y1) * ((100 * y2) * (100 * y3)) ^ 2 *
         num1At4 ((c1Num : ℝ) / 10000) ((100 * y1) / 100) ((100 * y2) / 100) ((100 * y3) / 100) ((100 * x4) / 100) ((X5 : ℝ) / 100) ((X6 : ℝ) / 100) := by
@@ -322,13 +338,20 @@ private theorem num1_pos_of_certs {a4 w4 X5lo X5hi X6lo X6hi : Int} (hw4 : 0 < w
   exact affine_gt_of_ends (fun t => num1At4 t y1 y2 y3 (y4 * y4) (y5 * y5) (y6 * y6))
     (by simpa using const1_bounds) (i56 c400 c401 c410 c411) (i56 c500 c501 c510 c511) (by unfold num1At4 num1 rhoAt; ring)
 
+private theorem sq_mem_t11 {y a b lo hi : ℝ} (h : a ≤ y ∧ y ≤ b) (ha : 0 ≤ a)
+    (hlo : lo ≤ a * a) (hhi : b * b ≤ hi) : lo ≤ y * y ∧ y * y ≤ hi :=
+  ⟨le_trans hlo (mul_le_mul h.1 h.1 ha (le_trans ha h.1)),
+   le_trans (mul_le_mul h.2 h.2 (le_trans ha h.1) (le_trans ha (le_trans h.1 h.2))) hhi⟩
+
 theorem num1_pos_S1 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52)
     (h4 : 2 ≤ y4 ∧ y4 ≤ 2.52) (h5 : 2 ≤ y5 ∧ y5 ≤ 3.01) (h6 : 2.52 ≤ y6 ∧ y6 ≤ 3.01) :
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 y6) :=
   num1_pos_of_certs (by decide) cert_S1_1754_400_635 cert_S1_1754_400_907 cert_S1_1754_907_635 cert_S1_1754_907_907
     cert_S1_1755_400_635 cert_S1_1755_400_907 cert_S1_1755_907_635 cert_S1_1755_907_907 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h5 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h6 (by norm_num) (by norm_num) (by norm_num))
 
 theorem num1_pos_S2 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52)
@@ -336,7 +359,9 @@ theorem num1_pos_S2 {y1 y2 y3 y4 y5 y6 : ℝ}
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 y6) :=
   num1_pos_of_certs (by decide) cert_S2_1754_635_635 cert_S2_1754_635_907 cert_S2_1754_907_635 cert_S2_1754_907_907
     cert_S2_1755_635_635 cert_S2_1755_635_907 cert_S2_1755_907_635 cert_S2_1755_907_907 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h5 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h6 (by norm_num) (by norm_num) (by norm_num))
 
 theorem num1_pos_S3 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52)
@@ -344,14 +369,16 @@ theorem num1_pos_S3 {y1 y2 y3 y4 y5 y6 : ℝ}
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 y6) :=
   num1_pos_of_certs (by decide) cert_S3_1754_799_400 cert_S3_1754_799_636 cert_S3_1754_907_400 cert_S3_1754_907_636
     cert_S3_1755_799_400 cert_S3_1755_799_636 cert_S3_1755_907_400 cert_S3_1755_907_636 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h5 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h6 (by norm_num) (by norm_num) (by norm_num))
 
 theorem num1_pos_S4 {y1 y2 y3 y4 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52) (h4 : 3.01 ≤ y4 ∧ y4 ≤ 3.166) :
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 3.01) (xrr y1 y2 2) :=
   num1_pos_of_certs (by decide) cert_S4_1754_906_400 cert_S4_1754_906_400 cert_S4_1754_907_400 cert_S4_1754_907_400
     cert_S4_1755_906_400 cert_S4_1755_906_400 cert_S4_1755_907_400 cert_S4_1755_907_400 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num, by norm_num⟩ ⟨by norm_num, by norm_num⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num)) ⟨by norm_num, by norm_num⟩ ⟨by norm_num, by norm_num⟩
 
 theorem num1_pos_S5 {y1 y2 y3 y4 y5 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52)
@@ -359,7 +386,8 @@ theorem num1_pos_S5 {y1 y2 y3 y4 y5 : ℝ}
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 2) :=
   num1_pos_of_certs (by decide) cert_S5_1754_635_400 cert_S5_1754_635_400 cert_S5_1754_907_400 cert_S5_1754_907_400
     cert_S5_1755_635_400 cert_S5_1755_635_400 cert_S5_1755_907_400 cert_S5_1755_907_400 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num, by norm_num⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num))
+    (sq_mem_t11 h5 (by norm_num) (by norm_num) (by norm_num)) ⟨by norm_num, by norm_num⟩
 
 theorem num1_pos_S6 {y1 y2 y3 y4 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52)
@@ -367,7 +395,8 @@ theorem num1_pos_S6 {y1 y2 y3 y4 y6 : ℝ}
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 2) (xrr y1 y2 y6) :=
   num1_pos_of_certs (by decide) cert_S6_1754_400_841 cert_S6_1754_400_907 cert_S6_1754_400_841 cert_S6_1754_400_907
     cert_S6_1755_400_841 cert_S6_1755_400_907 cert_S6_1755_400_841 cert_S6_1755_400_907 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num, by norm_num⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num)) ⟨by norm_num, by norm_num⟩
+    (sq_mem_t11 h6 (by norm_num) (by norm_num) (by norm_num))
 
 theorem num1_pos_S7 {y1 y2 y3 y4 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52)
@@ -375,7 +404,8 @@ theorem num1_pos_S7 {y1 y2 y3 y4 y6 : ℝ}
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 2) (xrr y1 y2 y6) :=
   num1_pos_of_certs (by decide) cert_S7_1754_400_906 cert_S7_1754_400_1048 cert_S7_1754_400_906 cert_S7_1754_400_1048
     cert_S7_1755_400_906 cert_S7_1755_400_1048 cert_S7_1755_400_906 cert_S7_1755_400_1048 h1 h2 h3
-    ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩ ⟨by norm_num, by norm_num⟩ ⟨by norm_num; nlinarith, by norm_num; nlinarith⟩
+    (sq_mem_t11 h4 (by norm_num) (by norm_num) (by norm_num)) ⟨by norm_num, by norm_num⟩
+    (sq_mem_t11 h6 (by norm_num) (by norm_num) (by norm_num))
 
 theorem num1_sym23 (e1 e2 e3 a2 b2 c2 : ℝ) : num1 e1 e2 e3 a2 b2 c2 = num1 e1 e3 e2 a2 c2 b2 := by unfold num1; ring
 
@@ -441,8 +471,11 @@ theorem boxB_d126_hull {y1 y2 y6 : ℝ}
     by_contra hgt; push Not at hgt
     have : deltaX (y2 * y2) (y1 * y1) (2.52 * 2.52) 4 4 (y6 * y6) = deltaX (y1 * y1) (y2 * y2) (2.52 * 2.52) 4 4 (y6 * y6) := by unfold deltaX; ring
     linarith [boxB_d126_gt20_of_ge229 ⟨hgt.le, h2.2⟩ h1 h6]
+  have hy1sq := sq_mem_t11 ⟨h1.1, hy1⟩ (by norm_num) (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (2.29 : ℝ) * 2.29 ≤ 6.3504)
+  have hy2sq := sq_mem_t11 ⟨h2.1, hy2⟩ (by norm_num) (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (2.29 : ℝ) * 2.29 ≤ 6.3504)
   have hneg : ∀ u, 3.01 ≤ u → 0 < -deltaX4 (2.52 * 2.52) (y1 * y1) (y2 * y2) (u * u) 4 4 := fun u hu => by
-    linarith [deltaX4_44_neg (x1 := 2.52 * 2.52) (x2 := y1 * y1) (x3 := y2 * y2) (x4 := u * u) (by norm_num) (by norm_num) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith)]
+    have husq : (7.99 : ℝ) ≤ u * u := le_trans (by norm_num) (mul_le_mul hu hu (by norm_num) (by linarith only [hu]))
+    linarith only [deltaX4_44_neg (x1 := 2.52 * 2.52) (x2 := y1 * y1) (x3 := y2 * y2) (x4 := u * u) (by norm_num) (by norm_num) hy1sq.1 hy1sq.2 hy2sq.1 hy2sq.2 husq]
   have hlower : ∀ b, 3.01 ≤ b → 20 < deltaX (y1 * y1) (y2 * y2) (2.52 * 2.52) 4 4 (b * b) → b ≤ y6 := fun b hb hgt => by
     by_contra hlt; push Not at hlt
     have hsym : ∀ u, deltaX (y1 * y1) (y2 * y2) (2.52 * 2.52) 4 4 u = deltaX (2.52 * 2.52) (y1 * y1) (y2 * y2) u 4 4 := fun _ => by unfold deltaX; ring
@@ -473,11 +506,15 @@ theorem boxB_5429_linear_lb {y1 y3 y5 : ℝ}
     dsimp [t, A]; push_cast; unfold muY_t11 deltaX; ring
   have hsq : A ^ 2 < muY_t11 2 y1 y3 ^ 2 * deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4 := by linarith
   have hmu : 0 < muY_t11 2 y1 y3 := by unfold muY_t11; linarith
-  have hd_nn : 0 ≤ deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4 := by by_contra hneg; push Not at hneg; nlinarith [sq_nonneg A, sq_nonneg (muY_t11 2 y1 y3)]
+  have hd_nn : 0 ≤ deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4 := by
+    by_contra hneg; push Not at hneg
+    have h1 := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (muY_t11 2 y1 y3)) hneg.le
+    linarith only [hsq, sq_nonneg A, h1]
   have hrt : A ≤ muY_t11 2 y1 y3 * Real.sqrt (deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4) := by
-    have : (muY_t11 2 y1 y3 * Real.sqrt (deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4)) ^ 2 = muY_t11 2 y1 y3 ^ 2 * deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4 := by
-      rw [mul_pow, Real.sq_sqrt hd_nn]
-    nlinarith [mul_nonneg hmu.le (Real.sqrt_nonneg (deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4))]
+    have hsq' : A ^ 2 ≤ (muY_t11 2 y1 y3 * Real.sqrt (deltaX (y1 * y1) 4 (y3 * y3) 4 (y5 * y5) 4)) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt hd_nn]; exact hsq.le
+    exact (le_abs_self A).trans
+      ((sq_le_sq.mp hsq').trans_eq (abs_of_nonneg (mul_nonneg hmu.le (Real.sqrt_nonneg _))))
   dsimp [A] at hrt; linarith [sol0_bounds.2]
 
 theorem boxB_1586_flatTerm2_lb {y1 y2 y3 y4 y5 y6 : ℝ}
@@ -491,14 +528,17 @@ theorem boxB_1586_flatTerm2_lb {y1 y2 y3 y4 y5 y6 : ℝ}
     unfold poly1586Le; simp only [c_evalPoly_sub, c_evalPoly_add, c_evalPoly_pDeltaX, c_evalPoly_pSq, c_evalPoly_const, c_evalPoly_pLin]
     dsimp [t, Le]; push_cast; unfold deltaX; ring
   have hft : flatTerm_t11 Le ≤ yOfX (flatTerm2_135x_t11 20 4 4) y1 y2 y3 y4 y5 y6 :=
-    flatTermX_edge2_ge (by dsimp [Le]; linarith) (by nlinarith) (by linarith)
+    flatTermX_edge2_ge (by dsimp [Le]; linarith only [h1.1, h3.1, h5.2])
+      (mul_pos (by linarith only [h5.1]) (by linarith only [h5.1])) (by linarith only [hpos, hev])
   have hden : (2 : ℝ) * h0 - 2 = (52 : ℝ) / 100 := by norm_num [h0]
   have hsol := sol0_bounds
-  have hrat_lo : (1.06016 : ℝ) ≤ sol0 / ((2 : ℝ) * h0 - 2) := by rw [hden]; linarith
-  have hrat_hi : sol0 / ((2 : ℝ) * h0 - 2) ≤ (1.06017 : ℝ) := by rw [hden]; linarith
-  have hft_eq : flatTerm_t11 Le = (sol0 / ((2 : ℝ) * h0 - 2)) * (Le - 2.52) := by unfold flatTerm_t11; rw [show (2 : ℝ) * h0 = 2.52 by norm_num [h0]]; ring
-  dsimp [Le] at hft hft_eq
-  nlinarith [mul_le_mul_of_nonneg_right hrat_lo (show 0 ≤ 0.80 * (y1 - 2) + 0.80 * (y3 - 2) + 1.20 * (3.237 - y5) by linarith)]
+  have hrat_lo : (1.06016 : ℝ) ≤ sol0 / ((2 : ℝ) * h0 - 2) := by rw [hden]; linarith only [hsol.1]
+  have hrat_hi : sol0 / ((2 : ℝ) * h0 - 2) ≤ (1.06017 : ℝ) := by rw [hden]; linarith only [hsol.2]
+  have hft_eq : flatTerm_t11 Le = (sol0 / ((2 : ℝ) * h0 - 2)) * (0.80 * (y1 - 2) + 0.80 * (y3 - 2) + 1.20 * (3.237 - y5)) -
+      0.255 * (sol0 / ((2 : ℝ) * h0 - 2)) := by
+    unfold flatTerm_t11; dsimp [Le]; rw [show (2 : ℝ) * h0 = 2.52 by norm_num [h0]]; ring
+  have hm := mul_le_mul_of_nonneg_right hrat_lo (show 0 ≤ 0.80 * (y1 - 2) + 0.80 * (y3 - 2) + 1.20 * (3.237 - y5) by linarith only [h1.1, h3.1, h5.2])
+  linarith only [hft, hft_eq, hm, hrat_hi, h1.1, h3.1, h5.2]
 
 /-! ## 4. `2314572187`, `7796879304`, and `5202826650_a` barrier & bridge lemmas -/
 
@@ -541,8 +581,13 @@ theorem delta_h4_7796_lt_0 {y1 y2 y3 : ℝ}
 theorem deltaX4_l4_7796_neg {y1 y2 y3 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 2.52) (h2 : 2 ≤ y2 ∧ y2 ≤ 2.52) (h3 : 2 ≤ y3 ∧ y3 ≤ 2.52) :
     deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (l4_7796 y1 y2 y3 * l4_7796 y1 y2 y3) 4 4 < 0 := by
-  have : (2.83 : ℝ) ≤ l4_7796 y1 y2 y3 := by unfold l4_7796; linarith
-  exact deltaX4_44_neg (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith) (by nlinarith)
+  have hl4 : (2.83 : ℝ) ≤ l4_7796 y1 y2 y3 := by unfold l4_7796; linarith only [h1.2, h2.1, h3.1]
+  have h1s := sq_mem_t11 h1 (by norm_num) (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (2.52 : ℝ) * 2.52 ≤ 6.3504)
+  have h2s := sq_mem_t11 h2 (by norm_num) (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (2.52 : ℝ) * 2.52 ≤ 6.3504)
+  have h3s := sq_mem_t11 h3 (by norm_num) (by norm_num : (4 : ℝ) ≤ 2 * 2) (by norm_num : (2.52 : ℝ) * 2.52 ≤ 6.3504)
+  have h4s : (7.99 : ℝ) ≤ l4_7796 y1 y2 y3 * l4_7796 y1 y2 y3 :=
+    le_trans (by norm_num) (mul_le_mul hl4 hl4 (by norm_num) (by linarith only [hl4]))
+  exact deltaX4_44_neg h1s.1 h1s.2 h2s.1 h2s.2 h3s.1 h3s.2 h4s
 
 theorem taum_eq_sqrt_mul_tauResidualX_252 {y2 y3 y4 : ℝ} (hy2 : 0 < y2) (hy3 : 0 < y3)
     (hD : 0 < deltaX (2.52 * 2.52) (y2 * y2) (y3 * y3) (y4 * y4) 4 4)
@@ -648,7 +693,7 @@ theorem taum_sub_half_pin_y5 {y1 y2 y3 a5 b5 p5 y5 y6 mLo mHi pen : ℝ}
     simp only [zero_mul, add_zero] at h
     have hsqrt : Real.sqrt (deltaX 4 4 4 (xrr y1 y3 q) (xrr y1 y2 y6) (xrr y2 y3 3)) = 8 * Real.sqrt (deltaY y1 y2 y3 3 q y6) / (y1 * y2 * y3) := by
       rw [show deltaX 4 4 4 (xrr y1 y3 q) (xrr y1 y2 y6) (xrr y2 y3 3) = deltaX 4 4 4 (xrr y2 y3 3) (xrr y1 y3 q) (xrr y1 y2 y6) by unfold deltaX; ring,
-          delta_x_xrr_p22 y1 y2 y3 3 q y6 hy1.ne' hy2.ne' hy3.ne', Real.sqrt_div (by nlinarith [(hbox q hq).1]), Real.sqrt_mul (by norm_num),
+          delta_x_xrr_p22 y1 y2 y3 3 q y6 hy1.ne' hy2.ne' hy3.ne', Real.sqrt_div (mul_nonneg (by norm_num) (hbox q hq).1.le), Real.sqrt_mul (by norm_num),
           show Real.sqrt (64 : ℝ) = 8 by rw [show (64 : ℝ) = 8 * 8 by norm_num]; exact Real.sqrt_mul_self (by norm_num), Real.sqrt_sq (by positivity)]
     have heq : num1 (rho y2) (rho y3) (rho y1) (xrr y1 y3 q) (xrr y1 y2 y6) (xrr y2 y3 3) /
         (2 * xrr y1 y3 q * (16 - xrr y1 y3 q) * Real.sqrt (deltaX 4 4 4 (xrr y1 y3 q) (xrr y1 y2 y6) (xrr y2 y3 3))) * (8 * q / (y1 * y3)) = g q := by
@@ -662,9 +707,12 @@ theorem taum_sub_half_pin_y5 {y1 y2 y3 a5 b5 p5 y5 y6 mLo mHi pen : ℝ}
     have hstep := antitoneOn_of_deriv_nonpos (convex_Icc a5 b5) (fun q hq => (hsub q hq).continuousAt.continuousWithinAt)
       (fun q hq => (hsub q (interior_subset hq)).differentiableAt.differentiableWithinAt)
       (fun q hq => by rw [(hsub q (interior_subset hq)).deriv]; linarith [hhi q (interior_subset hq)]) hy5 hp5 hlt.le
+    have hlin : (mHi - 0.5) * (p5 - y5) = mHi * p5 - mHi * y5 - 0.5 * p5 + 0.5 * y5 := by ring
     by_cases hm : 0 ≤ mHi - 0.5
-    · nlinarith [mul_le_mul_of_nonneg_left (show p5 - y5 ≤ p5 - a5 by linarith) hm]
-    · nlinarith [mul_nonpos_of_nonpos_of_nonneg (show mHi - 0.5 ≤ 0 by linarith) (show 0 ≤ p5 - y5 by linarith)]
+    · have hle := mul_le_mul_of_nonneg_left (show p5 - y5 ≤ p5 - a5 by linarith only [hy5.1]) hm
+      linarith only [hstep, hpenL, hle, hlin]
+    · have hle := mul_nonpos_of_nonpos_of_nonneg (show mHi - 0.5 ≤ 0 by linarith only [hm]) (show 0 ≤ p5 - y5 by linarith only [hlt])
+      linarith only [hstep, hpen0, hle, hlin]
   · linarith
   · have hlo := hderivLo (by linarith)
     have hsub : ∀ q ∈ Set.Icc a5 b5, HasDerivAt (fun t => taum y1 y2 y3 3 t y6 - mLo * t) (g q - mLo) q :=
@@ -672,9 +720,12 @@ theorem taum_sub_half_pin_y5 {y1 y2 y3 a5 b5 p5 y5 y6 mLo mHi pen : ℝ}
     have hstep := monotoneOn_of_deriv_nonneg (convex_Icc a5 b5) (fun q hq => (hsub q hq).continuousAt.continuousWithinAt)
       (fun q hq => (hsub q (interior_subset hq)).differentiableAt.differentiableWithinAt)
       (fun q hq => by rw [(hsub q (interior_subset hq)).deriv]; linarith [hlo q (interior_subset hq)]) hp5 hy5 hgt.le
+    have hlin : (0.5 - mLo) * (y5 - p5) = 0.5 * y5 - 0.5 * p5 - mLo * y5 + mLo * p5 := by ring
     by_cases hm : 0 ≤ 0.5 - mLo
-    · nlinarith [mul_le_mul_of_nonneg_left (show y5 - p5 ≤ b5 - p5 by linarith) hm]
-    · nlinarith [mul_nonpos_of_nonpos_of_nonneg (show 0.5 - mLo ≤ 0 by linarith) (show 0 ≤ y5 - p5 by linarith)]
+    · have hle := mul_le_mul_of_nonneg_left (show y5 - p5 ≤ b5 - p5 by linarith only [hy5.2]) hm
+      linarith only [hstep, hpenR, hle, hlin]
+    · have hle := mul_nonpos_of_nonpos_of_nonneg (show 0.5 - mLo ≤ 0 by linarith only [hm]) (show 0 ≤ y5 - p5 by linarith only [hgt])
+      linarith only [hstep, hpen0, hle, hlin]
 
 theorem taum_sub_half_pin_y6 {y1 y2 y3 y5 a6 b6 p6 y6 mLo mHi pen : ℝ}
     (hy1 : 0 < y1) (hy2 : 0 < y2) (hy3 : 0 < y3) (ha6 : 0 < a6)

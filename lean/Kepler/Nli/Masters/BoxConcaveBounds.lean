@@ -189,8 +189,26 @@ theorem deltaX4_ge_of_64corners {a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 x1 x2 x3 x4
     have hr : ∀ t, deltaX4 x1 x2 x3 x4 x5 t = (x1 + x3 - x5) * t + (x1 * (-x1 + x2 + x3 - x4 + x5) - x2 * x3 - x1 * x4 + x2 * x5) := by
       intro t; unfold deltaX4; ring
     rw [hr] at hlo hhi ⊢; exact affine_ge h6.1 h6.2 hlo hhi
-  apply g6 <;> apply g5 <;> apply g4 <;> apply g3 <;> apply g2 <;> apply g1 <;>
-    exact hcor _ (by simp) _ (by simp) _ (by simp) _ (by simp) _ (by simp) _ (by simp)
+  have hL : ∀ {a b : ℝ}, a ∈ ({a, b} : Set ℝ) := fun {a b} => Set.mem_insert a {b}
+  have hR : ∀ {a b : ℝ}, b ∈ ({a, b} : Set ℝ) := fun {a b} => Set.mem_insert_of_mem a (Set.mem_singleton b)
+  have s1 : ∀ c2 ∈ ({a2, b2} : Set ℝ), ∀ c3 ∈ ({a3, b3} : Set ℝ), ∀ c4 ∈ ({a4, b4} : Set ℝ),
+      ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ), M ≤ deltaX4 x1 c2 c3 c4 c5 c6 :=
+    fun c2 hc2 c3 hc3 c4 hc4 c5 hc5 c6 hc6 =>
+      g1 c2 c3 c4 c5 c6 (hcor a1 hL c2 hc2 c3 hc3 c4 hc4 c5 hc5 c6 hc6)
+        (hcor b1 hR c2 hc2 c3 hc3 c4 hc4 c5 hc5 c6 hc6)
+  have s2 : ∀ c3 ∈ ({a3, b3} : Set ℝ), ∀ c4 ∈ ({a4, b4} : Set ℝ),
+      ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ), M ≤ deltaX4 x1 x2 c3 c4 c5 c6 :=
+    fun c3 hc3 c4 hc4 c5 hc5 c6 hc6 =>
+      g2 c3 c4 c5 c6 (s1 a2 hL c3 hc3 c4 hc4 c5 hc5 c6 hc6) (s1 b2 hR c3 hc3 c4 hc4 c5 hc5 c6 hc6)
+  have s3 : ∀ c4 ∈ ({a4, b4} : Set ℝ), ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ),
+      M ≤ deltaX4 x1 x2 x3 c4 c5 c6 :=
+    fun c4 hc4 c5 hc5 c6 hc6 =>
+      g3 c4 c5 c6 (s2 a3 hL c4 hc4 c5 hc5 c6 hc6) (s2 b3 hR c4 hc4 c5 hc5 c6 hc6)
+  have s4 : ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ), M ≤ deltaX4 x1 x2 x3 x4 c5 c6 :=
+    fun c5 hc5 c6 hc6 => g4 c5 c6 (s3 a4 hL c5 hc5 c6 hc6) (s3 b4 hR c5 hc5 c6 hc6)
+  have s5 : ∀ c6 ∈ ({a6, b6} : Set ℝ), M ≤ deltaX4 x1 x2 x3 x4 x5 c6 :=
+    fun c6 hc6 => g5 c6 (s4 a5 hL c6 hc6) (s4 b5 hR c6 hc6)
+  exact g6 (s5 a6 hL) (s5 b6 hR)
 
 /-- Upper bound for `deltaX4`: affine in `x2..x6`, quadratic `-x1^2 + B*x1 + C ≤ C + B^2/4` or
 monotone in `x1`! Since `-x1^2 + (x2+x3-2*x4+x5+x6)*x1` is bounded above by replacing `-x1^2`
@@ -248,8 +266,30 @@ theorem deltaX4_le_of_64corners {a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 x1 x2 x3 x4
         (x1 + x3 - x5) * t + ((x1 - a1)*(x1 - a1) + x1*(-x1 + x2 + x3 - x4 + x5) - x2*x3 - x1*x4 + x2*x5) := by
       intro t; unfold deltaX4; ring
     rw [hr] at hlo hhi ⊢; exact affine_le h6.1 h6.2 hlo hhi
-  apply f6 <;> apply f5 <;> apply f4 <;> apply f3 <;> apply f2 <;> apply f1 <;>
-    exact hcor _ (by simp) _ (by simp) _ (by simp) _ (by simp) _ (by simp) _ (by simp)
+  have hL : ∀ {a b : ℝ}, a ∈ ({a, b} : Set ℝ) := fun {a b} => Set.mem_insert a {b}
+  have hR : ∀ {a b : ℝ}, b ∈ ({a, b} : Set ℝ) := fun {a b} => Set.mem_insert_of_mem a (Set.mem_singleton b)
+  have s1 : ∀ c2 ∈ ({a2, b2} : Set ℝ), ∀ c3 ∈ ({a3, b3} : Set ℝ), ∀ c4 ∈ ({a4, b4} : Set ℝ),
+      ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ),
+      deltaX4 x1 c2 c3 c4 c5 c6 + (x1 - a1) * (x1 - a1) ≤ M :=
+    fun c2 hc2 c3 hc3 c4 hc4 c5 hc5 c6 hc6 =>
+      f1 c2 c3 c4 c5 c6 (hcor a1 hL c2 hc2 c3 hc3 c4 hc4 c5 hc5 c6 hc6)
+        (hcor b1 hR c2 hc2 c3 hc3 c4 hc4 c5 hc5 c6 hc6)
+  have s2 : ∀ c3 ∈ ({a3, b3} : Set ℝ), ∀ c4 ∈ ({a4, b4} : Set ℝ),
+      ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ),
+      deltaX4 x1 x2 c3 c4 c5 c6 + (x1 - a1) * (x1 - a1) ≤ M :=
+    fun c3 hc3 c4 hc4 c5 hc5 c6 hc6 =>
+      f2 c3 c4 c5 c6 (s1 a2 hL c3 hc3 c4 hc4 c5 hc5 c6 hc6) (s1 b2 hR c3 hc3 c4 hc4 c5 hc5 c6 hc6)
+  have s3 : ∀ c4 ∈ ({a4, b4} : Set ℝ), ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ),
+      deltaX4 x1 x2 x3 c4 c5 c6 + (x1 - a1) * (x1 - a1) ≤ M :=
+    fun c4 hc4 c5 hc5 c6 hc6 =>
+      f3 c4 c5 c6 (s2 a3 hL c4 hc4 c5 hc5 c6 hc6) (s2 b3 hR c4 hc4 c5 hc5 c6 hc6)
+  have s4 : ∀ c5 ∈ ({a5, b5} : Set ℝ), ∀ c6 ∈ ({a6, b6} : Set ℝ),
+      deltaX4 x1 x2 x3 x4 c5 c6 + (x1 - a1) * (x1 - a1) ≤ M :=
+    fun c5 hc5 c6 hc6 => f4 c5 c6 (s3 a4 hL c5 hc5 c6 hc6) (s3 b4 hR c5 hc5 c6 hc6)
+  have s5 : ∀ c6 ∈ ({a6, b6} : Set ℝ),
+      deltaX4 x1 x2 x3 x4 x5 c6 + (x1 - a1) * (x1 - a1) ≤ M :=
+    fun c6 hc6 => f5 c6 (s4 a5 hL c6 hc6) (s4 b5 hR c6 hc6)
+  exact f6 (s5 a6 hL) (s5 b6 hR)
 
 /-! ## 4. Concrete Bounds on `RM3b`, `RM5`, `gamma3f`, and `Box B` -/
 
@@ -401,22 +441,22 @@ theorem rm3b_delta_and_dih (x : Fin 6 → ℝ)
     (h4 : (2 : ℝ) ≤ x 4 ∧ x 4 ≤ 246352 / 100000)
     (h5 : (2 : ℝ) ≤ x 5 ∧ x 5 ≤ 246352 / 100000) :
     169 < deltaXY x ∧ ∀ k : Fin 6, dihRatio k x < 1 := by
-  have hx0 : ((606 : ℤ) : ℝ) / (100 : ℕ) ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ ((703 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h0.1 h0.2 (by norm_num) (by norm_num)
-  have hx1 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num)
-  have hx2 : ((606 : ℤ) : ℝ) / (100 : ℕ) ≤ x 2 * x 2 ∧ x 2 * x 2 ≤ ((801 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h2.1 h2.2 (by norm_num) (by norm_num)
-  have hx3 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 3 * x 3 ∧ x 3 * x 3 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h3.1 h3.2 (by norm_num) (by norm_num)
-  have hx4 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 4 * x 4 ∧ x 4 * x 4 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h4.1 h4.2 (by norm_num) (by norm_num)
-  have hx5 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num)
+  have hx0 : ((606 : ℤ) : ℝ) / (100 : ℕ) ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ ((703 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h0.1 h0.2 (by norm_num) (by norm_num)
+  have hx1 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num)
+  have hx2 : ((606 : ℤ) : ℝ) / (100 : ℕ) ≤ x 2 * x 2 ∧ x 2 * x 2 ≤ ((801 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h2.1 h2.2 (by norm_num) (by norm_num)
+  have hx3 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 3 * x 3 ∧ x 3 * x 3 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h3.1 h3.2 (by norm_num) (by norm_num)
+  have hx4 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 4 * x 4 ∧ x 4 * x 4 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h4.1 h4.2 (by norm_num) (by norm_num)
+  have hx5 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num)
   have hD : (170 : ℝ) ≤ deltaXY x := by
     have hD' := deltaX_ge_of_check64I (d := 100) (M := 170000000) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      hx0 hx1 hx2 hx3 hx4 hx5 (by decide)
+      hx0 hx1 hx2 hx3 hx4 hx5 (by decide +kernel)
     unfold deltaXY
     linarith [show ((170000000 : ℤ) : ℝ) / ((100 : ℕ) : ℝ) ^ 3 = 170 by norm_num]
   refine ⟨by linarith, fun k => ?_⟩
@@ -457,96 +497,87 @@ theorem rm5_delta_and_dih (x : Fin 6 → ℝ)
     (h5 : (2 : ℝ) ≤ x 5 ∧ x 5 ≤ 246352 / 100000) :
     50 < deltaXY x ∧
     ∀ k : Fin 6, if vec6 true false false true false false k then -1 < dihRatio k x else dihRatio k x < 1 := by
-  have hx0 : ((6068 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ ((7027 : ℤ) : ℝ) / (1000 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h0.1 h0.2 (by norm_num) (by norm_num)
-  have hx1 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ ((6351 : ℤ) : ℝ) / (1000 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num)
-  have hx2 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 2 * x 2 ∧ x 2 * x 2 ≤ ((6069 : ℤ) : ℝ) / (1000 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h2.1 h2.2 (by norm_num) (by norm_num)
-  have hx3 : ((7026 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 3 * x 3 ∧ x 3 * x 3 ≤ ((8001 : ℤ) : ℝ) / (1000 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h3.1 h3.2 (by norm_num) (by norm_num)
-  have hx4 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 4 * x 4 ∧ x 4 * x 4 ≤ ((6069 : ℤ) : ℝ) / (1000 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h4.1 h4.2 (by norm_num) (by norm_num)
-  have hx5 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ ((6069 : ℤ) : ℝ) / (1000 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num)
-  have hD : (52 : ℝ) ≤ deltaXY x := by
-    have hD' := deltaX_ge_of_check64I (d := 1000) (M := 52000000000) (by decide)
+  have hx0 : ((6068 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ ((7027 : ℤ) : ℝ) / (1000 : ℕ) :=
+    sq_mem_q (by norm_num) h0.1 h0.2 (by norm_num) (by norm_num)
+  have hx1 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ ((6351 : ℤ) : ℝ) / (1000 : ℕ) :=
+    sq_mem_q (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num)
+  have hx2 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 2 * x 2 ∧ x 2 * x 2 ≤ ((6069 : ℤ) : ℝ) / (1000 : ℕ) :=
+    sq_mem_q (by norm_num) h2.1 h2.2 (by norm_num) (by norm_num)
+  have hx3 : ((7026 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 3 * x 3 ∧ x 3 * x 3 ≤ ((8001 : ℤ) : ℝ) / (1000 : ℕ) :=
+    sq_mem_q (by norm_num) h3.1 h3.2 (by norm_num) (by norm_num)
+  have hx4 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 4 * x 4 ∧ x 4 * x 4 ≤ ((6069 : ℤ) : ℝ) / (1000 : ℕ) :=
+    sq_mem_q (by norm_num) h4.1 h4.2 (by norm_num) (by norm_num)
+  have hx5 : ((4000 : ℤ) : ℝ) / (1000 : ℕ) ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ ((6069 : ℤ) : ℝ) / (1000 : ℕ) :=
+    sq_mem_q (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num)
+  have hD54 : (54 : ℝ) ≤ deltaXY x := by
+    have hD' := deltaX_ge_of_check64I (d := 1000) (M := 54000000000) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      hx0 hx1 hx2 hx3 hx4 hx5 (by decide)
+      hx0 hx1 hx2 hx3 hx4 hx5 (by decide +kernel)
     unfold deltaXY
-    linarith [show ((52000000000 : ℤ) : ℝ) / ((1000 : ℕ) : ℝ) ^ 3 = 52 by norm_num]
-  have hsd : (72 / 10 : ℝ) < Real.sqrt (deltaXY x) := by
-    rw [show (72 / 10 : ℝ) = Real.sqrt (5184 / 100) by norm_num]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by linarith)
-  refine ⟨by linarith, fun k => ?_⟩
+    linarith [show ((54000000000 : ℤ) : ℝ) / ((1000 : ℕ) : ℝ) ^ 3 = 54 by norm_num]
+  have hsd54 : (734 / 100 : ℝ) < Real.sqrt (deltaXY x) := by
+    rw [show (734 / 100 : ℝ) = Real.sqrt (538756 / 10000) by norm_num]
+    exact Real.sqrt_lt_sqrt (by norm_num) (by linarith only [hD54])
+  refine ⟨by linarith only [hD54], fun k => ?_⟩
   fin_cases k
-  · -- k = 0: need -1 < dihRatio 0 x, i.e., dx4_0 < 2 * x0 * sqrt(D); here 2 * 2.4635 * 7.2 = 35.47 > 28
+  · -- k = 0: need -1 < dihRatio 0 x, i.e., dx4_0 < 2 * x0 * sqrt(D); here 2 * 2.4635 * 7.34 > 35 > 30
     simp only [vec6, ↓reduceIte]
     have hden : (35 : ℝ) < x 0 * (2 * Real.sqrt (deltaXY x)) := by
-      have hmul : (24635 / 10000 : ℝ) * (2 * (72 / 10)) < x 0 * (2 * Real.sqrt (deltaXY x)) :=
-        mul_lt_mul' h0.1 (by linarith) (by norm_num) (by linarith)
-      linarith
+      have hmul : (24635 / 10000 : ℝ) * (2 * (734 / 100)) < x 0 * (2 * Real.sqrt (deltaXY x)) :=
+        mul_lt_mul' h0.1 (by linarith only [hsd54]) (by norm_num) (by linarith only [h0.1])
+      linarith only [hmul]
     have hdx : deltaX4 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) ≤ 30 := by
-      have h := deltaX4_le_of_check64I (d := 1000) (M := 30000000) (by decide) hx0 hx1 hx2 hx3 hx4 hx5 (by decide)
+      have h := deltaX4_le_of_check64I (d := 1000) (M := 30000000) (by decide) hx0 hx1 hx2 hx3 hx4 hx5 (by decide +kernel)
       linarith [show ((30000000 : ℤ) : ℝ) / ((1000 : ℕ) : ℝ) ^ 2 = 30 by norm_num]
     simp only [dihRatio, restDihPerm, vec6, Fin.isValue]
-    rw [← div_eq_mul_inv, lt_div_iff₀ (by linarith)]; linarith
+    rw [← div_eq_mul_inv, lt_div_iff₀ (by linarith only [hden])]; linarith only [hden, hdx]
   · -- k = 1: dx4_1 > 0 => dihRatio 1 x < 0 < 1
     simp only [vec6, Bool.false_eq_true, ↓reduceIte]
     have hden : 0 < x 1 * (2 * Real.sqrt (deltaXY x)) :=
-      mul_pos (by linarith) (by linarith)
+      mul_pos (by linarith only [h1.1]) (by linarith only [hsd54])
     have hdx : (0 : ℝ) ≤ deltaX4 (x 1 * x 1) (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) := by
-      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx1 hx2 hx0 hx4 hx5 hx3 (by decide)
+      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx1 hx2 hx0 hx4 hx5 hx3 (by decide +kernel)
       simpa using h
     simp only [dihRatio, restDihPerm, vec6, Fin.isValue]
-    rw [← div_eq_mul_inv, div_lt_one hden]; linarith
+    rw [← div_eq_mul_inv, div_lt_one hden]; linarith only [hden, hdx]
   · -- k = 2: dx4_2 > 0
     simp only [vec6, Bool.false_eq_true, ↓reduceIte]
     have hden : 0 < x 2 * (2 * Real.sqrt (deltaXY x)) :=
-      mul_pos (by linarith) (by linarith)
+      mul_pos (by linarith only [h2.1]) (by linarith only [hsd54])
     have hdx : (0 : ℝ) ≤ deltaX4 (x 2 * x 2) (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) := by
-      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx2 hx0 hx1 hx5 hx3 hx4 (by decide)
+      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx2 hx0 hx1 hx5 hx3 hx4 (by decide +kernel)
       simpa using h
     simp only [dihRatio, restDihPerm, vec6, Fin.isValue]
-    rw [← div_eq_mul_inv, div_lt_one hden]; linarith
-  · -- k = 3: 2 * 2.6508 * 7.2 = 38.17; check tangent upper bound of dx4_3 (use sqrt(54) = 7.34 -> 2*2.6508*7.34 = 38.96!)
+    rw [← div_eq_mul_inv, div_lt_one hden]; linarith only [hden, hdx]
+  · -- k = 3: 2 * 2.6508 * 7.34 = 38.91 > 38.8
     simp only [vec6, ↓reduceIte]
-    have hD54 : (54 : ℝ) ≤ deltaXY x := by
-      have hD' := deltaX_ge_of_check64I (d := 1000) (M := 54000000000) (by decide)
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        hx0 hx1 hx2 hx3 hx4 hx5 (by decide)
-      unfold deltaXY
-      linarith [show ((54000000000 : ℤ) : ℝ) / ((1000 : ℕ) : ℝ) ^ 3 = 54 by norm_num]
-    have hsd54 : (734 / 100 : ℝ) < Real.sqrt (deltaXY x) := by
-      rw [show (734 / 100 : ℝ) = Real.sqrt (538756 / 10000) by norm_num]
-      exact Real.sqrt_lt_sqrt (by norm_num) (by linarith)
     have hden : (389 / 10 : ℝ) < x 3 * (2 * Real.sqrt (deltaXY x)) := by
       have hmul : (6627 / 2500 : ℝ) * (2 * (734 / 100)) < x 3 * (2 * Real.sqrt (deltaXY x)) :=
-        mul_lt_mul' h3.1 (by linarith) (by norm_num) (by linarith)
-      linarith
+        mul_lt_mul' h3.1 (by linarith only [hsd54]) (by norm_num) (by linarith only [h3.1])
+      linarith only [hmul]
     have hdx : deltaX4 (x 3 * x 3) (x 2 * x 2) (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) ≤ 388 / 10 := by
-      have h := deltaX4_le_of_check64I (d := 1000) (M := 38800000) (by decide) hx3 hx2 hx4 hx0 hx5 hx1 (by decide)
+      have h := deltaX4_le_of_check64I (d := 1000) (M := 38800000) (by decide) hx3 hx2 hx4 hx0 hx5 hx1 (by decide +kernel)
       linarith [show ((38800000 : ℤ) : ℝ) / ((1000 : ℕ) : ℝ) ^ 2 = 388 / 10 by norm_num]
     simp only [dihRatio, restDihPerm, vec6, Fin.isValue]
-    rw [← div_eq_mul_inv, lt_div_iff₀ (by linarith)]; linarith
+    rw [← div_eq_mul_inv, lt_div_iff₀ (by linarith only [hden])]; linarith only [hden, hdx]
   · -- k = 4: dx4_4 > 0
     simp only [vec6, Bool.false_eq_true, ↓reduceIte]
     have hden : 0 < x 4 * (2 * Real.sqrt (deltaXY x)) :=
-      mul_pos (by linarith) (by linarith)
+      mul_pos (by linarith only [h4.1]) (by linarith only [hsd54])
     have hdx : (0 : ℝ) ≤ deltaX4 (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) (x 3 * x 3) (x 2 * x 2) := by
-      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx4 hx0 hx5 hx1 hx3 hx2 (by decide)
+      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx4 hx0 hx5 hx1 hx3 hx2 (by decide +kernel)
       simpa using h
     simp only [dihRatio, restDihPerm, vec6, Fin.isValue]
-    rw [← div_eq_mul_inv, div_lt_one hden]; linarith
+    rw [← div_eq_mul_inv, div_lt_one hden]; linarith only [hden, hdx]
   · -- k = 5: dx4_5 > 0
     simp only [vec6, Bool.false_eq_true, ↓reduceIte]
     have hden : 0 < x 5 * (2 * Real.sqrt (deltaXY x)) :=
-      mul_pos (by linarith) (by linarith)
+      mul_pos (by linarith only [h5.1]) (by linarith only [hsd54])
     have hdx : (0 : ℝ) ≤ deltaX4 (x 5 * x 5) (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) := by
-      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx5 hx0 hx4 hx2 hx3 hx1 (by decide)
+      have h := deltaX4_ge_of_check64I (d := 1000) (M := 0) (by decide) hx5 hx0 hx4 hx2 hx3 hx1 (by decide +kernel)
       simpa using h
     simp only [dihRatio, restDihPerm, vec6, Fin.isValue]
-    rw [← div_eq_mul_inv, div_lt_one hden]; linarith
+    rw [← div_eq_mul_inv, div_lt_one hden]; linarith only [hden, hdx]
 
 /-- On `gamma3f` box (`y1 ∈ [2.4635, 2.6508], y2, y6 ∈ [2, 2.46352]`):
 all 3 radial `dx4 ≤ 0` and all 3 base `dx4 ≥ 0`! -/
@@ -560,19 +591,19 @@ theorem g3f_dx4_signs (x : Fin 6 → ℝ)
     (0 ≤ deltaX4 (x 0 * x 0) 2 (x 1 * x 1) 2 (x 5 * x 5) 2 ∧
      0 ≤ deltaX4 (x 1 * x 1) 2 (x 5 * x 5) 2 (x 0 * x 0) 2 ∧
      0 ≤ deltaX4 (x 5 * x 5) 2 (x 1 * x 1) 2 (x 0 * x 0) 2) := by
-  have hx0 : ((606 : ℤ) : ℝ) / (100 : ℕ) ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ ((703 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h0.1 h0.2 (by norm_num) (by norm_num)
-  have hx1 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num)
-  have hx5 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) := by
-    simpa using sq_mem_q (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num)
+  have hx0 : ((606 : ℤ) : ℝ) / (100 : ℕ) ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ ((703 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h0.1 h0.2 (by norm_num) (by norm_num)
+  have hx1 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h1.1 h1.2 (by norm_num) (by norm_num)
+  have hx5 : ((400 : ℤ) : ℝ) / (100 : ℕ) ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ ((607 : ℤ) : ℝ) / (100 : ℕ) :=
+    sq_mem_q (by norm_num) h5.1 h5.2 (by norm_num) (by norm_num)
   have h2 : ((200 : ℤ) : ℝ) / (100 : ℕ) ≤ 2 ∧ (2 : ℝ) ≤ ((200 : ℤ) : ℝ) / (100 : ℕ) := by norm_num
   refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
-  · simpa using deltaX4_le_of_check64I (d := 100) (M := 0) (by decide) h2 h2 h2 hx0 hx1 hx5 (by decide)
-  · simpa using deltaX4_le_of_check64I (d := 100) (M := 0) (by decide) h2 h2 h2 hx1 hx5 hx0 (by decide)
-  · simpa using deltaX4_le_of_check64I (d := 100) (M := 0) (by decide) h2 h2 h2 hx5 hx0 hx1 (by decide)
-  · simpa using deltaX4_ge_of_check64I (d := 100) (M := 0) (by decide) hx0 h2 hx1 h2 hx5 h2 (by decide)
-  · simpa using deltaX4_ge_of_check64I (d := 100) (M := 0) (by decide) hx1 h2 hx5 h2 hx0 h2 (by decide)
-  · simpa using deltaX4_ge_of_check64I (d := 100) (M := 0) (by decide) hx5 h2 hx1 h2 hx0 h2 (by decide)
+  · simpa using deltaX4_le_of_check64I (d := 100) (M := 0) (by decide) h2 h2 h2 hx0 hx1 hx5 (by decide +kernel)
+  · simpa using deltaX4_le_of_check64I (d := 100) (M := 0) (by decide) h2 h2 h2 hx1 hx5 hx0 (by decide +kernel)
+  · simpa using deltaX4_le_of_check64I (d := 100) (M := 0) (by decide) h2 h2 h2 hx5 hx0 hx1 (by decide +kernel)
+  · simpa using deltaX4_ge_of_check64I (d := 100) (M := 0) (by decide) hx0 h2 hx1 h2 hx5 h2 (by decide +kernel)
+  · simpa using deltaX4_ge_of_check64I (d := 100) (M := 0) (by decide) hx1 h2 hx5 h2 hx0 h2 (by decide +kernel)
+  · simpa using deltaX4_ge_of_check64I (d := 100) (M := 0) (by decide) hx5 h2 hx1 h2 hx0 h2 (by decide +kernel)
 
 end Kepler.Nli.Masters

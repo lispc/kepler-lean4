@@ -211,6 +211,63 @@ private theorem ox_pt_3h0_1hp : 3 * h0 / 2 + 1 * hplus / 2 = (qrToQ ⟨25527, 99
 private theorem ox_pt_7h0_1hp : 7 * h0 / 4 + 1 * hplus / 4 = (qrToQ ⟨50727, 19999⟩ : ℝ) := by
   rw [ox_lin_env.1, ox_lin_env.2.1, qrToQ_eq_div]; norm_num
 
+private theorem ox_pt_2h0_lo {a : QR} (h : a.le ⟨63, 24⟩ = true) : (qrToQ a : ℝ) ≤ 2 * h0 :=
+  ox_pt_2h0.symm ▸ qr_le_R h
+private theorem ox_pt_2h0_hi {b : QR} (h : (⟨63, 24⟩ : QR).le b = true) : 2 * h0 ≤ (qrToQ b : ℝ) :=
+  ox_pt_2h0.symm ▸ qr_le_R h
+private theorem ox_pt_2hp_lo {a : QR} (h : a.le ⟨6627, 2499⟩ = true) : (qrToQ a : ℝ) ≤ 2 * hplus :=
+  ox_pt_2hp.symm ▸ qr_le_R h
+private theorem ox_pt_2hp_hi {b : QR} (h : (⟨6627, 2499⟩ : QR).le b = true) : 2 * hplus ≤ (qrToQ b : ℝ) :=
+  ox_pt_2hp.symm ▸ qr_le_R h
+private theorem ox_pt_hhp_lo {a : QR} (h : a.le ⟨12927, 4999⟩ = true) : (qrToQ a : ℝ) ≤ h0 + hplus :=
+  ox_pt_hhp.symm ▸ qr_le_R h
+private theorem ox_pt_hhp_hi {b : QR} (h : (⟨12927, 4999⟩ : QR).le b = true) : h0 + hplus ≤ (qrToQ b : ℝ) :=
+  ox_pt_hhp.symm ▸ qr_le_R h
+private theorem ox_pt_1h0_3hp_lo {a : QR} (h : a.le ⟨26181, 9999⟩ = true) : (qrToQ a : ℝ) ≤ 1 * h0 / 2 + 3 * hplus / 2 :=
+  ox_pt_1h0_3hp.symm ▸ qr_le_R h
+private theorem ox_pt_1h0_3hp_hi {b : QR} (h : (⟨26181, 9999⟩ : QR).le b = true) : 1 * h0 / 2 + 3 * hplus / 2 ≤ (qrToQ b : ℝ) :=
+  ox_pt_1h0_3hp.symm ▸ qr_le_R h
+private theorem ox_pt_3h0_5hp_lo {a : QR} (h : a.le ⟨10407, 3999⟩ = true) : (qrToQ a : ℝ) ≤ 3 * h0 / 4 + 5 * hplus / 4 :=
+  ox_pt_3h0_5hp.symm ▸ qr_le_R h
+private theorem ox_pt_3h0_5hp_hi {b : QR} (h : (⟨10407, 3999⟩ : QR).le b = true) : 3 * h0 / 4 + 5 * hplus / 4 ≤ (qrToQ b : ℝ) :=
+  ox_pt_3h0_5hp.symm ▸ qr_le_R h
+private theorem ox_pt_3h0_1hp_lo {a : QR} (h : a.le ⟨25527, 9999⟩ = true) : (qrToQ a : ℝ) ≤ 3 * h0 / 2 + 1 * hplus / 2 :=
+  ox_pt_3h0_1hp.symm ▸ qr_le_R h
+private theorem ox_pt_3h0_1hp_hi {b : QR} (h : (⟨25527, 9999⟩ : QR).le b = true) : 3 * h0 / 2 + 1 * hplus / 2 ≤ (qrToQ b : ℝ) :=
+  ox_pt_3h0_1hp.symm ▸ qr_le_R h
+private theorem ox_pt_7h0_1hp_lo {a : QR} (h : a.le ⟨50727, 19999⟩ = true) : (qrToQ a : ℝ) ≤ 7 * h0 / 4 + 1 * hplus / 4 :=
+  ox_pt_7h0_1hp.symm ▸ qr_le_R h
+private theorem ox_pt_7h0_1hp_hi {b : QR} (h : (⟨50727, 19999⟩ : QR).le b = true) : 7 * h0 / 4 + 1 * hplus / 4 ≤ (qrToQ b : ℝ) :=
+  ox_pt_7h0_1hp.symm ▸ qr_le_R h
+
+private theorem ox_2hm_lo : (2 * 1.23175 : ℝ) ≤ 2 * hminus := by linarith only [ox_lin_env.2.2.1]
+private theorem ox_2hm_hi : 2 * hminus ≤ (2 * 1.23176 : ℝ) := by linarith only [ox_lin_env.2.2.2.1]
+
+private theorem ofSci_eq_div_R (m e : Nat) :
+    (OfScientific.ofScientific m true e : ℝ) = (m : ℝ) / (10 : ℝ) ^ e := by
+  rw [← Rat.cast_ofScientific]
+  have hq : (OfScientific.ofScientific m true e : ℚ) = (m : ℚ) / (10 : ℚ) ^ e := by
+    change Rat.ofScientific m true e = _
+    rw [Rat.ofScientific_true_def, Rat.mkRat_eq_div]; push_cast; rfl
+  rw [hq]; push_cast; rfl
+
+private theorem qrToQ_pos_sci {n : Int} {d m e : Nat}
+    (h : n * (10 ^ e : Int) = (m : Int) * ((d : Int) + 1)) :
+    (qrToQ ⟨n, d⟩ : ℝ) = OfScientific.ofScientific m true e := by
+  have hd : ((d : ℝ) + 1) ≠ 0 := by positivity
+  have h10 : ((10 : ℝ) ^ e) ≠ 0 := by positivity
+  rw [qrToQ_eq_div, ofSci_eq_div_R, div_eq_div_iff hd h10]
+  exact_mod_cast h
+
+private theorem qrToQ_neg_sci {n : Int} {d m e : Nat}
+    (h : n * (10 ^ e : Int) = -((m : Int) * ((d : Int) + 1))) :
+    (qrToQ ⟨n, d⟩ : ℝ) = -(OfScientific.ofScientific m true e) := by
+  have hd : ((d : ℝ) + 1) ≠ 0 := by positivity
+  have h10 : ((10 : ℝ) ^ e) ≠ 0 := by positivity
+  rw [qrToQ_eq_div, ofSci_eq_div_R, ← neg_div, div_eq_div_iff hd h10]
+  have h' : (n : ℝ) * ((10 : ℝ) ^ e) = -((m : ℝ) * ((d : ℝ) + 1)) := by exact_mod_cast h
+  linarith only [h']
+
 private theorem ox_pt_2hm_lo {a : QR} (h : a.le ⟨4927, 1999⟩ = true) : (qrToQ a : ℝ) ≤ 2 * hminus :=
   le_trans (qr_le_R h) (by have := ox_lin_env.2.2.1; rw [qrToQ_eq_div]; linarith)
 private theorem ox_pt_2hm_hi {b : QR} (h : (⟨15397, 6249⟩ : QR).le b = true) : 2 * hminus ≤ (qrToQ b : ℝ) :=
@@ -258,49 +315,66 @@ private theorem ox_n0_close {l1 u1 y1 y12 y23 y34 y41 cPi cA c12 c23 c34 c41 cC 
   rw [hpi_eq]
   linarith only [hpi, hy1, hy12, hy23, hy34, hy41, hsum]
 
-macro "ox_qr" : tactic => `(tactic| (rw [qrToQ_eq_div]; norm_num))
-macro "ox_bnd" : tactic =>
+macro "ox_qr" : tactic =>
   `(tactic| (
-    try simp only [ox_pt_2h0, ox_pt_2hp, ox_pt_hhp, ox_pt_1h0_3hp, ox_pt_3h0_5hp, ox_pt_3h0_1hp, ox_pt_7h0_1hp]
     first
-    | (with_reducible apply qr_le_R; decide)
+    | (with_reducible apply qrToQ_pos_sci; decide)
+    | (with_reducible apply qrToQ_neg_sci; decide)))
+macro "ox_bnd_lo" : tactic =>
+  `(tactic| (
+    first
     | (with_reducible apply ox_pt_2_lo; decide)
-    | (with_reducible apply ox_pt_2_hi; decide)
     | (with_reducible apply ox_pt_2hm_lo; decide)
-    | (with_reducible apply ox_pt_2hm_hi; decide)
+    | (with_reducible apply ox_pt_2h0_lo; decide)
+    | (with_reducible apply ox_pt_hhp_lo; decide)
     | (with_reducible apply ox_pt_hm1_lo; decide)
-    | (with_reducible apply ox_pt_hm1_hi; decide)
     | (with_reducible apply ox_pt_hm2_lo; decide)
-    | (with_reducible apply ox_pt_hm2_hi; decide)
+    | (with_reducible apply ox_pt_1h0_3hp_lo; decide)
+    | (with_reducible apply ox_pt_3h0_1hp_lo; decide)
+    | (with_reducible apply ox_pt_3h0_5hp_lo; decide)
+    | (with_reducible apply ox_pt_7h0_1hp_lo; decide)
     | (with_reducible apply ox_pt_hm4_lo; decide)
-    | (with_reducible apply ox_pt_hm4_hi; decide)))
+    | (with_reducible apply ox_pt_2hp_lo; decide)))
+macro "ox_bnd_hi" : tactic =>
+  `(tactic| (
+    first
+    | (with_reducible apply ox_pt_2hm_hi; decide)
+    | (with_reducible apply ox_pt_2hp_hi; decide)
+    | (with_reducible apply ox_pt_2h0_hi; decide)
+    | (with_reducible apply ox_pt_hm1_hi; decide)
+    | (with_reducible apply ox_pt_hhp_hi; decide)
+    | (with_reducible apply ox_pt_hm2_hi; decide)
+    | (with_reducible apply ox_pt_1h0_3hp_hi; decide)
+    | (with_reducible apply ox_pt_3h0_1hp_hi; decide)
+    | (with_reducible apply ox_pt_3h0_5hp_hi; decide)
+    | (with_reducible apply ox_pt_7h0_1hp_hi; decide)
+    | (with_reducible apply ox_pt_hm4_hi; decide)
+    | (with_reducible apply ox_pt_2_hi; decide)))
 macro "ox_n0" : tactic =>
   `(tactic| (
     intro y1 y12 y23 y34 y41 h1l h1h h12l h12h h23l h23h h34l h34h h41l h41h
     try simp only [ox_lin_env.1, ox_lin_env.2.1] at h1l h1h
-    have h2hm_l : (2 * 1.23175 : ℝ) ≤ 2 * hminus := by linarith [ox_lin_env.2.2.1]
-    have h2hm_h : 2 * hminus ≤ (2 * 1.23176 : ℝ) := by linarith [ox_lin_env.2.2.2.1]
     first
-    | exact ox_n0_close (le_trans h2hm_l h1l) h1h h12l h12h h23l h23h h34l h34h h41l h41h (by norm_num [max_def])
-    | exact ox_n0_close h1l (le_trans h1h h2hm_h) h12l h12h h23l h23h h34l h34h h41l h41h (by norm_num [max_def])
+    | exact ox_n0_close (le_trans ox_2hm_lo h1l) h1h h12l h12h h23l h23h h34l h34h h41l h41h (by norm_num [max_def])
+    | exact ox_n0_close h1l (le_trans h1h ox_2hm_hi) h12l h12h h23l h23h h34l h34h h41l h41h (by norm_num [max_def])
     | exact ox_n0_close h1l h1h h12l h12h h23l h23h h34l h34h h41l h41h (by norm_num [max_def])))
 macro "ox_c " fn:ident b:ident : tactic =>
   `(tactic| (intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
              exact $fn $b (by decide) (by decide) (by decide) (by decide)
                (by ox_qr) (by ox_qr) (by ox_qr) (by ox_qr)
-               (by ox_bnd) (by ox_bnd) (by ox_bnd) (by ox_bnd)
+               (by ox_bnd_lo) (by ox_bnd_hi) (by ox_bnd_lo) (by ox_bnd_hi)
                h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h))
 macro "ox_c252L " b:ident : tactic =>
   `(tactic| (intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
              exact close_H_pos_252_L $b (by decide) (by decide)
                (by ox_qr) (by ox_qr) (by ox_qr) (by ox_qr)
-               (by ox_bnd) (by ox_bnd) (by ox_bnd) (by ox_bnd)
+               (by ox_bnd_lo) (by ox_bnd_hi) (by ox_bnd_lo) (by ox_bnd_hi)
                h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h))
 macro "ox_c252H " b:ident : tactic =>
   `(tactic| (intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
              exact close_H_pos_252_H $b (by decide) (by decide) (by decide)
                (by ox_qr) (by ox_qr) (by ox_qr) (by ox_qr)
-               (by ox_bnd) (by ox_bnd) (by ox_bnd) (by ox_bnd)
+               (by ox_bnd_lo) (by ox_bnd_hi) (by ox_bnd_lo) (by ox_bnd_hi)
                h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h))
 
 theorem nliOx3q1h_n0_i0 : (∀ y1 y12 y23 y34 y41 : ℝ, (2 * hminus) ≤ y1 → y1 ≤ (2 * h0) → (2) ≤ y12 → y12 ≤ (2 * hminus) → (2) ≤ y23 → y23 ≤ (2 * hminus) → (2) ≤ y34 → y34 ≤ (2 * hminus) → (2) ≤ y41 → y41 ≤ (2 * hminus) → 2 * Real.pi * 0.129913 + ((-0.060416) + 0.01764 + 0.045166 + 0.021777) * y1 + 2 * (0.002372 + (-0.002372)) * y12 + 2 * ((-0.002372) + 0.002372) * y23 + 2 * (0.002372 + (-0.002372)) * y34 + 2 * ((-0.002372) + 0.002372) * y41 + ((-0.113134) + (-0.198777) + (-0.306092) + (-0.259166)) < 0) := by ox_n0
@@ -377,7 +451,7 @@ theorem nliOx3q1h_n0_i14 : (∀ y1 y12 y23 y34 y41 : ℝ, (h0 + hplus) ≤ y1 �
 theorem nliOx3q1h_n1_i14 : (∀ y1 y2 y3 y4 y5 y6 : ℝ, (h0 + hplus) ≤ y1 → y1 ≤ (2 * hplus) → (2) ≤ y2 → y2 ≤ (2 * hminus) → (2) ≤ y3 → y3 ≤ (2 * hminus) → (h0 + hplus) ≤ y4 → y4 ≤ (2 * hplus) → (2) ≤ y5 → y5 ≤ (2 * hminus) → (2) ≤ y6 → y6 ≤ (2 * hminus) → gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / 2 + (bump (y1 / 2) - bump (y4 / 2)) + 0.127166 * dihY y1 y2 y3 y4 y5 y6 + (-0.07331) * y1 + 0.003788 * (y2 + y3 + y5 + y6) + (-0.105909) > 0) := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   obtain ⟨hc, hp, hml, hmh, _, _⟩ := ox_lin_env
-  refine ox_eq_H false false ⟨(63583 : Int), 499999⟩ ⟨(-7331 : Int), 99999⟩ ⟨(947 : Int), 249999⟩ ⟨(-105909 : Int), 999999⟩ _ _ _ _ y1 y2 y3 y4 y5 y6 (by rw [qrToQ_eq_div]; norm_num) (by rw [qrToQ_eq_div]; norm_num) (by rw [qrToQ_eq_div]; norm_num) (by rw [qrToQ_eq_div]; norm_num) ?_
+  refine ox_eq_H false false ⟨(63583 : Int), 499999⟩ ⟨(-7331 : Int), 99999⟩ ⟨(947 : Int), 249999⟩ ⟨(-105909 : Int), 999999⟩ _ _ _ _ y1 y2 y3 y4 y5 y6 (by ox_qr) (by ox_qr) (by ox_qr) (by ox_qr) ?_
   exact master_H_pos_258_H bern_nliOx3q1h_n1_i14 (by simp only [vec6, qrToQ_eq_div]; constructor <;> linarith) (ox_wing_mem h2l h2h) (ox_wing_mem h3l h3h) (by simp only [vec6, qrToQ_eq_div]; constructor <;> linarith) (ox_wing_mem h5l h5h) (ox_wing_mem h6l h6h)
 theorem nliOx3q1h_n2_i14 : (∀ y1 y2 y3 y4 y5 y6 : ℝ, (h0 + hplus) ≤ y1 → y1 ≤ (2 * hplus) → (2) ≤ y2 → y2 ≤ (2 * hminus) → (2) ≤ y3 → y3 ≤ (2 * hminus) → (2) ≤ y4 → y4 ≤ (1 * hminus / 2 + 3 / 2) → (2) ≤ y5 → y5 ≤ (2 * hminus) → (2) ≤ y6 → y6 ≤ (2 * hminus) → gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun + 0.127166 * dihY y1 y2 y3 y4 y5 y6 + 0.23984 * y1 + (-0.003788) * (y2 + y3 + y5 + y6) + (-0.767737) > 0) := by ox_c close_Q_H bern_nliOx3q1h_n2_i14
 theorem nliOx3q1h_n3_i14 : (∀ y1 y2 y3 y4 y5 y6 : ℝ, (h0 + hplus) ≤ y1 → y1 ≤ (2 * hplus) → (2) ≤ y2 → y2 ≤ (2 * hminus) → (2) ≤ y3 → y3 ≤ (2 * hminus) → (2) ≤ y4 → y4 ≤ (1 * hminus / 2 + 3 / 2) → (2) ≤ y5 → y5 ≤ (2 * hminus) → (2) ≤ y6 → y6 ≤ (2 * hminus) → gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun + 0.127166 * dihY y1 y2 y3 y4 y5 y6 + (-0.096981) * y1 + 0.003788 * (y2 + y3 + y5 + y6) + 0.04248 > 0) := by ox_c close_Q_H bern_nliOx3q1h_n3_i14

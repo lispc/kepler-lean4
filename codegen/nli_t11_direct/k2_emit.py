@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from codegen.lib import emit
-from k2_mirror import PJetEnv, PS, pqi_from_frac
+from k2_mirror import PJetEnv, PS, pqi_from_frac, p_ceil_frac, p_mul_hi, pqi_abs_up
 
 # Exact 5 `K2Core.lit7Val` 2^-96 intervals (matching K2Core.lean verbatim!)
 LIT_PI2 = (124451306656115542615156257110, 124451306656115542615552397924)
@@ -308,6 +308,61 @@ def _sym_guard(sm: str, box):
     return None
 
 
+def _eval_dag_axis_contrib(env: PJetEnv, dag, box_fracs):
+    """Evaluate a single DAG on `box_fracs`; return `(ok, sqrt_qrs, axis_contrib)`."""
+    cq = [(lo + hi) / 2 for lo, hi in box_fracs]
+    wq = [(hi - lo) / 2 for lo, hi in box_fracs]
+    c_pqi = [pqi_from_frac(c, c) for c in cq]
+    wp = [p_ceil_frac(w) for w in wq]
+    vals = []
+    sqrt_qrs = {}
+    for idx, node in enumerate(dag):
+        op = node[0]
+        if op == 0:
+            r = env.const(node[3])
+        elif op == 1:
+            r = env.var(node[1], c_pqi[node[1]])
+        elif op == 2:
+            r = env.add(vals[node[1]], vals[node[2]])
+        elif op == 3:
+            r = env.sub(vals[node[1]], vals[node[2]])
+        elif op == 4:
+            r = env.mul(wp, vals[node[1]], vals[node[2]])
+        elif op == 5:
+            r = env.inv(wp, vals[node[1]])
+            if r is None:
+                return False, None, None
+        elif op == 6:
+            out = env.sqrt(wp, vals[node[1]])
+            if out is None:
+                return False, None, None
+            r, sqr = out
+            sqrt_qrs[idx] = sqr
+        elif op == 7:
+            r = env.const(LIT7_TABLE[node[3]])
+        elif op == 11:
+            out = env.atan_wide(wp, vals[node[1]], allow_tag12=False)
+            if out is None:
+                return False, None, None
+            r, _ = out
+        else:
+            raise ValueError(f"Unknown op {op}")
+        if not env.wf(r):
+            return False, None, None
+        vals.append(r)
+    root = vals[-1]
+    inf = env.infl(wp, root)
+    if root[0][0] - inf > 0:
+        return True, sqrt_qrs, None
+    _, g, e, _ = root
+    contrib = []
+    for i in range(env.n):
+        c_lin = p_mul_hi(wp[i], pqi_abs_up(g[i]))
+        c_quad = sum(p_mul_hi(p_mul_hi(wp[i], wp[j]), pqi_abs_up(e[env.idx[i][j]])) for j in range(env.n))
+        contrib.append(c_lin + c_quad)
+    return False, None, contrib
+
+
 def solve_tree(
     dim: int,
     root_box: tuple[tuple[F, F], ...],
@@ -316,33 +371,101 @@ def solve_tree(
     max_depth: int = 24,
     max_leaves: int = 5000,
     axis_weights: tuple[F, ...] | None = None,
+    peel_fracs: tuple[F, ...] | None = None,
+    min_peel: F | None = None,
+    use_contrib: bool = False,
 ):
     """Build a verified CTree dict matching `K2Core.checkTree` bit-for-bit."""
     env = PJetEnv(dim)
     weights = axis_weights or tuple(F(1) for _ in range(dim))
     leaf_count = [0]
 
+    def mk_leaf(box, tag, sq_map):
+        leaf_count[0] += 1
+        if leaf_count[0] > max_leaves:
+            raise RuntimeError(f"Exceeded max_leaves={max_leaves}")
+        cq = [(lo + hi) / 2 for lo, hi in box]
+        wq = [(hi - lo) / 2 for lo, hi in box]
+        if sq_map:
+            assert len(sq_map) == 1, f"Expected <=1 sqrt node, got {len(sq_map)}"
+            sq = next(iter(sq_map.values()))
+        else:
+            sq = (F(0), F(0), F(0), F(0))
+        return {"kind": "leaf", "tag": tag, "cq": cq, "wq": wq, "sq": sq, "leaves": 1}
+
+    def try_dags(box):
+        last_contrib = None
+        for tag, dag in dags_by_tag:
+            if use_contrib:
+                ok, sq_map, contrib = _eval_dag_axis_contrib(env, dag, box)
+                if ok:
+                    return True, tag, sq_map, None
+                if contrib is not None:
+                    last_contrib = contrib
+            else:
+                ok, _, _, _, sq_map, _, _ = env.eval_dag(dag, LIT7_TABLE, box, allow_tag12=False)
+                if ok:
+                    return True, tag, sq_map, None
+        return False, 0, None, last_contrib
+
     def rec(box, depth):
         sg = _sym_guard(sm, box)
         if sg is not None:
             return {"kind": "sym", "i": sg[0], "j": sg[1], "leaves": 0}
-        for tag, dag in dags_by_tag:
-            ok, _, _, _, sq_map, _, _ = env.eval_dag(dag, LIT7_TABLE, box, allow_tag12=False)
-            if ok:
-                leaf_count[0] += 1
-                if leaf_count[0] > max_leaves:
-                    raise RuntimeError(f"Exceeded max_leaves={max_leaves}")
-                cq = [(lo + hi) / 2 for lo, hi in box]
-                wq = [(hi - lo) / 2 for lo, hi in box]
-                if sq_map:
-                    assert len(sq_map) == 1, f"Expected <=1 sqrt node, got {len(sq_map)}"
-                    sq = next(iter(sq_map.values()))
-                else:
-                    sq = (F(0), F(0), F(0), F(0))
-                return {"kind": "leaf", "tag": tag, "cq": cq, "wq": wq, "sq": sq, "leaves": 1}
+        ok, tag, sq_map, contrib = try_dags(box)
+        if ok:
+            return mk_leaf(box, tag, sq_map)
         if depth >= max_depth:
             raise RuntimeError(f"Exceeded max_depth={max_depth} at box={[(float(a), float(b)) for a, b in box]}")
-        k = max(range(dim), key=lambda i: (box[i][1] - box[i][0]) * weights[i])
+        if peel_fracs:
+            mp = min_peel if min_peel is not None else F(0)
+            best_peel = None
+            for k in range(dim):
+                lo, hi = box[k]
+                w = hi - lo
+                for fr in peel_fracs:
+                    mid = lo + w * fr
+                    bl = list(box); bl[k] = (lo, mid); bl = tuple(bl)
+                    br = list(box); br[k] = (mid, hi); br = tuple(br)
+                    sl = _sym_guard(sm, bl)
+                    sr = _sym_guard(sm, br)
+                    okl, tl, sql, _ = (False, 0, None, None) if sl is not None else try_dags(bl)
+                    okr, tr_, sqr, _ = (False, 0, None, None) if sr is not None else try_dags(br)
+                    if (sl is not None or okl) and (sr is not None or okr):
+                        ln = {"kind": "sym", "i": sl[0], "j": sl[1], "leaves": 0} if sl is not None else mk_leaf(bl, tl, sql)
+                        rn = {"kind": "sym", "i": sr[0], "j": sr[1], "leaves": 0} if sr is not None else mk_leaf(br, tr_, sqr)
+                        return {"kind": "split", "axis": k, "mid": mid, "l": ln, "r": rn, "leaves": ln["leaves"] + rn["leaves"]}
+                    if sl is not None:
+                        sc = (2, float(fr))
+                        if best_peel is None or sc > best_peel[0]:
+                            best_peel = (sc, k, mid, "sym_l", sl, bl, br)
+                    elif okl and fr >= mp:
+                        sc = (1, float(fr))
+                        if best_peel is None or sc > best_peel[0]:
+                            best_peel = (sc, k, mid, "leaf_l", (tl, sql), bl, br)
+                    if sr is not None:
+                        sc = (2, float(1 - fr))
+                        if best_peel is None or sc > best_peel[0]:
+                            best_peel = (sc, k, mid, "sym_r", sr, bl, br)
+                    elif okr and (1 - fr) >= mp:
+                        sc = (1, float(1 - fr))
+                        if best_peel is None or sc > best_peel[0]:
+                            best_peel = (sc, k, mid, "leaf_r", (tr_, sqr), bl, br)
+            if best_peel is not None:
+                _, k, mid, side, info, bl, br = best_peel
+                if side == "sym_l":
+                    ln, rn = {"kind": "sym", "i": info[0], "j": info[1], "leaves": 0}, rec(br, depth + 1)
+                elif side == "leaf_l":
+                    ln, rn = mk_leaf(bl, info[0], info[1]), rec(br, depth + 1)
+                elif side == "sym_r":
+                    ln, rn = rec(bl, depth + 1), {"kind": "sym", "i": info[0], "j": info[1], "leaves": 0}
+                else:
+                    ln, rn = rec(bl, depth + 1), mk_leaf(br, info[0], info[1])
+                return {"kind": "split", "axis": k, "mid": mid, "l": ln, "r": rn, "leaves": ln["leaves"] + rn["leaves"]}
+        if use_contrib and contrib is not None:
+            k = max(range(dim), key=lambda i: contrib[i])
+        else:
+            k = max(range(dim), key=lambda i: (box[i][1] - box[i][0]) * weights[i])
         mid = (box[k][0] + box[k][1]) / 2
         bl = list(box); bl[k] = (box[k][0], mid)
         br = list(box); br[k] = (mid, box[k][1])

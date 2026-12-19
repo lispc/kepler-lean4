@@ -15,7 +15,6 @@ import Kepler.Nli.Engines.FlatJet56.Core
 import Kepler.Nli.Certs.OxCompact.Masters.Shards.WingCfg
 import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2DCfg
 import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_pos_y4pin_L_Tree
-import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_Q_L_S00
 import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_Q_L_Tree
 import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_Q_H_S00
 
@@ -42,8 +41,8 @@ theorem neg1_poly_shift_rejected :
 
 /-- NEG-2: Deleting the last leaf from `Q_L c0_0000 lo` causes the 2D cover tree to fail (`false`). -/
 theorem neg2_m2d_missing_leaf_rejected :
-    let full := (Kepler.Nli.OxCompact.Masters.Shards.M2D_Q_L_Tree.batches_lo_0.flatten.map leaf2DBox).toArray
-    checkTree2D (full.pop) root2_Q_L Kepler.Nli.OxCompact.Masters.Shards.M2D_Q_L_Tree.tree_lo_0 = false := by
+    let full := Kepler.Nli.OxCompact.Masters.Shards.M2D_Q_L_Tree.batches_lo_0.flatten
+    checkTree2DStream [full.dropLast] root2_Q_L Kepler.Nli.OxCompact.Masters.Shards.M2D_Q_L_Tree.tree_lo_0 = false := by
   decide +kernel
 
 /-- NEG-3: Tightening the tightest slice `nliOx3q1h_n2_i32` (`+1.34e-4` margin) by `-2e-4` fails exact 2D Bernstein (`false`). -/

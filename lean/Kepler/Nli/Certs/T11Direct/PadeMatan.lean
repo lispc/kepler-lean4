@@ -211,18 +211,26 @@ theorem tauResidualX_ge_pade1 {y1 y2 y3 x4 : ℝ}
   have hd41_ne : d4_1 ≠ 0 := hd41.ne
   have hd42_ne : d4_2 ≠ 0 := hd42.ne'
   have hd43_ne : d4_3 ≠ 0 := hd43.ne'
-  have hQ1_pos : 0 < 15 * (d4_1 * d4_1) + 36 * (x1 * d) := by nlinarith [sq_pos_of_neg hd41, mul_nonneg hx1_nn hd]
-  have hD2_pos : 0 < 3 * (d4_2 * d4_2) + 4 * (x2 * d) := by nlinarith [sq_pos_of_pos hd42, mul_nonneg hx2_nn hd]
-  have hD3_pos : 0 < 3 * (d4_3 * d4_3) + 4 * (x3 * d) := by nlinarith [sq_pos_of_pos hd43, mul_nonneg hx3_nn hd]
+  have hQ1_pos : 0 < 15 * (d4_1 * d4_1) + 36 * (x1 * d) := by
+    have h1 := mul_pos_of_neg_of_neg hd41 hd41
+    have h2 := mul_nonneg hx1_nn hd
+    linarith only [h1, h2]
+  have hD2_pos : 0 < 3 * (d4_2 * d4_2) + 4 * (x2 * d) := by
+    have h1 := mul_pos hd42 hd42
+    have h2 := mul_nonneg hx2_nn hd
+    linarith only [h1, h2]
+  have hD3_pos : 0 < 3 * (d4_3 * d4_3) + 4 * (x3 * d) := by
+    have h1 := mul_pos hd43 hd43
+    have h2 := mul_nonneg hx3_nn hd
+    linarith only [h1, h2]
   have hr1 := rhoICD_nonneg hy1
   have hr2 := rhoICD_nonneg hy2
   have hr3 := rhoICD_nonneg hy3
   have ht1 : rhoICD_t11 y1 * (2 * y1) * ((15 * (d4_1 * d4_1) + 16 * (x1 * d)) *
       (d4_1 * (15 * (d4_1 * d4_1) + 36 * (x1 * d)))⁻¹) ≤
       rhoICD_t11 y1 * ((2 * y1 / d4_1) * matan_t11 (4 * x1 * d / d4_1 ^ 2)) := by
-    have hcoeff : rhoICD_t11 y1 * (2 * y1 / d4_1) ≤ 0 := by
-      have : 2 * y1 / d4_1 < 0 := div_neg_of_pos_of_neg (by linarith) hd41
-      nlinarith
+    have hcoeff : rhoICD_t11 y1 * (2 * y1 / d4_1) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos hr1 (div_neg_of_pos_of_neg (by linarith only [hy1]) hd41).le
     have hmul := mul_le_mul_of_nonpos_left hm1 hcoeff
     have halg : rhoICD_t11 y1 * (2 * y1 / d4_1) *
         ((15 + 4 * (4 * x1 * d / d4_1 ^ 2)) / (15 + 9 * (4 * x1 * d / d4_1 ^ 2))) =

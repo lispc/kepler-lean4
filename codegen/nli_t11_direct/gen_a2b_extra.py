@@ -135,7 +135,11 @@ def main():
     # 2. Cert5541D4 (4D plain, ord23 via swap13: taum(y3,y2,y1,y6,2,2) - 0.103 > 0 on [2,2.52]^3 x [2.52, 2.8285])
     box5541 = (B252, B252, B252, (F(252, 100), F(28285, 10000)))
     dag5541 = E.mk_5405_dag4d(F(2), F(2), F(0), F(103, 1000), "plain", "plain", "plain")
-    tree5541, nL5541 = E.solve_tree(4, box5541, [(0, dag5541)], sm="ord23", max_depth=26, max_leaves=1000)
+    tree5541, nL5541 = E.solve_tree(
+        4, box5541, [(0, dag5541)], sm="ord23", max_depth=30, max_leaves=1000,
+        peel_fracs=(F(1, 8), F(1, 4), F(3, 8), F(1, 2), F(5, 8), F(3, 4), F(7, 8)),
+        min_peel=F(3, 8), use_contrib=True,
+    )
     mk5541 = f"fun _ sq => mk5405Dag4D {E.cqr_str(F(2))} {E.cqr_str(F(2))} {E.cqr_str(F(0))} {E.cqr_str(F(103,1000))} .plain .plain .plain sq"
     fs = E.emit_sharded_cert(OUT_DIR, "5541D4", 4, box5541, mk5541, "ord23", tree5541, GEN_REL, INPUT_SHA,
                              max_leaves_per_shard=160, max_leaves_per_thm=10)

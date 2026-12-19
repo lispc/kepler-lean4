@@ -406,10 +406,10 @@ def main() -> None:
     s_54 = json.loads((args.seeds_dir / "rm2_5400b_extra.json").read_text())
     for key, mod, lm1 in [("g3f_L", "RM2_5400b_G3fL", True), ("g3f_H", "RM2_5400b_G3fH", False)]:
         item = s_54[key]
-        dags = f"[mkEta126GtAdapter, mkGamma3fAdapter {bool_lit(lm1)} (mkQR (-9) 1000)]"
+        dags = f"[mkEta126GtFastAdapter, mkGamma3fFastAdapter {bool_lit(lm1)} (mkQR (-9) 1000)]"
         emitted.append(emit_bundle_file(
             emit_mod, args.out_dir, mod,
-            ["Kepler.Nli.Masters.RestDagCore"],
+            ["Kepler.Nli.Masters.RestDagGamma3fFast"],
             [(f"rm2_5400b_{key}", dags, parse_box(item["box"]), [tuple(p) for p in item["sym"]], item["tree"])],
             "codegen/nli_masters/seeds/rm2_5400b_extra.json",
         ))

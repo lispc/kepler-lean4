@@ -59,9 +59,10 @@ private theorem foldI_cons_app {α : Type} {n : Nat} {step : List α → OxI.NNo
 private theorem foldI_nil_app {α : Type} {n : Nat} {step : List α → OxI.NNode n → Option α}
     {m acc : List α} : FoldI step [] (m ++ acc) = some (m ++ acc) := rfl
 
-private theorem op_ok_of_all {l : List (OxI.NNode 6)}
-    (hl : ∀ nd ∈ l, nd.op ≤ 7 ∨ nd.op = 11) {nd : OxI.NNode 6} (h : nd ∈ l) :
-    nd.op ≤ 7 ∨ nd.op = 11 := hl nd h
+private theorem op_ok_of_allB {l : List (OxI.NNode 6)}
+    (hl : (l.all fun nd => decide (nd.op ≤ 7 ∨ nd.op = 11)) = true) {nd : OxI.NNode 6} (h : nd ∈ l) :
+    nd.op ≤ 7 ∨ nd.op = 11 :=
+  of_decide_eq_true (List.all_eq_true.mp hl nd h)
 
 /-! ## 1. Real target `-sqrt(Delta) * ∂²(g*γ4 + B*dihY)/∂y₂²` & algebraic properties -/
 
@@ -620,17 +621,18 @@ private theorem fold_algTail_d2 {cfg : OxDebtCfg} {bAlg c0 c1 c2 c3 c4 c5 : Nat}
       simp only [ha5, ha4, ha3, ha2]
     funext x; unfold oxDerivAlg2
     simp only [ha36, ha35, ha34, e33, ha32, ha31, ha18, e5, e17, e30]; rfl
+  have hmAlgLen : mAlg.length = 37 := rfl
   refine ⟨mAlg, hfold, rfl,
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 0) = some a0 from rfl, e0],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 1) = some a1 from rfl, e1],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 8) = some a8 from rfl, e8],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 13) = some a13 from rfl, e13],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 17) = some a17 from rfl, e17],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 21) = some a21 from rfl, e21],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 26) = some a26 from rfl, e26],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 30) = some a30 from rfl, e30],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 33) = some a33 from rfl, e33],
-    by rw [idxG_app_off hl2 (by simp [mAlg]), show OxI.nthOptG mAlg (mAlg.length - 1 - 36) = some a36 from rfl, e36]⟩
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 0) = some a0 from rfl, e0],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 1) = some a1 from rfl, e1],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 8) = some a8 from rfl, e8],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 13) = some a13 from rfl, e13],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 17) = some a17 from rfl, e17],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 21) = some a21 from rfl, e21],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 26) = some a26 from rfl, e26],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 30) = some a30 from rfl, e30],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 33) = some a33 from rfl, e33],
+    by rw [idxG_app_off hl2 (by rw [hmAlgLen]; omega), show OxI.nthOptG mAlg (mAlg.length - 1 - 36) = some a36 from rfl, e36]⟩
 
 private theorem fold_d2WingTail {cfg : OxDebtCfg} {bAlg c0 c2 c3 c4 c5 : Nat}
     {accA : List ((Fin 6 → ℝ) → ℝ)} (hdxA : DxAllInv false accA) (hlA : accA.length = bAlg + 57)
@@ -1021,26 +1023,34 @@ theorem mkOxD2WingNodes_vocab (cfg : OxDebtCfg) :
     ∀ nd ∈ mkOxD2WingNodes cfg, nd.op ≤ 7 ∨ nd.op = 11 := by
   intro nd hnd; unfold mkOxD2WingNodes at hnd; simp only [List.mem_append] at hnd
   have hcb : ∀ il iz k n b base, ∀ m ∈ derivCoefBlock il iz k n b base, m.op ≤ 7 ∨ m.op = 11 := fun il iz _ _ _ _ m hm => by
-    unfold derivCoefBlock at hm; cases il <;> cases iz <;> exact op_ok_of_all (by simp [mk2]) hm
+    unfold derivCoefBlock at hm; cases il <;> cases iz <;> exact op_ok_of_allB rfl hm
   have hhu : ∀ a b c base, ∀ m ∈ heronUpsNodes a b c base, m.op ≤ 7 ∨ m.op = 11 := fun _ _ _ _ m hm =>
-    op_ok_of_all (by unfold heronUpsNodes; simp [mk2]) hm
+    op_ok_of_allB rfl hm
+  have hdx : ∀ a b c d e f base, ∀ m ∈ dxOneNodes a b c d e f base, m.op ≤ 7 ∨ m.op = 11 := fun _ _ _ _ _ _ _ m hm =>
+    op_ok_of_allB rfl hm
+  have halg : ∀ cfg v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 c4 c0 c5 c2 c3 c1 bAlg,
+      ∀ m ∈ derivAlgBody cfg v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 c4 c0 c5 c2 c3 c1 bAlg,
+        m.op ≤ 7 ∨ m.op = 11 := fun cfg _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m hm => by
+    unfold derivAlgBody at hm; simp only [List.mem_append] at hm
+    rcases hm with (h|h)|h
+    · exact hhu _ _ _ _ m h
+    · exact hhu _ _ _ _ m h
+    · exact op_ok_of_allB (by cases cfg.gHalf <;> rfl) h
+  have htail : ∀ c0 c2 c3 c4 c5 bAlg, ∀ m ∈ d2WingTailNodes c0 c2 c3 c4 c5 bAlg, m.op ≤ 7 ∨ m.op = 11 :=
+    fun _ _ _ _ _ _ m hm => op_ok_of_allB rfl hm
   rcases hnd with ((((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h)|h)
-  · exact op_ok_of_all (by unfold derivPreludeNodes; simp [mk2, mkc, mk7]) h
+  · exact op_ok_of_allB rfl h
   · unfold dxAllNodes at h; simp only [List.mem_append] at h
-    rcases h with (((((h|h)|h)|h)|h)|h) <;> exact op_ok_of_all (by unfold dxOneNodes; simp [mk2]) h
-  · exact op_ok_of_all (by simp [mkc]) h
+    rcases h with (((((h|h)|h)|h)|h)|h) <;> exact hdx _ _ _ _ _ _ _ nd h
+  · exact op_ok_of_allB (by cases cfg.gHalf <;> rfl) h
   · exact hcb _ _ _ _ _ _ nd h
   · exact hcb _ _ _ _ _ _ nd h
   · exact hcb _ _ _ _ _ _ nd h
   · exact hcb _ _ _ _ _ _ nd h
   · exact hcb _ _ _ _ _ _ nd h
   · exact hcb _ _ _ _ _ _ nd h
-  · unfold derivAlgBody at h; simp only [List.mem_append] at h
-    rcases h with (h|h)|h
-    · exact hhu _ _ _ _ nd h
-    · exact hhu _ _ _ _ nd h
-    · exact op_ok_of_all (by simp [mk2, mkc]) h
-  · exact op_ok_of_all (by unfold d2WingTailNodes; simp [mk2, mkc]) h
+  · exact halg _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ nd h
+  · exact htail _ _ _ _ _ _ nd h
 
 /-! ## 5. Universal `6D → 7 Canonical V4 Wing Corners` Collapse Theorems -/
 
