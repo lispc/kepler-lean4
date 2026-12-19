@@ -28,16 +28,16 @@ namespace Kepler.Text.LP.DenseCore.Core
 
 /-! ## §1 Pure-Init Bit Helpers & Precision Selector -/
 
-@[inline] def bitTest (mask i : Nat) : Bool :=
+@[inline] noncomputable def bitTest (mask i : Nat) : Bool :=
   !Nat.beq (Nat.land mask (Nat.shiftLeft 1 i)) 0
 
-@[inline] def setBit (mask i : Nat) : Nat :=
+@[inline] noncomputable def setBit (mask i : Nat) : Nat :=
   Nat.lor mask (Nat.shiftLeft 1 i)
 
-@[inline] def clearBit32 (mask v : Nat) : Nat :=
+@[inline] noncomputable def clearBit32 (mask v : Nat) : Nat :=
   Nat.land mask (Nat.xor 4294967295 (Nat.shiftLeft 1 v))
 
-@[inline] def selP (p v3 v4 v5 v6 v7 : Nat) : Nat :=
+@[inline] noncomputable def selP (p v3 v4 v5 v6 v7 : Nat) : Nat :=
   if Nat.beq p 3 then v3
   else if Nat.beq p 4 then v4
   else if Nat.beq p 5 then v5
@@ -47,15 +47,15 @@ namespace Kepler.Text.LP.DenseCore.Core
 @[inline] def pairKey (u v : Nat) : Nat :=
   Nat.add u (Nat.mul 32 v)
 
-@[inline] def canonPair (d : Nat × Nat) : Nat × Nat :=
+@[inline] noncomputable def canonPair (d : Nat × Nat) : Nat × Nat :=
   if Nat.ble d.1 d.2 then d else (d.2, d.1)
 
-@[inline] def oppDart (d : Nat × Nat) : Nat × Nat := (d.2, d.1)
+@[inline] noncomputable def oppDart (d : Nat × Nat) : Nat × Nat := (d.2, d.1)
 
-@[inline] def pairEq (a b : Nat × Nat) : Bool :=
+@[inline] noncomputable def pairEq (a b : Nat × Nat) : Bool :=
   Nat.beq a.1 b.1 && Nat.beq a.2 b.2
 
-@[inline] def uPairEq (a b : Nat × Nat) : Bool :=
+@[inline] noncomputable def uPairEq (a b : Nat × Nat) : Bool :=
   (Nat.beq a.1 b.1 && Nat.beq a.2 b.2) || (Nat.beq a.1 b.2 && Nat.beq a.2 b.1)
 
 /-! ## §2 128-Bit Limb-Aligned `BigNat` Accumulator (`PNTree8`, 512 × 128-bit slots) -/
@@ -69,28 +69,28 @@ structure PNTree8 where
   totP : Nat
   totN : Nat
 
-def PNTree8.e : PNTree8 := ⟨0, 0, 0, 0⟩
+noncomputable def PNTree8.e : PNTree8 := ⟨0, 0, 0, 0⟩
 
-@[inline] def PNTree8.addP (k d : Nat) (t : PNTree8) : PNTree8 :=
+@[inline] noncomputable def PNTree8.addP (k d : Nat) (t : PNTree8) : PNTree8 :=
   ⟨Nat.add t.accP (Nat.shiftLeft d (Nat.shiftLeft k 7)), t.accN, Nat.add t.totP d, t.totN⟩
 
-@[inline] def PNTree8.addN (k d : Nat) (t : PNTree8) : PNTree8 :=
+@[inline] noncomputable def PNTree8.addN (k d : Nat) (t : PNTree8) : PNTree8 :=
   ⟨t.accP, Nat.add t.accN (Nat.shiftLeft d (Nat.shiftLeft k 7)), t.totP, Nat.add t.totN d⟩
 
-@[inline] def PNTree8.get3 (k : Nat) (t : PNTree8) : Nat × Nat :=
+@[inline] noncomputable def PNTree8.get3 (k : Nat) (t : PNTree8) : Nat × Nat :=
   let sh := Nat.shiftLeft k 7
   (Nat.land (Nat.shiftRight t.accP sh) PN_MASK, Nat.land (Nat.shiftRight t.accN sh) PN_MASK)
 
-def addAccList : List Nat → Nat → Nat → Nat → Nat × Nat
+noncomputable def addAccList : List Nat → Nat → Nat → Nat → Nat × Nat
   | [], _, acc, tot => (acc, tot)
   | k :: ks, d, acc, tot =>
       addAccList ks d (Nat.add acc (Nat.shiftLeft d (Nat.shiftLeft k 7))) (Nat.add tot d)
 
-@[inline] def addPList (ks : List Nat) (d : Nat) (t : PNTree8) : PNTree8 :=
+@[inline] noncomputable def addPList (ks : List Nat) (d : Nat) (t : PNTree8) : PNTree8 :=
   let pr := addAccList ks d t.accP t.totP
   ⟨pr.1, t.accN, pr.2, t.totN⟩
 
-@[inline] def addNList (ks : List Nat) (d : Nat) (t : PNTree8) : PNTree8 :=
+@[inline] noncomputable def addNList (ks : List Nat) (d : Nat) (t : PNTree8) : PNTree8 :=
   let pr := addAccList ks d t.accN t.totN
   ⟨t.accP, pr.1, t.totP, pr.2⟩
 
@@ -101,7 +101,7 @@ inductive L8 (α : Type) where
   | l (v : α) : L8 α
   | n (c0 c1 c2 c3 c4 c5 c6 c7 : L8 α) : L8 α
 
-def L8.take8 {α : Type} : List α → L8 α × List α
+noncomputable def L8.take8 {α : Type} : List α → L8 α × List α
   | [] => (.e, [])
   | [a0] => (.n (.l a0) .e .e .e .e .e .e .e, [])
   | [a0, a1] => (.n (.l a0) (.l a1) .e .e .e .e .e .e, [])
@@ -113,7 +113,7 @@ def L8.take8 {α : Type} : List α → L8 α × List α
   | a0 :: a1 :: a2 :: a3 :: a4 :: a5 :: a6 :: a7 :: rest =>
       (.n (.l a0) (.l a1) (.l a2) (.l a3) (.l a4) (.l a5) (.l a6) (.l a7), rest)
 
-def L8.take64 {α : Type} (xs : List α) : L8 α × List α :=
+noncomputable def L8.take64 {α : Type} (xs : List α) : L8 α × List α :=
   match xs with
   | [] => (.e, [])
   | _ =>
@@ -148,7 +148,7 @@ def L8.take64 {α : Type} (xs : List α) : L8 α × List α :=
                   let (c7, r7) := take8 r6
                   (.n c0 c1 c2 c3 c4 c5 c6 c7, r7)
 
-def L8.ofList {α : Type} (d : Nat) (l : List α) : L8 α :=
+noncomputable def L8.ofList {α : Type} (d : Nat) (l : List α) : L8 α :=
   match d with
   | 2 => (take64 l).1
   | 3 =>
@@ -187,7 +187,7 @@ def L8.ofList {α : Type} (d : Nat) (l : List α) : L8 α :=
                       .n c0 c1 c2 c3 c4 c5 c6 c7
   | _ => .e
 
-@[inline] def L8.get1D {α : Type} (i : Nat) (defv : α) : L8 α → α
+@[inline] noncomputable def L8.get1D {α : Type} (i : Nat) (defv : α) : L8 α → α
   | .n c0 c1 c2 c3 c4 c5 c6 c7 =>
       match (match i with
         | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3
@@ -196,14 +196,14 @@ def L8.ofList {α : Type} (d : Nat) (l : List α) : L8 α :=
       | _ => defv
   | _ => defv
 
-@[inline] def L8.get2D {α : Type} (i1 i2 : Nat) (defv : α) : L8 α → α
+@[inline] noncomputable def L8.get2D {α : Type} (i1 i2 : Nat) (defv : α) : L8 α → α
   | .n c0 c1 c2 c3 c4 c5 c6 c7 =>
       (match i1 with
         | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3
         | 4 => c4 | 5 => c5 | 6 => c6 | _ => c7).get1D i2 defv
   | _ => defv
 
-@[inline] def L8.getD {α : Type} (d k : Nat) (defv : α) (t : L8 α) : α :=
+@[inline] noncomputable def L8.getD {α : Type} (d k : Nat) (defv : α) (t : L8 α) : α :=
   match d with
   | 2 => t.get2D (Nat.shiftRight k 3) (Nat.land k 7) defv
   | 3 =>
@@ -219,56 +219,56 @@ def L8.ofList {α : Type} (d : Nat) (l : List α) : L8 α :=
 
 /-! ## §4 Pure-Init Face-Split State (`DenseFaceState`, mirrors `M25.PathState` field-for-field) -/
 
-def rot1 : List Nat → List Nat
+noncomputable def rot1 : List Nat → List Nat
   | [] => []
   | x :: t => t ++ [x]
 
-def listPairs (f : List Nat) : List (Nat × Nat) := f.zip (rot1 f)
+noncomputable def listPairs (f : List Nat) : List (Nat × Nat) := f.zip (rot1 f)
 
-def elementsGo : List Nat → List Nat
+noncomputable def elementsGo : List Nat → List Nat
   | [] => []
   | x :: t => if t.contains x then elementsGo t else x :: elementsGo t
 
-def elementsOfFaces (faces : List (List Nat)) : List Nat :=
+noncomputable def elementsOfFaces (faces : List (List Nat)) : List Nat :=
   elementsGo faces.flatten
 
-def inDarts (ds : List (Nat × Nat)) (d : Nat × Nat) : Bool :=
+noncomputable def inDarts (ds : List (Nat × Nat)) (d : Nat × Nat) : Bool :=
   ds.any (fun p => pairEq p d)
 
-def inPairs (ps : List (Nat × Nat)) (d : Nat × Nat) : Bool :=
+noncomputable def inPairs (ps : List (Nat × Nat)) (d : Nat × Nat) : Bool :=
   ps.any (fun p => uPairEq p d)
 
-def listOfDartsCore (L : List (List Nat)) : List (Nat × Nat) :=
+noncomputable def listOfDartsCore (L : List (List Nat)) : List (Nat × Nat) :=
   (L.map listPairs).flatten
 
-def u2rotLCore (l : List Nat) (k : Nat) : List Nat :=
+noncomputable def u2rotLCore (l : List Nat) (k : Nat) : List Nat :=
   match l with
   | [] => []
   | _ =>
       let m := Nat.mod k l.length
       l.drop m ++ l.take m
 
-def idxOfDartAux (d : Nat × Nat) : Nat → List (Nat × Nat) → Nat
+noncomputable def idxOfDartAux (d : Nat × Nat) : Nat → List (Nat × Nat) → Nat
   | i, [] => i
   | i, x :: xs => if pairEq x d then i else idxOfDartAux d (Nat.add i 1) xs
 
-def findFaceDartsCore (L : List (List Nat)) (d : Nat × Nat) : List (Nat × Nat) :=
+noncomputable def findFaceDartsCore (L : List (List Nat)) (d : Nat × Nat) : List (Nat × Nat) :=
   listPairs ((L.find? fun l => inDarts (listPairs l) d).getD [])
 
-def prevElCore (s : List (Nat × Nat)) (x : Nat × Nat) : Nat × Nat :=
+noncomputable def prevElCore (s : List (Nat × Nat)) (x : Nat × Nat) : Nat × Nat :=
   if !inDarts s x then x
   else
     let i := idxOfDartAux x 0 s
     if Nat.beq i 0 then s.getLastD x else s.getD (Nat.sub i 1) x
 
-def nextElCore (s : List (Nat × Nat)) (x : Nat × Nat) : Nat × Nat :=
+noncomputable def nextElCore (s : List (Nat × Nat)) (x : Nat × Nat) : Nat × Nat :=
   let i := idxOfDartAux x 0 s
   if Nat.beq i (Nat.sub s.length 1) then s.headD x else s.getD (Nat.add i 1) x
 
-def fListCore (L : List (List Nat)) (d : Nat × Nat) : Nat × Nat :=
+noncomputable def fListCore (L : List (List Nat)) (d : Nat × Nat) : Nat × Nat :=
   nextElCore (findFaceDartsCore L d) d
 
-def u2splitFacesAtCore : List (List Nat) → Nat × Nat → List (List Nat)
+noncomputable def u2splitFacesAtCore : List (List Nat) → Nat × Nat → List (List Nat)
   | [], _ => []
   | f :: rest, d =>
       let prs := listPairs f
@@ -279,7 +279,7 @@ def u2splitFacesAtCore : List (List Nat) → Nat × Nat → List (List Nat)
         else rf.take 3 :: (rf.headD 0 :: rf.drop 2) :: rest
       else f :: u2splitFacesAtCore rest d
 
-def splitOldFlagsCore : List (List Nat) → List Bool → Nat × Nat → List Bool
+noncomputable def splitOldFlagsCore : List (List Nat) → List Bool → Nat × Nat → List Bool
   | [], _, _ => []
   | f :: rest, b :: bs, d =>
       let prs := listPairs f
@@ -298,30 +298,30 @@ structure DenseFaceState where
   geS8Pairs : List (Nat × Nat)
   quad23s   : List (Nat × Nat × Nat × Nat)
 
-def DenseFaceState.root (faces : List (List Nat)) : DenseFaceState :=
+noncomputable def DenseFaceState.root (faces : List (List Nat)) : DenseFaceState :=
   ⟨faces, faces.map (fun _ => true), [], [], [], [], []⟩
 
-def edgeClass (fs : DenseFaceState) (d : Nat × Nat) : Nat :=
+noncomputable def edgeClass (fs : DenseFaceState) (d : Nat × Nat) : Nat :=
   if inPairs fs.supEdges d then 2
   else if inPairs fs.flatEdges d then 1
   else 0
 
-def isOldFaceAtDart (fs : DenseFaceState) (d : Nat × Nat) : Bool :=
+noncomputable def isOldFaceAtDart (fs : DenseFaceState) (d : Nat × Nat) : Bool :=
   let rec go : List (List Nat) → List Bool → Bool
     | [], _ => false
     | f :: fs', b :: bs => if inDarts (listPairs f) d then b else go fs' bs
     | _, [] => false
   go fs.faces fs.oldFlags
 
-def isQuad23Diag (fs : DenseFaceState) (d : Nat × Nat) : Bool :=
+noncomputable def isQuad23Diag (fs : DenseFaceState) (d : Nat × Nat) : Bool :=
   fs.quad23s.any (fun q => uPairEq (q.1, q.2.2.1) d)
 
-def isQuad23Apex (fs : DenseFaceState) (d nextD : Nat × Nat) : Bool :=
+noncomputable def isQuad23Apex (fs : DenseFaceState) (d nextD : Nat × Nat) : Bool :=
   fs.quad23s.any (fun q =>
     (pairEq d (q.2.1, q.2.2.1) && pairEq nextD (q.2.2.1, q.1)) ||
     (pairEq d (q.2.2.2, q.1) && pairEq nextD (q.1, q.2.2.1)))
 
-def isQuad4Face (fs : DenseFaceState) (f : List Nat) : Bool :=
+noncomputable def isQuad4Face (fs : DenseFaceState) (f : List Nat) : Bool :=
   match f with
   | [a, b, c, e] =>
       Nat.beq (edgeClass fs (a, b)) 0 &&
@@ -332,7 +332,7 @@ def isQuad4Face (fs : DenseFaceState) (f : List Nat) : Bool :=
       inPairs fs.ge3Pairs (b, e)
   | _ => false
 
-def isPent1Face (fs : DenseFaceState) (d prevD nextD : Nat × Nat) (f : List Nat) : Bool :=
+noncomputable def isPent1Face (fs : DenseFaceState) (d prevD nextD : Nat × Nat) (f : List Nat) : Bool :=
   match f with
   | [a, b, c, e] =>
       inPairs fs.geS8Pairs (a, c) &&
@@ -343,7 +343,7 @@ def isPent1Face (fs : DenseFaceState) (d prevD nextD : Nat × Nat) (f : List Nat
       Nat.beq (edgeClass fs (nextD.2, prevD.1)) 0
   | _ => false
 
-def isPent0Face (fs : DenseFaceState) (f : List Nat) : Bool :=
+noncomputable def isPent0Face (fs : DenseFaceState) (f : List Nat) : Bool :=
   match f with
   | [a, b, c, e, g] =>
       Nat.beq (edgeClass fs (a, b)) 0 &&
@@ -358,7 +358,7 @@ def isPent0Face (fs : DenseFaceState) (f : List Nat) : Bool :=
       inPairs fs.geS8Pairs (g, b)
   | _ => false
 
-def DenseFaceState.stepQuad (fs : DenseFaceState) (v0 v1 v2 v3 kid : Nat) : DenseFaceState :=
+noncomputable def DenseFaceState.stepQuad (fs : DenseFaceState) (v0 v1 v2 v3 kid : Nat) : DenseFaceState :=
   match kid with
   | 0 => { fs with
       faces := u2splitFacesAtCore fs.faces (v1, v2)
@@ -384,7 +384,7 @@ def DenseFaceState.stepQuad (fs : DenseFaceState) (v0 v1 v2 v3 kid : Nat) : Dens
       ge3Pairs := (v0, v2) :: (v1, v3) :: fs.ge3Pairs
       geS8Pairs := (v0, v2) :: (v1, v3) :: fs.geS8Pairs }
 
-def DenseFaceState.stepPent (fs : DenseFaceState) (v0 v1 v2 v3 v4 kid : Nat) : DenseFaceState :=
+noncomputable def DenseFaceState.stepPent (fs : DenseFaceState) (v0 v1 v2 v3 v4 kid : Nat) : DenseFaceState :=
   match kid with
   | 0 => { fs with
       geS8Pairs := (v0, v2) :: (v1, v3) :: (v2, v4) :: (v3, v0) :: (v4, v1) :: fs.geS8Pairs }
@@ -449,7 +449,7 @@ def DenseFaceState.stepPent (fs : DenseFaceState) (v0 v1 v2 v3 v4 kid : Nat) : D
         oldFlags := splitOldFlagsCore f1 o1 (v2, v3)
         flatEdges := (v4, v1) :: (v1, v3) :: fs.flatEdges }
 
-def checkQuadNode (fs : DenseFaceState) (v0 v1 v2 v3 : Nat) : Bool :=
+noncomputable def checkQuadNode (fs : DenseFaceState) (v0 v1 v2 v3 : Nat) : Bool :=
   let L := fs.faces
   let ds := listOfDartsCore L
   let f01 := findFaceDartsCore L (v0, v1)
@@ -467,7 +467,7 @@ def checkQuadNode (fs : DenseFaceState) (v0 v1 v2 v3 : Nat) : Bool :=
   isOldFaceAtDart fs (v2, v3) &&
   isOldFaceAtDart fs (v3, v0)
 
-def checkPentCut2 (L : List (List Nat)) (d1 d2 p1 p2 p3 : Nat × Nat) : Bool :=
+noncomputable def checkPentCut2 (L : List (List Nat)) (d1 d2 p1 p2 p3 : Nat × Nat) : Bool :=
   let L1 := u2splitFacesAtCore L d1
   let f2 := findFaceDartsCore L1 d2
   let fp1 := findFaceDartsCore L1 p1
@@ -478,7 +478,7 @@ def checkPentCut2 (L : List (List Nat)) (d1 d2 p1 p2 p3 : Nat × Nat) : Bool :=
   pairEq (prevElCore fp1 p1) p2 &&
   pairEq (prevElCore fp2 p2) p3
 
-def checkPentNode (fs : DenseFaceState) (v0 v1 v2 v3 v4 : Nat) : Bool :=
+noncomputable def checkPentNode (fs : DenseFaceState) (v0 v1 v2 v3 v4 : Nat) : Bool :=
   let L := fs.faces
   let ds := listOfDartsCore L
   let f01 := findFaceDartsCore L (v0, v1)
@@ -516,47 +516,47 @@ structure DenseDynState where
   triBig   : Nat
   triSmall : Nat
 
-def DenseDynState.empty : DenseDynState := ⟨0, 0, 0, 0, 0, 0, 0, 0⟩
+noncomputable def DenseDynState.empty : DenseDynState := ⟨0, 0, 0, 0, 0, 0, 0, 0⟩
 
-def DenseDynState.isEmpty (s : DenseDynState) : Bool :=
+noncomputable def DenseDynState.isEmpty (s : DenseDynState) : Bool :=
   Nat.beq s.ynGe218 0 && Nat.beq s.ynLe218 0 &&
   Nat.beq s.ynGe236 0 && Nat.beq s.ynLe236 0 &&
   Nat.beq s.yeGe225 0 && Nat.beq s.yeLe225 0 &&
   Nat.beq s.triBig 0 && Nat.beq s.triSmall 0
 
-def DenseDynState.addYnGe218 (s : DenseDynState) (v : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addYnGe218 (s : DenseDynState) (v : Nat) : DenseDynState :=
   { s with ynGe218 := setBit s.ynGe218 v }
 
-def DenseDynState.addYnLe218 (s : DenseDynState) (v : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addYnLe218 (s : DenseDynState) (v : Nat) : DenseDynState :=
   { s with ynLe218 := setBit s.ynLe218 v, ynLe236 := setBit s.ynLe236 v }
 
-def DenseDynState.addYnLe236 (s : DenseDynState) (v : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addYnLe236 (s : DenseDynState) (v : Nat) : DenseDynState :=
   { s with ynLe236 := setBit s.ynLe236 v }
 
-def DenseDynState.addYnGe236 (s : DenseDynState) (v : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addYnGe236 (s : DenseDynState) (v : Nat) : DenseDynState :=
   { s with ynGe236 := setBit s.ynGe236 v, ynGe218 := setBit s.ynGe218 v }
 
-def DenseDynState.addYeGe225 (s : DenseDynState) (ei : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addYeGe225 (s : DenseDynState) (ei : Nat) : DenseDynState :=
   { s with yeGe225 := setBit s.yeGe225 ei }
 
-def DenseDynState.addYeLe225 (s : DenseDynState) (ei : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addYeLe225 (s : DenseDynState) (ei : Nat) : DenseDynState :=
   { s with yeLe225 := setBit s.yeLe225 ei }
 
-def DenseDynState.addTriBig (s : DenseDynState) (fi : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addTriBig (s : DenseDynState) (fi : Nat) : DenseDynState :=
   { s with triBig := setBit s.triBig fi }
 
-def DenseDynState.addTriSmall (s : DenseDynState) (fi e01 e12 e20 : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addTriSmall (s : DenseDynState) (fi e01 e12 e20 : Nat) : DenseDynState :=
   { s with
     triSmall := setBit s.triSmall fi
     yeLe225 := setBit (setBit (setBit s.yeLe225 e01) e12) e20 }
 
-def DenseDynState.addMid (s : DenseDynState) (elemMask vi vj : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addMid (s : DenseDynState) (elemMask vi vj : Nat) : DenseDynState :=
   let others := clearBit32 (clearBit32 elemMask vi) vj
   { s with
     ynLe236 := Nat.lor s.ynLe236 elemMask
     ynLe218 := Nat.lor s.ynLe218 others }
 
-def DenseDynState.addHigh (s : DenseDynState) (elemMask vi : Nat) : DenseDynState :=
+noncomputable def DenseDynState.addHigh (s : DenseDynState) (elemMask vi : Nat) : DenseDynState :=
   let others := clearBit32 elemMask vi
   { s with
     ynLe218 := Nat.lor s.ynLe218 others
@@ -574,7 +574,7 @@ structure RawDart where
   nextDi : Nat
   prevDi : Nat
 
-def defaultRawDart : RawDart := ⟨(0, 0), 0, 0, 0, (0, 0), (0, 0), 0, 0⟩
+noncomputable def defaultRawDart : RawDart := ⟨(0, 0), 0, 0, 0, (0, 0), (0, 0), 0, 0⟩
 
 structure DenseNodeInfo where
   v         : Nat
@@ -584,7 +584,7 @@ structure DenseNodeInfo where
   azimIds   : List Nat
   rhazimIds : List Nat
 
-def defaultNodeInfo : DenseNodeInfo := ⟨0, 0, 0, 0, [], []⟩
+noncomputable def defaultNodeInfo : DenseNodeInfo := ⟨0, 0, 0, 0, [], []⟩
 
 structure DenseFaceInfo where
   flen      : Nat
@@ -594,7 +594,7 @@ structure DenseFaceInfo where
   azimIds   : List Nat
   rhazimIds : List Nat
 
-def defaultFaceInfo : DenseFaceInfo := ⟨0, false, 0, 0, [], []⟩
+noncomputable def defaultFaceInfo : DenseFaceInfo := ⟨0, false, 0, 0, [], []⟩
 
 structure DenseDartInfo where
   d        : Nat × Nat
@@ -613,7 +613,7 @@ structure DenseDartInfo where
   rhId     : Nat
   diagGeS8 : Bool
 
-def defaultDartInfo : DenseDartInfo := ⟨(0, 0), 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false⟩
+noncomputable def defaultDartInfo : DenseDartInfo := ⟨(0, 0), 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false⟩
 
 structure DenseD3Info where
   fi           : Nat
@@ -649,7 +649,7 @@ structure DenseD3Info where
   isQuad23Diag : Bool
   isQuad23Apex : Bool
 
-def defaultD3Info : DenseD3Info :=
+noncomputable def defaultD3Info : DenseD3Info :=
   ⟨0, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false⟩
 
 structure DenseD4Info where
@@ -673,7 +673,7 @@ structure DenseD4Info where
   isQuad4  : Bool
   isPent1  : Bool
 
-def defaultD4Info : DenseD4Info :=
+noncomputable def defaultD4Info : DenseD4Info :=
   ⟨0, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, false, false⟩
 
 structure DenseD5Info where
@@ -682,14 +682,14 @@ structure DenseD5Info where
   tauId   : Nat
   isPent0 : Bool
 
-def defaultD5Info : DenseD5Info := ⟨0, false, 0, false⟩
+noncomputable def defaultD5Info : DenseD5Info := ⟨0, false, 0, false⟩
 
 structure DenseD6Info where
   fi    : Nat
   isOld : Bool
   tauId : Nat
 
-def defaultD6Info : DenseD6Info := ⟨0, false, 0⟩
+noncomputable def defaultD6Info : DenseD6Info := ⟨0, false, 0⟩
 
 structure DenseGraphCache where
   nE           : Nat
@@ -722,18 +722,18 @@ structure DenseGraphCache where
   dk5Tree      : L8 DenseD5Info
   dk6Tree      : L8 DenseD6Info
 
-def facesBoundOk (faces : List (List Nat)) : Bool :=
+noncomputable def facesBoundOk (faces : List (List Nat)) : Bool :=
   Nat.blt faces.length 32 &&
   faces.all (fun f => Nat.blt 0 f.length && f.all (fun x => Nat.blt x 32))
 
-def checkNodupDartsNat : List RawDart → Nat → Bool
+noncomputable def checkNodupDartsNat : List RawDart → Nat → Bool
   | [], _ => true
   | rd :: rds, seen =>
       let b := Nat.shiftLeft 1 (pairKey rd.d.1 rd.d.2)
       if !Nat.beq (Nat.land seen b) 0 then false
       else checkNodupDartsNat rds (Nat.lor seen b)
 
-def buildRawDartsFace (fi flen : Nat) (prs : List (Nat × Nat)) (startIdx : Nat) :
+noncomputable def buildRawDartsFace (fi flen : Nat) (prs : List (Nat × Nat)) (startIdx : Nat) :
     List RawDart :=
   match prs with
   | [] => []
@@ -748,7 +748,7 @@ def buildRawDartsFace (fi flen : Nat) (prs : List (Nat × Nat)) (startIdx : Nat)
             ⟨d, di, fi, flen, nxt, prev, nextDi, prevDi⟩ :: go d di nextDi (nxt :: rest)
       go last lastDi startIdx prs
 
-def buildRawDartsAll : Nat → Nat → List (List Nat) → List RawDart
+noncomputable def buildRawDartsAll : Nat → Nat → List (List Nat) → List RawDart
   | _, _, [] => []
   | fi, di, [a, b, c] :: fs =>
       let di1 := Nat.add di 1
@@ -782,21 +782,21 @@ def buildRawDartsAll : Nat → Nat → List (List Nat) → List RawDart
       let rds := buildRawDartsFace fi f.length prs di
       rds ++ buildRawDartsAll (Nat.add fi 1) (Nat.add di prs.length) fs
 
-def elementsGoFast : List Nat → Nat → List Nat → List Nat
+noncomputable def elementsGoFast : List Nat → Nat → List Nat → List Nat
   | [], _, acc => acc
   | x :: xs, seen, acc =>
       let b := Nat.shiftLeft 1 x
       if !Nat.beq (Nat.land seen b) 0 then elementsGoFast xs seen acc
       else elementsGoFast xs (Nat.lor seen b) (x :: acc)
 
-def flattenRev : List (List Nat) → List Nat → List Nat
+noncomputable def flattenRev : List (List Nat) → List Nat → List Nat
   | [], acc => acc
   | f :: fs, acc => flattenRev fs (f.reverseAux acc)
 
-def elementsOfFacesFast (faces : List (List Nat)) : List Nat :=
+noncomputable def elementsOfFacesFast (faces : List (List Nat)) : List Nat :=
   elementsGoFast (flattenRev faces []) 0 []
 
-def dedupEdgesAndIdx : List RawDart → Nat → Nat → Nat → List (Nat × Nat) × Nat × Nat
+noncomputable def dedupEdgesAndIdx : List RawDart → Nat → Nat → Nat → List (Nat × Nat) × Nat × Nat
   | [], _, ei, idxNat => ([], ei, idxNat)
   | rd :: rds, seen, ei, idxNat =>
       let e := canonPair rd.d
@@ -812,14 +812,14 @@ def dedupEdgesAndIdx : List RawDart → Nat → Nat → Nat → List (Nat × Nat
         let res := dedupEdgesAndIdx rds (Nat.lor seen b) v idx2
         (e :: res.1, res.2.1, res.2.2)
 
-def buildNodeIdxAndMask : Nat → List Nat → Nat → Nat → Nat × Nat
+noncomputable def buildNodeIdxAndMask : Nat → List Nat → Nat → Nat → Nat × Nat
   | _, [], idxNat, m => (idxNat, m)
   | ni, v :: vs, idxNat, m =>
       buildNodeIdxAndMask (Nat.add ni 1) vs
         (Nat.lor idxNat (Nat.shiftLeft ni (Nat.shiftLeft v 3)))
         (setBit m v)
 
-def buildPairListMask : List (Nat × Nat) → Nat → Nat
+noncomputable def buildPairListMask : List (Nat × Nat) → Nat → Nat
   | [], m => m
   | p :: ps, m =>
       if Nat.blt p.1 32 && Nat.blt p.2 32 then
@@ -827,12 +827,12 @@ def buildPairListMask : List (Nat × Nat) → Nat → Nat
         buildPairListMask ps (setBit m1 (pairKey p.2 p.1))
       else buildPairListMask ps m
 
-def buildBoolMask : Nat → List Bool → Nat → Nat
+noncomputable def buildBoolMask : Nat → List Bool → Nat → Nat
   | _, [], m => m
   | i, b :: bs, m =>
       buildBoolMask (Nat.add i 1) bs (if b then setBit m i else m)
 
-@[inline] def packRawDart (rd : RawDart) : Nat :=
+@[inline] noncomputable def packRawDart (rd : RawDart) : Nat :=
   Nat.add 1
     (Nat.add (Nat.shiftLeft rd.di 1)
       (Nat.add (Nat.shiftLeft rd.fi 8)
@@ -840,7 +840,7 @@ def buildBoolMask : Nat → List Bool → Nat → Nat
           (Nat.add (Nat.shiftLeft rd.nextD.2 20)
                    (Nat.shiftLeft rd.prevD.1 25)))))
 
-def buildRawPairNat : List RawDart → Nat → Nat
+noncomputable def buildRawPairNat : List RawDart → Nat → Nat
   | [], acc => acc
   | rd :: rds, acc =>
       let sh := Nat.shiftLeft (pairKey rd.d.1 rd.d.2) 5
@@ -849,11 +849,11 @@ def buildRawPairNat : List RawDart → Nat → Nat
 @[inline] def getRawPairWord (rawPairNat u v : Nat) : Nat :=
   Nat.land (Nat.shiftRight rawPairNat (Nat.shiftLeft (pairKey u v) 5)) 4294967295
 
-def rangeAdd (base : Nat) : Nat → List Nat
+noncomputable def rangeAdd (base : Nat) : Nat → List Nat
   | 0 => []
   | k + 1 => base :: rangeAdd (Nat.add base 1) k
 
-def buildFaceInfosAux (oldMask baseSol baseTau baseAz baseRh : Nat) :
+noncomputable def buildFaceInfosAux (oldMask baseSol baseTau baseAz baseRh : Nat) :
     Nat → Nat → List (List Nat) → List DenseFaceInfo
   | _, _, [] => []
   | fi, di, f :: fs =>
@@ -876,7 +876,7 @@ def buildFaceInfosAux (oldMask baseSol baseTau baseAz baseRh : Nat) :
       ⟨fl, isOld, Nat.add baseSol fi, Nat.add baseTau fi, azs, rhs⟩ ::
         buildFaceInfosAux oldMask baseSol baseTau baseAz baseRh (Nat.add fi 1) (Nat.add di fl) fs
 
-def collectNodeDarts (v baseAz baseRh : Nat) : List RawDart → List Nat × List Nat
+noncomputable def collectNodeDarts (v baseAz baseRh : Nat) : List RawDart → List Nat × List Nat
   | [] => ([], [])
   | rd :: rds =>
       let pr := collectNodeDarts v baseAz baseRh rds
@@ -884,7 +884,7 @@ def collectNodeDarts (v baseAz baseRh : Nat) : List RawDart → List Nat × List
         (Nat.add baseAz rd.di :: pr.1, Nat.add baseRh rd.di :: pr.2)
       else pr
 
-def buildNodeInfosAux (rawDarts : List RawDart) (baseLn baseRho baseAz baseRh : Nat) :
+noncomputable def buildNodeInfosAux (rawDarts : List RawDart) (baseLn baseRho baseAz baseRh : Nat) :
     Nat → List Nat → List DenseNodeInfo
   | _, [] => []
   | ni, v :: vs =>
@@ -892,7 +892,7 @@ def buildNodeInfosAux (rawDarts : List RawDart) (baseLn baseRho baseAz baseRh : 
       ⟨v, ni, Nat.add baseLn ni, Nat.add baseRho ni, pr.1, pr.2⟩ ::
         buildNodeInfosAux rawDarts baseLn baseRho baseAz baseRh (Nat.add ni 1) vs
 
-def buildDenseCacheSpec (fs : DenseFaceState) : Option DenseGraphCache :=
+noncomputable def buildDenseCacheSpec (fs : DenseFaceState) : Option DenseGraphCache :=
   if !facesBoundOk fs.faces then none
   else
     let rawDarts := buildRawDartsAll 0 0 fs.faces
@@ -1174,7 +1174,7 @@ inductive DenseFam where
   | m2 (f : DenseFamM2)
   | mx (f : DenseFamMX)
 
-def decodeDenseFam (code : Nat) : Option DenseFam :=
+noncomputable def decodeDenseFam (code : Nat) : Option DenseFam :=
   if Nat.blt code 156 then
     let lo := Nat.land code 15
     match Nat.shiftRight code 4 with
@@ -1190,7 +1190,7 @@ def decodeDenseFam (code : Nat) : Option DenseFam :=
     | _ => match lo with | 0 => none | 1 => some (DenseFam.mx DenseFamMX.ineq79) | 2 => some (DenseFam.mx DenseFamMX.ineq8) | 3 => some (DenseFam.mx DenseFamMX.ineq80) | 4 => some (DenseFam.mx DenseFamMX.ineq81) | 5 => none | 6 => none | 7 => none | 8 => none | 9 => none | 10 => some (DenseFam.mx DenseFamMX.yy1) | 11 => some (DenseFam.mx DenseFamMX.yy2) | 12 => none | 13 => none | 14 => none | _ => none
   else none
 
-def denseRowStepM3 (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
+noncomputable def denseRowStepM3 (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
     (fam : DenseFamM3) (i mult : Nat) (t : PNTree8) (gp gn : Nat) :
     Option (PNTree8 × Nat × Nat) :=
   match fam with
@@ -1238,7 +1238,7 @@ def denseRowStepM3 (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
   | .tau_sum6 => if Nat.blt i dgc.nF then let fi := dgc.faceInfoTree.getD 2 i defaultFaceInfo; if Nat.beq fi.flen 6 then let t1 := PNTree8.addN fi.tauId (Nat.mul mult (selP p 1000 10000 100000 1000000 10000000)) t; let _c0 := Nat.mul mult (selP p 1000 10000 100000 1000000 10000000); let t' := addPList fi.rhazimIds _c0 t1; some (t', Nat.add gp (Nat.mul mult (selP p 14771514 1477151301 147715130081 14771513008090 1477151300808930)), gn) else none else none
   | .tau_sum6_neg => if Nat.blt i dgc.nF then let fi := dgc.faceInfoTree.getD 2 i defaultFaceInfo; if Nat.beq fi.flen 6 then let t1 := PNTree8.addP fi.tauId (Nat.mul mult (selP p 1000 10000 100000 1000000 10000000)) t; let _c0 := Nat.mul mult (selP p 1000 10000 100000 1000000 10000000); let t' := addNList fi.rhazimIds _c0 t1; some (t', gp, Nat.add gn (Nat.mul mult (selP p 14771513 1477151300 147715130080 14771513008089 1477151300808929))) else none else none
 
-def denseRowStepM2 (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
+noncomputable def denseRowStepM2 (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
     (fam : DenseFamM2) (i mult : Nat) (t : PNTree8) (gp gn : Nat) :
     Option (PNTree8 × Nat × Nat) :=
   match fam with
@@ -1286,7 +1286,7 @@ def denseRowStepM2 (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
   | .tauB4h => if Nat.blt i dgc.nD4 then let d4 := dgc.dk4Tree.getD 3 i defaultD4Info; if d4.isPent1 then let t' := PNTree8.addN d4.tauId (Nat.mul mult (selP p 1000 10000 100000 1000000 10000000)) (t); some (t', gp, Nat.add gn (Nat.mul mult (selP p 477000 47700000 4770000000 477000000000 47700000000000))) else none else none
   | .yapex_sup_flat => if Nat.blt i dgc.nD3 then let d3 := dgc.dk3Tree.getD 3 i defaultD3Info; if d3.isQuad23Apex then let _c0 := Nat.mul mult (selP p 1000 10000 100000 1000000 10000000); let t' := PNTree8.addP d3.y4Id (Nat.mul mult (selP p 2750 27500 275000 2750000 27500000)) (PNTree8.addN d3.yapexY6Id _c0 (PNTree8.addN d3.yapexY5Id _c0 (PNTree8.addN d3.y6Id _c0 (PNTree8.addN d3.y5Id _c0 (t))))); some (t', gp, Nat.add gn (Nat.mul mult (selP p 211825 21182540 2118254069 211825406947 21182540694797))) else none else none
 
-def denseRowStepMX (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
+noncomputable def denseRowStepMX (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
     (fam : DenseFamMX) (i mult : Nat) (t : PNTree8) (gp gn : Nat) :
     Option (PNTree8 × Nat × Nat) :=
   match fam with
@@ -1347,7 +1347,7 @@ def denseRowStepMX (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
   | .yy1 => if Nat.blt i dgc.nD3 then let d3 := dgc.dk3Tree.getD 3 i defaultD3Info; if bitTest dps.triBig d3.fi then let _c0 := Nat.mul mult (selP p 1000 10000 100000 1000000 10000000); let t' := PNTree8.addN d3.y6Id _c0 (PNTree8.addN d3.y5Id _c0 (PNTree8.addN d3.y4Id _c0 (t))); some (t', gp, Nat.add gn (Nat.mul mult (selP p 6250000 625000000 62500000000 6250000000000 625000000000000))) else none else none
   | .yy2 => if Nat.blt i dgc.nD3 then let d3 := dgc.dk3Tree.getD 3 i defaultD3Info; if bitTest dps.triSmall d3.fi then let _c0 := Nat.mul mult (selP p 1000 10000 100000 1000000 10000000); let t' := PNTree8.addP d3.y6Id _c0 (PNTree8.addP d3.y5Id _c0 (PNTree8.addP d3.y4Id _c0 (t))); some (t', Nat.add gp (Nat.mul mult (selP p 6250000 625000000 62500000000 6250000000000 625000000000000)), gn) else none else none
 
-def denseRowStep (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
+noncomputable def denseRowStep (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
     (fam : DenseFam) (i mult : Nat) (t : PNTree8) (gp gn : Nat) :
     Option (PNTree8 × Nat × Nat) :=
   match fam with
@@ -1355,7 +1355,7 @@ def denseRowStep (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
   | .m2 f => denseRowStepM2 dgc dps p f i mult t gp gn
   | .mx f => denseRowStepMX dgc dps p f i mult t gp gn
 
-def runDenseRows (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat) :
+noncomputable def runDenseRows (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat) :
     List Nat → PNTree8 → Nat → Nat → Option (PNTree8 × Nat × Nat)
   | [], t, gp, gn => some (t, gp, gn)
   | word :: rest, t, gp, gn =>
@@ -1371,13 +1371,13 @@ def runDenseRows (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat) :
 
 /-! ## §8 Zero-Certificate Linear-Sweep `autoCloseBounds` + Leaf Checker -/
 
-@[inline] def closeSlot (pos neg lo hi gp gn : Nat) : Nat × Nat :=
+@[inline] noncomputable def closeSlot (pos neg lo hi gp gn : Nat) : Nat × Nat :=
   if Nat.ble neg pos then
     (gp, Nat.add gn (Nat.mul (Nat.sub pos neg) lo))
   else
     (Nat.add gp (Nat.mul (Nat.sub neg pos) hi), gn)
 
-def closeSeqYn (dps : DenseDynState) (c200 c218 c236 c252 : Nat) :
+noncomputable def closeSeqYn (dps : DenseDynState) (c200 c218 c236 c252 : Nat) :
     List Nat → Nat → Nat → Nat → Nat → Nat × Nat × Nat × Nat
   | [], p, n, gp, gn => (p, n, gp, gn)
   | v :: vs, p, n, gp, gn =>
@@ -1388,7 +1388,7 @@ def closeSeqYn (dps : DenseDynState) (c200 c218 c236 c252 : Nat) :
       let pr := closeSlot pos neg loYn hiYn gp gn
       closeSeqYn dps c200 c218 c236 c252 vs (Nat.shiftRight p 128) (Nat.shiftRight n 128) pr.1 pr.2
 
-def closeSeqLn (sBnd sRowSub : Nat) : Nat → Nat → Nat → Nat → Nat × Nat × Nat
+noncomputable def closeSeqLn (sBnd sRowSub : Nat) : Nat → Nat → Nat → Nat → Nat × Nat × Nat
   | 0, p, n, gp => (p, n, gp)
   | k + 1, p, n, gp =>
       let pos := Nat.land p PN_MASK
@@ -1396,7 +1396,7 @@ def closeSeqLn (sBnd sRowSub : Nat) : Nat → Nat → Nat → Nat → Nat × Nat
       let gp' := if Nat.blt pos neg then Nat.add gp (Nat.mul (Nat.sub neg pos) sBnd) else gp
       closeSeqLn sBnd sRowSub k (Nat.shiftRight p 128) (Nat.shiftRight n 128) gp'
 
-def closeSeqConst (lo hi : Nat) : Nat → Nat → Nat → Nat → Nat → Nat × Nat × Nat × Nat
+noncomputable def closeSeqConst (lo hi : Nat) : Nat → Nat → Nat → Nat → Nat → Nat × Nat × Nat × Nat
   | 0, p, n, gp, gn => (p, n, gp, gn)
   | k + 1, p, n, gp, gn =>
       let pos := Nat.land p PN_MASK
@@ -1404,7 +1404,7 @@ def closeSeqConst (lo hi : Nat) : Nat → Nat → Nat → Nat → Nat → Nat ×
       let pr := closeSlot pos neg lo hi gp gn
       closeSeqConst lo hi k (Nat.shiftRight p 128) (Nat.shiftRight n 128) pr.1 pr.2
 
-def closeSeqYe (dps : DenseDynState) (c200 c225 c252 c300 s8Lo s8Hi : Nat) :
+noncomputable def closeSeqYe (dps : DenseDynState) (c200 c225 c252 c300 s8Lo s8Hi : Nat) :
     Nat → List Nat → Nat → Nat → Nat → Nat → Nat × Nat × Nat × Nat
   | _, [], p, n, gp, gn => (p, n, gp, gn)
   | ei, ec :: ecs, p, n, gp, gn =>
@@ -1421,7 +1421,7 @@ def closeSeqYe (dps : DenseDynState) (c200 c225 c252 c300 s8Lo s8Hi : Nat) :
       closeSeqYe dps c200 c225 c252 c300 s8Lo s8Hi (Nat.add ei 1) ecs
         (Nat.shiftRight p 128) (Nat.shiftRight n 128) pr.1 pr.2
 
-def closeSeqZeroLo (hi : Nat) : Nat → Nat → Nat → Nat → Nat × Nat × Nat
+noncomputable def closeSeqZeroLo (hi : Nat) : Nat → Nat → Nat → Nat → Nat × Nat × Nat
   | 0, p, n, gp => (p, n, gp)
   | k + 1, p, n, gp =>
       if Nat.beq p 0 && Nat.beq n 0 then (0, 0, gp)
@@ -1431,7 +1431,7 @@ def closeSeqZeroLo (hi : Nat) : Nat → Nat → Nat → Nat → Nat × Nat × Na
         let gp' := if Nat.blt pos neg then Nat.add gp (Nat.mul (Nat.sub neg pos) hi) else gp
         closeSeqZeroLo hi k (Nat.shiftRight p 128) (Nat.shiftRight n 128) gp'
 
-def autoCloseBounds (dgc : DenseGraphCache) (dps : DenseDynState) (p sRowSub : Nat)
+noncomputable def autoCloseBounds (dgc : DenseGraphCache) (dps : DenseDynState) (p sRowSub : Nat)
     (t : PNTree8) (gp gn : Nat) : Nat × Nat :=
   let sBnd := selP p 1000 10000 100000 1000000 10000000
   let c200 := selP p 2000 20000 200000 2000000 20000000
@@ -1457,7 +1457,7 @@ def autoCloseBounds (dgc : DenseGraphCache) (dps : DenseDynState) (p sRowSub : N
   let (_, _, gp8) := closeSeqZeroLo rhazimHi dgc.nD p7 n7 gp7
   (gp8, gn4)
 
-def checkDenseLeafSpec (dgc : DenseGraphCache) (dps : DenseDynState)
+noncomputable def checkDenseLeafSpec (dgc : DenseGraphCache) (dps : DenseDynState)
     (infeas : Bool) (p : Nat) (rows : List Nat) : Bool :=
   if Nat.blt p 3 || Nat.blt 7 p then false
   else

@@ -17,10 +17,10 @@ namespace Kepler.Text.LP.DenseCore.Core
 
 inductive Prec where | p3 | p4 | p5 | p6 | p7
 
-@[inline] def selPK (pr : Prec) (v3 v4 v5 v6 v7 : Nat) : Nat :=
+@[inline] noncomputable def selPK (pr : Prec) (v3 v4 v5 v6 v7 : Nat) : Nat :=
   Prec.casesOn pr v3 v4 v5 v6 v7
 
-@[inline] def L8.pick8 {α : Type} (i : Nat) (c0 c1 c2 c3 c4 c5 c6 c7 : α) : α :=
+@[inline] noncomputable def L8.pick8 {α : Type} (i : Nat) (c0 c1 c2 c3 c4 c5 c6 c7 : α) : α :=
   Bool.casesOn (Nat.beq (Nat.land i 4) 0)
     (Bool.casesOn (Nat.beq (Nat.land i 2) 0)
       (Bool.casesOn (Nat.beq (Nat.land i 1) 0) c7 c6)
@@ -29,17 +29,17 @@ inductive Prec where | p3 | p4 | p5 | p6 | p7
       (Bool.casesOn (Nat.beq (Nat.land i 1) 0) c3 c2)
       (Bool.casesOn (Nat.beq (Nat.land i 1) 0) c1 c0))
 
-@[inline] def L8.get1K {α : Type} (i : Nat) (defv : α) (t : L8 α) : α :=
+@[inline] noncomputable def L8.get1K {α : Type} (i : Nat) (defv : α) (t : L8 α) : α :=
   L8.casesOn t defv (fun _ => defv) (fun c0 c1 c2 c3 c4 c5 c6 c7 =>
     L8.casesOn (L8.pick8 i c0 c1 c2 c3 c4 c5 c6 c7) defv (fun v => v) (fun _ _ _ _ _ _ _ _ => defv))
 
-@[inline] def L8.get2K {α : Type} (k : Nat) (defv : α) (t : L8 α) : α :=
+@[inline] noncomputable def L8.get2K {α : Type} (k : Nat) (defv : α) (t : L8 α) : α :=
   L8.casesOn t defv (fun _ => defv) (fun c0 c1 c2 c3 c4 c5 c6 c7 =>
     let i1 := Nat.shiftRight k 3
     let sub := Bool.casesOn (Nat.ble i1 7) c7 (L8.pick8 i1 c0 c1 c2 c3 c4 c5 c6 c7)
     L8.get1K (Nat.land k 7) defv sub)
 
-@[inline] def L8.get3K {α : Type} (k : Nat) (defv : α) (t : L8 α) : α :=
+@[inline] noncomputable def L8.get3K {α : Type} (k : Nat) (defv : α) (t : L8 α) : α :=
   L8.casesOn t defv (fun _ => defv) (fun c0 c1 c2 c3 c4 c5 c6 c7 =>
     let i0 := Nat.shiftRight k 6
     let sub := Bool.casesOn (Nat.ble i0 7) c7 (L8.pick8 i0 c0 c1 c2 c3 c4 c5 c6 c7)

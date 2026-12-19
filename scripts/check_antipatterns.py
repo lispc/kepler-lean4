@@ -48,10 +48,7 @@ GRANDFATHERED_OVER_2000_LOC: frozenset[str] = frozenset({
 GRANDFATHERED_ALL_GOALS: dict[str, int] = {}
 
 # Grandfathered computable literal archive lists (>= 80 lines without `noncomputable def`)
-GRANDFATHERED_COMP_LIST_DEFS: frozenset[str] = frozenset({
-    "lean/Kepler/Graphs/ArchiveData/Hex.lean",
-    "lean/Kepler/Graphs/ArchiveData/Quad.lean",
-})
+GRANDFATHERED_COMP_LIST_DEFS: frozenset[str] = frozenset()
 
 # Historical scripts/files exempt from author-local path scan (read-only historical tools & check_codegen pattern literal)
 LEGACY_LOCAL_PATH_EXEMPT: frozenset[str] = frozenset({

@@ -239,7 +239,7 @@ theorem PNTree8.wf_addN {t : PNTree8} (hwf : PNTree8.Wf t) {k d : Nat} (hlim : t
   ⟨hwf.1, SlotWf_add_shift hwf.2 hlim⟩
 
 /-- Semantic evaluation of `PNTree8` over `0 .. nVars - 1`. -/
-def PNTree8.eval (nVars : Nat) (val : Nat → ℝ) (t : PNTree8) : ℝ :=
+noncomputable def PNTree8.eval (nVars : Nat) (val : Nat → ℝ) (t : PNTree8) : ℝ :=
   ((List.range nVars).map (fun j => let p := t.get3 j; ((p.1 : ℝ) - (p.2 : ℝ)) * val j)).sum
 
 theorem PNTree8.eval_empty (nVars : Nat) (val : Nat → ℝ) :

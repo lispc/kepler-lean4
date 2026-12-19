@@ -496,7 +496,7 @@ theorem checkPhTreeDirect_sound
                   | cons _ _ => simp at hlen
                   | nil => simp at hF0i; subst hF0i; rfl
               obtain ⟨ff, hAE, hff⟩ := hsp0.sound cur tags sqrts r hv hsub hr
-              have hmin := pCheckConcave56_sound hv (ph_sActiveEncl_to_activeEncl hAE) dim hstep x hx
+              have hmin := V2Sound.sCheckConcave56_sound hAE dim hstep x hx
               let xlo := Function.update x dim (qrToQ (cur.lo dim) : ℝ)
               let xhi := Function.update x dim (qrToQ (cur.hi dim) : ℝ)
               have hxlo : (tBox (boxPinFace cur dim false)).mem xlo := by
@@ -1314,8 +1314,10 @@ theorem eulerMid5Direct_spec_ph (c0 : OxI.QR) (cy : Fin 6 → OxI.QR) (root : CB
     (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
     (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) :
     PhDirectSpec root (evPhEulerMid5 c0 cy)
-      (eulerTaumTarget 0 (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ))) :=
-  eulerDirect_spec_ph c0 cy _ _ _ _ _ _ _
+      (eulerTaumTarget 0 (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ))) := by
+  unfold evPhEulerMid5
+  simp only [siSubK_eq, siPackQR56K_eq]
+  exact eulerDirect_spec_ph c0 cy _ _ _ _ _ _ _
     (V2Sound.siMem_sub (V2Sound.siMem_packQR56 c0) ph_siMem_sol0)
     (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
     (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
@@ -1646,8 +1648,10 @@ theorem earLin3Direct_spec_ph
     (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 3, 0 < x ⟨i.val, by omega⟩) :
     PhDirectSpec root (evPhEarLin3 d3_0 s3_0 s3_1 c0 cy0 cy1 cy2 c3)
       (lin3DDirectTaumTarget (qrToQ d3_0 : ℝ) (qrToQ s3_0 : ℝ) (qrToQ s3_1 : ℝ)
-        2 0 2 0 (qrToQ c0 : ℝ) (qrToQ cy0 : ℝ) (qrToQ cy1 : ℝ) (qrToQ cy2 : ℝ) (qrToQ c3 : ℝ)) :=
-  lin3DDirect_spec_ph _ _ _ 2 0 2 0 _ _ _ _ _
+        2 0 2 0 (qrToQ c0 : ℝ) (qrToQ cy0 : ℝ) (qrToQ cy1 : ℝ) (qrToQ cy2 : ℝ) (qrToQ c3 : ℝ)) := by
+  unfold evPhEarLin3
+  simp only [siSubK_eq, siPackQR56K_eq]
+  exact lin3DDirect_spec_ph _ _ _ 2 0 2 0 _ _ _ _ _
     _ _ _ _ _ _ _ _ _ _ _ _
     (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
     ph_siMem_two V2Sound.siMem_zero ph_siMem_two V2Sound.siMem_zero
@@ -1676,11 +1680,15 @@ theorem mid6T1_pos_direct56 (b0 b1 b2 : Nat) (cGoal : OxI.QR)
       (bk6SpecSI b0).1 .zero (bk6SpecSI b0).2
       (bk6SpecSI b1).1 (bk6SpecSI b1).2
       (bk6SpecSI b2).1 (bk6SpecSI b2).2
-      (siSub (siPackQR56 cGoal) phSiPiPlusSol0) .zero .zero .zero .zero
-      (V2Sound.siMem_packQR56 _) V2Sound.siMem_zero (V2Sound.siMem_packQR56 _)
-      (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
-      (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
-      (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) ph_siMem_piPlusSol0)
+      (siSubK (siPackQR56K cGoal) phSiPiPlusSol0) .zero .zero .zero .zero
+      (by simp only [bk6SpecSI, siPackQR56K_eq]; exact V2Sound.siMem_packQR56 _)
+      V2Sound.siMem_zero
+      (by simp only [bk6SpecSI, siPackQR56K_eq]; exact V2Sound.siMem_packQR56 _)
+      (by simp only [bk6SpecSI, siPackQR56K_eq]; exact V2Sound.siMem_packQR56 _)
+      (by simp only [bk6SpecSI, siPackQR56K_eq]; exact V2Sound.siMem_packQR56 _)
+      (by simp only [bk6SpecSI, siPackQR56K_eq]; exact V2Sound.siMem_packQR56 _)
+      (by simp only [bk6SpecSI, siPackQR56K_eq]; exact V2Sound.siMem_packQR56 _)
+      (by simp only [siSubK_eq, siPackQR56K_eq]; exact V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) ph_siMem_piPlusSol0)
       V2Sound.siMem_zero V2Sound.siMem_zero V2Sound.siMem_zero V2Sound.siMem_zero
       root hpos
   exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
@@ -1694,6 +1702,7 @@ theorem linearDirect_spec_ph (root : CBox6) (c0 c1 c2 c3 c4 c5 c6 : OxI.QR) :
   have hb := V2Sound.mkSBox56_ok hv
   unfold evPhLinear at hev
   rw [evalPhLinearDirect56_eq] at hev
+  simp only [siPackQR56K_eq] at hev
   unfold evalPhLinearDirect56Spec at hev
   injection hev with hR; subst hR
   have hc0 := V2Sound.siMem_packQR56 c0; have hc1 := V2Sound.siMem_packQR56 c1

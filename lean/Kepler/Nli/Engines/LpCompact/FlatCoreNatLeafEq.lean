@@ -61,10 +61,10 @@ structure SBoxMatchesFlat (s : SBox56) (f : FlatBox56) : Prop where
   hw5 : s.a.a5 = true → 0 < s.w.w5
 
 def sJetG (root : SJet56) : SVec6 :=
-  match root with | .const _ => sVecZeroN | .lin _ g => g | .full _ g _ => g
+  SJet56.casesOn root (fun _ => sVecZeroN) (fun _ g => g) (fun _ g _ => g)
 
 def sJetE (root : SJet56) : SHess6 :=
-  match root with | .full _ _ e => e | _ => sHessZero
+  SJet56.casesOn root (fun _ => sHessZero) (fun _ _ => sHessZero) (fun _ _ e => e)
 
 def sJetValidG (a : SBoxA) (root : SJet56) : Prop :=
   let g := sJetG root
@@ -109,6 +109,9 @@ private theorem nat_beq_true {a b : Nat} (h : Nat.beq a b = true) : a = b :=
 
 theorem nat_beq_false {a b : Nat} (h : Nat.beq a b = false) : a ≠ b :=
   Nat.ne_of_beq_eq_false h
+
+private theorem nat_zero_eq : Nat.zero = 0 := rfl
+private theorem nat_one_eq : Nat.succ Nat.zero = 1 := rfl
 
 theorem snToInt_zero : snToInt snZero = 0 := rfl
 
@@ -167,7 +170,7 @@ theorem snToInt_subPos (a b : SN) :
   have h := snToInt_sub a b
   cases hs : snSub a b with
   | pos n => rw [hs] at h; change (n : Int) = snToInt a - snToInt b at h; dsimp only; omega
-  | neg n => rw [hs] at h; change -(n : Int) = snToInt a - snToInt b at h; dsimp only; omega
+  | neg n => rw [hs] at h; change -(n : Int) = snToInt a - snToInt b at h; dsimp only; rw [nat_zero_eq]; omega
 
 theorem snToInt_bracketRes (t lo hi : SN) :
     (snBracketRes t lo hi : Int) = max 0 (max (snToInt t - snToInt lo) (snToInt hi - snToInt t)) := by
@@ -441,21 +444,21 @@ theorem siMidRad_eq (I : SI) (h : siValid I) :
   | pos a b =>
     dsimp [siValid] at h
     unfold siMidRad pFloorDiv siToFQI; dsimp only
-    simp only [nat_shr1, snToInt, hed2, hadd, hsub, Int.ofNat_eq_natCast]
+    simp only [nat_shr1, snToInt, hed2, hadd, hsub, nat_zero_eq, Int.ofNat_eq_natCast]
     constructor <;> omega
   | neg a b =>
     dsimp [siValid] at h
     unfold siMidRad pFloorDiv siToFQI; dsimp only
-    simp only [nat_shr1, snToInt, hed2, hadd, hsub, int_negOfNat_eq]
+    simp only [nat_shr1, snToInt, hed2, hadd, hsub, nat_zero_eq, int_negOfNat_eq]
     constructor <;> omega
   | mix a b =>
     unfold siMidRad pFloorDiv siToFQI; dsimp only
     cases hle : Nat.ble a b
     · have h' := nat_ble_false hle
-      dsimp only; simp only [nat_shr1, snToInt, hed2, hadd, hsub, Int.ofNat_eq_natCast, int_negOfNat_eq]
+      dsimp only; simp only [nat_shr1, snToInt, hed2, hadd, hsub, nat_zero_eq, Int.ofNat_eq_natCast, int_negOfNat_eq]
       constructor <;> omega
     · have h' := nat_ble_true hle
-      dsimp only; simp only [nat_shr1, snToInt, hed2, hadd, hsub, Int.ofNat_eq_natCast, int_negOfNat_eq]
+      dsimp only; simp only [nat_shr1, snToInt, hed2, hadd, hsub, nat_zero_eq, Int.ofNat_eq_natCast, int_negOfNat_eq]
       constructor <;> omega
 
 theorem snToPosNat?_pos {x : SN} {d : Nat} (h : snToPosNat? x = some d) : 0 < d := by
@@ -737,6 +740,138 @@ theorem flatBox56ToSBox_mkFlatBox56 {b : CBox6} (hv : boxValidB b.lo b.hi = true
 
 /-! ## 3. `sCheckQuadCert56_imp` -/
 
+private theorem bool_ite_false (c : Bool) (x y : Int) (hc : c = false) : (if c then x else y) = y := by
+  rw [hc]; rfl
+
+private theorem bool_ite_true (c : Bool) (x y : Int) (hc : c = true) : (if c then x else y) = x := by
+  rw [hc]; rfl
+
+private theorem sQuadCostOne_pos_unfold (wi : Nat) (gi eii : SI) (off d : Nat)
+    (h : snSub (siLoSN eii) (.pos off) = .pos d) :
+    sQuadCostOne true wi gi eii off =
+      Bool.casesOn (Nat.beq d Nat.zero)
+        (Bool.casesOn (Nat.ble (Nat.mul (siAbsK gi) 72057594037927936) (Nat.mul d wi))
+          (snSub (.pos (snNatCeilShift56 (Nat.mul (siAbsK gi) wi)))
+                 (.pos (Nat.shiftRight (Nat.mul (Nat.mul d wi) wi) 113)))
+          (.pos (snNatCeilDiv (Nat.mul (siAbsK gi) (siAbsK gi)) (Nat.mul 2 d))))
+        (.pos (snNatCeilShift56 (Nat.mul (siAbsK gi) wi))) := by
+  unfold sQuadCostOne; rw [h]
+
+private theorem sQuadCostOne_neg_unfold (wi : Nat) (gi eii : SI) (off d : Nat)
+    (h : snSub (siLoSN eii) (.pos off) = .neg d) :
+    sQuadCostOne true wi gi eii off =
+      .pos (Nat.add (snNatCeilShift56 (Nat.mul (siAbsK gi) wi))
+                    (snNatCeilShift113 (Nat.mul (Nat.mul d wi) wi))) := by
+  unfold sQuadCostOne; rw [h]
+
+private theorem sQuadCostOne_pos0 (wi : Nat) (gi : SI) :
+    snToInt (.pos (snNatCeilShift56 (Nat.mul (siAbsK gi) wi))) =
+      fCeilDiv ((siAbsK gi : Int) * (wi : Int)) pS56 - pFloorDiv ((0 : Int) * (wi : Int) * (wi : Int)) cholTwoPS2_56 := by
+  dsimp only [snToInt, pFloorDiv]
+  rw [snNatCeilShift56_eq (Nat.mul (siAbsK gi) wi)]
+  have hmul0 : ((Nat.mul (siAbsK gi) wi : Nat) : Int) = (siAbsK gi : Int) * (wi : Int) := Int.natCast_mul _ _
+  have hze : Int.ediv 0 cholTwoPS2_56 = 0 := Int.zero_ediv _
+  rw [hmul0, Int.zero_mul, Int.zero_mul, hze, Int.sub_zero]
+
+private theorem sQuadCostOne_pos_le (gi : SI) (d : Nat) (hd : 0 < d) :
+    snToInt (.pos (snNatCeilDiv (Nat.mul (siAbsK gi) (siAbsK gi)) (Nat.mul 2 d))) =
+      fCeilDiv ((siAbsK gi : Int) * (siAbsK gi : Int)) (2 * (d : Int)) := by
+  dsimp only [snToInt]
+  rw [snNatCeilDiv_eq _ _ (by change 0 < 2 * d; omega)]
+  simp only [show Nat.mul (siAbsK gi) (siAbsK gi) = siAbsK gi * siAbsK gi from rfl,
+    show Nat.mul 2 d = 2 * d from rfl, Int.natCast_mul]
+  rfl
+
+private theorem sQuadCostOne_pos_gt (wi : Nat) (gi : SI) (d : Nat) :
+    snToInt (snSub (.pos (snNatCeilShift56 (Nat.mul (siAbsK gi) wi)))
+                   (.pos (Nat.shiftRight (Nat.mul (Nat.mul d wi) wi) 113))) =
+      fCeilDiv ((siAbsK gi : Int) * (wi : Int)) pS56 - pFloorDiv ((d : Int) * (wi : Int) * (wi : Int)) cholTwoPS2_56 := by
+  rw [snToInt_sub]; dsimp only [snToInt]
+  rw [snNatCeilShift56_eq (Nat.mul (siAbsK gi) wi), nat_shr113]
+  rw [show ((Nat.mul (siAbsK gi) wi : Nat) : Int) = (siAbsK gi : Int) * (wi : Int) from Int.natCast_mul _ _]
+  congr 1
+
+private theorem sQuadCostOne_neg_body (wi : Nat) (gi : SI) (d : Nat) :
+    snToInt (.pos (Nat.add (snNatCeilShift56 (Nat.mul (siAbsK gi) wi))
+                          (snNatCeilShift113 (Nat.mul (Nat.mul d wi) wi)))) =
+      fCeilDiv ((siAbsK gi : Int) * (wi : Int)) pS56 - pFloorDiv (-(d : Int) * (wi : Int) * (wi : Int)) cholTwoPS2_56 := by
+  dsimp only [snToInt]
+  have haddN : ∀ x y : Nat, Nat.add x y = x + y := fun _ _ => rfl
+  have hmulN : ∀ x y : Nat, Nat.mul x y = x * y := fun _ _ => rfl
+  rw [haddN, Int.natCast_add, snNatCeilShift56_eq, snNatCeilShift113_neg_eq]
+  simp only [hmulN, Int.natCast_mul]
+  have hmul : -((d : Int)) * (wi : Int) * (wi : Int) = -((d : Int) * (wi : Int) * (wi : Int)) := by simp only [Int.neg_mul]
+  rw [hmul, Int.sub_eq_add_neg]
+
+private theorem sQuadCostOne_pos_eq (wi : Nat) (gi : SI) (d : Nat) :
+    snToInt (Bool.casesOn (Nat.beq d Nat.zero)
+      (Bool.casesOn (Nat.ble (Nat.mul (siAbsK gi) 72057594037927936) (Nat.mul d wi))
+        (snSub (.pos (snNatCeilShift56 (Nat.mul (siAbsK gi) wi)))
+               (.pos (Nat.shiftRight (Nat.mul (Nat.mul d wi) wi) 113)))
+        (.pos (snNatCeilDiv (Nat.mul (siAbsK gi) (siAbsK gi)) (Nat.mul 2 d))))
+      (.pos (snNatCeilShift56 (Nat.mul (siAbsK gi) wi)))) =
+    if (decide (0 < (d : Int)) && decide ((siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int))) then
+      fCeilDiv ((siAbsK gi : Int) * (siAbsK gi : Int)) (2 * (d : Int))
+    else
+      fCeilDiv ((siAbsK gi : Int) * (wi : Int)) pS56 - pFloorDiv ((d : Int) * (wi : Int) * (wi : Int)) cholTwoPS2_56 := by
+  by_cases hd0 : d = Nat.zero
+  · subst hd0
+    have hl : Nat.beq Nat.zero Nat.zero = true := rfl
+    have hc : (decide ((0 : Int) < (Nat.zero : Int)) && decide ((siAbsK gi : Int) * pS56 ≤ (Nat.zero : Int) * (wi : Int))) = false := by
+      have : ¬((0 : Int) < 0) := by omega
+      rw [show (Nat.zero : Int) = 0 from rfl, decide_eq_false this, Bool.false_and]
+    rw [hl]
+    exact Eq.trans (sQuadCostOne_pos0 wi gi) (bool_ite_false _ _ _ hc).symm
+  · have hd : 0 < d := Nat.pos_of_ne_zero hd0
+    have hpos : (0 : Int) < (d : Int) := by omega
+    have hl : Nat.beq d Nat.zero = false := by
+      cases h : Nat.beq d Nat.zero
+      · rfl
+      · exact absurd (nat_beq_true h) hd0
+    rw [hl]
+    by_cases hle : Nat.mul (siAbsK gi) 72057594037927936 ≤ Nat.mul d wi
+    · have hb : Nat.ble (Nat.mul (siAbsK gi) 72057594037927936) (Nat.mul d wi) = true := Nat.ble_eq.mpr hle
+      have hleI : (siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int) := by
+        unfold pS56; simpa [Int.natCast_mul] using Int.ofNat_le.mpr hle
+      have hc : (decide ((0 : Int) < (d : Int)) && decide ((siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int))) = true := by
+        rw [decide_eq_true hpos, decide_eq_true hleI, Bool.and_self]
+      rw [hb]
+      exact Eq.trans (sQuadCostOne_pos_le gi d hd) (bool_ite_true _ _ _ hc).symm
+    · have hb : Nat.ble (Nat.mul (siAbsK gi) 72057594037927936) (Nat.mul d wi) = false := by
+        cases h : Nat.ble (Nat.mul (siAbsK gi) 72057594037927936) (Nat.mul d wi)
+        · rfl
+        · exact absurd (Nat.ble_eq.mp h) hle
+      have hnot : ¬((siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int)) := by
+        unfold pS56; intro h; exact hle (Int.ofNat_le.mp (by simpa [Int.natCast_mul] using h))
+      have hc : (decide ((0 : Int) < (d : Int)) && decide ((siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int))) = false := by
+        rw [decide_eq_false hnot, Bool.and_false]
+      rw [hb]
+      exact Eq.trans (sQuadCostOne_pos_gt wi gi d) (bool_ite_false _ _ _ hc).symm
+
+private theorem sQuadCostOne_neg_eq (wi : Nat) (gi : SI) (d : Nat) :
+    snToInt (.pos (Nat.add (snNatCeilShift56 (Nat.mul (siAbsK gi) wi))
+                          (snNatCeilShift113 (Nat.mul (Nat.mul d wi) wi)))) =
+    if (decide (0 < -(d : Int)) && decide ((siAbsK gi : Int) * pS56 ≤ -(d : Int) * (wi : Int))) then
+      fCeilDiv ((siAbsK gi : Int) * (siAbsK gi : Int)) (2 * -(d : Int))
+    else
+      fCeilDiv ((siAbsK gi : Int) * (wi : Int)) pS56 - pFloorDiv (-(d : Int) * (wi : Int) * (wi : Int)) cholTwoPS2_56 :=
+  have hc : (decide ((0 : Int) < -(d : Int)) && decide ((siAbsK gi : Int) * pS56 ≤ -(d : Int) * (wi : Int))) = false := by
+    have : ¬((0 : Int) < -(d : Int)) := by omega
+    rw [decide_eq_false this, Bool.false_and]
+  Eq.trans (sQuadCostOne_neg_body wi gi d) (bool_ite_false _ _ _ hc).symm
+
+private theorem sQuadCostOne_true_aux (wi : Nat) (gi eii : SI) (off : Nat) (s : SN)
+    (hs : snSub (siLoSN eii) (.pos off) = s) :
+    snToInt (sQuadCostOne true wi gi eii off) =
+      if (decide (0 < snToInt s) && decide ((siAbsK gi : Int) * pS56 ≤ snToInt s * (wi : Int))) then
+        fCeilDiv ((siAbsK gi : Int) * (siAbsK gi : Int)) (2 * snToInt s)
+      else
+        fCeilDiv ((siAbsK gi : Int) * (wi : Int)) pS56 -
+          pFloorDiv (snToInt s * (wi : Int) * (wi : Int)) cholTwoPS2_56 :=
+  match s, hs with
+  | .pos d, h => Eq.trans (congrArg snToInt (sQuadCostOne_pos_unfold wi gi eii off d h)) (sQuadCostOne_pos_eq wi gi d)
+  | .neg d, h => Eq.trans (congrArg snToInt (sQuadCostOne_neg_unfold wi gi eii off d h)) (sQuadCostOne_neg_eq wi gi d)
+
 private theorem sQuadCostOne_eq (act : Bool) (wi : Nat) (gi eii : SI) (off : Nat) :
     snToInt (sQuadCostOne act wi gi eii off) =
       if !act then 0
@@ -750,79 +885,15 @@ private theorem sQuadCostOne_eq (act : Bool) (wi : Nat) (gi eii : SI) (off : Nat
   cases act with
   | false => rfl
   | true =>
-    unfold sQuadCostOne
-    dsimp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     have hG : (siAbsK gi : Int) = fIabs (siToFQI gi) := siAbsK_int_eq gi
     have hdi : snToInt (snSub (siLoSN eii) (.pos off)) = (siToFQI eii).lo - (off : Int) := by
       rw [snToInt_sub, siLoSN_eq]; rfl
-    cases hsub : snSub (siLoSN eii) (.pos off) with
-    | pos d =>
-      dsimp only
-      rw [hsub] at hdi; dsimp only [snToInt] at hdi
-      rw [← hdi, ← hG]
-      cases hd0 : Nat.beq d 0 with
-      | true =>
-        have hd := nat_beq_true hd0
-        subst hd
-        dsimp only [snToInt]
-        have hlt0 : ¬((0 : Int) < 0) := by omega
-        simp only [Bool.not_true, Int.natCast_zero, hlt0, decide_false, Bool.false_and,
-          Bool.false_eq_true, ↓reduceIte, Int.zero_mul, pFloorDiv]
-        rw [snNatCeilShift56_eq (Nat.mul (siAbsK gi) wi)]
-        have hmul0 : ((Nat.mul (siAbsK gi) wi : Nat) : Int) = (siAbsK gi : Int) * (wi : Int) :=
-          Int.natCast_mul _ _
-        have hze : Int.ediv 0 cholTwoPS2_56 = 0 := Int.zero_ediv _
-        rw [hmul0, hze, Int.sub_zero]
-      | false =>
-        have hd : 0 < d := by have := nat_beq_false hd0; omega
-        have hpos : (0 : Int) < (d : Int) := by omega
-        cases hle : Nat.ble (Nat.mul (siAbsK gi) 72057594037927936) (Nat.mul d wi) with
-        | true =>
-          have hle' : siAbsK gi * 72057594037927936 ≤ d * wi := nat_ble_true hle
-          have hleI : (siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int) := by
-            unfold pS56
-            have h1 : (((siAbsK gi * 72057594037927936 : Nat) : Int)) ≤ (((d * wi : Nat) : Int)) :=
-              Int.ofNat_le.mpr hle'
-            simpa [Int.natCast_mul] using h1
-          dsimp only [snToInt]
-          simp only [Bool.not_true, hpos, hleI, decide_true, Bool.and_self, Bool.false_eq_true, ↓reduceIte]
-          rw [snNatCeilDiv_eq _ _ (by change 0 < 2 * d; omega)]
-          simp only [show Nat.mul (siAbsK gi) (siAbsK gi) = siAbsK gi * siAbsK gi from rfl,
-            show Nat.mul 2 d = 2 * d from rfl, Int.natCast_mul]; rfl
-        | false =>
-          have hle' : d * wi < siAbsK gi * 72057594037927936 := nat_ble_false hle
-          have hnot : ¬((siAbsK gi : Int) * pS56 ≤ (d : Int) * (wi : Int)) := by
-            unfold pS56; intro h
-            have h1 : (((siAbsK gi * 72057594037927936 : Nat) : Int)) ≤ (((d * wi : Nat) : Int)) := by
-              simpa [Int.natCast_mul] using h
-            have h2 : siAbsK gi * 72057594037927936 ≤ d * wi := Int.ofNat_le.mp h1
-            omega
-          dsimp only
-          simp only [Bool.not_true, hpos, decide_true, hnot, decide_false, Bool.and_false,
-            Bool.false_eq_true, ↓reduceIte]
-          rw [snToInt_sub]; dsimp only [snToInt]
-          rw [snNatCeilShift56_eq (Nat.mul (siAbsK gi) wi), nat_shr113]
-          have hmul1 : ((Nat.mul (siAbsK gi) wi : Nat) : Int) = (siAbsK gi : Int) * (wi : Int) :=
-            Int.natCast_mul _ _
-          rw [hmul1]
-          congr 1
-    | neg d =>
-      dsimp only
-      rw [hsub] at hdi; dsimp only [snToInt] at hdi
-      rw [← hdi, ← hG]
-      have hnp : ¬((0 : Int) < -(d : Int)) := by omega
-      dsimp only [snToInt]
-      simp only [Bool.not_true, hnp, decide_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-      have haddN : ∀ x y : Nat, Nat.add x y = x + y := fun _ _ => rfl
-      have hmulN : ∀ x y : Nat, Nat.mul x y = x * y := fun _ _ => rfl
-      rw [haddN, Int.natCast_add, snNatCeilShift56_eq, snNatCeilShift113_neg_eq]
-      simp only [hmulN, Int.natCast_mul]
-      have hmul : -((d : Int)) * (wi : Int) * (wi : Int) = -((d : Int) * (wi : Int) * (wi : Int)) := by
-        simp only [Int.neg_mul]
-      rw [hmul]; omega
+    have h := sQuadCostOne_true_aux wi gi eii off (snSub (siLoSN eii) (.pos off)) rfl
+    rw [hG, hdi] at h
+    exact h
 
 private theorem off_term_nat_eq (actj : Bool) (hij wj wi : Nat) (hwi : 0 < wi) :
-    (snNatCeilDiv (Nat.mul (match actj with | true => hij | false => 0) wj) wi : Int) =
+    (snNatCeilDiv (Nat.mul (Bool.casesOn actj Nat.zero hij) wj) wi : Int) =
       if !actj then 0 else fCeilDiv ((hij : Int) * (wj : Int)) (wi : Int) := by
   cases actj with
   | false => simp [snNatCeilDiv]
@@ -935,33 +1006,33 @@ private theorem sJetE_02 (r : SJet56) : (sJetToFlatJet6 r).getE 0 2 = siToFQI (s
 theorem sJetE_21 (r : SJet56) : (sJetToFlatJet6 r).getE 2 1 = siToFQI (sJetE r).r012.e21 := by cases r <;> rfl
 private theorem sJetE_12 (r : SJet56) : (sJetToFlatJet6 r).getE 1 2 = siToFQI (sJetE r).r012.e21 := by cases r <;> rfl
 theorem sJetE_22 (r : SJet56) : (sJetToFlatJet6 r).getE 2 2 = siToFQI (sJetE r).r012.e22 := by cases r <;> rfl
-theorem sJetE_30 (r : SJet56) : (sJetToFlatJet6 r).getE 3 0 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e30 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-private theorem sJetE_03 (r : SJet56) : (sJetToFlatJet6 r).getE 0 3 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e30 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-theorem sJetE_31 (r : SJet56) : (sJetToFlatJet6 r).getE 3 1 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e31 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-private theorem sJetE_13 (r : SJet56) : (sJetToFlatJet6 r).getE 1 3 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e31 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-theorem sJetE_32 (r : SJet56) : (sJetToFlatJet6 r).getE 3 2 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e32 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-private theorem sJetE_23 (r : SJet56) : (sJetToFlatJet6 r).getE 2 3 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e32 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-theorem sJetE_33 (r : SJet56) : (sJetToFlatJet6 r).getE 3 3 = siToFQI (match (sJetE r).r3 with | some x => x | none => sRow3Zero).e33 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
-theorem sJetE_40 (r : SJet56) : (sJetToFlatJet6 r).getE 4 0 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e40 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-private theorem sJetE_04 (r : SJet56) : (sJetToFlatJet6 r).getE 0 4 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e40 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-theorem sJetE_41 (r : SJet56) : (sJetToFlatJet6 r).getE 4 1 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e41 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-private theorem sJetE_14 (r : SJet56) : (sJetToFlatJet6 r).getE 1 4 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e41 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-theorem sJetE_42 (r : SJet56) : (sJetToFlatJet6 r).getE 4 2 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e42 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-private theorem sJetE_24 (r : SJet56) : (sJetToFlatJet6 r).getE 2 4 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e42 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-theorem sJetE_43 (r : SJet56) : (sJetToFlatJet6 r).getE 4 3 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e43 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-private theorem sJetE_34 (r : SJet56) : (sJetToFlatJet6 r).getE 3 4 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e43 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-theorem sJetE_44 (r : SJet56) : (sJetToFlatJet6 r).getE 4 4 = siToFQI (match (sJetE r).r4 with | some x => x | none => sRow4Zero).e44 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
-theorem sJetE_50 (r : SJet56) : (sJetToFlatJet6 r).getE 5 0 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e50 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-private theorem sJetE_05 (r : SJet56) : (sJetToFlatJet6 r).getE 0 5 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e50 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-theorem sJetE_51 (r : SJet56) : (sJetToFlatJet6 r).getE 5 1 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e51 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-private theorem sJetE_15 (r : SJet56) : (sJetToFlatJet6 r).getE 1 5 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e51 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-theorem sJetE_52 (r : SJet56) : (sJetToFlatJet6 r).getE 5 2 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e52 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-private theorem sJetE_25 (r : SJet56) : (sJetToFlatJet6 r).getE 2 5 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e52 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-theorem sJetE_53 (r : SJet56) : (sJetToFlatJet6 r).getE 5 3 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e53 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-private theorem sJetE_35 (r : SJet56) : (sJetToFlatJet6 r).getE 3 5 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e53 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-theorem sJetE_54 (r : SJet56) : (sJetToFlatJet6 r).getE 5 4 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e54 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-private theorem sJetE_45 (r : SJet56) : (sJetToFlatJet6 r).getE 4 5 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e54 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
-theorem sJetE_55 (r : SJet56) : (sJetToFlatJet6 r).getE 5 5 = siToFQI (match (sJetE r).r5 with | some x => x | none => sRow5Zero).e55 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+theorem sJetE_30 (r : SJet56) : (sJetToFlatJet6 r).getE 3 0 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e30 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+private theorem sJetE_03 (r : SJet56) : (sJetToFlatJet6 r).getE 0 3 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e30 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+theorem sJetE_31 (r : SJet56) : (sJetToFlatJet6 r).getE 3 1 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e31 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+private theorem sJetE_13 (r : SJet56) : (sJetToFlatJet6 r).getE 1 3 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e31 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+theorem sJetE_32 (r : SJet56) : (sJetToFlatJet6 r).getE 3 2 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e32 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+private theorem sJetE_23 (r : SJet56) : (sJetToFlatJet6 r).getE 2 3 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e32 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+theorem sJetE_33 (r : SJet56) : (sJetToFlatJet6 r).getE 3 3 = siToFQI (Option.casesOn (sJetE r).r3 sRow3Zero (fun x => x) : SRow3).e33 := by cases r with | full _ _ e => rcases e with ⟨_, r3, _, _⟩; cases r3 <;> rfl | _ => rfl
+theorem sJetE_40 (r : SJet56) : (sJetToFlatJet6 r).getE 4 0 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e40 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+private theorem sJetE_04 (r : SJet56) : (sJetToFlatJet6 r).getE 0 4 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e40 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+theorem sJetE_41 (r : SJet56) : (sJetToFlatJet6 r).getE 4 1 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e41 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+private theorem sJetE_14 (r : SJet56) : (sJetToFlatJet6 r).getE 1 4 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e41 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+theorem sJetE_42 (r : SJet56) : (sJetToFlatJet6 r).getE 4 2 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e42 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+private theorem sJetE_24 (r : SJet56) : (sJetToFlatJet6 r).getE 2 4 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e42 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+theorem sJetE_43 (r : SJet56) : (sJetToFlatJet6 r).getE 4 3 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e43 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+private theorem sJetE_34 (r : SJet56) : (sJetToFlatJet6 r).getE 3 4 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e43 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+theorem sJetE_44 (r : SJet56) : (sJetToFlatJet6 r).getE 4 4 = siToFQI (Option.casesOn (sJetE r).r4 sRow4Zero (fun x => x) : SRow4).e44 := by cases r with | full _ _ e => rcases e with ⟨_, _, r4, _⟩; cases r4 <;> rfl | _ => rfl
+theorem sJetE_50 (r : SJet56) : (sJetToFlatJet6 r).getE 5 0 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e50 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+private theorem sJetE_05 (r : SJet56) : (sJetToFlatJet6 r).getE 0 5 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e50 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+theorem sJetE_51 (r : SJet56) : (sJetToFlatJet6 r).getE 5 1 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e51 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+private theorem sJetE_15 (r : SJet56) : (sJetToFlatJet6 r).getE 1 5 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e51 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+theorem sJetE_52 (r : SJet56) : (sJetToFlatJet6 r).getE 5 2 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e52 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+private theorem sJetE_25 (r : SJet56) : (sJetToFlatJet6 r).getE 2 5 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e52 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+theorem sJetE_53 (r : SJet56) : (sJetToFlatJet6 r).getE 5 3 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e53 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+private theorem sJetE_35 (r : SJet56) : (sJetToFlatJet6 r).getE 3 5 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e53 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+theorem sJetE_54 (r : SJet56) : (sJetToFlatJet6 r).getE 5 4 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e54 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+private theorem sJetE_45 (r : SJet56) : (sJetToFlatJet6 r).getE 4 5 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e54 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
+theorem sJetE_55 (r : SJet56) : (sJetToFlatJet6 r).getE 5 5 = siToFQI (Option.casesOn (sJetE r).r5 sRow5Zero (fun x => x) : SRow5).e55 := by cases r with | full _ _ e => rcases e with ⟨_, _, _, r5⟩; cases r5 <;> rfl | _ => rfl
 
 private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
     (hm : SBoxMatchesFlat sb fb) (root : SJet56)
@@ -981,39 +1052,36 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
     have hg3 : siToFQI (sJetG root).p3 = (sJetToFlatJet6 root).g3 := by cases root <;> rfl
     have hg4 : siToFQI (sJetG root).p4 = (sJetToFlatJet6 root).g4 := by cases root <;> rfl
     have hg5 : siToFQI (sJetG root).p5 = (sJetToFlatJet6 root).g5 := by cases root <;> rfl
-    let g := sJetG root
-    let e := sJetE root
+    let g : SVec6 := SJet56.casesOn root (fun _ => sVecZeroN) (fun _ g => g) (fun _ g _ => g)
+    let e : SHess6 := SJet56.casesOn root (fun _ => sHessZero) (fun _ _ => sHessZero) (fun _ _ e => e)
     let r012 := e.r012
-    let r3 := match e.r3 with | some r => r | none => sRow3Zero
-    let r4 := match e.r4 with | some r => r | none => sRow4Zero
-    let r5 := match e.r5 with | some r => r | none => sRow5Zero
-    have hr3 : (match e.r3 with | some r => r | none => sRow3Zero) = e.r3.getD sRow3Zero := by
-      cases e.r3 <;> rfl
-    have hr4 : (match e.r4 with | some r => r | none => sRow4Zero) = e.r4.getD sRow4Zero := by
-      cases e.r4 <;> rfl
-    have hr5 : (match e.r5 with | some r => r | none => sRow5Zero) = e.r5.getD sRow5Zero := by
-      cases e.r5 <;> rfl
-    let h10 := match sb.a.a1 with | true => (match sb.a.a0 with | true => siAbsK r012.e10 | false => 0) | false => 0
-    let h20 := match sb.a.a2 with | true => (match sb.a.a0 with | true => siAbsK r012.e20 | false => 0) | false => 0
-    let h21 := match sb.a.a2 with | true => (match sb.a.a1 with | true => siAbsK r012.e21 | false => 0) | false => 0
-    let h30 := match sb.a.a3 with | true => (match sb.a.a0 with | true => siAbsK r3.e30 | false => 0) | false => 0
-    let h31 := match sb.a.a3 with | true => (match sb.a.a1 with | true => siAbsK r3.e31 | false => 0) | false => 0
-    let h32 := match sb.a.a3 with | true => (match sb.a.a2 with | true => siAbsK r3.e32 | false => 0) | false => 0
-    let h40 := match sb.a.a4 with | true => (match sb.a.a0 with | true => siAbsK r4.e40 | false => 0) | false => 0
-    let h41 := match sb.a.a4 with | true => (match sb.a.a1 with | true => siAbsK r4.e41 | false => 0) | false => 0
-    let h42 := match sb.a.a4 with | true => (match sb.a.a2 with | true => siAbsK r4.e42 | false => 0) | false => 0
-    let h43 := match sb.a.a4 with | true => (match sb.a.a3 with | true => siAbsK r4.e43 | false => 0) | false => 0
-    let h50 := match sb.a.a5 with | true => (match sb.a.a0 with | true => siAbsK r5.e50 | false => 0) | false => 0
-    let h51 := match sb.a.a5 with | true => (match sb.a.a1 with | true => siAbsK r5.e51 | false => 0) | false => 0
-    let h52 := match sb.a.a5 with | true => (match sb.a.a2 with | true => siAbsK r5.e52 | false => 0) | false => 0
-    let h53 := match sb.a.a5 with | true => (match sb.a.a3 with | true => siAbsK r5.e53 | false => 0) | false => 0
-    let h54 := match sb.a.a5 with | true => (match sb.a.a4 with | true => siAbsK r5.e54 | false => 0) | false => 0
-    let off0 := match sb.a.a0 with | false => 0 | true => Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h10 sb.w.w1) sb.w.w0) (snNatCeilDiv (Nat.mul h20 sb.w.w2) sb.w.w0)) (snNatCeilDiv (Nat.mul h30 sb.w.w3) sb.w.w0)) (snNatCeilDiv (Nat.mul h40 sb.w.w4) sb.w.w0)) (snNatCeilDiv (Nat.mul h50 sb.w.w5) sb.w.w0)
-    let off1 := match sb.a.a1 with | false => 0 | true => Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h10 sb.w.w0) sb.w.w1) (snNatCeilDiv (Nat.mul h21 sb.w.w2) sb.w.w1)) (snNatCeilDiv (Nat.mul h31 sb.w.w3) sb.w.w1)) (snNatCeilDiv (Nat.mul h41 sb.w.w4) sb.w.w1)) (snNatCeilDiv (Nat.mul h51 sb.w.w5) sb.w.w1)
-    let off2 := match sb.a.a2 with | false => 0 | true => Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h20 sb.w.w0) sb.w.w2) (snNatCeilDiv (Nat.mul h21 sb.w.w1) sb.w.w2)) (snNatCeilDiv (Nat.mul h32 sb.w.w3) sb.w.w2)) (snNatCeilDiv (Nat.mul h42 sb.w.w4) sb.w.w2)) (snNatCeilDiv (Nat.mul h52 sb.w.w5) sb.w.w2)
-    let off3 := match sb.a.a3 with | false => 0 | true => Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h30 sb.w.w0) sb.w.w3) (snNatCeilDiv (Nat.mul h31 sb.w.w1) sb.w.w3)) (snNatCeilDiv (Nat.mul h32 sb.w.w2) sb.w.w3)) (snNatCeilDiv (Nat.mul h43 sb.w.w4) sb.w.w3)) (snNatCeilDiv (Nat.mul h53 sb.w.w5) sb.w.w3)
-    let off4 := match sb.a.a4 with | false => 0 | true => Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h40 sb.w.w0) sb.w.w4) (snNatCeilDiv (Nat.mul h41 sb.w.w1) sb.w.w4)) (snNatCeilDiv (Nat.mul h42 sb.w.w2) sb.w.w4)) (snNatCeilDiv (Nat.mul h43 sb.w.w3) sb.w.w4)) (snNatCeilDiv (Nat.mul h54 sb.w.w5) sb.w.w4)
-    let off5 := match sb.a.a5 with | false => 0 | true => Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h50 sb.w.w0) sb.w.w5) (snNatCeilDiv (Nat.mul h51 sb.w.w1) sb.w.w5)) (snNatCeilDiv (Nat.mul h52 sb.w.w2) sb.w.w5)) (snNatCeilDiv (Nat.mul h53 sb.w.w3) sb.w.w5)) (snNatCeilDiv (Nat.mul h54 sb.w.w4) sb.w.w5)
+    let r3 : SRow3 := Option.casesOn e.r3 sRow3Zero (fun r => r)
+    let r4 : SRow4 := Option.casesOn e.r4 sRow4Zero (fun r => r)
+    let r5 : SRow5 := Option.casesOn e.r5 sRow5Zero (fun r => r)
+    have hr3 : r3 = e.r3.getD sRow3Zero := by dsimp only [r3]; cases e.r3 <;> rfl
+    have hr4 : r4 = e.r4.getD sRow4Zero := by dsimp only [r4]; cases e.r4 <;> rfl
+    have hr5 : r5 = e.r5.getD sRow5Zero := by dsimp only [r5]; cases e.r5 <;> rfl
+    let h10 : Nat := Bool.casesOn sb.a.a1 Nat.zero (Bool.casesOn sb.a.a0 Nat.zero (siAbsK r012.e10))
+    let h20 : Nat := Bool.casesOn sb.a.a2 Nat.zero (Bool.casesOn sb.a.a0 Nat.zero (siAbsK r012.e20))
+    let h21 : Nat := Bool.casesOn sb.a.a2 Nat.zero (Bool.casesOn sb.a.a1 Nat.zero (siAbsK r012.e21))
+    let h30 : Nat := Bool.casesOn sb.a.a3 Nat.zero (Bool.casesOn sb.a.a0 Nat.zero (siAbsK r3.e30))
+    let h31 : Nat := Bool.casesOn sb.a.a3 Nat.zero (Bool.casesOn sb.a.a1 Nat.zero (siAbsK r3.e31))
+    let h32 : Nat := Bool.casesOn sb.a.a3 Nat.zero (Bool.casesOn sb.a.a2 Nat.zero (siAbsK r3.e32))
+    let h40 : Nat := Bool.casesOn sb.a.a4 Nat.zero (Bool.casesOn sb.a.a0 Nat.zero (siAbsK r4.e40))
+    let h41 : Nat := Bool.casesOn sb.a.a4 Nat.zero (Bool.casesOn sb.a.a1 Nat.zero (siAbsK r4.e41))
+    let h42 : Nat := Bool.casesOn sb.a.a4 Nat.zero (Bool.casesOn sb.a.a2 Nat.zero (siAbsK r4.e42))
+    let h43 : Nat := Bool.casesOn sb.a.a4 Nat.zero (Bool.casesOn sb.a.a3 Nat.zero (siAbsK r4.e43))
+    let h50 : Nat := Bool.casesOn sb.a.a5 Nat.zero (Bool.casesOn sb.a.a0 Nat.zero (siAbsK r5.e50))
+    let h51 : Nat := Bool.casesOn sb.a.a5 Nat.zero (Bool.casesOn sb.a.a1 Nat.zero (siAbsK r5.e51))
+    let h52 : Nat := Bool.casesOn sb.a.a5 Nat.zero (Bool.casesOn sb.a.a2 Nat.zero (siAbsK r5.e52))
+    let h53 : Nat := Bool.casesOn sb.a.a5 Nat.zero (Bool.casesOn sb.a.a3 Nat.zero (siAbsK r5.e53))
+    let h54 : Nat := Bool.casesOn sb.a.a5 Nat.zero (Bool.casesOn sb.a.a4 Nat.zero (siAbsK r5.e54))
+    let off0 : Nat := Bool.casesOn sb.a.a0 Nat.zero (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h10 sb.w.w1) sb.w.w0) (snNatCeilDiv (Nat.mul h20 sb.w.w2) sb.w.w0)) (snNatCeilDiv (Nat.mul h30 sb.w.w3) sb.w.w0)) (snNatCeilDiv (Nat.mul h40 sb.w.w4) sb.w.w0)) (snNatCeilDiv (Nat.mul h50 sb.w.w5) sb.w.w0))
+    let off1 : Nat := Bool.casesOn sb.a.a1 Nat.zero (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h10 sb.w.w0) sb.w.w1) (snNatCeilDiv (Nat.mul h21 sb.w.w2) sb.w.w1)) (snNatCeilDiv (Nat.mul h31 sb.w.w3) sb.w.w1)) (snNatCeilDiv (Nat.mul h41 sb.w.w4) sb.w.w1)) (snNatCeilDiv (Nat.mul h51 sb.w.w5) sb.w.w1))
+    let off2 : Nat := Bool.casesOn sb.a.a2 Nat.zero (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h20 sb.w.w0) sb.w.w2) (snNatCeilDiv (Nat.mul h21 sb.w.w1) sb.w.w2)) (snNatCeilDiv (Nat.mul h32 sb.w.w3) sb.w.w2)) (snNatCeilDiv (Nat.mul h42 sb.w.w4) sb.w.w2)) (snNatCeilDiv (Nat.mul h52 sb.w.w5) sb.w.w2))
+    let off3 : Nat := Bool.casesOn sb.a.a3 Nat.zero (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h30 sb.w.w0) sb.w.w3) (snNatCeilDiv (Nat.mul h31 sb.w.w1) sb.w.w3)) (snNatCeilDiv (Nat.mul h32 sb.w.w2) sb.w.w3)) (snNatCeilDiv (Nat.mul h43 sb.w.w4) sb.w.w3)) (snNatCeilDiv (Nat.mul h53 sb.w.w5) sb.w.w3))
+    let off4 : Nat := Bool.casesOn sb.a.a4 Nat.zero (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h40 sb.w.w0) sb.w.w4) (snNatCeilDiv (Nat.mul h41 sb.w.w1) sb.w.w4)) (snNatCeilDiv (Nat.mul h42 sb.w.w2) sb.w.w4)) (snNatCeilDiv (Nat.mul h43 sb.w.w3) sb.w.w4)) (snNatCeilDiv (Nat.mul h54 sb.w.w5) sb.w.w4))
+    let off5 : Nat := Bool.casesOn sb.a.a5 Nat.zero (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul h50 sb.w.w0) sb.w.w5) (snNatCeilDiv (Nat.mul h51 sb.w.w1) sb.w.w5)) (snNatCeilDiv (Nat.mul h52 sb.w.w2) sb.w.w5)) (snNatCeilDiv (Nat.mul h53 sb.w.w3) sb.w.w5)) (snNatCeilDiv (Nat.mul h54 sb.w.w4) sb.w.w5))
     let c0 := sQuadCostOne sb.a.a0 sb.w.w0 g.p0 r012.e00 off0
     let c1 := sQuadCostOne sb.a.a1 sb.w.w1 g.p1 r012.e11 off1
     let c2 := sQuadCostOne sb.a.a2 sb.w.w2 g.p2 r012.e22 off2
@@ -1025,27 +1093,26 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
           snToInt c0 + snToInt c1 + snToInt c2 + snToInt c3 + snToInt c4 + snToInt c5 := by
         simp only [snToInt_add]; omega
       rw [← hsum]
-      change (match snAdd (snAdd (snAdd c0 c1) (snAdd c2 c3)) (snAdd c4 c5) with
-        | .pos tot => Nat.ble (Nat.add tot 1) vLo
-        | .neg tot => match Nat.beq tot 0 with | true => Nat.ble 1 vLo | false => true) = true at hok
-      cases hsn : snAdd (snAdd (snAdd c0 c1) (snAdd c2 c3)) (snAdd c4 c5) with
-      | pos tot =>
-        rw [hsn] at hok; dsimp only at hok
-        have hle := nat_ble_true hok
-        dsimp only [snToInt]
-        have : tot + 1 ≤ vLo := hle
-        omega
-      | neg tot =>
-        rw [hsn] at hok; dsimp only at hok
-        cases ht0 : Nat.beq tot 0 with
-        | true =>
-          rw [ht0] at hok; dsimp only at hok
-          have ht := nat_beq_true ht0
-          have hv1 := nat_ble_true hok
+      have hsn_lt : ∀ s : SN,
+          SN.casesOn s (fun tot => Nat.ble (Nat.add tot (Nat.succ Nat.zero)) vLo)
+            (fun tot => Bool.casesOn (Nat.beq tot Nat.zero) true (Nat.ble (Nat.succ Nat.zero) vLo)) = true →
+          snToInt s < (vLo : Int) := by
+        intro s hs
+        cases s with
+        | pos tot =>
+          have hle := nat_ble_true hs
+          change tot + 1 ≤ vLo at hle
           dsimp only [snToInt]; omega
-        | false =>
-          have ht := nat_beq_false ht0
-          dsimp only [snToInt]; omega
+        | neg tot =>
+          cases ht0 : Nat.beq tot Nat.zero with
+          | true =>
+            have hs' : Nat.ble (Nat.succ Nat.zero) vLo = true := by rw [Nat.beq_eq.mp ht0] at hs; exact hs
+            have hv1 := nat_ble_true hs'
+            dsimp only [snToInt]; omega
+          | false =>
+            have ht : tot ≠ 0 := by intro h; rw [Nat.beq_eq.mpr h] at ht0; cases ht0
+            dsimp only [snToInt]; omega
+      exact hsn_lt _ hok
     have hfbA0 : fb.getA 0 = sb.a.a0 := hm.a0.symm
     have hfbA1 : fb.getA 1 = sb.a.a1 := hm.a1.symm
     have hfbA2 : fb.getA 2 = sb.a.a2 := hm.a2.symm
@@ -1060,13 +1127,13 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
     have hfbW5 : fb.getW 5 = (sb.w.w5 : Int) := hm.w5.symm
     have haddN : ∀ x y : Nat, Nat.add x y = x + y := fun _ _ => rfl
     have hc0 : snToInt c0 = pQuadCostCoord56 fb (sJetToFlatJet6 root) 0 := by
-      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56
+      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56; try dsimp only
       rw [hfbA0, hfbW0]; change _ = if !sb.a.a0 then 0 else _
       cases ha0 : sb.a.a0
       · rfl
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hw0 := hm.hw0 ha0
-        have hoff : (off0 : Int) =
+        have hoff : (Nat.cast off0 : Int) =
             (List.finRange 6).foldl (fun acc j =>
               if j == (0 : Fin 6) || !fb.getA j then acc
               else acc + fCeilDiv (fIabs ((sJetToFlatJet6 root).getE 0 j) * fb.getW j) (sb.w.w0 : Int)) 0 := by
@@ -1083,13 +1150,13 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
           rfl
         simp only [FlatJet6.getG, ← hg0, sJetE_00, ← hoff]; rfl
     have hc1 : snToInt c1 = pQuadCostCoord56 fb (sJetToFlatJet6 root) 1 := by
-      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56
+      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56; try dsimp only
       rw [hfbA1, hfbW1]; change _ = if !sb.a.a1 then 0 else _
       cases ha1 : sb.a.a1
       · rfl
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hw1 := hm.hw1 ha1
-        have hoff : (off1 : Int) =
+        have hoff : (Nat.cast off1 : Int) =
             (List.finRange 6).foldl (fun acc j =>
               if j == (1 : Fin 6) || !fb.getA j then acc
               else acc + fCeilDiv (fIabs ((sJetToFlatJet6 root).getE 1 j) * fb.getW j) (sb.w.w1 : Int)) 0 := by
@@ -1106,13 +1173,13 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
           rfl
         simp only [FlatJet6.getG, ← hg1, sJetE_11, ← hoff]; rfl
     have hc2 : snToInt c2 = pQuadCostCoord56 fb (sJetToFlatJet6 root) 2 := by
-      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56
+      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56; try dsimp only
       rw [hfbA2, hfbW2]; change _ = if !sb.a.a2 then 0 else _
       cases ha2 : sb.a.a2
       · rfl
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hw2 := hm.hw2 ha2
-        have hoff : (off2 : Int) =
+        have hoff : (Nat.cast off2 : Int) =
             (List.finRange 6).foldl (fun acc j =>
               if j == (2 : Fin 6) || !fb.getA j then acc
               else acc + fCeilDiv (fIabs ((sJetToFlatJet6 root).getE 2 j) * fb.getW j) (sb.w.w2 : Int)) 0 := by
@@ -1129,13 +1196,13 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
           rfl
         simp only [FlatJet6.getG, ← hg2, sJetE_22, ← hoff]; rfl
     have hc3 : snToInt c3 = pQuadCostCoord56 fb (sJetToFlatJet6 root) 3 := by
-      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56
+      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56; try dsimp only
       rw [hfbA3, hfbW3]; change _ = if !sb.a.a3 then 0 else _
       cases ha3 : sb.a.a3
       · rfl
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hw3 := hm.hw3 ha3
-        have hoff : (off3 : Int) =
+        have hoff : (Nat.cast off3 : Int) =
             (List.finRange 6).foldl (fun acc j =>
               if j == (3 : Fin 6) || !fb.getA j then acc
               else acc + fCeilDiv (fIabs ((sJetToFlatJet6 root).getE 3 j) * fb.getW j) (sb.w.w3 : Int)) 0 := by
@@ -1152,13 +1219,13 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
           rfl
         simp only [FlatJet6.getG, ← hg3, sJetE_33, ← hoff]; rfl
     have hc4 : snToInt c4 = pQuadCostCoord56 fb (sJetToFlatJet6 root) 4 := by
-      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56
+      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56; try dsimp only
       rw [hfbA4, hfbW4]; change _ = if !sb.a.a4 then 0 else _
       cases ha4 : sb.a.a4
       · rfl
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hw4 := hm.hw4 ha4
-        have hoff : (off4 : Int) =
+        have hoff : (Nat.cast off4 : Int) =
             (List.finRange 6).foldl (fun acc j =>
               if j == (4 : Fin 6) || !fb.getA j then acc
               else acc + fCeilDiv (fIabs ((sJetToFlatJet6 root).getE 4 j) * fb.getW j) (sb.w.w4 : Int)) 0 := by
@@ -1175,13 +1242,13 @@ private theorem sCheckQuadCert56_imp_aux (sb : SBox56) (fb : FlatBox56)
           rfl
         simp only [FlatJet6.getG, ← hg4, sJetE_44, ← hoff]; rfl
     have hc5 : snToInt c5 = pQuadCostCoord56 fb (sJetToFlatJet6 root) 5 := by
-      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56
+      rw [sQuadCostOne_eq]; unfold pQuadCostCoord56; try dsimp only
       rw [hfbA5, hfbW5]; change _ = if !sb.a.a5 then 0 else _
       cases ha5 : sb.a.a5
       · rfl
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         have hw5 := hm.hw5 ha5
-        have hoff : (off5 : Int) =
+        have hoff : (Nat.cast off5 : Int) =
             (List.finRange 6).foldl (fun acc j =>
               if j == (5 : Fin 6) || !fb.getA j then acc
               else acc + fCeilDiv (fIabs ((sJetToFlatJet6 root).getE 5 j) * fb.getW j) (sb.w.w5 : Int)) 0 := by
@@ -1210,12 +1277,10 @@ theorem sCheckQuadCert56_imp {b : CBox6} {root : SJet56}
 /-! ## 4. `sCheckMonoDir56_spec` -/
 
 private theorem sCheckMonoDir56_core (act : Bool) (p : SI) (toHi : Bool)
-    (hok : (match act with
-      | false => false
-      | true =>
-        match toHi with
-        | true => match p with | .zero => true | .neg _ _ => true | .pos _ b => Nat.beq b 0 | .mix _ b => Nat.beq b 0
-        | false => match p with | .zero => true | .pos _ _ => true | .neg a _ => Nat.beq a 0 | .mix a _ => Nat.beq a 0) = true) :
+    (hok : Bool.casesOn act false
+      (Bool.casesOn toHi
+        (SI.casesOn p true (fun _ _ => true) (fun a _ => Nat.beq a Nat.zero) (fun a _ => Nat.beq a Nat.zero))
+        (SI.casesOn p true (fun _ b => Nat.beq b Nat.zero) (fun _ _ => true) (fun _ b => Nat.beq b Nat.zero))) = true) :
     act = true ∧ (toHi = true → (siToFQI p).hi ≤ 0) ∧ (toHi = false → 0 ≤ (siToFQI p).lo) := by
   cases act with
   | false => cases hok
@@ -1252,6 +1317,17 @@ theorem sCheckMonoDir56_spec (box : SBox56) (root : SJet56) (dim : Fin 6) (toHi 
       | 3 => (sPB56 box root).p3 | 4 => (sPB56 box root).p4 | _ => (sPB56 box root).p5
     (toHi = true → (siToFQI p).hi ≤ 0) ∧
     (toHi = false → 0 ≤ (siToFQI p).lo) :=
-  sCheckMonoDir56_core _ _ toHi hok
+  by
+    rcases dim with ⟨d, hd⟩
+    unfold sCheckMonoDir56 at hok
+    simp only [bool_casesOn_ble, bool_casesOn_beq] at hok
+    rcases d with _ | _ | _ | _ | _ | _ | d'
+    · exact sCheckMonoDir56_core box.a.a0 (sPB56 box root).p0 toHi hok
+    · exact sCheckMonoDir56_core box.a.a1 (sPB56 box root).p1 toHi hok
+    · exact sCheckMonoDir56_core box.a.a2 (sPB56 box root).p2 toHi hok
+    · exact sCheckMonoDir56_core box.a.a3 (sPB56 box root).p3 toHi hok
+    · exact sCheckMonoDir56_core box.a.a4 (sPB56 box root).p4 toHi hok
+    · exact sCheckMonoDir56_core box.a.a5 (sPB56 box root).p5 toHi hok
+    · omega
 
 end Kepler.Nli.Engines.LpCompact

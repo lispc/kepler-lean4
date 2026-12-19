@@ -36,10 +36,10 @@ open GraphData
 
 /-- `rho218` of the `RHBLO`/`RHBHI` rows (full 55-digit value, so the
 emitted rows reproduce the archived `.dat` at every precision). -/
-def r218M : ℚ := 1.06074295787793831902358077338067825405957590518706953
+noncomputable def r218M : ℚ := 1.06074295787793831902358077338067825405957590518706953
 
 /-- `sqrt 8` of the `yy12`/`yy15`/`yapex_sup_flat`/`crossdiag` rows. -/
-def s8M : ℚ := 2.828427124746190097603377448419396157139343750753896146
+noncomputable def s8M : ℚ := 2.828427124746190097603377448419396157139343750753896146
 
 /-! ## §2 The extended family inventory -/
 
@@ -200,7 +200,7 @@ inductive FamX where
 
 /-- `0` = bound rows (`10^p`), `1` = constraint rows (`10^(2p)`), `2` = the
 `lnsum` main row (`10^(3p)`); extends the landed `mulOf`. -/
-def mulOfX : FamX → Nat
+noncomputable def mulOfX : FamX → Nat
   | .inl f => mulOf f
   | .main => 2
   | .azim2_hi | .azim2_lo | .azim3_hi | .azim3_lo | .sol_hi | .sol_lo | .y8_hi | .y9_hi => 0
@@ -212,7 +212,7 @@ def mulOfX : FamX → Nat
 contravening hypothesis `12 ≤ Σ ln`; the `.dat`-only families are the
 `body.mod`/`lp_heads` statements (equation for definitional families,
 `≥ 0` for body inequalities, the bound direction for `*_lo`/`*_hi`). -/
-def semOfX (g : GraphData) (P : LpVarX → ℚ) : FamX → Nat → Prop
+noncomputable def semOfX (g : GraphData) (P : LpVarX → ℚ) : FamX → Nat → Prop
   | .inl f, i => semOf g (fun v => P (LpVarX.inl v)) f i
   | .main, _ => 12 ≤ lsum ((g.elements).map (fun x => P (LpVarX.inl (LpVar.ln x))))
   | .RHBHI, i => 0 ≤ (0 : ℚ) - (((1 * r218M) * P (LpVarX.inl (LpVar.azim (dr g i)))) + ((-1) * P (LpVarX.inl (LpVar.rhazim (dr g i)))))
@@ -366,7 +366,7 @@ def semOfX (g : GraphData) (P : LpVarX → ℚ) : FamX → Nat → Prop
 
 /-- The model row of each family as the emitter writes it (`Σ cᵢ·xᵢ ≤ b`);
 `_neg` families carry the negated row (independent rounding). -/
-def modelOfX (g : GraphData) : FamX → Nat → ModelRowX
+noncomputable def modelOfX (g : GraphData) : FamX → Nat → ModelRowX
   | .inl f, i => liftModel (modelOf g f i)
   | .main, _ =>
       { lc := (g.elements).map (fun x => (LpVarX.inl (LpVar.ln x), -1)), rhs := -12 }
@@ -520,7 +520,7 @@ def modelOfX (g : GraphData) : FamX → Nat → ModelRowX
 /-! ## §6 The `.dat`-convention emitted row and its validity -/
 
 /-- The `.dat`-convention emitted row of an extended family instance. -/
-def rowOfDatX (g : GraphData) (p : Nat) (f : FamX) (i : Nat) : RowX :=
+noncomputable def rowOfDatX (g : GraphData) (p : Nat) (f : FamX) (i : Nat) : RowX :=
   emitRowDatX (mulOfX f) p (modelOfX g f i)
 
 /-- `mSat` of a lifted landed model row. -/

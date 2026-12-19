@@ -84,12 +84,12 @@ structure ModelRowXR where
   rhs : ℝ
 
 /-- The canonical cast of a landed (ℚ) model row to `ℝ`. -/
-def castModelXR (m : ModelRowX) : ModelRowXR :=
+noncomputable def castModelXR (m : ModelRowX) : ModelRowXR :=
   { lc := m.lc.map (fun t => (t.1, ((t.2 : ℚ) : ℝ))), rhs := ((m.rhs : ℚ) : ℝ) }
 
 /-- The per-instance model row over `ℝ`: the cast of the landed
 `modelOfX` (whose 147-family dispatch is untouched). -/
-def modelOfXR (g : GraphData) (f : FamX) (i : Nat) : ModelRowXR :=
+noncomputable def modelOfXR (g : GraphData) (f : FamX) (i : Nat) : ModelRowXR :=
   castModelXR (modelOfX g f i)
 
 /-- Model-row satisfaction over `ℝ` (mirror of `mSatX`). -/
@@ -104,7 +104,7 @@ def rowSatXR (P : LpVarX → ℝ) (r : RowX) : Prop :=
 /-- **The family's semantic statement at a real point**: the satisfaction
 of its (casted) model row.  Defined — not dispatched — so `TermB.sound`'s
 `hpre` and the global `ModelSatX` share one interface. -/
-def semOfXR (g : GraphData) (P : LpVarX → ℝ) (f : FamX) (i : Nat) : Prop :=
+noncomputable def semOfXR (g : GraphData) (P : LpVarX → ℝ) (f : FamX) (i : Nat) : Prop :=
   mSatRX P (modelOfXR g f i)
 
 /-! ## §2 The `.dat` rounding over `ℝ` -/

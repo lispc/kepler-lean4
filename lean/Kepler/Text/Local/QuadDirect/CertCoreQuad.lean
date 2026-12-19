@@ -281,13 +281,13 @@ noncomputable def qMulAff0K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
           siAddK (siMul56K b0.e10 VA) (siMul56K s PB.p1), siMul56K b0.e11 VA,
           siAddK (siMul56K b0.e20 VA) (siMul56K s PB.p2), siMul56K b0.e21 VA, siMul56K b0.e22 VA⟩,
          Bool.casesOn box.a.a3 none
-           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+           (let rb : SRow3 := Option.casesOn be.r3 sRow3Zero (fun r => r)
             some ⟨siAddK (siMul56K rb.e30 VA) (siMul56K s PB.p3), siMul56K rb.e31 VA, siMul56K rb.e32 VA, siMul56K rb.e33 VA⟩),
          Bool.casesOn box.a.a4 none
-           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+           (let rb : SRow4 := Option.casesOn be.r4 sRow4Zero (fun r => r)
             some ⟨siAddK (siMul56K rb.e40 VA) (siMul56K s PB.p4), siMul56K rb.e41 VA, siMul56K rb.e42 VA, siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
          Bool.casesOn box.a.a5 none
-           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+           (let rb : SRow5 := Option.casesOn be.r5 sRow5Zero (fun r => r)
             some ⟨siAddK (siMul56K rb.e50 VA) (siMul56K s PB.p5), siMul56K rb.e51 VA, siMul56K rb.e52 VA, siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
 
 /-- Kernel-twin fast multiplication of 1-variable affine jet `av + s * (y_1 - c_1)` by `B : SJet56`. -/
@@ -314,13 +314,13 @@ noncomputable def qMulAff1K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
           siAddK (siAddK (siMul56K b0.e11 VA) sp1) sp1,
           siMul56K b0.e20 VA, siAddK (siMul56K b0.e21 VA) (siMul56K s PB.p2), siMul56K b0.e22 VA⟩,
          Bool.casesOn box.a.a3 none
-           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+           (let rb : SRow3 := Option.casesOn be.r3 sRow3Zero (fun r => r)
             some ⟨siMul56K rb.e30 VA, siAddK (siMul56K rb.e31 VA) (siMul56K s PB.p3), siMul56K rb.e32 VA, siMul56K rb.e33 VA⟩),
          Bool.casesOn box.a.a4 none
-           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+           (let rb : SRow4 := Option.casesOn be.r4 sRow4Zero (fun r => r)
             some ⟨siMul56K rb.e40 VA, siAddK (siMul56K rb.e41 VA) (siMul56K s PB.p4), siMul56K rb.e42 VA, siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
          Bool.casesOn box.a.a5 none
-           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+           (let rb : SRow5 := Option.casesOn be.r5 sRow5Zero (fun r => r)
             some ⟨siMul56K rb.e50 VA, siAddK (siMul56K rb.e51 VA) (siMul56K s PB.p5), siMul56K rb.e52 VA, siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
 
 /-- Kernel-twin fast multiplication of 1-variable affine jet `av + s * (y_2 - c_2)` by `B : SJet56`. -/
@@ -347,13 +347,13 @@ noncomputable def qMulAff2K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
           siAddK (siMul56K b0.e20 VA) (siMul56K s PB.p0), siAddK (siMul56K b0.e21 VA) (siMul56K s PB.p1),
           siAddK (siAddK (siMul56K b0.e22 VA) sp2) sp2⟩,
          Bool.casesOn box.a.a3 none
-           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+           (let rb : SRow3 := Option.casesOn be.r3 sRow3Zero (fun r => r)
             some ⟨siMul56K rb.e30 VA, siMul56K rb.e31 VA, siAddK (siMul56K rb.e32 VA) (siMul56K s PB.p3), siMul56K rb.e33 VA⟩),
          Bool.casesOn box.a.a4 none
-           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+           (let rb : SRow4 := Option.casesOn be.r4 sRow4Zero (fun r => r)
             some ⟨siMul56K rb.e40 VA, siMul56K rb.e41 VA, siAddK (siMul56K rb.e42 VA) (siMul56K s PB.p4), siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
          Bool.casesOn box.a.a5 none
-           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+           (let rb : SRow5 := Option.casesOn be.r5 sRow5Zero (fun r => r)
             some ⟨siMul56K rb.e50 VA, siMul56K rb.e51 VA, siAddK (siMul56K rb.e52 VA) (siMul56K s PB.p5), siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
 
 /-- Kernel-twin `SJet56` Cayley-Menger `deltaY` polynomial on `(x0..x5)`. -/
@@ -626,7 +626,7 @@ noncomputable def checkQuadTreeDirect (ev : SBox56 → Nat → List QR → Optio
         (let box := mkSBox56 cur
          match ev box tags sqrts with
          | some root =>
-             Bool.casesOn (pCheckConcave56 (mkFlatBox56 cur) (sJetToFlatJet6 root) dim) false
+             Bool.casesOn (sCheckConcave56K box root dim) false
                (let nspLo := symPairs.filter (fun p => p.2 != dim)
                 let nspHi := symPairs.filter (fun p => p.1 != dim)
                 checkQuadTreeDirect ev nspLo (boxPinFace cur dim false) loChild &&

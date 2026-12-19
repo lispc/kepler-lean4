@@ -7,6 +7,7 @@
 -/
 import Kepler.Graphs.StaticCert.Checker
 import Kepler.Graphs.StaticCert.CheckerS7A
+import Kepler.Graphs.StaticCert.QuadCertArchTree
 
 namespace Kepler.Graphs.StaticCert
 

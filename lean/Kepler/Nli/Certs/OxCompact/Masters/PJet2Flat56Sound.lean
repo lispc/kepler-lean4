@@ -398,6 +398,211 @@ private theorem siMem_siOne24 : V2Sound.siMem siOne24 (1 / 24 : ℝ) := by
   have h := V2Sound.siMem_packQR56 ⟨1, 23⟩; rwa [show (V2Sound.qrToQ ⟨1, 23⟩ : ℝ) = 1 / 24 by change (qrVal ⟨1, 23⟩ : ℝ) = 1 / 24; rw [qrVal_eq_div]; norm_num] at h
 private theorem siMem_packQRVal (q : QR) : V2Sound.siMem (siPackQR56 q) (qrVal q : ℝ) := V2Sound.siMem_packQR56 q
 
+
+/-! ## 3b. Kernel-Twin Pointwise Equalities (`*K = *`) -/
+
+private theorem natCeilShift57K_eq (n : Nat) : natCeilShift57K n = natCeilShift57 n := by
+  cases n <;> rfl
+
+private theorem packQRUpNat56K_eq' (q : QR) : packQRUpNat56K q = packQRUpNat56 q := by
+  have hsh : ∀ n k : Nat, Nat.shiftLeft n k = n * 2 ^ k := fun n k => Nat.shiftLeft_eq n k
+  rcases q with ⟨qn, qd⟩
+  cases qn with
+  | ofNat n =>
+    cases n with
+    | zero => rfl
+    | succ n' =>
+      cases qd with
+      | zero => unfold packQRUpNat56K packQRUpNat56; simp only [hsh]; rfl
+      | succ d' => unfold packQRUpNat56K packQRUpNat56; simp only [hsh]; rfl
+  | negSucc _ => rfl
+
+private theorem siAtanValue56K_eq' (I : SI) : siAtanValue56K I = siAtanValue56 I := by
+  let b0 : SBox56 := ⟨⟨.zero, .zero, .zero, .zero, .zero, .zero⟩, ⟨0, 0, 0, 0, 0, 0⟩,
+    ⟨false, false, false, false, false, false⟩⟩
+  have h := sAtanJet56K_eq b0 (.const I)
+  simp only [sAtanJet56K, sAtanJet56, sUnaryJetWithPB56K, sUnaryJet56, Option.some.injEq,
+    SJet56.const.injEq] at h
+  exact h
+
+private theorem siAtanFirst56K_eq' (V : SI) : siAtanFirst56K V = siAtanFirst56 V := by
+  cases V <;> simp only [siAtanFirst56K, siAtanFirst56, siAbsK_eq] <;> rfl
+
+private theorem siCapTight56K_eq' (VB : SI) : siCapTight56K VB = siCapTight56 VB := by
+  unfold siCapTight56K siCapTight56
+  have h2R : siAbs VB + siAbs VB = 2 * siAbs VB := by omega
+  have hsh : ∀ n k : Nat, Nat.shiftLeft n k = n * 2 ^ k := Nat.shiftLeft_eq
+  have hmin : ∀ a b : Nat, natMinK a b = min a b := fun a b => by
+    unfold natMinK; rw [bool_casesOn_ble]
+    by_cases h : a ≤ b
+    · simp [h]
+    · simp [h, Nat.min_eq_right (Nat.le_of_not_le h)]
+  have hdiv : ∀ a b : Nat, natCeilDivK a b = natCeilDiv a b := fun _ _ => rfl
+  have hadd : ∀ a b : Nat, Nat.add a b = a + b := fun _ _ => rfl
+  have hmul : ∀ a b : Nat, Nat.mul a b = a * b := fun _ _ => rfl
+  cases VB <;>
+    simp only [siAbsK_eq, hsh, bool_casesOn_ble, hmin, hdiv, hadd, hmul, h2R]
+
+private theorem s2Row0K_eq (w0 w1 : Nat) (e00 e10 : SI) : s2Row0K w0 w1 e00 e10 = s2Row0 w0 w1 e00 e10 := by
+  simp only [s2Row0K, s2Row0, natCeilShift56K_eq, wAbsK_eq]; rfl
+
+private theorem s2Row1K_eq (w0 w1 : Nat) (e10 e11 : SI) : s2Row1K w0 w1 e10 e11 = s2Row1 w0 w1 e10 e11 := by
+  simp only [s2Row1K, s2Row1, natCeilShift56K_eq, wAbsK_eq]; rfl
+
+private theorem s2InflK_eq (box : SBox2) (A : SJet2) : s2InflK box A = s2Infl box A := by
+  cases A <;> simp only [s2InflK, s2Infl, natCeilShift56K_eq, natCeilShift57K_eq, wAbsK_eq, s2Row0K_eq, s2Row1K_eq] <;> rfl
+
+private theorem s2AddCK_eq (A : SJet2) (c : SI) : s2AddCK A c = s2AddC A c := by
+  cases A <;> simp only [s2AddCK, s2AddC, siAddK_eq]
+
+private theorem s2NegK_eq (A : SJet2) : s2NegK A = s2Neg A := by
+  cases A <;> simp only [s2NegK, s2Neg, siNegK_eq]
+
+private theorem s2AddK_eq (A B : SJet2) : s2AddK A B = s2Add A B := by
+  cases A <;> cases B <;> simp only [s2AddK, s2Add, siAddK_eq]
+
+private theorem s2SubK_eq (A B : SJet2) : s2SubK A B = s2Sub A B := by
+  cases A <;> cases B <;> simp only [s2SubK, s2Sub, siSubK_eq, siNegK_eq]
+
+private theorem s2MulKK_eq (A : SJet2) (c : SI) : s2MulKK A c = s2MulK A c := by
+  cases c <;> cases A <;> simp only [s2MulKK, s2MulK, siMul56K_eq]
+
+private theorem s2SqEK_eq (VA ae pai paj : SI) : s2SqEK VA ae pai paj = s2SqE VA ae pai paj := by
+  simp only [s2SqEK, s2SqE, siDblK_eq, siAddK_eq, siMul56K_eq]
+
+private theorem s2SqrK_eq (box : SBox2) (A : SJet2) : s2SqrK box A = s2Sqr box A := by
+  cases A <;> simp only [s2SqrK, s2Sqr, s2Row0K_eq, s2Row1K_eq, natCeilShift56K_eq, natCeilShift57K_eq,
+    wAbsK_eq, siInflateK_eq, siMul56K_eq, siDblK_eq, s2SqEK_eq] <;> rfl
+
+private theorem s2MulEK_eq (VA VB ae be pai paj pbi pbj : SI) :
+    s2MulEK VA VB ae be pai paj pbi pbj = s2MulE VA VB ae be pai paj pbi pbj := by
+  simp only [s2MulEK, s2MulE, siAddK_eq, siMul56K_eq]
+
+private theorem s2MulELinK_eq (pai paj pbi pbj : SI) :
+    s2MulELinK pai paj pbi pbj = s2MulELin pai paj pbi pbj := by
+  simp only [s2MulELinK, s2MulELin, siAddK_eq, siMul56K_eq]
+
+private theorem s2MulJetK_eq (box : SBox2) (A B : SJet2) : s2MulJetK box A B = s2Mul box A B := by
+  cases A <;> cases B <;> simp only [s2MulJetK, s2Mul, s2MulKK_eq, s2MulELinK_eq, s2MulEK_eq,
+    s2Row0K_eq, s2Row1K_eq, natCeilShift56K_eq, natCeilShift57K_eq, wAbsK_eq,
+    siInflateK_eq, siMul56K_eq, siAddK_eq] <;> rfl
+
+private theorem s2UnaryFullK_eq (g0 g1 e00 e10 e11 : SI) (r0 r1 : Nat) (uV uFv uFb uSb : SI) :
+    s2UnaryFullK g0 g1 e00 e10 e11 r0 r1 uV uFv uFb uSb =
+    s2UnaryFull g0 g1 e00 e10 e11 r0 r1 uV uFv uFb uSb := by
+  simp only [s2UnaryFullK, s2UnaryFull, siInflateK_eq, siMul56K_eq, siAddK_eq]
+
+private theorem s2UnaryLinK_eq (g0 g1 : SI) (uV uFv uSb : SI) :
+    s2UnaryLinK g0 g1 uV uFv uSb = s2UnaryLin g0 g1 uV uFv uSb := by
+  simp only [s2UnaryLinK, s2UnaryLin, siMul56K_eq]
+
+private theorem s2InvPosK_eq (box : SBox2) (A : SJet2) : s2InvPosK box A = s2InvPos box A := by
+  cases A <;> simp only [s2InvPosK, s2InvPos, s2Row0K_eq, s2Row1K_eq, natCeilShift56K_eq,
+    natCeilShift57K_eq, wAbsK_eq, siInflateK_eq, siInvPos56K_eq]
+  · cases siInvPos56 _ <;> rfl
+  · cases siInvPos56 _ <;> cases siInvPos56 _ <;>
+      simp only [Option.casesOn, s2UnaryLinK_eq, siNegK_eq, siDblK_eq, siMul56K_eq]
+  · cases siInvPos56 _ <;> cases siInvPos56 _ <;>
+      simp only [Option.casesOn, s2UnaryFullK_eq, siNegK_eq, siDblK_eq, siMul56K_eq]
+
+private theorem s2SqrtK_eq (box : SBox2) (p0 p1 p2 p3 : QR) (A : SJet2) :
+    s2SqrtK box p0 p1 p2 p3 A = s2Sqrt box p0 p1 p2 p3 A := by
+  cases A <;> simp only [s2SqrtK, s2Sqrt, s2Row0K_eq, s2Row1K_eq, natCeilShift56K_eq,
+    natCeilShift57K_eq, wAbsK_eq, siInflateK_eq, siSqrtBr56K_eq, siDblK_eq, siInvPos56K_eq]
+  · cases siSqrtBr56 _ p0 p1 <;> cases siSqrtBr56 _ p2 p3 <;>
+      simp only [Option.casesOn] <;>
+      try cases siInvPos56 _ <;> try cases siInvPos56 _ <;> try cases siInvPos56 _ <;> rfl
+  · cases siSqrtBr56 _ p0 p1 <;> cases siSqrtBr56 _ p2 p3 <;>
+      simp only [Option.casesOn] <;>
+      try (cases siInvPos56 _ <;> simp only [Option.casesOn]) <;>
+      try (cases siInvPos56 _ <;> simp only [Option.casesOn]) <;>
+      try (cases siInvPos56 _ <;> simp only [Option.casesOn, s2UnaryLinK_eq, siNegK_eq, siMul56K_eq])
+  · cases siSqrtBr56 _ p0 p1 <;> cases siSqrtBr56 _ p2 p3 <;>
+      simp only [Option.casesOn] <;>
+      try cases siInvPos56 _ <;>
+      try cases siInvPos56 _ <;>
+      try cases siInvPos56 _ <;>
+      simp only [s2UnaryFullK_eq, siNegK_eq, siMul56K_eq]
+
+private theorem s2AtanK_eq (box : SBox2) (A : SJet2) : s2AtanK box A = s2Atan box A := by
+  cases A <;> simp only [s2AtanK, s2Atan, s2Row0K_eq, s2Row1K_eq, natCeilShift56K_eq,
+    natCeilShift57K_eq, wAbsK_eq, siInflateK_eq, siAtanValue56K_eq', siAtanFirst56K_eq',
+    siCapTight56K_eq', s2UnaryLinK_eq, s2UnaryFullK_eq] <;> rfl
+
+private theorem s2SlackOkK_eq (box : SBox2) (root : SJet2) :
+    s2SlackOkK box root = s2SlackOk box root := by
+  unfold s2SlackOkK s2SlackOk
+  cases root.val with
+  | zero | neg _ _ | mix _ _ => rfl
+  | pos lo _ =>
+    dsimp only
+    rw [s2InflK_eq]
+    have hble : ∀ a b : Nat, Nat.ble (Nat.add a 1) b = decide (a < b) := fun a b => by
+      by_cases h : a < b
+      · rw [decide_eq_true h, Nat.ble_eq.mpr (by change a + 1 ≤ b; omega)]
+      · rw [decide_eq_false h]
+        cases hb : Nat.ble (Nat.add a 1) b with
+        | false => rfl
+        | true => exact absurd (Nat.ble_eq.mp hb) (by change ¬(a + 1 ≤ b); omega)
+    exact hble _ _
+
+private theorem mkSBox2K_eq (b : CBox2) : mkSBox2K b = mkSBox2 b := by
+  simp only [mkSBox2K, mkSBox2, siPackQR56K_eq, packQRUpNat56K_eq']
+
+private theorem packPoly2DCfgK_eq (cfg : Poly2DCfg) : packPoly2DCfgK cfg = packPoly2DCfg cfg := by
+  simp only [packPoly2DCfgK, packPoly2DCfg, packPoly2DK, packPoly2D, siOne12K, siOne24K,
+    siOne12, siOne24, siPackQR56K_eq, siMul56K_eq, siAddK_eq, bool_casesOn_ite]
+
+private theorem evalDih2DK_eq (sb : SBox2) (S twoSqD : SJet2)
+    (y1 x1 x2 x3 x4 x5 x6 : SJet2) (shifted : Bool) :
+    evalDih2DK sb S twoSqD y1 x1 x2 x3 x4 x5 x6 shifted =
+    evalDih2D sb S twoSqD y1 x1 x2 x3 x4 x5 x6 shifted := by
+  unfold evalDih2DK evalDih2D
+  simp only [s2AddK_eq, s2SubK_eq, s2MulJetK_eq, s2MulKK_eq, s2NegK_eq, s2InvPosK_eq, s2AtanK_eq, s2AddCK_eq]
+  cases s2InvPos sb (s2Mul sb y1 twoSqD) with
+  | none => rfl
+  | some invDen =>
+    cases shifted
+    · rfl
+    · dsimp only
+      cases s2InvPos sb (s2Sub (.const siOne56) (s2Mul sb (s2Neg _) invDen)) <;> rfl
+
+private theorem addMonSIK_eq (acc mon : SJet2) (c : SI) :
+    addMonSIK acc mon c = addMonSI acc mon c := by
+  cases c <;> simp only [addMonSIK, addMonSI, s2AddK_eq, s2MulKK_eq]
+
+private theorem evalPoly2DS2K_eq (sb : SBox2) (p : PackedPoly2D) (y0 y3 : SJet2) :
+    evalPoly2DS2K sb p y0 y3 = evalPoly2DS2 sb p y0 y3 := by
+  simp only [evalPoly2DS2K, evalPoly2DS2, s2SubK_eq, s2AddK_eq, s2AddCK_eq, s2MulJetK_eq, addMonSIK_eq]
+
+private theorem evalOxCorner2DPackedK_eq (pk : PackedPoly2DCfg) (sb : SBox2) (lf : Leaf2D) :
+    evalOxCorner2DPackedK pk sb lf = evalOxCorner2DPacked pk sb lf := by
+  have hble1 : ∀ w : Nat, Nat.ble (Nat.succ Nat.zero) w = decide (0 < w) := fun w => by cases w <;> rfl
+  have hite_w : ∀ (w : Nat) (x y : SJet2), Bool.casesOn (Nat.ble (Nat.succ Nat.zero) w) x y = if 0 < w then y else x :=
+    fun w x y => by rw [hble1]; cases h : decide (0 < w) <;> simp_all
+  unfold evalOxCorner2DPackedK evalOxCorner2DPacked
+  simp only [hite_w, s2SqrK_eq, s2SubK_eq, s2AddCK_eq, s2AddK_eq, s2MulJetK_eq, s2MulKK_eq,
+    siAddK_eq, siMul56K_eq, s2SqrtK_eq, evalDih2DK_eq, evalPoly2DS2K_eq, bool_casesOn_ite]
+  cases s2Sqrt sb lf.s0 lf.s1 lf.s2 lf.s3 _ with
+  | none => rfl
+  | some sqD =>
+    dsimp only
+    cases evalDih2D _ _ _ _ _ _ _ _ _ _ (sigBit lf.sig 0) <;>
+      cases evalDih2D _ _ _ _ _ _ _ _ _ _ (sigBit lf.sig 1) <;>
+      cases evalDih2D _ _ _ _ _ _ _ _ _ _ (sigBit lf.sig 2) <;>
+      cases evalDih2D _ _ _ _ _ _ _ _ _ _ (sigBit lf.sig 3) <;>
+      cases evalDih2D _ _ _ _ _ _ _ _ _ _ (sigBit lf.sig 4) <;>
+      cases evalDih2D _ _ _ _ _ _ _ _ _ _ (sigBit lf.sig 5) <;>
+      simp only [Option.casesOn] <;>
+      cases pk.sc.lm0 <;> cases pk.sc.lm3 <;> rfl
+
+private theorem checkLeaf2DPackedK_eq (pk : PackedPoly2DCfg) (root : CBox2) (lf : Leaf2D) :
+    checkLeaf2DPackedK pk root lf = checkLeaf2DPackedSpec pk root lf := by
+  unfold checkLeaf2DPackedK checkLeaf2DPackedSpec
+  simp only [mkSBox2K_eq, evalOxCorner2DPackedK_eq, s2SlackOkK_eq]
+  cases box2SubB (leaf2DBox lf) root <;> cases box2ValidB (leaf2DBox lf) <;>
+    cases evalOxCorner2DPacked pk (mkSBox2 (leaf2DBox lf)) lf <;> rfl
+
 /-! ## 4. Direct Soundness of `evalDih2D`, `evalPoly2DS2`, and `evalOxCorner2DPacked` -/
 
 private theorem s2_congr {b : CBox2} {f g : (Fin 2 → ℝ) → ℝ} {X : SJet2} (h : S2Encl b f X) (heq : ∀ x, f x = g x) : S2Encl b g X := by
@@ -508,7 +713,7 @@ theorem checkLeaf2DFlat56_sound {cfg : Poly2DCfg} {root : CBox2}
     (hroot : OxRootCond (cornerOxCfg cfg) (embedCornerBox6 cfg root))
     {lf : Leaf2D} (hchk : checkLeaf2DFlat56 cfg root lf = true) :
     ∀ x, box2Mem (leaf2DBox lf) x → evalPoly2D cfg.poly (x 0) (x 1) < oxGenFCfg (cornerOxCfg cfg) (embedY cfg x) := by
-  unfold checkLeaf2DFlat56 checkLeaf2DPacked at hchk; simp only [Bool.and_eq_true] at hchk
+  unfold checkLeaf2DFlat56 at hchk; rw [packPoly2DCfgK_eq, checkLeaf2DPackedK_eq] at hchk; unfold checkLeaf2DPackedSpec at hchk; simp only [Bool.and_eq_true] at hchk
   obtain ⟨⟨hsub, hval⟩, hok⟩ := hchk
   set b := leaf2DBox lf; set sb := mkSBox2 b; set pk := packPoly2DCfg cfg
   cases hr : evalOxCorner2DPacked pk sb lf with | none => simp [hr] at hok | some r =>
@@ -647,7 +852,8 @@ theorem oxCorner2D_gt_poly_flat56 (cfg : Poly2DCfg) (root : CBox2)
       obtain ⟨lf, hlf_flat, hbox_eq⟩ := List.mem_map.mp (by simp : ((batches.flatten.map leaf2DBox).toArray)[idx] ∈ batches.flatten.map leaf2DBox)
       obtain ⟨b, hb_mem, hlf_b⟩ := List.mem_flatten.mp hlf_flat
       rw [← hbox_eq] at hx
-      exact checkLeaf2DFlat56_sound hroot (List.all_eq_true.mp (hbatches b hb_mem) lf hlf_b) x hx)
+      have hbm := hbatches b hb_mem; unfold checkLeaf2DBatchFlat56 at hbm; rw [checkLeaf2DBatchListK_eq_all] at hbm
+      exact checkLeaf2DFlat56_sound hroot (by unfold checkLeaf2DFlat56; exact List.all_eq_true.mp hbm lf hlf_b) x hx)
       tree root htree (vec2 y1 y4) fun i => by fin_cases i; exact ⟨h1l, h1h⟩; exact ⟨h4l, h4h⟩
 
 end Kepler.Nli.OxCompact.Masters

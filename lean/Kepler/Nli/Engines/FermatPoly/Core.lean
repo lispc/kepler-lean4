@@ -40,16 +40,16 @@ set_option maxHeartbeats 2000000
 def pS32 : Int := 4294967296
 
 /-- Exact floor division by `2^32`. -/
-@[inline] def pFl32 (n : Int) : Int := Int.ediv n pS32
+@[inline] noncomputable def pFl32 (n : Int) : Int := Int.ediv n pS32
 
 /-- Exact ceiling division by `2^32`. -/
-@[inline] def pCl32 (n : Int) : Int := -Int.ediv (-n) pS32
+@[inline] noncomputable def pCl32 (n : Int) : Int := -Int.ediv (-n) pS32
 
 /-- Exact floor division `floor(a / b)` for `b > 0`. -/
-@[inline] def iFlDiv (a b : Int) : Int := Int.ediv a b
+@[inline] noncomputable def iFlDiv (a b : Int) : Int := Int.ediv a b
 
 /-- Exact ceiling division `ceil(a / b)` for `b > 0`. -/
-@[inline] def iClDiv (a b : Int) : Int := -Int.ediv (-a) b
+@[inline] noncomputable def iClDiv (a b : Int) : Int := -Int.ediv (-a) b
 
 /-- `2^-32`-scaled closed integer interval `[lo / 2^32, hi / 2^32]`. -/
 structure IQ where
@@ -57,30 +57,30 @@ structure IQ where
   hi : Int
   deriving DecidableEq, Repr
 
-@[inline] def iq0 : IQ := ⟨0, 0⟩
-@[inline] def iqIsZero (a : IQ) : Bool := a.lo == 0 && a.hi == 0
-@[inline] def iqInt (k : Int) : IQ := ⟨k * pS32, k * pS32⟩
+@[inline] noncomputable def iq0 : IQ := ⟨0, 0⟩
+@[inline] noncomputable def iqIsZero (a : IQ) : Bool := a.lo == 0 && a.hi == 0
+@[inline] noncomputable def iqInt (k : Int) : IQ := ⟨k * pS32, k * pS32⟩
 
 /-- Exact outward `2^-32` enclosure of rational `num / den` (requires `den > 0`). -/
-def iqRat (num den : Int) : IQ :=
+noncomputable def iqRat (num den : Int) : IQ :=
   ⟨iFlDiv (num * pS32) den, iClDiv (num * pS32) den⟩
 
 /-- Exact outward `2^-32` enclosure of `q : QR`. -/
-def iqQR (q : QR) : IQ :=
+noncomputable def iqQR (q : QR) : IQ :=
   iqRat q.n ((q.d : Int) + 1)
 
 /-- Outward `2^-32` enclosure of `rhoSlope = (25/13) * const1`. -/
-def iqRhoSlope : IQ := ⟨1449383421, 1449383439⟩
+noncomputable def iqRhoSlope : IQ := ⟨1449383421, 1449383439⟩
 
 /-- Outward `2^-32` enclosure of `r0 = 1 - 2 * rhoSlope` (`> 0`). -/
-def iqR0 : IQ := ⟨pS32 - 2 * iqRhoSlope.hi, pS32 - 2 * iqRhoSlope.lo⟩
+noncomputable def iqR0 : IQ := ⟨pS32 - 2 * iqRhoSlope.hi, pS32 - 2 * iqRhoSlope.lo⟩
 
-@[inline] def iqAdd (a b : IQ) : IQ :=
+@[inline] noncomputable def iqAdd (a b : IQ) : IQ :=
   if a.lo == 0 && a.hi == 0 then b
   else if b.lo == 0 && b.hi == 0 then a
   else ⟨a.lo + b.lo, a.hi + b.hi⟩
 
-@[inline] def iqMul (a b : IQ) : IQ :=
+@[inline] noncomputable def iqMul (a b : IQ) : IQ :=
   if (a.lo == 0 && a.hi == 0) || (b.lo == 0 && b.hi == 0) then iq0
   else if 0 ≤ b.lo then
     if 0 ≤ a.lo then ⟨pFl32 (a.lo * b.lo), pCl32 (a.hi * b.hi)⟩
@@ -95,28 +95,28 @@ def iqR0 : IQ := ⟨pS32 - 2 * iqRhoSlope.hi, pS32 - 2 * iqRhoSlope.lo⟩
     else if a.hi ≤ 0 then ⟨pFl32 (a.lo * b.hi), pCl32 (a.lo * b.lo)⟩
     else ⟨pFl32 (min (a.lo * b.hi) (a.hi * b.lo)), pCl32 (max (a.lo * b.lo) (a.hi * b.hi))⟩
 
-@[inline] def iqMulNN (a : IQ) (s : IQ) : IQ :=
+@[inline] noncomputable def iqMulNN (a : IQ) (s : IQ) : IQ :=
   if (a.lo == 0 && a.hi == 0) || (s.lo == 0 && s.hi == 0) then iq0
   else if 0 ≤ a.lo then ⟨pFl32 (a.lo * s.lo), pCl32 (a.hi * s.hi)⟩
   else if a.hi ≤ 0 then ⟨pFl32 (a.lo * s.hi), pCl32 (a.hi * s.lo)⟩
   else ⟨pFl32 (a.lo * s.hi), pCl32 (a.hi * s.hi)⟩
 
-@[inline] def iqMulInt (k : Int) (s : IQ) : IQ :=
+@[inline] noncomputable def iqMulInt (k : Int) (s : IQ) : IQ :=
   if k == 0 then iq0
   else if 0 ≤ k then ⟨k * s.lo, k * s.hi⟩
   else ⟨k * s.hi, k * s.lo⟩
 
-@[inline] def iqSub (a b : IQ) : IQ :=
+@[inline] noncomputable def iqSub (a b : IQ) : IQ :=
   ⟨a.lo - b.hi, a.hi - b.lo⟩
 
-@[inline] def iqMid (a : IQ) : Int :=
+@[inline] noncomputable def iqMid (a : IQ) : Int :=
   Int.ediv (a.lo + a.hi) 2
 
-@[inline] def iqRad (a : IQ) : Int :=
+@[inline] noncomputable def iqRad (a : IQ) : Int :=
   let m := iqMid a
   max (m - a.lo) (a.hi - m)
 
-@[inline] def iqAbs (a : IQ) : Int :=
+@[inline] noncomputable def iqAbs (a : IQ) : Int :=
   max (if a.lo < 0 then -a.lo else a.lo) (if a.hi < 0 then -a.hi else a.hi)
 
 /-! ## 2. Exact Integer `ZP6` Base Polynomials `zC1, zC2, zC3, zQ0, zQ1` -/
@@ -129,7 +129,7 @@ abbrev ZP4 := List ZP3
 abbrev ZP5 := List ZP4
 abbrev ZP6 := List ZP5
 
-def addLT {α} (isZ : α → Bool) (add : α → α → α) : List α → List α → List α
+noncomputable def addLT {α} (isZ : α → Bool) (add : α → α → α) : List α → List α → List α
   | [], ys => ys
   | xs, [] => xs
   | x :: xs, y :: ys =>
@@ -139,7 +139,7 @@ def addLT {α} (isZ : α → Bool) (add : α → α → α) : List α → List �
       | [] => if isZ s then [] else [s]
       | _ => s :: r
 
-def scLT {α} (isZ : α → Bool) (sc : α → α) : List α → List α
+noncomputable def scLT {α} (isZ : α → Bool) (sc : α → α) : List α → List α
   | [] => []
   | x :: xs =>
       let r := scLT isZ sc xs
@@ -148,7 +148,7 @@ def scLT {α} (isZ : α → Bool) (sc : α → α) : List α → List α
       | [] => if isZ s then [] else [s]
       | _ => s :: r
 
-def mulLT {α} (zero : α) (isZ : α → Bool) (add mul : α → α → α) : List α → List α → List α
+noncomputable def mulLT {α} (zero : α) (isZ : α → Bool) (add mul : α → α → α) : List α → List α → List α
   | [], _ => []
   | _, [] => []
   | x :: xs, ys =>
@@ -158,42 +158,42 @@ def mulLT {α} (zero : α) (isZ : α → Bool) (add mul : α → α → α) : Li
       | [] => headTerm
       | _ => addLT isZ add headTerm (zero :: tailTerm)
 
-def isZInt (k : Int) : Bool := k == 0
-def isZL {α} : List α → Bool | [] => true | _ => false
+noncomputable def isZInt (k : Int) : Bool := k == 0
+noncomputable def isZL {α} : List α → Bool | [] => true | _ => false
 
-def addZ1 := addLT isZInt Int.add
-def addZ2 := addLT isZL addZ1
-def addZ3 := addLT isZL addZ2
-def addZ4 := addLT isZL addZ3
-def addZ5 := addLT isZL addZ4
-def addZ6 := addLT isZL addZ5
+noncomputable def addZ1 := addLT isZInt Int.add
+noncomputable def addZ2 := addLT isZL addZ1
+noncomputable def addZ3 := addLT isZL addZ2
+noncomputable def addZ4 := addLT isZL addZ3
+noncomputable def addZ5 := addLT isZL addZ4
+noncomputable def addZ6 := addLT isZL addZ5
 
-def negZ1 : ZP1 → ZP1 := scLT isZInt Int.neg
-def negZ2 : ZP2 → ZP2 := scLT isZL negZ1
-def negZ3 : ZP3 → ZP3 := scLT isZL negZ2
-def negZ4 : ZP4 → ZP4 := scLT isZL negZ3
-def negZ5 : ZP5 → ZP5 := scLT isZL negZ4
-def negZ6 : ZP6 → ZP6 := scLT isZL negZ5
+noncomputable def negZ1 : ZP1 → ZP1 := scLT isZInt Int.neg
+noncomputable def negZ2 : ZP2 → ZP2 := scLT isZL negZ1
+noncomputable def negZ3 : ZP3 → ZP3 := scLT isZL negZ2
+noncomputable def negZ4 : ZP4 → ZP4 := scLT isZL negZ3
+noncomputable def negZ5 : ZP5 → ZP5 := scLT isZL negZ4
+noncomputable def negZ6 : ZP6 → ZP6 := scLT isZL negZ5
 
-def subZ6 (a b : ZP6) : ZP6 := addZ6 a (negZ6 b)
+noncomputable def subZ6 (a b : ZP6) : ZP6 := addZ6 a (negZ6 b)
 
-def mulZ1 := mulLT (0 : Int) isZInt Int.add Int.mul
-def mulZ2 := mulLT ([] : ZP1) isZL addZ1 mulZ1
-def mulZ3 := mulLT ([] : ZP2) isZL addZ2 mulZ2
-def mulZ4 := mulLT ([] : ZP3) isZL addZ3 mulZ3
-def mulZ5 := mulLT ([] : ZP4) isZL addZ4 mulZ4
-def mulZ6 := mulLT ([] : ZP5) isZL addZ5 mulZ5
+noncomputable def mulZ1 := mulLT (0 : Int) isZInt Int.add Int.mul
+noncomputable def mulZ2 := mulLT ([] : ZP1) isZL addZ1 mulZ1
+noncomputable def mulZ3 := mulLT ([] : ZP2) isZL addZ2 mulZ2
+noncomputable def mulZ4 := mulLT ([] : ZP3) isZL addZ3 mulZ3
+noncomputable def mulZ5 := mulLT ([] : ZP4) isZL addZ4 mulZ4
+noncomputable def mulZ6 := mulLT ([] : ZP5) isZL addZ5 mulZ5
 
-def zConst (k : Int) : ZP6 := if k == 0 then [] else [[[[[[k]]]]]]
-def zX1 : ZP6 := [[], [[[[[1]]]]]]
-def zX2 : ZP6 := [[[], [[[[1]]]]]]
-def zX3 : ZP6 := [[[[], [[[1]]]]]]
-def zX4 : ZP6 := [[[[[], [[1]]]]]]
-def zX5 : ZP6 := [[[[[[], [1]]]]]]
-def zX6 : ZP6 := [[[[[[0, 1]]]]]]
+noncomputable def zConst (k : Int) : ZP6 := if k == 0 then [] else [[[[[[k]]]]]]
+noncomputable def zX1 : ZP6 := [[], [[[[[1]]]]]]
+noncomputable def zX2 : ZP6 := [[[], [[[[1]]]]]]
+noncomputable def zX3 : ZP6 := [[[[], [[[1]]]]]]
+noncomputable def zX4 : ZP6 := [[[[[], [[1]]]]]]
+noncomputable def zX5 : ZP6 := [[[[[[], [1]]]]]]
+noncomputable def zX6 : ZP6 := [[[[[[0, 1]]]]]]
 
 /-- Algebraic construction of `C1, C2, C3, Q0, Q1` in `ZP6` directly from `zX1..zX6`. -/
-def buildBaseZP6 : ZP6 × ZP6 × ZP6 × ZP6 × ZP6 :=
+noncomputable def buildBaseZP6 : ZP6 × ZP6 × ZP6 × ZP6 × ZP6 :=
   let a1 := subZ6 (addZ6 zX2 zX3) zX4
   let a2 := subZ6 (addZ6 zX1 zX3) zX5
   let a3 := subZ6 (addZ6 zX1 zX2) zX6
@@ -225,11 +225,11 @@ def buildBaseZP6 : ZP6 × ZP6 × ZP6 × ZP6 × ZP6 :=
   let Q1 := mulZ6 Q0 D
   (C1, C2, C3, Q0, Q1)
 
-def zC1 : ZP6 := [[[[[], [], [], [[], [0, (-2)]]], [[], [], [[0, 0, (-3)], [0, 3]], [[0, 2]]], [[], [[0, 0, 2]], [[0, (-3)]]], [[[0, 0, 1], [0, (-1)]]], [[[0, 1]]]], [[[], [], [[], [0, 3], [(-3)]], [[], [2]]], [[], [[0, 0, 2], [0, (-8)], [2]], [[0, 3], [3]], [[(-2)]]], [[[0, 0, (-2)], [0, 1], [1]], [[0, 4], [(-4)]]], [[[0, (-3)], [(-1)]], [[2]]]], [[[], [[], [], [2]], [[], [(-3)]]], [[[0, 0, 1], [0, 1], [(-2)]], [[0, (-4)], [4]]], [[[0, 3], [3]], [[(-4)]]]], [[[[], [0, (-1)], [1]]], [[[0, (-1)], [(-3)]], [[2]]]], [[[[], [1]]]]], [[[[], [], [], [[0, 2], [2]], [[(-1)]]], [[], [], [[0, 3], [(-3)]]], [[], [[0, (-4)]], [[3]]], [[[0, (-1)], [1]], [[(-2)]]]], [[[], [], [[0, (-3)], [3]]], [[], [[0, 4], [4]], [[(-6)]]], [[[0, 3], [(-3)]], [[2]]]], [[[], [[], [(-4)]], [[3]]], [[[0, (-3)], [3]], [[2]]]], [[[[0, 1], [(-1)]], [[(-2)]]]]], [[[[], [], [], [[(-2)]]], [], [[], [[2]]]], [[], [[], [[(-4)]]]], [[[], [[2]]]]]]
-def zC2 : ZP6 := [[[[], [[], [[], [0, 0, (-3)], [0, 1]]], [[[0, 0, 0, (-2)], [0, 0, 3], [0, (-1)]], [[0, 0, 3], [0, (-2)]]], [[[0, 0, (-3)], [0, 2]], [[0, 1]]], [[[0, (-1)]]]], [[[], [[], [], [0, 1], [1]]], [[[], [0, 0, 3], [0, (-4)], [1]], [[], [0, 4], [(-4)]]], [[[0, 0, 3], [0, 2], [(-2)]], [[0, (-5)], [5]]], [[[0, 2], [1]], [[(-2)]]]], [[[[], [], [0, (-1)], [1]], [[], [], [(-1)]]], [[[], [0, (-4)], [1]], [[], [(-1)]]], [[[0, (-1)], [(-2)]], [[2]]]], [[[[], [], [1]]], [[[], [1]]]]], [[[[], [], [], [[], [(-1)]]], [[], [[0, 0, 3], [0, 4], [(-1)]], [[0, (-6)], [3]], [[1]]], [[[0, 0, 3], [0, (-4)], [1]], [[0, 4], [(-1)]], [[(-3)]]], [[[0, 2], [(-1)]], [[2]]]], [[[], [[], [0, (-2)], [(-4)]], [[], [3]]], [[[0, 0, (-3)], [0, 2], [1]], [[0, 4], [(-6)]], [[3]]], [[[0, (-4)], [1]], [[2]]]], [[[[], [0, 2], [(-2)]], [[], [(-1)]]], [[[0, 2], [1]], [[(-4)]]]], [[[[], [(-1)]]]]], [[[[], [], [], [[1]]], [[], [[0, (-5)], [(-1)]], [[3]]], [[[0, (-1)], [1]], [[(-4)]]]], [[[], [[0, 1], [5]], [[(-3)]]], [[[0, 2], [(-2)]], [[2]]]], [[[[0, (-1)], [1]], [[2]]]]], [[[], [[], [[2]]]], [[[], [[(-2)]]]]]]
-def zC3 : ZP6 := [[[[], [[], [[0, 0, 0, 1], [0, 0, 1]]], [[[0, 0, 0, 1], [0, 0, (-1)]], [[0, 0, (-1)]]], [[[0, 0, 1]]]], [[[], [[], [0, 0, 1], [0, (-3)]]], [[[0, 0, 0, 1], [0, 0, (-4)], [0, 3]], [[0, 0, (-4)], [0, 4]]], [[[0, 0, 1], [0, (-4)]], [[0, (-1)]]], [[[0, 1]]]], [[[[], [0, 0, (-1)], [0, 3], [(-2)]], [[], [0, (-2)], [3]]], [[[0, 0, (-2)], [0, 2], [3]], [[0, 5], [(-5)]]], [[[0, (-2)], [(-1)]], [[2]]]], [[[[], [0, 2], [(-3)]], [[], [1]]], [[[0, 1], [2]], [[(-2)]]]], [[[[], [(-1)]]]]], [[[[], [], [], [[0, (-1)]]], [[], [[0, 0, (-4)], [0, (-2)]], [[0, 3]]], [[[0, 0, (-2)], [0, 2]], [[0, (-1)]]], [[[0, (-1)]]]], [[[], [[0, 0, (-1)], [0, 4], [3]], [[0, 3], [(-6)]], [[1]]], [[[0, 0, 1], [0, 2], [(-3)]], [[0, (-6)], [4]], [[3]]], [[[0, 1], [2]], [[(-4)]]]], [[[[0, 0, 1], [0, (-4)], [3]], [[0, (-1)], [4]], [[(-3)]]], [[[0, 1], [(-4)]], [[2]]]], [[[[0, (-1)], [2]], [[2]]]]], [[[[], [], [], [[1]]], [[], [[0, 5], [1]], [[(-3)]]], [[[0, 1], [(-1)]], [[2]]]], [[[], [[0, (-1)], [(-5)]], [[3]]], [[[0, (-2)], [2]], [[2]]]], [[[[0, 1], [(-1)]], [[(-4)]]]]], [[[], [[], [[(-2)]]]], [[[], [[2]]]]]]
-def zQ0 : ZP6 := [[[[[], [], [], [[], [0, (-1)]]], [[], [], [[0, 0, (-1)], [0, 1]], [[0, 1]]], [[], [[], [0, 1]], [[0, (-1)]]], [[[0, 0, 1], [0, (-1)]], [[0, (-1)]]], [[[0, 1]]]], [[[], [], [[], [0, 1], [(-1)]], [[], [1]]], [[], [[], [0, (-2)]], [[0, 1], [1]], [[(-1)]]], [[[0, 0, (-2)], [0, 1], [1]], [[0, 2], [(-1)]]], [[[0, (-3)], [(-1)]], [[1]]]], [[[], [[], [0, 1]], [[], [(-1)]]], [[[0, 0, 1], [0, 1], [(-2)]], [[0, (-1)], [2]]], [[[0, 3], [3]], [[(-2)]]]], [[[[], [0, (-1)], [1]], [[], [(-1)]]], [[[0, (-1)], [(-3)]], [[1]]]], [[[[], [1]]]]], [[[[], [], [], [[0, 1], [1]], [[(-1)]]], [[], [], [[0, 1], [(-1)]], [[1]]], [[], [[0, (-1)], [(-1)]], [[1]]], [[[0, (-1)], [1]], [[(-1)]]]], [[[], [], [[0, (-1)], [1]], [[1]]], [[], [[0, 2], [2]], [[(-2)]]], [[[0, 3], [(-3)]], [[1]]]], [[[], [[0, (-1)], [(-1)]], [[1]]], [[[0, (-3)], [3]], [[1]]]], [[[[0, 1], [(-1)]], [[(-1)]]]]], [[[[], [], [], [[(-1)]]], [], [[], [[1]]]], [[], [[], [[(-2)]]]], [[[], [[1]]]]]]
-def zQ1 : ZP6 := [[[[[], [], [], [], [[], [], [0, 0, 1]]], [[], [], [], [[], [0, 0, 0, 2], [0, 0, (-2)]], [[], [0, 0, (-2)]]], [[], [], [[0, 0, 0, 0, 1], [0, 0, 0, (-2)]], [[0, 0, 0, (-2)], [0, 0, 4]], [[0, 0, 1]]], [[], [[], [0, 0, 0, (-2)], [0, 0, 2]], [[0, 0, 0, 2]], [[0, 0, (-2)]]], [[[0, 0, 0, 0, (-1)], [0, 0, 0, 2], [0, 0, (-1)]], [[0, 0, 0, 2], [0, 0, (-4)]]], [[[0, 0, 0, (-2)], [0, 0, 2]], [[0, 0, 2]]], [[[0, 0, (-1)]]]], [[[], [], [], [[], [], [0, 0, (-2)], [0, 2]], [[], [], [0, (-2)]]], [[], [], [[], [0, 0, 0, (-2)], [0, 0, 6], [0, (-2)]], [[], [0, 0, (-2)], [0, (-2)]], [[], [0, 4]]], [[], [[], [0, 0, 0, 4], [0, 0, (-2)], [0, (-2)]], [[0, 0, 0, (-2)], [0, 0, (-6)], [0, 6]], [[0, 0, 4], [0, (-2)]], [[0, (-2)]]], [[[0, 0, 0, 0, 2], [0, 0, 0, (-2)], [0, 0, (-2)], [0, 2]], [[0, 0, 0, (-4)], [0, 0, 10], [0, 2]], [[], [0, (-6)]], [[0, 2]]], [[[0, 0, 0, 6], [0, 0, (-2)], [0, (-4)]], [[0, 0, (-8)], [0, 2]], [[0, 2]]], [[[0, 0, 4], [0, 2]], [[0, (-2)]]]], [[[], [], [[], [], [], [0, (-2)], [1]], [[], [], [0, 4], [(-2)]], [[], [], [1]]], [[], [[], [0, 0, 0, (-2)], [0, 0, (-2)], [0, 4]], [[], [0, 0, 6], [0, (-6)], [(-2)]], [[], [0, (-2)], [4]], [[], [(-2)]]], [[[0, 0, 0, 0, (-1)], [0, 0, 0, (-2)], [0, 0, 6], [0, (-2)], [(-1)]], [[0, 0, 0, 2], [0, 0, (-8)], [0, (-8)], [2]], [[], [0, 12]], [[0, (-2)], [(-2)]], [[1]]], [[[0, 0, 0, (-6)], [0, 0, (-6)], [0, 10], [2]], [[0, 0, 10], [0, (-2)], [(-4)]], [[0, (-4)], [2]]], [[[0, 0, (-6)], [0, (-8)], [(-1)]], [[0, 6], [2]], [[(-1)]]]], [[[], [[], [], [0, 0, 2], [0, (-2)]], [[], [], [], [2]], [[], [], [(-2)]]], [[[], [0, 0, 0, 2], [0, 0, (-2)], [0, (-2)], [2]], [[], [0, 0, 2], [0, 10], [(-4)]], [[], [0, (-6)]], [[], [2]]], [[[0, 0, 0, 2], [0, 0, 10], [0, (-6)], [(-6)]], [[0, 0, (-4)], [0, (-2)], [10]], [[0, 2], [(-4)]]], [[[0, 0, 4], [0, 12], [4]], [[0, (-6)], [(-6)]], [[2]]]], [[[[], [], [0, 0, (-1)], [0, 2], [(-1)]], [[], [], [0, (-4)], [2]]], [[[], [0, 0, (-4)], [0, (-2)], [6]], [[], [0, 2], [(-8)]], [[], [2]]], [[[0, 0, (-1)], [0, (-8)], [(-6)]], [[0, 2], [6]], [[(-1)]]]], [[[[], [], [0, 2], [(-2)]], [[], [], [2]]], [[[], [0, 2], [4]], [[], [(-2)]]]], [[[[], [], [(-1)]]]]], [[[[], [], [], [], [[], [0, 0, (-2)], [0, (-2)]], [[], [0, 2]]], [[], [], [], [[0, 0, 0, (-2)], [0, 0, (-2)], [0, 4]], [[0, 0, 4], [0, (-2)]], [[0, (-2)]]], [[], [], [[0, 0, 0, (-2)], [0, 0, 6]], [[0, 0, (-2)], [0, (-4)]], [[0, 4]]], [[], [[0, 0, 0, 2], [0, 0, 2], [0, (-4)]], [[0, 0, (-6)], [0, 4]]], [[[0, 0, 0, 2], [0, 0, (-4)], [0, 2]], [[0, 0, 2], [0, 2]], [[0, (-4)]]], [[[0, 0, 2], [0, (-2)]], [[0, 2]]]], [[[], [], [], [[], [0, 0, 4], [0, (-2)], [(-2)]], [[], [0, (-2)], [4]], [[], [(-2)]]], [[], [], [[0, 0, 0, 2], [0, 0, (-6)], [0, (-6)], [2]], [[0, 0, (-2)], [0, 16], [(-2)]], [[0, (-2)], [(-2)]], [[2]]], [[], [[0, 0, 0, (-4)], [0, 0, (-8)], [0, 10], [2]], [[0, 0, 12], [0, (-4)], [(-6)]], [[0, (-6)], [6]], [[(-2)]]], [[[0, 0, 0, (-6)], [0, 0, 10], [0, (-2)], [(-2)]], [[0, 0, (-2)], [0, (-16)], [2]], [[0, 10], [2]], [[(-2)]]], [[[0, 0, (-8)], [0, 6], [2]], [[0, (-2)], [(-4)]], [[2]]]], [[[], [], [[], [], [0, 6], [(-2)]], [[], [0, (-4)], [(-2)]], [[], [4]]], [[], [[0, 0, 0, 2], [0, 0, 10], [0, (-8)], [(-4)]], [[0, 0, (-6)], [0, (-4)], [12]], [[0, 6], [(-6)]], [[(-2)]]], [[[0, 0, 0, 6], [0, 0, (-6)], [0, (-6)], [6]], [[0, 0, (-2)], [0, 28], [(-2)]], [[0, (-8)], [(-8)]], [[4]]], [[[0, 0, 12], [0, (-4)], [(-8)]], [[0, (-6)], [10]], [[(-2)]]]], [[[], [[], [0, 0, (-4)], [0, 2], [2]], [[], [0, 4], [(-6)]]], [[[0, 0, 0, (-2)], [0, 0, (-2)], [0, 10], [(-6)]], [[0, 0, 2], [0, (-16)], [(-2)]], [[0, 2], [10]], [[(-2)]]], [[[0, 0, (-8)], [0, (-4)], [12]], [[0, 10], [(-6)]], [[(-2)]]]], [[[[], [0, 0, 2], [0, (-4)], [2]], [[], [0, 2], [2]], [[], [(-4)]]], [[[0, 0, 2], [0, 6], [(-8)]], [[0, (-4)], [(-2)]], [[2]]]], [[[[], [0, (-2)], [2]], [[], [2]]]]], [[[[], [], [], [], [[0, 0, 1], [0, 4], [1]], [[0, (-2)], [(-2)]], [[1]]], [[], [], [], [[0, 0, 4], [0, (-2)], [(-2)]], [[0, (-2)], [4]], [[(-2)]]], [[], [], [[], [0, (-6)]], [[0, 6]]], [[], [[0, 0, (-4)], [0, 2], [2]], [[0, 2], [(-4)]], [[2]]], [[[0, 0, (-1)], [0, 2], [(-1)]], [[0, (-4)], [2]], [[(-1)]]]], [[[], [], [], [[0, 0, (-2)], [0, (-2)], [4]], [[0, 4], [(-2)]], [[(-2)]]], [[], [], [[], [0, 12]], [[0, (-6)], [(-6)]], [[6]]], [[], [[0, 0, 10], [0, (-2)], [(-8)]], [[0, (-8)], [10]], [[(-2)]]], [[[0, 0, 4], [0, (-8)], [4]], [[0, 10], [(-2)]], [[(-2)]]]], [[[], [], [[], [0, (-6)]], [[], [6]]], [[], [[0, 0, (-8)], [0, (-2)], [10]], [[0, 10], [(-8)]], [[(-2)]]], [[[0, 0, (-6)], [0, 12], [(-6)]], [[0, (-6)], [(-6)]], [[6]]]], [[[], [[0, 0, 2], [0, 2], [(-4)]], [[0, (-4)], [2]], [[2]]], [[[0, 0, 4], [0, (-8)], [4]], [[0, (-2)], [10]], [[(-2)]]]], [[[[0, 0, (-1)], [0, 2], [(-1)]], [[0, 2], [(-4)]], [[(-1)]]]]], [[[[], [], [], [], [[0, (-2)], [(-2)]], [[2]]], [[], [], [], [[0, (-2)], [2]], [[(-2)]]], [[], [], [[0, 2], [2]], [[(-2)]]], [[], [[0, 2], [(-2)]], [[2]]]], [[[], [], [], [[0, 2], [(-2)]], [[(-2)]]], [[], [], [[0, (-4)], [(-4)]], [[4]]], [[], [[0, (-6)], [6]], [[(-2)]]]], [[[], [], [[0, 2], [2]], [[(-2)]]], [[], [[0, 6], [(-6)]], [[(-2)]]]], [[[], [[0, (-2)], [2]], [[2]]]]], [[[[], [], [], [], [[1]]], [], [[], [], [[(-1)]]]], [[], [[], [], [[2]]]], [[[], [], [[(-1)]]]]]]
+noncomputable def zC1 : ZP6 := [[[[[], [], [], [[], [0, (-2)]]], [[], [], [[0, 0, (-3)], [0, 3]], [[0, 2]]], [[], [[0, 0, 2]], [[0, (-3)]]], [[[0, 0, 1], [0, (-1)]]], [[[0, 1]]]], [[[], [], [[], [0, 3], [(-3)]], [[], [2]]], [[], [[0, 0, 2], [0, (-8)], [2]], [[0, 3], [3]], [[(-2)]]], [[[0, 0, (-2)], [0, 1], [1]], [[0, 4], [(-4)]]], [[[0, (-3)], [(-1)]], [[2]]]], [[[], [[], [], [2]], [[], [(-3)]]], [[[0, 0, 1], [0, 1], [(-2)]], [[0, (-4)], [4]]], [[[0, 3], [3]], [[(-4)]]]], [[[[], [0, (-1)], [1]]], [[[0, (-1)], [(-3)]], [[2]]]], [[[[], [1]]]]], [[[[], [], [], [[0, 2], [2]], [[(-1)]]], [[], [], [[0, 3], [(-3)]]], [[], [[0, (-4)]], [[3]]], [[[0, (-1)], [1]], [[(-2)]]]], [[[], [], [[0, (-3)], [3]]], [[], [[0, 4], [4]], [[(-6)]]], [[[0, 3], [(-3)]], [[2]]]], [[[], [[], [(-4)]], [[3]]], [[[0, (-3)], [3]], [[2]]]], [[[[0, 1], [(-1)]], [[(-2)]]]]], [[[[], [], [], [[(-2)]]], [], [[], [[2]]]], [[], [[], [[(-4)]]]], [[[], [[2]]]]]]
+noncomputable def zC2 : ZP6 := [[[[], [[], [[], [0, 0, (-3)], [0, 1]]], [[[0, 0, 0, (-2)], [0, 0, 3], [0, (-1)]], [[0, 0, 3], [0, (-2)]]], [[[0, 0, (-3)], [0, 2]], [[0, 1]]], [[[0, (-1)]]]], [[[], [[], [], [0, 1], [1]]], [[[], [0, 0, 3], [0, (-4)], [1]], [[], [0, 4], [(-4)]]], [[[0, 0, 3], [0, 2], [(-2)]], [[0, (-5)], [5]]], [[[0, 2], [1]], [[(-2)]]]], [[[[], [], [0, (-1)], [1]], [[], [], [(-1)]]], [[[], [0, (-4)], [1]], [[], [(-1)]]], [[[0, (-1)], [(-2)]], [[2]]]], [[[[], [], [1]]], [[[], [1]]]]], [[[[], [], [], [[], [(-1)]]], [[], [[0, 0, 3], [0, 4], [(-1)]], [[0, (-6)], [3]], [[1]]], [[[0, 0, 3], [0, (-4)], [1]], [[0, 4], [(-1)]], [[(-3)]]], [[[0, 2], [(-1)]], [[2]]]], [[[], [[], [0, (-2)], [(-4)]], [[], [3]]], [[[0, 0, (-3)], [0, 2], [1]], [[0, 4], [(-6)]], [[3]]], [[[0, (-4)], [1]], [[2]]]], [[[[], [0, 2], [(-2)]], [[], [(-1)]]], [[[0, 2], [1]], [[(-4)]]]], [[[[], [(-1)]]]]], [[[[], [], [], [[1]]], [[], [[0, (-5)], [(-1)]], [[3]]], [[[0, (-1)], [1]], [[(-4)]]]], [[[], [[0, 1], [5]], [[(-3)]]], [[[0, 2], [(-2)]], [[2]]]], [[[[0, (-1)], [1]], [[2]]]]], [[[], [[], [[2]]]], [[[], [[(-2)]]]]]]
+noncomputable def zC3 : ZP6 := [[[[], [[], [[0, 0, 0, 1], [0, 0, 1]]], [[[0, 0, 0, 1], [0, 0, (-1)]], [[0, 0, (-1)]]], [[[0, 0, 1]]]], [[[], [[], [0, 0, 1], [0, (-3)]]], [[[0, 0, 0, 1], [0, 0, (-4)], [0, 3]], [[0, 0, (-4)], [0, 4]]], [[[0, 0, 1], [0, (-4)]], [[0, (-1)]]], [[[0, 1]]]], [[[[], [0, 0, (-1)], [0, 3], [(-2)]], [[], [0, (-2)], [3]]], [[[0, 0, (-2)], [0, 2], [3]], [[0, 5], [(-5)]]], [[[0, (-2)], [(-1)]], [[2]]]], [[[[], [0, 2], [(-3)]], [[], [1]]], [[[0, 1], [2]], [[(-2)]]]], [[[[], [(-1)]]]]], [[[[], [], [], [[0, (-1)]]], [[], [[0, 0, (-4)], [0, (-2)]], [[0, 3]]], [[[0, 0, (-2)], [0, 2]], [[0, (-1)]]], [[[0, (-1)]]]], [[[], [[0, 0, (-1)], [0, 4], [3]], [[0, 3], [(-6)]], [[1]]], [[[0, 0, 1], [0, 2], [(-3)]], [[0, (-6)], [4]], [[3]]], [[[0, 1], [2]], [[(-4)]]]], [[[[0, 0, 1], [0, (-4)], [3]], [[0, (-1)], [4]], [[(-3)]]], [[[0, 1], [(-4)]], [[2]]]], [[[[0, (-1)], [2]], [[2]]]]], [[[[], [], [], [[1]]], [[], [[0, 5], [1]], [[(-3)]]], [[[0, 1], [(-1)]], [[2]]]], [[[], [[0, (-1)], [(-5)]], [[3]]], [[[0, (-2)], [2]], [[2]]]], [[[[0, 1], [(-1)]], [[(-4)]]]]], [[[], [[], [[(-2)]]]], [[[], [[2]]]]]]
+noncomputable def zQ0 : ZP6 := [[[[[], [], [], [[], [0, (-1)]]], [[], [], [[0, 0, (-1)], [0, 1]], [[0, 1]]], [[], [[], [0, 1]], [[0, (-1)]]], [[[0, 0, 1], [0, (-1)]], [[0, (-1)]]], [[[0, 1]]]], [[[], [], [[], [0, 1], [(-1)]], [[], [1]]], [[], [[], [0, (-2)]], [[0, 1], [1]], [[(-1)]]], [[[0, 0, (-2)], [0, 1], [1]], [[0, 2], [(-1)]]], [[[0, (-3)], [(-1)]], [[1]]]], [[[], [[], [0, 1]], [[], [(-1)]]], [[[0, 0, 1], [0, 1], [(-2)]], [[0, (-1)], [2]]], [[[0, 3], [3]], [[(-2)]]]], [[[[], [0, (-1)], [1]], [[], [(-1)]]], [[[0, (-1)], [(-3)]], [[1]]]], [[[[], [1]]]]], [[[[], [], [], [[0, 1], [1]], [[(-1)]]], [[], [], [[0, 1], [(-1)]], [[1]]], [[], [[0, (-1)], [(-1)]], [[1]]], [[[0, (-1)], [1]], [[(-1)]]]], [[[], [], [[0, (-1)], [1]], [[1]]], [[], [[0, 2], [2]], [[(-2)]]], [[[0, 3], [(-3)]], [[1]]]], [[[], [[0, (-1)], [(-1)]], [[1]]], [[[0, (-3)], [3]], [[1]]]], [[[[0, 1], [(-1)]], [[(-1)]]]]], [[[[], [], [], [[(-1)]]], [], [[], [[1]]]], [[], [[], [[(-2)]]]], [[[], [[1]]]]]]
+noncomputable def zQ1 : ZP6 := [[[[[], [], [], [], [[], [], [0, 0, 1]]], [[], [], [], [[], [0, 0, 0, 2], [0, 0, (-2)]], [[], [0, 0, (-2)]]], [[], [], [[0, 0, 0, 0, 1], [0, 0, 0, (-2)]], [[0, 0, 0, (-2)], [0, 0, 4]], [[0, 0, 1]]], [[], [[], [0, 0, 0, (-2)], [0, 0, 2]], [[0, 0, 0, 2]], [[0, 0, (-2)]]], [[[0, 0, 0, 0, (-1)], [0, 0, 0, 2], [0, 0, (-1)]], [[0, 0, 0, 2], [0, 0, (-4)]]], [[[0, 0, 0, (-2)], [0, 0, 2]], [[0, 0, 2]]], [[[0, 0, (-1)]]]], [[[], [], [], [[], [], [0, 0, (-2)], [0, 2]], [[], [], [0, (-2)]]], [[], [], [[], [0, 0, 0, (-2)], [0, 0, 6], [0, (-2)]], [[], [0, 0, (-2)], [0, (-2)]], [[], [0, 4]]], [[], [[], [0, 0, 0, 4], [0, 0, (-2)], [0, (-2)]], [[0, 0, 0, (-2)], [0, 0, (-6)], [0, 6]], [[0, 0, 4], [0, (-2)]], [[0, (-2)]]], [[[0, 0, 0, 0, 2], [0, 0, 0, (-2)], [0, 0, (-2)], [0, 2]], [[0, 0, 0, (-4)], [0, 0, 10], [0, 2]], [[], [0, (-6)]], [[0, 2]]], [[[0, 0, 0, 6], [0, 0, (-2)], [0, (-4)]], [[0, 0, (-8)], [0, 2]], [[0, 2]]], [[[0, 0, 4], [0, 2]], [[0, (-2)]]]], [[[], [], [[], [], [], [0, (-2)], [1]], [[], [], [0, 4], [(-2)]], [[], [], [1]]], [[], [[], [0, 0, 0, (-2)], [0, 0, (-2)], [0, 4]], [[], [0, 0, 6], [0, (-6)], [(-2)]], [[], [0, (-2)], [4]], [[], [(-2)]]], [[[0, 0, 0, 0, (-1)], [0, 0, 0, (-2)], [0, 0, 6], [0, (-2)], [(-1)]], [[0, 0, 0, 2], [0, 0, (-8)], [0, (-8)], [2]], [[], [0, 12]], [[0, (-2)], [(-2)]], [[1]]], [[[0, 0, 0, (-6)], [0, 0, (-6)], [0, 10], [2]], [[0, 0, 10], [0, (-2)], [(-4)]], [[0, (-4)], [2]]], [[[0, 0, (-6)], [0, (-8)], [(-1)]], [[0, 6], [2]], [[(-1)]]]], [[[], [[], [], [0, 0, 2], [0, (-2)]], [[], [], [], [2]], [[], [], [(-2)]]], [[[], [0, 0, 0, 2], [0, 0, (-2)], [0, (-2)], [2]], [[], [0, 0, 2], [0, 10], [(-4)]], [[], [0, (-6)]], [[], [2]]], [[[0, 0, 0, 2], [0, 0, 10], [0, (-6)], [(-6)]], [[0, 0, (-4)], [0, (-2)], [10]], [[0, 2], [(-4)]]], [[[0, 0, 4], [0, 12], [4]], [[0, (-6)], [(-6)]], [[2]]]], [[[[], [], [0, 0, (-1)], [0, 2], [(-1)]], [[], [], [0, (-4)], [2]]], [[[], [0, 0, (-4)], [0, (-2)], [6]], [[], [0, 2], [(-8)]], [[], [2]]], [[[0, 0, (-1)], [0, (-8)], [(-6)]], [[0, 2], [6]], [[(-1)]]]], [[[[], [], [0, 2], [(-2)]], [[], [], [2]]], [[[], [0, 2], [4]], [[], [(-2)]]]], [[[[], [], [(-1)]]]]], [[[[], [], [], [], [[], [0, 0, (-2)], [0, (-2)]], [[], [0, 2]]], [[], [], [], [[0, 0, 0, (-2)], [0, 0, (-2)], [0, 4]], [[0, 0, 4], [0, (-2)]], [[0, (-2)]]], [[], [], [[0, 0, 0, (-2)], [0, 0, 6]], [[0, 0, (-2)], [0, (-4)]], [[0, 4]]], [[], [[0, 0, 0, 2], [0, 0, 2], [0, (-4)]], [[0, 0, (-6)], [0, 4]]], [[[0, 0, 0, 2], [0, 0, (-4)], [0, 2]], [[0, 0, 2], [0, 2]], [[0, (-4)]]], [[[0, 0, 2], [0, (-2)]], [[0, 2]]]], [[[], [], [], [[], [0, 0, 4], [0, (-2)], [(-2)]], [[], [0, (-2)], [4]], [[], [(-2)]]], [[], [], [[0, 0, 0, 2], [0, 0, (-6)], [0, (-6)], [2]], [[0, 0, (-2)], [0, 16], [(-2)]], [[0, (-2)], [(-2)]], [[2]]], [[], [[0, 0, 0, (-4)], [0, 0, (-8)], [0, 10], [2]], [[0, 0, 12], [0, (-4)], [(-6)]], [[0, (-6)], [6]], [[(-2)]]], [[[0, 0, 0, (-6)], [0, 0, 10], [0, (-2)], [(-2)]], [[0, 0, (-2)], [0, (-16)], [2]], [[0, 10], [2]], [[(-2)]]], [[[0, 0, (-8)], [0, 6], [2]], [[0, (-2)], [(-4)]], [[2]]]], [[[], [], [[], [], [0, 6], [(-2)]], [[], [0, (-4)], [(-2)]], [[], [4]]], [[], [[0, 0, 0, 2], [0, 0, 10], [0, (-8)], [(-4)]], [[0, 0, (-6)], [0, (-4)], [12]], [[0, 6], [(-6)]], [[(-2)]]], [[[0, 0, 0, 6], [0, 0, (-6)], [0, (-6)], [6]], [[0, 0, (-2)], [0, 28], [(-2)]], [[0, (-8)], [(-8)]], [[4]]], [[[0, 0, 12], [0, (-4)], [(-8)]], [[0, (-6)], [10]], [[(-2)]]]], [[[], [[], [0, 0, (-4)], [0, 2], [2]], [[], [0, 4], [(-6)]]], [[[0, 0, 0, (-2)], [0, 0, (-2)], [0, 10], [(-6)]], [[0, 0, 2], [0, (-16)], [(-2)]], [[0, 2], [10]], [[(-2)]]], [[[0, 0, (-8)], [0, (-4)], [12]], [[0, 10], [(-6)]], [[(-2)]]]], [[[[], [0, 0, 2], [0, (-4)], [2]], [[], [0, 2], [2]], [[], [(-4)]]], [[[0, 0, 2], [0, 6], [(-8)]], [[0, (-4)], [(-2)]], [[2]]]], [[[[], [0, (-2)], [2]], [[], [2]]]]], [[[[], [], [], [], [[0, 0, 1], [0, 4], [1]], [[0, (-2)], [(-2)]], [[1]]], [[], [], [], [[0, 0, 4], [0, (-2)], [(-2)]], [[0, (-2)], [4]], [[(-2)]]], [[], [], [[], [0, (-6)]], [[0, 6]]], [[], [[0, 0, (-4)], [0, 2], [2]], [[0, 2], [(-4)]], [[2]]], [[[0, 0, (-1)], [0, 2], [(-1)]], [[0, (-4)], [2]], [[(-1)]]]], [[[], [], [], [[0, 0, (-2)], [0, (-2)], [4]], [[0, 4], [(-2)]], [[(-2)]]], [[], [], [[], [0, 12]], [[0, (-6)], [(-6)]], [[6]]], [[], [[0, 0, 10], [0, (-2)], [(-8)]], [[0, (-8)], [10]], [[(-2)]]], [[[0, 0, 4], [0, (-8)], [4]], [[0, 10], [(-2)]], [[(-2)]]]], [[[], [], [[], [0, (-6)]], [[], [6]]], [[], [[0, 0, (-8)], [0, (-2)], [10]], [[0, 10], [(-8)]], [[(-2)]]], [[[0, 0, (-6)], [0, 12], [(-6)]], [[0, (-6)], [(-6)]], [[6]]]], [[[], [[0, 0, 2], [0, 2], [(-4)]], [[0, (-4)], [2]], [[2]]], [[[0, 0, 4], [0, (-8)], [4]], [[0, (-2)], [10]], [[(-2)]]]], [[[[0, 0, (-1)], [0, 2], [(-1)]], [[0, 2], [(-4)]], [[(-1)]]]]], [[[[], [], [], [], [[0, (-2)], [(-2)]], [[2]]], [[], [], [], [[0, (-2)], [2]], [[(-2)]]], [[], [], [[0, 2], [2]], [[(-2)]]], [[], [[0, 2], [(-2)]], [[2]]]], [[[], [], [], [[0, 2], [(-2)]], [[(-2)]]], [[], [], [[0, (-4)], [(-4)]], [[4]]], [[], [[0, (-6)], [6]], [[(-2)]]]], [[[], [], [[0, 2], [2]], [[(-2)]]], [[], [[0, 6], [(-6)]], [[(-2)]]]], [[[], [[0, (-2)], [2]], [[2]]]]], [[[[], [], [], [], [[1]]], [], [[], [], [[(-1)]]]], [[], [[], [], [[2]]]], [[[], [], [[(-1)]]]]]]
 
 theorem zC1_eq : buildBaseZP6.1 = zC1 := by decide +kernel
 theorem zC2_eq : buildBaseZP6.2.1 = zC2 := by decide +kernel
@@ -243,12 +243,12 @@ def hasDegL {α} (hd : Nat → α → Bool) : Nat → List α → Bool
   | 0, x :: xs => hd 0 x && xs.isEmpty
   | d + 1, x :: xs => hd (d + 1) x && hasDegL hd d xs
 
-def hasDegZ1 (d : Nat) (p : ZP1) : Bool := hasDegL (fun _ _ => true) d p
-def hasDegZ2 (d : Nat) (p : ZP2) : Bool := hasDegL hasDegZ1 d p
-def hasDegZ3 (d : Nat) (p : ZP3) : Bool := hasDegL hasDegZ2 d p
-def hasDegZ4 (d : Nat) (p : ZP4) : Bool := hasDegL hasDegZ3 d p
-def hasDegZ5 (d : Nat) (p : ZP5) : Bool := hasDegL hasDegZ4 d p
-def hasDegZ6 (d : Nat) (p : ZP6) : Bool := hasDegL hasDegZ5 d p
+noncomputable def hasDegZ1 (d : Nat) (p : ZP1) : Bool := hasDegL (fun _ _ => true) d p
+noncomputable def hasDegZ2 (d : Nat) (p : ZP2) : Bool := hasDegL hasDegZ1 d p
+noncomputable def hasDegZ3 (d : Nat) (p : ZP3) : Bool := hasDegL hasDegZ2 d p
+noncomputable def hasDegZ4 (d : Nat) (p : ZP4) : Bool := hasDegL hasDegZ3 d p
+noncomputable def hasDegZ5 (d : Nat) (p : ZP5) : Bool := hasDegL hasDegZ4 d p
+noncomputable def hasDegZ6 (d : Nat) (p : ZP6) : Bool := hasDegL hasDegZ5 d p
 
 theorem zC1_deg : hasDegZ6 5 zC1 = true := by decide +kernel
 theorem zC2_deg : hasDegZ6 5 zC2 = true := by decide +kernel
@@ -259,11 +259,11 @@ theorem zQ1_deg : hasDegZ6 8 zQ1 = true := by decide +kernel
 /-! ## 3. Fast `2^48` Sign-Magnitude `SN` Polynomial Engine -/
 
 /-- Scale `pS48 = 2^48` (`= 2^32 * 2^16`). -/
-def pS48N : Nat := 281474976710656
-def pS48I : Int := 281474976710656
-def pS48M1 : Nat := 281474976710655
-def pSh16I : Int := 65536
-def pSh16N : Nat := 65536
+noncomputable def pS48N : Nat := 281474976710656
+noncomputable def pS48I : Int := 281474976710656
+noncomputable def pS48M1 : Nat := 281474976710655
+noncomputable def pSh16I : Int := 65536
+noncomputable def pSh16N : Nat := 65536
 
 /-- Sign-magnitude fixed-point number (`pos n ↦ n / 2^48`, `neg n ↦ -n / 2^48`). -/
 inductive SN where
@@ -271,30 +271,30 @@ inductive SN where
   | neg (n : Nat)
   deriving DecidableEq, Repr
 
-@[inline] def sn0 : SN := .pos 0
+@[inline] noncomputable def sn0 : SN := .pos 0
 
-@[inline] def snOfInt : Int → SN
+@[inline] noncomputable def snOfInt : Int → SN
   | .ofNat n => .pos n
   | .negSucc n => .neg (Nat.succ n)
 
-@[inline] def snAbs : SN → Nat
+@[inline] noncomputable def snAbs : SN → Nat
   | .pos n => n
   | .neg n => n
 
 /-- Exact addition on `SN` (ZERO rounding error, pure `Nat` kernel primitives). -/
-@[inline] def snAdd : SN → SN → SN
+@[inline] noncomputable def snAdd : SN → SN → SN
   | .pos a, .pos b => .pos (Nat.add a b)
   | .neg a, .neg b => .neg (Nat.add a b)
   | .pos a, .neg b => if Nat.ble b a then .pos (Nat.sub a b) else .neg (Nat.sub b a)
   | .neg a, .pos b => if Nat.ble a b then .pos (Nat.sub b a) else .neg (Nat.sub a b)
 
 /-- Truncated multiply of `SN` by non-negative `c : Nat` (scaled by `2^48`); error `< 1 / 2^48`. -/
-@[inline] def snMulC (c : Nat) : SN → SN
+@[inline] noncomputable def snMulC (c : Nat) : SN → SN
   | .pos m => .pos (Nat.div (Nat.mul m c) pS48N)
   | .neg m => .neg (Nat.div (Nat.mul m c) pS48N)
 
 /-- Exact multiply of `Int` `k` by `SN` `s` (ZERO division, ZERO rounding error). -/
-@[inline] def snMulInt (k : Int) (s : SN) : SN :=
+@[inline] noncomputable def snMulInt (k : Int) (s : SN) : SN :=
   match k, s with
   | .ofNat 0, _ => .pos 0
   | .ofNat m, .pos n => .pos (Nat.mul m n)
@@ -303,11 +303,11 @@ inductive SN where
   | .negSucc m, .neg n => .pos (Nat.mul (Nat.succ m) n)
 
 /-- Ceiling multiply `ceil(a * b / 2^48)` for non-negative `Nat`s. -/
-@[inline] def mulCeil48 (a b : Nat) : Nat :=
+@[inline] noncomputable def mulCeil48 (a b : Nat) : Nat :=
   Nat.div (Nat.add pS48M1 (Nat.mul a b)) pS48N
 
 /-- Floor multiply `floor(a * b / 2^48)` for non-negative `Nat`s. -/
-@[inline] def mulFl48 (a b : Nat) : Nat :=
+@[inline] noncomputable def mulFl48 (a b : Nat) : Nat :=
   Nat.div (Nat.mul a b) pS48N
 
 abbrev S1 := List SN
@@ -317,138 +317,138 @@ abbrev S4 := List S3
 abbrev S5 := List S4
 abbrev S6 := List S5
 
-def addS1 : S1 → S1 → S1
+noncomputable def addS1 : S1 → S1 → S1
   | [], ys => ys | xs, [] => xs | x :: xs, y :: ys => snAdd x y :: addS1 xs ys
-def addS2 : S2 → S2 → S2
+noncomputable def addS2 : S2 → S2 → S2
   | [], ys => ys | xs, [] => xs | x :: xs, y :: ys => addS1 x y :: addS2 xs ys
-def addS3 : S3 → S3 → S3
+noncomputable def addS3 : S3 → S3 → S3
   | [], ys => ys | xs, [] => xs | x :: xs, y :: ys => addS2 x y :: addS3 xs ys
-def addS4 : S4 → S4 → S4
+noncomputable def addS4 : S4 → S4 → S4
   | [], ys => ys | xs, [] => xs | x :: xs, y :: ys => addS3 x y :: addS4 xs ys
-def addS5 : S5 → S5 → S5
+noncomputable def addS5 : S5 → S5 → S5
   | [], ys => ys | xs, [] => xs | x :: xs, y :: ys => addS4 x y :: addS5 xs ys
-def addS6 : S6 → S6 → S6
+noncomputable def addS6 : S6 → S6 → S6
   | [], ys => ys | xs, [] => xs | x :: xs, y :: ys => addS5 x y :: addS6 xs ys
 
-def scZS1 (s : SN) : ZP1 → S1 | [] => [] | k :: ks => snMulInt k s :: scZS1 s ks
-def scZS2 (s : SN) : ZP2 → S2 | [] => [] | p :: ps => scZS1 s p :: scZS2 s ps
-def scZS3 (s : SN) : ZP3 → S3 | [] => [] | p :: ps => scZS2 s p :: scZS3 s ps
-def scZS4 (s : SN) : ZP4 → S4 | [] => [] | p :: ps => scZS3 s p :: scZS4 s ps
-def scZS5 (s : SN) : ZP5 → S5 | [] => [] | p :: ps => scZS4 s p :: scZS5 s ps
-def scZS6 (s : SN) : ZP6 → S6 | [] => [] | p :: ps => scZS5 s p :: scZS6 s ps
+noncomputable def scZS1 (s : SN) : ZP1 → S1 | [] => [] | k :: ks => snMulInt k s :: scZS1 s ks
+noncomputable def scZS2 (s : SN) : ZP2 → S2 | [] => [] | p :: ps => scZS1 s p :: scZS2 s ps
+noncomputable def scZS3 (s : SN) : ZP3 → S3 | [] => [] | p :: ps => scZS2 s p :: scZS3 s ps
+noncomputable def scZS4 (s : SN) : ZP4 → S4 | [] => [] | p :: ps => scZS3 s p :: scZS4 s ps
+noncomputable def scZS5 (s : SN) : ZP5 → S5 | [] => [] | p :: ps => scZS4 s p :: scZS5 s ps
+noncomputable def scZS6 (s : SN) : ZP6 → S6 | [] => [] | p :: ps => scZS5 s p :: scZS6 s ps
 
-def addSh1 : S6 → S6 → S6
+noncomputable def addSh1 : S6 → S6 → S6
   | [], ys => ys.map (fun p5 => [] :: p5)
   | xs, [] => xs
   | x :: xs, y :: ys => addS5 x ([] :: y) :: addSh1 xs ys
 
-def addSh2Aux : S5 → S5 → S5
+noncomputable def addSh2Aux : S5 → S5 → S5
   | [], ys => ys.map (fun p4 => [] :: p4)
   | xs, [] => xs
   | x :: xs, y :: ys => addS4 x ([] :: y) :: addSh2Aux xs ys
 
-def addSh2 : S6 → S6 → S6
+noncomputable def addSh2 : S6 → S6 → S6
   | [], ys => ys.map (fun p5 => p5.map (fun p4 => [] :: p4))
   | xs, [] => xs
   | x :: xs, y :: ys => addSh2Aux x y :: addSh2 xs ys
 
-def mulLinZS0 (a b : SN) (p : ZP6) : S6 := addS6 (scZS6 a p) ([] :: scZS6 b p)
-def mulLinZS1 (a b : SN) (p : ZP6) : S6 := addSh1 (scZS6 a p) (scZS6 b p)
-def mulLinZS2 (a b : SN) (p : ZP6) : S6 := addSh2 (scZS6 a p) (scZS6 b p)
+noncomputable def mulLinZS0 (a b : SN) (p : ZP6) : S6 := addS6 (scZS6 a p) ([] :: scZS6 b p)
+noncomputable def mulLinZS1 (a b : SN) (p : ZP6) : S6 := addSh1 (scZS6 a p) (scZS6 b p)
+noncomputable def mulLinZS2 (a b : SN) (p : ZP6) : S6 := addSh2 (scZS6 a p) (scZS6 b p)
 
-def mapSc1 (c : Nat) : S1 → S1 | [] => [] | y :: ys => snMulC c y :: mapSc1 c ys
-def mapSc2 (c : Nat) : S2 → S2 | [] => [] | y :: ys => mapSc1 c y :: mapSc2 c ys
-def mapSc3 (c : Nat) : S3 → S3 | [] => [] | y :: ys => mapSc2 c y :: mapSc3 c ys
-def mapSc4 (c : Nat) : S4 → S4 | [] => [] | y :: ys => mapSc3 c y :: mapSc4 c ys
-def mapSc5 (c : Nat) : S5 → S5 | [] => [] | y :: ys => mapSc4 c y :: mapSc5 c ys
+noncomputable def mapSc1 (c : Nat) : S1 → S1 | [] => [] | y :: ys => snMulC c y :: mapSc1 c ys
+noncomputable def mapSc2 (c : Nat) : S2 → S2 | [] => [] | y :: ys => mapSc1 c y :: mapSc2 c ys
+noncomputable def mapSc3 (c : Nat) : S3 → S3 | [] => [] | y :: ys => mapSc2 c y :: mapSc3 c ys
+noncomputable def mapSc4 (c : Nat) : S4 → S4 | [] => [] | y :: ys => mapSc3 c y :: mapSc4 c ys
+noncomputable def mapSc5 (c : Nat) : S5 → S5 | [] => [] | y :: ys => mapSc4 c y :: mapSc5 c ys
 
-def addSc1 (c : Nat) : S1 → S1 → S1
+noncomputable def addSc1 (c : Nat) : S1 → S1 → S1
   | [], ys => mapSc1 c ys | xs, [] => xs | x :: xs, y :: ys => snAdd x (snMulC c y) :: addSc1 c xs ys
-def addSc2 (c : Nat) : S2 → S2 → S2
+noncomputable def addSc2 (c : Nat) : S2 → S2 → S2
   | [], ys => mapSc2 c ys | xs, [] => xs | x :: xs, y :: ys => addSc1 c x y :: addSc2 c xs ys
-def addSc3 (c : Nat) : S3 → S3 → S3
+noncomputable def addSc3 (c : Nat) : S3 → S3 → S3
   | [], ys => mapSc3 c ys | xs, [] => xs | x :: xs, y :: ys => addSc2 c x y :: addSc3 c xs ys
-def addSc4 (c : Nat) : S4 → S4 → S4
+noncomputable def addSc4 (c : Nat) : S4 → S4 → S4
   | [], ys => mapSc4 c ys | xs, [] => xs | x :: xs, y :: ys => addSc3 c x y :: addSc4 c xs ys
-def addSc5 (c : Nat) : S5 → S5 → S5
+noncomputable def addSc5 (c : Nat) : S5 → S5 → S5
   | [], ys => mapSc5 c ys | xs, [] => xs | x :: xs, y :: ys => addSc4 c x y :: addSc5 c xs ys
 
 /-- Fused multiply of `S6` by `(a + b * x_3) / 2^48` (`a, b : Nat`). -/
-def mulLinS3Step (a b : Nat) (prev : S2) : S3 → S3
+noncomputable def mulLinS3Step (a b : Nat) (prev : S2) : S3 → S3
   | [] => [mapSc2 b prev]
   | r :: rs => addSc2 b (mapSc2 a r) prev :: mulLinS3Step a b r rs
 
-def mulLinS3Aux (a b : Nat) : S3 → S3
+noncomputable def mulLinS3Aux (a b : Nat) : S3 → S3
   | [] => []
   | r :: rs => mapSc2 a r :: mulLinS3Step a b r rs
 
-def mulLinS3_4 (a b : Nat) : S4 → S4 | [] => [] | p :: ps => mulLinS3Aux a b p :: mulLinS3_4 a b ps
-def mulLinS3_5 (a b : Nat) : S5 → S5 | [] => [] | p :: ps => mulLinS3_4 a b p :: mulLinS3_5 a b ps
-def mulLinS3 (a b : Nat) : S6 → S6 | [] => [] | p :: ps => mulLinS3_5 a b p :: mulLinS3 a b ps
+noncomputable def mulLinS3_4 (a b : Nat) : S4 → S4 | [] => [] | p :: ps => mulLinS3Aux a b p :: mulLinS3_4 a b ps
+noncomputable def mulLinS3_5 (a b : Nat) : S5 → S5 | [] => [] | p :: ps => mulLinS3_4 a b p :: mulLinS3_5 a b ps
+noncomputable def mulLinS3 (a b : Nat) : S6 → S6 | [] => [] | p :: ps => mulLinS3_5 a b p :: mulLinS3 a b ps
 
 /-! ### Fused Translation Horner (`sh1T..sh6T`) & Zero-Width Scalar Collapse (`eval1T`/`eval2T`) -/
 
-def eval1T (c : Nat) : S1 → SN
+noncomputable def eval1T (c : Nat) : S1 → SN
   | [] => sn0 | [a] => a | a :: qs => snAdd a (snMulC c (eval1T c qs))
 
-def eval2T (c : Nat) : S2 → S1
+noncomputable def eval2T (c : Nat) : S2 → S1
   | [] => [] | [a] => a | a :: qs => addSc1 c a (eval2T c qs)
 
-def sh1Step (c : Nat) (prev : SN) : S1 → S1
+noncomputable def sh1Step (c : Nat) (prev : SN) : S1 → S1
   | [] => [prev] | r :: rs => snAdd prev (snMulC c r) :: sh1Step c r rs
-def sh1T (c : Nat) : S1 → S1
+noncomputable def sh1T (c : Nat) : S1 → S1
   | [] => [] | [a] => [a] | [a, b] => [snAdd a (snMulC c b), b] | a :: qs => sh1Step c a (sh1T c qs)
 
-def sh2Step (c : Nat) (prev : S1) : S2 → S2
+noncomputable def sh2Step (c : Nat) (prev : S1) : S2 → S2
   | [] => [prev] | r :: rs => addSc1 c prev r :: sh2Step c r rs
-def sh2T (c : Nat) : S2 → S2
+noncomputable def sh2T (c : Nat) : S2 → S2
   | [] => [] | [a] => [a] | [a, b] => [addSc1 c a b, b] | a :: qs => sh2Step c a (sh2T c qs)
 
-def sh3Step (c : Nat) (prev : S2) : S3 → S3
+noncomputable def sh3Step (c : Nat) (prev : S2) : S3 → S3
   | [] => [prev] | r :: rs => addSc2 c prev r :: sh3Step c r rs
-def sh3T (c : Nat) : S3 → S3
+noncomputable def sh3T (c : Nat) : S3 → S3
   | [] => [] | [a] => [a] | [a, b] => [addSc2 c a b, b] | a :: qs => sh3Step c a (sh3T c qs)
 
-def sh4Step (c : Nat) (prev : S3) : S4 → S4
+noncomputable def sh4Step (c : Nat) (prev : S3) : S4 → S4
   | [] => [prev] | r :: rs => addSc3 c prev r :: sh4Step c r rs
-def sh4T (c : Nat) : S4 → S4
+noncomputable def sh4T (c : Nat) : S4 → S4
   | [] => [] | [a] => [a] | [a, b] => [addSc3 c a b, b] | a :: qs => sh4Step c a (sh4T c qs)
 
-def sh5Step (c : Nat) (prev : S4) : S5 → S5
+noncomputable def sh5Step (c : Nat) (prev : S4) : S5 → S5
   | [] => [prev] | r :: rs => addSc4 c prev r :: sh5Step c r rs
-def sh5T (c : Nat) : S5 → S5
+noncomputable def sh5T (c : Nat) : S5 → S5
   | [] => [] | [a] => [a] | [a, b] => [addSc4 c a b, b] | a :: qs => sh5Step c a (sh5T c qs)
 
-def sh6Step (c : Nat) (prev : S5) : S6 → S6
+noncomputable def sh6Step (c : Nat) (prev : S5) : S6 → S6
   | [] => [prev] | r :: rs => addSc5 c prev r :: sh6Step c r rs
-def sh6T (c : Nat) : S6 → S6
+noncomputable def sh6T (c : Nat) : S6 → S6
   | [] => [] | [a] => [a] | [a, b] => [addSc5 c a b, b] | a :: qs => sh6Step c a (sh6T c qs)
 
 /-- Axis-5-only inner shift (or exact collapse when `w5 == 0`). -/
-def sh1Axis (c5 w5 : Nat) (p : S1) : S1 :=
+noncomputable def sh1Axis (c5 w5 : Nat) (p : S1) : S1 :=
   if Nat.beq w5 0 then (match p with | [] => [] | _ => [eval1T c5 p]) else sh1T c5 p
 
-def mapSh1_2 (c5 w5 : Nat) : S2 → S2 | [] => [] | p :: ps => sh1Axis c5 w5 p :: mapSh1_2 c5 w5 ps
-def mapSh1_3 (c5 w5 : Nat) : S3 → S3 | [] => [] | p :: ps => mapSh1_2 c5 w5 p :: mapSh1_3 c5 w5 ps
-def mapSh1_4 (c5 w5 : Nat) : S4 → S4 | [] => [] | p :: ps => mapSh1_3 c5 w5 p :: mapSh1_4 c5 w5 ps
-def mapSh1_5 (c5 w5 : Nat) : S5 → S5 | [] => [] | p :: ps => mapSh1_4 c5 w5 p :: mapSh1_5 c5 w5 ps
-def mapSh1_6 (c5 w5 : Nat) : S6 → S6 | [] => [] | p :: ps => mapSh1_5 c5 w5 p :: mapSh1_6 c5 w5 ps
+noncomputable def mapSh1_2 (c5 w5 : Nat) : S2 → S2 | [] => [] | p :: ps => sh1Axis c5 w5 p :: mapSh1_2 c5 w5 ps
+noncomputable def mapSh1_3 (c5 w5 : Nat) : S3 → S3 | [] => [] | p :: ps => mapSh1_2 c5 w5 p :: mapSh1_3 c5 w5 ps
+noncomputable def mapSh1_4 (c5 w5 : Nat) : S4 → S4 | [] => [] | p :: ps => mapSh1_3 c5 w5 p :: mapSh1_4 c5 w5 ps
+noncomputable def mapSh1_5 (c5 w5 : Nat) : S5 → S5 | [] => [] | p :: ps => mapSh1_4 c5 w5 p :: mapSh1_5 c5 w5 ps
+noncomputable def mapSh1_6 (c5 w5 : Nat) : S6 → S6 | [] => [] | p :: ps => mapSh1_5 c5 w5 p :: mapSh1_6 c5 w5 ps
 
 /-- Remaining 5 axes (`x4, x3, x2, x1, x0`) shifted inner-to-outer with `w4 == 0` collapse. -/
-def sh2Axis (c4 w4 : Nat) (p : S2) : S2 :=
+noncomputable def sh2Axis (c4 w4 : Nat) (p : S2) : S2 :=
   if Nat.beq w4 0 then (match p with | [] => [] | _ => [eval2T c4 p]) else sh2T c4 p
 
-def mapSh2_3 (c4 w4 : Nat) : S3 → S3 | [] => [] | p :: ps => sh2Axis c4 w4 p :: mapSh2_3 c4 w4 ps
-def mapSh3_4 (c3 c4 w4 : Nat) : S4 → S4 | [] => [] | p :: ps => sh3T c3 (mapSh2_3 c4 w4 p) :: mapSh3_4 c3 c4 w4 ps
-def mapSh4_5 (c2 c3 c4 w4 : Nat) : S5 → S5 | [] => [] | p :: ps => sh4T c2 (mapSh3_4 c3 c4 w4 p) :: mapSh4_5 c2 c3 c4 w4 ps
-def mapSh5_6 (c1 c2 c3 c4 w4 : Nat) : S6 → S6 | [] => [] | p :: ps => sh5T c1 (mapSh4_5 c2 c3 c4 w4 p) :: mapSh5_6 c1 c2 c3 c4 w4 ps
+noncomputable def mapSh2_3 (c4 w4 : Nat) : S3 → S3 | [] => [] | p :: ps => sh2Axis c4 w4 p :: mapSh2_3 c4 w4 ps
+noncomputable def mapSh3_4 (c3 c4 w4 : Nat) : S4 → S4 | [] => [] | p :: ps => sh3T c3 (mapSh2_3 c4 w4 p) :: mapSh3_4 c3 c4 w4 ps
+noncomputable def mapSh4_5 (c2 c3 c4 w4 : Nat) : S5 → S5 | [] => [] | p :: ps => sh4T c2 (mapSh3_4 c3 c4 w4 p) :: mapSh4_5 c2 c3 c4 w4 ps
+noncomputable def mapSh5_6 (c1 c2 c3 c4 w4 : Nat) : S6 → S6 | [] => [] | p :: ps => sh5T c1 (mapSh4_5 c2 c3 c4 w4 p) :: mapSh5_6 c1 c2 c3 c4 w4 ps
 
-def shift5Only (c0 c1 c2 c3 c4 w4 : Nat) (ps : S6) : S6 :=
+noncomputable def shift5Only (c0 c1 c2 c3 c4 w4 : Nat) (ps : S6) : S6 :=
   sh6T c0 (mapSh5_6 c1 c2 c3 c4 w4 ps)
 
 /-! ### Tiny-`w5` 5D Head/Tail Split (collapses 7863 narrow-`y4` leaves 3× faster!) -/
 
-def sumTail1 (w5 : Nat) : S1 → Nat → Nat → Nat
+noncomputable def sumTail1 (w5 : Nat) : S1 → Nat → Nat → Nat
   | [], _, acc => acc
   | v :: vs, curW, acc =>
       let acc' := Nat.add acc (mulCeil48 (snAbs v) curW)
@@ -456,11 +456,11 @@ def sumTail1 (w5 : Nat) : S1 → Nat → Nat → Nat
       | [] => acc'
       | _ => sumTail1 w5 vs (mulCeil48 curW w5) acc'
 
-def splitHT1 (w5 : Nat) : S1 → Nat → S1 × Nat
+noncomputable def splitHT1 (w5 : Nat) : S1 → Nat → S1 × Nat
   | [], _ => ([], 0)
   | b0 :: bs, xProd => ([b0], sumTail1 w5 bs (mulCeil48 xProd w5) 0)
 
-def splitHT2 (x4 w5 : Nat) : S2 → Nat → S2 × Nat
+noncomputable def splitHT2 (x4 w5 : Nat) : S2 → Nat → S2 × Nat
   | [], _ => ([], 0)
   | p :: ps, xProd =>
       let (h, e1) := splitHT1 w5 p xProd
@@ -470,7 +470,7 @@ def splitHT2 (x4 w5 : Nat) : S2 → Nat → S2 × Nat
           let (hs, e2) := splitHT2 x4 w5 ps (mulCeil48 xProd x4)
           (h :: hs, Nat.add e1 e2)
 
-def splitHT3 (x3 x4 w5 : Nat) : S3 → Nat → S3 × Nat
+noncomputable def splitHT3 (x3 x4 w5 : Nat) : S3 → Nat → S3 × Nat
   | [], _ => ([], 0)
   | p :: ps, xProd =>
       let (h, e1) := splitHT2 x4 w5 p xProd
@@ -480,7 +480,7 @@ def splitHT3 (x3 x4 w5 : Nat) : S3 → Nat → S3 × Nat
           let (hs, e2) := splitHT3 x3 x4 w5 ps (mulCeil48 xProd x3)
           (h :: hs, Nat.add e1 e2)
 
-def splitHT4 (x2 x3 x4 w5 : Nat) : S4 → Nat → S4 × Nat
+noncomputable def splitHT4 (x2 x3 x4 w5 : Nat) : S4 → Nat → S4 × Nat
   | [], _ => ([], 0)
   | p :: ps, xProd =>
       let (h, e1) := splitHT3 x3 x4 w5 p xProd
@@ -490,7 +490,7 @@ def splitHT4 (x2 x3 x4 w5 : Nat) : S4 → Nat → S4 × Nat
           let (hs, e2) := splitHT4 x2 x3 x4 w5 ps (mulCeil48 xProd x2)
           (h :: hs, Nat.add e1 e2)
 
-def splitHT5 (x1 x2 x3 x4 w5 : Nat) : S5 → Nat → S5 × Nat
+noncomputable def splitHT5 (x1 x2 x3 x4 w5 : Nat) : S5 → Nat → S5 × Nat
   | [], _ => ([], 0)
   | p :: ps, xProd =>
       let (h, e1) := splitHT4 x2 x3 x4 w5 p xProd
@@ -500,7 +500,7 @@ def splitHT5 (x1 x2 x3 x4 w5 : Nat) : S5 → Nat → S5 × Nat
           let (hs, e2) := splitHT5 x1 x2 x3 x4 w5 ps (mulCeil48 xProd x1)
           (h :: hs, Nat.add e1 e2)
 
-def splitHT6 (x0 x1 x2 x3 x4 w5 : Nat) : S6 → Nat → S6 × Nat
+noncomputable def splitHT6 (x0 x1 x2 x3 x4 w5 : Nat) : S6 → Nat → S6 × Nat
   | [], _ => ([], 0)
   | p :: ps, xProd =>
       let (h, e1) := splitHT5 x1 x2 x3 x4 w5 p xProd
@@ -528,27 +528,27 @@ def sumShiftSub (f : Nat → Nat) (X : Nat) : Nat → Nat
   | d + 1 => f (d + 1) + X * sumShiftSub f X d
 
 def shiftAllErr1 (X d : Nat) : Nat := shErrAux (degErr1 X) X d
-def shiftAllErr2 (X d : Nat) : Nat := shErrAux (degErr2 X) X d + sumShiftSub (shiftAllErr1 X) X d
-def shiftAllErr3 (X d : Nat) : Nat := shErrAux (degErr3 X) X d + sumShiftSub (shiftAllErr2 X) X d
-def shiftAllErr4 (X d : Nat) : Nat := shErrAux (degErr4 X) X d + sumShiftSub (shiftAllErr3 X) X d
-def shiftAllErr5 (X d : Nat) : Nat := shErrAux (degErr5 X) X d + sumShiftSub (shiftAllErr4 X) X d
-def shiftAllErr6 (X d : Nat) : Nat := shErrAux (degErr6 X) X d + sumShiftSub (shiftAllErr5 X) X d
+noncomputable def shiftAllErr2 (X d : Nat) : Nat := shErrAux (degErr2 X) X d + sumShiftSub (shiftAllErr1 X) X d
+noncomputable def shiftAllErr3 (X d : Nat) : Nat := shErrAux (degErr3 X) X d + sumShiftSub (shiftAllErr2 X) X d
+noncomputable def shiftAllErr4 (X d : Nat) : Nat := shErrAux (degErr4 X) X d + sumShiftSub (shiftAllErr3 X) X d
+noncomputable def shiftAllErr5 (X d : Nat) : Nat := shErrAux (degErr5 X) X d + sumShiftSub (shiftAllErr4 X) X d
+noncomputable def shiftAllErr6 (X d : Nat) : Nat := shErrAux (degErr6 X) X d + sumShiftSub (shiftAllErr5 X) X d
 
 /-- Total rounding error (in `2^-48` ULPs) of `mulLinS3` (deg ≤ 6) + 6D shift (deg ≤ `maxDeg`). -/
-def totalRoundErr (X maxDeg : Nat) : Nat :=
+noncomputable def totalRoundErr (X maxDeg : Nat) : Nat :=
   (1 + X) * degErr6 X 6 + shiftAllErr6 X maxDeg
 
 /-! ## 4. On-the-Fly `w`-Scaled Order-0 & Gershgorin `QuadCert` Bounds on `S6` -/
 
-def getSL {α} (z : α) : Nat → List α → α
+noncomputable def getSL {α} (z : α) : Nat → List α → α
   | _, [] => z
   | 0, x :: _ => x
   | n + 1, _ :: xs => getSL z n xs
 
-def getCoefS6 (p : S6) (i0 i1 i2 i3 i4 i5 : Nat) : SN :=
+noncomputable def getCoefS6 (p : S6) (i0 i1 i2 i3 i4 i5 : Nat) : SN :=
   getSL sn0 i5 (getSL [] i4 (getSL [] i3 (getSL [] i2 (getSL [] i1 (getSL [] i0 p)))))
 
-def sumW1 (minDeg w5 : Nat) : S1 → Nat → Bool → Bool → Nat → Nat → Nat
+noncomputable def sumW1 (minDeg w5 : Nat) : S1 → Nat → Bool → Bool → Nat → Nat → Nat
   | [], _, _, _, _, acc => acc
   | v :: vs, deg, ev, curEv, wp, acc =>
       let acc' :=
@@ -559,7 +559,7 @@ def sumW1 (minDeg w5 : Nat) : S1 → Nat → Bool → Bool → Nat → Nat → N
       | [] => acc'
       | _ => sumW1 minDeg w5 vs (Nat.add deg 1) ev (!curEv) (mulCeil48 wp w5) acc'
 
-def sumW2 (minDeg w4 w5 : Nat) : S2 → Nat → Bool → Bool → Nat → Nat → Nat
+noncomputable def sumW2 (minDeg w4 w5 : Nat) : S2 → Nat → Bool → Bool → Nat → Nat → Nat
   | [], _, _, _, _, acc => acc
   | p :: ps, deg, ev, curEv, wp, acc =>
       let acc' := sumW1 minDeg w5 p deg (ev && curEv) true wp acc
@@ -567,7 +567,7 @@ def sumW2 (minDeg w4 w5 : Nat) : S2 → Nat → Bool → Bool → Nat → Nat �
       | [] => acc'
       | _ => sumW2 minDeg w4 w5 ps (Nat.add deg 1) ev (!curEv) (mulCeil48 wp w4) acc'
 
-def sumW3 (minDeg w3 w4 w5 : Nat) : S3 → Nat → Bool → Bool → Nat → Nat → Nat
+noncomputable def sumW3 (minDeg w3 w4 w5 : Nat) : S3 → Nat → Bool → Bool → Nat → Nat → Nat
   | [], _, _, _, _, acc => acc
   | p :: ps, deg, ev, curEv, wp, acc =>
       let acc' := sumW2 minDeg w4 w5 p deg (ev && curEv) true wp acc
@@ -575,7 +575,7 @@ def sumW3 (minDeg w3 w4 w5 : Nat) : S3 → Nat → Bool → Bool → Nat → Nat
       | [] => acc'
       | _ => sumW3 minDeg w3 w4 w5 ps (Nat.add deg 1) ev (!curEv) (mulCeil48 wp w3) acc'
 
-def sumW4 (minDeg w2 w3 w4 w5 : Nat) : S4 → Nat → Bool → Bool → Nat → Nat → Nat
+noncomputable def sumW4 (minDeg w2 w3 w4 w5 : Nat) : S4 → Nat → Bool → Bool → Nat → Nat → Nat
   | [], _, _, _, _, acc => acc
   | p :: ps, deg, ev, curEv, wp, acc =>
       let acc' := sumW3 minDeg w3 w4 w5 p deg (ev && curEv) true wp acc
@@ -583,7 +583,7 @@ def sumW4 (minDeg w2 w3 w4 w5 : Nat) : S4 → Nat → Bool → Bool → Nat → 
       | [] => acc'
       | _ => sumW4 minDeg w2 w3 w4 w5 ps (Nat.add deg 1) ev (!curEv) (mulCeil48 wp w2) acc'
 
-def sumW5 (minDeg w1 w2 w3 w4 w5 : Nat) : S5 → Nat → Bool → Bool → Nat → Nat → Nat
+noncomputable def sumW5 (minDeg w1 w2 w3 w4 w5 : Nat) : S5 → Nat → Bool → Bool → Nat → Nat → Nat
   | [], _, _, _, _, acc => acc
   | p :: ps, deg, ev, curEv, wp, acc =>
       let acc' := sumW4 minDeg w2 w3 w4 w5 p deg (ev && curEv) true wp acc
@@ -591,7 +591,7 @@ def sumW5 (minDeg w1 w2 w3 w4 w5 : Nat) : S5 → Nat → Bool → Bool → Nat �
       | [] => acc'
       | _ => sumW5 minDeg w1 w2 w3 w4 w5 ps (Nat.add deg 1) ev (!curEv) (mulCeil48 wp w1) acc'
 
-def sumW6 (minDeg w0 w1 w2 w3 w4 w5 : Nat) : S6 → Nat → Bool → Bool → Nat → Nat → Nat
+noncomputable def sumW6 (minDeg w0 w1 w2 w3 w4 w5 : Nat) : S6 → Nat → Bool → Bool → Nat → Nat → Nat
   | [], _, _, _, _, acc => acc
   | p :: ps, deg, ev, curEv, wp, acc =>
       let acc' := sumW5 minDeg w1 w2 w3 w4 w5 p deg (ev && curEv) true wp acc
@@ -600,16 +600,16 @@ def sumW6 (minDeg w0 w1 w2 w3 w4 w5 : Nat) : S6 → Nat → Bool → Bool → Na
       | _ => sumW6 minDeg w0 w1 w2 w3 w4 w5 ps (Nat.add deg 1) ev (!curEv) (mulCeil48 wp w0) acc'
 
 /-- Order-0 + even-positive positivity test directly on translated `S6` with on-the-fly `w`-scaling. -/
-def checkBound0S6 (epsErr : Nat) (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
+noncomputable def checkBound0S6 (epsErr : Nat) (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
   match getCoefS6 p 0 0 0 0 0 0 with
   | .pos a0 => Nat.blt (Nat.add (sumW6 1 w0 w1 w2 w3 w4 w5 p 0 true true pS48N 0) epsErr) a0
   | .neg _ => false
 
-def getW6 (w0 w1 w2 w3 w4 w5 : Nat) (i : Fin 6) : Nat :=
+noncomputable def getW6 (w0 w1 w2 w3 w4 w5 : Nat) (i : Fin 6) : Nat :=
   match i.val with
   | 0 => w0 | 1 => w1 | 2 => w2 | 3 => w3 | 4 => w4 | _ => w5
 
-def getGS6 (p : S6) (i : Fin 6) : SN :=
+noncomputable def getGS6 (p : S6) (i : Fin 6) : SN :=
   match i.val with
   | 0 => getCoefS6 p 1 0 0 0 0 0
   | 1 => getCoefS6 p 0 1 0 0 0 0
@@ -618,7 +618,7 @@ def getGS6 (p : S6) (i : Fin 6) : SN :=
   | 4 => getCoefS6 p 0 0 0 0 1 0
   | _ => getCoefS6 p 0 0 0 0 0 1
 
-def getQDiagS6 (p : S6) (i : Fin 6) : SN :=
+noncomputable def getQDiagS6 (p : S6) (i : Fin 6) : SN :=
   match i.val with
   | 0 => getCoefS6 p 2 0 0 0 0 0
   | 1 => getCoefS6 p 0 2 0 0 0 0
@@ -627,11 +627,11 @@ def getQDiagS6 (p : S6) (i : Fin 6) : SN :=
   | 4 => getCoefS6 p 0 0 0 0 2 0
   | _ => getCoefS6 p 0 0 0 0 0 2
 
-def getHOffS6 (p : S6) (i j : Fin 6) : SN :=
+noncomputable def getHOffS6 (p : S6) (i j : Fin 6) : SN :=
   let e (k : Nat) : Nat := (if i.val == k then 1 else 0) + (if j.val == k then 1 else 0)
   getCoefS6 p (e 0) (e 1) (e 2) (e 3) (e 4) (e 5)
 
-def quadCostCoordS6 (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) (i : Fin 6) : Int :=
+noncomputable def quadCostCoordS6 (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) (i : Fin 6) : Int :=
   let wi := getW6 w0 w1 w2 w3 w4 w5 i
   let gi : Int := (mulCeil48 (snAbs (getGS6 p i)) wi : Int)
   let off : Nat := (List.finRange 6).foldl (fun acc j =>
@@ -650,7 +650,7 @@ def quadCostCoordS6 (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) (i : Fin 6) : Int :=
     gi - iFlDiv di 2
 
 /-- Order-2 Gershgorin `QuadCert` positivity test on `S6` with on-the-fly `w`-scaling. -/
-def checkQuadS6 (epsErr : Nat) (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
+noncomputable def checkQuadS6 (epsErr : Nat) (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
   match getCoefS6 p 0 0 0 0 0 0 with
   | .pos a0 =>
       let rem3 : Int := (sumW6 3 w0 w1 w2 w3 w4 w5 p 0 true true pS48N 0 : Int)
@@ -661,22 +661,22 @@ def checkQuadS6 (epsErr : Nat) (w0 w1 w2 w3 w4 w5 : Nat) (p : S6) : Bool :=
 /-! ## 5. Exact Box-Local `uy2` Polynomial Builder & Recursive Cover Tree Verifier -/
 
 /-- Denominator `(q.d : Int) + 1 > 0` of a `QR`. -/
-def qrDen (q : QR) : Int := (q.d : Int) + 1
+noncomputable def qrDen (q : QR) : Int := (q.d : Int) + 1
 
 /-- Check `0 < a ≤ b` for a `QR` coordinate interval. -/
-def qrPosIccB (a b : QR) : Bool :=
+noncomputable def qrPosIccB (a b : QR) : Bool :=
   decide (0 < a.n) && a.le b
 
 /-- Exact dyadic outer cover `(c, w)` at `2^48` such that `[a^2, b^2] ⊆ [(c - w)/2^48, (c + w)/2^48]`,
 with `w = 0` whenever `a^2 * 2^48 = b^2 * 2^48` is an exact integer. -/
-def boxCW48 (a b : QR) : Nat × Nat :=
+noncomputable def boxCW48 (a b : QR) : Nat × Nat :=
   let da := qrDen a; let db := qrDen b
   let xlo := iFlDiv (a.n * a.n * pS48I) (da * da)
   let xhi := iClDiv (b.n * b.n * pS48I) (db * db)
   ((Int.ediv (xlo + xhi) 2).toNat, (Int.ediv (xhi - xlo + 1) 2).toNat)
 
 /-- Exact linear enclosure `(eyA, eyB)` of `(rho(y) + aAdd) * y` for `y ∈ [a, b]` (`0 < a ≤ b`, `0 ≤ aAdd`). -/
-def boxEYAdd (aAdd a b : QR) : IQ × IQ :=
+noncomputable def boxEYAdd (aAdd a b : QR) : IQ × IQ :=
   let da := qrDen a; let db := qrDen b
   let sumN := a.n * db + b.n * da
   let abLo := iFlDiv (a.n * b.n * pS32) sumN
@@ -689,17 +689,17 @@ def boxEYAdd (aAdd a b : QR) : IQ × IQ :=
   (eyA, eyB)
 
 /-- Exact linear enclosure `(eyA, eyB)` of `rho(y) * y` for `y ∈ [a, b]`. -/
-def boxEY (a b : QR) : IQ × IQ :=
+noncomputable def boxEY (a b : QR) : IQ × IQ :=
   boxEYAdd ⟨0, 0⟩ a b
 
 /-- Exact floor lower bound `(l4A, l4B)` at `2^48` for `L4(x4) = (a*b)/(a+b) + (1/(a+b)) * x4`. -/
-def boxL4_48 (a b : QR) : Nat × Nat :=
+noncomputable def boxL4_48 (a b : QR) : Nat × Nat :=
   let da := qrDen a; let db := qrDen b
   let sumN := a.n * db + b.n * da
   ((iFlDiv (a.n * b.n * pS48I) sumN).toNat, (iFlDiv (da * db * pS48I) sumN).toNat)
 
 /-- Check `0 ≤ x4^2 - (x2 - x3)^2` globally on `y2 ∈ [a2,b2], y3 ∈ [a3,b3], y4 ∈ [a4,b4]`. -/
-def diffSqNonnegB (a2 b2 a3 b3 a4 : QR) : Bool :=
+noncomputable def diffSqNonnegB (a2 b2 a3 b3 a4 : QR) : Bool :=
   let d2 := qrDen b2; let d3 := qrDen a3; let d4 := qrDen a4
   let lhs1 := (a4.n * a4.n * d3 * d3 + a3.n * a3.n * d4 * d4) * (d2 * d2)
   let rhs1 := (b2.n * b2.n) * (d4 * d4 * d3 * d3)
@@ -709,19 +709,19 @@ def diffSqNonnegB (a2 b2 a3 b3 a4 : QR) : Bool :=
   decide (rhs1 ≤ lhs1) && decide (rhs2 ≤ lhs2)
 
 /-- Slot cyclic permutation `(i1, i2, i3, i4, i5, i6)` matching `LpCompact.Core.cycPerm`. -/
-def fCycPerm (slot : Fin 3) : Fin 6 × Fin 6 × Fin 6 × Fin 6 × Fin 6 × Fin 6 :=
+noncomputable def fCycPerm (slot : Fin 3) : Fin 6 × Fin 6 × Fin 6 × Fin 6 × Fin 6 × Fin 6 :=
   match slot.val with
   | 0 => (0, 1, 2, 3, 4, 5)
   | 1 => (1, 2, 0, 4, 5, 3)
   | _ => (2, 0, 1, 5, 3, 4)
 
 /-- `2^-32` interval enclosure of `x = y^2` for `y ∈ [a, b]` (`0 < a ≤ b`). -/
-def boxXIQ (a b : QR) : IQ :=
+noncomputable def boxXIQ (a b : QR) : IQ :=
   let da := qrDen a; let db := qrDen b
   ⟨iFlDiv (a.n * a.n * pS32) (da * da), iClDiv (b.n * b.n * pS32) (db * db)⟩
 
 /-- 20-op coarse interval upper bounds on `|C1(x)|, |C2(x)|, |C3(x)|`. -/
-def coarseAbsC123 (x1 x2 x3 x4 x5 x6 : IQ) : Int × Int × Int :=
+noncomputable def coarseAbsC123 (x1 x2 x3 x4 x5 x6 : IQ) : Int × Int × Int :=
   let a1 := iqSub (iqAdd x2 x3) x4
   let a2 := iqSub (iqAdd x1 x3) x5
   let a3 := iqSub (iqAdd x1 x2) x6
@@ -750,11 +750,11 @@ where
           (iqMul (iqMul a1 a2) a3)
 
 /-- Ceiling of `(c + w) / 2^48` (`≥ 1` via `max 1`). -/
-@[inline] def xBound48 (c w : Nat) : Nat :=
+@[inline] noncomputable def xBound48 (c w : Nat) : Nat :=
   Nat.div (Nat.add pS48M1 (Nat.add c w)) pS48N
 
 /-- Unified fast `2^48` `SN` leaf checker shared by `checkUy2Leaf` and `checkUy2LeafADih`. -/
-def checkUy2Core (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
+noncomputable def checkUy2Core (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
     (a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : QR) : Bool :=
   let (ey1A, ey1B) := boxEYAdd add1 a1 b1
   let (ey2A, ey2B) := boxEYAdd add2 a2 b2
@@ -811,7 +811,7 @@ def checkUy2Core (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
 
 /-! ### Kernel Twin for `checkUy2Core` (`List.rec` + `Bool.casesOn` + `SN.casesOn` + `Nat.shiftRight`) -/
 
-@[inline] def snAddK (x y : SN) : SN :=
+@[inline] noncomputable def snAddK (x y : SN) : SN :=
   SN.casesOn x
     (fun a => SN.casesOn y (fun b => .pos (Nat.add a b))
       (fun b => Bool.casesOn (Nat.ble b a) (.neg (Nat.sub b a)) (.pos (Nat.sub a b))))
@@ -819,31 +819,31 @@ def checkUy2Core (add1 add2 add3 cLin s0 : QR) (useQuad : Bool)
       (fun b => Bool.casesOn (Nat.ble a b) (.neg (Nat.sub a b)) (.pos (Nat.sub b a)))
       (fun b => .neg (Nat.add a b)))
 
-@[inline] def snMulCK (c : Nat) (s : SN) : SN :=
+@[inline] noncomputable def snMulCK (c : Nat) (s : SN) : SN :=
   SN.casesOn s
     (fun m => .pos (Nat.shiftRight (Nat.mul m c) 48))
     (fun m => .neg (Nat.shiftRight (Nat.mul m c) 48))
 
-@[inline] def snMulIntK (k : Int) (s : SN) : SN :=
+@[inline] noncomputable def snMulIntK (k : Int) (s : SN) : SN :=
   Int.casesOn k
     (fun m => Nat.casesOn m (.pos 0) (fun m' =>
       SN.casesOn s (fun n => .pos (Nat.mul (Nat.succ m') n)) (fun n => .neg (Nat.mul (Nat.succ m') n))))
     (fun m =>
       SN.casesOn s (fun n => .neg (Nat.mul (Nat.succ m) n)) (fun n => .pos (Nat.mul (Nat.succ m) n)))
 
-@[inline] def snAbsK (s : SN) : Nat :=
+@[inline] noncomputable def snAbsK (s : SN) : Nat :=
   SN.casesOn s (fun n => n) (fun n => n)
 
-@[inline] def mulCeil48K (a b : Nat) : Nat :=
+@[inline] noncomputable def mulCeil48K (a b : Nat) : Nat :=
   Nat.shiftRight (Nat.add pS48M1 (Nat.mul a b)) 48
 
-@[inline] def mulFl48K (a b : Nat) : Nat :=
+@[inline] noncomputable def mulFl48K (a b : Nat) : Nat :=
   Nat.shiftRight (Nat.mul a b) 48
 
-@[inline] def xBound48K (c w : Nat) : Nat :=
+@[inline] noncomputable def xBound48K (c w : Nat) : Nat :=
   Nat.shiftRight (Nat.add pS48M1 (Nat.add c w)) 48
 
-@[inline] def natMaxK (a b : Nat) : Nat :=
+@[inline] noncomputable def natMaxK (a b : Nat) : Nat :=
   Bool.casesOn (Nat.ble a b) a b
 
 noncomputable def addS1K (xs ys : S1) : S1 :=
@@ -1196,7 +1196,7 @@ inductive FermatTree where
   | symPrune (a b : Fin 6) : FermatTree
   deriving Repr
 
-def memSymPair (pairs : List (Fin 6 × Fin 6)) (a b : Fin 6) : Bool :=
+noncomputable def memSymPair (pairs : List (Fin 6 × Fin 6)) (a b : Fin 6) : Bool :=
   pairs.any (fun p => p.1 == a && p.2 == b)
 
 /-- Top-down pure-kernel `FermatPoly` cover tree verifier. -/

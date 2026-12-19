@@ -388,7 +388,7 @@ def cmOfMapped (objFn : Nat → Int) (ncols : Nat)
 /-! ## §4 The precision dispatch of the literal rows -/
 
 /-- The landed per-precision literal rows, dispatched on `p`. -/
-def litRowB (p : Nat) : FamX → GraphData → Nat → RowX :=
+noncomputable def litRowB (p : Nat) : FamX → GraphData → Nat → RowX :=
   fun f g i =>
     match p with
     | 3 => litRowP3 f g i
@@ -422,10 +422,10 @@ def coreOfLitW (T : TermB) (lit : FamX → GraphData → Nat → RowX) :
 
 /-- **The record's LP** from the landed literal rows (`litRowP{p}` via the
 precision dispatch `litRowB`). -/
-def coreOfLit (T : TermB) : Kepler.LP.LPCM := T.coreOfLitW (litRowB T.p)
+noncomputable def coreOfLit (T : TermB) : Kepler.LP.LPCM := T.coreOfLitW (litRowB T.p)
 
 /-- The same LP from the definitional `.dat` emission (`rowOfDatX`). -/
-def coreOfData (T : TermB) : Kepler.LP.LPCM :=
+noncomputable def coreOfData (T : TermB) : Kepler.LP.LPCM :=
   T.coreOfLitW (fun f g i => rowOfDatX g T.p f i)
 
 end TermB

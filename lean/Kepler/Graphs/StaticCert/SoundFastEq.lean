@@ -7,6 +7,8 @@
 module
 
 public import Kepler.Graphs.StaticCert.SoundMirror
+public import Kepler.Graphs.StaticCert.QuadCertArchTree
+public import Kepler.Graphs.ArchiveData.Quad
 
 @[expose] public section
 
@@ -92,8 +94,9 @@ theorem buildArchTree_toList (d : ℕ) (xs : List (List (List ℕ))) (h : xs.len
 theorem triArchTree_toList : triArchTree.toListAux [] = Kepler.Graphs.TriData :=
   buildArchTree_toList triArchDepth Kepler.Graphs.TriData (by decide)
 
-theorem quadArchTree_toList : quadArchTree.toListAux [] = Kepler.Graphs.QuadData :=
-  buildArchTree_toList quadArchDepth Kepler.Graphs.QuadData (by decide +kernel)
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem quadArchTree_toList : quadArchTree.toListAux [] = Kepler.Graphs.QuadData := rfl
 
 private theorem StaticCertMap.getAux_empty (fuel k : ℕ) :
     StaticCertMap.getAux fuel .empty k = none := by

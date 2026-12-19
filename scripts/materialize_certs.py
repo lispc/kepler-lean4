@@ -362,7 +362,7 @@ def _make_static_peel_runner(
             _run_cmd([cxx, *flags, str(src), "-o", str(bin_path)], repo, args.verbose)
             for fam in sub_families:
                 arch_path = repo / archive_map[fam]
-                if fam in ("hex", "pent"):
+                if fam in ("hex", "pent", "quad"):
                     _run_cmd(
                         [
                             sys.executable,

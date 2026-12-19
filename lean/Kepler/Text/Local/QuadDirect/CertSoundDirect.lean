@@ -398,12 +398,14 @@ theorem checkQuadTreeDirect_sound
       | none => rw [hr] at hchk; cases hchk
       | some r =>
         rw [hr] at hchk; dsimp only at hchk
-        cases hc : pCheckConcave56 (mkFlatBox56 cur) (sJetToFlatJet6 r) dim <;> simp only [hc] at hchk
-        · cases hchk
-        · simp only [Bool.and_eq_true] at hchk
+        cases hc : sCheckConcave56K (mkSBox56 cur) r dim with
+        | false => rw [hc] at hchk; cases hchk
+        | true =>
+          rw [hc] at hchk; dsimp only at hchk
+          simp only [Bool.and_eq_true] at hchk
           obtain ⟨hlo, hhi⟩ := hchk
           obtain ⟨ff, hAE, hff⟩ := hev cur tags sqrts r hv hsub hr
-          have hmin := pCheckConcave56_sound hv (q_sActiveEncl_to_activeEncl hAE) dim hc x hx
+          have hmin := V2Sound.sCheckConcave56_sound hAE dim hc x hx
           let xlo := Function.update x dim (qrToQ (cur.lo dim) : ℝ)
           let xhi := Function.update x dim (qrToQ (cur.hi dim) : ℝ)
           have hxlo : (tBox (boxPinFace cur dim false)).mem xlo := by

@@ -382,7 +382,7 @@ def Tree4.get {α : Type} : Tree4 α → Nat → Option α
           | 2 => c2.get q
           | _ => c3.get q
 
-def Tree4.setAux {α : Type} : Nat → Tree4 α → Nat → α → Tree4 α
+noncomputable def Tree4.setAux {α : Type} : Nat → Tree4 α → Nat → α → Tree4 α
   | 0, t, _, _ => t
   | fuel + 1, t, i, x =>
       match t with
@@ -439,7 +439,7 @@ structure SBox56 where
   w : SBoxW
   a : SBoxA
 
-def mkSBox56Spec (b : CBox6) : SBox56 :=
+noncomputable def mkSBox56Spec (b : CBox6) : SBox56 :=
   let w0 := packQRUpNat56 (qrRad (b.lo 0) (b.hi 0))
   let w1 := packQRUpNat56 (qrRad (b.lo 1) (b.hi 1))
   let w2 := packQRUpNat56 (qrRad (b.lo 2) (b.hi 2))
@@ -510,7 +510,7 @@ inductive SJet56 where
 
 def siOne56 : SI := .pos pSNat56 pSNat56
 
-def mkCoordS56 (box : SBox56) (k : Nat) : Option SJet56 :=
+noncomputable def mkCoordS56 (box : SBox56) (k : Nat) : Option SJet56 :=
   match k with
   | 0 => some (if box.a.a0 then .lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩ else .const box.c.c0)
   | 1 => some (if box.a.a1 then .lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩ else .const box.c.c1)
@@ -575,7 +575,7 @@ def hessErr56 (box : SBox56) (e : SHess6) : Nat :=
   let e5 := match e.r5 with | none => 0 | some r5 => w.w5 * row5Sum w r5
   natCeilShift57 (e0 + e1 + e2 + e3 + e4 + e5)
 
-def sInfl56 (box : SBox56) : SJet56 → Nat
+noncomputable def sInfl56 (box : SBox56) : SJet56 → Nat
   | .const _    => 0
   | .lin _ g    => gradSum56 box.w g
   | .full _ g e => gradSum56 box.w g + hessErr56 box e
@@ -872,7 +872,7 @@ def sInvJet56 (invPosOnly : Bool) (box : SBox56) (A : SJet56) : Option SJet56 :=
           some (sUnaryJet56 box A invV (siNeg (siMul56 invV invV)) (siNeg invB2) (siDbl (siMul56 invB2 invB)))
       | _, _ => none
 
-def sSqrtJet56 (box : SBox56) (p0 p1 p2 p3 : QR) (A : SJet56) : Option SJet56 :=
+noncomputable def sSqrtJet56 (box : SBox56) (p0 p1 p2 p3 : QR) (A : SJet56) : Option SJet56 :=
   let VB := sVB56Spec box A
   match siSqrtBr56 A.val p0 p1, siSqrtBr56 VB p2 p3 with
   | some uV, some uB =>
@@ -882,7 +882,7 @@ def sSqrtJet56 (box : SBox56) (p0 p1 p2 p3 : QR) (A : SJet56) : Option SJet56 :=
       | _, _, _ => none
   | _, _ => none
 
-def sAtanJet56 (box : SBox56) (A : SJet56) : Option SJet56 :=
+noncomputable def sAtanJet56 (box : SBox56) (A : SJet56) : Option SJet56 :=
   let VB := sVB56Spec box A
   some (sUnaryJet56 box A (siAtanValue56 A.val) (siAtanFirst56 A.val) (siAtanFirst56 VB) (siCapTight56 VB))
 
@@ -909,7 +909,7 @@ def oxLit7S56 (nd : NNode 6) : Option SJet56 :=
   | 5 => some (.const (.pos 8968053024488273 8968054909071502))
   | _ => none
 
-def sRule56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
+noncomputable def sRule56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
     (box : SBox56) (pre : Tree4 SJet56) (nd : NNode 6) : Option SJet56 :=
   match nd.op with
   | 0 => some (.const (siPackQR56 nd.p0))
@@ -931,7 +931,7 @@ def sRule56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
   | 11 => match pre.get nd.a with | some A => sAtanJet56 box A | none => none
   | _ => none
 
-def sFuseNodes56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56) (box : SBox56) :
+noncomputable def sFuseNodes56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56) (box : SBox56) :
     List (NNode 6) → Nat → Tree4 SJet56 → Option SJet56 → Option SJet56
   | [], _, _, last => last
   | nd :: rest, len, pre, _ =>
@@ -943,22 +943,22 @@ def sFuseNodes56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56) (box : S
         | none => none
       else none
 
-def sEvalRoot56Spec (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
+noncomputable def sEvalRoot56Spec (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
     (box : SBox56) (nodes : List (NNode 6)) : Option SJet56 :=
   sFuseNodes56 invPosOnly lit7 box nodes 0 .empty none
 
-@[inline] def sSlackOk56Spec (box : SBox56) (root : SJet56) : Bool :=
+@[inline] noncomputable def sSlackOk56Spec (box : SBox56) (root : SJet56) : Bool :=
   match root.val with
   | .pos lo _ => decide (sInfl56 box root < lo)
   | _ => false
 
-@[inline] def siNonPos : SI → Bool
+@[inline] noncomputable def siNonPos : SI → Bool
   | .zero    => true
   | .pos _ b => b == 0
   | .neg _ _ => true
   | .mix _ b => b == 0
 
-def sCheckConcave56Spec (box : SBox56) (root : SJet56) (dim : Fin 6) : Bool :=
+noncomputable def sCheckConcave56Spec (box : SBox56) (root : SJet56) (dim : Fin 6) : Bool :=
   let act := match dim.val with
     | 0 => box.a.a0 | 1 => box.a.a1 | 2 => box.a.a2
     | 3 => box.a.a3 | 4 => box.a.a4 | _ => box.a.a5

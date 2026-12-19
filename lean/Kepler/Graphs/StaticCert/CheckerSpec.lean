@@ -1,7 +1,7 @@
 /-
   Stage M3.4: Pure-Kernel Zero-Mathlib `StaticPeel` Iso-DAG Certificate Checker
   (`Kepler.Graphs.StaticCert.CheckerSpec`).
-  Imports ONLY `Kepler.Graphs.StaticCert.Defs` and `Kepler.Graphs.ArchiveData.{Tri,Quad}`.
+  Imports ONLY `Kepler.Graphs.StaticCert.Defs` and `Kepler.Graphs.ArchiveData.Tri`.
   ZERO Mathlib, ZERO `PlaneGraphs`, ZERO `Graph`, ZERO `sorry`, ZERO `native_decide`.
   Every hot path uses raw primitive recursion, `Nat.beq`/`Nat.ble`/`Nat.blt`, and
   zero `Option`/tuple allocation in the main streaming loop for maximum kernel WHNF speed.
@@ -10,7 +10,6 @@ module
 
 public import Kepler.Graphs.StaticCert.Defs
 public import Kepler.Graphs.ArchiveData.Tri
-public import Kepler.Graphs.ArchiveData.Quad
 
 @[expose] public section
 
@@ -51,10 +50,8 @@ def buildArchTree (d : Nat) (xs : List (List (List Nat))) : ArchTree :=
   (buildArchTreeAux d xs).1
 
 def triArchDepth : Nat := 4
-def quadArchDepth : Nat := 11
 
 def triArchTree : ArchTree := buildArchTree triArchDepth Kepler.Graphs.TriData
-def quadArchTree : ArchTree := buildArchTree quadArchDepth Kepler.Graphs.QuadData
 
 /-- O(log N) persistent binary trie mapping `slot : Nat` → `PeelState`. -/
 inductive StaticCertMap where

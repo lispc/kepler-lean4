@@ -648,13 +648,13 @@ noncomputable def phMulAff0K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
           siAddK (siMul56K b0.e10 VA) (siMul56K s PB.p1), siMul56K b0.e11 VA,
           siAddK (siMul56K b0.e20 VA) (siMul56K s PB.p2), siMul56K b0.e21 VA, siMul56K b0.e22 VA⟩,
          Bool.casesOn box.a.a3 none
-           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+           (let rb : SRow3 := Option.casesOn be.r3 sRow3Zero (fun r => r)
             some ⟨siAddK (siMul56K rb.e30 VA) (siMul56K s PB.p3), siMul56K rb.e31 VA, siMul56K rb.e32 VA, siMul56K rb.e33 VA⟩),
          Bool.casesOn box.a.a4 none
-           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+           (let rb : SRow4 := Option.casesOn be.r4 sRow4Zero (fun r => r)
             some ⟨siAddK (siMul56K rb.e40 VA) (siMul56K s PB.p4), siMul56K rb.e41 VA, siMul56K rb.e42 VA, siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
          Bool.casesOn box.a.a5 none
-           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+           (let rb : SRow5 := Option.casesOn be.r5 sRow5Zero (fun r => r)
             some ⟨siAddK (siMul56K rb.e50 VA) (siMul56K s PB.p5), siMul56K rb.e51 VA, siMul56K rb.e52 VA, siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
 
 noncomputable def phMulAff1K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
@@ -683,13 +683,13 @@ noncomputable def phMulAff1K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
           siAddK (siMul56K b0.e21 VA) (siMul56K s PB.p2),
           siMul56K b0.e22 VA⟩,
          Bool.casesOn box.a.a3 none
-           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+           (let rb : SRow3 := Option.casesOn be.r3 sRow3Zero (fun r => r)
             some ⟨siMul56K rb.e30 VA, siAddK (siMul56K rb.e31 VA) (siMul56K s PB.p3), siMul56K rb.e32 VA, siMul56K rb.e33 VA⟩),
          Bool.casesOn box.a.a4 none
-           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+           (let rb : SRow4 := Option.casesOn be.r4 sRow4Zero (fun r => r)
             some ⟨siMul56K rb.e40 VA, siAddK (siMul56K rb.e41 VA) (siMul56K s PB.p4), siMul56K rb.e42 VA, siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
          Bool.casesOn box.a.a5 none
-           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+           (let rb : SRow5 := Option.casesOn be.r5 sRow5Zero (fun r => r)
             some ⟨siMul56K rb.e50 VA, siAddK (siMul56K rb.e51 VA) (siMul56K s PB.p5), siMul56K rb.e52 VA, siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
 
 noncomputable def phMulAff2K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
@@ -716,13 +716,13 @@ noncomputable def phMulAff2K (box : SBox56) (av s : SI) (B : SJet56) : SJet56 :=
           siAddK (siMul56K b0.e21 VA) (siMul56K s PB.p1),
           siAddK (siAddK (siMul56K b0.e22 VA) sp2) sp2⟩,
          Bool.casesOn box.a.a3 none
-           (let rb := match be.r3 with | none => sRow3Zero | some r => r
+           (let rb : SRow3 := Option.casesOn be.r3 sRow3Zero (fun r => r)
             some ⟨siMul56K rb.e30 VA, siMul56K rb.e31 VA, siAddK (siMul56K rb.e32 VA) (siMul56K s PB.p3), siMul56K rb.e33 VA⟩),
          Bool.casesOn box.a.a4 none
-           (let rb := match be.r4 with | none => sRow4Zero | some r => r
+           (let rb : SRow4 := Option.casesOn be.r4 sRow4Zero (fun r => r)
             some ⟨siMul56K rb.e40 VA, siMul56K rb.e41 VA, siAddK (siMul56K rb.e42 VA) (siMul56K s PB.p4), siMul56K rb.e43 VA, siMul56K rb.e44 VA⟩),
          Bool.casesOn box.a.a5 none
-           (let rb := match be.r5 with | none => sRow5Zero | some r => r
+           (let rb : SRow5 := Option.casesOn be.r5 sRow5Zero (fun r => r)
             some ⟨siMul56K rb.e50 VA, siMul56K rb.e51 VA, siAddK (siMul56K rb.e52 VA) (siMul56K s PB.p5), siMul56K rb.e53 VA, siMul56K rb.e54 VA, siMul56K rb.e55 VA⟩)⟩
 
 noncomputable def evalPhDeltaDirect56K (box : SBox56) (x0 x1 x2 x3 x4 x5 : SJet56) :
@@ -1147,27 +1147,27 @@ noncomputable def evPh1BQProCut  : SBox56 → Nat → List QR → Option SJet56 
 
 -- Generic QR-parameterized direct adapters (`5T1_Mid`, `5T1_Ear`, `6T1_Ear`, `6T1_Mid`, linear guards)
 noncomputable def evPhEulerMid5 (c0 : QR) (cy : Fin 6 → QR) : SBox56 → Nat → List QR → Option SJet56 :=
-  evalPhEulerDirect56 (siSub (siPackQR56 c0) phSiSol0)
-    (siPackQR56 (cy 0)) (siPackQR56 (cy 1)) (siPackQR56 (cy 2))
-    (siPackQR56 (cy 3)) (siPackQR56 (cy 4)) (siPackQR56 (cy 5))
+  evalPhEulerDirect56 (siSubK (siPackQR56K c0) phSiSol0)
+    (siPackQR56K (cy 0)) (siPackQR56K (cy 1)) (siPackQR56K (cy 2))
+    (siPackQR56K (cy 3)) (siPackQR56K (cy 4)) (siPackQR56K (cy 5))
 
 noncomputable def evPhEarLin3 (d3_0 s3_0 s3_1 c0 cy0 cy1 cy2 c3 : QR) :
     SBox56 → Nat → List QR → Option SJet56 :=
   evalPhLin3DDirect56
-    (siPackQR56 d3_0) (siPackQR56 s3_0) (siPackQR56 s3_1)
+    (siPackQR56K d3_0) (siPackQR56K s3_0) (siPackQR56K s3_1)
     phSiTwo .zero phSiTwo .zero
-    (siSub (siPackQR56 c0) phSiPiPlusSol0)
-    (siPackQR56 cy0) (siPackQR56 cy1) (siPackQR56 cy2) (siPackQR56 c3)
+    (siSubK (siPackQR56K c0) phSiPiPlusSol0)
+    (siPackQR56K cy0) (siPackQR56K cy1) (siPackQR56K cy2) (siPackQR56K c3)
 
 noncomputable def evPhLinear (c0 c1 c2 c3 c4 c5 c6 : QR) :
     SBox56 → Nat → List QR → Option SJet56 :=
   evalPhLinearDirect56
-    (siPackQR56 c0) (siPackQR56 c1) (siPackQR56 c2) (siPackQR56 c3)
-    (siPackQR56 c4) (siPackQR56 c5) (siPackQR56 c6)
+    (siPackQR56K c0) (siPackQR56K c1) (siPackQR56K c2) (siPackQR56K c3)
+    (siPackQR56K c4) (siPackQR56K c5) (siPackQR56K c6)
 
 noncomputable def bk6SpecSI (b : Nat) : SI × SI :=
   let (_, d0, sl) := bk6Spec b
-  (siPackQR56 d0, siPackQR56 sl)
+  (siPackQR56K d0, siPackQR56K sl)
 
 noncomputable def evPh6T1Mid (b0 b1 b2 : Nat) (cGoal : QR) :
     SBox56 → Nat → List QR → Option SJet56 :=
@@ -1175,7 +1175,7 @@ noncomputable def evPh6T1Mid (b0 b1 b2 : Nat) (cGoal : QR) :
   let (d4_0, s4)   := bk6SpecSI b1
   let (d5_0, s5)   := bk6SpecSI b2
   evalPhLin3DDirect56 d3_0 .zero s3_1 d4_0 s4 d5_0 s5
-    (siSub (siPackQR56 cGoal) phSiPiPlusSol0) .zero .zero .zero .zero
+    (siSubK (siPackQR56K cGoal) phSiPiPlusSol0) .zero .zero .zero .zero
 
 /-! ### Direct Multi-Evaluator Tree Checker (`checkPhTreeDirect`) -/
 
@@ -1223,7 +1223,7 @@ noncomputable def checkPhConcaveStepDirect (ev : SBox56 → Nat → List QR → 
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
      match ev box tags sqrts with
-     | some root => pCheckConcave56 (mkFlatBox56 cur) (sJetToFlatJet6 root) dim
+     | some root => sCheckConcave56K box root dim
      | none => false)
 
 noncomputable def checkPhTreeDirect (evs : List (SBox56 → Nat → List QR → Option SJet56))

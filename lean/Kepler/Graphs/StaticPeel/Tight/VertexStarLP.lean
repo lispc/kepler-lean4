@@ -27,7 +27,7 @@ open Kepler.Text.Tame.Static
 
 /-! ## §1 Pure-Kernel Verified Farkas Certificate Bundles (13 `S7` Cases, 235 Branches) -/
 
-private def bundles_tot_5_0_1_0 : List PatBundle := [
+private noncomputable def bundles_tot_5_0_1_0 : List PatBundle := [
   ([5, 3, 3, 3, 3, 3], [
       ([0, 9, 9, 9, 9, 9], 500000000, [(.sumAHi, 313), (.nontriAzLo 0, 3130000), (.pentOppT 0, 500000), (.triP1 1, 500000), (.triP1 2, 500000), (.triP1 3, 500000), (.triP1 4, 500000), (.triP1 5, 500000)]),
       ([1, 9, 9, 9, 9, 9], 500000000, [(.y1Lo, 178595000), (.uHi 0, 683260), (.eLo 0, 6674000), (.uHi 1, 683260), (.eLo 1, 6674000), (.sumAHi, 313), (.nontri106 0, 313000), (.pentApex2 0, 50000), (.triP1 1, 500000), (.triP1 2, 500000), (.triP1 3, 500000), (.triP1 4, 500000), (.triP1 5, 500000)]),
@@ -38,7 +38,7 @@ private def bundles_tot_5_0_1_0 : List PatBundle := [
 private theorem check_tot_5_0_1_0 : checkCase 6 5 0 1 0 false 12166 10000 bundles_tot_5_0_1_0 = true := by
   decide +kernel
 
-private def bundles_tot_3_1_1_0 : List PatBundle := [
+private noncomputable def bundles_tot_3_1_1_0 : List PatBundle := [
   ([5, 3, 3, 3, 4], [
       ([0, 9, 9, 9, 9], 3786500000000, [(.sumAHi, 2370349), (.nontriAzLo 0, 23703490000), (.pentOppT 0, 3786500000), (.triP1 1, 3786500000), (.triP1 2, 3786500000), (.triP1 3, 3786500000), (.quadQ3 4, 313000000), (.quadTau 4, 656500000)]),
       ([1, 9, 9, 9, 9], 3786500000000, [(.y1Lo, 1352499935000), (.uHi 0, 5174327980), (.eLo 0, 50542202000), (.uHi 1, 5174327980), (.eLo 1, 50542202000), (.sumAHi, 2370349), (.nontri106 0, 2370349000), (.pentApex2 0, 378650000), (.triP1 1, 3786500000), (.triP1 2, 3786500000), (.triP1 3, 3786500000), (.quadQ3 4, 313000000), (.quadTau 4, 656500000)]),
@@ -64,7 +64,7 @@ private def bundles_tot_3_1_1_0 : List PatBundle := [
 private theorem check_tot_3_1_1_0 : checkCase 5 3 1 1 0 false 8968 10000 bundles_tot_3_1_1_0 = true := by
   decide +kernel
 
-private def bundles_tot_2_2_1_0 : List PatBundle := [
+private noncomputable def bundles_tot_2_2_1_0 : List PatBundle := [
   ([5, 3, 3, 4, 4], [
       ([0, 9, 9, 9, 9], 3786500000000, [(.sumAHi, 2370349), (.nontriAzLo 0, 23703490000), (.pentOppT 0, 3786500000), (.triP1 1, 3786500000), (.triP1 2, 3786500000), (.quadQ3 3, 313000000), (.quadTau 3, 656500000), (.quadQ3 4, 313000000), (.quadTau 4, 656500000)]),
       ([1, 9, 9, 9, 9], 3786500000000, [(.y1Lo, 1352499935000), (.uHi 0, 5174327980), (.eLo 0, 50542202000), (.uHi 1, 5174327980), (.eLo 1, 50542202000), (.sumAHi, 2370349), (.nontri106 0, 2370349000), (.pentApex2 0, 378650000), (.triP1 1, 3786500000), (.triP1 2, 3786500000), (.quadQ3 3, 313000000), (.quadTau 3, 656500000), (.quadQ3 4, 313000000), (.quadTau 4, 656500000)]),
@@ -100,7 +100,7 @@ private def bundles_tot_2_2_1_0 : List PatBundle := [
 private theorem check_tot_2_2_1_0 : checkCase 5 2 2 1 0 false 13471 10000 bundles_tot_2_2_1_0 = true := by
   decide +kernel
 
-private def bundles_false_2_1_1_1 : List PatBundle := [
+private noncomputable def bundles_false_2_1_1_1 : List PatBundle := [
   ([6, 3, 3, 4, 5], [
       ([9, 9, 9, 9, 0], 3786500000000, [(.sumAHi, 2370349), (.nontriAzLo 0, 23703490000), (.hexTau 0, 3786500000), (.triP1 1, 3786500000), (.triP1 2, 3786500000), (.quadQ3 3, 313000000), (.quadTau 3, 656500000), (.nontriAzLo 4, 23703490000), (.pentOppT 4, 3786500000)]),
       ([9, 9, 9, 9, 1], 3786500000000, [(.y1Lo, 1352499935000), (.uHi 0, 5174327980), (.eLo 0, 50542202000), (.uHi 4, 5174327980), (.eLo 4, 50542202000), (.sumAHi, 2370349), (.nontriAzLo 0, 23703490000), (.hexTau 0, 3786500000), (.triP1 1, 3786500000), (.triP1 2, 3786500000), (.quadQ3 3, 313000000), (.quadTau 3, 656500000), (.nontri106 4, 2370349000), (.pentApex2 4, 378650000)]),
@@ -166,7 +166,7 @@ private def bundles_false_2_1_1_1 : List PatBundle := [
 private theorem check_false_2_1_1_1 : checkCase 5 2 1 1 1 false 1542 1000 bundles_false_2_1_1_1 = true := by
   decide +kernel
 
-private def bundles_false_2_0_3_0 : List PatBundle := [
+private noncomputable def bundles_false_2_0_3_0 : List PatBundle := [
   ([5, 5, 3, 5, 3], [
       ([0, 0, 9, 0, 9], 1646832000, [(.y1Lo, 733997520), (.uLo 0, 63075760), (.uHi 1, 2867080), (.eHi 1, 2867080), (.uLo 2, 63075760), (.uLo 3, 63075760), (.uLo 4, 63075760), (.sumAHi, 313), (.pentOppT 0, 1646832), (.pentOppA 0, 313000), (.pentOppT 1, 1646832), (.pentOppA 1, 313000), (.triP1 2, 500000), (.tri112 2, 1146832), (.pentOppT 3, 1646832), (.pentOppA 3, 313000), (.triP1 4, 500000), (.tri112 4, 1146832)]),
       ([0, 0, 9, 1, 9], 8234160000, [(.y1Lo, 3627732600), (.uLo 0, 315378800), (.uHi 1, 14335400), (.eHi 1, 14335400), (.uLo 2, 315378800), (.uLo 3, 384238800), (.eLo 3, 68860000), (.uLo 4, 384238800), (.eLo 4, 68860000), (.sumAHi, 1565), (.pentOppT 0, 8234160), (.pentOppA 0, 1565000), (.pentOppT 1, 8234160), (.pentOppA 1, 1565000), (.triP1 2, 2500000), (.tri112 2, 5734160), (.pentTau 3, 823416), (.pentApex1 3, 1565000), (.triP1 4, 2500000), (.tri112 4, 5734160)]),
@@ -230,7 +230,7 @@ private def bundles_false_2_0_3_0 : List PatBundle := [
 private theorem check_false_2_0_3_0 : checkCase 5 2 0 3 0 false 1542 1000 bundles_false_2_0_3_0 = true := by
   decide +kernel
 
-private def bundles_tri_4_0_1_0 : List PatBundle := [
+private noncomputable def bundles_tri_4_0_1_0 : List PatBundle := [
   ([5, 3, 3, 3, 3], [
       ([0, 9, 9, 9, 9], 1646832000, [(.y1Lo, 519905520), (.uLo 0, 63075760), (.uLo 1, 63075760), (.uLo 2, 206429760), (.eLo 2, 143354000), (.tNn 2, 1146832000), (.tNn 3, 1146832000), (.uLo 4, 206429760), (.eLo 4, 143354000), (.sumAHi, 313), (.pentOppA 0, 313000), (.triP1 1, 500000), (.tri112 1, 1146832), (.triP1 2, 500000), (.triP1 3, 500000), (.triP1 4, 500000), (.tri112 4, 1146832)]),
       ([1, 9, 9, 9, 9], 1506608000, [(.y1Lo, 460973880), (.uLo 0, 55363440), (.uLo 1, 55363440), (.uLo 2, 181189440), (.eLo 2, 125826000), (.tNn 2, 1006608000), (.tNn 3, 1006608000), (.uLo 4, 181189440), (.eLo 4, 125826000), (.sumAHi, 313), (.nontri106 0, 313000), (.triP1 1, 500000), (.tri112 1, 1006608), (.triP1 2, 500000), (.triP1 3, 500000), (.triP1 4, 500000), (.tri112 4, 1006608)]),
@@ -241,7 +241,7 @@ private def bundles_tri_4_0_1_0 : List PatBundle := [
 private theorem check_tri_4_0_1_0 : checkCase 5 4 0 1 0 true 539 10000 bundles_tri_4_0_1_0 = true := by
   decide +kernel
 
-private def bundles_tri_4_0_0_1 : List PatBundle := [
+private noncomputable def bundles_tri_4_0_0_1 : List PatBundle := [
   ([6, 3, 3, 3, 3], [
       ([9, 9, 9, 9, 9], 1506608000, [(.y1Lo, 460973880), (.uLo 0, 55363440), (.uLo 1, 55363440), (.uLo 2, 181189440), (.eLo 2, 125826000), (.tNn 2, 1006608000), (.tNn 3, 1006608000), (.uLo 4, 181189440), (.eLo 4, 125826000), (.sumAHi, 313), (.nontri106 0, 313000), (.triP1 1, 500000), (.tri112 1, 1006608), (.triP1 2, 500000), (.triP1 3, 500000), (.triP1 4, 500000), (.tri112 4, 1006608)])
   ])
@@ -250,7 +250,7 @@ private def bundles_tri_4_0_0_1 : List PatBundle := [
 private theorem check_tri_4_0_0_1 : checkCase 5 4 0 0 1 true 539 10000 bundles_tri_4_0_0_1 = true := by
   decide +kernel
 
-private def bundles_tot_4_0_1_0 : List PatBundle := [
+private noncomputable def bundles_tot_4_0_1_0 : List PatBundle := [
   ([5, 3, 3, 3, 3], [
       ([0, 9, 9, 9, 9], 1646832000, [(.y1Lo, 519905520), (.uLo 0, 63075760), (.uLo 1, 63075760), (.uLo 2, 206429760), (.eLo 2, 143354000), (.tNn 2, 1146832000), (.tNn 3, 1146832000), (.uLo 4, 206429760), (.eLo 4, 143354000), (.sumAHi, 313), (.pentOppT 0, 1646832), (.pentOppA 0, 313000), (.triP1 1, 500000), (.tri112 1, 1146832), (.triP1 2, 500000), (.triP1 3, 500000), (.triP1 4, 500000), (.tri112 4, 1146832)]),
       ([1, 9, 9, 9, 9], 9152446851600000, [(.eLo 0, 1213505993402000), (.rGeA 0, 1764300900000000), (.eLo 1, 1213505993402000), (.rGeA 1, 1764300900000000), (.uLo 2, 521545203288000), (.eLo 2, 362184168950000), (.tNn 2, 2897473351600000), (.rGeA 2, 1764300900000000), (.tNn 3, 2897473351600000), (.rGeA 3, 1764300900000000), (.uLo 4, 521545203288000), (.eLo 4, 362184168950000), (.rGeA 4, 1764300900000000), (.sumAHi, 2151312511), (.sumRHi, 1764300900), (.nontri106 0, 3915613411000), (.pentApex2 0, 915244685160), (.triP1 1, 6254973500000), (.tri112 1, 2897473351600), (.triP1 2, 6254973500000), (.triP1 3, 6254973500000), (.triP1 4, 6254973500000), (.tri112 4, 2897473351600)]),
@@ -261,7 +261,7 @@ private def bundles_tot_4_0_1_0 : List PatBundle := [
 private theorem check_tot_4_0_1_0 : checkCase 5 4 0 1 0 false 5920 10000 bundles_tot_4_0_1_0 = true := by
   decide +kernel
 
-private def bundles_tot_0_3_1_0 : List PatBundle := [
+private noncomputable def bundles_tot_0_3_1_0 : List PatBundle := [
   ([5, 4, 4, 4], [
       ([0, 9, 9, 9], 1000, [(.pentOppT 0, 1), (.quadTau 1, 1), (.quadTau 2, 1), (.quadTau 3, 1)]),
       ([1, 9, 9, 9], 129100363083600000, [(.eLo 0, 19365054462540000), (.rGeA 0, 15228545700000000), (.eLo 1, 19365054462540000), (.rGeA 1, 15228545700000000), (.rGeA 2, 15228545700000000), (.rGeA 3, 15228545700000000), (.sumAHi, 21703150207), (.sumRHi, 15228545700), (.nontri106 0, 36931695907000), (.pentApex2 0, 12910036308360), (.quadQ3 1, 4876759000000), (.quadTau 1, 80332773083600), (.quadQ3 2, 4876759000000), (.quadTau 2, 80332773083600), (.quadQ3 3, 4876759000000), (.quadTau 3, 80332773083600)]),
@@ -272,7 +272,7 @@ private def bundles_tot_0_3_1_0 : List PatBundle := [
 private theorem check_tot_0_3_1_0 : checkCase 4 0 3 1 0 false 11559 10000 bundles_tot_0_3_1_0 = true := by
   decide +kernel
 
-private def bundles_tot_2_0_2_0 : List PatBundle := [
+private noncomputable def bundles_tot_2_0_2_0 : List PatBundle := [
   ([5, 3, 5, 3], [
       ([0, 9, 0, 9], 1000, [(.tNn 1, 1000), (.tNn 3, 1000), (.pentOppT 0, 1), (.pentOppT 2, 1)]),
       ([0, 9, 1, 9], 10000, [(.tNn 1, 10000), (.tNn 3, 10000), (.pentOppT 0, 10), (.pentTau 2, 1)]),
@@ -300,7 +300,7 @@ private def bundles_tot_2_0_2_0 : List PatBundle := [
 private theorem check_tot_2_0_2_0 : checkCase 4 2 0 2 0 false 9920 10000 bundles_tot_2_0_2_0 = true := by
   decide +kernel
 
-private def bundles_tot_2_1_2_0 : List PatBundle := [
+private noncomputable def bundles_tot_2_1_2_0 : List PatBundle := [
   ([5, 3, 5, 3, 4], [
       ([0, 9, 0, 9, 9], 88359492100000, [(.y1Lo, 34133025600000), (.uHi 0, 97705785780), (.eHi 0, 97705785780), (.eHi 1, 29854545655), (.eHi 2, 29854545655), (.eHi 3, 29854545655), (.uLo 4, 9770578578000), (.eLo 4, 6785124012500), (.sumAHi, 21333141), (.pentOppT 0, 88359492100), (.pentOppA 0, 21333141000), (.triP1 1, 34078500000), (.tri112 1, 54280992100), (.pentOppT 2, 88359492100), (.pentOppA 2, 21333141000), (.triP1 3, 34078500000), (.tri112 3, 54280992100), (.quadQ3 4, 2817000000), (.quadTau 4, 60189492100)]),
       ([0, 9, 1, 9, 9], 74857823648400000, [(.y1Lo, 33782122443441000), (.uHi 0, 42657159867120), (.eHi 0, 42657159867120), (.eHi 1, 13034132181620), (.eLo 2, 9925260329098000), (.eLo 3, 9925260329098000), (.uLo 4, 4265715986712000), (.eLo 4, 2962302768550000), (.sumAHi, 32025785339), (.nontriAzLo 0, 227119949750000), (.pentOppT 0, 74857823648400), (.pentOppA 0, 9313790364000), (.triP1 1, 51159401500000), (.tri112 1, 23698422148400), (.nontri106 2, 32025785339000), (.pentApex2 2, 7485782364840), (.triP1 3, 51159401500000), (.tri112 3, 23698422148400), (.quadQ3 4, 4228943000000), (.quadTau 4, 32568393648400)]),
@@ -372,7 +372,7 @@ private def bundles_tot_2_1_2_0 : List PatBundle := [
 private theorem check_tot_2_1_2_0 : checkCase 5 2 1 2 0 false 14397 10000 bundles_tot_2_1_2_0 = true := by
   decide +kernel
 
-private def bundles_tot_3_0_2_0 : List PatBundle := [
+private noncomputable def bundles_tot_3_0_2_0 : List PatBundle := [
   ([5, 3, 5, 3, 3], [
       ([0, 9, 0, 9, 9], 1646832000, [(.y1Lo, 833381280), (.uLo 0, 63075760), (.uLo 1, 63075760), (.uLo 2, 63075760), (.uLo 3, 63075760), (.uLo 4, 412859520), (.eLo 4, 286708000), (.sumAHi, 313), (.pentOppT 0, 1646832), (.pentOppA 0, 313000), (.triP1 1, 500000), (.tri112 1, 1146832), (.pentOppT 2, 1646832), (.pentOppA 2, 313000), (.triP1 3, 500000), (.tri112 3, 1146832), (.triP1 4, 500000), (.tri112 4, 1146832)]),
       ([0, 9, 1, 9, 9], 131118684007300000, [(.eHi 0, 44301847429015), (.rGeA 0, 31079741900000000), (.eHi 1, 44301847429015), (.rGeA 1, 31079741900000000), (.uLo 2, 2925991896116500), (.rGeA 2, 31079741900000000), (.uLo 3, 2925991896116500), (.rGeA 3, 31079741900000000), (.uLo 4, 28997572862628000), (.eLo 4, 20137203376825000), (.rGeA 4, 31079741900000000), (.sumAHi, 576997033), (.sumRHi, 31079741900), (.pentOppT 0, 131118684007300), (.pentOppA 0, 31656738933000), (.triP1 1, 50569870500000), (.tri112 1, 80548813507300), (.nontri106 2, 31656738933000), (.pentTau 2, 12109073169540), (.pentApex2 2, 1002795231190), (.triP1 3, 50569870500000), (.tri112 3, 80548813507300), (.triP1 4, 50569870500000), (.tri112 4, 80548813507300)]),
@@ -400,7 +400,7 @@ private def bundles_tot_3_0_2_0 : List PatBundle := [
 private theorem check_tot_3_0_2_0 : checkCase 5 3 0 2 0 false 11824 10000 bundles_tot_3_0_2_0 = true := by
   decide +kernel
 
-private def bundles_tot_3_0_1_1 : List PatBundle := [
+private noncomputable def bundles_tot_3_0_1_1 : List PatBundle := [
   ([6, 3, 3, 3, 5], [
       ([9, 9, 9, 9, 0], 1646832000, [(.y1Lo, 117396910), (.uHi 0, 2691800), (.eHi 0, 2691800), (.rGeA 0, 313000000), (.uLo 1, 55363440), (.tNn 1, 140224000), (.rGeA 1, 313000000), (.uLo 2, 67288740), (.eLo 2, 11925300), (.tNn 2, 1646832000), (.uLo 3, 92529060), (.eLo 3, 29453300), (.rGeA 3, 313000000), (.uLo 4, 63075760), (.rGeA 4, 313000000), (.sumRHi, 313), (.nontri106 0, 313000), (.hexTau 0, 1646832), (.triP1 1, 500000), (.tri112 1, 1006608), (.tri107 2, 31300), (.triP1 3, 500000), (.tri112 3, 1146832), (.pentOppT 4, 1646832), (.pentOppA 4, 313000)]),
       ([9, 9, 9, 9, 1], 1597253070320000, [(.uHi 0, 831085394932), (.eLo 0, 156479421054800), (.rGeA 0, 309718360000000), (.uLo 1, 58694381367600), (.rGeA 1, 309718360000000), (.uLo 2, 192090702657600), (.eLo 2, 133396321290000), (.tNn 2, 1067170570320000), (.rGeA 2, 309718360000000), (.tNn 3, 1067170570320000), (.rGeA 3, 309718360000000), (.uLo 4, 50287781796800), (.eLo 4, 289875742344800), (.rGeA 4, 309718360000000), (.sumAHi, 22113285), (.sumRHi, 309718360), (.nontri106 0, 331831645000), (.hexTau 0, 1597253070320), (.triP1 1, 530082500000), (.tri112 1, 1067170570320), (.triP1 2, 530082500000), (.triP1 3, 530082500000), (.nontri106 4, 331831645000), (.pentApex2 4, 159725307032)]),

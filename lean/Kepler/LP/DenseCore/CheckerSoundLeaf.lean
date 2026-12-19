@@ -639,7 +639,7 @@ private theorem if_and_eq {α : Type} (a b : Bool) (t e : α) :
     (if (a && b) = true then t else e) = (if a = true then (if b = true then t else e) else e) := by
   cases a <;> cases b <;> rfl
 
-private def optRun (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
+private noncomputable def optRun (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat)
     (rest : List Nat) : Option (PNTree8 × Nat × Nat) → Option (PNTree8 × Nat × Nat)
   | none => none
   | some (t', gp', gn') => runDenseRows dgc dps p rest t' gp' gn'

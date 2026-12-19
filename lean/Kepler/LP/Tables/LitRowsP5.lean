@@ -28,7 +28,7 @@ open GraphData
 
 /-! ## §0 Fast kernel floor/ceil rounding check helpers -/
 
-private def checkFloorList (p mul : ℕ) : List ℤ → List ℚ → Bool
+private noncomputable def checkFloorList (p mul : ℕ) : List ℤ → List ℚ → Bool
   | [], [] => true
   | m :: ms, a :: qs =>
       let s : ℤ := (10 : ℤ) ^ (p * mul)
@@ -39,7 +39,7 @@ private def checkFloorList (p mul : ℕ) : List ℤ → List ℚ → Bool
       checkFloorList p mul ms qs
   | _, _ => false
 
-private def checkCeilRhs (p mul : ℕ) (m : ℤ) (b : ℚ) : Bool :=
+private noncomputable def checkCeilRhs (p mul : ℕ) (m : ℤ) (b : ℚ) : Bool :=
   let v := b * q10 p * q10 (p * mul)
   decide ((m : ℚ) - 1 < v) && decide (v ≤ (m : ℚ))
 
@@ -134,7 +134,7 @@ private theorem rowX_map_eq {α : Type} {p : ℕ} (mul : ℕ)
 /-! ## §1 Literal `.dat` rows of the landed 79 families (p = 5) -/
 
 /-- Literal `.dat` row of a landed family at its own scale class. -/
-def litRowFam5 : Fam → GraphData → Nat → Row
+noncomputable def litRowFam5 : Fam → GraphData → Nat → Row
   | .azim_sum, g, i => { terms := (g.nodeDarts (el g i)).map (fun d => ((LpVar.azim d), 10000000000)), rhs := 62831853072 }
   | .azim_sum_neg, g, i => { terms := (g.nodeDarts (el g i)).map (fun d => ((LpVar.azim d), -10000000000)), rhs := -62831853071 }
   | .rhazim_sum, g, i => { terms := [((LpVar.rho (el g i)), -62831900000)] ++ (g.nodeDarts (el g i)).map (fun d => ((LpVar.rhazim d), 10000000000)), rhs := 0 }
@@ -231,7 +231,7 @@ theorem litRowFam5_spec (f : Fam) (g : GraphData) (i : Nat) :
 
 /-- Literal `.dat` row of an extended family; the landed 79 go through
 `litRowFam` (lifted). -/
-def litRowP5 : FamX → GraphData → Nat → RowX
+noncomputable def litRowP5 : FamX → GraphData → Nat → RowX
   | .inl f, g, i => liftRow (litRowFam5 f g i)
   | .main, g, _ => { terms := (g.elements).map (fun x => (LpVarX.inl (LpVar.ln x), -1000000000000000)), rhs := -12000000000000000 }
   | .RHBHI, g, i => { terms := [((LpVarX.inl (LpVar.azim (dr g i))), 10607400000), ((LpVarX.inl (LpVar.rhazim (dr g i))), -10000000000)], rhs := 0 }

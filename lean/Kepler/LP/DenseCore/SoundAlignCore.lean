@@ -32,7 +32,7 @@ theorem forall_p34567 {P : Nat → Prop}
   have hp : p = 3 ∨ p = 4 ∨ p = 5 ∨ p = 6 ∨ p = 7 := by omega
   rcases hp with rfl | rfl | rfl | rfl | rfl <;> assumption
 
-def litRowFamB (p : Nat) : Fam → GraphData → Nat → Row
+noncomputable def litRowFamB (p : Nat) : Fam → GraphData → Nat → Row
   | f, g, i =>
     match p with
     | 3 => litRowFam3 f g i

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate literal balanced ArchTree modules for StaticCert (Hex / Pent).
+"""Generate literal balanced ArchTree modules for StaticCert (Hex / Pent / Quad).
 
 Zero hardcoded local paths: all paths are passed via CLI flags.
 Emits zero-Mathlib `ArchTree` modules (`noncomputable def` to skip bytecode/IR codegen)
-and separate `ArchToList` modules proving `archTree.toListAux [] = <Fam>Data := rfl`.
+and (for Hex / Pent) separate `ArchToList` modules proving `archTree.toListAux [] = <Fam>Data := rfl`.
 """
 import argparse
 import hashlib
@@ -108,6 +108,8 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
         fam_cap, depth, n_sub_files = "Hex", 12, 1
     elif family == "pent":
         fam_cap, depth, n_sub_files = "Pent", 14, 8
+    elif family == "quad":
+        fam_cap, depth, n_sub_files = "Quad", 11, 1
     else:
         raise ValueError(f"Unsupported family: {family}")
 
@@ -130,6 +132,48 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
         f"-- INPUT_SHA256: {sha}\n"
         f"-- DO NOT HAND-EDIT\n"
     )
+
+    if family == "quad":
+        # Quad exports `quadArchDepth`/`quadArchTree` directly in `Kepler.Graphs.StaticCert`
+        # (with `sub_*` isolated under `QuadArchTree` to avoid collisions with Hex/Pent).
+        # `quadArchTree_toList` lives in `SoundFastEq.lean`, so no `QuadCertArchToList.lean` is emitted.
+        sub_ns = f"Kepler.Graphs.StaticCert.{fam_cap}ArchTree"
+        lines = [
+            header,
+            "module",
+            "",
+            "public import Kepler.Graphs.StaticCert.CheckerSpec",
+            "",
+            "@[expose] public section",
+            "",
+            "namespace Kepler.Graphs.StaticCert",
+            "",
+            "set_option maxRecDepth 1000000",
+            "set_option maxHeartbeats 0",
+            "",
+            f"namespace {fam_cap}ArchTree",
+            "",
+        ]
+        for i in range(n_subs):
+            lo = i * sub_size
+            chunk = [fmt_graph(g) for g in graphs[lo : lo + sub_size]]
+            expr = build_tree_expr(chunk, 0, sub_size, sub_depth)
+            lines.append(f"noncomputable def {sub_names[i]} : ArchTree :=")
+            lines.append(f"  {expr}")
+            lines.append("")
+        lines.append(f"end {fam_cap}ArchTree")
+        lines.append("")
+        lines.append(f"def {depth_name} : Nat := {depth}")
+        lines.append("")
+        qualified_subs = [f"{fam_cap}ArchTree.{s}" for s in sub_names]
+        root_expr = build_sub_node_expr(qualified_subs, 0, depth - sub_depth)
+        lines.append(f"noncomputable def {tree_name} : ArchTree :=")
+        lines.append(f"  {root_expr}")
+        lines.append("")
+        lines.append("end Kepler.Graphs.StaticCert")
+        (out_dir / f"{fam_cap}CertArchTree.lean").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"Emitted {fam_cap}CertArchTree ({len(graphs)} graphs, depth={depth}, {n_subs} subtrees, 1 subfile)")
+        return
 
     if n_sub_files == 1:
         lines = [
@@ -231,7 +275,7 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--family", required=True, choices=["hex", "pent"])
+    ap.add_argument("--family", required=True, choices=["hex", "pent", "quad"])
     ap.add_argument("--archive", required=True)
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()

@@ -343,7 +343,7 @@ def siCapTight56K (VB : SI) : SI :=
 
 /-! ## Binary-Bit-Dispatched `Tree4` (Legacy Compat) & `Block16` + `Tree8` (Hot Path) -/
 
-def tree4GetStep {α : Type} (next : Tree4 α → Nat → Option α) (t : Tree4 α) (i : Nat) : Option α :=
+noncomputable def tree4GetStep {α : Type} (next : Tree4 α → Nat → Option α) (t : Tree4 α) (i : Nat) : Option α :=
   Tree4.casesOn t none fun val c0 c1 c2 c3 =>
     Bool.casesOn (Nat.beq i Nat.zero)
       (let q := Nat.shiftRight i 2
@@ -352,11 +352,11 @@ def tree4GetStep {α : Type} (next : Tree4 α → Nat → Option α) (t : Tree4 
          (Bool.casesOn (Nat.beq (Nat.land i 1) Nat.zero) (next c1 q) (next c0 q)))
       val
 
-def tree4GetK {α : Type} : Tree4 α → Nat → Option α :=
+noncomputable def tree4GetK {α : Type} : Tree4 α → Nat → Option α :=
   tree4GetStep (tree4GetStep (tree4GetStep (tree4GetStep
     (tree4GetStep (tree4GetStep (tree4GetStep (tree4GetStep Tree4.get)))))))
 
-def tree4SetStep {α : Type} (next : Tree4 α → Nat → α → Tree4 α) (t : Tree4 α) (i : Nat) (x : α) : Tree4 α :=
+noncomputable def tree4SetStep {α : Type} (next : Tree4 α → Nat → α → Tree4 α) (t : Tree4 α) (i : Nat) (x : α) : Tree4 α :=
   Tree4.casesOn t
     (Bool.casesOn (Nat.beq i Nat.zero)
       (let q := Nat.shiftRight i 2
@@ -380,7 +380,7 @@ def tree4SetStep {α : Type} (next : Tree4 α → Nat → α → Tree4 α) (t : 
              (.node val (next c0 q x) c1 c2 c3)))
         (.node (some x) c0 c1 c2 c3))
 
-def tree4Set8K {α : Type} : Tree4 α → Nat → α → Tree4 α :=
+noncomputable def tree4Set8K {α : Type} : Tree4 α → Nat → α → Tree4 α :=
   tree4SetStep (tree4SetStep (tree4SetStep (tree4SetStep
     (tree4SetStep (tree4SetStep (tree4SetStep (tree4SetStep (fun t _ _ => t))))))))
 
@@ -1007,7 +1007,7 @@ def mkCoordS56K (box : SBox56) (k : Nat) : Option SJet56 :=
         (some (Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩))))
       (some (Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩))))
 
-def sRule56K (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
+noncomputable def sRule56K (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
     (box : SBox56) (pre : Tree4 SJet56) (nd : NNode 6) : Option SJet56 :=
   let op := nd.op
   Bool.casesOn (Nat.ble op 3)
@@ -1048,7 +1048,7 @@ def sRule56K (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
       (Bool.casesOn (Nat.ble (Nat.add nd.a 1) len) false (Nat.ble (Nat.add nd.b 1) len)))
     true
 
-def sFuseNodes56K (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56) (box : SBox56) :
+noncomputable def sFuseNodes56K (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56) (box : SBox56) :
     List (NNode 6) → Nat → Tree4 SJet56 → Option SJet56 → Option SJet56
   | [], _, _, last => last
   | nd :: rest, len, pre, _ =>
