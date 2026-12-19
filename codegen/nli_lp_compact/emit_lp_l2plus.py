@@ -324,8 +324,8 @@ def emit_batched_tree_section(
             tname = root_tree_name if is_root else f"{prefix}_t{idx}"
             hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
-            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus :=\n{format_lp_tree_l2plus(node)}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"noncomputable def {tname} : LpTreeL2Plus :=\n{format_lp_tree_l2plus(node)}")
             decls.append(
                 f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true := by decide +kernel"
             )
@@ -343,8 +343,8 @@ def emit_batched_tree_section(
             tname = root_tree_name if is_root else f"{prefix}_t{idx}"
             hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
-            decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
             decls.append(
                 f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true :=\n"
                 f"  {checker}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
@@ -364,9 +364,9 @@ def emit_batched_tree_section(
             tname = root_tree_name if is_root else f"{prefix}_t{idx}"
             hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : LpTreeL2Plus := .monoPin {dim} {th} {node['t']} {sqrt_list_lit(node['s'])} {tC}"
+                f"noncomputable def {tname} : LpTreeL2Plus := .monoPin {dim} {th} {node['t']} {sqrt_list_lit(node['s'])} {tC}"
             )
             decls.append(
                 f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true :=\n"
@@ -387,9 +387,9 @@ def emit_batched_tree_section(
             tname = root_tree_name if is_root else f"{prefix}_t{idx}"
             hname = cert_thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : LpTreeL2Plus := .concaveSplit {dim} {node['t']} {sqrt_list_lit(node['s'])} {tLo} {tHi}"
+                f"noncomputable def {tname} : LpTreeL2Plus := .concaveSplit {dim} {node['t']} {sqrt_list_lit(node['s'])} {tLo} {tHi}"
             )
             decls.append(
                 f"{vis}theorem {hname} : {checker} {dags_expr} ({guard_expr}) {sp_s} {xname} {tname} = true :=\n"
@@ -414,11 +414,13 @@ def wrap_zero_mathlib_module(
     hdr = emit.make_header(GENERATOR_ID, input_sha256, note=note)
     base_imp = CORE_FLAT56_IMPORT if engine == "flat56" else CORE_L2PLUS_IMPORT
     imps = [base_imp] + (extra_imports or [])
-    imp_block = "\n".join(f"import {m}" for m in imps)
+    imp_block = "\n".join(f"public import {m}" for m in imps)
     return (
         hdr
+        + "module\n\n"
         + imp_block
-        + f"\n\nnamespace {namespace}\n\n"
+        + "\n\n@[expose] public section\n\n"
+        + f"namespace {namespace}\n\n"
         + "open OxI\n"
         + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
         + "open Kepler.Nli.Engines.LpCompact\n\n"
@@ -643,8 +645,66 @@ def _strip_s8_monopin(text: str, dims: set[int]) -> str:
     return text
 
 
+_ANALYTIC_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^mkCosElimAdapter (\d+ (?:true|false) .*)$"), r"LpAnalyticSpec.cosElim \1"),
+    (re.compile(r"^mkRhazimCosAdapter 0 false (.*)$"), r"LpAnalyticSpec.rhazimCos0 \1"),
+    (re.compile(r"^mkSolTanAdapter false false (.*)$"), r"LpAnalyticSpec.solTan0 \1"),
+    (re.compile(r"^mkEulerTaumAdapter ⟨\(0 : Int\), 0⟩ (.*)$"), r"LpAnalyticSpec.eulerTaum0 \1"),
+    (re.compile(r"^mkCleanDerivLinAdapter (\d+ (?:true|false) ⟨\((?!0 :)-?\d+ : Int\), \d+⟩) ⟨\(0 : Int\), 0⟩$"),
+     r"LpAnalyticSpec.cleanDerivLin \1"),
+    (re.compile(r"^mkMuAdapter (\d+ ⟨\((?!0 :)-?\d+ : Int\), \d+⟩)$"), r"LpAnalyticSpec.mu \1"),
+    (re.compile(r"^mkUy2Adapter (\d+ ⟨\((?!0 :)-?\d+ : Int\), \d+⟩)$"), r"LpAnalyticSpec.uy2 \1"),
+]
+
+
+def _convert_analytic_expr(expr: str) -> str | None:
+    expr = expr.strip()
+    for pat, repl in _ANALYTIC_RULES:
+        if pat.match(expr):
+            return pat.sub(repl, expr)
+    return None
+
+
+def _apply_analytic_lp_speedup(text: str) -> str | None:
+    if "Kepler.Nli.Engines.LpCompact.FlatCore" not in text:
+        return None
+    if "checkLpTreeFlat56" not in text:
+        return None
+    dag_re = re.compile(r"^((?:@\[expose\] )?noncomputable def \S+_dag\d+ : )Nat → List QR → List \(NNode 6\)( := )(.+)$", re.M)
+    matches = list(dag_re.finditer(text))
+    if not matches:
+        return None
+    repls: list[tuple[int, int, str]] = []
+    for m in matches:
+        conv = _convert_analytic_expr(m.group(3))
+        if conv is None:
+            return None
+        repls.append((m.start(), m.end(), f"{m.group(1)}LpAnalyticSpec{m.group(2)}{conv}"))
+    out = text
+    for s, e, r in reversed(repls):
+        out = out[:s] + r + out[e:]
+    out = out.replace("Kepler.Nli.Engines.LpCompact.FlatCore", "Kepler.Nli.Engines.LpCompact.AnalyticLpCore")
+    out = out.replace("List (Nat → List QR → List (NNode 6))", "List LpAnalyticSpec")
+    out = out.replace("checkLpTreeFlat56", "checkLpTreeAnalytic")
+    return out
+
+
+_ANALYTIC_SKIP_SHARDS = frozenset({
+    "Cert_nliLp_2763799127_cos_elim_S1.lean",
+    "Cert_nliLp_2763799127_cos_elim_S2.lean",
+    "Cert_nliLp_5943578801_cos_elim.lean",
+    "Cert_nliLp_6410081357_cos_elim.lean",
+    "Cert_nliLp_7409690040_cos_elim.lean",
+    "Cert_nliLp_3137600529_cos_elim.lean",
+    "Cert_nliLp_5000076558_cos_elim_S0.lean",
+    "Cert_nliLp_6725783616_cos_elim_S1.lean",
+})
+
+
 def _apply_shard_speedups(fp: Path) -> None:
     name = fp.name
+    if name in _ANALYTIC_SKIP_SHARDS:
+        return
     if name.startswith("Cert_nliLp_1085358243_cos_elim_S") and name.endswith(".lean"):
         txt = fp.read_text(encoding="utf-8")
         if _COS1085_OLD_DAG in txt:
@@ -681,6 +741,12 @@ def _apply_shard_speedups(fp: Path) -> None:
         dims = ({4} if pin_y5 else set()) | ({5} if pin_y6 else set())
         txt = _strip_s8_monopin(txt, dims)
         fp.write_text(txt, encoding="utf-8")
+        return
+    if name.startswith("Cert_nliLp_") and name.endswith(".lean"):
+        txt = fp.read_text(encoding="utf-8")
+        upgraded = _apply_analytic_lp_speedup(txt)
+        if upgraded is not None:
+            fp.write_text(upgraded, encoding="utf-8")
 
 
 def emit_wave_from_seeds(

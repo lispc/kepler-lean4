@@ -7,6 +7,7 @@ module
 
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.LpCompact.W2.HelpersW2
+public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_7394240696_sol_tan_S0
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_7394240696_sol_tan_S1
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_7394240696_sol_tan_S2
@@ -46,8 +47,8 @@ theorem lpW2_7394240696 : lpIneqStatement_084 := by
   have huc_c : (qrToQ ⟨(6621 : Int), 7999⟩ : ℝ) = (6621 / 8000 : ℝ) := by simp only [qrToQ_def]; norm_num
   have hRm_c : (qrToQ ⟨(3 : Int), 999999999999⟩ : ℝ) = (3 / 1000000000000 : ℝ) := by simp only [qrToQ_def]; norm_num
   have huy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩ i) : ℝ)) = vec6 (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ)) := by funext i; fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num)
-  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), CheckLpTreeOK [mkSolTanAdapter false false ⟨(6621 : Int), 7999⟩ (vec6 ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩) ⟨(3 : Int), 999999999999⟩] none [(0, 1), (1, 2)] b t → (tBox b).mem x → 0 < solTanTarget false false (6621 / 8000 : ℝ) (vec6 (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ))) (3 / 1000000000000 : ℝ) x := by
-    intro b t hchk hmem; have hp := solTan_pos_of_treeOK false false ⟨(6621 : Int), 7999⟩ (vec6 ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩) ⟨(3 : Int), 999999999999⟩ none b [(0, 1), (1, 2)] t hchk x hmem (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; exact hsp0; exact hsp1) trivial; rwa [huc_c, huy_c, hRm_c] at hp
+  have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), checkLpTreeAnalytic [.solTan0 ⟨(6621 : Int), 7999⟩ (vec6 ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩) ⟨(3 : Int), 999999999999⟩] none [(0, 1), (1, 2)] b t = true → (tBox b).mem x → 0 < solTanTarget false false (6621 / 8000 : ℝ) (vec6 (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ))) (3 / 1000000000000 : ℝ) x := by
+    intro b t hchk hmem; have hp := solTan0_pos_of_analytic ⟨(6621 : Int), 7999⟩ (vec6 ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(-19 : Int), 99⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩ ⟨(49 : Int), 499⟩) ⟨(3 : Int), 999999999999⟩ none b [(0, 1), (1, 2)] t hchk x hmem (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; exact hsp0; exact hsp1) trivial; rwa [huc_c, huy_c, hRm_c] at hp
   have hpos : 0 < solTanTarget false false (6621 / 8000 : ℝ) (vec6 (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) (-(19 / 100 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ)) ((49 / 500 : ℝ))) (3 / 1000000000000 : ℝ) x := by
     by_cases hc_0_9299 : y1 ≤ (113 / 50 : ℝ)
     · by_cases hc_1_8977 : y2 ≤ (113 / 50 : ℝ)
@@ -55,22 +56,22 @@ theorem lpW2_7394240696 : lpIneqStatement_084 := by
         · by_cases hc_3_6047 : y4 ≤ (113 / 50 : ℝ)
           · by_cases hc_4_7294 : y5 ≤ (113 / 50 : ℝ)
             · by_cases hc_5_4042 : y6 ≤ (113 / 50 : ℝ)
-              · exact hrun box_nliLp_7394240696_sol_tan_s0 tree_nliLp_7394240696_sol_tan_s0 (lpCert cert_nliLp_7394240696_sol_tan_s0) fun i => by
+              · exact hrun box_nliLp_7394240696_sol_tan_s0 tree_nliLp_7394240696_sol_tan_s0 cert_nliLp_7394240696_sol_tan_s0 fun i => by
                   fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨hb2.1, hc_1_8977⟩; exact ⟨hb3.1, hc_2_3957⟩; exact ⟨hb4.1, hc_3_6047⟩; exact ⟨hb5.1, hc_4_7294⟩; exact ⟨hb6.1, hc_5_4042⟩
-              · exact hrun box_nliLp_7394240696_sol_tan_s1 tree_nliLp_7394240696_sol_tan_s1 (lpCert cert_nliLp_7394240696_sol_tan_s1) fun i => by
+              · exact hrun box_nliLp_7394240696_sol_tan_s1 tree_nliLp_7394240696_sol_tan_s1 cert_nliLp_7394240696_sol_tan_s1 fun i => by
                   fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s1, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨hb2.1, hc_1_8977⟩; exact ⟨hb3.1, hc_2_3957⟩; exact ⟨hb4.1, hc_3_6047⟩; exact ⟨hb5.1, hc_4_7294⟩; exact ⟨le_of_not_ge hc_5_4042, hb6.2⟩
-            · exact hrun box_nliLp_7394240696_sol_tan_s2 tree_nliLp_7394240696_sol_tan_s2 (lpCert cert_nliLp_7394240696_sol_tan_s2) fun i => by
+            · exact hrun box_nliLp_7394240696_sol_tan_s2 tree_nliLp_7394240696_sol_tan_s2 cert_nliLp_7394240696_sol_tan_s2 fun i => by
                 fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s2, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨hb2.1, hc_1_8977⟩; exact ⟨hb3.1, hc_2_3957⟩; exact ⟨hb4.1, hc_3_6047⟩; exact ⟨le_of_not_ge hc_4_7294, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-          · exact hrun box_nliLp_7394240696_sol_tan_s3 tree_nliLp_7394240696_sol_tan_s3 (lpCert cert_nliLp_7394240696_sol_tan_s3) fun i => by
+          · exact hrun box_nliLp_7394240696_sol_tan_s3 tree_nliLp_7394240696_sol_tan_s3 cert_nliLp_7394240696_sol_tan_s3 fun i => by
               fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s3, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨hb2.1, hc_1_8977⟩; exact ⟨hb3.1, hc_2_3957⟩; exact ⟨le_of_not_ge hc_3_6047, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
         · by_cases hc_3_6047 : y4 ≤ (113 / 50 : ℝ)
-          · exact hrun box_nliLp_7394240696_sol_tan_s4 tree_nliLp_7394240696_sol_tan_s4 (lpCert cert_nliLp_7394240696_sol_tan_s4) fun i => by
+          · exact hrun box_nliLp_7394240696_sol_tan_s4 tree_nliLp_7394240696_sol_tan_s4 cert_nliLp_7394240696_sol_tan_s4 fun i => by
               fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s4, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨hb2.1, hc_1_8977⟩; exact ⟨le_of_not_ge hc_2_3957, hb3.2⟩; exact ⟨hb4.1, hc_3_6047⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-          · exact hrun box_nliLp_7394240696_sol_tan_s5 tree_nliLp_7394240696_sol_tan_s5 (lpCert cert_nliLp_7394240696_sol_tan_s5) fun i => by
+          · exact hrun box_nliLp_7394240696_sol_tan_s5 tree_nliLp_7394240696_sol_tan_s5 cert_nliLp_7394240696_sol_tan_s5 fun i => by
               fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s5, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨hb2.1, hc_1_8977⟩; exact ⟨le_of_not_ge hc_2_3957, hb3.2⟩; exact ⟨le_of_not_ge hc_3_6047, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-      · exact hrun box_nliLp_7394240696_sol_tan_s6 tree_nliLp_7394240696_sol_tan_s6 (lpCert cert_nliLp_7394240696_sol_tan_s6) fun i => by
+      · exact hrun box_nliLp_7394240696_sol_tan_s6 tree_nliLp_7394240696_sol_tan_s6 cert_nliLp_7394240696_sol_tan_s6 fun i => by
           fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s6, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨hb1.1, hc_0_9299⟩; exact ⟨le_of_not_ge hc_1_8977, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
-    · exact hrun box_nliLp_7394240696_sol_tan_s7 tree_nliLp_7394240696_sol_tan_s7 (lpCert cert_nliLp_7394240696_sol_tan_s7) fun i => by
+    · exact hrun box_nliLp_7394240696_sol_tan_s7 tree_nliLp_7394240696_sol_tan_s7 cert_nliLp_7394240696_sol_tan_s7 fun i => by
         fin_cases i <;> (dsimp [x, box_nliLp_7394240696_sol_tan_s7, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact ⟨le_of_not_ge hc_0_9299, hb1.2⟩; exact ⟨hb2.1, hb2.2⟩; exact ⟨hb3.1, hb3.2⟩; exact ⟨hb4.1, hb4.2⟩; exact ⟨hb5.1, hb5.2⟩; exact ⟨hb6.1, hb6.2⟩
   have hres := solY_of_solTan_box (U_up := (42851 / 100000 : ℝ)) false false ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by norm_num) (by norm_num) (by norm_num) (fun hsq => by cases hsq) hpos
   simp only [Bool.false_eq_true, ↓reduceIte, vec6] at hres; linarith

@@ -34,8 +34,8 @@ set_option autoImplicit false
 
 private theorem eval_7761782916_face {b : CBox6} {t : LpTreeL2Plus} {sp : List (Fin 6 × Fin 6)}
     (hsub : ∀ x, (tBox b).mem x → ∀ i : Fin 6, 2 ≤ x i ∧ x i ≤ 63 / 25)
-    (hc : CheckLpTreeOK [mkEulerTaumAdapter ⟨0, 0⟩ ⟨3669, 1999⟩
-      (vec6 ⟨-137, 999⟩ ⟨-137, 999⟩ ⟨-137, 999⟩ ⟨-17, 99⟩ ⟨-17, 99⟩ ⟨-17, 99⟩)] none sp b t)
+    (hc : checkLpTreeAnalytic [.eulerTaum0 ⟨3669, 1999⟩
+      (vec6 ⟨-137, 999⟩ ⟨-137, 999⟩ ⟨-137, 999⟩ ⟨-17, 99⟩ ⟨-17, 99⟩ ⟨-17, 99⟩)] none sp b t = true)
     {a1 a2 a3 a4 a5 a6 : ℝ} (hm : (tBox b).mem (vec6 a1 a2 a3 a4 a5 a6))
     (hsp : ∀ p ∈ sp, vec6 a1 a2 a3 a4 a5 a6 p.1 ≤ vec6 a1 a2 a3 a4 a5 a6 p.2) :
     0 < taum a1 a2 a3 a4 a5 a6 + -(17 / 100 : ℝ) * a4 + -(17 / 100 : ℝ) * a5 + -(17 / 100 : ℝ) * a6 +
@@ -61,7 +61,7 @@ theorem face_7761782916_HHH {y1 y2 y3 : ℝ}
     (fun a1 a2 a3 a4 a5 a6 h b1 b2 b3 e4 e5 e6 => by rw [taum_swap23]; have := h b1 b3 b2 e4 e6 e5; linarith)
     (fun a1 a2 a3 a4 a5 a6 h12 h23 b1 b2 b3 e4 e5 e6 => by
       subst e4; subst e5; subst e6
-      exact eval_7761782916_face hsub (lpCert cert_nliLp_7761782916_face_3d_HHH) (fun i => by
+      exact eval_7761782916_face hsub cert_nliLp_7761782916_face_3d_HHH (fun i => by
         fin_cases i <;> (dsimp [box_nliLp_7761782916_face_3d_HHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b2 | exact b3))
         (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; exact h12; exact h23))
     y1 y2 y3 (63 / 25) (63 / 25) (63 / 25) h1 h2 h3 rfl rfl rfl
@@ -79,8 +79,8 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
   simp only [hf1, hf2] at hy1 hy2 hy3 hy4 hy5 hy6
   rw [hf3, hf4, hf5, hf6]
   have heval : ∀ {b t sp} (hsub : ∀ x, (tBox b).mem x → ∀ i : Fin 6, 2 ≤ x i ∧ x i ≤ 63 / 25)
-      (hc : CheckLpTreeOK [mkEulerTaumAdapter ⟨0, 0⟩ ⟨1831, 999⟩
-        (vec6 ⟨-9, 49⟩ ⟨-9, 49⟩ ⟨-9, 49⟩ ⟨-1, 7⟩ ⟨-1, 7⟩ ⟨-1, 7⟩)] none sp b t)
+      (hc : checkLpTreeAnalytic [.eulerTaum0 ⟨1831, 999⟩
+        (vec6 ⟨-9, 49⟩ ⟨-9, 49⟩ ⟨-9, 49⟩ ⟨-1, 7⟩ ⟨-1, 7⟩ ⟨-1, 7⟩)] none sp b t = true)
       {a1 a2 a3 a4 a5 a6 : ℝ}, (tBox b).mem (vec6 a1 a2 a3 a4 a5 a6) →
       (∀ p ∈ sp, vec6 a1 a2 a3 a4 a5 a6 p.1 ≤ vec6 a1 a2 a3 a4 a5 a6 p.2) →
       0 < taum a1 a2 a3 a4 a5 a6 + -(1 / 8 : ℝ) * a4 + -(1 / 8 : ℝ) * a5 + -(1 / 8 : ℝ) * a6 +
@@ -97,12 +97,12 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
       intro x hx i; have hi := hx i
       fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩)
     by_cases h23 : a2 ≤ a3
-    · exact heval hsub (lpCert cert_nliLp_1395142356_face_3d_LLH) (fun i => by
+    · exact heval hsub cert_nliLp_1395142356_face_3d_LLH (fun i => by
         fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b2 | exact b3))
         (fun p hp => by simp at hp; subst hp; exact h23)
     · rw [taum_swap23]
       have := heval (a1 := a1) (a2 := a3) (a3 := a2) (a4 := 63 / 25) (a5 := 2) (a6 := 2)
-        hsub (lpCert cert_nliLp_1395142356_face_3d_LLH) (fun i => by
+        hsub cert_nliLp_1395142356_face_3d_LLH (fun i => by
         fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b3 | exact b2))
         (fun p hp => by simp at hp; subst hp; exact le_of_not_ge h23)
       linarith
@@ -114,12 +114,12 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
       intro x hx i; have hi := hx i
       fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩)
     by_cases h23 : a2 ≤ a3
-    · exact heval hsub (lpCert cert_nliLp_1395142356_face_3d_LHH) (fun i => by
+    · exact heval hsub cert_nliLp_1395142356_face_3d_LHH (fun i => by
         fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b2 | exact b3))
         (fun p hp => by simp at hp; subst hp; exact h23)
     · rw [taum_swap23]
       have := heval (a1 := a1) (a2 := a3) (a3 := a2) (a4 := 2) (a5 := 63 / 25) (a6 := 63 / 25)
-        hsub (lpCert cert_nliLp_1395142356_face_3d_LHH) (fun i => by
+        hsub cert_nliLp_1395142356_face_3d_LHH (fun i => by
         fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact b1 | exact b3 | exact b2))
         (fun p hp => by simp at hp; subst hp; exact le_of_not_ge h23)
       linarith
@@ -143,7 +143,7 @@ theorem lpW1_1395142356 : lpIneqStatement_085 := by
         (fun b1 b2 b3 b4 b5 b6 h c1 c2 c3 e4 e5 e6 => by rw [taum_swap23]; have := h c1 c3 c2 e4 e6 e5; linarith)
         (fun b1 b2 b3 b4 b5 b6 h12 h23 c1 c2 c3 e4 e5 e6 => by
           subst e4; subst e5; subst e6
-          exact heval hsub (lpCert cert_nliLp_1395142356_face_3d_LLL) (fun i => by
+          exact heval hsub cert_nliLp_1395142356_face_3d_LLL (fun i => by
             fin_cases i <;> (dsimp [box_nliLp_1395142356_face_3d_LLL, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact c1 | exact c2 | exact c3))
             (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; exact h12; exact h23))
         y1 y2 y3 2 2 2 hy1 hy2 hy3 rfl rfl rfl

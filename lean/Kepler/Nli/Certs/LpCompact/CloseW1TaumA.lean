@@ -4,6 +4,7 @@ Wave W1 Taum Closure Part A: `8282573160`, `7043724150_a_reduced_v2`, `164252703
 module
 
 public import Kepler.Nli.Certs.LpCompact.CloseW1TaumBase
+public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s1_clean_y5
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s2_dirty_y1
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s3_dirty_y2
@@ -121,7 +122,6 @@ private theorem qrS8Lo_eq : (qrToQ qrS8Lo : ℝ) = 1414213562373 / 500000000000 
 
 private theorem tags_1642_s2 : treeTagsOk (fun s => decide (s = 0 ∨ s = 2)) tree_nliLp_1642527039_s2_dirty_y1 = true := by decide +kernel
 private theorem tags_1642_s3 : treeTagsOk (fun s => decide (s = 0 ∨ s = 1)) tree_nliLp_1642527039_s3_dirty_y2 = true := by decide +kernel
-private theorem tags_1642_s4 : treeTagsOk (fun s => decide (s = 20)) tree_nliLp_1642527039_s4_euler_1d = true := by decide +kernel
 
 theorem lpW1_1642527039 : lpIneqStatement_059 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -143,7 +143,7 @@ theorem lpW1_1642527039 : lpIneqStatement_059 := by
             qr2 qr2 qr2 qrS8Lo qr2 qr2 qr252 qr252 qr252 qr3 qr252 qr252 (by decide +kernel)
           simp only [qr2_eq, qr252_eq, qr3_eq, qrS8Lo_eq] at hm
           exact hm b1 b2 b3 hy4' ⟨hq.1, le_trans hq.2 b5.2⟩ b6
-        have hp := cleanDerivLin_pos_of_treeOK 1 false ⟨-53, 999⟩ ⟨0, 0⟩ (by decide) none _ [] _ (lpCert cert_nliLp_1642527039_s1_clean_y5)
+        have hp := cleanDerivLin_pos_of_analytic 1 false ⟨-53, 999⟩ (by decide) none _ [] _ cert_nliLp_1642527039_s1_clean_y5
           (vec6 a1 a2 a3 y4 q a6) hmem (fun _ h => by cases h) trivial
         simp only [qrToQ_def] at hp; norm_num at hp; exact le_of_lt hp)
     linarith
@@ -291,11 +291,11 @@ theorem lpW1_1642527039 : lpIneqStatement_059 := by
         qr2 qr2 qr2 qrS8Lo qr2 qr2 qr2 qr2 qr2 qr3 qr2 qr2 (by decide +kernel)
       simp only [qr2_eq, qr3_eq, qrS8Lo_eq] at hm'
       exact hm' ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ hy4' ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
-    have hp := eulerTaum_pos_of_treeL2Plus_tagged ⟨0, 0⟩ ⟨-976973013727501, 7999999999999999⟩
-      (vec6 ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨583, 7999⟩ ⟨-53, 999⟩ ⟨-53, 999⟩) (fun s => decide (s = 20))
-      (fun k => k = 1 ∨ k = 2) (fun _ => False) none _ [] _ hcnd (fun s hs => by simp only [decide_eq_true_eq] at hs; subst hs; decide)
+    have hp := eulerTaum0_pos_of_analytic ⟨-976973013727501, 7999999999999999⟩
+      (vec6 ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨583, 7999⟩ ⟨-53, 999⟩ ⟨-53, 999⟩) none _
+      (fun x hx => ⟨by linarith [(hmem x hx).1], by linarith [(hmem x hx).2.1], by linarith [(hmem x hx).2.2.1]⟩)
       (fun x hx => (haux x hx).1) (fun x hx => (haux x hx).2.1) (fun x hx => (haux x hx).2.2.1) (fun x hx => (haux x hx).2.2.2)
-      tags_1642_s4 (lpCert cert_nliLp_1642527039_s4_euler_1d) (vec6 2 2 2 y4 2 2) hmem_pt (fun _ h => by cases h) trivial
+      [] _ cert_nliLp_1642527039_s4_euler_1d (vec6 2 2 2 y4 2 2) hmem_pt (fun _ h => by cases h) trivial
     simp only [eulerTaumTarget, Fin.sum_univ_six, vec6, qrToQ_def] at hp; norm_num at hp; linarith
   have hs8 := sqrt8_le_hi; linarith
 

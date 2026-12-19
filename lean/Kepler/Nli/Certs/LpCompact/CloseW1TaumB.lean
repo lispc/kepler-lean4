@@ -88,7 +88,7 @@ theorem lpW1_8082208587 : lpIneqStatement_069 := by
   have hs4 : 0 < taum y1 2 2 2 (63 / 25) (63 / 25) - 2759 / 10000 := by
     have hp := eulerTaum_pos_on_sub252
       (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_8082208587_s4_euler_1d, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith [hi.1], by linarith [hi.2]⟩))
-      (lpCert cert_nliLp_8082208587_s4_euler_1d) (x := vec6 y1 2 2 2 (63 / 25) (63 / 25))
+      cert_nliLp_8082208587_s4_euler_1d (x := vec6 y1 2 2 2 (63 / 25) (63 / 25))
       (fun i => by fin_cases i <;> (dsimp [box_nliLp_8082208587_s4_euler_1d, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1)) (fun _ h => by cases h)
     simp only [Fin.sum_univ_six, vec6, qrToQ_def] at hp; norm_num at hp; linarith
   linarith

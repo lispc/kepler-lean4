@@ -8,6 +8,7 @@ public import Kepler.Nli.Certs.LpCompact.CloseW1Helpers
 public import Kepler.Nli.Certs.LpCompact.W2.HelpersW2
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_C3_s8_30_y4_c3_mu0
 public import Kepler.Nli.Certs.LpCompact.CloseW1TaumBase
+public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
 
 @[expose] public section
 
@@ -340,6 +341,107 @@ theorem fermat9_y56_taum_disj_of_tree (cLin c0 : QR) (cy : Fin 6 → QR) (hcne :
   · right; left; right; right; left; exact hFx
   · right; left; right; right; right; exact hFx
   · right; right; rwa [h0q] at hFx
+
+
+theorem fermat5_slot2_taum_disj_of_analytic (cLin c0 : QR) (cy : Fin 6 → QR) (hcne : cLin.n ≠ 0)
+    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hpos : ∀ x, (tBox root).mem x → 0 < x 0 ∧ 0 < x 1 ∧ 0 < x 2)
+    (hu1 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
+    (hu2 : ∀ x, (tBox root).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
+    (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
+    (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
+    (hchk : checkLpTreeAnalytic
+      [.cleanDerivLin 2 false cLin, .cleanDerivLin 2 true cLin, .mu 2 cLin, .uy2 2 cLin, .eulerTaum0 c0 cy]
+      none symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      0 < cleanDerivLinTarget 2 false (qrToQ cLin : ℝ) 0 x ∨
+      0 < cleanDerivLinTarget 2 true (qrToQ cLin : ℝ) 0 x ∨
+      0 < muTarget 2 (qrToQ cLin : ℝ) x ∨
+      0 < uy2Target 2 (qrToQ cLin : ℝ) x ∨
+      0 < eulerTaumTarget 0 (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x := by
+  set Fs : List ((Fin 6 → ℝ) → ℝ) :=
+    [cleanDerivLinTarget 2 false (qrToQ cLin : ℝ) 0, cleanDerivLinTarget 2 true (qrToQ cLin : ℝ) 0,
+     muTarget 2 (qrToQ cLin : ℝ), uy2Target 2 (qrToQ cLin : ℝ),
+     eulerTaumTarget 0 (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ))]
+  have hres := checkLpTreeAnalytic_sound
+    [.cleanDerivLin 2 false cLin, .cleanDerivLin 2 true cLin, .mu 2 cLin, .uy2 2 cLin, .eulerTaum0 c0 cy]
+    Fs none root rfl (by
+      intro idx sp F hsp hF
+      match idx with
+      | 0 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_cleanDerivLin 2 false cLin hcne root
+      | 1 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_cleanDerivLin 2 true cLin hcne root
+      | 2 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_mu 2 cLin hcne root
+      | 3 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_uy2 2 cLin hcne root
+      | 4 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_eulerTaum0 c0 cy root hpos hu1 hu2 hu3 hea
+      | _ + 5 => simp only [List.getElem?_cons_succ, List.getElem?_nil] at hsp; cases hsp)
+    tree symPairs root (fun _ h => h) hchk
+  intro x hx hsym
+  obtain ⟨F, hFm, hFx⟩ := hres x hx hsym trivial
+  simp only [Fs, List.mem_cons, List.not_mem_nil, or_false] at hFm
+  rcases hFm with rfl | rfl | rfl | rfl | rfl
+  · exact Or.inl hFx
+  · exact Or.inr (Or.inl hFx)
+  · exact Or.inr (Or.inr (Or.inl hFx))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl hFx)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr hFx)))
+
+theorem fermat9_y56_taum_disj_of_analytic (cLin c0 : QR) (cy : Fin 6 → QR) (hcne : cLin.n ≠ 0)
+    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hpos : ∀ x, (tBox root).mem x → 0 < x 0 ∧ 0 < x 1 ∧ 0 < x 2)
+    (hu1 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
+    (hu2 : ∀ x, (tBox root).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
+    (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
+    (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
+    (hchk : checkLpTreeAnalytic
+      [.cleanDerivLin 1 false cLin, .cleanDerivLin 1 true cLin, .mu 1 cLin, .uy2 1 cLin,
+       .cleanDerivLin 2 false cLin, .cleanDerivLin 2 true cLin, .mu 2 cLin, .uy2 2 cLin, .eulerTaum0 c0 cy]
+      none symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      (0 < cleanDerivLinTarget 1 false (qrToQ cLin : ℝ) 0 x ∨
+       0 < cleanDerivLinTarget 1 true (qrToQ cLin : ℝ) 0 x ∨
+       0 < muTarget 1 (qrToQ cLin : ℝ) x ∨
+       0 < uy2Target 1 (qrToQ cLin : ℝ) x) ∨
+      (0 < cleanDerivLinTarget 2 false (qrToQ cLin : ℝ) 0 x ∨
+       0 < cleanDerivLinTarget 2 true (qrToQ cLin : ℝ) 0 x ∨
+       0 < muTarget 2 (qrToQ cLin : ℝ) x ∨
+       0 < uy2Target 2 (qrToQ cLin : ℝ) x) ∨
+      0 < eulerTaumTarget 0 (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x := by
+  set Fs : List ((Fin 6 → ℝ) → ℝ) :=
+    [cleanDerivLinTarget 1 false (qrToQ cLin : ℝ) 0, cleanDerivLinTarget 1 true (qrToQ cLin : ℝ) 0,
+     muTarget 1 (qrToQ cLin : ℝ), uy2Target 1 (qrToQ cLin : ℝ),
+     cleanDerivLinTarget 2 false (qrToQ cLin : ℝ) 0, cleanDerivLinTarget 2 true (qrToQ cLin : ℝ) 0,
+     muTarget 2 (qrToQ cLin : ℝ), uy2Target 2 (qrToQ cLin : ℝ),
+     eulerTaumTarget 0 (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ))]
+  have hres := checkLpTreeAnalytic_sound
+    [.cleanDerivLin 1 false cLin, .cleanDerivLin 1 true cLin, .mu 1 cLin, .uy2 1 cLin,
+     .cleanDerivLin 2 false cLin, .cleanDerivLin 2 true cLin, .mu 2 cLin, .uy2 2 cLin, .eulerTaum0 c0 cy]
+    Fs none root rfl (by
+      intro idx sp F hsp hF
+      match idx with
+      | 0 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_cleanDerivLin 1 false cLin hcne root
+      | 1 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_cleanDerivLin 1 true cLin hcne root
+      | 2 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_mu 1 cLin hcne root
+      | 3 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_uy2 1 cLin hcne root
+      | 4 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_cleanDerivLin 2 false cLin hcne root
+      | 5 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_cleanDerivLin 2 true cLin hcne root
+      | 6 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_mu 2 cLin hcne root
+      | 7 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_uy2 2 cLin hcne root
+      | 8 => dsimp only [Fs, List.getElem?_cons_zero, List.getElem?_cons_succ] at hsp hF; injection hsp with hsp; injection hF with hF; subst hsp; subst hF; exact specAnalytic_eulerTaum0 c0 cy root hpos hu1 hu2 hu3 hea
+      | _ + 9 => simp only [List.getElem?_cons_succ, List.getElem?_nil] at hsp; cases hsp)
+    tree symPairs root (fun _ h => h) hchk
+  intro x hx hsym
+  obtain ⟨F, hFm, hFx⟩ := hres x hx hsym trivial
+  simp only [Fs, List.mem_cons, List.not_mem_nil, or_false] at hFm
+  rcases hFm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · left; left; exact hFx
+  · left; right; left; exact hFx
+  · left; right; right; left; exact hFx
+  · left; right; right; right; exact hFx
+  · right; left; left; exact hFx
+  · right; left; right; left; exact hFx
+  · right; left; right; right; left; exact hFx
+  · right; left; right; right; right; exact hFx
+  · right; right; exact hFx
 
 /-! ## 2. Shared `C3_s8_30_y4` (`muCore 0 > 0` + `dmPoly > 0` ⇒ `muCore c > 0` for all `c ≥ 0`) -/
 

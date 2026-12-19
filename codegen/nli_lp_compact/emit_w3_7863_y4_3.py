@@ -28,7 +28,8 @@ import emit_lp_l2plus as elp  # noqa: E402
 
 GENERATOR_ID = "codegen/nli_lp_compact/emit_w3_7863_y4_3.py"
 NS = "Kepler.Nli.LpCompact.W3"
-CORE_IMPORT = "Kepler.Nli.Engines.LpCompact.FlatCore"
+MOD_NS = "Kepler.Nli.Certs.LpCompact.W3"
+CORE_IMPORT = "Kepler.Nli.Engines.LpCompact.AnalyticLpCore"
 
 
 def emit_stage_flat56(
@@ -42,12 +43,12 @@ def emit_stage_flat56(
     max_batch_evals: int = 6,
 ) -> list[Path]:
     dag_expr = (
-        "mkEulerTaumAdapter ⟨(0 : Int), 0⟩ ⟨(24691 : Int), 12499⟩ "
+        "LpAnalyticSpec.eulerTaum0 ⟨(24691 : Int), 12499⟩ "
         "(vec6 ⟨(-3533 : Int), 24999⟩ ⟨(-3533 : Int), 49999⟩ ⟨(-3533 : Int), 49999⟩ "
         "⟨(0 : Int), 0⟩ ⟨(-19 : Int), 49⟩ ⟨(-19 : Int), 49⟩)"
     )
     dags_name = f"dags_7863_y4_3_{stage}"
-    dag_decls = [f"noncomputable def {dags_name} : List (Nat → List QR → List (NNode 6)) := [{dag_expr}]"]
+    dag_decls = [f"noncomputable def {dags_name} : List LpAnalyticSpec := [{dag_expr}]"]
 
     dispatch, shards = elp.split_tree_into_shards(box, sym_pairs, tree, max_evals)
     emitted: list[Path] = []
@@ -79,19 +80,20 @@ def emit_stage_flat56(
             max_batch_evals=max_batch_evals,
         )
         sec = (
-            sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeFlat56_bisect_eq")
-            .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeFlat56_monoPin_eq")
-            .replace("checkLpTreeL2Plus_concaveSplit_eq", "checkLpTreeFlat56_concaveSplit_eq")
-            .replace("checkLpTreeL2Plus", "checkLpTreeFlat56")
+            sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeAnalytic_bisect_eq")
+            .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeAnalytic_monoPin_eq")
+            .replace("checkLpTreeL2Plus_concaveSplit_eq", "checkLpTreeAnalytic_concaveSplit_eq")
+            .replace("checkLpTreeL2Plus", "checkLpTreeAnalytic")
         )
         body_lines.append(sec)
 
-        imps = [CORE_IMPORT] + ([f"{NS}.Cert_nliLp_7863_y4_3_{stage}_S0"] if sid > 0 else [])
+        imps = [CORE_IMPORT] + ([f"{MOD_NS}.Cert_nliLp_7863_y4_3_{stage}_S0"] if sid > 0 else [])
         hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib Flat56 cert 7863@y4=3/{stage} (shard {sid}, {sh['leaves']}L/{sh['evals']}ev)")
         src = (
             hdr
-            + "\n".join(f"import {m}" for m in imps)
-            + f"\n\nnamespace {NS}\n\n"
+            + "module\n\n"
+            + "\n".join(f"public import {m}" for m in imps)
+            + f"\n\n@[expose] public section\n\nnamespace {NS}\n\n"
             + "open OxI\n"
             + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
             + "open Kepler.Nli.Engines.LpCompact\n\n"
@@ -127,21 +129,22 @@ def emit_stage_flat56(
             tname = f"tree_{sfx}" if is_root else f"gt_{sfx}_{idx}"
             hname = f"cert_{sfx}" if is_root else f"gh_{sfx}_{idx}"
             vis = "" if is_root else "private "
-            agg_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {elp.box_lit(cur_box)}")
-            agg_decls.append(f"{vis}noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {elp.qr_lit(cut)} {tL} {tR}")
+            agg_decls.append(f"noncomputable def {xname} : CBox6 := {elp.box_lit(cur_box)}")
+            agg_decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {elp.qr_lit(cut)} {tL} {tR}")
             agg_decls.append(
-                f"{vis}theorem {hname} : checkLpTreeFlat56 {dags_name} none {sp_s} {xname} {tname} = true :=\n"
-                f"  checkLpTreeFlat56_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
+                f"{vis}theorem {hname} : checkLpTreeAnalytic {dags_name} none {sp_s} {xname} {tname} = true :=\n"
+                f"  checkLpTreeAnalytic_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
             )
             return xname, tname, hname
 
         glue(box, dispatch, True)
         hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib Flat56 aggregator 7863@y4=3/{stage} ({len(shards)} shards)")
-        imps = [CORE_IMPORT] + [f"{NS}.{m}" for m in sub_mods]
+        imps = [CORE_IMPORT] + [f"{MOD_NS}.{m}" for m in sub_mods]
         agg_src = (
             hdr
-            + "\n".join(f"import {m}" for m in imps)
-            + f"\n\nnamespace {NS}\n\n"
+            + "module\n\n"
+            + "\n".join(f"public import {m}" for m in imps)
+            + f"\n\n@[expose] public section\n\nnamespace {NS}\n\n"
             + "open OxI\n"
             + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
             + "open Kepler.Nli.Engines.LpCompact\n\n"
@@ -168,7 +171,7 @@ def main() -> int:
 
     in_sha = emit.sha256_file(args.seeds)
     data = json.loads(args.seeds.read_text(encoding="utf-8"))
-    out_dir = REPO_ROOT / "lean" / "Kepler" / "Nli" / "LpCompact" / "W3"
+    out_dir = REPO_ROOT / "lean" / "Kepler" / "Nli" / "Certs" / "LpCompact" / "W3"
     rows: list[str] = []
     for t in data["targets"]:
         box = [(F(a), F(b)) for a, b in t["box"]]
