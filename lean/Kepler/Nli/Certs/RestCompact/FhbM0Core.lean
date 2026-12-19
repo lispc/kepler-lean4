@@ -20,6 +20,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Engines.RestCompact.Flat56Core
+public import Kepler.Nli.Engines.RestCompact.Analytic56Core
 
 @[expose] public section
 
@@ -89,6 +90,74 @@ def checkFhbM0Tree
       checkFhbM0Tree mkDags useRad2 etaY1Hi innerCut symGrp (boxSplitPair cur ia ib false false) t00 &&
       checkFhbM0Tree mkDags useRad2 etaY1Hi innerCut symGrp (boxSplitPair cur ia ib false true)  t01 &&
       checkFhbM0Tree mkDags useRad2 etaY1Hi innerCut symGrp (boxSplitPair cur ia ib true  true)  t11
+
+
+/-! ## 2b. Pure-Kernel `Analytic56` Verifier & Gluing Lemmas -/
+
+/-- Top-down pure-kernel verifier for `FhbM0Tree` reusing `checkRestLeafAnalytic56` and
+`checkCornerGuardB .rad2Gt2` directly from `Analytic56Core`. -/
+def checkFhbM0TreeAnalytic56
+    (specs : List RestAnalyticSpec)
+    (useRad2 : Bool)
+    (etaY1Hi : Option QR)
+    (innerCut : Option QR)
+    (symGrp : SymGroupKind) : CBox6 → FhbM0Tree → Bool
+  | cur, .leaf dagIdx cert =>
+      match specs[dagIdx]? with
+      | some sp => checkRestLeafAnalytic56 sp cur cert
+      | none => false
+  | cur, .rad2Gt2 =>
+      useRad2 && boxValidB cur.lo cur.hi && checkCornerGuardB .rad2Gt2 cur
+  | cur, .eta126LtAt =>
+      match etaY1Hi with
+      | some y1Hi => boxValidB cur.lo cur.hi && checkEta126LtAt y1Hi cur
+      | none => false
+  | cur, .innerSkip =>
+      match innerCut with
+      | some cut => boxValidB cur.lo cur.hi && checkInnerSkip cut cur
+      | none => false
+  | cur, .bisect dim cut l r =>
+      (cur.lo dim).le cut && cut.le (cur.hi dim) &&
+      checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp (boxSplitLeft cur dim cut) l &&
+      checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp (boxSplitRight cur dim cut) r
+  | cur, .z2Split mode t00 t01 t11 =>
+      let (ia, ib) := mode.pair
+      mode.allowedIn symGrp && boxValidB cur.lo cur.hi && boxPermSymB mode.perm cur &&
+      checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp (boxSplitPair cur ia ib false false) t00 &&
+      checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp (boxSplitPair cur ia ib false true)  t01 &&
+      checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp (boxSplitPair cur ia ib true  true)  t11
+
+theorem checkFhbM0TreeAnalytic56_bisect_eq
+    {specs : List RestAnalyticSpec}
+    {useRad2 : Bool} {etaY1Hi innerCut : Option QR} {symGrp : SymGroupKind}
+    {cur : CBox6} {dim : Fin 6} {cut : QR} {l r : FhbM0Tree}
+    (bL bR : CBox6)
+    (hc : ((cur.lo dim).le cut && cut.le (cur.hi dim)) = true)
+    (hl : checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp bL l = true)
+    (hr : checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp bR r = true)
+    (hbL : bL = boxSplitLeft cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
+    (hbR : bR = boxSplitRight cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
+    checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp cur (.bisect dim cut l r) = true := by
+  subst hbL; subst hbR
+  simp only [checkFhbM0TreeAnalytic56, Bool.and_eq_true] at hc ⊢
+  exact ⟨⟨hc, hl⟩, hr⟩
+
+theorem checkFhbM0TreeAnalytic56_z2Split_eq
+    {specs : List RestAnalyticSpec}
+    {useRad2 : Bool} {etaY1Hi innerCut : Option QR} {symGrp : SymGroupKind}
+    {cur : CBox6} {mode : Z2SplitMode} {t00 t01 t11 : FhbM0Tree}
+    (b00 b01 b11 : CBox6)
+    (hpre : (mode.allowedIn symGrp && boxValidB cur.lo cur.hi && boxPermSymB mode.perm cur) = true)
+    (h00 : checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp b00 t00 = true)
+    (h01 : checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp b01 t01 = true)
+    (h11 : checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp b11 t11 = true)
+    (hb00 : b00 = boxSplitPair cur mode.pair.1 mode.pair.2 false false := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
+    (hb01 : b01 = boxSplitPair cur mode.pair.1 mode.pair.2 false true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
+    (hb11 : b11 = boxSplitPair cur mode.pair.1 mode.pair.2 true  true  := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
+    checkFhbM0TreeAnalytic56 specs useRad2 etaY1Hi innerCut symGrp cur (.z2Split mode t00 t01 t11) = true := by
+  subst hb00; subst hb01; subst hb11
+  simp only [checkFhbM0TreeAnalytic56, Bool.and_eq_true] at hpre ⊢
+  exact ⟨⟨⟨hpre, h00⟩, h01⟩, h11⟩
 
 /-! ## 3. Micro-Batching Gluing Lemmas (Pure `Init`, Zero Mathlib) -/
 

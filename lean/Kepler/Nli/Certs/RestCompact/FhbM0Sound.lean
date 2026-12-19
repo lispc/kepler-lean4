@@ -16,6 +16,7 @@ module
 
 public import Kepler.Nli.Certs.RestCompact.FhbM0Core
 public import Kepler.Nli.Certs.RestCompact.CloseW0B
+public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 
 @[expose] public section
 
@@ -452,6 +453,223 @@ theorem eval_fhbM0_tree (cfg : RestFormulaCfg) (S : Finset (Fin 6))
       rw [hmode_perm] at hres
       exact hGoal_perm hsym_z2 z hres
     · exact runPair true true t11 ih11 hc11 z hz hdom (le_of_not_ge ha) (le_of_not_ge hb')
+
+
+private theorem checkRestLeafAnalytic56_as_tree (sp : RestAnalyticSpec)
+    (cur : CBox6) (cert : RestTree) (h : checkRestLeafAnalytic56 sp cur cert = true) :
+    checkRestTreeAnalytic56 [sp] [] [] .id cur cert = true ∧ restTreeNoMonoConcave cert = true := by
+  cases cert <;> simp [checkRestTreeAnalytic56, checkRestLeafAnalytic56, restTreeNoMonoConcave] at h ⊢ <;> exact h
+
+/-- Universal soundness of `checkFhbM0TreeAnalytic56` reusing `restSpec_tree_sound_goal_noMC_analytic` on leaves! -/
+theorem eval_fhbM0_tree_analytic (cfg : RestFormulaCfg) (S : Finset (Fin 6))
+    (useRad2 : Bool) (etaY1Hi innerCut : Option OxI.QR)
+    (hy1Hi_ok : ∀ q, etaY1Hi = some q → (2 : ℝ) ≤ (qrToQ q : ℝ) ∧ (qrToQ q : ℝ) ≤ Real.sqrt 8)
+    (sym : SymGroupKind) (hsym : sym = .id ∨ sym = .z2_15_24)
+    (hS_inv : sym = .z2_15_24 → ∀ k ∈ S, cOxIdx3 k ∈ S)
+    (hlm_z2 : sym = .z2_15_24 → ∀ i : Fin 6, cfg.lmMask (cOxIdx3 i) = cfg.lmMask i)
+    (specs : List RestDagSpec) (root : CBox6) (tree : FhbM0Tree)
+    (hok : checkFhbM0TreeAnalytic56 (specs.map RestDagSpec.toAnalytic) useRad2 etaY1Hi innerCut sym root tree = true)
+    (hs : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
+    (hb : BoxOK root) (hlm : BoxLmOK cfg root) :
+    ∀ x, (tBox root).mem x → RestCornerDom x →
+      0 < restGamma4F cfg x ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨
+      (useRad2 = true ∧ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2) ∨
+      fhbEtaProp etaY1Hi x ∨ fhbSkipProp innerCut x := by
+  let Goal : (Fin 6 → ℝ) → Prop := fun z =>
+    0 < restGamma4F cfg z ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg z) ∨
+    (useRad2 = true ∧ yOfX rad2X (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) > 2) ∨
+    fhbEtaProp etaY1Hi z ∨ fhbSkipProp innerCut z
+  have hpos_root : ∀ z, (tBox root).mem z → ∀ i : Fin 6, 0 < z i := tBox_pos_of_ge2 hb.2.2.1
+  have hdel_root : ∀ z, (tBox root).mem z → 0 < deltaXY z :=
+    tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2
+  have hbdom_root : RestBoxDom root := restBoxDom_of_rat hb.1 hb.2.2.1
+  have hGoal_perm : sym = .z2_15_24 → ∀ z, Goal (permAct cOxIdx3 z) → Goal z := by
+    intro hsymz z hGp
+    rcases hGp with hF | ⟨k, hkS, hD⟩ | ⟨hr, hR⟩ | hE | hI
+    · exact Or.inl (by rwa [restGamma4F_perm_V4 cfg cOxIdx3 (Or.inr (Or.inr rfl)) z] at hF)
+    · exact Or.inr (Or.inl ⟨cOxIdx3 k, hS_inv hsymz k hkS, by
+        rwa [restDerivTarget_perm_V4_all k cfg cOxIdx3 (Or.inr (Or.inr rfl)) (hlm_z2 hsymz) z] at hD⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨hr, by rwa [(v4_perm_invariants cOxIdx3 (Or.inr (Or.inr rfl)) z).2.1] at hR⟩))
+    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
+      unfold fhbEtaProp at hE ⊢
+      cases hq : etaY1Hi with
+      | none => rw [hq] at hE; exact hE
+      | some q =>
+        rw [hq] at hE
+        have heq : eta_y (qrToQ q : ℝ) (permAct cOxIdx3 z 1) (permAct cOxIdx3 z 5) ^ 2 =
+            eta_y (qrToQ q : ℝ) (z 1) (z 5) ^ 2 := by
+          unfold permAct cOxIdx3 vec6; exact eta_symm_fhb _ _ _
+        linarith
+    · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
+      unfold fhbSkipProp at hI ⊢
+      cases hc : innerCut with
+      | none => rw [hc] at hI; exact hI
+      | some c =>
+        rw [hc] at hI
+        exact ⟨hI.2, hI.1⟩
+  have hdom_perm : ∀ z, RestCornerDom (permAct cOxIdx3 z) → RestCornerDom z := by
+    intro z hdp
+    have hinv := v4_perm_invariants cOxIdx3 (Or.inr (Or.inr rfl)) z
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · have := hdp.1; unfold permAct cOxIdx3 vec6 at this; exact this
+    · have := hdp.2.1; unfold permAct cOxIdx3 vec6 at this; exact this
+    · intro i
+      have hi := hdp.2.2.1 (cOxIdx3 i)
+      have hinv3 : cOxIdx3 (cOxIdx3 i) = i := by fin_cases i <;> rfl
+      simpa [permAct, hinv3] using hi
+    · rw [← hinv.1]; exact hdp.2.2.2
+  suffices hmain : ∀ (t : FhbM0Tree) (cur : CBox6),
+      (∀ z, (tBox cur).mem z → (tBox root).mem z) →
+      RestBoxDom cur →
+      checkFhbM0TreeAnalytic56 (specs.map RestDagSpec.toAnalytic) useRad2 etaY1Hi innerCut sym cur t = true →
+      ∀ z, (tBox cur).mem z → RestCornerDom z → Goal z by
+    exact hmain tree root (fun _ hz => hz) hbdom_root hok
+  intro t
+  induction t with
+  | leaf dagIdx cert =>
+    intro cur hsub _ hchk z hz _
+    unfold checkFhbM0TreeAnalytic56 at hchk
+    cases hmk : (specs.map RestDagSpec.toAnalytic)[dagIdx]? with
+    | none => rw [hmk] at hchk; cases hchk
+    | some spA =>
+      rw [hmk] at hchk
+      have hlt : dagIdx < specs.length := by
+        by_contra hge
+        have : (specs.map RestDagSpec.toAnalytic).length ≤ dagIdx := by simp; omega
+        rw [List.getElem?_eq_none this] at hmk; cases hmk
+      have hget : (specs.map RestDagSpec.toAnalytic)[dagIdx]? = some (RestDagSpec.toAnalytic specs[dagIdx]) := by
+        rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl
+      rw [hget] at hmk; injection hmk with hmk_eq; subst hmk_eq
+      set sp := specs[dagIdx]
+      have hsp_mem : sp ∈ specs := List.getElem_mem hlt
+      obtain ⟨htree, hnoMC⟩ := checkRestLeafAnalytic56_as_tree (RestDagSpec.toAnalytic sp) cur cert hchk
+      have hres := restSpec_tree_sound_goal_noMC_analytic [sp] [] [] .id cur cert
+        (RestTreeGoal ([sp].map RestDagSpec.target) [] []) htree hnoMC
+        (fun h => absurd rfl h) (fun y hy => hpos_root y (hsub y hy))
+        (fun y hy => hdel_root y (hsub y hy))
+        (fun s hsm => by
+          simp only [List.mem_singleton] at hsm; subst hsm
+          rcases hs sp hsp_mem with ⟨_, _, hsp_eq⟩ | hsp_eq
+          · rw [hsp_eq]; trivial
+          · rw [hsp_eq]; exact fun y hy => hlm y (hsub y hy))
+        (fun _ _ hg => hg) (by trivial) z hz (fun h => absurd rfl h)
+      rcases hres with ⟨F, hF, hFp⟩ | ⟨_, hcg, _⟩ | ⟨_, ho, _⟩
+      · simp only [List.map_cons, List.map_nil, List.mem_singleton] at hF; subst hF
+        rcases hs sp hsp_mem with ⟨k, hkS, hsp_eq⟩ | hsp_eq
+        · rw [hsp_eq] at hFp; exact Or.inr (Or.inl ⟨k, hkS, hFp⟩)
+        · rw [hsp_eq] at hFp; exact Or.inl hFp
+      · cases hcg
+      · cases ho
+  | rad2Gt2 =>
+    intro cur _ hbdom hchk z hz hdom
+    unfold checkFhbM0TreeAnalytic56 at hchk; simp only [Bool.and_eq_true] at hchk
+    exact Or.inr (Or.inr (Or.inl ⟨hchk.1.1, checkCornerGuardB_sound .rad2Gt2 cur z hdom hbdom hz hchk.2⟩))
+  | eta126LtAt =>
+    intro cur _ _ hchk z hz hdom
+    unfold checkFhbM0TreeAnalytic56 at hchk
+    cases hq : etaY1Hi with
+    | none => rw [hq] at hchk; cases hchk
+    | some q =>
+      rw [hq, Bool.and_eq_true] at hchk
+      have hqb := hy1Hi_ok q hq
+      refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
+      unfold fhbEtaProp; rw [hq]
+      exact checkEta126LtAt_sound q cur z hqb.1 hqb.2 hdom hz hchk.2
+  | innerSkip =>
+    intro cur _ _ hchk z hz _
+    unfold checkFhbM0TreeAnalytic56 at hchk
+    cases hc : innerCut with
+    | none => rw [hc] at hchk; cases hchk
+    | some c =>
+      rw [hc, Bool.and_eq_true] at hchk
+      refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
+      unfold fhbSkipProp; rw [hc]
+      exact checkInnerSkip_sound c cur z hz hchk.2
+  | bisect dim cut l r ihl ihr =>
+    intro cur hsub hbdom hchk z hz hdom
+    unfold checkFhbM0TreeAnalytic56 at hchk; simp only [Bool.and_eq_true] at hchk
+    obtain ⟨⟨⟨hlo_c, hc_hi⟩, hchkL⟩, hchkR⟩ := hchk
+    have hlo_cR : (qrToQ (cur.lo dim) : ℝ) ≤ (qrToQ cut : ℝ) := by
+      exact_mod_cast (Kepler.Nli.Engines.OxCompact.qrVal_le _ _).mp (hlo_c)
+    have hc_hiR : (qrToQ cut : ℝ) ≤ (qrToQ (cur.hi dim) : ℝ) := by
+      exact_mod_cast (Kepler.Nli.Engines.OxCompact.qrVal_le _ _).mp (hc_hi)
+    by_cases hle : z dim ≤ (qrToQ cut : ℝ)
+    · refine ihl (boxSplitLeft cur dim cut) (fun y hy => hsub y (fun i => by
+        have hyi := hy i; dsimp only [boxSplitLeft, tBox] at hyi; dsimp only [tBox]
+        by_cases h : i = dim
+        · subst h; simp only [↓reduceIte] at hyi; exact ⟨hyi.1, le_trans hyi.2 hc_hiR⟩
+        · simp only [ite_eq_right h] at hyi; exact hyi))
+        (restBoxDom_mono' hbdom (fun i => by simp [boxSplitLeft])) hchkL z (fun i => by
+          unfold boxSplitLeft tBox; by_cases h : i = dim
+          · subst h; simp only [↓reduceIte]; exact ⟨(hz i).1, hle⟩
+          · simp only [ite_eq_right h]; exact hz i) hdom
+    · have hge : (qrToQ cut : ℝ) ≤ z dim := le_of_lt (lt_of_not_ge hle)
+      refine ihr (boxSplitRight cur dim cut) (fun y hy => hsub y (fun i => by
+        have hyi := hy i; dsimp only [boxSplitRight, tBox] at hyi; dsimp only [tBox]
+        by_cases h : i = dim
+        · subst h; simp only [↓reduceIte] at hyi; exact ⟨le_trans hlo_cR hyi.1, hyi.2⟩
+        · simp only [ite_eq_right h] at hyi; exact hyi))
+        (restBoxDom_mono' hbdom (fun i => by
+          unfold boxSplitRight; dsimp only; by_cases h : i = dim
+          · subst h; simp only [↓reduceIte]; exact hlo_cR
+          · simp only [ite_eq_right h]; exact le_rfl))
+        hchkR z (fun i => by
+          unfold boxSplitRight tBox; by_cases h : i = dim
+          · subst h; simp only [↓reduceIte]; exact ⟨hge, (hz i).2⟩
+          · simp only [ite_eq_right h]; exact hz i) hdom
+  | z2Split mode t00 t01 t11 ih00 ih01 ih11 =>
+    intro cur hsub hbdom hchk z hz hdom
+    unfold checkFhbM0TreeAnalytic56 at hchk; simp only [Bool.and_eq_true] at hchk
+    obtain ⟨⟨⟨⟨⟨hallow, hv⟩, hpsym⟩, hc00⟩, hc01⟩, hc11⟩ := hchk
+    have hsym_z2 : sym = .z2_15_24 := by
+      rcases hsym with rfl | rfl
+      · cases mode <;> simp [Z2SplitMode.allowedIn] at hallow
+      · rfl
+    have hmode_perm : mode.perm = cOxIdx3 := by
+      rw [hsym_z2] at hallow; cases mode <;> simp [Z2SplitMode.allowedIn, Z2SplitMode.perm] at hallow ⊢
+    have hperm_invol : ∀ y, permAct mode.perm (permAct mode.perm y) = y := by
+      intro y; funext i; cases mode <;> (fin_cases i <;> rfl)
+    have hperm_a : mode.perm mode.pair.1 = mode.pair.2 := by cases mode <;> rfl
+    have hperm_b : mode.perm mode.pair.2 = mode.pair.1 := by cases mode <;> rfl
+    set ia := mode.pair.1; set ib := mode.pair.2
+    set mR : ℝ := (qrToQ (qrMidRed (cur.lo ia) (cur.hi ia)) : ℝ)
+    have runPair : ∀ (hiA hiB : Bool) (tc : FhbM0Tree)
+        (ih : ∀ cur', (∀ y, (tBox cur').mem y → (tBox root).mem y) → RestBoxDom cur' →
+          checkFhbM0TreeAnalytic56 (specs.map RestDagSpec.toAnalytic) useRad2 etaY1Hi innerCut sym cur' tc = true →
+          ∀ y, (tBox cur').mem y → RestCornerDom y → Goal y)
+        (hc : checkFhbM0TreeAnalytic56 (specs.map RestDagSpec.toAnalytic) useRad2 etaY1Hi innerCut sym (boxSplitPair cur ia ib hiA hiB) tc = true)
+        (y : Fin 6 → ℝ) (hy_cur : (tBox cur).mem y) (hy_dom : RestCornerDom y)
+        (hya : if hiA then mR ≤ y ia else y ia ≤ mR)
+        (hyb : if hiB then mR ≤ y ib else y ib ≤ mR), Goal y := by
+      intro hiA hiB tc ih hc y hy_cur hy_dom hya hyb
+      obtain ⟨hsub', hlo'⟩ := boxSplitPair_sub' hv mode hpsym hiA hiB
+      have hy_sub : (tBox (boxSplitPair cur ia ib hiA hiB)).mem y := by
+        intro i; unfold boxSplitPair tBox; dsimp only
+        by_cases h1 : i = ia
+        · subst h1; simp only [beq_self_eq_true, ↓reduceIte, halfLo, halfHi]
+          cases hiA <;> [exact ⟨(hy_cur ia).1, hya⟩; exact ⟨hya, (hy_cur ia).2⟩]
+        · simp only [beq_eq_false_iff_ne.mpr h1, Bool.false_eq_true, ↓reduceIte]
+          by_cases h2 : i = ib
+          · subst h2; simp only [beq_self_eq_true, ↓reduceIte, halfLo, halfHi]
+            cases hiB <;> [exact ⟨(hy_cur ib).1, hyb⟩; exact ⟨hyb, (hy_cur ib).2⟩]
+          · simp only [beq_eq_false_iff_ne.mpr h2, Bool.false_eq_true, ↓reduceIte]; exact hy_cur i
+      exact ih (boxSplitPair cur ia ib hiA hiB) (fun w hw => hsub w (hsub' w hw))
+        (restBoxDom_mono' hbdom hlo') hc y hy_sub hy_dom
+    by_cases ha : z ia ≤ mR <;> by_cases hb' : z ib ≤ mR
+    · exact runPair false false t00 ih00 hc00 z hz hdom ha hb'
+    · exact runPair false true t01 ih01 hc01 z hz hdom ha (le_of_not_ge hb')
+    · have hcur_p : (tBox cur).mem (permAct mode.perm z) := boxPermSymB_mem' hpsym hz
+      have hdom_p : RestCornerDom (permAct mode.perm z) := by
+        rw [hmode_perm]
+        exact hdom_perm (permAct cOxIdx3 z) (by rw [← hmode_perm, hperm_invol]; exact hdom)
+      have hpa : permAct mode.perm z ia = z ib := by unfold permAct; rw [hperm_a]
+      have hpb : permAct mode.perm z ib = z ia := by unfold permAct; rw [hperm_b]
+      have hres := runPair false true t01 ih01 hc01 (permAct mode.perm z) hcur_p hdom_p
+        (by rw [hpa]; exact hb') (by rw [hpb]; exact le_of_not_ge ha)
+      rw [hmode_perm] at hres
+      exact hGoal_perm hsym_z2 z hres
+    · exact runPair true true t11 ih11 hc11 z hz hdom (le_of_not_ge ha) (le_of_not_ge hb')
+
 
 /-! ## 4. `y1` Downward Pinning & `Z2`-Symmetric `y1`-Pinned `3 → 5 → 4` Combinator -/
 

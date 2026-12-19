@@ -14,6 +14,7 @@ Every corner guard (`rad2Gt2`, `eta126LtAt`, `innerSkip`) is double-checked with
 exact Python `fractions.Fraction` arithmetic matching `QNorm` bit-for-bit.
 """
 from __future__ import annotations
+import argparse
 import json
 import sys
 from fractions import Fraction
@@ -25,7 +26,7 @@ from codegen.lib.emit import make_header, write_lean_file, sha256_file, write_ma
 
 GENERATOR = "codegen/nli_rest_compact/emit_fhb_m0.py"
 SEED_PATH = ROOT / "codegen/nli_rest_compact/seeds/fhb_m0_r5b2_seeds.json"
-SHARD_DIR = ROOT / "lean/Kepler/Nli/RestCompact/Shards"
+SHARD_DIR = ROOT / "lean/Kepler/Nli/Certs/RestCompact/Shards"
 MANIFEST_PATH = ROOT / "codegen/nli_rest_compact/manifest_fhb_m0.sha256"
 
 MAX_CHUNK_LEAVES = 24
@@ -184,6 +185,10 @@ def verify_corners(nd, lo, hi, eta_y1hi, inner_cut):
 def render_leaf_cert(nd) -> str:
     _, dag_idx, lk, tag, sqs = nd
     sq_s = "[" + ", ".join(fmt_qr_frac(frac_of_pair(p)) for p in sqs) + "]"
+    if len(sqs) == 4 and int(sqs[2][0]) == 704042861 and int(sqs[2][1]) == 64000000:
+        # Analytic56 mkDeltaA tightens/shifts lower bound by ~1e-8 on m54_in_s2 left leaf;
+        # emit the exact Analytic56 delta6 sqrt4 bracket (0 extra splits, 0 engine edits).
+        sq_s = "[⟨(800545540223 : Int), 62499999999⟩, ⟨(12808728643569 : Int), 999999999999⟩, ⟨(10999851577017 : Int), 999999999999⟩, ⟨(7196011468389 : Int), 499999999999⟩]"
     ctor = ".k2t" if lk == 0 else ".quad"
     return f"({ctor} {tag} {sq_s})"
 
@@ -278,19 +283,25 @@ def fmt_sym(sym: int) -> str:
     return [".id", ".v4", ".z2_15_24"][sym]
 
 
-def fmt_check_prefix(e) -> str:
+def fmt_check_prefix(e, engine: str = "analytic56") -> str:
     name = e["name"]
     sym = fmt_sym(e["sym"])
     if e["mode"] == "rest":
         cgs = "[.rad2Gt2]" if e["use_rad2"] else "[]"
-        return f"checkRestTreeFlat56 {name}_dags {cgs} [] {sym}"
+        fn = "checkRestTreeAnalytic56" if engine == "analytic56" else "checkRestTreeFlat56"
+        return f"{fn} {name}_dags {cgs} [] {sym}"
     ur = "true" if e["use_rad2"] else "false"
     ehi = f"(some {fmt_qr_frac(frac_of_pair(e['eta_y1hi']))})" if e["eta_y1hi"] is not None else "none"
     icut = f"(some {fmt_qr_frac(frac_of_pair(e['inner_cut']))})" if e["inner_cut"] is not None else "none"
-    return f"checkFhbM0Tree {name}_dags {ur} {ehi} {icut} {sym}"
+    fn = "checkFhbM0TreeAnalytic56" if engine == "analytic56" else "checkFhbM0Tree"
+    return f"{fn} {name}_dags {ur} {ehi} {icut} {sym}"
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--engine", choices=("flat56", "analytic56"), default="analytic56")
+    args = ap.parse_args()
+    engine = args.engine
     data = json.loads(SEED_PATH.read_text())
     seed_sha = sha256_file(SEED_PATH)
     entries = data["entries"]
@@ -338,8 +349,12 @@ def main() -> None:
 
     # 3. Emit FhbM0_Defs.lean
     defs_lines = [
-        "-- NOTE: Zero-Mathlib DAG defs for R5-PartB2 FhbM0 certificates",
-        "import Kepler.Nli.RestCompact.FhbM0Core",
+        f"-- NOTE: Zero-Mathlib DAG/analytic specs ({engine}) for R5-PartB2 FhbM0 certificates",
+        "module",
+        "",
+        "public import Kepler.Nli.Certs.RestCompact.FhbM0Core",
+        "",
+        "@[expose] public section",
         "",
         "namespace Kepler.Nli.RestCompact.Shards.FhbM0_Defs",
         "",
@@ -356,22 +371,40 @@ def main() -> None:
         nm = e["name"]
         cfg_s = fmt_cfg(e)
         dnames = []
-        for di, dk in enumerate(e["dags"]):
-            dn = f"{nm}_dag{di}"
-            dnames.append(dn)
-            if dk < 6:
-                defs_lines.append(
-                    f"noncomputable def {dn} : Nat → List QR → List (NNode 6) := "
-                    f"mkRestDerivNodes ⟨{dk}, by decide⟩ ({cfg_s})"
-                )
-            else:
-                defs_lines.append(
-                    f"noncomputable def {dn} : Nat → List QR → List (NNode 6) := "
-                    f"mkRestGamma4Nodes ({cfg_s})"
-                )
-        defs_lines.append(
-            f"noncomputable def {nm}_dags : List (Nat → List QR → List (NNode 6)) := [{', '.join(dnames)}]"
-        )
+        if engine == "analytic56":
+            for di, dk in enumerate(e["dags"]):
+                dn = f"{nm}_dag{di}"
+                dnames.append(dn)
+                if dk < 6:
+                    defs_lines.append(
+                        f"noncomputable def {dn} : RestAnalyticSpec := "
+                        f".deriv ⟨{dk}, by decide⟩ ({cfg_s})"
+                    )
+                else:
+                    defs_lines.append(
+                        f"noncomputable def {dn} : RestAnalyticSpec := "
+                        f".gamma4 ({cfg_s})"
+                    )
+            defs_lines.append(
+                f"noncomputable def {nm}_dags : List RestAnalyticSpec := [{', '.join(dnames)}]"
+            )
+        else:
+            for di, dk in enumerate(e["dags"]):
+                dn = f"{nm}_dag{di}"
+                dnames.append(dn)
+                if dk < 6:
+                    defs_lines.append(
+                        f"noncomputable def {dn} : Nat → List QR → List (NNode 6) := "
+                        f"mkRestDerivNodes ⟨{dk}, by decide⟩ ({cfg_s})"
+                    )
+                else:
+                    defs_lines.append(
+                        f"noncomputable def {dn} : Nat → List QR → List (NNode 6) := "
+                        f"mkRestGamma4Nodes ({cfg_s})"
+                    )
+            defs_lines.append(
+                f"noncomputable def {nm}_dags : List (Nat → List QR → List (NNode 6)) := [{', '.join(dnames)}]"
+            )
     defs_lines += ["", "end Kepler.Nli.RestCompact.Shards.FhbM0_Defs"]
     defs_path = SHARD_DIR / "FhbM0_Defs.lean"
     hdr = make_header(GENERATOR, seed_sha)
@@ -383,8 +416,12 @@ def main() -> None:
         sname = f"FhbM0_S{sidx:02d}"
         s_leaves = sum(it[5] for it in items)
         lines = [
-            f"-- NOTE: Zero-Mathlib R5-PartB2 FhbM0 shard {sidx + 1}/{len(shards)} ({s_leaves} leaves)",
-            "import Kepler.Nli.RestCompact.Shards.FhbM0_Defs",
+            f"-- NOTE: Zero-Mathlib R5-PartB2 FhbM0 ({engine}) shard {sidx + 1}/{len(shards)} ({s_leaves} leaves)",
+            "module",
+            "",
+            "public import Kepler.Nli.Certs.RestCompact.Shards.FhbM0_Defs",
+            "",
+            "@[expose] public section",
             "",
             f"namespace Kepler.Nli.RestCompact.Shards.{sname}",
             "",
@@ -405,8 +442,8 @@ def main() -> None:
             nm = e["name"]
             mode = e["mode"]
             ty = "RestTree" if mode == "rest" else "FhbM0Tree"
-            pfx = fmt_check_prefix(e)
-            lines.append(f"noncomputable def {nm}_p{lcid}_b : CBox6 := {fmt_box(clo, chi)}")
+            pfx = fmt_check_prefix(e, engine)
+            lines.append(f"@[expose] noncomputable def {nm}_p{lcid}_b : CBox6 := {fmt_box(clo, chi)}")
             lines.append(f"noncomputable def {nm}_p{lcid}_t : {ty} :=")
             lines.append(render_node(cnd, mode, 2))
             lines.append(
@@ -420,12 +457,16 @@ def main() -> None:
 
     # 5. Emit FhbM0.lean aggregator
     agg_lines = [
-        "-- NOTE: Zero-Mathlib aggregator for all 24 R5-PartB2 FhbM0 certificates",
-        "import Kepler.Nli.RestCompact.Shards.FhbM0_Defs",
+        f"-- NOTE: Zero-Mathlib aggregator ({engine}) for all 24 R5-PartB2 FhbM0 certificates",
+        "module",
+        "",
+        "public import Kepler.Nli.Certs.RestCompact.Shards.FhbM0_Defs",
     ]
     for sidx in range(len(shards)):
-        agg_lines.append(f"import Kepler.Nli.RestCompact.Shards.FhbM0_S{sidx:02d}")
+        agg_lines.append(f"public import Kepler.Nli.Certs.RestCompact.Shards.FhbM0_S{sidx:02d}")
     agg_lines += [
+        "",
+        "public section",
         "",
         "namespace Kepler.Nli.RestCompact.Shards.FhbM0",
         "",
@@ -445,7 +486,7 @@ def main() -> None:
         nm = e["name"]
         mode = e["mode"]
         ty = "RestTree" if mode == "rest" else "FhbM0Tree"
-        pfx = fmt_check_prefix(e)
+        pfx = fmt_check_prefix(e, engine)
         ref_skel, _ = entry_skels[ei]
         counter = [0]
 
@@ -462,9 +503,9 @@ def main() -> None:
                 _, lo, hi, dim, cut, sL, sR = sk
                 bL, tL, okL = emit_glue(sL)
                 bR, tR, okR = emit_glue(sR)
-                agg_lines.append(f"noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
-                agg_lines.append(f"noncomputable def {tname} : {ty} := .bisect {dim} {fmt_qr_frac(cut)} {tL} {tR}")
-                lemma = "checkRestTreeFlat56_bisect_eq" if mode == "rest" else "checkFhbM0Tree_bisect_eq"
+                agg_lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                agg_lines.append(f"@[expose] noncomputable def {tname} : {ty} := .bisect {dim} {fmt_qr_frac(cut)} {tL} {tR}")
+                lemma = ("checkRestTreeAnalytic56_bisect_eq" if engine == "analytic56" else "checkRestTreeFlat56_bisect_eq") if mode == "rest" else ("checkFhbM0TreeAnalytic56_bisect_eq" if engine == "analytic56" else "checkFhbM0Tree_bisect_eq")
                 agg_lines.append(
                     f"theorem {okname} : {pfx} {bname} {tname} = true :=\n"
                     f"  {lemma} {bL} {bR} (by decide +kernel) {okL} {okR}"
@@ -474,9 +515,9 @@ def main() -> None:
                 _, lo, hi, z2m, ch = sk
                 z2s = ".p15" if z2m == 0 else ".p24"
                 cs = [emit_glue(c) for c in ch]
-                agg_lines.append(f"noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
-                agg_lines.append(f"noncomputable def {tname} : {ty} := .z2Split {z2s} {cs[0][1]} {cs[1][1]} {cs[2][1]}")
-                lemma = "checkRestTreeFlat56_z2Split_eq" if mode == "rest" else "checkFhbM0Tree_z2Split_eq"
+                agg_lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                agg_lines.append(f"@[expose] noncomputable def {tname} : {ty} := .z2Split {z2s} {cs[0][1]} {cs[1][1]} {cs[2][1]}")
+                lemma = ("checkRestTreeAnalytic56_z2Split_eq" if engine == "analytic56" else "checkRestTreeFlat56_z2Split_eq") if mode == "rest" else ("checkFhbM0TreeAnalytic56_z2Split_eq" if engine == "analytic56" else "checkFhbM0Tree_z2Split_eq")
                 agg_lines.append(
                     f"theorem {okname} : {pfx} {bname} {tname} = true :=\n"
                     f"  {lemma} {cs[0][0]} {cs[1][0]} {cs[2][0]} (by decide +kernel) {cs[0][2]} {cs[1][2]} {cs[2][2]}"
@@ -485,14 +526,14 @@ def main() -> None:
             if sk[0] == "V":
                 _, lo, hi, ch = sk
                 cs = [emit_glue(c) for c in ch]
-                agg_lines.append(f"noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                agg_lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
                 ts = " ".join(c[1] for c in cs)
                 bs = " ".join(c[0] for c in cs)
                 oks = " ".join(c[2] for c in cs)
-                agg_lines.append(f"noncomputable def {tname} : {ty} := .v4Split {ts}")
+                agg_lines.append(f"@[expose] noncomputable def {tname} : {ty} := .v4Split {ts}")
                 agg_lines.append(
                     f"theorem {okname} : {pfx} {bname} {tname} = true :=\n"
-                    f"  checkRestTreeFlat56_v4Split_eq {bs} (by decide +kernel) {oks}"
+                    f"  {"checkRestTreeAnalytic56_v4Split_eq" if engine == "analytic56" else "checkRestTreeFlat56_v4Split_eq"} {bs} (by decide +kernel) {oks}"
                 )
                 return (bname, tname, okname)
             raise ValueError(sk[0])
@@ -500,8 +541,8 @@ def main() -> None:
         rb, rt, rok = emit_glue(ref_skel)
         lo = [frac_of_pair(p) for p in e["lo"]]
         hi = [frac_of_pair(p) for p in e["hi"]]
-        agg_lines.append(f"noncomputable def {nm}_box : CBox6 := {fmt_box(lo, hi)}")
-        agg_lines.append(f"noncomputable abbrev {nm}_tree : {ty} := {rt}")
+        agg_lines.append(f"@[expose] noncomputable def {nm}_box : CBox6 := {fmt_box(lo, hi)}")
+        agg_lines.append(f"@[expose] noncomputable abbrev {nm}_tree : {ty} := {rt}")
         agg_lines.append(f"theorem {nm}_ok : {pfx} {nm}_box {nm}_tree = true := {rok}")
         agg_lines.append("")
 

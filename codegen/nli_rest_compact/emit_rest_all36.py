@@ -40,6 +40,7 @@ GENERATOR_ID = "codegen/nli_rest_compact/emit_rest_all36.py"
 DEFAULT_SEEDS_TAR = SCRIPT_DIR / "seeds" / "certs_json.tar.gz"
 FLAT56_IMPORT = "Kepler.Nli.Engines.RestCompact.Flat56Core"
 ANALYTIC56_IMPORT = "Kepler.Nli.Engines.RestCompact.Analytic56Core"
+G3ANALYTIC_IMPORT = "Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Core"
 L2PLUS_IMPORT = "Kepler.Nli.Engines.RestCompact.Core"
 SCALE_SQRT = 10**12
 
@@ -343,6 +344,38 @@ class JetArith:
         s2, s3 = self.sqrt_brackets_from_pqi(vb)
         return [s0, s1, s2, s3]
 
+    def compute_delta3_sqrt4_g3analytic(self, lo: list[F], hi: list[F]) -> list[F]:
+        """Exact mirror of `Gamma3fAnalytic56Core.evalGamma3fAJ`'s `dMid`/`dBox`."""
+        cq = [(lo[i] + hi[i]) / 2 for i in range(6)]
+        wq = [(hi[i] - lo[i]) / 2 for i in range(6)]
+        y = [(self.pack_qr_lo(c), self.pack_qr_hi(c)) for c in cq]
+        w = [self.pack_qr_hi(wq[i]) for i in range(6)]
+        add, sub, dbl, mul = self.pqi_add, self.pqi_sub, self.pqi_dbl, self.pqi_mul
+        inf = self.pqi_inf
+        y0, y1, y2 = y[0], y[1], y[5]
+        w0, w1, w2 = w[0], w[1], w[5]
+        Y0, Y1, Y2 = inf(y0, w0), inf(y1, w1), inf(y2, w2)
+        x0, x1, x2 = mul(y0, y0), mul(y1, y1), mul(y2, y2)
+        X0, X1, X2 = mul(Y0, Y0), mul(Y1, Y1), mul(Y2, Y2)
+        uMid = sub(dbl(add(add(mul(x0, x1), mul(x0, x2)), mul(x1, x2))),
+                   add(add(mul(x0, x0), mul(x1, x1)), mul(x2, x2)))
+        dMid = sub(dbl(uMid), mul(mul(x0, x1), x2))
+        s01v = sub(add(X1, X2), X0)
+        s12v = sub(add(X0, X2), X1)
+        s23v = sub(add(X0, X1), X2)
+        dD0v = sub(dbl(dbl(s01v)), mul(X1, X2))
+        dD1v = sub(dbl(dbl(s12v)), mul(X0, X2))
+        dD2v = sub(dbl(dbl(s23v)), mul(X0, X1))
+        Dp0B = dbl(mul(Y0, dD0v))
+        Dp1B = dbl(mul(Y1, dD1v))
+        Dp2B = dbl(mul(Y2, dD2v))
+        zm = self.zt_mul
+        rad = (zm(self.pqi_abs_max(Dp0B), w0) + zm(self.pqi_abs_max(Dp1B), w1)) + zm(self.pqi_abs_max(Dp2B), w2)
+        dBox = inf(dMid, rad)
+        s0, s1 = self.sqrt_brackets_from_pqi(dMid)
+        s2, s3 = self.sqrt_brackets_from_pqi(dBox)
+        return [s0, s1, s2, s3]
+
     def compute_sqrt4(self, kind: str, lo: list[F], hi: list[F]) -> list[F]:
         cq = [(lo[i] + hi[i]) / 2 for i in range(6)]
         wq = [(hi[i] - lo[i]) / 2 for i in range(6)]
@@ -353,6 +386,8 @@ class JetArith:
 
         if kind == "delta6" and getattr(self, "analytic", False):
             return self.compute_delta6_sqrt4_analytic(lo, hi)
+        if kind == "delta3" and getattr(self, "g3analytic", False):
+            return self.compute_delta3_sqrt4_g3analytic(lo, hi)
         if kind == "delta6":
             a1 = self.pjet_sub(self.pjet_add(x[1], x[2]), x[3])
             a2 = self.pjet_sub(self.pjet_add(x[0], x[2]), x[4])
@@ -395,6 +430,8 @@ class JetArith:
 ARITH_FLAT56 = JetArith(bits=56, flat_err=True)
 ARITH_ANALYTIC56 = JetArith(bits=56, flat_err=True)
 ARITH_ANALYTIC56.analytic = True
+ARITH_G3ANALYTIC = JetArith(bits=56, flat_err=True)
+ARITH_G3ANALYTIC.g3analytic = True
 ARITH_L2PLUS = JetArith(bits=96, flat_err=False)
 
 
@@ -629,6 +666,9 @@ class TreeEmitCtx:
         if engine == "analytic56":
             self.arith = ARITH_ANALYTIC56
             self.check_fn = "checkRestTreeAnalytic56"
+        elif engine == "g3analytic":
+            self.arith = ARITH_G3ANALYTIC
+            self.check_fn = "checkGamma3fTree"
         elif engine == "flat56":
             self.arith = ARITH_FLAT56
             self.check_fn = "checkRestTreeFlat56"
@@ -739,7 +779,13 @@ class TreeEmitCtx:
     def emit_header_decls(self, prefix: str) -> tuple[list[str], str, str, str, str]:
         decls: list[str] = []
         dag_names: list[str] = []
-        if self.engine == "analytic56":
+        if self.engine == "g3analytic":
+            ft = self.formula["type"]
+            lm1 = bool(self.lm_mask[0])
+            cSub = F(0) if ft == "gamma3f" else F(8, 1000)
+            cC = F(self.formula["cC"])
+            dags_nm = f"{'true' if lm1 else 'false'} {qr_lit(cSub)} {qr_lit(cC)}"
+        elif self.engine == "analytic56":
             for idx, dname in enumerate(self.disj_names):
                 expr, _ = self.analytic_spec_expr(dname)
                 nm = f"{prefix}_dag{idx}"
@@ -1169,11 +1215,13 @@ def emit_cert_pack(
         t_key_safe = f"{cert_mod}:{t_id}"
         if engine == "l2plus" or t_key in l2plus_trees or t_key_safe in l2plus_trees:
             t_eng = "l2plus"
+        elif engine == "g3analytic" and tr["formula"]["type"] in ("gamma3f", "g3fun"):
+            t_eng = "g3analytic"
         elif engine == "analytic56":
             t_eng = "analytic56"
         else:
             t_eng = "flat56"
-        if t_eng in ("flat56", "analytic56"):
+        if t_eng in ("flat56", "analytic56", "g3analytic"):
             n_f56 += 1
         else:
             n_l2p += 1
@@ -1227,12 +1275,18 @@ def emit_cert_pack(
         hdr_decls, dags_nm, cgs_s, ords_s, sym_s = ctx.emit_header_decls(t_id)
         parsed_trees.append((tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s))
 
-    top_import = ANALYTIC56_IMPORT if engine == "analytic56" else FLAT56_IMPORT
+    has_flat56_tree = any(item[1].engine == "flat56" for item in parsed_trees)
+    if engine == "g3analytic":
+        top_imports = [G3ANALYTIC_IMPORT] + ([FLAT56_IMPORT] if has_flat56_tree else [])
+    elif engine == "analytic56":
+        top_imports = [ANALYTIC56_IMPORT]
+    else:
+        top_imports = [FLAT56_IMPORT]
     # 1. Try folding small certs directly into `<CertId>.lean` if <= fold_max_lines
     top_fqn = f"{ns_prefix}.Shards.{cert_mod}"
     folded_lines: list[str] = [
         emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib folded RestCompact cert for {cert_id}").rstrip("\n"),
-        f"import {top_import}",
+        *[f"import {imp}" for imp in top_imports],
         "",
     ]
     if cert_mod == "SH_D1_M0_MSSSSS":
@@ -1257,7 +1311,7 @@ def emit_cert_pack(
         "",
     ])
     for tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s in parsed_trees:
-        be = max_batch_evals if ctx.engine in ("flat56", "analytic56") else min(max_batch_evals, 4)
+        be = max_batch_evals if ctx.engine in ("flat56", "analytic56", "g3analytic") else min(max_batch_evals, 4)
         folded_lines.extend(hdr_decls)
         mlines, _, t_top, h_top = emit_microbatched_tree(
             ctx, root_node, f"{t_id}_p0", dags_nm, cgs_s, ords_s, sym_s, max_batch_evals=be
@@ -1270,7 +1324,11 @@ def emit_cert_pack(
         folded_lines.append(
             f"theorem {t_id}_ok : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {h_top}"
         )
-        if ctx.engine != "analytic56":
+        if ctx.engine == "g3analytic":
+            folded_lines.append(
+                f"theorem {t_id}_ok_any : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {t_id}_ok"
+            )
+        elif ctx.engine != "analytic56":
             any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
             folded_lines.append(
                 f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
@@ -1294,7 +1352,7 @@ def emit_cert_pack(
     defs_fqn = f"{ns_prefix}.Shards.{defs_mod}"
     defs_lines: list[str] = [
         emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib DAG defs for {cert_id}").rstrip("\n"),
-        f"import {top_import}",
+        *[f"import {imp}" for imp in top_imports],
         "",
         f"namespace {defs_fqn}",
         "",
@@ -1312,8 +1370,8 @@ def emit_cert_pack(
     for tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s in parsed_trees:
         defs_lines.extend(hdr_decls)
         tree_meta[t_id] = (dags_nm, cgs_s, ords_s, sym_s)
-        se = max_shard_evals if ctx.engine in ("flat56", "analytic56") else min(max_shard_evals, 68)
-        be = max_batch_evals if ctx.engine in ("flat56", "analytic56") else min(max_batch_evals, 4)
+        se = max_shard_evals if ctx.engine in ("flat56", "analytic56", "g3analytic") else min(max_shard_evals, 68)
+        be = max_batch_evals if ctx.engine in ("flat56", "analytic56", "g3analytic") else min(max_batch_evals, 4)
         disp, subs = split_node_for_shards(root_node, se, max_shard_leaves=max_shard_leaves)
         tree_specs.append((tr, ctx, t_id, disp, subs))
         for sub in subs:
@@ -1354,8 +1412,9 @@ def emit_cert_pack(
     cur_eng = None
     for item in flat_work:
         se = item["max_shard_evals"]
+        eng_grp = "l2plus" if item["engine"] == "l2plus" else "fast56"
         if cur_grp and (
-            item["engine"] != cur_eng
+            eng_grp != cur_eng
             or cur_cost + item["cost"] > se
             or cur_lvs + item["leaves"] > max_shard_leaves
             or cur_lines + item["nloc"] > max_shard_lines
@@ -1370,7 +1429,7 @@ def emit_cert_pack(
         cur_cost += item["cost"]
         cur_lvs += item["leaves"]
         cur_lines += item["nloc"]
-        cur_eng = item["engine"]
+        cur_eng = eng_grp
     if cur_grp:
         shard_groups.append(cur_grp)
 
@@ -1459,7 +1518,11 @@ def emit_cert_pack(
         top_lines.append(
             f"theorem {t_id}_ok : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {h_top}"
         )
-        if ctx.engine != "analytic56":
+        if ctx.engine == "g3analytic":
+            top_lines.append(
+                f"theorem {t_id}_ok_any : {chk} {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree = true := {t_id}_ok"
+            )
+        elif ctx.engine != "analytic56":
             any_ctor = "Or.inl" if ctx.engine == "flat56" else "Or.inr"
             top_lines.append(
                 f"theorem {t_id}_ok_any : checkRestTreeAny {dags_nm} {cgs_s} {ords_s} {sym_s} {t_id}_box {t_id}_tree := {any_ctor} {t_id}_ok"
@@ -1492,7 +1555,7 @@ def main():
     ap.add_argument("--wave", type=str, default="ALL", help="Wave filter (W0, W1, W2, W3, or ALL)")
     ap.add_argument("--only", type=str, nargs="*", default=None, help="Optional list of cert IDs/decls to emit")
     ap.add_argument("--ns-prefix", type=str, default="Kepler.Nli.RestCompact")
-    ap.add_argument("--engine", type=str, choices=("flat56", "analytic56", "l2plus"), default="flat56")
+    ap.add_argument("--engine", type=str, choices=("flat56", "analytic56", "g3analytic", "l2plus"), default="flat56")
     ap.add_argument("--l2plus-trees", type=str, nargs="*", default=[],
                     help="Specific <CertId>:<tree_id> entries to emit with l2plus fallback")
     ap.add_argument("--l2plus-certs", type=str, nargs="*", default=[],
@@ -1524,6 +1587,8 @@ def main():
                 continue
             if args.engine == "l2plus" or cid in l2_certs:
                 c_eng = "l2plus"
+            elif args.engine == "g3analytic":
+                c_eng = "g3analytic"
             elif args.engine == "analytic56":
                 c_eng = "analytic56"
             else:

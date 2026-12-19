@@ -159,7 +159,7 @@ theorem g3Fun_eq_gamma3fTarget (lmY1 : Bool) (cC : ℝ) (x : Fin 6 → ℝ)
 theorem eval_g3fun_tree (lmY1 : Bool) (cC : OxI.QR) (sym : SymGroupKind)
     (hsym_ok : sym = .id ∨ sym = .z2_15_24)
     (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny [mkGamma3fNodes lmY1 ⟨(1 : Int), 124⟩ cC] [.eta126Gt] [] sym box tree)
+    (hok : checkGamma3fTree lmY1 ⟨(1 : Int), 124⟩ cC [.eta126Gt] [] sym box tree = true)
     (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
     (_h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
     (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
@@ -216,7 +216,7 @@ theorem eval_g3fun_tree (lmY1 : Bool) (cC : OxI.QR) (sym : SymGroupKind)
         have hcgp' : eta_y (z 0) (z 5) (z 1) ^ 2 > 1.34 ^ 2 := hcgp
         linarith
       · cases ho
-  have h := gamma3f_tree_sound_any lmY1 ⟨(1 : Int), 124⟩ cC [.eta126Gt] [] sym box tree hok
+  have h := gamma3f_tree_sound_g3analytic lmY1 ⟨(1 : Int), 124⟩ cC [.eta126Gt] [] sym box tree hok
     (fun _ => restBoxDom_of_rat h0l hlo)
     (fun y hy => by simp only [tBox] at hy; exact ⟨by linarith [(hy 0).1, hlo 0], by linarith [(hy 1).1, hlo 1], by linarith [(hy 5).1, hlo 5]⟩)
     (fun y hy hact => by

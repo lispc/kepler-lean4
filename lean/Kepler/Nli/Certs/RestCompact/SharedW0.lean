@@ -8,6 +8,7 @@ module
 
 public import Kepler.Nli.Engines.RestCompact.Flat56Bridge
 public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
+public import Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Sound
 public import Kepler.Nli.Certs.RestCompact.Shards.SH_D1_M0_MSSSSS
 public import Kepler.Nli.Certs.RestCompact.Shards.SH_GAMMA3F_0090
 
@@ -500,7 +501,7 @@ theorem sh_GAMMA3F_0090 (y1 y2 y6 : ℝ)
     · exact ⟨le_rfl, by linarith [Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1]⟩
     · exact ⟨h6l, le_trans h6h two_hminus_le_sqrt8⟩
   have hband : ∀ (lmY1 : Bool) (box : CBox6) (tree : RestTree),
-      checkRestTreeAny [mkGamma3fNodes lmY1 ⟨0, 0⟩ ⟨-9, 999⟩] [.eta126Gt] [] .z2_15_24 box tree →
+      checkGamma3fTree lmY1 ⟨0, 0⟩ ⟨-9, 999⟩ [.eta126Gt] [] .z2_15_24 box tree = true →
       (if lmY1 then y1 ≤ 2 * h0 else 2 * h0 ≤ y1) →
       (tBox box).mem x →
       RestBoxDom box →
@@ -520,7 +521,7 @@ theorem sh_GAMMA3F_0090 (y1 y2 y6 : ℝ)
           change eta_y (z 0) (z 5) (z 1) ^ 2 > 1.34 ^ 2 at hcgp
           rwa [eta_y_swap23] at hcgp⟩)
       · cases ho
-    have hg := gamma3f_tree_sound_any lmY1 ⟨0, 0⟩ ⟨-9, 999⟩ [.eta126Gt] [] .z2_15_24 box tree hok
+    have hg := gamma3f_tree_sound_g3analytic lmY1 ⟨0, 0⟩ ⟨-9, 999⟩ [.eta126Gt] [] .z2_15_24 box tree hok
       (fun _ => hbd)
       (fun z hz => by obtain ⟨⟨h0, _⟩, ⟨h1, _⟩, ⟨h5, _⟩⟩ := hzb z hz; exact ⟨by linarith, by linarith, by linarith⟩)
       (fun z hz hact => by

@@ -177,8 +177,8 @@ private theorem y1deriv_le252_pos (t y2 y3 y4 y5 y6 : ℝ)
     exact ⟨hperm cOxIdx1 (Or.inl rfl) rfl (fun i => by fin_cases i <;> rfl),
            hperm cOxIdx2 (Or.inr (Or.inl rfl)) rfl (fun i => by fin_cases i <;> rfl),
            hperm cOxIdx3 (Or.inr (Or.inr rfl)) rfl (fun i => by fin_cases i <;> rfl)⟩
-  have hres := restDeriv_tree_sound_any 0 cfgDerivLo [.rad2Gt2] [] .v4
-    y1deriv_y4le252_box y1deriv_y4le252_tree (Or.inl y1deriv_y4le252_ok)
+  have hres := restDeriv_tree_sound_analytic 0 cfgDerivLo [.rad2Gt2] [] .v4
+    y1deriv_y4le252_box y1deriv_y4le252_tree y1deriv_y4le252_ok
     (fun _ => restBoxDom_of_rat hb.1 hb.2.2.1) (tBox_pos_of_ge2 hb.2.2.1)
     (tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2) hsym _ hmem (fun _ => hdom)
   rcases hres with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
@@ -228,8 +228,8 @@ private theorem y1deriv_ge252_pos (t y2 y3 y4 y5 y6 : ℝ)
     exact ⟨hperm cOxIdx1 (Or.inl rfl) rfl (fun i => by fin_cases i <;> rfl),
            hperm cOxIdx2 (Or.inr (Or.inl rfl)) rfl (fun i => by fin_cases i <;> rfl),
            hperm cOxIdx3 (Or.inr (Or.inr rfl)) rfl (fun i => by fin_cases i <;> rfl)⟩
-  have hres := restDeriv_tree_sound_any 0 cfgDerivHi [.rad2Gt2] [] .v4
-    y1deriv_y4ge252_box y1deriv_y4ge252_tree (Or.inl y1deriv_y4ge252_ok)
+  have hres := restDeriv_tree_sound_analytic 0 cfgDerivHi [.rad2Gt2] [] .v4
+    y1deriv_y4ge252_box y1deriv_y4ge252_tree y1deriv_y4ge252_ok
     (fun _ => restBoxDom_of_rat hb.1 hb.2.2.1) (tBox_pos_of_ge2 hb.2.2.1)
     (tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2) hsym _ hmem (fun _ => hdom)
   rcases hres with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
@@ -249,10 +249,10 @@ private theorem run_face_4 (cfg : RestFormulaCfg)
     (y1c lo4 : ℝ) (hy1c_l : 2.4635 ≤ y1c) (hy1c_h : y1c ≤ 2.6508) (hlo4_2 : 2 ≤ lo4)
     (s1 s2 s3 : List RestDagSpec)
     (b1 b2 b3 b4 : CBox6) (t1 t2 t3 t4 : FhbM0Tree)
-    (ok1 : checkFhbM0Tree (s1.map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b1 t1 = true)
-    (ok2 : checkFhbM0Tree (s2.map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .id b2 t2 = true)
-    (ok3 : checkFhbM0Tree (s3.map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b3 t3 = true)
-    (ok4 : checkFhbM0Tree ([RestDagSpec.gamma4 cfg].map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b4 t4 = true)
+    (ok1 : checkFhbM0TreeAnalytic56 (s1.map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b1 t1 = true)
+    (ok2 : checkFhbM0TreeAnalytic56 (s2.map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .id b2 t2 = true)
+    (ok3 : checkFhbM0TreeAnalytic56 (s3.map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b3 t3 = true)
+    (ok4 : checkFhbM0TreeAnalytic56 ([RestDagSpec.gamma4 cfg].map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b4 t4 = true)
     (hs1 : ∀ s ∈ s1, (∃ k ∈ ({2, 4} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hs2 : ∀ s ∈ s2, (∃ k ∈ ({4} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
     (hs3 : ∀ s ∈ s3, (∃ k ∈ ({3} : Finset (Fin 6)), s = .deriv k cfg) ∨ s = .gamma4 cfg)
@@ -298,7 +298,7 @@ private theorem run_face_4 (cfg : RestFormulaCfg)
         simp [this, vec6]; linarith [two_hminus_lt_two_h0])
     (fun _ _ _ h => by rw [hlm3] at h; cases h)
     (fun c2 c6 h2l h2h h6l h6h hPc => by
-      rcases eval_fhbM0_tree cfg ∅ true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic cfg ∅ true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .z2_15_24 (Or.inr rfl) (by intro _ _ h; cases h) (fun _ => hlm_z2)
         [.gamma4 cfg] b4 t4 ok4 (by intro s hs; simp at hs; exact Or.inr hs) hb4 hlm4b
         (vec6 y1c c2 2 lo4 2 c6) (hsub4 c2 c6 h2l h2h h6l h6h hPc)
@@ -310,7 +310,7 @@ private theorem run_face_4 (cfg : RestFormulaCfg)
       · exact Or.inr (Or.inr (by simp only [fhbEtaProp, vec6, ← two_hplus_rat] at hE ⊢; norm_num at hE ⊢; exact hE))
       · exact False.elim (hSkip c2 c6 hPc hI))
     (fun c2 c4 c6 h2l h2h h4l h4h h6l h6h hPc => by
-      rcases eval_fhbM0_tree cfg {3} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic cfg {3} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; subst hk; simp [cOxIdx3, vec6]) (fun _ => hlm_z2)
         s3 b3 t3 ok3 hs3 hb3 hlm3b
         (vec6 y1c c2 2 c4 2 c6) (hsub3 c2 c4 c6 h2l h2h (le_of_lt h4l) h4h h6l h6h hPc)
@@ -322,7 +322,7 @@ private theorem run_face_4 (cfg : RestFormulaCfg)
       · exact Or.inr (Or.inr (Or.inr (by simp only [fhbEtaProp, vec6, ← two_hplus_rat] at hE ⊢; norm_num at hE ⊢; exact hE)))
       · exact False.elim (hSkip c2 c6 hPc hI))
     (fun c2 c5 c6 h2l h2h h5l h5h h6l h6h hPc => by
-      rcases eval_fhbM0_tree cfg {4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic cfg {4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .id (Or.inl rfl) (by intro h; cases h) (by intro h; cases h)
         s2 b2 t2 ok2 hs2 hb2 hlm2b
         (vec6 y1c c2 2 a4 c5 c6) (hsub2 c2 c5 c6 h2l h2h (le_of_lt h5l) h5h h6l h6h hPc)
@@ -334,7 +334,7 @@ private theorem run_face_4 (cfg : RestFormulaCfg)
       · exact Or.inr (Or.inr (Or.inr (by simp only [fhbEtaProp, vec6, ← two_hplus_rat] at hE ⊢; norm_num at hE ⊢; exact hE)))
       · exact False.elim (hSkip c2 c6 hPc hI))
     (fun c3 c5 h3l h3h h5l h5h => by
-      rcases eval_fhbM0_tree cfg {2, 4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic cfg {2, 4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; rcases hk with rfl | rfl <;> simp [cOxIdx3, vec6]) (fun _ => hlm_z2)
         s1 b1 t1 ok1 hs1 hb1 hlm1
         (vec6 y1c a2 c3 a4 c5 a6) (hsub1 c3 c5 (le_of_lt h3l) (le_trans h3h ha3h) (le_of_lt h5l) (le_trans h5h ha5h))
@@ -492,9 +492,9 @@ private theorem run_5400_L_face (P : ℝ → ℝ → Prop) (hP_sym : ∀ a2 a6, 
       (match innerCut with | some c => a2 ≤ (qrToQ c : ℝ) ∧ a6 ≤ (qrToQ c : ℝ) | none => False) → False)
     (y1c : ℝ) (hy1c_l : 2.4635 ≤ y1c) (hy1c_h : y1c ≤ 2.6508) (hy1c_ge_h0 : 2 * h0 ≤ y1c)
     (b1 b2 b3 : CBox6) (t1 t2 t3 : FhbM0Tree)
-    (ok1 : checkFhbM0Tree ([RestDagSpec.deriv 2 (cfg54M0 false), RestDagSpec.deriv 4 (cfg54M0 false)].map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b1 t1 = true)
-    (ok2 : checkFhbM0Tree ([RestDagSpec.deriv 4 (cfg54M0 false)].map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .id b2 t2 = true)
-    (ok3 : checkFhbM0Tree ([RestDagSpec.deriv 3 (cfg54M0 false), RestDagSpec.gamma4 (cfg54M0 false)].map RestDagSpec.mkFn) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b3 t3 = true)
+    (ok1 : checkFhbM0TreeAnalytic56 ([RestDagSpec.deriv 2 (cfg54M0 false), RestDagSpec.deriv 4 (cfg54M0 false)].map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b1 t1 = true)
+    (ok2 : checkFhbM0TreeAnalytic56 ([RestDagSpec.deriv 4 (cfg54M0 false)].map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .id b2 t2 = true)
+    (ok3 : checkFhbM0TreeAnalytic56 ([RestDagSpec.deriv 3 (cfg54M0 false), RestDagSpec.gamma4 (cfg54M0 false)].map RestDagSpec.toAnalytic) true (some ⟨6627, 2499⟩) innerCut .z2_15_24 b3 t3 = true)
     (hb1 : BoxOK b1) (hlm1 : BoxLmOK (cfg54M0 false) b1)
     (hb2 : BoxOK b2) (hlm2b : BoxLmOK (cfg54M0 false) b2)
     (hb3 : BoxOK b3) (hlm3b : BoxLmOK (cfg54M0 false) b3)
@@ -534,7 +534,7 @@ private theorem run_5400_L_face (P : ℝ → ℝ → Prop) (hP_sym : ∀ a2 a6, 
       · exact Or.inr (Or.inl hR)
       · exact Or.inr (Or.inr hE))
     (fun c2 c4 c6 h2l' h2h' h4l' h4h' h6l' h6h' hPc => by
-      rcases eval_fhbM0_tree (cfg54M0 false) {3} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic (cfg54M0 false) {3} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; subst hk; simp [cOxIdx3, vec6]) (fun _ i => by fin_cases i <;> rfl)
         [.deriv 3 (cfg54M0 false), .gamma4 (cfg54M0 false)] b3 t3 ok3
         (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inr rfl)
@@ -547,7 +547,7 @@ private theorem run_5400_L_face (P : ℝ → ℝ → Prop) (hP_sym : ∀ a2 a6, 
       · exact Or.inr (Or.inr (Or.inr (by simp only [fhbEtaProp, vec6, ← two_hplus_rat] at hE ⊢; norm_num at hE ⊢; exact hE)))
       · exact False.elim (hSkip c2 c6 hPc hI))
     (fun c2 c5 c6 h2l' h2h' h5l' h5h' h6l' h6h' hPc => by
-      rcases eval_fhbM0_tree (cfg54M0 false) {4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic (cfg54M0 false) {4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .id (Or.inl rfl) (by intro h; cases h) (by intro h; cases h)
         [.deriv 4 (cfg54M0 false)] b2 t2 ok2
         (by intro s hs; simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
@@ -560,7 +560,7 @@ private theorem run_5400_L_face (P : ℝ → ℝ → Prop) (hP_sym : ∀ a2 a6, 
       · exact Or.inr (Or.inr (Or.inr (by simp only [fhbEtaProp, vec6, ← two_hplus_rat] at hE ⊢; norm_num at hE ⊢; exact hE)))
       · exact False.elim (hSkip c2 c6 hPc hI))
     (fun c3 c5 h3l' h3h' h5l' h5h' => by
-      rcases eval_fhbM0_tree (cfg54M0 false) {2, 4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
+      rcases eval_fhbM0_tree_analytic (cfg54M0 false) {2, 4} true (some ⟨6627, 2499⟩) innerCut hy1Hi_bounds
         .z2_15_24 (Or.inr rfl) (by intro _ k hk; simp at hk; rcases hk with rfl | rfl <;> simp [cOxIdx3, vec6]) (fun _ i => by fin_cases i <;> rfl)
         [.deriv 2 (cfg54M0 false), .deriv 4 (cfg54M0 false)] b1 t1 ok1
         (by intro s hs; simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
