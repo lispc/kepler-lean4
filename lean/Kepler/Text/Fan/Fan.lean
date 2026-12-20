@@ -56,15 +56,6 @@ def dart1OfFan (_V : Set V3) (E : Set (Set V3)) : Set (V3 × V3) := {d | {d.1, d
 def dartOfFan (V : Set V3) (E : Set (Set V3)) : Set (V3 × V3) :=
   {d | d.1 = d.2 ∧ d.1 ∈ V ∧ setOfEdge d.1 V E = ∅} ∪ dart1OfFan V E
 
-noncomputable def iFan (x : V3) (V : Set V3) (E : Set (Set V3)) :
-    V3 × V3 × V3 × V3 → V3 × V3 × V3 × V3 :=
-  fun p => (p.1, p.2.1, p.2.2.1, sigmaFan x V E p.2.1 p.2.2.2)
-
-noncomputable def extendedDart (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) :
-    V3 × V3 × V3 × V3 := iFan 0 V E (0, d.1, d.2, d.2)
-
-def contractedDart (p : V3 × V3 × V3 × V3) : V3 × V3 := (p.2.1, p.2.2.1)
-
 def eFanPair (_V : Set V3) (_E : Set (Set V3)) (d : V3 × V3) : V3 × V3 := (d.2, d.1)
 
 noncomputable def nFanPair (x : V3) (V : Set V3) (E : Set (Set V3)) (d : V3 × V3) : V3 × V3 :=
@@ -85,15 +76,6 @@ noncomputable def nFanPairExt (x : V3) (V : Set V3) (E : Set (Set V3)) : V3 × V
 noncomputable def fFanPairExt (x : V3) (V : Set V3) (E : Set (Set V3)) : V3 × V3 → V3 × V3 :=
   fun d => if d ∈ dart1OfFan V E then fFanPair x V E d else d
 
-theorem eFanPairExt_eq (V : Set V3) (E : Set (Set V3)) :
-    eFanPairExt V E = res (eFanPair V E) (dart1OfFan V E) := rfl
-
-theorem nFanPairExt_eq (x : V3) (V : Set V3) (E : Set (Set V3)) :
-    nFanPairExt x V E = res (nFanPair x V E) (dart1OfFan V E) := rfl
-
-theorem fFanPairExt_eq (x : V3) (V : Set V3) (E : Set (Set V3)) :
-    fFanPairExt x V E = res (fFanPair x V E) (dart1OfFan V E) := rfl
-
 /-! ## `xfan`/`yfan` Regions, Wedges, and Components (`fan_defs.hl:155-275`) -/
 
 def xfan (x : V3) (_V : Set V3) (E : Set (Set V3)) : Set V3 := {v | ∃ e ∈ E, v ∈ affGe {x} e}
@@ -110,9 +92,6 @@ noncomputable def wDartFan (x : V3) (V : Set V3) (E : Set (Set V3))
     Set.univ \ (affineSpan ℝ ({x, p.2.1} : Set V3) : Set V3)
   else ∅
 
-def cwedge (v0 v1 w1 w2 : V3) : Set V3 :=
-  {y | 0 ≤ azim v0 v1 w1 y ∧ azim v0 v1 w1 y ≤ azim v0 v1 w1 w2}
-
 noncomputable def azimFan (x : V3) (V : Set V3) (E : Set (Set V3)) (v w : V3) : ℝ :=
   if (setOfEdge v V E).ncard > 1 then azim x v w (sigmaFan x V E v w) else 2 * Real.pi
 
@@ -128,22 +107,11 @@ noncomputable def rwDartFan (x : V3) (V : Set V3) (E : Set (Set V3))
 def topologicalComponentYfan (x : V3) (V : Set V3) (E : Set (Set V3)) : Set (Set V3) :=
   {connectedComponentIn (yfan x V E) b | b ∈ yfan x V E}
 
-noncomputable def dartLeadsInto1 (x : V3) (V : Set V3) (E : Set (Set V3)) (v u : V3) : Set V3 :=
-  Classical.epsilon (fun s => s ∈ topologicalComponentYfan x V E ∧
-    ∃ eps < 1, rwDartFan x V E (x, v, u, sigmaFan x V E v u) eps ⊆ s)
-
-noncomputable def dartsetLeadsInto (x : V3) (V : Set V3) (E : Set (Set V3))
-    (ds : Set (V3 × V3)) : Set V3 :=
-  Classical.epsilon (fun s => ∀ b ∈ ds, s = dartLeadsInto1 x V E b.1 b.2)
-
 def surroundedNode (V : Set V3) (E : Set (Set V3)) (v : V3) : Prop :=
   ∀ d ∈ dartOfFan V E, d.1 = v → azimDart V E d < Real.pi
 
 def fullySurrounded (V : Set V3) (E : Set (Set V3)) : Prop :=
   ∀ d ∈ dartOfFan V E, azimDart V E d < Real.pi
-
-def fan81 (x : V3) (V : Set V3) (E : Set (Set V3)) : Prop :=
-  ∀ v u : V3, {v, u} ∈ E → azimFan x V E v u < Real.pi
 
 def fan80 (x : V3) (V : Set V3) (E : Set (Set V3)) : Prop :=
   ∀ v u : V3, {v, u} ∈ E →
@@ -155,10 +123,6 @@ noncomputable def inverse1SigmaFan (x : V3) (V : Set V3) (E : Set (Set V3)) (v :
     (∀ w : V3, {v, w} ∈ E → g (sigmaFan x V E v w) = w))
 
 /-! ## Standalone Lemmas and `sigmaFan` Specification -/
-
-theorem extensionSigmaFan_eq_res (x : V3) (V : Set V3) (E : Set (Set V3)) (v : V3) :
-    extensionSigmaFan x V E v = res (sigmaFan x V E v) (setOfEdge v V E) := by
-  funext u; unfold extensionSigmaFan res; by_cases hu : u ∈ setOfEdge v V E <;> simp [hu]
 
 theorem in_setOfEdge (V : Set V3) (E : Set (Set V3)) (v w : V3)
     (hsub : ⋃₀ E ⊆ V) (hd : (v, w) ∈ dart1OfFan V E) :
@@ -459,11 +423,6 @@ theorem setEdgesFiniteFan (hfan : FAN x V E) : E.Finite :=
 theorem finite_dart1_fan (hfan : FAN x V E) : (dart1OfFan V E).Finite :=
   (hfan.2.2.1.1.prod hfan.2.2.1.1).subset fun _ hd => fan_mem_of_edge hfan hd
 
-theorem finite_dart_fan (hfan : FAN x V E) : (dartOfFan V E).Finite := by
-  refine ((hfan.2.2.1.1.image fun v => (v, v)).subset ?_).union (finite_dart1_fan hfan)
-  intro d ⟨h1, h2, _⟩
-  exact ⟨d.1, h2, Prod.ext rfl h1⟩
-
 theorem eFanPair_mem_dart1 {d : V3 × V3} (hd : d ∈ dart1OfFan V E) :
     eFanPair V E d ∈ dart1OfFan V E := by
   simpa [dart1OfFan, eFanPair, Set.pair_comm] using hd
@@ -558,28 +517,6 @@ theorem f_fan_no_fix (hfan : FAN x V E) :
 theorem edge_ne_of_fan (hfan : FAN x V E) (he : {v, w} ∈ E) : v ≠ w := fun h =>
   fan_not_collinear hfan he (by simpa [Collinear3, h] using collinear_pair ℝ x w)
 
-theorem nFanPair_iterate (x : V3) (V : Set V3) (E : Set (Set V3))
-    (v w : V3) (l : ℕ) :
-    (nFanPair x V E)^[l] (v, w) = (v, (sigmaFan x V E v)^[l] w) := by
-  induction l with
-  | zero => rfl
-  | succ l ih => simp [Function.iterate_succ_apply', ih, nFanPair]
-
-theorem distinct_nodes (x : V3) (V : Set V3) (E : Set (Set V3))
-    (k l : ℕ) (a : V3 × V3) :
-    (nFanPair x V E)^[k] (eFanPair V E a) = eFanPair V E ((nFanPair x V E)^[l] a) →
-    (nFanPair x V E)^[l] a = a := by
-  obtain ⟨v, w⟩ := a
-  simp only [eFanPair, nFanPair_iterate, Prod.mk.injEq]
-  intro ⟨h1, _⟩; exact ⟨trivial, h1.symm⟩
-
-theorem edge_lie_different_nodes (hfan : FAN x V E) (n : ℕ) (a : V3 × V3)
-    (ha : a ∈ dart1OfFan V E) :
-    eFanPair V E a ≠ (nFanPair x V E)^[n] a := by
-  obtain ⟨v, w⟩ := a
-  simp only [eFanPair, nFanPair_iterate, ne_eq, Prod.mk.injEq, not_and]
-  intro h _; exact edge_ne_of_fan hfan ha h.symm
-
 theorem dartOfFan_eq_dart1_of_surrounded (hfan : FAN x V E)
     (hdeg : ∀ v ∈ V, 1 < (setOfEdge v V E).ncard) :
     dartOfFan V E = dart1OfFan V E := by
@@ -589,21 +526,6 @@ theorem dartOfFan_eq_dart1_of_surrounded (hfan : FAN x V E)
   have h1 := hdeg v hv
   rw [hsoe, Set.ncard_empty] at h1
   omega
-
-noncomputable def Equiv.Perm.ofFiniteSupport {α : Type*} [DecidableEq α]
-    (s : Finset α) (f : α → α) (hf : Set.BijOn f ↑s ↑s) : Equiv.Perm α :=
-  let g : α → α := fun x => if x ∈ s then f x else x
-  Equiv.ofBijective g ⟨fun a b h => by
-    by_cases ha : a ∈ s <;> by_cases hb : b ∈ s <;> simp only [g, ha, hb, ↓reduceIte] at h
-    · exact hf.injOn ha hb h
-    · exact absurd (h ▸ hf.mapsTo ha) hb
-    · exact absurd (h.symm ▸ hf.mapsTo hb) ha
-    · exact h,
-  fun y => by
-    by_cases hy : y ∈ s
-    · obtain ⟨x, hx, hfx⟩ := hf.surjOn hy
-      exact ⟨x, by simp [g, Finset.mem_coe.mp hx, hfx]⟩
-    · exact ⟨y, by simp [g, hy]⟩⟩
 
 theorem bijOn_res {α : Type*} [DecidableEq α] {f : α → α} {s : Set α}
     {fs : Finset α} (hs : ↑fs = s) (hf : Set.BijOn f s s) :
@@ -669,37 +591,5 @@ noncomputable def hypermapOfFan (x : V3) (V : Set V3) (E : Set (Set V3))
         exact condition_hypermap_fan hfan d hd1
       · rw [apply_extendPerm_of_not_mem hd, apply_extendPerm_of_not_mem hd,
           apply_extendPerm_of_not_mem hd] }
-
-theorem edgePermutesOfFan (hfan : FAN x V E) :
-    PermutesOn (hypermapOfFan x V E hfan).edgeMap (hypermapOfFan x V E hfan).darts :=
-  (hypermapOfFan x V E hfan).edgeMap_permutes
-
-theorem compEqOneOfFan (hfan : FAN x V E) :
-    (hypermapOfFan x V E hfan).edgeMap * (hypermapOfFan x V E hfan).nodeMap *
-      (hypermapOfFan x V E hfan).faceMap = 1 :=
-  (hypermapOfFan x V E hfan).comp_eq_one
-
-theorem AAUHTVE (hfan : FAN x V E) :
-    (dart1OfFan V E).Finite ∧
-    PermutesOn (hypermapOfFan x V E hfan).edgeMap (hypermapOfFan x V E hfan).darts ∧
-    PermutesOn (hypermapOfFan x V E hfan).nodeMap (hypermapOfFan x V E hfan).darts ∧
-    PermutesOn (hypermapOfFan x V E hfan).faceMap (hypermapOfFan x V E hfan).darts ∧
-    (hypermapOfFan x V E hfan).edgeMap * (hypermapOfFan x V E hfan).nodeMap *
-      (hypermapOfFan x V E hfan).faceMap = 1 ∧
-    (∀ d ∈ dart1OfFan V E, eFanPair V E (eFanPair V E d) = d) ∧
-    (∀ d ∈ dart1OfFan V E, eFanPair V E d ≠ d) ∧
-    (∀ d ∈ dart1OfFan V E, fFanPair x V E d ≠ d) ∧
-    (∀ k l : ℕ, ∀ d ∈ dart1OfFan V E,
-      (nFanPair x V E)^[k] (eFanPair V E d) =
-        eFanPair V E ((nFanPair x V E)^[l] d) →
-      (nFanPair x V E)^[l] d = d) ∧
-    (∀ n : ℕ, ∀ d ∈ dart1OfFan V E,
-      eFanPair V E d ≠ (nFanPair x V E)^[n] d) :=
-  ⟨finite_dart1_fan hfan, edgePermutesOfFan hfan,
-    (hypermapOfFan x V E hfan).nodeMap_permutes,
-    (hypermapOfFan x V E hfan).faceMap_permutes, compEqOneOfFan hfan,
-    eFanPair_sq, e_fan_no_fix hfan, f_fan_no_fix hfan,
-    fun k l d _ => distinct_nodes x V E k l d,
-    fun n d hd => edge_lie_different_nodes hfan n d hd⟩
 
 end Kepler.Text.Fan

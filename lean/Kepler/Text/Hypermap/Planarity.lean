@@ -21,11 +21,7 @@ namespace Hypermap
 variable {α : Type*} [DecidableEq α] {x y z : α}
 
 def IsEdgeMerge (H : Hypermap α) (x : α) : Prop := H.DartNondegenerate x ∧ H.nodeMap x ∉ H.edge x
-def IsNodeMerge (H : Hypermap α) (x : α) : Prop := H.DartNondegenerate x ∧ H.faceMap x ∉ H.node x
-def IsFaceMerge (H : Hypermap α) (x : α) : Prop := H.DartNondegenerate x ∧ H.edgeMap x ∉ H.face x
 def IsEdgeSplit (H : Hypermap α) (x : α) : Prop := H.DartNondegenerate x ∧ H.nodeMap x ∈ H.edge x
-def IsNodeSplit (H : Hypermap α) (x : α) : Prop := H.DartNondegenerate x ∧ H.faceMap x ∈ H.node x
-def IsFaceSplit (H : Hypermap α) (x : α) : Prop := H.DartNondegenerate x ∧ H.edgeMap x ∈ H.face x
 
 theorem edge_eq_of_mem (H : Hypermap α) (hy : y ∈ H.edge x) : H.edge x = H.edge y :=
   (orbitMap_eq_of_mem H.edgeMap_permutes hy).symm
@@ -174,14 +170,7 @@ theorem mem_darts_iff (H : Hypermap α) (x : α) :
    PermutesOn.mem_iff_orbitMap_mem_setOfOrbits H.faceMap_permutes x⟩
 
 theorem mem_darts_iff_edge_mem (H : Hypermap α) (x : α) : x ∈ H.darts ↔ H.edge x ∈ H.edgeSet := (H.mem_darts_iff x).1
-theorem mem_darts_iff_node_mem (H : Hypermap α) (x : α) : x ∈ H.darts ↔ H.node x ∈ H.nodeSet := (H.mem_darts_iff x).2.1
 theorem mem_darts_iff_face_mem (H : Hypermap α) (x : α) : x ∈ H.darts ↔ H.face x ∈ H.faceSet := (H.mem_darts_iff x).2.2
-
-theorem edge_representation (H : Hypermap α) {u : Set α} (hu : u ∈ H.edgeSet) :
-    ∃ x ∈ H.darts, u = H.edge x := hu.imp fun _ h => ⟨h.1, h.2.symm⟩
-
-theorem node_representation (H : Hypermap α) {u : Set α} (hu : u ∈ H.nodeSet) :
-    ∃ x ∈ H.darts, u = H.node x := hu.imp fun _ h => ⟨h.1, h.2.symm⟩
 
 theorem face_representation (H : Hypermap α) {u : Set α} (hu : u ∈ H.faceSet) :
     ∃ x ∈ H.darts, u = H.face x := hu.imp fun _ h => ⟨h.1, h.2.symm⟩
@@ -208,9 +197,6 @@ theorem edge_subset_component (H : Hypermap α) (x : α) : H.edge x ⊆ H.combCo
 theorem node_subset_component (H : Hypermap α) (x : α) : H.node x ⊆ H.combComponent x :=
   fun _ ⟨j, hj⟩ => hj ▸ (H.powers_in_component x j).2.1
 
-theorem face_subset_component (H : Hypermap α) (x : α) : H.face x ⊆ H.combComponent x :=
-  fun _ ⟨j, hj⟩ => hj ▸ (H.powers_in_component x j).2.2
-
 theorem combComponent_eq_of_mem (H : Hypermap α) (h : y ∈ H.combComponent x) :
     H.combComponent x = H.combComponent y :=
   (H.partition_components x y).elim id fun h1 =>
@@ -231,15 +217,6 @@ theorem goOneStep_edgeWalkup_iff (H : Hypermap α) {x z w : α}
   unfold goOneStep
   rw [(H.edgeMap_walkup x z).2.2.2 ⟨h1, h5, h4⟩,
     (H.nodeMap_walkup x z).2.2 ⟨h1, h2⟩, (H.faceMap_walkup x z).2.2 ⟨h1, h3⟩]
-
-theorem isPath_edgeWalkup_iff (H : Hypermap α) {p : ℕ → α} {n : ℕ} {x : α}
-    (h : ∀ i ≤ n, p i ≠ x ∧ p i ≠ H.nodeMap.symm x ∧ p i ≠ H.faceMap.symm x ∧
-      p i ≠ H.nodeMap x ∧ p i ≠ H.edgeMap⁻¹ x) :
-    H.isPath p n ↔ (H.edgeWalkup x).isPath p n := by
-  rw [H.isPath_iff, (H.edgeWalkup x).isPath_iff]
-  exact forall_congr' fun i => forall_congr' fun hi => by
-    obtain ⟨h1, h2, h3, h4, h5⟩ := h i (Nat.le_of_lt hi)
-    exact H.goOneStep_edgeWalkup_iff h1 h2 h3 h4 h5
 
 private theorem combComponent_eq_of_step_iff {H₁ H₂ : Hypermap α} {y : α}
     (hstep : ∀ z ∈ H₁.combComponent y, ∀ w, H₁.goOneStep z w ↔ H₂.goOneStep z w) :
@@ -384,20 +361,12 @@ theorem walkup_support_edges (H : Hypermap α) (hx : x ∈ H.darts)
     · exact ⟨hx, hxU⟩
     · exact ⟨(Finset.mem_erase.mp (Finset.mem_coe.mp hzE)).2, hzU⟩
 
-theorem mem_edge_iff (H : Hypermap α) (x y : α) :
-    y ∈ H.edge x ↔ ∃ j : ℕ, y = (H.edgeMap ^ j) x :=
-  ⟨fun ⟨j, hj⟩ => ⟨j, hj.symm⟩, fun ⟨j, hj⟩ => ⟨j, hj.symm⟩⟩
-
 theorem pow_edgeMap_mem_edge (H : Hypermap α) (x : α) (n : ℕ) :
     (H.edgeMap ^ n) x ∈ H.edge x := pow_apply_mem_orbitMap _ _ _
 
 theorem edgeMap_pow_card_edge (H : Hypermap α) (x : α) :
     (H.edgeMap ^ ((H.edge x).ncard)) x = x :=
   H.edgeMap_permutes.pow_ncard_orbitMap_apply_self x
-
-theorem Perm.pow_pred_apply {α : Type*} (p : Equiv.Perm α) {k : ℕ} (hk : 0 < k) (x : α) :
-    (p ^ (k - 1)) (p x) = (p ^ k) x := by
-  rw [← Equiv.Perm.mul_apply, ← pow_succ, Nat.sub_add_cancel hk]
 
 private theorem edgeWalkup_pow_nodeMap_eq (H : Hypermap α) {x : α} {k : ℕ}
     (hnd : H.DartNondegenerate x)
@@ -512,58 +481,6 @@ theorem edge_degenerate_walkup_edgeMap (H : Hypermap α) {x : α} (_hx : x ∈ H
     · exact (H.edgeMap_walkup x y).2.2.2
         ⟨hyx, by rwa [show H.edgeMap⁻¹ x = x from (Perm_apply_eq_self_iff_symm _ _).mp h], hyn⟩
 
-theorem node_degenerate_walkup_nodeMap (H : Hypermap α) {x : α} (_hx : x ∈ H.darts)
-    (h : H.nodeMap x = x) (y : α) : (H.edgeWalkup x).nodeMap y = H.nodeMap y := by
-  by_cases hyx : y = x
-  · rw [hyx, (H.nodeMap_walkup x y).1, h]
-  · exact (H.nodeMap_walkup x y).2.2 ⟨hyx, by rwa [(Perm_apply_eq_self_iff_symm _ _).mp h]⟩
-
-theorem node_degenerate_walkup_edgeMap (H : Hypermap α) {x : α} (_hx : x ∈ H.darts)
-    (h : H.nodeMap x = x) :
-    (H.edgeWalkup x).edgeMap x = x ∧ (H.edgeWalkup x).edgeMap (H.edgeMap⁻¹ x) = H.edgeMap x ∧
-      ∀ y : α, y ≠ x → y ≠ H.edgeMap⁻¹ x → (H.edgeWalkup x).edgeMap y = H.edgeMap y := by
-  refine ⟨(H.edgeMap_walkup x x).1, ?_,
-    fun y h1 h2 => (H.edgeMap_walkup x y).2.2.2 ⟨h1, h2, by rwa [h]⟩⟩
-  rw [H.edgeWalkup_edgeMap_eq_iff]
-  have hef : H.edgeMap x = H.faceMap.symm x := (H.nodeMap_fixed_iff x).mp h
-  by_cases hfx : H.faceMap x = x
-  · have he : H.edgeMap x = x := hef.trans ((Perm_apply_eq_self_iff_symm _ _).mp hfx)
-    rw [he, show H.edgeMap⁻¹ x = x from (Perm_apply_eq_self_iff_symm _ _).mp he]
-    simp [Equiv.Perm.mul_apply]
-  · have h4 : (Equiv.swap x (H.faceMap x) * H.faceMap) (H.faceMap.symm x) = H.faceMap x := by
-      simp [Equiv.Perm.mul_apply]
-    rw [hef, h4,
-      show (Equiv.swap x (H.nodeMap x) * H.nodeMap) (H.faceMap x) = H.nodeMap (H.faceMap x) from
-        (H.nodeMap_walkup x (H.faceMap x)).2.2 ⟨hfx, by rwa [(Perm_apply_eq_self_iff_symm _ _).mp h]⟩]
-    show H.nodeMap (H.faceMap x) = H.edgeMap⁻¹ x; rw [H.inverse_hypermap_maps.1]; rfl
-
-theorem face_degenerate_walkup_faceMap (H : Hypermap α) {x : α} (_hx : x ∈ H.darts)
-    (h : H.faceMap x = x) (y : α) : (H.edgeWalkup x).faceMap y = H.faceMap y := by
-  by_cases hyx : y = x
-  · rw [hyx, (H.faceMap_walkup x y).1, h]
-  · exact (H.faceMap_walkup x y).2.2 ⟨hyx, by rwa [(Perm_apply_eq_self_iff_symm _ _).mp h]⟩
-
-theorem face_degenerate_walkup_edgeMap (H : Hypermap α) {x : α} (_hx : x ∈ H.darts)
-    (h : H.faceMap x = x) :
-    (H.edgeWalkup x).edgeMap x = x ∧ (H.edgeWalkup x).edgeMap (H.edgeMap⁻¹ x) = H.edgeMap x ∧
-      ∀ y : α, y ≠ x → y ≠ H.edgeMap⁻¹ x → (H.edgeWalkup x).edgeMap y = H.edgeMap y := by
-  have hne : H.nodeMap x = H.edgeMap.symm x := (H.faceMap_fixed_iff x).mp h
-  refine ⟨(H.edgeMap_walkup x x).1, ?_,
-    fun y h1 h2 => (H.edgeMap_walkup x y).2.2.2 ⟨h1, h2, by rwa [hne]⟩⟩
-  rw [H.edgeWalkup_edgeMap_eq_iff]
-  by_cases hex : H.edgeMap x = x
-  · rw [hex, show H.edgeMap⁻¹ x = x from (Perm_apply_eq_self_iff_symm _ _).mp hex]
-    simp [Equiv.Perm.mul_apply]
-  · have h2 : H.edgeMap x ≠ H.faceMap.symm x := fun hcon => hex <| by
-      have h1 : H.faceMap (H.edgeMap x) = x := hcon ▸ Equiv.apply_symm_apply H.faceMap x
-      exact ((Equiv.symm_apply_eq H.edgeMap).mp
-        (((H.nfe_apply x).symm.trans (congrArg H.nodeMap h1)).trans hne).symm).symm
-    have hfx : (Equiv.swap x (H.faceMap x) * H.faceMap) (H.edgeMap x) = H.faceMap (H.edgeMap x) :=
-      (H.faceMap_walkup x (H.edgeMap x)).2.2 ⟨hex, h2⟩
-    have hfe : H.faceMap (H.edgeMap x) = H.nodeMap.symm x :=
-      ((Equiv.symm_apply_eq H.nodeMap).mpr (H.nfe_apply x).symm).symm
-    rw [hfx, hfe, Equiv.Perm.mul_apply, Equiv.apply_symm_apply, Equiv.swap_apply_left, hne]; rfl
-
 theorem nodeMap_eq_of_edgeMap_faceMap_eq {α : Type*} [DecidableEq α] {H1 H2 : Hypermap α}
     (he : H1.edgeMap = H2.edgeMap) (hf : H1.faceMap = H2.faceMap) :
     H1.nodeMap = H2.nodeMap := by
@@ -595,9 +512,6 @@ theorem edge_degenerate_walkup_third_eq (H : Hypermap α) {x : α} (hx : x ∈ H
 
 theorem shift_cycle (H : Hypermap α) : H.shift.shift.shift = H :=
   Hypermap.ext' rfl rfl rfl rfl
-
-theorem eq_iff_shift_eq (H H' : Hypermap α) : H = H' ↔ H.shift = H'.shift :=
-  ⟨fun h => h ▸ rfl, fun h => by rw [← H.shift_cycle, ← H'.shift_cycle, h]⟩
 
 theorem degenerate_walkup_first_eq (H : Hypermap α) {x : α} (hx : x ∈ H.darts)
     (h : H.DartDegenerate x) : H.nodeWalkup x = H.edgeWalkup x := by
@@ -730,41 +644,15 @@ theorem combComponent_eq_singleton_of_isolated (H : Hypermap α) (hx : H.Isolate
     rw [Set.mem_singleton_iff.mp hy]
     exact H.mem_combComponent_self x
 
-/-- `hypermap.hl`:3951 `NODE_NOT_EMPTY`（edge/face 版一并给出）。 -/
-theorem one_le_edge_ncard (H : Hypermap α) (x : α) : 1 ≤ (H.edge x).ncard :=
-  ncard_pos_of_mem (H.edge_finite x) (H.mem_edge_self x)
-
-theorem one_le_node_ncard (H : Hypermap α) (x : α) : 1 ≤ (H.node x).ncard :=
-  ncard_pos_of_mem (H.node_finite x) (H.mem_node_self x)
-
-theorem one_le_face_ncard (H : Hypermap α) (x : α) : 1 ≤ (H.face x).ncard :=
-  ncard_pos_of_mem (H.face_finite x) (H.mem_face_self x)
-
 /-- `hypermap.hl`:3989 `WALKUP_EXCEPTION_COMPONENT`。 -/
 theorem combComponent_walkup_singleton (H : Hypermap α) (x : α) :
     (H.edgeWalkup x).combComponent x = {x} :=
   (H.edgeWalkup x).combComponent_eq_singleton_of_isolated
     ⟨(H.edgeMap_walkup x x).1, (H.nodeMap_walkup x x).1, (H.faceMap_walkup x x).1⟩
 
-/-- `hypermap.hl`:4003 `lemma_in_components`。 -/
-theorem mem_darts_iff_combComponent_mem (H : Hypermap α) (x : α) :
-    x ∈ H.darts ↔ H.combComponent x ∈ H.setOfComponents := by
-  constructor
-  · intro hx; exact ⟨x, hx, rfl⟩
-  · rintro ⟨y, hy, h⟩
-    exact (h ▸ H.combComponent_subset_darts hy) (H.mem_combComponent_self x)
-
 /-- `hypermap.hl`:4019 `lemma_different_edges`。 -/
 theorem edge_ne_of_not_mem (H : Hypermap α) (h : x ∉ H.edge y) : H.edge x ≠ H.edge y :=
   fun hcon => h (hcon ▸ H.mem_edge_self x)
-
-/-- `hypermap.hl`:4029 `lemma_different_nodes`。 -/
-theorem node_ne_of_not_mem (H : Hypermap α) (h : x ∉ H.node y) : H.node x ≠ H.node y :=
-  fun hcon => h (hcon ▸ H.mem_node_self x)
-
-/-- `hypermap.hl`:4039 `lemma_different_faces`。 -/
-theorem face_ne_of_not_mem (H : Hypermap α) (h : x ∉ H.face y) : H.face x ≠ H.face y :=
-  fun hcon => h (hcon ▸ H.mem_face_self x)
 
 private theorem card_walkup_eq_succ_of_sdiff_singleton {β : Type*} {s t : Set β} {a : β}
     (hs : s.Finite) (ha : a ∈ s) (hat : a ∉ t) (h : s \ {a} = t \ {a}) :

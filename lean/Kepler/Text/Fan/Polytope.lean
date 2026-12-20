@@ -41,7 +41,6 @@ Face theory, affine dimension, relative interior, and polyhedron halfspace
 representations in `ℝ³` (`V3`).
 -/
 
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical
@@ -70,9 +69,6 @@ def polyhedron (s : Set V3) : Prop :=
   ∃ F : Set (Set V3), F.Finite ∧ s = ⋂₀ F ∧
     ∀ h ∈ F, ∃ a : V3, ∃ b : ℝ, a ≠ 0 ∧ h = {x : V3 | a ⬝ᵥ x ≤ b}
 
-def fchanged (f : Set V3) : Set V3 :=
-  {v : V3 | ∃ v1 : V3, ∃ t : ℝ, v = t • v1 ∧ v1 ∈ intrinsicInterior ℝ f ∧ 0 < t}
-
 theorem FaceOf.refl {s : Set V3} (hs : Convex ℝ s) : FaceOf s s :=
   ⟨Subset.rfl, hs, fun _ _ _ ha hb _ _ => ⟨ha, hb⟩⟩
 
@@ -81,8 +77,6 @@ theorem empty_faceOf (s : Set V3) : FaceOf ∅ s :=
 
 theorem faceOf_empty {s : Set V3} : FaceOf s ∅ ↔ s = ∅ :=
   ⟨fun ⟨hsub, _, _⟩ => Set.subset_empty_iff.1 hsub, fun h => h ▸ empty_faceOf ∅⟩
-
-theorem FaceOf.imp_subset {s t : Set V3} (h : FaceOf t s) : t ⊆ s := h.1
 
 theorem FaceOf.imp_convex {s t : Set V3} (h : FaceOf t s) : Convex ℝ t := h.2.1
 
@@ -390,34 +384,6 @@ theorem PolytopeInternal.affineSpan_lineq {s : Set V3} {p p' q : V3}
     (Submodule.smul_mem _ t (AffineSubspace.vsub_mem_direction hq hp)) hp'
   rwa [vadd_eq_add, vsub_eq_sub, add_comm] at h
 
-theorem convex_intrinsicInterior {s : Set V3} (hs : Convex ℝ s) :
-    Convex ℝ (intrinsicInterior ℝ s) := by
-  intro u hu v hv a b hab hbb hsum
-  rcases eq_or_ne b 0 with rfl | hb0
-  · rw [add_zero] at hsum; rwa [hsum, one_smul, zero_smul, add_zero]
-  rcases eq_or_ne a 0 with rfl | ha0
-  · rw [zero_add] at hsum; rwa [hsum, zero_smul, one_smul, zero_add]
-  have ha : 0 < a := lt_of_le_of_ne hab (Ne.symm ha0)
-  set z := a • u + b • v
-  obtain ⟨hu_mem, εu, hεu0, hεu⟩ := mem_rint_iff.1 hu
-  obtain ⟨hv_mem, εv, hεv0, -⟩ := mem_rint_iff.1 hv
-  have hu_aff : u ∈ (affineSpan ℝ s : Set V3) := subset_affineSpan ℝ s hu_mem
-  have hv_aff : v ∈ (affineSpan ℝ s : Set V3) := subset_affineSpan ℝ s hv_mem
-  have hzaff : z ∈ (affineSpan ℝ s : Set V3) := by
-    have : z = u + b • (v - u) := by dsimp [z]; rw [show a = 1 - b by linarith]; module
-    rw [this]; exact affineSpan_lineq hu_aff hu_aff hv_aff b
-  refine mem_rint_iff.2 ⟨hs hu_mem hv_mem hab hbb hsum, a * εu, mul_pos ha hεu0, fun w hw => ?_⟩
-  have hw'mem : u + (1 / a) • (w - z) ∈ s := hεu ⟨Metric.mem_ball.2 <| by
-    rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos (one_div_pos.2 ha)]
-    have h1 : ‖w - z‖ < a * εu := hw.1
-    calc (1 / a) * ‖w - z‖ < (1 / a) * (a * εu) := mul_lt_mul_of_pos_left h1 (one_div_pos.2 ha)
-      _ = εu := by field_simp,
-    affineSpan_lineq hzaff hu_aff hw.2 (1 / a)⟩
-  have hw'eq : a • (u + (1 / a) • (w - z)) + b • v = w := by
-    rw [smul_add, smul_smul, one_div, mul_inv_cancel₀ ha.ne', one_smul]
-    dsimp [z]; module
-  exact hw'eq ▸ hs hw'mem hv_mem hab hbb hsum
-
 theorem subset_of_faceOf {t s u : Set V3} (hface : FaceOf t s) (husub : u ⊆ s)
     (hdisj : ¬Disjoint t (intrinsicInterior ℝ u)) : u ⊆ t := by
   obtain ⟨b, hbt, hbi⟩ := Set.not_disjoint_iff.1 hdisj
@@ -454,10 +420,6 @@ theorem faceOf_disjoint_rinterior {f s : Set V3} (hf : FaceOf f s) (hne : f ≠ 
     Disjoint f (intrinsicInterior ℝ s) := by
   by_contra h
   exact hne (subset_antisymm hf.1 (subset_of_faceOf hf Subset.rfl h))
-
-theorem faceOf_disjoint_interior {f s : Set V3} (hf : FaceOf f s) (hne : f ≠ s) :
-    Disjoint f (interior s) :=
-  Disjoint.mono_right interior_subset_intrinsicInterior (faceOf_disjoint_rinterior hf hne)
 
 theorem faceOf_eq_affineInter {t s : Set V3} (_hs : Convex ℝ s) (hface : FaceOf t s) :
     (affineSpan ℝ t : Set V3) ∩ s ⊆ t := by
@@ -753,7 +715,6 @@ end
 section
 /-! Minimal halfspace slicing, facets/faces, extreme points, and cones (`polytope.ml`, `polyhedron.hl`). -/
 
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical PolytopeInternal
@@ -1009,12 +970,6 @@ theorem FACET_OF_POLYHEDRON_EXPLICIT {s : Set V3} {F : Set (Set V3)}
 
 /-! ## #14 FACE_OF_POLYHEDRON_SUBSET_EXPLICIT kit -/
 
-/-- The intrinsic interior of a nonempty affine set is the set itself. -/
-private theorem rint_affine {s : Set V3} (haff : (affineSpan ℝ s : Set V3) = s) :
-    intrinsicInterior ℝ s = s :=
-  Set.ext fun _ => ⟨fun h => (mem_rint_iff.1 h).1,
-    fun hx => mem_rint_iff.2 ⟨hx, 1, one_pos, haff.symm ▸ Set.inter_subset_right⟩⟩
-
 /-- The affine span of a set inside a hyperplane stays inside the hyperplane. -/
 private theorem affineSpan_subset_hyperplane {t : Set V3} {a : V3} {b : ℝ}
     (hsub : t ⊆ {x : V3 | a ⬝ᵥ x = b}) (p : V3) (hp : a ⬝ᵥ p = b) :
@@ -1041,22 +996,6 @@ private theorem faceOf_sInter {s : Set V3} :
   · subst hG'e; rw [Set.sInter_empty, Set.inter_univ]; exact hmem u (Set.mem_insert u ∅)
   · exact faceOf_inter (hmem u (Set.mem_insert u G'))
       (ih (fun v hv => hmem v (Set.mem_insert_of_mem _ hv)) (Set.ne_empty_iff_nonempty.1 hG'e))
-
-/-- HOL `FACE_OF_POLYHEDRON_SUBSET_EXPLICIT` (polytope.ml:4986): every
-nonempty proper face of `s` is contained in a hyperplane slice determined by
-a single constraint of the irredundant representation. -/
-theorem FACE_OF_POLYHEDRON_SUBSET_EXPLICIT {s : Set V3} {F : Set (Set V3)}
-    (a : Set V3 → V3) (b : Set V3 → ℝ) (hF : F.Finite)
-    (hs : s = (affineSpan ℝ s : Set V3) ∩ ⋂₀ F)
-    (hFprop : ∀ h ∈ F, a h ≠ 0 ∧ h = {x : V3 | a h ⬝ᵥ x ≤ b h})
-    (hmin : ∀ F', F' ⊂ F → s ⊂ (affineSpan ℝ s : Set V3) ∩ ⋂₀ F')
-    {c : Set V3} (hcf : FaceOf c s) (hcne : c ≠ ∅) (hcs : c ≠ s) :
-    ∃ h, h ∈ F ∧ c ⊆ s ∩ {x : V3 | a h ⬝ᵥ x = b h} := by
-  classical
-  obtain ⟨x, hx, j, hjF, -, hxs, hjeq⟩ :=
-    tight_constraint_of_face a b hF hs hFprop hmin hcf hcne hcs
-  exact ⟨j, hjF, subset_of_faceOf (FACE_OF_POLYHEDRON_SLICE a b hF hs hFprop hmin j hjF)
-    hcf.1 (Set.not_disjoint_iff.2 ⟨x, ⟨hxs, hjeq⟩, hx⟩)⟩
 
 /-- HOL `FACE_OF_POLYHEDRON_EXPLICIT` (polytope.ml:5065): every nonempty
 proper face of `s` is the intersection of the hyperplane slices (from the
@@ -1133,35 +1072,6 @@ private theorem minrep_skolem {s : Set V3} (hsp : polyhedron s) :
   choose a b ha hb using hsk
   exact ⟨F, hF, hs, a, b, fun h hh => ⟨ha h hh, hb h hh⟩, hmin⟩
 
-/-- HOL `FACET_OF_POLYHEDRON` (polytope.ml:5190): every facet of a polyhedron
-is cut out by a single supporting halfspace. -/
-theorem FACET_OF_POLYHEDRON {s : Set V3} (hsp : polyhedron s) {c : Set V3}
-    (hcf : FacetOf c s) :
-    ∃ a : V3, ∃ b : ℝ, a ≠ 0 ∧ s ⊆ {x : V3 | a ⬝ᵥ x ≤ b} ∧
-      c = s ∩ {x : V3 | a ⬝ᵥ x = b} := by
-  obtain ⟨F, hF, hs, a, b, hFprop, hmin⟩ := minrep_skolem hsp
-  obtain ⟨j, hjF, rfl⟩ := (FACET_OF_POLYHEDRON_EXPLICIT a b hF hs hFprop hmin c).1 hcf
-  exact ⟨a j, b j, (hFprop j hjF).1,
-    fun x hx => mem_hF_le hFprop hjF (Set.mem_sInter.1 (hs ▸ hx).2 j hjF), rfl⟩
-
-/-- HOL `FACE_OF_POLYHEDRON` (polytope.ml:5217): every nonempty proper face of
-a polyhedron is the intersection of the facets containing it. -/
-theorem FACE_OF_POLYHEDRON {s : Set V3} (hsp : polyhedron s) {c : Set V3}
-    (hcf : FaceOf c s) (hcne : c ≠ ∅) (hcs : c ≠ s) :
-    c = ⋂₀ {f : Set V3 | FacetOf f s ∧ c ⊆ f} := by
-  obtain ⟨F, hF, hs, a, b, hFprop, hmin⟩ := minrep_skolem hsp
-  have hIeq : {f : Set V3 | FacetOf f s ∧ c ⊆ f} =
-      {u | ∃ h ∈ F, u = s ∩ {y : V3 | a h ⬝ᵥ y = b h} ∧
-        c ⊆ s ∩ {y : V3 | a h ⬝ᵥ y = b h}} := Set.ext fun f => by
-    constructor
-    · rintro ⟨hfac, hcsub⟩
-      obtain ⟨h, hHF, hfeq⟩ := (FACET_OF_POLYHEDRON_EXPLICIT a b hF hs hFprop hmin f).1 hfac
-      exact ⟨h, hHF, hfeq, hfeq ▸ hcsub⟩
-    · rintro ⟨h, hHF, rfl, hcsub⟩
-      exact ⟨(FACET_OF_POLYHEDRON_EXPLICIT a b hF hs hFprop hmin _).2 ⟨h, hHF, rfl⟩, hcsub⟩
-  rw [hIeq]
-  exact FACE_OF_POLYHEDRON_EXPLICIT a b hF hs hFprop hmin hcf hcne hcs
-
 /-- HOL `RELATIVE_INTERIOR_OF_POLYHEDRON` (polytope.ml:5359): the relative
 interior of a polyhedron is the polyhedron minus its facets. -/
 theorem RELATIVE_INTERIOR_OF_POLYHEDRON {s : Set V3} (hsp : polyhedron s) :
@@ -1184,52 +1094,7 @@ theorem RELATIVE_INTERIOR_OF_POLYHEDRON {s : Set V3} (hsp : polyhedron s) :
 
 /-! ## #9-ALT RELATIVE_INTERIOR_POLYHEDRON_EXPLICIT_ALT -/
 
-/-- HOL `RELATIVE_INTERIOR_POLYHEDRON_EXPLICIT_ALT` (counting_spheres.hl:5518):
-`p` is tight only at the constraint `v0` and strictly inside all the other
-constraints of the finite family `h`; then `p` lies in the relative interior of
-`P ∩ {x | a v0 ⬝ᵥ x = b v0}`. -/
-theorem RELATIVE_INTERIOR_POLYHEDRON_EXPLICIT_ALT {V : Set V3} {P : Set V3}
-    (h : V3 → Set V3) (a : V3 → V3) (b : V3 → ℝ) (p v0 : V3)
-    (hV : V.Finite)
-    (hh : ∀ v ∈ V, h v = {x : V3 | a v ⬝ᵥ x ≤ b v})
-    (hP : P = ⋂ v ∈ V, h v)
-    (hv0 : v0 ∈ V)
-    (hpv : a v0 ⬝ᵥ p = b v0)
-    (hrest : ∀ w ∈ V, w ≠ v0 → a w ⬝ᵥ p < b w) :
-    p ∈ intrinsicInterior ℝ (P ∩ {x : V3 | a v0 ⬝ᵥ x = b v0}) := by
-  classical
-  have _ := hv0
-  have : Finite V := hV
-  set S : Set V3 := P ∩ {x : V3 | a v0 ⬝ᵥ x = b v0}
-  have hpP : p ∈ P := hP ▸ Set.mem_iInter₂.2 fun w hw => by
-    rw [hh w hw]; exact if hwv : w = v0 then le_of_eq (hwv ▸ hpv) else (hrest w hw hwv).le
-  set O : Set V3 := ⋂ w : {w : V // w.1 ≠ v0}, {x : V3 | a w.1.1 ⬝ᵥ x < b w.1.1}
-  have hOopen : IsOpen O := isOpen_iInter_of_finite fun w =>
-    isOpen_lt (continuous_const.dotProduct (PiLp.continuous_ofLp 2 _)) continuous_const
-  have hpO : p ∈ O := Set.mem_iInter.2 fun w => hrest w.1.1 w.1.2 w.2
-  obtain ⟨δ, hδ0, hballδ⟩ := Metric.isOpen_iff.1 hOopen p hpO
-  refine mem_rint_iff.2 ⟨⟨hpP, hpv⟩, δ, hδ0, fun x ⟨hxball, hxaff⟩ => ?_⟩
-  have hxH : a v0 ⬝ᵥ x = b v0 :=
-    affineSpan_subset_hyperplane (t := S) (fun _ hy => hy.2) p hpv hxaff
-  refine ⟨hP ▸ Set.mem_iInter₂.2 fun w hw => ?_, hxH⟩
-  rw [hh w hw]
-  by_cases hwv : w = v0
-  · exact le_of_eq (hwv ▸ hxH)
-  · have hlt : a w ⬝ᵥ x < b w := Set.mem_iInter.1 (hballδ hxball) ⟨⟨w, hw⟩, hwv⟩
-    exact hlt.le
-
 /-! ## #18 FACE_OF_POLYHEDRON_SUBSET_FACET (S3) -/
-
-/-- HOL `FACE_OF_POLYHEDRON_SUBSET_FACET` (polytope.ml:70): every nonempty
-proper face of a polyhedron is contained in a facet. -/
-theorem FACE_OF_POLYHEDRON_SUBSET_FACET {s : Set V3} (hsp : polyhedron s) {c : Set V3}
-    (hcf : FaceOf c s) (hcne : c ≠ ∅) (hcs : c ≠ s) :
-    ∃ f : Set V3, FacetOf f s ∧ c ⊆ f := by
-  by_contra hcon; push Not at hcon
-  have hF : {f : Set V3 | FacetOf f s ∧ c ⊆ f} = ∅ :=
-    Set.ext fun f => ⟨fun h => hcon f h.1 h.2, False.elim⟩
-  have hce : c = univ := by rw [FACE_OF_POLYHEDRON hsp hcf hcne hcs, hF, Set.sInter_empty]
-  exact hcs (hce.trans (subset_antisymm (subset_univ s) (hce ▸ hcf.1)).symm)
 
 /-! ## #19 Finiteness of faces, facets and extreme points (S3) -/
 
@@ -1258,111 +1123,7 @@ theorem FINITE_POLYHEDRON_FACES {s : Set V3} (hsp : polyhedron s) :
       · rintro ⟨h, hFh, rfl, hcsub⟩; exact ⟨h, ⟨hFh, hcsub⟩, rfl⟩)).trans
     (FACE_OF_POLYHEDRON_EXPLICIT a b hF hs hFprop hmin hc hc0 hcs).symm
 
-/-- HOL `FINITE_POLYHEDRON_EXTREME_POINTS` (polytope.ml:170): a polyhedron has
-finitely many extreme points — they are the singleton faces. -/
-theorem FINITE_POLYHEDRON_EXTREME_POINTS {s : Set V3} (hsp : polyhedron s) :
-    {v : V3 | v ∈ Set.extremePoints ℝ s}.Finite := by
-  have h2 : {v : V3 | v ∈ Set.extremePoints ℝ s} =
-      (fun v : V3 => ({v} : Set V3)) ⁻¹' {f : Set V3 | FaceOf f s} :=
-    Set.ext fun _ => faceOf_sing.symm
-  rw [h2]
-  exact (FINITE_POLYHEDRON_FACES hsp).preimage fun _ _ _ _ h => by simpa using h
-
 /-! ## #20 Exposed faces (S3) -/
-
-/-- HOL `exposed_face_of` (polytope1.ml:980). -/
-def exposedFaceOf (t s : Set V3) : Prop :=
-  FaceOf t s ∧ ∃ a : V3, ∃ b : ℝ, s ⊆ {x : V3 | a ⬝ᵥ x ≤ b} ∧
-    t = s ∩ {x : V3 | a ⬝ᵥ x = b}
-
-private theorem dot_lzero (x : V3) : (0 : V3) ⬝ᵥ x = 0 := zero_dotProduct _
-
-private theorem dot_smul_left (r : ℝ) (a x : V3) : (r • a) ⬝ᵥ x = r * (a ⬝ᵥ x) :=
-  smul_dotProduct r _ _
-
-private theorem dot_sum_left (K : Finset (Set V3)) (g : Set V3 → V3) (x : V3) :
-    WithLp.ofLp (∑ u ∈ K, g u) ⬝ᵥ x.ofLp = ∑ u ∈ K, g u ⬝ᵥ x := by
-  rw [dotProduct_comm, WithLp.ofLp_sum, dotProduct_sum]
-  exact Finset.sum_congr rfl fun _ _ => dotProduct_comm _ _
-
-/-- HOL `EMPTY_EXPOSED_FACE_OF` (polytope1.ml:982). -/
-theorem EMPTY_EXPOSED_FACE_OF (s : Set V3) : exposedFaceOf ∅ s :=
-  ⟨empty_faceOf s, 0, 1, fun x _ => by show (0 : V3) ⬝ᵥ x ≤ 1; rw [dot_lzero]; norm_num,
-    Set.ext fun _ => by simp⟩
-
-/-- HOL `EXPOSED_FACE_OF_REFL` (polytope1.ml:994). -/
-theorem EXPOSED_FACE_OF_REFL {s : Set V3} (hs : Convex ℝ s) : exposedFaceOf s s :=
-  ⟨FaceOf.refl hs, 0, 0, fun x _ => by show (0 : V3) ⬝ᵥ x ≤ 0; rw [dot_lzero],
-    Set.ext fun _ => by simp⟩
-
-/-- HOL `EXPOSED_FACE_OF` (polytope1.ml:998). -/
-theorem EXPOSED_FACE_OF {s t : Set V3} :
-    exposedFaceOf t s ↔ FaceOf t s ∧ (t = ∅ ∨ t = s ∨
-      ∃ a : V3, ∃ b : ℝ, a ≠ 0 ∧ s ⊆ {x : V3 | a ⬝ᵥ x ≤ b} ∧
-        t = s ∩ {x : V3 | a ⬝ᵥ x = b}) := by
-  constructor
-  · rintro ⟨hface, a, b, hsub, hte⟩
-    refine ⟨hface, ?_⟩
-    by_cases ha : a = 0
-    · subst ha
-      rcases eq_or_ne b 0 with rfl | hb
-      · exact Or.inr (Or.inl (hte.trans (Set.ext fun _ => by simp)))
-      · exact Or.inl (hte.trans (Set.ext fun x => by
-          simpa using fun (_ : x ∈ s) => hb.symm))
-    · exact Or.inr (Or.inr ⟨a, b, ha, hsub, hte⟩)
-  · rintro ⟨hface, rfl | rfl | ⟨a, b, -, hsub, hte⟩⟩
-    · exact EMPTY_EXPOSED_FACE_OF s
-    · exact EXPOSED_FACE_OF_REFL hface.2.1
-    · exact ⟨hface, a, b, hsub, hte⟩
-
-/-- HOL `EXPOSED_FACE_OF_POLYHEDRON` (polytope.ml:95): in a polyhedron every face is exposed. -/
-theorem EXPOSED_FACE_OF_POLYHEDRON {s : Set V3} (hsp : polyhedron s) {t : Set V3} :
-    exposedFaceOf t s ↔ FaceOf t s := by
-  refine ⟨fun h => h.1, fun hface => ?_⟩
-  by_cases ht0 : t = ∅; · exact ht0 ▸ EMPTY_EXPOSED_FACE_OF s
-  by_cases hts : t = s; · exact hts ▸ EXPOSED_FACE_OF_REFL hface.2.1
-  classical
-  obtain ⟨f₀, hf₀, hf₀t⟩ := FACE_OF_POLYHEDRON_SUBSET_FACET hsp hface ht0 hts
-  have hFfin : {f : Set V3 | FacetOf f s ∧ t ⊆ f}.Finite :=
-    (FINITE_POLYHEDRON_FACETS hsp).subset fun _ hf => hf.1
-  have hFI := FACE_OF_POLYHEDRON hsp hface ht0 hts
-  have hFBtot : ∀ f : Set V3, ∃ a : V3, ∃ c : ℝ, FacetOf f s →
-      (∀ x ∈ s, a ⬝ᵥ x ≤ c) ∧ f = s ∩ {x : V3 | a ⬝ᵥ x = c} := fun f => by
-    by_cases hf : FacetOf f s
-    · obtain ⟨a, c, -, h1, h2⟩ := FACET_OF_POLYHEDRON hsp hf; exact ⟨a, c, fun _ => ⟨h1, h2⟩⟩
-    · exact ⟨0, 0, fun hf' => absurd hf' hf⟩
-  choose af cf haf using hFBtot
-  set K := hFfin.toFinset
-  have hKne : K.Nonempty := ⟨f₀, hFfin.mem_toFinset.2 ⟨hf₀, hf₀t⟩⟩
-  set w : ℝ := (K.card : ℝ)⁻¹
-  have hwn : 0 < w := inv_pos.2 (Nat.cast_pos.2 hKne.card_pos)
-  set g : V3 := ∑ u ∈ K, w • af u
-  set d : ℝ := ∑ u ∈ K, w * cf u
-  have hmem : ∀ u ∈ K, FacetOf u s ∧ t ⊆ u := fun _ hu => hFfin.mem_toFinset.1 hu
-  have hgsum : ∀ x : V3, g ⬝ᵥ x = ∑ v ∈ K, w * (af v ⬝ᵥ x) := fun x =>
-    (dot_sum_left K _ x).trans (Finset.sum_congr rfl fun v _ => dot_smul_left w (af v) x)
-  refine ⟨hface, g, d, fun x hx => ?_, Set.ext fun x => ⟨fun hx => ?_, fun ⟨hxs, hgx⟩ => ?_⟩⟩
-  · show g ⬝ᵥ x ≤ d
-    rw [hgsum]; exact Finset.sum_le_sum fun u hu =>
-      mul_le_mul_of_nonneg_left ((haf u (hmem u hu).1).1 x hx) hwn.le
-  · refine ⟨hface.1 hx, ?_⟩
-    show g ⬝ᵥ x = d
-    refine (hgsum x).trans (Finset.sum_congr rfl fun u hu => ?_)
-    have hxu : x ∈ s ∩ {y : V3 | af u ⬝ᵥ y = cf u} := by
-      have h1 := (hmem u hu).2 hx; rwa [(haf u (hmem u hu).1).2] at h1
-    have hxeq : af u ⬝ᵥ x = cf u := hxu.2
-    rw [hxeq]
-  · rw [hFI]; refine Set.mem_sInter.2 fun u hu => ?_
-    have hgx' : g ⬝ᵥ x = d := hgx
-    have hnonneg : ∀ v ∈ K, 0 ≤ w * (cf v - af v ⬝ᵥ x) := fun v hv =>
-      mul_nonneg hwn.le (sub_nonneg.2 ((haf v (hmem v hv).1).1 x hxs))
-    have hsum0 : ∑ v ∈ K, w * (cf v - af v ⬝ᵥ x) = 0 := by
-      have : ∑ v ∈ K, w * (cf v - af v ⬝ᵥ x) = d - g ⬝ᵥ x := by
-        rw [hgsum, ← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun _ _ => by ring
-      linarith
-    have h0 := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).1 hsum0 u (hFfin.mem_toFinset.2 hu)
-    have hcfv : af u ⬝ᵥ x = cf u := (sub_eq_zero.1 ((mul_eq_zero.1 h0).resolve_left hwn.ne')).symm
-    rw [(haf u hu.1).2]; exact ⟨hxs, hcfv⟩
 
 /-- HOL `FACE_OF_POLYHEDRON_POLYHEDRON` (polytope.ml:103): a face of a polyhedron is a polyhedron. -/
 theorem FACE_OF_POLYHEDRON_POLYHEDRON {s : Set V3} (hsp : polyhedron s) {c : Set V3}
@@ -1377,12 +1138,6 @@ theorem FACE_OF_POLYHEDRON_POLYHEDRON {s : Set V3} (hsp : polyhedron s) {c : Set
     (by rintro _ ⟨h, hFh, rfl, -⟩; exact POLYHEDRON_INTER hsp (POLYHEDRON_HYPERPLANE (hFprop h hFh).1 (b h)))
 
 /-! ## #21 Existence of extreme points (S3) -/
-
-/-- HOL `EXTREME_POINT_EXISTS_CONVEX` (polytope1.ml:1636). -/
-theorem EXTREME_POINT_EXISTS_CONVEX {s : Set V3} (hcomp : IsCompact s)
-    (_hcvx : Convex ℝ s) (hne : s.Nonempty) :
-    ∃ x : V3, x ∈ Set.extremePoints ℝ s :=
-  hcomp.extremePoints_nonempty hne
 
 /-! ## #22 Segment family (S3) -/
 
@@ -1421,41 +1176,11 @@ theorem EXTREME_POINT_OF_SEGMENT (a b x : V3) :
     · rw [h]; exact leftEndpoint_extreme a b
     · rw [h, segment_symm]; exact leftEndpoint_extreme b a
 
-/-- HOL `SEGMENT_FACE_OF` (polytope1.ml:1966). -/
-theorem SEGMENT_FACE_OF {s : Set V3} {a b : V3} (h : FaceOf (segment ℝ a b) s) :
-    a ∈ Set.extremePoints ℝ s ∧ b ∈ Set.extremePoints ℝ s :=
-  ⟨faceOf_sing.1 ((faceOf_sing.2 ((EXTREME_POINT_OF_SEGMENT a b a).2 (Or.inl rfl))).trans h),
-   faceOf_sing.1 ((faceOf_sing.2 ((EXTREME_POINT_OF_SEGMENT a b b).2 (Or.inr rfl))).trans h)⟩
-
-/-- HOL `SEGMENT_EDGE_OF` (polytope1.ml:1973). -/
-theorem SEGMENT_EDGE_OF {s : Set V3} {a b : V3} (h : edgeOf (segment ℝ a b) s) :
-    a ≠ b ∧ a ∈ Set.extremePoints ℝ s ∧ b ∈ Set.extremePoints ℝ s :=
-  ⟨fun hab => by subst hab; have := h.2; rw [segment_same, affDim_singleton] at this; norm_num at this,
-    SEGMENT_FACE_OF h.1⟩
-
-/-- Bridge: the closed segment `[a, b]` carries an edge exactly when `a ≠ b` and it is a face. -/
-theorem edgeOf_segment_iff {s : Set V3} {a b : V3} :
-    edgeOf (segment ℝ a b) s ↔ a ≠ b ∧ FaceOf (segment ℝ a b) s :=
-  ⟨fun ⟨hf, hdim⟩ => ⟨fun hab => by subst hab; rw [segment_same, affDim_singleton] at hdim; norm_num at hdim, hf⟩,
-   fun ⟨hne, hf⟩ => ⟨hf, (affDim_segment a b).2 hne⟩⟩
-
 /-! ## #23 Polytope basics (S3) -/
 
 /-- HOL `polytope` (polytope1.ml): a polytope is the convex hull of a finite set. -/
 def polytope (s : Set V3) : Prop :=
   ∃ F : Set V3, F.Finite ∧ convexHull ℝ F = s
-
-/-- HOL `POLYTOPE_IMP_CONVEX`. -/
-theorem POLYTOPE_IMP_CONVEX {s : Set V3} (h : polytope s) : Convex ℝ s := by
-  obtain ⟨F, -, rfl⟩ := h; exact convex_convexHull ℝ F
-
-/-- HOL `POLYTOPE_IMP_BOUNDED`. -/
-theorem POLYTOPE_IMP_BOUNDED {s : Set V3} (h : polytope s) : Bornology.IsBounded s := by
-  obtain ⟨F, hF, rfl⟩ := h; exact isBounded_convexHull.2 hF.isBounded
-
-/-- HOL `POLYTOPE_IMP_CLOSED`. -/
-theorem POLYTOPE_IMP_CLOSED {s : Set V3} (h : polytope s) : IsClosed s := by
-  obtain ⟨F, hF, rfl⟩ := h; exact hF.isClosed_convexHull ℝ
 
 /-- HOL `POLYTOPE_IMP_COMPACT`. -/
 theorem POLYTOPE_IMP_COMPACT {s : Set V3} (h : polytope s) : IsCompact s := by
@@ -1463,134 +1188,7 @@ theorem POLYTOPE_IMP_COMPACT {s : Set V3} (h : polytope s) : IsCompact s := by
 
 /-! ## #24 Collinear faces of a polyhedron (S3) -/
 
-private theorem collinear_faces_aux {P f f' : Set V3} (hsp : polyhedron P)
-    (h0 : (0 : V3) ∈ intrinsicInterior ℝ P) (hf : FaceOf f P)
-    (hf' : FaceOf f' P) (hfn' : f' ≠ P) {p q : V3} (hpf : p ∈ f) (hqf : q ∈ f')
-    {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hle : s ≤ t) (hst : s • p = t • q) :
-    s = t := by
-  by_contra hne
-  have hlt : s < t := lt_of_le_of_ne hle hne
-  obtain ⟨g, ⟨hface, -, hdim⟩, hsub⟩ :=
-    FACE_OF_POLYHEDRON_SUBSET_FACET hsp hf' (Set.ne_empty_iff_nonempty.2 ⟨q, hqf⟩) hfn'
-  have h0g : (0 : V3) ∉ g := fun h0g => by
-    have hge : g = P := subset_antisymm hface.1
-      (subset_of_faceOf hface Subset.rfl (Set.not_disjoint_iff.2 ⟨0, h0g, h0⟩))
-    rw [hge] at hdim; omega
-  have hqseg : q ∈ openSegment ℝ 0 p :=
-    ⟨1 - s / t, s / t, by linarith [(div_lt_one ht).2 hlt], by positivity, by ring, by
-      rw [smul_zero, zero_add, div_eq_inv_mul, ← smul_smul, hst, inv_smul_smul₀ ht.ne']⟩
-  exact h0g (hface.2.2 0 p q (intrinsicInterior_subset h0) (hf.1 hpf) (hsub hqf) hqseg).1
-
-/-- HOL `POLYHEDRON_COLLINEAR_FACES_STRONG` (flyspeck_multivariate.ml:6820). -/
-theorem POLYHEDRON_COLLINEAR_FACES_STRONG {P f f' : Set V3} (hsp : polyhedron P)
-    (h0 : (0 : V3) ∈ intrinsicInterior ℝ P) (hf : FaceOf f P) (hfn : f ≠ P)
-    (hf' : FaceOf f' P) (hfn' : f' ≠ P) {p q : V3} (hpf : p ∈ f) (hqf : q ∈ f')
-    {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s • p = t • q) : s = t :=
-  (le_total s t).elim
-    (fun hle => collinear_faces_aux hsp h0 hf hf' hfn' hpf hqf hs ht hle hst)
-    (fun hle => (collinear_faces_aux hsp h0 hf' hf hfn hqf hpf ht hs hle hst.symm).symm)
-
-/-- HOL `POLYHEDRON_COLLINEAR_FACES` (flyspeck_multivariate.ml:6875). -/
-theorem POLYHEDRON_COLLINEAR_FACES {P f f' : Set V3} (hsp : polyhedron P)
-    (h0 : (0 : V3) ∈ interior P) (hf : FaceOf f P) (hfn : f ≠ P)
-    (hf' : FaceOf f' P) (hfn' : f' ≠ P) {p q : V3} (hpf : p ∈ f) (hqf : q ∈ f')
-    {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s • p = t • q) : s = t :=
-  POLYHEDRON_COLLINEAR_FACES_STRONG hsp (interior_subset_intrinsicInterior h0)
-    hf hfn hf' hfn' hpf hqf hs ht hst
-
 /-! ## #25 Cones `aff_ge {z} s` over a convex hull (S3) -/
-
-private theorem affGe_convex {z : V3} {s : Set V3} :
-    Convex ℝ (affGe {z} s) := by
-  classical
-  rintro u ⟨f, hK, hfsum, hfsign, hone⟩ v ⟨g, hK', hgsum, hgsign, hone'⟩ c d hc hd hcd
-  have hKK : hK.toFinset = hK'.toFinset := by rw [proof_irrel hK hK']
-  refine ⟨fun w => c * f w + d * g w, hK, ?_,
-    fun w hw => add_nonneg (mul_nonneg hc (hfsign w hw)) (mul_nonneg hd (hgsign w hw)), ?_⟩
-  · rw [hfsum, hgsum, ← hKK, Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun _ _ => by rw [smul_smul, smul_smul, ← add_smul]
-  · simp only [Finset.sum_add_distrib, ← Finset.mul_sum, hone, hone', mul_one, hcd]
-
-private theorem mem_affGe_point {z y : V3} {s : Set V3} (hs : s.Finite)
-    (hy : y ∈ ({z} ∪ s : Set V3)) : y ∈ affGe {z} s := by
-  classical
-  have hK : ({z} ∪ s).Finite := (Set.finite_singleton z).union hs
-  have hyK : y ∈ hK.toFinset := hK.mem_toFinset.2 hy
-  refine ⟨fun w => if w = y then 1 else 0, hK, ?_, fun w _ => by dsimp only; split_ifs <;> norm_num, ?_⟩
-  · rw [Finset.sum_eq_single_of_mem y hyK fun _ _ hne => by simp [hne]]; simp
-  · rw [Finset.sum_eq_single_of_mem y hyK fun _ _ hne => by simp [hne]]; simp
-
-/-- The cone over a convex hull from an exterior apex `z`. -/
-theorem AFF_GE_SING_CONVEX_HULL_ALT {z : V3} {s : Set V3} (hfin : s.Finite)
-    (hzs : z ∉ s) :
-    affGe {z} s =
-      insert z {v : V3 | ∃ t : ℝ, 0 < t ∧ ∃ y, y ∈ convexHull ℝ s ∧
-        v = z + t • (y - z)} := by
-  classical
-  refine Set.ext fun v => ⟨?_, ?_⟩
-  · rintro ⟨f, hK, hvsum, hsign, hone⟩
-    have hzK : z ∈ hK.toFinset := hK.mem_toFinset.2 (Or.inl rfl)
-    have hKe : ∀ w ∈ hK.toFinset.erase z, w ∈ s := fun w hw =>
-      (hK.mem_toFinset.1 (Finset.mem_erase.1 hw).2).resolve_left (Finset.mem_erase.1 hw).1
-    have hsumE : f z + ∑ w ∈ hK.toFinset.erase z, f w = 1 :=
-      (Finset.add_sum_erase _ _ hzK).trans hone
-    set S : ℝ := ∑ w ∈ hK.toFinset.erase z, f w
-    have hSn : 0 ≤ S := Finset.sum_nonneg fun w hw => hsign w (hKe w hw)
-    by_cases hS0 : S = 0
-    · left
-      have hfw := (Finset.sum_eq_zero_iff_of_nonneg fun w hw => hsign w (hKe w hw)).1 hS0
-      have hzero : ∑ w ∈ hK.toFinset.erase z, f w • w = 0 :=
-        Finset.sum_eq_zero fun w hw => by rw [hfw w hw, zero_smul]
-      rw [hvsum, ← Finset.add_sum_erase _ (fun w => f w • w) hzK, hzero, add_zero,
-        show f z = 1 by linarith, one_smul]
-    · right
-      have hSpos : 0 < S := lt_of_le_of_ne hSn (Ne.symm hS0)
-      refine ⟨S, hSpos, ∑ w ∈ hK.toFinset.erase z, (f w / S) • w, ?_, ?_⟩
-      · rw [convexHull_eq]
-        have hsum1 : ∑ i ∈ hK.toFinset.erase z, f i / S = 1 := by
-          rw [← Finset.sum_div, div_self hS0]
-        refine ⟨V3, hK.toFinset.erase z, fun i => f i / S, id,
-          fun i hi => div_nonneg (hsign i (hKe i hi)) hSpos.le, hsum1, hKe, ?_⟩
-        rw [Finset.centerMass, hsum1, inv_one, one_smul]; rfl
-      · rw [hvsum, ← Finset.add_sum_erase _ (fun w => f w • w) hzK, show f z = 1 - S by linarith]
-        have hyexp : S • ∑ w ∈ hK.toFinset.erase z, (f w / S) • w =
-            ∑ w ∈ hK.toFinset.erase z, f w • w := by
-          rw [Finset.smul_sum]
-          exact Finset.sum_congr rfl fun w _ => by rw [smul_smul, mul_div_cancel₀ _ hS0]
-        linear_combination (norm := module) -hyexp
-  · rintro (rfl | ⟨t, ht, y, hym, rfl⟩)
-    · exact mem_affGe_point hfin (Or.inl rfl)
-    · obtain ⟨f, hK, hfsum, hsign, hone⟩ :=
-        convexHull_min (fun _ hw => mem_affGe_point hfin (Or.inr hw)) affGe_convex hym
-      have hzK : z ∈ hK.toFinset := hK.mem_toFinset.2 (Or.inl rfl)
-      refine ⟨fun u => (if u = z then (1 : ℝ) - t else 0) + t * f u, hK, ?_, ?_, ?_⟩
-      · calc z + t • (y - z)
-            = (1 - t) • z + t • ∑ u ∈ hK.toFinset, f u • u := by rw [← hfsum]; module
-          _ = ∑ u ∈ hK.toFinset, (if u = z then (1 : ℝ) - t else 0) • u +
-              ∑ u ∈ hK.toFinset, (t * f u) • u := by
-                congr 1
-                · rw [Finset.sum_eq_single_of_mem z hzK (fun _ _ hne => by simp [hne]),
-                    ite_eq_left rfl]
-                · rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun _ _ => smul_smul t _ _
-          _ = ∑ u ∈ hK.toFinset, ((if u = z then (1 : ℝ) - t else 0) + t * f u) • u := by
-                rw [← Finset.sum_add_distrib]
-                exact Finset.sum_congr rfl fun _ _ => (add_smul _ _ _).symm
-      · intro w hw
-        have hne : w ≠ z := fun h => hzs (h ▸ hw)
-        simp only [ite_eq_right hne, zero_add]
-        exact mul_nonneg ht.le (hsign w hw)
-      · simp only [Finset.sum_add_distrib, Finset.sum_ite_eq_of_mem' hK.toFinset z _ hzK,
-          ← Finset.mul_sum, hone]
-        ring
-
-/-- HOL `AFF_GE_0_CONVEX_HULL_ALT` (flyspeck_multivariate.ml:1531). -/
-theorem AFF_GE_0_CONVEX_HULL_ALT {s : Set V3} (hfin : s.Finite)
-    (h0s : (0 : V3) ∉ s) :
-    affGe {(0 : V3)} s =
-      insert (0 : V3) {v : V3 | ∃ t : ℝ, 0 < t ∧ ∃ y, y ∈ convexHull ℝ s ∧
-        v = t • y} := by
-  rw [AFF_GE_SING_CONVEX_HULL_ALT hfin h0s]
-  exact congrArg (insert (0 : V3)) (Set.ext fun _ => by simp only [Set.mem_ofPred_eq, zero_add, sub_zero])
 
 end Kepler.Text
 end

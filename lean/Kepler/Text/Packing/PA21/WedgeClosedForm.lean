@@ -78,70 +78,6 @@ theorem MCELL2_INTER_BIS_LE_MEASURABLE (u0 u1 : V3) (V : Set V3) (X : Set V3)
     (isClosed_le (continuous_id.dist continuous_const)
       (continuous_id.dist continuous_const)).measurableSet
 
-theorem RCONE_GT_SCALE (u0 u1 u : V3) (a t : ℝ) (ht : 0 < t)
-    (h : u0 + u ∈ rconeGt u0 u1 a) : u0 + t • u ∈ rconeGt u0 u1 a := by
-  change (u0 + u - u0) ⬝ᵥ (u1 - u0) > dist (u0 + u) u0 * dist u1 u0 * a at h
-  change (u0 + t • u - u0) ⬝ᵥ (u1 - u0) > dist (u0 + t • u) u0 * dist u1 u0 * a
-  rw [add_sub_cancel_left, dist_eq_norm, add_sub_cancel_left, ← inner_eq_dot] at h
-  rw [add_sub_cancel_left, dist_eq_norm, add_sub_cancel_left, ← inner_eq_dot,
-    real_inner_smul_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
-  nlinarith
-
-private theorem p21_cos_arcV (u v x : V3) :
-    Real.cos (arcV u v x) = ((v - u) ⬝ᵥ (x - u)) / (dist v u * dist x u) := by
-  have hcs : |((v - u) ⬝ᵥ (x - u) : ℝ)| ≤ dist v u * dist x u := by
-    simpa [inner_eq_dot, dist_eq_norm] using abs_real_inner_le_norm (v - u) (x - u)
-  unfold arcV
-  rcases eq_or_ne (dist v u * dist x u) 0 with h0 | h0
-  · have hnum : ((v - u) ⬝ᵥ (x - u) : ℝ) = 0 := by
-      rw [← inner_eq_dot]
-      rcases mul_eq_zero.1 h0 with h | h <;> simp [dist_eq_zero.1 h]
-    rw [h0, hnum, div_zero]; exact Real.cos_arccos (by norm_num) (by norm_num)
-  · have hpos : 0 < dist v u * dist x u :=
-      lt_of_le_of_ne (mul_nonneg dist_nonneg dist_nonneg) h0.symm
-    have hbd : |(v - u) ⬝ᵥ (x - u) / (dist v u * dist x u)| ≤ 1 := by
-      rw [abs_div, abs_of_pos hpos]; exact (div_le_one hpos).2 hcs
-    exact Real.cos_arccos (abs_le.1 hbd).1 (abs_le.1 hbd).2
-
-theorem RCONE_GE_COS (u v : V3) (a : ℝ) (huv : u ≠ v) :
-    rconeGe u v a = {u} ∪ {x : V3 | a ≤ Real.cos (arcV u v x)} := by
-  ext x
-  by_cases hx : x = u
-  · subst hx; simp [rconeGe, ← inner_eq_dot]
-  · have hden : 0 < dist v u * dist x u := mul_pos (dist_pos.2 huv.symm) (dist_pos.2 hx)
-    simp only [rconeGe, Set.mem_union, Set.mem_singleton_iff, hx, false_or, Set.mem_ofPred_eq,
-      p21_cos_arcV, le_div_iff₀ hden]
-    have hcomm : ((v - u) ⬝ᵥ (x - u) : ℝ) = (x - u) ⬝ᵥ (v - u) := dotProduct_comm _ _
-    rw [show a * (dist v u * dist x u) = dist x u * dist v u * a by ring, hcomm]
-
-theorem DIST_LAW_OF_COS_ALT (u v w : V3) :
-    dist v w ^ 2 =
-      dist u v ^ 2 + dist u w ^ 2 - 2 * dist u v * dist u w * Real.cos (arcV u v w) := by
-  have hmul : dist v u * dist w u * Real.cos (arcV u v w) = inner ℝ (v - u) (w - u) := by
-    rw [p21_cos_arcV, inner_eq_dot]
-    rcases eq_or_ne (dist v u * dist w u) 0 with h0 | h0
-    · rw [h0, zero_mul, ← inner_eq_dot]
-      rcases mul_eq_zero.1 h0 with h | h <;> simp [dist_eq_zero.1 h]
-    · exact mul_div_cancel₀ _ h0
-  have h1 := norm_sub_sq_real (v - u) (w - u)
-  rw [show (v - u) - (w - u) = v - w by abel, ← dist_eq_norm, ← dist_eq_norm, ← dist_eq_norm,
-    ← hmul, dist_comm v u, dist_comm w u] at h1
-  linarith
-
-theorem ATN_DIV (x y : ℝ) (hx : 0 < x) (hy : 0 < y) :
-    Real.arctan (x / y) = Real.pi / 2 - Real.arctan (y / x) := by
-  rw [show x / y = (y / x)⁻¹ by field_simp, Real.arctan_inv_of_pos (div_pos hy hx)]
-
-theorem REAL_DIV_NEG (x y : ℝ) : x / -y = -(x / y) := div_neg x
-
-theorem ATN2_Y_NEG (x y : ℝ) (hy : y < 0) :
-    atn2 x y = -(Real.pi / 2) - Real.arctan (x / y) := by
-  rw [atn2]; split_ifs with h1 h2
-  · have hinv := Real.arctan_inv_of_neg (div_neg_of_neg_of_pos hy (by linarith [abs_nonneg y]))
-    rw [inv_div] at hinv; linarith
-  · linarith
-  · rfl
-
 private theorem p21_hyperplane_null (c : V3) (hc : c ≠ 0) (d : ℝ) :
     volume {p : V3 | c ⬝ᵥ p = d} = 0 := by
   have hcc : (inner ℝ c c : ℝ) ≠ 0 := by
@@ -269,16 +205,6 @@ theorem MCELL2_VOL_SPLIT (V X : Set V3) (ul : List V3) (hs : saturated V) (hp : 
   rw [Measure.real_def, Measure.real_def, Measure.real_def, hadd, ENNReal.toReal_add hAne hBne]
 
 /-! ## Symmetric Differences & `FRUSTT_RCONE_GE` -/
-
-theorem SDIFF_SUBSET (X Y Z : Set V3) : symmDiff (X ∩ Z) (Y ∩ Z) ⊆ symmDiff X Y :=
-  fun _ hx => by simp only [Set.mem_symmDiff, Set.mem_inter_iff] at hx ⊢; tauto
-
-theorem SDIFF_TRANS (X Y Z : Set V3) : symmDiff X Z ⊆ symmDiff X Y ∪ symmDiff Y Z :=
-  fun _ hx => by simp only [Set.mem_symmDiff, Set.mem_union] at hx ⊢; tauto
-
-theorem NULL_SDIFF_TRANS (X Y Z : Set V3) (h1 : nullSet (symmDiff X Y))
-    (h2 : nullSet (symmDiff Y Z)) : nullSet (symmDiff X Z) :=
-  measure_mono_null (SDIFF_TRANS X Y Z) (measure_union_null h1 h2)
 
 private theorem p21_cone_surf_null (w : V3) (hw : w ≠ 0) (a : ℝ) (ha : 0 < a) :
     volume {x : V3 | x ⬝ᵥ w = ‖x‖ * ‖w‖ * a} = 0 := by
@@ -532,16 +458,6 @@ theorem BIS_LE_NORM (u v : V3) :
   have h := norm_sub_sq_real (y - u) (v - u)
   rw [show (y - u) - (v - u) = y - v by abel] at h
   constructor <;> intro h1 <;> linarith
-
-theorem BIS_LT_NORM (u v x : V3) :
-    dist x u < dist x v ↔ (x - u) ⬝ᵥ (v - u) < ‖v - u‖ ^ 2 / 2 := by
-  have hd : ((x - u) ⬝ᵥ (v - u) : ℝ) = inner ℝ (x - u) (v - u) := (inner_eq_dot _ _).symm
-  rw [hd, dist_eq_norm, dist_eq_norm, ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)]
-  have h := norm_sub_sq_real (x - u) (v - u)
-  rw [show (x - u) - (v - u) = x - v by abel] at h
-  constructor <;> intro h1 <;> linarith
-
-theorem SDIFF_SYM (X Y : Set V3) : symmDiff X Y = symmDiff Y X := symmDiff_comm X Y
 
 end Kepler.Text
 end
@@ -1013,9 +929,6 @@ theorem p21w_wedgeGe_eq_affGe {u v w1 w2 : V3}
     rw [hθeq] at hb2
     exact ⟨hb1, hb2⟩
 
-theorem pA_coll_of_ne {a b : V3} (h : a = b) : Collinear3 a b b :=
-  h ▸ collinear3_of_eq rfl
-
 theorem pA_uv_ne {X : Set V3} (V : Set V3) (ul : List V3) (hX : X = mcell2 V ul)
     (hn : ¬nullSet X) : elV ul 0 ≠ elV ul 1 := fun heq =>
   hn (hX ▸ p21_mcell2_uv_null V ul heq)
@@ -1042,26 +955,6 @@ theorem pA_ball_subset_bis_lt (u v : V3) (r : ℝ) (hr : 2 * r ≤ dist u v) :
     Metric.ball u r ⊆ {y : V3 | dist y u < dist y v} := fun x hx => by
   have := dist_triangle u x v; rw [dist_comm u x] at this
   show dist x u < dist x v; linarith [Metric.mem_ball.mp hx]
-
-theorem pA_sphere_null (x : V3) (r : ℝ) : volume (Metric.sphere x r) = 0 :=
-  Measure.addHaar_sphere volume x r
-
-theorem pA_convex_affGe {s t : Set V3} (hfin : (s ∪ t).Finite) : Convex ℝ (affGe s t) := by
-  rintro x ⟨f1, _, hx1, hx2, hx3⟩ y ⟨f2, _, hy1, hy2, hy3⟩ a b ha hb hab
-  refine ⟨fun p => a * f1 p + b * f2 p, hfin, ?_,
-    fun p hp => add_nonneg (mul_nonneg ha (hx2 p hp)) (mul_nonneg hb (hy2 p hp)), ?_⟩
-  · simp_rw [add_smul, mul_smul]; rw [Finset.sum_add_distrib, ← Finset.smul_sum, ← Finset.smul_sum,
-      hx1, hy1]
-  · rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hx3, hy3]; linarith
-
-theorem pA_mem_affGe_vertex {s t : Set V3} (hfin : (s ∪ t).Finite) {v : V3}
-    (hv : v ∈ s) : v ∈ affGe s t :=
-  ⟨fun w => if w = v then 1 else 0, hfin,
-    by rw [Finset.sum_eq_single v (fun _ _ h => by simp [h])
-        (fun h => absurd (hfin.mem_toFinset.mpr (Set.mem_union_left _ hv)) h)]; simp,
-    fun p _ => by dsimp only; split_ifs <;> norm_num,
-    by rw [Finset.sum_eq_single v (fun _ _ h => by simp [h])
-        (fun h => absurd (hfin.mem_toFinset.mpr (Set.mem_union_left _ hv)) h)]; simp⟩
 
 theorem pA_radial_of_mcell2 {X : Set V3} (V : Set V3) (ul : List V3) (hs : saturated V)
     (hp : Packing V) (hb : barV V 3 ul) (hX : X = mcell2 V ul) (hn : ¬nullSet X) :

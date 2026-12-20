@@ -406,13 +406,7 @@ end Kepler.Nli.Tier1Diet.L2Omk
         ))
 
     Z = [F(0)] * 6
-    # Wave D3 (2 retained T11 taum whales; L2T11_7881 retired by Nli/Masters)
-    emit_whale("L2T11_6762", "T11_6762190381.json",
-               box_of([2,2,2,"3.01",2,2], ["2.52","2.52","2.52","3.915",2,2]),
-               [(1, 2)], "disj_delta200", F(0), F(0), Z)
-    emit_whale("L2T11_2468", "T11_2468307358.json",
-               box_of([2,2,2,"3.01","3.01",2], ["2.52","2.52","2.52","3.62","3.01",2]),
-               [], "euler", F(0), F(-2565, 10000), Z)
+    # Wave D3 (L2T11_7881 retired by Nli/Masters; L2T11_6762 & L2T11_2468 retired in T3)
 
     # Wave D4 (6 LP taum whales; MainCert for 1611/3296/5429 superseded by emit_nextwave_{3d,5429}.py)
     emit_whale("L2Lp_1611", "LP_1611600345x.json",

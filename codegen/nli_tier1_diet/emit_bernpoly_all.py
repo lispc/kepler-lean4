@@ -1255,5 +1255,5 @@ def build_wave_d4_poly():
 
 if __name__ == "__main__":
     build_wave_d2_poly()
-    build_wave_d3_poly()
+    # build_wave_d3_poly() retired in T3 (T11PolyCore/T11PolyClose unreachable from Kepler.Spec)
     build_wave_d4_poly()

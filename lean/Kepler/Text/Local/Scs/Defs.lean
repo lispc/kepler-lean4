@@ -46,36 +46,6 @@ noncomputable def azimInFan (e : V3 × V3) (E : Set (Set V3)) : ℝ :=
 noncomputable def rhoNode1 (FF : Set (V3 × V3)) (v : V3) : V3 :=
   Classical.epsilon (fun w => (v, w) ∈ FF)
 
-/-- HOL `ivs_rho_node1 FF v = (@a. (a,v) IN FF)` (localization.hl:117). -/
-noncomputable def ivsRhoNode1 (FF : Set (V3 × V3)) (v : V3) : V3 :=
-  Classical.epsilon (fun a => (a, v) ∈ FF)
-
-/-- HOL `interior_angle1 x FF v` (localization.hl:119). -/
-noncomputable def interiorAngle1 (x : V3) (FF : Set (V3 × V3)) (v : V3) : ℝ :=
-  azim x v (rhoNode1 FF v) (ivsRhoNode1 FF v)
-
-/-- HOL `sol_local E f` (localization.hl:122); `sum` <-> `setSum`
-(PackingAuto2:124, `0` on infinite sets, as in HOL Light). -/
-noncomputable def solLocal (E : Set (Set V3)) (f : Set (V3 × V3)) : ℝ :=
-  2 * Real.pi + setSum f (fun e => azimInFan e E - Real.pi)
-
-/-- HOL `circular V E` (localization.hl:107). -/
-def Circular (V : Set V3) (E : Set (Set V3)) : Prop :=
-  ∃ v w u : V3, {v, w} ∈ E ∧ u ∈ V ∧ ¬(affGt {0} {v, w} ∩ affLt {0} {u} = ∅)
-
-/-- HOL `generic V E` (localization.hl:103). -/
-def Generic (V : Set V3) (E : Set (Set V3)) : Prop :=
-  ∀ v w u : V3, {v, w} ∈ E → u ∈ V → affGe {0} {v, w} ∩ affLt {0} {u} = ∅
-
-/-- HOL `lunar (v,w) V E` (localization.hl:111). -/
-def Lunar (v w : V3) (V : Set V3) (E : Set (Set V3)) : Prop :=
-  ¬Circular V E ∧ {v, w} ⊆ V ∧ v ≠ w ∧ Collinear ℝ ({0, v, w} : Set V3)
-
-/-- HOL `deformation ff V (a,b)` (localization.hl:128). -/
-def Deformation (f : V3 → ℝ → V3) (V : Set V3) (a b : ℝ) : Prop :=
-  (0 : ℝ) ∈ Ioo a b ∧ (∀ v ∈ V, ∀ r ∈ Ioo a b, ContinuousAt (f v) r) ∧
-    ∀ v ∈ V, f v 0 = v
-
 /-- HOL `has_orders f k` (localization.hl:20): the iterates below `k` are
 nontrivial and the `k`-th is the identity.  `ITER i f = I` on functions ↦
 `(f ^ i : Equiv.Perm α) = 1` (Hypermap.lean encoding note). -/
@@ -174,18 +144,6 @@ def Periodic {α : Sort u} (f : ℕ → α) (n : ℕ) : Prop := ∀ i, f (i + n)
 def Periodic2 {α : Sort u} (f : ℕ → ℕ → α) (n : ℕ) : Prop :=
   ∀ i j, f (i + n) j = f i j ∧ f i (j + n) = f i j
 
-/-- HOL `peropp` (appendix.hl:199). -/
-def peropp {α : Sort u} (f : ℕ → α) (k : ℕ) (i : ℕ) : α := f (k - (i % k + 1))
-
-/-- HOL `peropp2` (appendix.hl:201). -/
-def peropp2 {α : Sort u} (f : ℕ → ℕ → α) (k i j : ℕ) : α :=
-  f (k - (i % k + 1)) (k - (j % k + 1))
-
-/-- HOL `peropp_periodic` (appendix.hl:203). -/
-theorem peropp_periodic {α : Sort u} (f : ℕ → α) (k : ℕ) :
-    Periodic (peropp f k) k := fun i => by
-  simp [peropp, Nat.add_mod_right]
-
 /-- HOL `scs_v39`: the 10-component system type (`new_type_definition` over
 `(k,d,a,alpha,beta,b,J,lo,hi,str)`, appendix.hl:216-228) ported as a
 structure; the accessors `scs_k_v39`..`scs_str_v39` are the projections
@@ -213,13 +171,6 @@ structure ScsV39 where
   /-- `scs_str_v39` -/
   str : ℕ → Prop
   deriving Inhabited
-
-/-- HOL `scs_components` (appendix.hl:246). -/
-theorem scs_components (s : ScsV39) :
-    ScsV39.mk s.k s.d s.a s.am s.bm s.b s.J s.lo s.hi s.str = s := rfl
-
-/-- HOL `periodic_empty` (appendix.hl:387). -/
-theorem periodic_empty (n : ℕ) : Periodic (fun _ => False : ℕ → Prop) n := fun _ => rfl
 
 /-- HOL `is_scs_v39` (appendix.hl:354; the duplicated `periodic ... str`
 conjunct is verbatim from the source). -/
@@ -252,11 +203,6 @@ def unadornedV39 (s : ScsV39) : Prop :=
   s.lo = (fun _ => False : ℕ → Prop) ∧ s.hi = (fun _ => False : ℕ → Prop) ∧ s.str = (fun _ => False : ℕ → Prop) ∧
     s.a = s.am ∧ s.b = s.bm
 
-/-- HOL `mk_unadorned_v39` (appendix.hl:448). -/
-def mkUnadornedV39 (k : ℕ) (d : ℝ) (a b : ℕ → ℕ → ℝ) : ScsV39 :=
-  ScsV39.mk k d a a b b (fun _ _ => False) (fun _ => False : ℕ → Prop) (fun _ => False : ℕ → Prop)
-    (fun _ => False : ℕ → Prop)
-
 /-- HOL `is_ear_v39` (appendix.hl:408). -/
 def isEarV39 (s : ScsV39) : Prop :=
   isScsV39 s ∧ unadornedV39 s ∧ s.k = 3 ∧ s.d = 0.11 ∧ (∀ i, s.b i i = 0) ∧
@@ -279,120 +225,12 @@ noncomputable def dsvV39 (s : ScsV39) (vv : ℕ → V3) : ℝ :=
     setSum {i | i < s.k ∧ s.J i (i + 1)}
       (fun i => cstab - dist (vv i) (vv (i + 1)))
 
-/-- HOL `dsv_J_empty` (appendix.hl:431). -/
-theorem dsv_J_empty (s : ScsV39) (vv : ℕ → V3) (hJ : s.J = fun _ _ => False) :
-    dsvV39 s vv = s.d := by
-  unfold dsvV39
-  rw [hJ]
-  simp [setSum]
-
 /-- HOL `taustar_v39` (appendix.hl:441). -/
 noncomputable def taustarV39 (s : ScsV39) (vv : ℕ → V3) : ℝ :=
   if s.k ≤ 3 then tau3 (vv 0) (vv 1) (vv 2) - dsvV39 s vv
   else
     tauFun (Set.range vv) (Set.range fun i => {vv i, vv (i + 1)})
       (Set.range fun i => (vv i, vv (i + 1))) - dsvV39 s vv
-
-/-- HOL `cs_adj` (appendix.hl:451). -/
-def csAdj (k : ℕ) (a1 a2 : ℝ) (i j : ℕ) : ℝ :=
-  if i % k = j % k then 0
-  else if j % k = (i + 1) % k ∨ (j + 1) % k = i % k then a1 else a2
-
-/-- HOL `psort` (appendix.hl:455). -/
-def psort (k : ℕ) (u : ℕ × ℕ) : ℕ × ℕ :=
-  let i := u.1 % k
-  let j := u.2 % k
-  if i ≤ j then (i, j) else (j, i)
-
-/- Private psort/Periodic2 toolkit for this file's `*_concl` discharges
-(scsStabDiagV39/restriction bookkeeping). -/
-theorem la1psort_cases {k i j x y : ℕ} (heq : psort k (i, j) = psort k (x, y)) :
-    (i % k = x % k ∧ j % k = y % k) ∨ (i % k = y % k ∧ j % k = x % k) := by
-  simp only [psort] at heq
-  split at heq <;> split at heq <;>
-    simp only [Prod.mk.injEq] at heq
-  · exact Or.inl heq
-  · exact Or.inr heq
-  · exact Or.inr ⟨heq.2, heq.1⟩
-  · exact Or.inl ⟨heq.2, heq.1⟩
-
-theorem la1psort_symm (k i j : ℕ) : psort k (i, j) = psort k (j, i) := by
-  simp only [psort]
-  by_cases h : i % k ≤ j % k
-  · by_cases h2 : j % k ≤ i % k
-    · rw [Nat.le_antisymm h h2]
-    · simp [h, h2]
-  · have h2 : j % k ≤ i % k := Nat.le_of_lt (by omega)
-    simp [h, h2]
-
-theorem la1psort_add_left (k : ℕ) (i j : ℕ) :
-    psort k (i + k, j) = psort k (i, j) := by
-  have h : (i + k) % k = i % k := by
-    rw [Nat.add_comm]
-    exact Nat.add_mod_left k i
-  simp only [psort, h]
-
-theorem la1periodic_mul {α : Sort u} {f : ℕ → α} {k : ℕ} (h : Periodic f k) :
-    ∀ n x, f (x + n * k) = f x := by
-  intro n
-  induction n with
-  | zero => intro x; simp
-  | succ m ih =>
-      intro x
-      rw [show x + (m + 1) * k = (x + m * k) + k from by rw [Nat.succ_mul, Nat.add_assoc], h]
-      exact ih x
-
-theorem la1periodic_mod {α : Sort u} {f : ℕ → α} {k : ℕ} (h : Periodic f k)
-    (x : ℕ) : f x = f (x % k) := by
-  have hx := la1periodic_mul h (x / k) (x % k)
-  rwa [Nat.mul_comm, Nat.mod_add_div] at hx
-
-theorem la1periodic2_mod {α : Sort u} {f : ℕ → ℕ → α} {k : ℕ}
-    (h : Periodic2 f k) (i j : ℕ) : f i j = f (i % k) (j % k) := by
-  have h1 : Periodic (fun x => f x j) k := fun x => (h x j).1
-  have h2 : Periodic (fun y => f (i % k) y) k := fun y => (h (i % k) y).2
-  rw [la1periodic_mod h1 i, la1periodic_mod h2 j]
-
-/-- HOL `ASSOCD_v39` (appendix.hl:465; list recursion). Data-typed (`Type`):
-the Prop-valued `J` list uses (appendix.hl:641/650 term-lets) are skipped. -/
-noncomputable def assocdV39 {β : Type u} (a : ℕ × ℕ) : List ((ℕ × ℕ) × β) → β → β
-  | [], d => d
-  | h :: t, d => if a = h.1 then h.2 else assocdV39 a t d
-
-/-- HOL `funlist_v39` (appendix.hl:469; `&0` diagonal). -/
-noncomputable def funlistV39 (data : List ((ℕ × ℕ) × ℝ)) (d : ℝ) (k i j : ℕ) : ℝ :=
-  if i % k = j % k then 0
-  else assocdV39 (psort k (i, j)) (data.map (fun p => (psort k p.1, p.2))) d
-
-/-- HOL `funlistA_v39` (appendix.hl:474; diagonal carried). Data-typed:
-the `bool`-valued `J` list uses are skipped term-lets. -/
-noncomputable def funlistAV39 {A : Type u} (data : List ((ℕ × ℕ) × A)) (diag : A) (dflt : A)
-    (k i j : ℕ) : A :=
-  if i % k = j % k then diag
-  else assocdV39 (psort k (i, j)) (data.map (fun p => (psort k p.1, p.2))) dflt
-
-/-- HOL `override` (appendix.hl:479). -/
-noncomputable def override (a : ℕ → ℕ → ℝ) (k : ℕ) (u : ℕ × ℕ) (d : ℝ) (i j : ℕ) : ℝ :=
-  if psort k u = psort k (i, j) then d else a i j
-
-/-- HOL `s_init_list_v39` (appendix.hl:484): the eight initial systems
-(`upperbd = &6`, `a_pro` inlined as `aPro`). -/
-noncomputable def sInitListV39 : List ScsV39 :=
-  let upperbd : ℝ := 6
-  let aPro : ℕ → ℝ → ℝ → ℝ → ℕ → ℕ → ℝ := fun k p a1 a2 i j =>
-    if i % k = j % k then 0
-    else if ({i % k, j % k} : Set ℕ) = {0, 1} then p
-    else if j % k = (i + 1) % k ∨ (j + 1) % k = i % k then a1 else a2
-  [ mkUnadornedV39 6 (dTame 6) (csAdj 6 2 (2 * h0)) (csAdj 6 (2 * h0) upperbd),
-    mkUnadornedV39 5 (dTame 5) (csAdj 5 2 (2 * h0)) (csAdj 5 (2 * h0) upperbd),
-    mkUnadornedV39 4 (dTame 4) (csAdj 4 2 (2 * h0)) (csAdj 4 (2 * h0) upperbd),
-    mkUnadornedV39 3 (dTame 3) (csAdj 3 2 (2 * h0)) (csAdj 3 (2 * h0) upperbd),
-    mkUnadornedV39 5 0.616 (csAdj 5 2 (Real.sqrt 8)) (csAdj 5 (2 * h0) upperbd),
-    mkUnadornedV39 4 0.467 (csAdj 4 2 3) (csAdj 4 (2 * h0) upperbd),
-    mkUnadornedV39 5 0.616 (aPro 5 (2 * h0) 2 (2 * h0))
-      (aPro 5 (Real.sqrt 8) (2 * h0) upperbd),
-    mkUnadornedV39 4 0.477 (aPro 4 (2 * h0) 2 (Real.sqrt 8))
-      (aPro 4 (Real.sqrt 8) (2 * h0) upperbd)]
 
 /-! ## JEJTVGB registry (appendix.hl:116-195)
 
@@ -477,14 +315,6 @@ def JEJTVGB_assume_v39 : Prop := JEJTVGB_concl
 noncomputable def minNum (S : Set ℕ) : ℕ :=
   Classical.epsilon (fun n => n ∈ S ∧ ∀ m ∈ S, n ≤ m)
 
-/-- `minNum` spec: on a nonempty set the choice lands on an attained minimum
-(well-ordering). -/
-theorem la1minNum_spec (S : Set ℕ) (hne : S.Nonempty) :
-    minNum S ∈ S ∧ ∀ m ∈ S, minNum S ≤ m := by
-  have hex : ∃ n : ℕ, n ∈ S ∧ ∀ m ∈ S, n ≤ m :=
-    ⟨sInf S, Nat.sInf_mem hne, fun m hm => Nat.sInf_le hm⟩
-  exact Classical.epsilon_spec hex
-
 /-- HOL `BBprime_v39` (appendix.hl:656). -/
 def BBprimeV39 (s : ScsV39) : Set (ℕ → V3) :=
   {vv | BBsV39 s vv ∧ (∀ ww, BBsV39 s ww → taustarV39 s vv ≤ taustarV39 s ww) ∧
@@ -511,195 +341,7 @@ def MMsV39 (s : ScsV39) : Set (ℕ → V3) :=
     (∀ i j, s.am i j ≤ dist (vv i) (vv j)) ∧
     (∀ i j, dist (vv i) (vv j) ≤ s.bm i j)}
 
-/-- `BBindex_min` is dominated by every `BBprime` index. -/
-theorem la1bbindexMin_le (s : ScsV39) {v : ℕ → V3} (hv : v ∈ BBprimeV39 s) :
-    BBindexMinV39 s ≤ BBindexV39 s v := by
-  have himg : (BBindexV39 s '' BBprimeV39 s).Nonempty := ⟨BBindexV39 s v, v, hv, rfl⟩
-  exact (la1minNum_spec _ himg).2 _ ⟨v, hv, rfl⟩
-
-/-- `BBindex_min` is attained (at a `BBprime` member). -/
-theorem la1bbindexMin_attained (s : ScsV39) (z : ℕ → V3)
-    (hz : z ∈ BBprimeV39 s) : ∃ w, w ∈ BBprimeV39 s ∧ BBindexV39 s w = BBindexMinV39 s := by
-  have himg : (BBindexV39 s '' BBprimeV39 s).Nonempty := ⟨BBindexV39 s z, z, hz, rfl⟩
-  obtain ⟨hmin, -⟩ := la1minNum_spec _ himg
-  obtain ⟨w, hw, hwval⟩ := hmin
-  exact ⟨w, hw, hwval⟩
-
-/-- HOL `unadorned_MMs_concl` (appendix.hl:676). Discharged 2026-09-30
-(LocalAuto1 lane): unadorned kills the str/lo/hi clauses and identifies the
-am/bm clauses with the BBs bounds. -/
-theorem unadorned_MMs_concl :
-    ∀ s : ScsV39, unadornedV39 s → MMsV39 s = BBprime2V39 s := by
-  intro s ⟨hlo, hhi, hstr, ham, hbm⟩
-  ext vv
-  simp only [MMsV39, BBprime2V39, Set.mem_ofPred_eq]
-  exact ⟨fun h => h.1, fun h => ⟨h,
-    fun i hi => (hstr ▸ hi).elim,
-    fun i hi => (hlo ▸ hi).elim,
-    fun i hi => (hhi ▸ hi).elim,
-    fun i j => ham ▸ (h.1.1.2.2.1 i j).1,
-    fun i j => hbm ▸ (h.1.1.2.2.1 i j).2⟩⟩
-
-/-- HOL `scs_M` (appendix.hl:875). -/
-def scsM (s : ScsV39) : Set ℕ :=
-  {i | i < s.k ∧ (2 * h0 < s.b i (i + 1) ∨ 2 < s.a i (i + 1))}
-
-/-- HOL `scs_basic_v39` (appendix.hl:834; the `scs_basic` new_definition). -/
-def scsBasicV39 (s : ScsV39) : Prop :=
-  unadornedV39 s ∧ ∀ i j, s.J i j = False
-
-/-- HOL `scs_inj` (appendix.hl:837). -/
-theorem scs_inj (s s' : ScsV39) (h1 : scsBasicV39 s) (h1' : scsBasicV39 s')
-    (hd : s.d = s'.d) (hk : s.k = s'.k) (ha : s.a = s'.a) (hb : s.b = s'.b) :
-    s = s' := by
-  obtain ⟨hu, hJ⟩ := h1
-  obtain ⟨hlo, hhi, hstr, ham, hbm⟩ := hu
-  obtain ⟨hu', hJ'⟩ := h1'
-  obtain ⟨hlo', hhi', hstr', ham', hbm'⟩ := hu'
-  have hJeq : ∀ i j, s.J i j = False := hJ
-  have hJeq' : ∀ i j, s'.J i j = False := hJ'
-  have e : s = ScsV39.mk s.k s.d s.a s.am s.bm s.b s.J s.lo s.hi s.str := rfl
-  have e' : s' = ScsV39.mk s'.k s'.d s'.a s'.am s'.bm s'.b s'.J s'.lo s'.hi s'.str := rfl
-  rw [e, e', ScsV39.mk.injEq]
-  refine ⟨hk, hd, ha, ?_, ?_, hb, ?_, ?_, ?_, ?_⟩
-  · exact ham.symm.trans (ha.trans ham')
-  · exact hbm.symm.trans (hb.trans hbm')
-  · exact funext fun i => funext fun j => (hJeq i j).trans (hJeq' i j).symm
-  · exact hlo.trans hlo'.symm
-  · exact hhi.trans hhi'.symm
-  · exact hstr.trans hstr'.symm
-
 /-! ## Arrow / slice / restriction toolkit (appendix.hl:704-833) -/
-
-/-- HOL `scs_generic` (appendix.hl:821). -/
-def scsGeneric (v : ℕ → V3) : Prop :=
-  Generic (Set.range v) (Set.range fun i => {v i, v (i + 1)})
-
-/-- HOL `scs_is_str` (appendix.hl:825). -/
-def scsIsStr (s : ScsV39) (vv : ℕ → V3) (i : ℕ) : Prop :=
-  azim 0 (vv i) (vv (i + 1)) (vv (i + (s.k - 1))) = Real.pi
-
-/-- HOL `scs_arrow_v39` (appendix.hl:804). -/
-def scsArrowV39 (S1 S2 : Set ScsV39) : Prop :=
-  (∀ s ∈ S2, isScsV39 s) ∧
-    ((∀ s ∈ S1, MMsV39 s = ∅) ∨ ∃ s ∈ S2, MMsV39 s ≠ ∅)
-
-/-- HOL `scs_diag` (appendix.hl:769). -/
-def scsDiag (k i j : ℕ) : Prop :=
-  ¬(i % k = j % k) ∧ ¬((i + 1) % k = j % k) ∧ ¬(i % k = (j + 1) % k)
-
-/-- A diagonal pair never lands in the psort-class of an adjacent pair
-(`x, x+1`); key step for the neighbour-preservation of `scsStabDiagV39`. -/
-theorem la1psort_diag (k : ℕ) {i j x : ℕ} (hd : scsDiag k i j)
-    (heq : psort k (i, j) = psort k (x, x + 1)) : False := by
-  obtain hc | hc := la1psort_cases heq
-  · refine hd.2.1 ?_
-    rw [← Nat.mod_add_mod i k 1, hc.1, hc.2]
-    exact Nat.mod_add_mod x k 1
-  · refine hd.2.2 ?_
-    rw [← Nat.mod_add_mod j k 1, hc.1, hc.2]
-    exact (Nat.mod_add_mod x k 1).symm
-
-/-- `csAdj 6 a1 a2` is constant on a `psort`-class of a diagonal pair
-(`scsDiag`): the class never lands on the 0/adjacent slots, so the value is
-the far constant `a2` throughout the class. -/
-theorem la1csAdj_diag6 {a1 a2 : ℝ} {i j x y : ℕ}
-    (hxy : (x % 6 = i % 6 ∧ y % 6 = j % 6) ∨ (x % 6 = j % 6 ∧ y % 6 = i % 6))
-    (hd : scsDiag 6 i j) : csAdj 6 a1 a2 x y = a2 := by
-  obtain ⟨hd1, hd2, hd3⟩ := hd
-  rcases hxy with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only [csAdj, h1, h2] <;>
-  · split
-    · exfalso; omega
-    split
-    · exfalso; omega
-    · rfl
-
-/-- HOL `scs_stab_diag_v39` (appendix.hl:828). -/
-noncomputable def scsStabDiagV39 (s : ScsV39) (i j : ℕ) : ScsV39 :=
-  let k := s.k
-  let b' : ℕ → ℕ → ℝ := fun i' j' =>
-    if psort k (i, j) = psort k (i', j') then cstab else s.b i' j'
-  mkUnadornedV39 k s.d s.a b'
-
-/-- HOL `scs_half_slice_v39` (appendix.hl:776). -/
-noncomputable def scsHalfSliceV39 (s : ScsV39) (p q : ℕ) (d' : ℝ) (mkj : Prop) :
-    ScsV39 :=
-  let p' := p % s.k
-  let k' := (q + 1 + (s.k - p')) % s.k
-  let mod2 : (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ := fun f j j' => f (j % k' + p') (j' % k' + p')
-  let mod2b : (ℕ → ℕ → Prop) → ℕ → ℕ → Prop := fun f j j' =>
-    f (j % k' + p') (j' % k' + p')
-  let a1 : ℕ → ℕ → ℝ := fun i'' j'' =>
-    if ({i'' % k', j'' % k'} : Set ℕ) = {0, k' - 1} then s.am p q
-    else mod2 s.a i'' j''
-  let b1 : ℕ → ℕ → ℝ := fun i'' j'' =>
-    if ({i'' % k', j'' % k'} : Set ℕ) = {0, k' - 1} then s.bm p q
-    else mod2 s.b i'' j''
-  let J : ℕ → ℕ → Prop := fun i'' j'' =>
-    if ({i'' % k', j'' % k'} : Set ℕ) = {0, k' - 1} then mkj
-    else mod2b s.J i'' j''
-  ScsV39.mk k' d' a1 a1 b1 b1 J (fun _ => False) (fun _ => False)
-    (fun _ => False)
-
-/-- HOL `scs_slice_v39` (appendix.hl:788). -/
-noncomputable def scsSliceV39 (s : ScsV39) (p q : ℕ) (d' d'' : ℝ) (mkj : Prop) :
-    ScsV39 × ScsV39 :=
-  (scsHalfSliceV39 s p q d' mkj, scsHalfSliceV39 s q p d'' mkj)
-
-/-- HOL `is_scs_slice_v39` (appendix.hl:792). -/
-noncomputable def isScsSliceV39 (s s' s'' : ScsV39) (p q : ℕ) : Prop :=
-  let d' := s'.d
-  let d'' := s''.d
-  let mkj := s'.J 0 (s'.k - 1)
-  (s', s'') = scsSliceV39 s p q d' d'' mkj ∧ d' < 0.9 ∧ d'' < 0.9 ∧
-    s.d ≤ d' + d'' ∧ s.bm p q < 4 ∧ (s.k = 4 ∨ s.bm p q ≤ cstab) ∧
-    (mkj → (isEarV39 s' ∨ isEarV39 s''))
-
-/-- HOL `scs_prop_equ_v39` (appendix.hl:755). -/
-def scsPropEquV39 (s : ScsV39) (i : ℕ) : ScsV39 :=
-  ScsV39.mk s.k s.d (fun j j' => s.a (i + j) (i + j'))
-    (fun j j' => s.am (i + j) (i + j')) (fun j j' => s.bm (i + j) (i + j'))
-    (fun j j' => s.b (i + j) (i + j')) (fun j j' => s.J (i + j) (i + j'))
-    (fun j => s.lo (i + j)) (fun j => s.hi (i + j)) (fun j => s.str (i + j))
-
-/-- HOL `scs_opp_v39` (appendix.hl:763). -/
-def scsOppV39 (s : ScsV39) : ScsV39 :=
-  let k := s.k
-  ScsV39.mk s.k s.d (peropp2 s.a k) (peropp2 s.am k) (peropp2 s.bm k) (peropp2 s.b k)
-    (peropp2 s.J k) (peropp s.lo k) (peropp s.hi k) (peropp s.str k)
-
-/-- HOL `transfer_v39` (appendix.hl:744). -/
-def transferV39 (s t : ScsV39) : Prop :=
-  (isEarV39 s → s = t) ∧ isScsV39 t ∧ unadornedV39 t ∧ s.d ≤ t.d ∧ t.k = s.k ∧
-    (∀ i j, t.a i j ≤ s.a i j) ∧ (∀ i j, s.b i j ≤ t.b i j) ∧
-    (∀ i j, t.J i j → s.J i j)
-
-/-- HOL `restriction_typ1_v39` (appendix.hl:716). -/
-def restrictionTyp1V39 (s : ScsV39) : ScsV39 :=
-  ScsV39.mk s.k s.d s.a s.am s.bm s.bm s.J s.lo s.hi s.str
-
-/-- HOL `restriction_typ2_v39` (appendix.hl:719). -/
-def restrictionTyp2V39 (s : ScsV39) : ScsV39 :=
-  ScsV39.mk s.k s.d s.am s.am s.am s.am s.J s.lo s.hi s.str
-
-/-- HOL `restriction_cs1_v39` (appendix.hl:723). -/
-noncomputable def restrictionCs1V39 (s : ScsV39) (p q : ℕ) (c : ℝ) : ScsV39 :=
-  let b1 := override s.b s.k (p, q) c
-  let bm := if c < s.bm p q then override s.bm s.k (p, q) c else s.bm
-  ScsV39.mk s.k s.d s.a s.am bm b1 s.J s.lo s.hi s.str
-
-/-- HOL `restriction_cs2_v39` (appendix.hl:730). -/
-noncomputable def restrictionCs2V39 (s : ScsV39) (p q : ℕ) (c : ℝ) : ScsV39 :=
-  let a1 := override s.a s.k (p, q) c
-  let am := if s.am p q < c then override s.am s.k (p, q) c else s.am
-  ScsV39.mk s.k s.d a1 am s.bm s.b s.J s.lo s.hi s.str
-
-/-- HOL `subdiv_v39` (appendix.hl:737). -/
-noncomputable def subdivV39 (s : ScsV39) (p q : ℕ) (c : ℝ) : List ScsV39 :=
-  if c ≤ s.a p q then [s]
-  else if c ≤ s.am p q then [restrictionCs2V39 s p q c]
-  else if c < s.bm p q then [restrictionCs1V39 s p q c, restrictionCs2V39 s p q c]
-  else if c < s.b p q then [restrictionCs1V39 s p q c] else [s]
 
 /-- HOL `xrr` (appendix.hl:809). -/
 noncomputable def xrr (y1 y2 y6 : ℝ) : ℝ :=
@@ -709,24 +351,5 @@ noncomputable def xrr (y1 y2 y6 : ℝ) : ℝ :=
 are canonical in `Kepler.Text.SphereKit` (imported above; `deltaX5` there is the
 corrected 6-term body — DEDUP 2026-09-17, local copies removed to fix the
 co-import clash). `mkSimplex1` below resolves against the canonical defs. -/
-
-/-- HOL `mk_simplex1` (appendix.hl:862); `cross` <-> `cross3`
-(PackingAuto18:86), `%` <-> `•`. BODY-FIX 2026-09-17: the `d5` coefficient
-now picks up the corrected `deltaX5` (was the 4-term mis-port), so this
-def's value has changed; the body is unchanged. -/
-noncomputable def mkSimplex1 (v0 v1 v2 : V3) (x1 x2 x3 x4 x5 x6 : ℝ) : V3 :=
-  let uinv := 1 / upsX x1 x2 x6
-  let d := deltaX x1 x2 x3 x4 x5 x6
-  let d5 := deltaX5 x1 x2 x3 x4 x5 x6
-  let d4 := deltaX4 x1 x2 x3 x4 x5 x6
-  let vcross := cross3 (v1 - v0) (v2 - v0)
-  v0 + uinv • ((2 * Real.sqrt d) • vcross + d5 • (v1 - v0) + d4 • (v2 - v0))
-
-/-- HOL `mk_planar2` (appendix.hl:870); flyspeck `mk_planar` is identified
-with this def at the EYYPQDW2/EYYPQDW3 call sites (same argument shape). -/
-noncomputable def mkPlanar2 (v0 v1 v2 : V3) (x1 x2 x3 x5 x6 s : ℝ) : V3 :=
-  let vcross := cross3 (v1 - v0) (cross3 (v1 - v0) (v2 - v0))
-  v0 + ((x1 + x3 - x5) / (2 * x1)) • (v1 - v0) +
-    ((s / x1) * Real.sqrt (upsX x1 x3 x5 / upsX x1 x2 x6)) • vcross
 
 end Kepler.Text

@@ -698,7 +698,6 @@ dihedral-sum theorem `REUHADY` for the `OXLZLEZ` / 3q1h cell-cluster proof;
 re-exports `Ox3q1h.CoreDefs`.
 -/
 
-
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical MeasureTheory
@@ -851,42 +850,6 @@ theorem GDRQXLGv3 (v0 v1 v2 v3 : V3) (hnc : ¬ Coplanar ({v0, v1, v2, v3} : Set 
   simp only [rad2XP25, rad2X, dA, dB, dC, d23, d13, d12, hdelt', hrho']
   field_simp
 
-theorem DIST_IMP_COLLINEAR (u0 u1 u2 : V3)
-    (h1 : 2 ≤ dist u0 u1) (h2 : 2 ≤ dist u0 u2) (h3 : 2 ≤ dist u1 u2)
-    (h4 : dist u0 u1 < 4) (h5 : dist u0 u2 < 4) (h6 : dist u1 u2 < 4) :
-    ¬ Collinear3 u0 u1 u2 := by
-  intro hcol
-  rcases eq_or_ne u1 u0 with heq | hne
-  · rw [heq, dist_self] at h1
-    linarith
-  obtain ⟨c, hc⟩ := (collinear3_iff_smul (v := u0) (w := u1) (w1 := u2) hne).mp hcol
-  have hω1 : dist u0 u1 = ‖u1 - u0‖ := by
-    rw [dist_eq_norm, norm_sub_rev]
-  have hω2 : dist u0 u2 = |c| * ‖u1 - u0‖ := by
-    rw [dist_eq_norm, norm_sub_rev, hc, norm_smul, Real.norm_eq_abs]
-  have hsub : (u1 - u2 : V3) = (1 - c) • (u1 - u0) := by
-    rw [sub_smul, one_smul, ← hc]
-    abel
-  have hω3 : dist u1 u2 = |1 - c| * ‖u1 - u0‖ := by
-    rw [dist_eq_norm, hsub, norm_smul, Real.norm_eq_abs]
-  rcases lt_or_ge c 1 with hc1 | hc1
-  · rcases lt_or_ge 0 c with hc0 | hc0
-    · have e : dist u0 u1 = dist u0 u2 + dist u1 u2 := by
-        rw [hω2, hω3, hω1, abs_of_nonneg (by linarith : (0 : ℝ) ≤ c),
-          abs_of_nonneg (by linarith : (0 : ℝ) ≤ 1 - c)]
-        ring
-      linarith
-    · have e : dist u1 u2 = dist u0 u1 + dist u0 u2 := by
-        rw [hω2, hω3, hω1, abs_of_nonpos (by linarith : (c : ℝ) ≤ 0),
-          abs_of_nonneg (by linarith : (0 : ℝ) ≤ 1 - c)]
-        ring
-      linarith
-  · have e : dist u0 u2 = dist u0 u1 + dist u1 u2 := by
-      rw [hω2, hω3, hω1, abs_of_nonneg (by linarith : (0 : ℝ) ≤ c),
-        abs_of_nonpos (by linarith : (1 - c : ℝ) ≤ 0)]
-      ring
-    linarith
-
 theorem UPS_X8_POS {y5 y6 : ℝ} (h5 : 2 ≤ y5) (h5' : y5 < 4) (h6 : 2 ≤ y6)
     (h6' : y6 < 4) : 0 < upsX 8 (y5 * y5) (y6 * y6) := by
   have ha : 4 ≤ y5 * y5 := by nlinarith
@@ -911,103 +874,6 @@ theorem UPS_X8_POS {y5 y6 : ℝ} (h5 : 2 ≤ y5) (h5' : y5 < 4) (h6 : 2 ≤ y6)
        linarith
   rw [key]
   nlinarith
-
-theorem DIST_IMP_UPS_X_POS (u0 u1 u2 : V3)
-    (h1 : 2 ≤ dist u0 u1) (h2 : 2 ≤ dist u0 u2) (h3 : 2 ≤ dist u1 u2)
-    (h4 : dist u0 u1 < 4) (h5 : dist u0 u2 < 4) (h6 : dist u1 u2 < 4) :
-    0 < upsX (dist u0 u1 ^ 2) (dist u0 u2 ^ 2) (dist u1 u2 ^ 2) := by
-  have hnc := DIST_IMP_COLLINEAR u0 u1 u2 h1 h2 h3 h4 h5 h6
-  have hd01 : dist u0 u1 ≠ 0 := by
-    intro hzz
-    rw [hzz] at h1
-    linarith
-  have hd02 : dist u0 u2 ≠ 0 := by
-    intro hzz
-    rw [hzz] at h2
-    linarith
-  have hne : u1 ≠ u0 := by
-    intro hzz
-    exact hd01 (by rw [hzz]; simp)
-  have hne2 : u2 ≠ u0 := by
-    intro hzz
-    exact hd02 (by rw [hzz]; simp)
-  have hv1n : (u1 - u0 : V3) ≠ 0 := by
-    intro hzz
-    exact hne (sub_eq_zero.mp hzz)
-  have hv2n : (u2 - u0 : V3) ≠ 0 := by
-    intro hzz
-    exact hne2 (sub_eq_zero.mp hzz)
-  have hx1n : (‖u1 - u0‖ ^ 2 : ℝ) ≠ 0 :=
-    ne_of_gt (sq_pos_iff.mpr (norm_pos_iff.mpr hv1n).ne')
-  have hcol0 : ¬ Collinear3 (0 : V3) (u1 - u0) (u2 - u0) := by
-    intro h0
-    obtain ⟨c, hc⟩ := (collinear3_iff_smul (v := (0 : V3)) (w := u1 - u0)
-      (w1 := u2 - u0) hv1n).mp h0
-    exact hnc ((collinear3_iff_smul (v := u0) (w := u1) (w1 := u2) hne).mpr
-      ⟨c, by simpa using hc⟩)
-
-  have hup : upsX (‖u1 - u0‖ ^ 2) (‖u2 - u0‖ ^ 2)
-        (‖(u1 - u0) - (u2 - u0)‖ ^ 2) =
-      4 * (‖u1 - u0‖ ^ 2 * ‖u2 - u0‖ ^ 2 -
-        (inner ℝ (u1 - u0) (u2 - u0)) ^ 2) := by
-    have hdsq : ‖(u1 - u0) - (u2 - u0)‖ ^ 2
-        = ‖u1 - u0‖ ^ 2 + ‖u2 - u0‖ ^ 2 -
-          2 * inner ℝ (u1 - u0) (u2 - u0) := by
-      rw [norm_sub_sq_real]
-      ring
-    unfold upsX
-    rw [hdsq]
-    ring
-  have e1 : dist u0 u1 ^ 2 = ‖u1 - u0‖ ^ 2 := by rw [dist_eq_norm, norm_sub_rev]
-  have e2 : dist u0 u2 ^ 2 = ‖u2 - u0‖ ^ 2 := by rw [dist_eq_norm, norm_sub_rev]
-  have hsub : ((u1 - u0) - (u2 - u0) : V3) = u1 - u2 := by abel
-  have e3 : dist u1 u2 ^ 2 = ‖(u1 - u0) - (u2 - u0)‖ ^ 2 := by
-    rw [dist_eq_norm, ← hsub]
-  rw [e1, e2, e3, hup]
-
-  have hcs : (inner ℝ (u1 - u0) (u2 - u0)) ^ 2 < ‖u1 - u0‖ ^ 2 * ‖u2 - u0‖ ^ 2 := by
-    by_contra hcon
-    push Not at hcon
-    have hnorm0 : ‖(inner ℝ (u1 - u0) (u2 - u0)) • (u1 - u0) -
-        ‖u1 - u0‖ ^ 2 • (u2 - u0)‖ ^ 2 =
-        ‖u1 - u0‖ ^ 2 * (‖u1 - u0‖ ^ 2 * ‖u2 - u0‖ ^ 2 -
-          (inner ℝ (u1 - u0) (u2 - u0)) ^ 2) := by
-      rw [norm_sub_sq_real]
-      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-      rw [mul_pow, mul_pow]
-      rw [sq_abs (a := inner ℝ (u1 - u0) (u2 - u0)),
-        sq_abs (a := (‖u1 - u0‖ ^ 2 : ℝ))]
-      rw [real_inner_smul_left, real_inner_smul_right]
-      ring
-    have hsq0 : ‖(inner ℝ (u1 - u0) (u2 - u0)) • (u1 - u0) -
-        ‖u1 - u0‖ ^ 2 • (u2 - u0)‖ ^ 2 = 0 := by
-      have hge : 0 ≤ ‖(inner ℝ (u1 - u0) (u2 - u0)) • (u1 - u0) -
-          ‖u1 - u0‖ ^ 2 • (u2 - u0)‖ ^ 2 := sq_nonneg _
-      rw [hnorm0]
-      have h1n : 0 ≤ ‖u1 - u0‖ ^ 2 := sq_nonneg _
-      have h2n : ‖u1 - u0‖ ^ 2 * ‖u2 - u0‖ ^ 2 -
-          (inner ℝ (u1 - u0) (u2 - u0)) ^ 2 ≤ 0 := by linarith
-      have h3 := mul_le_mul_of_nonneg_left h2n h1n
-      rw [mul_zero] at h3
-      exact le_antisymm h3 (by rw [← hnorm0]; exact hge)
-    have hwz : (inner ℝ (u1 - u0) (u2 - u0)) • (u1 - u0) -
-        ‖u1 - u0‖ ^ 2 • (u2 - u0) = 0 := by
-      rw [← norm_eq_zero]
-      exact sq_eq_zero_iff.mp hsq0
-    have hcancel : ‖u1 - u0‖ ^ 2 • (u2 - u0) =
-        ‖u1 - u0‖ ^ 2 •
-          ((inner ℝ (u1 - u0) (u2 - u0) / ‖u1 - u0‖ ^ 2) • (u1 - u0)) := by
-      rw [smul_smul]
-      have hscale : (‖u1 - u0‖ ^ 2 : ℝ) *
-          (inner ℝ (u1 - u0) (u2 - u0) / ‖u1 - u0‖ ^ 2)
-          = inner ℝ (u1 - u0) (u2 - u0) := by field_simp
-      rw [hscale, sub_eq_zero.mp hwz]
-    have hv2eq : (u2 - u0 : V3) =
-        (inner ℝ (u1 - u0) (u2 - u0) / ‖u1 - u0‖ ^ 2) • (u1 - u0) :=
-      smul_right_injective _ hx1n hcancel
-    exact hcol0 ((collinear3_iff_smul (v := (0 : V3)) (w := u1 - u0)
-      (w1 := u2 - u0) hv1n).mpr ⟨_, by simpa using hv2eq⟩)
-  linarith [hcs]
 
 theorem DIH_X_LT_PI {x1 x2 x3 x4 x5 x6 : ℝ} (h1 : 0 < x1)
     (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
@@ -1249,7 +1115,6 @@ theorem p25_leaf_azim_inj (V : Set V3) (ul : List V3) (w0 x y : V3)
     (fun he => hcolx (collinear3_pair_left he)) (fun he => hcolx (collinear3_pair_right he)) hxy
   exact FCHKUGT hs hp (show ccA0 [elV ul 0, elV ul 1, x] = ccA0 [elV ul 0, elV ul 1, y] from
     hcone.symm) hx.1 hy.1
-
 
 end Kepler.Text
 end

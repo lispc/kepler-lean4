@@ -21,76 +21,14 @@ theorem mul_self_eq_one_iff_eq_inv {α : Type*} (p : Equiv.Perm α) :
     p * p = 1 ↔ p = p⁻¹ :=
   ⟨eq_inv_of_mul_eq_one_left, fun h => by nth_rewrite 1 [h]; exact inv_mul_cancel p⟩
 
-/-- `hypermap.hl`:4801 `convolution_inv`. -/
-theorem mul_self_eq_one_iff_inv_mul_self {α : Type*} (p : Equiv.Perm α) :
-    p * p = 1 ↔ p⁻¹ * p⁻¹ = 1 :=
-  ⟨fun h => by rw [← mul_inv_rev, h, inv_one],
-   fun h => by rw [show p * p = (p⁻¹ * p⁻¹)⁻¹ by rw [mul_inv_rev, inv_inv], h, inv_one]⟩
-
-/-- `hypermap.hl`:4816 `convolution_belong`. -/
-theorem PermutesOn.mul_self_eq_one_iff {α : Type*} {p : Equiv.Perm α} {s : Finset α}
-    (hp : PermutesOn p s) : p * p = 1 ↔ ∀ x ∈ s, p (p x) = x := by
-  constructor
-  · intro h x _
-    simpa [Equiv.Perm.mul_apply] using congrArg (· x) h
-  · intro h; ext x; by_cases hx : x ∈ s
-    · simpa [Equiv.Perm.mul_apply] using h x hx
-    · simp [Equiv.Perm.mul_apply, hp x hx]
-
 namespace Hypermap
 
 variable {α : Type*} [DecidableEq α] {x y z : α}
-
-/-- `hypermap.hl`:4834 `edge_convolution`. -/
-theorem plain_iff_node_face_mul_apply (H : Hypermap α) :
-    H.Plain ↔ ∀ x ∈ H.darts, H.nodeMap (H.faceMap (H.nodeMap (H.faceMap x))) = x := by
-  rw [Plain, mul_self_eq_one_iff_inv_mul_self, H.inverse_hypermap_maps.1,
-    PermutesOn.mul_self_eq_one_iff (H.nodeMap_permutes.mul H.faceMap_permutes)]
-  simp [Equiv.Perm.mul_apply]
 
 /-- `hypermap.hl`:4843 `edge_map_convolution`. -/
 theorem plain_iff_edgeMap_eq (H : Hypermap α) :
     H.Plain ↔ H.edgeMap = H.nodeMap * H.faceMap := by
   rw [Plain, mul_self_eq_one_iff_eq_inv, H.inverse_hypermap_maps.1]
-
-/-- `hypermap.hl`:4850 `lemma_convolution_evaluation`. -/
-theorem PermutesOn.apply_apply_self_iff_ncard_le_two {α : Type*} {p : Equiv.Perm α} {s : Finset α}
-    {x : α} (hp : PermutesOn p s) : p (p x) = x ↔ (orbitMap p x).ncard ≤ 2 := by
-  constructor
-  · intro h
-    exact card_orbit_le p (by omega) (by rw [pow_two, Equiv.Perm.mul_apply, h])
-  · intro h
-    by_cases hfix : p x = x
-    · simp [hfix]
-    · have h2 := Set.ncard_le_ncard
-        (Set.pair_subset (mem_orbitMap_self p x) (apply_mem_orbitMap p x)) (orbitMap_finite hp x)
-      rw [Set.ncard_pair (Ne.symm hfix)] at h2
-      have hcycle := hp.pow_ncard_orbitMap_apply_self x
-      rwa [show (orbitMap p x).ncard = 2 by omega, pow_two, Equiv.Perm.mul_apply] at hcycle
-
-/-- `hypermap.hl`:4869 `lemma_orbit_of_size_2`. -/
-theorem PermutesOn.ncard_orbit_eq_two_iff {α : Type*} {p : Equiv.Perm α} {s : Finset α}
-    {x : α} (hp : PermutesOn p s) :
-    (orbitMap p x).ncard = 2 ↔ p x ≠ x ∧ p (p x) = x := by
-  constructor
-  · intro h
-    refine ⟨fun hfix => ?_, (PermutesOn.apply_apply_self_iff_ncard_le_two hp).mpr (by omega)⟩
-    rw [(orbitMap_singleton_iff p x).mpr hfix, Set.ncard_singleton] at h; omega
-  · rintro ⟨hfix, hpp⟩
-    have hle := (PermutesOn.apply_apply_self_iff_ncard_le_two hp).mp hpp
-    have h2 := Set.ncard_le_ncard
-      (Set.pair_subset (mem_orbitMap_self p x) (apply_mem_orbitMap p x)) (orbitMap_finite hp x)
-    rw [Set.ncard_pair (Ne.symm hfix)] at h2; omega
-
-/-- `hypermap.hl`:4905 `power_permutation_outside_domain`. -/
-theorem PermutesOn.pow_apply_eq_self_of_not_mem {α : Type*} {p : Equiv.Perm α} {s : Finset α}
-    {x : α} (hp : PermutesOn p s) (hx : x ∉ s) (n : ℕ) : (p ^ n) x = x :=
-  hp.pow n x hx
-
-/-- `hypermap.hl`:4895 `NODE_OF_SIZE_2`. -/
-theorem node_ncard_eq_two_iff (H : Hypermap α) (x : α) :
-    (H.node x).ncard = 2 ↔ H.nodeMap x ≠ x ∧ H.nodeMap (H.nodeMap x) = x :=
-  PermutesOn.ncard_orbit_eq_two_iff H.nodeMap_permutes
 
 /-- `hypermap.hl`:4915 `lemma_node_exception`. -/
 theorem node_eq_singleton_of_not_mem (H : Hypermap α) (hx : x ∉ H.darts) :
@@ -309,11 +247,6 @@ theorem concatenate_two_disjoint_contours (H : Hypermap α) {p q : ℕ → α} {
     H.isInjContour_joinPaths hp hq h fun i hi j hj => (hdisj i hi j hj).symm,
     fun _ hi => joinPaths_apply_le hi, fun i _ => joinPaths_apply_add i⟩
 
-/-- `hypermap.hl`:5353 `lemma_one_step_contour`. -/
-theorem oneStepContour_iff (H : Hypermap α) (x y : α) :
-    H.oneStepContour x y ↔ y = H.faceMap x ∨ x = H.nodeMap y := by
-  simp [oneStepContour, eq_comm (a := y), Equiv.symm_apply_eq]
-
 /-- `hypermap.hl`:5360 `lemma_only_one_orbit`. -/
 theorem PermutesOn.setOfOrbits_eq_singleton {α : Type*} {p : Equiv.Perm α} {s : Finset α}
     {x : α} (hp : PermutesOn p s) (h : orbitMap p x = ↑s) :
@@ -392,26 +325,6 @@ theorem exists_injContour_of_isContour (H : Hypermap α) {p : ℕ → α} {n : �
         exact ⟨j, hij, by omega, (hg1 i (by omega)).trans h1, (hg1 (i + 1) (by omega)).trans h2⟩
       · rw [show i = m by omega]
         exact ⟨n, by omega, by omega, (hg1 m le_rfl).trans hqm, hg2 0 le_rfl⟩
-
-/-- `hypermap.hl`:5629 `dart_face_walkup`. -/
-theorem darts_faceWalkup (H : Hypermap α) (x : α) :
-    (H.faceWalkup x).darts = H.darts.erase x := rfl
-
-/-- `hypermap.hl`:5636 `lemma_card_face_walkup_dart`. -/
-theorem card_faceWalkup_dart (H : Hypermap α) {x : α} (hx : x ∈ H.darts) :
-    H.darts.card = (H.faceWalkup x).darts.card + 1 := by
-  rw [darts_faceWalkup, Finset.card_erase_of_mem hx,
-    Nat.sub_add_cancel (Finset.card_pos.mpr ⟨x, hx⟩)]
-
-/-- `hypermap.hl`:5662 `dart_node_walkup`. -/
-theorem darts_nodeWalkup (H : Hypermap α) (x : α) :
-    (H.nodeWalkup x).darts = H.darts.erase x := rfl
-
-/-- `hypermap.hl`:5669 `lemma_card_node_walkup_dart`. -/
-theorem card_nodeWalkup_dart (H : Hypermap α) {x : α} (hx : x ∈ H.darts) :
-    H.darts.card = (H.nodeWalkup x).darts.card + 1 := by
-  rw [darts_nodeWalkup, Finset.card_erase_of_mem hx,
-    Nat.sub_add_cancel (Finset.card_pos.mpr ⟨x, hx⟩)]
 
 /-- `hypermap.hl`:5641 `face_map_face_walkup`. -/
 theorem faceMap_faceWalkup (H : Hypermap α) (x y : α) :
@@ -878,7 +791,6 @@ namespace Loop
 
 variable {α : Type*} [DecidableEq α] {L : Loop α} {x y : α}
 
-def invMap (L : Loop α) : Equiv.Perm α := L.map.symm
 def card (L : Loop α) : ℕ := L.darts.card
 def preCard (L : Loop α) : ℕ := L.darts.card - 1
 
@@ -907,100 +819,11 @@ theorem pow_card_eq_one (L : Loop α) : L.map ^ L.card = 1 := by
     exact h2
   · exact L.map_permutes.pow L.card x hx
 
-theorem congruence (L : Loop α) (hx : x ∈ L.darts) {n m : ℕ}
-    (hn : n ≤ L.preCard) (h : (L.map ^ n) x = (L.map ^ m) x) :
-    ∃ q : ℕ, m = q * L.card + n := by
-  have hnc : (orbitMap L.map x).ncard = L.darts.card := by
-    rw [← L.eq_orbitMap_of_mem hx, Set.ncard_coe_finset]
-  have hc : 0 < L.darts.card := L.card_pos.2.1
-  have hn' : n < (orbitMap L.map x).ncard := by
-    rw [hnc]; change n ≤ L.darts.card - 1 at hn; omega
-  obtain ⟨q, hq⟩ := L.map_permutes.exists_mul_ncard_add_of_pow_eq hn' h
-  rw [hnc] at hq
-  exact ⟨q, hq⟩
-
-theorem fix_of_not_mem (L : Loop α) (hx : x ∉ L.darts) :
-    L.invMap x = x ∧ L.map x = x :=
-  ⟨L.map_permutes.symm x hx, L.map_permutes x hx⟩
-
-theorem pow_fix_of_not_mem (L : Loop α) (hx : x ∉ L.darts) (m : ℕ) :
-    (L.invMap ^ m) x = x ∧ (L.map ^ m) x = x :=
-  ⟨L.map_permutes.symm.pow m x hx, L.map_permutes.pow m x hx⟩
-
-theorem inverse_on_loop (L : Loop α) :
-    L.map = L.invMap⁻¹ ∧ L.invMap = L.map⁻¹ := ⟨Equiv.symm_symm _, rfl⟩
-
-theorem inverse_evaluation (L : Loop α) (x : α) :
-    L.invMap (L.map x) = x ∧ L.map (L.invMap x) = x :=
-  ⟨Equiv.symm_apply_apply _ _, Equiv.apply_symm_apply _ _⟩
-
-theorem pow_inverse_on_loop (L : Loop α) (m : ℕ) :
-    L.map ^ m = (L.invMap ^ m)⁻¹ ∧ L.invMap ^ m = (L.map ^ m)⁻¹ := by
-  rw [show L.invMap = L.map⁻¹ from rfl, ← inv_pow, ← inv_pow, inv_inv]; exact ⟨rfl, rfl⟩
-
-theorem pow_inverse_evaluation (L : Loop α) (x : α) (m : ℕ) :
-    (L.map ^ m) ((L.invMap ^ m) x) = x ∧ (L.invMap ^ m) ((L.map ^ m) x) = x :=
-  ⟨by rw [(L.pow_inverse_on_loop m).1]; exact Equiv.symm_apply_apply _ _,
-   by rw [(L.pow_inverse_on_loop m).2]; exact Equiv.symm_apply_apply _ _⟩
-
-theorem exists_pow_apply (L : Loop α) (hx : x ∈ L.darts) (hy : y ∈ L.darts) :
-    ∃ k : ℕ, k ≤ L.preCard ∧ y = (L.map ^ k) x := by
-  have h1 := L.eq_orbitMap_of_mem hx
-  have hcard : (orbitMap L.map x).ncard = L.darts.card := by rw [← h1, Set.ncard_coe_finset]
-  have hc : 0 < L.darts.card := L.card_pos.2.1
-  have hmem : y ∈ orbitMap L.map x := h1 ▸ Finset.mem_coe.mp hy
-  rw [orbit_cyclic L.map (by omega : (orbitMap L.map x).ncard ≠ 0)
-    (L.map_permutes.pow_ncard_orbitMap_apply_self x)] at hmem
-  obtain ⟨k, hk, hkeq⟩ := hmem
-  exact ⟨k, by have := Finset.mem_range.mp hk; change k ≤ L.darts.card - 1; omega, hkeq.symm⟩
-
-noncomputable def index (L : Loop α) (x y : α) : ℕ :=
-  if h : x ∈ L.darts ∧ y ∈ L.darts then Classical.choose (L.exists_pow_apply h.1 h.2) else 0
-
-theorem index_spec (L : Loop α) (hx : x ∈ L.darts) (hy : y ∈ L.darts) :
-    L.index x y ≤ L.preCard ∧ y = (L.map ^ L.index x y) x := by
-  simpa [index, hx, hy] using Classical.choose_spec (L.exists_pow_apply hx hy)
-
-theorem index_eq_of_pow_apply (L : Loop α) (hx : x ∈ L.darts) {k : ℕ}
-    (hk : k ≤ L.preCard) (h : y = (L.map ^ k) x) : L.index x y = k := by
-  have hy : y ∈ L.darts := h.symm ▸ L.map_permutes.pow_apply_mem k hx
-  have hmspec := L.index_spec hx hy
-  have hc : 0 < L.darts.card := L.card_pos.2.1
-  have hinj : injOrbit L.map x L.preCard :=
-    L.map_permutes.injOrbit_of_lt_ncard (by
-      rw [← L.eq_orbitMap_of_mem hx, Set.ncard_coe_finset]; change L.darts.card - 1 < L.darts.card; omega)
-  rw [injOrbit_iff_pairwise] at hinj
-  exact hinj _ _ hmspec.1 hk (hmspec.2.symm.trans h)
-
 theorem pow_map_mem (L : Loop α) (hx : x ∈ L.darts) (k : ℕ) :
     (L.map ^ k) x ∈ L.darts := L.map_permutes.pow_apply_mem k hx
 
-theorem mem_iff_exists_pow (L : Loop α) (hx : x ∈ L.darts) (y : α) :
-    y ∈ L.darts ↔ ∃ i ≤ L.preCard, y = (L.map ^ i) x :=
-  ⟨L.exists_pow_apply hx, by rintro ⟨i, -, rfl⟩; exact L.pow_map_mem hx i⟩
-
 theorem map_mem (L : Loop α) (hx : x ∈ L.darts) : L.map x ∈ L.darts := by
   simpa using L.pow_map_mem hx 1
-
-theorem pow_invMap_mem (L : Loop α) (hx : x ∈ L.darts) (k : ℕ) :
-    (L.invMap ^ k) x ∈ L.darts := L.map_permutes.symm.pow_apply_mem k hx
-
-theorem invMap_mem (L : Loop α) (hx : x ∈ L.darts) : L.invMap x ∈ L.darts := by
-  simpa using L.pow_invMap_mem hx 1
-
-theorem darts_subset_of_isLoopOf {H : Hypermap α} {L : Loop α}
-    (hloop : IsLoopOf H L) (hxH : x ∈ H.darts) (hxL : x ∈ L.darts) :
-    L.darts ⊆ H.darts := by
-  intro y hy
-  obtain ⟨k, -, rfl⟩ := (L.mem_iff_exists_pow hxL y).mp hy
-  induction k with
-  | zero => simpa using hxH
-  | succ k ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply]
-    have hmem := L.pow_map_mem hxL k
-    rcases hloop _ hmem with h | h <;> rw [h]
-    · exact H.faceMap_apply_mem (ih hmem)
-    · exact H.nodeMap_symm_apply_mem (ih hmem)
 
 theorem isContour_pathOf {H : Hypermap α} {L : Loop α} (hloop : IsLoopOf H L)
     (hx : x ∈ L.darts) (n : ℕ) : H.isContour (L.pathOf x) n := by
@@ -1109,9 +932,6 @@ noncomputable def samsaraPerm {p : ℕ → α} {n : ℕ} (hinj : IsInjList p n) 
         samsara_apply p n hinj (Nat.lt_succ_iff.mp (Nat.mod_lt _ (Nat.succ_pos n))), from_index hi]
     · simp [samsara, samsaraInv, h]
 
-theorem samsaraPerm_apply {p : ℕ → α} {n : ℕ} (hinj : IsInjList p n) {j : ℕ} (hj : j ≤ n) :
-    (samsaraPerm hinj) (p j) = p ((j + 1) % (n + 1)) := samsara_apply p n hinj hj
-
 theorem samsaraPerm_permutes {p : ℕ → α} {n : ℕ} (hinj : IsInjList p n) :
     PermutesOn (samsaraPerm hinj) (pathSupport p n) := fun _ hy => by
   show samsara p n _ = _; simp [samsara, hy]
@@ -1171,21 +991,6 @@ theorem PermutesOn.orbitMap_symm {α : Type*} {f : Equiv.Perm α} {s : Finset α
   exact ⟨fun ⟨n, hn⟩ => orbitMap_sym hp ⟨n, ((pow_apply_iff_inv_pow_apply f n y x).mpr hn.symm).symm⟩,
     fun ⟨n, hn⟩ => orbitMap_sym hp.symm ⟨n, ((pow_apply_iff_inv_pow_apply f n x y).mp hn.symm).symm⟩⟩
 
-theorem PermutesOn.exists_pow_apply_eq_inv_pow {α : Type*} {p : Equiv.Perm α} {s : Finset α}
-    (hp : PermutesOn p s) (n : ℕ) (x : α) : ∃ j : ℕ, (p⁻¹ ^ n) x = (p ^ j) x := by
-  induction n with
-  | zero => exact ⟨0, rfl⟩
-  | succ k ih =>
-    obtain ⟨j, hj⟩ := ih
-    rw [pow_succ', Equiv.Perm.mul_apply, hj]
-    rcases Nat.eq_zero_or_pos j with rfl | hj0
-    · simpa using hp.exists_pow_inv_apply x
-    · refine ⟨j - 1, ?_⟩
-      have e : p ((p ^ (j - 1)) x) = (p ^ j) x := by
-        conv_rhs => rw [show j = (j - 1) + 1 by omega]
-        rw [pow_succ', Equiv.Perm.mul_apply]
-      rw [← e, ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]
-
 noncomputable def bijOnInvFun {α β : Type*} [Nonempty α] {f : α → β}
     {s : Set α} {t : Set β} (hf : Set.BijOn f s t) : β → α :=
   open Classical in
@@ -1208,12 +1013,6 @@ theorem bijOnInvFun_bijOn {α β : Type*} [Nonempty α] {f : α → β}
   ⟨fun _ hy => (bijOnInvFun_spec hf hy).1,
    fun _ hy1 _ hy2 h => by rw [← (bijOnInvFun_spec hf hy1).2, ← (bijOnInvFun_spec hf hy2).2, h],
    fun x hx => ⟨f x, hf.mapsTo hx, bijOnInvFun_apply hf hx⟩⟩
-
-noncomputable def Equiv.permOfUniquePreimage {β : Type*} (f : β → β)
-    (h : ∀ t : β, ∃! s : β, f s = t) : Equiv.Perm β :=
-  Equiv.ofBijective f ⟨fun a b hab => by
-      obtain ⟨_, -, hu⟩ := h (f a)
-      exact (hu a rfl).trans (hu b hab.symm).symm, fun t => (h t).exists⟩
 
 end Kepler.Text
 end

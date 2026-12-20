@@ -40,19 +40,11 @@ private theorem truncate_prefix {k : ℕ} (p vl : List V3) (hlen : p.length = k 
     truncateSimplex k (p ++ vl) = p :=
   ((TRUNCATE_SIMPLEX_INITIAL_SUBLIST k p (p ++ vl)).2 ⟨INITIAL_SUBLIST_APPEND p vl, hlen⟩).1
 
-theorem TRUNCATE_SIMPLEX_GENERAL_1 (ul vl : List V3) (a b : V3)
-    (h : ul = [a, b] ++ vl) : truncateSimplex 1 ul = [a, b] :=
-  h ▸ truncate_prefix [a, b] vl rfl
-
 theorem TRUNCATE_SIMPLEX_EXPLICIT_1 (a b c d : V3) :
     truncateSimplex 1 [a, b] = [a, b] ∧
     truncateSimplex 1 [a, b, c] = [a, b] ∧
     truncateSimplex 1 [a, b, c, d] = [a, b] :=
   ⟨truncate_prefix [a, b] [] rfl, truncate_prefix [a, b] [c] rfl, truncate_prefix [a, b] [c, d] rfl⟩
-
-theorem TRUNCATE_SIMPLEX_GENERAL_2 (ul vl : List V3) (a b c : V3)
-    (h : ul = [a, b, c] ++ vl) : truncateSimplex 2 ul = [a, b, c] :=
-  h ▸ truncate_prefix [a, b, c] vl rfl
 
 theorem TRUNCATE_SIMPLEX_EXPLICIT_2 (a b c d : V3) :
     truncateSimplex 2 [a, b, c] = [a, b, c] ∧
@@ -82,12 +74,6 @@ theorem OMEGA_LIST_TRUNCATE_2 (V : Set V3) (u0 u1 u2 u3 : V3) :
     rw [(TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.1, (TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).1]; rfl
   rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2, (TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).1,
       OMEGA_LIST_TRUNCATE_1, h1]
-
-theorem OMEGA_LIST_0_EXPLICIT (a b c d : V3) (V : Set V3) (ul : List V3)
-    (_hsat : saturated V) (_hpack : Packing V) (_hbar : barV V 3 ul)
-    (_hlt : hl ul < Real.sqrt 2) (hul : ul = [a, b, c, d]) :
-    omegaListN V ul 0 = a := by
-  rw [hul]; rfl
 
 private theorem omega_list_prefix_circumcenter (V : Set V3) (p suf : List V3) (k : ℕ)
     (hpack : Packing V) (hbar : barV V 3 (p ++ suf)) (hlt : hl (p ++ suf) < Real.sqrt 2)
@@ -129,24 +115,6 @@ theorem BARV_3_EXPLICIT (V : Set V3) (vl : List V3) (h : barV V 3 vl) :
   have h4 : vl.length = 4 := h.1
   rcases vl with _ | ⟨u0, _ | ⟨u1, _ | ⟨u2, _ | ⟨u3, _ | _⟩⟩⟩⟩ <;> simp_all
 
-theorem AFF_DIM_LE_LENGTH (xl : List V3) (n : ℕ) (h : xl.length = n) :
-    affDim (xl.toFinset : Set V3) < (n : ℤ) := by
-  rcases xl with _ | ⟨a, t⟩
-  · simp [affDim_empty] at *; omega
-  · have h1 := affDim_le_card ((a :: t).toFinset.finite_toSet) ⟨a, by simp⟩
-    have hcard : Nat.card ((a :: t).toFinset : Set V3) ≤ (a :: t).length := by
-      rw [Nat.card_eq_card_toFinset]; simpa using List.toFinset_card_le (a :: t)
-    omega
-
-theorem CONVEX_HULL_SUBSET (S S' : Set V3) (h : S ⊆ S') :
-    convexHull ℝ S ⊆ convexHull ℝ S' :=
-  convexHull_mono h
-
-theorem BALL_CONVEX_HULL_LEMMA (S : Set V3) (s x : V3) (r : ℝ)
-    (h : ∀ y ∈ S, dist s y < r) (hx : x ∈ convexHull ℝ S) : dist s x < r := by
-  simpa [Metric.mem_ball, dist_comm] using
-    convexHull_min (fun y hy => by simpa [Metric.mem_ball, dist_comm] using h y hy) (convex_ball s r) hx
-
 end Kepler.Text
 end
 
@@ -159,68 +127,6 @@ section
 namespace Kepler.Text
 
 open Kepler.Geom Set Classical
-
-private theorem not_affineDependent_subset {S T : Set V3} (hsub : S ⊆ T)
-    (hT : ¬ affineDependent T) : ¬ affineDependent S := by
-  intro hS; refine hS ?_
-  have hinj : Function.Injective (fun x : S => (⟨(x : V3), hsub x.2⟩ : T)) :=
-    fun _ _ h => SetCoe.ext (Subtype.mk.inj h)
-  exact (not_not.mp hT).comp_embedding ⟨_, hinj⟩
-
-theorem EMNWUUS1 (V : Set V3) (ul : List V3) (_hs : saturated V) (_hP : Packing V)
-    (_hbar : barV V 3 ul) : hl ul < Real.sqrt 2 ↔ mcell4 V ul ≠ ∅ := by
-  unfold mcell4; split_ifs with hlt
-  · refine iff_of_true hlt fun hcon => ?_
-    obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul _hbar
-    exact Set.notMem_empty u0 (hcon ▸ subset_convexHull ℝ _ (by simp))
-  · exact iff_of_false hlt (fun h => h rfl)
-
-theorem EMNWUUS2 (V : Set V3) (ul : List V3) (hs : saturated V) (hP : Packing V)
-    (hbar : barV V 3 ul) :
-    hl ul < Real.sqrt 2 ↔
-      mcell0 V ul = ∅ ∧ mcell1 V ul = ∅ ∧ mcell2 V ul = ∅ ∧ mcell3 V ul = ∅ := by
-  obtain ⟨u0, u1, u2, u3, rfl⟩ := BARV_3_EXPLICIT V ul hbar
-  constructor
-  · intro hlt
-    have h4 : ([u0, u1, u2, u3].toFinset : Set V3) = {u0, u1, u2, u3} := by simp
-    have hbarind : ¬ affineDependent ({u0, u1, u2, u3} : Set V3) :=
-      h4 ▸ BARV_AFFINE_INDEPENDENT V [u0, u1, u2, u3] 3 hP hbar
-    have hltR : radV {u0, u1, u2, u3} < Real.sqrt 2 := by simpa only [hl, h4] using hlt
-    have hrad_lt : ∀ (S : Set V3) (p : V3), S ⊆ {u0, u1, u2, u3} → u0 ∈ S →
-        p = circumcenter S → radV S < Real.sqrt 2 → dist u0 p < Real.sqrt 2 :=
-      fun S p hsub hu0 hp hr => by
-        rwa [hp, dist_comm, ← OAPVION2 S (not_affineDependent_subset hsub hbarind) u0 hu0]
-    have hchain1 := XNHPWAB4 V [u0, u1, u2, u3] 3 hP hbar hlt 1 3 (by omega) le_rfl
-    have hchain2 := XNHPWAB4 V [u0, u1, u2, u3] 3 hP hbar hlt 2 3 (by omega) le_rfl
-    rw [(TRUNCATE_SIMPLEX_EXPLICIT_1 u0 u1 u2 u3).2.2, TRUNCATE_SIMPLEX_REFL 3 _ hbar.1] at hchain1
-    rw [(TRUNCATE_SIMPLEX_EXPLICIT_2 u0 u1 u2 u3).2, TRUNCATE_SIMPLEX_REFL 3 _ hbar.1] at hchain2
-    have hkey : ∀ y ∈ omegaListN V [u0, u1, u2, u3] '' {j : ℕ | j < [u0, u1, u2, u3].length},
-        dist (hdV [u0, u1, u2, u3]) y < Real.sqrt 2 := by
-      rintro y ⟨i, hi, rfl⟩
-      have hi4 : i < 4 := hi
-      interval_cases i
-      · change dist u0 u0 < Real.sqrt 2; rw [dist_self]; positivity
-      · exact hrad_lt {u0, u1} _ (fun _ h => by simp at h ⊢; tauto) (by simp)
-          (OMEGA_LIST_1_EXPLICIT u0 u1 u2 u3 V _ hs hP hbar hlt rfl)
-          (by simpa [hl] using hchain1.trans hlt)
-      · exact hrad_lt {u0, u1, u2} _ (fun _ h => by simp at h ⊢; tauto) (by simp)
-          (OMEGA_LIST_2_EXPLICIT u0 u1 u2 u3 V _ hs hP hbar hlt rfl)
-          (by simpa [hl] using hchain2.trans hlt)
-      · exact hrad_lt {u0, u1, u2, u3} _ Subset.rfl (by simp)
-          (OMEGA_LIST_3_EXPLICIT u0 u1 u2 u3 V _ hs hP hbar hlt rfl) hltR
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [mcell0, rogers, Set.sdiff_eq_empty]
-      exact fun p hp => Metric.mem_ball.2 (dist_comm (hdV _) p ▸ BALL_CONVEX_HULL_LEMMA _ _ _ _ hkey hp)
-    · rw [mcell1, ite_eq_right (not_le.2 hlt)]
-    · rw [mcell2, ite_eq_right fun hc => not_le.2 hlt hc.2]
-    · rw [mcell3, ite_eq_right fun hc => not_le.2 hlt hc.2]
-  · rintro ⟨h0, -, -, -⟩
-    by_contra hc; push Not at hc
-    have hmem : omegaList V [u0, u1, u2, u3] ∈ mcell0 V [u0, u1, u2, u3] :=
-      ⟨subset_convexHull ℝ _ (Set.mem_image_of_mem _ (by simp)), fun hball => by
-        have := WAUFCHE1 V [u0, u1, u2, u3] 3 hP hbar
-        linarith [Metric.mem_ball.1 hball]⟩
-    exact Set.notMem_empty _ (h0 ▸ hmem)
 
 theorem CLOSEST_POINT_SUBSET_lemma (a x : V3) (S P : Set V3)
     (_ha : a = closestPoint S x) (_haP : a ∈ P) (_hsub : P ⊆ S)
@@ -1157,36 +1063,6 @@ namespace Kepler.Text
 
 open Kepler.Geom Set Classical
 
-noncomputable def projPoint_p10 (v w : V3) : V3 :=
-  ((w ⬝ᵥ v) / (v ⬝ᵥ v)) • v
-
-def betweenP10 (x a b : V3) : Prop := dist a x + dist x b = dist a b
-
-theorem INTER_RCONE_GE_IMP_BETWEEN_PROJ_POINT {a b p : V3} {r : ℝ}
-    (hab : ¬(a = b)) (hr : 0 ≤ r)
-    (h : p ∈ rconeGe a b r ∩ rconeGe b a r) :
-    betweenP10 (projPoint_p10 (b - a) (p - a) + a) a b := by
-  set v : V3 := b - a with hv
-  have hv0 : v ≠ 0 := sub_ne_zero.2 (Ne.symm hab)
-  have h1i : dist p a * dist b a * r ≤ inner ℝ (p - a) v := by rw [inner_eq_dot]; exact h.1
-  have h2i : dist p b * dist a b * r ≤ inner ℝ (p - b) (a - b) := by rw [inner_eq_dot]; exact h.2
-  have h2' : inner ℝ (p - b) (a - b) = inner ℝ v v - inner ℝ (p - a) v := by
-    rw [show p - b = (p - a) - v by rw [hv]; abel, show a - b = -v by rw [hv]; abel,
-        inner_sub_left, inner_neg_right, inner_neg_right]; ring
-  have hsq0 : 0 < inner ℝ v v := by
-    rw [real_inner_self_eq_norm_sq, sq_pos_iff]; exact norm_ne_zero_iff.mpr hv0
-  set t : ℝ := inner ℝ (p - a) v / inner ℝ v v
-  have ht0 : 0 ≤ t := div_nonneg (le_trans (by positivity) h1i) hsq0.le
-  have ht1 : t ≤ 1 := (div_le_one hsq0).2 (by linarith [show 0 ≤ dist p b * dist a b * r by positivity])
-  have hproj : projPoint_p10 v (p - a) = t • v := by simp only [projPoint_p10, ← inner_eq_dot, t]
-  have e1 : dist a (t • v + a) = t * ‖v‖ := by
-    rw [dist_eq_norm, show a - (t • v + a) = -(t • v) by abel,
-        norm_neg, norm_smul, Real.norm_eq_abs, abs_of_nonneg ht0]
-  have e2 : dist (t • v + a) b = (1 - t) * ‖v‖ := by
-    rw [dist_eq_norm, show (t • v + a) - b = -((1 - t) • v) by rw [sub_smul, one_smul, hv]; abel,
-        norm_neg, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
-  rw [betweenP10, hproj, e1, e2, dist_eq_norm, hv, norm_sub_rev]; ring
-
 private theorem inter_rcone_ge_le_aux {a b p s : V3} {r : ℝ}
     (hab : ¬(a = b)) (hs : s = midpoint ℝ a b) (hr : 0 < r)
     (hpa : ¬(p = a)) (hpb : ¬(p = b)) (hinv : 1 / 2 ≤ r ^ 2)
@@ -1239,14 +1115,6 @@ private theorem inter_rcone_ge_le_aux {a b p s : V3} {r : ℝ}
     rw [dist_eq_norm, dist_eq_norm, norm_sub_rev s p, norm_sub_rev s a, hps_sq, hsa_sq]
     nlinarith only [hsq_le_AB]
   nlinarith only [hsq_d, dist_nonneg (x := s) (y := p), dist_nonneg (x := s) (y := a)]
-
-theorem INTER_RCONE_GE_LE_lemma {a b p s : V3} {r : ℝ}
-    (hab : ¬(a = b)) (hs : s = midpoint ℝ a b) (hr : 0 < r)
-    (hpa : ¬(p = a)) (hpb : ¬(p = b)) (hinv : 1 / 2 ≤ r ^ 2)
-    (_hbet : betweenP10 (projPoint_p10 (b - a) (p - a) + a) a s)
-    (hmem : p ∈ rconeGe a b r ∩ rconeGe b a r) :
-    dist s p ≤ dist s a :=
-  inter_rcone_ge_le_aux hab hs hr hpa hpb hinv hmem
 
 private theorem hl_pair (u v : V3) : hl [u, v] = dist u v / 2 := by
   have hset : ([u, v].toFinset : Set V3) = ({u, v} : Set V3) := by simp

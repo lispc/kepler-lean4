@@ -370,9 +370,6 @@ TRACKED_IN_MANIFEST_RELS: frozenset[str] = frozenset({
     "lean/Kepler/Nli/Certs/Tier1Diet/LpPolyCore.lean",
     "lean/Kepler/Nli/Certs/Tier1Diet/LpTaumClose.lean",
     "lean/Kepler/Nli/Certs/Tier1Diet/LpWhalesClose.lean",
-    "lean/Kepler/Nli/Certs/Tier1Diet/T11PolyClose.lean",
-    "lean/Kepler/Nli/Certs/Tier1Diet/T11PolyCore.lean",
-    "lean/Kepler/Nli/Certs/Tier1Diet/T11TaumClose.lean",
 })
 
 

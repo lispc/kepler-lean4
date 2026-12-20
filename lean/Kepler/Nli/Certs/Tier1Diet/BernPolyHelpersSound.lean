@@ -13,8 +13,6 @@ public import Kepler.Nli.Certs.T11Direct.BernBoxSound
 public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersCore
 public import Kepler.Text.Local.Scs.MainEstimate
 
-public import Kepler.Text.Local.Scs.AppendixConcl
-
 
 @[expose] public section
 

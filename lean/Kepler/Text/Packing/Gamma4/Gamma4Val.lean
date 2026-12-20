@@ -16,10 +16,8 @@ All declarations are standard-three; see the axiom audit at the tail.
 module
 
 public import Kepler.Text.Packing.Gamma4.Gamma4SharpRoute
-public import Kepler.Nli.Interval.Trans
 
 @[expose] public section
-
 
 namespace Kepler.Text
 
@@ -31,10 +29,6 @@ theorem g4v_pi_bounds :
     (3.14159265358979323846 : ℝ) < Real.pi ∧
       Real.pi < 3.14159265358979323847 :=
   ⟨Real.pi_gt_d20, Real.pi_lt_d20⟩
-
-/-- Consumer form: `π ∈ (3.14159265, 3.14159266)` (width `1e-8`). -/
-theorem g4v_pi_bounds_d8 : (3.14159265 : ℝ) < Real.pi ∧ Real.pi < 3.14159266 :=
-  ⟨by linarith [Real.pi_gt_d20], by linarith [Real.pi_lt_d20]⟩
 
 /-! ## V3 — local order-7/9 sine Taylor brackets -/
 
@@ -225,49 +219,7 @@ theorem g4v_arccos_third_bounds :
     Real.arccos_eq_pi_div_two_sub_arcsin _
   constructor <;> rw [heq] <;> linarith
 
-/-- **V3, bridge**: `2·arctan(1/√2) = arccos(1/3)` (re-derived locally from
-`cos_two_mul` + `cos_arctan`; Gamma4Sharp's twin is `private`). -/
-theorem g4v_arccos_eq_two_arctan :
-    2 * Real.arctan (1 / Real.sqrt 2) = Real.arccos (1 / 3) := by
-  have hcos : Real.cos (2 * Real.arctan (1 / Real.sqrt 2)) = 1 / 3 := by
-    rw [Real.cos_two_mul, Real.cos_arctan]
-    have hden : (1 : ℝ) + (1 / Real.sqrt 2) ^ 2 = 3 / 2 := by
-      have e1 : (1 / Real.sqrt 2) ^ 2 = 1 / Real.sqrt 2 ^ 2 := by rw [one_div_pow]
-      rw [e1, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      norm_num
-    rw [hden]
-    have hs : Real.sqrt (3 / 2) ^ 2 = 3 / 2 := Real.sq_sqrt (by norm_num)
-    rw [show (1 / Real.sqrt (3 / 2)) ^ 2 = 1 / (3 / 2) by rw [one_div_pow, hs]]
-    norm_num
-  have hcosA : Real.cos (Real.arccos (1 / 3)) = 1 / 3 :=
-    Real.cos_arccos (by norm_num) (by norm_num)
-  have hmem1 : 2 * Real.arctan (1 / Real.sqrt 2) ∈ Set.Icc 0 Real.pi := by
-    constructor
-    · have hpos : 0 < Real.arctan (1 / Real.sqrt 2) :=
-        Real.arctan_pos.mpr (by positivity)
-      linarith
-    · have hlt : Real.arctan (1 / Real.sqrt 2) < Real.pi / 2 :=
-        Real.arctan_lt_pi_div_two _
-      linarith
-  have hmem2 : Real.arccos (1 / 3) ∈ Set.Icc 0 Real.pi :=
-    ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-  exact Real.injOn_cos hmem1 hmem2 (by rw [hcos, hcosA])
-
 /-! ## V2 — `sol0`, `tau0`, `mm1`, `mm2` -/
-
-/-- `√8` to width `1e-7`. -/
-theorem g4v_sqrt8_bounds :
-    (2.82842712 : ℝ) < Real.sqrt 8 ∧ Real.sqrt 8 < 2.82842713 := by
-  constructor
-  · exact Real.lt_sqrt_of_sq_lt (by norm_num)
-  · exact (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
-
-/-- `√2` to width `1e-7`. -/
-theorem g4v_sqrt2_bounds :
-    (1.41421356 : ℝ) < Real.sqrt 2 ∧ Real.sqrt 2 < 1.41421357 := by
-  constructor
-  · exact Real.lt_sqrt_of_sq_lt (by norm_num)
-  · exact (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
 
 /-- **V2**: `sol0 ∈ [0.55128559, 0.55128561]` (width `2e-8`; true value
 `0.55128559843…`). -/
@@ -277,73 +229,5 @@ theorem g4v_sol0_bounds :
   obtain ⟨hp1, hp2⟩ := g4v_pi_bounds
   have hs : sol0 = 3 * Real.arccos (1 / 3) - Real.pi := rfl
   constructor <;> rw [hs] <;> linarith
-
-/-- **V2**: `tau0 ∈ [1.5406584, 1.5406589]` (width `5e-7`; true value
-`1.5406586457…`). -/
-theorem g4v_tau0_bounds :
-    (1.54065861 : ℝ) ≤ tau0 ∧ tau0 ≤ 1.54065870 := by
-  obtain ⟨hs1, hs2⟩ := g4v_sol0_bounds
-  obtain ⟨hp1, hp2⟩ := g4v_pi_bounds
-  have ht : tau0 = 4 * Real.pi - 20 * sol0 := rfl
-  constructor <;> rw [ht] <;> linarith
-
-/-- **V2**: `mm1 ∈ [1.0120806, 1.0120811]` (width `5e-7`; true value
-`1.012080868…`). -/
-theorem g4v_mm1_bounds :
-    (1.0120808 : ℝ) ≤ mm1 ∧ mm1 ≤ 1.0120809 := by
-  obtain ⟨hs1, hs2⟩ := g4v_sol0_bounds
-  obtain ⟨ht1, ht2⟩ := g4v_tau0_bounds
-  obtain ⟨h81, h82⟩ := g4v_sqrt8_bounds
-  have hmm : mm1 = sol0 * Real.sqrt 8 / tau0 := rfl
-  have htpos : (0 : ℝ) < tau0 := by linarith
-  constructor
-  · rw [hmm, le_div_iff₀ htpos]
-    have h1 : (1.0120808 : ℝ) * tau0 ≤ 1.0120808 * (1.54065870) :=
-      mul_le_mul_of_nonneg_left ht2 (by norm_num)
-    have h2 : (0.551285596 : ℝ) * 2.82842712 ≤ sol0 * Real.sqrt 8 :=
-      mul_le_mul hs1 h81.le (by norm_num) (by linarith)
-    nlinarith [h1, h2]
-  · rw [hmm, div_le_iff₀ htpos]
-    have h1 : sol0 * Real.sqrt 8 ≤ (0.551285600 : ℝ) * 2.82842713 :=
-      mul_le_mul hs2 h82.le (by positivity) (by norm_num)
-    have h2 : (1.0120809 : ℝ) * (1.54065861) ≤ 1.0120809 * tau0 :=
-      mul_le_mul_of_nonneg_left ht1 (by norm_num)
-    nlinarith [h1, h2]
-
-/-- **V2**: `mm2 ∈ [0.0254144, 0.0254146]` (width `2e-7`; true value
-`0.0254145072…`). -/
-theorem g4v_mm2_bounds :
-    (0.02541450 : ℝ) ≤ mm2 ∧ mm2 ≤ 0.02541451 := by
-  obtain ⟨hs1, hs2⟩ := g4v_sol0_bounds
-  obtain ⟨ht1, ht2⟩ := g4v_tau0_bounds
-  obtain ⟨hp1, hp2⟩ := g4v_pi_bounds
-  obtain ⟨h21, h22⟩ := g4v_sqrt2_bounds
-  have hmm : mm2 = (6 * sol0 - Real.pi) * Real.sqrt 2 / (6 * tau0) := rfl
-  have htpos : (0 : ℝ) < 6 * tau0 := by linarith
-  have hNlo : (6 * (0.551285596 : ℝ) - 3.14159265358979323847) ≤ 6 * sol0 - Real.pi := by
-    linarith [hs1]
-  have hNhi : 6 * sol0 - Real.pi ≤ 6 * (0.551285600 : ℝ) - 3.14159265358979323846 := by
-    linarith [hs2]
-  constructor
-  · rw [hmm, le_div_iff₀ htpos]
-    have hDen : (0.02541450 : ℝ) * (6 * tau0) ≤ 0.02541450 * (6 * 1.54065870) :=
-      mul_le_mul_of_nonneg_left (by linarith) (by norm_num)
-    have hNum : (0.02541450 : ℝ) * (6 * 1.54065870) ≤
-        (6 * (0.551285596 : ℝ) - 3.14159265358979323847) * 1.41421356 := by
-      norm_num
-    have hPr : (6 * (0.551285596 : ℝ) - 3.14159265358979323847) * 1.41421356
-        ≤ (6 * sol0 - Real.pi) * Real.sqrt 2 :=
-      mul_le_mul hNlo h21.le (by norm_num) (by linarith)
-    nlinarith [hDen, hNum, hPr]
-  · rw [hmm, div_le_iff₀ htpos]
-    have hNum : (6 * sol0 - Real.pi) * Real.sqrt 2
-        ≤ (6 * (0.551285600 : ℝ) - 3.14159265358979323846) * 1.41421357 :=
-      mul_le_mul hNhi h22.le (by positivity) (by linarith)
-    have hDen : (0.02541451 : ℝ) * (6 * 1.54065861) ≤ 0.02541451 * (6 * tau0) :=
-      mul_le_mul_of_nonneg_left (by linarith) (by norm_num)
-    have hNum2 : (6 * (0.551285600 : ℝ) - 3.14159265358979323846) * 1.41421357
-        ≤ 0.02541451 * (6 * 1.54065861) := by
-      norm_num
-    nlinarith [hNum, hDen, hNum2]
 
 end Kepler.Text

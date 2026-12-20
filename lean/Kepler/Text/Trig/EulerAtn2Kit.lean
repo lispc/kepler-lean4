@@ -96,26 +96,6 @@ private theorem ea1_atn2_yneg (a b : ℝ) (hb : b < 0) :
   · exact absurd (h2.trans hb) (by norm_num : ¬(0:ℝ) < 0)
   · rfl
 
-/-- Branch 4: the degenerate corner (`y = 0`, `x ≤ 0`) is pinned to `π`. -/
-private theorem ea1_atn2_corner (a b : ℝ) (hb0 : b = 0) (ha : a ≤ 0) :
-    atn2 a b = Real.pi := by
-  simp only [atn2, hb0, abs_zero, not_lt.mpr ha, lt_irrefl, ↓reduceIte]
-
-/-- HOL `ATN2_BREAKDOWN` (trig1.hl:341-346): the four-branch specification
-of `atn2`; together with the definition these suffice. -/
-theorem ea1_atn2_breakdown (a b : ℝ) :
-    (0 < a → atn2 a b = Real.arctan (b / a)) ∧
-      (0 < b → atn2 a b = Real.pi / 2 - Real.arctan (a / b)) ∧
-      (b < 0 → atn2 a b = -(Real.pi / 2) - Real.arctan (a / b)) ∧
-      (b = 0 ∧ a ≤ 0 → atn2 a b = Real.pi) :=
-  ⟨ea1_atn2_xpos a b, ea1_atn2_ypos a b, ea1_atn2_yneg a b, fun h =>
-    ea1_atn2_corner a b h.1 h.2⟩
-
-/-- HOL `atn2_0` (merge_ineq.hl:581, from `ATN2_BREAKDOWN` at `(0,0)`):
-the junk corner value. -/
-theorem ea1_atn2_0 : atn2 0 0 = Real.pi := by
-  simp only [atn2, abs_zero, lt_irrefl, ↓reduceIte]
-
 /-- HOL `ATN2_RNEG` (trig1.hl:420-434): oddness in the second argument,
 off the corner. -/
 theorem ea1_atn2_rneg (a b : ℝ) (h : b ≠ 0 ∨ 0 < a) : atn2 a (-b) = -atn2 a b := by
@@ -131,46 +111,6 @@ theorem ea1_atn2_rneg (a b : ℝ) (h : b ≠ 0 ∨ 0 < a) : atn2 a (-b) = -atn2 
   · rw [ea1_atn2_ypos a b hb, ea1_atn2_yneg a (-b) (neg_lt_zero.mpr hb),
       show a / -b = -(a / b) from by ring, Real.arctan_neg]
     ring
-
-/-- HOL `ATN2_POS` (merge_ineq.hl:600-613): with positive first argument,
-the sign of `atn2 a b` is the sign of `b`. -/
-theorem ea1_atn2_pos (a b : ℝ) (ha : 0 < a) : 0 < atn2 a b ↔ 0 < b := by
-  constructor
-  · intro hpos
-    rcases lt_trichotomy b 0 with hb | hb | hb
-    · exfalso
-      have h3 : Real.arctan (a / b) = -Real.arctan (-(a / b)) := by
-        rw [Real.arctan_neg, neg_neg]
-      have h4 : Real.arctan (-(a / b)) < Real.pi / 2 := Real.arctan_lt_pi_div_two _
-      rw [ea1_atn2_yneg a b hb, h3] at hpos
-      linarith
-    · subst hb
-      rw [ea1_atn2_xpos a 0 ha, show (0:ℝ) / a = 0 by norm_num,
-        Real.arctan_zero] at hpos
-      exact hpos
-    · exact hb
-  · intro hb
-    rw [ea1_atn2_ypos a b hb]
-    have h6 : 0 < Real.arctan (a / b) := Real.arctan_pos.mpr (div_pos ha hb)
-    have h7 : Real.arctan (a / b) < Real.pi / 2 := Real.arctan_lt_pi_div_two _
-    linarith
-
-/-- HOL `ATN2_LE_PI2` (merge_ineq.hl:614-640): with positive first argument
-the value never reaches `π/2`. -/
-theorem ea1_atn2_le_pi2 (a b : ℝ) (ha : 0 < a) : atn2 a b < Real.pi / 2 := by
-  rw [atn2]
-  split_ifs with h1 h2 h3
-  · exact Real.arctan_lt_pi_div_two _
-  · have h6 : 0 < Real.arctan (a / b) := Real.arctan_pos.mpr (div_pos ha h2)
-    linarith
-  · have h6 := Real.neg_pi_div_two_lt_arctan (a / b)
-    linarith [Real.pi_pos]
-  · have h2' := not_lt.mp h2
-    have h3' := not_lt.mp h3
-    have h1' := not_lt.mp h1
-    rw [show b = 0 from by linarith] at h1'
-    simp only [abs_zero] at h1'
-    linarith
 
 /-- HOL `pi2_sub_atn2` (merge_ineq.hl:592-598): on the positive quadrant
 the two argument orders are complementary. -/
@@ -237,61 +177,7 @@ def ea1_euler_anchor6 : Prop :=
     solX x1 x2 x3 x4 x5 x6 =
       Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * solEulerXDivSqrtdelta x1 x2 x3 x4 x5 x6
 
-/-- The 8-premise BACKUP anchor (scout §5.2 mitigation): adds the
-`sol_x_sol_x_sqrtdelta` premises `0 < x2`, `0 < x3` so the W1 rescaling
-theorem `ea1_sol_euler_x_sqrtdelta` applies directly; the W5 consumer
-`p21k_gamma4fgcy_div_sqrtdelta` carries `h1..h6` all-positive anyway.
-Statement only in W1. -/
-def ea1_euler_anchor8 : Prop :=
-  ∀ x1 x2 x3 x4 x5 x6 : ℝ,
-    0 < x1 → 0 < x2 → 0 < x3 →
-    0 < upsX x1 x2 x6 → 0 < upsX x2 x3 x4 → 0 < upsX x1 x3 x5 →
-    0 < ea1_eulerAX x1 x2 x3 x4 x5 x6 → 0 < deltaX x1 x2 x3 x4 x5 x6 →
-    solX x1 x2 x3 x4 x5 x6 =
-      Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * solEulerXDivSqrtdelta x1 x2 x3 x4 x5 x6
-
-/-- The backup anchor is implied by the 6-premise anchor (the latter has
-strictly weaker hypotheses), so W5 wiring through the 8-premise form is
-safe. -/
-theorem ea1_euler_anchor8_of_anchor6 (h : ea1_euler_anchor6) : ea1_euler_anchor8 := by
-  intro x1 x2 x3 x4 x5 x6 h1 h2 h3 u1 u2 u3 he hd
-  exact h x1 x2 x3 x4 x5 x6 h1 u1 u2 u3 he hd
-
 /-! ## Regular-tetrahedron reverse unit test (WAVES W1 acceptance) -/
-
-/-- WAVES W1 acceptance valve: at the regular-tetrahedron point
-(4,4,4,4,4,4) (`eulerA = 20`, `deltaX = 128`) both sides of the rescaling
-reduce independently — the `atn2` side via `ea1_atn2_xpos`, the `matan`
-side via `ea1_matan_pos` — to the same closed form
-`2 * arctan (√2/5)`, cross-checking `2*atn2(40, √128)` against
-`√128 · matan(2/25)/20` (the ICD spot-check coordinates). -/
-theorem ea1_regular_tetrahedron_check :
-    2 * atn2 (2 * ea1_eulerAX 4 4 4 4 4 4) (Real.sqrt (deltaX 4 4 4 4 4 4))
-      = Real.sqrt (deltaX 4 4 4 4 4 4) * solEulerXDivSqrtdelta 4 4 4 4 4 4 := by
-  have hs4 : Real.sqrt 4 = 2 := by
-    rw [show (4:ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  have h20 : ea1_eulerAX 4 4 4 4 4 4 = 20 := by
-    simp only [ea1_eulerAX, hs4]
-    norm_num
-  have h128 : deltaX 4 4 4 4 4 4 = 128 := by norm_num [deltaX]
-  have hsq : Real.sqrt 128 = 8 * Real.sqrt 2 := by
-    rw [show (128:ℝ) = 64 * 2 by norm_num,
-      Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 64) 2,
-      show (64:ℝ) = 8 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  have h40 : 2 * ea1_eulerAX 4 4 4 4 4 4 = 40 := by rw [h20]; norm_num
-  have hsol : solEulerXDivSqrtdelta 4 4 4 4 4 4 = matan (2 / 25) / 20 := by
-    have hs64 : Real.sqrt ((4:ℝ) * 4 * 4) = 8 := by
-      rw [show (4:ℝ) * 4 * 4 = 8 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-    unfold solEulerXDivSqrtdelta
-    norm_num [h128, hs64, hs4]
-  rw [h40, h128, hsq, hsol, ea1_atn2_xpos (40 : ℝ) (8 * Real.sqrt 2) (by norm_num),
-    ea1_matan_pos _ (by norm_num : (0:ℝ) < 2 / 25),
-    show Real.sqrt (2 / 25) = Real.sqrt 2 / 5 from by
-      rw [Real.sqrt_div (by norm_num : (0:ℝ) ≤ 2),
-        show (25:ℝ) = 5 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)],
-    show (8 * Real.sqrt 2) / 40 = Real.sqrt 2 / 5 from by ring]
-  field_simp [show Real.sqrt 2 ≠ 0 from Real.sqrt_ne_zero'.mpr (by norm_num)]
-  norm_num
 
 end Kepler.Text
 end
@@ -299,7 +185,6 @@ end
 /-! ### Section: `EulerSimplexGeom` -/
 noncomputable section
 open Kepler.Geom
-
 
 namespace Kepler.Text
 
@@ -368,14 +253,6 @@ private theorem ea2_collinear3_iff_cross (v w w1 : V3) :
       exact ⟨a, WithLp.ofLp_injective 2 ha.symm⟩
 
 /-! ## Cayley–Menger Determinant Identity and Non-Collinearity -/
-
-theorem ea2_chi_eq_det (v0 v1 v2 v3 : V3) :
-    crossProduct ((v1 - v0 : V3) : Fin 3 → ℝ) ((v2 - v0 : V3) : Fin 3 → ℝ)
-        ⬝ᵥ ((v3 - v0 : V3) : Fin 3 → ℝ)
-      = Matrix.det ![((v3 - v0 : V3) : Fin 3 → ℝ), ((v1 - v0 : V3) : Fin 3 → ℝ),
-          ((v2 - v0 : V3) : Fin 3 → ℝ)] := by
-  rw [dotProduct_comm]
-  exact triple_product_eq_det _ _ _
 
 theorem ea2_delta_eq_four_det_sq (v0 v1 v2 v3 : V3) :
     deltaX (dist v0 v1 ^ 2) (dist v0 v2 ^ 2) (dist v0 v3 ^ 2)
@@ -555,24 +432,6 @@ theorem ea2_simplex_exists (x1 x2 x3 x4 x5 x6 : ℝ)
     norm_num at hd'
   exact ⟨0, v1, v2, v3, e1, e2, e3, e4, e5, e6, hn1, hn2, hn3, hchi⟩
 
-theorem ea2_simplex_exists_y (y1 y2 y3 y4 y5 y6 : ℝ)
-    (hy1 : 0 < y1) (hy2 : 0 < y2) (hy3 : 0 < y3) (hy4 : 0 < y4) (hy5 : 0 < y5)
-    (hy6 : 0 < y6) (hu : 0 < upsX (y1 * y1) (y2 * y2) (y6 * y6))
-    (hd : 0 < deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) :
-    ∃ v0 v1 v2 v3 : V3,
-      dist v0 v1 = y1 ∧ dist v0 v2 = y2 ∧ dist v0 v3 = y3 ∧
-      dist v2 v3 = y4 ∧ dist v1 v3 = y5 ∧ dist v1 v2 = y6 ∧
-      ¬ Collinear3 v0 v1 v2 ∧ ¬ Collinear3 v0 v1 v3 ∧ ¬ Collinear3 v0 v3 v2 ∧
-      crossProduct ((v1 - v0 : V3) : Fin 3 → ℝ) ((v2 - v0 : V3) : Fin 3 → ℝ)
-          ⬝ᵥ ((v3 - v0 : V3) : Fin 3 → ℝ) ≠ 0 := by
-  obtain ⟨v0, v1, v2, v3, h1, h2, h3, h4, h5, h6, hn1, hn2, hn3, hchi⟩ :=
-    ea2_simplex_exists (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-      (mul_pos hy1 hy1) hu hd
-  have uns : ∀ {a b : ℝ}, 0 ≤ a → 0 < b → a ^ 2 = b * b → a = b :=
-    fun ha hb h => (sq_eq_sq₀ ha hb.le).mp (by rwa [← sq] at h)
-  exact ⟨v0, v1, v2, v3, uns dist_nonneg hy1 h1, uns dist_nonneg hy2 h2, uns dist_nonneg hy3 h3,
-    uns dist_nonneg hy4 h4, uns dist_nonneg hy5 h5, uns dist_nonneg hy6 h6, hn1, hn2, hn3, hchi⟩
-
 /-! ## Dihedral Angle Bridge (`dihV`, `dihX`, `dihY`, and Rescaling) -/
 
 private theorem ea2_dihv_arith_core (x01 dl ups1 ups2 d4 : ℝ)
@@ -692,14 +551,6 @@ theorem ea2_dihV_dih_x (v0 v1 v2 v3 : V3)
   exact ea2_dihv_arith_core x01 (deltaX x01 x02 x03 x23 x13 x12)
     (upsX x01 x02 x12) (upsX x01 x03 x13) (deltaX4 x01 x02 x03 x23 x13 x12)
     hxp01.le hdl hu1 hu2 hkeyeq
-
-theorem ea2_dihV_eq_dih_y (v0 v1 v2 v3 : V3)
-    (h1 : ¬ Collinear3 v0 v1 v2) (h2 : ¬ Collinear3 v0 v1 v3) :
-    dihV v0 v1 v2 v3 = dihY (dist v0 v1) (dist v0 v2) (dist v0 v3)
-        (dist v2 v3) (dist v1 v3) (dist v1 v2) := by
-  rw [dihY, ← sq, ← sq, ← sq, ← sq, ← sq, ← sq]
-  exact ea2_dihV_dih_x v0 v1 v2 v3 ((ea2_upsX_pos_iff v0 v1 v2).mpr h1)
-    ((ea2_upsX_pos_iff v0 v1 v3).mpr h2)
 
 theorem ea2_dihv_rescale_unchanged (v0 v1 v2 v3 w0 w1 w2 w3 : V3) (m n p : ℝ)
     (hm1 : v1 - v0 = m • (w1 - w0)) (hm2 : v2 - v0 = n • (w2 - w0))

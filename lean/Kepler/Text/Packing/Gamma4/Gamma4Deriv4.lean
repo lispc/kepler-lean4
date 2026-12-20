@@ -196,144 +196,6 @@ the `dihXf` partials have constant signs `(+,-,-,+,-,-)`: five are proved
 here; the `x1` slot is numerically positive (`min ≈ 0.0588`) but its
 degree-five numerator is left to the next wave (see `DELIVERY.md`). -/
 
-/-- The squared-length box `[4, 4.004001]⁶` (square of `[2,2.001]⁶`). -/
-def g4dInBox (x1 x2 x3 x4 x5 x6 : ℝ) : Prop :=
-  4 ≤ x1 ∧ x1 ≤ 4.004001 ∧ 4 ≤ x2 ∧ x2 ≤ 4.004001 ∧
-    4 ≤ x3 ∧ x3 ≤ 4.004001 ∧ 4 ≤ x4 ∧ x4 ≤ 4.004001 ∧
-      4 ≤ x5 ∧ x5 ≤ 4.004001 ∧ 4 ≤ x6 ∧ x6 ≤ 4.004001
-
-private theorem g4d_box_quad_pos {a b c d e f : ℝ}
-    (ha : 4 ≤ a ∧ a ≤ 4.004001) (hb : 4 ≤ b ∧ b ≤ 4.004001)
-    (hc : 4 ≤ c ∧ c ≤ 4.004001) (hd : 4 ≤ d ∧ d ≤ 4.004001)
-    (he : 4 ≤ e ∧ e ≤ 4.004001) (hf : 4 ≤ f ∧ f ≤ 4.004001) :
-    0 < a * (-a + b + c - 2 * d + e + f) - b * c + b * e + c * f - e * f := by
-  have h1 : 4 * (4 + 4 + 4 + 4 - 4.004001 - 2 * 4.004001) ≤ a * (-a + b + c - 2 * d + e + f) :=
-    mul_le_mul ha.1 (by linarith only [ha.2, hb.1, hc.1, hd.2, he.1, hf.1]) (by norm_num) (by linarith only [ha.1])
-  have hbc : b * c ≤ 4.004001 * 4.004001 := mul_le_mul hb.2 hc.2 (by linarith only [hc.1]) (by norm_num)
-  have hbe : 4 * 4 ≤ b * e := mul_le_mul hb.1 he.1 (by norm_num) (by linarith only [hb.1])
-  have hcf : 4 * 4 ≤ c * f := mul_le_mul hc.1 hf.1 (by norm_num) (by linarith only [hc.1])
-  have hef : e * f ≤ 4.004001 * 4.004001 := mul_le_mul he.2 hf.2 (by linarith only [hf.1]) (by norm_num)
-  linarith only [h1, hbc, hbe, hcf, hef]
-
-private theorem g4d_box_ups_pos {a b c : ℝ}
-    (ha : 4 ≤ a ∧ a ≤ 4.004001) (hb : 4 ≤ b ∧ b ≤ 4.004001) (hc : 4 ≤ c ∧ c ≤ 4.004001) :
-    0 < upsX a b c := by
-  unfold upsX
-  have hab : 4 * 4 ≤ a * b := mul_le_mul ha.1 hb.1 (by norm_num) (by linarith only [ha.1])
-  have hac : 4 * 4 ≤ a * c := mul_le_mul ha.1 hc.1 (by norm_num) (by linarith only [ha.1])
-  have hbc : 4 * 4 ≤ b * c := mul_le_mul hb.1 hc.1 (by norm_num) (by linarith only [hb.1])
-  have haa : a * a ≤ 4.004001 * 4.004001 := mul_le_mul ha.2 ha.2 (by linarith only [ha.1]) (by norm_num)
-  have hbb : b * b ≤ 4.004001 * 4.004001 := mul_le_mul hb.2 hb.2 (by linarith only [hb.1]) (by norm_num)
-  have hcc : c * c ≤ 4.004001 * 4.004001 := mul_le_mul hc.2 hc.2 (by linarith only [hc.1]) (by norm_num)
-  linarith only [hab, hac, hbc, haa, hbb, hcc]
-
-theorem g4d_dihXf_x2_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
-    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
-    -2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) < 0 := by
-  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
-  have hDX : 0 < g4dDX3 x1 x2 x3 x4 x5 x6 := by
-    have heq : g4dDX3 x1 x2 x3 x4 x5 x6 =
-        x6 * (-x6 + x1 + x5 - 2 * x3 + x4 + x2) - x1 * x5 + x1 * x4 + x5 * x2 - x4 * x2 := by
-      unfold g4dDX3; ring
-    rw [heq]; exact g4d_box_quad_pos ⟨h6, h6'⟩ ⟨h1, h1'⟩ ⟨h5, h5'⟩ ⟨h3, h3'⟩ ⟨h4, h4'⟩ ⟨h2, h2'⟩
-  have hu : 0 < upsX x1 x2 x6 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h2, h2'⟩ ⟨h6, h6'⟩
-  have hx1 : 0 < x1 := by linarith only [h1]
-  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6 :=
-    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
-  have hnum : 0 < 2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6 :=
-    mul_pos (mul_pos two_pos hx1) hDX
-  have h : 0 < 2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) :=
-    div_pos hnum hden
-  have hneg : -(2 * x1 * g4dDX3 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)) < 0 :=
-    neg_lt_zero.mpr h
-  convert hneg using 1
-  ring
-
-theorem g4d_dihXf_x3_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
-    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
-    -2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) < 0 := by
-  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
-  have hDX : 0 < g4dDX2 x1 x2 x3 x4 x5 x6 := by
-    have heq : g4dDX2 x1 x2 x3 x4 x5 x6 =
-        x5 * (-x5 + x1 + x6 - 2 * x2 + x4 + x3) - x1 * x6 + x1 * x4 + x6 * x3 - x4 * x3 := by
-      unfold g4dDX2; ring
-    rw [heq]; exact g4d_box_quad_pos ⟨h5, h5'⟩ ⟨h1, h1'⟩ ⟨h6, h6'⟩ ⟨h2, h2'⟩ ⟨h4, h4'⟩ ⟨h3, h3'⟩
-  have hu : 0 < upsX x1 x3 x5 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h3, h3'⟩ ⟨h5, h5'⟩
-  have hx1 : 0 < x1 := by linarith only [h1]
-  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5 :=
-    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
-  have hnum : 0 < 2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6 :=
-    mul_pos (mul_pos two_pos hx1) hDX
-  have h : 0 < 2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) :=
-    div_pos hnum hden
-  have hneg : -(2 * x1 * g4dDX2 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)) < 0 :=
-    neg_lt_zero.mpr h
-  convert hneg using 1
-  ring
-
-theorem g4d_dihXf_x4_pos {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
-    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
-    0 < 2 * x1 / Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) := by
-  obtain ⟨h1, -, -, -, -, -, -, -, -, -, -, -⟩ := hb
-  have hx1 : 0 < x1 := by linarith only [h1]
-  exact div_pos (mul_pos two_pos hx1) (Real.sqrt_pos.mpr (by positivity))
-
-theorem g4d_dihXf_x5_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
-    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
-    -2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) < 0 := by
-  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
-  have hDX : 0 < g4dDX6 x1 x2 x3 x4 x5 x6 := by
-    have heq : g4dDX6 x1 x2 x3 x4 x5 x6 =
-        x3 * (-x3 + x1 + x2 - 2 * x6 + x4 + x5) - x1 * x2 + x1 * x4 + x2 * x5 - x4 * x5 := by
-      unfold g4dDX6; ring
-    rw [heq]; exact g4d_box_quad_pos ⟨h3, h3'⟩ ⟨h1, h1'⟩ ⟨h2, h2'⟩ ⟨h6, h6'⟩ ⟨h4, h4'⟩ ⟨h5, h5'⟩
-  have hu : 0 < upsX x1 x3 x5 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h3, h3'⟩ ⟨h5, h5'⟩
-  have hx1 : 0 < x1 := by linarith only [h1]
-  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5 :=
-    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
-  have hnum : 0 < 2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6 :=
-    mul_pos (mul_pos two_pos hx1) hDX
-  have h : 0 < 2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5) :=
-    div_pos hnum hden
-  have hneg : -(2 * x1 * g4dDX6 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x3 x5)) < 0 :=
-    neg_lt_zero.mpr h
-  convert hneg using 1
-  ring
-
-theorem g4d_dihXf_x6_neg {x1 x2 x3 x4 x5 x6 : ℝ} (hb : g4dInBox x1 x2 x3 x4 x5 x6)
-    (hd : 0 < deltaX x1 x2 x3 x4 x5 x6) :
-    -2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) < 0 := by
-  obtain ⟨h1, h1', h2, h2', h3, h3', h4, h4', h5, h5', h6, h6'⟩ := hb
-  have hDX : 0 < deltaX5 x1 x2 x3 x4 x5 x6 := by
-    have heq : deltaX5 x1 x2 x3 x4 x5 x6 =
-        x2 * (-x2 + x1 + x3 - 2 * x5 + x4 + x6) - x1 * x3 + x1 * x4 + x3 * x6 - x4 * x6 := by
-      unfold deltaX5; ring
-    rw [heq]; exact g4d_box_quad_pos ⟨h2, h2'⟩ ⟨h1, h1'⟩ ⟨h3, h3'⟩ ⟨h5, h5'⟩ ⟨h4, h4'⟩ ⟨h6, h6'⟩
-  have hu : 0 < upsX x1 x2 x6 := g4d_box_ups_pos ⟨h1, h1'⟩ ⟨h2, h2'⟩ ⟨h6, h6'⟩
-  have hx1 : 0 < x1 := by linarith only [h1]
-  have hden : 0 < Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6 :=
-    mul_pos (Real.sqrt_pos.mpr (by positivity)) hu
-  have hnum : 0 < 2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6 :=
-    mul_pos (mul_pos two_pos hx1) hDX
-  have h : 0 < 2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6) :=
-    div_pos hnum hden
-  have hneg : -(2 * x1 * deltaX5 x1 x2 x3 x4 x5 x6
-      / (Real.sqrt (4 * x1 * deltaX x1 x2 x3 x4 x5 x6) * upsX x1 x2 x6)) < 0 :=
-    neg_lt_zero.mpr h
-  convert hneg using 1
-  ring
-
 end Kepler.Text
 end
 
@@ -401,10 +263,6 @@ theorem g4d_deltaX_p156423 (x1 x2 x3 x4 x5 x6 : ℝ) :
     deltaX x1 x5 x6 x4 x2 x3 = deltaX x1 x2 x3 x4 x5 x6 := by
   simp only [deltaX]; ring
 
-theorem g4d_deltaX_p561234 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x5 x6 x1 x2 x3 x4 = deltaX x1 x2 x3 x4 x5 x6 := by
-  simp only [deltaX]; ring
-
 theorem g4d_deltaX_p615342 (x1 x2 x3 x4 x5 x6 : ℝ) :
     deltaX x6 x1 x5 x3 x4 x2 = deltaX x1 x2 x3 x4 x5 x6 := by
   simp only [deltaX]; ring
@@ -413,24 +271,8 @@ theorem g4d_deltaX_p453126 (x1 x2 x3 x4 x5 x6 : ℝ) :
     deltaX x4 x5 x3 x1 x2 x6 = deltaX x1 x2 x3 x4 x5 x6 := by
   simp only [deltaX]; ring
 
-theorem g4d_deltaX_p534261 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x5 x3 x4 x2 x6 x1 = deltaX x1 x2 x3 x4 x5 x6 := by
-  simp only [deltaX]; ring
-
-theorem g4d_deltaX_p345612 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x3 x4 x5 x6 x1 x2 = deltaX x1 x2 x3 x4 x5 x6 := by
-  simp only [deltaX]; ring
-
 theorem g4d_deltaX_p426153 (x1 x2 x3 x4 x5 x6 : ℝ) :
     deltaX x4 x2 x6 x1 x5 x3 = deltaX x1 x2 x3 x4 x5 x6 := by
-  simp only [deltaX]; ring
-
-theorem g4d_deltaX_p264531 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x2 x6 x4 x5 x3 x1 = deltaX x1 x2 x3 x4 x5 x6 := by
-  simp only [deltaX]; ring
-
-theorem g4d_deltaX_p642315 (x1 x2 x3 x4 x5 x6 : ℝ) :
-    deltaX x6 x4 x2 x3 x1 x5 = deltaX x1 x2 x3 x4 x5 x6 := by
   simp only [deltaX]; ring
 
 theorem g4d_deltaX_p435162 (x1 x2 x3 x4 x5 x6 : ℝ) :
@@ -458,11 +300,6 @@ theorem g4d_deltaY_p156423 (y1 y2 y3 y4 y5 y6 : ℝ) :
   simpa only [deltaY] using
     g4d_deltaX_p156423 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
 
-theorem g4d_deltaY_p561234 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    deltaY y5 y6 y1 y2 y3 y4 = deltaY y1 y2 y3 y4 y5 y6 := by
-  simpa only [deltaY] using
-    g4d_deltaX_p561234 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-
 theorem g4d_deltaY_p615342 (y1 y2 y3 y4 y5 y6 : ℝ) :
     deltaY y6 y1 y5 y3 y4 y2 = deltaY y1 y2 y3 y4 y5 y6 := by
   simpa only [deltaY] using
@@ -473,30 +310,10 @@ theorem g4d_deltaY_p453126 (y1 y2 y3 y4 y5 y6 : ℝ) :
   simpa only [deltaY] using
     g4d_deltaX_p453126 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
 
-theorem g4d_deltaY_p534261 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    deltaY y5 y3 y4 y2 y6 y1 = deltaY y1 y2 y3 y4 y5 y6 := by
-  simpa only [deltaY] using
-    g4d_deltaX_p534261 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-
-theorem g4d_deltaY_p345612 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    deltaY y3 y4 y5 y6 y1 y2 = deltaY y1 y2 y3 y4 y5 y6 := by
-  simpa only [deltaY] using
-    g4d_deltaX_p345612 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-
 theorem g4d_deltaY_p426153 (y1 y2 y3 y4 y5 y6 : ℝ) :
     deltaY y4 y2 y6 y1 y5 y3 = deltaY y1 y2 y3 y4 y5 y6 := by
   simpa only [deltaY] using
     g4d_deltaX_p426153 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-
-theorem g4d_deltaY_p264531 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    deltaY y2 y6 y4 y5 y3 y1 = deltaY y1 y2 y3 y4 y5 y6 := by
-  simpa only [deltaY] using
-    g4d_deltaX_p264531 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
-
-theorem g4d_deltaY_p642315 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    deltaY y6 y4 y2 y3 y1 y5 = deltaY y1 y2 y3 y4 y5 y6 := by
-  simpa only [deltaY] using
-    g4d_deltaX_p642315 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)
 
 theorem g4d_deltaY_p435162 (y1 y2 y3 y4 y5 y6 : ℝ) :
     deltaY y4 y3 y5 y1 y6 y2 = deltaY y1 y2 y3 y4 y5 y6 := by
