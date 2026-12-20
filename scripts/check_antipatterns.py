@@ -39,10 +39,8 @@ COMP_DEF_LIST_RE = re.compile(r"^(?:private\s+|protected\s+)?def\s+\S+.*:=\s*\["
 # Built via concatenation so this guard does not self-trigger on literal path tokens
 LOCAL_PATH_NEEDLES = ("/Us" + "ers/", "c17_" + "backup")
 
-# Frozen post-extinction baseline allowlists (shrink-only; never grow!)
-GRANDFATHERED_OVER_2000_LOC: frozenset[str] = frozenset({
-    "lean/Kepler/Graphs/ArchiveData/Hex.lean",
-})
+# Frozen post-extinction baseline allowlists (shrink-only; cleared to 0!)
+GRANDFATHERED_OVER_2000_LOC: frozenset[str] = frozenset()
 
 # Max count of proof blocks with >=3 `all_goals` per grandfathered file (cleared to 0!)
 GRANDFATHERED_ALL_GOALS: dict[str, int] = {}

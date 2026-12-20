@@ -719,7 +719,7 @@ def main() -> int:
                     def _is_heavy(m: str) -> bool:
                         return any(k in m for k in (
                             ".Fleet.M3B", ".Fleet.MxGG", ".Fleet.M25B",
-                            "Has140.Cert", "GoodListShardPent", "L2T11",
+                            "Has140.Cert", "L2T11",
                             "T11Direct.Cert", "RestCompact.Shards.SH_",
                         ))
                     if not hasattr(main, "_last_heavy_ts"):

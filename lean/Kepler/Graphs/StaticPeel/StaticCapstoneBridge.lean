@@ -20,7 +20,6 @@ module
 public import Kepler.Text.Capstone
 public import Kepler.Graphs.StaticPeel.AllClassification
 public import Kepler.Graphs.StaticPeel.Tight.AzimTauBridge
-public import Kepler.LP.StaticBridge.S7FilterFgraph
 
 @[expose] public section
 
@@ -37,7 +36,7 @@ open Kepler.Assembly (ESTD Contravening LpIneqs
 open Kepler.Graphs (fgraph inIso)
 open Kepler.Text.Tame.Static
 open Kepler.Text.Tame.Tight
-open Kepler.Text.LP.DenseCore (tameArchiveListsS7 tameTightS7_fgraph_iso_mem_s7)
+open Kepler.Text.LP.DenseCore (tameArchiveListsS7)
 
 /-! ## §1 `IsHypermapOfList L (HL L hL)` & Instance Transport -/
 
@@ -93,10 +92,8 @@ theorem contravening_staticFgraph_s7
   obtain ⟨L, hL, hUniq, hGN, hisoKc, hRest, htameL, _⟩ :=
     tamePlanarS7_to_staticFgraph hstp ⟨_, hS7⟩ (maxFace := 6) hmax6
   obtain ⟨W⟩ := azimTauWitness_of_contravening V hfan hc hlpineq hmain hstp hS7 hUniq hGN hisoKc
-  have hinAll : inIso L {y | y ∈ Kepler.Assembly.tameArchiveLists} :=
-    static_tame_classification_all_fgraph hUniq hGN hRest htameL W
   have hinS7 : inIso L {y | y ∈ tameArchiveListsS7} :=
-    tameTightS7_fgraph_iso_mem_s7 hL htameL hinAll
+    static_tame_classification_all_fgraph hUniq hGN hRest htameL W
   exact ⟨L, hL, isHypermapOfList_HL L hL, kcH_iso_to_fanHypermapIso V hfan hisoKc, htameL, hinS7⟩
 
 /-- **Route B2 + `B7` End-to-End S7 Tame Classification (`static_tame_classification_s7`)**:

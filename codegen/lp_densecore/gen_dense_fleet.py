@@ -245,20 +245,25 @@ def is_tame_tight_s7(faces: list[list[int]]) -> bool:
     return True
 
 
-def load_archive_part(src_root: Path, name: str) -> list[list[list[int]]]:
-    chunk_dir = src_root / f"Kepler/Graphs/ArchiveData/{name}Chunks"
-    if chunk_dir.is_dir():
-        out: list[list[list[int]]] = []
-        for p in sorted(chunk_dir.glob("Chunk*.lean")):
-            txt = p.read_text(encoding="utf-8")
-            i0 = txt.index(":= [") + 3
-            i1 = txt.rindex("]") + 1
-            out.extend(json.loads(txt[i0:i1]))
-        return out
-    txt = (src_root / f"Kepler/Graphs/ArchiveData/{name}.lean").read_text(encoding="utf-8")
-    i0 = txt.index(":= [") + 3
-    i1 = txt.rindex("]") + 1
-    return json.loads(txt[i0:i1])
+def load_s2b_seeds(repo: Path) -> tuple[list[list[list[int]]], list[int], dict[str, list[list[list[int]]]]]:
+    """Load the compact 576-graph S2b seed bundle (zero ArchiveData dependency)."""
+    sdir = repo / "codegen/static_peel/seeds"
+    orig_meta = json.loads((sdir / "s2b_orig_aidxs.json").read_text(encoding="utf-8"))
+    parts: dict[str, list[list[list[int]]]] = {}
+    max_aidx = max(max(v) for v in orig_meta.values() if v)
+    arch: list[list[list[int]]] = [[] for _ in range(max_aidx + 1)]
+    surv_idxs: list[int] = []
+    for fam in ("tri", "quad", "pent", "hex"):
+        gs = json.loads((sdir / f"{fam}_s2b.json").read_text(encoding="utf-8"))
+        aidxs = orig_meta[fam]
+        assert len(gs) == len(aidxs), f"Seed mismatch for {fam}: {len(gs)} vs {len(aidxs)}"
+        parts[fam] = gs
+        for a, g in zip(aidxs, gs):
+            arch[a] = g
+            surv_idxs.append(a)
+    surv_idxs.sort()
+    assert len(surv_idxs) == len(set(surv_idxs)), "Duplicate orig_aidx in S2b seeds!"
+    return arch, surv_idxs, parts
 
 
 def parse_inductive_fams(path: Path, ind_name: str) -> list[str]:
@@ -800,7 +805,12 @@ def load_m25_s7(repo: Path, arch: list, arch_map: dict, surv_set: set[int],
 
     out = []
     for rec in recs:
-        aidx = arch_map[tuple(tuple(f) for f in rec["faces0"])]
+        if not rec["faces0"]:
+            continue
+        key = tuple(tuple(f) for f in rec["faces0"])
+        if key not in arch_map:
+            continue
+        aidx = arch_map[key]
         if aidx not in surv_set:
             continue
         out.append((aidx, int(rec["hid"]), rec["faces0"], convert_ast(int(rec["hid"]), rec["ast"]), count_raw_leaves(rec["ast"])))
@@ -808,11 +818,18 @@ def load_m25_s7(repo: Path, arch: list, arch_map: dict, surv_set: set[int],
     return out
 
 
-def load_mixed16_s7(repo: Path, tri, quad, pent, hex_, arch_map: dict, surv_set: set[int],
+ARCH_FAMILY_OFFSETS: dict[str, int] = {
+    "Tri": 0,
+    "Quad": 9,
+    "Pent": 1262,
+    "Hex": 17342,
+}
+
+
+def load_mixed16_s7(repo: Path, arch: list, surv_set: set[int],
                     m2_fams: list[str], d3_box: dict[str, str], fam_to_code: dict[str, int],
                     seeds_tar: Path, GF, pruned_fams: set[str] | None = None,
                     tier3_mx: dict[str, dict[str, dict]] | None = None):
-    parts = {"Tri": tri, "Quad": quad, "Pent": pent, "Hex": hex_}
     members: dict[str, dict] = {}
     with tarfile.open(seeds_tar, "r:gz") as tf:
         for m in tf.getmembers():
@@ -826,9 +843,11 @@ def load_mixed16_s7(repo: Path, tri, quad, pent, hex_, arch_map: dict, surv_set:
     for gi_str, hid_str, cls_str in MIXED16_MAP:
         m = re.match(r"(\w+)\[(\d+)\]", cls_str)
         assert m, cls_str
-        faces0 = parts[m.group(1)][int(m.group(2))]
-        aidx = arch_map[tuple(tuple(f) for f in faces0)]
-        assert aidx in surv_set, (gi_str, aidx)
+        aidx = ARCH_FAMILY_OFFSETS[m.group(1)] + int(m.group(2))
+        if aidx not in surv_set:
+            continue
+        faces0 = arch[aidx]
+        assert faces0, (gi_str, aidx)
         dir_prefix = f"trees_2a/{gi_str}_{hid_str}"
         gi_overlay = tier3_mx.get(gi_str, {}) if tier3_mx is not None else {}
 
@@ -1145,24 +1164,19 @@ def main() -> None:
     if bundled_zero_txt.is_file():
         GF.ZERO_TXT = bundled_zero_txt
 
-    print("1. Loading archive & computing S7 survivors...")
-    tri = load_archive_part(src_root, "Tri")
-    quad = load_archive_part(src_root, "Quad")
-    pent = load_archive_part(src_root, "Pent")
-    hex_ = load_archive_part(src_root, "Hex")
-    arch = tri + quad + pent + hex_
-    arch_map = {tuple(tuple(f) for f in g): i for i, g in enumerate(arch)}
-    surv_idxs = [i for i, g in enumerate(arch) if is_tame_tight_s7(g)]
+    print("1. Loading compact S2b surviving seeds (576 graphs, zero ArchiveData)...")
+    arch, surv_idxs, s2b_parts = load_s2b_seeds(repo)
     surv_set = set(surv_idxs)
-    print(f"   Archive total: {len(arch)} (Tri={len(tri)}, Quad={len(quad)}, Pent={len(pent)}, Hex={len(hex_)})")
-    print(f"   S7 survivors:  {len(surv_idxs)}")
+    arch_map = {tuple(tuple(f) for f in arch[a]): a for a in surv_idxs}
+    print(f"   S2b seeds: {len(surv_idxs)} (Tri={len(s2b_parts['tri'])}, Quad={len(s2b_parts['quad'])}, "
+          f"Pent={len(s2b_parts['pent'])}, Hex={len(s2b_parts['hex'])})")
 
     m3_fams = M3_FAMS_ORDER
     m2_fams = M2_FAMS_ORDER
     d3_box = load_d3_boxes(repo)
     fam_to_code = DC.FAM_TO_CODE
 
-    print("2. Decoding M3 S7, M2.5 S7, and Mixed16 Track 2A S7 seeds...")
+    print("2. Decoding M3 S7, M2.5 S7, and Mixed16 Track 2A S7 seeds (filtered to S2b 576)...")
     tier3_bundle_p = args.seeds_dir / "tier3_overlays.json.xz"
     tier3_bundle = {"m3": {}, "m25": {}, "mx": {}}
     if tier3_bundle_p.is_file():
@@ -1174,7 +1188,7 @@ def main() -> None:
         overlay_path=m25_overlay, tier3_m25=tier3_bundle.get("m25"),
     )
     mx_items = load_mixed16_s7(
-        repo, tri, quad, pent, hex_, arch_map, surv_set,
+        repo, arch, surv_set,
         m2_fams, d3_box, fam_to_code, args.seeds_dir / "trees_2a_all16.tar.gz", GF,
         pruned_fams=DC.PRUNED_ALL_FAMS, tier3_mx=tier3_bundle.get("mx"),
     )
@@ -1188,13 +1202,18 @@ def main() -> None:
     m3_leaves = sum(count_leaves(x[1]) for x in m3_items)
     m25_leaves = sum(count_leaves(x[3]) for x in m25_items)
     mx_leaves = sum(count_leaves(x[4]) for x in mx_items)
-    print(f"   100% S7 COVERAGE VERIFIED: M3={len(m3_items)} ({m3_leaves} leaves) + "
+    print(f"   100% S2b COVERAGE VERIFIED: M3={len(m3_items)} ({m3_leaves} leaves) + "
           f"M2.5={len(m25_items)} ({m25_leaves} leaves) + Mixed16={len(mx_items)} ({mx_leaves} leaves) = "
           f"{len(surv_set)} graphs / {m3_leaves+m25_leaves+mx_leaves} leaves!")
 
     # Compute combined input hash for canonical headers
     in_h = hashlib.sha256()
     for p in (
+        repo / "codegen/static_peel/seeds/tri_s2b.json",
+        repo / "codegen/static_peel/seeds/quad_s2b.json",
+        repo / "codegen/static_peel/seeds/pent_s2b.json",
+        repo / "codegen/static_peel/seeds/hex_s2b.json",
+        repo / "codegen/static_peel/seeds/s2b_orig_aidxs.json",
         repo / "codegen/lp_m3/seeds/m3_fleet_19237.bin.xz",
         repo / "codegen/lp_m25/seeds/m25_fleet_462.bin.xz",
         args.seeds_dir / "trees_2a_all16.tar.gz",
@@ -4076,30 +4095,13 @@ end Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
         flush_small()
         return batch_mods
 
-    # Preserve exact original 4 M2.5 wave boundaries (18 batches of <=65 pre-Tier3 leaves per wave)
-    # so S7ListsB.wM25_00..03 and tracked NodesS7/M25Mx.lean match 100% verbatim.
-    orig_m25_batches: list[list[tuple[int, str, list, dict]]] = []
-    _cur_b: list[tuple[int, str, list, dict]] = []
-    _cur_l = 0
-    for aidx, hid, faces0, ast, orig_nl in m25_items:
-        if _cur_b and _cur_l + orig_nl > 65:
-            orig_m25_batches.append(_cur_b)
-            _cur_b = []
-            _cur_l = 0
-        _cur_b.append((aidx, f"M25_{hid}", faces0, ast))
-        _cur_l += orig_nl
-    if _cur_b:
-        orig_m25_batches.append(_cur_b)
-    m25_wave_segs: list[list[tuple[str, list[tuple[str, int]]]]] = []
-    m25_batch_mods: list[tuple[str, list[tuple[str, int]]]] = []
-    _m25_bidx = 0
-    for wi in ([] if args.mx_only else range(0, len(orig_m25_batches), 18)):
-        wave_items = [it for b in orig_m25_batches[wi : wi + 18] for it in b]
-        seg_mods = emit_tree_fleet("M25", wave_items, max_batch_leaves=390, max_single_leaves=100, allow_dyn_split=True, start_bidx=_m25_bidx)
-        _m25_bidx += len(seg_mods)
-        m25_wave_segs.append(seg_mods)
-        m25_batch_mods.extend(seg_mods)
-    print(f"4. Emitted {len(m25_batch_mods)} M2.5 S7 top Core modules across {len(m25_wave_segs)} waves")
+    m25_formatted = [(aidx, f"M25_{hid}", faces0, ast) for aidx, hid, faces0, ast, _ in m25_items]
+    m25_batch_mods = [] if args.mx_only else emit_tree_fleet(
+        "M25", m25_formatted, max_batch_leaves=390, max_single_leaves=100, allow_dyn_split=True, start_bidx=0
+    )
+    WAVE_M25 = 6
+    m25_wave_segs = [m25_batch_mods[wi : wi + WAVE_M25] for wi in range(0, len(m25_batch_mods), WAVE_M25)]
+    print(f"4. Emitted {len(m25_batch_mods)} M2.5 S7 top Core modules across {len(m25_wave_segs)} wave(s)")
 
     mx_formatted = [(aidx, f"{gi_str}_{hid_str}", faces0, ast) for aidx, gi_str, hid_str, faces0, ast in mx_items]
     mx_batch_mods = emit_tree_fleet("Mx", mx_formatted, max_batch_leaves=180, max_single_leaves=200, allow_dyn_split=True, est_line_mul=3, max_child_leaves=550)
@@ -4231,58 +4233,33 @@ end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
         return
 
     # ------------------------------------------------------------------
-    # 5. Emit Modular Zero-Mathlib S7 Cover Stack (`S7ListsA/B`, `S7CoverBase`,
-    #    11 zero-Mathlib `S7Cover*` shards with 100-graph WHNF-reset chunks,
-    #    8 zero-Mathlib `W*GraphsEq` wave bridges, and thin `S7CoverCheck.lean`)
+    # 5. Emit single tiny zero-Mathlib `Fleet/S7Partition.lean`
+    #    (replaces S7ListsA/B, S7CoverBase, 11 S7Cover*, S7CoverCheck, and 8 W*GraphsEq!)
     # ------------------------------------------------------------------
-    # Partition M3 into 3 exact 900/900/864 waves (4 x 225 batches/wave)
     WAVE_M3 = 4
     WAVE_MX = 64
 
     m3_wave_segs = [m3_batch_mods[wi : wi + WAVE_M3] for wi in range(0, len(m3_batch_mods), WAVE_M3)]
     mx_wave_segs = [mx_batch_mods[wi : wi + WAVE_MX] for wi in range(0, len(mx_batch_mods), WAVE_MX)]
 
-    def fmt_fgraph_list_packed(aidxs: list[int], per_line: int = 4) -> str:
-        if not aidxs:
-            return "[]"
-        rows_s = []
-        for k in range(0, len(aidxs), per_line):
-            seg_s = ", ".join(fmt_faces(arch[a]) for a in aidxs[k : k + per_line])
-            rows_s.append("  " + seg_s)
-        return "[\n" + ",\n".join(rows_s) + "\n]"
-
-    # Build exact wave archive index lists matching Core module `.graphs` order
-    m3_wave_aidxs: list[list[int]] = []
-    for seg in m3_wave_segs:
-        cur: list[int] = []
-        for _, aidxs in seg:
-            cur.extend(aidxs)
-        m3_wave_aidxs.append(cur)
-
-    m25_wave_aidxs: list[list[int]] = []
-    for seg in m25_wave_segs:
-        cur = []
-        for _, glist in seg:
-            cur.extend(a for _, a in glist)
-        m25_wave_aidxs.append(cur)
-
-    mx_wave_aidxs: list[list[int]] = []
-    for seg in mx_wave_segs:
-        cur = []
-        for _, glist in seg:
-            cur.extend(a for _, a in glist)
-        mx_wave_aidxs.append(cur)
-
-    m3_all_aidxs = [a for w in m3_wave_aidxs for a in w]
-    m25_all_aidxs = [a for w in m25_wave_aidxs for a in w]
-    mx_all_aidxs = [a for w in mx_wave_aidxs for a in w]
+    m3_all_aidxs = [a for _, aidxs in m3_batch_mods for a in aidxs]
+    m25_all_aidxs = [a for _, glist in m25_batch_mods for _, a in glist]
+    mx_all_aidxs = [a for _, glist in mx_batch_mods for _, a in glist]
     assert m3_all_aidxs == sorted(m3_all_aidxs)
     assert m25_all_aidxs == sorted(m25_all_aidxs)
     assert mx_all_aidxs == sorted(mx_all_aidxs)
 
-    # 5a. `Fleet/S7ListsA.lean` (zero-Mathlib, M3 S7 graph literals by wave)
-    la_lines = [
+    all_top_mods = [nm for nm, _ in m3_batch_mods] + [nm for nm, _ in m25_batch_mods] + [nm for nm, _ in mx_batch_mods]
+    part_imps = [
         "module",
+        "",
+        "public import Kepler.Graphs.StaticCert.TriCertArchTree",
+        "public import Kepler.Graphs.StaticCert.QuadCertArchTree",
+        "public import Kepler.Graphs.StaticCert.PentCertArchTree",
+        "public import Kepler.Graphs.StaticCert.HexCertArchTree",
+    ] + [f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm in all_top_mods]
+
+    part_lines = part_imps + [
         "",
         "@[expose] public section",
         "",
@@ -4290,105 +4267,127 @@ end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
         "set_option maxRecDepth 2000000",
         "set_option maxHeartbeats 0",
         "",
-        "namespace Kepler.Text.LP.DenseCore.Fleet.S7ListsA",
+        "namespace Kepler.Text.LP.DenseCore.Fleet.S7Partition",
         "",
     ]
-    for wi, aidxs in enumerate(m3_wave_aidxs):
-        la_lines.append(f"noncomputable def wM3_{wi:02d} : List (List (List Nat)) := {fmt_fgraph_list_packed(aidxs, per_line=4)}")
-        la_lines.append("")
-    la_lines.append("noncomputable def m3All : List (List (List Nat)) := " + " ++ ".join(f"wM3_{wi:02d}" for wi in range(len(m3_wave_aidxs))))
-    la_lines.append("")
-    la_lines.append("end Kepler.Text.LP.DenseCore.Fleet.S7ListsA")
-    hdr = E.make_header(
-        generator="codegen/lp_densecore/gen_dense_fleet.py",
-        input_sha256=in_sha,
-        note=f"Zero-Mathlib literal S7 graph lists for M3 fleet ({len(m3_all_aidxs)} graphs in {len(m3_wave_aidxs)} waves)",
-    )
-    write_fleet_file(fleet_dir / "S7ListsA.lean", hdr + "\n".join(la_lines) + "\n", forbid_heavy=True)
+    for wi, seg in enumerate(m3_wave_segs):
+        expr = " ++ ".join(f"Kepler.Text.LP.DenseCore.Fleet.{nm}.graphs" for nm, _ in seg)
+        part_lines.append(f"noncomputable def wM3_{wi:02d} : List (List (List Nat)) := {expr}")
+    part_lines.append("noncomputable def m3All : List (List (List Nat)) := " + " ++ ".join(f"wM3_{wi:02d}" for wi in range(len(m3_wave_segs))))
+    part_lines.append("")
+    for wi, seg in enumerate(m25_wave_segs):
+        expr = " ++ ".join(f"Kepler.Text.LP.DenseCore.Fleet.{nm}.graphs" for nm, _ in seg)
+        part_lines.append(f"noncomputable def wM25_{wi:02d} : List (List (List Nat)) := {expr}")
+    part_lines.append("noncomputable def m25All : List (List (List Nat)) := " + " ++ ".join(f"wM25_{wi:02d}" for wi in range(len(m25_wave_segs))))
+    part_lines.append("")
+    for wi, seg in enumerate(mx_wave_segs):
+        expr = " ++ ".join(f"Kepler.Text.LP.DenseCore.Fleet.{nm}.graphs" for nm, _ in seg)
+        part_lines.append(f"noncomputable def wMx_{wi:02d} : List (List (List Nat)) := {expr}")
+    part_lines.append("noncomputable def mxAll : List (List (List Nat)) := " + " ++ ".join(f"wMx_{wi:02d}" for wi in range(len(mx_wave_segs))))
+    part_lines.append("")
+    part_lines.append("""private def dropMatch (g : List (List Nat)) : List (List (List Nat)) → Option (List (List (List Nat)))
+  | [] => none
+  | x :: xs => if g == x then some xs else none
 
-    # 5b. `Fleet/S7ListsB.lean` (zero-Mathlib, M2.5 + Mixed16 S7 graph literals by wave)
-    lb_lines = [
-        "module",
-        "",
-        "@[expose] public section",
-        "",
-        "set_option Elab.async false",
-        "set_option maxRecDepth 2000000",
-        "set_option maxHeartbeats 0",
-        "",
-        "namespace Kepler.Text.LP.DenseCore.Fleet.S7ListsB",
-        "",
-    ]
-    for wi, aidxs in enumerate(m25_wave_aidxs):
-        lb_lines.append(f"noncomputable def wM25_{wi:02d} : List (List (List Nat)) := {fmt_fgraph_list_packed(aidxs, per_line=4)}")
-        lb_lines.append("")
-    lb_lines.append("noncomputable def m25All : List (List (List Nat)) := " + " ++ ".join(f"wM25_{wi:02d}" for wi in range(len(m25_wave_aidxs))))
-    lb_lines.append("")
-    for wi, aidxs in enumerate(mx_wave_aidxs):
-        lb_lines.append(f"noncomputable def wMx_{wi:02d} : List (List (List Nat)) := {fmt_fgraph_list_packed(aidxs, per_line=4)}")
-        lb_lines.append("")
-    lb_lines.append("noncomputable def mxAll : List (List (List Nat)) := " + " ++ ".join(f"wMx_{wi:02d}" for wi in range(len(mx_wave_aidxs))))
-    lb_lines.append("")
-    lb_lines.append("end Kepler.Text.LP.DenseCore.Fleet.S7ListsB")
-    hdr = E.make_header(
-        generator="codegen/lp_densecore/gen_dense_fleet.py",
-        input_sha256=in_sha,
-        note=f"Zero-Mathlib literal S7 graph lists for M2.5 ({len(m25_all_aidxs)}) + Mixed16 ({len(mx_all_aidxs)}) fleets",
-    )
-    write_fleet_file(fleet_dir / "S7ListsB.lean", hdr + "\n".join(lb_lines) + "\n", forbid_heavy=True)
+private theorem mem_of_dropMatch {g : List (List Nat)} {l l' : List (List (List Nat))}
+    (h : dropMatch g l = some l') : g ∈ l ∧ ∀ y ∈ l', y ∈ l := by
+  cases l with
+  | nil => cases h
+  | cons x xs =>
+    unfold dropMatch at h
+    by_cases hgx : (g == x) = true
+    · simp only [hgx, ↓reduceIte, Option.some.injEq] at h
+      subst h
+      have heq : g = x := beq_iff_eq.mp hgx
+      subst heq
+      exact ⟨List.mem_cons_self .., fun y hy => List.mem_cons_of_mem _ hy⟩
+    · simp only [hgx, Bool.false_eq_true, ↓reduceIte] at h
+      cases h
 
-    emit_s7_cover_stack(m3_all_aidxs, m25_all_aidxs, mx_all_aidxs)
+private def mergeCheck :
+    List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) → List (List (List Nat)) → Bool
+  | [], _, _, _ => true
+  | g :: rest, m3, m25, mx =>
+      match dropMatch g m3 with
+      | some m3' => mergeCheck rest m3' m25 mx
+      | none => match dropMatch g m25 with
+        | some m25' => mergeCheck rest m3 m25' mx
+        | none => match dropMatch g mx with
+          | some mx' => mergeCheck rest m3 m25 mx'
+          | none => false
 
-    # 5e. Emit 8 tiny zero-Mathlib `W*GraphsEq.lean` wave-graph equality bridges
-    def emit_wave_eq(wnm: str, list_mod: str, list_name: str, bmods: list[str]) -> str:
-        eq_mod = f"{wnm}GraphsEq"
-        imps = ["module", "", f"public import Kepler.LP.DenseCore.Fleet.{list_mod}"] + [
-            f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm in bmods
-        ]
-        g_concat = " ++ ".join(f"Kepler.Text.LP.DenseCore.Fleet.{nm}.graphs" for nm in bmods)
-        ebody = "\n".join(imps) + f"""
+private theorem mergeCheck_sound :
+    ∀ (arch m3 m25 mx : List (List (List Nat))),
+      mergeCheck arch m3 m25 mx = true →
+      ∀ L ∈ arch, L ∈ m3 ∨ L ∈ m25 ∨ L ∈ mx
+  | [], _, _, _, _, _, hL => by cases hL
+  | g :: rest, m3, m25, mx, hchk, L, hL => by
+    unfold mergeCheck at hchk
+    cases h3 : dropMatch g m3 with
+    | some m3' =>
+      rw [h3] at hchk
+      obtain ⟨hgm, hsub⟩ := mem_of_dropMatch h3
+      rcases List.mem_cons.mp hL with rfl | hrest
+      · exact Or.inl hgm
+      · rcases mergeCheck_sound rest m3' m25 mx hchk L hrest with h | h | h
+        · exact Or.inl (hsub L h)
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr h)
+    | none =>
+      rw [h3] at hchk
+      cases h2 : dropMatch g m25 with
+      | some m25' =>
+        rw [h2] at hchk
+        obtain ⟨hgm, hsub⟩ := mem_of_dropMatch h2
+        rcases List.mem_cons.mp hL with rfl | hrest
+        · exact Or.inr (Or.inl hgm)
+        · rcases mergeCheck_sound rest m3 m25' mx hchk L hrest with h | h | h
+          · exact Or.inl h
+          · exact Or.inr (Or.inl (hsub L h))
+          · exact Or.inr (Or.inr h)
+      | none =>
+        rw [h2] at hchk
+        cases hx : dropMatch g mx with
+        | some mx' =>
+          rw [hx] at hchk
+          obtain ⟨hgm, hsub⟩ := mem_of_dropMatch hx
+          rcases List.mem_cons.mp hL with rfl | hrest
+          · exact Or.inr (Or.inr hgm)
+          · rcases mergeCheck_sound rest m3 m25 mx' hchk L hrest with h | h | h
+            · exact Or.inl h
+            · exact Or.inr (Or.inl h)
+            · exact Or.inr (Or.inr (hsub L h))
+        | none =>
+          rw [hx] at hchk
+          cases hchk
 
-@[expose] public section
-
-set_option Elab.async false
-set_option maxRecDepth 2000000
-set_option maxHeartbeats 0
-
-namespace Kepler.Text.LP.DenseCore.Fleet.{eq_mod}
-
-theorem graphs_eq_b :
-    ({g_concat} == Kepler.Text.LP.DenseCore.Fleet.{list_mod}.{list_name}) = true := by
+private theorem ok_s7_partition :
+    mergeCheck
+      (Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+       Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux [] ++
+       Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux [] ++
+       Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux [])
+      m3All m25All mxAll = true := by
   decide +kernel
 
-theorem graphs_eq :
-    {g_concat} = Kepler.Text.LP.DenseCore.Fleet.{list_mod}.{list_name} :=
-  beq_iff_eq.mp graphs_eq_b
+theorem s7_partition_mem (L : List (List Nat))
+    (hL : L ∈
+      Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+      Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux [] ++
+      Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux [] ++
+      Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []) :
+    L ∈ m3All ∨ L ∈ m25All ∨ L ∈ mxAll :=
+  mergeCheck_sound _ m3All m25All mxAll ok_s7_partition L hL
 
-end Kepler.Text.LP.DenseCore.Fleet.{eq_mod}
-"""
-        hdr = E.make_header(
-            generator="codegen/lp_densecore/gen_dense_fleet.py",
-            input_sha256=in_sha,
-            note=f"Zero-Mathlib wave graph-list equality bridge {eq_mod} ({len(bmods)} Core batches)",
-        )
-        write_fleet_file(fleet_dir / f"{eq_mod}.lean", hdr + ebody, forbid_heavy=True)
-        return eq_mod
-
-    m3_eq_mods = [
-        emit_wave_eq(f"WM3_{wi:02d}", "S7ListsA", f"wM3_{wi:02d}", [nm for nm, _ in seg])
-        for wi, seg in enumerate(m3_wave_segs)
-    ]
-    m25_eq_mods = [
-        emit_wave_eq(f"WM25_{wi:02d}", "S7ListsB", f"wM25_{wi:02d}", [nm for nm, _ in seg])
-        for wi, seg in enumerate(m25_wave_segs)
-    ]
-    mx_eq_mods = [
-        emit_wave_eq(f"WMx_{wi:02d}", "S7ListsB", f"wMx_{wi:02d}", [nm for nm, _ in seg])
-        for wi, seg in enumerate(mx_wave_segs)
-    ]
-
-    emit_s7_cover_check(len(tri), len(quad), len(hex_))
-    print("6. Emitted modular S7 cover stack (S7ListsA/B, S7CoverBase, 11 S7Cover* shards, 8 W*GraphsEq, thin S7CoverCheck)")
+end Kepler.Text.LP.DenseCore.Fleet.S7Partition
+""")
+    hdr = E.make_header(
+        generator="codegen/lp_densecore/gen_dense_fleet.py",
+        input_sha256=in_sha,
+        note=f"Zero-Mathlib O(N) sorted-merge partition covering all {len(surv_set)} S2b graphs (M3={len(m3_all_aidxs)}, M2.5={len(m25_all_aidxs)}, Mx={len(mx_all_aidxs)})",
+    )
+    write_fleet_file(fleet_dir / "S7Partition.lean", hdr + "\n".join(part_lines), forbid_heavy=True)
+    print(f"6. Emitted single zero-Mathlib S7Partition.lean ({len(surv_set)} graphs, 0 S7Cover*/S7Lists*/GraphsEq)")
 
     # ------------------------------------------------------------------
     # 6. Emit thin Sound Wave assemblers (`Fleet/Waves/W{00..NN}Sound.lean`)
@@ -4396,21 +4395,31 @@ end Kepler.Text.LP.DenseCore.Fleet.{eq_mod}
     m3_wave_mods: list[str] = []
     for wi, seg in enumerate(m3_wave_segs):
         wnm = f"WM3_{wi:02d}Sound"
-        eq_mod = m3_eq_mods[wi]
         m3_wave_mods.append(wnm)
         imps = [
             "module",
             "",
             "public import Kepler.LP.DenseCore.SoundGeo",
-            "public import Kepler.LP.DenseCore.Fleet.S7ListsA",
-            f"public import Kepler.LP.DenseCore.Fleet.{eq_mod}",
+            "public import Kepler.LP.DenseCore.Fleet.S7Partition",
         ] + [f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm, _ in seg]
-        rcases_vars = " | ".join(f"h{k}" for k in range(len(seg)))
-        rcases_arms = "\n".join(
-            f"  · obtain ⟨cert, hchk⟩ := Kepler.Text.LP.DenseCore.Fleet.{nm}.ok_mem L h{k}\n"
-            f"    exact not_contravening_of_checkDenseTree hlpineq hmain hL' hnodes cert hchk"
-            for k, (nm, _) in enumerate(seg)
-        )
+        if len(seg) == 1:
+            nm0 = seg[0][0]
+            rc_block = (
+                f"  obtain ⟨cert, hchk⟩ := Kepler.Text.LP.DenseCore.Fleet.{nm0}.ok_mem L hL\n"
+                f"  exact not_contravening_of_checkDenseTree hlpineq hmain hL' hnodes cert hchk"
+            )
+        else:
+            rcases_vars = " | ".join(f"h{k}" for k in range(len(seg)))
+            rcases_arms = "\n".join(
+                f"  · obtain ⟨cert, hchk⟩ := Kepler.Text.LP.DenseCore.Fleet.{nm}.ok_mem L h{k}\n"
+                f"    exact not_contravening_of_checkDenseTree hlpineq hmain hL' hnodes cert hchk"
+                for k, (nm, _) in enumerate(seg)
+            )
+            rc_block = (
+                f"  unfold Kepler.Text.LP.DenseCore.Fleet.S7Partition.wM3_{wi:02d} at hL\n"
+                f"  simp only [List.mem_append, or_assoc] at hL\n"
+                f"  rcases hL with {rcases_vars}\n{rcases_arms}"
+            )
         wbody = "\n".join(imps) + f"""
 
 @[expose] public section
@@ -4425,37 +4434,32 @@ open Kepler.Graphs (fgraph)
 open Kepler.Text.LP.DenseCore
 
 theorem sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
-    (L : fgraph ℕ) (hL : L ∈ Kepler.Text.LP.DenseCore.Fleet.S7ListsA.wM3_{wi:02d})
+    (L : fgraph ℕ) (hL : L ∈ Kepler.Text.LP.DenseCore.Fleet.S7Partition.wM3_{wi:02d})
     (hL' : GoodList L) (hnodes : GoodListNodesTl L hL') :
     ∀ (V : Set V3) (hfan : FAN 0 V (ESTD V)),
       Kepler.Assembly.FanHypermapIsoList V hfan L → ¬Kepler.Assembly.Contravening V := by
-  rw [← Kepler.Text.LP.DenseCore.Fleet.{eq_mod}.graphs_eq] at hL
-  simp only [List.mem_append, or_assoc] at hL
-  rcases hL with {rcases_vars}
-{rcases_arms}
+{rc_block}
 
 end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
 """
         hdr = E.make_header(
             generator="codegen/lp_densecore/gen_dense_fleet.py",
             input_sha256=in_sha,
-            note=f"Thin Sound wave {wnm} covering {len(seg)} M3 S7 Core batches",
+            note=f"Thin Sound wave {wnm} covering {len(seg)} M3 S2b Core batches",
         )
         write_fleet_file(waves_dir / f"{wnm}.lean", hdr + wbody, forbid_heavy=False)
 
-    def emit_tree_waves(tag: str, segs: list[list[tuple[str, list[tuple[str, int]]]]], eq_mods: list[str], list_mod: str) -> list[str]:
+    def emit_tree_waves(tag: str, segs: list[list[tuple[str, list[tuple[str, int]]]]]) -> list[str]:
         wmods: list[str] = []
         for wi, seg in enumerate(segs):
             wnm = f"W{tag}_{wi:02d}Sound"
-            eq_mod = eq_mods[wi]
             list_nm = f"w{tag}_{wi:02d}"
             wmods.append(wnm)
             imps = [
                 "module",
                 "",
                 "public import Kepler.LP.DenseCore.SoundGeo",
-                f"public import Kepler.LP.DenseCore.Fleet.{list_mod}",
-                f"public import Kepler.LP.DenseCore.Fleet.{eq_mod}",
+                "public import Kepler.LP.DenseCore.Fleet.S7Partition",
             ] + [f"public import Kepler.LP.DenseCore.Fleet.{nm}" for nm, _ in seg]
             arms = []
             for k, (nm, glist) in enumerate(seg):
@@ -4478,11 +4482,14 @@ end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
                         f"    rcases h{k} with {sub_vars}\n{sub_arms}"
                     )
             if len(seg) == 1:
-                rc_block = f"  rw [← Kepler.Text.LP.DenseCore.Fleet.{eq_mod}.graphs_eq] at hL\n  have h0 := hL\n" + arms[0].replace("  · ", "  ")
+                rc_block = (
+                    f"  unfold Kepler.Text.LP.DenseCore.Fleet.S7Partition.{list_nm} at hL\n"
+                    f"  have h0 := hL\n" + arms[0].replace("  · ", "  ")
+                )
             else:
                 rc_vars = " | ".join(f"h{k}" for k in range(len(seg)))
                 rc_block = (
-                    f"  rw [← Kepler.Text.LP.DenseCore.Fleet.{eq_mod}.graphs_eq] at hL\n"
+                    f"  unfold Kepler.Text.LP.DenseCore.Fleet.S7Partition.{list_nm} at hL\n"
                     f"  simp only [List.mem_append, or_assoc] at hL\n"
                     f"  rcases hL with {rc_vars}\n" + "\n".join(arms)
                 )
@@ -4500,7 +4507,7 @@ open Kepler.Graphs (fgraph)
 open Kepler.Text.LP.DenseCore
 
 theorem sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
-    (L : fgraph ℕ) (hL : L ∈ Kepler.Text.LP.DenseCore.Fleet.{list_mod}.{list_nm})
+    (L : fgraph ℕ) (hL : L ∈ Kepler.Text.LP.DenseCore.Fleet.S7Partition.{list_nm})
     (hL' : GoodList L) (hnodes : GoodListNodesTl L hL') :
     ∀ (V : Set V3) (hfan : FAN 0 V (ESTD V)),
       Kepler.Assembly.FanHypermapIsoList V hfan L → ¬Kepler.Assembly.Contravening V := by
@@ -4511,13 +4518,13 @@ end Kepler.Text.LP.DenseCore.Fleet.Waves.{wnm}
             hdr = E.make_header(
                 generator="codegen/lp_densecore/gen_dense_fleet.py",
                 input_sha256=in_sha,
-                note=f"Thin Sound wave {wnm} covering {len(seg)} {tag} S7 Core modules",
+                note=f"Thin Sound wave {wnm} covering {len(seg)} {tag} S2b Core modules",
             )
             write_fleet_file(waves_dir / f"{wnm}.lean", hdr + wbody, forbid_heavy=False)
         return wmods
 
-    m25_wave_mods = emit_tree_waves("M25", m25_wave_segs, m25_eq_mods, "S7ListsB")
-    mx_wave_mods = emit_tree_waves("Mx", mx_wave_segs, mx_eq_mods, "S7ListsB")
+    m25_wave_mods = emit_tree_waves("M25", m25_wave_segs)
+    mx_wave_mods = emit_tree_waves("Mx", mx_wave_segs)
     print(f"7. Emitted Sound waves: {len(m3_wave_mods)} M3 + {len(m25_wave_mods)} M2.5 + {len(mx_wave_mods)} Mixed16")
 
     # ------------------------------------------------------------------

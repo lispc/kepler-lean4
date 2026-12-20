@@ -20,10 +20,10 @@
 module
 
 public import Kepler.Graphs.PlaneGraphIso
-public import Kepler.Graphs.ArchiveData.Tri
-public import Kepler.Graphs.ArchiveData.Quad
-public import Kepler.Graphs.ArchiveData.Pent
-public import Kepler.Graphs.ArchiveData.Hex
+public import Kepler.Graphs.StaticCert.TriCertArchTree
+public import Kepler.Graphs.StaticCert.QuadCertArchTree
+public import Kepler.Graphs.StaticCert.PentCertArchTree
+public import Kepler.Graphs.StaticCert.HexCertArchTree
 public import Kepler.Graphs.GoodList.GoodListCore
 
 @[expose] public section
@@ -82,9 +82,14 @@ def GoodList (L : fgraph ℕ) : Prop :=
 def AllGoodList (a : List (fgraph ℕ)) : Prop := ∀ L ∈ a, GoodList L
 
 /-- HOL `tame_archive_lists`（`archive = set_of_list tame_archive_lists`，
-the_kepler_conjecture.hl:40）的 Lean 侧数据形态：Phase 2 archive 的底层清单
-（`Archive` 的数据部分，RelativeCompleteness.lean:110）。 -/
-noncomputable def tameArchiveLists : List (fgraph ℕ) := TriData ++ QuadData ++ PentData ++ HexData
+the_kepler_conjecture.hl:40）的 Lean 侧数据形态：经 `S2b` 纯内核 `StaticPeel`
+收窄后的精确 `576` 图（`Tri=1, Quad=273, Pent=290, Hex=12`），直接取自
+4 棵紧凑零-Mathlib `ArchTree`（零 `ArchiveData` 依赖）。 -/
+noncomputable def tameArchiveLists : List (fgraph ℕ) :=
+  Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+  Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux [] ++
+  Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux [] ++
+  Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []
 
 /-! ### Boolean Reflection Layer (P6-C Bulk Verification Machinery) -/
 
@@ -120,3 +125,10 @@ theorem goodListBK_eq (g : fgraph ℕ) : goodListBK g = goodListB g :=
   goodListBK_eq_slow g
 
 end Kepler.Assembly
+
+namespace Kepler.Text.LP.DenseCore
+
+/-- `S7` archive alias matching the 576-graph S2b archive verbatim. -/
+noncomputable abbrev tameArchiveListsS7 : List (Kepler.Graphs.fgraph ℕ) := Kepler.Assembly.tameArchiveLists
+
+end Kepler.Text.LP.DenseCore

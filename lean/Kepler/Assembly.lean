@@ -4,8 +4,8 @@
   Directly wires:
   1. `nonlinearInequalities : TheNonlinearInequalities` (`Kepler.Nli.Assembly.Nli`)
   2. `linearProgrammingResultsTightS7 : LinearProgrammingResultsOn tameArchiveListsS7`
-     (`Kepler.LP.StaticBridge.AllHlpS7Static`, 3,129 S7 graphs, 8,603 leaves)
-  3. `goodListArchiveS7 : AllGoodList tameArchiveListsS7` (`Kepler.LP.StaticBridge.S7FilterFgraph`)
+     (`Kepler.LP.StaticBridge.LpNodesS7`, 576 surviving S2b graphs, 8,666 leaves)
+  3. `goodListArchiveS7 : AllGoodList tameArchiveListsS7` (`Kepler.LP.StaticBridge.LpNodesS7`)
   4. `static_tame_classification_s7 : StaticTameClassification tameArchiveListsS7`
      (`Kepler.Graphs.StaticPeel.StaticCapstoneBridge`, all 4 families `Tri ∪ Quad ∪ Pent ∪ Hex S7`)
   5. `textCapstone : TextCapstone` (`Kepler.Text.Capstone`)
@@ -20,7 +20,6 @@ module
 
 public import Kepler.Statement
 public import Kepler.Graphs.GoodList.GoodListDefs
-public import Kepler.Graphs.GoodList.GoodListAll
 public import Kepler.LP.StaticBridge.IdLists
 public import Kepler.Nli.Assembly.IneqPilot
 public import Kepler.LP.StaticBridge.LpIneqProps
@@ -88,10 +87,11 @@ theorem linearProgrammingResultsOf (_hnl : TheNonlinearInequalities)
 theorem nonlinearInequalities : TheNonlinearInequalities :=
   ⟨nliPackNonlinearNonOx3q1h, nliOx3q1h, nliLpIneqs, nliPackIneqDefA⟩
 
-/-- Full archive `AllGoodList` (pure kernel True Standard Three). -/
-theorem goodListArchive : AllGoodList tameArchiveLists := goodListArchiveAll
+/-- Full `576`-graph S2b archive `AllGoodList` (pure kernel True Standard Three). -/
+theorem goodListArchive : AllGoodList tameArchiveLists :=
+  Kepler.Text.LP.DenseCore.goodListArchiveS7
 
-/-- **Interface 2 (DenseCore S7 hLP)**: Closes all `3,129` graphs of `tameArchiveListsS7`
+/-- **Interface 2 (DenseCore S7 hLP)**: Closes all `576` surviving S2b graphs of `tameArchiveListsS7`
 in True Standard Three (`[propext, Classical.choice, Quot.sound]`). -/
 theorem linearProgrammingResultsTightS7 :
     LinearProgrammingResultsOn Kepler.Text.LP.DenseCore.tameArchiveListsS7 :=

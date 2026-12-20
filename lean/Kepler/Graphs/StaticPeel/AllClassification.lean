@@ -98,7 +98,7 @@ theorem static_tame_classification_tri_fgraph
     (htame : tameTightS7_fgraph L)
     (hmax3 : ∀ F ∈ L, F.length ≤ 3)
     (W : AzimTauWitness L) :
-    inIso L {a | a ∈ Kepler.Graphs.TriData} := by
+    inIso L {a | a ∈ Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux []} := by
   have hL_ne : L ≠ [] := by
     intro hnil
     have h10 := htame.2.1.1
@@ -121,7 +121,7 @@ theorem static_tame_classification_tri {α : Type*} [DecidableEq α]
     (hmax3 : ∀ x ∈ H.darts, (H.face x).ncard ≤ 3)
     (hW : ∀ L hL, AllUniq L → GoodListNodesStatic L hL → H.Iso (HL L hL) → Nonempty (AzimTauWitness L)) :
     ∃ (L : fgraph ℕ) (hL : GoodList L),
-      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.TriData} := by
+      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux []} := by
   obtain ⟨L, hL, hUniq, hGN, hiso, hRest, htame, hmaxL⟩ :=
     tamePlanar_le4_to_staticFgraph htp (maxFace := 3) (by omega) hmax3
   obtain ⟨W⟩ := hW L hL hUniq hGN hiso
@@ -150,7 +150,7 @@ theorem static_tame_classification_quad_fgraph
     (hmax4 : ∀ F ∈ L, F.length ≤ 4)
     (hex4 : ∃ F ∈ L, F.length = 4)
     (W : AzimTauWitness L) :
-    inIso L {a | a ∈ Kepler.Graphs.QuadData} := by
+    inIso L {a | a ∈ Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux []} := by
   obtain ⟨F₀, hF₀, hF₀_len⟩ := hex4
   obtain ⟨φ, hemb⟩ := staticPeel_seed hL hUniq hGN hRest hF₀
   rw [hF₀_len] at hemb
@@ -165,7 +165,7 @@ theorem static_tame_classification_quad {α : Type*} [DecidableEq α]
     (hex4 : ∃ x ∈ H.darts, (H.face x).ncard = 4)
     (hW : ∀ L hL, AllUniq L → GoodListNodesStatic L hL → H.Iso (HL L hL) → Nonempty (AzimTauWitness L)) :
     ∃ (L : fgraph ℕ) (hL : GoodList L),
-      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.QuadData} := by
+      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux []} := by
   obtain ⟨L, hL, hUniq, hGN, hiso, hRest, htame, hmaxL⟩ :=
     tamePlanar_le4_to_staticFgraph htp (maxFace := 4) (le_refl 4) hmax4
   have hex4L : ∃ F ∈ L, F.length = 4 := by
@@ -194,7 +194,8 @@ theorem static_tame_classification_tri_quad {α : Type*} [DecidableEq α]
     (hmax4 : ∀ x ∈ H.darts, (H.face x).ncard ≤ 4)
     (hW : ∀ L hL, AllUniq L → GoodListNodesStatic L hL → H.Iso (HL L hL) → Nonempty (AzimTauWitness L)) :
     ∃ (L : fgraph ℕ) (hL : GoodList L),
-      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.TriData ++ Kepler.Graphs.QuadData} := by
+      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+                                          Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux []} := by
   by_cases hex4 : ∃ x ∈ H.darts, (H.face x).ncard = 4
   · obtain ⟨L, hL, hiso, a, ha, hLa⟩ := static_tame_classification_quad H htp hmax4 hex4 hW
     exact ⟨L, hL, hiso, a, List.mem_append_right _ ha, hLa⟩
@@ -229,7 +230,7 @@ theorem static_tame_classification_pent_fgraph
     (hmax5 : ∀ F ∈ L, F.length ≤ 5)
     (hex5 : ∃ F ∈ L, F.length = 5)
     (W : AzimTauWitness L) :
-    inIso L {a | a ∈ Kepler.Graphs.PentData} := by
+    inIso L {a | a ∈ Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux []} := by
   obtain ⟨F₀, hF₀, hF₀_len⟩ := hex5
   obtain ⟨φ, hemb⟩ := staticPeel_seed hL hUniq hGN hRest hF₀
   rw [hF₀_len] at hemb
@@ -246,7 +247,7 @@ theorem static_tame_classification_pent {α : Type*} [DecidableEq α]
     (hex5 : ∃ x ∈ H.darts, (H.face x).ncard = 5)
     (hW : ∀ L hL, AllUniq L → GoodListNodesStatic L hL → H.Iso (HL L hL) → Nonempty (AzimTauWitness L)) :
     ∃ (L : fgraph ℕ) (hL : GoodList L),
-      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.PentData} := by
+      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux []} := by
   obtain ⟨L, hL, hUniq, hGN, hiso, hRest, htame, hmaxL⟩ :=
     tamePlanarS7_to_staticFgraph htp hS7 (maxFace := 5) hmax5
   have hex5L : ∃ F ∈ L, F.length = 5 := exists_face_length_of_iso hUniq hiso hex5
@@ -276,7 +277,7 @@ theorem static_tame_classification_hex_fgraph
     (hmax6 : ∀ F ∈ L, F.length ≤ 6)
     (hex6 : ∃ F ∈ L, F.length = 6)
     (W : AzimTauWitness L) :
-    inIso L {a | a ∈ Kepler.Graphs.HexData} := by
+    inIso L {a | a ∈ Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []} := by
   obtain ⟨F₀, hF₀, hF₀_len⟩ := hex6
   obtain ⟨φ, hemb⟩ := staticPeel_seed hL hUniq hGN hRest hF₀
   rw [hF₀_len] at hemb
@@ -291,7 +292,7 @@ theorem static_tame_classification_hex {α : Type*} [DecidableEq α]
     (hex6 : ∃ x ∈ H.darts, (H.face x).ncard = 6)
     (hW : ∀ L hL, AllUniq L → GoodListNodesStatic L hL → H.Iso (HL L hL) → Nonempty (AzimTauWitness L)) :
     ∃ (L : fgraph ℕ) (hL : GoodList L),
-      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.HexData} := by
+      H.Iso (HL L hL) ∧ inIso L {a | a ∈ Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []} := by
   have hmax6 : ∀ x ∈ H.darts, (H.face x).ncard ≤ 6 := fun x hx => (htp.2.2.2.2.2.2.1 x hx).2
   obtain ⟨L, hL, hUniq, hGN, hiso, hRest, htame, hmaxL⟩ :=
     tamePlanarS7_to_staticFgraph htp hS7 (maxFace := 6) hmax6
@@ -320,8 +321,10 @@ theorem static_tame_classification_all_fgraph
     (hRest : StaticIsRestricted (HL L hL))
     (htame : tameTightS7_fgraph L)
     (W : AzimTauWitness L) :
-    inIso L {a | a ∈ Kepler.Graphs.TriData ++ Kepler.Graphs.QuadData ++
-                     Kepler.Graphs.PentData ++ Kepler.Graphs.HexData} := by
+    inIso L {a | a ∈ Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+                     Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux [] ++
+                     Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux [] ++
+                     Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []} := by
   have hmax6 : ∀ F ∈ L, F.length ≤ 6 := fun F hF => (htame.1 F hF).2
   by_cases hex6 : ∃ F ∈ L, F.length = 6
   · obtain ⟨a, ha, hLa⟩ := static_tame_classification_hex_fgraph hUniq hGN hRest htame hmax6 hex6 W
@@ -362,8 +365,10 @@ theorem static_tame_classification_all {α : Type*} [DecidableEq α]
     (hW : ∀ L hL, AllUniq L → GoodListNodesStatic L hL → H.Iso (HL L hL) → Nonempty (AzimTauWitness L)) :
     ∃ (L : fgraph ℕ) (hL : GoodList L),
       H.Iso (HL L hL) ∧
-      inIso L {a | a ∈ Kepler.Graphs.TriData ++ Kepler.Graphs.QuadData ++
-                       Kepler.Graphs.PentData ++ Kepler.Graphs.HexData} := by
+      inIso L {a | a ∈ Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+                       Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux [] ++
+                       Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux [] ++
+                       Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []} := by
   have hmax6 : ∀ x ∈ H.darts, (H.face x).ncard ≤ 6 := fun x hx => (htp.2.2.2.2.2.2.1 x hx).2
   obtain ⟨L, hL, hUniq, hGN, hiso, hRest, htame, _⟩ :=
     tamePlanarS7_to_staticFgraph htp hS7 (maxFace := 6) hmax6

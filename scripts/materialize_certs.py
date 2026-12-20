@@ -334,10 +334,10 @@ def _make_multi_py_runner(
 
 
 STATIC_PEEL_FLAGS: dict[str, list[str]] = {
-    "tri": ["--max-thm-words", "800", "--max-shard-words", "4500", "--azim-tau", "--azim-min-closed", "1", "--azim-dualp"],
-    "quad": ["--max-thm-words", "500", "--max-shard-words", "3000", "--azim-tau", "--azim-min-closed", "3", "--azim-dualp"],
-    "hex": ["--max-thm-words", "500", "--max-shard-words", "4000", "--azim-tau", "--azim-min-closed", "2", "--azim-dualp"],
-    "pent": ["--max-thm-words", "500", "--max-shard-words", "4500", "--azim-tau", "--azim-min-closed", "3", "--azim-dualp"],
+    "tri": ["--max-thm-words", "800", "--max-shard-words", "4500", "--azim-tau", "--azim-min-closed", "99", "--azim-dualp"],
+    "quad": ["--max-thm-words", "500", "--max-shard-words", "3000", "--azim-tau", "--azim-min-closed", "99", "--azim-dualp"],
+    "hex": ["--max-thm-words", "500", "--max-shard-words", "4000", "--azim-tau", "--azim-min-closed", "99", "--azim-dualp"],
+    "pent": ["--max-thm-words", "500", "--max-shard-words", "4500", "--azim-tau", "--azim-min-closed", "99", "--azim-dualp"],
 }
 
 
@@ -346,10 +346,10 @@ def _make_static_peel_runner(
 ) -> Callable[[Path, argparse.Namespace], None]:
     """Compile `gen_static_peel_cert.cc` once and run for requested StaticPeel families."""
     archive_map = {
-        "tri": "lean/Kepler/Graphs/ArchiveData/Tri.lean",
-        "quad": "lean/Kepler/Graphs/ArchiveData/Quad.lean",
-        "hex": "lean/Kepler/Graphs/ArchiveData/Hex.lean",
-        "pent": "lean/Kepler/Graphs/ArchiveData/Pent.lean",
+        "tri": "codegen/static_peel/seeds/tri_s2b.json",
+        "quad": "codegen/static_peel/seeds/quad_s2b.json",
+        "hex": "codegen/static_peel/seeds/hex_s2b.json",
+        "pent": "codegen/static_peel/seeds/pent_s2b.json",
     }
 
     def runner(repo: Path, args: argparse.Namespace) -> None:
@@ -515,10 +515,10 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         manifest_rel="codegen/static_peel/manifest_tri_quad_static_s7.sha256",
         base_subdir="",
         seed_paths=(
-            "lean/Kepler/Graphs/ArchiveData/Tri.lean",
-            "lean/Kepler/Graphs/ArchiveData/Quad.lean",
+            "codegen/static_peel/seeds/tri_s2b.json",
+            "codegen/static_peel/seeds/quad_s2b.json",
         ),
-        generator_desc="codegen/static_peel/gen_static_peel_cert.cc --family tri,quad",
+        generator_desc="codegen/static_peel/{gen_arch_trees.py,gen_static_peel_cert.cc} --family tri,quad",
         materialize_fn=_make_static_peel_runner(("tri", "quad")),
         aliases=("static_peel_tri_quad",),
         requires_glpk=True,
@@ -527,7 +527,7 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         name="graphs_static_peel_hex_s7",
         manifest_rel="codegen/static_peel/manifest_hex_static_s7.sha256",
         base_subdir="",
-        seed_paths=("lean/Kepler/Graphs/ArchiveData/Hex.lean",),
+        seed_paths=("codegen/static_peel/seeds/hex_s2b.json",),
         generator_desc="codegen/static_peel/{gen_arch_trees.py,gen_static_peel_cert.cc} --family hex",
         materialize_fn=_make_static_peel_runner(("hex",)),
         aliases=("static_peel_hex",),
@@ -537,10 +537,7 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         name="graphs_static_peel_pent_s7",
         manifest_rel="codegen/static_peel/manifest_pent_static_s7.sha256",
         base_subdir="",
-        seed_paths=(
-            "lean/Kepler/Graphs/ArchiveData/Pent.lean",
-            "lean/Kepler/Graphs/ArchiveData/PentChunks",
-        ),
+        seed_paths=("codegen/static_peel/seeds/pent_s2b.json",),
         generator_desc="codegen/static_peel/{gen_arch_trees.py,gen_static_peel_cert.cc} --family pent",
         materialize_fn=_make_static_peel_runner(("pent",)),
         aliases=("static_peel_pent",),
@@ -552,6 +549,7 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         manifest_rel="codegen/lp_densecore/manifest_dense_s7.sha256",
         base_subdir="",
         seed_paths=(
+            "codegen/static_peel/seeds",
             "codegen/lp_densecore/seeds",
             "codegen/lp_m3/seeds/m3_fleet_19237.bin.xz",
             "codegen/lp_m25/seeds/m25_fleet_462.bin.xz",

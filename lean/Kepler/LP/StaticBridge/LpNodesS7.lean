@@ -1,23 +1,15 @@
 -- Consolidated from: LpNodesS7, AllHlpS7Static
 module
 
-public import Kepler.LP.DenseCore.Fleet.S7CoverCheck
+public import Kepler.Graphs.GoodList.GoodListDefs
+public import Kepler.LP.DenseCore.Fleet.S7Partition
 public import Kepler.LP.DenseCore.Fleet.Waves.WM25_00Sound
 public import Kepler.LP.DenseCore.Fleet.Waves.WM25_01Sound
-public import Kepler.LP.DenseCore.Fleet.Waves.WM25_02Sound
-public import Kepler.LP.DenseCore.Fleet.Waves.WM25_03Sound
 public import Kepler.LP.DenseCore.Fleet.Waves.WM3_00Sound
-public import Kepler.LP.DenseCore.Fleet.Waves.WM3_01Sound
-public import Kepler.LP.DenseCore.Fleet.Waves.WM3_02Sound
 public import Kepler.LP.DenseCore.Fleet.Waves.WMx_00Sound
 public import Kepler.LP.DenseCore.SoundGeo
 public import Kepler.LP.GeoCore.LpNodesCheck
 public import Kepler.LP.StaticBridge.NodesS7.Base
-public import Kepler.LP.StaticBridge.NodesS7.M25Mx
-public import Kepler.LP.StaticBridge.NodesS7.M3_00
-public import Kepler.LP.StaticBridge.NodesS7.M3_01
-public import Kepler.LP.StaticBridge.NodesS7.M3_02
-public import Kepler.LP.StaticBridge.S7FilterFgraph
 
 @[expose] public section
 
@@ -32,8 +24,8 @@ open Kepler.Text.TameLp (GoodListNodesTl hypermapOfList
   darts_hypermapOfList idxOf_getElem li_idxOf_congr getD_eq_getElem_of_lt)
 open Kepler.Text.LP.GeoCore.Nodes (iterNList iterNList_add iterNList_mem iterNList_fst
   mem_orbitMap_iff_iterNList fst_mem_listOfElements)
-open Kepler.Text.LP.DenseCore (tameArchiveListsS7 goodListArchiveS7)
-open Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck (tameArchiveListsS7_mem_fleets)
+open Kepler.Text.LP.DenseCore (tameArchiveListsS7)
+open Kepler.Text.LP.DenseCore.Fleet.S7Partition (s7_partition_mem m3All m25All mxAll)
 open Kepler.LP.StaticBridge.NodesS7
 
 /-! ## §1 `prevEl` from adjacent / wrap-around pairs in `listPairs` -/
@@ -631,29 +623,64 @@ theorem goodListNodesTl_of_nodesWheelB {L : fgraph ℕ} (hL : GoodList L)
       = ({d' | d' ∈ listOfDarts L ∧ d'.1 = x} : Set (ℕ × ℕ))
     rw [horb, hd1]
 
-/-! ## §6 Master S7 Archive Theorem (`goodListNodesArchiveS7`) -/
+/-! ## §6 Master 576-Graph S2b Archive Check (`goodListArchiveS7` + `goodListNodesArchiveS7`) -/
 
-private theorem m3All_nodesWheelB :
-    Kepler.Text.LP.DenseCore.Fleet.S7ListsA.m3All.all nodesWheelB = true := by
-  unfold Kepler.Text.LP.DenseCore.Fleet.S7ListsA.m3All
-  simp only [List.all_append, NodesS7.M3_00.ok, NodesS7.M3_01.ok, NodesS7.M3_02.ok]
+private noncomputable def goodAndNodesB (L : List (List Nat)) : Bool :=
+  Kepler.Assembly.goodListBK L && nodesWheelB L
+
+private theorem ok_goodAndNodes_tri :
+    (Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux []).all goodAndNodesB = true := by
+  decide +kernel
+
+private theorem ok_goodAndNodes_quad :
+    (Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux []).all goodAndNodesB = true := by
+  decide +kernel
+
+private theorem ok_goodAndNodes_pent :
+    (Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux []).all goodAndNodesB = true := by
+  decide +kernel
+
+private theorem ok_goodAndNodes_hex :
+    (Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []).all goodAndNodesB = true := by
+  decide +kernel
+
+private theorem ok_goodAndNodes_all :
+    tameArchiveListsS7.all goodAndNodesB = true := by
+  show (Kepler.Graphs.StaticCert.TriArchTree.triArchTree.toListAux [] ++
+        Kepler.Graphs.StaticCert.QuadArchTree.quadArchTree.toListAux [] ++
+        Kepler.Graphs.StaticCert.PentArchTree.pentArchTree.toListAux [] ++
+        Kepler.Graphs.StaticCert.HexArchTree.hexArchTree.toListAux []).all goodAndNodesB = true
+  simp only [List.all_append, ok_goodAndNodes_tri, ok_goodAndNodes_quad,
+    ok_goodAndNodes_pent, ok_goodAndNodes_hex]
   rfl
 
-/-- **All `3,129` S7 tame archive graphs satisfy `GoodList` and `GoodListNodesTl`**
+/-- **All `576` S2b archive graphs satisfy `GoodList` and `GoodListNodesTl`**
 (pure kernel `decide +kernel`, zero `sorry`, zero `native_decide`). -/
 theorem goodListNodesArchiveS7 :
     ∀ L ∈ tameArchiveListsS7,
       ∃ hL : GoodList L, GoodListNodesTl L hL := by
   intro L hL
-  have hGL : GoodList L := goodListArchiveS7 L hL
-  have hB : nodesWheelB L = true := by
-    rcases tameArchiveListsS7_mem_fleets L hL with h | h | h
-    · exact List.all_eq_true.mp m3All_nodesWheelB L h
-    · exact List.all_eq_true.mp NodesS7.M25Mx.ok_m25All L h
-    · exact List.all_eq_true.mp NodesS7.M25Mx.ok_mxAll L h
-  exact ⟨hGL, goodListNodesTl_of_nodesWheelB hGL hB⟩
+  have hGNB : goodAndNodesB L = true := List.all_eq_true.mp ok_goodAndNodes_all L hL
+  unfold goodAndNodesB at hGNB
+  rw [Bool.and_eq_true] at hGNB
+  have hGB : Kepler.Assembly.goodListB L = true := (Kepler.Assembly.goodListBK_eq L).symm.trans hGNB.1
+  have hGL : GoodList L := Kepler.Assembly.good_of_goodListB hGB
+  exact ⟨hGL, goodListNodesTl_of_nodesWheelB hGL hGNB.2⟩
 
 end Kepler.LP.StaticBridge
+end
+
+/-! ### Section: `goodListArchiveS7` -/
+section
+namespace Kepler.Text.LP.DenseCore
+
+open Kepler.Assembly (AllGoodList)
+
+/-- Full `576`-graph S2b archive `AllGoodList` (derived directly from the combined kernel check). -/
+theorem goodListArchiveS7 : AllGoodList tameArchiveListsS7 :=
+  fun L hL => (Kepler.LP.StaticBridge.goodListNodesArchiveS7 L hL).1
+
+end Kepler.Text.LP.DenseCore
 end
 
 /-! ### Section: `AllHlpS7Static` -/
@@ -664,28 +691,22 @@ open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
 open Kepler.Assembly (LpIneqs Contravening FanHypermapIsoList)
 open Kepler.Graphs (fgraph)
 open Kepler.Text.LP.DenseCore (tameArchiveListsS7)
-open Kepler.Text.LP.DenseCore.Fleet.S7CoverCheck
+open Kepler.Text.LP.DenseCore.Fleet.S7Partition
 
-/-- **Master Unified DenseCore hLP S7 Theorem (StaticPeel Bridge)**:
-Closes ALL `3,129 / 3,129` graphs of `tameArchiveListsS7` (`2,664` M3 + `449` M2.5 +
-`16` Mixed16; `8,603` leaves) in True Standard Three with ZERO legacy graph/tame imports. -/
+/-- **Master Unified DenseCore hLP S7 Theorem (StaticPeel S2b 576-Graph Bridge)**:
+Closes ALL `576 / 576` surviving S2b graphs (`151` M3 + `409` M2.5 + `16` Mixed16;
+`8,666` leaves) in True Standard Three with ZERO `ArchiveData` / legacy graph imports. -/
 theorem lpArchiveCertificatesTightS7Static (hlpineq : LpIneqs) (hmain : lp_main_estimate) :
     ∀ (V : Set V3) (hfan : FAN 0 V (ESTD V)) (L : fgraph ℕ),
       L ∈ tameArchiveListsS7 → FanHypermapIsoList V hfan L → ¬Kepler.Assembly.Contravening V := by
   intro V hfan L hL hiso
   obtain ⟨hL', hnodes⟩ := goodListNodesArchiveS7 L hL
-  rcases tameArchiveListsS7_mem_fleets L hL with h | h | h
-  · simp only [Kepler.Text.LP.DenseCore.Fleet.S7ListsA.m3All, List.mem_append, or_assoc] at h
-    rcases h with hw0 | hw1 | hw2
-    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_00Sound.sound hlpineq hmain L hw0 hL' hnodes V hfan hiso
-    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_01Sound.sound hlpineq hmain L hw1 hL' hnodes V hfan hiso
-    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_02Sound.sound hlpineq hmain L hw2 hL' hnodes V hfan hiso
-  · simp only [Kepler.Text.LP.DenseCore.Fleet.S7ListsB.m25All, List.mem_append, or_assoc] at h
-    rcases h with hw0 | hw1 | hw2 | hw3
+  rcases s7_partition_mem L hL with h | h | h
+  · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM3_00Sound.sound hlpineq hmain L h hL' hnodes V hfan hiso
+  · simp only [m25All, List.mem_append] at h
+    rcases h with hw0 | hw1
     · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_00Sound.sound hlpineq hmain L hw0 hL' hnodes V hfan hiso
     · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_01Sound.sound hlpineq hmain L hw1 hL' hnodes V hfan hiso
-    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_02Sound.sound hlpineq hmain L hw2 hL' hnodes V hfan hiso
-    · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WM25_03Sound.sound hlpineq hmain L hw3 hL' hnodes V hfan hiso
   · exact Kepler.Text.LP.DenseCore.Fleet.Waves.WMx_00Sound.sound hlpineq hmain L h hL' hnodes V hfan hiso
 
 end Kepler.LP.StaticBridge

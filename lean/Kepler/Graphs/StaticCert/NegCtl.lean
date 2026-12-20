@@ -8,7 +8,6 @@
 import Kepler.Graphs.StaticCert.CheckerS7A
 import Kepler.Graphs.StaticCert.TriCertArchTree
 import Kepler.Graphs.StaticCert.QuadCertArchTree
-import Kepler.Graphs.ArchiveData.Tri
 
 namespace Kepler.Graphs.StaticCert
 
@@ -133,11 +132,12 @@ theorem negctl_farkas_oob_vertex :
   decide +kernel
 
 /-- Control 6 (Non-isomorphic archive & non-bijective vertex map rejection):
-`TriData[0]` (13 vertices, 22 faces) must NOT match `TriData[1]` (14 vertices, 24 faces),
-and must NOT match `TriData[0]` under a non-injective `perm`! -/
-def triArch0State : PeelState :=
+`triArchTree[0]` (the sole surviving `Tri` S2b graph: 13 vertices, 22 faces) must NOT match
+out-of-bounds index `1` (empty leaf in depth-1 `triArchTree`), and must NOT match index `0`
+under a non-injective `perm`! -/
+noncomputable def triArch0State : PeelState :=
   { nv := 13
-    finals := Kepler.Graphs.TriData.getD 0 []
+    finals := (triArchTree.toListAux []).getD 0 []
     holes := [] }
 
 theorem negctl_arch_wrong_index :
