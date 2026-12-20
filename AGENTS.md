@@ -46,11 +46,12 @@
 ## 5. 落库与验收流程
 
 - **验收 root = `Kepler.Final` & `Kepler.Spec`**（`lean/lakefile.toml` 命名 target `KeplerAcceptance` / `KeplerSpec`，且 `defaultTargets = ["KeplerSpec"]`）。
-- **标准落库四步法**：
-  1. **静态治理全过**：`python3 scripts/check_codegen.py`、`python3 scripts/check_acceptance_targets.py`、`python3 scripts/check_antipatterns.py` 全部 `PASS`；核查 `git status` 不混入无关文件。
-  2. **五槽受护编译**：按拓扑序编译改动模块直至 `Kepler.Final` / `Kepler.Spec`（`rc=0`，不信旧 `.olean`）。
-  3. **亲跑 `#print axioms` 与独立内核重放**：验证所有受影响定理与顶层导出定理均为 `[propext, Classical.choice, Quot.sound]`；对改动模块及根入口运行 `leanchecker` 重放通过。
-  4. **单笔提交与对账**：精确 `git add` 本笔路径，一笔改动一笔 commit；同步更新 [`docs/AUDIT.md`](docs/AUDIT.md) / [`docs/priority-queue.md`](docs/priority-queue.md) 中对应实测数。
+- **多车道快合模式（攒批合并火车 + `.olean` 热回填，默认启用）**：
+  1. **单笔入轨（每线 1 个独立原子 commit）**：车道在隔离 worktree 内完成编译与验证后，主仓即时 `cherry-pick` 入轨并执行**快检**——三道静态治理闸（`python3 scripts/check_codegen.py`、`python3 scripts/check_acceptance_targets.py`、`python3 scripts/check_antipatterns.py`）全 `PASS`、受影响族 `python3 scripts/materialize_certs.py --family <fam> --verify` 100% 通过、`git status` 干净；无需每笔阻塞等待主仓单独重编全链 `Kepler.Spec`，可直接解锁并派发下一条依赖车道。
+  2. **`.olean` 热回填（0 symlink、禁跨柱误覆盖）**：对无实质源码冲突（或仅调整 `check_acceptance_targets.py` / `REGISTRY.tsv`）的合并，且当前主仓无活跃 `lake`/`lean` 写 `.lake` 时，可在清理该车道 worktree 前用 `rsync -a --update`（**禁 `--ignore-existing`、禁 symlink**）将**该车道新增/改动模块及上游未在主仓漂移的受影响产物**（`.olean` / `.olean.private` / `.olean.server`）回填至主仓 `lean/.lake/build/lib/lean/`，严禁盲目整目录覆盖主仓已更新的其他柱 `.olean`，回填后核查 `find lean/.lake -type l | wc -l` = 0，避免主仓重复冷编相同分片。
+  3. **波次 Checkpoint（每 2–4 笔或波次收口必跑）**：在主仓执行一次受护全链增量构建直至 `Kepler.Final` / `Kepler.Spec`（`rc=0`，优先 `python3 scripts/verify.py --root Kepler.Spec --max-jobs 4 --max-ram-gb 24 --check-axioms` 或受护 `lake build`）并亲跑 `lean/scripts/AxiomAudit.lean`（全部导出定理严格 `[propext, Classical.choice, Quot.sound]`）；若跨线引入接口或编译回退，按独立原子 commit 快速定位修复后再进入下一波次。
+  4. **终局铁证与对账（发布/大波次收官必跑，不信任何跨 worktree 回填缓存）**：全量 `python3 scripts/materialize_certs.py --all --verify` + 三道静态闸 + 完整 `Kepler.Final` / `Kepler.Spec` 校验 + 亲跑 `#print axioms` + 独立内核重放 `scripts/run_leanchecker.py --root Kepler.Spec --fast-replay` 100% 通过，并同步更新 [`docs/AUDIT.md`](docs/AUDIT.md) / [`docs/priority-queue.md`](docs/priority-queue.md) 中对应实测数。
+- **单笔独立改动兜底**：非多车道攒批的独立改动，按静态治理全过 → 五槽受护编译至 `Kepler.Final` / `Kepler.Spec` → 亲跑 `#print axioms` & `leanchecker` → 单笔提交对账执行。
 
 ## 6. 文档纪律与遇难先查原版
 
