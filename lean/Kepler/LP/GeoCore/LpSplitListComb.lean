@@ -2,7 +2,6 @@
 module
 
 public import Kepler.LP.GeoCore.LpGraphIsoBridge
-public import Kepler.LP.TreeCoverBridge
 
 @[expose] public section
 

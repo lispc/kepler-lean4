@@ -175,29 +175,6 @@ accounting for 31,243,057 / 31,950,935 = 97.78% of all archive bound instances).
 noncomputable def isClosedRootFam97 (f : FamX) : Bool :=
   isUncondHeadFam f || isStdExactHeadFam f || isUncondOrbitFam f || isTauSumFam f || isStdNonlin14 f
 
-/-- **Combined 97-Family Root Supply Theorem (emitted-row form)** for all
-archived precisions `3 ≤ p ≤ 7` at the unperturbed geometric point `ctx.P`. -/
-theorem rowSatXR_rootCore97 (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
-    (hc : Kepler.Assembly.Contravening ctx.V)
-    (hlpineq : Kepler.Assembly.LpIneqs) (hmain : lp_main_estimate)
-    {p : Nat} (hp : 3 ≤ p ∧ p ≤ 7)
-    {f : FamX} (hf : isClosedRootFam97 f = true)
-    {i : Nat} (hi : i ∈ famIndicesX ctx.gdata f) :
-    rowSatXR ctx.P (rowOfDatX ctx.gdata p f i) := by
-  refine rowValidOfReal ctx.gdata p hp f i ctx.P ctx.nonnegP ?_
-  unfold isClosedRootFam97 at hf
-  simp only [Bool.or_eq_true] at hf
-  rcases hf with (((h1 | h2) | h3) | h4) | h5
-  · exact mSatRX_uncondHead ctx h1 hi
-  · exact mSatRX_stdExactHead ctx hE hc hmain h2 hi
-  · exact mSatRX_uncondOrbit ctx h3 hi
-  · have hlptau : ∀ f' ∈ (hypermapOfFanTl ctx.V ctx.E ctx.hfan).faceSet, 0 ≤ tauVEF_p2 ctx.V ctx.E f' := by
-      rcases ctx with ⟨V, E, hfan, L, hL, hnodes, g, h, hlpfan, hgBij, hcomm, hbijH, hgdec, hiff⟩
-      dsimp only at hE hc ⊢; subst hE
-      exact lp_tau_estd hlpfan hc hmain
-    exact mSatRX_tauSums ctx hlptau h4 hi
-  · exact mSatRX_stdNonlin14 ctx hE hlpineq hmain h5 hi
-
 /-! ## §3 Axiom probes -/
 
 

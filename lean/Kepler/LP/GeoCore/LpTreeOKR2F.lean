@@ -35,7 +35,6 @@ module
 
 public import Kepler.LP.GeoCore.LpSplitTau
 public import Kepler.LP.GeoCore.LpGeoCoreXBody
-public import Kepler.LP.Farkas.TermBound
 
 @[expose] public section
 
@@ -44,7 +43,7 @@ namespace Kepler.Text.LP.GeoCore.TreeOKR2F
 open Kepler.Geom Kepler.Text Kepler.Text.Fan Kepler.Text.TameLp
 open Kepler.Assembly (LpIneqs listOfDarts findFaceDarts prevEl)
 open Kepler.Graphs (fgraph)
-open Kepler.Text.LP Kepler.Text.LP.G5 Kepler.LP
+open Kepler.Text.LP Kepler.Text.LP.G5
 open Kepler.Text.LP.GeoCore.Point
 open Kepler.Text.LP.GeoCore.RealEmit
 open Kepler.Text.LP.GeoCore.Bridge
@@ -54,172 +53,10 @@ open Kepler.Text.LP.GeoCore.ModelR2
 open Kepler.Text.LP.GeoCore.GeoCoreR2
 open Kepler.Text.LP.GeoCore.GeoCoreR2G
 open Kepler.Text.LP.GeoCore.GeoCoreXBody
-open Kepler.Text.LP.GeoCore.TermReal
 open Kepler.Text.LP.GeoCore.SplitFan
 open Kepler.Text.LP.GeoCore.SplitListComb
 open Kepler.Text.LP.GeoCore.SplitTransport
 open Kepler.Text.LP.GeoCore.SplitTau
-
-/-! ## §1 M05-REUSE bound-leaf soundness with permutation-invariant `hln` -/
-
-/-- **Emitted-row terminal soundness with `List.Perm` `hln`** (dissolves the
-`.dat` ln-column label-order vs `GraphData.elements` keep-last-order mismatch
-without modifying frozen `LpTermBoundReal.lean`). -/
-theorem TermBound.sound_of_rowSat_perm (T : TermB) (tb : TermBound T)
-    (hp : 3 ≤ T.p ∧ T.p ≤ 7)
-    (P : LpVarX → ℝ) (hpos : ∀ v, 0 ≤ P v)
-    (hpre : ∀ e ∈ T.insts, rowSatXR P (rowOfDatX T.g T.p e.1 e.2))
-    (hcols : ∀ e ∈ T.insts,
-      ∀ t ∈ (rowOfDatX T.g T.p e.1 e.2).terms, t.1 ∈ T.cols)
-    (hln : (T.cols.filter TermB.isLnVar).Perm
-      (T.g.elements.map (fun x => LpVarX.inl (LpVar.ln x))))
-    (hmain : 12 ≤ lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x))))) :
-    False := by
-  have hcsl : tb.lp.cs.length = T.cols.length := by
-    rw [tb.payload]
-    simp [TermB.coreOfLit, TermB.coreOfLitW, TermB.cmOfMapped,
-      List.length_map, List.length_range]
-  have hxlen : (pointOf T P).length = tb.lp.cs.length := by
-    simp [pointOf, List.length_map, List.length_range, hcsl]
-  have hfeas : ∀ i < tb.lp.b.length,
-      cmRowEvalR tb.lp i (pointOf T P) ≤ (tb.lp.b.getD i 0 : ℝ) := by
-    intro i hi
-    have hilen : i < T.insts.length := by
-      have hb : tb.lp.b.length = T.insts.length := by
-        rw [tb.payload]
-        simp [TermB.coreOfLit, TermB.coreOfLitW, TermB.cmOfMapped, TermB.rhsOf]
-      rw [← hb]; exact hi
-    have hm : T.insts.getD i (FamX.main, 0) ∈ T.insts := getD_memX hilen
-    set e : FamX × Nat := T.insts.getD i (FamX.main, 0) with he
-    have hrwsat : rowSatXR P (rowOfDatX T.g T.p e.1 e.2) := hpre _ hm
-    rw [rowSatXR_sparse] at hrwsat
-    have hfun' : TermB.litRowB T.p e.1 T.g e.2 = rowOfDatX T.g T.p e.1 e.2 :=
-      TermB.litRowB_spec T.p e.1 T.g e.2 hp.1 hp.2
-    have hmapped : (T.mapRows (TermB.litRowB T.p)).getD i []
-        = T.mapRow ((TermB.litRowB T.p e.1 T.g e.2).terms) := by
-      show ((T.insts.map (fun e => (TermB.litRowB T.p e.1 T.g e.2).terms))
-          |>.map (T.mapRow)).getD i [] = _
-      rw [getD_map_of_ltX (T.insts.map (fun e => (TermB.litRowB T.p e.1 T.g e.2).terms))
-        (T.mapRow) ([] : List (Nat × Int)) [] (by simpa using hilen)]
-      rw [getD_map_of_ltX T.insts (fun e => (TermB.litRowB T.p e.1 T.g e.2).terms)
-        ([] : List (LpVarX × Int)) (FamX.main, 0) hilen]
-    rw [tb.payload]
-    unfold TermB.coreOfLit TermB.coreOfLitW
-    rw [cmRowEvalR_eq_scatter T.lnObjCols T.cols.length
-      (T.mapRows (TermB.litRowB T.p)) (T.rhsOf (TermB.litRowB T.p)) i (pointOf T P)
-      (T.colOf rowDefX.1, rowDefX.2)]
-    · rw [hmapped, hfun']
-      have hmlen : (T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).length
-          = (rowOfDatX T.g T.p e.1 e.2).terms.length := by
-        simp [TermB.mapRow]
-      have key : ∀ k ∈ Finset.range (T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).length,
-          (((T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).getD k
-              (T.colOf rowDefX.1, rowDefX.2)).2 : ℝ)
-            * (pointOf T P).getD ((T.mapRow (rowOfDatX T.g T.p e.1 e.2).terms).getD k
-                (T.colOf rowDefX.1, rowDefX.2)).1 0
-          = (((rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX).2 : ℝ)
-            * P ((rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX).1 := by
-        intro k hkmem
-        show (((rowOfDatX T.g T.p e.1 e.2).terms.map
-            (fun t => (T.colOf t.1, t.2))).getD k (T.colOf rowDefX.1, rowDefX.2)).2
-          * (pointOf T P).getD (((rowOfDatX T.g T.p e.1 e.2).terms.map
-            (fun t => (T.colOf t.1, t.2))).getD k (T.colOf rowDefX.1, rowDefX.2)).1 0 = _
-        rw [getD_mapX (rowOfDatX T.g T.p e.1 e.2).terms
-          (fun t => (T.colOf t.1, t.2)) k rowDefX]
-        have hvk : (rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX
-            ∈ (rowOfDatX T.g T.p e.1 e.2).terms :=
-          getD_memX (by rw [hmlen] at hkmem; exact Finset.mem_range.mp hkmem)
-        rw [pointOf_getD_colOf T P _ (hcols e hm _ hvk)]
-      rw [Finset.sum_congr rfl key, hmlen]
-      rw [show (((have rows := T.mapRows (TermB.litRowB T.p);
-            have rhs := T.rhsOf (TermB.litRowB T.p);
-            TermB.cmOfMapped T.lnObjCols T.cols.length rows rhs).b.getD i 0 : Int) : ℝ)
-          = ((rowOfDatX T.g T.p e.1 e.2).rhs : ℝ) from by
-        show ((T.rhsOf (TermB.litRowB T.p)).getD i 0 : ℝ) = _
-        rw [show T.rhsOf (TermB.litRowB T.p)
-            = T.insts.map (fun e => (TermB.litRowB T.p e.1 T.g e.2).rhs) from rfl]
-        rw [getD_map_of_ltX T.insts (fun e => (TermB.litRowB T.p e.1 T.g e.2).rhs)
-          (0 : Int) (FamX.main, 0) hilen]
-        rw [hfun']]
-      exact hrwsat
-    · intro k hk
-      have hk' : k < (TermB.litRowB T.p e.1 T.g e.2).terms.length := by
-        rw [hmapped] at hk
-        simpa [TermB.mapRow] using hk
-      rw [hmapped, hfun']
-      show (((rowOfDatX T.g T.p e.1 e.2).terms.map
-          (fun t => (T.colOf t.1, t.2))).getD k (T.colOf rowDefX.1, rowDefX.2)).1
-        < T.cols.length
-      rw [getD_mapX (rowOfDatX T.g T.p e.1 e.2).terms
-        (fun t => (T.colOf t.1, t.2)) k rowDefX]
-      have hvk : (rowOfDatX T.g T.p e.1 e.2).terms.getD k rowDefX
-          ∈ (rowOfDatX T.g T.p e.1 e.2).terms :=
-        getD_memX (by rw [hfun'] at hk'; exact hk')
-      exact List.idxOf_lt_length_iff.mpr (hcols e hm _ hvk)
-  have hdual := checkDualCMTF_soundR tb.lp tb.d tb.Y tb.D tb.G tb.check
-    (pointOf T P) hxlen
-    (fun j hj => by
-      rw [pointOf_getD T P j (by rw [← hcsl]; exact hj)]
-      exact hpos _)
-    (fun i hi => hfeas i hi)
-  have hobj : cmObjR tb.lp (pointOf T P)
-      = lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x)))) := by
-    rw [tb.payload]
-    unfold TermB.coreOfLit
-    rw [cmObjR_cmOfMapped_ln T P (TermB.litRowB T.p)]
-    have hp' := hln.map P
-    simpa only [List.map_map, Function.comp_def] using lsumR_perm hp'
-  rw [hobj] at hdual
-  have hDpos : (0 : ℝ) < (tb.D : ℝ) := by
-    have h1 : 0 < tb.D := by
-      have h2 := tb.check
-      simp only [checkDualCMTF, checkDualCMTBaseFlat, Bool.and_eq_true,
-        decide_eq_true_eq] at h2
-      exact (h2.1.1.1.1.1).1
-    exact_mod_cast h1
-  have hGD : ((tb.G : ℝ)) / ((tb.D : ℝ)) < 12 := by
-    rw [div_lt_iff₀ hDpos]
-    have h : ((tb.G : Int) : ℝ) < ((12 * (tb.D : Int) : Int) : ℝ) := by
-      exact_mod_cast tb.bound
-    push_cast at h
-    linarith
-  linarith
-
-/-- **Real-constant terminal soundness with `List.Perm` `hln` (`TermBound.sound_real_perm`)**:
-consumes exact `mSatRX P (modelOfReal T.g e.1 e.2)` rows + M05 `TermBound`. -/
-theorem TermBound.sound_real_perm (T : TermB) (tb : TermBound T)
-    (hp : 3 ≤ T.p ∧ T.p ≤ 7)
-    (P : LpVarX → ℝ) (hpos : ∀ v, 0 ≤ P v)
-    (hpre : ∀ e ∈ T.insts, mSatRX P (modelOfReal T.g e.1 e.2))
-    (hcols : ∀ e ∈ T.insts,
-      ∀ t ∈ (rowOfDatX T.g T.p e.1 e.2).terms, t.1 ∈ T.cols)
-    (hln : (T.cols.filter TermB.isLnVar).Perm
-      (T.g.elements.map (fun x => LpVarX.inl (LpVar.ln x))))
-    (hmain : 12 ≤ lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x))))) :
-    False :=
-  TermBound.sound_of_rowSat_perm T tb hp P hpos
-    (fun e he => rowValidOfReal T.g T.p hp e.1 e.2 P hpos (hpre e he))
-    hcols hln hmain
-
-/-- **Packed M05 pin terminal soundness (`TermBound.sound_packed_real_perm`)**:
-directly consumes any M05 `LpTerminalPin id` via `TermB.ofPinPacked`. -/
-theorem TermBound.sound_packed_real_perm (id : String) (T : TermB)
-    (hp : 3 ≤ T.p ∧ T.p ≤ 7) (pin : Kepler.Text.LP.LpTerminalPin id)
-    {Wc Wr ls ll nC nR C B PC PB : Nat}
-    (hdec : pin.lp = pinLpOf Wc Wr ls ll nC nR PC PB)
-    (hC : PC = C) (hB : PB = B)
-    (hasm : pinLpOf Wc Wr ls ll nC nR C B = T.coreOfData)
-    (P : LpVarX → ℝ) (hpos : ∀ v, 0 ≤ P v)
-    (hpre : ∀ e ∈ T.insts, mSatRX P (modelOfReal T.g e.1 e.2))
-    (hcols : ∀ e ∈ T.insts,
-      ∀ t ∈ (rowOfDatX T.g T.p e.1 e.2).terms, t.1 ∈ T.cols)
-    (hln : (T.cols.filter TermB.isLnVar).Perm
-      (T.g.elements.map (fun x => LpVarX.inl (LpVar.ln x))))
-    (hmain : 12 ≤ lsumR (T.g.elements.map (fun x => P (LpVarX.inl (LpVar.ln x))))) :
-    False :=
-  TermBound.sound_real_perm T
-    (TermB.ofPinPacked id T hp pin hdec hC hB hasm)
-    hp P hpos hpre hcols hln hmain
 
 /-! ## §2 `LpGeoState` (exact Lean mirror of HOL `lp_verification_arg`) -/
 
@@ -380,29 +217,6 @@ theorem TreeOKGeo.ofTreeOKR2 (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   have hMn : MainSatX g st.ctx.P := by
     rw [← hgd]; exact st.hmain_sat
   exact treeWalkR2 bc cgR2 h st.ctx.P st.ctx.nonnegP hM hMn
-
-/-- **M05-REUSE bound-leaf constructor for `TreeOKGeo`**:
-closes any terminal leaf directly from an M05 pin via `TermBound.sound_packed_real_perm`. -/
-theorem TreeOKGeo.terminal_of_pinPacked {step cg g acc term}
-    (id : String) (T : TermB) (hg : T.g = g)
-    (hp : 3 ≤ T.p ∧ T.p ≤ 7) (pin : Kepler.Text.LP.LpTerminalPin id)
-    {Wc Wr ls ll nC nR C B PC PB : Nat}
-    (hdec : pin.lp = pinLpOf Wc Wr ls ll nC nR PC PB)
-    (hC : PC = C) (hB : PB = B)
-    (hasm : pinLpOf Wc Wr ls ll nC nR C B = T.coreOfData)
-    (hcols : ∀ e ∈ T.insts,
-      ∀ t ∈ (rowOfDatX T.g T.p e.1 e.2).terms, t.1 ∈ T.cols)
-    (hln : (T.cols.filter TermB.isLnVar).Perm
-      (T.g.elements.map (fun x => LpVarX.inl (LpVar.ln x))))
-    (hpre : ∀ st : LpGeoState, st.ctx.gdata = g → acc st →
-      ∀ e ∈ T.insts, mSatRX st.ctx.P (modelOfReal T.g e.1 e.2)) :
-    TreeOKGeo step cg g acc (.terminal term) := by
-  refine TreeOKGeo.terminal ?_
-  intro st hgd hA
-  have hmain : 12 ≤ lsumR (T.g.elements.map (fun x => st.ctx.P (LpVarX.inl (LpVar.ln x)))) := by
-    rw [hg, ← hgd]; exact st.hmain_sat
-  exact TermBound.sound_packed_real_perm id T hp pin hdec hC hB hasm
-    st.ctx.P st.ctx.nonnegP (hpre st hgd hA) hcols hln hmain
 
 /-! ## §4 Standard face-only step relation (`faceSplitStep`) + `splitQuad` & `splitPent` combinators -/
 

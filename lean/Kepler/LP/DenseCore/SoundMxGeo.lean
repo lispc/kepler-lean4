@@ -5,9 +5,7 @@
 module
 
 public import Kepler.LP.DenseCore.SoundDyn
-public import Kepler.LP.DenseCore.SoundAlignD
-public import Kepler.LP.DenseCore.SoundAlignE
-public import Kepler.LP.DenseCore.SoundAlignF
+public import Kepler.LP.DenseCore.SoundAlignCore
 public import Kepler.LP.DenseCore.MxD3A
 public import Kepler.LP.DenseCore.MxD3B
 
@@ -32,6 +30,7 @@ open Kepler.Text.LP.M25.Fleet.Core
 open Kepler.Text.LP.M25.Fleet.Sound
 open Kepler.Text.LP.DenseCore.Core
 open Kepler.Text.LP.DenseCore.Sound
+open Kepler.Text.LP.DenseCore.AlignCore
 open Kepler.Text.LP.DenseCore.MxD3Gen
 
 /-! ## §1 General-`E` dart y1..y6 coordinate identities & default bounds -/
@@ -717,184 +716,185 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     (i mult : Nat) (t : PNTree8) (gp gn : Nat) (t' : PNTree8) (gp' gn' : Nat)
     (hstep : denseRowStepMX dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
+  dsimp only [denseRowStepMX] at hstep
   cases fam with
   | RHBHI =>
-    refine denseRowStep_align_RHBHI hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dart hcv p hp i mult t gp gn t' gp' gn' rowOk_RHBHI hstep (fun hi hc => ?_)
     have hsp := hcv.dartInfo_spec i hi
     have hge := hdv.ynGe218_spec _ hsp.2.2.2.2.1 hc
     rw [hsp.2.2.2.1] at hge
     exact mSatRX_RHBHI_guarded st.ctx (List.mem_range.mpr (hcv.nD_eq ▸ hi)) (by show 2.18 ≤ lpynFan (st.ctx.h _); exact hge)
   | RHBLO =>
-    refine denseRowStep_align_RHBLO hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dart hcv p hp i mult t gp gn t' gp' gn' rowOk_RHBLO hstep (fun hi hc => ?_)
     have hsp := hcv.dartInfo_spec i hi
     have hle := hdv.ynLe218_spec _ hsp.2.2.2.2.1 hc
     rw [hsp.2.2.2.1] at hle
     exact mSatRX_RHBLO_guarded st.ctx (List.mem_range.mpr (hcv.nD_eq ▸ hi)) (by show lpynFan (st.ctx.h _) ≤ 2.18; exact hle)
   | ineq0 =>
-    refine denseRowStep_align_ineq0 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq0 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq0_gen st.ctx hlpineq him (denseBoxSat_apexFlatH hpv hcv hdv hi hc.1.1.1 hc.1.1.2 hc.1.2 hc.2)
   | ineq1 =>
-    refine denseRowStep_align_ineq1 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq1 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq1_gen st.ctx hlpineq him (denseBoxSat_apexStd3Hll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq10 =>
-    refine denseRowStep_align_ineq10 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq10 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq10_gen st.ctx hlpineq him (denseBoxSat_apexStd3LllWxx hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq11 =>
-    refine denseRowStep_align_ineq11 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq11 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq11_gen st.ctx hlpineq him (denseBoxSat_apexStd3LllWxx hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq13 =>
-    refine denseRowStep_align_ineq13 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq13 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq13_gen st.ctx hlpineq him (denseBoxSat_apexStd3LllWxx hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq15 =>
-    refine denseRowStep_align_ineq15 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq15 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq15_gen st.ctx hlpineq him (denseBoxSat_apexFlatL hpv hcv hdv hi hc.1.1.1 hc.1.1.2 hc.1.2 hc.2)
   | ineq16 =>
-    refine denseRowStep_align_ineq16 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq16 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq16_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq18 =>
-    refine denseRowStep_align_ineq18 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq18 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq18_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq22 =>
-    refine denseRowStep_align_ineq22 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq22 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq22_gen st.ctx hlpineq him (denseBoxSat_dartHllW hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq23 =>
-    refine denseRowStep_align_ineq23 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq23 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq23_gen st.ctx hlpineq him (denseBoxSat_dartHllN hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq25 =>
-    refine denseRowStep_align_ineq25 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq25 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq25_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq27 =>
-    refine denseRowStep_align_ineq27 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq27 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq27_gen st.ctx hlpineq him (denseBoxSat_apexStd3SmallHll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq32 =>
-    refine denseRowStep_align_ineq32 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq32 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq32_gen st.ctx hlpineq him (denseBoxSat_apexFlatH hpv hcv hdv hi hc.1.1.1 hc.1.1.2 hc.1.2 hc.2)
   | ineq33 =>
-    refine denseRowStep_align_ineq33 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq33 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq33_gen st.ctx hlpineq him (denseBoxSat_apexStd3Hll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq40 =>
-    refine denseRowStep_align_ineq40 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq40 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq40_gen st.ctx hlpineq him (denseBoxSat_dartMllN hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq42 =>
-    refine denseRowStep_align_ineq42 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq42 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq42_gen st.ctx hlpineq him (denseBoxSat_apexStd3LllWxx hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq43 =>
-    refine denseRowStep_align_ineq43 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq43 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq43_gen st.ctx hlpineq him (denseBoxSat_apexStd3LllWxx hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq45 =>
-    refine denseRowStep_align_ineq45 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq45 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq45_gen st.ctx hlpineq him (denseBoxSat_apexStd3LllWxx hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq47 =>
-    refine denseRowStep_align_ineq47 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq47 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq47_gen st.ctx hlpineq him (denseBoxSat_apexFlatL hpv hcv hdv hi hc.1.1.1 hc.1.1.2 hc.1.2 hc.2)
   | ineq48 =>
-    refine denseRowStep_align_ineq48 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq48 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq48_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq50 =>
-    refine denseRowStep_align_ineq50 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq50 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq50_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq54 =>
-    refine denseRowStep_align_ineq54 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq54 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq54_gen st.ctx hlpineq him (denseBoxSat_dartHllW hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq55 =>
-    refine denseRowStep_align_ineq55 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq55 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq55_gen st.ctx hlpineq him (denseBoxSat_dartHllN hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq57 =>
-    refine denseRowStep_align_ineq57 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq57 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq57_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq61 =>
-    refine denseRowStep_align_ineq61 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq61 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq61_gen st.ctx hlpineq him (denseBoxSat_dartMllW hpv hcv hdv hi hc.1.1.1.1.1.1.1 hc.1.1.1.1.1.1.2 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq63 =>
-    refine denseRowStep_align_ineq63 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq63 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq63_gen st.ctx hlpineq him (denseBoxSat_apexStd3SmallHll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq68 =>
-    refine denseRowStep_align_ineq68 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq68 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq68_gen st.ctx hlpineq him (denseBoxSat_apexStd3Hll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2) (st.hlptau _ ⟨st.ctx.g (dk st.ctx.gdata 3 i), (st.ctx.g_dk_mem_dartsK (k := 3) him).1, rfl⟩)
   | ineq69 =>
-    refine denseRowStep_align_ineq69 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq69 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq69_gen st.ctx hlpineq him (denseBoxSat_apexStd3Hll hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq79 =>
-    refine denseRowStep_align_ineq79 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq79 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq79_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2) (st.hlptau _ ⟨st.ctx.g (dk st.ctx.gdata 3 i), (st.ctx.g_dk_mem_dartsK (k := 3) him).1, rfl⟩)
   | ineq8 =>
-    refine denseRowStep_align_ineq8 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq8 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq8_gen st.ctx hlpineq him (denseBoxSat_dartMllN hpv hcv hdv hi hc.1.1.1.1.1.1 hc.1.1.1.1.1.2 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq80 =>
-    refine denseRowStep_align_ineq80 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq80 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq80_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | ineq81 =>
-    refine denseRowStep_align_ineq81 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_ineq81 hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true] at hc
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq81_gen st.ctx hlpineq him (denseBoxSat_dartStd3Mini hpv hcv hdv hi hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2)
   | yy1 =>
-    refine denseRowStep_align_yy1 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_yy1 hstep (fun hi hc => ?_)
     exact dense_mSatRX_yy1 hcv hdv hi hc
   | yy2 =>
-    refine denseRowStep_align_yy2 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
+    refine align_dk3 hcv p hp i mult t gp gn t' gp' gn' rowOk_yy2 hstep (fun hi hc => ?_)
     exact dense_mSatRX_yy2 hcv hdv hi hc
 
 end Kepler.Text.LP.DenseCore
