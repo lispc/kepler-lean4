@@ -1158,7 +1158,7 @@ def emit_dispatch_tree(
     return lines, b_top, t_top, h_top
 
 
-# Exact 1-bisection leaf refinements (9 leaves out of 8,741 Schläfli derivative leaves)
+# Exact 1-bisection leaf refinements (4 retained leaves; 5 Target A entries retired to ConcavAA1)
 # where `Core.lean`'s unsorted `(axis, a1, a2)` `upsX` order shifts the Hessian bound by
 # ~1e-4 relative to sorted-triple `upsX`. Each split turns 1 borderline leaf into 2 pure
 # `k2t` leaves with large positive margins (+0.06 to +1.60), preserving 100% `flat56`!
@@ -1167,11 +1167,6 @@ DEFAULT_LEAF_REFINEMENTS: dict[tuple[str, str, int], int] = {
     ("nliRestFHBVYXZv2a", "m1_s2_d5F", 43): 4,
     ("nliRestFHBVYXZv2a", "m0_s2_d5F", 207): 4,
     ("nliRestZTGIJCF4_1_0_0_1", "b0_2_p24_f5", 0): 4,
-    ("nliTskIYOUOBFsym", "iyo_y4hi_p24_f356", 19): 4,
-    ("nliTskRIBCYXUsym", "rib_p24_f356", 2): 0,
-    ("nliTskRIBCYXUsym", "rib_p24_f356", 17): 0,
-    ("nliTskRIBCYXUsym", "rib_p24_f356", 31): 5,
-    ("nliTskRIBCYXUsym", "rib_p234_f56", 2): 0,
 }
 
 
@@ -1197,6 +1192,11 @@ def emit_cert_pack(
     fhb_m0_retired = {"nliRestFHBVYXZv2a", "nliRestQITNPEA5400790175a"}
     if cert_id in fhb_m0_retired:
         trees = [tr for tr in trees if not tr["tree_id"].startswith("m0_")]
+    # Note: T4a (`ConcavAA1{Core,Sound}` + `ConcavCerts`) retired Target A 6D->0D shards
+    # (`nliTskRIBCYXUsym`, `nliTskIYOUOBFsym`; 14 shards / 8,923 LOC).
+    concav_aa1_retired = {"nliTskRIBCYXUsym", "nliTskIYOUOBFsym"}
+    if cert_id in concav_aa1_retired:
+        return [], {"trees": 0, "flat56_trees": 0, "l2plus_trees": 0, "shards": 0}
     if not trees:
         return [], {"trees": 0, "flat56_trees": 0, "l2plus_trees": 0, "shards": 0}
 

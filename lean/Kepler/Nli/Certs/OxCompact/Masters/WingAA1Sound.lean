@@ -233,7 +233,7 @@ private theorem aaMem_interval {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| �
   simp only [aaISub_eq, aaIAdd_eq, Int.ofNat_eq_natCast, Int.cast_sub, Int.cast_add, Int.cast_natCast, natAdd_eq, Nat.cast_add]
   constructor <;> linarith
 
-private theorem aaPosB_pos {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
+theorem aaPosB_pos {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
     {X : AA6} {v : ℝ} (hv : aaMem u X v) (hpos : aaPosB X = true) : 0 < v := by
   have hlo : (0 : ℝ) < (aaLoInt X : ℝ) := by
     unfold aaPosB at hpos
@@ -261,7 +261,7 @@ private theorem aaMem_const_of_bounds {u : Fin 6 → ℝ} {c : Int} {e : Nat} {v
     aaMem u (.const c e) v := by
   rw [aaMem_const_iff, abs_le]; constructor <;> linarith
 
-private theorem aaMem_4Mm1Pi (u : Fin 6 → ℝ) : aaMem u aa4Mm1Pi (4 * mm1 / Real.pi) := by
+theorem aaMem_4Mm1Pi (u : Fin 6 → ℝ) : aaMem u aa4Mm1Pi (4 * mm1 / Real.pi) := by
   obtain ⟨h1, h2⟩ := mm1_bounds_real
   obtain ⟨hp1, hp2⟩ := pi_bounds_real
   push_cast at hp1 hp2
@@ -276,7 +276,7 @@ private theorem aaMem_4Mm1Pi (u : Fin 6 → ℝ) : aaMem u aa4Mm1Pi (4 * mm1 / R
       rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith
     linarith [show (92854955965992574 : ℝ) + 2788628890 = 92854958754621464 by norm_num]
 
-private theorem aaMem_Gchi0 (u : Fin 6 → ℝ) : aaMem u aaGchi0 gchi0R := by
+theorem aaMem_Gchi0 (u : Fin 6 → ℝ) : aaMem u aaGchi0 gchi0R := by
   obtain ⟨hm1a, hm1b⟩ := mm1_bounds_real
   obtain ⟨hm2a, hm2b⟩ := mm2_bounds_real
   obtain ⟨hp1, hp2⟩ := pi_bounds_real
@@ -294,7 +294,7 @@ private theorem aaMem_Gchi0 (u : Fin 6 → ℝ) : aaMem u aaGchi0 gchi0R := by
   exact aaMem_const_of_bounds (by norm_num [aaPS56] at h4a hm2pb ⊢; linarith)
     (by norm_num [aaPS56] at h4b hm2pa ⊢; linarith)
 
-private theorem aaMem_Gchi1 (u : Fin 6 → ℝ) : aaMem u aaGchi1 gchi1R := by
+theorem aaMem_Gchi1 (u : Fin 6 → ℝ) : aaMem u aaGchi1 gchi1R := by
   obtain ⟨hm2a, hm2b⟩ := mm2_bounds_real
   obtain ⟨hp1, hp2⟩ := pi_bounds_real
   push_cast at hp1 hp2
@@ -307,13 +307,13 @@ private theorem aaMem_Gchi1 (u : Fin 6 → ℝ) : aaMem u aaGchi1 gchi1R := by
   exact aaMem_const_of_bounds (by norm_num [aaPS56] at hm2pa ⊢; linarith)
     (by norm_num [aaPS56] at hm2pb ⊢; linarith)
 
-private theorem aaMem_two (u : Fin 6 → ℝ) : aaMem u aaTwo 2 := by
+theorem aaMem_two (u : Fin 6 → ℝ) : aaMem u aaTwo 2 := by
   apply aaMem_const_of_bounds <;> norm_num [aaTwo, aaPS56, Nat.shiftLeft_eq]
-private theorem aaMem_three (u : Fin 6 → ℝ) : aaMem u aaThree 3 := by
+theorem aaMem_three (u : Fin 6 → ℝ) : aaMem u aaThree 3 := by
   apply aaMem_const_of_bounds <;> norm_num [aaThree, aaPS56, Nat.shiftLeft_eq]
-private theorem aaMem_four (u : Fin 6 → ℝ) : aaMem u aaFour 4 := by
+theorem aaMem_four (u : Fin 6 → ℝ) : aaMem u aaFour 4 := by
   apply aaMem_const_of_bounds <;> norm_num [aaFour, aaPS56, Nat.shiftLeft_eq]
-private theorem aaMem_negFour (u : Fin 6 → ℝ) : aaMem u aaNegFour (-4) := by
+theorem aaMem_negFour (u : Fin 6 → ℝ) : aaMem u aaNegFour (-4) := by
   apply aaMem_const_of_bounds <;> norm_num [aaNegFour, intNeg_eq, aaPS56, Nat.shiftLeft_eq]
 private theorem aaMem_negHalf (u : Fin 6 → ℝ) : aaMem u aaNegHalf (-(1 / 2 : ℝ)) := by
   apply aaMem_const_of_bounds <;> norm_num [aaNegHalf, intNeg_eq, aaPS56, Nat.shiftLeft_eq]
@@ -384,7 +384,7 @@ private theorem aaPackQR_spec (q : QR) :
           aaPackNatNeg.eq_1, hval]
       exact hneg_br (Nat.mul (Nat.succ m) aaPS56) (Nat.add d Nat.zero.succ) hden_pos
 
-private theorem aaMem_packQR (u : Fin 6 → ℝ) (q : QR) : aaMem u (aaPackQR q) (qrVal q : ℝ) := by
+theorem aaMem_packQR (u : Fin 6 → ℝ) (q : QR) : aaMem u (aaPackQR q) (qrVal q : ℝ) := by
   obtain ⟨c, e, hEq, hB⟩ := aaPackQR_spec q
   rw [hEq]; exact hB
 
@@ -416,13 +416,13 @@ private theorem qrRad_val_R (lo hi : QR) : (qrVal (qrRad lo hi) : ℝ) = ((qrVal
     have hq := qrRad_toQ lo hi; exact_mod_cast hq
   exact h
 
-private noncomputable def boxU (b : CBox6) (x : Fin 6 → ℝ) (i : Fin 6) : ℝ :=
+noncomputable def boxU (b : CBox6) (x : Fin 6 → ℝ) (i : Fin 6) : ℝ :=
   let m := ((qrVal (b.lo i) : ℝ) + (qrVal (b.hi i) : ℝ)) / 2
   let r := ((qrVal (b.hi i) : ℝ) - (qrVal (b.lo i) : ℝ)) / 2
   let w := (aaPackQRUp (qrRad (b.lo i) (b.hi i)) : ℝ) / (aaPS56 : ℝ)
   if w = 0 then 0 else (x i - m) / w
 
-private theorem boxU_spec {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) (i : Fin 6) :
+theorem boxU_spec {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) (i : Fin 6) :
     |boxU b x i| ≤ 1 ∧
     x i = ((qrVal (b.lo i) : ℝ) + (qrVal (b.hi i) : ℝ)) / 2 +
           ((aaPackQRUp (qrRad (b.lo i) (b.hi i)) : ℝ) / (aaPS56 : ℝ)) * boxU b x i := by
@@ -447,7 +447,7 @@ private theorem boxU_spec {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) 
     exact ⟨by rw [abs_div, abs_of_pos hwp, div_le_one hwp]; exact le_trans hxm hr_le_w,
            by field_simp [hwz]; ring⟩
 
-private theorem aaMem_var {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) (i : Fin 6) :
+theorem aaMem_var {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) (i : Fin 6) :
     aaMem (boxU b x) (aaVar i.val (b.lo i) (b.hi i)) (x i) := by
   obtain ⟨c, e, hEq, hce⟩ := aaPackQR_spec (qrMid (b.lo i) (b.hi i))
   rw [qrMid_val_R] at hce
@@ -467,7 +467,7 @@ private theorem aaMem_var {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) 
   unfold aaVar; rw [hEq]; dsimp only
   fin_cases i <;> (dsimp only [aaMem, Fin.val_mk]; simp only [Int.cast_zero, zero_mul, add_zero]; simpa [w] using hgoal)
 
-private theorem aaMem_sqrVar {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) (i : Fin 6) :
+theorem aaMem_sqrVar {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem x) (i : Fin 6) :
     aaMem (boxU b x) (aaSqrVar i.val (b.lo i) (b.hi i)) (x i * x i) := by
   obtain ⟨c, e, hEq, hce⟩ := aaPackQR_spec (qrMid (b.lo i) (b.hi i))
   rw [qrMid_val_R] at hce
@@ -647,13 +647,13 @@ private theorem aaMem_sqrVar {b : CBox6} {x : Fin 6 → ℝ} (hx : (tBox b).mem 
 
 /-! ## 4. Soundness of `aaAdd`, `aaSub`, `aaMul`, and Midpoint-Tangent `aaInvPos` -/
 
-private theorem aaMem_add {u : Fin 6 → ℝ} {X Y : AA6} {x y : ℝ}
+theorem aaMem_add {u : Fin 6 → ℝ} {X Y : AA6} {x y : ℝ}
     (hx : aaMem u X x) (hy : aaMem u Y y) : aaMem u (aaAdd X Y) (x + y) := by
   cases X <;> cases Y <;>
     simp only [aaAdd, aaMem, aaIAdd_eq, Int.cast_add, natAdd_eq, Nat.cast_add] at hx hy ⊢ <;>
     (rw [abs_le] at hx hy ⊢; constructor <;> linarith)
 
-private theorem aaMem_sub {u : Fin 6 → ℝ} {X Y : AA6} {x y : ℝ}
+theorem aaMem_sub {u : Fin 6 → ℝ} {X Y : AA6} {x y : ℝ}
     (hx : aaMem u X x) (hy : aaMem u Y y) : aaMem u (aaSub X Y) (x - y) := by
   cases X <;> cases Y <;>
     simp only [aaSub, aaMem, aaISub_eq, aaINeg_eq, Int.cast_sub, Int.cast_neg, natAdd_eq, Nat.cast_add] at hx hy ⊢ <;>
@@ -744,7 +744,7 @@ private theorem aaMem_mulCA_sound {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i|
   rw [show ((Nat.add 7 (aaCeilShift56 nlN) : Nat) : ℝ) = 7 + (aaCeilShift56 nlN : ℝ) by rw [natAdd_eq]; push_cast; rfl]
   rw [abs_le] at hfc hf0 hf1 hf2 hf3 hf4 hf5 hc ⊢; constructor <;> linarith
 
-private theorem aaMem_mul {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
+theorem aaMem_mul {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
     {X Y : AA6} {x y : ℝ} (hx : aaMem u X x) (hy : aaMem u Y y) :
     aaMem u (aaMul X Y) (x * y) := by
   set P : ℝ := (aaPS56 : ℝ)
@@ -859,7 +859,7 @@ private theorem aaMem_mul {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
       rw [show ((Nat.add 7 (aaCeilShift56 nlN) : Nat) : ℝ) = 7 + (aaCeilShift56 nlN : ℝ) by rw [natAdd_eq]; push_cast; rfl]
       rw [abs_le] at hfc hf0 hf1 hf2 hf3 hf4 hf5 hc ⊢; constructor <;> linarith
 
-private theorem aaMem_invPos {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
+theorem aaMem_invPos {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
     {X U : AA6} {v : ℝ} (hok : aaInvPos X = some U) (hv : aaMem u X v) :
     0 < v ∧ aaMem u U v⁻¹ := by
   set P : ℝ := (aaPS56 : ℝ)
@@ -1352,7 +1352,7 @@ private theorem evalD2WingAA1_sound (cfg : OxDebtCfg) (b : CBox6) (r : AA6)
         rw [oxD2WingTarget_eq_simp cfg x h1 h2 h4 h5]
         exact hres
 
-private theorem box_split_mem {b : CBox6} (dim : Fin 6) (mid : QR) {x : Fin 6 → ℝ}
+theorem box_split_mem {b : CBox6} (dim : Fin 6) (mid : QR) {x : Fin 6 → ℝ}
     (hx : (tBox b).mem x) :
     (tBox (boxSplitLeft b dim mid)).mem x ∨ (tBox (boxSplitRight b dim mid)).mem x := by
   by_cases hle : x dim ≤ (qrVal mid : ℝ)

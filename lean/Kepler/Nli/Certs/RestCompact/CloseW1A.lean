@@ -1,15 +1,15 @@
 /-
 Kepler.Nli.RestCompact.CloseW1A — Unconditional True-Standard-Three Closure
-of W1 Group A (`nliTskRIBCYXUsym`, `nliTskIYOUOBFsym`, plus `dX_box_pos_tsk`,
-`tBox_del_of_tsk`, `v4_fermat_cascade_5_gen`).
+of W1 Group A (`nliTskRIBCYXUsym`, `nliTskIYOUOBFsym` via batched 6D->0D `ConcavAA1`,
+plus `dX_box_pos_tsk`, `tBox_del_of_tsk`, `v4_fermat_cascade_5_gen`).
 
 Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorryAx`.
 -/
 module
 
 public import Kepler.Nli.Certs.RestCompact.CombinatorsW0
-public import Kepler.Nli.Certs.RestCompact.Shards.nliTskRIBCYXUsym
-public import Kepler.Nli.Certs.RestCompact.Shards.nliTskIYOUOBFsym
+public import Kepler.Nli.Certs.RestCompact.ConcavAA1Sound
+public import Kepler.Nli.Certs.RestCompact.ConcavCerts
 public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 
 @[expose] public section
@@ -597,7 +597,7 @@ private theorem eval_g4_v4_tsk (cfg : RestFormulaCfg) (sym : SymGroupKind) (box 
   · cases hcg
   · cases ho
 
-/-! ## 3. `nliTskRIBCYXUsym` -/
+/-! ## 3. `nliTskRIBCYXUsym` & `nliTskIYOUOBFsym` (Batched 6D->0D `ConcavAA1`) -/
 
 private noncomputable def cfgTsk (b0 : Bool) : RestFormulaCfg :=
   ⟨⟨1, 0⟩, vec6 b0 true true true true true, ⟨0, 0⟩, ⟨0, 0⟩, false⟩
@@ -606,503 +606,306 @@ private theorem cfgTsk_eq (b0 : Bool) (y1 y2 y3 y4 y5 y6 : ℝ) :
     restGamma4F (cfgTsk b0) (vec6 y1 y2 y3 y4 y5 y6) = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
   unfold restGamma4F cfgTsk; simp only [vec6, qrToQ_toR, Bool.false_eq_true, ↓reduceIte]; norm_num
 
-private def ribOrds : List (Fin 6 × Fin 6) :=
-  [(⟨0, by decide⟩, ⟨1, by decide⟩), (⟨0, by decide⟩, ⟨2, by decide⟩),
-   (⟨0, by decide⟩, ⟨3, by decide⟩), (⟨0, by decide⟩, ⟨4, by decide⟩),
-   (⟨0, by decide⟩, ⟨5, by decide⟩)]
+section TargetAConcav
 
-private theorem ribOrds_v4_inv (p : Fin 6 → Fin 6) (hp : p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3)
-    (x : Fin 6 → ℝ) (h : ∃ q ∈ ribOrds, permAct p x q.1 < permAct p x q.2) :
-    ∃ q ∈ ribOrds, x q.1 < x q.2 := by
-  obtain ⟨q, hq, hlt⟩ := h
-  simp only [ribOrds, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> rcases hp with rfl | rfl | rfl <;>
-    simp only [permAct, cOxIdx1, cOxIdx2, cOxIdx3, vec6] at hlt <;>
-    first | exact ⟨(0, 1), by simp [ribOrds], hlt⟩ | exact ⟨(0, 2), by simp [ribOrds], hlt⟩
-          | exact ⟨(0, 3), by simp [ribOrds], hlt⟩ | exact ⟨(0, 4), by simp [ribOrds], hlt⟩
-          | exact ⟨(0, 5), by simp [ribOrds], hlt⟩
+open OxI
+open Kepler.Nli.Engines.OxCompact (qrVal boxSplitLeft boxSplitRight)
+open Kepler.Nli.RestCompact.ConcavAA1
+open Kepler.Nli.RestCompact.ConcavCerts
+
+private theorem d2Slot1_of_split_eq {gQ : QR} {lm : Fin 6 → Bool} {bIdx : Fin 6} {cB : QR}
+    {b bl br : CBox6} (dim : Fin 6) (mid : QR)
+    (hl : D2Slot1OK gQ lm bIdx cB bl)
+    (hr : D2Slot1OK gQ lm bIdx cB br)
+    (hbl : ∀ i : Fin 6, bl.lo i = (boxSplitLeft b dim mid).lo i ∧ bl.hi i = (boxSplitLeft b dim mid).hi i)
+    (hbr : ∀ i : Fin 6, br.lo i = (boxSplitRight b dim mid).lo i ∧ br.hi i = (boxSplitRight b dim mid).hi i) :
+    D2Slot1OK gQ lm bIdx cB b :=
+  d2Slot1_of_split dim mid
+    (d2Slot1_of_sub (fun i => by rw [← (hbl i).1, ← (hbl i).2]; exact ⟨le_rfl, le_rfl⟩) hl)
+    (d2Slot1_of_sub (fun i => by rw [← (hbr i).1, ← (hbr i).2]; exact ⟨le_rfl, le_rfl⟩) hr)
+
+private theorem concav_step_eq {gQ : QR} {lm : Fin 6 → Bool} {cB cC : QR} {ax : Fin 6}
+    {b bp blo bhi : CBox6}
+    (hpos : ∀ i : Fin 6, 0 < (qrVal (b.lo i) : ℝ))
+    (hd2 : D2Slot1OK gQ (fun i => lm (tetInv ax i)) (tetPerm ax 0) cB bp)
+    (hlo : ∀ x, (tBox blo).mem x → 0 < restGamma4Target ⟨gQ, lm, cB, cC, false⟩ x)
+    (hhi : ∀ x, (tBox bhi).mem x → 0 < restGamma4Target ⟨gQ, lm, cB, cC, false⟩ x)
+    (hbp : ∀ i : Fin 6, bp.lo i = (permBox (tetInv ax) b).lo i ∧ bp.hi i = (permBox (tetInv ax) b).hi i)
+    (hblo : ∀ i : Fin 6, blo.lo i = (pinBox b ax false).lo i ∧ blo.hi i = (pinBox b ax false).hi i)
+    (hbhi : ∀ i : Fin 6, bhi.lo i = (pinBox b ax true).lo i ∧ bhi.hi i = (pinBox b ax true).hi i) :
+    ∀ x, (tBox b).mem x → 0 < restGamma4Target ⟨gQ, lm, cB, cC, false⟩ x :=
+  concav_step_of_ok hpos
+    (d2Slot1_of_sub (fun i => by rw [← (hbp i).1, ← (hbp i).2]; exact ⟨le_rfl, le_rfl⟩) hd2)
+    (fun x hx => hlo x fun i => by simp only [tBox] at hx ⊢; rw [(hblo i).1, (hblo i).2]; exact hx i)
+    (fun x hx => hhi x fun i => by simp only [tBox] at hx ⊢; rw [(hbhi i).1, (hbhi i).2]; exact hx i)
+
+set_option maxHeartbeats 1000000 in
+
+private theorem rib_sym_d2_ok : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b0) (d2Slot1_of_depth rib_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b2) (d2Slot1_of_depth rib_b3) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s2 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s1) (d2Slot1_of_depth rib_b4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s3 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s0) (s2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s4 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 0 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b5) (d2Slot1_of_depth rib_b6) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s5 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b7) (d2Slot1_of_depth rib_b8) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s6 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s4) (s5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s7 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s3) (s6) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s8 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 5 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b9) (d2Slot1_of_depth rib_b10) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s9 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s8) (d2Slot1_of_depth rib_b11) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s10 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b12) (d2Slot1_of_depth rib_b13) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s11 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s9) (s10) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s12 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b14) (d2Slot1_of_depth rib_b15) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s13 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b16) (d2Slot1_of_depth rib_b17) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s14 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s12) (s13) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s15 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s11) (s14) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s16 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s7) (s15) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s17 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 0 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b18) (d2Slot1_of_depth rib_b19) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s18 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s17) (d2Slot1_of_depth rib_b20) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s19 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 0 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b21) (d2Slot1_of_depth rib_b22) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s20 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 0 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b23) (d2Slot1_of_depth rib_b24) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s21 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s19) (s20) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s22 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s18) (s21) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s23 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 0 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b25) (d2Slot1_of_depth rib_b26) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s24 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b27) (d2Slot1_of_depth rib_b28) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s25 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s23) (s24) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s26 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s22) (s25) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s27 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨142463, 65535⟩ (d2Slot1_of_depth rib_b30) (d2Slot1_of_depth rib_b31) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s28 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b29) (s27) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s29 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨102897, 49999⟩ (d2Slot1_of_depth rib_b32) (d2Slot1_of_depth rib_b33) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s30 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s29) (d2Slot1_of_depth rib_b34) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s31 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s28) (s30) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s32 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨153854, 65535⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨150057, 65535⟩ (d2Slot1_of_depth rib_b35) (d2Slot1_of_depth rib_b36) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s33 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (s32) (d2Slot1_of_depth rib_b37) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s34 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b38) (d2Slot1_of_depth rib_b39) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s35 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s33) (s34) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s36 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s31) (s35) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s37 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s26) (s36) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s38 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (s16) (s37) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s39 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b40) (d2Slot1_of_depth rib_b41) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s40 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s39) (d2Slot1_of_depth rib_b42) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s41 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b43) (d2Slot1_of_depth rib_b44) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s42 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s41) (d2Slot1_of_depth rib_b45) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s43 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s40) (s42) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s44 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b47) (d2Slot1_of_depth rib_b48) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s45 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b46) (s44) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s46 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s45) (d2Slot1_of_depth rib_b49) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s47 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b50) (d2Slot1_of_depth rib_b51) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s48 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b52) (d2Slot1_of_depth rib_b53) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s49 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s47) (s48) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s50 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s46) (s49) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s51 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (s43) (s50) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s52 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s38) (s51) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s53 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b54) (d2Slot1_of_depth rib_b55) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s54 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s53) (d2Slot1_of_depth rib_b56) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s55 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨142463, 65535⟩ (d2Slot1_of_depth rib_b58) (d2Slot1_of_depth rib_b59) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s56 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b57) (s55) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s57 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s54) (s56) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s58 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b60) (d2Slot1_of_depth rib_b61) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s59 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨153854, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨150057, 65535⟩ (d2Slot1_of_depth rib_b62) (d2Slot1_of_depth rib_b63) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s60 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (s59) (d2Slot1_of_depth rib_b64) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s61 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s58) (s60) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s62 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s57) (s61) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s63 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b65) (d2Slot1_of_depth rib_b66) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s64 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b67) (d2Slot1_of_depth rib_b68) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s65 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s63) (s64) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s66 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨102897, 49999⟩ (d2Slot1_of_depth rib_b69) (d2Slot1_of_depth rib_b70) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s67 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s66) (d2Slot1_of_depth rib_b71) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s68 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s65) (s67) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s69 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b72) (d2Slot1_of_depth rib_b73) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s70 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b74) (d2Slot1_of_depth rib_b75) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s71 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s69) (s70) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s72 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s68) (s71) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s73 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s62) (s72) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s74 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 0 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b76) (d2Slot1_of_depth rib_b77) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s75 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s74) (d2Slot1_of_depth rib_b78) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s76 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨102897, 49999⟩ (d2Slot1_of_depth rib_b79) (d2Slot1_of_depth rib_b80) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s77 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s76) (d2Slot1_of_depth rib_b81) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s78 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s75) (s77) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s79 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 0 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b82) (d2Slot1_of_depth rib_b83) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s80 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b84) (d2Slot1_of_depth rib_b85) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s81 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s79) (s80) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s82 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s78) (s81) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s83 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨102897, 49999⟩ (d2Slot1_of_depth rib_b86) (d2Slot1_of_depth rib_b87) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s84 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s83) (d2Slot1_of_depth rib_b88) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s85 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨202897, 99999⟩ (d2Slot1_of_depth rib_b89) (d2Slot1_of_depth rib_b90) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s86 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨102897, 49999⟩ (s85) (d2Slot1_of_depth rib_b91) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s87 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨52897, 24999⟩ (s86) (d2Slot1_of_depth rib_b92) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s88 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨102897, 49999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨136767, 65535⟩ (d2Slot1_of_depth rib_b93) (d2Slot1_of_depth rib_b94) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s89 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨102897, 49999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨102897, 49999⟩ (s88) (d2Slot1_of_depth rib_b95) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s90 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨102897, 49999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨52897, 24999⟩ (s89) (d2Slot1_of_depth rib_b96) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s91 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨102897, 49999⟩ (s87) (s90) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s92 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨142463, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨140564, 65535⟩ (d2Slot1_of_depth rib_b97) (d2Slot1_of_depth rib_b98) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s93 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨142463, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨102897, 49999⟩ (s92) (d2Slot1_of_depth rib_b99) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s94 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨142463, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨52897, 24999⟩ (s93) (d2Slot1_of_depth rib_b100) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s95 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨142463, 65535⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨102897, 49999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨144361, 65535⟩ (d2Slot1_of_depth rib_b101) (d2Slot1_of_depth rib_b102) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s96 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨142463, 65535⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨102897, 49999⟩ (s95) (d2Slot1_of_depth rib_b103) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s97 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨142463, 65535⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨52897, 24999⟩ (s96) (d2Slot1_of_depth rib_b104) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s98 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨142463, 65535⟩ (s94) (s97) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s99 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s91) (s98) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s100 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s84) (s99) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s101 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (d2Slot1_of_depth rib_b105) (d2Slot1_of_depth rib_b106) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s102 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨150057, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨102897, 49999⟩ (d2Slot1_of_depth rib_b107) (d2Slot1_of_depth rib_b108) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s103 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨153854, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨150057, 65535⟩ (s102) (d2Slot1_of_depth rib_b109) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s104 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨153854, 65535⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨52897, 24999⟩ (s103) (d2Slot1_of_depth rib_b110) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s105 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨153854, 65535⟩ (s104) (d2Slot1_of_depth rib_b111) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s106 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s101) (s105) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s107 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s100) (s106) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s108 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s82) (s107) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s109 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (s73) (s108) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s110 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b112) (d2Slot1_of_depth rib_b113) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s111 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b114) (d2Slot1_of_depth rib_b115) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s112 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s110) (s111) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s113 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (d2Slot1_of_depth rib_b116) (d2Slot1_of_depth rib_b117) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s114 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s113) (d2Slot1_of_depth rib_b118) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s115 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s114) (d2Slot1_of_depth rib_b119) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s116 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s112) (s115) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s117 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b120) (d2Slot1_of_depth rib_b121) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s118 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b122) (d2Slot1_of_depth rib_b123) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s119 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s117) (s118) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s120 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth rib_b124) (d2Slot1_of_depth rib_b125) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s121 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s120) (d2Slot1_of_depth rib_b126) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s122 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s119) (s121) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s123 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (s116) (s122) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s124 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s109) (s123) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s125 : D2Slot1OK qG1 (ribLm) (1) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 0 ⟨27897, 12499⟩ (s52) (s124) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s125
+private theorem iyo_r_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b0) (d2Slot1_of_depth iyo_r_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b2) (d2Slot1_of_depth iyo_r_b3) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s2 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s0) (s1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s3 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b4) (d2Slot1_of_depth iyo_r_b5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s4 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨27897, 12499⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b6) (d2Slot1_of_depth iyo_r_b7) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s5 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s3) (s4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s6 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s2) (s5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s7 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b8) (d2Slot1_of_depth iyo_r_b9) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s8 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s7) (d2Slot1_of_depth iyo_r_b10) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s9 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_r_b11) (d2Slot1_of_depth iyo_r_b12) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s10 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s8) (s9) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s11 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s6) (s10) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s12 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b13) (d2Slot1_of_depth iyo_r_b14) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s13 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b15) (d2Slot1_of_depth iyo_r_b16) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s14 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s12) (s13) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s15 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b17) (d2Slot1_of_depth iyo_r_b18) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s16 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨27897, 12499⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_r_b19) (d2Slot1_of_depth iyo_r_b20) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s17 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨27897, 12499⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s15) (s16) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s18 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s14) (s17) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s19 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_r_b21) (d2Slot1_of_depth iyo_r_b22) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s20 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s19) (d2Slot1_of_depth iyo_r_b23) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s21 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s18) (s20) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s22 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPerm 3 0) q0 ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨6627, 2499⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 0 ⟨27897, 12499⟩ (s11) (s21) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s22
+private theorem iyo_rL_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rL_b0) (d2Slot1_of_depth iyo_rL_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s0) (d2Slot1_of_depth iyo_rL_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s2 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rL_b3) (d2Slot1_of_depth iyo_rL_b4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s3 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (s1) (s2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s3
+private theorem iyo_rLL_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rLL_b0) (d2Slot1_of_depth iyo_rLL_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s0) (d2Slot1_of_depth iyo_rLL_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s1
+private theorem iyo_rLL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rLL_d2_ok (checkConcavClose_sound qG1 iyoLm q0 q0 3 [4, 5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rLLL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rLLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rLH_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rLH_b0) (d2Slot1_of_depth iyo_rLH_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s0) (d2Slot1_of_depth iyo_rLH_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s1
+private theorem iyo_rLH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rLH_d2_ok (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rLHL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 5 [4, 5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rLHH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 0) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rL_d2_ok iyo_rLL_ok iyo_rLH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rH_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 0 ⟨146293, 65535⟩ (d2Slot1_of_depth iyo_rH_b0) (d2Slot1_of_depth iyo_rH_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s0) (d2Slot1_of_depth iyo_rH_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s2 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (s1) (d2Slot1_of_depth iyo_rH_b3) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s3 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨27897, 12499⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 3 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rH_b4) (d2Slot1_of_depth iyo_rH_b5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s4 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 0 i)) (tetPerm 0 0) q0 ⟨vec6 ⟨2001, 999⟩ ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨15397, 6249⟩ ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (s2) (s3) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s4
+private theorem iyo_rHL_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rHL_b0) (d2Slot1_of_depth iyo_rHL_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s0) (d2Slot1_of_depth iyo_rHL_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s2 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨6627, 2499⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s1) (d2Slot1_of_depth iyo_rHL_b3) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s2
+private theorem iyo_rHLL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 4) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_depth iyo_rHLL_d2) (checkConcavClose_sound qG1 iyoLm q0 q0 3 [5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ iyo_rHLLL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 1 [5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rHLLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rHL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rHL_d2_ok iyo_rHLL_ok (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rHLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rHH_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨146293, 65535⟩ ⟨15397, 6249⟩ ⟨52897, 24999⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨138715, 65535⟩ (d2Slot1_of_depth iyo_rHH_b0) (d2Slot1_of_depth iyo_rHH_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨146293, 65535⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 4 ⟨52897, 24999⟩ (s0) (d2Slot1_of_depth iyo_rHH_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s2 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨27897, 12499⟩⟩ := d2Slot1_of_split_eq 2 ⟨146293, 65535⟩ (s1) (d2Slot1_of_depth iyo_rHH_b3) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s3 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (s2) (d2Slot1_of_depth iyo_rHH_b4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s4 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨27897, 12499⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 5 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rHH_b5) (d2Slot1_of_depth iyo_rHH_b6) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s5 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (s3) (s4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s6 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 4 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rHH_b7) (d2Slot1_of_depth iyo_rHH_b8) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s7 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 2 i)) (tetPerm 2 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s5) (s6) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s7
+private theorem iyo_rHHL_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 4 i)) (tetPerm 4 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2001, 999⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩⟩ := by
+  have s0 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 4 i)) (tetPerm 4 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2001, 999⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨27897, 12499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩⟩ := d2Slot1_of_split_eq 2 ⟨27897, 12499⟩ (d2Slot1_of_depth iyo_rHHL_b0) (d2Slot1_of_depth iyo_rHHL_b1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  have s1 : D2Slot1OK qG1 (fun i => iyoLm (tetInv 4 i)) (tetPerm 4 0) q0 ⟨vec6 ⟨22627417, 7999999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2001, 999⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩⟩ := d2Slot1_of_split_eq 1 ⟨27897, 12499⟩ (s0) (d2Slot1_of_depth iyo_rHHL_b2) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  exact s1
+private theorem iyo_rHHL_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 4) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rHHL_d2_ok (checkConcavClose_sound qG1 iyoLm q0 q0 6 [5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ iyo_rHHLL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 2 [5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rHHLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rHH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rHH_d2_ok iyo_rHHL_ok (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ iyo_rHHH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_rH_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 0) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_rH_d2_ok iyo_rHL_ok iyo_rHH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+private theorem iyo_r_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  concav_step_eq (ax := 3) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) iyo_r_d2_ok iyo_rL_ok iyo_rH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 
 theorem nliTskRIBCYXUsym : bank_TSKAJXYRIBCYXUsym := by
-  open Kepler.Nli.RestCompact.Shards.nliTskRIBCYXUsym in
   unfold bank_TSKAJXYRIBCYXUsym
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  by_cases ho1 : y1 < y2; · exact Or.inr (Or.inl ho1)
-  by_cases ho2 : y1 < y3; · exact Or.inr (Or.inr (Or.inl ho2))
-  by_cases ho3 : y1 < y4; · exact Or.inr (Or.inr (Or.inr (Or.inl ho3)))
-  by_cases ho4 : y1 < y5; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ho4))))
-  by_cases ho5 : y1 < y6; · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ho5)))))
-  have hle1 := le_of_not_gt ho1; have hle2 := le_of_not_gt ho2; have hle3 := le_of_not_gt ho3
-  have hle4 := le_of_not_gt ho4; have hle5 := le_of_not_gt ho5
-  let cfg := cfgTsk true
-  have h1_rng : ((2001 : Int) : ℝ) / (1000 : Nat) ≤ y1 ∧ y1 ≤ ((15397 : Int) : ℝ) / (6250 : Nat) :=
-    ⟨by push_cast; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-  have h2_rng : ((2 : Int) : ℝ) / (1 : Nat) ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ ((2 : Int) : ℝ) / (1 : Nat) := by norm_num
-  have hev_rib : ∀ (S : Finset (Fin 6)) (b1 b2 b3 b4 b5 : Bool) (specs : List RestDagSpec) (b : CBox6) (t : RestTree),
-      checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [] ribOrds .v4 b t = true → restTreeNoMonoConcave t = true →
-      (∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) → checkPinWings S b = true →
-      (b1 = decide ((1 : Fin 6) ∈ S) ∧ b2 = decide ((2 : Fin 6) ∈ S) ∧ b3 = decide ((3 : Fin 6) ∈ S) ∧
-       b4 = decide ((4 : Fin 6) ∈ S) ∧ b5 = decide ((5 : Fin 6) ∈ S)) →
-      (∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg) →
-      checkBoxTsk b 2 1 15397 6250 = true →
-      checkSubBox b (vec6 2001 2 2 2 2 2) (vec6 1000 1 1 1 1 1)
-        (vec6 15397 (if b1 then 15397 else 2) (if b2 then 15397 else 2)
-          (if b3 then 15397 else 2) (if b4 then 15397 else 2) (if b5 then 15397 else 2))
-        (vec6 6250 (if b1 then 6250 else 1) (if b2 then 6250 else 1)
-          (if b3 then 6250 else 1) (if b4 then 6250 else 1) (if b5 then 6250 else 1)) = true →
-      ∀ b2v b3v b4v b5v b6v,
-        (if b1 then 2 < b2v ∧ b2v ≤ y1 else b2v = 2) → (if b2 then 2 < b3v ∧ b3v ≤ y1 else b3v = 2) →
-        (if b3 then 2 < b4v ∧ b4v ≤ y1 else b4v = 2) → (if b4 then 2 < b5v ∧ b5v ≤ y1 else b5v = 2) →
-        (if b5 then 2 < b6v ∧ b6v ≤ y1 else b6v = 2) →
-        0 < restGamma4F cfg (vec6 y1 b2v b3v b4v b5v b6v) ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg (vec6 y1 b2v b3v b4v b5v b6v)) := by
-    intro S b1 b2 b3 b4 b5 specs b t hok hnoMC hS hpinC hbeq hs hbt hsub b2v b3v b4v b5v b6v hb2 hb3 hb4 hb5 hb6
-    obtain ⟨h0l', h0h', hlo', hhi'⟩ := checkBoxTsk_sound (by norm_num) (by norm_num) hbt
-    have hhi_all : ∀ i : Fin 6, (qrToQ (b.hi i) : ℝ) ≤ 15397 / 6250 := fun i => by
-      by_cases hi : i = 0; subst hi; exact h0h'; exact hhi' i hi
-    have hbd : ∀ {v : ℝ} {bf : Bool}, (if bf then 2 < v ∧ v ≤ y1 else v = 2) →
-        v ≤ y1 ∧ ((2 : Int) : ℝ) / (1 : Nat) ≤ v ∧
-        v ≤ ((if bf then (15397 : Int) else 2 : Int) : ℝ) / ((if bf then (6250 : Nat) else 1 : Nat) : ℝ) := by
-      intro v bf hv; cases bf <;> simp only [Bool.false_eq_true, ↓reduceIte] at hv ⊢
-      · subst hv; exact ⟨by linarith, by norm_num, by norm_num⟩
-      · exact ⟨hv.2, by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-    have h2 := hbd hb2; have h3 := hbd hb3; have h4 := hbd hb4; have h5 := hbd hb5; have h6 := hbd hb6
-    have r := fermat_v4_norad2_face_eval_noMC_analytic cfg S ribOrds specs b t hok hnoMC hS (checkPinWings_sound hpinC)
-      ⟨rfl, rfl, rfl, rfl⟩ hs ribOrds_v4_inv hlo'
-      (tBox_del_of_tsk (hlo' 0) (le_trans h0h' (by norm_num)) (fun i _ => hlo' i) hhi')
-      (fun s hsm => by
-        rcases hs s hsm with ⟨_, _, rfl⟩ | rfl
-        · trivial
-        · intro z hz i; have hi : cfg.lmMask i = true := by fin_cases i <;> rfl
-          simp only [hi, ↓reduceIte]; exact le_trans (hz i).2 (le_trans (hhi_all i) (by linarith [two_h0_eq])))
-      (vec6 y1 b2v b3v b4v b5v b6v)
-      (tBox_mem_of_check hsub fun i => by
-        fin_cases i <;> simp only [vec6]
-        · exact h1_rng
-        · exact ⟨h2.2.1, h2.2.2⟩
-        · exact ⟨h3.2.1, h3.2.2⟩
-        · exact ⟨h4.2.1, h4.2.2⟩
-        · exact ⟨h5.2.1, h5.2.2⟩
-        · exact ⟨h6.2.1, h6.2.2⟩)
-      (fun k hk => by
-        rcases hS k hk with rfl | rfl | rfl | rfl | rfl
-        · have ht : b1 = true := hbeq.1.trans (decide_eq_true hk); subst ht; exact hb2.1
-        · have ht : b2 = true := hbeq.2.1.trans (decide_eq_true hk); subst ht; exact hb3.1
-        · have ht : b3 = true := hbeq.2.2.1.trans (decide_eq_true hk); subst ht; exact hb4.1
-        · have ht : b4 = true := hbeq.2.2.2.1.trans (decide_eq_true hk); subst ht; exact hb5.1
-        · have ht : b5 = true := hbeq.2.2.2.2.trans (decide_eq_true hk); subst ht; exact hb6.1)
-    rcases r with ⟨_, hF⟩ | hD | ⟨q, hq, hlt⟩
-    · exact Or.inl hF
-    · exact Or.inr hD
-    · simp only [ribOrds, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] at hlt <;> linarith [h2.1, h3.1, h4.1, h5.1, h6.1]
-  have hbase : 0 < restGamma4F cfg (vec6 y1 2 2 2 2 2) :=
-    eval_g4_v4_tsk cfg .v4 rib_p23456_fbase_box rib_p23456_fbase_tree rib_p23456_fbase_ok (by decide) (by decide) _
-      (tBox_mem_of_check (show checkSubBox rib_p23456_fbase_box (vec6 2001 2 2 2 2 2) (vec6 1000 1 1 1 1 1) (vec6 15397 2 2 2 2 2) (vec6 6250 1 1 1 1 1) = true by decide)
-        fun i => by fin_cases i <;> simp only [vec6] <;> first | exact h1_rng | exact h2_rng)
-  have hcas := v4_fermat_cascade_5_gen cfg y1 2 y1 le_rfl (by linarith) (by linarith) h1h
-    (by linarith) (le_trans h1h (by linarith [two_hminus_hi_rat]))
-    (by simp [cfg, cfgTsk, vec6]; linarith [two_hminus_lt_two_h0]) ⟨rfl, rfl, rfl, rfl, rfl⟩ hbase
-    (fun b6 h6l h6h => (hev_rib {5} false false false false true [.deriv 5 cfg, .gamma4 cfg] rib_p2345_f6_box rib_p2345_f6_tree rib_p2345_f6_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 2 2 2 b6 rfl rfl rfl rfl ⟨h6l, h6h⟩).imp id fun ⟨_, hk, hD⟩ => by simp at hk; subst hk; exact hD)
-    (fun b5 b6 h5l h5h h6l h6h => hev_rib {4, 5} false false false true true [.deriv 4 cfg, .gamma4 cfg] rib_p234_f56_box rib_p234_f56_tree rib_p234_f56_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 2 2 b5 b6 rfl rfl rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b3 b6 h3l h3h h6l h6h => hev_rib {2, 5} false true false false true [.deriv 2 cfg, .deriv 5 cfg, .gamma4 cfg] rib_p245_f36_box rib_p245_f36_tree rib_p245_f36_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 b3 2 2 b6 rfl ⟨h3l, h3h⟩ rfl rfl ⟨h6l, h6h⟩)
-    (fun b3 b5 h3l h3h h5l h5h => hev_rib {2, 4} false true false true false [.deriv 2 cfg, .deriv 4 cfg, .gamma4 cfg] rib_p246_f35_box rib_p246_f35_tree rib_p246_f35_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 b3 2 b5 2 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ rfl)
-    (fun b3 b5 b6 h3l h3h h5l h5h h6l h6h => hev_rib {2, 4, 5} false true false true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg] rib_p24_f356_box rib_p24_f356_tree rib_p24_f356_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
-      (by decide) (by decide) 2 b3 2 b5 b6 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b2 b3 b5 b6 h2l h2h h3l h3h h5l h5h h6l h6h => hev_rib {1, 2, 4, 5} true true false true true [.deriv 1 cfg, .deriv 2 cfg, .deriv 4 cfg] rib_p4_f2356_box rib_p4_f2356_tree rib_p4_f2356_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
-      (by decide) (by decide) b2 b3 2 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b4 h4l h4h => (hev_rib {3} false false true false false [.deriv 3 cfg, .gamma4 cfg] rib_p2356_f4_box rib_p2356_f4_tree rib_p2356_f4_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 2 b4 2 2 rfl rfl ⟨h4l, h4h⟩ rfl rfl).imp id fun ⟨_, hk, hD⟩ => by simp at hk; subst hk; exact hD)
-    (fun b4 b6 h4l h4h h6l h6h => hev_rib {3, 5} false false true false true [.deriv 3 cfg, .deriv 5 cfg, .gamma4 cfg] rib_p235_f46_box rib_p235_f46_tree rib_p235_f46_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 2 b4 2 b6 rfl rfl ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-    (fun b4 b5 b6 h4l h4h h5l h5h h6l h6h => hev_rib {3, 4, 5} false false true true true [.deriv 3 cfg, .deriv 4 cfg, .gamma4 cfg] rib_p23_f456_box rib_p23_f456_tree rib_p23_f456_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inr rfl)
-      (by decide) (by decide) 2 2 b4 b5 b6 rfl rfl ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b3 b4 b6 h3l h3h h4l h4h h6l h6h => hev_rib {2, 3, 5} false true true false true [.deriv 2 cfg, .deriv 3 cfg] rib_p25_f346_box rib_p25_f346_tree rib_p25_f346_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
-      (by decide) (by decide) 2 b3 b4 2 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-    (fun b3 b4 b5 h3l h3h h4l h4h h5l h5h => hev_rib {2, 3, 4} false true true true false [.deriv 2 cfg, .deriv 3 cfg] rib_p26_f345_box rib_p26_f345_tree rib_p26_f345_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
-      (by decide) (by decide) 2 b3 b4 b5 2 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ rfl)
-    (fun b3 b4 b5 b6 h3l h3h h4l h4h h5l h5h h6l h6h => hev_rib {2, 3, 4, 5} false true true true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 3 cfg, .deriv 4 cfg] rib_p2_f3456_box rib_p2_f3456_tree rib_p2_f3456_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
-      (by decide) (by decide) 2 b3 b4 b5 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    (fun b2 b3 b4 b5 b6 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h => hev_rib {1, 2, 3, 4, 5} true true true true true [.deriv 1 cfg, .deriv 3 cfg, .deriv 2 cfg, .deriv 4 cfg, .deriv 5 cfg] rib_pnone_f23456_box rib_pnone_f23456_tree rib_pnone_f23456_ok (by decide) (by decide)
-      (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩)
-      (by decide) (by decide) b2 b3 b4 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-    y2 y3 y4 y5 y6 h2l hle1 h3l hle2 h4l hle3 h5l hle4 h6l hle5
-  rw [cfgTsk_eq] at hcas; exact Or.inl hcas
-
-/-! ## 4. `nliTskIYOUOBFsym` -/
+  have hmem : (tBox ribBox).mem (vec6 y1 y2 y3 y4 y5 y6) := fun i => by
+    fin_cases i <;>
+      simp only [tBox, ribBox, q2, q2001, qHmHi, vec6] <;>
+      norm_num <;>
+      exact ⟨by linarith, by linarith [two_hminus_hi_rat]⟩
+  have hpos_b : ∀ i : Fin 6, 0 < (qrVal (ribBox.lo i) : ℝ) := fun i => by
+    fin_cases i <;> simp only [ribBox, q2, q2001, vec6, qrVal] <;> norm_num
+  have hrib_lm : ∀ ax : Fin 6, (fun i => ribLm (tetInv ax i)) = ribLm := fun ax =>
+    funext fun i => by fin_cases ax <;> fin_cases i <;> rfl
+  have hsub_ij : ∀ i j : Fin 6, (qrVal (ribSymBox.lo i) : ℝ) ≤ (qrVal (ribBox.lo j) : ℝ) ∧
+      (qrVal (ribBox.hi j) : ℝ) ≤ (qrVal (ribSymBox.hi i) : ℝ) := fun i j => by
+    fin_cases i <;> fin_cases j <;> simp only [ribSymBox, ribBox, q2, q2001, qHmHi, vec6, qrVal] <;> norm_num
+  have hpos : 0 < restGamma4Target ⟨qG1, ribLm, q0, q0, false⟩ (vec6 y1 y2 y3 y4 y5 y6) :=
+    checkCornersOnly_sound qG1 ribLm q0 q0 [0, 1, 2, 3, 4, 5] ribBox rib_corners_ok hpos_b
+      (fun ax _ y hy => by
+        have h0 : D2Slot1OK qG1 ribLm (tetPerm ax 0) ⟨0, 0⟩ ribSymBox :=
+          d2Slot1_of_eq_bIdx_zero (bIdx1 := 1) (bIdx2 := tetPerm ax 0) rib_sym_d2_ok
+        have hd2 : D2Slot1OK qG1 (fun i => ribLm (tetInv ax i)) (tetPerm ax 0) q0 (permBox (tetInv ax) ribBox) := by
+          rw [hrib_lm ax]
+          exact d2Slot1_of_sub (fun i => hsub_ij i (tetInv ax i)) h0
+        exact d2Axis_reduce_of_ok hd2 hpos_b hy)
+      (vec6 y1 y2 y3 y4 y5 y6) hmem
+  have hlm : ∀ i : Fin 6, if (cfgTsk true).lmMask i then vec6 y1 y2 y3 y4 y5 y6 i ≤ 2 * h0 else 2 * h0 ≤ vec6 y1 y2 y3 y4 y5 y6 i := by
+    intro i; fin_cases i <;> simp only [cfgTsk, vec6, ↓reduceIte] <;> linarith [two_hminus_lt_two_h0]
+  have hcfg : (⟨qG1, ribLm, q0, q0, false⟩ : RestFormulaCfg) = cfgTsk true := rfl
+  have heq : restGamma4Target ⟨qG1, ribLm, q0, q0, false⟩ (vec6 y1 y2 y3 y4 y5 y6) = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
+    rw [hcfg, ← restGamma4F_eq_target (cfgTsk true) _ hlm]; exact cfgTsk_eq true y1 y2 y3 y4 y5 y6
+  exact Or.inl (heq ▸ hpos)
 
 theorem nliTskIYOUOBFsym : bank_TSKAJXYIYOUOBFsym := by
-  open Kepler.Nli.RestCompact.Shards.nliTskIYOUOBFsym in
   unfold bank_TSKAJXYIYOUOBFsym
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  let cfg := cfgTsk false
-  have h1hi_rat : y1 ≤ 22627417 / 8000000 := le_trans h1h sqrt8_le_rat
-  have h1_rng : ((6627 : Int) : ℝ) / (2500 : Nat) ≤ y1 ∧ y1 ≤ ((22627417 : Int) : ℝ) / (8000000 : Nat) :=
-    ⟨by push_cast; linarith [two_hplus_rat], by push_cast; exact h1hi_rat⟩
-  have h2_rng : ((2 : Int) : ℝ) / (1 : Nat) ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ ((2 : Int) : ℝ) / (1 : Nat) := by norm_num
-  have h23_rng : ((23 : Int) : ℝ) / (10 : Nat) ≤ (2.3 : ℝ) ∧ (2.3 : ℝ) ≤ ((23 : Int) : ℝ) / (10 : Nat) := by norm_num
-  have hev_hi : ∀ (S : Finset (Fin 6)) (b1 b2 b3 b4 b5 : Bool) (specs : List RestDagSpec) (b : CBox6) (t : RestTree),
-      checkRestTreeAnalytic56 (specs.map RestDagSpec.toAnalytic) [] [] .v4 b t = true → restTreeNoMonoConcave t = true →
-      (∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) → checkPinWings S b = true →
-      (b1 = decide ((1 : Fin 6) ∈ S) ∧ b2 = decide ((2 : Fin 6) ∈ S) ∧ b3 = decide ((3 : Fin 6) ∈ S) ∧
-       b4 = decide ((4 : Fin 6) ∈ S) ∧ b5 = decide ((5 : Fin 6) ∈ S)) →
-      (∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg) →
-      checkBoxTsk b 6627 2500 22627417 8000000 = true →
-      checkSubBox b (vec6 6627 2 2 23 2 2) (vec6 2500 1 1 10 1 1)
-        (vec6 22627417 (if b1 then 15397 else 2) (if b2 then 15397 else 2)
-          (if b3 then 15397 else 23) (if b4 then 15397 else 2) (if b5 then 15397 else 2))
-        (vec6 8000000 (if b1 then 6250 else 1) (if b2 then 6250 else 1)
-          (if b3 then 6250 else 10) (if b4 then 6250 else 1) (if b5 then 6250 else 1)) = true →
-      ∀ b2v b3v b4v b5v b6v,
-        (if b1 then 2 < b2v ∧ b2v ≤ 2 * hminus else b2v = 2) →
-        (if b2 then 2 < b3v ∧ b3v ≤ 2 * hminus else b3v = 2) →
-        (if b3 then 2.3 < b4v ∧ b4v ≤ 2 * hminus else b4v = 2.3) →
-        (if b4 then 2 < b5v ∧ b5v ≤ 2 * hminus else b5v = 2) →
-        (if b5 then 2 < b6v ∧ b6v ≤ 2 * hminus else b6v = 2) →
-        0 < restGamma4F cfg (vec6 y1 b2v b3v b4v b5v b6v) ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg (vec6 y1 b2v b3v b4v b5v b6v)) := by
-    intro S b1 b2 b3 b4 b5 specs b t hok hnoMC hS hpinC hbeq hs hbt hsub b2v b3v b4v b5v b6v hb2 hb3 hb4 hb5 hb6
-    obtain ⟨h0l', h0h', hlo', hhi'⟩ := checkBoxTsk_sound (by norm_num) (by norm_num) hbt
-    have hbd2 : ∀ {v : ℝ} {bf : Bool}, (if bf then 2 < v ∧ v ≤ 2 * hminus else v = 2) →
-        ((2 : Int) : ℝ) / (1 : Nat) ≤ v ∧
-        v ≤ ((if bf then (15397 : Int) else 2 : Int) : ℝ) / ((if bf then (6250 : Nat) else 1 : Nat) : ℝ) := by
-      intro v bf hv; cases bf <;> simp only [Bool.false_eq_true, ↓reduceIte] at hv ⊢
-      · subst hv; norm_num
-      · exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-    have hbd4 : ((23 : Int) : ℝ) / (10 : Nat) ≤ b4v ∧
-        b4v ≤ ((if b3 then (15397 : Int) else 23 : Int) : ℝ) / ((if b3 then (6250 : Nat) else 10 : Nat) : ℝ) := by
-      cases b3 <;> simp only [Bool.false_eq_true, ↓reduceIte] at hb4 ⊢
-      · subst hb4; norm_num
-      · exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-    exact eval_v4_noMC_tsk cfg S specs b t hok hnoMC hS (checkPinWings_sound hpinC) ⟨rfl, rfl, rfl, rfl⟩ hs
-      (le_trans (by norm_num) h0l') h0h' hlo' hhi'
-      (fun s hsm => by
-        rcases hs s hsm with ⟨_, _, rfl⟩ | rfl
-        · trivial
-        · intro z hz i; by_cases hi0 : i = 0
-          · subst hi0; simp only [cfg, cfgTsk, vec6, Bool.false_eq_true, ↓reduceIte]
-            have h0l'' : (2 * h0 : ℝ) ≤ (6627 : ℝ) / 2500 := by rw [two_h0_eq]; norm_num
-            have hz0 := (hz 0).1; simp only [tBox] at hz0; norm_num at h0l'; linarith
-          · have hi_m : cfg.lmMask i = true := by
-              fin_cases i <;> first | exact absurd rfl hi0 | rfl
-            simp only [hi_m, ↓reduceIte]; exact le_trans (hz i).2 (le_trans (hhi' i hi0) (by linarith [two_h0_eq])))
-      (vec6 y1 b2v b3v b4v b5v b6v)
-      (tBox_mem_of_check hsub fun i => by
-        fin_cases i <;> simp only [vec6]
-        · exact h1_rng
-        · exact hbd2 hb2
-        · exact hbd2 hb3
-        · exact hbd4
-        · exact hbd2 hb5
-        · exact hbd2 hb6)
-      (fun k hk => by
-        rcases hS k hk with rfl | rfl | rfl | rfl | rfl
-        · have ht : b1 = true := hbeq.1.trans (decide_eq_true hk); subst ht; exact hb2.1
-        · have ht : b2 = true := hbeq.2.1.trans (decide_eq_true hk); subst ht; exact hb3.1
-        · have ht : b3 = true := hbeq.2.2.1.trans (decide_eq_true hk); subst ht; simp only [↓reduceIte] at hb4; exact lt_trans (by norm_num) hb4.1
-        · have ht : b4 = true := hbeq.2.2.2.1.trans (decide_eq_true hk); subst ht; exact hb5.1
-        · have ht : b5 = true := hbeq.2.2.2.2.trans (decide_eq_true hk); subst ht; exact hb6.1)
-  by_cases h4hi : 2.3 ≤ y4
-  · -- Branch A: y4 ∈ [2.30, 2*hminus] via 5-wing V4 cascade with lo4 = 2.30!
-    have hcas := v4_fermat_cascade_5_gen cfg y1 2.3 (2 * hminus) (by norm_num) (by linarith [nb17_two_hminus_bounds.1])
-      (by linarith [nb17_two_hminus_bounds.1]) le_rfl (by linarith [two_hplus_eq]) h1hi_rat
-      (by simp [cfg, cfgTsk, vec6]; linarith [two_h0_lt_two_hplus]) ⟨rfl, rfl, rfl, rfl, rfl⟩
-      (eval_g4_v4_tsk cfg .v4 iyo_y4hi_p23456_fbase_box iyo_y4hi_p23456_fbase_tree iyo_y4hi_p23456_fbase_ok (by decide) (by decide) _
-        (tBox_mem_of_check (show checkSubBox iyo_y4hi_p23456_fbase_box (vec6 6627 2 2 23 2 2) (vec6 2500 1 1 10 1 1) (vec6 22627417 2 2 23 2 2) (vec6 8000000 1 1 10 1 1) = true by decide)
-          fun i => by fin_cases i <;> simp only [vec6] <;> first | exact h1_rng | exact h23_rng | exact h2_rng))
-      (fun b6 h6l h6h => (hev_hi {5} false false false false true [.deriv 5 cfg] iyo_y4hi_p2345_f6_box iyo_y4hi_p2345_f6_tree iyo_y4hi_p2345_f6_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨5, by decide, rfl⟩)
-        (by decide) (by decide) 2 2 2.3 2 b6 rfl rfl rfl rfl ⟨h6l, h6h⟩).imp id fun ⟨_, hk, hD⟩ => by simp at hk; subst hk; exact hD)
-      (fun b5 b6 h5l h5h h6l h6h => hev_hi {4, 5} false false false true true [.deriv 4 cfg] iyo_y4hi_p234_f56_box iyo_y4hi_p234_f56_tree iyo_y4hi_p234_f56_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
-        (by decide) (by decide) 2 2 2.3 b5 b6 rfl rfl rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b3 b6 h3l h3h h6l h6h => hev_hi {2, 5} false true false false true [.deriv 2 cfg] iyo_y4hi_p245_f36_box iyo_y4hi_p245_f36_tree iyo_y4hi_p245_f36_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
-        (by decide) (by decide) 2 b3 2.3 2 b6 rfl ⟨h3l, h3h⟩ rfl rfl ⟨h6l, h6h⟩)
-      (fun b3 b5 h3l h3h h5l h5h => hev_hi {2, 4} false true false true false [.deriv 2 cfg] iyo_y4hi_p246_f35_box iyo_y4hi_p246_f35_tree iyo_y4hi_p246_f35_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
-        (by decide) (by decide) 2 b3 2.3 b5 2 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ rfl)
-      (fun b3 b5 b6 h3l h3h h5l h5h h6l h6h => hev_hi {2, 4, 5} false true false true true [.deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg] iyo_y4hi_p24_f356_box iyo_y4hi_p24_f356_tree iyo_y4hi_p24_f356_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩)
-        (by decide) (by decide) 2 b3 2.3 b5 b6 rfl ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b2 b3 b5 b6 h2l h2h h3l h3h h5l h5h h6l h6h => hev_hi {1, 2, 4, 5} true true false true true [.deriv 1 cfg, .deriv 2 cfg] iyo_y4hi_p4_f2356_box iyo_y4hi_p4_f2356_tree iyo_y4hi_p4_f2356_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩)
-        (by decide) (by decide) b2 b3 2.3 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ rfl ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b4 h4l h4h => Or.inl (eval_g4_v4_tsk cfg .v4 iyo_y4hi_p2356_f4_box iyo_y4hi_p2356_f4_tree iyo_y4hi_p2356_f4_ok (by decide) (by decide) _
-        (tBox_mem_of_check (show checkSubBox iyo_y4hi_p2356_f4_box (vec6 6627 2 2 23 2 2) (vec6 2500 1 1 10 1 1) (vec6 22627417 2 2 15397 2 2) (vec6 8000000 1 1 6250 1 1) = true by decide)
-          fun i => by fin_cases i <;> simp only [vec6] <;>
-            first | exact h1_rng | exact h2_rng | exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩)))
-      (fun b4 b6 h4l h4h h6l h6h => hev_hi {3, 5} false false true false true [.deriv 5 cfg, .deriv 3 cfg] iyo_y4hi_p235_f46_box iyo_y4hi_p235_f46_tree iyo_y4hi_p235_f46_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
-        (by decide) (by decide) 2 2 b4 2 b6 rfl rfl ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-      (fun b4 b5 b6 h4l h4h h5l h5h h6l h6h => hev_hi {3, 4, 5} false false true true true [.deriv 4 cfg] iyo_y4hi_p23_f456_box iyo_y4hi_p23_f456_tree iyo_y4hi_p23_f456_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨4, by decide, rfl⟩)
-        (by decide) (by decide) 2 2 b4 b5 b6 rfl rfl ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b3 b4 b6 h3l h3h h4l h4h h6l h6h => hev_hi {2, 3, 5} false true true false true [.deriv 2 cfg] iyo_y4hi_p25_f346_box iyo_y4hi_p25_f346_tree iyo_y4hi_p25_f346_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
-        (by decide) (by decide) 2 b3 b4 2 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ rfl ⟨h6l, h6h⟩)
-      (fun b3 b4 b5 h3l h3h h4l h4h h5l h5h => hev_hi {2, 3, 4} false true true true false [.deriv 2 cfg] iyo_y4hi_p26_f345_box iyo_y4hi_p26_f345_tree iyo_y4hi_p26_f345_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; subst hs; exact Or.inl ⟨2, by decide, rfl⟩)
-        (by decide) (by decide) 2 b3 b4 b5 2 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ rfl)
-      (fun b3 b4 b5 b6 h3l h3h h4l h4h h5l h5h h6l h6h => hev_hi {2, 3, 4, 5} false true true true true [.deriv 2 cfg, .deriv 4 cfg, .deriv 5 cfg, .deriv 3 cfg] iyo_y4hi_p2_f3456_box iyo_y4hi_p2_f3456_tree iyo_y4hi_p2_f3456_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
-        (by decide) (by decide) 2 b3 b4 b5 b6 rfl ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      (fun b2 b3 b4 b5 b6 h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h => hev_hi {1, 2, 3, 4, 5} true true true true true [.deriv 1 cfg, .deriv 2 cfg, .deriv 5 cfg, .deriv 4 cfg, .deriv 3 cfg] iyo_y4hi_pnone_f23456_box iyo_y4hi_pnone_f23456_tree iyo_y4hi_pnone_f23456_ok (by decide) (by decide)
-        (by decide) (by decide) (fun s hs => by simp at hs; rcases hs with rfl | rfl | rfl | rfl | rfl; exact Or.inl ⟨1, by decide, rfl⟩; exact Or.inl ⟨2, by decide, rfl⟩; exact Or.inl ⟨5, by decide, rfl⟩; exact Or.inl ⟨4, by decide, rfl⟩; exact Or.inl ⟨3, by decide, rfl⟩)
-        (by decide) (by decide) b2 b3 b4 b5 b6 ⟨h2l, h2h⟩ ⟨h3l, h3h⟩ ⟨h4l, h4h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩)
-      y2 y3 y4 y5 y6 (by linarith) h2h h3l h3h h4hi h4h h5l h5h h6l h6h
-    rw [cfgTsk_eq] at hcas; exact Or.inl (le_of_lt hcas)
-  · -- Branch B: y4 ∈ [2, 2.30]: pin y4 down to 2 via iyo_y4slab_d4, then close y4 = 2 via d2 + WING7!
-    have h4le : y4 ≤ 2.3 := le_of_not_ge h4hi
-    have hd2_y4eq2 : ∀ b2 b3 b5 b6 : ℝ, 2 ≤ b2 → b2 ≤ 2.24 →
-        2 ≤ b3 → b3 ≤ 2 * hminus → 2 ≤ b5 → b5 ≤ 2 * hminus → 2 ≤ b6 → b6 ≤ 2 * hminus →
-        0 < restDerivTarget 1 cfg (vec6 y1 b2 b3 2 b5 b6) := by
-      obtain ⟨h0l', h0h', hlo', hhi'⟩ := checkBoxTsk_sound (by norm_num) (by norm_num) (show checkBoxTsk iyo_y4eq2_d2_box 2 1 22627417 8000000 = true by decide)
-      intro b2 b3 b5 b6 hb2l hb2h hb3l hb3h hb5l hb5h hb6l hb6h
-      rcases restDeriv_tree_sound_analytic 1 cfg [] [] .id iyo_y4eq2_d2_box iyo_y4eq2_d2_tree iyo_y4eq2_d2_ok
-        (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo') (tBox_del_of_tsk (by norm_num at h0l'; linarith) h0h' (fun i _ => hlo' i) hhi')
-        trivial (vec6 y1 b2 b3 2 b5 b6)
-        (tBox_mem_of_check
-          (show checkSubBox iyo_y4eq2_d2_box (vec6 6627 2 2 2 2 2) (vec6 2500 1 1 1 1 1)
-            (vec6 22627417 56 15397 2 15397 15397) (vec6 8000000 25 6250 1 6250 6250) = true by decide)
-          fun i => by fin_cases i <;> simp only [vec6] <;>
-            first | exact h1_rng
-                  | exact h2_rng
-                  | exact ⟨by norm_num; linarith, by push_cast; linarith⟩
-                  | exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩)
-        (fun h => absurd rfl h) with ⟨F, hF, hFp⟩ | ⟨_, hcg, _⟩ | ⟨_, ho, _⟩
-      · simp only [List.mem_singleton] at hF; subst hF; exact hFp
-      · cases hcg
-      · cases ho
-    have hpin_wing : ∀ (k : Fin 6), (k = 1 ∨ k = 2 ∨ k = 4 ∨ k = 5) → ∀ (x : Fin 6 → ℝ) (lo : ℝ),
-        x 0 = y1 → x 3 = 2 → (∀ i, i ≠ 0 → i ≠ 3 → 2 ≤ x i ∧ x i ≤ 2 * hminus) →
-        2 ≤ lo → lo ≤ x k → x k ≤ 2.24 → 0 < restGamma4F cfg (Function.update x k lo) → 0 < restGamma4F cfg x := by
-      intro k hk x lo hx0 hx3 hw hlo2 hlox hxk hface
-      have hd_k : ∀ z, z 0 = y1 → z 3 = 2 → (∀ i, i ≠ 0 → i ≠ 3 → 2 ≤ z i ∧ z i ≤ 2 * hminus) → z k ≤ 2.24 →
-          0 < restDerivTarget k cfg z := fun z hz0 hz3 hzw hzk => by
-        have hvec_z : z = vec6 y1 (z 1) (z 2) 2 (z 4) (z 5) := by funext i; fin_cases i <;> simp [vec6, hz0, hz3]
-        have h1' := hzw 1 (by decide) (by decide); have h2' := hzw 2 (by decide) (by decide)
-        have h4' := hzw 4 (by decide) (by decide); have h5' := hzw 5 (by decide) (by decide)
-        rcases hk with rfl | rfl | rfl | rfl
-        · rw [hvec_z]; exact hd2_y4eq2 (z 1) (z 2) (z 4) (z 5) h1'.1 hzk h2'.1 h2'.2 h4'.1 h4'.2 h5'.1 h5'.2
-        · have h := hd2_y4eq2 (z 2) (z 1) (z 5) (z 4) h2'.1 hzk h1'.1 h1'.2 h5'.1 h5'.2 h4'.1 h4'.2
-          rw [← show permAct cOxIdx1 z = vec6 y1 (z 2) (z 1) 2 (z 5) (z 4) by conv_lhs => rw [hvec_z]; rw [permAct_cOxIdx1_vec6],
-              restDerivTarget_perm_V4_all 1 cfg cOxIdx1 (Or.inl rfl) (fun i => by fin_cases i <;> rfl)] at h; simpa [cOxIdx1, vec6] using h
-        · have h := hd2_y4eq2 (z 4) (z 5) (z 1) (z 2) h4'.1 hzk h5'.1 h5'.2 h1'.1 h1'.2 h2'.1 h2'.2
-          rw [← show permAct cOxIdx2 z = vec6 y1 (z 4) (z 5) 2 (z 1) (z 2) by conv_lhs => rw [hvec_z]; rw [permAct_cOxIdx2_vec6],
-              restDerivTarget_perm_V4_all 1 cfg cOxIdx2 (Or.inr (Or.inl rfl)) (fun i => by fin_cases i <;> rfl)] at h; simpa [cOxIdx2, vec6] using h
-        · have h := hd2_y4eq2 (z 5) (z 4) (z 2) (z 1) h5'.1 hzk h4'.1 h4'.2 h2'.1 h2'.2 h1'.1 h1'.2
-          rw [← show permAct cOxIdx3 z = vec6 y1 (z 5) (z 4) 2 (z 2) (z 1) by conv_lhs => rw [hvec_z]; rw [permAct_cOxIdx3_vec6],
-              restDerivTarget_perm_V4_all 1 cfg cOxIdx3 (Or.inr (Or.inr rfl)) (fun i => by fin_cases i <;> rfl)] at h; simpa [cOxIdx3, vec6] using h
-      let a := Function.update x k lo
-      have hk0 : k ≠ 0 := by rcases hk with rfl | rfl | rfl | rfl <;> decide
-      have hk3 : k ≠ 3 := by rcases hk with rfl | rfl | rfl | rfl <;> decide
-      have hupd : ∀ z, (∀ i, a i ≤ z i ∧ z i ≤ x i) → z = Function.update x k (z k) := fun z hz => by
-        funext i; by_cases hik : i = k; subst hik; simp
-        simp only [Function.update_of_ne hik]; have hzi := hz i; simp [a, Function.update_of_ne hik] at hzi; exact le_antisymm hzi.2 hzi.1
-      have hres := pin_axis_down_left k cfg (c_const := 0) (a := a) (b := x) (G := fun _ => False)
-        (fun z hz i => by
-          by_cases hik : i = k; subst i; have := (hz k).1; simp [a] at this; linarith
-          have hzi := (hz i).1; simp [a, Function.update_of_ne hik] at hzi
-          by_cases hi0 : i = 0; subst hi0; linarith [two_hplus_eq]
-          by_cases hi3 : i = 3; subst hi3; linarith
-          linarith [(hw i hi0 hi3).1])
-        (fun z hz => by
-          have hz0 : z 0 = y1 := by rw [hupd z hz, Function.update_of_ne hk0.symm, hx0]
-          exact dX_box_pos_tsk (by linarith [two_hplus_eq]) (by linarith) fun i hi0 => by
-            by_cases hik : i = k
-            · subst i; have := hz k; simp [a] at this; exact ⟨by linarith, by linarith [(hw k hk0 hk3).2, two_hminus_hi_rat]⟩
-            · rw [hupd z hz, Function.update_of_ne hik]
-              by_cases hi3 : i = 3; subst hi3; rw [hx3]; exact ⟨le_rfl, by norm_num⟩
-              exact ⟨(hw i hi0 hi3).1, le_trans (hw i hi0 hi3).2 two_hminus_hi_rat⟩)
-        (fun z hz i => by
-          by_cases hi0 : i = 0
-          · subst hi0; have hz0 : z 0 = y1 := by rw [hupd z hz, Function.update_of_ne hk0.symm, hx0]
-            simp [cfg, cfgTsk, vec6, hz0]; linarith [two_h0_lt_two_hplus]
-          have hzi := (hz i).2
-          have hlm_i : cfg.lmMask i = true := by fin_cases i <;> first | exact absurd rfl hi0 | rfl
-          simp only [hlm_i, ↓reduceIte]
-          by_cases hi3 : i = 3
-          · subst hi3; have hz3 : z 3 = 2 := by rw [hupd z hz, Function.update_of_ne hk3.symm, hx3]
-            rw [hz3]; linarith [two_h0_eq]
-          linarith [(hw i hi0 hi3).2, two_hminus_lt_two_h0])
-        (fun _ _ _ h => by rcases hk with rfl | rfl | rfl | rfl <;> cases h) (fun _ _ _ _ _ h => False.elim h)
-        (fun z hz hzk => Or.inl (by rw [hupd z hz, hzk, add_zero]; simpa [a] using hface))
-        (fun z hz _ => Or.inr (Or.inr (hd_k z (by rw [hupd z hz, Function.update_of_ne hk0.symm, hx0])
-          (by rw [hupd z hz, Function.update_of_ne hk3.symm, hx3])
-          (fun i hi0 hi3 => by
-            by_cases hik : i = k
-            · subst i; have := hz k; simp [a] at this; exact ⟨by linarith, le_trans this.2 (hw k hk0 hk3).2⟩
-            · rw [hupd z hz, Function.update_of_ne hik]; exact hw i hi0 hi3) (le_trans (hz k).2 hxk))))
-        x (fun i => by by_cases hik : i = k; subst i; simp [a, hlox]; simp [a, Function.update_of_ne hik])
-      simpa only [add_zero] using hres.resolve_right False.elim
-    have hy4eq2 : 0 < restGamma4F cfg (vec6 y1 y2 y3 2 y5 y6) := by
-      have hP_v4 : ∀ p, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) → ∀ z, 0 < restGamma4F cfg (permAct p z) → 0 < restGamma4F cfg z :=
-        fun p hp z h => by rwa [restGamma4F_perm_V4 cfg p hp z] at h
-      have hevalW : ∀ (sym : SymGroupKind) (b2 b3 b5 b6 : Bool) (box : CBox6) (tree : RestTree),
-          checkRestTreeAnalytic56 [.gamma4 cfg] [] [] sym box tree = true →
-          checkBoxTsk box 2 1 22627417 8000000 = true → checkBoxLm cfg.lmMask box = true →
-          checkSubBox box
-            (vec6 6627 (if b2 then 56 else 2) (if b3 then 56 else 2) 2 (if b5 then 56 else 2) (if b6 then 56 else 2))
-            (vec6 2500 (if b2 then 25 else 1) (if b3 then 25 else 1) 1 (if b5 then 25 else 1) (if b6 then 25 else 1))
-            (vec6 22627417 (if b2 then 15397 else 2) (if b3 then 15397 else 2) 2 (if b5 then 15397 else 2) (if b6 then 15397 else 2))
-            (vec6 8000000 (if b2 then 6250 else 1) (if b3 then 6250 else 1) 1 (if b5 then 6250 else 1) (if b6 then 6250 else 1)) = true →
-          ∀ c2 c3 c5 c6, (if b2 then 2.24 ≤ c2 ∧ c2 ≤ 2 * hminus else c2 = 2) → (if b3 then 2.24 ≤ c3 ∧ c3 ≤ 2 * hminus else c3 = 2) →
-            (if b5 then 2.24 ≤ c5 ∧ c5 ≤ 2 * hminus else c5 = 2) → (if b6 then 2.24 ≤ c6 ∧ c6 ≤ 2 * hminus else c6 = 2) →
-            0 < restGamma4F cfg (vec6 y1 c2 c3 2 c5 c6) := by
-        intro sym b2 b3 b5 b6 box tree hok hbt hlm hsub c2 c3 c5 c6 hc2 hc3 hc5 hc6
-        have hwg : ∀ {b : Bool} {c : ℝ}, (if b then 2.24 ≤ c ∧ c ≤ 2 * hminus else c = 2) →
-            ((if b then (56 : Int) else 2 : Int) : ℝ) / ((if b then (25 : Nat) else 1 : Nat) : ℝ) ≤ c ∧
-            c ≤ ((if b then (15397 : Int) else 2 : Int) : ℝ) / ((if b then (6250 : Nat) else 1 : Nat) : ℝ) := by
-          intro b c hc; cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] at hc ⊢
-          · subst hc; norm_num
-          · exact ⟨by push_cast; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-        exact eval_g4_v4_tsk cfg sym box tree hok hbt hlm _
-          (tBox_mem_of_check hsub fun i => by
-            fin_cases i <;> simp only [vec6]
-            · exact h1_rng
-            · exact hwg hc2
-            · exact hwg hc3
-            · exact h2_rng
-            · exact hwg hc5
-            · exact hwg hc6)
-      have hwing_nz : ∀ a2 a3 a5 a6 : ℝ,
-          (a2 = 2 ∨ (2.24 ≤ a2 ∧ a2 ≤ 2 * hminus)) → (a3 = 2 ∨ (2.24 ≤ a3 ∧ a3 ≤ 2 * hminus)) →
-          (a5 = 2 ∨ (2.24 ≤ a5 ∧ a5 ≤ 2 * hminus)) → (a6 = 2 ∨ (2.24 ≤ a6 ∧ a6 ≤ 2 * hminus)) →
-          ¬(a2 = 2 ∧ a3 = 2 ∧ a5 = 2 ∧ a6 = 2) → 0 < restGamma4F cfg (vec6 y1 a2 a3 2 a5 a6) := by
-        have hf0001 := fun c6 h6 => hevalW .id false false false true iyo_y4eq2_f0001_box iyo_y4eq2_f0001_tree iyo_y4eq2_f0001_ok (by decide) (by decide) (by decide) 2 2 2 c6 rfl rfl rfl h6
-        have hf0011 := fun c5 c6 h5 h6 => hevalW .z2_12_45 false false true true iyo_y4eq2_f0011_box iyo_y4eq2_f0011_tree iyo_y4eq2_f0011_ok (by decide) (by decide) (by decide) 2 2 c5 c6 rfl rfl h5 h6
-        have hf0101 := fun c3 c6 h3 h6 => hevalW .z2_14_25 false true false true iyo_y4eq2_f0101_box iyo_y4eq2_f0101_tree iyo_y4eq2_f0101_ok (by decide) (by decide) (by decide) 2 c3 2 c6 rfl h3 rfl h6
-        have hf0110 := fun c3 c5 h3 h5 => hevalW .z2_15_24 false true true false iyo_y4eq2_f0110_box iyo_y4eq2_f0110_tree iyo_y4eq2_f0110_ok (by decide) (by decide) (by decide) 2 c3 c5 2 rfl h3 h5 rfl
-        have hf0111 := fun c3 c5 c6 h3 h5 h6 => hevalW .id false true true true iyo_y4eq2_f0111_box iyo_y4eq2_f0111_tree iyo_y4eq2_f0111_ok (by decide) (by decide) (by decide) 2 c3 c5 c6 rfl h3 h5 h6
-        have hf1111 := fun c2 c3 c5 c6 h2 h3 h5 h6 => hevalW .v4 true true true true iyo_y4eq2_f1111_box iyo_y4eq2_f1111_tree iyo_y4eq2_f1111_ok (by decide) (by decide) (by decide) c2 c3 c5 c6 h2 h3 h5 h6
-        intro a2 a3 a5 a6 h2 h3 h5 h6 hne
-        rcases h2 with rfl | h2 <;> rcases h3 with rfl | h3 <;> rcases h5 with rfl | h5 <;> rcases h6 with rfl | h6
-        · exact absurd ⟨rfl, rfl, rfl, rfl⟩ hne
-        · exact hf0001 a6 h6
-        · exact hP_v4 cOxIdx1 (Or.inl rfl) _ (by rw [permAct_cOxIdx1_vec6]; exact hf0001 a5 h5)
-        · exact hf0011 a5 a6 h5 h6
-        · exact hP_v4 cOxIdx2 (Or.inr (Or.inl rfl)) _ (by rw [permAct_cOxIdx2_vec6]; exact hf0001 a3 h3)
-        · exact hf0101 a3 a6 h3 h6
-        · exact hf0110 a3 a5 h3 h5
-        · exact hf0111 a3 a5 a6 h3 h5 h6
-        · exact hP_v4 cOxIdx3 (Or.inr (Or.inr rfl)) _ (by rw [permAct_cOxIdx3_vec6]; exact hf0001 a2 h2)
-        · exact hP_v4 cOxIdx1 (Or.inl rfl) _ (by rw [permAct_cOxIdx1_vec6]; exact hf0110 a2 a6 h2 h6)
-        · exact hP_v4 cOxIdx1 (Or.inl rfl) _ (by rw [permAct_cOxIdx1_vec6]; exact hf0101 a2 a5 h2 h5)
-        · exact hP_v4 cOxIdx1 (Or.inl rfl) _ (by rw [permAct_cOxIdx1_vec6]; exact hf0111 a2 a6 a5 h2 h6 h5)
-        · exact hP_v4 cOxIdx2 (Or.inr (Or.inl rfl)) _ (by rw [permAct_cOxIdx2_vec6]; exact hf0011 a2 a3 h2 h3)
-        · exact hP_v4 cOxIdx2 (Or.inr (Or.inl rfl)) _ (by rw [permAct_cOxIdx2_vec6]; exact hf0111 a6 a2 a3 h6 h2 h3)
-        · exact hP_v4 cOxIdx3 (Or.inr (Or.inr rfl)) _ (by rw [permAct_cOxIdx3_vec6]; exact hf0111 a5 a3 a2 h5 h3 h2)
-        · exact hf1111 a2 a3 a5 a6 h2 h3 h5 h6
-      have hpin_if : ∀ (k : Fin 6), (k = 1 ∨ k = 2 ∨ k = 4 ∨ k = 5) → ∀ (x : Fin 6 → ℝ),
-          x 0 = y1 → x 3 = 2 → (∀ i, i ≠ 0 → i ≠ 3 → 2 ≤ x i ∧ x i ≤ 2 * hminus) →
-          0 < restGamma4F cfg (Function.update x k (if x k ≤ 2.24 then 2 else x k)) → 0 < restGamma4F cfg x := fun k hk x hx0 hx3 hw hf => by
-        by_cases h : x k ≤ 2.24
-        · simp only [h, ↓reduceIte] at hf
-          exact hpin_wing k hk x 2 hx0 hx3 hw le_rfl (hw k (by rcases hk with rfl | rfl | rfl | rfl <;> decide) (by rcases hk with rfl | rfl | rfl | rfl <;> decide)).1 h hf
-        · simp only [h, ↓reduceIte, Function.update_eq_self] at hf; exact hf
-      have hupd1 : ∀ a b c d e f x : ℝ, Function.update (vec6 a b c d e f) 1 x = vec6 a x c d e f := fun a b c d e f x => by funext i; fin_cases i <;> rfl
-      have hupd2 : ∀ a b c d e f x : ℝ, Function.update (vec6 a b c d e f) 2 x = vec6 a b x d e f := fun a b c d e f x => by funext i; fin_cases i <;> rfl
-      have hupd4 : ∀ a b c d e f x : ℝ, Function.update (vec6 a b c d e f) 4 x = vec6 a b c d x f := fun a b c d e f x => by funext i; fin_cases i <;> rfl
-      have hupd5 : ∀ a b c d e f x : ℝ, Function.update (vec6 a b c d e f) 5 x = vec6 a b c d e x := fun a b c d e f x => by funext i; fin_cases i <;> rfl
-      have h2m : (2 : ℝ) ≤ 2 * hminus := by linarith [nb17_two_hminus_bounds.1]
-      by_cases hall : y2 ≤ 2.24 ∧ y3 ≤ 2.24 ∧ y5 ≤ 2.24 ∧ y6 ≤ 2.24
-      · have h2001 : ((2001 : Int) : ℝ) / (1000 : Nat) ≤ (2.001 : ℝ) ∧ (2.001 : ℝ) ≤ ((2001 : Int) : ℝ) / (1000 : Nat) := by norm_num
-        have h0000 : 0 < restGamma4F cfg (vec6 y1 2.001 2 2 2 2) :=
-          eval_g4_v4_tsk cfg .id iyo_y4eq2_f0000_box iyo_y4eq2_f0000_tree iyo_y4eq2_f0000_ok (by decide) (by decide) _
-            (tBox_mem_of_check (show checkSubBox iyo_y4eq2_f0000_box (vec6 6627 2001 2 2 2 2) (vec6 2500 1000 1 1 1 1) (vec6 22627417 2001 2 2 2 2) (vec6 8000000 1000 1 1 1 1) = true by decide)
-              fun i => by fin_cases i <;> simp only [vec6] <;> first | exact h1_rng | exact h2001 | exact h2_rng)
-        have hmk : ∀ a2 a3 a5 a6, 2 ≤ a2 → a2 ≤ 2 * hminus → 2 ≤ a3 → a3 ≤ 2 * hminus → 2 ≤ a5 → a5 ≤ 2 * hminus → 2 ≤ a6 → a6 ≤ 2 * hminus →
-            ∀ i, i ≠ 0 → i ≠ 3 → 2 ≤ vec6 y1 a2 a3 2 a5 a6 i ∧ vec6 y1 a2 a3 2 a5 a6 i ≤ 2 * hminus :=
-          fun a2 a3 a5 a6 h2l h2h h3l h3h h5l h5h h6l h6h i hi0 hi3 => by
-            fin_cases i <;> first | exact absurd rfl hi0 | exact absurd rfl hi3 | exact ⟨by assumption, by assumption⟩
-        have hp1 := hpin_wing 1 (Or.inl rfl) (vec6 y1 y2 2 2 2 2) 2.001 rfl rfl (hmk _ _ _ _ (by linarith) h2h le_rfl h2m le_rfl h2m le_rfl h2m) (by norm_num) h2l hall.1 (by rw [hupd1]; exact h0000)
-        have hp2 := hpin_wing 2 (Or.inr (Or.inl rfl)) (vec6 y1 y2 y3 2 2 2) 2 rfl rfl (hmk _ _ _ _ (by linarith) h2h h3l h3h le_rfl h2m le_rfl h2m) le_rfl h3l hall.2.1 (by rw [hupd2]; exact hp1)
-        have hp4 := hpin_wing 4 (Or.inr (Or.inr (Or.inl rfl))) (vec6 y1 y2 y3 2 y5 2) 2 rfl rfl (hmk _ _ _ _ (by linarith) h2h h3l h3h h5l h5h le_rfl h2m) le_rfl h5l hall.2.2.1 (by rw [hupd4]; exact hp2)
-        exact hpin_wing 5 (Or.inr (Or.inr (Or.inr rfl))) (vec6 y1 y2 y3 2 y5 y6) 2 rfl rfl (hmk _ _ _ _ (by linarith) h2h h3l h3h h5l h5h h6l h6h) le_rfl h6l hall.2.2.2 (by rw [hupd5]; exact hp4)
-      · let a2 := if y2 ≤ 2.24 then (2 : ℝ) else y2; let a3 := if y3 ≤ 2.24 then (2 : ℝ) else y3
-        let a5 := if y5 ≤ 2.24 then (2 : ℝ) else y5; let a6 := if y6 ≤ 2.24 then (2 : ℝ) else y6
-        have hnz : ¬(a2 = 2 ∧ a3 = 2 ∧ a5 = 2 ∧ a6 = 2) := fun ⟨e2, e3, e5, e6⟩ => hall
-          ⟨by by_contra h; simp [a2, h] at e2; linarith, by by_contra h; simp [a3, h] at e3; linarith,
-           by by_contra h; simp [a5, h] at e5; linarith, by by_contra h; simp [a6, h] at e6; linarith⟩
-        have ha_ok : ∀ {v : ℝ}, 2 ≤ v → v ≤ 2 * hminus → (if v ≤ 2.24 then (2 : ℝ) else v) = 2 ∨ (2.24 ≤ (if v ≤ 2.24 then (2 : ℝ) else v) ∧ (if v ≤ 2.24 then (2 : ℝ) else v) ≤ 2 * hminus) :=
-          fun {v} _ hvh => by by_cases h : v ≤ 2.24; exact Or.inl (by simp [h]); exact Or.inr ⟨by simp [h]; linarith, by simp [h]; exact hvh⟩
-        have ha_rng : ∀ {v : ℝ}, 2 ≤ v → v ≤ 2 * hminus → 2 ≤ (if v ≤ 2.24 then (2 : ℝ) else v) ∧ (if v ≤ 2.24 then (2 : ℝ) else v) ≤ 2 * hminus :=
-          fun hvl hvh => by split_ifs; exact ⟨le_rfl, h2m⟩; exact ⟨hvl, hvh⟩
-        have hmk : ∀ c2 c3 c5 c6, (2 ≤ c2 ∧ c2 ≤ 2 * hminus) → (2 ≤ c3 ∧ c3 ≤ 2 * hminus) → (2 ≤ c5 ∧ c5 ≤ 2 * hminus) → (2 ≤ c6 ∧ c6 ≤ 2 * hminus) →
-            ∀ i, i ≠ 0 → i ≠ 3 → 2 ≤ vec6 y1 c2 c3 2 c5 c6 i ∧ vec6 y1 c2 c3 2 c5 c6 i ≤ 2 * hminus :=
-          fun _ _ _ _ h2 h3 h5 h6 i hi0 hi3 => by fin_cases i <;> first | exact absurd rfl hi0 | exact absurd rfl hi3 | exact h2 | exact h3 | exact h5 | exact h6
-        have h0 := hwing_nz a2 a3 a5 a6 (ha_ok (by linarith) h2h) (ha_ok h3l h3h) (ha_ok h5l h5h) (ha_ok h6l h6h) hnz
-        have hs1 := hpin_if 1 (Or.inl rfl) (vec6 y1 y2 a3 2 a5 a6) rfl rfl (hmk _ _ _ _ ⟨by linarith, h2h⟩ (ha_rng h3l h3h) (ha_rng h5l h5h) (ha_rng h6l h6h)) (by rw [hupd1]; exact h0)
-        have hs2 := hpin_if 2 (Or.inr (Or.inl rfl)) (vec6 y1 y2 y3 2 a5 a6) rfl rfl (hmk _ _ _ _ ⟨by linarith, h2h⟩ ⟨h3l, h3h⟩ (ha_rng h5l h5h) (ha_rng h6l h6h)) (by rw [hupd2]; exact hs1)
-        have hs4 := hpin_if 4 (Or.inr (Or.inr (Or.inl rfl))) (vec6 y1 y2 y3 2 y5 a6) rfl rfl (hmk _ _ _ _ ⟨by linarith, h2h⟩ ⟨h3l, h3h⟩ ⟨h5l, h5h⟩ (ha_rng h6l h6h)) (by rw [hupd4]; exact hs2)
-        exact hpin_if 5 (Or.inr (Or.inr (Or.inr rfl))) (vec6 y1 y2 y3 2 y5 y6) rfl rfl (hmk _ _ _ _ ⟨by linarith, h2h⟩ ⟨h3l, h3h⟩ ⟨h5l, h5h⟩ ⟨h6l, h6h⟩) (by rw [hupd5]; exact hs4)
-    -- Pin y4 ∈ [2, 2.30] down to 2 via iyo_y4slab_d4!
-    have hd3 : ∀ z : Fin 6 → ℝ, (tBox iyo_y4slab_d4_box).mem z → 0 < restDerivTarget 3 cfg z := by
-      obtain ⟨h0l', h0h', hlo', hhi'⟩ := checkBoxTsk_sound (by norm_num) (by norm_num) (show checkBoxTsk iyo_y4slab_d4_box 2 1 22627417 8000000 = true by decide)
-      have hsym_d3 : SymInvariant .v4 (RestTreeGoal [restDerivTarget 3 cfg] [] []) := by
-        have hp : ∀ p, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
-            ∀ z, RestTreeGoal [restDerivTarget 3 cfg] [] [] (permAct p z) → RestTreeGoal [restDerivTarget 3 cfg] [] [] z := fun p hp z hz => by
-          rcases hz with ⟨F, hF, hFp⟩ | ⟨_, hcg, _⟩ | ⟨_, ho, _⟩
-          · simp only [List.mem_singleton] at hF; subst hF
-            exact Or.inl ⟨_, List.mem_singleton.mpr rfl, by
-              rwa [restDerivTarget_perm_V4_all 3 cfg p hp (fun i => by rcases hp with rfl | rfl | rfl <;> fin_cases i <;> rfl) z,
-                show p 3 = 3 from by rcases hp with rfl | rfl | rfl <;> rfl] at hFp⟩
-          · cases hcg
-          · cases ho
-        exact ⟨hp cOxIdx1 (Or.inl rfl), hp cOxIdx2 (Or.inr (Or.inl rfl)), hp cOxIdx3 (Or.inr (Or.inr rfl))⟩
-      intro z hz
-      rcases restDeriv_tree_sound_analytic 3 cfg [] [] .v4 iyo_y4slab_d4_box iyo_y4slab_d4_tree iyo_y4slab_d4_ok
-        (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo') (tBox_del_of_tsk (by norm_num at h0l'; linarith) h0h' (fun i _ => hlo' i) hhi')
-        hsym_d3 z hz (fun h => absurd rfl h) with ⟨F, hF, hFp⟩ | ⟨_, hcg, _⟩ | ⟨_, ho, _⟩
-      · simp only [List.mem_singleton] at hF; subst hF; exact hFp
-      · cases hcg
-      · cases ho
-    have hpin4 := pin_axis_down_left 3 cfg (c_const := 0) (G := fun _ => False)
-      (a := vec6 y1 y2 y3 2 y5 y6) (b := vec6 y1 y2 y3 2.3 y5 y6)
-      (fun z hz i => by have hzi := (hz i).1; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6] at hzi <;> linarith [two_hplus_eq])
-      (fun z hz => dX_box_pos_tsk (by have := (hz 0).1; simp [vec6] at this; linarith [two_hplus_eq])
-        (by have := (hz 0).2; simp [vec6] at this; linarith) fun i hi => by
-          have hzi := hz i; rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact absurd rfl hi | (simp only [vec6] at hzi; exact ⟨by linarith, by linarith [two_hminus_hi_rat]⟩))
-      (fun z hz i => by
-        have hzi := hz i; fin_cases i <;> first | (simp only [cfg, cfgTsk, vec6, Bool.false_eq_true, ↓reduceIte] at hzi ⊢; linarith [two_h0_lt_two_hplus]) | (simp only [cfg, cfgTsk, vec6, ↓reduceIte] at hzi ⊢; linarith [two_hminus_lt_two_h0, two_h0_eq]))
-      (fun _ _ _ h => by cases h) (fun _ _ _ _ _ h => False.elim h)
-      (fun z hz hz3 => Or.inl (by
-        have hzeq : z = vec6 y1 y2 y3 2 y5 y6 := by
-          funext i; fin_cases i
-          · exact le_antisymm (hz 0).2 (hz 0).1
-          · exact le_antisymm (hz 1).2 (hz 1).1
-          · exact le_antisymm (hz 2).2 (hz 2).1
-          · exact hz3
-          · exact le_antisymm (hz 4).2 (hz 4).1
-          · exact le_antisymm (hz 5).2 (hz 5).1
-        rw [hzeq, add_zero]; exact hy4eq2))
-      (fun z hz _ => Or.inr (Or.inr (hd3 z (tBox_mem_of_check
-        (show checkSubBox iyo_y4slab_d4_box (vec6 6627 2 2 2 2 2) (vec6 2500 1 1 1 1 1)
-          (vec6 22627417 15397 15397 23 15397 15397) (vec6 8000000 6250 6250 10 6250 6250) = true by decide)
-        fun i => by
-          rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [vec6]
-          · have hz0 : z 0 = y1 := le_antisymm (hz 0).2 (hz 0).1; rw [hz0]; exact h1_rng
-          · have hzi := hz 1; simp only [vec6] at hzi; exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-          · have hzi := hz 2; simp only [vec6] at hzi; exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-          · have hzi := hz 3; simp only [vec6] at hzi; exact ⟨by norm_num; linarith, by norm_num; linarith⟩
-          · have hzi := hz 4; simp only [vec6] at hzi; exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩
-          · have hzi := hz 5; simp only [vec6] at hzi; exact ⟨by norm_num; linarith, by push_cast; linarith [two_hminus_hi_rat]⟩))))
-      (vec6 y1 y2 y3 y4 y5 y6) (fun i => by fin_cases i <;> simp [vec6, h4l, h4le])
-    have hpos := hpin4.resolve_right False.elim
-    rw [add_zero, cfgTsk_eq] at hpos; exact Or.inl (le_of_lt hpos)
+  have hmem : (tBox iyoBox).mem (vec6 y1 y2 y3 y4 y5 y6) := fun i => by
+    fin_cases i <;>
+      simp only [tBox, iyoBox, qHp, qS8Hi, q2001, q2, qHmHi, vec6] <;>
+      norm_num <;>
+      first
+        | exact ⟨by linarith [two_hplus_rat], le_trans h1h sqrt8_le_rat⟩
+        | exact ⟨by linarith, by linarith [two_hminus_hi_rat]⟩
+  have hpos : 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ (vec6 y1 y2 y3 y4 y5 y6) :=
+    iyo_r_ok (vec6 y1 y2 y3 y4 y5 y6) hmem
+  have hlm : ∀ i : Fin 6, if (cfgTsk false).lmMask i then vec6 y1 y2 y3 y4 y5 y6 i ≤ 2 * h0 else 2 * h0 ≤ vec6 y1 y2 y3 y4 y5 y6 i := by
+    intro i; fin_cases i <;>
+      simp only [cfgTsk, vec6, Bool.false_eq_true, ↓reduceIte] <;>
+      first | linarith [two_h0_lt_two_hplus] | linarith [two_hminus_lt_two_h0]
+  have hcfg : (⟨qG1, iyoLm, q0, q0, false⟩ : RestFormulaCfg) = cfgTsk false := rfl
+  have heq : restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ (vec6 y1 y2 y3 y4 y5 y6) = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
+    rw [hcfg, ← restGamma4F_eq_target (cfgTsk false) _ hlm]; exact cfgTsk_eq false y1 y2 y3 y4 y5 y6
+  exact Or.inl (le_of_lt (heq ▸ hpos))
+
+end TargetAConcav
 
 end Kepler.Nli.RestCompact.CloseW1A
