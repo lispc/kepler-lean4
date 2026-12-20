@@ -344,7 +344,11 @@ def run_dag_build(
     mtime_cache: dict[str, float] = {}
     need_build: set[str] = set()
     for m in order:
-        if force or not is_up_to_date(m, lean_dir, olean_root, deps, mtime_cache):
+        if (
+            force
+            or any(d in need_build for d in deps.get(m, []))
+            or not is_up_to_date(m, lean_dir, olean_root, deps, mtime_cache)
+        ):
             need_build.add(m)
 
     skipped = len(order) - len(need_build)
@@ -590,9 +594,15 @@ def main() -> int:
     deps, order, missing = build_import_dag(lean_dir, roots)
     depth = compute_dag_depth(deps, order)
     mtime_cache: dict[str, float] = {}
-    up_to_date = sum(
-        1 for m in order if (m not in missing) and is_up_to_date(m, lean_dir, olean_root, deps, mtime_cache)
-    )
+    need_preview: set[str] = set()
+    for m in order:
+        if (
+            m in missing
+            or any(d in need_preview for d in deps.get(m, []))
+            or not is_up_to_date(m, lean_dir, olean_root, deps, mtime_cache)
+        ):
+            need_preview.add(m)
+    up_to_date = len(order) - len(need_preview)
 
     print(f"=== Kepler Bounded-RAM Verifier ({platform.system()} / {platform.machine()}) ===")
     print(f"  Repo root:       {repo_root}")
