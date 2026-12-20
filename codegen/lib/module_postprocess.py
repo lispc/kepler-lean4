@@ -374,19 +374,19 @@ TRACKED_IN_MANIFEST_RELS: frozenset[str] = frozenset({
 
 
 def build_tracked_context(repo: Path, manifest_all_rels: set[str] | None = None) -> TrackedContext:
-    """Scan tracked `lean/Kepler/**/*.lean` files once for Tier-1/Tier-2 classification."""
+    """Scan handwritten (non-generated) `lean/Kepler/**/*.lean` files once for Tier-1/Tier-2 classification."""
+    man = (manifest_all_rels or set()) - TRACKED_IN_MANIFEST_RELS
     tracked: set[str] = set()
     if (repo / ".git").exists():
         try:
             out = subprocess.check_output(["git", "-C", str(repo), "ls-files"], text=True)
-            tracked = {ln for ln in out.splitlines() if ln}
+            tracked = {ln for ln in out.splitlines() if ln and ln not in man}
         except Exception:
             tracked = set()
 
     if not tracked:
         # Clean-clone tarball without `.git/`: every existing `.lean` file not in active
-        # generated manifests (plus tracked files listed in manifests) is treated as tracked.
-        man = (manifest_all_rels or set()) - TRACKED_IN_MANIFEST_RELS
+        # generated manifests (plus tracked files listed in manifests) is treated as handwritten.
         for p in (repo / "lean" / "Kepler").rglob("*.lean"):
             rel = p.relative_to(repo).as_posix()
             if rel not in man:
