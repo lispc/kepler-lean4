@@ -62,9 +62,10 @@
 - **arXiv 技术论文定稿**：`paper/{main.tex,references.bib,Makefile,README.md,kepler_lean4.pdf}`（25 页 PDF，0 占位符）。
 
 ### 后续排队队列
-1. **外部平台提交与对齐**：`leanprover/lean-eval`（私有提交仓 `lispc/kepler-lean-eval` 已同步至 `0248033` / `d12e637`，**`1,303` 模块、原生 `autoImplicit = false`**，并已触发评测 `01a28db9-d199-72ec-b94b-8fbbdd874a57`）与 SAIR Mathathon P15。
-2. **（已完成）默认 `autoImplicit = false`**：已在 `8967641` 合入 `lean/lakefile.toml` 并清零全仓 36 个隐式绑定依赖模块。
-3. **可选清理**：移除已退出 `Kepler.Spec` 闭包的 4 个旧 `RestDagFast*` 源文件及剩余非阻断 linter info/warning。
+1. **`v2.3` 数学捷径与引擎收敛战役（已立项）**：见 [`docs/v23-optimization-backlog.md`](v23-optimization-backlog.md)（首轮执行 `S1, S2b, S3(w1,w2), S4, S5, M1, M2, M3, T1, T2`；`S2a, S3(w3), M4, T3, T4, P7` 与已证否项入档备查）。
+2. **外部平台提交与对齐**：`leanprover/lean-eval`（私有提交仓 `lispc/kepler-lean-eval` 已同步至 `0248033` / `d12e637`，**`1,303` 模块、原生 `autoImplicit = false`**，并已触发评测 `01a28db9-d199-72ec-b94b-8fbbdd874a57`）与 SAIR Mathathon P15。
+3. **（已完成）默认 `autoImplicit = false`**：已在 `8967641` 合入 `lean/lakefile.toml` 并清零全仓 36 个隐式绑定依赖模块。
+4. **可选清理**：移除已退出 `Kepler.Spec` 闭包的 4 个旧 `RestDagFast*` 源文件及剩余非阻断 linter info/warning。
 
 ---
 
