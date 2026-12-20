@@ -49,7 +49,7 @@
 | **4. `Kepler/LP/`** | `DenseCore` Farkas 对偶 + `GeoCore` + `Tables` + `Model` | `88` / `57.6k` | `0.385 h` | `0.299 h` |
 | **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`、`Fermat5D`、`BernPoly`、母定理 | `278` / `177.0k` | `1.164 h` | `0.831 h` |
 
-全部 `807` 个活跃清单条目（`.gitignore` 证书分片）均可从 `43.0 MiB` 去重入库 `codegen/` 种子确定性物化（已在干净 `git archive` 导出上实测 `807 / 807` SHA-256 比特精确通过，零 tracked 文件被修改）。
+按 2026-12-20 裁决，全部活跃 `Kepler.Spec` 生成证书 `.lean` 文件（手写 + 生成合计约 60 万行）直接显式纳入 git 追踪，普通验证者无需执行任何 codegen 步骤；`codegen/` 种子与 `manifest*.sha256` 退居为**开发者/维护者再生与哈希审计工具**（`v2.2.0` / `0248033` 历史锚点实测 `807 / 807` 条目可从 `43.0 MiB` 种子比特精确复现）。
 
 ---
 
@@ -62,9 +62,9 @@ kepler-lean4/
 ├── AGENTS.md                        # 编译护栏、代码卫生与验收硬规则
 ├── DECISIONS.md                     # 架构裁决日志（ADRs）
 ├── paper/kepler_lean4.pdf           # arXiv 格式技术论文与 LaTeX 源码
-├── codegen/                         # 证书生成器 + 种子 + SHA-256 清单
+├── codegen/                         # 开发者证书生成器 + 种子 + SHA-256 清单
 ├── scripts/
-│   ├── materialize_certs.py         # 一键生成并校验全部 24 个活跃证书分片族
+│   ├── materialize_certs.py         # 开发者工具：再生并校验活跃证书分片族
 │   ├── verify.py                    # 内存受控 DAG 编译与标准三公理审计
 │   ├── run_leanchecker.py           # 内存受护裸 C++ `leanchecker` 重验器
 │   ├── check_acceptance_targets.py  # 验收闭包与入口静态自检
@@ -89,26 +89,35 @@ kepler-lean4/
 
 ## 全新克隆复现与验证
 
-前置环境：[elan](https://github.com/leanprover/elan)（自动读取 `lean/lean-toolchain` `v4.37.0`）与 Python `≥ 3.12`。
+前置环境：[elan](https://github.com/leanprover/elan)（自动读取 `lean/lean-toolchain` `v4.37.0`）；静态闸与 `verify.py`/`run_leanchecker.py` 可选依赖 Python `≥ 3.12`。**普通验证者无需 C/C++17、GLPK 或运行任何 codegen 脚本**——活跃生成证书 `.lean` 文件直接追踪在 git 中（2026-12-20 裁决；实际 `.gitignore` 清理与一次性入库随 `v2.3` 收官合入）。
 
 > `defaultTargets = ["KeplerSpec"]` 已覆盖完整证明；`≤ 36 GB` 内存机器请设 `LEAN_NUM_THREADS=6`，勿运行 `lake build Kepler`（通配全树）。
 
 ```sh
-# 1. 从入库种子物化全部 24 个活跃证书族（< 2 分钟）
-python3 scripts/materialize_certs.py --all --verify
-
-# 2. 运行全部静态治理与可信卫生门禁（0 Lean）
-python3 scripts/check_codegen.py
-python3 scripts/check_acceptance_targets.py
-python3 scripts/check_antipatterns.py
-
-# 3. 标准 Lake 编译（默认构建 KeplerSpec，涵盖 Kepler.Final）+ 标准三 `#print axioms`
+# 1. 标准 Lake 编译（默认构建 KeplerSpec，涵盖 Kepler.Final）+ 标准三 `#print axioms`
 (cd lean && lake exe cache get && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
 # （可选：带实时 RSS 护栏与逐模块耗时 TSV 的构建脚本：）
 # python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
 
-# 4. 独立裸 C++ 内核全库重验 Kepler.Spec 闭包（FastReplay，约 22m 34s）
+# 2. （可选）静态治理与可信卫生门禁（0 Lean）
+python3 scripts/check_acceptance_targets.py
+python3 scripts/check_antipatterns.py
+python3 scripts/check_codegen.py
+
+# 3. 独立裸 C++ 内核全库重验 Kepler.Spec 闭包（FastReplay，约 22m 34s）
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
+```
+
+### 开发者维护：证书再生与哈希校验（`codegen/`）
+
+仅维护者改动生成器或种子时才需要 C/C++17 与 GLPK：
+
+```sh
+# 快速校验已入库生成证书的 SHA-256 清单（< 0.2s，无需 GLPK）
+python3 scripts/materialize_certs.py --all --verify-only
+
+# 离线全量再生并比特精确校验（需要 C/C++17 + GLPK）
+python3 scripts/materialize_certs.py --all --verify
 ```
 
 最新 `v2.2.0` 实测（`0248033`：`3.510 CPU·h`、`26m 59s` 冷编译、`1,303 / 1,303` `FastReplay` `22m 34s` / `1.864 CPU·h`，并于 `2026-12-19` 在标准 6h 评测机上用 `5h 19m` 一次通过官方 [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) 验收）、历史 `v2.1.0`（`45m 42s`、`1,656 / 1,656` `leanchecker`）及 `v2.0.0` 审计档案（`2,848 / 2,848` + `SafeVerify`）见 [`docs/AUDIT.md`](docs/AUDIT.md)，实时推进清单见 [`docs/priority-queue.md`](docs/priority-queue.md)，技术论文见 [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf)，槽位与内存协议见 [`AGENTS.md`](AGENTS.md) §4–5。

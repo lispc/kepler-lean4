@@ -4,9 +4,9 @@
 Checks:
 1. `codegen/REGISTRY.tsv` schema validity & every non-`-` entry_script exists.
 2. `codegen/lib/emit.py` self-tests (header check, `-/` lexer guard, forbidden token guard,
-   max_lines guard, git policy threshold <=20 files & <=5,000 lines).
-3. Any `IGNORED_WITH_MANIFEST` family whose manifest exists and whose generated files
-   are present on disk verifies clean against its sha256 manifest.
+   max_lines guard, git policy classification: `TRACKED` vs `TRACKED_WITH_MANIFEST`).
+3. Any `IGNORED_WITH_MANIFEST` or `TRACKED_WITH_MANIFEST` family whose manifest exists and
+   whose generated files are present on disk verifies clean against its sha256 manifest.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ REQUIRED_COLS = [
     "notes",
 ]
 VALID_STATUS = {"ACTIVE", "FROZEN", "LEGACY"}
-VALID_POLICY = {"TRACKED", "IGNORED_WITH_MANIFEST"}
+VALID_POLICY = {"TRACKED", "TRACKED_WITH_MANIFEST", "IGNORED_WITH_MANIFEST"}
 
 
 def run_selftests() -> list[str]:
@@ -66,13 +66,13 @@ def run_selftests() -> list[str]:
         errs.append("selftest failed to enforce max_lines=2000")
     except ValueError:
         pass
-    # 6. Git policy threshold
+    # 6. Git policy classification (all active certs tracked; manifest for large families)
     if emit.check_git_policy(20, 5000) != "TRACKED":
         errs.append("selftest check_git_policy(20, 5000) != TRACKED")
-    if emit.check_git_policy(21, 100) != "IGNORED_WITH_MANIFEST":
-        errs.append("selftest check_git_policy(21, 100) != IGNORED_WITH_MANIFEST")
-    if emit.check_git_policy(1, 5001) != "IGNORED_WITH_MANIFEST":
-        errs.append("selftest check_git_policy(1, 5001) != IGNORED_WITH_MANIFEST")
+    if emit.check_git_policy(21, 100) != "TRACKED_WITH_MANIFEST":
+        errs.append("selftest check_git_policy(21, 100) != TRACKED_WITH_MANIFEST")
+    if emit.check_git_policy(1, 5001) != "TRACKED_WITH_MANIFEST":
+        errs.append("selftest check_git_policy(1, 5001) != TRACKED_WITH_MANIFEST")
     # 7. Zero-Mathlib leaf/core heavy-import guard
     try:
         emit.assert_safe_lean_source(

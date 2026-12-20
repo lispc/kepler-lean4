@@ -1,17 +1,18 @@
 # `v2.3` Mathematical Shortcuts & Engine Convergence Backlog
 
 > **LIVE** — Tracks the `v2.3` optimization campaign (baseline: `v2.2.0` / `0248033` / `d33d50b`: `1,303` `Kepler.Spec` modules, `575` tracked `lean/Kepler/**/*.lean` files / `404,055` reachable tracked LOC, `430,880` reachable untracked LOC, `3.510 CPU·h` cold build, `1.864 CPU·h` `FastReplay`).
-> **Current `main` anchor (`a3fbd83`)**: `Kepler.Final = 1,096`, `Kepler.Spec = 1,097` (**`-206` modules** vs `1,303`), `KeplerText = 224`, **`497` tracked `.lean` files** (**`-78`** vs `575`).
-> **Campaign priority (user decision, 2026-12-20)**: **Speed #1, cleanliness/LOC #2.** Only `S1 (+ S2b closed_only)`, `M3b`, `M1.3b`, and `T4b` remain in flight; all other backlog candidates are explicitly **PAUSED / DEFERRED**.
+> **Current `main` anchor (`d3bcb66`)**: `Kepler.Final = 1,078`, `Kepler.Spec = 1,079` (**`-224` modules** vs `1,303`), `KeplerText = 224`, **`479` tracked `.lean` files** (**`-96`** vs `575`).
+> **Campaign priority (user decision, 2026-12-20)**: **Speed #1, cleanliness/LOC #2.** Only `S1 (+ S2b closed_only)`, `M1.3b`, and `T4b` remain in flight; all other backlog candidates are explicitly **PAUSED / DEFERRED**.
+> **Generated-cert Git policy (user decision, 2026-12-20)**: All active `Kepler.Spec` generated `.lean` certificates are tracked directly in git (`codegen/` + `materialize_certs.py` become developer/maintainer tools; ordinary verifiers need only `elan` + `lake build`). The atomic `.gitignore` cleanup + `git add` of the final ~50–55 MB active certs + zero-GLPK CI switch lands immediately once `w3-m1-3b`, `w3-s1`, and `w3-t4b` merge.
 > Every change must preserve `Kepler.Spec` and `Kepler.Final` signatures identically under True Standard Three `[propext, Classical.choice, Quot.sound]`, zero `sorryAx`, zero `native_decide`, zero `unsafe`/`implemented_by`/`@[extern]`.
 
 ---
 
-## 1. `v2.3` Campaign Status (`main = a3fbd83`)
+## 1. `v2.3` Campaign Status (`main = d3bcb66`)
 
 Concurrency cap: at most **5 active subagents** (`Workspace="share"`, no timeouts), 5-slot cooperative Lean v4.37.0 lock (`/tmp/lean_slot{1..5}.d`, `lean ≤ 5`, total RSS `≤ 24 GB`, `vm_pressure < 2`, `--threads=1`, zero symlinks). Fast-landing protocol codified in [`AGENTS.md`](../AGENTS.md) §5 (`ed6440c`).
 
-### 1.1 Merged on `main` (15 optimization entries + 2 infra commits)
+### 1.1 Merged on `main` (16 optimization entries + 2 infra commits)
 
 | Commit | Item | Key Measured Impact |
 |---|---|---|
@@ -32,14 +33,14 @@ Concurrency cap: at most **5 active subagents** (`Workspace="share"`, no timeout
 | `8c8ce84` | *Tooling* | Fixed transitive dirty-dependency propagation in `scripts/verify.py` |
 | `5d96ed9` | **M1.3a** | Migrated W5b (18→6 shards), `1085358243`, `8082208587`, `1642527039`, `C3_s8_30_y4_c3_mu0`, and `IyouSharpV2*` off `FlatCore`/`FlatJet56` (`-13` Spec mods) |
 | `a3fbd83` | **S2b** | Open-hole `azim_tau` Euler disk Farkas LP in `CheckerS7A` + bit-packed `CheckerS7AzimFast` v2 (`distinct_tag7` `3,016 → 576` [`-80.9%`], `144 → 103` files, `109,326 → 78,496` untracked LOC; currently being speed-tuned to `closed_only` inside `w3-s1` — see §1.3) |
+| `d3bcb66` | **M3b** | Bypassed 4-layer LP alignment bridge (`LitRowsP3..P7`, `Model/{Families,SemKit}`, `SoundAlignA..F`) and retired 5 dead v1 LP modules (`ColMajor`, `ColMajorRealSound`, `TermBound`, `LPSchema`, `TreeCoverBridge`) (`-18` Spec mods, `-6,873` tracked LOC) |
 
-*(Last Wave Checkpoint `task-608` passed 100% through `a323494` + `8c8ce84` in `18m19s` with `AxiomAudit.lean` 5/5 Std3; next Wave Checkpoint + final `run_leanchecker.py --fast-replay` runs once the 4 active lanes land.)*
+*(Last Wave Checkpoint `task-608` passed 100% through `a323494` + `8c8ce84` in `18m19s` with `AxiomAudit.lean` 5/5 Std3; next Wave Checkpoint + final `run_leanchecker.py --fast-replay` runs once the 3 active lanes land.)*
 
-### 1.2 In-Flight Lanes (4/5 active, disjoint file ownership)
+### 1.2 In-Flight Lanes (3/5 active, disjoint file ownership)
 
 | Lane | Items | Scope & Target Impact |
 |---|---|---|
-| `w3-m3b` | **M3b** | 4-layer LP bridge bypass — retire `Tables/LitRowsP3..P7`, `Model/{Families,SemKit}`, `DenseCore/SoundAlignA..F`, plus newly dead v1 LP modules (`ColMajor`, `TermBound`, `LPSchema`, `TreeCoverBridge`, etc.) |
 | `w3-m1-3b` | **M1.3b** | Extract `BoxQRCore`, sever remaining legacy couplings (`FlatCoreV2Sound`, delete `DagFoldBridge`), retire `FlatCore*`/`FlatJet56*`/`LpCompact.Core*`/`OxCompact.Core*` |
 | `w3-s1` | **S1 + S2b `closed_only`** | Switch `STATIC_PEEL_FLAGS` to `--azim-min-closed 99` (`80m → ~17.6m`, `54.3 MB → 16.87 MB`, keeping identical `576` surviving graphs); delete `Graphs/ArchiveData/**` (incl. sole grandfathered `>2,000` LOC `Hex.lean`), `GoodList` shards, `S7FilterFgraph`, `S7Cover*`, `S7Lists*`, `WM*GraphsEq`, collapse `ArchTree` `16 → 4` files, prune `DenseCore/Fleet` `3,129 → 576` graphs |
 | `w3-t4b` | **T4b** | Offline 1–2 step strong-branching lookahead on the `16` `Mx` graphs (esp. 5 `MxGG` whales = `3,235` leaves) + Top `25–30` `S2b`-surviving `M25` graphs, zero Lean kernel changes (writes directly to `codegen/lp_densecore/seeds/*` + `opt_strong_branch.py`) |

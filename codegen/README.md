@@ -3,12 +3,13 @@
 > **LIVE（2026-12-10 确立）** — 所有新增 Lean 证书/数据代码生成器的统一归口与质量闸门。
 > 全仓生成器清单见 [`REGISTRY.tsv`](REGISTRY.tsv)；静态自检命令：`make check-codegen`（`python3 scripts/check_codegen.py`）。
 
-## 1. 进 git vs `.gitignore` 硬门槛（2026-12-10 裁决）
+## 1. Git 策略：活跃证书全量 Tracked + 开发者再生与哈希校验（2026-12-20 裁决，取代 2026-12-10 门槛）
 
-| 生成物规模 | Git 策略 | 要求 |
+| 生成物类别 | Git 策略 | 要求 |
 |---|---|---|
-| **小生成物**（`≤ 20` 文件 **且** 总计 `≤ 5,000` 行，如 `BernPoly` 7 叶 `Has1Bridge782S3.lean`、`SlimXLL` 52 叶） | **Tracked 进 git** | 生成器入 `codegen/<family>/`，文件头带 3 行来源注释，便于直接阅读与审计 |
-| **大生成物**（`> 20` 文件 **或** 总计 `> 5,000` 行，如批量 `Ox` 分片、`LP` 批模块、大规模证书树） | **`.gitignore`（不进 git）** | 复用 `wt1emit` / `m05` 已验证协议：只把**生成器脚本 + 紧凑输入/种子 + `manifest.sha256`** 提交进 git，提供确定性重建与校验命令 |
+| **小活跃生成物**（`≤ 20` 文件 **且** 总计 `≤ 5,000` 行，如 `BernPoly` 7 叶 `Has1Bridge782S3.lean`、`SlimXLL` 52 叶） | **`TRACKED`** | 直接提交进 git，生成器入 `codegen/<family>/`，文件头带 3 行来源注释 |
+| **大活跃生成物**（`Kepler.Spec` 可达，但 `> 20` 文件 **或** `> 5,000` 行） | **`TRACKED_WITH_MANIFEST`** | **同样直接显式提交进 git**，使普通验证者只需 `git clone` + `elan` + `lake build`（无需 C/C++、GLPK 或跑 codegen）；`codegen/<family>/`、紧凑种子与 `manifest*.sha256` 仅作**开发者/维护者再生与比特精确校验工具** |
+| **历史退役生成物**（不再被 `Kepler.Spec` 引用，如旧 `M05`/`ProdCert`/`Has140`/`T11Direct`/`M3`/`M25` 等） | **`IGNORED_WITH_MANIFEST`** | 继续保持 `.gitignore`，仅保留历史生成器/种子/清单备查 |
 
 ## 2. 新生成器「三件套」准入标准
 

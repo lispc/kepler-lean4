@@ -5,15 +5,15 @@
 
 ## 1. 核心审计与推进账本
 
-- **[`AUDIT.md`](AUDIT.md)** — **独立审计与可复现档案**：`v2.0.0`（`1d1835eda`）全图 `leanchecker` + `SafeVerify` 完整认证记录，以及 `v2.0.0` 之后的实测冷编进展。
-- **[`priority-queue.md`](priority-queue.md)** — **实时运营账本与 `v2.1.0` 路线图**：当前 `main` 指标、在飞车道、依赖门控排队清单与止损规则。
+- **[`AUDIT.md`](AUDIT.md)** — **独立审计与可复现档案**：`v2.2.0`（`0248033`）冷编与 `1,303/1,303` `FastReplay` 记录，以及历史 `v2.1.0` / `v2.0.0` `leanchecker` + `SafeVerify` 完整认证档案。
+- **[`priority-queue.md`](priority-queue.md)** — **实时运营账本与 `v2.3` 推进路线**：当前 `main` 指标、在飞车道、依赖门控排队清单与止损规则。
 - **[`statement-fidelity.md`](statement-fidelity.md)** — **陈述保真度对照**：`Kepler.the_kepler_conjecture_e2e` 与 Flyspeck 的逐项对照，以及 `DensityBridge` 三合一无条件陈述范围。
 - **[`submission-readiness.md`](submission-readiness.md)** — **外部提交与社区外溢**：SAIR Mathathon P15、`lean-eval`、`Sphere-Packing-Lean`、`leanblueprint` 与 Mathlib/Reservoir 拆包清单。
 
 ## 2. 架构、工具与开发规范
 
 - **[`architecture.md`](architecture.md)** — **五支柱证书架构与 TCB**：各支柱职责、纯内核证书验证流水线与 Hales 原书的 4 项稳定结构差异。
-- **[`tools.md`](tools.md)** — **构建、验收与重放工具手册**：`materialize_certs.py`、`verify.py`、`run_leanchecker.py`、静态闸门与五槽单模块编译规范。
+- **[`tools.md`](tools.md)** — **构建、验收与重放工具手册**：标准 `lake build`、`verify.py`、`run_leanchecker.py`、静态闸门、五槽单模块编译规范及开发者 `codegen`/`materialize_certs.py` 工具。
 - **[`nli-checker-inventory.md`](nli-checker-inventory.md)** — **现役 NLI 引擎清册**：`Kepler/Nli/Engines/` 下在役零-Mathlib 引擎与分片对应关系。
 - **[`nli-algorithm-playbook.md`](nli-algorithm-playbook.md)** — **NLI 算法选型指南**：多范式分支定界、多项式认证与母定理选型参考。
 - **[`pitfall-register.md`](pitfall-register.md)** — **全仓高频雷区登记册**（`AGENTS.md` §7 的完整条目）。

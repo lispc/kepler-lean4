@@ -62,7 +62,7 @@
 - **arXiv 技术论文定稿**：`paper/{main.tex,references.bib,Makefile,README.md,kepler_lean4.pdf}`（25 页 PDF，0 占位符）。
 
 ### 后续排队队列
-1. **`v2.3` 数学捷径与引擎收敛战役（收官阶段，当前 `main = a3fbd83`）**：见 [`docs/v23-optimization-backlog.md`](v23-optimization-backlog.md)。已合入 15 笔优化（`T1`, `S5`, `M1.1`, `M2+T2`, `M1.4`, `S4`, `S3 w1/w2`, `T3`, `M1.2`, `M4 Part 1`, `M3a`, `T4a Target A`, `M1.3a`, `S2b`），`Kepler.Spec` 模块 **`1,303 → 1,097`（`-206`）**、tracked `.lean` 文件 **`575 → 497`（`-78`）**。**速度优先裁决**：4 路在飞车道收尾（`M3b`、`M1.3b`、`S1 + S2b closed_only [--azim-min-closed 99, ~80m→17.6m, 54.3→16.87 MB]`、`T4b` 离线 Strong-Branching 优化 `MxGG`+Top `M25`）；其余备选项（未用 NLI 合取项、`S2a`、`M4 Part 2`、`S3 w3`、`P7`、`_p2/_p3/_p4` 去重）均暂缓。全量 `v2.3` 实测冷编与 `FastReplay` 将在 4 路合入后更新至 §1。
+1. **`v2.3` 数学捷径与引擎收敛战役（收官阶段，当前 `main = d3bcb66`）**：见 [`docs/v23-optimization-backlog.md`](v23-optimization-backlog.md)。已合入 16 笔优化（含 `M3b` `d3bcb66`），`Kepler.Spec` 模块 **`1,303 → 1,079`（`-224`）**、tracked `.lean` 文件 **`575 → 479`（`-96`）**。**速度优先裁决**：3 路在飞车道收尾（`M1.3b`、`S1 + S2b closed_only [--azim-min-closed 99, ~80m→17.6m, 54.3→16.87 MB]`、`T4b` 离线 Strong-Branching 优化 `MxGG`+Top `M25`）；其余备选项均暂缓。**生成证书入库裁决（2026-12-20）**：活跃 `Kepler.Spec` 生成 `.lean` 证书改为全量 `tracked` 进 git、`codegen/` 退居为开发者工具（实际 `.gitignore` 清理 + `git add` + 零 GLPK CI 切换随 3 路收尾原子落地）。全量 `v2.3` 实测冷编与 `FastReplay` 将在收官后更新至 §1。
 2. **外部平台提交与对齐**：`leanprover/lean-eval`（私有提交仓 `lispc/kepler-lean-eval` 已同步至 `0248033` / `d12e637`，**`1,303` 模块、原生 `autoImplicit = false`**，并已触发评测 `01a28db9-d199-72ec-b94b-8fbbdd874a57`）与 SAIR Mathathon P15。
 3. **（已完成）默认 `autoImplicit = false`**：已在 `8967641` 合入 `lean/lakefile.toml` 并清零全仓 36 个隐式绑定依赖模块。
 4. **可选清理**：移除已退出 `Kepler.Spec` 闭包的 4 个旧 `RestDagFast*` 源文件及剩余非阻断 linter info/warning。

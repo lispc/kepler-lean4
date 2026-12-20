@@ -203,7 +203,14 @@ def verify_manifest(
 
 
 def check_git_policy(num_files: int, total_lines: int) -> str:
-    """Return canonical git tracking policy per codegen/README.md §1."""
+    """Return canonical git tracking policy per codegen/README.md §1.
+
+    Per the 2026-12-20 decision, all active generated certificate families are
+    tracked directly in git so ordinary verifiers need only `elan` + `lake build`.
+    Large families additionally carry a SHA-256 manifest (`TRACKED_WITH_MANIFEST`)
+    for developer regeneration & audit; `IGNORED_WITH_MANIFEST` is reserved for
+    legacy/retired historical families only.
+    """
     if num_files <= 20 and total_lines <= 5000:
         return "TRACKED"
-    return "IGNORED_WITH_MANIFEST"
+    return "TRACKED_WITH_MANIFEST"

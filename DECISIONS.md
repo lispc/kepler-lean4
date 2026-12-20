@@ -15,9 +15,18 @@
 | **ADR-7 性能对齐与预算** | 2026-12-10 | 保留禁盲跑 >3× 暴力农场精神，简化旧 `hol-parity-analyst` 六维卡流程：按 `docs/nli-algorithm-playbook.md` 开工 5 条核查，预计墙钟 >5 h 须先汇报审批；资源预算耗尽只记 `PAUSE_COST` 不判数学 NO-GO |
 | **ADR-8 Text 目录与分层重构** | 2026-12-10 | 禁止再向 `Kepler/Text/` 放入新 NLI/LP 或根目录平铺 `*Auto<N>`/`Part<N>`；按 `T0/T1/T2/T3` 爆炸层级整理（T3 93 模块在 4.32 冻结） |
 | **ADR-9 本机并发与验证硬闸** | 2026-11-19 / 12-10 | 禁裸 `lake build`；唯一合法编译 = 单文件 `lean --threads=1` + **5 槽锁** `/tmp/lean_slot{1,2,3,4,5}.d`（**`lean ≤ 5 ∧ RSS ≤ 24 GB ∧ pressure < 2`**，2026-12-10 放宽）+ `PPID=1` 自杀 + 0 symlink 池；subagent 永不超时；验收 root = `Kepler.Final`（`KeplerAcceptance`）+ 编排者亲跑 `#print axioms` |
-| **ADR-10 Codegen 治理与代码瘦身门槛** | 2026-12-10 | 新生成器归口 `codegen/<family>/` + `REGISTRY.tsv` + `codegen/lib/`（含零-Mathlib `Core/Sound` 拆层与 `forbid_heavy_imports` 硬闸）+ `make check-codegen`；`≤20` 文件且 `≤5,000` 行可 tracked 进 git，超出走 `.gitignore` + `manifest.sha256`；新代码强制紧凑格式压薄 5–10×；`ByteArray`/`Array Nat` 单行字面量数据-代码分离与 **`LP/M05 v2`（`CertCore` 零 Mathlib + 173 批 × ~250 条 + `noncomputable def`，42,889→173 文件、94 h→15–22 h，等 hLP 闭合 `lpArchiveCertificatesDebt` 后或 4.36+ 升级窗口前花 ~2–3 h 墙钟一次替换）** 列为已批后续工程备忘 |
+| **ADR-10 Codegen 治理与活跃证书全量入库** | 2026-12-10 / **12-20 升级** | 新生成器归口 `codegen/<family>/` + `REGISTRY.tsv` + `codegen/lib/`（含零-Mathlib `Core/Sound` 拆层与 `forbid_heavy_imports` 硬闸）+ `make check-codegen`；**2026-12-20 裁决**：活跃 `Kepler.Spec` 生成证书全量显式 `tracked` 进 git（`TRACKED` / `TRACKED_WITH_MANIFEST`），`codegen/` + 种子 + `manifest*.sha256` + `scripts/materialize_certs.py` 转为**开发者/维护者工具**（普通验证者只需 `elan` + `lake build`）；仅历史退役族保留 `IGNORED_WITH_MANIFEST` / `.gitignore` |
 
 ---
+
+## 2026-12-20 — 活跃生成证书全量纳入 git 追踪，codegen 转为开发者工具（ADR-10 升级，用户裁决）
+
+- **裁决**：取代 2026-12-10 的「`> 20` 文件或 `> 5,000` 行一律 `.gitignore`」门槛——**全部活跃 `Kepler.Spec` 生成证书 `.lean` 文件今后均显式 `tracked` 进 git**（大族记为 `TRACKED_WITH_MANIFEST`，保留 `manifest*.sha256`）；`codegen/`、紧凑种子与 `scripts/materialize_certs.py` 退居为**开发者/维护者的证书再生与比特精确审计工具**，不再是普通验证者的前置步骤。历史退役/归档族（`M05`、`U2Asm`、`ProdCert`、`Has140`、`T11Direct`、`M3`、`M25`、`wt1` 等）继续保留 `.gitignore` / `IGNORED_WITH_MANIFEST`。
+- **依据与核查**：
+  1. 经过 `v2.2`–`v2.3` 收敛，全仓 `Kepler.Spec` 总代码量仅 ~60 万行（`d3bcb66` 时 `613` 个未追踪活跃证书约 `269.7k` LOC / `106.7 MB`；待 `w3-s1` 将 `StaticCert` 切至 `closed_only` `16.9 MB` 并把 `DenseCore/Fleet` 剪至 `576` 图后仅约 `~50–55 MB` 源码），直接进 git 体量完全可控。
+  2. 普通验证者只需 `git clone` + `elan`（`v4.37.0`）+ `lake build`，**无需安装 C/C++17、GLPK 或运行任何 codegen 脚本**。
+  3. 实测全部 `613` 个现役生成 `.lean` 文件已 100% 通过 `check_antipatterns.py` 全部 6 项静态检查（`0` 违规、`0` 个文件 `> 2,000` LOC、`0` `sorry`/`axiom`/`native_decide`/`unsafe`）。
+- **落地节奏**：本笔先升级治理脚本与全部文档口径；为避免把即将被 `w3-s1` 替换的 ~55 MB 临时 `cur_s2b`/全量 `Fleet` 大 blob 永久写入 git 历史，实际删除 `.gitignore` 活跃条目、`git add` 最终生成证书及 CI 切换至零 GLPK `--verify-only` 将在 `w3-m1-3b` / `w3-s1` / `w3-t4b` 合入后的单笔原子提交中一次性完成。
 
 ## 2026-12-10 — 本机编译并发硬闸放宽至 5 槽（用户裁决，立即生效）
 

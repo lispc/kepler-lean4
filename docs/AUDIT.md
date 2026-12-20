@@ -72,43 +72,46 @@ Per-pillar breakdown at `0248033` (`1,303` modules; Lake `Built` module-wall sum
 
 ---
 
-## 4. Clean-Clone Deterministic Reproduction
+## 4. Clean-Clone Verification
 
-### Prerequisites
+### Ordinary Verifiers (No Codegen Required)
+Per the **2026-12-20** policy decision (`DECISIONS.md` ADR-10 upgrade), all active `Kepler.Spec` generated certificate `.lean` files are tracked directly in git (landing atomically once the final `v2.3` lanes merge). Ordinary verifiers do **not** need C/C++17, GLPK, or `scripts/materialize_certs.py`:
 - [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0` from `lean/lean-toolchain`)
-- Python `>= 3.12` (stdlib only), C/C++17 compiler, and **GLPK** (`brew install glpk` / `apt install libglpk-dev`)
+- Python `>= 3.12` (stdlib only, optional — for static gates, `verify.py`, and `run_leanchecker.py`)
 - Recommended hardware: `>= 16 GiB` RAM, ~20 GiB free disk (including Mathlib cache)
-
-### Verification Commands
 
 ```sh
 # 1. Clone and fetch prebuilt v4.37.0 Mathlib .olean cache
 git clone https://github.com/lispc/kepler-lean4.git && cd kepler-lean4
 (cd lean && lake exe cache get)
 
-# 2. Materialize all 24 active certificate families from in-git seeds (39.3 MiB dedup, < 2 min)
-python3 scripts/materialize_certs.py --all --verify
-
-# 3. Run all static governance & trust-hygiene gates (0 Lean, < 2s)
-python3 scripts/check_codegen.py
-python3 scripts/check_acceptance_targets.py
-python3 scripts/check_antipatterns.py
-
-# 4. Standard Lake build (`defaultTargets = ["KeplerSpec"]`) + `#print axioms` audit
+# 2. Standard Lake build (`defaultTargets = ["KeplerSpec"]`) + `#print axioms` audit
 (cd lean && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
 # (Optional RAM-bounded DAG build with per-module TSV telemetry:)
 # python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms --log-tsv verify_build.tsv
 
-# 5. Independent bare-kernel replay across 100% of Kepler.Spec modules (`FastReplay`, zero `unsafe`)
+# 3. Optional static governance & trust-hygiene gates (0 Lean, < 2s)
+python3 scripts/check_acceptance_targets.py
+python3 scripts/check_antipatterns.py
+python3 scripts/check_codegen.py
+
+# 4. Independent bare-kernel replay across 100% of Kepler.Spec modules (`FastReplay`, zero `unsafe`)
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 # (Stock C++ `leanchecker`: drop `--fast-replay`.)
 ```
 
+### Developer / Maintainer: Certificate Regeneration (`codegen/`)
+Only maintainers regenerating or auditing certificate emitters need a C/C++17 compiler and **GLPK** (`brew install glpk` / `apt install libglpk-dev`):
+```sh
+python3 scripts/materialize_certs.py --all --verify-only   # fast SHA-256 check (< 0.2s, no GLPK)
+python3 scripts/materialize_certs.py --all --verify        # full offline regeneration & SHA-256 check
+```
+
 ---
 
-## 5. Active Certificate Seed Inventory (`v2.2.0` / `0248033`, `807 / 807` SHA-256)
+## 5. Certificate Seed & Manifest Inventory (`v2.2.0` / `0248033` Historical Baseline)
 
-All `807` active manifest entries across `24` certificate families are regenerated offline from `43.0 MiB` of deduplicated in-git seeds under `codegen/` and verified bit-for-bit by `scripts/materialize_certs.py --all --verify` (including clean `git archive` export reproduction with `0` tracked files modified; exact per-family manifests listed in [`codegen/REGISTRY.tsv`](../codegen/REGISTRY.tsv)).
+At the attested `v2.2.0` release (`0248033`), all `807` active manifest entries across `24` certificate families were verified bit-for-bit from `43.0 MiB` of deduplicated in-git seeds under `codegen/` via `scripts/materialize_certs.py --all --verify` (exact per-family manifests listed in [`codegen/REGISTRY.tsv`](../codegen/REGISTRY.tsv)). Starting with `v2.3` (2026-12-20 decision), `codegen/` remains for maintainer-side regeneration and audit while all active generated `.lean` files are committed directly in git.
 
 ---
 

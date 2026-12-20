@@ -49,7 +49,7 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `88` / `57.6k` | `0.385 h` | `0.299 h` |
 | **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `278` / `177.0k` | `1.164 h` | `0.831 h` |
 
-All `807` active manifest entries (`.gitignore`d certificate shards) are regenerated deterministically from `43.0 MiB` of deduplicated in-git `codegen/` seeds (`807 / 807` SHA-256 verified on a clean `git archive` export with zero tracked files modified).
+Per the 2026-12-20 decision, all active generated certificate `.lean` files (~600k total Lean LOC across handwritten + generated) are tracked directly in git so ordinary verifiers need no code generation step; `codegen/` seeds and `manifest*.sha256` files are retained as developer/maintainer regeneration & SHA-256 audit tools (at `v2.2.0` / `0248033`, `807 / 807` active manifest entries reproduced bit-for-bit from `43.0 MiB` of seeds).
 
 ---
 
@@ -62,9 +62,9 @@ kepler-lean4/
 ├── AGENTS.md                        # Hard build, hygiene & verification rules
 ├── DECISIONS.md                     # Architectural decision log (ADRs)
 ├── paper/kepler_lean4.pdf           # arXiv-style technical paper & LaTeX source
-├── codegen/                         # Certificate emitters + seeds + SHA-256 manifests
+├── codegen/                         # Developer certificate emitters + seeds + SHA-256 manifests
 ├── scripts/
-│   ├── materialize_certs.py         # Regenerate & SHA-256-verify all 24 active shard families
+│   ├── materialize_certs.py         # Developer tool: regenerate & SHA-256-verify active cert families
 │   ├── verify.py                    # RAM-bounded DAG build & Standard-Three axiom audit
 │   ├── run_leanchecker.py           # RAM-guarded bare C++ `leanchecker` replay
 │   ├── check_acceptance_targets.py  # Static closure & entry-point guard
@@ -89,26 +89,35 @@ kepler-lean4/
 
 ## Verifying & Reproducing From a Clean Clone
 
-Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12`.
+Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12` (optional, for static gates / `verify.py` / `run_leanchecker.py`). **No C/C++17, GLPK, or `codegen/` step is required for ordinary verification** — active generated certificate `.lean` files are tracked directly in git (2026-12-20 decision; finalized in-git commit lands with the `v2.3` wave completion).
 
 > `defaultTargets = ["KeplerSpec"]` builds the full proof. On machines with `≤ 36 GB` RAM, pass `LEAN_NUM_THREADS=6`; do NOT invoke `lake build Kepler` (wildcard glob).
 
 ```sh
-# 1. Materialize all 24 active certificate families from in-git seeds (< 2 min)
-python3 scripts/materialize_certs.py --all --verify
-
-# 2. Run all static governance & trust-hygiene gates (0 Lean)
-python3 scripts/check_codegen.py
-python3 scripts/check_acceptance_targets.py
-python3 scripts/check_antipatterns.py
-
-# 3. Standard Lake build (`KeplerSpec`, covering Kepler.Final) + Standard-Three `#print axioms`
+# 1. Standard Lake build (`KeplerSpec`, covering Kepler.Final) + Standard-Three `#print axioms`
 (cd lean && lake exe cache get && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
 # (Optional RAM-bounded verifier with per-module TSV telemetry:)
 # python3 scripts/verify.py --max-jobs 5 --max-ram-gb 24 --check-axioms
 
-# 4. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~22m 34s)
+# 2. Optional static governance & trust-hygiene gates (0 Lean)
+python3 scripts/check_acceptance_targets.py
+python3 scripts/check_antipatterns.py
+python3 scripts/check_codegen.py
+
+# 3. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~22m 34s)
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
+```
+
+### Developer / Maintainer: Regenerating Certificates (`codegen/`)
+
+Only maintainers modifying certificate emitters or seeds need a C/C++17 compiler and GLPK:
+
+```sh
+# Fast hash audit of checked-in generated files (< 0.2s, no GLPK needed)
+python3 scripts/materialize_certs.py --all --verify-only
+
+# Full offline regeneration & bit-for-bit SHA-256 verification (requires C/C++17 + GLPK)
+python3 scripts/materialize_certs.py --all --verify
 ```
 
 See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.2.0` release (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`, plus official [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) acceptance on `2026-12-19` in `5h 19m` on the standard 6h runner), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
