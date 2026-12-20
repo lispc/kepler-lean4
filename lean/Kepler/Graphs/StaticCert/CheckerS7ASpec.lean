@@ -15,6 +15,7 @@
 module
 
 public import Kepler.Graphs.StaticCert.CheckerS7Spec
+public import Kepler.Graphs.StaticCert.CheckerS7Azim
 
 @[expose] public section
 
@@ -312,6 +313,10 @@ def checkPackedStaticStepS7A (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
     match runSplitS7A maxFace P holeIdx rot vcl veff veff2 (.commit slot P :: rest) with
     | some st' => cont st' tbl
     | none => false
+  else if Nat.beq tag 5 && Nat.beq (Nat.mod body 4294967296) 0 then
+    if pruneAzimTauS7A maxFace P (Nat.div body 4294967296) then
+      cont rest tbl
+    else false
   else
     checkPackedStaticStepS7 maxFace arch archDepth w P rest tbl cont
 

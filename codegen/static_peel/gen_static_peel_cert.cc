@@ -34,6 +34,16 @@ static int g_work_cap_override = 0;// Optional work_cap override for tuning (0 =
 static int g_kill_div = 6;         // Weight divisor for O(1)-killed specs in S7A mark_cuts
 static int g_inline_words = -1;    // -1 = auto (10 for S7A, 0 otherwise)
 static int g_inline_cost = 0;      // 0 = no cross_refs*words cap
+static bool g_use_azim_tau = false;// S2b open-hole azim_tau + y,e,r Euler disk Farkas LP (tag 5, D=0)
+static int g_azim_min_closed = 1;  // Min closed vertices to try azim_tau LP on open states (0 = all)
+static int g_azim_max_holes = 99;  // Max holes to try azim_tau LP on open states
+static int g_azim_work = 6;        // Pass1Graph self_work weight for emitted azim_tau words
+static long long g_azim_calls = 0, g_azim_hits = 0, g_azim_cache_hits = 0;
+static long long g_azim_max_nnz = 0, g_azim_max_D = 0, g_azim_max_acc = 0, g_azim_max_bits = 0;
+static long long g_azim_open_hits = 0, g_azim_closed_hits = 0;
+static unordered_map<string, string> g_azim_cache;
+static bool g_azim_use_dualp = false;
+static unordered_set<string> g_surv_tag7;
 
 // ---- Tiny BigUint for arbitrary-precision Lean Nat literals ----
 struct BigUint {
@@ -298,6 +308,375 @@ static inline bool check_prune_known(int maxFace, int fsq, int t, int q, int r5,
 }
 
 // Try to produce a valid prune word (tag 2/3/4/5), or return empty string if state survives!
+// ---- S2b: Open-Hole `azim_tau + y,e,r` Euler Disk Exact Integer-Scaled Farkas LP (`tag = 5, D = 0`) ----
+static const int64_t AZ_SC = 1000000LL;
+static const int64_t AZ_TWO_PI_LO = 6283185LL;
+static const int64_t AZ_TWO_PI_HI = 6283186LL;
+static const int64_t AZ_PI_S0_LO = 3692878LL;
+static const int64_t AZ_PI_S0_HI = 3692879LL;
+static const int64_t AZ_TWO_S0_HI = 1102572LL;
+static const int64_t AZ_TGT_SC = 1540659LL;
+
+struct AzTerm { int col; int64_t coef; };
+struct AzRow { int kind; int arg; vector<AzTerm> tm; int64_t rhs; };
+
+static inline int az_eidx(int u, int v) {
+    if (u > v) swap(u, v);
+    return (v * (v - 1)) / 2 + u;
+}
+
+static bool az_verify_farkas_exact(int ncols, const vector<int64_t>& lo, const vector<int64_t>& hi,
+                                   const vector<uint8_t>& has_hi, const vector<uint8_t>& is_tau,
+                                   const vector<AzRow>& rows, uint64_t D, const vector<uint64_t>& y,
+                                   int64_t& out_max_acc) {
+    vector<__int128> pos(ncols, 0), neg(ncols, 0);
+    __int128 gp = 0, gn = 0;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (y[i] == 0) continue;
+        __int128 yi = y[i];
+        for (const auto& t : rows[i].tm) {
+            if (t.coef > 0) pos[t.col] += yi * t.coef;
+            else neg[t.col] += yi * (-t.coef);
+        }
+        if (rows[i].rhs > 0) gp += yi * rows[i].rhs * AZ_SC;
+        else gn += yi * (-rows[i].rhs) * AZ_SC;
+    }
+    const __int128 LIM64 = (__int128)18446744073709551615ULL;
+    __int128 macc = 0, totP = 0, totN = 0;
+    for (int c = 0; c < ncols; ++c) {
+        totP += pos[c];
+        totN += neg[c];
+        if (totP > LIM64 || totN > LIM64) return false;
+        if (is_tau[c]) neg[c] += (__int128)D * AZ_SC;
+        if (pos[c] > LIM64 || neg[c] > LIM64) return false;
+        if (pos[c] > macc) macc = pos[c];
+        if (neg[c] > macc) macc = neg[c];
+        if (neg[c] >= pos[c]) {
+            gp += (neg[c] - pos[c]) * lo[c];
+        } else {
+            if (!has_hi[c]) return false;
+            gn += (pos[c] - neg[c]) * hi[c];
+        }
+    }
+    if (totP > macc) macc = totP;
+    if (totN > macc) macc = totN;
+    out_max_acc = (int64_t)macc;
+    return gp >= gn + (__int128)AZ_TGT_SC * (__int128)D * AZ_SC;
+}
+
+static string az_state_key(const PeelState& P, int maxFace) {
+    string k;
+    k.reserve(128);
+    k.push_back((char)maxFace);
+    k.push_back((char)P.nv);
+    k.push_back((char)P.finals.size());
+    for (const auto& f : P.finals) {
+        k.push_back((char)f.size());
+        for (int v : f) k.push_back((char)v);
+    }
+    k.push_back((char)P.holes.size());
+    for (const auto& h : P.holes) {
+        k.push_back((char)h.size());
+        for (int v : h) k.push_back((char)v);
+    }
+    return k;
+}
+
+static string try_prune_azim_tau(const PeelState& P, const VStats& st, int maxFace, bool is_complete) {
+    if (!g_use_azim_tau) return "";
+    int nv = P.nv, nf = (int)P.finals.size(), nh = (int)P.holes.size();
+    if (nv <= 0 || nv > 15 || nf > 31 || nh > 15) return "";
+    if (!is_complete && nh > g_azim_max_holes) return "";
+    for (const auto& f : P.finals) {
+        if (f.size() < 3 || f.size() > 6) return "";
+        for (size_t j = 0; j < f.size(); ++j) {
+            if (f[j] < 0 || f[j] >= nv) return "";
+            if (f[j] == f[(j + 1) % f.size()]) return "";
+        }
+    }
+    for (const auto& h : P.holes) {
+        if (h.size() < 2 || h.size() > 15) return "";
+        for (int v : h) if (v < 0 || v >= nv) return "";
+    }
+    if (!is_complete) {
+        int nclosed = 0;
+        for (int v = 0; v < nv; ++v) if (st.hOcc[v] == 0) nclosed++;
+        if (nclosed < g_azim_min_closed) return "";
+    }
+    string ckey = az_state_key(P, maxFace);
+    auto cit = g_azim_cache.find(ckey);
+    if (cit != g_azim_cache.end()) {
+        g_azim_cache_hits++;
+        return cit->second;
+    }
+    g_azim_calls++;
+
+    vector<int> fOff(nf, 0), hOff(nh, 0);
+    int nd = 0, nhv = 0;
+    for (int fi = 0; fi < nf; ++fi) { fOff[fi] = nd; nd += (int)P.finals[fi].size(); }
+    for (int hi = 0; hi < nh; ++hi) { hOff[hi] = nhv; nhv += (int)P.holes[hi].size(); }
+    int ne = nv * (nv - 1) / 2;
+    int khBase = nf + nh;
+    int yBase = khBase + nh;
+    int eBase = yBase + nv;
+    int afBase = eBase + ne;
+    int rfBase = afBase + nd;
+    int ahBase = rfBase + nd;
+    int rhBase = ahBase + nhv;
+    int ncols = rhBase + nhv;
+
+    vector<int64_t> lo(ncols, 0), hi(ncols, 0);
+    vector<uint8_t> has_hi(ncols, 0), is_tau(ncols, 0);
+    for (int fi = 0; fi < nf; ++fi) {
+        int k = (int)P.finals[fi].size();
+        lo[fi] = (k == 4) ? 205800 : (k == 5) ? 481900 : (k == 6) ? 712000 : 0;
+        hi[fi] = AZ_TGT_SC; has_hi[fi] = 1; is_tau[fi] = 1;
+        for (int j = 0; j < k; ++j) {
+            int afc = afBase + fOff[fi] + j, rfc = rfBase + fOff[fi] + j;
+            lo[afc] = (k == 3) ? 852000 : 1150000;
+            hi[afc] = (k == 3) ? 1893000 : 3141593;
+            has_hi[afc] = 1;
+            lo[rfc] = (k == 3) ? 852000 : 1150000;
+            hi[rfc] = (k == 3) ? 2226000 : 3693000;
+            has_hi[rfc] = 1;
+        }
+    }
+    for (int hi_i = 0; hi_i < nh; ++hi_i) {
+        lo[nf + hi_i] = 0; hi[nf + hi_i] = AZ_TGT_SC; has_hi[nf + hi_i] = 1; is_tau[nf + hi_i] = 1;
+        lo[khBase + hi_i] = 0; has_hi[khBase + hi_i] = 0;
+        for (size_t j = 0; j < P.holes[hi_i].size(); ++j) {
+            int ahc = ahBase + hOff[hi_i] + (int)j, rhc = rhBase + hOff[hi_i] + (int)j;
+            lo[ahc] = 852000; hi[ahc] = AZ_TWO_PI_HI; has_hi[ahc] = 1;
+            lo[rhc] = 852000; hi[rhc] = 7386000; has_hi[rhc] = 1;
+        }
+    }
+    for (int v = 0; v < nv; ++v) { lo[yBase + v] = 2000000; hi[yBase + v] = 2520000; has_hi[yBase + v] = 1; }
+    for (int e = 0; e < ne; ++e) { lo[eBase + e] = 2000000; hi[eBase + e] = 2520000; has_hi[eBase + e] = 1; }
+
+    vector<AzRow> rows;
+    auto add = [&](int kind, int arg, vector<AzTerm> tm, int64_t rhs) {
+        rows.push_back({kind, arg, std::move(tm), rhs});
+    };
+
+    for (int v = 0; v < nv; ++v) {
+        vector<AzTerm> atm, rtm, ftm, tritm, tqtm;
+        for (int fi = 0; fi < nf; ++fi) {
+            int k = (int)P.finals[fi].size();
+            for (int j = 0; j < k; ++j) if (P.finals[fi][j] == v) {
+                atm.push_back({afBase + fOff[fi] + j, AZ_SC});
+                rtm.push_back({rfBase + fOff[fi] + j, AZ_SC});
+                ftm.push_back({fi, AZ_SC});
+                if (k == 3) tritm.push_back({fi, AZ_SC});
+                if (k <= 4) tqtm.push_back({fi, AZ_SC});
+            }
+        }
+        for (int hi_i = 0; hi_i < nh; ++hi_i) {
+            for (size_t j = 0; j < P.holes[hi_i].size(); ++j) if (P.holes[hi_i][j] == v) {
+                atm.push_back({ahBase + hOff[hi_i] + (int)j, AZ_SC});
+                rtm.push_back({rhBase + hOff[hi_i] + (int)j, AZ_SC});
+                ftm.push_back({nf + hi_i, AZ_SC});
+            }
+        }
+        if (!atm.empty()) {
+            add(0, v, atm, AZ_TWO_PI_LO);
+            vector<AzTerm> natm = atm; for (auto& t : natm) t.coef = -t.coef;
+            add(1, v, natm, -AZ_TWO_PI_HI);
+            vector<AzTerm> rlo = rtm; rlo.push_back({yBase + v, -2120329});
+            add(2, v, rlo, 6283185LL - 2LL * 2120329LL);
+            vector<AzTerm> rhi = rtm; for (auto& t : rhi) t.coef = -t.coef; rhi.push_back({yBase + v, 2120330});
+            add(3, v, rhi, -6283186LL + 2LL * 2120330LL);
+        }
+        if (st.minW[v] > st.placedFS[v]) {
+            add(4, v, ftm, (int64_t)st.minW[v] * 100LL);
+        }
+        if (maxFace >= 5 && st.hOcc[v] == 0 && (st.r5[v] + st.r6[v] > 0)) {
+            int te = tri_excess_s7(st.t[v], st.q[v], st.r5[v], st.r6[v]);
+            if (te > 0 && !tritm.empty()) add(5, v, tritm, (int64_t)te * 100LL);
+            int tqe = tq_excess_s7(st.t[v], st.q[v], st.r5[v], st.r6[v]);
+            if (tqe > 0 && !tqtm.empty()) add(6, v, tqtm, (int64_t)tqe * 100LL);
+        }
+    }
+
+    for (int fi = 0; fi < nf; ++fi) {
+        const auto& f = P.finals[fi];
+        int k = (int)f.size();
+        vector<AzTerm> tlo, thi;
+        tlo.push_back({fi, AZ_SC}); thi.push_back({fi, -AZ_SC});
+        for (int j = 0; j < k; ++j) {
+            int rc = rfBase + fOff[fi] + j;
+            tlo.push_back({rc, -AZ_SC}); thi.push_back({rc, AZ_SC});
+        }
+        add(7, fi, tlo, -(int64_t)(k - 2) * AZ_PI_S0_HI);
+        add(8, fi, thi, (int64_t)(k - 2) * AZ_PI_S0_LO);
+        for (int j = 0; j < k; ++j) {
+            int v = f[j], vn = f[(j + 1) % k], vp = f[(j + k - 1) % k];
+            int ac = afBase + fOff[fi] + j, rc = rfBase + fOff[fi] + j;
+            int e1 = eBase + az_eidx(v, vn), e2 = eBase + az_eidx(v, vp);
+            int darg = fi * 8 + j;
+            if (k == 3) {
+                add(9, darg, {{fi, AZ_SC}, {ac, 626000}}, 770000);
+                add(10, darg, {{fi, AZ_SC}, {ac, -259000}}, -320000);
+                add(11, darg, {{fi, AZ_SC}, {ac, -507000}}, -724000);
+                add(12, darg, {{fi, AZ_SC}, {yBase + v, -180000}, {yBase + vn, -180000}, {yBase + vp, -180000}, {e1, -125000}, {e2, -125000}}, -1581000);
+                add(13, darg, {{rc, AZ_SC}, {yBase + vn, 363900}, {yBase + vp, 363900}, {e1, 363900}, {e2, 363900}, {yBase + v, -600000}}, 2942000);
+                add(14, darg, {{rc, AZ_SC}, {ac, -AZ_SC}, {yBase + v, -287515}}, -575030);
+                add(15, darg, {{rc, -AZ_SC}, {ac, AZ_SC}, {yBase + v, 638816}}, 1277632);
+            } else {
+                if (k == 4) {
+                    add(16, darg, {{fi, AZ_SC}, {ac, 757300}}, 1433000);
+                    add(17, darg, {{fi, AZ_SC}, {ac, -453000}}, -777000);
+                }
+                add(18, darg, {{ac, AZ_SC}, {yBase + vn, 402000}, {yBase + vp, 402000}, {e1, 402000}, {e2, 402000}, {yBase + v, -315000}}, 4215000);
+                add(14, darg, {{rc, AZ_SC}, {ac, -AZ_SC}, {yBase + v, -388079}}, -776158);
+                add(15, darg, {{rc, -AZ_SC}, {ac, AZ_SC}, {yBase + v, 1060169}}, 2120338);
+            }
+        }
+    }
+
+    for (int hi_i = 0; hi_i < nh; ++hi_i) {
+        const auto& h = P.holes[hi_i];
+        int lh = (int)h.size();
+        vector<AzTerm> htm;
+        htm.push_back({nf + hi_i, AZ_SC});
+        htm.push_back({khBase + hi_i, AZ_TWO_S0_HI});
+        for (int j = 0; j < lh; ++j) {
+            int ac = ahBase + hOff[hi_i] + j, rc = rhBase + hOff[hi_i] + j;
+            int v = h[j];
+            htm.push_back({rc, -AZ_SC});
+            int harg = hi_i * 16 + j;
+            add(20, harg, {{rc, AZ_SC}, {ac, -AZ_SC}, {yBase + v, -287515}}, -575030);
+            add(21, harg, {{rc, -AZ_SC}, {ac, AZ_SC}, {yBase + v, 2120330}}, 4240660);
+        }
+        add(19, hi_i, htm, -(int64_t)(lh - 2) * AZ_PI_S0_HI);
+    }
+    if (nh > 0 && nv <= 15) {
+        vector<AzTerm> ktm;
+        for (int hi_i = 0; hi_i < nh; ++hi_i) ktm.push_back({khBase + hi_i, -AZ_SC});
+        add(22, 0, ktm, -(int64_t)(15 - nv) * AZ_SC);
+    }
+    if (rows.empty()) return "";
+
+    glp_prob* lp = glp_create_prob();
+    glp_set_obj_dir(lp, GLP_MIN);
+    glp_add_cols(lp, ncols);
+    for (int c = 0; c < ncols; ++c) {
+        if (has_hi[c]) glp_set_col_bnds(lp, c + 1, GLP_DB, (double)lo[c] / 1e6, (double)hi[c] / 1e6);
+        else glp_set_col_bnds(lp, c + 1, GLP_LO, (double)lo[c] / 1e6, 0.0);
+        glp_set_obj_coef(lp, c + 1, is_tau[c] ? 1.0 : 0.0);
+    }
+    glp_add_rows(lp, (int)rows.size());
+    vector<int> ia(1), ja(1); vector<double> ar(1);
+    for (size_t i = 0; i < rows.size(); ++i) {
+        glp_set_row_bnds(lp, (int)i + 1, GLP_LO, (double)rows[i].rhs / 1e6, 0.0);
+        for (const auto& t : rows[i].tm) {
+            ia.push_back((int)i + 1); ja.push_back(t.col + 1); ar.push_back((double)t.coef / 1e6);
+        }
+    }
+    glp_load_matrix(lp, (int)ia.size() - 1, ia.data(), ja.data(), ar.data());
+    glp_smcp parm; glp_init_smcp(&parm); parm.msg_lev = GLP_MSG_OFF;
+    if (g_azim_use_dualp) parm.meth = GLP_DUALP;
+    int rc = glp_simplex(lp, &parm);
+    int gst = glp_get_status(lp);
+    bool opt_ok = (rc == 0 && (gst == GLP_OPT || gst == GLP_FEAS) && glp_get_obj_val(lp) >= 1.540659 + 1e-7);
+    bool infeas = (gst == GLP_NOFEAS || gst == GLP_INFEAS);
+    if (!opt_ok && !infeas) { glp_delete_prob(lp); g_azim_cache.emplace(ckey, ""); return ""; }
+    vector<double> rdual(rows.size(), 0.0);
+    if (opt_ok) {
+        for (size_t i = 0; i < rows.size(); ++i) rdual[i] = max(0.0, glp_get_row_dual(lp, (int)i + 1));
+    }
+    glp_delete_prob(lp);
+
+    auto try_pack = [&](const vector<double>& dv) -> string {
+        static const uint64_t cand_D[] = {10, 100, 1000, 10000, 100000, 1000000, 10000000};
+        for (uint64_t D : cand_D) {
+            vector<uint64_t> y(rows.size(), 0);
+            uint64_t max_y = 0; int nnz = 0;
+            for (size_t i = 0; i < rows.size(); ++i) {
+                double v = dv[i] * (double)D;
+                if (v > 0.5 && v < 1e12) {
+                    y[i] = (uint64_t)llround(v);
+                    if (y[i] > 0) { nnz++; if (y[i] > max_y) max_y = y[i]; }
+                }
+            }
+            if (nnz == 0) continue;
+            int64_t macc = 0;
+            if (az_verify_farkas_exact(ncols, lo, hi, has_hi, is_tau, rows, D, y, macc)) {
+                int mb = 1;
+                while (mb < 32 && (1ULL << mb) <= max_y) mb++;
+                if ((1ULL << mb) <= max_y) continue;
+                uint64_t mbase = 1ULL << mb;
+                vector<pair<uint64_t, uint64_t>> flds;
+                flds.push_back({5, 8});
+                flds.push_back({0, 4294967296ULL});
+                flds.push_back({D, 4294967296ULL});
+                flds.push_back({(uint64_t)mb, 64ULL});
+                long long bits = 3 + 32 + 32 + 6 + (long long)nnz * (5 + 8 + mb);
+                for (size_t i = 0; i < rows.size(); ++i) {
+                    if (y[i] == 0) continue;
+                    flds.push_back({(uint64_t)rows[i].kind, 32ULL});
+                    flds.push_back({(uint64_t)rows[i].arg, 256ULL});
+                    flds.push_back({y[i], mbase});
+                }
+                g_azim_hits++;
+                if (is_complete) g_azim_closed_hits++; else g_azim_open_hits++;
+                g_azim_max_nnz = max(g_azim_max_nnz, (long long)nnz);
+                g_azim_max_D = max(g_azim_max_D, (long long)D);
+                g_azim_max_acc = max(g_azim_max_acc, (long long)macc);
+                g_azim_max_bits = max(g_azim_max_bits, bits);
+                return pack_fields(flds).to_dec();
+            }
+        }
+        return "";
+    };
+
+    if (opt_ok) {
+        string s = try_pack(rdual);
+        if (!s.empty()) { g_azim_cache.emplace(ckey, s); return s; }
+    }
+    glp_prob* lp2 = glp_create_prob();
+    glp_set_obj_dir(lp2, GLP_MIN);
+    glp_add_cols(lp2, ncols + 1);
+    for (int c = 0; c < ncols; ++c) {
+        if (has_hi[c]) glp_set_col_bnds(lp2, c + 1, GLP_DB, (double)lo[c] / 1e6, (double)hi[c] / 1e6);
+        else glp_set_col_bnds(lp2, c + 1, GLP_LO, (double)lo[c] / 1e6, 0.0);
+        glp_set_obj_coef(lp2, c + 1, 0.0);
+    }
+    glp_set_col_bnds(lp2, ncols + 1, GLP_LO, 0.0, 0.0);
+    glp_set_obj_coef(lp2, ncols + 1, 1.0);
+    glp_add_rows(lp2, (int)rows.size() + 1);
+    vector<int> ia2(1), ja2(1); vector<double> ar2(1);
+    for (size_t i = 0; i < rows.size(); ++i) {
+        glp_set_row_bnds(lp2, (int)i + 1, GLP_LO, (double)rows[i].rhs / 1e6, 0.0);
+        for (const auto& t : rows[i].tm) {
+            ia2.push_back((int)i + 1); ja2.push_back(t.col + 1); ar2.push_back((double)t.coef / 1e6);
+        }
+        ia2.push_back((int)i + 1); ja2.push_back(ncols + 1); ar2.push_back(1.0);
+    }
+    int ri = (int)rows.size() + 1;
+    glp_set_row_bnds(lp2, ri, GLP_LO, -(double)AZ_TGT_SC / 1e6, 0.0);
+    for (int c = 0; c < ncols; ++c) if (is_tau[c]) { ia2.push_back(ri); ja2.push_back(c + 1); ar2.push_back(-1.0); }
+    ia2.push_back(ri); ja2.push_back(ncols + 1); ar2.push_back(1.0);
+    glp_load_matrix(lp2, (int)ia2.size() - 1, ia2.data(), ja2.data(), ar2.data());
+    glp_smcp parm2; glp_init_smcp(&parm2); parm2.msg_lev = GLP_MSG_OFF;
+    if (g_azim_use_dualp) parm2.meth = GLP_DUALP;
+    int rc2 = glp_simplex(lp2, &parm2);
+    int st2 = glp_get_status(lp2);
+    if (rc2 == 0 && (st2 == GLP_OPT || st2 == GLP_FEAS) && glp_get_obj_val(lp2) > 1e-7) {
+        double wt = max(0.0, glp_get_row_dual(lp2, ri));
+        if (wt > 1e-12) {
+            vector<double> dnorm(rows.size());
+            for (size_t i = 0; i < rows.size(); ++i) dnorm[i] = max(0.0, glp_get_row_dual(lp2, (int)i + 1)) / wt;
+            glp_delete_prob(lp2);
+            string s = try_pack(dnorm);
+            g_azim_cache.emplace(ckey, s);
+            return s;
+        }
+    }
+    glp_delete_prob(lp2);
+    g_azim_cache.emplace(ckey, "");
+    return "";
+}
+
 static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) {
     VStats st = compute_stats(P, maxFace);
     // 1. Face squander >= 15410 -> tag 2, sub 0
@@ -371,7 +750,7 @@ static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) 
         }
         if (st.minW[v] > st.placedFS[v]) sum_add += (st.minW[v] - st.placedFS[v]);
     }
-    if (!is_complete && (nclosed == 0 || st.fsq + sum_add < TGT)) return "";
+    if (!is_complete && (nclosed == 0 || st.fsq + sum_add < TGT)) return try_prune_azim_tau(P, st, maxFace, is_complete);
 
     // 6. Full Unified Open-Hole + Closed-Vertex (All + Tri + TQ) Farkas LP via GLPK!
     int nf = (int)P.finals.size(), nh = (int)P.holes.size();
@@ -420,7 +799,7 @@ static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) 
             }
         }
     }
-    if (row_v.empty()) return "";
+    if (row_v.empty()) return try_prune_azim_tau(P, st, maxFace, is_complete);
 
     glp_prob* lp = glp_create_prob();
     glp_set_obj_dir(lp, GLP_MIN);
@@ -450,14 +829,14 @@ static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) 
     double opt = glp_get_obj_val(lp);
     if (opt < TGT - 1e-6) {
         glp_delete_prob(lp);
-        return "";
+        return try_prune_azim_tau(P, st, maxFace, is_complete);
     }
     if (opt < TGT + 1e-4) {
         glp_exact(lp, &parm);
         opt = glp_get_obj_val(lp);
         if (opt < TGT - 1e-9) {
             glp_delete_prob(lp);
-            return "";
+            return try_prune_azim_tau(P, st, maxFace, is_complete);
         }
     }
     vector<double> rdual(row_v.size());
@@ -520,7 +899,7 @@ static string try_prune_word(const PeelState& P, int maxFace, bool is_complete) 
             }
         }
     }
-    return "";
+    return try_prune_azim_tau(P, st, maxFace, is_complete);
 }
 
 // ---- Exact `staticPeelSuccs` matching `Defs.lean` ORDER FOR ORDER ----
@@ -1340,9 +1719,9 @@ struct Pass1Graph {
         if (!pw.empty()) {
             prunes++;
             nodes[id].raw_words = 1;
-            // Weight Farkas words (tag 3/4/5) at 2, simple tag 2 prunes at 1
+            // Weight Farkas words (tag 3/4/5) at 2, azim_tau at g_azim_work, simple tag 2 prunes at 1
             int last_digit = pw.back() - '0';
-            nodes[id].self_work = ((last_digit & 1) == 0 && pw.size() <= 4) ? 1 : 2;
+            nodes[id].self_work = ((last_digit & 1) == 0 && pw.size() <= 4) ? 1 : (pw.size() > 80 ? g_azim_work : 2);
             return id;
         }
         if (P.holes.empty()) {
@@ -1578,6 +1957,7 @@ struct SubDagEmitter {
                 for (int v : perm) flds.push_back({(uint64_t)v, 16});
                 for (int f : fmF) flds.push_back({(uint64_t)f, 32});
                 pwords.push_back({0, pack_fields(flds).to_dec()});
+                g_surv_tag7.insert(c.key);
                 d_leaves++;
                 return;
             }
@@ -1882,11 +2262,14 @@ static void write_subdag_lean_files(const string& out_dir, const string& family,
                        : (family == "quad") ? "quadArchTree_toList"
                        : (family == "pent") ? "pentArchTree_toList"
                        : "hexArchTree_toList";
-        string certPred = (maxFace >= 5 || g_use_s7a) ? "CertifiedS7" : "Certified";
+        string certPred = (g_use_s7a || g_use_azim_tau) ? "CertifiedS7Azim"
+                        : ((maxFace >= 5) ? "CertifiedS7" : "Certified");
         string soundFn = g_use_s7a ? "checkPackedStaticDagS7A_sound_arch"
                        : ((maxFace >= 5) ? "checkPackedStaticDagS7_sound_arch" : "checkPackedStaticDag_sound_arch");
-        string nilFn = (maxFace >= 5 || g_use_s7a) ? "forall_seedsS7_nil" : "forall_seeds_nil";
-        string consFn = (maxFace >= 5 || g_use_s7a) ? "forall_seedsS7_cons" : "forall_seeds_cons";
+        string nilFn = (g_use_s7a || g_use_azim_tau) ? "forall_seedsS7Azim_nil"
+                     : ((maxFace >= 5) ? "forall_seedsS7_nil" : "forall_seeds_nil");
+        string consFn = (g_use_s7a || g_use_azim_tau) ? "forall_seedsS7Azim_cons"
+                      : ((maxFace >= 5) ? "forall_seedsS7_cons" : "forall_seeds_cons");
         for (int i = lo; i < hi; ++i) {
             const auto& t = thms[i];
             out << "theorem cert_" << i << " : " << certPred << " " << maxFace << " " << archList << " r" << i
@@ -1937,6 +2320,12 @@ int main(int argc, char** argv) {
         else if (a == "--kill-div" && i + 1 < argc) { g_kill_div = max(1, atoi(argv[++i])); }
         else if (a == "--inline-words" && i + 1 < argc) { g_inline_words = atoi(argv[++i]); }
         else if (a == "--inline-cost" && i + 1 < argc) { g_inline_cost = atoi(argv[++i]); }
+        else if (a == "--azim-tau") { g_use_azim_tau = true; }
+        else if (a == "--no-azim-tau") { g_use_azim_tau = false; }
+        else if (a == "--azim-min-closed" && i + 1 < argc) { g_azim_min_closed = atoi(argv[++i]); }
+        else if (a == "--azim-max-holes" && i + 1 < argc) { g_azim_max_holes = atoi(argv[++i]); }
+        else if (a == "--azim-dualp") { g_azim_use_dualp = true; }
+        else if (a == "--azim-work" && i + 1 < argc) { g_azim_work = max(1, atoi(argv[++i])); }
     }
     if ((family != "tri" && family != "quad" && family != "pent" && family != "hex") || archive_path.empty() || (!dry_run && out_dir.empty())) {
         fprintf(stderr, "Usage: %s --family tri|quad|pent|hex --archive <Tri|Quad|Pent|Hex.lean> --out-dir <dir> [--max-thm-words N] [--max-shard-words N] [--dry-run]\n", argv[0]);
@@ -2015,6 +2404,9 @@ int main(int argc, char** argv) {
     double t2 = chrono::duration<double>(chrono::steady_clock::now() - t0).count();
     printf("Pass 2 (%s): sub_thms=%zu dag_nodes=%lld merges=%lld prunes=%lld leaves=%lld words=%lld max_thm_words=%lld (%.2fs)\n",
            famCap.c_str(), em.thms.size(), tot_nodes, tot_merges, tot_prunes, tot_leaves, tot_words, max_w, t2);
+    printf("AzimTau (%s): calls=%lld cache_hits=%lld hits=%lld (open=%lld closed=%lld) distinct_tag7=%zu max_nnz=%lld maxD=%lld maxAcc=%lld maxBits=%lld\n",
+           famCap.c_str(), g_azim_calls, g_azim_cache_hits, g_azim_hits, g_azim_open_hits, g_azim_closed_hits,
+           g_surv_tag7.size(), g_azim_max_nnz, g_azim_max_D, g_azim_max_acc, g_azim_max_bits);
 
     if (!dry_run) {
         write_subdag_lean_files(out_dir, family, famCap, maxFace, archName, archDepthName, em.thms, max_shard_words);

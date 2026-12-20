@@ -15,6 +15,7 @@ module
 
 public import Kepler.Graphs.StaticCert.CheckerS7ASpec
 public import Kepler.Graphs.StaticCert.CheckerS7Kernel
+public import Kepler.Graphs.StaticCert.CheckerS7AzimFast
 
 @[expose] public section
 
@@ -1720,7 +1721,12 @@ noncomputable def checkPackedStaticStepS7AFast (maxFace : Nat) (arch : ArchTree)
              Bool.rec (motive := fun _ => Bool) false (cont rest tbl) (checkPeelIsoBitsS7AFast P target permBits fmF fmH mir)) (tblS7AGet tbl slot))
           (Nat.beq tag (nat_lit 6)))
         (Bool.rec (motive := fun _ => Bool)
-          (Bool.rec (motive := fun _ => Bool) false (cont rest tbl) (pruneFarkasS7 maxFace P (Nat.land body (nat_lit 4294967295)) (unpackLargeDualsS7K (nat_lit 32) (Nat.shiftRight body (nat_lit 32)))))
+          (let dOut := Nat.land body (nat_lit 4294967295); let pay := Nat.shiftRight body (nat_lit 32)
+           Bool.rec (motive := fun _ => Bool) false (cont rest tbl)
+             (Bool.rec (motive := fun _ => Bool)
+               (pruneFarkasS7 maxFace P dOut (unpackLargeDualsS7K (nat_lit 32) pay))
+               (pruneAzimTauS7AFast maxFace P pay)
+               (Nat.beq dOut (nat_lit 0))))
           (Bool.rec (motive := fun _ => Bool) false (cont rest tbl) (pruneFarkasSmallS7AK maxFace P fsq vc (Nat.land body (nat_lit 63)) (Nat.shiftRight body (nat_lit 6)))) (Nat.beq tag (nat_lit 4)))
         (Nat.ble tag (nat_lit 5)))
       (Bool.rec (motive := fun _ => Bool)

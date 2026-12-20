@@ -334,10 +334,10 @@ def _make_multi_py_runner(
 
 
 STATIC_PEEL_FLAGS: dict[str, list[str]] = {
-    "tri": ["--max-thm-words", "800", "--max-shard-words", "4500"],
-    "quad": ["--max-thm-words", "500", "--max-shard-words", "3000"],
-    "hex": ["--max-thm-words", "500", "--max-shard-words", "4000"],
-    "pent": ["--max-thm-words", "500", "--max-shard-words", "4500"],
+    "tri": ["--max-thm-words", "800", "--max-shard-words", "4500", "--azim-tau", "--azim-min-closed", "1", "--azim-dualp"],
+    "quad": ["--max-thm-words", "500", "--max-shard-words", "3000", "--azim-tau", "--azim-min-closed", "3", "--azim-dualp"],
+    "hex": ["--max-thm-words", "500", "--max-shard-words", "4000", "--azim-tau", "--azim-min-closed", "2", "--azim-dualp"],
+    "pent": ["--max-thm-words", "500", "--max-shard-words", "4500", "--azim-tau", "--azim-min-closed", "3", "--azim-dualp"],
 }
 
 

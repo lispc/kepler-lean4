@@ -210,4 +210,22 @@ theorem negctl_s7a_tame10_prune :
     checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] pinched2SphereState [2 + 8 * 1] = true := by
   decide +kernel
 
+/-- Control 10 (`pruneAzimTauS7A` `tag = 5, D = 0` corrupted Farkas certificate rejection):
+(a) `D = 0` payload rejected;
+(b) empty dual stream with `D = 1, mb = 1` through the `CheckerS7A` `tag = 5, D = 0` escape rejected;
+(c) invalid row `kind = 23` rejected. -/
+theorem negctl_azim_zero_D :
+    pruneAzimTauS7A 4 (seedState 4) 0 = false := by
+  decide +kernel
+
+theorem negctl_s7a_azim_empty_stream :
+    checkPackedStaticDagS7A 4 quadArchTree quadArchDepth [] (seedState 4)
+      [5 + 8 * (0 + 4294967296 * (1 + 4294967296 * 1))] = false := by
+  decide +kernel
+
+theorem negctl_azim_invalid_kind :
+    pruneAzimTauS7A 4 (seedState 4)
+      (1 + 4294967296 * (1 + 64 * (23 + 32 * (0 + 256 * 1)))) = false := by
+  decide +kernel
+
 end Kepler.Graphs.StaticCert

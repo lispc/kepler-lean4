@@ -511,13 +511,18 @@ private theorem list_sum_eq_staticNsum {α : Type*} {l : List α} (hnd : l.Nodup
 Transports `StaticTamePlanarHypermap H` + `AdmissibleS7Hypermap H wH` along `H.Iso (HL L hL)`
 directly to **`tameTightS7_fgraph L`** (ZERO `Graph`, ZERO `GoodGraphV4`, ZERO `PlaneGraphs`,
 drop-in compatible with `TextCapstoneTight` / `admissibleS7_hypermap` for ALL families `Tri`/`Quad`/`Pent`/`Hex`!). -/
-theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
+theorem tameTightS7_fgraph_of_hypermap_s7_with_w {α : Type*} [DecidableEq α]
     {H : Hypermap α} (htp : StaticTamePlanarHypermap H)
     {wH : Set α → ℕ} (hadmS7 : AdmissibleS7Hypermap H wH)
     {L : fgraph ℕ} {hL : GoodList L} (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL)
-    (hiso : H.Iso (HL L hL)) :
-    tameTightS7_fgraph L := by
-  obtain ⟨f, hbij, hcomm⟩ := hiso
+    {f : α → ℕ × ℕ} (hbij : Set.BijOn f H.darts (HL L hL).darts)
+    (hcomm : ∀ x ∈ H.darts,
+      (HL L hL).edgeMap (f x) = f (H.edgeMap x) ∧
+      (HL L hL).nodeMap (f x) = f (H.nodeMap x) ∧
+      (HL L hL).faceMap (f x) = f (H.faceMap x)) :
+    tame9aF L ∧ tame10F L ∧ tame11aF L ∧ tame11bF L ∧ tame12oF L ∧
+      ∃ wL : List ℕ → ℕ, admissibleS7F wL L ∧ (L.map wL).sum < squanderTarget ∧
+        (∀ face ∈ L, ∀ x ∈ H.darts, f x ∈ listPairs face → wL face = wH (H.face x)) := by
   have hn : ∀ x ∈ H.darts, (HL L hL).nodeMap (f x) = f (H.nodeMap x) := fun x hx => (hcomm x hx).2.1
   have hf : ∀ x ∈ H.darts, (HL L hL).faceMap (f x) = f (H.faceMap x) := fun x hx => (hcomm x hx).2.2
   -- Transport `wH` to `wG : Set (ℕ × ℕ) → ℕ` and `wL : List ℕ → ℕ`!
@@ -758,7 +763,7 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
     rw [hdeg_H hx hfxL hfx1, hvtype_eq hx hfxL hfx1, ← hny_eq, ← hty_eq]
     exact ⟨(ht12o y hy).2 h5, fun h6 => (ht12o y hy).1 ⟨h5, h6⟩⟩
   · -- `tame13aS7F L` with witness `wL`!
-    refine ⟨wL, ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_⟩, ?_⟩
+    refine ⟨wL, ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_⟩, ?_, ?_⟩
     · -- `admissible1F`
       intro face hface
       have hfne : face ≠ [] := hL.2.1 face hface
@@ -866,6 +871,25 @@ theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
           list_sum_eq_staticNsum (goodList_nodup hL) wL]
         rfl
       rw [hsum_eq]; exact hATotal
+    · -- `wL face = wH (H.face x)` whenever `f x ∈ listPairs face`
+      intro face hface x hx hfxp
+      have hfl : (HL L hL).face (f x) = {e | e ∈ listPairs face} :=
+        face_HL_eq_listPairs hL hface (hUniq face hface) hfxp
+      show wG {e | e ∈ listPairs face} = wH (H.face x)
+      have hfi : (HL L hL).face (f x) = f '' H.face x := iso_orbit_image H.faceMap_permutes hf hx
+      rw [← hfl, hfi]
+      exact natWeightPreimage_apply hbij (H.face_subset_darts hx) wH
+
+theorem tameTightS7_fgraph_of_hypermap_s7 {α : Type*} [DecidableEq α]
+    {H : Hypermap α} (htp : StaticTamePlanarHypermap H)
+    {wH : Set α → ℕ} (hadmS7 : AdmissibleS7Hypermap H wH)
+    {L : fgraph ℕ} {hL : GoodList L} (hUniq : AllUniq L) (hGN : GoodListNodesStatic L hL)
+    (hiso : H.Iso (HL L hL)) :
+    tameTightS7_fgraph L := by
+  obtain ⟨f, hbij, hcomm⟩ := hiso
+  obtain ⟨h9, h10, h11a, h11b, h12o, wL, hwA, hwLt, _⟩ :=
+    tameTightS7_fgraph_of_hypermap_s7_with_w htp hadmS7 hUniq hGN hbij hcomm
+  exact ⟨h9, h10, h11a, h11b, h12o, wL, hwA, hwLt⟩
 
 /-- **Stage M3.3 Direct `maxFace ≤ 4` Bridge (`tameTightS7_fgraph_of_tamePlanar_le4`)**:
 For `Tri` and `Quad` (`∀ x ∈ H.darts, (H.face x).ncard ≤ 4`), `StaticTamePlanarHypermap H`

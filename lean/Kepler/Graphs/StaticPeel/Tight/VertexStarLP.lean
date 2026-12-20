@@ -882,12 +882,12 @@ private theorem node_tot_false_case (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc :
 Directly produces BOTH `StaticTamePlanarHypermap (kcH V hfan)` AND the S7 integer-weight
 witness `∃ wH, AdmissibleS7Hypermap (kcH V hfan) wH`, with ZERO `KcblrqcIneqDef`,
 ZERO `TameLp.TamePlanarHypermap`, and ZERO `TameLp.MQMSMAB'`! -/
-theorem contravening_staticTame_and_s7
+theorem contravening_staticTame_and_s7_tau
     (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
     (hlpineq : LpIneqs) (hmain : lp_main_estimate) :
     @StaticTamePlanarHypermap (V3 × V3) Kepler.Text.dartDecEq3 (kcH V hfan) ∧
-    ∃ wH : Set (V3 × V3) → ℕ,
-      @AdmissibleS7Hypermap (V3 × V3) Kepler.Text.dartDecEq3 (kcH V hfan) wH := by
+    @AdmissibleS7Hypermap (V3 × V3) Kepler.Text.dartDecEq3 (kcH V hfan)
+      (wtFloorUnif (fun f => tauVEF_p2 V (ESTD V) f)) := by
   let : DecidableEq (V3 × V3) := Kepler.Text.dartDecEq3
   set H := kcH V hfan
   set wR : Set (V3 × V3) → ℝ := fun f => tauVEF_p2 V (ESTD V) f
@@ -1295,7 +1295,7 @@ theorem contravening_staticTame_and_s7
       JGTDEBU5 V hc hfan, JGTDEBU6 V hc hfan, JGTDEBU7 V hc hfan,
       JGTDEBU8 V hc hfan, h9, JGTDEBU10 V hc hfan, h11a, h11b, h12o,
       wR, ⟨?_, ?_, ?_⟩, htotR⟩,
-    ⟨w, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, htot⟩⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, htot⟩⟩
   · intro x hx; exact hadm1R x hx
   · intro x hx he0
     rw [staticExceptMeeting_eq'] at he0
@@ -1340,5 +1340,14 @@ theorem contravening_staticTame_and_s7
     rw [sc_squanderVertexS7_eq, staticTriMeeting_eq', staticQuadMeeting_eq',
       staticPentMeeting_eq', staticHexMeeting_eq', staticFaceMeeting_eq']
     exact htotS7 x hx
+
+theorem contravening_staticTame_and_s7
+    (V : Set V3) (hfan : FAN 0 V (ESTD V)) (hc : Contravening V)
+    (hlpineq : LpIneqs) (hmain : lp_main_estimate) :
+    @StaticTamePlanarHypermap (V3 × V3) Kepler.Text.dartDecEq3 (kcH V hfan) ∧
+    ∃ wH : Set (V3 × V3) → ℕ,
+      @AdmissibleS7Hypermap (V3 × V3) Kepler.Text.dartDecEq3 (kcH V hfan) wH :=
+  let h := contravening_staticTame_and_s7_tau V hfan hc hlpineq hmain
+  ⟨h.1, _, h.2⟩
 
 end Kepler.Text.Tame.Tight

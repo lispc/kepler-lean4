@@ -19,7 +19,7 @@ module
 
 public import Kepler.Text.Capstone
 public import Kepler.Graphs.StaticPeel.AllClassification
-public import Kepler.Graphs.StaticPeel.Tight.VertexStarLP
+public import Kepler.Graphs.StaticPeel.Tight.AzimTauBridge
 public import Kepler.LP.StaticBridge.S7FilterFgraph
 
 @[expose] public section
@@ -87,13 +87,14 @@ theorem contravening_staticFgraph_s7
       Kepler.Graphs.StaticCert.tameTightS7_fgraph L ∧
       inIso L {y | y ∈ tameArchiveListsS7} := by
   let : DecidableEq (V3 × V3) := Kepler.Text.dartDecEq3
-  obtain ⟨hstp, hS7⟩ := contravening_staticTame_and_s7 V hfan hc hlpineq hmain
+  obtain ⟨hstp, hS7⟩ := contravening_staticTame_and_s7_tau V hfan hc hlpineq hmain
   have hmax6 : ∀ x ∈ (kcH V hfan).darts, ((kcH V hfan).face x).ncard ≤ 6 :=
     fun x hx => (hstp.2.2.2.2.2.2.1 x hx).2
   obtain ⟨L, hL, hUniq, hGN, hisoKc, hRest, htameL, _⟩ :=
-    tamePlanarS7_to_staticFgraph hstp hS7 (maxFace := 6) hmax6
+    tamePlanarS7_to_staticFgraph hstp ⟨_, hS7⟩ (maxFace := 6) hmax6
+  obtain ⟨W⟩ := azimTauWitness_of_contravening V hfan hc hlpineq hmain hstp hS7 hUniq hGN hisoKc
   have hinAll : inIso L {y | y ∈ Kepler.Assembly.tameArchiveLists} :=
-    static_tame_classification_all_fgraph hUniq hGN hRest htameL
+    static_tame_classification_all_fgraph hUniq hGN hRest htameL W
   have hinS7 : inIso L {y | y ∈ tameArchiveListsS7} :=
     tameTightS7_fgraph_iso_mem_s7 hL htameL hinAll
   exact ⟨L, hL, isHypermapOfList_HL L hL, kcH_iso_to_fanHypermapIso V hfan hisoKc, htameL, hinS7⟩

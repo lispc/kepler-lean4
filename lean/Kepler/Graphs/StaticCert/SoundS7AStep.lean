@@ -15,6 +15,7 @@ module
 
 public import Kepler.Graphs.StaticCert.SoundS7
 public import Kepler.Graphs.StaticCert.SoundS7AKernelFarkas
+public import Kepler.Graphs.StaticCert.SoundS7AzimTau
 
 @[expose] public section
 
@@ -358,17 +359,22 @@ private theorem checkContactsKilledS7A_exists {cInfos : List CVertInfo} {m pClos
 
 /-! ## §3 Stack Invariant & Split Soundness (`runSplitS7A_sound`) -/
 
+def StackAllDoneS7Azim (maxFace : ℕ) (arch : List (List (List ℕ))) : List StaticDagFrame → Prop
+  | [] => True
+  | .todo P :: rest => CertifiedS7Azim maxFace arch P ∧ StackAllDoneS7Azim maxFace arch rest
+  | .commit _ P :: rest => CertifiedS7Azim maxFace arch P → StackAllDoneS7Azim maxFace arch rest
+
 private theorem pushSpecsPrePrunedS7A_stack {maxFace : ℕ} {arch : List (List (List ℕ))}
     {P : PeelState} {C : List ℕ} {m : ℕ} {holesRest : List (List ℕ)} {c0 c1 fsqP : ℕ}
     {cInfos : List CVertInfo}
     {k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
      k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o : Bool}
     {sps : List PeelSpec} {rest : List StaticDagFrame}
-    (h : StackAllDoneS7 maxFace arch
+    (h : StackAllDoneS7Azim maxFace arch
       (pushSpecsPrePrunedS7A maxFace P C m holesRest c0 c1 fsqP cInfos
         k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
         k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o sps rest)) :
-    StackAllDoneS7 maxFace arch rest ∧
+    StackAllDoneS7Azim maxFace arch rest ∧
     ∀ sp ∈ sps,
       let (lastCi, extraLen) := specInfo sp.contacts 1 0
       let k := 2 + extraLen + sp.pClose
@@ -390,7 +396,7 @@ private theorem pushSpecsPrePrunedS7A_stack {maxFace : ℕ} {arch : List (List (
           checkContactsKilledS7A cInfos m sp.pClose k fsqk effk 1 sp.contacts
       let child := applyPeelSpecFastC P C m holesRest c0 c1 sp
       let closedBad := match child.holes with | [] => Nat.blt child.nv 13 || Nat.blt 15 child.nv | _ => false
-      killed01 = false → killedCt = false → closedBad = false → CertifiedS7 maxFace arch child := by
+      killed01 = false → killedCt = false → closedBad = false → CertifiedS7Azim maxFace arch child := by
   induction sps with
   | nil => exact ⟨h, fun _ hmem => nomatch hmem⟩
   | cons sp tl ih =>
@@ -407,25 +413,25 @@ private theorem pushSpecsPrePrunedS7A_stack {maxFace : ℕ} {arch : List (List (
       | 6 => (if c0Open then k6_0o else k6_0c) || (if c1Open then k6_1o else k6_1c)
       | _ => false
     by_cases hk : killed01 = true
-    · change StackAllDoneS7 maxFace arch (if killed01 = true then _ else _) at h; rw [ite_eq_left hk] at h
+    · change StackAllDoneS7Azim maxFace arch (if killed01 = true then _ else _) at h; rw [ite_eq_left hk] at h
       obtain ⟨hrest, htl⟩ := ih h
       exact ⟨hrest, fun sp' hm hk' hct' hcb' => by rcases List.mem_cons.mp hm with rfl | hm'; exact Bool.noConfusion (hk.symm.trans hk'); exact htl sp' hm' hk' hct' hcb'⟩
-    · change StackAllDoneS7 maxFace arch (if killed01 = true then _ else _) at h; rw [ite_eq_right hk] at h
+    · change StackAllDoneS7Azim maxFace arch (if killed01 = true then _ else _) at h; rw [ite_eq_right hk] at h
       set killedCt := match sp.contacts with
         | [] => false | _ => let fsqk := fsqP + squanderFaceFast k; checkContactsKilledS7A cInfos m sp.pClose k fsqk (effSplitMaxFaceS7 maxFace fsqk) 1 sp.contacts
       by_cases hct : killedCt = true
-      · change StackAllDoneS7 maxFace arch (if killedCt = true then _ else _) at h; rw [ite_eq_left hct] at h
+      · change StackAllDoneS7Azim maxFace arch (if killedCt = true then _ else _) at h; rw [ite_eq_left hct] at h
         obtain ⟨hrest, htl⟩ := ih h
         exact ⟨hrest, fun sp' hm hk' hct' hcb' => by rcases List.mem_cons.mp hm with rfl | hm'; exact Bool.noConfusion (hct.symm.trans hct'); exact htl sp' hm' hk' hct' hcb'⟩
-      · change StackAllDoneS7 maxFace arch (if killedCt = true then _ else _) at h; rw [ite_eq_right hct] at h
+      · change StackAllDoneS7Azim maxFace arch (if killedCt = true then _ else _) at h; rw [ite_eq_right hct] at h
         set child := applyPeelSpecFastC P C m holesRest c0 c1 sp
         set closedBad := match child.holes with | [] => Nat.blt child.nv 13 || Nat.blt 15 child.nv | _ => false
         by_cases hcb : closedBad = true
-        · change StackAllDoneS7 maxFace arch (if closedBad = true then _ else _) at h; rw [ite_eq_left hcb] at h
+        · change StackAllDoneS7Azim maxFace arch (if closedBad = true then _ else _) at h; rw [ite_eq_left hcb] at h
           obtain ⟨hrest, htl⟩ := ih h
           exact ⟨hrest, fun sp' hm hk' hct' hcb' => by rcases List.mem_cons.mp hm with rfl | hm'; exact Bool.noConfusion (hcb.symm.trans hcb'); exact htl sp' hm' hk' hct' hcb'⟩
-        · change StackAllDoneS7 maxFace arch (if closedBad = true then _ else _) at h; rw [ite_eq_right hcb] at h
-          simp only [StackAllDoneS7] at h; obtain ⟨hrest, htl⟩ := ih h.2
+        · change StackAllDoneS7Azim maxFace arch (if closedBad = true then _ else _) at h; rw [ite_eq_right hcb] at h
+          simp only [StackAllDoneS7Azim] at h; obtain ⟨hrest, htl⟩ := ih h.2
           exact ⟨hrest, fun sp' hm hk' hct' hcb' => by rcases List.mem_cons.mp hm with rfl | hm'; exact h.1; exact htl sp' hm' hk' hct' hcb'⟩
 
 private theorem vCountFinals_cons_mem_k {v : ℕ} {nf : List ℕ} {fs : List (List ℕ)}
@@ -474,11 +480,11 @@ private theorem squanderVertexS7Exact_le_minVertexWeightS7_zero (effMaxF : ℕ) 
       · dsimp only; rw [ite_eq_left (by simp [Nat.blt_eq]; omega)]; exact le_refl _
     · exact le_refl _
 
-private theorem runSplitS7A_sound {maxFace : ℕ} {arch : List (List (List ℕ))}
+theorem runSplitS7A_sound {maxFace : ℕ} {arch : List (List (List ℕ))}
     {P : PeelState} {hi rot vcl veff veff2 : ℕ} {tailFrames st' : List StaticDagFrame}
     (hrun : runSplitS7A maxFace P hi rot vcl veff veff2 tailFrames = some st')
-    (hst' : StackAllDoneS7 maxFace arch st') :
-    CertifiedS7 maxFace arch P ∧ StackAllDoneS7 maxFace arch tailFrames := by
+    (hst' : StackAllDoneS7Azim maxFace arch st') :
+    CertifiedS7Azim maxFace arch P ∧ StackAllDoneS7Azim maxFace arch tailFrames := by
   unfold runSplitS7A at hrun
   by_cases hidx_b : Nat.blt hi (listLenAux P.holes 0) = true
   · rw [ite_eq_left hidx_b] at hrun
@@ -1073,7 +1079,7 @@ private theorem runSplitS7A_sound {maxFace : ℕ} {arch : List (List (List ℕ))
            (validSpecsGmp eff3 15 P.nv (buildAdjGmp P.finals 0) C m eff3 1 2 0 []) tailFrames)) = some st' := hrun
     by_cases hkill3 : (Nat.beq eff3 3 && ((k3_0c && k3_0o) || (k3_1c && k3_1o))) = true
     · rw [ite_eq_left hkill3, Option.some.injEq] at hrun'; subst hrun'; refine ⟨?_, hst'⟩
-      intro L hL hUniq hGN hRest ht hmaxF φ hemb; exfalso
+      intro L hL hUniq hGN hRest ht hmaxF _ φ hemb; exfalso
       obtain ⟨sp, φ', hfsq_eq, hvc_eq, hadj_sound, hh_eq, hnv15, hsp_mem, hemb', hm_eq, hm3, hnd, _, _, hcs, hpw, hlc⟩ := hstep_prep L hL hUniq hGN hRest ht hmaxF φ hemb
       have hsp3 := hsp_shrink hUniq hGN hRest ht hmaxF hfsq_eq hvc_eq hadj_sound hh_eq hnv15 hsp_mem hm_eq hm3 hnd hcs hpw hlc hemb'
       obtain ⟨he3, hk3all⟩ := Bool.and_eq_true_iff.mp hkill3; have he3' := Nat.eq_of_beq_eq_true he3
@@ -1089,7 +1095,7 @@ private theorem runSplitS7A_sound {maxFace : ℕ} {arch : List (List (List ℕ))
       · obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h1'; cases specC1Open m sp <;> simp [ha, hb]
     · rw [ite_eq_right hkill3, Option.some.injEq] at hrun'; subst hrun'
       obtain ⟨htail, hstack⟩ := pushSpecsPrePrunedS7A_stack hst'; refine ⟨?_, htail⟩
-      intro L hL hUniq hGN hRest ht hmaxF φ hemb
+      intro L hL hUniq hGN hRest ht hmaxF W φ hemb
       obtain ⟨sp, φ', hfsq_eq, hvc_eq, hadj_sound, hh_eq, hnv15, hsp_mem, hemb', hm_eq, hm3, hnd, hfs_p, hC_lt, hcs, hpw, hlc⟩ := hstep_prep L hL hUniq hGN hRest ht hmaxF φ hemb
       have hsp3 := hsp_shrink hUniq hGN hRest ht hmaxF hfsq_eq hvc_eq hadj_sound hh_eq hnv15 hsp_mem hm_eq hm3 hnd hcs hpw hlc hemb'
       have hsp_gmp : sp ∈ validSpecsGmp eff3 15 P.nv (buildAdjGmp P.finals 0) C m eff3 1 2 0 [] := by
@@ -1115,45 +1121,8 @@ private theorem runSplitS7A_sound {maxFace : ℕ} {arch : List (List (List ℕ))
             | nil =>
               rw [hch] at hcb; obtain ⟨_, _, hvlen⟩ := holes_nil_all_placed hUniq hRest hemb' hch; have h10a := ht.2.1.1; have h10b := ht.2.1.2
               rcases Bool.or_eq_true_iff.mp hcb with h1 | h2; have := Nat.blt_eq.mp h1; omega; have := Nat.blt_eq.mp h2; omega
-          · exact hcert_sp (Bool.eq_false_iff.mpr hk01) (Bool.eq_false_iff.mpr hct) (Bool.eq_false_iff.mpr hcb) L hL hUniq hGN hRest ht hmaxF φ' hemb'
+          · exact hcert_sp (Bool.eq_false_iff.mpr hk01) (Bool.eq_false_iff.mpr hct) (Bool.eq_false_iff.mpr hcb) L hL hUniq hGN hRest ht hmaxF W φ' hemb'
   · rw [ite_eq_right hidx_b] at hrun; cases hrun
-
-/-! ## §4 Step, Loop, & Main Public Soundness Theorems -/
-
-theorem checkPackedStaticStepS7A_sound
-    {maxFace : ℕ} {arch : ArchTree} {archDepth w : ℕ} {P : PeelState} {rest : List StaticDagFrame} {tbl : StaticCertMap}
-    {cont : List StaticDagFrame → StaticCertMap → Bool} (htbl : AllCertTableS7 maxFace (arch.toListAux []) tbl)
-    (hcont : ∀ st' tbl', AllCertTableS7 maxFace (arch.toListAux []) tbl' → cont st' tbl' = true → StackAllDoneS7 maxFace (arch.toListAux []) st')
-    (hok : checkPackedStaticStepS7A maxFace arch archDepth w P rest tbl cont = true) :
-    CertifiedS7 maxFace (arch.toListAux []) P ∧ StackAllDoneS7 maxFace (arch.toListAux []) rest := by
-  unfold checkPackedStaticStepS7A at hok; dsimp only at hok
-  by_cases htag0 : Nat.beq (Nat.mod w 8) 0 = true
-  · rw [ite_eq_left htag0] at hok; cases hrun : runSplitS7A maxFace P _ _ _ _ _ rest with
-    | none => rw [hrun] at hok; cases hok
-    | some st' => rw [hrun] at hok; exact runSplitS7A_sound hrun (hcont st' tbl htbl hok)
-  · rw [ite_eq_right htag0] at hok; by_cases htag1 : Nat.beq (Nat.mod w 8) 1 = true
-    · rw [ite_eq_left htag1] at hok; cases hrun : runSplitS7A maxFace P _ _ _ _ _ (.commit _ P :: rest) with
-      | none => rw [hrun] at hok; cases hok
-      | some st' => rw [hrun] at hok; obtain ⟨hP, hcommit⟩ := runSplitS7A_sound hrun (hcont st' tbl htbl hok); exact ⟨hP, hcommit hP⟩
-    · rw [ite_eq_right htag1] at hok; exact checkPackedStaticStepS7_sound htbl hcont hok
-
-private theorem checkPackedStaticLoopS7A_sound {maxFace : ℕ} {arch : ArchTree} {archDepth : ℕ} (ps : List ℕ) :
-    ∀ (st : List StaticDagFrame) (tbl : StaticCertMap), AllCertTableS7 maxFace (arch.toListAux []) tbl →
-      checkPackedStaticLoopS7A maxFace arch archDepth ps st tbl = true → StackAllDoneS7 maxFace (arch.toListAux []) st := by
-  induction ps with
-  | nil =>
-    intro st tbl htbl hok; simp only [checkPackedStaticLoopS7A] at hok; refine drainCommits_soundS7 htbl fun _ => ?_
-    cases hdr : drainCommits st tbl with | mk st' tbl' => rw [hdr] at hok; cases st' with | nil => exact trivial | cons _ _ => exact Bool.noConfusion hok
-  | cons w ws ih =>
-    intro st tbl htbl hok; cases st with | nil => simp [checkPackedStaticLoopS7A] at hok | cons fr rest =>
-      cases fr with
-      | todo P => simp only [checkPackedStaticLoopS7A] at hok; exact checkPackedStaticStepS7A_sound htbl ih hok
-      | commit slot P =>
-        simp only [checkPackedStaticLoopS7A] at hok; refine drainCommits_soundS7 (st := .commit slot P :: rest) htbl fun htbl' => ?_
-        simp only [drainCommits] at htbl' ⊢
-        cases hdr : drainCommits rest (tbl.set slot P) with
-        | mk st' tbl' => rw [hdr] at hok htbl'; cases st' with | nil => exact Bool.noConfusion hok | cons fr' rest' =>
-          cases fr' with | todo Q => exact checkPackedStaticStepS7A_sound htbl' ih hok | commit _ _ => exact Bool.noConfusion hok
 
 /-! ## §5 Incremental Split & Loop/DAG Kernel Equivalence (`checkPackedStaticDagS7AK_imp`) -/
 
