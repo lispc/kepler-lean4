@@ -66,7 +66,7 @@ noncomputable def isUncondHeadFam : FamX → Bool
   | .inl .ln_def | .inl .ln_def_neg | .inl .rho_lo | .inl .rho_hi
   | .inl .rho_def | .rho_def_neg
   | .inl .tau_lo | .sol_lo
-  | .inl .azim_lo | .inl .azim_hi | .azim2_lo | .azim2_hi | .azim3_lo | .azim3_hi
+  | .inl .azim_lo | .inl .azim_hi
   | .inl .rhazim_lo | .inl .rhazim_hi
   | .inl .ye_lo | .inl .y1_lo | .inl .y1_hi | .inl .y2_lo | .inl .y2_hi
   | .inl .y3_lo | .inl .y3_hi | .inl .y4_lo | .inl .y5_lo | .inl .y6_lo
@@ -74,8 +74,6 @@ noncomputable def isUncondHeadFam : FamX → Bool
   | .inl .y1_def | .inl .y1_def_neg | .inl .y2_def | .inl .y2_def_neg
   | .inl .y3_def | .inl .y3_def_neg | .inl .y4_def | .inl .y4_def_neg
   | .inl .y5_def | .inl .y5_def_neg | .inl .y6_def | .inl .y6_def_neg
-  | .y8_def_neg | .y9_def_neg
-  | .azim2c | .azim2c_neg | .azim3c | .azim3c_neg | .rhazim2c | .rhazim3c
   | .inl .RHA | .inl .RHB => true
   | _ => false
 
@@ -200,36 +198,12 @@ theorem mSatRX_uncondHead (ctx : LpGeoCtx) {f : FamX}
       unpack_row; unfold lpyeFan oppDart; rw [ctx.hgdec, ctx.hgdec, dist_comm]; linarith
     · -- edge_sym_neg
       unpack_row; unfold lpyeFan oppDart; rw [ctx.hgdec, ctx.hgdec, dist_comm]; linarith
-  | azim2_hi =>
-    unpack_row; exact le_of_lt (hfs _ (Set.mem_union_right _ (yk_fd_in ctx.hfan (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)))))
-  | azim2_lo =>
-    unpack_row; unfold lpazim2Fan; linarith [azimDart_nonneg ctx.V ctx.E (fFanPairExt 0 ctx.V ctx.E (ctx.g (dr ctx.gdata i)))]
-  | azim2c =>
-    unpack_row; unfold lpazim2Fan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
-  | azim2c_neg =>
-    unpack_row; unfold lpazim2Fan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
-  | azim3_hi =>
-    unpack_row; exact le_of_lt (hfs _ (Set.mem_union_right _ (yk_ifd_in ctx.hfan (ctx.g_mem_dart1 (ctx.dr_mem_darts hi)))))
-  | azim3_lo =>
-    unpack_row; unfold lpazim3Fan; linarith [azimDart_nonneg ctx.V ctx.E (Function.invFun (fFanPairExt 0 ctx.V ctx.E) (ctx.g (dr ctx.gdata i)))]
-  | azim3c =>
-    unpack_row; unfold lpazim3Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
-  | azim3c_neg =>
-    unpack_row; unfold lpazim3Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
-  | rhazim2c =>
-    unpack_row; unfold lprhazim2Fan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
-  | rhazim3c =>
-    unpack_row; unfold lprhazim3Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
   | rho_def_neg =>
     unpack_row; rw [lprhoFan_eq_exact (yk_norm_v hsub (ctx.h_el_mem_V hi))]; linarith
   | sol_lo =>
     unpack_row
     have h0 : 0 ≤ lpsolList ctx.V ctx.E ctx.hfan ctx.g ctx.gdata i := ctx.nonnegP (.inl (.sol i))
     linarith
-  | y8_def_neg =>
-    unpack_row; unfold y8Fan; rw [ctx.g_prevDart (ctx.dr_mem_darts hi)]; linarith
-  | y9_def_neg =>
-    unpack_row; unfold y9Fan lpyeFan; rw [ctx.g_nextDart (ctx.dr_mem_darts hi)]; linarith
   | _ => exact absurd hf (by decide)
 
 /-! ## §4 ALL 8 root-standard exact head families (`B1_STD_EXACT`) -/

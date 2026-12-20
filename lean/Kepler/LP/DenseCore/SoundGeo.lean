@@ -44,6 +44,10 @@ open Kepler.Text.LP.DenseCore.SplitMixed
 
 /-! ## §1 Untouched-face M3 std-only helpers (reusing `untouchedFace_point_eq`) -/
 
+private theorem mem_faceKIdx_iff (g : GraphData) (k i : Nat) :
+    i ∈ faceKIdx g k ↔ i < g.faces.length ∧ (g.faces.getD i []).length = k := by
+  unfold faceKIdx; simp [List.mem_filter, List.mem_range]
+
 private theorem faceOf_eq_of_nodup' (g : GraphData) (hnd : g.darts.Nodup)
     {d : Nat × Nat} {j : Nat} (hj : j < g.pairLists.length) (hdm : d ∈ g.pairLists[j]) :
     g.faceOf d = j := by
@@ -124,12 +128,12 @@ private theorem mSatRX_m3_std_dk3 (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     {i : Nat} (hi : i < dgc.nD3)
     (hold0 : (dgc.dk3Tree.getD 3 i defaultD3Info).isOld = true)
     (f : DenseFamM3)
-    (hf : f ∈ [.ineq107, .ineq108, .ineq109, .ineq111, .ineq112, .ineq113, .ineq114, .ineq115, .ineq116, .ineq117]) :
+    (hf : f ∈ [.ineq107, .ineq108, .ineq109, .ineq111, .ineq112, .ineq113, .ineq114, .ineq115, .ineq117]) :
     mSatRX st.ctx.P (modelOfReal st.ctx.gdata (match f with
       | .ineq107 => FamX.inl Fam.ineq107 | .ineq108 => FamX.inl Fam.ineq108 | .ineq109 => FamX.inl Fam.ineq109
       | .ineq111 => FamX.inl Fam.ineq111 | .ineq112 => FamX.inl Fam.ineq112
       | .ineq113 => FamX.inl Fam.ineq113 | .ineq114 => FamX.inl Fam.ineq114 | .ineq115 => FamX.inl Fam.ineq115
-      | .ineq116 => FamX.ineq116 | .ineq117 => FamX.ineq117 | _ => FamX.inl Fam.RHA) i) := by
+      | .ineq117 => FamX.ineq117 | _ => FamX.inl Fam.RHA) i) := by
   have hM0 : ModelSatR2 st0.ctx.gdata true st0.ctx.P := st0.modelSatR2_of_std hpv.st0_std hlpineq hmain
   obtain ⟨hfi_eq, hfi_lt0, hold_eq, _⟩ := hcv.dk3_spec i hi
   set fi := (dgc.dk3Tree.getD 3 i defaultD3Info).fi
@@ -244,11 +248,6 @@ private theorem mSatRX_m3_std_dk3 (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, liftModel, modelOf, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
     simp only [hdk0, hfi0_d] at h0
     simp only [hfi_d]
-    simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
-  | ineq116 =>
-    have h0 := hM0 .ineq116 i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
-    simp only [mSatRX, modelOfReal, modelOfXR, modelOfX, castModelXR, List.map_cons, List.map_nil, lsumR, add_zero] at h0 ⊢
-    simp only [hdk0] at h0
     simpa only [hsol_eq, htau_eq, haz, haz2, haz3, hrh, hrh2, hrh3, hy1, hy2, hy3, hy4, hy5, hy6] using h0
   | ineq117 =>
     have h0 := hM0 .ineq117 i0 hi0 (famGuard2Var_root_true false _ _ _ _ (by decide))
@@ -385,11 +384,9 @@ private theorem mSatRX_m3_std_tau6 (hlpineq : LpIneqs) (hmain : lp_main_estimate
 /-! ## §2 Unified Active-Arm `denseRowStep_sound` -/
 
 def activeDenseM3 : DenseFamM3 → Bool
-  | .ineq110 => false
   | _ => true
 
 def activeDenseM2 : DenseFamM2 → Bool
-  | .ineq12 | .ineq20 | .ineq30 | .ineq44 | .ineq52 | .ineq83 | .ineq84 | .ineq93 | .ineq97 | .yapex_sup_flat => false
   | _ => true
 
 def activeDenseFam : DenseFam → Bool
@@ -427,7 +424,6 @@ theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     (hstep : denseRowStepM3 dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
-  | ineq110 => cases hact
   | RHA =>
     refine denseRowStep_align_RHA hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi => ?_)
     exact mSatRX_uncondHead st.ctx (by decide) (List.mem_range.mpr (hcv.nD_eq ▸ hi))
@@ -468,9 +464,6 @@ theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   | ineq115 =>
     refine denseRowStep_align_ineq115 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     exact mSatRX_m3_std_dk3 hlpineq hmain hpv hcv hi hc .ineq115 (by simp)
-  | ineq116 =>
-    refine denseRowStep_align_ineq116 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    exact mSatRX_m3_std_dk3 hlpineq hmain hpv hcv hi hc .ineq116 (by simp)
   | ineq117 =>
     refine denseRowStep_align_ineq117 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     exact mSatRX_m3_std_dk3 hlpineq hmain hpv hcv hi hc .ineq117 (by simp)
@@ -498,38 +491,10 @@ theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   | rho_def_neg =>
     refine denseRowStep_align_rho_def_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi => ?_)
     exact mSatRX_uncondHead st.ctx (by decide) (List.mem_range.mpr (hcv.nE_eq ▸ hi))
-  | sol_sum3 =>
-    refine denseRowStep_align_sol_sum3 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 3 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
   | sol_sum3_neg =>
     refine denseRowStep_align_sol_sum3_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
     exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 3 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | sol_sum4 =>
-    refine denseRowStep_align_sol_sum4 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 4 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | sol_sum4_neg =>
-    refine denseRowStep_align_sol_sum4_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 4 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | sol_sum5 =>
-    refine denseRowStep_align_sol_sum5 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 5 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | sol_sum5_neg =>
-    refine denseRowStep_align_sol_sum5_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 5 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | sol_sum6 =>
-    refine denseRowStep_align_sol_sum6 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 6 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | sol_sum6_neg =>
-    refine denseRowStep_align_sol_sum6_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_uncondOrbit st.ctx (by decide) ((mem_faceKIdx_iff _ 6 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
   | tau4 =>
     refine denseRowStep_align_tau4 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     exact mSatRX_m3_std_dk4 hlpineq hmain hpv hcv hi hc .tau4 (by simp)
@@ -539,34 +504,18 @@ theorem denseRowStepM3_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
   | tau6 =>
     refine denseRowStep_align_tau6 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     exact mSatRX_m3_std_tau6 hlpineq hmain hpv hcv hi hc
-  | tau_sum3 =>
-    refine denseRowStep_align_tau_sum3 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 3 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
   | tau_sum3_neg =>
     refine denseRowStep_align_tau_sum3_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
     exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 3 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | tau_sum4 =>
-    refine denseRowStep_align_tau_sum4 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 4 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
   | tau_sum4_neg =>
     refine denseRowStep_align_tau_sum4_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
     exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 4 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | tau_sum5 =>
-    refine denseRowStep_align_tau_sum5 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 5 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
   | tau_sum5_neg =>
     refine denseRowStep_align_tau_sum5_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
     exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 5 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
-  | tau_sum6 =>
-    refine denseRowStep_align_tau_sum6 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
-    exact mSatRX_tauSums st.ctx st.hlptau (by decide) ((mem_faceKIdx_iff _ 6 i).mpr ⟨hcv.nF_eq ▸ hi, hc⟩)
   | tau_sum6_neg =>
     refine denseRowStep_align_tau_sum6_neg hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     rw [Nat.beq_eq] at hc; have hsp := hcv.faceInfo_spec i hi; rw [hsp.1] at hc
@@ -583,8 +532,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     (hstep : denseRowStepM2 dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
-  | ineq12 | ineq20 | ineq30 | ineq44 | ineq52 | ineq83 | ineq84 | ineq93 | ineq97 | yapex_sup_flat =>
-    cases hact
   | crossdiag =>
     refine denseRowStep_align_crossdiag hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hqd, _⟩ := hcv.dk3_spec i hi

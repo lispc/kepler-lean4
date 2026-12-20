@@ -126,20 +126,6 @@ theorem denseRowStep_align_ineq109
   dsimp only [denseRowStepM3] at hstep
   exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.inl Fam.ineq109) _ [ ⟨.az1, false, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.y1, true, 235, 2350, 23500, 235000, 2350000⟩, ⟨.y4, true, 685, 6850, 68500, 685000, 6850000⟩, ⟨.y2, false, 364, 3639, 36390, 363900, 3639000⟩, ⟨.y3, false, 364, 3639, 36390, 363900, 3639000⟩, ⟨.y5, false, 364, 3639, 36390, 363900, 3639000⟩, ⟨.y6, false, 364, 3639, 36390, 363900, 3639000⟩ ] (.neg 2302000 230200000 23020000000 2302000000000 230200000000000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
 
-theorem denseRowStep_align_ineq110
-    {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
-    (hcv : DenseCacheValid st fs dgc) (dps : DenseDynState)
-    (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7)
-    (i mult : Nat) (t : PNTree8) (gp gn : Nat)
-    (t' : PNTree8) (gp' gn' : Nat)
-    (hstep : denseRowStepM3 dgc dps p .ineq110 i mult t gp gn = some (t', gp', gn'))
-    (hreal : ∀ (_hi : i < dgc.nD3),
-      let d3 := dgc.dk3Tree.getD 3 i defaultD3Info
-      (d3.isOld) = true → mSatRX st.ctx.P (modelOfReal st.ctx.gdata (FamX.inl Fam.ineq110) i)) :
-    PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
-  dsimp only [denseRowStepM3] at hstep
-  exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.inl Fam.ineq110) _ [ ⟨.sol, true, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.y1, true, 151, 1510, 15100, 151000, 1510000⟩, ⟨.y2, true, 151, 1510, 15100, 151000, 1510000⟩, ⟨.y3, true, 151, 1510, 15100, 151000, 1510000⟩, ⟨.y4, false, 324, 3232, 32320, 323200, 3232000⟩, ⟨.y5, false, 324, 3232, 32320, 323200, 3232000⟩, ⟨.y6, false, 324, 3232, 32320, 323200, 3232000⟩ ] (.neg 481900 48190000 4819000000 481900000000 48190000000000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
-
 theorem denseRowStep_align_ineq111
     {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
     (hcv : DenseCacheValid st fs dgc) (dps : DenseDynState)
@@ -209,20 +195,6 @@ theorem denseRowStep_align_ineq115
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   dsimp only [denseRowStepM3] at hstep
   exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.inl Fam.ineq115) _ [ ⟨.tau, false, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.az1, false, 626, 6260, 62600, 626000, 6260000⟩ ] (.neg 770000 77000000 7700000000 770000000000 77000000000000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
-
-theorem denseRowStep_align_ineq116
-    {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
-    (hcv : DenseCacheValid st fs dgc) (dps : DenseDynState)
-    (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7)
-    (i mult : Nat) (t : PNTree8) (gp gn : Nat)
-    (t' : PNTree8) (gp' gn' : Nat)
-    (hstep : denseRowStepM3 dgc dps p .ineq116 i mult t gp gn = some (t', gp', gn'))
-    (hreal : ∀ (_hi : i < dgc.nD3),
-      let d3 := dgc.dk3Tree.getD 3 i defaultD3Info
-      (d3.isOld) = true → mSatRX st.ctx.P (modelOfReal st.ctx.gdata (FamX.ineq116) i)) :
-    PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
-  dsimp only [denseRowStepM3] at hstep
-  exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.ineq116) _ [ ⟨.az1, true, 1000, 10000, 100000, 1000000, 10000000⟩ ] (.pos 1893000 189300000 18930000000 1893000000000 189300000000000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
 
 theorem denseRowStep_align_ineq117
     {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
@@ -345,3 +317,4 @@ theorem denseRowStep_align_rho_def_neg
   exact align_node hcv p hp i mult t gp gn t' gp' gn' (FamX.rho_def_neg) [ ⟨.rho, false, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.ln, false, 176, 1755, 17548, 175480, 1754797⟩ ] (.neg 1175479 117547965 11754796560 1175479656091 117547965609182) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
 
 end Kepler.Text.LP.DenseCore
+

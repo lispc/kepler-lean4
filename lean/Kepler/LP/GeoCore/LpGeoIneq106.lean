@@ -31,7 +31,7 @@ def isStdNonlin14 : FamX → Bool
   | .inl .tau4 | .inl .tau5 | .tau6
   | .inl .ineq107 | .inl .ineq108 | .inl .ineq109
   | .inl .ineq111 | .inl .ineq112 | .inl .ineq113 | .inl .ineq114
-  | .inl .ineq115 | .ineq116 | .ineq117 => true
+  | .inl .ineq115 | .ineq117 => true
   | _ => false
 
 private theorem lpIneq_of_id (hlpineq : Kepler.Assembly.LpIneqs) (id : String)
@@ -80,13 +80,6 @@ theorem mSatRX_stdNonlin14 (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
     dsimp only at hE hd6 hface ⊢; subst hE
     have hge := ineq_tau6_tauVEF_std V hlpfan hmain.1 _ hd6
     unpack_row; unfold lptauList lptauFan; rw [hface, abs_of_nonneg (by linarith)]; norm_num; linarith
-  | ineq116 =>
-    obtain ⟨b1, b2, b3, b4, b5, b6⟩ := hbox3 hi
-    have hst : Kepler.Assembly.lpIneqStatement_089 := lpIneq_of_id hlpineq "5490182221" (by decide)
-    have hlt := hst _ _ _ _ _ _ b1 b2 b3 b4 b5 b6
-    have haz := azimDart_eq_dihY_clean ctx.hfan hfs (ctx.g_mem_dart1 (ctx.dk_mem_darts hi))
-    rw [y4p_eq_y4 ctx.hfan (ctx.g_dk_mem_dartsK hi)] at haz
-    unpack_row; rw [haz]; norm_num; linarith
   | ineq117 =>
     obtain ⟨b1, b2, b3, b4, b5, b6⟩ := hbox3 hi
     have hst : Kepler.Assembly.lpIneqStatement_090 := lpIneq_of_id hlpineq "5735387903" (by decide)

@@ -183,4 +183,148 @@ theorem checkDenseFace_pent (fs : DenseFaceState) (dgc : DenseGraphCache)
   rw [hgc]
   simp only [checkDenseTreeAux, he, hn, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, Bool.and_self]
 
+theorem face_from_dyn_ok (fs : DenseFaceState) (cert : DenseTreeCert)
+    (hgc : (buildDenseCache fs).isSome = true)
+    (haux : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d DenseDynState.empty cert = true) :
+    checkDenseFace fs cert = true := by
+  cases hc : buildDenseCache fs with
+  | none => rw [hc] at hgc; cases hgc
+  | some d => exact checkDenseFace_of_dgc fs d cert hc (haux d hc)
+
+theorem face_quad_ok (fs : DenseFaceState) (v0 v1 v2 v3 : Nat)
+    (k0 k1 k2 k3 k4 : DenseTreeCert)
+    (hgc : (buildDenseCache fs).isSome = true)
+    (hn : checkQuadNode fs v0 v1 v2 v3 = true)
+    (h0 : checkDenseFace (fs.stepQuad v0 v1 v2 v3 0) k0 = true)
+    (h1 : checkDenseFace (fs.stepQuad v0 v1 v2 v3 1) k1 = true)
+    (h2 : checkDenseFace (fs.stepQuad v0 v1 v2 v3 2) k2 = true)
+    (h3 : checkDenseFace (fs.stepQuad v0 v1 v2 v3 3) k3 = true)
+    (h4 : checkDenseFace (fs.stepQuad v0 v1 v2 v3 4) k4 = true) :
+    checkDenseFace fs (.quad v0 v1 v2 v3 k0 k1 k2 k3 k4) = true := by
+  cases hc : buildDenseCache fs with
+  | none => rw [hc] at hgc; cases hgc
+  | some dgc => exact checkDenseFace_quad fs dgc v0 v1 v2 v3 k0 k1 k2 k3 k4 hc hn h0 h1 h2 h3 h4
+
+theorem face_pent_ok (fs : DenseFaceState) (v0 v1 v2 v3 v4 : Nat)
+    (k0 k1 k2 k3 k4 k5 k6 k7 k8 k9 k10 : DenseTreeCert)
+    (hgc : (buildDenseCache fs).isSome = true)
+    (hn : checkPentNode fs v0 v1 v2 v3 v4 = true)
+    (h0 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 0) k0 = true)
+    (h1 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 1) k1 = true)
+    (h2 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 2) k2 = true)
+    (h3 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 3) k3 = true)
+    (h4 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 4) k4 = true)
+    (h5 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 5) k5 = true)
+    (h6 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 6) k6 = true)
+    (h7 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 7) k7 = true)
+    (h8 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 8) k8 = true)
+    (h9 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 9) k9 = true)
+    (h10 : checkDenseFace (fs.stepPent v0 v1 v2 v3 v4 10) k10 = true) :
+    checkDenseFace fs (.pent v0 v1 v2 v3 v4 k0 k1 k2 k3 k4 k5 k6 k7 k8 k9 k10) = true := by
+  cases hc : buildDenseCache fs with
+  | none => rw [hc] at hgc; cases hgc
+  | some dgc => exact checkDenseFace_pent fs dgc v0 v1 v2 v3 v4 k0 k1 k2 k3 k4 k5 k6 k7 k8 k9 k10 hc hn h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+
+theorem dyn_tri_ok (fs : DenseFaceState) (v0 v1 v2 : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 k1 : DenseTreeCert)
+    (hg : (match buildDenseCache fs with
+      | none => false
+      | some d => (findTriFace d v0 v1 v2).isSome && (findEdgeIdx d v0 v1).isSome &&
+                  (findEdgeIdx d v1 v2).isSome && (findEdgeIdx d v2 v0).isSome) = true)
+    (h0 : ∀ d, buildDenseCache fs = some d →
+      checkDenseTreeAux fs d ((dpsFn d).addTriBig ((findTriFace d v0 v1 v2).getD 0)) k0 = true)
+    (h1 : ∀ d, buildDenseCache fs = some d →
+      checkDenseTreeAux fs d ((dpsFn d).addTriSmall ((findTriFace d v0 v1 v2).getD 0)
+        ((findEdgeIdx d v0 v1).getD 0) ((findEdgeIdx d v1 v2).getD 0) ((findEdgeIdx d v2 v0).getD 0)) k1 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.tri v0 v1 v2 k0 k1) = true := by
+  intro d hd; rw [hd] at hg
+  cases hf : findTriFace d v0 v1 v2 with
+  | none => simp [hf] at hg
+  | some fi =>
+    cases h01 : findEdgeIdx d v0 v1 with
+    | none => simp [hf, h01] at hg
+    | some e01 =>
+      cases h12 : findEdgeIdx d v1 v2 with
+      | none => simp [hf, h01, h12] at hg
+      | some e12 =>
+        cases h20 : findEdgeIdx d v2 v0 with
+        | none => simp [hf, h01, h12, h20] at hg
+        | some e20 =>
+          have hk0 := h0 d hd; have hk1 := h1 d hd
+          rw [hf] at hk0; rw [hf, h01, h12, h20] at hk1
+          simp only [Option.getD] at hk0 hk1
+          simp only [checkDenseTreeAux, hf, h01, h12, h20, hk0, hk1, Bool.and_self]
+
+theorem dyn_s218_ok (fs : DenseFaceState) (v : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 k1 : DenseTreeCert)
+    (hv : Nat.blt v 32 = true)
+    (h0 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addYnGe218 v) k0 = true)
+    (h1 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addYnLe218 v) k1 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.s218 v k0 k1) = true := by
+  intro d hd; have hk0 := h0 d hd; have hk1 := h1 d hd
+  simp only [checkDenseTreeAux, hv, hk0, hk1, Bool.and_self]
+
+theorem dyn_s236_ok (fs : DenseFaceState) (v : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 k1 : DenseTreeCert)
+    (hv : Nat.blt v 32 = true)
+    (h0 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addYnLe236 v) k0 = true)
+    (h1 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addYnGe236 v) k1 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.s236 v k0 k1) = true := by
+  intro d hd; have hk0 := h0 d hd; have hk1 := h1 d hd
+  simp only [checkDenseTreeAux, hv, hk0, hk1, Bool.and_self]
+
+theorem dyn_edge_ok (fs : DenseFaceState) (v0 v1 v2 : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 k1 : DenseTreeCert)
+    (hg : (match buildDenseCache fs with | none => false | some d => (findEdgeIdx d v0 v1).isSome) = true)
+    (h0 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addYeGe225 ((findEdgeIdx d v0 v1).getD 0)) k0 = true)
+    (h1 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addYeLe225 ((findEdgeIdx d v0 v1).getD 0)) k1 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.edge v0 v1 v2 k0 k1) = true := by
+  intro d hd; rw [hd] at hg
+  cases h01 : findEdgeIdx d v0 v1 with
+  | none => simp [h01] at hg
+  | some e01 =>
+    have hk0 := h0 d hd; have hk1 := h1 d hd
+    rw [h01] at hk0 hk1; simp only [Option.getD] at hk0 hk1
+    simp only [checkDenseTreeAux, h01, hk0, hk1, Bool.and_self]
+
+theorem dyn_addBig_ok (fs : DenseFaceState) (v0 v1 v2 : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 : DenseTreeCert)
+    (hg : (match buildDenseCache fs with
+      | none => false
+      | some d => match findTriFace d v0 v1 v2, findEdgeIdx d v0 v1 with
+        | some _, some e01 => bitTest (dpsFn d).yeGe225 e01 | _, _ => false) = true)
+    (h0 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addTriBig ((findTriFace d v0 v1 v2).getD 0)) k0 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.addBig v0 v1 v2 k0) = true := by
+  intro d hd; rw [hd] at hg
+  cases hf : findTriFace d v0 v1 v2 with
+  | none => simp [hf] at hg
+  | some fi =>
+    cases h01 : findEdgeIdx d v0 v1 with
+    | none => simp [hf, h01] at hg
+    | some e01 =>
+      simp only [hf, h01] at hg
+      have hk0 := h0 d hd; rw [hf] at hk0; simp only [Option.getD] at hk0
+      simp only [checkDenseTreeAux, hf, h01, hg, hk0, Bool.and_self]
+
+theorem dyn_mid_ok (fs : DenseFaceState) (vi vj : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 : DenseTreeCert)
+    (hg : (match buildDenseCache fs with
+      | none => false
+      | some d => Nat.beq d.nE 13 && !Nat.beq vi vj && bitTest d.elemMask vi && bitTest d.elemMask vj &&
+        bitTest (dpsFn d).ynGe218 vi && bitTest (dpsFn d).ynGe218 vj) = true)
+    (h0 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addMid d.elemMask vi vj) k0 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.mid vi vj k0) = true := by
+  intro d hd; rw [hd] at hg; have hk0 := h0 d hd
+  simp only [checkDenseTreeAux, hk0, Bool.and_true]; exact hg
+
+theorem dyn_high_ok (fs : DenseFaceState) (vi : Nat)
+    (dpsFn : DenseGraphCache → DenseDynState) (k0 : DenseTreeCert)
+    (hg : (match buildDenseCache fs with
+      | none => false
+      | some d => Nat.beq d.nE 13 && bitTest d.elemMask vi && bitTest (dpsFn d).ynGe236 vi) = true)
+    (h0 : ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d ((dpsFn d).addHigh d.elemMask vi) k0 = true) :
+    ∀ d, buildDenseCache fs = some d → checkDenseTreeAux fs d (dpsFn d) (.high vi k0) = true := by
+  intro d hd; rw [hd] at hg; have hk0 := h0 d hd
+  simp only [checkDenseTreeAux, hk0, Bool.and_true]; exact hg
+
 end Kepler.Text.LP.DenseCore.Core

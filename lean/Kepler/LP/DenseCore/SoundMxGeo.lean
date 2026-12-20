@@ -705,8 +705,6 @@ theorem denseBoxSat_dartStd3Small {st0 : LpGeoState} {fs : DenseFaceState} {st :
 /-! ## §4 48-arm Active Mixed16 DenseRowStep Soundness Dispatcher -/
 
 def activeDenseMX : DenseFamMX → Bool
-  | .ineq14 | .ineq2 | .ineq24 | .ineq26 | .ineq28 | .ineq29 | .ineq34 | .ineq36 | .ineq37 | .ineq4
-  | .ineq41 | .ineq46 | .ineq5 | .ineq56 | .ineq60 | .ineq62 | .ineq64 | .ineq66 | .ineq67 | .ineq9 => false
   | _ => true
 
 theorem denseRowStepMX_sound (hlpineq : LpIneqs)
@@ -720,9 +718,6 @@ theorem denseRowStepMX_sound (hlpineq : LpIneqs)
     (hstep : denseRowStepMX dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
-  | ineq14 | ineq2 | ineq24 | ineq26 | ineq28 | ineq29 | ineq34 | ineq36 | ineq37 | ineq4
-  | ineq41 | ineq46 | ineq5 | ineq56 | ineq60 | ineq62 | ineq64 | ineq66 | ineq67 | ineq9 =>
-    cases hact
   | RHBHI =>
     refine denseRowStep_align_RHBHI hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     have hsp := hcv.dartInfo_spec i hi

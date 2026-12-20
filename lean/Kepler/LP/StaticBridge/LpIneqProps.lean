@@ -74,7 +74,6 @@ noncomputable def x1DeltaY (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
 
 /-! ## 1. 127 Propositions (Literal Transcription of HOL `lp_ineqs`) -/
 
-
 /-- HOL `lp_ineqs` 第 0 条 `6184614449`（main_estimate_ineq.hl:1066）。 -/
 def lpIneqStatement_000 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ,
@@ -85,50 +84,6 @@ def lpIneqStatement_000 : Prop :=
     ((2 : ℝ) ≤ y5 ∧ y5 ≤ ((2 : ℝ) * h0)) →
     ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
     ((delta4Y y1 y2 y3 y4 y5 y6) < (0 : ℝ))
-
-/-- HOL `lp_ineqs` 第 1 条 `4821120729`（main_estimate_ineq.hl:1015）。 -/
-def lpIneqStatement_001 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2.0 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2.0 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3.01 : ℝ) ≤ y4 ∧ y4 ≤ (3.915 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ (2 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2 : ℝ)) →
-    ((yOfX eulerAX y1 y2 y3 y4 y5 y6) > (0 : ℝ))
-
-/-- HOL `lp_ineqs` 第 2 条 `8631418063`（main_estimate_ineq.hl:1000）。 -/
-def lpIneqStatement_002 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y4 ∧ y4 ≤ (2 : ℝ)) →
-    ((3.01 : ℝ) ≤ y5 ∧ y5 ≤ (3.915 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2 : ℝ)) →
-    ((yOfX deltaX4 y1 y2 y3 y4 y5 y6) > (0 : ℝ))
-
-/-- HOL `lp_ineqs` 第 3 条 `8346775862`（main_estimate_ineq.hl:984）。 -/
-def lpIneqStatement_003 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3.01 : ℝ) ≤ y4 ∧ y4 ≤ (3.915 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ (2 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2 : ℝ)) →
-    (((deltaY y1 y2 y3 y4 y5 y6) > (200 : ℝ)) ∨ ((yOfX deltaX4 y1 y2 y3 y4 y5 y6) < (0 : ℝ)))
-
-/-- HOL `lp_ineqs` 第 4 条 `6762190381`（main_estimate_ineq.hl:968）。 -/
-def lpIneqStatement_004 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3.01 : ℝ) ≤ y4 ∧ y4 ≤ (3.915 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ (2 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2 : ℝ)) →
-    (((deltaY y1 y2 y3 y4 y5 y6) < (200 : ℝ)) ∨ ((taum y1 y2 y3 y4 y5 y6) > (0 : ℝ)))
 
 /-- HOL `lp_ineqs` 第 5 条 `3137600529`（ineq.hl:3995）。 -/
 def lpIneqStatement_005 : Prop :=
@@ -416,17 +371,6 @@ def lpIneqStatement_044 : Prop :=
     ((2.0 : ℝ) ≤ y6 ∧ y6 ≤ (2.52 : ℝ)) →
     (((((((((dihY y1 y2 y3 y4 y5 y6) - (1.448 : ℝ)) - ((0.266 : ℝ) * (y1 - (2.0 : ℝ)))) + ((0.295 : ℝ) * (y3 - (2.0 : ℝ)))) + ((0.57 : ℝ) * (y2 - (2.0 : ℝ)))) - ((0.745 : ℝ) * ((2.52 : ℝ) - (2.52 : ℝ)))) + ((0.268 : ℝ) * (y6 - (2.0 : ℝ)))) + ((0.385 : ℝ) * (y5 - (2.52 : ℝ)))) > (0.0 : ℝ))
 
-/-- HOL `lp_ineqs` 第 45 条 `181212899 4`（ineq.hl (mk_iqd d=4)）。 -/
-def lpIneqStatement_045 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2.0 : ℝ) ≤ y1 ∧ y1 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y2 ∧ y2 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y3 ∧ y3 ≤ (2.52 : ℝ)) →
-    ((2.52 : ℝ) ≤ y4 ∧ y4 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y5 ∧ y5 ≤ (2.52 : ℝ)) →
-    ((2.52 : ℝ) ≤ y6 ∧ y6 ≤ sqrt8) →
-    (((((((((dihY y1 y2 y3 y4 y5 y6) - (1.448 : ℝ)) - ((0.266 : ℝ) * (y1 - (2.0 : ℝ)))) + ((0.295 : ℝ) * (y2 - (2.0 : ℝ)))) + ((0.57 : ℝ) * (y3 - (2.0 : ℝ)))) - ((0.745 : ℝ) * ((2.52 : ℝ) - (2.52 : ℝ)))) + ((0.268 : ℝ) * (y5 - (2.0 : ℝ)))) + ((0.385 : ℝ) * (y6 - (2.52 : ℝ)))) > (0.0 : ℝ))
-
 /-- HOL `lp_ineqs` 第 46 条 `181212899 3`（ineq.hl (mk_iqd d=3)）。 -/
 def lpIneqStatement_046 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ,
@@ -613,17 +557,6 @@ def lpIneqStatement_064 : Prop :=
     ((2.0 : ℝ) ≤ y5 ∧ y5 ≤ (2.25 : ℝ)) →
     ((2.0 : ℝ) ≤ y6 ∧ y6 ≤ (2.25 : ℝ)) →
     (((((((dihY y1 y2 y3 y4 y5 y6) - (1.23 : ℝ)) - ((0.235 : ℝ) * (y1 - (2.0 : ℝ)))) + ((0.362 : ℝ) * ((y2 + y3) - (4.0 : ℝ)))) - ((0.694 : ℝ) * (y4 - (2.0 : ℝ)))) + ((0.26 : ℝ) * ((y5 + y6) - (4.0 : ℝ)))) > (0.0 : ℝ))
-
-/-- HOL `lp_ineqs` 第 65 条 `9225295803`（ineq.hl:3054）。 -/
-def lpIneqStatement_065 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2.0 : ℝ) ≤ y1 ∧ y1 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y2 ∧ y2 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y3 ∧ y3 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y4 ∧ y4 ≤ (2.25 : ℝ)) →
-    ((2.0 : ℝ) ≤ y5 ∧ y5 ≤ (2.25 : ℝ)) →
-    ((2.0 : ℝ) ≤ y6 ∧ y6 ≤ (2.25 : ℝ)) →
-    (((((taum y1 y2 y3 y4 y5 y6) + (0.0034 : ℝ)) - ((0.166 : ℝ) * (((y1 + y2) + y3) - (6.0 : ℝ)))) - ((0.22 : ℝ) * (((y4 + y5) + y6) - (6.0 : ℝ)))) > (0.0 : ℝ))
 
 /-- HOL `lp_ineqs` 第 67 条 `2563100177`（ineq.hl:3016）。 -/
 def lpIneqStatement_067 : Prop :=
@@ -867,72 +800,6 @@ def lpIneqStatement_090 : Prop :=
     ((2.0 : ℝ) ≤ y6 ∧ y6 ≤ (2.52 : ℝ)) →
     ((dihY y1 y2 y3 y4 y5 y6) > (0.852 : ℝ))
 
-/-- HOL `lp_ineqs` 第 91 条 `9563139965 f`（ineq.hl:2675）。 -/
-def lpIneqStatement_091 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3 : ℝ) ≤ y4 ∧ y4 ≤ (3 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
-    ((taum y1 y2 y3 y4 y5 y6) > (0.115 : ℝ))
-
-/-- HOL `lp_ineqs` 第 92 条 `9563139965 e`（ineq.hl:2656）。 -/
-def lpIneqStatement_092 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3 : ℝ) ≤ y4 ∧ y4 ≤ (3 : ℝ)) →
-    ((2.467 : ℝ) ≤ y5 ∧ y5 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
-    ((taum y1 y2 y3 y4 y5 y6) > ((0.467 : ℝ) - (0.115 : ℝ)))
-
-/-- HOL `lp_ineqs` 第 93 条 `9563139965 d`（ineq.hl:2636）。 -/
-def lpIneqStatement_093 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3 : ℝ) ≤ y4 ∧ y4 ≤ (3 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ (2.472 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2.472 : ℝ)) →
-    (((taum y1 y2 y3 y4 y5 y6) + ((0.5 : ℝ) * ((((8.472 : ℝ) / (2 : ℝ)) - y5) - y6))) > ((0.467 : ℝ) / (2 : ℝ)))
-
-/-- HOL `lp_ineqs` 第 94 条 `5584033259`（ineq.hl:2569）。 -/
-def lpIneqStatement_094 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((3 : ℝ) ≤ y1 ∧ y1 ≤ ((4 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ (2.472 : ℝ)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ (2.472 : ℝ)) →
-    ((3 : ℝ) ≤ y4 ∧ y4 ≤ ((4 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ (2.472 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2.472 : ℝ)) →
-    ((y1 < (4 : ℝ)) ∨ ((deltaY y1 y2 y3 y4 y5 y6) < (0 : ℝ)))
-
-/-- HOL `lp_ineqs` 第 95 条 `5691615370`（ineq.hl:2523）。 -/
-def lpIneqStatement_095 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((3.0 : ℝ) ≤ y1 ∧ y1 ≤ (3.0 : ℝ)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ (2.52 : ℝ)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ (2.52 : ℝ)) →
-    ((3.0 : ℝ) ≤ y4 ∧ y4 ≤ (3.0 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ (2.52 : ℝ)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ (2.52 : ℝ)) →
-    (((deltaY y1 y2 y3 y4 y5 y6) < (0 : ℝ)) ∨ (((((y2 + y3) + y5) + y6) > (8.472 : ℝ)) ∨ ((y2 < y3) ∨ ((y2 < y5) ∨ ((y2 < y6) ∨ (y3 < y6))))))
-
-/-- HOL `lp_ineqs` 第 96 条 `3862621143 back`（ineq.hl:2474）。 -/
-def lpIneqStatement_096 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    (sqrt8 ≤ y4 ∧ y4 ≤ (3.01 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
-    ((taum y1 y2 y3 y4 y5 y6) > (tameTableD (2 : ℕ) (1 : ℕ)))
-
 /-- HOL `lp_ineqs` 第 97 条 `3862621143 front`（ineq.hl:2458）。 -/
 def lpIneqStatement_097 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ,
@@ -1031,17 +898,6 @@ def lpIneqStatement_105 : Prop :=
     ((3.9 : ℝ) ≤ y5 ∧ y5 ≤ ((4 : ℝ) * h0)) →
     ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
     ((((4 : ℝ) * (x1DeltaY y1 y2 y3 y4 y5 y6)) < ((3.418 : ℝ) * (delta4SquaredY y1 y2 y3 y4 y5 y6))) ∨ ((deltaY y1 y2 y3 y4 y5 y6) < (0 : ℝ)))
-
-/-- HOL `lp_ineqs` 第 106 条 `4092227918`（ineq.hl:2277）。 -/
-def lpIneqStatement_106 : Prop :=
-  ∀ x1 x2 x3 x4 x5 x6 : ℝ,
-    ((4 : ℝ) ≤ x1 ∧ x1 ≤ (7 : ℝ)) →
-    ((4 : ℝ) ≤ x2 ∧ x2 ≤ (7 : ℝ)) →
-    ((4 : ℝ) ≤ x3 ∧ x3 ≤ (7 : ℝ)) →
-    ((4 : ℝ) ≤ x4 ∧ x4 ≤ (7 : ℝ)) →
-    ((8 : ℝ) ≤ x5 ∧ x5 ≤ (28 : ℝ)) →
-    ((4 : ℝ) ≤ x6 ∧ x6 ≤ (7 : ℝ)) →
-    (((0 : ℝ) < (delta4SquaredX x1 x2 x3 x4 x5 x6)) ∨ ((0 : ℝ) < (deltaX x1 x2 x3 x4 x5 x6)))
 
 /-- HOL `lp_ineqs` 第 107 条 `4240815464 a reduced`（ineq.hl:2244）。 -/
 def lpIneqStatement_107 : Prop :=
@@ -1221,7 +1077,6 @@ def lpIneqStatement_126 : Prop :=
 
 /-! ## 2. Registry and Lookup Table -/
 
-
 /-- `lp_ineqs` 注册表：HOL id → 该 id 的字面量化不等式命题。 -/
 def lpIneqTable : List (String × Prop) :=
   [
@@ -1308,7 +1163,6 @@ theorem lpIneqTable_length : lpIneqTable.length = 73 := rfl
 
 set_option maxRecDepth 2048 in
 theorem lpIneqIds_eq : lpIneqIds = lpIneqsIds := rfl
-
 
 /-- 查表（结构递归，显式 `some`/`none`——不需要对 `String` 做内核归约）。 -/
 def lpIneqLookupAux : List (String × Prop) → String → Option Prop
@@ -1403,5 +1257,5 @@ theorem lpIneqProp_eq_of_mem {id : String} (h : id ∈ lpIneqsIds) :
   rw [lpIneqProp_eq_getD_of_mem h, hp]
   simp [hq2]
 
-
 end Kepler.Assembly
+

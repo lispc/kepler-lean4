@@ -11,6 +11,7 @@ module
 public import Kepler.LP.M25.Fleet.M25PathStateSound
 public import Kepler.LP.GeoCore.LpCrossdiagGuardBridge
 public import Kepler.LP.GeoCore.LpModelSatXPerimZ
+public import Mathlib.Geometry.Euclidean.Inversion.Basic
 public import Kepler.LP.M25.DeltaY3
 
 @[expose] public section
@@ -320,58 +321,6 @@ theorem dart3BoxSat_apexffA {st0 : LpGeoState} {ps : PathState} {st : LpGeoState
     Dart3BoxSat st.ctx.gdata st.ctx.P i BoxApexffA := by
   have hb := dart_y_bounds_of_edgeClass hpv (st.ctx.dk_mem_darts hi)
   exact ⟨hb.1, hb.2.1, hb.2.2.1, hb.2.2.2.2.1 hc4, hb.2.2.2.2.2.2.1 hc5, hb.2.2.2.2.2.2.2.2.2.2.1 hc6⟩
-
-/-! ## §2 Five Edge-Class Bound Families (`yy11`..`yy15`, General `E`) -/
-
-theorem mSatRX_yy11_gen {st0 : LpGeoState} {ps : PathState} {st : LpGeoState}
-    (hpv : PathStateValid st0 ps st) {i : Nat} (hi : i ∈ dartKIdx st.ctx.gdata 3)
-    (hc4 : edgeClass ps (st.ctx.gdata.nextDart (dk st.ctx.gdata 3 i)) = 1 ∨
-           edgeClass ps (st.ctx.gdata.nextDart (dk st.ctx.gdata 3 i)) = 2) :
-    mSatRX st.ctx.P (modelOfReal st.ctx.gdata .yy11 i) := by
-  have hb := dart_y_bounds_of_edgeClass hpv (st.ctx.dk_mem_darts hi)
-  have h252_s8 : (2.52 : ℝ) ≤ sqrt8 := by
-    unfold sqrt8; exact Real.le_sqrt_of_sq_le (by norm_num)
-  have hge : 2.52 ≤ y4Fan st.ctx.V st.ctx.E (st.ctx.g (dk st.ctx.gdata 3 i)) := by
-    rcases hc4 with h1 | h2
-    · exact (hb.2.2.2.2.1 h1).1
-    · exact le_trans h252_s8 (hb.2.2.2.2.2.1 h2).1
-  unpack_row; norm_num; linarith
-
-theorem mSatRX_yy12_gen {st0 : LpGeoState} {ps : PathState} {st : LpGeoState}
-    (hpv : PathStateValid st0 ps st) {i : Nat} (hi : i ∈ dartKIdx st.ctx.gdata 3)
-    (hc4 : edgeClass ps (st.ctx.gdata.nextDart (dk st.ctx.gdata 3 i)) = 2) :
-    mSatRX st.ctx.P (modelOfReal st.ctx.gdata .yy12 i) := by
-  have hb := dart_y_bounds_of_edgeClass hpv (st.ctx.dk_mem_darts hi)
-  have hge := (hb.2.2.2.2.2.1 hc4).1
-  have hs8 : sqrt8 = Real.sqrt 8 := rfl
-  rw [hs8] at hge
-  unpack_row; norm_num; linarith
-
-theorem mSatRX_yy13_gen {st0 : LpGeoState} {ps : PathState} {st : LpGeoState}
-    (hpv : PathStateValid st0 ps st) {i : Nat} (hi : i ∈ dartKIdx st.ctx.gdata 3)
-    (hc5 : edgeClass ps (st.ctx.gdata.prevDart (dk st.ctx.gdata 3 i)) = 0) :
-    mSatRX st.ctx.P (modelOfReal st.ctx.gdata .yy13 i) := by
-  have hb := dart_y_bounds_of_edgeClass hpv (st.ctx.dk_mem_darts hi)
-  have hle := (hb.2.2.2.2.2.2.1 hc5).2
-  unpack_row; norm_num; linarith
-
-theorem mSatRX_yy14_gen {st0 : LpGeoState} {ps : PathState} {st : LpGeoState}
-    (hpv : PathStateValid st0 ps st) {i : Nat} (hi : i ∈ dartKIdx st.ctx.gdata 3)
-    (hc6 : edgeClass ps (dk st.ctx.gdata 3 i) = 0) :
-    mSatRX st.ctx.P (modelOfReal st.ctx.gdata .yy14 i) := by
-  have hb := dart_y_bounds_of_edgeClass hpv (st.ctx.dk_mem_darts hi)
-  have hle := (hb.2.2.2.2.2.2.2.2.2.1 hc6).2
-  unpack_row; norm_num; linarith
-
-theorem mSatRX_yy15_gen {st0 : LpGeoState} {ps : PathState} {st : LpGeoState}
-    (hpv : PathStateValid st0 ps st) {i : Nat} (hi : i ∈ dartKIdx st.ctx.gdata 3)
-    (hc4 : edgeClass ps (st.ctx.gdata.nextDart (dk st.ctx.gdata 3 i)) = 1) :
-    mSatRX st.ctx.P (modelOfReal st.ctx.gdata .yy15 i) := by
-  have hb := dart_y_bounds_of_edgeClass hpv (st.ctx.dk_mem_darts hi)
-  have hle := (hb.2.2.2.2.1 hc4).2
-  have hs8 : sqrt8 = Real.sqrt 8 := rfl
-  rw [hs8] at hle
-  unpack_row; linarith
 
 /-! ## §3 Four Split-Diagonal `dihY`-Monotonicity Families (`ineq104`, `ineq73`, `ineq74`, `ineq105`) -/
 

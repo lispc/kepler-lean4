@@ -615,8 +615,7 @@ theorem modelSatR2_of_ctx (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
               | _ => exact hg
             | RHBLO => exact hg
             | RHBHI => exact hg
-            | yy1 | yy2 | yy3 | yy4 | yy5 | yy6 | yy7 | yy8 | yy9
-            | yy11 | yy12 | yy13 | yy14 | yy15 => exact hg
+            | yy1 | yy2 => exact hg
             | _ =>
               simp [isM1TrueGuardArm, h97f] at harm
           exact modelSatR_of_ctx ctx hE hc hlpineq hmain f i hi hgR

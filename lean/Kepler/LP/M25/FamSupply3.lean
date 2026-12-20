@@ -57,35 +57,4 @@ theorem mSatRX_ineq118_of_diag3 (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
   norm_num at hge ⊢
   linarith
 
-/-- `tau5h` model-row supply: local non-edges `≥ sqrt8` (the pent diag box)
-imply `P(tau) ≥ 0.616`, consuming the landed `ineq_tau5_diags_tauVEF`. -/
-theorem mSatRX_tau5h_of_diags (ctx : LpGeoCtx) (hE : ctx.E = ESTD ctx.V)
-    (hmain : lp_main_estimate) {i : Nat}
-    (hi : i ∈ famIndicesX ctx.gdata .tau5h)
-    (hnonedge : ∀ v w : V3, v ≠ w →
-      v ∈ vPrime_p2 ctx.V
-        ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face (ctx.g (dk ctx.gdata 5 i))) →
-      w ∈ vPrime_p2 ctx.V
-        ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face (ctx.g (dk ctx.gdata 5 i))) →
-      {v, w} ∉ ePrime_p2 ctx.E
-        ((hypermapOfFanTl ctx.V ctx.E ctx.hfan).face (ctx.g (dk ctx.gdata 5 i))) →
-      Real.sqrt 8 ≤ dist v w) :
-    mSatRX ctx.P (modelOfReal ctx.gdata .tau5h i) := by
-  have hdL := ctx.dk_mem_darts hi
-  have hd5 := ctx.g_dk_mem_dartsK hi
-  have hface := ctx.lpFanFace_faceOf_eq hdL
-  rcases ctx with ⟨V, E, hfan, L, hL, hnodes, g, h, hlpfan, hgBij, hcomm, hbijH, hgdec, hiff⟩
-  dsimp only at hE hd5 hface ⊢
-  subst hE
-  have hge := ineq_tau5_diags_tauVEF V hlpfan hmain.2.2.1
-    (g (dk ⟨L⟩ 5 i)) hd5 hnonedge
-  unpack_row
-  unfold lptauList lptauFan
-  rw [hface]
-  simp only [LpGeoCtx.gdata]
-  rw [abs_of_nonneg (by linarith)]
-  norm_num at hge ⊢
-  linarith
-
-
 end Kepler.Text.LP.M25.FamSupply3

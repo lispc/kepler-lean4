@@ -839,21 +839,14 @@ noncomputable def modelOfReal (g : GraphData) : FamX → Nat → ModelRowXR
   | .RHBLO, i =>
       { lc := [(LpVarX.inl (LpVar.rhazim (dr g i)), 1), (LpVarX.inl (LpVar.azim (dr g i)), -lpRho218)],
         rhs := 0 }
-  | .azim2_hi, i => { lc := [(LpVarX.azim2 (dr g i), 1)], rhs := Real.pi }
-  | .azim3_hi, i => { lc := [(LpVarX.azim3 (dr g i), 1)], rhs := Real.pi }
   | .rho_def_neg, i =>
       { lc := [(LpVarX.inl (LpVar.rho (el g i)), -1), (LpVarX.inl (LpVar.ln (el g i)), -lpConst1)],
         rhs := -(1 + lpConst1) }
   | .sol_hi, i => { lc := [(LpVarX.inl (LpVar.sol i), 1)], rhs := 4 * Real.pi }
-  | .yy12, i => { lc := [(LpVarX.inl (LpVar.y4 (dk g 3 i)), -1)], rhs := -Real.sqrt 8 }
-  | .yy15, i => { lc := [(LpVarX.inl (LpVar.y4 (dk g 3 i)), 1)], rhs := Real.sqrt 8 }
   | .crossdiag, i => { lc := (modelOfXR g .crossdiag i).lc, rhs := (-126951 / 25000 : ℝ) + Real.sqrt 8 }
-  | .yapex_sup_flat, i => { lc := (modelOfXR g .yapex_sup_flat i).lc, rhs := (-799 / 100 : ℝ) + (11 / 4 : ℝ) * Real.sqrt 8 }
   | .ineq73, i => { lc := (modelOfXR g .ineq73 i).lc, rhs := (-5687 / 2500 : ℝ) + (-149 / 200 : ℝ) * Real.sqrt 8 }
   | .ineq74, i => { lc := (modelOfXR g .ineq74 i).lc, rhs := (-5687 / 2500 : ℝ) + (-149 / 200 : ℝ) * Real.sqrt 8 }
   | .ineq82, i => { lc := (modelOfXR g .ineq82 i).lc, rhs := (-126951 / 25000 : ℝ) + Real.sqrt 8 }
-  | .ineq83, i => { lc := (modelOfXR g .ineq83 i).lc, rhs := (2163 / 1000 : ℝ) + (-107 / 100 : ℝ) * Real.sqrt 8 }
-  | .ineq84, i => { lc := (modelOfXR g .ineq84 i).lc, rhs := (-7313 / 5000 : ℝ) + (-821 / 1000 : ℝ) * Real.sqrt 8 }
   | .ineq85, i => { lc := (modelOfXR g .ineq85 i).lc, rhs := (6154 / 3125 : ℝ) + (-583 / 8000 : ℝ) * Real.sqrt 8 }
   | .ineq86, i => { lc := (modelOfXR g .ineq86 i).lc, rhs := (21 / 250 : ℝ) + (-583 / 8000 : ℝ) * Real.sqrt 8 }
   | f, i => modelOfXR g f i
@@ -1030,8 +1023,6 @@ theorem emitRowDatXR_real_eq_dat (g : GraphData) (p : Nat) (hp : 3 ≤ p ∧ p �
     simp only [modelOfReal, modelOfX, castModelXR, List.map_cons, List.map_nil, Rat.cast_one]
     congr 1; congr 1; congr 1; congr 1
     exact floor_of_check5 hp (by push_cast; linarith [hr218.2]) (by push_cast; linarith [hr218.1]) fl_negr218
-  | azim2_hi => close_rhs_only cl_b_1pi
-  | azim3_hi => close_rhs_only cl_b_1pi
   | rho_def_neg =>
     refine emitRowDatXR_eq_of_parts ?_ ?_
     · simp only [modelOfReal, modelOfX, castModelXR, List.map_cons, List.map_nil, Rat.cast_neg, Rat.cast_one]
@@ -1040,15 +1031,10 @@ theorem emitRowDatXR_real_eq_dat (g : GraphData) (p : Nat) (hp : 3 ≤ p ∧ p �
     · dsimp only [modelOfReal, modelOfX, castModelXR, mulOfX]
       exact ceil_of_check5 hp (by push_cast; linarith [hspi.2]) (by push_cast; linarith [hspi.1]) cl_n1spi
   | sol_hi => close_rhs_only cl_b_4pi
-  | yy12 => close_rhs_only cl_ns8
-  | yy15 => close_rhs_only cl_s8
   | crossdiag => close_s8_rhs cl_cd
-  | yapex_sup_flat => close_s8_rhs cl_yap
   | ineq73 => close_s8_rhs cl_i73
   | ineq74 => close_s8_rhs cl_i73
   | ineq82 => close_s8_rhs cl_cd
-  | ineq83 => close_s8_rhs cl_i83
-  | ineq84 => close_s8_rhs cl_i84
   | ineq85 => close_s8_rhs cl_i85
   | ineq86 => close_s8_rhs cl_i86
   | _ => rfl

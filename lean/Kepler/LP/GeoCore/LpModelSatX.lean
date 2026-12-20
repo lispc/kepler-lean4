@@ -395,24 +395,22 @@ def famGuard2Var (var : Bool) (g : GraphData) (std : Bool) (f : FamX)
     -- self-ref families minus `ineq119`/`ineq120` now guarded).  Each
     -- TODO-M2: per-family `dart_std3`/`apex_*`/... box or split-branch
     -- condition, aligned with `lp_body_ineqs_data.hl` shape names.
-    | .yy1 | .yy2 | .yy3 | .yy4 | .yy5 | .yy6 | .yy7 | .yy8 | .yy9
-    | .yy11 | .yy12 | .yy13 | .yy14 | .yy15
-    | .crossdiag | .perimZ | .tau5h | .tauB4h | .yapex_sup_flat
-    | .ineq0 | .ineq1 | .ineq2 | .ineq3 | .ineq4 | .ineq5 | .ineq6 | .ineq7
-    | .ineq8 | .ineq9 | .ineq10 | .ineq11 | .ineq12 | .ineq13 | .ineq14
-    | .ineq15 | .ineq16 | .ineq17 | .ineq18 | .ineq19 | .ineq20 | .ineq21
-    | .ineq22 | .ineq23 | .ineq24 | .ineq25 | .ineq26 | .ineq27 | .ineq28
-    | .ineq29 | .ineq30 | .ineq31 | .ineq32 | .ineq33 | .ineq34 | .ineq35
-    | .ineq36 | .ineq37 | .ineq38 | .ineq39 | .ineq40 | .ineq41 | .ineq42
-    | .ineq43 | .ineq44 | .ineq45 | .ineq46 | .ineq47 | .ineq48 | .ineq49
-    | .ineq50 | .ineq51 | .ineq52 | .ineq53 | .ineq54 | .ineq55 | .ineq56
-    | .ineq57 | .ineq58 | .ineq59 | .ineq60 | .ineq61 | .ineq62 | .ineq63
-    | .ineq64 | .ineq65 | .ineq66 | .ineq67 | .ineq68 | .ineq69 | .ineq70
+    | .yy1 | .yy2
+    | .crossdiag | .perimZ | .tau5h | .tauB4h
+    | .ineq0 | .ineq1 | .ineq3 | .ineq6
+    | .ineq8 | .ineq10 | .ineq11 | .ineq13
+    | .ineq15 | .ineq16 | .ineq17 | .ineq18 | .ineq21
+    | .ineq22 | .ineq23 | .ineq25 | .ineq27
+    | .ineq31 | .ineq32 | .ineq33 | .ineq35
+    | .ineq38 | .ineq40 | .ineq42
+    | .ineq43 | .ineq45 | .ineq47 | .ineq48 | .ineq49
+    | .ineq50 | .ineq53 | .ineq54 | .ineq55
+    | .ineq57 | .ineq61 | .ineq63
+    | .ineq68 | .ineq69
     | .ineq73 | .ineq74
-    | .ineq75 | .ineq76 | .ineq77 | .ineq78 | .ineq79 | .ineq80 | .ineq81
-    | .ineq82 | .ineq83 | .ineq84 | .ineq85 | .ineq86
-    | .ineq88 | .ineq89 | .ineq90 | .ineq91 | .ineq92 | .ineq93 | .ineq94
-    | .ineq95 | .ineq96 | .ineq97 | .ineq98 | .ineq99 | .ineq100 | .ineq101
+    | .ineq75 | .ineq76 | .ineq79 | .ineq80 | .ineq81
+    | .ineq82 | .ineq85 | .ineq86
+    | .ineq95 | .ineq96 | .ineq98 | .ineq99 | .ineq100 | .ineq101
     | .ineq102 | .ineq103
     | .ineq104 | .ineq105 | .ineq118 =>
         -- TODO-M2 (row self-reference; supply = M2 per-family pilots).
@@ -420,11 +418,8 @@ def famGuard2Var (var : Bool) (g : GraphData) (std : Bool) (f : FamX)
     -- Root97 bare-namespace families: this arm is their `std = false`
     -- shadow (at `std = true` the leading `if` catches them first).
     | .rho_def_neg | .sol_lo | .sol_hi
-    | .azim2_lo | .azim2_hi | .azim3_lo | .azim3_hi
-    | .azim2c | .azim2c_neg | .azim3c | .azim3c_neg
-    | .rhazim2c | .rhazim3c
-    | .y8_def_neg | .y9_def_neg | .y8_hi | .y9_hi | .yy10
-    | .tau6 | .ineq116 | .ineq117 =>
+    | .y8_hi | .y9_hi | .yy10
+    | .tau6 | .ineq117 =>
         mSatRX P (modelOfReal g f i)
     -- Remaining `inl` families (76): all root97 (`famIdxInl` minus the
     -- three guards); same `std = false` shadow semantics.
@@ -938,9 +933,7 @@ noncomputable def isM1TrueGuardArm (f : FamX) : Bool :=
   isClosedRootFam97 f ||
   (f = .inl .ineq106) || (f = .inl .ineq119) || (f = .inl .ineq120) ||
   (f = .RHBLO) || (f = .RHBHI) ||
-  (f = .yy1) || (f = .yy2) || (f = .yy3) || (f = .yy4) || (f = .yy5) ||
-  (f = .yy6) || (f = .yy7) || (f = .yy8) || (f = .yy9) ||
-  (f = .yy11) || (f = .yy12) || (f = .yy13) || (f = .yy14) || (f = .yy15)
+  (f = .yy1) || (f = .yy2)
 
 /-! ## §4 Shape registration of the 109 M2 arms -/
 
@@ -963,37 +956,30 @@ noncomputable def shapeOf (f : FamX) : LpShape :=
   match f with
   -- dart3, std = false
   | .ineq0 | .ineq32 => .dart3 BoxApexFlatH false
-  | .ineq3 | .ineq12 | .ineq17 | .ineq20 | .ineq21 | .ineq30 | .ineq31
-  | .ineq35 | .ineq44 | .ineq49 | .ineq52 | .ineq53 | .ineq97 | .ineq98
+  | .ineq3 | .ineq17 | .ineq21 | .ineq31
+  | .ineq35 | .ineq49 | .ineq53 | .ineq98
   | .ineq99 | .ineq100 | .ineq101 | .ineq102 | .ineq103 => .dart3 BoxApexFlat false
   | .ineq15 | .ineq47 => .dart3 BoxApexFlatL false
-  | .ineq78 => .dart3 BoxApexFlatHll false
-  | .ineq6 | .ineq7 | .ineq38 | .ineq39 | .ineq82 | .ineq83 | .ineq84
-  | .ineq85 | .ineq86 | .ineq88 => .dart3 BoxApexSupFlat false
-  | .ineq93 | .ineq94 | .ineq95 | .ineq96 => .dart3 BoxApexA false
+  | .ineq6 | .ineq38 | .ineq82
+  | .ineq85 | .ineq86 => .dart3 BoxApexSupFlat false
+  | .ineq95 | .ineq96 => .dart3 BoxApexA false
   | .ineq75 => .dart3 BoxApexfA false
   | .ineq76 => .dart3 BoxApexffA false
   -- dart3, std = true
-  | .ineq1 | .ineq2 | .ineq28 | .ineq29 | .ineq33 | .ineq34 | .ineq66
-  | .ineq67 | .ineq68 | .ineq69 | .ineq70 => .dart3 BoxApexStd3Hll true
-  | .ineq4 | .ineq5 | .ineq36 | .ineq37 => .dart3 BoxApexStd3Lhh true
+  | .ineq1 | .ineq33
+  | .ineq68 | .ineq69 => .dart3 BoxApexStd3Hll true
   | .ineq10 | .ineq11 | .ineq13 | .ineq42 | .ineq43 | .ineq45 =>
       .dart3 BoxApexStd3LllWxx true
-  | .ineq14 | .ineq46 => .dart3 BoxApexStd3LllXww true
-  | .ineq26 | .ineq27 | .ineq62 | .ineq63 | .ineq64 | .ineq65 =>
+  | .ineq27 | .ineq63 =>
       .dart3 BoxApexStd3SmallHll true
-  | .ineq8 | .ineq9 | .ineq24 | .ineq40 | .ineq41 | .ineq56 | .ineq60 =>
+  | .ineq8 | .ineq40 =>
       .dart3 BoxDartMllN true
   | .ineq18 | .ineq25 | .ineq50 | .ineq57 | .ineq61 => .dart3 BoxDartMllW true
-  | .ineq23 | .ineq55 | .ineq59 => .dart3 BoxDartHllN true
-  | .ineq22 | .ineq54 | .ineq58 => .dart3 BoxDartHllW true
-  | .ineq19 | .ineq51 => .dart3 BoxDartStd3Lw true
+  | .ineq23 | .ineq55 => .dart3 BoxDartHllN true
+  | .ineq22 | .ineq54 => .dart3 BoxDartHllW true
   | .ineq16 | .ineq48 | .ineq79 | .ineq80 | .ineq81 => .dart3 BoxDartStd3Mini true
-  | .ineq91 | .ineq92 => .dart3 BoxDartStd3Small true
   -- dart3 disjunction statements (HOL `_std` variants; `.dart3Big` adds
   -- `6.25 ≤ y4+y5+y6`, the P-visible branch hypothesis)
-  | .ineq77 => .dart3Big BoxDartStd3Big200218 true
-  | .ineq89 | .ineq90 => .dart3Big BoxDartStd3Big true
   -- split-only (y4' not P-visible; see LpModelSatXM2split.lean)
   | .perimZ => .dart4 Box4PerimZ false
   | .ineq73 => .dart4 Box4Apexff4 false

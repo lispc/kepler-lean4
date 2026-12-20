@@ -8,12 +8,327 @@
 -/
 module
 
-public import Kepler.LP.M25.Fleet.M25CheckCore
-public import Kepler.LP.M3.M3CheckSoundBase
 public import Kepler.LP.GeoCore.LpSplitTauPent
 public import Kepler.LP.GeoCore.LpGeoSplitFanAzim
 
 @[expose] public section
+
+/-! ## §0 Inlined minimal pure-Init helpers (from retired M3CheckCore / M3CheckSoundBase / M25CheckCore) -/
+
+namespace Kepler.Text.LP.M3.Core
+
+def rot1 : List Nat → List Nat
+  | [] => []
+  | x :: t => t ++ [x]
+
+def listPairs (f : List Nat) : List (Nat × Nat) := f.zip (rot1 f)
+
+structure DartInfo where
+  d     : Nat × Nat
+  fi    : Nat
+  flen  : Nat
+  nextD : Nat × Nat
+  prevD : Nat × Nat
+
+end Kepler.Text.LP.M3.Core
+
+namespace Kepler.Text.LP.M3.Sound
+
+open Kepler.Text.LP.G5
+open Kepler.Text.LP.M3.Core
+
+theorem rot1_eq (f : List Nat) : Core.rot1 f = GraphData.rot1 f := by cases f <;> rfl
+theorem listPairs_eq (f : List Nat) : Core.listPairs f = GraphData.listPairs f := by
+  unfold Core.listPairs GraphData.listPairs; rw [rot1_eq]
+@[simp] theorem nat_add_eq (a b : Nat) : Nat.add a b = a + b := rfl
+@[simp] theorem nat_sub_eq (a b : Nat) : Nat.sub a b = a - b := rfl
+@[simp] theorem nat_mod_eq (a b : Nat) : Nat.mod a b = a % b := rfl
+
+end Kepler.Text.LP.M3.Sound
+
+namespace Kepler.Text.LP.M25.Fleet.Core
+
+open Kepler.Text.LP.M3.Core
+
+@[inline] def pairEq (a b : Nat × Nat) : Bool :=
+  Nat.beq a.1 b.1 && Nat.beq a.2 b.2
+
+@[inline] def upairEq (a b : Nat × Nat) : Bool :=
+  (Nat.beq a.1 b.1 && Nat.beq a.2 b.2) || (Nat.beq a.1 b.2 && Nat.beq a.2 b.1)
+
+def inPairs (ps : List (Nat × Nat)) (d : Nat × Nat) : Bool :=
+  ps.any (fun p => upairEq p d)
+
+def inDarts (ds : List (Nat × Nat)) (d : Nat × Nat) : Bool :=
+  ds.any (fun x => pairEq x d)
+
+def listOfDartsCore (L : List (List Nat)) : List (Nat × Nat) :=
+  (L.map listPairs).flatten
+
+def findFaceDartsCore (L : List (List Nat)) (d : Nat × Nat) : List (Nat × Nat) :=
+  listPairs ((L.find? fun l => inDarts (listPairs l) d).getD [])
+
+def idxOfDartAux (d : Nat × Nat) : Nat → List (Nat × Nat) → Nat
+  | i, [] => i
+  | i, x :: xs => if pairEq x d then i else idxOfDartAux d (Nat.add i 1) xs
+
+def prevElCore (s : List (Nat × Nat)) (x : Nat × Nat) : Nat × Nat :=
+  if !inDarts s x then x
+  else
+    let i := idxOfDartAux x 0 s
+    if Nat.beq i 0 then s.getLastD x else s.getD (Nat.sub i 1) x
+
+def nextElCore (s : List (Nat × Nat)) (x : Nat × Nat) : Nat × Nat :=
+  let i := idxOfDartAux x 0 s
+  if Nat.beq i (Nat.sub s.length 1) then s.headD x else s.getD (Nat.add i 1) x
+
+def fListCore (L : List (List Nat)) (d : Nat × Nat) : Nat × Nat :=
+  nextElCore (findFaceDartsCore L d) d
+
+def u2rotLCore (l : List Nat) (k : Nat) : List Nat :=
+  match l with
+  | [] => []
+  | _ =>
+      let m := Nat.mod k l.length
+      l.drop m ++ l.take m
+
+def u2splitFacesAtCore : List (List Nat) → Nat × Nat → List (List Nat)
+  | [], _ => []
+  | f :: rest, d =>
+      let prs := listPairs f
+      if inDarts prs d then
+        let rf0 := u2rotLCore f (idxOfDartAux d 0 prs)
+        let rf := rf0.getLastD 0 :: rf0.dropLast
+        if Nat.ble rf.length 3 then rf :: rest
+        else rf.take 3 :: (rf.headD 0 :: rf.drop 2) :: rest
+      else f :: u2splitFacesAtCore rest d
+
+def splitOldFlagsCore : List (List Nat) → List Bool → Nat × Nat → List Bool
+  | [], _, _ => []
+  | f :: rest, b :: bs, d =>
+      let prs := listPairs f
+      if inDarts prs d then
+        if Nat.ble f.length 3 then false :: bs
+        else false :: false :: bs
+      else b :: splitOldFlagsCore rest bs d
+  | _, [], _ => []
+
+structure PathState where
+  faces     : List (List Nat)
+  oldFlags  : List Bool
+  flatEdges : List (Nat × Nat)
+  supEdges  : List (Nat × Nat)
+  ge3Pairs  : List (Nat × Nat)
+  geS8Pairs : List (Nat × Nat)
+  quad23s   : List (Nat × Nat × Nat × Nat)
+
+def PathState.root (faces : List (List Nat)) : PathState :=
+  ⟨faces, faces.map (fun _ => true), [], [], [], [], []⟩
+
+@[inline] def edgeClass (ps : PathState) (d : Nat × Nat) : Nat :=
+  if inPairs ps.supEdges d then 2
+  else if inPairs ps.flatEdges d then 1
+  else 0
+
+def isOldFaceAtDart (ps : PathState) (d : Nat × Nat) : Bool :=
+  let rec go : List (List Nat) → List Bool → Bool
+    | [], _ => false
+    | f :: fs, b :: bs => if inDarts (listPairs f) d then b else go fs bs
+    | _, [] => false
+  go ps.faces ps.oldFlags
+
+def isQuad23Diag (ps : PathState) (d : Nat × Nat) : Bool :=
+  ps.quad23s.any (fun q => upairEq (q.1, q.2.2.1) d)
+
+def isQuad23Apex (ps : PathState) (d nextD : Nat × Nat) : Bool :=
+  ps.quad23s.any (fun q =>
+    (pairEq d (q.2.1, q.2.2.1) && pairEq nextD (q.2.2.1, q.1)) ||
+    (pairEq d (q.2.2.2, q.1) && pairEq nextD (q.1, q.2.2.1)))
+
+def isQuad4Face (ps : PathState) (f : List Nat) : Bool :=
+  match f with
+  | [a, b, c, e] =>
+      Nat.beq (edgeClass ps (a, b)) 0 &&
+      Nat.beq (edgeClass ps (b, c)) 0 &&
+      Nat.beq (edgeClass ps (c, e)) 0 &&
+      Nat.beq (edgeClass ps (e, a)) 0 &&
+      inPairs ps.ge3Pairs (a, c) &&
+      inPairs ps.ge3Pairs (b, e)
+  | _ => false
+
+def isPent1Face (ps : PathState) (d : Nat × Nat) (dinfo : DartInfo) (f : List Nat) : Bool :=
+  match f with
+  | [a, b, c, e] =>
+      inPairs ps.geS8Pairs (a, c) &&
+      inPairs ps.geS8Pairs (b, e) &&
+      Nat.beq (edgeClass ps dinfo.prevD) 0 &&
+      Nat.beq (edgeClass ps d) 0 &&
+      Nat.beq (edgeClass ps dinfo.nextD) 1 &&
+      Nat.beq (edgeClass ps (dinfo.nextD.2, dinfo.prevD.1)) 0
+  | _ => false
+
+def isPent0Face (ps : PathState) (f : List Nat) : Bool :=
+  match f with
+  | [a, b, c, e, g] =>
+      Nat.beq (edgeClass ps (a, b)) 0 &&
+      Nat.beq (edgeClass ps (b, c)) 0 &&
+      Nat.beq (edgeClass ps (c, e)) 0 &&
+      Nat.beq (edgeClass ps (e, g)) 0 &&
+      Nat.beq (edgeClass ps (g, a)) 0 &&
+      inPairs ps.geS8Pairs (a, c) &&
+      inPairs ps.geS8Pairs (b, e) &&
+      inPairs ps.geS8Pairs (c, g) &&
+      inPairs ps.geS8Pairs (e, a) &&
+      inPairs ps.geS8Pairs (g, b)
+  | _ => false
+
+def PathState.stepQuad (ps : PathState) (v0 v1 v2 v3 kid : Nat) : PathState :=
+  match kid with
+  | 0 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v1, v2)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v1, v2)
+      flatEdges := (v0, v2) :: ps.flatEdges }
+  | 1 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v0, v1)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v0, v1)
+      flatEdges := (v1, v3) :: ps.flatEdges }
+  | 2 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v1, v2)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v1, v2)
+      supEdges := (v0, v2) :: ps.supEdges
+      geS8Pairs := (v0, v2) :: (v1, v3) :: ps.geS8Pairs
+      quad23s := (v0, v1, v2, v3) :: ps.quad23s }
+  | 3 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v0, v1)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v0, v1)
+      supEdges := (v1, v3) :: ps.supEdges
+      geS8Pairs := (v1, v3) :: (v0, v2) :: ps.geS8Pairs
+      quad23s := (v3, v0, v1, v2) :: ps.quad23s }
+  | _ => { ps with
+      ge3Pairs := (v0, v2) :: (v1, v3) :: ps.ge3Pairs
+      geS8Pairs := (v0, v2) :: (v1, v3) :: ps.geS8Pairs }
+
+def PathState.stepPent (ps : PathState) (v0 v1 v2 v3 v4 kid : Nat) : PathState :=
+  match kid with
+  | 0 => { ps with
+      geS8Pairs := (v0, v2) :: (v1, v3) :: (v2, v4) :: (v3, v0) :: (v4, v1) :: ps.geS8Pairs }
+  | 1 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v1, v2)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v1, v2)
+      flatEdges := (v0, v2) :: ps.flatEdges
+      geS8Pairs := (v2, v4) :: (v3, v0) :: ps.geS8Pairs }
+  | 2 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v2, v3)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v2, v3)
+      flatEdges := (v1, v3) :: ps.flatEdges
+      geS8Pairs := (v3, v0) :: (v4, v1) :: ps.geS8Pairs }
+  | 3 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v3, v4)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v3, v4)
+      flatEdges := (v2, v4) :: ps.flatEdges
+      geS8Pairs := (v4, v1) :: (v0, v2) :: ps.geS8Pairs }
+  | 4 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v4, v0)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v4, v0)
+      flatEdges := (v3, v0) :: ps.flatEdges
+      geS8Pairs := (v0, v2) :: (v1, v3) :: ps.geS8Pairs }
+  | 5 => { ps with
+      faces := u2splitFacesAtCore ps.faces (v0, v1)
+      oldFlags := splitOldFlagsCore ps.faces ps.oldFlags (v0, v1)
+      flatEdges := (v4, v1) :: ps.flatEdges
+      geS8Pairs := (v1, v3) :: (v2, v4) :: ps.geS8Pairs }
+  | 6 =>
+      let f1 := u2splitFacesAtCore ps.faces (v1, v2)
+      let o1 := splitOldFlagsCore ps.faces ps.oldFlags (v1, v2)
+      { ps with
+        faces := u2splitFacesAtCore f1 (v3, v4)
+        oldFlags := splitOldFlagsCore f1 o1 (v3, v4)
+        flatEdges := (v0, v2) :: (v2, v4) :: ps.flatEdges }
+  | 7 =>
+      let f1 := u2splitFacesAtCore ps.faces (v2, v3)
+      let o1 := splitOldFlagsCore ps.faces ps.oldFlags (v2, v3)
+      { ps with
+        faces := u2splitFacesAtCore f1 (v4, v0)
+        oldFlags := splitOldFlagsCore f1 o1 (v4, v0)
+        flatEdges := (v1, v3) :: (v3, v0) :: ps.flatEdges }
+  | 8 =>
+      let f1 := u2splitFacesAtCore ps.faces (v3, v4)
+      let o1 := splitOldFlagsCore ps.faces ps.oldFlags (v3, v4)
+      { ps with
+        faces := u2splitFacesAtCore f1 (v0, v1)
+        oldFlags := splitOldFlagsCore f1 o1 (v0, v1)
+        flatEdges := (v2, v4) :: (v4, v1) :: ps.flatEdges }
+  | 9 =>
+      let f1 := u2splitFacesAtCore ps.faces (v4, v0)
+      let o1 := splitOldFlagsCore ps.faces ps.oldFlags (v4, v0)
+      { ps with
+        faces := u2splitFacesAtCore f1 (v1, v2)
+        oldFlags := splitOldFlagsCore f1 o1 (v1, v2)
+        flatEdges := (v3, v0) :: (v0, v2) :: ps.flatEdges }
+  | _ =>
+      let f1 := u2splitFacesAtCore ps.faces (v0, v1)
+      let o1 := splitOldFlagsCore ps.faces ps.oldFlags (v0, v1)
+      { ps with
+        faces := u2splitFacesAtCore f1 (v2, v3)
+        oldFlags := splitOldFlagsCore f1 o1 (v2, v3)
+        flatEdges := (v4, v1) :: (v1, v3) :: ps.flatEdges }
+
+def checkQuadNode (ps : PathState) (v0 v1 v2 v3 : Nat) : Bool :=
+  let L := ps.faces
+  let ds := listOfDartsCore L
+  let f01 := findFaceDartsCore L (v0, v1)
+  let f12 := findFaceDartsCore L (v1, v2)
+  let f30 := findFaceDartsCore L (v3, v0)
+  inDarts ds (v0, v1) && inDarts ds (v1, v2) && inDarts ds (v2, v3) && inDarts ds (v3, v0) &&
+  Nat.beq f12.length 4 && Nat.beq f01.length 4 &&
+  pairEq (prevElCore f12 (v1, v2)) (v0, v1) &&
+  pairEq (prevElCore f01 (v0, v1)) (v3, v0) &&
+  pairEq (prevElCore f30 (v3, v0)) (v2, v3) &&
+  pairEq (fListCore L (v1, v2)) (v2, v3) &&
+  pairEq (fListCore L (v0, v1)) (v1, v2) &&
+  isOldFaceAtDart ps (v1, v2) &&
+  isOldFaceAtDart ps (v0, v1) &&
+  isOldFaceAtDart ps (v2, v3) &&
+  isOldFaceAtDart ps (v3, v0)
+
+def checkPentCut2 (L : List (List Nat)) (d1 d2 p1 p2 p3 : Nat × Nat) : Bool :=
+  let L1 := u2splitFacesAtCore L d1
+  let f2 := findFaceDartsCore L1 d2
+  let fp1 := findFaceDartsCore L1 p1
+  let fp2 := findFaceDartsCore L1 p2
+  inDarts (listOfDartsCore L1) d2 &&
+  Nat.beq f2.length 4 &&
+  pairEq (prevElCore f2 d2) p1 &&
+  pairEq (prevElCore fp1 p1) p2 &&
+  pairEq (prevElCore fp2 p2) p3
+
+def checkPentNode (ps : PathState) (v0 v1 v2 v3 v4 : Nat) : Bool :=
+  let L := ps.faces
+  let ds := listOfDartsCore L
+  let f01 := findFaceDartsCore L (v0, v1)
+  let f12 := findFaceDartsCore L (v1, v2)
+  let f23 := findFaceDartsCore L (v2, v3)
+  let f34 := findFaceDartsCore L (v3, v4)
+  let f40 := findFaceDartsCore L (v4, v0)
+  inDarts ds (v0, v1) && inDarts ds (v1, v2) && inDarts ds (v2, v3) &&
+  inDarts ds (v3, v4) && inDarts ds (v4, v0) &&
+  Nat.beq f12.length 5 && Nat.beq f23.length 5 && Nat.beq f34.length 5 &&
+  Nat.beq f40.length 5 && Nat.beq f01.length 5 &&
+  pairEq (prevElCore f12 (v1, v2)) (v0, v1) &&
+  pairEq (prevElCore f01 (v0, v1)) (v4, v0) &&
+  pairEq (prevElCore f40 (v4, v0)) (v3, v4) &&
+  pairEq (prevElCore f34 (v3, v4)) (v2, v3) &&
+  pairEq (prevElCore f23 (v2, v3)) (v1, v2) &&
+  checkPentCut2 L (v1, v2) (v3, v4) (v2, v3) (v0, v2) (v4, v0) &&
+  checkPentCut2 L (v2, v3) (v4, v0) (v3, v4) (v1, v3) (v0, v1) &&
+  checkPentCut2 L (v3, v4) (v0, v1) (v4, v0) (v2, v4) (v1, v2) &&
+  checkPentCut2 L (v4, v0) (v1, v2) (v0, v1) (v3, v0) (v2, v3) &&
+  checkPentCut2 L (v0, v1) (v2, v3) (v1, v2) (v4, v1) (v3, v4) &&
+  isOldFaceAtDart ps (v0, v1) && isOldFaceAtDart ps (v1, v2) &&
+  isOldFaceAtDart ps (v2, v3) && isOldFaceAtDart ps (v3, v4) &&
+  isOldFaceAtDart ps (v4, v0)
+
+end Kepler.Text.LP.M25.Fleet.Core
 
 
 namespace Kepler.Text.LP.M25.Fleet.Sound
