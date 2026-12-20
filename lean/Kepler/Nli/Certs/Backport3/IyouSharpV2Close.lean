@@ -1,5 +1,5 @@
 /-
-Kepler.Nli.Backport3.IyouSharpV2Close — Zero-Legacy `FlatCore (flat56)` Closure of
+Kepler.Nli.Backport3.IyouSharpV2Close — Zero-Legacy `AnalyticBase56` Closure of
 `bank_TSKAJXYIYOUOBFsharpv2` (`nliTskIYOUOBFsharpv2`).
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`; Standard Three only.
@@ -7,7 +7,8 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`; Standard Three only.
 module
 
 public import Kepler.Nli.Banks.Tsk.IyouSharpV2
-public import Kepler.Nli.Certs.Backport3.IyouSharpV2Fold
+public import Kepler.Nli.Certs.Backport3.IyouAnalyticCert
+public import Kepler.Nli.Certs.Backport3.IyouAnalyticSound
 
 @[expose] public section
 
@@ -15,10 +16,10 @@ namespace Kepler.Nli.Backport3.IyouSharpV2Close
 
 open Kepler.Text
 open Kepler.NliBanks17 (nb17_two_hminus_bounds)
-open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6)
-open Kepler.Nli.Backport3.IyouSharpV2Core
-open Kepler.Nli.Backport3.IyouSharpV2Cert
-open Kepler.Nli.Backport3.IyouSharpV2Fold
+open Kepler.Nli.Engines.OxCompact (CBox6 vec6)
+open Kepler.Nli.Engines.LpCompact.V2Sound (qrToQ boxMemV2)
+open Kepler.Nli.Backport3.IyouAnalytic
+open Kepler.Nli.Backport3.IyouAnalyticCert
 
 set_option autoImplicit false
 
@@ -121,7 +122,7 @@ private theorem box_mem_mk6 {box : CBox6} {y1 y2 y3 y4 y5 y6 : ℝ}
     (h3 : (qrToQ (box.lo 3) : ℝ) ≤ y4 ∧ y4 ≤ (qrToQ (box.hi 3) : ℝ))
     (h4 : (qrToQ (box.lo 4) : ℝ) ≤ y5 ∧ y5 ≤ (qrToQ (box.hi 4) : ℝ))
     (h5 : (qrToQ (box.lo 5) : ℝ) ≤ y6 ∧ y6 ≤ (qrToQ (box.hi 5) : ℝ)) :
-    (tBox box).mem ![y1, y2, y3, y4, y5, y6] := fun i => by fin_cases i <;> assumption
+    boxMemV2 box ![y1, y2, y3, y4, y5, y6] := fun i => by fin_cases i <;> assumption
 
 /-! ## 2. Slice Identity (`hL1` and `hL23`) -/
 
@@ -199,16 +200,16 @@ private theorem slot_hL1 :
       0 < gamma4fgcy y1 2 2 y4 2 2 lmfun := fun y1 y4 h1 h1' h4 h4' => by
   have hy1lo := iys_y1_ge y1 h1
   rw [gamma4_slice_eq h1 (le_trans h1' iys_sqrt8_ge_280) h4 (by linarith [nb17_two_hminus_bounds.1])]
-  refine pos_hL1 ![y1, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
-    (simp only [box_hL1, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
+  refine checkIyouTree_sound .hSlice box_hL1 tree_hL1 cert_hL1 ![y1, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
+    (simp only [box_hL1, vec6, qrToQ]; constructor <;> norm_num <;> linarith)
 
 private theorem slot_hL23 :
     ∀ y1 y4 : ℝ, 2 * hplus ≤ y1 → y1 ≤ Real.sqrt 8 → (2.05 : ℝ) ≤ y4 → y4 ≤ 2 * hminus →
       0 < gamma4fgcy y1 2 2 y4 2 2 lmfun := fun y1 y4 h1 h1' h4 h4' => by
   have hy1lo := iys_y1_ge y1 h1; have hy1hi := le_trans h1' sqrt8_le_hi; have hy4hi := le_trans h4' two_hminus_le_hi
   rw [gamma4_slice_eq h1 h1' (by linarith) h4']
-  refine pos_hL23 ![y1, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
-    (simp only [box_hL23, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
+  refine checkIyouTree_sound .hSlice box_hL23 tree_hL23 cert_hL23 ![y1, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
+    (simp only [box_hL23, vec6, qrToQ]; constructor <;> norm_num <;> linarith)
 
 /-! ## 3. Corner-Zone Derivative Slots (`hS1` and `hS4`) -/
 
@@ -226,8 +227,8 @@ private theorem slot_hS1 :
   have hsqR : 0 < sq := Real.sqrt_pos.mpr hsq_pos
   have hden_pos : 0 < (16 - x1) * sq := mul_pos hm16x1 hsqR
   have hpos : 0 < target_hS1 ![y1, 2, 2, y4, 2, 2] := by
-    refine pos_hS1 ![y1, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
-      (simp only [box_hS1, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
+    refine checkIyouTree_sound .hS1 box_hS1 tree_hS1 cert_hS1 ![y1, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
+      (simp only [box_hS1, vec6, qrToQ]; constructor <;> norm_num <;> linarith)
   have hident : (16 - x1) * sq * (g4dDVolY1 y1 2 2 y4 2 2 - g4dDVol4f1 y1 2 2 y4 2 2 0) =
       -target_hS1 ![y1, 2, 2, y4, 2, 2] := by
     have hsq_del : Real.sqrt (deltaY y1 2 2 y4 2 2) = y1 * y4 * sq :=
@@ -288,8 +289,8 @@ private theorem slot_hS4 :
     have hatan := le_trans (arctan_le_self_of_nonneg (by rw [neg_mul, neg_neg]; exact div_nonneg (by positivity) hApos.le)) harg_le
     linarith [Real.pi_lt_d6]
   have hpos : 0 < target_hS4 ![2, 2, 2, y4, 2, 2] := by
-    refine pos_hS4 ![2, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
-      (simp only [box_hS4, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
+    refine checkIyouTree_sound .hS4 box_hS4 tree_hS4 cert_hS4 ![2, 2, 2, y4, 2, 2] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
+      (simp only [box_hS4, vec6, qrToQ]; constructor <;> norm_num <;> linarith)
   have hident : (16 - x4) * sq * (g4dDVolY4 y1 2 2 y4 2 2 - g4dDVol4f4 y1 2 2 y4 2 2 (-1 / (h0 - 1))) =
       target_hS4 ![2, 2, 2, y4, 2, 2] + c2_iyou * (25 / 13 : ℝ) * ((16 - x4) * sq) * (2 - dihY y4 2 2 y1 2 2) := by
     have hsq_del : Real.sqrt (deltaY y1 2 2 y4 2 2) = y1 * y4 * sq :=
@@ -386,8 +387,8 @@ private theorem slot_hS2 :
       rw [← Real.arctan_zero]; exact Real.arctan_strictMono (div_neg_of_neg_of_pos (by linarith) hApos)
     linarith
   have hpos : 0 < target_hS2 ![y1, y2, y3, y4, y5, y6] := by
-    refine pos_hS2 ![y1, y2, y3, y4, y5, y6] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
-      (simp only [box_hS2, vec6, qrToQ_def]; constructor <;> norm_num <;> linarith)
+    refine checkIyouTree_sound .hS2 box_hS2 tree_hS2 cert_hS2 ![y1, y2, y3, y4, y5, y6] (box_mem_mk6 ?_ ?_ ?_ ?_ ?_ ?_) <;>
+      (simp only [box_hS2, vec6, qrToQ]; constructor <;> norm_num <;> linarith)
   have hident : sqD * (g4dDVolY2 y1 y2 y3 y4 y5 y6 - g4dDVol4f2 y1 y2 y3 y4 y5 y6 (-1 / (h0 - 1))) =
       target_hS2 ![y1, y2, y3, y4, y5, y6] + c2_iyou * (25 / 13 : ℝ) * (Real.pi / 2 - dihY y2 y3 y1 y5 y6 y4) * sqD := by
     have hA1_del : Real.sqrt (4 * x1 * delX) = 2 * y1 * sqD := sqrt_sq_mul (by linarith) (by dsimp [x1]; ring)
@@ -517,7 +518,7 @@ private theorem slot_hS6 :
 
 /-! ## 5. Final Bank Closure (`nliTskIYOUOBFsharpv2`) -/
 
-/-- Full zero-legacy `FlatCore (flat56)` proof of `bank_TSKAJXYIYOUOBFsharpv2`. -/
+/-- Full zero-legacy `AnalyticBase56` proof of `bank_TSKAJXYIYOUOBFsharpv2`. -/
 theorem nliTskIYOUOBFsharpv2 : bank_TSKAJXYIYOUOBFsharpv2 :=
   bank_TSKAJXYIYOUOBFsharpv2_of_slots slot_hS2 slot_hS3 slot_hS5 slot_hS6
     slot_hS1 slot_hS4 slot_hL1 slot_hL23

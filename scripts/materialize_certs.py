@@ -617,11 +617,11 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         manifest_rel="codegen/nli_backport3/manifest_backport3.sha256",
         base_subdir="",
         seed_paths=("codegen/nli_backport3/seeds",),
-        generator_desc="codegen/nli_backport3/emit_{w0_flat56,poly_backport3,iyou_flat56,ixpotpa_flat56}.py",
+        generator_desc="codegen/nli_backport3/emit_{w0_flat56,poly_backport3,iyou_analytic,ixpotpa_flat56}.py",
         materialize_fn=_make_multi_py_runner([
             ("codegen/nli_backport3/emit_w0_flat56.py", ["--repo-root", "{REPO}", "--out-dir", "{REPO}/lean/Kepler/Nli/Certs/Backport3/W0"]),
             ("codegen/nli_backport3/emit_poly_backport3.py", ["--repo-root", "{REPO}", "--out-file", "{REPO}/lean/Kepler/Nli/Certs/Backport3/Backport3PolyCore.lean"]),
-            ("codegen/nli_backport3/emit_iyou_flat56.py", ["--repo-root", "{REPO}", "--out-dir", "{REPO}/lean/Kepler/Nli/Certs/Backport3"]),
+            ("codegen/nli_backport3/emit_iyou_analytic.py", ["--repo-root", "{REPO}", "--out-file", "{REPO}/lean/Kepler/Nli/Certs/Backport3/IyouAnalyticCert.lean"]),
             ("codegen/nli_backport3/emit_ixpotpa_flat56.py", ["--repo-root", "{REPO}", "--out-dir", "{REPO}/lean/Kepler/Nli/Certs/Backport3"]),
         ]),
         aliases=("backport3",),

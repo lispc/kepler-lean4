@@ -320,6 +320,12 @@ def evalD1AlgQuadAJ (aDih c0 c1 c2 cSlope : QR) (box : SBox56) : Option AJ :=
   let term := mul (aMulKL (aNegL d41) slope) invY0
   some (aAddL (aAddL alg quad) term)
 
+def evalMu0AJ (slot : Fin 3) (box : SBox56) : Option AJ :=
+  let pb := permCycBox slot box
+  let (_, (M, Mp, u, up, _)) := mkMMp0 pb
+  let mul := aMulExt pb
+  some (unpermCycAJ slot (aSubL (mul M up) (mul Mp u)))
+
 /-! ## 3. Spec Descriptor & Drop-In `checkLpTreeExt` / `checkSimTreeExt` -/
 
 inductive ExtAnalyticSpec where
@@ -329,6 +335,7 @@ inductive ExtAnalyticSpec where
   | d1AlgQuad (aDih c0 c1 c2 cSlope : QR)
   | d234Lt (thresh : QR)
   | deltaLt (thresh : QR)
+  | mu0 (slot : Fin 3)
   | base (sp : LpAnalyticSpec)
 
 def ExtAnalyticSpec.eval (sp : ExtAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
@@ -340,6 +347,7 @@ def ExtAnalyticSpec.eval (sp : ExtAnalyticSpec) (tags : Nat) (sqrts : List QR) (
   | .d1AlgQuad aDih c0 c1 c2 cSlope => Option.map (ajToSJet box) (evalD1AlgQuadAJ aDih c0 c1 c2 cSlope box)
   | .d234Lt thresh => some (ajToSJet box (evalD234LtAJ thresh box))
   | .deltaLt thresh => some (ajToSJet box (evalDeltaLtAJ thresh box))
+  | .mu0 slot => Option.map (ajToSJet box) (evalMu0AJ slot box)
   | .base b => b.eval tags sqrts box
 
 def checkLeafExt (sp : ExtAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → Bool

@@ -960,6 +960,39 @@ theorem specExt_eulerTaum (aDih c0 : QR) (cy : Fin 6 → QR) (root : CBox6)
       (fun x hx => hu2 x (hsub x hx)) (fun x hx => hu3 x (hsub x hx))
       (fun x hx => hea x (hsub x hx)) hr
 
+theorem evalEulerTaumAJ_delta_pos (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR)
+    {b : CBox6} {R : AJ} (hv : boxValidB b.lo b.hi = true)
+    (hok : evalEulerTaumAJ aDih c0 cy sig sq (mkSBox56 b) = some R) :
+    ∀ x, boxMemV2 b x → 0 < deltaXY x := by
+  unfold evalEulerTaumAJ at hok
+  match sq with
+  | [_, _, _, _] =>
+    dsimp only at hok
+    obtain ⟨_, hsD_ok, _⟩ := opt_some_lp hok
+    exact (aSqrtL_encl (mkDeltaAJ_encl hv) hsD_ok).1
+  | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hok
+
+theorem specExt_eulerTaum_ite (aDih c0 : QR) (cy : Fin 6 → QR) (root : CBox6)
+    (hpos : ∀ x, (tBox root).mem x → 0 < x 0 ∧ 0 < x 1 ∧ 0 < x 2)
+    (hu1 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
+    (hu2 : ∀ x, (tBox root).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
+    (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
+    (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) :
+    ExtSpecSound (.eulerTaum aDih c0 cy) root
+      (fun x => if 0 < deltaXY x then
+        eulerTaumTarget (qrToQ aDih : ℝ) (qrToQ c0 : ℝ) (fun i => (qrToQ (cy i) : ℝ)) x else 0) :=
+  fun sig sq b _ hsub hv ho => lift_ext ho fun _ hr => by
+    have hdel := evalEulerTaumAJ_delta_pos aDih c0 cy sig sq hv hr
+    have hA := evalEulerTaumAJ_encl aDih c0 cy sig sq hv
+      (fun x hx => hpos x (hsub x hx)) (fun x hx => hu1 x (hsub x hx))
+      (fun x hx => hu2 x (hsub x hx)) (fun x hx => hu3 x (hsub x hx))
+      (fun x hx => hea x (hsub x hx)) hr
+    exact aEncl_of_ev hA fun x hx => by
+      have hopen : IsOpen {y : Fin 6 → ℝ | 0 < deltaXY y} :=
+        isOpen_lt continuous_const (by unfold deltaXY deltaX; fun_prop)
+      filter_upwards [hopen.mem_nhds (hdel x hx)] with y hy
+      simp only [show 0 < deltaXY y from hy, ↓reduceIte]
+
 theorem specExt_cleanDeriv (slot : Fin 3) (negate : Bool) (aDih : QR) (root : CBox6) :
     ExtSpecSound (.cleanDeriv slot negate aDih) root
       (cleanDerivTarget slot negate (qrToQ aDih : ℝ)) :=
@@ -1002,6 +1035,35 @@ theorem specExt_deltaLt (thresh : QR) (root : CBox6) :
   fun _ _ _ _ _ hv ho => by
     simp only [ExtAnalyticSpec.eval, Option.some.injEq] at ho; subst ho
     exact (evalDeltaLtAJ_encl thresh hv).toSActiveEncl
+
+theorem evalMu0AJ_encl (slot : Fin 3) {b : CBox6} {R : AJ}
+    (hv : boxValidB b.lo b.hi = true)
+    (hok : evalMu0AJ slot (mkSBox56 b) = some R) :
+    AEncl b (muTarget slot 0) R := by
+  unfold evalMu0AJ at hok
+  dsimp only at hok
+  set bp := permCBox (cycEquiv slot) b
+  have hvp : boxValidB bp.lo bp.hi = true := boxValidB_permCBox (cycEquiv slot) hv
+  rw [← mkSBox56_permCBox_cyc slot b] at hok
+  injection hok with hR; subst hR
+  have ⟨hM, hMp, hu, hup, _⟩ := mkMMp0_encl hvp
+  have hlhs := aSubL_encl (aMulExt_encl hM hup) (aMulExt_encl hMp hu)
+  have hcore_eq : (fun x : Fin 6 → ℝ =>
+      mPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) * (2 * (x 1 * x 1 + x 2 * x 2 - x 3 * x 3)) -
+        mpPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) * upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3)) =
+      fun x => muCore 0 (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
+    funext x; unfold muCore upsX; simp only [↓reduceIte]; ring
+  have hu_p := aEncl_unpermCyc slot hv (hcore_eq ▸ hlhs)
+  have hfeq : (fun x => muCore 0 (x (cycEquiv slot 0)) (x (cycEquiv slot 1)) (x (cycEquiv slot 2))
+      (x (cycEquiv slot 3)) (x (cycEquiv slot 4)) (x (cycEquiv slot 5))) = muTarget slot 0 := by
+    funext x; unfold muTarget; fin_cases slot <;> simp [cycEquiv]
+  rwa [hfeq] at hu_p
+
+theorem specExt_mu0 (slot : Fin 3) (root : CBox6) :
+    ExtSpecSound (.mu0 slot) root (muTarget slot 0) :=
+  fun _ _ _ _ _ hv ho => by
+    simp only [ExtAnalyticSpec.eval] at ho
+    exact lift_ext ho fun _ hr => evalMu0AJ_encl slot hv hr
 
 theorem specExt_base {sp : LpAnalyticSpec} {root : CBox6} {F : (Fin 6 → ℝ) → ℝ}
     (h : LpAnalyticSpecSound sp root F) : ExtSpecSound (.base sp) root F := h

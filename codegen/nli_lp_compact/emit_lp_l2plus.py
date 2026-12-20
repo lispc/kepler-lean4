@@ -604,17 +604,6 @@ def emit_combined_pilot_file(
 
 
 _COS1085_OLD_IMP = "Kepler.Nli.Engines.LpCompact.FlatCore"
-_COS1085_NEW_IMP = "Kepler.Nli.Certs.LpCompact.W1.CosElimFast"
-_COS1085_OLD_DAG = (
-    "mkCosElimAdapter 0 false ⟨(1124806437627 : Int), 499999999999⟩ "
-    "(vec6 ⟨(2 : Int), 4⟩ ⟨(-6211 : Int), 12499⟩ ⟨(-6211 : Int), 12499⟩ "
-    "⟨(1 : Int), 0⟩ ⟨(-6211 : Int), 12499⟩ ⟨(-6211 : Int), 12499⟩) "
-    "⟨(1 : Int), 499999999999⟩"
-)
-_COS1085_NEW_DAG = (
-    "mkCosElimSymFastAdapter false ⟨(1124806437627 : Int), 499999999999⟩ "
-    "⟨(2 : Int), 4⟩ ⟨(-6211 : Int), 12499⟩ ⟨(3 : Int), 19999999⟩"
-)
 _S8_LO = "⟨(1414213562373 : Int), 499999999999⟩"
 _S8_HI = "⟨(2828427124747 : Int), 999999999999⟩"
 _S8_MONO_PAT = re.compile(r"\.monoPin ([45]) (true|false) \d+ \[[^\]]*\] \(")
@@ -689,6 +678,63 @@ def _apply_analytic_lp_speedup(text: str) -> str | None:
     return out
 
 
+_EXT_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^mkCleanDerivLinAdapter (\d+ (?:true|false) ⟨\((?!0 :)-?\d+ : Int\), \d+⟩) ⟨\(0 : Int\), 0⟩$"),
+     r"ExtAnalyticSpec.base (LpAnalyticSpec.cleanDerivLin \1)"),
+    (re.compile(r"^mkCleanDerivAdapter (\d+ (?:true|false) ⟨-?\d+, \d+⟩)$"),
+     r"ExtAnalyticSpec.cleanDeriv \1"),
+    (re.compile(r"^mkCleanDerivAdapter (\d+ (?:true|false) ⟨\(-?\d+ : Int\), \d+⟩)$"),
+     r"ExtAnalyticSpec.cleanDeriv \1"),
+    (re.compile(r"^mkDirtyDerivAdapter (\d+ (?:true|false) ⟨-?\d+, \d+⟩)$"),
+     r"ExtAnalyticSpec.dirtyDeriv \1"),
+    (re.compile(r"^mkDirtyDerivAdapter (\d+ (?:true|false) ⟨\(-?\d+ : Int\), \d+⟩)$"),
+     r"ExtAnalyticSpec.dirtyDeriv \1"),
+    (re.compile(r"^mkMuAdapter (\d+) ⟨\(0 : Int\), 0⟩$"),
+     r"ExtAnalyticSpec.mu0 \1"),
+    (re.compile(r"^mkMuAdapter (\d+) ⟨0, 0⟩$"),
+     r"ExtAnalyticSpec.mu0 \1"),
+]
+
+
+def _convert_ext_expr(expr: str) -> str | None:
+    expr = expr.strip()
+    for pat, repl in _EXT_RULES:
+        if pat.match(expr):
+            return pat.sub(repl, expr)
+    return None
+
+
+def _apply_ext_analytic_speedup(text: str) -> str | None:
+    if "Kepler.Nli.Engines.LpCompact.FlatCore" not in text:
+        return None
+    if "checkLpTreeFlat56" not in text:
+        return None
+    dag_re = re.compile(r"^((?:@\[expose\] )?noncomputable def \S+_dag\d+ : )Nat → List QR → List \(NNode 6\)( := )(.+)$", re.M)
+    matches = list(dag_re.finditer(text))
+    if not matches:
+        return None
+    repls: list[tuple[int, int, str]] = []
+    for m in matches:
+        conv = _convert_ext_expr(m.group(3))
+        if conv is None:
+            return None
+        repls.append((m.start(), m.end(), f"{m.group(1)}ExtAnalyticSpec{m.group(2)}{conv}"))
+    out = text
+    for s, e, r in reversed(repls):
+        out = out[:s] + r + out[e:]
+    out = out.replace(
+        "Kepler.Nli.Engines.LpCompact.FlatCore",
+        "Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore",
+    )
+    out = out.replace(
+        "open Kepler.Nli.Engines.LpCompact",
+        "open Kepler.Nli.Engines.LpCompact\nopen Kepler.Nli.Tier1Diet.AnalyticExt",
+    )
+    out = out.replace("List (Nat → List QR → List (NNode 6))", "List ExtAnalyticSpec")
+    out = out.replace("checkLpTreeFlat56", "checkLpTreeExt")
+    return out
+
+
 _COS8_OVERRIDES_PATH = SCRIPT_DIR / "seeds" / "cos8_analytic_overrides.json"
 _COS8_OVERRIDES_CACHE: dict[str, list[tuple[str, str]]] | None = None
 
@@ -714,9 +760,9 @@ def _apply_shard_speedups(fp: Path) -> None:
         return
     if name.startswith("Cert_nliLp_1085358243_cos_elim_S") and name.endswith(".lean"):
         txt = fp.read_text(encoding="utf-8")
-        if _COS1085_OLD_DAG in txt:
-            txt = txt.replace(_COS1085_OLD_IMP, _COS1085_NEW_IMP).replace(_COS1085_OLD_DAG, _COS1085_NEW_DAG)
-            fp.write_text(txt, encoding="utf-8")
+        upgraded = _apply_analytic_lp_speedup(txt)
+        if upgraded is not None:
+            fp.write_text(upgraded, encoding="utf-8")
         return
     if name.startswith("Cert_nliLp_7931207804_") and name.endswith(".lean"):
         if "_252_s8_" in name:
@@ -749,13 +795,15 @@ def _apply_shard_speedups(fp: Path) -> None:
         txt = _strip_s8_monopin(txt, dims)
         fp.write_text(txt, encoding="utf-8")
         return
-    if name.startswith("Cert_nliLp_") and name.endswith(".lean"):
+    if (name.startswith("Cert_nliLp_") or name == "Cert_C3_s8_30_y4_c3_mu0.lean") and name.endswith(".lean"):
         txt = fp.read_text(encoding="utf-8")
         overrides = _load_cos8_overrides().get(name, ())
         for old_s, new_s in overrides:
             if old_s in txt:
                 txt = txt.replace(old_s, new_s, 1)
         upgraded = _apply_analytic_lp_speedup(txt)
+        if upgraded is None:
+            upgraded = _apply_ext_analytic_speedup(txt)
         if upgraded is not None:
             fp.write_text(upgraded, encoding="utf-8")
 

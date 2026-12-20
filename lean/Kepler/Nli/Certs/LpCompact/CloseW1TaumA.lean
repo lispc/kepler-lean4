@@ -5,6 +5,7 @@ module
 
 public import Kepler.Nli.Certs.LpCompact.CloseW1TaumBase
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
+public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s1_clean_y5
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s2_dirty_y1
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s3_dirty_y2
@@ -23,6 +24,7 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.LpCompact
 open Kepler.Nli.LpCompact.W1
+open Kepler.Nli.Tier1Diet.AnalyticExt
 open Filter
 open scoped BigOperators Topology
 
@@ -120,9 +122,6 @@ private theorem qrS8Lo_eq : (qrToQ qrS8Lo : ℝ) = 1414213562373 / 500000000000 
 
 /-! ## 3. `nliLp_1642527039` (`lpIneqStatement_059`) -/
 
-private theorem tags_1642_s2 : treeTagsOk (fun s => decide (s = 0 ∨ s = 2)) tree_nliLp_1642527039_s2_dirty_y1 = true := by decide +kernel
-private theorem tags_1642_s3 : treeTagsOk (fun s => decide (s = 0 ∨ s = 1)) tree_nliLp_1642527039_s3_dirty_y2 = true := by decide +kernel
-
 theorem lpW1_1642527039 : lpIneqStatement_059 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
   have hf1 : (2.0 : ℝ) = 2 := (by norm_num); have hf2 : (2.52 : ℝ) = 63 / 25 := (by norm_num); have hf3 : (3.0 : ℝ) = 3 := by norm_num
@@ -168,30 +167,10 @@ theorem lpW1_1642527039 : lpIneqStatement_059 := by
         (2 ≤ x 0 ∧ x 0 ≤ 63 / 25) ∧ (2 ≤ x 1 ∧ x 1 ≤ 63 / 25) ∧ (2 ≤ x 2 ∧ x 2 ≤ 63 / 25) ∧
         (1414213562373 / 500000000000 ≤ x 3 ∧ x 3 ≤ 3) ∧ (2 ≤ x 4 ∧ x 4 ≤ 2) ∧ (2 ≤ x 5 ∧ x 5 ≤ 2) :=
       fun x hx => hmem23 _ x (by decide +kernel) hx
-    have hcnd : LpDeltaTagCond box_nliLp_1642527039_s2_dirty_y1 (fun _ => False) (fun k => k = 0) :=
-      ⟨fun x hx i => by
-        obtain ⟨h0, h1', h2', h3', h4', h5'⟩ := hbox x hx
-        match i with
-        | 0 => linarith [h0.1] | 1 => linarith [h1'.1] | 2 => linarith [h2'.1]
-        | 3 => linarith [h3'.1] | 4 => linarith [h4'.1] | 5 => linarith [h5'.1],
-       fun x hx => by
-        obtain ⟨h0, h1', h2', h3', h4', h5'⟩ := hbox x hx
-        exact deltaY_pos_252_30_4 h0 h1' h2' ⟨by linarith [h3'.1], h3'.2⟩ ⟨h4'.1, by linarith [h4'.2]⟩ ⟨h5'.1, by linarith [h5'.2]⟩,
-       fun _ h => False.elim h,
-       fun k hk x hx => by
-         subst hk
-         obtain ⟨h0, h1', h2', h3', h4', h5'⟩ := hbox x hx
-         dsimp only [cycPerm, Fin.val_zero]; simp only [show (0 : Nat) < 6 by decide, show (1 : Nat) < 6 by decide, show (2 : Nat) < 6 by decide, show (3 : Nat) < 6 by decide, show (4 : Nat) < 6 by decide, show (5 : Nat) < 6 by decide, ↓reduceDIte, fin6_val]
-         refine neg_one_lt_t_of_d4_neg (by linarith [h0.1])
-           (deltaY_pos_252_30_4 h0 h1' h2' ⟨by linarith [h3'.1], h3'.2⟩ ⟨h4'.1, by linarith [h4'.2]⟩ ⟨h5'.1, by linarith [h5'.2]⟩) ?_
-         exact deltaX4_lt_of_corners (S := 10000) (by norm_num) (cI := 0) (m := 51752)
-           (a1 := 40000) (b1 := 63504) (a2 := 40000) (b2 := 63504) (a3 := 40000) (b3 := 63504)
-           (a4 := 79999) (b4 := 90000) (a5 := 40000) (b5 := 40000) (a6 := 40000) (b6 := 40000)
-           (by norm_num) (by decide +kernel)
-           (sq_box_2_252 h0) (sq_box_2_252 h1') (sq_box_2_252 h2')
-           (sq_box_s8_3 h3') (sq_box_2_2 h4') (sq_box_2_2 h5')⟩
-    have hev := dirtyDeriv_pos_of_treeL2Plus_tagged 0 false ⟨0, 0⟩ _ (fun _ => False) (fun k => k = 0) none _ [(1, 2)] _ hcnd
-      (fun t ht => by simp only [decide_eq_true_eq] at ht; rcases ht with rfl | rfl <;> decide) tags_1642_s2 (lpCert cert_nliLp_1642527039_s2_dirty_y1)
+    have hev := checkLpTreeExt_1_sound (.dirtyDeriv 0 false ⟨0, 0⟩) _ none box_nliLp_1642527039_s2_dirty_y1
+      (specExt_dirtyDeriv 0 false ⟨0, 0⟩ _ fun x hx => by
+        obtain ⟨h0, h1', h2', _, _, _⟩ := hbox x hx; exact ⟨by linarith, by linarith, by linarith⟩)
+      [(1, 2)] tree_nliLp_1642527039_s2_dirty_y1 cert_nliLp_1642527039_s2_dirty_y1
     have hm : ∀ a2 a3, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → a2 ≤ a3 → taumCombo 0 2 a2 a3 y4 2 2 ≤ taumCombo 0 y1 a2 a3 y4 2 2 := fun a2 a3 b2 b3 h23 =>
       tc_mono_y1 0 2 y1 a2 a3 y4 2 2 (by norm_num) (by linarith) (by linarith) hy1.1
         (fun q hq => deltaY_pos_252_30_4 ⟨hq.1, le_trans hq.2 hy1.2⟩ b2 b3 hy4_23 (by norm_num) (by norm_num))
@@ -204,7 +183,7 @@ theorem lpW1_1642527039 : lpIneqStatement_059 := by
             simp only [qr2_eq, qr252_eq, qr3_eq, qrS8Lo_eq] at hm'
             exact hm' ⟨hq.1, le_trans hq.2 hy1.2⟩ b2 b3 hy4' ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
           have hp := hev (vec6 q a2 a3 y4 2 2) hmem (fun p hp => by simp at hp; subst hp; exact h23) trivial
-          simp only [dirtyDerivTarget, Bool.false_eq_true, ↓reduceIte, vec6, qrToQ_def] at hp; norm_num at hp; exact hp)
+          simp only [dirtyDerivTarget, Bool.false_eq_true, ↓reduceIte, vec6, V2Sound.qrToQ] at hp; norm_num at hp; exact hp)
     by_cases h23 : y2 ≤ y3
     · simpa [taumCombo] using hm y2 y3 hy2 hy3 h23
     · rw [taum_swap23 2 y2 y3 y4 2 2, taum_swap23 y1 y2 y3 y4 2 2]; simpa [taumCombo] using hm y3 y2 hy3 hy2 (le_of_not_ge h23)
@@ -214,30 +193,10 @@ theorem lpW1_1642527039 : lpIneqStatement_059 := by
         (1414213562373 / 500000000000 ≤ x 3 ∧ x 3 ≤ 3) ∧ (2 ≤ x 4 ∧ x 4 ≤ 2) ∧ (2 ≤ x 5 ∧ x 5 ≤ 2) := fun x hx => by
       have hm := memBox_qr box_nliLp_1642527039_s3_dirty_y2 qr2 qr2 qr2 qrS8Lo qr2 qr2 qr2 qr252 qr252 qr3 qr2 qr2 (by decide +kernel) hx
       simpa only [qr2_eq, qr252_eq, qr3_eq, qrS8Lo_eq] using hm
-    have hcnd : LpDeltaTagCond box_nliLp_1642527039_s3_dirty_y2 (fun k => k = 1) (fun _ => False) :=
-      ⟨fun x hx i => by
-        obtain ⟨h0, h1', h2', h3', h4', h5'⟩ := hbox x hx
-        match i with
-        | 0 => linarith [h0.1] | 1 => linarith [h1'.1] | 2 => linarith [h2'.1]
-        | 3 => linarith [h3'.1] | 4 => linarith [h4'.1] | 5 => linarith [h5'.1],
-       fun x hx => by
-        obtain ⟨h0, h1', h2', h3', h4', h5'⟩ := hbox x hx
-        exact deltaY_pos_252_30_4 ⟨h0.1, by linarith [h0.2]⟩ h1' h2' ⟨by linarith [h3'.1], h3'.2⟩ ⟨h4'.1, by linarith [h4'.2]⟩ ⟨h5'.1, by linarith [h5'.2]⟩,
-       fun k hk x hx => by
-         subst hk
-         obtain ⟨h0, h1', h2', h3', h4', h5'⟩ := hbox x hx
-         dsimp only [cycPerm, Fin.val_one]; simp only [show (0 : Nat) < 6 by decide, show (1 : Nat) < 6 by decide, show (2 : Nat) < 6 by decide, show (3 : Nat) < 6 by decide, show (4 : Nat) < 6 by decide, show (5 : Nat) < 6 by decide, ↓reduceDIte, fin6_val]
-         refine t_lt_one_of_d4_pos (by linarith [h1'.1])
-           (deltaY_pos_252_30_4 ⟨h0.1, by linarith [h0.2]⟩ h1' h2' ⟨by linarith [h3'.1], h3'.2⟩ ⟨h4'.1, by linarith [h4'.2]⟩ ⟨h5'.1, by linarith [h5'.2]⟩) ?_
-         exact deltaX4_gt_of_corners (S := 10000) (by norm_num) (cI := 0)
-           (a1 := 40000) (b1 := 63504) (a2 := 40000) (b2 := 63504) (a3 := 40000) (b3 := 40000)
-           (a4 := 40000) (b4 := 40000) (a5 := 40000) (b5 := 40000) (a6 := 79999) (b6 := 90000)
-           (by norm_num) (by decide +kernel)
-           (sq_box_2_252 h1') (sq_box_2_252 h2') (sq_box_2_2 h0)
-           (sq_box_2_2 h4') (sq_box_2_2 h5') (sq_box_s8_3 h3'),
-       fun _ h => False.elim h⟩
-    have hev := dirtyDeriv_pos_of_treeL2Plus_tagged 1 false ⟨0, 0⟩ _ (fun k => k = 1) (fun _ => False) none _ [] _ hcnd
-      (fun t ht => by simp only [decide_eq_true_eq] at ht; rcases ht with rfl | rfl <;> decide) tags_1642_s3 (lpCert cert_nliLp_1642527039_s3_dirty_y2)
+    have hev := checkLpTreeExt_1_sound (.dirtyDeriv 1 false ⟨0, 0⟩) _ none box_nliLp_1642527039_s3_dirty_y2
+      (specExt_dirtyDeriv 1 false ⟨0, 0⟩ _ fun x hx => by
+        obtain ⟨h0, h1', h2', _, _, _⟩ := hbox x hx; exact ⟨by linarith, by linarith, by linarith⟩)
+      [] tree_nliLp_1642527039_s3_dirty_y2 cert_nliLp_1642527039_s3_dirty_y2
     have hstep : ∀ a2 a3, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → taum 2 2 a3 y4 2 2 ≤ taum 2 a2 a3 y4 2 2 := fun a2 a3 b2 b3 => by
       simpa [taumCombo] using tc_mono_y2 0 2 2 a2 a3 y4 2 2 (by norm_num) (by norm_num) (by linarith) b2.1
         (fun q hq => deltaY_pos_252_30_4 (by norm_num) ⟨hq.1, le_trans hq.2 b2.2⟩ b3 hy4_23 (by norm_num) (by norm_num))
@@ -250,7 +209,7 @@ theorem lpW1_1642527039 : lpIneqStatement_059 := by
             simp only [qr2_eq, qr252_eq, qr3_eq, qrS8Lo_eq] at hm'
             exact hm' ⟨le_rfl, le_rfl⟩ ⟨hq.1, le_trans hq.2 b2.2⟩ b3 hy4' ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
           have hp := hev (vec6 2 q a3 y4 2 2) hmem (fun _ h => by cases h) trivial
-          simp only [dirtyDerivTarget, Bool.false_eq_true, ↓reduceIte, vec6, qrToQ_def] at hp; norm_num at hp; exact hp)
+          simp only [dirtyDerivTarget, Bool.false_eq_true, ↓reduceIte, vec6, V2Sound.qrToQ] at hp; norm_num at hp; exact hp)
     have := hstep y2 y3 hy2 hy3
     have : taum 2 2 2 y4 2 2 ≤ taum 2 2 y3 y4 2 2 := by rw [taum_swap23 2 2 2 y4 2 2, taum_swap23 2 2 y3 y4 2 2]; exact hstep y3 2 hy3 (by norm_num)
     linarith

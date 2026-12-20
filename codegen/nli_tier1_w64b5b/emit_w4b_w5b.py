@@ -188,6 +188,14 @@ def d1_alg_quad_dag_body() -> str:
 
 
 EXT_TARGETS: frozenset[str] = frozenset({"w5b_2608321088x", "w5b_3508342905"})
+W5B_ANALYTIC_TARGETS: frozenset[str] = frozenset({
+    "w5b_shared_d4",
+    "w5b_8293089898",
+    "w5b_2513405547",
+    "w5b_6404645741",
+    "w5b_1968758929",
+    "w5b_6723997360",
+})
 
 
 def _widen_euler_s23_for_box(box: list[tuple[F, F]], sq: list) -> list:
@@ -320,8 +328,23 @@ def dag_expr_ext(d: dict) -> str:
     raise ValueError(f"Unsupported ExtAnalyticSpec kind: {k}")
 
 
-def dags_list_expr(dags: list[dict], use_ext: bool = False) -> str:
-    fn = dag_expr_ext if use_ext else dag_expr
+def dag_expr_w5b(d: dict) -> str:
+    k = d["kind"]
+    def _v(x):
+        return x if isinstance(x, list) else parse_q(x)
+    if k in ("cleanDeriv", "dirtyDeriv", "eulerTaum", "d1AlgQuad", "d234Lt"):
+        return f"W5bSpec.ext ({dag_expr_ext(d)})"
+    if k == "x4StarGt":
+        return f"W5bSpec.x4StarGt {qr_lit(_v(d['inv1pCtan']))} {qr_lit(_v(d['lbSq']))}"
+    if k == "x4StarLt":
+        return f"W5bSpec.x4StarLt {qr_lit(_v(d['inv1pCtan']))} {qr_lit(_v(d['ubSq']))}"
+    if k == "scoutTaum":
+        return f"W5bSpec.scoutTaum {qr_lit(_v(d['cTan']))} {qr_lit(_v(d['cTau']))}"
+    raise ValueError(f"Unsupported W5bSpec kind: {k}")
+
+
+def dags_list_expr(dags: list[dict], use_ext: bool = False, use_w5b: bool = False) -> str:
+    fn = dag_expr_w5b if use_w5b else (dag_expr_ext if use_ext else dag_expr)
     return "[" + ", ".join(fn(d) for d in dags) + "]"
 
 
@@ -458,9 +481,10 @@ def emit_batched_sim_section(
     max_batch_evals: int = 6,
     use_flat56: bool = False,
     use_ext: bool = False,
+    use_w5b: bool = False,
 ) -> list[str]:
-    chk_fn = "checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTreeL2Plus")
-    chk_pfx = "checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTree")
+    chk_fn = "checkSimTreeW5b" if use_w5b else ("checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTreeL2Plus"))
+    chk_pfx = "checkSimTreeW5b" if use_w5b else ("checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTree"))
     decls: list[str] = []
     counter = [0]
 
@@ -478,12 +502,13 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
-            vis = "" if is_root else "private "
+            vis = ("@[expose] " if use_w5b else "") if is_root else "private "
             decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
-            t_body = format_sim_tree_compact(node) if use_ext else f"\n{format_sim_tree(node)}"
-            decls.append(f"{vis}noncomputable def {tname} : SimTreeL2Plus := {t_body}".replace(":= \n", ":=\n"))
+            t_vis = "" if is_root else "private "
+            t_body = format_sim_tree_compact(node) if (use_ext or use_w5b) else f"\n{format_sim_tree(node)}"
+            decls.append(f"{t_vis}noncomputable def {tname} : SimTreeL2Plus := {t_body}".replace(":= \n", ":=\n"))
             decls.append(
-                f"{vis}theorem {hname} : {chk_fn} {dags_name} none {sp_s} {xname} {tname} = true := by decide +kernel"
+                f"{t_vis}theorem {hname} : {chk_fn} {dags_name} none {sp_s} {xname} {tname} = true := by decide +kernel"
             )
             return xname, tname, hname
 
@@ -498,8 +523,9 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(f"{vis}noncomputable def {tname} : SimTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
             decls.append(
                 f"{vis}theorem {hname} : {chk_fn} {dags_name} none {sp_s} {xname} {tname} = true :=\n"
@@ -518,8 +544,9 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
                 f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
                 f".monoPin {dim} {bool_lit(to_hi)} {node['t']} {qr_list_lit(node.get('s', []))} {tC}"
@@ -541,10 +568,11 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
             vis = "" if is_root else "private "
             tags_s = "[" + ", ".join(str(int(t)) for t in node["tags"]) + "]"
             sq_s = "[" + ", ".join(qr_list_lit(sq) for sq in node["sqrts"]) + "]"
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
                 f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
                 f".simMonoPin {dim} {bool_lit(to_hi)} {tags_s} {sq_s} {tC}"
@@ -567,8 +595,9 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
             vis = "" if is_root else "private "
-            decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
                 f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
                 f".concaveSplit {dim} {node['t']} {qr_list_lit(node.get('s', []))} {tLo} {tHi}"
@@ -607,19 +636,24 @@ def write_checked(path: Path, body: str, seed_sha: str, max_lines: int = 2000) -
     return hashlib.sha256(src.encode("utf-8")).hexdigest()
 
 
-def shard_header(imports: list[str], extra_open: str = "") -> str:
-    imp_lines = "\n".join(f"import {m}" for m in imports)
+def shard_header(imports: list[str], extra_open: str = "", *, as_module: bool = False) -> str:
+    if as_module:
+        imp_lines = "\n".join(f"public import {m}" for m in imports)
+        hdr = f"module\n\n{imp_lines}\n\npublic section\n\n"
+    else:
+        imp_lines = "\n".join(f"import {m}" for m in imports)
+        hdr = f"{imp_lines}\n\n"
     return (
-        f"{imp_lines}\n\n"
-        "namespace Kepler.Nli.Tier1Diet.W64b5b.Shards\n\n"
-        "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
-        "open Kepler.Nli.Engines.LpCompact (vec6Nat cbox_ext mkCleanDerivAdapter mkDirtyDerivAdapter mkEulerTaumAdapter)\n"
-        "open Kepler.Nli.Tier1Diet.W64b5b\n"
-        f"{extra_open}"
-        "\n"
-        "set_option autoImplicit false\n"
-        "set_option maxRecDepth 200000\n"
-        "set_option maxHeartbeats 8000000\n\n"
+        hdr
+        + "namespace Kepler.Nli.Tier1Diet.W64b5b.Shards\n\n"
+        + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+        + "open Kepler.Nli.Engines.LpCompact (vec6Nat cbox_ext mkCleanDerivAdapter mkDirtyDerivAdapter mkEulerTaumAdapter)\n"
+        + "open Kepler.Nli.Tier1Diet.W64b5b\n"
+        + f"{extra_open}"
+        + "\n"
+        + "set_option autoImplicit false\n"
+        + "set_option maxRecDepth 200000\n"
+        + "set_option maxHeartbeats 8000000\n\n"
     )
 
 
@@ -635,25 +669,34 @@ def emit_target(
     data = json.loads(raw.decode("utf-8"))
     tid = data["id"]  # e.g. W4b_2320951108, W5b_8293089898
     use_ext = seed_path.stem in EXT_TARGETS
-    use_flat56 = tid.startswith("W5b_") and not use_ext
-    chk_fn = "checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTreeL2Plus")
-    chk_pfx = "checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTree")
-    dags_type = "List ExtAnalyticSpec" if use_ext else "List (Nat → List OxI.QR → List (OxI.NNode 6))"
+    use_w5b = seed_path.stem in W5B_ANALYTIC_TARGETS
+    use_flat56 = tid.startswith("W5b_") and not use_ext and not use_w5b
+    chk_fn = "checkSimTreeW5b" if use_w5b else ("checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTreeL2Plus"))
+    chk_pfx = "checkSimTreeW5b" if use_w5b else ("checkSimTreeExt" if use_ext else ("checkSimTreeFlat56" if use_flat56 else "checkSimTree"))
+    dags_type = "List W5bSpec" if use_w5b else ("List ExtAnalyticSpec" if use_ext else "List (Nat → List OxI.QR → List (OxI.NNode 6))")
     base_imps = (
-        ["Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore"]
-        if use_ext
+        ["Kepler.Nli.Certs.Tier1Diet.W64b5b.W5bAnalyticCore"]
+        if use_w5b
         else (
-            ["Kepler.Nli.Tier1Diet.W64b5b.LpExtCore", "Kepler.Nli.Engines.FlatJet56.Core"]
-            if use_flat56
-            else ["Kepler.Nli.Tier1Diet.W64b5b.LpExtCore"]
+            ["Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore"]
+            if use_ext
+            else (
+                ["Kepler.Nli.Tier1Diet.W64b5b.LpExtCore", "Kepler.Nli.Engines.FlatJet56.Core"]
+                if use_flat56
+                else ["Kepler.Nli.Tier1Diet.W64b5b.LpExtCore"]
+            )
         )
     )
-    extra_open = "open Kepler.Nli.Tier1Diet.AnalyticExt\n" if use_ext else ("open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else "")
+    extra_open = (
+        "open Kepler.Nli.Tier1Diet.AnalyticExt\nopen Kepler.Nli.Tier1Diet.W64b5b.W5bAnalytic\n"
+        if use_w5b
+        else ("open Kepler.Nli.Tier1Diet.AnalyticExt\n" if use_ext else ("open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else ""))
+    )
     written_modules: list[str] = []
 
     trees = data["trees"]
-    has_d1_alg_quad = (not use_ext) and any(d["kind"] == "d1AlgQuad" for t in trees for d in t["dags"])
-    d1_dag_import = None if use_ext else data.get("d1DagImport")
+    has_d1_alg_quad = (not use_ext) and (not use_w5b) and any(d["kind"] == "d1AlgQuad" for t in trees for d in t["dags"])
+    d1_dag_import = None if (use_ext or use_w5b) else data.get("d1DagImport")
     if has_d1_alg_quad and not d1_dag_import:
         dag_mod = f"{tid}_D1Dag"
         dag_path = out_dir / f"{dag_mod}.lean"
@@ -667,14 +710,16 @@ def emit_target(
 
     if total_ev <= max_shard_evals:
         # Emit all trees for this target in a single zero-Mathlib shard file!
-        parts = [shard_header(base_imps, extra_open=extra_open)]
+        parts = [shard_header(base_imps, extra_open=extra_open, as_module=use_w5b)]
         for t in trees:
             t_prefix = f"{tid}_{t['name']}"
             dname = f"dags_{t_prefix}"
             box = [(parse_q(a), parse_q(b)) for a, b in t["box"]]
             sp = [(int(a), int(b)) for a, b in t["symPairs"]]
-            parts.append(f"abbrev {dname} : {dags_type} :=\n  {dags_list_expr(t['dags'], use_ext=use_ext)}\n")
-            decls = emit_batched_sim_section(t_prefix, dname, box, sp, t["tree"], max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext)
+            exp_pfx = "@[expose] " if use_w5b else ""
+            parts.append(f"{exp_pfx}abbrev {dname} : {dags_type} :=\n  {dags_list_expr(t['dags'], use_ext=use_ext, use_w5b=use_w5b)}\n")
+            t_node = widen_ext_tree_sqrts(box, t["tree"], t["dags"]) if use_w5b else t["tree"]
+            decls = emit_batched_sim_section(t_prefix, dname, box, sp, t_node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext, use_w5b=use_w5b)
             parts.append("\n\n".join(decls) + "\n\n")
         parts.append("end Kepler.Nli.Tier1Diet.W64b5b.Shards\n")
         out_path = out_dir / f"{tid}.lean"
@@ -692,10 +737,10 @@ def emit_target(
     for t in trees:
         t_prefix = f"{tid}_{t['name']}"
         dname = f"dags_{t_prefix}"
-        dags_expr_s = dags_list_expr(t["dags"], use_ext=use_ext)
+        dags_expr_s = dags_list_expr(t["dags"], use_ext=use_ext, use_w5b=use_w5b)
         box = [(parse_q(a), parse_q(b)) for a, b in t["box"]]
         sp = [(int(a), int(b)) for a, b in t["symPairs"]]
-        t_node = widen_ext_tree_sqrts(box, t["tree"], t["dags"]) if (use_ext and not t.get("compactShard")) else t["tree"]
+        t_node = widen_ext_tree_sqrts(box, t["tree"], t["dags"]) if ((use_ext or use_w5b) and not t.get("compactShard")) else t["tree"]
         ev = eval_count(t_node)
 
         if t.get("compactShard"):
@@ -734,7 +779,7 @@ def emit_target(
             # Emit this smaller companion tree (e.g. x4StarLb, d4Pin) in a dedicated sub-shard or directly in root!
             if ev <= inline_evals:
                 root_parts.append(f"abbrev {dname} : {dags_type} :=\n  {dags_expr_s}\n\n")
-                decls = emit_batched_sim_section(t_prefix, dname, box, sp, t_node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext)
+                decls = emit_batched_sim_section(t_prefix, dname, box, sp, t_node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext, use_w5b=use_w5b)
                 root_parts.append("\n\n".join(decls) + "\n\n")
             else:
                 sname = t.get("shardName") or f"S{sub_idx[0]}"
@@ -745,7 +790,7 @@ def emit_target(
                 sbody = (
                     shard_header(base_imps, extra_open=extra_open)
                     + f"abbrev {dname} : {dags_type} :=\n  {dags_expr_s}\n\n"
-                    + "\n\n".join(emit_batched_sim_section(t_prefix, dname, box, sp, t_node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext))
+                    + "\n\n".join(emit_batched_sim_section(t_prefix, dname, box, sp, t_node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext, use_w5b=use_w5b))
                     + "\n\nend Kepler.Nli.Tier1Diet.W64b5b.Shards\n"
                 )
                 sp_path = out_dir / f"{smod}.lean"
@@ -778,7 +823,7 @@ def emit_target(
                 sbody = (
                     shard_header(base_imps, extra_open=extra_open)
                     + f"abbrev {sub_dname} : {dags_type} :=\n  {dags_expr_s}\n\n"
-                    + "\n\n".join(emit_batched_sim_section(sub_pref, sub_dname, cur_box, cur_sp, node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext))
+                    + "\n\n".join(emit_batched_sim_section(sub_pref, sub_dname, cur_box, cur_sp, node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext, use_w5b=use_w5b))
                     + "\n\nend Kepler.Nli.Tier1Diet.W64b5b.Shards\n"
                 )
                 sp_path = out_dir / f"{smod}.lean"
@@ -900,6 +945,12 @@ def emit_target(
 TARGET_SHARD_DEFAULTS: dict[str, tuple[int, int, int]] = {
     "w5b_2608321088x": (250, 16, 30),
     "w5b_3508342905": (290, 16, 100),
+    "w5b_shared_d4": (260, 8, 260),
+    "w5b_8293089898": (260, 8, 260),
+    "w5b_2513405547": (260, 8, 260),
+    "w5b_6404645741": (260, 8, 260),
+    "w5b_1968758929": (260, 8, 260),
+    "w5b_6723997360": (260, 8, 260),
 }
 DEFAULT_SHARD_PARAMS: tuple[int, int, int] = (65, 6, 30)
 

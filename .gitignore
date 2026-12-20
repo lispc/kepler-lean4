@@ -129,6 +129,7 @@ lean/Kepler/Nli/Masters/Shards/
 # 生成器、1.07 MiB 紧凑种子与 sha256 清单在 codegen/nli_backport3/；7 个手写 Close/Bridge/NegCtl 保留 tracked。
 lean/Kepler/Nli/Certs/Backport3/Backport3PolyCore.lean
 lean/Kepler/Nli/Certs/Backport3/Cert111.lean
+lean/Kepler/Nli/Certs/Backport3/IyouAnalyticCert.lean
 lean/Kepler/Nli/Certs/Backport3/IyouSharpV2Core.lean
 lean/Kepler/Nli/Certs/Backport3/IyouSharpV2Cert.lean
 lean/Kepler/Nli/Certs/Backport3/IyouSharpV2Fold.lean

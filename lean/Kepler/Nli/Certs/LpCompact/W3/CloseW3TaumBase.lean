@@ -9,6 +9,7 @@ public import Kepler.Nli.Certs.LpCompact.W2.HelpersW2
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_C3_s8_30_y4_c3_mu0
 public import Kepler.Nli.Certs.LpCompact.CloseW1TaumBase
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
+public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
 
 @[expose] public section
 
@@ -21,6 +22,7 @@ open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.LpCompact
 open Kepler.Nli.LpCompact.W2
+open Kepler.Nli.Tier1Diet.AnalyticExt
 open Filter
 open scoped Topology BigOperators
 
@@ -450,18 +452,19 @@ theorem c3_mu0_pos {y1 y2 y3 y4 y5 y6 : ℝ}
     (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25) (h4 : 1414213562373 / 500000000000 ≤ y4 ∧ y4 ≤ 3)
     (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < muCore 0 y1 y2 y3 y4 y5 y6 := by
-  have h0q : (qrToQ ⟨0, 0⟩ : ℝ) = 0 := by simp only [qrToQ_def]; norm_num
   by_cases h23 : y2 ≤ y3
-  · have hp := mu_pos_of_treeOK 0 ⟨0, 0⟩ none box_C3_s8_30_y4_c3_mu0 [(1, 2)] tree_C3_s8_30_y4_c3_mu0
-      (lpCert cert_C3_s8_30_y4_c3_mu0) (vec6 y1 y2 y3 y4 y5 y6) (fun i => by
+  · have hp := checkLpTreeExt_1_sound (.mu0 0) _ none box_C3_s8_30_y4_c3_mu0
+      (specExt_mu0 0 _) [(1, 2)] tree_C3_s8_30_y4_c3_mu0 cert_C3_s8_30_y4_c3_mu0
+      (vec6 y1 y2 y3 y4 y5 y6) (fun i => by
         fin_cases i <;> (dsimp [box_C3_s8_30_y4_c3_mu0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact h1; exact h2; exact h3; exact h4; exact h5; exact h6)
       (fun p hp => by simp at hp; subst hp; exact h23) trivial
-    simpa [muTarget, Fin.val_zero, vec6, h0q] using hp
-  · have hp := mu_pos_of_treeOK 0 ⟨0, 0⟩ none box_C3_s8_30_y4_c3_mu0 [(1, 2)] tree_C3_s8_30_y4_c3_mu0
-      (lpCert cert_C3_s8_30_y4_c3_mu0) (vec6 y1 y3 y2 y4 y6 y5) (fun i => by
+    simpa [muTarget, Fin.val_zero, vec6] using hp
+  · have hp := checkLpTreeExt_1_sound (.mu0 0) _ none box_C3_s8_30_y4_c3_mu0
+      (specExt_mu0 0 _) [(1, 2)] tree_C3_s8_30_y4_c3_mu0 cert_C3_s8_30_y4_c3_mu0
+      (vec6 y1 y3 y2 y4 y6 y5) (fun i => by
         fin_cases i <;> (dsimp [box_C3_s8_30_y4_c3_mu0, tBox, vec6]; simp only [qrToQ_def]; norm_num); exact h1; exact h3; exact h2; exact h4; exact h6; exact h5)
       (fun p hp => by simp at hp; subst hp; exact le_of_not_ge h23) trivial
-    simp only [muTarget, Fin.val_zero, vec6, h0q] at hp
+    simp only [muTarget, Fin.val_zero, vec6] at hp
     have heq : muCore 0 y1 y3 y2 y4 y6 y5 = muCore 0 y1 y2 y3 y4 y5 y6 := by
       unfold muCore mPolyCore mpPolyCore deltaX4; simp only [↓reduceIte]; ring
     linarith
