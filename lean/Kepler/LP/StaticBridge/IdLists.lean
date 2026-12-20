@@ -491,7 +491,6 @@ noncomputable def lpIneqsIds : List String :=
   "6284721194",
   "6725783616",
   "5943578801",
-  "2763799127",
   "4306175952",
   "6410081357",
   "7316455966",
@@ -563,7 +562,7 @@ noncomputable def lpIneqsIds : List String :=
 
 -- 生成期条数钉死（内核 `rfl` 可判）。
 set_option maxRecDepth 2048 in
-theorem lpIneqsIds_length : lpIneqsIds.length = 74 := rfl
+theorem lpIneqsIds_length : lpIneqsIds.length = 73 := rfl
 
 /-- HOL `pack_ineq_def_a`（YSSKQOY.hl:30-31）分量清单。 对应 Assembly.lean 占位 `idsPackIneqDefA`（:179）。 -/
 noncomputable def packIneqDefAIds : List String :=

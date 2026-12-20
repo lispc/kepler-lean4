@@ -42,11 +42,6 @@ theorem nliLp_2390583444 : lpIneqProp "2390583444" := by
   rw [ite_eq_left (by decide : "2390583444" ∈ lpIneqIds)]
   exact lpW1_2390583444
 
-theorem nliLp_2763799127 : lpIneqProp "2763799127" := by
-  unfold lpIneqProp
-  rw [ite_eq_left (by decide : "2763799127" ∈ lpIneqIds)]
-  exact lpW1_2763799127
-
 theorem nliLp_3020140039 : lpIneqProp "3020140039" := by
   unfold lpIneqProp
   rw [ite_eq_left (by decide : "3020140039" ∈ lpIneqIds)]

@@ -186,20 +186,6 @@ theorem denseRowStep_align_ineq38
   dsimp only [denseRowStepM2] at hstep
   exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.ineq38) _ [ ⟨.az2, false, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.y1, false, 637, 6362, 63612, 636113, 6361130⟩, ⟨.y2, true, 140, 1407, 14075, 140759, 1407590⟩, ⟨.y3, false, 78, 772, 7718, 77174, 771734⟩, ⟨.y4, false, 1291, 12907, 129068, 1290680, 12906800⟩, ⟨.y5, true, 591, 5913, 59132, 591328, 5913280⟩, ⟨.y6, false, 53, 522, 5218, 52178, 521775⟩ ] (.neg 4667968 466796820 46679682024 4667968202400 466796820240000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
 
-theorem denseRowStep_align_ineq39
-    {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
-    (hcv : DenseCacheValid st fs dgc) (dps : DenseDynState)
-    (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7)
-    (i mult : Nat) (t : PNTree8) (gp gn : Nat)
-    (t' : PNTree8) (gp' gn' : Nat)
-    (hstep : denseRowStepM2 dgc dps p .ineq39 i mult t gp gn = some (t', gp', gn'))
-    (hreal : ∀ (_hi : i < dgc.nD3),
-      let d3 := dgc.dk3Tree.getD 3 i defaultD3Info
-      (Nat.beq d3.e4Cls 2 && Nat.beq d3.e5Cls 0 && Nat.beq d3.e6Cls 0) = true → mSatRX st.ctx.P (modelOfReal st.ctx.gdata (FamX.ineq39) i)) :
-    PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
-  dsimp only [denseRowStepM2] at hstep
-  exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.ineq39) _ [ ⟨.az3, true, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.y1, true, 419, 4191, 41912, 419124, 4191240⟩, ⟨.y2, false, 76, 754, 7540, 75393, 753922⟩, ⟨.y3, false, 253, 2524, 25231, 252307, 2523070⟩, ⟨.y4, true, 500, 5000, 50000, 500000, 5000000⟩, ⟨.y5, false, 247, 2461, 24609, 246082, 2460820⟩, ⟨.y6, false, 789, 7888, 78872, 788717, 7887170⟩ ] (.pos 491384 49138360 4913836000 491383600000 49138360000000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
-
 theorem denseRowStep_align_ineq44
     {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
     (hcv : DenseCacheValid st fs dgc) (dps : DenseDynState)
@@ -269,20 +255,6 @@ theorem denseRowStep_align_ineq6
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   dsimp only [denseRowStepM2] at hstep
   exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.ineq6) _ [ ⟨.az3, false, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.y1, false, 637, 6362, 63612, 636113, 6361130⟩, ⟨.y3, true, 140, 1407, 14075, 140759, 1407590⟩, ⟨.y2, false, 78, 772, 7718, 77174, 771734⟩, ⟨.y4, false, 1291, 12907, 129068, 1290680, 12906800⟩, ⟨.y6, true, 591, 5913, 59132, 591328, 5913280⟩, ⟨.y5, false, 53, 522, 5218, 52178, 521775⟩ ] (.neg 4667968 466796820 46679682024 4667968202400 466796820240000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
-
-theorem denseRowStep_align_ineq7
-    {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}
-    (hcv : DenseCacheValid st fs dgc) (dps : DenseDynState)
-    (p : Nat) (hp : 3 ≤ p ∧ p ≤ 7)
-    (i mult : Nat) (t : PNTree8) (gp gn : Nat)
-    (t' : PNTree8) (gp' gn' : Nat)
-    (hstep : denseRowStepM2 dgc dps p .ineq7 i mult t gp gn = some (t', gp', gn'))
-    (hreal : ∀ (_hi : i < dgc.nD3),
-      let d3 := dgc.dk3Tree.getD 3 i defaultD3Info
-      (Nat.beq d3.e4Cls 2 && Nat.beq d3.e5Cls 0 && Nat.beq d3.e6Cls 0) = true → mSatRX st.ctx.P (modelOfReal st.ctx.gdata (FamX.ineq7) i)) :
-    PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
-  dsimp only [denseRowStepM2] at hstep
-  exact align_dk3 hcv p hp i mult t gp gn t' gp' gn' (FamX.ineq7) _ [ ⟨.az2, true, 1000, 10000, 100000, 1000000, 10000000⟩, ⟨.y1, true, 419, 4191, 41912, 419124, 4191240⟩, ⟨.y3, false, 76, 754, 7540, 75393, 753922⟩, ⟨.y2, false, 253, 2524, 25231, 252307, 2523070⟩, ⟨.y4, true, 500, 5000, 50000, 500000, 5000000⟩, ⟨.y6, false, 247, 2461, 24609, 246082, 2460820⟩, ⟨.y5, false, 789, 7888, 78872, 788717, 7887170⟩ ] (.pos 491384 49138360 4913836000 491383600000 49138360000000) hstep hreal (forall_p34567 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))
 
 theorem denseRowStep_align_ineq73
     {st : LpGeoState} {fs : DenseFaceState} {dgc : DenseGraphCache}

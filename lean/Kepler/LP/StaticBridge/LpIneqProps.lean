@@ -174,17 +174,6 @@ def lpIneqStatement_011 : Prop :=
     ((2.0 : ℝ) ≤ y6 ∧ y6 ≤ (2.52 : ℝ)) →
     (((dih2Y y1 y2 y3 y4 y5 y6) + (0.0047 : ℝ)) > (((((((0.936544 : ℝ) + ((-(0.636113 : ℝ)) * ((-(2.1 : ℝ)) + y1))) + ((0.140759 : ℝ) * ((-(2.1 : ℝ)) + y2))) + ((-(0.0771734 : ℝ)) * ((-(2.3 : ℝ)) + y3))) + ((-(1.29068 : ℝ)) * ((-(2.82843 : ℝ)) + y4))) + ((0.591328 : ℝ) * ((-(2.1 : ℝ)) + y5))) + ((-(0.0521775 : ℝ)) * ((-(2.1 : ℝ)) + y6))))
 
-/-- HOL `lp_ineqs` 第 12 条 `2763799127`（ineq.hl:3871）。 -/
-def lpIneqStatement_012 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2.0 : ℝ) ≤ y1 ∧ y1 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y2 ∧ y2 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y3 ∧ y3 ≤ (2.52 : ℝ)) →
-    (sqrt8 ≤ y4 ∧ y4 ≤ (3.0 : ℝ)) →
-    ((2.0 : ℝ) ≤ y5 ∧ y5 ≤ (2.52 : ℝ)) →
-    ((2.0 : ℝ) ≤ y6 ∧ y6 ≤ (2.52 : ℝ)) →
-    (((-(dih3Y y1 y2 y3 y4 y5 y6)) + (0.0076 : ℝ)) > (((((((-(0.956317 : ℝ)) + ((0.419124 : ℝ) * ((-(2 : ℝ)) + y1))) + ((-(0.0753922 : ℝ)) * ((-(2 : ℝ)) + y2))) + ((-(0.252307 : ℝ)) * ((-(2 : ℝ)) + y3))) + ((0.5 : ℝ) * ((-(2.82843 : ℝ)) + y4))) + ((-(0.246082 : ℝ)) * ((-(2 : ℝ)) + y5))) + ((-(0.788717 : ℝ)) * ((-(2 : ℝ)) + y6))))
-
 /-- HOL `lp_ineqs` 第 13 条 `4306175952`（ineq.hl:3855）。 -/
 def lpIneqStatement_013 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ,
@@ -1241,7 +1230,6 @@ def lpIneqTable : List (String × Prop) :=
     ("6284721194", lpIneqStatement_006),
     ("6725783616", lpIneqStatement_008),
     ("5943578801", lpIneqStatement_011),
-    ("2763799127", lpIneqStatement_012),
     ("4306175952", lpIneqStatement_013),
     ("6410081357", lpIneqStatement_015),
     ("7316455966", lpIneqStatement_016),
@@ -1316,7 +1304,7 @@ def lpIneqTable : List (String × Prop) :=
 def lpIneqIds : List String := lpIneqTable.map Prod.fst
 
 set_option maxRecDepth 2048 in
-theorem lpIneqTable_length : lpIneqTable.length = 74 := rfl
+theorem lpIneqTable_length : lpIneqTable.length = 73 := rfl
 
 set_option maxRecDepth 2048 in
 theorem lpIneqIds_eq : lpIneqIds = lpIneqsIds := rfl

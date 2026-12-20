@@ -661,52 +661,6 @@ theorem mSatRX_ineq6_gen (ctx : LpGeoCtx)
   norm_num
   linarith
 
-theorem mSatRX_ineq7_gen (ctx : LpGeoCtx)
-    (hlpineq : Kepler.Assembly.LpIneqs) {i : Nat}
-    (hi : i ∈ famIndicesX ctx.gdata (.ineq7))
-    (hbox : Dart3BoxSat ctx.gdata ctx.P i BoxApexSupFlat) :
-    mSatRX ctx.P (modelOfReal ctx.gdata (.ineq7) i) := by
-  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := dart3_box_to_fan ctx hbox
-  have hst : Kepler.Assembly.lpIneqStatement_012 := lpIneq_of_id hlpineq "2763799127" (by decide)
-  have hb1 : (2.0 : ℝ) ≤ (y1Fan (ctx.g (dk ctx.gdata 3 i))) ∧ (y1Fan (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b1.1
-    have hhi := b1.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb2 : (2.0 : ℝ) ≤ (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ∧ (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b3.1
-    have hhi := b3.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb3 : (2.0 : ℝ) ≤ (y2Fan (ctx.g (dk ctx.gdata 3 i))) ∧ (y2Fan (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b2.1
-    have hhi := b2.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb4 : (sqrt8 : ℝ) ≤ (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ∧ (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ≤ (3.0 : ℝ) := by
-    have hlo := b4.1
-    have hhi := b4.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb5 : (2.0 : ℝ) ≤ (y6Fan (ctx.g (dk ctx.gdata 3 i))) ∧ (y6Fan (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b6.1
-    have hhi := b6.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb6 : (2.0 : ℝ) ≤ (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ∧ (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b5.1
-    have hhi := b5.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have h := hst _ _ _ _ _ _ hb1 hb2 hb3 hb4 hb5 hb6
-  have hal : dih3Y (y1Fan (ctx.g (dk ctx.gdata 3 i))) (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) (y2Fan (ctx.g (dk ctx.gdata 3 i))) (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) (y6Fan (ctx.g (dk ctx.gdata 3 i))) (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) = dih2Y (y1Fan (ctx.g (dk ctx.gdata 3 i))) (y2Fan (ctx.g (dk ctx.gdata 3 i))) (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) (y6Fan (ctx.g (dk ctx.gdata 3 i))) := rfl
-  rw [hal] at h
-  have hgeo := dart3_azim2_eq_dih2Y_at_P ctx (i := i) hi (d := ctx.g (dk ctx.gdata 3 i)) rfl
-  unpack_row
-  rw [hgeo]
-  norm_num
-  linarith
-
 theorem mSatRX_ineq38_gen (ctx : LpGeoCtx)
     (hlpineq : Kepler.Assembly.LpIneqs) {i : Nat}
     (hi : i ∈ famIndicesX ctx.gdata (.ineq38))
@@ -746,50 +700,6 @@ theorem mSatRX_ineq38_gen (ctx : LpGeoCtx)
     exact ⟨hlo, hhi⟩
   have h := hst _ _ _ _ _ _ hb1 hb2 hb3 hb4 hb5 hb6
   have hgeo := dart3_azim2_eq_dih2Y_at_P ctx (i := i) hi (d := ctx.g (dk ctx.gdata 3 i)) rfl
-  unpack_row
-  rw [hgeo]
-  norm_num
-  linarith
-
-theorem mSatRX_ineq39_gen (ctx : LpGeoCtx)
-    (hlpineq : Kepler.Assembly.LpIneqs) {i : Nat}
-    (hi : i ∈ famIndicesX ctx.gdata (.ineq39))
-    (hbox : Dart3BoxSat ctx.gdata ctx.P i BoxApexSupFlat) :
-    mSatRX ctx.P (modelOfReal ctx.gdata (.ineq39) i) := by
-  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := dart3_box_to_fan ctx hbox
-  have hst : Kepler.Assembly.lpIneqStatement_012 := lpIneq_of_id hlpineq "2763799127" (by decide)
-  have hb1 : (2.0 : ℝ) ≤ (y1Fan (ctx.g (dk ctx.gdata 3 i))) ∧ (y1Fan (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b1.1
-    have hhi := b1.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb2 : (2.0 : ℝ) ≤ (y2Fan (ctx.g (dk ctx.gdata 3 i))) ∧ (y2Fan (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b2.1
-    have hhi := b2.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb3 : (2.0 : ℝ) ≤ (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ∧ (y3Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b3.1
-    have hhi := b3.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb4 : (sqrt8 : ℝ) ≤ (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ∧ (y4Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ≤ (3.0 : ℝ) := by
-    have hlo := b4.1
-    have hhi := b4.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb5 : (2.0 : ℝ) ≤ (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ∧ (y5Fan ctx.V ctx.E (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b5.1
-    have hhi := b5.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have hb6 : (2.0 : ℝ) ≤ (y6Fan (ctx.g (dk ctx.gdata 3 i))) ∧ (y6Fan (ctx.g (dk ctx.gdata 3 i))) ≤ (2.52 : ℝ) := by
-    have hlo := b6.1
-    have hhi := b6.2
-    norm_num [BoxApexSupFlat] at hlo hhi ⊢
-    exact ⟨hlo, hhi⟩
-  have h := hst _ _ _ _ _ _ hb1 hb2 hb3 hb4 hb5 hb6
-  have hgeo := dart3_azim3_eq_dih3Y_at_P ctx (i := i) hi (d := ctx.g (dk ctx.gdata 3 i)) rfl
   unpack_row
   rw [hgeo]
   norm_num
