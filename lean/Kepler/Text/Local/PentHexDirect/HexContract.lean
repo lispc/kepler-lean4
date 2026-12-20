@@ -57,7 +57,7 @@ private lemma poly6_half_quad_ge_0467 {v : Fin 6 → V3} (hv : v ∈ Poly6 2.52)
     (j : Fin 6) (hmain : dist (v j) (v (j + 3)) ≤ 3.01)
     (hshort : ∀ k : Fin 6, 3.01 < dist (v k) (v (k + 2))) :
     (467 / 1000 : ℝ) ≤ quadTau (v j) (v (j + 1)) (v (j + 2)) (v (j + 3)) := by
-  have hlag := (poly6_main_diag_split hv j hmain).2.2.2 (11 / 80) (-(2 / 25))
+  have hlag := (poly6_main_diag_split hv j hmain).2.2.2 (33 / 200) (-(11 / 100))
   dsimp only at hlag
   rw [lagrangeQ_eq_lagrangeF56, lagrangeQ_eq_lagrangeF56, lagrangeQ_eq_lagrangeF56, lagrangeQ_eq_lagrangeF56] at hlag
   have hn := poly6_norm_bound hv
@@ -72,21 +72,21 @@ private lemma poly6_half_quad_ge_0467 {v : Fin 6 → V3} (hv : v ∈ Poly6 2.52)
   have hd02 : 301 / 100 < dist (v j) (v (j + 2)) := by linarith [hshort j]
   have hd13 : 301 / 100 < dist (v (j + 1)) (v (j + 3)) := by
     have := hshort (j + 1); rw [f6_12] at this; linarith
-  have hQ1 : (105 / 1000 : ℝ) ≤ lagrangeF56 ‖v (j + 1)‖ ‖v (j + 2)‖ ‖v j‖
+  have hQ1 : (471 / 4000 : ℝ) ≤ lagrangeF56 ‖v (j + 1)‖ ‖v (j + 2)‖ ‖v j‖
       (dist (v (j + 2)) (v j)) (dist (v (j + 1)) (v j)) (dist (v (j + 1)) (v (j + 2))) :=
     ph_1BQStd_ge (hn (j + 1)) (hn (j + 2)) (hn j) (by rw [dist_comm]; linarith)
       (by rw [dist_comm]; exact he0) he1 (deltaY_nonneg_of_v3 _ _ _)
-  have hQ2 : (1285 / 10000 : ℝ) ≤ lagrangeF56 ‖v (j + 3)‖ ‖v j‖ ‖v (j + 2)‖
+  have hQ2 : (267 / 2000 : ℝ) ≤ lagrangeF56 ‖v (j + 3)‖ ‖v j‖ ‖v (j + 2)‖
       (dist (v j) (v (j + 2))) (dist (v (j + 3)) (v (j + 2))) (dist (v (j + 3)) (v j)) :=
     ph_1BQCut_ge (hn (j + 3)) (hn j) (hn (j + 2)) hd02.le
-      (by rw [dist_comm]; exact he2) (by rw [dist_comm]; exact hd03) (deltaY_nonneg_of_v3 _ _ _)
-  have hQ3 : (105 / 1000 : ℝ) ≤ lagrangeF56 ‖v (j + 2)‖ ‖v (j + 3)‖ ‖v (j + 1)‖
+      (by rw [dist_comm]; exact ⟨he2.1, by linarith⟩) (by rw [dist_comm]; exact hd03) (deltaY_nonneg_of_v3 _ _ _)
+  have hQ3 : (471 / 4000 : ℝ) ≤ lagrangeF56 ‖v (j + 2)‖ ‖v (j + 3)‖ ‖v (j + 1)‖
       (dist (v (j + 3)) (v (j + 1))) (dist (v (j + 2)) (v (j + 1))) (dist (v (j + 2)) (v (j + 3))) :=
     ph_1BQStd_ge (hn (j + 2)) (hn (j + 3)) (hn (j + 1)) (by rw [dist_comm]; linarith)
       (by rw [dist_comm]; exact he1) he2 (deltaY_nonneg_of_v3 _ _ _)
-  have hQ4 : (1285 / 10000 : ℝ) ≤ lagrangeF56 ‖v j‖ ‖v (j + 1)‖ ‖v (j + 3)‖
+  have hQ4 : (267 / 2000 : ℝ) ≤ lagrangeF56 ‖v j‖ ‖v (j + 1)‖ ‖v (j + 3)‖
       (dist (v (j + 1)) (v (j + 3))) (dist (v j) (v (j + 3))) (dist (v j) (v (j + 1))) :=
-    ph_1BQCut_sym_ge (hn j) (hn (j + 1)) (hn (j + 3)) hd13.le hd03 he0 (deltaY_nonneg_of_v3 _ _ _)
+    ph_1BQCut_sym_ge (hn j) (hn (j + 1)) (hn (j + 3)) hd13.le hd03 ⟨he0.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _)
   linarith
 
 theorem poly6_std6_ge_0712 {v : Fin 6 → V3} (hv : v ∈ Poly6 2.52) :

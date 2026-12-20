@@ -316,7 +316,7 @@ def mkPhDy4 (_ : Nat) (_ : List QR) : List (NNode 6) :=
   mkCleanDerivNodes 0 false (mkQ 0 1)
 
 def mkPhLagNum1 (_ : Nat) (_ : List QR) : List (NNode 6) :=
-  mkLagrangeNum1Nodes (mkQ 11 80)
+  mkLagrangeNum1Nodes (mkQ 33 200)
 
 def mkPh5T1AzRatio (_ : Nat) (_ : List QR) : List (NNode 6) :=
   mkDihRatioPolyNodes (mkQ 1369 40000)
@@ -367,18 +367,16 @@ def mkPh1AMid     := mkPhEulerMid5 (mkQ (-2759) 10000) (vec6 (mkQ 0 1) (mkQ 0 1)
 def mkPh1AMidDiag := mkPhEulerMid5 (mkQ (-43) 100)     (vec6 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1))
 def mkPh1AMidPro  := mkPhEulerMid5 (mkQ (-44) 100)     (vec6 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1))
 
--- 1B Lagrange adapters (`cDih = 11/80, r1 = -2/25`)
+-- 1B Unified Lagrange adapters (`cDih = 33/200, r1 = -11/100`)
 def mkPhLag (c0 : QR) (tags : Nat) (sqrts : List QR) : List (NNode 6) :=
   if tagsOkEar56 tags then
     match sqrts with
-    | [s0, s1, s2, s3] => mkLagrangeTaumNodes (mkQ 11 80) (mkQ (-2) 25) c0 tags s0 s1 s2 s3
+    | [s0, s1, s2, s3] => mkLagrangeTaumNodes (mkQ 33 200) (mkQ (-11) 100) c0 tags s0 s1 s2 s3
     | _ => []
   else []
 
-def mkPh1BQStd     := mkPhLag (mkQ (-105) 1000)
-def mkPh1BQCut     := mkPhLag (mkQ (-1285) 10000)
-def mkPh1BQCutDiag := mkPhLag (mkQ (-1465) 10000)
-def mkPh1BQProCut  := mkPhLag (mkQ (-152) 1000)
+def mkPh1BQStd := mkPhLag (mkQ (-471) 4000)
+def mkPh1BQCut := mkPhLag (mkQ (-267) 2000)
 
 -- 6T1_Mid 5-bucket specification: `(ear_lb, d0 - 4*sl, sl)` for buckets 0..4
 def bk6Spec (b : Nat) : QR × QR × QR :=
@@ -1230,22 +1228,18 @@ noncomputable def evPh1AMid     : SBox56 → Nat → List QR → Option SJet56 :
 noncomputable def evPh1AMidDiag : SBox56 → Nat → List QR → Option SJet56 := evalPhEulerDirect56 c0EffPh1AMidDiag .zero .zero .zero .zero .zero .zero
 noncomputable def evPh1AMidPro  : SBox56 → Nat → List QR → Option SJet56 := evalPhEulerDirect56 c0EffPh1AMidPro  .zero .zero .zero .zero .zero .zero
 
--- 1B Lagrange pre-packed constants (`cDih = 11/80, r1 = -2/25`)
-noncomputable def cHalfSubPhLag : SI := siPackQR56 (mkQ 29 80)
-noncomputable def cTwoDihPhLag  : SI := siPackQR56 (mkQ 11 40)
-noncomputable def cR1PhLag      : SI := siPackQR56 (mkQ (-2) 25)
+-- 1B Unified Lagrange pre-packed constants (`cDih = 33/200, r1 = -11/100`)
+noncomputable def cHalfSubPhLag : SI := siPackQR56 (mkQ 67 200)
+noncomputable def cTwoDihPhLag  : SI := siPackQR56 (mkQ 33 100)
+noncomputable def cR1PhLag      : SI := siPackQR56 (mkQ (-11) 100)
 noncomputable def cLagBasePh    : SI :=
   siSub (siSub .zero (siMul56 phSiSol0 (siPackQR56 (mkQ 1 2))))
-        (siMul56 phSiPi (siPackQR56 (mkQ 11 80)))
-noncomputable def c0EffPh1BQStd     : SI := siAdd cLagBasePh (siPackQR56 (mkQ (-105) 1000))
-noncomputable def c0EffPh1BQCut     : SI := siAdd cLagBasePh (siPackQR56 (mkQ (-1285) 10000))
-noncomputable def c0EffPh1BQCutDiag : SI := siAdd cLagBasePh (siPackQR56 (mkQ (-1465) 10000))
-noncomputable def c0EffPh1BQProCut  : SI := siAdd cLagBasePh (siPackQR56 (mkQ (-152) 1000))
+        (siMul56 phSiPi (siPackQR56 (mkQ 33 200)))
+noncomputable def c0EffPh1BQStd : SI := siAdd cLagBasePh (siPackQR56 (mkQ (-471) 4000))
+noncomputable def c0EffPh1BQCut : SI := siAdd cLagBasePh (siPackQR56 (mkQ (-267) 2000))
 
-noncomputable def evPh1BQStd     : SBox56 → Nat → List QR → Option SJet56 := evalPhLagrangeDirect56 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQStd
-noncomputable def evPh1BQCut     : SBox56 → Nat → List QR → Option SJet56 := evalPhLagrangeDirect56 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQCut
-noncomputable def evPh1BQCutDiag : SBox56 → Nat → List QR → Option SJet56 := evalPhLagrangeDirect56 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQCutDiag
-noncomputable def evPh1BQProCut  : SBox56 → Nat → List QR → Option SJet56 := evalPhLagrangeDirect56 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQProCut
+noncomputable def evPh1BQStd : SBox56 → Nat → List QR → Option SJet56 := evalPhLagrangeDirect56 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQStd
+noncomputable def evPh1BQCut : SBox56 → Nat → List QR → Option SJet56 := evalPhLagrangeDirect56 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQCut
 
 -- Generic QR-parameterized direct adapters (`5T1_Mid`, `5T1_Ear`, `6T1_Ear`, `6T1_Mid`, linear guards)
 noncomputable def evPhEulerMid5 (c0 : QR) (cy : Fin 6 → QR) : SBox56 → Nat → List QR → Option SJet56 :=

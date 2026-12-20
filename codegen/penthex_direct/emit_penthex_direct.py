@@ -1157,8 +1157,8 @@ def main() -> int:
 
     lo, mid, hi = F(2), F(226, 100), F(252, 100)
     d28284 = F(7071, 2500)  # 2.8284 < sqrt(8)
-    d301, d3237 = F(301, 100), F(3237, 1000)
-    cd, r1 = F(11, 80), F(-2, 25)
+    d300, d301, d3237 = F(3), F(301, 100), F(3237, 1000)
+    cd, r1 = F(33, 200), F(-11, 100)
     ch0 = lambda _: 0
 
     total_evals = 0
@@ -1218,9 +1218,9 @@ def main() -> int:
         print(f"  dy4_pro: {ev} evals {st}")
         small_parts.append(emit_flat56_batched("dy4p", "[mkPhDy4]", "boxPhDy4Pro", "treePhDy4Pro", "certPhDy4Pro", b_dy4p, t, [(1, 2)], max_batch_evals=16))
 
-        b_num1 = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, d301), (lo, d301)]
+        b_num1 = [(lo, hi), (lo, hi), (lo, hi), (d300, d301), (lo, d301), (lo, d301)]
         t, ev, st = solve1(lambda _: py_mk_lag_num1(cd), ch0, b_num1, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
-        print(f"  lagNum1(11/80): {ev} evals {st}")
+        print(f"  lagNum1(33/200): {ev} evals {st}")
         small_parts.append(emit_flat56_batched("lagN1", "[mkPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)], max_batch_evals=16))
 
         b_az = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (lo, lo)]
@@ -1306,19 +1306,101 @@ def main() -> int:
         em.write_mod("Cert1AEar", [], "\n".join(ear1a_parts))
 
     # =========================================================================
-    # 4. 1B Lagrange Certificates (`cDih = 11/80, r1 = -2/25`) — Direct SJet56!
+    # 4. 1B Unified Lagrange Certificates (`cDih = 33/200, r1 = -11/100`) — Direct SJet56!
+    #    - `Cert1BQStd`: `y4 = 3.00`, `y5, y6 ∈ [2, 2.52]`, `≥ 471/4000` (shared by `quad_diag`, `std4`, `quad_pro`, `std5`, `pent_diag`, `pent_pro`, `std6`)
+    #    - `Cert1BQCut`: `y4 = 3.01`, `y5 ∈ [2, 3.01]`, `y6 ∈ [2.52, 3.01]`, `≥ 267/2000` (SP + PP packed into 1 family)
     # =========================================================================
-    for mod, pfx, ad, nm, c0, box, sym in [
-        ("Cert1BQStd",     "cqs",  "[evPh1BQStd]",     "1BQStd",     F(-105, 1000),  [(lo,hi),(lo,hi),(lo,hi),(d301,d301),(lo,hi),(lo,hi)],       [(1,2)]),
-        ("Cert1BQCut",     "cqc",  "[evPh1BQCut]",     "1BQCut",     F(-1285, 10000),[(lo,hi),(lo,hi),(lo,hi),(d301,d301),(lo,hi),(hi,d301)],     []),
-        ("Cert1BQCutDiag", "cqcd", "[evPh1BQCutDiag]", "1BQCutDiag", F(-1465, 10000),[(lo,hi),(lo,hi),(lo,hi),(d301,d301),(lo,hi),(d28284,d301)], []),
-        ("Cert1BQProCut",  "cqpc", "[evPh1BQProCut]",  "1BQProCut",  F(-152, 1000),  [(lo,hi),(lo,hi),(lo,hi),(d301,d301),(hi,d301),(hi,d301)],   [(1,2)]),
-    ]:
-        if not want(mod):
-            continue
-        t, ev, st = solve1(lambda sig, _c0=c0: py_mk_lag_taum(cd, r1, _c0, sig), ch_ear56, box, sym, valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
-        print(f"  {nm}: {ev} evals {st}")
-        em.emit_sharded(mod, pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, direct=True)
+    if want("Cert1BQStd"):
+        b_qstd = [(lo, hi), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (lo, hi)]
+        t, ev, st = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-471, 4000), sig), ch_ear56, b_qstd, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQStd(3.00): {ev} evals {st}")
+        em.emit_sharded("Cert1BQStd", "cqs", "[evPh1BQStd]", "boxPh1BQStd", "treePh1BQStd", "certPh1BQStd", b_qstd, t, [(1, 2)], direct=True)
+
+    if want("Cert1BQCut"):
+        b_sp = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d301)]
+        b_pp = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, d301), (hi, d301)]
+        t_sp, ev_sp, st_sp = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutSP(3.01): {ev_sp} evals {st_sp}")
+        t_pp, ev_pp, st_pp = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_pp, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutPP(3.01): {ev_pp} evals {st_pp}")
+
+        rendered_cut: list[tuple[int, int, str]] = []
+        asm_decls: list[str] = []
+        for pfx, b_root, t_root, sym_root, bnm, tnm, cnm in [
+            ("cqcsp", b_sp, t_sp, [], "boxPh1BQCutSP", "treePh1BQCutSP", "certPh1BQCutSP"),
+            ("cqcpp", b_pp, t_pp, [(1, 2)], "boxPh1BQCutPP", "treePh1BQCutPP", "certPh1BQCutPP"),
+        ]:
+            shards_c: list[dict] = []
+            def _split_c(cur_box, node, cur_sp, _sh=shards_c):
+                if tree_eval_count(node) <= 440 or node["kind"] != "bisect":
+                    sid = len(_sh)
+                    _sh.append({"id": sid, "box": cur_box, "node": node, "sp": cur_sp})
+                    return {"kind": "shardRef", "id": sid, "box": cur_box, "sp": cur_sp}
+                dim, cut = node["dim"], node["cut"]
+                bL = list(cur_box); bL[dim] = (cur_box[dim][0], cut)
+                bR = list(cur_box); bR[dim] = (cut, cur_box[dim][1])
+                return {"kind": "bisect", "dim": dim, "cut": cut, "box": cur_box, "sp": cur_sp,
+                        "l": _split_c(bL, node["l"], cur_sp), "r": _split_c(bR, node["r"], cur_sp)}
+            skel_c = _split_c(b_root, t_root, sym_root)
+            for sh in shards_c:
+                sid = sh["id"]
+                ev_s = tree_eval_count(sh["node"])
+                body_s = emit_flat56_batched(
+                    f"{pfx}s{sid}", "[evPh1BQCut]",
+                    f"{pfx}_sb{sid}", f"{pfx}_st{sid}", f"{pfx}_sh{sid}",
+                    sh["box"], sh["node"], sh["sp"], max_batch_evals=16, direct=True,
+                )
+                rendered_cut.append((ev_s, body_s.count("\n") + 1, body_s))
+            cnt_c = [0]
+            def _asm_c(node, is_root, _pfx=pfx, _cnt=cnt_c, _bnm=bnm, _tnm=tnm, _cnm=cnm):
+                if node["kind"] == "shardRef":
+                    sid = node["id"]
+                    return f"{_pfx}_sb{sid}", f"{_pfx}_st{sid}", f"{_pfx}_sh{sid}"
+                xL, tL, hL = _asm_c(node["l"], False)
+                xR, tR, hR = _asm_c(node["r"], False)
+                idx = _cnt[0]; _cnt[0] += 1
+                xname = _bnm if is_root else f"{_pfx}_ax{idx}"
+                tname = _tnm if is_root else f"{_pfx}_at{idx}"
+                hname = _cnm if is_root else f"{_pfx}_ah{idx}"
+                vis = "" if is_root else "private "
+                sp_s = sp_lit(node["sp"])
+                asm_decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(node['box'])}")
+                asm_decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {node['dim']} {E.qr_lit(node['cut'])} {tL} {tR}")
+                asm_decls.append(
+                    f"{vis}theorem {hname} : checkPhTreeDirect [evPh1BQCut] {sp_s} {xname} {tname} = true :=\n"
+                    f"  checkPhTreeDirect_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
+                )
+                return xname, tname, hname
+            _asm_c(skel_c, True)
+
+        asm_body_c = "\n".join(asm_decls) + "\n"
+        asm_loc_c = asm_body_c.count("\n") + 28
+        bins_c: list[dict] = []
+        for ev_s, loc_s, body_s in sorted(rendered_cut, key=lambda x: (-x[0], -x[1])):
+            placed = False
+            for b in bins_c:
+                if b["ev"] + ev_s <= 585 and b["loc"] + loc_s <= 1880:
+                    b["ev"] += ev_s; b["loc"] += loc_s; b["parts"].append(body_s)
+                    placed = True
+                    break
+            if not placed:
+                bins_c.append({"ev": ev_s, "loc": loc_s, "parts": [body_s]})
+        bins_c.sort(key=lambda b: (b["ev"], b["loc"]))
+        if bins_c[0]["loc"] + asm_loc_c <= 1900:
+            root_bin_c = bins_c[0]; child_bins_c = bins_c[1:]
+            emitted_c = []
+            for idx, b in enumerate(child_bins_c):
+                smod = f"Cert1BQCutS{idx}"
+                em.write_mod(smod, [], "\n".join(b["parts"]))
+                emitted_c.append(smod)
+            em.write_mod("Cert1BQCut", [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in emitted_c], "\n".join(root_bin_c["parts"]) + "\n" + asm_body_c)
+        else:
+            emitted_c = []
+            for idx, b in enumerate(bins_c):
+                smod = f"Cert1BQCutS{idx}"
+                em.write_mod(smod, [], "\n".join(b["parts"]))
+                emitted_c.append(smod)
+            em.write_mod("Cert1BQCut", [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in emitted_c], asm_body_c)
 
     # =========================================================================
     # 5. 5T1_Ear1 (deltaY >= 20, min(A1, A2)) & 5T1_Ear2 (deltaY >= 0, min(B1, B2))

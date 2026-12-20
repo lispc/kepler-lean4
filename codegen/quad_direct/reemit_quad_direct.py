@@ -2,9 +2,10 @@
 """Zero-Mathlib Direct `QuadDirect` Re-Emitter with exact 2^56 `sCheckDualChol56`
 (Barrier-Newton Trust-Region SDP `lam1024`), valid-tag search, and strong branching.
 
-Regenerates `CertIneq2`, `CertIneq4a`, `CertIneq4b`, `CertIneq3`, `CertIneq5` shards
-directly into `lean/Kepler/Text/Local/QuadDirect/Shards/` with ZERO Lean soundness-proof
-changes (preserves exact root boxes, symmetries, `evIneq*`, and root export names).
+Regenerates `CertIneq4a` and `CertIneq4b` (upper cut `y4 = 3.01`) directly into
+`lean/Kepler/Text/Local/QuadDirect/Shards/` with ZERO Lean soundness-proof changes.
+(`CertIneq2`, `CertIneq3`, `CertIneq5` are retired and unified into `PentHexDirect`
+`Cert1AEar`, `Cert1BQStd`, and `Cert1BQCut`.)
 """
 from __future__ import annotations
 
@@ -151,6 +152,14 @@ def emit_quad_sharded(
         }
 
     skel = split_rec(root_box, tree, sym_pairs)
+    if len(shards) == 1:
+        body = emit_quad_batched(
+            prefix, ev_expr, box_name, tree_name, thm_name,
+            root_box, tree, sym_pairs, max_batch_evals=8,
+        )
+        write_quad_mod(base_mod, [], body, input_sha)
+        return [base_mod]
+
     emitted: list[str] = []
     for sh in shards:
         sid = sh["id"]
@@ -199,8 +208,9 @@ def emit_quad_sharded(
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default=None, help="Comma-separated modules (CertIneq2,CertIneq4a,CertIneq4b,CertIneq3,CertIneq5)")
+    ap.add_argument("--only", default=None, help="Comma-separated modules (CertIneq4a,CertIneq4b)")
     ap.add_argument("--max-shard-evals", type=int, default=440)
+    ap.add_argument("--write-manifest", action="store_true", help="Write manifest_quad_direct.sha256")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -210,28 +220,20 @@ def main() -> int:
     input_sha = EP.compute_input_sha256()
 
     lo, hi = F(2), F(63, 25)
-    d300, d305 = F(3), F(61, 20)
-    d7071, d5657 = F(7071, 2500), F(5657, 2000)
+    d301 = F(301, 100)
+    d7071 = F(7071, 2500)
 
     specs = [
-        ("CertIneq2",  "ineq2_std4_lo",  "evIneq2",  "box_ineq2_std4_lo",  "tree_ineq2_std4_lo",  "cert_ineq2_std4_lo",
-         lambda s: E.py_mk_euler_taum_nodes(F(0), F(-103, 1000), [F(0)]*6, s),
-         [(lo,hi),(lo,hi),(lo,hi),(hi,d300),(lo,lo),(lo,lo)], [(1,2)]),
         ("CertIneq4a", "ineq4a_qpro_std","evIneq4a", "box_ineq4a_qpro_std","tree_ineq4a_qpro_std","cert_ineq4a_qpro_std",
          lambda s: E.py_mk_euler_taum_nodes(F(0), F(-159408, 1000000), [F(0), F(-3, 40), F(-3, 40), F(3, 25), F(0), F(0)], s),
-         [(lo,hi),(lo,hi),(lo,hi),(d7071,d305),(lo,lo),(lo,lo)], [(1,2)]),
+         [(lo,hi),(lo,hi),(lo,hi),(d7071,d301),(lo,lo),(lo,lo)], [(1,2)]),
         ("CertIneq4b", "ineq4b_qpro_pro","evIneq4b", "box_ineq4b_qpro_pro","tree_ineq4b_qpro_pro","cert_ineq4b_qpro_pro",
          lambda s: E.py_mk_euler_taum_nodes(F(0), F(-317592, 1000000), [F(0), F(3, 40), F(3, 40), F(-3, 25), F(0), F(0)], s),
-         [(lo,hi),(lo,hi),(lo,hi),(d7071,d305),(lo,lo),(hi,hi)], []),
-        ("CertIneq3",  "ineq3_qdiag",    "evIneq3",  "box_ineq3_qdiag",    "tree_ineq3_qdiag",    "cert_ineq3_qdiag",
-         lambda s: EP.py_mk_lag_taum(F(31, 200), F(-1, 10), F(-467, 4000), s),
-         [(lo,hi),(lo,hi),(lo,hi),(d300,d300),(lo,hi),(lo,hi)], [(1,2)]),
-        ("CertIneq5",  "ineq5_qpro_hi",  "evIneq5",  "box_ineq5_qpro_hi",  "tree_ineq5_qpro_hi",  "cert_ineq5_qpro_hi",
-         lambda s: EP.py_mk_lag_taum(F(31, 200), F(-1, 10), F(-487, 4000), s),
-         [(lo,hi),(lo,hi),(lo,hi),(d305,d305),(lo,hi),(hi,d5657)], []),
+         [(lo,hi),(lo,hi),(lo,hi),(d7071,d301),(lo,lo),(hi,hi)], []),
     ]
     only_set = set(x.strip() for x in args.only.split(",")) if args.only else None
 
+    all_emitted: list[str] = []
     tot_lv = 0
     for mod, pfx, ev, bnm, tnm, cnm, fn, bx, sym in specs:
         if only_set and mod not in only_set:
@@ -244,10 +246,28 @@ def main() -> int:
         t, st = EP.build_opt_lp_tree(lib, ws, pool, bx, sym, valid_tags=TAGS_QUAD, use_chol=True, use_strong=True, max_leaves=10000)
         pool.free_all()
         emitted = emit_quad_sharded(mod, pfx, ev, bnm, tnm, cnm, bx, t, sym, input_sha, max_shard_evals=args.max_shard_evals)
+        all_emitted.extend(emitted)
         tot_lv += st["leaves"]
         print(f"  {mod}: {len(emitted)-1} sub-shards, leaves={st['leaves']} stats={st}")
 
     lib.pbhr_ws_free(ws)
+
+    if only_set is None:
+        keep_names = {f"{m}.lean" for m in all_emitted}
+        if SHARD_DIR.is_dir():
+            for old_p in sorted(SHARD_DIR.glob("*.lean")):
+                if old_p.name not in keep_names:
+                    old_p.unlink()
+        if args.write_manifest:
+            manifest_path = REPO / "codegen" / "quad_direct" / "manifest_quad_direct.sha256"
+            entries = []
+            for m in sorted(all_emitted):
+                p = SHARD_DIR / f"{m}.lean"
+                sha = emit.sha256_file(p)
+                entries.append(f"{sha}  lean/Kepler/Text/Local/QuadDirect/Shards/{m}.lean\n")
+            manifest_path.write_text("".join(entries), encoding="utf-8")
+            print(f"Wrote {len(entries)} entries to {manifest_path.relative_to(REPO)}")
+
     print(f"DONE in {time.time()-t0:.2f}s! tot_leaves={tot_lv}")
     return 0
 

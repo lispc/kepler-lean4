@@ -1426,27 +1426,27 @@ theorem lagrangeDirect_pos_ph (cDih r1 c0 : OxI.QR)
     | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => cases hev
   exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
 
-/-- Pre-packed `siMem` helpers for `1B` Lagrange constants (`cDih = 11/80, r1 = -2/25`). -/
-theorem ph_siMem_halfSubLag : V2Sound.siMem cHalfSubPhLag ((1 / 2 : ℝ) - (qrToQ (mkQ 11 80) : ℝ)) := by
-  have heq : (1 / 2 : ℝ) - (qrToQ (mkQ 11 80) : ℝ) = (qrToQ (mkQ 29 80) : ℝ) := by
+/-- Pre-packed `siMem` helpers for unified `1B` Lagrange constants (`cDih = 33/200, r1 = -11/100`). -/
+theorem ph_siMem_halfSubLag : V2Sound.siMem cHalfSubPhLag ((1 / 2 : ℝ) - (qrToQ (mkQ 33 200) : ℝ)) := by
+  have heq : (1 / 2 : ℝ) - (qrToQ (mkQ 33 200) : ℝ) = (qrToQ (mkQ 67 200) : ℝ) := by
     norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  rw [heq]; exact V2Sound.siMem_packQR56 (mkQ 29 80)
+  rw [heq]; exact V2Sound.siMem_packQR56 (mkQ 67 200)
 
-theorem ph_siMem_twoDihLag : V2Sound.siMem cTwoDihPhLag (2 * (qrToQ (mkQ 11 80) : ℝ)) := by
-  have heq : 2 * (qrToQ (mkQ 11 80) : ℝ) = (qrToQ (mkQ 11 40) : ℝ) := by
+theorem ph_siMem_twoDihLag : V2Sound.siMem cTwoDihPhLag (2 * (qrToQ (mkQ 33 200) : ℝ)) := by
+  have heq : 2 * (qrToQ (mkQ 33 200) : ℝ) = (qrToQ (mkQ 33 100) : ℝ) := by
     norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  rw [heq]; exact V2Sound.siMem_packQR56 (mkQ 11 40)
+  rw [heq]; exact V2Sound.siMem_packQR56 (mkQ 33 100)
 
 theorem ph_siMem_c0EffLagPh (c0 : OxI.QR) :
     V2Sound.siMem (siAdd cLagBasePh (siPackQR56 c0))
-      (-(sol0 * (1 / 2 : ℝ)) - Real.pi * (qrToQ (mkQ 11 80) : ℝ) + (qrToQ c0 : ℝ)) := by
+      (-(sol0 * (1 / 2 : ℝ)) - Real.pi * (qrToQ (mkQ 33 200) : ℝ) + (qrToQ c0 : ℝ)) := by
   have hhalf : (V2Sound.qrToQ (mkQ 1 2) : ℝ) = 1 / 2 := by
     norm_num [mkQ, V2Sound.qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   have h := V2Sound.siMem_add
     (V2Sound.siMem_sub
       (V2Sound.siMem_sub V2Sound.siMem_zero
         (V2Sound.siMem_mul56 ph_siMem_sol0 (V2Sound.siMem_packQR56 (mkQ 1 2))))
-      (V2Sound.siMem_mul56 ph_siMem_pi (V2Sound.siMem_packQR56 (mkQ 11 80))))
+      (V2Sound.siMem_mul56 ph_siMem_pi (V2Sound.siMem_packQR56 (mkQ 33 200))))
     (V2Sound.siMem_packQR56 c0)
   rw [hhalf, zero_sub] at h
   exact h

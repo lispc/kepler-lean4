@@ -33,8 +33,8 @@ set_option autoImplicit false
 
 lemma lagrangeQ_eq_lagrangeF56 (a b c : V3) :
     (1 / 2 : ℝ) * tauTri a b c +
-    (11 / 80 : ℝ) * (dihTri a b c - dihTri b c a - dihTri c a b) +
-    (-(2 / 25) : ℝ) * (2 * ‖a‖ - ‖b‖ - ‖c‖) =
+    (33 / 200 : ℝ) * (dihTri a b c - dihTri b c a - dihTri c a b) +
+    (-(11 / 100) : ℝ) * (2 * ‖a‖ - ‖b‖ - ‖c‖) =
     lagrangeF56 ‖a‖ ‖b‖ ‖c‖ (dist b c) (dist a c) (dist a b) := by
   unfold lagrangeF56 lagrangeFGen5 tauTri dihTri
   rw [dist_comm c a, dist_comm c b, dist_comm b a]
@@ -68,7 +68,7 @@ private lemma poly5_of_diag_le_301 {d_min ear_lb mid_lb qcut_lb total_lb : ℝ}
       301 / 100 ≤ dist b c → (2 ≤ dist a c ∧ dist a c ≤ 63 / 25) → (d_min ≤ dist a b ∧ dist a b ≤ 301 / 100) → qcut_lb ≤ lagrangeF56 ‖a‖ ‖b‖ ‖c‖ (dist b c) (dist a c) (dist a b))
     (hQCut_sym : ∀ a b c : V3, (2 ≤ ‖a‖ ∧ ‖a‖ ≤ 63 / 25) → (2 ≤ ‖b‖ ∧ ‖b‖ ≤ 63 / 25) → (2 ≤ ‖c‖ ∧ ‖c‖ ≤ 63 / 25) →
       301 / 100 ≤ dist b c → (d_min ≤ dist a c ∧ dist a c ≤ 301 / 100) → (2 ≤ dist a b ∧ dist a b ≤ 63 / 25) → qcut_lb ≤ lagrangeF56 ‖a‖ ‖b‖ ‖c‖ (dist b c) (dist a c) (dist a b))
-    (hsum1 : total_lb ≤ 2 * ear_lb + mid_lb) (hsum2 : total_lb ≤ ear_lb + 2 * (105 / 1000 : ℝ) + 2 * qcut_lb)
+    (hsum1 : total_lb ≤ 2 * ear_lb + mid_lb) (hsum2 : total_lb ≤ ear_lb + 2 * (471 / 4000 : ℝ) + 2 * qcut_lb)
     {v : Fin 5 → V3} (hv : v ∈ Poly5 d_min) (i : Fin 5) (hdi : dist (v i) (v (i + 2)) ≤ 3.01) : total_lb ≤ tau5 v := by
   have hd2 : (2 : ℝ) ≤ d_min := by linarith
   have hn := poly5G_norm_bound hv; have he := poly5_edge_bound hv; have hd_lo : ∀ k : Fin 5, d_min ≤ dist (v k) (v (k + 2)) := hv.2.2.1
@@ -94,7 +94,7 @@ private lemma poly5_of_diag_le_301 {d_min ear_lb mid_lb qcut_lb total_lb : ℝ}
       have hMid := hMid (v (i + 2)) (v (i + 4)) (v i) (hn (i + 2)) (hn (i + 4)) (hn i) he40 (dist_comm (v i) (v (i + 2)) ▸ hd_i) hd24'
       have hE1' := tauTri_swap23 (v (i + 1)) (v (i + 2)) (v i); linarith
     · push Not at hd24
-      have hlag := poly5_ear_quad_lagrange hd2 hv i (11 / 80) (-(2 / 25)); dsimp only at hlag; simp only [lagrangeQ_eq_lagrangeF56] at hlag
+      have hlag := poly5_ear_quad_lagrange hd2 hv i (33 / 200) (-(11 / 100)); dsimp only at hlag; simp only [lagrangeQ_eq_lagrangeF56] at hlag
       linarith [ph_1BQStd_ge (hn (i + 3)) (hn (i + 4)) (hn (i + 2)) (by rw [dist_comm]; linarith) (dist_comm (v (i + 2)) (v (i + 3)) ▸ he23) he34 (deltaY_nonneg_of_v3 _ _ _),
         hQCut (v i) (v (i + 2)) (v (i + 4)) (hn i) (hn (i + 2)) (hn (i + 4)) (by linarith) (dist_comm (v (i + 4)) (v i) ▸ he40) hd_i,
         ph_1BQStd_ge (hn (i + 4)) (hn i) (hn (i + 3)) (by linarith) (dist_comm (v (i + 3)) (v (i + 4)) ▸ he34) he40 (deltaY_nonneg_of_v3 _ _ _),
@@ -102,12 +102,14 @@ private lemma poly5_of_diag_le_301 {d_min ear_lb mid_lb qcut_lb total_lb : ℝ}
 
 private lemma poly5_std5_of_diag_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5 2.52) (i : Fin 5) (hdi : dist (v i) (v (i + 2)) ≤ 3.01) : (4819 / 10000 : ℝ) ≤ tau5 v :=
   poly5_of_diag_le_301 (le_refl _) (by norm_num) (fun _ _ _ ha hb hc hd he1 he2 => ph_1AEar_ge ha hb hc hd he1 he2) (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1AMid_ge ha hb hc hd1 hd2 hd3)
-    (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCut_ge ha hb hc hd1 hd2 hd3 (deltaY_nonneg_of_v3 _ _ _)) (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCut_sym_ge ha hb hc hd1 hd2 hd3 (deltaY_nonneg_of_v3 _ _ _))
+    (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCut_ge ha hb hc hd1 ⟨hd2.1, by linarith⟩ hd3 (deltaY_nonneg_of_v3 _ _ _))
+    (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCut_sym_ge ha hb hc hd1 hd2 ⟨hd3.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _))
     (by norm_num) (by norm_num) (by rwa [show (63 / 25 : ℝ) = 2.52 by norm_num]) i hdi
 
 private lemma poly5_diag_of_diag_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5 (7071 / 2500)) (i : Fin 5) (hdi : dist (v i) (v (i + 2)) ≤ 3.01) : (616 / 1000 : ℝ) ≤ tau5 v :=
   poly5_of_diag_le_301 (by norm_num) (by norm_num) (fun _ _ _ ha hb hc hd he1 he2 => ph_1AEarDiag_ge ha hb hc hd he1 he2) (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1AMidDiag_ge ha hb hc hd1 hd2 hd3)
-    (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCutDiag_ge ha hb hc hd1 hd2 hd3 (deltaY_nonneg_of_v3 _ _ _)) (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCutDiag_sym_ge ha hb hc hd1 hd2 hd3 (deltaY_nonneg_of_v3 _ _ _))
+    (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCut_ge ha hb hc hd1 ⟨hd2.1, by linarith⟩ ⟨by linarith, hd3.2⟩ (deltaY_nonneg_of_v3 _ _ _))
+    (fun _ _ _ ha hb hc hd1 hd2 hd3 => ph_1BQCut_sym_ge ha hb hc hd1 ⟨by linarith, hd2.2⟩ ⟨hd3.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _))
     (by norm_num) (by norm_num) hv i hdi
 
 private lemma poly5_ge_of_lexMin {d_min lb : ℝ} (hd : 2 ≤ d_min) (hd_hi : d_min ≤ 3.01) (hlb : lb ≤ 616 / 1000)
@@ -171,11 +173,11 @@ private lemma poly5Pro_of_d02_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5Pro)
       have hE0' := tauTri_swap23 (v 1) (v 2) (v 0); unfold tauTri at hfan hE0' hEar0
       linarith [ph_1AEar_ge (hn 3) (hn 2) (hn 4) hd24' he3 (dist_comm (v 2) (v 3) ▸ he2), ph_1AMid_ge (hn 2) (hn 4) (hn 0) he4 (dist_comm (v 0) (v 2) ▸ hd02') hd24']
     · push Not at hd24
-      have hlag := poly5G_ear_quad_lagrange (le_refl 3.01) (by norm_num) hv 0 (11 / 80) (-(2 / 25)); dsimp only at hlag; simp only [zero_add, lagrangeQ_eq_lagrangeF56] at hlag
+      have hlag := poly5G_ear_quad_lagrange (le_refl 3.01) (by norm_num) hv 0 (33 / 200) (-(11 / 100)); dsimp only at hlag; simp only [zero_add, lagrangeQ_eq_lagrangeF56] at hlag
       linarith [ph_1BQStd_ge (hn 3) (hn 4) (hn 2) (by rw [dist_comm]; linarith) (dist_comm (v 2) (v 3) ▸ he2) he3 (deltaY_nonneg_of_v3 _ _ _),
-        ph_1BQCut_ge (hn 0) (hn 2) (hn 4) (by linarith) (dist_comm (v 4) (v 0) ▸ he4) hd02' (deltaY_nonneg_of_v3 _ _ _),
+        ph_1BQCut_ge (hn 0) (hn 2) (hn 4) (by linarith) (dist_comm (v 4) (v 0) ▸ ⟨he4.1, by linarith⟩) hd02' (deltaY_nonneg_of_v3 _ _ _),
         ph_1BQStd_ge (hn 4) (hn 0) (hn 3) (by linarith) (dist_comm (v 3) (v 4) ▸ he3) he4 (deltaY_nonneg_of_v3 _ _ _),
-        ph_1BQCut_sym_ge (hn 2) (hn 3) (hn 0) (by rw [dist_comm]; linarith) (dist_comm (v 0) (v 2) ▸ hd02') he2 (deltaY_nonneg_of_v3 _ _ _)]
+        ph_1BQCut_sym_ge (hn 2) (hn 3) (hn 0) (by rw [dist_comm]; linarith) (dist_comm (v 0) (v 2) ▸ hd02') ⟨he2.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _)]
 
 private lemma poly5Pro_of_d13_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5Pro)
     (he0_lo : 2.52 ≤ dist (v 0) (v 1)) (hd13 : dist (v 1) (v 3) ≤ 3.01) : (616 / 1000 : ℝ) ≤ tau5 v := by
@@ -191,13 +193,13 @@ private lemma poly5Pro_of_d13_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5Pro)
         ph_1AMidPro_ge (hn 3) (hn 0) (hn 1) he0 (dist_comm (v 1) (v 3) ▸ hd13') (dist_comm (v 0) (v 3) ▸ hd03'),
         ph_1AEar_ge (hn 2) (hn 3) (hn 1) (dist_comm (v 1) (v 3) ▸ hd13') (dist_comm (v 1) (v 2) ▸ he1) he2]
     · push Not at hd03
-      have hlag := poly5G_ear_quad_lagrange (le_refl 3.01) (by norm_num) hv 1 (11 / 80) (-(2 / 25)); dsimp only at hlag; simp only [Fin.reduceAdd, lagrangeQ_eq_lagrangeF56] at hlag
+      have hlag := poly5G_ear_quad_lagrange (le_refl 3.01) (by norm_num) hv 1 (33 / 200) (-(11 / 100)); dsimp only at hlag; simp only [Fin.reduceAdd, lagrangeQ_eq_lagrangeF56] at hlag
       unfold tauTri at hlag
       linarith [ph_1AEar_ge (hn 2) (hn 1) (hn 3) hd13' he2 (dist_comm (v 1) (v 2) ▸ he1),
         ph_1BQStd_ge (hn 4) (hn 0) (hn 3) (by linarith) (dist_comm (v 3) (v 4) ▸ he3) he4 (deltaY_nonneg_of_v3 _ _ _),
-        ph_1BQProCut_ge (hn 1) (hn 3) (hn 0) (by rw [dist_comm]; linarith) (dist_comm (v 0) (v 1) ▸ he0) hd13' (deltaY_nonneg_of_v3 _ _ _),
-        ph_1BQCut_ge (hn 0) (hn 1) (hn 4) (by rw [dist_comm]; linarith) (dist_comm (v 4) (v 0) ▸ he4) he0 (deltaY_nonneg_of_v3 _ _ _),
-        ph_1BQCut_sym_ge (hn 3) (hn 4) (hn 1) (by linarith) (dist_comm (v 1) (v 3) ▸ hd13') he3 (deltaY_nonneg_of_v3 _ _ _)]
+        ph_1BQCut_ge (hn 1) (hn 3) (hn 0) (by rw [dist_comm]; linarith) (dist_comm (v 0) (v 1) ▸ ⟨by linarith, he0.2⟩) hd13' (deltaY_nonneg_of_v3 _ _ _),
+        ph_1BQCut_ge (hn 0) (hn 1) (hn 4) (by rw [dist_comm]; linarith) (dist_comm (v 4) (v 0) ▸ ⟨he4.1, by linarith⟩) he0 (deltaY_nonneg_of_v3 _ _ _),
+        ph_1BQCut_sym_ge (hn 3) (hn 4) (hn 1) (by linarith) (dist_comm (v 1) (v 3) ▸ hd13') ⟨he3.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _)]
 
 private lemma poly5Pro_of_diag_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5Pro)
     (he0_lo : 2.52 ≤ dist (v 0) (v 1)) (i : Fin 5) (hdi : dist (v i) (v (i + 2)) ≤ 3.01) : (616 / 1000 : ℝ) ≤ tau5 v := by
@@ -211,13 +213,13 @@ private lemma poly5Pro_of_diag_le_301 {v : Fin 5 → V3} (hv : v ∈ Poly5Pro)
       · push Not at hd02 hd41; have hn := poly5G_norm_bound hv; obtain ⟨he0, he1, he2, he3, he4⟩ := poly5Pro_edges5 hv he0_lo
         have hd24' : 63 / 25 ≤ dist (v 2) (v 4) ∧ dist (v 2) (v 4) ≤ 301 / 100 := by
           change dist (v 2) (v 4) ≤ 3.01 at hdi; exact ⟨by have := hv.2.2.1 2; simp only [Fin.reduceAdd] at this; linarith, by linarith⟩
-        have hlag := poly5G_ear_quad_lagrange (le_refl 3.01) (by norm_num) hv 2 (11 / 80) (-(2 / 25)); dsimp only at hlag; simp only [Fin.reduceAdd, lagrangeQ_eq_lagrangeF56] at hlag
+        have hlag := poly5G_ear_quad_lagrange (le_refl 3.01) (by norm_num) hv 2 (33 / 200) (-(11 / 100)); dsimp only at hlag; simp only [Fin.reduceAdd, lagrangeQ_eq_lagrangeF56] at hlag
         unfold tauTri at hlag
         linarith [ph_1AEar_ge (hn 3) (hn 2) (hn 4) hd24' he3 (dist_comm (v 2) (v 3) ▸ he2),
-          ph_1BQCut_ge (hn 0) (hn 1) (hn 4) (by rw [dist_comm]; linarith) (dist_comm (v 4) (v 0) ▸ he4) he0 (deltaY_nonneg_of_v3 _ _ _),
-          ph_1BQCut_ge (hn 2) (hn 4) (hn 1) (by linarith) (dist_comm (v 1) (v 2) ▸ he1) hd24' (deltaY_nonneg_of_v3 _ _ _),
-          ph_1BQCut_sym_ge (hn 1) (hn 2) (hn 0) (by rw [dist_comm]; linarith) (dist_comm (v 0) (v 1) ▸ he0) he1 (deltaY_nonneg_of_v3 _ _ _),
-          ph_1BQCut_sym_ge (hn 4) (hn 0) (hn 2) (by linarith) (dist_comm (v 2) (v 4) ▸ hd24') he4 (deltaY_nonneg_of_v3 _ _ _)]
+          ph_1BQCut_ge (hn 0) (hn 1) (hn 4) (by rw [dist_comm]; linarith) (dist_comm (v 4) (v 0) ▸ ⟨he4.1, by linarith⟩) he0 (deltaY_nonneg_of_v3 _ _ _),
+          ph_1BQCut_ge (hn 2) (hn 4) (hn 1) (by linarith) (dist_comm (v 1) (v 2) ▸ ⟨he1.1, by linarith⟩) hd24' (deltaY_nonneg_of_v3 _ _ _),
+          ph_1BQCut_sym_ge (hn 1) (hn 2) (hn 0) (by rw [dist_comm]; linarith) (dist_comm (v 0) (v 1) ▸ he0) ⟨he1.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _),
+          ph_1BQCut_sym_ge (hn 4) (hn 0) (hn 2) (by linarith) (dist_comm (v 2) (v 4) ▸ hd24') ⟨he4.1, by linarith⟩ (deltaY_nonneg_of_v3 _ _ _)]
   · change dist (v 3) (v 0) ≤ 3.01 at hdi; rw [← revPoly5_tau5 v]
     exact poly5Pro_of_d13_le_301 (revPoly5_mem hv) (revPoly5_e0_ge he0_lo) (by unfold revPoly5; simp only [sub_self, show (1 : Fin 5) - 3 = 3 by decide, dist_reflectZ]; rw [dist_comm]; exact hdi)
   · change dist (v 4) (v 1) ≤ 3.01 at hdi; exact poly5Pro_of_d41_le_301_helper poly5Pro_of_d02_le_301 hv he0_lo hdi

@@ -285,9 +285,9 @@ noncomputable def lagrangeFGen5 (cDih r1 : ℝ) (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ 
   cDih * (dihY y1 y2 y3 y4 y5 y6 - dihY y2 y3 y1 y5 y6 y4 - dihY y3 y1 y2 y6 y4 y5) +
   r1 * (2 * y1 - y2 - y3)
 
-/-- Concrete `1B` Lagrange functional (`cDih = 11/80`, `r1 = -2/25`). -/
+/-- Concrete unified `1B` Lagrange functional (`cDih = 33/200`, `r1 = -11/100`). -/
 noncomputable def lagrangeF56 (y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
-  lagrangeFGen5 (11 / 80) (-2 / 25) y1 y2 y3 y4 y5 y6
+  lagrangeFGen5 (33 / 200) (-11 / 100) y1 y2 y3 y4 y5 y6
 
 /-! ## 2. `taum` Symmetries, Exact Weighted `y4`-Derivative & Parabolic Unimodality Collapse -/
 
@@ -449,30 +449,30 @@ private theorem lagrangeF56_ge_flat_floor {y1 y2 y3 y4 y5 y6 : ℝ}
   have hrho1 : 1 + (25 / 13 : ℝ) * (175 / 1000) * (y1 - 2) ≤ rho y1 := by rw [rho_eq]; nlinarith only [hy1.1, hc1_lo]
   have hrho2 : 1 ≤ rho y2 := by rw [rho_eq]; nlinarith only [hy2.1, const1_pos]
   have hrho3 : 1 ≤ rho y3 := by rw [rho_eq]; nlinarith only [hy3.1, const1_pos]
-  rw [show lagrangeF56 y1 y2 y3 y4 y5 y6 = ((1 / 2 : ℝ) * rho y1 + 11 / 80) * dihY y1 y2 y3 y4 y5 y6 +
-      ((1 / 2 : ℝ) * rho y2 - 11 / 80) * dihY y2 y3 y1 y5 y6 y4 + ((1 / 2 : ℝ) * rho y3 - 11 / 80) * dihY y3 y1 y2 y6 y4 y5 -
-      (1 / 2 : ℝ) * (Real.pi + sol0) + (-2 / 25 : ℝ) * (2 * y1 - y2 - y3) by
+  rw [show lagrangeF56 y1 y2 y3 y4 y5 y6 = ((1 / 2 : ℝ) * rho y1 + 33 / 200) * dihY y1 y2 y3 y4 y5 y6 +
+      ((1 / 2 : ℝ) * rho y2 - 33 / 200) * dihY y2 y3 y1 y5 y6 y4 + ((1 / 2 : ℝ) * rho y3 - 33 / 200) * dihY y3 y1 y2 y6 y4 y5 -
+      (1 / 2 : ℝ) * (Real.pi + sol0) + (-11 / 100 : ℝ) * (2 * y1 - y2 - y3) by
     unfold lagrangeF56 lagrangeFGen5; rw [taum_eq_rho_dihY]; ring]
-  have hm1 : ((1 / 2 : ℝ) * (1 + (25 / 13 : ℝ) * (175 / 1000) * (y1 - 2)) + 11 / 80) * (Real.pi - 1 / 1000) ≤
-      ((1 / 2 : ℝ) * rho y1 + 11 / 80) * dihY y1 y2 y3 y4 y5 y6 := by
+  have hm1 : ((1 / 2 : ℝ) * (1 + (25 / 13 : ℝ) * (175 / 1000) * (y1 - 2)) + 33 / 200) * (Real.pi - 1 / 1000) ≤
+      ((1 / 2 : ℝ) * rho y1 + 33 / 200) * dihY y1 y2 y3 y4 y5 y6 := by
     nlinarith only [hrho1, hd1, hpi_lo, hy1.1]
-  have hm2 := mul_nonneg (by linarith only [hrho2] : 0 ≤ (1 / 2 : ℝ) * rho y2 - 11 / 80) (dihY_nonneg_5 y2 y3 y1 y5 y6 y4)
-  have hm3 := mul_nonneg (by linarith only [hrho3] : 0 ≤ (1 / 2 : ℝ) * rho y3 - 11 / 80) (dihY_nonneg_5 y3 y1 y2 y6 y4 y5)
+  have hm2 := mul_nonneg (by linarith only [hrho2] : 0 ≤ (1 / 2 : ℝ) * rho y2 - 33 / 200) (dihY_nonneg_5 y2 y3 y1 y5 y6 y4)
+  have hm3 := mul_nonneg (by linarith only [hrho3] : 0 ≤ (1 / 2 : ℝ) * rho y3 - 33 / 200) (dihY_nonneg_5 y3 y1 y2 y6 y4 y5)
   nlinarith only [hm1, hm2, hm3, hy1.1, hy1.2, hy2.1, hy2.2, hy3.1, hy3.2, hpi_lo, hpi_hi, hsol_hi]
 
-/-- **Exact Parabolic `y4`-Unimodality Collapse** (`6D → 5D`, upgraded to `cDih = 11/80`, `y5, y6 ≤ 301/100`, `c ≤ 0.155`):
+/-- **Exact Parabolic `y4`-Unimodality Collapse** (`6D → 5D`, unified `cDih = 33/200, r1 = -11/100`, `y5, y6 ≤ 301/100`, `c ≤ 0.155`):
 If `deltaY(y4_0) > 0`, `num1(y4_0) > 0`, and `c ≤ lagrangeF56(y4_0)` (with `c ≤ 155/1000`),
 then `c ≤ lagrangeF56(y4)` for EVERY `y4 ≥ y4_0` with `0 ≤ deltaY(y4)`! -/
 theorem lagrangeF56_ge_of_y4_lo {y1 y2 y3 y4 y5 y6 y4_0 c : ℝ}
     (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (hy4_0 : 3 ≤ y4_0 ∧ y4_0 ≤ 61 / 20) (hy4 : y4_0 ≤ y4) (hy5 : 2 ≤ y5 ∧ y5 ≤ 301 / 100) (hy6 : 2 ≤ y6 ∧ y6 ≤ 301 / 100)
     (hD0 : 0 < deltaY y1 y2 y3 y4_0 y5 y6) (hD : 0 ≤ deltaY y1 y2 y3 y4 y5 y6)
-    (hnum0 : 0 < num1 ((1 / 2 : ℝ) * rho y1 + 11 / 80) ((1 / 2 : ℝ) * rho y2 - 11 / 80)
-      ((1 / 2 : ℝ) * rho y3 - 11 / 80) (xrr y2 y3 y4_0) (xrr y1 y3 y5) (xrr y1 y2 y6))
+    (hnum0 : 0 < num1 ((1 / 2 : ℝ) * rho y1 + 33 / 200) ((1 / 2 : ℝ) * rho y2 - 33 / 200)
+      ((1 / 2 : ℝ) * rho y3 - 33 / 200) (xrr y2 y3 y4_0) (xrr y1 y3 y5) (xrr y1 y2 y6))
     (hF0 : c ≤ lagrangeF56 y1 y2 y3 y4_0 y5 y6) (hc : c ≤ 155 / 1000) :
     c ≤ lagrangeF56 y1 y2 y3 y4 y5 y6 := by
   set x1 := y1 * y1; set x2 := y2 * y2; set x3 := y3 * y3; set x5 := y5 * y5; set x6 := y6 * y6
-  set e1 := (1 / 2 : ℝ) * rho y1 + 11 / 80; set e2 := (1 / 2 : ℝ) * rho y2 - 11 / 80; set e3 := (1 / 2 : ℝ) * rho y3 - 11 / 80
+  set e1 := (1 / 2 : ℝ) * rho y1 + 33 / 200; set e2 := (1 / 2 : ℝ) * rho y2 - 33 / 200; set e3 := (1 / 2 : ℝ) * rho y3 - 33 / 200
   have hy1p : 0 < y1 := by linarith
   have hy2p : 0 < y2 := by linarith
   have hy3p : 0 < y3 := by linarith
@@ -521,9 +521,9 @@ theorem lagrangeF56_ge_of_y4_lo {y1 y2 y3 y4 y5 y6 y4_0 c : ℝ}
       HasDerivAt (fun s => lagrangeF56 y1 y2 y3 s y5 y6)
         (2 * t * (y1 * y2 ^ 2 * y3 ^ 2 / 64) * N (xrr y2 y3 t) / (Real.sqrt (deltaY y1 y2 y3 t y5 y6) * upsX (y2 * y2) (y3 * y3) (t * t))) t := fun t hDt => by
     have h1 := (weightedDih_hasDerivAt_y4_5 e1 e2 e3 y1 y2 y3 t y5 y6 hy1p hy2p hy3p hDt (upsX_pos_of_deltaY_pos_5 hy2p hDt hu126)).add_const
-      (-(1 / 2 : ℝ) * (Real.pi + sol0) + (-2 / 25 : ℝ) * (2 * y1 - y2 - y3))
+      (-(1 / 2 : ℝ) * (Real.pi + sol0) + (-11 / 100 : ℝ) * (2 * y1 - y2 - y3))
     rwa [show (fun s => (e1 * dihY y1 y2 y3 s y5 y6 + e2 * dihY y2 y3 y1 y5 y6 s + e3 * dihY y3 y1 y2 y6 s y5) +
-        (-(1 / 2 : ℝ) * (Real.pi + sol0) + (-2 / 25 : ℝ) * (2 * y1 - y2 - y3))) = fun s => lagrangeF56 y1 y2 y3 s y5 y6 from
+        (-(1 / 2 : ℝ) * (Real.pi + sol0) + (-11 / 100 : ℝ) * (2 * y1 - y2 - y3))) = fun s => lagrangeF56 y1 y2 y3 s y5 y6 from
       funext fun s => by unfold lagrangeF56 lagrangeFGen5; rw [taum_eq_rho_dihY]; dsimp only [e1, e2, e3]; ring] at h1
   rcases eq_or_lt_of_le hy4 with rfl | hy4_gt; · exact hF0
   by_cases hsmall : Dq (y4 * y4) ≤ eps; · exact hfloor y4 hy4_gt hD hsmall

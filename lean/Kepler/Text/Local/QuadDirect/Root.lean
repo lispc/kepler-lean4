@@ -16,6 +16,8 @@ module
 
 public import Kepler.Text.Local.QuadDirect.QuadGeom
 public import Kepler.Text.Local.QuadDirect.CertSound
+public import Kepler.Text.Local.PentHexDirect.Analytic1A
+public import Kepler.Text.Local.PentHexDirect.Analytic1B
 
 @[expose] public section
 
@@ -63,17 +65,17 @@ private theorem not_collinear3_of_std_edge {a b : V3}
     · rw [abs_of_pos (by linarith)] at hd; linarith
   · rw [abs_of_neg htneg] at hbn; rw [abs_of_pos (by linarith : 0 < 1 - t)] at hd; nlinarith
 
-private theorem lagrangeF_V3_eq {a b c : V3}
+private theorem lagrangeF56_V3_eq {a b c : V3}
     (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
     (hab : ¬ Collinear3 0 a b) (hbc : ¬ Collinear3 0 b c) (hca : ¬ Collinear3 0 c a) :
     (1 / 2 : ℝ) * tau3 a b c +
-      (31 / 200 : ℝ) * (dihV 0 a b c - dihV 0 b c a - dihV 0 c a b) +
-      (-1 / 10 : ℝ) * (2 * ‖a‖ - ‖b‖ - ‖c‖) =
-    lagrangeF ‖a‖ ‖b‖ ‖c‖ (dist b c) (dist a c) (dist a b) := by
+      (33 / 200 : ℝ) * (dihV 0 a b c - dihV 0 b c a - dihV 0 c a b) +
+      (-11 / 100 : ℝ) * (2 * ‖a‖ - ‖b‖ - ‖c‖) =
+    Kepler.Text.Local.PentHexDirect.lagrangeF56 ‖a‖ ‖b‖ ‖c‖ (dist b c) (dist a c) (dist a b) := by
   have hba : ¬ Collinear3 0 b a := fun h => hab (by simpa [Collinear3, Set.pair_comm] using h)
   have hcb : ¬ Collinear3 0 c b := fun h => hbc (by simpa [Collinear3, Set.pair_comm] using h)
   have hac : ¬ Collinear3 0 a c := fun h => hca (by simpa [Collinear3, Set.pair_comm] using h)
-  unfold lagrangeF lagrangeFGen
+  unfold Kepler.Text.Local.PentHexDirect.lagrangeF56 Kepler.Text.Local.PentHexDirect.lagrangeFGen5
   rw [tau3_eq_taum ha hb hc hab hbc hca,
       dihV_eq_dihY ha hab hac, dihV_eq_dihY hb hbc hba, dihV_eq_dihY hc hca hcb,
       dist_comm c a, dist_comm c b, dist_comm b a]
@@ -98,16 +100,16 @@ private theorem std4_cut_bound {a b c d : V3}
     (hc : 2 ≤ ‖c‖ ∧ ‖c‖ ≤ 63 / 25) (hd : 2 ≤ ‖d‖ ∧ ‖d‖ ≤ 63 / 25)
     (hab : 2 ≤ dist a b ∧ dist a b ≤ 63 / 25) (hbc : 2 ≤ dist b c ∧ dist b c ≤ 63 / 25)
     (hcd : 2 ≤ dist c d ∧ dist c d ≤ 63 / 25) (hda : 2 ≤ dist d a ∧ dist d a ≤ 63 / 25)
-    (hac : 63 / 25 ≤ dist a c ∧ dist a c ≤ 3)
+    (hac : 63 / 25 ≤ dist a c ∧ dist a c ≤ 301 / 100)
     (h1 : a ≠ 0) (h2 : b ≠ 0) (h3 : c ≠ 0) (h4 : d ≠ 0)
     (h_ab : ¬ Collinear3 0 a b) (h_bc : ¬ Collinear3 0 b c)
     (h_cd : ¬ Collinear3 0 c d) (h_da : ¬ Collinear3 0 d a)
     (h_ac : ¬ Collinear3 0 a c) (h_ca : ¬ Collinear3 0 c a) :
     (0.206 : ℝ) ≤ tau3 b c a + tau3 d a c := by
   rw [tau3_eq_taum h2 h3 h1 h_bc h_ca h_ab, tau3_eq_taum h4 h1 h3 h_da h_ac h_cd]
-  have ht1 := taum_ge_std4_lo (y4 := dist c a) (y5 := dist b a) (y6 := dist b c) hb hc ha
+  have ht1 := Kepler.Text.Local.PentHexDirect.ph_1AEar_ge (y4 := dist c a) (y5 := dist b a) (y6 := dist b c) hb hc ha
     (by rw [dist_comm]; exact hac) (by rw [dist_comm]; exact hab) hbc
-  have ht2 := taum_ge_std4_lo (y4 := dist a c) (y5 := dist d c) (y6 := dist d a) hd ha hc hac
+  have ht2 := Kepler.Text.Local.PentHexDirect.ph_1AEar_ge (y4 := dist a c) (y5 := dist d c) (y6 := dist d a) hd ha hc hac
     (by rw [dist_comm]; exact hcd) hda
   norm_num at *; linarith
 
@@ -147,14 +149,14 @@ private theorem quad_diag_core {v0 v1 v2 v3 : V3}
   have hv2 := ne_zero_of_norm_ge_two hn2.1; have hv3 := ne_zero_of_norm_ge_two hn3.1
   obtain ⟨h02, h13, h20, h31⟩ := not_collinear3_diags hn0 hn1 hn2 hn3
     (by linarith [he01.2, sqrt8_bounds.1]) he12.2 he23.2 he30.2 (by linarith) (by linarith)
-  have hsplit := (quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3).2.2 (31 / 200) (-1 / 10)
+  have hsplit := (quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3).2.2 (33 / 200) (-11 / 100)
   dsimp only at hsplit
-  rw [hsplit, lagrangeF_V3_eq hv1 hv2 hv0 h12 h20 h01, lagrangeF_V3_eq hv3 hv0 hv2 h30 h02 h23,
-      lagrangeF_V3_eq hv2 hv3 hv1 h23 h31 h12, lagrangeF_V3_eq hv0 hv1 hv3 h01 h13 h30]
-  have hf1 := lagrangeF_ge_qdiag hn1 hn2 hn0 (by rw [dist_comm]; exact hd02) (by rw [dist_comm]; exact he01) he12 (deltaY_nonneg_of_V3 v1 v2 v0 hv1)
-  have hf2 := lagrangeF_ge_qdiag hn3 hn0 hn2 hd02 (by rw [dist_comm]; exact he23) he30 (deltaY_nonneg_of_V3 v3 v0 v2 hv3)
-  have hf3 := lagrangeF_ge_qdiag hn2 hn3 hn1 (by rw [dist_comm]; exact hd13) (by rw [dist_comm]; exact he12) he23 (deltaY_nonneg_of_V3 v2 v3 v1 hv2)
-  have hf4 := lagrangeF_ge_qdiag hn0 hn1 hn3 hd13 (by rw [dist_comm]; exact he30) he01 (deltaY_nonneg_of_V3 v0 v1 v3 hv0)
+  rw [hsplit, lagrangeF56_V3_eq hv1 hv2 hv0 h12 h20 h01, lagrangeF56_V3_eq hv3 hv0 hv2 h30 h02 h23,
+      lagrangeF56_V3_eq hv2 hv3 hv1 h23 h31 h12, lagrangeF56_V3_eq hv0 hv1 hv3 h01 h13 h30]
+  have hf1 := Kepler.Text.Local.PentHexDirect.ph_1BQStd_ge hn1 hn2 hn0 (by rw [dist_comm]; exact hd02) (by rw [dist_comm]; exact he01) he12 (deltaY_nonneg_of_V3 v1 v2 v0 hv1)
+  have hf2 := Kepler.Text.Local.PentHexDirect.ph_1BQStd_ge hn3 hn0 hn2 hd02 (by rw [dist_comm]; exact he23) he30 (deltaY_nonneg_of_V3 v3 v0 v2 hv3)
+  have hf3 := Kepler.Text.Local.PentHexDirect.ph_1BQStd_ge hn2 hn3 hn1 (by rw [dist_comm]; exact hd13) (by rw [dist_comm]; exact he12) he23 (deltaY_nonneg_of_V3 v2 v3 v1 hv2)
+  have hf4 := Kepler.Text.Local.PentHexDirect.ph_1BQStd_ge hn0 hn1 hn3 hd13 (by rw [dist_comm]; exact he30) he01 (deltaY_nonneg_of_V3 v0 v1 v3 hv0)
   norm_num at *; linarith
 
 private theorem card4_setup {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
@@ -208,9 +210,9 @@ theorem JEJTVGB_std4_concl_proved :
       (by linarith [(he _ _ he01).2, sqrt8_bounds.1]) (he _ _ he12).2 (he _ _ he23).2 (he _ _ he30).2 hd02 hd13
     have hsp := quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3
     rcases le_or_gt (dist v0 v2) 3 with h02_le | h02_gt
-    · rw [hsp.1]; exact std4_cut_bound hn0 hn1 hn2 hn3 (he _ _ he01) (he _ _ he12) (he _ _ he23) (he _ _ he30) ⟨hd02, h02_le⟩ hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h20
+    · rw [hsp.1]; exact std4_cut_bound hn0 hn1 hn2 hn3 (he _ _ he01) (he _ _ he12) (he _ _ he23) (he _ _ he30) ⟨hd02, by linarith⟩ hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h20
     · have h13_le : dist v1 v3 ≤ 3 := by by_contra hgt; push Not at hgt; exact hboth ⟨h02_gt.le, hgt.le⟩
-      rw [hsp.2.1]; exact std4_cut_bound hn1 hn2 hn3 hn0 (he _ _ he12) (he _ _ he23) (he _ _ he30) (he _ _ he01) ⟨hd13, h13_le⟩ hv1 hv2 hv3 hv0 h12 h23 h30 h01 h13 h31
+      rw [hsp.2.1]; exact std4_cut_bound hn1 hn2 hn3 hn0 (he _ _ he12) (he _ _ he23) (he _ _ he30) (he _ _ he01) ⟨hd13, by linarith⟩ hv1 hv2 hv3 hv0 h12 h23 h30 h01 h13 h31
 
 /-! ## 6. Theorem 4: `JEJTVGB_quad_pro_concl` (`0.477`) -/
 
@@ -242,23 +244,24 @@ private theorem quad_pro_core {v0 v1 v2 v3 : V3}
   have h20 : ¬ Collinear3 0 v2 v0 := fun h => h02 (by simpa [Collinear3, Set.pair_comm] using h)
   have h31 : ¬ Collinear3 0 v3 v1 := fun h => h13 (by simpa [Collinear3, Set.pair_comm] using h)
   have hsp := quad_splits_and_lagrange hv0 hv1 hv2 hv3 h01 h12 h23 h30 h02 h13 hc0 hc1 hc2 hc3
-  by_cases hboth : 61 / 20 ≤ dist v0 v2 ∧ 61 / 20 ≤ dist v1 v3
-  · have hlag := hsp.2.2 (31 / 200) (-1 / 10); dsimp only at hlag
-    rw [hlag, lagrangeF_V3_eq hv1 hv2 hv0 h12 h20 h01, lagrangeF_V3_eq hv3 hv0 hv2 h30 h02 h23,
-        lagrangeF_V3_eq hv2 hv3 hv1 h23 h31 h12, lagrangeF_V3_eq hv0 hv1 hv3 h01 h13 h30]
-    have hf1 : (487 / 4000 : ℝ) ≤ lagrangeF ‖v1‖ ‖v2‖ ‖v0‖ (dist v2 v0) (dist v1 v0) (dist v1 v2) := by
-      rw [← lagrangeF_swap23]; exact lagrangeF_ge_qpro_hi hn1 hn0 hn2 (by rw [dist_comm]; exact hboth.1) he12 (by rw [dist_comm]; exact ⟨he01.1, he01_hi⟩) (by simpa [dist_comm] using deltaY_nonneg_of_V3 v1 v0 v2 hv1)
-    have hf2 := lagrangeF_ge_qdiag hn3 hn0 hn2 (by linarith [hboth.1]) (by rw [dist_comm]; exact he23) he30 (deltaY_nonneg_of_V3 v3 v0 v2 hv3)
-    have hf3 := lagrangeF_ge_qdiag hn2 hn3 hn1 (by rw [dist_comm]; linarith [hboth.2]) (by rw [dist_comm]; exact he12) he23 (deltaY_nonneg_of_V3 v2 v3 v1 hv2)
-    have hf4 := lagrangeF_ge_qpro_hi hn0 hn1 hn3 hboth.2 (by rw [dist_comm]; exact he30) ⟨he01.1, he01_hi⟩ (deltaY_nonneg_of_V3 v0 v1 v3 hv0)
+  by_cases hboth : 301 / 100 ≤ dist v0 v2 ∧ 301 / 100 ≤ dist v1 v3
+  · have hlag := hsp.2.2 (33 / 200) (-11 / 100); dsimp only at hlag
+    rw [hlag, lagrangeF56_V3_eq hv1 hv2 hv0 h12 h20 h01, lagrangeF56_V3_eq hv3 hv0 hv2 h30 h02 h23,
+        lagrangeF56_V3_eq hv2 hv3 hv1 h23 h31 h12, lagrangeF56_V3_eq hv0 hv1 hv3 h01 h13 h30]
+    have hf1 : (267 / 2000 : ℝ) ≤ Kepler.Text.Local.PentHexDirect.lagrangeF56 ‖v1‖ ‖v2‖ ‖v0‖ (dist v2 v0) (dist v1 v0) (dist v1 v2) := by
+      rw [← Kepler.Text.Local.PentHexDirect.lagrangeF56_swap23]
+      exact Kepler.Text.Local.PentHexDirect.ph_1BQCut_ge hn1 hn0 hn2 (by rw [dist_comm]; exact hboth.1) ⟨he12.1, by linarith [he12.2]⟩ (by rw [dist_comm]; exact ⟨he01.1, by linarith⟩) (by simpa [dist_comm] using deltaY_nonneg_of_V3 v1 v0 v2 hv1)
+    have hf2 := Kepler.Text.Local.PentHexDirect.ph_1BQStd_ge hn3 hn0 hn2 (by linarith [hboth.1]) (by rw [dist_comm]; exact he23) he30 (deltaY_nonneg_of_V3 v3 v0 v2 hv3)
+    have hf3 := Kepler.Text.Local.PentHexDirect.ph_1BQStd_ge hn2 hn3 hn1 (by rw [dist_comm]; linarith [hboth.2]) (by rw [dist_comm]; exact he12) he23 (deltaY_nonneg_of_V3 v2 v3 v1 hv2)
+    have hf4 := Kepler.Text.Local.PentHexDirect.ph_1BQCut_ge hn0 hn1 hn3 hboth.2 (by rw [dist_comm]; exact ⟨he30.1, by linarith [he30.2]⟩) ⟨he01.1, by linarith⟩ (deltaY_nonneg_of_V3 v0 v1 v3 hv0)
     norm_num at *; linarith
-  · rcases le_or_gt (dist v0 v2) (61 / 20) with h02_le | h02_gt
+  · rcases le_or_gt (dist v0 v2) (301 / 100) with h02_le | h02_gt
     · rw [hsp.1, tau3_eq_taum hv1 hv2 hv0 h12 h20 h01, tau3_eq_taum hv3 hv0 hv2 h30 h02 h23]
       have hp := taum_ge_qpro_pro_lo (y4 := dist v2 v0) (y5 := dist v1 v2) (y6 := dist v1 v0) hn1 hn0 hn2 (by rw [dist_comm]; exact ⟨hd02_lo, h02_le⟩) he12 (by rw [dist_comm]; exact ⟨he01.1, he01_hi⟩)
       rw [taum_swap23] at hp
       have hs := taum_ge_qpro_std_lo (y4 := dist v0 v2) (y5 := dist v3 v2) (y6 := dist v3 v0) hn3 hn0 hn2 ⟨hd02_lo, h02_le⟩ (by rw [dist_comm]; exact he23) he30
       rw [dist_comm v2 v0] at hp ⊢; norm_num at *; linarith
-    · have h13_le : dist v1 v3 ≤ 61 / 20 := by by_contra hgt; push Not at hgt; exact hboth ⟨h02_gt.le, hgt.le⟩
+    · have h13_le : dist v1 v3 ≤ 301 / 100 := by by_contra hgt; push Not at hgt; exact hboth ⟨h02_gt.le, hgt.le⟩
       rw [hsp.2.1, tau3_eq_taum hv2 hv3 hv1 h23 h31 h12, tau3_eq_taum hv0 hv1 hv3 h01 h13 h30]
       have hp := taum_ge_qpro_pro_lo (y4 := dist v1 v3) (y5 := dist v0 v3) (y6 := dist v0 v1) hn0 hn1 hn3 ⟨hd13_lo, h13_le⟩ (by rw [dist_comm]; exact he30) ⟨he01.1, he01_hi⟩
       have hs := taum_ge_qpro_std_lo (y4 := dist v3 v1) (y5 := dist v2 v1) (y6 := dist v2 v3) hn2 hn3 hn1 (by rw [dist_comm]; exact ⟨hd13_lo, h13_le⟩) (by rw [dist_comm]; exact he12) he23

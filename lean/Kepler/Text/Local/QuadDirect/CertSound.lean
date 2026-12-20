@@ -1,15 +1,14 @@
 /-
-Kepler.Text.Local.QuadDirect.CertSound — Concrete 11-Certificate Real Inequalities for Pilot B4b.
+Kepler.Text.Local.QuadDirect.CertSound — Concrete `std3` and `quad_pro` (cut `3.01`) Inequalities.
 
-Instantiates all 11 pure-kernel `Flat56` certificates (`CertSmall`, `CertIneq2`, `CertIneq4a`,
-`CertIneq4b`, `CertIneq5`, `CertIneq3`) into 6 clean real-variable inequalities:
+Instantiates the pure-kernel `Flat56` certificates (`CertSmall`, `CertIneq4a`, `CertIneq4b`)
+into 3 clean real-variable inequalities:
   1. `taum_nonneg_std3`     (`0 ≤ taum` on `[2, 63/25]^6`)
-  2. `taum_ge_std4_lo`      (`103/1000 ≤ taum` for `y4 ∈ [63/25, 3]`)
-  3. `taum_ge_qpro_std_lo`  (`0 ≤ taum + S` for `y4 ∈ [7071/2500, 61/20]`, std edges)
-  4. `taum_ge_qpro_pro_lo`  (`0 ≤ taum - S` for `y4 ∈ [7071/2500, 61/20]`, 1 pro edge)
-  5. `lagrangeF_ge_qdiag`   (`467/4000 ≤ lagrangeF` for ALL `y4 ≥ 3` with `0 ≤ deltaY`)
-  6. `lagrangeF_ge_qpro_hi` (`487/4000 ≤ lagrangeF` for ALL `y4 ≥ 61/20` with `0 ≤ deltaY`, 1 pro edge)
-plus 2 pure-kernel negative controls (`neg_ctl_bad_box`, `neg_ctl_unsplit_root`).
+  2. `taum_ge_qpro_std_lo`  (`0 ≤ taum + S` for `y4 ∈ [7071/2500, 301/100]`, std edges)
+  3. `taum_ge_qpro_pro_lo`  (`0 ≤ taum - S` for `y4 ∈ [7071/2500, 301/100]`, 1 pro edge)
+plus 2 pure-kernel negative controls (`neg_ctl_unsplit_root`, `neg_ctl_bad_tag`).
+(`CertIneq2`, `CertIneq3`, `CertIneq5` are unified into `PentHexDirect` `Cert1AEar`,
+`Cert1BQStd`, and `Cert1BQCut` under `(cDih, r1) = (33/200, -11/100)`.)
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
@@ -21,11 +20,8 @@ public import Kepler.Text.Local.QuadDirect.CertSoundAnalytic
 public import Kepler.Text.Local.QuadDirect.CertSoundFolds
 public import Kepler.Text.Local.QuadDirect.CertSoundDirect
 public import Kepler.Text.Local.QuadDirect.CertSmall
-public import Kepler.Text.Local.QuadDirect.Shards.CertIneq2
 public import Kepler.Text.Local.QuadDirect.Shards.CertIneq4a
 public import Kepler.Text.Local.QuadDirect.Shards.CertIneq4b
-public import Kepler.Text.Local.QuadDirect.Shards.CertIneq5
-public import Kepler.Text.Local.QuadDirect.Shards.CertIneq3
 
 @[expose] public section
 
@@ -80,6 +76,7 @@ private theorem tBox_mem_quad (b : CBox6) (l4 u4 l5 u5 l6 u6 : ℝ)
 private theorem qr_val_zero : (qrToQ ⟨0, 0⟩ : ℝ) = 0 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_2 : (qrToQ ⟨2, 0⟩ : ℝ) = 2 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_3 : (qrToQ ⟨3, 0⟩ : ℝ) = 3 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
+private theorem qr_val_301 : (qrToQ ⟨301, 99⟩ : ℝ) = 301 / 100 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_63_24 : (qrToQ ⟨63, 24⟩ : ℝ) = 63 / 25 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_61_19 : (qrToQ ⟨61, 19⟩ : ℝ) = 61 / 20 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 private theorem qr_val_7071 : (qrToQ ⟨7071, 2499⟩ : ℝ) = 7071 / 2500 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
@@ -378,49 +375,25 @@ private theorem taum_pin_y6_lo {y1 y2 y3 y4 p y6 : ℝ}
           hy1 hy2 hy3 hy4 ⟨le_rfl, le_rfl⟩ ⟨le_trans hp ht.1, le_trans ht.2 hy6⟩)
       simpa [cleanDerivTarget, vec6] using h
 
-theorem taum_ge_std4_lo {y1 y2 y3 y4 y5 y6 : ℝ}
-    (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (hy4 : 63 / 25 ≤ y4 ∧ y4 ≤ 3) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
-    (103 / 1000 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 := by
-  have h5 := taum_pin_y5_lo hy1 hy2 hy3 ⟨hy4.1, by linarith⟩ hy5 ⟨hy6.1, by linarith⟩
-  have h6 := taum_pin_y6_lo hy1 hy2 hy3 ⟨hy4.1, by linarith⟩ le_rfl hy6.1 (by linarith)
-  suffices hbase : ∀ a2 a3 : ℝ, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → a2 ≤ a3 → (103 / 1000 : ℝ) ≤ taum y1 a2 a3 y4 2 2 by
-    rcases le_total y2 y3 with h23 | h32
-    · exact le_trans (hbase y2 y3 hy2 hy3 h23) (le_trans h6 h5)
-    · rw [← taum_swap23 y1 y2 y3 y4 2 2] at h6; exact le_trans (hbase y3 y2 hy3 hy2 h32) (le_trans h6 h5)
-  intro a2 a3 ha2 ha3 h23
-  have hbox := tBox_eq_bounds box_ineq2_std4_lo 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (63 / 25) 3 2 2 2 2
-    (by simp [box_ineq2_std4_lo, ineq2_std4_lo_sb0, vec6, qr_val_2, qr_val_3, qr_val_63_24])
-  have hres := quad_euler_ge ⟨-103, 999⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ c0EffIneq2 .zero .zero .zero
-    (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) q_siMem_sol0)
-    (by rw [qr_val_zero]; exact V2Sound.siMem_zero) (by rw [qr_val_zero]; exact V2Sound.siMem_zero) (by rw [qr_val_zero]; exact V2Sound.siMem_zero)
-    box_ineq2_std4_lo [(1, 2)] tree_ineq2_std4_lo (63 / 25) 3 2 2 0 le_rfl (by norm_num) le_rfl (by norm_num) le_rfl
-    (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; exact ⟨h0, h1, h2, h3, ⟨h4.1, by linarith [h4.2]⟩, h5⟩)
-    (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; linarith [deltaY_gt_qdiag_box h0 h1 h2 h3 ⟨h4.1, by linarith [h4.2]⟩ ⟨h5.1, by linarith [h5.2]⟩])
-    cert_ineq2_std4_lo (vec6 y1 a2 a3 y4 2 2)
-    ((hbox _).mpr ⟨hy1, ha2, ha3, hy4, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩)
-    (by intro p hp; simp at hp; subst hp; exact h23)
-  simp only [vec6, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hres; norm_num at hres; linarith
-
 theorem taum_ge_qpro_std_lo {y1 y2 y3 y4 y5 y6 : ℝ}
     (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (hy4 : 7071 / 2500 ≤ y4 ∧ y4 ≤ 61 / 20) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
+    (hy4 : 7071 / 2500 ≤ y4 ∧ y4 ≤ 301 / 100) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     (0 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 - 159408 / 1000000 - (3 / 40) * (y2 + y3) + (3 / 25) * y4 := by
-  have h5 := taum_pin_y5_lo hy1 hy2 hy3 ⟨by linarith, hy4.2⟩ hy5 ⟨hy6.1, by linarith⟩
-  have h6 := taum_pin_y6_lo hy1 hy2 hy3 ⟨by linarith, hy4.2⟩ le_rfl hy6.1 (by linarith)
+  have h5 := taum_pin_y5_lo hy1 hy2 hy3 ⟨by linarith [hy4.1], le_trans hy4.2 (by norm_num)⟩ hy5 ⟨hy6.1, by linarith [hy6.2]⟩
+  have h6 := taum_pin_y6_lo hy1 hy2 hy3 ⟨by linarith [hy4.1], le_trans hy4.2 (by norm_num)⟩ le_rfl hy6.1 (by linarith [hy6.2])
   suffices hbase : ∀ a2 a3 : ℝ, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → a2 ≤ a3 →
       (0 : ℝ) ≤ taum y1 a2 a3 y4 2 2 - 159408 / 1000000 - (3 / 40) * (a2 + a3) + (3 / 25) * y4 by
     rcases le_total y2 y3 with h23 | h32
     · linarith [hbase y2 y3 hy2 hy3 h23]
     · rw [← taum_swap23 y1 y2 y3 y4 2 2] at h6; linarith [hbase y3 y2 hy3 hy2 h32]
   intro a2 a3 ha2 ha3 h23
-  have hbox := tBox_eq_bounds box_ineq4a_qpro_std 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (7071 / 2500) (61 / 20) 2 2 2 2
-    (by simp [box_ineq4a_qpro_std, ineq4a_qpro_std_sb0, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_7071])
+  have hbox := tBox_eq_bounds box_ineq4a_qpro_std 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (7071 / 2500) (301 / 100) 2 2 2 2
+    (by simp [box_ineq4a_qpro_std, vec6, qr_val_2, qr_val_63_24, qr_val_301, qr_val_7071])
   have hres := quad_euler_ge ⟨-159408, 999999⟩ ⟨-3, 39⟩ ⟨-3, 39⟩ ⟨3, 24⟩ c0EffIneq4a (siPackQR56 ⟨-3, 39⟩) (siPackQR56 ⟨-3, 39⟩) (siPackQR56 ⟨3, 24⟩)
     (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) q_siMem_sol0) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
-    box_ineq4a_qpro_std [(1, 2)] tree_ineq4a_qpro_std (7071 / 2500) (61 / 20) 2 2 0 (by norm_num) le_rfl le_rfl (by norm_num) le_rfl
+    box_ineq4a_qpro_std [(1, 2)] tree_ineq4a_qpro_std (7071 / 2500) (301 / 100) 2 2 0 (by norm_num) (by norm_num) le_rfl (by norm_num) le_rfl
     (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; exact ⟨h0, h1, h2, h3, ⟨h4.1, by linarith [h4.2]⟩, h5⟩)
-    (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; linarith [deltaY_gt_lo_box h0 h1 h2 ⟨by linarith [h3.1], h3.2⟩ ⟨h4.1, by linarith [h4.2]⟩ ⟨h5.1, by linarith [h5.2]⟩])
+    (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; exact lt_trans (by norm_num) (deltaY_gt_lo_box h0 h1 h2 ⟨by linarith [h3.1], by linarith [h3.2]⟩ ⟨h4.1, by linarith [h4.2]⟩ ⟨h5.1, by linarith [h5.2]⟩))
     cert_ineq4a_qpro_std (vec6 y1 a2 a3 y4 2 2)
     ((hbox _).mpr ⟨hy1, ha2, ha3, hy4, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩)
     (by intro p hp; simp at hp; subst hp; exact h23)
@@ -428,84 +401,32 @@ theorem taum_ge_qpro_std_lo {y1 y2 y3 y4 y5 y6 : ℝ}
 
 theorem taum_ge_qpro_pro_lo {y1 y2 y3 y4 y5 y6 : ℝ}
     (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (hy4 : 7071 / 2500 ≤ y4 ∧ y4 ≤ 61 / 20) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 63 / 25 ≤ y6 ∧ y6 ≤ 5657 / 2000) :
+    (hy4 : 7071 / 2500 ≤ y4 ∧ y4 ≤ 301 / 100) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 63 / 25 ≤ y6 ∧ y6 ≤ 5657 / 2000) :
     (0 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 - 317592 / 1000000 + (3 / 40) * (y2 + y3) - (3 / 25) * y4 := by
-  have h5 := taum_pin_y5_lo hy1 hy2 hy3 ⟨by linarith, hy4.2⟩ hy5 ⟨by linarith, hy6.2⟩
-  have h6 := taum_pin_y6_lo hy1 hy2 hy3 ⟨by linarith, hy4.2⟩ (by norm_num) hy6.1 hy6.2
-  have hbox := tBox_eq_bounds box_ineq4b_qpro_pro 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (7071 / 2500) (61 / 20) 2 2 (63 / 25) (63 / 25)
-    (by simp [box_ineq4b_qpro_pro, ineq4b_qpro_pro_sb0, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_7071])
+  have h5 := taum_pin_y5_lo hy1 hy2 hy3 ⟨by linarith [hy4.1], le_trans hy4.2 (by norm_num)⟩ hy5 ⟨by linarith [hy6.1], hy6.2⟩
+  have h6 := taum_pin_y6_lo hy1 hy2 hy3 ⟨by linarith [hy4.1], le_trans hy4.2 (by norm_num)⟩ (by norm_num) hy6.1 hy6.2
+  have hbox := tBox_eq_bounds box_ineq4b_qpro_pro 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (7071 / 2500) (301 / 100) 2 2 (63 / 25) (63 / 25)
+    (by simp [box_ineq4b_qpro_pro, vec6, qr_val_2, qr_val_63_24, qr_val_301, qr_val_7071])
   have hres := quad_euler_ge ⟨-317592, 999999⟩ ⟨3, 39⟩ ⟨3, 39⟩ ⟨-3, 24⟩ c0EffIneq4b (siPackQR56 ⟨3, 39⟩) (siPackQR56 ⟨3, 39⟩) (siPackQR56 ⟨-3, 24⟩)
     (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) q_siMem_sol0) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _) (V2Sound.siMem_packQR56 _)
-    box_ineq4b_qpro_pro [] tree_ineq4b_qpro_pro (7071 / 2500) (61 / 20) (63 / 25) (63 / 25) 0 (by norm_num) le_rfl (by norm_num) (by norm_num) le_rfl
+    box_ineq4b_qpro_pro [] tree_ineq4b_qpro_pro (7071 / 2500) (301 / 100) (63 / 25) (63 / 25) 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) le_rfl
     (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; exact ⟨h0, h1, h2, h3, ⟨h4.1, by linarith [h4.2]⟩, h5⟩)
-    (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; linarith [deltaY_gt_qpro_box h0 h1 h2 h3 ⟨h4.1, by linarith [h4.2]⟩ ⟨h5.1, by linarith [h5.2]⟩])
+    (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; exact lt_trans (by norm_num) (deltaY_gt_qpro_box h0 h1 h2 ⟨h3.1, le_trans h3.2 (by norm_num)⟩ ⟨h4.1, by linarith [h4.2]⟩ ⟨h5.1, by linarith [h5.2]⟩))
     cert_ineq4b_qpro_pro (vec6 y1 y2 y3 y4 2 (63 / 25))
     ((hbox _).mpr ⟨hy1, hy2, hy3, hy4, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩)
     (by simp)
   simp only [vec6, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hres; norm_num at hres; linarith
 
-theorem lagrangeF_ge_qdiag {y1 y2 y3 y4 y5 y6 : ℝ}
-    (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (hy4 : 3 ≤ y4) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) (hD : 0 ≤ deltaY y1 y2 y3 y4 y5 y6) :
-    (467 / 4000 : ℝ) ≤ lagrangeF y1 y2 y3 y4 y5 y6 := by
-  have hD0 : 0 < deltaY y1 y2 y3 3 y5 y6 := lt_trans (by norm_num) (deltaY_gt_qdiag_box hy1 hy2 hy3 ⟨by norm_num, le_rfl⟩ hy5 hy6)
-  have hnum0 := quad_num1_pos box_num1_lag_300 tree_num1_lag_300 cert_num1_lag_300
-    (fun i => by fin_cases i <;> simp [box_num1_lag_300, vec6, tqr_val_2, tqr_val_3])
-    (tBox_mem_quad box_num1_lag_300 3 3 2 (63 / 25) 2 (63 / 25) (by simp [box_num1_lag_300, vec6, tqr_val_2, tqr_val_3, tqr_val_63_24])
-      hy1 hy2 hy3 ⟨le_rfl, le_rfl⟩ hy5 hy6)
-  have hF0_ord : ∀ a2 a3 a5 a6 : ℝ, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → a2 ≤ a3 →
-      (2 ≤ a5 ∧ a5 ≤ 63 / 25) → (2 ≤ a6 ∧ a6 ≤ 63 / 25) → (467 / 4000 : ℝ) ≤ lagrangeF y1 a2 a3 3 a5 a6 := fun a2 a3 a5 a6 ha2 ha3 h23 ha5 ha6 => by
-    have hbox := tBox_eq_bounds box_ineq3_qdiag 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) 3 3 2 (63 / 25) 2 (63 / 25)
-      (by simp [box_ineq3_qdiag, vec6, qr_val_2, qr_val_3, qr_val_63_24])
-    have hres := quad_lagrange_ge ⟨-467, 3999⟩ c0EffIneq3 (siMem_c0EffLag _) box_ineq3_qdiag [(1, 2)] tree_ineq3_qdiag
-      3 3 2 (63 / 25) 0 (by norm_num) (by norm_num) le_rfl (by norm_num) le_rfl
-      (fun x hx => (hbox x).mp hx)
-      (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; linarith [deltaY_gt_qdiag_box h0 h1 h2 ⟨by linarith [h3.1], h3.2⟩ h4 h5])
-      cert_ineq3_qdiag (vec6 y1 a2 a3 3 a5 a6)
-      ((hbox _).mpr ⟨hy1, ha2, ha3, ⟨le_rfl, le_rfl⟩, ha5, ha6⟩)
-      (by intro p hp; simp at hp; subst hp; exact h23)
-    have hq3 : (qrToQ ⟨-467, 3999⟩ : ℝ) = -467 / 4000 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-    simp only [vec6, hq3] at hres; linarith
-  have hF0 : (467 / 4000 : ℝ) ≤ lagrangeF y1 y2 y3 3 y5 y6 := by
-    rcases le_total y2 y3 with h23 | h32
-    · exact hF0_ord y2 y3 y5 y6 hy2 hy3 h23 hy5 hy6
-    · rw [← lagrangeF_swap23 y1 y2 y3 3 y5 y6]; exact hF0_ord y3 y2 y6 y5 hy3 hy2 h32 hy6 hy5
-  exact lagrangeF_ge_of_y4_lo hy1 hy2 hy3 ⟨le_rfl, by norm_num⟩ hy4 hy5 ⟨hy6.1, by linarith⟩ hD0 hD hnum0 hF0 (by norm_num)
-
-theorem lagrangeF_ge_qpro_hi {y1 y2 y3 y4 y5 y6 : ℝ}
-    (hy1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (hy2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (hy3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (hy4 : 61 / 20 ≤ y4) (hy5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (hy6 : 63 / 25 ≤ y6 ∧ y6 ≤ 5657 / 2000) (hD : 0 ≤ deltaY y1 y2 y3 y4 y5 y6) :
-    (487 / 4000 : ℝ) ≤ lagrangeF y1 y2 y3 y4 y5 y6 := by
-  have hD0 : 0 < deltaY y1 y2 y3 (61 / 20) y5 y6 := lt_trans (by norm_num) (deltaY_gt_qpro_box hy1 hy2 hy3 ⟨by norm_num, le_rfl⟩ hy5 hy6)
-  have hnum0 := quad_num1_pos box_num1_lag_305 tree_num1_lag_305 cert_num1_lag_305
-    (fun i => by fin_cases i <;> simp [box_num1_lag_305, vec6, tqr_val_2, tqr_val_63_24, tqr_val_61_19])
-    (tBox_mem_quad box_num1_lag_305 (61 / 20) (61 / 20) 2 (63 / 25) (63 / 25) (5657 / 2000)
-      (by simp [box_num1_lag_305, vec6, tqr_val_2, tqr_val_63_24, tqr_val_61_19, tqr_val_5657])
-      hy1 hy2 hy3 ⟨le_rfl, le_rfl⟩ hy5 hy6)
-  have hF0 : (487 / 4000 : ℝ) ≤ lagrangeF y1 y2 y3 (61 / 20) y5 y6 := by
-    have hbox := tBox_eq_bounds box_ineq5_qpro_hi 2 (63 / 25) 2 (63 / 25) 2 (63 / 25) (61 / 20) (61 / 20) 2 (63 / 25) (63 / 25) (5657 / 2000)
-      (by simp [box_ineq5_qpro_hi, vec6, qr_val_2, qr_val_63_24, qr_val_61_19, qr_val_5657])
-    have hres := quad_lagrange_ge ⟨-487, 3999⟩ c0EffIneq5 (siMem_c0EffLag _) box_ineq5_qpro_hi [] tree_ineq5_qpro_hi
-      (61 / 20) (61 / 20) (63 / 25) (5657 / 2000) 0 (by norm_num) le_rfl (by norm_num) le_rfl le_rfl
-      (fun x hx => (hbox x).mp hx)
-      (fun x hx => by obtain ⟨h0, h1, h2, h3, h4, h5⟩ := (hbox x).mp hx; linarith [deltaY_gt_qpro_box h0 h1 h2 ⟨by linarith [h3.1], h3.2⟩ h4 h5])
-      cert_ineq5_qpro_hi (vec6 y1 y2 y3 (61 / 20) y5 y6)
-      ((hbox _).mpr ⟨hy1, hy2, hy3, ⟨le_rfl, le_rfl⟩, hy5, hy6⟩)
-      (by simp)
-    have hq3 : (qrToQ ⟨-487, 3999⟩ : ℝ) = -487 / 4000 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-    simp only [vec6, hq3] at hres; linarith
-  exact lagrangeF_ge_of_y4_lo hy1 hy2 hy3 ⟨by norm_num, le_rfl⟩ hy4 hy5 ⟨by linarith, hy6.2⟩ hD0 hD hnum0 hF0 (by norm_num)
-
 /-! ## 4. Pure-Kernel Negative Controls (`= false := by decide +kernel`) -/
 
-/-- Negative control 1: unsplit root `k2t` on `box_ineq2_std4_lo` MUST be rejected (`false`). -/
+/-- Negative control 1: unsplit root `k2t` on `box_ineq4a_qpro_std` MUST be rejected (`false`). -/
 theorem neg_ctl_unsplit_root :
-    checkLpTreeFlat56 [mkIneq2G] none [(1, 2)] box_ineq2_std4_lo (.k2t 0 []) = false := by
+    checkLpTreeFlat56 [mkIneq4aG] none [(1, 2)] box_ineq4a_qpro_std (.k2t 0 []) = false := by
   decide +kernel
 
 /-- Negative control 2: invalid `tagsOkQuad` tag (`t0 = 1`) MUST be rejected (`false`). -/
 theorem neg_ctl_bad_tag :
-    checkLpTreeFlat56 [mkIneq2G] none [(1, 2)] box_ineq2_std4_lo (.k2t 1 []) = false := by
+    checkLpTreeFlat56 [mkIneq4aG] none [(1, 2)] box_ineq4a_qpro_std (.k2t 1 []) = false := by
   decide +kernel
 
 end Kepler.Text.Local.QuadDirect
