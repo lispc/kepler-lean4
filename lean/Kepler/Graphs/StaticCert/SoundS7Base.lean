@@ -9,7 +9,7 @@
 -/
 module
 
-public import Kepler.Graphs.StaticCert.CheckerS7
+public import Kepler.Graphs.StaticCert.CheckerS7Spec
 public import Kepler.Graphs.StaticCert.SoundPrePrune
 public import Kepler.Graphs.StaticPeel.JordanPeel
 

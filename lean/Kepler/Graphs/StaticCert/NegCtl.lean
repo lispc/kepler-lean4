@@ -5,11 +5,15 @@
   non-isomorphic archive rejection, invalid Iso-DAG merge rejection, truncated stream rejection),
   ALL proved in pure kernel `by decide +kernel` with ZERO Mathlib and ZERO `native_decide`!
 -/
-import Kepler.Graphs.StaticCert.Checker
 import Kepler.Graphs.StaticCert.CheckerS7A
+import Kepler.Graphs.StaticCert.TriCertArchTree
 import Kepler.Graphs.StaticCert.QuadCertArchTree
+import Kepler.Graphs.ArchiveData.Tri
 
 namespace Kepler.Graphs.StaticCert
+
+open Kepler.Graphs.StaticCert.TriArchTree
+open Kepler.Graphs.StaticCert.QuadArchTree
 
 /-- Control 1 (Pinched 2-Sphere): Two tetrahedra pinched at vertex `0` (`nv = 7`).
 Must NOT match any `TriData` archive entry, and its `nv = 7 < 13` is rejected by `tame10`. -/
@@ -27,7 +31,7 @@ theorem negctl_pinched_2sphere_not_arch :
   decide +kernel
 
 theorem negctl_pinched_2sphere_tame10_prune :
-    checkPackedStaticDag 3 triArchTree triArchDepth [] pinched2SphereState [2 + 8 * 1] = true := by
+    checkPackedStaticDagS7A 3 triArchTree triArchDepth [] pinched2SphereState [2 + 8 * 1] = true := by
   decide +kernel
 
 /-- Control 2 (`tame10` `n = 12` Icosahedron boundary): 12 vertices, 20 triangles, every vertex
@@ -45,7 +49,7 @@ def icosahedronState : PeelState :=
     holes := [] }
 
 theorem negctl_icosahedron_not_pruned_by_singleV :
-    pruneSingleV 3 icosahedronState 0 = false := by
+    pruneSingleVS7 3 icosahedronState 0 = false := by
   decide +kernel
 
 theorem negctl_icosahedron_not_arch :
@@ -55,7 +59,7 @@ theorem negctl_icosahedron_not_arch :
   decide +kernel
 
 theorem negctl_icosahedron_pruned_by_tame10 :
-    checkPackedStaticDag 3 triArchTree triArchDepth [] icosahedronState [2 + 8 * 1] = true := by
+    checkPackedStaticDagS7A 3 triArchTree triArchDepth [] icosahedronState [2 + 8 * 1] = true := by
   decide +kernel
 
 /-- Control 3 (`tgt = 15410` exact threshold boundary):
@@ -77,7 +81,7 @@ theorem negctl_tgt_15410_faceSq_false :
   decide +kernel
 
 theorem negctl_tgt_15410_singleV_true :
-    pruneSingleV 4 sevenQuadsPlusClosed40 0 = true := by
+    pruneSingleVS7 4 sevenQuadsPlusClosed40 0 = true := by
   decide +kernel
 
 def sevenQuadsPlusClosed50 : PeelState :=
@@ -90,7 +94,7 @@ def sevenQuadsPlusClosed50 : PeelState :=
     holes := [] }
 
 theorem negctl_tgt_15410_singleV_below_false :
-    pruneSingleV 4 sevenQuadsPlusClosed50 0 = false := by
+    pruneSingleVS7 4 sevenQuadsPlusClosed50 0 = false := by
   decide +kernel
 
 /-- Control 4 (`S7` vs `S0` tightening): Closed vertex of type `(t=5, q=0, r5=1, r6=0)`
@@ -117,15 +121,15 @@ theorem negctl_s7_vs_s0_prune_true :
 (a) `D = 0` rejected; (b) column sum exceeding `D` (`(0, 1)` + `(1, 1)` sharing face `[0, 1, 2]`
 with `D = 1`) rejected; (c) out-of-range vertex `v ≥ P.nv` rejected! -/
 theorem negctl_farkas_zero_D :
-    pruneFarkas 4 sevenQuadsPlusClosed40 0 [(0, 1)] = false := by
+    pruneFarkasS7 4 sevenQuadsPlusClosed40 0 [(0, 0, 1)] = false := by
   decide +kernel
 
 theorem negctl_farkas_col_overflow :
-    pruneFarkas 4 sevenQuadsPlusClosed40 1 [(0, 1), (1, 1)] = false := by
+    pruneFarkasS7 4 sevenQuadsPlusClosed40 1 [(0, 0, 1), (0, 1, 1)] = false := by
   decide +kernel
 
 theorem negctl_farkas_oob_vertex :
-    pruneFarkas 4 sevenQuadsPlusClosed40 1 [(10, 1)] = false := by
+    pruneFarkasS7 4 sevenQuadsPlusClosed40 1 [(0, 10, 1)] = false := by
   decide +kernel
 
 /-- Control 6 (Non-isomorphic archive & non-bijective vertex map rejection):
@@ -161,7 +165,7 @@ theorem negctl_peel_iso_non_bij :
 /-- Control 8 (Truncated certificate stream rejection):
 An empty stream `[]` on `seedState 3` leaves `.todo (seedState 3)` unclosed and MUST return `false`! -/
 theorem negctl_truncated_stream :
-    checkPackedStaticDag 3 triArchTree triArchDepth [] (seedState 3) [] = false := by
+    checkPackedStaticDagS7A 3 triArchTree triArchDepth [] (seedState 3) [] = false := by
   decide +kernel
 
 /-- Control 9 (`CheckerS7A` strong-prune kernel twin negative controls):

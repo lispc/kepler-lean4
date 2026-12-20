@@ -1,7 +1,7 @@
 /-
   Stage M3.4: Pure-Kernel Zero-Mathlib `StaticPeel` Iso-DAG Certificate Checker
   (`Kepler.Graphs.StaticCert.CheckerSpec`).
-  Imports ONLY `Kepler.Graphs.StaticCert.Defs` and `Kepler.Graphs.ArchiveData.Tri`.
+  Imports ONLY `Kepler.Graphs.StaticCert.Defs`.
   ZERO Mathlib, ZERO `PlaneGraphs`, ZERO `Graph`, ZERO `sorry`, ZERO `native_decide`.
   Every hot path uses raw primitive recursion, `Nat.beq`/`Nat.ble`/`Nat.blt`, and
   zero `Option`/tuple allocation in the main streaming loop for maximum kernel WHNF speed.
@@ -9,7 +9,6 @@
 module
 
 public import Kepler.Graphs.StaticCert.Defs
-public import Kepler.Graphs.ArchiveData.Tri
 
 @[expose] public section
 
@@ -34,24 +33,6 @@ def ArchTree.getAt : Nat → ArchTree → Nat → Option (List (List Nat))
     if Nat.blt idx half then ArchTree.getAt d l idx
     else ArchTree.getAt d r (idx - half)
   | _, _, _ => none
-
-def buildArchTreeAux : Nat → List (List (List Nat)) → ArchTree × List (List (List Nat))
-  | 0, [] => (.empty, [])
-  | 0, g :: rest => (.leaf g, rest)
-  | d + 1, xs =>
-    let (l, xs1) := buildArchTreeAux d xs
-    match xs1 with
-    | [] => (.node l .empty, [])
-    | _ =>
-      let (r, xs2) := buildArchTreeAux d xs1
-      (.node l r, xs2)
-
-def buildArchTree (d : Nat) (xs : List (List (List Nat))) : ArchTree :=
-  (buildArchTreeAux d xs).1
-
-def triArchDepth : Nat := 4
-
-def triArchTree : ArchTree := buildArchTree triArchDepth Kepler.Graphs.TriData
 
 /-- O(log N) persistent binary trie mapping `slot : Nat` → `PeelState`. -/
 inductive StaticCertMap where
@@ -1008,30 +989,6 @@ def checkHolesDual (D : Nat) (duals : List (Nat × Nat)) : List (List Nat) → B
     if Nat.blt D cs then false
     else checkHolesDual D duals hs
 
-def sumDualRhs (maxFace : Nat) (P : PeelState) (noMoreQuads : Bool) :
-    List (Nat × Nat) → Nat → Option Nat
-  | [], acc => some acc
-  | (v, y) :: rest, acc =>
-    if Nat.ble P.nv v then none
-    else
-      let wv := minVertexWeight maxFace (vCountFinals P v) (vCountHoles P v) noMoreQuads
-      sumDualRhs maxFace P noMoreQuads rest (acc + y * wv)
-
-def pruneFarkas (maxFace : Nat) (P : PeelState) (D : Nat) (duals : List (Nat × Nat)) : Bool :=
-  if Nat.beq D 0 then false
-  else
-    let fsq := faceSqSum P.finals
-    let noMoreQuads := Nat.ble squanderTarget (fsq + 2058)
-    match sumDualRhs maxFace P noMoreQuads duals 0 with
-    | none => false
-    | some rhs0 =>
-      match checkFinalsDual D duals P.finals rhs0 with
-      | none => false
-      | some rhs =>
-        if checkHolesDual D duals P.holes then
-          Nat.ble (squanderTarget * D) rhs
-        else false
-
 /-! ## §5 Packed Instruction Stream & Zero-Allocation Tail-Recursive Stack Machine -/
 
 inductive StaticDagFrame where
@@ -1079,87 +1036,6 @@ def unpackBits5 : Nat → Nat → List Nat
   | 0, _ => []
   | n + 1, code => Nat.mod code 32 :: unpackBits5 n (Nat.div code 32)
 
-def effSplitMaxFace (maxFace : Nat) (P : PeelState) : Nat :=
-  if Nat.ble 4 maxFace && Nat.ble squanderTarget (faceSqSum P.finals + 2058) then 3
-  else maxFace
-
-def runPackedStaticWord (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
-    (w : Nat) (state : List StaticDagFrame × StaticCertMap) :
-    Option (List StaticDagFrame × StaticCertMap) :=
-  let (st, tbl) := drainCommits state.1 state.2
-  let tag := Nat.mod w 8
-  let body := Nat.div w 8
-  match st with
-  | .todo P :: rest =>
-    if Nat.beq tag 0 then
-      let holeIdx := Nat.mod body 16
-      let rot := Nat.div body 16
-      if Nat.blt holeIdx (listLenAux P.holes 0) then
-        some (pushTodos (staticPeelSuccsFast (effSplitMaxFace maxFace P) 15 P holeIdx rot) rest, tbl)
-      else none
-    else if Nat.beq tag 1 then
-      let holeIdx := Nat.mod body 16
-      let rot := Nat.mod (Nat.div body 16) 16
-      let slot := Nat.div body 256
-      if Nat.blt holeIdx (listLenAux P.holes 0) then
-        some (pushTodos (staticPeelSuccsFast (effSplitMaxFace maxFace P) 15 P holeIdx rot) (.commit slot P :: rest), tbl)
-      else none
-    else if Nat.beq tag 2 then
-      let sub := Nat.mod body 4
-      let r := Nat.div body 4
-      if Nat.beq sub 0 then
-        if Nat.ble squanderTarget (faceSqSum P.finals) then some (rest, tbl) else none
-      else if Nat.beq sub 1 then
-        match P.holes with
-        | [] => if Nat.blt P.nv 13 || Nat.blt 15 P.nv then some (rest, tbl) else none
-        | _ => none
-      else if Nat.beq sub 2 then
-        if pruneSingleV maxFace P (Nat.mod r 16) then some (rest, tbl) else none
-      else
-        if prunePairV maxFace P (Nat.mod r 16) (Nat.mod (Nat.div r 16) 16) then some (rest, tbl) else none
-    else if Nat.beq tag 3 then
-      if pruneFarkas maxFace P 1 (unpackMaskDuals 0 16 body) then some (rest, tbl) else none
-    else if Nat.beq tag 4 then
-      if pruneFarkas maxFace P (Nat.mod body 64) (unpackSmallDuals 16 (Nat.div body 64)) then some (rest, tbl) else none
-    else if Nat.beq tag 5 then
-      if pruneFarkas maxFace P (Nat.mod body 4294967296) (unpackLargeDuals 16 (Nat.div body 4294967296)) then
-        some (rest, tbl)
-      else none
-    else if Nat.beq tag 6 then
-      let mir := Nat.beq (Nat.mod body 2) 1
-      let slot := Nat.mod (Nat.div body 2) 1048576
-      match tbl.get slot with
-      | none => none
-      | some target =>
-        let r0 := Nat.div body 2097152
-        let powPerm := Nat.pow 16 P.nv
-        let perm := unpackNibbles4 P.nv (Nat.mod r0 powPerm)
-        let r1 := Nat.div r0 powPerm
-        let nh := listLenAux P.holes 0
-        let powH := Nat.pow 16 nh
-        let fmH := unpackNibbles4 nh (Nat.mod r1 powH)
-        let r2 := Nat.div r1 powH
-        let fmF := unpackBits5 (listLenAux P.finals 0) r2
-        if checkPeelIso P target perm fmF fmH mir then some (rest, tbl) else none
-    else
-      let mir := Nat.beq (Nat.mod body 2) 1
-      let archIdx := Nat.mod (Nat.div body 2) 4096
-      let r0 := Nat.div body 8192
-      let powPerm := Nat.pow 16 P.nv
-      let perm := unpackNibbles4 P.nv (Nat.mod r0 powPerm)
-      let r1 := Nat.div r0 powPerm
-      let fmF := unpackBits5 (listLenAux P.finals 0) r1
-      if checkArchLeaf arch archDepth P archIdx perm fmF mir then some (rest, tbl) else none
-  | _ => none
-
-def checkPackedStaticChunk (maxFace : Nat) (arch : ArchTree) (archDepth : Nat) :
-    List Nat → List StaticDagFrame × StaticCertMap → Option (List StaticDagFrame × StaticCertMap)
-  | [], state => some (drainCommits state.1 state.2)
-  | w :: ws, state =>
-    match runPackedStaticWord maxFace arch archDepth w state with
-    | none => none
-    | some state' => checkPackedStaticChunk maxFace arch archDepth ws state'
-
 def scanFinalsGmp : List (List Nat) → Nat → Nat → Nat × Nat
   | [], fsq, acc => (fsq, acc)
   | [a, b, c] :: fs, fsq, acc =>
@@ -1180,48 +1056,6 @@ def getVCGmp (acc v : Nat) : VCountP :=
 def getDual16 (tbl v : Nat) : Nat :=
   Nat.mod (Nat.div tbl (pow16v v)) 65536
 
-def buildDualGmpTQ : List (Nat × Nat) → Nat → Nat
-  | [], yA => yA
-  | (v, y) :: rest, yA => buildDualGmpTQ rest (yA + y * pow16v v)
-
-def checkFinalsDualGmpTQ (D yA : Nat) : List (List Nat) → Nat → Option Nat
-  | [], acc => some acc
-  | [a, b, c] :: fs, acc =>
-    let cs := getDual16 yA a + getDual16 yA b + getDual16 yA c
-    if Nat.blt D cs then none else checkFinalsDualGmpTQ D yA fs acc
-  | [a, b, c, d] :: fs, acc =>
-    let cs := getDual16 yA a + getDual16 yA b + getDual16 yA c + getDual16 yA d
-    if Nat.blt D cs then none else checkFinalsDualGmpTQ D yA fs (acc + (D - cs) * 2058)
-  | f :: fs, acc =>
-    let flen := listLenAux f 0
-    let cs := dualSumOnList f [] 0
-    if Nat.blt D cs then none else checkFinalsDualGmpTQ D yA fs (acc + (D - cs) * squanderFaceFast flen)
-
-def sumDualRhsGmpTQ (maxFace : Nat) (P : PeelState) (noMoreQuads : Bool) (vc : Nat) :
-    List (Nat × Nat) → Nat → Option Nat
-  | [], acc => some acc
-  | (v, y) :: rest, acc =>
-    if Nat.ble P.nv v then none
-    else
-      let wv := minVertexWeight maxFace (getVCGmp vc v) (vCountHoles P v) noMoreQuads
-      sumDualRhsGmpTQ maxFace P noMoreQuads vc rest (acc + y * wv)
-
-def pruneFarkasGmpTQ (maxFace : Nat) (P : PeelState) (D : Nat) (duals : List (Nat × Nat)) : Bool :=
-  if Nat.beq D 0 then false
-  else
-    let (fsq, vc) := scanFinalsGmp P.finals 0 0
-    let noMoreQuads := Nat.ble squanderTarget (fsq + 2058)
-    match sumDualRhsGmpTQ maxFace P noMoreQuads vc duals 0 with
-    | none => false
-    | some rhs0 =>
-      let yA := buildDualGmpTQ duals 0
-      match checkFinalsDualGmpTQ D yA P.finals rhs0 with
-      | none => false
-      | some rhs =>
-        if checkHolesDual D duals P.holes then
-          Nat.ble (squanderTarget * D) rhs
-        else false
-
 def specInfo : List (Nat × Nat) → Nat → Nat → Nat × Nat
   | [], lastCi, acc => (lastCi, acc)
   | (ci, p) :: rest, _, acc => specInfo rest ci (acc + p + 1)
@@ -1231,178 +1065,5 @@ def specC1Open (m : Nat) (sp : PeelSpec) : Bool :=
   | (2, 0) :: _ => false
   | [] => !(Nat.beq sp.pClose 0 && Nat.beq m 2)
   | _ => true
-
-def checkPruneKnown (maxFace fsq : Nat) (c : VCountP) (hOcc : Nat) : Bool :=
-  let noMoreQuads := Nat.ble squanderTarget (fsq + 2058)
-  let minW := minVertexWeight maxFace c hOcc noMoreQuads
-  Nat.ble (squanderTarget + placedFaceSq c) (fsq + minW)
-
-def pushSpecsPrePruned (P : PeelState) (C : List Nat) (m : Nat)
-    (holesRest : List (List Nat)) (c0 c1 : Nat)
-    (k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o : Bool) :
-    List PeelSpec → List StaticDagFrame → List StaticDagFrame
-  | [], st => st
-  | sp :: sps, st =>
-    let (lastCi, extraLen) := specInfo sp.contacts 1 0
-    let k := 2 + extraLen + sp.pClose
-    let c0Open := !(Nat.beq sp.pClose 0 && Nat.beq m (lastCi + 1))
-    let c1Open := specC1Open m sp
-    let killed :=
-      match k with
-      | 3 => (if c0Open then k3_0o else k3_0c) || (if c1Open then k3_1o else k3_1c)
-      | 4 => (if c0Open then k4_0o else k4_0c) || (if c1Open then k4_1o else k4_1c)
-      | _ => false
-    if killed then
-      pushSpecsPrePruned P C m holesRest c0 c1 k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o sps st
-    else
-      let child := applyPeelSpecFastC P C m holesRest c0 c1 sp
-      let closedBad :=
-        match child.holes with
-        | [] => Nat.blt child.nv 13 || Nat.blt 15 child.nv
-        | _ => false
-      if closedBad then
-        pushSpecsPrePruned P C m holesRest c0 c1 k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o sps st
-      else
-        StaticDagFrame.todo child ::
-          pushSpecsPrePruned P C m holesRest c0 c1 k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o sps st
-
-def checkPackedStaticStep (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
-    (w : Nat) (P : PeelState) (rest : List StaticDagFrame) (tbl : StaticCertMap)
-    (cont : List StaticDagFrame → StaticCertMap → Bool) : Bool :=
-  let tag := Nat.mod w 8
-  let body := Nat.div w 8
-  if Nat.beq tag 0 then
-    let holeIdx := Nat.mod body 16
-    let rot := Nat.div body 16
-    if Nat.blt holeIdx (listLenAux P.holes 0) then
-      cont (pushTodos (staticPeelSuccsFast (effSplitMaxFace maxFace P) 15 P holeIdx rot) rest) tbl
-    else false
-  else if Nat.beq tag 1 then
-    let holeIdx := Nat.mod body 16
-    let rot := Nat.mod (Nat.div body 16) 16
-    let slot := Nat.div body 256
-    if Nat.blt holeIdx (listLenAux P.holes 0) then
-      let h0 := match listGetOpt P.holes holeIdx with | some h => h | none => []
-      let C := rotateFast h0 rot
-      let m := listLenAux C 0
-      let c0 := natGet C 0
-      let c1 := natGet C 1
-      let holesRest := eraseIdxFast P.holes holeIdx
-      let (fsqP, cnt0, cnt1) := twoVScanFinals c0 c1 P.finals 0 0 0 0 0 0 0 0 0
-      let effMaxF := if Nat.ble 4 maxFace && Nat.ble squanderTarget (fsqP + 2058) then 3 else maxFace
-      let c0Ok := Nat.blt c0 P.nv
-      let c1Ok := Nat.blt c1 P.nv
-      let hRest0 := vCountHolesAux c0 holesRest 0
-      let hRest1 := vCountHolesAux c1 holesRest 0
-      let k3_0c := c0Ok && checkPruneKnown maxFace fsqP ⟨cnt0.t + 1, cnt0.q, cnt0.r5, cnt0.r6⟩ hRest0
-      let k3_0o := c0Ok && checkPruneKnown maxFace fsqP ⟨cnt0.t + 1, cnt0.q, cnt0.r5, cnt0.r6⟩ (hRest0 + 1)
-      let k3_1c := c1Ok && checkPruneKnown maxFace fsqP ⟨cnt1.t + 1, cnt1.q, cnt1.r5, cnt1.r6⟩ hRest1
-      let k3_1o := c1Ok && checkPruneKnown maxFace fsqP ⟨cnt1.t + 1, cnt1.q, cnt1.r5, cnt1.r6⟩ (hRest1 + 1)
-      let (k4_0c, k4_0o, k4_1c, k4_1o) :=
-        if Nat.ble 4 effMaxF then
-          let fsq4 := fsqP + 2058
-          (c0Ok && checkPruneKnown maxFace fsq4 ⟨cnt0.t, cnt0.q + 1, cnt0.r5, cnt0.r6⟩ hRest0,
-           c0Ok && checkPruneKnown maxFace fsq4 ⟨cnt0.t, cnt0.q + 1, cnt0.r5, cnt0.r6⟩ (hRest0 + 1),
-           c1Ok && checkPruneKnown maxFace fsq4 ⟨cnt1.t, cnt1.q + 1, cnt1.r5, cnt1.r6⟩ hRest1,
-           c1Ok && checkPruneKnown maxFace fsq4 ⟨cnt1.t, cnt1.q + 1, cnt1.r5, cnt1.r6⟩ (hRest1 + 1))
-        else (false, false, false, false)
-      let kill4All := (k4_0c && k4_0o) || (k4_1c && k4_1o)
-      let effMaxF2 := if Nat.beq effMaxF 4 && kill4All then 3 else effMaxF
-      if Nat.beq effMaxF2 3 && ((k3_0c && k3_0o) || (k3_1c && k3_1o)) then
-        cont (.commit slot P :: rest) tbl
-      else
-        let adj := buildAdjGmp P.finals 0
-        let specs := validSpecsGmp effMaxF2 15 P.nv adj C m effMaxF2 1 2 0 []
-        cont (pushSpecsPrePruned P C m holesRest c0 c1
-          k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o specs (.commit slot P :: rest)) tbl
-    else false
-  else if Nat.beq tag 2 then
-    let sub := Nat.mod body 4
-    let r := Nat.div body 4
-    if Nat.beq sub 0 then
-      if Nat.ble squanderTarget (faceSqSum P.finals) then cont rest tbl else false
-    else if Nat.beq sub 1 then
-      match P.holes with
-      | [] => if Nat.blt P.nv 13 || Nat.blt 15 P.nv then cont rest tbl else false
-      | _ => false
-    else if Nat.beq sub 2 then
-      if pruneSingleV maxFace P (Nat.mod r 16) then cont rest tbl else false
-    else
-      if prunePairV maxFace P (Nat.mod r 16) (Nat.mod (Nat.div r 16) 16) then cont rest tbl else false
-  else if Nat.beq tag 3 then
-    if pruneFarkasGmpTQ maxFace P 1 (unpackMaskDuals 0 16 body) then cont rest tbl else false
-  else if Nat.beq tag 4 then
-    if pruneFarkasGmpTQ maxFace P (Nat.mod body 64) (unpackSmallDuals 16 (Nat.div body 64)) then cont rest tbl else false
-  else if Nat.beq tag 5 then
-    if pruneFarkas maxFace P (Nat.mod body 4294967296) (unpackLargeDuals 16 (Nat.div body 4294967296)) then
-      cont rest tbl
-    else false
-  else if Nat.beq tag 6 then
-    let mir := Nat.beq (Nat.mod body 2) 1
-    let slot := Nat.mod (Nat.div body 2) 1048576
-    match tbl.get slot with
-    | none => false
-    | some target =>
-      let r0 := Nat.div body 2097152
-      let powPerm := pow4v P.nv
-      let permBits := Nat.mod r0 powPerm
-      let r1 := Nat.div r0 powPerm
-      let nh := listLenAux P.holes 0
-      let powH := pow4v nh
-      let fmH := unpackNibbles4 nh (Nat.mod r1 powH)
-      let r2 := Nat.div r1 powH
-      let fmF := unpackBits5 (listLenAux P.finals 0) r2
-      if checkPeelIsoBits P target permBits fmF fmH mir then cont rest tbl else false
-  else
-    let mir := Nat.beq (Nat.mod body 2) 1
-    let archIdx := Nat.mod (Nat.div body 2) 4096
-    let r0 := Nat.div body 8192
-    let powPerm := pow4v P.nv
-    let perm := unpackNibbles4 P.nv (Nat.mod r0 powPerm)
-    let r1 := Nat.div r0 powPerm
-    let fmF := unpackBits5 (listLenAux P.finals 0) r1
-    if checkArchLeaf arch archDepth P archIdx perm fmF mir then cont rest tbl else false
-
-def checkPackedStaticLoop (maxFace : Nat) (arch : ArchTree) (archDepth : Nat) :
-    List Nat → List StaticDagFrame → StaticCertMap → Bool
-  | [], st, tbl =>
-    match drainCommits st tbl with
-    | ([], _) => true
-    | _ => false
-  | w :: ws, .todo P :: rest, tbl =>
-    checkPackedStaticStep maxFace arch archDepth w P rest tbl
-      (checkPackedStaticLoop maxFace arch archDepth ws)
-  | w :: ws, .commit slot P :: rest, tbl =>
-    let (st, tbl') := drainCommits rest (tbl.set slot P)
-    match st with
-    | .todo Q :: rest' =>
-      checkPackedStaticStep maxFace arch archDepth w Q rest' tbl'
-        (checkPackedStaticLoop maxFace arch archDepth ws)
-    | _ => false
-  | _ :: _, [], _ => false
-
-def checkPackedStaticDagSpec (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
-    (seedEntries : List (Nat × PeelState)) (root : PeelState) (ps : List Nat) : Bool :=
-  checkPackedStaticLoop maxFace arch archDepth ps [.todo root] (StaticCertMap.ofList seedEntries)
-
-def listListEqNat : List (List Nat) → List (List Nat) → Bool
-  | [], [] => true
-  | a :: as, b :: bs => if listEqNat a b then listListEqNat as bs else false
-  | _, _ => false
-
-def eqTodoFrames : List StaticDagFrame → List StaticDagFrame → Bool
-  | [], [] => true
-  | .todo P₁ :: r₁, .todo P₂ :: r₂ =>
-    Nat.beq P₁.nv P₂.nv &&
-    listListEqNat P₁.finals P₂.finals &&
-    listListEqNat P₁.holes P₂.holes &&
-    eqTodoFrames r₁ r₂
-  | _, _ => false
-
-def checkStaticFrontier (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
-    (root : PeelState) (prefixWords : List Nat) (frontier : List PeelState) : Bool :=
-  match checkPackedStaticChunk maxFace arch archDepth prefixWords ([.todo root], .empty) with
-  | some (st, _) => eqTodoFrames st (pushTodos frontier [])
-  | none => false
 
 end Kepler.Graphs.StaticCert

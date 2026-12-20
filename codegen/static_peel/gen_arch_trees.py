@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate literal balanced ArchTree modules for StaticCert (Hex / Pent / Quad).
+"""Generate literal balanced ArchTree modules for StaticCert (Tri / Quad / Hex / Pent).
 
 Zero hardcoded local paths: all paths are passed via CLI flags.
 Emits zero-Mathlib `ArchTree` modules (`noncomputable def` to skip bytecode/IR codegen)
-and (for Hex / Pent) separate `ArchToList` modules proving `archTree.toListAux [] = <Fam>Data := rfl`.
+and separate `ArchToList` modules proving `archTree.toListAux [] = <Fam>Data := rfl`.
 """
 import argparse
 import hashlib
@@ -111,6 +111,8 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
         fam_cap, depth, n_sub_files = "Pent", 14, 8
     elif family == "quad":
         fam_cap, depth, n_sub_files = "Quad", 11, 1
+    elif family == "tri":
+        fam_cap, depth, n_sub_files = "Tri", 4, 1
     else:
         raise ValueError(f"Unsupported family: {family}")
 
@@ -118,7 +120,7 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
     assert len(graphs) <= (1 << depth), f"{len(graphs)} > 2^{depth}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    sub_depth = 5  # 32 leaves per sub_k
+    sub_depth = min(5, depth)  # up to 32 leaves per sub_k
     sub_size = 1 << sub_depth
     n_subs = (len(graphs) + sub_size - 1) // sub_size
     sub_names = [f"sub_{i:03d}" for i in range(n_subs)]
@@ -134,52 +136,10 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
         f"-- DO NOT HAND-EDIT\n"
     )
 
-    if family == "quad":
-        # Quad exports `quadArchDepth`/`quadArchTree` directly in `Kepler.Graphs.StaticCert`
-        # (with `sub_*` isolated under `QuadArchTree` to avoid collisions with Hex/Pent).
-        # `quadArchTree_toList` lives in `SoundFastEq.lean`, so no `QuadCertArchToList.lean` is emitted.
-        sub_ns = f"Kepler.Graphs.StaticCert.{fam_cap}ArchTree"
-        lines = [
-            header,
-            "module",
-            "",
-            "public import Kepler.Graphs.StaticCert.CheckerSpec",
-            "",
-            "@[expose] public section",
-            "",
-            "namespace Kepler.Graphs.StaticCert",
-            "",
-            "set_option maxRecDepth 1000000",
-            "set_option maxHeartbeats 0",
-            "",
-            f"namespace {fam_cap}ArchTree",
-            "",
-        ]
-        for i in range(n_subs):
-            lo = i * sub_size
-            chunk = [fmt_graph(g) for g in graphs[lo : lo + sub_size]]
-            expr = build_tree_expr(chunk, 0, sub_size, sub_depth)
-            lines.append(f"noncomputable def {sub_names[i]} : ArchTree :=")
-            lines.append(f"  {expr}")
-            lines.append("")
-        lines.append(f"end {fam_cap}ArchTree")
-        lines.append("")
-        lines.append(f"def {depth_name} : Nat := {depth}")
-        lines.append("")
-        qualified_subs = [f"{fam_cap}ArchTree.{s}" for s in sub_names]
-        root_expr = build_sub_node_expr(qualified_subs, 0, depth - sub_depth)
-        lines.append(f"noncomputable def {tree_name} : ArchTree :=")
-        lines.append(f"  {root_expr}")
-        lines.append("")
-        lines.append("end Kepler.Graphs.StaticCert")
-        (out_dir / f"{fam_cap}CertArchTree.lean").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"Emitted {fam_cap}CertArchTree ({len(graphs)} graphs, depth={depth}, {n_subs} subtrees, 1 subfile)")
-        return
-
     if n_sub_files == 1:
         lines = [
             header,
-            "import Kepler.Graphs.StaticCert.Checker",
+            "import Kepler.Graphs.StaticCert.CheckerSpec",
             "",
             f"namespace {ns}",
             "open Kepler.Graphs.StaticCert",
@@ -215,7 +175,7 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
             sub_mods.append(mod)
             lines = [
                 header,
-                "import Kepler.Graphs.StaticCert.Checker",
+                "import Kepler.Graphs.StaticCert.CheckerSpec",
                 "",
                 f"namespace {ns}",
                 "open Kepler.Graphs.StaticCert",
@@ -234,7 +194,7 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
             lines.append(f"end {ns}")
             (out_dir / f"{mod}.lean").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-        lines = [header, "import Kepler.Graphs.StaticCert.Checker"]
+        lines = [header, "import Kepler.Graphs.StaticCert.CheckerSpec"]
         for mod in sub_mods:
             lines.append(f"import Kepler.Graphs.StaticCert.{mod}")
         lines += [
@@ -276,7 +236,7 @@ def emit_family(family: str, archive_path: pathlib.Path, out_dir: pathlib.Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--family", required=True, choices=["hex", "pent", "quad"])
+    ap.add_argument("--family", required=True, choices=["tri", "quad", "hex", "pent"])
     ap.add_argument("--archive", required=True)
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()

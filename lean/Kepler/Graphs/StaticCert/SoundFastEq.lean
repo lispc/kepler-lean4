@@ -7,8 +7,6 @@
 module
 
 public import Kepler.Graphs.StaticCert.SoundMirror
-public import Kepler.Graphs.StaticCert.QuadCertArchTree
-public import Kepler.Graphs.ArchiveData.Quad
 
 @[expose] public section
 
@@ -49,54 +47,6 @@ theorem archTree_getAt_mem {d : ℕ} {t : ArchTree} {idx : ℕ} {a : List (List 
       · exact Or.inl (ih h)
       · exact Or.inr (ih h)
     | empty | leaf _ => simp [ArchTree.getAt] at h
-
-private theorem buildArchTreeAux_spec (d : ℕ) (xs : List (List (List ℕ))) :
-    (buildArchTreeAux d xs).1.toListAux (buildArchTreeAux d xs).2 = xs ∧
-    (buildArchTreeAux d xs).2 = xs.drop (2 ^ d) := by
-  induction d generalizing xs with
-  | zero =>
-    cases xs with
-    | nil => simp [buildArchTreeAux, ArchTree.toListAux]
-    | cons g rest => simp [buildArchTreeAux, ArchTree.toListAux]
-  | succ d ih =>
-    unfold buildArchTreeAux
-    have h1 := ih xs
-    rcases haux1 : buildArchTreeAux d xs with ⟨l, xs1⟩
-    rw [haux1] at h1
-    rcases h1 with ⟨hl, hxs1⟩
-    dsimp only
-    cases xs1 with
-    | nil =>
-      refine ⟨?_, ?_⟩
-      · simpa [ArchTree.toListAux] using hl
-      · have hlen : xs.length ≤ 2 ^ d := List.drop_eq_nil_iff.mp hxs1.symm
-        have hlen2 : xs.length ≤ 2 ^ (d + 1) := le_trans hlen (Nat.pow_le_pow_right (by omega) (Nat.le_succ d))
-        exact (List.drop_eq_nil_iff.mpr hlen2).symm
-    | cons y ys =>
-      have h2 := ih (y :: ys)
-      rcases haux2 : buildArchTreeAux d (y :: ys) with ⟨r, xs2⟩
-      rw [haux2] at h2
-      rcases h2 with ⟨hr, hxs2⟩
-      refine ⟨?_, ?_⟩
-      · simp only [ArchTree.toListAux, hr, hl]
-      · dsimp only at hxs1 hxs2 ⊢
-        rw [hxs2, hxs1, List.drop_drop, Nat.pow_succ]; congr 1; omega
-
-theorem buildArchTree_toList (d : ℕ) (xs : List (List (List ℕ))) (h : xs.length ≤ 2 ^ d) :
-    (buildArchTree d xs).toListAux [] = xs := by
-  have hs := buildArchTreeAux_spec d xs
-  have hnil : (buildArchTreeAux d xs).2 = [] := by
-    rw [hs.2]; exact List.drop_eq_nil_iff.mpr h
-  have h1 := hs.1
-  rw [hnil] at h1
-  exact h1
-
-theorem triArchTree_toList : triArchTree.toListAux [] = Kepler.Graphs.TriData :=
-  buildArchTree_toList triArchDepth Kepler.Graphs.TriData (by decide)
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem quadArchTree_toList : quadArchTree.toListAux [] = Kepler.Graphs.QuadData := rfl
 
 private theorem StaticCertMap.getAux_empty (fuel k : ℕ) :
     StaticCertMap.getAux fuel .empty k = none := by

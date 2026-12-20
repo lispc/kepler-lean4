@@ -9,7 +9,7 @@
 -/
 module
 
-public import Kepler.Graphs.StaticCert.Checker
+public import Kepler.Graphs.StaticCert.CheckerSpec
 public import Kepler.Graphs.StaticPeel.JordanPeelTopo
 public import Kepler.Graphs.StaticPeel.TameFgraphBridge
 public import Mathlib.Algebra.BigOperators.Fin

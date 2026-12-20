@@ -22,19 +22,6 @@ open Kepler.Assembly
 open Kepler.Graphs
 open Kepler.Text.Tame.Static
 
-private theorem runSplitS7A_tail (maxFace : Nat) (P : PeelState) (hi rot vcl veff veff2 : Nat)
-    (st0 newFs : List StaticDagFrame) (h : runSplitS7A maxFace P hi rot vcl veff veff2 [] = some newFs) :
-    runSplitS7A maxFace P hi rot vcl veff veff2 st0 = some (newFs ++ st0) := by
-  unfold runSplitS7A at h ⊢; dsimp only at h ⊢
-  cases hlt : Nat.blt hi (listLenAux P.holes 0)
-  · rw [hlt] at h; cases h
-  · rw [hlt] at h
-    have hite : ∀ (c : Bool) (x y : List StaticDagFrame), x ++ st0 = y →
-        (if c = true then some ([] : List StaticDagFrame) else some x) = some newFs →
-        (if c = true then some st0 else some y) = some (newFs ++ st0) := fun c x y hxy hx => by
-      cases c <;> (injection hx with h1; subst h1; simp [hxy])
-    exact hite _ _ _ (pushSpecsPrePrunedS7A_tail _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) h
-
 def AllCertTblS7A (maxFace : ℕ) (arch : List (List (List ℕ))) (tbl : TblS7A) : Prop :=
   Map4Wf 4 tbl.low ∧ ∀ slot Q, tblS7AGet tbl slot = some Q → CertifiedS7 maxFace arch Q
 
@@ -90,105 +77,6 @@ private theorem allCertTable_singleton0 {maxFace : ℕ} {arch : List (List (List
     rcases getAux_setAux_mem 20 .empty 0 s target Q hq with rfl | hq'
     · exact ht
     · cases hq'
-
-private theorem checkPackedStaticStepS7_ge2_rest (maxFace : Nat) (arch : ArchTree) (archDepth w : Nat)
-    (P : PeelState) (st1 st2 : List StaticDagFrame) (tbl : StaticCertMap) (cont : List StaticDagFrame → StaticCertMap → Bool)
-    (htag : 2 ≤ Nat.mod w 8) :
-    checkPackedStaticStepS7 maxFace arch archDepth w P st1 tbl (fun _ tbl' => cont st2 tbl') =
-    checkPackedStaticStepS7 maxFace arch archDepth w P st2 tbl cont := by
-  unfold checkPackedStaticStepS7; dsimp only
-  have h0 : Nat.beq (Nat.mod w 8) 0 = false := by cases h : Nat.beq (Nat.mod w 8) 0; rfl; have := Nat.eq_of_beq_eq_true h; omega
-  have h1 : Nat.beq (Nat.mod w 8) 1 = false := by cases h : Nat.beq (Nat.mod w 8) 1; rfl; have := Nat.eq_of_beq_eq_true h; omega
-  simp only [h0, h1, Bool.false_eq_true, ↓reduceIte]
-
-private theorem checkPackedStaticStepS7ASlow_sound (maxFace : Nat) (arch : ArchTree) (archDepth w : Nat)
-    (P : PeelState) (rest : List DagFrameS7A) (tbl : TblS7A)
-    (contK : List DagFrameS7A → TblS7A → Bool)
-    (hcont : ∀ st' tbl', FramesInv st' → tbl' = tbl → contK st' tbl' = true → StackAllDoneS7 maxFace (arch.toListAux []) (mapFrameToSpec st'))
-    (hrest : FramesInv rest)
-    (htbl : AllCertTblS7A maxFace (arch.toListAux []) tbl)
-    (h : checkPackedStaticStepS7ASlow maxFace arch archDepth w P rest tbl contK = true) :
-    CertifiedS7 maxFace (arch.toListAux []) P ∧ StackAllDoneS7 maxFace (arch.toListAux []) (mapFrameToSpec rest) := by
-  unfold checkPackedStaticStepS7ASlow at h; dsimp only at h
-  rw [land_7_eq_mod8, shiftRight_3_eq_div8] at h
-  have hsr8 : ∀ n, Nat.shiftRight n 8 = Nat.div (Nat.div n 16) 16 := fun n => by rw [shiftRight_8_eq_div256]; exact (Nat.div_div_eq_div_mul n 16 16).symm
-  by_cases h01 : Nat.ble (Nat.mod w 8) 1 = true
-  · have hspec : checkPackedStaticStepS7A maxFace arch archDepth w P (mapFrameToSpec rest) .empty
-        (fun st' _ => decide (StackAllDoneS7 maxFace (arch.toListAux []) st')) = true := by
-      unfold checkPackedStaticStepS7A; dsimp only
-      have hlt2 : Nat.mod w 8 < 2 := by have := Nat.ble_eq.mp h01; omega
-      generalize Nat.mod w 8 = tag at h h01 hlt2 ⊢; generalize Nat.div w 8 = body at h ⊢
-      match tag with
-      | 0 =>
-        simp only [show Nat.ble 0 1 = true from rfl, show Nat.beq 0 0 = true from rfl, ↓reduceIte] at h ⊢
-        simp only [land_15_eq_mod16, shiftRight_4_eq_div16, hsr8, land_31_eq_mod32, shiftRight_13_eq, shiftRight_18_eq, runSplitS7AK_eq, appendS7AK_eq] at h
-        cases hrs : runSplitS7A maxFace P _ _ _ _ _ []
-        · rw [hrs] at h; cases h
-        · rw [hrs] at h; dsimp only at h; rename_i newFs
-          rw [runSplitS7A_tail _ _ _ _ _ _ _ _ _ hrs, ← mapFrameToSpec_mapTodoSlow newFs, ← appendFast_eq, ← mapFrameToSpec_append]
-          exact decide_eq_true (hcont _ tbl (framesInv_append (framesInv_mapTodoSlow _) hrest) rfl h)
-      | 1 =>
-        simp only [show Nat.ble 1 1 = true from rfl, show Nat.beq 1 0 = false from rfl, show Nat.beq 1 1 = true from rfl, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        simp only [land_15_eq_mod16, shiftRight_4_eq_div16, hsr8, land_31_eq_mod32, shiftRight_13_eq, shiftRight_18_eq, shiftRight_23_eq, runSplitS7AK_eq, appendS7AK_eq] at h
-        cases hrs : runSplitS7A maxFace P _ _ _ _ _ []
-        · rw [hrs] at h; cases h
-        · rw [hrs] at h; dsimp only at h; rename_i newFs
-          have hsub : runSplitS7A maxFace P (Nat.mod body 16) (Nat.mod (Nat.div body 16) 16) (Nat.mod (Nat.div (Nat.div body 16) 16) 32)
-              (Nat.mod (Nat.div (Nat.div (Nat.div body 16) 16) 32) 32) (Nat.mod (Nat.div (Nat.div (Nat.div (Nat.div body 16) 16) 32) 32) 32)
-              (.commit (Nat.div (Nat.div (Nat.div (Nat.div (Nat.div body 16) 16) 32) 32) 32) P :: mapFrameToSpec rest) =
-              some (mapFrameToSpec (appendFast (mapTodoSlowS7A newFs) (.commit (Nat.div (Nat.div (Nat.div (Nat.div (Nat.div body 16) 16) 32) 32) 32) P :: rest))) := by
-            rw [runSplitS7A_tail _ _ _ _ _ _ _ _ _ hrs, mapFrameToSpec_append, mapFrameToSpec_mapTodoSlow, appendFast_eq]; rfl
-          rw [hsub]; exact decide_eq_true (hcont _ tbl (framesInv_append (framesInv_mapTodoSlow _) (fun f hm => by rcases List.mem_cons.mp hm with rfl | hm'; trivial; exact hrest f hm')) rfl h)
-      | _ + 2 => omega
-    exact checkPackedStaticStepS7A_sound (fun _ _ hq => by cases hq) (fun st' _ _ hd => of_decide_eq_true hd) hspec
-  · have hge2 : 2 ≤ Nat.mod w 8 := by have : ¬ (Nat.mod w 8 ≤ 1) := fun hl => h01 (Nat.ble_eq.mpr hl); omega
-    have h0 : Nat.beq (Nat.mod w 8) 0 = false := by cases hb : Nat.beq (Nat.mod w 8) 0; rfl; have := Nat.eq_of_beq_eq_true hb; omega
-    have h1 : Nat.beq (Nat.mod w 8) 1 = false := by cases hb : Nat.beq (Nat.mod w 8) 1; rfl; have := Nat.eq_of_beq_eq_true hb; omega
-    rw [Bool.eq_false_iff.mpr h01] at h; dsimp only at h
-    by_cases h6 : Nat.beq (Nat.mod w 8) 6 = true
-    · rw [h6] at h; dsimp only at h
-      rw [land_1_eq_mod2, shiftRight_1_eq_div2, land_1048575_eq_mod1048576] at h
-      set slot := Nat.mod (Nat.div (Nat.div w 8) 2) 1048576
-      cases hget : tblS7AGet tbl slot with
-      | none => rw [hget] at h; cases h
-      | some target =>
-        rw [hget] at h; dsimp only at h
-        have hsh2 : ∀ v, Nat.shiftLeft v 2 = Nat.mul 4 v := fun v => by rw [nat_shiftLeft_eq]; change v * 4 = 4 * v; exact Nat.mul_comm v 4
-        rw [shiftRight_21_eq_div, hsh2, hsh2, land_shift_sub_one_eq_mod, shiftRight_eq_div_shift, listLenS7AK_eq, land_shift_sub_one_eq_mod, shiftRight_eq_div_shift, listLenS7AK_eq,
-          unpackNibbles4K_eq, unpackBits5K_eq, ← pow4v_eq_shift P.nv, ← pow4v_eq_shift (listLenAux P.holes 0)] at h
-        cases hiso : checkPeelIsoBitsS7AFast P target _ _ _ _
-        · rw [hiso] at h; cases h
-        · rw [hiso] at h
-          have hstep : checkPackedStaticStepS7 maxFace arch archDepth (6 + 8 * (Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152))) P [] (StaticCertMap.empty.set 0 target) (fun st' _ => st'.isEmpty) = true := by
-            unfold checkPackedStaticStepS7; dsimp only
-            have hm8 : Nat.mod (6 + 8 * (Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152))) 8 = 6 := by change (6 + 8 * _) % 8 = 6; omega
-            have hd8 : Nat.div (6 + 8 * (Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152))) 8 = Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152) := by change (6 + 8 * _) / 8 = _; omega
-            rw [hm8, hd8]
-            simp only [show Nat.beq 6 0 = false from rfl, show Nat.beq 6 1 = false from rfl, show Nat.beq 6 2 = false from rfl,
-              show Nat.beq 6 3 = false from rfl, show Nat.beq 6 4 = false from rfl, show Nat.beq 6 5 = false from rfl,
-              show Nat.beq 6 6 = true from rfl, Bool.false_eq_true, ↓reduceIte]
-            have hm2 : Nat.mod (Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152)) 2 = Nat.mod (Nat.div w 8) 2 := by
-              change ((w.div 8).mod 2 + 2 * (1048576 * (w.div 8).div 2097152)) % 2 = (w.div 8).mod 2
-              rw [Nat.add_mul_mod_self_left, show (w.div 8).mod 2 = (w.div 8) % 2 from rfl, Nat.mod_mod]
-            have hd2 : Nat.div (Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152)) 2 = 1048576 * Nat.div (Nat.div w 8) 2097152 := by
-              change ((w.div 8).mod 2 + 2 * (1048576 * (w.div 8).div 2097152)) / 2 = 1048576 * (w.div 8).div 2097152
-              rw [Nat.add_mul_div_left _ _ (by decide : 0 < 2), show (w.div 8).mod 2 = (w.div 8) % 2 from rfl, Nat.div_eq_of_lt (Nat.mod_lt _ (by decide : 0 < 2)), Nat.zero_add]
-            have hs0 : Nat.mod (1048576 * Nat.div (Nat.div w 8) 2097152) 1048576 = 0 := Nat.mul_mod_right 1048576 _
-            have hq2m : Nat.div (Nat.mod (Nat.div w 8) 2 + 2 * (1048576 * Nat.div (Nat.div w 8) 2097152)) 2097152 = Nat.div (Nat.div w 8) 2097152 := by
-              change ((w.div 8).mod 2 + 2 * (1048576 * (w.div 8).div 2097152)) / 2097152 = (w.div 8).div 2097152
-              have hlt : (w.div 8).mod 2 < 2097152 := Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide)
-              rw [← Nat.mul_assoc, show 2 * 1048576 = 2097152 from rfl, Nat.add_mul_div_left _ _ (by decide : 0 < 2097152), Nat.div_eq_of_lt hlt, Nat.zero_add]
-            rw [hm2, hd2, hs0, singleton0_get, hq2m]
-            simp only [checkPeelIsoBitsS7AFast_imp _ _ _ _ _ _ hiso, ↓reduceIte]; rfl
-          exact ⟨(checkPackedStaticStepS7_sound (allCertTable_singleton0 (htbl.2 slot target hget)) (fun st' _ _ hst' => by cases st' with | nil => exact trivial | cons _ _ => cases hst') hstep).1, hcont rest tbl hrest rfl h⟩
-    · rw [Bool.eq_false_iff.mpr h6] at h
-      have hspec : checkPackedStaticStepS7A maxFace arch archDepth w P (mapFrameToSpec rest) .empty
-          (fun st' _ => decide (StackAllDoneS7 maxFace (arch.toListAux []) st')) = true := by
-        unfold checkPackedStaticStepS7A; dsimp only
-        simp only [h0, h1, Bool.false_eq_true, ↓reduceIte]
-        rw [← checkPackedStaticStepS7_ge2_rest maxFace arch archDepth w P [] (mapFrameToSpec rest) .empty (fun st' _ => decide (StackAllDoneS7 maxFace (arch.toListAux []) st')) hge2]
-        exact checkPackedStaticStepS7K_imp maxFace arch archDepth w P [] .empty _ _ (fun _ _ hc => decide_eq_true (hcont rest tbl hrest rfl hc)) h
-      exact checkPackedStaticStepS7A_sound (fun _ _ hq => by cases hq) (fun st' _ _ hd => of_decide_eq_true hd) hspec
 
 /-! ## §6 S2 Tag-3 Bitmask & Tag-4 Small-Dual Soundness + Direct `checkPackedStaticLoopS7AK_sound` -/
 
@@ -1320,11 +1208,7 @@ private theorem checkPackedStaticLoopS7AK_sound {maxFace : Nat} {arch : ArchTree
       | todo P nf fsq vc adj fmask =>
         unfold checkPackedStaticLoopS7AK at hok; dsimp only at hok
         exact checkPackedStaticStepS7AFast_sound htbl (hf _ (List.mem_cons_self ..)) (fun f hm => hf f (List.mem_cons_of_mem _ hm)) ih hok
-      | todoSlow P =>
-        unfold checkPackedStaticLoopS7AK at hok; dsimp only at hok
-        exact checkPackedStaticStepS7ASlow_sound maxFace arch archDepth w P rest tbl _
-          (fun st' tbl' hst' heq hc => by subst heq; exact ih st' tbl' hst' htbl hc)
-          (fun f hm => hf f (List.mem_cons_of_mem _ hm)) htbl hok
+      | todoSlow _ => cases hok
       | commit slot P =>
         unfold checkPackedStaticLoopS7AK at hok; dsimp only at hok
         change StackAllDoneS7 maxFace (arch.toListAux []) (StaticDagFrame.commit slot P :: mapFrameToSpec rest)
@@ -1342,10 +1226,7 @@ private theorem checkPackedStaticLoopS7AK_sound {maxFace : Nat} {arch : ArchTree
           cases fr' with
           | todo Q nf fsq vc adj fmask =>
             exact checkPackedStaticStepS7AFast_sound htbl2 (hfr' _ (List.mem_cons_self ..)) (fun f hm => hfr' f (List.mem_cons_of_mem _ hm)) ih hok
-          | todoSlow Q =>
-            exact checkPackedStaticStepS7ASlow_sound maxFace arch archDepth w Q rest' (drainCommitsS7A rest (tblS7ASet tbl slot P)).2 _
-              (fun st'' tbl'' hst'' heq hc => by rw [heq] at hc; exact ih st'' _ hst'' htbl2 hc)
-              (fun f hm => hfr' f (List.mem_cons_of_mem _ hm)) htbl2 hok
+          | todoSlow _ => cases hok
           | commit _ _ => cases hok
 
 /-- **Main Pure-Kernel S7A Certificate Soundness Theorem (`checkPackedStaticDagS7A_sound`)**:
@@ -1381,10 +1262,5 @@ theorem checkPackedStaticDagS7A_sound_arch {maxFace : ℕ} {arch : ArchTree} {ar
     (hok : checkPackedStaticDagS7A maxFace arch archDepth seeds root ps = true) :
     CertifiedS7 maxFace archList root := by
   rw [← harch] at hseeds ⊢; exact checkPackedStaticDagS7A_sound hseeds hok
-
-/-- Bridge `CertifiedS7 → Certified` so `QuadCertChain` exports the exact `Certified 4 QuadData`
-signature expected by `QuadClassification`. -/
-theorem certifiedS7_to_certified {maxFace : ℕ} {arch : List (List (List ℕ))} {P : PeelState}
-    (h : CertifiedS7 maxFace arch P) : Certified maxFace arch P := fun _ => h
 
 end Kepler.Graphs.StaticCert

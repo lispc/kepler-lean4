@@ -14,7 +14,6 @@
 module
 
 public import Kepler.Graphs.StaticCert.SoundS7
-public import Kepler.Graphs.StaticCert.SoundBase
 public import Kepler.Graphs.StaticCert.SoundS7AKernelFarkas
 
 @[expose] public section

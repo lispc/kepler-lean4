@@ -109,7 +109,7 @@ theorem static_tame_classification_tri_fgraph
     omega
   obtain ⟨φ, hemb⟩ := staticPeel_seed hL hUniq hGN hRest hF₀
   rw [hF₀_len] at hemb
-  exact certified_tri_seed (by omega) L hL hUniq hGN hRest htame hmax3 φ hemb
+  exact certified_tri_seed L hL hUniq hGN hRest htame hmax3 φ hemb
 
 /-- **End-to-End `Tri S7` Tame Planar Hypermap Classification (`static_tame_classification_tri`)**:
 Every `StaticTamePlanarHypermap H` with all faces of size `≤ 3` is hypermap-isomorphic to a
@@ -150,7 +150,7 @@ theorem static_tame_classification_quad_fgraph
   obtain ⟨F₀, hF₀, hF₀_len⟩ := hex4
   obtain ⟨φ, hemb⟩ := staticPeel_seed hL hUniq hGN hRest hF₀
   rw [hF₀_len] at hemb
-  exact certified_quad_seed (le_refl 4) L hL hUniq hGN hRest htame hmax4 φ hemb
+  exact certified_quad_seed L hL hUniq hGN hRest htame hmax4 φ hemb
 
 /-- **End-to-End `Quad S7` Tame Planar Hypermap Classification (`static_tame_classification_quad`)**:
 Every `StaticTamePlanarHypermap H` with `maxFace = 4` (`∀ x, |face x| ≤ 4` and `∃ x, |face x| = 4`)

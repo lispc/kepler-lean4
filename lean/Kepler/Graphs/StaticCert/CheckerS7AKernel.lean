@@ -1694,29 +1694,6 @@ noncomputable def checkPeelIsoBitsS7AFast (P1 P2 : PeelState) (permBits : Nat) (
       (isPermBitsK P1.nv P1.nv (nat_lit 0) permBits))
     (Nat.beq P1.nv P2.nv)
 
-noncomputable def checkPackedStaticStepS7ASlow (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
-    (w : Nat) (P : PeelState) (rest : List DagFrameS7A) (tbl : TblS7A) (cont : List DagFrameS7A → TblS7A → Bool) : Bool :=
-  let tag := Nat.land w (nat_lit 7)
-  Bool.rec (motive := fun _ => Bool)
-    (Bool.rec (motive := fun _ => Bool)
-      (checkPackedStaticStepS7K maxFace arch archDepth w P [] .empty (fun _ _ => cont rest tbl))
-      (let body := Nat.shiftRight w (nat_lit 3); let mir := Nat.beq (Nat.land body (nat_lit 1)) (nat_lit 1)
-       let slot := Nat.land (Nat.shiftRight body (nat_lit 1)) (nat_lit 1048575)
-       Option.rec (motive := fun _ => Bool) false (fun target =>
-         let r0 := Nat.shiftRight body (nat_lit 21); let n4 := Nat.shiftLeft P.nv (nat_lit 2)
-         let permBits := Nat.land r0 (Nat.sub (Nat.shiftLeft (nat_lit 1) n4) (nat_lit 1)); let r1 := Nat.shiftRight r0 n4
-         let nh := listLenS7AK P.holes (nat_lit 0); let nh4 := Nat.shiftLeft nh (nat_lit 2)
-         let fmH := unpackNibbles4K nh (Nat.land r1 (Nat.sub (Nat.shiftLeft (nat_lit 1) nh4) (nat_lit 1)))
-         let fmF := unpackBits5K (listLenS7AK P.finals (nat_lit 0)) (Nat.shiftRight r1 nh4)
-         Bool.rec (motive := fun _ => Bool) false (cont rest tbl) (checkPeelIsoBitsS7AFast P target permBits fmF fmH mir)) (tblS7AGet tbl slot))
-      (Nat.beq tag (nat_lit 6)))
-    (let body := Nat.shiftRight w (nat_lit 3); let holeIdx := Nat.land body (nat_lit 15)
-     let rot := Nat.land (Nat.shiftRight body (nat_lit 4)) (nat_lit 15); let vcl := Nat.land (Nat.shiftRight body (nat_lit 8)) (nat_lit 31)
-     let veff := Nat.land (Nat.shiftRight body (nat_lit 13)) (nat_lit 31)
-     Bool.rec (motive := fun _ => Bool)
-       (Option.rec (motive := fun _ => Bool) false (fun newFs => cont (appendS7AK (mapTodoSlowS7A newFs) rest) tbl) (runSplitS7AK maxFace P holeIdx rot vcl veff (Nat.shiftRight body (nat_lit 18)) []))
-       (Option.rec (motive := fun _ => Bool) false (fun newFs => cont (appendS7AK (mapTodoSlowS7A newFs) (.commit (Nat.shiftRight body (nat_lit 23)) P :: rest)) tbl) (runSplitS7AK maxFace P holeIdx rot vcl veff (Nat.land (Nat.shiftRight body (nat_lit 18)) (nat_lit 31)) []))
-       (Nat.beq tag (nat_lit 1))) (Nat.ble tag (nat_lit 1))
 noncomputable def drainCommitsS7A (frames : List DagFrameS7A) : TblS7A → List DagFrameS7A × TblS7A :=
   List.rec (motive := fun _ => TblS7A → List DagFrameS7A × TblS7A) (fun tbl => ([], tbl))
     (fun fr rest ih tbl => DagFrameS7A.rec (motive := fun _ => List DagFrameS7A × TblS7A)
@@ -1769,11 +1746,11 @@ noncomputable def checkPackedStaticLoopS7AK (maxFace : Nat) (arch : ArchTree) (a
     (fun frames tbl => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) (drainCommitsS7A frames tbl).1)
     (fun w _ ih frames tbl => List.rec (motive := fun _ => Bool) false (fun fr rest _ => DagFrameS7A.rec (motive := fun _ => Bool)
       (fun P nf fsq vc adj fmask => checkPackedStaticStepS7AFast maxFace arch archDepth w P nf fsq vc adj fmask rest tbl ih)
-      (fun P => checkPackedStaticStepS7ASlow maxFace arch archDepth w P rest tbl ih)
+      (fun _ => false)
       (fun slot P => let dr := drainCommitsS7A rest (tblS7ASet tbl slot P)
         List.rec (motive := fun _ => Bool) false (fun fr' rest' _ => DagFrameS7A.rec (motive := fun _ => Bool)
           (fun Q nf fsq vc adj fmask => checkPackedStaticStepS7AFast maxFace arch archDepth w Q nf fsq vc adj fmask rest' dr.2 ih)
-          (fun Q => checkPackedStaticStepS7ASlow maxFace arch archDepth w Q rest' dr.2 ih) (fun _ _ => false) fr') dr.1) fr) frames) ps
+          (fun _ => false) (fun _ _ => false) fr') dr.1) fr) frames) ps
 noncomputable def checkPackedStaticDagS7AK (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
     (seedEntries : List (Nat × PeelState)) (root : PeelState) (ps : List Nat) : Bool :=
   checkPackedStaticLoopS7AK maxFace arch archDepth ps [initRootFrameS7A root] (tblS7AOfList seedEntries)

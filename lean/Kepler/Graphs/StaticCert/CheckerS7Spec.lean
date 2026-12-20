@@ -380,116 +380,12 @@ def checkPruneKnownS7 (effMaxF fsq : Nat) (c : VCountP) (hOcc : Nat) : Bool :=
   let minW := minVertexWeightS7 effMaxF c hOcc
   Nat.ble (squanderTarget + placedFaceSq c) (fsq + minW)
 
-def pushSpecsPrePrunedS7 (P : PeelState) (C : List Nat) (m : Nat)
-    (holesRest : List (List Nat)) (c0 c1 : Nat)
-    (k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
-     k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o : Bool) :
-    List PeelSpec → List StaticDagFrame → List StaticDagFrame
-  | [], st => st
-  | sp :: sps, st =>
-    let (lastCi, extraLen) := specInfo sp.contacts 1 0
-    let k := 2 + extraLen + sp.pClose
-    let c0Open := !(Nat.beq sp.pClose 0 && Nat.beq m (lastCi + 1))
-    let c1Open := specC1Open m sp
-    let killed :=
-      match k with
-      | 3 => (if c0Open then k3_0o else k3_0c) || (if c1Open then k3_1o else k3_1c)
-      | 4 => (if c0Open then k4_0o else k4_0c) || (if c1Open then k4_1o else k4_1c)
-      | 5 => (if c0Open then k5_0o else k5_0c) || (if c1Open then k5_1o else k5_1c)
-      | 6 => (if c0Open then k6_0o else k6_0c) || (if c1Open then k6_1o else k6_1c)
-      | _ => false
-    if killed then
-      pushSpecsPrePrunedS7 P C m holesRest c0 c1
-        k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
-        k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o sps st
-    else
-      let child := applyPeelSpecFastC P C m holesRest c0 c1 sp
-      let closedBad :=
-        match child.holes with
-        | [] => Nat.blt child.nv 13 || Nat.blt 15 child.nv
-        | _ => false
-      if closedBad then
-        pushSpecsPrePrunedS7 P C m holesRest c0 c1
-          k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
-          k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o sps st
-      else
-        StaticDagFrame.todo child ::
-          pushSpecsPrePrunedS7 P C m holesRest c0 c1
-            k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
-            k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o sps st
-
 def checkPackedStaticStepS7 (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
     (w : Nat) (P : PeelState) (rest : List StaticDagFrame) (tbl : StaticCertMap)
     (cont : List StaticDagFrame → StaticCertMap → Bool) : Bool :=
   let tag := Nat.mod w 8
   let body := Nat.div w 8
-  if Nat.beq tag 0 then
-    let holeIdx := Nat.mod body 16
-    let rot := Nat.div body 16
-    if Nat.blt holeIdx (listLenAux P.holes 0) then
-      let effMaxF := effSplitMaxFaceS7 maxFace (faceSqSum P.finals)
-      cont (pushTodos (staticPeelSuccsFast effMaxF 15 P holeIdx rot) rest) tbl
-    else false
-  else if Nat.beq tag 1 then
-    let holeIdx := Nat.mod body 16
-    let rot := Nat.mod (Nat.div body 16) 16
-    let slot := Nat.div body 256
-    if Nat.blt holeIdx (listLenAux P.holes 0) then
-      let h0 := match listGetOpt P.holes holeIdx with | some h => h | none => []
-      let C := rotateFast h0 rot
-      let m := listLenAux C 0
-      let c0 := natGet C 0
-      let c1 := natGet C 1
-      let holesRest := eraseIdxFast P.holes holeIdx
-      let (fsqP, cnt0, cnt1) := twoVScanFinals c0 c1 P.finals 0 0 0 0 0 0 0 0 0
-      let effMaxF := effSplitMaxFaceS7 maxFace fsqP
-      let c0Ok := Nat.blt c0 P.nv
-      let c1Ok := Nat.blt c1 P.nv
-      let hRest0 := vCountHolesAux c0 holesRest 0
-      let hRest1 := vCountHolesAux c1 holesRest 0
-      let k3_0c := c0Ok && checkPruneKnownS7 effMaxF fsqP ⟨cnt0.t + 1, cnt0.q, cnt0.r5, cnt0.r6⟩ hRest0
-      let k3_0o := c0Ok && checkPruneKnownS7 effMaxF fsqP ⟨cnt0.t + 1, cnt0.q, cnt0.r5, cnt0.r6⟩ (hRest0 + 1)
-      let k3_1c := c1Ok && checkPruneKnownS7 effMaxF fsqP ⟨cnt1.t + 1, cnt1.q, cnt1.r5, cnt1.r6⟩ hRest1
-      let k3_1o := c1Ok && checkPruneKnownS7 effMaxF fsqP ⟨cnt1.t + 1, cnt1.q, cnt1.r5, cnt1.r6⟩ (hRest1 + 1)
-      let (k4_0c, k4_0o, k4_1c, k4_1o) :=
-        if Nat.ble 4 effMaxF then
-          let fsq4 := fsqP + 2058
-          let eff4 := effSplitMaxFaceS7 maxFace fsq4
-          (c0Ok && checkPruneKnownS7 eff4 fsq4 ⟨cnt0.t, cnt0.q + 1, cnt0.r5, cnt0.r6⟩ hRest0,
-           c0Ok && checkPruneKnownS7 eff4 fsq4 ⟨cnt0.t, cnt0.q + 1, cnt0.r5, cnt0.r6⟩ (hRest0 + 1),
-           c1Ok && checkPruneKnownS7 eff4 fsq4 ⟨cnt1.t, cnt1.q + 1, cnt1.r5, cnt1.r6⟩ hRest1,
-           c1Ok && checkPruneKnownS7 eff4 fsq4 ⟨cnt1.t, cnt1.q + 1, cnt1.r5, cnt1.r6⟩ (hRest1 + 1))
-        else (false, false, false, false)
-      let (k5_0c, k5_0o, k5_1c, k5_1o) :=
-        if Nat.ble 5 effMaxF then
-          let fsq5 := fsqP + 4819
-          let eff5 := effSplitMaxFaceS7 maxFace fsq5
-          (c0Ok && checkPruneKnownS7 eff5 fsq5 ⟨cnt0.t, cnt0.q, cnt0.r5 + 1, cnt0.r6⟩ hRest0,
-           c0Ok && checkPruneKnownS7 eff5 fsq5 ⟨cnt0.t, cnt0.q, cnt0.r5 + 1, cnt0.r6⟩ (hRest0 + 1),
-           c1Ok && checkPruneKnownS7 eff5 fsq5 ⟨cnt1.t, cnt1.q, cnt1.r5 + 1, cnt1.r6⟩ hRest1,
-           c1Ok && checkPruneKnownS7 eff5 fsq5 ⟨cnt1.t, cnt1.q, cnt1.r5 + 1, cnt1.r6⟩ (hRest1 + 1))
-        else (false, false, false, false)
-      let (k6_0c, k6_0o, k6_1c, k6_1o) :=
-        if Nat.ble 6 effMaxF then
-          let fsq6 := fsqP + 7120
-          let eff6 := effSplitMaxFaceS7 maxFace fsq6
-          (c0Ok && checkPruneKnownS7 eff6 fsq6 ⟨cnt0.t, cnt0.q, cnt0.r5, cnt0.r6 + 1⟩ hRest0,
-           c0Ok && checkPruneKnownS7 eff6 fsq6 ⟨cnt0.t, cnt0.q, cnt0.r5, cnt0.r6 + 1⟩ (hRest0 + 1),
-           c1Ok && checkPruneKnownS7 eff6 fsq6 ⟨cnt1.t, cnt1.q, cnt1.r5, cnt1.r6 + 1⟩ hRest1,
-           c1Ok && checkPruneKnownS7 eff6 fsq6 ⟨cnt1.t, cnt1.q, cnt1.r5, cnt1.r6 + 1⟩ (hRest1 + 1))
-        else (false, false, false, false)
-      let eff1 := if Nat.beq effMaxF 6 && ((k6_0c && k6_0o) || (k6_1c && k6_1o)) then 5 else effMaxF
-      let eff2 := if Nat.beq eff1 5 && ((k5_0c && k5_0o) || (k5_1c && k5_1o)) then 4 else eff1
-      let eff3 := if Nat.beq eff2 4 && ((k4_0c && k4_0o) || (k4_1c && k4_1o)) then 3 else eff2
-      if Nat.beq eff3 3 && ((k3_0c && k3_0o) || (k3_1c && k3_1o)) then
-        cont (.commit slot P :: rest) tbl
-      else
-        let adj := buildAdjGmp P.finals 0
-        let specs := validSpecsGmp eff3 15 P.nv adj C m eff3 1 2 0 []
-        cont (pushSpecsPrePrunedS7 P C m holesRest c0 c1
-          k3_0c k3_0o k3_1c k3_1o k4_0c k4_0o k4_1c k4_1o
-          k5_0c k5_0o k5_1c k5_1o k6_0c k6_0o k6_1c k6_1o specs (.commit slot P :: rest)) tbl
-    else false
+  if Nat.beq tag 0 || Nat.beq tag 1 then false
   else if Nat.beq tag 2 then
     let sub := Nat.mod body 4
     let r := Nat.div body 4
@@ -536,27 +432,5 @@ def checkPackedStaticStepS7 (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
     let r1 := Nat.div r0 powPerm
     let fmF := unpackBits5 (listLenAux P.finals 0) r1
     if checkArchLeaf arch archDepth P archIdx perm fmF mir then cont rest tbl else false
-
-def checkPackedStaticLoopS7 (maxFace : Nat) (arch : ArchTree) (archDepth : Nat) :
-    List Nat → List StaticDagFrame → StaticCertMap → Bool
-  | [], st, tbl =>
-    match drainCommits st tbl with
-    | ([], _) => true
-    | _ => false
-  | w :: ws, .todo P :: rest, tbl =>
-    checkPackedStaticStepS7 maxFace arch archDepth w P rest tbl
-      (checkPackedStaticLoopS7 maxFace arch archDepth ws)
-  | w :: ws, .commit slot P :: rest, tbl =>
-    let (st, tbl') := drainCommits rest (tbl.set slot P)
-    match st with
-    | .todo Q :: rest' =>
-      checkPackedStaticStepS7 maxFace arch archDepth w Q rest' tbl'
-        (checkPackedStaticLoopS7 maxFace arch archDepth ws)
-    | _ => false
-  | _ :: _, [], _ => false
-
-def checkPackedStaticDagS7Spec (maxFace : Nat) (arch : ArchTree) (archDepth : Nat)
-    (seedEntries : List (Nat × PeelState)) (root : PeelState) (ps : List Nat) : Bool :=
-  checkPackedStaticLoopS7 maxFace arch archDepth ps [.todo root] (StaticCertMap.ofList seedEntries)
 
 end Kepler.Graphs.StaticCert
