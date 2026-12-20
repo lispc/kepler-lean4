@@ -51,9 +51,9 @@ private theorem g3Inv2s2_mem : siMem g3Inv2s2 ((2 * Real.sqrt 2)⁻¹) := by
 
 private theorem g3C1_12_mem : siMem g3C1_12 (1 / 12 : ℝ) := by unfold g3C1_12 siMem; constructor <;> norm_num [pSNat56]
 private theorem g3C6Mm1_mem : siMem g3C6Mm1 ((8 * mm1) * (3 / 4 : ℝ)) := by
-  have hm := a8Mm1_mem; simp only [a8Mm1, g3C6Mm1, siMem] at hm ⊢; constructor <;> (norm_num [pSNat56] at hm ⊢; linarith)
+  have hm := a8Mm1_mem; simp only [a8Mm1, AnalyticBase56.si8Mm1, g3C6Mm1, siMem] at hm ⊢; constructor <;> (norm_num [pSNat56] at hm ⊢; linarith)
 private theorem g3C2Mm1Pi_mem : siMem g3C2Mm1Pi ((4 * mm1 / Real.pi) / 2) := by
-  have hm := a4Mm1Pi_mem; unfold a4Mm1Pi siMem at hm; unfold g3C2Mm1Pi siMem; constructor <;> (norm_num [pSNat56] at hm ⊢; linarith)
+  have hm := a4Mm1Pi_mem; unfold a4Mm1Pi AnalyticBase56.si4Mm1Pi siMem at hm; unfold g3C2Mm1Pi siMem; constructor <;> (norm_num [pSNat56] at hm ⊢; linarith)
 private theorem g3CEight_mem : siMem g3CEight 8 := by unfold g3CEight siMem; constructor <;> norm_num [pSNat56]
 private theorem g3CHalf_mem : siMem g3CHalf (1 / 2 : ℝ) := by unfold g3CHalf siMem; constructor <;> norm_num [pSNat56]
 private theorem g3CThree_mem : siMem g3CThree 3 := by unfold g3CThree siMem; constructor <;> norm_num [pSNat56]

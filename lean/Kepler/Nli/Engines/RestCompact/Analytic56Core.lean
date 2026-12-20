@@ -19,6 +19,7 @@ module
 
 public import Kepler.Nli.Engines.RestCompact.Core
 public import Kepler.Nli.Engines.LpCompact.FlatCore
+public import Kepler.Nli.Engines.AnalyticBase56.Core
 
 @[expose] public section
 
@@ -36,212 +37,39 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-/-! ## 1. Flat Zero-`Option` Jet Structures (`FG`, `FH`, `AJ`, `J3`) -/
+/-! ## 1. Flat Zero-`Option` Jet Structures (`FG`, `FH`, `AJ`, `J3`) — Re-exported from `AnalyticBase56.Core` -/
 
-structure FG where
-  g0 : SI
-  g1 : SI
-  g2 : SI
-  g3 : SI
-  g4 : SI
-  g5 : SI
+abbrev FG := AnalyticBase56.FG
+abbrev FH := AnalyticBase56.FH
+abbrev AJ := AnalyticBase56.AJ
+abbrev J3 := AnalyticBase56.J3
 
-structure FH where
-  h00 : SI
-  h10 : SI
-  h11 : SI
-  h20 : SI
-  h21 : SI
-  h22 : SI
-  h30 : SI
-  h31 : SI
-  h32 : SI
-  h33 : SI
-  h40 : SI
-  h41 : SI
-  h42 : SI
-  h43 : SI
-  h44 : SI
-  h50 : SI
-  h51 : SI
-  h52 : SI
-  h53 : SI
-  h54 : SI
-  h55 : SI
+abbrev fgZero : FG := AnalyticBase56.fgZero
+abbrev fhZero : FH := AnalyticBase56.fhZero
+abbrev fgGet := AnalyticBase56.fgGet
+abbrev fhGet := AnalyticBase56.fhGet
+abbrev ajToSJet := AnalyticBase56.ajToSJet
 
-structure AJ where
-  v : SI
-  g : FG
-  h : FH
+/-! ## 2. Exact Zero-Skipping Inflation & Core `AJ` Combinators — Re-exported from `AnalyticBase56.Core` -/
 
-structure J3 where
-  v : SI
-  ga : SI
-  gb : SI
-  gc : SI
-  haa : SI
-  hba : SI
-  hbb : SI
-  hca : SI
-  hcb : SI
-  hcc : SI
-
-def fgZero : FG := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
-def fhZero : FH := ⟨.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero,
-                    .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero⟩
-
-def fgGet (g : FG) (i : Fin 6) : SI :=
-  match i.val with | 0 => g.g0 | 1 => g.g1 | 2 => g.g2 | 3 => g.g3 | 4 => g.g4 | _ => g.g5
-
-def fhGet (h : FH) (i j : Fin 6) : SI :=
-  match i.val, j.val with
-  | 0, 0 => h.h00
-  | 1, 0 | 0, 1 => h.h10 | 1, 1 => h.h11
-  | 2, 0 | 0, 2 => h.h20 | 2, 1 | 1, 2 => h.h21 | 2, 2 => h.h22
-  | 3, 0 | 0, 3 => h.h30 | 3, 1 | 1, 3 => h.h31 | 3, 2 | 2, 3 => h.h32 | 3, 3 => h.h33
-  | 4, 0 | 0, 4 => h.h40 | 4, 1 | 1, 4 => h.h41 | 4, 2 | 2, 4 => h.h42 | 4, 3 | 3, 4 => h.h43 | 4, 4 => h.h44
-  | 5, 0 | 0, 5 => h.h50 | 5, 1 | 1, 5 => h.h51 | 5, 2 | 2, 5 => h.h52 | 5, 3 | 3, 5 => h.h53 | 5, 4 | 4, 5 => h.h54 | _, _ => h.h55
-
-/-- Convert flat `AJ` to `SJet56` at the root (exact zero-cost leaf reuse). -/
-def ajToSJet (box : SBox56) (A : AJ) : SJet56 :=
-  let g := A.g; let h := A.h
-  .full A.v ⟨g.g0, g.g1, g.g2, g.g3, g.g4, g.g5⟩
-    ⟨⟨h.h00, h.h10, h.h11, h.h20, h.h21, h.h22⟩,
-     if box.a.a3 then some ⟨h.h30, h.h31, h.h32, h.h33⟩ else none,
-     if box.a.a4 then some ⟨h.h40, h.h41, h.h42, h.h43, h.h44⟩ else none,
-     if box.a.a5 then some ⟨h.h50, h.h51, h.h52, h.h53, h.h54, h.h55⟩ else none⟩
-
-/-! ## 2. Exact Zero-Skipping Inflation & Core `AJ` Combinators -/
-
-@[inline] def ziAbsA (a : SI) : Nat :=
-  SI.casesOn a 0 (fun _ b => b) (fun a _ => a) (fun a b => Bool.casesOn (Nat.ble a b) a b)
-
-@[inline] def ziInfA (v : SI) (r : Nat) : SI :=
-  Bool.casesOn (Nat.beq r 0)
-    (SI.casesOn v (.mix r r)
-      (fun a b => Bool.casesOn (Nat.ble r a) (.mix (Nat.sub r a) (Nat.add b r)) (.pos (Nat.sub a r) (Nat.add b r)))
-      (fun a b => Bool.casesOn (Nat.ble r b) (.mix (Nat.add a r) (Nat.sub r b)) (.neg (Nat.add a r) (Nat.sub b r)))
-      (fun a b => .mix (Nat.add a r) (Nat.add b r)))
-    v
-
-@[inline] def ztMulA (a w : Nat) : Nat :=
-  Bool.casesOn (Nat.beq a 0) (Nat.add (Nat.shiftRight (Nat.mul a w) 56) 1) 0
-
-@[inline] def fgNeg (g : FG) : FG :=
-  ⟨siNegK g.g0, siNegK g.g1, siNegK g.g2, siNegK g.g3, siNegK g.g4, siNegK g.g5⟩
-
-@[inline] def fgDbl (g : FG) : FG :=
-  ⟨siDblK g.g0, siDblK g.g1, siDblK g.g2, siDblK g.g3, siDblK g.g4, siDblK g.g5⟩
-
-@[inline] def fhNeg (h : FH) : FH :=
-  ⟨siNegK h.h00, siNegK h.h10, siNegK h.h11, siNegK h.h20, siNegK h.h21, siNegK h.h22,
-   siNegK h.h30, siNegK h.h31, siNegK h.h32, siNegK h.h33,
-   siNegK h.h40, siNegK h.h41, siNegK h.h42, siNegK h.h43, siNegK h.h44,
-   siNegK h.h50, siNegK h.h51, siNegK h.h52, siNegK h.h53, siNegK h.h54, siNegK h.h55⟩
-
-def aNeg (A : AJ) : AJ := ⟨siNegK A.v, fgNeg A.g, fhNeg A.h⟩
-
-def aAdd (A B : AJ) : AJ :=
-  let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
-  ⟨siAddK A.v B.v,
-   ⟨siAddK ag.g0 bg.g0, siAddK ag.g1 bg.g1, siAddK ag.g2 bg.g2, siAddK ag.g3 bg.g3, siAddK ag.g4 bg.g4, siAddK ag.g5 bg.g5⟩,
-   ⟨siAddK ah.h00 bh.h00, siAddK ah.h10 bh.h10, siAddK ah.h11 bh.h11, siAddK ah.h20 bh.h20, siAddK ah.h21 bh.h21, siAddK ah.h22 bh.h22,
-    siAddK ah.h30 bh.h30, siAddK ah.h31 bh.h31, siAddK ah.h32 bh.h32, siAddK ah.h33 bh.h33,
-    siAddK ah.h40 bh.h40, siAddK ah.h41 bh.h41, siAddK ah.h42 bh.h42, siAddK ah.h43 bh.h43, siAddK ah.h44 bh.h44,
-    siAddK ah.h50 bh.h50, siAddK ah.h51 bh.h51, siAddK ah.h52 bh.h52, siAddK ah.h53 bh.h53, siAddK ah.h54 bh.h54, siAddK ah.h55 bh.h55⟩⟩
-
-def aSub (A B : AJ) : AJ :=
-  let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
-  ⟨siSubK A.v B.v,
-   ⟨siSubK ag.g0 bg.g0, siSubK ag.g1 bg.g1, siSubK ag.g2 bg.g2, siSubK ag.g3 bg.g3, siSubK ag.g4 bg.g4, siSubK ag.g5 bg.g5⟩,
-   ⟨siSubK ah.h00 bh.h00, siSubK ah.h10 bh.h10, siSubK ah.h11 bh.h11, siSubK ah.h20 bh.h20, siSubK ah.h21 bh.h21, siSubK ah.h22 bh.h22,
-    siSubK ah.h30 bh.h30, siSubK ah.h31 bh.h31, siSubK ah.h32 bh.h32, siSubK ah.h33 bh.h33,
-    siSubK ah.h40 bh.h40, siSubK ah.h41 bh.h41, siSubK ah.h42 bh.h42, siSubK ah.h43 bh.h43, siSubK ah.h44 bh.h44,
-    siSubK ah.h50 bh.h50, siSubK ah.h51 bh.h51, siSubK ah.h52 bh.h52, siSubK ah.h53 bh.h53, siSubK ah.h54 bh.h54, siSubK ah.h55 bh.h55⟩⟩
-
-def aMulK (A : AJ) (k : SI) : AJ :=
-  let ag := A.g; let ah := A.h
-  ⟨siMul56K A.v k,
-   ⟨siMul56K ag.g0 k, siMul56K ag.g1 k, siMul56K ag.g2 k, siMul56K ag.g3 k, siMul56K ag.g4 k, siMul56K ag.g5 k⟩,
-   ⟨siMul56K ah.h00 k, siMul56K ah.h10 k, siMul56K ah.h11 k, siMul56K ah.h20 k, siMul56K ah.h21 k, siMul56K ah.h22 k,
-    siMul56K ah.h30 k, siMul56K ah.h31 k, siMul56K ah.h32 k, siMul56K ah.h33 k,
-    siMul56K ah.h40 k, siMul56K ah.h41 k, siMul56K ah.h42 k, siMul56K ah.h43 k, siMul56K ah.h44 k,
-    siMul56K ah.h50 k, siMul56K ah.h51 k, siMul56K ah.h52 k, siMul56K ah.h53 k, siMul56K ah.h54 k, siMul56K ah.h55 k⟩⟩
-
-@[inline] def aDbl (A : AJ) : AJ :=
-  let ag := A.g; let ah := A.h
-  ⟨siDblK A.v, fgDbl ag,
-   ⟨siDblK ah.h00, siDblK ah.h10, siDblK ah.h11, siDblK ah.h20, siDblK ah.h21, siDblK ah.h22,
-    siDblK ah.h30, siDblK ah.h31, siDblK ah.h32, siDblK ah.h33,
-    siDblK ah.h40, siDblK ah.h41, siDblK ah.h42, siDblK ah.h43, siDblK ah.h44,
-    siDblK ah.h50, siDblK ah.h51, siDblK ah.h52, siDblK ah.h53, siDblK ah.h54, siDblK ah.h55⟩⟩
-
-def aCalcVBPB (box : SBox56) (A : AJ) : SI × FG :=
-  let w0 := box.w.w0; let w1 := box.w.w1; let w2 := box.w.w2
-  let w3 := box.w.w3; let w4 := box.w.w4; let w5 := box.w.w5
-  let h := A.h; let g := A.g
-  let a00 := ziAbsA h.h00; let a10 := ziAbsA h.h10; let a11 := ziAbsA h.h11
-  let a20 := ziAbsA h.h20; let a21 := ziAbsA h.h21; let a22 := ziAbsA h.h22
-  let a30 := ziAbsA h.h30; let a31 := ziAbsA h.h31; let a32 := ziAbsA h.h32; let a33 := ziAbsA h.h33
-  let a40 := ziAbsA h.h40; let a41 := ziAbsA h.h41; let a42 := ziAbsA h.h42; let a43 := ziAbsA h.h43; let a44 := ziAbsA h.h44
-  let a50 := ziAbsA h.h50; let a51 := ziAbsA h.h51; let a52 := ziAbsA h.h52; let a53 := ziAbsA h.h53; let a54 := ziAbsA h.h54; let a55 := ziAbsA h.h55
-  let r0 := Nat.add (Nat.add (Nat.add (ztMulA a00 w0) (ztMulA a10 w1)) (Nat.add (ztMulA a20 w2) (ztMulA a30 w3))) (Nat.add (ztMulA a40 w4) (ztMulA a50 w5))
-  let r1 := Nat.add (Nat.add (Nat.add (ztMulA a10 w0) (ztMulA a11 w1)) (Nat.add (ztMulA a21 w2) (ztMulA a31 w3))) (Nat.add (ztMulA a41 w4) (ztMulA a51 w5))
-  let r2 := Nat.add (Nat.add (Nat.add (ztMulA a20 w0) (ztMulA a21 w1)) (Nat.add (ztMulA a22 w2) (ztMulA a32 w3))) (Nat.add (ztMulA a42 w4) (ztMulA a52 w5))
-  let r3 := Nat.add (Nat.add (Nat.add (ztMulA a30 w0) (ztMulA a31 w1)) (Nat.add (ztMulA a32 w2) (ztMulA a33 w3))) (Nat.add (ztMulA a43 w4) (ztMulA a53 w5))
-  let r4 := Nat.add (Nat.add (Nat.add (ztMulA a40 w0) (ztMulA a41 w1)) (Nat.add (ztMulA a42 w2) (ztMulA a43 w3))) (Nat.add (ztMulA a44 w4) (ztMulA a54 w5))
-  let r5 := Nat.add (Nat.add (Nat.add (ztMulA a50 w0) (ztMulA a51 w1)) (Nat.add (ztMulA a52 w2) (ztMulA a53 w3))) (Nat.add (ztMulA a54 w4) (ztMulA a55 w5))
-  let gl := Nat.add (Nat.add (Nat.add (ztMulA (ziAbsA g.g0) w0) (ztMulA (ziAbsA g.g1) w1)) (Nat.add (ztMulA (ziAbsA g.g2) w2) (ztMulA (ziAbsA g.g3) w3))) (Nat.add (ztMulA (ziAbsA g.g4) w4) (ztMulA (ziAbsA g.g5) w5))
-  let q := Nat.add (Nat.add (Nat.add (ztMulA r0 w0) (ztMulA r1 w1)) (Nat.add (ztMulA r2 w2) (ztMulA r3 w3))) (Nat.add (ztMulA r4 w4) (ztMulA r5 w5))
-  (ziInfA A.v (Nat.add gl (Nat.shiftRight (Nat.add q 1) 1)),
-   ⟨ziInfA g.g0 r0, ziInfA g.g1 r1, ziInfA g.g2 r2, ziInfA g.g3 r3, ziInfA g.g4 r4, ziInfA g.g5 r5⟩)
-
-@[inline] def meFA (VA VB ae be pai paj pbi pbj : SI) : SI :=
-  siAddK (siAddK (siMul56K be VA) (siMul56K pbi paj)) (siAddK (siMul56K ae VB) (siMul56K pai pbj))
-
-def aMulWith (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
-  let av := A.v; let bv := B.v; let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
-  ⟨siMul56K av bv,
-   ⟨siAddK (siMul56K bg.g0 av) (siMul56K ag.g0 bv), siAddK (siMul56K bg.g1 av) (siMul56K ag.g1 bv),
-    siAddK (siMul56K bg.g2 av) (siMul56K ag.g2 bv), siAddK (siMul56K bg.g3 av) (siMul56K ag.g3 bv),
-    siAddK (siMul56K bg.g4 av) (siMul56K ag.g4 bv), siAddK (siMul56K bg.g5 av) (siMul56K ag.g5 bv)⟩,
-   ⟨meFA VA VB ah.h00 bh.h00 PA.g0 PA.g0 PB.g0 PB.g0, meFA VA VB ah.h10 bh.h10 PA.g1 PA.g0 PB.g1 PB.g0, meFA VA VB ah.h11 bh.h11 PA.g1 PA.g1 PB.g1 PB.g1,
-    meFA VA VB ah.h20 bh.h20 PA.g2 PA.g0 PB.g2 PB.g0, meFA VA VB ah.h21 bh.h21 PA.g2 PA.g1 PB.g2 PB.g1, meFA VA VB ah.h22 bh.h22 PA.g2 PA.g2 PB.g2 PB.g2,
-    meFA VA VB ah.h30 bh.h30 PA.g3 PA.g0 PB.g3 PB.g0, meFA VA VB ah.h31 bh.h31 PA.g3 PA.g1 PB.g3 PB.g1, meFA VA VB ah.h32 bh.h32 PA.g3 PA.g2 PB.g3 PB.g2, meFA VA VB ah.h33 bh.h33 PA.g3 PA.g3 PB.g3 PB.g3,
-    meFA VA VB ah.h40 bh.h40 PA.g4 PA.g0 PB.g4 PB.g0, meFA VA VB ah.h41 bh.h41 PA.g4 PA.g1 PB.g4 PB.g1, meFA VA VB ah.h42 bh.h42 PA.g4 PA.g2 PB.g4 PB.g2, meFA VA VB ah.h43 bh.h43 PA.g4 PA.g3 PB.g4 PB.g3, meFA VA VB ah.h44 bh.h44 PA.g4 PA.g4 PB.g4 PB.g4,
-    meFA VA VB ah.h50 bh.h50 PA.g5 PA.g0 PB.g5 PB.g0, meFA VA VB ah.h51 bh.h51 PA.g5 PA.g1 PB.g5 PB.g1, meFA VA VB ah.h52 bh.h52 PA.g5 PA.g2 PB.g5 PB.g2, meFA VA VB ah.h53 bh.h53 PA.g5 PA.g3 PB.g5 PB.g3, meFA VA VB ah.h54 bh.h54 PA.g5 PA.g4 PB.g5 PB.g4, meFA VA VB ah.h55 bh.h55 PA.g5 PA.g5 PB.g5 PB.g5⟩⟩
-
-def aUnary (A : AJ) (PA : FG) (uV uFv uFb uSb : SI) : AJ :=
-  let g := A.g; let h := A.h
-  let s0 := siMul56K PA.g0 uSb; let s1 := siMul56K PA.g1 uSb; let s2 := siMul56K PA.g2 uSb
-  let s3 := siMul56K PA.g3 uSb; let s4 := siMul56K PA.g4 uSb; let s5 := siMul56K PA.g5 uSb
-  ⟨uV,
-   ⟨siMul56K g.g0 uFv, siMul56K g.g1 uFv, siMul56K g.g2 uFv, siMul56K g.g3 uFv, siMul56K g.g4 uFv, siMul56K g.g5 uFv⟩,
-   ⟨siAddK (siMul56K s0 PA.g0) (siMul56K h.h00 uFb), siAddK (siMul56K s0 PA.g1) (siMul56K h.h10 uFb), siAddK (siMul56K s1 PA.g1) (siMul56K h.h11 uFb),
-    siAddK (siMul56K s0 PA.g2) (siMul56K h.h20 uFb), siAddK (siMul56K s1 PA.g2) (siMul56K h.h21 uFb), siAddK (siMul56K s2 PA.g2) (siMul56K h.h22 uFb),
-    siAddK (siMul56K s0 PA.g3) (siMul56K h.h30 uFb), siAddK (siMul56K s1 PA.g3) (siMul56K h.h31 uFb), siAddK (siMul56K s2 PA.g3) (siMul56K h.h32 uFb), siAddK (siMul56K s3 PA.g3) (siMul56K h.h33 uFb),
-    siAddK (siMul56K s0 PA.g4) (siMul56K h.h40 uFb), siAddK (siMul56K s1 PA.g4) (siMul56K h.h41 uFb), siAddK (siMul56K s2 PA.g4) (siMul56K h.h42 uFb), siAddK (siMul56K s3 PA.g4) (siMul56K h.h43 uFb), siAddK (siMul56K s4 PA.g4) (siMul56K h.h44 uFb),
-    siAddK (siMul56K s0 PA.g5) (siMul56K h.h50 uFb), siAddK (siMul56K s1 PA.g5) (siMul56K h.h51 uFb), siAddK (siMul56K s2 PA.g5) (siMul56K h.h52 uFb), siAddK (siMul56K s3 PA.g5) (siMul56K h.h53 uFb), siAddK (siMul56K s4 PA.g5) (siMul56K h.h54 uFb), siAddK (siMul56K s5 PA.g5) (siMul56K h.h55 uFb)⟩⟩
-
-def aInvPos (box : SBox56) (A : AJ) : Option AJ :=
-  let (VB, PA) := aCalcVBPB box A
-  Option.casesOn (siInvPos56K A.v) none fun iv =>
-  Option.casesOn (siInvPos56K VB) none fun ib =>
-  let ib2 := siMul56K ib ib
-  some (aUnary A PA iv (siNegK (siMul56K iv iv)) (siNegK ib2) (siDblK (siMul56K ib2 ib)))
-
-def aSqrt (box : SBox56) (p0 p1 p2 p3 : QR) (A : AJ) : Option AJ :=
-  let (VB, PA) := aCalcVBPB box A
-  Option.casesOn (siSqrtBr56K A.v p0 p1) none fun uV =>
-  Option.casesOn (siSqrtBr56K VB p2 p3) none fun uB =>
-  Option.casesOn (siInvPos56K (siDblK uV)) none fun uFv =>
-  Option.casesOn (siInvPos56K (siDblK uB)) none fun uFb =>
-  Option.casesOn (siInvPos56K (siDblK VB)) none fun i2VB =>
-  some (aUnary A PA uV uFv uFb (siNegK (siMul56K uFb i2VB)))
-
-def aAtan (box : SBox56) (A : AJ) : AJ :=
-  let (VB, PA) := aCalcVBPB box A
-  aUnary A PA (siAtanValue56K A.v) (siAtanFirst56K A.v) (siAtanFirst56K VB) (siCapTight56K VB)
+abbrev ziAbsA := AnalyticBase56.ziAbs
+abbrev ziInfA := AnalyticBase56.ziInf
+abbrev ztMulA := AnalyticBase56.ztMul
+abbrev fgNeg := AnalyticBase56.fgNeg
+abbrev fgDbl := AnalyticBase56.fgDbl
+abbrev fhNeg := AnalyticBase56.fhNeg
+abbrev aNeg := AnalyticBase56.aNeg
+abbrev aAdd := AnalyticBase56.aAdd
+abbrev aSub := AnalyticBase56.aSub
+abbrev aMulK := AnalyticBase56.aMulK
+abbrev aDbl := AnalyticBase56.aDbl
+abbrev aCalcVBPB := AnalyticBase56.aCalcVBPB
+abbrev meFA := AnalyticBase56.meF
+abbrev aMulWith := AnalyticBase56.aMulWith
+abbrev aUnary := AnalyticBase56.aUnary
+abbrev aInvPos := AnalyticBase56.aInvPos
+abbrev aSqrt := AnalyticBase56.aSqrt
+abbrev aAtan := AnalyticBase56.aAtan
 
 /-! ## 3. Exact 3-Var `invUps3` & Branch-Free `mulAJ3` / `mulAJ2` / `mulAJ1` -/
 
@@ -672,13 +500,13 @@ def mkDeltaA (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5
 
 /-! ## 5. Exact `oxLit7` Constants & Möbius-Cancelled Dihedral Helper -/
 
-def aPi2 : SI := .pos 113187804032455044 113187804032455045
-def aPi4 : SI := .pos 56593902016227522 56593902016227523
-def a8Mm1 : SI := .pos 583424877518364384 583424912509532049
-def a4Mm1Pi : SI := .pos 92854953177363685 92854958754621464
-def aGchi0 : SI := .pos 70255454806503499 70255465132911015
-def aGchi1 : SI := .pos 8968053024488273 8968054909071502
-def aOne : SI := .pos 72057594037927936 72057594037927936
+abbrev aPi2 : SI := AnalyticBase56.siPi2
+abbrev aPi4 : SI := AnalyticBase56.siPi4
+abbrev a8Mm1 : SI := AnalyticBase56.si8Mm1
+abbrev a4Mm1Pi : SI := AnalyticBase56.si4Mm1Pi
+abbrev aGchi0 : SI := AnalyticBase56.siGchi0
+abbrev aGchi1 : SI := AnalyticBase56.siGchi1
+abbrev aOne : SI := AnalyticBase56.siOne
 def aC1_12 : SI := siPackQR56K ⟨1, 11⟩
 def aC63_25 : SI := siPackQR56K ⟨63, 24⟩
 def aCHalf : SI := siPackQR56K ⟨1, 1⟩
@@ -686,7 +514,7 @@ def aC63_50 : SI := siPackQR56K ⟨63, 49⟩
 def aCBump : SI := siPackQR56K ⟨125000, 106928⟩
 def aC2hP : SI := siPackQR56K ⟨6627, 2499⟩
 def aC2hMHi : SI := siPackQR56K ⟨15397, 6249⟩
-def aCTwo : SI := .pos 144115188075855872 144115188075855872
+abbrev aCTwo : SI := AnalyticBase56.siTwo
 
 /-- Möbius-cancelled dihedral jet `dihYPerm k` using `sD` (`sqrt Delta`), `sD_vb`, `sD_pb`, and `dx_opp`:
 - `sm = 0`: `pi/2 + atan(-dx_opp / (2 * y_k * sD))` (1 inv + 1 mul)
@@ -704,32 +532,7 @@ def mulByYk (k : Nat) (Yk yk : SI) (A : AJ) (VA : SI) (PA : FG) : AJ :=
 def evalDihMobius (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sD_vb : SI) (sD_pb : FG)
     (dxOpp : AJ) (sm : Nat) : Option AJ :=
   let den0 := mulByYk k Yk yk (aDbl sD) (siDblK sD_vb) (fgDbl sD_pb)
-  match sm % 4 with
-  | 0 =>
-      Option.casesOn (aInvPos box den0) none fun iD =>
-      let (ivb, ipb) := aCalcVBPB box iD
-      let (dvb, dpb) := aCalcVBPB box dxOpp
-      let t := aMulWith (aNeg dxOpp) iD (siNegK dvb) (fgNeg dpb) ivb ipb
-      let atn := aAtan box t
-      some ⟨siAddK aPi2 atn.v, atn.g, atn.h⟩
-  | 1 =>
-      let num := aSub den0 dxOpp
-      let den := aAdd den0 dxOpp
-      Option.casesOn (aInvPos box den) none fun iD =>
-      let (nvb, npb) := aCalcVBPB box num
-      let (ivb, ipb) := aCalcVBPB box iD
-      let u := aMulWith num iD nvb npb ivb ipb
-      let atn := aAtan box u
-      some ⟨siAddK aPi4 atn.v, atn.g, atn.h⟩
-  | _ =>
-      let num := aSub (aNeg dxOpp) den0
-      let den := aSub den0 dxOpp
-      Option.casesOn (aInvPos box den) none fun iD =>
-      let (nvb, npb) := aCalcVBPB box num
-      let (ivb, ipb) := aCalcVBPB box iD
-      let u := aMulWith num iD nvb npb ivb ipb
-      let atn := aAtan box u
-      some ⟨siAddK (siAddK aPi2 aPi4) atn.v, atn.g, atn.h⟩
+  AnalyticBase56.evalDihMobiusFromDen box den0 dxOpp sm
 
 /-! ## 6. General `evalRestDerivAnalytic56` & `evalRestGamma4Analytic56` -/
 

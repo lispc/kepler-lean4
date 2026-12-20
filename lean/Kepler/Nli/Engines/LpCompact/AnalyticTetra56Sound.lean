@@ -16,9 +16,8 @@ Trust: zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`; Standard 
 -/
 module
 
-public import Kepler.Nli.Engines.LpCompact.FlatCoreV2Sound
+public import Kepler.Nli.Engines.AnalyticBase56.SoundBase
 public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56
-public import Mathlib.Tactic.Ring
 
 @[expose] public section
 
@@ -68,28 +67,19 @@ def tD4_2Y (y : Fin 6 → ℝ) : ℝ :=
 
 /-! ## 2. Basic `SI` Helpers & Partial-Derivative Utilities -/
 
-theorem siMem_tetraTwo : siMem tetraSiTwo56 2 := by
-  unfold siMem tetraSiTwo56 pSNat56; norm_num
+theorem siMem_tetraTwo : siMem tetraSiTwo56 2 := AnalyticBase56.siTwo_mem
 
-private theorem siMem_quad {I : SI} {v : ℝ} (h : siMem I v) : siMem (siDbl (siDbl I)) (4 * v) := by
-  have h1 := siMem_dbl (siMem_dbl h)
-  rwa [show v + v + (v + v) = 4 * v by ring] at h1
+private theorem siQuadK_eq (I : SI) : siQuadK I = siDbl (siDbl I) := by
+  change siDblK (siDblK I) = siDbl (siDbl I); simp only [siDblK_eq]
 
-private theorem siMem_dbl' {I : SI} {v : ℝ} (h : siMem I v) : siMem (siDbl I) (2 * v) := by
-  have h1 := siMem_dbl h
-  rwa [show v + v = 2 * v by ring] at h1
-
-private theorem bool_casesOn_eq_ite {α : Type} (c : Bool) (f t : α) :
-    Bool.casesOn c f t = if c then t else f := by
-  cases c <;> rfl
-
-private theorem option_casesOn_eq_match {α β : Type} (o : Option α) (n : β) (s : α → β) :
-    Option.casesOn o n s = match o with | none => n | some a => s a := by
-  cases o <;> rfl
+private abbrev siMem_quad := @AnalyticBase56.siMem_quad'
+private abbrev siMem_dbl' := @AnalyticBase56.siMem_dbl'
+private abbrev bool_casesOn_eq_ite := @AnalyticBase56.bool_casesOn_eq_ite
+private abbrev option_casesOn_eq_match := @AnalyticBase56.option_casesOn_eq_match
 
 private theorem contDiffAt_coord (k : Fin 6) (x : Fin 6 → ℝ) :
     ContDiffAt ℝ 2 (fun y : Fin 6 → ℝ => y k) x :=
-  (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k).contDiff.contDiffAt
+  (AnalyticBase56.contDiff_coord6 k).contDiffAt
 
 private theorem t_linCoord_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) (k : Fin 3) :
     let kf : Fin 6 := ⟨k.val, by omega⟩
@@ -606,7 +596,7 @@ private theorem mkTetraPre56_delta_e_core
   have hu2 := siMem_add (siMem_sub (siMem_sub (siMem_add hx0 hx1) hx2) hx5) (siMem_add hx3 hx4)
   have mkO_eq : ∀ yi yj h, siQuadK (siMul56K (siMul56K yi yj) h) =
       siDbl (siDbl (siMul56 (siMul56 yi yj) h)) := fun _ _ _ => by
-    simp only [siQuadK, siDblK_eq, siMul56K_eq]
+    simp only [siQuadK_eq, siMul56K_eq]
   have hsw : ∀ a b : Fin 6, partial2 b a tDeltaY ξ = partial2 a b tDeltaY ξ := fun a b => partial2_comm hd a b
   have hoff : ∀ (a b : Fin 6) (c : ℝ),
       (∀ t, partial1 a tDeltaY (Function.update ξ b t) = partial1 a tDeltaY (Function.update ξ b 0) + 0 * t + (2 * ξ a * c) * t ^ 2 + 0 * t ^ 3) →
@@ -650,7 +640,7 @@ private theorem mkTetraPre56_delta_e_core
         (partial2 b a tDeltaY ξ) := by
     intro a b hle ha hb
     fin_cases a <;> fin_cases b
-    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK]
+    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK_eq]
       rw [show (⟨0, by decide⟩ : Fin 6) = 0 from rfl, p2_poly hd (a0 := 0) (a1 := 2 * (ξ 3 * ξ 3 * (ξ 1 * ξ 1 + ξ 2 * ξ 2 - ξ 3 * ξ 3 + ξ 4 * ξ 4 + ξ 5 * ξ 5) + (ξ 1 * ξ 1 - ξ 2 * ξ 2) * (ξ 4 * ξ 4 - ξ 5 * ξ 5))) (a2 := 0) (a3 := -(4 * (ξ 3 * ξ 3))) (fun t => by rw [delta_p1_0]; simp [Function.update]; ring) rfl]
       convert delta_diag_mem (siMem_add (siMem_mul56 hx3 (siMem_sub hu0 hx0)) (siMem_mul56 (siMem_sub hx1 hx2) (siMem_sub hx4 hx5))) hx0 hx3 using 2; ring
     · exfalso; simp at hle
@@ -661,7 +651,7 @@ private theorem mkTetraPre56_delta_e_core
     · simp only [SBoxA.get] at ha hb; dsimp only [SHess6.get]; simp only [ha, hb, Bool.and_self, ↓reduceIte, mkO_eq, siSubK_eq, siAddK_eq]
       rw [show (⟨0, by decide⟩ : Fin 6) = 0 from rfl, show (⟨1, by decide⟩ : Fin 6) = 1 from rfl, hsw 1 0, hoff 0 1 (ξ 3 * ξ 3 + ξ 4 * ξ 4 - ξ 5 * ξ 5) (fun t => by rw [delta_p1_0, delta_p1_0]; simp [Function.update]; ring)]
       exact delta_off_mem hy1 hy0 (siMem_sub (siMem_add hx3 hx4) hx5)
-    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK]
+    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK_eq]
       rw [show (⟨1, by decide⟩ : Fin 6) = 1 from rfl, p2_poly hd (a0 := 0) (a1 := 2 * (ξ 4 * ξ 4 * (ξ 0 * ξ 0 + ξ 2 * ξ 2 + ξ 3 * ξ 3 - ξ 4 * ξ 4 + ξ 5 * ξ 5) + (ξ 2 * ξ 2 - ξ 0 * ξ 0) * (ξ 5 * ξ 5 - ξ 3 * ξ 3))) (a2 := 0) (a3 := -(4 * (ξ 4 * ξ 4))) (fun t => by rw [delta_p1_1]; simp [Function.update]; ring) rfl]
       convert delta_diag_mem (siMem_add (siMem_mul56 hx4 (siMem_sub hu1 hx1)) (siMem_mul56 (siMem_sub hx2 hx0) (siMem_sub hx5 hx3))) hx1 hx4 using 2; ring
     · exfalso; simp at hle
@@ -674,7 +664,7 @@ private theorem mkTetraPre56_delta_e_core
     · simp only [SBoxA.get] at ha hb; dsimp only [SHess6.get]; simp only [ha, hb, Bool.and_self, ↓reduceIte, mkO_eq, siSubK_eq, siAddK_eq]
       rw [show (⟨1, by decide⟩ : Fin 6) = 1 from rfl, show (⟨2, by decide⟩ : Fin 6) = 2 from rfl, hsw 2 1, hoff 1 2 (ξ 4 * ξ 4 - ξ 3 * ξ 3 + ξ 5 * ξ 5) (fun t => by rw [delta_p1_1, delta_p1_1]; simp [Function.update]; ring)]
       exact delta_off_mem hy2 hy1 (siMem_add (siMem_sub hx4 hx3) hx5)
-    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK]
+    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK_eq]
       rw [show (⟨2, by decide⟩ : Fin 6) = 2 from rfl, p2_poly hd (a0 := 0) (a1 := 2 * (ξ 5 * ξ 5 * (ξ 0 * ξ 0 + ξ 1 * ξ 1 + ξ 3 * ξ 3 + ξ 4 * ξ 4 - ξ 5 * ξ 5) + (ξ 0 * ξ 0 - ξ 1 * ξ 1) * (ξ 3 * ξ 3 - ξ 4 * ξ 4))) (a2 := 0) (a3 := -(4 * (ξ 5 * ξ 5))) (fun t => by rw [delta_p1_2]; simp [Function.update]; ring) rfl]
       convert delta_diag_mem (siMem_add (siMem_mul56 hx5 (siMem_sub hu2 hx2)) (siMem_mul56 (siMem_sub hx0 hx1) (siMem_sub hx3 hx4))) hx2 hx5 using 2; ring
     · exfalso; simp at hle
@@ -689,7 +679,7 @@ private theorem mkTetraPre56_delta_e_core
     · simp only [SBoxA.get] at ha hb; dsimp only [SHess6.get]; simp only [ha, hb, ↓reduceIte, Option.getD_some, mkO_eq, siSubK_eq, siAddK_eq]
       rw [show (⟨2, by decide⟩ : Fin 6) = 2 from rfl, show (⟨3, by decide⟩ : Fin 6) = 3 from rfl, hsw 3 2, hoff 2 3 (ξ 0 * ξ 0 - ξ 1 * ξ 1 + ξ 5 * ξ 5) (fun t => by rw [delta_p1_2, delta_p1_2]; simp [Function.update]; ring)]
       exact delta_off_mem hy3 hy2 (siMem_add (siMem_sub hx0 hx1) hx5)
-    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, Option.getD_some, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK]
+    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, Option.getD_some, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK_eq]
       rw [show (⟨3, by decide⟩ : Fin 6) = 3 from rfl, p2_poly hd (a0 := 0) (a1 := 2 * (ξ 0 * ξ 0 * (-(ξ 0 * ξ 0) + ξ 1 * ξ 1 + ξ 2 * ξ 2 + ξ 4 * ξ 4 + ξ 5 * ξ 5) + (ξ 1 * ξ 1 - ξ 5 * ξ 5) * (ξ 4 * ξ 4 - ξ 2 * ξ 2))) (a2 := 0) (a3 := -(4 * (ξ 0 * ξ 0))) (fun t => by rw [delta_p1_3]; simp [Function.update]; ring) rfl]
       convert delta_diag_mem (siMem_add (siMem_mul56 hx0 (siMem_sub hu0 hx3)) (siMem_mul56 (siMem_sub hx1 hx5) (siMem_sub hx4 hx2))) hx3 hx0 using 2; ring
     · exfalso; simp at hle
@@ -706,7 +696,7 @@ private theorem mkTetraPre56_delta_e_core
     · simp only [SBoxA.get] at ha hb; dsimp only [SHess6.get]; simp only [ha, hb, ↓reduceIte, Option.getD_some, mkO_eq, siSubK_eq, siAddK_eq]
       rw [show (⟨3, by decide⟩ : Fin 6) = 3 from rfl, show (⟨4, by decide⟩ : Fin 6) = 4 from rfl, hsw 4 3, hoff 3 4 (ξ 0 * ξ 0 + ξ 1 * ξ 1 - ξ 5 * ξ 5) (fun t => by rw [delta_p1_3, delta_p1_3]; simp [Function.update]; ring)]
       exact delta_off_mem hy4 hy3 (siMem_sub (siMem_add hx0 hx1) hx5)
-    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, Option.getD_some, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK]
+    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, Option.getD_some, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK_eq]
       rw [show (⟨4, by decide⟩ : Fin 6) = 4 from rfl, p2_poly hd (a0 := 0) (a1 := 2 * (ξ 1 * ξ 1 * (ξ 0 * ξ 0 - ξ 1 * ξ 1 + ξ 2 * ξ 2 + ξ 3 * ξ 3 + ξ 5 * ξ 5) + (ξ 2 * ξ 2 - ξ 3 * ξ 3) * (ξ 5 * ξ 5 - ξ 0 * ξ 0))) (a2 := 0) (a3 := -(4 * (ξ 1 * ξ 1))) (fun t => by rw [delta_p1_4]; simp [Function.update]; ring) rfl]
       convert delta_diag_mem (siMem_add (siMem_mul56 hx1 (siMem_sub hu1 hx4)) (siMem_mul56 (siMem_sub hx2 hx3) (siMem_sub hx5 hx0))) hx4 hx1 using 2; ring
     · exfalso; simp at hle
@@ -725,7 +715,7 @@ private theorem mkTetraPre56_delta_e_core
     · simp only [SBoxA.get] at ha hb; dsimp only [SHess6.get]; simp only [ha, hb, ↓reduceIte, Option.getD_some, mkO_eq, siSubK_eq, siAddK_eq]
       rw [show (⟨4, by decide⟩ : Fin 6) = 4 from rfl, show (⟨5, by decide⟩ : Fin 6) = 5 from rfl, hsw 5 4, hoff 4 5 (ξ 1 * ξ 1 + ξ 2 * ξ 2 - ξ 3 * ξ 3) (fun t => by rw [delta_p1_4, delta_p1_4]; simp [Function.update]; ring)]
       exact delta_off_mem hy5 hy4 (siMem_sub (siMem_add hx1 hx2) hx3)
-    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, Option.getD_some, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK]
+    · simp only [SBoxA.get] at ha; dsimp only [SHess6.get]; simp only [ha, ↓reduceIte, Option.getD_some, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siQuadK_eq]
       rw [show (⟨5, by decide⟩ : Fin 6) = 5 from rfl, p2_poly hd (a0 := 0) (a1 := 2 * (ξ 2 * ξ 2 * (ξ 0 * ξ 0 + ξ 1 * ξ 1 - ξ 2 * ξ 2 + ξ 3 * ξ 3 + ξ 4 * ξ 4) + (ξ 0 * ξ 0 - ξ 4 * ξ 4) * (ξ 3 * ξ 3 - ξ 1 * ξ 1))) (a2 := 0) (a3 := -(4 * (ξ 2 * ξ 2))) (fun t => by rw [delta_p1_5]; simp [Function.update]; ring) rfl]
       convert delta_diag_mem (siMem_add (siMem_mul56 hx2 (siMem_sub hu2 hx5)) (siMem_mul56 (siMem_sub hx0 hx4) (siMem_sub hx3 hx1))) hx5 hx2 using 2; ring
   by_cases hle : j.val ≤ i.val
@@ -761,7 +751,7 @@ theorem mkTetraPre56_delta_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
     hess_rows := fun _ _ _ h => by
       dsimp only [mkTetraPre56] at h; cases h
       exact ⟨fun ha => by simp [ha], fun ha => by simp [ha], fun ha => by simp [ha]⟩ }
-  · dsimp only [mkTetraPre56, SJet56.val]; simp only [siSubK_eq, siAddK_eq, siMul56K_eq, siQuadK, siDblK_eq]
+  · dsimp only [mkTetraPre56, SJet56.val]; simp only [siSubK_eq, siAddK_eq, siMul56K_eq, siQuadK_eq, siDblK_eq]
     have ha1 := siMem_sub (siMem_add (hcx 1) (hcx 2)) (hcx 3)
     have ha2 := siMem_sub (siMem_add (hcx 0) (hcx 2)) (hcx 4)
     have ha3 := siMem_sub (siMem_add (hcx 0) (hcx 1)) (hcx 5)
@@ -925,7 +915,7 @@ theorem mkD4Jet0_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
       dsimp only [mkD4Jet0, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq]
       exact siMem_dbl' (siMem_mul56 (hc 2) (siMem_add (siMem_sub (hcx 0) (hcx 1)) (hcx 5)))
     · change box.a.a3 = true at hi; rw [show (⟨3, by decide⟩ : Fin 6) = 3 from rfl, d4_0_p1_3]
-      dsimp only [mkD4Jet0, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siNegK_eq, siMul56K_eq, siQuadK, siDblK_eq]
+      dsimp only [mkD4Jet0, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siNegK_eq, siMul56K_eq, siQuadK_eq, siDblK_eq]
       exact siMem_neg (siMem_quad (siMem_mul56 (hc 3) (hcx 0)))
     · change box.a.a4 = true at hi; rw [show (⟨4, by decide⟩ : Fin 6) = 4 from rfl, d4_0_p1_4]
       dsimp only [mkD4Jet0, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siMul56K_eq, siDblK_eq]
@@ -963,7 +953,7 @@ theorem mkD4Jet0_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
     fin_cases i <;> fin_cases j <;>
       (simp only [SBoxA.get] at hi hj; dsimp only [mkD4Jet0, SJet56.getE, SHess6.get];
        simp only [bool_casesOn_eq_ite, hi, hj, Bool.and_self, ↓reduceIte, Option.getD_some,
-         siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siNegK_eq, siQuadK,
+         siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siNegK_eq, siQuadK_eq,
          Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk])
     · rw [p00]; exact siMem_sub (siMem_dbl' (siMem_sub (siMem_sub (hp.u0b ξ hξ) (hx 0)) (hx 3))) (siMem_quad (siMem_dbl' (hx 0)))
     · rw [p10]; exact q4_mem (hy 1) (hy 0)
@@ -1029,7 +1019,7 @@ theorem mkD4Jet1_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
       dsimp only [mkD4Jet1, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siMul56K_eq, siDblK_eq]
       exact siMem_dbl' (siMem_mul56 (hc 3) hp.a3c)
     · change box.a.a4 = true at hi; rw [show (⟨4, by decide⟩ : Fin 6) = 4 from rfl, d4_1_p1_4]
-      dsimp only [mkD4Jet1, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siNegK_eq, siMul56K_eq, siQuadK, siDblK_eq]
+      dsimp only [mkD4Jet1, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siNegK_eq, siMul56K_eq, siQuadK_eq, siDblK_eq]
       exact siMem_neg (siMem_quad (siMem_mul56 (hc 4) (hcx 1)))
     · change box.a.a5 = true at hi; rw [show (⟨5, by decide⟩ : Fin 6) = 5 from rfl, d4_1_p1_5]
       dsimp only [mkD4Jet1, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siMul56K_eq, siDblK_eq]
@@ -1064,7 +1054,7 @@ theorem mkD4Jet1_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
     fin_cases i <;> fin_cases j <;>
       (simp only [SBoxA.get] at hi hj; dsimp only [mkD4Jet1, SJet56.getE, SHess6.get];
        simp only [bool_casesOn_eq_ite, hi, hj, Bool.and_self, ↓reduceIte, Option.getD_some,
-         siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siNegK_eq, siQuadK,
+         siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siNegK_eq, siQuadK_eq,
          Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk])
     · rw [p00]; exact siMem_dbl' (siMem_add (siMem_sub (hx 1) (hx 2)) (hx 3))
     · rw [p10]; exact q4_mem (hy 1) (hy 0)
@@ -1133,7 +1123,7 @@ theorem mkD4Jet2_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
       dsimp only [mkD4Jet2, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siMul56K_eq, siDblK_eq]
       exact siMem_dbl' (siMem_mul56 (hc 4) hp.a1c)
     · change box.a.a5 = true at hi; rw [show (⟨5, by decide⟩ : Fin 6) = 5 from rfl, d4_2_p1_5]
-      dsimp only [mkD4Jet2, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siNegK_eq, siMul56K_eq, siQuadK, siDblK_eq]
+      dsimp only [mkD4Jet2, SJet56.getG, SVec6.get]; simp only [bool_casesOn_eq_ite, hi, ↓reduceIte, siNegK_eq, siMul56K_eq, siQuadK_eq, siDblK_eq]
       exact siMem_neg (siMem_quad (siMem_mul56 (hc 5) (hcx 2)))
   · intro i j hi hj ξ hξ
     have hd := contDiffAt_tD4_2Y ξ
@@ -1165,7 +1155,7 @@ theorem mkD4Jet2_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
     fin_cases i <;> fin_cases j <;>
       (simp only [SBoxA.get] at hi hj; dsimp only [mkD4Jet2, SJet56.getE, SHess6.get];
        simp only [bool_casesOn_eq_ite, hi, hj, Bool.and_self, ↓reduceIte, Option.getD_some,
-         siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siNegK_eq, siQuadK,
+         siSubK_eq, siAddK_eq, siMul56K_eq, siDblK_eq, siNegK_eq, siQuadK_eq,
          Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk])
     · rw [p00]; exact siMem_dbl' (siMem_add (siMem_sub (hx 2) (hx 1)) (hx 3))
     · rw [p10]; exact siMem_neg (q4_mem (hy 1) (hy 0))
@@ -1206,27 +1196,11 @@ theorem mkD4Jet2_encl {box : SBox56} {b : CBox6} (hb : SBoxOk box b) :
 
 /-! ## 5. `tetraMulAff*K` Equivalence & `evalTetraGeomAnalytic56K` Soundness -/
 
-private theorem at_siAdd_zero_l (I : SI) : siAdd .zero I = I := rfl
-private theorem at_siAdd_zero_r (I : SI) : siAdd I .zero = I := by cases I <;> rfl
-private theorem at_siMul56_zero_l (I : SI) : siMul56 .zero I = .zero := rfl
-private theorem at_siMul56_zero_r (I : SI) : siMul56 I .zero = .zero := by cases I <;> rfl
-private theorem at_max_ite_comm (x y : Nat) :
-    (if x ≤ y then y else x) = (if y ≤ x then x else y) := by split_ifs <;> omega
-
-private theorem at_siMul56_comm (I J : SI) : siMul56 I J = siMul56 J I := by
-  cases I with
-  | zero => exact (at_siMul56_zero_r J).symm
-  | pos a b => cases J <;> simp [siMul56, siMulP56, siMulN56, siMulM56, Nat.mul_comm]
-  | neg a b => cases J <;> simp [siMul56, siMulP56, siMulN56, siMulM56, Nat.mul_comm]
-  | mix a b =>
-    cases J with
-    | zero => rfl
-    | pos c d => simp [siMul56, siMulM56, siMulP56, Nat.mul_comm]
-    | neg c d => simp [siMul56, siMulM56, siMulN56, Nat.mul_comm]
-    | mix c d =>
-      simp only [siMul56, siMulM56]
-      rw [Nat.mul_comm a d, Nat.mul_comm b c, Nat.mul_comm a c, Nat.mul_comm b d,
-        at_max_ite_comm (d * a) (c * b), at_max_ite_comm (c * a) (d * b)]
+private abbrev at_siAdd_zero_l := @AnalyticBase56.siAdd_zero_l
+private abbrev at_siAdd_zero_r := @AnalyticBase56.siAdd_zero_r
+private abbrev at_siMul56_zero_l := @AnalyticBase56.siMul56_zero_l
+private abbrev at_siMul56_zero_r := @AnalyticBase56.siMul56_zero_r
+private abbrev at_siMul56_comm := @AnalyticBase56.siMul56_comm
 
 private theorem sPB56K_eq_spec (box : SBox56) (X : SJet56) : sPB56K box X = sPB56Spec box X := sPB56_eq box X
 
@@ -1293,20 +1267,8 @@ theorem tetraMulAff2K_eq (box : SBox56) (av s : SI) (B : SJet56) :
       at_siMul56_comm s (sPB56Spec box _).p4, at_siMul56_comm s (sPB56Spec box _).p5]
     cases r3 <;> cases r4 <;> cases r5 <;> simp [option_casesOn_eq_match]
 
-private theorem at_arctan_shift_lo {t : ℝ} (ht : t < 1) :
-    Real.pi / 4 + Real.arctan ((t + 1) * (1 - t)⁻¹) = Real.pi / 2 + Real.arctan t := by
-  have h := Real.arctan_add (x := t) (y := 1) (by linarith)
-  rw [Real.arctan_one] at h
-  have hdiv : (t + 1) / (1 - t * 1) = (t + 1) * (1 - t)⁻¹ := by rw [mul_one, div_eq_mul_inv]
-  rw [hdiv] at h; linarith
-
-private theorem at_arctan_shift_hi {t : ℝ} (ht : -1 < t) :
-    3 * (Real.pi / 4) + Real.arctan ((t - 1) * (t + 1)⁻¹) = Real.pi / 2 + Real.arctan t := by
-  have h := Real.arctan_add (x := t) (y := -1) (by linarith)
-  rw [Real.arctan_neg, Real.arctan_one] at h
-  have hdiv : (t + -1) / (1 - t * -1) = (t - 1) * (t + 1)⁻¹ := by
-    rw [show t + -1 = t - 1 by ring, show 1 - t * -1 = t + 1 by ring, div_eq_mul_inv]
-  rw [hdiv] at h; linarith
+private abbrev at_arctan_shift_lo := @AnalyticBase56.arctan_shift_lo
+private abbrev at_arctan_shift_hi := @AnalyticBase56.arctan_shift_hi
 
 theorem evalDihAnalytic56_sound {box : SBox56} {b : CBox6} (hb : SBoxOk box b)
     {pi2 pi4 threePi4 : SI}

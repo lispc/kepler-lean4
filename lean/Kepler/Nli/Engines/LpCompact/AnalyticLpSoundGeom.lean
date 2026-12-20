@@ -32,59 +32,21 @@ set_option maxHeartbeats 2400000
 
 /-! ## 1. Elementary Helpers & Linear / Polynomial Enclosures -/
 
-theorem opt_some_lp {α β : Type} {o : Option α} {f : α → Option β} {y : β}
-    (h : Option.casesOn o none f = some y) : ∃ x, o = some x ∧ f x = some y := by
-  cases o with | none => cases h | some x => exact ⟨x, rfl, h⟩
+abbrev opt_some_lp := @AnalyticBase56.opt_some
 
 theorem qrToQ_real_lp (q : QR) : (OxCompact.qrToQ q : ℝ) = (q.n : ℝ) / ((q.d + 1 : Nat) : ℝ) := by
   rw [OxCompact.qrToQ_def]; push_cast; rfl
 
-theorem fin6_cases_lp (i : Fin 6) : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by
-  fin_cases i <;> simp
-
-theorem hasFDerivAt_coord6 (k : Fin 6) (x : Fin 6 → ℝ) :
-    HasFDerivAt (fun y : Fin 6 → ℝ => y k) (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k) x :=
-  (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k).hasFDerivAt
-
-theorem hasFDerivAt_sq6 (k : Fin 6) (x : Fin 6 → ℝ) :
-    HasFDerivAt (fun y : Fin 6 → ℝ => y k * y k)
-      ((2 * x k) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k) x :=
-  ((hasFDerivAt_coord6 k x).mul (hasFDerivAt_coord6 k x)).congr_fderiv (by ext v; simp; ring)
-
-theorem partial1_coord6 (i k : Fin 6) (x : Fin 6 → ℝ) :
-    partial1 i (fun y : Fin 6 → ℝ => y k) x = if i = k then 1 else 0 := by
-  unfold partial1; rw [(hasFDerivAt_coord6 k x).fderiv]
-  by_cases hik : i = k <;> simp [coord, hik]
-
-theorem partial2_coord6 (j i k : Fin 6) (x : Fin 6 → ℝ) :
-    partial2 j i (fun y : Fin 6 → ℝ => y k) x = 0 := by
-  unfold partial2
-  rw [show (fun y => partial1 i (fun z : Fin 6 → ℝ => z k) y) = fun _ => if i = k then 1 else 0
-      from funext (partial1_coord6 i k)]
-  simp
-
-theorem contDiff_coord6_lp (k : Fin 6) : ContDiff ℝ 2 (fun y : Fin 6 → ℝ => y k) :=
-  (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k).contDiff
-
-theorem partial1_const_lp (c : ℝ) (i : Fin 6) (x : Fin 6 → ℝ) :
-    partial1 i (fun _ : Fin 6 → ℝ => c) x = 0 := by
-  unfold partial1; simp
-
-theorem partial2_const_lp (c : ℝ) (j i : Fin 6) (x : Fin 6 → ℝ) :
-    partial2 j i (fun _ : Fin 6 → ℝ => c) x = 0 := by
-  unfold partial2; simp [partial1_const_lp]
-
-theorem partial1_sq_coord6 (i k : Fin 6) (x : Fin 6 → ℝ) :
-    partial1 i (fun y : Fin 6 → ℝ => y k * y k) x = if i = k then x k + x k else 0 := by
-  have hd : ContDiffAt ℝ 1 (fun y : Fin 6 → ℝ => y k) x := (contDiff_coord6_lp k).contDiffAt.of_le (by norm_num)
-  rw [partial1_mul hd hd i, partial1_coord6]
-  by_cases hik : i = k <;> simp [hik]
-
-theorem partial2_sq_coord6 (j i k : Fin 6) (x : Fin 6 → ℝ) :
-    partial2 j i (fun y : Fin 6 → ℝ => y k * y k) x = if i = k ∧ j = k then 2 else 0 := by
-  have hd : ContDiffAt ℝ 2 (fun y : Fin 6 → ℝ => y k) x := (contDiff_coord6_lp k).contDiffAt
-  rw [partial2_mul hd hd j i, partial1_coord6, partial1_coord6, partial2_coord6]
-  by_cases hik : i = k <;> by_cases hjk : j = k <;> simp [hik, hjk]; norm_num
+abbrev fin6_cases_lp := @AnalyticBase56.fin6_cases
+abbrev hasFDerivAt_coord6 := @AnalyticBase56.hasFDerivAt_coord6
+abbrev hasFDerivAt_sq6 := @AnalyticBase56.hasFDerivAt_sq6
+abbrev partial1_coord6 := @AnalyticBase56.partial1_coord6
+abbrev partial2_coord6 := @AnalyticBase56.partial2_coord6
+abbrev contDiff_coord6_lp := @AnalyticBase56.contDiff_coord6
+abbrev partial1_const_lp := @AnalyticBase56.partial1_const6
+abbrev partial2_const_lp := @AnalyticBase56.partial2_const6
+abbrev partial1_sq_coord6 := @AnalyticBase56.partial1_sq_coord6
+abbrev partial2_sq_coord6 := @AnalyticBase56.partial2_sq_coord6
 
 theorem siMem_sum6_lin {b : CBox6} (c0 : ℝ) (g : Fin 6 → ℝ) {c0I : SI} {gI : Fin 6 → SI}
     (hc0 : siMem c0I c0) (hg : ∀ k, siMem (gI k) (g k)) (hv : boxValidB b.lo b.hi = true) :
@@ -677,7 +639,7 @@ theorem evalNegSin11Rhazim0_encl {b : CBox6} (Lc0 : QR) (Ly : Fin 6 → QR) (rem
     refine ⟨hv, ht_cd, siMem_subK (siMem_mul56K hLv hirV_m) lPi2_mem, ?_, ?_⟩
     · intro i; rw [ht_p1 i _ hm]
       fin_cases i
-      · simpa [tA, afgGet] using siMem_addK (siMem_mul56K (hg 0) hirV_m) (siMem_mul56K hLv hir1V_m)
+      · simpa [tA, afgGet, L, gLv] using siMem_addK (siMem_mul56K (hg 0) hirV_m) (siMem_mul56K hLv hir1V_m)
       · simpa [tA, afgGet] using siMem_mul56K (hg 1) hirV_m
       · simpa [tA, afgGet] using siMem_mul56K (hg 2) hirV_m
       · simpa [tA, afgGet] using siMem_mul56K (hg 3) hirV_m
@@ -1083,10 +1045,10 @@ theorem sqrtUps3_encl {b : CBox6} (i0 i1 i2 : Fin 6) (h01lt : i0 < i1) (h02lt : 
         · subst r1; simp [r0]
         · by_cases r2 : r = i2
           · subst r2; simp [r0, r1]
-          · simp [r0, r1, r2, uH, ziAbsL, hzt0]
+          · simp [r0, r1, r2, uH, ziAbsL, AnalyticBase56.ziAbs, hzt0]
     have hgl := hsum3 (fun k => ztMulL (ziAbsL (uG k)) (box.w.get k)) (fun k h0 h1 h2 => by
-      simp [uG, h0, h1, h2, ziAbsL, hzt0])
-    unfold aCalcVBPBL; dsimp only
+      simp [uG, h0, h1, h2, ziAbsL, AnalyticBase56.ziAbs, hzt0])
+    unfold aCalcVBPBL AnalyticBase56.aCalcVBPB; dsimp only
     have hr0 := hrow 0; have hr1 := hrow 1; have hr2 := hrow 2; have hr3 := hrow 3; have hr4 := hrow 4; have hr5 := hrow 5
     simp only [show uAJ.h.h00 = afhGet uH' 0 0 from rfl, show uAJ.h.h10 = afhGet uH' 1 0 from rfl, show uAJ.h.h11 = afhGet uH' 1 1 from rfl,
       show uAJ.h.h20 = afhGet uH' 2 0 from rfl, show uAJ.h.h21 = afhGet uH' 2 1 from rfl, show uAJ.h.h22 = afhGet uH' 2 2 from rfl,
@@ -1143,7 +1105,7 @@ theorem sqrtUps3_encl {b : CBox6} (i0 i1 i2 : Fin 6) (h01lt : i0 < i1) (h02lt : 
               (ztMulL (ziAbsL (siDblK (siDblK (siDblK (siMul56K Y1 Y2))))) w1))
               (ztMulL (ziAbsL (siDblK (siDblK (siSubK (siAddK X0 X1) (siAddK (siDblK X2) X2))))) w2)) w2)) 1) 1)) := by
       rw [hvp_eq]
-    unfold aSqrtL; dsimp only
+    unfold aSqrtL AnalyticBase56.aSqrt; dsimp only
     rw [show uAJ.v = siSubK (siDblK (siDblK (siMul56K x0 x1))) (let s := siSubK (siAddK x0 x1) x2; siMul56K s s) from rfl, hvb_eq]
     dsimp only [Option.casesOn]
     rw [huV]; dsimp only; rw [huB]; dsimp only; rw [huFv]; dsimp only; rw [huFb]; dsimp only; rw [hi2vb]
@@ -1176,10 +1138,10 @@ theorem sqrtUps3_encl {b : CBox6} (i0 i1 i2 : Fin 6) (h01lt : i0 < i1) (h02lt : 
     refine ⟨fun ⟨ha, hb'⟩ => ?_, fun ⟨ha, hb'⟩ => ?_, fun ⟨ha, hb'⟩ => ?_,
             fun ⟨ha, hb'⟩ => ?_, fun ⟨ha, hb'⟩ => ?_, fun ⟨ha, hb'⟩ => ?_⟩
     · rw [ha, hb', hS_eq, hU_entry i0 i0 le_rfl, hg_at i0, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
-    · rw [ha, hb', hS_eq, afhGet_comm, hU_entry i0 i1 (le_of_lt h01lt), hg_at i0, hg_at i1, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, and_false, or_false, false_or, true_or, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
+    · rw [ha, hb', hS_eq, show afhGet _ i1 i0 = afhGet _ i0 i1 from afhGet_comm _ i0 i1, hU_entry i0 i1 (le_of_lt h01lt), hg_at i0, hg_at i1, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, and_false, or_false, false_or, true_or, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
     · rw [ha, hb', hS_eq, hU_entry i1 i1 le_rfl, hg_at i1, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
-    · rw [ha, hb', hS_eq, afhGet_comm, hU_entry i0 i2 (le_of_lt h02lt), hg_at i0, hg_at i2, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, and_false, or_false, false_or, true_or, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
-    · rw [ha, hb', hS_eq, afhGet_comm, hU_entry i1 i2 (le_of_lt h12lt), hg_at i1, hg_at i2, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, and_false, or_false, false_or, true_or, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
+    · rw [ha, hb', hS_eq, show afhGet _ i2 i0 = afhGet _ i0 i2 from afhGet_comm _ i0 i2, hU_entry i0 i2 (le_of_lt h02lt), hg_at i0, hg_at i2, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, and_false, or_false, false_or, true_or, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
+    · rw [ha, hb', hS_eq, show afhGet _ i2 i1 = afhGet _ i1 i2 from afhGet_comm _ i1 i2, hU_entry i1 i2 (le_of_lt h12lt), hg_at i1, hg_at i2, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, and_false, or_false, false_or, true_or, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
     · rw [ha, hb', hS_eq, hU_entry i2 i2 le_rfl, hg_at i2, heq_uH]; simp only [uG, uH, h01, h02, h12, h01.symm, h02.symm, h12.symm, and_self, false_and, ↓reduceIte, y0, y1, y2, x0, x1, x2, Y0, Y1, Y2, X0, X1, X2, w0, w1, w2]
   set sAJ := aUnaryL uAJ (aCalcVBPBL box uAJ).2 uV uFv uFb (siNegK (siMul56K uFb i2vb))
   have hm0r : ∀ I : SI, siMul56K I .zero = .zero := fun I => by cases I <;> rfl
@@ -1244,7 +1206,7 @@ theorem sqrtUps3_encl {b : CBox6} (i0 i1 i2 : Fin 6) (h01lt : i0 < i1) (h02lt : 
     have hgl := hsum3 (fun k => ztMulL (ziAbsL (afgGet sAJ.g k)) (box.w.get k)) (fun k h0 h1 h2 => by
       rw [hs_g_eq k h0 h1 h2]; rfl)
     simp only [hS_ga.symm, hS_gb.symm, hS_gc.symm, SBoxW.get] at hgl
-    unfold aCalcVBPBL; dsimp only
+    unfold aCalcVBPBL AnalyticBase56.aCalcVBPB; dsimp only
     have hr0 := hrow 0; rw [afhGet_comm sAJ.h 1 0, afhGet_comm sAJ.h 2 0, afhGet_comm sAJ.h 3 0, afhGet_comm sAJ.h 4 0, afhGet_comm sAJ.h 5 0] at hr0
     have hr1 := hrow 1; rw [afhGet_comm sAJ.h 2 1, afhGet_comm sAJ.h 3 1, afhGet_comm sAJ.h 4 1, afhGet_comm sAJ.h 5 1] at hr1
     have hr2 := hrow 2; rw [afhGet_comm sAJ.h 3 2, afhGet_comm sAJ.h 4 2, afhGet_comm sAJ.h 5 2] at hr2

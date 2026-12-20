@@ -16,6 +16,7 @@ Trust: zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`.
 module
 
 public import Kepler.Nli.Engines.LpCompact.FlatCoreV2
+public import Kepler.Nli.Engines.AnalyticBase56.Core
 
 @[expose] public section
 
@@ -25,11 +26,11 @@ open OxI
 
 set_option autoImplicit false
 
-/-- Exact `2^56`-scaled `SI` constant `2`. -/
-def tetraSiTwo56 : SI := .pos 144115188075855872 144115188075855872
+/-- Exact `2^56`-scaled `SI` constant `2` (re-exported from `AnalyticBase56.Core`). -/
+abbrev tetraSiTwo56 : SI := AnalyticBase56.siTwo
 
 /-- Multiply an `SI` enclosure by `4` via two exact doublings (`siDblK`). -/
-@[inline] noncomputable def siQuadK (I : SI) : SI := siDblK (siDblK I)
+abbrev siQuadK := AnalyticBase56.siQuadK
 
 /-- Precomputed exact center & box-inflated `SI` quantities for analytic tetrahedron jets. -/
 structure TetraPre56 where

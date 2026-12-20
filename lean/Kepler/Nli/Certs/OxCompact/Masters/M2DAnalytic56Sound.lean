@@ -8,7 +8,7 @@ module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.M2DAnalytic56Core
 public import Kepler.Nli.Certs.OxCompact.Masters.PJet2Sound
-public import Kepler.Nli.Engines.LpCompact.FlatCoreV2Sound
+public import Kepler.Nli.Engines.AnalyticBase56.GeomSound
 
 @[expose] public section
 
@@ -18,6 +18,7 @@ open OxI
 open Kepler.Text
 open Kepler.Nli.Engines.OxCompact
 open Kepler.Nli.Engines.OxCompact.Partial2 (coord partial1 partial2)
+open Kepler.Nli.Engines
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
@@ -334,30 +335,13 @@ private theorem s2_atanA {b : CBox2} (hv : box2ValidB b = true) {f : (Fin 2 → 
 
 /-! ## 3. Exact `SI` Constants & Kernel-Twin Equivalence Lemmas -/
 
-private theorem siMem_siPi2A : V2Sound.siMem siPi2 (Real.pi / 2) := by
-  obtain ⟨h1, h2⟩ := pi_bounds_real; push_cast at h1 h2; exact ⟨by norm_num [siPi2, pSNat56]; linarith, by norm_num [siPi2, pSNat56]; linarith⟩
-private theorem siMem_siPi4A : V2Sound.siMem siPi4 (Real.pi / 4) := by
-  obtain ⟨h1, h2⟩ := pi_bounds_real; push_cast at h1 h2; exact ⟨by norm_num [siPi4, pSNat56]; linarith, by norm_num [siPi4, pSNat56]; linarith⟩
-private theorem siMem_si8Mm1A : V2Sound.siMem si8Mm1 (8 * mm1) := by
-  obtain ⟨h1, h2⟩ := mm1_bounds_real; exact ⟨by norm_num [si8Mm1, pSNat56]; linarith, by norm_num [si8Mm1, pSNat56]; linarith⟩
-private theorem siMem_si4Mm1PiA : V2Sound.siMem si4Mm1Pi (4 * mm1 / Real.pi) := by
-  obtain ⟨h1, h2⟩ := mm1_bounds_real; obtain ⟨hp1, hp2⟩ := pi_bounds_real; push_cast at hp1 hp2; have hpi := Real.pi_pos
-  exact ⟨by rw [le_div_iff₀ hpi]; norm_num [si4Mm1Pi, pSNat56]; nlinarith, by rw [div_le_iff₀ hpi]; norm_num [si4Mm1Pi, pSNat56]; nlinarith⟩
-private theorem mm2_div_pi_boundsA :
-    (127072521 / 5000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ mm2 / Real.pi ∧
-    mm2 / Real.pi ≤ (254145093 / 10000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) := by
-  obtain ⟨hm2a, hm2b⟩ := mm2_bounds_real; obtain ⟨hp1, hp2⟩ := pi_bounds_real; push_cast at hp1 hp2; have hpi := Real.pi_pos
-  exact ⟨by rw [div_le_div_iff₀ (by norm_num) hpi]; nlinarith, by rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith⟩
-private theorem siMem_siGchi0A : V2Sound.siMem siGchi0 gchi0R := by
-  obtain ⟨hm1a, hm1b⟩ := mm1_bounds_real; obtain ⟨hp1, hp2⟩ := pi_bounds_real; push_cast at hp1 hp2; have hpi := Real.pi_pos
-  obtain ⟨hm2pa, hm2pb⟩ := mm2_div_pi_boundsA
-  have h4a : 4 * (2024161663 / 2000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ 4 * mm1 / Real.pi := by rw [div_le_div_iff₀ (by norm_num) hpi]; nlinarith
-  have h4b : 4 * mm1 / Real.pi ≤ 4 * (5060404461 / 5000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) := by rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith
-  unfold V2Sound.siMem gchi0R; exact ⟨by norm_num [siGchi0, pSNat56] at h4a hm2pb ⊢; linarith, by norm_num [siGchi0, pSNat56] at h4b hm2pa ⊢; linarith⟩
-private theorem siMem_siGchi1A : V2Sound.siMem siGchi1 gchi1R := by
-  obtain ⟨hm2pa, hm2pb⟩ := mm2_div_pi_boundsA
-  unfold V2Sound.siMem gchi1R; exact ⟨by norm_num [siGchi1, pSNat56] at hm2pa ⊢; linarith, by norm_num [siGchi1, pSNat56] at hm2pb ⊢; linarith⟩
-private theorem siMem_siTwoA : V2Sound.siMem siTwo56 (2 : ℝ) := by unfold V2Sound.siMem siTwo56 pSNat56; norm_num
+private theorem siMem_siPi2A : V2Sound.siMem siPi2 (Real.pi / 2) := AnalyticBase56.siPi2_mem
+private theorem siMem_siPi4A : V2Sound.siMem siPi4 (Real.pi / 4) := AnalyticBase56.siPi4_mem
+private theorem siMem_si8Mm1A : V2Sound.siMem si8Mm1 (8 * mm1) := AnalyticBase56.si8Mm1_mem
+private theorem siMem_si4Mm1PiA : V2Sound.siMem si4Mm1Pi (4 * mm1 / Real.pi) := AnalyticBase56.si4Mm1Pi_mem
+private theorem siMem_siGchi0A : V2Sound.siMem siGchi0 gchi0R := AnalyticBase56.siGchi0_mem
+private theorem siMem_siGchi1A : V2Sound.siMem siGchi1 gchi1R := AnalyticBase56.siGchi1_mem
+private theorem siMem_siTwoA : V2Sound.siMem siTwo56 (2 : ℝ) := AnalyticBase56.siTwo_mem
 private theorem siMem_siThreeA : V2Sound.siMem siThree56 (3 : ℝ) := by unfold V2Sound.siMem siThree56 pSNat56; norm_num
 private theorem siMem_siFiveA : V2Sound.siMem siFive56 (5 : ℝ) := by unfold V2Sound.siMem siFive56 pSNat56; norm_num
 private theorem siMem_siSixA : V2Sound.siMem siSix56 (6 : ℝ) := by unfold V2Sound.siMem siSix56 pSNat56; norm_num
@@ -371,12 +355,9 @@ private theorem siMem_siOne12A : V2Sound.siMem siOne12 (1 / 12 : ℝ) := by
 private theorem siMem_siOne24A : V2Sound.siMem siOne24 (1 / 24 : ℝ) := by
   have h := V2Sound.siMem_packQR56 ⟨1, 23⟩; rwa [show (V2Sound.qrToQ ⟨1, 23⟩ : ℝ) = 1 / 24 by change (qrVal ⟨1, 23⟩ : ℝ) = 1 / 24; rw [qrVal_eq_div]; norm_num] at h
 
-private theorem siMem_dbl' {I : SI} {v : ℝ} (h : V2Sound.siMem I v) : V2Sound.siMem (siDbl I) (2 * v) := by
-  have h1 := V2Sound.siMem_dbl h; rwa [show v + v = 2 * v by ring] at h1
-private theorem siMem_quad' {I : SI} {v : ℝ} (h : V2Sound.siMem I v) : V2Sound.siMem (siDbl (siDbl I)) (4 * v) := by
-  have h1 := siMem_dbl' (siMem_dbl' h); rwa [show 2 * (2 * v) = 4 * v by ring] at h1
-private theorem siMem_oct' {I : SI} {v : ℝ} (h : V2Sound.siMem I v) : V2Sound.siMem (siDbl (siDbl (siDbl I))) (8 * v) := by
-  have h1 := siMem_dbl' (siMem_quad' h); rwa [show 2 * (4 * v) = 8 * v by ring] at h1
+private abbrev siMem_dbl' := @AnalyticBase56.siMem_dbl'
+private abbrev siMem_quad' := @AnalyticBase56.siMem_quad'
+private abbrev siMem_oct' := @AnalyticBase56.siMem_oct'
 private theorem siMem_hAddMul {c x acc : SI} {vc vx vacc : ℝ}
     (hc : V2Sound.siMem c vc) (hx : V2Sound.siMem x vx) (ha : V2Sound.siMem acc vacc) :
     V2Sound.siMem (hAddMul c x acc) (vc + vx * vacc) := by
@@ -386,43 +367,11 @@ private theorem siMem_zero_of_isZero {I : SI} {v : ℝ} (h : V2Sound.siMem I v) 
   | zero => exact h
   | pos _ _ | neg _ _ | mix _ _ => simp [siIsZeroK] at hz
 
-private theorem natCeilShift57K_eqA (n : Nat) : natCeilShift57K n = natCeilShift57 n := by
-  cases n <;> rfl
-private theorem packQRUpNat56K_eqA (q : QR) : packQRUpNat56K q = packQRUpNat56 q := by
-  have hsh : ∀ n k : Nat, Nat.shiftLeft n k = n * 2 ^ k := fun n k => Nat.shiftLeft_eq n k
-  rcases q with ⟨qn, qd⟩
-  cases qn with
-  | ofNat n =>
-    cases n with
-    | zero => rfl
-    | succ n' =>
-      cases qd with
-      | zero => unfold packQRUpNat56K packQRUpNat56; simp only [hsh]; rfl
-      | succ d' => unfold packQRUpNat56K packQRUpNat56; simp only [hsh]; rfl
-  | negSucc _ => rfl
-private theorem siAtanValue56K_eqA (I : SI) : siAtanValue56K I = siAtanValue56 I := by
-  let b0 : SBox56 := ⟨⟨.zero, .zero, .zero, .zero, .zero, .zero⟩, ⟨0, 0, 0, 0, 0, 0⟩,
-    ⟨false, false, false, false, false, false⟩⟩
-  have h := sAtanJet56K_eq b0 (.const I)
-  simp only [sAtanJet56K, sAtanJet56, sUnaryJetWithPB56K, sUnaryJet56, Option.some.injEq,
-    SJet56.const.injEq] at h
-  exact h
-private theorem siAtanFirst56K_eqA (V : SI) : siAtanFirst56K V = siAtanFirst56 V := by
-  cases V <;> simp only [siAtanFirst56K, siAtanFirst56, siAbsK_eq] <;> rfl
-private theorem siCapTight56K_eqA (VB : SI) : siCapTight56K VB = siCapTight56 VB := by
-  unfold siCapTight56K siCapTight56
-  have h2R : siAbs VB + siAbs VB = 2 * siAbs VB := by omega
-  have hsh : ∀ n k : Nat, Nat.shiftLeft n k = n * 2 ^ k := Nat.shiftLeft_eq
-  have hmin : ∀ a b : Nat, natMinK a b = min a b := fun a b => by
-    unfold natMinK; rw [bool_casesOn_ble]
-    by_cases h : a ≤ b
-    · simp [h]
-    · simp [h, Nat.min_eq_right (Nat.le_of_not_le h)]
-  have hdiv : ∀ a b : Nat, natCeilDivK a b = natCeilDiv a b := fun _ _ => rfl
-  have hadd : ∀ a b : Nat, Nat.add a b = a + b := fun _ _ => rfl
-  have hmul : ∀ a b : Nat, Nat.mul a b = a * b := fun _ _ => rfl
-  cases VB <;>
-    simp only [siAbsK_eq, hsh, bool_casesOn_ble, hmin, hdiv, hadd, hmul, h2R]
+private abbrev natCeilShift57K_eqA := @AnalyticBase56.natCeilShift57K_eq
+private abbrev packQRUpNat56K_eqA := @AnalyticBase56.packQRUpNat56K_eq
+private abbrev siAtanValue56K_eqA := @AnalyticBase56.siAtanValue56K_eq
+private abbrev siAtanFirst56K_eqA := @AnalyticBase56.siAtanFirst56K_eq
+private abbrev siCapTight56K_eqA := @AnalyticBase56.siCapTight56K_eq
 
 private theorem s2Row0K_eqA (w0 w1 : Nat) (e00 e10 : SI) : s2Row0K w0 w1 e00 e10 = s2Row0 w0 w1 e00 e10 := by
   simp only [s2Row0K, s2Row0, natCeilShift56K_eq, wAbsK_eq]; rfl
@@ -510,63 +459,21 @@ private theorem s2MulPreFullK_eq {sb : SBox2} {B : SJet2} {bp : SJet2FullPre} (A
     cases A <;> simp [s2MulPreFullK, s2Mul, s2MulKK_eqA, s2MulEK_eqA, s2Row0K_eqA, s2Row1K_eqA,
       siAddK_eq, siMul56K_eq, siInflateK_eq, natCeilShift56K_eq, natCeilShift57K_eqA, wAbsK_eq]
 
-private theorem siAdd_zero_r (a : SI) : siAdd a .zero = a := by cases a <;> rfl
-private theorem siAdd_zero_l (a : SI) : siAdd .zero a = a := by cases a <;> rfl
-private theorem siMul56_zero_l (a : SI) : siMul56 .zero a = .zero := by cases a <;> rfl
-private theorem siMul56_zero_r (a : SI) : siMul56 a .zero = .zero := by cases a <;> rfl
-private theorem siAdd_commA (a b : SI) : siAdd a b = siAdd b a := by
-  cases a <;> cases b <;> simp [siAdd, siAddP, siAddN, siAddM, Nat.add_comm]
-private theorem siMul56_commA (a b : SI) : siMul56 a b = siMul56 b a := by
-  cases a <;> cases b <;> simp [siMul56, siMulP56, siMulN56, siMulM56, Nat.mul_comm]
-  split_ifs <;> congr 1 <;> omega
+private abbrev siAdd_zero_r := @AnalyticBase56.siAdd_zero_r
+private abbrev siAdd_zero_l := @AnalyticBase56.siAdd_zero_l
+private abbrev siMul56_zero_l := @AnalyticBase56.siMul56_zero_l
+private abbrev siMul56_zero_r := @AnalyticBase56.siMul56_zero_r
+private abbrev siAdd_commA := @AnalyticBase56.siAdd_comm
+private abbrev siMul56_commA := @AnalyticBase56.siMul56_comm
 
-private def siLoI : SI → Int
-  | .zero => 0 | .pos a _ => a | .neg a _ => -(a : Int) | .mix a _ => -(a : Int)
-private def siHiI : SI → Int
-  | .zero => 0 | .pos _ b => b | .neg _ b => -(b : Int) | .mix _ b => b
-private def siValidI (I : SI) : Prop := siLoI I ≤ siHiI I
-
-private theorem siMem_iff_loHi (I : SI) (v : ℝ) :
-    V2Sound.siMem I v ↔ ((siLoI I : ℝ) / (pSNat56 : ℝ) ≤ v ∧ v ≤ (siHiI I : ℝ) / (pSNat56 : ℝ)) := by
-  cases I with
-  | zero =>
-    have hp : (0 : ℝ) < (pSNat56 : ℝ) := by unfold pSNat56; norm_num
-    simp only [V2Sound.siMem, siLoI, siHiI, Int.cast_zero, zero_div]
-    constructor
-    · intro hv; subst hv; exact ⟨le_rfl, le_rfl⟩
-    · intro ⟨h1, h2⟩; linarith
-  | pos a b => simp [V2Sound.siMem, siLoI, siHiI]
-  | neg a b => simp [V2Sound.siMem, siLoI, siHiI]
-  | mix a b => simp [V2Sound.siMem, siLoI, siHiI]
-
-private theorem siValid_of_siMem {I : SI} {v : ℝ} (h : V2Sound.siMem I v) : siValidI I := by
-  rw [siMem_iff_loHi] at h
-  have hp : (0 : ℝ) < (pSNat56 : ℝ) := by unfold pSNat56; norm_num
-  have hle : (siLoI I : ℝ) ≤ (siHiI I : ℝ) := by
-    have := le_trans h.1 h.2; rw [div_le_div_iff_of_pos_right hp] at this; exact this
-  exact_mod_cast hle
-
-private theorem siLoHi_add (I J : SI) (hI : siValidI I) (hJ : siValidI J) :
-    siValidI (siAdd I J) ∧ siLoI (siAdd I J) = siLoI I + siLoI J ∧ siHiI (siAdd I J) = siHiI I + siHiI J := by
-  cases I <;> cases J <;> simp only [siAdd, siAddP, siAddN, siAddM] at * <;>
-    (try split_ifs) <;> simp only [siValidI, siLoI, siHiI] at hI hJ ⊢ <;> omega
-
-private theorem siLoHi_dbl (I : SI) :
-    siLoI (siDbl I) = siLoI I + siLoI I ∧ siHiI (siDbl I) = siHiI I + siHiI I := by
-  cases I <;> simp only [siDbl, siLoI, siHiI] <;> omega
-
-private theorem siMem_reassoc_dbl {X Y : SI} (hX : siValidI X) (hY : siValidI Y) {v : ℝ}
-    (h : V2Sound.siMem (siAdd X (siAdd Y X)) v) : V2Sound.siMem (siAdd Y (siDbl X)) v := by
-  obtain ⟨hYX, hloYX, hhiYX⟩ := siLoHi_add Y X hY hX
-  obtain ⟨_, hloL, hhiL⟩ := siLoHi_add X (siAdd Y X) hX hYX
-  obtain ⟨hloD, hhiD⟩ := siLoHi_dbl X
-  have hDX : siValidI (siDbl X) := by unfold siValidI at hX ⊢; omega
-  obtain ⟨_, hloR, hhiR⟩ := siLoHi_add Y (siDbl X) hY hDX
-  rw [siMem_iff_loHi] at h ⊢
-  rw [hloR, hhiR, hloD, hhiD]; rw [hloL, hhiL, hloYX, hhiYX] at h
-  have h1 : siLoI Y + (siLoI X + siLoI X) = siLoI X + (siLoI Y + siLoI X) := by omega
-  have h2 : siHiI Y + (siHiI X + siHiI X) = siHiI X + (siHiI Y + siHiI X) := by omega
-  rw [h1, h2]; exact h
+private abbrev siLoI := AnalyticBase56.siLoI
+private abbrev siHiI := AnalyticBase56.siHiI
+private abbrev siValidI := AnalyticBase56.siValidI
+private abbrev siMem_iff_loHi := @AnalyticBase56.siMem_iff_loHi
+private abbrev siValid_of_siMem := @AnalyticBase56.siValid_of_siMem
+private abbrev siLoHi_add := @AnalyticBase56.siLoHi_add
+private abbrev siLoHi_dbl := @AnalyticBase56.siLoHi_dbl
+private abbrev siMem_reassoc_dbl := @AnalyticBase56.siMem_reassoc_dbl
 
 private theorem sActiveEncl_transfer_memA {box : SBox56} {b : CBox6} {f : (Fin 6 → ℝ) → ℝ}
     {X Y : SJet56} (h : V2Sound.SActiveEncl box b f X)

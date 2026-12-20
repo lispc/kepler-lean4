@@ -166,68 +166,6 @@ theorem mkTwoEulerAAJ_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true) :
 
 /-! ## 4. Möbius-Cancelled Dihedral Soundness (`evalDihMobiusL_encl`) -/
 
-private theorem arctan_eq_pi4_sub_lp {t : ℝ} (ht : -1 < t) :
-    Real.arctan t = Real.pi / 4 - Real.arctan ((1 - t) / (1 + t)) := by
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have h1 : 0 < 1 + t := by linarith
-  set u : ℝ := (1 - t) / (1 + t)
-  have hu_gt_neg1 : -1 < u := by
-    have : u + 1 = 2 / (1 + t) := by dsimp [u]; field_simp [h1.ne']; ring
-    linarith [show 0 < u + 1 by rw [this]; positivity]
-  have hu_lt : Real.arctan u < Real.pi / 2 := Real.arctan_lt_pi_div_two u
-  have hu_gt : -(Real.pi / 4) < Real.arctan u := by
-    have := Real.arctan_strictMono hu_gt_neg1
-    rwa [Real.arctan_neg, Real.arctan_one] at this
-  have h2 : -(Real.pi / 2) < Real.pi / 4 - Real.arctan u := by linarith
-  have h3 : Real.pi / 4 - Real.arctan u < Real.pi / 2 := by linarith
-  rw [← Real.arctan_tan h2 h3]
-  congr 1
-  rw [Real.tan_eq_sin_div_cos, Real.sin_sub, Real.cos_sub, Real.sin_pi_div_four, Real.cos_pi_div_four,
-      Real.sin_arctan, Real.cos_arctan]
-  have hs2 : Real.sqrt 2 ≠ 0 := by positivity
-  have hsq : Real.sqrt (1 + u ^ 2) ≠ 0 := by positivity
-  field_simp [hs2, hsq, h1.ne']
-  dsimp [u]
-  field_simp [h1.ne']
-  ring
-
-private theorem arctan_eq_pi4_add_lp {t : ℝ} (ht : -1 < t) :
-    Real.arctan t = Real.pi / 4 + Real.arctan ((t - 1) / (t + 1)) := by
-  have h := arctan_eq_pi4_sub_lp ht
-  have heq : (t - 1) / (t + 1) = -((1 - t) / (1 + t)) := by ring
-  rw [heq, Real.arctan_neg]; linarith
-
-private theorem dihYPerm_eq_atn_lp (k : Fin 3) {x : Fin 6 → ℝ}
-    (hpos : 0 < x ⟨k.val, by omega⟩) (hdel : 0 < deltaXY x) :
-    dihYPerm k.val x =
-      Real.pi / 2 + Real.arctan (-(dXPartY (k.val + 3) x) *
-        ((Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * x ⟨k.val, by omega⟩)⁻¹) := by
-  have finish : ∀ {y1 y2 y3 y4 y5 y6 : ℝ},
-      0 < y1 → deltaXY x = deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) →
-      dihY y1 y2 y3 y4 y5 y6 =
-        Real.pi / 2 + Real.arctan (-(deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) *
-          ((Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * y1)⁻¹) := by
-    intro y1 y2 y3 y4 y5 y6 hy1 hdeq
-    rw [hdeq] at hdel ⊢
-    rw [OxCompact.dihY_eq_atn hy1 hdel]
-    have hsq : Real.sqrt (4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) =
-        (Real.sqrt (deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6)) +
-         Real.sqrt (deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6))) * y1 := by
-      have h1 : 4 * (y1 * y1) * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) =
-          (2 * y1) ^ 2 * deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by ring
-      rw [h1, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by linarith)]; ring
-    rw [hsq]
-  match k with
-  | 0 => change dihY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) = _
-         have h := finish (y1 := x 0) (y2 := x 1) (y3 := x 2) (y4 := x 3) (y5 := x 4) (y6 := x 5) hpos rfl
-         dsimp only [Fin.val_zero]; rw [h, dXPartY_eq_dX4_3]; rfl
-  | 1 => change dihY (x 1) (x 2) (x 0) (x 4) (x 5) (x 3) = _
-         have h := finish (y1 := x 1) (y2 := x 2) (y3 := x 0) (y4 := x 4) (y5 := x 5) (y6 := x 3) hpos (by unfold deltaXY deltaX; ring)
-         dsimp only [Fin.val_one]; rw [h, dXPartY_eq_dX4_4]; rfl
-  | 2 => change dihY (x 2) (x 0) (x 1) (x 5) (x 3) (x 4) = _
-         have h := finish (y1 := x 2) (y2 := x 0) (y3 := x 1) (y4 := x 5) (y5 := x 3) (y6 := x 4) hpos (by unfold deltaXY deltaX; ring)
-         dsimp only [Fin.val_two]; rw [h, dXPartY_eq_dX4_5]; rfl
-
 theorem evalDihMobiusL_encl {b : CBox6} (k : Fin 3)
     (hpos : ∀ x, boxMemV2 b x → 0 < x ⟨k.val, by omega⟩)
     (hdel : ∀ x, boxMemV2 b x → 0 < deltaXY x)
@@ -243,9 +181,9 @@ theorem evalDihMobiusL_encl {b : CBox6} (k : Fin 3)
   set box := mkSBox56 b
   have hb : SBoxOk box b := mkSBox56_ok hsD.valid
   set kf : Fin 6 := ⟨k.val, by omega⟩
-  set den0F : (Fin 6 → ℝ) → ℝ := fun x => (Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * x kf
-  have hden0 : AEncl b den0F
-      (aMulByLin1 (aDblL sD) (siDblK sDV) ⟨siDblK sDP.g0, siDblK sDP.g1, siDblK sDP.g2, siDblK sDP.g3, siDblK sDP.g4, siDblK sDP.g5⟩
+  have hden0 : AEncl b (fun x => (Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * x kf)
+      (aMulByLin1 (aDblL sD) (siDblK sDV)
+        ⟨siDblK sDP.g0, siDblK sDP.g1, siDblK sDP.g2, siDblK sDP.g3, siDblK sDP.g4, siDblK sDP.g5⟩
         kf.val (box.c.get kf) lOne (ziInfL (box.c.get kf) (box.w.get kf))) := by
     have h := aMulByLin1_encl kf (aDblL_encl hsD) (VA := siDblK sDV)
       (PA := ⟨siDblK sDP.g0, siDblK sDP.g1, siDblK sDP.g2, siDblK sDP.g3, siDblK sDP.g4, siDblK sDP.g5⟩) (c0 := 0) (c1 := 1)
@@ -256,89 +194,12 @@ theorem evalDihMobiusL_encl {b : CBox6} (k : Fin 3)
         | 3 => exact siMem_dblK (hsDP 3 x hx) | 4 => exact siMem_dblK (hsDP 4 x hx) | 5 => exact siMem_dblK (hsDP 5 x hx))
       (by simpa [zero_add, one_mul] using hb.c_mem kf) lOne_mem
       (fun x hx => by simpa [zero_add, one_mul] using siMem_ziInfL (hb.c_mem kf) (sBoxOk_delta_bound hb hx kf))
-    have hfeq : (fun x => (Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * (0 + 1 * x kf)) = den0F := by
-      funext x; dsimp [den0F]; ring
+    have hfeq : (fun x => (Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * (0 + 1 * x kf)) =
+        fun x => (Real.sqrt (deltaXY x) + Real.sqrt (deltaXY x)) * x kf := by funext x; ring
     rwa [hfeq] at h
-  have hdxy_cd : ContDiff ℝ 2 deltaXY := by unfold deltaXY deltaX; fun_prop
-  unfold evalDihMobiusL at hres; dsimp only at hres
-  match hm : sm % 4 with
-  | 0 =>
-    simp only [hm] at hres
-    obtain ⟨iD, hiD, hres⟩ := opt_some_lp hres
-    injection hres with hR; subst hR
-    obtain ⟨_, hiDA⟩ := aInvPosL_encl hden0 hiD
-    have hmul := aMulWithL_encl (aNegL_encl hdx) hiDA
-      (VA := siNegK (aCalcVBPBL box dxOpp).1)
-      (PA := let p := (aCalcVBPBL box dxOpp).2; ⟨siNegK p.g0, siNegK p.g1, siNegK p.g2, siNegK p.g3, siNegK p.g4, siNegK p.g5⟩)
-      (VB := (aCalcVBPBL box iD).1) (PB := (aCalcVBPBL box iD).2)
-      (fun x hx => siMem_negK (aCalcVBPBL_mem hdx hx).1)
-      (fun i x hx => by
-        have hp : partial1 i (fun y => -dXPartY (k.val + 3) y) x = -partial1 i (dXPartY (k.val + 3)) x := by
-          unfold partial1; change (fderiv ℝ (-dXPartY (k.val + 3)) x) _ = _; rw [fderiv_neg]; rfl
-        rw [hp]; match i with
-        | 0 => exact siMem_negK ((aCalcVBPBL_mem hdx hx).2 0) | 1 => exact siMem_negK ((aCalcVBPBL_mem hdx hx).2 1)
-        | 2 => exact siMem_negK ((aCalcVBPBL_mem hdx hx).2 2) | 3 => exact siMem_negK ((aCalcVBPBL_mem hdx hx).2 3)
-        | 4 => exact siMem_negK ((aCalcVBPBL_mem hdx hx).2 4) | 5 => exact siMem_negK ((aCalcVBPBL_mem hdx hx).2 5))
-      (fun x hx => (aCalcVBPBL_mem hiDA hx).1)
-      (fun i x hx => (aCalcVBPBL_mem hiDA hx).2 i)
-    refine aEncl_of_ev (aEncl_const_add (aAtanL_encl hmul) lPi2_mem) fun x hx => ?_
-    have ho : ∀ᶠ y in 𝓝 x, 0 < y kf ∧ 0 < deltaXY y :=
-      ((contDiff_coord6_lp kf).continuous.continuousAt.eventually (isOpen_Ioi.mem_nhds (hpos x hx))).and
-      (hdxy_cd.continuous.continuousAt.eventually (isOpen_Ioi.mem_nhds (hdel x hx)))
-    filter_upwards [ho] with y hy; exact (dihYPerm_eq_atn_lp k hy.1 hy.2).symm
-  | 1 =>
-    simp only [hm] at hres
-    obtain ⟨iD, hiD, hres⟩ := opt_some_lp hres
-    injection hres with hR; subst hR
-    have hnum := aSubL_encl hden0 hdx
-    have hden := aAddL_encl hden0 hdx
-    obtain ⟨hden_pos, hiDA⟩ := aInvPosL_encl hden hiD
-    have hmul := aMulWithL_encl hnum hiDA
-      (fun x hx => (aCalcVBPBL_mem hnum hx).1) (fun i x hx => (aCalcVBPBL_mem hnum hx).2 i)
-      (fun x hx => (aCalcVBPBL_mem hiDA hx).1) (fun i x hx => (aCalcVBPBL_mem hiDA hx).2 i)
-    refine aEncl_of_ev (aEncl_const_add (aAtanL_encl hmul) lPi4_mem) fun x hx => ?_
-    have ho : ∀ᶠ y in 𝓝 x, (0 < y kf ∧ 0 < deltaXY y) ∧ 0 < den0F y + dXPartY (k.val + 3) y :=
-      (((contDiff_coord6_lp kf).continuous.continuousAt.eventually (isOpen_Ioi.mem_nhds (hpos x hx))).and
-       (hdxy_cd.continuous.continuousAt.eventually (isOpen_Ioi.mem_nhds (hdel x hx)))).and
-      ((hden.diff2 x hx).continuousAt.eventually (isOpen_Ioi.mem_nhds (hden_pos x hx)))
-    filter_upwards [ho] with y ⟨⟨hyk, hyd⟩, hyden⟩
-    have hd0 : 0 < den0F y := mul_pos (add_pos (Real.sqrt_pos.mpr hyd) (Real.sqrt_pos.mpr hyd)) hyk
-    set t : ℝ := -dXPartY (k.val + 3) y * (den0F y)⁻¹
-    have hnt : -1 < -t := by
-      have : 1 - t = (den0F y + dXPartY (k.val + 3) y) / den0F y := by dsimp [t]; field_simp [hd0.ne']; ring
-      linarith [show 0 < 1 - t by rw [this]; exact div_pos hyden hd0]
-    have hid := arctan_eq_pi4_sub_lp hnt; rw [Real.arctan_neg] at hid
-    have hfrac : (1 - -t) / (1 + -t) = (den0F y - dXPartY (k.val + 3) y) * (den0F y + dXPartY (k.val + 3) y)⁻¹ := by
-      dsimp [t]; field_simp [hd0.ne', hyden.ne']
-    rw [hfrac] at hid; rw [dihYPerm_eq_atn_lp k hyk hyd]
-    dsimp [t] at hid; linarith
-  | _ + 2 =>
-    simp only [hm] at hres
-    obtain ⟨iD, hiD, hres⟩ := opt_some_lp hres
-    injection hres with hR; subst hR
-    have hnum := aSubL_encl (aNegL_encl hdx) hden0
-    have hden := aSubL_encl hden0 hdx
-    obtain ⟨hden_pos, hiDA⟩ := aInvPosL_encl hden hiD
-    have hmul := aMulWithL_encl hnum hiDA
-      (fun x hx => (aCalcVBPBL_mem hnum hx).1) (fun i x hx => (aCalcVBPBL_mem hnum hx).2 i)
-      (fun x hx => (aCalcVBPBL_mem hiDA hx).1) (fun i x hx => (aCalcVBPBL_mem hiDA hx).2 i)
-    refine aEncl_of_ev (aEncl_const_add (aAtanL_encl hmul) (siMem_addK lPi2_mem lPi4_mem)) fun x hx => ?_
-    have ho : ∀ᶠ y in 𝓝 x, (0 < y kf ∧ 0 < deltaXY y) ∧ 0 < den0F y - dXPartY (k.val + 3) y :=
-      (((contDiff_coord6_lp kf).continuous.continuousAt.eventually (isOpen_Ioi.mem_nhds (hpos x hx))).and
-       (hdxy_cd.continuous.continuousAt.eventually (isOpen_Ioi.mem_nhds (hdel x hx)))).and
-      ((hden.diff2 x hx).continuousAt.eventually (isOpen_Ioi.mem_nhds (hden_pos x hx)))
-    filter_upwards [ho] with y ⟨⟨hyk, hyd⟩, hyden⟩
-    have hd0 : 0 < den0F y := mul_pos (add_pos (Real.sqrt_pos.mpr hyd) (Real.sqrt_pos.mpr hyd)) hyk
-    set t : ℝ := -dXPartY (k.val + 3) y * (den0F y)⁻¹
-    have ht : -1 < t := by
-      have : t + 1 = (den0F y - dXPartY (k.val + 3) y) / den0F y := by dsimp [t]; field_simp [hd0.ne']; ring
-      linarith [show 0 < t + 1 by rw [this]; exact div_pos hyden hd0]
-    have hid := arctan_eq_pi4_add_lp ht
-    have hfrac : (t - 1) / (t + 1) = (-dXPartY (k.val + 3) y - den0F y) * (den0F y - dXPartY (k.val + 3) y)⁻¹ := by
-      have hne2 : -dXPartY (k.val + 3) y + den0F y ≠ 0 := by linarith
-      dsimp [t]; field_simp [hd0.ne', hyden.ne', hne2]; ring
-    rw [hfrac] at hid; rw [dihYPerm_eq_atn_lp k hyk hyd]
-    dsimp [t] at hid; linarith
+  have hdx' : AEncl b (dXPartY (match kf.val with | 0 => 3 | 1 => 4 | 2 => 5 | 3 => 0 | 4 => 1 | _ => 2)) dxOpp := by
+    fin_cases k <;> (dsimp only [kf]; exact hdx)
+  exact AEncl.ofBase (AnalyticBase56.evalDihMobiusFromDen_dihYPerm_encl kf hpos hdel hden0.toBase hdx'.toBase hres)
 
 /-! ## 1. Evaluator Soundness (`CosElim`, `RhazimCos0`, `SolTan0`, `EulerTaum0`) -/
 
@@ -820,33 +681,7 @@ theorem mkMMp0_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true) :
         | exact siMem_eq_r (siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY 1 ξ hξ) (hY 3 ξ hξ))))) (by simp; ring)
         | exact siMem_eq_r (siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY 2 ξ hξ) (hY 3 ξ hξ))))) (by simp; ring)
   set sR : ℝ := (25 / 13 : ℝ) * const1
-  have hsol0_lp : solY 2 2 2 2 2 2 = sol0 := by
-    have hdx : (deltaX 4 4 4 4 4 4 : ℝ) = 128 := by norm_num [deltaX]
-    have hdx4 : (deltaX4 4 4 4 4 4 4 : ℝ) = 16 := by norm_num [deltaX4]
-    have hd : dihY 2 2 2 2 2 2 = Real.pi / 2 + atn2 (Real.sqrt 2048) (-16) := by
-      simp only [dihY, dihXf]; norm_num [hdx, hdx4]
-    have hsqrt2 : Real.sqrt (2048 : ℝ) = 32 * Real.sqrt 2 := by
-      rw [show (2048 : ℝ) = 1024 * 2 by norm_num, Real.sqrt_mul (by norm_num)]; norm_num
-    have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    have hs : Real.sin (Real.arctan (1 / (2 * Real.sqrt 2))) = 1 / 3 := by
-      rw [Real.sin_arctan]
-      have hden : (1 : ℝ) + (1 / (2 * Real.sqrt 2)) ^ 2 = 9 / 8 := by
-        rw [one_div_pow, mul_pow, hsq2]; norm_num
-      have hr8 : Real.sqrt (9 / 8) = 3 / (2 * Real.sqrt 2) := by
-        rw [show (9 / 8 : ℝ) = (3 / (2 * Real.sqrt 2)) ^ 2 by rw [div_pow, mul_pow, hsq2]; norm_num, Real.sqrt_sq (by positivity)]
-      rw [hden, hr8]; field_simp
-    have hθ : Real.arcsin (1 / 3) = Real.arctan (1 / (2 * Real.sqrt 2)) := by
-      rw [← hs]; obtain ⟨hm1, hm2⟩ := Real.arctan_mem_Ioo (1 / (2 * Real.sqrt 2))
-      exact Real.arcsin_sin' ⟨le_of_lt hm1, le_of_lt hm2⟩
-    have hv0 : atn2 (32 * Real.sqrt 2) (-16) = -(Real.arcsin (1 / 3)) := by
-      have h1s : (1 : ℝ) < Real.sqrt 2 := (Real.lt_sqrt (x := (1 : ℝ)) (by norm_num)).mpr (by norm_num)
-      have hbr : |(-16 : ℝ)| < 32 * Real.sqrt 2 := by rw [abs_of_neg (by norm_num : (-16 : ℝ) < 0), neg_neg]; linarith
-      have hconv : (-16 : ℝ) / (32 * Real.sqrt 2) = -(1 / (2 * Real.sqrt 2)) := by field_simp; ring
-      simp only [atn2, hbr, ite_true, hconv, Real.arctan_neg, ← hθ]
-    have hd222 : dihY 2 2 2 2 2 2 = Real.arccos (1 / 3) := by
-      rw [hd, hsqrt2, hv0, Real.arccos_eq_pi_div_two_sub_arcsin (1 / 3)]; ring
-    show dihY 2 2 2 2 2 2 + dihY 2 2 2 2 2 2 + dihY 2 2 2 2 2 2 - Real.pi = sol0
-    rw [hd222]; unfold sol0; ring
+  have hsol0_lp : solY 2 2 2 2 2 2 = sol0 := AnalyticBase56.solY_222222_eq_sol0
   have hrho_eq : ∀ y : ℝ, rho y = 1 + (y - 2) * sR := fun y => by
     dsimp [sR]; unfold rho const1 h0; rw [hsol0_lp]; unfold sol0; norm_num; ring
   let e1v := siAddK lOne (siMul56K (siSubK box.c.c0 lTwo) lRhoSlope)

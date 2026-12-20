@@ -14,9 +14,8 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Engines.RestCompact.Analytic56Core
-public import Kepler.Nli.Engines.LpCompact.FlatCoreV2Sound
+public import Kepler.Nli.Engines.AnalyticBase56.GeomSound
 public import Kepler.Nli.Engines.RestCompact.Flat56SoundBase
-public import Kepler.Nli.Engines.OxCompact.Y4MonoBase
 
 @[expose] public section
 
@@ -38,41 +37,18 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 1600000
 
-/-! ## 1. `AEncl` Invariant & `SActiveEncl` Bridge -/
+/-! ## 1. `AEncl` Invariant & `SActiveEncl` Bridge (re-exported from `AnalyticBase56`) -/
 
-structure AEncl (b : CBox6) (f : (Fin 6 → ℝ) → ℝ) (A : AJ) : Prop where
-  valid : boxValidB b.lo b.hi = true
-  diff2 : ∀ x, boxMemV2 b x → ContDiffAt ℝ 2 f x
-  v_mem : siMem A.v (f (boxMidV2 b))
-  g_mem : ∀ i : Fin 6, siMem (fgGet A.g i) (partial1 i f (boxMidV2 b))
-  e_mem : ∀ i j : Fin 6, ∀ ξ, boxMemV2 b ξ → siMem (fhGet A.h i j) (partial2 j i f ξ)
-
-theorem fhGet_comm (h : FH) (i j : Fin 6) : fhGet h j i = fhGet h i j := by
-  fin_cases i <;> fin_cases j <;> rfl
+abbrev AEncl := AnalyticBase56.AEncl
+theorem fhGet_comm (h : FH) (i j : Fin 6) : fhGet h j i = fhGet h i j := AnalyticBase56.fhGet_comm h i j
 
 theorem AEncl.mid_mem {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ} (h : AEncl b f A) :
     boxMemV2 b (boxMidV2 b) :=
-  sBoxOk_mid_mem (mkSBox56_ok h.valid)
+  AnalyticBase56.AEncl.mid_mem h
 
-theorem AEncl.toSActiveEncl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ}
-    (h : AEncl b f A) :
-    SActiveEncl (mkSBox56 b) b f (ajToSJet (mkSBox56 b) A) where
-  diff2 := h.diff2
-  v_mem := h.v_mem
-  g_mem := fun i _ => by
-    have hg := h.g_mem i
-    fin_cases i <;> simpa [ajToSJet, SJet56.getG, SVec6.get, fgGet] using hg
-  e_mem := fun i j hi hj ξ hξ => by
-    have he := h.e_mem i j ξ hξ
-    fin_cases i <;> fin_cases j <;>
-      (simp only [SBoxA.get] at hi hj
-       simp only [ajToSJet, SJet56.getE, SHess6.get, fhGet,
-         hi, hj, ↓reduceIte, Option.getD_some] at he ⊢ <;> exact he)
-  const_ok := fun _ hc => by cases hc
-  lin_ok := fun _ _ hc => by cases hc
-  hess_rows := fun _ _ _ hc => by
-    injection hc with _ _ he; subst he
-    exact ⟨fun ha3 => by simp [ha3], fun ha4 => by simp [ha4], fun ha5 => by simp [ha5]⟩
+theorem AEncl.toSActiveEncl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ} (h : AEncl b f A) :
+    SActiveEncl (mkSBox56 b) b f (ajToSJet (mkSBox56 b) A) :=
+  AnalyticBase56.AEncl.toSActiveEncl h
 
 /-! ## 2. Exact `SI` Kernel Bridges & Zero-Skipping `aCalcVBPB_mem` -/
 
@@ -81,37 +57,14 @@ theorem qrToQ_eq_ox (q : QR) : V2Sound.qrToQ q = OxCompact.qrToQ q := rfl
 theorem boxMemV2_iff_tBox (b : CBox6) (x : Fin 6 → ℝ) :
     boxMemV2 b x ↔ (tBox b).mem x := Iff.rfl
 
-private theorem pS56_eq_pSNat56_A : (pS56 : ℝ) = (pSNat56 : ℝ) := by norm_num [pS56, pSNat56]
-
-theorem aPi2_mem : siMem aPi2 (Real.pi / 2) := by
-  have h := fPi2_mem; unfold fqiMem at h; rw [pS56_eq_pSNat56_A] at h
-  simpa [aPi2, fPi2, siMem] using h
-
-theorem aPi4_mem : siMem aPi4 (Real.pi / 4) := by
-  have h := fPi4_mem; unfold fqiMem at h; rw [pS56_eq_pSNat56_A] at h
-  simpa [aPi4, fPi4, siMem] using h
-
-theorem a8Mm1_mem : siMem a8Mm1 (8 * mm1) := by
-  have h := f8Mm1_mem; unfold fqiMem at h; rw [pS56_eq_pSNat56_A] at h
-  simpa [a8Mm1, siMem] using h
-
-theorem a4Mm1Pi_mem : siMem a4Mm1Pi (4 * mm1 / Real.pi) := by
-  have h := f4Mm1Pi_mem; unfold fqiMem at h; rw [pS56_eq_pSNat56_A] at h
-  simpa [a4Mm1Pi, siMem] using h
-
-theorem aGchi0_mem : siMem aGchi0 gchi0R := by
-  have h := fGchi0_mem; unfold fqiMem at h; rw [pS56_eq_pSNat56_A] at h
-  simpa [aGchi0, siMem] using h
-
-theorem aGchi1_mem : siMem aGchi1 gchi1R := by
-  have h := fGchi1_mem; unfold fqiMem at h; rw [pS56_eq_pSNat56_A] at h
-  simpa [aGchi1, siMem] using h
-
-theorem aOne_mem : siMem aOne 1 := by
-  simpa [aOne, siOne56, pSNat56] using siMem_one
-
-theorem aCTwo_mem : siMem aCTwo 2 := by
-  simp only [aCTwo, siMem]; constructor <;> norm_num [pSNat56]
+theorem aPi2_mem : siMem aPi2 (Real.pi / 2) := AnalyticBase56.siPi2_mem
+theorem aPi4_mem : siMem aPi4 (Real.pi / 4) := AnalyticBase56.siPi4_mem
+theorem a8Mm1_mem : siMem a8Mm1 (8 * mm1) := AnalyticBase56.si8Mm1_mem
+theorem a4Mm1Pi_mem : siMem a4Mm1Pi (4 * mm1 / Real.pi) := AnalyticBase56.si4Mm1Pi_mem
+theorem aGchi0_mem : siMem aGchi0 gchi0R := AnalyticBase56.siGchi0_mem
+theorem aGchi1_mem : siMem aGchi1 gchi1R := AnalyticBase56.siGchi1_mem
+theorem aOne_mem : siMem aOne 1 := AnalyticBase56.siOne_mem
+theorem aCTwo_mem : siMem aCTwo 2 := AnalyticBase56.siTwo_mem
 
 theorem aC63_25_mem : siMem aC63_25 (63 / 25 : ℝ) := by
   have h := siMem_packQR56 ⟨63, 24⟩; rw [← siPackQR56K_eq] at h
@@ -137,289 +90,32 @@ theorem aC2hMHi_mem : siMem aC2hMHi (15397 / 6250 : ℝ) := by
   have h := siMem_packQR56 ⟨15397, 6249⟩; rw [← siPackQR56K_eq] at h
   rwa [show (V2Sound.qrToQ ⟨15397, 6249⟩ : ℝ) = 15397 / 6250 by norm_num [V2Sound.qrToQ]] at h
 
-theorem siMem_addK {I J : SI} {x y : ℝ} (hx : siMem I x) (hy : siMem J y) :
-    siMem (siAddK I J) (x + y) := by rw [siAddK_eq]; exact siMem_add hx hy
-
-theorem siMem_subK {I J : SI} {x y : ℝ} (hx : siMem I x) (hy : siMem J y) :
-    siMem (siSubK I J) (x - y) := by rw [siSubK_eq]; exact siMem_sub hx hy
-
-theorem siMem_negK {I : SI} {x : ℝ} (hx : siMem I x) :
-    siMem (siNegK I) (-x) := by rw [siNegK_eq]; exact siMem_neg hx
-
-theorem siMem_dblK {I : SI} {x : ℝ} (hx : siMem I x) :
-    siMem (siDblK I) (x + x) := by rw [siDblK_eq]; exact siMem_dbl hx
-
-theorem siMem_mul56K {I J : SI} {x y : ℝ} (hx : siMem I x) (hy : siMem J y) :
-    siMem (siMul56K I J) (x * y) := by rw [siMul56K_eq]; exact siMem_mul56 hx hy
-
+abbrev siMem_addK := @AnalyticBase56.siMem_addK
+abbrev siMem_subK := @AnalyticBase56.siMem_subK
+abbrev siMem_negK := @AnalyticBase56.siMem_negK
+abbrev siMem_dblK := @AnalyticBase56.siMem_dblK
+abbrev siMem_mul56K := @AnalyticBase56.siMem_mul56K
 theorem siMem_packQR56K (q : QR) : siMem (siPackQR56K q) (OxCompact.qrToQ q : ℝ) := by
-  rw [siPackQR56K_eq]; exact siMem_packQR56 q
+  have hq : (OxCompact.qrToQ q : ℝ) = (V2Sound.qrToQ q : ℝ) := rfl
+  rw [hq]; exact AnalyticBase56.siMem_packQR56K q
+abbrev siAtanValue56K_eq_pub := @AnalyticBase56.siAtanValue56K_eq
+abbrev siAtanFirst56K_eq_pub := @AnalyticBase56.siAtanFirst56K_eq
+abbrev siCapTight56K_eq_pub := @AnalyticBase56.siCapTight56K_eq
+theorem ziAbsA_eq (a : SI) : ziAbsA a = siAbs a := AnalyticBase56.ziAbs_eq a
+abbrev ziInfA_eq := @AnalyticBase56.ziInf_eq
+abbrev siMem_ziInfA := @AnalyticBase56.siMem_ziInf
+abbrev ztMulA_ge := @AnalyticBase56.ztMul_ge
+abbrev shiftRight1_add1_ge := @AnalyticBase56.shiftRight1_add1_ge
+abbrev ztSum6_bound := @AnalyticBase56.ztSum6_bound
+abbrev aCalcVBPB_mem := @AnalyticBase56.aCalcVBPB_mem
 
-theorem siAtanValue56K_eq_pub (I : SI) : siAtanValue56K I = siAtanValue56 I := by
-  have h := sAtanJet56K_eq (mkSBox56 ⟨fun _ => ⟨0, 0⟩, fun _ => ⟨0, 0⟩⟩) (.const I)
-  exact congrArg (fun o => (o.getD (.const .zero)).val) h
+/-! ## 3. Core `AJ` Combinator Soundness (forwarded from `AnalyticBase56.SoundBase`) -/
 
-private theorem natCeilDivK_eq_pub (a b : Nat) : natCeilDivK a b = natCeilDiv a b := rfl
-
-theorem siAtanFirst56K_eq_pub (V : SI) : siAtanFirst56K V = siAtanFirst56 V := by
-  cases V <;> simp only [siAtanFirst56K, siAtanFirst56, siAbsK_eq, natCeilDivK_eq_pub] <;> rfl
-
-theorem siCapTight56K_eq_pub (VB : SI) : siCapTight56K VB = siCapTight56 VB := by
-  unfold siCapTight56K siCapTight56
-  have hmin : ∀ a b : Nat, natMinK a b = min a b := fun a b => by
-    unfold natMinK; rw [bool_casesOn_ble]
-    by_cases h : a ≤ b
-    · simp [h]
-    · simp [h, Nat.min_eq_right (Nat.le_of_not_le h)]
-  have hadd : ∀ a b : Nat, Nat.add a b = a + b := fun _ _ => rfl
-  have hmul : ∀ a b : Nat, Nat.mul a b = a * b := fun _ _ => rfl
-  have h2R : siAbs VB + siAbs VB = 2 * siAbs VB := by omega
-  cases VB <;>
-    simp only [siAbsK_eq, nat_shiftLeft_eq_mul_pow, bool_casesOn_ble,
-      hmin, natCeilDivK_eq_pub, hadd, hmul, h2R]
-
-theorem ziAbsA_eq (a : SI) : ziAbsA a = siAbs a := by
-  cases a with
-  | zero | pos _ _ | neg _ _ => rfl
-  | mix a b => exact bool_casesOn_ble a b a b
-
-theorem ziInfA_eq (v : SI) (r : Nat) : ziInfA v r = siInflate v r := by
-  unfold ziInfA; rw [bool_casesOn_beq]
-  by_cases hr : r = 0
-  · subst hr; cases v <;> simp [siInflate]
-  · simp only [hr, ↓reduceIte]
-    cases r with
-    | zero => contradiction
-    | succ r' =>
-      cases v with
-      | zero | mix _ _ => rfl
-      | pos a b => exact bool_casesOn_ble (r' + 1) a _ _
-      | neg a b => exact bool_casesOn_ble (r' + 1) b _ _
-
-theorem siMem_ziInfA {I : SI} {c v : ℝ} {r : Nat}
-    (hc : siMem I c) (hbd : |v - c| ≤ (r : ℝ) / (pSNat56 : ℝ)) :
-    siMem (ziInfA I r) v := by
-  rw [ziInfA_eq]; exact siMem_inflate hc hbd
-
-theorem ztMulA_ge (a w : Nat) :
-    (a : ℝ) * (w : ℝ) / (pSNat56 : ℝ) ≤ (ztMulA a w : ℝ) := by
-  unfold ztMulA; rw [bool_casesOn_beq]
-  by_cases ha : a = 0
-  · subst ha; simp
-  · simp only [ha, ↓reduceIte]
-    have h := nat_div_le_shiftRight56_add_one (a * w)
-    rw [Nat.cast_mul] at h; exact h
-
-theorem shiftRight1_add1_ge (q : Nat) : (q : ℝ) / 2 ≤ ((Nat.shiftRight (Nat.add q 1) 1 : Nat) : ℝ) := by
-  rw [nat_shiftRight_eq_div_pow]
-  have hnat : q ≤ 2 * ((q + 1) / 2) := by omega
-  have hR : (q : ℝ) ≤ 2 * (((q + 1) / 2 : Nat) : ℝ) := by exact_mod_cast hnat
-  linarith
-
-theorem ztSum6_bound (w : Fin 6 → Nat) (a : Fin 6 → Nat) (y : Fin 6 → ℝ) (v : Fin 6 → ℝ)
-    (hy : ∀ k, |y k| ≤ (w k : ℝ) / (pSNat56 : ℝ))
-    (hv : ∀ k, |v k| ≤ (a k : ℝ) / (pSNat56 : ℝ)) :
-    |∑ k : Fin 6, y k * v k| ≤
-      ((((ztMulA (a 0) (w 0) + ztMulA (a 1) (w 1)) + (ztMulA (a 2) (w 2) + ztMulA (a 3) (w 3))) +
-        (ztMulA (a 4) (w 4) + ztMulA (a 5) (w 5)) : Nat) : ℝ) / (pSNat56 : ℝ) := by
-  have hpS := pSNat56_pos_R
-  have h1 : |∑ k : Fin 6, y k * v k| ≤ ∑ k : Fin 6, (ztMulA (a k) (w k) : ℝ) / (pSNat56 : ℝ) := by
-    refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun k _ => ?_)
-    rw [abs_mul]
-    have hm := mul_le_mul (hy k) (hv k) (abs_nonneg _) (by positivity)
-    have h3 := div_le_div_of_nonneg_right (ztMulA_ge (a k) (w k)) hpS.le
-    have hrw : (w k : ℝ) / (pSNat56 : ℝ) * ((a k : ℝ) / (pSNat56 : ℝ)) =
-        (a k : ℝ) * (w k : ℝ) / (pSNat56 : ℝ) / (pSNat56 : ℝ) := by ring
-    linarith
-  rw [← Finset.sum_div] at h1
-  have hr : (∑ i : Fin 6, (ztMulA (a i) (w i) : ℝ)) =
-      ((((ztMulA (a 0) (w 0) + ztMulA (a 1) (w 1)) + (ztMulA (a 2) (w 2) + ztMulA (a 3) (w 3))) +
-        (ztMulA (a 4) (w 4) + ztMulA (a 5) (w 5)) : Nat) : ℝ) := by
-    rw [Fin.sum_univ_six]; simp only [Nat.cast_add]; ring
-  rwa [hr] at h1
-
-theorem aCalcVBPB_mem {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ} (hA : AEncl b f A)
-    {x : Fin 6 → ℝ} (hx : boxMemV2 b x) :
-    siMem (aCalcVBPB (mkSBox56 b) A).1 (f x) ∧
-    (∀ i : Fin 6, siMem (fgGet (aCalcVBPB (mkSBox56 b) A).2 i) (partial1 i f x)) := by
-  set box := mkSBox56 b
-  have hb : SBoxOk box b := mkSBox56_ok hA.valid
-  have hpS := pSNat56_pos_R
-  have hδ : ∀ k : Fin 6, |x k - boxMidV2 b k| ≤ (box.w.get k : ℝ) / (pSNat56 : ℝ) :=
-    sBoxOk_delta_bound hb hx
-  let r : Fin 6 → Nat := fun i =>
-    Nat.add (Nat.add (Nat.add (ztMulA (ziAbsA (fhGet A.h i 0)) (box.w.get 0))
-                              (ztMulA (ziAbsA (fhGet A.h i 1)) (box.w.get 1)))
-                     (Nat.add (ztMulA (ziAbsA (fhGet A.h i 2)) (box.w.get 2))
-                              (ztMulA (ziAbsA (fhGet A.h i 3)) (box.w.get 3))))
-            (Nat.add (ztMulA (ziAbsA (fhGet A.h i 4)) (box.w.get 4))
-                     (ztMulA (ziAbsA (fhGet A.h i 5)) (box.w.get 5)))
-  have hrow_of : ∀ (ξ : Fin 6 → ℝ), boxMemV2 b ξ → ∀ (i : Fin 6),
-      |∑ k : Fin 6, (x k - boxMidV2 b k) * partial2 k i f ξ| ≤ (r i : ℝ) / (pSNat56 : ℝ) := fun ξ hξ i =>
-    ztSum6_bound (fun k => box.w.get k) (fun k => ziAbsA (fhGet A.h i k))
-      (fun k => x k - boxMidV2 b k) (fun k => partial2 k i f ξ) hδ
-      (fun k => by rw [ziAbsA_eq]; exact siMem_abs (hA.e_mem i k ξ hξ))
-  constructor
-  · obtain ⟨ξ, hξ, hT⟩ := taylorN_exact_point (D := {y | boxMemV2 b y})
-      hA.mid_mem (fun y hy t ht => sBoxOk_convex hb hy t ht) hA.diff2 hx
-    have hgl := ztSum6_bound (fun k => box.w.get k) (fun k => ziAbsA (fgGet A.g k))
-      (fun k => x k - boxMidV2 b k) (fun k => partial1 k f (boxMidV2 b)) hδ
-      (fun k => by rw [ziAbsA_eq]; exact siMem_abs (hA.g_mem k))
-    have hinner : ∀ i : Fin 6, |∑ j : Fin 6, (x i - boxMidV2 b i) * (x j - boxMidV2 b j) * partial2 j i f ξ| ≤
-        ((box.w.get i : ℝ) / (pSNat56 : ℝ)) * ((r i : ℝ) / (pSNat56 : ℝ)) := fun i => by
-      rw [show ∑ j : Fin 6, (x i - boxMidV2 b i) * (x j - boxMidV2 b j) * partial2 j i f ξ =
-          (x i - boxMidV2 b i) * ∑ j : Fin 6, (x j - boxMidV2 b j) * partial2 j i f ξ by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => by ring]
-      rw [abs_mul]; exact mul_le_mul (hδ i) (hrow_of ξ hξ i) (abs_nonneg _) (by positivity)
-    have hsum_le : |∑ i : Fin 6, ∑ j : Fin 6, (x i - boxMidV2 b i) * (x j - boxMidV2 b j) * partial2 j i f ξ| ≤
-        (∑ i : Fin 6, (ztMulA (r i) (box.w.get i) : ℝ)) / (pSNat56 : ℝ) := by
-      rw [Finset.sum_div]
-      refine le_trans (Finset.abs_sum_le_sum_abs _ _) (Finset.sum_le_sum fun i _ => ?_)
-      have h3 := div_le_div_of_nonneg_right (ztMulA_ge (r i) (box.w.get i)) hpS.le
-      have hrw : (box.w.get i : ℝ) / (pSNat56 : ℝ) * ((r i : ℝ) / (pSNat56 : ℝ)) =
-          (r i : ℝ) * (box.w.get i : ℝ) / (pSNat56 : ℝ) / (pSNat56 : ℝ) := by ring
-      exact le_trans (hinner i) (by linarith)
-    set glN := Nat.add (Nat.add (Nat.add (ztMulA (ziAbsA A.g.g0) box.w.w0) (ztMulA (ziAbsA A.g.g1) box.w.w1))
-      (Nat.add (ztMulA (ziAbsA A.g.g2) box.w.w2) (ztMulA (ziAbsA A.g.g3) box.w.w3)))
-      (Nat.add (ztMulA (ziAbsA A.g.g4) box.w.w4) (ztMulA (ziAbsA A.g.g5) box.w.w5))
-    set qN := Nat.add (Nat.add (Nat.add (ztMulA (r 0) box.w.w0) (ztMulA (r 1) box.w.w1))
-      (Nat.add (ztMulA (r 2) box.w.w2) (ztMulA (r 3) box.w.w3)))
-      (Nat.add (ztMulA (r 4) box.w.w4) (ztMulA (r 5) box.w.w5))
-    have hq_bd : |(1 / 2 : ℝ) * ∑ i : Fin 6, ∑ j : Fin 6, (x i - boxMidV2 b i) * (x j - boxMidV2 b j) * partial2 j i f ξ| ≤
-        ((Nat.shiftRight (Nat.add qN 1) 1 : Nat) : ℝ) / (pSNat56 : ℝ) := by
-      rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-      have hhalf := mul_le_mul_of_nonneg_left hsum_le (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      have hqsr := div_le_div_of_nonneg_right (shiftRight1_add1_ge qN) hpS.le
-      have hsum_eq : (∑ i : Fin 6, (ztMulA (r i) (box.w.get i) : ℝ)) = (qN : ℝ) := by
-        rw [Fin.sum_univ_six]; simp only [qN, SBoxW.get, Nat.add_eq, Nat.cast_add]; ring
-      rw [hsum_eq] at hhalf
-      have hsr : ((qN.add 1).shiftRight 1 : Nat) = Nat.shiftRight (Nat.add qN 1) 1 := rfl
-      rw [hsr]
-      have heq_h : (1 / 2 : ℝ) * ((qN : ℝ) / (pSNat56 : ℝ)) = ((qN : ℝ) / 2) / (pSNat56 : ℝ) := by ring
-      linarith
-    have hgl' : |∑ k : Fin 6, (x k - boxMidV2 b k) * partial1 k f (boxMidV2 b)| ≤ (glN : ℝ) / (pSNat56 : ℝ) := by
-      simpa [glN, fgGet, SBoxW.get] using hgl
-    have hdiff : f x - f (boxMidV2 b) =
-        (∑ k : Fin 6, (x k - boxMidV2 b k) * partial1 k f (boxMidV2 b)) +
-        (1 / 2 : ℝ) * ∑ i : Fin 6, ∑ j : Fin 6, (x i - boxMidV2 b i) * (x j - boxMidV2 b j) * partial2 j i f ξ := by linarith
-    have htri := abs_add_le
-      (∑ k : Fin 6, (x k - boxMidV2 b k) * partial1 k f (boxMidV2 b))
-      ((1 / 2 : ℝ) * ∑ i : Fin 6, ∑ j : Fin 6, (x i - boxMidV2 b i) * (x j - boxMidV2 b j) * partial2 j i f ξ)
-    have htot : |f x - f (boxMidV2 b)| ≤ ((Nat.add glN (Nat.shiftRight (Nat.add qN 1) 1) : Nat) : ℝ) / (pSNat56 : ℝ) := by
-      rw [hdiff, show Nat.add glN (Nat.shiftRight (Nat.add qN 1) 1) = glN + Nat.shiftRight (Nat.add qN 1) 1 from rfl, Nat.cast_add, add_div]; linarith
-    have heq : (aCalcVBPB box A).1 = ziInfA A.v (Nat.add glN (Nat.shiftRight (Nat.add qN 1) 1)) := by
-      simp [aCalcVBPB, glN, qN, r, fhGet, SBoxW.get]
-    rw [heq]; exact siMem_ziInfA hA.v_mem htot
-  · intro i
-    set c := boxMidV2 b; set δ : Fin 6 → ℝ := fun k => x k - c k; set γ : ℝ → (Fin 6 → ℝ) := fun t k => c k + t * δ k
-    have hγ_mem : ∀ t ∈ Set.Icc (0 : ℝ) 1, boxMemV2 b (γ t) := fun t ht => sBoxOk_convex hb hx t ht
-    have hγ_deriv : ∀ t, HasDerivAt γ δ t := fun t => by
-      rw [show γ = fun s => c + s • δ by funext s k; simp [γ, Pi.add_apply, Pi.smul_apply]]
-      exact ((hasDerivAt_id t).smul_const δ |>.const_add c).congr_deriv (by simp)
-    have hG_deriv : ∀ t ∈ Set.Icc (0 : ℝ) 1,
-        HasDerivAt (fun s => partial1 i f (γ s)) (∑ k : Fin 6, δ k * partial2 k i f (γ t)) t := fun t ht => by
-      have h1 := (differentiableAt_partial1 (hA.diff2 (γ t) (hγ_mem t ht)) i).hasFDerivAt.comp_hasDerivAt t (hγ_deriv t)
-      rwa [clm_apply_eq_sum_coordN] at h1
-    obtain ⟨τ, hτ, hMVT⟩ := exists_deriv_eq_slope (fun s => partial1 i f (γ s)) (by norm_num : (0 : ℝ) < 1)
-      (fun t ht => (hG_deriv t ht).continuousAt.continuousWithinAt)
-      (fun t ht => (hG_deriv t (Set.Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt)
-    have hG0 : partial1 i f (γ 0) = partial1 i f c := by simp [γ]
-    have hG1 : partial1 i f (γ 1) = partial1 i f x := by rw [show γ 1 = x by funext k; simp [γ, δ]]
-    have hdiff : partial1 i f x - partial1 i f c = ∑ k : Fin 6, δ k * partial2 k i f (γ τ) := by
-      rw [← hG1, ← hG0, ← (hG_deriv τ (Set.Ioo_subset_Icc_self hτ)).deriv, hMVT]; ring
-    have hr := hrow_of (γ τ) (hγ_mem τ (Set.Ioo_subset_Icc_self hτ)) i
-    rw [← hdiff] at hr
-    unfold aCalcVBPB; dsimp only
-    have hgi := hA.g_mem i
-    fin_cases i <;> exact siMem_ziInfA hgi (by simpa [r, fgGet, fhGet, SBoxW.get] using hr)
-
-/-! ## 3. Core `AJ` Combinator Soundness -/
-
-theorem aNeg_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ} (hA : AEncl b f A) :
-    AEncl b (fun x => -f x) (aNeg A) where
-  valid := hA.valid
-  diff2 := fun x hx => (hA.diff2 x hx).neg
-  v_mem := siMem_negK hA.v_mem
-  g_mem := fun i => by
-    have hp : partial1 i (fun x => -f x) (boxMidV2 b) = -partial1 i f (boxMidV2 b) := by
-      unfold partial1; change (fderiv ℝ (-f) (boxMidV2 b)) _ = _; rw [fderiv_neg]; rfl
-    have hgi := hA.g_mem i
-    rw [hp]; fin_cases i <;> exact siMem_negK hgi
-  e_mem := fun i j ξ hξ => by
-    have hp1 : (fun y => partial1 i (fun x => -f x) y) = fun y => -partial1 i f y := by
-      funext y; unfold partial1; change (fderiv ℝ (-f) y) _ = _; rw [fderiv_neg]; rfl
-    have hp2 : partial2 j i (fun x => -f x) ξ = -partial2 j i f ξ := by
-      unfold partial2; rw [hp1]; change (fderiv ℝ (-fun y => partial1 i f y) ξ) _ = _; rw [fderiv_neg]; rfl
-    have heij := hA.e_mem i j ξ hξ
-    rw [hp2]; fin_cases i <;> fin_cases j <;> exact siMem_negK heij
-
-theorem aAdd_encl {b : CBox6} {f g : (Fin 6 → ℝ) → ℝ} {A B : AJ}
-    (hA : AEncl b f A) (hB : AEncl b g B) :
-    AEncl b (fun x => f x + g x) (aAdd A B) where
-  valid := hA.valid
-  diff2 := fun x hx => (hA.diff2 x hx).add (hB.diff2 x hx)
-  v_mem := siMem_addK hA.v_mem hB.v_mem
-  g_mem := fun i => by
-    have hm := hA.mid_mem
-    rw [partial1_add ((hA.diff2 _ hm).of_le (by norm_num)) ((hB.diff2 _ hm).of_le (by norm_num)) i]
-    have hga := hA.g_mem i; have hgb := hB.g_mem i
-    fin_cases i <;> exact siMem_addK hga hgb
-  e_mem := fun i j ξ hξ => by
-    rw [partial2_add (hA.diff2 ξ hξ) (hB.diff2 ξ hξ) j i]
-    have hea := hA.e_mem i j ξ hξ; have heb := hB.e_mem i j ξ hξ
-    fin_cases i <;> fin_cases j <;> exact siMem_addK hea heb
-
-theorem aSub_encl {b : CBox6} {f g : (Fin 6 → ℝ) → ℝ} {A B : AJ}
-    (hA : AEncl b f A) (hB : AEncl b g B) :
-    AEncl b (fun x => f x - g x) (aSub A B) where
-  valid := hA.valid
-  diff2 := fun x hx => (hA.diff2 x hx).sub (hB.diff2 x hx)
-  v_mem := siMem_subK hA.v_mem hB.v_mem
-  g_mem := fun i => by
-    have hm := hA.mid_mem
-    rw [partial1_sub ((hA.diff2 _ hm).of_le (by norm_num)) ((hB.diff2 _ hm).of_le (by norm_num)) i]
-    have hga := hA.g_mem i; have hgb := hB.g_mem i
-    fin_cases i <;> exact siMem_subK hga hgb
-  e_mem := fun i j ξ hξ => by
-    rw [partial2_sub (hA.diff2 ξ hξ) (hB.diff2 ξ hξ) j i]
-    have hea := hA.e_mem i j ξ hξ; have heb := hB.e_mem i j ξ hξ
-    fin_cases i <;> fin_cases j <;> exact siMem_subK hea heb
-
-theorem aMulK_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ}
-    (hA : AEncl b f A) {kI : SI} {kR : ℝ} (hk : siMem kI kR) :
-    AEncl b (fun x => f x * kR) (aMulK A kI) where
-  valid := hA.valid
-  diff2 := fun x hx => (hA.diff2 x hx).mul contDiffAt_const
-  v_mem := siMem_mul56K hA.v_mem hk
-  g_mem := fun i => by
-    have hm := hA.mid_mem
-    rw [partial1_mul ((hA.diff2 _ hm).of_le (by norm_num)) contDiffAt_const i]
-    have hc : partial1 i (fun _ : Fin 6 → ℝ => kR) (boxMidV2 b) = 0 := by unfold partial1; simp
-    rw [hc, mul_zero, zero_add, mul_comm]
-    have hga := hA.g_mem i
-    fin_cases i <;> exact siMem_mul56K hga hk
-  e_mem := fun i j ξ hξ => by
-    rw [partial2_mul (hA.diff2 ξ hξ) contDiffAt_const j i]
-    have hc1 : ∀ (m : Fin 6) y, partial1 m (fun _ : Fin 6 → ℝ => kR) y = 0 := fun _ _ => by unfold partial1; simp
-    have hc2 : partial2 j i (fun _ : Fin 6 → ℝ => kR) ξ = 0 := by unfold partial2; simp [hc1]
-    rw [hc1, hc1, hc2, mul_zero, zero_mul, mul_zero, zero_add, add_zero, zero_add, mul_comm]
-    have hea := hA.e_mem i j ξ hξ
-    fin_cases i <;> fin_cases j <;> exact siMem_mul56K hea hk
-
-theorem aDbl_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ} (hA : AEncl b f A) :
-    AEncl b (fun x => f x + f x) (aDbl A) where
-  valid := hA.valid
-  diff2 := fun x hx => (hA.diff2 x hx).add (hA.diff2 x hx)
-  v_mem := siMem_dblK hA.v_mem
-  g_mem := fun i => by
-    have hm := hA.mid_mem
-    rw [partial1_add ((hA.diff2 _ hm).of_le (by norm_num)) ((hA.diff2 _ hm).of_le (by norm_num)) i]
-    have hga := hA.g_mem i
-    fin_cases i <;> exact siMem_dblK hga
-  e_mem := fun i j ξ hξ => by
-    rw [partial2_add (hA.diff2 ξ hξ) (hA.diff2 ξ hξ) j i]
-    have hea := hA.e_mem i j ξ hξ
-    fin_cases i <;> fin_cases j <;> exact siMem_dblK hea
+abbrev aNeg_encl := @AnalyticBase56.aNeg_encl
+abbrev aAdd_encl := @AnalyticBase56.aAdd_encl
+abbrev aSub_encl := @AnalyticBase56.aSub_encl
+abbrev aMulK_encl := @AnalyticBase56.aMulK_encl
+abbrev aDbl_encl := @AnalyticBase56.aDbl_encl
 
 theorem aMulWith_encl {b : CBox6} {f g : (Fin 6 → ℝ) → ℝ} {A B : AJ}
     (hA : AEncl b f A) (hB : AEncl b g B)
@@ -428,42 +124,8 @@ theorem aMulWith_encl {b : CBox6} {f g : (Fin 6 → ℝ) → ℝ} {A B : AJ}
     (hVB : ∀ x, boxMemV2 b x → siMem VB (g x))
     (hPA : ∀ x, boxMemV2 b x → ∀ i : Fin 6, siMem (fgGet PA i) (partial1 i f x))
     (hPB : ∀ x, boxMemV2 b x → ∀ i : Fin 6, siMem (fgGet PB i) (partial1 i g x)) :
-    AEncl b (fun x => f x * g x) (aMulWith A B VA PA VB PB) where
-  valid := hA.valid
-  diff2 := fun x hx => (hA.diff2 x hx).mul (hB.diff2 x hx)
-  v_mem := siMem_mul56K hA.v_mem hB.v_mem
-  g_mem := fun i => by
-    have hm := hA.mid_mem
-    rw [partial1_mul ((hA.diff2 _ hm).of_le (by norm_num)) ((hB.diff2 _ hm).of_le (by norm_num)) i,
-        mul_comm (f (boxMidV2 b)), mul_comm (g (boxMidV2 b))]
-    have hga := hA.g_mem i; have hgb := hB.g_mem i
-    fin_cases i <;>
-      exact siMem_addK (siMem_mul56K hgb hA.v_mem) (siMem_mul56K hga hB.v_mem)
-  e_mem := fun i j ξ hξ => by
-    rw [partial2_mul (hA.diff2 ξ hξ) (hB.diff2 ξ hξ) j i]
-    have go : ∀ (i' j' : Fin 6),
-        siMem (meFA VA VB (fhGet A.h i' j') (fhGet B.h i' j')
-          (fgGet PA i') (fgGet PA j') (fgGet PB i') (fgGet PB j'))
-          ((partial2 j' i' g ξ * f ξ + partial1 i' g ξ * partial1 j' f ξ) +
-           (partial2 j' i' f ξ * g ξ + partial1 i' f ξ * partial1 j' g ξ)) := fun i' j' => by
-      unfold meFA
-      exact siMem_addK
-        (siMem_addK (siMem_mul56K (hB.e_mem i' j' ξ hξ) (hVA ξ hξ))
-                    (siMem_mul56K (hPB ξ hξ i') (hPA ξ hξ j')))
-        (siMem_addK (siMem_mul56K (hA.e_mem i' j' ξ hξ) (hVB ξ hξ))
-                    (siMem_mul56K (hPA ξ hξ i') (hPB ξ hξ j')))
-    by_cases hle : j.val ≤ i.val
-    · have h1 := go i j
-      have heq : fhGet (aMulWith A B VA PA VB PB).h i j =
-          meFA VA VB (fhGet A.h i j) (fhGet B.h i j) (fgGet PA i) (fgGet PA j) (fgGet PB i) (fgGet PB j) := by
-        fin_cases i <;> fin_cases j <;> (dsimp only at hle ⊢; first | (exfalso; omega) | rfl)
-      rw [heq]; convert h1 using 1; ring
-    · have h1 := go j i
-      have heq : fhGet (aMulWith A B VA PA VB PB).h i j =
-          meFA VA VB (fhGet A.h j i) (fhGet B.h j i) (fgGet PA j) (fgGet PA i) (fgGet PB j) (fgGet PB i) := by
-        fin_cases i <;> fin_cases j <;> (dsimp only at hle ⊢; first | (exfalso; omega) | rfl)
-      rw [heq, partial2_comm (hA.diff2 ξ hξ) j i, partial2_comm (hB.diff2 ξ hξ) j i]
-      convert h1 using 1; ring
+    AEncl b (fun x => f x * g x) (aMulWith A B VA PA VB PB) :=
+  AnalyticBase56.aMulWith_encl hA hB hVA (fun i x hx => hPA x hx i) hVB (fun i x hx => hPB x hx i)
 
 theorem aUnary_encl {b : CBox6} (u : ℝ → ℝ) {f : (Fin 6 → ℝ) → ℝ} {A : AJ}
     (hA : AEncl b f A) {PA : FG} {uV uFv uFb uSb : SI}
@@ -473,38 +135,14 @@ theorem aUnary_encl {b : CBox6} (u : ℝ → ℝ) {f : (Fin 6 → ℝ) → ℝ} 
     (huFv : siMem uFv (deriv u (f (boxMidV2 b))))
     (huFb : ∀ x, boxMemV2 b x → siMem uFb (deriv u (f x)))
     (huSb : ∀ x, boxMemV2 b x → siMem uSb (deriv (deriv u) (f x))) :
-    AEncl b (fun x => u (f x)) (aUnary A PA uV uFv uFb uSb) where
-  valid := hA.valid
-  diff2 := fun x hx => (huC2 x hx).comp x (hA.diff2 x hx)
-  v_mem := huV
-  g_mem := fun i => by
-    have hm := hA.mid_mem
-    change siMem _ (partial1 i (u ∘ f) (boxMidV2 b))
-    rw [partial1_comp ((huC2 _ hm).of_le (by norm_num)) ((hA.diff2 _ hm).of_le (by norm_num)) i, mul_comm]
-    have hga := hA.g_mem i
-    fin_cases i <;> exact siMem_mul56K hga huFv
-  e_mem := fun i j ξ hξ => by
-    change siMem _ (partial2 j i (u ∘ f) ξ)
-    rw [partial2_comp (huC2 ξ hξ) (hA.diff2 ξ hξ) j i]
-    have go : ∀ (i' j' : Fin 6),
-        siMem (siAddK (siMul56K (siMul56K (fgGet PA j') uSb) (fgGet PA i'))
-                      (siMul56K (fhGet A.h i' j') uFb))
-          (deriv (deriv u) (f ξ) * partial1 j' f ξ * partial1 i' f ξ +
-           deriv u (f ξ) * partial2 j' i' f ξ) := fun i' j' => by
-      have h1 := siMem_mul56K (siMem_mul56K (hPA ξ hξ j') (huSb ξ hξ)) (hPA ξ hξ i')
-      have h2 := siMem_mul56K (hA.e_mem i' j' ξ hξ) (huFb ξ hξ) ; convert siMem_addK h1 h2 using 1; ring
-    by_cases hle : j.val ≤ i.val
-    · have h1 := go i j
-      have heq : fhGet (aUnary A PA uV uFv uFb uSb).h i j =
-          siAddK (siMul56K (siMul56K (fgGet PA j) uSb) (fgGet PA i)) (siMul56K (fhGet A.h i j) uFb) := by
-        fin_cases i <;> fin_cases j <;> (dsimp only at hle ⊢; first | (exfalso; omega) | rfl)
-      rw [heq]; exact h1
-    · have h1 := go j i
-      have heq : fhGet (aUnary A PA uV uFv uFb uSb).h i j =
-          siAddK (siMul56K (siMul56K (fgGet PA i) uSb) (fgGet PA j)) (siMul56K (fhGet A.h j i) uFb) := by
-        fin_cases i <;> fin_cases j <;> (dsimp only at hle ⊢; first | (exfalso; omega) | rfl)
-      rw [heq, partial2_comm (hA.diff2 ξ hξ) j i]
-      convert h1 using 1; ring
+    AEncl b (fun x => u (f x)) (aUnary A PA uV uFv uFb uSb) :=
+  AnalyticBase56.aUnary_encl hA (fun i x hx => hPA x hx i) huC2 huV huFv huFb huSb
+
+abbrev aInvPos_encl := @AnalyticBase56.aInvPos_encl
+abbrev aSqrt_encl := @AnalyticBase56.aSqrt_encl
+abbrev aAtan_encl := @AnalyticBase56.aAtan_encl
+
+/-! ## 4. Analytic `dx_0..dx_5` and `Delta` Soundness -/
 
 private theorem deriv_inv_a {t : ℝ} (ht : t ≠ 0) :
     deriv (fun s : ℝ => s⁻¹) t = -(t⁻¹ * t⁻¹) := by
@@ -519,158 +157,13 @@ private theorem deriv2_inv_a {t : ℝ} (ht : t ≠ 0) :
   have h2 : HasDerivAt (fun s : ℝ => -(s ^ 2)⁻¹) _ t := (h1.inv (pow_ne_zero 2 ht)).neg
   rw [h2.deriv]; field_simp [ht]; ring
 
-private theorem deriv_sqrt_a {t : ℝ} (ht : 0 < t) :
-    deriv Real.sqrt t = (2 * Real.sqrt t)⁻¹ := by
-  simpa [one_div] using (Real.hasDerivAt_sqrt (ne_of_gt ht)).deriv
-
-private theorem deriv2_sqrt_a {t : ℝ} (ht : 0 < t) :
-    deriv (deriv Real.sqrt) t = -((2 * Real.sqrt t)⁻¹ * (2 * t)⁻¹) := by
-  have hev : deriv Real.sqrt =ᶠ[𝓝 t] fun s : ℝ => (2 * Real.sqrt s)⁻¹ := by
-    filter_upwards [isOpen_Ioi.mem_nhds ht] with s hs; exact deriv_sqrt_a hs
-  rw [hev.deriv_eq]
-  have hsq : Real.sqrt t ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr ht)
-  have h1 := (Real.hasDerivAt_sqrt (ne_of_gt ht)).const_mul 2
-  have h2 : HasDerivAt (fun s : ℝ => (2 * Real.sqrt s)⁻¹) _ t := h1.inv (mul_ne_zero two_ne_zero hsq)
-  rw [h2.deriv]
-  have hsq2 : (Real.sqrt t) ^ 2 = t := Real.sq_sqrt (le_of_lt ht)
-  field_simp [ne_of_gt ht, hsq]; nlinarith
-
-private theorem deriv2_arctan_a (t : ℝ) :
-    deriv (deriv Real.arctan) t = (-2 * t) / (1 + t ^ 2) ^ 2 := by
-  have hev : deriv Real.arctan =ᶠ[𝓝 t] fun s : ℝ => (1 + s ^ 2)⁻¹ :=
-    Filter.Eventually.of_forall fun s => by simp [one_div, (Real.hasDerivAt_arctan s).deriv]
-  rw [hev.deriv_eq]
-  have h1 : HasDerivAt (fun s : ℝ => (1 : ℝ) + s ^ 2) (0 + 2 * t ^ (2 - 1)) t :=
-    (hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_pow 2 t)
-  have h2 : HasDerivAt (fun s : ℝ => (1 + s ^ 2)⁻¹) _ t := h1.inv (by positivity : (1 + t ^ 2) ≠ 0)
-  rw [h2.deriv]; ring
-
-theorem aInvPos_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A R : AJ}
-    (hA : AEncl b f A) (hR : aInvPos (mkSBox56 b) A = some R) :
-    (∀ x, boxMemV2 b x → 0 < f x) ∧ AEncl b (fun x => (f x)⁻¹) R := by
-  unfold aInvPos at hR; dsimp only at hR
-  set VB := (aCalcVBPB (mkSBox56 b) A).1
-  set PA := (aCalcVBPB (mkSBox56 b) A).2
-  cases hV : siInvPos56K A.v with
-  | none => simp [VB, PA, hV] at hR
-  | some iv =>
-    cases hB : siInvPos56K VB with
-    | none => simp [VB, PA, hV, hB] at hR
-    | some ib =>
-      simp only [VB, PA, hV, hB, Option.some.injEq] at hR; subst hR
-      rw [siInvPos56K_eq] at hV hB
-      have hvb_pa := fun (x : Fin 6 → ℝ) (hx : boxMemV2 b x) => aCalcVBPB_mem hA hx
-      obtain ⟨hposM, hiv⟩ := siMem_invPos56 hV hA.v_mem
-      have hposAll : ∀ x, boxMemV2 b x → 0 < f x := fun x hx => (siMem_invPos56 hB (hvb_pa x hx).1).1
-      refine ⟨hposAll, aUnary_encl (fun s => s⁻¹) hA (fun x hx => (hvb_pa x hx).2)
-        (fun x hx => contDiffAt_inv ℝ (ne_of_gt (hposAll x hx))) hiv ?_ ?_ ?_⟩
-      · rw [deriv_inv_a (ne_of_gt hposM)]; exact siMem_negK (siMem_mul56K hiv hiv)
-      · intro x hx
-        obtain ⟨hp, hm⟩ := siMem_invPos56 hB (hvb_pa x hx).1
-        rw [deriv_inv_a (ne_of_gt hp)]; exact siMem_negK (siMem_mul56K hm hm)
-      · intro x hx
-        obtain ⟨hp, hm⟩ := siMem_invPos56 hB (hvb_pa x hx).1
-        rw [deriv2_inv_a (ne_of_gt hp)]; exact siMem_dblK (siMem_mul56K (siMem_mul56K hm hm) hm)
-
-theorem aSqrt_encl {b : CBox6} {p0 p1 p2 p3 : QR} {f : (Fin 6 → ℝ) → ℝ} {A R : AJ}
-    (hA : AEncl b f A) (hR : aSqrt (mkSBox56 b) p0 p1 p2 p3 A = some R) :
-    (∀ x, boxMemV2 b x → 0 < f x) ∧ AEncl b (fun x => Real.sqrt (f x)) R := by
-  unfold aSqrt at hR; dsimp only at hR
-  set VB := (aCalcVBPB (mkSBox56 b) A).1
-  set PA := (aCalcVBPB (mkSBox56 b) A).2
-  cases hV : siSqrtBr56K A.v p0 p1 with
-  | none => simp [VB, PA, hV] at hR
-  | some uV =>
-    cases hB : siSqrtBr56K VB p2 p3 with
-    | none => simp [VB, PA, hV, hB] at hR
-    | some uB =>
-      cases hFv : siInvPos56K (siDblK uV) with
-      | none => simp [VB, PA, hV, hB, hFv] at hR
-      | some uFv =>
-        cases hFb : siInvPos56K (siDblK uB) with
-        | none => simp [VB, PA, hV, hB, hFv, hFb] at hR
-        | some uFb =>
-          cases hI2 : siInvPos56K (siDblK VB) with
-          | none => simp [VB, PA, hV, hB, hFv, hFb, hI2] at hR
-          | some i2VB =>
-            simp only [VB, PA, hV, hB, hFv, hFb, hI2, Option.some.injEq] at hR; subst hR
-            rw [siSqrtBr56K_eq] at hV hB
-            rw [siInvPos56K_eq, siDblK_eq] at hFv hFb hI2
-            have hvb_pa := fun (x : Fin 6 → ℝ) (hx : boxMemV2 b x) => aCalcVBPB_mem hA hx
-            obtain ⟨hposM, huV⟩ := siMem_sqrtBr56 hV hA.v_mem
-            have hposAll : ∀ x, boxMemV2 b x → 0 < f x := fun x hx => (siMem_sqrtBr56 hB (hvb_pa x hx).1).1
-            refine ⟨hposAll, aUnary_encl Real.sqrt hA (fun x hx => (hvb_pa x hx).2)
-              (fun x hx => Real.contDiffAt_sqrt (ne_of_gt (hposAll x hx))) huV ?_ ?_ ?_⟩
-            · rw [deriv_sqrt_a hposM, two_mul]; exact (siMem_invPos56 hFv (siMem_dbl huV)).2
-            · intro x hx
-              obtain ⟨hpx, huBx⟩ := siMem_sqrtBr56 hB (hvb_pa x hx).1
-              rw [deriv_sqrt_a hpx, two_mul]; exact (siMem_invPos56 hFb (siMem_dbl huBx)).2
-            · intro x hx
-              obtain ⟨hpx, huBx⟩ := siMem_sqrtBr56 hB (hvb_pa x hx).1
-              rw [deriv2_sqrt_a hpx, two_mul, two_mul]
-              exact siMem_negK (siMem_mul56K (siMem_invPos56 hFb (siMem_dbl huBx)).2
-                (siMem_invPos56 hI2 (siMem_dbl (hvb_pa x hx).1)).2)
-
-theorem aAtan_encl {b : CBox6} {f : (Fin 6 → ℝ) → ℝ} {A : AJ} (hA : AEncl b f A) :
-    AEncl b (fun x => Real.arctan (f x)) (aAtan (mkSBox56 b) A) := by
-  unfold aAtan; dsimp only
-  have hvb_pa := fun (x : Fin 6 → ℝ) (hx : boxMemV2 b x) => aCalcVBPB_mem hA hx
-  refine aUnary_encl Real.arctan hA (fun x hx => (hvb_pa x hx).2)
-    (fun _ _ => Real.contDiff_arctan.contDiffAt)
-    (by rw [siAtanValue56K_eq_pub]; exact siMem_atanValue56 hA.v_mem)
-    (by rw [siAtanFirst56K_eq_pub, (Real.hasDerivAt_arctan _).deriv, one_div]; exact siMem_atanFirst56 hA.v_mem)
-    (fun x hx => by rw [siAtanFirst56K_eq_pub, (Real.hasDerivAt_arctan _).deriv, one_div]; exact siMem_atanFirst56 (hvb_pa x hx).1)
-    (fun x hx => by rw [siCapTight56K_eq_pub, deriv2_arctan_a]; exact siMem_capTight56 (hvb_pa x hx).1)
-
-/-! ## 4. Analytic `dx_0..dx_5` and `Delta` Soundness -/
-
-theorem partial1_eq_of_hd {f : (Fin 6 → ℝ) → ℝ} {x : Fin 6 → ℝ}
-    (hf : ContDiffAt ℝ 1 f x) (i : Fin 6) {v : ℝ}
-    (hd : HasDerivAt (fun t => f (Function.update x i t)) v (x i)) :
-    partial1 i f x = v := by
-  have h1 : HasDerivAt (fun s => Function.update x i s) (coord i) (x i) := by
-    have hupd : (fun s => Function.update x i s) = (fun s => x + (s - x i) • coord i) := by
-      funext s k; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, coord]
-      by_cases h : k = i <;> simp [Function.update, Pi.single, h]
-    rw [hupd]
-    exact (((hasDerivAt_id (x i)).sub_const (x i)).smul_const (coord i) |>.const_add x).congr_deriv (by simp)
-  have hfd : HasFDerivAt f (fderiv ℝ f x) (Function.update x i (x i)) := by
-    rw [Function.update_eq_self]; exact (hf.differentiableAt one_ne_zero).hasFDerivAt
-  exact (hfd.comp_hasDerivAt (x i) h1).unique hd
-
-theorem contDiff_coord6 (k : Fin 6) : ContDiff ℝ 2 (fun x : Fin 6 → ℝ => x k) :=
-  (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 6 => ℝ) k).contDiff
-
-theorem contDiff_sq6 (k : Fin 6) : ContDiff ℝ 2 (fun x : Fin 6 → ℝ => x k * x k) :=
-  (contDiff_coord6 k).mul (contDiff_coord6 k)
-
-theorem contDiff_dXPartY (m : Nat) : ContDiff ℝ 2 (dXPartY m) := by
-  have h := contDiff_sq6
-  match m with
-  | 0 => change ContDiff ℝ 2 (fun x => g4dDX1 _ _ _ _ _ _); unfold g4dDX1; fun_prop
-  | 1 => change ContDiff ℝ 2 (fun x => g4dDX2 _ _ _ _ _ _); unfold g4dDX2; fun_prop
-  | 2 => change ContDiff ℝ 2 (fun x => g4dDX3 _ _ _ _ _ _); unfold g4dDX3; fun_prop
-  | 3 => change ContDiff ℝ 2 (fun x => deltaX4 _ _ _ _ _ _); unfold deltaX4; fun_prop
-  | 4 => change ContDiff ℝ 2 (fun x => deltaX5 _ _ _ _ _ _); unfold deltaX5; fun_prop
-  | _ + 5 => change ContDiff ℝ 2 (fun x => g4dDX6 _ _ _ _ _ _); unfold g4dDX6; fun_prop
-
-theorem contDiff_deltaXY : ContDiff ℝ 2 deltaXY := by
-  unfold deltaXY deltaX; fun_prop
-
-theorem hd_upd_sq (x : Fin 6 → ℝ) (i k : Fin 6) :
-    HasDerivAt (fun t => Function.update x i t k * Function.update x i t k)
-      (if k = i then 2 * x i else 0) (x i) := by
-  by_cases h : k = i
-  · subst h; simp only [Function.update_self, ↓reduceIte]
-    exact ((hasDerivAt_id (x k)).mul (hasDerivAt_id (x k))).congr_deriv (by simp; ring)
-  · simp only [Function.update_of_ne h, h, ↓reduceIte]
-    exact hasDerivAt_const (x i) (x k * x k)
-
-theorem hd_upd_y (x : Fin 6 → ℝ) (i k : Fin 6) :
-    HasDerivAt (fun t => Function.update x i t k) (if k = i then 1 else 0) (x i) := by
-  by_cases h : k = i
-  · subst h; simp only [Function.update_self, ↓reduceIte]; exact hasDerivAt_id (x k)
-  · simp only [Function.update_of_ne h, h, ↓reduceIte]; exact hasDerivAt_const (x i) (x k)
+abbrev partial1_eq_of_hd := @AnalyticBase56.partial1_eq_of_hd
+abbrev contDiff_coord6 := @AnalyticBase56.contDiff_coord6
+abbrev contDiff_sq6 := @AnalyticBase56.contDiff_sq6
+abbrev contDiff_dXPartY := @AnalyticBase56.contDiff_dXPartY
+abbrev contDiff_deltaXY := @AnalyticBase56.contDiff_deltaXY
+abbrev hd_upd_sq := @AnalyticBase56.hd_upd_sq
+abbrev hd_upd_y := @AnalyticBase56.hd_upd_y
 
 private theorem val3_a : (3 : Fin 6).val = 3 := rfl
 private theorem val4_a : (4 : Fin 6).val = 4 := rfl
