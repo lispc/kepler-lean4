@@ -397,9 +397,6 @@ theorem nliLp_7863247282 : CertifiedIneqHolds "7863247282" := Kepler.Nli.LpCompa
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[59]）。 -/
 theorem nliLp_1642527039 : CertifiedIneqHolds "1642527039" := Kepler.Nli.LpCompact.CloseW1.nliLp_1642527039
 
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[66]）。 -/
-theorem nliLp_7931207804 : CertifiedIneqHolds "7931207804" := Kepler.Nli.LpCompact.W2.CloseW2.nliLp_7931207804
-
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[68]）。 -/
 theorem nliLp_5760733457 : CertifiedIneqHolds "5760733457" := Kepler.Nli.LpCompact.W3.CloseW3.nliLp_5760733457
 
@@ -666,8 +663,6 @@ theorem nliLpIneqs : LpIneqs := by
   · exact nliLp_7863247282
   rcases hid with rfl | hid
   · exact nliLp_1642527039
-  rcases hid with rfl | hid
-  · exact nliLp_7931207804
   rcases hid with rfl | hid
   · exact nliLp_5760733457
   rcases hid with rfl | hid

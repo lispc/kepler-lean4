@@ -35,6 +35,12 @@ from codegen.lib import emit  # noqa: E402
 GENERATOR_ID = "codegen/nli_lp_compact/emit_fermat_poly.py"
 CORE_IMPORT = "Kepler.Nli.Engines.FermatPoly.Core"
 
+RETIRED_R3_NAMES = frozenset({
+    "7931_uy2_6d_y5",
+    "7931_4d_252_252_y1ge226",
+    "7931_4d_252_s8_y1ge226",
+})
+
 _FERMAT5D_MODES: dict[str, int] = {
     "7863_5d_y6le226": 0,
     "7863_5d_y2ge226_y6ge226": 0,
@@ -394,6 +400,8 @@ def main() -> int:
 
     manifest_rows: list[str] = []
     for target in data["targets"]:
+        if target["name"] in RETIRED_R3_NAMES:
+            continue
         if args.only and target["name"] not in args.only:
             continue
         files = emit_target_files(target, seed_sha, args.max_batch, args.max_file_leaves)

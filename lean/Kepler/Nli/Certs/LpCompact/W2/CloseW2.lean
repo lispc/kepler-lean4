@@ -23,11 +23,6 @@ open Kepler.Assembly (lpIneqProp lpIneqIds)
 
 set_option autoImplicit false
 
-theorem nliLp_7931207804 : lpIneqProp "7931207804" := by
-  unfold lpIneqProp
-  rw [ite_eq_left (by decide : "7931207804" ∈ lpIneqIds)]
-  exact Kepler.Nli.LpCompact.W2.lpW2_7931207804
-
 theorem nliLp_8248508703 : lpIneqProp "8248508703" := by
   unfold lpIneqProp
   rw [ite_eq_left (by decide : "8248508703" ∈ lpIneqIds)]

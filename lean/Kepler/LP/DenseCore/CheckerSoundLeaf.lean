@@ -778,7 +778,6 @@ private theorem rowK_70_spec : RowStepSpec rowK_70 (DenseFam.m2 DenseFamM2.ineq7
 private theorem rowK_71_spec : RowStepSpec rowK_71 (DenseFam.m2 DenseFamM2.ineq82) := by row_tac rowK_71
 private theorem rowK_74_spec : RowStepSpec rowK_74 (DenseFam.m2 DenseFamM2.ineq85) := by row_tac rowK_74
 private theorem rowK_75_spec : RowStepSpec rowK_75 (DenseFam.m2 DenseFamM2.ineq86) := by row_tac rowK_75
-private theorem rowK_77_spec : RowStepSpec rowK_77 (DenseFam.m2 DenseFamM2.ineq93) := by row_tac rowK_77
 private theorem rowK_79_spec : RowStepSpec rowK_79 (DenseFam.m2 DenseFamM2.ineq95) := by row_tac rowK_79
 private theorem rowK_80_spec : RowStepSpec rowK_80 (DenseFam.m2 DenseFamM2.ineq96) := by row_tac rowK_80
 private theorem rowK_82_spec : RowStepSpec rowK_82 (DenseFam.m2 DenseFamM2.ineq98) := by row_tac rowK_82
@@ -943,7 +942,7 @@ private theorem grpK_4_spec : GrpStepSpec grpK_4 64 := by
   | 10 => exact rowK_74_spec dgc dps pr s1 i mult allRows rest cont ret hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN
   | 11 => exact rowK_75_spec dgc dps pr s1 i mult allRows rest cont ret hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN
   | 12 => exact hnone.symm
-  | 13 => exact rowK_77_spec dgc dps pr s1 i mult allRows rest cont ret hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN
+  | 13 => exact hnone.symm
   | 14 => exact hnone.symm
   | 15 => exact rowK_79_spec dgc dps pr s1 i mult allRows rest cont ret hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN
   | n + 16 => omega

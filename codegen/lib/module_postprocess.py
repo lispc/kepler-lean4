@@ -339,7 +339,7 @@ def _is_explicit_tier1_shard(rel_posix: str) -> bool:
     """Shards promoted to `@[expose] public section` for downstream kernel unfolding."""
     if rel_posix.endswith(("IxpotpaFlat56Core.lean", "IyouSharpV2Core.lean")):
         return True
-    if "/LpCompact/W2/Cert_nliLp_7931207804_" in rel_posix or "/LpCompact/W2/Cert_nliLp_8248508703_" in rel_posix:
+    if "/LpCompact/W2/Cert_nliLp_8248508703_" in rel_posix:
         return True
     return False
 

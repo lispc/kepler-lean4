@@ -1,5 +1,5 @@
 /-
-Shared helpers for Wave W2 Taum closures (`CloseW2Taum79`, `CloseW2Taum82`).
+Shared helpers for Wave W2 Taum closures (`CloseW2Taum82`).
 -/
 module
 
@@ -12,7 +12,7 @@ namespace Kepler.Nli.LpCompact.W2
 
 open OxI
 open Kepler.Text
-open Kepler.Assembly (lpIneqStatement_066 lpIneqStatement_075)
+open Kepler.Assembly (lpIneqStatement_075)
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
 open Kepler.Nli.LpCompact

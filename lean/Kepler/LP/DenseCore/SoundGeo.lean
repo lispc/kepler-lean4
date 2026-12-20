@@ -389,7 +389,7 @@ def activeDenseM3 : DenseFamM3 → Bool
   | _ => true
 
 def activeDenseM2 : DenseFamM2 → Bool
-  | .ineq12 | .ineq20 | .ineq30 | .ineq44 | .ineq52 | .ineq83 | .ineq84 | .ineq97 | .yapex_sup_flat => false
+  | .ineq12 | .ineq20 | .ineq30 | .ineq44 | .ineq52 | .ineq83 | .ineq84 | .ineq93 | .ineq97 | .yapex_sup_flat => false
   | _ => true
 
 def activeDenseFam : DenseFam → Bool
@@ -583,7 +583,7 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     (hstep : denseRowStepM2 dgc dps p fam i mult t gp gn = some (t', gp', gn')) :
     PNTree8.StepBound dgc.nVars (denseVal st dgc) t t' p gp gn gp' gn' := by
   cases fam with
-  | ineq12 | ineq20 | ineq30 | ineq44 | ineq52 | ineq83 | ineq84 | ineq97 | yapex_sup_flat =>
+  | ineq12 | ineq20 | ineq30 | ineq44 | ineq52 | ineq83 | ineq84 | ineq93 | ineq97 | yapex_sup_flat =>
     cases hact
   | crossdiag =>
     refine denseRowStep_align_crossdiag hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
@@ -799,15 +799,6 @@ theorem denseRowStepM2_sound (hlpineq : LpIneqs) (hmain : lp_main_estimate)
     have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
     have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
     exact mSatRX_ineq86_gen st.ctx hlpineq him (dart3BoxSat_apexSupFlat hpv him h4 h5 h6) (st.hlptau _ ⟨st.ctx.g (dk st.ctx.gdata 3 i), (st.ctx.g_dk_mem_dartsK (k := 3) him).1, rfl⟩)
-  | ineq93 =>
-    refine denseRowStep_align_ineq93 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
-    simp only [Bool.and_eq_true, Nat.beq_eq] at hc
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h4c, h5c, h6c, _⟩ := hcv.dk3_spec i hi
-    have h4 := (edgeClass_eq_m25 fs _).symm.trans (h4c.symm.trans hc.1.1)
-    have h5 := (edgeClass_eq_m25 fs _).symm.trans (h5c.symm.trans hc.1.2)
-    have h6 := (edgeClass_eq_m25 fs _).symm.trans (h6c.symm.trans hc.2)
-    have him : i ∈ dartKIdx st.ctx.gdata 3 := List.mem_range.mpr (hcv.nD3_eq ▸ hi)
-    exact mSatRX_ineq93_gen st.ctx hlpineq him (dart3BoxSat_apexA hpv him h4 h5 h6) (st.hlptau _ ⟨st.ctx.g (dk st.ctx.gdata 3 i), (st.ctx.g_dk_mem_dartsK (k := 3) him).1, rfl⟩)
   | ineq95 =>
     refine denseRowStep_align_ineq95 hcv dps p hp i mult t gp gn t' gp' gn' hstep (fun hi hc => ?_)
     simp only [Bool.and_eq_true, Nat.beq_eq] at hc
