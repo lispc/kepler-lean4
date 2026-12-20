@@ -269,7 +269,8 @@ theorem fully_surrounded_perimeter_bound_direct (V : Set V3) (E : Set (Set V3))
     orbitMap_finite (hypermapOfFanTl V E hfan).faceMap_permutes d
   rw [perimSumFaceArc V E _ hcl.1 hhedge hfin]
   rw [← FAN_PERIMETER hcl.1 hhedge]
-  exact Kepler.Text.Local.FAN_PERIMETER_LE_2PI hcl hhedge
+  exact Kepler.Text.Local.FAN_PERIMETER_LE_2PI_of_fully_surrounded hcl hhedge
+    (p21_azimInFan_lt_pi_of_fullySurrounded hfan hsurr d hd)
 
 /-- Unconditional `Tame9a` on `hypermapOfFanTl V (ESTD V) hfan` for any contravening fan. -/
 theorem contravening_tame9a (V : Set V3) (hfan : FAN 0 V (ESTD V))

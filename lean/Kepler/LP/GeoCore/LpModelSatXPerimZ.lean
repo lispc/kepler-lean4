@@ -6,6 +6,7 @@ public import Kepler.LP.GeoCore.LpModelSatX
 public import Kepler.LP.M25.FamExtract
 public import Kepler.LP.M25.FamFgWire
 public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
+public import Mathlib.Geometry.Euclidean.Inversion.Basic
 
 @[expose] public section
 

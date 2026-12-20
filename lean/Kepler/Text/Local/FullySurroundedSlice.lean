@@ -5,7 +5,7 @@ public import Kepler.Text.Fan.AzimBridge
 public import Kepler.Text.Fan.Fan
 public import Kepler.Text.Fan.GaussBonnet.SplitFanDiag
 public import Kepler.Text.Fan.Polytope
-public import Kepler.Text.Local.LocalFan.LunarAngleMono
+public import Kepler.Text.Local.LocalFan.OrbitKit
 public import Kepler.Text.Local.LocalFan.WrgcvdrCizmrrh
 public import Kepler.Text.Local.TameLp.ConvexLocalAssembly
 public import Kepler.Text.Packing.PackDefs.Defs
@@ -1268,12 +1268,233 @@ private theorem wedgeGeSplit (u0 u1 u2 u3 w : V3)
       exact ⟨fun hx => Or.inr ⟨azim_nonneg _ _ _ _, by linarith [hx.2]⟩,
         fun hx => ⟨azim_nonneg _ _ _ _, hx.elim (fun h => h.2.trans hw.2.2.le) (fun h => by linarith [h.2])⟩⟩
 
+private theorem s5_affGe22 (a b x y : V3) (hdis : Disjoint ({a, b} : Set V3) ({x, y} : Set V3)) :
+    affGe ({a, b} : Set V3) ({x, y} : Set V3) =
+      {z : V3 | ∃ aa bb xx yy : ℝ, 0 ≤ xx ∧ 0 ≤ yy ∧
+        aa + bb + xx + yy = 1 ∧ z = aa • a + bb • b + xx • x + yy • y} := by
+  have hd' := Set.disjoint_left.mp hdis
+  have hdisF : Disjoint ({a, b} : Finset V3) ({x, y} : Finset V3) :=
+    Finset.disjoint_left.mpr fun w hw1 hw2 => hd' (by simpa using hw1) (by simpa using hw2)
+  have sum_pair_V3 : ∀ (u v : V3) (g : V3 → V3),
+      ∑ w ∈ ({u, v} : Finset V3), g w = g u + (if u = v then 0 else g v) := fun u v g => by
+    by_cases huv : u = v <;> simp [huv]
+  have sum_pair_R : ∀ (u v : V3) (g : V3 → ℝ),
+      ∑ w ∈ ({u, v} : Finset V3), g w = g u + (if u = v then 0 else g v) := fun u v g => by
+    by_cases huv : u = v <;> simp [huv]
+  ext z; constructor
+  · rintro ⟨f, hfin, hval, hpos, hsum⟩
+    have hT : hfin.toFinset = ({a, b} : Finset V3) ∪ {x, y} := by ext w; simp; tauto
+    rw [hT, Finset.sum_union hdisF, sum_pair_V3, sum_pair_V3] at hval
+    rw [hT, Finset.sum_union hdisF, sum_pair_R, sum_pair_R] at hsum
+    refine ⟨f a, if a = b then 0 else f b, f x, if x = y then 0 else f y,
+      hpos x (by simp), by split_ifs; exacts [le_rfl, hpos y (by simp)], by linarith, ?_⟩
+    rw [hval]; split_ifs <;> module
+  · rintro ⟨aa, bb, xx, yy, hxx, hyy, hone, hzy⟩
+    have hfin : (({a, b} : Set V3) ∪ {x, y}).Finite := by simp
+    let f : V3 → ℝ := fun w =>
+      (if w = a then aa else 0) + (if w = b then bb else 0) +
+      (if w = x then xx else 0) + (if w = y then yy else 0)
+    have hmem : a ∈ hfin.toFinset ∧ b ∈ hfin.toFinset ∧ x ∈ hfin.toFinset ∧ y ∈ hfin.toFinset := by
+      simp
+    refine ⟨f, hfin, ?_, ?_, ?_⟩
+    · simp only [f, add_smul, Finset.sum_add_distrib, ite_smul, zero_smul,
+        Finset.sum_ite_eq', hmem.1, hmem.2.1, hmem.2.2.1, hmem.2.2.2, ↓reduceIte, hzy]
+    · intro w hw
+      have hwa : w ≠ a := fun h => hd' (by simp [h]) hw
+      have hwb : w ≠ b := fun h => hd' (by simp [h]) hw
+      simp only [f, hwa, hwb, ↓reduceIte, zero_add]
+      split_ifs <;> linarith
+    · simp only [f, Finset.sum_add_distrib, Finset.sum_ite_eq', hmem.1, hmem.2.1,
+        hmem.2.2.1, hmem.2.2.2, ↓reduceIte, hone]
+
+private theorem s5_azim_eq_0_ge (v0 v1 w x : V3) (hw : ¬ Collinear ℝ ({v0, v1, w} : Set V3)) :
+    azim v0 v1 w x = 0 ↔ x ∈ affGe ({v0, v1} : Set V3) ({w} : Set V3) := by
+  have hv0v1 : v0 ≠ v1 := fun he => hw (collinear3_of_eq he.symm)
+  have hw0 : w ≠ v0 := fun he => hw (collinear3_pair_left he)
+  have hw1' : w ≠ v1 := fun he => hw (collinear3_pair_right he)
+  have hdisj : Disjoint ({v0, v1} : Set V3) {w} :=
+    Set.disjoint_singleton_right.mpr (by simp [hw0, hw1'])
+  by_cases hxc : Collinear ℝ ({v0, v1, x} : Set V3)
+  · have hax0 : azim v0 v1 w x = 0 := by unfold azim; simp [Collinear3, hxc]
+    refine ⟨fun _ => ?_, fun _ => hax0⟩
+    obtain ⟨t, ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp
+      ((collinear_triple_iff.mp hxc).resolve_right hv0v1)
+    rw [mem_affGe_pair hdisj hv0v1]
+    exact ⟨1 - t, t, 0, le_rfl, by ring, by
+      rw [← ht, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add]; module⟩
+  · rw [azim_eq_zero_iff_alt hw hxc]
+    constructor
+    · rintro ⟨f, hfin, hval, hpos, hsum⟩
+      exact ⟨f, hfin, hval, fun u hu => (hpos u hu).le, hsum⟩
+    · rintro ⟨f, hfin, hval, hpos, hsum⟩
+      have hT : hfin.toFinset = ({v0, v1, w} : Finset V3) := by ext z; simp; tauto
+      have hval' := hval; have hsum' := hsum
+      rw [hT, Finset.sum_insert (by simp [hv0v1, hw0.symm]),
+        Finset.sum_insert (by simp [hw1'.symm]), Finset.sum_singleton] at hval' hsum'
+      have hfw : f w ≠ 0 := fun h0 => by
+        rw [h0, zero_smul, add_zero] at hval'
+        rw [h0, add_zero] at hsum'
+        exact hxc (collinear_triple_iff.mpr (Or.inl (mem_affineSpan_pair_iff_exists_lineMap_eq.mpr
+          ⟨f v1, by
+            rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, hval',
+              show f v0 = 1 - f v1 by linarith]
+            module⟩)))
+      exact ⟨f, hfin, hval, fun u hu => hu ▸ lt_of_le_of_ne (hpos w rfl) hfw.symm, hsum⟩
+
+private theorem s5_wedgeGe_eq_affGe {v0 v1 w1 w2 : V3} (hlt : azim v0 v1 w1 w2 < Real.pi)
+    (hw1 : ¬ Collinear ℝ ({v0, v1, w1} : Set V3))
+    (hw2 : ¬ Collinear ℝ ({v0, v1, w2} : Set V3)) :
+    wedgeGe_p2 v0 v1 w1 w2 = affGe ({v0, v1} : Set V3) ({w1, w2} : Set V3) := by
+  have hv0v1 : v0 ≠ v1 := fun he => hw1 (collinear3_of_eq he.symm)
+  have hw1v0 : w1 ≠ v0 := fun he => hw1 (collinear3_pair_left he)
+  have hw1v1 : w1 ≠ v1 := fun he => hw1 (collinear3_pair_right he)
+  have hw2v0 : w2 ≠ v0 := fun he => hw2 (collinear3_pair_left he)
+  have hw2v1 : w2 ≠ v1 := fun he => hw2 (collinear3_pair_right he)
+  have hdisj1 : Disjoint ({v0, v1} : Set V3) {w1} :=
+    Set.disjoint_singleton_right.mpr (by simp [hw1v0, hw1v1])
+  have hdisj12 : Disjoint ({v0, v1} : Set V3) {w1, w2} :=
+    Set.disjoint_left.mpr fun u hu1 hu2 => by
+      rcases hu1 with rfl | rfl <;> rcases hu2 with rfl | rfl <;> simp_all
+  have hMono1 : ∀ z, z ∈ affGe {v0, v1} {w1} → z ∈ affGe {v0, v1} {w1, w2} := fun z hz => by
+    obtain ⟨t1, t2, t3, ht3, hsumt, hzq⟩ := (mem_affGe_pair hdisj1 hv0v1).mp hz
+    exact (s5_affGe22 v0 v1 w1 w2 hdisj12).symm ▸
+      ⟨t1, t2, t3, 0, ht3, le_rfl, by linarith, by simp [hzq]⟩
+  have hMono4 : ∀ z, z ∈ affGt {v0, v1} {w2} → z ∈ affGe {v0, v1} {w1, w2} := fun z hz => by
+    obtain ⟨c, hc, h, hzq⟩ := (affGt_pair_iff hv0v1 hw2v0 hw2v1).mp hz
+    exact (s5_affGe22 v0 v1 w1 w2 hdisj12).symm ▸
+      ⟨1 - c - h, h, 0, c, le_rfl, hc.le, by ring, by
+        have : z = v0 + (c • (w2 - v0) + h • (v1 - v0)) := by rw [← hzq]; module
+        rw [this]; module⟩
+  by_cases hw20 : azim v0 v1 w1 w2 = 0
+  · ext z; constructor
+    · rintro ⟨hle1, hle2⟩
+      exact hMono1 z ((s5_azim_eq_0_ge v0 v1 w1 z hw1).mp (le_antisymm (hw20 ▸ hle2) hle1))
+    · intro hz
+      obtain ⟨aa, bb, xx, yy, hxx, hyy, hone, hzy⟩ := (s5_affGe22 v0 v1 w1 w2 hdisj12 ▸ hz)
+      obtain ⟨t1, t2, t3, ht3, hsumt, hw2q⟩ :=
+        (mem_affGe_pair hdisj1 hv0v1).mp ((s5_azim_eq_0_ge v0 v1 w1 w2 hw1).mp hw20)
+      have hz0 : azim v0 v1 w1 z = 0 := (s5_azim_eq_0_ge v0 v1 w1 z hw1).mpr <|
+        (mem_affGe_pair hdisj1 hv0v1).mpr ⟨aa + yy * t1, bb + yy * t2, xx + yy * t3,
+          add_nonneg hxx (mul_nonneg hyy ht3), by linear_combination hone + yy * hsumt,
+          by rw [hzy, hw2q]; module⟩
+      exact ⟨azim_nonneg _ _ _ _, by rw [hw20, hz0]⟩
+  · have h0w2 : 0 < azim v0 v1 w1 w2 := lt_of_le_of_ne (azim_nonneg _ _ _ _) (Ne.symm hw20)
+    ext z; constructor
+    · rintro ⟨hle1, hle2⟩
+      by_cases hz0 : azim v0 v1 w1 z = 0
+      · exact hMono1 z ((s5_azim_eq_0_ge v0 v1 w1 z hw1).mp hz0)
+      · have hncz : ¬ Collinear ℝ ({v0, v1, z} : Set V3) := fun hc =>
+          hz0 (by unfold azim; simp [Collinear3, hc])
+        by_cases heq : azim v0 v1 w1 z = azim v0 v1 w1 w2
+        · exact hMono4 z ((azim_eq_azim_iff_alt hw1 hncz hw2).mp heq)
+        · have hzW : z ∈ affGt {v0, v1} {w1, w2} :=
+            wedge_eq_affGt hw1 hw2 h0w2 hlt ▸
+              ⟨hncz, lt_of_le_of_ne hle1 (Ne.symm hz0), lt_of_le_of_ne hle2 heq⟩
+          obtain ⟨t1, t2, t3, t4, ht3, ht4, hsumt, hzq⟩ := affGt2_2 hdisj12 ▸ hzW
+          exact (s5_affGe22 v0 v1 w1 w2 hdisj12).symm ▸ ⟨t1, t2, t3, t4, ht3.le, ht4.le, hsumt, hzq⟩
+    · intro hz
+      obtain ⟨aa, bb, xx, yy, hxx, hyy, hone, hzy⟩ := (s5_affGe22 v0 v1 w1 w2 hdisj12 ▸ hz)
+      by_cases hyy0 : yy = 0
+      · have haz0 : azim v0 v1 w1 z = 0 := (s5_azim_eq_0_ge v0 v1 w1 z hw1).mpr <|
+          (mem_affGe_pair hdisj1 hv0v1).mpr ⟨aa, bb, xx, hxx, by linarith, by simp [hzy, hyy0]⟩
+        exact ⟨azim_nonneg _ _ _ _, haz0.symm ▸ azim_nonneg _ _ _ _⟩
+      · have hyypos : 0 < yy := lt_of_le_of_ne hyy (Ne.symm hyy0)
+        by_cases hxx0 : xx = 0
+        · have hzGt : z ∈ affGt {v0, v1} {w2} := (affGt_pair_iff hv0v1 hw2v0 hw2v1).mpr
+            ⟨yy, hyypos, bb, by
+              rw [hzy, hxx0, zero_smul, add_zero, show aa = 1 - bb - yy by linarith]; module⟩
+          have hncz : ¬ Collinear ℝ ({v0, v1, z} : Set V3) := fun hcol => by
+            obtain ⟨c, hc, h, hzq⟩ := (affGt_pair_iff hv0v1 hw2v0 hw2v1).mp hzGt
+            obtain ⟨t, ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp
+              ((collinear_triple_iff.mp hcol).resolve_right hv0v1)
+            have ht2 : z - v0 = t • (v1 - v0) := by
+              rw [← ht, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add]; module
+            have h6 : w2 - v0 = ((t - h) / c) • (v1 - v0) :=
+              smul_right_injective _ hc.ne' <| by
+                dsimp only; rw [smul_smul, mul_div_cancel₀ _ hc.ne', sub_smul, ← ht2, hzq]; abel
+            exact hw2 (collinear_triple_iff.mpr (Or.inl (mem_affineSpan_pair_iff_exists_lineMap_eq.mpr
+              ⟨(t - h) / c, by
+                rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, ← h6]; module⟩)))
+          exact ⟨azim_nonneg _ _ _ _, ((azim_eq_azim_iff_alt hw1 hncz hw2).mpr hzGt).le⟩
+        · have hzGt : z ∈ Kepler.Geom.wedge v0 v1 w1 w2 :=
+            (wedge_eq_affGt hw1 hw2 h0w2 hlt).symm ▸ (affGt2_2 hdisj12).symm ▸
+              ⟨aa, bb, xx, yy, lt_of_le_of_ne hxx (Ne.symm hxx0), hyypos, hone, hzy⟩
+          exact ⟨hzGt.2.1.le, hzGt.2.2.le⟩
+
+private theorem s5_azim_pi_wedgeGe_cross_dot {u v w ww : V3} (h : azim u v w ww = Real.pi) :
+    wedgeGe_p2 u v w ww = {x : V3 |
+      0 ≤ ((WithLp.toLp 2 (crossProduct ((v - u : V3) : Fin 3 → ℝ)
+        ((w - u : V3) : Fin 3 → ℝ)) : V3) ⬝ᵥ (x - u))} := by
+  have hnc : ¬ Collinear3 u v w := fun hc => by
+    rw [azim, ite_eq_left_iff.mpr fun h' => absurd (Or.inl hc) h'] at h
+    exact Real.pi_ne_zero h.symm
+  have huv : u ≠ v := fun hc => hnc (hc ▸ collinear3_of_eq rfl)
+  have hsin_eq : wedgeGe_p2 u v w ww = {x : V3 | 0 ≤ Real.sin (azim u v w x)} := by
+    ext z; simp only [wedgeGe_p2, Set.mem_ofPred_eq, h]
+    refine ⟨fun ⟨h1, h2⟩ => Real.sin_nonneg_of_nonneg_of_le_pi h1 h2, fun hsin => ⟨azim_nonneg _ _ _ _, ?_⟩⟩
+    by_contra hcon
+    exact absurd hsin (not_le.mpr (PI_TO_TWO_PI_NEG_SIN _ (not_le.mp hcon) (azim_lt_two_pi u v w z)))
+  have hcol_sub : ∀ {a b : V3}, Collinear3 u a b ↔ Collinear3 0 (a - u) (b - u) := fun {a b} => by
+    by_cases ha : a = u
+    · subst ha; rw [sub_self]; exact ⟨fun _ => collinear3_of_eq rfl, fun _ => collinear3_of_eq rfl⟩
+    · rw [collinear3_iff_smul ha, collinear3_iff_smul (sub_ne_zero.mpr ha)]; simp only [sub_zero]
+  let N : V3 := WithLp.toLp 2 (crossProduct ((v - u : V3) : Fin 3 → ℝ) ((w - u : V3) : Fin 3 → ℝ))
+  rw [hsin_eq]; ext x; simp only [Set.mem_ofPred_eq]
+  by_cases hcol : Collinear3 u v x
+  · obtain ⟨s, hs⟩ := (collinear3_iff_smul huv.symm).mp hcol
+    have haz : azim u v w x = 0 := by simp [azim, hcol]
+    have hdot : N ⬝ᵥ (x - u) = 0 := by
+      show crossProduct ((v - u : V3) : Fin 3 → ℝ) ((w - u : V3) : Fin 3 → ℝ) ⬝ᵥ
+        ((x - u : V3) : Fin 3 → ℝ) = 0
+      rw [congrArg WithLp.ofLp hs]
+      show _ ⬝ᵥ (s • ((v - u : V3) : Fin 3 → ℝ)) = 0
+      rw [dotProduct_smul, smul_eq_mul, (dotProduct_comm _ _).trans (dot_self_cross _ _), mul_zero]
+    rw [haz, Real.sin_zero, hdot]
+  · obtain ⟨t, ht, hsin⟩ := JBDNJJB (u := v - u) (v := w - u) (w := x - u)
+      (fun hc => hnc (hcol_sub.mpr hc)) (fun hc => hcol (hcol_sub.mpr hc))
+    rw [azim_sub_self, hsin]
+    exact ⟨fun hs => le_of_not_gt fun hc => absurd hs (not_le.mpr (mul_neg_of_pos_of_neg ht hc)),
+      mul_nonneg ht.le⟩
+
+private theorem s5_azim_reflect_eq_pi {u0 u1 u2 : V3} (h2 : ¬ Collinear3 u0 u1 u2) :
+    azim u0 u1 u2 ((2 : ℝ) • u0 - u2) = Real.pi := by
+  set w : V3 := (2 : ℝ) • u0 - u2
+  have hsub : w - u0 = -(u2 - u0) := by dsimp only [w]; module
+  have hex : u1 ≠ u0 := fun he => h2 (collinear3_of_eq he)
+  have hwcol : ¬ Collinear3 u0 u1 w := fun hc => by
+    obtain ⟨s, hs⟩ := (collinear3_iff_smul hex).mp hc
+    rw [hsub] at hs
+    exact h2 ((collinear3_iff_smul hex).mpr ⟨-s, by
+      have h := congrArg Neg.neg hs; simp only [neg_neg, ← neg_smul] at h; exact h⟩)
+  obtain ⟨θ, hspec⟩ := azimSpec_exists h2 hwcol
+  rw [azim_eq_of_spec h2 hwcol hspec]
+  refine azimSpec_unique hex hspec ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos],
+    ((u2 - u0 : V3) ⬝ᵥ (u1 - u0)) / (dist u1 u0) ^ 2,
+    ((w - u0 : V3) ⬝ᵥ (u1 - u0)) / (dist u1 u0) ^ 2, ?_⟩
+  intro e1 e2 e3 hon hax hex'
+  have hd : 0 < dist u1 u0 := dist_pos.mpr hex'
+  set A := zOf e1 e2 (u2 - u0)
+  have hApos : 0 < ‖A‖ := norm_pos_iff.mpr ((zOf_ne_zero_iff hon hax hex' u2).mpr h2)
+  have hdecA := rep_of_zOf hon hax hex' u2 (Complex.arg A) ‖A‖ (Complex.norm_mul_exp_arg_mul_I A).symm
+  have hco3 : ∀ y : V3, ((y - u0 : V3) ⬝ᵥ (u1 - u0)) / (dist u1 u0) ^ 2 = ((y - u0 : V3) ⬝ᵥ e3) / dist u1 u0 := fun y => by
+    have hdot : ((y - u0 : V3) ⬝ᵥ ((u1 - u0 : V3) : Fin 3 → ℝ)) = dist u1 u0 * ((y - u0 : V3) ⬝ᵥ e3) := by
+      have q1 := (inner_eq_dot (y - u0) (u1 - u0)).symm
+      have q2 := (inner_eq_dot (y - u0) e3).symm
+      rw [q1, real_inner_comm, hax, real_inner_smul_left, real_inner_comm, ← q2]
+    rw [show ((y - u0 : V3) ⬝ᵥ (u1 - u0)) = ((y - u0 : V3) ⬝ᵥ ((u1 - u0 : V3) : Fin 3 → ℝ)) from rfl, hdot]
+    field_simp
+  have hkab : ((w - u0 : V3) ⬝ᵥ e3) = -((u2 - u0 : V3) ⬝ᵥ e3) := by
+    rw [hsub, ← inner_eq_dot, inner_neg_left, ← inner_eq_dot]
+  refine ⟨Complex.arg A, ‖A‖, ‖A‖, by rw [hco3 u2]; exact hdecA, ?_, hApos, hApos⟩
+  rw [Real.cos_add, Real.sin_add, Real.cos_pi, Real.sin_pi, hco3 w, hkab]
+  linear_combination (norm := module) hsub - hdecA
+
 private theorem closedWedgeLtPi {u0 u1 u2 u3 : V3}
     (h2 : ¬ Collinear3 u0 u1 u2) (h3 : ¬ Collinear3 u0 u1 u3)
     (hlt : azim u0 u1 u2 u3 < Real.pi) :
     IsClosed (wedgeGe u0 u1 u2 u3) := by
   change IsClosed (Kepler.Text.wedgeGe_p2 u0 u1 u2 u3)
-  rw [WEDGE_GE_EQ_AFF_GE hlt h2 h3]
+  rw [s5_wedgeGe_eq_affGe hlt h2 h3]
   by_cases h23 : u2 = u3
   · rw [← h23, Set.pair_eq_singleton]; exact closed_aff_ge_2_1 h2
   · exact Kepler.Text.TameLp.yk10_isClosed_affGe22
@@ -1284,7 +1505,7 @@ private theorem closedWedgeLtPi {u0 u1 u2 u3 : V3}
 private theorem closedWedgeEqPi {u0 u1 u2 u3 : V3} (h : azim u0 u1 u2 u3 = Real.pi) :
     IsClosed (wedgeGe u0 u1 u2 u3) := by
   change IsClosed (Kepler.Text.wedgeGe_p2 u0 u1 u2 u3)
-  rw [AZIM_PI_WEDGE_GE_CROSS_DOT h]
+  rw [s5_azim_pi_wedgeGe_cross_dot h]
   have hc : Continuous fun x : V3 => inner ℝ
       (WithLp.toLp 2 (crossProduct ((u1 - u0 : V3) : Fin 3 → ℝ)
         ((u2 - u0 : V3) : Fin 3 → ℝ)) : V3) (x - u0) :=
@@ -1297,15 +1518,7 @@ theorem p22d_closedWedge (u0 u1 u2 u3 : V3) (h2 : ¬ Collinear3 u0 u1 u2)
   · exact closedWedgeLtPi h2 h3 hlt
   · exact closedWedgeEqPi heq
   · set w : V3 := (2 : ℝ) • u0 - u2
-    have hmid0 : u0 ∈ conv0_p2 ({u2, w} : Set V3) := by
-      have hm := IN_CONV0 (x := u2) (y := w) (a := (1 : ℝ)) (b := 1) one_pos one_pos
-      have heq : (1 / (1 + 1 : ℝ)) • ((1 : ℝ) • u2 + (1 : ℝ) • w) = u0 := by
-        rw [show (1 : ℝ) / (1 + 1) = 1 / 2 by norm_num, one_smul, one_smul]; dsimp only [w]; module
-      rwa [heq] at hm
-    have hcol : ¬ Collinear ℝ ({u0, u2, u1} : Set V3) := fun hc =>
-      h2 (show Collinear ℝ ({u0, u1, u2} : Set V3) from
-        (show ({u0, u2, u1} : Set V3) = {u0, u1, u2} by ext; simp; tauto) ▸ hc)
-    have hazim : azim u0 u1 u2 w = Real.pi := IN_CONV0_IMP_AZIM_PI hcol hmid0
+    have hazim : azim u0 u1 u2 w = Real.pi := s5_azim_reflect_eq_pi h2
     have hwcol : ¬ Collinear3 u0 u1 w := fun hc => Real.pi_ne_zero (hazim ▸ by simp [azim, hc])
     have hsum := sum4_azim_fan (fun (he : u1 = u0) => h2 (he ▸ collinear3_of_eq rfl)) h2 hwcol h3 (hazim ▸ hgt.le)
     have hlt2 : azim u0 u1 w u3 < Real.pi := by linarith [(AZIM_RANGE u0 u1 u2 u3).2]
@@ -1488,6 +1701,37 @@ theorem p21_hL_of_fullySurrounded {V : Set V3} {E : Set (Set V3)}
   have hsimple := p22d_locSimple_hypermap hfan h1 hx hFF h2
     (p22c3_hcard_bridge hfan h1 hx hFF hfs).le (p22dK_H1_simple hfan hfs h1)
   exact p22dJ_convexLocalFan_p2 hfan h1 hx hFF h2 hfs hsimple p22d_closedWedge
+
+theorem p21_azimInFan_lt_pi_of_fullySurrounded {V : Set V3} {E : Set (Set V3)}
+    (hfan : FAN 0 V E) (hfs : FullySurrounded V E) :
+    ∀ d, d ∈ (hypermapOfFanTl V E hfan).darts →
+      ∀ y ∈ (hypermapOfFanTl V E hfan).face d,
+        azimInFan y (ePrime_p2 E ((hypermapOfFanTl V E hfan).face d)) < Real.pi := by
+  intro d hd y hy
+  let FF := (hypermapOfFanTl V E hfan).face d
+  let H1 := hypermap_toDart (hypermapOfFan 0 V E hfan)
+  have hno0 : dartsOfHyp_p3 E V = dart1OfFan V E := hno_of_no_isolated (p22a_fs_has_edge hfs)
+  have h1 : IsHypOn_p10 0 V E H1 := p22dK_isHypOn_dart hfan hno0
+  have hx : d ∈ dartsOfHyp_p3 E V := by
+    have hd1 : d ∈ ((@Hypermap.darts (V3 × V3) (fun a b => instDecidableEqProd a b)
+        (hypermapOfFan 0 V E hfan)) : Set (V3 × V3)) := Finset.mem_coe.mpr (dartsTl_eq ▸ hd)
+    rw [hno0, ← dartsLA1 0 V E hfan]; exact hd1
+  have hFF : FF = H1.face d := rfl
+  have hxH1 : d ∈ (↑H1.darts : Set (V3 × V3)) := h1.1.symm ▸ hx
+  have hfan' := IMP_FAN_V_PRIME_E_PRIME hfan ⟨H1, h1.1, h1.2.1, h1.2.2.1, h1.2.2.2, d, hxH1, hFF⟩
+  have h2 := p22dK_isHypOn_dart hfan' (p22c2_noSlot_slice hfan h1 hx hFF hfs)
+  have hsimple := p22d_locSimple_hypermap hfan h1 hx hFF h2
+    (p22c3_hcard_bridge hfan h1 hx hFF hfs).le (p22dK_H1_simple hfan hfs h1)
+  obtain ⟨-, -, hazimDartEq, -, -⟩ := p22c2_f_surr_localization_cond_noHcard
+    hfan h1 hx hFF h2 hfs hsimple (p22c2_noSlot_slice hfan h1 hx hFF hfs)
+  have hFFH1 : FF ⊆ (↑H1.darts : Set (V3 × V3)) := hFF ▸ p22c2_face_subset_darts H1 hxH1
+  have hyE : ({y.1, y.2} : Set V3) ∈ E := p22c2_dartsOfHyp_subset hfs (h1.1 ▸ hFFH1 hy)
+  have hyE2 : ({y.1, y.2} : Set V3) ∈ ePrime_p3 E FF := ⟨y.1, y.2, rfl, hyE, hy⟩
+  calc azimInFan y (ePrime_p2 E FF)
+      = azimInFan_p3 y (ePrime_p3 E FF) := azimInFan_eq_azimInFan_p3 hfan' hyE2
+    _ = azimDart (vPrime_p3 V FF) (ePrime_p3 E FF) y := (p22c_azimDart_eq_azimInFan hfan' hyE2).symm
+    _ = azimDart V E y := (hazimDartEq y hy).symm
+    _ < Real.pi := hfs y (Or.inr hyE)
 
 end Kepler.Text
 end

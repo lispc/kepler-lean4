@@ -4,11 +4,214 @@ Kepler/Text/Local/PolarPerimeter.lean — Direct S² polar-polygon proof of
 -/
 module
 
-public import Kepler.Text.Local.PolarFan.CircularLunar
+public import Kepler.Geom.Aff
+public import Kepler.Text.Fan.AzimBridge
+public import Kepler.Text.Local.LocalFan.OrbitKit
+public import Kepler.Text.Local.Scs.Defs
 
 @[expose] public section
 
 set_option autoImplicit false
+
+namespace Kepler.Text
+
+open Kepler.Geom Kepler.Text.Fan Set Classical
+
+/-! ## Section 0: Minimal Orbit & Perimeter Helpers -/
+
+noncomputable def fanPerimeter (V : Set V3) (_E : Set (Set V3)) (FF : Set (V3 × V3)) : ℝ :=
+  let v := Classical.epsilon (fun v : V3 => v ∈ V)
+  ∑ i ∈ Finset.range ((FF.ncard - 1 : ℕ) + 1),
+    arcV (0 : V3) ((rhoNode1 FF)^[i] v) ((rhoNode1 FF)^[i + 1] v)
+
+theorem LOCAL_FAN_IMP_HEDGE {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : LocalFan V E FF) : ∀ v ∈ V, ∃ w, {v, w} ∈ E := fun v hv => by
+  obtain ⟨-, -, -, -, -, hee⟩ := h
+  have h2 : (ee v E).ncard = 2 := hee v hv
+  rcases Set.eq_empty_or_nonempty (ee v E) with h0 | ⟨w, hw⟩
+  · simp [h0] at h2
+  · exact ⟨w, hw⟩
+
+private theorem s5_period_mul {α : Type*} (f : α → α) {x : α} {q : ℕ}
+    (hqx : f^[q] x = x) (k : ℕ) : f^[k * q] x = x := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [Nat.succ_mul, Function.iterate_add_apply, hqx, ih]
+
+private theorem s5_period_mod {α : Type*} (f : α → α) {x : α} {q : ℕ}
+    (hqx : f^[q] x = x) (n : ℕ) : f^[n] x = f^[n % q] x := by
+  have hqx' : f^[q] (f^[n % q] x) = f^[n % q] x := by
+    rw [← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply, hqx]
+  nth_rw 1 [← Nat.div_add_mod' n q]
+  rw [Function.iterate_add_apply, s5_period_mul f hqx']
+
+private theorem s5_period_all {α : Type*} (f : α → α) {x : α} {k : ℕ}
+    (hx : f^[k] x = x) (j : ℕ) : f^[k] (f^[j] x) = f^[j] x := by
+  rw [← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply, hx]
+
+private theorem s5_orbit_cycle {α : Type*} {f : α → α} {V : Set α}
+    (horb : ∀ x ∈ V, orbitF_p2 f x = V) {x : α} (hx : x ∈ V) :
+    ∃ p : ℕ, 0 < p ∧ f^[p] x = x ∧
+      (∀ i j : ℕ, i < j → j < p → f^[i] x ≠ f^[j] x) ∧
+      ({f^[n] x | n < p} : Set α) = V ∧ V.ncard = p := by
+  have hmem : ∀ n : ℕ, f^[n] x ∈ V := fun n => horb x hx ▸ ⟨n, rfl⟩
+  have hex : ∃ n, 0 < n ∧ f^[n] x = x := by
+    obtain ⟨n, hn⟩ := show x ∈ orbitF_p2 f (f x) by rw [horb (f x) (hmem 1)]; exact hx
+    exact ⟨n + 1, Nat.succ_pos n, by rw [Function.iterate_succ_apply]; exact hn⟩
+  set p := Nat.find hex
+  have ⟨hp0, hpx⟩ := Nat.find_spec hex
+  have hdis : ∀ i j : ℕ, i < j → j < p → f^[i] x ≠ f^[j] x := by
+    intro i j hij hjp hcon
+    obtain ⟨t, hxt⟩ := show x ∈ orbitF_p2 f (f^[i] x) by rw [horb _ (hmem i)]; exact hx
+    have hfix : f^[j - i] (f^[i] x) = f^[i] x := by
+      rw [← Function.iterate_add_apply, Nat.sub_add_cancel hij.le, hcon]
+    have hret : f^[j - i] x = x := by
+      rw [← hxt, ← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply, hfix]
+    exact Nat.find_min hex (show j - i < p by omega) ⟨by omega, hret⟩
+  have hset : ({f^[n] x | n < p} : Set α) = V := by
+    ext y; constructor
+    · rintro ⟨n, -, rfl⟩; exact hmem n
+    · intro hy; obtain ⟨m, hm⟩ := show y ∈ orbitF_p2 f x by rw [horb x hx]; exact hy
+      exact ⟨m % p, Nat.mod_lt _ hp0, (s5_period_mod f hpx m).symm.trans hm⟩
+  have hcard : V.ncard = p := by
+    have hInj : Set.InjOn (fun n : ℕ => f^[n] x) (Set.Iio p) := fun i hi j hj hcon => by
+      rcases Nat.lt_trichotomy i j with h | h | h
+      · exact absurd hcon (hdis i j h hj)
+      · exact h
+      · exact absurd hcon.symm (hdis j i h hi)
+    rw [← hset, show ({f^[n] x | n < p} : Set α) = (fun n => f^[n] x) '' Set.Iio p from rfl,
+      Set.InjOn.ncard_image hInj, Set.ncard_Iio_nat]
+  exact ⟨p, hp0, hpx, hdis, hset, hcard⟩
+
+private theorem s5_iter_rho_mem {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : localFan_p2 V E FF) {v : V3} (hv : v ∈ V) :
+    ∀ i : ℕ, (rhoNode1_p2 FF)^[i] v ∈ V := fun i =>
+  WRGCVDR_ORBIT h v hv ▸ ⟨i, rfl⟩
+
+private theorem s5_iter_rho_card {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : localFan_p2 V E FF) {v : V3} (hv : v ∈ V) :
+    (rhoNode1_p2 FF)^[V.ncard] v = v := by
+  obtain ⟨p, -, hpx, -, -, hcard⟩ := s5_orbit_cycle (fun x hx => WRGCVDR_ORBIT h x hx) hv
+  exact hcard ▸ hpx
+
+private theorem s5_vcard_pos {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : localFan_p2 V E FF) {v : V3} (hv : v ∈ V) : 0 < V.ncard := by
+  obtain ⟨p, hp0, -, -, -, hcard⟩ := s5_orbit_cycle (fun x hx => WRGCVDR_ORBIT h x hx) hv
+  exact hcard ▸ hp0
+
+private theorem s5_card_ff_v_eq {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : localFan_p2 V E FF) : FF.ncard = V.ncard := by
+  have hbij := WRGCVDR_BIJ h
+  have hEq := hbij.image_eq
+  rw [← hEq, Set.InjOn.ncard_image hbij.injOn]
+
+private theorem s5_localFan_not_empty_ff {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : LocalFan V E FF) : FF ≠ ∅ := by
+  obtain ⟨_, x, _, hFF, _, _⟩ := h
+  exact Set.ne_empty_iff_nonempty.mpr ⟨x, hFF ▸ mem_orbitMap_self _ x⟩
+
+private theorem s5_orbit_map_explicit {V : Set V3} {E : Set (Set V3)}
+    {FF : Set (V3 × V3)} (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) (v w : V3)
+    (hv : v ∈ V) (hw : w ∈ V) :
+    ∃ i, i < V.ncard ∧ w = (rhoNode1 FF)^[i] v := by
+  have h2 := localFan_p2.of_LocalFan_noIso h hedge
+  obtain ⟨p, -, -, -, hset, hcard⟩ := s5_orbit_cycle (fun x hx => WRGCVDR_ORBIT h2 x hx) hv
+  obtain ⟨n, hn, hnw⟩ := show w ∈ {(rhoNode1_p2 FF)^[n] v | n < p} from hset ▸ hw
+  exact ⟨n, hcard ▸ hn, hnw.symm⟩
+
+private theorem s5_sum_mod_shift {k m : ℕ} (hk : 0 < k) (hmk : m < k) (f : ℕ → ℝ)
+    (hper : ∀ j, f (j + k) = f j) :
+    ∑ i ∈ Finset.range k, f (i + m) = ∑ i ∈ Finset.range k, f i := by
+  have hper_mul : ∀ q x, f (x + k * q) = f x := fun q x => by
+    induction q with
+    | zero => simp
+    | succ q ih => rw [show x + k * (q + 1) = (x + k * q) + k by ring, hper, ih]
+  have step1 : ∑ i ∈ Finset.range k, f (i + m) = ∑ i ∈ Finset.range k, f ((i + m) % k) :=
+    Finset.sum_congr rfl fun i _ => by
+      conv_lhs => rw [← Nat.mod_add_div (i + m) k]
+      exact hper_mul _ _
+  rw [step1]
+  refine Finset.sum_nbij' (fun i => (i + m) % k) (fun j => (j + k - m) % k)
+    (fun _ _ => Finset.mem_range.mpr (Nat.mod_lt _ hk))
+    (fun _ _ => Finset.mem_range.mpr (Nat.mod_lt _ hk)) ?_ ?_ (fun _ _ => rfl)
+  · intro i hi; simp only [Finset.mem_range] at hi
+    rcases Nat.lt_or_ge (i + m) k with hlt | hge
+    · rw [Nat.mod_eq_of_lt hlt, show i + m + k - m = i + k by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
+    · have hm1 : (i + m) % k = i + m - k := by
+        nth_rw 1 [← Nat.sub_add_cancel hge]; rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      rw [hm1, show i + m - k + k - m = i by omega, Nat.mod_eq_of_lt hi]
+  · intro j hj; simp only [Finset.mem_range] at hj
+    rcases Nat.lt_or_ge j m with hlt | hge
+    · have hm1 : (j + k - m) % k = j + k - m := Nat.mod_eq_of_lt (by omega)
+      rw [hm1, show j + k - m + m = j + k by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hj]
+    · have hm1 : (j + k - m) % k = j - m := by
+        rw [show j + k - m = (j - m) + k by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      rw [hm1, show j - m + m = j by omega, Nat.mod_eq_of_lt hj]
+
+theorem FAN_PERIMETER_INVARIANT {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) (v : V3) (hv : v ∈ V) :
+    fanPerimeter V E FF =
+      ∑ i ∈ Finset.range ((FF.ncard - 1 : ℕ) + 1),
+        arcV (0 : V3) ((rhoNode1 FF)^[i] v) ((rhoNode1 FF)^[i + 1] v) := by
+  have h2 := localFan_p2.of_LocalFan_noIso h hedge
+  have hcard : FF.ncard = V.ncard := s5_card_ff_v_eq h2
+  have hv0 : 0 < V.ncard := s5_vcard_pos h2 hv
+  have hwV : Classical.epsilon (fun z : V3 => z ∈ V) ∈ V := Classical.epsilon_spec ⟨v, hv⟩
+  obtain ⟨m, hmk, hmwe⟩ := s5_orbit_map_explicit h hedge v _ hv hwV
+  unfold fanPerimeter; dsimp only
+  rw [hmwe, show (FF.ncard - 1 : ℕ) + 1 = V.ncard by rw [hcard]; omega]
+  simp only [← Function.iterate_add_apply, Nat.add_right_comm]
+  have hK : ∀ n : ℕ, (rhoNode1 FF)^[n + V.ncard] v = (rhoNode1 FF)^[n] v := fun n => by
+    rw [Nat.add_comm, Function.iterate_add_apply, s5_period_all (rhoNode1 FF) (s5_iter_rho_card h2 hv) n]
+  exact s5_sum_mod_shift hv0 hmk
+    (fun i => arcV (0 : V3) ((rhoNode1 FF)^[i] v) ((rhoNode1 FF)^[i + 1] v))
+    fun j => by simp only [hK j, show j + V.ncard + 1 = (j + 1) + V.ncard by ring, hK (j + 1)]
+
+theorem FAN_PERIMETER_INVARIANT_CARD_V {V : Set V3} {E : Set (Set V3)}
+    {FF : Set (V3 × V3)} (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) (v : V3) (hv : v ∈ V) :
+    fanPerimeter V E FF =
+      ∑ i ∈ Finset.range ((V.ncard - 1 : ℕ) + 1),
+        arcV (0 : V3) ((rhoNode1 FF)^[i] v) ((rhoNode1 FF)^[i + 1] v) := by
+  rw [FAN_PERIMETER_INVARIANT h hedge v hv, s5_card_ff_v_eq (localFan_p2.of_LocalFan_noIso h hedge)]
+
+theorem FAN_PERIMETER {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (h : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) :
+    fanPerimeter V E FF = setSum V (fun v : V3 => arcV (0 : V3) v (rhoNode1 FF v)) := by
+  have h2 := localFan_p2.of_LocalFan_noIso h hedge
+  obtain ⟨d, hdFF⟩ : FF.Nonempty := Set.ne_empty_iff_nonempty.mp (s5_localFan_not_empty_ff h)
+  have hv : d.1 ∈ V := (WRGCVDR_BIJ h2).1 hdFF
+  obtain ⟨p, hp0, -, hdis, hcover, hcard⟩ := s5_orbit_cycle (fun z hz => WRGCVDR_ORBIT h2 z hz) hv
+  have hVfin : V.Finite := hcover ▸ (Set.finite_Iio p).image (fun n : ℕ => (rhoNode1_p2 FF)^[n] d.1)
+  rw [FAN_PERIMETER_INVARIANT_CARD_V h hedge d.1 hv, hcard, show p - 1 + 1 = p by omega]
+  simp only [setSum, hVfin, ↓reduceDIte]
+  refine Finset.sum_nbij (fun i => (rhoNode1_p2 FF)^[i] d.1)
+    (fun i _ => hVfin.mem_toFinset.mpr (s5_iter_rho_mem h2 hv i)) ?_ ?_
+    (fun i _ => by rw [Function.iterate_succ_apply']; rfl)
+  · intro i hi j hj hcon
+    simp only [Finset.mem_coe, Finset.mem_range] at hi hj
+    rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+    · exact absurd hcon (hdis i j hlt hj)
+    · exact heq
+    · exact absurd hcon.symm (hdis j i hgt hi)
+  · intro b hb
+    obtain ⟨n, hn, hnb⟩ := show b ∈ {(rhoNode1_p2 FF)^[n] d.1 | n < p} from
+      hcover ▸ hVfin.mem_toFinset.mp hb
+    exact ⟨n, Finset.mem_range.mpr hn, hnb⟩
+
+private theorem s5_fan_perimeter_le_2pi_of_card_le {V : Set V3} {E : Set (Set V3)}
+    {FF : Set (V3 × V3)} (h : ConvexLocalFan V E FF)
+    (hed : ∀ v ∈ V, ∃ w, {v, w} ∈ E) (hcard : V.ncard ≤ 2) :
+    fanPerimeter V E FF ≤ 2 * Real.pi := by
+  have h2 := localFan_p2.of_LocalFan_noIso h.1 hed
+  obtain ⟨d0, hd0⟩ : FF.Nonempty := Set.ne_empty_iff_nonempty.mp (s5_localFan_not_empty_ff h.1)
+  rw [FAN_PERIMETER_INVARIANT h.1 hed d0.1 ((WRGCVDR_BIJ h2).1 hd0), s5_card_ff_v_eq h2]
+  refine (Finset.sum_le_sum fun _ _ => Real.arccos_le_pi _).trans ?_
+  refine (Finset.sum_le_sum_of_subset_of_nonneg (t := Finset.range 2)
+    (fun i hi => Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega))
+    (fun _ _ _ => Real.pi_pos.le)).trans ?_
+  simp
+
+end Kepler.Text
 
 namespace Kepler.Text.Local
 
@@ -623,10 +826,28 @@ private lemma mem_affSign_singleton_zero {sgn : ℝ → Prop} {u : V3} (hu0 : u 
 private lemma affGe_empty_zero_eq {x : V3} (hx : x ∈ affGe ({(0 : V3)} : Set V3) ∅) : x = 0 := by
   obtain ⟨_, hfin, hsum, -, -⟩ := hx; rw [show hfin.toFinset = ({(0 : V3)} : Finset V3) by ext z; simp, Finset.sum_singleton, smul_zero] at hsum; exact hsum
 
+private lemma localFan_not_collinear_rhoNode {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (hlf : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) {v : V3} (hv : v ∈ V) :
+    ¬ Collinear3 (0 : V3) v (rhoNode1 FF v) := by
+  have h2 := localFan_p2.of_LocalFan_noIso hlf hedge
+  obtain ⟨hfan, -, -, -, -, hsubFF, -⟩ := localFan_data hlf
+  have he : ({v, rhoNode1 FF v} : Set V3) ∈ E := hsubFF ((LOCAL_FAN_RHO_NODE_PROS h2).1 v hv)
+  have hnc := hfan.2.2.2.2.1 {v, rhoNode1 FF v} he
+  simpa only [Collinear3, Set.singleton_union] using hnc
+
+private lemma localFan_rhoNode_mem_V {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (hlf : LocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) {v : V3} (hv : v ∈ V) :
+    rhoNode1 FF v ∈ V := by
+  have h2 := localFan_p2.of_LocalFan_noIso hlf hedge
+  obtain ⟨hfan, -, -, -, -, hsubFF, -⟩ := localFan_data hlf
+  exact (FAN_in_setOfEdge 0 V E v (rhoNode1 FF v) hfan (hsubFF ((LOCAL_FAN_RHO_NODE_PROS h2).1 v hv))).2.1
+
 private lemma convexLocalFan_cross_dot_nonneg {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
-    (hcl : ConvexLocalFan V E FF) {v u : V3} (hv : v ∈ V) (hu : u ∈ V) : 0 ≤ dotV (crossV v (rhoNode1 FF v)) u := by
-  have h2 : localFan_p2 V E FF := localFan_p2.of_LocalFan_noIso hcl.1 (LOCAL_FAN_IMP_HEDGE hcl.1)
-  have hdFF := (LOCAL_FAN_RHO_NODE_PROS h2).1 v hv; have hnc1 := LOCAL_FAN_CHARACTER_OF_RHO_NODE2 h2 hv
+    (hcl : ConvexLocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) {v u : V3}
+    (hv : v ∈ V) (hu : u ∈ V) : 0 ≤ dotV (crossV v (rhoNode1 FF v)) u := by
+  have h2 := localFan_p2.of_LocalFan_noIso hcl.1 hedge
+  have hdFF := (LOCAL_FAN_RHO_NODE_PROS h2).1 v hv
+  have hnc1 := localFan_not_collinear_rhoNode hcl.1 hedge hv
   by_cases hcol : Collinear3 (0 : V3) v u
   · have hv0 : v ≠ 0 := fun h0 => by subst h0; exact hnc1 ((collinear_pair ℝ (0 : V3) (rhoNode1 FF 0)).subset (by intro x hx; simp at hx ⊢; tauto))
     rw [Collinear3, collinear_iff_of_mem (Set.mem_insert (0 : V3) {v, u})] at hcol
@@ -650,134 +871,333 @@ private lemma fan_no_vertex_on_edge {V : Set V3} {E : Set (Set V3)} (hfan : FAN 
     exact ⟨mem_affGe_pair_zero hv0 hw0 hvw hα hβ heq, by change Affsign _ _ _ u; simpa only [one_smul] using mem_affSign_singleton_zero (sgn := (0 ≤ ·)) hu0 zero_le_one⟩
   exact hu0 (affGe_empty_zero_eq ((show ({v, w} : Set V3) ∩ {u} = ∅ by ext x; simp; rintro (rfl | rfl) hx; exact huv hx.symm; exact huw hx.symm) ▸ hmem))
 
-private lemma coplanar_interiorAngle_eq_pi {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
-    (hcl : ConvexLocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E)
-    {v0 v1 : V3} (hVsub : V ⊆ (affineSpan ℝ ({(0 : V3), v0, v1} : Set V3) : Set V3)) {x : V3} (hx : x ∈ V) :
-    interiorAngle1_p2 0 FF x = Real.pi := by
-  have h2 : localFan_p2 V E FF := localFan_p2.of_LocalFan_noIso hcl.1 hedge
-  have hfan := hcl.1.1; obtain ⟨-, -, -, -, -, hsubFF, -⟩ := localFan_data hcl.1; have hpos := INTERIOR_ANGLE1_POS h2 hx
-  have hle : interiorAngle1_p2 0 FF x ≤ Real.pi := by
-    have hpro := LOCAL_FAN_RHO_NODE_PROS2 h2; have hdart : (x, rhoNode1_p2 FF x) ∈ FF := hpro.2 x hx
-    obtain ⟨vv, hvv, hrv⟩ := EXISTS_INVERSE_OF_V h2 hx
-    have hcyc : azimCycle_p2 (EE_p2 x E) 0 x (rhoNode1_p2 FF x) = vv := by rw [LOFA_IMP_EE_TWO_ELMS h2 hvv hrv]; exact AZIM_CYCLE_TWO_POINT_SET _ _ 0 x
-    have hinj := (SELF_CYCLIC_IMP_BIJ (rhoNode1_p2 FF) V fun y hy => (LOCAL_FAN_ORBIT_MAP_V h2 hy).symm).2.1
-    have hivs : ivsRhoNode1_p2 FF x = vv := RHO_NODE_INVERSE_POINT (hrv ▸ hpro.2 vv hvv) fun ww hw =>
-      hinj (LOCAL_FAN_IMP_IN_V2 h2 hw).1 hvv ((congrArg Prod.snd (hpro.1 (ww, x) hw)).symm.trans hrv.symm)
-    have h_in : interiorAngle1_p2 0 FF x = azimInFan_p2 (x, rhoNode1_p2 FF x) E := by
-      change azim 0 x (rhoNode1_p2 FF x) (ivsRhoNode1_p2 FF x) = _; rw [hivs, LOFA_DETERMINE_AZIM_IN_FA h2 hdart]; exact (congrArg _ hcyc).symm
-    rw [h_in, show azimInFan_p2 (x, rhoNode1_p2 FF x) E = azimInFan_p3 _ E from rfl, ← azimInFan_eq_azimInFan_p3 hfan (hsubFF hdart)]; exact (hcl.2 _ hdart).1
-  have hivsV : ivsRhoNode1_p2 FF x ∈ V := IVS_RHO_NODE1_IN_V hcl.1 hedge x hx
-  have hcop : Coplanar ({(0 : V3), x, rhoNode1_p2 FF x, ivsRhoNode1_p2 FF x} : Set V3) :=
-    ⟨0, v0, v1, fun y hy => by
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
-      rcases hy with rfl | rfl | rfl | rfl; · exact subset_affineSpan ℝ _ (by simp)
-      · exact hVsub hx
-      · exact hVsub (LOCAL_FAN_IMP_IN_V2 h2 ((LOCAL_FAN_RHO_NODE_PROS h2).1 x hx)).2
-      · exact hVsub hivsV⟩
-  have hdot0 : dotV (crossV x (rhoNode1_p2 FF x)) (ivsRhoNode1_p2 FF x) = 0 := by
-    rw [← dotV_eq_dotProduct, crossV_eq_crossProduct]; exact (CROSS_DOT_COPLANAR (x := x) (y := rhoNode1_p2 FF x) (z := ivsRhoNode1_p2 FF x)).mpr hcop
-  have hnc_b : ¬ Collinear3 (0 : V3) x (ivsRhoNode1_p2 FF x) := fun hcol => by
-    have hnc := LOCAL_FAN_CHARACTER_OF_RHO_NODE2 h2 hivsV
-    rw [show rhoNode1_p2 FF (ivsRhoNode1_p2 FF x) = x from ITER_RHO_IVS_IDD hcl.1 hedge x hx 1] at hnc
-    exact hnc (by rwa [show ({(0 : V3), ivsRhoNode1_p2 FF x, x} : Set V3) = {0, x, ivsRhoNode1_p2 FF x} by ext p; simp; tauto])
-  obtain ⟨_, -, hsin⟩ := JBDNJJB (u := x) (v := rhoNode1_p2 FF x) (w := ivsRhoNode1_p2 FF x) (LOCAL_FAN_CHARACTER_OF_RHO_NODE2 h2 hx) hnc_b
-  have hsin0 : Real.sin (interiorAngle1_p2 0 FF x) = 0 := by
-    change Real.sin (azim 0 x (rhoNode1_p2 FF x) (ivsRhoNode1_p2 FF x)) = 0; rw [hsin, ← crossV_eq_crossProduct, dotV_eq_dotProduct, hdot0, mul_zero]
-  by_contra hne; linarith only [hsin0, Real.sin_pos_of_pos_of_lt_pi hpos (lt_of_le_of_ne hle hne)]
+private lemma fan_no_same_ray {V : Set V3} {E : Set (Set V3)} (hfan : FAN 0 V E) {a b : V3}
+    (ha : a ∈ V) (hb : b ∈ V) (hab : a ≠ b) {c : ℝ} (hc : 0 < c) (heq : a = c • b) : False := by
+  have ha0 : a ≠ 0 := fun h0 => hfan.2.2.2.1 (h0 ▸ ha)
+  have hb0 : b ≠ 0 := fun h0 => hfan.2.2.2.1 (h0 ▸ hb)
+  have hmem : a ∈ affGe ({(0 : V3)} : Set V3) ({a} ∩ {b}) := by
+    rw [← hfan.2.2.2.2.2 {a} (Or.inr ⟨a, ha, rfl⟩) {b} (Or.inr ⟨b, hb, rfl⟩)]
+    exact ⟨by change Affsign _ _ _ a; simpa only [one_smul] using mem_affSign_singleton_zero (sgn := (0 ≤ ·)) ha0 zero_le_one,
+      by change Affsign _ _ _ a; rw [heq]; exact mem_affSign_singleton_zero (sgn := (0 ≤ ·)) hb0 hc.le⟩
+  exact ha0 (affGe_empty_zero_eq ((show ({a} : Set V3) ∩ {b} = ∅ by ext x; simp; intro h1 h2; exact hab (h1.symm.trans h2)) ▸ hmem))
 
-/-- **Direct S² Perimeter Bound (`FAN_PERIMETER_LE_2PI`)**:
-every `ConvexLocalFan V E FF` has `fanPerimeter V E FF ≤ 2 * Real.pi`. -/
-theorem FAN_PERIMETER_LE_2PI {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
-    (hcl : ConvexLocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E) :
+private lemma azim_eq_zero_pos_comb {v u1 u2 : V3}
+    (h1 : ¬ Collinear3 (0 : V3) v u1) (h2 : ¬ Collinear3 (0 : V3) v u2)
+    (hz : azim 0 v u1 u2 = 0) :
+    ∃ a b : ℝ, 0 < b ∧ u2 = a • v + b • u1 := by
+  have hv0 : (0 : V3) ≠ v := fun h => h1 (collinear3_of_eq h.symm)
+  have hu10 : u1 ≠ 0 := fun h => h1 (collinear3_pair_left h)
+  have hu1v : u1 ≠ v := fun h => h1 (collinear3_pair_right h)
+  have hgt : u2 ∈ affGt ({(0 : V3), v} : Set V3) {u1} := (azim_eq_zero_iff_alt h1 h2).mp hz
+  obtain ⟨b, hb, a, heq⟩ := (affGt_pair_iff hv0 hu10 hu1v).mp hgt
+  refine ⟨a, b, hb, ?_⟩
+  simp only [sub_zero] at heq
+  rw [heq, add_comm]
+
+private lemma plane_order_contra {xa ya xb yb : ℝ}
+    (ha : xa ^ 2 + ya ^ 2 = 1) (hb : xb ^ 2 + yb ^ 2 = 1)
+    (hya : 0 < ya) (hyb : 0 < yb) (hxb : xb < xa) :
+    0 < xa * yb - ya * xb := by
+  by_contra hle; push Not at hle
+  have hsq : xa ^ 2 * (1 - xb ^ 2) - xb ^ 2 * (1 - xa ^ 2) = xa ^ 2 - xb ^ 2 := by ring
+  have h1 : xa * yb ≤ ya * xb := by linarith only [hle]
+  rcases le_or_gt 0 xa with hxa0 | hxa0
+  · rcases le_or_gt 0 xb with hxb0 | hxb0
+    · have h2 : (xa * yb) ^ 2 ≤ (ya * xb) ^ 2 := by
+        nlinarith only [h1, mul_nonneg hxa0 hyb.le, mul_nonneg hya.le hxb0]
+      have e1 : xa ^ 2 * yb ^ 2 = xa ^ 2 * (1 - xb ^ 2) := by
+        have := congrArg (xa ^ 2 * ·) (show yb ^ 2 = 1 - xb ^ 2 by linarith only [hb]); linarith only [this]
+      have e2 : ya ^ 2 * xb ^ 2 = xb ^ 2 * (1 - xa ^ 2) := by
+        have := congrArg (xb ^ 2 * ·) (show ya ^ 2 = 1 - xa ^ 2 by linarith only [ha]); linarith only [this]
+      nlinarith only [h2, e1, e2, hsq, hxb, hxb0]
+    · nlinarith only [h1, mul_nonneg hxa0 hyb.le, mul_neg_of_pos_of_neg hya hxb0]
+  · have hxb0 : xb < 0 := by linarith only [hxb, hxa0]
+    have h2 : (ya * xb) ^ 2 ≤ (xa * yb) ^ 2 := by
+      have : -(ya * xb) ≤ -(xa * yb) := by linarith only [h1]
+      have : 0 ≤ -(ya * xb) := by nlinarith only [hya, hxb0]
+      nlinarith only [‹-(ya * xb) ≤ -(xa * yb)›, ‹0 ≤ -(ya * xb)›]
+    have e1 : xa ^ 2 * yb ^ 2 = xa ^ 2 * (1 - xb ^ 2) := by
+      have := congrArg (xa ^ 2 * ·) (show yb ^ 2 = 1 - xb ^ 2 by linarith only [hb]); linarith only [this]
+    have e2 : ya ^ 2 * xb ^ 2 = xb ^ 2 * (1 - xa ^ 2) := by
+      have := congrArg (xb ^ 2 * ·) (show ya ^ 2 = 1 - xa ^ 2 by linarith only [ha]); linarith only [this]
+    nlinarith only [h2, e1, e2, hsq, hxb, hxa0]
+
+/-- Pointed-cone bypass of `CIZMRRH` (`generic`, `circular`, `lunar`, and coplanar cases):
+a `ConvexLocalFan` of cardinality `k ≥ 3` whose face azimuths are all strictly `< π`
+automatically satisfies `noanti` and `ncop`. -/
+private lemma fully_surrounded_face_generic_p3 {k : ℕ} (hk3 : 3 ≤ k) {v w : ℕ → V3}
+    (hv_ne0 : ∀ i, v i ≠ 0)
+    (hw_per : ∀ i, w (i + k) = w i)
+    (hw_eq : ∀ i, w i = ‖v i‖⁻¹ • v i)
+    (hw_unit : ∀ i, ‖w i‖ = 1)
+    (hw_cross : ∀ i, crossV (w i) (w (i + 1)) ≠ 0)
+    (hw_inj : ∀ a b, a % k ≠ b % k → w a ≠ w b)
+    (hw_conv : ∀ i j, 0 ≤ dotV (edgeNormal w i) (w j))
+    (h_az_lt : ∀ m j, azim 0 (v m) (v (m + 1)) (v j) < Real.pi) :
+    (∀ i j, w i ≠ -w j) ∧ (∃ a b, 0 < dotV (edgeNormal w a) (w b)) := by
+  have hnc_edge : ∀ m, ¬ Collinear3 (0 : V3) (v m) (v (m + 1)) := fun m hcol => by
+    rw [Collinear3, collinear_iff_of_mem (Set.mem_insert (0 : V3) {v m, v (m + 1)})] at hcol
+    obtain ⟨dir, hdir⟩ := hcol; obtain ⟨r1, hr1⟩ := hdir (v m) (by simp); obtain ⟨r2, hr2⟩ := hdir (v (m + 1)) (by simp)
+    simp only [vadd_eq_add, add_zero] at hr1 hr2
+    have hr1ne : r1 ≠ 0 := fun h0 => hv_ne0 m (by rwa [h0, zero_smul] at hr1)
+    have hsm : w (m + 1) = (‖v (m + 1)‖⁻¹ * (r2 / r1) * ‖v m‖) • w m := by
+      rw [hw_eq (m + 1), hw_eq m, show v (m + 1) = (r2 / r1) • v m by rw [hr2, hr1, smul_smul, div_mul_cancel₀ _ hr1ne], smul_smul, smul_smul]
+      congr 1; field_simp [norm_ne_zero_iff.mpr (hv_ne0 m)]
+    have hc0 : crossV (w m) (w (m + 1)) = 0 := by
+      rw [hsm, crossV_smul_right,
+        show crossV (w m) (w m) = 0 from v3_ext (by simp [crossV_apply0]; ring) (by simp [crossV_apply1]; ring) (by simp [crossV_apply2]; ring),
+        smul_zero]
+    exact hw_cross m hc0
+  have h_nc_of_ne : ∀ m j, w m ≠ w j → w m ≠ -w j → ¬ Collinear3 (0 : V3) (v m) (v j) := fun m j hne hneg hcol => by
+    rw [Collinear3, collinear_iff_of_mem (Set.mem_insert (0 : V3) {v m, v j})] at hcol
+    obtain ⟨dir, hdir⟩ := hcol; obtain ⟨r1, hr1⟩ := hdir (v m) (by simp); obtain ⟨r2, hr2⟩ := hdir (v j) (by simp)
+    simp only [vadd_eq_add, add_zero] at hr1 hr2
+    have hr1ne : r1 ≠ 0 := fun h0 => hv_ne0 m (by rwa [h0, zero_smul] at hr1)
+    have hsm : w j = (‖v j‖⁻¹ * (r2 / r1) * ‖v m‖) • w m := by
+      rw [hw_eq j, hw_eq m, show v j = (r2 / r1) • v m by rw [hr2, hr1, smul_smul, div_mul_cancel₀ _ hr1ne], smul_smul, smul_smul]
+      congr 1; field_simp [norm_ne_zero_iff.mpr (hv_ne0 m)]
+    rcases unit_eq_or_neg_of_smul (hw_unit j) (hw_unit m) hsm with h | h
+    · exact hne h.symm
+    · exact hneg (by rw [h, neg_neg])
+  have h_az_zero_of_dot_zero : ∀ m j, ¬ Collinear3 (0 : V3) (v m) (v j) →
+      dotV (edgeNormal w m) (w j) = 0 → ∃ a b : ℝ, 0 < b ∧ w j = a • w m + b • w (m + 1) := fun m j hnc hdot => by
+    have hd_v : dotV (crossV (v m) (v (m + 1))) (v j) = 0 := by
+      have hscaled : dotV (edgeNormal w m) (w j) =
+          (‖crossV (w m) (w (m + 1))‖⁻¹ * (‖v m‖⁻¹ * ‖v (m + 1)‖⁻¹ * ‖v j‖⁻¹)) *
+            dotV (crossV (v m) (v (m + 1))) (v j) := by
+        simp only [edgeNormal, hw_eq, crossV_smul_left, crossV_smul_right, dotV_smul_left, dotV_smul_right]; ring
+      rw [hscaled] at hdot
+      have := norm_pos_iff.mpr (hw_cross m); have := norm_pos_iff.mpr (hv_ne0 m)
+      have := norm_pos_iff.mpr (hv_ne0 (m + 1)); have := norm_pos_iff.mpr (hv_ne0 j)
+      exact (mul_eq_zero.mp hdot).resolve_left (by positivity)
+    obtain ⟨t, -, hsin⟩ := JBDNJJB (u := v m) (v := v (m + 1)) (w := v j) (hnc_edge m) hnc
+    rw [← crossV_eq_crossProduct, dotV_eq_dotProduct, hd_v, mul_zero] at hsin
+    have haz0 : azim 0 (v m) (v (m + 1)) (v j) = 0 := by
+      by_contra hne
+      have hpos : 0 < azim 0 (v m) (v (m + 1)) (v j) := lt_of_le_of_ne (azim_nonneg _ _ _ _) (Ne.symm hne)
+      linarith only [hsin, Real.sin_pos_of_pos_of_lt_pi hpos (h_az_lt m j)]
+    obtain ⟨a, b, hb, hvj⟩ := azim_eq_zero_pos_comb (hnc_edge m) hnc haz0
+    refine ⟨a * ‖v m‖ / ‖v j‖, b * ‖v (m + 1)‖ / ‖v j‖,
+      div_pos (mul_pos hb (norm_pos_iff.mpr (hv_ne0 (m + 1)))) (norm_pos_iff.mpr (hv_ne0 j)), ?_⟩
+    have hm0 := norm_ne_zero_iff.mpr (hv_ne0 m)
+    have hm1 := norm_ne_zero_iff.mpr (hv_ne0 (m + 1))
+    have hj0 := norm_ne_zero_iff.mpr (hv_ne0 j)
+    have hv_eq : ‖v j‖⁻¹ • v j = (a * ‖v m‖ / ‖v j‖) • (‖v m‖⁻¹ • v m) + (b * ‖v (m + 1)‖ / ‖v j‖) • (‖v (m + 1)‖⁻¹ • v (m + 1)) := by
+      have hsc := congrArg (‖v j‖⁻¹ • ·) hvj
+      rw [smul_add, smul_smul, smul_smul] at hsc
+      rw [hsc, smul_smul, smul_smul]
+      congr 1
+      · congr 1; field_simp [hm0, hj0]
+      · congr 1; field_simp [hm1, hj0]
+    rwa [hw_eq j, hw_eq m, hw_eq (m + 1)]
+  have hnoanti : ∀ i j, w i ≠ -w j := fun i j hanti => by
+    have hij : i % k ≠ j % k := fun heq => by
+      have hw_eq_ij : w i = w j := by rw [← periodic_mod w hw_per i, heq, periodic_mod w hw_per j]
+      have h2 := add_eq_zero_iff_eq_neg.mpr (hw_eq_ij ▸ hanti)
+      rw [← two_smul ℝ] at h2
+      exact ne_zero_of_norm_one (hw_unit j) ((smul_eq_zero.mp h2).resolve_left two_ne_zero)
+    have hex_m : ∃ m : ℕ, m % k ≠ i % k ∧ m % k ≠ j % k := by
+      by_cases h0 : 0 ≠ i % k ∧ 0 ≠ j % k
+      · exact ⟨0, by rw [Nat.mod_eq_of_lt (by omega)]; exact h0.1, by rw [Nat.mod_eq_of_lt (by omega)]; exact h0.2⟩
+      · by_cases h1 : 1 ≠ i % k ∧ 1 ≠ j % k
+        · exact ⟨1, by rw [Nat.mod_eq_of_lt (by omega)]; exact h1.1, by rw [Nat.mod_eq_of_lt (by omega)]; exact h1.2⟩
+        · refine ⟨2, ?_, ?_⟩ <;> (rw [Nat.mod_eq_of_lt (by omega)]; omega)
+    obtain ⟨m, hmi, hmj⟩ := hex_m
+    have hnc_i : ¬ Collinear3 (0 : V3) (v m) (v i) :=
+      h_nc_of_ne m i (hw_inj m i hmi) (fun h => hw_inj m j hmj (by rw [h, hanti, neg_neg]))
+    have hnc_j : ¬ Collinear3 (0 : V3) (v m) (v j) :=
+      h_nc_of_ne m j (hw_inj m j hmj) (fun h => hw_inj m i hmi (by rw [hanti, h]))
+    have hdi0 : dotV (edgeNormal w m) (w i) = 0 := by
+      have h1 := hw_conv m i; have h2 := hw_conv m j
+      rw [show w j = -w i by rw [hanti, neg_neg], dotV_comm, dotV_neg_left, dotV_comm] at h2
+      linarith only [h1, h2]
+    have hdj0 : dotV (edgeNormal w m) (w j) = 0 := by
+      rw [show w j = -w i by rw [hanti, neg_neg], dotV_comm, dotV_neg_left, dotV_comm, hdi0, neg_zero]
+    obtain ⟨ai, bi, hbi, hwi⟩ := h_az_zero_of_dot_zero m i hnc_i hdi0
+    obtain ⟨aj, bj, hbj, hwj⟩ := h_az_zero_of_dot_zero m j hnc_j hdj0
+    have hsum0 : (ai + aj) • w m + (bi + bj) • w (m + 1) = 0 := by
+      calc (ai + aj) • w m + (bi + bj) • w (m + 1)
+          = (ai • w m + bi • w (m + 1)) + (aj • w m + bj • w (m + 1)) := by rw [add_smul, add_smul]; abel
+        _ = w i + w j := by rw [← hwi, ← hwj]
+        _ = 0 := by rw [hanti, neg_add_cancel]
+    have hcv := congrArg (crossV (w m)) hsum0
+    have hadd : crossV (w m) ((ai + aj) • w m + (bi + bj) • w (m + 1)) = (bi + bj) • crossV (w m) (w (m + 1)) :=
+      v3_ext
+        (by simp only [crossV_apply0, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+        (by simp only [crossV_apply1, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+        (by simp only [crossV_apply2, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+    have h0 : crossV (w m) 0 = 0 := v3_ext (by simp [crossV_apply0]) (by simp [crossV_apply1]) (by simp [crossV_apply2])
+    rw [hadd, h0] at hcv
+    exact hw_cross m ((smul_eq_zero.mp hcv).resolve_left (by linarith only [hbi, hbj]))
+  have hncop : ∃ a b, 0 < dotV (edgeNormal w a) (w b) := by
+    by_contra hall; push Not at hall
+    have hzero : ∀ a b, dotV (edgeNormal w a) (w b) = 0 := fun a b => le_antisymm (hall a b) (hw_conv a b)
+    have hsame_side : ∀ m j, m % k ≠ j % k → 0 < dotV (crossV (w m) (w (m + 1))) (crossV (w m) (w j)) := fun m j hmj => by
+      obtain ⟨a, b, hb, hwj⟩ := h_az_zero_of_dot_zero m j (h_nc_of_ne m j (hw_inj m j hmj) (hnoanti m j)) (hzero m j)
+      have hcr : crossV (w m) (w j) = b • crossV (w m) (w (m + 1)) := by
+        rw [hwj]; exact v3_ext
+          (by simp only [crossV_apply0, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+          (by simp only [crossV_apply1, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+          (by simp only [crossV_apply2, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+      rw [hcr, dotV_smul_right]; exact mul_pos hb (dotV_self_pos (hw_cross m))
+    set n := edgeNormal w 0; set e1 := w 0; set e2 := crossV n e1
+    have hn1 : ‖n‖ = 1 := edgeNormal_norm (hw_cross 0)
+    have he1n : dotV e1 n = 0 := by rw [dotV_comm]; exact edgeNormal_dot_left w 0
+    have he1e2 : crossV e1 e2 = n := by
+      dsimp only [e2]; rw [crossV_anticomm e1, crossV_crossV_left, dotV_comm n e1, he1n, (norm_eq_one_iff_dotV e1).mp (hw_unit 0)]; simp
+    have he2n : crossV n e2 = -e1 := by
+      dsimp only [e2]; rw [crossV_anticomm n, crossV_crossV_left, (norm_eq_one_iff_dotV n).mp hn1, he1n]; simp
+    have hrepr : ∀ j, w j = dotV (w j) e1 • e1 + dotV (w j) e2 • e2 := fun j => by
+      have hcr := cramer_expand_3d e1 e2 (w j)
+      have hdn : dotV n (w j) = 0 := hzero 0 j
+      have hc1 : dotV (crossV (w j) e2) n = dotV (w j) e1 := by
+        rw [crossV_dot_cycle, crossV_anticomm e2 n, he2n, neg_neg, dotV_comm]
+      have hc2 : dotV (crossV e1 (w j)) n = dotV (w j) e2 := by
+        simp only [e2, dotV, crossV_apply0, crossV_apply1, crossV_apply2]; ring
+      rw [he1e2, (norm_eq_one_iff_dotV n).mp hn1, one_smul, hdn, zero_smul, zero_add, hc1, hc2] at hcr
+      exact hcr
+    have hnorm2 : ∀ j, dotV (w j) e1 ^ 2 + dotV (w j) e2 ^ 2 = 1 := fun j => by
+      have h1 := (norm_eq_one_iff_dotV (w j)).mp (hw_unit j)
+      have he2e1 : dotV e2 e1 = 0 := crossV_dot_self_right n e1
+      have he2d : dotV e2 e2 = 1 := by
+        dsimp only [e2]; rw [crossV_dot_lagrange, (norm_eq_one_iff_dotV n).mp hn1, (norm_eq_one_iff_dotV e1).mp (hw_unit 0), dotV_comm n e1, he1n]; ring
+      conv_lhs at h1 => rw [hrepr j]
+      simp only [dotV_add_left, dotV_add_right, dotV_smul_left, dotV_smul_right,
+        (norm_eq_one_iff_dotV e1).mp (hw_unit 0), he2d, he2e1, dotV_comm e1 e2] at h1
+      linarith only [h1]
+    have hcross_det : ∀ p q, crossV (w p) (w q) = (dotV (w p) e1 * dotV (w q) e2 - dotV (w p) e2 * dotV (w q) e1) • n := fun p q => by
+      conv_lhs => rw [hrepr p, hrepr q]
+      have h1 : crossV (dotV (w p) e1 • e1 + dotV (w p) e2 • e2) (dotV (w q) e1 • e1 + dotV (w q) e2 • e2) =
+          (dotV (w p) e1 * dotV (w q) e2 - dotV (w p) e2 * dotV (w q) e1) • crossV e1 e2 :=
+        v3_ext
+          (by simp only [crossV_apply0, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+          (by simp only [crossV_apply1, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+          (by simp only [crossV_apply2, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; ring)
+      rw [h1, he1e2]
+    have hy1_pos : 0 < dotV (w 1) e2 := by
+      set s0 := ‖crossV (w 0) (w (0 + 1))‖
+      have hs0 : 0 < s0 := norm_pos_iff.mpr (hw_cross 0)
+      have hc : crossV (w 0) (w (0 + 1)) = s0 • edgeNormal w 0 := crossV_eq_smul_edgeNormal (hw_cross 0)
+      have hd := congrArg (dotV · n) hc
+      rw [show crossV (w 0) (w (0 + 1)) = crossV (w 0) (w 1) from by rw [zero_add], hcross_det 0 1] at hd
+      have hx0 : dotV (w 0) e1 = 1 := (norm_eq_one_iff_dotV e1).mp (hw_unit 0)
+      have hy0 : dotV (w 0) e2 = 0 := by rw [dotV_comm]; exact crossV_dot_self_right n e1
+      have hnn : dotV n n = 1 := (norm_eq_one_iff_dotV n).mp hn1
+      rw [hx0, hy0, one_mul, zero_mul, sub_zero, dotV_smul_left, dotV_smul_left,
+        show edgeNormal w 0 = n from rfl, hnn, mul_one, mul_one] at hd
+      linarith only [hd, hs0]
+    have hy_pos : ∀ j, 0 % k ≠ j % k → 0 < dotV (w j) e2 := fun j h0j => by
+      have hs := hsame_side 0 j h0j
+      rw [zero_add, hcross_det 0 1, hcross_det 0 j, dotV_smul_left, dotV_smul_right,
+        (norm_eq_one_iff_dotV n).mp hn1, mul_one,
+        show dotV (w 0) e1 = 1 from (norm_eq_one_iff_dotV e1).mp (hw_unit 0),
+        show dotV (w 0) e2 = 0 from by rw [dotV_comm]; exact crossV_dot_self_right n e1] at hs
+      simp only [one_mul, zero_mul, sub_zero] at hs
+      exact pos_of_mul_pos_right hs hy1_pos.le
+    have h01 : 0 % k ≠ 1 % k := mod_ne_of_lt (by omega) (by omega) (by omega)
+    have h02 : 0 % k ≠ 2 % k := mod_ne_of_lt (by omega) (by omega) (by omega)
+    have h12 : 1 % k ≠ 2 % k := mod_ne_of_lt (by omega) (by omega) (by omega)
+    have hx12_ne : dotV (w 1) e1 ≠ dotV (w 2) e1 := fun hxe => by
+      have hy12 : dotV (w 1) e2 = dotV (w 2) e2 := by
+        have h1 := hnorm2 1; have h2 := hnorm2 2; rw [hxe] at h1
+        have hsq : dotV (w 1) e2 ^ 2 = dotV (w 2) e2 ^ 2 := by linarith only [h1, h2]
+        nlinarith only [hsq, hy1_pos, hy_pos 2 h02]
+      exact hw_inj 1 2 h12 (by rw [hrepr 1, hrepr 2, hxe, hy12])
+    have hcontra : ∀ a b : ℕ, a % k ≠ 0 % k → a % k ≠ b % k → dotV (w b) e1 < dotV (w a) e1 →
+        0 < dotV (w a) e2 → 0 < dotV (w b) e2 → False := fun a b ha0 hab hxb hya hyb => by
+      have hs0 := hsame_side a 0 ha0
+      have hsb := hsame_side a b hab
+      rw [hcross_det a (a + 1), hcross_det a 0, dotV_smul_left, dotV_smul_right,
+        (norm_eq_one_iff_dotV n).mp hn1, mul_one,
+        show dotV (w 0) e1 = 1 from (norm_eq_one_iff_dotV e1).mp (hw_unit 0),
+        show dotV (w 0) e2 = 0 from by rw [dotV_comm]; exact crossV_dot_self_right n e1] at hs0
+      rw [hcross_det a (a + 1), hcross_det a b, dotV_smul_left, dotV_smul_right,
+        (norm_eq_one_iff_dotV n).mp hn1, mul_one] at hsb
+      have hdet_b : 0 < dotV (w a) e1 * dotV (w b) e2 - dotV (w a) e2 * dotV (w b) e1 :=
+        plane_order_contra (hnorm2 a) (hnorm2 b) hya hyb hxb
+      have hdet_0 : dotV (w a) e1 * 0 - dotV (w a) e2 * 1 < 0 := by linarith only [hya]
+      nlinarith only [hs0, hsb, hdet_b, hdet_0, sq_nonneg (dotV (w a) e1 * dotV (w (a + 1)) e2 - dotV (w a) e2 * dotV (w (a + 1)) e1)]
+    rcases lt_or_gt_of_ne hx12_ne with hlt | hgt
+    · exact hcontra 2 1 h02.symm h12.symm hlt (hy_pos 2 h02) hy1_pos
+    · exact hcontra 1 2 h01.symm h12 hgt hy1_pos (hy_pos 2 h02)
+  exact ⟨hnoanti, hncop⟩
+
+/-- **Direct S² Perimeter Bound (pointed-cone bypass)**:
+every `ConvexLocalFan V E FF` whose face azimuths are all strictly `< π`
+has `fanPerimeter V E FF ≤ 2 * Real.pi`, bypassing the circular/lunar case split. -/
+theorem FAN_PERIMETER_LE_2PI_of_fully_surrounded {V : Set V3} {E : Set (Set V3)} {FF : Set (V3 × V3)}
+    (hcl : ConvexLocalFan V E FF) (hedge : ∀ v ∈ V, ∃ w, {v, w} ∈ E)
+    (hlt : ∀ x ∈ FF, azimInFan x E < Real.pi) :
     fanPerimeter V E FF ≤ 2 * Real.pi := by
   by_cases hcard2 : V.ncard ≤ 2
-  · exact FAN_PERIMETER_LE_2PI_OF_CARD_LE hcl hedge hcard2
+  · exact s5_fan_perimeter_le_2pi_of_card_le hcl hedge hcard2
   have hk3 : 3 ≤ V.ncard := by omega
-  have hlf3 : localFan_p3 V E FF := localFan_p2.of_LocalFan_noIso hcl.1 hedge
-  rcases CIZMRRH hlf3 with ⟨hgen, -⟩ | ⟨hcirc, -⟩ | ⟨⟨_, _, hlun⟩, -⟩
-  · have h2 : localFan_p2 V E FF := hlf3
-    have hfan := hcl.1.1; obtain ⟨-, -, -, -, -, hsubFF, -⟩ := localFan_data hcl.1
-    obtain ⟨d0, hd0⟩ : FF.Nonempty := Set.ne_empty_iff_nonempty.mp (LOCAL_FAN_NOT_EMPTY_FF hcl.1)
-    have hv0V : d0.1 ∈ V := (WRGCVDR_BIJ h2).1 hd0
-    set k := V.ncard; have hk0 : 0 < k := by omega
-    set v : ℕ → V3 := fun i => (rhoNode1 FF)^[i] d0.1
-    have hv_succ : ∀ n, v (n + 1) = rhoNode1 FF (v n) := fun n => Function.iterate_succ_apply' _ n _
-    have hv_mem : ∀ i, v i ∈ V := fun i => by
-      induction i with
-      | zero => exact hv0V
-      | succ n ih => rw [hv_succ]; exact (LOCAL_FAN_IMP_IN_V2 h2 ((LOCAL_FAN_RHO_NODE_PROS h2).1 (v n) ih)).2
-    have hv_per : ∀ i, v (i + k) = v i := fun i => by
-      have h1 : (rhoNode1 FF)^[k] d0.1 = d0.1 := by have h := ITER_RHO_IVS_IDD hcl.1 hedge d0.1 hv0V k; rwa [LOFA_IMP_ITER_IVS_RHO_NODE_ID hcl.1 hedge d0.1 hv0V] at h
-      dsimp only [v]; rw [Function.iterate_add_apply, h1]
-    have hVfin := LOCAL_FAN_FINITE_V h2; have hv_ne0 : ∀ i, v i ≠ 0 := fun i h0 => hfan.2.2.2.1 (h0 ▸ hv_mem i)
-    have hv_inj : ∀ a b, a % k ≠ b % k → v a ≠ v b := by
-      let f : Fin k → {x // x ∈ hVfin.toFinset} := fun i => ⟨v i.1, hVfin.mem_toFinset.mpr (hv_mem i.1)⟩
-      have hinj := ((Fintype.bijective_iff_surjective_and_card f).mpr
-        ⟨fun ⟨x, hx⟩ => let ⟨i, hik, hxi⟩ := LOCAL_FAN_ORBIT_MAP_EXPLICIT_LA7 hcl.1 hedge d0.1 x hv0V (hVfin.mem_toFinset.mp hx); ⟨⟨i, hik⟩, Subtype.ext hxi.symm⟩,
-         by rw [Fintype.card_fin, Fintype.card_coe]; exact Set.ncard_eq_toFinset_card V hVfin⟩).1
-      intro a b hne heqv; rw [← periodic_mod v hv_per a, ← periodic_mod v hv_per b] at heqv
-      exact hne (congrArg Fin.val (hinj (Subtype.ext heqv : f ⟨a % k, Nat.mod_lt a hk0⟩ = f ⟨b % k, Nat.mod_lt b hk0⟩)))
-    have hv_edge : ∀ i, {v i, v (i + 1)} ∈ E := fun i => by rw [hv_succ]; exact hsubFF ((LOCAL_FAN_RHO_NODE_PROS h2).1 (v i) (hv_mem i))
-    set w : ℕ → V3 := fun i => ‖v i‖⁻¹ • v i
-    have hw_cross : ∀ i, crossV (w i) (w (i + 1)) ≠ 0 := fun i h0 => by
-      have hcv : crossV (v i) (v (i + 1)) = 0 := (smul_eq_zero.mp (by
-        rwa [show crossV (w i) (w (i + 1)) = (‖v i‖⁻¹ * ‖v (i + 1)‖⁻¹) • crossV (v i) (v (i + 1)) by simp only [w, crossV_smul_left, crossV_smul_right, smul_smul]; rw [mul_comm]] at h0)).resolve_left
-        (mul_ne_zero (inv_ne_zero (norm_ne_zero_iff.mpr (hv_ne0 i))) (inv_ne_zero (norm_ne_zero_iff.mpr (hv_ne0 (i + 1)))))
-      apply (show ¬ Collinear ℝ ({(0 : V3), v i, v (i + 1)} : Set V3) by rw [hv_succ]; exact LOCAL_FAN_CHARACTER_OF_RHO_NODE2 h2 (hv_mem i))
-      rw [collinear_iff_of_mem (Set.mem_insert (0 : V3) {v i, v (i + 1)})]; refine ⟨v i, fun p hp => ?_⟩
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp; rcases hp with rfl | rfl | rfl
-      · exact ⟨0, by simp⟩
-      · exact ⟨1, by simp⟩
-      · exact ⟨dotV (v (i + 1)) (v i) / dotV (v i) (v i), by rw [vadd_eq_add, add_zero]; exact parallel_of_cross_eq_zero (hv_ne0 i) hcv⟩
-    have hw_noanti : ∀ i j, w i ≠ -w j := fun i j hanti => by
-      have h1 : -v j = (‖v j‖ / ‖v i‖) • v i + (0 : ℝ) • v (i + 1) := by
-        have h2' := congrArg (‖v j‖ • ·) hanti
-        simp only [w, smul_neg, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr (hv_ne0 j)), one_smul] at h2'; rw [zero_smul, add_zero, ← h2', div_eq_mul_inv]
-      have hmem1 := mem_affGe_pair_zero (hv_ne0 i) (hv_ne0 (i + 1)) (hv_inj i (i + 1) (mod_add_ne_self (by omega) (by omega))) (by positivity) le_rfl h1
-      have hmem2 : (-v j) ∈ affLt ({(0 : V3)} : Set V3) {v j} := by
-        obtain ⟨f, hf, h1, h2, h3⟩ := mem_affSign_singleton_zero (sgn := (· < 0)) (hv_ne0 j) (by norm_num : (-1 : ℝ) < 0)
-        exact ⟨f, hf, by simpa only [neg_one_smul] using h1, h2, h3⟩
-      exact (hgen (v i) (v (i + 1)) (v j) (hv_edge i) (hv_mem j) ▸ Set.mem_inter hmem1 hmem2 : (-v j) ∈ (∅ : Set V3))
-    have hw_conv : ∀ i j, 0 ≤ dotV (edgeNormal w i) (w j) := fun i j => by
-      have h2' : dotV (crossV (w i) (w (i + 1))) (w j) = (‖v i‖⁻¹ * ‖v (i + 1)‖⁻¹ * ‖v j‖⁻¹) * dotV (crossV (v i) (v (i + 1))) (v j) := by
-        simp only [w, crossV_smul_left, crossV_smul_right, dotV_smul_left, dotV_smul_right]; ring
-      simp only [edgeNormal, dotV_smul_left, h2', hv_succ]
-      exact mul_nonneg (inv_nonneg.mpr (norm_nonneg _)) (mul_nonneg (by positivity) (convexLocalFan_cross_dot_nonneg hcl (hv_mem i) (hv_mem j)))
-    have hw_noedge : ∀ i j, i % k ≠ j % k → (i + 1) % k ≠ j % k →
-        ¬ ∃ α β : ℝ, 0 ≤ α ∧ 0 ≤ β ∧ w j = α • w i + β • w (i + 1) := fun i j h1 h2 ⟨α, β, hα, hβ, heq⟩ => by
-      have heq_v : v j = (α * ‖v j‖ / ‖v i‖) • v i + (β * ‖v j‖ / ‖v (i + 1)‖) • v (i + 1) := by
-        have h := congrArg (‖v j‖ • ·) heq; simp only [w, smul_add, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr (hv_ne0 j)), one_smul] at h
-        conv_lhs => rw [h]
-        congr 1 <;> (congr 1; ring)
-      exact fan_no_vertex_on_edge hfan (hv_edge i) (hv_ne0 i) (hv_ne0 (i + 1)) (hv_inj i (i + 1) (mod_add_ne_self (by omega) (by omega)))
-        (hv_mem j) (hv_inj j i h1.symm) (hv_inj j (i + 1) h2.symm) (by positivity) (by positivity) heq_v
-    by_cases hncop : ∃ a b, 0 < dotV (edgeNormal w a) (w b)
-    · rw [FAN_PERIMETER_INVARIANT_CARD_V hcl.1 hedge d0.1 hv0V, show k - 1 + 1 = k from by omega,
-        Finset.sum_congr rfl fun i _ => (arcV_smul_pos (inv_pos.mpr (norm_pos_iff.mpr (hv_ne0 i))) (inv_pos.mpr (norm_pos_iff.mpr (hv_ne0 (i + 1)))) (v i) (v (i + 1))).symm]
-      exact polar_polygon_perimeter_le_two_pi k hk3 w (fun i => by simp [w, hv_per]) (fun i => norm_inv_smul_unit (hv_ne0 i)) hw_cross hw_noanti hw_conv hw_noedge hncop
-    · push Not at hncop
-      have hzero : ∀ b, dotV (edgeNormal w 0) (w b) = 0 := fun b => le_antisymm (hncop 0 b) (hw_conv 0 b)
-      have hVsub : V ⊆ (affineSpan ℝ ({(0 : V3), v 0, v 1} : Set V3) : Set V3) := fun x hx => by
-        obtain ⟨n, -, rfl⟩ := LOCAL_FAN_ORBIT_MAP_EXPLICIT_LA7 hcl.1 hedge d0.1 x hv0V hx
-        have hdot0 : dotV (crossV (v 0) (v 1)) (v n) = 0 := by
-          have hz := hzero n
-          rw [show dotV (edgeNormal w 0) (w n) = (‖crossV (w 0) (w 1)‖⁻¹ * (‖v 0‖⁻¹ * ‖v 1‖⁻¹ * ‖v n‖⁻¹)) * dotV (crossV (v 0) (v 1)) (v n) by
-            simp only [edgeNormal, w, crossV_smul_left, crossV_smul_right, dotV_smul_left, dotV_smul_right, zero_add]; ring] at hz
-          have := norm_pos_iff.mpr (hw_cross 0); have := norm_pos_iff.mpr (hv_ne0 n); have := norm_pos_iff.mpr (hv_ne0 0); have := norm_pos_iff.mpr (hv_ne0 1)
-          exact (mul_eq_zero.mp hz).resolve_left (by positivity)
-        have hcr := cramer_expand_3d (v 0) (v 1) (v n); rw [hdot0, zero_smul, zero_add] at hcr
-        have hcv01 : crossV (v 0) (v 1) ≠ 0 := fun h0 => hw_cross 0 (by simp [w, crossV_smul_left, crossV_smul_right, h0])
-        set D := dotV (crossV (v 0) (v 1)) (crossV (v 0) (v 1))
-        set α := dotV (crossV (v n) (v 1)) (crossV (v 0) (v 1)) / D; set β := dotV (crossV (v 0) (v n)) (crossV (v 0) (v 1)) / D
-        have hvn : v n = (α • (v 0 -ᵥ (0 : V3)) + β • (v 1 -ᵥ (0 : V3))) +ᵥ (0 : V3) := by
-          simpa only [α, β, smul_add, smul_smul, div_eq_inv_mul, vsub_eq_sub, sub_zero, vadd_eq_add, add_zero] using smul_inv_cancel_eq (dotV_self_pos hcv01).ne' hcr
-        change v n ∈ _; rw [hvn]; have h0m : (0 : V3) ∈ affineSpan ℝ ({(0 : V3), v 0, v 1} : Set V3) := subset_affineSpan ℝ _ (by simp)
-        exact AffineSubspace.vadd_mem_of_mem_direction (Submodule.add_mem _ (Submodule.smul_mem _ _ (AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ (by simp)) h0m))
-          (Submodule.smul_mem _ _ (AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ (by simp)) h0m))) h0m
-      exact FAN_PERIMETER_LE_2PI_OF_CIRCULAR_STRUCT hcl hedge
-        ⟨(affineSpan ℝ ({(0 : V3), v 0, v 1} : Set V3) : Set V3), ⟨0, v 0, v 1, LOCAL_FAN_CHARACTER_OF_RHO_NODE2 h2 hv0V, rfl⟩, subset_affineSpan ℝ _ (by simp), hVsub⟩
-        fun x hx => coplanar_interiorAngle_eq_pi hcl hedge hVsub hx
-  · exact FAN_PERIMETER_LE_2PI_OF_CIRCULAR hcl hedge hcirc
-  · exact FAN_PERIMETER_LE_2PI_OF_LUNAR hcl hedge hlun
+  have h2 : localFan_p2 V E FF := localFan_p2.of_LocalFan_noIso hcl.1 hedge
+  have hfan := hcl.1.1; obtain ⟨-, -, -, -, -, hsubFF, -⟩ := localFan_data hcl.1
+  obtain ⟨d0, hd0⟩ : FF.Nonempty := Set.ne_empty_iff_nonempty.mp (s5_localFan_not_empty_ff hcl.1)
+  have hv0V : d0.1 ∈ V := (WRGCVDR_BIJ h2).1 hd0
+  set k := V.ncard; have hk0 : 0 < k := by omega
+  set v : ℕ → V3 := fun i => (rhoNode1 FF)^[i] d0.1
+  have hv_succ : ∀ n, v (n + 1) = rhoNode1 FF (v n) := fun n => Function.iterate_succ_apply' _ n _
+  have hv_mem : ∀ i, v i ∈ V := fun i => by
+    induction i with
+    | zero => exact hv0V
+    | succ n ih => rw [hv_succ]; exact localFan_rhoNode_mem_V hcl.1 hedge ih
+  have hv_per : ∀ i, v (i + k) = v i := fun i => by
+    have h1 : (rhoNode1 FF)^[k] d0.1 = d0.1 := s5_iter_rho_card h2 hv0V
+    dsimp only [v]; rw [Function.iterate_add_apply, h1]
+  have hVfin : V.Finite := hfan.2.2.1.1
+  have hv_ne0 : ∀ i, v i ≠ 0 := fun i h0 => hfan.2.2.2.1 (h0 ▸ hv_mem i)
+  have hv_inj : ∀ a b, a % k ≠ b % k → v a ≠ v b := by
+    let f : Fin k → {x // x ∈ hVfin.toFinset} := fun i => ⟨v i.1, hVfin.mem_toFinset.mpr (hv_mem i.1)⟩
+    have hinj := ((Fintype.bijective_iff_surjective_and_card f).mpr
+      ⟨fun ⟨x, hx⟩ => let ⟨i, hik, hxi⟩ := s5_orbit_map_explicit hcl.1 hedge d0.1 x hv0V (hVfin.mem_toFinset.mp hx); ⟨⟨i, hik⟩, Subtype.ext hxi.symm⟩,
+       by rw [Fintype.card_fin, Fintype.card_coe]; exact Set.ncard_eq_toFinset_card V hVfin⟩).1
+    intro a b hne heqv; rw [← periodic_mod v hv_per a, ← periodic_mod v hv_per b] at heqv
+    exact hne (congrArg Fin.val (hinj (Subtype.ext heqv : f ⟨a % k, Nat.mod_lt a hk0⟩ = f ⟨b % k, Nat.mod_lt b hk0⟩)))
+  have hv_edge : ∀ i, {v i, v (i + 1)} ∈ E := fun i => by rw [hv_succ]; exact hsubFF ((LOCAL_FAN_RHO_NODE_PROS h2).1 (v i) (hv_mem i))
+  set w : ℕ → V3 := fun i => ‖v i‖⁻¹ • v i
+  have hw_inj : ∀ a b, a % k ≠ b % k → w a ≠ w b := fun a b hne heqw =>
+    fan_no_same_ray hfan (hv_mem a) (hv_mem b) (hv_inj a b hne)
+      (div_pos (norm_pos_iff.mpr (hv_ne0 a)) (norm_pos_iff.mpr (hv_ne0 b)))
+      (by have h := congrArg (‖v a‖ • ·) heqw
+          simp only [w, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr (hv_ne0 a)), one_smul] at h
+          simpa only [div_eq_mul_inv] using h)
+  have hw_cross : ∀ i, crossV (w i) (w (i + 1)) ≠ 0 := fun i h0 => by
+    have hcv : crossV (v i) (v (i + 1)) = 0 := (smul_eq_zero.mp (by
+      rwa [show crossV (w i) (w (i + 1)) = (‖v i‖⁻¹ * ‖v (i + 1)‖⁻¹) • crossV (v i) (v (i + 1)) by simp only [w, crossV_smul_left, crossV_smul_right, smul_smul]; rw [mul_comm]] at h0)).resolve_left
+      (mul_ne_zero (inv_ne_zero (norm_ne_zero_iff.mpr (hv_ne0 i))) (inv_ne_zero (norm_ne_zero_iff.mpr (hv_ne0 (i + 1)))))
+    apply (show ¬ Collinear ℝ ({(0 : V3), v i, v (i + 1)} : Set V3) by rw [hv_succ]; exact localFan_not_collinear_rhoNode hcl.1 hedge (hv_mem i))
+    rw [collinear_iff_of_mem (Set.mem_insert (0 : V3) {v i, v (i + 1)})]; refine ⟨v i, fun p hp => ?_⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp; rcases hp with rfl | rfl | rfl
+    · exact ⟨0, by simp⟩
+    · exact ⟨1, by simp⟩
+    · exact ⟨dotV (v (i + 1)) (v i) / dotV (v i) (v i), by rw [vadd_eq_add, add_zero]; exact parallel_of_cross_eq_zero (hv_ne0 i) hcv⟩
+  have hw_conv : ∀ i j, 0 ≤ dotV (edgeNormal w i) (w j) := fun i j => by
+    have h2' : dotV (crossV (w i) (w (i + 1))) (w j) = (‖v i‖⁻¹ * ‖v (i + 1)‖⁻¹ * ‖v j‖⁻¹) * dotV (crossV (v i) (v (i + 1))) (v j) := by
+      simp only [w, crossV_smul_left, crossV_smul_right, dotV_smul_left, dotV_smul_right]; ring
+    simp only [edgeNormal, dotV_smul_left, h2', hv_succ]
+    exact mul_nonneg (inv_nonneg.mpr (norm_nonneg _)) (mul_nonneg (by positivity) (convexLocalFan_cross_dot_nonneg hcl hedge (hv_mem i) (hv_mem j)))
+  have hw_noedge : ∀ i j, i % k ≠ j % k → (i + 1) % k ≠ j % k →
+      ¬ ∃ α β : ℝ, 0 ≤ α ∧ 0 ≤ β ∧ w j = α • w i + β • w (i + 1) := fun i j h1 h2 ⟨α, β, hα, hβ, heq⟩ => by
+    have heq_v : v j = (α * ‖v j‖ / ‖v i‖) • v i + (β * ‖v j‖ / ‖v (i + 1)‖) • v (i + 1) := by
+      have h := congrArg (‖v j‖ • ·) heq; simp only [w, smul_add, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr (hv_ne0 j)), one_smul] at h
+      conv_lhs => rw [h]
+      congr 1 <;> (congr 1; ring)
+    exact fan_no_vertex_on_edge hfan (hv_edge i) (hv_ne0 i) (hv_ne0 (i + 1)) (hv_inj i (i + 1) (mod_add_ne_self (by omega) (by omega)))
+      (hv_mem j) (hv_inj j i h1.symm) (hv_inj j (i + 1) h2.symm) (by positivity) (by positivity) heq_v
+  have h_az_lt : ∀ m j, azim 0 (v m) (v (m + 1)) (v j) < Real.pi := fun m j => by
+    have hdFF : (v m, v (m + 1)) ∈ FF := by rw [hv_succ]; exact (LOCAL_FAN_RHO_NODE_PROS h2).1 (v m) (hv_mem m)
+    obtain ⟨-, -, -, -, -, hee⟩ := hcl.1
+    have hgt1 : 1 < (ee (v m) E).ncard := by have := hee (v m) (hv_mem m); omega
+    have huw := (hcl.2 _ hdFF).2 (hv_mem j)
+    have hlt' := hlt _ hdFF
+    simp only [wedgeInFanGe, azimInFan, hgt1, ↓reduceIte] at huw hlt'
+    exact lt_of_le_of_lt huw.2 hlt'
+  obtain ⟨hw_noanti, hncop⟩ := fully_surrounded_face_generic_p3 hk3 hv_ne0 (fun i => by simp [hv_per]) (fun _ => rfl)
+    (fun i => norm_inv_smul_unit (hv_ne0 i)) hw_cross hw_inj hw_conv h_az_lt
+  rw [FAN_PERIMETER_INVARIANT_CARD_V hcl.1 hedge d0.1 hv0V, show k - 1 + 1 = k from by omega,
+    Finset.sum_congr rfl fun i _ => (arcV_smul_pos (inv_pos.mpr (norm_pos_iff.mpr (hv_ne0 i))) (inv_pos.mpr (norm_pos_iff.mpr (hv_ne0 (i + 1)))) (v i) (v (i + 1))).symm]
+  exact polar_polygon_perimeter_le_two_pi k hk3 w (fun i => by simp [w, hv_per]) (fun i => norm_inv_smul_unit (hv_ne0 i)) hw_cross hw_noanti hw_conv hw_noedge hncop
 
 end Kepler.Text.Local
