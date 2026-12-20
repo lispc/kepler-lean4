@@ -1,18 +1,18 @@
 # `v2.3` Mathematical Shortcuts & Engine Convergence Backlog
 
-> **LIVE** — Tracks the `v2.3` optimization campaign (baseline: `v2.2.0` / `0248033` / `d33d50b`: `1,303` `Kepler.Spec` modules, `575` tracked `lean/Kepler/**/*.lean` files / `404,055` reachable tracked LOC, `430,880` reachable untracked LOC, `3.510 CPU·h` cold build, `1.864 CPU·h` `FastReplay`).
-> **Current `main` anchor (`d3bcb66`)**: `Kepler.Final = 1,078`, `Kepler.Spec = 1,079` (**`-224` modules** vs `1,303`), `KeplerText = 224`, **`479` tracked `.lean` files** (**`-96`** vs `575`).
-> **Campaign priority (user decision, 2026-12-20)**: **Speed #1, cleanliness/LOC #2.** Only `S1 (+ S2b closed_only)`, `M1.3b`, and `T4b` remain in flight; all other backlog candidates are explicitly **PAUSED / DEFERRED**.
-> **Generated-cert Git policy (user decision, 2026-12-20)**: All active `Kepler.Spec` generated `.lean` certificates are tracked directly in git (`codegen/` + `materialize_certs.py` become developer/maintainer tools; ordinary verifiers need only `elan` + `lake build`). The atomic `.gitignore` cleanup + `git add` of the final ~50–55 MB active certs + zero-GLPK CI switch lands immediately once `w3-m1-3b`, `w3-s1`, and `w3-t4b` merge.
-> Every change must preserve `Kepler.Spec` and `Kepler.Final` signatures identically under True Standard Three `[propext, Classical.choice, Quot.sound]`, zero `sorryAx`, zero `native_decide`, zero `unsafe`/`implemented_by`/`@[extern]`.
+> **COMPLETED (`8facb18`)** — Tracks the completed `v2.3` optimization campaign (baseline: `v2.2.0` / `0248033` / `d33d50b`: `1,303` `Kepler.Spec` modules, `575` tracked `lean/Kepler/**/*.lean` files / `415,990` tracked LOC [`404,055` reachable], `430,880` reachable untracked LOC, `3.510 CPU·h` cold build, `1.864 CPU·h` `FastReplay`).
+> **Final `v2.3` anchor (`8facb18`, plus `module_postprocess.py` parity fix)**: `Kepler.Final = 1,018`, `Kepler.Spec = 1,019` (**`-284` / `-21.8%`** vs `1,303`), `KeplerText = 210`, **`1,030` tracked `lean/Kepler/**/*.lean` files / `609,777` LOC** (`431` handwritten `327,422` LOC + `599` tracked generated `282,355` LOC, `0` untracked `.lean` files, **`0/0` grandfathered `>2,000` LOC**).
+> **Campaign priority (user decision, 2026-12-20)**: **Speed #1, cleanliness/LOC #2.** `S1 (+ S2b closed_only)`, `M1.3b`, and `T4b` are all merged; all other backlog candidates remain explicitly **PAUSED / DEFERRED**.
+> **Generated-cert Git policy (user decision, 2026-12-20, landed at `8facb18`)**: All `599` active `Kepler.Spec` generated `.lean` certificates (`282,355` LOC / `58.24 MB`) are tracked directly in git (`TRACKED_WITH_MANIFEST`); `codegen/` + `materialize_certs.py` serve as developer/maintainer regeneration tools; ordinary verifiers need only `elan` + `lake build` (zero C/C++17 or GLPK).
+> Every change preserves `Kepler.Spec` and `Kepler.Final` signatures identically under True Standard Three `[propext, Classical.choice, Quot.sound]`, zero `sorryAx`, zero `native_decide`, zero `unsafe`/`implemented_by`/`@[extern]`.
 
 ---
 
-## 1. `v2.3` Campaign Status (`main = d3bcb66`)
+## 1. `v2.3` Campaign Status (COMPLETED at `8facb18`)
 
 Concurrency cap: at most **5 active subagents** (`Workspace="share"`, no timeouts), 5-slot cooperative Lean v4.37.0 lock (`/tmp/lean_slot{1..5}.d`, `lean ≤ 5`, total RSS `≤ 24 GB`, `vm_pressure < 2`, `--threads=1`, zero symlinks). Fast-landing protocol codified in [`AGENTS.md`](../AGENTS.md) §5 (`ed6440c`).
 
-### 1.1 Merged on `main` (16 optimization entries + 2 infra commits)
+### 1.1 Merged on `main` (30 commits past `0248033` + `module_postprocess.py` fix)
 
 | Commit | Item | Key Measured Impact |
 |---|---|---|
@@ -34,16 +34,22 @@ Concurrency cap: at most **5 active subagents** (`Workspace="share"`, no timeout
 | `5d96ed9` | **M1.3a** | Migrated W5b (18→6 shards), `1085358243`, `8082208587`, `1642527039`, `C3_s8_30_y4_c3_mu0`, and `IyouSharpV2*` off `FlatCore`/`FlatJet56` (`-13` Spec mods) |
 | `a3fbd83` | **S2b** | Open-hole `azim_tau` Euler disk Farkas LP in `CheckerS7A` + bit-packed `CheckerS7AzimFast` v2 (`distinct_tag7` `3,016 → 576` [`-80.9%`], `144 → 103` files, `109,326 → 78,496` untracked LOC; currently being speed-tuned to `closed_only` inside `w3-s1` — see §1.3) |
 | `d3bcb66` | **M3b** | Bypassed 4-layer LP alignment bridge (`LitRowsP3..P7`, `Model/{Families,SemKit}`, `SoundAlignA..F`) and retired 5 dead v1 LP modules (`ColMajor`, `ColMajorRealSound`, `TermBound`, `LPSchema`, `TreeCoverBridge`) (`-18` Spec mods, `-6,873` tracked LOC) |
+| `2656f5b` | *Policy & Docs* | Codified 2026-12-20 All-Tracked Generated Certs Policy across `codegen/`, `scripts/check_codegen.py`, `DECISIONS.md`, `AGENTS.md`, `README*`, and `docs/` |
+| `06d669f` | **S1 + S2b `closed_only`** | Switched `STATIC_PEEL_FLAGS` to `--azim-min-closed 99` (`distinct_tag7 = 576`, `az_open=0, az_closed=4,970`, `StaticCert` `51.77 → 16.46 MiB`, single-thread build `~80m → 26.95m` under load / `~17.6m` solo); deleted 20 `Graphs/ArchiveData/**` files (incl. sole grandfathered `>2,000` LOC `Hex.lean`), 21 `GoodList` files, `S7Filter*`, 4 `NodesS7/*` (`-47` files, `-22,403` tracked LOC); collapsed `ArchTree` `16 → 4`; replaced `S7Cover*`/`S7Lists*`/`WM*GraphsEq` with 147-line `S7Partition.lean`; pruned `DenseCore/Fleet` `3,129 → 576` graphs |
+| `0afe639` | **M1.3b** | Extracted zero-Mathlib `BoxQRCore.lean` (`200`L), deleted dead `DagFoldBridge.lean` (`289`L) and `FlatJet56/NegControls.lean` (`72`L), severed `FlatCoreV2*`/`FermatPoly`/`Analytic*`/`W6Flat56Core`/`IxpotpaFlat56Core` off `FlatCore*`/`PackedFastDefs` (`-328` net tracked LOC, `+1` Spec mod) |
+| `60e1da8` | **T4b** | Offline 97-family strong-branching lookahead (`codegen/lp_densecore/opt_strong_branch.py`, `trees_2a_all16.tar.gz` `-52.4%`, `tier3_overlays.json.xz` `-32.1%`) onto `S1`'s `576`-graph Fleet: **`7,125` leaves** (`-1,549` vs pre-`T4b`, `35` files / `16,348` LOC / `16.03 MB`, `MxGG*_S0*` compile `-40.1%`) |
+| `8facb18` | *All-Tracked Certs + CI* | Removed active cert globs from `.gitignore`, switched all `24` active `REGISTRY.tsv` rows to `TRACKED_WITH_MANIFEST`, tracked all **`599`** active generated `.lean` files (`282,355` LOC / `58.24 MB`), dropped GLPK from `.github/workflows/{static-gates,ci}.yml` (`--verify-only`) |
+| *(follow-up)* | *Parity Fix* | Excluded tracked active manifest shards from `build_tracked_context` in `codegen/lib/module_postprocess.py` so `materialize_certs.py --all --verify` post-processes legacy emitters cleanly (`599/599` bit-exact, `0` git diff) |
 
-*(Last Wave Checkpoint `task-608` passed 100% through `a323494` + `8c8ce84` in `18m19s` with `AxiomAudit.lean` 5/5 Std3; next Wave Checkpoint + final `run_leanchecker.py --fast-replay` runs once the 3 active lanes land.)*
+### 1.2 Final `v2.3` End-to-End Verification (`8facb18`)
 
-### 1.2 In-Flight Lanes (3/5 active, disjoint file ownership)
-
-| Lane | Items | Scope & Target Impact |
-|---|---|---|
-| `w3-m1-3b` | **M1.3b** | Extract `BoxQRCore`, sever remaining legacy couplings (`FlatCoreV2Sound`, delete `DagFoldBridge`), retire `FlatCore*`/`FlatJet56*`/`LpCompact.Core*`/`OxCompact.Core*` |
-| `w3-s1` | **S1 + S2b `closed_only`** | Switch `STATIC_PEEL_FLAGS` to `--azim-min-closed 99` (`80m → ~17.6m`, `54.3 MB → 16.87 MB`, keeping identical `576` surviving graphs); delete `Graphs/ArchiveData/**` (incl. sole grandfathered `>2,000` LOC `Hex.lean`), `GoodList` shards, `S7FilterFgraph`, `S7Cover*`, `S7Lists*`, `WM*GraphsEq`, collapse `ArchTree` `16 → 4` files, prune `DenseCore/Fleet` `3,129 → 576` graphs |
-| `w3-t4b` | **T4b** | Offline 1–2 step strong-branching lookahead on the `16` `Mx` graphs (esp. 5 `MxGG` whales = `3,235` leaves) + Top `25–30` `S2b`-surviving `M25` graphs, zero Lean kernel changes (writes directly to `codegen/lp_densecore/seeds/*` + `opt_strong_branch.py`) |
+- **Incremental DAG build (`scripts/verify.py`)**: `built=308, skipped=711, total=1019 (856.8s / 14m 24s, rc=0)`. *(0-cache `LEAN_NUM_THREADS=6 lake build` on `v2.3` not yet re-timed.)*
+- **Axioms (`lake env lean --threads=1 scripts/AxiomAudit.lean`)**: `5/5` strictly `[propext, Classical.choice, Quot.sound]` (`finite_inter_ball`, `the_kepler_conjecture_e2e`, `the_kepler_conjecture`, `spherePackingConstant_three_eq`, `leanEval_delta_three_eq`).
+- **Independent Bare-Kernel Replay (`FastReplay`, `task-1113`)**: **`1,019 / 1,019` PASS (`0` FAIL, `0` unchecked, `0` prefix collisions)** in **`20m 18s`** (`1,218.27s` wall, **`-10.0%`** vs `v2.2.0` `22m 34s`), **`1.675 CPU·h`** (`6,029.64s` sum module wall, **`-10.1%`** vs `v2.2.0` `1.864 CPU·h`), peak single-module RSS **`5.04 GiB`** (`5,164.1 MiB` on `Kepler.Graphs.StaticCert.SoundS7AzimFast`, vs `v2.2.0` `3.68 GiB`).
+  - Per-pillar `FastReplay` vs `v2.2.0`: `Nli` `609`m **`0.726 h`** (`43.4%`, `-12.6%` vs `0.831 h`), `Graphs` `180`m **`0.478 h`** (`28.6%`, `+27.1%` vs `0.376 h`), `Text` `137`m **`0.314 h`** (`18.7%`, `-11.0%` vs `0.353 h`), `LP` `83`m **`0.152 h`** (`9.1%`, `-49.2%` vs `0.299 h`), `Geom` `5`m `0.002 h` (`0.1%`), `Apex` `5`m `0.003 h` (`0.2%`).
+- **Codebase & Artifact Footprint**: `1,030` tracked `lean/Kepler/**/*.lean` files / `609,777` LOC (`431` handwritten `327,422` LOC + `599` generated `282,355` LOC; `608,239` reachable in `Kepler.Spec` vs `v2.2.0` `834,935` [`-27.2%`]); live `1,019`-mod `.olean` **`221.3 MiB`** (`-33.1%`), `.olean.private` **`1.99 GiB`** (`-15.6%`), `.ir` **`53.6 MiB`** (`-16.4%`).
+- **Certificate Regeneration Parity (`scripts/materialize_certs.py --all --verify`)**: **`599 / 599` SHA-256 OK** across all `21` manifests (`24` active `TRACKED_WITH_MANIFEST` registry rows), **zero diff** against git (`codegen/`: `289` files / `41.70 MiB`, `35.10 MiB` compressed seeds).
+- **Static Gates**: `check_codegen.py` PASS, `check_acceptance_targets.py` PASS (`Kepler.Final = 1,018`, `Kepler.Spec = 1,019`, `KeplerText = 210`), `check_antipatterns.py` PASS (**`1,030` files, `0` violations, `0/0` grandfathered `>2,000` LOC**), `0` symlinks under `lean/.lake`.
 
 ### 1.3 `S2b` Speed-First Pareto Sweep & Post-`S2b` Fleet Breakdown
 
@@ -58,11 +64,11 @@ Measured on `gen_static_peel_cert.cc --dry-run` (all 4 families, `est_cpu_min = 
 | `mc9_h1` / `mc9` / `mc8_h1` | `576` (partial) | — | — | — | — | `Quad >120s` | strictly slower (`Pent` `13.6–13.7m` alone) |
 | `cur_s2b` (`a3fbd83`, `mc={1,3,2,3}`) | `576` | `397,502` | `83,155` (`81,690 / 1,465`) | `5,859` | `54.3 MB` (incl. Arch) | `>4m` (`Quad`) | `83.04 min` (`80.0m` actual) |
 
-- **Post-`S2b` `DenseCore/Fleet` survival** (exact match against the `576` surviving graphs):
-  - **`M3`**: `2,664 → 151` (`-94.3%`)
-  - **`M2.5`**: `449 → 409` (`91.1%`, `4,252` leaves)
-  - **`Mx`**: `16 → 16` (`100%`, `4,091` leaves: 5 `MxGG` = `3,235`L [`G03` `1,627`, `G05` `570`, `G00` `441`, `G14` `332`, `G01` `265`] + 11 `MxB` = `856`L)
-  - Total: `3,129 → 576` graphs (`-81.6%`), `11,514 → 8,494` leaves (`-26.2%`).
+- **Post-`S2b` + `T4b` `DenseCore/Fleet` survival** (exact match against the `576` surviving graphs, `35` Fleet files / `16,348` LOC / `16.03 MB`):
+  - **`M3`**: `2,664 → 151` (`-94.3%`, **`323` leaves**)
+  - **`M2.5`**: `449 → 409` (`91.1%`, **`3,997` leaves** post-`T4b`, down from `4,252`)
+  - **`Mx`**: `16 → 16` (`100%`, **`2,805` leaves** post-`T4b`, down from `4,091`; `MxGG*_S0*` compile `-40.1%`)
+  - Total: `3,129 → 576` graphs (`-81.6%`), **`11,347` (`v2.2.0`) / `11,514` (`S3`) → `7,125` leaves** (`-37.2%` vs `v2.2.0`, `-1,549` vs pre-`T4b`).
 
 ---
 
@@ -80,6 +86,10 @@ All items below are explicitly **PAUSED / DEFERRED** (promoted items `M4` Part 1
 4. **`S3 Wave 3` — `19` Rare & Pure-`Mx` `LpCompact` Cuts + `perimZ`**: Post-`S2b`, `Mx` survives `100%` and `0/97` `DenseFam` families drop to zero (rarest: `rho_def_neg` 1, `tau4` 1, `ineq80` 2, `ineq8` 5, `ineq79` 7, `ineq103` 8, `ineq35` 8, `ineq81` 9, `yy2` 9). Full `Mx` extinction risks leaf explosion; only worth a future 5-min GLPK ablation for isolated low-usage wins.
 5. **`P7` — `StaticCert` `tag 2 sub 3` (`prunePairVS7`) Pre-Pruning**: Still `55,241 / 397,502` words (`13.90%`) in `cur_s2b` (`~6k` untracked LOC), low CPU impact; only bundle with `S2a` if ever revisited.
 6. **`Text/Geom` `_p2/_p3/_p4` Definition Dedup** (`83` matches): `~500–800` tracked LOC, near-zero runtime gain, broad cross-file churn.
+7. **Post-`v2.3` `FastReplay` Hotspots & 0-Cache Cold Build**:
+   - `Kepler.Nli.Certs.RestCompact.ConcavCerts` (`257.7s` single-module `FastReplay` tail from `T4a` batching all `ConcavAA1` calls into 1 file; splitting into 4–6 shards would cut critical-path wall time).
+   - `Kepler.Graphs.StaticCert.SoundS7AzimFast` (`66.0s`, **`5,164.1 MiB`** peak RSS — new single-module RSS peak vs `v2.2.0`'s `3.68 GiB`).
+   - Full 0-cache `LEAN_NUM_THREADS=6 lake build` benchmark on `v2.3` (only incremental `verify.py` and full `FastReplay` have been timed so far).
 
 ---
 

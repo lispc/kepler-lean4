@@ -23,33 +23,33 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ## Original Flyspeck vs. This Lean 4 Proof
 
-| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.2.0`) |
+| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.3`) |
 |---|---|---|
 | **Proof Assistant** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
 | **Axioms / TCB** | Cross-prover + `by eval` | Standard Three only |
-| **Independent Check** | OCaml + SML kernels | `FastReplay` (`22m 34s` / `1.86 h`) |
-| **Hand-Written LOC** | ~701.6k | 416.0k (`575` files) |
-| **Cold Build (`CPU·h`)** | ~5,000+ | 3.51 (`26m 59s` wall) |
-| **Peak RAM** | Multi-GB | 3.88 GiB |
-| **Tame Graphs (Phase 2)** | 19,715 | 3,129 |
-| **Linear Programs (Phase 3)** | ~50,000 LPs | 11,347 leaves |
-| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 1.16 h build / 0.83 h replay |
+| **Independent Check** | OCaml + SML kernels | `FastReplay` (`20m 18s` / `1.68 h`) |
+| **Hand-Written LOC** | ~701.6k | 327.4k (`431` files; `+ 282.4k` tracked generated in `599` files = `609.8k` total) |
+| **Cold Build (`CPU·h`)** | ~5,000+ | 3.51 (`26m 59s` wall, `v2.2.0`) |
+| **Peak RAM** | Multi-GB | 3.88 GiB build (`v2.2.0`) / 5.04 GiB `FastReplay` |
+| **Tame Graphs (Phase 2)** | 19,715 | 576 |
+| **Linear Programs (Phase 3)** | ~50,000 LPs | 7,125 leaves |
+| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 0.73 h replay (`1.16 h` build `v2.2.0`) |
 | **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + [`lean-eval` (Accepted)](https://lean-lang.org/eval/problems/kepler_conjecture/) |
 
 ---
 
-## 5-Pillar Architecture (`v2.2.0` / `0248033`, `1,303` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`v2.3` / `8facb18`, `1,019` Modules in `Kepler.Spec`)
 
-| Pillar | Scope | Tracked (`575` / `416.0k`) | Lake Mod-Wall | `FastReplay` |
+| Pillar | Scope | Tracked (`1,030`f / `609.8k`: hw + gen) | `Kepler.Spec` Mods | `FastReplay` |
 |---|---|---:|---:|---:|
-| **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` | `0.002 h` | `0.003 h` |
-| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` | `0.002 h` | `0.002 h` |
-| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `113` / `109.5k` | `0.462 h` | `0.353 h` |
-| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `86` / `67.8k` | `0.549 h` | `0.376 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `88` / `57.6k` | `0.385 h` | `0.299 h` |
-| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `278` / `177.0k` | `1.164 h` | `0.831 h` |
+| **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` (`5` hw + `0` gen) | `5` | `0.003 h` |
+| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` (`5` hw + `0` gen) | `5` | `0.002 h` |
+| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `137` / `137.4k` (`102` hw `95.7k` + `35` gen `41.7k`) | `137` | `0.314 h` |
+| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `181` / `154.6k` (`49` hw `46.9k` + `132` gen `107.6k`) | `180` | `0.478 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `84` / `55.7k` (`49` hw `39.4k` + `35` gen `16.3k`) | `83` | `0.152 h` |
+| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `618` / `258.0k` (`221` hw `141.3k` + `397` gen `116.7k`) | `609` | `0.726 h` |
 
-Per the 2026-12-20 decision, all active generated certificate `.lean` files (~600k total Lean LOC across handwritten + generated) are tracked directly in git so ordinary verifiers need no code generation step; `codegen/` seeds and `manifest*.sha256` files are retained as developer/maintainer regeneration & SHA-256 audit tools (at `v2.2.0` / `0248033`, `807 / 807` active manifest entries reproduced bit-for-bit from `43.0 MiB` of seeds).
+Per the 2026-12-20 decision (`8facb18`), all `599` active generated certificate `.lean` files (`282.4k` LOC / `58.24 MB`) are tracked directly in git so ordinary verifiers need no code generation step; `codegen/` seeds (`35.10 MiB` compressed) and `manifest*.sha256` files (`21` manifests across `24` active registry rows) are retained as developer/maintainer regeneration & SHA-256 audit tools (`599 / 599` reproduced bit-for-bit via `materialize_certs.py --all --verify`).
 
 ---
 
@@ -78,7 +78,7 @@ kepler-lean4/
 │   └── scripts/{AxiomAudit,FastReplay}.lean # Standard-Three audit & zero-`unsafe` bare-kernel replay
 └── docs/
     ├── AUDIT.md                     # Reproducibility & attested audit dossier
-    ├── priority-queue.md            # Live engineering ledger & v2.1 roadmap
+    ├── priority-queue.md            # Live engineering ledger & v2.3 roadmap
     ├── architecture.md              # 5-pillar certificate architecture & TCB
     ├── statement-fidelity.md        # Flyspeck & 3-in-1 statement audit
     ├── submission-readiness.md        # External platform & Mathlib/OSS roadmap
@@ -89,7 +89,7 @@ kepler-lean4/
 
 ## Verifying & Reproducing From a Clean Clone
 
-Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12` (optional, for static gates / `verify.py` / `run_leanchecker.py`). **No C/C++17, GLPK, or `codegen/` step is required for ordinary verification** — active generated certificate `.lean` files are tracked directly in git (2026-12-20 decision; finalized in-git commit lands with the `v2.3` wave completion).
+Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12` (optional, for static gates / `verify.py` / `run_leanchecker.py`). **No C/C++17, GLPK, or `codegen/` step is required for ordinary verification** — all `599` active generated certificate `.lean` files are tracked directly in git (`8facb18`).
 
 > `defaultTargets = ["KeplerSpec"]` builds the full proof. On machines with `≤ 36 GB` RAM, pass `LEAN_NUM_THREADS=6`; do NOT invoke `lake build Kepler` (wildcard glob).
 
@@ -104,7 +104,7 @@ python3 scripts/check_acceptance_targets.py
 python3 scripts/check_antipatterns.py
 python3 scripts/check_codegen.py
 
-# 3. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~22m 34s)
+# 3. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~20m 18s)
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
@@ -120,7 +120,7 @@ python3 scripts/materialize_certs.py --all --verify-only
 python3 scripts/materialize_certs.py --all --verify
 ```
 
-See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.2.0` release (`0248033`: `3.510 CPU·h`, `26m 59s` cold build, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`, plus official [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) acceptance on `2026-12-19` in `5h 19m` on the standard 6h runner), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
+See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.3` checkpoint (`8facb18`: `1,019` modules, `1,019 / 1,019` `FastReplay` in `20m 18s` / `1.675 CPU·h`, `599 / 599` bit-exact tracked generated certs, `0/0` grandfathered `>2,000` LOC) and attested `v2.2.0` cold-build release (`0248033`: `3.510 CPU·h`, `26m 59s`, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`, plus official [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) acceptance on `2026-12-19` in `5h 19m` on the standard 6h runner), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
 
 ---
 
