@@ -1146,4 +1146,349 @@ public theorem checkDenseLeaf_eq_spec (dgc : DenseGraphCache) (dps : DenseDynSta
     rw [hne 3 (by decide), hne 4 (by decide), hne 5 (by decide), hne 6 (by decide), hne 7 (by decide)]
     unfold checkDenseLeafSpec; rw [hgt, Bool.or_true]; rfl
 
+/-! ## §5 `RowCmd` Fast Dispatch Soundness -/
+
+private theorem packRowCmd_eq_of_lt {fc i m : Nat} (hi : i < 128) :
+    packRowCmd fc i m = Nat.lor fc (Nat.lor (Nat.shiftLeft i 8) (Nat.shiftLeft m 15)) := by
+  unfold packRowCmd
+  have hlt : Nat.blt i 128 = true := by rw [Nat.blt_eq]; exact hi
+  rw [hlt]
+
+private theorem packRowCmd_eq_of_ge {fc i m : Nat} (hi : ¬ i < 128) :
+    packRowCmd fc i m = 156 := by
+  unfold packRowCmd
+  have hlt : Nat.blt i 128 = false := by
+    cases h : Nat.blt i 128
+    · rfl
+    · exact absurd (Nat.blt_eq.mp h) hi
+  rw [hlt]
+
+private theorem nat_lor_def (a b : Nat) : Nat.lor a b = a ||| b := rfl
+
+private theorem packRowCmd_fcode (fc i m : Nat) (hfc : fc < 256) (hi : i < 128) :
+    Nat.land (packRowCmd fc i m) 255 = fc := by
+  rw [packRowCmd_eq_of_lt hi, nat_land_def, nat_lor_def, nat_lor_def, nat_shl_def, nat_shl_def]
+  apply Nat.eq_of_testBit_eq
+  intro k
+  simp only [Nat.testBit_and, Nat.testBit_or, Nat.testBit_shiftLeft]
+  by_cases hk : k < 8
+  · have h255 : Nat.testBit 255 k = true := by
+      have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by omega
+      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    have h8 : decide (8 ≤ k) = false := by simp; omega
+    have h15 : decide (15 ≤ k) = false := by simp; omega
+    simp [h255, h8, h15]
+  · have h255 : Nat.testBit 255 k = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (by decide : 255 < 2 ^ 8) (Nat.pow_le_pow_right (by decide) (show 8 ≤ k by omega)))
+    have hfc_b : Nat.testBit fc k = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show fc < 2 ^ 8 from hfc) (Nat.pow_le_pow_right (by decide) (show 8 ≤ k by omega)))
+    simp [h255, hfc_b]
+
+private theorem packRowCmd_i (fc i m : Nat) (hfc : fc < 256) (hi : i < 128) :
+    Nat.land (Nat.shiftRight (packRowCmd fc i m) 8) 127 = i := by
+  rw [packRowCmd_eq_of_lt hi, nat_land_def, nat_shr_def, nat_lor_def, nat_lor_def, nat_shl_def, nat_shl_def]
+  apply Nat.eq_of_testBit_eq
+  intro k
+  simp only [Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_or, Nat.testBit_shiftLeft]
+  by_cases hk : k < 7
+  · have h127 : Nat.testBit 127 k = true := by
+      have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
+      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    have hfc_b : Nat.testBit fc (8 + k) = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show fc < 2 ^ 8 from hfc) (Nat.pow_le_pow_right (by decide) (show 8 ≤ 8 + k by omega)))
+    have h8 : decide (8 ≤ 8 + k) = true := by simp
+    have h15 : decide (15 ≤ 8 + k) = false := by simp; omega
+    simp [h127, hfc_b, h8, h15]
+  · have h127 : Nat.testBit 127 k = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (by decide : 127 < 2 ^ 7) (Nat.pow_le_pow_right (by decide) (show 7 ≤ k by omega)))
+    have hi_b : Nat.testBit i k = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show i < 2 ^ 7 from hi) (Nat.pow_le_pow_right (by decide) (show 7 ≤ k by omega)))
+    simp [h127, hi_b]
+
+private theorem packRowCmd_mult (fc i m : Nat) (hfc : fc < 256) (hi : i < 128) :
+    Nat.shiftRight (packRowCmd fc i m) 15 = m := by
+  rw [packRowCmd_eq_of_lt hi, nat_shr_def, nat_lor_def, nat_lor_def, nat_shl_def, nat_shl_def]
+  apply Nat.eq_of_testBit_eq
+  intro k
+  simp only [Nat.testBit_shiftRight, Nat.testBit_or, Nat.testBit_shiftLeft]
+  have hfc_b : Nat.testBit fc (15 + k) = false :=
+    Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show fc < 2 ^ 8 from hfc) (Nat.pow_le_pow_right (by decide) (show 8 ≤ 15 + k by omega)))
+  have hi_b : Nat.testBit i (15 + k - 8) = false :=
+    Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show i < 2 ^ 7 from hi) (Nat.pow_le_pow_right (by decide) (show 7 ≤ 15 + k - 8 by omega)))
+  have h8 : decide (8 ≤ 15 + k) = true := by simp; omega
+  have h15 : decide (15 ≤ 15 + k) = true := by simp
+  simp [hfc_b, hi_b, h8, h15]
+
+private theorem dimsOkK_spec {dgc : DenseGraphCache} (h : dimsOkK dgc = true) :
+    dgc.nE ≤ 128 ∧ dgc.nF ≤ 128 ∧ dgc.nD ≤ 128 ∧ dgc.nD3 ≤ 128 ∧
+    dgc.nD4 ≤ 128 ∧ dgc.nD5 ≤ 128 ∧ dgc.nD6 ≤ 128 := by
+  unfold dimsOkK at h
+  simp only [Bool.and_eq_true, Nat.ble_eq] at h
+  omega
+
+private theorem ble_succ_false_of_ge {i n : Nat} (hn : n ≤ 128) (hge : ¬ i < 128) :
+    Nat.ble (Nat.succ i) n = false := by
+  cases h : Nat.ble (Nat.succ i) n
+  · rfl
+  · have := Nat.ble_eq.mp h; omega
+
+private theorem stepRowK_156 (dgc : DenseGraphCache) (dps : DenseDynState)
+    (pr : Prec) (s1 aP aN tP tN gp gn : Nat)
+    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
+    stepRowK dgc dps pr s1 156 aP aN tP tN gp gn cont = false := rfl
+
+private theorem stepRowCmdK_eq (dgc : DenseGraphCache) (dps : DenseDynState)
+    (pr : Prec) (s1 : Nat) (hdims : dimsOkK dgc = true) (cmd : RowCmd)
+    (aP aN tP tN gp gn : Nat) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
+    (match cmd with
+      | .r0 i m => rowK_0 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r13 i m => rowK_13 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r36 i m => rowK_36 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r22 i m => rowK_22 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r20 i m => rowK_20 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r5 i m => rowK_5 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r18 i m => rowK_18 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r6 i m => rowK_6 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r25 i m => rowK_25 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r9 i m => rowK_9 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r7 i m => rowK_7 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r10 i m => rowK_10 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r2 i m => rowK_2 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r19 i m => rowK_19 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r3 i m => rowK_3 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r12 i m => rowK_12 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r46 i m => rowK_46 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r38 i m => rowK_38 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r148 i m => rowK_148 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r145 i m => rowK_145 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r74 i m => rowK_74 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r17 i m => rowK_17 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r45 i m => rowK_45 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .r147 i m => rowK_147 dgc dps pr s1 i m aP aN tP tN gp gn cont
+      | .other w => stepRowK dgc dps pr s1 w aP aN tP tN gp gn cont) =
+    stepRowK dgc dps pr s1 cmd.toWord aP aN tP tN gp gn cont := by
+  have hd := dimsOkK_spec hdims
+  have step_lt : ∀ fc i m, fc ≤ 155 → i < 128 →
+      stepRowK dgc dps pr s1 (packRowCmd fc i m) aP aN tP tN gp gn cont =
+      (let hi := Nat.shiftRight fc 4
+       let lo := Nat.land fc 15
+       Bool.casesOn (Nat.beq (Nat.land hi 8) 0)
+         (Bool.casesOn (Nat.beq (Nat.land hi 4) 0) rowK_fail
+           (Bool.casesOn (Nat.beq (Nat.land hi 2) 0) rowK_fail
+             (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpK_9 dgc dps pr s1 lo i m) (grpK_8 dgc dps pr s1 lo i m))))
+         (Bool.casesOn (Nat.beq (Nat.land hi 4) 0)
+           (Bool.casesOn (Nat.beq (Nat.land hi 2) 0)
+             (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpK_7 dgc dps pr s1 lo i m) (grpK_6 dgc dps pr s1 lo i m))
+             (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpK_5 dgc dps pr s1 lo i m) (grpK_4 dgc dps pr s1 lo i m)))
+           (Bool.casesOn (Nat.beq (Nat.land hi 2) 0)
+             (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpK_3 dgc dps pr s1 lo i m) (grpK_2 dgc dps pr s1 lo i m))
+             (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpK_1 dgc dps pr s1 lo i m) (grpK_0 dgc dps pr s1 lo i m))))
+         aP aN tP tN gp gn cont) := by
+    intro fc i m hle hi
+    have hfc : fc < 256 := by omega
+    unfold stepRowK
+    rw [packRowCmd_fcode fc i m hfc hi, packRowCmd_i fc i m hfc hi, packRowCmd_mult fc i m hfc hi]
+    have hble : Nat.ble fc 155 = true := by rw [Nat.ble_eq]; exact hle
+    simp only [hble]
+  cases cmd with
+  | r0 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 0 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_0; rw [ble_succ_false_of_ge hd.2.2.1 hi]
+  | r13 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 13 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_13; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r36 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 36 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_36; rw [ble_succ_false_of_ge hd.2.1 hi]
+  | r22 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 22 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_22; rw [ble_succ_false_of_ge hd.1 hi]
+  | r20 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 20 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_20; rw [ble_succ_false_of_ge hd.1 hi]
+  | r5 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 5 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_5; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r18 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 18 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_18; rw [ble_succ_false_of_ge hd.1 hi]
+  | r6 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 6 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_6; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r25 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 25 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_25; rw [ble_succ_false_of_ge hd.2.1 hi]
+  | r9 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 9 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_9; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r7 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 7 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_7; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r10 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 10 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_10; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r2 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 2 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_2; rw [ble_succ_false_of_ge hd.1 hi]
+  | r19 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 19 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_19; rw [ble_succ_false_of_ge hd.1 hi]
+  | r3 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 3 i m (by decide) hi]; rfl
+              · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_3; rw [ble_succ_false_of_ge hd.1 hi]
+  | r12 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 12 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_12; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r46 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 46 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_46; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r38 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 38 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_38; rw [ble_succ_false_of_ge hd.2.1 hi]
+  | r148 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 148 i m (by decide) hi]; rfl
+                · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_148; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r145 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 145 i m (by decide) hi]; rfl
+                · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_145; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r74 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 74 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_74; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r17 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 17 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_17; rw [ble_succ_false_of_ge hd.2.2.2.2.1 hi]
+  | r45 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 45 i m (by decide) hi]; rfl
+               · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_45; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | r147 i m => dsimp only; by_cases hi : i < 128; · rw [RowCmd.toWord, step_lt 147 i m (by decide) hi]; rfl
+                · rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowK_156]; unfold rowK_147; rw [ble_succ_false_of_ge hd.2.2.2.1 hi]
+  | other w => rfl
+
+private theorem runDenseRowsCmdK_eq (dgc : DenseGraphCache) (dps : DenseDynState)
+    (infeas : Bool) (p : Nat) (allCmds : List RowCmd) (pr : Prec) (s1 : Nat)
+    (hdims : dimsOkK dgc = true) :
+    ∀ (cmds : List RowCmd) (aP aN tP tN gp gn : Nat),
+      runDenseRowsCmdK dgc dps infeas p allCmds pr s1 cmds aP aN tP tN gp gn =
+      runDenseRowsK dgc dps infeas p (allCmds.map RowCmd.toWord) pr s1 (cmds.map RowCmd.toWord) aP aN tP tN gp gn := by
+  intro cmds
+  induction cmds with
+  | nil => intro aP aN tP tN gp gn; rfl
+  | cons cmd rest ih =>
+    intro aP aN tP tN gp gn
+    have hcont : runDenseRowsCmdK dgc dps infeas p allCmds pr s1 rest =
+        runDenseRowsK dgc dps infeas p (allCmds.map RowCmd.toWord) pr s1 (rest.map RowCmd.toWord) := by
+      funext a1 a2 a3 a4 a5 a6; exact ih a1 a2 a3 a4 a5 a6
+    show _ = stepRowK dgc dps pr s1 cmd.toWord aP aN tP tN gp gn
+      (runDenseRowsK dgc dps infeas p (allCmds.map RowCmd.toWord) pr s1 (rest.map RowCmd.toWord))
+    rw [← hcont]
+    exact stepRowCmdK_eq dgc dps pr s1 hdims cmd aP aN tP tN gp gn _
+
+public theorem checkDenseLeafCmdK_sound (dgc : DenseGraphCache) (dps : DenseDynState)
+    (infeas : Bool) (p : Nat) (cmds : List RowCmd)
+    (h : checkDenseLeafCmdK dgc dps infeas p cmds = true) :
+    checkDenseLeaf dgc dps infeas p (cmds.map RowCmd.toWord) = true := by
+  unfold checkDenseLeafCmdK at h
+  cases hd : dimsOkK dgc
+  · rw [hd] at h; cases h
+  · rw [hd] at h
+    unfold checkDenseLeaf checkDenseLeafK
+    cases h3 : Nat.beq p 3
+    · rw [h3] at h
+      cases h4 : Nat.beq p 4
+      · rw [h4] at h
+        cases h5 : Nat.beq p 5
+        · rw [h5] at h
+          cases h6 : Nat.beq p 6
+          · rw [h6] at h
+            cases h7 : Nat.beq p 7
+            · rw [h7] at h; cases h
+            · rw [h7] at h; rw [← runDenseRowsCmdK_eq dgc dps infeas p cmds .p7 10000000 hd cmds]; exact h
+          · rw [h6] at h; rw [← runDenseRowsCmdK_eq dgc dps infeas p cmds .p6 1000000 hd cmds]; exact h
+        · rw [h5] at h; rw [← runDenseRowsCmdK_eq dgc dps infeas p cmds .p5 100000 hd cmds]; exact h
+      · rw [h4] at h; rw [← runDenseRowsCmdK_eq dgc dps infeas p cmds .p4 10000 hd cmds]; exact h
+    · rw [h3] at h; rw [← runDenseRowsCmdK_eq dgc dps infeas p cmds .p3 1000 hd cmds]; exact h
+
+public theorem checkDenseTreeAuxC_sound :
+    ∀ (cert : DenseTreeCertC) (fs : DenseFaceState) (dgc : DenseGraphCache) (dps : DenseDynState),
+      checkDenseTreeAuxC fs dgc dps cert = true →
+      checkDenseTreeAux fs dgc dps cert.toDenseTreeCert = true
+  | .leaf infeas p rows, _, dgc, dps, h =>
+      checkDenseLeafCmdK_sound dgc dps infeas p rows h
+  | .quad v0 v1 v2 v3 k0 k1 k2 k3 k4, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      obtain ⟨⟨⟨⟨⟨⟨hd, hn⟩, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩ := h
+      refine ⟨⟨⟨⟨⟨⟨hd, hn⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+      · cases hc : buildDenseCache (fs.stepQuad v0 v1 v2 v3 0) with
+        | none => rw [hc] at h0; cases h0
+        | some d => rw [hc] at h0; exact checkDenseTreeAuxC_sound k0 _ d _ h0
+      · cases hc : buildDenseCache (fs.stepQuad v0 v1 v2 v3 1) with
+        | none => rw [hc] at h1; cases h1
+        | some d => rw [hc] at h1; exact checkDenseTreeAuxC_sound k1 _ d _ h1
+      · cases hc : buildDenseCache (fs.stepQuad v0 v1 v2 v3 2) with
+        | none => rw [hc] at h2; cases h2
+        | some d => rw [hc] at h2; exact checkDenseTreeAuxC_sound k2 _ d _ h2
+      · cases hc : buildDenseCache (fs.stepQuad v0 v1 v2 v3 3) with
+        | none => rw [hc] at h3; cases h3
+        | some d => rw [hc] at h3; exact checkDenseTreeAuxC_sound k3 _ d _ h3
+      · cases hc : buildDenseCache (fs.stepQuad v0 v1 v2 v3 4) with
+        | none => rw [hc] at h4; cases h4
+        | some d => rw [hc] at h4; exact checkDenseTreeAuxC_sound k4 _ d _ h4
+  | .pent v0 v1 v2 v3 v4 k0 k1 k2 k3 k4 k5 k6 k7 k8 k9 k10, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hd, hn⟩, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩ := h
+      refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hd, hn⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 0) with | none => rw [hc] at h0; cases h0 | some d => rw [hc] at h0; exact checkDenseTreeAuxC_sound k0 _ d _ h0
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 1) with | none => rw [hc] at h1; cases h1 | some d => rw [hc] at h1; exact checkDenseTreeAuxC_sound k1 _ d _ h1
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 2) with | none => rw [hc] at h2; cases h2 | some d => rw [hc] at h2; exact checkDenseTreeAuxC_sound k2 _ d _ h2
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 3) with | none => rw [hc] at h3; cases h3 | some d => rw [hc] at h3; exact checkDenseTreeAuxC_sound k3 _ d _ h3
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 4) with | none => rw [hc] at h4; cases h4 | some d => rw [hc] at h4; exact checkDenseTreeAuxC_sound k4 _ d _ h4
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 5) with | none => rw [hc] at h5; cases h5 | some d => rw [hc] at h5; exact checkDenseTreeAuxC_sound k5 _ d _ h5
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 6) with | none => rw [hc] at h6; cases h6 | some d => rw [hc] at h6; exact checkDenseTreeAuxC_sound k6 _ d _ h6
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 7) with | none => rw [hc] at h7; cases h7 | some d => rw [hc] at h7; exact checkDenseTreeAuxC_sound k7 _ d _ h7
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 8) with | none => rw [hc] at h8; cases h8 | some d => rw [hc] at h8; exact checkDenseTreeAuxC_sound k8 _ d _ h8
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 9) with | none => rw [hc] at h9; cases h9 | some d => rw [hc] at h9; exact checkDenseTreeAuxC_sound k9 _ d _ h9
+      · cases hc : buildDenseCache (fs.stepPent v0 v1 v2 v3 v4 10) with | none => rw [hc] at h10; cases h10 | some d => rw [hc] at h10; exact checkDenseTreeAuxC_sound k10 _ d _ h10
+  | .tri v0 v1 v2 k0 k1, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux] at h ⊢
+      cases hf : findTriFace dgc v0 v1 v2 with
+      | none => rw [hf] at h; cases h
+      | some fi =>
+        cases h01 : findEdgeIdx dgc v0 v1 with
+        | none => rw [hf, h01] at h; cases h
+        | some e01 =>
+          cases h12 : findEdgeIdx dgc v1 v2 with
+          | none => rw [hf, h01, h12] at h; cases h
+          | some e12 =>
+            cases h20 : findEdgeIdx dgc v2 v0 with
+            | none => rw [hf, h01, h12, h20] at h; cases h
+            | some e20 =>
+              rw [hf, h01, h12, h20] at h
+              simp only [Bool.and_eq_true] at h ⊢
+              exact ⟨checkDenseTreeAuxC_sound k0 fs dgc _ h.1, checkDenseTreeAuxC_sound k1 fs dgc _ h.2⟩
+  | .s218 v k0 k1, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      exact ⟨⟨h.1.1, checkDenseTreeAuxC_sound k0 fs dgc _ h.1.2⟩, checkDenseTreeAuxC_sound k1 fs dgc _ h.2⟩
+  | .s236 v k0 k1, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      exact ⟨⟨h.1.1, checkDenseTreeAuxC_sound k0 fs dgc _ h.1.2⟩, checkDenseTreeAuxC_sound k1 fs dgc _ h.2⟩
+  | .edge v0 v1 v2 k0 k1, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux] at h ⊢
+      cases h01 : findEdgeIdx dgc v0 v1 with
+      | none => rw [h01] at h; cases h
+      | some e01 =>
+        rw [h01] at h; simp only [Bool.and_eq_true] at h ⊢
+        exact ⟨checkDenseTreeAuxC_sound k0 fs dgc _ h.1, checkDenseTreeAuxC_sound k1 fs dgc _ h.2⟩
+  | .addBig v0 v1 v2 k0, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux] at h ⊢
+      cases hf : findTriFace dgc v0 v1 v2 with
+      | none => rw [hf] at h; cases h
+      | some fi =>
+        cases h01 : findEdgeIdx dgc v0 v1 with
+        | none => rw [hf, h01] at h; cases h
+        | some e01 =>
+          rw [hf, h01] at h; simp only [Bool.and_eq_true] at h ⊢
+          exact ⟨h.1, checkDenseTreeAuxC_sound k0 fs dgc _ h.2⟩
+  | .mid vi vj k0, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      exact ⟨h.1, checkDenseTreeAuxC_sound k0 fs dgc _ h.2⟩
+  | .high vi k0, fs, dgc, dps, h => by
+      simp only [checkDenseTreeAuxC, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      exact ⟨h.1, checkDenseTreeAuxC_sound k0 fs dgc _ h.2⟩
+
+public theorem checkDenseFaceC_sound (fs : DenseFaceState) (cert : DenseTreeCertC)
+    (h : checkDenseFaceC fs cert = true) :
+    checkDenseFace fs cert.toDenseTreeCert = true := by
+  unfold checkDenseFaceC at h; unfold checkDenseFace
+  cases hc : buildDenseCache fs with
+  | none => rw [hc] at h; cases h
+  | some d => rw [hc] at h; exact checkDenseTreeAuxC_sound cert fs d DenseDynState.empty h
+
+public theorem checkDenseTreeC_sound (rootFaces : List (List Nat)) (cert : DenseTreeCertC)
+    (h : checkDenseTreeC rootFaces cert = true) :
+    checkDenseTree rootFaces cert.toDenseTreeCert = true :=
+  checkDenseFaceC_sound (DenseFaceState.root rootFaces) cert h
+
+public theorem checkDenseM3BatchC_mem_sound
+    (xs : List (List (List Nat) × Nat × List RowCmd))
+    (hchk : checkDenseM3BatchC xs = true) :
+    ∀ x ∈ xs, checkDenseTree x.1 (.leaf false x.2.1 (x.2.2.map RowCmd.toWord)) = true :=
+  fun x hx => checkDenseTreeC_sound x.1 (.leaf false x.2.1 x.2.2) (checkDenseM3BatchC_mem xs hchk x hx)
+
 end Kepler.Text.LP.DenseCore.Core

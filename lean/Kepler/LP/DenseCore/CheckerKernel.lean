@@ -655,4 +655,99 @@ noncomputable def checkDenseLeafK (dgc : DenseGraphCache) (dps : DenseDynState)
       (runDenseRowsK dgc dps infeas p rows .p4 10000 rows 0 0 0 0 0 0))
     (runDenseRowsK dgc dps infeas p rows .p3 1000 rows 0 0 0 0 0 0)
 
+/-! ## §5 Fast `RowCmd` Dispatch (Top 24 fcodes = 93.66% of Fleet rows) -/
+
+inductive RowCmd where
+  | r0 (i mult : Nat) | r13 (i mult : Nat) | r36 (i mult : Nat) | r22 (i mult : Nat)
+  | r20 (i mult : Nat) | r5 (i mult : Nat) | r18 (i mult : Nat) | r6 (i mult : Nat)
+  | r25 (i mult : Nat) | r9 (i mult : Nat) | r7 (i mult : Nat) | r10 (i mult : Nat)
+  | r2 (i mult : Nat) | r19 (i mult : Nat) | r3 (i mult : Nat) | r12 (i mult : Nat)
+  | r46 (i mult : Nat) | r38 (i mult : Nat) | r148 (i mult : Nat) | r145 (i mult : Nat)
+  | r74 (i mult : Nat) | r17 (i mult : Nat) | r45 (i mult : Nat) | r147 (i mult : Nat)
+  | other (w : Nat)
+
+@[inline] def packRowCmd (fc i mult : Nat) : Nat :=
+  Bool.casesOn (Nat.blt i 128) 156
+    (Nat.lor fc (Nat.lor (Nat.shiftLeft i 8) (Nat.shiftLeft mult 15)))
+
+def RowCmd.toWord : RowCmd → Nat
+  | .r0 i m => packRowCmd 0 i m
+  | .r13 i m => packRowCmd 13 i m
+  | .r36 i m => packRowCmd 36 i m
+  | .r22 i m => packRowCmd 22 i m
+  | .r20 i m => packRowCmd 20 i m
+  | .r5 i m => packRowCmd 5 i m
+  | .r18 i m => packRowCmd 18 i m
+  | .r6 i m => packRowCmd 6 i m
+  | .r25 i m => packRowCmd 25 i m
+  | .r9 i m => packRowCmd 9 i m
+  | .r7 i m => packRowCmd 7 i m
+  | .r10 i m => packRowCmd 10 i m
+  | .r2 i m => packRowCmd 2 i m
+  | .r19 i m => packRowCmd 19 i m
+  | .r3 i m => packRowCmd 3 i m
+  | .r12 i m => packRowCmd 12 i m
+  | .r46 i m => packRowCmd 46 i m
+  | .r38 i m => packRowCmd 38 i m
+  | .r148 i m => packRowCmd 148 i m
+  | .r145 i m => packRowCmd 145 i m
+  | .r74 i m => packRowCmd 74 i m
+  | .r17 i m => packRowCmd 17 i m
+  | .r45 i m => packRowCmd 45 i m
+  | .r147 i m => packRowCmd 147 i m
+  | .other w => w
+
+def dimsOkK (dgc : DenseGraphCache) : Bool :=
+  Nat.ble dgc.nE 128 && Nat.ble dgc.nF 128 && Nat.ble dgc.nD 128 &&
+  Nat.ble dgc.nD3 128 && Nat.ble dgc.nD4 128 && Nat.ble dgc.nD5 128 && Nat.ble dgc.nD6 128
+
+noncomputable def runDenseRowsCmdK (dgc : DenseGraphCache) (dps : DenseDynState)
+    (infeas : Bool) (p : Nat) (allCmds : List RowCmd) (pr : Prec) (s1 : Nat)
+    (cmds : List RowCmd) : Nat → Nat → Nat → Nat → Nat → Nat → Bool :=
+  List.rec (motive := fun _ => Nat → Nat → Nat → Nat → Nat → Nat → Bool)
+    (fun aP aN tP tN gp gn =>
+      finish64 dgc dps infeas p (allCmds.map RowCmd.toWord) pr aP aN tP tN gp gn)
+    (fun cmd _ ih aP aN tP tN gp gn =>
+      match cmd with
+      | .r0 i m => rowK_0 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r13 i m => rowK_13 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r36 i m => rowK_36 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r22 i m => rowK_22 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r20 i m => rowK_20 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r5 i m => rowK_5 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r18 i m => rowK_18 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r6 i m => rowK_6 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r25 i m => rowK_25 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r9 i m => rowK_9 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r7 i m => rowK_7 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r10 i m => rowK_10 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r2 i m => rowK_2 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r19 i m => rowK_19 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r3 i m => rowK_3 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r12 i m => rowK_12 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r46 i m => rowK_46 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r38 i m => rowK_38 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r148 i m => rowK_148 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r145 i m => rowK_145 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r74 i m => rowK_74 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r17 i m => rowK_17 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r45 i m => rowK_45 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .r147 i m => rowK_147 dgc dps pr s1 i m aP aN tP tN gp gn ih
+      | .other w => stepRowK dgc dps pr s1 w aP aN tP tN gp gn ih)
+    cmds
+
+noncomputable def checkDenseLeafCmdK (dgc : DenseGraphCache) (dps : DenseDynState)
+    (infeas : Bool) (p : Nat) (cmds : List RowCmd) : Bool :=
+  Bool.casesOn (dimsOkK dgc) false
+    (Bool.casesOn (Nat.beq p 3)
+      (Bool.casesOn (Nat.beq p 4)
+        (Bool.casesOn (Nat.beq p 5)
+          (Bool.casesOn (Nat.beq p 6)
+            (Bool.casesOn (Nat.beq p 7) false
+              (runDenseRowsCmdK dgc dps infeas p cmds .p7 10000000 cmds 0 0 0 0 0 0))
+            (runDenseRowsCmdK dgc dps infeas p cmds .p6 1000000 cmds 0 0 0 0 0 0))
+          (runDenseRowsCmdK dgc dps infeas p cmds .p5 100000 cmds 0 0 0 0 0 0))
+        (runDenseRowsCmdK dgc dps infeas p cmds .p4 10000 cmds 0 0 0 0 0 0))
+      (runDenseRowsCmdK dgc dps infeas p cmds .p3 1000 cmds 0 0 0 0 0 0))
+
 end Kepler.Text.LP.DenseCore.Core

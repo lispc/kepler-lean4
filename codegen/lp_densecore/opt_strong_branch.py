@@ -1211,7 +1211,9 @@ def _worker_solve_static(job: dict) -> dict:
 
 
 def load_mx_subtrees(src_root: Path, seeds_dir: Path, t3_mx: dict):
-    parts = {nm: GDF.load_archive_part(src_root, nm) for nm in ("Tri", "Quad", "Pent", "Hex")}
+    repo = src_root.parent
+    _arch, _surv, parts = GDF.load_s2b_seeds(repo)
+    part_map = {nm: parts[nm.lower()] for nm in ("Tri", "Quad", "Pent", "Hex")}
     with tarfile.open(seeds_dir / "trees_2a_all16.tar.gz", "r:gz") as tf:
         members = {
             m.name: json.loads(tf.extractfile(m).read())
@@ -1232,7 +1234,7 @@ def load_mx_subtrees(src_root: Path, seeds_dir: Path, t3_mx: dict):
     for gi, hid, cls in GDF.MIXED16_MAP:
         m = re.match(r"(\w+)\[(\d+)\]", cls)
         assert m
-        faces0 = parts[m.group(1)][int(m.group(2))]
+        faces0 = part_map[m.group(1)][int(m.group(2))]
         dir_prefix = f"trees_2a/{gi}_{hid}"
         ov = t3_mx.get(gi, {})
 
@@ -1280,10 +1282,9 @@ def load_mx_subtrees(src_root: Path, seeds_dir: Path, t3_mx: dict):
 
 
 def load_m25_nonleaf_targets(repo: Path, src_root: Path, t3_m25: dict):
-    parts = [GDF.load_archive_part(src_root, nm) for nm in ("Tri", "Quad", "Pent", "Hex")]
-    arch = parts[0] + parts[1] + parts[2] + parts[3]
-    arch_map = {tuple(tuple(f) for f in g): i for i, g in enumerate(arch)}
-    surv_set = {i for i, g in enumerate(arch) if GDF.is_tame_tight_s7(g)}
+    arch, surv_idxs, _parts = GDF.load_s2b_seeds(repo)
+    surv_set = set(surv_idxs)
+    arch_map = {tuple(tuple(f) for f in arch[a]): a for a in surv_idxs}
     sys.path.insert(0, str(repo / "codegen/lp_m25"))
     import gen_m25_fleet as M25  # noqa: E402
     recs = M25.load_graphs_from_seed(
@@ -1291,7 +1292,10 @@ def load_m25_nonleaf_targets(repo: Path, src_root: Path, t3_m25: dict):
     )
     targets = []
     for rec in recs:
-        aidx = arch_map[tuple(tuple(f) for f in rec["faces0"])]
+        key = tuple(tuple(f) for f in rec["faces0"])
+        if key not in arch_map:
+            continue
+        aidx = arch_map[key]
         if aidx not in surv_set:
             continue
         hid = int(rec["hid"])
