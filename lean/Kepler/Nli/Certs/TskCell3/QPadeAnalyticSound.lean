@@ -8,6 +8,7 @@ module
 
 public import Kepler.Nli.Certs.TskCell3.QPadeAnalyticCore
 public import Kepler.Nli.Engines.RestCompact.Analytic56Sound
+public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 
 @[expose] public section
 

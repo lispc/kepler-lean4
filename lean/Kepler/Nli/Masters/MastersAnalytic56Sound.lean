@@ -8,6 +8,7 @@ module
 
 public import Kepler.Nli.Masters.MastersAnalytic56Core
 public import Kepler.Nli.Engines.RestCompact.Analytic56Sound
+public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 public import Kepler.Nli.Engines.RestCompact.CornerGuardSound
 public import Kepler.Nli.Engines.OxCompact.Y4Mono
 public import Kepler.Nli.Engines.OxCompact.ShapeBank

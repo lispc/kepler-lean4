@@ -483,18 +483,18 @@ private theorem w6_le_natCeilDivShift (a b : Nat) (hb : 0 < b) :
     rw [w6_shiftLeft56]; field_simp [ne_of_gt hpS, ne_of_gt hbR]] at hcl
 
 private theorem w6_pFloorDivScale_le (n d : Int) (hd : (0 : Int) < d) :
-    (pFloorDiv (n * pS56) d : ℝ) / (pSNat56 : ℝ) ≤ ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) := by
+    (pFloorDiv (n * (pSNat56 : Int)) d : ℝ) / (pSNat56 : ℝ) ≤ ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) := by
   have hpS := w6_pSNat_pos_R; have hdR : (0 : ℝ) < d := by exact_mod_cast hd
-  have hfl := div_le_div_of_nonneg_right (ms_pFloorDiv_le (n * pS56) d hd) hpS.le
-  rwa [show ((n * pS56 : Int) : ℝ) / (d : ℝ) / (pSNat56 : ℝ) = ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) by
-    push_cast; rw [w6_pS56_eq]; field_simp [ne_of_gt hpS, ne_of_gt hdR]] at hfl
+  have hfl := div_le_div_of_nonneg_right (ms_pFloorDiv_le (n * (pSNat56 : Int)) d hd) hpS.le
+  rwa [show ((n * (pSNat56 : Int) : Int) : ℝ) / (d : ℝ) / (pSNat56 : ℝ) = ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) by
+    push_cast; field_simp [ne_of_gt hpS, ne_of_gt hdR]] at hfl
 
 private theorem w6_le_pCeilDivScale (n d : Int) (hd : (0 : Int) < d) :
-    ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) ≤ (pCeilDiv (n * pS56) d : ℝ) / (pSNat56 : ℝ) := by
+    ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) ≤ (pCeilDiv (n * (pSNat56 : Int)) d : ℝ) / (pSNat56 : ℝ) := by
   have hpS := w6_pSNat_pos_R; have hdR : (0 : ℝ) < d := by exact_mod_cast hd
-  have hcl := div_le_div_of_nonneg_right (ms_div_le_pCeilDiv (n * pS56) d hd) hpS.le
-  rwa [show ((n * pS56 : Int) : ℝ) / (d : ℝ) / (pSNat56 : ℝ) = ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) by
-    push_cast; rw [w6_pS56_eq]; field_simp [ne_of_gt hpS, ne_of_gt hdR]] at hcl
+  have hcl := div_le_div_of_nonneg_right (ms_div_le_pCeilDiv (n * (pSNat56 : Int)) d hd) hpS.le
+  rwa [show ((n * (pSNat56 : Int) : Int) : ℝ) / (d : ℝ) / (pSNat56 : ℝ) = ((n : ℝ) / (pSNat56 : ℝ)) / ((d : ℝ) / (pSNat56 : ℝ)) by
+    push_cast; field_simp [ne_of_gt hpS, ne_of_gt hdR]] at hcl
 
 private theorem w6_siMem_intBoundsToSI {lo hi : Int} {v : ℝ}
     (hlo : (lo : ℝ) / (pSNat56 : ℝ) ≤ v) (hhi : v ≤ (hi : ℝ) / (pSNat56 : ℝ)) :
@@ -757,15 +757,15 @@ theorem siMatanPt56_sound {x : Int} {fl fh fpl fph fppl fpph : Int}
       rcases Prod.mk.inj h23 with ⟨h2, h3⟩; rcases Prod.mk.inj h2 with ⟨rfl, rfl⟩; rcases Prod.mk.inj h3 with ⟨rfl, rfl⟩
       have hx0 : x = 0 := by simpa using hz
       subst hx0; have hzr : ((0 : Int) : ℝ) / pSNat56 = 0 := by simp
-      refine ⟨hxr_gt, by rw [hzr, lkB_matan_zero, w6_pS56_eq, div_self (ne_of_gt hpS)]; exact ⟨le_rfl, le_rfl⟩, ?_, ?_⟩
+      refine ⟨hxr_gt, by rw [hzr, lkB_matan_zero]; push_cast; rw [div_self (ne_of_gt hpS)]; exact ⟨le_rfl, le_rfl⟩, ?_, ?_⟩
       · rw [hzr, matanD_zero]
-        have heq : ((-pS56 : Int) : ℝ) / (3 : Int) / pSNat56 = -(1 / 3) := by push_cast; rw [w6_pS56_eq]; field_simp [ne_of_gt hpS]
-        exact ⟨by rw [← heq]; exact div_le_div_of_nonneg_right (ms_pFloorDiv_le (-pS56) 3 (by decide)) hpS.le,
-               by rw [← heq]; exact div_le_div_of_nonneg_right (ms_div_le_pCeilDiv (-pS56) 3 (by decide)) hpS.le⟩
+        have heq : ((-(pSNat56 : Int) : Int) : ℝ) / (3 : Int) / pSNat56 = -(1 / 3) := by push_cast; field_simp [ne_of_gt hpS]
+        exact ⟨by rw [← heq]; exact div_le_div_of_nonneg_right (ms_pFloorDiv_le (-(pSNat56 : Int)) 3 (by decide)) hpS.le,
+               by rw [← heq]; exact div_le_div_of_nonneg_right (ms_div_le_pCeilDiv (-(pSNat56 : Int)) 3 (by decide)) hpS.le⟩
       · rw [hzr, matanDD_zero]
-        have heq : ((2 * pS56 : Int) : ℝ) / (5 : Int) / pSNat56 = 2 / 5 := by push_cast; rw [w6_pS56_eq]; field_simp [ne_of_gt hpS]
-        exact ⟨by rw [← heq]; exact div_le_div_of_nonneg_right (ms_pFloorDiv_le (2 * pS56) 5 (by decide)) hpS.le,
-               by rw [← heq]; exact div_le_div_of_nonneg_right (ms_div_le_pCeilDiv (2 * pS56) 5 (by decide)) hpS.le⟩
+        have heq : ((2 * (pSNat56 : Int) : Int) : ℝ) / (5 : Int) / pSNat56 = 2 / 5 := by push_cast; field_simp [ne_of_gt hpS]
+        exact ⟨by rw [← heq]; exact div_le_div_of_nonneg_right (ms_pFloorDiv_le (2 * (pSNat56 : Int)) 5 (by decide)) hpS.le,
+               by rw [← heq]; exact div_le_div_of_nonneg_right (ms_div_le_pCeilDiv (2 * (pSNat56 : Int)) 5 (by decide)) hpS.le⟩
     · simp only [hz, Bool.false_eq_true, ↓reduceIte] at h
       by_cases hposQ : (0 < x) ∧ (x ≤ qtrInt56)
       · simp only [show (decide (0 < x) && decide (x ≤ qtrInt56)) = true by simp [hposQ.1, hposQ.2], ↓reduceIte, Option.some.injEq] at h
@@ -907,11 +907,11 @@ theorem siMatanPt56_sound {x : Int} {fl fh fpl fph fppl fpph : Int}
               have htwoX_pos : (0 : Int) < twoX := Int.ofNat_lt.mpr (Nat.mul_pos (by decide) hxN_pos)
               have htwoX_eq : (twoX : ℝ) / pSNat56 = 2 * xr := by
                 rw [hxr_eqN]; dsimp only [twoX, twoXN]; simp only [Int.ofNat_eq_natCast]; push_cast; ring
-              have hfp_lo : (pFloorDiv ((invLo - fhi) * pS56) twoX : ℝ) / pSNat56 ≤ matanD xr := by
+              have hfp_lo : (pFloorDiv ((invLo - fhi) * (pSNat56 : Int)) twoX : ℝ) / pSNat56 ≤ matanD xr := by
                 rw [matanD_of_ne (ne_of_gt hxr_pos), one_div_mul_eq_div]
                 refine le_trans (w6_pFloorDivScale_le (invLo - fhi) twoX htwoX_pos) ?_
                 rw [htwoX_eq, int_sub_div56]; exact div_le_div_of_nonneg_right (by linarith only [hinvLo, hfhi_ge]) (by positivity)
-              have hfp_hi : matanD xr ≤ (pCeilDiv ((invHi - flo) * pS56) twoX : ℝ) / pSNat56 := by
+              have hfp_hi : matanD xr ≤ (pCeilDiv ((invHi - flo) * (pSNat56 : Int)) twoX : ℝ) / pSNat56 := by
                 rw [matanD_of_ne (ne_of_gt hxr_pos), one_div_mul_eq_div]
                 refine le_trans ?_ (w6_le_pCeilDivScale (invHi - flo) twoX htwoX_pos)
                 rw [htwoX_eq, int_sub_div56]; exact div_le_div_of_nonneg_right (by linarith only [hinvHi, hflo_le]) (by positivity)

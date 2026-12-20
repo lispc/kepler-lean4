@@ -9,7 +9,7 @@ module
 
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpCore
 public import Kepler.Nli.Engines.AnalyticBase56.GeomSound
-public import Kepler.Nli.Engines.LpCompact.FlatCoreSoundBase
+public import Kepler.Nli.Engines.LpCompact.CoreSoundL2Plus
 
 @[expose] public section
 

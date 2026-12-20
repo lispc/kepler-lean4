@@ -9,7 +9,6 @@ module
 
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSoundBase
 public import Kepler.Nli.Engines.LpCompact.BridgesL2Plus
-public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 public import Kepler.Nli.Engines.OxCompact.Y4MonoBase
 
 @[expose] public section

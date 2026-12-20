@@ -13,7 +13,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core
-public import Kepler.Nli.Engines.LpCompact.FlatCore
+public import Kepler.Nli.Engines.LpCompact.FlatCoreV2
 
 @[expose] public section
 

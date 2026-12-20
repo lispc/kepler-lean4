@@ -12,6 +12,7 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Engines.RestCompact.Analytic56Sound
+public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 
 @[expose] public section
 

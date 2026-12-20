@@ -472,4 +472,90 @@ theorem fVB56_mem {b : CBox6} (hv : boxValidB b.lo b.hi = true)
 
 end FlatCoreSoundAux
 
+namespace V2Sound
+
+open OxI
+open Kepler.Nli.Engines.OxCompact (CBox6 qrRad boxValidB)
+
+private theorem pS56_eq_pSNat56 : (pS56 : ℝ) = (pSNat56 : ℝ) := by norm_num [pS56, pSNat56]
+
+private theorem fPackQR56_mem_v2 (q : QR) :
+    ((fPackQR56 q).lo : ℝ) / (pSNat56 : ℝ) ≤ (qrToQ q : ℝ) ∧
+    (qrToQ q : ℝ) ≤ ((fPackQR56 q).hi : ℝ) / (pSNat56 : ℝ) := by
+  have hpS := pSNat56_pos_R
+  have hdenI : (0 : Int) < (q.d : Int) + 1 := by omega
+  have hdenR : (0 : ℝ) < (q.d : ℝ) + 1 := by exact_mod_cast hdenI
+  have hqR : (qrToQ q : ℝ) = (q.n : ℝ) / ((q.d : ℝ) + 1) := by unfold qrToQ; push_cast; rfl
+  have hed : ∀ a : Int, ((Int.ediv a ((q.d : Int) + 1) : Int) : ℝ) ≤ (a : ℝ) / ((q.d : ℝ) + 1) := by
+    intro a
+    have hmul : ((q.d : Int) + 1) * a.ediv ((q.d : Int) + 1) ≤ a := by
+      have h1 := Int.mul_ediv_add_emod a ((q.d : Int) + 1)
+      have h2 := Int.emod_nonneg a (ne_of_gt hdenI)
+      change ((q.d : Int) + 1) * (a / ((q.d : Int) + 1)) ≤ a
+      linarith
+    rw [le_div_iff₀ hdenR]
+    have : (((q.d : Int) + 1 : Int) : ℝ) * (a.ediv ((q.d : Int) + 1) : ℝ) ≤ (a : ℝ) := by exact_mod_cast hmul
+    push_cast at this; linarith
+  have hlo := hed (q.n * pS56)
+  have hhi := hed (-(q.n * pS56))
+  push_cast at hlo hhi; rw [pS56_eq_pSNat56] at hlo hhi
+  unfold fPackQR56; dsimp only; rw [hqR]
+  constructor
+  · have h1 := div_le_div_of_nonneg_right hlo (le_of_lt hpS)
+    have hrw : (q.n : ℝ) * (pSNat56 : ℝ) / ((q.d : ℝ) + 1) / (pSNat56 : ℝ) = (q.n : ℝ) / ((q.d : ℝ) + 1) := by
+      field_simp [ne_of_gt hpS, ne_of_gt hdenR]
+    linarith
+  · have h1 := div_le_div_of_nonneg_right hhi (le_of_lt hpS)
+    have hrw : -((q.n : ℝ) * (pSNat56 : ℝ)) / ((q.d : ℝ) + 1) / (pSNat56 : ℝ) = -((q.n : ℝ) / ((q.d : ℝ) + 1)) := by
+      field_simp [ne_of_gt hpS, ne_of_gt hdenR]
+    push_cast; rw [neg_div]; linarith
+
+theorem flatBox56ToSBox_ok {b : CBox6} (hv : boxValidB b.lo b.hi = true) :
+    SBoxOk (flatBox56ToSBox (mkFlatBox56 b)) b where
+  valid := hv
+  c_mem := fun i => by
+    have hm : ∀ q : QR, siMem (fqiToSI (fPackQR56 q)) (qrToQ q : ℝ) :=
+      fun q => fqi_to_siMem (fPackQR56_mem_v2 q).1 (fPackQR56_mem_v2 q).2
+    fin_cases i <;> exact hm _
+  w_ge := fun i => by
+    have hnn : ∀ i : Fin 6, 0 ≤ (qrToQ (qrRad (b.lo i) (b.hi i)) : ℝ) := fun j => by
+      have hle := qrToQ_le_R (List.all_eq_true.mp hv j (List.mem_finRange j))
+      rw [qrRad_toQ_v2]; push_cast; linarith
+    have hw : ∀ j : Fin 6, (qrToQ (qrRad (b.lo j) (b.hi j)) : ℝ) ≤
+        ((fPackQRUp56 (qrRad (b.lo j) (b.hi j))).toNat : ℝ) / (pSNat56 : ℝ) := fun j => by
+      have h1 := (fPackQR56_mem_v2 (qrRad (b.lo j) (b.hi j))).2
+      have hpos : (0 : Int) ≤ fPackQRUp56 (qrRad (b.lo j) (b.hi j)) := by
+        have hR : (0 : ℝ) ≤ (fPackQRUp56 (qrRad (b.lo j) (b.hi j)) : ℝ) / (pSNat56 : ℝ) :=
+          le_trans (hnn j) h1
+        have := mul_nonneg hR (le_of_lt pSNat56_pos_R)
+        rw [div_mul_cancel₀ _ (ne_of_gt pSNat56_pos_R)] at this
+        exact_mod_cast this
+      have hto : ((fPackQRUp56 (qrRad (b.lo j) (b.hi j))).toNat : ℝ) =
+          (fPackQRUp56 (qrRad (b.lo j) (b.hi j)) : ℝ) := by
+        have : ((fPackQRUp56 (qrRad (b.lo j) (b.hi j))).toNat : Int) = fPackQRUp56 (qrRad (b.lo j) (b.hi j)) :=
+          Int.toNat_of_nonneg hpos
+        exact_mod_cast this
+      rw [hto]; exact h1
+    fin_cases i <;> exact hw _
+  a_eq := fun i => by
+    have hiff : ∀ z : Int, decide (0 < z) = decide (0 < z.toNat) := fun z => by
+      cases z <;> simp
+    fin_cases i <;> exact hiff _
+
+theorem sJetToFlatJet6_v (X : SJet56) : (sJetToFlatJet6 X).v = siToFQI X.val := by
+  cases X <;> rfl
+
+theorem sJetToFlatJet6_getG (X : SJet56) (i : Fin 6) :
+    (sJetToFlatJet6 X).getG i = siToFQI (X.getG i) := by
+  cases X <;> (fin_cases i <;> rfl)
+
+theorem sJetToFlatJet6_getE (X : SJet56) (i j : Fin 6) :
+    (sJetToFlatJet6 X).getE i j = siToFQI (X.getE i j) := by
+  cases X <;> (fin_cases i <;> fin_cases j <;> rfl)
+
+theorem sJetToFlatJet6_isConst (X : SJet56) : (sJetToFlatJet6 X).isConst = false := by
+  cases X <;> rfl
+
+end V2Sound
+
 end Kepler.Nli.Engines.LpCompact

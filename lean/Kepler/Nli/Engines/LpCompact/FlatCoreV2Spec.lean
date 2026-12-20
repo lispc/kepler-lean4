@@ -1,7 +1,7 @@
 /-
 Kepler.Nli.Engines.LpCompact.FlatCoreV2Spec — Specification Zero-Mathlib High-Speed `SI` + `Tree4` + Compact `SJet56` Engine.
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.OxCompact.Core`.
+STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.BoxQRCore`.
 Engineered specifically for Lean 4.36's C++ kernel reducer (`decide +kernel`):
 1. **Sign-Tagged Pure-`Nat` Interval `SI` (`zero | pos | neg | mix`)**:
    - Eliminates `FQI` projections, `Int.ofNat`/`Int.negSucc` matches, `Int.mul`/`add`/`sub`/`ediv`,
@@ -20,7 +20,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.OxCompact.Core
+public import Kepler.Nli.Engines.BoxQRCore
 
 @[expose] public section
 

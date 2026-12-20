@@ -15,21 +15,7 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 2000000
 
-/-! ## 1. Pure-`Init` 6-vector & box data structures -/
-
-/-- Pure-`Init` 6-element vector constructor (zero Mathlib `VecNotation` dependency). -/
-def vec6 {α : Type} (a0 a1 a2 a3 a4 a5 : α) : Fin 6 → α
-  | ⟨0, _⟩ => a0
-  | ⟨1, _⟩ => a1
-  | ⟨2, _⟩ => a2
-  | ⟨3, _⟩ => a3
-  | ⟨4, _⟩ => a4
-  | ⟨5, _⟩ => a5
-
-/-- Pure-`Init` 6D rational box (`OxI.QR` endpoints). -/
-structure CBox6 where
-  lo : Fin 6 → QR
-  hi : Fin 6 → QR
+/-! ## 1. Domain & compact leaf structures (`vec6`, `CBox6`, `qrMid`, `qrRad` re-exported from `BoxQRCore`) -/
 
 /-- Parameter tuple characterizing ANY of the 103 open Ox `gamma4fgcy` debts. -/
 structure OxDebtCfg where
@@ -51,14 +37,6 @@ structure CompactLeaf where
   s1 : QR
   s2 : QR
   s3 : QR
-
-/-- Exact midpoint of `[a, b]` in `OxI.QR`. -/
-def qrMid (a b : QR) : QR :=
-  if a.d == b.d then ⟨a.n + b.n, 2 * a.d + 1⟩ else (a.add b).mul dHalf
-
-/-- Exact half-width (radius) of `[a, b]` in `OxI.QR`. -/
-def qrRad (a b : QR) : QR :=
-  if a.d == b.d then ⟨b.n - a.n, 2 * a.d + 1⟩ else (b.sub a).mul dHalf
 
 /-! ## 2. Zero-Mathlib `SymK2` executable mirrors (tags `{0..7, 11}`) -/
 
@@ -482,13 +460,6 @@ def wpOfLeaf (lf : CompactLeaf) : Fin 6 → PInt :=
 
 /-! ## 5. Batch leaf checker -/
 
-def boxSubB (bSub bSup : CBox6) : Bool :=
-  (List.finRange 6).all fun i =>
-    (bSup.lo i).le (bSub.lo i) && (bSub.hi i).le (bSup.hi i)
-
-def boxValidB (lo hi : Fin 6 → QR) : Bool :=
-  (List.finRange 6).all fun i => (lo i).le (hi i)
-
 noncomputable def checkCompactLeaf (cfg : OxDebtCfg) (root : CBox6) (lf : CompactLeaf) : Bool :=
   boxSubB ⟨lf.lo, lf.hi⟩ root &&
   boxValidB lf.lo lf.hi &&
@@ -563,12 +534,6 @@ def oxIdxOf : Fin 3 → Fin 6 → Fin 6
 def cBoxPermSubB (p : Fin 6 → Fin 6) (bSub bSup : CBox6) : Bool :=
   (List.finRange 6).all fun i =>
     (bSup.lo i).le (bSub.lo (p i)) && (bSub.hi (p i)).le (bSup.hi i)
-
-def boxSplitLeft (b : CBox6) (d : Fin 6) (c : QR) : CBox6 :=
-  ⟨b.lo, fun i => if i = d then c else b.hi i⟩
-
-def boxSplitRight (b : CBox6) (d : Fin 6) (c : QR) : CBox6 :=
-  ⟨fun i => if i = d then c else b.lo i, b.hi⟩
 
 def checkCompactTree (certBoxes : Array CBox6) : CBox6 → CompactTree → Bool
   | cur, .cert idx =>

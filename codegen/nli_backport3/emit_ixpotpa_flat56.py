@@ -514,7 +514,6 @@ def main() -> None:
     # 1. IxpotpaFlat56Core.lean
     core_parts = [
         header,
-        "import Kepler.Nli.Engines.LpCompact.FlatCore",
         "import Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Core\n",
         "namespace Kepler.Nli.Backport3.IxpotpaFlat56Core\n",
         "open OxI",

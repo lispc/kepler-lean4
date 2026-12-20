@@ -1,7 +1,7 @@
 /-
 Kepler.Nli.Engines.FermatPoly.Core — Zero-Mathlib `x`-Space Polynomial `uy2` Engine (v2).
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.OxCompact.Core`
+STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.BoxQRCore`
 (pure `Init`, < 2 s compile).
 
 v2 Fast Kernel Engine Architecture (zero shard edits, True Standard Three):
@@ -21,7 +21,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.OxCompact.Core
+public import Kepler.Nli.Engines.BoxQRCore
 
 @[expose] public section
 

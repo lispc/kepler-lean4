@@ -14,7 +14,6 @@ module
 
 public import Kepler.Nli.Engines.RestCompact.Analytic56MulSound
 public import Kepler.Nli.Engines.RestCompact.RestBridge
-public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 
 @[expose] public section
 

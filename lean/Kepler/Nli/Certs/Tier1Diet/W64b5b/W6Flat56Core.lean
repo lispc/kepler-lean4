@@ -15,7 +15,8 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.LpCompact.FlatCore
+public import Kepler.Nli.Engines.LpCompact.CoreL2Plus
+public import Kepler.Nli.Engines.LpCompact.FlatCoreNatLeaf
 
 @[expose] public section
 
@@ -24,7 +25,7 @@ namespace Kepler.Nli.Tier1Diet.W64b5b
 open OxI
 open Kepler.Nli.Engines.OxCompact (vec6 CBox6 OxDebtCfg CompactLeaf
   boxValidB boxSubB boxSplitLeft boxSplitRight mkOxNodes)
-open Kepler.Nli.Engines.LpCompact (pS56 pSNat56 natCeilShift56 natCeilDiv
+open Kepler.Nli.Engines.LpCompact (pSNat56 natCeilShift56 natCeilDiv
   pFloorDiv pCeilDiv vec6Nat boxPinFace memSymPair cbox_ext
   FQI SI siAdd siSub siMul56 siNeg siToFQI siOne56
   atanLoNonNeg56 atanHiNonNeg56 oxLit7S56
@@ -188,9 +189,9 @@ and adaptive pure-`Nat`-shift power series for `-3/4 < x ≤ 1/4`. -/
 def siMatanPt56 (x : Int) : Option ((Int × Int) × (Int × Int) × (Int × Int)) :=
   if decide (x ≤ -threeQtrInt56) then none
   else if x == 0 then
-    some ((pS56, pS56),
-          (pFloorDiv (-pS56) 3, pCeilDiv (-pS56) 3),
-          (pFloorDiv (2 * pS56) 5, pCeilDiv (2 * pS56) 5))
+    some (((pSNat56 : Int), (pSNat56 : Int)),
+          (pFloorDiv (-(pSNat56 : Int)) 3, pCeilDiv (-(pSNat56 : Int)) 3),
+          (pFloorDiv (2 * (pSNat56 : Int)) 5, pCeilDiv (2 * (pSNat56 : Int)) 5))
   else if decide (0 < x) && decide (x ≤ qtrInt56) then
     let xN := x.toNat
     let N : Nat := matanPosN56 xN
@@ -230,8 +231,8 @@ def siMatanPt56 (x : Int) : Option ((Int × Int) × (Int × Int) × (Int × Int)
       let invHi : Int := Int.ofNat (natCeilDiv (pSNat56 <<< 56) opx)
       let twoXN := 2 * xN
       let twoX : Int := Int.ofNat twoXN
-      let fplo := pFloorDiv ((invLo - fhi) * pS56) twoX
-      let fphi := pCeilDiv ((invHi - flo) * pS56) twoX
+      let fplo := pFloorDiv ((invLo - fhi) * (pSNat56 : Int)) twoX
+      let fphi := pCeilDiv ((invHi - flo) * (pSNat56 : Int)) twoX
       let opx2Lo := (opx * opx) >>> 56
       let opx2Hi := natCeilShift56 (opx * opx)
       let num35 := 3 * pSNat56 + 5 * xN
@@ -242,8 +243,8 @@ def siMatanPt56 (x : Int) : Option ((Int × Int) × (Int × Int) × (Int × Int)
       let fx2Lo : Int := Int.ofNat ((twoXN * twoXN) >>> 56)
       let fx2Hi : Int := Int.ofNat (natCeilShift56 (twoXN * twoXN))
       if decide (0 < fx2Lo) && decide (0 < opx2Lo) then
-        let fpplo := if decide (0 ≤ nlo) then pFloorDiv (nlo * pS56) fx2Hi else pFloorDiv (nlo * pS56) fx2Lo
-        let fpphi := if decide (0 ≤ nhi) then pCeilDiv (nhi * pS56) fx2Lo else pCeilDiv (nhi * pS56) fx2Hi
+        let fpplo := if decide (0 ≤ nlo) then pFloorDiv (nlo * (pSNat56 : Int)) fx2Hi else pFloorDiv (nlo * (pSNat56 : Int)) fx2Lo
+        let fpphi := if decide (0 ≤ nhi) then pCeilDiv (nhi * (pSNat56 : Int)) fx2Lo else pCeilDiv (nhi * (pSNat56 : Int)) fx2Hi
         some ((flo, fhi), (fplo, fphi), (fpplo, fpphi))
       else none
 

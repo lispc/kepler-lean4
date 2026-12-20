@@ -16,6 +16,8 @@
 
 module
 
+public import Kepler.Nli.Engines.BoxQRCore
+
 @[expose] public section
 
 namespace OxI
@@ -24,103 +26,10 @@ namespace OxI
 /-- The `2^256` grid denominator. -/
 def roundB : Nat := 2 ^ 256
 
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:38
-structure QR where
-  n : Int
-  d : Nat
-  deriving DecidableEq, Repr
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:46
-def QR.add (a b : QR) : QR :=
-  ⟨a.n * ((b.d : Int) + 1) + b.n * ((a.d : Int) + 1), (a.d + 1) * (b.d + 1) - 1⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:49
-def QR.sub (a b : QR) : QR :=
-  ⟨a.n * ((b.d : Int) + 1) - b.n * ((a.d : Int) + 1), (a.d + 1) * (b.d + 1) - 1⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:52
-def QR.neg (a : QR) : QR := ⟨-a.n, a.d⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:54
-def QR.mul (a b : QR) : QR := ⟨a.n * b.n, (a.d + 1) * (b.d + 1) - 1⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:57
-def QR.inv (a : QR) : QR :=
-  if a.n = 0 then ⟨0, 0⟩
-  else if a.n < 0 then ⟨-((a.d : Int) + 1), a.n.natAbs - 1⟩
-  else ⟨(a.d : Int) + 1, a.n.natAbs - 1⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:63
-def QR.le (a b : QR) : Bool :=
-  decide (a.n * ((b.d : Int) + 1) ≤ b.n * ((a.d : Int) + 1))
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:67
-def QR.lt (a b : QR) : Bool :=
-  decide (a.n * ((b.d : Int) + 1) < b.n * ((a.d : Int) + 1))
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:70
-def QR.max (a b : QR) : QR := if a.le b then b else a
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:72
-def QR.min (a b : QR) : QR := if a.le b then a else b
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:75
-def QR.floor (a : QR) : Int := Int.ediv a.n ((a.d : Int) + 1)
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:78
-def QR.ceil (a : QR) : Int := -Int.ediv (-a.n) ((a.d : Int) + 1)
-
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:264
-structure QI where
-  lo : QR
-  hi : QR
-  deriving DecidableEq, Repr
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:272
-def QI.const (q : QR) : QI := ⟨q, q⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:274
-def QI.add (I J : QI) : QI := ⟨I.lo.add J.lo, I.hi.add J.hi⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:276
-def QI.neg (I : QI) : QI := ⟨I.hi.neg, I.lo.neg⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:278
-def QI.sub (I J : QI) : QI := I.add J.neg
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:280
-def QI.mul (I J : QI) : QI :=
-  ⟨QR.min (QR.min (I.lo.mul J.lo) (I.lo.mul J.hi))
-     (QR.min (I.hi.mul J.lo) (I.hi.mul J.hi)),
-   QR.max (QR.max (I.lo.mul J.lo) (I.lo.mul J.hi))
-     (QR.max (I.hi.mul J.lo) (I.hi.mul J.hi))⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:286
-def QI.inv (I : QI) : QI := ⟨QR.min I.lo.inv I.hi.inv, QR.max I.lo.inv I.hi.inv⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:288
-def QI.scale (q : QR) (I : QI) : QI := (QI.const q).mul I
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:291
-def QI.iabs (I : QI) : QR := QR.max I.hi I.lo.neg
-
 -- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:372
 def roundQI (I : QI) : QI :=
   ⟨⟨Int.ediv (I.lo.n * (roundB : Int)) ((I.lo.d : Int) + 1), roundB - 1⟩,
    ⟨-Int.ediv (-(I.hi.n * (roundB : Int))) ((I.hi.d : Int) + 1), roundB - 1⟩⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:472
-def dTwo : QR := ⟨2, 0⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:473
-def dHalf : QR := ⟨1, 1⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:474
-def dZero : QR := ⟨0, 0⟩
-
--- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:475
-def dOne : QR := ⟨1, 0⟩
 
 -- Kepler/Text/TaylorSecond/Wt0W/Wt0JetKit.lean:582
 def dZeroI : QI := QI.const dZero
@@ -212,17 +121,6 @@ def piV : QI :=
 def sol0V : QI :=
   ⟨⟨(551285596 : Int), 999999999⟩, ⟨(551285600 : Int), 999999999⟩⟩
 
-
--- Kepler/Text/TaylorSecond/NLI6/Jet6.lean:40
-structure Jet (n : Nat) where
-  v : QI
-  g : Fin n → QI
-  e : Fin n → Fin n → QI
-
-
--- Kepler/Text/TaylorSecond/NLI6/Jet6.lean:47
-def Jet.eL {n : Nat} (X : Jet n) (i j : Fin n) : QI :=
-  if _ : j ≤ i then X.e i j else X.e j i
 
 -- Kepler/Text/TaylorSecond/NLI6/Jet6.lean:51
 def dZeroJet (n : Nat) : Jet n :=
@@ -522,19 +420,6 @@ def dAtanWide {n : Nat} (w : Fin n → QR) (A : Jet n) : Jet n :=
     e := fun i j => roundQI (((US.mul (PA j)).mul (PA i)).add (UF.mul (A.e i j))) }
 
 
--- Kepler/Text/TaylorSecond/NLI6/Sound.lean:50
-structure NNode (n : Nat) where
-  op : Nat
-  a : Nat
-  b : Nat
-  p0 : QR
-  p1 : QR
-  p2 : QR
-  p3 : QR
-  n0 : Nat
-  n1 : Nat
-  lit : Jet n
-
 -- Kepler/Text/TaylorSecond/NLI6/Sound.lean:64
 structure NLICert (n : Nat) where
   lo : Fin n → QR
@@ -542,16 +427,6 @@ structure NLICert (n : Nat) where
   cq : Fin n → QR
   wq : Fin n → QR
   nodes : List (NNode n)
-
--- Kepler/Text/TaylorSecond/NLI6/Sound.lean:90
-def nthOptG {β : Type} : List β → Nat → Option β
-  | [], _ => none
-  | x :: _, 0 => some x
-  | _ :: xs, n + 1 => nthOptG xs n
-
--- Kepler/Text/TaylorSecond/NLI6/Sound.lean:95
-def idxGetG {β : Type} (prev : List β) (i : Nat) : Option β :=
-  nthOptG prev (prev.length - 1 - i)
 
 -- Kepler/Text/TaylorSecond/NLI6/Sound.lean:138
 noncomputable def evalStep {n : Nat} (cert : NLICert n) (prev : List (Jet n))
@@ -898,19 +773,6 @@ noncomputable def pRuleWith {n : Nat} (lit7 : NNode n → Option (PJet n))
          | _, _ => none
   | 7 => lit7 nd
   | _ => packJet <$> evalStep cert (pre.map PJet.toJet) nd
-
--- Kepler/Text/TaylorCert/PackedRule.lean:91
-def pKidsOK {n : Nat} (bound : Nat) (nd : NNode n) : Bool :=
-  match nd.op with
-  | 0 => true
-  | 1 => true
-  | 7 => true
-  | 5 => decide (nd.a < bound)
-  | 6 => decide (nd.a < bound)
-  | 8 => decide (nd.a < bound)
-  | 10 => decide (nd.a < bound)
-  | _ => decide (nd.a < bound) && decide (nd.b < bound)
-
 
 -- Kepler/Text/TaylorCert/PackedRule.lean:107
 def pWfNeed {n : Nat} (nd : NNode n) : Bool :=
