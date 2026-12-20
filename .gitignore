@@ -93,73 +93,17 @@ lean/Kepler/Nli/Certs/T11Direct/MonoPolyCerts.lean
 # 生成器与 sha256 清单在 codegen/lp_m3/；10 波 Sound + M3All19237（11 文件 / 4,751 行）保留 tracked。
 lean/Kepler/LP/M3/Fleet/B*Core.lean
 
-# Phase 2 Tier 1 Core Diet 零-Mathlib 生成分片（Wave D2-D4 63 文件 / 16.4k 行 > 5k 行门槛，ADR-10）：
-# 生成器与 sha256 清单在 codegen/nli_tier1_diet/；19 个核心/Close 模块保留 tracked。
-lean/Kepler/Nli/Certs/Tier1Diet/BiefShard*.lean
-lean/Kepler/Nli/Certs/Tier1Diet/Lp989Shard*.lean
-lean/Kepler/Nli/Certs/Tier1Diet/L2Lp_*/
-lean/Kepler/Nli/Certs/Tier1Diet/L2Omk/
+# ---------------------------------------------------------------------------
+# Active `Kepler.Spec` generated certificates (TRACKED in git since 2026-12-20)
+# ---------------------------------------------------------------------------
+# Per DECISIONS.md (ADR-10 upgrade, 2026-12-20), all active generated `.lean`
+# certificates under `Kepler.Spec` are explicitly tracked in git so ordinary
+# verifiers need only `elan` + `lake build` (no C/C++, GLPK, or codegen).
+# `codegen/` + seeds + `manifest*.sha256` + `scripts/materialize_certs.py`
+# are developer/maintainer regeneration & SHA-256 audit tools.
+# Only retired/legacy historical certificate families remain ignored below:
 lean/Kepler/Nli/Certs/Tier1Diet/L2T11_*/
-
-# Pilot 1 OXLZLEZ 4 Master Parametric Theorems 零-Mathlib 生成分片（186 文件 > 20 文件门槛，ADR-10）：
-# 生成器、1.6 MiB 紧凑种子与 sha256 清单在 codegen/nli_ox_4masters/；13 个引擎/主定理/CloseAll230 保留 tracked。
-lean/Kepler/Nli/Certs/OxCompact/Masters/Shards/
-
-# Phase 2 Tier 1 W6+W4b+W5b 零-Mathlib 生成分片（72 文件 / 43.4k 行 > 20 文件门槛，ADR-10）：
-# 生成器、2.3 MiB 紧凑种子与 sha256 清单在 codegen/nli_tier1_w64b5b/；10 个引擎/Close/NegCtl 模块保留 tracked。
-lean/Kepler/Nli/Certs/Tier1Diet/W64b5b/Shards/
-
-
-# Unified DenseCore hLP S7 Fleet 零-Mathlib 生成分片（189 文件 > 20 文件门槛，ADR-10）：
-# 生成器、3.3 MiB 紧凑种子与 sha256 清单在 codegen/lp_densecore/；18 个引擎/Sound/S7Filter/NegCtl/AllHlpS7 模块保留 tracked。
-lean/Kepler/LP/DenseCore/Fleet/
-
-# Route B2 StaticPeel 纯内核 Tri/Quad S7 零-Mathlib 生成分片（589 文件 > 20 文件门槛，ADR-10）：
-# 生成器与 sha256 清单在 codegen/static_peel/；手写 Static/StaticCert 模块保留 tracked。
-lean/Kepler/Graphs/StaticCert/TriCert*.lean
-lean/Kepler/Graphs/StaticCert/QuadCert*.lean
-lean/Kepler/Graphs/StaticCert/HexCert*.lean
-lean/Kepler/Graphs/StaticCert/PentCert*.lean
-
-# Kepler 2.0 Rest/QITNPEA + T11 7 Master Parametric Theorems 零-Mathlib 生成分片（58 文件 > 20 文件门槛，ADR-10）：
-# 生成器、677 KiB 紧凑种子与 sha256 清单在 codegen/nli_masters/；25 个引擎/主定理/NegControls 保留 tracked。
-lean/Kepler/Nli/Masters/Shards/
-
-# Stage 1 Polish Backport 3 零-Mathlib 生成分片（17 文件 / 10k+ 行 > 5k 行门槛，ADR-10）：
-# 生成器、1.07 MiB 紧凑种子与 sha256 清单在 codegen/nli_backport3/；7 个手写 Close/Bridge/NegCtl 保留 tracked。
-lean/Kepler/Nli/Certs/Backport3/Backport3PolyCore.lean
 lean/Kepler/Nli/Certs/Backport3/Cert111.lean
-lean/Kepler/Nli/Certs/Backport3/IyouAnalyticCert.lean
 lean/Kepler/Nli/Certs/Backport3/IyouSharpV2Core.lean
 lean/Kepler/Nli/Certs/Backport3/IyouSharpV2Cert.lean
 lean/Kepler/Nli/Certs/Backport3/IyouSharpV2Fold.lean
-lean/Kepler/Nli/Certs/Backport3/IxpotpaFlat56Core.lean
-lean/Kepler/Nli/Certs/Backport3/IxpotpaFlat56Cert.lean
-lean/Kepler/Nli/Certs/Backport3/IxpotpaFlat56Fold.lean
-lean/Kepler/Nli/Certs/Backport3/W0/
-
-
-
-
-# Wave W1-W3 LpCompact (flat56 / l2plus) 零-Mathlib 生成分片（373 文件 > 20 文件门槛，ADR-10）：
-# 生成器在 codegen/nli_lp_compact/emit_lp_l2plus.py，sha256 清单在 codegen/nli_lp_compact/manifest_lp_w{1,2,3}.sha256；
-# Flat56Bridge / CloseW1* / W2/{HelpersW2,CloseW2*} / W3/CloseW3* 保留 tracked。
-lean/Kepler/Nli/Certs/LpCompact/W1/Cert_*.lean
-lean/Kepler/Nli/Certs/LpCompact/W2/Cert_*.lean
-lean/Kepler/Nli/Certs/LpCompact/W3/Cert_*.lean
-
-# RestCompact Flat56 All-36 (34 Rest + 2 Tsk) 零-Mathlib 生成分片（291 文件 / 65.8k 行 > 20 文件门槛，ADR-10）：
-# 生成器、202 KiB 紧凑种子与 sha256 清单在 codegen/nli_rest_compact/；12 个引擎 + 16 个装配模块保留 tracked。
-lean/Kepler/Nli/Certs/RestCompact/Shards/
-
-# TskCell3 7 Legacy Extinction 零-Mathlib 生成分片（25 文件 / 2.2k 行 > 20 文件门槛，ADR-10）：
-# 生成器、紧凑 JSON 种子与 sha256 清单在 codegen/nli_tsk_cell3/；6 个 Core/Sound/Close 模块保留 tracked。
-lean/Kepler/Nli/Certs/TskCell3/Shards/
-
-# B4b-Phase1 QuadDirect 3/4-gon JEJTVGB 零-Mathlib 生成分片（90 文件 / 14.9k 行 > 20 文件门槛，ADR-10）：
-# 生成器、425 KiB 紧凑种子与 sha256 清单在 codegen/quad_direct/；手写 8 模块保留 tracked。
-lean/Kepler/Text/Local/QuadDirect/Shards/
-
-# B4b-Phase2 PentHexDirect 5/6-gon JEJTVGB 零-Mathlib 生成分片（315 文件 / 61.1k 行 > 20 文件门槛，ADR-10）：
-# 生成器、C 求解器与 sha256 清单在 codegen/penthex_direct/；手写 22 模块保留 tracked。
-lean/Kepler/Text/Local/PentHexDirect/Shards/
