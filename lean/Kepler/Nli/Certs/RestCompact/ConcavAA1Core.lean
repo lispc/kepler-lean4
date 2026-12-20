@@ -1,12 +1,12 @@
 /-
-Kepler.Nli.RestCompact.ConcavAA1Core — Zero-Mathlib Generalized 6-Axis `AA1` Concavity
-+ Auto-`sqrt` Corner `SI` Checker for `gamma4fgcy` tail banks.
+Kepler.Nli.RestCompact.ConcavAA1Core — Zero-Mathlib Generalized 6-Axis Pure-`Nat` `AA1`
+Concavity + Explicit Pre-Pruned `SplitTree` + Auto-`sqrt` Corner `SI` Checker.
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `WingAA1Core` and `LpCompact.FlatCore`.
-Reuses `AA6` (1st-order 56-bit affine arithmetic) and `SI` (56-bit interval arithmetic)
-to close ALL 6 remaining `RestCompact` tail banks (`RIBCYXUsym`, `IYOUOBFsym`,
-`ZTGIJCF4_{1_0_0_0, 1_1_0_0, 1_0_0_1, 0_0_1_1}`) by pure 6D -> 0D concavity elimination
-with ZERO shard leaf lists, ZERO `dchol`, ZERO `qc`, and ZERO `rad2` splits.
+STRICT ZERO-MATHLIB MODULE: imports ONLY `WingAA1Core` and `LpCompact.FlatCoreV2`.
+Reuses pure-`Nat` `AA6` (1st-order 56-bit affine arithmetic with sign-magnitude `AASN`,
+exact `aaScale2/3/4/Neg4`, 6-mul `aaSqr`, fused `aaVarAndSqr`, hoisted `y1dX1`) and `SI`
+(56-bit interval arithmetic) to close Target A (`RIBCYXUsym`, `IYOUOBFsym`) with ZERO
+wasted internal-node evaluations via `SplitTree`.
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
@@ -21,8 +21,9 @@ namespace Kepler.Nli.RestCompact.ConcavAA1
 
 open OxI
 open Kepler.Nli.Engines.OxCompact (CBox6 vec6 qrMid qrRad boxValidB boxSplitLeft boxSplitRight)
-open Kepler.Nli.OxCompact.Masters (AA6 aaPS56 aa4Mm1Pi aaGchi0 aaGchi1 aaTwo aaThree aaFour
-  aaNegFour aaPackQR aaVar aaSqrVar aaAdd aaSub aaMul aaInvPos aaPosB pickSplitDimAA)
+open Kepler.Nli.OxCompact.Masters (AA6 aaPS56 aa4Mm1Pi aaGchi0 aaGchi1
+  aaPackQR aaVarAndSqr aaAdd aaSub aaMul aaSqr aaScale2 aaScale3 aaScale4 aaScaleNeg4
+  aaInvPos aaPosB pickSplitDimAA)
 open Kepler.Nli.Engines.LpCompact (SI siAddK siSubK siNegK siDblK siMul56K siInvPos56K
   siPackQR56K siAtanValue56K)
 
@@ -65,13 +66,14 @@ def boxEqDim (b : CBox6) (dim : Fin 6) : Bool :=
   let l := b.lo dim; let h := b.hi dim
   (l.n == h.n) && (l.d == h.d)
 
-/-! ## 2. Pre-Packed `ConcavAA1Cfg` & General `axis = 1` `AA6` Evaluator -/
+/-! ## 2. Pre-Packed `ConcavAA1Cfg` & General `axis = 1` Pure-`Nat` `AA6` Evaluator -/
 
 structure ConcavAA1Cfg where
   gQ : QR
   lm : Fin 6 → Bool
   cB : QR
   cC : QR
+  hasB : Bool
   ng0 : AA6
   dc1 : AA6
   twoDc1 : AA6
@@ -87,78 +89,76 @@ def packConcavAA1Cfg (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) : ConcavAA1Cfg
   let cm := aaMul aa4Mm1Pi negG
   let cBa := aaPackQR cB
   let cVol := aaMul (aaPackQR gQ) (aaPackQR ⟨1, 11⟩)
-  ⟨gQ, lm, cB, cC, ng0, dc1, twoDc1, cm, cBa, cVol⟩
+  let hasB := Int.casesOn cB.n (fun n => Bool.not (Nat.beq n Nat.zero)) (fun _ => true)
+  ⟨gQ, lm, cB, cC, hasB, ng0, dc1, twoDc1, cm, cBa, cVol⟩
 
-/-- Evaluate `-sqrt(Delta) * ∂²F/∂y₁²` in `AA6` for arbitrary `lmMask`, `gQ`, and `cB` at `bIdx`. -/
-def evalD2Slot1AA1 (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) (b : CBox6) : Option AA6 :=
-  let y0 := aaVar 0 (b.lo 0) (b.hi 0)
-  let y1 := aaVar 1 (b.lo 1) (b.hi 1)
-  let y2 := aaVar 2 (b.lo 2) (b.hi 2)
-  let y3 := aaVar 3 (b.lo 3) (b.hi 3)
-  let y4 := aaVar 4 (b.lo 4) (b.hi 4)
-  let y5 := aaVar 5 (b.lo 5) (b.hi 5)
-  let x0 := aaSqrVar 0 (b.lo 0) (b.hi 0)
-  let x1 := aaSqrVar 1 (b.lo 1) (b.hi 1)
-  let x2 := aaSqrVar 2 (b.lo 2) (b.hi 2)
-  let x3 := aaSqrVar 3 (b.lo 3) (b.hi 3)
-  let x4 := aaSqrVar 4 (b.lo 4) (b.hi 4)
-  let x5 := aaSqrVar 5 (b.lo 5) (b.hi 5)
+/-- Flat-coordinate pure-`Nat` `AA6` evaluator for `-sqrt(Delta) * ∂²F/∂y₁²` (zero closures). -/
+def evalD2Slot1AA1Flat (p : ConcavAA1Cfg)
+    (lm0 lm1 lm2 lm3 lm4 lm5 : Bool) (bIdx : Nat)
+    (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR) : Option AA6 :=
+  let yx0 := aaVarAndSqr 0 l0 h0; let y0 := yx0.1; let x0 := yx0.2
+  let yx1 := aaVarAndSqr 1 l1 h1; let y1 := yx1.1; let x1 := yx1.2
+  let yx2 := aaVarAndSqr 2 l2 h2; let y2 := yx2.1; let x2 := yx2.2
+  let yx3 := aaVarAndSqr 3 l3 h3; let y3 := yx3.1; let x3 := yx3.2
+  let yx4 := aaVarAndSqr 4 l4 h4; let y4 := yx4.1; let x4 := yx4.2
+  let yx5 := aaVarAndSqr 5 l5 h5; let y5 := yx5.1; let x5 := yx5.2
   let t18 := aaSub (aaAdd x1 x2) x3
   let t22 := aaSub (aaAdd x0 x2) x4
   let t25 := aaAdd x0 x1
   let t26 := aaSub t25 x5
-  let d31 := aaMul (aaMul x0 aaFour) (aaMul x1 x2)
-  let D := aaAdd (aaSub (aaSub (aaSub d31 (aaMul x0 (aaMul t18 t18)))
-                               (aaMul x1 (aaMul t22 t22)))
-                        (aaMul x2 (aaMul t26 t26)))
+  let d31 := aaMul (aaScale4 x0) (aaMul x1 x2)
+  let D := aaAdd (aaSub (aaSub (aaSub d31 (aaMul x0 (aaSqr t18)))
+                               (aaMul x1 (aaSqr t22)))
+                        (aaMul x2 (aaSqr t26)))
                  (aaMul (aaMul t18 t22) t26)
   let S := aaAdd (aaAdd t25 x2) (aaAdd (aaAdd x3 x4) x5)
-  let dX0 := aaAdd (aaMul (aaSub x5 x4) (aaSub x2 x1)) (aaMul x3 (aaSub (aaSub S (aaMul x3 aaTwo)) (aaMul x0 aaThree)))
-  let dX1 := aaAdd (aaMul (aaSub x3 x5) (aaSub x0 x2)) (aaMul x4 (aaSub (aaSub S (aaMul x4 aaTwo)) (aaMul x1 aaThree)))
-  let dX2 := aaAdd (aaMul (aaSub x3 x4) (aaSub x0 x1)) (aaMul x5 (aaSub (aaSub S (aaMul x5 aaTwo)) (aaMul x2 aaThree)))
-  let dX3 := aaAdd (aaMul (aaSub x4 x2) (aaSub x1 x5)) (aaMul x0 (aaSub (aaSub S (aaMul x0 aaTwo)) (aaMul x3 aaThree)))
-  let dX5 := aaAdd (aaMul (aaSub x3 x1) (aaSub x0 x4)) (aaMul x2 (aaSub (aaSub S (aaMul x2 aaTwo)) (aaMul x5 aaThree)))
+  let dX0 := aaAdd (aaMul (aaSub x5 x4) (aaSub x2 x1)) (aaMul x3 (aaSub (aaSub S (aaScale2 x3)) (aaScale3 x0)))
+  let dX1 := aaAdd (aaMul (aaSub x3 x5) (aaSub x0 x2)) (aaMul x4 (aaSub (aaSub S (aaScale2 x4)) (aaScale3 x1)))
+  let dX2 := aaAdd (aaMul (aaSub x3 x4) (aaSub x0 x1)) (aaMul x5 (aaSub (aaSub S (aaScale2 x5)) (aaScale3 x2)))
+  let dX3 := aaAdd (aaMul (aaSub x4 x2) (aaSub x1 x5)) (aaMul x0 (aaSub (aaSub S (aaScale2 x0)) (aaScale3 x3)))
+  let dX5 := aaAdd (aaMul (aaSub x3 x1) (aaSub x0 x4)) (aaMul x2 (aaSub (aaSub S (aaScale2 x2)) (aaScale3 x5)))
   let abA := aaAdd y1 y0; let acA := aaAdd y1 y5; let bcA := aaAdd y0 y5
   let Ua := aaMul (aaMul (aaAdd abA y5) (aaSub abA y5)) (aaMul (aaSub acA y0) (aaSub bcA y1))
   let abB := aaAdd y1 y2; let acB := aaAdd y1 y3; let bcB := aaAdd y2 y3
   let Ub := aaMul (aaMul (aaAdd abB y3) (aaSub abB y3)) (aaMul (aaSub acB y2) (aaSub bcB y1))
   match aaInvPos Ua, aaInvPos Ub, aaInvPos D with
   | some invUa, some invUb, some invD =>
-      let mkBase (k : Fin 6) (yk : AA6) : AA6 :=
-        Bool.casesOn (lm k) p.cm (aaAdd p.ng0 (aaMul yk p.dc1))
-      let mkC (k : Fin 6) (yk : AA6) : AA6 :=
-        Bool.casesOn (decide (k = bIdx)) (mkBase k yk) (aaAdd (mkBase k yk) p.cBa)
-      let c1 := mkC 1 y1
-      let mkCd (k : Fin 6) (yk : AA6) : AA6 :=
-        Bool.casesOn (lm 1 && lm k)
-          (aaSub (aaMul (mkC k yk) y1) (aaMul c1 yk))
+      let addB (k : Nat) (a : AA6) : AA6 :=
+        Bool.casesOn p.hasB a (Bool.casesOn (Nat.beq k bIdx) a (aaAdd a p.cBa))
+      let mkBase (lk : Bool) (yk : AA6) : AA6 :=
+        Bool.casesOn lk p.cm (aaAdd p.ng0 (aaMul yk p.dc1))
+      let mkC (k : Nat) (lk : Bool) (yk : AA6) : AA6 := addB k (mkBase lk yk)
+      let mkCd (k : Nat) (lk : Bool) (yk : AA6) : AA6 :=
+        Bool.casesOn (lm1 && lk)
+          (aaSub (aaMul (mkC k lk yk) y1) (aaMul (mkC 1 lm1 y1) yk))
           (let d0 := aaMul p.ng0 (aaSub y1 yk)
-           let d1 := Bool.casesOn (decide (k = bIdx)) d0 (aaAdd d0 (aaMul p.cBa y1))
-           Bool.casesOn (decide ((1 : Fin 6) = bIdx)) d1 (aaSub d1 (aaMul p.cBa yk)))
-      let mkCm2 (k : Fin 6) (yk : AA6) : AA6 :=
-        Bool.casesOn (lm 1 && lm k)
-          (let ck := mkC k yk
-           Bool.casesOn (lm 1) ck (aaSub ck (aaMul yk p.twoDc1)))
-          (let m0 := aaSub p.ng0 (aaMul yk p.dc1)
-           Bool.casesOn (decide (k = bIdx)) m0 (aaAdd m0 p.cBa))
-      let cd0 := mkCd 0 y0; let cm2_0 := mkCm2 0 y0
-      let cd2 := mkCd 2 y2; let cm2_2 := mkCm2 2 y2
-      let cd3 := mkCd 3 y3; let cm2_3 := mkCm2 3 y3
-      let cd4 := mkCd 4 y4; let cm2_4 := mkCm2 4 y4
-      let cd5 := mkCd 5 y5; let cm2_5 := mkCm2 5 y5
+           Bool.casesOn p.hasB d0
+             (let d1 := Bool.casesOn (Nat.beq k bIdx) d0 (aaAdd d0 (aaMul p.cBa y1))
+              Bool.casesOn (Nat.beq 1 bIdx) d1 (aaSub d1 (aaMul p.cBa yk))))
+      let mkCm2 (k : Nat) (lk : Bool) (yk : AA6) : AA6 :=
+        Bool.casesOn (lm1 && lk)
+          (let ck := mkC k lk yk
+           Bool.casesOn lm1 ck (aaSub ck (aaMul yk p.twoDc1)))
+          (addB k (aaSub p.ng0 (aaMul yk p.dc1)))
+      let cd0 := mkCd 0 lm0 y0; let cm2_0 := mkCm2 0 lm0 y0
+      let cd2 := mkCd 2 lm2 y2; let cm2_2 := mkCm2 2 lm2 y2
+      let cd3 := mkCd 3 lm3 y3; let cm2_3 := mkCm2 3 lm3 y3
+      let cd4 := mkCd 4 lm4 y4; let cm2_4 := mkCm2 4 lm4 y4
+      let cd5 := mkCd 5 lm5 y5; let cm2_5 := mkCm2 5 lm5 y5
       let opp := aaMul cd4 y4
       let numA := aaAdd (aaMul (aaMul cd0 y0) dX2) (aaMul (aaMul cd5 y5) dX3)
       let termA := aaMul numA invUa
       let numB := aaAdd (aaMul (aaMul cd2 y2) dX0) (aaMul (aaMul cd3 y3) dX5)
       let termB := aaMul numB invUb
-      let alg1 := aaAdd (aaMul (aaMul y1 dX1) p.cVol) (aaMul (aaSub (aaSub opp termA) termB) aaTwo)
-      let twoY1 := aaMul y1 aaTwo
+      let y1dX1 := aaMul y1 dX1
+      let alg1 := aaAdd (aaMul y1dX1 p.cVol) (aaScale2 (aaSub (aaSub opp termA) termB))
+      let twoY1 := aaScale2 y1
       let ddX0 := aaMul twoY1 (aaSub (aaAdd x3 x4) x5)
-      let ddX1 := aaMul (aaMul y1 x4) aaNegFour
+      let ddX1 := aaScaleNeg4 (aaMul y1 x4)
       let ddX2 := aaMul twoY1 (aaSub (aaAdd x5 x4) x3)
       let ddX3 := aaMul twoY1 (aaSub (aaAdd x0 x4) x2)
       let ddX5 := aaMul twoY1 (aaSub (aaAdd x2 x4) x0)
-      let fourY1 := aaMul y1 aaFour
+      let fourY1 := aaScale4 y1
       let dUa := aaMul fourY1 (aaSub (aaAdd x0 x5) x1)
       let dUb := aaMul fourY1 (aaSub (aaAdd x2 x3) x1)
       let mOpp := aaMul cm2_4 y4
@@ -169,9 +169,15 @@ def evalD2Slot1AA1 (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) (b : 
       let mDTermA := aaMul (aaSub mDnA (aaMul termA dUa)) invUa
       let mDTermB := aaMul (aaSub mDnB (aaMul termB dUb)) invUb
       let mAlg1 := aaAdd (aaMul (aaAdd dX1 (aaMul y1 ddX1)) p.cVol)
-                         (aaMul (aaSub (aaSub mOpp mDTermA) mDTermB) aaTwo)
-      some (aaSub (aaMul alg1 (aaMul (aaMul y1 dX1) invD)) mAlg1)
+                         (aaScale2 (aaSub (aaSub mOpp mDTermA) mDTermB))
+      some (aaSub (aaMul alg1 (aaMul y1dX1 invD)) mAlg1)
   | _, _, _ => none
+
+/-- Evaluate `-sqrt(Delta) * ∂²F/∂y₁²` in `AA6` for arbitrary `lmMask`, `gQ`, and `cB` at `bIdx`. -/
+def evalD2Slot1AA1 (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) (b : CBox6) : Option AA6 :=
+  evalD2Slot1AA1Flat p (lm 0) (lm 1) (lm 2) (lm 3) (lm 4) (lm 5) bIdx.val
+    (b.lo 0) (b.lo 1) (b.lo 2) (b.lo 3) (b.lo 4) (b.lo 5)
+    (b.hi 0) (b.hi 1) (b.hi 2) (b.hi 3) (b.hi 4) (b.hi 5)
 
 def qrMidCompact (a b : QR) : QR :=
   let m := qrMid a b
@@ -183,6 +189,40 @@ def qrMidCompact (a b : QR) : QR :=
     if a.le c1 && c1.le b then c1
     else if a.le c2 && c2.le b then c2
     else m
+
+/-! ## 2b. Zero-Waste Explicit `SplitTree` Checker (0 Internal Evals, 0 `boxValidB`, 0 Closures) -/
+
+/-- Explicit binary space-partition tree with zero wasted internal evaluations. -/
+inductive SplitTree where
+  | leaf
+  | node (dim : Nat) (mid : QR) (left right : SplitTree)
+
+def checkD2Slot1TreeAux (p : ConcavAA1Cfg)
+    (lm0 lm1 lm2 lm3 lm4 lm5 : Bool) (bIdx : Nat) :
+    SplitTree → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → Bool
+  | .leaf, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5 =>
+      Option.casesOn (evalD2Slot1AA1Flat p lm0 lm1 lm2 lm3 lm4 lm5 bIdx l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5)
+        false aaPosB
+  | .node dim mid tl tr, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5 =>
+      match dim with
+      | 0 => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 mid h1 h2 h3 h4 h5 &&
+             checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr mid l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5
+      | 1 => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 h0 mid h2 h3 h4 h5 &&
+             checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr l0 mid l2 l3 l4 l5 h0 h1 h2 h3 h4 h5
+      | 2 => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 h0 h1 mid h3 h4 h5 &&
+             checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr l0 l1 mid l3 l4 l5 h0 h1 h2 h3 h4 h5
+      | 3 => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 h0 h1 h2 mid h4 h5 &&
+             checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr l0 l1 l2 mid l4 l5 h0 h1 h2 h3 h4 h5
+      | 4 => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 mid h5 &&
+             checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr l0 l1 l2 l3 mid l5 h0 h1 h2 h3 h4 h5
+      | _ => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 mid &&
+             checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr l0 l1 l2 l3 l4 mid h0 h1 h2 h3 h4 h5
+
+def checkD2Slot1Tree (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6)
+    (t : SplitTree) (b : CBox6) : Bool :=
+  checkD2Slot1TreeAux p (lm 0) (lm 1) (lm 2) (lm 3) (lm 4) (lm 5) bIdx.val t
+    (b.lo 0) (b.lo 1) (b.lo 2) (b.lo 3) (b.lo 4) (b.lo 5)
+    (b.hi 0) (b.hi 1) (b.hi 2) (b.hi 3) (b.hi 4) (b.hi 5)
 
 /-- Auto-bisecting `AA1` checker for `-sqrt(Delta) * ∂²F/∂y₁² > 0` on `b`. -/
 def checkD2Slot1AA1Depth (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) :
