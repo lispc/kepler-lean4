@@ -14,7 +14,6 @@
 -/
 module
 
-public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56B
 public import Kepler.Text.Local.PentHexDirect.Analytic5T1
 public import Kepler.Text.Local.PentHexDirect.Poly6Base
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB0
@@ -74,9 +73,9 @@ theorem ph_6T1_ear_le_hi {y0 y1 y2 d : ℝ}
       (2 ≤ a2 ∧ a2 ≤ 63 / 25) → a1 ≤ a2 → deltaY a0 a1 a2 (ear6Hi a1 a2) 2 2 < 0 := fun a0 a1 a2 ha0 ha1 ha2 h12 => by
     have hx := box_mem_pent (box := boxPh6T1EarInfeas) a0 a1 a2 ⟨63, 24⟩ (63 / 25) qr_val_252_ph
       (by simp [Box6Pent, boxPh6T1EarInfeas, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) ha0 ha1 ha2
-    have hsp := lin3DDelta_spec_56 boxPh6T1EarInfeas (mkQ 7 4) (mkQ 0 1) (mkQ 11 25) (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) (mkQ 0 1) true
-    have hres := checkLpTreeFlat56_single_sound _ _ none boxPh6T1EarInfeas hsp.1 hsp.2 [(1, 2)] treePh6T1EarInfeas certPh6T1EarInfeas
-      ![a0, a1, a2, 2, 2, 2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h12) trivial
+    have hsp := lin3DDeltaDirect_spec_ph boxPh6T1EarInfeas (mkQ 7 4) (mkQ 0 1) (mkQ 11 25) (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) (mkQ 0 1) true
+    have hres := checkPhTreeDirect_single_sound hsp [(1, 2)] treePh6T1EarInfeas certPh6T1EarInfeas
+      ![a0, a1, a2, 2, 2, 2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h12)
     simp only [lin3DDeltaTarget, lin3DDeltaVal, lin3Dd3, lin3Dd4, lin3Dd5, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hres
     norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hres
     rw [show (7 / 4 : ℝ) + 11 / 25 * (a1 + a2) = ear6Hi a1 a2 by unfold ear6Hi; ring] at hres; linarith
@@ -118,15 +117,15 @@ theorem ph_6T1_mid_delta_pos_301 {y0 y1 y2 d5 d6 : ℝ}
   have goD : ∀ (box : CBox6) (tree : LpTreeL2Plus) (sym : List (Fin 6 × Fin 6)) (d4_0 d4_1 d5_0 d5_1 : OxI.QR) (a0 a1 a2 : ℝ),
       Box6Pent box ⟨63, 24⟩ → (2 ≤ a0 ∧ a0 ≤ 63 / 25) → (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) →
       (∀ p ∈ sym, (![a0, a1, a2, (2 : ℝ), 2, 2] : Fin 6 → ℝ) p.1 ≤ (![a0, a1, a2, (2 : ℝ), 2, 2] : Fin 6 → ℝ) p.2) →
-      checkLpTreeFlat56 [mkPhLin3DDelta (mkQ 301 100) (mkQ 0 1) (mkQ 0 1) d4_0 d4_1 d5_0 d5_1 (mkQ 0 1) false] none sym box tree = true →
+      checkPhTreeDirect [evPhLin3DDelta (mkQ 301 100) (mkQ 0 1) (mkQ 0 1) d4_0 d4_1 d5_0 d5_1 (mkQ 0 1) false] sym box tree = true →
       0 < deltaY a0 a1 a2 (301 / 100) ((qrToQ d4_0 : ℝ) + (qrToQ d4_1 : ℝ) * (a0 + a2)) ((qrToQ d5_0 : ℝ) + (qrToQ d5_1 : ℝ) * (a0 + a1)) :=
     fun box tree sym d4_0 d4_1 d5_0 d5_1 a0 a1 a2 hb ha0 ha1 ha2 hsym hchk => by
-      have hsp := lin3DDelta_spec_56 box (mkQ 301 100) (mkQ 0 1) (mkQ 0 1) d4_0 d4_1 d5_0 d5_1 (mkQ 0 1) false
-      have hres := checkLpTreeFlat56_single_sound _ _ none box hsp.1 hsp.2 sym tree hchk _ (box_mem_pent a0 a1 a2 ⟨63, 24⟩ (63 / 25) qr_val_252_ph hb ha0 ha1 ha2) hsym trivial
+      have hsp := lin3DDeltaDirect_spec_ph box (mkQ 301 100) (mkQ 0 1) (mkQ 0 1) d4_0 d4_1 d5_0 d5_1 (mkQ 0 1) false
+      have hres := checkPhTreeDirect_single_sound hsp sym tree hchk _ (box_mem_pent a0 a1 a2 ⟨63, 24⟩ (63 / 25) qr_val_252_ph hb ha0 ha1 ha2) hsym
       simp only [lin3DDeltaTarget, lin3DDeltaVal, lin3Dd3, lin3Dd4, lin3Dd5, Bool.false_eq_true, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hres
       norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hres ⊢; exact hres
   have goSym : ∀ (box : CBox6) (tree : LpTreeL2Plus) (d4_0 d4_1 : OxI.QR), Box6Pent box ⟨63, 24⟩ →
-      checkLpTreeFlat56 [mkPhLin3DDelta (mkQ 301 100) (mkQ 0 1) (mkQ 0 1) d4_0 d4_1 d4_0 d4_1 (mkQ 0 1) false] none [(1, 2)] box tree = true →
+      checkPhTreeDirect [evPhLin3DDelta (mkQ 301 100) (mkQ 0 1) (mkQ 0 1) d4_0 d4_1 d4_0 d4_1 (mkQ 0 1) false] [(1, 2)] box tree = true →
       0 < deltaY y0 y1 y2 (301 / 100) ((qrToQ d4_0 : ℝ) + (qrToQ d4_1 : ℝ) * (y0 + y2)) ((qrToQ d4_0 : ℝ) + (qrToQ d4_1 : ℝ) * (y0 + y1)) :=
     fun box tree d4_0 d4_1 hb hchk => by
       rcases le_total y1 y2 with h12 | h21
@@ -222,21 +221,18 @@ theorem ph_6T1_mid_dy4_pos {y0 y1 y2 d4 d5 d6 : ℝ}
         box.lo 2 = l2 ∧ box.hi 2 = h2' ∧ box.lo 3 = ⟨301, 99⟩ ∧ box.hi 3 = h3' ∧
         box.lo 4 = ⟨301, 99⟩ ∧ box.hi 4 = ⟨397, 99⟩ ∧ box.lo 5 = ⟨301, 99⟩ ∧ box.hi 5 = ⟨397, 99⟩) →
       (a1lo ≤ a1 ∧ a1 ≤ a1hi) → (a2lo ≤ a2 ∧ a2 ≤ a2hi) → e4 ≤ e4hi → (∀ p ∈ sym, x p.1 ≤ x p.2) →
-      checkLpTreeFlat56 [mkPhDy4] none sym box tree = true → 0 < a1lo → 0 < a2lo →
+      checkPhTreeDirect [evPhDy4] sym box tree = true → 0 < a1lo → 0 < a2lo →
       (qrToQ l1 : ℝ) = a1lo → (qrToQ h1' : ℝ) = a1hi → (qrToQ l2 : ℝ) = a2lo → (qrToQ h2' : ℝ) = a2hi → (qrToQ h3' : ℝ) = e4hi →
       0 < num1 (rho a0) (rho a1) (rho a2) (xrr a1 a2 e4) (xrr a0 a2 e5) (xrr a0 a1 e6) := by
-    intro box sym tree l1 h1' l2 h2' h3' a1lo a1hi a2lo a2hi e4hi hb ha1b ha2b he4hi hsym hchk ha1p ha2p hl1 hh1 hl2 hh2 hh3
+    intro box sym tree l1 h1' l2 h2' h3' a1lo a1hi a2lo a2hi e4hi hb ha1b ha2b he4hi hsym hchk _ _ hl1 hh1 hl2 hh2 hh3
     rcases hb with ⟨l0, h0', rl1, rh1, rl2, rh2, l3, rh3, l4, h4', l5, h5'⟩
     have hq397 : (qrToQ ⟨(397 : Int), 99⟩ : ℝ) = 397 / 100 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
     have hx : (tBox box).mem x := mem_tBox_of_6_ph (by simpa [l0, h0', qr_val_2_ph, qr_val_252_ph, x] using ha0)
       (by simpa [rl1, rh1, hl1, hh1, x] using ha1b) (by simpa [rl2, rh2, hl2, hh2, x] using ha2b)
       (by simpa [l3, rh3, qr_val_301_ph, hh3, x] using ⟨he4.1, he4hi⟩)
       (by simpa [l4, h4', qr_val_301_ph, hq397, x] using he5) (by simpa [l5, h5', qr_val_301_ph, hq397, x] using he6)
-    have hpos : ∀ z, (tBox box).mem z → ∀ i : Fin 6, 0 < z i := fun z hz i => by
-      have hi := mem_tBox_coord_ph hz i
-      fin_cases i <;> simp [l0, rl1, rl2, l3, l4, l5, hl1, hl2, qr_val_2_ph, qr_val_301_ph] at hi ⊢ <;> linarith
-    have hres := cleanDeriv_pos_flat56_5 0 false (mkQ 0 1) mkPhDy4 (fun _ _ => rfl) box sym tree hpos hchk x hx hsym
-    simpa only [cleanDerivTarget, h0q, Bool.false_eq_true, ↓reduceIte, Fin.val_zero, add_zero, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
+    have hres := cleanDerivDirect_pos_ph 0 box sym tree hchk x hx hsym
+    simpa only [cleanDerivTarget, Bool.false_eq_true, ↓reduceIte, Fin.val_zero, add_zero, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
   have h113 : (qrToQ ⟨113, 49⟩ : ℝ) = 113 / 50 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   by_cases ha2_low : a2 ≤ 113 / 50
   · exact evalDy boxPh6T1Dy4LL [(1, 2)] treePh6T1Dy4LL ⟨2, 0⟩ ⟨113, 49⟩ ⟨2, 0⟩ ⟨113, 49⟩ ⟨187, 49⟩ 2 (113 / 50) 2 (113 / 50) (187 / 50)

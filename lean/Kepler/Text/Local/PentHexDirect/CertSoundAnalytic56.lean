@@ -881,4 +881,48 @@ theorem taum_ear_quasiconcave_to_flat_nonneg {y1 y2 y3 b_d d_lo d d_lb B : ℝ}
     linarith [mul_le_mul_of_nonneg_left hlb_le hb]
   · exact taum_ear_quasiconcave_to_flat h1 h2 h3 hb hlo hd1 hDpos hlb hDlb hB_lo hB_flat
 
+/-! ## 3. Shared Target Definitions for Direct `SJet56` Evaluators -/
+
+/-- Exact `num1` target matching `evPhLagNum1Of cDih`. -/
+noncomputable def lagrangeNum1Target5 (cDih : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  num1 ((1 / 2 : ℝ) * rho (x 0) + cDih) ((1 / 2 : ℝ) * rho (x 1) - cDih)
+    ((1 / 2 : ℝ) * rho (x 2) - cDih)
+    (xrr (x 1) (x 2) (x 3)) (xrr (x 0) (x 2) (x 4)) (xrr (x 0) (x 1) (x 5))
+
+/-- Pure linear target `c0 + c1*x0 + ... + c6*x5`. -/
+noncomputable def linearTarget56 (c0 c1 c2 c3 c4 c5 c6 : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  c0 + c1 * x 0 + c2 * x 1 + c3 * x 2 + c4 * x 3 + c5 * x 4 + c6 * x 5
+
+/-- Pure-polynomial dihedral-ratio target `deltaX4^2 - 4 * rSq * x0 * deltaY`. -/
+noncomputable def dihRatioPolyTarget56 (rSq : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  deltaX4 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) ^ 2 -
+    4 * rSq * (x 0 * x 0) * deltaY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
+
+noncomputable def lin3Dd3 (d3_0 s3_0 s3_1 : ℝ) (x : Fin 6 → ℝ) : ℝ := d3_0 + s3_0 * x 0 + s3_1 * (x 1 + x 2)
+noncomputable def lin3Dd4 (d4_0 s4 : ℝ) (x : Fin 6 → ℝ) : ℝ := d4_0 + s4 * (x 0 + x 2)
+noncomputable def lin3Dd5 (d5_0 s5 : ℝ) (x : Fin 6 → ℝ) : ℝ := d5_0 + s5 * (x 0 + x 1)
+
+noncomputable def lin3DDeltaVal (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  deltaY (x 0) (x 1) (x 2) (lin3Dd3 d3_0 s3_0 s3_1 x) (lin3Dd4 d4_0 s4 x) (lin3Dd5 d5_0 s5 x)
+
+noncomputable def lin3DDeltaTarget (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 cThr : ℝ) (neg : Bool)
+    (x : Fin 6 → ℝ) : ℝ :=
+  if neg then cThr - lin3DDeltaVal d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 x
+  else lin3DDeltaVal d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 x - cThr
+
+noncomputable def lin3DDirectTaumTarget
+    (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 c0 cy0 cy1 cy2 c3 : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  let d3 := lin3Dd3 d3_0 s3_0 s3_1 x
+  let d4 := lin3Dd4 d4_0 s4 x
+  let d5 := lin3Dd5 d5_0 s5 x
+  (if 0 < deltaY (x 0) (x 1) (x 2) d3 d4 d5 then taum (x 0) (x 1) (x 2) d3 d4 d5
+   else (rho (x 0) + rho (x 1) + rho (x 2)) * (Real.pi / 2) - (Real.pi + sol0)) +
+    c0 + cy0 * x 0 + cy1 * x 1 + cy2 * x 2 + c3 * d3
+
+/-- Exact `taumCombo + affine` target matching `mkEulerTaumNodes`. -/
+noncomputable def eulerTaumTarget (aDih c0 : ℝ) (cy : Fin 6 → ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  taum (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) +
+    aDih * dihY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) + c0 +
+    ∑ i : Fin 6, x i * cy i
+
 end Kepler.Text.Local.PentHexDirect

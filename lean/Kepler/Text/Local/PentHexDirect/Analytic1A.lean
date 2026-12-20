@@ -13,7 +13,6 @@
 -/
 module
 
-public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56A
 public import Kepler.Text.Local.PentHexDirect.CertSoundDirect56
 public import Kepler.Text.Local.PentHexDirect.Shards.CertSmall
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AEar
@@ -78,56 +77,6 @@ lemma shift_hi_of_d4_lt_ph {y d4 D B : ℝ} (hy : 0 < y) (hD : 0 < D) (hd4 : d4 
 lemma shift_lo_of_neg_d4_lt_ph {y d4 D B : ℝ} (hy : 0 < y) (hD : 0 < D) (hnd4 : -d4 < B) (hB : B ≤ y * (Real.sqrt D * 2)) : -d4 * (y * (Real.sqrt D * 2))⁻¹ < 1 := by
   have hden : 0 < y * (Real.sqrt D * 2) := by positivity
   rw [← div_eq_mul_inv, div_lt_iff₀ hden]; linarith
-private lemma mk_coord_pos_ph {root : CBox6} (hy : ∀ x, (tBox root).mem x → 2 ≤ x 0 ∧ 2 ≤ x 1 ∧ 2 ≤ x 2 ∧ 0 < x 3 ∧ 0 < x 4 ∧ 0 < x 5)
-    (x : Fin 6 → ℝ) (hx : (tBox root).mem x) (i : Fin 6) : 0 < x i := by
-  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := hy x hx; match i with | 0 | 1 | 2 | 3 | 4 | 5 => linarith
-private lemma mk_shift_lo_ph {cD : ℝ} (hcD : 0 < cD) {y d4 D B : ℝ} (hy : 2 ≤ y) (hDgt : cD < D) (hnd4 : -d4 < B) (hB : B ≤ 4 * Real.sqrt cD) :
-    -d4 * (y * (Real.sqrt D * 2))⁻¹ < 1 :=
-  shift_lo_of_neg_d4_lt_ph (by linarith) (lt_trans hcD hDgt) hnd4 (by have := Real.sqrt_le_sqrt hDgt.le; nlinarith [Real.sqrt_nonneg cD])
-
-theorem mk_lpCond_quad5_ph {root : CBox6} (D cD m0 B0 B1 B2 : ℤ) (l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 : ℤ)
-    (hD : 0 < D) (hcD : 0 < cD) (hl0 : 0 ≤ l0) (hl1 : 0 ≤ l1) (hl2 : 0 ≤ l2) (hl3 : 0 ≤ l3) (hl4 : 0 ≤ l4) (hl5 : 0 ≤ l5)
-    (hy_ge2 : ∀ x, (tBox root).mem x → 2 ≤ x 0 ∧ 2 ≤ x 1 ∧ 2 ≤ x 2 ∧ 0 < x 3 ∧ 0 < x 4 ∧ 0 < x 5)
-    (hsq : ∀ x, (tBox root).mem x → ((l0 : ℝ) / D ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ (h0 : ℝ) / D) ∧ ((l1 : ℝ) / D ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ (h1 : ℝ) / D) ∧
-      ((l2 : ℝ) / D ≤ x 2 * x 2 ∧ x 2 * x 2 ≤ (h2 : ℝ) / D) ∧ ((l3 : ℝ) / D ≤ x 3 * x 3 ∧ x 3 * x 3 ≤ (h3 : ℝ) / D) ∧
-      ((l4 : ℝ) / D ≤ x 4 * x 4 ∧ x 4 * x 4 ≤ (h4 : ℝ) / D) ∧ ((l5 : ℝ) / D ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ (h5 : ℝ) / D))
-    (hchkD : allCorners6_5 (fun a1 a2 a3 a4 a5 a6 => decide (cD * D * D * D < deltaXZ5 a1 a2 a3 a4 a5 a6)) l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 = true)
-    (hchk0 : allCorners6_5 (fun a1 a2 a3 a4 a5 a6 => decide (d4TanZ5 m0 a1 a2 a3 a4 a5 a6 < B0 * D * D)) l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 = true)
-    (hchk1 : allCorners6_5 (fun a1 a2 a3 a4 a5 a6 => decide (-deltaX4Z5 a1 a2 a3 a4 a5 a6 < B1 * D * D)) l1 h1 l2 h2 l0 h0 l4 h4 l5 h5 l3 h3 = true)
-    (hchk2 : allCorners6_5 (fun a1 a2 a3 a4 a5 a6 => decide (-deltaX4Z5 a1 a2 a3 a4 a5 a6 < B2 * D * D)) l2 h2 l0 h0 l1 h1 l5 h5 l3 h3 l4 h4 = true)
-    (hB0 : (B0 : ℝ) ≤ 4 * Real.sqrt (cD : ℝ)) (hB1 : (B1 : ℝ) ≤ 4 * Real.sqrt (cD : ℝ)) (hB2 : (B2 : ℝ) ≤ 4 * Real.sqrt (cD : ℝ)) :
-    LpDeltaCondQuad5 root where
-  coord_pos := mk_coord_pos_ph hy_ge2
-  delta_pos := fun x hx => let ⟨s0, s1, s2, s3, s4, s5⟩ := hsq x hx
-    lt_trans (by exact_mod_cast hcD) (deltaX_gt_of_allCorners5 D cD l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hl0 hl1 hl2 hl3 hl4 hl5 hchkD s0 s1 s2 s3 s4 s5)
-  shift_hi_0 := fun x hx => by
-    obtain ⟨hy0, _⟩ := hy_ge2 x hx; obtain ⟨s0, s1, s2, s3, s4, s5⟩ := hsq x hx
-    have hDgt : (cD : ℝ) < deltaXY x := deltaX_gt_of_allCorners5 D cD l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hl0 hl1 hl2 hl3 hl4 hl5 hchkD s0 s1 s2 s3 s4 s5
-    have hsq_le : Real.sqrt (cD : ℝ) ≤ Real.sqrt (deltaXY x) := Real.sqrt_le_sqrt hDgt.le
-    exact shift_hi_of_d4_lt_ph (by linarith) (lt_trans (by exact_mod_cast hcD) hDgt) (deltaX4_lt_of_allCorners5 D m0 B0 l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hchk0 s0 s1 s2 s3 s4 s5) (by nlinarith [Real.sqrt_nonneg (cD : ℝ)])
-  shift_lo_1 := fun x hx => let ⟨_, hy1, _⟩ := hy_ge2 x hx; let ⟨s0, s1, s2, s3, s4, s5⟩ := hsq x hx
-    mk_shift_lo_ph (by exact_mod_cast hcD) hy1 (deltaX_gt_of_allCorners5 D cD l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hl0 hl1 hl2 hl3 hl4 hl5 hchkD s0 s1 s2 s3 s4 s5)
-      (negDeltaX4_lt_of_allCorners5 D B1 l1 h1 l2 h2 l0 h0 l4 h4 l5 h5 l3 h3 hD hchk1 s1 s2 s0 s4 s5 s3) hB1
-  shift_lo_2 := fun x hx => let ⟨_, _, hy2, _⟩ := hy_ge2 x hx; let ⟨s0, s1, s2, s3, s4, s5⟩ := hsq x hx
-    mk_shift_lo_ph (by exact_mod_cast hcD) hy2 (deltaX_gt_of_allCorners5 D cD l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hl0 hl1 hl2 hl3 hl4 hl5 hchkD s0 s1 s2 s3 s4 s5)
-      (negDeltaX4_lt_of_allCorners5 D B2 l2 h2 l0 h0 l1 h1 l5 h5 l3 h3 l4 h4 hD hchk2 s2 s0 s1 s5 s3 s4) hB2
-
-theorem mk_lpCond_sigLe1_ph {root : CBox6} (D cD B0 : ℤ) (l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 : ℤ)
-    (hD : 0 < D) (hcD : 0 < cD) (hl0 : 0 ≤ l0) (hl1 : 0 ≤ l1) (hl2 : 0 ≤ l2) (hl3 : 0 ≤ l3) (hl4 : 0 ≤ l4) (hl5 : 0 ≤ l5)
-    (hy_ge2 : ∀ x, (tBox root).mem x → 2 ≤ x 0 ∧ 2 ≤ x 1 ∧ 2 ≤ x 2 ∧ 0 < x 3 ∧ 0 < x 4 ∧ 0 < x 5)
-    (hsq : ∀ x, (tBox root).mem x → ((l0 : ℝ) / D ≤ x 0 * x 0 ∧ x 0 * x 0 ≤ (h0 : ℝ) / D) ∧ ((l1 : ℝ) / D ≤ x 1 * x 1 ∧ x 1 * x 1 ≤ (h1 : ℝ) / D) ∧
-      ((l2 : ℝ) / D ≤ x 2 * x 2 ∧ x 2 * x 2 ≤ (h2 : ℝ) / D) ∧ ((l3 : ℝ) / D ≤ x 3 * x 3 ∧ x 3 * x 3 ≤ (h3 : ℝ) / D) ∧
-      ((l4 : ℝ) / D ≤ x 4 * x 4 ∧ x 4 * x 4 ≤ (h4 : ℝ) / D) ∧ ((l5 : ℝ) / D ≤ x 5 * x 5 ∧ x 5 * x 5 ≤ (h5 : ℝ) / D))
-    (hchkD : allCorners6_5 (fun a1 a2 a3 a4 a5 a6 => decide (cD * D * D * D < deltaXZ5 a1 a2 a3 a4 a5 a6)) l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 = true)
-    (hchk0 : allCorners6_5 (fun a1 a2 a3 a4 a5 a6 => decide (-deltaX4Z5 a1 a2 a3 a4 a5 a6 < B0 * D * D)) l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 = true)
-    (hB0 : (B0 : ℝ) ≤ 4 * Real.sqrt (cD : ℝ)) : LpDeltaCondSigLe1 root where
-  coord_pos := mk_coord_pos_ph hy_ge2
-  delta_pos := fun x hx => let ⟨s0, s1, s2, s3, s4, s5⟩ := hsq x hx
-    lt_trans (by exact_mod_cast hcD) (deltaX_gt_of_allCorners5 D cD l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hl0 hl1 hl2 hl3 hl4 hl5 hchkD s0 s1 s2 s3 s4 s5)
-  shift_lo_0 := fun x hx => let ⟨hy0, _⟩ := hy_ge2 x hx; let ⟨s0, s1, s2, s3, s4, s5⟩ := hsq x hx
-    mk_shift_lo_ph (by exact_mod_cast hcD) hy0 (deltaX_gt_of_allCorners5 D cD l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hl0 hl1 hl2 hl3 hl4 hl5 hchkD s0 s1 s2 s3 s4 s5)
-      (negDeltaX4_lt_of_allCorners5 D B0 l0 h0 l1 h1 l2 h2 l3 h3 l4 h4 l5 h5 hD hchk0 s0 s1 s2 s3 s4 s5) hB0
-
 /-! ## 2. Full 6D `deltaY > 0` & Certified `dy5` / `dy4` / `dy4_pro` Bounds -/
 
 private lemma deltaY_pos_corners_ph (cD l3 h3 l4 h4 l5 h5 : ℤ) (hcD : 0 < cD) (hl3 : 0 ≤ l3) (hl4 : 0 ≤ l4) (hl5 : 0 ≤ l5)
@@ -164,10 +113,8 @@ theorem ph_dy5_pos {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) 
     (by simpa [boxPhDy5, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1) (by simpa [boxPhDy5, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using h2)
     (by simpa [boxPhDy5, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using h3) (by simpa [boxPhDy5, vec6_3_ph, qr_val_252_ph, qr_val_301_ph] using h4)
     (by simpa [boxPhDy5, vec6_4_ph, qr_val_2_ph, qr_val_252_ph] using h5) (by simpa [boxPhDy5, vec6_5_ph, qr_val_2_ph, qr_val_252_ph] using h6)
-  have hpos := box_pos_of_mem (b := boxPhDy5) fun i => by fin_cases i <;> simp [boxPhDy5, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph, qr_val_2_ph, qr_val_252_ph]
-  have hres := cleanDeriv_pos_flat56_5 1 false (mkQ 0 1) mkPhDy5 (fun _ _ => rfl) boxPhDy5 [] treePhDy5 hpos certPhDy5 _ hx (by simp)
-  have h0q : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  simpa only [cleanDerivTarget, h0q, Bool.false_eq_true, ↓reduceIte, Fin.val_one, Fin.val_zero, add_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
+  have hres := cleanDerivDirect_pos_ph 1 boxPhDy5 [] treePhDy5 certPhDy5 _ hx (by simp)
+  simpa only [cleanDerivTarget, Bool.false_eq_true, ↓reduceIte, Fin.val_one, Fin.val_zero, add_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
 
 private lemma box_eq_bounds_ph (b : CBox6) (l3 u3 l4 u4 l5 u5 : ℝ)
     (hb : b.lo 0 = ⟨2, 0⟩ ∧ b.hi 0 = ⟨63, 24⟩ ∧ b.lo 1 = ⟨2, 0⟩ ∧ b.hi 1 = ⟨63, 24⟩ ∧ b.lo 2 = ⟨2, 0⟩ ∧ b.hi 2 = ⟨63, 24⟩)
@@ -190,22 +137,19 @@ private lemma ph_dy4_cert_pos {box : CBox6} {l3 h3 : OxI.QR} {tree : LpTreeL2Plu
       box.lo 2 = ⟨2, 0⟩ ∧ box.hi 2 = ⟨63, 24⟩ ∧ box.lo 3 = l3 ∧ box.hi 3 = h3 ∧
       box.lo 4 = ⟨63, 24⟩ ∧ box.hi 4 = ⟨301, 99⟩ ∧ box.lo 5 = ⟨63, 24⟩ ∧ box.hi 5 = ⟨301, 99⟩)
     (hl3 : (qrToQ l3 : ℝ) = y4lo) (hh3 : (qrToQ h3 : ℝ) = y4hi) (hl3_pos : 0 < y4lo)
-    (hchk : checkLpTreeFlat56 [mkPhDy4] none [(1, 2)] box tree = true)
+    (hchk : checkPhTreeDirect [evPhDy4] [(1, 2)] box tree = true)
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (h4 : y4lo ≤ y4 ∧ y4 ≤ y4hi) (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 63 / 25 ≤ y6 ∧ y6 ≤ 301 / 100) :
     0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 y4) (xrr y1 y3 y5) (xrr y1 y2 y6) := by
   rcases hb with ⟨l0, h0', l1, h1', l2, h2', rl3, rh3, l4, h4', l5, h5'⟩
   have hbox := box_eq_bounds_ph box y4lo y4hi (63 / 25) (301 / 100) (63 / 25) (301 / 100)
     ⟨l0, h0', l1, h1', l2, h2'⟩ ⟨rl3 ▸ hl3, rh3 ▸ hh3⟩ ⟨l4 ▸ qr_val_252_ph, h4' ▸ qr_val_301_ph⟩ ⟨l5 ▸ qr_val_252_ph, h5' ▸ qr_val_301_ph⟩
-  have hpos : ∀ z, (tBox box).mem z → ∀ i : Fin 6, 0 < z i := fun z hz i => by
-    obtain ⟨c0, c1, c2, c3, c4, c5⟩ := (hbox z).mp hz; fin_cases i <;> dsimp <;> linarith
   have hmain : ∀ a1 a2 a3 a4 a5 a6 : ℝ, (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) →
       (y4lo ≤ a4 ∧ a4 ≤ y4hi) → (63 / 25 ≤ a5 ∧ a5 ≤ 301 / 100) → (63 / 25 ≤ a6 ∧ a6 ≤ 301 / 100) → a2 ≤ a3 →
       0 < num1 (rho a1) (rho a2) (rho a3) (xrr a2 a3 a4) (xrr a1 a3 a5) (xrr a1 a2 a6) := fun a1 a2 a3 a4 a5 a6 ha1 ha2 ha3 ha4 ha5 ha6 h23 => by
-    have hres := cleanDeriv_pos_flat56_5 0 false (mkQ 0 1) mkPhDy4 (fun _ _ => rfl) box [(1, 2)] tree hpos hchk
+    have hres := cleanDerivDirect_pos_ph 0 box [(1, 2)] tree hchk
       ![a1, a2, a3, a4, a5, a6] ((hbox _).mpr ⟨ha1, ha2, ha3, ha4, ha5, ha6⟩) (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
-    have h0q : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-    simpa only [cleanDerivTarget, h0q, Bool.false_eq_true, ↓reduceIte, Fin.val_zero, add_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
+    simpa only [cleanDerivTarget, Bool.false_eq_true, ↓reduceIte, Fin.val_zero, add_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
   rcases le_total y2 y3 with h23 | h32
   · exact hmain y1 y2 y3 y4 y5 y6 h1 h2 h3 h4 h5 h6 h23
   · have hsw := hmain y1 y3 y2 y4 y6 y5 h1 h3 h2 h4 h6 h5 h32

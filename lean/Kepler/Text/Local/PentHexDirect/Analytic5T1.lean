@@ -13,7 +13,6 @@
 -/
 module
 
-public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56B
 public import Kepler.Text.Local.PentHexDirect.Analytic1A
 public import Kepler.Text.Local.PentHexDirect.SynqiwnAlg
 public import Kepler.Text.Local.PentHexDirect.PtolemyVpw
@@ -70,24 +69,7 @@ lemma ear_deltaX4_2_pos {y0 y1 y2 d : ℝ}
     deltaX4 (y2 * y2) (y1 * y1) (y0 * y0) 4 4 (d * d) by unfold deltaX4; ring]
   exact ear_deltaX4_1_pos h0 h2 h1 hd
 
-private lemma ear_d3_inv_pos {x : Fin 6 → ℝ} {k : Fin 6} {D : ℝ} (hk : 2 ≤ x k) (hD : 0 < D) :
-    0 < (x k * (Real.sqrt D * 2))⁻¹ :=
-  inv_pos.mpr (mul_pos (by linarith) (mul_pos (Real.sqrt_pos.mpr hD) (by norm_num)))
-
-theorem earLin3_spec_of_d3_ge_301 {root : CBox6}
-    (d3_0 s3_0 s3_1 c0 cy0 cy1 cy2 c3 : OxI.QR)
-    (hy : ∀ x, (tBox root).mem x → (2 ≤ x 0 ∧ x 0 ≤ 63 / 25) ∧ (2 ≤ x 1 ∧ x 1 ≤ 63 / 25) ∧ (2 ≤ x 2 ∧ x 2 ≤ 63 / 25))
-    (hd3 : ∀ x, (tBox root).mem x → 301 / 100 ≤ lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ s3_0 : ℝ) (qrToQ s3_1 : ℝ) x) :
-    Flat56DagSpec root (mkPhEarLin3Taum d3_0 s3_0 s3_1 c0 cy0 cy1 cy2 c3)
-      (lin3DDirectTaumTarget (qrToQ d3_0 : ℝ) (qrToQ s3_0 : ℝ) (qrToQ s3_1 : ℝ) 2 0 2 0
-        (qrToQ c0 : ℝ) (qrToQ cy0 : ℝ) (qrToQ cy1 : ℝ) (qrToQ cy2 : ℝ) (qrToQ c3 : ℝ)) := by
-  refine earLin3Taum_spec_56 root d3_0 s3_0 s3_1 c0 cy0 cy1 cy2 c3
-    (fun x hx i => by obtain ⟨h0, h1, h2⟩ := hy x hx; fin_cases i <;> dsimp <;> linarith)
-    (fun x hx hD => by obtain ⟨h0, h1, h2⟩ := hy x hx; have := ear_deltaX4_0_neg h0 h1 h2 (hd3 x hx); have he := ear_d3_inv_pos h0.1 hD; simp only [lin3DCycDX4, lin3Dd4, lin3Dd5] at *; norm_num at *; linarith [mul_pos (neg_pos.mpr this) he])
-    (fun x hx hD => by obtain ⟨h0, h1, h2⟩ := hy x hx; have := ear_deltaX4_1_pos h0 h1 h2 (hd3 x hx); have he := ear_d3_inv_pos h1.1 hD; simp only [lin3DCycDX4, lin3Dd4, lin3Dd5] at *; norm_num at *; linarith [mul_neg_of_neg_of_pos (neg_lt_zero.mpr this) he])
-    (fun x hx hD => by obtain ⟨h0, h1, h2⟩ := hy x hx; have := ear_deltaX4_2_pos h0 h1 h2 (hd3 x hx); have he := ear_d3_inv_pos h2.1 hD; simp only [lin3DCycDX4, lin3Dd4, lin3Dd5] at *; norm_num at *; linarith [mul_neg_of_neg_of_pos (neg_lt_zero.mpr this) he])
-
-theorem ear_deltaY_pos_of_y0_endpoints {y0 y0_hi y1 y2 d : ℝ}
+private lemma ear_deltaY_pos_of_y0_endpoints {y0 y0_hi y1 y2 d : ℝ}
     (h0 : 2 ≤ y0 ∧ y0 ≤ y0_hi) (hd : 0 < d)
     (hD2 : 0 < deltaY 2 y1 y2 d 2 2) (hDhi : 0 < deltaY y0_hi y1 y2 d 2 2) :
     0 < deltaY y0 y1 y2 d 2 2 := by
@@ -196,7 +178,10 @@ theorem ph_5T1_az_ge {y1 y2 y3 d : ℝ}
       (37 / 200 : ℝ) ^ 2 * (4 * (a1 * a1) * deltaY a1 a2 a3 (301 / 100) 2 2) ≤ deltaX4 (a1 * a1) (a2 * a2) (a3 * a3) ((301 / 100) * (301 / 100)) (2 * 2) (2 * 2) ^ 2 := fun a1 a2 a3 ha1 ha2 ha3 h23 => by
     have hx : (tBox boxPh5T1AzRatio).mem ![a1, a2, a3, 301 / 100, 2, 2] := mem_tBox_of_6_ph (by simpa [boxPh5T1AzRatio, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using ha1) (by simpa [boxPh5T1AzRatio, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using ha2)
       (by simpa [boxPh5T1AzRatio, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using ha3) (by simp [boxPh5T1AzRatio, vec6_3_ph, qr_val_301_ph]) (by simp [boxPh5T1AzRatio, vec6_4_ph, qr_val_2_ph]) (by simp [boxPh5T1AzRatio, vec6_5_ph, qr_val_2_ph])
-    have hres := dihRatioPoly_pos_flat56_56 (mkQ 1369 40000) mkPh5T1AzRatio (fun _ _ => rfl) boxPh5T1AzRatio [(1, 2)] treePh5T1AzRatio certPh5T1AzRatio ![a1, a2, a3, 301 / 100, 2, 2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
+    have hres := dihRatioPolyDirect_pos_ph (qrToQ (mkQ 1369 40000) : ℝ)
+      (siMul56 phSiFour (siPackQR56 (mkQ 1369 40000)))
+      (V2Sound.siMem_mul56 ((by unfold V2Sound.siMem phSiFour Kepler.Nli.Engines.LpCompact.pSNat56; norm_num) : V2Sound.siMem phSiFour 4) (V2Sound.siMem_packQR56 (mkQ 1369 40000)))
+      boxPh5T1AzRatio [(1, 2)] treePh5T1AzRatio certPh5T1AzRatio ![a1, a2, a3, 301 / 100, 2, 2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
     simp only [dihRatioPolyTarget56, show (qrToQ (mkQ 1369 40000) : ℝ) = (37 / 200 : ℝ) ^ 2 by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ], Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hres; linarith
   have hsq301 : (37 / 200 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 (301 / 100) 2 2) ≤ deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) ((301 / 100) * (301 / 100)) (2 * 2) (2 * 2) ^ 2 := by
     rcases le_total y2 y3 with h23 | h32; exact hmain y1 y2 y3 h1 h2 h3 h23
@@ -223,7 +208,10 @@ theorem ph_5T1_mid_dih_le {y1 y2 y3 d1 d2 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 
     have hx : (tBox boxPh5T1MidDihRatio).mem ![a1, a2, a3, 2, e1, e2] := mem_tBox_of_6_ph (by simpa [boxPh5T1MidDihRatio, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using ha1) (by simpa [boxPh5T1MidDihRatio, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using ha2)
       (by simpa [boxPh5T1MidDihRatio, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using ha3) (by simp [boxPh5T1MidDihRatio, vec6_3_ph, qr_val_2_ph])
       (by simpa [boxPh5T1MidDihRatio, vec6_4_ph, qr_val_301_ph, qr_val_3237_ph] using he1) (by simpa [boxPh5T1MidDihRatio, vec6_5_ph, qr_val_301_ph, qr_val_3237_ph] using he2)
-    have hres := dihRatioPoly_pos_flat56_56 (mkQ 62001 250000) mkPh5T1MidDihRatio (fun _ _ => rfl) boxPh5T1MidDihRatio [(1, 2)] treePh5T1MidDihRatio certPh5T1MidDihRatio ![a1, a2, a3, 2, e1, e2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
+    have hres := dihRatioPolyDirect_pos_ph (qrToQ (mkQ 62001 250000) : ℝ)
+      (siMul56 phSiFour (siPackQR56 (mkQ 62001 250000)))
+      (V2Sound.siMem_mul56 ((by unfold V2Sound.siMem phSiFour Kepler.Nli.Engines.LpCompact.pSNat56; norm_num) : V2Sound.siMem phSiFour 4) (V2Sound.siMem_packQR56 (mkQ 62001 250000)))
+      boxPh5T1MidDihRatio [(1, 2)] treePh5T1MidDihRatio certPh5T1MidDihRatio ![a1, a2, a3, 2, e1, e2] hx (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
     simp only [dihRatioPolyTarget56, show (qrToQ (mkQ 62001 250000) : ℝ) = (498 / 1000 : ℝ) ^ 2 by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ], Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hres; linarith
   have hsq : (498 / 1000 : ℝ) ^ 2 * (4 * (y1 * y1) * deltaY y1 y2 y3 2 d1 d2) ≤ deltaX4 (y1 * y1) (y2 * y2) (y3 * y3) (2 * 2) (d1 * d1) (d2 * d2) ^ 2 := by
     rcases le_total y2 y3 with h23 | h32; exact hmain y1 y2 y3 d1 d2 h1 h2 h3 hd1 hd2 h23
@@ -304,13 +292,13 @@ private lemma ear5_disj3_taum {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d : 
 private lemma ear5_delta_disj2 {box : CBox6} {tree : LpTreeL2Plus} {a1 a2 a3 d : ℝ} (h23 : a2 ≤ a3)
     (hx : (tBox box).mem ![a1, a2, a3, 2, 2, 2]) (d0 s0 s1 cGoal cl l1 l2 : OxI.QR) (neg : Bool)
     (hd : (qrToQ d0 : ℝ) + (qrToQ s0 : ℝ) * a1 + (qrToQ s1 : ℝ) * (a2 + a3) = d)
-    (hchk : checkLpTreeFlat56 [mkPhLin3DDelta d0 s0 s1 (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) cGoal neg,
-      mkPhLinear cl (mkQ 0 1) l1 l2 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] none [(1, 2)] box tree = true) :
+    (hchk : checkPhTreeDirect [evPhLin3DDelta d0 s0 s1 (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) cGoal neg,
+      evPhLinear cl (mkQ 0 1) l1 l2 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true) :
     (if neg then deltaY a1 a2 a3 d 2 2 < (qrToQ cGoal : ℝ) else (qrToQ cGoal : ℝ) < deltaY a1 a2 a3 d 2 2) ∨ 0 < (qrToQ cl : ℝ) + (qrToQ l1 : ℝ) * a2 + (qrToQ l2 : ℝ) * a3 := by
   have h0 : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
   have h2 : (qrToQ (mkQ 2 1) : ℝ) = 2 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
-  have hres := disj2_flat56_sound (lin3DDelta_spec_56 box d0 s0 s1 (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) cGoal neg)
-    (linear_spec_56 box cl (mkQ 0 1) l1 l2 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)) [(1, 2)] tree hchk ![a1, a2, a3, 2, 2, 2] hx
+  have hres := disj2_direct56_sound (lin3DDeltaDirect_spec_ph box d0 s0 s1 (mkQ 2 1) (mkQ 0 1) (mkQ 2 1) (mkQ 0 1) cGoal neg)
+    (linearDirect_spec_ph box cl (mkQ 0 1) l1 l2 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)) [(1, 2)] tree hchk ![a1, a2, a3, 2, 2, 2] hx
     (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
   simp only [lin3DDeltaTarget, lin3DDeltaVal, lin3Dd3, lin3Dd4, lin3Dd5, linearTarget56, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, h0, h2, zero_mul, add_zero, hd] at hres
   cases neg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hres ⊢ <;> rcases hres with h | h <;> [left; right; left; right] <;> linarith

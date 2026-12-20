@@ -13,10 +13,10 @@ Trust: zero `sorry`, zero `admit`, zero `axiom`, zero `native_decide`.
 module
 
 public import Kepler.Text.Local.PentHexDirect.CertCore56
+public import Kepler.Text.Local.PentHexDirect.CertSoundAnalytic56
+public import Kepler.Text.Local.PentHexDirect.CertSoundLeaf56
 public import Kepler.Text.Local.PentHexDirect.Lin3DAnalyticSound
 public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56Sound
-public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56A
-public import Kepler.Text.Local.PentHexDirect.CertSoundFolds56B
 
 @[expose] public section
 
@@ -122,6 +122,9 @@ private theorem phMulAff2_eq (box : SBox56) (av s : SI) (B : SJet56) :
 
 /-! ## 2. Constant Membership & `SActiveEncl → ActiveEncl` Bridge -/
 
+private theorem ph_siMem_half : V2Sound.siMem phSiHalf (1 / 2) := by
+  unfold V2Sound.siMem phSiHalf pSNat56; norm_num
+
 private theorem ph_siMem_two : V2Sound.siMem phSiTwo 2 := by
   unfold V2Sound.siMem phSiTwo pSNat56; norm_num
 
@@ -131,35 +134,43 @@ private theorem ph_siMem_three : V2Sound.siMem phSiThree 3 := by
 private theorem ph_siMem_four : V2Sound.siMem phSiFour 4 := by
   unfold V2Sound.siMem phSiFour pSNat56; norm_num
 
-private def phDummyBox : CBox6 :=
-  ⟨vec6 ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩,
-   vec6 ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩⟩
+private theorem ph_siMem_eight : V2Sound.siMem phSiEight 8 := by
+  unfold V2Sound.siMem phSiEight pSNat56; norm_num
 
-theorem ph_siMem_pi2 : V2Sound.siMem phSiPi2 (Real.pi / 2) :=
-  (lpLit7S56_sound (box := mkSBox56 phDummyBox) (b := phDummyBox)
-    (mk7 0) (.const phSiPi2) (fun _ => Real.pi / 2) rfl rfl).v_mem
+private theorem ph_siMem_sixteen : V2Sound.siMem phSiSixteen 16 := by
+  unfold V2Sound.siMem phSiSixteen pSNat56; norm_num
 
-theorem ph_siMem_pi4 : V2Sound.siMem phSiPi4 (Real.pi / 4) :=
-  (lpLit7S56_sound (box := mkSBox56 phDummyBox) (b := phDummyBox)
-    (mk7 1) (.const phSiPi4) (fun _ => Real.pi / 4) rfl rfl).v_mem
+theorem ph_siMem_pi2 : V2Sound.siMem phSiPi2 (Real.pi / 2) := by
+  obtain ⟨hm1, hm2⟩ := Kepler.Nli.Engines.OxCompact.pi_bounds_real
+  push_cast at hm1 hm2
+  exact ⟨by norm_num [phSiPi2, pSNat56]; linarith, by norm_num [phSiPi2, pSNat56]; linarith⟩
+
+theorem ph_siMem_pi4 : V2Sound.siMem phSiPi4 (Real.pi / 4) := by
+  obtain ⟨hm1, hm2⟩ := Kepler.Nli.Engines.OxCompact.pi_bounds_real
+  push_cast at hm1 hm2
+  exact ⟨by norm_num [phSiPi4, pSNat56]; linarith, by norm_num [phSiPi4, pSNat56]; linarith⟩
 
 theorem ph_siMem_threePi4 : V2Sound.siMem phSiThreePi4 (3 * (Real.pi / 4)) :=
   V2Sound.siMem_mul56 ph_siMem_three ph_siMem_pi4
 
-theorem ph_siMem_pi : V2Sound.siMem phSiPi Real.pi :=
-  (lpLit7S56_sound (box := mkSBox56 phDummyBox) (b := phDummyBox)
-    (mk7 2) (.const phSiPi) (fun _ => Real.pi) rfl rfl).v_mem
+theorem ph_siMem_pi : V2Sound.siMem phSiPi Real.pi := by
+  obtain ⟨hm1, hm2⟩ := Kepler.Nli.Engines.OxCompact.pi_bounds_real
+  push_cast at hm1 hm2
+  exact ⟨by norm_num [phSiPi, pSNat56]; linarith, by norm_num [phSiPi, pSNat56]; linarith⟩
 
-theorem ph_siMem_sol0 : V2Sound.siMem phSiSol0 sol0 :=
-  (lpLit7S56_sound (box := mkSBox56 phDummyBox) (b := phDummyBox)
-    (mk7 3) (.const phSiSol0) (fun _ => sol0) rfl rfl).v_mem
+theorem ph_siMem_sol0 : V2Sound.siMem phSiSol0 sol0 := by
+  obtain ⟨hm1, hm2⟩ := Kepler.Nli.Engines.OxCompact.sol0_bounds_real
+  push_cast at hm1 hm2
+  exact ⟨by norm_num [phSiSol0, pSNat56]; linarith, by norm_num [phSiSol0, pSNat56]; linarith⟩
 
 theorem ph_siMem_piPlusSol0 : V2Sound.siMem phSiPiPlusSol0 (Real.pi + sol0) :=
   V2Sound.siMem_add ph_siMem_pi ph_siMem_sol0
 
-theorem ph_siMem_rhoSlope : V2Sound.siMem phSiRhoSlope ((25 / 13 : ℝ) * const1) :=
-  (lpLit7S56_sound (box := mkSBox56 phDummyBox) (b := phDummyBox)
-    (mk7 5) (.const phSiRhoSlope) (fun _ => (25 / 13 : ℝ) * const1) rfl rfl).v_mem
+theorem ph_siMem_rhoSlope : V2Sound.siMem phSiRhoSlope ((25 / 13 : ℝ) * const1) := by
+  have hm1 : (((35095931 : ℚ) / ((199999999 : ℕ) + 1) : ℚ) : ℝ) ≤ const1 := mem_qConst1.1
+  have hm2 : const1 ≤ (((175479657 : ℚ) / ((999999999 : ℕ) + 1) : ℚ) : ℝ) := mem_qConst1.2
+  push_cast at hm1 hm2
+  exact ⟨by norm_num [phSiRhoSlope, pSNat56]; linarith, by norm_num [phSiRhoSlope, pSNat56]; linarith⟩
 
 theorem ph_siMem_halfRhoSlope :
     V2Sound.siMem phSiHalfRhoSlope ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) := by
@@ -186,60 +197,11 @@ private theorem ph_arctan_shift_hi {t : ℝ} (ht : -1 < t) :
     rw [h1, h2, div_eq_mul_inv]
   rw [hdiv] at h; linarith
 
-private theorem ph_fqiMem_of_siMem {I : SI} {v : ℝ} (h : V2Sound.siMem I v) :
-    fqiMem (siToFQI I) v := by
-  have h1 := V2Sound.siMem_iff_fqi.mp h
-  have hp : (pS56 : ℝ) = (pSNat56 : ℝ) := by norm_num [pS56, pSNat56]
-  unfold fqiMem; rw [hp]; exact h1
-
-private theorem ph_packQRUpNat56_pos_of_fPack {q : OxI.QR}
-    (h : (0 : Int) < fPackQRUp56 q) : 0 < packQRUpNat56 q := by
-  have hnum : (0 : Int) < q.n := by
-    by_contra hle; push Not at hle
-    have h1 : (0 : Int) ≤ -(q.n * pS56) := by
-      have : -(q.n * pS56) = (-q.n) * pS56 := by ring
-      rw [this]; exact mul_nonneg (by omega) (by decide)
-    have h2 : (0 : Int) ≤ Int.ediv (-(q.n * pS56)) ((q.d : Int) + 1) :=
-      Int.ediv_nonneg h1 (by omega)
-    unfold fPackQRUp56 at h; omega
-  have hqr : (0 : ℝ) < (qrToQ q : ℝ) := by
-    have hnumR : (0 : ℝ) < (q.n : ℝ) := by exact_mod_cast hnum
-    have hdenR : (0 : ℝ) < (q.d : ℝ) + 1 := by positivity
-    change (0 : ℝ) < (Kepler.Nli.Engines.OxCompact.qrVal q : ℝ)
-    rw [Kepler.Nli.Engines.OxCompact.qrVal_toR]; exact div_pos hnumR hdenR
-  have hge := V2Sound.packQRUpNat56_ge q
-  have hpS : (0 : ℝ) < (pSNat56 : ℝ) := by norm_num [pSNat56]
-  have hposR : (0 : ℝ) < (packQRUpNat56 q : ℝ) := by
-    have hdiv : (0 : ℝ) < (packQRUpNat56 q : ℝ) / (pSNat56 : ℝ) := lt_of_lt_of_le hqr hge
-    exact (div_pos_iff_of_pos_right hpS).mp hdiv
-  exact_mod_cast hposR
-
 private theorem ph_qrToQ_le {a b : OxI.QR} (h : a.le b = true) : (qrToQ a : ℝ) ≤ (qrToQ b : ℝ) := by
   exact_mod_cast (qrVal_le a b).mp h
 
 private theorem ph_qrToQ_lt {a b : OxI.QR} (h : a.lt b = true) : (qrToQ a : ℝ) < (qrToQ b : ℝ) := by
   exact_mod_cast (qrVal_lt a b).mp h
-
-private theorem ph_mkSBox_a_of_flat {b : CBox6} (i : Fin 6)
-    (hi : (mkFlatBox56 b).getA i = true) : (mkSBox56 b).a.get i = true := by
-  rw [mkSBox56_eq]
-  fin_cases i <;>
-    (simp only [mkFlatBox56, FlatBox56.getA, decide_eq_true_eq] at hi;
-     simp only [mkSBox56Spec, SBoxA.get, decide_eq_true_eq];
-     exact ph_packQRUpNat56_pos_of_fPack hi)
-
-private theorem ph_sActiveEncl_to_activeEncl {b : CBox6} {ff : (Fin 6 → ℝ) → ℝ} {X : SJet56}
-    (h : V2Sound.SActiveEncl (mkSBox56 b) b ff X) :
-    ActiveEncl b ff (sJetToFlatJet6 X) where
-  diff2 := fun x hx => h.diff2 x hx
-  v_mem := by rw [V2Sound.sJetToFlatJet6_v]; exact ph_fqiMem_of_siMem h.v_mem
-  g_mem := fun i hi => by
-    rw [V2Sound.sJetToFlatJet6_getG]
-    exact ph_fqiMem_of_siMem (h.g_mem i (ph_mkSBox_a_of_flat i hi))
-  e_mem := fun i j hi hj ξ hξ => by
-    rw [V2Sound.sJetToFlatJet6_getE]
-    exact ph_fqiMem_of_siMem (h.e_mem i j (ph_mkSBox_a_of_flat i hi) (ph_mkSBox_a_of_flat j hj) ξ hξ)
-  const_ok := fun hc => by rw [V2Sound.sJetToFlatJet6_isConst] at hc; cases hc
 
 /-! ## 3. Multi-Evaluator Direct Tree Soundness (`PhDirectSpec`, `checkPhTreeDirect_sound`) -/
 
@@ -450,6 +412,8 @@ theorem checkPhTreeDirect_sound
                   | nil => simp at hF0i; subst hF0i; rfl
               obtain ⟨ff, hAE, hff⟩ := hsp0.sound cur tags sqrts r hv hsub hr
               have hle := sCheckMonoDir56_sound hv hAE dim toHi hstep x hx
+              have hqr_eq : ∀ q : OxI.QR, V2Sound.qrToQ q = qrToQ q := fun _ => rfl
+              simp only [hqr_eq] at hle
               let xpin := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
               have hxpin : (tBox (boxPinFace cur dim toHi)).mem xpin := ph_boxPinFace_mem hx dim toHi
               have hsym' : ∀ p ∈ symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim),
@@ -858,38 +822,6 @@ private theorem evalPhDeltaDirect56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSB
     (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hxa1 hxa2) hxa3)
   exact ⟨_, hdel, ha1, ha2, ha3, fun x => by unfold deltaX; ring⟩
 
-private theorem evalPhSolDirect56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
-    {fy2 fa1 fa2 fa3 fSD : (Fin 6 → ℝ) → ℝ} {y2 a1 a2 a3 sqrtD sol : SJet56}
-    (hy2 : V2Sound.SActiveEncl (mkSBox56 b) b fy2 y2)
-    (ha1 : V2Sound.SActiveEncl (mkSBox56 b) b fa1 a1)
-    (ha2 : V2Sound.SActiveEncl (mkSBox56 b) b fa2 a2)
-    (ha3 : V2Sound.SActiveEncl (mkSBox56 b) b fa3 a3)
-    (hSD : V2Sound.SActiveEncl (mkSBox56 b) b fSD sqrtD)
-    (hev : evalPhSolDirect56 (mkSBox56 b) y2 a1 a2 a3 sqrtD = some sol) :
-    ∃ fSol : (Fin 6 → ℝ) → ℝ,
-      V2Sound.SActiveEncl (mkSBox56 b) b fSol sol ∧
-      (∀ x, fSol x = Real.arctan (fSD x * (x 0 * (x 1 * fy2 x) * 2 +
-        (x 0 * fa1 x + x 1 * fa2 x + x 2 * fa3 x))⁻¹) * 2) := by
-  unfold evalPhSolDirect56 at hev; dsimp only at hev
-  have hl0 := ph_linCoord0_encl hb; have hl1 := ph_linCoord1_encl hb; have hl2 := ph_linCoord2_encl hb
-  have h12 := ph_mulAff1_encl hb hl1 hy2
-  have h012 := ph_mulAff0_encl hb hl0 h12
-  have h0a1 := ph_mulAff0_encl hb hl0 ha1
-  have h1a2 := ph_mulAff1_encl hb hl1 ha2
-  have h2a3 := ph_mulAff2_encl hb hl2 ha3
-  have heA2 := V2Sound.sActiveEncl_add hb (ph_mulK hb h012 ph_siMem_two)
-    (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb h0a1 h1a2) h2a3)
-  split at hev
-  · cases hev
-  · rename_i invEA2 hinvE
-    have hinvEA2 := (V2Sound.sActiveEncl_inv hb heA2 hinvE).2
-    split at hev
-    · cases hev
-    · rename_i atSol hatS
-      injection hev with hsol; subst hsol
-      have hatSol := V2Sound.sActiveEncl_atan hb (V2Sound.sActiveEncl_mulS hb hSD hinvEA2) hatS
-      exact ⟨_, ph_mulK hb hatSol ph_siMem_two, fun _ => rfl⟩
-
 private theorem evalPhDihDirect56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
     (tag : Nat) {fS fDen fx1 fx2 fx3 fx4 fx5 fx6 : (Fin 6 → ℝ) → ℝ}
     {S yTwoSqrtD xk xb xc xd xe xf res : SJet56}
@@ -972,101 +904,6 @@ private theorem evalPhDihDirect56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox
         refine ⟨_, V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_const _ ph_siMem_pi2) hat, fun x _ => ?_⟩
         simp only [zero_sub, hd4_eq x]
 
-theorem evalPhTetraGeom56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
-    (hpos : ∀ x, (tBox b).mem x → ∀ i : Fin 6, 0 < x i)
-    (hu1 : ∀ x, (tBox b).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
-    (hu2 : ∀ x, (tBox b).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
-    (hu3 : ∀ x, (tBox b).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
-    (hea : ∀ x, (tBox b).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
-    {tags : Nat} {s0 s1 s2 s3 : OxI.QR} {sol dih0 dih1 dih2 : SJet56}
-    (hev : evalPhTetraGeom56 (mkSBox56 b) tags s0 s1 s2 s3 = some (sol, dih0, dih1, dih2)) :
-    ∃ (fSol fD0 fD1 fD2 : (Fin 6 → ℝ) → ℝ),
-      V2Sound.SActiveEncl (mkSBox56 b) b fSol sol ∧
-      V2Sound.SActiveEncl (mkSBox56 b) b fD0 dih0 ∧
-      V2Sound.SActiveEncl (mkSBox56 b) b fD1 dih1 ∧
-      V2Sound.SActiveEncl (mkSBox56 b) b fD2 dih2 ∧
-      (∀ x, (tBox b).mem x → fSol x = solY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) ∧
-      (∀ x, (tBox b).mem x → fD0 x = dihY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) ∧
-      (∀ x, (tBox b).mem x → fD1 x = dihY (x 1) (x 2) (x 0) (x 4) (x 5) (x 3)) ∧
-      (∀ x, (tBox b).mem x → fD2 x = dihY (x 2) (x 0) (x 1) (x 5) (x 3) (x 4)) := by
-  unfold evalPhTetraGeom56 at hev; dsimp only at hev
-  have hy0 := ph_mkCoord0_encl hb; have hy1 := ph_mkCoord1_encl hb; have hy2 := ph_mkCoord2_encl hb
-  have hy3 := ph_mkCoord3_encl hb; have hy4 := ph_mkCoord4_encl hb; have hy5 := ph_mkCoord5_encl hb
-  have hx0 := V2Sound.sActiveEncl_sqr hb hy0; have hx1 := V2Sound.sActiveEncl_sqr hb hy1
-  have hx2 := V2Sound.sActiveEncl_sqr hb hy2; have hx3 := V2Sound.sActiveEncl_sqr hb hy3
-  have hx4 := V2Sound.sActiveEncl_sqr hb hy4; have hx5 := V2Sound.sActiveEncl_sqr hb hy5
-  obtain ⟨fDel, hDel, ha1, ha2, ha3, hDel_eq⟩ := evalPhDeltaDirect56_sound hb hx0 hx1 hx2 hx3 hx4 hx5
-  split at hev
-  · cases hev
-  · rename_i sqrtD hsq
-    have ⟨hDelPos, hSD⟩ := V2Sound.sActiveEncl_sqrt hb hDel hsq
-    have hS := V2Sound.sActiveEncl_add hb
-      (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hx0 hx1) hx2)
-      (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hx3 hx4) hx5)
-    have h2SD := ph_mulK hb hSD ph_siMem_two
-    split at hev
-    · cases hev
-    · rename_i rSol hSolEv
-      obtain ⟨fSol, hSol, hSol_eq⟩ := evalPhSolDirect56_sound hb hy2 ha1 ha2 ha3 hSD hSolEv
-      have hDen0 := ph_mulAff0_encl hb (ph_linCoord0_encl hb) h2SD
-      have hDen1 := ph_mulAff1_encl hb (ph_linCoord1_encl hb) h2SD
-      have hDen2 := ph_mulAff2_encl hb (ph_linCoord2_encl hb) h2SD
-      split at hev
-      · cases hev
-      · rename_i rD0 hd0
-        split at hev
-        · cases hev
-        · rename_i rD1 hd1
-          split at hev
-          · cases hev
-          · rename_i rD2 hd2
-            injection hev with hEqTup; rcases hEqTup with ⟨rfl, rfl, rfl, rfl⟩
-            obtain ⟨fD0, hD0, hD0_eq⟩ := evalPhDihDirect56_sound hb (tags % 4) hS hDen0 hx0 hx1 hx2 hx3 hx4 hx5 (fun _ => by ring) hd0
-            obtain ⟨fD1, hD1, hD1_eq⟩ := evalPhDihDirect56_sound hb ((tags / 4) % 4) hS hDen1 hx1 hx2 hx0 hx4 hx5 hx3 (fun _ => by ring) hd1
-            obtain ⟨fD2, hD2, hD2_eq⟩ := evalPhDihDirect56_sound hb ((tags / 16) % 4) hS hDen2 hx2 hx0 hx1 hx5 hx3 hx4 (fun _ => by ring) hd2
-            refine ⟨fSol, fD0, fD1, fD2, hSol, hD0, hD1, hD2, ?_, ?_, ?_, ?_⟩
-            · clear hy0 hy1 hy2 hy3 hy4 hy5 hx0 hx1 hx2 hx3 hx4 hx5 hDel ha1 ha2 ha3 hSD hS h2SD hSol hDen0 hDen1 hDen2 hD0 hD1 hD2 hd0 hd1 hd2 hsq hSolEv
-              intro x hx
-              have hdpx : 0 < deltaXY x := by have := hDelPos x hx; rw [hDel_eq x] at this; exact this
-              have hsol_id := solY_eq_two_arctan_eulerA (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
-                (hpos x hx 0) (hpos x hx 1) (hpos x hx 2)
-                (hu1 x hx) (hu2 x hx) (hu3 x hx) (hea x hx) hdpx
-              have hea_eq : x 0 * (x 1 * x 2) * 2 +
-                  (x 0 * (x 1 * x 1 + x 2 * x 2 - x 3 * x 3) +
-                   x 1 * (x 0 * x 0 + x 2 * x 2 - x 4 * x 4) +
-                   x 2 * (x 0 * x 0 + x 1 * x 1 - x 5 * x 5)) =
-                  twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
-                unfold twoEulerAY; ring
-              rw [hSol_eq x, hDel_eq x, hea_eq, hsol_id]; unfold deltaY; rfl
-            · clear hy0 hy1 hy2 hy3 hy4 hy5 hx0 hx1 hx2 hx3 hx4 hx5 hDel ha1 ha2 ha3 hSD hS h2SD hSol hDen0 hDen1 hDen2 hD0 hD1 hD2 hd0 hd1 hd2 hsq hSolEv
-              intro x hx
-              have hdpx : 0 < deltaXY x := by have := hDelPos x hx; rw [hDel_eq x] at this; exact this
-              rw [hD0_eq x hx, hDel_eq x]
-              have hsq' : x 0 * (Real.sqrt (deltaXY x) * 2) = Real.sqrt (4 * (x 0 * x 0) * deltaXY x) := by
-                rw [ph_sqrt_4_mul_sq (hpos x hx 0)]; ring
-              rw [Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 0) hdpx]
-              simp only [deltaXY] at hsq' ⊢; rw [hsq']
-            · clear hy0 hy1 hy2 hy3 hy4 hy5 hx0 hx1 hx2 hx3 hx4 hx5 hDel ha1 ha2 ha3 hSD hS h2SD hSol hDen0 hDen1 hDen2 hD0 hD1 hD2 hd0 hd1 hd2 hsq hSolEv
-              intro x hx
-              have hdpx : 0 < deltaXY x := by have := hDelPos x hx; rw [hDel_eq x] at this; exact this
-              rw [hD1_eq x hx, hDel_eq x]
-              have hsym : deltaX (x 1 * x 1) (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) = deltaXY x := by
-                unfold deltaXY deltaX; ring
-              have hsq' : x 1 * (Real.sqrt (deltaXY x) * 2) = Real.sqrt (4 * (x 1 * x 1) * deltaXY x) := by
-                rw [ph_sqrt_4_mul_sq (hpos x hx 1)]; ring
-              rw [Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 1) (by rw [hsym]; exact hdpx), hsym]
-              simp only [deltaXY] at hsq' ⊢; rw [hsq']
-            · clear hy0 hy1 hy2 hy3 hy4 hy5 hx0 hx1 hx2 hx3 hx4 hx5 hDel ha1 ha2 ha3 hSD hS h2SD hSol hDen0 hDen1 hDen2 hD0 hD1 hD2 hd0 hd1 hd2 hsq hSolEv
-              intro x hx
-              have hdpx : 0 < deltaXY x := by have := hDelPos x hx; rw [hDel_eq x] at this; exact this
-              rw [hD2_eq x hx, hDel_eq x]
-              have hsym : deltaX (x 2 * x 2) (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) = deltaXY x := by
-                unfold deltaXY deltaX; ring
-              have hsq' : x 2 * (Real.sqrt (deltaXY x) * 2) = Real.sqrt (4 * (x 2 * x 2) * deltaXY x) := by
-                rw [ph_sqrt_4_mul_sq (hpos x hx 2)]; ring
-              rw [Kepler.Text.OxAtanBridge.dihY_eq_atn (hpos x hx 2) (by rw [hsym]; exact hdpx), hsym]
-              simp only [deltaXY] at hsq' ⊢; rw [hsq']
-
 private theorem phMulAff0K_eq (box : SBox56) (av s : SI) (B : SJet56) :
     phMulAff0K box av s B = phMulAff0 box av s B := by
   cases B with
@@ -1110,12 +947,6 @@ private theorem evalPhDeltaDirect56K_eq (box : SBox56) (x0 x1 x2 x3 x4 x5 : SJet
     evalPhDeltaDirect56K box x0 x1 x2 x3 x4 x5 = evalPhDeltaDirect56 box x0 x1 x2 x3 x4 x5 := by
   unfold evalPhDeltaDirect56K evalPhDeltaDirect56
   simp only [sSubJet56K_eq, sAddJet56K_eq, sMulJetS56K_eq, sSqrJet56K_eq, sMulJetK56K_eq]
-
-private theorem evalPhSolDirect56K_eq (box : SBox56) (y2 a1 a2 a3 sqrtD : SJet56) :
-    evalPhSolDirect56K box y2 a1 a2 a3 sqrtD = evalPhSolDirect56 box y2 a1 a2 a3 sqrtD := by
-  unfold evalPhSolDirect56K evalPhSolDirect56
-  simp only [bool_casesOn_ite, phMulAff0K_eq, phMulAff1K_eq, phMulAff2K_eq,
-    sAddJet56K_eq, sMulJetK56K_eq, sInvJet56K_eq, sAtanJet56K_eq, sMulJetS56K_eq]
 
 private theorem evalPhDihDirect56K_eq (box : SBox56) (tag : Nat) (S yTwoSqrtD xk xb xc xd xe xf : SJet56) :
     evalPhDihDirect56K box tag S yTwoSqrtD xk xb xc xd xe xf =
@@ -1912,5 +1743,190 @@ theorem linearDirect_spec_ph (root : CBox6) (c0 c1 c2 c3 c4 c5 c6 : OxI.QR) :
             (qrToQ c6 : ℝ) * V2Sound.boxMidV2 cur 5) := by ring
       rw [heq]; exact hvS) hc1 hc2 hc3 hc4 hc5 hc6
   exact ⟨_, h, fun x _ => by unfold linearTarget56; ring⟩
+
+/-! ## 6. Pure-Polynomial & Rational Direct `SJet56` Soundness (Retiring `Flat56`) -/
+
+private theorem phXrrJetK_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
+    {fa fb fc : (Fin 6 → ℝ) → ℝ} {ya yb yc r : SJet56}
+    (ha : V2Sound.SActiveEncl (mkSBox56 b) b fa ya)
+    (hbb : V2Sound.SActiveEncl (mkSBox56 b) b fb yb)
+    (hc : V2Sound.SActiveEncl (mkSBox56 b) b fc yc)
+    (hev : phXrrJetK (mkSBox56 b) ya yb yc = some r) :
+    ∃ f, V2Sound.SActiveEncl (mkSBox56 b) b f r ∧ ∀ x, V2Sound.boxMemV2 b x → f x = xrr (fa x) (fb x) (fc x) := by
+  unfold phXrrJetK at hev
+  simp only [sInvJet56K_eq, sMulJetS56K_eq, sMulJetK56K_eq, sSubJet56K_eq, sSqrJet56K_eq] at hev
+  split at hev
+  · cases hev
+  · rename_i invAB hinv
+    injection hev with hr; subst hr
+    obtain ⟨hne, hinvE⟩ := V2Sound.sActiveEncl_inv hb (V2Sound.sActiveEncl_mulS hb ha hbb) hinv
+    have hnum := ph_mulK hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_sqr hb hc)
+      (V2Sound.sActiveEncl_sqr hb (V2Sound.sActiveEncl_sub hb ha hbb))) ph_siMem_four
+    refine ⟨_, V2Sound.sActiveEncl_mulS hb hnum hinvE, fun x hx => ?_⟩
+    have hne' := ne_of_gt (hne rfl x hx)
+    have ha0 : fa x ≠ 0 := left_ne_zero_of_mul hne'
+    have hb0 : fb x ≠ 0 := right_ne_zero_of_mul hne'
+    unfold xrr; field_simp; ring
+
+private theorem phNum1JetK_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) b)
+    {f1 f2 f3 fu fv fw : (Fin 6 → ℝ) → ℝ} {e1 e2 e3 u v w : SJet56}
+    (h1 : V2Sound.SActiveEncl (mkSBox56 b) b f1 e1) (h2 : V2Sound.SActiveEncl (mkSBox56 b) b f2 e2)
+    (h3 : V2Sound.SActiveEncl (mkSBox56 b) b f3 e3) (hu : V2Sound.SActiveEncl (mkSBox56 b) b fu u)
+    (hv : V2Sound.SActiveEncl (mkSBox56 b) b fv v) (hw : V2Sound.SActiveEncl (mkSBox56 b) b fw w) :
+    ∃ f, V2Sound.SActiveEncl (mkSBox56 b) b f (phNum1JetK (mkSBox56 b) e1 e2 e3 u v w) ∧
+      ∀ x, f x = num1 (f1 x) (f2 x) (f3 x) (fu x) (fv x) (fw x) := by
+  unfold phNum1JetK
+  simp only [sMulJetS56K_eq, sSubJet56K_eq, sMulJetK56K_eq]
+  have ht1 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const 16 ph_siMem_sixteen) hu) h1
+  have ht2 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const 8 ph_siMem_eight) hv) h2
+  have ht3 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const 8 ph_siMem_eight) hw) h3
+  have hut := V2Sound.sActiveEncl_mulS hb hu (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_sub hb ht1 ht2) ht3)
+  have hvw := ph_mulK hb (V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb hv hw) (V2Sound.sActiveEncl_sub hb h2 h3)) ph_siMem_eight
+  exact ⟨_, ph_mulK hb (V2Sound.sActiveEncl_sub hb hut hvw) ph_siMem_four, fun x => by unfold num1; ring⟩
+
+/-- Family 5: Direct clean-slot derivative `num1` positivity (replaces `cleanDeriv_pos_flat56_5`). -/
+theorem cleanDerivDirect_pos_ph (slot : Fin 3) (root : CBox6)
+    (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hchk : checkPhTreeDirect [evPhCleanDeriv slot] symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      0 < cleanDerivTarget slot false 0 x := by
+  have hsp : PhDirectSpec root (evPhCleanDeriv slot) (cleanDerivTarget slot false 0) := by
+    refine ⟨fun cur _ _ R hv _ hev => ?_⟩
+    have hb := V2Sound.mkSBox56_ok hv
+    unfold evPhCleanDeriv at hev
+    simp only [bool_casesOn_ite, siAddK_eq, siMul56K_eq, siSubK_eq] at hev
+    have hy0 := ph_mkCoord0_encl hb; have hy1 := ph_mkCoord1_encl hb; have hy2 := ph_mkCoord2_encl hb
+    have hy3 := ph_mkCoord3_encl hb; have hy4 := ph_mkCoord4_encl hb; have hy5 := ph_mkCoord5_encl hb
+    have hr0 := ph_linAff0_encl (b := cur) ((25 / 13 : ℝ) * const1) 1 ph_siMem_rhoSlope
+      (V2Sound.siMem_add V2Sound.siMem_one (V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 0) ph_siMem_two) ph_siMem_rhoSlope))
+    have hr1 := ph_linAff1_encl (b := cur) ((25 / 13 : ℝ) * const1) 1 ph_siMem_rhoSlope
+      (V2Sound.siMem_add V2Sound.siMem_one (V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 1) ph_siMem_two) ph_siMem_rhoSlope))
+    have hr2 := ph_linAff2_encl (b := cur) ((25 / 13 : ℝ) * const1) 1 ph_siMem_rhoSlope
+      (V2Sound.siMem_add V2Sound.siMem_one (V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 2) ph_siMem_two) ph_siMem_rhoSlope))
+    have hreq : ∀ t : ℝ, 1 + (t - 2) * ((25 / 13 : ℝ) * const1) = rho t := fun t => by rw [rho_eq]; ring
+    split at hev
+    · cases hev
+    · rename_i u hu; obtain ⟨fu, hU, hUe⟩ := phXrrJetK_sound hb hy1 hy2 hy3 hu
+      split at hev
+      · cases hev
+      · rename_i v hv'; obtain ⟨fv, hV, hVe⟩ := phXrrJetK_sound hb hy0 hy2 hy4 hv'
+        split at hev
+        · cases hev
+        · rename_i w hw; obtain ⟨fw, hW, hWe⟩ := phXrrJetK_sound hb hy0 hy1 hy5 hw
+          split at hev
+          · injection hev with hR; subst hR
+            obtain ⟨f, hF, hFe⟩ := phNum1JetK_sound hb hr0 hr1 hr2 hU hV hW
+            refine ⟨f, hF, fun x hs => ?_⟩
+            rw [hFe x, hUe x hs, hVe x hs, hWe x hs, hreq, hreq, hreq]
+            unfold cleanDerivTarget; simp [show slot.val = 0 by assumption]
+          · injection hev with hR; subst hR
+            obtain ⟨f, hF, hFe⟩ := phNum1JetK_sound hb hr1 hr2 hr0 hV hW hU
+            refine ⟨f, hF, fun x hs => ?_⟩
+            rw [hFe x, hUe x hs, hVe x hs, hWe x hs, hreq, hreq, hreq]
+            unfold cleanDerivTarget; simp [show slot.val = 1 by assumption]
+          · injection hev with hR; subst hR
+            obtain ⟨f, hF, hFe⟩ := phNum1JetK_sound hb hr2 hr0 hr1 hW hU hV
+            refine ⟨f, hF, fun x hs => ?_⟩
+            rw [hFe x, hUe x hs, hVe x hs, hWe x hs, hreq, hreq, hreq]
+            unfold cleanDerivTarget
+            have h2 : slot.val = 2 := by
+              have hlt := slot.isLt
+              have hne0 : slot.val ≠ 0 := by intro h; exact absurd h (by assumption)
+              have hne1 : slot.val ≠ 1 := by intro h; exact absurd h (by assumption)
+              omega
+            simp [h2]
+  exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
+
+/-- Family 6: Direct Lagrange `num1` positivity (replaces `lagrangeNum1_pos_flat56_5`). -/
+theorem lagNum1Direct_pos_ph (cDih : ℝ) (cS : SI) (hcS : V2Sound.siMem cS cDih)
+    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hchk : checkPhTreeDirect [evPhLagNum1Of cS] symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      0 < lagrangeNum1Target5 cDih x := by
+  have hsp : PhDirectSpec root (evPhLagNum1Of cS) (lagrangeNum1Target5 cDih) := by
+    refine ⟨fun cur _ _ R hv _ hev => ?_⟩
+    have hb := V2Sound.mkSBox56_ok hv
+    unfold evPhLagNum1Of at hev
+    simp only [bool_casesOn_ite, siAddK_eq, siMul56K_eq, siSubK_eq] at hev
+    have hy0 := ph_mkCoord0_encl hb; have hy1 := ph_mkCoord1_encl hb; have hy2 := ph_mkCoord2_encl hb
+    have hy3 := ph_mkCoord3_encl hb; have hy4 := ph_mkCoord4_encl hb; have hy5 := ph_mkCoord5_encl hb
+    have hr := fun i : Fin 6 => V2Sound.siMem_mul56
+      (V2Sound.siMem_add V2Sound.siMem_one (V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem i) ph_siMem_two) ph_siMem_rhoSlope)) ph_siMem_half
+    have he0 := ph_linAff0_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) ((1 / 2 : ℝ) + cDih) ph_siMem_halfRhoSlope
+      (by rw [show (1 / 2 : ℝ) + cDih + (V2Sound.boxMidV2 cur 0 - 2) * ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) =
+            (1 + (V2Sound.boxMidV2 cur 0 - 2) * ((25 / 13 : ℝ) * const1)) * (1 / 2) + cDih by ring]; exact V2Sound.siMem_add (hr 0) hcS)
+    have he1 := ph_linAff1_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) ((1 / 2 : ℝ) - cDih) ph_siMem_halfRhoSlope
+      (by rw [show (1 / 2 : ℝ) - cDih + (V2Sound.boxMidV2 cur 1 - 2) * ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) =
+            (1 + (V2Sound.boxMidV2 cur 1 - 2) * ((25 / 13 : ℝ) * const1)) * (1 / 2) - cDih by ring]; exact V2Sound.siMem_sub (hr 1) hcS)
+    have he2 := ph_linAff2_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) ((1 / 2 : ℝ) - cDih) ph_siMem_halfRhoSlope
+      (by rw [show (1 / 2 : ℝ) - cDih + (V2Sound.boxMidV2 cur 2 - 2) * ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) =
+            (1 + (V2Sound.boxMidV2 cur 2 - 2) * ((25 / 13 : ℝ) * const1)) * (1 / 2) - cDih by ring]; exact V2Sound.siMem_sub (hr 2) hcS)
+    split at hev
+    · cases hev
+    · rename_i u hu; obtain ⟨fu, hU, hUe⟩ := phXrrJetK_sound hb hy1 hy2 hy3 hu
+      split at hev
+      · cases hev
+      · rename_i v hv'; obtain ⟨fv, hV, hVe⟩ := phXrrJetK_sound hb hy0 hy2 hy4 hv'
+        split at hev
+        · cases hev
+        · rename_i w hw; obtain ⟨fw, hW, hWe⟩ := phXrrJetK_sound hb hy0 hy1 hy5 hw
+          injection hev with hR; subst hR
+          obtain ⟨f, hF, hFe⟩ := phNum1JetK_sound hb he0 he1 he2 hU hV hW
+          exact ⟨f, hF, fun x hs => by
+            rw [hFe x, hUe x hs, hVe x hs, hWe x hs]; unfold lagrangeNum1Target5; rw [rho_eq, rho_eq, rho_eq]; congr 1 <;> ring⟩
+  exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
+
+/-- Family 7: Direct dihedral-ratio polynomial positivity (replaces `dihRatioPoly_pos_flat56_56`). -/
+theorem dihRatioPolyDirect_pos_ph (rSq : ℝ) (fourRSqS : SI) (h4r : V2Sound.siMem fourRSqS (4 * rSq))
+    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hchk : checkPhTreeDirect [evPhDihRatioPolyOf fourRSqS] symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      0 < dihRatioPolyTarget56 rSq x := by
+  have hsp : PhDirectSpec root (evPhDihRatioPolyOf fourRSqS) (dihRatioPolyTarget56 rSq) := by
+    refine ⟨fun cur _ _ R hv _ hev => ?_⟩
+    have hb := V2Sound.mkSBox56_ok hv
+    unfold evPhDihRatioPolyOf at hev
+    simp only [bool_casesOn_ite, evalPhDeltaDirect56K_eq, sSqrJet56K_eq, sAddJet56K_eq,
+      sSubJet56K_eq, sMulJetS56K_eq, sMulJetK56K_eq, Option.some.injEq] at hev
+    subst hev
+    have hx0 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord0_encl hb)
+    have hx1 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord1_encl hb)
+    have hx2 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord2_encl hb)
+    have hx3 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord3_encl hb)
+    have hx4 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord4_encl hb)
+    have hx5 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord5_encl hb)
+    obtain ⟨fDel, hDel, _, _, _, hDel_eq⟩ := evalPhDeltaDirect56_sound hb hx0 hx1 hx2 hx3 hx4 hx5
+    have hS := V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hx0 hx1) hx2)
+      (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hx3 hx4) hx5)
+    have hd4 := V2Sound.sActiveEncl_add hb
+      (V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb hx4 hx2) (V2Sound.sActiveEncl_sub hb hx1 hx5))
+      (V2Sound.sActiveEncl_mulS hb hx0 (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_sub hb hS (ph_mulK hb hx0 ph_siMem_two)) (ph_mulK hb hx3 ph_siMem_three)))
+    refine ⟨_, V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_sqr hb hd4) (ph_mulK hb (V2Sound.sActiveEncl_mulS hb hx0 hDel) h4r), fun x _ => ?_⟩
+    rw [hDel_eq x]; unfold dihRatioPolyTarget56 deltaY deltaX4; ring
+  exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
+
+/-- Family 8: Direct 3D linear-curve `deltaY` spec (replaces `lin3DDelta_spec_56`). -/
+theorem lin3DDeltaDirect_spec_ph (root : CBox6)
+    (d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 cThr : OxI.QR) (neg : Bool) :
+    PhDirectSpec root (evPhLin3DDelta d3_0 s3_0 s3_1 d4_0 s4 d5_0 s5 cThr neg)
+      (lin3DDeltaTarget (qrToQ d3_0 : ℝ) (qrToQ s3_0 : ℝ) (qrToQ s3_1 : ℝ)
+        (qrToQ d4_0 : ℝ) (qrToQ s4 : ℝ) (qrToQ d5_0 : ℝ) (qrToQ s5 : ℝ) (qrToQ cThr : ℝ) neg) := by
+  refine ⟨fun cur _ _ R hv _ hev => ?_⟩
+  have hb := V2Sound.mkSBox56_ok hv
+  unfold evPhLin3DDelta at hev
+  simp only [bool_casesOn_ite, phLin3DJet3K_eq, phLin3DJet4K_eq, phLin3DJet5K_eq,
+    evalPhDeltaDirect56K_eq, sSqrJet56K_eq, sSubJet56K_eq, siPackQR56K_eq, Option.some.injEq] at hev
+  have hx0 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord0_encl hb)
+  have hx1 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord1_encl hb)
+  have hx2 := V2Sound.sActiveEncl_sqr hb (ph_mkCoord2_encl hb)
+  have hx3 := V2Sound.sActiveEncl_sqr hb (ph_lin3Dd3_encl hb _ _ _ (V2Sound.siMem_packQR56 d3_0) (V2Sound.siMem_packQR56 s3_0) (V2Sound.siMem_packQR56 s3_1))
+  have hx4 := V2Sound.sActiveEncl_sqr hb (ph_lin3Dd4_encl hb _ _ (V2Sound.siMem_packQR56 d4_0) (V2Sound.siMem_packQR56 s4))
+  have hx5 := V2Sound.sActiveEncl_sqr hb (ph_lin3Dd5_encl hb _ _ (V2Sound.siMem_packQR56 d5_0) (V2Sound.siMem_packQR56 s5))
+  obtain ⟨fDel, hDel, _, _, _, hDel_eq⟩ := evalPhDeltaDirect56_sound hb hx0 hx1 hx2 hx3 hx4 hx5
+  have hc := V2Sound.sActiveEncl_const (box := mkSBox56 cur) (b := cur) (qrToQ cThr : ℝ) (V2Sound.siMem_packQR56 cThr)
+  have hqr_eq : ∀ q : OxI.QR, V2Sound.qrToQ q = qrToQ q := fun _ => rfl
+  cases neg
+  · subst hev; exact ⟨_, V2Sound.sActiveEncl_sub hb hDel hc, fun x _ => by rw [hDel_eq x]; unfold lin3DDeltaTarget lin3DDeltaVal deltaY; simp only [Bool.false_eq_true, ↓reduceIte, hqr_eq]⟩
+  · subst hev; exact ⟨_, V2Sound.sActiveEncl_sub hb hc hDel, fun x _ => by rw [hDel_eq x]; unfold lin3DDeltaTarget lin3DDeltaVal deltaY; simp only [↓reduceIte, hqr_eq]⟩
 
 end Kepler.Text.Local.PentHexDirect

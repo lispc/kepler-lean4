@@ -156,25 +156,26 @@ def py_mk_linear56(c0: F, c1: F, c2: F, c3: F, c4: F, c5: F, c6: F):
 
 
 def py_mk_dih_ratio_poly(r_sq: F):
+    """Exact op-for-op match for `CertCore56.evPhDihRatioPolyOf` (using `evalPhDeltaDirect56K`)."""
     p0 = E.py_lp_prelude()
     body = [
-        mk2(2, 7, 8), mk2(3, 24, 6), mk2(3, 25, 9), mk2(2, 10, 11), mk2(2, 26, 27),
-        mk2(3, 6, 7), mk2(2, 29, 8), mk2(2, 30, 9), mk2(3, 31, 10), mk2(2, 32, 11),
-        mk2(2, 6, 7), mk2(3, 34, 8), mk2(2, 35, 9), mk2(2, 36, 10), mk2(3, 37, 11),
-        mk2(4, 6, 9), mk2(4, 39, 28),
-        mk2(4, 7, 10), mk2(4, 41, 33),
-        mk2(4, 8, 11), mk2(4, 43, 38),
-        mk2(2, 40, 42), mk2(2, 45, 44),
-        mk2(4, 7, 8), mk2(4, 47, 9),
-        mk2(4, 6, 8), mk2(4, 49, 10),
-        mk2(4, 6, 7), mk2(4, 51, 11),
-        mk2(4, 10, 11), mk2(4, 9, 53),
-        mk2(2, 48, 50), mk2(2, 52, 54), mk2(2, 55, 56),
-        mk2(3, 46, 57),
-        mk2(4, 6, 28), mk2(3, 59, 39), mk2(3, 60, 47), mk2(2, 61, 41), mk2(2, 62, 43), mk2(3, 63, 53),
-        mk2(4, 64, 64),
-        mkc(r_sq), mk2(4, 66, 16), mk2(4, 67, 6), mk2(4, 68, 58),
-        mk2(3, 65, 69),
+        mk2(2, 7, 8), mk2(3, 24, 9),                                    # 24, 25 = a1
+        mk2(2, 6, 8), mk2(3, 26, 10),                                   # 26, 27 = a2
+        mk2(2, 6, 7), mk2(3, 28, 11),                                   # 28, 29 = a3
+        mk2(4, 25, 25), mk2(4, 6, 30),                                  # 30, 31 = xa1
+        mk2(4, 27, 27), mk2(4, 7, 32),                                  # 32, 33 = xa2
+        mk2(4, 29, 29), mk2(4, 8, 34),                                  # 34, 35 = xa3
+        mk2(4, 6, 16), mk2(4, 7, 8), mk2(4, 36, 37),                    # 36, 37, 38 = t4x
+        mk2(4, 25, 27), mk2(4, 39, 29),                                 # 39, 40 = ta123
+        mk2(2, 38, 40), mk2(2, 31, 33), mk2(2, 42, 35), mk2(3, 41, 43), # 44 = delta
+        mk2(2, 6, 7), mk2(2, 45, 8), mk2(2, 9, 10), mk2(2, 47, 11), mk2(2, 46, 48), # 49 = S
+        mk2(3, 10, 8), mk2(3, 7, 11), mk2(4, 50, 51),                   # 52 = (x4-x2)*(x1-x5)
+        mkc(F(2)), mk2(4, 6, 53), mk2(3, 49, 54),                       # 55 = S - 2*x0
+        mkc(F(3)), mk2(4, 9, 56), mk2(3, 55, 57),                       # 58 = S - 2*x0 - 3*x3
+        mk2(4, 6, 58), mk2(2, 52, 59),                                  # 60 = d4
+        mk2(4, 60, 60),                                                 # 61 = d4^2
+        mkc(4 * r_sq), mk2(4, 6, 44), mk2(4, 63, 62),                   # 64 = (x0*delta)*(4*r_sq)
+        mk2(3, 61, 64),
     ]
     return p0 + body
 
@@ -1131,10 +1132,10 @@ def mk_ear_lin3_expr(d3_0: F, s3_0: F, s3_1: F, c0: F, cy0: F, cy1: F, cy2: F, c
 
 def mk_lin3_delta_expr(d3_0: F, s3_0: F, s3_1: F, d4_0: F, s4: F, d5_0: F, s5: F, c_thr: F, neg: bool) -> str:
     args = " ".join(mkQ_lit(v) for v in (d3_0, s3_0, s3_1, d4_0, s4, d5_0, s5, c_thr))
-    return f"(mkPhLin3DDelta {args} {'true' if neg else 'false'})"
+    return f"(evPhLin3DDelta {args} {'true' if neg else 'false'})"
 
 
-def mk_linear_expr(c0: F, cy: list[F], direct: bool = False) -> str:
+def mk_linear_expr(c0: F, cy: list[F], direct: bool = True) -> str:
     args = " ".join(mkQ_lit(v) for v in [c0] + cy)
     fn_name = "evPhLinear" if direct else "mkPhLinear"
     return f"({fn_name} {args})"
@@ -1206,39 +1207,39 @@ def main() -> int:
         b_dy5 = [(lo, hi), (lo, hi), (lo, hi), (hi, d301), (lo, hi), (lo, hi)]
         t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(1, False, F(0)), ch0, b_dy5, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  dy5: {ev} evals {st}")
-        small_parts.append(emit_flat56_batched("dy5", "[mkPhDy5]", "boxPhDy5", "treePhDy5", "certPhDy5", b_dy5, t, [], max_batch_evals=16))
+        small_parts.append(emit_flat56_batched("dy5", "[evPhDy5]", "boxPhDy5", "treePhDy5", "certPhDy5", b_dy5, t, [], max_batch_evals=16, direct=True))
 
         b_dy4 = [(lo, hi), (lo, hi), (lo, hi), (lo, hi), (hi, d301), (hi, d301)]
         t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, b_dy4, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  dy4: {ev} evals {st}")
-        small_parts.append(emit_flat56_batched("dy4", "[mkPhDy4]", "boxPhDy4", "treePhDy4", "certPhDy4", b_dy4, t, [(1, 2)], max_batch_evals=16))
+        small_parts.append(emit_flat56_batched("dy4", "[evPhDy4]", "boxPhDy4", "treePhDy4", "certPhDy4", b_dy4, t, [(1, 2)], max_batch_evals=16, direct=True))
 
         b_dy4p = [(lo, hi), (lo, hi), (lo, hi), (hi, d301), (hi, d301), (hi, d301)]
         t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, b_dy4p, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  dy4_pro: {ev} evals {st}")
-        small_parts.append(emit_flat56_batched("dy4p", "[mkPhDy4]", "boxPhDy4Pro", "treePhDy4Pro", "certPhDy4Pro", b_dy4p, t, [(1, 2)], max_batch_evals=16))
+        small_parts.append(emit_flat56_batched("dy4p", "[evPhDy4]", "boxPhDy4Pro", "treePhDy4Pro", "certPhDy4Pro", b_dy4p, t, [(1, 2)], max_batch_evals=16, direct=True))
 
         b_num1 = [(lo, hi), (lo, hi), (lo, hi), (d300, d301), (lo, d301), (lo, d301)]
         t, ev, st = solve1(lambda _: py_mk_lag_num1(cd), ch0, b_num1, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  lagNum1(33/200): {ev} evals {st}")
-        small_parts.append(emit_flat56_batched("lagN1", "[mkPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)], max_batch_evals=16))
+        small_parts.append(emit_flat56_batched("lagN1", "[evPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)], max_batch_evals=16, direct=True))
 
         b_az = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (lo, lo)]
         t, ev, st = solve1(lambda _: py_mk_dih_ratio_poly(F(37, 200) ** 2), ch0, b_az, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  5T1_az_ratio: {ev} evals {st}")
-        small_parts.append(emit_flat56_batched("azR", "[mkPh5T1AzRatio]", "boxPh5T1AzRatio", "treePh5T1AzRatio", "certPh5T1AzRatio", b_az, t, [(1, 2)], max_batch_evals=16))
+        small_parts.append(emit_flat56_batched("azR", "[evPh5T1AzRatio]", "boxPh5T1AzRatio", "treePh5T1AzRatio", "certPh5T1AzRatio", b_az, t, [(1, 2)], max_batch_evals=16, direct=True))
 
         b_md = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (d301, d3237), (d301, d3237)]
         t, ev, st = solve1(lambda _: py_mk_dih_ratio_poly(F(498, 1000) ** 2), ch0, b_md, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  5T1_mid_dih_ratio: {ev} evals {st}")
-        small_parts.append(emit_flat56_batched("mdR", "[mkPh5T1MidDihRatio]", "boxPh5T1MidDihRatio", "treePh5T1MidDihRatio", "certPh5T1MidDihRatio", b_md, t, [(1, 2)], max_batch_evals=16))
+        small_parts.append(emit_flat56_batched("mdR", "[evPh5T1MidDihRatio]", "boxPh5T1MidDihRatio", "treePh5T1MidDihRatio", "certPh5T1MidDihRatio", b_md, t, [(1, 2)], max_batch_evals=16, direct=True))
 
         # Negative controls (must evaluate to `false` by `decide +kernel`!)
         small_parts.append(
-            "theorem neg_ctl_unsplit_dy5 : checkLpTreeFlat56 [mkPhDy5] none [] boxPhDy5 (.k2t 0 []) = false := by decide +kernel\n"
-            "theorem neg_ctl_unsplit_lagNum1 : checkLpTreeFlat56 [mkPhLagNum1] none [] boxPhLagNum1 (.k2t 0 []) = false := by decide +kernel\n"
-            "theorem neg_ctl_unsplit_azRatio : checkLpTreeFlat56 [mkPh5T1AzRatio] none [] boxPh5T1AzRatio (.k2t 0 []) = false := by decide +kernel\n"
-            "theorem neg_ctl_unsplit_1AEar : checkLpTreeFlat56 [mkPh1AEar] none [] boxPhDy5 (.k2t 0 [mkQ 1 1, mkQ 20 1, mkQ 1 1, mkQ 20 1]) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_dy5 : checkPhTreeDirect [evPhDy5] [] boxPhDy5 (.k2t 0 []) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_lagNum1 : checkPhTreeDirect [evPhLagNum1] [] boxPhLagNum1 (.k2t 0 []) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_azRatio : checkPhTreeDirect [evPh5T1AzRatio] [] boxPh5T1AzRatio (.k2t 0 []) = false := by decide +kernel\n"
+            "theorem neg_ctl_unsplit_1AEar : checkPhTreeDirect [evPh1AEar] [] boxPhDy5 (.k2t 0 [mkQ 1 1, mkQ 20 1, mkQ 1 1, mkQ 20 1]) = false := by decide +kernel\n"
         )
 
     # =========================================================================
@@ -1258,7 +1259,7 @@ def main() -> int:
             t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(0, False, F(0)), ch0, bx, sym, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
             print(f"  6T1_Mid_dy4_{tag}: {ev} evals {st}")
             small6_parts.append(emit_flat56_batched(
-                f"d6m{tag}", "[mkPhDy4]", f"boxPh6T1Dy4{tag}", f"treePh6T1Dy4{tag}", f"certPh6T1Dy4{tag}", bx, t, sym, max_batch_evals=16
+                f"d6m{tag}", "[evPhDy4]", f"boxPh6T1Dy4{tag}", f"treePh6T1Dy4{tag}", f"certPh6T1Dy4{tag}", bx, t, sym, max_batch_evals=16, direct=True
             ))
 
         # lin_ear_infeas_351_044: -deltaY(y0, y1, y2, 1.75 + 0.44*(y1+y2), 2, 2) > 0
@@ -1266,7 +1267,7 @@ def main() -> int:
         t, ev, st = solve1(fn_inf, ch0, b3d, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  lin_ear_infeas_351_044: {ev} evals {st}")
         ad_inf = "[" + mk_lin3_delta_expr(F(7, 4), F(0), F(11, 25), F(2), F(0), F(2), F(0), F(0), True) + "]"
-        small6_parts.append(emit_flat56_batched("inf6", ad_inf, "boxPh6T1EarInfeas", "treePh6T1EarInfeas", "certPh6T1EarInfeas", b3d, t, [(1, 2)], max_batch_evals=16))
+        small6_parts.append(emit_flat56_batched("inf6", ad_inf, "boxPh6T1EarInfeas", "treePh6T1EarInfeas", "certPh6T1EarInfeas", b3d, t, [(1, 2)], max_batch_evals=16, direct=True))
 
         # 6T1_Mid deltaY corners: (3.01, 3.01, 3.01), (3.01, L, 3.01), (3.01, L, L)
         for tag, d4p, d5p, sym in [
@@ -1278,7 +1279,7 @@ def main() -> int:
             t, ev, st = solve1(fn_c, ch0, b3d, sym, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
             print(f"  6T1_Mid_delta_{tag}: {ev} evals {st}")
             ad_c = "[" + mk_lin3_delta_expr(d301, F(0), F(0), d4p[0], d4p[1], d5p[0], d5p[1], F(0), False) + "]"
-            small6_parts.append(emit_flat56_batched(f"dc6{tag}", ad_c, f"boxPh6T1Delta{tag}", f"treePh6T1Delta{tag}", f"certPh6T1Delta{tag}", b3d, t, sym, max_batch_evals=16))
+            small6_parts.append(emit_flat56_batched(f"dc6{tag}", ad_c, f"boxPh6T1Delta{tag}", f"treePh6T1Delta{tag}", f"certPh6T1Delta{tag}", b3d, t, sym, max_batch_evals=16, direct=True))
 
     b3d = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
 
@@ -1461,15 +1462,15 @@ def main() -> int:
         ("Cert5E1_Kink", "e1_knk", "5T1Ear1_Kink",  [ear_dag(dkA_0, F(0), dkA_1, A1_args), lin_dag(F(-4423, 1000), [F(0), F(1), F(1), F(0), F(0), F(0)], direct=True)], b3d, [(1, 2)], False, True),
         ("Cert5E1_32A",  "e1_32a", "5T1Ear1_3237A", [ear_dag(d3237, F(0), F(0), A1_args), ear_dag(d3237, F(0), F(0), A2_args)], [(lo, F(225, 100)), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
         ("Cert5E1_32B",  "e1_32b", "5T1Ear1_3237B", [ear_dag(d3237, F(0), F(0), A1_args), ear_dag(d3237, F(0), F(0), A2_args), g_s32_lt_dir], [(F(225, 100), hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
-        ("Cert5E1_L20D1","e1_ld1", "5T1Ear1_L20D1", [del_dag(L20_0, L20_s0, L20_s1, F(1), False), g_s32_gt], b_cor225, [(1, 2)], False, False),
-        ("Cert5E1_L20D2","e1_ld2", "5T1Ear1_L20D2", [del_dag(L20_0, L20_s0, L20_s1, F(20), True), g_s32_gt], b_cor225, [(1, 2)], False, False),
+        ("Cert5E1_L20D1","e1_ld1", "5T1Ear1_L20D1", [del_dag(L20_0, L20_s0, L20_s1, F(1), False), g_s32_gt_dir], b_cor225, [(1, 2)], False, True),
+        ("Cert5E1_L20D2","e1_ld2", "5T1Ear1_L20D2", [del_dag(L20_0, L20_s0, L20_s1, F(20), True), g_s32_gt_dir], b_cor225, [(1, 2)], False, True),
         ("Cert5E1_L20T", "e1_lt",  "5T1Ear1_L20T",  [ear_dag(L20_0, L20_s0, L20_s1, A2_args), ear_dag(L20_0, L20_s0, L20_s1, A1_args), g_s32_gt_dir], b_cor225, [(1, 2)], False, True),
-        # 5T1_Ear2 (5 faces: 4 transcendental Direct SJet56 + 1 pure-poly Flat56)
+        # 5T1_Ear2 (5 faces: 4 transcendental Direct SJet56 + 1 pure-poly Direct SJet56)
         ("Cert5E2_301",  "e2_301", "5T1Ear2_301",   [ear_dag(d301, F(0), F(0), B1_args)], b3d, [(1, 2)], True, True),
         ("Cert5E2_Kink", "e2_knk", "5T1Ear2_Kink",  [ear_dag(dkB_0, F(0), dkB_1, B1_args), lin_dag(F(-4355, 1000), [F(0), F(1), F(1), F(0), F(0), F(0)], direct=True)], b3d, [(1, 2)], False, True),
         ("Cert5E2_32A",  "e2_32a", "5T1Ear2_3237A", [ear_dag(d3237, F(0), F(0), B1_args), ear_dag(d3237, F(0), F(0), B2_args)], [(lo, F(234, 100)), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
         ("Cert5E2_32B",  "e2_32b", "5T1Ear2_3237B", [ear_dag(d3237, F(0), F(0), B1_args), ear_dag(d3237, F(0), F(0), B2_args), g_s32_lt_dir], [(F(234, 100), hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
-        ("Cert5E2_Flat", "e2_flt", "5T1Ear2_FlatB2",[del_dag(LB2_0, LB2_s0, LB2_s1, F(0), False), g_s32_gt], b_cor234, [(1, 2)], False, False),
+        ("Cert5E2_Flat", "e2_flt", "5T1Ear2_FlatB2",[del_dag(LB2_0, LB2_s0, LB2_s1, F(0), False), g_s32_gt_dir], b_cor234, [(1, 2)], False, True),
     ]
     ear_bundles: dict[str, list[str]] = {"Cert5E1A": [], "Cert5E1B": [], "Cert5E2A": [], "Cert5E2B": []}
     ear_target = {

@@ -258,7 +258,7 @@ private theorem quad_pro_core {v0 v1 v2 v3 : V3}
   · rcases le_or_gt (dist v0 v2) (301 / 100) with h02_le | h02_gt
     · rw [hsp.1, tau3_eq_taum hv1 hv2 hv0 h12 h20 h01, tau3_eq_taum hv3 hv0 hv2 h30 h02 h23]
       have hp := taum_ge_qpro_pro_lo (y4 := dist v2 v0) (y5 := dist v1 v2) (y6 := dist v1 v0) hn1 hn0 hn2 (by rw [dist_comm]; exact ⟨hd02_lo, h02_le⟩) he12 (by rw [dist_comm]; exact ⟨he01.1, he01_hi⟩)
-      rw [taum_swap23] at hp
+      rw [Kepler.Text.Local.PentHexDirect.taum_swap23_5] at hp
       have hs := taum_ge_qpro_std_lo (y4 := dist v0 v2) (y5 := dist v3 v2) (y6 := dist v3 v0) hn3 hn0 hn2 ⟨hd02_lo, h02_le⟩ (by rw [dist_comm]; exact he23) he30
       rw [dist_comm v2 v0] at hp ⊢; norm_num at *; linarith
     · have h13_le : dist v1 v3 ≤ 301 / 100 := by by_contra hgt; push Not at hgt; exact hboth ⟨h02_gt.le, hgt.le⟩

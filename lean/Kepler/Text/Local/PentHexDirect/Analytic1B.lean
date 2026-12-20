@@ -50,15 +50,9 @@ theorem ph_lagNum1_pos {y1 y2 y3 y4 y5 y6 : ℝ}
       (by simpa [boxPhLagNum1, vec6_3_ph, qr_val_3_ph, qr_val_301_ph, x] using ha4)
       (by simpa [boxPhLagNum1, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph, qr_val_2_ph, qr_val_301_ph, x] using ha5)
       (by simpa [boxPhLagNum1, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph, qr_val_2_ph, qr_val_301_ph, x] using ha6)
-    have hpos : ∀ z, (tBox boxPhLagNum1).mem z → ∀ i : Fin 6, 0 < z i := fun z hz i => by
-      have hi := mem_tBox_coord_ph hz i
-      match i with
-      | 0 | 1 | 2 | 3 | 4 | 5 =>
-        simp only [boxPhLagNum1, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph, qr_val_2_ph, qr_val_252_ph, qr_val_3_ph, qr_val_301_ph] at hi; linarith
-    have hsym : ∀ p ∈ ([(1, 2)] : List (Fin 6 × Fin 6)), x p.1 ≤ x p.2 := by
-      intro p hp; simp only [List.mem_singleton] at hp; subst hp; exact h23
-    have hres := lagrangeNum1_pos_flat56_5 (mkQ 33 200) mkPhLagNum1 (fun _ _ => rfl)
-      boxPhLagNum1 [(1, 2)] treePhLagNum1 hpos certPhLagNum1 x hx hsym
+    have hres := lagNum1Direct_pos_ph (qrToQ (mkQ 33 200) : ℝ) (siPackQR56 (mkQ 33 200))
+      (V2Sound.siMem_packQR56 (mkQ 33 200)) boxPhLagNum1 [(1, 2)] treePhLagNum1 certPhLagNum1 x hx
+      (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
     have hcd : (qrToQ (mkQ 33 200) : ℝ) = 33 / 200 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
     simpa only [lagrangeNum1Target5, hcd, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
   rcases le_total y2 y3 with h23 | h32

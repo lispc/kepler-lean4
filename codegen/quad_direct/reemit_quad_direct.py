@@ -69,7 +69,7 @@ def emit_quad_batched(
             vis = "" if is_root else "private "
             decls.append(f"noncomputable def {xname} : CBox6 := {fmt_box_quad(cur_box)}")
             decls.append(f"noncomputable def {tname} : LpTreeL2Plus :=\n{EP.format_tree(node, direct=True)}")
-            decls.append(f"{vis}theorem {hname} : checkQuadTreeDirect {ev_expr} {sp_s} {xname} {tname} = true := by decide +kernel")
+            decls.append(f"{vis}theorem {hname} : checkPhTreeDirect [{ev_expr}] {sp_s} {xname} {tname} = true := by decide +kernel")
             return xname, tname, hname
 
         if k == "bisect":
@@ -86,8 +86,8 @@ def emit_quad_batched(
             decls.append(f"noncomputable def {xname} : CBox6 := {fmt_box_quad(cur_box)}")
             decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {dim} {E.qr_lit(cut)} {tL} {tR}")
             decls.append(
-                f"{vis}theorem {hname} : checkQuadTreeDirect {ev_expr} {sp_s} {xname} {tname} = true :=\n"
-                f"  checkQuadTreeDirect_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
+                f"{vis}theorem {hname} : checkPhTreeDirect [{ev_expr}] {sp_s} {xname} {tname} = true :=\n"
+                f"  checkPhTreeDirect_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
             )
             return xname, tname, hname
 
@@ -100,7 +100,7 @@ def emit_quad_batched(
             vis = "" if is_root else "private "
             decls.append(f"noncomputable def {xname} : CBox6 := {fmt_box_quad(cur_box)}")
             decls.append(f"noncomputable def {tname} : LpTreeL2Plus :=\n{EP.format_tree(node, direct=True)}")
-            decls.append(f"{vis}theorem {hname} : checkQuadTreeDirect {ev_expr} {sp_s} {xname} {tname} = true := by decide +kernel")
+            decls.append(f"{vis}theorem {hname} : checkPhTreeDirect [{ev_expr}] {sp_s} {xname} {tname} = true := by decide +kernel")
             return xname, tname, hname
 
         raise ValueError(k)
@@ -109,9 +109,10 @@ def emit_quad_batched(
     return "\n".join(decls) + "\n"
 
 
-def write_quad_mod(mod_name: str, extra_imports: list[str], body: str, input_sha: str) -> None:
+def write_quad_mod(mod_name: str, extra_imports: list[str], body: str, input_sha: str, ev_expr: str = "") -> None:
     hdr = emit.make_header(GEN_ID, input_sha)
-    imps = "\n".join(f"public import {m}" for m in [f"{BASE_NS}.CertCoreQuad"] + extra_imports)
+    imps = "\n".join(f"public import {m}" for m in ["Kepler.Text.Local.PentHexDirect.CertCore56"] + extra_imports)
+    ev_open = f" ({ev_expr} checkPhTreeDirect checkPhTreeDirect_bisect_eq)" if ev_expr else " (checkPhTreeDirect checkPhTreeDirect_bisect_eq)"
     src = (
         f"{hdr}module\n\n"
         f"{imps}\n\n"
@@ -119,7 +120,8 @@ def write_quad_mod(mod_name: str, extra_imports: list[str], body: str, input_sha
         f"namespace {BASE_NS}\n\n"
         f"open OxI\n"
         f"open Kepler.Nli.Engines.OxCompact (CBox6 vec6)\n"
-        f"open Kepler.Nli.Engines.LpCompact\n\n"
+        f"open Kepler.Nli.Engines.LpCompact\n"
+        f"open Kepler.Text.Local.PentHexDirect{ev_open}\n\n"
         f"set_option autoImplicit false\n"
         f"set_option Elab.async false\n"
         f"set_option maxRecDepth 200000\n"
@@ -157,7 +159,7 @@ def emit_quad_sharded(
             prefix, ev_expr, box_name, tree_name, thm_name,
             root_box, tree, sym_pairs, max_batch_evals=8,
         )
-        write_quad_mod(base_mod, [], body, input_sha)
+        write_quad_mod(base_mod, [], body, input_sha, ev_expr=ev_expr)
         return [base_mod]
 
     emitted: list[str] = []
@@ -169,7 +171,7 @@ def emit_quad_sharded(
             f"{prefix}_sb{sid}", f"{prefix}_st{sid}", f"{prefix}_sc{sid}",
             sh["box"], sh["node"], sh["sp"], max_batch_evals=8,
         )
-        write_quad_mod(smod, [], body, input_sha)
+        write_quad_mod(smod, [], body, input_sha, ev_expr=ev_expr)
         emitted.append(smod)
 
     decls: list[str] = []
@@ -189,8 +191,8 @@ def emit_quad_sharded(
         decls.append(f"noncomputable def {xname} : CBox6 := {fmt_box_quad(node['box'])}")
         decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {node['dim']} {E.qr_lit(node['cut'])} {tL} {tR}")
         decls.append(
-            f"{vis}theorem {hname} : checkQuadTreeDirect {ev_expr} {sp_s} {xname} {tname} = true :=\n"
-            f"  checkQuadTreeDirect_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
+            f"{vis}theorem {hname} : checkPhTreeDirect [{ev_expr}] {sp_s} {xname} {tname} = true :=\n"
+            f"  checkPhTreeDirect_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
         )
         return xname, tname, hname
 
@@ -199,10 +201,10 @@ def emit_quad_sharded(
         sp_s = sp_lit(skel["sp"])
         decls.append(f"noncomputable def {box_name} : CBox6 := {prefix}_sb{sid}")
         decls.append(f"noncomputable def {tree_name} : LpTreeL2Plus := {prefix}_st{sid}")
-        decls.append(f"theorem {thm_name} : checkQuadTreeDirect {ev_expr} {sp_s} {box_name} {tree_name} = true := {prefix}_sc{sid}")
+        decls.append(f"theorem {thm_name} : checkPhTreeDirect [{ev_expr}] {sp_s} {box_name} {tree_name} = true := {prefix}_sc{sid}")
     else:
         asm(skel, True)
-    write_quad_mod(base_mod, [f"{SHARD_NS}.{m}" for m in emitted], "\n".join(decls) + "\n", input_sha)
+    write_quad_mod(base_mod, [f"{SHARD_NS}.{m}" for m in emitted], "\n".join(decls) + "\n", input_sha, ev_expr=ev_expr)
     return emitted + [base_mod]
 
 
@@ -224,10 +226,10 @@ def main() -> int:
     d7071 = F(7071, 2500)
 
     specs = [
-        ("CertIneq4a", "ineq4a_qpro_std","evIneq4a", "box_ineq4a_qpro_std","tree_ineq4a_qpro_std","cert_ineq4a_qpro_std",
+        ("CertIneq4a", "ineq4a_qpro_std","evPhQProStd", "box_ineq4a_qpro_std","tree_ineq4a_qpro_std","cert_ineq4a_qpro_std",
          lambda s: E.py_mk_euler_taum_nodes(F(0), F(-159408, 1000000), [F(0), F(-3, 40), F(-3, 40), F(3, 25), F(0), F(0)], s),
          [(lo,hi),(lo,hi),(lo,hi),(d7071,d301),(lo,lo),(lo,lo)], [(1,2)]),
-        ("CertIneq4b", "ineq4b_qpro_pro","evIneq4b", "box_ineq4b_qpro_pro","tree_ineq4b_qpro_pro","cert_ineq4b_qpro_pro",
+        ("CertIneq4b", "ineq4b_qpro_pro","evPhQProPro", "box_ineq4b_qpro_pro","tree_ineq4b_qpro_pro","cert_ineq4b_qpro_pro",
          lambda s: E.py_mk_euler_taum_nodes(F(0), F(-317592, 1000000), [F(0), F(3, 40), F(3, 40), F(-3, 25), F(0), F(0)], s),
          [(lo,hi),(lo,hi),(lo,hi),(d7071,d301),(lo,lo),(hi,hi)], []),
     ]
