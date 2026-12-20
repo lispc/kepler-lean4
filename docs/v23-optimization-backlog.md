@@ -41,13 +41,15 @@ Concurrency cap: at most **5 active subagents** (`Workspace="share"`, no timeout
 | `8facb18` | *All-Tracked Certs + CI* | Removed active cert globs from `.gitignore`, switched all `24` active `REGISTRY.tsv` rows to `TRACKED_WITH_MANIFEST`, tracked all **`599`** active generated `.lean` files (`282,355` LOC / `58.24 MB`), dropped GLPK from `.github/workflows/{static-gates,ci}.yml` (`--verify-only`) |
 | *(follow-up)* | *Parity Fix* | Excluded tracked active manifest shards from `build_tracked_context` in `codegen/lib/module_postprocess.py` so `materialize_certs.py --all --verify` post-processes legacy emitters cleanly (`599/599` bit-exact, `0` git diff) |
 
-### 1.2 Final `v2.3` End-to-End Verification (`8facb18`)
+### 1.2 Final `v2.3` End-to-End Verification (`8facb18` / `c483c8b`)
 
-- **Incremental DAG build (`scripts/verify.py`)**: `built=308, skipped=711, total=1019 (856.8s / 14m 24s, rc=0)`. *(0-cache `LEAN_NUM_THREADS=6 lake build` on `v2.3` not yet re-timed.)*
-- **Axioms (`lake env lean --threads=1 scripts/AxiomAudit.lean`)**: `5/5` strictly `[propext, Classical.choice, Quot.sound]` (`finite_inter_ball`, `the_kepler_conjecture_e2e`, `the_kepler_conjecture`, `spherePackingConstant_three_eq`, `leanEval_delta_three_eq`).
+- **0-cache clean-clone build (`LEAN_NUM_THREADS=6 lake build`, isolated worktree at `c483c8b`, zero codegen/GLPK)**: **`8,803` jobs, `rc=0`, `3.065 CPU·h` (`2.844h user + 0.221h sys`), `24m 17s` (`1,456.85s` wall)** — **`-12.7%` CPU / `-10.0%` wall vs `v2.2.0`** (`-43.2%` / `-46.9%` vs `v2.1.0`, **`4.37×` CPU vs `v2.0.0`**); peak single-process RSS **`5.83 GiB`** (`6,259,130,368` B), `max_sum_rss = 11.95 GiB` (`-19.1%` vs `14.77 GiB`), `max_vm_pressure = 1`, `0` swaps (`swap_delta = -16.0 MiB`).
+  - Per-pillar Lake `Built` module-wall sum **`2.288 h`** (`8,237.92s`, **`-10.7%`** vs `v2.2.0`'s `2.563 h`): `Nli` `609`m **`1.068 h`** (`46.7%`, `-8.2%`), `Graphs` `180`m **`0.575 h`** (`25.1%`, `+4.7%`), `Text` `137`m **`0.444 h`** (`19.4%`, `-3.9%`), `LP` `83`m **`0.195 h`** (`8.5%`, `-49.4%`), `Geom` `5`m `0.003 h` (`0.1%`), `Apex` `5`m `0.002 h` (`0.1%`). Top slowest: `ConcavCerts` (`296.0s`), `CertSoundLeaf56` (`172.0s`), `CloseW1A` (`82.0s`), `SoundS7AzimFast` (`80.0s`), `SoundS7AzimMain` (`77.0s`).
+- **Incremental DAG build (`scripts/verify.py`)**: `built=308, skipped=711, total=1019 (856.8s / 14m 24s, rc=0)`.
+- **Axioms (`lake env lean --threads=1 scripts/AxiomAudit.lean`)**: `5/5` strictly `[propext, Classical.choice, Quot.sound]` (`finite_inter_ball`, `the_kepler_conjecture_e2e`, `the_kepler_conjecture`, `spherePackingConstant_three_eq`, `leanEval_delta_three_eq`) — verified on both warm tree and fresh 0-cache build.
 - **Independent Bare-Kernel Replay (`FastReplay`, `task-1113`)**: **`1,019 / 1,019` PASS (`0` FAIL, `0` unchecked, `0` prefix collisions)** in **`20m 18s`** (`1,218.27s` wall, **`-10.0%`** vs `v2.2.0` `22m 34s`), **`1.675 CPU·h`** (`6,029.64s` sum module wall, **`-10.1%`** vs `v2.2.0` `1.864 CPU·h`), peak single-module RSS **`5.04 GiB`** (`5,164.1 MiB` on `Kepler.Graphs.StaticCert.SoundS7AzimFast`, vs `v2.2.0` `3.68 GiB`).
   - Per-pillar `FastReplay` vs `v2.2.0`: `Nli` `609`m **`0.726 h`** (`43.4%`, `-12.6%` vs `0.831 h`), `Graphs` `180`m **`0.478 h`** (`28.6%`, `+27.1%` vs `0.376 h`), `Text` `137`m **`0.314 h`** (`18.7%`, `-11.0%` vs `0.353 h`), `LP` `83`m **`0.152 h`** (`9.1%`, `-49.2%` vs `0.299 h`), `Geom` `5`m `0.002 h` (`0.1%`), `Apex` `5`m `0.003 h` (`0.2%`).
-- **Codebase & Artifact Footprint**: `1,030` tracked `lean/Kepler/**/*.lean` files / `609,777` LOC (`431` handwritten `327,422` LOC + `599` generated `282,355` LOC; `608,239` reachable in `Kepler.Spec` vs `v2.2.0` `834,935` [`-27.2%`]); live `1,019`-mod `.olean` **`221.3 MiB`** (`-33.1%`), `.olean.private` **`1.99 GiB`** (`-15.6%`), `.ir` **`53.6 MiB`** (`-16.4%`).
+- **Codebase & Artifact Footprint**: `1,030` tracked `lean/Kepler/**/*.lean` files / `609,777` LOC (`431` handwritten `327,422` LOC + `599` generated `282,355` LOC; `608,239` reachable in `Kepler.Spec` vs `v2.2.0` `834,935` [`-27.2%`]); fresh 0-cache `1,019`-mod `.olean` **`221.3 MiB`** (`-33.1%`), `.olean.private` **`1.99 GiB`** (`-15.6%`), `.ir` **`63.6 MiB`** (`-0.8%`).
 - **Certificate Regeneration Parity (`scripts/materialize_certs.py --all --verify`)**: **`599 / 599` SHA-256 OK** across all `21` manifests (`24` active `TRACKED_WITH_MANIFEST` registry rows), **zero diff** against git (`codegen/`: `289` files / `41.70 MiB`, `35.10 MiB` compressed seeds).
 - **Static Gates**: `check_codegen.py` PASS, `check_acceptance_targets.py` PASS (`Kepler.Final = 1,018`, `Kepler.Spec = 1,019`, `KeplerText = 210`), `check_antipatterns.py` PASS (**`1,030` files, `0` violations, `0/0` grandfathered `>2,000` LOC**), `0` symlinks under `lean/.lake`.
 
@@ -86,10 +88,9 @@ All items below are explicitly **PAUSED / DEFERRED** (promoted items `M4` Part 1
 4. **`S3 Wave 3` — `19` Rare & Pure-`Mx` `LpCompact` Cuts + `perimZ`**: Post-`S2b`, `Mx` survives `100%` and `0/97` `DenseFam` families drop to zero (rarest: `rho_def_neg` 1, `tau4` 1, `ineq80` 2, `ineq8` 5, `ineq79` 7, `ineq103` 8, `ineq35` 8, `ineq81` 9, `yy2` 9). Full `Mx` extinction risks leaf explosion; only worth a future 5-min GLPK ablation for isolated low-usage wins.
 5. **`P7` — `StaticCert` `tag 2 sub 3` (`prunePairVS7`) Pre-Pruning**: Still `55,241 / 397,502` words (`13.90%`) in `cur_s2b` (`~6k` untracked LOC), low CPU impact; only bundle with `S2a` if ever revisited.
 6. **`Text/Geom` `_p2/_p3/_p4` Definition Dedup** (`83` matches): `~500–800` tracked LOC, near-zero runtime gain, broad cross-file churn.
-7. **Post-`v2.3` `FastReplay` Hotspots & 0-Cache Cold Build**:
-   - `Kepler.Nli.Certs.RestCompact.ConcavCerts` (`257.7s` single-module `FastReplay` tail from `T4a` batching all `ConcavAA1` calls into 1 file; splitting into 4–6 shards would cut critical-path wall time).
-   - `Kepler.Graphs.StaticCert.SoundS7AzimFast` (`66.0s`, **`5,164.1 MiB`** peak RSS — new single-module RSS peak vs `v2.2.0`'s `3.68 GiB`).
-   - Full 0-cache `LEAN_NUM_THREADS=6 lake build` benchmark on `v2.3` (only incremental `verify.py` and full `FastReplay` have been timed so far).
+7. **Post-`v2.3` Build & `FastReplay` Hotspots**:
+   - `Kepler.Nli.Certs.RestCompact.ConcavCerts` (`296.0s` compile / `257.7s` `FastReplay` single-module tail from `T4a` batching all `ConcavAA1` calls into 1 file; splitting into 4–6 shards would cut critical-path wall time).
+   - `Kepler.Graphs.StaticCert.SoundS7AzimFast` (`80.0s` compile / `66.0s` replay, **`5,164.1 MiB`** replay peak RSS — new single-module replay RSS peak vs `v2.2.0`'s `3.68 GiB`).
 
 ---
 

@@ -29,25 +29,25 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 | **Axioms / TCB** | Cross-prover + `by eval` | Standard Three only |
 | **Independent Check** | OCaml + SML kernels | `FastReplay` (`20m 18s` / `1.68 h`) |
 | **Hand-Written LOC** | ~701.6k | 327.4k (`431` files; `+ 282.4k` tracked generated in `599` files = `609.8k` total) |
-| **Cold Build (`CPU·h`)** | ~5,000+ | 3.51 (`26m 59s` wall, `v2.2.0`) |
-| **Peak RAM** | Multi-GB | 3.88 GiB build (`v2.2.0`) / 5.04 GiB `FastReplay` |
+| **Cold Build (`CPU·h`)** | ~5,000+ | 3.07 (`24m 17s` wall) |
+| **Peak RAM** | Multi-GB | 5.83 GiB build (`11.95 GiB` total) / 5.04 GiB replay |
 | **Tame Graphs (Phase 2)** | 19,715 | 576 |
 | **Linear Programs (Phase 3)** | ~50,000 LPs | 7,125 leaves |
-| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 0.73 h replay (`1.16 h` build `v2.2.0`) |
+| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 1.07 h build / 0.73 h replay |
 | **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + [`lean-eval` (Accepted)](https://lean-lang.org/eval/problems/kepler_conjecture/) |
 
 ---
 
 ## 5-Pillar Architecture (`v2.3` / `8facb18`, `1,019` Modules in `Kepler.Spec`)
 
-| Pillar | Scope | Tracked (`1,030`f / `609.8k`: hw + gen) | `Kepler.Spec` Mods | `FastReplay` |
+| Pillar | Scope | Tracked (`1,030`f / `609.8k`: hw + gen) | Lake Mod-Wall | `FastReplay` |
 |---|---|---:|---:|---:|
-| **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` (`5` hw + `0` gen) | `5` | `0.003 h` |
-| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` (`5` hw + `0` gen) | `5` | `0.002 h` |
-| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `137` / `137.4k` (`102` hw `95.7k` + `35` gen `41.7k`) | `137` | `0.314 h` |
-| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `181` / `154.6k` (`49` hw `46.9k` + `132` gen `107.6k`) | `180` | `0.478 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `84` / `55.7k` (`49` hw `39.4k` + `35` gen `16.3k`) | `83` | `0.152 h` |
-| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `618` / `258.0k` (`221` hw `141.3k` + `397` gen `116.7k`) | `609` | `0.726 h` |
+| **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` (`5` hw + `0` gen) | `0.002 h` | `0.003 h` |
+| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` (`5` hw + `0` gen) | `0.003 h` | `0.002 h` |
+| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `137` / `137.4k` (`102` hw `95.7k` + `35` gen `41.7k`) | `0.444 h` | `0.314 h` |
+| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `181` / `154.6k` (`49` hw `46.9k` + `132` gen `107.6k`) | `0.575 h` | `0.478 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `84` / `55.7k` (`49` hw `39.4k` + `35` gen `16.3k`) | `0.195 h` | `0.152 h` |
+| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `618` / `258.0k` (`221` hw `141.3k` + `397` gen `116.7k`) | `1.068 h` | `0.726 h` |
 
 Per the 2026-12-20 decision (`8facb18`), all `599` active generated certificate `.lean` files (`282.4k` LOC / `58.24 MB`) are tracked directly in git so ordinary verifiers need no code generation step; `codegen/` seeds (`35.10 MiB` compressed) and `manifest*.sha256` files (`21` manifests across `24` active registry rows) are retained as developer/maintainer regeneration & SHA-256 audit tools (`599 / 599` reproduced bit-for-bit via `materialize_certs.py --all --verify`).
 
@@ -120,7 +120,7 @@ python3 scripts/materialize_certs.py --all --verify-only
 python3 scripts/materialize_certs.py --all --verify
 ```
 
-See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.3` checkpoint (`8facb18`: `1,019` modules, `1,019 / 1,019` `FastReplay` in `20m 18s` / `1.675 CPU·h`, `599 / 599` bit-exact tracked generated certs, `0/0` grandfathered `>2,000` LOC) and attested `v2.2.0` cold-build release (`0248033`: `3.510 CPU·h`, `26m 59s`, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`, plus official [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) acceptance on `2026-12-19` in `5h 19m` on the standard 6h runner), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
+See [`docs/AUDIT.md`](docs/AUDIT.md) for the latest `v2.3` release checkpoint (`8facb18` / `c483c8b`: `1,019` modules, **`3.065 CPU·h`**, **`24m 17s`** 0-cache cold build, `1,019 / 1,019` `FastReplay` in `20m 18s` / `1.675 CPU·h`, `599 / 599` bit-exact tracked generated certs, `0/0` grandfathered `>2,000` LOC), prior `v2.2.0` (`0248033`: `3.510 CPU·h`, `26m 59s`, `1,303 / 1,303` `FastReplay` in `22m 34s` / `1.864 CPU·h`, plus official [`lean-eval`](https://lean-lang.org/eval/problems/kepler_conjecture/) acceptance on `2026-12-19` in `5h 19m` on the standard 6h runner), historical `v2.1.0` (`45m 42s`, `1,656 / 1,656` `leanchecker`) and `v2.0.0` audits (`2,848 / 2,848`, `SafeVerify`), [`docs/priority-queue.md`](docs/priority-queue.md) for live roadmap tracking, [`paper/kepler_lean4.pdf`](paper/kepler_lean4.pdf) for the technical paper, and [`AGENTS.md`](AGENTS.md) §4–5 for the slot/memory compilation protocol.
 
 ---
 
