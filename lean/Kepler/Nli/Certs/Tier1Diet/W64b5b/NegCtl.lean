@@ -1,16 +1,16 @@
 /-
 Kepler.Nli.Tier1Diet.W64b5b.NegCtl — Pure-Kernel Negative Controls (`by decide +kernel`).
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `MatanCore`, `LpExtCore`, `FlatJet56.Core`, and `OxCompact.Core`.
-Proves `= false` via `by decide +kernel` (True Standard Three, ZERO `native_decide`) on:
-1. Falsified `OP_MATAN` interval/jet (`pMatanInterval` out-of-domain `-1` rejected; falsified W6 `wt1` corner rejected).
-2. Falsified `DualChol` witness (`pCheckDualChol` rejects a shifted negative W6 `wt0` corner).
+STRICT ZERO-MATHLIB MODULE: imports ONLY `W6Flat56Core`, `LpExtCore`, and `FlatJet56.Core`.
+Proves `= false` / `= none` via `by decide +kernel` (True Standard Three, ZERO `native_decide`) on:
+1. Falsified `OP_MATAN` interval (`siMatanInterval56` out-of-domain `-1` rejected; falsified `wt2A` corner rejected).
+2. Falsified `DualChol` witness (`sCheckDualChol56` rejects the same negative `wt2A` corner).
 3. Falsified `SimMonoPin` step (`checkSimMonoAllFlat56` rejects pinning in the wrong direction on W4b `2565248885`).
 4. Falsified W4b (`2320951108` shifted by `-1/2`) and W5b (`scoutTaum` `8293089898` shifted by `+1/2`) corners rejected.
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
-import Kepler.Nli.Certs.Tier1Diet.W64b5b.MatanCore
+import Kepler.Nli.Certs.Tier1Diet.W64b5b.W6Flat56Core
 import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtCore
 import Kepler.Nli.Engines.FlatJet56.Core
 
@@ -18,33 +18,30 @@ namespace Kepler.Nli.Tier1Diet.W64b5b.NegCtl
 
 open OxI
 open Kepler.Nli.Engines.OxCompact (vec6 CBox6)
-open Kepler.Nli.Engines.LpCompact (vec6Nat)
+open Kepler.Nli.Engines.LpCompact (vec6Nat pSNat56)
 open Kepler.Nli.Engines.FlatJet56 (checkSimTreeFlat56 checkSimMonoAllFlat56)
 open Kepler.Nli.Tier1Diet.W64b5b
 
 set_option autoImplicit false
 set_option maxRecDepth 200000
 
-/-- Negative control 1: `OP_MATAN` rejects out-of-domain input `x ≤ -3/4` (`x = -1`). -/
+/-- Negative control 1: `OP_MATAN` (`2^-56` `SI`) rejects out-of-domain input `x ≤ -3/4` (`x = -1`). -/
 theorem negctl_matan_domain_reject :
-    pMatanInterval ⟨⟨-(OxI.pS : Int)⟩, ⟨-(OxI.pS : Int)⟩⟩ = none := by
+    siMatanInterval56 (.neg pSNat56 pSNat56) = none := by
   decide +kernel
 
-/-- Negative control 2: `OP_MATAN` `k2t` rejects a falsified W6 `wt1` corner (shifted by `-1/2`). -/
-private noncomputable def negBoxWt1 : CBox6 :=
-  ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩,
-   vec6 ⟨101, 49⟩ ⟨101, 49⟩ ⟨101, 49⟩ ⟨101, 49⟩ ⟨101, 49⟩ ⟨101, 49⟩⟩
-
-private noncomputable def negNodesWt1 : List (NNode 6) :=
-  mkWtDivSqrtDeltaNodes true true ⟨-1, 1⟩
+/-- Negative control 2: `checkWt2ATreeFlat56` `k2t` rejects a falsified `wt2A` corner (`wt0corner - 0.016*d4 < 0`). -/
+private noncomputable def negBoxWt2A : CBox6 :=
+  ⟨vec6 ⟨1, 0⟩ ⟨1, 0⟩ ⟨1, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩,
+   vec6 ⟨1, 0⟩ ⟨1, 0⟩ ⟨1, 0⟩ ⟨201, 99⟩ ⟨201, 99⟩ ⟨201, 99⟩⟩
 
 theorem negctl_w6_wt1_k2t_reject :
-    checkMatanTree negNodesWt1 [] negBoxWt1 .k2t = false := by
+    checkWt2ATreeFlat56 true true true [] negBoxWt2A .k2t = false := by
   decide +kernel
 
-/-- Negative control 3: `DualChol` rejects the same falsified W6 corner. -/
+/-- Negative control 3: `DualChol` rejects the same falsified `wt2A` corner. -/
 theorem negctl_w6_dualchol_reject :
-    checkMatanTree negNodesWt1 [] negBoxWt1 (.dualChol (vec6Nat 1024 1024 1024 1024 1024 1024)) = false := by
+    checkWt2ATreeFlat56 true true true [] negBoxWt2A (.dualChol (vec6Nat 1024 1024 1024 1024 1024 1024)) = false := by
   decide +kernel
 
 /-- Negative control 4: `SimTreeL2Plus` rejects W4b `2320951108` shifted by `-1/2` on a tight corner. -/

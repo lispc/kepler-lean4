@@ -6,8 +6,8 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 -/
 module
 
-public import Kepler.Nli.Certs.TskCell3.Cell3Core
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.MatanSound
+public import Kepler.Nli.Certs.Tier1Diet.W64b5b.W6Flat56Sound
+public import Kepler.Nli.Certs.TskCell3.Shards.Cell3Certs
 public import Kepler.Text.Packing.PA21.Tsk034Capstone
 
 
@@ -17,10 +17,10 @@ namespace Kepler.Nli.TskCell3
 
 open OxI
 open Kepler.Text
-open Kepler.Nli.Engines.OxCompact (CBox6 vec6 tBox qrToQ qrToQ_def qrVal FoldI gchi1R)
-open Kepler.Nli.Engines.LpCompact (wpOfBox pCheckMonoDir_sound)
-open Kepler.Nli.Tier1Diet.W64b5b (evalWtFunI mkMatanCert pEvalRootMatan pEvalRootMatan_sound
-  MatanTree checkMatanTree checkMatanTree_sound)
+open Kepler.Nli.Engines.OxCompact (CBox6 vec6 tBox qrToQ qrToQ_def gchi1R)
+open Kepler.Nli.Engines.LpCompact (mkSBox56 sCheckMonoDir56 sCheckMonoDir56_sound)
+open Kepler.Nli.Tier1Diet.W64b5b (cbox3dOf6 cbox3dOf6_valid wtDelta3d wtSolTerm3d wtDihTerm3d
+  wt2ATargetFun3d evalWt2AFlat56 evalWt2AFlat56_sound checkWt2AAll3MonoFlat56)
 
 set_option autoImplicit false
 
@@ -196,26 +196,29 @@ theorem wt2ATargetFun_swap45 (m4 : Bool) (y : Fin 6 → ℝ)
   rw [hd, hs13, hs2, hs31, hd4, hd56, hd65]
   cases m4 <;> simp only [↓reduceIte, Bool.false_eq_true] <;> ring
 
-theorem mkWt2ADivSqrtDeltaNodes_vocab (m4 m5 sub016 : Bool) :
-    ∀ nd ∈ mkWt2ADivSqrtDeltaNodes m4 m5 sub016, nd.op ≤ 5 ∨ nd.op = 7 ∨ nd.op = 12 := by
-  intro nd hnd
-  have hall : (mkWt2ADivSqrtDeltaNodes m4 m5 sub016).all
-      (fun x => decide (x.op ≤ 5 ∨ x.op = 7 ∨ x.op = 12)) = true := by
-    cases m4 <;> cases m5 <;> cases sub016 <;> decide
-  exact of_decide_eq_true (List.all_eq_true.mp hall nd hnd)
-
-theorem mkWt2ADivSqrtDeltaNodes_eval (m4 m5 sub016 : Bool) (root : CBox6)
-    (hpos : ∀ y, (tBox root).mem y → 0 < y 3 ∧ 0 < y 4 ∧ 0 < y 5) :
-    ∃ ff fs, FoldI evalWtFunI (mkWt2ADivSqrtDeltaNodes m4 m5 sub016) [] = some (ff :: fs) ∧
-      ∀ y, (tBox root).mem y → ff y = wt2ATargetFun m4 m5 sub016 y := by
-  cases m4 <;> cases m5 <;> cases sub016 <;>
-    (refine ⟨_, _, rfl, fun y hy => ?_⟩
-     obtain ⟨h4, h5, h6⟩ := hpos y hy
-     rw [wt2ATargetFun_closed h4 h5 h6]
-     dsimp only [c3SolTerm, c3DihTerm, c3Delta, Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk2, Kepler.Nli.Engines.OxCompact.mk7, qrVal]; simp only [qrToQ_def]
-     norm_num only
-     simp only [↓reduceIte, Bool.false_eq_true, add_zero, sub_zero]
-     rfl)
+theorem wt2ATargetFun_eq_wt2ATargetFun3d {m4 m5 sub016 : Bool} {y : Fin 6 → ℝ}
+    (hy4 : 0 < y 3) (hy5 : 0 < y 4) (hy6 : 0 < y 5) :
+    wt2ATargetFun m4 m5 sub016 y =
+      wt2ATargetFun3d m4 m5 sub016 (vec6 (y 3) (y 4) (y 5) 0 0 0) := by
+  rw [wt2ATargetFun_closed hy4 hy5 hy6]
+  unfold wt2ATargetFun3d c3SolTerm wtSolTerm3d c3DihTerm wtDihTerm3d c3Delta wtDelta3d
+  simp only [vec6]
+  have hsol : ∀ ya yb xa xb xc d : ℝ,
+      let A1 := ya * yb * (Real.sqrt 2 + (ya + yb) * (1 / 2)) + Real.sqrt 2 * (1 / 2) * (xa + xb - xc)
+      let A2 := ya * yb * (Real.sqrt 2 + (ya + yb) * (1 / 2)) + (xa + xb - xc) * (Real.sqrt 2 * (1 / 2))
+      matan (d * ((1 / 4) * (A1⁻¹ * A1⁻¹))) * A1⁻¹ = matan (d * ((A2⁻¹ * A2⁻¹) * (1 / 4))) * A2⁻¹ := by
+    intro ya yb xa xb xc d
+    have hA : ya * yb * (Real.sqrt 2 + (ya + yb) * (1 / 2)) + Real.sqrt 2 * (1 / 2) * (xa + xb - xc) =
+        ya * yb * (Real.sqrt 2 + (ya + yb) * (1 / 2)) + (xa + xb - xc) * (Real.sqrt 2 * (1 / 2)) := by ring
+    dsimp only; rw [hA]; congr 2; ring
+  have hdih : ∀ ya xa xb xc d : ℝ,
+      let f := ya * (xb + xc - xa)
+      (2 * f⁻¹) * matan ((4 * d) * (f⁻¹ * f⁻¹)) = (f⁻¹ * 2) * matan ((d * 4) * (f⁻¹ * f⁻¹)) := by
+    intro ya xa xb xc d; dsimp only
+    rw [show (2 : ℝ) * (ya * (xb + xc - xa))⁻¹ = (ya * (xb + xc - xa))⁻¹ * 2 by ring,
+      show (4 : ℝ) * d = d * 4 by ring]
+  rw [hsol, hsol, hsol, hdih, hdih, hdih]
+  cases m4 <;> cases m5 <;> cases sub016 <;> simp only [↓reduceIte, Bool.false_eq_true] <;> ring
 
 /-! ## 2. Exact `eta_y^2 > 2` Corner Pruning on `[2, √8]^3` (`[4, 8]^3` in `x`-space) -/
 
@@ -393,49 +396,47 @@ private theorem wt0_corner_zero : wt2ATargetFun true true false (vec6 1 1 1 2 2 
   field_simp [htf3]
   ring
 
-/-- **1-leaf `MatanCore` closure of `bank_QZECFICwt0corner` (`nliCell3QZECFICwt0corner`)**,
-retiring `NliBanks18` (3,046 LOC) + `NliBanks10/11/19/20` (5 legacy files!). -/
+/-- **1-leaf `FlatCoreV2` `2^-56` `SI` `matan` closure of `bank_QZECFICwt0corner` (`nliCell3QZECFICwt0corner`)**. -/
 theorem nliCell3QZECFICwt0corner : bank_QZECFICwt0corner := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hpos_box : ∀ y, (tBox box_wt0corner).mem y → 0 < y 3 ∧ 0 < y 4 ∧ 0 < y 5 := by
-    intro y hy
-    have h3 := (hy 3).1; have h4 := (hy 4).1; have h5 := (hy 5).1
-    simp only [tBox, box_wt0corner, vec6, qrToQ_def] at h3 h4 h5
-    norm_num at h3 h4 h5; exact ⟨by linarith, by linarith, by linarith⟩
-  obtain ⟨ff, fs, hfold, hff⟩ := mkWt2ADivSqrtDeltaNodes_eval true true false box_wt0corner hpos_box
-  have hchk := wt0corner_mono_ok
-  unfold checkMatanAll3Mono at hchk
+  have hchk := Shards.wt0corner_mono_ok
+  unfold checkWt2AAll3MonoFlat56 at hchk
   split at hchk
   · rename_i hv
-    cases hr : pEvalRootMatan (wpOfBox box_wt0corner) (mkMatanCert box_wt0corner (mkWt2ADivSqrtDeltaNodes true true false)) with
+    cases hr : evalWt2AFlat56 true true false (mkSBox56 (cbox3dOf6 Shards.box_wt0corner)) with
     | none => simp [hr] at hchk
     | some r =>
       simp only [hr, Bool.and_eq_true] at hchk
-      obtain ⟨⟨hd3, hd4⟩, hd5⟩ := hchk
-      obtain ⟨hE⟩ := pEvalRootMatan_sound hv (mkWt2ADivSqrtDeltaNodes_vocab true true false) hfold hr
-      have hlo3 : (qrToQ (box_wt0corner.lo 3) : ℝ) = 2 := by simp [box_wt0corner, vec6, qrToQ_def]
-      have hlo4 : (qrToQ (box_wt0corner.lo 4) : ℝ) = 2 := by simp [box_wt0corner, vec6, qrToQ_def]
-      have hlo5 : (qrToQ (box_wt0corner.lo 5) : ℝ) = 2 := by simp [box_wt0corner, vec6, qrToQ_def]
-      have hmem : ∀ a b c : ℝ, 2 ≤ a → a ≤ 2.01 → 2 ≤ b → b ≤ 2.01 → 2 ≤ c → c ≤ 2.01 →
-          (tBox box_wt0corner).mem (vec6 1 1 1 a b c) := fun a b c ha ha' hb hb' hc hc' i => by
-        fin_cases i <;> simp only [tBox, box_wt0corner, vec6, qrToQ_def] <;> norm_num <;>
+      obtain ⟨⟨hd0, hd1⟩, hd2⟩ := hchk
+      have hE := evalWt2AFlat56_sound hv hr
+      have hv3 := Kepler.Nli.Tier1Diet.W64b5b.cbox3dOf6_valid hv
+      have hlo0 : (qrToQ ((cbox3dOf6 Shards.box_wt0corner).lo 0) : ℝ) = 2 := by simp [cbox3dOf6, Shards.box_wt0corner, vec6, qrToQ_def]
+      have hlo1 : (qrToQ ((cbox3dOf6 Shards.box_wt0corner).lo 1) : ℝ) = 2 := by simp [cbox3dOf6, Shards.box_wt0corner, vec6, qrToQ_def]
+      have hlo2 : (qrToQ ((cbox3dOf6 Shards.box_wt0corner).lo 2) : ℝ) = 2 := by simp [cbox3dOf6, Shards.box_wt0corner, vec6, qrToQ_def]
+      have hmem3 : ∀ a b c : ℝ, 2 ≤ a → a ≤ 2.01 → 2 ≤ b → b ≤ 2.01 → 2 ≤ c → c ≤ 2.01 →
+          (tBox (cbox3dOf6 Shards.box_wt0corner)).mem (vec6 a b c 0 0 0) := fun a b c ha ha' hb hb' hc hc' i => by
+        fin_cases i <;> simp only [tBox, cbox3dOf6, Shards.box_wt0corner, vec6, qrToQ_def] <;> norm_num <;>
           exact ⟨by linarith, by linarith⟩
-      have s3 := pCheckMonoDir_sound hv hE 3 false (by simpa [Kepler.Nli.Engines.LpCompact.pCheckMonoDir] using hd3) (vec6 1 1 1 y4 y5 y6) (hmem y4 y5 y6 h4l h4h h5l h5h h6l h6h)
-      have s4 := pCheckMonoDir_sound hv hE 4 false (by simpa [Kepler.Nli.Engines.LpCompact.pCheckMonoDir] using hd4) (vec6 1 1 1 2 y5 y6) (hmem 2 y5 y6 le_rfl (by norm_num) h5l h5h h6l h6h)
-      have s5 := pCheckMonoDir_sound hv hE 5 false (by simpa [Kepler.Nli.Engines.LpCompact.pCheckMonoDir] using hd5) (vec6 1 1 1 2 2 y6) (hmem 2 2 y6 le_rfl (by norm_num) le_rfl (by norm_num) h6l h6h)
-      have u3 : Function.update (vec6 1 1 1 y4 y5 y6) 3 (qrToQ (box_wt0corner.lo 3) : ℝ) = vec6 1 1 1 2 y5 y6 := by
-        rw [hlo3]; funext i; fin_cases i <;> rfl
-      have u4 : Function.update (vec6 1 1 1 2 y5 y6) 4 (qrToQ (box_wt0corner.lo 4) : ℝ) = vec6 1 1 1 2 2 y6 := by
-        rw [hlo4]; funext i; fin_cases i <;> rfl
-      have u5 : Function.update (vec6 1 1 1 2 2 y6) 5 (qrToQ (box_wt0corner.lo 5) : ℝ) = vec6 1 1 1 2 2 2 := by
-        rw [hlo5]; funext i; fin_cases i <;> rfl
-      simp only [Bool.false_eq_true, ↓reduceIte, u3, u4, u5] at s3 s4 s5
+      have s0 := sCheckMonoDir56_sound hv3 hE 0 false hd0 (vec6 y4 y5 y6 0 0 0) (hmem3 y4 y5 y6 h4l h4h h5l h5h h6l h6h)
+      have s1 := sCheckMonoDir56_sound hv3 hE 1 false hd1 (vec6 2 y5 y6 0 0 0) (hmem3 2 y5 y6 le_rfl (by norm_num) h5l h5h h6l h6h)
+      have s2 := sCheckMonoDir56_sound hv3 hE 2 false hd2 (vec6 2 2 y6 0 0 0) (hmem3 2 2 y6 le_rfl (by norm_num) le_rfl (by norm_num) h6l h6h)
+      have u0 : Function.update (vec6 y4 y5 y6 0 0 0) 0 (qrToQ ((cbox3dOf6 Shards.box_wt0corner).lo 0) : ℝ) = vec6 2 y5 y6 0 0 0 := by
+        rw [hlo0]; funext i; fin_cases i <;> rfl
+      have u1 : Function.update (vec6 2 y5 y6 0 0 0) 1 (qrToQ ((cbox3dOf6 Shards.box_wt0corner).lo 1) : ℝ) = vec6 2 2 y6 0 0 0 := by
+        rw [hlo1]; funext i; fin_cases i <;> rfl
+      have u2 : Function.update (vec6 2 2 y6 0 0 0) 2 (qrToQ ((cbox3dOf6 Shards.box_wt0corner).lo 2) : ℝ) = vec6 2 2 2 0 0 0 := by
+        rw [hlo2]; funext i; fin_cases i <;> rfl
+      simp only [Bool.false_eq_true, ↓reduceIte, u0, u1, u2] at s0 s1 s2
+      have hge0_3d : 0 ≤ wt2ATargetFun3d true true false (vec6 y4 y5 y6 0 0 0) := by
+        have hz : wt2ATargetFun3d true true false (vec6 2 2 2 0 0 0) = 0 := by
+          have h := wt2ATargetFun_eq_wt2ATargetFun3d (m4 := true) (m5 := true) (sub016 := false)
+            (y := vec6 1 1 1 2 2 2) (by norm_num [vec6]) (by norm_num [vec6]) (by norm_num [vec6])
+          simpa [vec6, wt0_corner_zero] using h.symm
+        linarith
       have hge0 : 0 ≤ wt2ATargetFun true true false (vec6 1 1 1 y4 y5 y6) := by
-        have e0 := hff (vec6 1 1 1 2 2 2) (hmem 2 2 2 le_rfl (by norm_num) le_rfl (by norm_num) le_rfl (by norm_num))
-        have e1 := hff (vec6 1 1 1 2 2 y6) (hmem 2 2 y6 le_rfl (by norm_num) le_rfl (by norm_num) h6l h6h)
-        have e2 := hff (vec6 1 1 1 2 y5 y6) (hmem 2 y5 y6 le_rfl (by norm_num) h5l h5h h6l h6h)
-        have e3 := hff (vec6 1 1 1 y4 y5 y6) (hmem y4 y5 y6 h4l h4h h5l h5h h6l h6h)
-        linarith [wt0_corner_zero]
+        rw [wt2ATargetFun_eq_wt2ATargetFun3d (y := vec6 1 1 1 y4 y5 y6)
+          (by simp [vec6]; linarith) (by simp [vec6]; linarith) (by simp [vec6]; linarith)]
+        simpa [vec6] using hge0_3d
       have hign : yOfX (gamma3fXDivSqrtdelta 1 1 1) (Real.sqrt 2) (Real.sqrt 2) (Real.sqrt 2) y4 y5 y6 =
           yOfX (gamma3fXDivSqrtdelta 1 1 1) y1 y2 y3 y4 y5 y6 := rfl
       unfold wt2ATargetFun at hge0

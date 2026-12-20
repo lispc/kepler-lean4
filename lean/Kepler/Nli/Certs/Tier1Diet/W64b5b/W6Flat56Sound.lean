@@ -6,7 +6,7 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.W6Flat56Core
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.MatanSound
+public import Kepler.Nli.Core.MatanCalc
 public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 public import Kepler.Nli.Engines.RestCompact.Flat56SoundBase
 public import Kepler.Nli.Engines.OxCompact.ShapeBank
@@ -17,6 +17,8 @@ namespace Kepler.Nli.Tier1Diet.W64b5b
 
 open OxI
 open Kepler.Text
+open Kepler.Nli.Core (lkB_hasDerivAt_artanh lkB_matan_neg_eq lkB_matan_zero
+  lkB_matanD_monotoneOn lkB_matanDD_antitoneOn lkB_matanDD_continuousAt_zero)
 open Kepler.Nli.Engines.OxCompact (vec6 CBox6 OxDebtCfg OxRootCond CompactLeaf CompactTree
   tBox qrToQ qrToQ_def qrVal qrVal_le qrVal_lt boxValidB boxSubB boxSubB_mem_cbox
   boxSplitLeft boxSplitRight checkOxRootB oxGenFCfg oxRootCond_of_checkOxRootB
@@ -25,6 +27,338 @@ open Kepler.Nli.Engines.OxCompact (vec6 CBox6 OxDebtCfg OxRootCond CompactLeaf C
 open Kepler.Nli.Engines.LpCompact
 
 set_option autoImplicit false
+
+private theorem ms_pFloorDiv_le (a b : Int) (hb : 0 < b) :
+    ((pFloorDiv a b : Int) : ℝ) ≤ (a : ℝ) / (b : ℝ) := by
+  unfold pFloorDiv; rw [le_div_iff₀ (by exact_mod_cast hb : (0 : ℝ) < b)]
+  have hmul : b * a.ediv b ≤ a := by
+    change b * (a / b) ≤ a; linarith [Int.mul_ediv_add_emod a b, Int.emod_nonneg a (ne_of_gt hb)]
+  linarith [show (b : ℝ) * (a.ediv b : ℝ) ≤ (a : ℝ) by exact_mod_cast hmul]
+
+private theorem ms_div_le_pCeilDiv (a b : Int) (hb : 0 < b) :
+    (a : ℝ) / (b : ℝ) ≤ ((pCeilDiv a b : Int) : ℝ) := by
+  unfold pCeilDiv; rw [div_le_iff₀ (by exact_mod_cast hb : (0 : ℝ) < b)]
+  have hmul : a ≤ b * (a + b - 1).ediv b := by
+    change a ≤ b * ((a + b - 1) / b); linarith [Int.mul_ediv_add_emod (a + b - 1) b, Int.emod_lt_of_pos (a + b - 1) hb]
+  linarith [show (a : ℝ) ≤ (b : ℝ) * ((a + b - 1).ediv b : ℝ) by exact_mod_cast hmul]
+
+private theorem mvt_nonneg_of_deriv_nonneg {f : ℝ → ℝ} {u : ℝ} (hu : 0 ≤ u)
+    (hdiff : ∀ t ∈ Set.Icc (0 : ℝ) u, ∃ d, HasDerivAt f d t ∧ 0 ≤ d) (hf0 : f 0 = 0) :
+    0 ≤ f u := by
+  rcases eq_or_lt_of_le hu with rfl | hpos
+  · linarith
+  · have h1 : ∀ t ∈ Set.Icc (0 : ℝ) u, HasDerivAt f (deriv f t) t := fun t ht => let ⟨_, hd, _⟩ := hdiff t ht; by rwa [hd.deriv]
+    obtain ⟨c, hc, hslope⟩ := exists_deriv_eq_slope f hpos
+      (fun t ht => (h1 t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (h1 t (Set.Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt)
+    obtain ⟨_, hd, hnn⟩ := hdiff c (Set.Ioo_subset_Icc_self hc)
+    rw [hd.deriv, hf0, sub_zero, sub_zero, eq_div_iff (ne_of_gt hpos)] at hslope; nlinarith
+
+private theorem sum_geom_pos (N : ℕ) (t : ℝ) (ht : 1 - t ≠ 0) :
+    (∑ k ∈ Finset.range (N + 1), t ^ k) = (1 - t ^ (N + 1)) / (1 - t) := by
+  induction N with
+  | zero => simp; field_simp [ht]
+  | succ n ih => rw [Finset.sum_range_succ, ih]; field_simp [ht]; ring
+
+private theorem sum_geom_alt (N : ℕ) (t : ℝ) (ht : 1 + t ≠ 0) :
+    (∑ k ∈ Finset.range (N + 1), (-t) ^ k) = (1 - (-t) ^ (N + 1)) / (1 + t) := by
+  simpa [sub_neg_eq_add] using sum_geom_pos N (-t) (by simpa [sub_neg_eq_add] using ht)
+
+private theorem sum_dgeom_pos (N : ℕ) (t : ℝ) (ht : 1 - t ≠ 0) :
+    (∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * t ^ k) =
+      (1 - t ^ (N + 1) * (((N : ℝ) + 2) - ((N : ℝ) + 1) * t)) / (1 - t) ^ 2 := by
+  induction N with
+  | zero => simp; field_simp [ht]; ring
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; field_simp [ht]; ring
+
+private theorem sum_dgeom_alt (N : ℕ) (t : ℝ) (ht : 1 + t ≠ 0) :
+    (∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * (-t) ^ k) =
+      (1 - (-t) ^ (N + 1) * (((N : ℝ) + 2) + ((N : ℝ) + 1) * t)) / (1 + t) ^ 2 := by
+  have := sum_dgeom_pos N (-t) (by simpa [sub_neg_eq_add] using ht)
+  convert this using 2 <;> ring
+
+private theorem sum_ddgeom_pos (N : ℕ) (t : ℝ) (ht : 1 - t ≠ 0) :
+    (∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * t ^ k) =
+      (2 - t ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) - 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t +
+        ((N : ℝ) + 2) * ((N : ℝ) + 1) * t ^ 2)) / (1 - t) ^ 3 := by
+  induction N with
+  | zero => simp; field_simp [ht]; ring
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; field_simp [ht]; ring
+
+private theorem sum_ddgeom_alt (N : ℕ) (t : ℝ) (ht : 1 + t ≠ 0) :
+    (∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * (-t) ^ k) =
+      (2 - (-t) ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) + 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t +
+        ((N : ℝ) + 2) * ((N : ℝ) + 1) * t ^ 2)) / (1 + t) ^ 3 := by
+  have := sum_ddgeom_pos N (-t) (by simpa [sub_neg_eq_add] using ht)
+  convert this using 2 <;> ring
+
+private theorem hasDerivAt_pow_term (c d : ℝ) (m : ℕ) (hm : 0 < m) (hd : d ≠ 0) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => c * s ^ m / (d * (m : ℝ))) (c * t ^ (m - 1) / d) t := by
+  have hne : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  refine (((hasDerivAt_pow m t).const_mul c).div_const (d * (m : ℝ))).congr_deriv ?_
+  field_simp [hd, hne]
+
+private theorem hasDerivAt_pow_term1 (c : ℝ) (m : ℕ) (hm : 0 < m) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => c * s ^ m / (m : ℝ)) (c * t ^ (m - 1)) t := by
+  simpa using hasDerivAt_pow_term c 1 m hm one_ne_zero t
+
+private theorem matan_pos_series_bounds {N : ℕ} (hN : Even N) {x : ℝ} (hx : 0 < x) :
+    let S0 := ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * x ^ k / (2 * k + 1 : ℝ)
+    let S1 := ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * x ^ k / (2 * k + 3 : ℝ)
+    let S2 := ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * x ^ k / (2 * k + 5 : ℝ)
+    (S0 - x ^ (N + 1) / (2 * (N + 1 : ℕ) + 1 : ℝ) ≤ matan x ∧ matan x ≤ S0) ∧
+    (S1 ≤ matanD x ∧ matanD x ≤ S1 + ((N + 1 : ℕ) + 1 : ℝ) * x ^ (N + 1) / (2 * (N + 1 : ℕ) + 3 : ℝ)) ∧
+    (S2 - ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * x ^ (N + 1) / (2 * (N + 1 : ℕ) + 5 : ℝ) ≤ matanDD x ∧ matanDD x ≤ S2) := by
+  obtain ⟨m, rfl⟩ := hN; set N := m + m
+  have hodd : (-1 : ℝ) ^ (N + 1) = -1 := by rw [show N + 1 = 2 * m + 1 by omega, pow_add, pow_mul]; norm_num
+  set u := Real.sqrt x; have hu : 0 < u := Real.sqrt_pos.mpr hx; have hu2 : u ^ 2 = x := Real.sq_sqrt hx.le
+  have hmat : matan x = Real.arctan u / u := by unfold matan; simp [ne_of_gt hx, hx, u]
+  have hpow_u : ∀ k : ℕ, u ^ (2 * k) = x ^ k := fun k => by rw [pow_mul, hu2]
+  have hneg_pow : ∀ (t : ℝ) (k : ℕ), (-(t ^ 2)) ^ k = (-1 : ℝ) ^ k * t ^ (2 * k) := fun t k => by rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
+  have hneg_N1 : ∀ t : ℝ, (-(t ^ 2)) ^ (N + 1) = -(t ^ 2) ^ (N + 1) := fun t => by rw [neg_eq_neg_one_mul, mul_pow, hodd]; ring
+  refine ⟨?_, ?_, ?_⟩
+  · let P0 : ℝ → ℝ := fun t => ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * t ^ (2 * k + 1) / (2 * k + 1 : ℝ)
+    have hP0_d : ∀ t : ℝ, HasDerivAt P0 (∑ k ∈ Finset.range (N + 1), (-(t ^ 2)) ^ k) t := fun t => by
+      simpa [P0] using HasDerivAt.fun_sum fun k _ => by
+        simpa [Nat.cast_add, Nat.cast_mul, hneg_pow] using hasDerivAt_pow_term1 ((-1 : ℝ) ^ k) (2 * k + 1) (by omega) t
+    have hsub_nn : 0 ≤ P0 u - Real.arctan u := mvt_nonneg_of_deriv_nonneg (f := fun t => P0 t - Real.arctan t) hu.le (fun t _ =>
+      ⟨_, (hP0_d t).sub (Real.hasDerivAt_arctan t), by
+        rw [sum_geom_alt N (t ^ 2) (by positivity), hneg_N1,
+            show (1 - -(t ^ 2) ^ (N + 1)) / (1 + t ^ 2) - 1 / (1 + t ^ 2) = (t ^ 2) ^ (N + 1) / (1 + t ^ 2) by field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring]; positivity⟩) (by simp [P0])
+    have hlo_nn : 0 ≤ Real.arctan u - P0 u + u ^ (2 * (N + 1) + 1) / (2 * (N + 1 : ℕ) + 1 : ℝ) :=
+      mvt_nonneg_of_deriv_nonneg (f := fun t => Real.arctan t - P0 t + t ^ (2 * (N + 1) + 1) / (2 * (N + 1 : ℕ) + 1 : ℝ)) hu.le (fun t _ =>
+        ⟨_, ((Real.hasDerivAt_arctan t).sub (hP0_d t)).add (by simpa [Nat.cast_add, Nat.cast_mul] using hasDerivAt_pow_term1 1 (2 * (N + 1) + 1) (by omega) t), by
+          rw [sum_geom_alt N (t ^ 2) (by positivity), hneg_N1,
+              show 1 / (1 + t ^ 2) - (1 - -(t ^ 2) ^ (N + 1)) / (1 + t ^ 2) + t ^ (2 * (N + 1)) = t ^ 2 * (t ^ 2) ^ (N + 1) / (1 + t ^ 2) by
+                rw [pow_mul]; field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring]; positivity⟩) (by simp [P0])
+    have hP0_eq : P0 u = u * ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * x ^ k / (2 * k + 1 : ℝ) := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by rw [pow_succ, hpow_u]; ring
+    rw [hmat, le_div_iff₀ hu, div_le_iff₀ hu]; rw [hP0_eq] at hsub_nn hlo_nn
+    rw [show u ^ (2 * (N + 1) + 1) / (2 * (N + 1 : ℕ) + 1 : ℝ) = u * (x ^ (N + 1) / (2 * (N + 1 : ℕ) + 1 : ℝ)) by rw [pow_succ, hpow_u]; ring] at hlo_nn
+    constructor <;> linarith
+  · let H1 : ℝ → ℝ := fun t => t / (1 + t ^ 2) - Real.arctan t
+    have hH1_d : ∀ t : ℝ, HasDerivAt H1 (-2 * t ^ 2 / (1 + t ^ 2) ^ 2) t := fun t =>
+      (((hasDerivAt_id t).div ((hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_pow 2 t)) (ne_of_gt (by positivity : (0 : ℝ) < 1 + t ^ 2))).sub (Real.hasDerivAt_arctan t)).congr_deriv (by
+        simp only [Pi.add_apply, id_eq]; field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring)
+    let P1 : ℝ → ℝ := fun t => 2 * ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * t ^ (2 * k + 3) / (2 * k + 3 : ℝ)
+    have hP1_d : ∀ t : ℝ, HasDerivAt P1 (-2 * t ^ 2 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * (-(t ^ 2)) ^ k) t := fun t => by
+      have hterm : ∀ k ∈ Finset.range (N + 1), HasDerivAt (fun s : ℝ => (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * s ^ (2 * k + 3) / (2 * k + 3 : ℝ))
+          (-t ^ 2 * (((k : ℝ) + 1) * (-(t ^ 2)) ^ k)) t := fun k _ => by
+        have hd := hasDerivAt_pow_term1 ((-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1)) (2 * k + 3) (by omega) t
+        simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at hd
+        refine hd.congr_deriv ?_
+        rw [show 2 * k + 3 - 1 = 2 * k + 2 by omega, pow_add, hneg_pow, pow_succ]; ring
+      exact ((HasDerivAt.fun_sum hterm).const_mul 2).congr_deriv (by rw [← Finset.mul_sum]; ring)
+    have hge : 0 ≤ H1 u - P1 u := mvt_nonneg_of_deriv_nonneg (f := fun t => H1 t - P1 t) hu.le (fun t _ =>
+      ⟨_, (hH1_d t).sub (hP1_d t), by
+        rw [sum_dgeom_alt N (t ^ 2) (by positivity), hneg_N1,
+            show -2 * t ^ 2 / (1 + t ^ 2) ^ 2 - -2 * t ^ 2 * ((1 - -(t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) + ((N : ℝ) + 1) * t ^ 2)) / (1 + t ^ 2) ^ 2) =
+              2 * t ^ 2 * (t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) + ((N : ℝ) + 1) * t ^ 2) / (1 + t ^ 2) ^ 2 by field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring]; positivity⟩) (by simp [H1, P1])
+    have hle : 0 ≤ P1 u - H1 u + 2 * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 3) / (2 * (N + 1 : ℕ) + 3 : ℝ) :=
+      mvt_nonneg_of_deriv_nonneg (f := fun t => P1 t - H1 t + 2 * ((N + 1 : ℕ) + 1 : ℝ) * t ^ (2 * (N + 1) + 3) / (2 * (N + 1 : ℕ) + 3 : ℝ)) hu.le (fun t _ =>
+        ⟨_, ((hP1_d t).sub (hH1_d t)).add (by
+          have hd := hasDerivAt_pow_term1 (2 * ((N + 1 : ℕ) + 1 : ℝ)) (2 * (N + 1) + 3) (by omega) t
+          have hsub : 2 * (N + 1) + 3 - 1 = 2 * (N + 1) + 2 := by omega
+          rw [hsub] at hd; simpa [Nat.cast_add, Nat.cast_mul] using hd), by
+          rw [sum_dgeom_alt N (t ^ 2) (by positivity), hneg_N1]
+          rw [show -2 * t ^ 2 * ((1 - -(t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) + ((N : ℝ) + 1) * t ^ 2)) / (1 + t ^ 2) ^ 2) - -2 * t ^ 2 / (1 + t ^ 2) ^ 2 +
+                2 * ((N : ℝ) + 1 + 1) * t ^ (2 * (N + 1) + 2) =
+                2 * ((t ^ 2) ^ (N + 1) * t ^ 2) * (((N : ℝ) + 3) * t ^ 2 + ((N : ℝ) + 2) * t ^ 4) / (1 + t ^ 2) ^ 2 by
+                rw [show t ^ (2 * (N + 1) + 2) = (t ^ 2) ^ (N + 1) * t ^ 2 by rw [pow_add, pow_mul]]; field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring]; positivity⟩) (by simp [H1, P1])
+    have hH1_eq : H1 u = 2 * u ^ 3 * matanD x := by rw [matanD_of_ne (ne_of_gt hx), hmat]; dsimp [H1]; rw [← hu2]; field_simp [ne_of_gt hu, show (1 : ℝ) + u ^ 2 ≠ 0 by positivity]
+    have hP1_eq : P1 u = 2 * u ^ 3 * ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ (k + 1) * ((k : ℝ) + 1) * x ^ k / (2 * k + 3 : ℝ) := by
+      dsimp [P1]; rw [mul_assoc]; congr 1; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by rw [pow_add u (2 * k) 3, hpow_u]; ring
+    have h2u3 : 0 < 2 * u ^ 3 := by positivity
+    rw [hH1_eq, hP1_eq] at hge hle
+    rw [show 2 * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 3) / (2 * (N + 1 : ℕ) + 3 : ℝ) = 2 * u ^ 3 * (((N + 1 : ℕ) + 1 : ℝ) * x ^ (N + 1) / (2 * (N + 1 : ℕ) + 3 : ℝ)) by rw [pow_add, hpow_u]; ring] at hle
+    constructor <;> nlinarith
+  · let H2 : ℝ → ℝ := fun t => 3 * Real.arctan t - t * (3 + 5 * t ^ 2) / (1 + t ^ 2) ^ 2
+    have hH2_d : ∀ t : ℝ, HasDerivAt H2 (8 * t ^ 4 / (1 + t ^ 2) ^ 3) t := fun t => by
+      have hnum : HasDerivAt (fun s : ℝ => s * (3 + 5 * s ^ 2)) (3 + 15 * t ^ 2) t :=
+        ((hasDerivAt_id t).mul ((hasDerivAt_const t (3 : ℝ)).add ((hasDerivAt_pow 2 t).const_mul 5))).congr_deriv (by simp only [Pi.add_apply, id_eq]; ring)
+      have hd2 : HasDerivAt (fun s : ℝ => (1 + s ^ 2) ^ 2) (4 * t * (1 + t ^ 2)) t :=
+        (((hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_pow 2 t)).pow 2).congr_deriv (by simp only [Pi.add_apply]; ring)
+      exact (((Real.hasDerivAt_arctan t).const_mul 3).sub (hnum.div hd2 (by positivity))).congr_deriv (by field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring)
+    let P2 : ℝ → ℝ := fun t => 4 * ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * t ^ (2 * k + 5) / (2 * k + 5 : ℝ)
+    have hP2_d : ∀ t : ℝ, HasDerivAt P2 (4 * t ^ 4 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * (-(t ^ 2)) ^ k) t := fun t => by
+      have hterm : ∀ k ∈ Finset.range (N + 1), HasDerivAt (fun s : ℝ => (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * s ^ (2 * k + 5) / (2 * k + 5 : ℝ))
+          (t ^ 4 * (((k : ℝ) + 2) * ((k : ℝ) + 1) * (-(t ^ 2)) ^ k)) t := fun k _ => by
+        have hd := hasDerivAt_pow_term1 ((-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1)) (2 * k + 5) (by omega) t
+        simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at hd
+        refine hd.congr_deriv ?_
+        rw [show 2 * k + 5 - 1 = 2 * k + 4 by omega, pow_add, hneg_pow]; ring
+      exact ((HasDerivAt.fun_sum hterm).const_mul 4).congr_deriv (by rw [← Finset.mul_sum]; ring)
+    have hle : 0 ≤ P2 u - H2 u := mvt_nonneg_of_deriv_nonneg (f := fun t => P2 t - H2 t) hu.le (fun t _ =>
+      ⟨_, (hP2_d t).sub (hH2_d t), by
+        rw [sum_ddgeom_alt N (t ^ 2) (by positivity), hneg_N1,
+            show 4 * t ^ 4 * ((2 - -(t ^ 2) ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) + 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2)) / (1 + t ^ 2) ^ 3) - 8 * t ^ 4 / (1 + t ^ 2) ^ 3 =
+              4 * t ^ 4 * (t ^ 2) ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) + 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2) / (1 + t ^ 2) ^ 3 by
+              field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring]; positivity⟩) (by simp [H2, P2])
+    have hge : 0 ≤ H2 u - P2 u + 4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 5) / (2 * (N + 1 : ℕ) + 5 : ℝ) :=
+      mvt_nonneg_of_deriv_nonneg (f := fun t => H2 t - P2 t + 4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * t ^ (2 * (N + 1) + 5) / (2 * (N + 1 : ℕ) + 5 : ℝ)) hu.le (fun t _ =>
+        ⟨_, ((hH2_d t).sub (hP2_d t)).add (by
+          have hd := hasDerivAt_pow_term1 (4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ)) (2 * (N + 1) + 5) (by omega) t
+          have hsub : 2 * (N + 1) + 5 - 1 = 2 * (N + 1) + 4 := by omega
+          rw [hsub] at hd; simpa [Nat.cast_add, Nat.cast_mul] using hd), by
+          rw [sum_ddgeom_alt N (t ^ 2) (by positivity), hneg_N1]
+          rw [show 8 * t ^ 4 / (1 + t ^ 2) ^ 3 - 4 * t ^ 4 * ((2 - -(t ^ 2) ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) + 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2)) / (1 + t ^ 2) ^ 3) +
+                4 * ((N : ℝ) + 1 + 2) * ((N : ℝ) + 1 + 1) * t ^ (2 * (N + 1) + 4) =
+                4 * ((t ^ 2) ^ (N + 1) * t ^ 4) * (((N : ℝ) + 3) * ((N : ℝ) + 4) * t ^ 2 + ((N : ℝ) + 2) * (2 * (N : ℝ) + 8) * t ^ 4 + ((N : ℝ) + 3) * ((N : ℝ) + 2) * t ^ 6) / (1 + t ^ 2) ^ 3 by
+                rw [show t ^ (2 * (N + 1) + 4) = (t ^ 2) ^ (N + 1) * t ^ 4 by rw [pow_add, pow_mul]]; field_simp [show (1 : ℝ) + t ^ 2 ≠ 0 by positivity]; ring]; positivity⟩) (by simp [H2, P2])
+    have hH2_eq : H2 u = 4 * u ^ 5 * matanDD x := by rw [matanDD_of_ne (ne_of_gt hx), hmat]; dsimp [H2]; rw [← hu2]; field_simp [ne_of_gt hu, show (1 : ℝ) + u ^ 2 ≠ 0 by positivity]; ring
+    have hP2_eq : P2 u = 4 * u ^ 5 * ∑ k ∈ Finset.range (N + 1), (-1 : ℝ) ^ k * ((k : ℝ) + 2) * ((k : ℝ) + 1) * x ^ k / (2 * k + 5 : ℝ) := by
+      dsimp [P2]; rw [mul_assoc]; congr 1; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by rw [pow_add, hpow_u]; ring
+    have h4u5 : 0 < 4 * u ^ 5 := by positivity
+    rw [hH2_eq, hP2_eq] at hge hle
+    rw [show 4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 5) / (2 * (N + 1 : ℕ) + 5 : ℝ) =
+      4 * u ^ 5 * (((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * x ^ (N + 1) / (2 * (N + 1 : ℕ) + 5 : ℝ)) by rw [pow_add, hpow_u]; ring] at hge
+    constructor <;> nlinarith
+
+private theorem matan_neg_series_bounds (N : ℕ) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+    let S0 := ∑ k ∈ Finset.range (N + 1), r ^ k / (2 * k + 1 : ℝ)
+    let S1 := ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * r ^ k / (2 * k + 3 : ℝ)
+    let S2 := ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * r ^ k / (2 * k + 5 : ℝ)
+    (S0 ≤ matan (-r) ∧ matan (-r) ≤ S0 + r ^ (N + 1) / ((1 - r) * (2 * (N + 1 : ℕ) + 1 : ℝ))) ∧
+    (-S1 - ((N + 1 : ℕ) + 1 : ℝ) * r ^ (N + 1) / ((1 - r) ^ 2 * (2 * (N + 1 : ℕ) + 3 : ℝ)) ≤ matanD (-r) ∧ matanD (-r) ≤ -S1) ∧
+    (S2 ≤ matanDD (-r) ∧ matanDD (-r) ≤ S2 + ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * r ^ (N + 1) / ((1 - r) ^ 3 * (2 * (N + 1 : ℕ) + 5 : ℝ))) := by
+  set u := Real.sqrt r; have hu0 : 0 < u := Real.sqrt_pos.mpr hr0; have hu2 : u ^ 2 = r := Real.sq_sqrt hr0.le
+  have hu1 : u < 1 := by rw [Real.sqrt_lt' (by norm_num)]; linarith
+  have h1mr : 0 < 1 - r := by linarith
+  have hpow_u : ∀ k : ℕ, u ^ (2 * k) = r ^ k := fun k => by rw [pow_mul, hu2]
+  have hmat : matan (-r) = Real.artanh u / u := by have h := lkB_matan_neg_eq hu0 hu1; rwa [hu2] at h
+  have ht_lt1 : ∀ t ∈ Set.Icc (0 : ℝ) u, t < 1 := fun _ ht => lt_of_le_of_lt ht.2 hu1
+  have ht_gt_m1 : ∀ t ∈ Set.Icc (0 : ℝ) u, -1 < t := fun _ ht => by linarith [ht.1]
+  have h1mt2_ge : ∀ t ∈ Set.Icc (0 : ℝ) u, 1 - r ≤ 1 - t ^ 2 := fun _ ht => by nlinarith [ht.1, ht.2, hu2]
+  refine ⟨?_, ?_, ?_⟩
+  · let P0 : ℝ → ℝ := fun t => ∑ k ∈ Finset.range (N + 1), t ^ (2 * k + 1) / (2 * k + 1 : ℝ)
+    have hP0_d : ∀ t : ℝ, HasDerivAt P0 (∑ k ∈ Finset.range (N + 1), (t ^ 2) ^ k) t := fun t => by
+      simpa [P0] using HasDerivAt.fun_sum fun k _ => by
+        simpa [Nat.cast_add, Nat.cast_mul, pow_mul] using hasDerivAt_pow_term1 1 (2 * k + 1) (by omega) t
+    have hge : 0 ≤ Real.artanh u - P0 u := mvt_nonneg_of_deriv_nonneg (f := fun t => Real.artanh t - P0 t) hu0.le (fun t ht => by
+      have hden : 0 < 1 - t ^ 2 := lt_of_lt_of_le h1mr (h1mt2_ge t ht)
+      exact ⟨_, (lkB_hasDerivAt_artanh (ht_lt1 t ht) (ht_gt_m1 t ht)).sub (hP0_d t), by
+        rw [sum_geom_pos N (t ^ 2) (ne_of_gt hden),
+            show 1 / (1 - t ^ 2) - (1 - (t ^ 2) ^ (N + 1)) / (1 - t ^ 2) = (t ^ 2) ^ (N + 1) / (1 - t ^ 2) by field_simp [ne_of_gt hden]; ring]; positivity⟩) (by simp [P0])
+    have hle : 0 ≤ P0 u - Real.artanh u + u ^ (2 * (N + 1) + 1) / ((1 - r) * (2 * (N + 1 : ℕ) + 1 : ℝ)) :=
+      mvt_nonneg_of_deriv_nonneg (f := fun t => P0 t - Real.artanh t + t ^ (2 * (N + 1) + 1) / ((1 - r) * (2 * (N + 1 : ℕ) + 1 : ℝ))) hu0.le (fun t ht => by
+        have hden : 0 < 1 - t ^ 2 := lt_of_lt_of_le h1mr (h1mt2_ge t ht)
+        refine ⟨_, ((hP0_d t).sub (lkB_hasDerivAt_artanh (ht_lt1 t ht) (ht_gt_m1 t ht))).add (by
+          simpa [Nat.cast_add, Nat.cast_mul] using hasDerivAt_pow_term 1 (1 - r) (2 * (N + 1) + 1) (by omega) (ne_of_gt h1mr) t), ?_⟩
+        rw [sum_geom_pos N (t ^ 2) (ne_of_gt hden), ← pow_mul]
+        have ht_nn : (0 : ℝ) ≤ t ^ (2 * (N + 1)) := by rw [pow_mul]; positivity
+        have hdiv := div_le_div_of_nonneg_left ht_nn h1mr (h1mt2_ge t ht)
+        rw [show (1 - t ^ (2 * (N + 1))) / (1 - t ^ 2) - 1 / (1 - t ^ 2) = -(t ^ (2 * (N + 1)) / (1 - t ^ 2)) by field_simp [ne_of_gt hden]; ring]; linarith) (by simp [P0])
+    have hP0_eq : P0 u = u * ∑ k ∈ Finset.range (N + 1), r ^ k / (2 * k + 1 : ℝ) := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by rw [pow_succ, hpow_u]; ring
+    rw [hmat, le_div_iff₀ hu0, div_le_iff₀ hu0]; rw [hP0_eq] at hge hle
+    rw [show u ^ (2 * (N + 1) + 1) / ((1 - r) * (2 * (N + 1 : ℕ) + 1 : ℝ)) = u * (r ^ (N + 1) / ((1 - r) * (2 * (N + 1 : ℕ) + 1 : ℝ))) by rw [pow_succ, hpow_u]; ring] at hle
+    constructor <;> linarith
+  · let H1 : ℝ → ℝ := fun t => Real.artanh t - t / (1 - t ^ 2)
+    have hH1_d : ∀ t ∈ Set.Icc (0 : ℝ) u, HasDerivAt H1 (-2 * t ^ 2 / (1 - t ^ 2) ^ 2) t := fun t ht => by
+      have hden : 1 - t ^ 2 ≠ 0 := ne_of_gt (lt_of_lt_of_le h1mr (h1mt2_ge t ht))
+      exact ((lkB_hasDerivAt_artanh (ht_lt1 t ht) (ht_gt_m1 t ht)).sub ((hasDerivAt_id t).div ((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_pow 2 t)) hden)).congr_deriv (by
+        simp only [Pi.sub_apply, id_eq]; field_simp [hden]; ring)
+    let P1 : ℝ → ℝ := fun t => -2 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * t ^ (2 * k + 3) / (2 * k + 3 : ℝ)
+    have hP1_d : ∀ t : ℝ, HasDerivAt P1 (-2 * t ^ 2 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * (t ^ 2) ^ k) t := fun t => by
+      have hterm : ∀ k ∈ Finset.range (N + 1), HasDerivAt (fun s : ℝ => ((k : ℝ) + 1) * s ^ (2 * k + 3) / (2 * k + 3 : ℝ)) (t ^ 2 * (((k : ℝ) + 1) * (t ^ 2) ^ k)) t := fun k _ => by
+        have hd := hasDerivAt_pow_term1 ((k : ℝ) + 1) (2 * k + 3) (by omega) t
+        simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at hd
+        refine hd.congr_deriv ?_
+        rw [show 2 * k + 3 - 1 = 2 * k + 2 by omega, pow_add, pow_mul]; ring
+      exact ((HasDerivAt.fun_sum hterm).const_mul (-2)).congr_deriv (by rw [← Finset.mul_sum]; ring)
+    have hle : 0 ≤ P1 u - H1 u := mvt_nonneg_of_deriv_nonneg (f := fun t => P1 t - H1 t) hu0.le (fun t ht => by
+      have hden : 0 < 1 - t ^ 2 := lt_of_lt_of_le h1mr (h1mt2_ge t ht)
+      exact ⟨_, (hP1_d t).sub (hH1_d t ht), by
+        rw [sum_dgeom_pos N (t ^ 2) (ne_of_gt hden),
+            show -2 * t ^ 2 * ((1 - (t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2)) / (1 - t ^ 2) ^ 2) - -2 * t ^ 2 / (1 - t ^ 2) ^ 2 =
+              2 * t ^ 2 * (t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2) / (1 - t ^ 2) ^ 2 by field_simp [ne_of_gt hden]; ring]
+        have : 0 ≤ ((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2 := by nlinarith [ht.1, ht_lt1 t ht]
+        positivity⟩) (by simp [H1, P1])
+    have hge : 0 ≤ H1 u - P1 u + 2 * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 3) / ((1 - r) ^ 2 * (2 * (N + 1 : ℕ) + 3 : ℝ)) :=
+      mvt_nonneg_of_deriv_nonneg (f := fun t => H1 t - P1 t + 2 * ((N + 1 : ℕ) + 1 : ℝ) * t ^ (2 * (N + 1) + 3) / ((1 - r) ^ 2 * (2 * (N + 1 : ℕ) + 3 : ℝ))) hu0.le (fun t ht => by
+        have hden : 0 < 1 - t ^ 2 := lt_of_lt_of_le h1mr (h1mt2_ge t ht)
+        refine ⟨_, ((hH1_d t ht).sub (hP1_d t)).add (by
+          have hd := hasDerivAt_pow_term (2 * ((N + 1 : ℕ) + 1 : ℝ)) ((1 - r) ^ 2) (2 * (N + 1) + 3) (by omega) (by positivity) t
+          have hsub : 2 * (N + 1) + 3 - 1 = 2 * (N + 1) + 2 := by omega
+          rw [hsub] at hd; simpa [Nat.cast_add, Nat.cast_mul] using hd), ?_⟩
+        rw [sum_dgeom_pos N (t ^ 2) (ne_of_gt hden)]
+        have htp : (t ^ 2) ^ (N + 1) * t ^ 2 = t ^ (2 * (N + 1) + 2) := by rw [← pow_mul, ← pow_add]
+        have ht_nn : (0 : ℝ) ≤ t ^ (2 * (N + 1) + 2) := by rw [← htp]; positivity
+        have hbd1 : 2 * t ^ (2 * (N + 1) + 2) * (((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2) ≤ 2 * ((N + 1 : ℕ) + 1 : ℝ) * t ^ (2 * (N + 1) + 2) := by
+          have : ((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2 ≤ ((N + 1 : ℕ) + 1 : ℝ) := by push_cast; nlinarith [sq_nonneg t]
+          nlinarith [mul_le_mul_of_nonneg_left this (mul_nonneg (show (0 : ℝ) ≤ 2 by norm_num) ht_nn)]
+        have hdiv := le_trans (div_le_div_of_nonneg_right hbd1 (by positivity))
+          (div_le_div_of_nonneg_left (mul_nonneg (by positivity) ht_nn) (by positivity) (by nlinarith [h1mt2_ge t ht, h1mr] : (1 - r) ^ 2 ≤ (1 - t ^ 2) ^ 2))
+        rw [show -2 * t ^ 2 / (1 - t ^ 2) ^ 2 - -2 * t ^ 2 * ((1 - (t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2)) / (1 - t ^ 2) ^ 2) =
+          -(2 * t ^ (2 * (N + 1) + 2) * (((N : ℝ) + 2) - ((N : ℝ) + 1) * t ^ 2) / (1 - t ^ 2) ^ 2) by rw [← htp]; field_simp [ne_of_gt hden]; ring]; push_cast at hdiv ⊢; linarith) (by simp [H1, P1])
+    have hH1_eq : H1 u = 2 * u ^ 3 * matanD (-r) := by
+      rw [matanD_of_ne (by linarith), hmat]; dsimp [H1]; rw [← hu2]
+      field_simp [ne_of_gt hu0, show 1 - u ^ 2 ≠ 0 by rw [hu2]; linarith, show 1 + -(u ^ 2) ≠ 0 by rw [hu2]; linarith]; ring
+    have hP1_eq : P1 u = 2 * u ^ 3 * (-(∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 1) * r ^ k / (2 * k + 3 : ℝ))) := by
+      dsimp [P1]; rw [mul_neg, neg_mul, neg_inj, mul_assoc]
+      congr 1; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by rw [pow_add u (2 * k) 3, hpow_u]; ring
+    have h2u3 : 0 < 2 * u ^ 3 := by positivity
+    rw [hH1_eq, hP1_eq] at hge hle
+    rw [show 2 * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 3) / ((1 - r) ^ 2 * (2 * (N + 1 : ℕ) + 3 : ℝ)) =
+      2 * u ^ 3 * (((N + 1 : ℕ) + 1 : ℝ) * r ^ (N + 1) / ((1 - r) ^ 2 * (2 * (N + 1 : ℕ) + 3 : ℝ))) by rw [pow_add, hpow_u]; ring] at hge
+    constructor <;> nlinarith
+  · let H2 : ℝ → ℝ := fun t => 3 * Real.artanh t - t * (3 - 5 * t ^ 2) / (1 - t ^ 2) ^ 2
+    have hH2_d : ∀ t ∈ Set.Icc (0 : ℝ) u, HasDerivAt H2 (8 * t ^ 4 / (1 - t ^ 2) ^ 3) t := fun t ht => by
+      have hden : 1 - t ^ 2 ≠ 0 := ne_of_gt (lt_of_lt_of_le h1mr (h1mt2_ge t ht))
+      have hnum : HasDerivAt (fun s : ℝ => s * (3 - 5 * s ^ 2)) (3 - 15 * t ^ 2) t :=
+        ((hasDerivAt_id t).mul ((hasDerivAt_const t (3 : ℝ)).sub ((hasDerivAt_pow 2 t).const_mul 5))).congr_deriv (by simp only [Pi.sub_apply, id_eq]; ring)
+      have hd2 : HasDerivAt (fun s : ℝ => (1 - s ^ 2) ^ 2) (-4 * t * (1 - t ^ 2)) t :=
+        (((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_pow 2 t)).pow 2).congr_deriv (by simp only [Pi.sub_apply]; ring)
+      exact (((lkB_hasDerivAt_artanh (ht_lt1 t ht) (ht_gt_m1 t ht)).const_mul 3).sub (hnum.div hd2 (pow_ne_zero 2 hden))).congr_deriv (by field_simp [hden]; ring)
+    let P2 : ℝ → ℝ := fun t => 4 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * t ^ (2 * k + 5) / (2 * k + 5 : ℝ)
+    have hP2_d : ∀ t : ℝ, HasDerivAt P2 (4 * t ^ 4 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * (t ^ 2) ^ k) t := fun t => by
+      have hterm : ∀ k ∈ Finset.range (N + 1), HasDerivAt (fun s : ℝ => ((k : ℝ) + 2) * ((k : ℝ) + 1) * s ^ (2 * k + 5) / (2 * k + 5 : ℝ))
+          (t ^ 4 * (((k : ℝ) + 2) * ((k : ℝ) + 1) * (t ^ 2) ^ k)) t := fun k _ => by
+        have hd := hasDerivAt_pow_term1 (((k : ℝ) + 2) * ((k : ℝ) + 1)) (2 * k + 5) (by omega) t
+        simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at hd
+        refine hd.congr_deriv ?_
+        rw [show 2 * k + 5 - 1 = 2 * k + 4 by omega, pow_add, pow_mul]; ring
+      exact ((HasDerivAt.fun_sum hterm).const_mul 4).congr_deriv (by rw [← Finset.mul_sum]; ring)
+    have hge : 0 ≤ H2 u - P2 u := mvt_nonneg_of_deriv_nonneg (f := fun t => H2 t - P2 t) hu0.le (fun t ht => by
+      have hden : 0 < 1 - t ^ 2 := lt_of_lt_of_le h1mr (h1mt2_ge t ht)
+      exact ⟨_, (hH2_d t ht).sub (hP2_d t), by
+        rw [sum_ddgeom_pos N (t ^ 2) (ne_of_gt hden),
+            show 8 * t ^ 4 / (1 - t ^ 2) ^ 3 - 4 * t ^ 4 * ((2 - (t ^ 2) ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) - 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2)) / (1 - t ^ 2) ^ 3) =
+              4 * t ^ 4 * (t ^ 2) ^ (N + 1) * (((N : ℝ) + 2) * ((N : ℝ) + 1) * (1 - t ^ 2) ^ 2 + 2 * ((N : ℝ) + 1) * (1 - t ^ 2) + 2) / (1 - t ^ 2) ^ 3 by
+              field_simp [ne_of_gt hden]; ring]; positivity⟩) (by simp [H2, P2])
+    have hle : 0 ≤ P2 u - H2 u + 4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 5) / ((1 - r) ^ 3 * (2 * (N + 1 : ℕ) + 5 : ℝ)) :=
+      mvt_nonneg_of_deriv_nonneg (f := fun t => P2 t - H2 t + 4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * t ^ (2 * (N + 1) + 5) / ((1 - r) ^ 3 * (2 * (N + 1 : ℕ) + 5 : ℝ))) hu0.le (fun t ht => by
+        have hden : 0 < 1 - t ^ 2 := lt_of_lt_of_le h1mr (h1mt2_ge t ht)
+        refine ⟨_, ((hP2_d t).sub (hH2_d t ht)).add (by
+          have hd := hasDerivAt_pow_term (4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ)) ((1 - r) ^ 3) (2 * (N + 1) + 5) (by omega) (by positivity) t
+          have hsub : 2 * (N + 1) + 5 - 1 = 2 * (N + 1) + 4 := by omega
+          rw [hsub] at hd; simpa [Nat.cast_add, Nat.cast_mul] using hd), ?_⟩
+        rw [sum_ddgeom_pos N (t ^ 2) (ne_of_gt hden)]
+        have htp : (t ^ 2) ^ (N + 1) * t ^ 4 = t ^ (2 * (N + 1) + 4) := by rw [← pow_mul, ← pow_add]
+        have ht_nn : (0 : ℝ) ≤ t ^ (2 * (N + 1) + 4) := by rw [← htp]; positivity
+        have hpl : ((N : ℝ) + 3) * ((N : ℝ) + 2) - 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2 ≤
+            ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) := by
+          have ht2 : 0 ≤ t ^ 2 ∧ t ^ 2 ≤ 1 := ⟨sq_nonneg t, by nlinarith [ht.1, ht_lt1 t ht]⟩; push_cast
+          have h1 := mul_le_mul_of_nonneg_left (by nlinarith [ht2.1, ht2.2] : (t ^ 2) ^ 2 ≤ t ^ 2) (by positivity : (0 : ℝ) ≤ ((N : ℝ) + 2) * ((N : ℝ) + 1))
+          have h2 := mul_le_mul_of_nonneg_right (by nlinarith : ((N : ℝ) + 2) * ((N : ℝ) + 1) ≤ 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1)) ht2.1
+          nlinarith
+        have hdiv := le_trans (div_le_div_of_nonneg_right (by nlinarith [mul_nonneg (show (0 : ℝ) ≤ 4 by norm_num) ht_nn] :
+            4 * t ^ (2 * (N + 1) + 4) * (((N : ℝ) + 3) * ((N : ℝ) + 2) - 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2) ≤
+            4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * t ^ (2 * (N + 1) + 4)) (by positivity))
+          (div_le_div_of_nonneg_left (mul_nonneg (by positivity) ht_nn) (by positivity) (pow_le_pow_left₀ h1mr.le (h1mt2_ge t ht) 3))
+        rw [show 4 * t ^ 4 * ((2 - (t ^ 2) ^ (N + 1) * (((N : ℝ) + 3) * ((N : ℝ) + 2) - 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2)) / (1 - t ^ 2) ^ 3) - 8 * t ^ 4 / (1 - t ^ 2) ^ 3 =
+          -(4 * t ^ (2 * (N + 1) + 4) * (((N : ℝ) + 3) * ((N : ℝ) + 2) - 2 * ((N : ℝ) + 3) * ((N : ℝ) + 1) * t ^ 2 + ((N : ℝ) + 2) * ((N : ℝ) + 1) * (t ^ 2) ^ 2) / (1 - t ^ 2) ^ 3) by
+          rw [← htp]; field_simp [ne_of_gt hden]; ring]; push_cast at hdiv ⊢; linarith) (by simp [H2, P2])
+    have hH2_eq : H2 u = 4 * u ^ 5 * matanDD (-r) := by
+      rw [matanDD_of_ne (by linarith), hmat]; dsimp [H2]; rw [← hu2]
+      field_simp [ne_of_gt hu0, show 1 - u ^ 2 ≠ 0 by rw [hu2]; linarith, show 1 + -(u ^ 2) ≠ 0 by rw [hu2]; linarith]; ring
+    have hP2_eq : P2 u = 4 * u ^ 5 * ∑ k ∈ Finset.range (N + 1), ((k : ℝ) + 2) * ((k : ℝ) + 1) * r ^ k / (2 * k + 5 : ℝ) := by
+      dsimp [P2]; rw [mul_assoc]; congr 1; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by rw [pow_add, hpow_u]; ring
+    have h4u5 : 0 < 4 * u ^ 5 := by positivity
+    rw [hH2_eq, hP2_eq] at hge hle
+    rw [show 4 * ((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * u ^ (2 * (N + 1) + 5) / ((1 - r) ^ 3 * (2 * (N + 1 : ℕ) + 5 : ℝ)) =
+      4 * u ^ 5 * (((N + 1 : ℕ) + 2 : ℝ) * ((N + 1 : ℕ) + 1 : ℝ) * r ^ (N + 1) / ((1 - r) ^ 3 * (2 * (N + 1 : ℕ) + 5 : ℝ))) by rw [pow_add, hpow_u]; ring] at hle
+    constructor <;> nlinarith
 
 /-! ## 1. `W6_Qitnpea` `FlatCoreV2` Soundness (`oxDebt_pos_of_qitFlat56`) -/
 
@@ -206,6 +540,7 @@ private theorem siMem_siHalf56W6 : V2Sound.siMem siHalf56W6 (1 / 2) := by dsimp 
 private theorem siMem_siQtr56W6 : V2Sound.siMem siQtr56W6 (1 / 4) := by dsimp [V2Sound.siMem, siQtr56W6, qtrNat56, pSNat56]; norm_num
 private theorem siMem_siOne12_56 : V2Sound.siMem siOne12_56 (1 / 12) := by dsimp [V2Sound.siMem, siOne12_56, pSNat56]; norm_num
 private theorem siMem_siOne125_56 : V2Sound.siMem siOne125_56 (1 / 125) := by dsimp [V2Sound.siMem, siOne125_56, pSNat56]; norm_num
+private theorem siMem_siTwo125_56 : V2Sound.siMem siTwo125_56 (2 / 125) := by dsimp [V2Sound.siMem, siTwo125_56, pSNat56]; norm_num
 private theorem siMem_si252_56 : V2Sound.siMem si252_56 (63 / 25) := by dsimp [V2Sound.siMem, si252_56, pSNat56]; norm_num
 
 private theorem siMem_siSqrt2_56 : V2Sound.siMem siSqrt2_56 (Real.sqrt 2) := by
@@ -826,7 +1161,7 @@ private theorem evalWtDih56_sound {b : CBox6} (hb : V2Sound.SBoxOk (mkSBox56 b) 
       simp only [hmt, Option.some.injEq] at hR; subst hR
       exact V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_mulK hb hinvF (V2Sound.sActiveEncl_const _ siMem_siTwo56W6)) (sMatanJet56_sound hb ht hmt)
 
-private theorem cbox3dOf6_valid {cur : CBox6} (hv : boxValidB cur.lo cur.hi = true) :
+theorem cbox3dOf6_valid {cur : CBox6} (hv : boxValidB cur.lo cur.hi = true) :
     boxValidB (cbox3dOf6 cur).lo (cbox3dOf6 cur).hi = true := by
   unfold boxValidB at hv ⊢; rw [List.all_eq_true] at hv ⊢
   intro i _; fin_cases i
@@ -994,7 +1329,189 @@ theorem checkWtTreeFlat56_sound (m4 sub008 : Bool) :
     obtain ⟨⟨pa, pb⟩, hp_in, hp_eq⟩ := List.any_eq_true.mp hchk.1
     simp only [Bool.and_eq_true, beq_iff_eq] at hp_eq; rcases hp_eq with ⟨rfl, rfl⟩
     have hba : (qrToQ (cur.hi pb) : ℝ) < (qrToQ (cur.lo pa) : ℝ) := by exact_mod_cast (qrVal_lt _ _).mp hchk.2
-    have ha1 := (hy pa).1; have hb2 := (hy pb).2; dsimp only [tBox] at ha1 hb2
-    linarith [hsp (pa, pb) hp_in, ha1, hb2]
+    have hxa := (hy pa).1; have hxb := (hy pb).2; dsimp only [tBox] at hxa hxb
+    linarith [hsp (pa, pb) hp_in, hxa, hxb]
+
+/-! ## 5. Direct 3D Evaluator `evalWt2AFlat56` & `checkWt2ATreeFlat56` Soundness (Cell3) -/
+
+noncomputable def wt2ATargetFun3d (m4 m5 sub016 : Bool) (z : Fin 6 → ℝ) : ℝ :=
+  let y4 := z 0; let y5 := z 1; let y6 := z 2
+  let x4 := y4 * y4; let x5 := y5 * y5; let x6 := y6 * y6
+  let d := wtDelta3d x4 x5 x6
+  let s1 := wtSolTerm3d y5 y4 x5 x4 x6 d
+  let s2 := wtSolTerm3d y6 y5 x6 x5 x4 d
+  let s3 := wtSolTerm3d y4 y6 x4 x6 x5 d
+  let d4 := wtDihTerm3d y4 x4 x5 x6 d
+  let d5 := wtDihTerm3d y5 x5 x6 x4 d
+  let d6 := wtDihTerm3d y6 x6 x4 x5 d
+  let acc0 := (1 / 12 : ℝ) - (s1 + s2 + s3) * ((4 * mm1 / Real.pi) * (1 / 2))
+  let w6 := ((63 / 25 : ℝ) - y6) * d6
+  let w5 := if m5 then w6 + ((63 / 25 : ℝ) - y5) * d5 else w6
+  let wSum := if m4 then w5 + ((63 / 25 : ℝ) - y4) * d4 else w5
+  let acc1 := acc0 + wSum * gchi1R
+  if sub016 then acc1 - d4 * (2 / 125 : ℝ) else acc1
+
+theorem evalWt2AFlat56_sound {m4 m5 sub016 : Bool} {cur : CBox6}
+    (hv : boxValidB cur.lo cur.hi = true) {r : SJet56}
+    (hr : evalWt2AFlat56 m4 m5 sub016 (mkSBox56 (cbox3dOf6 cur)) = some r) :
+    V2Sound.SActiveEncl (mkSBox56 (cbox3dOf6 cur)) (cbox3dOf6 cur) (wt2ATargetFun3d m4 m5 sub016) r := by
+  let b3 := cbox3dOf6 cur; let sb := mkSBox56 b3
+  have hb : V2Sound.SBoxOk sb b3 := V2Sound.mkSBox56_ok (cbox3dOf6_valid hv)
+  let y4 : SJet56 := if sb.a.a0 then .lin sb.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩ else .const sb.c.c0
+  let y5 : SJet56 := if sb.a.a1 then .lin sb.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩ else .const sb.c.c1
+  let y6 : SJet56 := if sb.a.a2 then .lin sb.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩ else .const sb.c.c2
+  have hy4 : V2Sound.SActiveEncl sb b3 (fun z => z 0) y4 := V2Sound.sActiveEncl_coord hb 0 rfl
+  have hy5 : V2Sound.SActiveEncl sb b3 (fun z => z 1) y5 := V2Sound.sActiveEncl_coord hb 1 rfl
+  have hy6 : V2Sound.SActiveEncl sb b3 (fun z => z 2) y6 := V2Sound.sActiveEncl_coord hb 2 rfl
+  have hx4 := V2Sound.sActiveEncl_sqr hb hy4; have hx5 := V2Sound.sActiveEncl_sqr hb hy5; have hx6 := V2Sound.sActiveEncl_sqr hb hy6
+  have hsqSum := V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_sqr hb hx4) (V2Sound.sActiveEncl_sqr hb hx5)) (V2Sound.sActiveEncl_sqr hb hx6)
+  have hx45 := V2Sound.sActiveEncl_mulS hb hx4 hx5
+  have hpairSum := V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hx45 (V2Sound.sActiveEncl_mulS hb hx4 hx6)) (V2Sound.sActiveEncl_mulS hb hx5 hx6)
+  have hd_raw := V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_sub hb
+    (V2Sound.sActiveEncl_mulK hb hpairSum (V2Sound.sActiveEncl_const _ siMem_siFour56W6))
+    (V2Sound.sActiveEncl_mulK hb hsqSum (V2Sound.sActiveEncl_const _ siMem_siTwo56W6))) (V2Sound.sActiveEncl_mulS hb hx45 hx6)
+  have hd := (show (fun z : Fin 6 → ℝ =>
+      (z 0 * z 0 * (z 1 * z 1) + z 0 * z 0 * (z 2 * z 2) + z 1 * z 1 * (z 2 * z 2)) * 4 -
+        (z 0 * z 0 * (z 0 * z 0) + z 1 * z 1 * (z 1 * z 1) + z 2 * z 2 * (z 2 * z 2)) * 2 -
+        z 0 * z 0 * (z 1 * z 1) * (z 2 * z 2)) =
+      fun (z : Fin 6 → ℝ) => wtDelta3d (z 0 * z 0) (z 1 * z 1) (z 2 * z 2) from funext fun z => by unfold wtDelta3d; ring) ▸ hd_raw
+  have hd4x := V2Sound.sActiveEncl_mulK hb hd (V2Sound.sActiveEncl_const _ siMem_siFour56W6)
+  unfold evalWt2AFlat56 evalWt2AFlat56Body at hr; dsimp only at hr
+  cases hs1 : evalWtSol56 sb y5 y4 _ _ _ _ with
+  | none => rw [hs1] at hr; cases hr
+  | some s1 =>
+  rw [hs1] at hr
+  cases hs2 : evalWtSol56 sb y6 y5 _ _ _ _ with
+  | none => rw [hs2] at hr; cases hr
+  | some s2 =>
+  rw [hs2] at hr
+  cases hs3 : evalWtSol56 sb y4 y6 _ _ _ _ with
+  | none => rw [hs3] at hr; cases hr
+  | some s3 =>
+  rw [hs3] at hr
+  cases hd6 : evalWtDih56 sb y6 _ _ _ _ _ with
+  | none => rw [hd6] at hr; cases hr
+  | some d6 =>
+  rw [hd6] at hr
+  cases hd5 : (if m5 then evalWtDih56 sb y5 _ _ _ _ _ else some (.const .zero)) with
+  | none => rw [hd5] at hr; cases hr
+  | some d5 =>
+  rw [hd5] at hr
+  cases hd4 : (if m4 || sub016 then evalWtDih56 sb y4 _ _ _ _ _ else some (.const .zero)) with
+  | none => rw [hd4] at hr; cases hr
+  | some d4 =>
+  rw [hd4] at hr; injection hr with hr; subst hr
+  have hs1E := evalWtSol56_sound hb hy5 hy4 hx5 hx4 hx6 hd hs1
+  have hs2E := evalWtSol56_sound hb hy6 hy5 hx6 hx5 hx4 hd hs2
+  have hs3E := evalWtSol56_sound hb hy4 hy6 hx4 hx6 hx5 hd hs3
+  have hd6E := evalWtDih56_sound hb hy6 hx6 hx4 hx5 hd4x hd6
+  have hacc0 := V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_siOne12_56)
+    (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hs1E hs2E) hs3E) (V2Sound.sActiveEncl_const _ siMem_siTwoMm1Pi_56))
+  have hw6 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy6) hd6E
+  have hd5E : m5 = true → V2Sound.SActiveEncl sb b3 (fun z => wtDihTerm3d (z 1) (z 1 * z 1) (z 2 * z 2) (z 0 * z 0) (wtDelta3d (z 0 * z 0) (z 1 * z 1) (z 2 * z 2))) d5 := by
+    intro hm5; subst hm5; simp only [↓reduceIte] at hd5; exact evalWtDih56_sound hb hy5 hx5 hx6 hx4 hd4x hd5
+  have hd4E : (m4 || sub016) = true → V2Sound.SActiveEncl sb b3 (fun z => wtDihTerm3d (z 0) (z 0 * z 0) (z 1 * z 1) (z 2 * z 2) (wtDelta3d (z 0 * z 0) (z 1 * z 1) (z 2 * z 2))) d4 := by
+    intro h4; simp only [h4, ↓reduceIte] at hd4; exact evalWtDih56_sound hb hy4 hx4 hx5 hx6 hd4x hd4
+  cases m4 <;> cases m5 <;> cases sub016 <;> simp only [Bool.false_eq_true, Bool.or_self, Bool.or_true, Bool.true_or, ↓reduceIte]
+  · exact V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb hw6 (V2Sound.sActiveEncl_const _ siMem_siGchi1_56))
+  · exact V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb hw6 (V2Sound.sActiveEncl_const _ siMem_siGchi1_56)))
+      (V2Sound.sActiveEncl_mulK hb (hd4E rfl) (V2Sound.sActiveEncl_const _ siMem_siTwo125_56))
+  · have hw5 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy5) (hd5E rfl)
+    exact V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb hw6 hw5) (V2Sound.sActiveEncl_const _ siMem_siGchi1_56))
+  · have hw5 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy5) (hd5E rfl)
+    exact V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb hw6 hw5) (V2Sound.sActiveEncl_const _ siMem_siGchi1_56)))
+      (V2Sound.sActiveEncl_mulK hb (hd4E rfl) (V2Sound.sActiveEncl_const _ siMem_siTwo125_56))
+  · have hw4 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy4) (hd4E rfl)
+    exact V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb hw6 hw4) (V2Sound.sActiveEncl_const _ siMem_siGchi1_56))
+  · have hw4 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy4) (hd4E rfl)
+    exact V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb hw6 hw4) (V2Sound.sActiveEncl_const _ siMem_siGchi1_56)))
+      (V2Sound.sActiveEncl_mulK hb (hd4E rfl) (V2Sound.sActiveEncl_const _ siMem_siTwo125_56))
+  · have hw5 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy5) (hd5E rfl)
+    have hw4 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy4) (hd4E rfl)
+    exact V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hw6 hw5) hw4) (V2Sound.sActiveEncl_const _ siMem_siGchi1_56))
+  · have hw5 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy5) (hd5E rfl)
+    have hw4 := V2Sound.sActiveEncl_mulS hb (V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const _ siMem_si252_56) hy4) (hd4E rfl)
+    exact V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_add hb hacc0 (V2Sound.sActiveEncl_mulK hb (V2Sound.sActiveEncl_add hb (V2Sound.sActiveEncl_add hb hw6 hw5) hw4) (V2Sound.sActiveEncl_const _ siMem_siGchi1_56)))
+      (V2Sound.sActiveEncl_mulK hb (hd4E rfl) (V2Sound.sActiveEncl_const _ siMem_siTwo125_56))
+
+/-- **MASTER `FlatCoreV2` SOUNDNESS FOR Cell3 (`wt0sqrt8`, `wt2A`)**. -/
+theorem checkWt2ATreeFlat56_sound (m4 m5 sub016 : Bool) :
+    ∀ (t : MatanTree) (symPairs : List (Fin 6 × Fin 6)) (cur : CBox6),
+      checkWt2ATreeFlat56 m4 m5 sub016 symPairs cur t = true →
+      ∀ y, (tBox cur).mem y → (∀ p ∈ symPairs, y p.1 ≤ y p.2) →
+        0 < wt2ATargetFun3d m4 m5 sub016 (vec6 (y 3) (y 4) (y 5) 0 0 0)
+  | .k2t, _, cur, hchk, y, hy, _ => by
+    unfold checkWt2ATreeFlat56 at hchk; split at hchk
+    · rename_i hv
+      cases hr : evalWt2AFlat56 m4 m5 sub016 (mkSBox56 (cbox3dOf6 cur)) with
+      | none => simp [hr] at hchk
+      | some r => simp only [hr] at hchk; exact V2Sound.sSlackOk56_pos (V2Sound.mkSBox56_ok (cbox3dOf6_valid hv)) (evalWt2AFlat56_sound hv hr) hchk _ (mem_cbox3dOf6 hy)
+    · cases hchk
+  | .dualChol lam, _, cur, hchk, y, hy, _ => by
+    unfold checkWt2ATreeFlat56 at hchk; split at hchk
+    · rename_i hv
+      cases hr : evalWt2AFlat56 m4 m5 sub016 (mkSBox56 (cbox3dOf6 cur)) with
+      | none => simp [hr] at hchk
+      | some r => simp only [hr] at hchk; exact sCheckDualChol56_pos (cbox3dOf6_valid hv) (evalWt2AFlat56_sound hv hr) (lam3dOf6 lam) hchk _ (mem_cbox3dOf6 hy)
+    · cases hchk
+  | .bisect dim cut l r, sp, cur, hchk, y, hy, hsp => by
+    unfold checkWt2ATreeFlat56 at hchk; simp only [Bool.and_eq_true] at hchk
+    rcases le_total (y dim) (qrToQ cut : ℝ) with hle | hge
+    · refine checkWt2ATreeFlat56_sound m4 m5 sub016 l sp (boxSplitLeft cur dim cut) hchk.1.2 y (fun i => ?_) hsp
+      by_cases h : i = dim
+      · subst h; simp [tBox, boxSplitLeft]; exact ⟨(hy i).1, hle⟩
+      · simp [tBox, boxSplitLeft, h]; exact hy i
+    · refine checkWt2ATreeFlat56_sound m4 m5 sub016 r sp (boxSplitRight cur dim cut) hchk.2 y (fun i => ?_) hsp
+      by_cases h : i = dim
+      · subst h; simp [tBox, boxSplitRight]; exact ⟨hge, (hy i).2⟩
+      · simp [tBox, boxSplitRight, h]; exact hy i
+  | .monoPin dim toHi child, sp, cur, hchk, y, hy, hsp => by
+    unfold checkWt2ATreeFlat56 at hchk; split at hchk
+    · rename_i hv
+      cases hd3 : dim3dOf6 dim with
+      | none => simp [hd3] at hchk
+      | some d3 =>
+        simp only [hd3] at hchk
+        cases hr : evalWt2AFlat56 m4 m5 sub016 (mkSBox56 (cbox3dOf6 cur)) with
+        | none => simp [hr] at hchk
+        | some r =>
+          simp only [hr] at hchk; split at hchk
+          · rename_i hstep
+            have hle := sCheckMonoDir56_sound (cbox3dOf6_valid hv) (evalWt2AFlat56_sound hv hr) d3 toHi hstep _ (mem_cbox3dOf6 hy)
+            let y' : Fin 6 → ℝ := Function.update y dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))
+            have hpos_pin := checkWt2ATreeFlat56_sound m4 m5 sub016 child _ (boxPinFace cur dim toHi) hchk y'
+              (fun i => by
+                by_cases h : i = dim
+                · subst h; cases toHi <;> simp [y', tBox, boxPinFace]
+                · simp [y', tBox, boxPinFace, h]; exact hy i)
+              (fun p hp => by
+                obtain ⟨hp_in, hfilt⟩ := List.mem_filter.mp hp; have horig := hsp p hp_in
+                cases toHi with
+                | true =>
+                  simp only [↓reduceIte, bne_iff_ne, ne_eq] at hfilt
+                  by_cases h2 : p.2 = dim
+                  · simp only [y', Function.update_of_ne hfilt, h2, Function.update_self, ↓reduceIte]; rw [h2] at horig; exact le_trans horig (hy dim).2
+                  · simp only [y', Function.update_of_ne hfilt, Function.update_of_ne h2]; exact horig
+                | false =>
+                  simp only [Bool.false_eq_true, ↓reduceIte, bne_iff_ne, ne_eq] at hfilt
+                  by_cases h1 : p.1 = dim
+                  · simp only [y', h1, Function.update_self, Function.update_of_ne hfilt, Bool.false_eq_true, ↓reduceIte]; rw [h1] at horig; exact le_trans (hy dim).1 horig
+                  · simp only [y', Function.update_of_ne h1, Function.update_of_ne hfilt]; exact horig)
+            have hupd_eq : Function.update (vec6 (y 3) (y 4) (y 5) 0 0 0) d3
+                (if toHi then (qrToQ ((cbox3dOf6 cur).hi d3) : ℝ) else (qrToQ ((cbox3dOf6 cur).lo d3) : ℝ)) = vec6 (y' 3) (y' 4) (y' 5) 0 0 0 := by
+              funext i; fin_cases dim <;> simp only [dim3dOf6, Option.some.injEq, reduceCtorEq] at hd3
+              · subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6]
+              · subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6]
+              · subst hd3; fin_cases i <;> cases toHi <;> simp [y', cbox3dOf6, vec6]
+            rw [hupd_eq] at hle; exact lt_of_lt_of_le hpos_pin hle
+          · cases hchk
+    · cases hchk
+  | .symPrune a b, sp, cur, hchk, y, hy, hsp => by
+    unfold checkWt2ATreeFlat56 at hchk; simp only [Bool.and_eq_true] at hchk
+    obtain ⟨⟨pa, pb⟩, hp_in, hp_eq⟩ := List.any_eq_true.mp hchk.1
+    simp only [Bool.and_eq_true, beq_iff_eq] at hp_eq; rcases hp_eq with ⟨rfl, rfl⟩
+    have hba : (qrToQ (cur.hi pb) : ℝ) < (qrToQ (cur.lo pa) : ℝ) := by exact_mod_cast (qrVal_lt _ _).mp hchk.2
+    have hxa := (hy pa).1; have hxb := (hy pb).2; dsimp only [tBox] at hxa hxb
+    linarith [hsp (pa, pb) hp_in, hxa, hxb]
 
 end Kepler.Nli.Tier1Diet.W64b5b

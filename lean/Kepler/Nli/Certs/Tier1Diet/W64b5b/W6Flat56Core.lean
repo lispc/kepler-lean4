@@ -1,21 +1,20 @@
 /-
-Kepler.Nli.Tier1Diet.W64b5b.W6Flat56Core — Zero-Mathlib `FlatCoreV2` (`2^-56` `SI`/`SJet56`) Engine for Wave W6.
+Kepler.Nli.Tier1Diet.W64b5b.W6Flat56Core — Zero-Mathlib `FlatCoreV2` (`2^-56` `SI`/`SJet56`) Engine for Wave W6 & Cell3.
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `MatanCore` and `LpCompact.FlatCore` (both pure `Init`).
-Accelerates all 3 Wave W6 straggler shards (`W6_Qitnpea`, `W6_Wt0`, `W6_Wt1`):
+STRICT ZERO-MATHLIB MODULE: imports ONLY `LpCompact.FlatCore` (pure `Init`).
+Accelerates Wave W6 stragglers (`W6_Qitnpea`, `W6_Wt0`, `W6_Wt1`) and Cell3 (`wt0corner`, `wt0sqrt8`, `wt2A`):
 1. `checkQitLeafFlat56` / `checkQitBatchFlat56`: rides `FlatCoreV2`'s `sEvalRoot56 true oxLit7S56` + `sSlackOk56`.
 2. `siMatanPt56` / `siMatanInterval56` / `sMatanJet56`: pure-`Nat`/shift `2^-56` `OP_MATAN`
    reusing `FlatCoreV2`'s 1-step `atanLoNonNeg56`/`atanHiNonNeg56` (zero half-angle reductions!)
-   for `x > 1/4` and short `2^-56` series (`N = 26` vs `40`, `50` vs `80`, `110` vs `190`) for `-3/4 < x ≤ 1/4`.
-3. `evalWtFlat56`: direct 3D `SJet56` evaluator (mapping `(y4,y5,y6) → (0,1,2)` so `r3=r4=r5=none`,
-   zero `NNode 6`, zero `Tree4`!) for `wtTargetFun m4 sub008`, with `checkWtTreeFlat56` +
-   `checkWtTreeFlat56_{bisect,monoPin}_eq` micro-batching lemmas.
+   for `x > 1/4` and short `2^-56` series (`N = 14` vs `40`, `36` vs `80`, `110` vs `190`) for `-3/4 < x ≤ 1/4`.
+3. `evalWtFlat56` & `evalWt2AFlat56`: direct 3D `SJet56` evaluators (mapping `(y4,y5,y6) → (0,1,2)` so `r3=r4=r5=none`,
+   zero `NNode 6`, zero `Tree4`!) for `wtTargetFun m4 sub008` and `wt2ATargetFun m4 m5 sub016`, with
+   `checkWtTreeFlat56` / `checkWt2ATreeFlat56` / `checkWt2AAll3MonoFlat56` and micro-batching lemmas.
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.MatanCore
 public import Kepler.Nli.Engines.LpCompact.FlatCore
 
 @[expose] public section
@@ -75,7 +74,16 @@ def siTwoMm1Pi_56 : SI := .pos 46427476588681842 46427479377310732
 def siGchi1_56 : SI := .pos 8968053024488273 8968054909071502
 def siOne12_56 : SI := .pos 6004799503160661 6004799503160662
 def siOne125_56 : SI := .pos 576460752303423 576460752303424
+def siTwo125_56 : SI := .pos 1152921504606846 1152921504606847
 def si252_56 : SI := .pos 181585136975578398 181585136975578399
+
+/-- Cover tree syntax shared by W6 (`wt0`/`wt1`) and Cell3 (`wt0sqrt8`/`wt2A`). -/
+inductive MatanTree where
+  | k2t : MatanTree
+  | dualChol (lam : Fin 6 → Nat) : MatanTree
+  | bisect (dim : Fin 6) (cut : QR) (l r : MatanTree) : MatanTree
+  | monoPin (dim : Fin 6) (toHi : Bool) (child : MatanTree) : MatanTree
+  | symPrune (a b : Fin 6) : MatanTree
 
 /-- Convert an `Int` bracket `(lo, hi)` (with `lo ≤ hi`) into sign-tagged `SI`. -/
 def intBoundsToSI (lo hi : Int) : SI :=
@@ -423,5 +431,116 @@ theorem checkWtTreeFlat56_monoPin_eq
     checkWtTreeFlat56 m4 sub008 symPairs cur (.monoPin dim toHi child) = true := by
   subst hbC
   unfold checkWtTreeFlat56; dsimp only; simp only [hstep, ↓reduceIte]; exact hch
+
+/-! ## 4. Direct 3D `SJet56` Evaluator & Tree Checker for Cell3 (`wt0corner`, `wt0sqrt8`, `wt2A`) -/
+
+def evalWt2AFlat56Body (m4 m5 sub016 : Bool) (sb : SBox56)
+    (y4 y5 y6 x4 x5 x6 d d4x : SJet56) : Option SJet56 :=
+  match evalWtSol56 sb y5 y4 x5 x4 x6 d with
+  | none => none
+  | some s1 =>
+  match evalWtSol56 sb y6 y5 x6 x5 x4 d with
+  | none => none
+  | some s2 =>
+  match evalWtSol56 sb y4 y6 x4 x6 x5 d with
+  | none => none
+  | some s3 =>
+  match evalWtDih56 sb y6 x6 x4 x5 d d4x with
+  | none => none
+  | some d6 =>
+  match (if m5 then evalWtDih56 sb y5 x5 x6 x4 d d4x else some (.const .zero)) with
+  | none => none
+  | some d5 =>
+  match (if m4 || sub016 then evalWtDih56 sb y4 x4 x5 x6 d d4x else some (.const .zero)) with
+  | none => none
+  | some d4 =>
+      let acc0 := sSubJet56 (.const siOne12_56)
+        (sMulJetK56 (sAddJet56 (sAddJet56 s1 s2) s3) siTwoMm1Pi_56)
+      let w6 := sMulJetS56 sb (sSubJet56 (.const si252_56) y6) d6
+      let w5 := if m5 then sAddJet56 w6 (sMulJetS56 sb (sSubJet56 (.const si252_56) y5) d5) else w6
+      let wSum := if m4 then sAddJet56 w5 (sMulJetS56 sb (sSubJet56 (.const si252_56) y4) d4) else w5
+      let acc1 := sAddJet56 acc0 (sMulJetK56 wSum siGchi1_56)
+      let acc2 := if sub016 then sSubJet56 acc1 (sMulJetK56 d4 siTwo125_56) else acc1
+      some acc2
+
+/-- Direct 3D `SJet56` evaluator for `wt2ATargetFun m4 m5 sub016` on `sb = mkSBox56 (cbox3dOf6 cur)`. -/
+def evalWt2AFlat56 (m4 m5 sub016 : Bool) (sb : SBox56) : Option SJet56 :=
+  let y4 : SJet56 := if sb.a.a0 then .lin sb.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩ else .const sb.c.c0
+  let y5 : SJet56 := if sb.a.a1 then .lin sb.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩ else .const sb.c.c1
+  let y6 : SJet56 := if sb.a.a2 then .lin sb.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩ else .const sb.c.c2
+  let x4 := sSqrJet56 sb y4
+  let x5 := sSqrJet56 sb y5
+  let x6 := sSqrJet56 sb y6
+  let sqSum := sAddJet56 (sAddJet56 (sSqrJet56 sb x4) (sSqrJet56 sb x5)) (sSqrJet56 sb x6)
+  let x45 := sMulJetS56 sb x4 x5
+  let pairSum := sAddJet56 (sAddJet56 x45 (sMulJetS56 sb x4 x6)) (sMulJetS56 sb x5 x6)
+  let triple := sMulJetS56 sb x45 x6
+  let d := sSubJet56 (sSubJet56 (sMulJetK56 pairSum siFour56W6) (sMulJetK56 sqSum siTwo56W6)) triple
+  let d4x := sMulJetK56 d siFour56W6
+  evalWt2AFlat56Body m4 m5 sub016 sb y4 y5 y6 x4 x5 x6 d d4x
+
+/-- Pure-kernel `FlatCoreV2` cover tree verifier for Cell3 (`wt0sqrt8`, `wt2A`). -/
+def checkWt2ATreeFlat56 (m4 m5 sub016 : Bool)
+    (symPairs : List (Fin 6 × Fin 6)) : CBox6 → MatanTree → Bool
+  | cur, .k2t =>
+      if boxValidB cur.lo cur.hi then
+        let sb := mkSBox56 (cbox3dOf6 cur)
+        match evalWt2AFlat56 m4 m5 sub016 sb with
+        | some root => sSlackOk56 sb root
+        | none => false
+      else false
+  | cur, .dualChol lam =>
+      if boxValidB cur.lo cur.hi then
+        let sb := mkSBox56 (cbox3dOf6 cur)
+        match evalWt2AFlat56 m4 m5 sub016 sb with
+        | some root => sCheckDualChol56 sb root (lam3dOf6 lam)
+        | none => false
+      else false
+  | cur, .bisect dim cut l r =>
+      (cur.lo dim).le cut && cut.le (cur.hi dim) &&
+      checkWt2ATreeFlat56 m4 m5 sub016 symPairs (boxSplitLeft cur dim cut) l &&
+      checkWt2ATreeFlat56 m4 m5 sub016 symPairs (boxSplitRight cur dim cut) r
+  | cur, .monoPin dim toHi child =>
+      if boxValidB cur.lo cur.hi then
+        match dim3dOf6 dim with
+        | none => false
+        | some d3 =>
+            let sb := mkSBox56 (cbox3dOf6 cur)
+            match evalWt2AFlat56 m4 m5 sub016 sb with
+            | some root =>
+                if sCheckMonoDir56 sb root d3 toHi then
+                  let nsp := symPairs.filter (fun p => if toHi then p.1 != dim else p.2 != dim)
+                  checkWt2ATreeFlat56 m4 m5 sub016 nsp (boxPinFace cur dim toHi) child
+                else false
+            | none => false
+      else false
+  | cur, .symPrune a b =>
+      memSymPair symPairs a b && (cur.hi b).lt (cur.lo a)
+
+theorem checkWt2ATreeFlat56_bisect_eq
+    {m4 m5 sub016 : Bool} {symPairs : List (Fin 6 × Fin 6)}
+    {cur : CBox6} {dim : Fin 6} {cut : QR} {l r : MatanTree}
+    (bL bR : CBox6)
+    (hc : ((cur.lo dim).le cut && cut.le (cur.hi dim)) = true)
+    (hl : checkWt2ATreeFlat56 m4 m5 sub016 symPairs bL l = true)
+    (hr : checkWt2ATreeFlat56 m4 m5 sub016 symPairs bR r = true)
+    (hbL : bL = boxSplitLeft cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
+    (hbR : bR = boxSplitRight cur dim cut := by exact Kepler.Nli.Engines.LpCompact.cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
+    checkWt2ATreeFlat56 m4 m5 sub016 symPairs cur (.bisect dim cut l r) = true := by
+  subst hbL; subst hbR
+  simp only [checkWt2ATreeFlat56, Bool.and_eq_true] at hc ⊢
+  exact ⟨⟨hc, hl⟩, hr⟩
+
+/-- Single-leaf simultaneous positivity check for `∂F/∂y4, ∂F/∂y5, ∂F/∂y6 ≥ 0` on a 3D box. -/
+def checkWt2AAll3MonoFlat56 (m4 m5 sub016 : Bool) (cur : CBox6) : Bool :=
+  if boxValidB cur.lo cur.hi then
+    let sb := mkSBox56 (cbox3dOf6 cur)
+    match evalWt2AFlat56 m4 m5 sub016 sb with
+    | some root =>
+        sCheckMonoDir56 sb root 0 false &&
+        sCheckMonoDir56 sb root 1 false &&
+        sCheckMonoDir56 sb root 2 false
+    | none => false
+  else false
 
 end Kepler.Nli.Tier1Diet.W64b5b

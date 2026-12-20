@@ -88,10 +88,10 @@ def format_matan_tree(node: dict, indent: int = 2) -> str:
 def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
     items = json.loads(seed_path.read_text(encoding="utf-8"))
     lines = [
-        make_header(GEN_NAME, input_sha, "Cell3 wt0sqrt8 (10L) + wt2A (27L) MatanCore certs (1-leaf micro-batched)").rstrip(),
+        make_header(GEN_NAME, input_sha, "Cell3 wt0corner (1L) + wt0sqrt8 (10L) + wt2A (27L) Flat56 SI matan certs").rstrip(),
         "module",
         "",
-        "public import Kepler.Nli.Certs.TskCell3.Cell3Core",
+        "public import Kepler.Nli.Certs.Tier1Diet.W64b5b.W6Flat56Core",
         "",
         "public section",
         "",
@@ -100,12 +100,18 @@ def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
         "open OxI",
         "open Kepler.Nli.Engines.OxCompact (CBox6 vec6)",
         "open Kepler.Nli.Engines.LpCompact (cbox_ext)",
-        "open Kepler.Nli.Tier1Diet.W64b5b (MatanTree checkMatanTree checkMatanTree_bisect_eq)",
-        "open Kepler.Nli.TskCell3 (mkWt2ADivSqrtDeltaNodes)",
+        "open Kepler.Nli.Tier1Diet.W64b5b (MatanTree checkWt2ATreeFlat56 checkWt2ATreeFlat56_bisect_eq checkWt2AAll3MonoFlat56)",
         "",
         "set_option autoImplicit false",
         "set_option maxRecDepth 200000",
         "set_option maxHeartbeats 4000000",
+        "",
+        "/-- Box `[1, 1]^3 × [2, 2.01]^3` for `nliCell3QZECFICwt0corner`. -/",
+        "@[expose] noncomputable def box_wt0corner : CBox6 :=",
+        "  ⟨vec6 ⟨1, 0⟩ ⟨1, 0⟩ ⟨1, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨1, 0⟩ ⟨1, 0⟩ ⟨1, 0⟩ ⟨201, 99⟩ ⟨201, 99⟩ ⟨201, 99⟩⟩",
+        "/-- Single-leaf pure-kernel certificate: `∂/∂y4, ∂/∂y5, ∂/∂y6 ≥ 0` on `[2, 2.01]^3` (`2^-56` SI matan). -/",
+        "theorem wt0corner_mono_ok : checkWt2AAll3MonoFlat56 true true false box_wt0corner = true := by",
+        "  decide +kernel",
         "",
     ]
     for it in items:
@@ -116,7 +122,7 @@ def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
         sym_pairs = "[(⟨4, by decide⟩, ⟨5, by decide⟩)]" if it["sym45"] else "[]"
         lo = [F(1), F(1), F(1)] + [f_of(p) for p in it["lo"]]
         hi = [F(1), F(1), F(1)] + [f_of(p) for p in it["hi"]]
-        dag_s = f"(mkWt2ADivSqrtDeltaNodes {m4} {m5} {sub016})"
+        chk_s = f"checkWt2ATreeFlat56 {m4} {m5} {sub016}"
         lines.append(f"@[expose] noncomputable def box_{nm} : CBox6 :=")
         lines.append(f"  {box_lit(lo, hi)}")
         lines.append(f"noncomputable def tree_{nm} : MatanTree :=")
@@ -131,7 +137,7 @@ def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
                 leaf_ctr[0] += 1
                 leaf_tree = ".k2t" if k == "k2t" else f"(.symPrune {nd['a']} {nd['b']})"
                 lines.append(
-                    f"private theorem ok_{nm}_L{li:02d} : checkMatanTree {dag_s} "
+                    f"private theorem ok_{nm}_L{li:02d} : {chk_s} "
                     f"{sym_pairs} {box_lit(nlo, nhi)} {leaf_tree} = true := by"
                 )
                 lines.append("  decide +kernel")
@@ -146,7 +152,7 @@ def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
                 pL = emit_matan_rec(nd["l"], loL, hiL)
                 pR = emit_matan_rec(nd["r"], loR, hiR)
                 return (
-                    f"(checkMatanTree_bisect_eq (cur := {box_lit(nlo, nhi)}) "
+                    f"(checkWt2ATreeFlat56_bisect_eq (cur := {box_lit(nlo, nhi)}) "
                     f"(dim := {d}) (cut := {qr_lit(cut)}) "
                     f"{box_lit(loL, hiL)} {box_lit(loR, hiR)} "
                     f"(by decide +kernel) {pL} {pR})"
@@ -155,7 +161,7 @@ def emit_cell3_certs(seed_path: Path, input_sha: str) -> str:
 
         proof_e = emit_matan_rec(it["tree"], lo, hi)
         lines.append(
-            f"theorem ok_{nm} : checkMatanTree {dag_s} "
+            f"theorem ok_{nm} : {chk_s} "
             f"{sym_pairs} box_{nm} tree_{nm} = true :="
         )
         lines.append(f"  {proof_e}")

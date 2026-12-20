@@ -48,7 +48,7 @@ theorem nliCell3QZECFICwt0corner : bank_QZECFICwt0corner :=
 
 /-- 1a 3/7：HOL ineq entry `QZECFIC wt0 sqrt8`（ineq.hl:1406；PA21
 `bank_QZECFICwt0sqrt8`，盒 [1,1]³×[2hplus,√8]×[2,2hmin]²，析取第二支
-`eta_y y4 y5 y6 ^ 2 > 2`）。资产状态：真证（10-leaf `MatanCore` 证书，
+`eta_y y4 y5 y6 ^ 2 > 2`）。资产状态：真证（10-leaf `FlatCoreV2` `2^-56` `SI` `matan` 证书，
 `Kepler.Nli.TskCell3.nliCell3QZECFICwt0sqrt8`）。 -/
 theorem nliCell3QZECFICwt0sqrt8 : bank_QZECFICwt0sqrt8 :=
   Kepler.Nli.TskCell3.nliCell3QZECFICwt0sqrt8
@@ -64,7 +64,7 @@ theorem nliCell3QZECFICwt1 : bank_QZECFICwt1 :=
 
 /-- 1a 5/7：HOL ineq entry `QZECFIC wt2 A`（ineq.hl:1443；PA21
 `bank_QZECFICwt2A`，盒 [√2,√2]³×[2hmin,√8]²×[2,2hmin]，`h0cut y4/y5`
-参数化双支）。资产状态：真证（27-leaf `MatanCore` 证书 + 精确有理 `eta_y² > 2`
+参数化双支）。资产状态：真证（27-leaf `FlatCoreV2` `2^-56` `SI` `matan` 证书 + 精确有理 `eta_y² > 2`
 角点裁剪，`Kepler.Nli.TskCell3.nliCell3QZECFICwt2A`）。 -/
 theorem nliCell3QZECFICwt2A : bank_QZECFICwt2A :=
   Kepler.Nli.TskCell3.nliCell3QZECFICwt2A
