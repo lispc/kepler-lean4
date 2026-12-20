@@ -37,127 +37,6 @@ theorem two_le_two_hminus : (2 : ℝ) ≤ 2 * hminus := by
 private theorem two_hminus_le_two_hplus : 2 * hminus ≤ 2 * hplus := by
   linarith [two_hminus_lt_two_h0, two_h0_lt_two_hplus]
 
-theorem eval_gamma4_id_rad2 (cfg : RestFormulaCfg) (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny [mkRestGamma4Nodes cfg] [.rad2Gt2] [] .id box tree)
-    (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
-    (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
-    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
-    (hhi : ∀ i : Fin 6, (qrToQ (box.hi i) : ℝ) ≤ 22627417 / 8000000)
-    (hlm : ∀ x : Fin 6 → ℝ, (tBox box).mem x → ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
-    (x : Fin 6 → ℝ) (hx : (tBox box).mem x) (hdom : RestCornerDom x) :
-    0 < restGamma4F cfg x ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
-  have h := gamma4_tree_sound_any cfg [.rad2Gt2] [] .id box tree hok
-    (fun _ => restBoxDom_of_rat h0l hlo) (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
-    hlm trivial x hx (fun _ => hdom)
-  rcases h with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-  · simp only [List.mem_singleton] at hF; subst hF; exact Or.inl hFp
-  · simp only [List.mem_singleton] at hcg; subst hcg; exact Or.inr hcgp
-  · cases ho
-
-theorem eval_gamma4_sym_norad2 (cfg : RestFormulaCfg) (sym : SymGroupKind)
-    (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny [mkRestGamma4Nodes cfg] [] [] sym box tree)
-    (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
-    (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
-    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
-    (hhi : ∀ i : Fin 6, (qrToQ (box.hi i) : ℝ) ≤ 22627417 / 8000000)
-    (hlm : ∀ x : Fin 6 → ℝ, (tBox box).mem x → ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i)
-    (x : Fin 6 → ℝ) (hx : (tBox box).mem x) :
-    0 < restGamma4F cfg x := by
-  have hsym : SymInvariant sym (RestTreeGoal [restGamma4F cfg] [] []) := by
-    have hp : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
-        ∀ z : Fin 6 → ℝ, RestTreeGoal [restGamma4F cfg] [] [] (permAct p z) →
-          RestTreeGoal [restGamma4F cfg] [] [] z := fun p hp z hz => by
-      rcases hz with ⟨F, hF, hFp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
-      · simp only [List.mem_singleton] at hF; subst hF
-        exact Or.inl ⟨restGamma4F cfg, List.mem_singleton.mpr rfl, by rwa [restGamma4F_perm_V4 cfg p hp z] at hFp⟩
-      · cases hc
-      · cases ho
-    cases sym with
-    | id => trivial
-    | v4 => exact ⟨hp cOxIdx1 (Or.inl rfl), hp cOxIdx2 (Or.inr (Or.inl rfl)), hp cOxIdx3 (Or.inr (Or.inr rfl))⟩
-    | z2_12_45 => exact hp cOxIdx1 (Or.inl rfl)
-    | z2_14_25 => exact hp cOxIdx2 (Or.inr (Or.inl rfl))
-    | z2_15_24 => exact hp cOxIdx3 (Or.inr (Or.inr rfl))
-  have h := gamma4_tree_sound_any cfg [] [] sym box tree hok
-    (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
-    hlm hsym x hx (fun h => absurd rfl h)
-  rcases h with ⟨F, hF, hFp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
-  · simp only [List.mem_singleton] at hF; subst hF; exact hFp
-  · cases hc
-  · cases ho
-
-theorem eval_deriv_v4_rad2 (axis : Fin 6) (hax : axis = 0 ∨ axis = 3)
-    (cfg : RestFormulaCfg)
-    (hlm_v4 : cfg.lmMask 1 = true ∧ cfg.lmMask 2 = true ∧ cfg.lmMask 4 = true ∧ cfg.lmMask 5 = true)
-    (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny [mkRestDerivNodes axis cfg] [.rad2Gt2] [] .v4 box tree)
-    (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
-    (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
-    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
-    (hhi : ∀ i : Fin 6, (qrToQ (box.hi i) : ℝ) ≤ 22627417 / 8000000)
-    (x : Fin 6 → ℝ) (hx : (tBox box).mem x) (hdom : RestCornerDom x) :
-    0 < restDerivTarget axis cfg x ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 := by
-  have hsym_p : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
-      ∀ z : Fin 6 → ℝ, RestTreeGoal [restDerivTarget axis cfg] [.rad2Gt2] [] (permAct p z) →
-        RestTreeGoal [restDerivTarget axis cfg] [.rad2Gt2] [] z := fun p hp z hz => by
-    rcases hz with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-    · simp only [List.mem_singleton] at hF; subst hF
-      have hlm_p : ∀ i : Fin 6, cfg.lmMask (p i) = cfg.lmMask i := fun i => by
-        rcases hp with rfl | rfl | rfl <;> fin_cases i <;>
-          simp [cOxIdx1, cOxIdx2, cOxIdx3, vec6, hlm_v4.1, hlm_v4.2.1, hlm_v4.2.2.1, hlm_v4.2.2.2]
-      have hfix : p axis = axis := by rcases hp with rfl | rfl | rfl <;> rcases hax with rfl | rfl <;> rfl
-      have hEq := restDerivTarget_perm_V4_all axis cfg p hp hlm_p z
-      rw [hfix] at hEq
-      exact Or.inl ⟨restDerivTarget axis cfg, List.mem_singleton.mpr rfl, by rwa [hEq] at hFp⟩
-    · simp only [List.mem_singleton] at hcg; subst hcg
-      exact Or.inr (Or.inl ⟨.rad2Gt2, List.mem_singleton.mpr rfl, by
-        dsimp only [cornerGuardProp] at hcgp ⊢; rwa [(v4_perm_invariants p hp z).2.1] at hcgp⟩)
-    · cases ho
-  have h := restDeriv_tree_sound_any axis cfg [.rad2Gt2] [] .v4 box tree hok
-    (fun _ => restBoxDom_of_rat h0l hlo) (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
-    ⟨hsym_p cOxIdx1 (Or.inl rfl), hsym_p cOxIdx2 (Or.inr (Or.inl rfl)), hsym_p cOxIdx3 (Or.inr (Or.inr rfl))⟩
-    x hx (fun _ => hdom)
-  rcases h with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-  · simp only [List.mem_singleton] at hF; subst hF; exact Or.inl hFp
-  · simp only [List.mem_singleton] at hcg; subst hcg; exact Or.inr hcgp
-  · cases ho
-
-theorem eval_deriv_v4_norad2 (axis : Fin 6) (hax : axis = 0 ∨ axis = 3)
-    (cfg : RestFormulaCfg)
-    (hlm_v4 : cfg.lmMask 1 = true ∧ cfg.lmMask 2 = true ∧ cfg.lmMask 4 = true ∧ cfg.lmMask 5 = true)
-    (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny [mkRestDerivNodes axis cfg] [] [] .v4 box tree)
-    (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
-    (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
-    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
-    (hhi : ∀ i : Fin 6, (qrToQ (box.hi i) : ℝ) ≤ 22627417 / 8000000)
-    (x : Fin 6 → ℝ) (hx : (tBox box).mem x) :
-    0 < restDerivTarget axis cfg x := by
-  have hsym_p : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
-      ∀ z : Fin 6 → ℝ, RestTreeGoal [restDerivTarget axis cfg] [] [] (permAct p z) →
-        RestTreeGoal [restDerivTarget axis cfg] [] [] z := fun p hp z hz => by
-    rcases hz with ⟨F, hF, hFp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
-    · simp only [List.mem_singleton] at hF; subst hF
-      have hlm_p : ∀ i : Fin 6, cfg.lmMask (p i) = cfg.lmMask i := fun i => by
-        rcases hp with rfl | rfl | rfl <;> fin_cases i <;>
-          simp [cOxIdx1, cOxIdx2, cOxIdx3, vec6, hlm_v4.1, hlm_v4.2.1, hlm_v4.2.2.1, hlm_v4.2.2.2]
-      have hfix : p axis = axis := by rcases hp with rfl | rfl | rfl <;> rcases hax with rfl | rfl <;> rfl
-      have hEq := restDerivTarget_perm_V4_all axis cfg p hp hlm_p z
-      rw [hfix] at hEq
-      exact Or.inl ⟨restDerivTarget axis cfg, List.mem_singleton.mpr rfl, by rwa [hEq] at hFp⟩
-    · cases hc
-    · cases ho
-  have h := restDeriv_tree_sound_any axis cfg [] [] .v4 box tree hok
-    (fun h => absurd rfl h) (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
-    ⟨hsym_p cOxIdx1 (Or.inl rfl), hsym_p cOxIdx2 (Or.inr (Or.inl rfl)), hsym_p cOxIdx3 (Or.inr (Or.inr rfl))⟩
-    x hx (fun h => absurd rfl h)
-  rcases h with ⟨F, hF, hFp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
-  · simp only [List.mem_singleton] at hF; subst hF; exact hFp
-  · cases hc
-  · cases ho
-
-
 theorem eval_gamma4_sym_norad2_a56 (cfg : RestFormulaCfg) (sym : SymGroupKind)
     (box : CBox6) (tree : RestTree)
     (hok : checkRestTreeAnalytic56 [.gamma4 cfg] [] [] sym box tree = true)
@@ -308,7 +187,7 @@ theorem fermat_v4_rad2_face_eval_a56 (cfg : RestFormulaCfg) (S : Finset (Fin 6))
       cases s with
       | gamma4 _ => exact this
       | deriv _ _ => trivial
-      | gamma3f _ _ _ | cosDih _ _ => rcases hspecs_ok _ hs with ⟨_, _, h⟩ | h <;> cases h)
+      | cosDih _ _ => rcases hspecs_ok _ hs with ⟨_, _, h⟩ | h <;> cases h)
     (fun x _ htg => by
       rcases htg with ⟨F, hFmem, hFpos⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, hp, _⟩
       · obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hFmem

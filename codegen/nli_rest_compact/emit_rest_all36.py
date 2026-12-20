@@ -1217,7 +1217,7 @@ def emit_cert_pack(
             t_eng = "l2plus"
         elif engine == "g3analytic" and tr["formula"]["type"] in ("gamma3f", "g3fun"):
             t_eng = "g3analytic"
-        elif engine == "analytic56":
+        elif engine in ("analytic56", "g3analytic"):
             t_eng = "analytic56"
         else:
             t_eng = "flat56"
@@ -1276,8 +1276,9 @@ def emit_cert_pack(
         parsed_trees.append((tr, ctx, t_id, rlo, rhi, root_node, hdr_decls, dags_nm, cgs_s, ords_s, sym_s))
 
     has_flat56_tree = any(item[1].engine == "flat56" for item in parsed_trees)
+    has_analytic56_tree = any(item[1].engine == "analytic56" for item in parsed_trees)
     if engine == "g3analytic":
-        top_imports = [G3ANALYTIC_IMPORT] + ([FLAT56_IMPORT] if has_flat56_tree else [])
+        top_imports = [G3ANALYTIC_IMPORT] + ([ANALYTIC56_IMPORT] if has_analytic56_tree else []) + ([FLAT56_IMPORT] if has_flat56_tree else [])
     elif engine == "analytic56":
         top_imports = [ANALYTIC56_IMPORT]
     else:

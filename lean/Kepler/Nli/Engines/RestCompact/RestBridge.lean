@@ -21,7 +21,8 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.RestCompact.DagSound
+public import Kepler.Nli.Engines.RestCompact.CoreSound
+public import Kepler.Nli.Engines.OxCompact.Y4Mono
 public import Kepler.Nli.Engines.LpCompact.BridgesL2PlusMath
 public import Kepler.Nli.Banks.Rest.NliBanks3
 
@@ -41,6 +42,180 @@ open Kepler.NliBanks17 (nb17_two_hminus_bounds)
 set_option autoImplicit false
 
 /-! ## 1. Standard Domain Helpers -/
+
+/-! ### Hoisted `RestCompact` & `gamma3f` Target Definitions -/
+
+/-- Weight coefficient `c_k(x) = -(gR * w_k(x k)) + [cB if k = 0]`. -/
+noncomputable def restDerivCoef (cfg : RestFormulaCfg) (k : Fin 6) (x : Fin 6 → ℝ) : ℝ :=
+  let gR : ℝ := (qrToQ cfg.gQ : ℝ)
+  let wk : ℝ :=
+    if cfg.lmMask k then (gchi0R + x k * gchi1R) * (-gR)
+    else (4 * mm1 / Real.pi) * (-gR)
+  if k = 0 then wk + (qrToQ cfg.cB : ℝ) else wk
+
+/-- Exact real target of `mkRestGamma4Nodes cfg sig sqrts`. -/
+noncomputable def restGamma4Target (cfg : RestFormulaCfg) (x : Fin 6 → ℝ) : ℝ :=
+  let gR : ℝ := (qrToQ cfg.gQ : ℝ)
+  let sD := Real.sqrt (deltaXY x)
+  sD * (gR / 12) + (8 * mm1) * gR
+    + dihYPerm 0 x * restDerivCoef cfg 0 x
+    + dihYPerm 1 x * restDerivCoef cfg 1 x
+    + dihYPerm 2 x * restDerivCoef cfg 2 x
+    + dihYPerm 3 x * restDerivCoef cfg 3 x
+    + dihYPerm 4 x * restDerivCoef cfg 4 x
+    + dihYPerm 5 x * restDerivCoef cfg 5 x
+    + (if cfg.hasBump then
+        ((x 3 * (1 / 2) - 63 / 50) * (x 3 * (1 / 2) - 63 / 50) -
+         (x 0 * (1 / 2) - 63 / 50) * (x 0 * (1 / 2) - 63 / 50)) * (125000 / 106929 : ℝ)
+      else 0)
+    + (qrToQ cfg.cC : ℝ)
+
+def fin6Of (k : Nat) : Fin 6 := ⟨k % 6, Nat.mod_lt k (by decide)⟩
+
+/-- Exact real target `sqrt(Delta) * ∂F/∂y_axis` of `mkRestDerivNodes axis cfg dihShift sqrts`
+for ALL 6 axes `axis : Fin 6`! -/
+noncomputable def restDerivTarget (axis : Fin 6) (cfg : RestFormulaCfg) (x : Fin 6 → ℝ) : ℝ :=
+  let gR : ℝ := (qrToQ cfg.gQ : ℝ)
+  let (opp, a1, a2, da1, da2, b1, b2, db1, db2) := schlafliAxisTable axis
+  let fOpp := fin6Of opp
+  let fA1 := fin6Of a1; let fA2 := fin6Of a2
+  let fB1 := fin6Of b1; let fB2 := fin6Of b2
+  let diffC (k : Fin 6) : ℝ := restDerivCoef cfg k x * x axis - restDerivCoef cfg axis x * x k
+  let upsA := upsX (x axis * x axis) (x fA1 * x fA1) (x fA2 * x fA2)
+  let upsB := upsX (x axis * x axis) (x fB1 * x fB1) (x fB2 * x fB2)
+  let alg :=
+    x axis * dXPartY axis.val x * (gR / 12)
+    + diffC fOpp * x fOpp * 2
+    - (diffC fA1 * x fA1 * dXPartY da1 x + diffC fA2 * x fA2 * dXPartY da2 x) * upsA⁻¹ * 2
+    - (diffC fB1 * x fB1 * dXPartY db1 x + diffC fB2 * x fB2 * dXPartY db2 x) * upsB⁻¹ * 2
+  let dihTerm :=
+    if cfg.lmMask axis then
+      Real.sqrt (deltaXY x) * dihYPerm axis.val x * (gchi1R * (-gR))
+    else 0
+  let bumpTerm :=
+    if cfg.hasBump && (axis.val == 0 || axis.val == 3) then
+      let coef : ℝ := if axis.val == 0 then -(125000 / 106929 : ℝ) else (125000 / 106929 : ℝ)
+      Real.sqrt (deltaXY x) * ((x axis * (1 / 2) - 63 / 50) * coef)
+    else 0
+  alg + dihTerm + bumpTerm
+
+/-- Exact real target of `mkGamma3fNodes lmY1 cSubDih cC sig3 sqrts`. -/
+noncomputable def gamma3fTarget (lmY1 : Bool) (cSubDih cC : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  let r := Real.sqrt 2
+  let sD3 := Real.sqrt (deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
+  let d0 := dihY r r r (x 0) (x 1) (x 5)
+  let d1 := dihY r r r (x 1) (x 5) (x 0)
+  let d2 := dihY r r r (x 5) (x 0) (x 1)
+  let d3 := dihY (x 0) r (x 1) r (x 5) r
+  let d4 := dihY (x 1) r (x 5) r (x 0) r
+  let d5 := dihY (x 5) r (x 1) r (x 0) r
+  let w3 := (if lmY1 then -(gchi0R + x 0 * gchi1R) else -(4 * mm1 / Real.pi)) - cSubDih
+  let w4 := -(gchi0R + x 1 * gchi1R)
+  let w5 := -(gchi0R + x 5 * gchi1R)
+  sD3 * (1 / 12) + (8 * mm1) * (3 / 4) +
+    (d0 + d1 + d2) * ((4 * mm1 / Real.pi) * (-1 / 2)) +
+    d3 * w3 + d4 * w4 + d5 * w5 + cC
+
+/-- Inline formula definitionally equal to `gamma3f y0 y1 y5 (Real.sqrt 2) f`. -/
+noncomputable def gamma3fExpr (y0 y1 y5 : ℝ) (f : ℝ → ℝ) : ℝ :=
+  let r := Real.sqrt 2
+  volY r r r y0 y1 y5 -
+    ((2 * mm1 / Real.pi) *
+        (solY y0 y1 r r r y5 + solY y1 y5 r r r y0 + solY y5 y0 r r r y1) -
+      (8 * mm2 / Real.pi) *
+        (f (y0 / 2) * dihY y0 y1 r r r y5 +
+          f (y1 / 2) * dihY y1 y5 r r r y0 +
+          f (y5 / 2) * dihY y5 y0 r r r y1))
+
+private theorem dihY_eq_of_dX {a1 a2 a3 a4 a5 a6 b1 b2 b3 b4 b5 b6 : ℝ}
+    (h1 : a1 * a1 = b1 * b1)
+    (hd : deltaX (a1 * a1) (a2 * a2) (a3 * a3) (a4 * a4) (a5 * a5) (a6 * a6) =
+          deltaX (b1 * b1) (b2 * b2) (b3 * b3) (b4 * b4) (b5 * b5) (b6 * b6))
+    (hd4 : deltaX4 (a1 * a1) (a2 * a2) (a3 * a3) (a4 * a4) (a5 * a5) (a6 * a6) =
+           deltaX4 (b1 * b1) (b2 * b2) (b3 * b3) (b4 * b4) (b5 * b5) (b6 * b6)) :
+    dihY a1 a2 a3 a4 a5 a6 = dihY b1 b2 b3 b4 b5 b6 := by
+  unfold dihY dihXf
+  rw [hd, hd4, h1]
+
+private theorem lmfun_eq_lin_of_le {y : ℝ} (hy : y ≤ 2 * h0) :
+    lmfun (y / 2) = (63 / 13 : ℝ) - (25 / 13 : ℝ) * y := by
+  unfold lmfun
+  have hle : y / 2 ≤ h0 := by linarith
+  simp only [hle, ↓reduceIte]
+  unfold h0; norm_num; ring
+
+private theorem lmfun_eq_zero_of_ge {y : ℝ} (hy : 2 * h0 ≤ y) :
+    lmfun (y / 2) = 0 := by
+  unfold lmfun
+  by_cases hlt : y / 2 ≤ h0
+  · simp only [hlt, ↓reduceIte]; have heq : y / 2 = h0 := by linarith
+    rw [heq]; ring
+  · simp only [hlt, ↓reduceIte]
+
+/-- Exact identity bridging `gamma3fExpr - cSubDih * dihY + cC` to `gamma3fTarget`. -/
+theorem gamma3fExpr_eq_gamma3fTarget (lmY1 : Bool) (cSubDih cC : ℝ) (x : Fin 6 → ℝ)
+    (hy0 : if lmY1 then x 0 ≤ 2 * h0 else 2 * h0 ≤ x 0)
+    (h1 : x 1 ≤ 2 * h0) (h5 : x 5 ≤ 2 * h0) :
+    gamma3fExpr (x 0) (x 1) (x 5) lmfun -
+      cSubDih * dihY (x 0) (x 1) (Real.sqrt 2) (Real.sqrt 2) (Real.sqrt 2) (x 5) + cC =
+      gamma3fTarget lmY1 cSubDih cC x := by
+  set r := Real.sqrt 2
+  have hr2 : r * r = 2 := Real.mul_self_sqrt (by norm_num)
+  have hvol : volY r r r (x 0) (x 1) (x 5) =
+      Real.sqrt (deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)) * (1 / 12) := by
+    unfold volY volXf; rw [hr2]; ring
+  have hd3a : dihY (x 0) (x 1) r r r (x 5) = dihY (x 0) r (x 1) r (x 5) r :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd3b : dihY (x 0) r (x 5) r (x 1) r = dihY (x 0) r (x 1) r (x 5) r :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd4a : dihY (x 1) (x 5) r r r (x 0) = dihY (x 1) r (x 5) r (x 0) r :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd4b : dihY (x 1) r (x 0) r (x 5) r = dihY (x 1) r (x 5) r (x 0) r :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd5a : dihY (x 5) (x 0) r r r (x 1) = dihY (x 5) r (x 1) r (x 0) r :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd0' : dihY r (x 1) (x 5) (x 0) r r = dihY r r r (x 0) (x 1) (x 5) :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd1' : dihY r (x 5) (x 0) (x 1) r r = dihY r r r (x 1) (x 5) (x 0) :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd2' : dihY r (x 0) (x 1) (x 5) r r = dihY r r r (x 5) (x 0) (x 1) :=
+    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hpi_ne : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
+  have hw1 := lmfun_eq_lin_of_le h1
+  have hw5 := lmfun_eq_lin_of_le h5
+  unfold gamma3fExpr gamma3fTarget solY
+  dsimp only
+  rw [hvol, hd3a, hd3b, hd4a, hd4b, hd5a, hd0', hd1', hd2']
+  cases lmY1
+  · simp only [Bool.false_eq_true, ↓reduceIte] at hy0 ⊢
+    rw [lmfun_eq_zero_of_ge hy0, hw1, hw5]
+    unfold gchi0R gchi1R; field_simp [hpi_ne]; ring
+  · simp only [↓reduceIte] at hy0 ⊢
+    rw [lmfun_eq_lin_of_le hy0, hw1, hw5]
+    unfold gchi0R gchi1R; field_simp [hpi_ne]; ring
+
+/-- On `[2, 2.8284]^3`, `etaY y0 y1 y5 ≤ 1.34` (i.e. `eta2X ≤ 1.34^2`) implies
+`0 < deltaX 2 2 2 (y0^2) (y1^2) (y5^2)`! -/
+theorem gamma3f_delta3_pos_of_eta2_le {y0 y1 y5 : ℝ}
+    (h0l : (2 : ℝ) ≤ y0) (h0h : y0 ≤ 28284 / 10000)
+    (h1l : (2 : ℝ) ≤ y1) (h1h : y1 ≤ 28284 / 10000)
+    (h5l : (2 : ℝ) ≤ y5) (h5h : y5 ≤ 28284 / 10000)
+    (heta : (y0 * y0) * (y1 * y1) * (y5 * y5) ≤ (134 / 100 : ℝ) ^ 2 * upsX (y0 * y0) (y1 * y1) (y5 * y5)) :
+    0 < deltaX 2 2 2 (y0 * y0) (y1 * y1) (y5 * y5) := by
+  have hid : deltaX 2 2 2 (y0 * y0) (y1 * y1) (y5 * y5) =
+      2 * upsX (y0 * y0) (y1 * y1) (y5 * y5) - (y0 * y0) * (y1 * y1) * (y5 * y5) := by
+    unfold deltaX upsX; ring
+  have hups : 0 < upsX (y0 * y0) (y1 * y1) (y5 * y5) := by
+    have hheron : upsX (y0 * y0) (y1 * y1) (y5 * y5) =
+        ((y0 + y1 + y5) * (y0 + y1 - y5)) * ((y0 + y5 - y1) * (y1 + y5 - y0)) := by
+      unfold upsX; ring
+    rw [hheron]
+    have s1 : 0 < y0 + y1 + y5 := by linarith
+    have s2 : 0 < y0 + y1 - y5 := by linarith
+    have s3 : 0 < y0 + y5 - y1 := by linarith
+    have s4 : 0 < y1 + y5 - y0 := by linarith
+    positivity
+  rw [hid]; nlinarith
 
 theorem two_hplus_eq : 2 * hplus = (2.6508 : ℝ) := by unfold hplus; norm_num
 
@@ -1130,25 +1305,34 @@ theorem restDerivTarget_perm_V4 (axis : Fin 6) (hax : axis = 0 ∨ axis = 3)
 
 /-! ## 6. Shared DAG Specifications & `cos` / `norm2hh` Helpers -/
 
-/-- Tagged DAG specification for arbitrary multi-formula `checkRestTreeFlat56` packs
-(`gamma4`, `deriv`, `gamma3f`, `cosDih`). -/
+/-- Tagged DAG specification for arbitrary multi-formula `checkRestTreeAnalytic56` packs
+(`gamma4`, `deriv`, `cosDih`). -/
 inductive RestDagSpec where
   | gamma4 (cfg : RestFormulaCfg)
   | deriv (axis : Fin 6) (cfg : RestFormulaCfg)
-  | gamma3f (lmY1 : Bool) (cSubDih cC : OxI.QR)
   | cosDih (thr : OxI.QR) (isNeg : Bool)
 
 noncomputable def RestDagSpec.mkFn : RestDagSpec → Nat → List OxI.QR → List (OxI.NNode 6)
   | .gamma4 cfg => mkRestGamma4Nodes cfg
   | .deriv ax cfg => mkRestDerivNodes ax cfg
-  | .gamma3f lmY1 cSubDih cC => mkGamma3fNodes lmY1 cSubDih cC
   | .cosDih thr isNeg => fun _ sqrts => mkCosDihCmpNodes thr isNeg sqrts
 
 noncomputable def RestDagSpec.target : RestDagSpec → (Fin 6 → ℝ) → ℝ
   | .gamma4 cfg => restGamma4F cfg
   | .deriv ax cfg => restDerivTarget ax cfg
-  | .gamma3f lmY1 cSubDih cC => gamma3fTarget lmY1 (qrToQ cSubDih : ℝ) (qrToQ cC : ℝ)
   | .cosDih thr isNeg => cosDihCmpTarget (qrToQ thr : ℝ) isNeg
+
+/-- Ball-augmented `gamma4` target (`GLFVCVK4` Part E1). -/
+noncomputable def restGamma4BallTarget (cfg : RestFormulaCfg) (cBall : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  restGamma4F cfg x +
+    cBall * ((6627 / 2500 - x 0) * (x 0 - 15397 / 6250) -
+      ((x 1 - 2) * (x 1 - 2) + (x 2 - 2) * (x 2 - 2) + (x 3 - 2) * (x 3 - 2) +
+       (x 4 - 2) * (x 4 - 2) + (x 5 - 2) * (x 5 - 2)))
+
+/-- Ball-augmented derivative target (`GLFVCVK4` Part E1). -/
+noncomputable def restDerivBallTarget (axis : Fin 6) (cfg : RestFormulaCfg) (cBall : ℝ)
+    (x : Fin 6 → ℝ) : ℝ :=
+  restDerivTarget axis cfg x - Real.sqrt (deltaXY x) * ((x axis - 2) * (2 * cBall))
 
 /-- Exact rational upper bound `Real.cos 2.3 ≤ -3331380106399 / 5000000000000`
 via 3 angle-doublings of `cos(2.3 / 8)` and `LpCompact.cosPoly10_sinPoly9_bound`. -/

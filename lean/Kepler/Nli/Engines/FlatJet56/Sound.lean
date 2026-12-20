@@ -19,7 +19,7 @@ module
 
 public import Kepler.Nli.Engines.FlatJet56.Core
 public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
-public import Kepler.Nli.Engines.RestCompact.Flat56Sound
+public import Kepler.Nli.Engines.RestCompact.Flat56SoundBase
 public import Kepler.Nli.Certs.OxCompact.Masters.WingConcavSound
 public import Kepler.Nli.Certs.Tier1Diet.LpDisjExtSound
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtSound

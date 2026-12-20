@@ -8,7 +8,6 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.RestCompact.Flat56Core
 public import Kepler.Nli.Engines.LpCompact.FlatCoreSoundBase
 
 @[expose] public section
@@ -73,5 +72,16 @@ theorem fGchi1_mem : fqiMem ⟨8968053024488273, 8968054909071502⟩ gchi1R := b
          by norm_num [pS56] at hm2pb ⊢; linarith⟩
 
 end Flat56SoundAux
+
+/-- Tag-7 real-number literal table matching `evalOxFun` / `oxLit7S56`. -/
+noncomputable def oxEvalLit7V2 (nd : OxI.NNode 6) : Option ((Fin 6 → ℝ) → ℝ) :=
+  match nd.a with
+  | 0 => some (fun _ => Real.pi / 2)
+  | 1 => some (fun _ => Real.pi / 4)
+  | 2 => some (fun _ => 8 * mm1)
+  | 3 => some (fun _ => 4 * mm1 / Real.pi)
+  | 4 => some (fun _ => gchi0R)
+  | 5 => some (fun _ => gchi1R)
+  | _ => none
 
 end Kepler.Nli.Engines.RestCompact

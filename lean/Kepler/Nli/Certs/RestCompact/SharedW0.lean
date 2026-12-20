@@ -6,7 +6,6 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 -/
 module
 
-public import Kepler.Nli.Engines.RestCompact.Flat56Bridge
 public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 public import Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Sound
 public import Kepler.Nli.Certs.RestCompact.Shards.SH_D1_M0_MSSSSS
@@ -109,70 +108,6 @@ theorem pin_axis_down_left (k : Fin 6) (cfg : RestFormulaCfg)
       · exact Or.inr (Or.inr ⟨k, Finset.mem_singleton_self k, restDerivTarget k cfg y / Real.sqrt (deltaXY y),
           (restGamma4F_hasDerivWithinAt_axis k cfg y (hpos y hy) (hdel y hy) (hlm y hy) (hgt y hy hltk)).add_const c_const,
           div_pos hD (Real.sqrt_pos.mpr (hdel y hy))⟩))
-
-theorem fermat_v4_rad2_face_eval (cfg : RestFormulaCfg) (S : Finset (Fin 6))
-    (specs : List RestDagSpec) (root : CBox6) (tree : RestTree)
-    (hchk : checkRestTreeAny (specs.map RestDagSpec.mkFn) [.rad2Gt2] [] .v4 root tree)
-    (hS_sub : ∀ k ∈ S, k = 1 ∨ k = 2 ∨ k = 4 ∨ k = 5)
-    (hpin : ∀ i : Fin 6, (i = 1 ∨ i = 2 ∨ i = 4 ∨ i = 5) → i ∉ S → (qrToQ (root.hi i) : ℝ) ≤ 2)
-    (hlm_v4 : cfg.lmMask 1 = true ∧ cfg.lmMask 2 = true ∧ cfg.lmMask 4 = true ∧ cfg.lmMask 5 = true)
-    (hspecs_ok : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
-    (h0l : (2.4635 : ℝ) ≤ (qrToQ (root.lo 0) : ℝ)) (h0h : (qrToQ (root.hi 0) : ℝ) ≤ 2.6508)
-    (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (root.lo i) : ℝ))
-    (hhi : ∀ i : Fin 6, (qrToQ (root.hi i) : ℝ) ≤ 22627417 / 8000000)
-    (hlm_root : ∀ s ∈ specs, match s with
-      | .gamma4 cfg' => ∀ x, (tBox root).mem x → ∀ i : Fin 6,
-          if cfg'.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
-      | _ => True) :
-    ∀ x, (tBox root).mem x → RestCornerDom x → (∀ k ∈ S, 2 < x k) →
-      ((.gamma4 cfg ∈ specs ∧ 0 < restGamma4F cfg x) ∨
-       (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨
-       yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2) := by
-  let Goal : (Fin 6 → ℝ) → Prop := fun x =>
-    (∃ k ∈ S, x k ≤ 2) ∨ ((.gamma4 cfg ∈ specs ∧ 0 < restGamma4F cfg x) ∨
-      (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨ yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2)
-  have hsym_step : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
-      ∀ x, (tBox root).mem x → (tBox root).mem (permAct p x) → Goal (permAct p x) → Goal x := by
-    intro p hp x _ hpx hGp
-    have hlm_p : ∀ i : Fin 6, cfg.lmMask (p i) = cfg.lmMask i := fun i => by
-      rcases hp with rfl | rfl | rfl <;> fin_cases i <;>
-        simp [cOxIdx1, cOxIdx2, cOxIdx3, vec6, hlm_v4.1, hlm_v4.2.1, hlm_v4.2.2.1, hlm_v4.2.2.2]
-    by_cases hpres : ∀ k ∈ S, p k ∈ S
-    · rcases hGp with ⟨k, hkS, hle⟩ | ⟨hmem, hF⟩ | ⟨k, hkS, hD⟩ | hrad
-      · exact Or.inl ⟨p k, hpres k hkS, hle⟩
-      · exact Or.inr (Or.inl ⟨hmem, by rwa [restGamma4F_perm_V4 cfg p hp x] at hF⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨p k, hpres k hkS, by rwa [restDerivTarget_perm_V4_all k cfg p hp hlm_p x] at hD⟩))
-      · exact Or.inr (Or.inr (Or.inr (by rwa [(v4_perm_invariants p hp x).2.1] at hrad)))
-    · push Not at hpres; obtain ⟨k, hkS, hpk_not⟩ := hpres
-      have hp_wing : p k = 1 ∨ p k = 2 ∨ p k = 4 ∨ p k = 5 := by
-        rcases hp with rfl | rfl | rfl <;> rcases hS_sub k hkS with rfl | rfl | rfl | rfl <;>
-          simp [cOxIdx1, cOxIdx2, cOxIdx3, vec6]
-      have hval : permAct p x (p k) = x k := by
-        unfold permAct; rcases hp with rfl | rfl | rfl <;> fin_cases k <;> rfl
-      exact Or.inl ⟨k, hkS, le_trans (hval ▸ (hpx (p k)).2) (hpin (p k) hp_wing hpk_not)⟩
-  have hmain := restSpec_tree_sound_goal_any specs [.rad2Gt2] [] .v4 root tree Goal hchk
-    (fun _ => restBoxDom_of_rat h0l hlo) (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
-    (fun s hs => by
-      have := hlm_root s hs
-      cases s with
-      | gamma4 _ => exact this
-      | deriv _ _ => trivial
-      | gamma3f _ _ _ | cosDih _ _ => rcases hspecs_ok _ hs with ⟨_, _, h⟩ | h <;> cases h)
-    (fun x _ htg => by
-      rcases htg with ⟨F, hFmem, hFpos⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, hp, _⟩
-      · obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hFmem
-        rcases hspecs_ok s hs with ⟨k, hkS, rfl⟩ | rfl
-        · exact Or.inr (Or.inr (Or.inl ⟨k, hkS, hFpos⟩))
-        · exact Or.inr (Or.inl ⟨hs, hFpos⟩)
-      · simp only [List.mem_singleton] at hcg; subst hcg; exact Or.inr (Or.inr (Or.inr hcgp))
-      · cases hp)
-    ⟨hsym_step cOxIdx1 (Or.inl rfl), hsym_step cOxIdx2 (Or.inr (Or.inl rfl)),
-     hsym_step cOxIdx3 (Or.inr (Or.inr rfl))⟩
-    (fun _ _ _ _ hc => by cases hc)
-  intro x hx hdom hgt
-  rcases hmain x hx (fun _ => hdom) with ⟨k, hkS, hle⟩ | hrest
-  · exact absurd (hgt k hkS) (not_lt.mpr hle)
-  · exact hrest
 
 theorem v4_fermat_cascade_4 (cfg : RestFormulaCfg) (useRad2 : Bool)
     (c_extra : ℝ → ℝ → ℝ) (y1 y4 : ℝ)

@@ -118,53 +118,6 @@ private theorem bnd_eqHmLo_w3 {v : ℝ} (h : v = 4927 / 2000) :
 private theorem eta_symm_w3 (a b c : ℝ) : eta_y a c b ^ 2 = eta_y a b c ^ 2 := by
   unfold eta_y etaY etaX upsX; ring_nf
 
-/-- Evaluates a `[.rad2Gt2, .eta126Lt]` tree with `sym ∈ {.id, .z2_15_24}` whose DAG specs are
-in `{.deriv k cfg | k ∈ S} ∪ {.gamma4 cfg}` where `S ⊆ {2, 3, 4}` is preserved by `cOxIdx3` when
-`sym = .z2_15_24`. -/
-theorem eval_rad2_eta_tree (cfg : RestFormulaCfg) (S : Finset (Fin 6))
-    (sym : SymGroupKind) (hsym : sym = .id ∨ sym = .z2_15_24)
-    (hS_inv : sym = .z2_15_24 → ∀ k ∈ S, cOxIdx3 k ∈ S)
-    (hlm_z2 : sym = .z2_15_24 → ∀ i : Fin 6, cfg.lmMask (cOxIdx3 i) = cfg.lmMask i)
-    (specs : List RestDagSpec) (b : CBox6) (t : RestTree)
-    (hok : checkRestTreeAny (specs.map RestDagSpec.mkFn) [.rad2Gt2, .eta126Lt] [] sym b t)
-    (hs : ∀ s ∈ specs, (∃ k ∈ S, s = .deriv k cfg) ∨ s = .gamma4 cfg)
-    (hb : BoxOK b) (hlm : BoxLmOK cfg b)
-    (x : Fin 6 → ℝ) (hx : (tBox b).mem x) (hdom : RestCornerDom x) :
-    0 < restGamma4F cfg x ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg x) ∨
-      yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2 ∨ eta_y (x 0) (x 1) (x 5) ^ 2 < 1.34 ^ 2 := by
-  let Goal : (Fin 6 → ℝ) → Prop := fun z =>
-    0 < restGamma4F cfg z ∨ (∃ k ∈ S, 0 < restDerivTarget k cfg z) ∨
-      yOfX rad2X (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) > 2 ∨ eta_y (z 0) (z 1) (z 5) ^ 2 < 1.34 ^ 2
-  have hsymOn : SymInvariantOn sym (tBox b).mem Goal := by
-    rcases hsym with rfl | rfl
-    · trivial
-    · intro z _ _ hGp
-      rcases hGp with hF | ⟨k, hkS, hD⟩ | hR | hE
-      · exact Or.inl (by rwa [restGamma4F_perm_V4 cfg cOxIdx3 (Or.inr (Or.inr rfl)) z] at hF)
-      · exact Or.inr (Or.inl ⟨cOxIdx3 k, hS_inv rfl k hkS, by
-          rwa [restDerivTarget_perm_V4_all k cfg cOxIdx3 (Or.inr (Or.inr rfl)) (hlm_z2 rfl) z] at hD⟩)
-      · exact Or.inr (Or.inr (Or.inl (by rwa [(v4_perm_invariants cOxIdx3 (Or.inr (Or.inr rfl)) z).2.1] at hR)))
-      · exact Or.inr (Or.inr (Or.inr (by
-          have : eta_y (permAct cOxIdx3 z 0) (permAct cOxIdx3 z 1) (permAct cOxIdx3 z 5) ^ 2 =
-              eta_y (z 0) (z 1) (z 5) ^ 2 := by unfold permAct cOxIdx3 vec6; exact eta_symm_w3 _ _ _
-          linarith [hE])))
-  exact restSpec_tree_sound_goal_any specs [.rad2Gt2, .eta126Lt] [] sym b t Goal hok
-    (fun _ => restBoxDom_of_rat hb.1 hb.2.2.1) (tBox_pos_of_ge2 hb.2.2.1)
-    (tBox_del_of_wide8001 hb.1 hb.2.1 hb.2.2.1 hb.2.2.2)
-    (fun s hsm => by rcases hs s hsm with ⟨_, _, rfl⟩ | rfl; trivial; exact hlm)
-    (fun z _ htg => by
-      rcases htg with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-      · obtain ⟨s, hsm, rfl⟩ := List.mem_map.mp hF
-        rcases hs s hsm with ⟨k, hkS, rfl⟩ | rfl
-        · exact Or.inr (Or.inl ⟨k, hkS, hFp⟩)
-        · exact Or.inl hFp
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hcg
-        rcases hcg with rfl | rfl
-        · exact Or.inr (Or.inr (Or.inl hcgp))
-        · exact Or.inr (Or.inr (Or.inr hcgp))
-      · cases ho)
-    hsymOn (fun _ _ _ _ hc => by cases hc) x hx (fun _ => hdom)
-
 /-- Single-axis downward pin for `k ∈ {2, 3, 4}` with guard `rad2 > 2 ∨ eta126^2 < 1.34^2`
 (note `eta_y (z 0) (z 1) (z 5)` does NOT depend on `k ∈ {2, 3, 4}`!). -/
 theorem pin_axis_rad2_eta (cfg : RestFormulaCfg) (k : Fin 6) (hk : k = 2 ∨ k = 3 ∨ k = 4)

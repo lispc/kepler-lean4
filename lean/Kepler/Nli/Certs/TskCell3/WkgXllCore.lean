@@ -1,7 +1,7 @@
 /-
 Kepler.Nli.TskCell3.WkgXllCore — Zero-Mathlib Core for `XLLIPLS` and `WKGUESBsym`.
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.RestCompact.Flat56Core`.
+STRICT ZERO-MATHLIB MODULE: imports ONLY `Kepler.Nli.Engines.RestCompact.Core`.
 
 Defines:
 1. `cfgXll : RestFormulaCfg`: the exact `gamma4fgcy` configuration for both
@@ -15,7 +15,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.RestCompact.Flat56Core
+public import Kepler.Nli.Engines.RestCompact.Core
 
 @[expose] public section
 

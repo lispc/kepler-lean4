@@ -12,7 +12,6 @@ Trust: Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry`, 0 
 -/
 module
 
-public import Kepler.Nli.Masters.BoxConcaveBounds
 public import Kepler.Nli.Masters.MastersAnalytic56Sound
 public import Kepler.Nli.Masters.Shards.RM3b_Bands
 public import Kepler.Nli.Masters.Shards.RM3b_Core
@@ -365,7 +364,7 @@ private theorem gamma4fgcy_swap23_56 (y1 y2 y3 y4 y5 y6 : ℝ) :
     unfold volY volXf; congr 2; unfold deltaX; ring
   have heq : gamma4fgcy y1 y3 y2 y4 y6 y5 lmfun / 2 = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / 2 := by
     rw [h1, h2]
-    simp only [pureHalfCfg, Bool.false_eq_true, ↓reduceIte, qrZero, qrToQ_def,
+    simp only [pureHalfCfg, Bool.false_eq_true, ↓reduceIte, qrToQ_def,
       Int.cast_zero, Nat.cast_zero, zero_add, zero_div, add_zero, vec6, dihYPerm]
     have hdih4 : dihY y4 y2 y6 y1 y5 y3 = dihY y4 y3 y5 y1 y6 y2 := by
       unfold dihY dihXf

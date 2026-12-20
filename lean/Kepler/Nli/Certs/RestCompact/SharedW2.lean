@@ -518,7 +518,7 @@ theorem eval_cosDih_gt_tree (ang : ℝ) (hang0 : 0 ≤ ang) (hangpi : ang ≤ Re
     (thr : OxI.QR) (hcos : (qrToQ thr : ℝ) ≤ Real.cos ang)
     (cgs : List CornerGuardKind) (sym : SymGroupKind)
     (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny ([RestDagSpec.cosDih thr true].map RestDagSpec.mkFn) cgs [] sym box tree)
+    (hok : checkRestTreeAnalytic56 ([RestDagSpec.cosDih thr true].map RestDagSpec.toAnalytic) cgs [] sym box tree = true)
     (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ))
     (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
     (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
@@ -526,10 +526,21 @@ theorem eval_cosDih_gt_tree (ang : ℝ) (hang0 : 0 ≤ ang) (hangpi : ang ≤ Re
     (hsym_cgs : SymInvariant sym (RestTreeGoal ([RestDagSpec.cosDih thr true].map RestDagSpec.target) cgs []))
     (x : Fin 6 → ℝ) (hx : (tBox box).mem x) (hdom : cgs ≠ [] → RestCornerDom x) :
     dihY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > ang ∨ (∃ cg ∈ cgs, cornerGuardProp cg x) := by
-  have h := restSpec_tree_sound_any [.cosDih thr true] cgs [] sym box tree hok
+  have h := restSpec_tree_sound_goal_analytic [.cosDih thr true] cgs [] sym box tree
+    (RestTreeGoal ([RestDagSpec.cosDih thr true].map RestDagSpec.target) cgs []) hok
     (fun _ => restBoxDom_of_rat h0l hlo)
     (tBox_pos_of_ge2 hlo) (tBox_del_of_wide8001 h0l h0h hlo hhi)
-    (fun s hs => by simp at hs; subst hs; trivial) hsym_cgs x hx hdom
+    (fun s hs => by simp at hs; subst hs; trivial)
+    (fun _ _ hg => hg) hsym_cgs.toOn
+    (fun F x y hFs hcgs _ _ _ hle hy => by
+      simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hFs; subst F
+      rw [hcgs] at hy
+      rcases hy with ⟨F', hF', hp⟩ | ⟨_, hc, _⟩ | ⟨_, ho, _⟩
+      · simp only [List.map_cons, List.map_nil, List.mem_singleton] at hF'; subst hF'
+        exact Or.inl ⟨_, by simp, lt_of_lt_of_le hp hle⟩
+      · cases hc
+      · cases ho)
+    x hx hdom
   rcases h with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
   · simp only [List.map_cons, List.map_nil, List.mem_singleton] at hF; subst hF
     have h0pos : 0 < x 0 := tBox_pos_of_ge2 hlo x hx 0
@@ -574,7 +585,7 @@ theorem sh_dihY_gt_2089 (x : Fin 6 → ℝ)
     · cases ho
   have hr := eval_cosDih_gt_tree 2.089 (by norm_num) (by linarith [Real.pi_gt_three])
     ⟨(-9906409003457 : Int), 19999999999999⟩ hthr [.rad2Lt2] .v4
-    cos_dih_gt_2089_box cos_dih_gt_2089_tree cos_dih_gt_2089_ok_any
+    cos_dih_gt_2089_box cos_dih_gt_2089_tree cos_dih_gt_2089_ok
     (by unfold cos_dih_gt_2089_box vec6; simp only [qrToQ_def]; norm_num)
     (by unfold cos_dih_gt_2089_box vec6; simp only [qrToQ_def]; norm_num)
     (fun i => by fin_cases i <;> (unfold cos_dih_gt_2089_box vec6; simp only [qrToQ_def]) <;> norm_num)
@@ -649,7 +660,7 @@ theorem sh_dihY_gt_107 (x : Fin 6 → ℝ)
     · cases ho
   have hr := eval_cosDih_gt_tree 1.07 (by norm_num) (by linarith [Real.pi_gt_three])
     ⟨(48012422902851 : Int), 99999999999999⟩ hthr [.rad2Lt2, .eta126Gt, .eta135Gt] .v4
-    cos_dih_gt_107_box cos_dih_gt_107_tree cos_dih_gt_107_ok_any
+    cos_dih_gt_107_box cos_dih_gt_107_tree cos_dih_gt_107_ok
     (by unfold cos_dih_gt_107_box vec6; simp only [qrToQ_def]; norm_num)
     (by unfold cos_dih_gt_107_box vec6; simp only [qrToQ_def]; norm_num)
     (fun i => by fin_cases i <;> (unfold cos_dih_gt_107_box vec6; simp only [qrToQ_def]) <;> norm_num)

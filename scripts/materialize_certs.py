@@ -737,7 +737,7 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         manifest_rel="codegen/nli_rest_compact/manifest_rest_all36.sha256",
         base_subdir="",
         seed_paths=("codegen/nli_rest_compact/seeds/certs_json.tar.gz",),
-        generator_desc="codegen/nli_rest_compact/emit_rest_all36.py --engine {analytic56,g3analytic,flat56}",
+        generator_desc="codegen/nli_rest_compact/emit_rest_all36.py --engine {analytic56,g3analytic}",
         materialize_fn=_make_multi_py_runner([
             (
                 "codegen/nli_rest_compact/emit_rest_all36.py",
@@ -748,14 +748,6 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
                 [
                     "--engine", "g3analytic",
                     "--only", "SH_GAMMA23_KIT", "SH_GAMMA3F_0090", "nliRestPEMKWU",
-                    "--lean-root", "{REPO}/lean",
-                ],
-            ),
-            (
-                "codegen/nli_rest_compact/emit_rest_all36.py",
-                [
-                    "--engine", "flat56",
-                    "--only", "nliRestQITNPEAv24003532128",
                     "--lean-root", "{REPO}/lean",
                 ],
             ),

@@ -657,7 +657,6 @@ private theorem checkRestTreeAnalytic56_sound_goal_ex
 def RestDagSpec.toAnalytic : RestDagSpec → RestAnalyticSpec
   | .gamma4 cfg => .gamma4 cfg
   | .deriv ax cfg => .deriv ax cfg
-  | .gamma3f lmY1 cSubDih cC => .dag (mkGamma3fNodes lmY1 cSubDih cC)
   | .cosDih thr isNeg => .dag (fun _ sqrts => mkCosDihCmpNodes thr isNeg sqrts)
 
 private theorem restDagSpec_toAnalytic_ok {root : CBox6} {cgs : List CornerGuardKind} {ords : List (Fin 6 × Fin 6)}
@@ -666,16 +665,11 @@ private theorem restDagSpec_toAnalytic_ok {root : CBox6} {cgs : List CornerGuard
     {s : RestDagSpec}
     (hs : match s with
       | .gamma4 cfg => ∀ x, (tBox root).mem x → ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
-      | .gamma3f _ _ _ => ∀ x, (tBox root).mem x → RestTreeActive cgs ords x → 0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)
       | _ => True) :
     RestAnalyticSpecOK root (RestTreeActive cgs ords) s.toAnalytic s.target := by
   cases s with
   | gamma4 cfg => exact ⟨rfl, hpos, hdel, hs⟩
   | deriv ax cfg => exact ⟨rfl, hpos, hdel⟩
-  | gamma3f lmY1 cSubDih cC =>
-    refine ⟨fun tags sqrts => mkGamma3fNodes_vocab lmY1 cSubDih cC tags sqrts, fun tags sqrts _ => ?_⟩
-    obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkGamma3fNodes lmY1 cSubDih cC tags sqrts
-    exact ⟨ff, fs, hfold, fun x hx hact hinv => hfeq x (hpos x hx 0) (hpos x hx 1) (hpos x hx 5) (hs x hx hact) hinv⟩
   | cosDih thr isNeg =>
     refine ⟨fun _ sqrts => mkCosDihCmpNodes_vocab thr isNeg sqrts, fun _ sqrts _ => ?_⟩
     obtain ⟨ff, fs, hfold, hfeq⟩ := fold_mkCosDihCmpNodes thr isNeg sqrts
@@ -741,7 +735,6 @@ theorem restSpec_tree_sound_goal_analytic (specs : List RestDagSpec)
     (hdel : ∀ x, (tBox root).mem x → 0 < deltaXY x)
     (hspecs : ∀ s ∈ specs, match s with
       | .gamma4 cfg => ∀ x, (tBox root).mem x → ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
-      | .gamma3f _ _ _ => ∀ x, (tBox root).mem x → RestTreeActive cgs ords x → 0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)
       | _ => True)
     (hGoal : ∀ x, (tBox root).mem x → RestTreeGoal (specs.map RestDagSpec.target) cgs ords x → Goal x)
     (hsymG : SymInvariantOn symGrp (tBox root).mem Goal)
@@ -768,7 +761,6 @@ theorem restSpec_tree_sound_goal_noMC_analytic (specs : List RestDagSpec)
     (hdel : ∀ x, (tBox root).mem x → 0 < deltaXY x)
     (hspecs : ∀ s ∈ specs, match s with
       | .gamma4 cfg => ∀ x, (tBox root).mem x → ∀ i : Fin 6, if cfg.lmMask i then x i ≤ 2 * h0 else 2 * h0 ≤ x i
-      | .gamma3f _ _ _ => ∀ x, (tBox root).mem x → RestTreeActive cgs ords x → 0 < deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)
       | _ => True)
     (hGoal : ∀ x, (tBox root).mem x → RestTreeGoal (specs.map RestDagSpec.target) cgs ords x → Goal x)
     (hsymG : SymInvariantOn symGrp (tBox root).mem Goal) :

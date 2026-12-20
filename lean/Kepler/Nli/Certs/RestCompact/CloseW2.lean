@@ -173,7 +173,7 @@ private theorem dihY_gt_222_mid2008 (x : Fin 6 → ℝ)
     · cases ho
   have hr := eval_cosDih_gt_tree 2.22 (by norm_num) (by linarith [Real.pi_gt_three])
     ⟨(-12091045421159 : Int), 19999999999999⟩ hthr [.rad2Lt2] .v4
-    cos_dih_gt_222_box cos_dih_gt_222_tree cos_dih_gt_222_ok_any
+    cos_dih_gt_222_box cos_dih_gt_222_tree cos_dih_gt_222_ok
     (by unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]; norm_num)
     (by unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]; norm_num)
     (fun i => by fin_cases i <;> (unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]) <;> norm_num)
@@ -331,8 +331,8 @@ private theorem pem_eval_cos (ang : ℝ) (hang0 : 0 ≤ ang) (hangpi : ang ≤ R
     (thr : OxI.QR) (hcos : (qrToQ thr : ℝ) ≤ Real.cos ang)
     (sym : SymGroupKind) (hsym : sym = .id ∨ sym = .z2_15_24)
     (box : CBox6) (tree : RestTree)
-    (hok : checkRestTreeAny ([RestDagSpec.cosDih thr true].map RestDagSpec.mkFn)
-      [.rad2Lt2, .eta126Gt2, .eta126Lt, .eta135Gt] [] sym box tree)
+    (hok : checkRestTreeAnalytic56 ([RestDagSpec.cosDih thr true].map RestDagSpec.toAnalytic)
+      [.rad2Lt2, .eta126Gt2, .eta126Lt, .eta135Gt] [] sym box tree = true)
     (h0l : (2.4635 : ℝ) ≤ (qrToQ (box.lo 0) : ℝ)) (h0h : (qrToQ (box.hi 0) : ℝ) ≤ 2.6508)
     (hlo : ∀ i : Fin 6, (2 : ℝ) ≤ (qrToQ (box.lo i) : ℝ))
     (hhi : ∀ i : Fin 6, (qrToQ (box.hi i) : ℝ) ≤ 22627417 / 8000000)
@@ -417,7 +417,7 @@ private theorem pemkwu_ordered (y1 y2 y3 y4 y5 y6 : ℝ)
           vec6, tBox, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hplus_eq, sqrt8_le_rat]
       rcases pem_eval_cos 1.066 (by norm_num) (by linarith [Real.pi_gt_three])
           ⟨(4836291807001 : Int), 9999999999999⟩ hthr .z2_15_24 (Or.inr rfl)
-          pem_cos_bandA_box pem_cos_bandA_tree pem_cos_bandA_ok_any
+          pem_cos_bandA_box pem_cos_bandA_tree pem_cos_bandA_ok
           (by unfold pem_cos_bandA_box vec6; simp only [qrToQ_def]; norm_num)
           (by unfold pem_cos_bandA_box vec6; simp only [qrToQ_def]; norm_num)
           (fun i => by fin_cases i <;> (unfold pem_cos_bandA_box vec6; simp only [qrToQ_def]) <;> norm_num)
@@ -441,7 +441,7 @@ private theorem pemkwu_ordered (y1 y2 y3 y4 y5 y6 : ℝ)
             vec6, tBox, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hplus_eq, sqrt8_le_rat]
         rcases pem_eval_cos 1.0165 (by norm_num) (by linarith [Real.pi_gt_three])
             ⟨(421076094101 : Int), 799999999999⟩ hthr .id (Or.inl rfl)
-            pem_cos_bandB_box pem_cos_bandB_tree pem_cos_bandB_ok_any
+            pem_cos_bandB_box pem_cos_bandB_tree pem_cos_bandB_ok
             (by unfold pem_cos_bandB_box vec6; simp only [qrToQ_def]; norm_num)
             (by unfold pem_cos_bandB_box vec6; simp only [qrToQ_def]; norm_num)
             (fun i => by fin_cases i <;> (unfold pem_cos_bandB_box vec6; simp only [qrToQ_def]) <;> norm_num)
@@ -465,7 +465,7 @@ private theorem pemkwu_ordered (y1 y2 y3 y4 y5 y6 : ℝ)
               vec6, tBox, qrToQ_toR] <;> constructor <;> linarith [two_hminus_lo_rat, two_hplus_eq, sqrt8_le_rat]
           rcases pem_eval_cos 0.885 (by norm_num) (by linarith [Real.pi_gt_three])
               ⟨(63328950148839 : Int), 99999999999999⟩ hthr .id (Or.inl rfl)
-              pem_cos_bandC_box pem_cos_bandC_tree pem_cos_bandC_ok_any
+              pem_cos_bandC_box pem_cos_bandC_tree pem_cos_bandC_ok
               (by unfold pem_cos_bandC_box vec6; simp only [qrToQ_def]; norm_num)
               (by unfold pem_cos_bandC_box vec6; simp only [qrToQ_def]; norm_num)
               (fun i => by fin_cases i <;> (unfold pem_cos_bandC_box vec6; simp only [qrToQ_def]) <;> norm_num)
