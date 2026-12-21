@@ -11,7 +11,7 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Certs.RestCompact.CloseW0B
-public import Kepler.Nli.Certs.RestCompact.Shards.nliRestZTGIJCF4_0_0_1_1
+public import Kepler.Nli.Certs.RestCompact.Shards.nliRestQITNPEA1_1_1
 public import Kepler.Nli.Certs.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_1
 
 @[expose] public section

@@ -8,7 +8,7 @@ module
 
 public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 public import Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Sound
-public import Kepler.Nli.Certs.RestCompact.Shards.SH_D1_M0_MSSSSS
+public import Kepler.Nli.Certs.RestCompact.Shards.nliRestQITNPEA1_1_1
 public import Kepler.Nli.Certs.RestCompact.Shards.SH_GAMMA3F_0090
 
 @[expose] public section

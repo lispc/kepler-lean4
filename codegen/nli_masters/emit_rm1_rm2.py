@@ -175,13 +175,15 @@ def fmt_tree2ds(tr, indent: int = 0) -> str:
 def fold_app(names: list[str]) -> str:
     if len(names) == 1:
         return names[0]
-    return f"({names[0]} ++ {fold_app(names[1:])})"
+    mid = len(names) // 2
+    return f"({fold_app(names[:mid])} ++ {fold_app(names[mid:])})"
 
 
 def fold_ok(lemma: str, names: list[str]) -> str:
     if len(names) == 1:
         return names[0]
-    return f"{lemma} {names[0]} ({fold_ok(lemma, names[1:])})"
+    mid = len(names) // 2
+    return f"{lemma} ({fold_ok(lemma, names[:mid])}) ({fold_ok(lemma, names[mid:])})"
 
 
 def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
@@ -199,14 +201,22 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         mods.append("Kepler.Nli.Masters.Shards." + rel_name.removesuffix(".lean"))
 
     # =========================================================================
-    # PART A: RM1 (Joint c0_0000.hi on Q_L & Q_H + 3848804089 2D c0_0000)
+    # PART A: RM1 + RM2 Unified Config (`RM1_Cfg.lean`: RM1_Cfg + RM1_Lo_Cfg + RM2_Cfg)
     # =========================================================================
     rm1_ql = json.loads((SEEDS_DIR / "rm1_c0_hi_Q_L.json").read_text())
     rm1_qh = json.loads((SEEDS_DIR / "rm1_c0_hi_Q_H.json").read_text())
     rm1_38 = json.loads((SEEDS_DIR / "rm1_3848_c0.json").read_text())
+    lo_sha = compute_seeds_sha256(RM1_SEED_FILES + RM1_LO_SEED_FILES)
+    rm1_lo_ql = json.loads((SEEDS_DIR / "rm1_c0_lo_Q_L.json").read_text())
+    rm1_lo_qh = json.loads((SEEDS_DIR / "rm1_c0_lo_Q_H.json").read_text())
+    w_lh = json.loads((SEEDS_DIR / "rm2_wing_H_LH_B0.json").read_text())
+    w_hh = json.loads((SEEDS_DIR / "rm2_wing_H_HH_B0.json").read_text())
+    j_8328 = json.loads((SEEDS_DIR / "rm2_8328_2d.json").read_text())
+    j_5400b = json.loads((SEEDS_DIR / "rm2_5400b_2d.json").read_text())
 
     cfg_lines = [
-        "/- Zero-Mathlib configuration for RM1 (joint Pilot-1 Q_L/Q_H c0_hi + 3848804089 c0). -/",
+        "/- Zero-Mathlib unified configuration for RM1 (`RM1_Cfg`, `RM1_Lo_Cfg`) and RM2 (`RM2_Cfg`). -/",
+        "import Kepler.Nli.OxCompact.Masters.WingConcavCore",
         "import Kepler.Nli.OxCompact.Masters.PJet2Core",
         "import Kepler.Nli.OxCompact.Masters.Bern2DCore",
         "import Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
@@ -250,20 +260,77 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         "",
         "end Kepler.Nli.Masters.Shards.RM1_Cfg",
         "",
+        "namespace Kepler.Nli.Masters.Shards.RM1_Lo_Cfg",
+        "",
+        "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
+        "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
+        "open Kepler.Nli.Masters.Shards.RM1_Cfg",
+        "",
+        "set_option autoImplicit false",
+        "",
+        f"noncomputable def polyLo_RM1_Q_L_0 : Poly2D := {poly2d_lit(rm1_lo_ql['lo']['m1'], rm1_lo_ql['lo']['m4'], rm1_lo_ql['lo']['poly_coeffs'])}",
+        "noncomputable def cfgLo_RM1_Q_L_0 : Poly2DCfg := ⟨false, true, true, cdLo_Q_L, wLoQR, wLoQR, wLoQR, wLoQR, polyLo_RM1_Q_L_0⟩",
+        f"noncomputable def polyLo_RM1_Q_H_0 : Poly2D := {poly2d_lit(rm1_lo_qh['lo']['m1'], rm1_lo_qh['lo']['m4'], rm1_lo_qh['lo']['poly_coeffs'])}",
+        "noncomputable def cfgLo_RM1_Q_H_0 : Poly2DCfg := ⟨false, false, true, cdLo_Q_H, wLoQR, wLoQR, wLoQR, wLoQR, polyLo_RM1_Q_H_0⟩",
+        "",
+        "noncomputable def pLo_RM1_Q_L : Fin 7 → Poly2D",
+        "  | ⟨0, _⟩ => polyLo_RM1_Q_L_0",
+        "  | k => pLo_Q_L k",
+        "",
+        "noncomputable def pLo_RM1_Q_H : Fin 7 → Poly2D",
+        "  | ⟨0, _⟩ => polyLo_RM1_Q_H_0",
+        "  | k => pLo_Q_H k",
+        "",
+        "end Kepler.Nli.Masters.Shards.RM1_Lo_Cfg",
+        "",
+        "namespace Kepler.Nli.Masters.Shards.RM2_Cfg",
+        "",
+        "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
+        "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
+        "",
+        "set_option autoImplicit false",
+        "",
     ]
-    write_shard("RM1_Cfg.lean", "\n".join(cfg_lines), "Zero-Mathlib RM1_Cfg")
+    for wn, jw in [("H_LH_B0", w_lh), ("H_HH_B0", w_hh)]:
+        cfg_lines.append(f"noncomputable def cfg_{wn} : OxDebtCfg := ⟨true, false, {vec6_bool(jw['lm_mask'])}, dZero, dZero, dZero, dZero⟩")
+        cfg_lines.append(f"noncomputable def root_{wn} : CBox6 := ⟨{vec6_qr(jw['root_lo'])}, {vec6_qr(jw['root_hi'])}⟩")
+    cfg_lines.append("")
+    cfg_lines.append(f"noncomputable def poly_8328 : Poly2D := {poly2d_lit(j_8328['m1'], j_8328['m4'], j_8328['poly_coeffs'])}")
+    cfg_lines.append(f"noncomputable def poly_5400b : Poly2D := {poly2d_lit(j_5400b['m1'], j_5400b['m4'], j_5400b['poly_coeffs'])}")
+    cfg_lines.append("")
+    for rname, lm1, lm4 in [("H_LH", "true", "false"), ("H_HH", "false", "false")]:
+        for ci, w in enumerate(CORNER_WINGS):
+            cfg_lines.append(
+                f"noncomputable def cfg_8328_{rname}_{ci} : Poly2DCfg := "
+                f"⟨true, {lm1}, {lm4}, dZero, {qr_lit(w[0])}, {qr_lit(w[1])}, {qr_lit(w[2])}, {qr_lit(w[3])}, poly_8328⟩"
+            )
+    cfg_lines.append("")
+    for rname, lm1, lm4 in [
+        ("H_LL", "true", "true"),
+        ("H_HL", "false", "true"),
+        ("H_LH", "true", "false"),
+        ("H_HH", "false", "false"),
+    ]:
+        for ci, w in enumerate(CORNER_WINGS):
+            cfg_lines.append(
+                f"noncomputable def cfg_5400b_{rname}_{ci} : Poly2DCfg := "
+                f"⟨true, {lm1}, {lm4}, dZero, {qr_lit(w[0])}, {qr_lit(w[1])}, {qr_lit(w[2])}, {qr_lit(w[3])}, poly_5400b⟩"
+            )
+    cfg_lines += ["", "end Kepler.Nli.Masters.Shards.RM2_Cfg", ""]
+    write_shard("RM1_Cfg.lean", "\n".join(cfg_lines), "Zero-Mathlib unified RM1_Cfg + RM1_Lo_Cfg + RM2_Cfg", sha=lo_sha)
 
-    # Helper to emit analytic `M2DAnalytic56Core` leaf shards + O(N) stream trees
+    # Helper to emit analytic `M2DAnalytic56Core` leaf shards + build O(N) stream tree namespace lines
     def emit_m2d_group(
         prefix: str,
-        cfg_mod: str,
+        cfg_ns: str,
         items: list[tuple[str, str, str, list[F], list[F], list[dict]]],
         max_shard: int = 390,
         sub_sz: int = 30,
         inline_into_tree: bool = False,
         emit_hbatches: bool = True,
         sha: str | None = None,
-    ):
+        write_tree_file: bool = True,
+    ) -> tuple[list[str], list[str]]:
         prepared: list[tuple[str, str, str, object, list[dict]]] = []
         for key, cfg_e, root_e, lo2, hi2, lvs in items:
             boxes = [([F(lf["lo"][0]), F(lf["lo"][1])], [F(lf["hi"][0]), F(lf["hi"][1])]) for lf in lvs]
@@ -327,14 +394,14 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
                 tot_n = sum(len(x[4]) for x in group)
                 lines = [
                     f"/- Zero-Mathlib `M2DAnalytic56` `SJet2` shard `{sname}` ({tot_n} leaves). -/",
-                    f"import Kepler.Nli.Masters.Shards.{cfg_mod}",
+                    "import Kepler.Nli.Masters.Shards.RM1_Cfg",
                     "import Kepler.Nli.OxCompact.Masters.M2DAnalytic56Core",
                     "",
                     f"namespace Kepler.Nli.Masters.Shards.{sname}",
                     "",
                     "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
                     "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
-                    f"open Kepler.Nli.Masters.Shards.{cfg_mod}",
+                    f"open Kepler.Nli.Masters.Shards.{cfg_ns}",
                     "",
                     "set_option autoImplicit false",
                     "set_option maxRecDepth 500000",
@@ -349,20 +416,12 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
                 lines += ["", f"end Kepler.Nli.Masters.Shards.{sname}", ""]
                 write_shard(f"{sname}.lean", "\n".join(lines), f"{sname} ({tot_n} analytic 2D leaves)", sha=sha)
 
-        tlines = [
-            f"/- Zero-Mathlib `O(N)` preorder stream 2D cover trees for `{prefix}`. -/",
-            f"import Kepler.Nli.Masters.Shards.{cfg_mod}",
-            "import Kepler.Nli.OxCompact.Masters.M2DAnalytic56Core",
-        ]
-        for sn in shard_names:
-            tlines.append(f"import Kepler.Nli.Masters.Shards.{sn}")
-        tlines += [
-            "",
+        ns_lines = [
             f"namespace Kepler.Nli.Masters.Shards.{tname}",
             "",
             "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
             "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
-            f"open Kepler.Nli.Masters.Shards.{cfg_mod}",
+            f"open Kepler.Nli.Masters.Shards.{cfg_ns}",
             "",
             "set_option autoImplicit false",
             "set_option maxRecDepth 500000",
@@ -374,29 +433,36 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
                 bname = f"b_{key}_0"
                 okname = f"ok_{key}_0"
                 cert_chunks.setdefault(key, []).append((None, bname, okname))
-                emit_batch_lines(tlines, bname, okname, cfg_e, root_e, ord_lvs)
-            tlines.append("")
+                emit_batch_lines(ns_lines, bname, okname, cfg_e, root_e, ord_lvs)
+            ns_lines.append("")
         for key, cfg_e, root_e, t2ds, _ in prepared:
             b_expr = "[" + ", ".join(
                 (f"Kepler.Nli.Masters.Shards.{sn}.{bn}" if sn else bn)
                 for sn, bn, _ in cert_chunks[key]
             ) + "]"
-            tlines.append(f"noncomputable def batches_{key} : List (List Leaf2D) := {b_expr}")
-            tlines.append(f"theorem hroot_{key} : checkCornerRoot2DB {cfg_e} {root_e} = true := by decide +kernel")
-            tlines.append(f"noncomputable def tree_{key} : Tree2DS :=")
-            tlines.append("  " + fmt_tree2ds(t2ds, 0))
-            tlines.append(f"theorem htree_{key} : checkTree2DStream batches_{key} {root_e} tree_{key} = true := by decide +kernel")
+            ns_lines.append(f"noncomputable def batches_{key} : List (List Leaf2D) := {b_expr}")
+            ns_lines.append(f"theorem hroot_{key} : checkCornerRoot2DB {cfg_e} {root_e} = true := by decide +kernel")
+            ns_lines.append(f"noncomputable def tree_{key} : Tree2DS :=")
+            ns_lines.append("  " + fmt_tree2ds(t2ds, 0))
+            ns_lines.append(f"theorem htree_{key} : checkTree2DStream batches_{key} {root_e} tree_{key} = true := by decide +kernel")
             if emit_hbatches:
                 hb_proof = "oxForallMem_nil"
                 for sn, _, okn in reversed(cert_chunks[key]):
                     ref = f"Kepler.Nli.Masters.Shards.{sn}.{okn}" if sn else okn
                     hb_proof = f"(oxForallMem_cons {ref} {hb_proof})"
-                tlines.append(
+                ns_lines.append(
                     f"theorem hbatches_{key} : ∀ b ∈ batches_{key}, checkLeaf2DBatchAnalytic56 {cfg_e} {root_e} b = true := {hb_proof}"
                 )
-            tlines.append("")
-        tlines += [f"end Kepler.Nli.Masters.Shards.{tname}", ""]
-        write_shard(f"{tname}.lean", "\n".join(tlines), f"{tname} O(N) stream cover trees", sha=sha)
+            ns_lines.append("")
+        ns_lines += [f"end Kepler.Nli.Masters.Shards.{tname}", ""]
+        if write_tree_file:
+            tlines = [
+                f"/- Zero-Mathlib `O(N)` preorder stream 2D cover trees for `{prefix}`. -/",
+                "import Kepler.Nli.Masters.Shards.RM1_Cfg",
+                "import Kepler.Nli.OxCompact.Masters.M2DAnalytic56Core",
+            ] + [f"import Kepler.Nli.Masters.Shards.{sn}" for sn in shard_names] + [""] + ns_lines
+            write_shard(f"{tname}.lean", "\n".join(tlines), f"{tname} O(N) stream cover trees", sha=sha)
+        return shard_names, ns_lines
 
     rm1_items = [
         ("QL_c0_hi", "cfgHi_RM1_Q_L_0", "root2_Q_L",
@@ -414,41 +480,7 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
          [F(rm1_38["regimes"]["Q_H"]["y1_hi"]), F(rm1_38["regimes"]["Q_H"]["y4_hi"])],
          rm1_38["regimes"]["Q_H"]["leaves"]),
     ]
-    emit_m2d_group("RM1_M2D", "RM1_Cfg", rm1_items, max_shard=390, emit_hbatches=True)
-
-    # RM1 c0_0000.lo dedicated polynomial + PJet2 shards (independent of M2DCfg's OXLZLEZ corridor)
-    lo_sha = compute_seeds_sha256(RM1_SEED_FILES + RM1_LO_SEED_FILES)
-    rm1_lo_ql = json.loads((SEEDS_DIR / "rm1_c0_lo_Q_L.json").read_text())
-    rm1_lo_qh = json.loads((SEEDS_DIR / "rm1_c0_lo_Q_H.json").read_text())
-    lo_cfg_lines = [
-        "/- Zero-Mathlib c0_0000.lo configuration for RM1 (decoupled from M2DCfg OXLZLEZ corridor). -/",
-        "import Kepler.Nli.Masters.Shards.RM1_Cfg",
-        "",
-        "namespace Kepler.Nli.Masters.Shards.RM1_Lo_Cfg",
-        "",
-        "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-        "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
-        "open Kepler.Nli.Masters.Shards.RM1_Cfg",
-        "",
-        "set_option autoImplicit false",
-        "",
-        f"noncomputable def polyLo_RM1_Q_L_0 : Poly2D := {poly2d_lit(rm1_lo_ql['lo']['m1'], rm1_lo_ql['lo']['m4'], rm1_lo_ql['lo']['poly_coeffs'])}",
-        "noncomputable def cfgLo_RM1_Q_L_0 : Poly2DCfg := ⟨false, true, true, cdLo_Q_L, wLoQR, wLoQR, wLoQR, wLoQR, polyLo_RM1_Q_L_0⟩",
-        f"noncomputable def polyLo_RM1_Q_H_0 : Poly2D := {poly2d_lit(rm1_lo_qh['lo']['m1'], rm1_lo_qh['lo']['m4'], rm1_lo_qh['lo']['poly_coeffs'])}",
-        "noncomputable def cfgLo_RM1_Q_H_0 : Poly2DCfg := ⟨false, false, true, cdLo_Q_H, wLoQR, wLoQR, wLoQR, wLoQR, polyLo_RM1_Q_H_0⟩",
-        "",
-        "noncomputable def pLo_RM1_Q_L : Fin 7 → Poly2D",
-        "  | ⟨0, _⟩ => polyLo_RM1_Q_L_0",
-        "  | k => pLo_Q_L k",
-        "",
-        "noncomputable def pLo_RM1_Q_H : Fin 7 → Poly2D",
-        "  | ⟨0, _⟩ => polyLo_RM1_Q_H_0",
-        "  | k => pLo_Q_H k",
-        "",
-        "end Kepler.Nli.Masters.Shards.RM1_Lo_Cfg",
-        "",
-    ]
-    write_shard("RM1_Lo_Cfg.lean", "\n".join(lo_cfg_lines), "Zero-Mathlib RM1_Lo_Cfg", sha=lo_sha)
+    rm1_hi_shards, rm1_hi_ns = emit_m2d_group("RM1_M2D", "RM1_Cfg", rm1_items, max_shard=390, emit_hbatches=True, write_tree_file=False)
 
     rm1_lo_items = [
         ("QL_c0_lo", "cfgLo_RM1_Q_L_0", "root2_Q_L",
@@ -458,9 +490,9 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
          [F(rm1_lo_qh["y1_lo"]), F(rm1_lo_qh["y4_lo"])], [F(rm1_lo_qh["y1_hi"]), F(rm1_lo_qh["y4_hi"])],
          rm1_lo_qh["lo"]["leaves"]),
     ]
-    emit_m2d_group("RM1_M2D_Lo", "RM1_Lo_Cfg", rm1_lo_items, max_shard=390, emit_hbatches=True, sha=lo_sha)
+    rm1_lo_shards, rm1_lo_ns = emit_m2d_group("RM1_M2D_Lo", "RM1_Lo_Cfg", rm1_lo_items, max_shard=390, emit_hbatches=True, sha=lo_sha, write_tree_file=False)
 
-    # RM1_Bern.lean: 4 live Rest debts' 7-corner checks + 3848 non-0 6-corner checks on Q_L & Q_H
+    # RM1_M2D_Tree.lean: packed RM1_M2D_Tree + RM1_M2D_Lo_Tree + RM1_Bern
     rest5 = [
         ("BIX9455898160", F(0, 1), F(569, 100000)),
         ("6206775865", F(-609451, 100000000), F(142852, 10000000)),
@@ -470,10 +502,7 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
     a1_l, b1_l = F(rm1_ql["y1_lo"]), F(rm1_ql["y1_hi"])
     a1_h, b1_h = F(rm1_qh["y1_lo"]), F(rm1_qh["y1_hi"])
     a4_q, b4_q = F(rm1_ql["y4_lo"]), F(rm1_ql["y4_hi"])
-    blines = [
-        "/- Zero-Mathlib exact rational 2D Bernstein checks for all 6 RM1 Rest debts. -/",
-        "import Kepler.Nli.Masters.Shards.RM1_Lo_Cfg",
-        "",
+    rm1_bern_ns = [
         "namespace Kepler.Nli.Masters.Shards.RM1_Bern",
         "",
         "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
@@ -487,202 +516,151 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         "",
     ]
     for nm, cB, cC in rest5:
-        blines.append(
+        rm1_bern_ns.append(
             f"theorem bern_{nm}_QL : checkSlice7Corners cdLo_Q_L cdHi_Q_L pLo_RM1_Q_L pHi_RM1_Q_L false "
             f"{qr_lit(cB)} dZero dZero {qr_lit(cC)} {qr_lit(a1_l)} {qr_lit(b1_l)} {qr_lit(a4_q)} {qr_lit(b4_q)} = true := by decide +kernel"
         )
-        blines.append(
+        rm1_bern_ns.append(
             f"theorem bern_{nm}_QH : checkSlice7Corners cdLo_Q_H cdHi_Q_H pLo_RM1_Q_H pHi_RM1_Q_H false "
             f"{qr_lit(cB)} dZero dZero {qr_lit(cC)} {qr_lit(a1_h)} {qr_lit(b1_h)} {qr_lit(a4_q)} {qr_lit(b4_q)} = true := by decide +kernel"
         )
     cB_38, cC_38 = F(119482, 1000000), F(-161517, 1000000)
-    blines.append(
+    rm1_bern_ns.append(
         f"theorem bern_3848804089_non0_QL : checkSliceNon0Corners cdLo_Q_L cdHi_Q_L pLo_Q_L pHi_Q_L false "
         f"{qr_lit(cB_38)} dZero dZero {qr_lit(cC_38)} {qr_lit(a1_l)} {qr_lit(b1_l)} {qr_lit(a4_q)} {qr_lit(b4_q)} = true := by decide +kernel"
     )
-    blines.append(
+    rm1_bern_ns.append(
         f"theorem bern_3848804089_non0_QH : checkSliceNon0Corners cdLo_Q_H cdHi_Q_H pLo_Q_H pHi_Q_H false "
         f"{qr_lit(cB_38)} dZero dZero {qr_lit(cC_38)} {qr_lit(a1_h)} {qr_lit(b1_h)} {qr_lit(a4_q)} {qr_lit(b4_q)} = true := by decide +kernel"
     )
-    blines += ["", "end Kepler.Nli.Masters.Shards.RM1_Bern", ""]
-    write_shard("RM1_Bern.lean", "\n".join(blines), "RM1 exact 2D BernPoly checks", sha=lo_sha)
+    rm1_bern_ns += ["", "end Kepler.Nli.Masters.Shards.RM1_Bern", ""]
+
+    rm1_tree_lines = [
+        "/- Zero-Mathlib packed RM1 cover trees (`RM1_M2D_Tree`, `RM1_M2D_Lo_Tree`) + exact 2D `RM1_Bern`. -/",
+        "import Kepler.Nli.Masters.Shards.RM1_Cfg",
+        "import Kepler.Nli.OxCompact.Masters.M2DAnalytic56Core",
+    ] + [f"import Kepler.Nli.Masters.Shards.{sn}" for sn in rm1_hi_shards + rm1_lo_shards] + [""] + rm1_hi_ns + rm1_lo_ns + rm1_bern_ns
+    write_shard("RM1_M2D_Tree.lean", "\n".join(rm1_tree_lines), "Packed RM1_M2D_Tree + RM1_M2D_Lo_Tree + RM1_Bern", sha=lo_sha)
 
     # =========================================================================
-    # PART B: RM2 (H_LH_B0 + H_HH_B0 wing concavity + 8328 & 5400b 2D corners)
+    # PART B: RM2 (H_HH_B0 1 packed leaf shard + Tree; H_LH_B0 + RM2_M2D + RM2_Bern packed!)
     # =========================================================================
-    w_lh = json.loads((SEEDS_DIR / "rm2_wing_H_LH_B0.json").read_text())
-    w_hh = json.loads((SEEDS_DIR / "rm2_wing_H_HH_B0.json").read_text())
-    j_8328 = json.loads((SEEDS_DIR / "rm2_8328_2d.json").read_text())
-    j_5400b = json.loads((SEEDS_DIR / "rm2_5400b_2d.json").read_text())
+    def emit_wing_batch_lines(lines: list[str], wn: str, batch: list[dict]) -> None:
+        subs = [batch[i : i + 4] for i in range(0, len(batch), 4)]
+        for si, sub in enumerate(subs):
+            lines.append(f"private noncomputable def b{si} : List LeafD2 := [")
+            for li, lf in enumerate(sub):
+                sep = "," if li + 1 < len(sub) else ""
+                lines.append(f"  ⟨{vec6_qr(lf['lo'])}, {vec6_qr(lf['hi'])}⟩{sep}")
+            lines.append("]")
+            lines.append(f"private theorem ok{si} : checkD2WingBatchAA1 cfg_{wn} root_{wn} b{si} = true := by decide +kernel")
+        if len(subs) == 1:
+            lines.append("noncomputable def leaves : List LeafD2 := b0")
+            lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wn} root_{wn} leaves = true := ok0")
+        else:
+            lines.append(f"noncomputable def leaves : List LeafD2 := {fold_app([f'b{i}' for i in range(len(subs))])}")
+            lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wn} root_{wn} leaves = true := {fold_ok('checkD2WingBatchAA1_append', [f'ok{i}' for i in range(len(subs))])}")
 
-    r2cfg = [
-        "/- Zero-Mathlib configuration for RM2 (B=0 wing concavity + GLFVCVK4a8328 + QITNPEA5400790175b). -/",
-        "import Kepler.Nli.OxCompact.Masters.WingConcavCore",
-        "import Kepler.Nli.OxCompact.Masters.PJet2Core",
-        "import Kepler.Nli.OxCompact.Masters.Bern2DCore",
-        "import Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
+    # B1. H_HH_B0: all 377 leaves in 1 balanced shard (`RM2_Wing_H_HH_B0_S00`) + `RM2_Wing_H_HH_B0_Tree`
+    wn_hh = "H_HH_B0"
+    hh_leaves = w_hh["leaves"]
+    hh_sname = f"RM2_Wing_{wn_hh}_S00"
+    hh_slines = [
+        f"/- Zero-Mathlib `FlatJet56` RM2 wing shard `{hh_sname}` ({len(hh_leaves)} 0-atan d2 leaves). -/",
+        "import Kepler.Nli.Masters.Shards.RM1_Cfg",
+        "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
         "",
-        "namespace Kepler.Nli.Masters.Shards.RM2_Cfg",
+        f"namespace Kepler.Nli.Masters.Shards.{hh_sname}",
         "",
         "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-        "open Kepler.Nli.OxCompact.Masters.Shards.M2DCfg",
+        "open Kepler.Nli.Masters.Shards.RM2_Cfg",
         "",
         "set_option autoImplicit false",
+        "set_option maxRecDepth 500000",
+        "set_option maxHeartbeats 0",
         "",
     ]
-    for wn, jw in [("H_LH_B0", w_lh), ("H_HH_B0", w_hh)]:
-        r2cfg.append(f"noncomputable def cfg_{wn} : OxDebtCfg := ⟨true, false, {vec6_bool(jw['lm_mask'])}, dZero, dZero, dZero, dZero⟩")
-        r2cfg.append(f"noncomputable def root_{wn} : CBox6 := ⟨{vec6_qr(jw['root_lo'])}, {vec6_qr(jw['root_hi'])}⟩")
-    r2cfg.append("")
-    r2cfg.append(f"noncomputable def poly_8328 : Poly2D := {poly2d_lit(j_8328['m1'], j_8328['m4'], j_8328['poly_coeffs'])}")
-    r2cfg.append(f"noncomputable def poly_5400b : Poly2D := {poly2d_lit(j_5400b['m1'], j_5400b['m4'], j_5400b['poly_coeffs'])}")
-    r2cfg.append("")
-    for rname, lm1, lm4, root2_e in [
-        ("H_LH", "true", "false", "root2_H_LH_neg"),
-        ("H_HH", "false", "false", "root2_H_HH_neg"),
-    ]:
-        for ci, w in enumerate(CORNER_WINGS):
-            r2cfg.append(
-                f"noncomputable def cfg_8328_{rname}_{ci} : Poly2DCfg := "
-                f"⟨true, {lm1}, {lm4}, dZero, {qr_lit(w[0])}, {qr_lit(w[1])}, {qr_lit(w[2])}, {qr_lit(w[3])}, poly_8328⟩"
+    emit_wing_batch_lines(hh_slines, wn_hh, hh_leaves)
+    hh_slines += ["", f"end Kepler.Nli.Masters.Shards.{hh_sname}", ""]
+    write_shard(f"{hh_sname}.lean", "\n".join(hh_slines), f"RM2 wing {wn_hh} consolidated shard ({len(hh_leaves)} leaves)")
+
+    hh_tname = f"RM2_Wing_{wn_hh}_Tree"
+    rlo = [F(x) for x in w_hh["root_lo"]]
+    rhi = [F(x) for x in w_hh["root_hi"]]
+    boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in hh_leaves]
+    tr_hh = build_tree(boxes, rlo, rhi, list(range(6)))
+    hh_tlines = [
+        f"/- Zero-Mathlib cover tree for RM2 wing `{wn_hh}` ({len(hh_leaves)} leaves). -/",
+        "import Kepler.Nli.Masters.Shards.RM1_Cfg",
+        "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
+        "import Kepler.Nli.Engines.FlatJet56.Core",
+        "import Kepler.Nli.OxCompact.Masters.PlainTreeBatch",
+        f"import Kepler.Nli.Masters.Shards.{hh_sname}",
+        "",
+        f"namespace Kepler.Nli.Masters.Shards.{hh_tname}",
+        "",
+        "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
+        "open Kepler.Nli.Engines.FlatJet56",
+        "open Kepler.Nli.Masters.Shards.RM2_Cfg",
+        "",
+        "set_option autoImplicit false",
+        "set_option maxRecDepth 500000",
+        "set_option maxHeartbeats 0",
+        "",
+        f"noncomputable def batches : List (List LeafD2) := [Kepler.Nli.Masters.Shards.{hh_sname}.leaves]",
+    ]
+    def tree_size_rm2(node) -> int:
+        return 1 if node[0] == "cert" else tree_size_rm2(node[3]) + tree_size_rm2(node[4])
+    sub_defs_r: list[str] = []
+    sub_thms_r: list[str] = []
+    sub_cnt_r = [0]
+    def split_tree_rm2(node, cur_lo: list[F], cur_hi: list[F], depth: int = 0) -> tuple[str, str]:
+        if node[0] == "cert" or tree_size_rm2(node) <= 220:
+            idx = sub_cnt_r[0]
+            sub_cnt_r[0] += 1
+            sub_defs_r.append(f"private noncomputable def subT_{idx} : CompactTree :=")
+            sub_defs_r.append("  " + fmt_tree(node, 4))
+            bexpr = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(cur_hi)}⟩"
+            sub_thms_r.append(
+                f"private theorem hsub_{idx} : checkPlainTree boxArr {bexpr} subT_{idx} = true := by decide +kernel"
             )
-    r2cfg.append("")
-    for rname, lm1, lm4 in [
-        ("H_LL", "true", "true"),
-        ("H_HL", "false", "true"),
-        ("H_LH", "true", "false"),
-        ("H_HH", "false", "false"),
-    ]:
-        for ci, w in enumerate(CORNER_WINGS):
-            r2cfg.append(
-                f"noncomputable def cfg_5400b_{rname}_{ci} : Poly2DCfg := "
-                f"⟨true, {lm1}, {lm4}, dZero, {qr_lit(w[0])}, {qr_lit(w[1])}, {qr_lit(w[2])}, {qr_lit(w[3])}, poly_5400b⟩"
-            )
-    r2cfg += ["", "end Kepler.Nli.Masters.Shards.RM2_Cfg", ""]
-    write_shard("RM2_Cfg.lean", "\n".join(r2cfg), "Zero-Mathlib RM2_Cfg")
+            return f"subT_{idx}", f"hsub_{idx}"
+        _, dim, cut, l, r = node
+        l_hi = list(cur_hi); l_hi[dim] = cut
+        r_lo = list(cur_lo); r_lo[dim] = cut
+        tl, hl = split_tree_rm2(l, cur_lo, l_hi, depth + 1)
+        tr_s, hr = split_tree_rm2(r, r_lo, cur_hi, depth + 1)
+        bl_e = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(l_hi)}⟩"
+        br_e = f"⟨{vec6_qr(r_lo)}, {vec6_qr(cur_hi)}⟩"
+        pad = "  " * (depth + 1)
+        t_expr = f"(.node {dim} {qr_lit(cut)}\n{pad}{tl}\n{pad}{tr_s})"
+        h_expr = f"(checkPlainTree_node_eq {bl_e} {br_e}\n{pad}{hl}\n{pad}{hr})"
+        return t_expr, h_expr
+    hh_tlines.append("private noncomputable def boxArr : Array CBox6 := (batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray")
+    tree_expr, htree_expr = split_tree_rm2(tr_hh, rlo, rhi, 0)
+    hh_tlines.extend(sub_defs_r)
+    hh_tlines.append("noncomputable def tree : CompactTree :=")
+    hh_tlines.append("  " + tree_expr)
+    hh_tlines.extend(sub_thms_r)
+    hh_tlines.append(f"theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root_{wn_hh} tree = true :=")
+    hh_tlines.append("  " + htree_expr)
+    hh_tlines += [
+        f"theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_{wn_hh} root_{wn_hh} b = true := (fj56ForallMem_cons Kepler.Nli.Masters.Shards.{hh_sname}.ok fj56ForallMem_nil)",
+        f"theorem hrootB : checkD2WingRootB cfg_{wn_hh} root_{wn_hh} = true := by decide +kernel",
+        "",
+        f"end Kepler.Nli.Masters.Shards.{hh_tname}",
+        "",
+    ]
+    write_shard(f"{hh_tname}.lean", "\n".join(hh_tlines), f"RM2 wing {wn_hh} cover tree")
 
-    # Emit RM2 wing shards (H_LH_B0: 136 L, H_HH_B0: 377 L) via FlatJet56 (FlatCoreV2)!
-    for wn, jw in [("H_LH_B0", w_lh), ("H_HH_B0", w_hh)]:
-        leaves = jw["leaves"]
-        bsize = 40
-        shard_names = []
-        for sidx in range(0, len(leaves), bsize):
-            batch = leaves[sidx : sidx + bsize]
-            sk = sidx // bsize
-            sname = f"RM2_Wing_{wn}_S{sk:02d}"
-            shard_names.append(sname)
-            lines = [
-                f"/- Zero-Mathlib `FlatJet56` RM2 wing shard `{sname}` ({len(batch)} 0-atan d2 leaves). -/",
-                "import Kepler.Nli.Masters.Shards.RM2_Cfg",
-                "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
-                "",
-                f"namespace Kepler.Nli.Masters.Shards.{sname}",
-                "",
-                "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-                "open Kepler.Nli.Masters.Shards.RM2_Cfg",
-                "",
-                "set_option autoImplicit false",
-                "set_option maxRecDepth 500000",
-                "set_option maxHeartbeats 0",
-                "",
-            ]
-            subs = [batch[i : i + 4] for i in range(0, len(batch), 4)]
-            for si, sub in enumerate(subs):
-                lines.append(f"private noncomputable def b{si} : List LeafD2 := [")
-                for li, lf in enumerate(sub):
-                    sep = "," if li + 1 < len(sub) else ""
-                    lines.append(f"  ⟨{vec6_qr(lf['lo'])}, {vec6_qr(lf['hi'])}⟩{sep}")
-                lines.append("]")
-                lines.append(f"private theorem ok{si} : checkD2WingBatchAA1 cfg_{wn} root_{wn} b{si} = true := by decide +kernel")
-            if len(subs) == 1:
-                lines.append("noncomputable def leaves : List LeafD2 := b0")
-                lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wn} root_{wn} leaves = true := ok0")
-            else:
-                lines.append(f"noncomputable def leaves : List LeafD2 := {fold_app([f'b{i}' for i in range(len(subs))])}")
-                lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wn} root_{wn} leaves = true := {fold_ok('checkD2WingBatchAA1_append', [f'ok{i}' for i in range(len(subs))])}")
-            lines += ["", f"end Kepler.Nli.Masters.Shards.{sname}", ""]
-            write_shard(f"{sname}.lean", "\n".join(lines), f"RM2 wing {wn} shard {sk:02d}")
+    # B2. Packed `RM2_Wing_H_LH_B0_Tree.lean`: inlined H_LH_B0 wing + RM2_M2D_Tree + RM2_Bern
+    wn_lh = "H_LH_B0"
+    lh_leaves = w_lh["leaves"]
+    lh_rlo = [F(x) for x in w_lh["root_lo"]]
+    lh_rhi = [F(x) for x in w_lh["root_hi"]]
+    lh_boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in lh_leaves]
+    tr_lh = build_tree(lh_boxes, lh_rlo, lh_rhi, list(range(6)))
 
-        tname = f"RM2_Wing_{wn}_Tree"
-        rlo = [F(x) for x in jw["root_lo"]]
-        rhi = [F(x) for x in jw["root_hi"]]
-        boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in leaves]
-        tr = build_tree(boxes, rlo, rhi, list(range(6)))
-        use_batch_tree = len(leaves) > 250
-        tlines = [
-            f"/- Zero-Mathlib cover tree for RM2 wing `{wn}` ({len(leaves)} leaves). -/",
-            "import Kepler.Nli.Masters.Shards.RM2_Cfg",
-            "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
-            "import Kepler.Nli.Engines.FlatJet56.Core",
-        ] + (["import Kepler.Nli.OxCompact.Masters.PlainTreeBatch"] if use_batch_tree else []) + [
-            f"import Kepler.Nli.Masters.Shards.{sn}" for sn in shard_names
-        ] + [
-            "",
-            f"namespace Kepler.Nli.Masters.Shards.{tname}",
-            "",
-            "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-            "open Kepler.Nli.Engines.FlatJet56",
-            "open Kepler.Nli.Masters.Shards.RM2_Cfg",
-            "",
-            "set_option autoImplicit false",
-            "set_option maxRecDepth 500000",
-            "set_option maxHeartbeats 0",
-            "",
-            "noncomputable def batches : List (List LeafD2) := [" + ", ".join(f"Kepler.Nli.Masters.Shards.{sn}.leaves" for sn in shard_names) + "]",
-        ]
-        if use_batch_tree:
-            def tree_size_rm2(node) -> int:
-                return 1 if node[0] == "cert" else tree_size_rm2(node[3]) + tree_size_rm2(node[4])
-            sub_defs_r: list[str] = []
-            sub_thms_r: list[str] = []
-            sub_cnt_r = [0]
-            def split_tree_rm2(node, cur_lo: list[F], cur_hi: list[F], depth: int = 0) -> tuple[str, str]:
-                if node[0] == "cert" or tree_size_rm2(node) <= 220:
-                    idx = sub_cnt_r[0]
-                    sub_cnt_r[0] += 1
-                    sub_defs_r.append(f"private noncomputable def subT_{idx} : CompactTree :=")
-                    sub_defs_r.append("  " + fmt_tree(node, 4))
-                    bexpr = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(cur_hi)}⟩"
-                    sub_thms_r.append(
-                        f"private theorem hsub_{idx} : checkPlainTree boxArr {bexpr} subT_{idx} = true := by decide +kernel"
-                    )
-                    return f"subT_{idx}", f"hsub_{idx}"
-                _, dim, cut, l, r = node
-                l_hi = list(cur_hi); l_hi[dim] = cut
-                r_lo = list(cur_lo); r_lo[dim] = cut
-                tl, hl = split_tree_rm2(l, cur_lo, l_hi, depth + 1)
-                tr_s, hr = split_tree_rm2(r, r_lo, cur_hi, depth + 1)
-                bl_e = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(l_hi)}⟩"
-                br_e = f"⟨{vec6_qr(r_lo)}, {vec6_qr(cur_hi)}⟩"
-                pad = "  " * (depth + 1)
-                t_expr = f"(.node {dim} {qr_lit(cut)}\n{pad}{tl}\n{pad}{tr_s})"
-                h_expr = f"(checkPlainTree_node_eq {bl_e} {br_e}\n{pad}{hl}\n{pad}{hr})"
-                return t_expr, h_expr
-            tlines.append("private noncomputable def boxArr : Array CBox6 := (batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray")
-            tree_expr, htree_expr = split_tree_rm2(tr, rlo, rhi, 0)
-            tlines.extend(sub_defs_r)
-            tlines.append("noncomputable def tree : CompactTree :=")
-            tlines.append("  " + tree_expr)
-            tlines.extend(sub_thms_r)
-            tlines.append(f"theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root_{wn} tree = true :=")
-            tlines.append("  " + htree_expr)
-        else:
-            tlines.append("noncomputable def tree : CompactTree :=")
-            tlines.append("  " + fmt_tree(tr, 0))
-            tlines.append(f"theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root_{wn} tree = true := by decide +kernel")
-        hbatch_proof = "fj56ForallMem_nil"
-        for sn in reversed(shard_names):
-            hbatch_proof = f"(fj56ForallMem_cons Kepler.Nli.Masters.Shards.{sn}.ok {hbatch_proof})"
-        tlines += [
-            f"theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_{wn} root_{wn} b = true := {hbatch_proof}",
-            f"theorem hrootB : checkD2WingRootB cfg_{wn} root_{wn} = true := by decide +kernel",
-            "",
-            f"end Kepler.Nli.Masters.Shards.{tname}",
-            "",
-        ]
-        write_shard(f"{tname}.lean", "\n".join(tlines), f"RM2 wing {wn} cover tree")
-
-    # Emit RM2 2D corner shards (8328: 32 L + 5400b: 57 L = 89 L!)
     rm2_m2d_items = []
     for rname, root2_e in [("H_LH", "root2_H_LH_neg"), ("H_HH", "root2_H_HH_neg")]:
         reg = j_8328["regimes"][rname]
@@ -699,13 +677,40 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         hi2 = [F(reg["y1_hi"]), F(reg["y4_hi"])]
         for ci, cname in enumerate(CORNER_NAMES):
             rm2_m2d_items.append((f"5400b_{rname}_{ci}", f"cfg_5400b_{rname}_{ci}", root2_e, lo2, hi2, reg["corners"][cname]["leaves"]))
-    emit_m2d_group("RM2_M2D", "RM2_Cfg", rm2_m2d_items, inline_into_tree=True, emit_hbatches=True)
+    _, rm2_m2d_ns = emit_m2d_group("RM2_M2D", "RM2_Cfg", rm2_m2d_items, inline_into_tree=True, emit_hbatches=True, write_tree_file=False)
 
-    # RM2_Bern.lean: GLFVCVK4a8328676778 on H_LL & H_HL via unmodified MasterM2!
-    r2b = [
-        "/- Zero-Mathlib exact rational 2D Bernstein checks for GLFVCVK4a8328676778 on H_LL & H_HL. -/",
-        "import Kepler.Nli.Masters.Shards.RM2_Cfg",
+    lh_tname = f"RM2_Wing_{wn_lh}_Tree"
+    lh_lines = [
+        f"/- Zero-Mathlib packed RM2 fast shard: inlined `{wn_lh}` wing ({len(lh_leaves)}L) + `RM2_M2D_Tree` + `RM2_Bern`. -/",
+        "import Kepler.Nli.Masters.Shards.RM1_Cfg",
+        "import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
+        "import Kepler.Nli.Engines.FlatJet56.Core",
+        "import Kepler.Nli.OxCompact.Masters.M2DAnalytic56Core",
         "",
+        f"namespace Kepler.Nli.Masters.Shards.{lh_tname}",
+        "",
+        "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
+        "open Kepler.Nli.Engines.FlatJet56",
+        "open Kepler.Nli.Masters.Shards.RM2_Cfg",
+        "",
+        "set_option autoImplicit false",
+        "set_option maxRecDepth 500000",
+        "set_option maxHeartbeats 0",
+        "",
+    ]
+    emit_wing_batch_lines(lh_lines, wn_lh, lh_leaves)
+    lh_lines += [
+        "",
+        "noncomputable def batches : List (List LeafD2) := [leaves]",
+        "noncomputable def tree : CompactTree :=",
+        "  " + fmt_tree(tr_lh, 0),
+        f"theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root_{wn_lh} tree = true := by decide +kernel",
+        f"theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_{wn_lh} root_{wn_lh} b = true := (fj56ForallMem_cons ok fj56ForallMem_nil)",
+        f"theorem hrootB : checkD2WingRootB cfg_{wn_lh} root_{wn_lh} = true := by decide +kernel",
+        "",
+        f"end Kepler.Nli.Masters.Shards.{lh_tname}",
+        "",
+    ] + rm2_m2d_ns + [
         "namespace Kepler.Nli.Masters.Shards.RM2_Bern",
         "",
         "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
@@ -721,7 +726,7 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
         "end Kepler.Nli.Masters.Shards.RM2_Bern",
         "",
     ]
-    write_shard("RM2_Bern.lean", "\n".join(r2b), "RM2 exact 2D BernPoly checks for 8328 on H_LL/H_HL")
+    write_shard(f"{lh_tname}.lean", "\n".join(lh_lines), f"Packed RM2 {wn_lh} wing + RM2_M2D_Tree + RM2_Bern")
 
     return mods
 

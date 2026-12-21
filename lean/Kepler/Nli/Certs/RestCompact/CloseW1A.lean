@@ -10,10 +10,7 @@ module
 public import Kepler.Nli.Certs.RestCompact.CombinatorsW0
 public import Kepler.Nli.Certs.RestCompact.ConcavAA1Sound
 public import Kepler.Nli.Certs.RestCompact.ConcavCerts0
-public import Kepler.Nli.Certs.RestCompact.ConcavCerts1
-public import Kepler.Nli.Certs.RestCompact.ConcavCerts2
 public import Kepler.Nli.Certs.RestCompact.ConcavCerts3
-public import Kepler.Nli.Certs.RestCompact.ConcavCerts4
 public import Kepler.Nli.Certs.RestCompact.ConcavCerts5
 public import Kepler.Nli.Engines.RestCompact.Analytic56Bridge
 

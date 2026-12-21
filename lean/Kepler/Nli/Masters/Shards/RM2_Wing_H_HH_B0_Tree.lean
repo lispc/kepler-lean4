@@ -5,20 +5,11 @@
 /- Zero-Mathlib cover tree for RM2 wing `H_HH_B0` (377 leaves). -/
 module
 
-public import Kepler.Nli.Masters.Shards.RM2_Cfg
+public import Kepler.Nli.Masters.Shards.RM1_Cfg
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core
 public import Kepler.Nli.Engines.FlatJet56.Core
 public import Kepler.Nli.Certs.OxCompact.Masters.PlainTreeBatch
 public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S00
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S01
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S02
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S03
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S04
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S05
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S06
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S07
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S08
-public import Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S09
 
 public section
 
@@ -32,7 +23,7 @@ set_option autoImplicit false
 set_option maxRecDepth 500000
 set_option maxHeartbeats 0
 
-@[expose] noncomputable def batches : List (List LeafD2) := [Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S00.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S01.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S02.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S03.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S04.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S05.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S06.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S07.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S08.leaves, Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S09.leaves]
+@[expose] noncomputable def batches : List (List LeafD2) := [Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S00.leaves]
 noncomputable def boxArr : Array CBox6 := (batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray
 noncomputable def subT_0 : CompactTree :=
   (.node 2 ⟨(52897 : Int), 24999⟩
@@ -60,7 +51,7 @@ theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf
   (checkPlainTree_node_eq ⟨vec6 ⟨(63 : Int), 24⟩ ⟨(2 : Int), 0⟩ ⟨(2 : Int), 0⟩ ⟨(63 : Int), 24⟩ ⟨(2 : Int), 0⟩ ⟨(2 : Int), 0⟩, vec6 ⟨(6627 : Int), 2499⟩ ⟨(52897 : Int), 24999⟩ ⟨(15397 : Int), 6249⟩ ⟨(6627 : Int), 2499⟩ ⟨(15397 : Int), 6249⟩ ⟨(15397 : Int), 6249⟩⟩ ⟨vec6 ⟨(63 : Int), 24⟩ ⟨(52897 : Int), 24999⟩ ⟨(2 : Int), 0⟩ ⟨(63 : Int), 24⟩ ⟨(2 : Int), 0⟩ ⟨(2 : Int), 0⟩, vec6 ⟨(6627 : Int), 2499⟩ ⟨(15397 : Int), 6249⟩ ⟨(15397 : Int), 6249⟩ ⟨(6627 : Int), 2499⟩ ⟨(15397 : Int), 6249⟩ ⟨(15397 : Int), 6249⟩⟩
   hsub_0
   hsub_1)
-theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_H_HH_B0 root_H_HH_B0 b = true := (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S00.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S01.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S02.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S03.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S04.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S05.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S06.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S07.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S08.ok (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S09.ok fj56ForallMem_nil))))))))))
+theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_H_HH_B0 root_H_HH_B0 b = true := (fj56ForallMem_cons Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_S00.ok fj56ForallMem_nil)
 theorem hrootB : checkD2WingRootB cfg_H_HH_B0 root_H_HH_B0 = true := by decide +kernel
 
 end Kepler.Nli.Masters.Shards.RM2_Wing_H_HH_B0_Tree

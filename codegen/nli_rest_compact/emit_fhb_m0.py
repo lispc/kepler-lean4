@@ -29,8 +29,18 @@ SEED_PATH = ROOT / "codegen/nli_rest_compact/seeds/fhb_m0_r5b2_seeds.json"
 SHARD_DIR = ROOT / "lean/Kepler/Nli/Certs/RestCompact/Shards"
 MANIFEST_PATH = ROOT / "codegen/nli_rest_compact/manifest_fhb_m0.sha256"
 
-MAX_CHUNK_LEAVES = 24
-MAX_SHARD_LEAVES = 50
+MAX_BATCH_LEAVES = 8
+
+# Balanced 6-shard whole-entry packing (each shard ~9.5-10.5s FastReplay, <= 1,000 LOC,
+# zero cross-shard splits so FhbM0.lean is a pure 0.25s re-export aggregator).
+SHARD_GROUPS: list[tuple[str, ...]] = [
+    ("y1deriv_y4le252", "y1deriv_y4ge252", "m54_out_s1"),
+    ("fhb_out_s1", "m54_out_s2", "m54_in_s2"),
+    ("fhb_out_s2", "fhb_out_s3", "m54_in_s4"),
+    ("l54_out_s1", "l54_out_s3", "fhb_out_s4"),
+    ("l54_in_s3", "fhb_in_s4", "fhb_in_s1", "m54_in_s3"),
+    ("l54_out_s2", "m54_out_s3", "fhb_in_s2", "l54_in_s1", "m54_out_s4", "fhb_in_s3", "l54_in_s2", "m54_in_s1"),
+]
 
 
 def frac_of_pair(p) -> Fraction:
@@ -314,36 +324,22 @@ def main() -> None:
         icut = frac_of_pair(e["inner_cut"]) if e["inner_cut"] is not None else None
         verify_corners(e["tree"], lo, hi, ehi, icut)
 
-    # 2. Partition all 24 trees into <= MAX_CHUNK_LEAVES chunks and bin-pack into <= MAX_SHARD_LEAVES shards
-    all_chunks = []  # list of (entry_idx, local_cid, lo, hi, nd, nL)
-    entry_skels = []
-    for ei, e in enumerate(entries):
-        lo = [frac_of_pair(p) for p in e["lo"]]
-        hi = [frac_of_pair(p) for p in e["hi"]]
-        skel = partition_tree(e["tree"], lo, hi, MAX_CHUNK_LEAVES)
-        local_chunks = []
-        ref_skel = collect_chunks(skel, local_chunks)
-        entry_skels.append((ref_skel, len(local_chunks)))
-        for lcid, (_, clo, chi, cnd, cnL) in enumerate(local_chunks):
-            all_chunks.append((ei, lcid, clo, chi, cnd, cnL))
-
-    # Greedy sequential bin-packing keeping each shard <= MAX_SHARD_LEAVES
-    shards: list[list[tuple]] = []
-    cur_shard: list[tuple] = []
-    cur_leaves = 0
-    chunk_to_shard: dict[tuple[int, int], int] = {}
-    for item in all_chunks:
-        ei, lcid, clo, chi, cnd, cnL = item
-        if cur_shard and (cur_leaves + cnL > MAX_SHARD_LEAVES or len(cur_shard) >= 20):
-            shards.append(cur_shard)
-            cur_shard = []
-            cur_leaves = 0
-        sidx = len(shards)
-        chunk_to_shard[(ei, lcid)] = sidx
-        cur_shard.append(item)
-        cur_leaves += cnL
-    if cur_shard:
-        shards.append(cur_shard)
+    # 2. Group the 24 whole entries into 6 balanced shards (verified exhaustive & disjoint)
+    entry_by_name = {e["name"]: ei for ei, e in enumerate(entries)}
+    assigned: dict[int, int] = {}
+    shards: list[list[int]] = []
+    for sidx, grp_names in enumerate(SHARD_GROUPS):
+        grp_eis: list[int] = []
+        for nm in grp_names:
+            assert nm in entry_by_name, f"Unknown FhbM0 entry in SHARD_GROUPS: {nm}"
+            ei = entry_by_name[nm]
+            assert ei not in assigned, f"Duplicate FhbM0 entry in SHARD_GROUPS: {nm}"
+            assigned[ei] = sidx
+            grp_eis.append(ei)
+        shards.append(grp_eis)
+    assert len(assigned) == len(entries), (
+        f"Unassigned FhbM0 entries: {[e['name'] for i, e in enumerate(entries) if i not in assigned]}"
+    )
 
     emitted_paths: list[Path] = []
 
@@ -411,17 +407,96 @@ def main() -> None:
     write_lean_file(defs_path, hdr + "\n".join(defs_lines) + "\n", forbid_heavy_imports=True)
     emitted_paths.append(defs_path)
 
+    # Helper: micro-batched tree emitter inside a shard (<= MAX_BATCH_LEAVES per decide +kernel)
+    def emit_entry_microbatched(lines: list[str], e: dict) -> None:
+        nm = e["name"]
+        mode = e["mode"]
+        ty = "RestTree" if mode == "rest" else "FhbM0Tree"
+        pfx = fmt_check_prefix(e, engine)
+        rlo = [frac_of_pair(p) for p in e["lo"]]
+        rhi = [frac_of_pair(p) for p in e["hi"]]
+        ctr = [0]
+
+        def rec(nd, lo, hi, is_root: bool) -> tuple[str, str, str]:
+            nL = count_leaves(nd)
+            k = nd[0]
+            if nL <= MAX_BATCH_LEAVES or k in ("L", "R", "E", "S"):
+                if is_root:
+                    bname, tname, okname = f"{nm}_box", f"{nm}_tree", f"{nm}_ok"
+                    lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                    lines.append(f"noncomputable def {tname} : {ty} :=")
+                    lines.append(render_node(nd, mode, 2))
+                    lines.append(f"theorem {okname} : {pfx} {bname} {tname} = true := by decide +kernel")
+                else:
+                    idx = ctr[0]; ctr[0] += 1
+                    bname, tname, okname = f"{nm}_b{idx}", f"{nm}_t{idx}", f"{nm}_h{idx}"
+                    lines.append(f"private noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                    lines.append(f"private noncomputable def {tname} : {ty} :=")
+                    lines.append(render_node(nd, mode, 2))
+                    lines.append(f"private theorem {okname} : {pfx} {bname} {tname} = true := by decide +kernel")
+                return bname, tname, okname
+
+            if k == "B":
+                dim, cut = nd[1], frac_of_pair(nd[2])
+                bL, tL, okL = rec(nd[3], *box_split_left(lo, hi, dim, cut), False)
+                bR, tR, okR = rec(nd[4], *box_split_right(lo, hi, dim, cut), False)
+                lemma = (
+                    ("checkRestTreeAnalytic56_bisect_eq" if engine == "analytic56" else "checkRestTreeFlat56_bisect_eq")
+                    if mode == "rest"
+                    else ("checkFhbM0TreeAnalytic56_bisect_eq" if engine == "analytic56" else "checkFhbM0Tree_bisect_eq")
+                )
+                rhs_t = f".bisect {dim} {fmt_qr_frac(cut)} {tL} {tR}"
+                rhs_h = f"{lemma} {bL} {bR} (by decide +kernel) {okL} {okR}"
+            elif k == "Z":
+                z2m = nd[1]
+                z2s = ".p15" if z2m == 0 else ".p24"
+                cs = [
+                    rec(nd[2 + i], *box_split_pair(lo, hi, z2m, ha, hb), False)
+                    for i, (ha, hb) in enumerate(((False, False), (False, True), (True, True)))
+                ]
+                lemma = (
+                    ("checkRestTreeAnalytic56_z2Split_eq" if engine == "analytic56" else "checkRestTreeFlat56_z2Split_eq")
+                    if mode == "rest"
+                    else ("checkFhbM0TreeAnalytic56_z2Split_eq" if engine == "analytic56" else "checkFhbM0Tree_z2Split_eq")
+                )
+                rhs_t = f".z2Split {z2s} {cs[0][1]} {cs[1][1]} {cs[2][1]}"
+                rhs_h = f"{lemma} {cs[0][0]} {cs[1][0]} {cs[2][0]} (by decide +kernel) {cs[0][2]} {cs[1][2]} {cs[2][2]}"
+            elif k == "V":
+                assert mode == "rest"
+                cs = [rec(nd[1 + i], *box_split_v4(lo, hi, i), False) for i in range(7)]
+                lemma = "checkRestTreeAnalytic56_v4Split_eq" if engine == "analytic56" else "checkRestTreeFlat56_v4Split_eq"
+                rhs_t = ".v4Split " + " ".join(c[1] for c in cs)
+                rhs_h = f"{lemma} " + " ".join(c[0] for c in cs) + " (by decide +kernel) " + " ".join(c[2] for c in cs)
+            else:
+                raise ValueError(f"Unknown node kind: {k}")
+
+            if is_root:
+                bname, tname, okname = f"{nm}_box", f"{nm}_tree", f"{nm}_ok"
+                lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                lines.append(f"noncomputable def {tname} : {ty} := {rhs_t}")
+                lines.append(f"theorem {okname} : {pfx} {bname} {tname} = true :=\n  {rhs_h}")
+            else:
+                idx = ctr[0]; ctr[0] += 1
+                bname, tname, okname = f"{nm}_b{idx}", f"{nm}_t{idx}", f"{nm}_h{idx}"
+                lines.append(f"private noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
+                lines.append(f"private noncomputable def {tname} : {ty} := {rhs_t}")
+                lines.append(f"private theorem {okname} : {pfx} {bname} {tname} = true :=\n  {rhs_h}")
+            return bname, tname, okname
+
+        rec(e["tree"], rlo, rhi, True)
+        lines.append("")
+
     # 4. Emit FhbM0_S00.lean .. FhbM0_S<NN>.lean
-    for sidx, items in enumerate(shards):
+    for sidx, grp_eis in enumerate(shards):
         sname = f"FhbM0_S{sidx:02d}"
-        s_leaves = sum(it[5] for it in items)
+        s_leaves = sum(count_leaves(entries[ei]["tree"]) for ei in grp_eis)
         lines = [
             f"-- NOTE: Zero-Mathlib R5-PartB2 FhbM0 ({engine}) shard {sidx + 1}/{len(shards)} ({s_leaves} leaves)",
             "module",
             "",
             "public import Kepler.Nli.Certs.RestCompact.Shards.FhbM0_Defs",
             "",
-            "@[expose] public section",
+            "public section",
             "",
             f"namespace Kepler.Nli.RestCompact.Shards.{sname}",
             "",
@@ -437,25 +512,14 @@ def main() -> None:
             "set_option maxHeartbeats 4000000",
             "",
         ]
-        for ei, lcid, clo, chi, cnd, cnL in items:
-            e = entries[ei]
-            nm = e["name"]
-            mode = e["mode"]
-            ty = "RestTree" if mode == "rest" else "FhbM0Tree"
-            pfx = fmt_check_prefix(e, engine)
-            lines.append(f"@[expose] noncomputable def {nm}_p{lcid}_b : CBox6 := {fmt_box(clo, chi)}")
-            lines.append(f"noncomputable def {nm}_p{lcid}_t : {ty} :=")
-            lines.append(render_node(cnd, mode, 2))
-            lines.append(
-                f"theorem {nm}_p{lcid}_ok : {pfx} {nm}_p{lcid}_b {nm}_p{lcid}_t = true := by decide +kernel"
-            )
-            lines.append("")
+        for ei in grp_eis:
+            emit_entry_microbatched(lines, entries[ei])
         lines.append(f"end Kepler.Nli.RestCompact.Shards.{sname}")
         sp = SHARD_DIR / f"{sname}.lean"
         write_lean_file(sp, hdr + "\n".join(lines) + "\n", forbid_heavy_imports=True)
         emitted_paths.append(sp)
 
-    # 5. Emit FhbM0.lean aggregator
+    # 5. Emit FhbM0.lean pure re-export aggregator
     agg_lines = [
         f"-- NOTE: Zero-Mathlib aggregator ({engine}) for all 24 R5-PartB2 FhbM0 certificates",
         "module",
@@ -478,8 +542,6 @@ def main() -> None:
         "",
         "set_option autoImplicit false",
         "set_option Elab.async false",
-        "set_option maxRecDepth 200000",
-        "set_option maxHeartbeats 4000000",
         "",
     ]
     for ei, e in enumerate(entries):
@@ -487,63 +549,11 @@ def main() -> None:
         mode = e["mode"]
         ty = "RestTree" if mode == "rest" else "FhbM0Tree"
         pfx = fmt_check_prefix(e, engine)
-        ref_skel, _ = entry_skels[ei]
-        counter = [0]
-
-        def emit_glue(sk) -> tuple[str, str, str]:
-            if sk[0] == "REF":
-                lcid = sk[1]
-                sidx = chunk_to_shard[(ei, lcid)]
-                q = f"Kepler.Nli.RestCompact.Shards.FhbM0_S{sidx:02d}.{nm}_p{lcid}"
-                return (f"{q}_b", f"{q}_t", f"{q}_ok")
-            nid = counter[0]
-            counter[0] += 1
-            bname, tname, okname = f"{nm}_db{nid}", f"{nm}_dt{nid}", f"{nm}_dok{nid}"
-            if sk[0] == "B":
-                _, lo, hi, dim, cut, sL, sR = sk
-                bL, tL, okL = emit_glue(sL)
-                bR, tR, okR = emit_glue(sR)
-                agg_lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
-                agg_lines.append(f"@[expose] noncomputable def {tname} : {ty} := .bisect {dim} {fmt_qr_frac(cut)} {tL} {tR}")
-                lemma = ("checkRestTreeAnalytic56_bisect_eq" if engine == "analytic56" else "checkRestTreeFlat56_bisect_eq") if mode == "rest" else ("checkFhbM0TreeAnalytic56_bisect_eq" if engine == "analytic56" else "checkFhbM0Tree_bisect_eq")
-                agg_lines.append(
-                    f"theorem {okname} : {pfx} {bname} {tname} = true :=\n"
-                    f"  {lemma} {bL} {bR} (by decide +kernel) {okL} {okR}"
-                )
-                return (bname, tname, okname)
-            if sk[0] == "Z":
-                _, lo, hi, z2m, ch = sk
-                z2s = ".p15" if z2m == 0 else ".p24"
-                cs = [emit_glue(c) for c in ch]
-                agg_lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
-                agg_lines.append(f"@[expose] noncomputable def {tname} : {ty} := .z2Split {z2s} {cs[0][1]} {cs[1][1]} {cs[2][1]}")
-                lemma = ("checkRestTreeAnalytic56_z2Split_eq" if engine == "analytic56" else "checkRestTreeFlat56_z2Split_eq") if mode == "rest" else ("checkFhbM0TreeAnalytic56_z2Split_eq" if engine == "analytic56" else "checkFhbM0Tree_z2Split_eq")
-                agg_lines.append(
-                    f"theorem {okname} : {pfx} {bname} {tname} = true :=\n"
-                    f"  {lemma} {cs[0][0]} {cs[1][0]} {cs[2][0]} (by decide +kernel) {cs[0][2]} {cs[1][2]} {cs[2][2]}"
-                )
-                return (bname, tname, okname)
-            if sk[0] == "V":
-                _, lo, hi, ch = sk
-                cs = [emit_glue(c) for c in ch]
-                agg_lines.append(f"@[expose] noncomputable def {bname} : CBox6 := {fmt_box(lo, hi)}")
-                ts = " ".join(c[1] for c in cs)
-                bs = " ".join(c[0] for c in cs)
-                oks = " ".join(c[2] for c in cs)
-                agg_lines.append(f"@[expose] noncomputable def {tname} : {ty} := .v4Split {ts}")
-                agg_lines.append(
-                    f"theorem {okname} : {pfx} {bname} {tname} = true :=\n"
-                    f"  {"checkRestTreeAnalytic56_v4Split_eq" if engine == "analytic56" else "checkRestTreeFlat56_v4Split_eq"} {bs} (by decide +kernel) {oks}"
-                )
-                return (bname, tname, okname)
-            raise ValueError(sk[0])
-
-        rb, rt, rok = emit_glue(ref_skel)
-        lo = [frac_of_pair(p) for p in e["lo"]]
-        hi = [frac_of_pair(p) for p in e["hi"]]
-        agg_lines.append(f"@[expose] noncomputable def {nm}_box : CBox6 := {fmt_box(lo, hi)}")
-        agg_lines.append(f"@[expose] noncomputable abbrev {nm}_tree : {ty} := {rt}")
-        agg_lines.append(f"theorem {nm}_ok : {pfx} {nm}_box {nm}_tree = true := {rok}")
+        sidx = assigned[ei]
+        q = f"Kepler.Nli.RestCompact.Shards.FhbM0_S{sidx:02d}.{nm}"
+        agg_lines.append(f"@[expose] noncomputable abbrev {nm}_box : CBox6 := {q}_box")
+        agg_lines.append(f"@[expose] noncomputable abbrev {nm}_tree : {ty} := {q}_tree")
+        agg_lines.append(f"theorem {nm}_ok : {pfx} {nm}_box {nm}_tree = true := {q}_ok")
         agg_lines.append("")
 
     agg_lines.append("end Kepler.Nli.RestCompact.Shards.FhbM0")
@@ -553,9 +563,10 @@ def main() -> None:
 
     rel_paths = [str(p.relative_to(ROOT)) for p in emitted_paths]
     write_manifest(MANIFEST_PATH, rel_paths, ROOT)
-    print(f"Emitted {len(emitted_paths)} files ({len(shards)} leaf shards, max_leaves={max(sum(it[5] for it in s) for s in shards)}) -> {MANIFEST_PATH}")
-    for sidx, items in enumerate(shards):
-        print(f"  FhbM0_S{sidx:02d}: {sum(it[5] for it in items):2d} leaves ({len(items)} chunks) [{', '.join(sorted(set(entries[it[0]]['name'] for it in items)))}]")
+    print(f"Emitted {len(emitted_paths)} files ({len(shards)} leaf shards) -> {MANIFEST_PATH}")
+    for sidx, grp_eis in enumerate(shards):
+        lvs = sum(count_leaves(entries[ei]["tree"]) for ei in grp_eis)
+        print(f"  FhbM0_S{sidx:02d}: {lvs:3d} leaves ({len(grp_eis)} entries) [{', '.join(entries[ei]['name'] for ei in grp_eis)}]")
 
 
 if __name__ == "__main__":

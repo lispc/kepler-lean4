@@ -5,7 +5,7 @@
 /- Zero-Mathlib `M2DAnalytic56` `SJet2` shard `RM1_M2D_Lo_S00` (339 leaves). -/
 module
 
-public import Kepler.Nli.Masters.Shards.RM1_Lo_Cfg
+public import Kepler.Nli.Masters.Shards.RM1_Cfg
 public import Kepler.Nli.Certs.OxCompact.Masters.M2DAnalytic56Core
 
 @[expose] public section
@@ -395,7 +395,7 @@ noncomputable def b_QL_c0_lo_0_p11 : List Leaf2D := [
   ⟨⟨(40207 : Int), 15999⟩, ⟨(982511 : Int), 399999⟩, ⟨(63 : Int), 24⟩, ⟨(15397 : Int), 6249⟩, 54, ⟨(11771721762467 : Int), 999999999999⟩, ⟨(2942930440617 : Int), 249999999999⟩, ⟨(11747316011701 : Int), 999999999999⟩, ⟨(11796077018531 : Int), 999999999999⟩⟩
 ]
 private theorem ok_QL_c0_lo_0_p11 : checkLeaf2DBatchAnalytic56 cfgLo_RM1_Q_L_0 root2_Q_L b_QL_c0_lo_0_p11 = true := by decide +kernel
-noncomputable def b_QL_c0_lo_0 : List Leaf2D := (b_QL_c0_lo_0_p0 ++ (b_QL_c0_lo_0_p1 ++ (b_QL_c0_lo_0_p2 ++ (b_QL_c0_lo_0_p3 ++ (b_QL_c0_lo_0_p4 ++ (b_QL_c0_lo_0_p5 ++ (b_QL_c0_lo_0_p6 ++ (b_QL_c0_lo_0_p7 ++ (b_QL_c0_lo_0_p8 ++ (b_QL_c0_lo_0_p9 ++ (b_QL_c0_lo_0_p10 ++ b_QL_c0_lo_0_p11)))))))))))
-theorem ok_QL_c0_lo_0 : checkLeaf2DBatchAnalytic56 cfgLo_RM1_Q_L_0 root2_Q_L b_QL_c0_lo_0 = true := checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p0 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p1 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p2 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p3 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p4 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p5 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p6 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p7 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p8 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p9 (checkLeaf2DBatchAnalytic56_append ok_QL_c0_lo_0_p10 (ok_QL_c0_lo_0_p11)))))))))))
+noncomputable def b_QL_c0_lo_0 : List Leaf2D := (((b_QL_c0_lo_0_p0 ++ (b_QL_c0_lo_0_p1 ++ b_QL_c0_lo_0_p2)) ++ (b_QL_c0_lo_0_p3 ++ (b_QL_c0_lo_0_p4 ++ b_QL_c0_lo_0_p5))) ++ ((b_QL_c0_lo_0_p6 ++ (b_QL_c0_lo_0_p7 ++ b_QL_c0_lo_0_p8)) ++ (b_QL_c0_lo_0_p9 ++ (b_QL_c0_lo_0_p10 ++ b_QL_c0_lo_0_p11))))
+theorem ok_QL_c0_lo_0 : checkLeaf2DBatchAnalytic56 cfgLo_RM1_Q_L_0 root2_Q_L b_QL_c0_lo_0 = true := checkLeaf2DBatchAnalytic56_append (checkLeaf2DBatchAnalytic56_append (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p0) (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p1) (ok_QL_c0_lo_0_p2))) (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p3) (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p4) (ok_QL_c0_lo_0_p5)))) (checkLeaf2DBatchAnalytic56_append (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p6) (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p7) (ok_QL_c0_lo_0_p8))) (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p9) (checkLeaf2DBatchAnalytic56_append (ok_QL_c0_lo_0_p10) (ok_QL_c0_lo_0_p11))))
 
 end Kepler.Nli.Masters.Shards.RM1_M2D_Lo_S00

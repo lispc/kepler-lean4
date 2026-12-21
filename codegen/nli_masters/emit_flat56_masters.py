@@ -585,16 +585,50 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     emitted: list[str] = []
 
-    # 1. RM2_5400b_extra (3D Gamma3fAnalytic56Core)
+    # 1. Packed `RM2_5400b_G3fL.lean`: RM2_5400b_G3fL + RM2_5400b_G3fH + RM5_M0 (~1,570L, ~9.5s, -2 mods)
     s_54 = json.loads((args.seeds_dir / "rm2_5400b_extra.json").read_text())
-    for key, mod, lm1 in [("g3f_L", "RM2_5400b_G3fL", True), ("g3f_H", "RM2_5400b_G3fH", False)]:
-        item = s_54[key]
-        emitted.append(emit_g3f_bundle(
-            emit_mod, args.out_dir, mod, f"rm2_5400b_{key}", lm1,
-            parse_box(item["box"]), item["tree"], arith_g3,
-            "codegen/nli_masters/seeds/rm2_5400b_extra.json",
-            max_batch_evals=16,
-        ))
+    s_5 = json.loads((args.seeds_dir / "rm5_glf_supercrit.json").read_text())
+    lm_r5_0 = bool_vec6_lit((False, True, True, False, True, True))
+    lm_r5_1 = bool_vec6_lit((True, True, True, False, True, True))
+    packed_sections = [
+        emit_g3f_section("rm2_5400b_g3f_L", True, parse_box(s_54["g3f_L"]["box"]), s_54["g3f_L"]["tree"], arith_g3, max_batch_evals=16),
+        emit_g3f_section("rm2_5400b_g3f_H", False, parse_box(s_54["g3f_H"]["box"]), s_54["g3f_H"]["tree"], arith_g3, max_batch_evals=16),
+        emit_masters_section("rm5_delta_pos", "[.deltaPos]", ["deltaPos"], parse_box(s_5["delta_pos"]["box"]), s_5["delta_pos"]["tree"], arith_a56, max_batch_evals=24),
+        emit_masters_section(
+            "rm5_m0_d1",
+            f"[.rad2Gt2, .deriv 0 {cfg_deriv(lm_r5_0)}, .gamma4 {cfg_gamma4(lm_r5_0)}]",
+            ["rad2Gt2", "deriv", "gamma4"],
+            parse_box(s_5["m0_d1"]["box"]),
+            s_5["m0_d1"]["tree"],
+            arith_a56,
+            max_batch_evals=24,
+        ),
+    ]
+    packed_body = (
+        "module\n\n"
+        "public import Kepler.Nli.Engines.RestCompact.Gamma3fAnalytic56Core\n"
+        "public import Kepler.Nli.Masters.MastersAnalytic56Core\n\n"
+        "@[expose] public section\n\n"
+        "namespace Kepler.Nli.Masters.Shards\n\n"
+        "open OxI\n"
+        "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+        "open Kepler.Nli.Engines.LpCompact (vec6Nat cbox_ext)\n"
+        "open Kepler.Nli.Engines.RestCompact (RestTree RestFormulaCfg CornerGuardKind SymGroupKind\n"
+        "  checkGamma3fTree checkGamma3fTree_bisect_eq)\n"
+        "open Kepler.Nli.Masters (MastersAnalyticSpec checkMastersTree checkMastersTree_bisect_eq)\n\n"
+        "set_option autoImplicit false\n"
+        "set_option maxRecDepth 200000\n"
+        "set_option maxHeartbeats 8000000\n\n"
+        + "\n\n".join(packed_sections)
+        + "\n\nend Kepler.Nli.Masters.Shards\n"
+    )
+    _write_lean(
+        emit_mod,
+        args.out_dir / "RM2_5400b_G3fL.lean",
+        packed_body,
+        "codegen/nli_masters/seeds/{rm2_5400b_extra,rm5_glf_supercrit}.json",
+    )
+    emitted.append("RM2_5400b_G3fL")
 
     # 2. RM3b (MastersAnalytic56Core)
     s_3b = json.loads((args.seeds_dir / "rm3b_mq1_sub.json").read_text())
@@ -625,19 +659,7 @@ def main() -> None:
         arith_a56, "codegen/nli_masters/seeds/rm3b_mq1_sub.json", max_batch_evals=24,
     ))
 
-    # 3. RM5 (MastersAnalytic56Core; RM5_M1_D3 packed into 1 module `RM5_M1_D3_Tree`!)
-    s_5 = json.loads((args.seeds_dir / "rm5_glf_supercrit.json").read_text())
-    lm_r5_0 = bool_vec6_lit((False, True, True, False, True, True))
-    lm_r5_1 = bool_vec6_lit((True, True, True, False, True, True))
-    emitted.append(emit_masters_bundle(
-        emit_mod, args.out_dir, "RM5_M0",
-        [
-            ("rm5_delta_pos", "[.deltaPos]", ["deltaPos"], parse_box(s_5["delta_pos"]["box"]), s_5["delta_pos"]["tree"]),
-            ("rm5_m0_d1", f"[.rad2Gt2, .deriv 0 {cfg_deriv(lm_r5_0)}, .gamma4 {cfg_gamma4(lm_r5_0)}]", ["rad2Gt2", "deriv", "gamma4"],
-             parse_box(s_5["m0_d1"]["box"]), s_5["m0_d1"]["tree"]),
-        ],
-        arith_a56, "codegen/nli_masters/seeds/rm5_glf_supercrit.json", max_batch_evals=24,
-    ))
+    # 3. RM5 (MastersAnalytic56Core; RM5_M0 packed into RM2_5400b_G3fL, RM5_M1_D3 packed into 1 module `RM5_M1_D3_Tree`!)
     emitted.append(emit_masters_bundle(
         emit_mod, args.out_dir, "RM5_M1_D3_Tree",
         [

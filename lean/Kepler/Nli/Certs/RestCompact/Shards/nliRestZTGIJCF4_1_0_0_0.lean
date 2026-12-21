@@ -4,7 +4,7 @@
 -- NOTE: Zero-Mathlib aggregator for nliRestZTGIJCF4_1_0_0_0
 module
 
-public import Kepler.Nli.Certs.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_0_Defs
+public import Kepler.Nli.Certs.RestCompact.Shards.nliRestGLFVCVK4_Defs
 public import Kepler.Nli.Certs.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_0_S00
 public import Kepler.Nli.Certs.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_0_S01
 
@@ -14,6 +14,7 @@ namespace Kepler.Nli.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_0
 
 open OxI
 open Kepler.Nli.Engines.OxCompact (vec6 CBox6)
+open Kepler.Nli.Engines.LpCompact (vec6Nat)
 open Kepler.Nli.Engines.RestCompact
 open Kepler.Nli.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_0_Defs
 

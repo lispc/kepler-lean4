@@ -4,7 +4,7 @@
 -- NOTE: Zero-Mathlib RestCompact (analytic56) shard 1/2 for nliRestZTGIJCF4_1_0_0_0
 module
 
-public import Kepler.Nli.Certs.RestCompact.Shards.nliRestZTGIJCF4_1_0_0_0_Defs
+public import Kepler.Nli.Certs.RestCompact.Shards.nliRestGLFVCVK4_Defs
 
 public section
 

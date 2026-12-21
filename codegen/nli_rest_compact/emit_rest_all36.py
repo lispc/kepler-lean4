@@ -1401,39 +1401,66 @@ def emit_cert_pack(
                 "nloc": nloc,
             })
     defs_lines.extend(["", f"end {defs_fqn}", ""])
-    defs_path = shards_dir / f"{defs_mod}.lean"
-    emit.write_lean_file(defs_path, "\n".join(defs_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
-    emitted_rel: list[str] = [str(defs_path.relative_to(lean_root))]
 
     # 3. Bin-pack work items (keeping flat56 and l2plus items in separate shards, bounded by evals, leaves & lines)
-    shard_groups: list[list[dict]] = []
-    cur_grp: list[dict] = []
-    cur_cost = 0
-    cur_lvs = 0
-    cur_lines = 24
-    cur_eng = None
-    for item in flat_work:
-        se = item["max_shard_evals"]
-        eng_grp = "l2plus" if item["engine"] == "l2plus" else "fast56"
-        if cur_grp and (
-            eng_grp != cur_eng
-            or cur_cost + item["cost"] > se
-            or cur_lvs + item["leaves"] > max_shard_leaves
-            or cur_lines + item["nloc"] > max_shard_lines
-        ):
+    fold_defs_into_s00 = (engine == "g3analytic")
+    fold_last_into_top = (engine == "g3analytic" or cert_mod == "nliRestGLFVCVK4")
+
+    if fold_defs_into_s00:
+        # Balanced 2-way LPT partition by LOC (keeps both `_S00` and `<CertId>` <= 1,600 LOC)
+        if len(flat_work) <= 1:
+            shard_groups = [flat_work]
+        else:
+            b0: list[tuple[int, dict]] = []
+            b1: list[tuple[int, dict]] = []
+            l0, l1 = 0, 0
+            for orig_idx, item in sorted(enumerate(flat_work), key=lambda p: (-p[1]["nloc"], p[0])):
+                if l0 <= l1:
+                    b0.append((orig_idx, item)); l0 += item["nloc"]
+                else:
+                    b1.append((orig_idx, item)); l1 += item["nloc"]
+            b0.sort(key=lambda p: p[0])
+            b1.sort(key=lambda p: p[0])
+            shard_groups = [[x[1] for x in b0], [x[1] for x in b1]]
+    else:
+        shard_groups: list[list[dict]] = []
+        cur_grp: list[dict] = []
+        cur_cost = 0
+        cur_lvs = 0
+        cur_lines = 24
+        cur_eng = None
+        for item in flat_work:
+            se = item["max_shard_evals"]
+            eng_grp = "l2plus" if item["engine"] == "l2plus" else "fast56"
+            if cur_grp and (
+                eng_grp != cur_eng
+                or cur_cost + item["cost"] > se
+                or cur_lvs + item["leaves"] > max_shard_leaves
+                or cur_lines + item["nloc"] > max_shard_lines
+            ):
+                shard_groups.append(cur_grp)
+                cur_grp = []
+                cur_cost = 0
+                cur_lvs = 0
+                cur_lines = 24
+                cur_eng = None
+            cur_grp.append(item)
+            cur_cost += item["cost"]
+            cur_lvs += item["leaves"]
+            cur_lines += item["nloc"]
+            cur_eng = eng_grp
+        if cur_grp:
             shard_groups.append(cur_grp)
-            cur_grp = []
-            cur_cost = 0
-            cur_lvs = 0
-            cur_lines = 24
-            cur_eng = None
-        cur_grp.append(item)
-        cur_cost += item["cost"]
-        cur_lvs += item["leaves"]
-        cur_lines += item["nloc"]
-        cur_eng = eng_grp
-    if cur_grp:
-        shard_groups.append(cur_grp)
+
+    emitted_rel: list[str] = []
+    if not fold_defs_into_s00:
+        defs_path = shards_dir / f"{defs_mod}.lean"
+        emit.write_lean_file(defs_path, "\n".join(defs_lines), max_lines=2000, require_header=True, forbid_heavy_imports=True)
+        emitted_rel.append(str(defs_path.relative_to(lean_root)))
+
+    inlined_top_grp: list[dict] = []
+    if fold_last_into_top and len(shard_groups) >= 2:
+        inlined_top_grp = shard_groups.pop()
 
     shard_mods: list[str] = []
     ref_lookup: dict[tuple[str, int], tuple[str, str, str]] = {}
@@ -1443,27 +1470,51 @@ def emit_cert_pack(
         s_eng = grp[0]["engine"]
         shard_mods.append(s_mod)
         mod_fqn = f"{ns_prefix}.Shards.{s_mod}"
-        body_lines: list[str] = [
-            emit.make_header(
-                GENERATOR_ID, in_sha,
-                note=f"Zero-Mathlib RestCompact ({s_eng}) shard {sidx + 1}/{len(shard_groups)} for {cert_id}",
-            ).rstrip("\n"),
-            f"import {defs_fqn}",
-            "",
-            f"namespace {mod_fqn}",
-            "",
-            "open OxI",
-            "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
-            "open Kepler.Nli.Engines.LpCompact (vec6Nat)",
-            "open Kepler.Nli.Engines.RestCompact",
-            f"open {defs_fqn}",
-            "",
-            "set_option autoImplicit false",
-            "set_option Elab.async false",
-            "set_option maxRecDepth 200000",
-            "set_option maxHeartbeats 4000000",
-            "",
-        ]
+        if fold_defs_into_s00 and sidx == 0:
+            body_lines: list[str] = [
+                emit.make_header(
+                    GENERATOR_ID, in_sha,
+                    note=f"Zero-Mathlib RestCompact ({s_eng}) defs + shard 1/{len(shard_groups) + (1 if inlined_top_grp else 0)} for {cert_id}",
+                ).rstrip("\n"),
+                *[f"import {imp}" for imp in top_imports],
+                "",
+                *defs_lines[len(top_imports) + 2 :],
+                f"namespace {mod_fqn}",
+                "",
+                "open OxI",
+                "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+                "open Kepler.Nli.Engines.LpCompact (vec6Nat)",
+                "open Kepler.Nli.Engines.RestCompact",
+                f"open {defs_fqn}",
+                "",
+                "set_option autoImplicit false",
+                "set_option Elab.async false",
+                "set_option maxRecDepth 200000",
+                "set_option maxHeartbeats 4000000",
+                "",
+            ]
+        else:
+            body_lines = [
+                emit.make_header(
+                    GENERATOR_ID, in_sha,
+                    note=f"Zero-Mathlib RestCompact ({s_eng}) shard {sidx + 1}/{len(shard_groups)} for {cert_id}",
+                ).rstrip("\n"),
+                f"import {defs_fqn}",
+                "",
+                f"namespace {mod_fqn}",
+                "",
+                "open OxI",
+                "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+                "open Kepler.Nli.Engines.LpCompact (vec6Nat)",
+                "open Kepler.Nli.Engines.RestCompact",
+                f"open {defs_fqn}",
+                "",
+                "set_option autoImplicit false",
+                "set_option Elab.async false",
+                "set_option maxRecDepth 200000",
+                "set_option maxHeartbeats 4000000",
+                "",
+            ]
         for item in grp:
             t_id = item["t_id"]
             sub_id = item["sub_id"]
@@ -1480,18 +1531,26 @@ def emit_cert_pack(
         emitted_rel.append(str(out_path.relative_to(lean_root)))
 
     # 4. Zero-Mathlib per-cert aggregator `<CertId>.lean` exporting `_box`, `_tree`, `_ok`, `_ok_any`
+    for item in inlined_top_grp:
+        ref_lookup[(item["t_id"], item["sub_id"])] = (
+            item["b_top"],
+            item["t_top"],
+            item["h_top"],
+        )
     used_shard_fqns = {
         ref_lookup[(t_id, sub["id"])][0].rsplit(".", 1)[0]
         for _, _, t_id, _, subs in tree_specs
         for sub in subs
+        if "." in ref_lookup[(t_id, sub["id"])][0]
     }
     top_lines: list[str] = [
         emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib aggregator for {cert_id}").rstrip("\n"),
-        f"import {defs_fqn}",
     ]
+    if not fold_defs_into_s00:
+        top_lines.append(f"import {defs_fqn}")
     for s_mod in shard_mods:
         s_fqn = f"{ns_prefix}.Shards.{s_mod}"
-        if s_fqn in used_shard_fqns:
+        if s_fqn in used_shard_fqns or (fold_defs_into_s00 and s_mod.endswith("_S00")):
             top_lines.append(f"import {s_fqn}")
     top_lines.extend([
         "",
@@ -1499,6 +1558,7 @@ def emit_cert_pack(
         "",
         "open OxI",
         "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)",
+        "open Kepler.Nli.Engines.LpCompact (vec6Nat)",
         "open Kepler.Nli.Engines.RestCompact",
         f"open {defs_fqn}",
         "",
@@ -1508,6 +1568,9 @@ def emit_cert_pack(
         "set_option maxHeartbeats 4000000",
         "",
     ])
+    for item in inlined_top_grp:
+        top_lines.extend(item["mlines"])
+        top_lines.append("")
     for tr, ctx, t_id, disp, subs in tree_specs:
         dags_nm, cgs_s, ords_s, sym_s = tree_meta[t_id]
         rmap = {sub["id"]: ref_lookup[(t_id, sub["id"])] for sub in subs}
@@ -1614,6 +1677,61 @@ def main():
                     f"  emitted {cid:32s}: {st['shards']:2d} sub-shard(s) "
                     f"[{st['flat56_trees']} flat56 / {st['l2plus_trees']} l2plus trees] ({len(rels)} files)"
                 )
+
+        # Cross-cert tiny-shard consolidation for analytic56 full runs:
+        #   1) Fold `nliRestZTGIJCF4_1_0_0_0_Defs` (69L) into `nliRestGLFVCVK4_Defs` (265L -> 334L, -1 mod).
+        #   2) Pack the 3 fast standalone certs (`SH_D1_M0_MSSSSS`, `nliRestZTGIJCF4_0_0_1_1`,
+        #      `nliRestQITNPEA1_1_1`; total ~1,355L, ~9.7s) into `nliRestQITNPEA1_1_1.lean` (-2 mods).
+        if args.only is None and args.engine == "analytic56":
+            ns_dir = Path(*args.ns_prefix.split("."))
+            shards_dir = args.lean_root / ns_dir / "Shards"
+
+            def strip_header_and_imports(text: str) -> str:
+                out_l: list[str] = []
+                in_body = False
+                for ln in text.splitlines():
+                    if not in_body:
+                        s = ln.strip()
+                        if not s or s.startswith("--") or s.startswith("import "):
+                            continue
+                        in_body = True
+                    out_l.append(ln)
+                return "\n".join(out_l) + "\n"
+
+            glf_defs = shards_dir / "nliRestGLFVCVK4_Defs.lean"
+            ztg_defs = shards_dir / "nliRestZTGIJCF4_1_0_0_0_Defs.lean"
+            if glf_defs.is_file() and ztg_defs.is_file():
+                merged_defs = glf_defs.read_text(encoding="utf-8").rstrip() + "\n\n" + strip_header_and_imports(
+                    ztg_defs.read_text(encoding="utf-8")
+                )
+                emit.write_lean_file(glf_defs, merged_defs, max_lines=2000, require_header=True, forbid_heavy_imports=True)
+                ztg_defs.unlink()
+                ztg_defs_rel = str(ztg_defs.relative_to(args.lean_root))
+                all_emitted = [r for r in all_emitted if r != ztg_defs_rel]
+                old_imp = f"import {args.ns_prefix}.Shards.nliRestZTGIJCF4_1_0_0_0_Defs"
+                new_imp = f"import {args.ns_prefix}.Shards.nliRestGLFVCVK4_Defs"
+                for nm in ("nliRestZTGIJCF4_1_0_0_0_S00.lean", "nliRestZTGIJCF4_1_0_0_0_S01.lean", "nliRestZTGIJCF4_1_0_0_0.lean"):
+                    p_ztg = shards_dir / nm
+                    if p_ztg.is_file():
+                        txt = p_ztg.read_text(encoding="utf-8").replace(old_imp, new_imp)
+                        emit.write_lean_file(p_ztg, txt, max_lines=2000, require_header=True, forbid_heavy_imports=True)
+
+            p_sh = shards_dir / "SH_D1_M0_MSSSSS.lean"
+            p_z0 = shards_dir / "nliRestZTGIJCF4_0_0_1_1.lean"
+            p_q1 = shards_dir / "nliRestQITNPEA1_1_1.lean"
+            if p_sh.is_file() and p_z0.is_file() and p_q1.is_file():
+                merged_fast = (
+                    p_q1.read_text(encoding="utf-8").rstrip()
+                    + "\n\n"
+                    + strip_header_and_imports(p_sh.read_text(encoding="utf-8")).rstrip()
+                    + "\n\n"
+                    + strip_header_and_imports(p_z0.read_text(encoding="utf-8"))
+                )
+                emit.write_lean_file(p_q1, merged_fast, max_lines=2000, require_header=True, forbid_heavy_imports=True)
+                rm_rels = {str(p_sh.relative_to(args.lean_root)), str(p_z0.relative_to(args.lean_root))}
+                p_sh.unlink()
+                p_z0.unlink()
+                all_emitted = [r for r in all_emitted if r not in rm_rels]
 
         if args.manifest is not None:
             repo_rels = [f"lean/{r}" for r in all_emitted]

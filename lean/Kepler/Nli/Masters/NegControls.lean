@@ -8,7 +8,6 @@ TM1, and TM3!
 Trust: `[propext]` / empty axioms (`0 sorryAx`, `0 native_decide`, `0 Classical.choice`).
 -/
 import Kepler.Nli.Masters.Shards.RM1_Cfg
-import Kepler.Nli.Masters.Shards.RM2_Cfg
 import Kepler.Nli.Masters.Shards.RM3b_Core
 import Kepler.Nli.Masters.Shards.RM5_M1_Rest
 import Kepler.Nli.Masters.Shards.TM1_Cfg
