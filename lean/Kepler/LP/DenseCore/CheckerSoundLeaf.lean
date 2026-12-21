@@ -1491,4 +1491,482 @@ public theorem checkDenseM3BatchC_mem_sound
     ∀ x ∈ xs, checkDenseTree x.1 (.leaf false x.2.1 (x.2.2.map RowCmd.toWord)) = true :=
   fun x hx => checkDenseTreeC_sound x.1 (.leaf false x.2.1 x.2.2) (checkDenseM3BatchC_mem xs hchk x hx)
 
+-- V7B_PACKED_START
+
+/-! ## §6 Packed `DenseCacheMeta` & `PackedDgc` Leaf & Tree Soundness -/
+
+private theorem nf_rec_not_eq {α : Type} (b : Bool) (t f : α) : Bool.rec (motive := fun _ => α) t f (!b) = (if b = true then t else f) := by cases b <;> rfl
+private theorem if_not_eq {α : Type} (b : Bool) (f t : α) : (if (!b) = true then f else t) = (if b = true then t else f) := by cases b <;> rfl
+private theorem nat_mul_def (a b : Nat) : Nat.mul a b = a * b := rfl
+private theorem optRun_ite {dgc : DenseGraphCache} {dps : DenseDynState} {pNat : Nat} {rest : List Nat} {p : Prop} [Decidable p] {r : Option (PNTree8 × Nat × Nat)} :
+    optRun dgc dps pNat rest (if p then r else none) = if p then optRun dgc dps pNat rest r else none := by by_cases hp : p <;> simp [hp, optRun]
+private theorem guard_peel_p {p : Prop} [Decidable p] {b : Bool} {ret : Option (PNTree8 × Nat × Nat) → Bool}
+    {f : Option (PNTree8 × Nat × Nat) → Option (PNTree8 × Nat × Nat)} {res all : Option (PNTree8 × Nat × Nat)}
+    (ht : p → all = f res → b = true → ret all = true) (hall : all = f (if p then res else none)) (hb : (if p then b else false) = true) : ret all = true := by
+  by_cases hp : p
+  · rw [if_pos hp] at hall hb; exact ht hp hall hb
+  · rw [if_neg hp] at hb; cases hb
+private theorem mul_64_comm (j : Nat) : j * 2 ^ 6 = 64 * j := Nat.mul_comm j 64
+private theorem mul_128_comm (j : Nat) : j * 2 ^ 7 = 128 * j := Nat.mul_comm j 128
+private theorem k3_eq : K3_64 = 1 + 2 ^ 64 + 2 ^ 128 := by rw [K3_64]
+private theorem k4_eq : K4_64 = 1 + 2 ^ 64 + 2 ^ 128 + 2 ^ 192 := by rw [K4_64]
+private theorem k5_eq : K5_64 = 1 + 2 ^ 64 + 2 ^ 128 + 2 ^ 192 + 2 ^ 256 := by rw [K5_64]
+private theorem k6_eq : K6_64 = 1 + 2 ^ 64 + 2 ^ 128 + 2 ^ 192 + 2 ^ 256 + 2 ^ 320 := by rw [K6_64]
+private theorem add_shift_pow (d e m : Nat) : d * 2 ^ m * 2 ^ e = d * 2 ^ (m + e) := by rw [Nat.mul_assoc, ← Nat.pow_add]
+private theorem slotMatch_addK_aux {a64 a128 tot d j : Nat} (hm : SlotMatch a64 a128 tot) (hlim : tot + d < LIM64) :
+    SlotMatch (a64 + d * 2 ^ (64 * j)) (a128 + d * 2 ^ (128 * j)) (tot + d) := by
+  simpa only [nat_add_def, nat_shl_def, Nat.shiftLeft_eq, mul_64_comm, mul_128_comm] using slotMatch_add (k := j) (d := d) hm hlim
+private theorem si_addK3N {aN tN k d : Nat} {t : PNTree8} (h0 : SInv aN tN t.accN t.totN) :
+    SInv (Nat.add aN (Nat.shiftLeft (Nat.mul d K3_64) (Nat.shiftLeft k 6))) (Nat.add tN (Nat.mul 3 d))
+      (addNList [k, Nat.add k 1, Nat.add k 2] d t).accN (addNList [k, Nat.add k 1, Nat.add k 2] d t).totN := by
+  refine ⟨by change _ = (addAccList [k, Nat.add k 1, Nat.add k 2] d t.accN t.totN).2; simp only [addAccList, nat_add_def, nat_mul_def]; rw [h0.1]; omega, fun hlim => ?_⟩
+  rw [nat_add_def, nat_mul_def] at hlim
+  have s := slotMatch_addK_aux (j := k+2) (d := d) (slotMatch_addK_aux (j := k+1) (d := d) (slotMatch_addK_aux (j := k) (d := d) (h0.2 (by omega)) (by omega)) (by omega)) (by omega)
+  have ha : Nat.add aN (Nat.shiftLeft (Nat.mul d K3_64) (Nat.shiftLeft k 6)) = aN + d * 2^(64*k) + d * 2^(64*(k+1)) + d * 2^(64*(k+2)) := by
+    rw [nat_add_def, nat_shl_def, nat_mul_def, k3_eq, Nat.shiftLeft_eq, nat_shl_def, Nat.shiftLeft_eq, mul_64_comm]
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, add_shift_pow]; simp only [show ∀ j, 64 + 64 * j = 64 * j + 64 from fun j => Nat.add_comm _ _, show ∀ j, 128 + 64 * j = 64 * j + 64 * 2 from fun j => by omega, show ∀ j, 192 + 64 * j = 64 * j + 64 * 3 from fun j => by omega, show ∀ j, 256 + 64 * j = 64 * j + 64 * 4 from fun j => by omega, show ∀ j, 320 + 64 * j = 64 * j + 64 * 5 from fun j => by omega]; omega
+  have hb : (addNList [k, Nat.add k 1, Nat.add k 2] d t).accN = t.accN + d * 2^(128*k) + d * 2^(128*(k+1)) + d * 2^(128*(k+2)) := by
+    change (addAccList [k, Nat.add k 1, Nat.add k 2] d t.accN t.totN).1 = _
+    simp only [addAccList, nat_add_def, nat_shl_def, Nat.shiftLeft_eq, mul_128_comm]
+  have ht : Nat.add tN (Nat.mul 3 d) = tN + d + d + d := by rw [nat_add_def, nat_mul_def]; omega
+  rw [ha, hb, ht]; exact s
+private theorem si_addK4N {aN tN k d : Nat} {t : PNTree8} (h0 : SInv aN tN t.accN t.totN) :
+    SInv (Nat.add aN (Nat.shiftLeft (Nat.mul d K4_64) (Nat.shiftLeft k 6))) (Nat.add tN (Nat.mul 4 d))
+      (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3] d t).accN (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3] d t).totN := by
+  refine ⟨by change _ = (addAccList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3] d t.accN t.totN).2; simp only [addAccList, nat_add_def, nat_mul_def]; rw [h0.1]; omega, fun hlim => ?_⟩
+  rw [nat_add_def, nat_mul_def] at hlim
+  have s := slotMatch_addK_aux (j := k+3) (d := d) (slotMatch_addK_aux (j := k+2) (d := d) (slotMatch_addK_aux (j := k+1) (d := d) (slotMatch_addK_aux (j := k) (d := d) (h0.2 (by omega)) (by omega)) (by omega)) (by omega)) (by omega)
+  have ha : Nat.add aN (Nat.shiftLeft (Nat.mul d K4_64) (Nat.shiftLeft k 6)) = aN + d * 2^(64*k) + d * 2^(64*(k+1)) + d * 2^(64*(k+2)) + d * 2^(64*(k+3)) := by
+    rw [nat_add_def, nat_shl_def, nat_mul_def, k4_eq, Nat.shiftLeft_eq, nat_shl_def, Nat.shiftLeft_eq, mul_64_comm]
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, add_shift_pow]; simp only [show ∀ j, 64 + 64 * j = 64 * j + 64 from fun j => Nat.add_comm _ _, show ∀ j, 128 + 64 * j = 64 * j + 64 * 2 from fun j => by omega, show ∀ j, 192 + 64 * j = 64 * j + 64 * 3 from fun j => by omega, show ∀ j, 256 + 64 * j = 64 * j + 64 * 4 from fun j => by omega, show ∀ j, 320 + 64 * j = 64 * j + 64 * 5 from fun j => by omega]; omega
+  have hb : (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3] d t).accN = t.accN + d * 2^(128*k) + d * 2^(128*(k+1)) + d * 2^(128*(k+2)) + d * 2^(128*(k+3)) := by
+    change (addAccList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3] d t.accN t.totN).1 = _
+    simp only [addAccList, nat_add_def, nat_shl_def, Nat.shiftLeft_eq, mul_128_comm]
+  have ht : Nat.add tN (Nat.mul 4 d) = tN + d + d + d + d := by rw [nat_add_def, nat_mul_def]; omega
+  rw [ha, hb, ht]; exact s
+private theorem si_addK5N {aN tN k d : Nat} {t : PNTree8} (h0 : SInv aN tN t.accN t.totN) :
+    SInv (Nat.add aN (Nat.shiftLeft (Nat.mul d K5_64) (Nat.shiftLeft k 6))) (Nat.add tN (Nat.mul 5 d))
+      (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4] d t).accN (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4] d t).totN := by
+  refine ⟨by change _ = (addAccList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4] d t.accN t.totN).2; simp only [addAccList, nat_add_def, nat_mul_def]; rw [h0.1]; omega, fun hlim => ?_⟩
+  rw [nat_add_def, nat_mul_def] at hlim
+  have s := slotMatch_addK_aux (j := k+4) (d := d) (slotMatch_addK_aux (j := k+3) (d := d) (slotMatch_addK_aux (j := k+2) (d := d) (slotMatch_addK_aux (j := k+1) (d := d) (slotMatch_addK_aux (j := k) (d := d) (h0.2 (by omega)) (by omega)) (by omega)) (by omega)) (by omega)) (by omega)
+  have ha : Nat.add aN (Nat.shiftLeft (Nat.mul d K5_64) (Nat.shiftLeft k 6)) = aN + d * 2^(64*k) + d * 2^(64*(k+1)) + d * 2^(64*(k+2)) + d * 2^(64*(k+3)) + d * 2^(64*(k+4)) := by
+    rw [nat_add_def, nat_shl_def, nat_mul_def, k5_eq, Nat.shiftLeft_eq, nat_shl_def, Nat.shiftLeft_eq, mul_64_comm]
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, add_shift_pow]; simp only [show ∀ j, 64 + 64 * j = 64 * j + 64 from fun j => Nat.add_comm _ _, show ∀ j, 128 + 64 * j = 64 * j + 64 * 2 from fun j => by omega, show ∀ j, 192 + 64 * j = 64 * j + 64 * 3 from fun j => by omega, show ∀ j, 256 + 64 * j = 64 * j + 64 * 4 from fun j => by omega, show ∀ j, 320 + 64 * j = 64 * j + 64 * 5 from fun j => by omega]; omega
+  have hb : (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4] d t).accN = t.accN + d * 2^(128*k) + d * 2^(128*(k+1)) + d * 2^(128*(k+2)) + d * 2^(128*(k+3)) + d * 2^(128*(k+4)) := by
+    change (addAccList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4] d t.accN t.totN).1 = _
+    simp only [addAccList, nat_add_def, nat_shl_def, Nat.shiftLeft_eq, mul_128_comm]
+  have ht : Nat.add tN (Nat.mul 5 d) = tN + d + d + d + d + d := by rw [nat_add_def, nat_mul_def]; omega
+  rw [ha, hb, ht]; exact s
+private theorem si_addK6N {aN tN k d : Nat} {t : PNTree8} (h0 : SInv aN tN t.accN t.totN) :
+    SInv (Nat.add aN (Nat.shiftLeft (Nat.mul d K6_64) (Nat.shiftLeft k 6))) (Nat.add tN (Nat.mul 6 d))
+      (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4, Nat.add k 5] d t).accN (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4, Nat.add k 5] d t).totN := by
+  refine ⟨by change _ = (addAccList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4, Nat.add k 5] d t.accN t.totN).2; simp only [addAccList, nat_add_def, nat_mul_def]; rw [h0.1]; omega, fun hlim => ?_⟩
+  rw [nat_add_def, nat_mul_def] at hlim
+  have s := slotMatch_addK_aux (j := k+5) (d := d) (slotMatch_addK_aux (j := k+4) (d := d) (slotMatch_addK_aux (j := k+3) (d := d) (slotMatch_addK_aux (j := k+2) (d := d) (slotMatch_addK_aux (j := k+1) (d := d) (slotMatch_addK_aux (j := k) (d := d) (h0.2 (by omega)) (by omega)) (by omega)) (by omega)) (by omega)) (by omega)) (by omega)
+  have ha : Nat.add aN (Nat.shiftLeft (Nat.mul d K6_64) (Nat.shiftLeft k 6)) = aN + d * 2^(64*k) + d * 2^(64*(k+1)) + d * 2^(64*(k+2)) + d * 2^(64*(k+3)) + d * 2^(64*(k+4)) + d * 2^(64*(k+5)) := by
+    rw [nat_add_def, nat_shl_def, nat_mul_def, k6_eq, Nat.shiftLeft_eq, nat_shl_def, Nat.shiftLeft_eq, mul_64_comm]
+    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, add_shift_pow]; simp only [show ∀ j, 64 + 64 * j = 64 * j + 64 from fun j => Nat.add_comm _ _, show ∀ j, 128 + 64 * j = 64 * j + 64 * 2 from fun j => by omega, show ∀ j, 192 + 64 * j = 64 * j + 64 * 3 from fun j => by omega, show ∀ j, 256 + 64 * j = 64 * j + 64 * 4 from fun j => by omega, show ∀ j, 320 + 64 * j = 64 * j + 64 * 5 from fun j => by omega]; omega
+  have hb : (addNList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4, Nat.add k 5] d t).accN = t.accN + d * 2^(128*k) + d * 2^(128*(k+1)) + d * 2^(128*(k+2)) + d * 2^(128*(k+3)) + d * 2^(128*(k+4)) + d * 2^(128*(k+5)) := by
+    change (addAccList [k, Nat.add k 1, Nat.add k 2, Nat.add k 3, Nat.add k 4, Nat.add k 5] d t.accN t.totN).1 = _
+    simp only [addAccList, nat_add_def, nat_shl_def, Nat.shiftLeft_eq, mul_128_comm]
+  have ht : Nat.add tN (Nat.mul 6 d) = tN + d + d + d + d + d + d := by rw [nat_add_def, nat_mul_def]; omega
+  rw [ha, hb, ht]; exact s
+private theorem addAcc64NodeAuxP_imp (base d : Nat) (dis : List Nat) (cont : Nat → Nat → Bool) :
+    ∀ (w a64 a128 tot64 tot128 : Nat), (∀ (j : Nat) (hj : j < dis.length), Nat.land (Nat.shiftRight w (7 * j)) 127 = dis[j]) →
+      tot64 = tot128 → (tot64 < LIM64 → SlotMatch a64 a128 tot64) →
+      (∀ a64' tot64', let pr := addAccList (dis.map (Nat.add base)) d a128 tot128; tot64' = pr.2 → (tot64' < LIM64 → SlotMatch a64' pr.1 tot64') → cont a64' tot64' = true → False) →
+      addAcc64NodeAuxP base d dis.length cont w a64 tot64 = true → False := by
+  induction dis with
+  | nil => intro _ a64 _ tot64 _ _ htot hm hfin htrue; exact hfin a64 tot64 htot hm htrue
+  | cons di ds ih =>
+    intro w a64 a128 tot64 tot128 hget htot hm hfin htrue
+    simp only [List.length_cons, addAcc64NodeAuxP] at htrue
+    rw [show Nat.land w 127 = di by simpa using hget 0 (Nat.zero_lt_succ _)] at htrue
+    apply ih (Nat.shiftRight w 7) _ (Nat.add a128 (Nat.shiftLeft d (Nat.shiftLeft (Nat.add base di) 7))) _ (Nat.add tot128 d) _ (by rw [htot]) (fun hlim => slotMatch_add (hm (by rw [nat_add_def] at hlim; omega)) hlim) hfin htrue
+    intro j hj; have hj' := hget (j + 1) (by rw [List.length_cons]; omega); rw [List.getElem_cons_succ] at hj'
+    rw [← hj']; congr 1; simp only [nat_shr_def, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add]; congr 2; omega
+private theorem sm_node_inv {base entry d a64 t64 a128 t128 : Nat} {dis : List Nat}
+    (hm : NodeDartsMatch entry dis) (h0 : SInv a64 t64 a128 t128) {cont : Nat → Nat → Bool} {res : Bool}
+    (hfin : ∀ a' t', let pr := addAccList (dis.map (Nat.add base)) d a128 t128; SInv a' t' pr.1 pr.2 → cont a' t' = true → res = true)
+    (hrun : addAcc64NodeP base entry d cont a64 t64 = true) : res = true := by
+  exact Classical.byContradiction fun hne =>
+    addAcc64NodeAuxP_imp base d dis cont (Nat.shiftRight entry 4) a64 a128 t64 t128 (fun j hj => by rw [← hm.2.2.2 j hj]; congr 1; simp only [nat_shr_def, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add]) h0.1 h0.2 (fun a' t' ht' hm' hc => hne (hfin a' t' ⟨ht', hm'⟩ hc)) (by unfold addAcc64NodeP at hrun; rwa [hm.2.2.1] at hrun)
+private theorem sm_nodeP_inv {base entry d aP tP : Nat} {t : PNTree8} {dis : List Nat} (hm : NodeDartsMatch entry dis) (h0 : SInv aP tP t.accP t.totP) {cont : Nat → Nat → Bool} {res : Bool}
+    (hfin : ∀ a' t', SInv a' t' (addPList (dis.map (Nat.add base)) d t).accP (addPList (dis.map (Nat.add base)) d t).totP → cont a' t' = true → res = true) (hrun : addAcc64NodeP base entry d cont aP tP = true) : res = true := sm_node_inv hm h0 hfin hrun
+private theorem sm_nodeN_inv {base entry d aN tN : Nat} {t : PNTree8} {dis : List Nat} (hm : NodeDartsMatch entry dis) (h0 : SInv aN tN t.accN t.totN) {cont : Nat → Nat → Bool} {res : Bool}
+    (hfin : ∀ a' t', SInv a' t' (addNList (dis.map (Nat.add base)) d t).accN (addNList (dis.map (Nat.add base)) d t).totN → cont a' t' = true → res = true) (hrun : addAcc64NodeP base entry d cont aN tN = true) : res = true := sm_node_inv hm h0 hfin hrun
+private def RowContOkP (dgc : DenseGraphCache) (dps : DenseDynState) (p : Nat) (allRows rest : List Nat) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) (ret : Option (PNTree8 × Nat × Nat) → Bool) : Prop :=
+  ∀ (aP aN tP tN gp gn : Nat) (t : PNTree8), runDenseRows dgc dps p allRows .e 0 0 = runDenseRows dgc dps p rest t gp gn →
+    tP = t.totP → tN = t.totN → (tP < LIM64 → SlotMatch aP t.accP tP) → (tN < LIM64 → SlotMatch aN t.accN tN) → cont aP aN tP tN gp gn = true → ret (runDenseRows dgc dps p rest t gp gn) = true
+private theorem row_cont_inv_p {dgc : DenseGraphCache} {dps : DenseDynState} {p : Nat} {allRows rest : List Nat} {cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool} {ret : Option (PNTree8 × Nat × Nat) → Bool}
+    (hcont : RowContOkP dgc dps p allRows rest cont ret) {aP aN tP tN gp gn : Nat} {t : PNTree8} (hall : runDenseRows dgc dps p allRows .e 0 0 = runDenseRows dgc dps p rest t gp gn)
+    (hP : SInv aP tP t.accP t.totP) (hN : SInv aN tN t.accN t.totN) (hc : cont aP aN tP tN gp gn = true) : ret (runDenseRows dgc dps p rest t gp gn) = true := hcont aP aN tP tN gp gn t hall hP.1 hN.1 hP.2 hN.2 hc
+private abbrev RowStepSpecP (rf : DenseCacheMeta → PackedDgc → DenseDynState → Prec → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → (Nat → Nat → Nat → Nat → Nat → Nat → Bool) → Bool) (fam : DenseFam) : Prop :=
+  ∀ dgc m pdc dps pr s1 i mult allRows rest cont ret, CacheMetaOk dgc m → PackedValid dgc pdc → s1 = selP (prToNat pr) 1000 10000 100000 1000000 10000000 → ret none = false → RowContOkP dgc dps (prToNat pr) allRows rest cont ret →
+    ∀ aP aN tP tN gp gn t, runDenseRows dgc dps (prToNat pr) allRows .e 0 0 = optRun dgc dps (prToNat pr) rest (denseRowStep dgc dps (prToNat pr) fam i mult t gp gn) →
+      tP = t.totP → tN = t.totN → (tP < LIM64 → SlotMatch aP t.accP tP) → (tN < LIM64 → SlotMatch aN t.accN tN) → rf m pdc dps pr s1 i mult aP aN tP tN gp gn cont = true → ret (optRun dgc dps (prToNat pr) rest (denseRowStep dgc dps (prToNat pr) fam i mult t gp gn)) = true
+private abbrev GrpStepSpecP (gf : DenseCacheMeta → PackedDgc → DenseDynState → Prec → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → (Nat → Nat → Nat → Nat → Nat → Nat → Bool) → Bool) (base : Nat) : Prop :=
+  ∀ dgc m pdc dps pr s1 lo i mult, lo < 16 → base + lo < 156 → ∀ allRows rest cont ret, CacheMetaOk dgc m → PackedValid dgc pdc → s1 = selP (prToNat pr) 1000 10000 100000 1000000 10000000 → ret none = false → RowContOkP dgc dps (prToNat pr) allRows rest cont ret →
+    ∀ aP aN tP tN gp gn t, runDenseRows dgc dps (prToNat pr) allRows .e 0 0 = (match decodeDenseFam (base + lo) with | none => none | some fam => optRun dgc dps (prToNat pr) rest (denseRowStep dgc dps (prToNat pr) fam i mult t gp gn)) →
+      tP = t.totP → tN = t.totN → (tP < LIM64 → SlotMatch aP t.accP tP) → (tN < LIM64 → SlotMatch aN t.accN tN) → gf m pdc dps pr s1 lo i mult aP aN tP tN gp gn cont = true → ret (match decodeDenseFam (base + lo) with | none => none | some fam => optRun dgc dps (prToNat pr) rest (denseRowStep dgc dps (prToNat pr) fam i mult t gp gn)) = true
+set_option hygiene false in
+local macro "sinvP_p" h0:ident : tactic => `(tactic| (repeat' first | with_reducible exact $h0:ident | with_reducible refine si_addP ?_ | with_reducible refine si_passPN ?_ | with_reducible refine si_passNL ?_))
+set_option hygiene false in
+local macro "sinvN_p" h0:ident : tactic => `(tactic| (repeat' first | with_reducible exact $h0:ident | with_reducible refine si_addN ?_ | with_reducible refine si_addK3N ?_ | with_reducible refine si_addK4N ?_ | with_reducible refine si_addK5N ?_ | with_reducible refine si_addK6N ?_ | with_reducible refine si_passNP ?_ | with_reducible refine si_passPL ?_))
+set_option hygiene false in
+local macro "row_tac_pz" rp:ident : tactic => `(tactic| (
+  intro dgc m pdc dps pr s1 i mult allRows rest cont ret hm hv hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN hrun; subst hs1
+  have hP0 : SInv aP tP t.accP t.totP := ⟨htP, hmP⟩; have hN0 : SInv aN tN t.accN t.totN := ⟨htN, hmN⟩; rw [← hall]
+  dsimp only [denseRowStep, denseRowStepM3, denseRowStepM2, denseRowStepMX] at hall ⊢
+  try simp only [optRun_ite] at hall ⊢
+  simp only [$rp:ident, hm.nD, hm.nE, hm.baseAz, hm.baseRh, hm.baseLn, hm.baseRho, ble_succ_eq_blt, selPK_eq, nf_rec] at hrun ⊢
+  refine guard_peel_p (f := id) (fun hi hall hrun => ?_) hall hrun
+  first | (have hd := hv.di_ids i (Nat.blt_eq.mp hi); dsimp only [optRun] at hall ⊢; simp only [hd.1, hd.2] at hall ⊢) | (have hn := hv.node i (Nat.blt_eq.mp hi); dsimp only [optRun] at hall ⊢; simp only [hn.1, hn.2.1, hn.2.2.1] at hall ⊢)
+  rw [hall]; exact row_cont_inv_p hcont hall (by sinvP_p hP0) (by sinvN_p hN0) hrun))
+set_option hygiene false in
+local macro "row_tac_pn" rp:ident : tactic => `(tactic| (
+  intro dgc m pdc dps pr s1 i mult allRows rest cont ret hm hv hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN hrun; subst hs1
+  have hP0 : SInv aP tP t.accP t.totP := ⟨htP, hmP⟩; have hN0 : SInv aN tN t.accN t.totN := ⟨htN, hmN⟩; rw [← hall]
+  dsimp only [denseRowStep, denseRowStepM3, denseRowStepM2, denseRowStepMX] at hall ⊢
+  try simp only [optRun_ite] at hall ⊢
+  simp only [$rp:ident, hm.nE, hm.baseAz, hm.baseRh, hm.baseRho, ble_succ_eq_blt, selPK_eq, nf_rec] at hrun ⊢
+  refine guard_peel_p (f := id) (fun hi hall hrun => ?_) hall hrun
+  obtain ⟨_, _, hrho, dis, hnm, haz, hrh⟩ := hv.node i (Nat.blt_eq.mp hi); dsimp only [optRun] at hall ⊢; simp only [hrho, haz, hrh] at hall ⊢
+  rw [hall]; first | exact sm_nodeP_inv hnm (by sinvP_p hP0) (fun _ _ hPF hc => row_cont_inv_p hcont hall hPF (by sinvN_p hN0) hc) hrun | exact sm_nodeN_inv hnm (by sinvN_p hN0) (fun _ _ hNF hc => row_cont_inv_p hcont hall (by sinvP_p hP0) hNF hc) hrun))
+set_option hygiene false in
+local macro "row_tac_pf" rp:ident : tactic => `(tactic| (
+  intro dgc m pdc dps pr s1 i mult allRows rest cont ret hm hv hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN hrun; subst hs1
+  have hP0 : SInv aP tP t.accP t.totP := ⟨htP, hmP⟩; have hN0 : SInv aN tN t.accN t.totN := ⟨htN, hmN⟩; rw [← hall]
+  dsimp only [denseRowStep, denseRowStepM3, denseRowStepM2, denseRowStepMX] at hall ⊢
+  try simp only [optRun_ite] at hall ⊢
+  simp only [$rp:ident, hm.nF, hm.baseSol, hm.baseTau, hm.baseAz, hm.baseRh, ble_succ_eq_blt, selPK_eq, nf_rec] at hrun ⊢
+  refine guard_peel_p (f := id) (fun hi hall hrun => ?_) hall hrun
+  obtain ⟨hfl, hsol, htau, h3, h4, h5, h6⟩ := hv.face i (Nat.blt_eq.mp hi); simp only [hfl] at hrun
+  refine guard_peel_p (fun hflen hall hrun => ?_) hall hrun
+  have hfl_nat := Nat.beq_eq.mp hflen; dsimp only [optRun] at hall ⊢
+  try simp only [hsol, htau] at hall ⊢
+  try simp only [(h3 (by omega)).1, (h3 (by omega)).2] at hall ⊢
+  try simp only [h4 (by omega)] at hall ⊢
+  try simp only [h5 (by omega)] at hall ⊢
+  try simp only [h6 (by omega)] at hall ⊢
+  rw [hall]; exact row_cont_inv_p hcont hall (by sinvP_p hP0) (by sinvN_p hN0) hrun))
+set_option hygiene false in
+local macro "row_tac_pcore" rp:ident hn:ident hget:ident : tactic => `(tactic| (
+  intro dgc m pdc dps pr s1 i mult allRows rest cont ret hm hv hs1 hnone hcont aP aN tP tN gp gn t hall htP htN hmP hmN hrun; subst hs1
+  have hP0 : SInv aP tP t.accP t.totP := ⟨htP, hmP⟩; have hN0 : SInv aN tN t.accN t.totN := ⟨htN, hmN⟩; rw [← hall]
+  dsimp only [denseRowStep, denseRowStepM3, denseRowStepM2, denseRowStepMX] at hall ⊢
+  try simp only [if_and_eq, optRun_ite] at hall ⊢
+  simp only [$rp:ident, hm.$hn, ble_succ_eq_blt, selPK_eq, nf_rec] at hrun ⊢
+  refine guard_peel_p (f := id) (fun hi hall hrun => ?_) hall hrun
+  have hM := hv.$hget i (Nat.blt_eq.mp hi); dsimp only [D3Match, D4Match, DartMatch, D5Match, D6Match] at hM
+  simp only [hM, nf_rec_not_eq, if_not_eq, nf_bt, nf_rec, if_bt] at hrun
+  repeat (first | refine guard_peel_p (f := id) (fun _ hall hrun => ?_) hall hrun | refine guard_peel_p (fun _ hall hrun => ?_) hall hrun)
+  dsimp only [optRun] at hall ⊢; rw [hall]; exact row_cont_inv_p hcont hall (by sinvP_p hP0) (by sinvN_p hN0) hrun))
+set_option hygiene false in local macro "row_tac_pd3" rp:ident : tactic => `(tactic| row_tac_pcore $rp:ident nD3 d3)
+set_option hygiene false in local macro "row_tac_pd4" rp:ident : tactic => `(tactic| row_tac_pcore $rp:ident nD4 d4)
+set_option hygiene false in local macro "row_tac_pdi" rp:ident : tactic => `(tactic| row_tac_pcore $rp:ident nD di)
+set_option hygiene false in local macro "row_tac_pd5" rp:ident : tactic => `(tactic| row_tac_pcore $rp:ident nD5 d5)
+set_option hygiene false in local macro "row_tac_pd6" rp:ident : tactic => `(tactic| row_tac_pcore $rp:ident nD6 d6)
+private theorem rowP_0_spec : RowStepSpecP rowP_0 (DenseFam.m3 DenseFamM3.RHA) := by row_tac_pz rowP_0
+private theorem rowP_1_spec : RowStepSpecP rowP_1 (DenseFam.m3 DenseFamM3.RHB) := by row_tac_pz rowP_1
+private theorem rowP_2_spec : RowStepSpecP rowP_2 (DenseFam.m3 DenseFamM3.azim_sum) := by row_tac_pn rowP_2
+private theorem rowP_3_spec : RowStepSpecP rowP_3 (DenseFam.m3 DenseFamM3.azim_sum_neg) := by row_tac_pn rowP_3
+private theorem rowP_4_spec : RowStepSpecP rowP_4 (DenseFam.m3 DenseFamM3.ineq106) := by row_tac_pdi rowP_4
+private theorem rowP_5_spec : RowStepSpecP rowP_5 (DenseFam.m3 DenseFamM3.ineq107) := by row_tac_pd3 rowP_5
+private theorem rowP_6_spec : RowStepSpecP rowP_6 (DenseFam.m3 DenseFamM3.ineq108) := by row_tac_pd3 rowP_6
+private theorem rowP_7_spec : RowStepSpecP rowP_7 (DenseFam.m3 DenseFamM3.ineq109) := by row_tac_pd3 rowP_7
+private theorem rowP_9_spec : RowStepSpecP rowP_9 (DenseFam.m3 DenseFamM3.ineq111) := by row_tac_pd3 rowP_9
+private theorem rowP_10_spec : RowStepSpecP rowP_10 (DenseFam.m3 DenseFamM3.ineq112) := by row_tac_pd3 rowP_10
+private theorem rowP_11_spec : RowStepSpecP rowP_11 (DenseFam.m3 DenseFamM3.ineq113) := by row_tac_pd3 rowP_11
+private theorem rowP_12_spec : RowStepSpecP rowP_12 (DenseFam.m3 DenseFamM3.ineq114) := by row_tac_pd3 rowP_12
+private theorem rowP_13_spec : RowStepSpecP rowP_13 (DenseFam.m3 DenseFamM3.ineq115) := by row_tac_pd3 rowP_13
+private theorem rowP_15_spec : RowStepSpecP rowP_15 (DenseFam.m3 DenseFamM3.ineq117) := by row_tac_pd3 rowP_15
+private theorem rowP_16_spec : RowStepSpecP rowP_16 (DenseFam.m3 DenseFamM3.ineq119) := by row_tac_pd4 rowP_16
+private theorem rowP_17_spec : RowStepSpecP rowP_17 (DenseFam.m3 DenseFamM3.ineq120) := by row_tac_pd4 rowP_17
+private theorem rowP_18_spec : RowStepSpecP rowP_18 (DenseFam.m3 DenseFamM3.ln_def) := by row_tac_pz rowP_18
+private theorem rowP_19_spec : RowStepSpecP rowP_19 (DenseFam.m3 DenseFamM3.ln_def_neg) := by row_tac_pz rowP_19
+private theorem rowP_20_spec : RowStepSpecP rowP_20 (DenseFam.m3 DenseFamM3.rhazim_sum) := by row_tac_pn rowP_20
+private theorem rowP_21_spec : RowStepSpecP rowP_21 (DenseFam.m3 DenseFamM3.rhazim_sum_neg) := by row_tac_pn rowP_21
+private theorem rowP_22_spec : RowStepSpecP rowP_22 (DenseFam.m3 DenseFamM3.rho_def) := by row_tac_pz rowP_22
+private theorem rowP_23_spec : RowStepSpecP rowP_23 (DenseFam.m3 DenseFamM3.rho_def_neg) := by row_tac_pz rowP_23
+private theorem rowP_25_spec : RowStepSpecP rowP_25 (DenseFam.m3 DenseFamM3.sol_sum3_neg) := by row_tac_pf rowP_25
+private theorem rowP_32_spec : RowStepSpecP rowP_32 (DenseFam.m3 DenseFamM3.tau4) := by row_tac_pd4 rowP_32
+private theorem rowP_33_spec : RowStepSpecP rowP_33 (DenseFam.m3 DenseFamM3.tau5) := by row_tac_pd5 rowP_33
+private theorem rowP_34_spec : RowStepSpecP rowP_34 (DenseFam.m3 DenseFamM3.tau6) := by row_tac_pd6 rowP_34
+private theorem rowP_36_spec : RowStepSpecP rowP_36 (DenseFam.m3 DenseFamM3.tau_sum3_neg) := by row_tac_pf rowP_36
+private theorem rowP_38_spec : RowStepSpecP rowP_38 (DenseFam.m3 DenseFamM3.tau_sum4_neg) := by row_tac_pf rowP_38
+private theorem rowP_40_spec : RowStepSpecP rowP_40 (DenseFam.m3 DenseFamM3.tau_sum5_neg) := by row_tac_pf rowP_40
+private theorem rowP_42_spec : RowStepSpecP rowP_42 (DenseFam.m3 DenseFamM3.tau_sum6_neg) := by row_tac_pf rowP_42
+private theorem rowP_43_spec : RowStepSpecP rowP_43 (DenseFam.m2 DenseFamM2.crossdiag) := by row_tac_pd3 rowP_43
+private theorem rowP_44_spec : RowStepSpecP rowP_44 (DenseFam.m2 DenseFamM2.ineq100) := by row_tac_pd3 rowP_44
+private theorem rowP_45_spec : RowStepSpecP rowP_45 (DenseFam.m2 DenseFamM2.ineq101) := by row_tac_pd3 rowP_45
+private theorem rowP_46_spec : RowStepSpecP rowP_46 (DenseFam.m2 DenseFamM2.ineq102) := by row_tac_pd3 rowP_46
+private theorem rowP_47_spec : RowStepSpecP rowP_47 (DenseFam.m2 DenseFamM2.ineq103) := by row_tac_pd3 rowP_47
+private theorem rowP_48_spec : RowStepSpecP rowP_48 (DenseFam.m2 DenseFamM2.ineq104) := by row_tac_pd4 rowP_48
+private theorem rowP_49_spec : RowStepSpecP rowP_49 (DenseFam.m2 DenseFamM2.ineq105) := by row_tac_pdi rowP_49
+private theorem rowP_50_spec : RowStepSpecP rowP_50 (DenseFam.m2 DenseFamM2.ineq118) := by row_tac_pd4 rowP_50
+private theorem rowP_52_spec : RowStepSpecP rowP_52 (DenseFam.m2 DenseFamM2.ineq17) := by row_tac_pd3 rowP_52
+private theorem rowP_54_spec : RowStepSpecP rowP_54 (DenseFam.m2 DenseFamM2.ineq21) := by row_tac_pd3 rowP_54
+private theorem rowP_55_spec : RowStepSpecP rowP_55 (DenseFam.m2 DenseFamM2.ineq3) := by row_tac_pd3 rowP_55
+private theorem rowP_57_spec : RowStepSpecP rowP_57 (DenseFam.m2 DenseFamM2.ineq31) := by row_tac_pd3 rowP_57
+private theorem rowP_58_spec : RowStepSpecP rowP_58 (DenseFam.m2 DenseFamM2.ineq35) := by row_tac_pd3 rowP_58
+private theorem rowP_59_spec : RowStepSpecP rowP_59 (DenseFam.m2 DenseFamM2.ineq38) := by row_tac_pd3 rowP_59
+private theorem rowP_62_spec : RowStepSpecP rowP_62 (DenseFam.m2 DenseFamM2.ineq49) := by row_tac_pd3 rowP_62
+private theorem rowP_64_spec : RowStepSpecP rowP_64 (DenseFam.m2 DenseFamM2.ineq53) := by row_tac_pd3 rowP_64
+private theorem rowP_65_spec : RowStepSpecP rowP_65 (DenseFam.m2 DenseFamM2.ineq6) := by row_tac_pd3 rowP_65
+private theorem rowP_67_spec : RowStepSpecP rowP_67 (DenseFam.m2 DenseFamM2.ineq73) := by row_tac_pd4 rowP_67
+private theorem rowP_68_spec : RowStepSpecP rowP_68 (DenseFam.m2 DenseFamM2.ineq74) := by row_tac_pd4 rowP_68
+private theorem rowP_69_spec : RowStepSpecP rowP_69 (DenseFam.m2 DenseFamM2.ineq75) := by row_tac_pd3 rowP_69
+private theorem rowP_70_spec : RowStepSpecP rowP_70 (DenseFam.m2 DenseFamM2.ineq76) := by row_tac_pd3 rowP_70
+private theorem rowP_71_spec : RowStepSpecP rowP_71 (DenseFam.m2 DenseFamM2.ineq82) := by row_tac_pd3 rowP_71
+private theorem rowP_74_spec : RowStepSpecP rowP_74 (DenseFam.m2 DenseFamM2.ineq85) := by row_tac_pd3 rowP_74
+private theorem rowP_75_spec : RowStepSpecP rowP_75 (DenseFam.m2 DenseFamM2.ineq86) := by row_tac_pd3 rowP_75
+private theorem rowP_79_spec : RowStepSpecP rowP_79 (DenseFam.m2 DenseFamM2.ineq95) := by row_tac_pd3 rowP_79
+private theorem rowP_80_spec : RowStepSpecP rowP_80 (DenseFam.m2 DenseFamM2.ineq96) := by row_tac_pd3 rowP_80
+private theorem rowP_82_spec : RowStepSpecP rowP_82 (DenseFam.m2 DenseFamM2.ineq98) := by row_tac_pd3 rowP_82
+private theorem rowP_83_spec : RowStepSpecP rowP_83 (DenseFam.m2 DenseFamM2.ineq99) := by row_tac_pd3 rowP_83
+private theorem rowP_84_spec : RowStepSpecP rowP_84 (DenseFam.m2 DenseFamM2.perimZ) := by row_tac_pd4 rowP_84
+private theorem rowP_85_spec : RowStepSpecP rowP_85 (DenseFam.m2 DenseFamM2.tau5h) := by row_tac_pd5 rowP_85
+private theorem rowP_86_spec : RowStepSpecP rowP_86 (DenseFam.m2 DenseFamM2.tauB4h) := by row_tac_pd4 rowP_86
+private theorem rowP_88_spec : RowStepSpecP rowP_88 (DenseFam.mx DenseFamMX.RHBHI) := by row_tac_pdi rowP_88
+private theorem rowP_89_spec : RowStepSpecP rowP_89 (DenseFam.mx DenseFamMX.RHBLO) := by row_tac_pdi rowP_89
+private theorem rowP_90_spec : RowStepSpecP rowP_90 (DenseFam.mx DenseFamMX.ineq0) := by row_tac_pd3 rowP_90
+private theorem rowP_91_spec : RowStepSpecP rowP_91 (DenseFam.mx DenseFamMX.ineq1) := by row_tac_pd3 rowP_91
+private theorem rowP_92_spec : RowStepSpecP rowP_92 (DenseFam.mx DenseFamMX.ineq10) := by row_tac_pd3 rowP_92
+private theorem rowP_93_spec : RowStepSpecP rowP_93 (DenseFam.mx DenseFamMX.ineq11) := by row_tac_pd3 rowP_93
+private theorem rowP_94_spec : RowStepSpecP rowP_94 (DenseFam.mx DenseFamMX.ineq13) := by row_tac_pd3 rowP_94
+private theorem rowP_96_spec : RowStepSpecP rowP_96 (DenseFam.mx DenseFamMX.ineq15) := by row_tac_pd3 rowP_96
+private theorem rowP_97_spec : RowStepSpecP rowP_97 (DenseFam.mx DenseFamMX.ineq16) := by row_tac_pd3 rowP_97
+private theorem rowP_98_spec : RowStepSpecP rowP_98 (DenseFam.mx DenseFamMX.ineq18) := by row_tac_pd3 rowP_98
+private theorem rowP_101_spec : RowStepSpecP rowP_101 (DenseFam.mx DenseFamMX.ineq22) := by row_tac_pd3 rowP_101
+private theorem rowP_102_spec : RowStepSpecP rowP_102 (DenseFam.mx DenseFamMX.ineq23) := by row_tac_pd3 rowP_102
+private theorem rowP_104_spec : RowStepSpecP rowP_104 (DenseFam.mx DenseFamMX.ineq25) := by row_tac_pd3 rowP_104
+private theorem rowP_106_spec : RowStepSpecP rowP_106 (DenseFam.mx DenseFamMX.ineq27) := by row_tac_pd3 rowP_106
+private theorem rowP_109_spec : RowStepSpecP rowP_109 (DenseFam.mx DenseFamMX.ineq32) := by row_tac_pd3 rowP_109
+private theorem rowP_110_spec : RowStepSpecP rowP_110 (DenseFam.mx DenseFamMX.ineq33) := by row_tac_pd3 rowP_110
+private theorem rowP_115_spec : RowStepSpecP rowP_115 (DenseFam.mx DenseFamMX.ineq40) := by row_tac_pd3 rowP_115
+private theorem rowP_117_spec : RowStepSpecP rowP_117 (DenseFam.mx DenseFamMX.ineq42) := by row_tac_pd3 rowP_117
+private theorem rowP_118_spec : RowStepSpecP rowP_118 (DenseFam.mx DenseFamMX.ineq43) := by row_tac_pd3 rowP_118
+private theorem rowP_119_spec : RowStepSpecP rowP_119 (DenseFam.mx DenseFamMX.ineq45) := by row_tac_pd3 rowP_119
+private theorem rowP_121_spec : RowStepSpecP rowP_121 (DenseFam.mx DenseFamMX.ineq47) := by row_tac_pd3 rowP_121
+private theorem rowP_122_spec : RowStepSpecP rowP_122 (DenseFam.mx DenseFamMX.ineq48) := by row_tac_pd3 rowP_122
+private theorem rowP_124_spec : RowStepSpecP rowP_124 (DenseFam.mx DenseFamMX.ineq50) := by row_tac_pd3 rowP_124
+private theorem rowP_126_spec : RowStepSpecP rowP_126 (DenseFam.mx DenseFamMX.ineq54) := by row_tac_pd3 rowP_126
+private theorem rowP_127_spec : RowStepSpecP rowP_127 (DenseFam.mx DenseFamMX.ineq55) := by row_tac_pd3 rowP_127
+private theorem rowP_129_spec : RowStepSpecP rowP_129 (DenseFam.mx DenseFamMX.ineq57) := by row_tac_pd3 rowP_129
+private theorem rowP_133_spec : RowStepSpecP rowP_133 (DenseFam.mx DenseFamMX.ineq61) := by row_tac_pd3 rowP_133
+private theorem rowP_135_spec : RowStepSpecP rowP_135 (DenseFam.mx DenseFamMX.ineq63) := by row_tac_pd3 rowP_135
+private theorem rowP_140_spec : RowStepSpecP rowP_140 (DenseFam.mx DenseFamMX.ineq68) := by row_tac_pd3 rowP_140
+private theorem rowP_141_spec : RowStepSpecP rowP_141 (DenseFam.mx DenseFamMX.ineq69) := by row_tac_pd3 rowP_141
+private theorem rowP_145_spec : RowStepSpecP rowP_145 (DenseFam.mx DenseFamMX.ineq79) := by row_tac_pd3 rowP_145
+private theorem rowP_146_spec : RowStepSpecP rowP_146 (DenseFam.mx DenseFamMX.ineq8) := by row_tac_pd3 rowP_146
+private theorem rowP_147_spec : RowStepSpecP rowP_147 (DenseFam.mx DenseFamMX.ineq80) := by row_tac_pd3 rowP_147
+private theorem rowP_148_spec : RowStepSpecP rowP_148 (DenseFam.mx DenseFamMX.ineq81) := by row_tac_pd3 rowP_148
+private theorem rowP_154_spec : RowStepSpecP rowP_154 (DenseFam.mx DenseFamMX.yy1) := by row_tac_pd3 rowP_154
+private theorem rowP_155_spec : RowStepSpecP rowP_155 (DenseFam.mx DenseFamMX.yy2) := by row_tac_pd3 rowP_155
+private theorem grpP_0_spec : GrpStepSpecP grpP_0 0 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_0_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 1 => exact rowP_1_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_2_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 3 => exact rowP_3_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_4_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_5_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_6_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 7 => exact rowP_7_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 9 => exact rowP_9_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_10_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 11 => exact rowP_11_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 12 => exact rowP_12_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 13 => exact rowP_13_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 15 => exact rowP_15_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_1_spec : GrpStepSpecP grpP_1 16 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_16_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 1 => exact rowP_17_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_18_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 3 => exact rowP_19_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_20_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_21_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_22_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 7 => exact rowP_23_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 9 => exact rowP_25_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_2_spec : GrpStepSpecP grpP_2 32 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_32_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 1 => exact rowP_33_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_34_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_36_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_38_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 8 => exact rowP_40_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_42_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 11 => exact rowP_43_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 12 => exact rowP_44_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 13 => exact rowP_45_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 14 => exact rowP_46_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 15 => exact rowP_47_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_3_spec : GrpStepSpecP grpP_3 48 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_48_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 1 => exact rowP_49_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_50_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_52_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_54_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 7 => exact rowP_55_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 9 => exact rowP_57_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_58_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 11 => exact rowP_59_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 14 => exact rowP_62_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_4_spec : GrpStepSpecP grpP_4 64 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_64_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 1 => exact rowP_65_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 3 => exact rowP_67_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_68_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_69_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_70_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 7 => exact rowP_71_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_74_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 11 => exact rowP_75_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 15 => exact rowP_79_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_5_spec : GrpStepSpecP grpP_5 80 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_80_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_82_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 3 => exact rowP_83_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_84_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_85_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_86_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 8 => exact rowP_88_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 9 => exact rowP_89_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_90_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 11 => exact rowP_91_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 12 => exact rowP_92_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 13 => exact rowP_93_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 14 => exact rowP_94_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_6_spec : GrpStepSpecP grpP_6 96 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 0 => exact rowP_96_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 1 => exact rowP_97_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_98_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_101_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_102_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 8 => exact rowP_104_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_106_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 13 => exact rowP_109_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 14 => exact rowP_110_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_7_spec : GrpStepSpecP grpP_7 112 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 3 => exact rowP_115_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_117_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 6 => exact rowP_118_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 7 => exact rowP_119_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 9 => exact rowP_121_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_122_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 12 => exact rowP_124_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 14 => exact rowP_126_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 15 => exact rowP_127_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_8_spec : GrpStepSpecP grpP_8 128 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 1 => exact rowP_129_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 5 => exact rowP_133_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 7 => exact rowP_135_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 12 => exact rowP_140_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 13 => exact rowP_141_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem grpP_9_spec : GrpStepSpecP grpP_9 144 := by intro _ _ _ _ _ _ lo _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; match lo with | 1 => exact rowP_145_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 2 => exact rowP_146_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 3 => exact rowP_147_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 4 => exact rowP_148_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 10 => exact rowP_154_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | 11 => exact rowP_155_spec _ _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun | n + 16 => omega
+private theorem stepRowP_spec dgc m pdc dps pr s1 word allRows rest cont ret (hm : CacheMetaOk dgc m) (hv : PackedValid dgc pdc)
+    (hs1 : s1 = selP (prToNat pr) 1000 10000 100000 1000000 10000000) (hnone : ret none = false) (hcont : RowContOkP dgc dps (prToNat pr) allRows rest cont ret)
+    aP aN tP tN gp gn t (hall : runDenseRows dgc dps (prToNat pr) allRows .e 0 0 = runDenseRows dgc dps (prToNat pr) (word :: rest) t gp gn)
+    (htP : tP = t.totP) (htN : tN = t.totN) (hmP : tP < LIM64 → SlotMatch aP t.accP tP) (hmN : tN < LIM64 → SlotMatch aN t.accN tN)
+    (hrun : stepRowP m pdc dps pr s1 word aP aN tP tN gp gn cont = true) : ret (runDenseRows dgc dps (prToNat pr) (word :: rest) t gp gn) = true := by
+  unfold stepRowP at hrun; dsimp only at hrun
+  change runDenseRows dgc dps (prToNat pr) allRows .e 0 0 = (match decodeDenseFam (Nat.land word 255) with | none => none | some fam => optRun dgc dps (prToNat pr) rest (denseRowStep dgc dps (prToNat pr) fam (Nat.land (Nat.shiftRight word 8) 127) (Nat.shiftRight word 15) t gp gn)) at hall
+  change ret (match decodeDenseFam (Nat.land word 255) with | none => none | some fam => optRun dgc dps (prToNat pr) rest (denseRowStep dgc dps (prToNat pr) fam (Nat.land (Nat.shiftRight word 8) 127) (Nat.shiftRight word 15) t gp gn)) = true
+  generalize Nat.land word 255 = fcode at hall hrun ⊢; generalize Nat.land (Nat.shiftRight word 8) 127 = i at hall hrun ⊢; generalize Nat.shiftRight word 15 = mult at hall hrun ⊢
+  cases hle : Nat.ble fcode 155 with
+  | false => rw [hle] at hrun; cases hrun
+  | true =>
+    rw [hle] at hrun; have hlt : fcode < 156 := by have := Nat.ble_eq.mp hle; omega
+    have hhi_eq : Nat.shiftRight fcode 4 = fcode / 16 := by rw [nat_shr_def, Nat.shiftRight_eq_div_pow]
+    have hlo_eq : Nat.land fcode 15 = fcode % 16 := by simpa [nat_land_def] using Nat.and_two_pow_sub_one_eq_mod fcode 4
+    have hlo_lt : fcode % 16 < 16 := Nat.mod_lt fcode (by decide)
+    rw [show decodeDenseFam fcode = decodeDenseFam (16 * (fcode / 16) + fcode % 16) by rw [Nat.div_add_mod]] at hall ⊢; simp only [hhi_eq, hlo_eq] at hrun
+    have hfc : 16 * (fcode / 16) + fcode % 16 < 156 := by rw [Nat.div_add_mod]; exact hlt
+    generalize fcode / 16 = h at hall hrun hfc ⊢
+    match h with
+    | 0 => exact grpP_0_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 1 => exact grpP_1_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 2 => exact grpP_2_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 3 => exact grpP_3_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 4 => exact grpP_4_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 5 => exact grpP_5_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 6 => exact grpP_6_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 7 => exact grpP_7_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 8 => exact grpP_8_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | 9 => exact grpP_9_spec _ _ _ _ _ _ _ _ _ hlo_lt (by omega) _ _ _ _ hm hv hs1 hnone hcont _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+    | n + 10 => omega
+private theorem finish64P_sound dgc m dps infeas pr allRows t aP aN tP tN gp gn (hm : CacheMetaOk dgc m)
+    (hall : runDenseRows dgc dps (prToNat pr) allRows .e 0 0 = some (t, gp, gn)) (htP : tP = t.totP) (htN : tN = t.totN)
+    (hmP : tP < LIM64 → SlotMatch aP t.accP tP) (hmN : tN < LIM64 → SlotMatch aN t.accN tN) (hrun : finish64P m dps infeas pr aP aN tP tN gp gn = true) :
+    checkDenseLeafSpec dgc dps infeas (prToNat pr) allRows = true := by
+  rw [← finish64_eq dgc dps infeas pr allRows t aP aN tP tN gp gn hall htP htN hmP hmN]
+  unfold finish64P at hrun; unfold finish64; rw [hm.elems, hm.nE, hm.edgeClasses, hm.nF, hm.nD] at hrun
+  cases hp : Nat.ble (Nat.succ tP) LIM64 with
+  | false => rw [hp] at hrun; cases hrun
+  | true =>
+    rw [hp] at hrun
+    cases hn : Nat.ble (Nat.succ tN) LIM64 with
+    | false => rw [hn] at hrun; cases hrun
+    | true => rw [hn] at hrun; exact hrun
+private theorem runDenseRowsP_sound dgc m pdc dps infeas pr allRows s1 (hm : CacheMetaOk dgc m) (hv : PackedValid dgc pdc) (hs1 : s1 = selP (prToNat pr) 1000 10000 100000 1000000 10000000) :
+    ∀ rows, RowContOkP dgc dps (prToNat pr) allRows rows (runDenseRowsP m pdc dps infeas pr s1 rows) (fun res => match res with | none => false | some _ => checkDenseLeafSpec dgc dps infeas (prToNat pr) allRows) := by
+  intro rows; induction rows with
+  | nil => intro _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; exact finish64P_sound _ _ _ _ _ _ _ _ _ _ _ _ _ hm hall htP htN hmP hmN hrun
+  | cons _ _ ih => intro _ _ _ _ _ _ _ hall htP htN hmP hmN hrun; exact stepRowP_spec _ _ _ _ _ _ _ _ _ _ _ hm hv hs1 rfl ih _ _ _ _ _ _ _ hall htP htN hmP hmN hrun
+private theorem stepRowP_156 m pdc dps pr s1 aP aN tP tN gp gn cont : stepRowP m pdc dps pr s1 156 aP aN tP tN gp gn cont = false := rfl
+private theorem stepRowCmdP_eq m pdc dps pr s1 (hdims : dimsOkP m = true) (cmd : RowCmd) aP aN tP tN gp gn cont :
+    (match cmd with
+      | .r0 i k => rowP_0 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r13 i k => rowP_13 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r36 i k => rowP_36 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r22 i k => rowP_22 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r20 i k => rowP_20 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r5 i k => rowP_5 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r18 i k => rowP_18 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r6 i k => rowP_6 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r25 i k => rowP_25 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r9 i k => rowP_9 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r7 i k => rowP_7 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r10 i k => rowP_10 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r2 i k => rowP_2 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r19 i k => rowP_19 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r3 i k => rowP_3 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r12 i k => rowP_12 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r46 i k => rowP_46 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r38 i k => rowP_38 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r148 i k => rowP_148 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r145 i k => rowP_145 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r74 i k => rowP_74 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r17 i k => rowP_17 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .r45 i k => rowP_45 m pdc dps pr s1 i k aP aN tP tN gp gn cont | .r147 i k => rowP_147 m pdc dps pr s1 i k aP aN tP tN gp gn cont
+      | .other w => stepRowP m pdc dps pr s1 w aP aN tP tN gp gn cont) = stepRowP m pdc dps pr s1 cmd.toWord aP aN tP tN gp gn cont := by
+  have hd : m.nE ≤ 128 ∧ m.nF ≤ 128 ∧ m.nD ≤ 128 ∧ m.nD3 ≤ 128 ∧ m.nD4 ≤ 128 ∧ m.nD5 ≤ 128 ∧ m.nD6 ≤ 128 := by unfold dimsOkP at hdims; simp only [Bool.and_eq_true, Nat.ble_eq] at hdims; omega
+  have step_lt : ∀ fc i k, fc ≤ 155 → i < 128 → stepRowP m pdc dps pr s1 (packRowCmd fc i k) aP aN tP tN gp gn cont =
+      (let hi := Nat.shiftRight fc 4; let lo := Nat.land fc 15
+       Bool.casesOn (Nat.beq (Nat.land hi 8) 0) (Bool.casesOn (Nat.beq (Nat.land hi 4) 0) rowK_fail (Bool.casesOn (Nat.beq (Nat.land hi 2) 0) rowK_fail (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpP_9 m pdc dps pr s1 lo i k) (grpP_8 m pdc dps pr s1 lo i k))))
+         (Bool.casesOn (Nat.beq (Nat.land hi 4) 0) (Bool.casesOn (Nat.beq (Nat.land hi 2) 0) (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpP_7 m pdc dps pr s1 lo i k) (grpP_6 m pdc dps pr s1 lo i k)) (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpP_5 m pdc dps pr s1 lo i k) (grpP_4 m pdc dps pr s1 lo i k))) (Bool.casesOn (Nat.beq (Nat.land hi 2) 0) (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpP_3 m pdc dps pr s1 lo i k) (grpP_2 m pdc dps pr s1 lo i k)) (Bool.casesOn (Nat.beq (Nat.land hi 1) 0) (grpP_1 m pdc dps pr s1 lo i k) (grpP_0 m pdc dps pr s1 lo i k)))) aP aN tP tN gp gn cont) := by
+    intro fc i k hle hi; unfold stepRowP; rw [packRowCmd_fcode fc i k (by omega) hi, packRowCmd_i fc i k (by omega) hi, packRowCmd_mult fc i k (by omega) hi]; simp only [Nat.ble_eq.mpr hle]
+  cases cmd with
+  | r0 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 0 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_0; rw [ble_succ_false_of_ge hd.2.2.1 hi])
+  | r13 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 13 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_13; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r36 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 36 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_36; rw [ble_succ_false_of_ge hd.2.1 hi])
+  | r22 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 22 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_22; rw [ble_succ_false_of_ge hd.1 hi])
+  | r20 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 20 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_20; rw [ble_succ_false_of_ge hd.1 hi])
+  | r5 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 5 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_5; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r18 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 18 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_18; rw [ble_succ_false_of_ge hd.1 hi])
+  | r6 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 6 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_6; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r25 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 25 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_25; rw [ble_succ_false_of_ge hd.2.1 hi])
+  | r9 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 9 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_9; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r7 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 7 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_7; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r10 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 10 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_10; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r2 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 2 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_2; rw [ble_succ_false_of_ge hd.1 hi])
+  | r19 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 19 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_19; rw [ble_succ_false_of_ge hd.1 hi])
+  | r3 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 3 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_3; rw [ble_succ_false_of_ge hd.1 hi])
+  | r12 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 12 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_12; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r46 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 46 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_46; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r38 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 38 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_38; rw [ble_succ_false_of_ge hd.2.1 hi])
+  | r148 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 148 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_148; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r145 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 145 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_145; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r74 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 74 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_74; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r17 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 17 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_17; rw [ble_succ_false_of_ge hd.2.2.2.2.1 hi])
+  | r45 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 45 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_45; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | r147 i k => by_cases hi : i < 128 <;> first | (rw [RowCmd.toWord, step_lt 147 i k (by decide) hi]; rfl) | (rw [RowCmd.toWord, packRowCmd_eq_of_ge hi, stepRowP_156]; dsimp only; unfold rowP_147; rw [ble_succ_false_of_ge hd.2.2.2.1 hi])
+  | other w => rfl
+private theorem runDenseRowsCmdP_eq m pdc dps infeas pr s1 (hdims : dimsOkP m = true) :
+    ∀ cmds aP aN tP tN gp gn, runDenseRowsCmdP m pdc dps infeas pr s1 cmds aP aN tP tN gp gn = runDenseRowsP m pdc dps infeas pr s1 (cmds.map RowCmd.toWord) aP aN tP tN gp gn := by
+  intro cmds; induction cmds with | nil => intros; rfl | cons cmd rest ih =>
+    intro aP aN tP tN gp gn
+    have hc : runDenseRowsCmdP m pdc dps infeas pr s1 rest = runDenseRowsP m pdc dps infeas pr s1 (rest.map RowCmd.toWord) := by funext a1 a2 a3 a4 a5 a6; exact ih a1 a2 a3 a4 a5 a6
+    have hrhs : runDenseRowsP m pdc dps infeas pr s1 ((cmd :: rest).map RowCmd.toWord) aP aN tP tN gp gn =
+        stepRowP m pdc dps pr s1 cmd.toWord aP aN tP tN gp gn (runDenseRowsP m pdc dps infeas pr s1 (rest.map RowCmd.toWord)) := rfl
+    rw [hrhs, ← hc]
+    exact stepRowCmdP_eq m pdc dps pr s1 hdims cmd aP aN tP tN gp gn (runDenseRowsCmdP m pdc dps infeas pr s1 rest)
+private theorem checkDenseLeafCmdP_pr_sound dgc m pdc dps infeas pr s1 (cmds : List RowCmd) (hm : CacheMetaOk dgc m) (hv : PackedValid dgc pdc)
+    (hs1 : s1 = selP (prToNat pr) 1000 10000 100000 1000000 10000000) (hrun : runDenseRowsP m pdc dps infeas pr s1 (cmds.map RowCmd.toWord) 0 0 0 0 0 0 = true) :
+    checkDenseLeaf dgc dps infeas (prToNat pr) (cmds.map RowCmd.toWord) = true := by
+  rw [checkDenseLeaf_eq_spec]; have h := runDenseRowsP_sound dgc m pdc dps infeas pr (cmds.map RowCmd.toWord) s1 hm hv hs1 (cmds.map RowCmd.toWord) 0 0 0 0 0 0 .e rfl rfl rfl (fun _ => slotMatch_zero) (fun _ => slotMatch_zero) hrun
+  cases hr : runDenseRows dgc dps (prToNat pr) (cmds.map RowCmd.toWord) .e 0 0 with | none => rw [hr] at h; cases h | some _ => rw [hr] at h; exact h
+public theorem checkDenseLeafCmdP_sound dgc m pdc dps infeas p cmds (hm : CacheMetaOk dgc m) (hv : PackedValid dgc pdc) (h : checkDenseLeafCmdP m pdc dps infeas p cmds = true) :
+    checkDenseLeaf dgc dps infeas p (cmds.map RowCmd.toWord) = true := by
+  unfold checkDenseLeafCmdP at h
+  cases hd : dimsOkP m with
+  | false => rw [hd] at h; cases h
+  | true =>
+    rw [hd] at h; dsimp only at h
+    cases h3 : Nat.beq p 3 with
+    | true => rw [h3] at h; dsimp only at h; have := Nat.beq_eq.mp h3; subst this; rw [runDenseRowsCmdP_eq _ _ _ _ _ _ hd] at h; exact checkDenseLeafCmdP_pr_sound _ _ _ _ _ .p3 _ _ hm hv rfl h
+    | false =>
+      rw [h3] at h; dsimp only at h
+      cases h4 : Nat.beq p 4 with
+      | true => rw [h4] at h; dsimp only at h; have := Nat.beq_eq.mp h4; subst this; rw [runDenseRowsCmdP_eq _ _ _ _ _ _ hd] at h; exact checkDenseLeafCmdP_pr_sound _ _ _ _ _ .p4 _ _ hm hv rfl h
+      | false =>
+        rw [h4] at h; dsimp only at h
+        cases h5 : Nat.beq p 5 with
+        | true => rw [h5] at h; dsimp only at h; have := Nat.beq_eq.mp h5; subst this; rw [runDenseRowsCmdP_eq _ _ _ _ _ _ hd] at h; exact checkDenseLeafCmdP_pr_sound _ _ _ _ _ .p5 _ _ hm hv rfl h
+        | false =>
+          rw [h5] at h; dsimp only at h
+          cases h6 : Nat.beq p 6 with
+          | true => rw [h6] at h; dsimp only at h; have := Nat.beq_eq.mp h6; subst this; rw [runDenseRowsCmdP_eq _ _ _ _ _ _ hd] at h; exact checkDenseLeafCmdP_pr_sound _ _ _ _ _ .p6 _ _ hm hv rfl h
+          | false =>
+            rw [h6] at h; dsimp only at h
+            cases h7 : Nat.beq p 7 with
+            | true => rw [h7] at h; dsimp only at h; have := Nat.beq_eq.mp h7; subst this; rw [runDenseRowsCmdP_eq _ _ _ _ _ _ hd] at h; exact checkDenseLeafCmdP_pr_sound _ _ _ _ _ .p7 _ _ hm hv rfl h
+            | false => rw [h7] at h; cases h
+public theorem checkDenseTreeAuxP_sound : ∀ cert fs dgc m pdc dps, CacheMetaOk dgc m → PackedValid dgc pdc → checkDenseTreeAuxP fs m pdc dps cert = true → checkDenseTreeAux fs dgc dps cert.toDenseTreeCert = true
+  | .leaf infeas p rows, _, dgc, m, pdc, dps, hm, hv, h => checkDenseLeafCmdP_sound dgc m pdc dps infeas p rows hm hv h
+  | .quad v0 v1 v2 v3 k0 k1 k2 k3 k4, fs, _, _, _, _, _, _, h => by
+      simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      obtain ⟨⟨⟨⟨⟨⟨hd, hn⟩, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩ := h
+      exact ⟨⟨⟨⟨⟨⟨hd, hn⟩,
+        by cases hc : buildPackedCacheK (fs.stepQuad v0 v1 v2 v3 0) with | none => rw [hc] at h0; cases h0 | some pr => rw [hc] at h0; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k0 _ d _ _ _ hm' hv' h0⟩,
+        by cases hc : buildPackedCacheK (fs.stepQuad v0 v1 v2 v3 1) with | none => rw [hc] at h1; cases h1 | some pr => rw [hc] at h1; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k1 _ d _ _ _ hm' hv' h1⟩,
+        by cases hc : buildPackedCacheK (fs.stepQuad v0 v1 v2 v3 2) with | none => rw [hc] at h2; cases h2 | some pr => rw [hc] at h2; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k2 _ d _ _ _ hm' hv' h2⟩,
+        by cases hc : buildPackedCacheK (fs.stepQuad v0 v1 v2 v3 3) with | none => rw [hc] at h3; cases h3 | some pr => rw [hc] at h3; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k3 _ d _ _ _ hm' hv' h3⟩,
+        by cases hc : buildPackedCacheK (fs.stepQuad v0 v1 v2 v3 4) with | none => rw [hc] at h4; cases h4 | some pr => rw [hc] at h4; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k4 _ d _ _ _ hm' hv' h4⟩
+  | .pent v0 v1 v2 v3 v4 k0 k1 k2 k3 k4 k5 k6 k7 k8 k9 k10, fs, _, _, _, _, _, _, h => by
+      simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢
+      obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hd, hn⟩, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩ := h
+      exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hd, hn⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 0) with | none => rw [hc] at h0; cases h0 | some pr => rw [hc] at h0; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k0 _ d _ _ _ hm' hv' h0⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 1) with | none => rw [hc] at h1; cases h1 | some pr => rw [hc] at h1; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k1 _ d _ _ _ hm' hv' h1⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 2) with | none => rw [hc] at h2; cases h2 | some pr => rw [hc] at h2; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k2 _ d _ _ _ hm' hv' h2⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 3) with | none => rw [hc] at h3; cases h3 | some pr => rw [hc] at h3; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k3 _ d _ _ _ hm' hv' h3⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 4) with | none => rw [hc] at h4; cases h4 | some pr => rw [hc] at h4; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k4 _ d _ _ _ hm' hv' h4⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 5) with | none => rw [hc] at h5; cases h5 | some pr => rw [hc] at h5; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k5 _ d _ _ _ hm' hv' h5⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 6) with | none => rw [hc] at h6; cases h6 | some pr => rw [hc] at h6; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k6 _ d _ _ _ hm' hv' h6⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 7) with | none => rw [hc] at h7; cases h7 | some pr => rw [hc] at h7; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k7 _ d _ _ _ hm' hv' h7⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 8) with | none => rw [hc] at h8; cases h8 | some pr => rw [hc] at h8; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k8 _ d _ _ _ hm' hv' h8⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 9) with | none => rw [hc] at h9; cases h9 | some pr => rw [hc] at h9; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k9 _ d _ _ _ hm' hv' h9⟩,
+        by cases hc : buildPackedCacheK (fs.stepPent v0 v1 v2 v3 v4 10) with | none => rw [hc] at h10; cases h10 | some pr => rw [hc] at h10; obtain ⟨d, hd', hm', hv'⟩ := buildPackedCacheK_sound _ _ _ hc; rw [hd']; exact checkDenseTreeAuxP_sound k10 _ d _ _ _ hm' hv' h10⟩
+  | .tri v0 v1 v2 k0 k1, fs, dgc, m, pdc, _, hm, hv, h => by
+      simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux] at h ⊢
+      rw [show findTriFaceM m v0 v1 v2 = findTriFace dgc v0 v1 v2 by unfold findTriFaceM findTriFace; rw [hm.rawPairNat], show findEdgeIdxM m v0 v1 = findEdgeIdx dgc v0 v1 by unfold findEdgeIdxM findEdgeIdx; rw [hm.edgeIdxNat], show findEdgeIdxM m v1 v2 = findEdgeIdx dgc v1 v2 by unfold findEdgeIdxM findEdgeIdx; rw [hm.edgeIdxNat], show findEdgeIdxM m v2 v0 = findEdgeIdx dgc v2 v0 by unfold findEdgeIdxM findEdgeIdx; rw [hm.edgeIdxNat]] at h
+      cases hf : findTriFace dgc v0 v1 v2 with | none => rw [hf] at h; cases h | some fi =>
+      cases h01 : findEdgeIdx dgc v0 v1 with | none => rw [hf, h01] at h; cases h | some e01 =>
+      cases h12 : findEdgeIdx dgc v1 v2 with | none => rw [hf, h01, h12] at h; cases h | some e12 =>
+      cases h20 : findEdgeIdx dgc v2 v0 with | none => rw [hf, h01, h12, h20] at h; cases h | some e20 =>
+      rw [hf, h01, h12, h20] at h; dsimp only at h ⊢; rw [Bool.and_eq_true] at h ⊢
+      exact ⟨checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.1, checkDenseTreeAuxP_sound k1 fs dgc m pdc _ hm hv h.2⟩
+  | .s218 _ k0 k1, fs, dgc, m, pdc, _, hm, hv, h => by simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢; exact ⟨⟨h.1.1, checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.1.2⟩, checkDenseTreeAuxP_sound k1 fs dgc m pdc _ hm hv h.2⟩
+  | .s236 _ k0 k1, fs, dgc, m, pdc, _, hm, hv, h => by simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, Bool.and_eq_true] at h ⊢; exact ⟨⟨h.1.1, checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.1.2⟩, checkDenseTreeAuxP_sound k1 fs dgc m pdc _ hm hv h.2⟩
+  | .edge v0 v1 _ k0 k1, fs, dgc, m, pdc, _, hm, hv, h => by
+      simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux] at h ⊢; rw [show findEdgeIdxM m v0 v1 = findEdgeIdx dgc v0 v1 by unfold findEdgeIdxM findEdgeIdx; rw [hm.edgeIdxNat]] at h
+      cases h01 : findEdgeIdx dgc v0 v1 with | none => rw [h01] at h; cases h | some e01 =>
+      rw [h01] at h; dsimp only at h ⊢; rw [Bool.and_eq_true] at h ⊢
+      exact ⟨checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.1, checkDenseTreeAuxP_sound k1 fs dgc m pdc _ hm hv h.2⟩
+  | .addBig v0 v1 v2 k0, fs, dgc, m, pdc, _, hm, hv, h => by
+      simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux] at h ⊢; rw [show findTriFaceM m v0 v1 v2 = findTriFace dgc v0 v1 v2 by unfold findTriFaceM findTriFace; rw [hm.rawPairNat], show findEdgeIdxM m v0 v1 = findEdgeIdx dgc v0 v1 by unfold findEdgeIdxM findEdgeIdx; rw [hm.edgeIdxNat]] at h
+      cases hf : findTriFace dgc v0 v1 v2 with | none => rw [hf] at h; cases h | some fi =>
+      cases h01 : findEdgeIdx dgc v0 v1 with | none => rw [hf, h01] at h; cases h | some e01 =>
+      rw [hf, h01] at h; dsimp only at h ⊢; rw [Bool.and_eq_true] at h ⊢
+      exact ⟨h.1, checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.2⟩
+  | .mid _ _ k0, fs, dgc, m, pdc, _, hm, hv, h => by simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, hm.nE, hm.elemMask, Bool.and_eq_true] at h ⊢; exact ⟨h.1, checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.2⟩
+  | .high _ k0, fs, dgc, m, pdc, _, hm, hv, h => by simp only [checkDenseTreeAuxP, DenseTreeCertC.toDenseTreeCert, checkDenseTreeAux, hm.nE, hm.elemMask, Bool.and_eq_true] at h ⊢; exact ⟨h.1, checkDenseTreeAuxP_sound k0 fs dgc m pdc _ hm hv h.2⟩
+public theorem checkDenseFaceP_sound (fs : DenseFaceState) (cert : DenseTreeCertC) (h : checkDenseFaceP fs cert = true) : checkDenseFace fs cert.toDenseTreeCert = true := by
+  unfold checkDenseFaceP at h; unfold checkDenseFace; cases hc : buildPackedCacheK fs with
+  | none => rw [hc] at h; cases h | some pr => rw [hc] at h; obtain ⟨d, hd, hm, hv⟩ := buildPackedCacheK_sound fs pr.1 pr.2 hc; rw [hd]; exact checkDenseTreeAuxP_sound cert fs d pr.1 pr.2 DenseDynState.empty hm hv h
+public theorem checkDenseTreeP_sound (rootFaces : List (List Nat)) (cert : DenseTreeCertC) (h : checkDenseTreeP rootFaces cert = true) : checkDenseTree rootFaces cert.toDenseTreeCert = true := checkDenseFaceP_sound (DenseFaceState.root rootFaces) cert h
+public theorem checkDenseM3BatchP_mem_sound (xs : List (List (List Nat) × Nat × List RowCmd)) (hchk : checkDenseM3BatchP xs = true) : ∀ x ∈ xs, checkDenseTree x.1 (.leaf false x.2.1 (x.2.2.map RowCmd.toWord)) = true :=
+  fun x hx => checkDenseTreeP_sound x.1 (.leaf false x.2.1 x.2.2) (checkDenseM3BatchP_mem xs hchk x hx)
+
 end Kepler.Text.LP.DenseCore.Core

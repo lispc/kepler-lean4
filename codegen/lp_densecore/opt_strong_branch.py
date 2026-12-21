@@ -1212,8 +1212,8 @@ def _worker_solve_static(job: dict) -> dict:
 
 def load_mx_subtrees(src_root: Path, seeds_dir: Path, t3_mx: dict):
     repo = src_root.parent
-    _arch, _surv, parts = GDF.load_s2b_seeds(repo)
-    part_map = {nm: parts[nm.lower()] for nm in ("Tri", "Quad", "Pent", "Hex")}
+    arch, surv_idxs, _parts = GDF.load_s2b_seeds(repo)
+    surv_set = set(surv_idxs)
     with tarfile.open(seeds_dir / "trees_2a_all16.tar.gz", "r:gz") as tf:
         members = {
             m.name: json.loads(tf.extractfile(m).read())
@@ -1234,7 +1234,11 @@ def load_mx_subtrees(src_root: Path, seeds_dir: Path, t3_mx: dict):
     for gi, hid, cls in GDF.MIXED16_MAP:
         m = re.match(r"(\w+)\[(\d+)\]", cls)
         assert m
-        faces0 = part_map[m.group(1)][int(m.group(2))]
+        aidx = GDF.ARCH_FAMILY_OFFSETS[m.group(1)] + int(m.group(2))
+        if aidx not in surv_set:
+            continue
+        faces0 = arch[aidx]
+        assert faces0, (gi, aidx)
         dir_prefix = f"trees_2a/{gi}_{hid}"
         ov = t3_mx.get(gi, {})
 
