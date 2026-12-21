@@ -249,24 +249,34 @@ private theorem row_nat_eq (w : SBoxW) (e : SHess6) :
     (∀ r3, e.r3 = some r3 → row3Sum w e r3 = natCeilShift56 (∑ k : Fin 6, wAbs (w.get k) (e.get 3 k))) ∧
     (∀ r4, e.r4 = some r4 → row4Sum w e r4 = natCeilShift56 (∑ k : Fin 6, wAbs (w.get k) (e.get 4 k))) ∧
     (∀ r5, e.r5 = some r5 → row5Sum w r5 = natCeilShift56 (∑ k : Fin 6, wAbs (w.get k) (e.get 5 k))) := by
+  have h3 : ∀ (k : Nat) (f : SRow3 → SI), f sRow3Zero = .zero →
+      (match e.r3 with | none => 0 | some r => wAbs k (f r)) = wAbs k (f (e.r3.getD sRow3Zero)) := by
+    intro k f hf; cases e.r3 with | none => simp only [Option.getD_none, hf, wAbs] | some _ => rfl
+  have h4 : ∀ (k : Nat) (f : SRow4 → SI), f sRow4Zero = .zero →
+      (match e.r4 with | none => 0 | some r => wAbs k (f r)) = wAbs k (f (e.r4.getD sRow4Zero)) := by
+    intro k f hf; cases e.r4 with | none => simp only [Option.getD_none, hf, wAbs] | some _ => rfl
+  have h5 : ∀ (k : Nat) (f : SRow5 → SI), f sRow5Zero = .zero →
+      (match e.r5 with | none => 0 | some r => wAbs k (f r)) = wAbs k (f (e.r5.getD sRow5Zero)) := by
+    intro k f hf; cases e.r5 with | none => simp only [Option.getD_none, hf, wAbs] | some _ => rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold row0Sum
-    rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get]
-    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs]
-  · unfold row1Sum
-    rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get]
-    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs]
-  · unfold row2Sum
-    rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get]
-    cases e.r3 <;> cases e.r4 <;> cases e.r5 <;> simp [sRow3Zero, sRow4Zero, sRow5Zero, wAbs]
-  · intro r3 hr3; unfold row3Sum
-    rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get, hr3, Option.getD_some]
-    cases e.r4 <;> cases e.r5 <;> simp [sRow4Zero, sRow5Zero, wAbs]
-  · intro r4 hr4; unfold row4Sum
-    rw [Fin.sum_univ_six]; simp only [SBoxW.get, SHess6.get, hr4, Option.getD_some]
-    cases e.r5 <;> simp [sRow5Zero, wAbs]
-  · intro r5 hr5; unfold row5Sum; congr 1
-    rw [Fin.sum_univ_six]; simp [SBoxW.get, SHess6.get, hr5, Option.getD_some]
+  · unfold row0Sum; rw [Fin.sum_univ_six]
+    exact congrArg natCeilShift56 (congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl
+      (h3 w.w3 SRow3.e30 rfl)) (h4 w.w4 SRow4.e40 rfl)) (h5 w.w5 SRow5.e50 rfl))
+  · unfold row1Sum; rw [Fin.sum_univ_six]
+    exact congrArg natCeilShift56 (congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl
+      (h3 w.w3 SRow3.e31 rfl)) (h4 w.w4 SRow4.e41 rfl)) (h5 w.w5 SRow5.e51 rfl))
+  · unfold row2Sum; rw [Fin.sum_univ_six]
+    exact congrArg natCeilShift56 (congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl
+      (h3 w.w3 SRow3.e32 rfl)) (h4 w.w4 SRow4.e42 rfl)) (h5 w.w5 SRow5.e52 rfl))
+  · intro r3 hr3; unfold row3Sum; rw [Fin.sum_univ_six]
+    refine congrArg natCeilShift56 (congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_
+      (h4 w.w4 SRow4.e43 rfl)) (h5 w.w5 SRow5.e53 rfl))
+    simp only [SBoxW.get, SHess6.get, hr3, Option.getD_some]; rfl
+  · intro r4 hr4; unfold row4Sum; rw [Fin.sum_univ_six]
+    refine congrArg natCeilShift56 (congrArg₂ (· + ·) ?_ (h5 w.w5 SRow5.e54 rfl))
+    simp only [SBoxW.get, SHess6.get, hr4, Option.getD_some]; rfl
+  · intro r5 hr5; unfold row5Sum; rw [Fin.sum_univ_six]
+    simp only [SBoxW.get, SHess6.get, hr5, Option.getD_some]; rfl
 
 theorem sPB56_mem {box : SBox56} {b : CBox6} (hb : SBoxOk box b)
     {f : (Fin 6 → ℝ) → ℝ} {X : SJet56} (h : SActiveEncl box b f X)

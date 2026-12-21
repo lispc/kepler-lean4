@@ -427,7 +427,7 @@ def packWingAA1Cfg (cfg : OxDebtCfg) : WingAA1Cfg :=
   ⟨cfg.lmMask 0, cfg.lmMask 3, ok, ng0, dc1, twoDc1, cm, cB, ng0B, cmB, cVol⟩
 
 /-- Direct 0-`NNode`, 0-`Tree8`, 0-Hessian pure-`Nat` `AA1` evaluator for `oxD2WingTarget cfg`. -/
-def evalD2WingAA1 (p : WingAA1Cfg) (b : CBox6) : Option AA6 :=
+noncomputable def evalD2WingAA1 (p : WingAA1Cfg) (b : CBox6) : Option AA6 :=
   let yx0 := aaVarAndSqr 0 (b.lo 0) (b.hi 0); let y0 := yx0.1; let x0 := yx0.2
   let yx1 := aaVarAndSqr 1 (b.lo 1) (b.hi 1); let y1 := yx1.1; let x1 := yx1.2
   let yx2 := aaVarAndSqr 2 (b.lo 2) (b.hi 2); let y2 := yx2.1; let x2 := yx2.2
@@ -517,7 +517,7 @@ def pickSplitDimAA (rOpt : Option AA6) (b : CBox6) : Fin 6 :=
               (aaPackQRUp (qrRad (b.lo 2) (b.hi 2))) (aaPackQRUp (qrRad (b.lo 3) (b.hi 3)))
               (aaPackQRUp (qrRad (b.lo 4) (b.hi 4))) (aaPackQRUp (qrRad (b.lo 5) (b.hi 5)))
 
-def checkD2WingBoxAA1Depth (p : WingAA1Cfg) : Nat → CBox6 → Bool
+noncomputable def checkD2WingBoxAA1Depth (p : WingAA1Cfg) : Nat → CBox6 → Bool
   | 0, b =>
       match evalD2WingAA1 p b with
       | some r => aaPosB r
@@ -538,14 +538,14 @@ def checkD2WingBoxAA1Depth (p : WingAA1Cfg) : Nat → CBox6 → Bool
           checkD2WingBoxAA1Depth p d (boxSplitLeft b dim mid) &&
           checkD2WingBoxAA1Depth p d (boxSplitRight b dim mid)
 
-def checkD2WingLeafAA1 (p : WingAA1Cfg) (root : CBox6) (lf : LeafD2) : Bool :=
+noncomputable def checkD2WingLeafAA1 (p : WingAA1Cfg) (root : CBox6) (lf : LeafD2) : Bool :=
   let b : CBox6 := ⟨lf.lo, lf.hi⟩
   p.lmWingsOk &&
   boxSubB b root &&
   boxValidB lf.lo lf.hi &&
   checkD2WingBoxAA1Depth p 4 b
 
-def checkD2WingBatchAA1 (cfg : OxDebtCfg) (root : CBox6) (leaves : List LeafD2) : Bool :=
+noncomputable def checkD2WingBatchAA1 (cfg : OxDebtCfg) (root : CBox6) (leaves : List LeafD2) : Bool :=
   let p := packWingAA1Cfg cfg
   p.lmWingsOk && leaves.all (checkD2WingLeafAA1 p root)
 
@@ -565,7 +565,7 @@ inductive WingSplitTree where
   | node (dim : Nat) (mid : QR) (left right : WingSplitTree)
 
 /-- Flat-coordinate pure-`Nat` `AA1` evaluator for `oxD2WingTarget cfg` (zero `CBox6` closures). -/
-def evalD2WingAA1Flat (p : WingAA1Cfg)
+noncomputable def evalD2WingAA1Flat (p : WingAA1Cfg)
     (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR) : Option AA6 :=
   let yx0 := aaVarAndSqr 0 l0 h0; let y0 := yx0.1; let x0 := yx0.2
   let yx1 := aaVarAndSqr 1 l1 h1; let y1 := yx1.1; let x1 := yx1.2
@@ -633,7 +633,7 @@ def evalD2WingAA1Flat (p : WingAA1Cfg)
       some (aaSub (aaMul alg1 (aaMul y1dX1 invD)) mAlg1)
   | _, _, _ => none
 
-def checkD2WingTreeAux (p : WingAA1Cfg) :
+noncomputable def checkD2WingTreeAux (p : WingAA1Cfg) :
     WingSplitTree → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → Bool
   | .leaf, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5 =>
       Option.casesOn (evalD2WingAA1Flat p l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5) false aaPosB
@@ -652,7 +652,7 @@ def checkD2WingTreeAux (p : WingAA1Cfg) :
       | _ => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 mid &&
              checkD2WingTreeAux p tr l0 l1 l2 l3 l4 mid h0 h1 h2 h3 h4 h5
 
-def checkD2WingTree (cfg : OxDebtCfg) (t : WingSplitTree) (root : CBox6) : Bool :=
+noncomputable def checkD2WingTree (cfg : OxDebtCfg) (t : WingSplitTree) (root : CBox6) : Bool :=
   let p := packWingAA1Cfg cfg
   p.lmWingsOk &&
   checkD2WingTreeAux p t

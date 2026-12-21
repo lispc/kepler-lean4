@@ -93,7 +93,7 @@ def packConcavAA1Cfg (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) : ConcavAA1Cfg
   ⟨gQ, lm, cB, cC, hasB, ng0, dc1, twoDc1, cm, cBa, cVol⟩
 
 /-- Flat-coordinate pure-`Nat` `AA6` evaluator for `-sqrt(Delta) * ∂²F/∂y₁²` (zero closures). -/
-def evalD2Slot1AA1Flat (p : ConcavAA1Cfg)
+noncomputable def evalD2Slot1AA1Flat (p : ConcavAA1Cfg)
     (lm0 lm1 lm2 lm3 lm4 lm5 : Bool) (bIdx : Nat)
     (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR) : Option AA6 :=
   let yx0 := aaVarAndSqr 0 l0 h0; let y0 := yx0.1; let x0 := yx0.2
@@ -174,7 +174,7 @@ def evalD2Slot1AA1Flat (p : ConcavAA1Cfg)
   | _, _, _ => none
 
 /-- Evaluate `-sqrt(Delta) * ∂²F/∂y₁²` in `AA6` for arbitrary `lmMask`, `gQ`, and `cB` at `bIdx`. -/
-def evalD2Slot1AA1 (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) (b : CBox6) : Option AA6 :=
+noncomputable def evalD2Slot1AA1 (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) (b : CBox6) : Option AA6 :=
   evalD2Slot1AA1Flat p (lm 0) (lm 1) (lm 2) (lm 3) (lm 4) (lm 5) bIdx.val
     (b.lo 0) (b.lo 1) (b.lo 2) (b.lo 3) (b.lo 4) (b.lo 5)
     (b.hi 0) (b.hi 1) (b.hi 2) (b.hi 3) (b.hi 4) (b.hi 5)
@@ -197,7 +197,7 @@ inductive SplitTree where
   | leaf
   | node (dim : Nat) (mid : QR) (left right : SplitTree)
 
-def checkD2Slot1TreeAux (p : ConcavAA1Cfg)
+noncomputable def checkD2Slot1TreeAux (p : ConcavAA1Cfg)
     (lm0 lm1 lm2 lm3 lm4 lm5 : Bool) (bIdx : Nat) :
     SplitTree → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → Bool
   | .leaf, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5 =>
@@ -218,14 +218,14 @@ def checkD2Slot1TreeAux (p : ConcavAA1Cfg)
       | _ => checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 mid &&
              checkD2Slot1TreeAux p lm0 lm1 lm2 lm3 lm4 lm5 bIdx tr l0 l1 l2 l3 l4 mid h0 h1 h2 h3 h4 h5
 
-def checkD2Slot1Tree (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6)
+noncomputable def checkD2Slot1Tree (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6)
     (t : SplitTree) (b : CBox6) : Bool :=
   checkD2Slot1TreeAux p (lm 0) (lm 1) (lm 2) (lm 3) (lm 4) (lm 5) bIdx.val t
     (b.lo 0) (b.lo 1) (b.lo 2) (b.lo 3) (b.lo 4) (b.lo 5)
     (b.hi 0) (b.hi 1) (b.hi 2) (b.hi 3) (b.hi 4) (b.hi 5)
 
 /-- Auto-bisecting `AA1` checker for `-sqrt(Delta) * ∂²F/∂y₁² > 0` on `b`. -/
-def checkD2Slot1AA1Depth (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) :
+noncomputable def checkD2Slot1AA1Depth (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6) :
     Nat → CBox6 → Bool
   | 0, b =>
       Bool.casesOn (boxValidB b.lo b.hi) false
@@ -248,7 +248,7 @@ def checkD2Slot1AA1Depth (p : ConcavAA1Cfg) (lm : Fin 6 → Bool) (bIdx : Fin 6)
              checkD2Slot1AA1Depth p lm bIdx d (boxSplitRight b dim mid))
 
 /-- Check concavity along arbitrary axis `ax : Fin 6` by permuting `ax` into slot `1`. -/
-def checkD2AxisAA1 (p : ConcavAA1Cfg) (ax : Fin 6) (fuel : Nat) (b : CBox6) : Bool :=
+noncomputable def checkD2AxisAA1 (p : ConcavAA1Cfg) (ax : Fin 6) (fuel : Nat) (b : CBox6) : Bool :=
   let inv := tetInv ax
   let lm' : Fin 6 → Bool := fun i => p.lm (inv i)
   let bIdx' : Fin 6 := tetPerm ax 0
@@ -313,7 +313,7 @@ def siHullPos (a b : SI) : Option SI :=
   | _, _ => none
 
 /-- Zero-witness pure-`SI` checker certifying `0 < restGamma4Target cfg x` on a tight corner box. -/
-def checkCornerG4 (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) (b : CBox6) : Bool :=
+noncomputable def checkCornerG4 (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) (b : CBox6) : Bool :=
   Bool.casesOn (boxValidB b.lo b.hi) false <|
   Option.casesOn (siHullPos (siPackQR56K (b.lo 0)) (siPackQR56K (b.hi 0))) false fun y0 =>
   Option.casesOn (siHullPos (siPackQR56K (b.lo 1)) (siPackQR56K (b.hi 1))) false fun y1 =>
@@ -366,7 +366,7 @@ def checkCornerG4 (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) (b : CBox6) : Boo
 
 /-! ## 4. Full 6D -> 0D Recursive Concavity Closure Checker -/
 
-def checkCornersOnly (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) : List (Fin 6) → CBox6 → Bool
+noncomputable def checkCornersOnly (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) : List (Fin 6) → CBox6 → Bool
   | [], b => checkCornerG4 gQ lm cB cC b
   | ax :: rest, b =>
       Bool.casesOn (boxEqDim b ax)
@@ -377,7 +377,7 @@ def checkCornersOnly (gQ : QR) (lm : Fin 6 → Bool) (cB cC : QR) : List (Fin 6)
 /-- Certifies `∀ x ∈ tBox b, 0 < restGamma4Target ⟨gQ, lm, cB, cC, false⟩ x`
 by recursively eliminating each axis in `axes` via `checkD2AxisAA1` and checking
 all resulting corner boxes with `checkCornerG4`. -/
-def checkConcavClose (p : ConcavAA1Cfg) (fuel : Nat) : List (Fin 6) → CBox6 → Bool
+noncomputable def checkConcavClose (p : ConcavAA1Cfg) (fuel : Nat) : List (Fin 6) → CBox6 → Bool
   | [], b => checkCornerG4 p.gQ p.lm p.cB p.cC b
   | ax :: rest, b =>
       Bool.casesOn (boxEqDim b ax)

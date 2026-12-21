@@ -89,7 +89,7 @@ def si32 : SI := siPackQR56K ⟨32, 0⟩
 /-! ## 3. Exact Closed-Form Evaluators for All 4 `IyouSharpV2` Slots -/
 
 /-- `target_hS1` (0 `sqrt`, 0 `atan`). -/
-def evalIyouHS1AJ (box : SBox56) : AJ :=
+noncomputable def evalIyouHS1AJ (box : SBox56) : AJ :=
   let m := iyMul box
   let y1 := iyCoord 0 box.c.c0
   let y4 := iyCoord 3 box.c.c3
@@ -103,7 +103,7 @@ def evalIyouHS1AJ (box : SBox56) : AJ :=
   aSub (aSub (aMulK ds siC1Iyou) (aMulK ddh siC2Iyou)) dv
 
 /-- `target_hS4` (1 `sqrt`, 0 `atan`). -/
-def evalIyouHS4AJ (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalIyouHS4AJ (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
     let m := iyMul box
@@ -121,7 +121,7 @@ def evalIyouHS4AJ (sq : List QR) (box : SBox56) : Option AJ :=
   | _ => none
 
 /-- `target_hSlice` (2 `sqrt`, 3 `atan`). -/
-def evalIyouHSliceAJ (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalIyouHSliceAJ (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3, s4, s5, s6, s7] =>
     let m := iyMul box
@@ -148,7 +148,7 @@ def evalIyouHSliceAJ (sq : List QR) (box : SBox56) : Option AJ :=
   | _ => none
 
 /-- `target_hS2` (1 `sqrt`, 0 `atan`). -/
-def evalIyouHS2AJ (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalIyouHS2AJ (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
     let m := iyMul box
@@ -184,7 +184,7 @@ def evalIyouHS2AJ (sq : List QR) (box : SBox56) : Option AJ :=
 inductive IyouSpec where
   | hS1 | hS4 | hSlice | hS2
 
-def IyouSpec.eval (sp : IyouSpec) (sqrts : List QR) (box : SBox56) : Option SJet56 :=
+noncomputable def IyouSpec.eval (sp : IyouSpec) (sqrts : List QR) (box : SBox56) : Option SJet56 :=
   match sp with
   | .hS1 => some (ajToSJet box (evalIyouHS1AJ box))
   | .hS4 => Option.map (ajToSJet box) (evalIyouHS4AJ sqrts box)
@@ -195,7 +195,7 @@ inductive IyouTree where
   | k2t (sqrts : List QR) : IyouTree
   | bisect (dim : Fin 6) (cut : QR) (l r : IyouTree) : IyouTree
 
-def checkIyouTree (sp : IyouSpec) : CBox6 → IyouTree → Bool
+noncomputable def checkIyouTree (sp : IyouSpec) : CBox6 → IyouTree → Bool
   | cur, .k2t sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur

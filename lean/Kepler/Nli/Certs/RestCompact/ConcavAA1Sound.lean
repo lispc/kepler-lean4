@@ -1065,6 +1065,18 @@ theorem d2Slot1_of_depth {gQ : QR} {lmG lm : Fin 6 → Bool} {bIdx : Fin 6} {cB 
     D2Slot1OK gQ lm bIdx cB b :=
   checkD2Slot1AA1Depth_sound gQ lmG lm bIdx cB cC d b hchk
 
+private theorem tBox_mem_mk6 {l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR} {y : Fin 6 → ℝ}
+    (c0 : (qrVal l0 : ℝ) ≤ y 0 ∧ y 0 ≤ (qrVal h0 : ℝ))
+    (c1 : (qrVal l1 : ℝ) ≤ y 1 ∧ y 1 ≤ (qrVal h1 : ℝ))
+    (c2 : (qrVal l2 : ℝ) ≤ y 2 ∧ y 2 ≤ (qrVal h2 : ℝ))
+    (c3 : (qrVal l3 : ℝ) ≤ y 3 ∧ y 3 ≤ (qrVal h3 : ℝ))
+    (c4 : (qrVal l4 : ℝ) ≤ y 4 ∧ y 4 ≤ (qrVal h4 : ℝ))
+    (c5 : (qrVal l5 : ℝ) ≤ y 5 ∧ y 5 ≤ (qrVal h5 : ℝ)) :
+    (tBox ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩).mem y := fun j =>
+  match j with
+  | ⟨0, _⟩ => c0 | ⟨1, _⟩ => c1 | ⟨2, _⟩ => c2
+  | ⟨3, _⟩ => c3 | ⟨4, _⟩ => c4 | ⟨5, _⟩ => c5
+
 private theorem checkD2Slot1TreeAux_sound (gQ : QR) (lmG lm : Fin 6 → Bool) (bIdx : Fin 6) (cB cC : QR) :
     ∀ (t : SplitTree) (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR),
       checkD2Slot1TreeAux (packConcavAA1Cfg gQ lmG cB cC)
@@ -1083,59 +1095,56 @@ private theorem checkD2Slot1TreeAux_sound (gQ : QR) (lmG lm : Fin 6 → Bool) (b
             l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 r he hx
           exact ⟨hD, hUa, hUb, aaPosB_pos (fun i => (boxU_spec hx i).1) hmem hchk⟩
   | .node dim mid tl tr, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5, hchk, x, hx => by
-      have step : ∀ (i : Fin 6)
-          (hl : ∀ y, (tBox ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩).mem y → y i ≤ (qrVal mid : ℝ) →
-            0 < deltaXY y ∧ 0 < upsX (y 1 * y 1) (y 0 * y 0) (y 5 * y 5) ∧
-            0 < upsX (y 1 * y 1) (y 2 * y 2) (y 3 * y 3) ∧ 0 < caaD2Target gQ lm bIdx cB y)
-          (hr : ∀ y, (tBox ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩).mem y → (qrVal mid : ℝ) ≤ y i →
-            0 < deltaXY y ∧ 0 < upsX (y 1 * y 1) (y 0 * y 0) (y 5 * y 5) ∧
-            0 < upsX (y 1 * y 1) (y 2 * y 2) (y 3 * y 3) ∧ 0 < caaD2Target gQ lm bIdx cB y),
-          _ := fun i hl hr => (le_total (x i) (qrVal mid : ℝ)).elim (hl x hx) (hr x hx)
-      have hmid : (TaylorSecond.Wt0Jet.QR.toQ mid : ℝ) = (qrVal mid : ℝ) := rfl
+      have c0 : (qrVal l0 : ℝ) ≤ x 0 ∧ x 0 ≤ (qrVal h0 : ℝ) := hx 0
+      have c1 : (qrVal l1 : ℝ) ≤ x 1 ∧ x 1 ≤ (qrVal h1 : ℝ) := hx 1
+      have c2 : (qrVal l2 : ℝ) ≤ x 2 ∧ x 2 ≤ (qrVal h2 : ℝ) := hx 2
+      have c3 : (qrVal l3 : ℝ) ≤ x 3 ∧ x 3 ≤ (qrVal h3 : ℝ) := hx 3
+      have c4 : (qrVal l4 : ℝ) ≤ x 4 ∧ x 4 ≤ (qrVal h4 : ℝ) := hx 4
+      have c5 : (qrVal l5 : ℝ) ≤ x 5 ∧ x 5 ≤ (qrVal h5 : ℝ) := hx 5
       unfold checkD2Slot1TreeAux at hchk
       match dim with
       | 0 =>
           simp only [Bool.and_eq_true] at hchk
-          exact step 0
-            (fun y hy hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
-            (fun y hy hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
+          exact (le_total (x 0) (qrVal mid : ℝ)).elim
+            (fun hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 x
+              (tBox_mem_mk6 ⟨c0.1, hle⟩ c1 c2 c3 c4 c5))
+            (fun hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 x
+              (tBox_mem_mk6 ⟨hge, c0.2⟩ c1 c2 c3 c4 c5))
       | 1 =>
           simp only [Bool.and_eq_true] at hchk
-          exact step 1
-            (fun y hy hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
-            (fun y hy hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
+          exact (le_total (x 1) (qrVal mid : ℝ)).elim
+            (fun hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 x
+              (tBox_mem_mk6 c0 ⟨c1.1, hle⟩ c2 c3 c4 c5))
+            (fun hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 x
+              (tBox_mem_mk6 c0 ⟨hge, c1.2⟩ c2 c3 c4 c5))
       | 2 =>
           simp only [Bool.and_eq_true] at hchk
-          exact step 2
-            (fun y hy hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
-            (fun y hy hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
+          exact (le_total (x 2) (qrVal mid : ℝ)).elim
+            (fun hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 x
+              (tBox_mem_mk6 c0 c1 ⟨c2.1, hle⟩ c3 c4 c5))
+            (fun hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 x
+              (tBox_mem_mk6 c0 c1 ⟨hge, c2.2⟩ c3 c4 c5))
       | 3 =>
           simp only [Bool.and_eq_true] at hchk
-          exact step 3
-            (fun y hy hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
-            (fun y hy hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
+          exact (le_total (x 3) (qrVal mid : ℝ)).elim
+            (fun hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 x
+              (tBox_mem_mk6 c0 c1 c2 ⟨c3.1, hle⟩ c4 c5))
+            (fun hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 x
+              (tBox_mem_mk6 c0 c1 c2 ⟨hge, c3.2⟩ c4 c5))
       | 4 =>
           simp only [Bool.and_eq_true] at hchk
-          exact step 4
-            (fun y hy hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
-            (fun y hy hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
+          exact (le_total (x 4) (qrVal mid : ℝ)).elim
+            (fun hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 x
+              (tBox_mem_mk6 c0 c1 c2 c3 ⟨c4.1, hle⟩ c5))
+            (fun hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 x
+              (tBox_mem_mk6 c0 c1 c2 c3 ⟨hge, c4.2⟩ c5))
       | _ + 5 =>
           simp only [Bool.and_eq_true] at hchk
-          exact step 5
-            (fun y hy hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
-            (fun y hy hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 y
-              (fun j => by have := hy j; fin_cases j <;> simp_all [tBox, vec6, hmid]))
+          exact (le_total (x 5) (qrVal mid : ℝ)).elim
+            (fun hle => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tl _ _ _ _ _ _ _ _ _ _ _ _ hchk.1 x
+              (tBox_mem_mk6 c0 c1 c2 c3 c4 ⟨c5.1, hle⟩))
+            (fun hge => checkD2Slot1TreeAux_sound gQ lmG lm bIdx cB cC tr _ _ _ _ _ _ _ _ _ _ _ _ hchk.2 x
+              (tBox_mem_mk6 c0 c1 c2 c3 c4 ⟨hge, c5.2⟩))
 
 theorem d2Slot1_of_tree {gQ : QR} {lmG lm : Fin 6 → Bool} {bIdx : Fin 6} {cB cC : QR}
     {t : SplitTree} {b : CBox6}
