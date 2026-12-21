@@ -180,106 +180,133 @@ private theorem qrS8Lo_eq : (qrToQ qrS8Lo : ℝ) = (1414213562373 / 500000000000
 private theorem qrS8Hi_eq : (qrToQ qrS8Hi : ℝ) = (2828427124747 / 1000000000000 : ℝ) := qrToQ_rat_eq qrS8Hi 2828427124747 1000000000000
 private theorem qr3_eq : (qrToQ qr3 : ℝ) = (3 : ℝ) := by simp [qr3, qrToQ_def]
 
-private theorem hfl_0_0 : (0.0 : ℝ) = (0 : ℝ) := by norm_num
-private theorem hfl_0_235 : (0.235 : ℝ) = (47 / 200 : ℝ) := by norm_num
-private theorem hfl_0_3639 : (0.3639 : ℝ) = (3639 / 10000 : ℝ) := by norm_num
-private theorem hfl_0_685 : (0.685 : ℝ) = (137 / 200 : ℝ) := by norm_num
-private theorem hfl_1_2308 : (1.2308 : ℝ) = (3077 / 2500 : ℝ) := by norm_num
-private theorem hfl_2_0 : (2.0 : ℝ) = (2 : ℝ) := by norm_num
-private theorem hfl_2_52 : (2.52 : ℝ) = (63 / 25 : ℝ) := by norm_num
-private theorem hfl_8_0 : (8.0 : ℝ) = (8 : ℝ) := by norm_num
-private theorem hfl_0_0046 : (0.0046 : ℝ) = (23 / 5000 : ℝ) := by norm_num
-private theorem hfl_0_127198 : (0.127198 : ℝ) = (63599 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_205592 : (0.205592 : ℝ) = (25699 / 125000 : ℝ) := by norm_num
-private theorem hfl_0_244711 : (0.244711 : ℝ) = (244711 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_443946 : (0.443946 : ℝ) = (221973 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_61582 : (0.61582 : ℝ) = (30791 / 50000 : ℝ) := by norm_num
-private theorem hfl_0_739126 : (0.739126 : ℝ) = (369563 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_88473 : (0.88473 : ℝ) = (88473 / 100000 : ℝ) := by norm_num
-private theorem hfl_2_1 : (2.1 : ℝ) = (21 / 10 : ℝ) := by norm_num
-private theorem hfl_2_36 : (2.36 : ℝ) = (59 / 25 : ℝ) := by norm_num
-private theorem hfl_2_55 : (2.55 : ℝ) = (51 / 20 : ℝ) := by norm_num
-private theorem hfl_0_071 : (0.071 : ℝ) = (71 / 1000 : ℝ) := by norm_num
-private theorem hfl_0_198 : (0.198 : ℝ) = (99 / 500 : ℝ) := by norm_num
-private theorem hfl_0_352 : (0.352 : ℝ) = (44 / 125 : ℝ) := by norm_num
-private theorem hfl_0_416 : (0.416 : ℝ) = (52 / 125 : ℝ) := by norm_num
-private theorem hfl_0_6365 : (0.6365 : ℝ) = (1273 / 2000 : ℝ) := by norm_num
-private theorem hfl_0_66 : (0.66 : ℝ) = (33 / 50 : ℝ) := by norm_num
-private theorem hfl_1_083 : (1.083 : ℝ) = (1083 / 1000 : ℝ) := by norm_num
-private theorem hfl_0_342 : (0.342 : ℝ) = (171 / 500 : ℝ) := by norm_num
-private theorem hfl_0_458 : (0.458 : ℝ) = (229 / 500 : ℝ) := by norm_num
-private theorem hfl_1_91 : (1.91 : ℝ) = (191 / 100 : ℝ) := by norm_num
-private theorem hfl_0_152 : (0.152 : ℝ) = (19 / 125 : ℝ) := by norm_num
-private theorem hfl_0_5 : (0.5 : ℝ) = (1 / 2 : ℝ) := by norm_num
-private theorem hfl_0_773 : (0.773 : ℝ) = (773 / 1000 : ℝ) := by norm_num
-private theorem hfl_1_231 : (1.231 : ℝ) = (1231 / 1000 : ℝ) := by norm_num
-private theorem hfl_0_1 : (0.1 : ℝ) = (1 / 10 : ℝ) := by norm_num
-private theorem hfl_0_124 : (0.124 : ℝ) = (31 / 250 : ℝ) := by norm_num
-private theorem hfl_0_424 : (0.424 : ℝ) = (53 / 125 : ℝ) := by norm_num
-private theorem hfl_0_594 : (0.594 : ℝ) = (297 / 500 : ℝ) := by norm_num
-private theorem hfl_1_0705 : (1.0705 : ℝ) = (2141 / 2000 : ℝ) := by norm_num
-private theorem hfl_0_0071 : (0.0071 : ℝ) = (71 / 10000 : ℝ) := by norm_num
-private theorem hfl_0_143669 : (0.143669 : ℝ) = (143669 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_149308 : (0.149308 : ℝ) = (37327 / 250000 : ℝ) := by norm_num
-private theorem hfl_0_264094 : (0.264094 : ℝ) = (132047 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_282792 : (0.282792 : ℝ) = (35349 / 125000 : ℝ) := by norm_num
-private theorem hfl_0_312683 : (0.312683 : ℝ) = (312683 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_581552 : (0.581552 : ℝ) = (36347 / 62500 : ℝ) := by norm_num
-private theorem hfl_0_98362 : (0.98362 : ℝ) = (49181 / 50000 : ℝ) := by norm_num
-private theorem hfl_2_18 : (2.18 : ℝ) = (109 / 50 : ℝ) := by norm_num
-private theorem hfl_2_3 : (2.3 : ℝ) = (23 / 10 : ℝ) := by norm_num
-private theorem hfl_2_65 : (2.65 : ℝ) = (53 / 20 : ℝ) := by norm_num
-private theorem hfl_0_163775 : (0.163775 : ℝ) = (6551 / 40000 : ℝ) := by norm_num
-private theorem hfl_0_214849 : (0.214849 : ℝ) = (214849 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_267157 : (0.267157 : ℝ) = (267157 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_293508 : (0.293508 : ℝ) = (73377 / 250000 : ℝ) := by norm_num
-private theorem hfl_0_372262 : (0.372262 : ℝ) = (186131 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_656172 : (0.656172 : ℝ) = (164043 / 250000 : ℝ) := by norm_num
-private theorem hfl_1_185 : (1.185 : ℝ) = (237 / 200 : ℝ) := by norm_num
-private theorem hfl_2_25 : (2.25 : ℝ) = (9 / 4 : ℝ) := by norm_num
-private theorem hfl_0_0042 : (0.0042 : ℝ) = (21 / 5000 : ℝ) := by norm_num
-private theorem hfl_0_0187672 : (0.0187672 : ℝ) = (23459 / 1250000 : ℝ) := by norm_num
-private theorem hfl_0_136514 : (0.136514 : ℝ) = (68257 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_209239 : (0.209239 : ℝ) = (209239 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_493373 : (0.493373 : ℝ) = (493373 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_537385 : (0.537385 : ℝ) = (107477 / 200000 : ℝ) := by norm_num
-private theorem hfl_0_701906 : (0.701906 : ℝ) = (350953 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_868174 : (0.868174 : ℝ) = (434087 / 500000 : ℝ) := by norm_num
-private theorem hfl_2_2 : (2.2 : ℝ) = (11 / 5 : ℝ) := by norm_num
-private theorem hfl_0_172726 : (0.172726 : ℝ) = (86363 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_229466 : (0.229466 : ℝ) = (114733 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_356217 : (0.356217 : ℝ) = (356217 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_949067 : (0.949067 : ℝ) = (949067 / 1000000 : ℝ) := by norm_num
-private theorem hfl_1_27799 : (1.27799 : ℝ) = (127799 / 100000 : ℝ) := by norm_num
-private theorem hfl_0_190917 : (0.190917 : ℝ) = (190917 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_219132 : (0.219132 : ℝ) = (54783 / 250000 : ℝ) := by norm_num
-private theorem hfl_0_287065 : (0.287065 : ℝ) = (57413 / 200000 : ℝ) := by norm_num
-private theorem hfl_0_298691 : (0.298691 : ℝ) = (298691 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_362519 : (0.362519 : ℝ) = (362519 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_920785 : (0.920785 : ℝ) = (184157 / 200000 : ℝ) := by norm_num
-private theorem hfl_1_542 : (1.542 : ℝ) = (771 / 500 : ℝ) := by norm_num
-private theorem hfl_0_0294227 : (0.0294227 : ℝ) = (294227 / 10000000 : ℝ) := by norm_num
-private theorem hfl_0_156385 : (0.156385 : ℝ) = (31277 / 200000 : ℝ) := by norm_num
-private theorem hfl_0_207551 : (0.207551 : ℝ) = (207551 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_401543 : (0.401543 : ℝ) = (401543 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_494954 : (0.494954 : ℝ) = (247477 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_605453 : (0.605453 : ℝ) = (605453 / 1000000 : ℝ) := by norm_num
-private theorem hfl_1_0494 : (1.0494 : ℝ) = (5247 / 5000 : ℝ) := by norm_num
-private theorem hfl_0_0050 : (0.0050 : ℝ) = (1 / 200 : ℝ) := by norm_num
-private theorem hfl_0_0116869 : (0.0116869 : ℝ) = (116869 / 10000000 : ℝ) := by norm_num
-private theorem hfl_0_121497 : (0.121497 : ℝ) = (121497 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_256494 : (0.256494 : ℝ) = (128247 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_598233 : (0.598233 : ℝ) = (598233 / 1000000 : ℝ) := by norm_num
-private theorem hfl_1_02005 : (1.02005 : ℝ) = (20401 / 20000 : ℝ) := by norm_num
-private theorem hfl_0_0011 : (0.0011 : ℝ) = (11 / 10000 : ℝ) := by norm_num
-private theorem hfl_0_0384445 : (0.0384445 : ℝ) = (76889 / 2000000 : ℝ) := by norm_num
-private theorem hfl_0_0549376 : (0.0549376 : ℝ) = (4292 / 78125 : ℝ) := by norm_num
-private theorem hfl_0_118819 : (0.118819 : ℝ) = (118819 / 1000000 : ℝ) := by norm_num
-private theorem hfl_0_145114 : (0.145114 : ℝ) = (72557 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_250506 : (0.250506 : ℝ) = (125253 / 500000 : ℝ) := by norm_num
-private theorem hfl_0_5275 : (0.5275 : ℝ) = (211 / 400 : ℝ) := by norm_num
-private theorem hfl_0_957661 : (0.957661 : ℝ) = (957661 / 1000000 : ℝ) := by norm_num
-private theorem hfl_2_45 : (2.45 : ℝ) = (49 / 20 : ℝ) := by norm_num
+private theorem ofSci_eq_rat (m e a b : Nat)
+    (hb : 0 < b := by decide)
+    (h : m * b = a * 10 ^ e := by decide +kernel) :
+    (OfScientific.ofScientific m true e : ℝ) = (a : ℝ) / (b : ℝ) := by
+  rw [NNRatCast.ofScientific_eq_ite, ite_eq_left rfl, NNRat.cast_divNat]
+  rw [div_eq_div_iff (by exact_mod_cast (Nat.pow_pos (by decide : 0 < 10) (n := e)).ne') (by exact_mod_cast hb.ne')]
+  exact_mod_cast h
+
+private theorem ofSci_eq_one_rat (m e b : Nat)
+    (hb : 0 < b := by decide)
+    (h : m * b = 10 ^ e := by decide +kernel) :
+    (OfScientific.ofScientific m true e : ℝ) = 1 / (b : ℝ) := by
+  rw [NNRatCast.ofScientific_eq_ite, ite_eq_left rfl, NNRat.cast_divNat]
+  rw [div_eq_div_iff (by exact_mod_cast (Nat.pow_pos (by decide : 0 < 10) (n := e)).ne') (by exact_mod_cast hb.ne')]
+  simpa only [Nat.cast_mul, Nat.cast_one, one_mul] using (congrArg (Nat.cast (R := ℝ)) h)
+
+private theorem ofSci_eq_nat (m e a : Nat)
+    (h : m = a * 10 ^ e := by decide +kernel) :
+    (OfScientific.ofScientific m true e : ℝ) = (a : ℝ) := by
+  rw [NNRatCast.ofScientific_eq_ite, ite_eq_left rfl, NNRat.cast_divNat]
+  rw [div_eq_iff (by exact_mod_cast (Nat.pow_pos (by decide : 0 < 10) (n := e)).ne')]
+  exact_mod_cast h
+
+private theorem ofSci_eq_zero (e : Nat) :
+    (OfScientific.ofScientific 0 true e : ℝ) = (0 : ℝ) := by
+  rw [NNRatCast.ofScientific_eq_ite, ite_eq_left rfl, NNRat.cast_divNat, Nat.cast_zero, zero_div]
+
+private theorem hfl_0_0 : (0.0 : ℝ) = (0 : ℝ) := ofSci_eq_zero 1
+private theorem hfl_0_235 : (0.235 : ℝ) = (47 / 200 : ℝ) := ofSci_eq_rat 235 3 47 200
+private theorem hfl_0_3639 : (0.3639 : ℝ) = (3639 / 10000 : ℝ) := ofSci_eq_rat 3639 4 3639 10000
+private theorem hfl_0_685 : (0.685 : ℝ) = (137 / 200 : ℝ) := ofSci_eq_rat 685 3 137 200
+private theorem hfl_1_2308 : (1.2308 : ℝ) = (3077 / 2500 : ℝ) := ofSci_eq_rat 12308 4 3077 2500
+private theorem hfl_2_0 : (2.0 : ℝ) = (2 : ℝ) := ofSci_eq_nat 20 1 2
+private theorem hfl_2_52 : (2.52 : ℝ) = (63 / 25 : ℝ) := ofSci_eq_rat 252 2 63 25
+private theorem hfl_8_0 : (8.0 : ℝ) = (8 : ℝ) := ofSci_eq_nat 80 1 8
+private theorem hfl_0_0046 : (0.0046 : ℝ) = (23 / 5000 : ℝ) := ofSci_eq_rat 46 4 23 5000
+private theorem hfl_0_127198 : (0.127198 : ℝ) = (63599 / 500000 : ℝ) := ofSci_eq_rat 127198 6 63599 500000
+private theorem hfl_0_205592 : (0.205592 : ℝ) = (25699 / 125000 : ℝ) := ofSci_eq_rat 205592 6 25699 125000
+private theorem hfl_0_244711 : (0.244711 : ℝ) = (244711 / 1000000 : ℝ) := ofSci_eq_rat 244711 6 244711 1000000
+private theorem hfl_0_443946 : (0.443946 : ℝ) = (221973 / 500000 : ℝ) := ofSci_eq_rat 443946 6 221973 500000
+private theorem hfl_0_61582 : (0.61582 : ℝ) = (30791 / 50000 : ℝ) := ofSci_eq_rat 61582 5 30791 50000
+private theorem hfl_0_739126 : (0.739126 : ℝ) = (369563 / 500000 : ℝ) := ofSci_eq_rat 739126 6 369563 500000
+private theorem hfl_0_88473 : (0.88473 : ℝ) = (88473 / 100000 : ℝ) := ofSci_eq_rat 88473 5 88473 100000
+private theorem hfl_2_1 : (2.1 : ℝ) = (21 / 10 : ℝ) := ofSci_eq_rat 21 1 21 10
+private theorem hfl_2_36 : (2.36 : ℝ) = (59 / 25 : ℝ) := ofSci_eq_rat 236 2 59 25
+private theorem hfl_2_55 : (2.55 : ℝ) = (51 / 20 : ℝ) := ofSci_eq_rat 255 2 51 20
+private theorem hfl_0_071 : (0.071 : ℝ) = (71 / 1000 : ℝ) := ofSci_eq_rat 71 3 71 1000
+private theorem hfl_0_198 : (0.198 : ℝ) = (99 / 500 : ℝ) := ofSci_eq_rat 198 3 99 500
+private theorem hfl_0_352 : (0.352 : ℝ) = (44 / 125 : ℝ) := ofSci_eq_rat 352 3 44 125
+private theorem hfl_0_416 : (0.416 : ℝ) = (52 / 125 : ℝ) := ofSci_eq_rat 416 3 52 125
+private theorem hfl_0_6365 : (0.6365 : ℝ) = (1273 / 2000 : ℝ) := ofSci_eq_rat 6365 4 1273 2000
+private theorem hfl_0_66 : (0.66 : ℝ) = (33 / 50 : ℝ) := ofSci_eq_rat 66 2 33 50
+private theorem hfl_1_083 : (1.083 : ℝ) = (1083 / 1000 : ℝ) := ofSci_eq_rat 1083 3 1083 1000
+private theorem hfl_0_342 : (0.342 : ℝ) = (171 / 500 : ℝ) := ofSci_eq_rat 342 3 171 500
+private theorem hfl_0_458 : (0.458 : ℝ) = (229 / 500 : ℝ) := ofSci_eq_rat 458 3 229 500
+private theorem hfl_1_91 : (1.91 : ℝ) = (191 / 100 : ℝ) := ofSci_eq_rat 191 2 191 100
+private theorem hfl_0_152 : (0.152 : ℝ) = (19 / 125 : ℝ) := ofSci_eq_rat 152 3 19 125
+private theorem hfl_0_5 : (0.5 : ℝ) = (1 / 2 : ℝ) := ofSci_eq_one_rat 5 1 2
+private theorem hfl_0_773 : (0.773 : ℝ) = (773 / 1000 : ℝ) := ofSci_eq_rat 773 3 773 1000
+private theorem hfl_1_231 : (1.231 : ℝ) = (1231 / 1000 : ℝ) := ofSci_eq_rat 1231 3 1231 1000
+private theorem hfl_0_1 : (0.1 : ℝ) = (1 / 10 : ℝ) := ofSci_eq_one_rat 1 1 10
+private theorem hfl_0_124 : (0.124 : ℝ) = (31 / 250 : ℝ) := ofSci_eq_rat 124 3 31 250
+private theorem hfl_0_424 : (0.424 : ℝ) = (53 / 125 : ℝ) := ofSci_eq_rat 424 3 53 125
+private theorem hfl_0_594 : (0.594 : ℝ) = (297 / 500 : ℝ) := ofSci_eq_rat 594 3 297 500
+private theorem hfl_1_0705 : (1.0705 : ℝ) = (2141 / 2000 : ℝ) := ofSci_eq_rat 10705 4 2141 2000
+private theorem hfl_0_0071 : (0.0071 : ℝ) = (71 / 10000 : ℝ) := ofSci_eq_rat 71 4 71 10000
+private theorem hfl_0_143669 : (0.143669 : ℝ) = (143669 / 1000000 : ℝ) := ofSci_eq_rat 143669 6 143669 1000000
+private theorem hfl_0_149308 : (0.149308 : ℝ) = (37327 / 250000 : ℝ) := ofSci_eq_rat 149308 6 37327 250000
+private theorem hfl_0_264094 : (0.264094 : ℝ) = (132047 / 500000 : ℝ) := ofSci_eq_rat 264094 6 132047 500000
+private theorem hfl_0_282792 : (0.282792 : ℝ) = (35349 / 125000 : ℝ) := ofSci_eq_rat 282792 6 35349 125000
+private theorem hfl_0_312683 : (0.312683 : ℝ) = (312683 / 1000000 : ℝ) := ofSci_eq_rat 312683 6 312683 1000000
+private theorem hfl_0_581552 : (0.581552 : ℝ) = (36347 / 62500 : ℝ) := ofSci_eq_rat 581552 6 36347 62500
+private theorem hfl_0_98362 : (0.98362 : ℝ) = (49181 / 50000 : ℝ) := ofSci_eq_rat 98362 5 49181 50000
+private theorem hfl_2_18 : (2.18 : ℝ) = (109 / 50 : ℝ) := ofSci_eq_rat 218 2 109 50
+private theorem hfl_2_3 : (2.3 : ℝ) = (23 / 10 : ℝ) := ofSci_eq_rat 23 1 23 10
+private theorem hfl_2_65 : (2.65 : ℝ) = (53 / 20 : ℝ) := ofSci_eq_rat 265 2 53 20
+private theorem hfl_0_163775 : (0.163775 : ℝ) = (6551 / 40000 : ℝ) := ofSci_eq_rat 163775 6 6551 40000
+private theorem hfl_0_214849 : (0.214849 : ℝ) = (214849 / 1000000 : ℝ) := ofSci_eq_rat 214849 6 214849 1000000
+private theorem hfl_0_267157 : (0.267157 : ℝ) = (267157 / 1000000 : ℝ) := ofSci_eq_rat 267157 6 267157 1000000
+private theorem hfl_0_293508 : (0.293508 : ℝ) = (73377 / 250000 : ℝ) := ofSci_eq_rat 293508 6 73377 250000
+private theorem hfl_0_372262 : (0.372262 : ℝ) = (186131 / 500000 : ℝ) := ofSci_eq_rat 372262 6 186131 500000
+private theorem hfl_0_656172 : (0.656172 : ℝ) = (164043 / 250000 : ℝ) := ofSci_eq_rat 656172 6 164043 250000
+private theorem hfl_1_185 : (1.185 : ℝ) = (237 / 200 : ℝ) := ofSci_eq_rat 1185 3 237 200
+private theorem hfl_2_25 : (2.25 : ℝ) = (9 / 4 : ℝ) := ofSci_eq_rat 225 2 9 4
+private theorem hfl_0_0042 : (0.0042 : ℝ) = (21 / 5000 : ℝ) := ofSci_eq_rat 42 4 21 5000
+private theorem hfl_0_0187672 : (0.0187672 : ℝ) = (23459 / 1250000 : ℝ) := ofSci_eq_rat 187672 7 23459 1250000
+private theorem hfl_0_136514 : (0.136514 : ℝ) = (68257 / 500000 : ℝ) := ofSci_eq_rat 136514 6 68257 500000
+private theorem hfl_0_209239 : (0.209239 : ℝ) = (209239 / 1000000 : ℝ) := ofSci_eq_rat 209239 6 209239 1000000
+private theorem hfl_0_493373 : (0.493373 : ℝ) = (493373 / 1000000 : ℝ) := ofSci_eq_rat 493373 6 493373 1000000
+private theorem hfl_0_537385 : (0.537385 : ℝ) = (107477 / 200000 : ℝ) := ofSci_eq_rat 537385 6 107477 200000
+private theorem hfl_0_701906 : (0.701906 : ℝ) = (350953 / 500000 : ℝ) := ofSci_eq_rat 701906 6 350953 500000
+private theorem hfl_0_868174 : (0.868174 : ℝ) = (434087 / 500000 : ℝ) := ofSci_eq_rat 868174 6 434087 500000
+private theorem hfl_2_2 : (2.2 : ℝ) = (11 / 5 : ℝ) := ofSci_eq_rat 22 1 11 5
+private theorem hfl_0_172726 : (0.172726 : ℝ) = (86363 / 500000 : ℝ) := ofSci_eq_rat 172726 6 86363 500000
+private theorem hfl_0_229466 : (0.229466 : ℝ) = (114733 / 500000 : ℝ) := ofSci_eq_rat 229466 6 114733 500000
+private theorem hfl_0_356217 : (0.356217 : ℝ) = (356217 / 1000000 : ℝ) := ofSci_eq_rat 356217 6 356217 1000000
+private theorem hfl_0_949067 : (0.949067 : ℝ) = (949067 / 1000000 : ℝ) := ofSci_eq_rat 949067 6 949067 1000000
+private theorem hfl_1_27799 : (1.27799 : ℝ) = (127799 / 100000 : ℝ) := ofSci_eq_rat 127799 5 127799 100000
+private theorem hfl_0_190917 : (0.190917 : ℝ) = (190917 / 1000000 : ℝ) := ofSci_eq_rat 190917 6 190917 1000000
+private theorem hfl_0_219132 : (0.219132 : ℝ) = (54783 / 250000 : ℝ) := ofSci_eq_rat 219132 6 54783 250000
+private theorem hfl_0_287065 : (0.287065 : ℝ) = (57413 / 200000 : ℝ) := ofSci_eq_rat 287065 6 57413 200000
+private theorem hfl_0_298691 : (0.298691 : ℝ) = (298691 / 1000000 : ℝ) := ofSci_eq_rat 298691 6 298691 1000000
+private theorem hfl_0_362519 : (0.362519 : ℝ) = (362519 / 1000000 : ℝ) := ofSci_eq_rat 362519 6 362519 1000000
+private theorem hfl_0_920785 : (0.920785 : ℝ) = (184157 / 200000 : ℝ) := ofSci_eq_rat 920785 6 184157 200000
+private theorem hfl_1_542 : (1.542 : ℝ) = (771 / 500 : ℝ) := ofSci_eq_rat 1542 3 771 500
+private theorem hfl_0_0294227 : (0.0294227 : ℝ) = (294227 / 10000000 : ℝ) := ofSci_eq_rat 294227 7 294227 10000000
+private theorem hfl_0_156385 : (0.156385 : ℝ) = (31277 / 200000 : ℝ) := ofSci_eq_rat 156385 6 31277 200000
+private theorem hfl_0_207551 : (0.207551 : ℝ) = (207551 / 1000000 : ℝ) := ofSci_eq_rat 207551 6 207551 1000000
+private theorem hfl_0_401543 : (0.401543 : ℝ) = (401543 / 1000000 : ℝ) := ofSci_eq_rat 401543 6 401543 1000000
+private theorem hfl_0_494954 : (0.494954 : ℝ) = (247477 / 500000 : ℝ) := ofSci_eq_rat 494954 6 247477 500000
+private theorem hfl_0_605453 : (0.605453 : ℝ) = (605453 / 1000000 : ℝ) := ofSci_eq_rat 605453 6 605453 1000000
+private theorem hfl_1_0494 : (1.0494 : ℝ) = (5247 / 5000 : ℝ) := ofSci_eq_rat 10494 4 5247 5000
+private theorem hfl_0_0050 : (0.0050 : ℝ) = (1 / 200 : ℝ) := ofSci_eq_one_rat 50 4 200
+private theorem hfl_0_0116869 : (0.0116869 : ℝ) = (116869 / 10000000 : ℝ) := ofSci_eq_rat 116869 7 116869 10000000
+private theorem hfl_0_121497 : (0.121497 : ℝ) = (121497 / 1000000 : ℝ) := ofSci_eq_rat 121497 6 121497 1000000
+private theorem hfl_0_256494 : (0.256494 : ℝ) = (128247 / 500000 : ℝ) := ofSci_eq_rat 256494 6 128247 500000
+private theorem hfl_0_598233 : (0.598233 : ℝ) = (598233 / 1000000 : ℝ) := ofSci_eq_rat 598233 6 598233 1000000
+private theorem hfl_1_02005 : (1.02005 : ℝ) = (20401 / 20000 : ℝ) := ofSci_eq_rat 102005 5 20401 20000
+private theorem hfl_0_0011 : (0.0011 : ℝ) = (11 / 10000 : ℝ) := ofSci_eq_rat 11 4 11 10000
+private theorem hfl_0_0384445 : (0.0384445 : ℝ) = (76889 / 2000000 : ℝ) := ofSci_eq_rat 384445 7 76889 2000000
+private theorem hfl_0_0549376 : (0.0549376 : ℝ) = (4292 / 78125 : ℝ) := ofSci_eq_rat 549376 7 4292 78125
+private theorem hfl_0_118819 : (0.118819 : ℝ) = (118819 / 1000000 : ℝ) := ofSci_eq_rat 118819 6 118819 1000000
+private theorem hfl_0_145114 : (0.145114 : ℝ) = (72557 / 500000 : ℝ) := ofSci_eq_rat 145114 6 72557 500000
+private theorem hfl_0_250506 : (0.250506 : ℝ) = (125253 / 500000 : ℝ) := ofSci_eq_rat 250506 6 125253 500000
+private theorem hfl_0_5275 : (0.5275 : ℝ) = (211 / 400 : ℝ) := ofSci_eq_rat 5275 4 211 400
+private theorem hfl_0_957661 : (0.957661 : ℝ) = (957661 / 1000000 : ℝ) := ofSci_eq_rat 957661 6 957661 1000000
+private theorem hfl_2_45 : (2.45 : ℝ) = (49 / 20 : ℝ) := ofSci_eq_rat 245 2 49 20
 
 theorem lpW3_4047599236 : lpIneqStatement_082 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (1151 / 500 : ℝ) + (y1 * (47 / 200 : ℝ) + y2 * -(3639 / 10000 : ℝ) + y3 * -(3639 / 10000 : ℝ) + y4 * (137 / 200 : ℝ) + y5 * -(3639 / 10000 : ℝ) + y6 * -(3639 / 10000 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -287,8 +314,8 @@ theorem lpW3_4047599236 : lpIneqStatement_082 := by
     simp only [hfl_0_0, hfl_0_235, hfl_0_3639, hfl_0_685, hfl_1_2308, hfl_2_0, hfl_2_52, hfl_8_0] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
     have hb1 : (2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
     have hcmp : (1151 / 500 : ℝ) + (y1 * (47 / 200 : ℝ) + y2 * -(3639 / 10000 : ℝ) + y3 * -(3639 / 10000 : ℝ) + y4 * (137 / 200 : ℝ) + y5 * -(3639 / 10000 : ℝ) + y6 * -(3639 / 10000 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 := v4_min_dihY (P := fun a1 a2 a3 a4 a5 a6 => ((2 : ℝ) ≤ a1 ∧ a1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a2 ∧ a2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a3 ∧ a3 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a4 ∧ a4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a5 ∧ a5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a6 ∧ a6 ≤ (63 / 25 : ℝ)) → (1151 / 500 : ℝ) + (a1 * (47 / 200 : ℝ) + a2 * -(3639 / 10000 : ℝ) + a3 * -(3639 / 10000 : ℝ) + a4 * (137 / 200 : ℝ) + a5 * -(3639 / 10000 : ℝ) + a6 * -(3639 / 10000 : ℝ)) < dihY a1 a2 a3 a4 a5 a6)
-      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h3 h2 h4 h6 h5; rw [← dihY_sym_wing a1 a2 a3 a4 a5 a6] at this; linarith)
-      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h6 h5 h4 h3 h2; rw [← dihY_sym_fb a1 a2 a3 a4 a5 a6] at this; linarith)
+      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h3 h2 h4 h6 h5; rw [← dihY_sym_wing a1 a2 a3 a4 a5 a6] at this; linarith only [this])
+      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h6 h5 h4 h3 h2; rw [← dihY_sym_fb a1 a2 a3 a4 a5 a6] at this; linarith only [this])
       (fun a1 a2 a3 a4 a5 a6 h23 h25 h26 h1 h2 h3 h4 h5 h6 => hcore a1 a2 a3 a4 a5 a6 h1 h2 h3 h4 h5 h6 h23 h25 h26)
       y1 y2 y3 y4 y5 y6 hb1 hb2 hb3 hb4 hb5 hb6
     linarith
@@ -329,8 +356,8 @@ theorem lpW3_4047599236 : lpIneqStatement_082 := by
         have hm := memVec6_qr box_nliLp_4047599236_cos_elim_s5 y1 y2 y3 y4 y5 y6 qr113 qr113 qr2 qr2 qr2 qr2 qr252 qr252 qr252 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr113_eq, qr252_eq, qr2_eq] at hm
         exact hm ⟨le_of_not_ge hc_0_2244, hb1.2⟩ ⟨le_of_not_ge hc_1_5619, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (1097 / 1000 : ℝ)) 0 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 1097 1000 67 125000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (1097 / 1000 : ℝ)) 0 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 1097 1000 67 125000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith only [hres]
 
 theorem lpW3_6725783616 : lpIneqStatement_008 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -357,8 +384,8 @@ theorem lpW3_6725783616 : lpIneqStatement_008 := by
         have hm := memVec6_qr box_nliLp_6725783616_cos_elim_s2 y1 y2 y3 y4 y5 y6 qr2 qr2 qr113 qr252 qr2 qr2 qr252 qr252 qr252 qrS8Hi qr252 qr252 (by decide +kernel)
         simp only [qr113_eq, qr252_eq, qr2_eq, qrS8Hi_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨le_of_not_ge hc_2_7849, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (11443 / 10000 : ℝ)) 2 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 11443 10000 927 1000000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_two] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (11443 / 10000 : ℝ)) 2 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 11443 10000 927 1000000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_two] at hres; linarith only [hres]
 
 theorem lpW3_5000076558 : lpIneqStatement_072 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -395,8 +422,8 @@ theorem lpW3_5000076558 : lpIneqStatement_072 := by
         have hm := memVec6_qr box_nliLp_5000076558_cos_elim_s4 y1 y2 y3 y4 y5 y6 qr113 qr113 qr2 qr252 qr2 qr2 qr252 qr252 qr252 qrS8Hi qr252 qr252 (by decide +kernel)
         simp only [qr113_eq, qr252_eq, qr2_eq, qrS8Hi_eq] at hm
         exact hm ⟨le_of_not_ge hc_0_4463, hb1.2⟩ ⟨le_of_not_ge hc_1_7665, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (11671 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 11671 10000 599 500000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (11671 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 11671 10000 599 500000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 theorem lpW3_9414951439 : lpIneqStatement_078 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((1414213562373 / 500000000000 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → (489 / 100 : ℝ) + (y1 * (171 / 500 : ℝ) + y2 * -(229 / 500 : ℝ) + y3 * -(229 / 500 : ℝ) + y4 * (0 : ℝ) + y5 * -(229 / 500 : ℝ) + y6 * -(229 / 500 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 by
@@ -404,8 +431,8 @@ theorem lpW3_9414951439 : lpIneqStatement_078 := by
     simp only [hfl_0_0, hfl_0_342, hfl_0_458, hfl_1_91, hfl_2_0, hfl_2_52, hfl_8_0] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
     have hb1 : (2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ) := hy3; have hb4 : (1414213562373 / 500000000000 : ℝ) ≤ y4 ∧ y4 ≤ (2828427124747 / 1000000000000 : ℝ) := ⟨le_trans lo5_le_sqrt8 hy4.1, le_trans hy4.2 sqrt8_le_hi⟩; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
     have hcmp : (489 / 100 : ℝ) + (y1 * (171 / 500 : ℝ) + y2 * -(229 / 500 : ℝ) + y3 * -(229 / 500 : ℝ) + y4 * (0 : ℝ) + y5 * -(229 / 500 : ℝ) + y6 * -(229 / 500 : ℝ)) < dihY y1 y2 y3 y4 y5 y6 := v4_min_dihY (P := fun a1 a2 a3 a4 a5 a6 => ((2 : ℝ) ≤ a1 ∧ a1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a2 ∧ a2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a3 ∧ a3 ≤ (63 / 25 : ℝ)) → ((1414213562373 / 500000000000 : ℝ) ≤ a4 ∧ a4 ≤ (2828427124747 / 1000000000000 : ℝ)) → ((2 : ℝ) ≤ a5 ∧ a5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a6 ∧ a6 ≤ (63 / 25 : ℝ)) → (489 / 100 : ℝ) + (a1 * (171 / 500 : ℝ) + a2 * -(229 / 500 : ℝ) + a3 * -(229 / 500 : ℝ) + a4 * (0 : ℝ) + a5 * -(229 / 500 : ℝ) + a6 * -(229 / 500 : ℝ)) < dihY a1 a2 a3 a4 a5 a6)
-      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h3 h2 h4 h6 h5; rw [← dihY_sym_wing a1 a2 a3 a4 a5 a6] at this; linarith)
-      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h6 h5 h4 h3 h2; rw [← dihY_sym_fb a1 a2 a3 a4 a5 a6] at this; linarith)
+      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h3 h2 h4 h6 h5; rw [← dihY_sym_wing a1 a2 a3 a4 a5 a6] at this; linarith only [this])
+      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h6 h5 h4 h3 h2; rw [← dihY_sym_fb a1 a2 a3 a4 a5 a6] at this; linarith only [this])
       (fun a1 a2 a3 a4 a5 a6 h23 h25 h26 h1 h2 h3 h4 h5 h6 => hcore a1 a2 a3 a4 a5 a6 h1 h2 h3 h4 h5 h6 h23 h25 h26)
       y1 y2 y3 y4 y5 y6 hb1 hb2 hb3 hb4 hb5 hb6
     linarith
@@ -413,7 +440,7 @@ theorem lpW3_9414951439 : lpIneqStatement_078 := by
   set x : Fin 6 → ℝ := vec6 y1 y2 y3 y4 y5 y6
   have hLc_c : (qrToQ ⟨(489 : Int), 99⟩ : ℝ) = (489 / 100 : ℝ) := qrToQ_rat_eq ⟨(489 : Int), 99⟩ 489 100
   have hRm_c : (qrToQ ⟨(1 : Int), 999999999999⟩ : ℝ) = (1 / 1000000000000 : ℝ) := qrToQ_one_rat_eq ⟨(1 : Int), 999999999999⟩ 1000000000000
-  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(171 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(0 : Int), 0⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩ i) : ℝ)) = vec6 ((171 / 500 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ)) ((0 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ)) := qr_vec6_eq (qrToQ_rat_eq ⟨(171 : Int), 499⟩ 171 500) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500) (by simp only [qrToQ_def]; norm_num) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500)
+  have hLy_c : (fun i : Fin 6 => (qrToQ (vec6 ⟨(171 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(0 : Int), 0⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩ i) : ℝ)) = vec6 ((171 / 500 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ)) ((0 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ)) := qr_vec6_eq (qrToQ_rat_eq ⟨(171 : Int), 499⟩ 171 500) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500) (by simp [qrToQ_def]) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500) (qrToQ_neg_rat_eq ⟨(-229 : Int), 499⟩ 229 500)
   have hrun : ∀ (b : CBox6) (t : LpTreeL2Plus), checkLpTreeAnalytic [.cosElim 0 false ⟨(489 : Int), 99⟩ (vec6 ⟨(171 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(0 : Int), 0⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩) ⟨(1 : Int), 999999999999⟩] none [(1, 2), (1, 4), (1, 5)] b t = true → (tBox b).mem x → 0 < cosElimTarget 0 false (489 / 100 : ℝ) (vec6 ((171 / 500 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ)) ((0 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ))) (1 / 1000000000000 : ℝ) x := by
     intro b t hchk hmem; have hp := cosElim_pos_of_analytic 0 false ⟨(489 : Int), 99⟩ (vec6 ⟨(171 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩ ⟨(0 : Int), 0⟩ ⟨(-229 : Int), 499⟩ ⟨(-229 : Int), 499⟩) ⟨(1 : Int), 999999999999⟩ none b [(1, 2), (1, 4), (1, 5)] t hchk x hmem (fun p hp => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl | rfl; exact hsp0; exact hsp1; exact hsp2) trivial; rwa [hLc_c, hLy_c, hRm_c] at hp
   have hpos : 0 < cosElimTarget 0 false (489 / 100 : ℝ) (vec6 ((171 / 500 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ)) ((0 : ℝ)) (-(229 / 500 : ℝ)) (-(229 / 500 : ℝ))) (1 / 1000000000000 : ℝ) x := by
@@ -421,8 +448,8 @@ theorem lpW3_9414951439 : lpIneqStatement_078 := by
         have hm := memVec6_qr box_nliLp_9414951439_cos_elim y1 y2 y3 y4 y5 y6 qr2 qr2 qr2 qrS8Lo qr2 qr2 qr252 qr252 qr252 qrS8Hi qr252 qr252 (by decide +kernel)
         simp only [qr252_eq, qr2_eq, qrS8Hi_eq, qrS8Lo_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (1227 / 2000 : ℝ)) 0 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 1227 2000 1000000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (1227 / 2000 : ℝ)) 0 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 1227 2000 1000000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith only [hres]
 
 theorem lpW3_3526497018 : lpIneqStatement_081 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → y2 ≤ y5 → y2 ≤ y6 → dihY y1 y2 y3 y4 y5 y6 < -(99 / 1000 : ℝ) + (y1 * (1 / 2 : ℝ) + y2 * -(19 / 125 : ℝ) + y3 * -(19 / 125 : ℝ) + y4 * (773 / 1000 : ℝ) + y5 * -(19 / 125 : ℝ) + y6 * -(19 / 125 : ℝ)) by
@@ -430,8 +457,8 @@ theorem lpW3_3526497018 : lpIneqStatement_081 := by
     simp only [hfl_0_0, hfl_0_152, hfl_0_5, hfl_0_773, hfl_1_231, hfl_2_0, hfl_2_52, hfl_8_0] at hy1 hy2 hy3 hy4 hy5 hy6 ⊢
     have hb1 : (2 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ) := hy1; have hb2 : (2 : ℝ) ≤ y2 ∧ y2 ≤ (63 / 25 : ℝ) := hy2; have hb3 : (2 : ℝ) ≤ y3 ∧ y3 ≤ (63 / 25 : ℝ) := hy3; have hb4 : (2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ) := hy4; have hb5 : (2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ) := hy5; have hb6 : (2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ) := hy6
     have hcmp : dihY y1 y2 y3 y4 y5 y6 < -(99 / 1000 : ℝ) + (y1 * (1 / 2 : ℝ) + y2 * -(19 / 125 : ℝ) + y3 * -(19 / 125 : ℝ) + y4 * (773 / 1000 : ℝ) + y5 * -(19 / 125 : ℝ) + y6 * -(19 / 125 : ℝ)) := v4_min_dihY (P := fun a1 a2 a3 a4 a5 a6 => ((2 : ℝ) ≤ a1 ∧ a1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a2 ∧ a2 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a3 ∧ a3 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a4 ∧ a4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a5 ∧ a5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ a6 ∧ a6 ≤ (63 / 25 : ℝ)) → dihY a1 a2 a3 a4 a5 a6 < -(99 / 1000 : ℝ) + (a1 * (1 / 2 : ℝ) + a2 * -(19 / 125 : ℝ) + a3 * -(19 / 125 : ℝ) + a4 * (773 / 1000 : ℝ) + a5 * -(19 / 125 : ℝ) + a6 * -(19 / 125 : ℝ)))
-      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h3 h2 h4 h6 h5; rw [← dihY_sym_wing a1 a2 a3 a4 a5 a6] at this; linarith)
-      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h6 h5 h4 h3 h2; rw [← dihY_sym_fb a1 a2 a3 a4 a5 a6] at this; linarith)
+      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h3 h2 h4 h6 h5; rw [← dihY_sym_wing a1 a2 a3 a4 a5 a6] at this; linarith only [this])
+      (fun a1 a2 a3 a4 a5 a6 h h1 h2 h3 h4 h5 h6 => by have := h h1 h6 h5 h4 h3 h2; rw [← dihY_sym_fb a1 a2 a3 a4 a5 a6] at this; linarith only [this])
       (fun a1 a2 a3 a4 a5 a6 h23 h25 h26 h1 h2 h3 h4 h5 h6 => hcore a1 a2 a3 a4 a5 a6 h1 h2 h3 h4 h5 h6 h23 h25 h26)
       y1 y2 y3 y4 y5 y6 hb1 hb2 hb3 hb4 hb5 hb6
     linarith
@@ -457,8 +484,8 @@ theorem lpW3_3526497018 : lpIneqStatement_081 := by
         have hm := memVec6_qr box_nliLp_3526497018_cos_elim_s2 y1 y2 y3 y4 y5 y6 qr113 qr2 qr2 qr2 qr2 qr2 qr252 qr252 qr252 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr113_eq, qr252_eq, qr2_eq] at hm
         exact hm ⟨le_of_not_ge hc_0_4193, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (82 / 125 : ℝ)) 0 true ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 82 125 1000000000000) hpos
-  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (82 / 125 : ℝ)) 0 true ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 82 125 1000000000000) hpos
+  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith only [hres]
 
 private theorem dihSlot_of_cosElim_box_s8_56 {y1 y2 y3 y4 y5 y6 Lc0 rem M_up : ℝ} {Ly : Fin 6 → ℝ}
     (slot : Fin 3) (neg : Bool)
@@ -479,18 +506,18 @@ private theorem dihSlot_of_cosElim_box_s8_56 {y1 y2 y3 y4 y5 y6 Lc0 rem M_up : �
   have hsum : ∑ i : Fin 6, vec6 y1 y2 y3 y4 y5 y6 i * Ly i =
       y1 * Ly 0 + y2 * Ly 1 + y3 * Ly 2 + y4 * Ly 3 + y5 * Ly 4 + y6 * Ly 5 := by
     simp [Fin.sum_univ_six, vec6]
-  have hpi_lo : (3141592 / 1000000 : ℝ) < Real.pi := by have := Real.pi_gt_d6; norm_num at this ⊢; linarith
-  have hpi_hi : Real.pi < (3141593 / 1000000 : ℝ) := by have := Real.pi_lt_d6; norm_num at this ⊢; linarith
+  have hpi_lo : (3141592 / 1000000 : ℝ) < Real.pi := lt_of_eq_of_lt (ofSci_eq_rat 3141592 6 3141592 1000000).symm Real.pi_gt_d6
+  have hpi_hi : Real.pi < (3141593 / 1000000 : ℝ) := lt_of_lt_of_eq Real.pi_lt_d6 (ofSci_eq_rat 3141593 6 3141593 1000000)
   have habs : |Lc0 + ∑ i : Fin 6, vec6 y1 y2 y3 y4 y5 y6 i * Ly i - Real.pi / 2| ≤ M_up := by
-    rw [hsum, abs_le]; constructor <;> linarith
+    rw [hsum, abs_le]; constructor <;> linarith only [hM_lo, hM_hi, hpi_lo, hpi_hi]
   have hpow : |Lc0 + ∑ i : Fin 6, vec6 y1 y2 y3 y4 y5 y6 i * Ly i - Real.pi / 2| ^ 13 ≤ M_up ^ 13 :=
     pow_le_pow_left₀ (abs_nonneg _) habs 13
-  have hres := dihSlot_of_cosElim slot neg (by linarith) (by linarith) (by linarith)
+  have hres := dihSlot_of_cosElim slot neg (by linarith only [h1.1]) (by linarith only [h2.1]) (by linarith only [h3.1])
     (deltaY_pos_252_s8_56 h1 h2 h3 h4 h5 h6)
-    (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
-    (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
-    (upsX_pos_tri (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith))
-    (by rw [hsum]; exact hL_lo) (by rw [hsum]; linarith) (by linarith) hpos
+    (upsX_pos_tri (by linarith only [h1.1]) (by linarith only [h2.1]) (by linarith only [h6.1]) (by linarith only [h1.1, h2.1, h6.2]) (by linarith only [h1.2, h2.1, h6.1]) (by linarith only [h1.1, h2.2, h6.1]))
+    (upsX_pos_tri (by linarith only [h1.1]) (by linarith only [h3.1]) (by linarith only [h5.1]) (by linarith only [h1.1, h3.1, h5.2]) (by linarith only [h1.2, h3.1, h5.1]) (by linarith only [h1.1, h3.2, h5.1]))
+    (upsX_pos_tri (by linarith only [h2.1]) (by linarith only [h3.1]) (by linarith only [h4.1]) (by linarith only [h2.1, h3.1, h4.2]) (by linarith only [h2.2, h3.1, h4.1]) (by linarith only [h2.1, h3.2, h4.1]))
+    (by rw [hsum]; exact hL_lo) (by rw [hsum]; linarith only [hL_hi, hpi_lo]) (by linarith only [hpow, hrem, div_le_div_of_nonneg_right hpow (by norm_num : (0 : ℝ) ≤ 6227020800)]) hpos
   cases neg <;> fin_cases slot <;> simpa only [hsum] using hres
 
 theorem lpW3_5760733457 : lpIneqStatement_068 := by
@@ -520,8 +547,8 @@ theorem lpW3_5760733457 : lpIneqStatement_068 := by
         have hm := memVec6_qr box_nliLp_5760733457_cos_elim_s1 y1 y2 y3 y4 y5 y6 qr113 qr2 qr2 qr2 qr252 qr252 qr252 qr252 qr252 qr252 qrS8Hi qrS8Hi (by decide +kernel)
         simp only [qr113_eq, qr252_eq, qr2_eq, qrS8Hi_eq] at hm
         exact hm ⟨le_of_not_ge hc_0_9487, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box_s8_56 (M_up := (5089 / 5000 : ℝ)) 0 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 5089 5000 203 1000000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith
+  have hres := dihSlot_of_cosElim_box_s8_56 (M_up := (5089 / 5000 : ℝ)) 0 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 5089 5000 203 1000000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_zero] at hres; linarith only [hres]
 
 theorem lpW3_9641946727 : lpIneqStatement_020 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -538,8 +565,8 @@ theorem lpW3_9641946727 : lpIneqStatement_020 := by
         have hm := memVec6_qr box_nliLp_9641946727_cos_elim y1 y2 y3 y4 y5 y6 qr2 qr2 qr2 qr252 qr2 qr2 qr109 qr252 qr252 qrS8Hi qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq, qrS8Hi_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (4387 / 5000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 4387 5000 3 100000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (4387 / 5000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 4387 5000 3 100000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 theorem lpW3_1284543870 : lpIneqStatement_036 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -556,8 +583,8 @@ theorem lpW3_1284543870 : lpIneqStatement_036 := by
         have hm := memVec6_qr box_nliLp_1284543870_cos_elim y1 y2 y3 y4 y5 y6 qr109 qr2 qr2 qr2 qr2 qr2 qr252 qr109 qr109 qr9_4 qr9_4 qr9_4 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq, qr9_4_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (6821 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 6821 10000 500000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (6821 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 6821 10000 500000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 theorem lpW3_3137600529 : lpIneqStatement_005 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -574,8 +601,8 @@ theorem lpW3_3137600529 : lpIneqStatement_005 := by
         have hm := memVec6_qr box_nliLp_3137600529_cos_elim y1 y2 y3 y4 y5 y6 qr109 qr2 qr2 qr252 qr2 qr2 qr252 qr252 qr252 qrS8Hi qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq, qrS8Hi_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (10593 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 10593 10000 17 50000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (10593 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 10593 10000 17 50000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 theorem lpW3_6836427086 : lpIneqStatement_042 := by
   suffices hcore : ∀ y1 y2 y3 y4 y5 y6 : ℝ, ((109 / 50 : ℝ) ≤ y1 ∧ y1 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y2 ∧ y2 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y3 ∧ y3 ≤ (109 / 50 : ℝ)) → ((2 : ℝ) ≤ y4 ∧ y4 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y5 ∧ y5 ≤ (63 / 25 : ℝ)) → ((2 : ℝ) ≤ y6 ∧ y6 ≤ (63 / 25 : ℝ)) → y2 ≤ y3 → dihY y1 y2 y3 y4 y5 y6 < (10603547 / 50000000 : ℝ) + (y1 * (356217 / 1000000 : ℝ) + y2 * -(114733 / 500000 : ℝ) + y3 * -(114733 / 500000 : ℝ) + y4 * (949067 / 1000000 : ℝ) + y5 * -(86363 / 500000 : ℝ) + y6 * -(86363 / 500000 : ℝ)) by
@@ -599,8 +626,8 @@ theorem lpW3_6836427086 : lpIneqStatement_042 := by
         have hm := memVec6_qr box_nliLp_6836427086_cos_elim y1 y2 y3 y4 y5 y6 qr109 qr2 qr2 qr2 qr2 qr2 qr252 qr109 qr109 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (5551 / 10000 : ℝ)) 0 true ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 5551 10000 1000000000000) hpos
-  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (5551 / 10000 : ℝ)) 0 true ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 5551 10000 1000000000000) hpos
+  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith only [hres]
 
 theorem lpW3_3872614111 : lpIneqStatement_034 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -617,8 +644,8 @@ theorem lpW3_3872614111 : lpIneqStatement_034 := by
         have hm := memVec6_qr box_nliLp_3872614111_cos_elim y1 y2 y3 y4 y5 y6 qr109 qr2 qr2 qr9_4 qr2 qr2 qr59_25 qr109 qr109 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq, qr59_25_eq, qr9_4_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (258 / 625 : ℝ)) 0 true ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 258 625 1000000000000) hpos
-  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (258 / 625 : ℝ)) 0 true ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 258 625 1000000000000) hpos
+  simp only [↓reduceIte, vec6, Fin.val_zero] at hres; linarith only [hres]
 
 theorem lpW3_1894886027 : lpIneqStatement_027 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -635,8 +662,8 @@ theorem lpW3_1894886027 : lpIneqStatement_027 := by
         have hm := memVec6_qr box_nliLp_1894886027_cos_elim y1 y2 y3 y4 y5 y6 qr59_25 qr2 qr2 qr9_4 qr2 qr2 qr252 qr109 qr109 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq, qr59_25_eq, qr9_4_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (8059 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 8059 10000 100000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (8059 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 8059 10000 100000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 theorem lpW3_7316455966 : lpIneqStatement_016 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -653,8 +680,8 @@ theorem lpW3_7316455966 : lpIneqStatement_016 := by
         have hm := memVec6_qr box_nliLp_7316455966_cos_elim y1 y2 y3 y4 y5 y6 qr2 qr2 qr2 qr9_4 qr2 qr2 qr109 qr109 qr109 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq, qr9_4_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (6067 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le_one 6067 10000 1000000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (6067 / 10000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le_one 6067 10000 1000000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 theorem lpW3_6284721194 : lpIneqStatement_006 := by
   intro y1 y2 y3 y4 y5 y6 hy1 hy2 hy3 hy4 hy5 hy6
@@ -671,7 +698,7 @@ theorem lpW3_6284721194 : lpIneqStatement_006 := by
         have hm := memVec6_qr box_nliLp_6284721194_cos_elim y1 y2 y3 y4 y5 y6 qr109 qr2 qr2 qr2 qr2 qr2 qr252 qr109 qr109 qr252 qr252 qr252 (by decide +kernel)
         simp only [qr109_eq, qr252_eq, qr2_eq] at hm
         exact hm ⟨hb1.1, hb1.2⟩ ⟨hb2.1, hb2.2⟩ ⟨hb3.1, hb3.2⟩ ⟨hb4.1, hb4.2⟩ ⟨hb5.1, hb5.2⟩ ⟨hb6.1, hb6.2⟩)
-  have hres := dihSlot_of_cosElim_box (M_up := (3647 / 5000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (by dsimp [vec6]; linarith) (pow13_div_le 3647 5000 3 1000000000000) hpos
-  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith
+  have hres := dihSlot_of_cosElim_box (M_up := (3647 / 5000 : ℝ)) 1 false ⟨by linarith only [hb1.1], by linarith only [hb1.2]⟩ ⟨by linarith only [hb2.1], by linarith only [hb2.2]⟩ ⟨by linarith only [hb3.1], by linarith only [hb3.2]⟩ ⟨by linarith only [hb4.1], by linarith only [hb4.2]⟩ ⟨by linarith only [hb5.1], by linarith only [hb5.2]⟩ ⟨by linarith only [hb6.1], by linarith only [hb6.2]⟩ (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (by dsimp only [vec6]; linarith only [hb1.1, hb1.2, hb2.1, hb2.2, hb3.1, hb3.2, hb4.1, hb4.2, hb5.1, hb5.2, hb6.1, hb6.2]) (pow13_div_le 3647 5000 3 1000000000000) hpos
+  simp only [Bool.false_eq_true, ↓reduceIte, vec6, Fin.val_one] at hres; linarith only [hres]
 
 end Kepler.Nli.LpCompact.W3

@@ -47,11 +47,13 @@ theorem upsX_pos_tri_sph {a b c : ℝ}
 
 theorem sq_mem_252_sph {z : ℝ} (h : 2 ≤ z ∧ z ≤ 63 / 25) :
     4 ≤ z * z ∧ z * z ≤ 3969 / 625 :=
-  ⟨by nlinarith, by nlinarith⟩
+  ⟨by have := mul_le_mul h.1 h.1 (by norm_num) (by linarith); linarith,
+   by have := mul_le_mul h.2 h.2 (by linarith) (by norm_num); linarith⟩
 
 theorem sq_mem_39_sph {z : ℝ} (h : 301 / 100 ≤ z ∧ z ≤ 39 / 10) :
     90601 / 10000 ≤ z * z ∧ z * z ≤ 1521 / 100 :=
-  ⟨by nlinarith, by nlinarith⟩
+  ⟨by have := mul_le_mul h.1 h.1 (by norm_num) (by linarith); linarith,
+   by have := mul_le_mul h.2 h.2 (by linarith) (by norm_num); linarith⟩
 
 theorem deltaX4_pos_829_sph {x1 x2 x3 t x5 x6 : ℝ}
     (h1 : 4 ≤ x1 ∧ x1 ≤ 3969 / 625) (h2 : 4 ≤ x2 ∧ x2 ≤ 3969 / 625)
@@ -66,12 +68,44 @@ theorem deltaX4_pos_829_sph {x1 x2 x3 t x5 x6 : ℝ}
       + 2 * x1 * (3969 / 625 - t) := by
     unfold deltaX4; ring
   have hbase : 0 < deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) x6 := by
-    unfold deltaX4
-    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ x1 - 4) (by linarith : (0 : ℝ) ≤ 3969 / 625 - x1),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ x6 - 4) (by linarith : (0 : ℝ) ≤ x1 - 4),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ 3969 / 625 - x6) (by linarith : (0 : ℝ) ≤ 3969 / 625 - x1),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ x6 - 4) (by linarith : (0 : ℝ) ≤ 3969 / 625 - x1),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ 3969 / 625 - x6) (by linarith : (0 : ℝ) ≤ x1 - 4)]
+    have hcx : ∀ z : ℝ, 4 ≤ z ∧ z ≤ 3969 / 625 →
+        0 < deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) 4 →
+        0 < deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) (3969 / 625) →
+        0 < deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) z := fun z hz hlo hhi => by
+      have hid : (3969 / 625 - 4 : ℝ) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) z =
+          (3969 / 625 - z) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) 4 +
+          (z - 4) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) (3969 / 625) := by
+        unfold deltaX4; ring
+      have hsum : 0 < (3969 / 625 - z) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) 4 +
+          (z - 4) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) (3969 / 625) := by
+        rcases eq_or_lt_of_le hz.1 with rfl | hgt
+        · linarith
+        · have := mul_nonneg (sub_nonneg.mpr hz.2) hlo.le
+          have := mul_pos (sub_pos.mpr hgt) hhi
+          linarith
+      exact pos_of_mul_pos_right (show 0 < (3969 / 625 - 4 : ℝ) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) z by rw [hid]; exact hsum) (by norm_num)
+    have hconc : ∀ z : ℝ,
+        0 < deltaX4 4 4 4 (3969 / 625) (90601 / 10000) z →
+        0 < deltaX4 (3969 / 625) 4 4 (3969 / 625) (90601 / 10000) z →
+        0 < deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) z := fun z hlo hhi => by
+      have hid : (3969 / 625 - 4 : ℝ) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) z =
+          (3969 / 625 - x1) * deltaX4 4 4 4 (3969 / 625) (90601 / 10000) z +
+          (x1 - 4) * deltaX4 (3969 / 625) 4 4 (3969 / 625) (90601 / 10000) z +
+          (3969 / 625 - 4) * ((3969 / 625 - x1) * (x1 - 4)) := by
+        unfold deltaX4; ring
+      have hq : 0 ≤ (3969 / 625 - 4 : ℝ) * ((3969 / 625 - x1) * (x1 - 4)) :=
+        mul_nonneg (by norm_num) (mul_nonneg (by linarith) (by linarith))
+      have hsum : 0 < (3969 / 625 - x1) * deltaX4 4 4 4 (3969 / 625) (90601 / 10000) z +
+          (x1 - 4) * deltaX4 (3969 / 625) 4 4 (3969 / 625) (90601 / 10000) z := by
+        rcases eq_or_lt_of_le h1.1 with rfl | hgt
+        · linarith
+        · have := mul_nonneg (sub_nonneg.mpr h1.2) hlo.le
+          have := mul_pos (sub_pos.mpr hgt) hhi
+          linarith
+      exact pos_of_mul_pos_right (show 0 < (3969 / 625 - 4 : ℝ) * deltaX4 x1 4 4 (3969 / 625) (90601 / 10000) z by rw [hid]; linarith) (by norm_num)
+    exact hcx x6 h6
+      (hconc 4 (by unfold deltaX4; norm_num) (by unfold deltaX4; norm_num))
+      (hconc (3969 / 625) (by unfold deltaX4; norm_num) (by unfold deltaX4; norm_num))
   have ht1 : 0 ≤ (x1 + x5 - x3) * (x2 - 4) := mul_nonneg (by linarith) (by linarith)
   have ht2 : 0 ≤ (x1 + x6 - 4) * (x3 - 4) := mul_nonneg (by linarith) (by linarith)
   have ht3 : 0 ≤ (x1 + 4 - x6) * (x5 - 90601 / 10000) := mul_nonneg (by linarith) (by linarith)
@@ -84,20 +118,20 @@ theorem deltaX_concave_seg_sph {x1 x2 x3 a b t x5 x6 : ℝ}
     0 < deltaX x1 x2 x3 t x5 x6 := by
   rcases eq_or_lt_of_le (le_trans hat htb) with rfl | hab
   · have : t = a := le_antisymm htb hat; rwa [this]
-  · have hid : (b - a) * deltaX x1 x2 x3 t x5 x6 =
+  · have hba : 0 < b - a := sub_pos.mpr hab
+    have hid : (b - a) * deltaX x1 x2 x3 t x5 x6 =
         (b - t) * deltaX x1 x2 x3 a x5 x6 + (t - a) * deltaX x1 x2 x3 b x5 x6
-        + (b - a) * x1 * (t - a) * (b - t) := by
+        + (b - a) * x1 * ((t - a) * (b - t)) := by
       unfold deltaX; ring
-    have h1 : 0 ≤ (b - a) * x1 * (t - a) * (b - t) := by
-      have : 0 ≤ (b - a) * x1 := by nlinarith
-      have : 0 ≤ (t - a) * (b - t) := mul_nonneg (by linarith) (by linarith)
-      nlinarith
+    have h1 : 0 ≤ (b - a) * x1 * ((t - a) * (b - t)) :=
+      mul_nonneg (mul_nonneg hba.le hx1.le) (mul_nonneg (sub_nonneg.mpr hat) (sub_nonneg.mpr htb))
     have h2 : 0 < (b - t) * deltaX x1 x2 x3 a x5 x6 + (t - a) * deltaX x1 x2 x3 b x5 x6 := by
       rcases eq_or_lt_of_le hat with rfl | hgt
-      · nlinarith
-      · have : 0 ≤ (b - t) * deltaX x1 x2 x3 a x5 x6 := mul_nonneg (by linarith) (le_of_lt ha)
-        nlinarith
-    nlinarith
+      · have := mul_pos hba ha; linarith
+      · have := mul_nonneg (sub_nonneg.mpr htb) ha.le
+        have := mul_pos (sub_pos.mpr hgt) hb
+        linarith
+    exact pos_of_mul_pos_right (by linarith) hba.le
 
 private theorem rho_bounds_252 {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) :
     1 ≤ rho y ∧ rho y ≤ 118 / 100 := by
@@ -107,8 +141,11 @@ private theorem rho_bounds_252 {y : ℝ} (hy : 2 ≤ y ∧ y ≤ 63 / 25) :
     have hmem : const1 ≤ (((175479657 : ℚ) / ((999999999 : ℕ) + 1) : ℚ) : ℝ) := mem_qConst1.2
     push_cast at hmem; linarith
   constructor
-  · nlinarith [hy.1]
-  · nlinarith [hy.1, hy.2]
+  · have := mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 25 / 13) hc_pos.le) (by linarith [hy.1] : 0 ≤ y - 2)
+    linarith
+  · have := mul_le_mul (mul_le_mul_of_nonneg_left hc_hi (by norm_num : (0 : ℝ) ≤ 25 / 13))
+      (by linarith [hy.2] : y - 2 ≤ 13 / 25) (by linarith [hy.1] : 0 ≤ y - 2) (by norm_num)
+    linarith
 
 /-! ## 2. Exact `cTan`-Monotonicity of `x4StarGtVal` & Wing Symmetry -/
 
@@ -125,7 +162,8 @@ theorem x4StarGtVal_mono_cTan {c1 c2 lb : ℝ} {x : Fin 6 → ℝ}
       Real.sqrt (4 * (x 0 * x 0) * (x 2 * x 2) -
       (x 0 * x 0 + x 2 * x 2 - x 4 * x 4) * (x 0 * x 0 + x 2 * x 2 - x 4 * x 4)) :=
     mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-  nlinarith
+  have hmul := mul_le_mul_of_nonneg_right hsq hnn
+  linarith
 
 theorem x4StarGtVal_swap2356 (inv1p lb y1 y2 y3 y5 y6 : ℝ) :
     x4StarGtVal inv1p lb (vec6 y1 y3 y2 2 y6 y5) =
@@ -342,21 +380,22 @@ private theorem scoutTaumVal_deriv_y5_pos
       simp only [x2, x3]; ring
     rw [hid]
     have ht1 : 0 ≤ (118 / 100 : ℝ) * (y2 - 2) * (63 / 25 - y2) := by
-      have : 0 ≤ (y2 - 2) * (63 / 25 - y2) := mul_nonneg (by linarith [h2.1]) (by linarith [h2.2])
-      nlinarith
+      rw [mul_assoc]
+      exact mul_nonneg (by norm_num) (mul_nonneg (by linarith [h2.1]) (by linarith [h2.2]))
     have ht2 : 0 ≤ (118 / 100 : ℝ) * (y3 - 2) * (63 / 25 - y3) := by
-      have : 0 ≤ (y3 - 2) * (63 / 25 - y3) := mul_nonneg (by linarith [h3.1]) (by linarith [h3.2])
-      nlinarith
+      rw [mul_assoc]
+      exact mul_nonneg (by norm_num) (mul_nonneg (by linarith [h3.1]) (by linarith [h3.2]))
     have ht3 : 0 ≤ 2 * (63 / 25 - y2) * (63 / 25 - y3) := by
-      have : 0 ≤ (63 / 25 - y2) * (63 / 25 - y3) := mul_nonneg (by linarith [h2.2]) (by linarith [h3.2])
-      nlinarith
+      rw [mul_assoc]
+      exact mul_nonneg (by norm_num) (mul_nonneg (by linarith [h2.2]) (by linarith [h3.2]))
     linarith [h2.2, h3.2]
   have hx23_pos : 0 < x2 + x3 - 5041 / 2500 := by
     have := sq_mem_252_sph h2; have := sq_mem_252_sph h3; linarith
   have hrho_pos : 0 < rho y2 * (2 * y2 * y3) - rho y3 * (x2 + x3 - 5041 / 2500) := by
-    have h1' : 2 * y2 * y3 ≤ rho y2 * (2 * y2 * y3) := by nlinarith [hr2.1, hy2, hy3]
-    have h2' : rho y3 * (x2 + x3 - 5041 / 2500) ≤ (118 / 100) * (x2 + x3 - 5041 / 2500) := by
-      nlinarith [hr3.2, hx23_pos]
+    have h1' : 2 * y2 * y3 ≤ rho y2 * (2 * y2 * y3) := by
+      simpa [one_mul] using mul_le_mul_of_nonneg_right hr2.1 (by positivity : 0 ≤ 2 * y2 * y3)
+    have h2' : rho y3 * (x2 + x3 - 5041 / 2500) ≤ (118 / 100) * (x2 + x3 - 5041 / 2500) :=
+      mul_le_mul_of_nonneg_right hr3.2 hx23_pos.le
     linarith
   have hbrack : 0 < rho y2 * (4 * x1 * y2 * y3 * scp1) - rho y3 * (scp1 * p126 * p135 + s126 * s135) := by
     have hr3_pos : 0 < rho y3 := by linarith [hr3.1]
@@ -482,13 +521,17 @@ theorem deltaY_y42_pos_of_x4StarGt_nonpos
   have hdisc : 4 * x1 * deltaX x1 x2 x3 4 x5 x6 + deltaX4 x1 x2 x3 4 x5 x6 ^ 2 = U := by
     simp only [U, deltaX, deltaX4, upsX]; ring
   have hd4s_lt : d4s ^ 2 < U := by
-    rw [hd4s_sq, div_lt_iff₀ (by linarith : (0 : ℝ) < cTan + 1)]; nlinarith
-  have hd4_sq_le : deltaX4 x1 x2 x3 4 x5 x6 ^ 2 ≤ d4s ^ 2 := by nlinarith
+    rw [hd4s_sq, div_lt_iff₀ (by linarith : (0 : ℝ) < cTan + 1)]
+    have := mul_pos hU hc
+    linarith
+  have hd4_sq_le : deltaX4 x1 x2 x3 4 x5 x6 ^ 2 ≤ d4s ^ 2 := by
+    have h := mul_le_mul hd4_le hd4_le hd4_pos.le (le_trans hd4_pos.le hd4_le)
+    rw [← sq, ← sq] at h; exact h
   have h4x1D : 0 < 4 * x1 * deltaX x1 x2 x3 4 x5 x6 := by linarith
   unfold deltaY
   change 0 < deltaX x1 x2 x3 (2 * 2) x5 x6
   rw [show (2 : ℝ) * 2 = 4 by norm_num]
-  nlinarith [hx1b.1]
+  exact pos_of_mul_pos_right h4x1D (by linarith [hx1b.1])
 
 /-- At a root `x4StarGtVal (1 / (1 + cTan)) 4 (vec6 y1 y2 y3 2 t5 t6) = 0`,
 `2 * 2` equals the exact hypersurface value `x4*`. -/
@@ -504,7 +547,7 @@ theorem eq_x4s_of_x4StarGt_eq_zero
           upsX (y1 * y1) (y3 * y3) (t5 * t5) / (cTan + 1))) / (2 * (y1 * y1)) := by
   set x1 := y1 * y1; set x2 := y2 * y2; set x3 := y3 * y3
   set x5 := t5 * t5; set x6 := t6 * t6
-  have hx1 : 0 < x1 := by nlinarith [h1.1]
+  have hx1 : 0 < x1 := mul_pos (by linarith [h1.1]) (by linarith [h1.1])
   have hu126 : 0 < upsX x1 x2 x6 := upsX_pos_tri_sph h1 h2 ⟨by linarith [h6.1], by linarith [h6.2]⟩
   have hu135 : 0 < upsX x1 x3 x5 := upsX_pos_tri_sph h1 h3 ⟨by linarith [h5.1], h5.2⟩
   unfold x4StarGtVal at hzero; dsimp only [vec6] at hzero
@@ -602,8 +645,10 @@ theorem lp6404_ivt_disj
               unfold deltaY deltaX; ring
             have hdel_c : 0 < deltaY y1 y2 y3 2 y5 c := by
               rw [hsym_del c]
-              refine deltaX_concave_seg_sph (a := 2 * 2) (b := b * b) (by nlinarith [h3.1])
-                (by nlinarith [hc.1]) (by nlinarith [hc.1, hc.2]) ?_ ?_
+              refine deltaX_concave_seg_sph (a := 2 * 2) (b := b * b)
+                (mul_pos (by linarith [h3.1]) (by linarith [h3.1]))
+                (mul_le_mul hc.1 hc.1 (by norm_num) (by linarith [hc.1]))
+                (mul_le_mul hc.2 hc.2 (by linarith [hc.1]) (by linarith [hc.1, hc.2])) ?_ ?_
               · rw [← hsym_del 2]; exact hd2'
               · rw [← hsym_del b]; exact hdb
             exact ⟨hdel_c, upsX_pos_tri_sph h1 h2 ⟨by linarith [hc_box.1], by linarith [hc_box.2]⟩⟩)

@@ -181,22 +181,38 @@ theorem fold_mkMOnlyNodes (slot : Fin 3) :
       exact get_head_lp _ mr2 accR1
     have hg62 : idxGetG accR3 62 = some (fun x => rho (x i3)) := by
       rw [show (62:Nat) = accR2.length + mr3.length from by simp [hlR2, hlr3]]; exact get_head_lp _ mr3 accR2
-    obtain ⟨t0, h_t0⟩ := opaque_fn (fun x => x i2 * x i3)
-    obtain ⟨t1, h_t1⟩ := opaque_fn (fun x => x i1 * t0 x)
-    obtain ⟨t2, h_t2⟩ := opaque_fn (fun x => rho (x i1) * t1 x)
-    obtain ⟨t3, h_t3⟩ := opaque_fn (fun x => 2 * t2 x)
-    obtain ⟨t4, h_t4⟩ := opaque_fn (fun x => t3 x * fUp x)
-    obtain ⟨t5, h_t5⟩ := opaque_fn (fun x => rho (x i2) * x i3)
-    obtain ⟨t6, h_t6⟩ := opaque_fn (fun x => n29 x * n25 x)
-    obtain ⟨t7, h_t7⟩ := opaque_fn (fun x => t6 x + fd42 x)
-    obtain ⟨t8, h_t8⟩ := opaque_fn (fun x => t5 x * t7 x)
-    obtain ⟨t9, h_t9⟩ := opaque_fn (fun x => t4 x - t8 x)
-    obtain ⟨t10, h_t10⟩ := opaque_fn (fun x => rho (x i3) * x i2)
-    obtain ⟨t11, h_t11⟩ := opaque_fn (fun x => n27 x * n25 x)
-    obtain ⟨t12, h_t12⟩ := opaque_fn (fun x => t11 x + fd43 x)
-    obtain ⟨t13, h_t13⟩ := opaque_fn (fun x => t10 x * t12 x)
-    obtain ⟨t14, h_t14⟩ := opaque_fn (fun x => t9 x - t13 x)
-    obtain ⟨t15, h_t15⟩ := opaque_fn (fun x => 0 - t14 x)
+    let t0 : (Fin 6 → ℝ) → ℝ := fun x => x i2 * x i3
+    have h_t0 : t0 = fun x => x i2 * x i3 := rfl
+    let t1 : (Fin 6 → ℝ) → ℝ := fun x => x i1 * t0 x
+    have h_t1 : t1 = fun x => x i1 * t0 x := rfl
+    let t2 : (Fin 6 → ℝ) → ℝ := fun x => rho (x i1) * t1 x
+    have h_t2 : t2 = fun x => rho (x i1) * t1 x := rfl
+    let t3 : (Fin 6 → ℝ) → ℝ := fun x => 2 * t2 x
+    have h_t3 : t3 = fun x => 2 * t2 x := rfl
+    let t4 : (Fin 6 → ℝ) → ℝ := fun x => t3 x * fUp x
+    have h_t4 : t4 = fun x => t3 x * fUp x := rfl
+    let t5 : (Fin 6 → ℝ) → ℝ := fun x => rho (x i2) * x i3
+    have h_t5 : t5 = fun x => rho (x i2) * x i3 := rfl
+    let t6 : (Fin 6 → ℝ) → ℝ := fun x => n29 x * n25 x
+    have h_t6 : t6 = fun x => n29 x * n25 x := rfl
+    let t7 : (Fin 6 → ℝ) → ℝ := fun x => t6 x + fd42 x
+    have h_t7 : t7 = fun x => t6 x + fd42 x := rfl
+    let t8 : (Fin 6 → ℝ) → ℝ := fun x => t5 x * t7 x
+    have h_t8 : t8 = fun x => t5 x * t7 x := rfl
+    let t9 : (Fin 6 → ℝ) → ℝ := fun x => t4 x - t8 x
+    have h_t9 : t9 = fun x => t4 x - t8 x := rfl
+    let t10 : (Fin 6 → ℝ) → ℝ := fun x => rho (x i3) * x i2
+    have h_t10 : t10 = fun x => rho (x i3) * x i2 := rfl
+    let t11 : (Fin 6 → ℝ) → ℝ := fun x => n27 x * n25 x
+    have h_t11 : t11 = fun x => n27 x * n25 x := rfl
+    let t12 : (Fin 6 → ℝ) → ℝ := fun x => t11 x + fd43 x
+    have h_t12 : t12 = fun x => t11 x + fd43 x := rfl
+    let t13 : (Fin 6 → ℝ) → ℝ := fun x => t10 x * t12 x
+    have h_t13 : t13 = fun x => t10 x * t12 x := rfl
+    let t14 : (Fin 6 → ℝ) → ℝ := fun x => t9 x - t13 x
+    have h_t14 : t14 = fun x => t9 x - t13 x := rfl
+    let t15 : (Fin 6 → ℝ) → ℝ := fun x => 0 - t14 x
+    have h_t15 : t15 = fun x => 0 - t14 x := rfl
     have go : ∀ m idx, idx < 63 → idxGetG (m ++ accR3) idx = idxGetG accR3 idx := fun m idx hi => idxGetG_append m accR3 idx (by omega)
     have hfT : FoldI evalLpFunI
         [mk2 4 i2.val i3.val, mk2 4 i1.val 63, mk2 4 56 64, mk2 4 14 65, mk2 4 66 53,
@@ -362,32 +378,58 @@ theorem fold_mkMuNodes (slot : Fin 3) (cLin s0 s1 s2 s3 : OxI.QR) :
       set X2 : (Fin 6 → ℝ) → ℝ := fun x => x i2 * x i2
       set X3 : (Fin 6 → ℝ) → ℝ := fun x => x i3 * x i3
       set X4 : (Fin 6 → ℝ) → ℝ := fun x => x i4 * x i4
-      obtain ⟨d0, h_d0⟩ := opaque_fn (fun x => X2 x - X3 x)
-      obtain ⟨d1, h_d1⟩ := opaque_fn (fun x => X2 x + X3 x)
-      obtain ⟨d2, h_d2⟩ := opaque_fn (fun x => X4 x * X4 x)
-      obtain ⟨d3, h_d3⟩ := opaque_fn (fun x => d0 x * d0 x)
-      obtain ⟨d4, h_d4⟩ := opaque_fn (fun x => d2 x - d3 x)
-      obtain ⟨d5, h_d5⟩ := opaque_fn (fun x => X1 x * d4 x)
-      obtain ⟨d6, h_d6⟩ := opaque_fn (fun x => fA2 x * fA2 x)
-      obtain ⟨d7, h_d7⟩ := opaque_fn (fun x => X2 x * d6 x)
-      obtain ⟨d8, h_d8⟩ := opaque_fn (fun x => d5 x - d7 x)
-      obtain ⟨d9, h_d9⟩ := opaque_fn (fun x => fA3 x * fA3 x)
-      obtain ⟨d10, h_d10⟩ := opaque_fn (fun x => X3 x * d9 x)
-      obtain ⟨d11, h_d11⟩ := opaque_fn (fun x => d8 x - d10 x)
-      obtain ⟨d12, h_d12⟩ := opaque_fn (fun x => fA2 x * fA3 x)
-      obtain ⟨d13, h_d13⟩ := opaque_fn (fun x => d1 x * d12 x)
-      obtain ⟨d14, h_d14⟩ := opaque_fn (fun x => d11 x + d13 x)
-      obtain ⟨d15, h_d15⟩ := opaque_fn (fun x => Real.sqrt (fDel x))
-      obtain ⟨d16, h_d16⟩ := opaque_fn (fun x => x i4 * X4 x)
-      obtain ⟨d17, h_d17⟩ := opaque_fn (fun x => 2 * n2 x)
-      obtain ⟨d18, h_d18⟩ := opaque_fn (fun x => (fU x)⁻¹)
-      obtain ⟨d19, h_d19⟩ := opaque_fn (fun x => d17 x * d18 x)
-      obtain ⟨d20, h_d20⟩ := opaque_fn (fun x => x i2 * x i3)
-      obtain ⟨d21, h_d21⟩ := opaque_fn (fun x => d20 x * fU x)
-      obtain ⟨d22, h_d22⟩ := opaque_fn (fun x => d16 x * d15 x)
-      obtain ⟨d23, h_d23⟩ := opaque_fn (fun x => (d22 x)⁻¹)
-      obtain ⟨d24, h_d24⟩ := opaque_fn (fun x => d14 x * d23 x)
-      obtain ⟨d25, h_d25⟩ := opaque_fn (fun x => d21 x * d24 x)
+      let d0 : (Fin 6 → ℝ) → ℝ := fun x => X2 x - X3 x
+      have h_d0 : d0 = fun x => X2 x - X3 x := rfl
+      let d1 : (Fin 6 → ℝ) → ℝ := fun x => X2 x + X3 x
+      have h_d1 : d1 = fun x => X2 x + X3 x := rfl
+      let d2 : (Fin 6 → ℝ) → ℝ := fun x => X4 x * X4 x
+      have h_d2 : d2 = fun x => X4 x * X4 x := rfl
+      let d3 : (Fin 6 → ℝ) → ℝ := fun x => d0 x * d0 x
+      have h_d3 : d3 = fun x => d0 x * d0 x := rfl
+      let d4 : (Fin 6 → ℝ) → ℝ := fun x => d2 x - d3 x
+      have h_d4 : d4 = fun x => d2 x - d3 x := rfl
+      let d5 : (Fin 6 → ℝ) → ℝ := fun x => X1 x * d4 x
+      have h_d5 : d5 = fun x => X1 x * d4 x := rfl
+      let d6 : (Fin 6 → ℝ) → ℝ := fun x => fA2 x * fA2 x
+      have h_d6 : d6 = fun x => fA2 x * fA2 x := rfl
+      let d7 : (Fin 6 → ℝ) → ℝ := fun x => X2 x * d6 x
+      have h_d7 : d7 = fun x => X2 x * d6 x := rfl
+      let d8 : (Fin 6 → ℝ) → ℝ := fun x => d5 x - d7 x
+      have h_d8 : d8 = fun x => d5 x - d7 x := rfl
+      let d9 : (Fin 6 → ℝ) → ℝ := fun x => fA3 x * fA3 x
+      have h_d9 : d9 = fun x => fA3 x * fA3 x := rfl
+      let d10 : (Fin 6 → ℝ) → ℝ := fun x => X3 x * d9 x
+      have h_d10 : d10 = fun x => X3 x * d9 x := rfl
+      let d11 : (Fin 6 → ℝ) → ℝ := fun x => d8 x - d10 x
+      have h_d11 : d11 = fun x => d8 x - d10 x := rfl
+      let d12 : (Fin 6 → ℝ) → ℝ := fun x => fA2 x * fA3 x
+      have h_d12 : d12 = fun x => fA2 x * fA3 x := rfl
+      let d13 : (Fin 6 → ℝ) → ℝ := fun x => d1 x * d12 x
+      have h_d13 : d13 = fun x => d1 x * d12 x := rfl
+      let d14 : (Fin 6 → ℝ) → ℝ := fun x => d11 x + d13 x
+      have h_d14 : d14 = fun x => d11 x + d13 x := rfl
+      let d15 : (Fin 6 → ℝ) → ℝ := fun x => Real.sqrt (fDel x)
+      have h_d15 : d15 = fun x => Real.sqrt (fDel x) := rfl
+      let d16 : (Fin 6 → ℝ) → ℝ := fun x => x i4 * X4 x
+      have h_d16 : d16 = fun x => x i4 * X4 x := rfl
+      let d17 : (Fin 6 → ℝ) → ℝ := fun x => 2 * n2 x
+      have h_d17 : d17 = fun x => 2 * n2 x := rfl
+      let d18 : (Fin 6 → ℝ) → ℝ := fun x => (fU x)⁻¹
+      have h_d18 : d18 = fun x => (fU x)⁻¹ := rfl
+      let d19 : (Fin 6 → ℝ) → ℝ := fun x => d17 x * d18 x
+      have h_d19 : d19 = fun x => d17 x * d18 x := rfl
+      let d20 : (Fin 6 → ℝ) → ℝ := fun x => x i2 * x i3
+      have h_d20 : d20 = fun x => x i2 * x i3 := rfl
+      let d21 : (Fin 6 → ℝ) → ℝ := fun x => d20 x * fU x
+      have h_d21 : d21 = fun x => d20 x * fU x := rfl
+      let d22 : (Fin 6 → ℝ) → ℝ := fun x => d16 x * d15 x
+      have h_d22 : d22 = fun x => d16 x * d15 x := rfl
+      let d23 : (Fin 6 → ℝ) → ℝ := fun x => (d22 x)⁻¹
+      have h_d23 : d23 = fun x => (d22 x)⁻¹ := rfl
+      let d24 : (Fin 6 → ℝ) → ℝ := fun x => d14 x * d23 x
+      have h_d24 : d24 = fun x => d14 x * d23 x := rfl
+      let d25 : (Fin 6 → ℝ) → ℝ := fun x => d21 x * d24 x
+      have h_d25 : d25 = fun x => d21 x * d24 x := rfl
       set mDm1 := [d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0]
       set mDm2 := [d25, d24, d23, d22, d21, d20, d19, d18, d17, d16, d15]
       have hfDm1 : FoldI evalLpFunI
@@ -621,14 +663,22 @@ theorem fold_mkUy2Nodes (slot : Fin 3) (cLin s0 s1 s2 s3 : OxI.QR) :
       rw [idxGetG_append mm accDp _ (by omega), show b + 15 + 8 = accD.length + mDp.length from by simp [hlD, hlDp]]
       exact get_head_lp fDp mDp accD
     set X4 : (Fin 6 → ℝ) → ℝ := fun x => x i4 * x i4
-    obtain ⟨c0, h_c0⟩ := opaque_fn (fun x => (fDel x)⁻¹)
-    obtain ⟨c1, h_c1⟩ := opaque_fn (fun x => fDp x * c0 x)
-    obtain ⟨c2, h_c2⟩ := opaque_fn (fun x => X4 x * c1 x)
-    obtain ⟨c3, h_c3⟩ := opaque_fn (fun x => 1 + c2 x)
-    obtain ⟨c4, h_c4⟩ := opaque_fn (fun x => fM x * c3 x)
-    obtain ⟨c5, h_c5⟩ := opaque_fn (fun x => 2 * X4 x)
-    obtain ⟨c6, h_c6⟩ := opaque_fn (fun x => c5 x * fMp x)
-    obtain ⟨c7, h_c7⟩ := opaque_fn (fun x => c4 x - c6 x)
+    let c0 : (Fin 6 → ℝ) → ℝ := fun x => (fDel x)⁻¹
+    have h_c0 : c0 = fun x => (fDel x)⁻¹ := rfl
+    let c1 : (Fin 6 → ℝ) → ℝ := fun x => fDp x * c0 x
+    have h_c1 : c1 = fun x => fDp x * c0 x := rfl
+    let c2 : (Fin 6 → ℝ) → ℝ := fun x => X4 x * c1 x
+    have h_c2 : c2 = fun x => X4 x * c1 x := rfl
+    let c3 : (Fin 6 → ℝ) → ℝ := fun x => 1 + c2 x
+    have h_c3 : c3 = fun x => 1 + c2 x := rfl
+    let c4 : (Fin 6 → ℝ) → ℝ := fun x => fM x * c3 x
+    have h_c4 : c4 = fun x => fM x * c3 x := rfl
+    let c5 : (Fin 6 → ℝ) → ℝ := fun x => 2 * X4 x
+    have h_c5 : c5 = fun x => 2 * X4 x := rfl
+    let c6 : (Fin 6 → ℝ) → ℝ := fun x => c5 x * fMp x
+    have h_c6 : c6 = fun x => c5 x * fMp x := rfl
+    let c7 : (Fin 6 → ℝ) → ℝ := fun x => c4 x - c6 x
+    have h_c7 : c7 = fun x => c4 x - c6 x := rfl
     set mCore := [c7, c6, c5, c4, c3, c2, c1, c0]
     have hfCore : FoldI evalLpFunI
         [mk2 5 (b+14) 0, mk2 4 (b+15+8) b2, mk2 4 (6+i4.val) (b2+1), mk2 2 13 (b2+2),
@@ -666,16 +716,26 @@ theorem fold_mkUy2Nodes (slot : Fin 3) (cLin s0 s1 s2 s3 : OxI.QR) :
       set b3 := b2 + 8
       have goMC : ∀ mm idx, idx < b → idxGetG (mm ++ accC) idx = idxGetG accM idx := fun mm idx h => by
         rw [show mm ++ accC = (mm ++ mCore) ++ accDp by simp [accC, List.append_assoc]]; exact goM _ idx h
-      obtain ⟨t0, h_t0⟩ := opaque_fn (fun x => x i2 * x i2 - x i3 * x i3)
-      obtain ⟨t1, h_t1⟩ := opaque_fn (fun x => X4 x * X4 x)
-      obtain ⟨t2, h_t2⟩ := opaque_fn (fun x => t0 x * t0 x)
-      obtain ⟨t3, h_t3⟩ := opaque_fn (fun x => t1 x - t2 x)
-      obtain ⟨t4, h_t4⟩ := opaque_fn (fun x => Real.sqrt (fDel x))
-      obtain ⟨t5, h_t5⟩ := opaque_fn (fun x => x i2 * x i3)
-      obtain ⟨t6, h_t6⟩ := opaque_fn (fun x => (x i4)⁻¹)
-      obtain ⟨t7, h_t7⟩ := opaque_fn (fun x => t3 x * t6 x)
-      obtain ⟨t8, h_t8⟩ := opaque_fn (fun x => t5 x * t7 x)
-      obtain ⟨t9, h_t9⟩ := opaque_fn (fun x => t8 x * t4 x)
+      let t0 : (Fin 6 → ℝ) → ℝ := fun x => x i2 * x i2 - x i3 * x i3
+      have h_t0 : t0 = fun x => x i2 * x i2 - x i3 * x i3 := rfl
+      let t1 : (Fin 6 → ℝ) → ℝ := fun x => X4 x * X4 x
+      have h_t1 : t1 = fun x => X4 x * X4 x := rfl
+      let t2 : (Fin 6 → ℝ) → ℝ := fun x => t0 x * t0 x
+      have h_t2 : t2 = fun x => t0 x * t0 x := rfl
+      let t3 : (Fin 6 → ℝ) → ℝ := fun x => t1 x - t2 x
+      have h_t3 : t3 = fun x => t1 x - t2 x := rfl
+      let t4 : (Fin 6 → ℝ) → ℝ := fun x => Real.sqrt (fDel x)
+      have h_t4 : t4 = fun x => Real.sqrt (fDel x) := rfl
+      let t5 : (Fin 6 → ℝ) → ℝ := fun x => x i2 * x i3
+      have h_t5 : t5 = fun x => x i2 * x i3 := rfl
+      let t6 : (Fin 6 → ℝ) → ℝ := fun x => (x i4)⁻¹
+      have h_t6 : t6 = fun x => (x i4)⁻¹ := rfl
+      let t7 : (Fin 6 → ℝ) → ℝ := fun x => t3 x * t6 x
+      have h_t7 : t7 = fun x => t3 x * t6 x := rfl
+      let t8 : (Fin 6 → ℝ) → ℝ := fun x => t5 x * t7 x
+      have h_t8 : t8 = fun x => t5 x * t7 x := rfl
+      let t9 : (Fin 6 → ℝ) → ℝ := fun x => t8 x * t4 x
+      have h_t9 : t9 = fun x => t8 x * t4 x := rfl
       set mCT := [t9, t8, t7, t6, t5, t4, t3, t2, t1, t0]
       have hfCT : FoldI evalLpFunI
           [mk2 3 (6+i2.val) (6+i3.val), mk2 4 (6+i4.val) (6+i4.val), mk2 4 b3 b3, mk2 3 (b3+1) (b3+2),
@@ -1040,18 +1100,30 @@ theorem fold_mkPureConcNodes (slot : Fin 3) :
       rw [idxGetG_append mm accDp _ (by omega), show b + 15 + 8 = accD.length + mDp.length from by simp [hlD, hlDp]]
       exact get_head_lp fDp mDp accD
     set X4 : (Fin 6 → ℝ) → ℝ := fun x => x i4 * x i4
-    obtain ⟨p0, h_p0⟩ := opaque_fn (fun x => 2 * fUp x)
-    obtain ⟨p1, h_p1⟩ := opaque_fn (fun x => (fU x)⁻¹)
-    obtain ⟨p2, h_p2⟩ := opaque_fn (fun x => p0 x * p1 x)
-    obtain ⟨p3, h_p3⟩ := opaque_fn (fun x => (fDel x)⁻¹)
-    obtain ⟨p4, h_p4⟩ := opaque_fn (fun x => fDp x * p3 x)
-    obtain ⟨p5, h_p5⟩ := opaque_fn (fun x => p2 x + p4 x)
-    obtain ⟨p6, h_p6⟩ := opaque_fn (fun x => X4 x * p5 x)
-    obtain ⟨p7, h_p7⟩ := opaque_fn (fun x => p6 x - 1)
-    obtain ⟨p8, h_p8⟩ := opaque_fn (fun x => fM x * p7 x)
-    obtain ⟨p9, h_p9⟩ := opaque_fn (fun x => 2 * X4 x)
-    obtain ⟨p10, h_p10⟩ := opaque_fn (fun x => p9 x * fMp x)
-    obtain ⟨p11, h_p11⟩ := opaque_fn (fun x => p8 x - p10 x)
+    let p0 : (Fin 6 → ℝ) → ℝ := fun x => 2 * fUp x
+    have h_p0 : p0 = fun x => 2 * fUp x := rfl
+    let p1 : (Fin 6 → ℝ) → ℝ := fun x => (fU x)⁻¹
+    have h_p1 : p1 = fun x => (fU x)⁻¹ := rfl
+    let p2 : (Fin 6 → ℝ) → ℝ := fun x => p0 x * p1 x
+    have h_p2 : p2 = fun x => p0 x * p1 x := rfl
+    let p3 : (Fin 6 → ℝ) → ℝ := fun x => (fDel x)⁻¹
+    have h_p3 : p3 = fun x => (fDel x)⁻¹ := rfl
+    let p4 : (Fin 6 → ℝ) → ℝ := fun x => fDp x * p3 x
+    have h_p4 : p4 = fun x => fDp x * p3 x := rfl
+    let p5 : (Fin 6 → ℝ) → ℝ := fun x => p2 x + p4 x
+    have h_p5 : p5 = fun x => p2 x + p4 x := rfl
+    let p6 : (Fin 6 → ℝ) → ℝ := fun x => X4 x * p5 x
+    have h_p6 : p6 = fun x => X4 x * p5 x := rfl
+    let p7 : (Fin 6 → ℝ) → ℝ := fun x => p6 x - 1
+    have h_p7 : p7 = fun x => p6 x - 1 := rfl
+    let p8 : (Fin 6 → ℝ) → ℝ := fun x => fM x * p7 x
+    have h_p8 : p8 = fun x => fM x * p7 x := rfl
+    let p9 : (Fin 6 → ℝ) → ℝ := fun x => 2 * X4 x
+    have h_p9 : p9 = fun x => 2 * X4 x := rfl
+    let p10 : (Fin 6 → ℝ) → ℝ := fun x => p9 x * fMp x
+    have h_p10 : p10 = fun x => p9 x * fMp x := rfl
+    let p11 : (Fin 6 → ℝ) → ℝ := fun x => p8 x - p10 x
+    have h_p11 : p11 = fun x => p8 x - p10 x := rfl
     have hfT : FoldI evalLpFunI
         [mk2 4 14 m.up, mk2 5 m.u 0, mk2 4 b2 (b2+1), mk2 5 (b+14) 0, mk2 4 (b+15+8) (b2+3),
          mk2 2 (b2+2) (b2+4), mk2 4 (6+i4.val) (b2+5), mk2 3 (b2+6) 13, mk2 4 m.idxM (b2+7),

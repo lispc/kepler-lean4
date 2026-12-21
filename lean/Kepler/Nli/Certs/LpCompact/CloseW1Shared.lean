@@ -41,27 +41,101 @@ open scoped Topology BigOperators
 
 set_option autoImplicit false
 
+private theorem qr_le_sound_s {a b : QR} (h : a.le b = true) :
+    (qrToQ a : ℝ) ≤ (qrToQ b : ℝ) := by
+  unfold QR.le at h
+  have h' := of_decide_eq_true h
+  simp only [qrToQ_def]; push_cast
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  exact_mod_cast h'
+
+private theorem qrToQ_rat_eq_s (q : QR) (a b : Nat)
+    (hb : 0 < b := by decide)
+    (h : q.n * (b : Int) = (a : Int) * ((q.d : Int) + 1) := by decide +kernel) :
+    (qrToQ q : ℝ) = (a : ℝ) / (b : ℝ) := by
+  simp only [qrToQ_def]; push_cast
+  rw [div_eq_div_iff (by positivity) (by exact_mod_cast hb.ne')]
+  exact_mod_cast h
+
+private theorem qrToQ_neg_rat_eq_s (q : QR) (a b : Nat)
+    (hb : 0 < b := by decide)
+    (h : q.n * (b : Int) = -(a : Int) * ((q.d : Int) + 1) := by decide +kernel) :
+    (qrToQ q : ℝ) = -((a : ℝ) / (b : ℝ)) := by
+  simp only [qrToQ_def]; push_cast
+  rw [← neg_div, div_eq_div_iff (by positivity) (by exact_mod_cast hb.ne')]
+  exact_mod_cast h
+
+private theorem sub252_of_qr (b : CBox6)
+    (hchk : (⟨2, 0⟩ : QR).le (b.lo 0) && (b.hi 0).le ⟨63, 24⟩ &&
+            (⟨2, 0⟩ : QR).le (b.lo 1) && (b.hi 1).le ⟨63, 24⟩ &&
+            (⟨2, 0⟩ : QR).le (b.lo 2) && (b.hi 2).le ⟨63, 24⟩ &&
+            (⟨2, 0⟩ : QR).le (b.lo 3) && (b.hi 3).le ⟨63, 24⟩ &&
+            (⟨2, 0⟩ : QR).le (b.lo 4) && (b.hi 4).le ⟨63, 24⟩ &&
+            (⟨2, 0⟩ : QR).le (b.lo 5) && (b.hi 5).le ⟨63, 24⟩ = true) :
+    ∀ x, (tBox b).mem x → ∀ i : Fin 6, (2 : ℝ) ≤ x i ∧ x i ≤ 63 / 25 := by
+  simp only [Bool.and_eq_true] at hchk
+  rcases hchk with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl0, hu0⟩, hl1⟩, hu1⟩, hl2⟩, hu2⟩, hl3⟩, hu3⟩, hl4⟩, hu4⟩, hl5⟩, hu5⟩
+  have h2 : (qrToQ ⟨2, 0⟩ : ℝ) = 2 := by simp [qrToQ_def]
+  have h252 : (qrToQ ⟨63, 24⟩ : ℝ) = 63 / 25 := qrToQ_rat_eq_s ⟨63, 24⟩ 63 25
+  intro x hx i
+  have hi := hx i
+  match i with
+  | 0 => exact ⟨le_trans (by rw [← h2]; exact qr_le_sound_s hl0) hi.1, le_trans hi.2 (by rw [← h252]; exact qr_le_sound_s hu0)⟩
+  | 1 => exact ⟨le_trans (by rw [← h2]; exact qr_le_sound_s hl1) hi.1, le_trans hi.2 (by rw [← h252]; exact qr_le_sound_s hu1)⟩
+  | 2 => exact ⟨le_trans (by rw [← h2]; exact qr_le_sound_s hl2) hi.1, le_trans hi.2 (by rw [← h252]; exact qr_le_sound_s hu2)⟩
+  | 3 => exact ⟨le_trans (by rw [← h2]; exact qr_le_sound_s hl3) hi.1, le_trans hi.2 (by rw [← h252]; exact qr_le_sound_s hu3)⟩
+  | 4 => exact ⟨le_trans (by rw [← h2]; exact qr_le_sound_s hl4) hi.1, le_trans hi.2 (by rw [← h252]; exact qr_le_sound_s hu4)⟩
+  | 5 => exact ⟨le_trans (by rw [← h2]; exact qr_le_sound_s hl5) hi.1, le_trans hi.2 (by rw [← h252]; exact qr_le_sound_s hu5)⟩
+
+private theorem memVec6_qr_s (b : CBox6) (y1 y2 y3 y4 y5 y6 : ℝ)
+    (l1 l2 l3 l4 l5 l6 u1 u2 u3 u4 u5 u6 : QR)
+    (hchk : (b.lo 0).le l1 && u1.le (b.hi 0) &&
+            (b.lo 1).le l2 && u2.le (b.hi 1) &&
+            (b.lo 2).le l3 && u3.le (b.hi 2) &&
+            (b.lo 3).le l4 && u4.le (b.hi 3) &&
+            (b.lo 4).le l5 && u5.le (b.hi 4) &&
+            (b.lo 5).le l6 && u6.le (b.hi 5) = true)
+    (h1 : (qrToQ l1 : ℝ) ≤ y1 ∧ y1 ≤ (qrToQ u1 : ℝ))
+    (h2 : (qrToQ l2 : ℝ) ≤ y2 ∧ y2 ≤ (qrToQ u2 : ℝ))
+    (h3 : (qrToQ l3 : ℝ) ≤ y3 ∧ y3 ≤ (qrToQ u3 : ℝ))
+    (h4 : (qrToQ l4 : ℝ) ≤ y4 ∧ y4 ≤ (qrToQ u4 : ℝ))
+    (h5 : (qrToQ l5 : ℝ) ≤ y5 ∧ y5 ≤ (qrToQ u5 : ℝ))
+    (h6 : (qrToQ l6 : ℝ) ≤ y6 ∧ y6 ≤ (qrToQ u6 : ℝ)) :
+    (tBox b).mem (vec6 y1 y2 y3 y4 y5 y6) := by
+  simp only [Bool.and_eq_true] at hchk
+  rcases hchk with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hl0, hu0⟩, hl1⟩, hu1⟩, hl2⟩, hu2⟩, hl3⟩, hu3⟩, hl4⟩, hu4⟩, hl5⟩, hu5⟩
+  intro i; match i with
+  | 0 => exact ⟨le_trans (qr_le_sound_s hl0) h1.1, le_trans h1.2 (qr_le_sound_s hu0)⟩
+  | 1 => exact ⟨le_trans (qr_le_sound_s hl1) h2.1, le_trans h2.2 (qr_le_sound_s hu1)⟩
+  | 2 => exact ⟨le_trans (qr_le_sound_s hl2) h3.1, le_trans h3.2 (qr_le_sound_s hu2)⟩
+  | 3 => exact ⟨le_trans (qr_le_sound_s hl3) h4.1, le_trans h4.2 (qr_le_sound_s hu3)⟩
+  | 4 => exact ⟨le_trans (qr_le_sound_s hl4) h5.1, le_trans h5.2 (qr_le_sound_s hu4)⟩
+  | 5 => exact ⟨le_trans (qr_le_sound_s hl5) h6.1, le_trans h6.2 (qr_le_sound_s hu5)⟩
+
+private theorem qr2_eq_s : (qrToQ ⟨2, 0⟩ : ℝ) = (2 : ℝ) := by simp [qrToQ_def]
+private theorem qr109_eq_s : (qrToQ ⟨109, 49⟩ : ℝ) = (109 / 50 : ℝ) := qrToQ_rat_eq_s ⟨109, 49⟩ 109 50
+private theorem qr9_4_eq_s : (qrToQ ⟨9, 3⟩ : ℝ) = (9 / 4 : ℝ) := qrToQ_rat_eq_s ⟨9, 3⟩ 9 4
+private theorem qr252_eq_s : (qrToQ ⟨63, 24⟩ : ℝ) = (63 / 25 : ℝ) := qrToQ_rat_eq_s ⟨63, 24⟩ 63 25
+
 /-! ## 1. Shared Lemma `C1_225_y456` via 29-leaf Pure-Kernel `FermatPoly` (`uy2Core (-11/50) > 0` on `[2,2.52]^3 × [2,2.25]^3`) -/
 
 private theorem uy2_c22_pos_on_225 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (h4 : 2 ≤ y4 ∧ y4 ≤ 9 / 4) (h5 : 2 ≤ y5 ∧ y5 ≤ 9 / 4) (h6 : 2 ≤ y6 ∧ y6 ≤ 9 / 4) :
     0 < uy2Core (-(11 / 50 : ℝ)) y1 y2 y3 y4 y5 y6 := by
-  have hcl : (qrToQ cLin_R3_C1_225_uy2_6d : ℝ) = -(11 / 50 : ℝ) := by
-    dsimp [cLin_R3_C1_225_uy2_6d]; simp only [qrToQ_def]; norm_num
+  have hcl : (qrToQ cLin_R3_C1_225_uy2_6d : ℝ) = -(11 / 50 : ℝ) :=
+    qrToQ_neg_rat_eq_s cLin_R3_C1_225_uy2_6d 11 50
   have hord : ∀ a2 a3 a5 a6 : ℝ,
       (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) →
       (2 ≤ a5 ∧ a5 ≤ 9 / 4) → (2 ≤ a6 ∧ a6 ≤ 9 / 4) → a2 ≤ a3 →
       0 < uy2Core (-(11 / 50 : ℝ)) y1 a2 a3 y4 a5 a6 := by
     intro a2 a3 a5 a6 ha2 ha3 ha5 ha6 h23
-    have hmem : (tBox box_R3_C1_225_uy2_6d).mem (vec6 y1 a2 a3 y4 a5 a6) := fun i => by
-      fin_cases i <;> (dsimp [box_R3_C1_225_uy2_6d, tBox, vec6]; simp only [qrToQ_def]; norm_num)
-      · exact h1
-      · exact ha2
-      · exact ha3
-      · exact h4
-      · exact ha5
-      · exact ha6
+    have hmem : (tBox box_R3_C1_225_uy2_6d).mem (vec6 y1 a2 a3 y4 a5 a6) := by
+      have hm := memVec6_qr_s box_R3_C1_225_uy2_6d y1 a2 a3 y4 a5 a6
+        ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩
+        ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨9, 3⟩ ⟨9, 3⟩ ⟨9, 3⟩ (by decide +kernel)
+      rw [qr2_eq_s, qr252_eq_s, qr9_4_eq_s] at hm
+      exact hm h1 ha2 ha3 h4 ha5 ha6
     have hsym : ∀ p ∈ sym_R3_C1_225_uy2_6d, vec6 y1 a2 a3 y4 a5 a6 p.1 ≤ vec6 y1 a2 a3 y4 a5 a6 p.2 := by
       intro p hp; simp only [sym_R3_C1_225_uy2_6d, List.mem_cons, List.not_mem_nil, or_false] at hp
       subst hp; exact h23
@@ -84,10 +158,18 @@ private theorem uy2_pos_of_ge_c22 {c y1 y2 y3 y4 y5 y6 : ℝ}
     0 < uy2Core c y1 y2 y3 y4 y5 y6 := by
   have hbase := uy2_c22_pos_on_225 h1 h2 h3 h4 h5 h6
   have hdiff : 0 ≤ (y4 * y4) * (y4 * y4) - (y2 * y2 - y3 * y3) * (y2 * y2 - y3 * y3) := by
-    have hx2 : 4 ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-    have hx3 : 4 ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-    have hx4 : 4 ≤ y4 * y4 := by nlinarith
-    nlinarith
+    have hx2 : 4 ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 :=
+      ⟨by have := mul_le_mul h2.1 h2.1 (by norm_num) (by linarith); linarith,
+       by have := mul_le_mul h2.2 h2.2 (by linarith) (by norm_num); linarith⟩
+    have hx3 : 4 ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 :=
+      ⟨by have := mul_le_mul h3.1 h3.1 (by norm_num) (by linarith); linarith,
+       by have := mul_le_mul h3.2 h3.2 (by linarith) (by norm_num); linarith⟩
+    have hx4 : 4 ≤ y4 * y4 := by have := mul_le_mul h4.1 h4.1 (by norm_num) (by linarith); linarith
+    have habs : |y2 * y2 - y3 * y3| ≤ y4 * y4 := by rw [abs_le]; constructor <;> linarith
+    have hsq : (y2 * y2 - y3 * y3) * (y2 * y2 - y3 * y3) ≤ (y4 * y4) * (y4 * y4) := by
+      have hm := mul_le_mul habs habs (abs_nonneg _) (by linarith)
+      rwa [← sq, sq_abs, sq] at hm
+    linarith
   have hfac : 0 ≤ (y2 * y3 * (((y4 * y4) * (y4 * y4) - (y2 * y2 - y3 * y3) * (y2 * y2 - y3 * y3)) * y4⁻¹)) *
       Real.sqrt (deltaY y1 y2 y3 y4 y5 y6) := by
     have hy2p : 0 < y2 := by linarith [h2.1]
@@ -97,9 +179,10 @@ private theorem uy2_pos_of_ge_c22 {c y1 y2 y3 y4 y5 y6 : ℝ}
     positivity
   unfold uy2Core at hbase ⊢
   rw [ite_eq_right (by norm_num)] at hbase
+  have hadd := mul_nonneg (show 0 ≤ c - -(11 / 50 : ℝ) by linarith) hfac
   split_ifs with hc0
-  · subst hc0; nlinarith
-  · nlinarith
+  · subst hc0; linarith
+  · linarith
 
 theorem c1_225_y4_min_endpoints {c y1 y2 y3 y4 y5 y6 : ℝ}
     (hc : -(11 / 50 : ℝ) ≤ c) (_hcne : c ≠ 0)
@@ -158,7 +241,7 @@ theorem c1_225_y4_min_endpoints {c y1 y2 y3 y4 y5 y6 : ℝ}
       have hsd : 0 < Real.sqrt (deltaY y1 y2 y3 t y5 y6) := Real.sqrt_pos.mpr hDt
       have ht0 : 0 < t := by linarith [ht.1]
       have hfac : 0 < 1 / (t * t * Real.sqrt (deltaY y1 y2 y3 t y5 y6)) := by positivity
-      nlinarith
+      exact mul_neg_of_neg_of_pos (neg_lt_zero.mpr hfac) huy
     exact not_isLocalMin_of_weighted_deriv_neg (hderiv t ht) hd0 hW_ev hg_ev hW_deriv hneg hloc
   rcases hbd with rfl | rfl
   · exact le_trans (min_le_left _ _) hmin_le
@@ -327,16 +410,28 @@ theorem lpW1_4491491732 : lpIneqStatement_052 := by
     (c0_q := ⟨5639, 2499⟩) (cy_q := vec6 ⟨-1631, 9999⟩ ⟨-1631, 9999⟩ ⟨-1631, 9999⟩ ⟨-2127, 9999⟩ ⟨-2127, 9999⟩ ⟨-2127, 9999⟩)
     ⟨by norm_num, by norm_num⟩ (by norm_num) (by norm_num)
     (by simp only [qrToQ_def]; norm_num)
-    (fun i => by fin_cases i <;> (dsimp [vec6]; simp only [qrToQ_def]; norm_num))
-    (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_LLL, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-    (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_LLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-    (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_LHH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-    (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_HHH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
+    (fun i => by match i with | 0 | 1 | 2 => exact qrToQ_neg_rat_eq_s ⟨-1631, 9999⟩ 1631 10000 | 3 | 4 | 5 => exact qrToQ_neg_rat_eq_s ⟨-2127, 9999⟩ 2127 10000)
+    (sub252_of_qr box_nliLp_4491491732_face_3d_LLL (by decide +kernel))
+    (sub252_of_qr box_nliLp_4491491732_face_3d_LLH (by decide +kernel))
+    (sub252_of_qr box_nliLp_4491491732_face_3d_LHH (by decide +kernel))
+    (sub252_of_qr box_nliLp_4491491732_face_3d_HHH (by decide +kernel))
     cert_nliLp_4491491732_face_3d_LLL cert_nliLp_4491491732_face_3d_LLH cert_nliLp_4491491732_face_3d_LHH cert_nliLp_4491491732_face_3d_HHH
-    (fun a1 a2 a3 h1 h2 h3 i => by fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_LLL, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact h1 | exact h2 | exact h3))
-    (fun a1 a2 a3 h1 h2 h3 i => by fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact h1 | exact h2 | exact h3))
-    (fun a1 a2 a3 h1 h2 h3 i => by fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact h1 | exact h2 | exact h3))
-    (fun a1 a2 a3 h1 h2 h3 i => by fin_cases i <;> (dsimp [box_nliLp_4491491732_face_3d_HHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact h1 | exact h2 | exact h3))
+    (fun a1 a2 a3 h1 h2 h3 => by
+      have hm := memVec6_qr_s box_nliLp_4491491732_face_3d_LLL a1 a2 a3 2 2 2
+        ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ (by decide +kernel)
+      rw [qr2_eq_s, qr109_eq_s] at hm; exact hm h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
+    (fun a1 a2 a3 h1 h2 h3 => by
+      have hm := memVec6_qr_s box_nliLp_4491491732_face_3d_LLH a1 a2 a3 (9 / 4) 2 2
+        ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨9, 3⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨9, 3⟩ ⟨2, 0⟩ ⟨2, 0⟩ (by decide +kernel)
+      rw [qr2_eq_s, qr109_eq_s, qr9_4_eq_s] at hm; exact hm h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
+    (fun a1 a2 a3 h1 h2 h3 => by
+      have hm := memVec6_qr_s box_nliLp_4491491732_face_3d_LHH a1 a2 a3 2 (9 / 4) (9 / 4)
+        ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨9, 3⟩ ⟨9, 3⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨2, 0⟩ ⟨9, 3⟩ ⟨9, 3⟩ (by decide +kernel)
+      rw [qr2_eq_s, qr109_eq_s, qr9_4_eq_s] at hm; exact hm h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
+    (fun a1 a2 a3 h1 h2 h3 => by
+      have hm := memVec6_qr_s box_nliLp_4491491732_face_3d_HHH a1 a2 a3 (9 / 4) (9 / 4) (9 / 4)
+        ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨9, 3⟩ ⟨9, 3⟩ ⟨9, 3⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨9, 3⟩ ⟨9, 3⟩ ⟨9, 3⟩ (by decide +kernel)
+      rw [qr2_eq_s, qr109_eq_s, qr9_4_eq_s] at hm; exact hm h1 h2 h3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
     hy1 hy2 hy3 hy4 hy5 hy6
   linarith
 
@@ -346,21 +441,19 @@ private theorem uy2_c171_pos_on_std6 {y1 y2 y3 y4 y5 y6 : ℝ}
     (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) :
     0 < uy2Core (-(171 / 1000 : ℝ)) y1 y2 y3 y4 y5 y6 := by
-  have hcl : (qrToQ cLin_R3_C1_std6_uy2_6d : ℝ) = -(171 / 1000 : ℝ) := by
-    dsimp [cLin_R3_C1_std6_uy2_6d]; simp only [qrToQ_def]; norm_num
+  have hcl : (qrToQ cLin_R3_C1_std6_uy2_6d : ℝ) = -(171 / 1000 : ℝ) :=
+    qrToQ_neg_rat_eq_s cLin_R3_C1_std6_uy2_6d 171 1000
   have hord : ∀ a2 a3 a5 a6 : ℝ,
       (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) →
       (2 ≤ a5 ∧ a5 ≤ 63 / 25) → (2 ≤ a6 ∧ a6 ≤ 63 / 25) → a2 ≤ a3 →
       0 < uy2Core (-(171 / 1000 : ℝ)) y1 a2 a3 y4 a5 a6 := by
     intro a2 a3 a5 a6 ha2 ha3 ha5 ha6 h23
-    have hmem : (tBox box_R3_C1_std6_uy2_6d).mem (vec6 y1 a2 a3 y4 a5 a6) := fun i => by
-      fin_cases i <;> (dsimp [box_R3_C1_std6_uy2_6d, tBox, vec6]; simp only [qrToQ_def]; norm_num)
-      · exact h1
-      · exact ha2
-      · exact ha3
-      · exact h4
-      · exact ha5
-      · exact ha6
+    have hmem : (tBox box_R3_C1_std6_uy2_6d).mem (vec6 y1 a2 a3 y4 a5 a6) := by
+      have hm := memVec6_qr_s box_R3_C1_std6_uy2_6d y1 a2 a3 y4 a5 a6
+        ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩
+        ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ (by decide +kernel)
+      rw [qr2_eq_s, qr252_eq_s] at hm
+      exact hm h1 ha2 ha3 h4 ha5 ha6
     have hsym : ∀ p ∈ sym_R3_C1_std6_uy2_6d, vec6 y1 a2 a3 y4 a5 a6 p.1 ≤ vec6 y1 a2 a3 y4 a5 a6 p.2 := by
       intro p hp; simp only [sym_R3_C1_std6_uy2_6d, List.mem_cons, List.not_mem_nil, or_false] at hp
       subst hp; exact h23
@@ -382,10 +475,18 @@ private theorem uy2_pos_of_ge_c171 {c y1 y2 y3 y4 y5 y6 : ℝ}
     0 < uy2Core c y1 y2 y3 y4 y5 y6 := by
   have hbase := uy2_c171_pos_on_std6 h1 h2 h3 h4 h5 h6
   have hdiff : 0 ≤ (y4 * y4) * (y4 * y4) - (y2 * y2 - y3 * y3) * (y2 * y2 - y3 * y3) := by
-    have hx2 : 4 ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-    have hx3 : 4 ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 := ⟨by nlinarith, by nlinarith⟩
-    have hx4 : 4 ≤ y4 * y4 := by nlinarith
-    nlinarith
+    have hx2 : 4 ≤ y2 * y2 ∧ y2 * y2 ≤ 3969 / 625 :=
+      ⟨by have := mul_le_mul h2.1 h2.1 (by norm_num) (by linarith); linarith,
+       by have := mul_le_mul h2.2 h2.2 (by linarith) (by norm_num); linarith⟩
+    have hx3 : 4 ≤ y3 * y3 ∧ y3 * y3 ≤ 3969 / 625 :=
+      ⟨by have := mul_le_mul h3.1 h3.1 (by norm_num) (by linarith); linarith,
+       by have := mul_le_mul h3.2 h3.2 (by linarith) (by norm_num); linarith⟩
+    have hx4 : 4 ≤ y4 * y4 := by have := mul_le_mul h4.1 h4.1 (by norm_num) (by linarith); linarith
+    have habs : |y2 * y2 - y3 * y3| ≤ y4 * y4 := by rw [abs_le]; constructor <;> linarith
+    have hsq : (y2 * y2 - y3 * y3) * (y2 * y2 - y3 * y3) ≤ (y4 * y4) * (y4 * y4) := by
+      have hm := mul_le_mul habs habs (abs_nonneg _) (by linarith)
+      rwa [← sq, sq_abs, sq] at hm
+    linarith
   have hfac : 0 ≤ (y2 * y3 * (((y4 * y4) * (y4 * y4) - (y2 * y2 - y3 * y3) * (y2 * y2 - y3 * y3)) * y4⁻¹)) *
       Real.sqrt (deltaY y1 y2 y3 y4 y5 y6) := by
     have hy2p : 0 < y2 := by linarith [h2.1]
@@ -395,9 +496,10 @@ private theorem uy2_pos_of_ge_c171 {c y1 y2 y3 y4 y5 y6 : ℝ}
     positivity
   unfold uy2Core at hbase ⊢
   rw [ite_eq_right (by norm_num)] at hbase
+  have hadd := mul_nonneg (show 0 ≤ c - -(171 / 1000 : ℝ) by linarith) hfac
   split_ifs with hc0
-  · subst hc0; nlinarith
-  · nlinarith
+  · subst hc0; linarith
+  · linarith
 
 private theorem not_localMin_y4_of_uy2 {c K y1 y2 y3 y4 y5 y6 : ℝ}
     (hc : -(171 / 1000 : ℝ) ≤ c)
@@ -446,7 +548,7 @@ private theorem not_localMin_y4_of_uy2 {c K y1 y2 y3 y4 y5 y6 : ℝ}
   have hneg : -(1 / (y4 * y4 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6))) * uy2Core c y1 y2 y3 y4 y5 y6 < 0 := by
     have hsd : 0 < Real.sqrt (deltaY y1 y2 y3 y4 y5 y6) := Real.sqrt_pos.mpr hD
     have hfac : 0 < 1 / (y4 * y4 * Real.sqrt (deltaY y1 y2 y3 y4 y5 y6)) := by positivity
-    nlinarith
+    exact mul_neg_of_neg_of_pos (neg_lt_zero.mpr hfac) huy
   exact not_isLocalMin_of_weighted_deriv_neg (hderiv y4 h4I) hd0 hW_ev hg_ev hW_deriv hneg hloc
 
 /-- Continuity of `(y4, y5, y6) ↦ taum y1 y2 y3 y4 y5 y6 + c4*y4 + c5*y5 + c6*y6 + K` on `[2, 63/25]^3`. -/
@@ -572,12 +674,16 @@ theorem lpW1_3636849632 : lpIneqStatement_041 := by
   set c0q : QR := ⟨20106401, 9999999⟩
   set cyq : Fin 6 → QR := vec6 ⟨-37109, 199999⟩ ⟨-193139, 999999⟩ ⟨-193139, 999999⟩
     ⟨-42537, 249999⟩ ⟨-2639, 19999⟩ ⟨-2639, 19999⟩
-  have hc0 : (qrToQ c0q : ℝ) = 20106401 / 10000000 := by
-    dsimp [c0q]; simp only [qrToQ_def]; norm_num
+  have hc0 : (qrToQ c0q : ℝ) = 20106401 / 10000000 :=
+    qrToQ_rat_eq_s c0q 20106401 10000000
   have hcy : (fun i : Fin 6 => (qrToQ (cyq i) : ℝ)) =
       vec6 (-(37109 / 200000)) (-(193139 / 1000000)) (-(193139 / 1000000))
         (-(42537 / 250000)) (-(2639 / 20000)) (-(2639 / 20000)) := by
-    funext i; fin_cases i <;> (dsimp [cyq, vec6]; simp only [qrToQ_def]; norm_num)
+    funext i; match i with
+    | 0 => exact qrToQ_neg_rat_eq_s ⟨-37109, 199999⟩ 37109 200000
+    | 1 | 2 => exact qrToQ_neg_rat_eq_s ⟨-193139, 999999⟩ 193139 1000000
+    | 3 => exact qrToQ_neg_rat_eq_s ⟨-42537, 249999⟩ 42537 250000
+    | 4 | 5 => exact qrToQ_neg_rat_eq_s ⟨-2639, 19999⟩ 2639 20000
   have heval : ∀ {b t sp} (hsub : ∀ x, (tBox b).mem x → ∀ i : Fin 6, 2 ≤ x i ∧ x i ≤ 63 / 25)
       (hc : checkLpTreeAnalytic [.eulerTaum0 c0q cyq] none sp b t = true)
       {a1 a2 a3 a4 a5 a6 : ℝ}, (tBox b).mem (vec6 a1 a2 a3 a4 a5 a6) →
@@ -609,39 +715,55 @@ theorem lpW1_3636849632 : lpIneqStatement_041 := by
         have := heval hsub hc (hmem y3 y2 hy3 hy2) fun p hp => by simp at hp; subst hp; exact le_of_not_ge h23
         linarith
     rcases ha4 with rfl | rfl <;> rcases ha5 with rfl | rfl <;> rcases ha6 with rfl | rfl
-    · exact hwing (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LLL, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_LLL fun b2 b3 hb2 hb3 i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LLL, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hb2 | exact hb3)
-    · exact heval (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_LLH (fun i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hy2 | exact hy3))
+    · exact hwing (sub252_of_qr box_nliLp_3636849632_face_3d_LLL (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_LLL fun b2 b3 hb2 hb3 => by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_LLL y1 b2 b3 2 2 2
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hb2 hb3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
+    · exact heval (sub252_of_qr box_nliLp_3636849632_face_3d_LLH (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_LLH (by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_LLH y1 y2 y3 2 2 (63 / 25)
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hy2 hy3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
         (fun _ h => by cases h)
     · rw [taum_swap23]
       have := heval (a1 := y1) (a2 := y3) (a3 := y2) (a4 := 2) (a5 := 2) (a6 := 63 / 25)
-        (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_LLH (fun i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hy3 | exact hy2))
+        (sub252_of_qr box_nliLp_3636849632_face_3d_LLH (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_LLH (by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_LLH y1 y3 y2 2 2 (63 / 25)
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hy3 hy2 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
         (fun _ h => by cases h)
       linarith
-    · exact hwing (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LHH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_LHH fun b2 b3 hb2 hb3 i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_LHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hb2 | exact hb3)
-    · exact hwing (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HLL, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_HLL fun b2 b3 hb2 hb3 i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HLL, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hb2 | exact hb3)
-    · exact heval (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_HLH (fun i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hy2 | exact hy3))
+    · exact hwing (sub252_of_qr box_nliLp_3636849632_face_3d_LHH (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_LHH fun b2 b3 hb2 hb3 => by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_LHH y1 b2 b3 2 (63 / 25) (63 / 25)
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hb2 hb3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
+    · exact hwing (sub252_of_qr box_nliLp_3636849632_face_3d_HLL (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_HLL fun b2 b3 hb2 hb3 => by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_HLL y1 b2 b3 (63 / 25) 2 2
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨63, 24⟩ ⟨2, 0⟩ ⟨2, 0⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hb2 hb3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
+    · exact heval (sub252_of_qr box_nliLp_3636849632_face_3d_HLH (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_HLH (by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_HLH y1 y2 y3 (63 / 25) 2 (63 / 25)
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨63, 24⟩ ⟨2, 0⟩ ⟨63, 24⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hy2 hy3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
         (fun _ h => by cases h)
     · rw [taum_swap23]
       have := heval (a1 := y1) (a2 := y3) (a3 := y2) (a4 := 63 / 25) (a5 := 2) (a6 := 63 / 25)
-        (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HLH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_HLH (fun i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HLH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hy3 | exact hy2))
+        (sub252_of_qr box_nliLp_3636849632_face_3d_HLH (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_HLH (by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_HLH y1 y3 y2 (63 / 25) 2 (63 / 25)
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨63, 24⟩ ⟨2, 0⟩ ⟨63, 24⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hy3 hy2 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩)
         (fun _ h => by cases h)
       linarith
-    · exact hwing (fun x hx i => by have hi := hx i; fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HHH, tBox, vec6] at hi ⊢; simp only [qrToQ_def] at hi ⊢; norm_num at hi; exact ⟨by linarith, by linarith⟩))
-        cert_nliLp_3636849632_face_3d_HHH fun b2 b3 hb2 hb3 i => by
-          fin_cases i <;> (dsimp [box_nliLp_3636849632_face_3d_HHH, tBox, vec6]; simp only [qrToQ_def]; norm_num; first | done | exact hy1 | exact hb2 | exact hb3)
+    · exact hwing (sub252_of_qr box_nliLp_3636849632_face_3d_HHH (by decide +kernel))
+        cert_nliLp_3636849632_face_3d_HHH fun b2 b3 hb2 hb3 => by
+          have hm := memVec6_qr_s box_nliLp_3636849632_face_3d_HHH y1 b2 b3 (63 / 25) (63 / 25) (63 / 25)
+            ⟨109, 49⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨109, 49⟩ ⟨109, 49⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ (by decide +kernel)
+          simp only [qr2_eq_s, qr109_eq_s, qr252_eq_s] at hm; exact hm hy1 hb2 hb3 ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩ ⟨le_rfl, le_rfl⟩
 
 end Kepler.Nli.LpCompact.CloseW1

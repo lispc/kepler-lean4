@@ -70,6 +70,41 @@ private theorem foldI_cons_app {α : Type} {n : Nat} {step : List α → NNode n
 private theorem foldI_nil_app {α : Type} {n : Nat} {step : List α → NNode n → Option α}
     {m acc : List α} : FoldI step [] (m ++ acc) = some (m ++ acc) := rfl
 
+private theorem fold_step_add' {a b : Nat} {ns : List (NNode 6)} {m acc res : List ((Fin 6 → ℝ) → ℝ)}
+    {A B : (Fin 6 → ℝ) → ℝ}
+    (hA : idxGetG (m ++ acc) a = some A) (hB : idxGetG (m ++ acc) b = some B)
+    (hrest : FoldI evalLpFunI ns (((fun x => A x + B x) :: m) ++ acc) = some res) :
+    FoldI evalLpFunI (mk2 2 a b :: ns) (m ++ acc) = some res := by
+  rw [foldI_cons_app]; simp only [evalLpFunI, evalLpFun, mk2, hA, hB]; exact hrest
+
+private theorem fold_step_sub' {a b : Nat} {ns : List (NNode 6)} {m acc res : List ((Fin 6 → ℝ) → ℝ)}
+    {A B : (Fin 6 → ℝ) → ℝ}
+    (hA : idxGetG (m ++ acc) a = some A) (hB : idxGetG (m ++ acc) b = some B)
+    (hrest : FoldI evalLpFunI ns (((fun x => A x - B x) :: m) ++ acc) = some res) :
+    FoldI evalLpFunI (mk2 3 a b :: ns) (m ++ acc) = some res := by
+  rw [foldI_cons_app]; simp only [evalLpFunI, evalLpFun, mk2, hA, hB]; exact hrest
+
+private theorem fold_step_mul' {a b : Nat} {ns : List (NNode 6)} {m acc res : List ((Fin 6 → ℝ) → ℝ)}
+    {A B : (Fin 6 → ℝ) → ℝ}
+    (hA : idxGetG (m ++ acc) a = some A) (hB : idxGetG (m ++ acc) b = some B)
+    (hrest : FoldI evalLpFunI ns (((fun x => A x * B x) :: m) ++ acc) = some res) :
+    FoldI evalLpFunI (mk2 4 a b :: ns) (m ++ acc) = some res := by
+  rw [foldI_cons_app]; simp only [evalLpFunI, evalLpFun, mk2, hA, hB]; exact hrest
+
+private theorem fold_step_sqrt' {a : Nat} {p0 p1 p2 p3 : QR} {ns : List (NNode 6)}
+    {m acc res : List ((Fin 6 → ℝ) → ℝ)} {A : (Fin 6 → ℝ) → ℝ}
+    (hA : idxGetG (m ++ acc) a = some A)
+    (hrest : FoldI evalLpFunI ns (((fun x => Real.sqrt (A x)) :: m) ++ acc) = some res) :
+    FoldI evalLpFunI (mks a p0 p1 p2 p3 :: ns) (m ++ acc) = some res := by
+  rw [foldI_cons_app]; simp only [evalLpFunI, evalLpFun, mks, hA]; exact hrest
+
+private theorem fold_step_c' {q : QR} {c : ℝ} {ns : List (NNode 6)}
+    {m acc res : List ((Fin 6 → ℝ) → ℝ)}
+    (hc : (qrToQ q : ℝ) = c)
+    (hrest : FoldI evalLpFunI ns (((fun _ => c) :: m) ++ acc) = some res) :
+    FoldI evalLpFunI (mkc q :: ns) (m ++ acc) = some res := by
+  rw [foldI_cons_app]; simp only [evalLpFunI, evalLpFun, mkc, hc]; exact hrest
+
 private theorem inv_hy0 {acc} (h : LpPreludeInv acc) : idxGetG acc 0 = some (fun x => x 0) := h.hy 0
 private theorem inv_hy1 {acc} (h : LpPreludeInv acc) : idxGetG acc 1 = some (fun x => x 1) := h.hy 1
 private theorem inv_hy2 {acc} (h : LpPreludeInv acc) : idxGetG acc 2 = some (fun x => x 2) := h.hy 2
@@ -761,17 +796,102 @@ private theorem fold_scoutHead31 (cTan : QR) (u0 u1 u2 u3 v0 v1 v2 v3 p0 p1 p2 p
     simp only [OxI.QR.add, qrToQ_eq_real, hd1]; push_cast; field_simp [show (cTan.d : ℝ) + 1 ≠ 0 by positivity]; ring
   have hy0 := inv_hy0 hinv0; have hy1 := inv_hy1 hinv0; have hy2 := inv_hy2 hinv0
   have hx0 := inv_hx0 hinv0; have hx1 := inv_hx1 hinv0; have hx2 := inv_hx2 hinv0; have hx4 := inv_hx4 hinv0; have hx5 := inv_hx5 hinv0
-  rw [show acc0 = [] ++ acc0 from rfl]
-  simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
-    [foldI_cons_app, foldI_nil_app, evalLpFunI, evalLpFun, mk2, mkc, mks, idxG_app_lt' hlen0, idxG_app_ge hlen0,
-     nthOptG_zero, nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub,
-     hy0, hy1, hy2, hx0, hx1, hx2, hx4, hx5, hinv0.hc2, hinv0.hc4, hcTanP1]
-  simp only [List.nil_append]; refine ⟨_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
-  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
-  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
-  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
-  · rw [idxG_app_ge hlen0 (by omega) (by simp)]; rfl
+  have hc2 := hinv0.hc2; have hc4 := hinv0.hc4
+  have hget_lt : ∀ {m : List ((Fin 6 → ℝ) → ℝ)} (k : Nat) {f : (Fin 6 → ℝ) → ℝ},
+      k < 24 → idxGetG acc0 k = some f → idxGetG (m ++ acc0) k = some f := by
+    intro m k f hk hf; rw [idxG_app_lt' hlen0 hk]; exact hf
+  have hget_ge : ∀ {m : List ((Fin 6 → ℝ) → ℝ)} (k : Nat) {f : (Fin 6 → ℝ) → ℝ},
+      24 ≤ k → k < 24 + m.length → nthOptG m (m.length - 1 - (k - 24)) = some f →
+      idxGetG (m ++ acc0) k = some f := by
+    intro m k f h1 h2 hf; rw [idxG_app_ge hlen0 h1 h2]; exact hf
+  have hfold : ∃ mH : List ((Fin 6 → ℝ) → ℝ),
+      FoldI evalLpFunI
+        [mk2 2 6 8, mk2 3 24 10, mk2 2 6 7, mk2 3 26 11, mk2 4 16 6, mk2 4 28 7, mk2 4 27 27, mk2 3 29 30,
+         mk2 4 16 6, mk2 4 32 8, mk2 4 25 25, mk2 3 33 34, mks 31 u0 u1 u2 u3, mks 35 v0 v1 v2 v3,
+         mkc (cTan.add ⟨1, 0⟩), mks 38 p0 p1 p2 p3, mkc cTan, mks 40 q0 q1 q2 q3,
+         mk2 4 14 41, mk2 4 25 36, mk2 4 39 43, mk2 4 27 37, mk2 4 39 45, mk2 3 44 45,
+         mk2 4 0 1, mk2 4 42 48, mk2 4 49 37, mk2 3 46 43, mk2 4 0 2, mk2 4 42 52, mk2 4 53 36] ([] ++ acc0) = some (mH ++ acc0) ∧
+      mH.length = 31 ∧
+      idxGetG (mH ++ acc0) 41 = some (fun _ => Real.sqrt (qrToQ cTan : ℝ)) ∧
+      idxGetG (mH ++ acc0) 47 = some (fun x => Real.sqrt (1 + (qrToQ cTan : ℝ)) * ((x 0 * x 0 + x 2 * x 2 - x 4 * x 4) * scS126 x) -
+        (x 0 * x 0 + x 1 * x 1 - x 5 * x 5) * scS135 x) ∧
+      idxGetG (mH ++ acc0) 50 = some (fun x => 2 * Real.sqrt (qrToQ cTan : ℝ) * (x 0 * x 1) * scS135 x) ∧
+      idxGetG (mH ++ acc0) 51 = some (fun x => Real.sqrt (1 + (qrToQ cTan : ℝ)) * ((x 0 * x 0 + x 1 * x 1 - x 5 * x 5) * scS135 x) -
+        (x 0 * x 0 + x 2 * x 2 - x 4 * x 4) * scS126 x) ∧
+      idxGetG (mH ++ acc0) 54 = some (fun x => 2 * Real.sqrt (qrToQ cTan : ℝ) * (x 0 * x 2) * scS126 x) := by
+    let f24 : (Fin 6 → ℝ) → ℝ := fun x => x 0 * x 0 + x 2 * x 2
+    let f25 : (Fin 6 → ℝ) → ℝ := fun x => f24 x - x 4 * x 4
+    let f26 : (Fin 6 → ℝ) → ℝ := fun x => x 0 * x 0 + x 1 * x 1
+    let f27 : (Fin 6 → ℝ) → ℝ := fun x => f26 x - x 5 * x 5
+    let f28 : (Fin 6 → ℝ) → ℝ := fun x => 4 * (x 0 * x 0)
+    let f29 : (Fin 6 → ℝ) → ℝ := fun x => f28 x * (x 1 * x 1)
+    let f30 : (Fin 6 → ℝ) → ℝ := fun x => f27 x * f27 x
+    let f31 : (Fin 6 → ℝ) → ℝ := fun x => f29 x - f30 x
+    let f32 : (Fin 6 → ℝ) → ℝ := fun x => 4 * (x 0 * x 0)
+    let f33 : (Fin 6 → ℝ) → ℝ := fun x => f32 x * (x 2 * x 2)
+    let f34 : (Fin 6 → ℝ) → ℝ := fun x => f25 x * f25 x
+    let f35 : (Fin 6 → ℝ) → ℝ := fun x => f33 x - f34 x
+    let f36 : (Fin 6 → ℝ) → ℝ := fun x => Real.sqrt (f31 x)
+    let f37 : (Fin 6 → ℝ) → ℝ := fun x => Real.sqrt (f35 x)
+    let f38 : (Fin 6 → ℝ) → ℝ := fun _ => 1 + (qrToQ cTan : ℝ)
+    let f39 : (Fin 6 → ℝ) → ℝ := fun _ => Real.sqrt (f38 fun _ => 0)
+    let f40 : (Fin 6 → ℝ) → ℝ := fun _ => (qrToQ cTan : ℝ)
+    let f41 : (Fin 6 → ℝ) → ℝ := fun _ => Real.sqrt (f40 fun _ => 0)
+    let f42 : (Fin 6 → ℝ) → ℝ := fun _ => 2 * f41 (fun _ => 0)
+    let f43 : (Fin 6 → ℝ) → ℝ := fun x => f25 x * f36 x
+    let f44 : (Fin 6 → ℝ) → ℝ := fun x => f39 x * f43 x
+    let f45 : (Fin 6 → ℝ) → ℝ := fun x => f27 x * f37 x
+    let f46 : (Fin 6 → ℝ) → ℝ := fun x => f39 x * f45 x
+    let f47 : (Fin 6 → ℝ) → ℝ := fun x => f44 x - f45 x
+    let f48 : (Fin 6 → ℝ) → ℝ := fun x => x 0 * x 1
+    let f49 : (Fin 6 → ℝ) → ℝ := fun x => f42 x * f48 x
+    let f50 : (Fin 6 → ℝ) → ℝ := fun x => f49 x * f37 x
+    let f51 : (Fin 6 → ℝ) → ℝ := fun x => f46 x - f43 x
+    let f52 : (Fin 6 → ℝ) → ℝ := fun x => x 0 * x 2
+    let f53 : (Fin 6 → ℝ) → ℝ := fun x => f42 x * f52 x
+    let f54 : (Fin 6 → ℝ) → ℝ := fun x => f53 x * f36 x
+    let mH : List ((Fin 6 → ℝ) → ℝ) :=
+      [f54, f53, f52, f51, f50, f49, f48, f47, f46, f45, f44, f43, f42, f41, f40, f39,
+       f38, f37, f36, f35, f34, f33, f32, f31, f30, f29, f28, f27, f26, f25, f24]
+    refine ⟨mH, ?_, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · refine fold_step_add' (hget_lt 6 (by omega) hx0) (hget_lt 8 (by omega) hx2) ?_
+      refine fold_step_sub' (hget_ge 24 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_lt 10 (by omega) hx4) ?_
+      refine fold_step_add' (hget_lt 6 (by omega) hx0) (hget_lt 7 (by omega) hx1) ?_
+      refine fold_step_sub' (hget_ge 26 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_lt 11 (by omega) hx5) ?_
+      refine fold_step_mul' (hget_lt 16 (by omega) hc4) (hget_lt 6 (by omega) hx0) ?_
+      refine fold_step_mul' (hget_ge 28 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_lt 7 (by omega) hx1) ?_
+      refine fold_step_mul' (hget_ge 27 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 27 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_sub' (hget_ge 29 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 30 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_lt 16 (by omega) hc4) (hget_lt 6 (by omega) hx0) ?_
+      refine fold_step_mul' (hget_ge 32 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_lt 8 (by omega) hx2) ?_
+      refine fold_step_mul' (hget_ge 25 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 25 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_sub' (hget_ge 33 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 34 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_sqrt' (hget_ge 31 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_sqrt' (hget_ge 35 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_c' hcTanP1 ?_
+      refine fold_step_sqrt' (hget_ge 38 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_c' rfl ?_
+      refine fold_step_sqrt' (hget_ge 40 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_lt 14 (by omega) hc2) (hget_ge 41 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_ge 25 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 36 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_ge 39 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 43 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_ge 27 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 37 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_ge 39 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 45 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_sub' (hget_ge 44 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 45 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_lt 0 (by omega) hy0) (hget_lt 1 (by omega) hy1) ?_
+      refine fold_step_mul' (hget_ge 42 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 48 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_ge 49 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 37 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_sub' (hget_ge 46 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 43 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_lt 0 (by omega) hy0) (hget_lt 2 (by omega) hy2) ?_
+      refine fold_step_mul' (hget_ge 42 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 52 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      refine fold_step_mul' (hget_ge 53 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) (hget_ge 36 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl) ?_
+      exact foldI_nil_app
+    · exact hget_ge 41 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl
+    · exact hget_ge 47 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl
+    · exact hget_ge 50 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl
+    · exact hget_ge 51 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl
+    · exact hget_ge 54 (by omega) (by simp only [List.length_cons, List.length_nil, mH]; omega) rfl
+  simpa only [List.nil_append] using hfold
 
 private theorem fold_3rho_pre (br : Nat) (acc3 : List ((Fin 6 → ℝ) → ℝ)) (hinv3 : LpPreludeInv acc3) (hlen3 : acc3.length = br) :
     ∃ mR, FoldI evalLpFunI (rhoBlock 0 br ++ rhoBlock 1 (br + 3) ++ rhoBlock 2 (br + 6)) acc3 = some (mR ++ acc3) ∧ mR.length = 9 ∧
@@ -795,6 +915,43 @@ private theorem fold_3rho_pre (br : Nat) (acc3 : List ((Fin 6 → ℝ) → ℝ))
   · rw [show (((fun x => rho (x 2)) :: mr3) ++ ((fun x => rho (x 1)) :: mr2) ++ ((fun x => rho (x 0)) :: mr1)) ++ acc3 =
         ((fun x => rho (x 2)) :: mr3) ++ accR2 by simp [accR2, accR1, List.append_assoc]]
     exact idxG_head_app _ mr3 accR2 (by omega)
+
+private def scoutD1Nodes : Nat → List (NNode 6)
+  | 0 => [mk2 11 41 0]
+  | 1 => [mk2 3 41 13, mk2 2 41 13, mk2 5 (55+1) 0, mk2 4 55 (55+2), mk2 11 (55+3) 0, mk2 2 18 (55+4)]
+  | _ => [mk2 5 41 0, mk2 11 55 0, mk2 3 17 (55+1)]
+
+private theorem fold_scoutD1Nodes (dih1Mode : Nat) (cTan : QR) (hcPos : 0 < (qrToQ cTan : ℝ))
+    (accH : List ((Fin 6 → ℝ) → ℝ)) (hlenH : accH.length = 55) (hinvH : LpPreludeInv accH)
+    (hg41 : idxGetG accH 41 = some (fun _ => Real.sqrt (qrToQ cTan : ℝ))) :
+    ∃ fd1 md1, FoldI evalLpFunI (scoutD1Nodes dih1Mode) accH = some (fd1 :: md1 ++ accH) ∧
+      (fd1 :: md1).length = (scoutD1Nodes dih1Mode).length ∧ (∀ x, fd1 x = Real.arctan (Real.sqrt (qrToQ cTan : ℝ))) := by
+  cases dih1Mode with
+  | zero =>
+    rw [show accH = [] ++ accH from rfl]
+    simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
+      [scoutD1Nodes, foldI_cons_app, foldI_nil_app, evalLpFunI, evalLpFun, mk2, idxG_app_lt' hlenH,
+       nthOptG_zero, nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self,
+       Nat.reduceAdd, Nat.reduceSub, hg41]
+    exact ⟨_, _, rfl, rfl, fun _ => rfl⟩
+  | succ m =>
+    cases m with
+    | zero =>
+      rw [show accH = [] ++ accH from rfl]
+      simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
+        [scoutD1Nodes, foldI_cons_app, foldI_nil_app, evalLpFunI, evalLpFun, mk2, idxG_app_lt' hlenH, idxG_app_ge hlenH,
+         nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self,
+         Nat.reduceAdd, Nat.reduceSub, hg41, hinvH.hc1, hinvH.hPi4]
+      exact ⟨_, _, rfl, rfl, fun _ => by
+        have hsh := arctan_shift_hi (t := Real.sqrt (qrToQ cTan : ℝ)) (by linarith [Real.sqrt_nonneg (qrToQ cTan : ℝ)])
+        rw [div_eq_mul_inv] at hsh; linarith⟩
+    | succ _ =>
+      rw [show accH = [] ++ accH from rfl]
+      simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
+        [scoutD1Nodes, foldI_cons_app, foldI_nil_app, evalLpFunI, evalLpFun, mk2, idxG_app_lt' hlenH, idxG_app_ge hlenH,
+         nthOptG_zero, nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self,
+         Nat.reduceAdd, Nat.reduceSub, hg41, hinvH.hPi2]
+      exact ⟨_, _, rfl, rfl, fun _ => by rw [Real.arctan_inv_of_pos (Real.sqrt_pos.mpr hcPos)]; ring⟩
 
 theorem fold_mkScoutTaumNodes {root : CBox6} (cTan cTau : QR) (dih1Mode sig : Nat) (sqrts : List QR)
     (hcPos : 0 < (qrToQ cTan : ℝ)) (ht2 : sig % 4 = 0 ∨ sig % 4 = 2) (ht3 : (sig / 4) % 4 = 0 ∨ (sig / 4) % 4 = 1)
@@ -821,31 +978,30 @@ theorem fold_mkScoutTaumNodes {root : CBox6} (cTan cTau : QR) (dih1Mode sig : Na
     (hne : mkScoutTaumNodes cTan cTau dih1Mode sig sqrts ≠ []) :
     ∃ ff fs, FoldI evalLpFunI (mkScoutTaumNodes cTan cTau dih1Mode sig sqrts) [] = some (ff :: fs) ∧
       (∀ x, (tBox root).mem x → ff x = scoutTaumVal (qrToQ cTan : ℝ) (qrToQ cTau : ℝ) x) := by
-  revert hne; unfold mkScoutTaumNodes; split
-  · rename_i u0 u1 u2 u3 v0 v1 v2 v3 p0 p1 p2 p3 q0 q1 q2 q3; intro _; dsimp only
+  have hsq : ∃ u0 u1 u2 u3 v0 v1 v2 v3 p0 p1 p2 p3 q0 q1 q2 q3,
+      sqrts = [u0, u1, u2, u3, v0, v1, v2, v3, p0, p1, p2, p3, q0, q1, q2, q3] := by
+    match sqrts, hne with
+    | [u0, u1, u2, u3, v0, v1, v2, v3, p0, p1, p2, p3, q0, q1, q2, q3], _ =>
+      exact ⟨u0, u1, u2, u3, v0, v1, v2, v3, p0, p1, p2, p3, q0, q1, q2, q3, rfl⟩
+    | [], h | [_], h | [_, _], h | [_, _, _], h | [_, _, _, _], h | [_, _, _, _, _], h
+    | [_, _, _, _, _, _], h | [_, _, _, _, _, _, _], h | [_, _, _, _, _, _, _, _], h
+    | [_, _, _, _, _, _, _, _, _], h | [_, _, _, _, _, _, _, _, _, _], h
+    | [_, _, _, _, _, _, _, _, _, _, _], h | [_, _, _, _, _, _, _, _, _, _, _, _], h
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _], h | [_, _, _, _, _, _, _, _, _, _, _, _, _, _], h
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _], h
+    | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _, h =>
+      exact absurd rfl h
+  rcases hsq with ⟨u0, u1, u2, u3, v0, v1, v2, v3, p0, p1, p2, p3, q0, q1, q2, q3, rfl⟩
+  · dsimp only [mkScoutTaumNodes]
     obtain ⟨acc0, hfold0, hlen0, hinv0⟩ := fold_lpPreludeNodes
     obtain ⟨mH, hfH, hmH, hg41, hg47, hg50, hg51, hg54⟩ :=
       fold_scoutHead31 cTan u0 u1 u2 u3 v0 v1 v2 v3 p0 p1 p2 p3 q0 q1 q2 q3 acc0 hlen0 hinv0
     set accH := mH ++ acc0; have hlenH : accH.length = 55 := by simp [accH, hmH, hlen0]
     have hinvH : LpPreludeInv accH := hinv0.append mH
-    set d1Nodes : List (NNode 6) := match dih1Mode with
-      | 0 => [mk2 11 41 0]
-      | 1 => [mk2 3 41 13, mk2 2 41 13, mk2 5 (55+1) 0, mk2 4 55 (55+2), mk2 11 (55+3) 0, mk2 2 18 (55+4)]
-      | _ => [mk2 5 41 0, mk2 11 55 0, mk2 3 17 (55+1)]
+    set d1Nodes : List (NNode 6) := scoutD1Nodes dih1Mode
     have hd1 : ∃ fd1 md1, FoldI evalLpFunI d1Nodes accH = some (fd1 :: md1 ++ accH) ∧
-        (fd1 :: md1).length = d1Nodes.length ∧ (∀ x, fd1 x = Real.arctan (Real.sqrt (qrToQ cTan : ℝ))) := by
-      rcases dih1Mode with _ | _ | n <;>
-        (simp only [d1Nodes]; rw [show accH = [] ++ accH from rfl];
-         simp (discharger := first | omega | (simp only [List.length_cons, List.length_nil]; omega)) only
-           [foldI_cons_app, foldI_nil_app, evalLpFunI, evalLpFun, mk2, idxG_app_lt' hlenH, idxG_app_ge hlenH,
-            nthOptG_zero, nthOptG_ofNat, List.length_cons, List.length_nil, Nat.zero_add, Nat.sub_self,
-            Nat.reduceAdd, Nat.reduceSub, hg41, hinvH.hc1, hinvH.hPi2, hinvH.hPi4];
-         simp only [List.nil_append])
-      · exact ⟨_, _, rfl, rfl, fun _ => rfl⟩
-      · exact ⟨_, _, rfl, rfl, fun _ => by
-          have hsh := arctan_shift_hi (t := Real.sqrt (qrToQ cTan : ℝ)) (by linarith [Real.sqrt_nonneg (qrToQ cTan : ℝ)])
-          rw [div_eq_mul_inv] at hsh; linarith⟩
-      · exact ⟨_, _, rfl, rfl, fun _ => by rw [Real.arctan_inv_of_pos (Real.sqrt_pos.mpr hcPos)]; ring⟩
+        (fd1 :: md1).length = d1Nodes.length ∧ (∀ x, fd1 x = Real.arctan (Real.sqrt (qrToQ cTan : ℝ))) :=
+      fold_scoutD1Nodes dih1Mode cTan hcPos accH hlenH hinvH hg41
     obtain ⟨fd1, md1, hfd1, hld1, hfd1_eq⟩ := hd1
     set acc1 := (fd1 :: md1) ++ accH; set b2 := 55 + d1Nodes.length
     have hlen1 : acc1.length = b2 := by simp only [acc1, List.length_append, hld1, hlenH, b2]; omega
@@ -867,7 +1023,7 @@ theorem fold_mkScoutTaumNodes {root : CBox6} (cTan cTau : QR) (dih1Mode sig : Na
     obtain ⟨mR, hfR, hmR, hget_r1, hget_r2, hget_r3⟩ := fold_3rho_pre br acc3 hinv3 hlen3
     set accR3 := mR ++ acc3; set bt := br + 9; have hlenR3 : accR3.length = bt := by simp [accR3, hmR, hlen3, bt]; omega
     have hinvR3 : LpPreludeInv accR3 := hinv3.append mR
-    have hd1_pos : 0 < d1Nodes.length := by rcases dih1Mode with _ | _ | _ <;> simp [d1Nodes]
+    have hd1_pos : 0 < d1Nodes.length := by cases dih1Mode with | zero => simp [d1Nodes, scoutD1Nodes] | succ m => cases m <;> simp [d1Nodes, scoutD1Nodes]
     have hd2_pos : 0 < (atanShiftedBlock 47 50 (sig % 4) b2).length := by rcases ht2 with h | h <;> simp [h, atanShiftedBlock]
     have hd3_pos : 0 < (atanShiftedBlock 51 54 ((sig / 4) % 4) b3).length := by rcases ht3 with h | h <;> simp [h, atanShiftedBlock]
     set idx1 := 55 + d1Nodes.length - 1; set idx2 := b2 + (atanShiftedBlock 47 50 (sig % 4) b2).length - 1
@@ -895,8 +1051,9 @@ theorem fold_mkScoutTaumNodes {root : CBox6} (cTan cTau : QR) (dih1Mode sig : Na
     dsimp only [d1Nodes, b2, b3, br, bt, idx1, idx2, idx3] at hfd1 hfd2 hfd3 hfR hT ⊢
     have hch := fold_append_chain (fold_append_chain (fold_append_chain (fold_append_chain
       (fold_append_chain (fold_append_chain hfold0 hfH) hfd1) hfd2) hfd3) hfR) hT
-    rcases dih1Mode with _ | _ | n <;> simpa only [List.append_assoc] using hch
-  · intro h; exact absurd rfl h
+    cases dih1Mode with
+    | zero => simpa only [scoutD1Nodes, List.append_assoc] using hch
+    | succ m => cases m <;> simpa only [scoutD1Nodes, List.append_assoc] using hch
 
 theorem fold_mkD234LtNodes (thresh : QR) (tags : Nat) (sqrts : List QR) :
     ∃ ff fs, FoldI evalLpFunI (mkD234LtNodes thresh tags sqrts) [] = some (ff :: fs) ∧
