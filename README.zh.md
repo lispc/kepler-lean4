@@ -24,7 +24,7 @@
 | **Phase 4：非线性** | ~985 题（数百万叶） | **0.928 h** 编译 / **0.588 h** 重放 | 纯 `Nat` / Bernstein |
 | **冷编译 (`CPU·h`)** | ~5,000+（Azure 集群） | **2.631**（`19m 33s` `-j6` / `17m 07s` `-j9`） | **省 ~1,900×** |
 | **峰值内存** | 数 GB 镜像 | **2.95 GiB** 编译（总和 `9.07 GiB`）/ **1.99 GiB** 重放 | 16 GiB 可跑 |
-| **独立内核重放** | OCaml + SML 双内核 | **`788/788` `FastReplay`**（`15m 19s`，`1.257 h`） | 单工具、零 `unsafe` |
+| **多内核交叉验证** | OCaml + SML 双内核 | **`FastReplay`**（`15m 19s`）+ **`con-ron`**（`7m 12s`）+ **`con-leche`**（`11m 02s`）+ **`nanoda`**（`13m 16s`） | **4 套独立内核** |
 
 ## 五支柱架构（`Kepler.Spec` 共 `788` 模块）
 
@@ -52,6 +52,11 @@ python3 scripts/check_acceptance_targets.py && python3 scripts/check_antipattern
 
 # 独立裸内核重放全部 788 模块（~15m 19s，峰值 ~2 GiB RSS）
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --state-file /tmp/lc_final.json
+
+# 外部 NDJSON 内核交叉验证（con-leche 11m 02s、con-ron 7m 12s、nanoda_bin 13m 16s；严格标准三）
+(cd lean && lake env leanexport Kepler.Spec -- Kepler.Spec.the_kepler_conjecture_e2e Kepler.Spec.the_kepler_conjecture Kepler.Spec.spherePackingConstant_three_eq Kepler.Spec.leanEval_delta_three_eq > /tmp/spec.ndjson)
+con-leche --verified --jobs=6 /tmp/spec.ndjson && con-ron --verified --jobs=6 /tmp/spec.ndjson
+# nanoda_bin：设置 permitted_axioms=["propext","Classical.choice","Quot.sound"], unpermitted_axiom_hard_error=true
 ```
 
 维护者改动生成器后可运行 `python3 scripts/materialize_certs.py --all --verify` 从 `codegen/` 下 `34.90 MiB` 种子比特精确再生校验（需 C/C++17 + GLPK；`--verify-only` `< 0.2s` 校验 SHA-256）。

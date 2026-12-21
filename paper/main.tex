@@ -148,6 +148,7 @@ Motivated directly by Hales' 2024 critical retrospective on the Flyspeck project
 Tame plane graph classification is certified via constructive Jordan peeling (\code{StaticPeel}) and bit-packed Iso-DAG replay (\code{StaticCert}); linear programs across the 576 surviving tame graphs are discharged via a 128-bit limb-aligned exact integer Farkas checker (\code{DenseCore}); and nonlinear inequalities are verified by pure-\code{Nat} and exact integer Bernstein kernel engines (\code{FlatCoreV2}, \code{Analytic56/Lp/Tetra/Ext}, \code{BernPoly}, \code{FermatPoly}).
 At the top level, \code{Kepler.DensityBridge} pairs the Flyspeck counting bound with an unconditional face-centered cubic (FCC) brick-covering lower bound to establish all three community-standard formulations simultaneously: the Flyspeck counting inequality, the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} constant in $\ENNReal$, and the \texttt{lean-eval} packing density $\Delta(3) = \pi / \sqrt{18}$ in $\R$ (officially accepted in \texttt{leanprover/lean-eval}).
 On a 12-core Apple Silicon workstation with 36~GiB RAM, a zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of the entire 788-module dependency closure completes in 19m\,33s wall clock (2.631~CPU$\cdot$h total, 17m\,07s at \code{-j9}, peak single-process RSS 2.95~GiB, 242.3~MiB public \code{.olean} footprint), and independent bare-kernel replay (\code{FastReplay}) verifies all 788/788 modules in 15m\,19s (1.257~CPU$\cdot$h, peak RSS 1.99~GiB)---roughly three orders of magnitude less compute than Flyspeck's original $\sim$5,000+~CPU$\cdot$h build.
+Moreover, the exported \code{Kepler.Spec} theorem closure (224,890 declarations, strictly Standard Three) is independently accepted by three external kernels: formally verified \code{con-leche --verified} (11m\,02s), its independent Rust port \code{con-ron --verified} (7m\,12s), and \code{nanoda\_bin} (13m\,16s).
 \end{abstract}
 
 \tableofcontents
@@ -186,7 +187,7 @@ The primary contributions of \texttt{kepler-lean4} are:
   \item \textbf{Pure-kernel constructive graph classification (\code{StaticPeel} + \code{StaticCert}).} Constructive Jordan peeling on list hypermaps (\code{StaticPeel}) is coupled with a zero-Mathlib, bit-packed Iso-DAG certificate checker (\code{CheckerS7AKernel} / \code{AzD4}) and kernel-verified vertex-star Farkas bundles (\code{VertexStarLP}), closing all four tame graph families (\code{Tri}, \code{Quad}, \code{Pent}, \code{Hex}) purely inside Lean's kernel under Standard Three.
   \item \textbf{128-bit limb-aligned Farkas LP fleet (\code{DenseCore}).} Tightening and closed-only \code{azim\_tau} pruning reduce the tame archive to 576 surviving graphs (7,125 case-split leaves), verified in a single zero-Mathlib checker using 128-bit limb-aligned \code{BigNat} accumulators (\code{PNTree8}), \code{PackedDgc} cache sharing, and non-recursive base-8 lookup trees (\code{L8}).
   \item \textbf{Pure-\code{Nat} and Bernstein nonlinear certificate engines (\code{Kepler/Nli/}).} Through algebraic and analytic dimension reduction, \code{noncomputable} kernel-only evaluators (avoiding LCNF C-codegen overhead), and kernel-specialized data structures---sign-tagged pure-\code{Nat} intervals (\code{SI}), bounded-field sparse second-order jets (\code{SJet56}), flat dimension-specialized \code{FastJet3/4/5} engines, exact integer multivariate Bernstein tensors (\code{BernPoly}), and $x$-space polynomial shift engines (\code{FermatPoly}/\code{Fermat5D})---all nonlinear inequalities are discharged in 0.928~h module-wall build and 0.588~h \code{FastReplay} without external interval-arithmetic axioms.
-  \item \textbf{Self-contained reproducibility and bare-kernel auditing.} All 358 generated certificate \code{.lean} files (251,974 LOC) are tracked directly in git so ordinary verifiers require no C/C++17 or GLPK; developers can regenerate all 358/358 files bit-for-bit from 34.90~MiB of in-git seeds under \code{codegen/}. A full zero-cache build (\code{LEAN\_NUM\_THREADS=6 lake build}) compiles all 788 modules in 19m\,33s (2.631~CPU$\cdot$h, 17m\,07s at \code{-j9}, peak single-process RSS 2.95~GiB) on consumer Apple Silicon hardware, and \code{FastReplay} replays 788/788 modules in 15m\,19s (1.257~CPU$\cdot$h, peak RSS 1.99~GiB).
+  \item \textbf{Self-contained reproducibility and four-kernel cross-verification.} All 358 generated certificate \code{.lean} files (251,974 LOC) are tracked directly in git so ordinary verifiers require no C/C++17 or GLPK; developers can regenerate all 358/358 files bit-for-bit from 34.90~MiB of in-git seeds under \code{codegen/}. A full zero-cache build (\code{LEAN\_NUM\_THREADS=6 lake build}) compiles all 788 modules in 19m\,33s (2.631~CPU$\cdot$h, 17m\,07s at \code{-j9}, peak single-process RSS 2.95~GiB) on consumer Apple Silicon hardware. Beyond the official C++ kernel, the proof is independently verified by bare-kernel \code{FastReplay} (788/788 modules in 15m\,19s, peak RSS 1.99~GiB), formally verified \code{con-leche --verified} (11m\,02s), Rust \code{con-ron --verified} (7m\,12s), and \code{nanoda\_bin} (13m\,16s).
 \end{enumerate}
 
 \subsection{Paper Organization}
@@ -195,7 +196,7 @@ The primary contributions of \texttt{kepler-lean4} are:
 Section~\ref{sec:statements} presents the top-level formal statements, statement-fidelity audit against Flyspeck, and the unconditional three-in-one density bridge.
 Section~\ref{sec:arch} describes the five-pillar Lean~4 module architecture, the top-level reduction in \code{Kepler.Assembly.textCapstone}, and the zero-variational local fan contracts.
 Sections~\ref{sec:graphs}, \ref{sec:lp}, and \ref{sec:nli} detail the three pure-kernel computational certificate pillars: \code{StaticPeel}/\code{StaticCert} for graph enumeration, \code{DenseCore} for linear programming, and the pure-\code{Nat} / Bernstein NLI engines.
-Section~\ref{sec:tcb} analyzes the trusted computing base, static hygiene guards, bare-kernel replay (\code{FastReplay}, \code{leanchecker}, and \code{SafeVerify}), and bounded-RAM verification.
+Section~\ref{sec:tcb} analyzes the trusted computing base, static hygiene guards, four-kernel cross-verification (\code{FastReplay}, \code{con-leche}, \code{con-ron}, \code{nanoda\_bin}), \code{SafeVerify}, and bounded-RAM verification.
 Section~\ref{sec:eval} provides a quantitative evaluation against Flyspeck.
 Section~\ref{sec:related} discusses related formalizations, negative engineering results, limitations, and future directions.
 
@@ -844,7 +845,7 @@ marking large certificate payloads ($\ge 80$ lines) as \code{noncomputable def} 
 
 Table~\ref{tab:tcb} summarizes the trusted computing base of \texttt{kepler-lean4} relative to Flyspeck~\cite{hales2017formal,hales2024retrospective}.
 In \texttt{kepler-lean4}, only three components are trusted:
-(1)~the Lean~4 (\texttt{v4.37.0}) kernel typechecker (independently replayed by bare C++ \code{leanchecker}),
+(1)~the Lean~4 (\texttt{v4.37.0}) kernel typechecker (cross-checked by bare C++ \code{FastReplay} / \code{leanchecker} and three independent external kernels: \code{con-leche --verified}, \code{con-ron --verified}, and \code{nanoda\_bin}),
 (2)~the three foundational axioms \StdThree{}, and
 (3)~the human-auditable top-level statements in \code{Kepler/Spec.lean} and \code{Kepler/Statement.lean}.
 All external Python, C, C++17, and GLPK solvers and emitters in \code{codegen/} lie strictly outside the TCB; corrupted certificates are rejected by \code{decide +kernel}, as verified explicitly by negative-control tests (\code{NegCtl*.lean} / \code{NegControls.lean}) across \code{DenseCore}, \code{BernPoly}, \code{FermatPoly}, \code{FlatJet56}, \code{OxCompact}, and \code{RestCompact}.
@@ -864,7 +865,7 @@ Compiled evaluation escape & Isabelle \code{by eval} (SML trust) & None (0 \code
 Unsafe/admit escapes & --- & 0 \code{sorryAx}, 0 \code{unsafe}, 0 \code{implemented\_by} \\
 Axiom footprint & HOL Light + Isabelle + import axioms & Strictly \StdThree{} \\
 External solvers/emitters & Java / C++ / GLPK (outside TCB) & Python / C++17 / GLPK (outside TCB) \\
-Bare-kernel replay & OCaml + Isabelle SML checkers & C++ \code{leanchecker} + \code{SafeVerify} \\
+Multi-kernel verification & OCaml + Isabelle SML checkers & \code{FastReplay}, \code{con-leche}, \code{con-ron}, \code{nanoda\_bin}, \code{SafeVerify} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -879,7 +880,7 @@ Three stdlib-only Python gates enforce repository-wide trust hygiene in under tw
   \item \code{scripts/check\_antipatterns.py}: strips nested block comments, line comments, and string literals across all 799 tracked \code{lean/Kepler/**/*.lean} files and asserts: zero occurrences of \code{sorry}, \code{admit}, \code{native\_decide}, \code{axiom}, \code{unsafe}, \code{implemented\_by}, or \code{@[extern}; zero stray \code{-/} lexer hazards; zero proof blocks with $\ge 3$ chained \code{all\_goals} tactics; mandatory \code{noncomputable def} on literal list definitions $\ge 80$ lines; a strict $2{,}000$-LOC per-file limit across the entire repository; and zero local machine paths.
 \end{itemize}
 
-\subsection{Clean-Clone Reproduction, \code{FastReplay}, \code{leanchecker}, and \code{SafeVerify}}
+\subsection{Clean-Clone Reproduction and Independent Multi-Kernel Verification}
 \label{sec:replay}
 
 All 358 generated certificate \code{.lean} files are tracked directly in git so ordinary verifiers require no C/C++17, GLPK, or code-generation step:
@@ -893,9 +894,10 @@ python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay \
 \end{verbatim}
 Maintainers modifying generators or seeds can additionally run \code{python3 scripts/materialize\_certs.py --all --verify}, which regenerates all 358 tracked certificate files across 21 SHA-256 manifests from 34.90~MiB of in-git seeds and confirms bit-for-bit equality with zero diff.
 
-For independent bare-kernel verification:
+For independent multi-kernel verification:
 \begin{enumerate}[leftmargin=1.5em]
   \item \textbf{Bare C++ kernel replay (\code{FastReplay} and \code{leanchecker}).} Our wrapper \code{scripts/run\_leanchecker.py} walks the \code{Kepler.Spec} import DAG with SHA-256-keyed checkpoints, cooperative slot locks, and live RSS/VM-pressure monitoring. Using zero-\code{unsafe} \code{lean/scripts/FastReplay.lean}, all \textbf{788/788} modules pass independent bare-kernel checking with zero failures in \textbf{15m\,19s} (918.80~s wall, \textbf{1.257~CPU$\cdot$h} sum module wall, peak RSS \textbf{1.99~GiB}, slowest module 34.62~s). The wrapper also supports stock C++ \code{leanchecker} and \code{leanchecker-paranoid} directly.
+  \item \textbf{External NDJSON kernels (\code{con-leche}, \code{con-ron}, and \code{nanoda\_bin}).} Using \code{lean4export 3.1.0}~\cite{lean4export} to export the exact transitive closure of all four theorems in \code{Kepler.Spec} produces a single 2.8~GiB NDJSON file (55,359,692 lines; 106.04~s, max RSS 8.68~GiB) containing strictly three non-\code{unsafe} axiom records: \code{propext}, \code{Classical.choice}, and \code{Quot.sound}. Feeding this single export directly to three independent external kernels~\cite{conleche,nanoda} achieves unanimous acceptance with zero errors and zero swaps: formally verified \code{con-leche --verified} (224,890 declarations, 11m\,02s, 4.46~GiB RSS), its independent Rust + \code{mimalloc} port \code{con-ron --verified} (224,890 declarations, 7m\,12s, 5.15~GiB RSS), and the independent Rust typechecker \code{nanoda\_bin 0.4.31} (227,975 declarations, 13m\,16s, 10.98~GiB RSS, with \code{unpermitted\_axiom\_hard\_error: true} restricting axioms to \StdThree{} and independently pretty-printing all three target theorem statements).
   \item \textbf{Anti-tampering verification (\code{SafeVerify}).} \code{GasStationManager/SafeVerify --disallow-partial}~\cite{safeverify} verifies definitional fidelity and zero partial/unsafe tampering against both the four-theorem \code{Kepler.Spec} surface and a zero-\code{Kepler}-import pure-Mathlib specification.
 \end{enumerate}
 
@@ -906,7 +908,7 @@ During development on a 36~GiB workstation, build scripts enforced a cooperative
 
 During the refactoring, Mathlib~4.37.0 porting, and certificate-engine convergence of \texttt{kepler-lean4}, AI coding agents assisted with routine tasks such as updating deprecated tactics, splitting \code{Core}/\code{Sound} modules, removing legacy \code{maxHeartbeats} overrides, and authoring Python certificate emitters.
 AI coding agents operate \emph{strictly outside the trusted computing base}: they cannot alter Lean's kernel rules, insert axioms, or bypass static gates.
-Every definition, certificate payload, soundness theorem, and top-level signature was verified by the Lean~4 kernel, checked by \code{check\_antipatterns.py} and \code{check\_acceptance\_targets.py}, audited via live \code{\#print axioms}, and replayed by bare C++ \code{leanchecker} and \code{SafeVerify}.
+Every definition, certificate payload, soundness theorem, and top-level signature was verified by the Lean~4 kernel, checked by \code{check\_antipatterns.py} and \code{check\_acceptance\_targets.py}, audited via live \code{\#print axioms}, and cross-verified by \code{FastReplay}, \code{con-leche}, \code{con-ron}, \code{nanoda\_bin}, and \code{SafeVerify}.
 
 % =====================================================================
 \section{Quantitative Evaluation}
@@ -946,7 +948,7 @@ Local fan optimality & Variational deformation stack & Direct simplex + \code{Fa
 Zero-cache cold CPU & $\sim$5,000+~CPU$\cdot$h (Azure cluster) & \textbf{2.631~CPU$\cdot$h} (2.418~h user + 0.213~h sys) & \textbf{$\sim$1,900$\times$ less CPU} \\
 Cold build wall clock & Multi-day cloud cluster & \textbf{19m\,33s} (\code{-j6}) / \textbf{17m\,07s} (\code{-j9}) & Single laptop \\
 Peak RAM (build / replay) & Multi-GB prover images & \textbf{2.95~GiB} (9.07~GiB sum) / \textbf{1.99~GiB} & Fits 16~GiB machine \\
-Independent replay & OCaml + Isabelle SML kernels & \textbf{788/788} \code{FastReplay} (\textbf{15m\,19s}, 1.257~h) & Zero \code{unsafe}, single tool \\
+Multi-kernel check & OCaml + Isabelle SML kernels & \code{FastReplay} (15m\,19s) + \code{con-ron} (7m\,12s) + \code{con-leche} (11m\,02s) + \code{nanoda} (13m\,16s) & \textbf{4 independent kernels} \\
 Verifier prerequisites & Dual provers + Java/OCaml/SML/GLPK & \code{elan} + \code{lake build} only & Zero external solvers \\
 \bottomrule
 \end{tabular}%
@@ -997,12 +999,38 @@ Relative to Flyspeck's $\sim$5,000+~CPU$\cdot$h build, this represents roughly a
 Build cost is distributed smoothly without heavy stragglers: \code{Kepler/Nli/} accounts for 49.9\% of module-wall time (0.928~h), \code{Graphs/} 25.7\% (0.477~h), \code{Text/} 14.7\% (0.273~h), \code{LP/} 9.4\% (0.175~h), and \code{Geom/} + Apex 0.3\% (0.005~h).
 The single slowest module to compile is \code{Pent2BCert} at \textbf{44.0~s}, and all top 20 modules lie evenly between 27~s and 44~s.
 
-\subsection{Independent Kernel Replay}
+\subsection{Independent Multi-Kernel Verification}
 \label{sec:eval-replay}
 
-Full-DAG bare C++ kernel replay via zero-\code{unsafe} \code{FastReplay} (\code{scripts/run\_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24}) verifies all \textbf{788/788} modules with zero failures (\code{failed = 0}, \code{unchecked = 0}, zero prefix collisions) in \textbf{15m\,19s} (918.80~s wall clock, \textbf{1.257~CPU$\cdot$h} sum module wall).
-Peak RSS is \textbf{1.99~GiB} (on \code{LpNodesS7}), and the slowest replayed module is \code{Pent2BCert} at \textbf{34.62~s}.
+Table~\ref{tab:kernels} summarizes cross-verification of \code{Kepler.Spec} across the official Lean~4 C++ kernel, bare-kernel \code{FastReplay}, and three independent external kernels~\cite{conleche,nanoda} operating on a single \code{lean4export 3.1.0}~\cite{lean4export} NDJSON export of the four top-level theorems.
+All five runs execute sequentially on the same 12-core / 36~GiB Apple Silicon host with six worker threads (five for \code{FastReplay}), completing with exit code~0, zero swaps, and strictly \StdThree{}.
+
+\begin{table}[t]
+\centering
+\caption{Independent multi-kernel verification of \code{Kepler.Spec} under \texttt{leanprover/lean4:v4.37.0} (all runs exit code~0, zero swaps, strictly \StdThree{}).}
+\label{tab:kernels}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrl@{}}
+\toprule
+Kernel / Verifier & Trust Boundary & Verified Scope & Wall Clock & CPU$\cdot$h & Peak RSS (Footprint) & Result \\
+\midrule
+Lean~\texttt{v4.37.0} (\code{-j6}) & Official C++ kernel (cold build) & 788 modules & 19m\,33s & 2.631 & 2.95~GiB (single) & PASS (Std3) \\
+\code{FastReplay} (\code{-j5}) & Bare C++ replay (zero \code{unsafe}) & 788/788 modules & 15m\,19s & 1.257 & 1.99~GiB & PASS (Std3) \\
+\code{con-leche --verified} & Formally verified Lean kernel (\code{-j6}) & 224,890 decls & 11m\,02s & 1.098 & 4.46~GiB (4.11~GiB) & PASS (99.9\% util.) \\
+\code{con-ron --verified} & Rust + \code{mimalloc} port (\code{-j6}) & 224,890 decls & \textbf{7m\,12s} & \textbf{0.699} & 5.15~GiB (4.04~GiB) & PASS \\
+\code{nanoda\_bin 0.4.31} & Independent Rust checker (\code{-j6}) & 227,975 decls & 13m\,16s & 1.295 & 10.98~GiB (10.79~GiB) & PASS (allowlist) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+For \code{FastReplay} (\code{scripts/run\_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24}), all \textbf{788/788} modules pass with \code{failed = 0}, \code{unchecked = 0}, and zero prefix collisions (slowest module \code{Pent2BCert} at 34.62~s; peak RSS 1.99~GiB on \code{LpNodesS7}).
 Per-pillar replay shares mirror build shares closely: \code{Nli/} 46.8\% (0.588~h), \code{Graphs/} 31.6\% (0.397~h), \code{Text/} 12.2\% (0.153~h), \code{LP/} 9.0\% (0.113~h), and \code{Geom/} + Apex 0.4\% (0.006~h).
+
+For the three external NDJSON kernels, \code{leanexport} emits the exact transitive closure of all four exported theorems in 106.04~s (2.8~GiB, 55,359,692 lines, max RSS 8.68~GiB), containing only the three axiom records \code{propext}, \code{Classical.choice}, and \code{Quot.sound} (all \code{isUnsafe = false}).
+\code{con-leche} parses the export in 3.6~s and checks 224,890 declarations in 658.5~s (99.9\% worker utilization across six threads), backed by its formalized set-theoretic soundness proof~\cite{conleche}.
+\code{con-ron}---an independent Rust implementation of \code{con-leche} that eliminates the Lean compiler and runtime from the execution path---parses in 13.42~s (54,062,963 expression nodes, 3,116 level nodes, 1,104,587 name nodes) and verifies the full proof in \textbf{7m\,12s} (0.699~CPU$\cdot$h), making it the fastest kernel overall.
+\code{nanoda\_bin 0.4.31} counts expanded inductive constructors and recursors individually (hence 227,975 vs.\ 224,890 fold records), enforces \code{unpermitted\_axiom\_hard\_error: true} strictly for \StdThree{} (with \code{stack\_size\_bytes = 134217728}), and independently pretty-prints \code{the\_kepler\_conjecture\_e2e}, \code{spherePackingConstant\_three\_eq}, and \code{leanEval\_delta\_three\_eq} alongside the three axioms.
 
 % =====================================================================
 \section{Related Work, Limitations, and Future Directions}
@@ -1024,7 +1052,7 @@ By proving \code{spherePackingConstant\_three\_eq} and \code{leanEval\_delta\_th
 
 Two current technical limitations merit explicit mention:
 \begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Multi-kernel replay (\code{lean4lean}) version lag.} Although \code{scripts/run\_leanchecker.py --checker-bin} accepts alternative Lean~4 typecheckers, the independent Lean-in-Lean checker \code{digama0/lean4lean}~\cite{lean4lean} targets \texttt{v4.36.0} and awaits upstream alignment with \texttt{v4.37.0} \code{.olean} headers.
+  \item \textbf{\code{lean4lean} \code{.olean} header lag.} Independent multi-kernel verification on \texttt{v4.37.0} is already complete via \code{lean4export} with \code{con-leche}, \code{con-ron}, and \code{nanoda\_bin}; the direct \code{.olean} checker \code{digama0/lean4lean}~\cite{lean4lean} currently targets \texttt{v4.36.0} and awaits upstream alignment with \texttt{v4.37.0} \code{.olean} headers.
   \item \textbf{Rational \code{decide} overhead.} Running \code{decide +kernel} directly on rational arithmetic ($\Q$) invokes well-founded \code{Nat.gcd} normalization inside Lean's kernel; high-throughput kernel checkers therefore scale certificates explicitly to $\Z$ or $\N$.
 \end{enumerate}
 
@@ -1032,14 +1060,14 @@ Two current technical limitations merit explicit mention:
 \label{sec:conclusion}
 
 We have presented \texttt{kepler-lean4}, an unconditional, single-kernel Lean~4 formalization of the Kepler conjecture under True Standard Three \StdThree{}, accepted on \texttt{leanprover/lean-eval}.
-Combining mathematical dimension reduction with kernel-specialized pure-\code{Nat} and integer Bernstein certificate engines, the formalization answers Hales' 2024 retrospective~\cite{hales2024retrospective} directly---using only Standard Three axioms with zero \code{by eval} and zero \code{native\_decide}, building from scratch in 2.631~CPU$\cdot$h (19m\,33s wall at \code{-j6}, 17m\,07s at \code{-j9}), and replaying all 788/788 modules independently in 15m\,19s (peak RSS 1.99~GiB) on a single 12-core workstation.
-Future work includes completing upstream \code{Sphere-Packing-Lean} / SAIR P15 integration, upstreaming reusable geometry and certificate libraries (3D Cayley--Menger simplex volume, Girard's spherical triangle formula, discrete spherical Gauss--Bonnet, \code{BernPoly}, \code{DenseCore}, and \code{FlatCoreV2}) to Mathlib and standalone Lean~4 packages, and running \code{lean4lean} dual-kernel replay once \code{lean4lean} updates to \texttt{v4.37.0}.
+Combining mathematical dimension reduction with kernel-specialized pure-\code{Nat} and integer Bernstein certificate engines, the formalization answers Hales' 2024 retrospective~\cite{hales2024retrospective} directly---using only Standard Three axioms with zero \code{by eval} and zero \code{native\_decide}, building from scratch in 2.631~CPU$\cdot$h (19m\,33s wall at \code{-j6}, 17m\,07s at \code{-j9}), and passing independent verification across \code{FastReplay} (15m\,19s, peak RSS 1.99~GiB), formally verified \code{con-leche --verified} (11m\,02s), Rust \code{con-ron --verified} (7m\,12s), and \code{nanoda\_bin} (13m\,16s) on a single 12-core workstation.
+Future work includes completing upstream \code{Sphere-Packing-Lean} / SAIR P15 integration, upstreaming reusable geometry and certificate libraries (3D Cayley--Menger simplex volume, Girard's spherical triangle formula, discrete spherical Gauss--Bonnet, \code{BernPoly}, \code{DenseCore}, and \code{FlatCoreV2}) to Mathlib and standalone Lean~4 packages, and adding direct \code{.olean} checking via \code{lean4lean} once upstream updates to \texttt{v4.37.0}.
 
 \subsection*{Acknowledgments}
 
 We thank Thomas~C.\ Hales and the Flyspeck collaboration~\cite{hales2005proof,hales2012dense,hales2017formal,hales2024retrospective}, as well as Gertrud Bauer and Tobias Nipkow~\cite{nipkow2006flyspeck,bauer2006flyspecktame}, for making the mathematical blueprint and original formalization publicly available as an enduring reference.
-We also thank the Lean~4 and Mathlib communities~\cite{demoura2021lean4,mathlib2020} for the theorem prover, standard library, and \code{leanchecker} infrastructure, and acknowledge the \texttt{SafeVerify}~\cite{safeverify} and \texttt{lean4lean}~\cite{lean4lean} authors for external verification tooling.
-AI coding agents assisted with routine refactoring, Mathlib porting, and certificate-emitter scripting strictly outside the trusted computing base; all mathematical definitions, certificate checkers, and proofs were independently verified by the Lean~4 kernel, \code{leanchecker}, and \code{SafeVerify}.
+We also thank the Lean~4 and Mathlib communities~\cite{demoura2021lean4,mathlib2020} for the theorem prover, standard library, and \code{leanchecker} infrastructure, and acknowledge the \texttt{con-leche}/\texttt{con-ron}~\cite{conleche}, \texttt{nanoda\_lib}~\cite{nanoda}, \texttt{lean4export}~\cite{lean4export}, \texttt{SafeVerify}~\cite{safeverify}, and \texttt{lean4lean}~\cite{lean4lean} authors for independent external verification tooling.
+AI coding agents assisted with routine refactoring, Mathlib porting, and certificate-emitter scripting strictly outside the trusted computing base; all mathematical definitions, certificate checkers, and proofs were independently verified by the Lean~4 kernel, \code{FastReplay}, \code{con-leche}, \code{con-ron}, \code{nanoda\_bin}, and \code{SafeVerify}.
 
 \bibliographystyle{plain}
 \bibliography{references}

@@ -24,7 +24,7 @@ Every theorem in [`lean/Kepler/Final.lean`](lean/Kepler/Final.lean) and [`lean/K
 | **Phase 4: Nonlinear Ineqs** | ~985 (millions of leaves) | **0.928 h** build / **0.588 h** replay | Pure-`Nat` / Bernstein |
 | **Cold Build (`CPU·h`)** | ~5,000+ (Azure cluster) | **2.631** (`19m 33s` `-j6` / `17m 07s` `-j9`) | **~1,900× less CPU** |
 | **Peak RAM** | Multi-GB prover images | **2.95 GiB** build (`9.07 GiB` sum) / **1.99 GiB** replay | Fits 16 GiB RAM |
-| **Independent Replay** | OCaml + SML kernels | **`788/788` `FastReplay`** (`15m 19s`, `1.257 h`) | Single tool, 0 `unsafe` |
+| **Multi-Kernel Check** | OCaml + SML kernels | **`FastReplay`** (`15m 19s`) + **`con-ron`** (`7m 12s`) + **`con-leche`** (`11m 02s`) + **`nanoda`** (`13m 16s`) | **4 independent kernels** |
 
 ## 5-Pillar Architecture (`788` Modules in `Kepler.Spec`)
 
@@ -52,6 +52,11 @@ python3 scripts/check_acceptance_targets.py && python3 scripts/check_antipattern
 
 # Independent bare-kernel replay across all 788 modules (~15m 19s, ~2 GiB peak RSS)
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --state-file /tmp/lc_final.json
+
+# External NDJSON kernels (con-leche 11m 02s, con-ron 7m 12s, nanoda_bin 13m 16s; Std. Three only)
+(cd lean && lake env leanexport Kepler.Spec -- Kepler.Spec.the_kepler_conjecture_e2e Kepler.Spec.the_kepler_conjecture Kepler.Spec.spherePackingConstant_three_eq Kepler.Spec.leanEval_delta_three_eq > /tmp/spec.ndjson)
+con-leche --verified --jobs=6 /tmp/spec.ndjson && con-ron --verified --jobs=6 /tmp/spec.ndjson
+# nanoda_bin: set permitted_axioms=["propext","Classical.choice","Quot.sound"], unpermitted_axiom_hard_error=true
 ```
 
 Maintainers editing generators can verify bit-exact regeneration from the `34.90 MiB` seeds under `codegen/` with `python3 scripts/materialize_certs.py --all --verify` (requires C/C++17 + GLPK; `--verify-only` checks SHA-256 in `< 0.2s`).
