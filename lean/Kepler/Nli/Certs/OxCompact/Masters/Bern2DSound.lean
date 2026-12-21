@@ -267,8 +267,8 @@ private theorem evalBern3R_pos {b0 b1 b2 b3 t : ℝ}
   have hge : m * ((1 - t) ^ 3 + 3 * t * (1 - t) ^ 2 + 3 * t ^ 2 * (1 - t) + t ^ 3) ≤
       evalBern3R b0 b1 b2 b3 t := by
     unfold evalBern3R
-    nlinarith [mul_le_mul_of_nonneg_right hm0 hw0, mul_le_mul_of_nonneg_right hm1 hw1,
-               mul_le_mul_of_nonneg_right hm2 hw2, mul_le_mul_of_nonneg_right hm3 hw3]
+    linarith [mul_le_mul_of_nonneg_right hm0 hw0, mul_le_mul_of_nonneg_right hm1 hw1,
+              mul_le_mul_of_nonneg_right hm2 hw2, mul_le_mul_of_nonneg_right hm3 hw3]
   rw [hsum, mul_one] at hge
   linarith
 
@@ -456,9 +456,9 @@ private theorem evalBern5R_pos {b0 b1 b2 b3 b4 b5 t : ℝ}
       10 * t ^ 3 * (1 - t) ^ 2 + 5 * t ^ 4 * (1 - t) + t ^ 5) ≤
       evalBern5R b0 b1 b2 b3 b4 b5 t := by
     unfold evalBern5R
-    nlinarith [mul_le_mul_of_nonneg_right hm0 hw0, mul_le_mul_of_nonneg_right hm1 hw1,
-               mul_le_mul_of_nonneg_right hm2 hw2, mul_le_mul_of_nonneg_right hm3 hw3,
-               mul_le_mul_of_nonneg_right hm4 hw4, mul_le_mul_of_nonneg_right hm5 hw5]
+    linarith [mul_le_mul_of_nonneg_right hm0 hw0, mul_le_mul_of_nonneg_right hm1 hw1,
+              mul_le_mul_of_nonneg_right hm2 hw2, mul_le_mul_of_nonneg_right hm3 hw3,
+              mul_le_mul_of_nonneg_right hm4 hw4, mul_le_mul_of_nonneg_right hm5 hw5]
   rw [hsum, mul_one] at hge
   linarith
 
@@ -543,28 +543,35 @@ private theorem checkRPoly2DBern5_sound {p : RPoly2D} {a1 b1 a4 b4 : RatQ}
   obtain ⟨t4, ht4_0, ht4_1, hy4⟩ := unit_param_exists h4l h4h
   set s0 := a1.sub p.m1; set s1 := b1.sub a1
   set r0 := a4.sub p.m4; set r1 := b4.sub a4
-  set q0 := shiftPoly5 p.c00 p.c10 p.c20 p.c30 p.c40 p.c50 s0 s1
-  set q1 := shiftPoly5 p.c01 p.c11 p.c21 p.c31 p.c41 RatQ.zero s0 s1
-  set q2 := shiftPoly5 p.c02 p.c12 p.c22 p.c32 RatQ.zero RatQ.zero s0 s1
-  set q3 := shiftPoly5 p.c03 p.c13 p.c23 RatQ.zero RatQ.zero RatQ.zero s0 s1
-  set q4 := shiftPoly5 p.c04 p.c14 RatQ.zero RatQ.zero RatQ.zero RatQ.zero s0 s1
-  set row0 := shiftPoly5 q0.1 q1.1 q2.1 q3.1 q4.1 p.c05 r0 r1
-  set row1 := shiftPoly5 q0.2.1 q1.2.1 q2.2.1 q3.2.1 q4.2.1 RatQ.zero r0 r1
-  set row2 := shiftPoly5 q0.2.2.1 q1.2.2.1 q2.2.2.1 q3.2.2.1 RatQ.zero RatQ.zero r0 r1
-  set row3 := shiftPoly5 q0.2.2.2.1 q1.2.2.2.1 q2.2.2.2.1 RatQ.zero RatQ.zero RatQ.zero r0 r1
-  set row4 := shiftPoly5 q0.2.2.2.2.1 q1.2.2.2.2.1 RatQ.zero RatQ.zero RatQ.zero RatQ.zero r0 r1
+  unfold checkRPoly2DBern5 at h
+  dsimp only at h
+  rcases hq0def : shiftPoly5 p.c00 p.c10 p.c20 p.c30 p.c40 p.c50 s0 s1 with ⟨a00, a10, a20, a30, a40, a50⟩
+  rcases hq1def : shiftPoly5 p.c01 p.c11 p.c21 p.c31 p.c41 RatQ.zero s0 s1 with ⟨a01, a11, a21, a31, a41, a51⟩
+  rcases hq2def : shiftPoly5 p.c02 p.c12 p.c22 p.c32 RatQ.zero RatQ.zero s0 s1 with ⟨a02, a12, a22, a32, a42, a52⟩
+  rcases hq3def : shiftPoly5 p.c03 p.c13 p.c23 RatQ.zero RatQ.zero RatQ.zero s0 s1 with ⟨a03, a13, a23, a33, a43, a53⟩
+  rcases hq4def : shiftPoly5 p.c04 p.c14 RatQ.zero RatQ.zero RatQ.zero RatQ.zero s0 s1 with ⟨a04, a14, a24, a34, a44, a54⟩
+  rw [hq0def, hq1def, hq2def, hq3def, hq4def] at h
+  dsimp only at h
+  rcases hr0def : shiftPoly5 a00 a01 a02 a03 a04 p.c05 r0 r1 with ⟨c00, c01, c02, c03, c04, c05⟩
+  rcases hr1def : shiftPoly5 a10 a11 a12 a13 a14 RatQ.zero r0 r1 with ⟨c10, c11, c12, c13, c14, c15⟩
+  rcases hr2def : shiftPoly5 a20 a21 a22 a23 RatQ.zero RatQ.zero r0 r1 with ⟨c20, c21, c22, c23, c24, c25⟩
+  rcases hr3def : shiftPoly5 a30 a31 a32 RatQ.zero RatQ.zero RatQ.zero r0 r1 with ⟨c30, c31, c32, c33, c34, c35⟩
+  rcases hr4def : shiftPoly5 a40 a41 RatQ.zero RatQ.zero RatQ.zero RatQ.zero r0 r1 with ⟨c40, c41, c42, c43, c44, c45⟩
+  rw [hr0def, hr1def, hr2def, hr3def, hr4def] at h
+  dsimp only at h
   have hpos := checkGrid2D5_pos
-    row0.1 row0.2.1 row0.2.2.1 row0.2.2.2.1 row0.2.2.2.2.1 row0.2.2.2.2.2
-    row1.1 row1.2.1 row1.2.2.1 row1.2.2.2.1 row1.2.2.2.2.1 row1.2.2.2.2.2
-    row2.1 row2.2.1 row2.2.2.1 row2.2.2.2.1 row2.2.2.2.2.1 row2.2.2.2.2.2
-    row3.1 row3.2.1 row3.2.2.1 row3.2.2.2.1 row3.2.2.2.2.1 row3.2.2.2.2.2
-    row4.1 row4.2.1 row4.2.2.1 row4.2.2.2.1 row4.2.2.2.2.1 row4.2.2.2.2.2
-    q0.2.2.2.2.2 RatQ.zero RatQ.zero RatQ.zero RatQ.zero RatQ.zero h ht1_0 ht1_1 ht4_0 ht4_1
-  have hr0 := shiftPoly5_eval q0.1 q1.1 q2.1 q3.1 q4.1 p.c05 r0 r1 t4
-  have hr1 := shiftPoly5_eval q0.2.1 q1.2.1 q2.2.1 q3.2.1 q4.2.1 RatQ.zero r0 r1 t4
-  have hr2 := shiftPoly5_eval q0.2.2.1 q1.2.2.1 q2.2.2.1 q3.2.2.1 RatQ.zero RatQ.zero r0 r1 t4
-  have hr3 := shiftPoly5_eval q0.2.2.2.1 q1.2.2.2.1 q2.2.2.2.1 RatQ.zero RatQ.zero RatQ.zero r0 r1 t4
-  have hr4 := shiftPoly5_eval q0.2.2.2.2.1 q1.2.2.2.2.1 RatQ.zero RatQ.zero RatQ.zero RatQ.zero r0 r1 t4
+    c00 c01 c02 c03 c04 c05
+    c10 c11 c12 c13 c14 c15
+    c20 c21 c22 c23 c24 c25
+    c30 c31 c32 c33 c34 c35
+    c40 c41 c42 c43 c44 c45
+    a50 RatQ.zero RatQ.zero RatQ.zero RatQ.zero RatQ.zero h ht1_0 ht1_1 ht4_0 ht4_1
+  have hr0 := shiftPoly5_eval a00 a01 a02 a03 a04 p.c05 r0 r1 t4
+  have hr1 := shiftPoly5_eval a10 a11 a12 a13 a14 RatQ.zero r0 r1 t4
+  have hr2 := shiftPoly5_eval a20 a21 a22 a23 RatQ.zero RatQ.zero r0 r1 t4
+  have hr3 := shiftPoly5_eval a30 a31 a32 RatQ.zero RatQ.zero RatQ.zero r0 r1 t4
+  have hr4 := shiftPoly5_eval a40 a41 RatQ.zero RatQ.zero RatQ.zero RatQ.zero r0 r1 t4
+  rw [hr0def] at hr0; rw [hr1def] at hr1; rw [hr2def] at hr2; rw [hr3def] at hr3; rw [hr4def] at hr4
   dsimp only at hr0 hr1 hr2 hr3 hr4
   rw [← hr0, ← hr1, ← hr2, ← hr3, ← hr4] at hpos
   have hq0 := shiftPoly5_eval p.c00 p.c10 p.c20 p.c30 p.c40 p.c50 s0 s1 t1
@@ -572,32 +579,33 @@ private theorem checkRPoly2DBern5_sound {p : RPoly2D} {a1 b1 a4 b4 : RatQ}
   have hq2 := shiftPoly5_eval p.c02 p.c12 p.c22 p.c32 RatQ.zero RatQ.zero s0 s1 t1
   have hq3 := shiftPoly5_eval p.c03 p.c13 p.c23 RatQ.zero RatQ.zero RatQ.zero s0 s1 t1
   have hq4 := shiftPoly5_eval p.c04 p.c14 RatQ.zero RatQ.zero RatQ.zero RatQ.zero s0 s1 t1
+  rw [hq0def] at hq0; rw [hq1def] at hq1; rw [hq2def] at hq2; rw [hq3def] at hq3; rw [hq4def] at hq4
+  dsimp only at hq0 hq1 hq2 hq3 hq4
   have hu1 : y1 - p.m1.toR = s0.toR + s1.toR * t1 := by simp only [s0, s1, RatQ.sub_toR, hy1]; ring
   have hu4 : y4 - p.m4.toR = r0.toR + r1.toR * t4 := by simp only [r0, r1, RatQ.sub_toR, hy4]; ring
-  have hz_eq : ∀ x : ℝ, (RatQ.zero.toR : ℝ) * x = 0 := fun x => by simp
   have heq : evalRPoly2D p y1 y4 =
-      (q0.1.toR + q1.1.toR * (r0.toR + r1.toR * t4) + q2.1.toR * (r0.toR + r1.toR * t4) ^ 2 +
-        q3.1.toR * (r0.toR + r1.toR * t4) ^ 3 + q4.1.toR * (r0.toR + r1.toR * t4) ^ 4 + p.c05.toR * (r0.toR + r1.toR * t4) ^ 5)
-      + (q0.2.1.toR + q1.2.1.toR * (r0.toR + r1.toR * t4) + q2.2.1.toR * (r0.toR + r1.toR * t4) ^ 2 +
-        q3.2.1.toR * (r0.toR + r1.toR * t4) ^ 3 + q4.2.1.toR * (r0.toR + r1.toR * t4) ^ 4 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 5) * t1
-      + (q0.2.2.1.toR + q1.2.2.1.toR * (r0.toR + r1.toR * t4) + q2.2.2.1.toR * (r0.toR + r1.toR * t4) ^ 2 +
-        q3.2.2.1.toR * (r0.toR + r1.toR * t4) ^ 3 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 4 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 5) * t1 ^ 2
-      + (q0.2.2.2.1.toR + q1.2.2.2.1.toR * (r0.toR + r1.toR * t4) + q2.2.2.2.1.toR * (r0.toR + r1.toR * t4) ^ 2 +
+      (a00.toR + a01.toR * (r0.toR + r1.toR * t4) + a02.toR * (r0.toR + r1.toR * t4) ^ 2 +
+        a03.toR * (r0.toR + r1.toR * t4) ^ 3 + a04.toR * (r0.toR + r1.toR * t4) ^ 4 + p.c05.toR * (r0.toR + r1.toR * t4) ^ 5)
+      + (a10.toR + a11.toR * (r0.toR + r1.toR * t4) + a12.toR * (r0.toR + r1.toR * t4) ^ 2 +
+        a13.toR * (r0.toR + r1.toR * t4) ^ 3 + a14.toR * (r0.toR + r1.toR * t4) ^ 4 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 5) * t1
+      + (a20.toR + a21.toR * (r0.toR + r1.toR * t4) + a22.toR * (r0.toR + r1.toR * t4) ^ 2 +
+        a23.toR * (r0.toR + r1.toR * t4) ^ 3 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 4 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 5) * t1 ^ 2
+      + (a30.toR + a31.toR * (r0.toR + r1.toR * t4) + a32.toR * (r0.toR + r1.toR * t4) ^ 2 +
         RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 3 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 4 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 5) * t1 ^ 3
-      + (q0.2.2.2.2.1.toR + q1.2.2.2.2.1.toR * (r0.toR + r1.toR * t4) + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 2 +
+      + (a40.toR + a41.toR * (r0.toR + r1.toR * t4) + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 2 +
         RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 3 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 4 + RatQ.zero.toR * (r0.toR + r1.toR * t4) ^ 5) * t1 ^ 4
-      + (q0.2.2.2.2.2.toR + RatQ.zero.toR * t4 + RatQ.zero.toR * t4 ^ 2 + RatQ.zero.toR * t4 ^ 3 +
+      + (a50.toR + RatQ.zero.toR * t4 + RatQ.zero.toR * t4 ^ 2 + RatQ.zero.toR * t4 ^ 3 +
         RatQ.zero.toR * t4 ^ 4 + RatQ.zero.toR * t4 ^ 5) * t1 ^ 5 := by
-    have hq1_5 : q1.2.2.2.2.2.toR = 0 := by simp [q1, shiftPoly5]
-    have hq2_4 : q2.2.2.2.2.1.toR = 0 := by simp [q2, shiftPoly5]
-    have hq2_5 : q2.2.2.2.2.2.toR = 0 := by simp [q2, shiftPoly5]
-    have hq3_3 : q3.2.2.2.1.toR = 0 := by simp [q3, shiftPoly5]
-    have hq3_4 : q3.2.2.2.2.1.toR = 0 := by simp [q3, shiftPoly5]
-    have hq3_5 : q3.2.2.2.2.2.toR = 0 := by simp [q3, shiftPoly5]
-    have hq4_2 : q4.2.2.1.toR = 0 := by simp [q4, shiftPoly5]
-    have hq4_3 : q4.2.2.2.1.toR = 0 := by simp [q4, shiftPoly5]
-    have hq4_4 : q4.2.2.2.2.1.toR = 0 := by simp [q4, shiftPoly5]
-    have hq4_5 : q4.2.2.2.2.2.toR = 0 := by simp [q4, shiftPoly5]
+    have hq1_5 : a51.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.2.toR) hq1def; simpa [shiftPoly5] using h'.symm
+    have hq2_4 : a42.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.1.toR) hq2def; simpa [shiftPoly5] using h'.symm
+    have hq2_5 : a52.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.2.toR) hq2def; simpa [shiftPoly5] using h'.symm
+    have hq3_3 : a33.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.1.toR) hq3def; simpa [shiftPoly5] using h'.symm
+    have hq3_4 : a43.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.1.toR) hq3def; simpa [shiftPoly5] using h'.symm
+    have hq3_5 : a53.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.2.toR) hq3def; simpa [shiftPoly5] using h'.symm
+    have hq4_2 : a24.toR = 0 := by have h' := congrArg (fun t => t.2.2.1.toR) hq4def; simpa [shiftPoly5] using h'.symm
+    have hq4_3 : a34.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.1.toR) hq4def; simpa [shiftPoly5] using h'.symm
+    have hq4_4 : a44.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.1.toR) hq4def; simpa [shiftPoly5] using h'.symm
+    have hq4_5 : a54.toR = 0 := by have h' := congrArg (fun t => t.2.2.2.2.2.toR) hq4def; simpa [shiftPoly5] using h'.symm
     dsimp only [evalRPoly2D]
     rw [hu1, hu4]
     set U4 := r0.toR + r1.toR * t4
@@ -623,7 +631,6 @@ private theorem checkRPoly2DBern5_sound {p : RPoly2D} {a1 b1 a4 b4 : RatQ}
           RatQ.zero.toR * (s0.toR + s1.toR * t1) ^ 3 + RatQ.zero.toR * (s0.toR + s1.toR * t1) ^ 4 + RatQ.zero.toR * (s0.toR + s1.toR * t1) ^ 5) * U4 ^ 4
         + p.c05.toR * U4 ^ 5 := by simp only [RatQ.zero_toR]; ring
     rw [hcomb]
-    dsimp only at hq0 hq1 hq2 hq3 hq4
     rw [hq0, hq1, hq2, hq3, hq4, hq1_5, hq2_4, hq2_5, hq3_3, hq3_4, hq3_5, hq4_2, hq4_3, hq4_4, hq4_5]
     simp only [RatQ.zero_toR]
     ring
@@ -1527,8 +1534,8 @@ private theorem mkCornerPoly_wf {s t : NRat} (hs : nratWf s) (ht : nratWf t)
     (pLo pHi : Poly2D) (hasBump : Bool) {rA rBb wsum rC : NRat}
     (hrA : nratWf rA) (hrBb : nratWf rBb) (hwsum : nratWf wsum) (hrC : nratWf rC) :
     polyNRatWf (mkCornerPoly s t pLo pHi hasBump rA rBb wsum rC) := by
-  have hm1w := nratWf_ofQR pLo.m1
-  have hm4w := nratWf_ofQR pLo.m4
+  have hm1w : nratWf (NRat.ofQR pLo.m1) := nratWf_ofQR pLo.m1
+  have hm4w : nratWf (NRat.ofQR pLo.m4) := nratWf_ofQR pLo.m4
   have hhalfw : nratWf (.pos 1 2) := ⟨by decide, by decide⟩
   have hh0w : nratWf (.pos 63 50) := ⟨by decide, by decide⟩
   have hkbw : nratWf (.pos 125000 106929) := ⟨by decide, by decide⟩
@@ -1536,9 +1543,10 @@ private theorem mkCornerPoly_wf {s t : NRat} (hs : nratWf s) (ht : nratWf t)
   have hd02w : nratWf (.pos 31250 106929) := ⟨by decide, by decide⟩
   have hc00bw : nratWf (NRat.add (mixK s t pLo.c00 pHi.c00)
       (NRat.add (NRat.mul rA (NRat.ofQR pLo.m1)) (NRat.add (NRat.mul rBb wsum) rC))) :=
-    nratWf_add (nratMixK_wf hs ht _ _) (nratWf_add (nratWf_mul hrA hm1w) (nratWf_add (nratWf_mul hrBb hwsum) hrC))
+    nratWf_add (nratMixK_wf hs ht pLo.c00 pHi.c00)
+      (nratWf_add (nratWf_mul hrA hm1w) (nratWf_add (nratWf_mul hrBb hwsum) hrC))
   have hc10bw : nratWf (NRat.add (mixK s t pLo.c10 pHi.c10) rA) :=
-    nratWf_add (nratMixK_wf hs ht _ _) hrA
+    nratWf_add (nratMixK_wf hs ht pLo.c10 pHi.c10) hrA
   cases hasBump <;> simp only [mkCornerPoly, polyNRatWf]
   · refine ⟨hc00bw, hc10bw, nratMixK_wf hs ht _ _, nratMixK_wf hs ht _ _, nratMixK_wf hs ht _ _,
       nratMixK_wf hs ht _ _, nratMixK_wf hs ht _ _, nratMixK_wf hs ht _ _, nratMixK_wf hs ht _ _,

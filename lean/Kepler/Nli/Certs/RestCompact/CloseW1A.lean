@@ -675,20 +675,392 @@ private theorem iyo_r_d2_ok : D2Slot1OK qG1 (fun i => iyoLm (tetInv 3 i)) (tetPe
     (d2Slot1_of_tree ConcavCerts3.iyo_r_1111)
   exact d2Slot1_of_sub (fun i => by fin_cases i <;> simp only [q2, qHmHi, qHp, qS8Hi, vec6, qrVal] <;> norm_num) hsup
 
+private theorem iyo_pt_of_co {b : CBox6}
+    (hco : checkCornersOnly qG1 iyoLm q0 q0 [] b = true)
+    (hpos : ∀ i : Fin 6, 0 < (qrVal (b.lo i) : ℝ)) :
+    ∀ x, (tBox b).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
+  fun x hx => checkCornersOnly_sound qG1 iyoLm q0 q0 [] b hco hpos (by intro _ h; cases h) x hx
+
+private theorem iyo_step_co {rest : List (Fin 6)} {ax : Fin 6} {b bp : CBox6}
+    (hco : checkCornersOnly qG1 iyoLm q0 q0 (ax :: rest) b = true)
+    (hpos : ∀ i : Fin 6, 0 < (qrVal (b.lo i) : ℝ))
+    (hle : ∀ i : Fin 6, (qrVal (b.lo i) : ℝ) ≤ (qrVal (b.hi i) : ℝ))
+    (hne : boxEqDim b ax = false)
+    (hd : D2Slot1OK qG1 (fun i => iyoLm (tetInv ax i)) (tetPerm ax 0) q0 bp)
+    (hbp : ∀ i : Fin 6, bp.lo i = (permBox (tetInv ax) b).lo i ∧ bp.hi i = (permBox (tetInv ax) b).hi i)
+    (hlo : checkCornersOnly qG1 iyoLm q0 q0 rest (pinBox b ax false) = true →
+      (∀ i : Fin 6, 0 < (qrVal ((pinBox b ax false).lo i) : ℝ)) →
+      (∀ i : Fin 6, (qrVal ((pinBox b ax false).lo i) : ℝ) ≤ (qrVal ((pinBox b ax false).hi i) : ℝ)) →
+      ∀ x, (tBox (pinBox b ax false)).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x)
+    (hhi : checkCornersOnly qG1 iyoLm q0 q0 rest (pinBox b ax true) = true →
+      (∀ i : Fin 6, 0 < (qrVal ((pinBox b ax true).lo i) : ℝ)) →
+      (∀ i : Fin 6, (qrVal ((pinBox b ax true).lo i) : ℝ) ≤ (qrVal ((pinBox b ax true).hi i) : ℝ)) →
+      ∀ x, (tBox (pinBox b ax true)).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x) :
+    ∀ x, (tBox b).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  rw [checkCornersOnly, hne] at hco
+  obtain ⟨hcL, hcH⟩ := (Bool.and_eq_true _ _).mp hco
+  have hposL : ∀ i : Fin 6, 0 < (qrVal ((pinBox b ax false).lo i) : ℝ) := fun i => by
+    by_cases h : i = ax <;> simp only [pinBox, h, ↓reduceIte, Bool.false_eq_true]
+    · exact hpos ax
+    · exact hpos i
+  have hleL : ∀ i : Fin 6, (qrVal ((pinBox b ax false).lo i) : ℝ) ≤ (qrVal ((pinBox b ax false).hi i) : ℝ) := fun i => by
+    by_cases h : i = ax <;> simp only [pinBox, h, ↓reduceIte, Bool.false_eq_true]
+    · exact le_refl _
+    · exact hle i
+  have hposH : ∀ i : Fin 6, 0 < (qrVal ((pinBox b ax true).lo i) : ℝ) := fun i => by
+    by_cases h : i = ax <;> simp only [pinBox, h, ↓reduceIte]
+    · exact lt_of_lt_of_le (hpos ax) (hle ax)
+    · exact hpos i
+  have hleH : ∀ i : Fin 6, (qrVal ((pinBox b ax true).lo i) : ℝ) ≤ (qrVal ((pinBox b ax true).hi i) : ℝ) := fun i => by
+    by_cases h : i = ax <;> simp only [pinBox, h, ↓reduceIte]
+    · exact le_refl _
+    · exact hle i
+  exact concav_step_eq hpos hd (hlo hcL hposL hleL) (hhi hcH hposH hleH) hbp (fun _ => ⟨rfl, rfl⟩) (fun _ => ⟨rfl, rfl⟩)
+
+private theorem iyo_rLLL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rLLL_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 4) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_a4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 5) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_La5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_LLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_LHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 5) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_Ha5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_HLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLL_HHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+private theorem iyo_rLLH_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rLLH_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 5) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_a5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 4) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_La4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_LLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_LHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 4) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_Ha4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_HLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLLH_HHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+private theorem iyo_rLHL_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rLHL_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 4) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_a4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 5) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_La5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_LLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_LHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 5) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_Ha5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_HLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHL_HHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+private theorem iyo_rLHH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rLHH_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 1) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_a1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 4) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_La4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_LLa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_LHa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 4) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_Ha4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_HLa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rLHH_HHa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+private theorem iyo_rHLLL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rHLLL_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 5) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rHLLL_a5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHLLL_La1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHLLL_Ha1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+private theorem iyo_rHLLH_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rHLLH_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 5) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rHLLH_a5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHLLH_La1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHLLH_Ha1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+private theorem iyo_rHLH_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rHLH_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 4) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_a4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_La1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_LLa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_LHa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_Ha1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_HLa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 5) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHLH_HHa5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+private theorem iyo_rHHLL_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rHHLL_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 5) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rHHLL_a5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHHLL_La1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHHLL_Ha1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+private theorem iyo_rHHLH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rHHLH_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 5) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rHHLH_a5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHHLH_La1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 1) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHHLH_Ha1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos)
+      (fun hco hpos hle =>
+      iyo_pt_of_co hco hpos))
+private theorem iyo_rHHH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x := by
+  have hco := ConcavCerts5.iyo_rHHH_co
+  have hpos : ∀ i : Fin 6, 0 < (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  have hle : ∀ i : Fin 6, (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).lo i) : ℝ) ≤ (qrVal ((⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ : CBox6).hi i) : ℝ) := by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num
+  exact
+  iyo_step_co (ax := 4) hco hpos hle rfl
+    (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_a4) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 5) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_La5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_LLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_LHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
+    (fun hco hpos hle =>
+    iyo_step_co (ax := 5) hco hpos hle rfl
+      (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_Ha5) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_HLa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos))
+      (fun hco hpos hle =>
+      iyo_step_co (ax := 1) hco hpos hle rfl
+        (d2Slot1_of_tree ConcavCerts5.iyo_rHHH_HHa1) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)
+        (fun hco hpos hle =>
+        iyo_pt_of_co hco hpos)))
 private theorem iyo_rLL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
-  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rLL) (checkConcavClose_sound qG1 iyoLm q0 q0 3 [4, 5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rLLL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rLLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rLL) iyo_rLLL_ok iyo_rLLH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rLH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
-  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rLH) (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rLHL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 5 [4, 5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rLHH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rLH) iyo_rLHL_ok iyo_rLHH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
   concav_step_eq (ax := 0) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts3.iyo_rL) iyo_rLL_ok iyo_rLH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rHLL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
-  concav_step_eq (ax := 4) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rHLL) (checkConcavClose_sound qG1 iyoLm q0 q0 3 [5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rHLLL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 1 [5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rHLLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  concav_step_eq (ax := 4) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rHLL) iyo_rHLLL_ok iyo_rHLLH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rHL_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
-  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rHL) iyo_rHLL_ok (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨6627, 2499⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rHLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rHL) iyo_rHLL_ok iyo_rHLH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rHHL_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
-  concav_step_eq (ax := 4) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts5.iyo_rHHL) (checkConcavClose_sound qG1 iyoLm q0 q0 6 [5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rHHLL_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (checkConcavClose_sound qG1 iyoLm q0 q0 2 [5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rHHLH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  concav_step_eq (ax := 4) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts5.iyo_rHHL) iyo_rHHLL_ok iyo_rHHLH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rHH_ok : ∀ x, (tBox ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
-  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts5.iyo_rHH) iyo_rHHL_ok (checkConcavClose_sound qG1 iyoLm q0 q0 4 [4, 5, 1] ⟨vec6 ⟨22627417, 7999999⟩ ⟨2001, 999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩ ConcavCerts5.iyo_rHHH_cl (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num)) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
+  concav_step_eq (ax := 2) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts5.iyo_rHH) iyo_rHHL_ok iyo_rHHH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_rH_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨15397, 6249⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=
   concav_step_eq (ax := 0) (by intro i; fin_cases i <;> simp only [vec6, qrVal] <;> norm_num) (d2Slot1_of_tree ConcavCerts4.iyo_rH) iyo_rHL_ok iyo_rHH_ok (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩) (by intro i; fin_cases i <;> exact ⟨rfl, rfl⟩)
 private theorem iyo_r_ok : ∀ x, (tBox ⟨vec6 ⟨6627, 2499⟩ ⟨2001, 999⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩, vec6 ⟨22627417, 7999999⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩ ⟨15397, 6249⟩⟩).mem x → 0 < restGamma4Target ⟨qG1, iyoLm, q0, q0, false⟩ x :=

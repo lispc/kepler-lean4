@@ -5,10 +5,8 @@ module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterCommon
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_lo_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_hi_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_lo_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_hi_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_LH_neg_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_HH_neg_Tree
 
@@ -30,24 +28,20 @@ private theorem rootB_of_d2 {cfg1 cfg2 : OxDebtCfg} {root : CBox6}
   exact ((Bool.and_eq_true _ _).mp h).2
 
 theorem d2_H_LH_neg_lo : ∀ x, (tBox root_H_LH_neg_d2_lo).mem x → 0 < oxD2WingTarget cfg_H_LH_neg_d2_lo x :=
-  oxD2Wing_pos_of_aa1 cfg_H_LH_neg_d2_lo root_H_LH_neg_d2_lo
-    Shards.Wing_H_LH_neg_d2_lo_Tree.batches Shards.Wing_H_LH_neg_d2_lo_Tree.tree
-    Shards.Wing_H_LH_neg_d2_lo_Tree.hbatches Shards.Wing_H_LH_neg_d2_lo_Tree.htree
+  oxD2Wing_pos_of_aa1_tree cfg_H_LH_neg_d2_lo root_H_LH_neg_d2_lo
+    Shards.Wing_H_LH_neg_d2_Tree.tree_H_LH_neg_d2_lo Shards.Wing_H_LH_neg_d2_Tree.htree_H_LH_neg_d2_lo
 
 theorem d2_H_LH_neg_hi : ∀ x, (tBox root_H_LH_neg_d2_hi).mem x → 0 < oxD2WingTarget cfg_H_LH_neg_d2_hi x :=
-  oxD2Wing_pos_of_aa1 cfg_H_LH_neg_d2_hi root_H_LH_neg_d2_hi
-    Shards.Wing_H_LH_neg_d2_hi_Tree.batches Shards.Wing_H_LH_neg_d2_hi_Tree.tree
-    Shards.Wing_H_LH_neg_d2_hi_Tree.hbatches Shards.Wing_H_LH_neg_d2_hi_Tree.htree
+  oxD2Wing_pos_of_aa1_tree cfg_H_LH_neg_d2_hi root_H_LH_neg_d2_hi
+    Shards.Wing_H_LH_neg_d2_Tree.tree_H_LH_neg_d2_hi Shards.Wing_H_LH_neg_d2_Tree.htree_H_LH_neg_d2_hi
 
 theorem d2_H_HH_neg_lo : ∀ x, (tBox root_H_HH_neg_d2_lo).mem x → 0 < oxD2WingTarget cfg_H_HH_neg_d2_lo x :=
-  oxD2Wing_pos_of_aa1 cfg_H_HH_neg_d2_lo root_H_HH_neg_d2_lo
-    Shards.Wing_H_HH_neg_d2_lo_Tree.batches Shards.Wing_H_HH_neg_d2_lo_Tree.tree
-    Shards.Wing_H_HH_neg_d2_lo_Tree.hbatches Shards.Wing_H_HH_neg_d2_lo_Tree.htree
+  oxD2Wing_pos_of_aa1_tree cfg_H_HH_neg_d2_lo root_H_HH_neg_d2_lo
+    Shards.Wing_H_HH_neg_d2_Tree.tree_H_HH_neg_d2_lo Shards.Wing_H_HH_neg_d2_Tree.htree_H_HH_neg_d2_lo
 
 theorem d2_H_HH_neg_hi : ∀ x, (tBox root_H_HH_neg_d2_hi).mem x → 0 < oxD2WingTarget cfg_H_HH_neg_d2_hi x :=
-  oxD2Wing_pos_of_aa1 cfg_H_HH_neg_d2_hi root_H_HH_neg_d2_hi
-    Shards.Wing_H_HH_neg_d2_hi_Tree.batches Shards.Wing_H_HH_neg_d2_hi_Tree.tree
-    Shards.Wing_H_HH_neg_d2_hi_Tree.hbatches Shards.Wing_H_HH_neg_d2_hi_Tree.htree
+  oxD2Wing_pos_of_aa1_tree cfg_H_HH_neg_d2_hi root_H_HH_neg_d2_hi
+    Shards.Wing_H_HH_neg_d2_Tree.tree_H_HH_neg_d2_hi Shards.Wing_H_HH_neg_d2_Tree.htree_H_HH_neg_d2_hi
 
 private theorem m2d_H_LH_neg_lo : ∀ (k : Fin 7) (y1 y4 : ℝ),
     (qrToQ (root2_H_LH_neg.lo 0) : ℝ) ≤ y1 → y1 ≤ (qrToQ (root2_H_LH_neg.hi 0) : ℝ) →
@@ -128,7 +122,7 @@ theorem master_H_LH_neg {cB cA cBb cC a1 b1 a4 b4 : QR}
     0 < oxGenFCfg ⟨true, true, vec6 true true true false true true, cB, cA, cBb, cC⟩ x :=
   master_d2_regime_close true true false root_H_LH_neg_d2_lo root2_H_LH_neg
     cdLo_H_LH_neg cdHi_H_LH_neg pLo_H_LH_neg pHi_H_LH_neg cfg_H_LH_neg_d2_lo cfg_H_LH_neg_d2_hi
-    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_lo_Tree.hrootB)
+    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_Tree.hrootB_H_LH_neg_d2_lo)
     ⟨rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ rfl rfl rfl rfl
     (by dsimp [cfg_H_LH_neg_d2_lo, cdLo_H_LH_neg]; simp only [qrToQ_eq_div]; norm_num)
     (by dsimp [cfg_H_LH_neg_d2_hi, cdHi_H_LH_neg]; simp only [qrToQ_eq_div]; norm_num)
@@ -153,7 +147,7 @@ theorem master_H_HH_neg {cB cA cBb cC a1 b1 a4 b4 : QR}
     0 < oxGenFCfg ⟨true, true, vec6 false true true false true true, cB, cA, cBb, cC⟩ x :=
   master_d2_regime_close true false false root_H_HH_neg_d2_lo root2_H_HH_neg
     cdLo_H_HH_neg cdHi_H_HH_neg pLo_H_HH_neg pHi_H_HH_neg cfg_H_HH_neg_d2_lo cfg_H_HH_neg_d2_hi
-    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_lo_Tree.hrootB)
+    (rootB_of_d2 rfl Kepler.Nli.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_Tree.hrootB_H_HH_neg_d2_lo)
     ⟨rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ rfl rfl rfl rfl
     (by dsimp [cfg_H_HH_neg_d2_lo, cdLo_H_HH_neg]; simp only [qrToQ_eq_div]; norm_num)
     (by dsimp [cfg_H_HH_neg_d2_hi, cdHi_H_HH_neg]; simp only [qrToQ_eq_div]; norm_num)

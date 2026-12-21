@@ -269,137 +269,127 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
     wing_cfg_lines += ["", "end Kepler.Nli.OxCompact.Masters.Shards.WingCfg", ""]
     write_shard("WingCfg.lean", "\n".join(wing_cfg_lines), "Zero-Mathlib WingCfg (15 certs)")
 
-    # 2. Emit Wing leaf shards & Wing tree shards
-    wing_shard_meta: dict[str, list[str]] = {}
-    for wname in WING_ORDER:
+    # 2. Emit consolidated zero-Mathlib `WingSplitTree` shards (7 modules replacing 62!)
+    sys.path.insert(0, str(SCRIPT_DIR))
+    import wing_tree_gen as wtg
+
+    def _qr_vec(xs: list[tuple[int, int]]) -> str:
+        return "vec6 " + " ".join(f"⟨({n} : Int), {d}⟩" for n, d in xs)
+
+    def _emit_wing_check_defs(lines: list[str], wname: str, wtree, kind: str, rlo_q, rhi_q, suffix: str = "") -> None:
+        n_leaves = wtg.tree_leaf_count(wtree)
+        cfg_ref = f"cfg_{wname}"
+        root_ref = f"root_{wname}"
+        t_var = f"tree{suffix}"
+        ht_var = f"htree{suffix}"
+        hr_var = f"hrootB{suffix}"
+        if kind == "d2":
+            aux_fn, top_fn, pack_fn = "checkD2WingTreeAux", "checkD2WingTree", "packWingAA1Cfg"
+        elif kind == "y4":
+            aux_fn, top_fn, pack_fn = "checkD4FullTreeAux", "checkD4FullTree", "packWingDerivAA1Cfg"
+        else:
+            aux_fn, top_fn, pack_fn = "checkD2DerivTreeAux", "checkD2DerivTree", "packWingDerivAA1Cfg"
+
+        # Split large trees into ~160-leaf subT chunks for bounded single-call kernel time
+        sub_defs: list[str] = []
+        sub_thms: list[str] = []
+        sub_cnt = [0]
+        p_def = f"p{suffix}"
+        use_chunks = n_leaves > 200
+
+        def build_chunks(node, clo, chi) -> tuple[str, str]:
+            if node[0] == "leaf" or wtg.tree_leaf_count(node) <= 180:
+                idx = sub_cnt[0]
+                sub_cnt[0] += 1
+                sn = f"subT{suffix}_{idx}"
+                hn = f"hsub{suffix}_{idx}"
+                sub_defs.append(f"noncomputable def {sn} : WingSplitTree := {wtg.fmt_wing_tree(node)}")
+                args = " ".join(f"⟨({n} : Int), {d}⟩" for n, d in clo + chi)
+                sub_thms.append(f"private theorem {hn} : {aux_fn} {p_def} {sn} {args} = true := by decide +kernel")
+                return sn, hn
+            _, dim, mid, l, r = node
+            lh = list(chi); lh[dim] = mid
+            rl = list(clo); rl[dim] = mid
+            tl_e, hl_e = build_chunks(l, clo, lh)
+            tr_e, hr_e = build_chunks(r, rl, chi)
+            mn, md = mid
+            proof_e = f"(by rw [{aux_fn}]; exact (Bool.and_eq_true _ _).mpr ⟨{hl_e}, {hr_e}⟩)"
+            return f"(.node {dim} ⟨({mn} : Int), {md}⟩ {tl_e} {tr_e})", proof_e
+
+        if use_chunks:
+            lines.append(f"noncomputable def {p_def} : {'WingAA1Cfg' if kind == 'd2' else 'WingDerivAA1Cfg'} := {pack_fn} {cfg_ref}")
+            t_expr, ht_expr = build_chunks(wtree, rlo_q, rhi_q)
+            lines.extend(sub_defs)
+            lines.append(f"noncomputable def {t_var} : WingSplitTree := {t_expr}  -- {n_leaves} leaves")
+            lines.extend(sub_thms)
+            if kind == "d2":
+                lines.append(f"private theorem hlm{suffix} : {p_def}.lmWingsOk = true := by decide +kernel")
+                lines.append(f"theorem {ht_var} : {top_fn} {cfg_ref} {t_var} {root_ref} = true := by unfold {top_fn}; rw [{t_var}]; exact (Bool.and_eq_true _ _).mpr ⟨hlm{suffix}, {ht_expr}⟩")
+            else:
+                lines.append(f"theorem {ht_var} : {top_fn} {cfg_ref} {t_var} {root_ref} = true := by unfold {top_fn}; rw [{t_var}]; exact {ht_expr}")
+        else:
+            lines.append(f"noncomputable def {t_var} : WingSplitTree := {wtg.fmt_wing_tree(wtree)}  -- {n_leaves} leaves")
+            lines.append(f"theorem {ht_var} : {top_fn} {cfg_ref} {t_var} {root_ref} = true := by decide +kernel")
+
+        if kind == "d2":
+            lines.append(f"theorem {hr_var} : checkD2WingRootB {cfg_ref} {root_ref} = true := by decide +kernel")
+        else:
+            lines.append(f"theorem {hr_var} : checkDerivRootCoreB {cfg_ref} {root_ref} = true := by decide +kernel")
+
+    def _build_wing_tree(wname: str):
         j = wing_data[wname]
         kind = j["kind"]
-        leaves = j["leaves"]
-        bsize = 80 if kind == "d2" else 100
-        shard_names = []
-        for sidx in range(0, len(leaves), bsize):
-            batch = leaves[sidx : sidx + bsize]
-            sk = sidx // bsize
-            sname = f"Wing_{wname}_S{sk:02d}"
-            shard_names.append(sname)
-            lines = [
-                f"/- Zero-Mathlib `{'WingAA1' if kind == 'd2' else 'FlatJet56'}` wing shard `{sname}` ({len(batch)} `{kind}` leaves). -/",
-                "module",
-                "",
-                "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.WingCfg",
-                (
-                    "public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core"
-                    if kind == "d2"
-                    else "public import Kepler.Nli.Engines.FlatJet56.Core"
-                ),
-                "",
-                "@[expose] public section",
-                "",
-                f"namespace Kepler.Nli.OxCompact.Masters.Shards.{sname}",
-                "",
-                "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-            ]
-            if kind != "d2":
-                lines.append("open Kepler.Nli.Engines.FlatJet56")
-            lines += [
-                "open Kepler.Nli.OxCompact.Masters.Shards.WingCfg",
-                "",
-                "set_option autoImplicit false",
-                "set_option maxRecDepth 500000",
-                "set_option maxHeartbeats 0",
-                "",
-            ]
-            if kind == "d2":
-                sub_sz = 4
-                subs = [batch[i : i + sub_sz] for i in range(0, len(batch), sub_sz)]
-                for si, sub in enumerate(subs):
-                    lines.append(f"noncomputable def b{si} : List LeafD2 := [")
-                    for li, lf in enumerate(sub):
-                        sep = "," if li + 1 < len(sub) else ""
-                        lines.append(f"  ⟨{vec6_qr(lf['lo'])}, {vec6_qr(lf['hi'])}⟩{sep}")
-                    lines.append("]")
-                    lines.append(
-                        f"private theorem ok{si} : checkD2WingBatchAA1 cfg_{wname} root_{wname} b{si} = true := by decide +kernel"
-                    )
-                if len(subs) == 1:
-                    lines.append("noncomputable def leaves : List LeafD2 := b0")
-                    lines.append(f"theorem ok : checkD2WingBatchAA1 cfg_{wname} root_{wname} leaves = true := ok0")
-                else:
-                    def fold_app(names: list[str]) -> str:
-                        if len(names) == 1:
-                            return names[0]
-                        return f"({names[0]} ++ {fold_app(names[1:])})"
-                    def fold_ok(names: list[str]) -> str:
-                        if len(names) == 1:
-                            return names[0]
-                        return f"checkD2WingBatchAA1_append {names[0]} ({fold_ok(names[1:])})"
-                    lines.append(f"noncomputable def leaves : List LeafD2 := {fold_app([f'b{i}' for i in range(len(subs))])}")
-                    lines.append(
-                        f"theorem ok : checkD2WingBatchAA1 cfg_{wname} root_{wname} leaves = true := {fold_ok([f'ok{i}' for i in range(len(subs))])}"
-                    )
-            else:
-                mode_tok = ".d4Full" if kind == "y4" else ".d2"
-                sub_sz = 5
-                subs = [batch[i : i + sub_sz] for i in range(0, len(batch), sub_sz)]
-                for si, sub in enumerate(subs):
-                    lines.append(f"noncomputable def b{si} : List CompactLeaf := [")
-                    for li, lf in enumerate(sub):
-                        sep = "," if li + 1 < len(sub) else ""
-                        sq = ", ".join(qr_sqrt_lit(x) for x in lf["sqrt"])
-                        lines.append(f"  ⟨{vec6_qr(lf['lo'])}, {vec6_qr(lf['hi'])}, 0, {sq}⟩{sep}")
-                    lines.append("]")
-                    lines.append(
-                        f"private theorem ok{si} : checkDerivBatchFlat56 {mode_tok} cfg_{wname} root_{wname} b{si} = true := by decide +kernel"
-                    )
-                if len(subs) == 1:
-                    lines.append("noncomputable def leaves : List CompactLeaf := b0")
-                    lines.append(f"theorem ok : checkDerivBatchFlat56 {mode_tok} cfg_{wname} root_{wname} leaves = true := ok0")
-                else:
-                    def fold_app_d(names: list[str]) -> str:
-                        if len(names) == 1:
-                            return names[0]
-                        return f"({names[0]} ++ {fold_app_d(names[1:])})"
-                    def fold_ok_d(names: list[str]) -> str:
-                        if len(names) == 1:
-                            return names[0]
-                        return f"checkDerivBatchFlat56_append {names[0]} ({fold_ok_d(names[1:])})"
-                    lines.append(f"noncomputable def leaves : List CompactLeaf := {fold_app_d([f'b{i}' for i in range(len(subs))])}")
-                    lines.append(
-                        f"theorem ok : checkDerivBatchFlat56 {mode_tok} cfg_{wname} root_{wname} leaves = true := {fold_ok_d([f'ok{i}' for i in range(len(subs))])}"
-                    )
-            lines += ["", f"end Kepler.Nli.OxCompact.Masters.Shards.{sname}", ""]
-            write_shard(f"{sname}.lean", "\n".join(lines), f"Wing {wname} shard {sk:02d} ({len(batch)} leaves)")
+        rlo_f = [F(x) for x in j["root_lo"]]
+        rhi_f = [F(x) for x in j["root_hi"]]
+        rlo_q = [wtg.qr_from_frac(x) for x in rlo_f]
+        rhi_q = [wtg.qr_from_frac(x) for x in rhi_f]
+        gh = bool(j["g_half"])
+        lm = list(j["lm_mask"])
+        cb_q = wtg.qr_from_frac(F(j["cB"]))
+        cbb_q = wtg.qr_from_frac(F(j["cBb"]))
+        if kind == "d2":
+            boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in j["leaves"]]
+            tr = build_tree(boxes, rlo_f, rhi_f, list(range(6)))
+            wt = wtg.expand_d2_cover_tree(tr, (rlo_q, rhi_q), gh, lm, cb_q)
+        elif kind == "y4":
+            wt = wtg.build_d4_tree(gh, lm, cb_q, rlo_q, rhi_q)
+        else:
+            wt = wtg.build_d1_tree(gh, lm, cb_q, cbb_q, rlo_q, rhi_q)
+        return wt, kind, rlo_q, rhi_q
 
-        wing_shard_meta[wname] = shard_names
-
-        # Emit Wing tree shard (zero-Mathlib, checks exact cover tree + root box!)
-        tname = f"Wing_{wname}_Tree"
-        rlo = [F(x) for x in j["root_lo"]]
-        rhi = [F(x) for x in j["root_hi"]]
-        boxes = [([F(x) for x in lf["lo"]], [F(x) for x in lf["hi"]]) for lf in leaves]
-        tr = build_tree(boxes, rlo, rhi, list(range(6)))
-        use_batch_tree = len(leaves) > 250
+    wing_groups = [
+        ("Wing_QH_L_merged_d2_lo_Tree", ["QH_L_merged_d2_lo"], True),
+        ("Wing_QH_L_merged_d2_hi_Tree", ["QH_L_merged_d2_hi"], True),
+        ("Wing_QH_H_merged_d2_lo_Tree", ["QH_H_merged_d2_lo"], True),
+        ("Wing_QH_H_merged_d2_hi_Tree", ["QH_H_merged_d2_hi"], True),
+        ("Wing_H_LH_neg_d2_Tree", ["H_LH_neg_d2_lo", "H_LH_neg_d2_hi"], False),
+        ("Wing_H_HH_neg_d2_Tree", ["H_HH_neg_d2_lo", "H_HH_neg_d2_hi"], False),
+        ("Wing_H_pos_All_Tree", [
+            "H_pos_y4pin_L", "H_pos_y4pin_H",
+            "H_pos_252_L_d2", "H_pos_252_H_d2", "H_pos_258_H_d2",
+            "H_pos_252_H_d1", "H_pos_258_H_d1",
+        ], False),
+    ]
+    for gname, wnames, single_export in wing_groups:
+        built = [(wn, *_build_wing_tree(wn)) for wn in wnames]
+        needs_deriv = any(kind != "d2" for _, _, kind, _, _ in built)
+        tot_lv = sum(wtg.tree_leaf_count(wt) for _, wt, _, _, _ in built)
         tlines = [
-            f"/- Zero-Mathlib cover tree & root check for wing cert `{wname}` ({len(leaves)} leaves). -/",
+            f"/- Zero-Mathlib pure-`Nat` `AA1` explicit `WingSplitTree` shard `{gname}` ({tot_lv} leaves). -/",
             "module",
             "",
             "public import Kepler.Nli.Certs.OxCompact.Masters.Shards.WingCfg",
-            "public import Kepler.Nli.Engines.FlatJet56.Core",
+            "public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core",
         ]
-        if kind == "d2":
-            tlines.append("public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Core")
-        if use_batch_tree:
-            tlines.append("public import Kepler.Nli.Certs.OxCompact.Masters.PlainTreeBatch")
-        for sn in shard_names:
-            tlines.append(f"public import Kepler.Nli.Certs.OxCompact.Masters.Shards.{sn}")
+        if needs_deriv:
+            tlines.append("public import Kepler.Nli.Certs.OxCompact.Masters.WingDerivAA1Core")
         tlines += [
             "",
             "@[expose] public section",
             "",
-            f"namespace Kepler.Nli.OxCompact.Masters.Shards.{tname}",
+            f"namespace Kepler.Nli.OxCompact.Masters.Shards.{gname}",
             "",
             "open OxI Kepler.Nli.Engines.OxCompact Kepler.Nli.OxCompact.Masters",
-            "open Kepler.Nli.Engines.FlatJet56",
             "open Kepler.Nli.OxCompact.Masters.Shards.WingCfg",
             "",
             "set_option autoImplicit false",
@@ -407,70 +397,13 @@ def emit_all(out_lean_dir: Path, manifest_path: Path, repo_root: Path) -> list[s
             "set_option maxHeartbeats 0",
             "",
         ]
-        leaf_ty = "LeafD2" if kind == "d2" else "CompactLeaf"
-        batches_expr = "[" + ", ".join(f"Kepler.Nli.OxCompact.Masters.Shards.{sn}.leaves" for sn in shard_names) + "]"
-        tlines.append(f"noncomputable def batches : List (List {leaf_ty}) := {batches_expr}")
-        if use_batch_tree:
-            def tree_size(node) -> int:
-                return 1 if node[0] == "cert" else tree_size(node[3]) + tree_size(node[4])
-
-            sub_defs: list[str] = []
-            sub_thms: list[str] = []
-            sub_cnt = [0]
-
-            def split_tree(node, cur_lo: list[F], cur_hi: list[F], depth: int = 0) -> tuple[str, str]:
-                if node[0] == "cert" or tree_size(node) <= 220:
-                    idx = sub_cnt[0]
-                    sub_cnt[0] += 1
-                    sub_defs.append(f"noncomputable def subT_{idx} : CompactTree :=")
-                    sub_defs.append("  " + fmt_tree(node, 4))
-                    bexpr = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(cur_hi)}⟩"
-                    sub_thms.append(
-                        f"private theorem hsub_{idx} : checkPlainTree boxArr {bexpr} subT_{idx} = true := by decide +kernel"
-                    )
-                    return f"subT_{idx}", f"hsub_{idx}"
-                _, dim, cut, l, r = node
-                l_hi = list(cur_hi); l_hi[dim] = cut
-                r_lo = list(cur_lo); r_lo[dim] = cut
-                tl, hl = split_tree(l, cur_lo, l_hi, depth + 1)
-                tr_s, hr = split_tree(r, r_lo, cur_hi, depth + 1)
-                bl_e = f"⟨{vec6_qr(cur_lo)}, {vec6_qr(l_hi)}⟩"
-                br_e = f"⟨{vec6_qr(r_lo)}, {vec6_qr(cur_hi)}⟩"
-                pad = "  " * (depth + 1)
-                t_expr = f"(.node {dim} {qr_lit(cut)}\n{pad}{tl}\n{pad}{tr_s})"
-                h_expr = f"(checkPlainTree_node_eq {bl_e} {br_e}\n{pad}{hl}\n{pad}{hr})"
-                return t_expr, h_expr
-
-            tlines.append("noncomputable def boxArr : Array CBox6 := (batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray")
-            tree_expr, htree_expr = split_tree(tr, rlo, rhi, 0)
-            tlines.extend(sub_defs)
-            tlines.append("noncomputable def tree : CompactTree :=")
-            tlines.append("  " + tree_expr)
-            tlines.extend(sub_thms)
-            tlines.append(
-                f"theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root_{wname} tree = true :="
-            )
-            tlines.append("  " + htree_expr)
-        else:
-            tlines.append("noncomputable def tree : CompactTree :=")
-            tlines.append("  " + fmt_tree(tr, 0))
-            tlines.append(
-                f"theorem htree : checkPlainTree ((batches.flatten.map fun lf => CBox6.mk lf.lo lf.hi).toArray) root_{wname} tree = true := by decide +kernel"
-            )
-        hbatch_proof = "fj56ForallMem_nil"
-        for sn in reversed(shard_names):
-            hbatch_proof = f"(fj56ForallMem_cons Kepler.Nli.OxCompact.Masters.Shards.{sn}.ok {hbatch_proof})"
-        if kind == "d2":
-            tlines.append(f"theorem hbatches : ∀ b ∈ batches, checkD2WingBatchAA1 cfg_{wname} root_{wname} b = true := {hbatch_proof}")
-            tlines.append(f"theorem hrootB : checkD2WingRootB cfg_{wname} root_{wname} = true := by decide +kernel")
-        else:
-            mode_tok = ".d4Full" if kind == "y4" else ".d2"
-            tlines.append(f"theorem hbatches : ∀ b ∈ batches, checkDerivBatchFlat56 {mode_tok} cfg_{wname} root_{wname} b = true := {hbatch_proof}")
-            tlines.append(f"theorem hrootB : checkDerivRootCoreB cfg_{wname} root_{wname} = true := by decide +kernel")
-            if kind == "d1":
-                tlines.append(f"theorem hd2Extra : checkD2RootExtraB root_{wname} = true := by decide +kernel")
-        tlines += ["", f"end Kepler.Nli.OxCompact.Masters.Shards.{tname}", ""]
-        write_shard(f"{tname}.lean", "\n".join(tlines), f"Wing {wname} cover tree ({len(leaves)} leaves)")
+        for wn, wt, kind, rlo_q, rhi_q in built:
+            suffix = "" if single_export else f"_{wn}"
+            _emit_wing_check_defs(tlines, wn, wt, kind, rlo_q, rhi_q, suffix=suffix)
+            tlines.append("")
+        tlines += [f"end Kepler.Nli.OxCompact.Masters.Shards.{gname}", ""]
+        write_shard(f"{gname}.lean", "\n".join(tlines), f"WingSplitTree {gname} ({tot_lv} leaves)")
+        print(f"  [wing] {gname}: {len(wnames)} certs, {tot_lv} leaves")
 
     # 3. Load all 9 Master 2D certs and emit M2DCfg.lean
     m2d_data = {}

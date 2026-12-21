@@ -557,4 +557,106 @@ theorem checkD2WingBatchAA1_append {cfg : OxDebtCfg} {root : CBox6} {l1 l2 : Lis
   simp only [Bool.and_eq_true] at h1 h2 ⊢
   exact ⟨h1.1, by rw [List.all_append, h1.2, h2.2]; rfl⟩
 
+/-! ## 4. Zero-Waste Flat-Coordinate Explicit `WingSplitTree` Checker -/
+
+/-- Explicit pre-pruned binary split tree (zero wasted internal evaluations, zero `CBox6` closures). -/
+inductive WingSplitTree where
+  | leaf
+  | node (dim : Nat) (mid : QR) (left right : WingSplitTree)
+
+/-- Flat-coordinate pure-`Nat` `AA1` evaluator for `oxD2WingTarget cfg` (zero `CBox6` closures). -/
+def evalD2WingAA1Flat (p : WingAA1Cfg)
+    (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR) : Option AA6 :=
+  let yx0 := aaVarAndSqr 0 l0 h0; let y0 := yx0.1; let x0 := yx0.2
+  let yx1 := aaVarAndSqr 1 l1 h1; let y1 := yx1.1; let x1 := yx1.2
+  let yx2 := aaVarAndSqr 2 l2 h2; let y2 := yx2.1; let x2 := yx2.2
+  let yx3 := aaVarAndSqr 3 l3 h3; let y3 := yx3.1; let x3 := yx3.2
+  let yx4 := aaVarAndSqr 4 l4 h4; let y4 := yx4.1; let x4 := yx4.2
+  let yx5 := aaVarAndSqr 5 l5 h5; let y5 := yx5.1; let x5 := yx5.2
+  let t18 := aaSub (aaAdd x1 x2) x3
+  let t22 := aaSub (aaAdd x0 x2) x4
+  let t25 := aaAdd x0 x1
+  let t26 := aaSub t25 x5
+  let d31 := aaMul (aaScale4 x0) (aaMul x1 x2)
+  let D := aaAdd (aaSub (aaSub (aaSub d31 (aaMul x0 (aaSqr t18)))
+                               (aaMul x1 (aaSqr t22)))
+                        (aaMul x2 (aaSqr t26)))
+                 (aaMul (aaMul t18 t22) t26)
+  let S := aaAdd (aaAdd t25 x2) (aaAdd (aaAdd x3 x4) x5)
+  let dX0 := aaAdd (aaMul (aaSub x5 x4) (aaSub x2 x1)) (aaMul x3 (aaSub (aaSub S (aaScale2 x3)) (aaScale3 x0)))
+  let dX1 := aaAdd (aaMul (aaSub x3 x5) (aaSub x0 x2)) (aaMul x4 (aaSub (aaSub S (aaScale2 x4)) (aaScale3 x1)))
+  let dX2 := aaAdd (aaMul (aaSub x3 x4) (aaSub x0 x1)) (aaMul x5 (aaSub (aaSub S (aaScale2 x5)) (aaScale3 x2)))
+  let dX3 := aaAdd (aaMul (aaSub x4 x2) (aaSub x1 x5)) (aaMul x0 (aaSub (aaSub S (aaScale2 x0)) (aaScale3 x3)))
+  let dX5 := aaAdd (aaMul (aaSub x3 x1) (aaSub x0 x4)) (aaMul x2 (aaSub (aaSub S (aaScale2 x2)) (aaScale3 x5)))
+  let abA := aaAdd y1 y0; let acA := aaAdd y1 y5; let bcA := aaAdd y0 y5
+  let Ua := aaMul (aaMul (aaAdd abA y5) (aaSub abA y5)) (aaMul (aaSub acA y0) (aaSub bcA y1))
+  let abB := aaAdd y1 y2; let acB := aaAdd y1 y3; let bcB := aaAdd y2 y3
+  let Ub := aaMul (aaMul (aaAdd abB y3) (aaSub abB y3)) (aaMul (aaSub acB y2) (aaSub bcB y1))
+  match aaInvPos Ua, aaInvPos Ub, aaInvPos D with
+  | some invUa, some invUb, some invD =>
+      let c1 := aaAdd p.ng0 (aaMul y1 p.dc1)
+      let cm2_0 := Bool.casesOn p.lm0 (aaSub p.cmB (aaMul y0 p.twoDc1)) (aaSub p.ng0B (aaMul y0 p.dc1))
+      let cd0 := Bool.casesOn p.lm0 (aaSub (aaMul p.cmB y1) (aaMul c1 y0)) (aaAdd (aaMul p.ng0 (aaSub y1 y0)) (aaMul p.cB y1))
+      let cm2_2 := aaSub p.ng0 (aaMul y2 p.dc1)
+      let cd2 := aaMul p.ng0 (aaSub y1 y2)
+      let cm2_3 := Bool.casesOn p.lm3 (aaSub p.cm (aaMul y3 p.twoDc1)) (aaSub p.ng0 (aaMul y3 p.dc1))
+      let cd3 := Bool.casesOn p.lm3 (aaSub (aaMul p.cm y1) (aaMul c1 y3)) (aaMul p.ng0 (aaSub y1 y3))
+      let cm2_4 := aaSub p.ng0 (aaMul y4 p.dc1)
+      let cd4 := aaMul p.ng0 (aaSub y1 y4)
+      let cm2_5 := aaSub p.ng0 (aaMul y5 p.dc1)
+      let cd5 := aaMul p.ng0 (aaSub y1 y5)
+      let opp := aaMul cd4 y4
+      let numA := aaAdd (aaMul (aaMul cd0 y0) dX2) (aaMul (aaMul cd5 y5) dX3)
+      let termA := aaMul numA invUa
+      let numB := aaAdd (aaMul (aaMul cd2 y2) dX0) (aaMul (aaMul cd3 y3) dX5)
+      let termB := aaMul numB invUb
+      let y1dX1 := aaMul y1 dX1
+      let alg1 := aaAdd (aaMul y1dX1 p.cVol) (aaScale2 (aaSub (aaSub opp termA) termB))
+      let twoY1 := aaScale2 y1
+      let ddX0 := aaMul twoY1 (aaSub (aaAdd x3 x4) x5)
+      let ddX1 := aaScaleNeg4 (aaMul y1 x4)
+      let ddX2 := aaMul twoY1 (aaSub (aaAdd x5 x4) x3)
+      let ddX3 := aaMul twoY1 (aaSub (aaAdd x0 x4) x2)
+      let ddX5 := aaMul twoY1 (aaSub (aaAdd x2 x4) x0)
+      let fourY1 := aaScale4 y1
+      let dUa := aaMul fourY1 (aaSub (aaAdd x0 x5) x1)
+      let dUb := aaMul fourY1 (aaSub (aaAdd x2 x3) x1)
+      let mOpp := aaMul cm2_4 y4
+      let mDnA := aaAdd (aaMul y0 (aaAdd (aaMul cm2_0 dX2) (aaMul cd0 ddX2)))
+                        (aaMul y5 (aaAdd (aaMul cm2_5 dX3) (aaMul cd5 ddX3)))
+      let mDnB := aaAdd (aaMul y2 (aaAdd (aaMul cm2_2 dX0) (aaMul cd2 ddX0)))
+                        (aaMul y3 (aaAdd (aaMul cm2_3 dX5) (aaMul cd3 ddX5)))
+      let mDTermA := aaMul (aaSub mDnA (aaMul termA dUa)) invUa
+      let mDTermB := aaMul (aaSub mDnB (aaMul termB dUb)) invUb
+      let mAlg1 := aaAdd (aaMul (aaAdd dX1 (aaMul y1 ddX1)) p.cVol)
+                         (aaScale2 (aaSub (aaSub mOpp mDTermA) mDTermB))
+      some (aaSub (aaMul alg1 (aaMul y1dX1 invD)) mAlg1)
+  | _, _, _ => none
+
+def checkD2WingTreeAux (p : WingAA1Cfg) :
+    WingSplitTree → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → QR → Bool
+  | .leaf, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5 =>
+      Option.casesOn (evalD2WingAA1Flat p l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5) false aaPosB
+  | .node dim mid tl tr, l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5 =>
+      match dim with
+      | 0 => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 mid h1 h2 h3 h4 h5 &&
+             checkD2WingTreeAux p tr mid l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5
+      | 1 => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 h0 mid h2 h3 h4 h5 &&
+             checkD2WingTreeAux p tr l0 mid l2 l3 l4 l5 h0 h1 h2 h3 h4 h5
+      | 2 => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 h0 h1 mid h3 h4 h5 &&
+             checkD2WingTreeAux p tr l0 l1 mid l3 l4 l5 h0 h1 h2 h3 h4 h5
+      | 3 => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 h0 h1 h2 mid h4 h5 &&
+             checkD2WingTreeAux p tr l0 l1 l2 mid l4 l5 h0 h1 h2 h3 h4 h5
+      | 4 => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 mid h5 &&
+             checkD2WingTreeAux p tr l0 l1 l2 l3 mid l5 h0 h1 h2 h3 h4 h5
+      | _ => checkD2WingTreeAux p tl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 mid &&
+             checkD2WingTreeAux p tr l0 l1 l2 l3 l4 mid h0 h1 h2 h3 h4 h5
+
+def checkD2WingTree (cfg : OxDebtCfg) (t : WingSplitTree) (root : CBox6) : Bool :=
+  let p := packWingAA1Cfg cfg
+  p.lmWingsOk &&
+  checkD2WingTreeAux p t
+    (root.lo 0) (root.lo 1) (root.lo 2) (root.lo 3) (root.lo 4) (root.lo 5)
+    (root.hi 0) (root.hi 1) (root.hi 2) (root.hi 3) (root.hi 4) (root.hi 5)
+
 end Kepler.Nli.OxCompact.Masters

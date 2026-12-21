@@ -29,9 +29,9 @@ set_option maxHeartbeats 1000000
 
 /-! ## 1. Scale Constants & Pure-`Nat` `AASN` Real Interpretation -/
 
-private theorem aaPS56_R : (aaPS56 : ℝ) = 72057594037927936 := by norm_num [aaPS56]
-private theorem aaPS56_pos_R : (0 : ℝ) < (aaPS56 : ℝ) := by norm_num [aaPS56]
-private theorem aaPS56_ne_R : (aaPS56 : ℝ) ≠ 0 := ne_of_gt aaPS56_pos_R
+theorem aaPS56_R : (aaPS56 : ℝ) = 72057594037927936 := by norm_num [aaPS56]
+theorem aaPS56_pos_R : (0 : ℝ) < (aaPS56 : ℝ) := by norm_num [aaPS56]
+theorem aaPS56_ne_R : (aaPS56 : ℝ) ≠ 0 := ne_of_gt aaPS56_pos_R
 private theorem aaPSSq56_R : (aaPSSq56 : ℝ) = (aaPS56 : ℝ) * (aaPS56 : ℝ) := by
   norm_num [aaPSSq56, aaPS56]
 private theorem aaFourPSSq56_R : (aaFourPSSq56 : ℝ) = 4 * ((aaPS56 : ℝ) * (aaPS56 : ℝ)) := by
@@ -70,7 +70,7 @@ private theorem aaAbs_R (x : AASN) : (aaAbs x : ℝ) = |aaSVal x| := by
 private theorem aaSVal_sNeg (x : AASN) : aaSVal (aaSNeg x) = -aaSVal x := by
   cases x <;> simp [aaSNeg]
 
-private theorem aaSVal_sAdd (x y : AASN) : aaSVal (aaSAdd x y) = aaSVal x + aaSVal y := by
+theorem aaSVal_sAdd (x y : AASN) : aaSVal (aaSAdd x y) = aaSVal x + aaSVal y := by
   cases x with
   | pos a =>
     cases y with
@@ -141,7 +141,7 @@ private theorem nat_trunc_div_err (m D : Nat) (hD : 0 < D) :
     exact_mod_cast (le_of_lt (show m < (m / D + 1) * D by linarith))
   exact ⟨by linarith [(le_div_iff₀ hDR).mpr hlo], by linarith [(div_le_iff₀ hDR).mpr hhi]⟩
 
-private theorem aaTrunc56_err (x : AASN) :
+theorem aaTrunc56_err (x : AASN) :
     |aaSVal x / (aaPS56 : ℝ) - aaSVal (aaTrunc56 x)| ≤ 1 := by
   have h2p : 2 ^ 56 = aaPS56 := by norm_num [aaPS56]
   have hP : 0 < aaPS56 := by norm_num [aaPS56]
@@ -188,7 +188,7 @@ private theorem aaMul2Trunc56_err (c ak : AASN) :
     |(2 * aaSVal c * aaSVal ak) / (aaPS56 : ℝ) - aaSVal (aaMul2Trunc56 c ak)| ≤ 1 := by
   rw [aaMul2Trunc56_eq, ← aaSVal_sAdd2 c, ← aaSVal_sMul]; exact aaTrunc56_err _
 
-private theorem aaCeilShift56_ge (n : Nat) :
+theorem aaCeilShift56_ge (n : Nat) :
     (n : ℝ) / (aaPS56 : ℝ) ≤ (aaCeilShift56 n : ℝ) := by
   have hP : (0 : ℝ) < (aaPS56 : ℝ) := aaPS56_pos_R
   unfold aaCeilShift56
@@ -203,7 +203,7 @@ private theorem aaCeilShift56_ge (n : Nat) :
   · have hn0 : n = 0 := Nat.eq_of_beq_eq_true h
     subst hn0; simp
 
-private theorem aaCeilDiv_ge (a b : Nat) (hb : 0 < b) :
+theorem aaCeilDiv_ge (a b : Nat) (hb : 0 < b) :
     (a : ℝ) / (b : ℝ) ≤ (aaCeilDiv a b : ℝ) := by
   have hbR : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb
   unfold aaCeilDiv
@@ -221,7 +221,7 @@ private theorem nat_div_le_R (a b : Nat) (hb : 0 < b) :
   rw [le_div_iff₀ hbR]
   exact_mod_cast Nat.div_mul_le_self a b
 
-private theorem aaSubPosOpt_spec {c : AASN} {r l : Nat} (h : aaSubPosOpt c r = some l) :
+theorem aaSubPosOpt_spec {c : AASN} {r l : Nat} (h : aaSubPosOpt c r = some l) :
     0 < l ∧ aaSVal c = ((l + r : Nat) : ℝ) := by
   cases c with
   | neg _ => simp [aaSubPosOpt] at h
@@ -254,11 +254,11 @@ def aaMem (u : Fin 6 → ℝ) (X : AA6) (v : ℝ) : Prop :=
         (aaSVal c + aaSVal a0 * u 0 + aaSVal a1 * u 1 + aaSVal a2 * u 2 +
           aaSVal a3 * u 3 + aaSVal a4 * u 4 + aaSVal a5 * u 5)| ≤ (e : ℝ) := Iff.rfl
 
-private def aaLin (u : Fin 6 → ℝ) (a0 a1 a2 a3 a4 a5 : AASN) : ℝ :=
+def aaLin (u : Fin 6 → ℝ) (a0 a1 a2 a3 a4 a5 : AASN) : ℝ :=
   aaSVal a0 * u 0 + aaSVal a1 * u 1 + aaSVal a2 * u 2 +
   aaSVal a3 * u 3 + aaSVal a4 * u 4 + aaSVal a5 * u 5
 
-private def aaLinAbs (a0 a1 a2 a3 a4 a5 : AASN) : Nat :=
+def aaLinAbs (a0 a1 a2 a3 a4 a5 : AASN) : Nat :=
   Nat.add (Nat.add (aaAbs a0) (aaAbs a1))
     (Nat.add (Nat.add (aaAbs a2) (aaAbs a3)) (Nat.add (aaAbs a4) (aaAbs a5)))
 
@@ -275,7 +275,7 @@ private theorem aaLin_abs_le {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 
   rw [abs_le] at h0 h1 h2 h3 h4 h5 ⊢
   constructor <;> linarith
 
-private theorem aaMem_interval {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
+theorem aaMem_interval {u : Fin 6 → ℝ} (hu : ∀ i : Fin 6, |u i| ≤ 1)
     {c a0 a1 a2 a3 a4 a5 : AASN} {e : Nat} {v : ℝ}
     (hv : aaMem u (.aff c a0 a1 a2 a3 a4 a5 e) v) :
     aaSVal c - ((Nat.add e (aaLinAbs a0 a1 a2 a3 a4 a5) : Nat) : ℝ) ≤ v * (aaPS56 : ℝ) ∧
@@ -318,6 +318,12 @@ private theorem aaMem_const_of_bounds {u : Fin 6 → ℝ} {c : AASN} {e : Nat} {
     aaMem u (.const c e) v := by
   rw [aaMem_const_iff, abs_le]; constructor <;> linarith
 
+private theorem div_le_div_bound {a a' b b' : ℝ}
+    (ha : 0 ≤ a') (hb : 0 < b) (hb' : 0 < b')
+    (ha_le : a ≤ a') (hb_le : b' ≤ b) : a / b ≤ a' / b' := by
+  rw [div_le_div_iff₀ hb hb']
+  exact le_trans (mul_le_mul_of_nonneg_right ha_le hb'.le) (mul_le_mul_of_nonneg_left hb_le ha)
+
 theorem aaMem_4Mm1Pi (u : Fin 6 → ℝ) : aaMem u aa4Mm1Pi (4 * mm1 / Real.pi) := by
   obtain ⟨h1, h2⟩ := mm1_bounds_real
   obtain ⟨hp1, hp2⟩ := pi_bounds_real
@@ -325,12 +331,14 @@ theorem aaMem_4Mm1Pi (u : Fin 6 → ℝ) : aaMem u aa4Mm1Pi (4 * mm1 / Real.pi) 
   have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
   apply aaMem_const_of_bounds
   · rw [aaSVal_pos, aaPS56_R]
-    have : 92854953177363685 / 72057594037927936 ≤ 4 * mm1 / Real.pi := by
-      rw [div_le_div_iff₀ (by norm_num) hpi]; nlinarith
+    have h4a : 4 * (2024161663 / 2000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ 4 * mm1 / Real.pi :=
+      div_le_div_bound (by linarith) (by norm_num) hpi (by linarith) hp2
+    have : 92854953177363685 / 72057594037927936 ≤ 4 * mm1 / Real.pi := le_trans (by norm_num) h4a
     linarith [show (92854955965992574 : ℝ) - 2788628890 = 92854953177363684 by norm_num]
   · rw [aaSVal_pos, aaPS56_R]
-    have : 4 * mm1 / Real.pi ≤ 92854958754621464 / 72057594037927936 := by
-      rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith
+    have h4b : 4 * mm1 / Real.pi ≤ 4 * (5060404461 / 5000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) :=
+      div_le_div_bound (by norm_num) hpi (by norm_num) (by linarith) hp1
+    have : 4 * mm1 / Real.pi ≤ 92854958754621464 / 72057594037927936 := le_trans h4b (by norm_num)
     linarith [show (92854955965992574 : ℝ) + 2788628890 = 92854958754621464 by norm_num]
 
 theorem aaMem_Gchi0 (u : Fin 6 → ℝ) : aaMem u aaGchi0 gchi0R := by
@@ -339,14 +347,14 @@ theorem aaMem_Gchi0 (u : Fin 6 → ℝ) : aaMem u aaGchi0 gchi0R := by
   obtain ⟨hp1, hp2⟩ := pi_bounds_real
   push_cast at hp1 hp2
   have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
-  have h4a : 4 * (2024161663 / 2000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ 4 * mm1 / Real.pi := by
-    rw [div_le_div_iff₀ (by norm_num) hpi]; nlinarith
-  have h4b : 4 * mm1 / Real.pi ≤ 4 * (5060404461 / 5000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) := by
-    rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith
-  have hm2pa : (127072521 / 5000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ mm2 / Real.pi := by
-    rw [div_le_div_iff₀ (by norm_num) hpi]; nlinarith
-  have hm2pb : mm2 / Real.pi ≤ (254145093 / 10000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) := by
-    rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith
+  have h4a : 4 * (2024161663 / 2000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ 4 * mm1 / Real.pi :=
+    div_le_div_bound (by linarith) (by norm_num) hpi (by linarith) hp2
+  have h4b : 4 * mm1 / Real.pi ≤ 4 * (5060404461 / 5000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) :=
+    div_le_div_bound (by norm_num) hpi (by norm_num) (by linarith) hp1
+  have hm2pa : (127072521 / 5000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ mm2 / Real.pi :=
+    div_le_div_bound (by linarith) (by norm_num) hpi hm2a hp2
+  have hm2pb : mm2 / Real.pi ≤ (254145093 / 10000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) :=
+    div_le_div_bound (by norm_num) hpi (by norm_num) hm2b hp1
   unfold gchi0R aaGchi0
   exact aaMem_const_of_bounds (by simp only [aaSVal_pos]; norm_num [aaPS56] at h4a hm2pb ⊢; linarith)
     (by simp only [aaSVal_pos]; norm_num [aaPS56] at h4b hm2pa ⊢; linarith)
@@ -356,10 +364,10 @@ theorem aaMem_Gchi1 (u : Fin 6 → ℝ) : aaMem u aaGchi1 gchi1R := by
   obtain ⟨hp1, hp2⟩ := pi_bounds_real
   push_cast at hp1 hp2
   have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
-  have hm2pa : (127072521 / 5000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ mm2 / Real.pi := by
-    rw [div_le_div_iff₀ (by norm_num) hpi]; nlinarith
-  have hm2pb : mm2 / Real.pi ≤ (254145093 / 10000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) := by
-    rw [div_le_div_iff₀ hpi (by norm_num)]; nlinarith
+  have hm2pa : (127072521 / 5000000000 : ℝ) / (314159265358979323847 / 100000000000000000000) ≤ mm2 / Real.pi :=
+    div_le_div_bound (by linarith) (by norm_num) hpi hm2a hp2
+  have hm2pb : mm2 / Real.pi ≤ (254145093 / 10000000000 : ℝ) / (157079632679489661923 / 50000000000000000000) :=
+    div_le_div_bound (by norm_num) hpi (by norm_num) hm2b hp1
   unfold gchi1R aaGchi1
   exact aaMem_const_of_bounds (by simp only [aaSVal_pos]; norm_num [aaPS56] at hm2pa ⊢; linarith)
     (by simp only [aaSVal_pos]; norm_num [aaPS56] at hm2pb ⊢; linarith)
@@ -1223,7 +1231,7 @@ private theorem oxD2WingTarget_eq_simp (cfg : OxDebtCfg) (x : Fin 6 → ℝ)
   cases cfg.lmMask 0 <;> cases cfg.lmMask 3 <;> cases cfg.gHalf <;>
     simp only [Bool.false_eq_true, ↓reduceIte] <;> ring
 
-private theorem packWingAA1Cfg_sound (u : Fin 6 → ℝ) (hu : ∀ i : Fin 6, |u i| ≤ 1)
+theorem packWingAA1Cfg_sound (u : Fin 6 → ℝ) (hu : ∀ i : Fin 6, |u i| ≤ 1)
     (cfg : OxDebtCfg) (hok : (packWingAA1Cfg cfg).lmWingsOk = true) :
     let p := packWingAA1Cfg cfg
     let gR : ℝ := if cfg.gHalf then (1 : ℝ) / 2 else 1
@@ -1432,6 +1440,107 @@ theorem oxD2Wing_pos_of_aa1 (cfg : OxDebtCfg) (root : CBox6)
     rw [← hbox_eq] at hx
     exact checkD2WingLeafAA1_sound (List.all_eq_true.mp hb_ok lf hlf_b) x hx
   exact checkPlainTree_sound_gen _ _ hcert tree root htree
+
+/-! ## 6. Soundness of Flat-Coordinate `checkD2WingTree` -/
+
+theorem evalD2WingAA1Flat_eq (p : WingAA1Cfg) (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR) :
+    evalD2WingAA1Flat p l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 =
+      evalD2WingAA1 p ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩ := rfl
+
+private theorem tBox_mem_split_left {lo hi : Fin 6 → QR} {k : Fin 6} {mid : QR} {x : Fin 6 → ℝ}
+    (hx : (tBox ⟨lo, hi⟩).mem x) (hle : x k ≤ (qrVal mid : ℝ)) :
+    (tBox ⟨lo, fun i => if i = k then mid else hi i⟩).mem x := fun j => by
+  by_cases h : j = k
+  · subst h; simp only [tBox, ↓reduceIte]; exact ⟨(hx j).1, hle⟩
+  · simp only [tBox, h, ↓reduceIte]; exact hx j
+
+private theorem tBox_mem_split_right {lo hi : Fin 6 → QR} {k : Fin 6} {mid : QR} {x : Fin 6 → ℝ}
+    (hx : (tBox ⟨lo, hi⟩).mem x) (hge : (qrVal mid : ℝ) ≤ x k) :
+    (tBox ⟨fun i => if i = k then mid else lo i, hi⟩).mem x := fun j => by
+  by_cases h : j = k
+  · subst h; simp only [tBox, ↓reduceIte]; exact ⟨hge, (hx j).2⟩
+  · simp only [tBox, h, ↓reduceIte]; exact hx j
+
+private theorem checkD2WingTreeAux_sound (cfg : OxDebtCfg)
+    (hlm : (packWingAA1Cfg cfg).lmWingsOk = true) :
+    ∀ (t : WingSplitTree) (l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 : QR),
+      checkD2WingTreeAux (packWingAA1Cfg cfg) t l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 = true →
+      ∀ x, (tBox ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩).mem x →
+        0 < oxD2WingTarget cfg x := by
+  intro t
+  induction t with
+  | leaf =>
+      intro l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 hchk x hx
+      unfold checkD2WingTreeAux at hchk
+      rw [evalD2WingAA1Flat_eq] at hchk
+      cases hr : evalD2WingAA1 (packWingAA1Cfg cfg) ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩ with
+      | none => rw [hr] at hchk; cases hchk
+      | some r =>
+          rw [hr] at hchk
+          exact aaPosB_pos (fun i => (boxU_spec hx i).1)
+            (evalD2WingAA1_sound cfg ⟨vec6 l0 l1 l2 l3 l4 l5, vec6 h0 h1 h2 h3 h4 h5⟩ r hlm hr hx) hchk
+  | node dim mid tl tr ihl ihr =>
+      intro l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 hchk x hx
+      unfold checkD2WingTreeAux at hchk
+      match dim with
+      | 0 =>
+          obtain ⟨hL, hR⟩ := (Bool.and_eq_true _ _).mp hchk
+          exact (le_total (x 0) (qrVal mid : ℝ)).elim
+            (fun h => ihl l0 l1 l2 l3 l4 l5 mid h1 h2 h3 h4 h5 hL x fun j => by
+              have hj := tBox_mem_split_left hx h j; fin_cases j <;> exact hj)
+            (fun h => ihr mid l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 hR x fun j => by
+              have hj := tBox_mem_split_right hx h j; fin_cases j <;> exact hj)
+      | 1 =>
+          obtain ⟨hL, hR⟩ := (Bool.and_eq_true _ _).mp hchk
+          exact (le_total (x 1) (qrVal mid : ℝ)).elim
+            (fun h => ihl l0 l1 l2 l3 l4 l5 h0 mid h2 h3 h4 h5 hL x fun j => by
+              have hj := tBox_mem_split_left hx h j; fin_cases j <;> exact hj)
+            (fun h => ihr l0 mid l2 l3 l4 l5 h0 h1 h2 h3 h4 h5 hR x fun j => by
+              have hj := tBox_mem_split_right hx h j; fin_cases j <;> exact hj)
+      | 2 =>
+          obtain ⟨hL, hR⟩ := (Bool.and_eq_true _ _).mp hchk
+          exact (le_total (x 2) (qrVal mid : ℝ)).elim
+            (fun h => ihl l0 l1 l2 l3 l4 l5 h0 h1 mid h3 h4 h5 hL x fun j => by
+              have hj := tBox_mem_split_left hx h j; fin_cases j <;> exact hj)
+            (fun h => ihr l0 l1 mid l3 l4 l5 h0 h1 h2 h3 h4 h5 hR x fun j => by
+              have hj := tBox_mem_split_right hx h j; fin_cases j <;> exact hj)
+      | 3 =>
+          obtain ⟨hL, hR⟩ := (Bool.and_eq_true _ _).mp hchk
+          exact (le_total (x 3) (qrVal mid : ℝ)).elim
+            (fun h => ihl l0 l1 l2 l3 l4 l5 h0 h1 h2 mid h4 h5 hL x fun j => by
+              have hj := tBox_mem_split_left hx h j; fin_cases j <;> exact hj)
+            (fun h => ihr l0 l1 l2 mid l4 l5 h0 h1 h2 h3 h4 h5 hR x fun j => by
+              have hj := tBox_mem_split_right hx h j; fin_cases j <;> exact hj)
+      | 4 =>
+          obtain ⟨hL, hR⟩ := (Bool.and_eq_true _ _).mp hchk
+          exact (le_total (x 4) (qrVal mid : ℝ)).elim
+            (fun h => ihl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 mid h5 hL x fun j => by
+              have hj := tBox_mem_split_left hx h j; fin_cases j <;> exact hj)
+            (fun h => ihr l0 l1 l2 l3 mid l5 h0 h1 h2 h3 h4 h5 hR x fun j => by
+              have hj := tBox_mem_split_right hx h j; fin_cases j <;> exact hj)
+      | _ + 5 =>
+          obtain ⟨hL, hR⟩ := (Bool.and_eq_true _ _).mp hchk
+          exact (le_total (x 5) (qrVal mid : ℝ)).elim
+            (fun h => ihl l0 l1 l2 l3 l4 l5 h0 h1 h2 h3 h4 mid hL x fun j => by
+              have hj := tBox_mem_split_left hx h j; fin_cases j <;> exact hj)
+            (fun h => ihr l0 l1 l2 l3 l4 mid h0 h1 h2 h3 h4 h5 hR x fun j => by
+              have hj := tBox_mem_split_right hx h j; fin_cases j <;> exact hj)
+
+/-- Zero-waste explicit `WingSplitTree` soundness theorem for `oxD2WingTarget`. -/
+theorem oxD2Wing_pos_of_aa1_tree (cfg : OxDebtCfg) (root : CBox6) (t : WingSplitTree)
+    (htree : checkD2WingTree cfg t root = true) :
+    ∀ x, (tBox root).mem x → 0 < oxD2WingTarget cfg x := by
+  unfold checkD2WingTree at htree
+  simp only [Bool.and_eq_true] at htree
+  have hb_eq : (⟨vec6 (root.lo 0) (root.lo 1) (root.lo 2) (root.lo 3) (root.lo 4) (root.lo 5),
+                 vec6 (root.hi 0) (root.hi 1) (root.hi 2) (root.hi 3) (root.hi 4) (root.hi 5)⟩ : CBox6) = root := by
+    cases root; congr 1 <;> (funext i; fin_cases i <;> rfl)
+  intro x hx
+  rw [← hb_eq] at hx
+  exact checkD2WingTreeAux_sound cfg htree.1 t
+    (root.lo 0) (root.lo 1) (root.lo 2) (root.lo 3) (root.lo 4) (root.lo 5)
+    (root.hi 0) (root.hi 1) (root.hi 2) (root.hi 3) (root.hi 4) (root.hi 5)
+    htree.2 x hx
 
 end Kepler.Nli.OxCompact.Masters
 
