@@ -37,21 +37,21 @@ set_option maxHeartbeats 4000000
 /-! ## 1. Verified 56-bit Constants -/
 
 /-- Exact `2^56` bracket for `√2`. -/
-def g3Sqrt2 : SI := .pos 101904826760412361 101904826760412362
+noncomputable def g3Sqrt2 : SI := .pos 101904826760412361 101904826760412362
 /-- Exact `2^56` bracket for `1 / (2 * √2)`. -/
-def g3Inv2s2 : SI := .pos 25476206690103090 25476206690103091
+noncomputable def g3Inv2s2 : SI := .pos 25476206690103090 25476206690103091
 /-- Exact `2^56` bracket for `1 / 12`. -/
-def g3C1_12 : SI := .pos 6004799503160661 6004799503160662
+noncomputable def g3C1_12 : SI := .pos 6004799503160661 6004799503160662
 /-- Exact `2^56` bracket for `6 * mm1 = (3/4) * (8 * mm1)`. -/
-def g3C6Mm1 : SI := .pos 437568658138773288 437568684382149037
+noncomputable def g3C6Mm1 : SI := .pos 437568658138773288 437568684382149037
 /-- Exact `2^56` bracket for `2 * mm1 / π = (1/2) * (4 * mm1 / π)`. -/
-def g3C2Mm1Pi : SI := .pos 46427476588681842 46427479377310732
+noncomputable def g3C2Mm1Pi : SI := .pos 46427476588681842 46427479377310732
 /-- Exact `2^56` point `8`. -/
-def g3CEight : SI := .pos 576460752303423488 576460752303423488
+noncomputable def g3CEight : SI := .pos 576460752303423488 576460752303423488
 /-- Exact `2^56` point `1 / 2`. -/
-def g3CHalf : SI := .pos 36028797018963968 36028797018963968
+noncomputable def g3CHalf : SI := .pos 36028797018963968 36028797018963968
 /-- Exact `2^56` point `3`. -/
-def g3CThree : SI := .pos 216172782113783808 216172782113783808
+noncomputable def g3CThree : SI := .pos 216172782113783808 216172782113783808
 
 /-! ## 2. Tiny 4-`SI` 3-Variable 1-Jet (`G1` on `(y0, y1, y5)`) -/
 
@@ -61,35 +61,35 @@ structure G1 where
   p1 : SI
   p2 : SI
 
-@[inline] def g1Const (c : SI) : G1 := ⟨c, .zero, .zero, .zero⟩
-@[inline] def g1Neg (A : G1) : G1 := ⟨siNegK A.v, siNegK A.p0, siNegK A.p1, siNegK A.p2⟩
-@[inline] def g1Dbl (A : G1) : G1 := ⟨siDblK A.v, siDblK A.p0, siDblK A.p1, siDblK A.p2⟩
-@[inline] def g1Add (A B : G1) : G1 :=
+@[inline] noncomputable def g1Const (c : SI) : G1 := ⟨c, .zero, .zero, .zero⟩
+@[inline] noncomputable def g1Neg (A : G1) : G1 := ⟨siNegK A.v, siNegK A.p0, siNegK A.p1, siNegK A.p2⟩
+@[inline] noncomputable def g1Dbl (A : G1) : G1 := ⟨siDblK A.v, siDblK A.p0, siDblK A.p1, siDblK A.p2⟩
+@[inline] noncomputable def g1Add (A B : G1) : G1 :=
   ⟨siAddK A.v B.v, siAddK A.p0 B.p0, siAddK A.p1 B.p1, siAddK A.p2 B.p2⟩
-@[inline] def g1Sub (A B : G1) : G1 :=
+@[inline] noncomputable def g1Sub (A B : G1) : G1 :=
   ⟨siSubK A.v B.v, siSubK A.p0 B.p0, siSubK A.p1 B.p1, siSubK A.p2 B.p2⟩
-@[inline] def g1MulK (A : G1) (k : SI) : G1 :=
+@[inline] noncomputable def g1MulK (A : G1) (k : SI) : G1 :=
   ⟨siMul56K A.v k, siMul56K A.p0 k, siMul56K A.p1 k, siMul56K A.p2 k⟩
-@[inline] def g1Mul (A B : G1) : G1 :=
+@[inline] noncomputable def g1Mul (A B : G1) : G1 :=
   ⟨siMul56K A.v B.v,
    siAddK (siMul56K A.p0 B.v) (siMul56K A.v B.p0),
    siAddK (siMul56K A.p1 B.v) (siMul56K A.v B.p1),
    siAddK (siMul56K A.p2 B.v) (siMul56K A.v B.p2)⟩
-@[inline] def g1Get (A : G1) (j : Nat) : SI :=
+@[inline] noncomputable def g1Get (A : G1) (j : Nat) : SI :=
   match j with | 0 => A.p0 | 1 => A.p1 | _ => A.p2
 
 /-- Centered-form box value enclosure from midpoint `vm` and box partials `G1`. -/
-@[inline] def g1BoxOf (vm : SI) (p0 p1 p2 : SI) (w0 w1 w2 : Nat) : SI :=
+@[inline] noncomputable def g1BoxOf (vm : SI) (p0 p1 p2 : SI) (w0 w1 w2 : Nat) : SI :=
   ziInfA vm (Nat.add (Nat.add (ztMulA (ziAbsA p0) w0) (ztMulA (ziAbsA p1) w1)) (ztMulA (ziAbsA p2) w2))
 
 /-- Exact `G1` reciprocal `1 / A` using centered box enclosure `vB` (or `A.v`). -/
-@[inline] def g1InvWith (A : G1) (vB : SI) : Option G1 :=
+@[inline] noncomputable def g1InvWith (A : G1) (vB : SI) : Option G1 :=
   Option.casesOn (siInvPos56K vB) none fun iv =>
   let niv2 := siNegK (siMul56K iv iv)
   some ⟨iv, siMul56K A.p0 niv2, siMul56K A.p1 niv2, siMul56K A.p2 niv2⟩
 
 /-- Point-`SI` evaluation of `alg_a` (only 1 scalar chain, zero `G1` overhead). -/
-def g3AlgPt (lmY1 : Bool) (cSub : SI) (a : Nat)
+noncomputable def g3AlgPt (lmY1 : Bool) (cSub : SI) (a : Nat)
     (y0 y1 y2 x0 x1 x2 dD0 dD1 dD2 uInv i80 i81 i82 : SI) : SI :=
   let c0 := siNegK g3C2Mm1Pi
   let w0 := if lmY1 then siSubK (siNegK (siAddK aGchi0 (siMul56K y0 aGchi1))) cSub
@@ -120,7 +120,7 @@ def g3AlgPt (lmY1 : Bool) (cSub : SI) (a : Nat)
   siAddK (siAddK t1 t2) t3
 
 /-- Box `G1` evaluation of `alg_a` (exact cancellation for `lm_a ∧ lm_b`!). -/
-def g3AlgG1 (lmY1 : Bool) (cSub : SI) (a : Nat)
+noncomputable def g3AlgG1 (lmY1 : Bool) (cSub : SI) (a : Nat)
     (Y0 Y1 Y2 X0 X1 X2 dD0 dD1 dD2 uInvG i80G i81G i82G : G1) : G1 :=
   let c0 := g1Const (siNegK g3C2Mm1Pi)
   let w0 := if lmY1 then g1Sub (g1Neg (g1Add (g1Const aGchi0) (g1MulK Y0 aGchi1))) (g1Const cSub)
@@ -151,7 +151,7 @@ def g3AlgG1 (lmY1 : Bool) (cSub : SI) (a : Nat)
   g1Add (g1Add t1 t2) t3
 
 /-- Exact 3-var analytic `gamma3f` evaluator returning a sparse `SJet56` on coords `(0, 1, 5)`. -/
-def evalGamma3fAJ (lmY1 : Bool) (cSubDih cC : QR) (sq : List QR) (box : SBox56) : Option SJet56 :=
+noncomputable def evalGamma3fAJ (lmY1 : Bool) (cSubDih cC : QR) (sq : List QR) (box : SBox56) : Option SJet56 :=
   let (s0, s1, s2, s3) := unpackSqrt4 sq
   let cSub := siPackQR56K cSubDih
   let cc := siPackQR56K cC
@@ -265,7 +265,7 @@ def evalGamma3fAJ (lmY1 : Bool) (cSubDih cC : QR) (sq : List QR) (box : SBox56) 
 
 /-! ## 3. Standalone `checkGamma3fTree` (Zero Touch to `Analytic56Core`/`Flat56Core`) -/
 
-def checkGamma3fLeaf (lmY1 : Bool) (cSubDih cC : QR) (cur : CBox6) : RestTree → Bool
+noncomputable def checkGamma3fLeaf (lmY1 : Bool) (cSubDih cC : QR) (cur : CBox6) : RestTree → Bool
   | .k2t _ sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -286,7 +286,7 @@ def checkGamma3fLeaf (lmY1 : Bool) (cSubDih cC : QR) (cur : CBox6) : RestTree �
          | none => false)
   | _ => false
 
-def checkGamma3fTree (lmY1 : Bool) (cSubDih cC : QR)
+noncomputable def checkGamma3fTree (lmY1 : Bool) (cSubDih cC : QR)
     (cgs : List CornerGuardKind) (ords : List (Fin 6 × Fin 6))
     (symGrp : SymGroupKind) : CBox6 → RestTree → Bool
   | cur, .k2t tags sqrts => checkGamma3fLeaf lmY1 cSubDih cC cur (.k2t tags sqrts)

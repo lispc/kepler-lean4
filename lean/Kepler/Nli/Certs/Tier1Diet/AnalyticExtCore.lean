@@ -32,35 +32,35 @@ set_option maxHeartbeats 4000000
 
 /-! ## 1. Compact `AJ` Building Blocks (Coordinate, `xrr`, `ups`, `rho`, `y_a / y_b`) -/
 
-@[inline] def aConst (v : SI) : AJ :=
+@[inline] noncomputable def aConst (v : SI) : AJ :=
   ⟨v, ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩,
    ⟨.zero, .zero, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero, .zero⟩⟩
 
-@[inline] def afgSet (i : Nat) (v : SI) : AFG :=
+@[inline] noncomputable def afgSet (i : Nat) (v : SI) : AFG :=
   ⟨if i == 0 then v else .zero, if i == 1 then v else .zero, if i == 2 then v else .zero,
    if i == 3 then v else .zero, if i == 4 then v else .zero, if i == 5 then v else .zero⟩
 
-@[inline] def afhDiag (i : Nat) (v : SI) : AFH :=
+@[inline] noncomputable def afhDiag (i : Nat) (v : SI) : AFH :=
   ⟨if i == 0 then v else .zero, .zero, if i == 1 then v else .zero,
    .zero, .zero, if i == 2 then v else .zero,
    .zero, .zero, .zero, if i == 3 then v else .zero,
    .zero, .zero, .zero, .zero, if i == 4 then v else .zero,
    .zero, .zero, .zero, .zero, .zero, if i == 5 then v else .zero⟩
 
-@[inline] def mkCoordAJ (i : Nat) (yi : SI) : AJ :=
+@[inline] noncomputable def mkCoordAJ (i : Nat) (yi : SI) : AJ :=
   ⟨yi, afgSet i lOne,
    ⟨.zero, .zero, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero, .zero⟩⟩
 
-@[inline] def mkSqCoordAJ (i : Nat) (yi xi : SI) : AJ :=
+@[inline] noncomputable def mkSqCoordAJ (i : Nat) (yi xi : SI) : AJ :=
   ⟨xi, afgSet i (siDblK yi), afhDiag i lTwo⟩
 
-@[inline] def mkRhoAJ (i : Nat) (yi aS : SI) : AJ :=
+@[inline] noncomputable def mkRhoAJ (i : Nat) (yi aS : SI) : AJ :=
   ⟨siAddK (siAddK lOne (siMul56K (siSubK yi lTwo) lRhoSlope)) aS,
    afgSet i lRhoSlope,
    ⟨.zero, .zero, .zero, .zero, .zero, .zero,
@@ -68,27 +68,27 @@ set_option maxHeartbeats 4000000
     .zero, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero, .zero⟩⟩
 
-@[inline] def mkInvCoordAJ (i : Nat) (yi Yi : SI) : Option AJ :=
+@[inline] noncomputable def mkInvCoordAJ (i : Nat) (yi Yi : SI) : Option AJ :=
   Option.casesOn (siInvPos56K yi) none fun iv =>
   Option.casesOn (siInvPos56K Yi) none fun ib =>
   let ib2 := siMul56K ib ib
   some ⟨iv, afgSet i (siNegK (siMul56K iv iv)), afhDiag i (siDblK (siMul56K ib2 ib))⟩
 
-@[inline] def aMulExt (box : SBox56) (A B : AJ) : AJ :=
+@[inline] noncomputable def aMulExt (box : SBox56) (A B : AJ) : AJ :=
   let (va, pa) := aCalcVBPBL box A
   let (vb, pb) := aCalcVBPBL box B
   aMulWithL A B va pa vb pb
 
-@[inline] def aAddConst (A : AJ) (c : SI) : AJ :=
+@[inline] noncomputable def aAddConst (A : AJ) (c : SI) : AJ :=
   ⟨siAddK A.v c, A.g, A.h⟩
 
-def eFour : SI := siPackQR56K ⟨4, 0⟩
-def eEight : SI := siPackQR56K ⟨8, 0⟩
-def eSixteen : SI := siPackQR56K ⟨16, 0⟩
-def e3969_625 : SI := siPackQR56K ⟨3969, 624⟩
+noncomputable def eFour : SI := siPackQR56K ⟨4, 0⟩
+noncomputable def eEight : SI := siPackQR56K ⟨8, 0⟩
+noncomputable def eSixteen : SI := siPackQR56K ⟨16, 0⟩
+noncomputable def e3969_625 : SI := siPackQR56K ⟨3969, 624⟩
 
 /-- Exact analytic `upsX(x_a, x_b, x_c)` for distinct indices `(i0, i1, i2)`. -/
-def mkUpsAJ (i0 i1 i2 : Nat) (y0 y1 y2 Y0 Y1 Y2 x0 x1 x2 X0 X1 X2 : SI) : AJ :=
+noncomputable def mkUpsAJ (i0 i1 i2 : Nat) (y0 y1 y2 Y0 Y1 Y2 x0 x1 x2 X0 X1 X2 : SI) : AJ :=
   let s012 := siSubK (siAddK x1 x2) x0
   let s102 := siSubK (siAddK x0 x2) x1
   let s201 := siSubK (siAddK x0 x1) x2
@@ -117,7 +117,7 @@ def mkUpsAJ (i0 i1 i2 : Nat) (y0 y1 y2 Y0 Y1 Y2 x0 x1 x2 X0 X1 X2 : SI) : AJ :=
     getH 5 0, getH 5 1, getH 5 2, getH 5 3, getH 5 4, getH 5 5⟩⟩
 
 /-- Exact analytic `xrr(y_a, y_b, y_c) = 4 * (x_c - (y_a - y_b)^2) / (y_a * y_b)`. -/
-def mkXrrAJ (box : SBox56) (ia ib ic : Nat) (ya yb yc Ya Yb xc : SI) : Option AJ :=
+noncomputable def mkXrrAJ (box : SBox56) (ia ib ic : Nat) (ya yb yc Ya Yb xc : SI) : Option AJ :=
   let aJ := mkCoordAJ ia ya
   let bJ := mkCoordAJ ib yb
   let d := aSubL aJ bJ
@@ -127,7 +127,7 @@ def mkXrrAJ (box : SBox56) (ia ib ic : Nat) (ya yb yc Ya Yb xc : SI) : Option AJ
   some (aMulExt box num (aMulExt box invA invB))
 
 /-- `deltaX(x0..x5)` with arbitrary `x_i` `AJ` (used for `d234Lt`). -/
-def evalD234LtAJ (thresh : QR) (box : SBox56) : AJ :=
+noncomputable def evalD234LtAJ (thresh : QR) (box : SBox56) : AJ :=
   let y1 := box.c.c1; let y2 := box.c.c2; let y3 := box.c.c3
   let w1 := box.w.w1; let w2 := box.w.w2; let w3 := box.w.w3
   let Y1 := ziInfL y1 w1; let Y2 := ziInfL y2 w2; let Y3 := ziInfL y3 w3
@@ -162,7 +162,7 @@ def evalD234LtAJ (thresh : QR) (box : SBox56) : AJ :=
      .zero, .zero, .zero, .zero, .zero,
      .zero, .zero, .zero, .zero, .zero, .zero⟩⟩) (siPackQR56K thresh)
 
-def evalDeltaLtAJ (thresh : QR) (box : SBox56) : AJ :=
+noncomputable def evalDeltaLtAJ (thresh : QR) (box : SBox56) : AJ :=
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
   let y3 := box.c.c3; let y4 := box.c.c4; let y5 := box.c.c5
   let Y0 := ziInfL y0 box.w.w0; let Y1 := ziInfL y1 box.w.w1; let Y2 := ziInfL y2 box.w.w2
@@ -177,7 +177,7 @@ def evalDeltaLtAJ (thresh : QR) (box : SBox56) : AJ :=
 /-! ## 2. Exact Analytic Evaluators for `EulerTaum`, `CleanDeriv`, `DirtyDeriv`, `D1AlgQuad` -/
 
 /-- Analytic evaluator for `eulerTaumTarget aDih c0 cy` (supports arbitrary `aDih`). -/
-def evalEulerTaumAJ (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR) (box : SBox56) :
+noncomputable def evalEulerTaumAJ (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR) (box : SBox56) :
     Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
@@ -222,7 +222,7 @@ def evalEulerTaumAJ (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR
   | _ => none
 
 /-- Pure-`SI` analytic evaluator for `cleanDerivTarget slot negate aDih` (0 `sqrt`, 0 `atan`). -/
-def evalCleanDerivAJ (slot : Fin 3) (negate : Bool) (aDih : QR) (box : SBox56) : Option AJ :=
+noncomputable def evalCleanDerivAJ (slot : Fin 3) (negate : Bool) (aDih : QR) (box : SBox56) : Option AJ :=
   let pb := permCycBox slot box
   let y0 := pb.c.c0; let y1 := pb.c.c1; let y2 := pb.c.c2
   let y3 := pb.c.c3; let y4 := pb.c.c4; let y5 := pb.c.c5
@@ -245,7 +245,7 @@ def evalCleanDerivAJ (slot : Fin 3) (negate : Bool) (aDih : QR) (box : SBox56) :
   some (unpermCycAJ slot (if negate then aNegL raw else raw))
 
 /-- Analytic core `g1, g2, g3` shared by `evalDirtyDerivAJ` and `evalD1AlgQuadAJ`. -/
-def mkDirtyG123AJ (box : SBox56) (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) :
+noncomputable def mkDirtyG123AJ (box : SBox56) (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) :
     Option (AJ × AJ × AJ × AJ) :=
   let u126 := mkUpsAJ 0 1 5 y0 y1 y5 Y0 Y1 Y5 x0 x1 x5 X0 X1 X5
   let u135 := mkUpsAJ 0 2 4 y0 y2 y4 Y0 Y2 Y4 x0 x2 x4 X0 X2 X4
@@ -269,7 +269,7 @@ def mkDirtyG123AJ (box : SBox56) (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x
   some (d41, g1, g2, g3)
 
 /-- Analytic evaluator for `dirtyDerivTarget kDirty negate aDih` (1 `sqrt`, 1 `atan`). -/
-def evalDirtyDerivAJ (kDirty : Fin 3) (negate : Bool) (aDih : QR) (sig : Nat) (sq : List QR) (box : SBox56) :
+noncomputable def evalDirtyDerivAJ (kDirty : Fin 3) (negate : Bool) (aDih : QR) (sig : Nat) (sq : List QR) (box : SBox56) :
     Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
@@ -298,7 +298,7 @@ def evalDirtyDerivAJ (kDirty : Fin 3) (negate : Bool) (aDih : QR) (sig : Nat) (s
   | _ => none
 
 /-- Pure-`SI` analytic evaluator for `mkD1AlgQuadNodes` (0 `sqrt`, 0 `atan`!). -/
-def evalD1AlgQuadAJ (aDih c0 c1 c2 cSlope : QR) (box : SBox56) : Option AJ :=
+noncomputable def evalD1AlgQuadAJ (aDih c0 c1 c2 cSlope : QR) (box : SBox56) : Option AJ :=
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
   let y3 := box.c.c3; let y4 := box.c.c4; let y5 := box.c.c5
   let Y0 := ziInfL y0 box.w.w0; let Y1 := ziInfL y1 box.w.w1; let Y2 := ziInfL y2 box.w.w2
@@ -320,7 +320,7 @@ def evalD1AlgQuadAJ (aDih c0 c1 c2 cSlope : QR) (box : SBox56) : Option AJ :=
   let term := mul (aMulKL (aNegL d41) slope) invY0
   some (aAddL (aAddL alg quad) term)
 
-def evalMu0AJ (slot : Fin 3) (box : SBox56) : Option AJ :=
+noncomputable def evalMu0AJ (slot : Fin 3) (box : SBox56) : Option AJ :=
   let pb := permCycBox slot box
   let (_, (M, Mp, u, up, _)) := mkMMp0 pb
   let mul := aMulExt pb
@@ -338,7 +338,7 @@ inductive ExtAnalyticSpec where
   | mu0 (slot : Fin 3)
   | base (sp : LpAnalyticSpec)
 
-def ExtAnalyticSpec.eval (sp : ExtAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
+noncomputable def ExtAnalyticSpec.eval (sp : ExtAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
     Option SJet56 :=
   match sp with
   | .eulerTaum aDih c0 cy => Option.map (ajToSJet box) (evalEulerTaumAJ aDih c0 cy tags sqrts box)
@@ -350,7 +350,7 @@ def ExtAnalyticSpec.eval (sp : ExtAnalyticSpec) (tags : Nat) (sqrts : List QR) (
   | .mu0 slot => Option.map (ajToSJet box) (evalMu0AJ slot box)
   | .base b => b.eval tags sqrts box
 
-def checkLeafExt (sp : ExtAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → Bool
+noncomputable def checkLeafExt (sp : ExtAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -371,7 +371,7 @@ def checkLeafExt (sp : ExtAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → Bool
          | none => false)
   | _ => false
 
-def checkMonoStepExt (sp : ExtAnalyticSpec)
+noncomputable def checkMonoStepExt (sp : ExtAnalyticSpec)
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -379,7 +379,7 @@ def checkMonoStepExt (sp : ExtAnalyticSpec)
      | some root => sCheckMonoDir56 box root dim toHi
      | none => false)
 
-def checkConcaveStepExt (sp : ExtAnalyticSpec)
+noncomputable def checkConcaveStepExt (sp : ExtAnalyticSpec)
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -387,14 +387,14 @@ def checkConcaveStepExt (sp : ExtAnalyticSpec)
      | some root => sCheckConcave56 box root dim
      | none => false)
 
-def checkSimMonoAllExt :
+noncomputable def checkSimMonoAllExt :
     List ExtAnalyticSpec → List Nat → List (List QR) → CBox6 → Fin 6 → Bool → Bool
   | [], [], [], _, _, _ => true
   | sp :: sps, t :: ts, sq :: sqs, cur, dim, toHi =>
       checkMonoStepExt sp cur dim toHi t sq && checkSimMonoAllExt sps ts sqs cur dim toHi
   | _, _, _, _, _, _ => false
 
-def checkLpTreeExt
+noncomputable def checkLpTreeExt
     (specs : List ExtAnalyticSpec) (guard : Option LpGuard)
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → LpTreeL2Plus → Bool
   | cur, .k2t tags sqrts =>
@@ -433,7 +433,7 @@ def checkLpTreeExt
       | some g => boxValidB cur.lo cur.hi && guardPrunedB g cur
       | none => false
 
-def checkSimTreeExt
+noncomputable def checkSimTreeExt
     (specs : List ExtAnalyticSpec) (guard : Option LpGuard)
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → SimTreeL2Plus → Bool
   | cur, .k2t tags sqrts =>

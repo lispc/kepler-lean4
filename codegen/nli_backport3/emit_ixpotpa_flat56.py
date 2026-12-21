@@ -156,17 +156,17 @@ def emit_eta_dag(nodes: list[list]) -> str:
     return "\n".join(lines)
 
 
-CORE_BODY = """def mk1 (k : Nat) : NNode 6 := mk2 1 k 0
+CORE_BODY = """noncomputable def mk1 (k : Nat) : NNode 6 := mk2 1 k 0
 
 /-! ## Pure-`SI` 3-Var Analytic `SJet56` Evaluator for `etaY^2 > 1.34^2` on coords `(0, 1, 5)` -/
 
-def ixC2500 : SI := siPackQR56K ⟨2500, 0⟩
-def ixC4489 : SI := siPackQR56K ⟨4489, 0⟩
-def ixC8978 : SI := siPackQR56K ⟨8978, 0⟩
-def ixC3 : SI := siPackQR56K ⟨3, 0⟩
-def ixC4 : SI := siPackQR56K ⟨4, 0⟩
+noncomputable def ixC2500 : SI := siPackQR56K ⟨2500, 0⟩
+noncomputable def ixC4489 : SI := siPackQR56K ⟨4489, 0⟩
+noncomputable def ixC8978 : SI := siPackQR56K ⟨8978, 0⟩
+noncomputable def ixC3 : SI := siPackQR56K ⟨3, 0⟩
+noncomputable def ixC4 : SI := siPackQR56K ⟨4, 0⟩
 
-def evalIxEtaAJ (box : SBox56) : SJet56 :=
+noncomputable def evalIxEtaAJ (box : SBox56) : SJet56 :=
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c5
   let Y0 := ziInfA y0 box.w.w0; let Y1 := ziInfA y1 box.w.w1; let Y2 := ziInfA y2 box.w.w5
   let x0 := siMul56K y0 y0; let x1 := siMul56K y1 y1; let x2 := siMul56K y2 y2
@@ -188,7 +188,7 @@ def evalIxEtaAJ (box : SBox56) : SJet56 :=
      .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero,
      hijOf Y2 Y0 X1, hijOf Y2 Y1 X0, .zero, .zero, .zero, hiiOf X2 X0 X1⟩⟩
 
-@[expose] def checkIxDisjTree (m1 : Bool) (cC : QR) (symPairs : List (Fin 6 × Fin 6)) :
+@[expose] noncomputable def checkIxDisjTree (m1 : Bool) (cC : QR) (symPairs : List (Fin 6 × Fin 6)) :
     CBox6 → LpTreeL2Plus → Bool
   | cur, .disj 0 (.k2t _ sqrts) =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false

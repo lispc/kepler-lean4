@@ -39,10 +39,10 @@ abbrev AFH := AnalyticBase56.FH
 abbrev AJ := AnalyticBase56.AJ
 abbrev J3 := AnalyticBase56.J3
 
-@[inline] def afgGet (g : AFG) (i : Fin 6) : SI :=
+@[inline] noncomputable def afgGet (g : AFG) (i : Fin 6) : SI :=
   match i.val with | 0 => g.g0 | 1 => g.g1 | 2 => g.g2 | 3 => g.g3 | 4 => g.g4 | _ => g.g5
 
-@[inline] def afhGet (h : AFH) (i j : Fin 6) : SI :=
+@[inline] noncomputable def afhGet (h : AFH) (i j : Fin 6) : SI :=
   match i.val, j.val with
   | 0, 0 => h.h00
   | 1, 0 | 0, 1 => h.h10 | 1, 1 => h.h11
@@ -84,19 +84,19 @@ abbrev lRhoSlope : SI := AnalyticBase56.siRhoSlope
 abbrev lTwo : SI := AnalyticBase56.siTwo
 
 -- Exact `siPackQR56K` reciprocal factorials for degree-11 `-sin`, degree-10 `cos`, degree-9 `sin`
-def lInv2  : SI := siPackQR56K ⟨1, 1⟩
-def lInv3  : SI := siPackQR56K ⟨1, 5⟩
-def lInv4  : SI := siPackQR56K ⟨1, 23⟩
-def lInv5  : SI := siPackQR56K ⟨1, 119⟩
-def lInv6  : SI := siPackQR56K ⟨1, 719⟩
-def lInv7  : SI := siPackQR56K ⟨1, 5039⟩
-def lInv8  : SI := siPackQR56K ⟨1, 40319⟩
-def lInv9  : SI := siPackQR56K ⟨1, 362879⟩
-def lInv10 : SI := siPackQR56K ⟨1, 3628799⟩
-def lInv11 : SI := siPackQR56K ⟨1, 39916799⟩
+noncomputable def lInv2  : SI := siPackQR56K ⟨1, 1⟩
+noncomputable def lInv3  : SI := siPackQR56K ⟨1, 5⟩
+noncomputable def lInv4  : SI := siPackQR56K ⟨1, 23⟩
+noncomputable def lInv5  : SI := siPackQR56K ⟨1, 119⟩
+noncomputable def lInv6  : SI := siPackQR56K ⟨1, 719⟩
+noncomputable def lInv7  : SI := siPackQR56K ⟨1, 5039⟩
+noncomputable def lInv8  : SI := siPackQR56K ⟨1, 40319⟩
+noncomputable def lInv9  : SI := siPackQR56K ⟨1, 362879⟩
+noncomputable def lInv10 : SI := siPackQR56K ⟨1, 3628799⟩
+noncomputable def lInv11 : SI := siPackQR56K ⟨1, 39916799⟩
 
 /-- Returns `(p(t), p'(t))` for `negSinPoly11(t) = -t + t^3/3! - t^5/5! + t^7/7! - t^9/9! + t^11/11!`. -/
-def negSin11VP (t : SI) : SI × SI :=
+noncomputable def negSin11VP (t : SI) : SI × SI :=
   let t2 := siMul56K t t
   let v := siMul56K t (siAddK (siNegK lOne) (siMul56K t2 (siAddK lInv3 (siMul56K t2 (siAddK (siNegK lInv5)
     (siMul56K t2 (siAddK lInv7 (siMul56K t2 (siAddK (siNegK lInv9) (siMul56K t2 lInv11))))))))))
@@ -105,12 +105,12 @@ def negSin11VP (t : SI) : SI × SI :=
   (v, d)
 
 /-- Returns `(p'(t), p''(t))` for `negSinPoly11(t)` evaluated on box enclosure `tB`. -/
-def negSin11D2 (t : SI) : SI :=
+noncomputable def negSin11D2 (t : SI) : SI :=
   let t2 := siMul56K t t
   siMul56K t (siAddK lOne (siMul56K t2 (siAddK (siNegK lInv3) (siMul56K t2 (siAddK lInv5
     (siMul56K t2 (siAddK (siNegK lInv7) (siMul56K t2 lInv9))))))))
 
-def negSin11D12 (t : SI) : SI × SI :=
+noncomputable def negSin11D12 (t : SI) : SI × SI :=
   let t2 := siMul56K t t
   let d1 := siAddK (siNegK lOne) (siMul56K t2 (siAddK lInv2 (siMul56K t2 (siAddK (siNegK lInv4)
     (siMul56K t2 (siAddK lInv6 (siMul56K t2 (siAddK (siNegK lInv8) (siMul56K t2 lInv10)))))))))
@@ -119,7 +119,7 @@ def negSin11D12 (t : SI) : SI × SI :=
   (d1, d2)
 
 /-- Build `negSinPoly11(t(y)) ± rem` for linear `t(y) = Lc0 - pi/2 + sum Ly_k y_k` (0 Hessian muls for `t`!). -/
-def evalNegSin11Lin (box : SBox56) (negSign : Bool) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR) :
+noncomputable def evalNegSin11Lin (box : SBox56) (negSign : Bool) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR) :
     AJ × SI × AFG :=
   let g0 := siPackQR56K (Ly 0); let g1 := siPackQR56K (Ly 1); let g2 := siPackQR56K (Ly 2)
   let g3 := siPackQR56K (Ly 3); let g4 := siPackQR56K (Ly 4); let g5 := siPackQR56K (Ly 5)
@@ -150,7 +150,7 @@ def evalNegSin11Lin (box : SBox56) (negSign : Bool) (Lc0 : QR) (Ly : Fin 6 → Q
   (A, vb, pb)
 
 /-- Build `negSinPoly11(L(y)/rho(y0) - pi/2) - rem` (`RhazimCos`, `rhSlot=0, negSign=false`). -/
-def evalNegSin11Rhazim0 (box : SBox56) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR) :
+noncomputable def evalNegSin11Rhazim0 (box : SBox56) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR) :
     Option (AJ × SI × AFG) :=
   let g0 := siPackQR56K (Ly 0); let g1 := siPackQR56K (Ly 1); let g2 := siPackQR56K (Ly 2)
   let g3 := siPackQR56K (Ly 3); let g4 := siPackQR56K (Ly 4); let g5 := siPackQR56K (Ly 5)
@@ -214,7 +214,7 @@ def evalNegSin11Rhazim0 (box : SBox56) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR
 
 /-! ## 4. Analytic `J3` `sqrt(upsX)`, 5-var `su`, and `d4` (`deltaX4`) -/
 
-def sqrtUps3 (wa wb wc : Nat) (ya yb yc Ya Yb Yc xa xb xc Xa Xb Xc : SI)
+noncomputable def sqrtUps3 (wa wb wc : Nat) (ya yb yc Ya Yb Yc xa xb xc Xa Xb Xc : SI)
     (p0 p1 p2 p3 : QR) : Option (J3 × SI × SI × SI × SI) :=
   let v := siSubK (siDblK (siDblK (siMul56K xa xb))) (let s := siSubK (siAddK xa xb) xc; siMul56K s s)
   let ga := siDblK (siDblK (siMul56K ya (siSubK (siAddK xb xc) xa)))
@@ -257,7 +257,7 @@ def sqrtUps3 (wa wb wc : Nat) (ya yb yc Ya Yb Yc xa xb xc Xa Xb Xc : SI)
         ziInfL j.ga ria, ziInfL j.gb rib, ziInfL j.gc ric)
 
 /-- Exact 5-var product of `S1(y0,y1,y5)` and `S2(y0,y2,y4)` (zero coordinate 3!). -/
-def mulSu126_135 (box : SBox56) (S1 : J3) (V1 p10 p11 p15 : SI) (S2 : J3) (V2 p20 p22 p24 : SI) :
+noncomputable def mulSu126_135 (box : SBox56) (S1 : J3) (V1 p10 p11 p15 : SI) (S2 : J3) (V2 p20 p22 p24 : SI) :
     AJ × SI × AFG :=
   let v := siMul56K S1.v S2.v
   let g0 := siAddK (siMul56K S2.ga S1.v) (siMul56K S1.ga S2.v)
@@ -319,20 +319,20 @@ def mkD4AJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4
 - `0`: id
 - `1`: swap (0↔1, 3↔4)
 - `2`: swap (0↔2, 3↔5) and (1↔1? Wait: `cosElimTarget` uses `(2,0,1,5,3,4)` = 3-cycle!). -/
-def permCosVec {α : Type} (slot : Fin 3) (f : Fin 6 → α) : Fin 6 → α :=
+noncomputable def permCosVec {α : Type} (slot : Fin 3) (f : Fin 6 → α) : Fin 6 → α :=
   match slot.val with
   | 0 => f
   | 1 => fun i => match i.val with | 0 => f 1 | 1 => f 0 | 2 => f 2 | 3 => f 4 | 4 => f 3 | _ => f 5
   | _ => fun i => match i.val with | 0 => f 2 | 1 => f 0 | 2 => f 1 | 3 => f 5 | 4 => f 3 | _ => f 4
 
-def permCosBox (slot : Fin 3) (box : SBox56) : SBox56 :=
+noncomputable def permCosBox (slot : Fin 3) (box : SBox56) : SBox56 :=
   let c := box.c; let w := box.w; let a := box.a
   match slot.val with
   | 0 => box
   | 1 => ⟨⟨c.c1, c.c0, c.c2, c.c4, c.c3, c.c5⟩, ⟨w.w1, w.w0, w.w2, w.w4, w.w3, w.w5⟩, ⟨a.a1, a.a0, a.a2, a.a4, a.a3, a.a5⟩⟩
   | _ => ⟨⟨c.c2, c.c0, c.c1, c.c5, c.c3, c.c4⟩, ⟨w.w2, w.w0, w.w1, w.w5, w.w3, w.w4⟩, ⟨a.a2, a.a0, a.a1, a.a5, a.a3, a.a4⟩⟩
 
-def unpermCosAJ (slot : Fin 3) (A : AJ) : AJ :=
+noncomputable def unpermCosAJ (slot : Fin 3) (A : AJ) : AJ :=
   let g := A.g; let h := A.h
   match slot.val with
   | 0 => A
@@ -347,11 +347,11 @@ def unpermCosAJ (slot : Fin 3) (A : AJ) : AJ :=
            h.h51, h.h52, h.h50, h.h54, h.h55,
            h.h31, h.h32, h.h30, h.h43, h.h53, h.h33⟩⟩
 
-def unpackSqrt8 : List QR → Option (QR × QR × QR × QR × QR × QR × QR × QR)
+noncomputable def unpackSqrt8 : List QR → Option (QR × QR × QR × QR × QR × QR × QR × QR)
   | [u0, u1, u2, u3, v0, v1, v2, v3] => some (u0, u1, u2, u3, v0, v1, v2, v3)
   | _ => none
 
-def evalCosElimAJ (dihSlot : Fin 3) (negSign : Bool) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR)
+noncomputable def evalCosElimAJ (dihSlot : Fin 3) (negSign : Bool) (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR)
     (sq : List QR) (box : SBox56) : Option AJ :=
   Option.casesOn (unpackSqrt8 sq) none fun (u0, u1, u2, u3, v0, v1, v2, v3) =>
   let pb := permCosBox dihSlot box
@@ -375,7 +375,7 @@ def evalCosElimAJ (dihSlot : Fin 3) (negSign : Bool) (Lc0 : QR) (Ly : Fin 6 → 
   let res0 := if negSign then aSubL d4 prod else aSubL prod d4
   some (unpermCosAJ dihSlot res0)
 
-def evalRhazimCos0AJ (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR)
+noncomputable def evalRhazimCos0AJ (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR)
     (sq : List QR) (box : SBox56) : Option AJ :=
   Option.casesOn (unpackSqrt8 sq) none fun (u0, u1, u2, u3, v0, v1, v2, v3) =>
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
@@ -460,7 +460,7 @@ def mkTwoEulerAAJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 : SI) :
     .zero, .zero, siNegK (siDblK Y5), .zero, .zero, siNegK (siDblK Y2)⟩⟩
 
 /-- Build `cosPoly10(u) - rem` and `sinPoly9(u) + rem` for linear `u(y) = uc0 + sum uy_k y_k`. -/
-def evalCosSinLin (box : SBox56) (uc0 : QR) (uy : Fin 6 → QR) (remQ : QR) :
+noncomputable def evalCosSinLin (box : SBox56) (uc0 : QR) (uy : Fin 6 → QR) (remQ : QR) :
     (AJ × SI × AFG) × (AJ × SI × AFG) :=
   let g0 := siPackQR56K (uy 0); let g1 := siPackQR56K (uy 1); let g2 := siPackQR56K (uy 2)
   let g3 := siPackQR56K (uy 3); let g4 := siPackQR56K (uy 4); let g5 := siPackQR56K (uy 5)
@@ -503,7 +503,7 @@ def evalCosSinLin (box : SBox56) (uc0 : QR) (uy : Fin 6 → QR) (remQ : QR) :
   ((cl, clV, clP), (su, suV, suP))
 
 /-- Analytic evaluator for `solTanTarget false false` (`sqrt(D)*(cos - rem) - 2*ea*(sin + rem)`). -/
-def evalSolTan0AJ (uc0 : QR) (uy : Fin 6 → QR) (remQ : QR) (sq : List QR) (box : SBox56) :
+noncomputable def evalSolTan0AJ (uc0 : QR) (uy : Fin 6 → QR) (remQ : QR) (sq : List QR) (box : SBox56) :
     Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
@@ -560,7 +560,7 @@ def evalDihMobiusL (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sDV : SI) (s
   AnalyticBase56.evalDihMobiusFromDen box den0 dxOpp sm
 
 /-- Analytic evaluator for `eulerTaumTarget 0 c0 cy` (`aDih = 0`). -/
-def evalEulerTaum0AJ (c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR) (box : SBox56) :
+noncomputable def evalEulerTaum0AJ (c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR) (box : SBox56) :
     Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
@@ -698,7 +698,7 @@ def mkMMp0 (box : SBox56) :
    (M, Mp, u, up, D))
 
 /-- Analytic evaluator for `cleanDerivLinTarget slot negate cLin 0` (`cLin ≠ 0`). -/
-def evalCleanDerivLinAJ (slot : Fin 3) (negate : Bool) (cLin : QR) (sq : List QR) (box : SBox56) :
+noncomputable def evalCleanDerivLinAJ (slot : Fin 3) (negate : Bool) (cLin : QR) (sq : List QR) (box : SBox56) :
     Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
@@ -715,7 +715,7 @@ def evalCleanDerivLinAJ (slot : Fin 3) (negate : Bool) (cLin : QR) (sq : List QR
   | _ => none
 
 /-- Analytic evaluator for `muTarget slot cLin` (`cLin ≠ 0`). -/
-def evalMuAJ (slot : Fin 3) (cLin : QR) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalMuAJ (slot : Fin 3) (cLin : QR) (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
     let pb := permCycBox slot box
@@ -739,7 +739,7 @@ def evalMuAJ (slot : Fin 3) (cLin : QR) (sq : List QR) (box : SBox56) : Option A
   | _ => none
 
 /-- Analytic evaluator for `uy2Target slot cLin` (`cLin ≠ 0`). -/
-def evalUy2AJ (slot : Fin 3) (cLin : QR) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalUy2AJ (slot : Fin 3) (cLin : QR) (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
     let pb := permCycBox slot box
@@ -784,7 +784,7 @@ inductive LpAnalyticSpec where
   | uy2 (slot : Fin 3) (cLin : QR)
   | dag (mk : Nat → List QR → List (NNode 6))
 
-def LpAnalyticSpec.eval (sp : LpAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
+noncomputable def LpAnalyticSpec.eval (sp : LpAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
     Option SJet56 :=
   match sp with
   | .cosElim dihSlot negSign Lc0 Ly remQ =>
@@ -803,7 +803,7 @@ def LpAnalyticSpec.eval (sp : LpAnalyticSpec) (tags : Nat) (sqrts : List QR) (bo
       Option.map (ajToSJet box) (evalUy2AJ slot cLin sqrts box)
   | .dag mk => sEvalRoot56 false lpLit7S56 box (mk tags sqrts)
 
-def checkLpLeafAnalytic (sp : LpAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → Bool
+noncomputable def checkLpLeafAnalytic (sp : LpAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -824,7 +824,7 @@ def checkLpLeafAnalytic (sp : LpAnalyticSpec) (cur : CBox6) : LpTreeL2Plus → B
          | none => false)
   | _ => false
 
-def checkMonoStepAnalytic (sp : LpAnalyticSpec)
+noncomputable def checkMonoStepAnalytic (sp : LpAnalyticSpec)
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -832,7 +832,7 @@ def checkMonoStepAnalytic (sp : LpAnalyticSpec)
      | some root => sCheckMonoDir56 box root dim toHi
      | none => false)
 
-def checkConcaveStepAnalytic (sp : LpAnalyticSpec)
+noncomputable def checkConcaveStepAnalytic (sp : LpAnalyticSpec)
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -840,7 +840,7 @@ def checkConcaveStepAnalytic (sp : LpAnalyticSpec)
      | some root => sCheckConcave56 box root dim
      | none => false)
 
-def checkLpTreeAnalytic
+noncomputable def checkLpTreeAnalytic
     (specs : List LpAnalyticSpec)
     (guard : Option LpGuard)
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → LpTreeL2Plus → Bool

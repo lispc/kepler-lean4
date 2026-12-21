@@ -27,15 +27,15 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
-def qpCFive : SI := siPackQR56K ⟨5, 0⟩
-def qpCTwelve : SI := siPackQR56K ⟨12, 0⟩
-def qpC8_9 : SI := siPackQR56K ⟨8, 8⟩
-def qpC50_9 : SI := siPackQR56K ⟨50, 8⟩
+noncomputable def qpCFive : SI := siPackQR56K ⟨5, 0⟩
+noncomputable def qpCTwelve : SI := siPackQR56K ⟨12, 0⟩
+noncomputable def qpC8_9 : SI := siPackQR56K ⟨8, 8⟩
+noncomputable def qpC50_9 : SI := siPackQR56K ⟨50, 8⟩
 
 /-- Exact pure-rational analytic `SJet56` evaluator for `qPadeCFTarget`:
 `alg(1) - gchi1 * ((8/9)*(y1*D/d5) + (50/9)*(y1*D*d5 / (5*d5^2 + 12*x1*D)))`.
 ZERO `sqrt`, ZERO `atan`, reuses `Analytic56Core` combinators directly. -/
-def evalQPadeAJ (box : SBox56) : Option AJ :=
+noncomputable def evalQPadeAJ (box : SBox56) : Option AJ :=
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
   let y3 := box.c.c3; let y4 := box.c.c4; let y5 := box.c.c5
   let w0 := box.w.w0; let w1 := box.w.w1; let w2 := box.w.w2
@@ -101,7 +101,7 @@ def evalQPadeAJ (box : SBox56) : Option AJ :=
   some (aSub alg (aMulK (aAdd p1 p2) aGchi1))
 
 /-- Compact zero-Mathlib tree checker for `QPade` (`k2t`, `bisect`, `monoPin`). -/
-def checkQPadeTree : CBox6 → RestTree → Bool
+noncomputable def checkQPadeTree : CBox6 → RestTree → Bool
   | cur, .k2t _ _ =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur

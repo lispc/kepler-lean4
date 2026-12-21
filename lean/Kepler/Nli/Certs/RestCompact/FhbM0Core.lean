@@ -35,7 +35,7 @@ set_option autoImplicit false
 
 /-- Pure-`Init` exact `QNorm` check of `eta_y(y1Hi, b.hi 1, b.hi 5)^2 < 1.34^2`
 (clamped to `x_i ≤ 8`, matching `CornerGuardCore.checkCornerGuardB .eta126Lt`). -/
-def checkEta126LtAt (y1Hi : QR) (b : CBox6) : Bool :=
+noncomputable def checkEta126LtAt (y1Hi : QR) (b : CBox6) : Bool :=
   let xa := (QNorm.ofQR y1Hi).sqMin8
   let xb := (QNorm.ofQR (b.hi 1)).sqMin8
   let xc := (QNorm.ofQR (b.hi 5)).sqMin8
@@ -43,7 +43,7 @@ def checkEta126LtAt (y1Hi : QR) (b : CBox6) : Bool :=
 
 /-- Pure-`Init` exact check `b.hi 1 ≤ cut ∧ b.hi 5 ≤ cut` for skipping `[2, cut]^2`
 inside a `Z2_15_24`-symmetric outer box. -/
-def checkInnerSkip (cut : QR) (b : CBox6) : Bool :=
+noncomputable def checkInnerSkip (cut : QR) (b : CBox6) : Bool :=
   (b.hi 1).le cut && (b.hi 5).le cut
 
 /-! ## 2. `FhbM0Tree` & Pure-Kernel `Flat56` Verifier -/
@@ -61,7 +61,7 @@ inductive FhbM0Tree where
 
 /-- Top-down pure-kernel verifier for `FhbM0Tree` reusing `checkRestLeafAnalytic56` and
 `checkCornerGuardB .rad2Gt2` directly from `Analytic56Core`. -/
-def checkFhbM0TreeAnalytic56
+noncomputable def checkFhbM0TreeAnalytic56
     (specs : List RestAnalyticSpec)
     (useRad2 : Bool)
     (etaY1Hi : Option QR)
@@ -126,11 +126,11 @@ theorem checkFhbM0TreeAnalytic56_z2Split_eq
 
 /-! ## 4. Kernel Negative & Positive Self-Tests -/
 
-def testBoxInner : CBox6 :=
+noncomputable def testBoxInner : CBox6 :=
   ⟨vec6 ⟨521, 199⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩,
    vec6 ⟨521, 199⟩ ⟨421, 199⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨421, 199⟩⟩
 
-def testBoxOuter : CBox6 :=
+noncomputable def testBoxOuter : CBox6 :=
   ⟨vec6 ⟨63, 24⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩,
    vec6 ⟨63, 24⟩ ⟨12, 4⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨12, 4⟩⟩
 

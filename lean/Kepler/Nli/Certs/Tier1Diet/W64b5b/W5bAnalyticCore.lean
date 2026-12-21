@@ -29,7 +29,7 @@ set_option maxHeartbeats 4000000
 /-! ## 1. `x4StarGt`, `x4StarLt`, and `scoutTaum` `AJ` Evaluators -/
 
 /-- Analytic `x4StarGtVal inv1pCtan lbSq` (3 `sqrt`, 0 `atan`; reuses the exact 12-QR seed hints). -/
-def evalX4StarGtAJ (inv1pCtan lbSq : QR) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalX4StarGtAJ (inv1pCtan lbSq : QR) (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [u0, u1, u2, u3, v0, v1, v2, v3, c0, c1, c2, c3] =>
     let m := aMulExt box
@@ -53,12 +53,12 @@ def evalX4StarGtAJ (inv1pCtan lbSq : QR) (sq : List QR) (box : SBox56) : Option 
   | _ => none
 
 /-- Analytic `-x4StarGtVal inv1pCtan ubSq`. -/
-def evalX4StarLtAJ (inv1pCtan ubSq : QR) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalX4StarLtAJ (inv1pCtan ubSq : QR) (sq : List QR) (box : SBox56) : Option AJ :=
   Option.map aNegL (evalX4StarGtAJ inv1pCtan ubSq sq box)
 
 /-- Analytic `scoutTaumVal cTan cTau` (4 `sqrt`, 2 Möbius `atan` + constant `atan(sc)`;
 reuses the exact 16-QR seed hints). -/
-def evalScoutTaumAJ (cTan cTau : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalScoutTaumAJ (cTan cTau : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [u0, u1, u2, u3, v0, v1, v2, v3, p0, p1, p2, p3, q0, q1, q2, q3] =>
     let m := aMulExt box
@@ -107,14 +107,14 @@ inductive W5bSpec where
   | x4StarLt (inv1pCtan ubSq : QR)
   | scoutTaum (cTan cTau : QR)
 
-def W5bSpec.eval (sp : W5bSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) : Option SJet56 :=
+noncomputable def W5bSpec.eval (sp : W5bSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) : Option SJet56 :=
   match sp with
   | .ext e => e.eval tags sqrts box
   | .x4StarGt c lb => Option.map (ajToSJet box) (evalX4StarGtAJ c lb sqrts box)
   | .x4StarLt c ub => Option.map (ajToSJet box) (evalX4StarLtAJ c ub sqrts box)
   | .scoutTaum ct cu => Option.map (ajToSJet box) (evalScoutTaumAJ ct cu tags sqrts box)
 
-def checkLeafW5b (sp : W5bSpec) (cur : CBox6) : LpTreeL2Plus → Bool
+noncomputable def checkLeafW5b (sp : W5bSpec) (cur : CBox6) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -135,7 +135,7 @@ def checkLeafW5b (sp : W5bSpec) (cur : CBox6) : LpTreeL2Plus → Bool
          | none => false)
   | _ => false
 
-def checkMonoStepW5b (sp : W5bSpec)
+noncomputable def checkMonoStepW5b (sp : W5bSpec)
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -143,7 +143,7 @@ def checkMonoStepW5b (sp : W5bSpec)
      | some root => sCheckMonoDir56 box root dim toHi
      | none => false)
 
-def checkConcaveStepW5b (sp : W5bSpec)
+noncomputable def checkConcaveStepW5b (sp : W5bSpec)
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -151,14 +151,14 @@ def checkConcaveStepW5b (sp : W5bSpec)
      | some root => sCheckConcave56 box root dim
      | none => false)
 
-def checkSimMonoAllW5b :
+noncomputable def checkSimMonoAllW5b :
     List W5bSpec → List Nat → List (List QR) → CBox6 → Fin 6 → Bool → Bool
   | [], [], [], _, _, _ => true
   | sp :: sps, t :: ts, sq :: sqs, cur, dim, toHi =>
       checkMonoStepW5b sp cur dim toHi t sq && checkSimMonoAllW5b sps ts sqs cur dim toHi
   | _, _, _, _, _, _ => false
 
-def checkSimTreeW5b
+noncomputable def checkSimTreeW5b
     (specs : List W5bSpec) (guard : Option LpGuard)
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → SimTreeL2Plus → Bool
   | cur, .k2t tags sqrts =>

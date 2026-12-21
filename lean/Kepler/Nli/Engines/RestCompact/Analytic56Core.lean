@@ -73,7 +73,7 @@ abbrev aAtan := AnalyticBase56.aAtan
 
 /-! ## 3. Exact 3-Var `invUps3` & Branch-Free `mulAJ3` / `mulAJ2` / `mulAJ1` -/
 
-def invUps3 (wa wb wc : Nat) (ya yb yc Ya Yb Yc xa xb xc Xa Xb Xc : SI) :
+noncomputable def invUps3 (wa wb wc : Nat) (ya yb yc Ya Yb Yc xa xb xc Xa Xb Xc : SI) :
     Option (J3 × SI × SI × SI × SI) :=
   let v := siSubK (siDblK (siDblK (siMul56K xa xb))) (let s := siSubK (siAddK xa xb) xc; siMul56K s s)
   let ga := siDblK (siDblK (siMul56K ya (siSubK (siAddK xb xc) xa)))
@@ -115,7 +115,7 @@ def invUps3 (wa wb wc : Nat) (ya yb yc Ya Yb Yc xa xb xc Xa Xb Xc : SI) :
   some (j, ziInfA iv (Nat.add gl2 (Nat.shiftRight (Nat.add q2 1) 1)),
         ziInfA j.ga ria, ziInfA j.gb rib, ziInfA j.gc ric)
 
-def mulAJ3_015 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
+noncomputable def mulAJ3_015 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h; let bv := B.v
   ⟨siMul56K av bv,
    ⟨siAddK (siMul56K B.ga av) (siMul56K ag.g0 bv), siAddK (siMul56K B.gb av) (siMul56K ag.g1 bv), siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siAddK (siMul56K B.gc av) (siMul56K ag.g5 bv)⟩,
@@ -141,7 +141,7 @@ def mulAJ3_015 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) :
     siAddK (siMul56K ah.h54 VB) (siMul56K pc PA.g4),
     siAddK (siAddK (siMul56K ah.h55 VB) (siMul56K B.hcc VA)) (siDblK (siMul56K pc PA.g5))⟩⟩
 
-def mulAJ3_024 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
+noncomputable def mulAJ3_024 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h; let bv := B.v
   ⟨siMul56K av bv,
    ⟨siAddK (siMul56K B.ga av) (siMul56K ag.g0 bv), siMul56K ag.g1 bv, siAddK (siMul56K B.gb av) (siMul56K ag.g2 bv), siMul56K ag.g3 bv, siAddK (siMul56K B.gc av) (siMul56K ag.g4 bv), siMul56K ag.g5 bv⟩,
@@ -167,7 +167,7 @@ def mulAJ3_024 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) :
     siAddK (siMul56K ah.h54 VB) (siMul56K PA.g5 pc),
     siMul56K ah.h55 VB⟩⟩
 
-def mulAJ3_123 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
+noncomputable def mulAJ3_123 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h; let bv := B.v
   ⟨siMul56K av bv,
    ⟨siMul56K ag.g0 bv, siAddK (siMul56K B.ga av) (siMul56K ag.g1 bv), siAddK (siMul56K B.gb av) (siMul56K ag.g2 bv), siAddK (siMul56K B.gc av) (siMul56K ag.g3 bv), siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
@@ -193,7 +193,7 @@ def mulAJ3_123 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) :
     siMul56K ah.h54 VB,
     siMul56K ah.h55 VB⟩⟩
 
-def mulAJ3_345 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
+noncomputable def mulAJ3_345 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h; let bv := B.v
   ⟨siMul56K av bv,
    ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siAddK (siMul56K B.ga av) (siMul56K ag.g3 bv), siAddK (siMul56K B.gb av) (siMul56K ag.g4 bv), siAddK (siMul56K B.gc av) (siMul56K ag.g5 bv)⟩,
@@ -219,109 +219,109 @@ def mulAJ3_345 (A : AJ) (VA : SI) (PA : FG) (B : J3) (VB : SI) (pa pb pc : SI) :
     siAddK (siAddK (siMul56K ah.h54 VB) (siMul56K B.hcb VA)) (siAddK (siMul56K pc PA.g4) (siMul56K PA.g5 pb)),
     siAddK (siAddK (siMul56K ah.h55 VB) (siMul56K B.hcc VA)) (siDblK (siMul56K pc PA.g5))⟩⟩
 
-def mulAJ2_01 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_01 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siAddK (siMul56K bga av) (siMul56K ag.g0 bv), siAddK (siMul56K bgb av) (siMul56K ag.g1 bv), siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siAddK (siAddK (siMul56K ah.h00 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g0)), siAddK (siAddK (siMul56K ah.h10 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g0) (siMul56K PA.g1 bpa)), siAddK (siAddK (siMul56K ah.h11 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g1)), siAddK (siMul56K ah.h20 bvb) (siMul56K PA.g2 bpa), siAddK (siMul56K ah.h21 bvb) (siMul56K PA.g2 bpb), siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K PA.g3 bpa), siAddK (siMul56K ah.h31 bvb) (siMul56K PA.g3 bpb), siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K PA.g4 bpa), siAddK (siMul56K ah.h41 bvb) (siMul56K PA.g4 bpb), siMul56K ah.h42 bvb, siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siAddK (siMul56K ah.h50 bvb) (siMul56K PA.g5 bpa), siAddK (siMul56K ah.h51 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h52 bvb, siMul56K ah.h53 bvb, siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_02 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_02 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siAddK (siMul56K bga av) (siMul56K ag.g0 bv), siMul56K ag.g1 bv, siAddK (siMul56K bgb av) (siMul56K ag.g2 bv), siMul56K ag.g3 bv, siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siAddK (siAddK (siMul56K ah.h00 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g0)), siAddK (siMul56K ah.h10 bvb) (siMul56K PA.g1 bpa), siMul56K ah.h11 bvb, siAddK (siAddK (siMul56K ah.h20 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g0) (siMul56K PA.g2 bpa)), siAddK (siMul56K ah.h21 bvb) (siMul56K bpb PA.g1), siAddK (siAddK (siMul56K ah.h22 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g2)), siAddK (siMul56K ah.h30 bvb) (siMul56K PA.g3 bpa), siMul56K ah.h31 bvb, siAddK (siMul56K ah.h32 bvb) (siMul56K PA.g3 bpb), siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K PA.g4 bpa), siMul56K ah.h41 bvb, siAddK (siMul56K ah.h42 bvb) (siMul56K PA.g4 bpb), siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siAddK (siMul56K ah.h50 bvb) (siMul56K PA.g5 bpa), siMul56K ah.h51 bvb, siAddK (siMul56K ah.h52 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h53 bvb, siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_04 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_04 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siAddK (siMul56K bga av) (siMul56K ag.g0 bv), siMul56K ag.g1 bv, siMul56K ag.g2 bv, siMul56K ag.g3 bv, siAddK (siMul56K bgb av) (siMul56K ag.g4 bv), siMul56K ag.g5 bv⟩,
    ⟨siAddK (siAddK (siMul56K ah.h00 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g0)), siAddK (siMul56K ah.h10 bvb) (siMul56K PA.g1 bpa), siMul56K ah.h11 bvb, siAddK (siMul56K ah.h20 bvb) (siMul56K PA.g2 bpa), siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K PA.g3 bpa), siMul56K ah.h31 bvb, siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siAddK (siAddK (siMul56K ah.h40 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g0) (siMul56K PA.g4 bpa)), siAddK (siMul56K ah.h41 bvb) (siMul56K bpb PA.g1), siAddK (siMul56K ah.h42 bvb) (siMul56K bpb PA.g2), siAddK (siMul56K ah.h43 bvb) (siMul56K bpb PA.g3), siAddK (siAddK (siMul56K ah.h44 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g4)), siAddK (siMul56K ah.h50 bvb) (siMul56K PA.g5 bpa), siMul56K ah.h51 bvb, siMul56K ah.h52 bvb, siMul56K ah.h53 bvb, siAddK (siMul56K ah.h54 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_05 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_05 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siAddK (siMul56K bga av) (siMul56K ag.g0 bv), siMul56K ag.g1 bv, siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siAddK (siMul56K bgb av) (siMul56K ag.g5 bv)⟩,
    ⟨siAddK (siAddK (siMul56K ah.h00 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g0)), siAddK (siMul56K ah.h10 bvb) (siMul56K PA.g1 bpa), siMul56K ah.h11 bvb, siAddK (siMul56K ah.h20 bvb) (siMul56K PA.g2 bpa), siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K PA.g3 bpa), siMul56K ah.h31 bvb, siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K PA.g4 bpa), siMul56K ah.h41 bvb, siMul56K ah.h42 bvb, siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siAddK (siAddK (siMul56K ah.h50 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g0) (siMul56K PA.g5 bpa)), siAddK (siMul56K ah.h51 bvb) (siMul56K bpb PA.g1), siAddK (siMul56K ah.h52 bvb) (siMul56K bpb PA.g2), siAddK (siMul56K ah.h53 bvb) (siMul56K bpb PA.g3), siAddK (siMul56K ah.h54 bvb) (siMul56K bpb PA.g4), siAddK (siAddK (siMul56K ah.h55 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g5))⟩⟩
 
-def mulAJ2_12 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_12 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siAddK (siMul56K bga av) (siMul56K ag.g1 bv), siAddK (siMul56K bgb av) (siMul56K ag.g2 bv), siMul56K ag.g3 bv, siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siAddK (siMul56K ah.h10 bvb) (siMul56K bpa PA.g0), siAddK (siAddK (siMul56K ah.h11 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g1)), siAddK (siMul56K ah.h20 bvb) (siMul56K bpb PA.g0), siAddK (siAddK (siMul56K ah.h21 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g1) (siMul56K PA.g2 bpa)), siAddK (siAddK (siMul56K ah.h22 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g2)), siMul56K ah.h30 bvb, siAddK (siMul56K ah.h31 bvb) (siMul56K PA.g3 bpa), siAddK (siMul56K ah.h32 bvb) (siMul56K PA.g3 bpb), siMul56K ah.h33 bvb,
     siMul56K ah.h40 bvb, siAddK (siMul56K ah.h41 bvb) (siMul56K PA.g4 bpa), siAddK (siMul56K ah.h42 bvb) (siMul56K PA.g4 bpb), siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siMul56K ah.h50 bvb, siAddK (siMul56K ah.h51 bvb) (siMul56K PA.g5 bpa), siAddK (siMul56K ah.h52 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h53 bvb, siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_13 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_13 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siAddK (siMul56K bga av) (siMul56K ag.g1 bv), siMul56K ag.g2 bv, siAddK (siMul56K bgb av) (siMul56K ag.g3 bv), siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siAddK (siMul56K ah.h10 bvb) (siMul56K bpa PA.g0), siAddK (siAddK (siMul56K ah.h11 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g1)), siMul56K ah.h20 bvb, siAddK (siMul56K ah.h21 bvb) (siMul56K PA.g2 bpa), siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K bpb PA.g0), siAddK (siAddK (siMul56K ah.h31 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g1) (siMul56K PA.g3 bpa)), siAddK (siMul56K ah.h32 bvb) (siMul56K bpb PA.g2), siAddK (siAddK (siMul56K ah.h33 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g3)),
     siMul56K ah.h40 bvb, siAddK (siMul56K ah.h41 bvb) (siMul56K PA.g4 bpa), siMul56K ah.h42 bvb, siAddK (siMul56K ah.h43 bvb) (siMul56K PA.g4 bpb), siMul56K ah.h44 bvb, siMul56K ah.h50 bvb, siAddK (siMul56K ah.h51 bvb) (siMul56K PA.g5 bpa), siMul56K ah.h52 bvb, siAddK (siMul56K ah.h53 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_15 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_15 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siAddK (siMul56K bga av) (siMul56K ag.g1 bv), siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siAddK (siMul56K bgb av) (siMul56K ag.g5 bv)⟩,
    ⟨siMul56K ah.h00 bvb, siAddK (siMul56K ah.h10 bvb) (siMul56K bpa PA.g0), siAddK (siAddK (siMul56K ah.h11 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g1)), siMul56K ah.h20 bvb, siAddK (siMul56K ah.h21 bvb) (siMul56K PA.g2 bpa), siMul56K ah.h22 bvb, siMul56K ah.h30 bvb, siAddK (siMul56K ah.h31 bvb) (siMul56K PA.g3 bpa), siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siMul56K ah.h40 bvb, siAddK (siMul56K ah.h41 bvb) (siMul56K PA.g4 bpa), siMul56K ah.h42 bvb, siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siAddK (siMul56K ah.h50 bvb) (siMul56K bpb PA.g0), siAddK (siAddK (siMul56K ah.h51 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g1) (siMul56K PA.g5 bpa)), siAddK (siMul56K ah.h52 bvb) (siMul56K bpb PA.g2), siAddK (siMul56K ah.h53 bvb) (siMul56K bpb PA.g3), siAddK (siMul56K ah.h54 bvb) (siMul56K bpb PA.g4), siAddK (siAddK (siMul56K ah.h55 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g5))⟩⟩
 
-def mulAJ2_23 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_23 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siAddK (siMul56K bga av) (siMul56K ag.g2 bv), siAddK (siMul56K bgb av) (siMul56K ag.g3 bv), siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siAddK (siMul56K ah.h20 bvb) (siMul56K bpa PA.g0), siAddK (siMul56K ah.h21 bvb) (siMul56K bpa PA.g1), siAddK (siAddK (siMul56K ah.h22 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g2)), siAddK (siMul56K ah.h30 bvb) (siMul56K bpb PA.g0), siAddK (siMul56K ah.h31 bvb) (siMul56K bpb PA.g1), siAddK (siAddK (siMul56K ah.h32 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g2) (siMul56K PA.g3 bpa)), siAddK (siAddK (siMul56K ah.h33 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g3)),
     siMul56K ah.h40 bvb, siMul56K ah.h41 bvb, siAddK (siMul56K ah.h42 bvb) (siMul56K PA.g4 bpa), siAddK (siMul56K ah.h43 bvb) (siMul56K PA.g4 bpb), siMul56K ah.h44 bvb, siMul56K ah.h50 bvb, siMul56K ah.h51 bvb, siAddK (siMul56K ah.h52 bvb) (siMul56K PA.g5 bpa), siAddK (siMul56K ah.h53 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_24 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_24 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siAddK (siMul56K bga av) (siMul56K ag.g2 bv), siMul56K ag.g3 bv, siAddK (siMul56K bgb av) (siMul56K ag.g4 bv), siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siAddK (siMul56K ah.h20 bvb) (siMul56K bpa PA.g0), siAddK (siMul56K ah.h21 bvb) (siMul56K bpa PA.g1), siAddK (siAddK (siMul56K ah.h22 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g2)), siMul56K ah.h30 bvb, siMul56K ah.h31 bvb, siAddK (siMul56K ah.h32 bvb) (siMul56K PA.g3 bpa), siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K bpb PA.g0), siAddK (siMul56K ah.h41 bvb) (siMul56K bpb PA.g1), siAddK (siAddK (siMul56K ah.h42 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g2) (siMul56K PA.g4 bpa)), siAddK (siMul56K ah.h43 bvb) (siMul56K bpb PA.g3), siAddK (siAddK (siMul56K ah.h44 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g4)), siMul56K ah.h50 bvb, siMul56K ah.h51 bvb, siAddK (siMul56K ah.h52 bvb) (siMul56K PA.g5 bpa), siMul56K ah.h53 bvb, siAddK (siMul56K ah.h54 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_34 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_34 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siAddK (siMul56K bga av) (siMul56K ag.g3 bv), siAddK (siMul56K bgb av) (siMul56K ag.g4 bv), siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siMul56K ah.h20 bvb, siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K bpa PA.g0), siAddK (siMul56K ah.h31 bvb) (siMul56K bpa PA.g1), siAddK (siMul56K ah.h32 bvb) (siMul56K bpa PA.g2), siAddK (siAddK (siMul56K ah.h33 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g3)),
     siAddK (siMul56K ah.h40 bvb) (siMul56K bpb PA.g0), siAddK (siMul56K ah.h41 bvb) (siMul56K bpb PA.g1), siAddK (siMul56K ah.h42 bvb) (siMul56K bpb PA.g2), siAddK (siAddK (siMul56K ah.h43 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g3) (siMul56K PA.g4 bpa)), siAddK (siAddK (siMul56K ah.h44 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g4)), siMul56K ah.h50 bvb, siMul56K ah.h51 bvb, siMul56K ah.h52 bvb, siAddK (siMul56K ah.h53 bvb) (siMul56K PA.g5 bpa), siAddK (siMul56K ah.h54 bvb) (siMul56K PA.g5 bpb), siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ2_35 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_35 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siAddK (siMul56K bga av) (siMul56K ag.g3 bv), siMul56K ag.g4 bv, siAddK (siMul56K bgb av) (siMul56K ag.g5 bv)⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siMul56K ah.h20 bvb, siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K bpa PA.g0), siAddK (siMul56K ah.h31 bvb) (siMul56K bpa PA.g1), siAddK (siMul56K ah.h32 bvb) (siMul56K bpa PA.g2), siAddK (siAddK (siMul56K ah.h33 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g3)),
     siMul56K ah.h40 bvb, siMul56K ah.h41 bvb, siMul56K ah.h42 bvb, siAddK (siMul56K ah.h43 bvb) (siMul56K PA.g4 bpa), siMul56K ah.h44 bvb, siAddK (siMul56K ah.h50 bvb) (siMul56K bpb PA.g0), siAddK (siMul56K ah.h51 bvb) (siMul56K bpb PA.g1), siAddK (siMul56K ah.h52 bvb) (siMul56K bpb PA.g2), siAddK (siAddK (siMul56K ah.h53 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g3) (siMul56K PA.g5 bpa)), siAddK (siMul56K ah.h54 bvb) (siMul56K bpb PA.g4), siAddK (siAddK (siMul56K ah.h55 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g5))⟩⟩
 
-def mulAJ2_45 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
+noncomputable def mulAJ2_45 (A : AJ) (VA : SI) (PA : FG) (bv bga bgb bvb bpa bpb bhaa bhba bhbb : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siMul56K ag.g3 bv, siAddK (siMul56K bga av) (siMul56K ag.g4 bv), siAddK (siMul56K bgb av) (siMul56K ag.g5 bv)⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siMul56K ah.h20 bvb, siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siMul56K ah.h30 bvb, siMul56K ah.h31 bvb, siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K bpa PA.g0), siAddK (siMul56K ah.h41 bvb) (siMul56K bpa PA.g1), siAddK (siMul56K ah.h42 bvb) (siMul56K bpa PA.g2), siAddK (siMul56K ah.h43 bvb) (siMul56K bpa PA.g3), siAddK (siAddK (siMul56K ah.h44 bvb) (siMul56K bhaa VA)) (siDblK (siMul56K bpa PA.g4)), siAddK (siMul56K ah.h50 bvb) (siMul56K bpb PA.g0), siAddK (siMul56K ah.h51 bvb) (siMul56K bpb PA.g1), siAddK (siMul56K ah.h52 bvb) (siMul56K bpb PA.g2), siAddK (siMul56K ah.h53 bvb) (siMul56K bpb PA.g3), siAddK (siAddK (siMul56K ah.h54 bvb) (siMul56K bhba VA)) (siAddK (siMul56K bpb PA.g4) (siMul56K PA.g5 bpa)), siAddK (siAddK (siMul56K ah.h55 bvb) (siMul56K bhbb VA)) (siDblK (siMul56K bpb PA.g5))⟩⟩
 
-def mulAJ1_0 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
+noncomputable def mulAJ1_0 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siAddK (siMul56K bg av) (siMul56K ag.g0 bv), siMul56K ag.g1 bv, siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siAddK (siAddK (siMul56K ah.h00 bvb) (siMul56K bh VA)) (siDblK (siMul56K bp PA.g0)), siAddK (siMul56K ah.h10 bvb) (siMul56K PA.g1 bp), siMul56K ah.h11 bvb, siAddK (siMul56K ah.h20 bvb) (siMul56K PA.g2 bp), siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K PA.g3 bp), siMul56K ah.h31 bvb, siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K PA.g4 bp), siMul56K ah.h41 bvb, siMul56K ah.h42 bvb, siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siAddK (siMul56K ah.h50 bvb) (siMul56K PA.g5 bp), siMul56K ah.h51 bvb, siMul56K ah.h52 bvb, siMul56K ah.h53 bvb, siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ1_1 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
+noncomputable def mulAJ1_1 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siAddK (siMul56K bg av) (siMul56K ag.g1 bv), siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siAddK (siMul56K ah.h10 bvb) (siMul56K bp PA.g0), siAddK (siAddK (siMul56K ah.h11 bvb) (siMul56K bh VA)) (siDblK (siMul56K bp PA.g1)), siMul56K ah.h20 bvb, siAddK (siMul56K ah.h21 bvb) (siMul56K PA.g2 bp), siMul56K ah.h22 bvb, siMul56K ah.h30 bvb, siAddK (siMul56K ah.h31 bvb) (siMul56K PA.g3 bp), siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siMul56K ah.h40 bvb, siAddK (siMul56K ah.h41 bvb) (siMul56K PA.g4 bp), siMul56K ah.h42 bvb, siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siMul56K ah.h50 bvb, siAddK (siMul56K ah.h51 bvb) (siMul56K PA.g5 bp), siMul56K ah.h52 bvb, siMul56K ah.h53 bvb, siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ1_2 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
+noncomputable def mulAJ1_2 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siAddK (siMul56K bg av) (siMul56K ag.g2 bv), siMul56K ag.g3 bv, siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siAddK (siMul56K ah.h20 bvb) (siMul56K bp PA.g0), siAddK (siMul56K ah.h21 bvb) (siMul56K bp PA.g1), siAddK (siAddK (siMul56K ah.h22 bvb) (siMul56K bh VA)) (siDblK (siMul56K bp PA.g2)), siMul56K ah.h30 bvb, siMul56K ah.h31 bvb, siAddK (siMul56K ah.h32 bvb) (siMul56K PA.g3 bp), siMul56K ah.h33 bvb,
     siMul56K ah.h40 bvb, siMul56K ah.h41 bvb, siAddK (siMul56K ah.h42 bvb) (siMul56K PA.g4 bp), siMul56K ah.h43 bvb, siMul56K ah.h44 bvb, siMul56K ah.h50 bvb, siMul56K ah.h51 bvb, siAddK (siMul56K ah.h52 bvb) (siMul56K PA.g5 bp), siMul56K ah.h53 bvb, siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ1_3 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
+noncomputable def mulAJ1_3 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siAddK (siMul56K bg av) (siMul56K ag.g3 bv), siMul56K ag.g4 bv, siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siMul56K ah.h20 bvb, siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siAddK (siMul56K ah.h30 bvb) (siMul56K bp PA.g0), siAddK (siMul56K ah.h31 bvb) (siMul56K bp PA.g1), siAddK (siMul56K ah.h32 bvb) (siMul56K bp PA.g2), siAddK (siAddK (siMul56K ah.h33 bvb) (siMul56K bh VA)) (siDblK (siMul56K bp PA.g3)),
     siMul56K ah.h40 bvb, siMul56K ah.h41 bvb, siMul56K ah.h42 bvb, siAddK (siMul56K ah.h43 bvb) (siMul56K PA.g4 bp), siMul56K ah.h44 bvb, siMul56K ah.h50 bvb, siMul56K ah.h51 bvb, siMul56K ah.h52 bvb, siAddK (siMul56K ah.h53 bvb) (siMul56K PA.g5 bp), siMul56K ah.h54 bvb, siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ1_4 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
+noncomputable def mulAJ1_4 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siMul56K ag.g3 bv, siAddK (siMul56K bg av) (siMul56K ag.g4 bv), siMul56K ag.g5 bv⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siMul56K ah.h20 bvb, siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siMul56K ah.h30 bvb, siMul56K ah.h31 bvb, siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
     siAddK (siMul56K ah.h40 bvb) (siMul56K bp PA.g0), siAddK (siMul56K ah.h41 bvb) (siMul56K bp PA.g1), siAddK (siMul56K ah.h42 bvb) (siMul56K bp PA.g2), siAddK (siMul56K ah.h43 bvb) (siMul56K bp PA.g3), siAddK (siAddK (siMul56K ah.h44 bvb) (siMul56K bh VA)) (siDblK (siMul56K bp PA.g4)), siMul56K ah.h50 bvb, siMul56K ah.h51 bvb, siMul56K ah.h52 bvb, siMul56K ah.h53 bvb, siAddK (siMul56K ah.h54 bvb) (siMul56K PA.g5 bp), siMul56K ah.h55 bvb⟩⟩
 
-def mulAJ1_5 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
+noncomputable def mulAJ1_5 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   ⟨siMul56K av bv, ⟨siMul56K ag.g0 bv, siMul56K ag.g1 bv, siMul56K ag.g2 bv, siMul56K ag.g3 bv, siMul56K ag.g4 bv, siAddK (siMul56K bg av) (siMul56K ag.g5 bv)⟩,
    ⟨siMul56K ah.h00 bvb, siMul56K ah.h10 bvb, siMul56K ah.h11 bvb, siMul56K ah.h20 bvb, siMul56K ah.h21 bvb, siMul56K ah.h22 bvb, siMul56K ah.h30 bvb, siMul56K ah.h31 bvb, siMul56K ah.h32 bvb, siMul56K ah.h33 bvb,
@@ -329,11 +329,11 @@ def mulAJ1_5 (A : AJ) (VA : SI) (PA : FG) (bv bg bvb bp bh : SI) : AJ :=
 
 /-! ## 4. Analytic `dx_0..dx_5` and `Delta` -/
 
-@[inline] def mkDxV (x1 x2 x3 x4 x5 x6 S : SI) : SI :=
+@[inline] noncomputable def mkDxV (x1 x2 x3 x4 x5 x6 S : SI) : SI :=
   siAddK (siMul56K (siSubK x5 x3) (siSubK x2 x6))
     (siMul56K x1 (siSubK (siSubK S (siDblK x1)) (siAddK (siDblK x4) x4)))
 
-def mkDx0A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
+noncomputable def mkDx0A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let v := mkDxV x3 x2 x4 x0 x5 x1 S
   let d0 := siNegK (siDblK x3)
@@ -355,7 +355,7 @@ def mkDx0A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
        .zero, y41, siNegK y42, y43, siDblK D4,
        .zero, siNegK y51, y52, y53, .zero, siDblK D5⟩⟩
 
-def mkDx1A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
+noncomputable def mkDx1A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let v := mkDxV x4 x0 x5 x1 x3 x2 S
   let d0 := siSubK (siAddK (x3) (x4)) (x5)
@@ -377,7 +377,7 @@ def mkDx1A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
        y40, siNegK (siDblK y41), y42, y43, siSubK (siDblK D4) (siDblK (siDblK (siDblK X4))),
        siNegK y50, .zero, y52, .zero, y54, siDblK D5⟩⟩
 
-def mkDx2A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
+noncomputable def mkDx2A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let v := mkDxV x5 x0 x4 x2 x3 x1 S
   let d0 := siSubK (siAddK (x3) (x5)) (x4)
@@ -399,7 +399,7 @@ def mkDx2A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
        siNegK y40, y41, .zero, .zero, siDblK D4,
        y50, y51, siNegK (siDblK y52), y53, y54, siSubK (siDblK D5) (siDblK (siDblK (siDblK X5)))⟩⟩
 
-def mkDx3A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
+noncomputable def mkDx3A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let v := mkDxV x0 x1 x2 x3 x4 x5 S
   let d0 := siSubK (siAddK (siAddK (siAddK (x1) (x2)) (x4)) (x5)) (siAddK (siDblK x0) (siDblK x3))
@@ -421,7 +421,7 @@ def mkDx3A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
        y40, y41, .zero, .zero, siDblK D4,
        y50, .zero, y52, .zero, siNegK y54, siDblK D5⟩⟩
 
-def mkDx4A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
+noncomputable def mkDx4A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let v := mkDxV x1 x2 x0 x4 x5 x3 S
   let d0 := siSubK (siAddK (x1) (x3)) (x2)
@@ -443,7 +443,7 @@ def mkDx4A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
        .zero, siNegK (siDblK y41), .zero, .zero, siDblK D4,
        .zero, y51, y52, siNegK y53, .zero, siDblK D5⟩⟩
 
-def mkDx5A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
+noncomputable def mkDx5A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let v := mkDxV x2 x0 x1 x5 x3 x4 S
   let d0 := siSubK (siAddK (x2) (x3)) (x1)
@@ -465,7 +465,7 @@ def mkDx5A (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 S
        .zero, y41, y42, siNegK y43, siDblK D4,
        .zero, .zero, siNegK (siDblK y52), .zero, .zero, siDblK D5⟩⟩
 
-def mkDeltaA (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5
+noncomputable def mkDeltaA (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5
     dx0v dx1v dx2v dx3v dx4v dx5v
     y10 y20 y21 y30 y31 y32 y40 y41 y42 y43 y50 y51 y52 y53 y54 : SI) : AJ :=
   let a1 := siSubK (siAddK x1 x2) x3; let a2 := siSubK (siAddK x0 x2) x4; let a3 := siSubK (siAddK x0 x1) x5
@@ -507,20 +507,20 @@ abbrev a4Mm1Pi : SI := AnalyticBase56.si4Mm1Pi
 abbrev aGchi0 : SI := AnalyticBase56.siGchi0
 abbrev aGchi1 : SI := AnalyticBase56.siGchi1
 abbrev aOne : SI := AnalyticBase56.siOne
-def aC1_12 : SI := siPackQR56K ⟨1, 11⟩
-def aC63_25 : SI := siPackQR56K ⟨63, 24⟩
-def aCHalf : SI := siPackQR56K ⟨1, 1⟩
-def aC63_50 : SI := siPackQR56K ⟨63, 49⟩
-def aCBump : SI := siPackQR56K ⟨125000, 106928⟩
-def aC2hP : SI := siPackQR56K ⟨6627, 2499⟩
-def aC2hMHi : SI := siPackQR56K ⟨15397, 6249⟩
+noncomputable def aC1_12 : SI := siPackQR56K ⟨1, 11⟩
+noncomputable def aC63_25 : SI := siPackQR56K ⟨63, 24⟩
+noncomputable def aCHalf : SI := siPackQR56K ⟨1, 1⟩
+noncomputable def aC63_50 : SI := siPackQR56K ⟨63, 49⟩
+noncomputable def aCBump : SI := siPackQR56K ⟨125000, 106928⟩
+noncomputable def aC2hP : SI := siPackQR56K ⟨6627, 2499⟩
+noncomputable def aC2hMHi : SI := siPackQR56K ⟨15397, 6249⟩
 abbrev aCTwo : SI := AnalyticBase56.siTwo
 
 /-- Möbius-cancelled dihedral jet `dihYPerm k` using `sD` (`sqrt Delta`), `sD_vb`, `sD_pb`, and `dx_opp`:
 - `sm = 0`: `pi/2 + atan(-dx_opp / (2 * y_k * sD))` (1 inv + 1 mul)
 - `sm = 1`: `pi/4 + atan((2 * y_k * sD - dx_opp) / (2 * y_k * sD + dx_opp))` (1 inv + 1 mul)
 - `sm = 2`: `3*pi/4 + atan((-dx_opp - 2 * y_k * sD) / (2 * y_k * sD - dx_opp))` (1 inv + 1 mul). -/
-def mulByYk (k : Nat) (Yk yk : SI) (A : AJ) (VA : SI) (PA : FG) : AJ :=
+noncomputable def mulByYk (k : Nat) (Yk yk : SI) (A : AJ) (VA : SI) (PA : FG) : AJ :=
   match k with
   | 0 => mulAJ1_0 A VA PA yk aOne Yk aOne .zero
   | 1 => mulAJ1_1 A VA PA yk aOne Yk aOne .zero
@@ -529,7 +529,7 @@ def mulByYk (k : Nat) (Yk yk : SI) (A : AJ) (VA : SI) (PA : FG) : AJ :=
   | 4 => mulAJ1_4 A VA PA yk aOne Yk aOne .zero
   | _ => mulAJ1_5 A VA PA yk aOne Yk aOne .zero
 
-def evalDihMobius (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sD_vb : SI) (sD_pb : FG)
+noncomputable def evalDihMobius (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sD_vb : SI) (sD_pb : FG)
     (dxOpp : AJ) (sm : Nat) : Option AJ :=
   let den0 := mulByYk k Yk yk (aDbl sD) (siDblK sD_vb) (fgDbl sD_pb)
   AnalyticBase56.evalDihMobiusFromDen box den0 dxOpp sm
@@ -537,7 +537,7 @@ def evalDihMobius (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sD_vb : SI) (
 /-! ## 6. General `evalRestDerivAnalytic56` & `evalRestGamma4Analytic56` -/
 
 /-- Branch-free dispatch for `dx * (y_k * diffC(cfg, axis, k))` (pure 2-var multiplier!). -/
-def mulDxBy2Term (_box : SBox56) (cfg : RestFormulaCfg) (axis k : Fin 6)
+noncomputable def mulDxBy2Term (_box : SBox56) (cfg : RestFormulaCfg) (axis k : Fin 6)
     (ya Ya : SI) (waN : Nat) (yk Yk : SI) (wkN : Nat) (gQ cB : SI)
     (dx : AJ) (dvb : SI) (dpb : FG) : AJ :=
   let lma := cfg.lmMask axis
@@ -616,7 +616,7 @@ def mulDxBy2Term (_box : SBox56) (cfg : RestFormulaCfg) (axis k : Fin 6)
   | _, _ => dx
 
 /-- Exact 2-var jet for `2 * diffC(cfg, axis, opp) * y_opp`. -/
-def mkOppTermAJ (cfg : RestFormulaCfg) (axis opp : Fin 6) (ya Ya yk Yk gQ cB : SI) : AJ :=
+noncomputable def mkOppTermAJ (cfg : RestFormulaCfg) (axis opp : Fin 6) (ya Ya yk Yk gQ cB : SI) : AJ :=
   let lma := cfg.lmMask axis; let lmk := cfg.lmMask opp
   let g0q := siMul56K aGchi0 gQ; let g1q := siMul56K aGchi1 gQ
   let (dV, dgK, dgA, dhKA, dpK, dpA) :=
@@ -661,7 +661,7 @@ def mkOppTermAJ (cfg : RestFormulaCfg) (axis opp : Fin 6) (ya Ya yk Yk gQ cB : S
        hSet 4 0, hSet 4 1, hSet 4 2, hSet 4 3, hSet 4 4, hSet 5 0, hSet 5 1, hSet 5 2, hSet 5 3, hSet 5 4, hSet 5 5⟩⟩
 
 /-- General analytic evaluator for `restDerivTarget axis cfg` (ALL 6 axes, ALL `RestFormulaCfg`). -/
-def evalRestDerivAJ (axis : Fin 6) (cfg : RestFormulaCfg) (sm : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalRestDerivAJ (axis : Fin 6) (cfg : RestFormulaCfg) (sm : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   let (s0, s1, s2, s3) := unpackSqrt4 sq
   let gQ := siPackQR56K cfg.gQ
   let g12 := siPackQR56K (cfg.gQ.mul ⟨1, 11⟩)
@@ -750,7 +750,7 @@ def evalRestDerivAJ (axis : Fin 6) (cfg : RestFormulaCfg) (sm : Nat) (sq : List 
     else some acc
 
 /-- General analytic evaluator for `restGamma4Target cfg` (ALL `RestFormulaCfg`). -/
-def evalRestGamma4AJ (cfg : RestFormulaCfg) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalRestGamma4AJ (cfg : RestFormulaCfg) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   let (s0, s1, s2, s3) := unpackSqrt4 sq
   let gQ := siPackQR56K cfg.gQ
   let negG := siNegK gQ
@@ -834,7 +834,7 @@ def evalRestGamma4AJ (cfg : RestFormulaCfg) (sig : Nat) (sq : List QR) (box : SB
   some out
 
 /-- Ball-augmented `gamma4` for `GLFVCVK4` Part E1. -/
-def evalRestGamma4BallAJ (cfg : RestFormulaCfg) (cBall : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalRestGamma4BallAJ (cfg : RestFormulaCfg) (cBall : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   Option.casesOn (evalRestGamma4AJ cfg sig sq box) none fun g4 =>
   let cb := siPackQR56K cBall
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
@@ -856,7 +856,7 @@ def evalRestGamma4BallAJ (cfg : RestFormulaCfg) (cBall : QR) (sig : Nat) (sq : L
      h.h50, h.h51, h.h52, h.h53, h.h54, siAddK h.h55 neg2cb⟩⟩
 
 /-- Ball-augmented Schläfli derivative for `GLFVCVK4` Part E1. -/
-def evalRestDerivBallAJ (axis : Fin 6) (cfg : RestFormulaCfg) (cBall : QR) (sm : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalRestDerivBallAJ (axis : Fin 6) (cfg : RestFormulaCfg) (cBall : QR) (sm : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   let (s0, s1, s2, s3) := unpackSqrt4 sq
   Option.casesOn (evalRestDerivAJ axis cfg sm sq box) none fun drv =>
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
@@ -905,7 +905,7 @@ inductive RestAnalyticSpec where
   | derivBall (axis : Fin 6) (cfg : RestFormulaCfg) (cBall : QR)
   | dag (mk : Nat → List QR → List (NNode 6))
 
-def RestAnalyticSpec.eval (sp : RestAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
+noncomputable def RestAnalyticSpec.eval (sp : RestAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
     Option SJet56 :=
   match sp with
   | .gamma4 cfg => Option.map (ajToSJet box) (evalRestGamma4AJ cfg tags sqrts box)
@@ -914,7 +914,7 @@ def RestAnalyticSpec.eval (sp : RestAnalyticSpec) (tags : Nat) (sqrts : List QR)
   | .derivBall axis cfg cBall => Option.map (ajToSJet box) (evalRestDerivBallAJ axis cfg cBall tags sqrts box)
   | .dag mk => sEvalRoot56 true oxLit7S56 box (mk tags sqrts)
 
-def checkRestLeafAnalytic56 (sp : RestAnalyticSpec) (cur : CBox6) : RestTree → Bool
+noncomputable def checkRestLeafAnalytic56 (sp : RestAnalyticSpec) (cur : CBox6) : RestTree → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -935,7 +935,7 @@ def checkRestLeafAnalytic56 (sp : RestAnalyticSpec) (cur : CBox6) : RestTree →
          | none => false)
   | _ => false
 
-def checkRestMonoStepAnalytic56 (sp : RestAnalyticSpec)
+noncomputable def checkRestMonoStepAnalytic56 (sp : RestAnalyticSpec)
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -943,7 +943,7 @@ def checkRestMonoStepAnalytic56 (sp : RestAnalyticSpec)
      | some root => sCheckMonoDir56 box root dim toHi
      | none => false)
 
-def checkRestConcaveStepAnalytic56 (sp : RestAnalyticSpec)
+noncomputable def checkRestConcaveStepAnalytic56 (sp : RestAnalyticSpec)
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
   Bool.casesOn (boxValidB cur.lo cur.hi) false
     (let box := mkSBox56 cur
@@ -951,7 +951,7 @@ def checkRestConcaveStepAnalytic56 (sp : RestAnalyticSpec)
      | some root => sCheckConcave56 box root dim
      | none => false)
 
-def checkRestTreeAnalytic56
+noncomputable def checkRestTreeAnalytic56
     (specs : List RestAnalyticSpec)
     (cgs : List CornerGuardKind)
     (ords : List (Fin 6 × Fin 6))

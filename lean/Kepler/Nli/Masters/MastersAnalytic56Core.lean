@@ -28,7 +28,7 @@ set_option maxRecDepth 200000
 set_option maxHeartbeats 4000000
 
 /-- Closed-form analytic `AJ` for `deltaXY`. -/
-def evalDeltaPosAJ (box : SBox56) : AJ :=
+noncomputable def evalDeltaPosAJ (box : SBox56) : AJ :=
   let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
   let y3 := box.c.c3; let y4 := box.c.c4; let y5 := box.c.c5
   let w0 := box.w.w0; let w1 := box.w.w1; let w2 := box.w.w2
@@ -58,7 +58,7 @@ inductive MastersAnalyticSpec where
   | deriv (axis : Fin 6) (cfg : RestFormulaCfg)
   | gamma4 (cfg : RestFormulaCfg)
 
-def MastersAnalyticSpec.eval (sp : MastersAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
+noncomputable def MastersAnalyticSpec.eval (sp : MastersAnalyticSpec) (tags : Nat) (sqrts : List QR) (box : SBox56) :
     Option AJ :=
   match sp with
   | .rad2Gt2 => none
@@ -66,7 +66,7 @@ def MastersAnalyticSpec.eval (sp : MastersAnalyticSpec) (tags : Nat) (sqrts : Li
   | .deriv axis cfg => evalRestDerivAJ axis cfg tags sqrts box
   | .gamma4 cfg => evalRestGamma4AJ cfg tags sqrts box
 
-def checkMastersLeaf (sp : MastersAnalyticSpec) (cur : CBox6) : RestTree → Bool
+noncomputable def checkMastersLeaf (sp : MastersAnalyticSpec) (cur : CBox6) : RestTree → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -87,7 +87,7 @@ def checkMastersLeaf (sp : MastersAnalyticSpec) (cur : CBox6) : RestTree → Boo
          | none => false)
   | _ => false
 
-def checkMastersTree (specs : List MastersAnalyticSpec) : CBox6 → RestTree → Bool
+noncomputable def checkMastersTree (specs : List MastersAnalyticSpec) : CBox6 → RestTree → Bool
   | cur, .k2t tags sqrts =>
       match specs[0]? with
       | some sp => checkMastersLeaf sp cur (.k2t tags sqrts)
