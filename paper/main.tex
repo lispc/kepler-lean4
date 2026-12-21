@@ -142,11 +142,11 @@
 \maketitle
 
 \begin{abstract}
-We present \texttt{kepler-lean4} (\texttt{v2.1.0}), an end-to-end, unconditional formal proof of the Kepler conjecture in Lean~4 (\texttt{v4.37.0}) and Mathlib.
+We present \texttt{kepler-lean4} (\texttt{v2.4.0}), an end-to-end, unconditional formal proof of the Kepler conjecture in Lean~4 (\texttt{v4.37.0}) and Mathlib.
 Every exported top-level theorem in \code{Kepler.Final} and the standalone single-page specification \code{Kepler.Spec} depends strictly on Lean~4's Standard Three axioms \StdThree{}, with zero \code{sorryAx}, zero \code{native\_decide} (\code{Lean.ofReduceBool}), zero custom or cross-prover axioms, and zero \code{unsafe}, \code{implemented\_by}, or \code{@[extern]} escapes.
-Motivated directly by Hales' 2024 critical retrospective on the Flyspeck project, our formalization eliminates Flyspeck's dual-prover split between HOL Light and Isabelle/HOL, removes Isabelle's \code{by eval} code-generator trust gap, replaces the historical 585-shard \code{native\_decide} graph enumeration with pure-kernel constructive Jordan peeling (\code{StaticPeel}) and bit-packed Iso-DAG replay (\code{StaticCert}), discharges all linear programs via a 128-bit limb-aligned exact integer Farkas checker (\code{DenseCore}), and converges nonlinear inequality verification onto pure-\code{Nat} and integer Bernstein kernel engines (\code{FlatCoreV2}, \code{BernPoly}, \code{FermatPoly}).
-At the top level, \code{Kepler.DensityBridge} pairs the Flyspeck counting bound with an unconditional face-centered cubic (FCC) brick-covering lower bound to establish all three community-standard formulations simultaneously: the Flyspeck counting inequality, the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} constant in $\ENNReal$, and the \texttt{lean-eval} packing density $\Delta(3) = \pi / \sqrt{18}$ in $\R$.
-On a 12-core Apple Silicon workstation with 36~GiB RAM, a zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of the entire 1,656-module dependency closure completes in 45m\,42s wall clock (5.400~CPU$\cdot$h total, peak single-process RSS 3.36~GiB, 321.1~MiB public \code{.olean} footprint)---a three-orders-of-magnitude reduction from Flyspeck's original $\sim$5,000+~CPU$\cdot$h build and a $2.48\times$ CPU reduction relative to our earlier \texttt{v2.0.0} release.
+Motivated directly by Hales' 2024 critical retrospective on the Flyspeck project, our formalization eliminates Flyspeck's dual-prover split between HOL Light and Isabelle/HOL, removes Isabelle's \code{by eval} code-generator trust gap, replaces the historical 585-shard \code{native\_decide} graph enumeration with pure-kernel constructive Jordan peeling (\code{StaticPeel}) and bit-packed Iso-DAG replay (\code{StaticCert}), discharges all linear programs via a 128-bit limb-aligned exact integer Farkas checker (\code{DenseCore}), and converges nonlinear inequality verification onto pure-\code{Nat} and integer Bernstein kernel engines (\code{FlatCoreV2}, \code{Analytic56/Lp/Tetra/Ext}, \code{BernPoly}, \code{FermatPoly}).
+At the top level, \code{Kepler.DensityBridge} pairs the Flyspeck counting bound with an unconditional face-centered cubic (FCC) brick-covering lower bound to establish all three community-standard formulations simultaneously: the Flyspeck counting inequality, the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} constant in $\ENNReal$, and the \texttt{lean-eval} packing density $\Delta(3) = \pi / \sqrt{18}$ in $\R$ (officially accepted in \texttt{leanprover/lean-eval}).
+On a 12-core Apple Silicon workstation with 36~GiB RAM, a zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of the entire 788-module dependency closure completes in 19m\,33s wall clock (2.631~CPU$\cdot$h total, 17m\,07s at \code{-j9}, peak single-process RSS 2.95~GiB, 242.3~MiB public \code{.olean} footprint), and independent bare-kernel replay (\code{FastReplay}) verifies all 788/788 modules in 15m\,19s (1.257~CPU$\cdot$h, peak RSS 1.99~GiB)---a three-orders-of-magnitude reduction from Flyspeck's original $\sim$5,000+~CPU$\cdot$h build and a $5.09\times$ CPU reduction relative to our earlier \texttt{v2.0.0} release.
 \end{abstract}
 
 \tableofcontents
@@ -171,21 +171,21 @@ That retrospective highlights four structural weaknesses that directly motivate 
   \item \textbf{Extreme computational cost and bitrot.} Replaying Flyspeck's nonlinear inequalities and proof scripts consumed roughly 5,000+ CPU hours on Azure cloud machines~\cite{hales2017formal,hales2024retrospective}, and keeping the heterogeneous multi-tool stack runnable across evolving operating systems and prover versions proved brittle.
 \end{enumerate}
 
-This paper presents \texttt{kepler-lean4} (\texttt{v2.1.0})~\cite{keplerlean4repo} (archived development history in~\cite{keplerarchive2026}), a complete, unconditional, single-kernel formalization of the Kepler conjecture in Lean~4~\cite{demoura2021lean4} (\texttt{leanprover/lean4:v4.37.0}) and Mathlib~\cite{mathlib2020} (pinned commit \texttt{b19a33db3379b26e9dd8e640ee93c4f0548fca0a}).
+This paper presents \texttt{kepler-lean4} (\texttt{v2.4.0})~\cite{keplerlean4repo} (archived development history in~\cite{keplerarchive2026}), a complete, unconditional, single-kernel formalization of the Kepler conjecture in Lean~4~\cite{demoura2021lean4} (\texttt{leanprover/lean4:v4.37.0}) and Mathlib~\cite{mathlib2020} (pinned commit \texttt{b19a33db3379b26e9dd8e640ee93c4f0548fca0a}).
 Our formalization takes Hales' \emph{Dense Sphere Packings}~\cite{hales2012dense} as its mathematical blueprint and original Flyspeck~\cite{hales2017formal} strictly as a read-only mathematical reference, while rebuilding the computational certificate architecture from first principles around Lean~4's kernel reducer and \code{module} system.
 
 \subsection{Contributions}
 \label{sec:contributions}
 
-The primary contributions of \texttt{kepler-lean4} (\texttt{v2.1.0}) are:
+The primary contributions of \texttt{kepler-lean4} (\texttt{v2.4.0}) are:
 
 \begin{enumerate}[leftmargin=1.5em]
   \item \textbf{Single-kernel proof under True Standard Three.} All top-level theorems exported in \code{Kepler.Final} and the standalone audit entrypoint \code{Kepler.Spec} depend exclusively on Lean~4's standard foundational axioms \StdThree{}. There is zero \code{sorryAx}, zero \code{native\_decide} (\code{Lean.ofReduceBool}), zero custom or cross-prover axioms, and zero \code{unsafe}, \code{implemented\_by}, or \code{@[extern]} declarations anywhere in the closure. Every computational certificate is checked inside Lean's kernel via \code{decide +kernel} or \code{rfl} against kernel-verified soundness theorems.
-  \item \textbf{Three-in-one statement fidelity and unconditional FCC lower bound.} \code{Kepler.Statement} mirrors Flyspeck's counting inequality verbatim and proves finiteness of bounded packing slices (\code{Packing.finite\_inter\_ball}) to eliminate cardinality-convention ambiguity. \code{Kepler.DensityBridge} constructs an explicit elementary brick covering for the FCC lattice (\code{fcc\_density\_ge}) and derives unconditionally both the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} identity in $\ENNReal$ and the \texttt{lean-eval} density identity $\Delta(3) = \pi/\sqrt{18}$ in $\R$.
-  \item \textbf{Zero-\code{native\_decide} constructive graph classification (\code{StaticPeel} + \code{StaticCert}).} Earlier iterations of our formalization relied on 585 \code{native\_decide} shards. In \texttt{v2.0.0} and \texttt{v2.1.0}, all 585 shards are retired and replaced by constructive Jordan peeling on list hypermaps (\code{StaticPeel}) coupled with a zero-Mathlib, bit-packed Iso-DAG certificate checker (\code{CheckerS7Kernel}) and kernel-verified vertex-star Farkas bundles (\code{VertexStarLP}), closing all four tame graph families (\code{Tri}, \code{Quad}, \code{Pent}, \code{Hex}) under Standard Three.
-  \item \textbf{128-bit limb-aligned Farkas LP fleet (\code{DenseCore}).} Rather than checking $\sim$50,000 linear programs over 19,715 graphs, Tier-3 cut pruning reduces the tame archive to 3,129 \code{S7}-tight graphs (11,347 case-split leaves), verified in a single zero-Mathlib checker using 128-bit limb-aligned \code{BigNat} accumulators (\code{PNTree8}) and non-recursive base-8 lookup trees (\code{L8}).
-  \item \textbf{Converged pure-\code{Nat} nonlinear certificate engines (\code{Kepler/Nli/}).} Through algebraic/analytic dimension reduction and kernel-specialized data structures---sign-tagged pure-\code{Nat} intervals (\code{SI}), bounded-field sparse second-order jets (\code{SJet56}), exact integer multivariate Bernstein tensors (\code{BernPoly}), and $x$-space polynomial shift engines (\code{FermatPoly})---nonlinear verification is compressed into 2.81~CPU$\cdot$h (at checkpoint \texttt{fa663d4}) without external interval-arithmetic axioms.
-  \item \textbf{Deterministic reproducibility and bare-kernel auditing.} From 43.5~MiB of in-git seeds under \code{codegen/}, all 1,022 \code{.gitignore}d certificate shards across 24 active families are deterministically materialized and SHA-256 verified. A full zero-cache build (\code{LEAN\_NUM\_THREADS=6 lake build}) compiles all 1,656 modules in 45m\,42s (5.400~CPU$\cdot$h, peak single-process RSS 3.36~GiB) on consumer Apple Silicon hardware.
+  \item \textbf{Three-in-one statement fidelity and unconditional FCC lower bound.} \code{Kepler.Statement} mirrors Flyspeck's counting inequality verbatim and proves finiteness of bounded packing slices (\code{Packing.finite\_inter\_ball}) to eliminate cardinality-convention ambiguity. \code{Kepler.DensityBridge} constructs an explicit elementary brick covering for the FCC lattice (\code{fcc\_density\_ge}) and derives unconditionally both the Caltech $\times$ SAIR Mathathon P15 / \texttt{Sphere-Packing-Lean} identity in $\ENNReal$ and the \texttt{lean-eval} density identity $\Delta(3) = \pi/\sqrt{18}$ in $\R$ (accepted on \texttt{lean-eval}).
+  \item \textbf{Zero-\code{native\_decide} constructive graph classification (\code{StaticPeel} + \code{StaticCert}).} Earlier iterations of our formalization relied on 585 \code{native\_decide} shards. Since \texttt{v2.0.0}, all 585 shards are retired and replaced by constructive Jordan peeling on list hypermaps (\code{StaticPeel}) coupled with a zero-Mathlib, bit-packed Iso-DAG certificate checker (\code{CheckerS7AKernel} / \code{AzD4}) and kernel-verified vertex-star Farkas bundles (\code{VertexStarLP}), closing all four tame graph families (\code{Tri}, \code{Quad}, \code{Pent}, \code{Hex}) under Standard Three.
+  \item \textbf{128-bit limb-aligned Farkas LP fleet (\code{DenseCore}).} Rather than checking $\sim$50,000 linear programs over 19,715 graphs, Tier-3 cut pruning and \code{S2b} archive reduction compress the tame archive to 576 \code{S7}-tight graphs (7,125 case-split leaves), verified in a single zero-Mathlib checker using 128-bit limb-aligned \code{BigNat} accumulators (\code{PNTree8}), \code{PackedDgc} cache sharing, and non-recursive base-8 lookup trees (\code{L8}).
+  \item \textbf{Converged pure-\code{Nat} nonlinear certificate engines (\code{Kepler/Nli/}).} Through algebraic/analytic dimension reduction, \code{noncomputable} kernel-only evaluators (eliminating LCNF C-codegen overhead), and kernel-specialized data structures---sign-tagged pure-\code{Nat} intervals (\code{SI}), bounded-field sparse second-order jets (\code{SJet56}), flat dimension-specialized \code{FastJet3/4/5} engines, exact integer multivariate Bernstein tensors (\code{BernPoly}), and $x$-space polynomial shift engines (\code{FermatPoly}/\code{Fermat5D})---nonlinear verification is compressed into 0.928~h module-wall build and 0.588~h \code{FastReplay} without external interval-arithmetic axioms.
+  \item \textbf{Zero-codegen reproducibility and bare-kernel auditing.} All 358 active generated certificate \code{.lean} files (251,974 LOC) are tracked directly in git so ordinary verifiers require no C/C++17 or GLPK; developers can reproduce all 358/358 files bit-for-bit from 34.90~MiB of in-git seeds under \code{codegen/}. A full zero-cache build (\code{LEAN\_NUM\_THREADS=6 lake build}) compiles all 788 modules in 19m\,33s (2.631~CPU$\cdot$h, 17m\,07s at \code{-j9}, peak single-process RSS 2.95~GiB) on consumer Apple Silicon hardware, and \code{FastReplay} replays 788/788 modules in 15m\,19s (1.257~CPU$\cdot$h, peak RSS 1.99~GiB).
 \end{enumerate}
 
 \subsection{Paper Organization}
@@ -194,8 +194,8 @@ The primary contributions of \texttt{kepler-lean4} (\texttt{v2.1.0}) are:
 Section~\ref{sec:statements} presents the top-level formal statements, statement-fidelity audit against Flyspeck, and the unconditional three-in-one density bridge.
 Section~\ref{sec:arch} describes the five-pillar Lean~4 module architecture, the top-level reduction in \code{Kepler.Assembly.textCapstone}, and the zero-variational local fan contracts.
 Sections~\ref{sec:graphs}, \ref{sec:lp}, and \ref{sec:nli} detail our three pure-kernel computational certificate pillars: \code{StaticPeel}/\code{StaticCert} for graph enumeration, \code{DenseCore} for linear programming, and the converged pure-\code{Nat} / Bernstein NLI engines.
-Section~\ref{sec:tcb} analyzes the trusted computing base, static hygiene guards, bare-kernel replay (\code{leanchecker} and \code{SafeVerify}), bounded-RAM scheduling, and the strictly non-TCB role of AI coding agents.
-Section~\ref{sec:eval} provides quantitative comparisons across Flyspeck, \texttt{v2.0.0}, and \texttt{v2.1.0}.
+Section~\ref{sec:tcb} analyzes the trusted computing base, static hygiene guards, bare-kernel replay (\code{FastReplay}, \code{leanchecker}, and \code{SafeVerify}), bounded-RAM scheduling, and the strictly non-TCB role of AI coding agents.
+Section~\ref{sec:eval} provides quantitative comparisons across Flyspeck, \texttt{v2.0.0}, \texttt{v2.1.0}, \texttt{v2.2.0}, \texttt{v2.3}, and \texttt{v2.4.0}.
 Section~\ref{sec:related} discusses related formalizations, negative engineering results, limitations, and future directions.
 
 % =====================================================================
@@ -429,7 +429,7 @@ Figure~\ref{fig:arch} illustrates the dependency DAG and how deterministic offli
 \node[pillar, below=0.95cm of text] (geom) {\textbf{1. Kepler/Geom/}\\{\footnotesize Solid angle, Cayley--Menger}};
 \node[pillar, below=0.95cm of lp] (nli) {\textbf{5. Kepler/Nli/}\\{\footnotesize \code{FlatCoreV2}, \code{BernPoly}, \code{FermatPoly}}};
 
-\node[ext, below=0.95cm of graphs] (codegen) {\textbf{Untrusted \code{codegen/}}\\Python / C++17 / GLPK\\{\footnotesize (Outside TCB; 43.5~MiB seeds)}};
+\node[ext, below=0.95cm of graphs] (codegen) {\textbf{Untrusted \code{codegen/}}\\Python / C++17 / GLPK\\{\footnotesize (Outside TCB; 34.9~MiB seeds)}};
 
 \draw[arr] (bridge) -- (spec);
 \draw[arr] (text) -- (bridge);
@@ -438,12 +438,12 @@ Figure~\ref{fig:arch} illustrates the dependency DAG and how deterministic offli
 \draw[arr] (nli) -- (bridge);
 \draw[arr] (geom) -- (text);
 \draw[arr] (geom) -- (nli);
-\draw[darr] (codegen) -- node[right, font=\scriptsize, align=left] {1,022 shards\\SHA-256 verified} (graphs);
+\draw[darr] (codegen) -- node[right, font=\scriptsize, align=left] {358 tracked shards\\SHA-256 verified} (graphs);
 \draw[darr] (codegen) -- (lp);
 \draw[darr] (codegen) -- (nli);
 
 \end{tikzpicture}
-\caption{Five-pillar dependency architecture of \texttt{kepler-lean4} (\texttt{v2.1.0}). Dashed arrows denote deterministic offline certificate generation outside the Lean~4 TCB; solid arrows denote kernel-checked Lean~4 \code{module} imports.}
+\caption{Five-pillar dependency architecture of \texttt{kepler-lean4} (\texttt{v2.4.0}). Dashed arrows denote deterministic offline certificate generation outside the Lean~4 TCB (all 358 active shards are tracked in git for zero-codegen verification); solid arrows denote kernel-checked Lean~4 \code{module} imports.}
 \label{fig:arch}
 \end{figure}
 
@@ -549,7 +549,7 @@ As documented in \code{docs/architecture.md}, four stable structural choices dis
 \begin{enumerate}[leftmargin=1.5em]
   \item \textbf{Stars split into fans and hypermaps:} geometric stars are factored into \code{FAN} and \code{Hypermap} layers rather than a single monolithic \code{Star} record.
   \item \textbf{Score bound in \code{sol0} form:} the squander target is formalized directly as $4\pi - 20 \cdot \mathrm{sol}_0 < \mathrm{tgt}$ rather than the book's approximate ``8~pt'' notation.
-  \item \textbf{Uniform elimination of tame graphs:} FCC and HCP equality cases are not branched separately during graph/LP refutation; all 3,129 tame graphs enter the LP pipeline uniformly, and FCC attainability is proved unconditionally in \code{Kepler.DensityBridge}.
+  \item \textbf{Uniform elimination of tame graphs:} FCC and HCP equality cases are not branched separately during graph/LP refutation; all surviving tame graphs (3,129 in \texttt{v2.1.0}, further pruned to 576 under \code{S2b} \code{closed\_only} by \texttt{v2.3}--\texttt{v2.4.0}) enter the LP pipeline uniformly, and FCC attainability is proved unconditionally in \code{Kepler.DensityBridge}.
   \item \textbf{Truncated Voronoi volume correction:} the Voronoi volume inequality includes its exact truncation correction term $\mathrm{vol}(\Omega) + A \ge \sqrt{32}$, avoiding the false naive version without $A$.
 \end{enumerate}
 
@@ -565,8 +565,8 @@ An earlier development version of \texttt{kepler-lean4} similarly relied on 585 
 \subsection{Retiring 585 \code{native\_decide} Shards}
 \label{sec:retire-585}
 
-In \texttt{kepler-lean4} \texttt{v2.0.0} and \texttt{v2.1.0}, all 585 \code{native\_decide} shards---together with the legacy \code{PlaneGraphs}, \code{TameSpine}, \code{Reduction}, \code{JCAJYDU}, \code{Hypermap.Part02}, and \code{ProdCert} stacks---are completely retired and deleted from the \code{Kepler.Final} closure.
-They are replaced by Pillar~3 (\code{Kepler/Graphs/}, 95 tracked files, 63,632 LOC), combining constructive Jordan peeling (\code{StaticPeel/}) with a zero-Mathlib bit-packed Iso-DAG certificate checker (\code{StaticCert/}).
+In \texttt{kepler-lean4} since \texttt{v2.0.0}, all 585 \code{native\_decide} shards---together with the legacy \code{PlaneGraphs}, \code{TameSpine}, \code{Reduction}, \code{JCAJYDU}, \code{Hypermap.Part02}, and \code{ProdCert} stacks---are completely retired and deleted from the \code{Kepler.Final} closure.
+They are replaced by Pillar~3 (\code{Kepler/Graphs/}, 182 tracked files / 157,622 LOC in \texttt{v2.4.0}, including all 132 tracked \code{StaticCert} shards), combining constructive Jordan peeling (\code{StaticPeel/}) with a zero-Mathlib bit-packed Iso-DAG certificate checker (\code{StaticCert/}).
 
 \begin{figure}[t]
 \centering
@@ -615,7 +615,7 @@ Thus, an untrusted C++20/17 emitter (\code{codegen/static\_peel/gen\_static\_pee
 A major algorithmic speedup over Flyspeck's 19,715 tame graphs is \code{S7} vertex-star tightening (\code{Kepler.Text.Tame.Tight.VertexStarLP}).
 For a vertex of degree $d = t + q + r_5 + r_6$ surrounded by $t$ triangles, $q$ quadrilaterals, $r_5$ pentagons, and $r_6$ hexagons, \code{VertexStarLP} formalizes 13 explicit integer Farkas LP certificate bundles covering 235 geometric pattern branches (each checked by \code{checkCase ... = true := by decide +kernel}), tightening the exact vertex squander function \code{squanderVertexS7Exact t q r5 r6}.
 Table~\ref{tab:s7-weights} illustrates sample exact \code{S7} vertex weights formalized in \code{CheckerS7Spec.lean}.
-Filtering the archive against \code{tameTightS7\_fgraph} (\code{S7FilterFgraph.lean}) reduces the surviving tame graph archive from 19,715 graphs in Flyspeck down to just \textbf{3,129} \code{S7}-admissible graphs ($6.3\times$ fewer graphs).
+Filtering the archive against \code{tameTightS7\_fgraph} (\code{S7FilterFgraph.lean}) reduces the surviving tame graph archive from 19,715 graphs in Flyspeck down to 3,129 \code{S7}-admissible graphs ($6.3\times$ fewer) in \texttt{v2.1.0}; subsequent \code{S2b} closed-only \code{azim\_tau} pruning in \code{StaticCert} (\texttt{v2.3}--\texttt{v2.4.0}) further reduces the LP fleet to just \textbf{576} surviving graphs ($34.2\times$ fewer than Flyspeck).
 
 \begin{table}[t]
 \centering
@@ -666,19 +666,13 @@ theorem static_tame_classification_all {(*@$\alpha$@*) : Type*} [DecidableEq (*@
 % =====================================================================
 
 In Flyspeck Phase~3~\cite{hales2017formal,obua2009flyspeck}, roughly 50,000 linear programs over 19,715 tame graphs were verified in Isabelle/HOL, consuming 30--100+ hours of CPU time.
-Pillar~4 (\code{Kepler/LP/}, 126 tracked files, 59,361 LOC) replaces that pipeline with \code{DenseCore}, a unified zero-Mathlib exact integer Farkas dual verifier, coupled with end-to-end geometric soundness bridges (\code{GeoCore/}, \code{Model/}, \code{Tables/}, \code{StaticBridge/}).
+Pillar~4 (\code{Kepler/LP/}, 88 tracked files / 63,042 LOC in \texttt{v2.4.0}, including all 39 tracked \code{DenseCore/Fleet/} shards) replaces that pipeline with \code{DenseCore}, a unified zero-Mathlib exact integer Farkas dual verifier, coupled with end-to-end geometric soundness bridges (\code{GeoCore/}, \code{Model/}, \code{Tables/}, \code{StaticBridge/}).
 
-\subsection{Tier-3 Cut Pruning Across 3,129 \code{S7} Graphs}
+\subsection{Tier-3 Cut Pruning and \code{S2b} Fleet Reduction (576 Graphs, 7,125 Leaves)}
 \label{sec:tier3}
 
-After filtering by \code{S7} admissibility (\code{S7FilterFgraph.lean}), only \textbf{3,129} graphs require LP refutation across three fleets (\code{REGISTRY.tsv} family \code{lp\_densecore\_s7}):
-\begin{itemize}[leftmargin=1.5em]
-  \item \textbf{M3 fleet}: 2,664 graphs using full 3-terminal face/edge constraints;
-  \item \textbf{M2.5 fleet}: 449 graphs using face-only / simplified constraints;
-  \item \textbf{Mixed16 fleet}: 16 graphs requiring mixed multi-terminal case splits.
-\end{itemize}
-Together, these 3,129 graphs expand into \textbf{11,347} case-split leaves organized into 103 merged \code{.gitignore}d fleet shards (9.13~MiB total \code{.olean} footprint).
-During the \texttt{v2.1.0} campaign (\code{Dir 6b}), verification-cost-weighted Tier-3 cut pruning retired 21 redundant \code{LpIneqs} inequalities, 32 NLI shards, and \code{GroupALP.lean}, saving 707.86~s of build CPU time without altering any top-level theorem.
+After \code{S7} admissibility filtering (3,129 graphs in \texttt{v2.1.0}) and \code{S2b} closed-only \code{azim\_tau} pruning (\texttt{v2.3}--\texttt{v2.4.0}, \code{REGISTRY.tsv} family \code{lp\_densecore\_s7}), only \textbf{576} graphs remain (151 \textbf{M3}, 409 \textbf{M2.5}, and 16 \textbf{Mixed16}), expanding into \textbf{7,125} case-split leaves across 39 tracked fleet shards (strong-branching \code{T4b} + \code{RowCmd} + \code{PackedDgc} cache sharing).
+In \texttt{v2.4.0}, \code{DenseCore} fleet \code{FastReplay} runs in 233.3~s (down $1.94\times$ from 451.6~s in \texttt{v2.3}, peak RSS cut $7.58\times$ from 3.69~GiB to 498.1~MiB).
 
 \subsection{128-Bit Limb-Aligned \code{BigNat} (\code{PNTree8}) and Bottom-Up \code{L8}}
 \label{sec:densecore-kernel}
@@ -727,8 +721,8 @@ When a single LP cannot refute a graph directly, the external GLPK solver emits 
 % =====================================================================
 
 In Flyspeck Phase~4~\cite{hales2017formal,solovyev2013formal}, roughly 985 nonlinear inequalities in up to six variables (involving Cayley--Menger determinants $\Delta$, $\sqrt{\Delta}$, $\arctan$, dihedral angles $\mathrm{dih}_Y$, solid angles $\mathrm{sol}_Y$, and $\gamma_4$) generated millions of Taylor-interval subdivision leaves and dominated Flyspeck's 5,000+~CPU$\cdot$h build time.
-Pillar~5 of \texttt{kepler-lean4} (\code{Kepler/Nli/}, 261 tracked files, 145,056 LOC) reduces the entire nonlinear verification suite to \textbf{2.81~CPU$\cdot$h} (measured at checkpoint \texttt{fa663d4}) under Standard Three.
-Historically, our codebase accrued multiple transitional engines (\code{Interval/Cases}, \code{TaylorSecond}, \code{TaylorCert}, \code{NLI6}); by \texttt{v2.1.0}, all legacy engines have been retired and deleted, leaving the converged suite in \code{lean/Kepler/Nli/Engines/} summarized in Table~\ref{tab:nli-engines}.
+Pillar~5 of \texttt{kepler-lean4} (\code{Kepler/Nli/}, 387 tracked files / 249,877 LOC in \texttt{v2.4.0}, including 164 tracked generated shards) reduces the entire nonlinear verification suite to \textbf{0.928~h} module-wall build and \textbf{0.588~h} \code{FastReplay} under Standard Three.
+Historically, our codebase accrued multiple transitional engines (\code{Interval/Cases}, \code{TaylorSecond}, \code{TaylorCert}, \code{NLI6}); by \texttt{v2.4.0}, all legacy engines are retired and the active suite is augmented with analytic $2^{56}$ engines (\code{Analytic56}, \code{Gamma3fAnalytic56}, \code{AnalyticLp}, \code{AnalyticTetra56}, \code{AnalyticExt}), \code{Fermat5D}, flat dimension-specialized \code{FastJet3/4/5} engines, and \code{noncomputable} kernel-only evaluators (avoiding LCNF C-codegen overhead). Table~\ref{tab:nli-engines} summarizes the core kernel families under \code{lean/Kepler/Nli/Engines/}.
 
 \begin{table}[t]
 \centering
@@ -857,12 +851,12 @@ All external Python, C, C++17, and GLPK solvers and emitters in \code{codegen/} 
 
 \begin{table}[t]
 \centering
-\caption{Trusted computing base comparison between Flyspeck (2014/2017) and \texttt{kepler-lean4} (\texttt{v2.1.0}).}
+\caption{Trusted computing base comparison between Flyspeck (2014/2017) and \texttt{kepler-lean4} (\texttt{v2.4.0}).}
 \label{tab:tcb}
 \small
 \begin{tabular}{@{}lll@{}}
 \toprule
-TCB Dimension & Flyspeck~\cite{hales2017formal,hales2024retrospective} & \texttt{kepler-lean4} (\texttt{v2.1.0}) \\
+TCB Dimension & Flyspeck~\cite{hales2017formal,hales2024retrospective} & \texttt{kepler-lean4} (\texttt{v2.4.0}) \\
 \midrule
 Proof assistants & Dual: HOL Light + Isabelle/HOL & Single: Lean~4 (\texttt{v4.37.0}) + Mathlib \\
 Cross-prover import axioms & Present (Isabelle $\to$ HOL Light) & None (0 custom axioms) \\
@@ -880,29 +874,28 @@ Bare-kernel replay & OCaml + Isabelle SML checkers & C++ \code{leanchecker} + \c
 
 Three stdlib-only Python gates enforce repository-wide trust hygiene in under two seconds before any Lean compilation:
 \begin{itemize}[leftmargin=1.5em]
-  \item \code{scripts/check\_codegen.py}: audits \code{codegen/REGISTRY.tsv}, enforces the in-git ceiling ($\le 20$ files and $\le 5{,}000$ lines for tracked families; larger families must be \code{.gitignore}d with a SHA-256 manifest), checks zero-Mathlib \code{Core}/\code{Sound} separation, and forbids hardcoded local paths.
-  \item \code{scripts/check\_acceptance\_targets.py}: verifies \code{defaultTargets = ["KeplerSpec"]}, confirms \code{KeplerAcceptance} (\code{Kepler.Final}) and \code{KeplerSpec} (\code{Kepler.Spec}), ensures zero legacy root libraries remain, checks the exact static import closures (1,655 modules in \code{Kepler.Final}, 1,656 in \code{Kepler.Spec}), and verifies \code{\#print axioms} probes on \code{the\_kepler\_conjecture\_e2e}.
-  \item \code{scripts/check\_antipatterns.py}: strips nested block comments, line comments, and string literals across all tracked \code{lean/Kepler/**/*.lean} files and asserts: zero occurrences of \code{sorry}, \code{admit}, \code{native\_decide}, \code{axiom}, \code{unsafe}, \code{implemented\_by}, or \code{@[extern}; zero stray \code{-/} lexer hazards; zero proof blocks with $\ge 3$ chained \code{all\_goals} tactics; mandatory \code{noncomputable def} on literal list definitions $\ge 80$ lines; a $2{,}000$-LOC per-file limit outside frozen \code{Hex.lean}; and zero local machine paths.
+  \item \code{scripts/check\_codegen.py}: audits \code{codegen/REGISTRY.tsv} (40 registered families), validates generator entrypoints and \code{emit.py} static self-tests, and forbids hardcoded local paths.
+  \item \code{scripts/check\_acceptance\_targets.py}: verifies \code{defaultTargets = ["KeplerSpec"]}, confirms \code{KeplerAcceptance} (\code{Kepler.Final}) and \code{KeplerSpec} (\code{Kepler.Spec}), ensures zero legacy root libraries remain, checks the exact static import closures (787 modules in \code{Kepler.Final}, 788 in \code{Kepler.Spec} in \texttt{v2.4.0}), and verifies \code{\#print axioms} probes on \code{the\_kepler\_conjecture\_e2e}.
+  \item \code{scripts/check\_antipatterns.py}: strips nested block comments, line comments, and string literals across all 799 tracked \code{lean/Kepler/**/*.lean} files and asserts: zero occurrences of \code{sorry}, \code{admit}, \code{native\_decide}, \code{axiom}, \code{unsafe}, \code{implemented\_by}, or \code{@[extern}; zero stray \code{-/} lexer hazards; zero proof blocks with $\ge 3$ chained \code{all\_goals} tactics; mandatory \code{noncomputable def} on literal list definitions $\ge 80$ lines; a strict $2{,}000$-LOC per-file limit across the entire repo (0/0 grandfathered exemptions since \texttt{v2.3}); and zero local machine paths.
 \end{itemize}
 
-\subsection{Clean-Clone Reproduction, \code{leanchecker}, and \code{SafeVerify}}
+\subsection{Clean-Clone Reproduction, \code{FastReplay}, \code{leanchecker}, and \code{SafeVerify}}
 \label{sec:replay}
 
-From a clean clone, the entire proof is reproduced and verified via five standard commands:
+Since \texttt{v2.3} (\texttt{8facb18}), all active generated certificate \code{.lean} files (358 files at \texttt{v2.4.0}) are tracked directly in git so ordinary verifiers require no C/C++17, GLPK, or code-generation step:
 \begin{verbatim}
-(cd lean && lake exe cache get)
-python3 scripts/materialize_certs.py --all --verify
+(cd lean && lake exe cache get && LEAN_NUM_THREADS=6 lake build \
+  && lake env lean scripts/AxiomAudit.lean)
 python3 scripts/check_codegen.py && python3 scripts/check_acceptance_targets.py \
   && python3 scripts/check_antipatterns.py
-(cd lean && LEAN_NUM_THREADS=6 lake build && lake env lean scripts/AxiomAudit.lean)
-python3 scripts/run_leanchecker.py --root Kepler.Spec --max-workers 6 --max-ram-gb 22
+python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay \
+  --max-workers 5 --max-ram-gb 24 --state-file /tmp/lc_final.json
 \end{verbatim}
-First, \code{materialize\_certs.py} regenerates all 1,022 \code{.gitignore}d shards across the 24 active certificate families from 43.5~MiB of in-git seeds and verifies bit-for-bit SHA-256 compliance in under two minutes.
-Second, standard Lake builds \code{KeplerSpec} and runs \code{AxiomAudit.lean} to confirm \StdThree{} on \code{Packing.finite\_inter\_ball} and all four top-level theorems.
+Maintainers modifying generators or seeds can additionally run \code{python3 scripts/materialize\_certs.py --all --verify}, which regenerates all 358 tracked certificate files across 21 SHA-256 manifests from 34.90~MiB of in-git seeds and confirms bit-for-bit equality with zero diff.
 
 For independent bare-kernel verification:
 \begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Bare C++ kernel replay (\code{leanchecker} and \code{leanchecker-paranoid}).} Our wrapper \code{scripts/run\_leanchecker.py} walks the \code{Kepler.Spec} import DAG with SHA-256-keyed checkpoints, cooperative slot locks, and live RSS/VM-pressure monitoring, isolating prefix-collision umbrella modules (such as \code{Kepler.Assembly}) so \code{leanchecker}'s internal \code{IO.asTask} prefix scan cannot spike memory. At \texttt{v2.0.0}, 2,848/2,848 modules passed \code{leanchecker} in 2h\,13m\,53s (13.34~CPU$\cdot$h) and \code{leanchecker-paranoid Kepler.Spec} passed in 6.29~s. At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s, and the full 1,656/1,656 bare \code{leanchecker} DAG replay passed with zero failures in 48m\,44s (2,923.64~s wall clock, 4.83~CPU$\cdot$h sum module wall, 2.75$\times$ faster than \texttt{v2.0.0}).
+  \item \textbf{Bare C++ kernel replay (\code{FastReplay}, \code{leanchecker}, and \code{leanchecker-paranoid}).} Our wrapper \code{scripts/run\_leanchecker.py} walks the \code{Kepler.Spec} import DAG with SHA-256-keyed checkpoints, cooperative slot locks, and live RSS/VM-pressure monitoring. At \texttt{v2.0.0}, 2,848/2,848 modules passed stock \code{leanchecker} in 2h\,13m\,53s (13.34~CPU$\cdot$h) and \code{leanchecker-paranoid} in 6.29~s. At \texttt{v2.1.0}, 1,656/1,656 passed in 48m\,44s (4.83~CPU$\cdot$h, \code{leanchecker-paranoid} 7.55~s). Introducing zero-\code{unsafe} \code{lean/scripts/FastReplay.lean} in \texttt{v2.2.0} cut system-call overhead by 92\%; at \texttt{v2.4.0} (\texttt{b3f15c8}), \textbf{788/788} modules pass \code{FastReplay} with zero failures in \textbf{15m\,19s} (918.80~s wall, \textbf{1.257~CPU$\cdot$h} sum module wall, peak RSS \textbf{1.99~GiB}, slowest module 34.62~s).
   \item \textbf{Anti-tampering verification (\code{SafeVerify}).} At \texttt{v2.0.0} (\texttt{1d1835eda}), \code{GasStationManager/SafeVerify --disallow-partial}~\cite{safeverify} passed with \code{rc = 0} against both the four-theorem \code{Kepler.Spec} surface and a zero-\code{Kepler}-import pure-Mathlib specification, confirming exact definitional fidelity and zero partial/unsafe tampering.
 \end{enumerate}
 
@@ -916,82 +909,84 @@ AI coding agents operate \emph{strictly outside the trusted computing base}: the
 Every definition, certificate payload, soundness theorem, and top-level signature was verified by the Lean~4 kernel, checked by \code{check\_antipatterns.py} and \code{check\_acceptance\_targets.py}, audited via live \code{\#print axioms}, and replayed by bare C++ \code{leanchecker} and \code{SafeVerify}.
 
 % =====================================================================
-\section{Quantitative Evaluation: Flyspeck vs.\ \texttt{v2.0.0} vs.\ \texttt{v2.1.0}}
+\section{Quantitative Evaluation: Flyspeck Through \texttt{v2.4.0}}
 \label{sec:eval}
 % =====================================================================
 
-We evaluate \texttt{kepler-lean4} (\texttt{v2.1.0}, commit \texttt{ee4c5bd}) against original Flyspeck~\cite{hales2017formal,hales2024retrospective} and our \texttt{v2.0.0} release (\texttt{1d1835eda}).
-All \texttt{v2.1.0} measurements were collected on a 12-core Apple Silicon machine with 36~GiB unified RAM using a zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) targeting \code{KeplerSpec}.
+We evaluate \texttt{kepler-lean4} (\texttt{v2.4.0}, proof/certificate commit \texttt{b3f15c8}) against original Flyspeck~\cite{hales2017formal,hales2024retrospective} and our verified milestones \texttt{v2.0.0} (\texttt{1d1835eda}), \texttt{v2.1.0} (\texttt{ee4c5bd}), \texttt{v2.2.0} (\texttt{0248033}), and \texttt{v2.3} (\texttt{8facb18}).
+All \texttt{v2.4.0} measurements were collected from clean zero-cache clones on a 12-core Apple Silicon machine (6P+6E cores, 36~GiB unified RAM) targeting \code{KeplerSpec}.
 
 \subsection{Codebase, Module, and Footprint Scaling}
 \label{sec:eval-size}
 
-Table~\ref{tab:comparison} compares Flyspeck, \texttt{v2.0.0}, and \texttt{v2.1.0}, and Table~\ref{tab:pillars} details the 708 tracked \code{.lean} files and 382,892 tracked LOC in \texttt{v2.1.0} across the apex and five pillars.
+Table~\ref{tab:comparison} tracks the end-to-end trajectory from Flyspeck through \texttt{v2.4.0}, and Table~\ref{tab:pillars} details the 799 tracked \code{.lean} files (441 handwritten + 358 tracked generated = 597,597 LOC) and verified \texttt{v2.4.0} build/replay timings across the apex and five pillars.
 
 \begin{table}[t]
 \centering
-\caption{End-to-end comparison: Flyspeck (2014/2017) vs.\ \texttt{kepler-lean4} \texttt{v2.0.0} vs.\ \texttt{v2.1.0}.}
+\caption{End-to-end comparison: Flyspeck (2014/2017) vs.\ \texttt{kepler-lean4} milestones (\texttt{v2.0.0} $\to$ \texttt{v2.4.0}).}
 \label{tab:comparison}
-\small
-\begin{tabular}{@{}llll@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
 \toprule
-Metric & Flyspeck~\cite{hales2017formal,hales2024retrospective} & \texttt{v2.0.0} (\texttt{1d1835eda}) & \texttt{v2.1.0} (\texttt{ee4c5bd}) \\
+Metric & Flyspeck~\cite{hales2017formal,hales2024retrospective} & \texttt{v2.0.0} & \texttt{v2.3} (\texttt{8facb18}) & \texttt{v2.4.0} (\texttt{b3f15c8}) \\
 \midrule
-Prover \& kernel & HOL Light + Isabelle & Single Lean~4 (\texttt{v4.37.0}) & Single Lean~4 (\texttt{v4.37.0}) \\
-Axiom / TCB basis & Cross-prover + \code{by eval} & Standard Three only & Standard Three only \\
-Tracked files / LOC & $\sim$701.6k (\code{.hl} + \code{.thy}) & 708 / 499,775 LOC & 708 / 382,892 LOC \\
-Modules in \code{Kepler.Spec} & --- & 2,848 & 1,656 (1,655 in \code{Final}) \\
-Tame graphs (Phase~2) & 19,715 graphs & 3,129 \code{S7} (\code{StaticPeel}) & 3,129 \code{S7} (\code{StaticPeel}) \\
-Linear programs (Phase~3) & $\sim$50,000 LPs (30--100+~h) & 11,347 leaves (\code{DenseCore}) & 11,347 leaves (\code{DenseCore}) \\
-Zero-cache cold CPU & $\sim$5,000+~CPU$\cdot$h (Azure) & 13.399~CPU$\cdot$h & 5.400~CPU$\cdot$h \\
-Cold wall clock & Multi-day cluster & $\sim$2h\,50m (5-slot) & 45m\,42s (2,742.13s, $3.7\times$) \\
-Peak single-proc RSS & Multi-GB prover images & $\le 3.35$~GiB & 3.36~GiB (0 swaps) \\
-Public / private \code{.olean} & --- & 530.7~MiB / 2.65~GiB & 321.1~MiB / 2.29~GiB \\
-\code{leanchecker} full DAG & OCaml + Isabelle SML & 2,848/2,848 (2h\,13m\,53s, 13.34~h) & 1,656/1,656 (48m\,44s, 4.83~h) \\
-\code{leanchecker-paranoid} & --- & 6.29~s PASS & 7.55~s PASS \\
-\code{SafeVerify} & --- & PASS (\code{--disallow-partial}) & Inherited target \\
+Prover \& kernel & HOL Light + Isabelle & Lean~4.37.0 & Lean~4.37.0 & Lean~4.37.0 \\
+Axiom / TCB & Cross-prover + \code{eval} & Std.\ Three & Std.\ Three & Std.\ Three \\
+Tracked files / LOC & $\sim$701.6k & 708 / 499.8k & 1,030 / 609.8k$^\dagger$ & \textbf{799 / 597.6k}$^\dagger$ \\
+\code{Kepler.Spec} mods & --- & 2,848 & 1,019 & \textbf{788} (787 \code{Final}) \\
+Tame graphs (P2) & 19,715 & 3,129 \code{S7} & 576 (\code{S2b}) & \textbf{576} (\code{S2b}) \\
+LP leaves (P3) & $\sim$50,000 LPs & 11,347 & 7,125 & \textbf{7,125} \\
+Cold CPU (\code{-j6}) & $\sim$5,000+~CPU$\cdot$h & 13.399~h & 3.065~h & \textbf{2.631~h} ($5.09\times$) \\
+Cold wall clock & Multi-day cluster & $\sim$2h\,50m & 24m\,17s (\code{-j6}) & \textbf{19m\,33s} (\code{-j6}) / \textbf{17m\,07s} (\code{-j9}) \\
+Peak proc.\ / sum RSS & Multi-GB & $\le 3.35$~GiB & 5.83 / 11.95~GiB & \textbf{2.95 / 9.07~GiB} (\code{-j6}) \\
+Pub.\ / priv.\ \code{.olean} & --- & 530.7~M / 2.65~G & 221.3~M / 1.99~G & \textbf{242.3~M / 2.01~G} \\
+Kernel replay & OCaml + SML & 2h\,13m (13.34~h) & 20m\,18s (1.675~h) & \textbf{15m\,19s (1.257~h, 1.99~GiB)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
+\\[2pt]
+{\scriptsize $^\dagger$Since \texttt{v2.3} (\texttt{8facb18}), all active generated certificate \code{.lean} files are tracked in git (\texttt{v2.3}: 431 hw / 327.4k + 599 gen / 282.4k; \texttt{v2.4.0}: 441 hw / 345.6k + 358 gen / 252.0k). Intermediate milestones: \texttt{v2.1.0} (1,656 mods, 5.400~CPU$\cdot$h, 45m\,42s, 48m\,44s \code{leanchecker}); \texttt{v2.2.0} (1,303 mods, 3.510~CPU$\cdot$h, 26m\,59s, 22m\,34s \code{FastReplay}, accepted on \texttt{lean-eval}).}
 \end{table}
 
 \begin{table}[t]
 \centering
-\caption{Per-pillar breakdown of \texttt{kepler-lean4} \texttt{v2.1.0} (\texttt{ee4c5bd}: 708 tracked files, 382,892 tracked LOC) alongside mid-campaign \texttt{fa663d4} cold-build CPU telemetry (5.372~CPU$\cdot$h across 2,317 modules; distinct from the final \texttt{v2.1.0} 5.400~CPU$\cdot$h full \code{lake build} including \code{.ilean}/\code{.c} emission).}
+\caption{Per-pillar breakdown of \texttt{kepler-lean4} \texttt{v2.4.0} (\texttt{b3f15c8}: 799 tracked files, 597,597 LOC; 788 \code{Kepler.Spec} modules; \code{Lake} module-wall sum 6,697.9~s = 1.861~h; \code{FastReplay} sum 4,525.97~s = 1.257~h).}
 \label{tab:pillars}
-\small
-\begin{tabular}{@{}lrrrl@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}
 \toprule
-Pillar & Tracked Files & Tracked LOC & \texttt{fa663d4} CPU$\cdot$h & Core Certificate / Proof Scope \\
+Pillar & Files (hw+gen) & Tracked LOC & Build Wall & \code{FastReplay} & Core Scope \\
 \midrule
-Apex & 5 & 1,334 & 0.003~h (w/ Geom: 0.012~h) & \code{Statement}, \code{DensityBridge}, \code{Assembly}, \code{Final}, \code{Spec} \\
-1. \code{Kepler/Geom/} & 10 & 4,083 & 0.009~h & Volumes, solid/dihedral angles, Cayley--Menger \\
-2. \code{Kepler/Text/} & 211 & 109,426 & 0.986~h & Hypermaps, fans, packing, \code{Quad/PentHexDirect} \\
-3. \code{Kepler/Graphs/} & 95 & 63,632 & 0.914~h & \code{StaticPeel} + \code{StaticCert} Iso-DAG \\
-4. \code{Kepler/LP/} & 126 & 59,361 & 0.649~h & \code{DenseCore} Farkas + \code{GeoCore} + \code{StaticBridge} \\
-5. \code{Kepler/Nli/} & 261 & 145,056 & 2.810~h & \code{FlatCoreV2}, \code{BernPoly}, \code{FermatPoly}, Masters \\
+Apex & 5 (5+0) & 1,327 & 0.002~h & 0.003~h & \code{Statement}, \code{DensityBridge}, \code{Final}, \code{Spec} \\
+1. \code{Kepler/Geom/} & 5 (5+0) & 2,764 & 0.003~h & 0.003~h & Volumes, solid/dihedral, Cayley--Menger \\
+2. \code{Kepler/Text/} & 132 (109+23) & 122,965 & 0.273~h & 0.153~h & Hypermaps, fans, \code{Quad/PentHexDirect} \\
+3. \code{Kepler/Graphs/} & 182 (50+132) & 157,622 & 0.477~h & 0.397~h & \code{StaticPeel} + \code{StaticCert} Iso-DAG \\
+4. \code{Kepler/LP/} & 88 (49+39) & 63,042 & 0.175~h & 0.113~h & \code{DenseCore} Farkas + \code{GeoCore} + \code{Model} \\
+5. \code{Kepler/Nli/} & 387 (223+164) & 249,877 & 0.928~h & 0.588~h & \code{Analytic56/Lp/Ext}, \code{Fermat5D}, Masters \\
 \midrule
-\textbf{Total} & \textbf{708} & \textbf{382,892} & \textbf{5.372~h} (\texttt{fa663d4}) & \textbf{1,656 \code{Kepler.Spec} modules at \texttt{ee4c5bd}} \\
+\textbf{Total} & \textbf{799 (441+358)} & \textbf{597,597} & \textbf{1.861~h} & \textbf{1.257~h} & \textbf{788 \code{Kepler.Spec} modules} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-From \texttt{v2.0.0} to \texttt{v2.1.0}, tracked LOC fell by 23.4\% (499,775 $\to$ 382,892 LOC), modules in \code{Kepler.Spec} decreased by 41.9\% (2,848 $\to$ 1,656 modules) through shard merging (\code{Dir 2}), Tier-3 LP cut pruning (\code{Dir 6b}), and parameterized generators (notably \code{SoundAlignCore.lean}, which cut \code{SoundAlignA..F} by 69.4\% in LOC and $13.3\times$ in compile time), while public \code{.olean} size shrank by 39.5\% (530.7 $\to$ 321.1~MiB).
+From \texttt{v2.0.0} to \texttt{v2.4.0}, modules in \code{Kepler.Spec} dropped by 72.3\% (2,848 $\to$ 788), public \code{.olean} size fell by 54.3\% (530.7 $\to$ 242.3~MiB), and every tracked file satisfies the strict 2,000-LOC ceiling (0/0 grandfathered exemptions).
 
 \subsection{Zero-Cache Cold Build and Per-Pillar Telemetry}
 \label{sec:eval-build}
 
-On commit \texttt{ee4c5bd}, a clean zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of \code{KeplerSpec} finished in \textbf{45m\,42s} (2,742.13~s wall clock), consuming \textbf{5.400~CPU$\cdot$h} total (4.985~h user + 0.415~h system), including full \code{.ilean} and C emission.
-Relative to \texttt{v2.0.0} (13.399~CPU$\cdot$h and $\sim$2h\,50m wall clock), \texttt{v2.1.0} delivers a \textbf{2.48$\times$} CPU reduction and a \textbf{3.7$\times$} wall-clock speedup, with peak single-process RSS bounded at 3.36~GiB and zero swaps.
-Compared to Flyspeck's $\sim$5,000+~CPU$\cdot$h build, the single-kernel Lean~4 build reduces CPU cost by roughly three orders of magnitude.
+On commit \texttt{b3f15c8}, a clean zero-cache standard build (\code{LEAN\_NUM\_THREADS=6 lake build}) of \code{KeplerSpec} (8,341 jobs) finished in \textbf{19m\,33s} (1,172.73~s wall clock), consuming \textbf{2.631~CPU$\cdot$h} total (2.418~h user + 0.213~h system), with 95.2\% core utilization across all six threads, peak single-process RSS of \textbf{2.95~GiB} ($-49.4\%$ vs.\ \texttt{v2.3}), peak sum RSS of \textbf{9.07~GiB}, and zero swaps.
+At \code{LEAN\_NUM\_THREADS=9} on the same 12-core / 36~GiB host, zero-cache wall clock drops further to \textbf{17m\,07s} (1,026.99~s; 2.941~CPU$\cdot$h, peak single-process RSS 3.04~GiB, peak sum RSS 13.15~GiB, \code{vm\_pressure = 1}, zero swaps).
+Relative to \texttt{v2.0.0} (13.399~CPU$\cdot$h, $\sim$2h\,50m), \texttt{v2.4.0} delivers a \textbf{5.09$\times$} CPU reduction and roughly a three-orders-of-magnitude reduction relative to Flyspeck's $\sim$5,000+~CPU$\cdot$h build.
 
-At checkpoint \texttt{fa663d4} (2,317 modules, 5.372~CPU$\cdot$h under 5-slot scheduling), per-pillar telemetry attributes 52.3\% of CPU to \code{Kepler/Nli/} (2.810~h), 18.4\% to \code{Text} (0.986~h), 17.0\% to \code{Graphs} (0.914~h), 12.1\% to \code{LP} (0.649~h), and 0.3\% to \code{Geom} + \code{Apex} (0.012~h).
-Subsequent \texttt{v2.1.0} cleanups (\code{M4-Direct}, \code{Dir 6b}, \code{M4-NliCertsA+B/C}, \code{M4-PostDir6b}, and \code{M4-NliEng2}) cleared all remaining \code{maxHeartbeats}, \code{maxRecDepth}, and \code{all\_goals} allowlists across all five pillars while absorbing full \code{lake build} \code{.ilean}/\code{.c} emission overhead within the 5.400~CPU$\cdot$h total.
+The \texttt{v2.4.0} speed campaign eliminated all major single-module tails: \code{ConcavCerts} fell $9.2\times$ ($296\text{s}\to 32\text{s}$), \code{SoundS7AzimFast} \code{FastReplay} fell $90.9\times$ ($65.45\text{s}\to 0.72\text{s}$, RSS $5.04\to 0.24$~GiB), \code{PentHexDirect} \code{FastReplay} fell $3.75\times$ ($943.2\text{s}\to 251.4\text{s}$), \code{DenseCore} \code{FastReplay} fell $1.94\times$ ($451.6\text{s}\to 233.3\text{s}$, RSS $7.58\times$ lower), \code{noncomputable} kernel-only LCNF cleanup accelerated pure-\code{Nat} cores by $12\times$--$99\times$ (e.g., \code{WingAA1Core} $79.8\text{s}\to 1.05\text{s}$), and tiny-shard consolidation retired 180 modules.
+The slowest single build module in \texttt{v2.4.0} is now \code{Pent2BCert} at just \textbf{44.0~s} (all top 20 modules lie evenly in 27--44~s).
 
 \subsection{Independent Kernel Replay}
 \label{sec:eval-replay}
 
-At \texttt{v2.1.0}, \code{leanchecker-paranoid Kepler.Spec} passed in 7.55~s.
-The full 1,656/1,656 module-by-module bare C++ \code{leanchecker} DAG replay under \code{scripts/run\_leanchecker.py} completed with zero failures (\code{passed = 1,656}, \code{failed = 0}) in 48m\,44s (2,923.64~s wall clock, 4.83~CPU$\cdot$h sum module wall, a 2.75$\times$ wall-clock and 2.76$\times$ CPU speedup over the \texttt{v2.0.0} 2,848/2,848 replay of 2h\,13m\,53s / 13.34~CPU$\cdot$h; peak RSS was 3.36~GiB across regular modules and 10.05~GiB on the isolated exclusive umbrella \code{Kepler.Text.Fan.ContraFan}).
+At \texttt{v2.4.0} (\texttt{b3f15c8}), full-DAG bare C++ kernel replay via zero-\code{unsafe} \code{FastReplay} (\code{scripts/run\_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24}) completed with zero failures (\code{passed = 788}, \code{failed = 0}, \code{unchecked = 0}, zero prefix collisions) in \textbf{15m\,19s} (918.80~s wall clock, \textbf{1.257~CPU$\cdot$h} sum module wall---a \textbf{24.6\%} wall / \textbf{25.0\%} CPU improvement over \texttt{v2.3}'s 20m\,18s / 1.675~CPU$\cdot$h, and \textbf{10.6$\times$} faster CPU than \texttt{v2.0.0}'s 13.34~CPU$\cdot$h).
+Peak RSS dropped by \textbf{60.5\%} ($2.53\times$ lower: 5.04~GiB $\to$ \textbf{1.99~GiB} on \code{LpNodesS7}), and the slowest replayed module is \code{Pent2BCert} at \textbf{34.62~s} ($7.4\times$ faster than \texttt{v2.3}'s 257.7~s \code{ConcavCerts}).
 
 % =====================================================================
 \section{Related Work, Limitations, and Future Directions}
@@ -1016,14 +1011,14 @@ Several trade-offs and negative results encountered during development merit exp
   \item \textbf{Multi-kernel replay (\code{lean4lean}) version lag.} Although \code{scripts/run\_leanchecker.py --checker-bin} accepts alternative Lean~4 typecheckers, the independent Lean-in-Lean checker \code{digama0/lean4lean}~\cite{lean4lean} currently targets \texttt{v4.36.0} and rejects \texttt{v4.37.0} \code{.olean} headers. Dual-kernel replay via \code{lean4lean} awaits upstream alignment with \texttt{v4.37.0}.
   \item \textbf{Rejected kernel micro-optimization (\code{Dir 6a}).} In \code{Dir 6a}, we evaluated a 6-constructor expansion of \code{FlatCoreV2}. Phase~1 added 5,365 LOC for only a $1.15\times$ speedup, and Phase~2 tree reduction achieved only $1.01\times$--$1.04\times$; the change was therefore judged not worthwhile and excluded from \code{main}.
   \item \textbf{Rational \code{decide} pitfall.} Running \code{decide +kernel} on rational arithmetic ($\Q$) invokes well-founded \code{Nat.gcd} normalization inside Lean's kernel and stalls on non-trivial certificates; fast kernel checkers must scale explicitly to $\Z$ or $\N$.
-  \item \textbf{Archive list size.} While all 1,022 \code{.gitignore}d shards regenerate from 43.5~MiB of in-git seeds, \code{Hex.lean} remains the sole tracked file over 2,000 LOC as a frozen grandfathered archive list.
+  \item \textbf{Archive list size.} Earlier revisions retained \code{Hex.lean} above the 2,000-LOC limit as a frozen archive list; since \texttt{v2.3} (\texttt{8facb18}), \code{Hex.lean} is retired and all 799 tracked \code{lean/Kepler/**/*.lean} files (including all 358 tracked generated certificates, regenerated bit-for-bit from 34.90~MiB of in-git seeds) strictly satisfy the 2,000-LOC limit.
 \end{enumerate}
 
 \subsection{Conclusion and Future Work}
 \label{sec:conclusion}
 
-We have presented \texttt{kepler-lean4} (\texttt{v2.1.0}), an unconditional, single-kernel Lean~4 formalization of the Kepler conjecture under True Standard Three \StdThree{}.
-Combining mathematical dimension reduction with kernel-specialized pure-\code{Nat} and integer Bernstein certificate engines, our formalization answers Hales' 2024 retrospective~\cite{hales2024retrospective} directly---eliminating dual-prover axioms, \code{by eval}, and \code{native\_decide} while reducing a 5,000+~CPU$\cdot$h build to 5.400~CPU$\cdot$h (45m\,42s wall clock) on a single 12-core workstation.
+We have presented \texttt{kepler-lean4} (\texttt{v2.4.0}), an unconditional, single-kernel Lean~4 formalization of the Kepler conjecture under True Standard Three \StdThree{}, accepted on \texttt{leanprover/lean-eval}.
+Combining mathematical dimension reduction with kernel-specialized pure-\code{Nat} and integer Bernstein certificate engines, our formalization answers Hales' 2024 retrospective~\cite{hales2024retrospective} directly---eliminating dual-prover axioms, \code{by eval}, and \code{native\_decide} while reducing a 5,000+~CPU$\cdot$h build to 2.631~CPU$\cdot$h (19m\,33s wall at \code{-j6}, 17m\,07s at \code{-j9}) and independent 788/788 bare-kernel replay to 15m\,19s (peak RSS 1.99~GiB) on a single 12-core workstation.
 Future work includes completing upstream \code{Sphere-Packing-Lean} / SAIR P15 integration, upstreaming reusable geometry and certificate libraries (3D Cayley--Menger simplex volume, Girard's spherical triangle formula, discrete spherical Gauss--Bonnet, \code{BernPoly}, \code{DenseCore}, and \code{FlatCoreV2}) to Mathlib and standalone Lean~4 packages, and running \code{lean4lean} dual-kernel replay once \code{lean4lean} updates to \texttt{v4.37.0}.
 
 \subsection*{Acknowledgments}
