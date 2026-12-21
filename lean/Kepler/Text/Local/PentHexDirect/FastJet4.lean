@@ -674,6 +674,22 @@ theorem checkPhTree4_monoPin_eq
   simp only [checkPhTree4, hm, ↓reduceIte]
   exact hc
 
+theorem checkPhTree4_concaveSplit_eq
+    {pin5 : Bool} {ev : SBox56 → Nat → List QR → Option J4}
+    {symPairs : List (Fin 6 × Fin 6)}
+    {cur : CBox6} {dim : Fin 6} {tags : Nat} {sqrts : List QR} {loChild hiChild : LpTreeL2Plus}
+    (bLo bHi : CBox6)
+    (hc : (Bool.casesOn (boxValidB cur.lo cur.hi) false
+      (let box := mkSBox56 cur; match ev box tags sqrts with | some root => j4CheckConcave pin5 box root dim | none => false) : Bool) = true)
+    (hlo : checkPhTree4 pin5 [ev] (symPairs.filter (fun p => p.2 != dim)) bLo loChild = true)
+    (hhi : checkPhTree4 pin5 [ev] (symPairs.filter (fun p => p.1 != dim)) bHi hiChild = true)
+    (hbLo : bLo = boxPinFace cur dim false := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
+    (hbHi : bHi = boxPinFace cur dim true := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
+    checkPhTree4 pin5 [ev] symPairs cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
+  subst hbLo; subst hbHi
+  simp only [checkPhTree4, hc, ↓reduceIte, Bool.and_eq_true]
+  exact ⟨hlo, hhi⟩
+
 /-! ## Pre-Packed Shards Aliases -/
 
 noncomputable def evPh4_1AEar : SBox56 → Nat → List QR → Option J4 :=
@@ -684,5 +700,8 @@ noncomputable def evPh4_1AEarDiag : SBox56 → Nat → List QR → Option J4 :=
 
 noncomputable def evPh4_1BQCutSP : SBox56 → Nat → List QR → Option J4 :=
   evPh4LagrangePin4 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQCut
+
+noncomputable def evPh4_1BQStdPin4 : SBox56 → Nat → List QR → Option J4 :=
+  evPh4LagrangePin4 cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQStd
 
 end Kepler.Text.Local.PentHexDirect

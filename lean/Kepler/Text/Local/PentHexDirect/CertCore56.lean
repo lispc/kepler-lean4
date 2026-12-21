@@ -1029,6 +1029,16 @@ noncomputable def evPhLagNum1Y5Of (cDih : SI) (box : SBox56) (_tags : Nat) (_sqr
 noncomputable def evPhLagNum1Y5 : SBox56 → Nat → List QR → Option SJet56 :=
   evPhLagNum1Y5Of (siPackQR56 (mkQ 33 200))
 
+/-- Negated direct `SJet56` Lagrange `y5`-derivative (`-num1 > 0`, certifies decreasing in `y5`). -/
+noncomputable def evPhLagNum1Y5NegOf (cDih : SI) (box : SBox56) (tags : Nat) (sqrts : List QR) :
+    Option SJet56 :=
+  match evPhLagNum1Y5Of cDih box tags sqrts with
+  | none => none
+  | some j => some (sSubJet56K (.const .zero) j)
+
+noncomputable def evPhLagNum1Y5Neg : SBox56 → Nat → List QR → Option SJet56 :=
+  evPhLagNum1Y5NegOf (siPackQR56 (mkQ 33 200))
+
 /-- Direct `SJet56` dihedral-ratio polynomial `deltaX4(x0..x5)^2 - 4 * rSq * x0 * deltaX(x0..x5)`. -/
 noncomputable def evPhDihRatioPolyOf (fourRSq : SI) (box : SBox56) (_tags : Nat) (_sqrts : List QR) :
     Option SJet56 :=

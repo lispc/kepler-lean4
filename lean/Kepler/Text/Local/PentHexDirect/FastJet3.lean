@@ -465,6 +465,29 @@ noncomputable def evPh3Lagrange (d3 d4 d5 cHalfSub cTwoDih cR1 c0Eff : SI)
               some (j3AddLin main linC (siDblK cR1) negR1 negR1)
   | _ => none
 
+/-- Fast 3D closed-form Euler evaluator for pinned `(d3, d4, d5)` (`1AMid*` 3D faces). -/
+noncomputable def evPh3Euler (d3 d4 d5 c0Eff : SI)
+    (box : SBox56) (tags : Nat) (sqrts : List QR) : Option J3 :=
+  match sqrts with
+  | [s0, s1, s2, s3] =>
+    let t0 := tags % 4; let t1 := (tags / 4) % 4; let t2 := (tags / 16) % 4
+    let pre := mkJ3Pre box d3 d4 d5
+    Option.casesOn (j3Sqrt box.w s0 s1 s2 s3 pre.delta) none fun sqrtD =>
+      Option.casesOn (j3InvPos box.w (mkJ3EulerA2 pre)) none fun invEA2 =>
+        let sol := j3MulK (j3Atan box.w (j3Mul box.w sqrtD invEA2)) phSiTwo
+        let twoSqrtD := j3MulK sqrtD phSiTwo
+        Option.casesOn (j3DihAnalytic box.w t0 (mkJ3D4_0 pre) (j3MulAff0 box.w box.c.c0 siOne56 twoSqrtD)) none fun dih0 =>
+          Option.casesOn (j3DihAnalytic box.w t1 (mkJ3D4_1 pre) (j3MulAff1 box.w box.c.c1 siOne56 twoSqrtD)) none fun dih1 =>
+            Option.casesOn (j3DihAnalytic box.w t2 (mkJ3D4_2 pre) (j3MulAff2 box.w box.c.c2 siOne56 twoSqrtD)) none fun dih2 =>
+              let v0 := siMul56K (siSubK box.c.c0 phSiTwo) phSiRhoSlope
+              let v1 := siMul56K (siSubK box.c.c1 phSiTwo) phSiRhoSlope
+              let v2 := siMul56K (siSubK box.c.c2 phSiTwo) phSiRhoSlope
+              let main := j3Add sol (j3Add (j3Add (j3MulAff0 box.w v0 phSiRhoSlope dih0)
+                                                  (j3MulAff1 box.w v1 phSiRhoSlope dih1))
+                                           (j3MulAff2 box.w v2 phSiRhoSlope dih2))
+              some (j3AddK main c0Eff)
+  | _ => none
+
 /-- Fast O(1) 3D linear guard (`c0 + c1*y0 + c2*y1 + c3*y2`). -/
 noncomputable def evPh3Linear (c0 c1 c2 c3 : SI)
     (box : SBox56) (_tags : Nat) (_sqrts : List QR) : Option J3 :=
@@ -679,6 +702,22 @@ theorem checkPhTree3_monoPin_eq
   simp only [checkPhTree3, hm, ↓reduceIte]
   exact hc
 
+theorem checkPhTree3_concaveSplit_eq
+    {ev : SBox56 → Nat → List QR → Option J3}
+    {symPairs : List (Fin 6 × Fin 6)}
+    {cur : CBox6} {dim : Fin 6} {tags : Nat} {sqrts : List QR} {loChild hiChild : LpTreeL2Plus}
+    (bLo bHi : CBox6)
+    (hc : (Bool.casesOn (boxValidB cur.lo cur.hi) false
+      (let box := mkSBox56 cur; match ev box tags sqrts with | some root => j3CheckConcave box root dim | none => false) : Bool) = true)
+    (hlo : checkPhTree3 [ev] (symPairs.filter (fun p => p.2 != dim)) bLo loChild = true)
+    (hhi : checkPhTree3 [ev] (symPairs.filter (fun p => p.1 != dim)) bHi hiChild = true)
+    (hbLo : bLo = boxPinFace cur dim false := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl)
+    (hbHi : bHi = boxPinFace cur dim true := by exact cbox_ext rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl) :
+    checkPhTree3 [ev] symPairs cur (.concaveSplit dim tags sqrts loChild hiChild) = true := by
+  subst hbLo; subst hbHi
+  simp only [checkPhTree3, hc, ↓reduceIte, Bool.and_eq_true]
+  exact ⟨hlo, hhi⟩
+
 /-! ## QR-Parameterized Shards Aliases -/
 
 noncomputable def evPh3EarSolQR (d3_0 s3_0 s3_1 c0 cy0 cy1 cy2 c3 : QR) :
@@ -694,5 +733,18 @@ noncomputable def evPh3LinearQR (c0 c1 c2 c3 : QR) :
 noncomputable def evPh3_1BQCutPP : SBox56 → Nat → List QR → Option J3 :=
   evPh3Lagrange (siPackQR56 (mkQ 301 100)) (siPackQR56 (mkQ 63 25)) (siPackQR56 (mkQ 63 25))
     cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQCut
+
+noncomputable def evPh3_1BQCutSP3D : SBox56 → Nat → List QR → Option J3 :=
+  evPh3Lagrange (siPackQR56 (mkQ 301 100)) (siPackQR56 (mkQ 2 1)) (siPackQR56 (mkQ 301 100))
+    cHalfSubPhLag cTwoDihPhLag cR1PhLag c0EffPh1BQCut
+
+noncomputable def evPh3_1AMid : SBox56 → Nat → List QR → Option J3 :=
+  evPh3Euler (siPackQR56 (mkQ 2 1)) (siPackQR56 (mkQ 63 25)) (siPackQR56 (mkQ 63 25)) c0EffPh1AMid
+
+noncomputable def evPh3_1AMidDiag : SBox56 → Nat → List QR → Option J3 :=
+  evPh3Euler (siPackQR56 (mkQ 2 1)) (siPackQR56 (mkQ 7071 2500)) (siPackQR56 (mkQ 7071 2500)) c0EffPh1AMidDiag
+
+noncomputable def evPh3_1AMidPro : SBox56 → Nat → List QR → Option J3 :=
+  evPh3Euler (siPackQR56 (mkQ 63 25)) (siPackQR56 (mkQ 63 25)) (siPackQR56 (mkQ 63 25)) c0EffPh1AMidPro
 
 end Kepler.Text.Local.PentHexDirect

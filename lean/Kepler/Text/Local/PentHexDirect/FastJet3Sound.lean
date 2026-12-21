@@ -1556,7 +1556,145 @@ theorem evPh3LinearQR_spec (root : CBox6)
       (by rw [siPackQR56K_eq]; exact hc1) (by rw [siPackQR56K_eq]; exact hc2) (by rw [siPackQR56K_eq]; exact hc3)),
     fun _ _ => rfl⟩
 
-/-- Positivity wrapper for `evPh3Lagrange` (`1BQCutPP_pin`: `d3, d4, d5` pinned). -/
+private lemma j3_c_sub_eq {root cur : CBox6} (i : Fin 6) (hv : boxValidB cur.lo cur.hi = true)
+    (hsub : ∀ x, (tBox cur).mem x → (tBox root).mem x) (hai : (mkSBox56 root).a.get i = false) :
+    (mkSBox56 cur).c.get i = (mkSBox56 root).c.get i := by
+  have hvcur : ∀ j : Fin 6, (V2Sound.qrToQ (cur.lo j) : ℝ) ≤ (V2Sound.qrToQ (cur.hi j) : ℝ) := fun j =>
+    V2Sound.qrToQ_le_R (List.all_eq_true.mp hv j (List.mem_finRange j))
+  have hloM : (tBox cur).mem (fun j => (V2Sound.qrToQ (cur.lo j) : ℝ)) := fun j => ⟨le_rfl, hvcur j⟩
+  have hhiM : (tBox cur).mem (fun j => (V2Sound.qrToQ (cur.hi j) : ℝ)) := fun j => ⟨hvcur j, le_rfl⟩
+  have hvr := fj_boxValidB_of_mem (hsub _ hloM)
+  have hr_eq : (V2Sound.qrToQ (root.lo i) : ℝ) = (V2Sound.qrToQ (root.hi i) : ℝ) := by
+    exact_mod_cast (fj_a_false_iff hvr i).mp hai
+  have h1 : (V2Sound.qrToQ (root.lo i) : ℝ) ≤ (V2Sound.qrToQ (cur.lo i) : ℝ) ∧ (V2Sound.qrToQ (cur.lo i) : ℝ) ≤ (V2Sound.qrToQ (root.hi i) : ℝ) := hsub _ hloM i
+  have h2 : (V2Sound.qrToQ (root.lo i) : ℝ) ≤ (V2Sound.qrToQ (cur.hi i) : ℝ) ∧ (V2Sound.qrToQ (cur.hi i) : ℝ) ≤ (V2Sound.qrToQ (root.hi i) : ℝ) := hsub _ hhiM i
+  have hmid : V2Sound.qrToQ (OxCompact.qrMid (cur.lo i) (cur.hi i)) = V2Sound.qrToQ (OxCompact.qrMid (root.lo i) (root.hi i)) := by
+    rw [V2Sound.qrMid_toQ_v2, V2Sound.qrMid_toQ_v2]
+    have hcl : V2Sound.qrToQ (cur.lo i) = V2Sound.qrToQ (root.lo i) := by exact_mod_cast (by linarith [h1.1, h1.2, h2.1, h2.2, hvcur i] : (V2Sound.qrToQ (cur.lo i) : ℝ) = (V2Sound.qrToQ (root.lo i) : ℝ))
+    have hch : V2Sound.qrToQ (cur.hi i) = V2Sound.qrToQ (root.hi i) := by exact_mod_cast (by linarith [h1.1, h1.2, h2.1, h2.2, hvcur i] : (V2Sound.qrToQ (cur.hi i) : ℝ) = (V2Sound.qrToQ (root.hi i) : ℝ))
+    rw [hcl, hch]
+  unfold mkSBox56 mkSBox56K
+  fin_cases i <;> exact fj_siPackQR56K_congr hmid
+
+private lemma j3Pre_core_encl {cur : CBox6} {d3 d4 d5 : SI} {s0 s1 s2 s3 : OxI.QR}
+    {tags : Nat} {sqrtD invEA2 dih0 dih1 dih2 : J3}
+    (hv : boxValidB cur.lo cur.hi = true)
+    (hac : (mkSBox56 cur).a.a3 = false ∧ (mkSBox56 cur).a.a4 = false ∧ (mkSBox56 cur).a.a5 = false)
+    (hc3e : (mkSBox56 cur).c.c3 = d3) (hc4e : (mkSBox56 cur).c.c4 = d4) (hc5e : (mkSBox56 cur).c.c5 = d5)
+    (hsq : j3Sqrt (mkSBox56 cur).w s0 s1 s2 s3 (mkJ3Pre (mkSBox56 cur) d3 d4 d5).delta = some sqrtD)
+    (hinv : j3InvPos (mkSBox56 cur).w (mkJ3EulerA2 (mkJ3Pre (mkSBox56 cur) d3 d4 d5)) = some invEA2)
+    (hd0 : j3DihAnalytic (mkSBox56 cur).w (tags % 4) (mkJ3D4_0 (mkJ3Pre (mkSBox56 cur) d3 d4 d5))
+      (j3MulAff0 (mkSBox56 cur).w (mkSBox56 cur).c.c0 siOne56 (j3MulK sqrtD phSiTwo)) = some dih0)
+    (hd1 : j3DihAnalytic (mkSBox56 cur).w ((tags / 4) % 4) (mkJ3D4_1 (mkJ3Pre (mkSBox56 cur) d3 d4 d5))
+      (j3MulAff1 (mkSBox56 cur).w (mkSBox56 cur).c.c1 siOne56 (j3MulK sqrtD phSiTwo)) = some dih1)
+    (hd2 : j3DihAnalytic (mkSBox56 cur).w ((tags / 16) % 4) (mkJ3D4_2 (mkJ3Pre (mkSBox56 cur) d3 d4 d5))
+      (j3MulAff2 (mkSBox56 cur).w (mkSBox56 cur).c.c2 siOne56 (j3MulK sqrtD phSiTwo)) = some dih2) :
+    (∀ y, V2Sound.boxMemV2 cur y → 0 < AnalyticTetra56Sound.tDeltaY y) ∧
+    V2Sound.SActiveEncl (mkSBox56 cur) cur
+      (fun y => Real.arctan (Real.sqrt (AnalyticTetra56Sound.tDeltaY y) * (AnalyticTetra56Sound.tEulerA2Y y)⁻¹) * 2)
+      (j3ToSJet (mkSBox56 cur).a (j3MulK (j3Atan (mkSBox56 cur).w (j3Mul (mkSBox56 cur).w sqrtD invEA2)) phSiTwo)) ∧
+    (∃ fD0, V2Sound.SActiveEncl (mkSBox56 cur) cur fD0 (j3ToSJet (mkSBox56 cur).a dih0) ∧
+      ∀ y, V2Sound.boxMemV2 cur y → fD0 y = Real.pi / 2 + Real.arctan (-(AnalyticTetra56Sound.tD4_0Y y) * (y 0 * (Real.sqrt (AnalyticTetra56Sound.tDeltaY y) * 2))⁻¹)) ∧
+    (∃ fD1, V2Sound.SActiveEncl (mkSBox56 cur) cur fD1 (j3ToSJet (mkSBox56 cur).a dih1) ∧
+      ∀ y, V2Sound.boxMemV2 cur y → fD1 y = Real.pi / 2 + Real.arctan (-(AnalyticTetra56Sound.tD4_1Y y) * (y 1 * (Real.sqrt (AnalyticTetra56Sound.tDeltaY y) * 2))⁻¹)) ∧
+    (∃ fD2, V2Sound.SActiveEncl (mkSBox56 cur) cur fD2 (j3ToSJet (mkSBox56 cur).a dih2) ∧
+      ∀ y, V2Sound.boxMemV2 cur y → fD2 y = Real.pi / 2 + Real.arctan (-(AnalyticTetra56Sound.tD4_2Y y) * (y 2 * (Real.sqrt (AnalyticTetra56Sound.tDeltaY y) * 2))⁻¹)) := by
+  have hb := V2Sound.mkSBox56_ok hv
+  have haw := fj_w_zero_of_a_false cur
+  set box := mkSBox56 cur
+  have hDel : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tDeltaY (j3ToSJet box.a (mkJ3Pre box d3 d4 d5).delta) := by
+    convert AnalyticTetra56Sound.mkTetraPre56_delta_encl hb using 1
+    cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
+      simp [j3ToSJet, mkJ3Pre, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
+  have hEA2 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tEulerA2Y (j3ToSJet box.a (mkJ3EulerA2 (mkJ3Pre box d3 d4 d5))) := by
+    convert AnalyticTetra56Sound.mkEulerA2Jet56_encl hb using 1
+    cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
+      simp [j3ToSJet, mkJ3EulerA2, mkJ3Pre, mkEulerA2Jet56, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
+  have hD4_0 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tD4_0Y (j3ToSJet box.a (mkJ3D4_0 (mkJ3Pre box d3 d4 d5))) := by
+    convert AnalyticTetra56Sound.mkD4Jet0_encl hb using 1
+    cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
+      simp [j3ToSJet, mkJ3D4_0, mkJ3Pre, mkD4Jet0, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
+  have hD4_1 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tD4_1Y (j3ToSJet box.a (mkJ3D4_1 (mkJ3Pre box d3 d4 d5))) := by
+    convert AnalyticTetra56Sound.mkD4Jet1_encl hb using 1
+    cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
+      simp [j3ToSJet, mkJ3D4_1, mkJ3Pre, mkD4Jet1, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
+  have hD4_2 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tD4_2Y (j3ToSJet box.a (mkJ3D4_2 (mkJ3Pre box d3 d4 d5))) := by
+    convert AnalyticTetra56Sound.mkD4Jet2_encl hb using 1
+    cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
+      simp [j3ToSJet, mkJ3D4_2, mkJ3Pre, mkD4Jet2, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
+  obtain ⟨Rsq, hRsq, hEqSq⟩ := j3_eqOn_sqrt box hac haw hsq
+  obtain ⟨hDelPos, hSD_R⟩ := V2Sound.sActiveEncl_sqrt hb hDel (sSqrtJet56K_eq box s0 s1 s2 s3 _ ▸ hRsq)
+  have hSD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqSq hSD_R
+  have h2SD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulK box.a hac sqrtD phSiTwo) (by rw [sMulJetK56K_eq]; exact V2Sound.sActiveEncl_mulK hb hSD (V2Sound.sActiveEncl_const 2 fj_siMem_two))
+  obtain ⟨Rinv, hRinv, hEqInv⟩ := j3_eqOn_invPos box hac haw hinv
+  have hInv := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqInv (V2Sound.sActiveEncl_inv hb hEA2 (by rwa [sInvJet56K_eq] at hRinv)).2
+  have hProd := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw sqrtD invEA2) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb hSD hInv)
+  obtain ⟨Rat, hRat, hEqAt⟩ := j3_eqOn_atan box hac haw _
+  have hAt := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqAt (V2Sound.sActiveEncl_atan hb hProd (by rwa [sAtanJet56K_eq] at hRat))
+  have hSol := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulK box.a hac _ phSiTwo) (by rw [sMulJetK56K_eq]; exact V2Sound.sActiveEncl_mulK hb hAt (V2Sound.sActiveEncl_const 2 fj_siMem_two))
+  have hDihA : ∀ (tag : Nat) {fd4 fDen : (Fin 6 → ℝ) → ℝ} {d4j den res : J3},
+      V2Sound.SActiveEncl box cur fd4 (j3ToSJet box.a d4j) → V2Sound.SActiveEncl box cur fDen (j3ToSJet box.a den) →
+      j3DihAnalytic box.w tag d4j den = some res →
+      ∃ f, V2Sound.SActiveEncl box cur f (j3ToSJet box.a res) ∧
+        ∀ x, V2Sound.boxMemV2 cur x → f x = Real.pi / 2 + Real.arctan (-(fd4 x) * (fDen x)⁻¹) := by
+    intro tag fd4 fDen d4j den res hD4 hDen hdih
+    unfold j3DihAnalytic at hdih
+    cases hdi : j3InvPos box.w den with
+    | none => simp [hdi] at hdih
+    | some invDen =>
+      simp [hdi] at hdih
+      obtain ⟨Ri, hRi, hEqI⟩ := j3_eqOn_invPos box hac haw hdi
+      have hInvD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqI (V2Sound.sActiveEncl_inv hb hDen (by rwa [sInvJet56K_eq] at hRi)).2
+      have hNegD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_neg box.a hac d4j) (by rw [sSubJet56K_eq]; exact V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const 0 V2Sound.siMem_zero) hD4)
+      have hT := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw _ invDen) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb hNegD hInvD)
+      by_cases ht0 : Nat.beq tag 0 = true
+      · simp [ht0] at hdih; subst hdih
+        obtain ⟨Ra, hRa, hEqA⟩ := j3_eqOn_atan box hac haw _
+        have hA := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqA (V2Sound.sActiveEncl_atan hb hT (by rwa [sAtanJet56K_eq] at hRa))
+        exact ⟨_, sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ phSiPi2) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hA (V2Sound.sActiveEncl_const _ ph_siMem_pi2)), fun _ _ => by ring⟩
+      · have ht0f := Bool.eq_false_iff.mpr ht0
+        simp only [ht0f, fj_bool_casesOn_ite] at hdih
+        by_cases ht1 : Nat.beq tag 1 = true
+        · simp only [ht1, ↓reduceIte, fj_option_casesOn_match] at hdih
+          cases h1m : j3InvPos box.w (j3Sub (j3Const siOne56) (j3Mul box.w (j3Neg d4j) invDen)) with
+          | none => rw [h1m] at hdih; cases hdih
+          | some inv1mt =>
+            rw [h1m] at hdih; simp only [Option.some.injEq] at hdih; subst hdih
+            have h1c := sActiveEncl_of_eqOn (b := cur) (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_const box.a hac siOne56) (V2Sound.sActiveEncl_const 1 V2Sound.siMem_one)
+            have h1mt := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_sub box.a hac _ _) (by rw [sSubJet56K_eq]; exact V2Sound.sActiveEncl_sub hb h1c hT)
+            obtain ⟨Ri1, hRi1, hEqI1⟩ := j3_eqOn_invPos box hac haw h1m
+            obtain ⟨hpos1, hInv1_R⟩ := V2Sound.sActiveEncl_inv hb h1mt (by rwa [sInvJet56K_eq] at hRi1)
+            have hInv1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqI1 hInv1_R
+            have htp1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ siOne56) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hT (V2Sound.sActiveEncl_const 1 V2Sound.siMem_one))
+            have hArg := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw _ inv1mt) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb htp1 hInv1)
+            obtain ⟨Ra, hRa, hEqA⟩ := j3_eqOn_atan box hac haw _
+            have hA := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqA (V2Sound.sActiveEncl_atan hb hArg (by rwa [sAtanJet56K_eq] at hRa))
+            refine ⟨_, sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ phSiPi4) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hA (V2Sound.sActiveEncl_const _ ph_siMem_pi4)), fun x hx => ?_⟩
+            have hp : (0 - fd4 x) * (fDen x)⁻¹ < 1 := by have := hpos1 rfl x hx; linarith
+            rw [add_comm (Real.arctan _), fj_arctan_shift_lo hp]; ring
+        · have ht1f := Bool.eq_false_iff.mpr ht1
+          simp only [ht1f, Bool.false_eq_true, ↓reduceIte, fj_option_casesOn_match] at hdih
+          cases h1p : j3InvPos box.w (j3AddK (j3Mul box.w (j3Neg d4j) invDen) siOne56) with
+          | none => rw [h1p] at hdih; cases hdih
+          | some invtp1 =>
+            rw [h1p] at hdih; simp only [Option.some.injEq] at hdih; subst hdih
+            have htp1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ siOne56) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hT (V2Sound.sActiveEncl_const 1 V2Sound.siMem_one))
+            obtain ⟨Ri1, hRi1, hEqI1⟩ := j3_eqOn_invPos box hac haw h1p
+            obtain ⟨hpos1, hInv1_R⟩ := V2Sound.sActiveEncl_inv hb htp1 (by rwa [sInvJet56K_eq] at hRi1)
+            have hInv1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqI1 hInv1_R
+            have htm1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ (siNegK siOne56)) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hT (V2Sound.sActiveEncl_const (-1) (by rw [siNegK_eq]; exact V2Sound.siMem_neg V2Sound.siMem_one)))
+            have hArg := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw _ invtp1) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb htm1 hInv1)
+            obtain ⟨Ra, hRa, hEqA⟩ := j3_eqOn_atan box hac haw _
+            have hA := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqA (V2Sound.sActiveEncl_atan hb hArg (by rwa [sAtanJet56K_eq] at hRa))
+            refine ⟨_, sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ phSiThreePi4) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hA (V2Sound.sActiveEncl_const _ ph_siMem_threePi4)), fun x hx => ?_⟩
+            have hp : -1 < (0 - fd4 x) * (fDen x)⁻¹ := by have := hpos1 rfl x hx; linarith
+            simp only [← sub_eq_add_neg]; rw [add_comm (Real.arctan _), fj_arctan_shift_hi hp]; ring
+  have hDen0 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff0 box hac haw box.c.c0 siOne56 _) (by rw [AnalyticTetra56Sound.tetraMulAff0K_eq]; exact V2Sound.sActiveEncl_mulS hb (fj_linCoord_encl hb 0) h2SD)
+  have hDen1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff1 box hac haw box.c.c1 siOne56 _) (by rw [AnalyticTetra56Sound.tetraMulAff1K_eq]; exact V2Sound.sActiveEncl_mulS hb (fj_linCoord_encl hb 1) h2SD)
+  have hDen2 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff2 box hac haw box.c.c2 siOne56 _) (by rw [AnalyticTetra56Sound.tetraMulAff2K_eq]; exact V2Sound.sActiveEncl_mulS hb (fj_linCoord_encl hb 2) h2SD)
+  exact ⟨hDelPos, hSol, hDihA (tags % 4) hD4_0 hDen0 hd0, hDihA ((tags / 4) % 4) hD4_1 hDen1 hd1, hDihA ((tags / 16) % 4) hD4_2 hDen2 hd2⟩
+
+/-- Positivity wrapper for `evPh3Lagrange` (`1BQCutPP_pin`, `1BQCutSP3D`: `d3, d4, d5` pinned). -/
 theorem evPh3Lagrange_pos_j3 (d3 d4 d5 : SI) (cDih r1 c0 : OxI.QR) (cHalfSub cTwoDih cR1 c0Eff : SI)
     (hHalf : V2Sound.siMem cHalfSub ((1 / 2 : ℝ) - (qrToQ cDih : ℝ)))
     (hTwo : V2Sound.siMem cTwoDih (2 * (qrToQ cDih : ℝ)))
@@ -1573,39 +1711,19 @@ theorem evPh3Lagrange_pos_j3 (d3 d4 d5 : SI) (cDih r1 c0 : OxI.QR) (cHalfSub cTw
     (hchk : checkPhTree3 [evPh3Lagrange d3 d4 d5 cHalfSub cTwoDih cR1 c0Eff] symPairs root tree = true) :
     ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
       0 < lagrangeFGen5 (qrToQ cDih : ℝ) (qrToQ r1 : ℝ) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) + (qrToQ c0 : ℝ) := by
-  have hc_sub : ∀ (cur : CBox6) (i : Fin 6), boxValidB cur.lo cur.hi = true →
-      (∀ x, (tBox cur).mem x → (tBox root).mem x) → (mkSBox56 root).a.get i = false →
-      (mkSBox56 cur).c.get i = (mkSBox56 root).c.get i := fun cur i hv hsub hai => by
-    have hvcur : ∀ j : Fin 6, (V2Sound.qrToQ (cur.lo j) : ℝ) ≤ (V2Sound.qrToQ (cur.hi j) : ℝ) := fun j =>
-      V2Sound.qrToQ_le_R (List.all_eq_true.mp hv j (List.mem_finRange j))
-    have hloM : (tBox cur).mem (fun j => (V2Sound.qrToQ (cur.lo j) : ℝ)) := fun j => ⟨le_rfl, hvcur j⟩
-    have hhiM : (tBox cur).mem (fun j => (V2Sound.qrToQ (cur.hi j) : ℝ)) := fun j => ⟨hvcur j, le_rfl⟩
-    have hvr := fj_boxValidB_of_mem (hsub _ hloM)
-    have hr_eq : (V2Sound.qrToQ (root.lo i) : ℝ) = (V2Sound.qrToQ (root.hi i) : ℝ) := by
-      exact_mod_cast (fj_a_false_iff hvr i).mp hai
-    have h1 : (V2Sound.qrToQ (root.lo i) : ℝ) ≤ (V2Sound.qrToQ (cur.lo i) : ℝ) ∧ (V2Sound.qrToQ (cur.lo i) : ℝ) ≤ (V2Sound.qrToQ (root.hi i) : ℝ) := hsub _ hloM i
-    have h2 : (V2Sound.qrToQ (root.lo i) : ℝ) ≤ (V2Sound.qrToQ (cur.hi i) : ℝ) ∧ (V2Sound.qrToQ (cur.hi i) : ℝ) ≤ (V2Sound.qrToQ (root.hi i) : ℝ) := hsub _ hhiM i
-    have hmid : V2Sound.qrToQ (OxCompact.qrMid (cur.lo i) (cur.hi i)) = V2Sound.qrToQ (OxCompact.qrMid (root.lo i) (root.hi i)) := by
-      rw [V2Sound.qrMid_toQ_v2, V2Sound.qrMid_toQ_v2]
-      have hcl : V2Sound.qrToQ (cur.lo i) = V2Sound.qrToQ (root.lo i) := by exact_mod_cast (by linarith [h1.1, h1.2, h2.1, h2.2, hvcur i] : (V2Sound.qrToQ (cur.lo i) : ℝ) = (V2Sound.qrToQ (root.lo i) : ℝ))
-      have hch : V2Sound.qrToQ (cur.hi i) = V2Sound.qrToQ (root.hi i) := by exact_mod_cast (by linarith [h1.1, h1.2, h2.1, h2.2, hvcur i] : (V2Sound.qrToQ (cur.hi i) : ℝ) = (V2Sound.qrToQ (root.hi i) : ℝ))
-      rw [hcl, hch]
-    unfold mkSBox56 mkSBox56K
-    fin_cases i <;> exact fj_siPackQR56K_congr hmid
   have hsp : PhDirectSpec root (fun box t s => (evPh3Lagrange d3 d4 d5 cHalfSub cTwoDih cR1 c0Eff box t s).map (j3ToSJet box.a))
       (fun y => lagrangeFGen5 (qrToQ cDih : ℝ) (qrToQ r1 : ℝ) (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) + (qrToQ c0 : ℝ)) := by
     refine ⟨fun cur tags sqrts R hv hsub hev => ?_⟩
     have hb := V2Sound.mkSBox56_ok hv
     have hac := j3_sub_a_false hv hsub ha
-    have hc3e : (mkSBox56 cur).c.c3 = d3 := (hc_sub cur 3 hv hsub ha.1).trans hd3
-    have hc4e : (mkSBox56 cur).c.c4 = d4 := (hc_sub cur 4 hv hsub ha.2.1).trans hd4
-    have hc5e : (mkSBox56 cur).c.c5 = d5 := (hc_sub cur 5 hv hsub ha.2.2).trans hd5
+    have hc3e : (mkSBox56 cur).c.c3 = d3 := (j3_c_sub_eq 3 hv hsub ha.1).trans hd3
+    have hc4e : (mkSBox56 cur).c.c4 = d4 := (j3_c_sub_eq 4 hv hsub ha.2.1).trans hd4
+    have hc5e : (mkSBox56 cur).c.c5 = d5 := (j3_c_sub_eq 5 hv hsub ha.2.2).trans hd5
     have haw := fj_w_zero_of_a_false cur
     set box := mkSBox56 cur
     match sqrts with
     | [s0, s1, s2, s3] =>
-      unfold evPh3Lagrange at hev; dsimp only at hev
-      simp only [fj_option_casesOn_match] at hev
+      unfold evPh3Lagrange at hev; dsimp only at hev; simp only [fj_option_casesOn_match] at hev
       split at hev; · cases hev
       rename_i sqrtD hsq
       split at hev; · cases hev
@@ -1617,99 +1735,8 @@ theorem evPh3Lagrange_pos_j3 (d3 d4 d5 : SI) (cDih r1 c0 : OxI.QR) (cHalfSub cTw
       split at hev; · cases hev
       rename_i dih2 hd2
       simp only [Option.map_some, Option.some.injEq] at hev; subst hev
-      have hDel : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tDeltaY (j3ToSJet box.a (mkJ3Pre box d3 d4 d5).delta) := by
-        convert AnalyticTetra56Sound.mkTetraPre56_delta_encl hb using 1
-        cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
-          simp [j3ToSJet, mkJ3Pre, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
-      have hEA2 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tEulerA2Y (j3ToSJet box.a (mkJ3EulerA2 (mkJ3Pre box d3 d4 d5))) := by
-        convert AnalyticTetra56Sound.mkEulerA2Jet56_encl hb using 1
-        cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
-          simp [j3ToSJet, mkJ3EulerA2, mkJ3Pre, mkEulerA2Jet56, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
-      have hD4_0 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tD4_0Y (j3ToSJet box.a (mkJ3D4_0 (mkJ3Pre box d3 d4 d5))) := by
-        convert AnalyticTetra56Sound.mkD4Jet0_encl hb using 1
-        cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
-          simp [j3ToSJet, mkJ3D4_0, mkJ3Pre, mkD4Jet0, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
-      have hD4_1 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tD4_1Y (j3ToSJet box.a (mkJ3D4_1 (mkJ3Pre box d3 d4 d5))) := by
-        convert AnalyticTetra56Sound.mkD4Jet1_encl hb using 1
-        cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
-          simp [j3ToSJet, mkJ3D4_1, mkJ3Pre, mkD4Jet1, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
-      have hD4_2 : V2Sound.SActiveEncl box cur AnalyticTetra56Sound.tD4_2Y (j3ToSJet box.a (mkJ3D4_2 (mkJ3Pre box d3 d4 d5))) := by
-        convert AnalyticTetra56Sound.mkD4Jet2_encl hb using 1
-        cases h0 : box.a.a0 <;> cases h1 : box.a.a1 <;> cases h2 : box.a.a2 <;>
-          simp [j3ToSJet, mkJ3D4_2, mkJ3Pre, mkD4Jet2, mkTetraPre56, h0, h1, h2, hac.1, hac.2.1, hac.2.2, hc3e, hc4e, hc5e]
-      obtain ⟨Rsq, hRsq, hEqSq⟩ := j3_eqOn_sqrt box hac haw hsq
-      obtain ⟨hDelPos, hSD_R⟩ := V2Sound.sActiveEncl_sqrt hb hDel (sSqrtJet56K_eq box s0 s1 s2 s3 _ ▸ hRsq)
-      have hSD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqSq hSD_R
-      have h2SD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulK box.a hac sqrtD phSiTwo) (by rw [sMulJetK56K_eq]; exact V2Sound.sActiveEncl_mulK hb hSD (V2Sound.sActiveEncl_const 2 fj_siMem_two))
-      obtain ⟨Rinv, hRinv, hEqInv⟩ := j3_eqOn_invPos box hac haw hinv
-      have hInv := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqInv (V2Sound.sActiveEncl_inv hb hEA2 (by rwa [sInvJet56K_eq] at hRinv)).2
-      have hProd := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw sqrtD invEA2) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb hSD hInv)
-      obtain ⟨Rat, hRat, hEqAt⟩ := j3_eqOn_atan box hac haw _
-      have hAt := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqAt (V2Sound.sActiveEncl_atan hb hProd (by rwa [sAtanJet56K_eq] at hRat))
-      have hSol := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulK box.a hac _ phSiTwo) (by rw [sMulJetK56K_eq]; exact V2Sound.sActiveEncl_mulK hb hAt (V2Sound.sActiveEncl_const 2 fj_siMem_two))
-      have hDihA : ∀ (tag : Nat) {fd4 fDen : (Fin 6 → ℝ) → ℝ} {d4j den res : J3},
-          V2Sound.SActiveEncl box cur fd4 (j3ToSJet box.a d4j) → V2Sound.SActiveEncl box cur fDen (j3ToSJet box.a den) →
-          j3DihAnalytic box.w tag d4j den = some res →
-          ∃ f, V2Sound.SActiveEncl box cur f (j3ToSJet box.a res) ∧
-            ∀ x, V2Sound.boxMemV2 cur x → f x = Real.pi / 2 + Real.arctan (-(fd4 x) * (fDen x)⁻¹) := by
-        intro tag fd4 fDen d4j den res hD4 hDen hdih
-        unfold j3DihAnalytic at hdih
-        cases hdi : j3InvPos box.w den with
-        | none => simp [hdi] at hdih
-        | some invDen =>
-          simp [hdi] at hdih
-          obtain ⟨Ri, hRi, hEqI⟩ := j3_eqOn_invPos box hac haw hdi
-          have hInvD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqI (V2Sound.sActiveEncl_inv hb hDen (by rwa [sInvJet56K_eq] at hRi)).2
-          have hNegD := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_neg box.a hac d4j) (by rw [sSubJet56K_eq]; exact V2Sound.sActiveEncl_sub hb (V2Sound.sActiveEncl_const 0 V2Sound.siMem_zero) hD4)
-          have hT := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw _ invDen) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb hNegD hInvD)
-          by_cases ht0 : Nat.beq tag 0 = true
-          · simp [ht0] at hdih; subst hdih
-            obtain ⟨Ra, hRa, hEqA⟩ := j3_eqOn_atan box hac haw _
-            have hA := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqA (V2Sound.sActiveEncl_atan hb hT (by rwa [sAtanJet56K_eq] at hRa))
-            exact ⟨_, sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ phSiPi2) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hA (V2Sound.sActiveEncl_const _ ph_siMem_pi2)), fun _ _ => by ring⟩
-          · have ht0f := Bool.eq_false_iff.mpr ht0
-            simp only [ht0f, fj_bool_casesOn_ite] at hdih
-            by_cases ht1 : Nat.beq tag 1 = true
-            · simp only [ht1, ↓reduceIte, fj_option_casesOn_match] at hdih
-              cases h1m : j3InvPos box.w (j3Sub (j3Const siOne56) (j3Mul box.w (j3Neg d4j) invDen)) with
-              | none => rw [h1m] at hdih; cases hdih
-              | some inv1mt =>
-                rw [h1m] at hdih; simp only [Option.some.injEq] at hdih; subst hdih
-                have h1c := sActiveEncl_of_eqOn (b := cur) (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_const box.a hac siOne56) (V2Sound.sActiveEncl_const 1 V2Sound.siMem_one)
-                have h1mt := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_sub box.a hac _ _) (by rw [sSubJet56K_eq]; exact V2Sound.sActiveEncl_sub hb h1c hT)
-                obtain ⟨Ri1, hRi1, hEqI1⟩ := j3_eqOn_invPos box hac haw h1m
-                obtain ⟨hpos1, hInv1_R⟩ := V2Sound.sActiveEncl_inv hb h1mt (by rwa [sInvJet56K_eq] at hRi1)
-                have hInv1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqI1 hInv1_R
-                have htp1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ siOne56) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hT (V2Sound.sActiveEncl_const 1 V2Sound.siMem_one))
-                have hArg := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw _ inv1mt) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb htp1 hInv1)
-                obtain ⟨Ra, hRa, hEqA⟩ := j3_eqOn_atan box hac haw _
-                have hA := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqA (V2Sound.sActiveEncl_atan hb hArg (by rwa [sAtanJet56K_eq] at hRa))
-                refine ⟨_, sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ phSiPi4) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hA (V2Sound.sActiveEncl_const _ ph_siMem_pi4)), fun x hx => ?_⟩
-                have hp : (0 - fd4 x) * (fDen x)⁻¹ < 1 := by have := hpos1 rfl x hx; linarith
-                rw [add_comm (Real.arctan _), fj_arctan_shift_lo hp]; ring
-            · have ht1f := Bool.eq_false_iff.mpr ht1
-              simp only [ht1f, Bool.false_eq_true, ↓reduceIte, fj_option_casesOn_match] at hdih
-              cases h1p : j3InvPos box.w (j3AddK (j3Mul box.w (j3Neg d4j) invDen) siOne56) with
-              | none => rw [h1p] at hdih; cases hdih
-              | some invtp1 =>
-                rw [h1p] at hdih; simp only [Option.some.injEq] at hdih; subst hdih
-                have htp1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ siOne56) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hT (V2Sound.sActiveEncl_const 1 V2Sound.siMem_one))
-                obtain ⟨Ri1, hRi1, hEqI1⟩ := j3_eqOn_invPos box hac haw h1p
-                obtain ⟨hpos1, hInv1_R⟩ := V2Sound.sActiveEncl_inv hb htp1 (by rwa [sInvJet56K_eq] at hRi1)
-                have hInv1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqI1 hInv1_R
-                have htm1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ (siNegK siOne56)) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hT (V2Sound.sActiveEncl_const (-1) (by rw [siNegK_eq]; exact V2Sound.siMem_neg V2Sound.siMem_one)))
-                have hArg := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mul box hac haw _ invtp1) (by rw [sMulJetS56K_eq]; exact V2Sound.sActiveEncl_mulS hb htm1 hInv1)
-                obtain ⟨Ra, hRa, hEqA⟩ := j3_eqOn_atan box hac haw _
-                have hA := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) hEqA (V2Sound.sActiveEncl_atan hb hArg (by rwa [sAtanJet56K_eq] at hRa))
-                refine ⟨_, sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ phSiThreePi4) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hA (V2Sound.sActiveEncl_const _ ph_siMem_threePi4)), fun x hx => ?_⟩
-                have hp : -1 < (0 - fd4 x) * (fDen x)⁻¹ := by have := hpos1 rfl x hx; linarith
-                simp only [← sub_eq_add_neg]; rw [add_comm (Real.arctan _), fj_arctan_shift_hi hp]; ring
-      have hDen0 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff0 box hac haw box.c.c0 siOne56 _) (by rw [AnalyticTetra56Sound.tetraMulAff0K_eq]; exact V2Sound.sActiveEncl_mulS hb (fj_linCoord_encl hb 0) h2SD)
-      have hDen1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff1 box hac haw box.c.c1 siOne56 _) (by rw [AnalyticTetra56Sound.tetraMulAff1K_eq]; exact V2Sound.sActiveEncl_mulS hb (fj_linCoord_encl hb 1) h2SD)
-      have hDen2 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff2 box hac haw box.c.c2 siOne56 _) (by rw [AnalyticTetra56Sound.tetraMulAff2K_eq]; exact V2Sound.sActiveEncl_mulS hb (fj_linCoord_encl hb 2) h2SD)
-      obtain ⟨fD0, hD0, hD0Eq⟩ := hDihA (tags % 4) hD4_0 hDen0 hd0
-      obtain ⟨fD1, hD1, hD1Eq⟩ := hDihA ((tags / 4) % 4) hD4_1 hDen1 hd1
-      obtain ⟨fD2, hD2, hD2Eq⟩ := hDihA ((tags / 16) % 4) hD4_2 hDen2 hd2
+      obtain ⟨hDelPos, hSol, ⟨fD0, hD0, hD0Eq⟩, ⟨fD1, hD1, hD1Eq⟩, ⟨fD2, hD2, hD2Eq⟩⟩ :=
+        j3Pre_core_encl hv hac hc3e hc4e hc5e hsq hinv hd0 hd1 hd2
       have hw0 := fj_linAff0_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) (2 * (qrToQ cDih : ℝ)) ph_siMem_halfRhoSlope
         (by rw [add_comm]; exact V2Sound.siMem_add (V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 0) fj_siMem_two) ph_siMem_halfRhoSlope) hTwo)
       have hw1 := fj_linAff1_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) 0 ph_siMem_halfRhoSlope
@@ -1749,6 +1776,73 @@ theorem evPh3Lagrange_pos_j3 (d3 d4 d5 : SI) (cDih r1 c0 : OxI.QR) (cHalfSub cTw
       have hrho1 : rho (y 1) = 1 + (y 1 - 2) * ((25 / 13 : ℝ) * const1) := by rw [fj_rho_eq]
       have hrho2 : rho (y 2) = 1 + (y 2 - 2) * ((25 / 13 : ℝ) * const1) := by rw [fj_rho_eq]
       simp only [hD0Eq y hy, hD1Eq y hy, hD2Eq y hy, hs', hd0', hd1', hd2', hsol_def, lagrangeFGen5, htau, hrho0, hrho1, hrho2]
+      ring
+    | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => cases hev
+  exact checkPhTree3_single_sound ha hsp symPairs tree hchk
+
+/-- Positivity wrapper for `evPh3Euler` (`1AMid`, `1AMidDiag`, `1AMidPro`: `d3, d4, d5` pinned). -/
+theorem evPh3Euler_pos_j3 (d3 d4 d5 : SI) (c0 : OxI.QR) (c0Eff : SI)
+    (hc0 : V2Sound.siMem c0Eff ((qrToQ c0 : ℝ) - sol0))
+    (root : CBox6) (ha : (mkSBox56 root).a.a3 = false ∧ (mkSBox56 root).a.a4 = false ∧ (mkSBox56 root).a.a5 = false)
+    (hd3 : (mkSBox56 root).c.c3 = d3) (hd4 : (mkSBox56 root).c.c4 = d4) (hd5 : (mkSBox56 root).c.c5 = d5)
+    (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
+    (hu1 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 1 * x 1) (x 5 * x 5))
+    (hu2 : ∀ x, (tBox root).mem x → 0 < upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3))
+    (hu3 : ∀ x, (tBox root).mem x → 0 < upsX (x 0 * x 0) (x 2 * x 2) (x 4 * x 4))
+    (hea : ∀ x, (tBox root).mem x → 0 < twoEulerAY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))
+    (hchk : checkPhTree3 [evPh3Euler d3 d4 d5 c0Eff] symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      0 < taum (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) + (qrToQ c0 : ℝ) := by
+  have hsp : PhDirectSpec root (fun box t s => (evPh3Euler d3 d4 d5 c0Eff box t s).map (j3ToSJet box.a))
+      (fun y => taum (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) + (qrToQ c0 : ℝ)) := by
+    refine ⟨fun cur tags sqrts R hv hsub hev => ?_⟩
+    have hb := V2Sound.mkSBox56_ok hv
+    have hac := j3_sub_a_false hv hsub ha
+    have hc3e : (mkSBox56 cur).c.c3 = d3 := (j3_c_sub_eq 3 hv hsub ha.1).trans hd3
+    have hc4e : (mkSBox56 cur).c.c4 = d4 := (j3_c_sub_eq 4 hv hsub ha.2.1).trans hd4
+    have hc5e : (mkSBox56 cur).c.c5 = d5 := (j3_c_sub_eq 5 hv hsub ha.2.2).trans hd5
+    have haw := fj_w_zero_of_a_false cur
+    set box := mkSBox56 cur
+    match sqrts with
+    | [s0, s1, s2, s3] =>
+      unfold evPh3Euler at hev; dsimp only at hev; simp only [fj_option_casesOn_match] at hev
+      split at hev; · cases hev
+      rename_i sqrtD hsq
+      split at hev; · cases hev
+      rename_i invEA2 hinv
+      split at hev; · cases hev
+      rename_i dih0 hd0
+      split at hev; · cases hev
+      rename_i dih1 hd1
+      split at hev; · cases hev
+      rename_i dih2 hd2
+      simp only [Option.map_some, Option.some.injEq] at hev; subst hev
+      obtain ⟨hDelPos, hSol, ⟨fD0, hD0, hD0Eq⟩, ⟨fD1, hD1, hD1Eq⟩, ⟨fD2, hD2, hD2Eq⟩⟩ :=
+        j3Pre_core_encl hv hac hc3e hc4e hc5e hsq hinv hd0 hd1 hd2
+      have hw0 := fj_linAff0_encl (b := cur) ((25 / 13 : ℝ) * const1) 0 ph_siMem_rhoSlope
+        (by simpa [zero_add] using V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 0) fj_siMem_two) ph_siMem_rhoSlope)
+      have hw1 := fj_linAff1_encl (b := cur) ((25 / 13 : ℝ) * const1) 0 ph_siMem_rhoSlope
+        (by simpa [zero_add] using V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 1) fj_siMem_two) ph_siMem_rhoSlope)
+      have hw2 := fj_linAff2_encl (b := cur) ((25 / 13 : ℝ) * const1) 0 ph_siMem_rhoSlope
+        (by simpa [zero_add] using V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem 2) fj_siMem_two) ph_siMem_rhoSlope)
+      have hwd0 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff0 box hac haw _ _ _) (by rw [AnalyticTetra56Sound.tetraMulAff0K_eq]; exact V2Sound.sActiveEncl_mulS hb hw0 hD0)
+      have hwd1 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff1 box hac haw _ _ _) (by rw [AnalyticTetra56Sound.tetraMulAff1K_eq]; exact V2Sound.sActiveEncl_mulS hb hw1 hD1)
+      have hwd2 := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_mulAff2 box hac haw _ _ _) (by rw [AnalyticTetra56Sound.tetraMulAff2K_eq]; exact V2Sound.sActiveEncl_mulS hb hw2 hD2)
+      have mkAdd := fun {fa fb} {u v} hA hB => sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_add box.a hac u v) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb (fa := fa) (fb := fb) hA hB)
+      have hmain := mkAdd hSol (mkAdd (mkAdd hwd0 hwd1) hwd2)
+      have hfin := sActiveEncl_of_eqOn (j3ToSJet_isFull _ _) (j3ToSJet_hess_rows _ hac _) (j3_eqOn_addK box.a hac _ c0Eff) (by rw [sAddJet56K_eq]; exact V2Sound.sActiveEncl_add hb hmain (V2Sound.sActiveEncl_const _ hc0))
+      refine ⟨_, by simpa only [← siMul56K_eq, ← siSubK_eq, show box.c.get 0 = box.c.c0 from rfl, show box.c.get 1 = box.c.c1 from rfl, show box.c.get 2 = box.c.c2 from rfl] using hfin, fun y hy => ?_⟩
+      have hys := hsub y hy
+      obtain ⟨hd0', hd1', hd2'⟩ := fj_dih_sol_eq (hpos y hys) (hDelPos y hy)
+      have hs' := fj_sol_eq_of_geom (hpos y hys) (hu1 y hys) (hu2 y hys) (hu3 y hys) (hea y hys) (hDelPos y hy)
+      have hsol_def : solY (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) =
+          dihY (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) + dihY (y 1) (y 2) (y 0) (y 4) (y 5) (y 3) + dihY (y 2) (y 0) (y 1) (y 5) (y 3) (y 4) - Real.pi := by unfold solY; ring
+      have htau := taum_eq_rho_dihY (y 0) (y 1) (y 2) (y 3) (y 4) (y 5)
+      have hrho0 : rho (y 0) = 1 + (y 0 - 2) * ((25 / 13 : ℝ) * const1) := by rw [fj_rho_eq]
+      have hrho1 : rho (y 1) = 1 + (y 1 - 2) * ((25 / 13 : ℝ) * const1) := by rw [fj_rho_eq]
+      have hrho2 : rho (y 2) = 1 + (y 2 - 2) * ((25 / 13 : ℝ) * const1) := by rw [fj_rho_eq]
+      simp only [hD0Eq y hy, hD1Eq y hy, hD2Eq y hy, hs', hd0', hd1', hd2', hsol_def, htau, hrho0, hrho1, hrho2]
       ring
     | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => cases hev
   exact checkPhTree3_single_sound ha hsp symPairs tree hchk

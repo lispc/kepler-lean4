@@ -14,13 +14,12 @@
 module
 
 public import Kepler.Text.Local.PentHexDirect.CertSoundDirect56
+public import Kepler.Text.Local.PentHexDirect.FastJet3Sound
 public import Kepler.Text.Local.PentHexDirect.FastJet4Sound
 public import Kepler.Text.Local.PentHexDirect.FastJet5Sound
 public import Kepler.Text.Local.PentHexDirect.Shards.CertSmall
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AEar
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMid
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMidDiag
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMidPro
 
 @[expose] public section
 
@@ -59,6 +58,7 @@ lemma qr_val_2_ph : (qrToQ ⟨(2 : Int), 0⟩ : ℝ) = 2 := by norm_num [qrToQ, 
 lemma qr_val_252_ph : (qrToQ ⟨(63 : Int), 24⟩ : ℝ) = 63 / 25 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 lemma qr_val_28284_ph : (qrToQ ⟨(7071 : Int), 2499⟩ : ℝ) = 7071 / 2500 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 lemma qr_val_301_ph : (qrToQ ⟨(301 : Int), 99⟩ : ℝ) = 301 / 100 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
+lemma qr_val_298_ph : (qrToQ ⟨(149 : Int), 49⟩ : ℝ) = 149 / 50 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 lemma qr_val_3237_ph : (qrToQ ⟨(3237 : Int), 999⟩ : ℝ) = 3237 / 1000 := by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
 
 lemma mem_std_y_ph {x : ℝ} (h : 2 ≤ x ∧ x ≤ 63 / 25) : ((40000 : ℤ) : ℝ) / (10000 : ℤ) ≤ x * x ∧ x * x ≤ ((63504 : ℤ) : ℝ) / (10000 : ℤ) := by
@@ -224,39 +224,49 @@ private lemma ph_ear_cert_ge {box : CBox6} {l3 c0_qr : OxI.QR} {c0Eff : SI} {tre
       (fun t ht => upsX_pos_of_pent_face h2 h1 ⟨ht.1, by linarith [ht.2]⟩) (fun t ht => ph_dy5_pos h1 h3 h2 h4' ⟨ht.1, le_trans ht.2 h6.2⟩ h5)
   linarith
 
-private lemma ph_mid_cert_ge {box : CBox6} {c4_qr d5_qr c0_qr : OxI.QR} {c0Eff : SI} {tree : LpTreeL2Plus} {qval c4 d5lo : ℝ}
+private lemma ph_dy5_eval {box : CBox6} {sym : List (Fin 6 × Fin 6)} {tree : LpTreeL2Plus}
+    {y1 y2 y3 y4 y5 y6 : ℝ} (hchk : checkPhTreeDirect [evPhDy5] sym box tree = true)
+    (hmem : (tBox box).mem ![y1, y2, y3, y4, y5, y6])
+    (hsym : ∀ p ∈ sym, ![y1, y2, y3, y4, y5, y6] p.1 ≤ ![y1, y2, y3, y4, y5, y6] p.2) :
+    0 < num1 (rho y2) (rho y3) (rho y1) (xrr y1 y3 y5) (xrr y1 y2 y6) (xrr y2 y3 y4) := by
+  have hres := cleanDerivDirect_pos_ph 1 box sym tree hchk ![y1, y2, y3, y4, y5, y6] hmem hsym
+  simpa only [cleanDerivTarget, Bool.false_eq_true, ↓reduceIte, Fin.val_one, Fin.val_zero, add_zero,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using hres
+
+private lemma ph_mid3d_base_ge {box : CBox6} {c4_qr d5_qr c0_qr : OxI.QR} {d3 d4 d5 c0Eff : SI}
+    {tree : LpTreeL2Plus} {qval c4 d5lo : ℝ}
     (hb : box.lo 0 = ⟨2, 0⟩ ∧ box.hi 0 = ⟨63, 24⟩ ∧ box.lo 1 = ⟨2, 0⟩ ∧ box.hi 1 = ⟨63, 24⟩ ∧ box.lo 2 = ⟨2, 0⟩ ∧ box.hi 2 = ⟨63, 24⟩ ∧
-      box.lo 3 = c4_qr ∧ box.hi 3 = c4_qr ∧ box.lo 4 = d5_qr ∧ box.hi 4 = ⟨301, 99⟩ ∧ box.lo 5 = d5_qr ∧ box.hi 5 = ⟨301, 99⟩)
-    (hc4_eq : (qrToQ c4_qr : ℝ) = c4) (hd5_eq : (qrToQ d5_qr : ℝ) = d5lo) (hc4 : 2 ≤ c4 ∧ c4 ≤ 63 / 25) (hd5_ge : 63 / 25 ≤ d5lo)
-    (hchk : checkPhTree5 [evPh5Euler c0Eff .zero .zero .zero .zero .zero] [(1, 2)] box tree = true)
-    {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (h4 : c4 ≤ y4 ∧ y4 ≤ 301 / 100) (h5 : d5lo ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : d5lo ≤ y6 ∧ y6 ≤ 301 / 100)
-    (hd : ∀ t ∈ Set.Icc c4 y4, 0 < deltaY y1 y2 y3 t y5 y6) (hdy : ∀ t ∈ Set.Icc c4 y4, 0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 t) (xrr y1 y3 y5) (xrr y1 y2 y6))
+      box.lo 3 = c4_qr ∧ box.hi 3 = c4_qr ∧ box.lo 4 = d5_qr ∧ box.hi 4 = d5_qr ∧ box.lo 5 = d5_qr ∧ box.hi 5 = d5_qr)
+    (hc4_eq : (qrToQ c4_qr : ℝ) = c4) (hd5_eq : (qrToQ d5_qr : ℝ) = d5lo)
+    (hc4 : 2 ≤ c4 ∧ c4 ≤ 63 / 25) (hd5 : 63 / 25 ≤ d5lo ∧ d5lo ≤ 301 / 100)
+    (ha : (mkSBox56 box).a.a3 = false ∧ (mkSBox56 box).a.a4 = false ∧ (mkSBox56 box).a.a5 = false)
+    (hd3 : (mkSBox56 box).c.c3 = d3) (hd4 : (mkSBox56 box).c.c4 = d4) (hd5' : (mkSBox56 box).c.c5 = d5)
+    (hchk : checkPhTree3 [evPh3Euler d3 d4 d5 c0Eff] [(1, 2)] box tree = true)
+    {y1 y2 y3 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (hc0 : (qrToQ c0_qr : ℝ) = -qval := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ])
-    (hc0Eff : V2Sound.siMem c0Eff ((qrToQ c0_qr : ℝ) - sol0) := by exact V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) ph_siMem_sol0) : qval ≤ taum y1 y2 y3 y4 y5 y6 := by
-  rcases hb with ⟨l0, h0', l1, h1', l2, h2', lc4, hc4', ld5, hd5', ld5'', hd5''⟩
-  have hbox_eq := box_eq_bounds_ph box c4 c4 d5lo (301 / 100) d5lo (301 / 100) ⟨l0, h0', l1, h1', l2, h2'⟩
-    ⟨lc4 ▸ hc4_eq, hc4' ▸ hc4_eq⟩ ⟨ld5 ▸ hd5_eq, hd5' ▸ qr_val_301_ph⟩ ⟨ld5'' ▸ hd5_eq, hd5'' ▸ qr_val_301_ph⟩
+    (hc0Eff : V2Sound.siMem c0Eff ((qrToQ c0_qr : ℝ) - sol0) := by exact V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) ph_siMem_sol0) :
+    qval ≤ taum y1 y2 y3 c4 d5lo d5lo := by
+  rcases hb with ⟨l0, h0', l1, h1', l2, h2', lc4, hc4', ld5, hd5a, ld5'', hd5''⟩
+  have hbox_eq := box_eq_bounds_ph box c4 c4 d5lo d5lo d5lo d5lo ⟨l0, h0', l1, h1', l2, h2'⟩
+    ⟨lc4 ▸ hc4_eq, hc4' ▸ hc4_eq⟩ ⟨ld5 ▸ hd5_eq, hd5a ▸ hd5_eq⟩ ⟨ld5'' ▸ hd5_eq, hd5'' ▸ hd5_eq⟩
   have hbox : ∀ z, (tBox box).mem z → (2 ≤ z 0 ∧ z 0 ≤ 63 / 25) ∧ (2 ≤ z 1 ∧ z 1 ≤ 63 / 25) ∧ (2 ≤ z 2 ∧ z 2 ≤ 63 / 25) ∧
       (2 ≤ z 3 ∧ z 3 ≤ 301 / 100) ∧ (2 ≤ z 4 ∧ z 4 ≤ 301 / 100) ∧ (2 ≤ z 5 ∧ z 5 ≤ 301 / 100) := fun z hz =>
     let ⟨a0, a1, a2, _⟩ := (hbox_eq z).mp hz; ⟨a0, a1, a2, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
   have hea : ∀ z, (tBox box).mem z → 0 < twoEulerAY (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := fun z hz =>
     let ⟨a0, a1, a2, _⟩ := (hbox_eq z).mp hz; twoEulerAY_pos_of_pent_mid a0 a1 a2 ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
-  have ha3f : (mkSBox56 box).a.a3 = false := by simp [mkSBox56, mkSBox56K, lc4, hc4', Kepler.Nli.Engines.OxCompact.qrRad, packQRUpNat56K]; rfl
-  have hbase : qval ≤ taum y1 y2 y3 c4 y5 y6 := by
-    have go : ∀ a2 a3 a5 a6, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (d5lo ≤ a5 ∧ a5 ≤ 301 / 100) → (d5lo ≤ a6 ∧ a6 ≤ 301 / 100) → a2 ≤ a3 → qval ≤ taum y1 a2 a3 c4 a5 a6 :=
-      fun a2 a3 a5 a6 ha2 ha3 ha5 ha6 h23 => by
-        have hres := euler5_1AMid_pos_j5 c0_qr c0Eff hc0Eff box ha3f [(1, 2)] tree
-          (fun z hz i => by obtain ⟨a0, a1, a2, a3, a4, a5⟩ := hbox z hz; fin_cases i <;> dsimp <;> linarith)
-          (fun z hz => by obtain ⟨a0, a1, _, _, _, a5⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a1 ⟨a5.1, by linarith⟩)
-          (fun z hz => by obtain ⟨_, a1, a2, a3, _, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a1 a2 ⟨a3.1, by linarith⟩)
-          (fun z hz => by obtain ⟨a0, _, a2, _, a4, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a2 ⟨a4.1, by linarith⟩)
-          hea hchk ![y1, a2, a3, c4, a5, a6] ((hbox_eq _).mpr ⟨h1, ha2, ha3, ⟨le_rfl, le_rfl⟩, ha5, ha6⟩)
-          (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hc0] at hres; linarith
-    rcases le_total y2 y3 with h23 | h32; exact go y2 y3 y5 y6 h2 h3 h5 h6 h23; rw [taum_swap23_5]; exact go y3 y2 y6 y5 h3 h2 h6 h5 h32
-  have hmono := taum_mono_y4_5 y1 y2 y3 c4 y4 y5 y6 (by linarith) (by linarith) (by linarith) (by linarith) h4.1 hd (fun t ht => upsX_pos_of_pent_face h2 h3 ⟨by linarith [ht.1], by linarith [ht.2, h4.2]⟩) hdy
-  linarith
+  have go : ∀ a2 a3, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → a2 ≤ a3 → qval ≤ taum y1 a2 a3 c4 d5lo d5lo :=
+    fun a2 a3 ha2 ha3 h23 => by
+      have hres := evPh3Euler_pos_j3 d3 d4 d5 c0_qr c0Eff hc0Eff box ha hd3 hd4 hd5' [(1, 2)] tree
+        (fun z hz i => by obtain ⟨a0, a1, a2, a3, a4, a5⟩ := hbox z hz; fin_cases i <;> dsimp <;> linarith)
+        (fun z hz => by obtain ⟨a0, a1, _, _, _, a5⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a1 ⟨a5.1, by linarith⟩)
+        (fun z hz => by obtain ⟨_, a1, a2, a3, _, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a1 a2 ⟨a3.1, by linarith⟩)
+        (fun z hz => by obtain ⟨a0, _, a2, _, a4, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a2 ⟨a4.1, by linarith⟩)
+        hea hchk ![y1, a2, a3, c4, d5lo, d5lo] ((hbox_eq _).mpr ⟨h1, ha2, ha3, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩)
+        (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hc0] at hres; linarith
+  rcases le_total y2 y3 with h23 | h32
+  · exact go y2 y3 h2 h3 h23
+  · rw [taum_swap23_5]; exact go y3 y2 h3 h2 h32
 
 theorem ph_1AEar_ge {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (h4 : 63 / 25 ≤ y4 ∧ y4 ≤ 301 / 100) (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25) : (103 / 1000 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 :=
@@ -269,22 +279,144 @@ theorem ph_1AEarDiag_ge {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 /
     (by simp [boxPh1AEarDiag, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_28284_ph (by norm_num) certPh1AEarDiag h1 h2 h3 h4 h5 h6
 
 theorem ph_1AMid_ge {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 63 / 25 ≤ y6 ∧ y6 ≤ 301 / 100) : (2759 / 10000 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 :=
-  ph_mid_cert_ge (box := boxPh1AMid) (c4_qr := ⟨2, 0⟩) (d5_qr := ⟨63, 24⟩) (c0_qr := mkQ (-2759) 10000) (c0Eff := c0EffPh1AMid) (tree := treePh1AMid)
-    (by simp [boxPh1AMid, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_2_ph qr_val_252_ph ⟨le_rfl, by norm_num⟩ (le_refl _) certPh1AMid
-    h1 h2 h3 ⟨h4.1, by linarith [h4.2]⟩ h5 h6 (fun t ht => deltaY_pos_1AMid_full_ph h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6) (fun t ht => ph_dy4_pos h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6)
+    (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 63 / 25 ≤ y6 ∧ y6 ≤ 301 / 100) : (2759 / 10000 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 := by
+  have hmono4 := taum_mono_y4_5 y1 y2 y3 2 y4 y5 y6 (by linarith) (by linarith) (by linarith) (by norm_num) h4.1
+    (fun t ht => deltaY_pos_1AMid_full_ph h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6)
+    (fun t ht => upsX_pos_of_pent_face h2 h3 ⟨ht.1, by linarith [ht.2, h4.2]⟩)
+    (fun t ht => ph_dy4_pos h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6)
+  have hmain : ∀ a2 a3 a5 a6 : ℝ, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) →
+      (63 / 25 ≤ a5 ∧ a5 ≤ 301 / 100) → (63 / 25 ≤ a6 ∧ a6 ≤ 301 / 100) → a2 ≤ a3 →
+      (2759 / 10000 : ℝ) ≤ taum y1 a2 a3 2 a5 a6 := fun a2 a3 a5 a6 ha2 ha3 ha5 ha6 h23 => by
+    have hstep5 := taum_mono_y5_5 y1 a2 a3 2 (63 / 25) a5 a6 (by linarith) (by linarith) (by linarith) (by norm_num) ha5.1
+      (fun t ht => deltaY_pos_1AMid_full_ph h1 ha2 ha3 ⟨le_rfl, by norm_num⟩ ⟨ht.1, le_trans ht.2 ha5.2⟩ ha6)
+      (fun t ht => upsX_pos_of_pent_face ha3 h1 ⟨by linarith [ht.1], by linarith [ht.2, ha5.2]⟩)
+      (fun t ht => ph_dy5_eval certPhDy51AMid (mem_tBox_of_6_ph
+        (by simpa [boxPhDy51AMid, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1)
+        (by simpa [boxPhDy51AMid, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using ha2)
+        (by simpa [boxPhDy51AMid, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using ha3)
+        (by simp [boxPhDy51AMid, vec6_3_ph, qr_val_2_ph])
+        (by simpa [boxPhDy51AMid, vec6_4_ph, qr_val_252_ph, qr_val_301_ph] using ⟨ht.1, le_trans ht.2 ha5.2⟩)
+        (by simpa [boxPhDy51AMid, vec6_5_ph, qr_val_252_ph, qr_val_301_ph] using ha6))
+        (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23))
+    have hbase : (2759 / 10000 : ℝ) ≤ taum y1 a2 a3 2 (63 / 25) a6 := by
+      by_cases hy6 : a6 ≤ 149 / 50
+      · have hstep6 : taum y1 a2 a3 2 (63 / 25) (63 / 25) ≤ taum y1 a2 a3 2 (63 / 25) a6 := by
+          rw [← taum_swap23_5 y1 a2 a3 2 (63 / 25) (63 / 25), ← taum_swap23_5 y1 a2 a3 2 (63 / 25) a6]
+          exact taum_mono_y5_5 y1 a3 a2 2 (63 / 25) a6 (63 / 25) (by linarith) (by linarith) (by linarith) (by norm_num) ha6.1
+            (fun t ht => deltaY_pos_1AMid_full_ph h1 ha3 ha2 ⟨le_rfl, by norm_num⟩ ⟨ht.1, le_trans ht.2 ha6.2⟩ ⟨le_rfl, by norm_num⟩)
+            (fun t ht => upsX_pos_of_pent_face ha2 h1 ⟨by linarith [ht.1], by linarith [ht.2, ha6.2]⟩)
+            (fun t ht => ph_dy5_eval certPhDy51AMidY6 (mem_tBox_of_6_ph
+              (by simpa [boxPhDy51AMidY6, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1)
+              (by simpa [boxPhDy51AMidY6, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using ha3)
+              (by simpa [boxPhDy51AMidY6, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using ha2)
+              (by simp [boxPhDy51AMidY6, vec6_3_ph, qr_val_2_ph])
+              (by simpa [boxPhDy51AMidY6, vec6_4_ph, qr_val_252_ph, qr_val_298_ph] using ⟨ht.1, le_trans ht.2 hy6⟩)
+              (by simp [boxPhDy51AMidY6, vec6_5_ph, qr_val_252_ph])) (by simp))
+        have h3d := ph_mid3d_base_ge (box := boxPh1AMid3D) (c4_qr := ⟨2, 0⟩) (d5_qr := ⟨63, 24⟩)
+          (c0_qr := mkQ (-2759) 10000) (d3 := siPackQR56 (mkQ 2 1)) (d4 := siPackQR56 (mkQ 63 25))
+          (d5 := siPackQR56 (mkQ 63 25)) (c0Eff := c0EffPh1AMid) (tree := treePh1AMid3D) (qval := 2759 / 10000)
+          (by simp [boxPh1AMid3D, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph])
+          qr_val_2_ph qr_val_252_ph ⟨le_rfl, by norm_num⟩ ⟨le_rfl, by norm_num⟩
+          ⟨rfl, rfl, rfl⟩ rfl rfl rfl certPh1AMid3D h1 ha2 ha3
+        linarith
+      · push Not at hy6
+        have hbox_eq := box_eq_bounds_ph boxPh1AMidTail 2 2 (63 / 25) (63 / 25) (149 / 50) (301 / 100)
+          (by simp [boxPh1AMidTail, vec6_0_ph, vec6_1_ph, vec6_2_ph])
+          ⟨by simp [boxPh1AMidTail, vec6_3_ph, qr_val_2_ph], by simp [boxPh1AMidTail, vec6_3_ph, qr_val_2_ph]⟩
+          ⟨by simp [boxPh1AMidTail, vec6_4_ph, qr_val_252_ph], by simp [boxPh1AMidTail, vec6_4_ph, qr_val_252_ph]⟩
+          ⟨by simp [boxPh1AMidTail, vec6_5_ph, qr_val_298_ph], by simp [boxPh1AMidTail, vec6_5_ph, qr_val_301_ph]⟩
+        have hbox : ∀ z, (tBox boxPh1AMidTail).mem z → (2 ≤ z 0 ∧ z 0 ≤ 63 / 25) ∧ (2 ≤ z 1 ∧ z 1 ≤ 63 / 25) ∧ (2 ≤ z 2 ∧ z 2 ≤ 63 / 25) ∧
+            (2 ≤ z 3 ∧ z 3 ≤ 301 / 100) ∧ (2 ≤ z 4 ∧ z 4 ≤ 301 / 100) ∧ (2 ≤ z 5 ∧ z 5 ≤ 301 / 100) := fun z hz =>
+          let ⟨b0, b1, b2, _⟩ := (hbox_eq z).mp hz; ⟨b0, b1, b2, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+        have hea : ∀ z, (tBox boxPh1AMidTail).mem z → 0 < twoEulerAY (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := fun z hz =>
+          let ⟨b0, b1, b2, _⟩ := (hbox_eq z).mp hz; twoEulerAY_pos_of_pent_mid b0 b1 b2 ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
+        have hres := euler5_1AMid_pos_j5 (mkQ (-2759) 10000) c0EffPh1AMid
+          (V2Sound.siMem_sub (V2Sound.siMem_packQR56 _) ph_siMem_sol0) boxPh1AMidTail rfl [] treePh1AMidTail
+          (fun z hz i => by obtain ⟨b0, b1, b2, b3, b4, b5⟩ := hbox z hz; fin_cases i <;> dsimp <;> linarith)
+          (fun z hz => by obtain ⟨b0, b1, _, _, _, b5⟩ := hbox z hz; exact upsX_pos_of_pent_face b0 b1 ⟨b5.1, by linarith⟩)
+          (fun z hz => by obtain ⟨_, b1, b2, b3, _, _⟩ := hbox z hz; exact upsX_pos_of_pent_face b1 b2 ⟨b3.1, by linarith⟩)
+          (fun z hz => by obtain ⟨b0, _, b2, _, b4, _⟩ := hbox z hz; exact upsX_pos_of_pent_face b0 b2 ⟨b4.1, by linarith⟩)
+          hea certPh1AMidTail ![y1, a2, a3, 2, 63 / 25, a6]
+          ((hbox_eq _).mpr ⟨h1, ha2, ha3, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩, ⟨hy6.le, ha6.2⟩⟩) (by simp)
+        have hc0 : (qrToQ (mkQ (-2759) 10000) : ℝ) = -(2759 / 10000 : ℝ) := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
+        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hc0] at hres; linarith
+    linarith
+  have hbase : (2759 / 10000 : ℝ) ≤ taum y1 y2 y3 2 y5 y6 := by
+    rcases le_total y2 y3 with h23 | h32
+    · exact hmain y2 y3 y5 y6 h2 h3 h5 h6 h23
+    · rw [taum_swap23_5]; exact hmain y3 y2 y6 y5 h3 h2 h6 h5 h32
+  linarith
 
 theorem ph_1AMidDiag_ge {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) (h5 : 7071 / 2500 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 7071 / 2500 ≤ y6 ∧ y6 ≤ 301 / 100) : (43 / 100 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 :=
-  ph_mid_cert_ge (box := boxPh1AMidDiag) (c4_qr := ⟨2, 0⟩) (d5_qr := ⟨7071, 2499⟩) (c0_qr := mkQ (-43) 100) (c0Eff := c0EffPh1AMidDiag) (tree := treePh1AMidDiag)
-    (by simp [boxPh1AMidDiag, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_2_ph qr_val_28284_ph ⟨le_rfl, by norm_num⟩ (by norm_num) certPh1AMidDiag
-    h1 h2 h3 ⟨h4.1, by linarith [h4.2]⟩ h5 h6 (fun t ht => deltaY_pos_1AMid_full_ph h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ ⟨by linarith, h5.2⟩ ⟨by linarith, h6.2⟩)
+    (h4 : 2 ≤ y4 ∧ y4 ≤ 63 / 25) (h5 : 7071 / 2500 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 7071 / 2500 ≤ y6 ∧ y6 ≤ 301 / 100) : (43 / 100 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 := by
+  have hmono4 := taum_mono_y4_5 y1 y2 y3 2 y4 y5 y6 (by linarith) (by linarith) (by linarith) (by norm_num) h4.1
+    (fun t ht => deltaY_pos_1AMid_full_ph h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ ⟨by linarith, h5.2⟩ ⟨by linarith, h6.2⟩)
+    (fun t ht => upsX_pos_of_pent_face h2 h3 ⟨ht.1, by linarith [ht.2, h4.2]⟩)
     (fun t ht => ph_dy4_pos h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ ⟨by linarith, h5.2⟩ ⟨by linarith, h6.2⟩)
+  have hstep5 := taum_mono_y5_5 y1 y2 y3 2 (7071 / 2500) y5 y6 (by linarith) (by linarith) (by linarith) (by norm_num) h5.1
+    (fun t ht => deltaY_pos_1AMid_full_ph h1 h2 h3 ⟨le_rfl, by norm_num⟩ ⟨by linarith [ht.1], le_trans ht.2 h5.2⟩ ⟨by linarith, h6.2⟩)
+    (fun t ht => upsX_pos_of_pent_face h3 h1 ⟨by linarith [ht.1], by linarith [ht.2, h5.2]⟩)
+    (fun t ht => ph_dy5_eval certPhDy51AMidDiag (mem_tBox_of_6_ph
+      (by simpa [boxPhDy51AMidDiag, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1)
+      (by simpa [boxPhDy51AMidDiag, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using h2)
+      (by simpa [boxPhDy51AMidDiag, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using h3)
+      (by simp [boxPhDy51AMidDiag, vec6_3_ph, qr_val_2_ph])
+      (by simpa [boxPhDy51AMidDiag, vec6_4_ph, qr_val_28284_ph, qr_val_301_ph] using ⟨ht.1, le_trans ht.2 h5.2⟩)
+      (by simpa [boxPhDy51AMidDiag, vec6_5_ph, qr_val_28284_ph, qr_val_301_ph] using h6)) (by simp))
+  have hstep6 : taum y1 y2 y3 2 (7071 / 2500) (7071 / 2500) ≤ taum y1 y2 y3 2 (7071 / 2500) y6 := by
+    rw [← taum_swap23_5 y1 y2 y3 2 (7071 / 2500) (7071 / 2500), ← taum_swap23_5 y1 y2 y3 2 (7071 / 2500) y6]
+    exact taum_mono_y5_5 y1 y3 y2 2 (7071 / 2500) y6 (7071 / 2500) (by linarith) (by linarith) (by linarith) (by norm_num) h6.1
+      (fun t ht => deltaY_pos_1AMid_full_ph h1 h3 h2 ⟨le_rfl, by norm_num⟩ ⟨by linarith [ht.1], le_trans ht.2 h6.2⟩ ⟨by norm_num, by norm_num⟩)
+      (fun t ht => upsX_pos_of_pent_face h2 h1 ⟨by linarith [ht.1], by linarith [ht.2, h6.2]⟩)
+      (fun t ht => ph_dy5_eval certPhDy51AMidDiag (mem_tBox_of_6_ph
+        (by simpa [boxPhDy51AMidDiag, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1)
+        (by simpa [boxPhDy51AMidDiag, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using h3)
+        (by simpa [boxPhDy51AMidDiag, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using h2)
+        (by simp [boxPhDy51AMidDiag, vec6_3_ph, qr_val_2_ph])
+        (by simpa [boxPhDy51AMidDiag, vec6_4_ph, qr_val_28284_ph, qr_val_301_ph] using ⟨ht.1, le_trans ht.2 h6.2⟩)
+        (by simp [boxPhDy51AMidDiag, vec6_5_ph, qr_val_28284_ph, qr_val_301_ph]; norm_num)) (by simp))
+  have h3d := ph_mid3d_base_ge (box := boxPh1AMidDiag3D) (c4_qr := ⟨2, 0⟩) (d5_qr := ⟨7071, 2499⟩)
+    (c0_qr := mkQ (-43) 100) (d3 := siPackQR56 (mkQ 2 1)) (d4 := siPackQR56 (mkQ 7071 2500))
+    (d5 := siPackQR56 (mkQ 7071 2500)) (c0Eff := c0EffPh1AMidDiag) (tree := treePh1AMidDiag3D) (qval := 43 / 100)
+    (by simp [boxPh1AMidDiag3D, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph])
+    qr_val_2_ph qr_val_28284_ph ⟨le_rfl, by norm_num⟩ ⟨by norm_num, by norm_num⟩
+    ⟨rfl, rfl, rfl⟩ rfl rfl rfl certPh1AMidDiag3D h1 h2 h3
+  linarith
 
 theorem ph_1AMidPro_ge {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
-    (h4 : 63 / 25 ≤ y4 ∧ y4 ≤ 301 / 100) (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 63 / 25 ≤ y6 ∧ y6 ≤ 301 / 100) : (44 / 100 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 :=
-  ph_mid_cert_ge (box := boxPh1AMidPro) (c4_qr := ⟨63, 24⟩) (d5_qr := ⟨63, 24⟩) (c0_qr := mkQ (-44) 100) (c0Eff := c0EffPh1AMidPro) (tree := treePh1AMidPro)
-    (by simp [boxPh1AMidPro, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_252_ph qr_val_252_ph ⟨by norm_num, le_rfl⟩ (le_refl _) certPh1AMidPro
-    h1 h2 h3 h4 h5 h6 (fun t ht => deltaY_pos_1AMidPro_full_ph h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6) (fun t ht => ph_dy4_pro_pos h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6)
+    (h4 : 63 / 25 ≤ y4 ∧ y4 ≤ 301 / 100) (h5 : 63 / 25 ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : 63 / 25 ≤ y6 ∧ y6 ≤ 301 / 100) : (44 / 100 : ℝ) ≤ taum y1 y2 y3 y4 y5 y6 := by
+  have hmono4 := taum_mono_y4_5 y1 y2 y3 (63 / 25) y4 y5 y6 (by linarith) (by linarith) (by linarith) (by norm_num) h4.1
+    (fun t ht => deltaY_pos_1AMidPro_full_ph h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6)
+    (fun t ht => upsX_pos_of_pent_face h2 h3 ⟨by linarith [ht.1], by linarith [ht.2, h4.2]⟩)
+    (fun t ht => ph_dy4_pro_pos h1 h2 h3 ⟨ht.1, le_trans ht.2 h4.2⟩ h5 h6)
+  have hstep5 := taum_mono_y5_5 y1 y2 y3 (63 / 25) (63 / 25) y5 y6 (by linarith) (by linarith) (by linarith) (by norm_num) h5.1
+    (fun t ht => deltaY_pos_1AMidPro_full_ph h1 h2 h3 ⟨le_rfl, by norm_num⟩ ⟨ht.1, le_trans ht.2 h5.2⟩ h6)
+    (fun t ht => upsX_pos_of_pent_face h3 h1 ⟨by linarith [ht.1], by linarith [ht.2, h5.2]⟩)
+    (fun t ht => ph_dy5_eval certPhDy51AMidPro (mem_tBox_of_6_ph
+      (by simpa [boxPhDy51AMidPro, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1)
+      (by simpa [boxPhDy51AMidPro, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using h2)
+      (by simpa [boxPhDy51AMidPro, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using h3)
+      (by simp [boxPhDy51AMidPro, vec6_3_ph, qr_val_252_ph])
+      (by simpa [boxPhDy51AMidPro, vec6_4_ph, qr_val_252_ph, qr_val_301_ph] using ⟨ht.1, le_trans ht.2 h5.2⟩)
+      (by simpa [boxPhDy51AMidPro, vec6_5_ph, qr_val_252_ph, qr_val_301_ph] using h6)) (by simp))
+  have hstep6 : taum y1 y2 y3 (63 / 25) (63 / 25) (63 / 25) ≤ taum y1 y2 y3 (63 / 25) (63 / 25) y6 := by
+    rw [← taum_swap23_5 y1 y2 y3 (63 / 25) (63 / 25) (63 / 25), ← taum_swap23_5 y1 y2 y3 (63 / 25) (63 / 25) y6]
+    exact taum_mono_y5_5 y1 y3 y2 (63 / 25) (63 / 25) y6 (63 / 25) (by linarith) (by linarith) (by linarith) (by norm_num) h6.1
+      (fun t ht => deltaY_pos_1AMidPro_full_ph h1 h3 h2 ⟨le_rfl, by norm_num⟩ ⟨ht.1, le_trans ht.2 h6.2⟩ ⟨le_rfl, by norm_num⟩)
+      (fun t ht => upsX_pos_of_pent_face h2 h1 ⟨by linarith [ht.1], by linarith [ht.2, h6.2]⟩)
+      (fun t ht => ph_dy5_eval certPhDy51AMidPro (mem_tBox_of_6_ph
+        (by simpa [boxPhDy51AMidPro, vec6_0_ph, qr_val_2_ph, qr_val_252_ph] using h1)
+        (by simpa [boxPhDy51AMidPro, vec6_1_ph, qr_val_2_ph, qr_val_252_ph] using h3)
+        (by simpa [boxPhDy51AMidPro, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] using h2)
+        (by simp [boxPhDy51AMidPro, vec6_3_ph, qr_val_252_ph])
+        (by simpa [boxPhDy51AMidPro, vec6_4_ph, qr_val_252_ph, qr_val_301_ph] using ⟨ht.1, le_trans ht.2 h6.2⟩)
+        (by simp [boxPhDy51AMidPro, vec6_5_ph, qr_val_252_ph, qr_val_301_ph]; norm_num)) (by simp))
+  have h3d := ph_mid3d_base_ge (box := boxPh1AMidPro3D) (c4_qr := ⟨63, 24⟩) (d5_qr := ⟨63, 24⟩)
+    (c0_qr := mkQ (-44) 100) (d3 := siPackQR56 (mkQ 63 25)) (d4 := siPackQR56 (mkQ 63 25))
+    (d5 := siPackQR56 (mkQ 63 25)) (c0Eff := c0EffPh1AMidPro) (tree := treePh1AMidPro3D) (qval := 44 / 100)
+    (by simp [boxPh1AMidPro3D, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph])
+    qr_val_252_ph qr_val_252_ph ⟨by norm_num, le_rfl⟩ ⟨le_rfl, by norm_num⟩
+    ⟨rfl, rfl, rfl⟩ rfl rfl rfl certPh1AMidPro3D h1 h2 h3
+  linarith
 
 end Kepler.Text.Local.PentHexDirect

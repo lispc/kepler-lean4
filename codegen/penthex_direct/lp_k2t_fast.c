@@ -704,6 +704,375 @@ static void setup_box_from_xbox_mpq(Workspace *w, mpq_t xlo[N_DIM], mpq_t xhi[N_
     }
 }
 
+/* ------------------ Closed-form FastJet3/4/5 ops (exact mirror of mkJ5Pre/mkJ4Pre) ------------------ */
+
+static inline void pqi_dbl(PQI *out, const PQI *a) {
+    mpz_mul_2exp(out->lo, a->lo, 1);
+    mpz_mul_2exp(out->hi, a->hi, 1);
+}
+
+static inline void pqi_quad(PQI *out, const PQI *a) {
+    mpz_mul_2exp(out->lo, a->lo, 2);
+    mpz_mul_2exp(out->hi, a->hi, 2);
+}
+
+static inline void pqi_oct(PQI *out, const PQI *a) {
+    mpz_mul_2exp(out->lo, a->lo, 3);
+    mpz_mul_2exp(out->hi, a->hi, 3);
+}
+
+static inline void pqi_inflate(PQI *out, const PQI *c, const mpz_t r) {
+    if (mpz_sgn(r) == 0) {
+        pqi_set(out, c);
+    } else {
+        mpz_sub(out->lo, c->lo, r);
+        mpz_add(out->hi, c->hi, r);
+    }
+}
+
+typedef struct {
+    PQI c[6], cx[6], by[6], bx[6];
+    PQI u0c, u1c, u2c, a1c, a2c, a3c, dx3c, dx4c, dx5c;
+    PQI u0b, u1b, u2b, a1b, a2b, a3b, bdx3, bdx4, bdx5;
+} CFPre;
+
+static void cf_pre_init(CFPre *p) {
+    for (int i = 0; i < 6; i++) {
+        pqi_init(&p->c[i]); pqi_init(&p->cx[i]);
+        pqi_init(&p->by[i]); pqi_init(&p->bx[i]);
+    }
+    pqi_init(&p->u0c); pqi_init(&p->u1c); pqi_init(&p->u2c);
+    pqi_init(&p->a1c); pqi_init(&p->a2c); pqi_init(&p->a3c);
+    pqi_init(&p->dx3c); pqi_init(&p->dx4c); pqi_init(&p->dx5c);
+    pqi_init(&p->u0b); pqi_init(&p->u1b); pqi_init(&p->u2b);
+    pqi_init(&p->a1b); pqi_init(&p->a2b); pqi_init(&p->a3b);
+    pqi_init(&p->bdx3); pqi_init(&p->bdx4); pqi_init(&p->bdx5);
+}
+
+static void cf_pre_clear(CFPre *p) {
+    for (int i = 0; i < 6; i++) {
+        pqi_clear(&p->c[i]); pqi_clear(&p->cx[i]);
+        pqi_clear(&p->by[i]); pqi_clear(&p->bx[i]);
+    }
+    pqi_clear(&p->u0c); pqi_clear(&p->u1c); pqi_clear(&p->u2c);
+    pqi_clear(&p->a1c); pqi_clear(&p->a2c); pqi_clear(&p->a3c);
+    pqi_clear(&p->dx3c); pqi_clear(&p->dx4c); pqi_clear(&p->dx5c);
+    pqi_clear(&p->u0b); pqi_clear(&p->u1b); pqi_clear(&p->u2b);
+    pqi_clear(&p->a1b); pqi_clear(&p->a2b); pqi_clear(&p->a3b);
+    pqi_clear(&p->bdx3); pqi_clear(&p->bdx4); pqi_clear(&p->bdx5);
+}
+
+static void cf_pre_compute(CFPre *p, Workspace *w) {
+    PQI s1, s2, s3, s4;
+    pqi_init(&s1); pqi_init(&s2); pqi_init(&s3); pqi_init(&s4);
+    for (int i = 0; i < 6; i++) {
+        pqi_set(&p->c[i], &w->cq[i]);
+        pqi_mul(&p->cx[i], &p->c[i], &p->c[i], w->t0, w->t1, w->t2);
+        pqi_inflate(&p->by[i], &p->c[i], w->wp[i]);
+        if (mpz_sgn(w->wp[i]) == 0) pqi_set(&p->bx[i], &p->cx[i]);
+        else pqi_mul(&p->bx[i], &p->by[i], &p->by[i], w->t0, w->t1, w->t2);
+    }
+    /* u0c = (cx1+cx2-cx0-cx3)+(cx4+cx5) */
+    pqi_add(&s1, &p->cx[1], &p->cx[2]); pqi_sub(&s2, &s1, &p->cx[0], w->t0); pqi_sub(&s1, &s2, &p->cx[3], w->t0);
+    pqi_add(&s2, &p->cx[4], &p->cx[5]); pqi_add(&p->u0c, &s1, &s2);
+    /* u1c = (cx0+cx2-cx1-cx4)+(cx3+cx5) */
+    pqi_add(&s1, &p->cx[0], &p->cx[2]); pqi_sub(&s2, &s1, &p->cx[1], w->t0); pqi_sub(&s1, &s2, &p->cx[4], w->t0);
+    pqi_add(&s2, &p->cx[3], &p->cx[5]); pqi_add(&p->u1c, &s1, &s2);
+    /* u2c = (cx0+cx1-cx2-cx5)+(cx3+cx4) */
+    pqi_add(&s1, &p->cx[0], &p->cx[1]); pqi_sub(&s2, &s1, &p->cx[2], w->t0); pqi_sub(&s1, &s2, &p->cx[5], w->t0);
+    pqi_add(&s2, &p->cx[3], &p->cx[4]); pqi_add(&p->u2c, &s1, &s2);
+
+    pqi_add(&s1, &p->cx[1], &p->cx[2]); pqi_sub(&p->a1c, &s1, &p->cx[3], w->t0);
+    pqi_add(&s1, &p->cx[0], &p->cx[2]); pqi_sub(&p->a2c, &s1, &p->cx[4], w->t0);
+    pqi_add(&s1, &p->cx[0], &p->cx[1]); pqi_sub(&p->a3c, &s1, &p->cx[5], w->t0);
+
+    /* dx3c = cx0*(u0c-cx3) + (cx1-cx5)*(cx4-cx2) */
+    pqi_sub(&s1, &p->u0c, &p->cx[3], w->t0); pqi_mul(&s2, &p->cx[0], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p->cx[1], &p->cx[5], w->t0); pqi_sub(&s3, &p->cx[4], &p->cx[2], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&p->dx3c, &s2, &s4);
+    /* dx4c = cx1*(u1c-cx4) + (cx2-cx3)*(cx5-cx0) */
+    pqi_sub(&s1, &p->u1c, &p->cx[4], w->t0); pqi_mul(&s2, &p->cx[1], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p->cx[2], &p->cx[3], w->t0); pqi_sub(&s3, &p->cx[5], &p->cx[0], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&p->dx4c, &s2, &s4);
+    /* dx5c = cx2*(u2c-cx5) + (cx0-cx4)*(cx3-cx1) */
+    pqi_sub(&s1, &p->u2c, &p->cx[5], w->t0); pqi_mul(&s2, &p->cx[2], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p->cx[0], &p->cx[4], w->t0); pqi_sub(&s3, &p->cx[3], &p->cx[1], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&p->dx5c, &s2, &s4);
+
+    /* Boxed */
+    pqi_add(&s1, &p->bx[1], &p->bx[2]); pqi_sub(&s2, &s1, &p->bx[0], w->t0); pqi_sub(&s1, &s2, &p->bx[3], w->t0);
+    pqi_add(&s2, &p->bx[4], &p->bx[5]); pqi_add(&p->u0b, &s1, &s2);
+    pqi_add(&s1, &p->bx[0], &p->bx[2]); pqi_sub(&s2, &s1, &p->bx[1], w->t0); pqi_sub(&s1, &s2, &p->bx[4], w->t0);
+    pqi_add(&s2, &p->bx[3], &p->bx[5]); pqi_add(&p->u1b, &s1, &s2);
+    pqi_add(&s1, &p->bx[0], &p->bx[1]); pqi_sub(&s2, &s1, &p->bx[2], w->t0); pqi_sub(&s1, &s2, &p->bx[5], w->t0);
+    pqi_add(&s2, &p->bx[3], &p->bx[4]); pqi_add(&p->u2b, &s1, &s2);
+
+    pqi_add(&s1, &p->bx[1], &p->bx[2]); pqi_sub(&p->a1b, &s1, &p->bx[3], w->t0);
+    pqi_add(&s1, &p->bx[0], &p->bx[2]); pqi_sub(&p->a2b, &s1, &p->bx[4], w->t0);
+    pqi_add(&s1, &p->bx[0], &p->bx[1]); pqi_sub(&p->a3b, &s1, &p->bx[5], w->t0);
+
+    pqi_sub(&s1, &p->u0b, &p->bx[3], w->t0); pqi_mul(&s2, &p->bx[0], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p->bx[1], &p->bx[5], w->t0); pqi_sub(&s3, &p->bx[4], &p->bx[2], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&p->bdx3, &s2, &s4);
+
+    pqi_sub(&s1, &p->u1b, &p->bx[4], w->t0); pqi_mul(&s2, &p->bx[1], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p->bx[2], &p->bx[3], w->t0); pqi_sub(&s3, &p->bx[5], &p->bx[0], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&p->bdx4, &s2, &s4);
+
+    pqi_sub(&s1, &p->u2b, &p->bx[5], w->t0); pqi_mul(&s2, &p->bx[2], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p->bx[0], &p->bx[4], w->t0); pqi_sub(&s3, &p->bx[3], &p->bx[1], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&p->bdx5, &s2, &s4);
+
+    pqi_clear(&s1); pqi_clear(&s2); pqi_clear(&s3); pqi_clear(&s4);
+}
+
+static void eval_delta_cf(PJet *R, Workspace *w) {
+    CFPre p; cf_pre_init(&p); cf_pre_compute(&p, w);
+    PQI s1, s2, s3, s4, s5;
+    pqi_init(&s1); pqi_init(&s2); pqi_init(&s3); pqi_init(&s4); pqi_init(&s5);
+
+    /* dVal = (4*cx0*cx1*cx2 + a1c*a2c*a3c) - (cx0*a1c^2 + cx1*a2c^2 + cx2*a3c^2) */
+    pqi_quad(&s1, &p.cx[0]); pqi_mul(&s2, &p.cx[1], &p.cx[2], w->t0, w->t1, w->t2);
+    pqi_mul(&s3, &s1, &s2, w->t0, w->t1, w->t2);
+    pqi_mul(&s1, &p.a1c, &p.a2c, w->t0, w->t1, w->t2); pqi_mul(&s2, &s1, &p.a3c, w->t0, w->t1, w->t2);
+    pqi_add(&s4, &s3, &s2);
+    pqi_mul(&s1, &p.a1c, &p.a1c, w->t0, w->t1, w->t2); pqi_mul(&s2, &p.cx[0], &s1, w->t0, w->t1, w->t2);
+    pqi_mul(&s1, &p.a2c, &p.a2c, w->t0, w->t1, w->t2); pqi_mul(&s3, &p.cx[1], &s1, w->t0, w->t1, w->t2);
+    pqi_add(&s5, &s2, &s3);
+    pqi_mul(&s1, &p.a3c, &p.a3c, w->t0, w->t1, w->t2); pqi_mul(&s2, &p.cx[2], &s1, w->t0, w->t1, w->t2);
+    pqi_add(&s3, &s5, &s2);
+    pqi_sub(&R->v, &s4, &s3, w->t0);
+
+    /* g0..g5 */
+    pqi_sub(&s1, &p.u0c, &p.cx[0], w->t0); pqi_mul(&s2, &p.cx[3], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p.cx[1], &p.cx[2], w->t0); pqi_sub(&s3, &p.cx[4], &p.cx[5], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&s1, &s2, &s4);
+    pqi_mul(&s2, &p.c[0], &s1, w->t0, w->t1, w->t2); pqi_dbl(&R->g[0], &s2);
+
+    pqi_sub(&s1, &p.u1c, &p.cx[1], w->t0); pqi_mul(&s2, &p.cx[4], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p.cx[2], &p.cx[0], w->t0); pqi_sub(&s3, &p.cx[5], &p.cx[3], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&s1, &s2, &s4);
+    pqi_mul(&s2, &p.c[1], &s1, w->t0, w->t1, w->t2); pqi_dbl(&R->g[1], &s2);
+
+    pqi_sub(&s1, &p.u2c, &p.cx[2], w->t0); pqi_mul(&s2, &p.cx[5], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p.cx[0], &p.cx[1], w->t0); pqi_sub(&s3, &p.cx[3], &p.cx[4], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&s1, &s2, &s4);
+    pqi_mul(&s2, &p.c[2], &s1, w->t0, w->t1, w->t2); pqi_dbl(&R->g[2], &s2);
+
+    pqi_mul(&s1, &p.c[3], &p.dx3c, w->t0, w->t1, w->t2); pqi_dbl(&R->g[3], &s1);
+    pqi_mul(&s1, &p.c[4], &p.dx4c, w->t0, w->t1, w->t2); pqi_dbl(&R->g[4], &s1);
+    pqi_mul(&s1, &p.c[5], &p.dx5c, w->t0, w->t1, w->t2); pqi_dbl(&R->g[5], &s1);
+
+    /* Hessian e00..e55 */
+    /* e00 = 2*(bx3*(u0b-bx0) + (bx1-bx2)*(bx4-bx5)) - 8*bx0*bx3 */
+    pqi_sub(&s1, &p.u0b, &p.bx[0], w->t0); pqi_mul(&s2, &p.bx[3], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p.bx[1], &p.bx[2], w->t0); pqi_sub(&s3, &p.bx[4], &p.bx[5], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&s1, &s2, &s4); pqi_dbl(&s2, &s1);
+    pqi_mul(&s1, &p.bx[0], &p.bx[3], w->t0, w->t1, w->t2); pqi_oct(&s3, &s1);
+    pqi_sub(&R->e[tri_idx(0,0)], &s2, &s3, w->t0);
+
+    /* e10 = 4*by1*by0*(bx3+bx4-bx5) */
+    pqi_mul(&s1, &p.by[1], &p.by[0], w->t0, w->t1, w->t2);
+    pqi_add(&s2, &p.bx[3], &p.bx[4]); pqi_sub(&s3, &s2, &p.bx[5], w->t0);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(1,0)], &s2);
+
+    /* e11 */
+    pqi_sub(&s1, &p.u1b, &p.bx[1], w->t0); pqi_mul(&s2, &p.bx[4], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p.bx[2], &p.bx[0], w->t0); pqi_sub(&s3, &p.bx[5], &p.bx[3], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&s1, &s2, &s4); pqi_dbl(&s2, &s1);
+    pqi_mul(&s1, &p.bx[1], &p.bx[4], w->t0, w->t1, w->t2); pqi_oct(&s3, &s1);
+    pqi_sub(&R->e[tri_idx(1,1)], &s2, &s3, w->t0);
+
+    /* e20 = 4*by2*by0*(bx3-bx4+bx5) */
+    pqi_mul(&s1, &p.by[2], &p.by[0], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[3], &p.bx[4], w->t0); pqi_add(&s3, &s2, &p.bx[5]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(2,0)], &s2);
+
+    /* e21 = 4*by2*by1*(bx4-bx3+bx5) */
+    pqi_mul(&s1, &p.by[2], &p.by[1], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[4], &p.bx[3], w->t0); pqi_add(&s3, &s2, &p.bx[5]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(2,1)], &s2);
+
+    /* e22 */
+    pqi_sub(&s1, &p.u2b, &p.bx[2], w->t0); pqi_mul(&s2, &p.bx[5], &s1, w->t0, w->t1, w->t2);
+    pqi_sub(&s1, &p.bx[0], &p.bx[1], w->t0); pqi_sub(&s3, &p.bx[3], &p.bx[4], w->t0);
+    pqi_mul(&s4, &s1, &s3, w->t0, w->t1, w->t2); pqi_add(&s1, &s2, &s4); pqi_dbl(&s2, &s1);
+    pqi_mul(&s1, &p.bx[2], &p.bx[5], w->t0, w->t1, w->t2); pqi_oct(&s3, &s1);
+    pqi_sub(&R->e[tri_idx(2,2)], &s2, &s3, w->t0);
+
+    /* e30..e33 */
+    pqi_mul(&s1, &p.by[3], &p.by[0], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.u0b, &p.bx[0], w->t0); pqi_sub(&s3, &s2, &p.bx[3], w->t0);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(3,0)], &s2);
+
+    pqi_mul(&s1, &p.by[3], &p.by[1], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[0], &p.bx[2], w->t0); pqi_add(&s3, &s2, &p.bx[4]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(3,1)], &s2);
+
+    pqi_mul(&s1, &p.by[3], &p.by[2], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[0], &p.bx[1], w->t0); pqi_add(&s3, &s2, &p.bx[5]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(3,2)], &s2);
+
+    pqi_dbl(&s1, &p.bdx3); pqi_mul(&s2, &p.bx[3], &p.bx[0], w->t0, w->t1, w->t2); pqi_oct(&s3, &s2);
+    pqi_sub(&R->e[tri_idx(3,3)], &s1, &s3, w->t0);
+
+    /* e40..e44 */
+    pqi_mul(&s1, &p.by[4], &p.by[0], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[1], &p.bx[2], w->t0); pqi_add(&s3, &s2, &p.bx[3]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(4,0)], &s2);
+
+    pqi_mul(&s1, &p.by[4], &p.by[1], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.u1b, &p.bx[1], w->t0); pqi_sub(&s3, &s2, &p.bx[4], w->t0);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(4,1)], &s2);
+
+    pqi_mul(&s1, &p.by[4], &p.by[2], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[1], &p.bx[0], w->t0); pqi_add(&s3, &s2, &p.bx[5]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(4,2)], &s2);
+
+    pqi_mul(&s1, &p.by[4], &p.by[3], w->t0, w->t1, w->t2);
+    pqi_mul(&s2, &s1, &p.a3b, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(4,3)], &s2);
+
+    pqi_dbl(&s1, &p.bdx4); pqi_mul(&s2, &p.bx[4], &p.bx[1], w->t0, w->t1, w->t2); pqi_oct(&s3, &s2);
+    pqi_sub(&R->e[tri_idx(4,4)], &s1, &s3, w->t0);
+
+    /* e50..e55 */
+    pqi_mul(&s1, &p.by[5], &p.by[0], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[2], &p.bx[1], w->t0); pqi_add(&s3, &s2, &p.bx[3]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(5,0)], &s2);
+
+    pqi_mul(&s1, &p.by[5], &p.by[1], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.bx[2], &p.bx[0], w->t0); pqi_add(&s3, &s2, &p.bx[4]);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(5,1)], &s2);
+
+    pqi_mul(&s1, &p.by[5], &p.by[2], w->t0, w->t1, w->t2);
+    pqi_sub(&s2, &p.u2b, &p.bx[2], w->t0); pqi_sub(&s3, &s2, &p.bx[5], w->t0);
+    pqi_mul(&s2, &s1, &s3, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(5,2)], &s2);
+
+    pqi_mul(&s1, &p.by[5], &p.by[3], w->t0, w->t1, w->t2);
+    pqi_mul(&s2, &s1, &p.a2b, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(5,3)], &s2);
+
+    pqi_mul(&s1, &p.by[5], &p.by[4], w->t0, w->t1, w->t2);
+    pqi_mul(&s2, &s1, &p.a1b, w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(5,4)], &s2);
+
+    pqi_dbl(&s1, &p.bdx5); pqi_mul(&s2, &p.bx[5], &p.bx[2], w->t0, w->t1, w->t2); pqi_oct(&s3, &s2);
+    pqi_sub(&R->e[tri_idx(5,5)], &s1, &s3, w->t0);
+
+    pqi_clear(&s1); pqi_clear(&s2); pqi_clear(&s3); pqi_clear(&s4); pqi_clear(&s5);
+    cf_pre_clear(&p);
+}
+
+static void eval_eulera2_cf(PJet *R, Workspace *w) {
+    CFPre p; cf_pre_init(&p); cf_pre_compute(&p, w);
+    PQI s1, s2, s3, s012;
+    pqi_init(&s1); pqi_init(&s2); pqi_init(&s3); pqi_init(&s012);
+
+    pqi_mul(&s1, &p.c[0], &p.c[1], w->t0, w->t1, w->t2); pqi_mul(&s2, &s1, &p.c[2], w->t0, w->t1, w->t2);
+    pqi_dbl(&s3, &s2);
+    pqi_mul(&s1, &p.c[0], &p.a1c, w->t0, w->t1, w->t2); pqi_mul(&s2, &p.c[1], &p.a2c, w->t0, w->t1, w->t2);
+    pqi_add(&s012, &s1, &s2);
+    pqi_mul(&s1, &p.c[2], &p.a3c, w->t0, w->t1, w->t2); pqi_add(&s2, &s012, &s1);
+    pqi_add(&R->v, &s3, &s2);
+
+    pqi_mul(&s1, &p.c[1], &p.c[2], w->t0, w->t1, w->t2); pqi_dbl(&s2, &s1); pqi_add(&s3, &s2, &p.a1c);
+    pqi_add(&s1, &p.c[1], &p.c[2]); pqi_mul(&s2, &p.c[0], &s1, w->t0, w->t1, w->t2); pqi_dbl(&s1, &s2);
+    pqi_add(&R->g[0], &s3, &s1);
+
+    pqi_mul(&s1, &p.c[0], &p.c[2], w->t0, w->t1, w->t2); pqi_dbl(&s2, &s1); pqi_add(&s3, &s2, &p.a2c);
+    pqi_add(&s1, &p.c[0], &p.c[2]); pqi_mul(&s2, &p.c[1], &s1, w->t0, w->t1, w->t2); pqi_dbl(&s1, &s2);
+    pqi_add(&R->g[1], &s3, &s1);
+
+    pqi_mul(&s1, &p.c[0], &p.c[1], w->t0, w->t1, w->t2); pqi_dbl(&s2, &s1); pqi_add(&s3, &s2, &p.a3c);
+    pqi_add(&s1, &p.c[0], &p.c[1]); pqi_mul(&s2, &p.c[2], &s1, w->t0, w->t1, w->t2); pqi_dbl(&s1, &s2);
+    pqi_add(&R->g[2], &s3, &s1);
+
+    pqi_mul(&s1, &p.c[0], &p.c[3], w->t0, w->t1, w->t2); pqi_dbl(&s2, &s1); pqi_neg(&R->g[3], &s2, w->t0);
+    pqi_mul(&s1, &p.c[1], &p.c[4], w->t0, w->t1, w->t2); pqi_dbl(&s2, &s1); pqi_neg(&R->g[4], &s2, w->t0);
+    pqi_mul(&s1, &p.c[2], &p.c[5], w->t0, w->t1, w->t2); pqi_dbl(&s2, &s1); pqi_neg(&R->g[5], &s2, w->t0);
+
+    for (int m = 0; m < N_TRI; m++) pqi_set_zero(&R->e[m]);
+    pqi_add(&s1, &p.by[0], &p.by[1]); pqi_add(&s2, &s1, &p.by[2]); pqi_dbl(&s012, &s2);
+    pqi_add(&s1, &p.by[1], &p.by[2]); pqi_dbl(&R->e[tri_idx(0,0)], &s1);
+    pqi_set(&R->e[tri_idx(1,0)], &s012);
+    pqi_add(&s1, &p.by[0], &p.by[2]); pqi_dbl(&R->e[tri_idx(1,1)], &s1);
+    pqi_set(&R->e[tri_idx(2,0)], &s012);
+    pqi_set(&R->e[tri_idx(2,1)], &s012);
+    pqi_add(&s1, &p.by[0], &p.by[1]); pqi_dbl(&R->e[tri_idx(2,2)], &s1);
+
+    pqi_dbl(&s1, &p.by[3]); pqi_neg(&R->e[tri_idx(3,0)], &s1, w->t0);
+    pqi_dbl(&s1, &p.by[0]); pqi_neg(&R->e[tri_idx(3,3)], &s1, w->t0);
+    pqi_dbl(&s1, &p.by[4]); pqi_neg(&R->e[tri_idx(4,1)], &s1, w->t0);
+    pqi_dbl(&s1, &p.by[1]); pqi_neg(&R->e[tri_idx(4,4)], &s1, w->t0);
+    pqi_dbl(&s1, &p.by[5]); pqi_neg(&R->e[tri_idx(5,2)], &s1, w->t0);
+    pqi_dbl(&s1, &p.by[2]); pqi_neg(&R->e[tri_idx(5,5)], &s1, w->t0);
+
+    pqi_clear(&s1); pqi_clear(&s2); pqi_clear(&s3); pqi_clear(&s012);
+    cf_pre_clear(&p);
+}
+
+static void eval_d4_cf(PJet *R, Workspace *w, int k) {
+    static const int perm[3][6] = {
+        {0, 1, 2, 3, 4, 5},
+        {1, 2, 0, 4, 5, 3},
+        {2, 0, 1, 5, 3, 4},
+    };
+    const int *q = perm[k];
+    int i0 = q[0], i1 = q[1], i2 = q[2], i3 = q[3], i4 = q[4], i5 = q[5];
+    CFPre p; cf_pre_init(&p); cf_pre_compute(&p, w);
+    PQI s1, s2, s3;
+    pqi_init(&s1); pqi_init(&s2); pqi_init(&s3);
+
+    const PQI *dxc = (k == 0) ? &p.dx3c : (k == 1 ? &p.dx4c : &p.dx5c);
+    const PQI *ub  = (k == 0) ? &p.u0b  : (k == 1 ? &p.u1b  : &p.u2b);
+    const PQI *a3c = (k == 0) ? &p.a3c  : (k == 1 ? &p.a1c  : &p.a2c);
+    const PQI *a2c = (k == 0) ? &p.a2c  : (k == 1 ? &p.a3c  : &p.a1c);
+    const PQI *a3b = (k == 0) ? &p.a3b  : (k == 1 ? &p.a1b  : &p.a2b);
+    const PQI *a2b = (k == 0) ? &p.a2b  : (k == 1 ? &p.a3b  : &p.a1b);
+
+    pqi_set(&R->v, dxc);
+    /* g[i0] = 2*c[i0]*(cx[i1]+cx[i2]+cx[i4]+cx[i5] - 2*cx[i0] - 2*cx[i3]) */
+    pqi_add(&s1, &p.cx[i1], &p.cx[i2]); pqi_add(&s2, &p.cx[i4], &p.cx[i5]); pqi_add(&s3, &s1, &s2);
+    pqi_dbl(&s1, &p.cx[i0]); pqi_sub(&s2, &s3, &s1, w->t0);
+    pqi_dbl(&s1, &p.cx[i3]); pqi_sub(&s3, &s2, &s1, w->t0);
+    pqi_mul(&s1, &p.c[i0], &s3, w->t0, w->t1, w->t2); pqi_dbl(&R->g[i0], &s1);
+
+    pqi_sub(&s1, &p.cx[i0], &p.cx[i2], w->t0); pqi_add(&s2, &s1, &p.cx[i4]);
+    pqi_mul(&s1, &p.c[i1], &s2, w->t0, w->t1, w->t2); pqi_dbl(&R->g[i1], &s1);
+
+    pqi_sub(&s1, &p.cx[i0], &p.cx[i1], w->t0); pqi_add(&s2, &s1, &p.cx[i5]);
+    pqi_mul(&s1, &p.c[i2], &s2, w->t0, w->t1, w->t2); pqi_dbl(&R->g[i2], &s1);
+
+    pqi_mul(&s1, &p.c[i3], &p.cx[i0], w->t0, w->t1, w->t2); pqi_quad(&s2, &s1); pqi_neg(&R->g[i3], &s2, w->t0);
+    pqi_mul(&s1, &p.c[i4], a3c, w->t0, w->t1, w->t2); pqi_dbl(&R->g[i4], &s1);
+    pqi_mul(&s1, &p.c[i5], a2c, w->t0, w->t1, w->t2); pqi_dbl(&R->g[i5], &s1);
+
+    for (int m = 0; m < N_TRI; m++) pqi_set_zero(&R->e[m]);
+    /* e[i0,i0] = 2*(ub - bx[i0] - bx[i3]) - 8*bx[i0] */
+    pqi_sub(&s1, ub, &p.bx[i0], w->t0); pqi_sub(&s2, &s1, &p.bx[i3], w->t0); pqi_dbl(&s1, &s2);
+    pqi_oct(&s2, &p.bx[i0]); pqi_sub(&R->e[tri_idx(i0,i0)], &s1, &s2, w->t0);
+
+    pqi_mul(&s1, &p.by[i1], &p.by[i0], w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(i1,i0)], &s1);
+    pqi_sub(&s1, &p.bx[i0], &p.bx[i2], w->t0); pqi_add(&s2, &s1, &p.bx[i4]); pqi_dbl(&R->e[tri_idx(i1,i1)], &s2);
+
+    pqi_mul(&s1, &p.by[i2], &p.by[i0], w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(i2,i0)], &s1);
+    pqi_mul(&s1, &p.by[i2], &p.by[i1], w->t0, w->t1, w->t2); pqi_quad(&s2, &s1); pqi_neg(&R->e[tri_idx(i2,i1)], &s2, w->t0);
+    pqi_sub(&s1, &p.bx[i0], &p.bx[i1], w->t0); pqi_add(&s2, &s1, &p.bx[i5]); pqi_dbl(&R->e[tri_idx(i2,i2)], &s2);
+
+    pqi_mul(&s1, &p.by[i3], &p.by[i0], w->t0, w->t1, w->t2); pqi_oct(&s2, &s1); pqi_neg(&R->e[tri_idx(i3,i0)], &s2, w->t0);
+    pqi_quad(&s1, &p.bx[i0]); pqi_neg(&R->e[tri_idx(i3,i3)], &s1, w->t0);
+
+    pqi_mul(&s1, &p.by[i4], &p.by[i0], w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(i4,i0)], &s1);
+    pqi_mul(&s1, &p.by[i4], &p.by[i1], w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(i4,i1)], &s1);
+    pqi_dbl(&R->e[tri_idx(i4,i4)], a3b);
+
+    pqi_mul(&s1, &p.by[i5], &p.by[i0], w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(i5,i0)], &s1);
+    pqi_mul(&s1, &p.by[i5], &p.by[i2], w->t0, w->t1, w->t2); pqi_quad(&R->e[tri_idx(i5,i2)], &s1);
+    pqi_mul(&s1, &p.by[i5], &p.by[i4], w->t0, w->t1, w->t2); pqi_quad(&s2, &s1); pqi_neg(&R->e[tri_idx(i5,i4)], &s2, w->t0);
+    pqi_dbl(&R->e[tri_idx(i5,i5)], a2b);
+
+    pqi_clear(&s1); pqi_clear(&s2); pqi_clear(&s3);
+    cf_pre_clear(&p);
+}
+
 /* ------------------ Full walk: pFuseNodesTS ------------------ */
 
 /* Runs full pFuseNodesTS on current workspace box (w->cq, w->wp).
@@ -885,6 +1254,12 @@ int pbhr_run_full(Workspace *w, const DagTemplate *dag, int store_absE,
                     pqi_add(&R->e[m], &w->p1, &w->p2);
                 }
             }
+        } else if (op == 20) {
+            eval_delta_cf(R, w);
+        } else if (op == 21) {
+            eval_eulera2_cf(R, w);
+        } else if (op == 22) {
+            eval_d4_cf(R, w, nd->a);
         } else {
             if (out_fail_node) *out_fail_node = idx;
             return 0;

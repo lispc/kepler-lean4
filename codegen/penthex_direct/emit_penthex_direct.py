@@ -136,6 +136,98 @@ def py_mk_lag_num1_y5(c_dih: F):
     return p0 + bu + bv + bw + br0 + br1 + br2 + be + body
 
 
+def py_mk_lag_num1_y5_neg(c_dih: F):
+    """Exact op-for-op match for `CertCore56.evPhLagNum1Y5NegOf` (`-d/dy5 > 0`)."""
+    ns = py_mk_lag_num1_y5(c_dih)
+    last = len(ns) - 1
+    return ns + [mkc(F(0)), mk2(3, last + 1, last)]
+
+
+def py_cf_dih_block(k: int, tag: int, base: int, idx_twoSqrtD: int):
+    """Closed-form dihedral block using `OP_D4_CF = 22` (exact mirror of `FastJet3/4/5`)."""
+    core = [
+        mk2(22, k, 0),              # base+0 = d4_k
+        mk2(3, 12, base),           # base+1 = -d4_k
+        mk2(4, k, idx_twoSqrtD),    # base+2 = y_k * 2*sqrtD
+        mk2(5, base + 2, 0),        # base+3 = inv(y_k * 2*sqrtD)
+        mk2(4, base + 1, base + 3), # base+4 = t
+    ]
+    t = base + 4
+    if tag == 0:
+        return core + [mk2(11, t, 0), mk2(2, 17, base + 5)]
+    if tag == 1:
+        return core + [
+            mk2(2, t, 13), mk2(3, 13, t), mk2(5, base + 6, 0),
+            mk2(4, base + 5, base + 7), mk2(11, base + 8, 0), mk2(2, 18, base + 9),
+        ]
+    return core + [
+        mk2(3, t, 13), mk2(2, t, 13), mk2(5, base + 6, 0),
+        mk2(4, base + 5, base + 7), mk2(11, base + 8, 0), mk2(4, 18, 15), mk2(2, base + 10, base + 9),
+    ]
+
+
+def py_mk_lag_taum_cf(c_dih: F, r1: F, c0: F, sig: int):
+    """Closed-form `FastJet3/4/5` Lagrange evaluator (`OP_DELTA_CF=20`, `OP_EULERA2_CF=21`, `OP_D4_CF=22`)."""
+    t0, t1, t2 = sig % 4, (sig // 4) % 4, (sig // 16) % 4
+    p0 = E.py_lp_prelude()
+    bCore = [
+        mk2(20, 0, 0), mks(24), mk2(4, 25, 14),
+        mk2(21, 0, 0), mk2(5, 27, 0), mk2(4, 25, 28), mk2(11, 29, 0), mk2(4, 30, 14),
+    ]
+    b0 = 32
+    d0 = py_cf_dih_block(0, t0, b0, 26); idx0 = b0 + len(d0) - 1
+    b1 = b0 + len(d0)
+    d1 = py_cf_dih_block(1, t1, b1, 26); idx1 = b1 + len(d1) - 1
+    b2 = b1 + len(d1)
+    d2 = py_cf_dih_block(2, t2, b2, 26); idx2 = b2 + len(d2) - 1
+    b = b2 + len(d2)
+    bTail = [
+        mkc(F(1, 2)), mkc(c_dih), mk2(3, b, b+1), mk2(4, b+1, 14),
+        mk2(3, 0, 14), mk2(4, b+4, 22), mk2(4, b+5, b), mk2(2, b+6, b+3),
+        mk2(3, 1, 14), mk2(4, b+8, 22), mk2(4, b+9, b),
+        mk2(3, 2, 14), mk2(4, b+11, 22), mk2(4, b+12, b),
+        mk2(4, 31, b+2), mk2(4, idx0, b+7), mk2(4, idx1, b+10), mk2(4, idx2, b+13),
+        mk2(2, b+15, b+16), mk2(2, b+18, b+17), mk2(2, b+14, b+19),
+        mk2(4, 20, b), mk2(4, 19, b+1), mk2(3, b+20, b+21), mk2(3, b+23, b+22),
+        mkc(c0), mk2(2, b+24, b+25),
+        mk2(4, 0, 14), mk2(2, 1, 2), mk2(3, b+27, b+28), mkc(r1), mk2(4, b+29, b+30),
+        mk2(2, b+26, b+31),
+    ]
+    return p0 + bCore + d0 + d1 + d2 + bTail
+
+
+def py_mk_euler_taum_cf(c0: F, cy: list[F], sig: int):
+    """Closed-form `FastJet3/4/5` Euler taum evaluator (`1AEar`, `1AMid*`, `5T1_Mid`)."""
+    t0, t1, t2 = sig % 4, (sig // 4) % 4, (sig // 16) % 4
+    p0 = E.py_lp_prelude()
+    bCore = [
+        mk2(20, 0, 0), mks(24), mk2(4, 25, 14),
+        mk2(21, 0, 0), mk2(5, 27, 0), mk2(4, 25, 28), mk2(11, 29, 0), mk2(4, 30, 14),
+    ]
+    b0 = 32
+    d0 = py_cf_dih_block(0, t0, b0, 26); idx0 = b0 + len(d0) - 1
+    b1 = b0 + len(d0)
+    d1 = py_cf_dih_block(1, t1, b1, 26); idx1 = b1 + len(d1) - 1
+    b2 = b1 + len(d1)
+    d2 = py_cf_dih_block(2, t2, b2, 26); idx2 = b2 + len(d2) - 1
+    b = b2 + len(d2)
+    bTail = [
+        mk2(3, 0, 14), mk2(4, b, 22),
+        mk2(3, 1, 14), mk2(4, b+2, 22),
+        mk2(3, 2, 14), mk2(4, b+4, 22),
+        mk2(4, idx0, b+1), mk2(4, idx1, b+3), mk2(4, idx2, b+5),
+        mk2(2, b+6, b+7), mk2(2, b+9, b+8), mk2(2, 31, b+10),
+        mk2(3, b+11, 20),
+        mkc(c0), mk2(2, b+12, b+13),
+    ]
+    cur = b + 14
+    for i in range(6):
+        if cy[i] != 0:
+            bTail.extend([mkc(cy[i]), mk2(4, cur + 1, i), mk2(2, cur, cur + 2)])
+            cur += 3
+    return p0 + bCore + d0 + d1 + d2 + bTail
+
+
 def py_mk_lin3d_ear_sol(
     d3_0: F, s3_0: F, s3_1: F,
     c0: F, cy0: F, cy1: F, cy2: F, c3: F, sig: int,
@@ -1347,15 +1439,37 @@ def main() -> int:
         print(f"  lagNum1(33/200): {ev} evals {st}")
         small_parts.append(emit_flat56_batched("lagN1", "[evPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)], max_batch_evals=16, direct=True))
 
-        d243, d264 = F(243, 100), F(264, 100)
-        for tag, bnm, pfx, bx in [
-            ("lagN1Y5PP",   "LagNum1Y5PP",   "ln5pp", [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, d301), (hi, d301)]),
-            ("lagN1Y5SPLo", "LagNum1Y5SPLo", "ln5lo", [(lo, d243), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d301)]),
-            ("lagN1Y5SPHi", "LagNum1Y5SPHi", "ln5hi", [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (d264, d301)]),
+        d208, d210, d212, d220, d222, d224, d226, d230, d236, d240, d243, d264, d298 = (
+            F(x, 100) for x in (208, 210, 212, 220, 222, 224, 226, 230, 236, 240, 243, 264, 298)
+        )
+        # Extra `dy5` monotonicity certificates for 1AMid/1AMidDiag/1AMidPro 5D -> 3D/4D collapse
+        for tag, bnm, pfx, bx, sym in [
+            ("dy5_1AMid",     "Dy51AMid",     "d5m1", [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (hi, d301), (hi, d301)], [(1, 2)]),
+            ("dy5_1AMidY6",   "Dy51AMidY6",   "d5m2", [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (hi, d298), (hi, hi)], []),
+            ("dy5_1AMidDiag", "Dy51AMidDiag", "d5md", [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (d28284, d301), (d28284, d301)], []),
+            ("dy5_1AMidPro",  "Dy51AMidPro",  "d5mp", [(lo, hi), (lo, hi), (lo, hi), (hi, hi), (hi, d301), (hi, d301)], []),
         ]:
-            t, ev, st = solve1(lambda _: py_mk_lag_num1_y5(cd), ch0, bx, [], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+            t, ev, st = solve1(lambda _: E.py_mk_clean_deriv_nodes(1, False, F(0)), ch0, bx, sym, valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+            print(f"  {tag}: {ev} evals {st}")
+            small_parts.append(emit_flat56_batched(pfx, "[evPhDy5]", f"boxPh{bnm}", f"treePh{bnm}", f"certPh{bnm}", bx, t, sym, max_batch_evals=16, direct=True))
+
+        for tag, bnm, pfx, bx, neg in [
+            ("lagN1Y5PP",     "LagNum1Y5PP",     "ln5pp", [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, d301), (hi, d301)], False),
+            ("lagN1Y5SPLo",   "LagNum1Y5SPLo",   "ln5lo", [(lo, d243), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d301)], False),
+            ("lagN1Y5SPHi",   "LagNum1Y5SPHi",   "ln5hi", [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (d264, d301)], False),
+            ("lagN1Y5Cut3D",  "LagNum1Y5Cut3D",  "ln5c3", [(d226, hi), (lo, hi), (lo, hi), (d301, d301), (hi, d301), (lo, lo)], True),
+            ("lagN1Y5StdB1",  "LagNum1Y5StdB1",  "ln5b1", [(lo, d210), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (d212, hi)], False),
+            ("lagN1Y5StdB2",  "LagNum1Y5StdB2",  "ln5b2", [(d210, d220), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (d224, hi)], False),
+            ("lagN1Y5StdB3P", "LagNum1Y5StdB3P", "ln5b3p",[(d220, d230), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (d236, hi)], False),
+            ("lagN1Y5StdB3N", "LagNum1Y5StdB3N", "ln5b3n",[(d220, d230), (lo, hi), (lo, hi), (d300, d300), (lo, d226), (lo, d208)], True),
+            ("lagN1Y5StdB4",  "LagNum1Y5StdB4",  "ln5b4", [(d230, d240), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (lo, d212)], True),
+            ("lagN1Y5StdB5",  "LagNum1Y5StdB5",  "ln5b5", [(d240, hi), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (lo, d222)], True),
+        ]:
+            fn_l5 = (lambda _: py_mk_lag_num1_y5_neg(cd)) if neg else (lambda _: py_mk_lag_num1_y5(cd))
+            ad_l5 = "[evPhLagNum1Y5Neg]" if neg else "[evPhLagNum1Y5]"
+            t, ev, st = solve1(fn_l5, ch0, bx, [], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
             print(f"  {tag}(33/200): {ev} evals {st}")
-            small_parts.append(emit_flat56_batched(pfx, "[evPhLagNum1Y5]", f"boxPh{bnm}", f"treePh{bnm}", f"certPh{bnm}", bx, t, [], max_batch_evals=16, direct=True))
+            small_parts.append(emit_flat56_batched(pfx, ad_l5, f"boxPh{bnm}", f"treePh{bnm}", f"certPh{bnm}", bx, t, [], max_batch_evals=16, direct=True))
 
         b_az = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (lo, lo)]
         t, ev, st = solve1(lambda _: py_mk_dih_ratio_poly(F(37, 200) ** 2), ch0, b_az, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
@@ -1417,69 +1531,105 @@ def main() -> int:
     b3d = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
 
     # =========================================================================
-    # 3. 1A Certificates — FastJet4 (Ear) & FastJet5 (Mid)!
+    # 3. 1A Certificates — Closed-Form FastJet4 (Ear) & 3D/4D-Collapsed FastJet3/5 (Mid)!
     # =========================================================================
     ear1a_parts: list[str] = []
     for mod, pfx, ad, mode, nm, c0, box, chooser, sym, vtags in [
         ("Cert1AEar",     "c1ae",  "[evPh4_1AEar]",     "j4e", "1AEar",     F(-103, 1000),  [(lo,hi),(lo,hi),(lo,hi),(hi,d301),(lo,lo),(lo,lo)],      ch_ear56, [(1,2)], TAGS_EAR56),
         ("Cert1AEarDiag", "c1aed", "[evPh4_1AEarDiag]", "j4e", "1AEarDiag", F(-1135, 10000),[(lo,hi),(lo,hi),(lo,hi),(d28284,d301),(lo,lo),(lo,lo)],  ch_ear56, [(1,2)], TAGS_EAR56),
-        ("Cert1AMid",     "c1am",  "[evPh5_1AMid]",     "j5",  "1AMid",     F(-2759, 10000),[(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
-        ("Cert1AMidDiag", "c1amd", "[evPh5_1AMidDiag]", "j5",  "1AMidDiag", F(-43, 100),    [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(d28284,d301),(d28284,d301)], ch_mid5, [(1,2)], TAGS_MID5),
-        ("Cert1AMidPro",  "c1amp", "[evPh5_1AMidPro]",  "j5",  "1AMidPro",  F(-44, 100),    [(lo,hi),(lo,hi),(lo,hi),(hi,hi),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
     ]:
         if not want(mod):
             continue
-        t, ev, st = solve1(lambda sig, _c0=c0: E.py_mk_euler_taum_nodes(F(0), _c0, [F(0)]*6, sig), chooser, box, sym, valid_tags=vtags, use_chol=True, use_strong=True)
+        t, ev, st = solve1(lambda sig, _c0=c0: py_mk_euler_taum_cf(_c0, [F(0)]*6, sig), chooser, box, sym, valid_tags=vtags, use_chol=True, use_strong=True)
         print(f"  {nm}: {ev} evals {st}")
-        if mod in ("Cert1AEar", "Cert1AEarDiag"):
-            ear1a_parts.append(emit_flat56_batched(pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, mode=mode))
-        else:
-            em.emit_sharded(mod, pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, mode=mode)
+        ear1a_parts.append(emit_flat56_batched(pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, mode=mode))
     if ear1a_parts:
         em.write_mod("Cert1AEar", [], "\n".join(ear1a_parts), base_imports=[_mode_import("j4e")])
 
+    if want("Cert1AMid"):
+        d298 = F(298, 100)
+        mid1a_parts: list[str] = []
+        for pfx, ad, mode, nm, c0, box, sym in [
+            ("c1am3", "[evPh3_1AMid]",     "j3", "1AMid3D",     F(-2759, 10000), [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,hi),(hi,hi)],         [(1,2)]),
+            ("c1amt", "[evPh5_1AMid]",     "j5", "1AMidTail",   F(-2759, 10000), [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,hi),(d298,d301)],     []),
+            ("c1amd", "[evPh3_1AMidDiag]", "j3", "1AMidDiag3D", F(-43, 100),     [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(d28284,d28284),(d28284,d28284)], [(1,2)]),
+            ("c1amp", "[evPh3_1AMidPro]",  "j3", "1AMidPro3D",  F(-44, 100),     [(lo,hi),(lo,hi),(lo,hi),(hi,hi),(hi,hi),(hi,hi)],         [(1,2)]),
+        ]:
+            t, ev, st = solve1(lambda sig, _c0=c0: py_mk_euler_taum_cf(_c0, [F(0)]*6, sig), ch_mid5, box, sym, valid_tags=TAGS_MID5, use_chol=True, use_strong=True)
+            print(f"  {nm}: {ev} evals {st}")
+            mid1a_parts.append(emit_flat56_batched(pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, mode=mode))
+        em.write_mod("Cert1AMid", [], "\n".join(mid1a_parts), base_imports=[_mode_import("j3"), _mode_import("j5")])
+
     # =========================================================================
     # 4. 1B Unified Lagrange Certificates (`cDih = 33/200, r1 = -11/100`)
-    #    - `Cert1BQStd`: 5D `FastJet5` (`y4 = 3.00`, `y5, y6 ∈ [2, 2.52]`, `≥ 471/4000`)
-    #    - `Cert1BQCut`: `num1_y5`-collapsed 3D `PP_pin` (`j3`) + 3-way `SP` (`j4p` + `j4p` + `j5`)!
+    #    - `Cert1BQStd`: 5-band `num1_y5`-collapsed 4D (`j4p`) + tiny 5D (`j5`) across 4 balanced shards!
+    #    - `Cert1BQCut`: 3D `PP_pin` + 3D `SP3D` (`y1>=2.26`) + 4D `SPLo` (`y1<=2.26`) + 5D `SPHiLo`!
     # =========================================================================
     if want("Cert1BQStd"):
-        b_qstd = [(lo, hi), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (lo, hi)]
-        t, ev, st = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-471, 4000), sig), ch_ear56, b_qstd, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
-        print(f"  1BQStd(3.00): {ev} evals {st}")
-        em.emit_sharded("Cert1BQStd", "cqs", "[evPh5_1BQStd]", "boxPh1BQStd", "treePh1BQStd", "certPh1BQStd", b_qstd, t, [(1, 2)], mode="j5")
+        d208, d210, d212, d220, d222, d224, d226, d230, d236, d240 = (
+            F(x, 100) for x in (208, 210, 212, 220, 222, 224, 226, 230, 236, 240)
+        )
+        std_specs = [
+            # (shard_idx, pfx, nm, mode, box, sym)
+            (0, "qsb1p",  "1BQStdB1Pin4",  "j4p", [(lo,d210),(lo,hi),(lo,hi),(d300,d300),(lo,lo),(d212,hi)], []),
+            (0, "qsb1r",  "1BQStdB1Rem5",  "j5",  [(lo,d210),(lo,hi),(lo,hi),(d300,d300),(lo,d212),(lo,d212)], [(1,2)]),
+            (0, "qsb2p",  "1BQStdB2Pin4",  "j4p", [(d210,d220),(lo,hi),(lo,hi),(d300,d300),(lo,lo),(d224,hi)], []),
+            (1, "qsb2r",  "1BQStdB2Rem5",  "j5",  [(d210,d220),(lo,hi),(lo,hi),(d300,d300),(lo,d224),(lo,d224)], [(1,2)]),
+            (1, "qsb3pp", "1BQStdB3Pin4P", "j4p", [(d220,d230),(lo,hi),(lo,hi),(d300,d300),(lo,lo),(d236,hi)], []),
+            (1, "qsb3pn", "1BQStdB3Pin4N", "j4p", [(d220,d230),(lo,hi),(lo,hi),(d300,d300),(d226,d226),(lo,d208)], []),
+            (1, "qsb3rb", "1BQStdB3Rem5B", "j5",  [(d220,d230),(lo,hi),(lo,hi),(d300,d300),(d226,d236),(lo,d208)], []),
+            (2, "qsb3ra", "1BQStdB3Rem5A", "j5",  [(d220,d230),(lo,hi),(lo,hi),(d300,d300),(d208,d236),(d208,d236)], [(1,2)]),
+            (2, "qsb4p",  "1BQStdB4Pin4",  "j4p", [(d230,d240),(lo,hi),(lo,hi),(d300,d300),(hi,hi),(lo,d212)], []),
+            (2, "qsb5p",  "1BQStdB5Pin4",  "j4p", [(d240,hi),(lo,hi),(lo,hi),(d300,d300),(hi,hi),(lo,d222)], []),
+            (2, "qsb5r",  "1BQStdB5Rem5",  "j5",  [(d240,hi),(lo,hi),(lo,hi),(d300,d300),(d222,hi),(d222,hi)], [(1,2)]),
+            (3, "qsb4r",  "1BQStdB4Rem5",  "j5",  [(d230,d240),(lo,hi),(lo,hi),(d300,d300),(d212,hi),(d212,hi)], [(1,2)]),
+        ]
+        std_bins: dict[int, list[str]] = {0: [], 1: [], 2: [], 3: []}
+        for sidx, pfx, nm, mode, bx, sym in std_specs:
+            t, ev, st = solve1(lambda sig: py_mk_lag_taum_cf(cd, r1, F(-471, 4000), sig), ch_ear56, bx, sym, valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+            print(f"  {nm}({mode}): {ev} evals {st}")
+            ad = "[evPh4_1BQStdPin4]" if mode == "j4p" else "[evPh5_1BQStd]"
+            std_bins[sidx].append(emit_flat56_batched(pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", bx, t, sym, max_batch_evals=16, mode=mode))
+        for sidx in (0, 1, 2):
+            em.write_mod(f"Cert1BQStdS{sidx}", [], "\n".join(std_bins[sidx]), base_imports=[_mode_import("j4p"), _mode_import("j5")])
+        em.write_mod(
+            "Cert1BQStd",
+            [f"Kepler.Text.Local.PentHexDirect.Shards.Cert1BQStdS{i}" for i in (0, 1, 2)],
+            "\n".join(std_bins[3]),
+            base_imports=[_mode_import("j5")],
+        )
 
     if want("Cert1BQCut"):
-        d243, d264 = F(243, 100), F(264, 100)
+        d226, d243, d264 = F(226, 100), F(243, 100), F(264, 100)
         b_pp_pin   = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, hi), (hi, hi)]
-        b_sp_lo    = [(lo, d243), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (hi, d301)]
-        b_sp_hi_hi = [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (d264, d301)]
+        b_sp_lo    = [(lo, d226), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (hi, d301)]
+        b_sp_3d    = [(d226, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (d301, d301)]
         b_sp_hi_lo = [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d264)]
-        t_pp, ev_pp, st_pp = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_pp_pin, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        t_pp, ev_pp, st_pp = solve1(lambda sig: py_mk_lag_taum_cf(cd, r1, F(-267, 2000), sig), ch_ear56, b_pp_pin, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
         print(f"  1BQCutPP_pin(3D): {ev_pp} evals {st_pp}")
-        t_lo, ev_lo, st_lo = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_lo, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        t_lo, ev_lo, st_lo = solve1(lambda sig: py_mk_lag_taum_cf(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_lo, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
         print(f"  1BQCutSP_lo(4D): {ev_lo} evals {st_lo}")
-        t_hh, ev_hh, st_hh = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_hi_hi, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
-        print(f"  1BQCutSP_hi_hi(4D): {ev_hh} evals {st_hh}")
-        t_hl, ev_hl, st_hl = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_hi_lo, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        t_3d, ev_3d, st_3d = solve1(lambda sig: py_mk_lag_taum_cf(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_3d, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutSP_3D(3D): {ev_3d} evals {st_3d}")
+        t_hl, ev_hl, st_hl = solve1(lambda sig: py_mk_lag_taum_cf(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_hi_lo, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
         print(f"  1BQCutSP_hi_lo(5D): {ev_hl} evals {st_hl}")
 
-        # Split SP_lo (847 4D leaves) into 2 balanced shards (`Cert1BQCutSPLoS0/S1` + `Cert1BQCutSPLo`)
-        sp_lo_mods = em.emit_sharded(
+        # Split SP_lo (501 4D leaves) into 2 balanced shards (`Cert1BQCutSPLoS0` + `Cert1BQCutSPLo`)
+        em.emit_sharded(
             "Cert1BQCutSPLo", "cqslo", "[evPh4_1BQCutSP]",
             "boxPh1BQCutSPLo", "treePh1BQCutSPLo", "certPh1BQCutSPLo",
-            b_sp_lo, t_lo, [], max_shard_evals=450, max_pack_evals=550, mode="j4p",
+            b_sp_lo, t_lo, [], max_shard_evals=270, max_pack_evals=340, mode="j4p",
         )
         cut_body = "\n".join([
-            emit_flat56_batched("cqpp", "[evPh3_1BQCutPP]", "boxPh1BQCutPPPin", "treePh1BQCutPPPin", "certPh1BQCutPPPin", b_pp_pin, t_pp, [(1, 2)], max_batch_evals=16, mode="j3"),
-            emit_flat56_batched("cqhh", "[evPh4_1BQCutSP]", "boxPh1BQCutSPHiHi", "treePh1BQCutSPHiHi", "certPh1BQCutSPHiHi", b_sp_hi_hi, t_hh, [], max_batch_evals=16, mode="j4p"),
-            emit_flat56_batched("cqhl", "[evPh5_1BQCut]", "boxPh1BQCutSPHiLo", "treePh1BQCutSPHiLo", "certPh1BQCutSPHiLo", b_sp_hi_lo, t_hl, [], max_batch_evals=16, mode="j5"),
+            emit_flat56_batched("cqpp", "[evPh3_1BQCutPP]",   "boxPh1BQCutPPPin",  "treePh1BQCutPPPin",  "certPh1BQCutPPPin",  b_pp_pin,   t_pp, [(1, 2)], max_batch_evals=16, mode="j3"),
+            emit_flat56_batched("cq3d", "[evPh3_1BQCutSP3D]", "boxPh1BQCutSP3D",   "treePh1BQCutSP3D",   "certPh1BQCutSP3D",   b_sp_3d,    t_3d, [],       max_batch_evals=16, mode="j3"),
+            emit_flat56_batched("cqhl", "[evPh5_1BQCut]",     "boxPh1BQCutSPHiLo", "treePh1BQCutSPHiLo", "certPh1BQCutSPHiLo", b_sp_hi_lo, t_hl, [],       max_batch_evals=16, mode="j5"),
         ])
         em.write_mod(
             "Cert1BQCut",
-            [f"Kepler.Text.Local.PentHexDirect.Shards.Cert1BQCutSPLo"],
+            ["Kepler.Text.Local.PentHexDirect.Shards.Cert1BQCutSPLo"],
             cut_body,
-            base_imports=[_mode_import("j3"), _mode_import("j4p"), _mode_import("j5")],
+            base_imports=[_mode_import("j3"), _mode_import("j5")],
         )
 
     # =========================================================================
@@ -1605,7 +1755,7 @@ def main() -> int:
             g_dags.append(lin5_dag(gc0, gcy))
         cy_args = " ".join(mkQ_lit(v) for v in (cy_tot[0], cy_tot[1], cy_tot[2], cy_tot[4], cy_tot[5]))
         m_expr = f"(evPh5EulerMid5 {mkQ_lit(c0_tot)} {cy_args})"
-        m_fn = lambda sig, _c=c0_tot, _cy=cy_tot: E.py_mk_euler_taum_nodes(F(0), _c, _cy, sig)
+        m_fn = lambda sig, _c=c0_tot, _cy=cy_tot: py_mk_euler_taum_cf(_c, _cy, sig)
         all_dags = [(m_fn, ch_mid5, m_expr)] + g_dags
         ad_expr = "[" + ", ".join(d[2] for d in all_dags) + "]"
         t, ev, st = solve_disj([(d[0], d[1]) for d in all_dags], b5m, [], use_chol=True)
