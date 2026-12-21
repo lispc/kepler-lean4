@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WORK_ROOT = Path(os.environ.get("TIER1_DIET_WORK_ROOT", str(REPO_ROOT)))
 CERTS_ROOT = Path(os.environ.get("TIER1_DIET_CERTS_DIR", str(WORK_ROOT / "certs_json")))
 CERTS_DIR = CERTS_ROOT / "bernpoly"
-OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Tier1Diet"
+OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Certs/Tier1Diet"
 
 sys.path.insert(0, str(REPO_ROOT))
 from codegen.lib import emit  # noqa: E402
@@ -1077,7 +1077,62 @@ def emit_lp989_4d_shard(out_dir: Path, tree989: dict, in_sha: str) -> str:
         + "\n\ntheorem h01_ok : checkBoxTree ps01 d01 (unitBox 4) t01 = true := by\n"
         "  have hu : unitBox 4 = fin4 (0, 1) (0, 1) (0, 1) (0, 1) := fin4_ext rfl rfl rfl rfl\n"
         f"  rw [hu]; exact {pf_s}\n\n"
-        f"end {PKG}.Lp989Shard00\n"
+        f"end {PKG}.Lp989Shard00\n\n"
+        f"namespace {PKG}.L2Omk\n\n"
+        "open Kepler.Nli.T11Direct.BernBoxCore\n"
+        f"open {PKG}.BernPolyHelpersCore\n\n"
+        "def fin3Omk {α : Type} (a0 a1 a2 : α) : Fin 3 → α\n"
+        "  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1 | ⟨2, _⟩ => a2\n\n"
+        "def fin2Omk {α : Type} (a0 a1 : α) : Fin 2 → α\n"
+        "  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1\n\n"
+        "/-- 3D polynomial `25^8 * (36 * x1 * deltaX(x1,x2,x3,4,4,4) - 25 * deltaX4(x1,x2,x3,4,4,4)^2)`\n"
+        "on `[2, 2.52]^3` (`Y_i = 50 + 13 * t_i`). Positivity proves `d4 / sqrt(4 * x1 * D) < 3 / 5`. -/\n"
+        "def polyOmkQ : Poly 3 :=\n"
+        "  let Y1 : Poly 3 := pLin 50 13 ⟨0, by decide⟩\n"
+        "  let Y2 : Poly 3 := pLin 50 13 ⟨1, by decide⟩\n"
+        "  let Y3 : Poly 3 := pLin 50 13 ⟨2, by decide⟩\n"
+        "  let X1 := pSq Y1\n"
+        "  let X2 := pSq Y2\n"
+        "  let X3 := pSq Y3\n"
+        "  let C4 : Poly 3 := pConst 2500\n"
+        "  let D := pDeltaX X1 X2 X3 C4 C4 C4\n"
+        "  let D4 := pDeltaX4 X1 X2 X3 C4 C4 C4\n"
+        "  pSub (pMul (pConst 36) (pMul X1 D)) (pMul (pConst 25) (pSq D4))\n\n"
+        "def degOmkQ : Fin 3 → Nat := fin3Omk 8 4 4\n\n"
+        "theorem cert_omkQ : allDegsOK [polyOmkQ] [degOmkQ] = true ∧\n"
+        "    checkBoxTree [polyOmkQ] [degOmkQ] (unitBox 3) (.leaf [(0, 1)]) = true := by\n"
+        "  constructor <;> decide +kernel\n\n"
+        "/-- 2D cleared-denominator polynomial for\n"
+        "`H_a(y1, y2, y3) + (3 / 2) * (y2^2 - y3^2) + 3 / 2 > 0`\n"
+        "at fixed `X3 = x3Num` (`2500` for `y3 = 2`, `3969` for `y3 = 63 / 25`),\n"
+        "multiplied by `4 * 2000 * 25^7 * y2 * upsX(x1, x2, 4) > 0`. -/\n"
+        "def polyOmkH (x3Num : Int) : Poly 2 :=\n"
+        "  let Y1 : Poly 2 := pLin 50 13 ⟨0, by decide⟩\n"
+        "  let Y2 : Poly 2 := pLin 50 13 ⟨1, by decide⟩\n"
+        "  let X1 := pSq Y1\n"
+        "  let X2 := pSq Y2\n"
+        "  let X3 : Poly 2 := pConst x3Num\n"
+        "  let C4 : Poly 2 := pConst 2500\n"
+        "  let E1 : Poly 2 := pLin 2000 351 ⟨0, by decide⟩\n"
+        "  let E2 : Poly 2 := pLin 2000 351 ⟨1, by decide⟩\n"
+        "  let U126 := pUpsX X1 X2 C4\n"
+        "  let D4_1 := pDeltaX4 X1 X2 X3 C4 C4 C4\n"
+        "  let D4_2 := pDeltaX4 X2 X3 X1 C4 C4 C4\n"
+        "  let t1 := pMul (pMul E1 (pSub X1 X2)) (pMul Y2 U126)\n"
+        "  let t2 := pNeg (pMul (pMul E2 (pMul Y1 (pAdd (pSub X2 X3) C4))) U126)\n"
+        "  let t3 := pMul (pAdd (pSub X2 X1) C4)\n"
+        "    (pAdd (pMul (pMul E1 Y2) D4_1) (pMul (pMul E2 Y1) D4_2))\n"
+        "  let t4 := pMul (pConst 2000)\n"
+        "    (pMul (pAdd (pMul (pConst 6) (pSub X2 X3)) (pConst 3750)) (pMul Y2 U126))\n"
+        "  pAdd (pMul (pConst 4) (pAdd (pAdd t1 t2) t3)) t4\n\n"
+        "def degOmkH : Fin 2 → Nat := fin2Omk 7 7\n\n"
+        "theorem cert_omkH_lo : allDegsOK [polyOmkH 2500] [degOmkH] = true ∧\n"
+        "    checkBoxTree [polyOmkH 2500] [degOmkH] (unitBox 2) (.leaf [(0, 1)]) = true := by\n"
+        "  constructor <;> decide +kernel\n\n"
+        "theorem cert_omkH_hi : allDegsOK [polyOmkH 3969] [degOmkH] = true ∧\n"
+        "    checkBoxTree [polyOmkH 3969] [degOmkH] (unitBox 2) (.leaf [(0, 1)]) = true := by\n"
+        "  constructor <;> decide +kernel\n\n"
+        f"end {PKG}.L2Omk\n"
     )
     out = out_dir / "Lp989Shard00.lean"
     emit.write_lean_file(out, code, forbid_heavy_imports=True)
@@ -1253,7 +1308,17 @@ def build_wave_d4_poly():
     print(f"Emitted Wave D4 poly: LpPolyCore.lean + {len(shard_mods)} LP989 shards ({shard_mods}) + LpPolyClose.lean")
 
 
+def build_wave_d4_lp989_only():
+    """Emit ONLY the manifest-tracked 4D reduced `Lp989Shard00.lean` shard (no stale pre-5-pillar outputs)."""
+    tree989 = load_tree_from_json("LP_9893763499.json")
+    certs_t1 = OUT_SRC
+    lp_core_path = certs_t1 / "LpPolyCore.lean"
+    in_sha = emit.sha256_file(CERTS_DIR / "LP_9893763499.json")
+    lp989_sha = emit.sha256_file(lp_core_path) if lp_core_path.is_file() else in_sha
+    shard_mods = [emit_lp989_4d_shard(certs_t1, tree989, lp989_sha)]
+    print(f"Emitted 4D Lp989Shard00.lean (Stage C5) into {certs_t1}")
+    return shard_mods
+
+
 if __name__ == "__main__":
-    build_wave_d2_poly()
-    # build_wave_d3_poly() retired in T3 (T11PolyCore/T11PolyClose unreachable from Kepler.Spec)
-    build_wave_d4_poly()
+    build_wave_d4_lp989_only()

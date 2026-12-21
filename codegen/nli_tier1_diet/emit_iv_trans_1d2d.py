@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WORK_ROOT = Path(os.environ.get("TIER1_DIET_WORK_ROOT", str(REPO_ROOT)))
 CERTS_ROOT = Path(os.environ.get("TIER1_DIET_CERTS_DIR", str(WORK_ROOT / "certs_json")))
 CERTS_DIR = CERTS_ROOT / "interval_trans"
-OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Tier1Diet"
+OUT_SRC = WORK_ROOT / "lean/Kepler/Nli/Certs/Tier1Diet"
 
 sys.path.insert(0, str(REPO_ROOT))
 from codegen.lib import emit  # noqa: E402
@@ -251,26 +251,16 @@ def checkBiefTree (hlo hhi klo khi : Int) : BiefTree → Bool
 
 end {PKG}.IntervalTrans1D2DCore
 """
-    emit.write_lean_file(OUT_SRC / "IntervalTrans1D2DCore.lean", core_src, forbid_heavy_imports=True)
-
-    # 2. Split BIEFJHU 966-leaf tree into <= 260-leaf zero-Mathlib shards!
+    # 2. Emit ALL 7 BIEFJHU 966-leaf sub-trees + BiefRoot glue in ONE zero-Mathlib module `BiefShard00.lean`!
+    # (`IntervalTrans1D2DCore.lean` is hand-maintained under `lean/Kepler/Nli/Certs/Tier1Diet/`.)
     shard_id = [0]
-    shard_mods: list[str] = []
+    sub_blocks: list[str] = []
 
     def emit_bief_rec(t: dict, hlo: int, hhi: int, klo: int, khi: int) -> tuple[str, str]:
         if count_bief(t) <= 260 or t["kind"] == "leaf":
             si = shard_id[0]; shard_id[0] += 1
             sn = f"BiefShard{si:02d}"
-            shard_mods.append(sn)
-            ssrc = f"""{hdr.rstrip()}
-/- {PKG}.{sn} — Zero-Mathlib BIEFJHU 2D leaf shard ({count_bief(t)} leaves). -/
-import {PKG}.IntervalTrans1D2DCore
-
-set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 0
-
-namespace {PKG}.{sn}
+            sub_blocks.append(f"""namespace {PKG}.{sn}
 
 open {PKG}.IntervalTrans1D2DCore
 
@@ -280,8 +270,7 @@ noncomputable def subTree : BiefTree :=
 theorem sub_ok : checkBiefTree {hlo} {hhi} {klo} {khi} subTree = true := by decide +kernel
 
 end {PKG}.{sn}
-"""
-            emit.write_lean_file(OUT_SRC / f"{sn}.lean", ssrc, forbid_heavy_imports=True)
+""")
             return f"{PKG}.{sn}.subTree", f"{PKG}.{sn}.sub_ok"
         if t["kind"] == "splitH":
             m = t["mid"]
@@ -302,16 +291,19 @@ end {PKG}.{sn}
 
     root_tree_expr, root_proof_expr = emit_bief_rec(bief_tree, S, 1260000000000, 3 * S, 8 * S)
 
-    # Emit BiefRoot.lean (zero-Mathlib glue!)
-    sh_imps = "\n".join(f"import {PKG}.{s}" for s in shard_mods)
-    bief_root_src = f"""{hdr.rstrip()}
-/- {PKG}.BiefRoot — Zero-Mathlib BIEFJHU root cover certificate gluing {len(shard_mods)} shards ({count_bief(bief_tree)} leaves). -/
-import {PKG}.IntervalTrans1D2DCore
-{sh_imps}
+    bief_consolidated_src = f"""{hdr.rstrip()}
+/- {PKG}.BiefShard00 — Consolidated zero-Mathlib BIEFJHU 2D cover certificate ({shard_id[0]} sub-trees + `BiefRoot`, {count_bief(bief_tree)} leaves). -/
+module
+
+public import Kepler.Nli.Certs.Tier1Diet.IntervalTrans1D2DCore
+
+@[expose] public section
 
 set_option autoImplicit false
+set_option maxRecDepth 200000
+set_option maxHeartbeats 0
 
-namespace {PKG}.BiefRoot
+{"".join(sub_blocks)}namespace {PKG}.BiefRoot
 
 open {PKG}.IntervalTrans1D2DCore
 
@@ -325,8 +317,8 @@ theorem bief_root_ok : checkBiefTree 1000000000000 1260000000000 3000000000000 8
 
 end {PKG}.BiefRoot
 """
-    emit.write_lean_file(OUT_SRC / "BiefRoot.lean", bief_root_src, forbid_heavy_imports=True)
-    print(f"Emitted IntervalTrans1D2DCore.lean + {len(shard_mods)} BiefShards ({shard_mods}) + BiefRoot.lean")
+    emit.write_lean_file(OUT_SRC / "BiefShard00.lean", bief_consolidated_src, forbid_heavy_imports=True)
+    print(f"Emitted consolidated BiefShard00.lean ({shard_id[0]} sub-trees + BiefRoot, {count_bief(bief_tree)} leaves)")
 
 
 if __name__ == "__main__":

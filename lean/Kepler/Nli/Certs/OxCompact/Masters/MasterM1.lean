@@ -8,11 +8,10 @@ module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterCommon
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_lo_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_hi_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_L_merged_d2_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_lo_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_QH_H_merged_d2_hi_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_Q_L_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_M12_Trees
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_Q_H_Tree
 
 @[expose] public section

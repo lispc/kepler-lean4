@@ -9,7 +9,7 @@ module
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Lp232Concave
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtSound
 public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_2608321088x
+public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_ExtRoots
 
 @[expose] public section
 

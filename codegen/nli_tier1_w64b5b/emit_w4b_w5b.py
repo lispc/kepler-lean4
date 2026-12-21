@@ -502,11 +502,12 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
-            vis = ("@[expose] " if use_w5b else "") if is_root else "private "
+            vis = ("@[expose] " if use_w5b else "") if is_root else ("" if use_ext else "private ")
             decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+            d_vis = "" if (is_root or use_ext) else "private "
             t_vis = "" if is_root else "private "
             t_body = format_sim_tree_compact(node) if (use_ext or use_w5b) else f"\n{format_sim_tree(node)}"
-            decls.append(f"{t_vis}noncomputable def {tname} : SimTreeL2Plus := {t_body}".replace(":= \n", ":=\n"))
+            decls.append(f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := {t_body}".replace(":= \n", ":=\n"))
             decls.append(
                 f"{t_vis}theorem {hname} : {chk_fn} {dags_name} none {sp_s} {xname} {tname} = true := by decide +kernel"
             )
@@ -523,10 +524,11 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
-            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else ("" if use_ext else "private ")
+            d_vis = "" if (is_root or use_ext) else "private "
             vis = "" if is_root else "private "
             decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
-            decls.append(f"{vis}noncomputable def {tname} : SimTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
+            decls.append(f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
             decls.append(
                 f"{vis}theorem {hname} : {chk_fn} {dags_name} none {sp_s} {xname} {tname} = true :=\n"
                 f"  {chk_pfx}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
@@ -544,11 +546,12 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
-            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else ("" if use_ext else "private ")
+            d_vis = "" if (is_root or use_ext) else "private "
             vis = "" if is_root else "private "
             decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
+                f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := "
                 f".monoPin {dim} {bool_lit(to_hi)} {node['t']} {qr_list_lit(node.get('s', []))} {tC}"
             )
             decls.append(
@@ -568,13 +571,14 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
-            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else ("" if use_ext else "private ")
+            d_vis = "" if (is_root or use_ext) else "private "
             vis = "" if is_root else "private "
             tags_s = "[" + ", ".join(str(int(t)) for t in node["tags"]) + "]"
             sq_s = "[" + ", ".join(qr_list_lit(sq) for sq in node["sqrts"]) + "]"
             decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
+                f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := "
                 f".simMonoPin {dim} {bool_lit(to_hi)} {tags_s} {sq_s} {tC}"
             )
             decls.append(
@@ -595,11 +599,12 @@ def emit_batched_sim_section(
             xname = f"box_{prefix}" if is_root else f"{prefix}_x{idx}"
             tname = f"tree_{prefix}" if is_root else f"{prefix}_t{idx}"
             hname = f"cert_{prefix}" if is_root else f"{prefix}_h{idx}"
-            b_vis = ("@[expose] " if use_w5b else "") if is_root else "private "
+            b_vis = ("@[expose] " if use_w5b else "") if is_root else ("" if use_ext else "private ")
+            d_vis = "" if (is_root or use_ext) else "private "
             vis = "" if is_root else "private "
             decls.append(f"{b_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
             decls.append(
-                f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
+                f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := "
                 f".concaveSplit {dim} {node['t']} {qr_list_lit(node.get('s', []))} {tLo} {tHi}"
             )
             decls.append(
@@ -636,10 +641,11 @@ def write_checked(path: Path, body: str, seed_sha: str, max_lines: int = 2000) -
     return hashlib.sha256(src.encode("utf-8")).hexdigest()
 
 
-def shard_header(imports: list[str], extra_open: str = "", *, as_module: bool = False) -> str:
+def shard_header(imports: list[str], extra_open: str = "", *, as_module: bool = False, expose_section: bool = False) -> str:
     if as_module:
         imp_lines = "\n".join(f"public import {m}" for m in imports)
-        hdr = f"module\n\n{imp_lines}\n\npublic section\n\n"
+        sec = "@[expose] public section" if expose_section else "public section"
+        hdr = f"module\n\n{imp_lines}\n\n{sec}\n\n"
     else:
         imp_lines = "\n".join(f"import {m}" for m in imports)
         hdr = f"{imp_lines}\n\n"
@@ -663,7 +669,8 @@ def emit_target(
     max_shard_evals: int,
     max_batch_evals: int,
     inline_evals: int = 30,
-) -> list[str]:
+    defer_root: bool = False,
+):
     raw = seed_path.read_bytes()
     seed_sha = hashlib.sha256(raw).hexdigest()
     data = json.loads(raw.decode("utf-8"))
@@ -745,7 +752,7 @@ def emit_target(
 
         if t.get("compactShard"):
             smod = f"{tid}_{t['shardName']}"
-            sub_imports.append(f"Kepler.Nli.Tier1Diet.W64b5b.Shards.{smod}")
+            sub_imports.append(f"Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.{smod}")
             s_imps = base_imps + ([d1_dag_import] if d1_dag_import and any(d["kind"] == "d1AlgQuad" for d in t["dags"]) else [])
             s_open = (
                 "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
@@ -753,9 +760,9 @@ def emit_target(
                 "open Kepler.Nli.Tier1Diet.W64b5b\n"
                 f"{extra_open}"
             )
-            imp_lines = "\n".join(f"import {m}" for m in s_imps)
+            imp_lines = "\n".join(f"public import {m}" for m in s_imps)
             s_hdr = (
-                f"{imp_lines}\n\n"
+                f"module\n\n{imp_lines}\n\n@[expose] public section\n\n"
                 "namespace Kepler.Nli.Tier1Diet.W64b5b.Shards\n\n"
                 f"{s_open}\n"
                 "set_option autoImplicit false\n"
@@ -786,9 +793,9 @@ def emit_target(
                 smod = f"{tid}_{sname}"
                 if not t.get("shardName"):
                     sub_idx[0] += 1
-                sub_imports.append(f"Kepler.Nli.Tier1Diet.W64b5b.Shards.{smod}")
+                sub_imports.append(f"Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.{smod}")
                 sbody = (
-                    shard_header(base_imps, extra_open=extra_open)
+                    shard_header(base_imps, extra_open=extra_open, as_module=True, expose_section=use_ext)
                     + f"abbrev {dname} : {dags_type} :=\n  {dags_expr_s}\n\n"
                     + "\n\n".join(emit_batched_sim_section(t_prefix, dname, box, sp, t_node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext, use_w5b=use_w5b))
                     + "\n\nend Kepler.Nli.Tier1Diet.W64b5b.Shards\n"
@@ -819,9 +826,9 @@ def emit_target(
                 smod = f"{tid}_S{si}"
                 sub_pref = f"{t_prefix}_S{si}"
                 sub_dname = f"dags_{sub_pref}"
-                sub_imports.append(f"Kepler.Nli.Tier1Diet.W64b5b.Shards.{smod}")
+                sub_imports.append(f"Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.{smod}")
                 sbody = (
-                    shard_header(base_imps, extra_open=extra_open)
+                    shard_header(base_imps, extra_open=extra_open, as_module=True, expose_section=use_ext)
                     + f"abbrev {sub_dname} : {dags_type} :=\n  {dags_expr_s}\n\n"
                     + "\n\n".join(emit_batched_sim_section(sub_pref, sub_dname, cur_box, cur_sp, node, max_batch_evals=max_batch_evals, use_flat56=use_flat56, use_ext=use_ext, use_w5b=use_w5b))
                     + "\n\nend Kepler.Nli.Tier1Diet.W64b5b.Shards\n"
@@ -843,9 +850,10 @@ def emit_target(
                 xname = f"box_{t_prefix}" if is_root else f"{t_prefix}_rx{i}"
                 tname = f"tree_{t_prefix}" if is_root else f"{t_prefix}_rt{i}"
                 hname = f"cert_{t_prefix}" if is_root else f"{t_prefix}_rh{i}"
+                d_vis = "" if (is_root or use_ext) else "private "
                 vis = "" if is_root else "private "
-                root_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
-                root_decls.append(f"{vis}noncomputable def {tname} : SimTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
+                root_decls.append(f"{d_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+                root_decls.append(f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := .bisect {dim} {qr_lit(cut)} {tL} {tR}")
                 root_decls.append(
                     f"{vis}theorem {hname} : {chk_fn} {dname} none {sp_s} {xname} {tname} = true :=\n"
                     f"  {chk_pfx}_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
@@ -863,10 +871,11 @@ def emit_target(
                 xname = f"box_{t_prefix}" if is_root else f"{t_prefix}_rx{i}"
                 tname = f"tree_{t_prefix}" if is_root else f"{t_prefix}_rt{i}"
                 hname = f"cert_{t_prefix}" if is_root else f"{t_prefix}_rh{i}"
+                d_vis = "" if (is_root or use_ext) else "private "
                 vis = "" if is_root else "private "
-                root_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+                root_decls.append(f"{d_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
                 root_decls.append(
-                    f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
+                    f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := "
                     f".monoPin {dim} {bool_lit(to_hi)} {node['t']} {qr_list_lit(node.get('s', []))} {tC}"
                 )
                 root_decls.append(
@@ -886,12 +895,13 @@ def emit_target(
                 xname = f"box_{t_prefix}" if is_root else f"{t_prefix}_rx{i}"
                 tname = f"tree_{t_prefix}" if is_root else f"{t_prefix}_rt{i}"
                 hname = f"cert_{t_prefix}" if is_root else f"{t_prefix}_rh{i}"
+                d_vis = "" if (is_root or use_ext) else "private "
                 vis = "" if is_root else "private "
                 tags_s = "[" + ", ".join(str(int(t)) for t in node["tags"]) + "]"
                 sq_s = "[" + ", ".join(qr_list_lit(sq) for sq in node["sqrts"]) + "]"
-                root_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+                root_decls.append(f"{d_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
                 root_decls.append(
-                    f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
+                    f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := "
                     f".simMonoPin {dim} {bool_lit(to_hi)} {tags_s} {sq_s} {tC}"
                 )
                 root_decls.append(
@@ -912,10 +922,11 @@ def emit_target(
                 xname = f"box_{t_prefix}" if is_root else f"{t_prefix}_rx{i}"
                 tname = f"tree_{t_prefix}" if is_root else f"{t_prefix}_rt{i}"
                 hname = f"cert_{t_prefix}" if is_root else f"{t_prefix}_rh{i}"
+                d_vis = "" if (is_root or use_ext) else "private "
                 vis = "" if is_root else "private "
-                root_decls.append(f"{vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
+                root_decls.append(f"{d_vis}noncomputable def {xname} : CBox6 := {box_lit(cur_box)}")
                 root_decls.append(
-                    f"{vis}noncomputable def {tname} : SimTreeL2Plus := "
+                    f"{d_vis}noncomputable def {tname} : SimTreeL2Plus := "
                     f".concaveSplit {dim} {node['t']} {qr_list_lit(node.get('s', []))} {tLo} {tHi}"
                 )
                 root_decls.append(
@@ -929,8 +940,11 @@ def emit_target(
         split_rec(box, sp, t_node, True)
         root_parts.append("\n\n".join(root_decls) + "\n\n")
 
+    if defer_root:
+        return written_modules, (base_imps, sub_imports, extra_open, root_parts, seed_sha)
+
     root_body = (
-        shard_header(base_imps + sub_imports, extra_open=extra_open)
+        shard_header(base_imps + sub_imports, extra_open=extra_open, as_module=True, expose_section=use_ext)
         + "".join(root_parts)
         + "end Kepler.Nli.Tier1Diet.W64b5b.Shards\n"
     )
@@ -939,6 +953,52 @@ def emit_target(
     print(f"  wrote {out_path.name} (root aggregator, {len(sub_imports)} sub-shards): {len(out_path.read_text().splitlines())} lines (sha256={sha[:12]})")
     written_modules.append(tid)
     return written_modules
+
+
+FAST_ANALYTIC_A = [
+    "w5b_shared_d4",
+    "w5b_1968758929",
+    "w5b_2513405547",
+]
+FAST_ANALYTIC_B = [
+    "w5b_6723997360",
+    "w5b_8293089898",
+]
+EXT_ROOT_TARGETS = ["w5b_2608321088x", "w5b_3508342905"]
+
+
+def emit_packed_fast_analytic(seeds_dir: Path, out_dir: Path, mod_name: str, names: list[str], max_batch_evals: int = 8) -> str:
+    """Pack fast zero-Mathlib `W5bAnalyticCore` targets into one balanced shard module (`<= 8s`)."""
+    base_imps = ["Kepler.Nli.Certs.Tier1Diet.W64b5b.W5bAnalyticCore"]
+    extra_open = "open Kepler.Nli.Tier1Diet.AnalyticExt\nopen Kepler.Nli.Tier1Diet.W64b5b.W5bAnalytic\n"
+    parts = [shard_header(base_imps, extra_open=extra_open, as_module=True, expose_section=False)]
+    h = hashlib.sha256()
+    tot_ev = 0
+    for name in names:
+        sp = seeds_dir / f"{name}.json"
+        raw = sp.read_bytes()
+        h.update(raw)
+        data = json.loads(raw.decode("utf-8"))
+        tid = data["id"]
+        for t in data["trees"]:
+            t_prefix = f"{tid}_{t['name']}"
+            dname = f"dags_{t_prefix}"
+            box = [(parse_q(a), parse_q(b)) for a, b in t["box"]]
+            sym = [(int(a), int(b)) for a, b in t["symPairs"]]
+            parts.append(f"@[expose] abbrev {dname} : List W5bSpec :=\n  {dags_list_expr(t['dags'], use_ext=False, use_w5b=True)}\n")
+            t_node = widen_ext_tree_sqrts(box, t["tree"], t["dags"])
+            tot_ev += eval_count(t_node)
+            decls = emit_batched_sim_section(
+                t_prefix, dname, box, sym, t_node,
+                max_batch_evals=max_batch_evals, use_flat56=False, use_ext=False, use_w5b=True,
+            )
+            parts.append("\n\n".join(decls) + "\n\n")
+    parts.append("end Kepler.Nli.Tier1Diet.W64b5b.Shards\n")
+    out_path = out_dir / f"{mod_name}.lean"
+    sha = write_checked(out_path, "".join(parts), h.hexdigest(), max_lines=2000)
+    nlines = len(out_path.read_text().splitlines())
+    print(f"  wrote {out_path.name} (packed {len(names)} fast analytic targets): {nlines} lines, {tot_ev} evals (sha256={sha[:12]})")
+    return mod_name
 
 
 # Exact per-target sharding/batching defaults matching `manifest_tier1_w64b5b.sha256`
@@ -958,15 +1018,57 @@ DEFAULT_SHARD_PARAMS: tuple[int, int, int] = (65, 6, 30)
 def main() -> int:
     ap = argparse.ArgumentParser(description="Emit Waves W4b & W5b zero-Mathlib Lean 4 shards.")
     ap.add_argument("--seeds-dir", type=Path, default=SCRIPT_DIR / "seeds")
-    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "lean/Kepler/Nli/Tier1Diet/W64b5b/Shards")
+    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "lean/Kepler/Nli/Certs/Tier1Diet/W64b5b/Shards")
     ap.add_argument("--max-shard-evals", type=int, default=None)
     ap.add_argument("--max-batch-evals", type=int, default=None)
     ap.add_argument("--inline-evals", type=int, default=None)
-    ap.add_argument("--targets", nargs="*", default=None, help="Subset of seed basenames (default: all 13)")
+    ap.add_argument("--targets", nargs="*", default=None, help="Subset of seed basenames (default: active W5b consolidated)")
     args = ap.parse_args()
 
-    targets = args.targets if args.targets else SEED_ORDER
-    all_mods: list[str] = []
+    if args.targets is None:
+        all_mods: list[str] = []
+        print("=== Emitting W5b_FastA (3 packed fast targets) ===")
+        all_mods.append(emit_packed_fast_analytic(args.seeds_dir, args.out_dir, "W5b_FastA", FAST_ANALYTIC_A, max_batch_evals=8))
+
+        print("=== Emitting W5b_FastB (2 packed fast targets) ===")
+        all_mods.append(emit_packed_fast_analytic(args.seeds_dir, args.out_dir, "W5b_FastB", FAST_ANALYTIC_B, max_batch_evals=8))
+
+        print("=== Emitting w5b_6404645741 ===")
+        d_mse, d_mbe, d_inl = TARGET_SHARD_DEFAULTS["w5b_6404645741"]
+        all_mods.extend(emit_target(args.seeds_dir / "w5b_6404645741.json", args.out_dir, d_mse, d_mbe, inline_evals=d_inl))
+
+        ext_imps: list[str] = []
+        ext_root_parts: list[str] = []
+        ext_extra_open = ""
+        ext_h = hashlib.sha256()
+        for name in EXT_ROOT_TARGETS:
+            print(f"=== Emitting {name} (sub-shards + deferred root) ===")
+            d_mse, d_mbe, d_inl = TARGET_SHARD_DEFAULTS[name]
+            sub_mods, (b_imps, s_imps, e_open, r_parts, s_sha) = emit_target(
+                args.seeds_dir / f"{name}.json", args.out_dir, d_mse, d_mbe, inline_evals=d_inl, defer_root=True
+            )
+            all_mods.extend(sub_mods)
+            for m in b_imps + s_imps:
+                if m not in ext_imps:
+                    ext_imps.append(m)
+            ext_extra_open = e_open
+            ext_root_parts.extend(r_parts)
+            ext_h.update(s_sha.encode("utf-8"))
+
+        roots_body = (
+            shard_header(ext_imps, extra_open=ext_extra_open, as_module=True, expose_section=True)
+            + "".join(ext_root_parts)
+            + "end Kepler.Nli.Tier1Diet.W64b5b.Shards\n"
+        )
+        roots_path = args.out_dir / "W5b_ExtRoots.lean"
+        sha = write_checked(roots_path, roots_body, ext_h.hexdigest(), max_lines=2000)
+        print(f"  wrote {roots_path.name} (combined ext roots): {len(roots_path.read_text().splitlines())} lines (sha256={sha[:12]})")
+        all_mods.append("W5b_ExtRoots")
+        print(f"\nDone: emitted {len(all_mods)} zero-Mathlib W5b shard modules.")
+        return 0
+
+    targets = args.targets
+    all_mods = []
     for name in targets:
         sp = args.seeds_dir / f"{name}.json"
         if not sp.is_file():

@@ -11,9 +11,7 @@ public import Kepler.Nli.Certs.OxCompact.Masters.MasterM2
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
 public import Kepler.Nli.Certs.OxCompact.Masters.WingDerivAA1Sound
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_pos_All_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_pos_252_L_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_pos_252_H_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_pos_258_H_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M34_Fast_Trees
 
 @[expose] public section
 

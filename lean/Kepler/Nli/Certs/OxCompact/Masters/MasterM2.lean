@@ -7,8 +7,7 @@ via exact scale invariance `oxD2WingTarget_scale_half`!
 module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterM1
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_LL_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_HL_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_M12_Trees
 
 @[expose] public section
 

@@ -5,9 +5,8 @@ module
 
 public import Kepler.Nli.Certs.OxCompact.Masters.MasterCommon
 public import Kepler.Nli.Certs.OxCompact.Masters.WingAA1Sound
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_LH_neg_d2_Tree
+public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M34_Fast_Trees
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.Wing_H_HH_neg_d2_Tree
-public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_LH_neg_Tree
 public import Kepler.Nli.Certs.OxCompact.Masters.Shards.M2D_H_HH_neg_Tree
 
 @[expose] public section

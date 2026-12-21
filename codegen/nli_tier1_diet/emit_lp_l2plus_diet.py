@@ -113,8 +113,10 @@ def emit_stage_sharded(
             )
             src = (
                 hdr
-                + "\n".join(f"import {m}" for m in imps)
-                + f"\n\nnamespace {ns_prefix}\n\n"
+                + "module\n\n"
+                + "\n".join(f"public import {m}" for m in imps)
+                + "\n\n@[expose] public section\n"
+                + f"\nnamespace {ns_prefix}\n\n"
                 + "open OxI\n"
                 + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
                 + "open Kepler.Nli.Engines.LpCompact\n"
@@ -185,8 +187,10 @@ def emit_stage_sharded(
         )
         agg_src = (
             hdr
-            + "\n".join(f"import {m}" for m in imps)
-            + f"\n\nnamespace {ns_prefix}\n\n"
+            + "module\n\n"
+            + "\n".join(f"public import {m}" for m in imps)
+            + "\n\n@[expose] public section\n"
+            + f"\nnamespace {ns_prefix}\n\n"
             + "open OxI\n"
             + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
             + "open Kepler.Nli.Engines.LpCompact\n"
@@ -204,109 +208,106 @@ def emit_stage_sharded(
     return emitted_mods
 
 
+def emit_packed_stages(
+    out_path: Path,
+    mod_full_name: str,
+    in_sha: str,
+    stages: list[dict],
+    note_tag: str = "AnalyticExt",
+) -> str:
+    """Emit multiple fast L2+/FlatJet56/AnalyticExt stages in ONE zero-Mathlib `module` file,
+    preserving exact original `namespace` and theorem names for every stage!"""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    imps: list[str] = []
+    for st in stages:
+        use_ext = st.get("use_ext", False)
+        use_flat56 = st.get("use_flat56", True)
+        core_imp = (
+            "Kepler.Nli.Certs.Tier1Diet.AnalyticExtCore" if use_ext
+            else ("Kepler.Nli.Engines.FlatJet56.Core" if use_flat56 else "Kepler.Nli.Engines.LpCompact.CoreL2Plus")
+        )
+        for m in [core_imp] + list(st.get("extra_imports") or []):
+            if m not in imps:
+                imps.append(m)
+
+    blocks: list[str] = []
+    for st in stages:
+        ns_prefix = st["ns"]
+        stage_tag = st["stage"]
+        use_ext = st.get("use_ext", False)
+        use_flat56 = st.get("use_flat56", True)
+        max_batch_evals = st.get("max_batch_evals", 16)
+        sec = elp.emit_batched_tree_section(
+            prefix=f"{stage_tag}_s0",
+            dags_expr=st["dags_name"],
+            guard_expr="none",
+            root_box_name=f"box_{stage_tag}",
+            root_tree_name=f"tree_{stage_tag}",
+            cert_thm_name=f"cert_{stage_tag}",
+            root_box=st["box"],
+            sym_pairs=st["sym_pairs"],
+            tree=st["tree"],
+            max_batch_evals=max_batch_evals,
+        )
+        if use_ext:
+            sec = (
+                sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeExt_bisect_eq")
+                .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeExt_monoPin_eq")
+                .replace("checkLpTreeL2Plus_concaveSplit_eq", "checkLpTreeExt_concaveSplit_eq")
+                .replace("checkLpTreeL2Plus", "checkLpTreeExt")
+            )
+        elif use_flat56:
+            sec = (
+                sec.replace("checkLpTreeL2Plus_bisect_eq", "checkLpTreeFlat56_bisect_eq")
+                .replace("checkLpTreeL2Plus_monoPin_eq", "checkLpTreeFlat56_monoPin_eq")
+                .replace("checkLpTreeL2Plus_concaveSplit_eq", "checkLpTreeFlat56_concaveSplit_eq")
+                .replace("checkLpTreeL2Plus", "checkLpTreeFlat56")
+            )
+        flat_open = (
+            "open Kepler.Nli.Tier1Diet.AnalyticExt\n" if use_ext
+            else ("open Kepler.Nli.Engines.FlatJet56\n" if use_flat56 else "")
+        )
+        extra_open_block = "".join(f"open {o}\n" for o in (st.get("extra_opens") or []))
+        blocks.append(
+            f"namespace {ns_prefix}\n\n"
+            + "open OxI\n"
+            + "open Kepler.Nli.Engines.OxCompact (vec6 CBox6)\n"
+            + "open Kepler.Nli.Engines.LpCompact\n"
+            + flat_open
+            + extra_open_block
+            + "\n"
+            + f"/-! ### Stage `{stage_tag}` (packed) -/\n\n"
+            + "\n".join(st["dag_decls"])
+            + "\n\n"
+            + sec
+            + f"\nend {ns_prefix}\n"
+        )
+
+    hdr = emit.make_header(GENERATOR_ID, in_sha, note=f"Zero-Mathlib {note_tag} packed shard {mod_full_name}")
+    src = (
+        hdr
+        + "module\n\n"
+        + "\n".join(f"public import {m}" for m in imps)
+        + "\n\n@[expose] public section\n\n"
+        + "set_option autoImplicit false\n"
+        + "set_option maxRecDepth 200000\n"
+        + "set_option maxHeartbeats 8000000\n\n"
+        + "\n".join(blocks)
+    )
+    emit.write_lean_file(out_path, src, forbid_heavy_imports=True)
+    return mod_full_name
+
+
 def emit_all() -> list[str]:
     all_mods: list[str] = []
 
-    # 1. Wave D2: IV_OMKYNLT_3336871894 (3 pure-Init 0-leaf BernBoxCore certs)
+    # Note: `L2Omk` Bernstein certs are consolidated into `Lp989Shard00.lean` (emitted by `emit_bernpoly_all.py`).
     certs_root = Path(os.environ.get("TIER1_DIET_CERTS_DIR", str(WORK_ROOT / "certs_json")))
-    omk_dir = OUT_SRC / "L2Omk"
-    omk_dir.mkdir(parents=True, exist_ok=True)
-    omk_src = """/-
-Kepler.Nli.Tier1Diet.L2Omk.OmkCert — Zero-Mathlib 0-leaf Bernstein certificates
-replacing the legacy 28-leaf `CoreL2Plus` tree for `IV_OMKYNLT_3336871894`.
 
-Uses `y_i = (50 + 13 * t_i) / 25` for `t_i ∈ [0, 1]` (`y_i ∈ [2, 2.52]`),
-`x4 = x5 = x6 = 4` (scaled: `X4 = X5 = X6 = 2500`), and
-`rho_approx(y_i) = (2000 + 351 * t_i) / 2000 = 1 + (27 / 80) * (y_i - 2)`.
+    import hashlib
 
-Trust: no `axiom` / `sorry` / `admit` / `native_decide`; pure `Init` only.
--/
-module
-
-public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersCore
-
-@[expose] public section
-
-namespace Kepler.Nli.Tier1Diet.L2Omk
-
-open Kepler.Nli.T11Direct.BernBoxCore
-open Kepler.Nli.Tier1Diet.BernPolyHelpersCore
-
-set_option autoImplicit false
-set_option maxRecDepth 200000
-set_option maxHeartbeats 2000000
-
-def fin3Omk {α : Type} (a0 a1 a2 : α) : Fin 3 → α
-  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1 | ⟨2, _⟩ => a2
-
-def fin2Omk {α : Type} (a0 a1 : α) : Fin 2 → α
-  | ⟨0, _⟩ => a0 | ⟨1, _⟩ => a1
-
-/-- 3D polynomial `25^8 * (36 * x1 * deltaX(x1,x2,x3,4,4,4) - 25 * deltaX4(x1,x2,x3,4,4,4)^2)`
-on `[2, 2.52]^3` (`Y_i = 50 + 13 * t_i`). Positivity proves `d4 / sqrt(4 * x1 * D) < 3 / 5`. -/
-def polyOmkQ : Poly 3 :=
-  let Y1 : Poly 3 := pLin 50 13 ⟨0, by decide⟩
-  let Y2 : Poly 3 := pLin 50 13 ⟨1, by decide⟩
-  let Y3 : Poly 3 := pLin 50 13 ⟨2, by decide⟩
-  let X1 := pSq Y1
-  let X2 := pSq Y2
-  let X3 := pSq Y3
-  let C4 : Poly 3 := pConst 2500
-  let D := pDeltaX X1 X2 X3 C4 C4 C4
-  let D4 := pDeltaX4 X1 X2 X3 C4 C4 C4
-  pSub (pMul (pConst 36) (pMul X1 D)) (pMul (pConst 25) (pSq D4))
-
-def degOmkQ : Fin 3 → Nat := fin3Omk 8 4 4
-
-theorem cert_omkQ : allDegsOK [polyOmkQ] [degOmkQ] = true ∧
-    checkBoxTree [polyOmkQ] [degOmkQ] (unitBox 3) (.leaf [(0, 1)]) = true := by
-  constructor <;> decide +kernel
-
-/-- 2D cleared-denominator polynomial for
-`H_a(y1, y2, y3) + (3 / 2) * (y2^2 - y3^2) + 3 / 2 > 0`
-at fixed `X3 = x3Num` (`2500` for `y3 = 2`, `3969` for `y3 = 63 / 25`),
-multiplied by `4 * 2000 * 25^7 * y2 * upsX(x1, x2, 4) > 0`. -/
-def polyOmkH (x3Num : Int) : Poly 2 :=
-  let Y1 : Poly 2 := pLin 50 13 ⟨0, by decide⟩
-  let Y2 : Poly 2 := pLin 50 13 ⟨1, by decide⟩
-  let X1 := pSq Y1
-  let X2 := pSq Y2
-  let X3 : Poly 2 := pConst x3Num
-  let C4 : Poly 2 := pConst 2500
-  let E1 : Poly 2 := pLin 2000 351 ⟨0, by decide⟩
-  let E2 : Poly 2 := pLin 2000 351 ⟨1, by decide⟩
-  let U126 := pUpsX X1 X2 C4
-  let D4_1 := pDeltaX4 X1 X2 X3 C4 C4 C4
-  let D4_2 := pDeltaX4 X2 X3 X1 C4 C4 C4
-  let t1 := pMul (pMul E1 (pSub X1 X2)) (pMul Y2 U126)
-  let t2 := pNeg (pMul (pMul E2 (pMul Y1 (pAdd (pSub X2 X3) C4))) U126)
-  let t3 := pMul (pAdd (pSub X2 X1) C4)
-    (pAdd (pMul (pMul E1 Y2) D4_1) (pMul (pMul E2 Y1) D4_2))
-  let t4 := pMul (pConst 2000)
-    (pMul (pAdd (pMul (pConst 6) (pSub X2 X3)) (pConst 3750)) (pMul Y2 U126))
-  pAdd (pMul (pConst 4) (pAdd (pAdd t1 t2) t3)) t4
-
-def degOmkH : Fin 2 → Nat := fin2Omk 7 7
-
-theorem cert_omkH_lo : allDegsOK [polyOmkH 2500] [degOmkH] = true ∧
-    checkBoxTree [polyOmkH 2500] [degOmkH] (unitBox 2) (.leaf [(0, 1)]) = true := by
-  constructor <;> decide +kernel
-
-theorem cert_omkH_hi : allDegsOK [polyOmkH 3969] [degOmkH] = true ∧
-    checkBoxTree [polyOmkH 3969] [degOmkH] (unitBox 2) (.leaf [(0, 1)]) = true := by
-  constructor <;> decide +kernel
-
-end Kepler.Nli.Tier1Diet.L2Omk
-"""
-    emit.write_lean_file(
-        omk_dir / "OmkCert.lean",
-        emit.make_header(GENERATOR_ID, "0" * 64) + omk_src,
-        forbid_heavy_imports=True,
-    )
-    all_mods.append(f"{PKG_ROOT}.L2Omk.OmkCert")
-
-    # Helper for whales_l2plus JSONs
-    def emit_whale(
+    # Helper to collect stage specs from whales_l2plus JSONs
+    def collect_whale_stages(
         subpkg: str,
         json_name: str,
         orig_box: list[tuple[F, F]],
@@ -318,17 +319,15 @@ end Kepler.Nli.Tier1Diet.L2Omk
         emit_main: bool = True,
         use_ext: bool = False,
         pins_use_ext: bool | None = None,
-        max_evals: int = 260,
-        max_batch_evals: int = 8,
-    ):
+        max_batch_evals: int = 16,
+    ) -> tuple[str, list[dict], dict | None]:
         jp = certs_root / "whales_l2plus" / json_name
         d = json.loads(jp.read_text())
         in_sha = emit.sha256_file(jp)
         ns = f"{PKG_ROOT}.{subpkg}"
-        odir = OUT_SRC / subpkg
         p_ext = use_ext if pins_use_ext is None else pins_use_ext
 
-        # Emit clean deriv pin stages in exact sequential order!
+        pin_stages: list[dict] = []
         cur_box = list(orig_box)
         for pidx, pin in enumerate(d.get("deriv_pins", [])):
             assert pin["kind"] == "clean_slot"
@@ -347,25 +346,24 @@ end Kepler.Nli.Tier1Diet.L2Omk
                     f"noncomputable def {tag}_dags : List (Nat → List QR → List (NNode 6)) := "
                     f"[mkCleanDerivAdapter {cs} {elp.bool_lit(neg)} {elp.qr_lit(a_dih)}]"
                 ]
-            all_mods.extend(emit_stage_sharded(
-                odir, ns, tag, in_sha, ddecls, f"{tag}_dags", cur_box, [], pin["tree"],
-                max_evals=max_evals, max_batch_evals=max_batch_evals,
-                use_flat56=not p_ext, use_ext=p_ext,
-                note_tag="AnalyticExt" if p_ext else "L2+",
-            ))
+            pin_stages.append({
+                "ns": ns, "stage": tag, "dag_decls": ddecls, "dags_name": f"{tag}_dags",
+                "box": list(cur_box), "sym_pairs": [], "tree": pin["tree"],
+                "max_batch_evals": max_batch_evals, "use_flat56": not p_ext, "use_ext": p_ext,
+                "extra_imports": [], "extra_opens": [],
+            })
             cur_box[vidx] = (val, val)
 
         if not emit_main:
-            return
+            return in_sha, pin_stages, None
 
-        # Verify pinned box matches JSON!
         pbox_json = elp.parse_box(d["pinned_box"])
         assert cur_box == pbox_json, f"Pinned box mismatch on {subpkg}: {cur_box} vs {pbox_json}"
         sp = [(a, b) for a, b in orig_sym if cur_box[a][1] > cur_box[a][0] and cur_box[b][1] > cur_box[b][0]]
 
         cy_lit = elp.vec6_lit(cy)
-        extra_imps = []
-        extra_opens = []
+        extra_imps: list[str] = []
+        extra_opens: list[str] = []
         if use_ext:
             euler_expr = f"ExtAnalyticSpec.eulerTaum {elp.qr_lit(a_dih)} {elp.qr_lit(c0)} ({cy_lit})"
             if main_kind == "euler":
@@ -397,42 +395,79 @@ end Kepler.Nli.Tier1Diet.L2Omk
             else:
                 raise ValueError(main_kind)
 
-        all_mods.extend(emit_stage_sharded(
-            odir, ns, "MainCert", in_sha, ddecls, "Main_dags", cur_box, sp, d["tree"],
-            extra_imports=extra_imps, extra_opens=extra_opens,
-            max_evals=max_evals, max_batch_evals=max_batch_evals,
-            use_flat56=not use_ext, use_ext=use_ext,
-            note_tag="AnalyticExt" if use_ext else "L2+",
-        ))
+        main_stage = {
+            "ns": ns, "stage": "MainCert", "dag_decls": ddecls, "dags_name": "Main_dags",
+            "box": list(cur_box), "sym_pairs": sp, "tree": d["tree"],
+            "max_batch_evals": max_batch_evals, "use_flat56": not use_ext, "use_ext": use_ext,
+            "extra_imports": extra_imps, "extra_opens": extra_opens,
+        }
+        return in_sha, pin_stages, main_stage
 
     Z = [F(0)] * 6
-    # Wave D3 (L2T11_7881 retired by Nli/Masters; L2T11_6762 & L2T11_2468 retired in T3)
-
     # Wave D4 (6 LP taum whales; MainCert for 1611/3296/5429 superseded by emit_nextwave_{3d,5429}.py)
-    emit_whale("L2Lp_1611", "LP_1611600345x.json",
-               box_of([2,2,2,"2.52",2,2], ["2.52","2.52","2.52","3.01","2.52","2.52"]),
-               [(2, 1)], "euler", F(0), F(4011, 10000), [F(0), F(-135,1000), F(-115,1000), F(0), F(0), F(0)],
-               emit_main=False, use_ext=True, max_evals=200, max_batch_evals=16)
-    emit_whale("L2Lp_3296", "LP_3296257235.json",
-               box_of([2]*6, ["2.52"]*6),
-               [(1, 2)], "euler", F(626, 1000), F(-77, 100), Z,
-               emit_main=False, use_ext=True, max_evals=200, max_batch_evals=16)
-    emit_whale("L2Lp_5429", "LP_5429228381.json",
-               box_of([2,2,2,"3.01",2,2], ["2.52","2.52","2.52","3.36","2.52","2.52"]),
-               [(1, 2)], "disj_d234_98", F(0), F(7, 100), Z,
-               emit_main=False, use_ext=True, max_evals=200, max_batch_evals=16)
-    emit_whale("L2Lp_8519", "LP_8519146937.json",
-               box_of([2]*6, ["2.52"]*6),
-               [(1, 2)], "euler", F(-259, 1000), F(32, 100), Z,
-               use_ext=True, pins_use_ext=False, max_evals=200, max_batch_evals=16)
-    emit_whale("L2Lp_4652_1", "LP_4652969746_1.json",
-               box_of([2,2,2,"2.1771",2,2], ["2.52"]*6),
-               [(1, 2)], "euler", F(0), F(-4, 100), Z,
-               use_ext=True, max_evals=200, max_batch_evals=16)
-    emit_whale("L2Lp_4652_2", "LP_4652969746_2.json",
-               box_of([2,2,2,2,2,2], ["2.52","2.52","2.52","2.1771","2.52","2.52"]),
-               [(1, 2)], "euler", F(-312, 1000), F(38407, 100000), Z,
-               use_ext=True, pins_use_ext=False, max_evals=200, max_batch_evals=16)
+    sha_1611, pins_1611, _ = collect_whale_stages(
+        "L2Lp_1611", "LP_1611600345x.json",
+        box_of([2,2,2,"2.52",2,2], ["2.52","2.52","2.52","3.01","2.52","2.52"]),
+        [(2, 1)], "euler", F(0), F(4011, 10000), [F(0), F(-135,1000), F(-115,1000), F(0), F(0), F(0)],
+        emit_main=False, use_ext=True, max_batch_evals=16,
+    )
+    sha_3296, pins_3296, _ = collect_whale_stages(
+        "L2Lp_3296", "LP_3296257235.json",
+        box_of([2]*6, ["2.52"]*6),
+        [(1, 2)], "euler", F(626, 1000), F(-77, 100), Z,
+        emit_main=False, use_ext=True, max_batch_evals=16,
+    )
+    sha_5429, pins_5429, _ = collect_whale_stages(
+        "L2Lp_5429", "LP_5429228381.json",
+        box_of([2,2,2,"3.01",2,2], ["2.52","2.52","2.52","3.36","2.52","2.52"]),
+        [(1, 2)], "disj_d234_98", F(0), F(7, 100), Z,
+        emit_main=False, use_ext=True, max_batch_evals=16,
+    )
+    sha_8519, pins_8519, main_8519 = collect_whale_stages(
+        "L2Lp_8519", "LP_8519146937.json",
+        box_of([2]*6, ["2.52"]*6),
+        [(1, 2)], "euler", F(-259, 1000), F(32, 100), Z,
+        use_ext=True, pins_use_ext=False, max_batch_evals=16,
+    )
+    sha_4652_1, pins_4652_1, main_4652_1 = collect_whale_stages(
+        "L2Lp_4652_1", "LP_4652969746_1.json",
+        box_of([2,2,2,"2.1771",2,2], ["2.52"]*6),
+        [(1, 2)], "euler", F(0), F(-4, 100), Z,
+        use_ext=True, max_batch_evals=16,
+    )
+    sha_4652_2, pins_4652_2, main_4652_2 = collect_whale_stages(
+        "L2Lp_4652_2", "LP_4652969746_2.json",
+        box_of([2,2,2,2,2,2], ["2.52","2.52","2.52","2.1771","2.52","2.52"]),
+        [(1, 2)], "euler", F(-312, 1000), F(38407, 100000), Z,
+        use_ext=True, pins_use_ext=False, max_batch_evals=16,
+    )
+
+    # 1. Keep heavy L2Lp_8519/MainCert separate (11.79s)
+    assert main_8519 is not None
+    all_mods.extend(emit_stage_sharded(
+        OUT_SRC / "L2Lp_8519", main_8519["ns"], "MainCert", sha_8519,
+        main_8519["dag_decls"], main_8519["dags_name"], main_8519["box"], main_8519["sym_pairs"], main_8519["tree"],
+        extra_imports=main_8519["extra_imports"], extra_opens=main_8519["extra_opens"],
+        max_evals=200, max_batch_evals=16, use_flat56=False, use_ext=True, note_tag="AnalyticExt",
+    ))
+
+    # 2. Pack all 9 fast pure-AnalyticExt stages into L2Lp_4652_1/Certs.lean (~7.8s, ~600 LOC)
+    assert main_4652_1 is not None
+    pack1_sha = hashlib.sha256("".join([sha_1611, sha_3296, sha_5429, sha_4652_1]).encode()).hexdigest()
+    pack1_stages = pins_1611 + pins_3296 + pins_5429 + pins_4652_1 + [main_4652_1]
+    all_mods.append(emit_packed_stages(
+        OUT_SRC / "L2Lp_4652_1/Certs.lean", f"{PKG_ROOT}.L2Lp_4652_1.Certs",
+        pack1_sha, pack1_stages, note_tag="AnalyticExt",
+    ))
+
+    # 3. Pack the 5 fast 4652_2 + 8519-pin stages into L2Lp_4652_2/Certs.lean (~7.8s, ~470 LOC)
+    assert main_4652_2 is not None
+    pack2_sha = hashlib.sha256("".join([sha_4652_2, sha_8519]).encode()).hexdigest()
+    pack2_stages = pins_4652_2 + [main_4652_2] + pins_8519
+    all_mods.append(emit_packed_stages(
+        OUT_SRC / "L2Lp_4652_2/Certs.lean", f"{PKG_ROOT}.L2Lp_4652_2.Certs",
+        pack2_sha, pack2_stages, note_tag="AnalyticExt+FlatJet56",
+    ))
 
     if WORK_ROOT != REPO_ROOT and (WORK_ROOT / "logs").is_dir():
         (WORK_ROOT / "logs/l2plus_shard_modules.txt").write_text("\n".join(all_mods) + "\n")

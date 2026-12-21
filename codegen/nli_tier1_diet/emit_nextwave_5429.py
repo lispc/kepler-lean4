@@ -84,19 +84,12 @@ def main() -> int:
     out_dir = ediet.OUT_SRC / "L2Lp_5429"
     ns = f"{PKG_ROOT}.L2Lp_5429"
 
-    # 1. Emit Pin2 (0-sqrt 0-atan d1Alg_nodelta)
+    # Pack Pin2 (0-sqrt/0-atan FlatJet56) + MainCert (3D AnalyticExt) into ONE zero-Mathlib module `L2Lp_5429/Certs.lean`!
     p2 = data["pin2"]
     box_p2 = [(F(a), F(b)) for a, b in p2["box"]]
     sp_p2 = [(int(a), int(b)) for a, b in p2["symPairs"]]
     ddecls_p2 = mk_d1_nodelta_decl(F(p2["cConst"]), F(p2["cD41"]))
-    mods_p2 = ediet.emit_stage_sharded(
-        out_dir, ns, "Pin2", in_sha, ddecls_p2, "Pin2_dags", box_p2, sp_p2, p2["tree"],
-        extra_opens=["Kepler.Nli.Engines.OxCompact (mk2 mkc)"],
-        max_evals=args.max_evals, max_batch_evals=args.max_batch_evals,
-    )
-    print(f"Emitted L2Lp_5429.Pin2: {mods_p2}")
 
-    # 2. Emit MainCert (3D at y1=2, y5=2, y6=2) using AnalyticExt
     m3 = data["main3d"]
     box_m3 = [(F(a), F(b)) for a, b in m3["box"]]
     sp_m3 = [(int(a), int(b)) for a, b in m3["symPairs"]]
@@ -106,11 +99,28 @@ def main() -> int:
         f"[ExtAnalyticSpec.d234Lt {elp.qr_lit(F(m3['d234Thresh']))}, "
         f"ExtAnalyticSpec.eulerTaum {elp.qr_lit(F(m3['aDih']))} {elp.qr_lit(F(m3['c0']))} ({cy_lit})]"
     ]
-    mods_m3 = ediet.emit_stage_sharded(
-        out_dir, ns, "MainCert", in_sha, ddecls_m3, "Main_dags", box_m3, sp_m3, m3["tree"],
-        max_evals=200, max_batch_evals=16, use_flat56=False, use_ext=True, note_tag="AnalyticExt",
+
+    mod_5429 = ediet.emit_packed_stages(
+        out_dir / "Certs.lean",
+        f"{ns}.Certs",
+        in_sha,
+        [
+            {
+                "ns": ns, "stage": "Pin2", "dag_decls": ddecls_p2, "dags_name": "Pin2_dags",
+                "box": box_p2, "sym_pairs": sp_p2, "tree": p2["tree"],
+                "max_batch_evals": args.max_batch_evals, "use_flat56": True, "use_ext": False,
+                "extra_imports": [], "extra_opens": ["Kepler.Nli.Engines.OxCompact (mk2 mkc)"],
+            },
+            {
+                "ns": ns, "stage": "MainCert", "dag_decls": ddecls_m3, "dags_name": "Main_dags",
+                "box": box_m3, "sym_pairs": sp_m3, "tree": m3["tree"],
+                "max_batch_evals": 16, "use_flat56": False, "use_ext": True,
+                "extra_imports": [], "extra_opens": [],
+            },
+        ],
+        note_tag="FlatJet56+AnalyticExt",
     )
-    print(f"Emitted L2Lp_5429.MainCert: {mods_m3}")
+    print(f"Emitted packed L2Lp_5429.Certs: {mod_5429}")
     return 0
 
 

@@ -43,6 +43,7 @@ def main() -> int:
     ediet.GENERATOR_ID = GENERATOR_ID
 
     all_mods: list[str] = []
+    packed_3296_llhh: list[dict] = []
     for t in data["targets"]:
         subpkg = t["subpkg"]
         stage = t["stage"]
@@ -55,8 +56,16 @@ def main() -> int:
         euler_expr = f"ExtAnalyticSpec.eulerTaum {elp.qr_lit(a_dih)} {elp.qr_lit(c0)} ({cy_lit})"
         dags_name = f"{stage}_dags"
         ddecls = [f"abbrev {dags_name} : List ExtAnalyticSpec := [{euler_expr}]"]
-        out_dir = ediet.OUT_SRC / subpkg
         ns = f"{PKG_ROOT}.{subpkg}"
+        if subpkg == "L2Lp_3296" and stage in ("CornerLL", "CornerHH"):
+            packed_3296_llhh.append({
+                "ns": ns, "stage": stage, "dag_decls": ddecls, "dags_name": dags_name,
+                "box": box, "sym_pairs": sp, "tree": t["tree"],
+                "max_batch_evals": args.max_batch_evals, "use_flat56": False, "use_ext": True,
+                "extra_imports": [], "extra_opens": [],
+            })
+            continue
+        out_dir = ediet.OUT_SRC / subpkg
         mods = ediet.emit_stage_sharded(
             out_dir, ns, stage, in_sha, ddecls, dags_name, box, sp, t["tree"],
             max_evals=args.max_evals, max_batch_evals=args.max_batch_evals,
@@ -64,6 +73,15 @@ def main() -> int:
         )
         all_mods.extend(mods)
         print(f"Emitted {subpkg}.{stage}: {len(mods)} module(s): {', '.join(mods)}")
+
+    if packed_3296_llhh:
+        mod_llhh = ediet.emit_packed_stages(
+            ediet.OUT_SRC / "L2Lp_3296" / "CornerLLHH.lean",
+            f"{PKG_ROOT}.L2Lp_3296.CornerLLHH",
+            in_sha, packed_3296_llhh, note_tag="AnalyticExt",
+        )
+        all_mods.append(mod_llhh)
+        print(f"Emitted packed L2Lp_3296.CornerLLHH: {mod_llhh}")
 
     print(f"Done: emitted {len(all_mods)} zero-Mathlib FlatJet56 modules.")
     return 0

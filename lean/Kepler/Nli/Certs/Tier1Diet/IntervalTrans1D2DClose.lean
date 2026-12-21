@@ -13,7 +13,7 @@ ZERO `Kepler.Interval.*` imports! Trust: no `axiom` / `sorry` / `admit` / `nativ
 module
 
 public import Kepler.Nli.Certs.Tier1Diet.IntervalTrans1D2DCore
-public import Kepler.Nli.Certs.Tier1Diet.BiefRoot
+public import Kepler.Nli.Certs.Tier1Diet.BiefShard00
 public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersSound
 public import Kepler.Text.Packing.PA21.Tsk034Capstone
 

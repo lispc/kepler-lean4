@@ -10,14 +10,10 @@ public import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtSound
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Lp829Spherical
 public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.W5bAnalyticSound
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_SharedD4
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_8293089898
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_2513405547
+public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_FastA
+public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_FastB
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_6404645741
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_1968758929
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_6723997360
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_2608321088x
-public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_3508342905
+public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Shards.W5b_ExtRoots
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.Slim.DeltaXCorners
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.Lp232Concave

@@ -19,30 +19,16 @@ public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
 public import Kepler.Nli.Engines.FlatJet56.Sound
 public import Kepler.Nli.Engines.FermatPoly.Sound
 public import Kepler.Nli.Certs.Tier1Diet.LpPolyClose
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_1611.Pin0
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_1611.Pin1
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_1611.FermatUy2Y4
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_1611.FaceLo
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_1611.FaceHi
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_3296.Pin0
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_3296.FermatUy2Y5
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_3296.CornerLL
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_3296.CornerLH
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_3296.CornerHH
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_5429.Pin0
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_5429.Pin1
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_5429.Pin2
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_5429.MainCert
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_8519.Pin0
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_8519.Pin1
+public import Kepler.Nli.Certs.Tier1Diet.L2Lp_3296.CornerLLHH
+public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_1.Certs
+public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_2.Certs
+public import Kepler.Nli.Certs.Tier1Diet.L2Lp_5429.Certs
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_8519.MainCert
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_1.Pin0
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_1.Pin1
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_1.Pin2
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_1.MainCert
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_2.Pin0
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_2.Pin1
-public import Kepler.Nli.Certs.Tier1Diet.L2Lp_4652_2.MainCert
 
 @[expose] public section
 

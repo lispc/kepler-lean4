@@ -13,7 +13,7 @@ module
 
 public import Kepler.Nli.Certs.Tier1Diet.LpDisjExtSound
 public import Kepler.Nli.Certs.Tier1Diet.BernPolyHelpersSound
-public import Kepler.Nli.Certs.Tier1Diet.L2Omk.OmkCert
+public import Kepler.Nli.Certs.Tier1Diet.Lp989Shard00
 public import Kepler.Text.Local.Scs.MainEstimate
 public import Kepler.Text.Trig.TaumAtRegular
 
