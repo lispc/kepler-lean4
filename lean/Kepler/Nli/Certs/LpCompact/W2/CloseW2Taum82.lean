@@ -11,15 +11,11 @@ public import Kepler.Nli.Certs.LpCompact.Fermat5DSound
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_8248_uy2_6d_y4
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_8248_uy2_5d_252
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_R3_8248_uy2_5d_s8
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_252_LL
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_252_LH_S0
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_252_LH_S1
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_252_HH
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Taum82_B0
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Taum82_B1
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Taum82_B3
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Taum82_B2
 public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_s8_LL_S0
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_s8_LL_S1
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_s8_LL_S2
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_s8_LH
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_8248508703_face_3d_s8_HH
 
 @[expose] public section
 

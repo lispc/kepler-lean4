@@ -6,10 +6,8 @@ module
 public import Kepler.Nli.Certs.LpCompact.CloseW1TaumBase
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
 public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s1_clean_y5
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1TaumA_B0
 public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s2_dirty_y1
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s3_dirty_y2
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1642527039_s4_euler_1d
 
 @[expose] public section
 

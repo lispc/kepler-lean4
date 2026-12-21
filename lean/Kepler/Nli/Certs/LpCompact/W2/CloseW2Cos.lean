@@ -8,11 +8,7 @@ module
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.LpCompact.W2.HelpersW2
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_4306175952_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_6410081357_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_6987934000_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_7409690040_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_1550635295_cos_elim
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Cos_B0
 
 @[expose] public section
 

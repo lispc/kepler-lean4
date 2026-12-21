@@ -10,10 +10,8 @@ module
 
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.LpCompact.CloseW1Shared
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_7761782916_face_3d_HHH
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1395142356_face_3d_LLL
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1395142356_face_3d_LLH
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1395142356_face_3d_LHH
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Simplex_B0
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Simplex_B1
 
 @[expose] public section
 

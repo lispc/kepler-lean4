@@ -8,27 +8,10 @@ module
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.LpCompact.W2.HelpersW2
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S0
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S1
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S2
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S3
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S4
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S5
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S6
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S7
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S8
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S9
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S10
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S11
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S12
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_9251360200_rhazim_cos_S13
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S0
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S1
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S2
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S3
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S4
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S5
-public import Kepler.Nli.Certs.LpCompact.W2.Cert_nliLp_5957966880_rhazim_cos_S6
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Rhazim_B0
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Rhazim_B1
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Rhazim_B3
+public import Kepler.Nli.Certs.LpCompact.W2.Cert_W2Rhazim_B2
 
 @[expose] public section
 

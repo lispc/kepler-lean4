@@ -10,11 +10,9 @@ public import Kepler.Nli.Engines.FermatPoly.Sound
 public import Kepler.Nli.Certs.LpCompact.Fermat5DSound
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_R3_7863_y4_3_5d_y6le235
 public import Kepler.Nli.Certs.LpCompact.W3.Cert_R3_7863_y4_3_5d_y2ge222_y6ge235
-public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_corner5d
-public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_y5hi4d
-public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_face3d_LL
-public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_face3d_LH
-public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_face3d_HH
+public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_P0
+public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_P1
+public import Kepler.Nli.Certs.LpCompact.W3.Cert_nliLp_7863_y4_3_P2
 
 @[expose] public section
 

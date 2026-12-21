@@ -8,27 +8,15 @@ module
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Nli.Certs.LpCompact.CloseW1Helpers
 public import Kepler.Nli.Engines.LpCompact.AnalyticLpSound
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1085358243_cos_elim_S0
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1085358243_cos_elim_S1
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1085358243_cos_elim_S2
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1085358243_cos_elim_S3
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_1085358243_cos_elim_S4
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3318775219_cos_elim_S0
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3318775219_cos_elim_S1
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3318775219_cos_elim_S2
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3318775219_cos_elim_S3
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_9995621667_cos_elim_S0
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_9995621667_cos_elim_S1
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4750199435_cos_elim_S0
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4750199435_cos_elim_S1
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_4750199435_cos_elim_S2
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_3020140039_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_7291663656_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5943578801_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5756588587_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_9229542852_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_9922699028_cos_elim
-public import Kepler.Nli.Certs.LpCompact.W1.Cert_nliLp_5835568093_cos_elim
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B5
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B4
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B2
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B0
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B6
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B1
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B3
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B8
+public import Kepler.Nli.Certs.LpCompact.W1.Cert_W1Cos_B7
 
 @[expose] public section
 

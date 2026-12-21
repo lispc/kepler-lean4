@@ -808,6 +808,286 @@ def _apply_shard_speedups(fp: Path) -> None:
             fp.write_text(upgraded, encoding="utf-8")
 
 
+WAVE_CONSOLIDATION_GROUPS: dict[str, list[tuple[str, list[str]]]] = {
+    "W1": [
+        ("Cert_W1Cos_B0.lean", [
+            "Cert_nliLp_1085358243_cos_elim_S4.lean",
+            "Cert_nliLp_5835568093_cos_elim.lean",
+        ]),
+        ("Cert_W1Cos_B1.lean", [
+            "Cert_nliLp_3318775219_cos_elim_S1.lean",
+            "Cert_nliLp_3318775219_cos_elim_S3.lean",
+            "Cert_nliLp_4750199435_cos_elim_S1.lean",
+        ]),
+        ("Cert_W1Cos_B2.lean", [
+            "Cert_nliLp_1085358243_cos_elim_S2.lean",
+            "Cert_nliLp_1085358243_cos_elim_S3.lean",
+            "Cert_nliLp_3020140039_cos_elim.lean",
+        ]),
+        ("Cert_W1Cos_B3.lean", [
+            "Cert_nliLp_3318775219_cos_elim_S2.lean",
+            "Cert_nliLp_4750199435_cos_elim_S2.lean",
+            "Cert_nliLp_9995621667_cos_elim_S0.lean",
+        ]),
+        ("Cert_W1Cos_B4.lean", [
+            "Cert_nliLp_1085358243_cos_elim_S1.lean",
+            "Cert_nliLp_9995621667_cos_elim_S1.lean",
+        ]),
+        ("Cert_W1Cos_B5.lean", [
+            "Cert_nliLp_1085358243_cos_elim_S0.lean",
+            "Cert_nliLp_9922699028_cos_elim.lean",
+        ]),
+        ("Cert_W1Cos_B6.lean", [
+            "Cert_nliLp_3318775219_cos_elim_S0.lean",
+            "Cert_nliLp_5756588587_cos_elim.lean",
+        ]),
+        ("Cert_W1Cos_B7.lean", [
+            "Cert_nliLp_5943578801_cos_elim.lean",
+            "Cert_nliLp_9229542852_cos_elim.lean",
+        ]),
+        ("Cert_W1Cos_B8.lean", [
+            "Cert_nliLp_4750199435_cos_elim_S0.lean",
+            "Cert_nliLp_7291663656_cos_elim.lean",
+        ]),
+        ("Cert_W1Shared_B0.lean", [
+            "Cert_nliLp_3636849632_face_3d_HHH.lean",
+            "Cert_nliLp_3636849632_face_3d_HLH.lean",
+            "Cert_nliLp_3636849632_face_3d_HLL.lean",
+            "Cert_nliLp_3636849632_face_3d_LHH.lean",
+            "Cert_nliLp_3636849632_face_3d_LLH.lean",
+            "Cert_nliLp_3636849632_face_3d_LLL.lean",
+            "Cert_nliLp_4491491732_face_3d_HHH.lean",
+            "Cert_nliLp_4491491732_face_3d_LHH.lean",
+            "Cert_nliLp_4491491732_face_3d_LLH.lean",
+            "Cert_nliLp_4491491732_face_3d_LLL.lean",
+        ]),
+        ("Cert_W1Simplex_B0.lean", [
+            "Cert_nliLp_1395142356_face_3d_LLH.lean",
+            "Cert_nliLp_7761782916_face_3d_HHH.lean",
+        ]),
+        ("Cert_W1Simplex_B1.lean", [
+            "Cert_nliLp_1395142356_face_3d_LHH.lean",
+            "Cert_nliLp_1395142356_face_3d_LLL.lean",
+        ]),
+        ("Cert_W1TaumA_B0.lean", [
+            "Cert_nliLp_1642527039_s1_clean_y5.lean",
+            "Cert_nliLp_1642527039_s3_dirty_y2.lean",
+            "Cert_nliLp_1642527039_s4_euler_1d.lean",
+        ]),
+        ("Cert_W1TaumB_B0.lean", [
+            "Cert_nliLp_8082208587_s1_clean_y4.lean",
+            "Cert_nliLp_8082208587_s2_clean_y5.lean",
+            "Cert_nliLp_8082208587_s3_dirty_y2.lean",
+            "Cert_nliLp_8082208587_s4_euler_1d.lean",
+        ]),
+    ],
+    "W2": [
+        ("Cert_W2Cos_B0.lean", [
+            "Cert_nliLp_1550635295_cos_elim.lean",
+            "Cert_nliLp_4306175952_cos_elim.lean",
+            "Cert_nliLp_6410081357_cos_elim.lean",
+            "Cert_nliLp_6987934000_cos_elim.lean",
+            "Cert_nliLp_7409690040_cos_elim.lean",
+        ]),
+        ("Cert_W2Rhazim_B0.lean", [
+            "Cert_nliLp_5957966880_rhazim_cos_S0.lean",
+            "Cert_nliLp_5957966880_rhazim_cos_S6.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S0.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S8.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S9.lean",
+        ]),
+        ("Cert_W2Rhazim_B1.lean", [
+            "Cert_nliLp_5957966880_rhazim_cos_S1.lean",
+            "Cert_nliLp_5957966880_rhazim_cos_S4.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S1.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S11.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S12.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S7.lean",
+        ]),
+        ("Cert_W2Rhazim_B2.lean", [
+            "Cert_nliLp_5957966880_rhazim_cos_S2.lean",
+            "Cert_nliLp_5957966880_rhazim_cos_S5.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S10.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S13.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S4.lean",
+        ]),
+        ("Cert_W2Rhazim_B3.lean", [
+            "Cert_nliLp_5957966880_rhazim_cos_S3.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S2.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S3.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S5.lean",
+            "Cert_nliLp_9251360200_rhazim_cos_S6.lean",
+        ]),
+        ("Cert_W2Sol_B0.lean", [
+            "Cert_nliLp_7394240696_sol_tan_S0.lean",
+            "Cert_nliLp_7394240696_sol_tan_S1.lean",
+            "Cert_nliLp_7394240696_sol_tan_S3.lean",
+            "Cert_nliLp_7394240696_sol_tan_S6.lean",
+        ]),
+        ("Cert_W2Sol_B1.lean", [
+            "Cert_nliLp_7394240696_sol_tan_S2.lean",
+            "Cert_nliLp_7394240696_sol_tan_S4.lean",
+            "Cert_nliLp_7394240696_sol_tan_S5.lean",
+            "Cert_nliLp_7394240696_sol_tan_S7.lean",
+        ]),
+        ("Cert_W2Taum82_B0.lean", [
+            "Cert_nliLp_8248508703_face_3d_252_LL.lean",
+            "Cert_nliLp_8248508703_face_3d_s8_HH.lean",
+        ]),
+        ("Cert_W2Taum82_B1.lean", [
+            "Cert_nliLp_8248508703_face_3d_252_LH_S0.lean",
+            "Cert_nliLp_8248508703_face_3d_s8_LL_S2.lean",
+        ]),
+        ("Cert_W2Taum82_B2.lean", [
+            "Cert_nliLp_8248508703_face_3d_252_HH.lean",
+            "Cert_nliLp_8248508703_face_3d_s8_LH.lean",
+        ]),
+        ("Cert_W2Taum82_B3.lean", [
+            "Cert_nliLp_8248508703_face_3d_252_LH_S1.lean",
+            "Cert_nliLp_8248508703_face_3d_s8_LL_S1.lean",
+        ]),
+    ],
+    "W3": [
+        ("Cert_W3Cos_B0.lean", [
+            "Cert_nliLp_3526497018_cos_elim_S1.lean",
+            "Cert_nliLp_4047599236_cos_elim_S4.lean",
+            "Cert_nliLp_5760733457_cos_elim_S1.lean",
+            "Cert_nliLp_7316455966_cos_elim.lean",
+        ]),
+        ("Cert_W3Cos_B1.lean", [
+            "Cert_nliLp_4047599236_cos_elim_S5.lean",
+            "Cert_nliLp_5000076558_cos_elim_S1.lean",
+            "Cert_nliLp_6725783616_cos_elim_S1.lean",
+            "Cert_nliLp_6725783616_cos_elim_S2.lean",
+        ]),
+        ("Cert_W3Cos_B2.lean", [
+            "Cert_nliLp_1894886027_cos_elim.lean",
+            "Cert_nliLp_3526497018_cos_elim_S2.lean",
+            "Cert_nliLp_5000076558_cos_elim_S3.lean",
+            "Cert_nliLp_6836427086_cos_elim.lean",
+        ]),
+        ("Cert_W3Cos_B3.lean", [
+            "Cert_nliLp_3137600529_cos_elim.lean",
+            "Cert_nliLp_3526497018_cos_elim_S0.lean",
+            "Cert_nliLp_4047599236_cos_elim_S1.lean",
+        ]),
+        ("Cert_W3Cos_B4.lean", [
+            "Cert_nliLp_4047599236_cos_elim_S0.lean",
+            "Cert_nliLp_4047599236_cos_elim_S2.lean",
+            "Cert_nliLp_6284721194_cos_elim.lean",
+            "Cert_nliLp_9641946727_cos_elim.lean",
+        ]),
+        ("Cert_W3Cos_B5.lean", [
+            "Cert_nliLp_3872614111_cos_elim.lean",
+            "Cert_nliLp_5000076558_cos_elim_S0.lean",
+            "Cert_nliLp_5000076558_cos_elim_S4.lean",
+            "Cert_nliLp_5760733457_cos_elim_S0.lean",
+        ]),
+        ("Cert_W3Cos_B6.lean", [
+            "Cert_nliLp_1284543870_cos_elim.lean",
+            "Cert_nliLp_4047599236_cos_elim_S3.lean",
+            "Cert_nliLp_5000076558_cos_elim_S2.lean",
+            "Cert_nliLp_6725783616_cos_elim_S0.lean",
+        ]),
+    ],
+}
+
+WAVE_RETAINED_SINGLETONS: dict[str, frozenset[str]] = {
+    "W1": frozenset({
+        "Cert_nliLp_1642527039_s2_dirty_y1.lean",
+    }),
+    "W2": frozenset({
+        "Cert_nliLp_8248508703_face_3d_s8_LL_S0.lean",
+    }),
+    "W3": frozenset({
+        "Cert_C3_s8_30_y4_c3_mu0.lean",
+        "Cert_nliLp_7863247282_face_3d_HH.lean",
+        "Cert_nliLp_7863247282_face_3d_LH.lean",
+        "Cert_nliLp_7863247282_face_3d_LL.lean",
+        "Cert_nliLp_7863247282_fermat_4d_y5hi_S0.lean",
+        "Cert_nliLp_7863247282_fermat_4d_y5hi_S1.lean",
+        "Cert_nliLp_7863247282_fermat_4d_y5hi_S2.lean",
+        "Cert_nliLp_7863247282_fermat_4d_y5hi_S3.lean",
+        "Cert_nliLp_7863247282_fermat_4d_y5hi_S4.lean",
+        "Cert_nliLp_7863247282_fermat_5d_y56_S11.lean",
+        "Cert_nliLp_7863247282_fermat_5d_y56_S3.lean",
+        "Cert_nliLp_9414951439_cos_elim.lean",
+    }),
+}
+
+_DECL_NAME_RE = re.compile(
+    r"^(?:private\s+)?(?:noncomputable\s+)?(?:def|theorem|lemma|abbrev)\s+([A-Za-z0-9_']+)",
+    re.M,
+)
+
+
+def _merge_shard_files(
+    stage_dir: Path,
+    members: list[str],
+    out_path: Path,
+    namespace: str,
+    wave: str,
+) -> int:
+    """Merge staged zero-Mathlib shards into one balanced `.lean` file preserving exact decls."""
+    imps: list[str] = []
+    opens: list[str] = []
+    sections: list[str] = []
+    sha_inputs: list[str] = []
+    seen_decls: set[str] = set()
+
+    hb_marker = "set_option maxHeartbeats 8000000\n"
+    end_marker = f"\nend {namespace}\n"
+
+    for mname in members:
+        mp = stage_dir / mname
+        if not mp.is_file():
+            raise FileNotFoundError(f"Expected staged shard {mname} in {stage_dir}")
+        txt = mp.read_text(encoding="utf-8")
+        m_sha = re.search(r"^-- INPUT_SHA256:\s*([0-9a-f]+)", txt, re.M)
+        sha_inputs.append(f"{mname}:{m_sha.group(1) if m_sha else emit.sha256_bytes(txt.encode('utf-8'))}")
+        for imp in re.findall(r"^public import (\S+)", txt, re.M):
+            if imp not in imps:
+                imps.append(imp)
+        for op in re.findall(r"^open .+$", txt, re.M):
+            if op not in opens:
+                opens.append(op)
+        hi = txt.find(hb_marker)
+        ei = txt.rfind(end_marker)
+        if hi == -1 or ei == -1:
+            raise ValueError(f"Unexpected shard layout in {mname}")
+        body = txt[hi + len(hb_marker) : ei].strip("\n")
+        for dname in _DECL_NAME_RE.findall(body):
+            if dname in seen_decls:
+                raise ValueError(f"Duplicate declaration `{dname}` merging {mname} into {out_path.name}")
+            seen_decls.add(dname)
+        sections.append(f"/-! ### Consolidated member: `{mname[:-5]}` -/\n\n{body}")
+
+    in_sha = emit.sha256_bytes(("\n".join(sha_inputs) + "\n").encode("utf-8"))
+    hdr = emit.make_header(
+        GENERATOR_ID,
+        in_sha,
+        note=f"Consolidated {wave} shard {out_path.stem} ({len(members)} shards)",
+    )
+    src = (
+        hdr
+        + "module\n\n"
+        + "\n".join(f"public import {m}" for m in imps)
+        + "\n\n@[expose] public section\n\n"
+        + f"namespace {namespace}\n\n"
+        + "\n".join(opens)
+        + "\n\nset_option autoImplicit false\n"
+        + "set_option maxRecDepth 200000\n"
+        + "set_option maxHeartbeats 8000000\n\n"
+        + "\n\n".join(sections)
+        + f"\n\nend {namespace}\n"
+    )
+    emit.assert_safe_lean_source(src, max_lines=2000, forbid_heavy_imports=True)
+    data = src.encode("utf-8")
+    if not out_path.is_file() or out_path.read_bytes() != data:
+        emit.write_lean_file(out_path, src, max_lines=2000, forbid_heavy_imports=True)
+    return len(src.splitlines())
+
+
 def emit_wave_from_seeds(
     wave: str,
     seeds_tar: Path,
@@ -825,16 +1105,17 @@ def emit_wave_from_seeds(
         cfg = idx["waves"][wave]
         out_dir = out_root / wave
         out_dir.mkdir(parents=True, exist_ok=True)
+        stage_dir = td_path / "stage" / wave
+        stage_dir.mkdir(parents=True, exist_ok=True)
         skip = set(cfg.get("skip_files", []))
-        rel_paths: list[str] = []
-        total_lines = 0
+        staged_names: list[str] = []
         summaries = []
         for cert_name in cfg["certs"]:
             if any(tid in cert_name for tid in RETIRED_TIER3_IDS):
                 continue
             jp = td_path / "certs_json" / cert_name
             s = emit_cert_json_sharded(
-                jp, out_dir, cfg["namespace"],
+                jp, stage_dir, cfg["namespace"],
                 max_evals=cfg["max_evals"],
                 max_batch_evals=cfg.get("max_batch_evals", 8),
                 engine=engine,
@@ -847,10 +1128,36 @@ def emit_wave_from_seeds(
                     continue
                 _apply_shard_speedups(fp)
                 kept.append(f)
-                total_lines += f["lines"]
-                rel_paths.append(str(fp.relative_to(out_dir)))
+                staged_names.append(fp.name)
             s["files"] = kept
             summaries.append(s)
+
+        rel_paths: list[str] = []
+        total_lines = 0
+        groups = WAVE_CONSOLIDATION_GROUPS.get(wave, []) if engine == "flat56" else []
+        merged_members: set[str] = set()
+        for merged_name, members in groups:
+            for m in members:
+                if m in merged_members:
+                    raise ValueError(f"Shard {m} assigned to multiple consolidation groups in {wave}")
+                merged_members.add(m)
+            nlines = _merge_shard_files(stage_dir, members, out_dir / merged_name, cfg["namespace"], wave)
+            total_lines += nlines
+            rel_paths.append(merged_name)
+
+        retained_singletons = WAVE_RETAINED_SINGLETONS.get(wave) if engine == "flat56" else None
+        for fname in sorted(staged_names):
+            if fname in merged_members:
+                continue
+            if retained_singletons is not None and fname not in retained_singletons:
+                continue
+            src_bytes = (stage_dir / fname).read_bytes()
+            dst = out_dir / fname
+            if not dst.is_file() or dst.read_bytes() != src_bytes:
+                dst.write_bytes(src_bytes)
+            total_lines += src_bytes.decode("utf-8").count("\n")
+            rel_paths.append(fname)
+
         rel_paths.sort()
         if manifest_dir is not None:
             mpath = manifest_dir / f"manifest_lp_{wave.lower()}.sha256"
