@@ -23,33 +23,33 @@ The mathematical blueprint is Hales' *Dense Sphere Packings* (Cambridge, 2012), 
 
 ## Original Flyspeck vs. This Lean 4 Proof
 
-| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.3`) |
+| Metric | Flyspeck (2014) | Lean 4 Proof (`v2.4`) |
 |---|---|---|
 | **Proof Assistant** | HOL Light + Isabelle/HOL | Lean 4 + Mathlib |
 | **Axioms / TCB** | Cross-prover + `by eval` | Standard Three only |
-| **Independent Check** | OCaml + SML kernels | `FastReplay` (`20m 18s` / `1.68 h`) |
-| **Hand-Written LOC** | ~701.6k | 327.4k (`431` files; `+ 282.4k` tracked generated in `599` files = `609.8k` total) |
-| **Cold Build (`CPU·h`)** | ~5,000+ | 3.07 (`24m 17s` wall) |
-| **Peak RAM** | Multi-GB | 5.83 GiB build (`11.95 GiB` total) / 5.04 GiB replay |
+| **Independent Check** | OCaml + SML kernels | `FastReplay` (`15m 19s` / `1.26 h`) |
+| **Hand-Written LOC** | ~701.6k | 345.6k (`441` files; `+ 252.0k` tracked generated in `358` files = `597.6k` total) |
+| **Cold Build (`CPU·h`)** | ~5,000+ | 2.63 (`19m 33s` `-j6` / `17m 07s` `-j9`) |
+| **Peak RAM** | Multi-GB | 2.95 GiB build (`9.07 GiB` total `-j6`) / 1.99 GiB replay |
 | **Tame Graphs (Phase 2)** | 19,715 | 576 |
 | **Linear Programs (Phase 3)** | ~50,000 LPs | 7,125 leaves |
-| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 1.07 h build / 0.73 h replay |
+| **Nonlinear Ineqs (Phase 4)** | ~985 (millions of leaves) | 0.93 h build / 0.59 h replay |
 | **Top-Level Statement** | Flyspeck bound | Flyspeck + SAIR + [`lean-eval` (Accepted)](https://lean-lang.org/eval/problems/kepler_conjecture/) |
 
 ---
 
-## 5-Pillar Architecture (`v2.3` / `8facb18`, `1,019` Modules in `Kepler.Spec`)
+## 5-Pillar Architecture (`v2.4` / `b3f15c8`, `788` Modules in `Kepler.Spec`)
 
-| Pillar | Scope | Tracked (`1,030`f / `609.8k`: hw + gen) | Lake Mod-Wall | `FastReplay` |
+| Pillar | Scope | Tracked (`799`f / `597.6k`: hw + gen) | Lake Mod-Wall | `FastReplay` |
 |---|---|---:|---:|---:|
 | **Apex & Bridges** | `Statement`, `DensityBridge`, `Assembly`, `Final`, `Spec` | `5` / `1.3k` (`5` hw + `0` gen) | `0.002 h` | `0.003 h` |
-| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` (`5` hw + `0` gen) | `0.003 h` | `0.002 h` |
-| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `137` / `137.4k` (`102` hw `95.7k` + `35` gen `41.7k`) | `0.444 h` | `0.314 h` |
-| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `181` / `154.6k` (`49` hw `46.9k` + `132` gen `107.6k`) | `0.575 h` | `0.478 h` |
-| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `84` / `55.7k` (`49` hw `39.4k` + `35` gen `16.3k`) | `0.195 h` | `0.152 h` |
-| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `618` / `258.0k` (`221` hw `141.3k` + `397` gen `116.7k`) | `1.068 h` | `0.726 h` |
+| **1. `Kepler/Geom/`** | Volumes, solid/dihedral angles, Cayley–Menger | `5` / `2.8k` (`5` hw + `0` gen) | `0.003 h` | `0.003 h` |
+| **2. `Kepler/Text/`** | Hypermaps, fans, trig, packing, `Quad/PentHexDirect` | `132` / `123.0k` (`109` hw `105.0k` + `23` gen `18.0k`) | `0.273 h` | `0.153 h` |
+| **3. `Kepler/Graphs/`** | `StaticPeel` Jordan-peeling + `StaticCert` Iso-DAG | `182` / `157.6k` (`50` hw `50.1k` + `132` gen `107.5k`) | `0.477 h` | `0.397 h` |
+| **4. `Kepler/LP/`** | `DenseCore` Farkas dual + `GeoCore` + `Tables` + `Model` | `88` / `63.0k` (`49` hw `42.1k` + `39` gen `20.9k`) | `0.175 h` | `0.113 h` |
+| **5. `Kepler/Nli/`** | `Analytic56/Lp/Tetra/Ext`, `Fermat5D`, `BernPoly`, Masters | `387` / `249.9k` (`223` hw `144.3k` + `164` gen `105.6k`) | `0.928 h` | `0.588 h` |
 
-Per the 2026-12-20 decision (`8facb18`), all `599` active generated certificate `.lean` files (`282.4k` LOC / `58.24 MB`) are tracked directly in git so ordinary verifiers need no code generation step; `codegen/` seeds (`35.10 MiB` compressed) and `manifest*.sha256` files (`21` manifests across `24` active registry rows) are retained as developer/maintainer regeneration & SHA-256 audit tools (`599 / 599` reproduced bit-for-bit via `materialize_certs.py --all --verify`).
+Per the 2026-12-20 decision (`8facb18`), all `358` active generated certificate `.lean` files (`252.0k` LOC / `56.94 MB`) are tracked directly in git so ordinary verifiers need no code generation step; `codegen/` seeds (`34.90 MiB` compressed) and `manifest*.sha256` files (`21` manifests) are retained as developer/maintainer regeneration & SHA-256 audit tools (`358 / 358` reproduced bit-for-bit via `materialize_certs.py --all --verify`).
 
 ---
 
@@ -78,7 +78,7 @@ kepler-lean4/
 │   └── scripts/{AxiomAudit,FastReplay}.lean # Standard-Three audit & zero-`unsafe` bare-kernel replay
 └── docs/
     ├── AUDIT.md                     # Reproducibility & attested audit dossier
-    ├── priority-queue.md            # Live engineering ledger & v2.3 roadmap
+    ├── priority-queue.md            # Live engineering ledger & v2.4 summary
     ├── architecture.md              # 5-pillar certificate architecture & TCB
     ├── statement-fidelity.md        # Flyspeck & 3-in-1 statement audit
     ├── submission-readiness.md        # External platform & Mathlib/OSS roadmap
@@ -89,9 +89,9 @@ kepler-lean4/
 
 ## Verifying & Reproducing From a Clean Clone
 
-Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12` (optional, for static gates / `verify.py` / `run_leanchecker.py`). **No C/C++17, GLPK, or `codegen/` step is required for ordinary verification** — all `599` active generated certificate `.lean` files are tracked directly in git (`8facb18`).
+Requirements: [elan](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.37.0`) and Python `≥ 3.12` (optional, for static gates / `verify.py` / `run_leanchecker.py`). **No C/C++17, GLPK, or `codegen/` step is required for ordinary verification** — all `358` active generated certificate `.lean` files are tracked directly in git.
 
-> `defaultTargets = ["KeplerSpec"]` builds the full proof. On machines with `≤ 36 GB` RAM, pass `LEAN_NUM_THREADS=6`; do NOT invoke `lake build Kepler` (wildcard glob).
+> `defaultTargets = ["KeplerSpec"]` builds the full proof. On machines with `≤ 36 GB` RAM, pass `LEAN_NUM_THREADS=6` (or `9` on 12-core / 36 GiB hosts); do NOT invoke `lake build Kepler` (wildcard glob).
 
 ```sh
 # 1. Standard Lake build (`KeplerSpec`, covering Kepler.Final) + Standard-Three `#print axioms`
@@ -104,7 +104,7 @@ python3 scripts/check_acceptance_targets.py
 python3 scripts/check_antipatterns.py
 python3 scripts/check_codegen.py
 
-# 3. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~20m 18s)
+# 3. Independent bare C++ kernel replay across all Kepler.Spec modules (`FastReplay`, ~15m 19s)
 python3 scripts/run_leanchecker.py --root Kepler.Spec --fast-replay --max-workers 5 --max-ram-gb 24 --resume --state-file /tmp/lc_final.json
 ```
 
