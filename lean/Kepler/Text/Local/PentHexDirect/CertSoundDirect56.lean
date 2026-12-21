@@ -1876,6 +1876,51 @@ theorem lagNum1Direct_pos_ph (cDih : ℝ) (cS : SI) (hcS : V2Sound.siMem cS cDih
             rw [hFe x, hUe x hs, hVe x hs, hWe x hs]; unfold lagrangeNum1Target5; rw [rho_eq, rho_eq, rho_eq]; congr 1 <;> ring⟩
   exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
 
+/-- Direct Lagrange `y5`-derivative `num1` target. -/
+noncomputable def lagrangeNum1Y5Target5 (cDih : ℝ) (x : Fin 6 → ℝ) : ℝ :=
+  num1 ((1 / 2 : ℝ) * rho (x 1) - cDih) ((1 / 2 : ℝ) * rho (x 2) - cDih)
+    ((1 / 2 : ℝ) * rho (x 0) + cDih)
+    (xrr (x 0) (x 2) (x 4)) (xrr (x 0) (x 1) (x 5)) (xrr (x 1) (x 2) (x 3))
+
+/-- Direct Lagrange `y5`-derivative `num1` positivity. -/
+theorem lagNum1Y5Direct_pos_ph (cDih : ℝ) (cS : SI) (hcS : V2Sound.siMem cS cDih)
+    (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hchk : checkPhTreeDirect [evPhLagNum1Y5Of cS] symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) →
+      0 < lagrangeNum1Y5Target5 cDih x := by
+  have hsp : PhDirectSpec root (evPhLagNum1Y5Of cS) (lagrangeNum1Y5Target5 cDih) := by
+    refine ⟨fun cur _ _ R hv _ hev => ?_⟩
+    have hb := V2Sound.mkSBox56_ok hv
+    unfold evPhLagNum1Y5Of at hev
+    simp only [bool_casesOn_ite, siAddK_eq, siMul56K_eq, siSubK_eq] at hev
+    have hy0 := ph_mkCoord0_encl hb; have hy1 := ph_mkCoord1_encl hb; have hy2 := ph_mkCoord2_encl hb
+    have hy3 := ph_mkCoord3_encl hb; have hy4 := ph_mkCoord4_encl hb; have hy5 := ph_mkCoord5_encl hb
+    have hr := fun i : Fin 6 => V2Sound.siMem_mul56
+      (V2Sound.siMem_add V2Sound.siMem_one (V2Sound.siMem_mul56 (V2Sound.siMem_sub (hb.c_mem i) ph_siMem_two) ph_siMem_rhoSlope)) ph_siMem_half
+    have he0 := ph_linAff0_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) ((1 / 2 : ℝ) + cDih) ph_siMem_halfRhoSlope
+      (by rw [show (1 / 2 : ℝ) + cDih + (V2Sound.boxMidV2 cur 0 - 2) * ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) =
+            (1 + (V2Sound.boxMidV2 cur 0 - 2) * ((25 / 13 : ℝ) * const1)) * (1 / 2) + cDih by ring]; exact V2Sound.siMem_add (hr 0) hcS)
+    have he1 := ph_linAff1_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) ((1 / 2 : ℝ) - cDih) ph_siMem_halfRhoSlope
+      (by rw [show (1 / 2 : ℝ) - cDih + (V2Sound.boxMidV2 cur 1 - 2) * ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) =
+            (1 + (V2Sound.boxMidV2 cur 1 - 2) * ((25 / 13 : ℝ) * const1)) * (1 / 2) - cDih by ring]; exact V2Sound.siMem_sub (hr 1) hcS)
+    have he2 := ph_linAff2_encl (b := cur) ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) ((1 / 2 : ℝ) - cDih) ph_siMem_halfRhoSlope
+      (by rw [show (1 / 2 : ℝ) - cDih + (V2Sound.boxMidV2 cur 2 - 2) * ((1 / 2 : ℝ) * ((25 / 13 : ℝ) * const1)) =
+            (1 + (V2Sound.boxMidV2 cur 2 - 2) * ((25 / 13 : ℝ) * const1)) * (1 / 2) - cDih by ring]; exact V2Sound.siMem_sub (hr 2) hcS)
+    split at hev
+    · cases hev
+    · rename_i u hu; obtain ⟨fu, hU, hUe⟩ := phXrrJetK_sound hb hy1 hy2 hy3 hu
+      split at hev
+      · cases hev
+      · rename_i v hv'; obtain ⟨fv, hV, hVe⟩ := phXrrJetK_sound hb hy0 hy2 hy4 hv'
+        split at hev
+        · cases hev
+        · rename_i w hw; obtain ⟨fw, hW, hWe⟩ := phXrrJetK_sound hb hy0 hy1 hy5 hw
+          injection hev with hR; subst hR
+          obtain ⟨f, hF, hFe⟩ := phNum1JetK_sound hb he1 he2 he0 hV hW hU
+          exact ⟨f, hF, fun x hs => by
+            rw [hFe x, hUe x hs, hVe x hs, hWe x hs]; unfold lagrangeNum1Y5Target5; rw [rho_eq, rho_eq, rho_eq]; congr 1 <;> ring⟩
+  exact checkPhTreeDirect_single_sound hsp symPairs tree hchk
+
 /-- Family 7: Direct dihedral-ratio polynomial positivity (replaces `dihRatioPoly_pos_flat56_56`). -/
 theorem dihRatioPolyDirect_pos_ph (rSq : ℝ) (fourRSqS : SI) (h4r : V2Sound.siMem fourRSqS (4 * rSq))
     (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)

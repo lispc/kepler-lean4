@@ -110,6 +110,80 @@ def py_mk_lag_num1(c_dih: F):
     return p0 + bu + bv + bw + br1 + br2 + br3 + be + body
 
 
+def py_mk_lag_num1_y5(c_dih: F):
+    """Exact op-for-op match for `CertCore56.evPhLagNum1Y5Of` (`d/dy5` sign)."""
+    p0 = E.py_lp_prelude()
+    bu = E.py_xrr_block(1, 2, 3, 24)
+    bv = E.py_xrr_block(0, 2, 4, 31)
+    bw = E.py_xrr_block(0, 1, 5, 38)
+    br0 = E.py_rho_block(0, 45)
+    br1 = E.py_rho_block(1, 48)
+    br2 = E.py_rho_block(2, 51)
+    be = [
+        mkc(F(1, 2)), mkc(c_dih),
+        mk2(4, 47, 54), mk2(2, 56, 55),
+        mk2(4, 50, 54), mk2(3, 58, 55),
+        mk2(4, 53, 54), mk2(3, 60, 55),
+    ]
+    body = [
+        mkc(F(8)), mkc(F(16)),
+        mk2(3, 63, 37), mk2(3, 62, 44), mk2(3, 62, 30),
+        mk2(4, 64, 59), mk2(4, 65, 61), mk2(4, 66, 57),
+        mk2(3, 67, 68), mk2(3, 70, 69), mk2(4, 37, 71),
+        mk2(3, 44, 30), mk2(3, 61, 57), mk2(4, 73, 74), mk2(4, 75, 62),
+        mk2(3, 72, 76), mk2(4, 77, 16),
+    ]
+    return p0 + bu + bv + bw + br0 + br1 + br2 + be + body
+
+
+def py_mk_lin3d_ear_sol(
+    d3_0: F, s3_0: F, s3_1: F,
+    c0: F, cy0: F, cy1: F, cy2: F, c3: F, sig: int,
+):
+    """Exact `sol`-factored 3D ear taum DAG (`5T1_Ear`, `6T1_Ear`, matches `FastJet3.evPh3EarSol`)."""
+    t0, t1, t2 = sig % 4, (sig // 4) % 4, (sig // 16) % 4
+    pre = py_lin3d_delta_prefix(d3_0, s3_0, s3_1, F(2), F(0), F(2), F(0))
+    bS = [
+        mks(65),
+        mk2(2, 45, 6),
+        mk2(2, 32, 38),
+        mk2(2, 68, 44),
+        mk2(2, 67, 69),
+        mk2(4, 66, 14),
+    ]
+    b0 = 72
+    d0 = py_lin3d_dih_block(0, t0, b0); idx0 = b0 + len(d0) - 1
+    b1 = b0 + len(d0)
+    d1 = py_lin3d_dih_block(1, t1, b1); idx1 = b1 + len(d1) - 1
+    b2 = b1 + len(d1)
+    d2 = py_lin3d_dih_block(2, t2, b2); idx2 = b2 + len(d2) - 1
+    bs = b2 + len(d2)
+    bSol = [
+        mk2(4, 1, 2), mk2(4, 0, bs), mk2(4, bs + 1, 14),
+        mk2(4, 0, 46), mk2(4, 1, 50), mk2(2, bs + 3, bs + 4),
+        mk2(4, 2, 54), mk2(2, bs + 5, bs + 6), mk2(2, bs + 2, bs + 7),
+        mk2(5, bs + 8, 0), mk2(4, 66, bs + 9), mk2(11, bs + 10, 0), mk2(4, bs + 11, 14),
+    ]
+    br = bs + len(bSol)
+    r0 = E.py_rho_block(0, br);     ir0 = br + 2
+    r1 = E.py_rho_block(1, br + 3); ir1 = br + 5
+    r2 = E.py_rho_block(2, br + 6); ir2 = br + 8
+    bt = br + 9
+    bTail = [
+        mk2(3, ir0, 13), mk2(3, ir1, 13), mk2(3, ir2, 13),
+        mk2(4, bt, idx0), mk2(4, bt + 1, idx1), mk2(4, bt + 2, idx2),
+        mk2(2, bt + 3, bt + 4), mk2(2, bt + 6, bt + 5),
+        mk2(2, bs + 12, bt + 7),
+        mk2(3, bt + 8, 20),
+        mkc(c0), mk2(2, bt + 9, bt + 10),
+        mkc(cy0), mk2(4, bt + 12, 0), mk2(2, bt + 11, bt + 13),
+        mkc(cy1), mk2(4, bt + 15, 1), mk2(2, bt + 14, bt + 16),
+        mkc(cy2), mk2(4, bt + 18, 2), mk2(2, bt + 17, bt + 19),
+        mkc(c3), mk2(4, bt + 21, 31), mk2(2, bt + 20, bt + 22),
+    ]
+    return pre + bS + d0 + d1 + d2 + bSol + r0 + r1 + r2 + bTail
+
+
 def py_mk_lag_taum(c_dih: F, r1: F, c0: F, sig: int):
     t0, t1, t2 = sig % 4, (sig // 4) % 4, (sig // 16) % 4
     p0 = E.py_lp_prelude()
@@ -851,19 +925,51 @@ def sp_lit(sp: list[tuple[int, int]]) -> str:
     return "[" + ", ".join(f"({a}, {b})" for a, b in sp) + "]"
 
 
+def _mode_chk_eq(mode: str, adapters_expr: str) -> tuple[str, str]:
+    if mode == "direct":
+        return f"checkPhTreeDirect {adapters_expr}", "checkPhTreeDirect"
+    if mode == "j3":
+        return f"checkPhTree3 {adapters_expr}", "checkPhTree3"
+    if mode == "j4e":
+        return f"checkPhTree4 false {adapters_expr}", "checkPhTree4"
+    if mode == "j4p":
+        return f"checkPhTree4 true {adapters_expr}", "checkPhTree4"
+    if mode == "j5":
+        return f"checkPhTree5 {adapters_expr}", "checkPhTree5"
+    raise ValueError(f"Unknown mode: {mode}")
+
+
+def _mode_import(mode: str) -> str:
+    if mode == "direct":
+        return "Kepler.Text.Local.PentHexDirect.CertCore56"
+    if mode == "j3":
+        return "Kepler.Text.Local.PentHexDirect.FastJet3"
+    if mode in ("j4e", "j4p"):
+        return "Kepler.Text.Local.PentHexDirect.FastJet4"
+    if mode == "j5":
+        return "Kepler.Text.Local.PentHexDirect.FastJet5"
+    raise ValueError(f"Unknown mode: {mode}")
+
+
 def emit_flat56_batched(
     prefix: str, adapters_expr: str, box_name: str, tree_name: str, thm_name: str,
     root_box: list[tuple[F, F]], tree: dict, sym_pairs: list[tuple[int, int]],
     max_batch_evals: int = 8,
     direct: bool = False,
+    mode: str | None = None,
 ) -> str:
     decls: list[str] = []
     counter = [0]
     def fresh() -> int:
         i = counter[0]; counter[0] += 1; return i
 
-    chk_prefix = f"checkPhTreeDirect {adapters_expr}" if direct else f"checkLpTreeFlat56 {adapters_expr} none"
-    eq_prefix = "checkPhTreeDirect" if direct else "checkLpTreeFlat56"
+    eff_mode = mode if mode is not None else ("direct" if direct else "flat")
+    if eff_mode == "flat":
+        chk_prefix, eq_prefix = f"checkLpTreeFlat56 {adapters_expr} none", "checkLpTreeFlat56"
+        use_shrink = False
+    else:
+        chk_prefix, eq_prefix = _mode_chk_eq(eff_mode, adapters_expr)
+        use_shrink = True
 
     def rec(cur_box: list[tuple[F, F]], node: dict, cur_sp: list[tuple[int, int]], is_root: bool):
         ev = tree_eval_count(node)
@@ -875,7 +981,7 @@ def emit_flat56_batched(
             hname = thm_name if is_root else f"{prefix}_h{idx}"
             vis = "" if is_root else "private "
             decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(cur_box)}")
-            decls.append(f"noncomputable def {tname} : LpTreeL2Plus :=\n{format_tree(node, direct=direct)}")
+            decls.append(f"noncomputable def {tname} : LpTreeL2Plus :=\n{format_tree(node, direct=use_shrink)}")
             decls.append(
                 f"{vis}theorem {hname} : {chk_prefix} {sp_s} {xname} {tname} = true := by decide +kernel"
             )
@@ -904,7 +1010,7 @@ def emit_flat56_batched(
         if k == "monoPin":
             dim, to_hi = node["dim"], node["toHi"]
             th = "true" if to_hi else "false"
-            sq = shrink_sqrts(node["sqrts"]) if direct else node["sqrts"]
+            sq = shrink_sqrts(node["sqrts"]) if use_shrink else node["sqrts"]
             bC = list(cur_box)
             v = cur_box[dim][1] if to_hi else cur_box[dim][0]
             bC[dim] = (v, v)
@@ -928,7 +1034,7 @@ def emit_flat56_batched(
 
         if k == "concaveSplit":
             dim = node["dim"]
-            sq = shrink_sqrts(node["sqrts"]) if direct else node["sqrts"]
+            sq = shrink_sqrts(node["sqrts"]) if use_shrink else node["sqrts"]
             bLo = list(cur_box); bLo[dim] = (cur_box[dim][0], cur_box[dim][0])
             bHi = list(cur_box); bHi[dim] = (cur_box[dim][1], cur_box[dim][1])
             spLo = [p for p in cur_sp if p[1] != dim]
@@ -963,10 +1069,11 @@ class ShardEmitter:
         self.manifest: dict[Path, str] = {}
         self.all_mods: list[str] = []
 
-    def write_mod(self, mod_name: str, extra_imports: list[str], body: str) -> None:
+    def write_mod(self, mod_name: str, extra_imports: list[str], body: str, base_imports: list[str] | None = None) -> None:
         hdr = emit.make_header("codegen/penthex_direct/emit_penthex_direct.py", self.input_sha)
+        b_imps = base_imports if base_imports is not None else ["Kepler.Text.Local.PentHexDirect.CertCore56"]
         imps = "\n".join(
-            f"public import {m}" for m in ["Kepler.Text.Local.PentHexDirect.CertCore56"] + extra_imports
+            f"public import {m}" for m in b_imps + extra_imports
         )
         src = (
             f"{hdr}module\n\n"
@@ -996,14 +1103,17 @@ class ShardEmitter:
         max_pack_loc: int = 1880,
         max_batch_evals: int = 16,
         direct: bool = False,
+        mode: str | None = None,
     ) -> list[str]:
+        eff_mode = mode if mode is not None else ("direct" if direct else "flat")
+        b_imps = ["Kepler.Text.Local.PentHexDirect.CertCore56"] if eff_mode == "flat" else [_mode_import(eff_mode)]
         if tree_eval_count(tree) <= max_pack_evals:
             body = emit_flat56_batched(
                 prefix, adapters_expr, box_name, tree_name, thm_name,
-                root_box, tree, sym_pairs, max_batch_evals=max_batch_evals, direct=direct,
+                root_box, tree, sym_pairs, max_batch_evals=max_batch_evals, mode=eff_mode,
             )
             if body.count("\n") + 32 <= max_pack_loc:
-                self.write_mod(base_mod, [], body)
+                self.write_mod(base_mod, [], body, base_imports=b_imps)
                 return [base_mod]
 
         shards: list[dict] = []
@@ -1029,12 +1139,14 @@ class ShardEmitter:
             body = emit_flat56_batched(
                 f"{prefix}s{sid}", adapters_expr,
                 f"{prefix}_sb{sid}", f"{prefix}_st{sid}", f"{prefix}_sh{sid}",
-                sh["box"], sh["node"], sh["sp"], max_batch_evals=max_batch_evals, direct=direct,
+                sh["box"], sh["node"], sh["sp"], max_batch_evals=max_batch_evals, mode=eff_mode,
             )
             rendered.append((ev, body.count("\n") + 1, body))
 
-        chk_prefix = f"checkPhTreeDirect {adapters_expr}" if direct else f"checkLpTreeFlat56 {adapters_expr} none"
-        eq_prefix = "checkPhTreeDirect" if direct else "checkLpTreeFlat56"
+        if eff_mode == "flat":
+            chk_prefix, eq_prefix = f"checkLpTreeFlat56 {adapters_expr} none", "checkLpTreeFlat56"
+        else:
+            chk_prefix, eq_prefix = _mode_chk_eq(eff_mode, adapters_expr)
 
         decls: list[str] = []
         cnt = [0]
@@ -1078,7 +1190,7 @@ class ShardEmitter:
         # Sort bins so the lightest bin carries the root bisect assembly
         bins.sort(key=lambda b: (b["ev"], b["loc"]))
         if len(bins) == 1 and bins[0]["loc"] + asm_loc <= max_pack_loc + 20:
-            self.write_mod(base_mod, [], "\n".join(bins[0]["parts"]) + "\n" + asm_body)
+            self.write_mod(base_mod, [], "\n".join(bins[0]["parts"]) + "\n" + asm_body, base_imports=b_imps)
             return [base_mod]
 
         # If lightest bin can absorb asm_body, merge into base_mod; else keep wrapper
@@ -1088,19 +1200,19 @@ class ShardEmitter:
             emitted: list[str] = []
             for idx, b in enumerate(child_bins):
                 smod = f"{base_mod}S{idx}"
-                self.write_mod(smod, [], "\n".join(b["parts"]))
+                self.write_mod(smod, [], "\n".join(b["parts"]), base_imports=b_imps)
                 emitted.append(smod)
             extra = [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in emitted]
-            self.write_mod(base_mod, extra, "\n".join(root_bin["parts"]) + "\n" + asm_body)
+            self.write_mod(base_mod, extra, "\n".join(root_bin["parts"]) + "\n" + asm_body, base_imports=b_imps)
             return emitted + [base_mod]
 
         emitted = []
         for idx, b in enumerate(bins):
             smod = f"{base_mod}S{idx}"
-            self.write_mod(smod, [], "\n".join(b["parts"]))
+            self.write_mod(smod, [], "\n".join(b["parts"]), base_imports=b_imps)
             emitted.append(smod)
         extra = [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in emitted]
-        self.write_mod(base_mod, extra, asm_body)
+        self.write_mod(base_mod, extra, asm_body, base_imports=b_imps)
         return emitted + [base_mod]
 
 
@@ -1125,9 +1237,10 @@ def ch_lin3_ear(d3_0: F, s3_0: F, s3_1: F):
     return f
 
 
-def mk_ear_lin3_expr(d3_0: F, s3_0: F, s3_1: F, c0: F, cy0: F, cy1: F, cy2: F, c3: F) -> str:
+def mk_ear_lin3_expr(d3_0: F, s3_0: F, s3_1: F, c0: F, cy0: F, cy1: F, cy2: F, c3: F, fast3: bool = False) -> str:
     args = " ".join(mkQ_lit(v) for v in (d3_0, s3_0, s3_1, c0, cy0, cy1, cy2, c3))
-    return f"(evPhEarLin3 {args})"
+    fn = "evPh3EarSolQR" if fast3 else "evPhEarLin3"
+    return f"({fn} {args})"
 
 
 def mk_lin3_delta_expr(d3_0: F, s3_0: F, s3_1: F, d4_0: F, s4: F, d5_0: F, s5: F, c_thr: F, neg: bool) -> str:
@@ -1139,6 +1252,16 @@ def mk_linear_expr(c0: F, cy: list[F], direct: bool = True) -> str:
     args = " ".join(mkQ_lit(v) for v in [c0] + cy)
     fn_name = "evPhLinear" if direct else "mkPhLinear"
     return f"({fn_name} {args})"
+
+
+def mk_linear3_expr(c0: F, c1: F, c2: F, c3: F) -> str:
+    args = " ".join(mkQ_lit(v) for v in (c0, c1, c2, c3))
+    return f"(evPh3LinearQR {args})"
+
+
+def mk_linear5_expr(c0: F, cy: list[F]) -> str:
+    args = " ".join(mkQ_lit(v) for v in (c0, cy[0], cy[1], cy[2], cy[4], cy[5]))
+    return f"(evPh5LinearQR {args})"
 
 
 def main() -> int:
@@ -1224,6 +1347,16 @@ def main() -> int:
         print(f"  lagNum1(33/200): {ev} evals {st}")
         small_parts.append(emit_flat56_batched("lagN1", "[evPhLagNum1]", "boxPhLagNum1", "treePhLagNum1", "certPhLagNum1", b_num1, t, [(1, 2)], max_batch_evals=16, direct=True))
 
+        d243, d264 = F(243, 100), F(264, 100)
+        for tag, bnm, pfx, bx in [
+            ("lagN1Y5PP",   "LagNum1Y5PP",   "ln5pp", [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, d301), (hi, d301)]),
+            ("lagN1Y5SPLo", "LagNum1Y5SPLo", "ln5lo", [(lo, d243), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d301)]),
+            ("lagN1Y5SPHi", "LagNum1Y5SPHi", "ln5hi", [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (d264, d301)]),
+        ]:
+            t, ev, st = solve1(lambda _: py_mk_lag_num1_y5(cd), ch0, bx, [], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
+            print(f"  {tag}(33/200): {ev} evals {st}")
+            small_parts.append(emit_flat56_batched(pfx, "[evPhLagNum1Y5]", f"boxPh{bnm}", f"treePh{bnm}", f"certPh{bnm}", bx, t, [], max_batch_evals=16, direct=True))
+
         b_az = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (lo, lo)]
         t, ev, st = solve1(lambda _: py_mk_dih_ratio_poly(F(37, 200) ** 2), ch0, b_az, [(1, 2)], valid_tags=TAGS_ZERO, use_chol=True, use_strong=False)
         print(f"  5T1_az_ratio: {ev} evals {st}")
@@ -1243,7 +1376,7 @@ def main() -> int:
         )
 
     # =========================================================================
-    # 2. 6T1 shared deriv + infeas + deltaY corners (`CertSmall6.lean` folded into `Cert6EarB1`)
+    # 2. 6T1 shared deriv + infeas + deltaY corners (`CertSmall6.lean`)
     # =========================================================================
     small6_parts: list[str] = []
     if want("CertSmall6"):
@@ -1284,152 +1417,106 @@ def main() -> int:
     b3d = [(lo, hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
 
     # =========================================================================
-    # 3. 1A Certificates (5 families: std5, pent_diag, pent_pro) — Direct SJet56!
-    #    (folds `Cert1AEar` + `Cert1AEarDiag` into `Cert1AEar`!)
+    # 3. 1A Certificates — FastJet4 (Ear) & FastJet5 (Mid)!
     # =========================================================================
     ear1a_parts: list[str] = []
-    for mod, pfx, ad, nm, c0, box, chooser, sym, vtags in [
-        ("Cert1AEar",     "c1ae",  "[evPh1AEar]",     "1AEar",     F(-103, 1000),  [(lo,hi),(lo,hi),(lo,hi),(hi,d301),(lo,lo),(lo,lo)],      ch_ear56, [(1,2)], TAGS_EAR56),
-        ("Cert1AEarDiag", "c1aed", "[evPh1AEarDiag]", "1AEarDiag", F(-1135, 10000),[(lo,hi),(lo,hi),(lo,hi),(d28284,d301),(lo,lo),(lo,lo)],  ch_ear56, [(1,2)], TAGS_EAR56),
-        ("Cert1AMid",     "c1am",  "[evPh1AMid]",     "1AMid",     F(-2759, 10000),[(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
-        ("Cert1AMidDiag", "c1amd", "[evPh1AMidDiag]", "1AMidDiag", F(-43, 100),    [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(d28284,d301),(d28284,d301)], ch_mid5, [(1,2)], TAGS_MID5),
-        ("Cert1AMidPro",  "c1amp", "[evPh1AMidPro]",  "1AMidPro",  F(-44, 100),    [(lo,hi),(lo,hi),(lo,hi),(hi,hi),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
+    for mod, pfx, ad, mode, nm, c0, box, chooser, sym, vtags in [
+        ("Cert1AEar",     "c1ae",  "[evPh4_1AEar]",     "j4e", "1AEar",     F(-103, 1000),  [(lo,hi),(lo,hi),(lo,hi),(hi,d301),(lo,lo),(lo,lo)],      ch_ear56, [(1,2)], TAGS_EAR56),
+        ("Cert1AEarDiag", "c1aed", "[evPh4_1AEarDiag]", "j4e", "1AEarDiag", F(-1135, 10000),[(lo,hi),(lo,hi),(lo,hi),(d28284,d301),(lo,lo),(lo,lo)],  ch_ear56, [(1,2)], TAGS_EAR56),
+        ("Cert1AMid",     "c1am",  "[evPh5_1AMid]",     "j5",  "1AMid",     F(-2759, 10000),[(lo,hi),(lo,hi),(lo,hi),(lo,lo),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
+        ("Cert1AMidDiag", "c1amd", "[evPh5_1AMidDiag]", "j5",  "1AMidDiag", F(-43, 100),    [(lo,hi),(lo,hi),(lo,hi),(lo,lo),(d28284,d301),(d28284,d301)], ch_mid5, [(1,2)], TAGS_MID5),
+        ("Cert1AMidPro",  "c1amp", "[evPh5_1AMidPro]",  "j5",  "1AMidPro",  F(-44, 100),    [(lo,hi),(lo,hi),(lo,hi),(hi,hi),(hi,d301),(hi,d301)],    ch_mid5,  [(1,2)], TAGS_MID5),
     ]:
         if not want(mod):
             continue
         t, ev, st = solve1(lambda sig, _c0=c0: E.py_mk_euler_taum_nodes(F(0), _c0, [F(0)]*6, sig), chooser, box, sym, valid_tags=vtags, use_chol=True, use_strong=True)
         print(f"  {nm}: {ev} evals {st}")
         if mod in ("Cert1AEar", "Cert1AEarDiag"):
-            ear1a_parts.append(emit_flat56_batched(pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, direct=True))
+            ear1a_parts.append(emit_flat56_batched(pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, mode=mode))
         else:
-            em.emit_sharded(mod, pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, direct=True)
+            em.emit_sharded(mod, pfx, ad, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, mode=mode)
     if ear1a_parts:
-        em.write_mod("Cert1AEar", [], "\n".join(ear1a_parts))
+        em.write_mod("Cert1AEar", [], "\n".join(ear1a_parts), base_imports=[_mode_import("j4e")])
 
     # =========================================================================
-    # 4. 1B Unified Lagrange Certificates (`cDih = 33/200, r1 = -11/100`) — Direct SJet56!
-    #    - `Cert1BQStd`: `y4 = 3.00`, `y5, y6 ∈ [2, 2.52]`, `≥ 471/4000` (shared by `quad_diag`, `std4`, `quad_pro`, `std5`, `pent_diag`, `pent_pro`, `std6`)
-    #    - `Cert1BQCut`: `y4 = 3.01`, `y5 ∈ [2, 3.01]`, `y6 ∈ [2.52, 3.01]`, `≥ 267/2000` (SP + PP packed into 1 family)
+    # 4. 1B Unified Lagrange Certificates (`cDih = 33/200, r1 = -11/100`)
+    #    - `Cert1BQStd`: 5D `FastJet5` (`y4 = 3.00`, `y5, y6 ∈ [2, 2.52]`, `≥ 471/4000`)
+    #    - `Cert1BQCut`: `num1_y5`-collapsed 3D `PP_pin` (`j3`) + 3-way `SP` (`j4p` + `j4p` + `j5`)!
     # =========================================================================
     if want("Cert1BQStd"):
         b_qstd = [(lo, hi), (lo, hi), (lo, hi), (d300, d300), (lo, hi), (lo, hi)]
         t, ev, st = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-471, 4000), sig), ch_ear56, b_qstd, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
         print(f"  1BQStd(3.00): {ev} evals {st}")
-        em.emit_sharded("Cert1BQStd", "cqs", "[evPh1BQStd]", "boxPh1BQStd", "treePh1BQStd", "certPh1BQStd", b_qstd, t, [(1, 2)], direct=True)
+        em.emit_sharded("Cert1BQStd", "cqs", "[evPh5_1BQStd]", "boxPh1BQStd", "treePh1BQStd", "certPh1BQStd", b_qstd, t, [(1, 2)], mode="j5")
 
     if want("Cert1BQCut"):
-        b_sp = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d301)]
-        b_pp = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, d301), (hi, d301)]
-        t_sp, ev_sp, st_sp = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
-        print(f"  1BQCutSP(3.01): {ev_sp} evals {st_sp}")
-        t_pp, ev_pp, st_pp = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_pp, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
-        print(f"  1BQCutPP(3.01): {ev_pp} evals {st_pp}")
+        d243, d264 = F(243, 100), F(264, 100)
+        b_pp_pin   = [(lo, hi), (lo, hi), (lo, hi), (d301, d301), (hi, hi), (hi, hi)]
+        b_sp_lo    = [(lo, d243), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (hi, d301)]
+        b_sp_hi_hi = [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, lo), (d264, d301)]
+        b_sp_hi_lo = [(d243, hi), (lo, hi), (lo, hi), (d301, d301), (lo, hi), (hi, d264)]
+        t_pp, ev_pp, st_pp = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_pp_pin, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutPP_pin(3D): {ev_pp} evals {st_pp}")
+        t_lo, ev_lo, st_lo = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_lo, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutSP_lo(4D): {ev_lo} evals {st_lo}")
+        t_hh, ev_hh, st_hh = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_hi_hi, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutSP_hi_hi(4D): {ev_hh} evals {st_hh}")
+        t_hl, ev_hl, st_hl = solve1(lambda sig: py_mk_lag_taum(cd, r1, F(-267, 2000), sig), ch_ear56, b_sp_hi_lo, [], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
+        print(f"  1BQCutSP_hi_lo(5D): {ev_hl} evals {st_hl}")
 
-        rendered_cut: list[tuple[int, int, str]] = []
-        asm_decls: list[str] = []
-        for pfx, b_root, t_root, sym_root, bnm, tnm, cnm in [
-            ("cqcsp", b_sp, t_sp, [], "boxPh1BQCutSP", "treePh1BQCutSP", "certPh1BQCutSP"),
-            ("cqcpp", b_pp, t_pp, [(1, 2)], "boxPh1BQCutPP", "treePh1BQCutPP", "certPh1BQCutPP"),
-        ]:
-            shards_c: list[dict] = []
-            def _split_c(cur_box, node, cur_sp, _sh=shards_c):
-                if tree_eval_count(node) <= 440 or node["kind"] != "bisect":
-                    sid = len(_sh)
-                    _sh.append({"id": sid, "box": cur_box, "node": node, "sp": cur_sp})
-                    return {"kind": "shardRef", "id": sid, "box": cur_box, "sp": cur_sp}
-                dim, cut = node["dim"], node["cut"]
-                bL = list(cur_box); bL[dim] = (cur_box[dim][0], cut)
-                bR = list(cur_box); bR[dim] = (cut, cur_box[dim][1])
-                return {"kind": "bisect", "dim": dim, "cut": cut, "box": cur_box, "sp": cur_sp,
-                        "l": _split_c(bL, node["l"], cur_sp), "r": _split_c(bR, node["r"], cur_sp)}
-            skel_c = _split_c(b_root, t_root, sym_root)
-            for sh in shards_c:
-                sid = sh["id"]
-                ev_s = tree_eval_count(sh["node"])
-                body_s = emit_flat56_batched(
-                    f"{pfx}s{sid}", "[evPh1BQCut]",
-                    f"{pfx}_sb{sid}", f"{pfx}_st{sid}", f"{pfx}_sh{sid}",
-                    sh["box"], sh["node"], sh["sp"], max_batch_evals=16, direct=True,
-                )
-                rendered_cut.append((ev_s, body_s.count("\n") + 1, body_s))
-            cnt_c = [0]
-            def _asm_c(node, is_root, _pfx=pfx, _cnt=cnt_c, _bnm=bnm, _tnm=tnm, _cnm=cnm):
-                if node["kind"] == "shardRef":
-                    sid = node["id"]
-                    return f"{_pfx}_sb{sid}", f"{_pfx}_st{sid}", f"{_pfx}_sh{sid}"
-                xL, tL, hL = _asm_c(node["l"], False)
-                xR, tR, hR = _asm_c(node["r"], False)
-                idx = _cnt[0]; _cnt[0] += 1
-                xname = _bnm if is_root else f"{_pfx}_ax{idx}"
-                tname = _tnm if is_root else f"{_pfx}_at{idx}"
-                hname = _cnm if is_root else f"{_pfx}_ah{idx}"
-                vis = "" if is_root else "private "
-                sp_s = sp_lit(node["sp"])
-                asm_decls.append(f"noncomputable def {xname} : CBox6 := {E.box_lit(node['box'])}")
-                asm_decls.append(f"noncomputable def {tname} : LpTreeL2Plus := .bisect {node['dim']} {E.qr_lit(node['cut'])} {tL} {tR}")
-                asm_decls.append(
-                    f"{vis}theorem {hname} : checkPhTreeDirect [evPh1BQCut] {sp_s} {xname} {tname} = true :=\n"
-                    f"  checkPhTreeDirect_bisect_eq {xL} {xR} (by decide +kernel) {hL} {hR}"
-                )
-                return xname, tname, hname
-            _asm_c(skel_c, True)
-
-        asm_body_c = "\n".join(asm_decls) + "\n"
-        asm_loc_c = asm_body_c.count("\n") + 28
-        bins_c: list[dict] = []
-        for ev_s, loc_s, body_s in sorted(rendered_cut, key=lambda x: (-x[0], -x[1])):
-            placed = False
-            for b in bins_c:
-                if b["ev"] + ev_s <= 585 and b["loc"] + loc_s <= 1880:
-                    b["ev"] += ev_s; b["loc"] += loc_s; b["parts"].append(body_s)
-                    placed = True
-                    break
-            if not placed:
-                bins_c.append({"ev": ev_s, "loc": loc_s, "parts": [body_s]})
-        bins_c.sort(key=lambda b: (b["ev"], b["loc"]))
-        if bins_c[0]["loc"] + asm_loc_c <= 1900:
-            root_bin_c = bins_c[0]; child_bins_c = bins_c[1:]
-            emitted_c = []
-            for idx, b in enumerate(child_bins_c):
-                smod = f"Cert1BQCutS{idx}"
-                em.write_mod(smod, [], "\n".join(b["parts"]))
-                emitted_c.append(smod)
-            em.write_mod("Cert1BQCut", [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in emitted_c], "\n".join(root_bin_c["parts"]) + "\n" + asm_body_c)
-        else:
-            emitted_c = []
-            for idx, b in enumerate(bins_c):
-                smod = f"Cert1BQCutS{idx}"
-                em.write_mod(smod, [], "\n".join(b["parts"]))
-                emitted_c.append(smod)
-            em.write_mod("Cert1BQCut", [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in emitted_c], asm_body_c)
+        # Split SP_lo (847 4D leaves) into 2 balanced shards (`Cert1BQCutSPLoS0/S1` + `Cert1BQCutSPLo`)
+        sp_lo_mods = em.emit_sharded(
+            "Cert1BQCutSPLo", "cqslo", "[evPh4_1BQCutSP]",
+            "boxPh1BQCutSPLo", "treePh1BQCutSPLo", "certPh1BQCutSPLo",
+            b_sp_lo, t_lo, [], max_shard_evals=450, max_pack_evals=550, mode="j4p",
+        )
+        cut_body = "\n".join([
+            emit_flat56_batched("cqpp", "[evPh3_1BQCutPP]", "boxPh1BQCutPPPin", "treePh1BQCutPPPin", "certPh1BQCutPPPin", b_pp_pin, t_pp, [(1, 2)], max_batch_evals=16, mode="j3"),
+            emit_flat56_batched("cqhh", "[evPh4_1BQCutSP]", "boxPh1BQCutSPHiHi", "treePh1BQCutSPHiHi", "certPh1BQCutSPHiHi", b_sp_hi_hi, t_hh, [], max_batch_evals=16, mode="j4p"),
+            emit_flat56_batched("cqhl", "[evPh5_1BQCut]", "boxPh1BQCutSPHiLo", "treePh1BQCutSPHiLo", "certPh1BQCutSPHiLo", b_sp_hi_lo, t_hl, [], max_batch_evals=16, mode="j5"),
+        ])
+        em.write_mod(
+            "Cert1BQCut",
+            [f"Kepler.Text.Local.PentHexDirect.Shards.Cert1BQCutSPLo"],
+            cut_body,
+            base_imports=[_mode_import("j3"), _mode_import("j4p"), _mode_import("j5")],
+        )
 
     # =========================================================================
-    # 5. 5T1_Ear1 (deltaY >= 20, min(A1, A2)) & 5T1_Ear2 (deltaY >= 0, min(B1, B2))
+    # 5. 5T1_Ear1 & 5T1_Ear2 — `sol`-factored `FastJet3`!
+    #    (pure-poly `L20D1`, `L20D2`, `FlatB2` stay `direct` inside `CertSmall`!)
     # =========================================================================
-    # A1: taum - (0.080 + 0.14*(y1+y2-4) - 0.30*(d-3.01))
-    #   = taum - 423/1000 - (7/50)*y1 - (7/50)*y2 + (3/10)*d
     A1_args = (F(-423, 1000), F(0), F(-7, 50), F(-7, 50), F(3, 10))
-    # A2: taum - (0.090 + 0.46*(y1+y2-4) - 0.94*(d-3.01))
-    #   = taum - 5397/5000 - (23/50)*y1 - (23/50)*y2 + (47/50)*d
     A2_args = (F(-5397, 5000), F(0), F(-23, 50), F(-23, 50), F(47, 50))
-    # B1: taum - (0.015 + 0.14*(y1+y2-4) - 0.10*(d-3.01))
-    #   = taum + 61/250 - (7/50)*y1 - (7/50)*y2 + (1/10)*d
     B1_args = (F(61, 250), F(0), F(-7, 50), F(-7, 50), F(1, 10))
-    # B2: taum - (0.065 + 0.64*(y1+y2-4) - 1.10*(d-3.01))
-    #   = taum - 102/125 - (16/25)*y1 - (16/25)*y2 + (11/10)*d
     B2_args = (F(-102, 125), F(0), F(-16, 25), F(-16, 25), F(11, 10))
 
-    def ear_dag(d3_0, s3_0, s3_1, lin_args):
+    def ear_dag(d3_0, s3_0, s3_1, lin_args, fast3: bool = True):
         c0, cy0, cy1, cy2, c3 = lin_args
-        fn = lambda sig, _p=(d3_0, s3_0, s3_1, c0, cy0, cy1, cy2, c3): py_mk_lin3d_direct_taum(
-            _p[0], _p[1], _p[2], F(2), F(0), F(2), F(0), _p[3], _p[4], _p[5], _p[6], _p[7], sig
-        )
-        ex = mk_ear_lin3_expr(d3_0, s3_0, s3_1, c0, cy0, cy1, cy2, c3)
+        if fast3:
+            fn = lambda sig, _p=(d3_0, s3_0, s3_1, c0, cy0, cy1, cy2, c3): py_mk_lin3d_ear_sol(
+                _p[0], _p[1], _p[2], _p[3], _p[4], _p[5], _p[6], _p[7], sig
+            )
+        else:
+            fn = lambda sig, _p=(d3_0, s3_0, s3_1, c0, cy0, cy1, cy2, c3): py_mk_lin3d_direct_taum(
+                _p[0], _p[1], _p[2], F(2), F(0), F(2), F(0), _p[3], _p[4], _p[5], _p[6], _p[7], sig
+            )
+        ex = mk_ear_lin3_expr(d3_0, s3_0, s3_1, c0, cy0, cy1, cy2, c3, fast3=fast3)
         return fn, ch_lin3_ear(d3_0, s3_0, s3_1), ex
 
     def lin_dag(c0, cy, direct: bool = False):
         fn = lambda _, _c0=c0, _cy=cy: py_mk_linear56(_c0, _cy[0], _cy[1], _cy[2], _cy[3], _cy[4], _cy[5])
         ex = mk_linear_expr(c0, cy, direct=direct)
+        return fn, ch0, ex
+
+    def lin3_dag(c0, c1, c2, c3):
+        fn = lambda _, _p=(c0, c1, c2, c3): py_mk_linear56(_p[0], _p[1], _p[2], _p[3], F(0), F(0), F(0))
+        ex = mk_linear3_expr(c0, c1, c2, c3)
+        return fn, ch0, ex
+
+    def lin5_dag(c0, cy):
+        fn = lambda _, _c0=c0, _cy=cy: py_mk_linear56(_c0, _cy[0], _cy[1], _cy[2], F(0), _cy[4], _cy[5])
+        ex = mk_linear5_expr(c0, cy)
         return fn, ch0, ex
 
     def del_dag(d3_0, s3_0, s3_1, c_thr, neg):
@@ -1439,38 +1526,32 @@ def main() -> int:
         ex = mk_lin3_delta_expr(d3_0, s3_0, s3_1, F(2), F(0), F(2), F(0), c_thr, neg)
         return fn, ch0, ex
 
-    # Curves:
-    # kinkA: 3.01 + 1/64 + 0.5*(y1+y2-4) = 1641/1600 + (1/2)*(y1+y2)
     dkA_0, dkA_1 = F(1641, 1600), F(1, 2)
-    # kinkB: 3.01 + 0.05 + 0.5*(y1+y2-4) = 53/50 + (1/2)*(y1+y2)
     dkB_0, dkB_1 = F(53, 50), F(1, 2)
-    # L20: 3.062 - 0.74*(y0-2.52) + 0.62*(y1+y2-4) = 6117/2500 - (37/50)*y0 + (31/50)*(y1+y2)
     L20_0, L20_s0, L20_s1 = F(6117, 2500), F(-37, 50), F(31, 50)
-    # LB2: 3.070 - 0.966*(y0-2.52) + 0.582*(y1+y2-4) = 39704/12500 - (483/500)*y0 + (291/500)*(y1+y2)
-    # Check exact: 3.070 + 0.966*2.52 - 4*0.582 = 3.070 + 2.43432 - 2.328 = 3.17632 = 39704/12500 = 9926/3125!
     LB2_0, LB2_s0, LB2_s1 = F(9926, 3125), F(-483, 500), F(291, 500)
 
     b_cor225 = [(F(225, 100), hi), (lo, F(232, 100)), (lo, F(232, 100)), (lo, lo), (lo, lo), (lo, lo)]
     b_cor234 = [(F(234, 100), hi), (lo, F(232, 100)), (lo, F(232, 100)), (lo, lo), (lo, lo), (lo, lo)]
-    g_s32_gt = lin_dag(F(-432, 100), [F(0), F(1), F(1), F(0), F(0), F(0)], direct=False)
     g_s32_gt_dir = lin_dag(F(-432, 100), [F(0), F(1), F(1), F(0), F(0), F(0)], direct=True)
-    g_s32_lt_dir = lin_dag(F(432, 100),  [F(0), F(-1), F(-1), F(0), F(0), F(0)], direct=True)
+    g_s32_gt_j3  = lin3_dag(F(-432, 100), F(0), F(1), F(1))
+    g_s32_lt_j3  = lin3_dag(F(432, 100),  F(0), F(-1), F(-1))
 
     ear_jobs = [
-        # 5T1_Ear1 (7 faces: 5 transcendental Direct SJet56 + 2 pure-poly Flat56)
-        ("Cert5E1_301",  "e1_301", "5T1Ear1_301",   [ear_dag(d301, F(0), F(0), A1_args)], b3d, [(1, 2)], True, True),
-        ("Cert5E1_Kink", "e1_knk", "5T1Ear1_Kink",  [ear_dag(dkA_0, F(0), dkA_1, A1_args), lin_dag(F(-4423, 1000), [F(0), F(1), F(1), F(0), F(0), F(0)], direct=True)], b3d, [(1, 2)], False, True),
-        ("Cert5E1_32A",  "e1_32a", "5T1Ear1_3237A", [ear_dag(d3237, F(0), F(0), A1_args), ear_dag(d3237, F(0), F(0), A2_args)], [(lo, F(225, 100)), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
-        ("Cert5E1_32B",  "e1_32b", "5T1Ear1_3237B", [ear_dag(d3237, F(0), F(0), A1_args), ear_dag(d3237, F(0), F(0), A2_args), g_s32_lt_dir], [(F(225, 100), hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
-        ("Cert5E1_L20D1","e1_ld1", "5T1Ear1_L20D1", [del_dag(L20_0, L20_s0, L20_s1, F(1), False), g_s32_gt_dir], b_cor225, [(1, 2)], False, True),
-        ("Cert5E1_L20D2","e1_ld2", "5T1Ear1_L20D2", [del_dag(L20_0, L20_s0, L20_s1, F(20), True), g_s32_gt_dir], b_cor225, [(1, 2)], False, True),
-        ("Cert5E1_L20T", "e1_lt",  "5T1Ear1_L20T",  [ear_dag(L20_0, L20_s0, L20_s1, A2_args), ear_dag(L20_0, L20_s0, L20_s1, A1_args), g_s32_gt_dir], b_cor225, [(1, 2)], False, True),
-        # 5T1_Ear2 (5 faces: 4 transcendental Direct SJet56 + 1 pure-poly Direct SJet56)
-        ("Cert5E2_301",  "e2_301", "5T1Ear2_301",   [ear_dag(d301, F(0), F(0), B1_args)], b3d, [(1, 2)], True, True),
-        ("Cert5E2_Kink", "e2_knk", "5T1Ear2_Kink",  [ear_dag(dkB_0, F(0), dkB_1, B1_args), lin_dag(F(-4355, 1000), [F(0), F(1), F(1), F(0), F(0), F(0)], direct=True)], b3d, [(1, 2)], False, True),
-        ("Cert5E2_32A",  "e2_32a", "5T1Ear2_3237A", [ear_dag(d3237, F(0), F(0), B1_args), ear_dag(d3237, F(0), F(0), B2_args)], [(lo, F(234, 100)), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
-        ("Cert5E2_32B",  "e2_32b", "5T1Ear2_3237B", [ear_dag(d3237, F(0), F(0), B1_args), ear_dag(d3237, F(0), F(0), B2_args), g_s32_lt_dir], [(F(234, 100), hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, True),
-        ("Cert5E2_Flat", "e2_flt", "5T1Ear2_FlatB2",[del_dag(LB2_0, LB2_s0, LB2_s1, F(0), False), g_s32_gt_dir], b_cor234, [(1, 2)], False, True),
+        # 5T1_Ear1 (5 transcendental FastJet3 + 2 pure-poly direct)
+        ("Cert5E1_301",  "e1_301", "5T1Ear1_301",   [ear_dag(d301, F(0), F(0), A1_args, fast3=True)], b3d, [(1, 2)], True, "j3"),
+        ("Cert5E1_Kink", "e1_knk", "5T1Ear1_Kink",  [ear_dag(dkA_0, F(0), dkA_1, A1_args, fast3=True), lin3_dag(F(-4423, 1000), F(0), F(1), F(1))], b3d, [(1, 2)], False, "j3"),
+        ("Cert5E1_32A",  "e1_32a", "5T1Ear1_3237A", [ear_dag(d3237, F(0), F(0), A1_args, fast3=True), ear_dag(d3237, F(0), F(0), A2_args, fast3=True)], [(lo, F(225, 100)), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, "j3"),
+        ("Cert5E1_32B",  "e1_32b", "5T1Ear1_3237B", [ear_dag(d3237, F(0), F(0), A1_args, fast3=True), ear_dag(d3237, F(0), F(0), A2_args, fast3=True), g_s32_lt_j3], [(F(225, 100), hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, "j3"),
+        ("Cert5E1_L20D1","e1_ld1", "5T1Ear1_L20D1", [del_dag(L20_0, L20_s0, L20_s1, F(1), False), g_s32_gt_dir], b_cor225, [(1, 2)], False, "direct"),
+        ("Cert5E1_L20D2","e1_ld2", "5T1Ear1_L20D2", [del_dag(L20_0, L20_s0, L20_s1, F(20), True), g_s32_gt_dir], b_cor225, [(1, 2)], False, "direct"),
+        ("Cert5E1_L20T", "e1_lt",  "5T1Ear1_L20T",  [ear_dag(L20_0, L20_s0, L20_s1, A2_args, fast3=True), ear_dag(L20_0, L20_s0, L20_s1, A1_args, fast3=True), g_s32_gt_j3], b_cor225, [(1, 2)], False, "j3"),
+        # 5T1_Ear2 (4 transcendental FastJet3 + 1 pure-poly direct)
+        ("Cert5E2_301",  "e2_301", "5T1Ear2_301",   [ear_dag(d301, F(0), F(0), B1_args, fast3=True)], b3d, [(1, 2)], True, "j3"),
+        ("Cert5E2_Kink", "e2_knk", "5T1Ear2_Kink",  [ear_dag(dkB_0, F(0), dkB_1, B1_args, fast3=True), lin3_dag(F(-4355, 1000), F(0), F(1), F(1))], b3d, [(1, 2)], False, "j3"),
+        ("Cert5E2_32A",  "e2_32a", "5T1Ear2_3237A", [ear_dag(d3237, F(0), F(0), B1_args, fast3=True), ear_dag(d3237, F(0), F(0), B2_args, fast3=True)], [(lo, F(234, 100)), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, "j3"),
+        ("Cert5E2_32B",  "e2_32b", "5T1Ear2_3237B", [ear_dag(d3237, F(0), F(0), B1_args, fast3=True), ear_dag(d3237, F(0), F(0), B2_args, fast3=True), g_s32_lt_j3], [(F(234, 100), hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)], [(1, 2)], False, "j3"),
+        ("Cert5E2_Flat", "e2_flt", "5T1Ear2_FlatB2",[del_dag(LB2_0, LB2_s0, LB2_s1, F(0), False), g_s32_gt_dir], b_cor234, [(1, 2)], False, "direct"),
     ]
     ear_bundles: dict[str, list[str]] = {"Cert5E1A": [], "Cert5E1B": [], "Cert5E2A": [], "Cert5E2B": []}
     ear_target = {
@@ -1479,7 +1560,7 @@ def main() -> int:
         "Cert5E2_301": "Cert5E2A", "Cert5E2_32B": "Cert5E2A",
         "Cert5E2_32A": "Cert5E2B", "Cert5E2_Kink": "Cert5E2B",
     }
-    for mod, pfx, nm, dags, box, sym, single, is_dir in ear_jobs:
+    for mod, pfx, nm, dags, box, sym, single, mode in ear_jobs:
         if not want(mod):
             continue
         ad_expr = "[" + ", ".join(d[2] for d in dags) + "]"
@@ -1488,7 +1569,7 @@ def main() -> int:
         else:
             t, ev, st = solve_disj([(d[0], d[1]) for d in dags], box, sym, use_chol=True)
         print(f"  {nm}: {ev} evals {st}")
-        code = emit_flat56_batched(pfx, ad_expr, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, direct=is_dir)
+        code = emit_flat56_batched(pfx, ad_expr, f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", box, t, sym, max_batch_evals=16, mode=mode)
         if mod in ("Cert5E1_L20D1", "Cert5E1_L20D2", "Cert5E2_Flat"):
             small_parts.append(code)
         else:
@@ -1497,11 +1578,10 @@ def main() -> int:
         em.write_mod("CertSmall", [], "\n".join(small_parts))
     for bmod, bparts in ear_bundles.items():
         if bparts:
-            em.write_mod(bmod, [], "\n".join(bparts))
+            em.write_mod(bmod, [], "\n".join(bparts), base_imports=[_mode_import("j3")])
 
     # =========================================================================
-    # 6. 5T1_Mid (4 cases: A1B1, A1B2, A2B1, A2B2, sig <= 1) — Direct SJet56!
-    #    (folds `Cert5MidA1B2` + `Cert5MidA2B2` into `Cert5MidB2`!)
+    # 6. 5T1_Mid (4 cases: A1B1..A2B2) — FastJet5!
     # =========================================================================
     As = [(F(80, 1000), F(14, 100), F(-30, 100)), (F(90, 1000), F(46, 100), F(-94, 100))]
     Bs = [(F(15, 1000), F(14, 100), F(-10, 100)), (F(65, 1000), F(64, 100), F(-110, 100))]
@@ -1522,24 +1602,23 @@ def main() -> int:
             gc0 = (c0 - oc0) - 4 * (a - oa) - d301 * (b - ob)
             gcy = [F(0)] * 6
             gcy[ia] = a - oa; gcy[ib] = a - oa; gcy[idim] = b - ob
-            g_dags.append(lin_dag(gc0, gcy, direct=True))
-        cy_vec = f"(vec6 {' '.join(mkQ_lit(v) for v in cy_tot)})"
-        m_expr = f"(evPhEulerMid5 {mkQ_lit(c0_tot)} {cy_vec})"
+            g_dags.append(lin5_dag(gc0, gcy))
+        cy_args = " ".join(mkQ_lit(v) for v in (cy_tot[0], cy_tot[1], cy_tot[2], cy_tot[4], cy_tot[5]))
+        m_expr = f"(evPh5EulerMid5 {mkQ_lit(c0_tot)} {cy_args})"
         m_fn = lambda sig, _c=c0_tot, _cy=cy_tot: E.py_mk_euler_taum_nodes(F(0), _c, _cy, sig)
         all_dags = [(m_fn, ch_mid5, m_expr)] + g_dags
         ad_expr = "[" + ", ".join(d[2] for d in all_dags) + "]"
         t, ev, st = solve_disj([(d[0], d[1]) for d in all_dags], b5m, [], use_chol=True)
         print(f"  5T1_Mid_{tag}: {ev} evals {st}")
         if tag in ("A1B2", "A2B2"):
-            mid5_b2_parts.append(emit_flat56_batched(f"m5{tag}", ad_expr, f"boxPh5T1Mid{tag}", f"treePh5T1Mid{tag}", f"certPh5T1Mid{tag}", b5m, t, [], max_batch_evals=16, direct=True))
+            mid5_b2_parts.append(emit_flat56_batched(f"m5{tag}", ad_expr, f"boxPh5T1Mid{tag}", f"treePh5T1Mid{tag}", f"certPh5T1Mid{tag}", b5m, t, [], max_batch_evals=16, mode="j5"))
         else:
-            em.emit_sharded(mod, f"m5{tag}", ad_expr, f"boxPh5T1Mid{tag}", f"treePh5T1Mid{tag}", f"certPh5T1Mid{tag}", b5m, t, [], direct=True)
+            em.emit_sharded(mod, f"m5{tag}", ad_expr, f"boxPh5T1Mid{tag}", f"treePh5T1Mid{tag}", f"certPh5T1Mid{tag}", b5m, t, [], mode="j5")
     if mid5_b2_parts:
-        em.write_mod("Cert5MidB2", [], "\n".join(mid5_b2_parts))
+        em.write_mod("Cert5MidB2", [], "\n".join(mid5_b2_parts), base_imports=[_mode_import("j5")])
 
     # =========================================================================
-    # 7. 6T1_Ear (5 3D faces with y_cut trick) — Direct SJet56!
-    #    (folds `Cert6Ear0 + B2 + B3` into `Cert6EarRest`, `CertSmall6` into `Cert6EarB1`!)
+    # 7. 6T1_Ear (5 3D faces) — `sol`-factored `FastJet3` (493 leaves total -> 1 file!)
     # =========================================================================
     ear6_jobs = [
         ("Cert6Ear0",  "e6_0",  "6T1EarD301", d301,         F(0),       F(-40, 1000),  hi),
@@ -1548,29 +1627,22 @@ def main() -> int:
         ("Cert6EarB2", "e6_b2", "6T1EarB2",   F(165, 100),  F(42, 100), F(345, 1000),  F(220, 100)),
         ("Cert6EarB3", "e6_b3", "6T1EarB3",   F(173, 100),  F(42, 100), F(472, 1000),  F(208, 100)),
     ]
-    ear6_rest_parts: list[str] = []
+    ear6_all_parts: list[str] = []
     for mod, pfx, nm, d3_0, s3_1, c0, y0hi in ear6_jobs:
         if not want(mod):
             continue
         bx = [(lo, y0hi), (lo, hi), (lo, hi), (lo, lo), (lo, lo), (lo, lo)]
-        fn, chf, ex = ear_dag(d3_0, F(0), s3_1, (c0, F(0), F(0), F(0), F(0)))
+        fn, chf, ex = ear_dag(d3_0, F(0), s3_1, (c0, F(0), F(0), F(0), F(0)), fast3=True)
         t, ev, st = solve1(fn, chf, bx, [(1, 2)], valid_tags=TAGS_EAR56, use_chol=True, use_strong=True)
         print(f"  {nm}: {ev} evals {st}")
-        if mod in ("Cert6Ear0", "Cert6EarB2", "Cert6EarB3"):
-            ear6_rest_parts.append(emit_flat56_batched(pfx, f"[{ex}]", f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", bx, t, [(1, 2)], max_batch_evals=16, direct=True))
-        elif mod == "Cert6EarB1":
-            b1_code = emit_flat56_batched(pfx, f"[{ex}]", f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", bx, t, [(1, 2)], max_batch_evals=16, direct=True)
-            em.write_mod("Cert6EarB1", [], "\n".join(small6_parts + [b1_code]))
-            small6_parts = []
-        else:
-            em.emit_sharded(mod, pfx, f"[{ex}]", f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", bx, t, [(1, 2)], direct=True)
+        ear6_all_parts.append(emit_flat56_batched(pfx, f"[{ex}]", f"boxPh{nm}", f"treePh{nm}", f"certPh{nm}", bx, t, [(1, 2)], max_batch_evals=16, mode="j3"))
     if small6_parts:
         em.write_mod("CertSmall6", [], "\n".join(small6_parts))
-    if ear6_rest_parts:
-        em.write_mod("Cert6EarRest", [], "\n".join(ear6_rest_parts))
+    if ear6_all_parts:
+        em.write_mod("Cert6Ear", [], "\n".join(ear6_all_parts), base_imports=[_mode_import("j3")])
 
     # =========================================================================
-    # 8. 6T1_Mid (ALL 35 symmetric 3D buckets, tags = 0, packed <= 585 evals/shard, no wrapper!)
+    # 8. 6T1_Mid (ALL 35 symmetric 3D buckets) — FastJet3 `nosol`!
     # =========================================================================
     if want("Cert6MidAll"):
         bks6 = [
@@ -1597,11 +1669,11 @@ def main() -> int:
                     t, ev, st = solve1(fn_m6, ch0, b3d, sym, max_leaves=1000, valid_tags=TAGS_ZERO, use_chol=True, use_strong=True)
                     mid6_tot += ev
                     mid6_dc += st.get("dualChol", 0)
-                    ad_s = f"[evPh6T1Mid {b0} {b1} {b2} {mkQ_lit(cg)}]"
+                    ad_s = f"[evPh3Mid6 {b0} {b1} {b2} {mkQ_lit(cg)}]"
                     code = emit_flat56_batched(
                         f"m6_{b0}{b1}{b2}", ad_s,
                         f"boxPh6T1Mid_{b0}{b1}{b2}", f"treePh6T1Mid_{b0}{b1}{b2}", f"certPh6T1Mid_{b0}{b1}{b2}",
-                        b3d, t, sym, max_batch_evals=16, direct=True,
+                        b3d, t, sym, max_batch_evals=16, mode="j3",
                     )
                     mid6_decls.append((ev, code.count("\n") + 1, code))
         print(f"  6T1_Mid (all 35 buckets): {mid6_tot} evals (dualChol={mid6_dc})")
@@ -1622,12 +1694,13 @@ def main() -> int:
         m6_mods: list[str] = []
         for idx, b in enumerate(child_bins):
             mname = f"Cert6MidB{idx}"
-            em.write_mod(mname, [], "\n".join(b["parts"]))
+            em.write_mod(mname, [], "\n".join(b["parts"]), base_imports=[_mode_import("j3")])
             m6_mods.append(mname)
         em.write_mod(
             "Cert6MidAll",
             [f"Kepler.Text.Local.PentHexDirect.Shards.{m}" for m in m6_mods],
             "\n".join(m6_bins[0]["parts"]),
+            base_imports=[_mode_import("j3")],
         )
 
     lib.pbhr_ws_free(ws)

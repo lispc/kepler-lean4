@@ -908,6 +908,19 @@ theorem sCheckQuadCert56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
       rw [hTaylor]; ring
     have hsc := le_trans hsum_c hsum_ge; rw [neg_div] at hsc; rw [hT]; linarith
 
+private theorem sq2_id (a b : ℝ) : (a + b) ^ 2 = a ^ 2 + b ^ 2 + 2 * (a * b) := by ring
+private theorem sq3_id (a b c : ℝ) : (a + b + c) ^ 2 = a ^ 2 + b ^ 2 + c ^ 2 + 2 * (a * b + a * c + b * c) := by ring
+private theorem sq4_id (a b c d : ℝ) :
+    (a + b + c + d) ^ 2 = a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 +
+      2 * (a * b + a * c + a * d + b * c + b * d + c * d) := by ring
+private theorem sq5_id (a b c d e : ℝ) :
+    (a + b + c + d + e) ^ 2 = a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 + e ^ 2 +
+      2 * (a * b + a * c + a * d + a * e + b * c + b * d + b * e + c * d + c * e + d * e) := by ring
+private theorem sq6_id (a b c d e f : ℝ) :
+    (a + b + c + d + e + f) ^ 2 = a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 + e ^ 2 + f ^ 2 +
+      2 * (a * b + a * c + a * d + a * e + a * f + b * c + b * d + b * e + b * f +
+           c * d + c * e + c * f + d * e + d * f + e * f) := by ring
+
 private theorem ldl_expand (h : Fin 6 → ℝ) (D : Fin 6 → ℝ) (L : Fin 6 → Fin 6 → ℝ) :
     let z (k : Fin 6) : ℝ := h k + ∑ i : Fin 6, if i.val > k.val then L i k * h i else 0
     ∑ k : Fin 6, D k * (z k) ^ 2 =
@@ -945,15 +958,18 @@ private theorem ldl_expand (h : Fin 6 → ℝ) (D : Fin 6 → ℝ) (L : Fin 6 �
     show ¬ (1 < 1) by decide, show ¬ (2 < 1) by decide, show ¬ (3 < 1) by decide, show ¬ (4 < 1) by decide, show ¬ (5 < 1) by decide,
     show ¬ (2 < 2) by decide, show ¬ (3 < 2) by decide, show ¬ (4 < 2) by decide, show ¬ (5 < 2) by decide,
     show ¬ (3 < 3) by decide, show ¬ (4 < 3) by decide, show ¬ (5 < 3) by decide,
-    show ¬ (4 < 4) by decide, show ¬ (5 < 4) by decide, show ¬ (5 < 5) by decide, ↓reduceIte]
-  ring
+    show ¬ (4 < 4) by decide, show ¬ (5 < 4) by decide, show ¬ (5 < 5) by decide, ↓reduceIte,
+    add_zero, zero_add, ← add_assoc]
+  rw [sq6_id, sq5_id, sq4_id, sq3_id, sq2_id]
+  simp only [mul_add, sq, mul_assoc, mul_left_comm, mul_comm]
+  abel
 
 private theorem sqC_bound (l : SN) (d : Nat) :
     ((snZ l : ℝ) / 268435456) * ((snZ l : ℝ) / 268435456) * ((d : ℝ) / (pSNat56 : ℝ)) ≤
     (snNatCeilShift56 (Nat.mul (Nat.mul (snAbs l) (snAbs l)) d) : ℝ) / (pSNat56 : ℝ) := by
   have hpS := V2Sound.pSNat56_pos_R
   have hPQ : (268435456 : ℝ) * 268435456 = (pSNat56 : ℝ) := by norm_num [pSNat56]
-  have hc := snNatCeilShift56_spec (Nat.mul (Nat.mul (snAbs l) (snAbs l)) d); simp only [Nat.mul_eq, Nat.add_eq] at hc; push_cast at hc
+  have hc := snNatCeilShift56_spec (Nat.mul (Nat.mul (snAbs l) (snAbs l)) d); simp only [Nat.mul_eq] at hc; push_cast at hc
   rw [snAbs_cast] at hc
   have hsq : |(snZ l : ℝ)| * |(snZ l : ℝ)| = (snZ l : ℝ) * (snZ l : ℝ) := by rw [← sq, ← sq, sq_abs]
   rw [hsq] at hc
@@ -998,185 +1014,87 @@ private theorem mOff_sum_eq (act : Fin 6 → Bool) (w : Fin 6 → Nat) (r : Fin 
       | _ => (if (act 5) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (r 5 0) (w 0)) (w 5)) (snNatCeilDiv (Nat.mul (r 5 1) (w 1)) (w 5))) (snNatCeilDiv (Nat.mul (r 5 2) (w 2)) (w 5))) (snNatCeilDiv (Nat.mul (r 5 3) (w 3)) (w 5))) (snNatCeilDiv (Nat.mul (r 5 4) (w 4)) (w 5))) else 0) := by
   fin_cases i <;> (simp [Fin.sum_univ_six, Nat.add_assoc])
 
-private theorem sCholUnpack (vLo : Nat) (act0 act1 act2 act3 act4 act5 : Bool)
-    (w0 w1 w2 w3 w4 w5 lam0 lam1 lam2 lam3 lam4 lam5 : Nat)
-    (a00 a11 a22 a33 a44 a55 a10 a20 a21 a30 a31 a32 a40 a41 a42 a43 a50 a51 a52 a53 a54 : SN)
-    (g0 g1 g2 g3 g4 g5 : SN) (rg0 rg1 rg2 rg3 rg4 rg5 : Nat)
-    (h : (Option.casesOn (Bool.casesOn act0 (some (Nat.succ Nat.zero)) (snToPosNat? a00) : Option Nat) false fun d0 =>
-      let l10 : SN := Bool.casesOn act0 snZero (Bool.casesOn act1 snZero (snFloorDivPos (snMulNat a10 268435456) d0))
-      let l20 : SN := Bool.casesOn act0 snZero (Bool.casesOn act2 snZero (snFloorDivPos (snMulNat a20 268435456) d0))
-      let l30 : SN := Bool.casesOn act0 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat a30 268435456) d0))
-      let l40 : SN := Bool.casesOn act0 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat a40 268435456) d0))
-      let l50 : SN := Bool.casesOn act0 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat a50 268435456) d0))
-      let d1s : SN := Bool.casesOn act1 (.pos (Nat.succ Nat.zero)) (snSub a11 (Bool.casesOn act0 snZero (snSubT l10 l10 d0)))
-      Option.casesOn (Bool.casesOn act1 (some (Nat.succ Nat.zero)) (snToPosNat? d1s) : Option Nat) false fun d1 =>
-        let l21 : SN := Bool.casesOn act1 snZero (Bool.casesOn act2 snZero (snFloorDivPos (snMulNat (snSub a21 (Bool.casesOn act0 snZero (snSubT l20 l10 d0))) 268435456) d1))
-        let l31 : SN := Bool.casesOn act1 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat (snSub a31 (Bool.casesOn act0 snZero (snSubT l30 l10 d0))) 268435456) d1))
-        let l41 : SN := Bool.casesOn act1 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub a41 (Bool.casesOn act0 snZero (snSubT l40 l10 d0))) 268435456) d1))
-        let l51 : SN := Bool.casesOn act1 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub a51 (Bool.casesOn act0 snZero (snSubT l50 l10 d0))) 268435456) d1))
-        let d2s : SN := Bool.casesOn act2 (.pos (Nat.succ Nat.zero)) (snSub (snSub a22 (Bool.casesOn act0 snZero (snSubT l20 l20 d0))) (Bool.casesOn act1 snZero (snSubT l21 l21 d1)))
-        Option.casesOn (Bool.casesOn act2 (some (Nat.succ Nat.zero)) (snToPosNat? d2s) : Option Nat) false fun d2 =>
-          let l32 : SN := Bool.casesOn act2 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat (snSub (snSub a32 (Bool.casesOn act0 snZero (snSubT l30 l20 d0))) (Bool.casesOn act1 snZero (snSubT l31 l21 d1))) 268435456) d2))
-          let l42 : SN := Bool.casesOn act2 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub (snSub a42 (Bool.casesOn act0 snZero (snSubT l40 l20 d0))) (Bool.casesOn act1 snZero (snSubT l41 l21 d1))) 268435456) d2))
-          let l52 : SN := Bool.casesOn act2 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub a52 (Bool.casesOn act0 snZero (snSubT l50 l20 d0))) (Bool.casesOn act1 snZero (snSubT l51 l21 d1))) 268435456) d2))
-          let d3s : SN := Bool.casesOn act3 (.pos (Nat.succ Nat.zero)) (snSub (snSub (snSub a33 (Bool.casesOn act0 snZero (snSubT l30 l30 d0))) (Bool.casesOn act1 snZero (snSubT l31 l31 d1))) (Bool.casesOn act2 snZero (snSubT l32 l32 d2)))
-          Option.casesOn (Bool.casesOn act3 (some (Nat.succ Nat.zero)) (snToPosNat? d3s) : Option Nat) false fun d3 =>
-            let l43 : SN := Bool.casesOn act3 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub a43 (Bool.casesOn act0 snZero (snSubT l40 l30 d0))) (Bool.casesOn act1 snZero (snSubT l41 l31 d1))) (Bool.casesOn act2 snZero (snSubT l42 l32 d2))) 268435456) d3))
-            let l53 : SN := Bool.casesOn act3 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub a53 (Bool.casesOn act0 snZero (snSubT l50 l30 d0))) (Bool.casesOn act1 snZero (snSubT l51 l31 d1))) (Bool.casesOn act2 snZero (snSubT l52 l32 d2))) 268435456) d3))
-            let d4s : SN := Bool.casesOn act4 (.pos (Nat.succ Nat.zero)) (snSub (snSub (snSub (snSub a44 (Bool.casesOn act0 snZero (snSubT l40 l40 d0))) (Bool.casesOn act1 snZero (snSubT l41 l41 d1))) (Bool.casesOn act2 snZero (snSubT l42 l42 d2))) (Bool.casesOn act3 snZero (snSubT l43 l43 d3)))
-            Option.casesOn (Bool.casesOn act4 (some (Nat.succ Nat.zero)) (snToPosNat? d4s) : Option Nat) false fun d4 =>
-              let l54 : SN := Bool.casesOn act4 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub (snSub a54 (Bool.casesOn act0 snZero (snSubT l50 l40 d0))) (Bool.casesOn act1 snZero (snSubT l51 l41 d1))) (Bool.casesOn act2 snZero (snSubT l52 l42 d2))) (Bool.casesOn act3 snZero (snSubT l53 l43 d3))) 268435456) d4))
-              let d5s : SN := Bool.casesOn act5 (.pos (Nat.succ Nat.zero)) (snSub (snSub (snSub (snSub (snSub a55 (Bool.casesOn act0 snZero (snSubT l50 l50 d0))) (Bool.casesOn act1 snZero (snSubT l51 l51 d1))) (Bool.casesOn act2 snZero (snSubT l52 l52 d2))) (Bool.casesOn act3 snZero (snSubT l53 l53 d3))) (Bool.casesOn act4 snZero (snSubT l54 l54 d4)))
-              Option.casesOn (Bool.casesOn act5 (some (Nat.succ Nat.zero)) (snToPosNat? d5s) : Option Nat) false fun d5 =>
-                let q10 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act1 (snZero, snZero) (snFloorCeil28 (snMul l10 g0)))
-                let y1 : SN := Bool.casesOn act1 snZero (snSub g1 q10.1)
-                let q20 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act2 (snZero, snZero) (snFloorCeil28 (snMul l20 g0)))
-                let q21 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act2 (snZero, snZero) (snFloorCeil28 (snMul l21 y1)))
-                let y2 : SN := Bool.casesOn act2 snZero (snSub (snSub g2 q20.1) q21.1)
-                let q30 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l30 g0)))
-                let q31 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l31 y1)))
-                let q32 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l32 y2)))
-                let y3 : SN := Bool.casesOn act3 snZero (snSub (snSub (snSub g3 q30.1) q31.1) q32.1)
-                let q40 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l40 g0)))
-                let q41 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l41 y1)))
-                let q42 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l42 y2)))
-                let q43 : SN × SN := Bool.casesOn act3 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l43 y3)))
-                let y4 : SN := Bool.casesOn act4 snZero (snSub (snSub (snSub (snSub g4 q40.1) q41.1) q42.1) q43.1)
-                let q50 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l50 g0)))
-                let q51 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l51 y1)))
-                let q52 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l52 y2)))
-                let q53 : SN × SN := Bool.casesOn act3 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l53 y3)))
-                let q54 : SN × SN := Bool.casesOn act4 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l54 y4)))
-                let y5 : SN := Bool.casesOn act5 snZero (snSub (snSub (snSub (snSub (snSub g5 q50.1) q51.1) q52.1) q53.1) q54.1)
-                sCholCheckCosts vLo act0 act1 act2 act3 act4 act5 w0 w1 w2 w3 w4 w5
-                  lam0 lam1 lam2 lam3 lam4 lam5 a00 a11 a22 a33 a44 a55
-                  a10 a20 a21 a30 a31 a32 a40 a41 a42 a43 a50 a51 a52 a53 a54
-                  g0 g1 g2 g3 g4 g5 rg0 rg1 rg2 rg3 rg4 rg5 d0 d1 d2 d3 d4 d5
-                  l10 l20 l21 l30 l31 l32 l40 l41 l42 l43 l50 l51 l52 l53 l54
-                  y1 y2 y3 y4 y5
-                  q10.1 q10.2 q20.1 q20.2 q21.1 q21.2 q30.1 q30.2 q31.1 q31.2 q32.1 q32.2
-                  q40.1 q40.2 q41.1 q41.2 q42.1 q42.2 q43.1 q43.2
-                  q50.1 q50.2 q51.1 q51.2 q52.1 q52.2 q53.1 q53.2 q54.1 q54.2) = true) :
-    ∃ (d0 d1 d2 d3 d4 d5 : Nat)
-      (l10 l20 l21 l30 l31 l32 l40 l41 l42 l43 l50 l51 l52 l53 l54 : SN)
-      (y1 y2 y3 y4 y5 : SN)
-      (q10 q20 q21 q30 q31 q32 q40 q41 q42 q43 q50 q51 q52 q53 q54 : SN × SN),
-      (act0 = true → 0 < d0) ∧ (act1 = true → 0 < d1) ∧ (act2 = true → 0 < d2) ∧
-      (act3 = true → 0 < d3) ∧ (act4 = true → 0 < d4) ∧ (act5 = true → 0 < d5) ∧
-      (act0 = false ∨ act1 = false → l10 = snZero) ∧ (act0 = false ∨ act2 = false → l20 = snZero) ∧
-      (act1 = false ∨ act2 = false → l21 = snZero) ∧ (act0 = false ∨ act3 = false → l30 = snZero) ∧
-      (act1 = false ∨ act3 = false → l31 = snZero) ∧ (act2 = false ∨ act3 = false → l32 = snZero) ∧
-      (act0 = false ∨ act4 = false → l40 = snZero) ∧ (act1 = false ∨ act4 = false → l41 = snZero) ∧
-      (act2 = false ∨ act4 = false → l42 = snZero) ∧ (act3 = false ∨ act4 = false → l43 = snZero) ∧
-      (act0 = false ∨ act5 = false → l50 = snZero) ∧ (act1 = false ∨ act5 = false → l51 = snZero) ∧
-      (act2 = false ∨ act5 = false → l52 = snZero) ∧ (act3 = false ∨ act5 = false → l53 = snZero) ∧
-      (act4 = false ∨ act5 = false → l54 = snZero) ∧
-      (act1 = true → act0 = true → q10 = snFloorCeil28 (snMul l10 g0)) ∧ (act1 = true → act0 = false → q10 = (snZero, snZero)) ∧
-      (act2 = true → act0 = true → q20 = snFloorCeil28 (snMul l20 g0)) ∧ (act2 = true → act0 = false → q20 = (snZero, snZero)) ∧
-      (act2 = true → act1 = true → q21 = snFloorCeil28 (snMul l21 y1)) ∧ (act2 = true → act1 = false → q21 = (snZero, snZero)) ∧
-      (act3 = true → act0 = true → q30 = snFloorCeil28 (snMul l30 g0)) ∧ (act3 = true → act0 = false → q30 = (snZero, snZero)) ∧
-      (act3 = true → act1 = true → q31 = snFloorCeil28 (snMul l31 y1)) ∧ (act3 = true → act1 = false → q31 = (snZero, snZero)) ∧
-      (act3 = true → act2 = true → q32 = snFloorCeil28 (snMul l32 y2)) ∧ (act3 = true → act2 = false → q32 = (snZero, snZero)) ∧
-      (act4 = true → act0 = true → q40 = snFloorCeil28 (snMul l40 g0)) ∧ (act4 = true → act0 = false → q40 = (snZero, snZero)) ∧
-      (act4 = true → act1 = true → q41 = snFloorCeil28 (snMul l41 y1)) ∧ (act4 = true → act1 = false → q41 = (snZero, snZero)) ∧
-      (act4 = true → act2 = true → q42 = snFloorCeil28 (snMul l42 y2)) ∧ (act4 = true → act2 = false → q42 = (snZero, snZero)) ∧
-      (act4 = true → act3 = true → q43 = snFloorCeil28 (snMul l43 y3)) ∧ (act4 = true → act3 = false → q43 = (snZero, snZero)) ∧
-      (act5 = true → act0 = true → q50 = snFloorCeil28 (snMul l50 g0)) ∧ (act5 = true → act0 = false → q50 = (snZero, snZero)) ∧
-      (act5 = true → act1 = true → q51 = snFloorCeil28 (snMul l51 y1)) ∧ (act5 = true → act1 = false → q51 = (snZero, snZero)) ∧
-      (act5 = true → act2 = true → q52 = snFloorCeil28 (snMul l52 y2)) ∧ (act5 = true → act2 = false → q52 = (snZero, snZero)) ∧
-      (act5 = true → act3 = true → q53 = snFloorCeil28 (snMul l53 y3)) ∧ (act5 = true → act3 = false → q53 = (snZero, snZero)) ∧
-      (act5 = true → act4 = true → q54 = snFloorCeil28 (snMul l54 y4)) ∧ (act5 = true → act4 = false → q54 = (snZero, snZero)) ∧
-      sCholCheckCosts vLo act0 act1 act2 act3 act4 act5 w0 w1 w2 w3 w4 w5
-        lam0 lam1 lam2 lam3 lam4 lam5 a00 a11 a22 a33 a44 a55
-        a10 a20 a21 a30 a31 a32 a40 a41 a42 a43 a50 a51 a52 a53 a54
-        g0 g1 g2 g3 g4 g5 rg0 rg1 rg2 rg3 rg4 rg5 d0 d1 d2 d3 d4 d5
-        l10 l20 l21 l30 l31 l32 l40 l41 l42 l43 l50 l51 l52 l53 l54
-        y1 y2 y3 y4 y5
-        q10.1 q10.2 q20.1 q20.2 q21.1 q21.2 q30.1 q30.2 q31.1 q31.2 q32.1 q32.2
-        q40.1 q40.2 q41.1 q41.2 q42.1 q42.2 q43.1 q43.2
-        q50.1 q50.2 q51.1 q51.2 q52.1 q52.2 q53.1 q53.2 q54.1 q54.2 = true := by
-  have hstep : ∀ {f : Bool} {x : SN} {k : Nat → Bool},
-      Option.casesOn (Bool.casesOn f (some (Nat.succ Nat.zero)) (snToPosNat? x)) false k = true →
-      ∃ d : Nat, (f = true → 0 < d) ∧ k d = true := by
-    intro f x k hk
-    cases f
-    · simp only [bool_c_f] at hk; exact ⟨1, (fun hf => by cases hf), hk⟩
-    · simp only [bool_c_t] at hk
-      cases hopt : snToPosNat? x with
-      | none => rw [hopt] at hk; cases hk
-      | some d => rw [hopt] at hk; exact ⟨d, fun _ => (snToPosNat?_spec hopt).1, hk⟩
-  obtain ⟨d0, hd0, h⟩ := hstep h
-  let l10 : SN := Bool.casesOn act0 snZero (Bool.casesOn act1 snZero (snFloorDivPos (snMulNat a10 268435456) d0))
-  let l20 : SN := Bool.casesOn act0 snZero (Bool.casesOn act2 snZero (snFloorDivPos (snMulNat a20 268435456) d0))
-  let l30 : SN := Bool.casesOn act0 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat a30 268435456) d0))
-  let l40 : SN := Bool.casesOn act0 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat a40 268435456) d0))
-  let l50 : SN := Bool.casesOn act0 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat a50 268435456) d0))
-  obtain ⟨d1, hd1, h⟩ := hstep h
-  let l21 : SN := Bool.casesOn act1 snZero (Bool.casesOn act2 snZero (snFloorDivPos (snMulNat (snSub a21 (Bool.casesOn act0 snZero (snSubT l20 l10 d0))) 268435456) d1))
-  let l31 : SN := Bool.casesOn act1 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat (snSub a31 (Bool.casesOn act0 snZero (snSubT l30 l10 d0))) 268435456) d1))
-  let l41 : SN := Bool.casesOn act1 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub a41 (Bool.casesOn act0 snZero (snSubT l40 l10 d0))) 268435456) d1))
-  let l51 : SN := Bool.casesOn act1 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub a51 (Bool.casesOn act0 snZero (snSubT l50 l10 d0))) 268435456) d1))
-  obtain ⟨d2, hd2, h⟩ := hstep h
-  let l32 : SN := Bool.casesOn act2 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat (snSub (snSub a32 (Bool.casesOn act0 snZero (snSubT l30 l20 d0))) (Bool.casesOn act1 snZero (snSubT l31 l21 d1))) 268435456) d2))
-  let l42 : SN := Bool.casesOn act2 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub (snSub a42 (Bool.casesOn act0 snZero (snSubT l40 l20 d0))) (Bool.casesOn act1 snZero (snSubT l41 l21 d1))) 268435456) d2))
-  let l52 : SN := Bool.casesOn act2 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub a52 (Bool.casesOn act0 snZero (snSubT l50 l20 d0))) (Bool.casesOn act1 snZero (snSubT l51 l21 d1))) 268435456) d2))
-  obtain ⟨d3, hd3, h⟩ := hstep h
-  let l43 : SN := Bool.casesOn act3 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub a43 (Bool.casesOn act0 snZero (snSubT l40 l30 d0))) (Bool.casesOn act1 snZero (snSubT l41 l31 d1))) (Bool.casesOn act2 snZero (snSubT l42 l32 d2))) 268435456) d3))
-  let l53 : SN := Bool.casesOn act3 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub a53 (Bool.casesOn act0 snZero (snSubT l50 l30 d0))) (Bool.casesOn act1 snZero (snSubT l51 l31 d1))) (Bool.casesOn act2 snZero (snSubT l52 l32 d2))) 268435456) d3))
-  obtain ⟨d4, hd4, h⟩ := hstep h
-  let l54 : SN := Bool.casesOn act4 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub (snSub a54 (Bool.casesOn act0 snZero (snSubT l50 l40 d0))) (Bool.casesOn act1 snZero (snSubT l51 l41 d1))) (Bool.casesOn act2 snZero (snSubT l52 l42 d2))) (Bool.casesOn act3 snZero (snSubT l53 l43 d3))) 268435456) d4))
-  obtain ⟨d5, hd5, h⟩ := hstep h
-  let q10 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act1 (snZero, snZero) (snFloorCeil28 (snMul l10 g0)))
-  let y1 : SN := Bool.casesOn act1 snZero (snSub g1 q10.1)
-  let q20 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act2 (snZero, snZero) (snFloorCeil28 (snMul l20 g0)))
-  let q21 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act2 (snZero, snZero) (snFloorCeil28 (snMul l21 y1)))
-  let y2 : SN := Bool.casesOn act2 snZero (snSub (snSub g2 q20.1) q21.1)
-  let q30 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l30 g0)))
-  let q31 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l31 y1)))
-  let q32 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l32 y2)))
-  let y3 : SN := Bool.casesOn act3 snZero (snSub (snSub (snSub g3 q30.1) q31.1) q32.1)
-  let q40 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l40 g0)))
-  let q41 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l41 y1)))
-  let q42 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l42 y2)))
-  let q43 : SN × SN := Bool.casesOn act3 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l43 y3)))
-  let y4 : SN := Bool.casesOn act4 snZero (snSub (snSub (snSub (snSub g4 q40.1) q41.1) q42.1) q43.1)
-  let q50 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l50 g0)))
-  let q51 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l51 y1)))
-  let q52 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l52 y2)))
-  let q53 : SN × SN := Bool.casesOn act3 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l53 y3)))
-  let q54 : SN × SN := Bool.casesOn act4 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l54 y4)))
-  let y5 : SN := Bool.casesOn act5 snZero (snSub (snSub (snSub (snSub (snSub g5 q50.1) q51.1) q52.1) q53.1) q54.1)
-  refine ⟨d0, d1, d2, d3, d4, d5,
-    l10, l20, l21, l30, l31, l32, l40, l41, l42, l43, l50, l51, l52, l53, l54,
-    y1, y2, y3, y4, y5,
-    q10, q20, q21, q30, q31, q32, q40, q41, q42, q43, q50, q51, q52, q53, q54,
-    hd0, hd1, hd2, hd3, hd4, hd5,
-    by rintro (hf | hf) <;> simp only [l10, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l20, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l21, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l30, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l31, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l32, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l40, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l41, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l42, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l43, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l50, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l51, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l52, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self], by rintro (hf | hf) <;> simp only [l53, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    by rintro (hf | hf) <;> simp only [l54, hf, bool_c_f, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self],
-    fun ha hb => by simp only [q10, ha, hb, bool_c_t], fun _ hb => by simp only [q10, hb, bool_c_f],
-    fun ha hb => by simp only [q20, ha, hb, bool_c_t], fun _ hb => by simp only [q20, hb, bool_c_f],
-    fun ha hb => by simp only [q21, ha, hb, bool_c_t], fun _ hb => by simp only [q21, hb, bool_c_f],
-    fun ha hb => by simp only [q30, ha, hb, bool_c_t], fun _ hb => by simp only [q30, hb, bool_c_f],
-    fun ha hb => by simp only [q31, ha, hb, bool_c_t], fun _ hb => by simp only [q31, hb, bool_c_f],
-    fun ha hb => by simp only [q32, ha, hb, bool_c_t], fun _ hb => by simp only [q32, hb, bool_c_f],
-    fun ha hb => by simp only [q40, ha, hb, bool_c_t], fun _ hb => by simp only [q40, hb, bool_c_f],
-    fun ha hb => by simp only [q41, ha, hb, bool_c_t], fun _ hb => by simp only [q41, hb, bool_c_f],
-    fun ha hb => by simp only [q42, ha, hb, bool_c_t], fun _ hb => by simp only [q42, hb, bool_c_f],
-    fun ha hb => by simp only [q43, ha, hb, bool_c_t], fun _ hb => by simp only [q43, hb, bool_c_f],
-    fun ha hb => by simp only [q50, ha, hb, bool_c_t], fun _ hb => by simp only [q50, hb, bool_c_f],
-    fun ha hb => by simp only [q51, ha, hb, bool_c_t], fun _ hb => by simp only [q51, hb, bool_c_f],
-    fun ha hb => by simp only [q52, ha, hb, bool_c_t], fun _ hb => by simp only [q52, hb, bool_c_f],
-    fun ha hb => by simp only [q53, ha, hb, bool_c_t], fun _ hb => by simp only [q53, hb, bool_c_f],
-    fun ha hb => by simp only [q54, ha, hb, bool_c_t], fun _ hb => by simp only [q54, hb, bool_c_f],
-    h⟩
+private theorem hstep_pos {f : Bool} {x : SN} {k : Nat → Bool}
+    (hk : Option.casesOn (Bool.casesOn f (some (Nat.succ Nat.zero)) (snToPosNat? x)) false k = true) :
+    ∃ d : Nat, (f = true → 0 < d) ∧ k d = true := by
+  cases f
+  · exact ⟨1, (fun hf => by cases hf), hk⟩
+  · cases hopt : snToPosNat? x with
+    | none => rw [hopt] at hk; cases hk
+    | some d => rw [hopt] at hk; exact ⟨d, fun _ => (snToPosNat?_spec hopt).1, hk⟩
 
-set_option maxHeartbeats 1200000 in
+private theorem bool_cases_false_true {b a : Bool} (h : Bool.casesOn b a false = true) :
+    a = true := by cases b <;> simp_all
+
+private theorem off_matrix_lb_nat
+    (h : Fin 6 → ℝ) (w : Fin 6 → Nat) (act : Fin 6 → Bool) (r : Fin 6 → Fin 6 → Nat)
+    (err : Fin 6 → Fin 6 → ℝ)
+    (hact_f : ∀ i, act i = false → h i = 0)
+    (hact_w : ∀ i, act i = true → 0 < (w i : ℝ))
+    (herr : ∀ i j, i.val > j.val → act i = true → act j = true →
+      |err i j| ≤ (r i j : ℝ) / (pSNat56 : ℝ)) :
+    -(∑ i : Fin 6, (((if act i then ∑ j : Fin 6, if j ≠ i then snNatCeilDiv (Nat.mul (r (max i j) (min i j)) (w j)) (w i) else 0 else 0 : Nat) : ℝ) / (pSNat56 : ℝ)) * (h i) ^ 2) ≤
+    2 * (h 1 * h 0 * err 1 0 + h 2 * h 0 * err 2 0 + h 2 * h 1 * err 2 1 +
+         h 3 * h 0 * err 3 0 + h 3 * h 1 * err 3 1 + h 3 * h 2 * err 3 2 +
+         h 4 * h 0 * err 4 0 + h 4 * h 1 * err 4 1 + h 4 * h 2 * err 4 2 + h 4 * h 3 * err 4 3 +
+         h 5 * h 0 * err 5 0 + h 5 * h 1 * err 5 1 + h 5 * h 2 * err 5 2 + h 5 * h 3 * err 5 3 + h 5 * h 4 * err 5 4) := by
+  have heq : ∀ i : Fin 6,
+      (((if act i then ∑ j : Fin 6, if j ≠ i then snNatCeilDiv (Nat.mul (r (max i j) (min i j)) (w j)) (w i) else 0 else 0 : Nat) : ℝ) / (pSNat56 : ℝ)) * (h i) ^ 2 =
+      ((if act i then ∑ j : Fin 6, if j ≠ i then (snNatCeilDiv (Nat.mul (r (max i j) (min i j)) (w j)) (w i) : ℝ) else 0 else (0 : ℝ)) / (pSNat56 : ℝ)) * (h i) ^ 2 := by
+    intro i; cases act i
+    · simp
+    · simp only [↓reduceIte, Nat.cast_sum]; congr 2; apply Finset.sum_congr rfl; intro j _; split_ifs <;> simp
+  rw [Finset.sum_congr rfl fun i _ => heq i]
+  exact off_matrix_lb h w act r err hact_f hact_w herr
+
+private theorem sum_six_q_lb (q D z y : Fin 6 → ℝ) (p : ℝ)
+    (hk : ∀ k : Fin 6, -(q k) / p ≤ 1 / 2 * D k * (z k) ^ 2 + y k * z k) :
+    -(∑ k : Fin 6, q k) / p ≤ (1 / 2 : ℝ) * (∑ k : Fin 6, D k * (z k) ^ 2) + ∑ k : Fin 6, y k * z k := by
+  rw [Fin.sum_univ_six, Fin.sum_univ_six, Fin.sum_univ_six]
+  have h0 := hk 0; have h1 := hk 1; have h2 := hk 2; have h3 := hk 3; have h4 := hk 4; have h5 := hk 5
+  rw [show -(q 0 + q 1 + q 2 + q 3 + q 4 + q 5) / p =
+      -(q 0) / p + -(q 1) / p + -(q 2) / p + -(q 3) / p + -(q 4) / p + -(q 5) / p by ring]
+  linarith only [h0, h1, h2, h3, h4, h5]
+
+private theorem sum_six_d_lb (s a b c d w : Fin 6 → ℝ) (p : ℝ)
+    (hi : ∀ i : Fin 6, -(s i) / p ≤ (1 / 2 : ℝ) * (a i - b i - c i - d i) * w i) :
+    -(∑ i : Fin 6, s i) / p ≤
+      (1 / 2 : ℝ) * ((∑ i : Fin 6, a i * w i) - (∑ i : Fin 6, b i * w i) - (∑ i : Fin 6, c i * w i) - (∑ i : Fin 6, d i * w i)) := by
+  rw [Fin.sum_univ_six, Fin.sum_univ_six, Fin.sum_univ_six, Fin.sum_univ_six, Fin.sum_univ_six]
+  have h0 := hi 0; have h1 := hi 1; have h2 := hi 2; have h3 := hi 3; have h4 := hi 4; have h5 := hi 5
+  have hd : ∀ x y z t u : ℝ, (1 / 2 : ℝ) * (x - y - z - t) * u = (1 / 2 : ℝ) * (x * u - y * u - z * u - t * u) :=
+    fun x y z t u => by ring
+  simp only [hd] at h0 h1 h2 h3 h4 h5
+  rw [show -(s 0 + s 1 + s 2 + s 3 + s 4 + s 5) / p =
+      -(s 0) / p + -(s 1) / p + -(s 2) / p + -(s 3) / p + -(s 4) / p + -(s 5) / p by ring]
+  linarith only [h0, h1, h2, h3, h4, h5]
+
+private theorem lin_reassoc_6 (f0 f1 f2 f3 f4 f5 h0 h1 h2 h3 h4 h5 y0 y1 y2 y3 y4 y5
+    L10 L20 L21 L30 L31 L32 L40 L41 L42 L43 L50 L51 L52 L53 L54 : ℝ) :
+    (h0 * f0 + h1 * f1 + h2 * f2 + h3 * f3 + h4 * f4 + h5 * f5) -
+      (y0 * (h0 + (L10 * h1 + L20 * h2 + L30 * h3 + L40 * h4 + L50 * h5)) +
+       y1 * (h1 + (L21 * h2 + L31 * h3 + L41 * h4 + L51 * h5)) +
+       y2 * (h2 + (L32 * h3 + L42 * h4 + L52 * h5)) +
+       y3 * (h3 + (L43 * h4 + L53 * h5)) +
+       y4 * (h4 + L54 * h5) +
+       y5 * h5) =
+    h0 * (f0 - y0) +
+    h1 * (f1 - (y1 + L10 * y0)) +
+    h2 * (f2 - (y2 + (L20 * y0 + L21 * y1))) +
+    h3 * (f3 - (y3 + (L30 * y0 + L31 * y1 + L32 * y2))) +
+    h4 * (f4 - (y4 + (L40 * y0 + L41 * y1 + L42 * y2 + L43 * y3))) +
+    h5 * (f5 - (y5 + (L50 * y0 + L51 * y1 + L52 * y2 + L53 * y3 + L54 * y4))) := by
+  ring
+
+private theorem dual_chol_combine {V G Hd Ho L S Q O mO Ld Lo YZ vL : ℝ}
+    (h1 : vL ≤ V) (h2 : L + S + Q < vL) (h3 : -L ≤ G - YZ)
+    (h4 : -Q ≤ (1 / 2 : ℝ) * (Ld + Lo) + YZ)
+    (h5 : -S ≤ (1 / 2 : ℝ) * Hd - (1 / 2 : ℝ) * O - (1 / 2 : ℝ) * Ld - (1 / 2 : ℝ) * mO)
+    (h6 : -O + -mO ≤ Ho - Lo) :
+    0 < V + G + ((1 / 2 : ℝ) * Hd + (1 / 2 : ℝ) * Ho) := by
+  linarith only [h1, h2, h3, h4, h5, h6]
+
+set_option maxHeartbeats 600000 in
 /-- Pure-`SJet56` dual Cholesky leaf soundness (replaces `FlatCoreSound.sCheckDualChol56_pos`). -/
 theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) → ℝ}
     (hv : OxCompact.boxValidB b.lo b.hi = true)
@@ -1191,32 +1109,31 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
   | zero | neg _ _ | mix _ _ => rw [hval] at hchk; cases hchk
   | pos vLo vHi =>
     rw [hval] at hchk; dsimp (config := { zeta := false }) only at hchk
-    set g : SVec6 := SJet56.casesOn root (fun _ => sVecZeroN) (fun _ g => g) (fun _ g _ => g)
-    set e : SHess6 := SJet56.casesOn root (fun _ => sHessZero) (fun _ _ => sHessZero) (fun _ _ e => e)
+    let g : SVec6 := SJet56.casesOn root (fun _ => sVecZeroN) (fun _ g => g) (fun _ g _ => g)
+    let e : SHess6 := SJet56.casesOn root (fun _ => sHessZero) (fun _ _ => sHessZero) (fun _ _ e => e)
     have hg_eq : ∀ i : Fin 6, g.get i = root.getG i := fun i => by cases root <;> fin_cases i <;> rfl
     have he_eq : ∀ i j : Fin 6, e.get i j = root.getE i j := fun i j => by cases root <;> fin_cases i <;> fin_cases j <;> rfl
     have hr3_eq : (e.r3.getD sRow3Zero) = Option.casesOn e.r3 sRow3Zero (fun r => r) := by cases e.r3 <;> rfl
     have hr4_eq : (e.r4.getD sRow4Zero) = Option.casesOn e.r4 sRow4Zero (fun r => r) := by cases e.r4 <;> rfl
     have hr5_eq : (e.r5.getD sRow5Zero) = Option.casesOn e.r5 sRow5Zero (fun r => r) := by cases e.r5 <;> rfl
-    -- Generalize all let-bound values cleanly
     let act := box.a.get
     let w := box.w.get
     let lam (i : Fin 6) : Nat := Nat.mul (lam1024 i) 70368744177664
-    let pMR (i j : Fin 6) : SN × Nat := (if (act i) then ((if (act j) then (siMidRad (e.get i j)) else (snZero, 0))) else (snZero, 0))
+    let pMR (i j : Fin 6) : SN × Nat := if act i then (if act j then siMidRad (e.get i j) else (snZero, 0)) else (snZero, 0)
     let aOff (i j : Fin 6) : SN := (pMR i j).1
     let hr (i j : Fin 6) : Nat := (pMR i j).2
-    let off (i : Fin 6) : Nat := (if (act i) then (∑ j : Fin 6, if j ≠ i then snNatCeilDiv (Nat.mul (hr (max i j) (min i j)) (w j)) (w i) else 0) else 0)
-    let aDiag (i : Fin 6) : SN := (if (act i) then (snAdd (snSub (siLoSN (e.get i i)) (.pos (off i))) (.pos (lam i))) else snZero)
-    let gp (i : Fin 6) := (if (act i) then (siMidRad (g.get i)) else (snZero, 0))
+    let off (i : Fin 6) : Nat := if act i then ∑ j : Fin 6, if j ≠ i then snNatCeilDiv (Nat.mul (hr (max i j) (min i j)) (w j)) (w i) else 0 else 0
+    let aDiag (i : Fin 6) : SN := if act i then snAdd (snSub (siLoSN (e.get i i)) (.pos (off i))) (.pos (lam i)) else snZero
+    let gp (i : Fin 6) := if act i then siMidRad (g.get i) else (snZero, 0)
     have hoff_eq : ∀ i : Fin 6, off i =
       match i.val with
-      | 0 => (if box.a.a0 then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 1 0) box.w.w1) box.w.w0) (snNatCeilDiv (Nat.mul (hr 2 0) box.w.w2) box.w.w0)) (snNatCeilDiv (Nat.mul (hr 3 0) box.w.w3) box.w.w0)) (snNatCeilDiv (Nat.mul (hr 4 0) box.w.w4) box.w.w0)) (snNatCeilDiv (Nat.mul (hr 5 0) box.w.w5) box.w.w0)) else 0)
-      | 1 => (if box.a.a1 then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 1 0) box.w.w0) box.w.w1) (snNatCeilDiv (Nat.mul (hr 2 1) box.w.w2) box.w.w1)) (snNatCeilDiv (Nat.mul (hr 3 1) box.w.w3) box.w.w1)) (snNatCeilDiv (Nat.mul (hr 4 1) box.w.w4) box.w.w1)) (snNatCeilDiv (Nat.mul (hr 5 1) box.w.w5) box.w.w1)) else 0)
-      | 2 => (if box.a.a2 then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 2 0) box.w.w0) box.w.w2) (snNatCeilDiv (Nat.mul (hr 2 1) box.w.w1) box.w.w2)) (snNatCeilDiv (Nat.mul (hr 3 2) box.w.w3) box.w.w2)) (snNatCeilDiv (Nat.mul (hr 4 2) box.w.w4) box.w.w2)) (snNatCeilDiv (Nat.mul (hr 5 2) box.w.w5) box.w.w2)) else 0)
-      | 3 => (if box.a.a3 then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 3 0) box.w.w0) box.w.w3) (snNatCeilDiv (Nat.mul (hr 3 1) box.w.w1) box.w.w3)) (snNatCeilDiv (Nat.mul (hr 3 2) box.w.w2) box.w.w3)) (snNatCeilDiv (Nat.mul (hr 4 3) box.w.w4) box.w.w3)) (snNatCeilDiv (Nat.mul (hr 5 3) box.w.w5) box.w.w3)) else 0)
-      | 4 => (if box.a.a4 then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 4 0) box.w.w0) box.w.w4) (snNatCeilDiv (Nat.mul (hr 4 1) box.w.w1) box.w.w4)) (snNatCeilDiv (Nat.mul (hr 4 2) box.w.w2) box.w.w4)) (snNatCeilDiv (Nat.mul (hr 4 3) box.w.w3) box.w.w4)) (snNatCeilDiv (Nat.mul (hr 5 4) box.w.w5) box.w.w4)) else 0)
-      | _ => (if box.a.a5 then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 5 0) box.w.w0) box.w.w5) (snNatCeilDiv (Nat.mul (hr 5 1) box.w.w1) box.w.w5)) (snNatCeilDiv (Nat.mul (hr 5 2) box.w.w2) box.w.w5)) (snNatCeilDiv (Nat.mul (hr 5 3) box.w.w3) box.w.w5)) (snNatCeilDiv (Nat.mul (hr 5 4) box.w.w4) box.w.w5)) else 0) := by
-      intro i; fin_cases i <;> (unfold off; simp [Fin.sum_univ_six, act, w, SBoxA.get, SBoxW.get, Nat.add_assoc])
+      | 0 => if box.a.a0 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 1 0) box.w.w1) box.w.w0) (snNatCeilDiv (Nat.mul (hr 2 0) box.w.w2) box.w.w0)) (snNatCeilDiv (Nat.mul (hr 3 0) box.w.w3) box.w.w0)) (snNatCeilDiv (Nat.mul (hr 4 0) box.w.w4) box.w.w0)) (snNatCeilDiv (Nat.mul (hr 5 0) box.w.w5) box.w.w0) else 0
+      | 1 => if box.a.a1 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 1 0) box.w.w0) box.w.w1) (snNatCeilDiv (Nat.mul (hr 2 1) box.w.w2) box.w.w1)) (snNatCeilDiv (Nat.mul (hr 3 1) box.w.w3) box.w.w1)) (snNatCeilDiv (Nat.mul (hr 4 1) box.w.w4) box.w.w1)) (snNatCeilDiv (Nat.mul (hr 5 1) box.w.w5) box.w.w1) else 0
+      | 2 => if box.a.a2 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 2 0) box.w.w0) box.w.w2) (snNatCeilDiv (Nat.mul (hr 2 1) box.w.w1) box.w.w2)) (snNatCeilDiv (Nat.mul (hr 3 2) box.w.w3) box.w.w2)) (snNatCeilDiv (Nat.mul (hr 4 2) box.w.w4) box.w.w2)) (snNatCeilDiv (Nat.mul (hr 5 2) box.w.w5) box.w.w2) else 0
+      | 3 => if box.a.a3 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 3 0) box.w.w0) box.w.w3) (snNatCeilDiv (Nat.mul (hr 3 1) box.w.w1) box.w.w3)) (snNatCeilDiv (Nat.mul (hr 3 2) box.w.w2) box.w.w3)) (snNatCeilDiv (Nat.mul (hr 4 3) box.w.w4) box.w.w3)) (snNatCeilDiv (Nat.mul (hr 5 3) box.w.w5) box.w.w3) else 0
+      | 4 => if box.a.a4 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 4 0) box.w.w0) box.w.w4) (snNatCeilDiv (Nat.mul (hr 4 1) box.w.w1) box.w.w4)) (snNatCeilDiv (Nat.mul (hr 4 2) box.w.w2) box.w.w4)) (snNatCeilDiv (Nat.mul (hr 4 3) box.w.w3) box.w.w4)) (snNatCeilDiv (Nat.mul (hr 5 4) box.w.w5) box.w.w4) else 0
+      | _ => if box.a.a5 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul (hr 5 0) box.w.w0) box.w.w5) (snNatCeilDiv (Nat.mul (hr 5 1) box.w.w1) box.w.w5)) (snNatCeilDiv (Nat.mul (hr 5 2) box.w.w2) box.w.w5)) (snNatCeilDiv (Nat.mul (hr 5 3) box.w.w3) box.w.w5)) (snNatCeilDiv (Nat.mul (hr 5 4) box.w.w4) box.w.w5) else 0 :=
+      fun i => mOff_sum_eq act w hr i
     let r012 := e.r012
     let r3 : SRow3 := Option.casesOn e.r3 sRow3Zero (fun r => r)
     let r4 : SRow4 := Option.casesOn e.r4 sRow4Zero (fun r => r)
@@ -1254,23 +1171,70 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
     let gp3 : SN × Nat := Bool.casesOn box.a.a3 (snZero, Nat.zero) (siMidRad g.p3)
     let gp4 : SN × Nat := Bool.casesOn box.a.a4 (snZero, Nat.zero) (siMidRad g.p4)
     let gp5 : SN × Nat := Bool.casesOn box.a.a5 (snZero, Nat.zero) (siMidRad g.p5)
-    obtain ⟨d0, d1, d2, d3, d4, d5,
-      l10, l20, l21, l30, l31, l32, l40, l41, l42, l43, l50, l51, l52, l53, l54,
-      y1, y2, y3, y4, y5,
-      q10, q20, q21, q30, q31, q32, q40, q41, q42, q43, q50, q51, q52, q53, q54,
-      hd0p, hd1p, hd2p, hd3p, hd4p, hd5p,
-      hl10_f, hl20_f, hl21_f, hl30_f, hl31_f, hl32_f, hl40_f, hl41_f, hl42_f, hl43_f,
-      hl50_f, hl51_f, hl52_f, hl53_f, hl54_f,
-      hq10T, hq10F, hq20T, hq20F, hq21T, hq21F, hq30T, hq30F, hq31T, hq31F, hq32T, hq32F,
-      hq40T, hq40F, hq41T, hq41F, hq42T, hq42F, hq43T, hq43F,
-      hq50T, hq50F, hq51T, hq51F, hq52T, hq52F, hq53T, hq53F, hq54T, hq54F, hcost_f⟩ :=
-      sCholUnpack vLo box.a.a0 box.a.a1 box.a.a2 box.a.a3 box.a.a4 box.a.a5
-        box.w.w0 box.w.w1 box.w.w2 box.w.w3 box.w.w4 box.w.w5
-        (lam 0) (lam 1) (lam 2) (lam 3) (lam 4) (lam 5)
-        a00 a11 a22 a33 a44 a55
-        p10.1 p20.1 p21.1 p30.1 p31.1 p32.1 p40.1 p41.1 p42.1 p43.1 p50.1 p51.1 p52.1 p53.1 p54.1
-        gp0.1 gp1.1 gp2.1 gp3.1 gp4.1 gp5.1 gp0.2 gp1.2 gp2.2 gp3.2 gp4.2 gp5.2 hchk
-    clear hchk
+    let act0 := box.a.a0; let act1 := box.a.a1; let act2 := box.a.a2
+    let act3 := box.a.a3; let act4 := box.a.a4; let act5 := box.a.a5
+    let w0 := box.w.w0; let w1 := box.w.w1; let w2 := box.w.w2
+    let w3 := box.w.w3; let w4 := box.w.w4; let w5 := box.w.w5
+    let a10 := p10.1; let a20 := p20.1; let a21 := p21.1
+    let a30 := p30.1; let a31 := p31.1; let a32 := p32.1
+    let a40 := p40.1; let a41 := p41.1; let a42 := p42.1; let a43 := p43.1
+    let a50 := p50.1; let a51 := p51.1; let a52 := p52.1; let a53 := p53.1; let a54 := p54.1
+    obtain ⟨d0, hd0p, hchk⟩ := hstep_pos hchk
+    let l10 : SN := Bool.casesOn act0 snZero (Bool.casesOn act1 snZero (snFloorDivPos (snMulNat a10 268435456) d0))
+    let l20 : SN := Bool.casesOn act0 snZero (Bool.casesOn act2 snZero (snFloorDivPos (snMulNat a20 268435456) d0))
+    let l30 : SN := Bool.casesOn act0 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat a30 268435456) d0))
+    let l40 : SN := Bool.casesOn act0 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat a40 268435456) d0))
+    let l50 : SN := Bool.casesOn act0 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat a50 268435456) d0))
+    obtain ⟨d1, hd1p, hchk⟩ := hstep_pos hchk
+    let l21 : SN := Bool.casesOn act1 snZero (Bool.casesOn act2 snZero (snFloorDivPos (snMulNat (snSub a21 (Bool.casesOn act0 snZero (snSubT l20 l10 d0))) 268435456) d1))
+    let l31 : SN := Bool.casesOn act1 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat (snSub a31 (Bool.casesOn act0 snZero (snSubT l30 l10 d0))) 268435456) d1))
+    let l41 : SN := Bool.casesOn act1 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub a41 (Bool.casesOn act0 snZero (snSubT l40 l10 d0))) 268435456) d1))
+    let l51 : SN := Bool.casesOn act1 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub a51 (Bool.casesOn act0 snZero (snSubT l50 l10 d0))) 268435456) d1))
+    obtain ⟨d2, hd2p, hchk⟩ := hstep_pos hchk
+    let l32 : SN := Bool.casesOn act2 snZero (Bool.casesOn act3 snZero (snFloorDivPos (snMulNat (snSub (snSub a32 (Bool.casesOn act0 snZero (snSubT l30 l20 d0))) (Bool.casesOn act1 snZero (snSubT l31 l21 d1))) 268435456) d2))
+    let l42 : SN := Bool.casesOn act2 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub (snSub a42 (Bool.casesOn act0 snZero (snSubT l40 l20 d0))) (Bool.casesOn act1 snZero (snSubT l41 l21 d1))) 268435456) d2))
+    let l52 : SN := Bool.casesOn act2 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub a52 (Bool.casesOn act0 snZero (snSubT l50 l20 d0))) (Bool.casesOn act1 snZero (snSubT l51 l21 d1))) 268435456) d2))
+    obtain ⟨d3, hd3p, hchk⟩ := hstep_pos hchk
+    let l43 : SN := Bool.casesOn act3 snZero (Bool.casesOn act4 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub a43 (Bool.casesOn act0 snZero (snSubT l40 l30 d0))) (Bool.casesOn act1 snZero (snSubT l41 l31 d1))) (Bool.casesOn act2 snZero (snSubT l42 l32 d2))) 268435456) d3))
+    let l53 : SN := Bool.casesOn act3 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub a53 (Bool.casesOn act0 snZero (snSubT l50 l30 d0))) (Bool.casesOn act1 snZero (snSubT l51 l31 d1))) (Bool.casesOn act2 snZero (snSubT l52 l32 d2))) 268435456) d3))
+    obtain ⟨d4, hd4p, hchk⟩ := hstep_pos hchk
+    let l54 : SN := Bool.casesOn act4 snZero (Bool.casesOn act5 snZero (snFloorDivPos (snMulNat (snSub (snSub (snSub (snSub a54 (Bool.casesOn act0 snZero (snSubT l50 l40 d0))) (Bool.casesOn act1 snZero (snSubT l51 l41 d1))) (Bool.casesOn act2 snZero (snSubT l52 l42 d2))) (Bool.casesOn act3 snZero (snSubT l53 l43 d3))) 268435456) d4))
+    obtain ⟨d5, hd5p, hchk⟩ := hstep_pos hchk
+    let q10 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act1 (snZero, snZero) (snFloorCeil28 (snMul l10 gp0.1)))
+    let y1 : SN := Bool.casesOn act1 snZero (snSub gp1.1 q10.1)
+    let q20 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act2 (snZero, snZero) (snFloorCeil28 (snMul l20 gp0.1)))
+    let q21 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act2 (snZero, snZero) (snFloorCeil28 (snMul l21 y1)))
+    let y2 : SN := Bool.casesOn act2 snZero (snSub (snSub gp2.1 q20.1) q21.1)
+    let q30 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l30 gp0.1)))
+    let q31 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l31 y1)))
+    let q32 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act3 (snZero, snZero) (snFloorCeil28 (snMul l32 y2)))
+    let y3 : SN := Bool.casesOn act3 snZero (snSub (snSub (snSub gp3.1 q30.1) q31.1) q32.1)
+    let q40 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l40 gp0.1)))
+    let q41 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l41 y1)))
+    let q42 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l42 y2)))
+    let q43 : SN × SN := Bool.casesOn act3 (snZero, snZero) (Bool.casesOn act4 (snZero, snZero) (snFloorCeil28 (snMul l43 y3)))
+    let y4 : SN := Bool.casesOn act4 snZero (snSub (snSub (snSub (snSub gp4.1 q40.1) q41.1) q42.1) q43.1)
+    let q50 : SN × SN := Bool.casesOn act0 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l50 gp0.1)))
+    let q51 : SN × SN := Bool.casesOn act1 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l51 y1)))
+    let q52 : SN × SN := Bool.casesOn act2 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l52 y2)))
+    let q53 : SN × SN := Bool.casesOn act3 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l53 y3)))
+    let q54 : SN × SN := Bool.casesOn act4 (snZero, snZero) (Bool.casesOn act5 (snZero, snZero) (snFloorCeil28 (snMul l54 y4)))
+    let y5 : SN := Bool.casesOn act5 snZero (snSub (snSub (snSub (snSub (snSub gp5.1 q50.1) q51.1) q52.1) q53.1) q54.1)
+    have hl10_f : act0 = false ∨ act1 = false → l10 = snZero := by rintro (hf | hf) <;> simp only [l10, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl20_f : act0 = false ∨ act2 = false → l20 = snZero := by rintro (hf | hf) <;> simp only [l20, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl21_f : act1 = false ∨ act2 = false → l21 = snZero := by rintro (hf | hf) <;> simp only [l21, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl30_f : act0 = false ∨ act3 = false → l30 = snZero := by rintro (hf | hf) <;> simp only [l30, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl31_f : act1 = false ∨ act3 = false → l31 = snZero := by rintro (hf | hf) <;> simp only [l31, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl32_f : act2 = false ∨ act3 = false → l32 = snZero := by rintro (hf | hf) <;> simp only [l32, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl40_f : act0 = false ∨ act4 = false → l40 = snZero := by rintro (hf | hf) <;> simp only [l40, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl41_f : act1 = false ∨ act4 = false → l41 = snZero := by rintro (hf | hf) <;> simp only [l41, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl42_f : act2 = false ∨ act4 = false → l42 = snZero := by rintro (hf | hf) <;> simp only [l42, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl43_f : act3 = false ∨ act4 = false → l43 = snZero := by rintro (hf | hf) <;> simp only [l43, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl50_f : act0 = false ∨ act5 = false → l50 = snZero := by rintro (hf | hf) <;> simp only [l50, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl51_f : act1 = false ∨ act5 = false → l51 = snZero := by rintro (hf | hf) <;> simp only [l51, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl52_f : act2 = false ∨ act5 = false → l52 = snZero := by rintro (hf | hf) <;> simp only [l52, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl53_f : act3 = false ∨ act5 = false → l53 = snZero := by rintro (hf | hf) <;> simp only [l53, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
+    have hl54_f : act4 = false ∨ act5 = false → l54 = snZero := by rintro (hf | hf) <;> simp only [l54, hf, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte, ite_self]
     have hp10e : p10 = pMR 1 0 := by simp only [p10, pMR, act, SBoxA.get, r012, show e.get 1 0 = e.r012.e10 from rfl, bool_c_eq_ite, Nat.zero_eq]
     have hp20e : p20 = pMR 2 0 := by simp only [p20, pMR, act, SBoxA.get, r012, show e.get 2 0 = e.r012.e20 from rfl, bool_c_eq_ite, Nat.zero_eq]
     have hp21e : p21 = pMR 2 1 := by simp only [p21, pMR, act, SBoxA.get, r012, show e.get 2 1 = e.r012.e21 from rfl, bool_c_eq_ite, Nat.zero_eq]
@@ -1298,31 +1262,15 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
     have hg3e : gp3 = gp 3 := by simp only [gp3, gp, act, SBoxA.get, show g.get 3 = g.p3 from rfl, bool_c_eq_ite, Nat.zero_eq]
     have hg4e : gp4 = gp 4 := by simp only [gp4, gp, act, SBoxA.get, show g.get 4 = g.p4 from rfl, bool_c_eq_ite, Nat.zero_eq]
     have hg5e : gp5 = gp 5 := by simp only [gp5, gp, act, SBoxA.get, show g.get 5 = g.p5 from rfl, bool_c_eq_ite, Nat.zero_eq]
-    simp only [hp10e, hp20e, hp21e, hp30e, hp31e, hp32e, hp40e, hp41e, hp42e, hp43e, hp50e, hp51e, hp52e, hp53e, hp54e,
-      ha0e, ha1e, ha2e, ha3e, ha4e, ha5e, hg0e, hg1e, hg2e, hg3e, hg4e, hg5e] at hcost_f
-    simp only [hg0e] at hq10T hq20T hq30T hq40T hq50T
-    clear hp10e hp20e hp21e hp30e hp31e hp32e hp40e hp41e hp42e hp43e hp50e hp51e hp52e hp53e hp54e
-      ha0e ha1e ha2e ha3e ha4e ha5e hg0e hg1e hg2e hg3e hg4e hg5e
     let dVec : Fin 6 → Nat | 0 => d0 | 1 => d1 | 2 => d2 | 3 => d3 | 4 => d4 | 5 => d5
     have hd_pos : ∀ i : Fin 6, act i = true → 0 < dVec i := fun i => by fin_cases i <;> assumption
-    set g0 := (gp 0).1; set g1 := (gp 1).1; set g2 := (gp 2).1; set g3 := (gp 3).1; set g4 := (gp 4).1; set g5 := (gp 5).1
-    change sCholCheckCosts vLo (act 0) (act 1) (act 2) (act 3) (act 4) (act 5)
-      (w 0) (w 1) (w 2) (w 3) (w 4) (w 5) (lam 0) (lam 1) (lam 2) (lam 3) (lam 4) (lam 5)
-      (aDiag 0) (aDiag 1) (aDiag 2) (aDiag 3) (aDiag 4) (aDiag 5)
-      (aOff 1 0) (aOff 2 0) (aOff 2 1) (aOff 3 0) (aOff 3 1) (aOff 3 2)
-      (aOff 4 0) (aOff 4 1) (aOff 4 2) (aOff 4 3) (aOff 5 0) (aOff 5 1) (aOff 5 2) (aOff 5 3) (aOff 5 4)
-      g0 g1 g2 g3 g4 g5 (gp 0).2 (gp 1).2 (gp 2).2 (gp 3).2 (gp 4).2 (gp 5).2
-      d0 d1 d2 d3 d4 d5 l10 l20 l21 l30 l31 l32 l40 l41 l42 l43 l50 l51 l52 l53 l54
-      y1 y2 y3 y4 y5 q10.1 q10.2 q20.1 q20.2 q21.1 q21.2 q30.1 q30.2 q31.1 q31.2 q32.1 q32.2
-      q40.1 q40.2 q41.1 q41.2 q42.1 q42.2 q43.1 q43.2 q50.1 q50.2 q51.1 q51.2 q52.1 q52.2 q53.1 q53.2 q54.1 q54.2 = true at hcost_f
-    unfold sCholCheckCosts at hcost_f; dsimp only at hcost_f
-    simp only [bool_c_eq_ite, Nat.zero_eq] at hcost_f
-    cases hpre : Nat.ble vLo _ with
-    | true => rw [hpre] at hcost_f; simp only [↓reduceIte] at hcost_f; cases hcost_f
-    | false =>
-      rw [hpre] at hcost_f; simp only [Bool.false_eq_true, ↓reduceIte, Nat.ble_eq] at hcost_f
-      clear hpre
-      intro x hx
+    let g0 := (gp 0).1; let g1 := (gp 1).1; let g2 := (gp 2).1; let g3 := (gp 3).1; let g4 := (gp 4).1; let g5 := (gp 5).1
+    unfold sCholCheckCosts at hchk
+    dsimp (config := { zeta := false }) only at hchk
+    have hcostN := Nat.ble_eq.mp (bool_cases_false_true hchk)
+    clear hchk
+    refine id ?_
+    · intro x hx
       set c := V2Sound.boxMidV2 b
       obtain ⟨ξ, hξ, hTaylor⟩ := OxCompact.Partial2.taylorN_exact_point (D := {y | V2Sound.boxMemV2 b y}) (V2Sound.sBoxOk_mid_mem hb)
         (fun y hy t ht => V2Sound.sBoxOk_convex hb hy t ht) hAE.diff2 hx
@@ -1331,7 +1279,6 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
       set Q28 : ℝ := 268435456
       have hpS : 0 < P := V2Sound.pSNat56_pos_R
       have hQpos : 0 < Q28 := by norm_num [Q28]
-      have hPQ : Q28 * Q28 = P := by norm_num [Q28, P, pSNat56]
       have hvLo : (vLo : ℝ) / P ≤ ff c := by have := hAE.v_mem; rw [hval] at this; exact this.1
       have hact_f : ∀ i : Fin 6, act i = false → h i = 0 :=
         fun i hi => V2Sound.sBoxOk_inactive_delta_zero hb hx hi
@@ -1377,9 +1324,9 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
         | 4, _ + 4 => omega
         | 5, _ + 5 => omega
         | _ + 6, _ => omega
-      -- 1. Quadratic completion: ∑ (DR k / 2 * z_k^2 + yR k * z_k) ≥ -totQ / P
+      -- 1. Quadratic completion
       have hq_k : ∀ k : Fin 6,
-          -(((if (act k) then (snNatCeilDiv (Nat.mul (snAbs (yS k)) (snAbs (yS k))) (Nat.mul 2 (dVec k))) else 0) : Nat) : ℝ) / P ≤
+          -(((if act k then snNatCeilDiv (Nat.mul (snAbs (yS k)) (snAbs (yS k))) (Nat.mul 2 (dVec k)) else 0) : Nat) : ℝ) / P ≤
           (1 / 2 : ℝ) * DR k * (z k) ^ 2 + yR k * z k := by
         intro k
         cases hk : act k with
@@ -1388,8 +1335,7 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
             unfold z; rw [hact_f k hk, zero_add]
             exact Finset.sum_eq_zero fun i _ => by
               split_ifs with hgt
-              · have hLz : LR i k = 0 := hLR_zero i k hgt (Or.inr hk)
-                simp [hLz]
+              · simp [hLR_zero i k hgt (Or.inr hk)]
               · rfl
           simp [hz]
         | true =>
@@ -1409,7 +1355,7 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
           simp only [↓reduceIte, neg_div]
           have hnn := div_nonneg (sq_nonneg ((dVec k : ℝ) * z k + (snZ (yS k) : ℝ))) (by positivity : (0 : ℝ) ≤ 2 * (dVec k : ℝ) * P)
           linarith only [hcomp, hcb, hnn]
-      -- 2. Linear residual: ∑ h_i (∂_i f(c) - (L y)_i) ≥ -totLin / P
+      -- 2. Linear residual
       have hlin_pair : ∀ (i j : Fin 6) (l : SN) (q : SN × SN) (hij : i.val > j.val),
           LR i j = (snZ l : ℝ) / Q28 →
           (act i = true → act j = true → q = snFloorCeil28 (snMul l (yS j))) →
@@ -1431,7 +1377,7 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
       have hlin_i : ∀ (i : Fin 6) (sL sH : SN),
           (act i = true → (snZ sL : ℝ) ≤ (∑ j : Fin 6, if i.val > j.val then LR i j * yR j else 0) * P ∧
             (∑ j : Fin 6, if i.val > j.val then LR i j * yR j else 0) * P ≤ (snZ sH : ℝ)) →
-          -(((if (act i) then (snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp i).1 (snAdd sL (yS i)) (snAdd sH (yS i))) (gp i).2) (w i))) else 0) : Nat) : ℝ) / P ≤
+          -(((if act i then snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp i).1 (snAdd sL (yS i)) (snAdd sH (yS i))) (gp i).2) (w i)) else 0) : Nat) : ℝ) / P ≤
           h i * (OxCompact.Partial2.partial1 i ff c - (yR i + ∑ j : Fin 6, if i.val > j.val then LR i j * yR j else 0)) := by
         intro i sL sH hLH
         cases hi : act i with
@@ -1474,22 +1420,22 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
           simp only [↓reduceIte, neg_div]
           have hna := neg_abs_le (h i * (OxCompact.Partial2.partial1 i ff c - (yR i + ∑ j : Fin 6, if i.val > j.val then LR i j * yR j else 0)))
           linarith only [habs, hna]
-      have hp10 := hlin_pair 1 0 l10 q10 (by decide) rfl hq10T hq10F
-      have hp20 := hlin_pair 2 0 l20 q20 (by decide) rfl hq20T hq20F
-      have hp21 := hlin_pair 2 1 l21 q21 (by decide) rfl hq21T hq21F
-      have hp30 := hlin_pair 3 0 l30 q30 (by decide) rfl hq30T hq30F
-      have hp31 := hlin_pair 3 1 l31 q31 (by decide) rfl hq31T hq31F
-      have hp32 := hlin_pair 3 2 l32 q32 (by decide) rfl hq32T hq32F
-      have hp40 := hlin_pair 4 0 l40 q40 (by decide) rfl hq40T hq40F
-      have hp41 := hlin_pair 4 1 l41 q41 (by decide) rfl hq41T hq41F
-      have hp42 := hlin_pair 4 2 l42 q42 (by decide) rfl hq42T hq42F
-      have hp43 := hlin_pair 4 3 l43 q43 (by decide) rfl hq43T hq43F
-      have hp50 := hlin_pair 5 0 l50 q50 (by decide) rfl hq50T hq50F
-      have hp51 := hlin_pair 5 1 l51 q51 (by decide) rfl hq51T hq51F
-      have hp52 := hlin_pair 5 2 l52 q52 (by decide) rfl hq52T hq52F
-      have hp53 := hlin_pair 5 3 l53 q53 (by decide) rfl hq53T hq53F
-      have hp54 := hlin_pair 5 4 l54 q54 (by decide) rfl hq54T hq54F
-      have hl0 : -(((if (act 0) then (snNatCeilShift56 (Nat.mul (gp 0).2 (w 0))) else 0) : Nat) : ℝ) / P ≤
+      have hp10 := hlin_pair 1 0 l10 q10 (by decide) rfl (fun ha hb => by simp only [q10, show act1 = true from ha, show act0 = true from hb, hg0e, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q10, show act0 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp20 := hlin_pair 2 0 l20 q20 (by decide) rfl (fun ha hb => by simp only [q20, show act2 = true from ha, show act0 = true from hb, hg0e, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q20, show act0 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp21 := hlin_pair 2 1 l21 q21 (by decide) rfl (fun ha hb => by simp only [q21, show act2 = true from ha, show act1 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q21, show act1 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp30 := hlin_pair 3 0 l30 q30 (by decide) rfl (fun ha hb => by simp only [q30, show act3 = true from ha, show act0 = true from hb, hg0e, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q30, show act0 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp31 := hlin_pair 3 1 l31 q31 (by decide) rfl (fun ha hb => by simp only [q31, show act3 = true from ha, show act1 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q31, show act1 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp32 := hlin_pair 3 2 l32 q32 (by decide) rfl (fun ha hb => by simp only [q32, show act3 = true from ha, show act2 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q32, show act2 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp40 := hlin_pair 4 0 l40 q40 (by decide) rfl (fun ha hb => by simp only [q40, show act4 = true from ha, show act0 = true from hb, hg0e, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q40, show act0 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp41 := hlin_pair 4 1 l41 q41 (by decide) rfl (fun ha hb => by simp only [q41, show act4 = true from ha, show act1 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q41, show act1 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp42 := hlin_pair 4 2 l42 q42 (by decide) rfl (fun ha hb => by simp only [q42, show act4 = true from ha, show act2 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q42, show act2 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp43 := hlin_pair 4 3 l43 q43 (by decide) rfl (fun ha hb => by simp only [q43, show act4 = true from ha, show act3 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q43, show act3 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp50 := hlin_pair 5 0 l50 q50 (by decide) rfl (fun ha hb => by simp only [q50, show act5 = true from ha, show act0 = true from hb, hg0e, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q50, show act0 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp51 := hlin_pair 5 1 l51 q51 (by decide) rfl (fun ha hb => by simp only [q51, show act5 = true from ha, show act1 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q51, show act1 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp52 := hlin_pair 5 2 l52 q52 (by decide) rfl (fun ha hb => by simp only [q52, show act5 = true from ha, show act2 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q52, show act2 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp53 := hlin_pair 5 3 l53 q53 (by decide) rfl (fun ha hb => by simp only [q53, show act5 = true from ha, show act3 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q53, show act3 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hp54 := hlin_pair 5 4 l54 q54 (by decide) rfl (fun ha hb => by simp only [q54, show act5 = true from ha, show act4 = true from hb, bool_c_eq_ite, ↓reduceIte]; rfl) (fun _ hb => by simp only [q54, show act4 = false from hb, bool_c_eq_ite, Bool.false_eq_true, ↓reduceIte])
+      have hl0 : -(((if act 0 then snNatCeilShift56 (Nat.mul (gp 0).2 (w 0)) else 0) : Nat) : ℝ) / P ≤
           h 0 * (OxCompact.Partial2.partial1 0 ff c - yR 0) := by
         cases h0 : act 0 with
         | false => simp [hact_f 0 h0]
@@ -1497,7 +1443,7 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
           have hgm : |OxCompact.Partial2.partial1 0 ff c - yR 0| ≤ ((gp 0).2 : ℝ) / P := by
             simp only [yR, yS, g0, gp, h0, ↓reduceIte]
             exact siMidRad_spec (by rw [hg_eq 0]; exact hAE.g_mem 0 h0)
-          have hc := snNatCeilShift56_spec (Nat.mul (gp 0).2 (w 0)); simp only [Nat.mul_eq, Nat.add_eq] at hc; push_cast at hc
+          have hc := snNatCeilShift56_spec (Nat.mul (gp 0).2 (w 0)); simp only [Nat.mul_eq] at hc; push_cast at hc
           have habs : |h 0 * (OxCompact.Partial2.partial1 0 ff c - yR 0)| ≤ (snNatCeilShift56 (Nat.mul (gp 0).2 (w 0)) : ℝ) / P := by
             rw [abs_mul]
             calc |h 0| * _ ≤ ((w 0 : ℝ) / P) * (((gp 0).2 : ℝ) / P) :=
@@ -1510,19 +1456,19 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
         simp only [Fin.sum_univ_six, Fin.isValue, gt_iff_lt, Fin.val_zero, Fin.val_one, Fin.val_two,
           show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
           show (0 < 2) by decide, show (1 < 2) by decide, show ¬ (2 < 2) by decide, show ¬ (3 < 2) by decide,
-          show ¬ (4 < 2) by decide, show ¬ (5 < 2) by decide, ↓reduceIte, add_zero, add_mul, zero_mul, snZ_add]
+          show ¬ (4 < 2) by decide, show ¬ (5 < 2) by decide, ↓reduceIte, add_zero, add_mul, snZ_add]
         push_cast; exact ⟨by linarith only [(hp20 h2).1, (hp21 h2).1], by linarith only [(hp20 h2).2, (hp21 h2).2]⟩)
       have hl3 := hlin_i 3 (snAdd (snAdd q30.1 q31.1) q32.1) (snAdd (snAdd q30.2 q31.2) q32.2) (fun h3 => by
         simp only [Fin.sum_univ_six, Fin.isValue, gt_iff_lt, Fin.val_zero, Fin.val_one, Fin.val_two,
           show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
           show (0 < 3) by decide, show (1 < 3) by decide, show (2 < 3) by decide, show ¬ (3 < 3) by decide,
-          show ¬ (4 < 3) by decide, show ¬ (5 < 3) by decide, ↓reduceIte, add_zero, add_mul, zero_mul, snZ_add]
+          show ¬ (4 < 3) by decide, show ¬ (5 < 3) by decide, ↓reduceIte, add_zero, add_mul, snZ_add]
         push_cast; exact ⟨by linarith only [(hp30 h3).1, (hp31 h3).1, (hp32 h3).1], by linarith only [(hp30 h3).2, (hp31 h3).2, (hp32 h3).2]⟩)
       have hl4 := hlin_i 4 (snAdd (snAdd (snAdd q40.1 q41.1) q42.1) q43.1) (snAdd (snAdd (snAdd q40.2 q41.2) q42.2) q43.2) (fun h4 => by
         simp only [Fin.sum_univ_six, Fin.isValue, gt_iff_lt, Fin.val_zero, Fin.val_one, Fin.val_two,
           show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
           show (0 < 4) by decide, show (1 < 4) by decide, show (2 < 4) by decide,
-          show (3 < 4) by decide, show ¬ (4 < 4) by decide, show ¬ (5 < 4) by decide, ↓reduceIte, add_zero, add_mul, zero_mul, snZ_add]
+          show (3 < 4) by decide, show ¬ (4 < 4) by decide, show ¬ (5 < 4) by decide, ↓reduceIte, add_zero, add_mul, snZ_add]
         push_cast; exact ⟨by linarith only [(hp40 h4).1, (hp41 h4).1, (hp42 h4).1, (hp43 h4).1],
                           by linarith only [(hp40 h4).2, (hp41 h4).2, (hp42 h4).2, (hp43 h4).2]⟩)
       have hl5 := hlin_i 5 (snAdd (snAdd (snAdd (snAdd q50.1 q51.1) q52.1) q53.1) q54.1)
@@ -1530,27 +1476,27 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
         simp only [Fin.sum_univ_six, Fin.isValue, gt_iff_lt, Fin.val_zero, Fin.val_one, Fin.val_two,
           show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
           show (0 < 5) by decide, show (1 < 5) by decide,
-          show (2 < 5) by decide, show (3 < 5) by decide, show (4 < 5) by decide, show ¬ (5 < 5) by decide, ↓reduceIte, add_zero, add_mul, zero_mul, snZ_add]
+          show (2 < 5) by decide, show (3 < 5) by decide, show (4 < 5) by decide, show ¬ (5 < 5) by decide, ↓reduceIte, add_zero, add_mul, snZ_add]
         push_cast; exact ⟨by linarith only [(hp50 h5).1, (hp51 h5).1, (hp52 h5).1, (hp53 h5).1, (hp54 h5).1],
                           by linarith only [(hp50 h5).2, (hp51 h5).2, (hp52 h5).2, (hp53 h5).2, (hp54 h5).2]⟩)
       -- 3. Hessian residual: H(ξ) - L D L^T
       let fcT (a b : SN) (d : Nat) : SN × SN := snFloorCeil56 (snMulNat (snMul a b) d)
       let fcL (a : SN) (d : Nat) : SN × SN := snFloorCeil28 (snMulNat a d)
-      let r10 : Nat := (if (act 1) then ((if (act 0) then (let p := fcL l10 d0; snBracketRes (aOff 1 0) p.1 p.2) else 0)) else 0)
-      let r20 : Nat := (if (act 2) then ((if (act 0) then (let p := fcL l20 d0; snBracketRes (aOff 2 0) p.1 p.2) else 0)) else 0)
-      let r21 : Nat := (if (act 2) then ((if (act 1) then (let p0 := (if (act 0) then (fcT l20 l10 d0) else (snZero, snZero)); let p1 := fcL l21 d1; snBracketRes (aOff 2 1) (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)) else 0)) else 0)
-      let r30 : Nat := (if (act 3) then ((if (act 0) then (let p := fcL l30 d0; snBracketRes (aOff 3 0) p.1 p.2) else 0)) else 0)
-      let r31 : Nat := (if (act 3) then ((if (act 1) then (let p0 := (if (act 0) then (fcT l30 l10 d0) else (snZero, snZero)); let p1 := fcL l31 d1; snBracketRes (aOff 3 1) (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)) else 0)) else 0)
-      let r32 : Nat := (if (act 3) then ((if (act 2) then (let p0 := (if (act 0) then (fcT l30 l20 d0) else (snZero, snZero)); let p1 := (if (act 1) then (fcT l31 l21 d1) else (snZero, snZero)); let p2 := fcL l32 d2; snBracketRes (aOff 3 2) (snAdd (snAdd p0.1 p1.1) p2.1) (snAdd (snAdd p0.2 p1.2) p2.2)) else 0)) else 0)
-      let r40 : Nat := (if (act 4) then ((if (act 0) then (let p := fcL l40 d0; snBracketRes (aOff 4 0) p.1 p.2) else 0)) else 0)
-      let r41 : Nat := (if (act 4) then ((if (act 1) then (let p0 := (if (act 0) then (fcT l40 l10 d0) else (snZero, snZero)); let p1 := fcL l41 d1; snBracketRes (aOff 4 1) (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)) else 0)) else 0)
-      let r42 : Nat := (if (act 4) then ((if (act 2) then (let p0 := (if (act 0) then (fcT l40 l20 d0) else (snZero, snZero)); let p1 := (if (act 1) then (fcT l41 l21 d1) else (snZero, snZero)); let p2 := fcL l42 d2; snBracketRes (aOff 4 2) (snAdd (snAdd p0.1 p1.1) p2.1) (snAdd (snAdd p0.2 p1.2) p2.2)) else 0)) else 0)
-      let r43 : Nat := (if (act 4) then ((if (act 3) then (let p0 := (if (act 0) then (fcT l40 l30 d0) else (snZero, snZero)); let p1 := (if (act 1) then (fcT l41 l31 d1) else (snZero, snZero)); let p2 := (if (act 2) then (fcT l42 l32 d2) else (snZero, snZero)); let p3 := fcL l43 d3; snBracketRes (aOff 4 3) (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1) (snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2)) else 0)) else 0)
-      let r50 : Nat := (if (act 5) then ((if (act 0) then (let p := fcL l50 d0; snBracketRes (aOff 5 0) p.1 p.2) else 0)) else 0)
-      let r51 : Nat := (if (act 5) then ((if (act 1) then (let p0 := (if (act 0) then (fcT l50 l10 d0) else (snZero, snZero)); let p1 := fcL l51 d1; snBracketRes (aOff 5 1) (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)) else 0)) else 0)
-      let r52 : Nat := (if (act 5) then ((if (act 2) then (let p0 := (if (act 0) then (fcT l50 l20 d0) else (snZero, snZero)); let p1 := (if (act 1) then (fcT l51 l21 d1) else (snZero, snZero)); let p2 := fcL l52 d2; snBracketRes (aOff 5 2) (snAdd (snAdd p0.1 p1.1) p2.1) (snAdd (snAdd p0.2 p1.2) p2.2)) else 0)) else 0)
-      let r53 : Nat := (if (act 5) then ((if (act 3) then (let p0 := (if (act 0) then (fcT l50 l30 d0) else (snZero, snZero)); let p1 := (if (act 1) then (fcT l51 l31 d1) else (snZero, snZero)); let p2 := (if (act 2) then (fcT l52 l32 d2) else (snZero, snZero)); let p3 := fcL l53 d3; snBracketRes (aOff 5 3) (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1) (snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2)) else 0)) else 0)
-      let r54 : Nat := (if (act 5) then ((if (act 4) then (let p0 := (if (act 0) then (fcT l50 l40 d0) else (snZero, snZero)); let p1 := (if (act 1) then (fcT l51 l41 d1) else (snZero, snZero)); let p2 := (if (act 2) then (fcT l52 l42 d2) else (snZero, snZero)); let p3 := (if (act 3) then (fcT l53 l43 d3) else (snZero, snZero)); let p4 := fcL l54 d4; snBracketRes (aOff 5 4) (snAdd (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1) p4.1) (snAdd (snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2) p4.2)) else 0)) else 0)
+      let r10 : Nat := Bool.casesOn act1 Nat.zero (Bool.casesOn act0 Nat.zero (let p := fcL l10 d0; snBracketRes a10 p.1 p.2))
+      let r20 : Nat := Bool.casesOn act2 Nat.zero (Bool.casesOn act0 Nat.zero (let p := fcL l20 d0; snBracketRes a20 p.1 p.2))
+      let r21 : Nat := Bool.casesOn act2 Nat.zero (Bool.casesOn act1 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l20 l10 d0); let p1 := fcL l21 d1; snBracketRes a21 (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)))
+      let r30 : Nat := Bool.casesOn act3 Nat.zero (Bool.casesOn act0 Nat.zero (let p := fcL l30 d0; snBracketRes a30 p.1 p.2))
+      let r31 : Nat := Bool.casesOn act3 Nat.zero (Bool.casesOn act1 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l30 l10 d0); let p1 := fcL l31 d1; snBracketRes a31 (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)))
+      let r32 : Nat := Bool.casesOn act3 Nat.zero (Bool.casesOn act2 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l30 l20 d0); let p1 : SN × SN := Bool.casesOn act1 (snZero, snZero) (fcT l31 l21 d1); let p2 := fcL l32 d2; snBracketRes a32 (snAdd (snAdd p0.1 p1.1) p2.1) (snAdd (snAdd p0.2 p1.2) p2.2)))
+      let r40 : Nat := Bool.casesOn act4 Nat.zero (Bool.casesOn act0 Nat.zero (let p := fcL l40 d0; snBracketRes a40 p.1 p.2))
+      let r41 : Nat := Bool.casesOn act4 Nat.zero (Bool.casesOn act1 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l40 l10 d0); let p1 := fcL l41 d1; snBracketRes a41 (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)))
+      let r42 : Nat := Bool.casesOn act4 Nat.zero (Bool.casesOn act2 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l40 l20 d0); let p1 : SN × SN := Bool.casesOn act1 (snZero, snZero) (fcT l41 l21 d1); let p2 := fcL l42 d2; snBracketRes a42 (snAdd (snAdd p0.1 p1.1) p2.1) (snAdd (snAdd p0.2 p1.2) p2.2)))
+      let r43 : Nat := Bool.casesOn act4 Nat.zero (Bool.casesOn act3 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l40 l30 d0); let p1 : SN × SN := Bool.casesOn act1 (snZero, snZero) (fcT l41 l31 d1); let p2 : SN × SN := Bool.casesOn act2 (snZero, snZero) (fcT l42 l32 d2); let p3 := fcL l43 d3; snBracketRes a43 (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1) (snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2)))
+      let r50 : Nat := Bool.casesOn act5 Nat.zero (Bool.casesOn act0 Nat.zero (let p := fcL l50 d0; snBracketRes a50 p.1 p.2))
+      let r51 : Nat := Bool.casesOn act5 Nat.zero (Bool.casesOn act1 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l50 l10 d0); let p1 := fcL l51 d1; snBracketRes a51 (snAdd p0.1 p1.1) (snAdd p0.2 p1.2)))
+      let r52 : Nat := Bool.casesOn act5 Nat.zero (Bool.casesOn act2 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l50 l20 d0); let p1 : SN × SN := Bool.casesOn act1 (snZero, snZero) (fcT l51 l21 d1); let p2 := fcL l52 d2; snBracketRes a52 (snAdd (snAdd p0.1 p1.1) p2.1) (snAdd (snAdd p0.2 p1.2) p2.2)))
+      let r53 : Nat := Bool.casesOn act5 Nat.zero (Bool.casesOn act3 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l50 l30 d0); let p1 : SN × SN := Bool.casesOn act1 (snZero, snZero) (fcT l51 l31 d1); let p2 : SN × SN := Bool.casesOn act2 (snZero, snZero) (fcT l52 l32 d2); let p3 := fcL l53 d3; snBracketRes a53 (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1) (snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2)))
+      let r54 : Nat := Bool.casesOn act5 Nat.zero (Bool.casesOn act4 Nat.zero (let p0 : SN × SN := Bool.casesOn act0 (snZero, snZero) (fcT l50 l40 d0); let p1 : SN × SN := Bool.casesOn act1 (snZero, snZero) (fcT l51 l41 d1); let p2 : SN × SN := Bool.casesOn act2 (snZero, snZero) (fcT l52 l42 d2); let p3 : SN × SN := Bool.casesOn act3 (snZero, snZero) (fcT l53 l43 d3); let p4 := fcL l54 d4; snBracketRes a54 (snAdd (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1) p4.1) (snAdd (snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2) p4.2)))
       let rRes (i j : Fin 6) : Nat :=
         match i.val, j.val with
         | 1, 0 => r10 | 2, 0 => r20 | 2, 1 => r21 | 3, 0 => r30 | 3, 1 => r31 | 3, 2 => r32
@@ -1572,126 +1518,121 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
         | _, _ => 0
       have hr_bd : ∀ i j : Fin 6, i.val > j.val → act i = true → act j = true →
           |(snZ (aOff i j) : ℝ) / P - ldlOff i j| ≤ (rRes i j : ℝ) / P := by
-        have hT0 : ∀ (b0 : Bool) (a b : SN) (d : Nat),
-            b0 = false → (b0 = false → a = snZero ∨ b = snZero) →
-            (snZ ((if b0 then (fcT a b d) else (snZero, snZero))).1 : ℝ) / P ≤
-              ((snZ a : ℝ) / Q28) * ((snZ b : ℝ) / Q28) * ((d : ℝ) / P) ∧
-            ((snZ a : ℝ) / Q28) * ((snZ b : ℝ) / Q28) * ((d : ℝ) / P) ≤
-              (snZ ((if b0 then (fcT a b d) else (snZero, snZero))).2 : ℝ) / P := by
-          intro b0 a b d hf hab; subst hf; rcases hab rfl with rfl | rfl <;> simp [snZero, snZ]
         have hT : ∀ (b0 : Bool) (a b : SN) (d : Nat), (b0 = false → a = snZero ∨ b = snZero) →
-            (snZ ((if b0 then (fcT a b d) else (snZero, snZero))).1 : ℝ) / P ≤
-              ((snZ a : ℝ) / Q28) * ((snZ b : ℝ) / Q28) * ((d : ℝ) / P) ∧
-            ((snZ a : ℝ) / Q28) * ((snZ b : ℝ) / Q28) * ((d : ℝ) / P) ≤
-              (snZ ((if b0 then (fcT a b d) else (snZero, snZero))).2 : ℝ) / P := by
+            let p : SN × SN := Bool.casesOn b0 (snZero, snZero) (fcT a b d)
+            (snZ p.1 : ℝ) / P ≤ ((snZ a : ℝ) / Q28) * ((snZ b : ℝ) / Q28) * ((d : ℝ) / P) ∧
+            ((snZ a : ℝ) / Q28) * ((snZ b : ℝ) / Q28) * ((d : ℝ) / P) ≤ (snZ p.2 : ℝ) / P := by
           intro b0 a b d hab; cases b0
-          · exact hT0 false a b d rfl hab
+          · rcases hab rfl with rfl | rfl <;> simp [snZero, snZ]
           · exact fcT_bound a b d
         have hbrP : ∀ (t sL sH : SN) (x : ℝ), (snZ sL : ℝ) / P ≤ x → x ≤ (snZ sH : ℝ) / P →
             |(snZ t : ℝ) / P - x| ≤ (snBracketRes t sL sH : ℝ) / P := fun t sL sH x h1 h2 => by
           have hb := snBracketRes_spec t sL sH (t := x * P) ((div_le_iff₀ hpS).mp h1) ((le_div_iff₀ hpS).mp h2)
           rw [show (snZ t : ℝ) / P - x = ((snZ t : ℝ) - x * P) / P by field_simp, abs_div, abs_of_pos hpS]
           exact div_le_div_of_nonneg_right hb (le_of_lt hpS)
-        have hfcL : ∀ (l : SN) (d : Nat),
-            (snZ (fcL l d).1 : ℝ) / P ≤ ((snZ l : ℝ) / Q28) * ((d : ℝ) / P) ∧
-            ((snZ l : ℝ) / Q28) * ((d : ℝ) / P) ≤ (snZ (fcL l d).2 : ℝ) / P := fun l d => fcL_bound l d
+        have hbrA : ∀ (t : SN) (p1 p2 : SN × SN) (x1 x2 : ℝ),
+            (snZ p1.1 : ℝ) / P ≤ x1 ∧ x1 ≤ (snZ p1.2 : ℝ) / P →
+            (snZ p2.1 : ℝ) / P ≤ x2 ∧ x2 ≤ (snZ p2.2 : ℝ) / P →
+            |(snZ t : ℝ) / P - (x1 + x2)| ≤ (snBracketRes t (snAdd p1.1 p2.1) (snAdd p1.2 p2.2) : ℝ) / P :=
+          fun t p1 p2 x1 x2 h1 h2 => hbrP t _ _ _
+            (by rw [snZ_add]; push_cast; rw [add_div]; exact add_le_add h1.1 h2.1)
+            (by rw [snZ_add]; push_cast; rw [add_div]; exact add_le_add h1.2 h2.2)
+        have hpair_add : ∀ (p1 p2 : SN × SN) (x1 x2 : ℝ),
+            (snZ p1.1 : ℝ) / P ≤ x1 ∧ x1 ≤ (snZ p1.2 : ℝ) / P →
+            (snZ p2.1 : ℝ) / P ≤ x2 ∧ x2 ≤ (snZ p2.2 : ℝ) / P →
+            (snZ (snAdd p1.1 p2.1) : ℝ) / P ≤ x1 + x2 ∧ x1 + x2 ≤ (snZ (snAdd p1.2 p2.2) : ℝ) / P :=
+          fun p1 p2 x1 x2 h1 h2 =>
+            ⟨by rw [snZ_add]; push_cast; rw [add_div]; exact add_le_add h1.1 h2.1,
+             by rw [snZ_add]; push_cast; rw [add_div]; exact add_le_add h1.2 h2.2⟩
+        have hbrP2 := fun (t : SN) (p0 p1 : SN × SN) (x0 x1 : ℝ) (h0 : _ ∧ _) (h1 : _ ∧ _) => hbrA t p0 p1 x0 x1 h0 h1
+        have hbrP3 := fun (t : SN) (p0 p1 p2 : SN × SN) (x0 x1 x2 : ℝ) (h0 : _ ∧ _) (h1 : _ ∧ _) (h2 : _ ∧ _) =>
+          hbrA t (snAdd p0.1 p1.1, snAdd p0.2 p1.2) p2 (x0 + x1) x2 (hpair_add p0 p1 x0 x1 h0 h1) h2
+        have hbrP4 := fun (t : SN) (p0 p1 p2 p3 : SN × SN) (x0 x1 x2 x3 : ℝ) (h0 : _ ∧ _) (h1 : _ ∧ _) (h2 : _ ∧ _) (h3 : _ ∧ _) =>
+          hbrA t (snAdd (snAdd p0.1 p1.1) p2.1, snAdd (snAdd p0.2 p1.2) p2.2) p3 (x0 + x1 + x2) x3
+            (hpair_add (snAdd p0.1 p1.1, snAdd p0.2 p1.2) p2 (x0 + x1) x2 (hpair_add p0 p1 x0 x1 h0 h1) h2) h3
+        have hbrP5 := fun (t : SN) (p0 p1 p2 p3 p4 : SN × SN) (x0 x1 x2 x3 x4 : ℝ) (h0 : _ ∧ _) (h1 : _ ∧ _) (h2 : _ ∧ _) (h3 : _ ∧ _) (h4 : _ ∧ _) =>
+          hbrA t (snAdd (snAdd (snAdd p0.1 p1.1) p2.1) p3.1, snAdd (snAdd (snAdd p0.2 p1.2) p2.2) p3.2) p4 (x0 + x1 + x2 + x3) x4
+            (hpair_add (snAdd (snAdd p0.1 p1.1) p2.1, snAdd (snAdd p0.2 p1.2) p2.2) p3 (x0 + x1 + x2) x3
+              (hpair_add (snAdd p0.1 p1.1, snAdd p0.2 p1.2) p2 (x0 + x1) x2 (hpair_add p0 p1 x0 x1 h0 h1) h2) h3) h4
         intro i j hij hi hj
         have hiv_lt : i.val < 6 := i.isLt
         have hjv_lt : j.val < 6 := j.isLt
-        have hv0 : (0 : Fin 6).val = 0 := rfl; have hv1 : (1 : Fin 6).val = 1 := rfl
-        have hv2 : (2 : Fin 6).val = 2 := rfl; have hv3 : (3 : Fin 6).val = 3 := rfl
-        have hv4 : (4 : Fin 6).val = 4 := rfl; have hv5 : (5 : Fin 6).val = 5 := rfl
         match hiv : i.val, hjv : j.val with
         | 1, 0 =>
           have h1 : i = (1 : Fin 6) := Fin.ext hiv; have h0' : j = (0 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r10, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          exact hbrP (aOff 1 0) _ _ _ (hfcL l10 d0).1 (hfcL l10 d0).2
+          have ha : aOff 1 0 = a10 := congrArg Prod.fst hp10e.symm
+          rw [ha]; dsimp only [rRes, r10, ldlOff, LR, DR, dVec]; rw [show act1 = true from hi, show act0 = true from hj]
+          exact hbrP a10 _ _ _ (fcL_bound l10 d0).1 (fcL_bound l10 d0).2
         | 2, 0 =>
           have h1 : i = (2 : Fin 6) := Fin.ext hiv; have h0' : j = (0 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r20, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          exact hbrP (aOff 2 0) _ _ _ (hfcL l20 d0).1 (hfcL l20 d0).2
+          have ha : aOff 2 0 = a20 := congrArg Prod.fst hp20e.symm
+          rw [ha]; dsimp only [rRes, r20, ldlOff, LR, DR, dVec]; rw [show act2 = true from hi, show act0 = true from hj]
+          exact hbrP a20 _ _ _ (fcL_bound l20 d0).1 (fcL_bound l20 d0).2
         | 2, 1 =>
           have h1 : i = (2 : Fin 6) := Fin.ext hiv; have h0' : j = (1 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r21, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l20 l10 d0 (fun hf => Or.inl (hl20_f (Or.inl hf)))
-          exact hbrP (aOff 2 1) _ _ _ (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.1, (hfcL l21 d1).1])
-                                      (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.2, (hfcL l21 d1).2])
+          have ha : aOff 2 1 = a21 := congrArg Prod.fst hp21e.symm
+          rw [ha]; dsimp only [rRes, r21, ldlOff, LR, DR, dVec]; rw [show act2 = true from hi, show act1 = true from hj]
+          exact hbrP2 a21 _ _ _ _ (hT act0 l20 l10 d0 fun hf => Or.inl (hl20_f (Or.inl hf))) (fcL_bound l21 d1)
         | 3, 0 =>
           have h1 : i = (3 : Fin 6) := Fin.ext hiv; have h0' : j = (0 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r30, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          exact hbrP (aOff 3 0) _ _ _ (hfcL l30 d0).1 (hfcL l30 d0).2
+          have ha : aOff 3 0 = a30 := congrArg Prod.fst hp30e.symm
+          rw [ha]; dsimp only [rRes, r30, ldlOff, LR, DR, dVec]; rw [show act3 = true from hi, show act0 = true from hj]
+          exact hbrP a30 _ _ _ (fcL_bound l30 d0).1 (fcL_bound l30 d0).2
         | 3, 1 =>
           have h1 : i = (3 : Fin 6) := Fin.ext hiv; have h0' : j = (1 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r31, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l30 l10 d0 (fun hf => Or.inl (hl30_f (Or.inl hf)))
-          exact hbrP (aOff 3 1) _ _ _ (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.1, (hfcL l31 d1).1])
-                                      (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.2, (hfcL l31 d1).2])
+          have ha : aOff 3 1 = a31 := congrArg Prod.fst hp31e.symm
+          rw [ha]; dsimp only [rRes, r31, ldlOff, LR, DR, dVec]; rw [show act3 = true from hi, show act1 = true from hj]
+          exact hbrP2 a31 _ _ _ _ (hT act0 l30 l10 d0 fun hf => Or.inl (hl30_f (Or.inl hf))) (fcL_bound l31 d1)
         | 3, 2 =>
           have h1 : i = (3 : Fin 6) := Fin.ext hiv; have h0' : j = (2 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r32, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l30 l20 d0 (fun hf => Or.inl (hl30_f (Or.inl hf)))
-          have h1' := hT (act 1) l31 l21 d1 (fun hf => Or.inl (hl31_f (Or.inl hf)))
-          exact hbrP (aOff 3 2) _ _ _ (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.1, h1'.1, (hfcL l32 d2).1])
-                                      (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.2, h1'.2, (hfcL l32 d2).2])
+          have ha : aOff 3 2 = a32 := congrArg Prod.fst hp32e.symm
+          rw [ha]; dsimp only [rRes, r32, ldlOff, LR, DR, dVec]; rw [show act3 = true from hi, show act2 = true from hj]
+          exact hbrP3 a32 _ _ _ _ _ _ (hT act0 l30 l20 d0 fun hf => Or.inl (hl30_f (Or.inl hf))) (hT act1 l31 l21 d1 fun hf => Or.inl (hl31_f (Or.inl hf))) (fcL_bound l32 d2)
         | 4, 0 =>
           have h1 : i = (4 : Fin 6) := Fin.ext hiv; have h0' : j = (0 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r40, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          exact hbrP (aOff 4 0) _ _ _ (hfcL l40 d0).1 (hfcL l40 d0).2
+          have ha : aOff 4 0 = a40 := congrArg Prod.fst hp40e.symm
+          rw [ha]; dsimp only [rRes, r40, ldlOff, LR, DR, dVec]; rw [show act4 = true from hi, show act0 = true from hj]
+          exact hbrP a40 _ _ _ (fcL_bound l40 d0).1 (fcL_bound l40 d0).2
         | 4, 1 =>
           have h1 : i = (4 : Fin 6) := Fin.ext hiv; have h0' : j = (1 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r41, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l40 l10 d0 (fun hf => Or.inl (hl40_f (Or.inl hf)))
-          exact hbrP (aOff 4 1) _ _ _ (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.1, (hfcL l41 d1).1])
-                                      (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.2, (hfcL l41 d1).2])
+          have ha : aOff 4 1 = a41 := congrArg Prod.fst hp41e.symm
+          rw [ha]; dsimp only [rRes, r41, ldlOff, LR, DR, dVec]; rw [show act4 = true from hi, show act1 = true from hj]
+          exact hbrP2 a41 _ _ _ _ (hT act0 l40 l10 d0 fun hf => Or.inl (hl40_f (Or.inl hf))) (fcL_bound l41 d1)
         | 4, 2 =>
           have h1 : i = (4 : Fin 6) := Fin.ext hiv; have h0' : j = (2 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r42, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l40 l20 d0 (fun hf => Or.inl (hl40_f (Or.inl hf)))
-          have h1' := hT (act 1) l41 l21 d1 (fun hf => Or.inl (hl41_f (Or.inl hf)))
-          exact hbrP (aOff 4 2) _ _ _ (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.1, h1'.1, (hfcL l42 d2).1])
-                                      (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.2, h1'.2, (hfcL l42 d2).2])
+          have ha : aOff 4 2 = a42 := congrArg Prod.fst hp42e.symm
+          rw [ha]; dsimp only [rRes, r42, ldlOff, LR, DR, dVec]; rw [show act4 = true from hi, show act2 = true from hj]
+          exact hbrP3 a42 _ _ _ _ _ _ (hT act0 l40 l20 d0 fun hf => Or.inl (hl40_f (Or.inl hf))) (hT act1 l41 l21 d1 fun hf => Or.inl (hl41_f (Or.inl hf))) (fcL_bound l42 d2)
         | 4, 3 =>
           have h1 : i = (4 : Fin 6) := Fin.ext hiv; have h0' : j = (3 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r43, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l40 l30 d0 (fun hf => Or.inl (hl40_f (Or.inl hf)))
-          have h1' := hT (act 1) l41 l31 d1 (fun hf => Or.inl (hl41_f (Or.inl hf)))
-          have h2 := hT (act 2) l42 l32 d2 (fun hf => Or.inl (hl42_f (Or.inl hf)))
-          exact hbrP (aOff 4 3) _ _ _ (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.1, h1'.1, h2.1, (hfcL l43 d3).1])
-                                      (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.2, h1'.2, h2.2, (hfcL l43 d3).2])
+          have ha : aOff 4 3 = a43 := congrArg Prod.fst hp43e.symm
+          rw [ha]; dsimp only [rRes, r43, ldlOff, LR, DR, dVec]; rw [show act4 = true from hi, show act3 = true from hj]
+          exact hbrP4 a43 _ _ _ _ _ _ _ _ (hT act0 l40 l30 d0 fun hf => Or.inl (hl40_f (Or.inl hf))) (hT act1 l41 l31 d1 fun hf => Or.inl (hl41_f (Or.inl hf))) (hT act2 l42 l32 d2 fun hf => Or.inl (hl42_f (Or.inl hf))) (fcL_bound l43 d3)
         | 5, 0 =>
           have h1 : i = (5 : Fin 6) := Fin.ext hiv; have h0' : j = (0 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r50, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          exact hbrP (aOff 5 0) _ _ _ (hfcL l50 d0).1 (hfcL l50 d0).2
+          have ha : aOff 5 0 = a50 := congrArg Prod.fst hp50e.symm
+          rw [ha]; dsimp only [rRes, r50, ldlOff, LR, DR, dVec]; rw [show act5 = true from hi, show act0 = true from hj]
+          exact hbrP a50 _ _ _ (fcL_bound l50 d0).1 (fcL_bound l50 d0).2
         | 5, 1 =>
           have h1 : i = (5 : Fin 6) := Fin.ext hiv; have h0' : j = (1 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r51, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l50 l10 d0 (fun hf => Or.inl (hl50_f (Or.inl hf)))
-          exact hbrP (aOff 5 1) _ _ _ (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.1, (hfcL l51 d1).1])
-                                      (by rw [snZ_add]; push_cast; rw [add_div]; linarith only [h0.2, (hfcL l51 d1).2])
+          have ha : aOff 5 1 = a51 := congrArg Prod.fst hp51e.symm
+          rw [ha]; dsimp only [rRes, r51, ldlOff, LR, DR, dVec]; rw [show act5 = true from hi, show act1 = true from hj]
+          exact hbrP2 a51 _ _ _ _ (hT act0 l50 l10 d0 fun hf => Or.inl (hl50_f (Or.inl hf))) (fcL_bound l51 d1)
         | 5, 2 =>
           have h1 : i = (5 : Fin 6) := Fin.ext hiv; have h0' : j = (2 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r52, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l50 l20 d0 (fun hf => Or.inl (hl50_f (Or.inl hf)))
-          have h1' := hT (act 1) l51 l21 d1 (fun hf => Or.inl (hl51_f (Or.inl hf)))
-          exact hbrP (aOff 5 2) _ _ _ (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.1, h1'.1, (hfcL l52 d2).1])
-                                      (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.2, h1'.2, (hfcL l52 d2).2])
+          have ha : aOff 5 2 = a52 := congrArg Prod.fst hp52e.symm
+          rw [ha]; dsimp only [rRes, r52, ldlOff, LR, DR, dVec]; rw [show act5 = true from hi, show act2 = true from hj]
+          exact hbrP3 a52 _ _ _ _ _ _ (hT act0 l50 l20 d0 fun hf => Or.inl (hl50_f (Or.inl hf))) (hT act1 l51 l21 d1 fun hf => Or.inl (hl51_f (Or.inl hf))) (fcL_bound l52 d2)
         | 5, 3 =>
           have h1 : i = (5 : Fin 6) := Fin.ext hiv; have h0' : j = (3 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r53, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l50 l30 d0 (fun hf => Or.inl (hl50_f (Or.inl hf)))
-          have h1' := hT (act 1) l51 l31 d1 (fun hf => Or.inl (hl51_f (Or.inl hf)))
-          have h2 := hT (act 2) l52 l32 d2 (fun hf => Or.inl (hl52_f (Or.inl hf)))
-          exact hbrP (aOff 5 3) _ _ _ (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.1, h1'.1, h2.1, (hfcL l53 d3).1])
-                                      (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.2, h1'.2, h2.2, (hfcL l53 d3).2])
+          have ha : aOff 5 3 = a53 := congrArg Prod.fst hp53e.symm
+          rw [ha]; dsimp only [rRes, r53, ldlOff, LR, DR, dVec]; rw [show act5 = true from hi, show act3 = true from hj]
+          exact hbrP4 a53 _ _ _ _ _ _ _ _ (hT act0 l50 l30 d0 fun hf => Or.inl (hl50_f (Or.inl hf))) (hT act1 l51 l31 d1 fun hf => Or.inl (hl51_f (Or.inl hf))) (hT act2 l52 l32 d2 fun hf => Or.inl (hl52_f (Or.inl hf))) (fcL_bound l53 d3)
         | 5, 4 =>
           have h1 : i = (5 : Fin 6) := Fin.ext hiv; have h0' : j = (4 : Fin 6) := Fin.ext hjv; subst h1 h0'
-          simp only [rRes, r54, ldlOff, LR, DR, dVec, hi, hj, ↓reduceIte, hv0, hv1, hv2, hv3, hv4, hv5]
-          have h0 := hT (act 0) l50 l40 d0 (fun hf => Or.inl (hl50_f (Or.inl hf)))
-          have h1' := hT (act 1) l51 l41 d1 (fun hf => Or.inl (hl51_f (Or.inl hf)))
-          have h2 := hT (act 2) l52 l42 d2 (fun hf => Or.inl (hl52_f (Or.inl hf)))
-          have h3 := hT (act 3) l53 l43 d3 (fun hf => Or.inl (hl53_f (Or.inl hf)))
-          exact hbrP (aOff 5 4) _ _ _ (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.1, h1'.1, h2.1, h3.1, (hfcL l54 d4).1])
-                                      (by simp only [snZ_add]; push_cast; simp only [add_div]; linarith only [h0.2, h1'.2, h2.2, h3.2, (hfcL l54 d4).2])
+          have ha : aOff 5 4 = a54 := congrArg Prod.fst hp54e.symm
+          rw [ha]; dsimp only [rRes, r54, ldlOff, LR, DR, dVec]; rw [show act5 = true from hi, show act4 = true from hj]
+          exact hbrP5 a54 _ _ _ _ _ _ _ _ _ _ (hT act0 l50 l40 d0 fun hf => Or.inl (hl50_f (Or.inl hf))) (hT act1 l51 l41 d1 fun hf => Or.inl (hl51_f (Or.inl hf))) (hT act2 l52 l42 d2 fun hf => Or.inl (hl52_f (Or.inl hf))) (hT act3 l53 l43 d3 fun hf => Or.inl (hl53_f (Or.inl hf))) (fcL_bound l54 d4)
         | 0, _ => omega
         | 1, _ + 1 => omega
         | 2, _ + 2 => omega
@@ -1699,20 +1640,20 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
         | 4, _ + 4 => omega
         | 5, _ + 5 => omega
         | _ + 6, _ => omega
-      have hmOff1 := off_matrix_lb h w act hr (fun i j => OxCompact.Partial2.partial2 j i ff ξ - (snZ (aOff i j) : ℝ) / P) hact_f hact_w
+      have hmOff1 := off_matrix_lb_nat h w act hr (fun i j => OxCompact.Partial2.partial2 j i ff ξ - (snZ (aOff i j) : ℝ) / P) hact_f hact_w
         (fun i j _ hi hj => by simp only [hr, aOff, pMR, hi, hj, ↓reduceIte]; exact siMidRad_spec (by rw [he_eq i j]; exact hAE.e_mem i j hi hj ξ hξ))
-      have hmOff2 := off_matrix_lb h w act rRes (fun i j => (snZ (aOff i j) : ℝ) / P - ldlOff i j) hact_f hact_w hr_bd
+      have hmOff2 := off_matrix_lb_nat h w act rRes (fun i j => (snZ (aOff i j) : ℝ) / P - ldlOff i j) hact_f hact_w hr_bd
       -- 4. Diagonal shift bound
       let sqC (l : SN) (d : Nat) : Nat := snNatCeilShift56 (Nat.mul (Nat.mul (snAbs l) (snAbs l)) d)
-      let mOff (i : Fin 6) : Nat := (if (act i) then (∑ j : Fin 6, if j ≠ i then snNatCeilDiv (Nat.mul (rRes (max i j) (min i j)) (w j)) (w i) else 0) else 0)
+      let mOff (i : Fin 6) : Nat := if act i then ∑ j : Fin 6, if j ≠ i then snNatCeilDiv (Nat.mul (rRes (max i j) (min i j)) (w j)) (w i) else 0 else 0
       let mDiag (i : Fin 6) : Nat :=
         match i.val with
         | 0 => d0
-        | 1 => Nat.add ((if (act 0) then (sqC l10 d0) else 0)) d1
-        | 2 => Nat.add (Nat.add ((if (act 0) then (sqC l20 d0) else 0)) ((if (act 1) then (sqC l21 d1) else 0))) d2
-        | 3 => Nat.add (Nat.add (Nat.add ((if (act 0) then (sqC l30 d0) else 0)) ((if (act 1) then (sqC l31 d1) else 0))) ((if (act 2) then (sqC l32 d2) else 0))) d3
-        | 4 => Nat.add (Nat.add (Nat.add (Nat.add ((if (act 0) then (sqC l40 d0) else 0)) ((if (act 1) then (sqC l41 d1) else 0))) ((if (act 2) then (sqC l42 d2) else 0))) ((if (act 3) then (sqC l43 d3) else 0))) d4
-        | _ => Nat.add (Nat.add (Nat.add (Nat.add (Nat.add ((if (act 0) then (sqC l50 d0) else 0)) ((if (act 1) then (sqC l51 d1) else 0))) ((if (act 2) then (sqC l52 d2) else 0))) ((if (act 3) then (sqC l53 d3) else 0))) ((if (act 4) then (sqC l54 d4) else 0))) d5
+        | 1 => Nat.add (if act 0 then sqC l10 d0 else 0) d1
+        | 2 => Nat.add (Nat.add (if act 0 then sqC l20 d0 else 0) (if act 1 then sqC l21 d1 else 0)) d2
+        | 3 => Nat.add (Nat.add (Nat.add (if act 0 then sqC l30 d0 else 0) (if act 1 then sqC l31 d1 else 0)) (if act 2 then sqC l32 d2 else 0)) d3
+        | 4 => Nat.add (Nat.add (Nat.add (Nat.add (if act 0 then sqC l40 d0 else 0) (if act 1 then sqC l41 d1 else 0)) (if act 2 then sqC l42 d2 else 0)) (if act 3 then sqC l43 d3 else 0)) d4
+        | _ => Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (if act 0 then sqC l50 d0 else 0) (if act 1 then sqC l51 d1 else 0)) (if act 2 then sqC l52 d2 else 0)) (if act 3 then sqC l53 d3 else 0)) (if act 4 then sqC l54 d4 else 0)) d5
       let ldlDiag (i : Fin 6) : ℝ :=
         match i.val with
         | 0 => DR 0 | 1 => LR 1 0 * LR 1 0 * DR 0 + DR 1
@@ -1721,14 +1662,14 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
         | 4 => LR 4 0 * LR 4 0 * DR 0 + LR 4 1 * LR 4 1 * DR 1 + LR 4 2 * LR 4 2 * DR 2 + LR 4 3 * LR 4 3 * DR 3 + DR 4
         | _ => LR 5 0 * LR 5 0 * DR 0 + LR 5 1 * LR 5 1 * DR 1 + LR 5 2 * LR 5 2 * DR 2 + LR 5 3 * LR 5 3 * DR 3 + LR 5 4 * LR 5 4 * DR 4 + DR 5
       have hdiag_lb : ∀ i : Fin 6,
-          -(((if (act i) then (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam i) (snSubPos (.pos (Nat.add (mDiag i) (mOff i))) (aDiag i))) (w i)) (w i))) else 0) : Nat) : ℝ) / P ≤
+          -(((if act i then snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam i) (snSubPos (.pos (Nat.add (mDiag i) (mOff i))) (aDiag i))) (w i)) (w i)) else 0) : Nat) : ℝ) / P ≤
           (1 / 2 : ℝ) * (OxCompact.Partial2.partial2 i i ff ξ - (off i : ℝ) / P - ldlDiag i - (mOff i : ℝ) / P) * (h i) ^ 2 := by
         intro i
         cases hi : act i with
         | false => simp [hact_f i hi]
         | true =>
           have hsqB : ∀ (b0 : Bool) (l : SN) (d : Nat), (b0 = false → l = snZero) →
-              ((snZ l : ℝ) / Q28) * ((snZ l : ℝ) / Q28) * ((d : ℝ) / P) ≤ (((if b0 then (sqC l d) else 0) : Nat) : ℝ) / P := by
+              ((snZ l : ℝ) / Q28) * ((snZ l : ℝ) / Q28) * ((d : ℝ) / P) ≤ (((if b0 then sqC l d else 0) : Nat) : ℝ) / P := by
             intro b0 l d hl; cases b0
             · simp [hl rfl, snZero, snZ]
             · exact sqC_bound l d
@@ -1800,34 +1741,110 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
       have hldl := ldl_expand h DR LR
       have hmOff_eq : ∀ i : Fin 6, mOff i =
         match i.val with
-        | 0 => (if (act 0) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r10 (w 1)) (w 0)) (snNatCeilDiv (Nat.mul r20 (w 2)) (w 0))) (snNatCeilDiv (Nat.mul r30 (w 3)) (w 0))) (snNatCeilDiv (Nat.mul r40 (w 4)) (w 0))) (snNatCeilDiv (Nat.mul r50 (w 5)) (w 0))) else 0)
-        | 1 => (if (act 1) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r10 (w 0)) (w 1)) (snNatCeilDiv (Nat.mul r21 (w 2)) (w 1))) (snNatCeilDiv (Nat.mul r31 (w 3)) (w 1))) (snNatCeilDiv (Nat.mul r41 (w 4)) (w 1))) (snNatCeilDiv (Nat.mul r51 (w 5)) (w 1))) else 0)
-        | 2 => (if (act 2) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r20 (w 0)) (w 2)) (snNatCeilDiv (Nat.mul r21 (w 1)) (w 2))) (snNatCeilDiv (Nat.mul r32 (w 3)) (w 2))) (snNatCeilDiv (Nat.mul r42 (w 4)) (w 2))) (snNatCeilDiv (Nat.mul r52 (w 5)) (w 2))) else 0)
-        | 3 => (if (act 3) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r30 (w 0)) (w 3)) (snNatCeilDiv (Nat.mul r31 (w 1)) (w 3))) (snNatCeilDiv (Nat.mul r32 (w 2)) (w 3))) (snNatCeilDiv (Nat.mul r43 (w 4)) (w 3))) (snNatCeilDiv (Nat.mul r53 (w 5)) (w 3))) else 0)
-        | 4 => (if (act 4) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r40 (w 0)) (w 4)) (snNatCeilDiv (Nat.mul r41 (w 1)) (w 4))) (snNatCeilDiv (Nat.mul r42 (w 2)) (w 4))) (snNatCeilDiv (Nat.mul r43 (w 3)) (w 4))) (snNatCeilDiv (Nat.mul r54 (w 5)) (w 4))) else 0)
-        | _ => (if (act 5) then (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r50 (w 0)) (w 5)) (snNatCeilDiv (Nat.mul r51 (w 1)) (w 5))) (snNatCeilDiv (Nat.mul r52 (w 2)) (w 5))) (snNatCeilDiv (Nat.mul r53 (w 3)) (w 5))) (snNatCeilDiv (Nat.mul r54 (w 4)) (w 5))) else 0) :=
+        | 0 => if act 0 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r10 (w 1)) (w 0)) (snNatCeilDiv (Nat.mul r20 (w 2)) (w 0))) (snNatCeilDiv (Nat.mul r30 (w 3)) (w 0))) (snNatCeilDiv (Nat.mul r40 (w 4)) (w 0))) (snNatCeilDiv (Nat.mul r50 (w 5)) (w 0)) else 0
+        | 1 => if act 1 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r10 (w 0)) (w 1)) (snNatCeilDiv (Nat.mul r21 (w 2)) (w 1))) (snNatCeilDiv (Nat.mul r31 (w 3)) (w 1))) (snNatCeilDiv (Nat.mul r41 (w 4)) (w 1))) (snNatCeilDiv (Nat.mul r51 (w 5)) (w 1)) else 0
+        | 2 => if act 2 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r20 (w 0)) (w 2)) (snNatCeilDiv (Nat.mul r21 (w 1)) (w 2))) (snNatCeilDiv (Nat.mul r32 (w 3)) (w 2))) (snNatCeilDiv (Nat.mul r42 (w 4)) (w 2))) (snNatCeilDiv (Nat.mul r52 (w 5)) (w 2)) else 0
+        | 3 => if act 3 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r30 (w 0)) (w 3)) (snNatCeilDiv (Nat.mul r31 (w 1)) (w 3))) (snNatCeilDiv (Nat.mul r32 (w 2)) (w 3))) (snNatCeilDiv (Nat.mul r43 (w 4)) (w 3))) (snNatCeilDiv (Nat.mul r53 (w 5)) (w 3)) else 0
+        | 4 => if act 4 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r40 (w 0)) (w 4)) (snNatCeilDiv (Nat.mul r41 (w 1)) (w 4))) (snNatCeilDiv (Nat.mul r42 (w 2)) (w 4))) (snNatCeilDiv (Nat.mul r43 (w 3)) (w 4))) (snNatCeilDiv (Nat.mul r54 (w 5)) (w 4)) else 0
+        | _ => if act 5 then Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r50 (w 0)) (w 5)) (snNatCeilDiv (Nat.mul r51 (w 1)) (w 5))) (snNatCeilDiv (Nat.mul r52 (w 2)) (w 5))) (snNatCeilDiv (Nat.mul r53 (w 3)) (w 5))) (snNatCeilDiv (Nat.mul r54 (w 4)) (w 5)) else 0 :=
         fun i => mOff_sum_eq act w rRes i
-      let linC (i : Fin 6) : Nat := (if (act i) then (snNatCeilShift56 (Nat.mul (Nat.add (match i.val with
+      let linC (i : Fin 6) : Nat := if act i then snNatCeilShift56 (Nat.mul (Nat.add (match i.val with
         | 0 => 0 | 1 => snBracketRes g1 (snAdd q10.1 y1) (snAdd q10.2 y1)
         | 2 => snBracketRes g2 (snAdd (snAdd q20.1 q21.1) y2) (snAdd (snAdd q20.2 q21.2) y2)
         | 3 => snBracketRes g3 (snAdd (snAdd (snAdd q30.1 q31.1) q32.1) y3) (snAdd (snAdd (snAdd q30.2 q31.2) q32.2) y3)
         | 4 => snBracketRes g4 (snAdd (snAdd (snAdd (snAdd q40.1 q41.1) q42.1) q43.1) y4) (snAdd (snAdd (snAdd (snAdd q40.2 q41.2) q42.2) q43.2) y4)
-        | _ => snBracketRes g5 (snAdd (snAdd (snAdd (snAdd (snAdd q50.1 q51.1) q52.1) q53.1) q54.1) y5) (snAdd (snAdd (snAdd (snAdd (snAdd q50.2 q51.2) q52.2) q53.2) q54.2) y5)) (gp i).2) (w i))) else 0)
-      let shC (i : Fin 6) : Nat := (if (act i) then (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam i) (snSubPos (.pos (Nat.add (mDiag i) (mOff i))) (aDiag i))) (w i)) (w i))) else 0)
-      let qC (i : Fin 6) : Nat := (if (act i) then (snNatCeilDiv (Nat.mul (snAbs (yS i)) (snAbs (yS i))) (Nat.mul 2 (dVec i))) else 0)
+        | _ => snBracketRes g5 (snAdd (snAdd (snAdd (snAdd (snAdd q50.1 q51.1) q52.1) q53.1) q54.1) y5) (snAdd (snAdd (snAdd (snAdd (snAdd q50.2 q51.2) q52.2) q53.2) q54.2) y5)) (gp i).2) (w i)) else 0
+      let shC (i : Fin 6) : Nat := if act i then snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam i) (snSubPos (.pos (Nat.add (mDiag i) (mOff i))) (aDiag i))) (w i)) (w i)) else 0
+      let qC (i : Fin 6) : Nat := if act i then snNatCeilDiv (Nat.mul (snAbs (yS i)) (snAbs (yS i))) (Nat.mul 2 (dVec i)) else 0
       have hcostR : (∑ i : Fin 6, (linC i : ℝ)) + (∑ i : Fin 6, (shC i : ℝ)) + (∑ i : Fin 6, (qC i : ℝ)) < (vLo : ℝ) := by
+        have hbc : ∀ (b : Bool) (n : Nat), (if b = true then n else 0) = Bool.casesOn b Nat.zero n := fun b n => by cases b <;> rfl
+        have hlin0 : linC 0 = Bool.casesOn act0 Nat.zero (snNatCeilShift56 (Nat.mul gp0.2 w0)) := by
+          dsimp only [linC]; rw [hbc, show act 0 = act0 from rfl, show w 0 = w0 from rfl, ← hg0e]
+          simp only [show (0 : Fin 6).val = 0 from rfl, Nat.add_eq, Nat.zero_add]
+        have hlin1 : linC 1 = Bool.casesOn act1 Nat.zero (let r := snBracketRes gp1.1 (snAdd q10.1 y1) (snAdd q10.2 y1); snNatCeilShift56 (Nat.mul (Nat.add r gp1.2) w1)) := by
+          dsimp only [linC]; rw [hbc, show act 1 = act1 from rfl, show w 1 = w1 from rfl, show g1 = (gp 1).1 from rfl, ← hg1e]; rfl
+        have hlin2 : linC 2 = Bool.casesOn act2 Nat.zero (let r := snBracketRes gp2.1 (snAdd (snAdd q20.1 q21.1) y2) (snAdd (snAdd q20.2 q21.2) y2); snNatCeilShift56 (Nat.mul (Nat.add r gp2.2) w2)) := by
+          dsimp only [linC]; rw [hbc, show act 2 = act2 from rfl, show w 2 = w2 from rfl, show g2 = (gp 2).1 from rfl, ← hg2e]; rfl
+        have hlin3 : linC 3 = Bool.casesOn act3 Nat.zero (let r := snBracketRes gp3.1 (snAdd (snAdd (snAdd q30.1 q31.1) q32.1) y3) (snAdd (snAdd (snAdd q30.2 q31.2) q32.2) y3); snNatCeilShift56 (Nat.mul (Nat.add r gp3.2) w3)) := by
+          dsimp only [linC]; rw [hbc, show act 3 = act3 from rfl, show w 3 = w3 from rfl, show g3 = (gp 3).1 from rfl, ← hg3e]; rfl
+        have hlin4 : linC 4 = Bool.casesOn act4 Nat.zero (let r := snBracketRes gp4.1 (snAdd (snAdd (snAdd (snAdd q40.1 q41.1) q42.1) q43.1) y4) (snAdd (snAdd (snAdd (snAdd q40.2 q41.2) q42.2) q43.2) y4); snNatCeilShift56 (Nat.mul (Nat.add r gp4.2) w4)) := by
+          dsimp only [linC]; rw [hbc, show act 4 = act4 from rfl, show w 4 = w4 from rfl, show g4 = (gp 4).1 from rfl, ← hg4e]; rfl
+        have hlin5 : linC 5 = Bool.casesOn act5 Nat.zero (let r := snBracketRes gp5.1 (snAdd (snAdd (snAdd (snAdd (snAdd q50.1 q51.1) q52.1) q53.1) q54.1) y5) (snAdd (snAdd (snAdd (snAdd (snAdd q50.2 q51.2) q52.2) q53.2) q54.2) y5); snNatCeilShift56 (Nat.mul (Nat.add r gp5.2) w5)) := by
+          dsimp only [linC]; rw [hbc, show act 5 = act5 from rfl, show w 5 = w5 from rfl, show g5 = (gp 5).1 from rfl, ← hg5e]; rfl
+        have hq0 : qC 0 = Bool.casesOn act0 Nat.zero (let ay := snAbs gp0.1; snNatCeilDiv (Nat.mul ay ay) (Nat.mul 2 d0)) := by
+          dsimp only [qC, yS, g0, dVec]; rw [hbc, show act 0 = act0 from rfl, ← hg0e]
+        have hq1 : qC 1 = Bool.casesOn act1 Nat.zero (let ay := snAbs y1; snNatCeilDiv (Nat.mul ay ay) (Nat.mul 2 d1)) := by
+          dsimp only [qC, yS, dVec]; rw [hbc, show act 1 = act1 from rfl]
+        have hq2 : qC 2 = Bool.casesOn act2 Nat.zero (let ay := snAbs y2; snNatCeilDiv (Nat.mul ay ay) (Nat.mul 2 d2)) := by
+          dsimp only [qC, yS, dVec]; rw [hbc, show act 2 = act2 from rfl]
+        have hq3 : qC 3 = Bool.casesOn act3 Nat.zero (let ay := snAbs y3; snNatCeilDiv (Nat.mul ay ay) (Nat.mul 2 d3)) := by
+          dsimp only [qC, yS, dVec]; rw [hbc, show act 3 = act3 from rfl]
+        have hq4 : qC 4 = Bool.casesOn act4 Nat.zero (let ay := snAbs y4; snNatCeilDiv (Nat.mul ay ay) (Nat.mul 2 d4)) := by
+          dsimp only [qC, yS, dVec]; rw [hbc, show act 4 = act4 from rfl]
+        have hq5 : qC 5 = Bool.casesOn act5 Nat.zero (let ay := snAbs y5; snNatCeilDiv (Nat.mul ay ay) (Nat.mul 2 d5)) := by
+          dsimp only [qC, yS, dVec]; rw [hbc, show act 5 = act5 from rfl]
+        have hmd0 : mDiag 0 = d0 := rfl
+        have hmd1 : mDiag 1 = Nat.add (Bool.casesOn act0 Nat.zero (sqC l10 d0)) d1 := by
+          dsimp only [mDiag]; rw [hbc (act 0)]; rfl
+        have hmd2 : mDiag 2 = Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l20 d0)) (Bool.casesOn act1 Nat.zero (sqC l21 d1))) d2 := by
+          change Nat.add (Nat.add (if act 0 = true then sqC l20 d0 else 0) (if act 1 = true then sqC l21 d1 else 0)) d2 = _
+          rw [hbc (act 0), hbc (act 1)]; rfl
+        have hmd3 : mDiag 3 = Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l30 d0)) (Bool.casesOn act1 Nat.zero (sqC l31 d1))) (Bool.casesOn act2 Nat.zero (sqC l32 d2))) d3 := by
+          change Nat.add (Nat.add (Nat.add (if act 0 = true then sqC l30 d0 else 0) (if act 1 = true then sqC l31 d1 else 0)) (if act 2 = true then sqC l32 d2 else 0)) d3 = _
+          rw [hbc (act 0), hbc (act 1), hbc (act 2)]; rfl
+        have hmd4 : mDiag 4 = Nat.add (Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l40 d0)) (Bool.casesOn act1 Nat.zero (sqC l41 d1))) (Bool.casesOn act2 Nat.zero (sqC l42 d2))) (Bool.casesOn act3 Nat.zero (sqC l43 d3))) d4 := by
+          change Nat.add (Nat.add (Nat.add (Nat.add (if act 0 = true then sqC l40 d0 else 0) (if act 1 = true then sqC l41 d1 else 0)) (if act 2 = true then sqC l42 d2 else 0)) (if act 3 = true then sqC l43 d3 else 0)) d4 = _
+          rw [hbc (act 0), hbc (act 1), hbc (act 2), hbc (act 3)]; rfl
+        have hmd5 : mDiag 5 = Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l50 d0)) (Bool.casesOn act1 Nat.zero (sqC l51 d1))) (Bool.casesOn act2 Nat.zero (sqC l52 d2))) (Bool.casesOn act3 Nat.zero (sqC l53 d3))) (Bool.casesOn act4 Nat.zero (sqC l54 d4))) d5 := by
+          change Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (if act 0 = true then sqC l50 d0 else 0) (if act 1 = true then sqC l51 d1 else 0)) (if act 2 = true then sqC l52 d2 else 0)) (if act 3 = true then sqC l53 d3 else 0)) (if act 4 = true then sqC l54 d4 else 0)) d5 = _
+          rw [hbc (act 0), hbc (act 1), hbc (act 2), hbc (act 3), hbc (act 4)]; rfl
+        have hsh0 : shC 0 = Bool.casesOn act0 Nat.zero (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam 0) (snSubPos (.pos (Nat.add d0 (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r10 w1) w0) (snNatCeilDiv (Nat.mul r20 w2) w0)) (snNatCeilDiv (Nat.mul r30 w3) w0)) (snNatCeilDiv (Nat.mul r40 w4) w0)) (snNatCeilDiv (Nat.mul r50 w5) w0)))) a00)) w0) w0)) := by
+          dsimp only [shC]; rw [hbc, hmOff_eq 0, ← ha0e, hmd0]
+          simp only [show (0 : Fin 6).val = 0 from rfl, hbc, show act 0 = act0 from rfl,
+            show w 0 = w0 from rfl, show w 1 = w1 from rfl, show w 2 = w2 from rfl,
+            show w 3 = w3 from rfl, show w 4 = w4 from rfl, show w 5 = w5 from rfl]
+          cases act0 <;> rfl
+        have hsh1 : shC 1 = Bool.casesOn act1 Nat.zero (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam 1) (snSubPos (.pos (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l10 d0)) d1) (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r10 w0) w1) (snNatCeilDiv (Nat.mul r21 w2) w1)) (snNatCeilDiv (Nat.mul r31 w3) w1)) (snNatCeilDiv (Nat.mul r41 w4) w1)) (snNatCeilDiv (Nat.mul r51 w5) w1)))) a11)) w1) w1)) := by
+          dsimp only [shC]; rw [hbc, hmOff_eq 1, ← ha1e, hmd1]
+          simp only [show (1 : Fin 6).val = 1 from rfl, hbc, show act 1 = act1 from rfl,
+            show w 0 = w0 from rfl, show w 1 = w1 from rfl, show w 2 = w2 from rfl,
+            show w 3 = w3 from rfl, show w 4 = w4 from rfl, show w 5 = w5 from rfl]
+          cases act1 <;> rfl
+        have hsh2 : shC 2 = Bool.casesOn act2 Nat.zero (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam 2) (snSubPos (.pos (Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l20 d0)) (Bool.casesOn act1 Nat.zero (sqC l21 d1))) d2) (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r20 w0) w2) (snNatCeilDiv (Nat.mul r21 w1) w2)) (snNatCeilDiv (Nat.mul r32 w3) w2)) (snNatCeilDiv (Nat.mul r42 w4) w2)) (snNatCeilDiv (Nat.mul r52 w5) w2)))) a22)) w2) w2)) := by
+          dsimp only [shC]; rw [hbc, hmOff_eq 2, ← ha2e, hmd2]
+          simp only [show (2 : Fin 6).val = 2 from rfl, hbc, show act 2 = act2 from rfl,
+            show w 0 = w0 from rfl, show w 1 = w1 from rfl, show w 2 = w2 from rfl,
+            show w 3 = w3 from rfl, show w 4 = w4 from rfl, show w 5 = w5 from rfl]
+          cases act2 <;> rfl
+        have hsh3 : shC 3 = Bool.casesOn act3 Nat.zero (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam 3) (snSubPos (.pos (Nat.add (Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l30 d0)) (Bool.casesOn act1 Nat.zero (sqC l31 d1))) (Bool.casesOn act2 Nat.zero (sqC l32 d2))) d3) (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r30 w0) w3) (snNatCeilDiv (Nat.mul r31 w1) w3)) (snNatCeilDiv (Nat.mul r32 w2) w3)) (snNatCeilDiv (Nat.mul r43 w4) w3)) (snNatCeilDiv (Nat.mul r53 w5) w3)))) a33)) w3) w3)) := by
+          dsimp only [shC]; rw [hbc, hmOff_eq 3, ← ha3e, hmd3]
+          simp only [show (3 : Fin 6).val = 3 from rfl, hbc, show act 3 = act3 from rfl,
+            show w 0 = w0 from rfl, show w 1 = w1 from rfl, show w 2 = w2 from rfl,
+            show w 3 = w3 from rfl, show w 4 = w4 from rfl, show w 5 = w5 from rfl]
+          cases act3 <;> rfl
+        have hsh4 : shC 4 = Bool.casesOn act4 Nat.zero (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam 4) (snSubPos (.pos (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l40 d0)) (Bool.casesOn act1 Nat.zero (sqC l41 d1))) (Bool.casesOn act2 Nat.zero (sqC l42 d2))) (Bool.casesOn act3 Nat.zero (sqC l43 d3))) d4) (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r40 w0) w4) (snNatCeilDiv (Nat.mul r41 w1) w4)) (snNatCeilDiv (Nat.mul r42 w2) w4)) (snNatCeilDiv (Nat.mul r43 w3) w4)) (snNatCeilDiv (Nat.mul r54 w5) w4)))) a44)) w4) w4)) := by
+          dsimp only [shC]; rw [hbc, hmOff_eq 4, ← ha4e, hmd4]
+          simp only [show (4 : Fin 6).val = 4 from rfl, hbc, show act 4 = act4 from rfl,
+            show w 0 = w0 from rfl, show w 1 = w1 from rfl, show w 2 = w2 from rfl,
+            show w 3 = w3 from rfl, show w 4 = w4 from rfl, show w 5 = w5 from rfl]
+          cases act4 <;> rfl
+        have hsh5 : shC 5 = Bool.casesOn act5 Nat.zero (snNatCeilShift113 (Nat.mul (Nat.mul (Nat.add (lam 5) (snSubPos (.pos (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Bool.casesOn act0 Nat.zero (sqC l50 d0)) (Bool.casesOn act1 Nat.zero (sqC l51 d1))) (Bool.casesOn act2 Nat.zero (sqC l52 d2))) (Bool.casesOn act3 Nat.zero (sqC l53 d3))) (Bool.casesOn act4 Nat.zero (sqC l54 d4))) d5) (Nat.add (Nat.add (Nat.add (Nat.add (snNatCeilDiv (Nat.mul r50 w0) w5) (snNatCeilDiv (Nat.mul r51 w1) w5)) (snNatCeilDiv (Nat.mul r52 w2) w5)) (snNatCeilDiv (Nat.mul r53 w3) w5)) (snNatCeilDiv (Nat.mul r54 w4) w5)))) a55)) w5) w5)) := by
+          dsimp only [shC]; rw [hbc, hmOff_eq 5, ← ha5e, hmd5]
+          simp only [show (5 : Fin 6).val = 5 from rfl, hbc, show act 5 = act5 from rfl,
+            show w 0 = w0 from rfl, show w 1 = w1 from rfl, show w 2 = w2 from rfl,
+            show w 3 = w3 from rfl, show w 4 = w4 from rfl, show w 5 = w5 from rfl]
+          cases act5 <;> rfl
+        have hadd6 : ∀ a b c d e f : Nat, a + b + c + d + e + f = a + b + (c + d) + (e + f) := by
+          intros; simp only [Nat.add_assoc]
         have hN : (∑ i : Fin 6, linC i) + (∑ i : Fin 6, shC i) + (∑ i : Fin 6, qC i) + 1 ≤ vLo := by
-          have hv0 : (0 : Fin 6).val = 0 := rfl; have hv1 : (1 : Fin 6).val = 1 := rfl
-          have hv2 : (2 : Fin 6).val = 2 := rfl; have hv3 : (3 : Fin 6).val = 3 := rfl
-          have hv4 : (4 : Fin 6).val = 4 := rfl; have hv5 : (5 : Fin 6).val = 5 := rfl
-          have hsh_id : ∀ (b : Bool) (l d : Nat) (a : SN) (wv n : Nat),
-              (if b = true then snNatCeilShift113 (Nat.mul (Nat.mul (l + snSubPos (.pos (d + if b = true then n else 0)) a) wv) wv) else 0) =
-              (if b = true then snNatCeilShift113 (Nat.mul (Nat.mul (l + snSubPos (.pos (d + n)) a) wv) wv) else 0) := by
-            intro b l d a wv n; cases b <;> simp only [Bool.false_eq_true, ↓reduceIte]
-          simp only [Fin.sum_univ_six, linC, shC, qC, hmOff_eq, mDiag, sqC, r10, r20, r21, r30, r31, r32, r40, r41, r42, r43, r50, r51, r52, r53, r54,
-            fcL, fcT, yS, dVec, g0, g1, g2, g3, g4, g5, gp, hv0, hv1, hv2, hv3, hv4, hv5, Nat.zero_add, Nat.add_eq] at hcost_f ⊢
-          simp only [hsh_id]
-          omega
+          rw [Fin.sum_univ_six, Fin.sum_univ_six, Fin.sum_univ_six,
+              hadd6 (linC 0), hadd6 (shC 0), hadd6 (qC 0),
+              hlin0, hlin1, hlin2, hlin3, hlin4, hlin5,
+              hsh0, hsh1, hsh2, hsh3, hsh4, hsh5,
+              hq0, hq1, hq2, hq3, hq4, hq5]
+          change (Nat.add (Nat.add (Nat.add _ _) _) (Nat.succ Nat.zero)) ≤ vLo at hcostN
+          simp only [Nat.add_eq, Nat.succ_eq_add_one] at hcostN
+          exact hcostN
         have hR : (((∑ i : Fin 6, linC i) + (∑ i : Fin 6, shC i) + (∑ i : Fin 6, qC i) + 1 : Nat) : ℝ) ≤ (vLo : ℝ) := Nat.cast_le.mpr hN
         push_cast at hR; linarith only [hR]
       have hcostD := div_lt_div_of_pos_right hcostR hpS
@@ -1842,24 +1859,42 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
             (h 3 * (OxCompact.Partial2.partial1 3 ff c - (yR 3 + ∑ j : Fin 6, if (3 : Fin 6).val > j.val then LR 3 j * yR j else 0))) +
             (h 4 * (OxCompact.Partial2.partial1 4 ff c - (yR 4 + ∑ j : Fin 6, if (4 : Fin 6).val > j.val then LR 4 j * yR j else 0))) +
             (h 5 * (OxCompact.Partial2.partial1 5 ff c - (yR 5 + ∑ j : Fin 6, if (5 : Fin 6).val > j.val then LR 5 j * yR j else 0))) := by
-          simp only [z, Fin.sum_univ_six, Fin.isValue, gt_iff_lt, Fin.val_zero, Fin.val_one, Fin.val_two,
-            show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl, show (5 : Fin 6).val = 5 from rfl,
-            show ¬ (0 < 0) by decide, show ¬ (1 < 0) by decide, show ¬ (2 < 0) by decide, show ¬ (3 < 0) by decide, show ¬ (4 < 0) by decide, show ¬ (5 < 0) by decide,
-            show (0 < 1) by decide, show (0 < 2) by decide, show (0 < 3) by decide, show (0 < 4) by decide, show (0 < 5) by decide,
-            show (1 < 2) by decide, show (1 < 3) by decide, show (1 < 4) by decide, show (1 < 5) by decide,
-            show (2 < 3) by decide, show (2 < 4) by decide, show (2 < 5) by decide,
-            show (3 < 4) by decide, show (3 < 5) by decide, show (4 < 5) by decide,
-            show ¬ (1 < 1) by decide, show ¬ (2 < 1) by decide, show ¬ (3 < 1) by decide, show ¬ (4 < 1) by decide, show ¬ (5 < 1) by decide,
-            show ¬ (2 < 2) by decide, show ¬ (3 < 2) by decide, show ¬ (4 < 2) by decide, show ¬ (5 < 2) by decide,
-            show ¬ (3 < 3) by decide, show ¬ (4 < 3) by decide, show ¬ (5 < 3) by decide,
-            show ¬ (4 < 4) by decide, show ¬ (5 < 4) by decide, show ¬ (5 < 5) by decide, ↓reduceIte]
-          ring
+          have hz0 : z 0 = h 0 + (LR 1 0 * h 1 + LR 2 0 * h 2 + LR 3 0 * h 3 + LR 4 0 * h 4 + LR 5 0 * h 5) := by
+            dsimp only [z]; rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hz1 : z 1 = h 1 + (LR 2 1 * h 2 + LR 3 1 * h 3 + LR 4 1 * h 4 + LR 5 1 * h 5) := by
+            dsimp only [z]; rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hz2 : z 2 = h 2 + (LR 3 2 * h 3 + LR 4 2 * h 4 + LR 5 2 * h 5) := by
+            dsimp only [z]; rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hz3 : z 3 = h 3 + (LR 4 3 * h 4 + LR 5 3 * h 5) := by
+            dsimp only [z]; rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hz4 : z 4 = h 4 + LR 5 4 * h 5 := by
+            dsimp only [z]; rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hz5 : z 5 = h 5 := by
+            dsimp only [z]; rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hy1s : (∑ j : Fin 6, if (1 : Fin 6).val > j.val then LR 1 j * yR j else 0) = LR 1 0 * yR 0 := by
+            rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hy2s : (∑ j : Fin 6, if (2 : Fin 6).val > j.val then LR 2 j * yR j else 0) = LR 2 0 * yR 0 + LR 2 1 * yR 1 := by
+            rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hy3s : (∑ j : Fin 6, if (3 : Fin 6).val > j.val then LR 3 j * yR j else 0) = LR 3 0 * yR 0 + LR 3 1 * yR 1 + LR 3 2 * yR 2 := by
+            rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hy4s : (∑ j : Fin 6, if (4 : Fin 6).val > j.val then LR 4 j * yR j else 0) = LR 4 0 * yR 0 + LR 4 1 * yR 1 + LR 4 2 * yR 2 + LR 4 3 * yR 3 := by
+            rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          have hy5s : (∑ j : Fin 6, if (5 : Fin 6).val > j.val then LR 5 j * yR j else 0) = LR 5 0 * yR 0 + LR 5 1 * yR 1 + LR 5 2 * yR 2 + LR 5 3 * yR 3 + LR 5 4 * yR 4 := by
+            rw [Fin.sum_univ_six]; norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]
+          rw [Fin.sum_univ_six, Fin.sum_univ_six, hz0, hz1, hz2, hz3, hz4, hz5, hy1s, hy2s, hy3s, hy4s, hy5s]
+          exact lin_reassoc_6 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
         rw [hid, Fin.sum_univ_six]
-        have hv0 : (0 : Fin 6).val = 0 := rfl; have hv1 : (1 : Fin 6).val = 1 := rfl
-        have hv2 : (2 : Fin 6).val = 2 := rfl; have hv3 : (3 : Fin 6).val = 3 := rfl
-        have hv4 : (4 : Fin 6).val = 4 := rfl; have hv5 : (5 : Fin 6).val = 5 := rfl
-        simp only [linC, yS, g0, g1, g2, g3, g4, g5, gp, hv0, hv1, hv2, hv3, hv4, hv5, Nat.zero_add, Nat.add_eq, neg_div] at hl0 hl1 hl2 hl3 hl4 hl5 ⊢
-        rw [add_div, add_div, add_div, add_div, add_div]
+        have hlc0 : linC 0 = if act 0 then snNatCeilShift56 (Nat.mul (gp 0).2 (w 0)) else 0 := by
+          dsimp only [linC]; cases act 0 <;> simp
+        have hlc1 : linC 1 = if act 1 then snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp 1).1 (snAdd q10.1 (yS 1)) (snAdd q10.2 (yS 1))) (gp 1).2) (w 1)) else 0 := rfl
+        have hlc2 : linC 2 = if act 2 then snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp 2).1 (snAdd (snAdd q20.1 q21.1) (yS 2)) (snAdd (snAdd q20.2 q21.2) (yS 2))) (gp 2).2) (w 2)) else 0 := rfl
+        have hlc3 : linC 3 = if act 3 then snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp 3).1 (snAdd (snAdd (snAdd q30.1 q31.1) q32.1) (yS 3)) (snAdd (snAdd (snAdd q30.2 q31.2) q32.2) (yS 3))) (gp 3).2) (w 3)) else 0 := rfl
+        have hlc4 : linC 4 = if act 4 then snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp 4).1 (snAdd (snAdd (snAdd (snAdd q40.1 q41.1) q42.1) q43.1) (yS 4)) (snAdd (snAdd (snAdd (snAdd q40.2 q41.2) q42.2) q43.2) (yS 4))) (gp 4).2) (w 4)) else 0 := rfl
+        have hlc5 : linC 5 = if act 5 then snNatCeilShift56 (Nat.mul (Nat.add (snBracketRes (gp 5).1 (snAdd (snAdd (snAdd (snAdd (snAdd q50.1 q51.1) q52.1) q53.1) q54.1) (yS 5)) (snAdd (snAdd (snAdd (snAdd (snAdd q50.2 q51.2) q52.2) q53.2) q54.2) (yS 5))) (gp 5).2) (w 5)) else 0 := rfl
+        rw [hlc0, hlc1, hlc2, hlc3, hlc4, hlc5]
+        have hndiv : ∀ a b c d e f : ℝ, -(a + b + c + d + e + f) / P =
+            (-a) / P + (-b) / P + (-c) / P + (-d) / P + (-e) / P + (-f) / P := fun a b c d e f => by ring
+        rw [hndiv]
         linarith only [hl0, hl1, hl2, hl3, hl4, hl5]
       have hmo1 : -(∑ i : Fin 6, ((off i : ℝ) / P) * (h i) ^ 2) ≤
           2 * (h 1 * h 0 * (OxCompact.Partial2.partial2 0 1 ff ξ - (snZ (aOff 1 0) : ℝ) / P) +
@@ -1877,10 +1912,7 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
                h 5 * h 2 * (OxCompact.Partial2.partial2 2 5 ff ξ - (snZ (aOff 5 2) : ℝ) / P) +
                h 5 * h 3 * (OxCompact.Partial2.partial2 3 5 ff ξ - (snZ (aOff 5 3) : ℝ) / P) +
                h 5 * h 4 * (OxCompact.Partial2.partial2 4 5 ff ξ - (snZ (aOff 5 4) : ℝ) / P)) := by
-        have : ∀ i : Fin 6, (if (act i) then (∑ j : Fin 6, if j ≠ i then (snNatCeilDiv (Nat.mul (hr (max i j) (min i j)) (w j)) (w i) : ℝ) else 0) else (0 : ℝ)) / P = (off i : ℝ) / P :=
-          fun i => by unfold off; cases act i <;> simp
-        simp only [show (pSNat56 : ℝ) = P from rfl, this, hsym_p2 0 1, hsym_p2 0 2, hsym_p2 1 2, hsym_p2 0 3, hsym_p2 1 3, hsym_p2 2 3,
-          hsym_p2 0 4, hsym_p2 1 4, hsym_p2 2 4, hsym_p2 3 4, hsym_p2 0 5, hsym_p2 1 5, hsym_p2 2 5, hsym_p2 3 5, hsym_p2 4 5] at hmOff1
+        rw [show (pSNat56 : ℝ) = P from rfl] at hmOff1
         exact hmOff1
       have hmo2 : -(∑ i : Fin 6, ((mOff i : ℝ) / P) * (h i) ^ 2) ≤
           2 * (h 1 * h 0 * ((snZ (aOff 1 0) : ℝ) / P - ldlOff 1 0) +
@@ -1898,31 +1930,20 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
                h 5 * h 2 * ((snZ (aOff 5 2) : ℝ) / P - ldlOff 5 2) +
                h 5 * h 3 * ((snZ (aOff 5 3) : ℝ) / P - ldlOff 5 3) +
                h 5 * h 4 * ((snZ (aOff 5 4) : ℝ) / P - ldlOff 5 4)) := by
-        have : ∀ i : Fin 6, (if (act i) then (∑ j : Fin 6, if j ≠ i then (snNatCeilDiv (Nat.mul (rRes (max i j) (min i j)) (w j)) (w i) : ℝ) else 0) else (0 : ℝ)) / P = (mOff i : ℝ) / P :=
-          fun i => by unfold mOff; cases act i <;> simp
-        simpa only [show (pSNat56 : ℝ) = P from rfl, this] using hmOff2
+        rw [show (pSNat56 : ℝ) = P from rfl] at hmOff2
+        exact hmOff2
       have hsum_q' : -(∑ k : Fin 6, (qC k : ℝ)) / P ≤
-          (1 / 2 : ℝ) * (∑ k : Fin 6, DR k * (z k) ^ 2) + ∑ k : Fin 6, yR k * z k := by
-        have hrhs : ∑ k : Fin 6, (1 / 2 * DR k * (z k) ^ 2 + yR k * z k) =
-            (1 / 2 : ℝ) * (∑ k : Fin 6, DR k * (z k) ^ 2) + ∑ k : Fin 6, yR k * z k := by
-          rw [Finset.sum_add_distrib, Finset.mul_sum]; congr 1; exact Finset.sum_congr rfl fun _ _ => by ring
-        rw [hrhs] at hq_sum
-        rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
-        exact le_trans (Finset.sum_le_sum fun k _ => by rw [neg_div]) hq_sum
+          (1 / 2 : ℝ) * (∑ k : Fin 6, DR k * (z k) ^ 2) + ∑ k : Fin 6, yR k * z k :=
+        sum_six_q_lb (fun k => (qC k : ℝ)) DR z yR P hq_k
       have hsum_d' : -(∑ i : Fin 6, (shC i : ℝ)) / P ≤
           (1 / 2 : ℝ) * ((∑ i : Fin 6, OxCompact.Partial2.partial2 i i ff ξ * (h i) ^ 2) -
             (∑ i : Fin 6, ((off i : ℝ) / P) * (h i) ^ 2) -
             (∑ i : Fin 6, ldlDiag i * (h i) ^ 2) -
-            (∑ i : Fin 6, ((mOff i : ℝ) / P) * (h i) ^ 2)) := by
-        have hrhs : ∑ i : Fin 6, (1 / 2 : ℝ) * (OxCompact.Partial2.partial2 i i ff ξ - (off i : ℝ) / P - ldlDiag i - (mOff i : ℝ) / P) * (h i) ^ 2 =
-            (1 / 2 : ℝ) * ((∑ i : Fin 6, OxCompact.Partial2.partial2 i i ff ξ * (h i) ^ 2) -
-              (∑ i : Fin 6, ((off i : ℝ) / P) * (h i) ^ 2) -
-              (∑ i : Fin 6, ldlDiag i * (h i) ^ 2) -
-              (∑ i : Fin 6, ((mOff i : ℝ) / P) * (h i) ^ 2)) := by
-          simp only [← Finset.sum_sub_distrib, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-        rw [hrhs] at hd_sum
-        rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
-        exact le_trans (Finset.sum_le_sum fun i _ => by rw [neg_div]) hd_sum
+            (∑ i : Fin 6, ((mOff i : ℝ) / P) * (h i) ^ 2)) :=
+        sum_six_d_lb (fun i => (shC i : ℝ))
+          (fun i => OxCompact.Partial2.partial2 i i ff ξ)
+          (fun i => (off i : ℝ) / P) ldlDiag
+          (fun i => (mOff i : ℝ) / P) (fun i => (h i) ^ 2) P hdiag_lb
       have hdiag_sum : ∑ i : Fin 6, ldlDiag i * (h i) ^ 2 =
           DR 0 * (h 0) ^ 2 +
           (LR 1 0 * LR 1 0 * DR 0 + DR 1) * (h 1) ^ 2 +
@@ -1930,17 +1951,18 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
           (LR 3 0 * LR 3 0 * DR 0 + LR 3 1 * LR 3 1 * DR 1 + LR 3 2 * LR 3 2 * DR 2 + DR 3) * (h 3) ^ 2 +
           (LR 4 0 * LR 4 0 * DR 0 + LR 4 1 * LR 4 1 * DR 1 + LR 4 2 * LR 4 2 * DR 2 + LR 4 3 * LR 4 3 * DR 3 + DR 4) * (h 4) ^ 2 +
           (LR 5 0 * LR 5 0 * DR 0 + LR 5 1 * LR 5 1 * DR 1 + LR 5 2 * LR 5 2 * DR 2 + LR 5 3 * LR 5 3 * DR 3 + LR 5 4 * LR 5 4 * DR 4 + DR 5) * (h 5) ^ 2 := by
-        simp [Fin.sum_univ_six, ldlDiag]
+        rw [Fin.sum_univ_six]; rfl
       rw [hTaylor, hquad_exp]
       rw [hdiag_sum] at hsum_d'
       have hdiv_add :
           ((∑ i : Fin 6, (linC i : ℝ)) + (∑ i : Fin 6, (shC i : ℝ)) + (∑ i : Fin 6, (qC i : ℝ))) / P =
           (∑ i : Fin 6, (linC i : ℝ)) / P + (∑ i : Fin 6, (shC i : ℝ)) / P + (∑ i : Fin 6, (qC i : ℝ)) / P := by ring
       rw [hdiv_add] at hcostD
-      have hv0 : (0 : Fin 6).val = 0 := rfl; have hv1 : (1 : Fin 6).val = 1 := rfl
-      have hv2 : (2 : Fin 6).val = 2 := rfl; have hv3 : (3 : Fin 6).val = 3 := rfl
-      have hv4 : (4 : Fin 6).val = 4 := rfl; have hv5 : (5 : Fin 6).val = 5 := rfl
-      simp only [ldlOff, hv0, hv1, hv2, hv3, hv4, hv5] at hmo2
+      have hl10 : ldlOff 1 0 = LR 1 0 * DR 0 := rfl; have hl20 : ldlOff 2 0 = LR 2 0 * DR 0 := rfl; have hl21 : ldlOff 2 1 = LR 2 0 * LR 1 0 * DR 0 + LR 2 1 * DR 1 := rfl
+      have hl30 : ldlOff 3 0 = LR 3 0 * DR 0 := rfl; have hl31 : ldlOff 3 1 = LR 3 0 * LR 1 0 * DR 0 + LR 3 1 * DR 1 := rfl; have hl32 : ldlOff 3 2 = LR 3 0 * LR 2 0 * DR 0 + LR 3 1 * LR 2 1 * DR 1 + LR 3 2 * DR 2 := rfl
+      have hl40 : ldlOff 4 0 = LR 4 0 * DR 0 := rfl; have hl41 : ldlOff 4 1 = LR 4 0 * LR 1 0 * DR 0 + LR 4 1 * DR 1 := rfl; have hl42 : ldlOff 4 2 = LR 4 0 * LR 2 0 * DR 0 + LR 4 1 * LR 2 1 * DR 1 + LR 4 2 * DR 2 := rfl; have hl43 : ldlOff 4 3 = LR 4 0 * LR 3 0 * DR 0 + LR 4 1 * LR 3 1 * DR 1 + LR 4 2 * LR 3 2 * DR 2 + LR 4 3 * DR 3 := rfl
+      have hl50 : ldlOff 5 0 = LR 5 0 * DR 0 := rfl; have hl51 : ldlOff 5 1 = LR 5 0 * LR 1 0 * DR 0 + LR 5 1 * DR 1 := rfl; have hl52 : ldlOff 5 2 = LR 5 0 * LR 2 0 * DR 0 + LR 5 1 * LR 2 1 * DR 1 + LR 5 2 * DR 2 := rfl; have hl53 : ldlOff 5 3 = LR 5 0 * LR 3 0 * DR 0 + LR 5 1 * LR 3 1 * DR 1 + LR 5 2 * LR 3 2 * DR 2 + LR 5 3 * DR 3 := rfl; have hl54 : ldlOff 5 4 = LR 5 0 * LR 4 0 * DR 0 + LR 5 1 * LR 4 1 * DR 1 + LR 5 2 * LR 4 2 * DR 2 + LR 5 3 * LR 4 3 * DR 3 + LR 5 4 * DR 4 := rfl
+      rw [hl10, hl20, hl21, hl30, hl31, hl32, hl40, hl41, hl42, hl43, hl50, hl51, hl52, hl53, hl54] at hmo2
       have hmo12 : -(∑ i : Fin 6, ((off i : ℝ) / P) * (h i) ^ 2) + -(∑ i : Fin 6, ((mOff i : ℝ) / P) * (h i) ^ 2) ≤
           2 * (h 1 * h 0 * OxCompact.Partial2.partial2 0 1 ff ξ + h 2 * h 0 * OxCompact.Partial2.partial2 0 2 ff ξ +
                h 2 * h 1 * OxCompact.Partial2.partial2 1 2 ff ξ + h 3 * h 0 * OxCompact.Partial2.partial2 0 3 ff ξ +
@@ -1961,13 +1983,12 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
                h 5 * h 2 * (LR 5 0 * LR 2 0 * DR 0 + LR 5 1 * LR 2 1 * DR 1 + LR 5 2 * DR 2) +
                h 5 * h 3 * (LR 5 0 * LR 3 0 * DR 0 + LR 5 1 * LR 3 1 * DR 1 + LR 5 2 * LR 3 2 * DR 2 + LR 5 3 * DR 3) +
                h 5 * h 4 * (LR 5 0 * LR 4 0 * DR 0 + LR 5 1 * LR 4 1 * DR 1 + LR 5 2 * LR 4 2 * DR 2 + LR 5 3 * LR 4 3 * DR 3 + LR 5 4 * DR 4)) := by
-        refine le_trans (add_le_add hmo1 hmo2) (le_of_eq ?_); ring
-      have hldl' : ∑ k : Fin 6, DR k * (z k) ^ 2 = _ := hldl
-      rw [hldl'] at hsum_q'
+        refine le_trans (add_le_add hmo1 hmo2) (le_of_eq ?_)
+        rw [← mul_add, ← mul_sub]; congr 1; simp only [mul_sub]; abel
+      rw [hldl] at hsum_q'
       rw [neg_div] at hlin_sum hsum_q' hsum_d'
-      rw [mul_add] at hsum_q'
       rw [mul_sub, mul_sub, mul_sub] at hsum_d'
       rw [mul_add]
-      linarith only [hvLo, hcostD, hlin_sum, hsum_q', hsum_d', hmo12]
+      exact dual_chol_combine hvLo hcostD hlin_sum hsum_q' hsum_d' hmo12
 
 end Kepler.Text.Local.PentHexDirect

@@ -16,9 +16,8 @@ module
 
 public import Kepler.Text.Local.PentHexDirect.Analytic5T1
 public import Kepler.Text.Local.PentHexDirect.Poly6Base
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB0
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarB1
-public import Kepler.Text.Local.PentHexDirect.Shards.Cert6EarRest
+public import Kepler.Text.Local.PentHexDirect.Shards.CertSmall6
+public import Kepler.Text.Local.PentHexDirect.Shards.Cert6Ear
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert6MidAll
 
 @[expose] public section
@@ -415,11 +414,27 @@ private lemma ear6_cert_eval {box : CBox6} {tree : LpTreeL2Plus}
     (d3_0 s3_1 c0 : OxI.QR) {a0 a1 a2 : ℝ} (h12 : a1 ≤ a2)
     (hx : (tBox box).mem ![a0, a1, a2, 2, 2, 2])
     (hposb : ∀ z, (tBox box).mem z → ∀ i : Fin 3, 0 < z ⟨i.val, by omega⟩)
+    (hbd : ∀ z, (tBox box).mem z → (2 ≤ z 0 ∧ z 0 ≤ 63 / 25) ∧ (2 ≤ z 1 ∧ z 1 ≤ 63 / 25) ∧ (2 ≤ z 2 ∧ z 2 ≤ 63 / 25))
+    (ha : (mkSBox56 box).a.a3 = false ∧ (mkSBox56 box).a.a4 = false ∧ (mkSBox56 box).a.a5 = false)
+    (hd_bd : ∀ z, (tBox box).mem z → 301 / 100 ≤ lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z ∧
+      lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z < 4)
     (hD : 0 < deltaY a0 a1 a2 ((qrToQ d3_0 : ℝ) + (qrToQ s3_1 : ℝ) * (a1 + a2)) 2 2)
-    (hchk : checkPhTreeDirect [evPhEarLin3 d3_0 (mkQ 0 1) s3_1 c0 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true) :
+    (hchk : checkPhTree3 [evPh3EarSolQR d3_0 (mkQ 0 1) s3_1 c0 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true) :
     -(qrToQ c0 : ℝ) ≤ taum a0 a1 a2 ((qrToQ d3_0 : ℝ) + (qrToQ s3_1 : ℝ) * (a1 + a2)) 2 2 := by
-  have hsp := earLin3Direct_spec_ph d3_0 (mkQ 0 1) s3_1 c0 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) box hposb
-  have hres := checkPhTreeDirect_single_sound hsp [(1, 2)] tree hchk ![a0, a1, a2, 2, 2, 2] hx
+  have hsp := evPh3EarSolQR_spec d3_0 (mkQ 0 1) s3_1 c0 (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) box ha hposb
+    (fun z hz => by linarith [(hd_bd z hz).1])
+    (fun z hz => by obtain ⟨z0, z1, _⟩ := hbd z hz; rw [show (4 : ℝ) = 2 * 2 by norm_num]; exact upsX_pos_of_pent_face z0 z1 (by norm_num : (2 : ℝ) ≤ 2 ∧ (2 : ℝ) ≤ 3237 / 1000))
+    (fun z hz => by
+      obtain ⟨_, z1, z2⟩ := hbd z hz; have hd := hd_bd z hz
+      rw [show upsX (z 1 * z 1) (z 2 * z 2) (lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z ^ 2) =
+        (z 1 + z 2 + lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z) *
+        (z 1 + z 2 - lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z) *
+        (z 1 - z 2 + lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z) *
+        (z 2 - z 1 + lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z) by unfold upsX; ring]
+      exact mul_pos (mul_pos (mul_pos (by linarith) (by linarith)) (by linarith)) (by linarith))
+    (fun z hz => by obtain ⟨z0, _, z2⟩ := hbd z hz; rw [show (4 : ℝ) = 2 * 2 by norm_num]; exact upsX_pos_of_pent_face z0 z2 (by norm_num : (2 : ℝ) ≤ 2 ∧ (2 : ℝ) ≤ 3237 / 1000))
+    (fun z hz => by obtain ⟨z0, z1, z2⟩ := hbd z hz; have hd := hd_bd z hz; exact fj_twoEulerAY_pos_of_ear_d_le_4 z0 z1 z2 ⟨by linarith, hd.2.le⟩)
+  have hres := checkPhTree3_single_sound ha hsp [(1, 2)] tree hchk ![a0, a1, a2, 2, 2, 2] hx
     (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h12)
   simp only [lin3DDirectTaumTarget, lin3Dd3, lin3Dd4, lin3Dd5, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hres
   have h0 : (qrToQ (mkQ 0 1) : ℝ) = 0 := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]
@@ -452,21 +467,35 @@ theorem ph_6T1_ear_bucket {y0 y1 y2 d : ℝ}
       ⟨ha0.1, ha0.2, le_rfl⟩ ha1 ha2 hdB0_lo (by dsimp only [dB0]; linarith) (by norm_num) (by norm_num) (fun y hy => upsX_secant_252 hy) ?_
     dsimp only [dB0]; unfold deltaX4; nlinarith only [hs1, hs2, hdiff, ha1, ha2, h12]
   have evalBox : ∀ (box : CBox6) (tree : LpTreeL2Plus) (y0_hi d3_0 s3_1 c0_qr : OxI.QR) (y0_hi_r : ℝ),
-      Box6Pent box y0_hi → (qrToQ y0_hi : ℝ) = y0_hi_r → a0 ≤ y0_hi_r →
+      Box6Pent box y0_hi → (qrToQ y0_hi : ℝ) = y0_hi_r → y0_hi_r ≤ 63 / 25 → a0 ≤ y0_hi_r →
+      (∀ z, (tBox box).mem z → 301 / 100 ≤ lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z ∧
+        lin3Dd3 (qrToQ d3_0 : ℝ) (qrToQ (mkQ 0 1) : ℝ) (qrToQ s3_1 : ℝ) z < 4) →
       0 < deltaY a0 a1 a2 ((qrToQ d3_0 : ℝ) + (qrToQ s3_1 : ℝ) * (a1 + a2)) 2 2 →
-      checkPhTreeDirect [evPhEarLin3 d3_0 (mkQ 0 1) s3_1 c0_qr (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true →
-      -(qrToQ c0_qr : ℝ) ≤ taum a0 a1 a2 ((qrToQ d3_0 : ℝ) + (qrToQ s3_1 : ℝ) * (a1 + a2)) 2 2 := fun box tree y0_hi d3_0 s3_1 c0_qr y0_hi_r hb hy0q hy0_le hDc hchk =>
+      checkPhTree3 [evPh3EarSolQR d3_0 (mkQ 0 1) s3_1 c0_qr (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true →
+      -(qrToQ c0_qr : ℝ) ≤ taum a0 a1 a2 ((qrToQ d3_0 : ℝ) + (qrToQ s3_1 : ℝ) * (a1 + a2)) 2 2 := fun box tree y0_hi d3_0 s3_1 c0_qr y0_hi_r hb hy0q hy0_cap hy0_le hd_bd hDc hchk =>
     ear6_cert_eval d3_0 s3_1 c0_qr h12 (box_mem_pent a0 a1 a2 y0_hi y0_hi_r hy0q hb ⟨ha0.1, hy0_le⟩ ha1 ha2)
-      (box_pos3_mem (by simp [hb.1, qr_val_2_ph]) (by simp [hb.2.2.1, qr_val_2_ph]) (by simp [hb.2.2.2.2.1, qr_val_2_ph])) hDc hchk
+      (box_pos3_mem (by simp [hb.1, qr_val_2_ph]) (by simp [hb.2.2.1, qr_val_2_ph]) (by simp [hb.2.2.2.2.1, qr_val_2_ph]))
+      (fun z hz => by
+        rcases hb with ⟨l0, h0', l1, h1', l2, h2', _⟩
+        have c0 := mem_tBox_coord_ph hz 0; have c1 := mem_tBox_coord_ph hz 1; have c2 := mem_tBox_coord_ph hz 2
+        rw [l0, h0', qr_val_2_ph, hy0q] at c0; rw [l1, h1', qr_val_2_ph, qr_val_252_ph] at c1; rw [l2, h2', qr_val_2_ph, qr_val_252_ph] at c2
+        exact ⟨⟨c0.1, le_trans c0.2 hy0_cap⟩, c1, c2⟩)
+      (by rcases hb with ⟨_, _, _, _, _, _, l3, h3', l4, h4', l5, h5'⟩; simp [mkSBox56, mkSBox56K, l3, h3', l4, h4', l5, h5', Kepler.Nli.Engines.OxCompact.qrRad, packQRUpNat56K]; rfl)
+      hd_bd hDc hchk
   have hB0_bd : (1 / 25 : ℝ) ≤ taum a0 a1 a2 dB0 2 2 := by
     have hc := evalBox boxPh6T1EarB0 treePh6T1EarB0 ⟨63, 24⟩ (mkQ 71 50) (mkQ 21 50) (mkQ (-1) 25) (63 / 25)
-      (by simp [Box6Pent, boxPh6T1EarB0, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_252_ph ha0.2
+      (by simp [Box6Pent, boxPh6T1EarB0, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_252_ph le_rfl ha0.2
+      (fun z hz => by
+        have c1 := mem_tBox_coord_ph hz 1; have c2 := mem_tBox_coord_ph hz 2
+        simp only [boxPh6T1EarB0, vec6_1_ph, vec6_2_ph, qr_val_2_ph, qr_val_252_ph] at c1 c2
+        dsimp only [lin3Dd3]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]; constructor <;> linarith)
       (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]; exact hDB0) certPh6T1EarB0
     norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hc; exact hc
   by_cases hc0 : e ≤ dB0
   · have h301_bd : (1 / 25 : ℝ) ≤ taum a0 a1 a2 (301 / 100) 2 2 := by
       have hc := evalBox boxPh6T1EarD301 treePh6T1EarD301 ⟨63, 24⟩ (mkQ 301 100) (mkQ 0 1) (mkQ (-1) 25) (63 / 25)
-        (by simp [Box6Pent, boxPh6T1EarD301, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_252_ph ha0.2
+        (by simp [Box6Pent, boxPh6T1EarD301, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) qr_val_252_ph le_rfl ha0.2
+        (fun _ _ => by simp only [lin3Dd3]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ])
         (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]; exact ear_deltaY_pos_of_le_308 ha0 ha1 ha2 le_rfl (by linarith)) certPh6T1EarD301
       norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hc; exact hc
     have hq := taum_ear_quasiconcave_Icc ha0 ha1 ha2 (le_refl 0) le_rfl he hc0 hDB0
@@ -477,12 +506,18 @@ theorem ph_6T1_ear_bucket {y0 y1 y2 d : ℝ}
         -(deltaX4 (y0_hi * y0_hi) (a1 * a1) (a2 * a2) (d_cur * d_cur) 4 4) < (f0 + b_sec * (a1 - 2)) * (f0 + b_sec * (a2 - 2)) →
         (∀ y : ℝ, 2 ≤ y ∧ y ≤ 63 / 25 → (f0 + b_sec * (y - 2)) ^ 2 ≤ upsX (y0_hi * y0_hi) (y * y) 4) →
         (qrToQ y0_hi_qr : ℝ) = y0_hi → (qrToQ d3_0 : ℝ) + (qrToQ (mkQ 21 50) : ℝ) * (a1 + a2) = d_cur → -(qrToQ c0_qr : ℝ) = lb_val →
-        checkPhTreeDirect [evPhEarLin3 d3_0 (mkQ 0 1) (mkQ 21 50) c0_qr (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true →
+        301 / 100 ≤ (qrToQ d3_0 : ℝ) + (21 / 50 : ℝ) * 4 → (qrToQ d3_0 : ℝ) + (21 / 50 : ℝ) * (126 / 25) < 4 →
+        checkPhTree3 [evPh3EarSolQR d3_0 (mkQ 0 1) (mkQ 21 50) c0_qr (mkQ 0 1) (mkQ 0 1) (mkQ 0 1) (mkQ 0 1)] [(1, 2)] box tree = true →
         (2 ≤ y0_hi ∧ y0_hi ≤ 63 / 25) → 0 ≤ f0 → 0 ≤ b_sec →
-        lb_val ≤ taum a0 a1 a2 e 2 2 := fun d_cur y0_hi lb_val f0 b_sec y0_hi_qr d3_0 c0_qr box tree hb hlo_cur hle_cur hhi_cur hflat hgap hsec hyq hd_eq hc_eq hchk hy0_bd hf0 hb_sec => by
+        lb_val ≤ taum a0 a1 a2 e 2 2 := fun d_cur y0_hi lb_val f0 b_sec y0_hi_qr d3_0 c0_qr box tree hb hlo_cur hle_cur hhi_cur hflat hgap hsec hyq hd_eq hc_eq hd_lo_k hd_hi_k hchk hy0_bd hf0 hb_sec => by
       by_cases hy0 : a0 ≤ y0_hi
       · have hDc : 0 < deltaY a0 a1 a2 d_cur 2 2 := ear_deltaY_pos_of_secant ⟨ha0.1, hy0, hy0_bd.2⟩ ha1 ha2 (by linarith) hhi_cur hf0 hb_sec hsec hgap
-        have hc := evalBox box tree y0_hi_qr d3_0 (mkQ 21 50) c0_qr y0_hi hb hyq hy0 (by rw [hd_eq]; exact hDc) hchk; rw [hd_eq, hc_eq] at hc
+        have hc := evalBox box tree y0_hi_qr d3_0 (mkQ 21 50) c0_qr y0_hi hb hyq hy0_bd.2 hy0
+          (fun z hz => by
+            have c1 := mem_tBox_coord_ph hz 1; have c2 := mem_tBox_coord_ph hz 2
+            rw [hb.2.2.1, hb.2.2.2.1, qr_val_2_ph, qr_val_252_ph] at c1; rw [hb.2.2.2.2.1, hb.2.2.2.2.2.1, qr_val_2_ph, qr_val_252_ph] at c2
+            dsimp only [lin3Dd3]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ] at hd_lo_k hd_hi_k ⊢; constructor <;> linarith)
+          (by rw [hd_eq]; exact hDc) hchk; rw [hd_eq, hc_eq] at hc
         have hq := taum_ear_quasiconcave_Icc ha0 ha1 ha2 (le_refl 0) hdB0_lo hc0.le hle_cur hDc; simp only [zero_mul, add_zero] at hq; exact le_trans (le_min (by linarith) hc) hq
       · have hres := taum_ear_quasiconcave_to_flat_nonneg (B := lb_val) ha0 ha1 ha2 (le_refl 0) hdB0_lo hc0.le hD (by linarith) hDB0.le (by simp; linarith) (by simp; linarith)
         simp only [zero_mul, add_zero] at hres; exact hres
@@ -491,21 +526,24 @@ theorem ph_6T1_ear_bucket {y0 y1 y2 d : ℝ}
         (by simp [Box6Pent, boxPh6T1EarB1, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) (by dsimp [dB0, dB1]; linarith) hc1 (by dsimp [dB1]; linarith)
         (by norm_num) (by dsimp [dB1]; unfold deltaX4; nlinarith only [hs1, hs2, hdiff, ha1, ha2, h12])
         (fun y hy => by unfold upsX; obtain ⟨s1, s2, s3, s4, s5⟩ := sq_sub2_bounds hy; rw [show y = (y - 2) + 2 by ring]; nlinarith only [s1, s2, s3, s4, s5])
-        (by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by dsimp [dB1]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) certPh6T1EarB1 (by norm_num) (by positivity) (by positivity)⟩
+        (by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by dsimp [dB1]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ])
+        (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) certPh6T1EarB1 (by norm_num) (by positivity) (by positivity)⟩
     · push Not at hc1
       by_cases hc2 : e ≤ dB2
       · refine ⟨2, by dsimp only [bk6Lo, dB1] at *; linarith, mkBucketSec dB2 (11 / 5) (-(69 / 200)) (734 / 100) (209 / 100) ⟨11, 4⟩ (mkQ 33 20) (mkQ 69 200) boxPh6T1EarB2 treePh6T1EarB2
           (by simp [Box6Pent, boxPh6T1EarB2, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) (by dsimp [dB0, dB2]; linarith) hc2 (by dsimp [dB2]; linarith)
           (by norm_num) (by dsimp [dB2]; unfold deltaX4; nlinarith only [hs1, hs2, hdiff, ha1, ha2, h12])
           (fun y hy => by unfold upsX; obtain ⟨s1, s2, s3, s4, s5⟩ := sq_sub2_bounds hy; rw [show y = (y - 2) + 2 by ring]; nlinarith only [s1, s2, s3, s4, s5])
-          (by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by dsimp [dB2]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) certPh6T1EarB2 (by norm_num) (by positivity) (by positivity)⟩
+          (by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by dsimp [dB2]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ])
+          (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) certPh6T1EarB2 (by norm_num) (by positivity) (by positivity)⟩
       · push Not at hc2
         by_cases hc3 : e ≤ dB3
         · refine ⟨3, by dsimp only [bk6Lo, dB2] at *; linarith, mkBucketSec dB3 (52 / 25) (-(59 / 125)) (710 / 100) (187 / 100) ⟨52, 24⟩ (mkQ 173 100) (mkQ 59 125) boxPh6T1EarB3 treePh6T1EarB3
             (by simp [Box6Pent, boxPh6T1EarB3, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) (by dsimp [dB0, dB3]; linarith) hc3 (by dsimp [dB3]; exact le_rfl)
             (by norm_num) (by dsimp [dB3]; unfold deltaX4; nlinarith only [hs1, hs2, hdiff, ha1, ha2, h12])
             (fun y hy => by unfold upsX; obtain ⟨s1, s2, s3, s4, s5⟩ := sq_sub2_bounds hy; rw [show y = (y - 2) + 2 by ring]; nlinarith only [s1, s2, s3, s4, s5])
-            (by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by dsimp [dB3]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) certPh6T1EarB3 (by norm_num) (by positivity) (by positivity)⟩
+            (by norm_num [qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by dsimp [dB3]; norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ])
+            (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) (by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) certPh6T1EarB3 (by norm_num) (by positivity) (by positivity)⟩
         · push Not at hc3; refine ⟨4, by dsimp only [bk6Lo, dB3] at *; linarith, ?_⟩
           have hq := taum_ear_quasiconcave_to_flat_nonneg (B := -(69 / 125)) ha0 ha1 ha2 (le_refl 0)
             (by dsimp only [dB0]; linarith) hc0.le hD (by dsimp only [dB0]; linarith) hDB0.le (by simp; linarith) (by simp; linarith)
@@ -520,7 +558,7 @@ private lemma bk6Spec_eq_bk6Lo (b : Fin 5) (a c : ℝ) :
 private lemma mid6T1_eval_one (b0 b1 b2 : Fin 5) {cGoal : OxI.QR} (symPairs : List (Fin 6 × Fin 6)) {tree : LpTreeL2Plus}
     {y0 y1 y2 : ℝ} (h0 : 2 ≤ y0 ∧ y0 ≤ 63 / 25) (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
     (hsym : ∀ p ∈ symPairs, (![y0, y1, y2, (2 : ℝ), 2, 2] : Fin 6 → ℝ) p.1 ≤ (![y0, y1, y2, (2 : ℝ), 2, 2] : Fin 6 → ℝ) p.2)
-    (hchk : checkPhTreeDirect [evPh6T1Mid b0.val b1.val b2.val cGoal] symPairs boxPh6T1Mid_000 tree = true)
+    (hchk : checkPhTree3 [evPh3Mid6 b0.val b1.val b2.val cGoal] symPairs boxPh6T1Mid_000 tree = true)
     (hc : (qrToQ cGoal : ℝ) = -(712 / 1000 : ℝ) + bk6Lb b0 + bk6Lb b1 + bk6Lb b2 := by
       norm_num [bk6Lb, bk6Spec, mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) :
     (712 / 1000 : ℝ) - bk6Lb b0 - bk6Lb b1 - bk6Lb b2 ≤ taum y0 y1 y2 (bk6Lo b0 y1 y2) (bk6Lo b1 y0 y2) (bk6Lo b2 y0 y1) := by
@@ -529,7 +567,9 @@ private lemma mid6T1_eval_one (b0 b1 b2 : Fin 5) {cGoal : OxI.QR} (symPairs : Li
     (by simp [Box6Pent, boxPh6T1Mid_000, vec6_0_ph, vec6_1_ph, vec6_2_ph, vec6_3_ph, vec6_4_ph, vec6_5_ph]) h0 h1 h2
   have hpos := box_pos3_mem (b := boxPh6T1Mid_000) (by simp [boxPh6T1Mid_000, vec6_0_ph, qr_val_2_ph])
     (by simp [boxPh6T1Mid_000, vec6_1_ph, qr_val_2_ph]) (by simp [boxPh6T1Mid_000, vec6_2_ph, qr_val_2_ph])
-  have hres := mid6T1_pos_direct56 b0.val b1.val b2.val cGoal boxPh6T1Mid_000 symPairs tree hpos hchk x hx hsym
+  have ha : (mkSBox56 boxPh6T1Mid_000).a.a3 = false ∧ (mkSBox56 boxPh6T1Mid_000).a.a4 = false ∧ (mkSBox56 boxPh6T1Mid_000).a.a5 = false := by
+    simp [mkSBox56, mkSBox56K, boxPh6T1Mid_000, vec6_3_ph, vec6_4_ph, vec6_5_ph, Kepler.Nli.Engines.OxCompact.qrRad, packQRUpNat56K]; rfl
+  have hres := evPh3Mid6_pos_j3 b0.val b1.val b2.val cGoal boxPh6T1Mid_000 ha symPairs tree hpos hchk x hx hsym
   have hd3 : lin3Dd3 (qrToQ (bk6Spec b0.val).2.1 : ℝ) 0 (qrToQ (bk6Spec b0.val).2.2 : ℝ) x = bk6Lo b0 y1 y2 := by
     simp only [lin3Dd3, x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, zero_mul, add_zero]; exact bk6Spec_eq_bk6Lo b0 y1 y2
   have hd4 : lin3Dd4 (qrToQ (bk6Spec b1.val).2.1 : ℝ) (qrToQ (bk6Spec b1.val).2.2 : ℝ) x = bk6Lo b1 y0 y2 := by
@@ -541,7 +581,7 @@ private lemma mid6T1_eval_one (b0 b1 b2 : Fin 5) {cGoal : OxI.QR} (symPairs : Li
 
 private lemma mid6T1_eval_eq3 (b : Fin 5) {cGoal : OxI.QR} {tree : LpTreeL2Plus}
     {y0 y1 y2 : ℝ} (h0 : 2 ≤ y0 ∧ y0 ≤ 63 / 25) (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hchk : checkPhTreeDirect [evPh6T1Mid b.val b.val b.val cGoal] [(0, 1), (1, 2)] boxPh6T1Mid_000 tree = true)
+    (hchk : checkPhTree3 [evPh3Mid6 b.val b.val b.val cGoal] [(0, 1), (1, 2)] boxPh6T1Mid_000 tree = true)
     (hc : (qrToQ cGoal : ℝ) = -(712 / 1000 : ℝ) + bk6Lb b + bk6Lb b + bk6Lb b := by norm_num [bk6Lb, bk6Spec, mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) :
     (712 / 1000 : ℝ) - bk6Lb b - bk6Lb b - bk6Lb b ≤ taum y0 y1 y2 (bk6Lo b y1 y2) (bk6Lo b y0 y2) (bk6Lo b y0 y1) :=
   s3_sort (P := fun a0 a1 a2 => (2 ≤ a0 ∧ a0 ≤ 63 / 25) → (2 ≤ a1 ∧ a1 ≤ 63 / 25) → (2 ≤ a2 ∧ a2 ≤ 63 / 25) →
@@ -554,7 +594,7 @@ private lemma mid6T1_eval_eq3 (b : Fin 5) {cGoal : OxI.QR} {tree : LpTreeL2Plus}
 
 private lemma mid6T1_eval_eq01 (b0 b2 : Fin 5) {cGoal : OxI.QR} {tree : LpTreeL2Plus}
     {y0 y1 y2 : ℝ} (h0 : 2 ≤ y0 ∧ y0 ≤ 63 / 25) (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hchk : checkPhTreeDirect [evPh6T1Mid b0.val b0.val b2.val cGoal] [(0, 1)] boxPh6T1Mid_000 tree = true)
+    (hchk : checkPhTree3 [evPh3Mid6 b0.val b0.val b2.val cGoal] [(0, 1)] boxPh6T1Mid_000 tree = true)
     (hc : (qrToQ cGoal : ℝ) = -(712 / 1000 : ℝ) + bk6Lb b0 + bk6Lb b0 + bk6Lb b2 := by norm_num [bk6Lb, bk6Spec, mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) :
     (712 / 1000 : ℝ) - bk6Lb b0 - bk6Lb b0 - bk6Lb b2 ≤ taum y0 y1 y2 (bk6Lo b0 y1 y2) (bk6Lo b0 y0 y2) (bk6Lo b2 y0 y1) :=
   (le_total y0 y1).elim
@@ -566,7 +606,7 @@ private lemma mid6T1_eval_eq01 (b0 b2 : Fin 5) {cGoal : OxI.QR} {tree : LpTreeL2
 
 private lemma mid6T1_eval_eq12 (b0 b1 : Fin 5) {cGoal : OxI.QR} {tree : LpTreeL2Plus}
     {y0 y1 y2 : ℝ} (h0 : 2 ≤ y0 ∧ y0 ≤ 63 / 25) (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25)
-    (hchk : checkPhTreeDirect [evPh6T1Mid b0.val b1.val b1.val cGoal] [(1, 2)] boxPh6T1Mid_000 tree = true)
+    (hchk : checkPhTree3 [evPh3Mid6 b0.val b1.val b1.val cGoal] [(1, 2)] boxPh6T1Mid_000 tree = true)
     (hc : (qrToQ cGoal : ℝ) = -(712 / 1000 : ℝ) + bk6Lb b0 + bk6Lb b1 + bk6Lb b1 := by norm_num [bk6Lb, bk6Spec, mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ]) :
     (712 / 1000 : ℝ) - bk6Lb b0 - bk6Lb b1 - bk6Lb b1 ≤ taum y0 y1 y2 (bk6Lo b0 y1 y2) (bk6Lo b1 y0 y2) (bk6Lo b1 y0 y1) :=
   (le_total y1 y2).elim

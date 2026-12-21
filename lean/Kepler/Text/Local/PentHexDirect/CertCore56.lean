@@ -1001,6 +1001,34 @@ noncomputable def evPhLagNum1Of (cDih : SI) (box : SBox56) (_tags : Nat) (_sqrts
 noncomputable def evPhLagNum1 : SBox56 → Nat → List QR → Option SJet56 :=
   evPhLagNum1Of (siPackQR56 (mkQ 33 200))
 
+/-- Direct `SJet56` Lagrange `y5`-derivative `num1(0.5*rho1 - cDih, 0.5*rho2 - cDih, 0.5*rho0 + cDih, v, w, u)`. -/
+noncomputable def evPhLagNum1Y5Of (cDih : SI) (box : SBox56) (_tags : Nat) (_sqrts : List QR) :
+    Option SJet56 :=
+  let y0 : SJet56 := Bool.casesOn box.a.a0 (.const box.c.c0) (.lin box.c.c0 ⟨siOne56, .zero, .zero, .zero, .zero, .zero⟩)
+  let y1 : SJet56 := Bool.casesOn box.a.a1 (.const box.c.c1) (.lin box.c.c1 ⟨.zero, siOne56, .zero, .zero, .zero, .zero⟩)
+  let y2 : SJet56 := Bool.casesOn box.a.a2 (.const box.c.c2) (.lin box.c.c2 ⟨.zero, .zero, siOne56, .zero, .zero, .zero⟩)
+  let y3 : SJet56 := Bool.casesOn box.a.a3 (.const box.c.c3) (.lin box.c.c3 ⟨.zero, .zero, .zero, siOne56, .zero, .zero⟩)
+  let y4 : SJet56 := Bool.casesOn box.a.a4 (.const box.c.c4) (.lin box.c.c4 ⟨.zero, .zero, .zero, .zero, siOne56, .zero⟩)
+  let y5 : SJet56 := Bool.casesOn box.a.a5 (.const box.c.c5) (.lin box.c.c5 ⟨.zero, .zero, .zero, .zero, .zero, siOne56⟩)
+  let e0 : SJet56 := .lin (siAddK (siMul56K (siAddK siOne56 (siMul56K (siSubK box.c.c0 phSiTwo) phSiRhoSlope)) phSiHalf) cDih)
+    ⟨Bool.casesOn box.a.a0 .zero phSiHalfRhoSlope, .zero, .zero, .zero, .zero, .zero⟩
+  let e1 : SJet56 := .lin (siSubK (siMul56K (siAddK siOne56 (siMul56K (siSubK box.c.c1 phSiTwo) phSiRhoSlope)) phSiHalf) cDih)
+    ⟨.zero, Bool.casesOn box.a.a1 .zero phSiHalfRhoSlope, .zero, .zero, .zero, .zero⟩
+  let e2 : SJet56 := .lin (siSubK (siMul56K (siAddK siOne56 (siMul56K (siSubK box.c.c2 phSiTwo) phSiRhoSlope)) phSiHalf) cDih)
+    ⟨.zero, .zero, Bool.casesOn box.a.a2 .zero phSiHalfRhoSlope, .zero, .zero, .zero⟩
+  match phXrrJetK box y1 y2 y3 with
+  | none => none
+  | some u =>
+    match phXrrJetK box y0 y2 y4 with
+    | none => none
+    | some v =>
+      match phXrrJetK box y0 y1 y5 with
+      | none => none
+      | some w => some (phNum1JetK box e1 e2 e0 v w u)
+
+noncomputable def evPhLagNum1Y5 : SBox56 → Nat → List QR → Option SJet56 :=
+  evPhLagNum1Y5Of (siPackQR56 (mkQ 33 200))
+
 /-- Direct `SJet56` dihedral-ratio polynomial `deltaX4(x0..x5)^2 - 4 * rSq * x0 * deltaX(x0..x5)`. -/
 noncomputable def evPhDihRatioPolyOf (fourRSq : SI) (box : SBox56) (_tags : Nat) (_sqrts : List QR) :
     Option SJet56 :=

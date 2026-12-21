@@ -14,6 +14,8 @@
 module
 
 public import Kepler.Text.Local.PentHexDirect.CertSoundDirect56
+public import Kepler.Text.Local.PentHexDirect.FastJet4Sound
+public import Kepler.Text.Local.PentHexDirect.FastJet5Sound
 public import Kepler.Text.Local.PentHexDirect.Shards.CertSmall
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AEar
 public import Kepler.Text.Local.PentHexDirect.Shards.Cert1AMid
@@ -185,7 +187,7 @@ private lemma ph_1A_cert_setup {box : CBox6} (h34 : ∀ z, (tBox box).mem z →
 private lemma ph_ear_cert_ge {box : CBox6} {l3 c0_qr : OxI.QR} {c0Eff : SI} {tree : LpTreeL2Plus} {qval d4lo : ℝ}
     (hb : box.lo 0 = ⟨2, 0⟩ ∧ box.hi 0 = ⟨63, 24⟩ ∧ box.lo 1 = ⟨2, 0⟩ ∧ box.hi 1 = ⟨63, 24⟩ ∧ box.lo 2 = ⟨2, 0⟩ ∧ box.hi 2 = ⟨63, 24⟩ ∧
       box.lo 3 = l3 ∧ box.hi 3 = ⟨301, 99⟩ ∧ box.lo 4 = ⟨2, 0⟩ ∧ box.hi 4 = ⟨2, 0⟩ ∧ box.lo 5 = ⟨2, 0⟩ ∧ box.hi 5 = ⟨2, 0⟩)
-    (hl3 : (qrToQ l3 : ℝ) = d4lo) (hd4_ge : 63 / 25 ≤ d4lo) (hchk : checkPhTreeDirect [evalPhEulerDirect56 c0Eff .zero .zero .zero .zero .zero .zero] [(1, 2)] box tree = true)
+    (hl3 : (qrToQ l3 : ℝ) = d4lo) (hd4_ge : 63 / 25 ≤ d4lo) (hchk : checkPhTree4 false [evPh4Ear c0Eff] [(1, 2)] box tree = true)
     {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (h4 : d4lo ≤ y4 ∧ y4 ≤ 301 / 100) (h5 : 2 ≤ y5 ∧ y5 ≤ 63 / 25) (h6 : 2 ≤ y6 ∧ y6 ≤ 63 / 25)
     (hc0 : (qrToQ c0_qr : ℝ) = -qval := by norm_num [mkQ, qrToQ, Kepler.Text.TaylorSecond.Wt0Jet.QR.toQ])
@@ -198,9 +200,17 @@ private lemma ph_ear_cert_ge {box : CBox6} {l3 c0_qr : OxI.QR} {c0Eff : SI} {tre
     let ⟨a0, a1, a2, a3, a4, a5⟩ := (hbox_eq z).mp hz; ⟨a0, a1, a2, ⟨by linarith, a3.2⟩, ⟨a4.1, by linarith⟩, ⟨a5.1, by linarith⟩⟩
   have hea : ∀ z, (tBox box).mem z → 0 < twoEulerAY (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := fun z hz =>
     let ⟨a0, a1, a2, _⟩ := (hbox_eq z).mp hz; twoEulerAY_pos_of_pent_ear a0 a1 a2 ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
+  have ha4 : (mkSBox56 box).a.a4 = false := by simp [mkSBox56, mkSBox56K, l4, h4', Kepler.Nli.Engines.OxCompact.qrRad, packQRUpNat56K]; rfl
+  have ha5 : (mkSBox56 box).a.a5 = false := by simp [mkSBox56, mkSBox56K, l5, h5', Kepler.Nli.Engines.OxCompact.qrRad, packQRUpNat56K]; rfl
   have hbase : qval ≤ taum y1 y2 y3 y4 2 2 := by
     have go : ∀ a2 a3, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → a2 ≤ a3 → qval ≤ taum y1 a2 a3 y4 2 2 := fun a2 a3 ha2 ha3 h23 => by
-      have hres := ph_1A_cert_setup hbox hea hc0Eff hchk ![y1, a2, a3, y4, 2, 2] ((hbox_eq _).mpr ⟨h1, ha2, ha3, h4, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩) h23
+      have hres := euler4_1AEar_pos_j4 c0_qr c0Eff hc0Eff box ha4 ha5 [(1, 2)] tree
+        (fun z hz i => by obtain ⟨a0, a1, a2, a3, a4, a5⟩ := hbox z hz; fin_cases i <;> dsimp <;> linarith)
+        (fun z hz => by obtain ⟨a0, a1, _, _, _, a5⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a1 ⟨a5.1, by linarith⟩)
+        (fun z hz => by obtain ⟨_, a1, a2, a3, _, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a1 a2 ⟨a3.1, by linarith⟩)
+        (fun z hz => by obtain ⟨a0, _, a2, _, a4, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a2 ⟨a4.1, by linarith⟩)
+        hea hchk ![y1, a2, a3, y4, 2, 2] ((hbox_eq _).mpr ⟨h1, ha2, ha3, h4, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩)
+        (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hc0] at hres; linarith
     rcases le_total y2 y3 with h23 | h32; exact go y2 y3 h2 h3 h23; rw [taum_swap23_5]; exact go y3 y2 h3 h2 h32
   have h4' : 63 / 25 ≤ y4 ∧ y4 ≤ 301 / 100 := ⟨le_trans hd4_ge h4.1, h4.2⟩
@@ -218,7 +228,7 @@ private lemma ph_mid_cert_ge {box : CBox6} {c4_qr d5_qr c0_qr : OxI.QR} {c0Eff :
     (hb : box.lo 0 = ⟨2, 0⟩ ∧ box.hi 0 = ⟨63, 24⟩ ∧ box.lo 1 = ⟨2, 0⟩ ∧ box.hi 1 = ⟨63, 24⟩ ∧ box.lo 2 = ⟨2, 0⟩ ∧ box.hi 2 = ⟨63, 24⟩ ∧
       box.lo 3 = c4_qr ∧ box.hi 3 = c4_qr ∧ box.lo 4 = d5_qr ∧ box.hi 4 = ⟨301, 99⟩ ∧ box.lo 5 = d5_qr ∧ box.hi 5 = ⟨301, 99⟩)
     (hc4_eq : (qrToQ c4_qr : ℝ) = c4) (hd5_eq : (qrToQ d5_qr : ℝ) = d5lo) (hc4 : 2 ≤ c4 ∧ c4 ≤ 63 / 25) (hd5_ge : 63 / 25 ≤ d5lo)
-    (hchk : checkPhTreeDirect [evalPhEulerDirect56 c0Eff .zero .zero .zero .zero .zero .zero] [(1, 2)] box tree = true)
+    (hchk : checkPhTree5 [evPh5Euler c0Eff .zero .zero .zero .zero .zero] [(1, 2)] box tree = true)
     {y1 y2 y3 y4 y5 y6 : ℝ} (h1 : 2 ≤ y1 ∧ y1 ≤ 63 / 25) (h2 : 2 ≤ y2 ∧ y2 ≤ 63 / 25) (h3 : 2 ≤ y3 ∧ y3 ≤ 63 / 25)
     (h4 : c4 ≤ y4 ∧ y4 ≤ 301 / 100) (h5 : d5lo ≤ y5 ∧ y5 ≤ 301 / 100) (h6 : d5lo ≤ y6 ∧ y6 ≤ 301 / 100)
     (hd : ∀ t ∈ Set.Icc c4 y4, 0 < deltaY y1 y2 y3 t y5 y6) (hdy : ∀ t ∈ Set.Icc c4 y4, 0 < num1 (rho y1) (rho y2) (rho y3) (xrr y2 y3 t) (xrr y1 y3 y5) (xrr y1 y2 y6))
@@ -232,10 +242,17 @@ private lemma ph_mid_cert_ge {box : CBox6} {c4_qr d5_qr c0_qr : OxI.QR} {c0Eff :
     let ⟨a0, a1, a2, _⟩ := (hbox_eq z).mp hz; ⟨a0, a1, a2, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
   have hea : ∀ z, (tBox box).mem z → 0 < twoEulerAY (z 0) (z 1) (z 2) (z 3) (z 4) (z 5) := fun z hz =>
     let ⟨a0, a1, a2, _⟩ := (hbox_eq z).mp hz; twoEulerAY_pos_of_pent_mid a0 a1 a2 ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
+  have ha3f : (mkSBox56 box).a.a3 = false := by simp [mkSBox56, mkSBox56K, lc4, hc4', Kepler.Nli.Engines.OxCompact.qrRad, packQRUpNat56K]; rfl
   have hbase : qval ≤ taum y1 y2 y3 c4 y5 y6 := by
     have go : ∀ a2 a3 a5 a6, (2 ≤ a2 ∧ a2 ≤ 63 / 25) → (2 ≤ a3 ∧ a3 ≤ 63 / 25) → (d5lo ≤ a5 ∧ a5 ≤ 301 / 100) → (d5lo ≤ a6 ∧ a6 ≤ 301 / 100) → a2 ≤ a3 → qval ≤ taum y1 a2 a3 c4 a5 a6 :=
       fun a2 a3 a5 a6 ha2 ha3 ha5 ha6 h23 => by
-        have hres := ph_1A_cert_setup hbox hea hc0Eff hchk ![y1, a2, a3, c4, a5, a6] ((hbox_eq _).mpr ⟨h1, ha2, ha3, ⟨le_rfl, le_rfl⟩, ha5, ha6⟩) h23
+        have hres := euler5_1AMid_pos_j5 c0_qr c0Eff hc0Eff box ha3f [(1, 2)] tree
+          (fun z hz i => by obtain ⟨a0, a1, a2, a3, a4, a5⟩ := hbox z hz; fin_cases i <;> dsimp <;> linarith)
+          (fun z hz => by obtain ⟨a0, a1, _, _, _, a5⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a1 ⟨a5.1, by linarith⟩)
+          (fun z hz => by obtain ⟨_, a1, a2, a3, _, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a1 a2 ⟨a3.1, by linarith⟩)
+          (fun z hz => by obtain ⟨a0, _, a2, _, a4, _⟩ := hbox z hz; exact upsX_pos_of_pent_face a0 a2 ⟨a4.1, by linarith⟩)
+          hea hchk ![y1, a2, a3, c4, a5, a6] ((hbox_eq _).mpr ⟨h1, ha2, ha3, ⟨le_rfl, le_rfl⟩, ha5, ha6⟩)
+          (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact h23)
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hc0] at hres; linarith
     rcases le_total y2 y3 with h23 | h32; exact go y2 y3 y5 y6 h2 h3 h5 h6 h23; rw [taum_swap23_5]; exact go y3 y2 y6 y5 h3 h2 h6 h5 h32
   have hmono := taum_mono_y4_5 y1 y2 y3 c4 y4 y5 y6 (by linarith) (by linarith) (by linarith) (by linarith) h4.1 hd (fun t ht => upsX_pos_of_pent_face h2 h3 ⟨by linarith [ht.1], by linarith [ht.2, h4.2]⟩) hdy
