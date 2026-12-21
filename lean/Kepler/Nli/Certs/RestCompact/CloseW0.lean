@@ -29,7 +29,6 @@ theorem nliRestQITNPEA2134082733 : bank_QITNPEA2134082733 := CloseW0A2.nliRestQI
 theorem nliRestQITNPEA1_1_1 : bank_QITNPEA1_1_1 := CloseW0B.nliRestQITNPEA1_1_1
 theorem nliRestQITNPEA9939613598 : bank_QITNPEA9939613598 := CloseW0A1.nliRestQITNPEA9939613598
 theorem nliRestBIXPCGW7274157868a : bank_BIXPCGW7274157868a := CloseW0A2.nliRestBIXPCGW7274157868a
-theorem nliRestGLFVCVK4y4crit : bank_GLFVCVK4y4crit := CloseW0C1.nliRestGLFVCVK4y4crit
 theorem nliRestZTGIJCF4_1_1_0_0 : bank_ZTGIJCF4_1_1_0_0 := CloseW0C1.nliRestZTGIJCF4_1_1_0_0
 theorem nliRestZTGIJCF4_1_0_0_1 : bank_ZTGIJCF4_1_0_0_1 := CloseW0C2.nliRestZTGIJCF4_1_0_0_1
 theorem nliRestZTGIJCF4_1_0_0_0 : bank_ZTGIJCF4_1_0_0_0 := CloseW0B.nliRestZTGIJCF4_1_0_0_0

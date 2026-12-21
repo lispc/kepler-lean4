@@ -369,21 +369,7 @@ theorem nliRestZTGIJCF4_1_1_0_0 : bank_ZTGIJCF4_1_1_0_0 := by
           [1, 5] b000_pnone_f256_box b000_pnone_f256_tree b000_pnone_f256_ok
           (by decide)
 
-/-! ## 5 L0 `V4`-Symmetry Closures -/
-
-theorem nliRestGLFVCVK4y4crit : bank_GLFVCVK4y4crit := by
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hr := nliRestQITNPEA1_1_1 y1 y3 y2 y4 y6 y5 h1l h1h h3l h3h
-    (by simp [bank_QITNPEA1lo]; exact h2l) (by simp [bank_QITNPEA1hi]; exact h2h)
-    (by simp [bank_QITNPEA1lo]; exact h4l) (by simp [bank_QITNPEA1hi]; exact h4h)
-    h6l h6h h5l h5h
-  simp only [bankGenMid, ↓reduceIte] at hr
-  have hinv := v4_perm_invariants cOxIdx1 (Or.inl rfl) (vec6 y1 y2 y3 y4 y5 y6)
-  have hp : permAct cOxIdx1 (vec6 y1 y2 y3 y4 y5 y6) = vec6 y1 y3 y2 y4 y6 y5 := by funext i; fin_cases i <;> rfl
-  rw [hp] at hinv; simp only [vec6] at hinv
-  rcases hr with hg | hrad
-  · rw [hinv.2.2.2.1] at hg; left; norm_num at hg ⊢; linarith
-  · rw [hinv.2.1] at hrad; exact Or.inr (Or.inr hrad)
+/-! ## 4 L0 `V4`-Symmetry Closures -/
 
 theorem nliRestZTGIJCF4_0_0_0_1 : bank_ZTGIJCF4_0_0_0_1 := by
   unfold bank_ZTGIJCF4_0_0_0_1 bank_ZTGIJCF4tmpl

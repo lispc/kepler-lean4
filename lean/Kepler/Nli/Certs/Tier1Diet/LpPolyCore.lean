@@ -52,25 +52,6 @@ noncomputable def tree_LP8425800388 : BernTree 6 := .leaf [(0, 1)]
 theorem hdegs_LP8425800388 : allDegsOK ps_LP8425800388 degs_LP8425800388 = true := by decide +kernel
 theorem hcert_LP8425800388 : checkBoxTree ps_LP8425800388 degs_LP8425800388 (unitBox 6) tree_LP8425800388 = true := by decide +kernel
 
-noncomputable def p_LP2327525027_0 : Poly 6 :=
-  let x1 : Poly 6 := pLin 40000 23504 0
-  let x2 : Poly 6 := pLin 40000 23504 1
-  let x3 : Poly 6 := pLin 40000 23504 2
-  let x4 : Poly 6 := pLin 90601 22295 3
-  let x5 : Poly 6 := pLin 40000 23504 4
-  let x6 : Poly 6 := pLin 40000 23504 5
-  pDeltaX x1 x2 x3 x4 x5 x6
-noncomputable def p_LP2327525027_1 : Poly 6 :=
-  let x2 : Poly 6 := pLin 40000 23504 1
-  let x3 : Poly 6 := pLin 40000 23504 2
-  let x4 : Poly 6 := pLin 90601 22295 3
-  pSub (pConst (98 * 10000^3)) (pDeltaX (pConst 63504) x2 x3 x4 (pConst 40000) (pConst 40000))
-noncomputable def ps_LP2327525027 : List (Poly 6) := [p_LP2327525027_0, p_LP2327525027_1]
-noncomputable def degs_LP2327525027 : List (Fin 6 → Nat) := [(fin6 2 2 2 2 2 2), (fin6 2 2 2 2 2 2)]
-noncomputable def tree_LP2327525027 : BernTree 6 := .leaf [(0, 34466), (1, 30869)]
-theorem hdegs_LP2327525027 : allDegsOK ps_LP2327525027 degs_LP2327525027 = true := by decide +kernel
-theorem hcert_LP2327525027 : checkBoxTree ps_LP2327525027 degs_LP2327525027 (unitBox 6) tree_LP2327525027 = true := by decide +kernel
-
 noncomputable def p_LP8384429938_0 : Poly 6 :=
   let x2 : Poly 6 := pLin 40000 23504 1
   let x3 : Poly 6 := pLin 40000 23504 2

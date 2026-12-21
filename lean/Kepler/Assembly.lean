@@ -21,7 +21,6 @@ module
 public import Kepler.Statement
 public import Kepler.Graphs.GoodList.GoodListDefs
 public import Kepler.LP.StaticBridge.IdLists
-public import Kepler.Nli.Assembly.IneqPilot
 public import Kepler.LP.StaticBridge.LpIneqProps
 public import Kepler.Text.Capstone
 public import Kepler.Graphs.StaticPeel.StaticCapstoneBridge
@@ -68,12 +67,6 @@ theorem proj_nli_LpIneqs (h : TheNonlinearInequalities) : LpIneqs := h.2.2.1
 
 theorem proj_nli_PackIneqDefA (h : TheNonlinearInequalities) : PackIneqDefA :=
   h.2.2.2
-
-theorem certifiedIneqHoldsPilotCase : CertifiedIneqHolds "3397113841" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [ite_eq_right (by decide : ¬ ("3397113841" ∈ lpIneqIds))]
-  rw [ite_eq_left rfl]
-  exact ineq_3397113841
 
 theorem linearProgrammingResultsOf (_hnl : TheNonlinearInequalities)
     (hcert : ∀ (V : Set V3) (hfan : FAN 0 V (ESTD V)) (L : fgraph ℕ),

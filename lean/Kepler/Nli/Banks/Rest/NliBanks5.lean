@@ -238,43 +238,6 @@ private theorem rad2X_gt2_wide {x1 x2 x3 x4 x5 x6 : ℝ}
   rw [lt_div_iff₀ (by linarith)]
   linarith
 
-/-- W3-2: `nliRestMKFKQWUhalfwt` (rad2 branch; `y2` critical, `y3` subcritical). -/
-theorem nliRestMKFKQWUhalfwt : bank_MKFKQWUhalfwt := by
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hp : hplus = 1.3254 := rfl
-  have hx1l : (6.0650528:ℝ) ≤ y1*y1 := sq_ge_hminus y1 h1l
-  have hx1h : y1*y1 ≤ 7.02674064 := sq_le_hplus y1 (by linarith [mi_hminus_prop.1, h1l]) h1h
-  have hx2l : (7.02674064:ℝ) ≤ y2*y2 := sq_ge_hplus y2 h2l
-  have hy2 : (0:ℝ) ≤ y2 := by rw [hp] at h2l; linarith
-  have hx2h : y2*y2 ≤ 8 := sq_le_8 y2 hy2 h2h
-  have hx2w : (4:ℝ) ≤ y2*y2 := by linarith [hx2l]
-  have hx3l : (4:ℝ) ≤ y3*y3 := sq_ge_4 y3 h3l
-  have hx3h : y3*y3 ≤ 8 := sq_le_8 y3 (by linarith) h3h
-  have hx4l : (6.0650528:ℝ) ≤ y4*y4 := sq_ge_hminus y4 h4l
-  have hx4h : y4*y4 ≤ 8 := sq_le_8 y4 (by linarith [mi_hminus_prop.1]) h4h
-  have hx5l : (4:ℝ) ≤ y5*y5 := sq_ge_4 y5 h5l
-  have hx5h : y5*y5 ≤ 8 := sq_le_8 y5 (by linarith) h5h
-  have hx6l : (4:ℝ) ≤ y6*y6 := sq_ge_4 y6 h6l
-  have hx6h : y6*y6 ≤ 8 := sq_le_8 y6 (by linarith) h6h
-  have hx4w : (4:ℝ) ≤ y4*y4 := by linarith [hx4l]
-  have s6 := HW_6 4 (y6*y6) (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5)
-    (by norm_num) hx6l hx6h hx1l hx1h hx2w hx2h hx3l hx3h hx4w hx4h hx5l hx5h
-  have s5 := HW_5 4 (y5*y5) (y1*y1) (y2*y2) (y3*y3) (y4*y4) 4
-    (by norm_num) hx5l hx5h hx1l hx1h hx2w hx2h hx3l hx3h hx4w hx4h (by norm_num) (by norm_num)
-  have s4 := HW_4 6.0650528 (y4*y4) (y1*y1) (y2*y2) (y3*y3) 4 4
-    (by norm_num) hx4l hx4h hx1l hx1h hx2w hx2h hx3l hx3h (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have s3 := HW_3 4 (y3*y3) (y1*y1) (y2*y2) 6.0650528 4 4
-    (by norm_num) hx3l hx3h hx1l hx1h hx2w hx2h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have s2 := HW_2 7.02674064 (y2*y2) (y1*y1) 4 6.0650528 4 4
-    (by norm_num) hx2l hx2h hx1l hx1h (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have s1 := HW_1 6.0650528 (y1*y1) 7.02674064 4 6.0650528 4 4
-    (by norm_num) hx1l (by linarith [hx1h]) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have hcorner : (8:ℝ) ≤ rhoX 6.0650528 7.02674064 4 6.0650528 4 4 -
-      8 * deltaX 6.0650528 7.02674064 4 6.0650528 4 4 := by
-    norm_num [rhoX, deltaX]
-  exact rad2X_gt2_wide (dX_box_ge_wide _ _ _ _ _ _ hx1l hx1h hx2w hx2h hx3l hx3h hx4w hx4h hx5l hx5h hx6l hx6h)
-    (by linarith [hcorner, s1, s2, s3, s4, s5, s6])
-
 /-- W3-1: `nliRestZTGIJCF4_0_1_1_1` (rad2 branch; `y3` subcritical). -/
 theorem nliRestZTGIJCF4_0_1_1_1 : bank_ZTGIJCF4_0_1_1_1 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h

@@ -1193,8 +1193,9 @@ def emit_cert_pack(
     if cert_id in fhb_m0_retired:
         trees = [tr for tr in trees if not tr["tree_id"].startswith("m0_")]
     # Note: T4a (`ConcavAA1{Core,Sound}` + `ConcavCerts`) retired Target A 6D->0D shards
-    # (`nliTskRIBCYXUsym`, `nliTskIYOUOBFsym`; 14 shards / 8,923 LOC).
-    concav_aa1_retired = {"nliTskRIBCYXUsym", "nliTskIYOUOBFsym"}
+    # (`nliTskRIBCYXUsym`, `nliTskIYOUOBFsym`; 14 shards / 8,923 LOC)
+    # and V6c retired unused `nliRestQITNPEAv24003532128` (1 shard).
+    concav_aa1_retired = {"nliTskRIBCYXUsym", "nliTskIYOUOBFsym", "nliRestQITNPEAv24003532128"}
     if cert_id in concav_aa1_retired:
         return [], {"trees": 0, "flat56_trees": 0, "l2plus_trees": 0, "shards": 0}
     if not trees:

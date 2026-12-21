@@ -35,10 +35,6 @@ private theorem pos_of_scale {c v : ℝ} (hc : 0 < c) (h : 0 < c * v) : 0 < v :=
   (mul_pos_iff_of_pos_left hc).mp h
 private theorem p2500_2 : (0 : ℝ) < (2500 : ℝ) ^ 2 := by positivity
 private theorem p625_2 : (0 : ℝ) < (625 : ℝ) ^ 2 := by positivity
-private theorem unit_fin5_mem {v0 v1 v2 v3 v4 : ℝ}
-    (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1) (h3 : 0 ≤ v3 ∧ v3 ≤ 1) (h4 : 0 ≤ v4 ∧ v4 ≤ 1) :
-    ∀ i : Fin 5, 0 ≤ ![v0, v1, v2, v3, v4] i ∧ ![v0, v1, v2, v3, v4] i ≤ 1
-  | 0 => h0 | 1 => h1 | 2 => h2 | 3 => h3 | 4 => h4
 private theorem unit_fin6_mem {v0 v1 v2 v3 v4 v5 : ℝ}
     (h0 : 0 ≤ v0 ∧ v0 ≤ 1) (h1 : 0 ≤ v1 ∧ v1 ≤ 1) (h2 : 0 ≤ v2 ∧ v2 ≤ 1) (h3 : 0 ≤ v3 ∧ v3 ≤ 1) (h4 : 0 ≤ v4 ∧ v4 ≤ 1) (h5 : 0 ≤ v5 ∧ v5 ≤ 1) :
     ∀ i : Fin 6, 0 ≤ ![v0, v1, v2, v3, v4, v5] i ∧ ![v0, v1, v2, v3, v4, v5] i ≤ 1
@@ -68,9 +64,6 @@ private theorem sq_mem {y lo hi a b : ℝ} (hlo0 : 0 ≤ lo) (h1 : lo ≤ y) (h2
 private theorem sq_2_252_2500 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * h0) :
     (10000 : ℝ) / 2500 ≤ y * y ∧ y * y ≤ (15876 : ℝ) / 2500 :=
   sq_mem_q 2 1 63 25 10000 15876 2500 (by decide) (by decide) (by decide) (by decide) (by decide) (by simpa using h1) (by simpa using (h2.trans_eq h2h0_val))
-private theorem sq_2_252_625 {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * h0) :
-    (2500 : ℝ) / 625 ≤ y * y ∧ y * y ≤ (3969 : ℝ) / 625 :=
-  sq_mem_q 2 1 63 25 2500 3969 625 (by decide) (by decide) (by decide) (by decide) (by decide) (by simpa using h1) (by simpa using (h2.trans_eq h2h0_val))
 private theorem sq_33_504_2500 {y : ℝ} (h1 : 3.3 ≤ y) (h2 : y ≤ 4 * h0) :
     (27225 : ℝ) / 2500 ≤ y * y ∧ y * y ≤ (63504 : ℝ) / 2500 :=
   sq_mem (by norm_num) h1 (h2.trans_eq h4h0_val) (by norm_num) (by norm_num)
@@ -82,22 +75,6 @@ private theorem sq_2hm_2hp_sq {y : ℝ} (h1 : 2 * hminus ≤ y) (h2 : y ≤ 2 * 
   sq_mem (lo := 24635 / 10000) (hi := 26508 / 10000) (by norm_num)
     (le_trans (by have := Kepler.NliBanks17.nb17_hminus_bounds.1; linarith) h1)
     (le_trans h2 (by rw [h2hp_val]; norm_num)) (by norm_num) (by norm_num)
-private theorem sq_2hm_2hp_qit {y : ℝ} (h1 : 2 * hminus ≤ y) (h2 : y ≤ 2 * hplus) :
-    (15172080625 : ℝ) / 2500000000 ≤ y * y ∧ y * y ≤ (17566851600 : ℝ) / 2500000000 :=
-  sq_mem (lo := 24635 / 10000) (hi := 26508 / 10000) (by norm_num)
-    (le_trans (by have := Kepler.NliBanks17.nb17_hminus_bounds.1; linarith) h1)
-    (le_trans h2 (by rw [h2hp_val]; norm_num)) (by norm_num) (by norm_num)
-private theorem sq_2_2hm_qit {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2 * hminus) :
-    (10000000000 : ℝ) / 2500000000 ≤ y * y ∧ y * y ≤ (15172326976 : ℝ) / 2500000000 :=
-  sq_mem (lo := 2) (hi := 246352 / 100000) (by norm_num) h1
-    (le_trans h2 (by have := Kepler.NliBanks17.nb17_hminus_bounds.2; linarith)) (by norm_num) (by norm_num)
-private theorem sq_2_21_qit {y : ℝ} (h1 : 2 ≤ y) (h2 : y ≤ 2.1) :
-    (10000000000 : ℝ) / 2500000000 ≤ y * y ∧ y * y ≤ (11025000000 : ℝ) / 2500000000 :=
-  sq_mem (by norm_num) h1 h2 (by norm_num) (by norm_num)
-private theorem sq_eq_of_bounds {y c v : ℝ} (h1 : c ≤ y) (h2 : y ≤ c) (hv : c * c = v) :
-    y * y = v := by rw [le_antisymm h2 h1, hv]
-private theorem sq_eq_336_625 {y : ℝ} (h1 : 3.36 ≤ y) (h2 : y ≤ 3.36) : y * y = (7056 : ℝ) / 625 :=
-  sq_eq_of_bounds h1 h2 (by norm_num)
 
 theorem mainEstimate_6184614449_proved : mainEstimate_6184614449 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
@@ -150,33 +127,6 @@ theorem nliLp_JNTEFVP_1_proved :
   rw [heval] at hpos
   exact pos_of_scale p625_2 hpos
 
-theorem ineq_3397113841_proved :
-    ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-      2 ≤ y1 → y1 ≤ 2 * h0 → 2 ≤ y2 → y2 ≤ 2 * h0 → 2 ≤ y3 → y3 ≤ 2 * h0 →
-      3.36 ≤ y4 → y4 ≤ 3.36 → 2 ≤ y5 → y5 ≤ 2 * h0 → 2 ≤ y6 → y6 ≤ 2 * h0 →
-      delta4Y y1 y2 y3 y4 y5 y6 < 0 := by
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hx1 : (2500 : ℝ) / 625 ≤ y1 * y1 ∧ y1 * y1 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h1l h1h
-  have hx2 : (2500 : ℝ) / 625 ≤ y2 * y2 ∧ y2 * y2 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h2l h2h
-  have hx3 : (2500 : ℝ) / 625 ≤ y3 * y3 ∧ y3 * y3 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h3l h3h
-  have hx4 : y4 * y4 = (7056 : ℝ) / 625 := sq_eq_336_625 h4l h4h
-  have hx5 : (2500 : ℝ) / 625 ≤ y5 * y5 ∧ y5 * y5 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h5l h5h
-  have hx6 : (2500 : ℝ) / 625 ≤ y6 * y6 ∧ y6 * y6 ≤ (3969 : ℝ) / 625 := sq_2_252_625 h6l h6h
-  let t : Fin 5 → ℝ := ![((625 : ℝ) * (y1 * y1) - 2500) / 1469, ((625 : ℝ) * (y2 * y2) - 2500) / 1469, ((625 : ℝ) * (y3 * y3) - 2500) / 1469, ((625 : ℝ) * (y5 * y5) - 2500) / 1469, ((625 : ℝ) * (y6 * y6) - 2500) / 1469]
-  have ht : ∀ i : Fin 5, 0 ≤ t i ∧ t i ≤ 1 := unit_fin5_mem
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx1)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx2)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx3)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx5)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (3969 : ℝ) = 2500 + 1469) hx6)
-  obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_C3397113841 degs_C3397113841 tree_C3397113841 hdegs_C3397113841 hcert_C3397113841 t ht
-  simp only [ps_C3397113841, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp
-  have heval : evalPoly p_C3397113841_0 t = (625^2 : ℝ) * (-(delta4Y y1 y2 y3 y4 y5 y6)) := by
-    simp only [p_C3397113841_0, c_evalPoly_neg, c_evalPoly_const, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hx4]
-    push_cast; ring
-  rw [heval] at hpos
-  exact neg_pos.mp (pos_of_scale p625_2 hpos)
-
 theorem bank_FWGKMBZ_proved : bank_FWGKMBZ := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
   have hx1 := sq_2hm_2hp_sq h1l h1h
@@ -199,45 +149,5 @@ theorem bank_FWGKMBZ_proved : bank_FWGKMBZ := by
   rw [heval] at hpos
   have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (100000000^3 : ℝ))).mp hpos
   linarith
-
-theorem bank_QITNPEA3725403817_proved : bank_QITNPEA3725403817 := by
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have hmn := Kepler.NliBanks17.nb17_hminus_bounds
-  have hs8 : (2.46352 : ℝ) ≤ Real.sqrt 8 := by
-    rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
-  have hd : 0 < deltaY y1 y2 y3 y4 y5 y6 := bank_FWGKMBZ_proved y1 y2 y3 y4 y5 y6 h1l h1h h2l (by linarith [hmn.2, hs8]) h3l (by linarith [hmn.2, hs8]) h4l (by linarith [hs8]) h5l (by linarith [hmn.2, hs8]) h6l (by linarith [hmn.2, hs8])
-  have hx1 := sq_2hm_2hp_qit h1l h1h
-  have hx2 := sq_2_2hm_qit h2l h2h
-  have hx3 := sq_2_2hm_qit h3l h3h
-  have hx5 := sq_2_2hm_qit h5l h5h
-  have hx6 := sq_2_2hm_qit h6l h6h
-  have hx4 := sq_2_21_qit h4l h4h
-  let t : Fin 6 → ℝ := ![((2500000000 : ℝ) * (y1 * y1) - 15172080625) / 2394770975, ((2500000000 : ℝ) * (y2 * y2) - 10000000000) / 5172326976, ((2500000000 : ℝ) * (y3 * y3) - 10000000000) / 5172326976, ((2500000000 : ℝ) * (y4 * y4) - 10000000000) / 1025000000, ((2500000000 : ℝ) * (y5 * y5) - 10000000000) / 5172326976, ((2500000000 : ℝ) * (y6 * y6) - 10000000000) / 5172326976]
-  have ht : ∀ i : Fin 6, 0 ≤ t i ∧ t i ≤ 1 := unit_fin6_mem
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (17566851600 : ℝ) = 15172080625 + 2394770975) hx1)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx2)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx3)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (11025000000 : ℝ) = 10000000000 + 1025000000) hx4)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx5)
-    (unit_raw_int_b (by positivity) (by positivity) (by norm_cast : (15172326976 : ℝ) = 10000000000 + 5172326976) hx6)
-  have hd4 : 0 < delta4Y y1 y2 y3 y4 y5 y6 := by
-    obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_CQITNPEA3725_d4 degs_CQITNPEA3725_d4 tree_CQITNPEA3725_d4 hdegs_CQITNPEA3725_d4 hcert_CQITNPEA3725_d4 t ht
-    simp only [ps_CQITNPEA3725_d4, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp
-    have heval : evalPoly p_CQITNPEA3725_d4_0 t = (2500000000^2 : ℝ) * (delta4Y y1 y2 y3 y4 y5 y6) := by
-      simp only [p_CQITNPEA3725_d4_0, c_evalPoly_pLin, c_evalPoly_pDeltaX4, t, delta4Y, yOfX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      push_cast; ring
-    rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (2500000000^2 : ℝ))).mp hpos
-    linarith
-  have htan : (59 / 500000 : ℝ) * (4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) < delta4Y y1 y2 y3 y4 y5 y6 * delta4Y y1 y2 y3 y4 y5 y6 := by
-    obtain ⟨p, hp, hpos⟩ := checkBoxTree_sound ps_CQITNPEA3725_tan degs_CQITNPEA3725_tan tree_CQITNPEA3725_tan hdegs_CQITNPEA3725_tan hcert_CQITNPEA3725_tan t ht
-    simp only [ps_CQITNPEA3725_tan, List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp
-    have heval : evalPoly p_CQITNPEA3725_tan_0 t = (59 * 2500000000^4 : ℝ) * ((500000 / 59 : ℝ) * (delta4Y y1 y2 y3 y4 y5 y6 * delta4Y y1 y2 y3 y4 y5 y6) - 4 * (y1 * y1) * deltaY y1 y2 y3 y4 y5 y6) := by
-      simp only [p_CQITNPEA3725_tan_0, c_evalPoly_sub, c_evalPoly_mul, c_evalPoly_const, c_evalPoly_pSq, c_evalPoly_pLin, c_evalPoly_pDeltaX, c_evalPoly_pDeltaX4, t, deltaY, delta4Y, yOfX, deltaX, deltaX4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      push_cast; ring
-    rw [heval] at hpos
-    have hpos' := (mul_pos_iff_of_pos_left (by positivity : (0 : ℝ) < (59 * 2500000000^4 : ℝ))).mp hpos
-    linarith
-  exact dihY_lt_of_d4_pos_tan2 (c := 59 / 500000) (q := 5431 / 500000) (by linarith [hmn.1]) hd hd4 htan (by norm_num) (by norm_num) (by have := Real.pi_lt_d20; linarith)
 
 end Kepler.Nli.Tier1Diet.IntervalPolyClose

@@ -346,13 +346,6 @@ theorem nliRestJSPEVYT : bank_JSPEVYT := by
   linarith [hlt, heq]
 
 
-/-- rest 6/62：HOL ineq entry `QITNPEA 4003532128 a`（ineq.hl:1290，盒
-[2hmin,2hplus]×[2,√8]×[√2,√2]³×[2,√8]；PA21 `bank_QITNPEA4003532128a` /
-`proj_bank_QITNPEA4003532128a`）。资产状态：deferred-compute。
--- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
-theorem nliRestQITNPEA4003532128a : bank_QITNPEA4003532128a :=
-  Kepler.NliQitnpea.nliRestQITNPEA4003532128a_proved
-
 /-- rest 7/62：HOL ineq entry `IXPOTPA`（ineq.hl:1265，盒
 [2hmin,2hplus]×[2,2hmin]²×[√8,4hmin]×[2,2hmin]²；PA21 `bank_IXPOTPA` /
 `proj_bank_IXPOTPA`——PA25 `IXPOTPA_MERGED` 已按逐应用法消费此投影）。
@@ -368,24 +361,6 @@ deferred-compute。
 -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
 theorem nliRestTXQTPVC : bank_TXQTPVC :=
   Kepler.Nli.RestCompact.CloseW2.nliRestTXQTPVC
-
-/-- rest 9/62：HOL ineq entry `QITNPEA 3725403817`（ineq.hl:1221，盒
-[2hmin,2hplus]×[2,2hmin]³×[2,2.1]×[2,2hmin]²；PA21
-`bank_QITNPEA3725403817` / `proj_bank_QITNPEA3725403817`）。
-已闭合：在库 G4 证书 `Kepler.Interval.Cases.CQITNPEAx3725403817`
-（964,984 叶 / 2,775 分片，prec 64 bb_arb）经 `evalReal` 恒等式粘合
-（`A2QITNPEAGlue`：ite 树 = atn2 逐臂桥 + `39/25 − dihY` 恒等式）+
-端点嵌入（`mi_hminus_prop`/`hplus` 十进制原盒 ⊆ dyadic 外扩盒）。 -/
-theorem nliRestQITNPEA3725403817 : bank_QITNPEA3725403817 :=
-  Kepler.Nli.Tier1Diet.IntervalClose.bank_QITNPEA3725403817_proved
-
-/-- rest 10/62：HOL ineq entry `QITNPEAv2 4003532128`（ineq.hl:1193，盒
-[2hmin,2hplus]×[2,2hmin]³×[2,√8]×[2,2hmin]²；PA21
-`bank_QITNPEAv24003532128` / `proj_bank_QITNPEAv24003532128`）。
-资产状态：deferred-compute。
--- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
-theorem nliRestQITNPEAv24003532128 : bank_QITNPEAv24003532128 :=
-  Kepler.Nli.RestCompact.CloseW2.nliRestQITNPEAv24003532128
 
 /-- rest 11/62：HOL ineq entry `PEMKWKU`（ineq.hl:1169，盒
 [2hmin,2hplus]×[2,√8]×[2,2hmin]×[2,√8]×[2,2hmin]×[2,√8]；PA21
@@ -423,13 +398,6 @@ theorem nliRestQITNPEA5400790175a : bank_QITNPEA5400790175a :=
 -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
 theorem nliRestQITNPEA3848804089 : bank_QITNPEA3848804089 :=
   Kepler.Nli.Masters.RM1_RestQ6.nliRestQITNPEA3848804089_proved
-
-/-- rest 16/62：HOL ineq entry `QITNPEA 5814748276`（ineq.hl:1041，盒同
-rest 15；PA21 `bank_QITNPEA5814748276` / `proj_bank_QITNPEA5814748276`）。
-资产状态：deferred-compute。
--- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
-theorem nliRestQITNPEA5814748276 : bank_QITNPEA5814748276 :=
-  Kepler.Nli.Masters.RM1_RestQ6.nliRestQITNPEA5814748276_proved
 
 /-- rest 17/62：HOL ineq entry `QITNPEA 6206775865`（ineq.hl:1023，盒同
 rest 15；PA21 `bank_QITNPEA6206775865` / `proj_bank_QITNPEA6206775865`）。
@@ -563,14 +531,6 @@ rest 31；PA21 `bank_BIXPCGW7274157868a` /
 theorem nliRestBIXPCGW7274157868a : bank_BIXPCGW7274157868a :=
   Kepler.Nli.RestCompact.CloseW0.nliRestBIXPCGW7274157868a
 
-/-- rest 33/62：HOL ineq entry `BIXPCGW b`（ineq.hl:758，盒
-[2hmin,2hplus]×[2,√8]²×[2,2hplus]×[2,√8]²；PA21 `bank_BIXPCGWb` /
-`proj_bank_BIXPCGWb`）。资产状态：**真证**（2026-11-06 `nli-bank-triage` M1）。
-证法：`deltaX` 对每个变量单独凹 ⇒ 盒上最小值在角点；有理放大盒 64 个角点
-`norm_num` 判决（min 92.559 > 92 > 60，真最小 96.11）。实现在
-`Kepler/NliBanks.lean`（211 行，只 import `PackingAuto21`，无环）。 -/
-theorem nliRestBIXPCGWb : bank_BIXPCGWb := Kepler.NliBanks.nliRestBIXPCGWb
-
 /-- rest 34/62：HOL ineq entry `BIXPCGW 1738910218 a2`（ineq.hl:739，盒
 同 rest 33；PA21 `bank_BIXPCGW1738910218a2` /
 `proj_bank_BIXPCGW1738910218a2`）。资产状态：deferred-compute。
@@ -592,14 +552,6 @@ theorem nliRestBIXPCGW7080972881a2 : bank_BIXPCGW7080972881a2 :=
 theorem nliRestBIXPCGW6652007036a2 : bank_BIXPCGW6652007036a2 :=
   Kepler.Nli.Backport3.Backport3PolyClose.nliRestBIXPCGW6652007036a2
 
-/-- rest 37/62：HOL ineq entry `GLFVCVK4 2477216213 y4subcrit`
-（ineq.hl:675，盒 [2hmin,2hplus]×[2hmin,√8]×[2,2hmin]⁴；PA21
-`bank_GLFVCVK4y4subcrit` / `proj_bank_GLFVCVK4y4subcrit`）。
-资产状态：deferred-compute。
--- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
-theorem nliRestGLFVCVK4y4subcrit : bank_GLFVCVK4y4subcrit :=
-  Kepler.Nli.Masters.RM3b_MQ1Sub.nliRestGLFVCVK4y4subcrit_proved
-
 /-- rest 38/62：HOL ineq entry `GLFVCVK4 2477216213 y4supercrit`
 （ineq.hl:649，盒 [2hmin,2hplus]×[2,2h0]×[2,2hmin]×[2hplus,√8]×
 [2,2hmin]²；PA21 `bank_GLFVCVK4y4supercrit` /
@@ -607,14 +559,6 @@ theorem nliRestGLFVCVK4y4subcrit : bank_GLFVCVK4y4subcrit :=
 -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
 theorem nliRestGLFVCVK4y4supercrit : bank_GLFVCVK4y4supercrit :=
   Kepler.Nli.Masters.RM5_GlfSupercrit.nliRestGLFVCVK4y4supercrit_proved
-
-/-- rest 39/62：HOL ineq entry `GLFVCVK4 2477216213 y4crit`
-（ineq.hl:623，盒 [2hmin,2hplus]×[2hmin,2hplus]×[2,2hmin]×
-[2hmin,2hplus]×[2,2hmin]²；PA21 `bank_GLFVCVK4y4crit` /
-`proj_bank_GLFVCVK4y4crit`）。资产状态：deferred-compute。
--- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
-theorem nliRestGLFVCVK4y4crit : bank_GLFVCVK4y4crit :=
-  Kepler.Nli.RestCompact.CloseW0.nliRestGLFVCVK4y4crit
 
 /-- rest 40/62：HOL ineq entry `GLFVCVK4a 8328676778`（ineq.hl:586，盒
 [2hmin,2hplus]×[2,2hmin]²×[2hmin,2hplus]×[2,2hmin]²；PA21
@@ -630,14 +574,6 @@ theorem nliRestGLFVCVK4a8328676778 : bank_GLFVCVK4a8328676778 :=
 -- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
 theorem nliRestGLFVCVK4 : bank_GLFVCVK4 :=
   Kepler.Nli.RestCompact.CloseW1B.nliRestGLFVCVK4
-
-/-- rest 42/62：HOL ineq entry `MKFKQWU halfwt`（ineq.hl:523，盒
-[2hmin,2hplus]×[2hplus,√8]×[2,√8]×[2hmin,√8]×[2,√8]²；PA21
-`bank_MKFKQWUhalfwt` / `proj_bank_MKFKQWUhalfwt`）。资产状态：
-deferred-compute。
--- NEEDS: G4 证书发射 + 粘合入 §2a 查表（nli 28+127 接线主波）。 -/
-theorem nliRestMKFKQWUhalfwt : bank_MKFKQWUhalfwt :=
-  Kepler.NliBanks5.nliRestMKFKQWUhalfwt
 
 /-- rest 43/62：HOL ineq entry `MKFKQWU`（ineq.hl:502，盒
 [2hmin,2hplus]×[2hmin,√8]²×[2,√8]×[2hmin,√8]²；PA21 `bank_MKFKQWU` /
@@ -758,19 +694,6 @@ deferred-compute。
 theorem nliRestZTGIJCF4_0_0_0_0 : bank_ZTGIJCF4_0_0_0_0 :=
   Kepler.Nli.Masters.RM1_RestQ6.nliRestZTGIJCF4_0_0_0_0_proved
 
-/-- rest 60/62：HOL ineq entry `ZTGIJCF0`（ineq.hl:446，1 变量盒 [1,1]，
-5-叶以上聚簇常数核算 `5a + b·2π > 0`；PA21 `bank_ZTGIJCF0` /
-`proj_bank_ZTGIJCF0`）。
-本波真闭合：spine 常数（`aSpine5 = 0.0560305`、`bSpine5 = −0.0445813`）
-+ `Real.pi_lt_d4`（π < 3.1416）夹逼，真余量 ≈3.9e-5。 -/
-theorem nliRestZTGIJCF0 : bank_ZTGIJCF0 := by
-  intro _d _hl _hh
-  have hm : (0.0891626 : ℝ) * Real.pi < 0.0891626 * 3.1416 :=
-    mul_lt_mul_of_pos_left Real.pi_lt_d4 (by norm_num)
-  unfold aSpine5 bSpine5
-  norm_num at hm ⊢
-  linarith
-
 /-- rest 61/62：HOL ineq entry `GCKBQEA`（ineq.hl:1352，盒
 [2hmin,2hplus]×[2,√8]⁵；PA21 `bank_GCKBQEA` / `proj_bank_GCKBQEA`）。
 资产状态：deferred-compute。
@@ -791,21 +714,19 @@ theorem nliRestRQWUDDU : bank_RQWUDDU :=
 -- NEEDS: 无独立债务——骨架债仅自上方 59 枚开放组件流入。 -/
 theorem nliPackNonlinearRest : pack_nonlinear_rest :=
   ⟨nliRest6096597438b, nliRest6096597438a, nliRest1965189142a,
-    nliRest1965189142x34, nliRestJSPEVYT, nliRestQITNPEA4003532128a,
-    nliRestIXPOTPA, nliRestTXQTPVC, nliRestQITNPEA3725403817,
-    nliRestQITNPEAv24003532128, nliRestPEMKWU, nliRestTEWNSCJ,
-    nliRestQITNPEA5400790175b, nliRestQITNPEA5400790175a,
-    nliRestQITNPEA3848804089, nliRestQITNPEA5814748276,
+    nliRest1965189142x34, nliRestJSPEVYT, nliRestIXPOTPA, nliRestTXQTPVC,
+    nliRestPEMKWU, nliRestTEWNSCJ, nliRestQITNPEA5400790175b,
+    nliRestQITNPEA5400790175a, nliRestQITNPEA3848804089,
     nliRestQITNPEA6206775865, nliRestQITNPEA5653753305,
     nliRestBIXPCGW9455898160, nliRestFWGKMBZ, nliRestFHBVYXZb,
     nliRestFHBVYXZa, nliRestFHBVYXZv2a, nliRestQITNPEA2134082733,
     nliRestQITNPEA1_2_2, nliRestQITNPEA1_2_1, nliRestQITNPEA1_2_0,
     nliRestQITNPEA1_1_2, nliRestQITNPEA1_1_1, nliRestQITNPEA1_1_0,
-    nliRestQITNPEA9939613598, nliRestBIXPCGW7274157868a, nliRestBIXPCGWb,
+    nliRestQITNPEA9939613598, nliRestBIXPCGW7274157868a,
     nliRestBIXPCGW1738910218a2, nliRestBIXPCGW7080972881a2,
-    nliRestBIXPCGW6652007036a2, nliRestGLFVCVK4y4subcrit,
-    nliRestGLFVCVK4y4supercrit, nliRestGLFVCVK4y4crit,
-    nliRestGLFVCVK4a8328676778, nliRestGLFVCVK4, nliRestMKFKQWUhalfwt,
+    nliRestBIXPCGW6652007036a2,
+    nliRestGLFVCVK4y4supercrit,
+    nliRestGLFVCVK4a8328676778, nliRestGLFVCVK4,
     nliRestMKFKQWU, nliRestZTGIJCF4_1_1_1_1, nliRestZTGIJCF4_1_1_1_0,
     nliRestZTGIJCF4_1_1_0_1, nliRestZTGIJCF4_1_1_0_0,
     nliRestZTGIJCF4_1_0_1_1, nliRestZTGIJCF4_1_0_1_0,
@@ -813,7 +734,7 @@ theorem nliPackNonlinearRest : pack_nonlinear_rest :=
     nliRestZTGIJCF4_0_1_1_1, nliRestZTGIJCF4_0_1_1_0,
     nliRestZTGIJCF4_0_1_0_1, nliRestZTGIJCF4_0_1_0_0,
     nliRestZTGIJCF4_0_0_1_1, nliRestZTGIJCF4_0_0_1_0,
-    nliRestZTGIJCF4_0_0_0_1, nliRestZTGIJCF4_0_0_0_0, nliRestZTGIJCF0,
+    nliRestZTGIJCF4_0_0_0_1, nliRestZTGIJCF4_0_0_0_0,
     nliRestGCKBQEA, nliRestRQWUDDU⟩
 
 end Kepler.Assembly

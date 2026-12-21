@@ -128,14 +128,6 @@ def bank_CIHTIUM : Prop :=
     2 * hminus ≤ y6 → y6 ≤ Real.sqrt 8 →
     eta_y y4 y5 y6 ^ 2 > 2
 
-/-- HOL ineq entry `CJFZZDW` (ineq.hl:1479).  Box
-[1,1]³×[2hplus,√8]×[2hplus,√8]×[2,√8]. -/
-def bank_CJFZZDW : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 1 ≤ y1 → y1 ≤ 1 → 1 ≤ y2 → y2 ≤ 1 → 1 ≤ y3 → y3 ≤ 1 →
-    2 * hplus ≤ y4 → y4 ≤ Real.sqrt 8 → 2 * hplus ≤ y5 → y5 ≤ Real.sqrt 8 →
-    2 ≤ y6 → y6 ≤ Real.sqrt 8 →
-    eta_y y4 y5 y6 ^ 2 > 2
-
 /-- HOL ineq entry `TSKAJXY-GXSABWC DIV` (ineq.hl:359).  x-space entry
 (variables are squared lengths).  Box
 [2.8²,8]×[4,2.01²]×[4,2.01²]×[2.8²,8]×[4,2.01²]×[4,2.01²]. -/
@@ -266,7 +258,7 @@ def bank_GRKIBMPBV2 : Prop :=
 /-- HOL `cell3_hyp` (merge_ineq.hl:3490-3495). -/
 def cell3_bank : Prop :=
   bank_QZECFICwt0 ∧ bank_QZECFICwt0corner ∧ bank_QZECFICwt0sqrt8 ∧
-    bank_QZECFICwt1 ∧ bank_QZECFICwt2A ∧ bank_CIHTIUM ∧ bank_CJFZZDW
+    bank_QZECFICwt1 ∧ bank_QZECFICwt2A ∧ bank_CIHTIUM
 
 /-- HOL `tsk_hyp` (merge_ineq.hl:1370-1377, string order). -/
 def tsk_bank : Prop :=
@@ -319,16 +311,6 @@ def bank_JSPEVYT : Prop :=
     2 ≤ y6 → y6 ≤ Real.sqrt 8 →
     eta_y y4 y5 y6 ^ 2 > 1.34 ^ 2
 
-/-- HOL ineq entry `QITNPEA 4003532128 a` (ineq.hl:1290).  Box
-[2hmin,2hplus]×[2,√8]×[√2,√2]³×[2,√8]. -/
-def bank_QITNPEA4003532128a : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 ≤ y2 → y2 ≤ Real.sqrt 8 → Real.sqrt 2 ≤ y3 → y3 ≤ Real.sqrt 2 →
-    Real.sqrt 2 ≤ y4 → y4 ≤ Real.sqrt 2 → Real.sqrt 2 ≤ y5 → y5 ≤ Real.sqrt 2 →
-    2 ≤ y6 → y6 ≤ Real.sqrt 8 →
-    delta4Y y1 y2 y3 y4 y5 y6 > 25 ∨
-      deltaY y1 y2 y3 y4 y5 y6 > 0.14 ∨ deltaY y1 y2 y3 y4 y5 y6 < 0
-
 /-- HOL ineq entry `IXPOTPA` (ineq.hl:1265).  Box
 [2hmin,2hplus]×[2,2hmin]²×[√8,4hmin]×[2,2hmin]². -/
 def bank_IXPOTPA : Prop :=
@@ -355,27 +337,6 @@ def bank_TXQTPVC : Prop :=
       yOfX rad2X y1 y2 y3 y4 y5 y6 < 2 ∨ dihY y1 y2 y3 y4 y5 y6 > 2.089 ∨
       dihY y1 y2 y3 y4 y5 y6 < 1.946 ∨
       eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2 ∨ eta_y y1 y3 y5 ^ 2 > 1.34 ^ 2
-
-/-- HOL ineq entry `QITNPEA 3725403817` (ineq.hl:1221).  Box
-[2hmin,2hplus]×[2,2hmin]³×[2,2.1]×[2,2hmin]².
-G4 证书内核闭合（964,984 叶，2026-09-18，公理标准三），粘合待量产接线波. -/
-def bank_QITNPEA3725403817 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 ≤ y2 → y2 ≤ 2 * hminus → 2 ≤ y3 → y3 ≤ 2 * hminus →
-    2 ≤ y4 → y4 ≤ 2.1 → 2 ≤ y5 → y5 ≤ 2 * hminus → 2 ≤ y6 → y6 ≤ 2 * hminus →
-    dihY y1 y2 y3 y4 y5 y6 < 1.56
-
-/-- HOL ineq entry `QITNPEAv2 4003532128` (ineq.hl:1193).  Box
-[2hmin,2hplus]×[2,2hmin]³×[2,√8]×[2,2hmin]². -/
-def bank_QITNPEAv24003532128 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 ≤ y2 → y2 ≤ 2 * hminus → 2 ≤ y3 → y3 ≤ 2 * hminus →
-    2 ≤ y4 → y4 ≤ Real.sqrt 8 → 2 ≤ y5 → y5 ≤ 2 * hminus →
-    2 ≤ y6 → y6 ≤ 2 * hminus →
-    eta_y y1 y2 y6 ^ 2 > 1.34 ^ 2 ∨ eta_y y1 y3 y5 ^ 2 > 1.34 ^ 2 ∨
-      yOfX rad2X y1 y2 y3 y4 y5 y6 < 2 ∨ y2 < y3 ∨ y2 < y5 ∨ y2 < y6 ∨
-      yOfX (gamma23Full8X (h0cut y1)) y1 y2 y3 y4 y5 y6 -
-          0.00457511 - 0.00609451 * dihY y1 y2 y3 y4 y5 y6 > 0
 
 /-- HOL ineq entry `PEMKWKU` (ineq.hl:1169).  Box
 [2hmin,2hplus]×[2,√8]×[2,2hmin]×[2,√8]×[2,2hmin]×[2,√8]. -/
@@ -431,15 +392,6 @@ def bank_QITNPEA3848804089 : Prop :=
     2 ≤ y6 → y6 ≤ 2 * hminus →
     gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun - 0.161517 +
       0.119482 * dihY y1 y2 y3 y4 y5 y6 > 0
-
-/-- HOL ineq entry `QITNPEA 5814748276` (ineq.hl:1041).  Box 同上. -/
-def bank_QITNPEA5814748276 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 ≤ y2 → y2 ≤ 2 * hminus → 2 ≤ y3 → y3 ≤ 2 * hminus →
-    2 ≤ y4 → y4 ≤ 2 * hminus → 2 ≤ y5 → y5 ≤ 2 * hminus →
-    2 ≤ y6 → y6 ≤ 2 * hminus →
-    gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun - 0.00127562 +
-      0.00522841 * dihY y1 y2 y3 y4 y5 y6 > 0
 
 /-- HOL ineq entry `QITNPEA 6206775865` (ineq.hl:1023).  Box 同上. -/
 def bank_QITNPEA6206775865 : Prop :=
@@ -584,16 +536,6 @@ def bank_BIXPCGW7274157868a : Prop :=
     gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun > 0.0057 ∨
       dihY y1 y2 y3 y4 y5 y6 < 2.3
 
-/-- HOL ineq entry `BIXPCGW b` (ineq.hl:758).  Box
-[2hmin,2hplus]×[2,√8]²×[2,2hplus]×[2,√8]². -/
-def bank_BIXPCGWb : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 ≤ y2 → y2 ≤ Real.sqrt 8 → 2 ≤ y3 → y3 ≤ Real.sqrt 8 →
-    2 ≤ y4 → y4 ≤ 2 * hplus → 2 ≤ y5 → y5 ≤ Real.sqrt 8 →
-    2 ≤ y6 → y6 ≤ Real.sqrt 8 →
-    delta4Y y1 y2 y3 y4 y5 y6 > 0 ∨
-      deltaY y1 y2 y3 y4 y5 y6 > 60 ∨ deltaY y1 y2 y3 y4 y5 y6 < 0
-
 /-- HOL ineq entry `BIXPCGW 1738910218 a2` (ineq.hl:739).  Box 同 `BIXPCGW b`. -/
 def bank_BIXPCGW1738910218a2 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
@@ -620,16 +562,6 @@ def bank_BIXPCGW6652007036a2 : Prop :=
     2 ≤ y6 → y6 ≤ Real.sqrt 8 →
     dihY y1 y2 y3 y4 y5 y6 < 2.8
 
-/-- HOL ineq entry `GLFVCVK4 2477216213 y4subcrit` (ineq.hl:675).  Box
-[2hmin,2hplus]×[2hmin,√8]×[2,2hmin]⁴. -/
-def bank_GLFVCVK4y4subcrit : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 * hminus ≤ y2 → y2 ≤ Real.sqrt 8 → 2 ≤ y3 → y3 ≤ 2 * hminus →
-    2 ≤ y4 → y4 ≤ 2 * hminus → 2 ≤ y5 → y5 ≤ 2 * hminus →
-    2 ≤ y6 → y6 ≤ 2 * hminus →
-    gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / 2 > 0.0057 ∨
-      eta_y y1 y2 y6 ^ 2 < 1.34 ^ 2 ∨ yOfX rad2X y1 y2 y3 y4 y5 y6 > 2
-
 /-- HOL ineq entry `GLFVCVK4 2477216213 y4supercrit` (ineq.hl:649).  Box
 [2hmin,2hplus]×[2,2h0]×[2,2hmin]×[2hplus,√8]×[2,2hmin]². -/
 def bank_GLFVCVK4y4supercrit : Prop :=
@@ -638,16 +570,6 @@ def bank_GLFVCVK4y4supercrit : Prop :=
     2 * hplus ≤ y4 → y4 ≤ Real.sqrt 8 → 2 ≤ y5 → y5 ≤ 2 * hminus →
     2 ≤ y6 → y6 ≤ 2 * hminus →
     gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / 2 > 0.0057 ∨
-      eta_y y1 y2 y6 ^ 2 < 1.34 ^ 2 ∨ yOfX rad2X y1 y2 y3 y4 y5 y6 > 2
-
-/-- HOL ineq entry `GLFVCVK4 2477216213 y4crit` (ineq.hl:623).  Box
-[2hmin,2hplus]×[2hmin,2hplus]×[2,2hmin]×[2hmin,2hplus]×[2,2hmin]². -/
-def bank_GLFVCVK4y4crit : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 * hminus ≤ y2 → y2 ≤ 2 * hplus → 2 ≤ y3 → y3 ≤ 2 * hminus →
-    2 * hminus ≤ y4 → y4 ≤ 2 * hplus → 2 ≤ y5 → y5 ≤ 2 * hminus →
-    2 ≤ y6 → y6 ≤ 2 * hminus →
-    gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / 3 > 0.0057 ∨
       eta_y y1 y2 y6 ^ 2 < 1.34 ^ 2 ∨ yOfX rad2X y1 y2 y3 y4 y5 y6 > 2
 
 /-- HOL ineq entry `GLFVCVK4a 8328676778` (ineq.hl:586).  Box
@@ -670,15 +592,6 @@ def bank_GLFVCVK4 : Prop :=
     gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun > 0 ∨
       norm2hh y1 y2 y3 y4 y5 y6 < (hplus - hminus) ^ 2 ∨
       yOfX rad2X y1 y2 y3 y4 y5 y6 > 2
-
-/-- HOL ineq entry `MKFKQWU halfwt` (ineq.hl:523).  Box
-[2hmin,2hplus]×[2hplus,√8]×[2,√8]×[2hmin,√8]×[2,√8]². -/
-def bank_MKFKQWUhalfwt : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
-    2 * hplus ≤ y2 → y2 ≤ Real.sqrt 8 → 2 ≤ y3 → y3 ≤ Real.sqrt 8 →
-    2 * hminus ≤ y4 → y4 ≤ Real.sqrt 8 → 2 ≤ y5 → y5 ≤ Real.sqrt 8 →
-    2 ≤ y6 → y6 ≤ Real.sqrt 8 →
-    yOfX rad2X y1 y2 y3 y4 y5 y6 > 2
 
 /-- HOL ineq entry `MKFKQWU` (ineq.hl:502).  Box
 [2hmin,2hplus]×[2hmin,√8]²×[2,√8]×[2hmin,√8]². -/
@@ -765,12 +678,6 @@ example : bank_ZTGIJCF4lo 0 = 2 ∧ bank_ZTGIJCF4hi 0 = 2 * hminus ∧
 example : bank_ZTGIJCF4_0_1_0_0 = bank_ZTGIJCF4tmpl 0 1 0 0 := rfl
 example : bank_QITNPEA1_2_0 = bank_QITNPEA1tmpl 2 0 := rfl
 
-/-- HOL ineq entry `ZTGIJCF0` (ineq.hl:446).  Box [1,1]（单变量 `dummy`）：
-5-叶以上聚簇常数核算 `5a + b·2π > 0`. -/
-def bank_ZTGIJCF0 : Prop :=
-  ∀ _dummy : ℝ, 1 ≤ _dummy → _dummy ≤ 1 →
-    5 * aSpine5 + bSpine5 * 2 * Real.pi > 0
-
 /-- HOL ineq entry `GCKBQEA` (ineq.hl:1352).  Box [2hmin,2hplus]×[2,√8]⁵. -/
 def bank_GCKBQEA : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ, 2 * hminus ≤ y1 → y1 ≤ 2 * hplus →
@@ -794,25 +701,25 @@ IdLists.lean `packNonlinearNonOx3q1hIds` 注册序.  证明债逐条落在各
 `bank_*` 陈述上（deferred-compute；在库两案的粘合注记见各 docstring）。 -/
 def pack_nonlinear_rest : Prop :=
   bank_6096597438b ∧ bank_6096597438a ∧ bank_1965189142a ∧ bank_1965189142x34 ∧
-    bank_JSPEVYT ∧ bank_QITNPEA4003532128a ∧ bank_IXPOTPA ∧ bank_TXQTPVC ∧
-    bank_QITNPEA3725403817 ∧ bank_QITNPEAv24003532128 ∧ bank_PEMKWU ∧
-    bank_TEWNSCJ ∧ bank_QITNPEA5400790175b ∧ bank_QITNPEA5400790175a ∧
-    bank_QITNPEA3848804089 ∧ bank_QITNPEA5814748276 ∧ bank_QITNPEA6206775865 ∧
-    bank_QITNPEA5653753305 ∧ bank_BIXPCGW9455898160 ∧ bank_FWGKMBZ ∧
+    bank_JSPEVYT ∧ bank_IXPOTPA ∧ bank_TXQTPVC ∧
+    bank_PEMKWU ∧ bank_TEWNSCJ ∧ bank_QITNPEA5400790175b ∧
+    bank_QITNPEA5400790175a ∧ bank_QITNPEA3848804089 ∧
+    bank_QITNPEA6206775865 ∧ bank_QITNPEA5653753305 ∧
+    bank_BIXPCGW9455898160 ∧ bank_FWGKMBZ ∧
     bank_FHBVYXZb ∧ bank_FHBVYXZa ∧ bank_FHBVYXZv2a ∧ bank_QITNPEA2134082733 ∧
     bank_QITNPEA1_2_2 ∧ bank_QITNPEA1_2_1 ∧ bank_QITNPEA1_2_0 ∧
     bank_QITNPEA1_1_2 ∧ bank_QITNPEA1_1_1 ∧ bank_QITNPEA1_1_0 ∧
-    bank_QITNPEA9939613598 ∧ bank_BIXPCGW7274157868a ∧ bank_BIXPCGWb ∧
+    bank_QITNPEA9939613598 ∧ bank_BIXPCGW7274157868a ∧
     bank_BIXPCGW1738910218a2 ∧ bank_BIXPCGW7080972881a2 ∧
-    bank_BIXPCGW6652007036a2 ∧ bank_GLFVCVK4y4subcrit ∧
-    bank_GLFVCVK4y4supercrit ∧ bank_GLFVCVK4y4crit ∧
-    bank_GLFVCVK4a8328676778 ∧ bank_GLFVCVK4 ∧ bank_MKFKQWUhalfwt ∧
+    bank_BIXPCGW6652007036a2 ∧
+    bank_GLFVCVK4y4supercrit ∧
+    bank_GLFVCVK4a8328676778 ∧ bank_GLFVCVK4 ∧
     bank_MKFKQWU ∧ bank_ZTGIJCF4_1_1_1_1 ∧ bank_ZTGIJCF4_1_1_1_0 ∧
     bank_ZTGIJCF4_1_1_0_1 ∧ bank_ZTGIJCF4_1_1_0_0 ∧ bank_ZTGIJCF4_1_0_1_1 ∧
     bank_ZTGIJCF4_1_0_1_0 ∧ bank_ZTGIJCF4_1_0_0_1 ∧ bank_ZTGIJCF4_1_0_0_0 ∧
     bank_ZTGIJCF4_0_1_1_1 ∧ bank_ZTGIJCF4_0_1_1_0 ∧ bank_ZTGIJCF4_0_1_0_1 ∧
     bank_ZTGIJCF4_0_1_0_0 ∧ bank_ZTGIJCF4_0_0_1_1 ∧ bank_ZTGIJCF4_0_0_1_0 ∧
-    bank_ZTGIJCF4_0_0_0_1 ∧ bank_ZTGIJCF4_0_0_0_0 ∧ bank_ZTGIJCF0 ∧
+    bank_ZTGIJCF4_0_0_0_1 ∧ bank_ZTGIJCF4_0_0_0_0 ∧
     bank_GCKBQEA ∧ bank_RQWUDDU
 
 /-- HOL `pack_nonlinear_non_ox3q1h` (merge_ineq.hl:118-122).  Structured

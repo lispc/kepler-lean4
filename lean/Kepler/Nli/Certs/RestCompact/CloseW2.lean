@@ -12,7 +12,6 @@ Trust: True Standard Three (`[propext, Classical.choice, Quot.sound]`), 0 `sorry
 module
 
 public import Kepler.Nli.Certs.RestCompact.SharedW2
-public import Kepler.Nli.Certs.RestCompact.Shards.nliRestQITNPEAv24003532128
 public import Kepler.Nli.Certs.RestCompact.Shards.nliRestPEMKWU
 public import Kepler.Nli.Certs.Rqwuddu.Close
 
@@ -35,16 +34,6 @@ set_option Elab.async false
 
 private theorem eta_symm (a b c : ℝ) : eta_y a c b ^ 2 = eta_y a b c ^ 2 := by
   unfold eta_y etaY etaX upsX; ring_nf
-
-private theorem cos_222_ge_thr : (-12091045421159 : ℝ) / 20000000000000 ≤ Real.cos (2.22 : ℝ) := by
-  refine cos_ge_of_4doublings (u := 111 / 800)
-    (c0 := 9903896514543719 / 10000000000000000)
-    (c1 := 1923486646831649 / 2000000000000000)
-    (c2 := 132796943792161 / 156250000000000)
-    (c3 := 4446615167417031 / 10000000000000000)
-    (by norm_num) (by norm_num) (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  unfold Kepler.Nli.Engines.LpCompact.cosPoly10; norm_num
 
 private theorem cos_1066_ge_thr : (4836291807001 : ℝ) / 10000000000000 ≤ Real.cos (1.066 : ℝ) := by
   refine cos_ge_of_3doublings (u := 533 / 4000)
@@ -142,105 +131,6 @@ theorem nliRestTEWNSCJ : bank_TEWNSCJ := by
       · exact Or.inr (Or.inr (Or.inr he2))
     · exact Or.inr (Or.inr (Or.inr he135))
   · exact Or.inr (Or.inr (Or.inl he126))
-
-/-! ## 3. `nliRestQITNPEAv24003532128` -/
-
-private theorem dihY_gt_222_mid2008 (x : Fin 6 → ℝ)
-    (h1l : 2.515 ≤ x 0) (h1h : x 0 ≤ 2.526)
-    (h2l : 2 ≤ x 1) (h2h : x 1 ≤ 2.008) (h3l : 2 ≤ x 2) (h3h : x 2 ≤ 2.008)
-    (h4l : 2 ≤ x 3) (h4h : x 3 ≤ Real.sqrt 8)
-    (h5l : 2 ≤ x 4) (h5h : x 4 ≤ 2.008) (h6l : 2 ≤ x 5) (h6h : x 5 ≤ 2.008) :
-    dihY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) > 2.22 ∨
-      yOfX rad2X (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) < 2 := by
-  open Kepler.Nli.RestCompact.Shards.nliRestQITNPEAv24003532128 in
-  have hx : (tBox cos_dih_gt_222_box).mem x := fun i => by
-    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [cos_dih_gt_222_box, vec6, tBox, qrToQ_toR] <;> constructor <;> linarith [sqrt8_le_rat]
-  have hdom : RestCornerDom x := restCornerDom_of_bounds (by linarith) (by linarith) (fun i => by
-    rcases fin6_cases i with rfl | rfl | rfl | rfl | rfl | rfl <;> constructor <;> linarith [Kepler.Nli.Engines.RestCompact.sqrt8_bounds.1])
-  have hthr : (qrToQ ⟨(-12091045421159 : Int), 19999999999999⟩ : ℝ) ≤ Real.cos (2.22 : ℝ) := by
-    have hq : (qrToQ ⟨(-12091045421159 : Int), 19999999999999⟩ : ℝ) = (-12091045421159 : ℝ) / 20000000000000 := by rw [qrToQ_toR]; norm_num
-    rw [hq]; exact cos_222_ge_thr
-  have hsym_p : ∀ p : Fin 6 → Fin 6, (p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) →
-      ∀ z : Fin 6 → ℝ, RestTreeGoal ([RestDagSpec.cosDih ⟨(-12091045421159 : Int), 19999999999999⟩ true].map RestDagSpec.target) [.rad2Lt2] [] (permAct p z) →
-        RestTreeGoal ([RestDagSpec.cosDih ⟨(-12091045421159 : Int), 19999999999999⟩ true].map RestDagSpec.target) [.rad2Lt2] [] z := by
-    intro p hp z hz
-    rcases hz with ⟨F, hF, hFp⟩ | ⟨cg, hcg, hcgp⟩ | ⟨_, ho, _⟩
-    · simp only [List.map_cons, List.map_nil, List.mem_singleton] at hF; subst hF
-      exact Or.inl ⟨(RestDagSpec.cosDih ⟨(-12091045421159 : Int), 19999999999999⟩ true).target, by simp,
-        by dsimp only [RestDagSpec.target] at hFp ⊢; rwa [cosDih_v4_inv_gt_local _ p hp z] at hFp⟩
-    · simp only [List.mem_singleton] at hcg; subst hcg
-      exact Or.inr (Or.inl ⟨.rad2Lt2, List.mem_singleton.mpr rfl, by dsimp only [cornerGuardProp] at hcgp ⊢; rwa [(v4_perm_invariants p hp z).2.1] at hcgp⟩)
-    · cases ho
-  have hr := eval_cosDih_gt_tree 2.22 (by norm_num) (by linarith [Real.pi_gt_three])
-    ⟨(-12091045421159 : Int), 19999999999999⟩ hthr [.rad2Lt2] .v4
-    cos_dih_gt_222_box cos_dih_gt_222_tree cos_dih_gt_222_ok
-    (by unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]; norm_num)
-    (by unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]; norm_num)
-    (fun i => by fin_cases i <;> (unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]) <;> norm_num)
-    (fun i => by fin_cases i <;> (unfold cos_dih_gt_222_box vec6; simp only [qrToQ_def]) <;> norm_num)
-    ⟨hsym_p cOxIdx1 (Or.inl rfl), hsym_p cOxIdx2 (Or.inr (Or.inl rfl)), hsym_p cOxIdx3 (Or.inr (Or.inr rfl))⟩
-    x hx (fun _ => hdom)
-  rcases hr with hd | ⟨cg, hcg, hcgp⟩
-  · exact Or.inl hd
-  · simp only [List.mem_singleton] at hcg; subst hcg; exact Or.inr hcgp
-
-theorem nliRestQITNPEAv24003532128 : bank_QITNPEAv24003532128 := by
-  unfold bank_QITNPEAv24003532128
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  by_cases ho3 : y2 < y3
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ho3)))
-  by_cases ho5 : y2 < y5
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ho5))))
-  by_cases ho6 : y2 < y6
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ho6)))))
-  have hy3le : y3 ≤ y2 := le_of_not_gt ho3
-  have hy5le : y5 ≤ y2 := le_of_not_gt ho5
-  have hy6le : y6 ≤ y2 := le_of_not_gt ho6
-  by_cases h2ge : 2.02 ≤ y2
-  · rcases sh_g3fun_ge202 y1 y2 y6 h1l h1h h2ge h2h h6l h6h with hg126 | he126
-    · rcases sh_g3fun_pos y1 y3 y5 h1l h1h h3l h3h h5l h5h with hg135 | he135
-      · rcases sh_dihY_gt_107 (vec6 y1 y2 y3 y4 y5 y6) h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h with hd | hr | he1 | he2
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simp only [vec6] at *; rw [gamma23Full8_eq_g3Fun]; linarith))))))
-        · exact Or.inr (Or.inr (Or.inl hr))
-        · exact Or.inl he1
-        · exact Or.inr (Or.inl he2)
-      · exact Or.inr (Or.inl he135)
-    · exact Or.inl he126
-  · have h2le : y2 ≤ 2.02 := le_of_not_ge h2ge
-    have h3le : y3 ≤ 2.02 := le_trans hy3le h2le
-    have h5le : y5 ≤ 2.02 := le_trans hy5le h2le
-    have h6le : y6 ≤ 2.02 := le_trans hy6le h2le
-    rcases sh_dihY_gt_2089 (vec6 y1 y2 y3 y4 y5 y6) h1l h1h h2l h2le h3l h3le h4l h4h h5l h5le h6l h6le with hd2089 | hr
-    · by_cases ha : y1 ≤ 2.515
-      · rcases sh_g3fun_lo_202 y1 y2 y6 h1l ha h2l h2le h6l h6le with hg1 | he1
-        · rcases sh_g3fun_lo_202 y1 y3 y5 h1l ha h3l h3le h5l h5le with hg2 | he2
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simp only [vec6] at *; rw [gamma23Full8_eq_g3Fun]; linarith))))))
-          · exact Or.inr (Or.inl he2)
-        · exact Or.inl he1
-      · by_cases hb : y1 ≤ 2.526
-        · have h1ge : 2.515 ≤ y1 := le_of_not_ge ha
-          by_cases h2008 : 2.008 ≤ y2
-          · rcases sh_g3fun_md2008 y1 y2 y6 h1ge hb h2008 h2le h6l h6le with hg1 | he1
-            · rcases sh_g3fun_md_202 y1 y3 y5 h1ge hb h3l h3le h5l h5le with hg2 | he2
-              · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simp only [vec6] at *; rw [gamma23Full8_eq_g3Fun]; linarith))))))
-              · exact Or.inr (Or.inl he2)
-            · exact Or.inl he1
-          · have h2le8 : y2 ≤ 2.008 := le_of_not_ge h2008
-            rcases sh_g3fun_md_202 y1 y2 y6 h1ge hb h2l h2le h6l h6le with hg1 | he1
-            · rcases sh_g3fun_md_202 y1 y3 y5 h1ge hb h3l h3le h5l h5le with hg2 | he2
-              · rcases dihY_gt_222_mid2008 (vec6 y1 y2 y3 y4 y5 y6) h1ge hb h2l h2le8
-                    h3l (le_trans hy3le h2le8) h4l h4h h5l (le_trans hy5le h2le8) h6l (le_trans hy6le h2le8) with hd222 | hr2
-                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simp only [vec6] at *; rw [gamma23Full8_eq_g3Fun]; linarith))))))
-                · exact Or.inr (Or.inr (Or.inl hr2))
-              · exact Or.inr (Or.inl he2)
-            · exact Or.inl he1
-        · have h1ge : 2.526 ≤ y1 := le_of_not_ge hb
-          rcases sh_g3fun_hi_202 y1 y2 y6 h1ge h1h h2l h2le h6l h6le with hg1 | he1
-          · rcases sh_g3fun_hi_202 y1 y3 y5 h1ge h1h h3l h3le h5l h5le with hg2 | he2
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simp only [vec6] at *; rw [gamma23Full8_eq_g3Fun]; linarith))))))
-            · exact Or.inr (Or.inl he2)
-          · exact Or.inl he1
-    · exact Or.inr (Or.inr (Or.inl hr))
 
 /-! ## 4. `nliRestPEMKWU` -/
 

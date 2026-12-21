@@ -548,7 +548,6 @@ noncomputable def lpIneqsIds : List String :=
   "8425800388",
   "2608321088x",
   "1611600345x",
-  "2327525027",
   "3508342905",
   "5429228381",
   "9893763499",
@@ -562,7 +561,7 @@ noncomputable def lpIneqsIds : List String :=
 
 -- 生成期条数钉死（内核 `rfl` 可判）。
 set_option maxRecDepth 2048 in
-theorem lpIneqsIds_length : lpIneqsIds.length = 73 := rfl
+theorem lpIneqsIds_length : lpIneqsIds.length = 72 := rfl
 
 /-- HOL `pack_ineq_def_a`（YSSKQOY.hl:30-31）分量清单。 对应 Assembly.lean 占位 `idsPackIneqDefA`（:179）。 -/
 noncomputable def packIneqDefAIds : List String :=
@@ -595,7 +594,6 @@ noncomputable def kcblrqcIneqDefIds : List String :=
   "8425800388",
   "2608321088x",
   "1611600345x",
-  "2327525027",
   "3508342905",
   "5429228381",
   "9893763499",
@@ -609,7 +607,7 @@ noncomputable def kcblrqcIneqDefIds : List String :=
 
 -- 生成期条数钉死（内核 `rfl` 可判）。
 set_option maxRecDepth 2048 in
-theorem kcblrqcIneqDefIds_length : kcblrqcIneqDefIds.length = 28 := rfl
+theorem kcblrqcIneqDefIds_length : kcblrqcIneqDefIds.length = 27 := rfl
 
 /-! ## Wiring Notes (P6-E Interface Side)
 

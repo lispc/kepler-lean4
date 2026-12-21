@@ -352,103 +352,12 @@ theorem nliCell3CIHTIUM : bank_CIHTIUM := by
     _ > 2 := hcorner
 
 
-/-- w2 服务件：upsX 在本盒槽位域上恒正（下界 98 − 16 = 82 > 0，纯区间算术）。 -/
-private theorem w2upsPos : ∀ x y z : ℝ, (7.02674064:ℝ) ≤ x → x ≤ 8 →
-    (7.02674064:ℝ) ≤ y → y ≤ 8 → (4:ℝ) ≤ z → z ≤ 8 → 0 < upsX x y z := by
-  intro x y z hx hxu hy hyu hz hzu
-  have hform : upsX x y z = x * (2 * (y + z) - x) - (y - z) ^ 2 := by
-    unfold upsX; ring
-  have hyz : (y - z) ^ 2 ≤ 16 := by nlinarith only [hy, hyu, hz, hzu]
-  have hmin : (14.05:ℝ) ≤ 2 * (y + z) - x := by linarith only [hxu, hy, hz]
-  have hxn : (0:ℝ) ≤ x := by linarith only [hx]
-  have hm : (7.02674064:ℝ) * 14.05 ≤ x * (2 * (y + z) - x) :=
-    mul_le_mul hx hmin (by norm_num) hxn
-  have h98 : (98:ℝ) ≤ (7.02674064:ℝ) * 14.05 := by norm_num
-  linarith only [hform, hyz, hm, h98]
-
-/-- 1a 7/7：HOL ineq entry `CJFZZDW`（ineq.hl:1479；PA21 `bank_CJFZZDW`，
-盒 [1,1]³×[2hplus,√8]²×[2,√8]，结论同 CIHTIUM）。资产状态：
-**W2 纯 Lean 闭合**（nli-w2-screen 2026-10-28）：eta_y² = a·b·c/ups(a,b,c)
-在盒上是逐槽位保序有理函数（差分恒等式 = 因子·步长·(两数积−其余二数平方差)，
-全 ring/linarith/nlinarith 级），角点值 eta_y(2hplus,2hplus,2)² = 2.0481… > 2
-纯字面量算术。探针 `/tmp/nliw2/logs/probe_cjfzzdw.log`：RC=0，
-`#print axioms Kepler.Assembly.nliCell3CJFZZDW` = 标准三
-（propext/Classical.choice/Quot.sound，零 sorryAx/native_decide）。
-陈述逐字未动（只加证明 + 5 枚 private w2 前缀服务引理）。 -/
-theorem nliCell3CJFZZDW : bank_CJFZZDW := by
-  intro y1 y2 y3 y4 y5 y6 _ _ _ _ _ _ h4l h4h h5l h5h h6l h6h
-  have hhp : hplus = 1.3254 := rfl
-  have hs8 : Real.sqrt 8 * Real.sqrt 8 = 8 := Real.mul_self_sqrt (by norm_num)
-  have hs8n : (0:ℝ) ≤ Real.sqrt 8 := Real.sqrt_nonneg 8
-  -- x-空间盒事实：a=y4²∈[7.02674064,8]，b=y5²∈[7.02674064,8]，c=y6²∈[4,8]
-  have b4 : (7.02674064:ℝ) ≤ y4 * y4 := by nlinarith only [h4l, hhp]
-  have b4u : y4 * y4 ≤ 8 :=
-    (mul_le_mul h4h h4h (by linarith only [h4l, hhp]) hs8n).trans_eq hs8
-  have b5 : (7.02674064:ℝ) ≤ y5 * y5 := by nlinarith only [h5l, hhp]
-  have b5u : y5 * y5 ≤ 8 :=
-    (mul_le_mul h5h h5h (by linarith only [h5l, hhp]) hs8n).trans_eq hs8
-  have b6 : (4:ℝ) ≤ y6 * y6 := by nlinarith only [h6l]
-  have b6u : y6 * y6 ≤ 8 :=
-    (mul_le_mul h6h h6h (by linarith only [h6l]) hs8n).trans_eq hs8
-  have h4n : (0:ℝ) ≤ y4 * y4 := mul_self_nonneg y4
-  have h5n : (0:ℝ) ≤ y5 * y5 := mul_self_nonneg y5
-  have h6n : (0:ℝ) ≤ y6 * y6 := mul_self_nonneg y6
-  -- ups 正性（五处实例）
-  have huabc : 0 < upsX (y4*y4) (y5*y5) (y6*y6) := w2upsPos _ _ _ b4 b4u b5 b5u b6 b6u
-  have huab4 : 0 < upsX (y4*y4) (y5*y5) 4 :=
-    w2upsPos _ _ _ b4 b4u b5 b5u (by norm_num) (by norm_num)
-  have hull4 : 0 < upsX 7.02674064 (y5*y5) 4 :=
-    w2upsPos _ _ _ (by norm_num) (by norm_num) b5 b5u (by norm_num) (by norm_num)
-  have hulll4 : 0 < upsX 7.02674064 7.02674064 4 :=
-    w2upsPos _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num)
-  have hubl4 : 0 < upsX (y5*y5) 7.02674064 4 := by
-    rw [w2bhsymP (y5*y5) 7.02674064 4]; exact hull4
-  -- 符号事实
-  have hprod : 0 ≤ (y4*y4) * (y5*y5) := mul_nonneg h4n h5n
-  have hprodL : 0 ≤ (7.02674064:ℝ) * 4 := by norm_num
-  -- 平方事实
-  have hsqb4 : ((y5*y5) - 4)^2 ≤ (7.02674064:ℝ) * (y4*y4) := by nlinarith only [b4, b5, b5u]
-  have hsql4 : ((7.02674064:ℝ) - 4)^2 ≤ (7.02674064:ℝ) * (y5*y5) := by nlinarith only [b5]
-  have hsab : ((y4*y4) - (y5*y5))^2 ≤ 4 * (y6*y6) := by nlinarith only [b4, b4u, b5, b5u, b6]
-  -- 单调链：E(a,b,c) ≥ E(a,b,4) ≥ E(A,b,4) ≥ E(A,A,4) = 2.048… > 2
-  have s3 : (y4*y4) * (y5*y5) * 4 / upsX (y4*y4) (y5*y5) 4
-      ≤ (y4*y4) * (y5*y5) * (y6*y6) / upsX (y4*y4) (y5*y5) (y6*y6) :=
-    w2betaStep3 _ _ _ _ hprod huab4 huabc b6 hsab
-  have s1 : (7.02674064:ℝ) * (y5*y5) * 4 / upsX 7.02674064 (y5*y5) 4
-      ≤ (y4*y4) * (y5*y5) * 4 / upsX (y4*y4) (y5*y5) 4 :=
-    w2betaStep1 _ _ _ _ (mul_nonneg h5n (by norm_num)) hull4 huab4 b4 hsqb4
-  have s2pre : (7.02674064:ℝ) * 7.02674064 * 4 / upsX 7.02674064 7.02674064 4
-      ≤ (y5*y5) * 7.02674064 * 4 / upsX (y5*y5) 7.02674064 4 :=
-    w2betaStep1 _ _ _ _ hprodL hulll4 hubl4 b5 hsql4
-  have hcorner : (7.02674064:ℝ) * 7.02674064 * 4 / upsX 7.02674064 7.02674064 4 > 2 := by
-    unfold upsX; norm_num
-  have heq : eta_y y4 y5 y6 ^ 2
-      = (y4*y4) * (y5*y5) * (y6*y6) / upsX (y4*y4) (y5*y5) (y6*y6) := by
-    have huns : eta_y y4 y5 y6
-        = Real.sqrt ((y4*y4) * (y5*y5) * (y6*y6)
-          / upsX (y4*y4) (y5*y5) (y6*y6)) := rfl
-    have hpos : 0 ≤ (y4*y4) * (y5*y5) * (y6*y6)
-        / upsX (y4*y4) (y5*y5) (y6*y6) :=
-      div_nonneg (mul_nonneg (mul_nonneg h4n h5n) h6n) huabc.le
-    rw [huns, Real.sq_sqrt hpos]
-  calc eta_y y4 y5 y6 ^ 2
-      = (y4*y4) * (y5*y5) * (y6*y6) / upsX (y4*y4) (y5*y5) (y6*y6) := heq
-    _ ≥ (y4*y4) * (y5*y5) * 4 / upsX (y4*y4) (y5*y5) 4 := s3
-    _ ≥ (7.02674064:ℝ) * (y5*y5) * 4 / upsX 7.02674064 (y5*y5) 4 := s1
-    _ ≥ (7.02674064:ℝ) * 7.02674064 * 4 / upsX 7.02674064 7.02674064 4 := by
-        have c1 : (y5*y5) * 7.02674064 * 4 / upsX (y5*y5) 7.02674064 4
-            = (7.02674064:ℝ) * (y5*y5) * 4 / upsX 7.02674064 (y5*y5) 4 := by
-          rw [w2bhsymP (y5*y5) 7.02674064 4]; ring
-        linarith [s2pre, c1]
-    _ > 2 := hcorner
-
 /-- 中层骨架 1a 本体：cell3 七条的显式合取装配（照 PA21 `cell3_bank` def
 逐位对齐；每枚组件 = 上方具名骨架件）。
 -- NEEDS: 无独立债务——骨架债仅自上方 7 枚开放组件流入。 -/
 theorem nliCell3Bank : cell3_bank :=
   ⟨nliCell3QZECFICwt0, nliCell3QZECFICwt0corner, nliCell3QZECFICwt0sqrt8,
-    nliCell3QZECFICwt1, nliCell3QZECFICwt2A, nliCell3CIHTIUM, nliCell3CJFZZDW⟩
+    nliCell3QZECFICwt1, nliCell3QZECFICwt2A, nliCell3CIHTIUM⟩
 
 /-- 1b 1/10：HOL ineq entry `TSKAJXY-GXSABWC DIV`（ineq.hl:359；PA21
 `bank_TSKAJXYGXSA`，x-空间盒 [2.8²,8]×[4,2.01²]²×[2.8²,8]×[4,2.01²]²，

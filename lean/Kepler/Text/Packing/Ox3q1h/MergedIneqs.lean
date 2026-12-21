@@ -454,7 +454,7 @@ theorem leaf_CIHTIUM (V : Set V3) (u0 u1 u2 : V3) (hnl : pack_nonlinear_non_ox3q
     (hp : Packing V) (hs : saturated V) (hl' : leaf V [u0, u1, u2])
     (hcey : criticalEdgeY (dist u0 u1)) (hd1 : 2 * hminus ≤ dist u0 u2)
     (hd2 : 2 * hminus ≤ dist u1 u2) : False := by
-  obtain ⟨-, -, -, -, -, hciht, -⟩ := hnl.1
+  obtain ⟨-, -, -, -, -, hciht⟩ := hnl.1
   have hdom := LEAF_DOMAIN V [u0, u1, u2] hs hp hl'
   simp only [elV, List.getD_cons_zero, List.getD_cons_succ] at hdom
   obtain ⟨-, -, -, -, hd12hi, hd02hi, hd01hi, heta⟩ := hdom
@@ -939,7 +939,7 @@ private theorem p25w6_cell3_008_aux (hb : cell3_bank) :
         rw [← p25w6_dihY_swap] at h; rw [hw]; simpa using h.le
       · linarith
     · have h6lt : y6 < 2 * hminus := by_contra fun h => by
-        linarith [hb.2.2.2.2.2.1 1 1 1 y1 y2 y6 le_rfl le_rfl le_rfl le_rfl le_rfl le_rfl
+        linarith [hb.2.2.2.2.2 1 1 1 y1 y2 y6 le_rfl le_rfl le_rfl le_rfl le_rfl le_rfl
           h1 h8a h2ge h8b (not_lt.mp h) h8c]
       have hc6 : ¬ criticalEdgeY y6 := fun hc => absurd hc.1 (not_le.mpr h6lt)
       rcases hb.2.2.2.2.1 (Real.sqrt 2) (Real.sqrt 2) (Real.sqrt 2) y1 y2 y6

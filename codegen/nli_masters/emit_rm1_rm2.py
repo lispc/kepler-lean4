@@ -460,9 +460,8 @@ def emit_rm1_rm2(out_lean_dir: Path, repo_root: Path) -> list[str]:
     ]
     emit_m2d_group("RM1_M2D_Lo", "RM1_Lo_Cfg", rm1_lo_items, max_shard=390, emit_hbatches=True, sha=lo_sha)
 
-    # RM1_Bern.lean: all 5 Rest debts' 7-corner checks + 3848 non-0 6-corner checks on Q_L & Q_H
+    # RM1_Bern.lean: 4 live Rest debts' 7-corner checks + 3848 non-0 6-corner checks on Q_L & Q_H
     rest5 = [
-        ("5814748276", F(522841, 100000000), F(-127562, 100000000)),
         ("BIX9455898160", F(0, 1), F(569, 100000)),
         ("6206775865", F(-609451, 100000000), F(142852, 10000000)),
         ("5653753305", F(-42, 1000), F(659, 10000)),

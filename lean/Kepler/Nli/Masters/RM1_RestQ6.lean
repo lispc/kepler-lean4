@@ -279,15 +279,6 @@ private theorem checkSliceNon0Corners_sound {cdLo cdHi : QR} {pLo pHi : Fin 7 �
 
 /-! ## 5. All 6 Verbatim `Nli.lean` Theorems (`RM1`) -/
 
-/-- RM1 #1: verbatim `nliRestQITNPEA5814748276 : bank_QITNPEA5814748276`. -/
-theorem nliRestQITNPEA5814748276_proved : bank_QITNPEA5814748276 := by
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  have h := rm1_close_Q_box ⟨522841, 99999999⟩ ⟨(-127562 : Int), 99999999⟩
-    0.00522841 (-0.00127562)
-    (by rw [qrToQ_eq_div]; norm_num) (by rw [qrToQ_eq_div]; norm_num)
-    bern_5814748276_QL bern_5814748276_QH h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  linarith
-
 /-- RM1 #2: verbatim `nliRestBIXPCGW9455898160 : bank_BIXPCGW9455898160`. -/
 theorem nliRestBIXPCGW9455898160_proved : bank_BIXPCGW9455898160 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h

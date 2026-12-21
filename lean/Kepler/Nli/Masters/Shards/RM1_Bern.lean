@@ -20,8 +20,6 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 0
 
-theorem bern_5814748276_QL : checkSlice7Corners cdLo_Q_L cdHi_Q_L pLo_RM1_Q_L pHi_RM1_Q_L false ⟨(522841 : Int), 99999999⟩ dZero dZero ⟨(-63781 : Int), 49999999⟩ ⟨(4927 : Int), 1999⟩ ⟨(63 : Int), 24⟩ ⟨(2 : Int), 0⟩ ⟨(15397 : Int), 6249⟩ = true := by decide +kernel
-theorem bern_5814748276_QH : checkSlice7Corners cdLo_Q_H cdHi_Q_H pLo_RM1_Q_H pHi_RM1_Q_H false ⟨(522841 : Int), 99999999⟩ dZero dZero ⟨(-63781 : Int), 49999999⟩ ⟨(63 : Int), 24⟩ ⟨(6627 : Int), 2499⟩ ⟨(2 : Int), 0⟩ ⟨(15397 : Int), 6249⟩ = true := by decide +kernel
 theorem bern_BIX9455898160_QL : checkSlice7Corners cdLo_Q_L cdHi_Q_L pLo_RM1_Q_L pHi_RM1_Q_L false ⟨(0 : Int), 0⟩ dZero dZero ⟨(569 : Int), 99999⟩ ⟨(4927 : Int), 1999⟩ ⟨(63 : Int), 24⟩ ⟨(2 : Int), 0⟩ ⟨(15397 : Int), 6249⟩ = true := by decide +kernel
 theorem bern_BIX9455898160_QH : checkSlice7Corners cdLo_Q_H cdHi_Q_H pLo_RM1_Q_H pHi_RM1_Q_H false ⟨(0 : Int), 0⟩ dZero dZero ⟨(569 : Int), 99999⟩ ⟨(63 : Int), 24⟩ ⟨(6627 : Int), 2499⟩ ⟨(2 : Int), 0⟩ ⟨(15397 : Int), 6249⟩ = true := by decide +kernel
 theorem bern_6206775865_QL : checkSlice7Corners cdLo_Q_L cdHi_Q_L pLo_RM1_Q_L pHi_RM1_Q_L false ⟨(-609451 : Int), 99999999⟩ dZero dZero ⟨(35713 : Int), 2499999⟩ ⟨(4927 : Int), 1999⟩ ⟨(63 : Int), 24⟩ ⟨(2 : Int), 0⟩ ⟨(15397 : Int), 6249⟩ = true := by decide +kernel

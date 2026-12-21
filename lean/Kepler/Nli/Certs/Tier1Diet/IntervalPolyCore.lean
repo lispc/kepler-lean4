@@ -44,20 +44,6 @@ noncomputable def tree_CJNTEFVP_1 : BernTree 6 := .leaf [(0, 1)]
 theorem hdegs_CJNTEFVP_1 : allDegsOK ps_CJNTEFVP_1 degs_CJNTEFVP_1 = true := by decide +kernel
 theorem hcert_CJNTEFVP_1 : checkBoxTree ps_CJNTEFVP_1 degs_CJNTEFVP_1 (unitBox 6) tree_CJNTEFVP_1 = true := by decide +kernel
 
-noncomputable def p_C3397113841_0 : Poly 5 :=
-  let x1 : Poly 5 := pLin 2500 1469 0
-  let x2 : Poly 5 := pLin 2500 1469 1
-  let x3 : Poly 5 := pLin 2500 1469 2
-  let x4 : Poly 5 := pConst 7056
-  let x5 : Poly 5 := pLin 2500 1469 3
-  let x6 : Poly 5 := pLin 2500 1469 4
-  pNeg (pDeltaX4 x1 x2 x3 x4 x5 x6)
-noncomputable def ps_C3397113841 : List (Poly 5) := [p_C3397113841_0]
-noncomputable def degs_C3397113841 : List (Fin 5 → Nat) := [(fin5 2 1 1 1 1)]
-noncomputable def tree_C3397113841 : BernTree 5 := .leaf [(0, 1)]
-theorem hdegs_C3397113841 : allDegsOK ps_C3397113841 degs_C3397113841 = true := by decide +kernel
-theorem hcert_C3397113841 : checkBoxTree ps_C3397113841 degs_C3397113841 (unitBox 5) tree_C3397113841 = true := by decide +kernel
-
 noncomputable def p_CFWGKMBZ_0 : Poly 6 :=
   let x1 : Poly 6 := pLin 606883225 95790839 0
   let x2 : Poly 6 := pLin 400000000 400000000 1
@@ -71,33 +57,5 @@ noncomputable def degs_CFWGKMBZ : List (Fin 6 → Nat) := [(fin6 2 2 2 2 2 2)]
 noncomputable def tree_CFWGKMBZ : BernTree 6 := .leaf [(0, 1)]
 theorem hdegs_CFWGKMBZ : allDegsOK ps_CFWGKMBZ degs_CFWGKMBZ = true := by decide +kernel
 theorem hcert_CFWGKMBZ : checkBoxTree ps_CFWGKMBZ degs_CFWGKMBZ (unitBox 6) tree_CFWGKMBZ = true := by decide +kernel
-
-noncomputable def p_CQITNPEA3725_d4_0 : Poly 6 :=
-  let x1 : Poly 6 := pLin 15172080625 2394770975 0
-  let x2 : Poly 6 := pLin 10000000000 5172326976 1
-  let x3 : Poly 6 := pLin 10000000000 5172326976 2
-  let x4 : Poly 6 := pLin 10000000000 1025000000 3
-  let x5 : Poly 6 := pLin 10000000000 5172326976 4
-  let x6 : Poly 6 := pLin 10000000000 5172326976 5
-  pDeltaX4 x1 x2 x3 x4 x5 x6
-noncomputable def ps_CQITNPEA3725_d4 : List (Poly 6) := [p_CQITNPEA3725_d4_0]
-noncomputable def degs_CQITNPEA3725_d4 : List (Fin 6 → Nat) := [(fin6 2 1 1 1 1 1)]
-noncomputable def tree_CQITNPEA3725_d4 : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_CQITNPEA3725_d4 : allDegsOK ps_CQITNPEA3725_d4 degs_CQITNPEA3725_d4 = true := by decide +kernel
-theorem hcert_CQITNPEA3725_d4 : checkBoxTree ps_CQITNPEA3725_d4 degs_CQITNPEA3725_d4 (unitBox 6) tree_CQITNPEA3725_d4 = true := by decide +kernel
-
-noncomputable def p_CQITNPEA3725_tan_0 : Poly 6 :=
-  let x1 : Poly 6 := pLin 15172080625 2394770975 0
-  let x2 : Poly 6 := pLin 10000000000 5172326976 1
-  let x3 : Poly 6 := pLin 10000000000 5172326976 2
-  let x4 : Poly 6 := pLin 10000000000 1025000000 3
-  let x5 : Poly 6 := pLin 10000000000 5172326976 4
-  let x6 : Poly 6 := pLin 10000000000 5172326976 5
-  pSub (pMul (pConst 500000) (pSq (pDeltaX4 x1 x2 x3 x4 x5 x6))) (pMul (pConst 236) (pMul x1 (pDeltaX x1 x2 x3 x4 x5 x6)))
-noncomputable def ps_CQITNPEA3725_tan : List (Poly 6) := [p_CQITNPEA3725_tan_0]
-noncomputable def degs_CQITNPEA3725_tan : List (Fin 6 → Nat) := [(fin6 4 2 2 2 2 2)]
-noncomputable def tree_CQITNPEA3725_tan : BernTree 6 := .leaf [(0, 1)]
-theorem hdegs_CQITNPEA3725_tan : allDegsOK ps_CQITNPEA3725_tan degs_CQITNPEA3725_tan = true := by decide +kernel
-theorem hcert_CQITNPEA3725_tan : checkBoxTree ps_CQITNPEA3725_tan degs_CQITNPEA3725_tan (unitBox 6) tree_CQITNPEA3725_tan = true := by decide +kernel
 
 end Kepler.Nli.Tier1Diet.IntervalPolyCore

@@ -23,7 +23,6 @@ open Kepler.Assembly
 -- 8 BernPoly LP whales (7 LP829Res + LP_2570626711)
 theorem LP3253650737_proved : lpIneqStatement_104 := LpPolyClose.LP3253650737_proved
 theorem LP8425800388_proved : lpIneqStatement_105 := LpPolyClose.LP8425800388_proved
-theorem LP2327525027_proved : lpIneqStatement_110 := LpPolyClose.LP2327525027_proved
 theorem LP9893763499_proved : lpIneqStatement_113 := LpPolyClose.LP9893763499_proved
 theorem LP8384429938_proved : lpIneqStatement_114 := LpPolyClose.LP8384429938_proved
 theorem LP6078657299_proved : lpIneqStatement_115 := LpPolyClose.LP6078657299_proved

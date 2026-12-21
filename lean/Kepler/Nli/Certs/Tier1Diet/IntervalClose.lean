@@ -25,16 +25,10 @@ namespace Kepler.Nli.Tier1Diet.IntervalClose
 
 open Kepler.Text
 
--- 5 live polynomial Interval/Cases replacements
+-- 3 live polynomial Interval/Cases replacements
 theorem mainEstimate_6184614449_proved : mainEstimate_6184614449 := IntervalPolyClose.mainEstimate_6184614449_proved
 theorem nliLp_JNTEFVP_1_proved : Kepler.Assembly.lpIneqStatement_126 := IntervalPolyClose.nliLp_JNTEFVP_1_proved
-theorem ineq_3397113841_proved :
-    ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-      2 ≤ y1 → y1 ≤ 2 * h0 → 2 ≤ y2 → y2 ≤ 2 * h0 → 2 ≤ y3 → y3 ≤ 2 * h0 →
-      3.36 ≤ y4 → y4 ≤ 3.36 → 2 ≤ y5 → y5 ≤ 2 * h0 → 2 ≤ y6 → y6 ≤ 2 * h0 →
-      delta4Y y1 y2 y3 y4 y5 y6 < 0 := IntervalPolyClose.ineq_3397113841_proved
 theorem bank_FWGKMBZ_proved : bank_FWGKMBZ := IntervalPolyClose.bank_FWGKMBZ_proved
-theorem bank_QITNPEA3725403817_proved : bank_QITNPEA3725403817 := IntervalPolyClose.bank_QITNPEA3725403817_proved
 
 -- 3 live 1D/2D transcendental Interval/Cases replacements
 theorem packIneqAWAZLDCD_proved : WAZLDCD_bank := IntervalTrans1D2DClose.packIneqAWAZLDCD_proved

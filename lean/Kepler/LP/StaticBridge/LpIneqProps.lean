@@ -41,7 +41,6 @@ public import Kepler.Text.Packing.PackDefs.DuunhorOapvion
 public import Kepler.Text.Packing.PA21.Tsk034Capstone
 
 public import Kepler.LP.StaticBridge.IdLists
-public import Kepler.Nli.Assembly.IneqPilot
 
 @[expose] public section
 
@@ -932,17 +931,6 @@ def lpIneqStatement_109 : Prop :=
     ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
     (((taum y1 y2 y3 y4 y5 y6) > ((((0.10 : ℝ) - (0.0011 : ℝ)) + ((0.115 : ℝ) * (y3 - (2 : ℝ)))) + ((0.135 : ℝ) * (y2 - (2 : ℝ))))) ∨ (y2 < y3))
 
-/-- HOL `lp_ineqs` 第 110 条 `2327525027`（ineq.hl:2183）。 -/
-def lpIneqStatement_110 : Prop :=
-  ∀ y1 y2 y3 y4 y5 y6 : ℝ,
-    ((2 : ℝ) ≤ y1 ∧ y1 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y2 ∧ y2 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y3 ∧ y3 ≤ ((2 : ℝ) * h0)) →
-    ((3.01 : ℝ) ≤ y4 ∧ y4 ≤ (3.36 : ℝ)) →
-    ((2 : ℝ) ≤ y5 ∧ y5 ≤ ((2 : ℝ) * h0)) →
-    ((2 : ℝ) ≤ y6 ∧ y6 ≤ ((2 : ℝ) * h0)) →
-    (((0 : ℝ) < (deltaY y1 y2 y3 y4 y5 y6)) ∨ ((yOfX (delta234X (((2 : ℝ) * h0) ^ (2 : ℕ)) (4 : ℝ) (4 : ℝ)) y1 y2 y3 y4 y5 y6) < (98 : ℝ)))
-
 /-- HOL `lp_ineqs` 第 111 条 `3508342905`（ineq.hl:2160）。 -/
 def lpIneqStatement_111 : Prop :=
   ∀ y1 y2 y3 y4 y5 y6 : ℝ,
@@ -1142,7 +1130,6 @@ def lpIneqTable : List (String × Prop) :=
     ("8425800388", lpIneqStatement_105),
     ("2608321088x", lpIneqStatement_108),
     ("1611600345x", lpIneqStatement_109),
-    ("2327525027", lpIneqStatement_110),
     ("3508342905", lpIneqStatement_111),
     ("5429228381", lpIneqStatement_112),
     ("9893763499", lpIneqStatement_113),
@@ -1159,7 +1146,7 @@ def lpIneqTable : List (String × Prop) :=
 def lpIneqIds : List String := lpIneqTable.map Prod.fst
 
 set_option maxRecDepth 2048 in
-theorem lpIneqTable_length : lpIneqTable.length = 73 := rfl
+theorem lpIneqTable_length : lpIneqTable.length = 72 := rfl
 
 set_option maxRecDepth 2048 in
 theorem lpIneqIds_eq : lpIneqIds = lpIneqsIds := rfl
@@ -1184,7 +1171,6 @@ def lpIneqLookup (id : String) : Option Prop := lpIneqLookupAux lpIneqTable id
   任何表外 `True` 占位。 -/
 def lpIneqProp (id : String) : Prop :=
   if id ∈ lpIneqIds then (lpIneqLookup id).getD False
-  else if id = "3397113841" then ineqProp_3397113841
   else False
 
 /-- **定义域覆盖（LP 片段）**：`lpIneqsIds` 中每个 id 都命中注册表。

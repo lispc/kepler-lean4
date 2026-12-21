@@ -348,46 +348,6 @@ theorem m_q1_sub_master :
     norm_num at hgam ⊢
     linarith
 
-/-- Reflection symmetry `(y2, y6) <-> (y3, y5)` of `gamma4fgcy` and `rad2X`. -/
-private theorem gamma4fgcy_swap23_56 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    gamma4fgcy y1 y3 y2 y4 y6 y5 lmfun = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
-  have hdih_sw : ∀ a b c d e f : ℝ, dihY a b c d e f = dihY a c b d f e := by
-    intro a b c d e f; unfold dihY dihXf
-    have ha : deltaX (a*a) (b*b) (c*c) (d*d) (e*e) (f*f) = deltaX (a*a) (c*c) (b*b) (d*d) (f*f) (e*e) := by unfold deltaX; ring
-    have hb : deltaX4 (a*a) (b*b) (c*c) (d*d) (e*e) (f*f) = deltaX4 (a*a) (c*c) (b*b) (d*d) (f*f) (e*e) := by unfold deltaX4; ring
-    rw [ha, hb]
-  have h1 := oxGenFCfg_eq_sum (pureHalfCfg (vec6 false false false false false false)) (vec6 y1 y3 y2 y4 y6 y5)
-  have h2 := oxGenFCfg_eq_sum (pureHalfCfg (vec6 false false false false false false)) (vec6 y1 y2 y3 y4 y5 y6)
-  rw [oxGenFCfg_pureHalf] at h1 h2
-  dsimp only [vec6] at h1 h2
-  have hvol : volY y1 y3 y2 y4 y6 y5 = volY y1 y2 y3 y4 y5 y6 := by
-    unfold volY volXf; congr 2; unfold deltaX; ring
-  have heq : gamma4fgcy y1 y3 y2 y4 y6 y5 lmfun / 2 = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun / 2 := by
-    rw [h1, h2]
-    simp only [pureHalfCfg, Bool.false_eq_true, ↓reduceIte, qrToQ_def,
-      Int.cast_zero, Nat.cast_zero, zero_add, zero_div, add_zero, vec6, dihYPerm]
-    have hdih4 : dihY y4 y2 y6 y1 y5 y3 = dihY y4 y3 y5 y1 y6 y2 := by
-      unfold dihY dihXf
-      have ha : deltaX (y4*y4) (y2*y2) (y6*y6) (y1*y1) (y5*y5) (y3*y3) =
-          deltaX (y4*y4) (y3*y3) (y5*y5) (y1*y1) (y6*y6) (y2*y2) := by unfold deltaX; ring
-      have hb : deltaX4 (y4*y4) (y2*y2) (y6*y6) (y1*y1) (y5*y5) (y3*y3) =
-          deltaX4 (y4*y4) (y3*y3) (y5*y5) (y1*y1) (y6*y6) (y2*y2) := by unfold deltaX4; ring
-      rw [ha, hb]
-    rw [hvol,
-        hdih_sw y1 y3 y2 y4 y6 y5, hdih_sw y3 y2 y1 y6 y5 y4, hdih_sw y2 y1 y3 y5 y4 y6,
-        hdih4]
-    ring
-  linarith
-
-private theorem rad2X_swap23_56 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    yOfX rad2X y1 y3 y2 y4 y6 y5 = yOfX rad2X y1 y2 y3 y4 y5 y6 := by
-  unfold yOfX rad2X
-  have h1 : rhoX (y1*y1) (y3*y3) (y2*y2) (y4*y4) (y6*y6) (y5*y5) =
-      rhoX (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) := by unfold rhoX; ring
-  have h2 : deltaX (y1*y1) (y3*y3) (y2*y2) (y4*y4) (y6*y6) (y5*y5) =
-      deltaX (y1*y1) (y2*y2) (y3*y3) (y4*y4) (y5*y5) (y6*y6) := by unfold deltaX; ring
-  rw [h1, h2]
-
 /-- RM3b #1: Verbatim `Nli.lean` theorem `nliRestQITNPEA1_1_0 : bank_QITNPEA1_1_0`! -/
 theorem nliRestQITNPEA1_1_0_proved : bank_QITNPEA1_1_0 := by
   intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
@@ -412,12 +372,5 @@ theorem nliRestQITNPEA1_2_0_proved : bank_QITNPEA1_2_0 := by
   rcases m_q1_sub_master y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h (by linarith [hmn.2, hp]) h3h h4l h4h h5l h5h h6l h6h with h1 | h2
   · left; linarith
   · right; exact h2
-
-/-- RM3b #3: Verbatim `Nli.lean` theorem `nliRestGLFVCVK4y4subcrit : bank_GLFVCVK4y4subcrit`! -/
-theorem nliRestGLFVCVK4y4subcrit_proved : bank_GLFVCVK4y4subcrit := by
-  intro y1 y2 y3 y4 y5 y6 h1l h1h h2l h2h h3l h3h h4l h4h h5l h5h h6l h6h
-  rcases m_q1_sub_master y1 y3 y2 y4 y6 y5 h1l h1h h3l h3h h2l h2h h4l h4h h6l h6h h5l h5h with h1 | h2
-  · left; rw [← gamma4fgcy_swap23_56]; exact h1
-  · right; right; rw [← rad2X_swap23_56]; exact h2
 
 end Kepler.Nli.Masters.RM3b_MQ1Sub

@@ -521,12 +521,6 @@ theorem nliLp_1611600345x : CertifiedIneqHolds "1611600345x" := by
   rw [ite_eq_left (by decide : "1611600345x" ∈ lpIneqIds)]
   exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP1611600345x_proved
 
-/-- lpIneqTable 键 "<id>"（lpIneqsIds[110]）。 -/
-theorem nliLp_2327525027 : CertifiedIneqHolds "2327525027" := by
-  unfold CertifiedIneqHolds lpIneqProp
-  rw [ite_eq_left (by decide : "2327525027" ∈ lpIneqIds)]
-  exact Kepler.Nli.Tier1Diet.LpWhalesClose.LP2327525027_proved
-
 /-- lpIneqTable 键 "<id>"（lpIneqsIds[111]）。 -/
 theorem nliLp_3508342905 : CertifiedIneqHolds "3508342905" :=
   Kepler.Nli.Tier1Diet.W64b5b.nliLp_3508342905
@@ -720,8 +714,6 @@ theorem nliLpIneqs : LpIneqs := by
   · exact nliLp_2608321088x
   rcases hid with rfl | hid
   · exact nliLp_1611600345x
-  rcases hid with rfl | hid
-  · exact nliLp_2327525027
   rcases hid with rfl | hid
   · exact nliLp_3508342905
   rcases hid with rfl | hid
