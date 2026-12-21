@@ -406,33 +406,14 @@ noncomputable def runSplitS7AK (maxFace : Nat) (P : PeelState) (holeIdx rot vcl 
        (some tailFrames))
     none
 
-noncomputable def tblLeg16S7A : Nat := nat_lit 150177580443695892808547322916375825249392334408628712626465504460106997189609246406776011784877990365473310242819856083954965423397541688437630767630663576026613423829715028453539900248142664605513344585524246447928733763795008395225185487249545614637280106458212736018937782982224367710256178
+/- `tblLeg16S7A`, `tblExactRS7A`, `sqV0FastS7A`, `sqExactRFastS7A`, `squanderVertexS7ExactFastK`
+   are defined in `CheckerS7AzimFast.lean` and shared here with zero duplication. -/
 noncomputable def tblTq16S7A : Nat := nat_lit 3152732435987044179476019573922517270582066759923884594456157121786336965765707371153568031427851536544114166061537857520215469391483048148678053552914827
 noncomputable def tblOpenE4S7A : Nat := nat_lit 1366079627506691901253756527629869398829423780693556353047280103864283352325710972436291271019384369508551706584332795816157687663872161839396125249231741348896083625053425621228149968776093470285431782117746461112425183140638917454781706952501247555127584150226289830581721352472476787291605741511734229771037511580761479687045386665702747523450985500612473717859643129597373887946166505274886513378198011233745772369786782591461057257915472287142578263305336560034800340851737610520542402935979302396942311713875981416575957256939383691926989262278889214343456252883593778664384494859854510931554211768688137788059665578639246443608064733432249528771769927918302792841645394266097655986059241429859232001681871603744706938977794693727383313707231455058517543270885527009410577156729071211329969226035774641893010531775413610735189671589907766561855718579867052244872145532757461394036745615142666793007886213915429053807666
-noncomputable def tblExactRS7A : Nat := nat_lit 24268870533478439653816241239385502114210725565661378694213384155536999933809272707387627641040206382992443854138020921136799912125518871264347811740929663030407771960329758073398217377418161221412061877913750252356991592935759730264267856083967810710517393593655626221218453968187742698562531810958138269805784677340496721882469009037295195582416308125197957854547366424423101688714296403835003685371558958994715395442034744829172310479597379663792429209624200118485585122013829549421535840658548036556556094138160198042677558162626285841251669293270430986441311058622529465046706086854530685811172393397657201841156789733038224375210780353285146062185394205227476893662725784733750975804135935613868538254610735029377715899110604668928
-@[inline] noncomputable def sqV0FastS7A (t q : Nat) : Nat :=
-  Bool.rec (motive := fun _ => Nat) (nat_lit 15410) (Bool.rec (motive := fun _ => Nat) (nat_lit 15410)
-    (Nat.land (Nat.shiftRight tblLeg16S7A (Nat.shiftLeft (Nat.add (Nat.shiftLeft t (nat_lit 3)) q) (nat_lit 4))) (nat_lit 65535))
-    (Nat.ble q (nat_lit 4))) (Nat.ble t (nat_lit 7))
 @[inline] noncomputable def tqOpenFastS7A (q md : Nat) : Nat :=
   Bool.rec (motive := fun _ => Nat) (nat_lit 15410) (Bool.rec (motive := fun _ => Nat) (nat_lit 15410)
     (Nat.land (Nat.shiftRight tblTq16S7A (Nat.shiftLeft (Nat.add (Nat.shiftLeft q (nat_lit 3)) md) (nat_lit 4))) (nat_lit 65535))
     (Nat.ble md (nat_lit 7))) (Nat.ble q (nat_lit 3))
-@[inline] noncomputable def sqExactRFastS7A (t q r5 r6 r deg : Nat) : Nat :=
-  Bool.rec (motive := fun _ => Nat) (nat_lit 15410) (Bool.rec (motive := fun _ => Nat)
-    (Bool.rec (motive := fun _ => Nat) (Nat.add (Nat.add (Nat.mul (nat_lit 2058) q) (Nat.mul (nat_lit 4819) r5)) (Nat.mul (nat_lit 7120) r6))
-      (Bool.rec (motive := fun _ => Nat)
-        (Bool.rec (motive := fun _ => Nat) (Nat.add (Nat.add (Nat.mul (nat_lit 2058) q) (Nat.mul (nat_lit 4819) r5)) (Nat.mul (nat_lit 7120) r6))
-          (Bool.rec (motive := fun _ => Nat) (Nat.add (Nat.add (Nat.mul (nat_lit 2058) q) (Nat.mul (nat_lit 4819) r5)) (Nat.mul (nat_lit 7120) r6))
-            (Bool.rec (motive := fun _ => Nat) (nat_lit 7655) (nat_lit 5915) (Nat.beq r6 (nat_lit 0)))
-            (Bool.rec (motive := fun _ => Bool) false (Nat.beq r (nat_lit 1)) (Nat.beq q (nat_lit 0))))
-          (Nat.beq t (nat_lit 4)))
-        (Nat.land (Nat.shiftRight tblExactRS7A (Nat.shiftLeft (Nat.add (Nat.shiftLeft (Nat.add (Nat.shiftLeft r6 (nat_lit 2)) r5) (nat_lit 4)) (Nat.add (Nat.shiftLeft t (nat_lit 2)) q)) (nat_lit 4))) (nat_lit 65535))
-        (Nat.ble t (nat_lit 3)))
-      (Bool.rec (motive := fun _ => Bool) false (Bool.rec (motive := fun _ => Bool) false (Nat.ble r6 (nat_lit 2)) (Nat.ble r (nat_lit 3))) (Nat.ble q (nat_lit 3))))
-    (Bool.rec (motive := fun _ => Nat) (nat_lit 15410) (Bool.rec (motive := fun _ => Nat) (nat_lit 13415) (nat_lit 12160) (Nat.beq r6 (nat_lit 0)))
-      (Bool.rec (motive := fun _ => Bool) false (Bool.rec (motive := fun _ => Bool) false (Nat.beq r (nat_lit 1)) (Nat.beq q (nat_lit 0))) (Nat.beq t (nat_lit 5))))
-    (Nat.beq deg (nat_lit 6))) (Bool.rec (motive := fun _ => Bool) false (Nat.ble deg (nat_lit 6)) (Nat.ble (nat_lit 3) deg))
 @[inline] noncomputable def minVOpenRFastS7A (eff t q r5 r6 r md : Nat) : Nat :=
   Bool.rec (motive := fun _ => Nat) (nat_lit 15410)
     (let mdc := Bool.rec (motive := fun _ => Nat) md (nat_lit 3) (Nat.ble md (nat_lit 3))
@@ -452,9 +433,6 @@ noncomputable def tblExactRS7A : Nat := nat_lit 24268870533478439653816241239385
          (Nat.beq md (nat_lit 5)))
        (Nat.ble (nat_lit 4) eff))
     (Bool.rec (motive := fun _ => Bool) false (Bool.rec (motive := fun _ => Bool) false (Nat.ble r6 (nat_lit 2)) (Nat.ble r (nat_lit 3))) (Nat.ble q (nat_lit 3)))
-@[inline] noncomputable def squanderVertexS7ExactFastK (t q r5 r6 : Nat) : Nat :=
-  let r := Nat.add r5 r6
-  Bool.rec (motive := fun _ => Nat) (sqExactRFastS7A t q r5 r6 r (Nat.add (Nat.add t q) r)) (sqV0FastS7A t q) (Nat.beq r (nat_lit 0))
 noncomputable def minVertexWeightS7FastK (eff t q r5 r6 hOcc : Nat) : Nat :=
   let r := Nat.add r5 r6; let md := Nat.add (Nat.add (Nat.add t q) r) hOcc
   Bool.rec (motive := fun _ => Nat) (nat_lit 15410)

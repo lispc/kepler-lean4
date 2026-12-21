@@ -299,158 +299,438 @@ private theorem azCloseOne_eq_posneg (lo hi dSh aP aN gp gn : Nat)
     · simp only [hle, decide_true, ↓reduceIte]
     · simp only [hle, decide_false, Bool.false_eq_true, ↓reduceIte]
 
-private theorem azCloseConstC_succ (lo hi n aP aN gp gn : Nat) (k : Nat → Nat → Nat → Nat → Bool) :
-    azCloseConstC lo hi (n + 1) aP aN gp gn k =
-      Bool.casesOn (Nat.beq aP 0)
-        (let pos := Nat.land aP azMask64
-         let neg := Nat.land aN azMask64
-         Bool.casesOn (Nat.beq pos neg)
-           (Bool.casesOn (Nat.ble pos neg)
-             (azCloseConstC lo hi n (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) gp (Nat.add gn (Nat.mul (Nat.sub pos neg) hi)) k)
-             (azCloseConstC lo hi n (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) (Nat.add gp (Nat.mul (Nat.sub neg pos) lo)) gn k))
-           (azCloseConstC lo hi n (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) gp gn k))
-        (Bool.casesOn (Nat.beq aN 0)
-          (let neg := Nat.land aN azMask64
-           Bool.casesOn (Nat.beq neg 0)
-             (azCloseConstC lo hi n 0 (Nat.shiftRight aN 64) (Nat.add gp (Nat.mul neg lo)) gn k)
-             (azCloseConstC lo hi n 0 (Nat.shiftRight aN 64) gp gn k))
-          (k 0 0 gp gn)) := rfl
+/-! ## §2b Zero-Tuple CPS Finish Helpers (`AzD4`) & Exact Closed-Vertex Weight Proof -/
 
-private theorem azCloseConstC_eq (lo hi n aP aN gp gn : Nat)
+theorem azScanFinalsU_eq (fs : List (List Nat)) (fi nd fsq fTbl vcPack : Nat)
     (k : Nat → Nat → Nat → Nat → Bool) :
-    azCloseConstC lo hi n aP aN gp gn k = azCloseConst n lo hi true 0 aP aN gp gn k := by
-  induction n generalizing aP aN gp gn with
-  | zero => rfl
-  | succ n ih =>
-    rw [azCloseConstC_succ]
-    change _ = azCloseOne lo hi true 0 aP aN gp gn fun aP' aN' gp' gn' =>
-      azCloseConst n lo hi true 0 aP' aN' gp' gn' k
-    cases hp0 : Nat.beq aP 0 with
-    | false =>
-      rw [azCloseOne_eq_posneg, az_nadd_zero]; dsimp only
-      cases hpn : Nat.beq (Nat.land aP azMask64) (Nat.land aN azMask64) with
-      | true =>
-        simp only [Nat.beq_eq.mp hpn, ↓reduceIte]; exact ih _ _ _ _
-      | false =>
-        have hne : Nat.land aP azMask64 ≠ Nat.land aN azMask64 := az_beq_false_iff_ne.mp hpn
-        rw [ite_eq_right hne]
-        cases hle : Nat.ble (Nat.land aP azMask64) (Nat.land aN azMask64)
-        · rw [ite_eq_right (fun h => by rw [Nat.ble_eq.mpr h] at hle; cases hle)]; exact ih _ _ _ _
-        · rw [ite_eq_left (Nat.ble_eq.mp hle)]; exact ih _ _ _ _
-    | true =>
-      have haP : aP = 0 := Nat.beq_eq.mp hp0; subst haP
-      cases hn0 : Nat.beq aN 0 with
-      | true =>
-        have haN : aN = 0 := Nat.beq_eq.mp hn0; subst haN
-        dsimp only
-        rw [show azCloseOne lo hi true 0 0 0 gp gn (fun aP' aN' gp' gn' => azCloseConst n lo hi true 0 aP' aN' gp' gn' k) =
-          azCloseConst n lo hi true 0 0 0 gp gn k by rw [azCloseOne_eq_posneg]; simp]
-        exact (azCloseConst_zero n lo hi true gp gn k).symm
-      | false =>
-        rw [azCloseOne_eq_posneg]
-        simp only [show Nat.land 0 azMask64 = 0 from rfl, show Nat.shiftRight 0 64 = 0 from rfl, az_nadd_zero]
-        cases hg : Nat.beq (Nat.land aN azMask64) 0 with
-        | true => simp only [Nat.beq_eq.mp hg, ↓reduceIte]; exact ih 0 _ _ _
-        | false =>
-          have hne : Nat.land aN azMask64 ≠ 0 := az_beq_false_iff_ne.mp hg
-          simp only [hne.symm, Nat.zero_le, ↓reduceIte]; exact ih 0 _ _ _
+    azScanFinalsU fs fi nd fTbl vcPack k =
+      let r := azScanFinalsC fs fi nd fsq fTbl vcPack
+      k r.1 r.2.1 r.2.2.2.1 r.2.2.2.2 := by
+  induction fs generalizing fi nd fsq fTbl vcPack with
+  | nil => rfl
+  | cons f fs ih =>
+    unfold azScanFinalsU azScanFinalsC
+    rcases f with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨g, _ | htail⟩⟩⟩⟩⟩⟩ <;>
+      exact ih ..
 
-private theorem azCloseConst_eq_skip (n lo hi aP aN gp gn : Nat)
-    (heq : Nat.land aP (Nat.sub (Nat.shiftLeft 1 (Nat.mul 64 n)) 1) =
-           Nat.land aN (Nat.sub (Nat.shiftLeft 1 (Nat.mul 64 n)) 1))
-    (k : Nat → Nat → Nat → Nat → Bool) :
+theorem azPackMasksU_eq (sF sT : Nat) (fs : List (List Nat))
+    (fi64 off64 fM aC tM tC : Nat) (k : Nat → Nat → Nat → Nat → Bool) :
+    azPackMasksU sF sT fs fi64 off64 fM aC tM tC k =
+      let r := azPackMasksC sF sT fs fi64 off64 fM aC tM tC
+      k r.1 r.2.1 r.2.2.1 r.2.2.2 := by
+  induction fs generalizing fi64 off64 fM aC tM tC with
+  | nil => rfl
+  | cons f fs ih =>
+    unfold azPackMasksU azPackMasksC
+    rcases f with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨g, _ | htail⟩⟩⟩⟩⟩⟩ <;>
+      exact ih ..
+
+private theorem sqV0FastS7A_chk_s :
+    (List.range 8).all (fun t => (List.range 5).all (fun q =>
+      Nat.beq (sqV0FastS7A t q) (squanderVertexFast t q))) = true := by decide +kernel
+
+private theorem sqExactRFastS7A_chk_s :
+    (List.range 7).all (fun t => (List.range 4).all (fun q => (List.range 4).all (fun r5 =>
+      (List.range 3).all (fun r6 =>
+        if r5 + r6 = 0 then true
+        else Nat.beq (sqExactRFastS7A t q r5 r6 (r5 + r6) (t + q + (r5 + r6))) (squanderVertexS7Exact t q r5 r6))))) = true := by
+  decide +kernel
+
+theorem squanderVertexS7ExactFastK_eq_minW0 (eff t q r5 r6 : Nat) :
+    squanderVertexS7ExactFastK t q r5 r6 = minVertexWeightS7 eff ⟨t, q, r5, r6⟩ 0 := by
+  unfold squanderVertexS7ExactFastK minVertexWeightS7; dsimp only
+  have hdeg_eq : t + q + r5 + r6 + 0 = t + q + (r5 + r6) := by omega
+  have hdeg_eq2 : Nat.add (Nat.add t q) (Nat.add r5 r6) = t + q + (r5 + r6) := rfl
+  rw [hdeg_eq, hdeg_eq2]
+  cases hr0 : Nat.beq (Nat.add r5 r6) 0 with
+  | true =>
+    have hz : r5 + r6 = 0 := Nat.beq_eq.mp hr0
+    have h5 : r5 = 0 := by omega
+    have h6 : r6 = 0 := by omega
+    subst h5; subst h6
+    simp only [Nat.add_zero, show Nat.blt 0 0 = false from rfl, Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.beq_refl, squanderVertexS7Exact]
+    by_cases h7 : t + q ≤ 7
+    · have hnb7 : Nat.blt 7 (t + q) = false := by cases h : Nat.blt 7 _; rfl; have := Nat.blt_eq.mp h; omega
+      simp only [hnb7, Bool.false_eq_true, ↓reduceIte]
+      by_cases hq4 : q ≤ 4
+      · exact Nat.eq_of_beq_eq_true (List.all_eq_true.mp (List.all_eq_true.mp sqV0FastS7A_chk_s t (List.mem_range.mpr (by omega))) q (List.mem_range.mpr (by omega)))
+      · have hq4f : Nat.ble q 4 = false := az_ble_eq_false (by omega)
+        have hq_c : q = 5 ∨ q = 6 ∨ q = 7 := by omega
+        unfold sqV0FastS7A; rw [hq4f]; rcases hq_c with rfl | rfl | rfl
+        · have hc : (List.range 3).all (fun t => Nat.beq (squanderVertexFast t 5) 15410) = true := by decide +kernel
+          have := Nat.eq_of_beq_eq_true (List.all_eq_true.mp hc t (List.mem_range.mpr (by omega))); cases Nat.ble t 7 <;> exact this.symm
+        · have hc : (List.range 2).all (fun t => Nat.beq (squanderVertexFast t 6) 15410) = true := by decide +kernel
+          have := Nat.eq_of_beq_eq_true (List.all_eq_true.mp hc t (List.mem_range.mpr (by omega))); cases Nat.ble t 7 <;> exact this.symm
+        · have : t = 0 := by omega
+          subst this; decide +kernel
+    · have hblt7 : Nat.blt 7 (t + q) = true := Nat.blt_eq.mpr (by omega)
+      simp only [hblt7, ↓reduceIte]; unfold sqV0FastS7A
+      by_cases ht7 : t ≤ 7
+      · by_cases hq4 : q ≤ 4
+        · have hc : (List.range 8).all (fun t => (List.range 5).all (fun q => if 7 < t + q then Nat.beq (sqV0FastS7A t q) 15410 else true)) = true := by decide +kernel
+          have h := List.all_eq_true.mp (List.all_eq_true.mp hc t (List.mem_range.mpr (by omega))) q (List.mem_range.mpr (by omega))
+          have hlt7 : (7 < t + q) = True := eq_true (by omega)
+          simp only [hlt7, ↓reduceIte] at h; unfold sqV0FastS7A at h; exact Nat.eq_of_beq_eq_true h
+        · rw [show Nat.ble t 7 = true from Nat.ble_eq.mpr ht7, show Nat.ble q 4 = false from az_ble_eq_false (by change 4 < q; omega)]; rfl
+      · rw [show Nat.ble t 7 = false from az_ble_eq_false (by change 7 < t; omega)]; rfl
+  | false =>
+    have hnz : r5 + r6 ≠ 0 := az_beq_false_iff_ne.mp hr0
+    have hrpos : Nat.blt 0 (r5 + r6) = true := Nat.blt_eq.mpr (by omega)
+    simp only [hrpos, Bool.true_and, Nat.beq_refl, ↓reduceIte]
+    by_cases h6 : t + q + (r5 + r6) ≤ 6
+    · have hnb7 : Nat.blt 7 (t + q + (r5 + r6)) = false := by cases h : Nat.blt 7 _; rfl; have := Nat.blt_eq.mp h; omega
+      have hnb6 : Nat.blt 6 (t + q + (r5 + r6)) = false := by cases h : Nat.blt 6 _; rfl; have := Nat.blt_eq.mp h; omega
+      simp only [hnb7, hnb6, Bool.false_eq_true, ↓reduceIte]
+      by_cases h3 : 3 ≤ t + q + (r5 + r6)
+      · have hdef_all : ∀ (a b c d : Nat), (3 < b ∨ 3 < c + d ∨ 2 < d) →
+            ((if Nat.beq (a + b + (c + d)) 6 = true then
+                match a, b, c, d with | 5, 0, 1, 0 => 12160 | 5, 0, 0, 1 => 13415 | _, _, _, _ => 15410
+              else
+                match a, b, c, d with
+                  | 2, 0, 1, 0 => 6553 | 2, 0, 0, 1 => 8854 | 3, 1, 1, 0 => 8963 | 3, 1, 0, 1 => 10284
+                  | 2, 2, 1, 0 => 13466 | 2, 2, 0, 1 => 14787 | 2, 1, 2, 0 => 14392 | 2, 1, 1, 1 => 15410
+                  | 2, 1, 0, 2 => 15410 | 1, 3, 1, 0 => 15410 | 1, 3, 0, 1 => 15410 | 4, 0, 1, 0 => 5915
+                  | 4, 0, 0, 1 => 7655 | 3, 0, 2, 0 => 11819 | 2, 0, 2, 0 => 9916 | 2, 0, 3, 0 => 15410
+                  | 3, 0, 1, 1 => 12714 | 0, 3, 1, 0 => 11555 | _, _, _, _ => 2058 * b + 4819 * c + 7120 * d) =
+              Bool.rec (2058 * b + 4819 * c + 7120 * d) 15410 (Nat.beq (a + b + (c + d)) 6)) := by
+          intro a b c d hout
+          cases Nat.beq (a + b + (c + d)) 6 <;> simp only [↓reduceIte, Bool.false_eq_true] <;> (split <;> first | rfl | omega)
+        have hout_eq : ∀ (hout : 3 < q ∨ 3 < r5 + r6 ∨ 2 < r6),
+            sqExactRFastS7A t q r5 r6 (Nat.add r5 r6) (Nat.add (Nat.add t q) (Nat.add r5 r6)) =
+              Bool.rec (2058 * q + 4819 * r5 + 7120 * r6) 15410 (Nat.beq (t + q + (r5 + r6)) 6) := by
+          intro hout
+          have ht5 : Nat.beq t 5 = false := az_beq_false_of_ne (by omega)
+          have hcond : Bool.rec (motive := fun _ => Bool) false (Bool.rec (motive := fun _ => Bool) false (Nat.ble r6 2) (Nat.ble (Nat.add r5 r6) 3)) (Nat.ble q 3) = false := by
+            rcases hout with hq | hr | hr6
+            · rw [az_ble_eq_false hq]
+            · change Bool.rec false (Bool.rec false (Nat.ble r6 2) (Nat.ble (r5 + r6) 3)) (Nat.ble q 3) = false
+              rw [az_ble_eq_false hr]; cases Nat.ble q 3 <;> rfl
+            · change Bool.rec false (Bool.rec false (Nat.ble r6 2) (Nat.ble (r5 + r6) 3)) (Nat.ble q 3) = false
+              rw [az_ble_eq_false hr6]; cases Nat.ble q 3 <;> cases Nat.ble (r5 + r6) 3 <;> rfl
+          have hcond6 : Bool.rec (motive := fun _ => Bool) false (Bool.rec (motive := fun _ => Bool) false (Nat.beq (Nat.add r5 r6) 1) (Nat.beq q 0)) (Nat.beq t 5) = false := by rw [ht5]
+          unfold sqExactRFastS7A
+          rw [show Nat.ble 3 (Nat.add (Nat.add t q) (Nat.add r5 r6)) = true from Nat.ble_eq.mpr h3,
+              show Nat.ble (Nat.add (Nat.add t q) (Nat.add r5 r6)) 6 = true from Nat.ble_eq.mpr h6, hcond, hcond6]
+          rfl
+        have hblt3 : Nat.blt (t + q + (r5 + r6)) 3 = false := by cases h : Nat.blt _ 3; rfl; have := Nat.blt_eq.mp h; omega
+        have hgt6 : Nat.blt 6 (t + q + (r5 + r6)) = false := by cases h : Nat.blt 6 _; rfl; have := Nat.blt_eq.mp h; omega
+        have hsolve : ∀ (hout : 3 < q ∨ 3 < r5 + r6 ∨ 2 < r6),
+            sqExactRFastS7A t q r5 r6 (Nat.add r5 r6) (Nat.add (Nat.add t q) (Nat.add r5 r6)) = squanderVertexS7Exact t q r5 r6 := by
+          intro hout; rw [hout_eq hout, ← hdef_all t q r5 r6 hout]; unfold squanderVertexS7Exact
+          cases r5 <;> cases r6 <;> try exact absurd rfl hnz
+          all_goals simp only [hblt3, hgt6, Bool.false_or, Bool.false_eq_true, ↓reduceIte]; rfl
+        by_cases hq3 : q ≤ 3
+        · by_cases hr3 : r5 + r6 ≤ 3
+          · by_cases hr6 : r6 ≤ 2
+            · have hchk := List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp sqExactRFastS7A_chk_s
+                t (List.mem_range.mpr (by omega))) q (List.mem_range.mpr (by omega))) r5 (List.mem_range.mpr (by omega))) r6 (List.mem_range.mpr (by omega))
+              have hne : (r5 + r6 = 0) = False := eq_false hnz
+              simp only [hne, ↓reduceIte] at hchk; exact Nat.eq_of_beq_eq_true hchk
+            · exact hsolve (Or.inr (Or.inr (by omega)))
+          · exact hsolve (Or.inr (Or.inl (by omega)))
+        · exact hsolve (Or.inl (by omega))
+      · unfold sqExactRFastS7A squanderVertexS7Exact
+        have hlt3 : Nat.ble 3 (t + q + (r5 + r6)) = false := az_ble_eq_false (by omega)
+        have hblt3 : Nat.blt (t + q + (r5 + r6)) 3 = true := Nat.blt_eq.mpr (by omega)
+        rw [show Nat.ble 3 (t + q + (r5 + r6)) = false from hlt3]
+        cases r5 <;> cases r6 <;> simp only [Nat.add_zero, Bool.true_or, ↓reduceIte, hblt3] at * <;> try exact absurd rfl hnz
+        all_goals rfl
+    · have hgt6 : 6 < t + q + (r5 + r6) := by omega
+      have hnb6 : Nat.ble (t + q + (r5 + r6)) 6 = false := az_ble_eq_false hgt6
+      have hr_rhs : (if Nat.blt 7 (t + q + (r5 + r6)) = true then squanderTarget else if Nat.blt 6 (t + q + (r5 + r6)) = true then squanderTarget else squanderVertexS7Exact t q r5 r6) = 15410 := by
+        rw [show Nat.blt 6 (t + q + (r5 + r6)) = true from Nat.blt_eq.mpr hgt6]; cases Nat.blt 7 (t + q + (r5 + r6)) <;> rfl
+      rw [hr_rhs]; unfold sqExactRFastS7A; rw [show Nat.ble (t + q + (r5 + r6)) 6 = false from hnb6]; cases Nat.ble 3 (t + q + (r5 + r6)) <;> rfl
+
+/-! ## §2c `azD1C` / `azCl*C` / `azCloseConstSumD4` / `azCloseTauFD4` / `azCloseDartsD4` Equivalences -/
+
+private theorem azD1C_eq (pos neg sp sn : Nat) (k : Nat → Nat → Bool) :
+    azD1C pos neg sp sn k =
+      if pos ≤ neg then k (sp + (neg - pos)) sn else k sp (sn + (pos - neg)) := by
+  unfold azD1C; by_cases heq : pos = neg
+  · subst heq; simp [Nat.beq_refl]
+  · rw [az_beq_false_of_ne heq]; cases hle : Nat.ble neg pos
+    · have hlt : pos < neg := by
+        cases Nat.lt_or_ge pos neg with
+        | inl h => exact h
+        | inr h => have := Nat.ble_eq.mpr h; rw [this] at hle; cases hle
+      simp [Nat.le_of_lt hlt]
+    · have hle' : neg ≤ pos := Nat.ble_eq.mp hle
+      have hgt : ¬ pos ≤ neg := by omega
+      simp [hgt]
+
+private theorem azLand_mask_of_lt {x s : Nat} (hx : x < 2 ^ s) :
+    Nat.land x (Nat.sub (Nat.shiftLeft 1 s) 1) = x := by
+  rw [az_nat_land_mask_eq_mod, Nat.mod_eq_of_lt hx]
+
+private theorem azShr_lt {x a b : Nat} (hx : x < 2 ^ (a + b)) :
+    Nat.shiftRight x a < 2 ^ b := by
+  rw [az_shr_eq_div_pow, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos a)]
+  rwa [Nat.mul_comm, ← Nat.pow_add]
+
+private theorem azLand_mask64_of_lt {x : Nat} (hx : x < 2 ^ 64) :
+    Nat.land x azMask64 = x :=
+  azLand_mask_of_lt hx
+
+private theorem azShr_zero_of_lt {x s : Nat} (hx : x < 2 ^ s) :
+    Nat.shiftRight x s = 0 := by
+  rw [az_shr_eq_div_pow]; exact Nat.div_eq_of_lt hx
+
+theorem azShr_add (x a b : Nat) :
+    Nat.shiftRight (Nat.shiftRight x a) b = Nat.shiftRight x (a + b) := by
+  rw [az_shr_eq_div_pow, az_shr_eq_div_pow, az_shr_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add]
+
+private def azColSumGo : Nat → Nat → Nat → Nat → Nat → (Nat → Nat → Nat → Nat → Bool) → Bool
+  | 0, p, nv, sp, sn, k => k p nv sp sn
+  | m + 1, p, nv, sp, sn, k =>
+    if Nat.land p azMask64 ≤ Nat.land nv azMask64 then
+      azColSumGo m (Nat.shiftRight p 64) (Nat.shiftRight nv 64) (sp + (Nat.land nv azMask64 - Nat.land p azMask64)) sn k
+    else
+      azColSumGo m (Nat.shiftRight p 64) (Nat.shiftRight nv 64) sp (sn + (Nat.land p azMask64 - Nat.land nv azMask64)) k
+
+private theorem azCloseConst_to_colSum (n lo hi aP aN gp gn : Nat) (k : Nat → Nat → Nat → Nat → Bool) :
     azCloseConst n lo hi true 0 aP aN gp gn k =
-    k (Nat.shiftRight aP (Nat.mul 64 n)) (Nat.shiftRight aN (Nat.mul 64 n)) gp gn := by
-  induction n generalizing aP aN with
-  | zero =>
-    change k aP aN gp gn = k (aP >>> 0) (aN >>> 0) gp gn
-    simp [Nat.shiftRight_zero]
-  | succ n ih =>
-    rw [az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod] at heq
-    have hmod64 : aP % 2 ^ 64 = aN % 2 ^ 64 := by
-      have hdiv : 2 ^ Nat.mul 64 (n + 1) = 2 ^ 64 * 2 ^ (64 * n) := by change 2 ^ (64 * (n + 1)) = _; rw [Nat.mul_succ, Nat.pow_add, Nat.mul_comm]
-      have h1 := congrArg (· % 2 ^ 64) heq; rw [hdiv, Nat.mod_mul_right_mod, Nat.mod_mul_right_mod] at h1; exact h1
-    have hmod_rest : (aP >>> 64) % 2 ^ (64 * n) = (aN >>> 64) % 2 ^ (64 * n) := by
-      rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
-      have hdiv : 2 ^ Nat.mul 64 (n + 1) = 2 ^ 64 * 2 ^ (64 * n) := by change 2 ^ (64 * (n + 1)) = _; rw [Nat.mul_succ, Nat.pow_add, Nat.mul_comm]
-      have h1 := congrArg (· / 2 ^ 64) heq; rw [hdiv, Nat.mod_mul_right_div_self, Nat.mod_mul_right_div_self] at h1; exact h1
-    change azCloseOne lo hi true 0 aP aN gp gn (fun aP' aN' gp' gn' => azCloseConst n lo hi true 0 aP' aN' gp' gn' k) = _
-    rw [azCloseOne_eq_posneg]
-    have hland : Nat.land aP azMask64 = Nat.land aN azMask64 := by
-      have hm : azMask64 = Nat.sub (Nat.shiftLeft 1 64) 1 := rfl; rw [hm, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod]; exact hmod64
-    simp only [az_nadd_zero, hland, ↓reduceIte]
-    rw [ih (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) (by rw [az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod]; exact hmod_rest)]
-    have hsh : ∀ x, Nat.shiftRight (Nat.shiftRight x 64) (Nat.mul 64 n) = Nat.shiftRight x (Nat.mul 64 (n + 1)) := fun x => by
-      change (x >>> 64) >>> (64 * n) = x >>> (64 * (n + 1)); rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add, Nat.mul_succ, Nat.add_comm]
-    rw [hsh aP, hsh aN]
-private noncomputable def azCloseBlkAux (lo hi rem : Nat) (k : Nat → Nat → Nat → Nat → Bool) : Nat → Nat → Nat → Nat → Nat → Bool
-  | 0, aP, aN, gp, gn => azCloseConstC lo hi rem aP aN gp gn k
-  | b + 1, aP, aN, gp, gn =>
-    Bool.casesOn (Nat.beq aP 0) (Bool.casesOn (Nat.beq (Nat.land aP azMask512) (Nat.land aN azMask512))
-      (azCloseConstC lo hi 8 aP aN gp gn (azCloseBlkAux lo hi rem k b)) (azCloseBlkAux lo hi rem k b (Nat.shiftRight aP 512) (Nat.shiftRight aN 512) gp gn))
-      (Bool.casesOn (Nat.beq aN 0) (azCloseConstC lo hi 8 0 aN gp gn (azCloseBlkAux lo hi rem k b)) (k 0 0 gp gn))
-
-private theorem azCloseConstBlkC_eq (lo hi n aP aN gp gn : Nat)
-    (k : Nat → Nat → Nat → Nat → Bool) :
-    azCloseConstBlkC lo hi n aP aN gp gn k = azCloseConst n lo hi true 0 aP aN gp gn k := by
-  have hn : n = Nat.shiftRight n 3 * 8 + Nat.land n 7 := by
-    change n = (n >>> 3) * 8 + (n &&& 7)
-    rw [Nat.shiftRight_eq_div_pow, show (7 : Nat) = 2 ^ 3 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-    change n = n / 8 * 8 + n % 8; omega
-  have hdef : ∀ b x y g1 g2,
-      Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Bool)
-        (fun aP aN gp gn => azCloseConstC lo hi (Nat.land n 7) aP aN gp gn k)
-        (fun _ ih aP aN gp gn =>
-          Bool.casesOn (Nat.beq aP 0)
-            (Bool.casesOn (Nat.beq (Nat.land aP azMask512) (Nat.land aN azMask512))
-              (azCloseConstC lo hi 8 aP aN gp gn ih)
-              (ih (Nat.shiftRight aP 512) (Nat.shiftRight aN 512) gp gn))
-            (Bool.casesOn (Nat.beq aN 0)
-              (azCloseConstC lo hi 8 0 aN gp gn ih)
-              (k 0 0 gp gn))) b x y g1 g2 = azCloseBlkAux lo hi (Nat.land n 7) k b x y g1 g2 := by
-    intro b; induction b with
+      azColSumGo n aP aN 0 0 fun p nv sp sn => k p nv (gp + sp * lo) (gn + sn * hi) := by
+  have hgen : ∀ n aP aN sp sn,
+      azCloseConst n lo hi true 0 aP aN (gp + sp * lo) (gn + sn * hi) k =
+        azColSumGo n aP aN sp sn fun p nv sp sn => k p nv (gp + sp * lo) (gn + sn * hi) := by
+    intro n; induction n with
     | zero => intros; rfl
-    | succ b ih =>
-      intro x y g1 g2
-      have hih : (fun a b' c d => Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Bool)
-          (fun aP aN gp gn => azCloseConstC lo hi (Nat.land n 7) aP aN gp gn k)
-          (fun _ ih aP aN gp gn =>
-            Bool.rec
-              (Bool.rec (azCloseConstC lo hi 8 aP aN gp gn ih)
-                (ih (Nat.shiftRight aP 512) (Nat.shiftRight aN 512) gp gn)
-                (Nat.beq (Nat.land aP azMask512) (Nat.land aN azMask512)))
-              (Bool.rec (azCloseConstC lo hi 8 0 aN gp gn ih) (k 0 0 gp gn) (Nat.beq aN 0))
-              (Nat.beq aP 0)) b a b' c d) = azCloseBlkAux lo hi (Nat.land n 7) k b :=
-        funext fun _ => funext fun _ => funext fun _ => funext fun _ => ih _ _ _ _
-      cases Nat.beq x 0 <;> simp only [azCloseBlkAux, Bool.false_eq_true, ↓reduceIte, hih]
-  conv => rhs; rw [hn, azCloseConst_add]
-  have hblk : ∀ b aP aN gp gn,
-      azCloseBlkAux lo hi (Nat.land n 7) k b aP aN gp gn =
-      azCloseConst (b * 8) lo hi true 0 aP aN gp gn (fun aP' aN' gp' gn' => azCloseConst (Nat.land n 7) lo hi true 0 aP' aN' gp' gn' k) := by
+    | succ n ih =>
+      intro aP aN sp sn
+      change azCloseOne lo hi true 0 aP aN (gp + sp * lo) (gn + sn * hi) _ = _
+      rw [azCloseOne_eq_posneg]; simp only [az_nadd_zero, azColSumGo]
+      split
+      · rename_i heq; rw [ite_eq_left (Nat.le_of_eq heq), heq, Nat.sub_self, Nat.add_zero]; exact ih _ _ _ _
+      · split
+        · change azCloseConst n lo hi true 0 _ _ ((gp + sp * lo) + _ * lo) _ k = _
+          rw [Nat.add_assoc, ← Nat.add_mul]; exact ih (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) (sp + (Nat.land aN azMask64 - Nat.land aP azMask64)) sn
+        · change azCloseConst n lo hi true 0 _ _ _ ((gn + sn * hi) + _ * hi) k = _
+          rw [Nat.add_assoc, ← Nat.add_mul]; exact ih (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) sp (sn + (Nat.land aP azMask64 - Nat.land aN azMask64))
+  simpa using hgen n aP aN 0 0
+
+private theorem azColSumGo_add (m n aP aN sp sn : Nat) (k : Nat → Nat → Nat → Nat → Bool) :
+    azColSumGo (m + n) aP aN sp sn k =
+      azColSumGo m aP aN sp sn fun p nv sp sn => azColSumGo n p nv sp sn k := by
+  induction m generalizing aP aN sp sn with
+  | zero => simp [azColSumGo]
+  | succ m ih => rw [Nat.succ_add]; simp only [azColSumGo]; split <;> exact ih _ _ _ _
+
+private theorem azColSumGo_eq (m aP aN sp sn : Nat) (heq : aP = aN) (k : Nat → Nat → Nat → Nat → Bool) :
+    azColSumGo m aP aN sp sn k = k (Nat.shiftRight aP (m * 64)) (Nat.shiftRight aN (m * 64)) sp sn := by
+  subst heq; induction m generalizing aP with
+  | zero => simp [azColSumGo, Nat.shiftRight_zero]
+  | succ m ih =>
+    simp only [azColSumGo, Nat.le_refl, ↓reduceIte, Nat.sub_self, Nat.add_zero, ih, azShr_add]
+    rw [show 64 + m * 64 = (m + 1) * 64 by omega]
+
+private theorem azColSumGo_mask_eq (m aP aN sp sn : Nat) (k : Nat → Nat → Nat → Nat → Bool)
+    (hk : ∀ p1 n1 p2 n2 sp sn, k p1 n1 sp sn = k p2 n2 sp sn) :
+    azColSumGo m (Nat.land aP (Nat.sub (Nat.shiftLeft 1 (m * 64)) 1))
+                  (Nat.land aN (Nat.sub (Nat.shiftLeft 1 (m * 64)) 1)) sp sn k =
+      azColSumGo m aP aN sp sn k := by
+  induction m generalizing aP aN sp sn with
+  | zero => exact hk _ _ _ _ _ _
+  | succ m ih =>
+    have hmod : ∀ x, Nat.land (Nat.land x (Nat.sub (Nat.shiftLeft 1 ((m + 1) * 64)) 1)) azMask64 = Nat.land x azMask64 := fun x => by
+      have hm : azMask64 = Nat.sub (Nat.shiftLeft 1 64) 1 := rfl
+      rw [hm, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod,
+          show (m + 1) * 64 = 64 + m * 64 by omega, Nat.pow_add, Nat.mod_mul_right_mod]
+    have hshr : ∀ x, Nat.shiftRight (Nat.land x (Nat.sub (Nat.shiftLeft 1 ((m + 1) * 64)) 1)) 64 =
+        Nat.land (Nat.shiftRight x 64) (Nat.sub (Nat.shiftLeft 1 (m * 64)) 1) := fun x => by
+      rw [az_nat_land_mask_eq_mod, az_shr_eq_div_pow, az_shr_eq_div_pow, az_nat_land_mask_eq_mod,
+          show (m + 1) * 64 = 64 + m * 64 by omega, Nat.pow_add, Nat.mod_mul_right_div_self]
+    simp only [azColSumGo, hmod, hshr]; split <;> exact ih _ _ _ _
+
+private theorem azCl3C_eq (aP aN sp sn : Nat) (hP : aP < 2 ^ 192) (hN : aN < 2 ^ 192) (k : Nat → Nat → Bool) :
+    azCl3C aP aN sp sn k = azColSumGo 3 aP aN sp sn (fun _ _ => k) := by
+  have h1s : ∀ p n a b, Nat.land (Nat.shiftRight (Nat.shiftRight p 64) 64) azMask64 = Nat.shiftRight (Nat.shiftRight p 64) 64 →
+      Nat.land (Nat.shiftRight (Nat.shiftRight n 64) 64) azMask64 = Nat.shiftRight (Nat.shiftRight n 64) 64 →
+      azD1C (Nat.shiftRight (Nat.shiftRight p 64) 64) (Nat.shiftRight (Nat.shiftRight n 64) 64) a b k =
+      azColSumGo 1 (Nat.shiftRight (Nat.shiftRight p 64) 64) (Nat.shiftRight (Nat.shiftRight n 64) 64) a b (fun _ _ => k) := fun _ _ _ _ hp hn => by
+    rw [azD1C_eq, azColSumGo, hp, hn]; split <;> rfl
+  have hp2 : Nat.land (Nat.shiftRight (Nat.shiftRight aP 64) 64) azMask64 = Nat.shiftRight (Nat.shiftRight aP 64) 64 :=
+    azLand_mask64_of_lt (by rw [azShr_add]; exact azShr_lt (a := 128) (b := 64) hP)
+  have hn2 : Nat.land (Nat.shiftRight (Nat.shiftRight aN 64) 64) azMask64 = Nat.shiftRight (Nat.shiftRight aN 64) 64 :=
+    azLand_mask64_of_lt (by rw [azShr_add]; exact azShr_lt (a := 128) (b := 64) hN)
+  have h2s : ∀ a b, Bool.casesOn (Nat.beq (Nat.shiftRight aP 64) (Nat.shiftRight aN 64))
+      (azD1C (Nat.land (Nat.shiftRight aP 64) azMask64) (Nat.land (Nat.shiftRight aN 64) azMask64) a b fun a' b' =>
+        azD1C (Nat.shiftRight (Nat.shiftRight aP 64) 64) (Nat.shiftRight (Nat.shiftRight aN 64) 64) a' b' k) (k a b) =
+      azColSumGo 2 (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) a b (fun _ _ => k) := fun a b => by
+    cases h1 : Nat.beq (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) with
+    | true => change k a b = _; exact (azColSumGo_eq 2 _ _ a b (Nat.beq_eq.mp h1) (fun _ _ => k)).symm
+    | false => dsimp only; rw [azD1C_eq]; simp only [azColSumGo]; split <;> exact h1s aP aN _ _ hp2 hn2
+  unfold azCl3C; rw [azD1C_eq]; simp only [azColSumGo]; split <;> exact h2s _ _
+
+private theorem azCl4C_eq (aP aN sp sn : Nat) (hP : aP < 2 ^ 256) (hN : aN < 2 ^ 256) (k : Nat → Nat → Bool) :
+    azCl4C aP aN sp sn k = azColSumGo 4 aP aN sp sn (fun _ _ => k) := by
+  have hp3 : Nat.land (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP 64) 64) 64) azMask64 = Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP 64) 64) 64 :=
+    azLand_mask64_of_lt (by rw [azShr_add, azShr_add]; exact azShr_lt hP)
+  have hn3 : Nat.land (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN 64) 64) 64) azMask64 = Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN 64) 64) 64 :=
+    azLand_mask64_of_lt (by rw [azShr_add, azShr_add]; exact azShr_lt hN)
+  have h1s : ∀ a b, azD1C (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP 64) 64) 64) (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN 64) 64) 64) a b k =
+      azColSumGo 1 (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP 64) 64) 64) (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN 64) 64) 64) a b (fun _ _ => k) := fun a b => by
+    rw [azD1C_eq, azColSumGo, hp3, hn3]; split <;> rfl
+  have h2s : ∀ a b, Bool.casesOn (Nat.beq (Nat.shiftRight (Nat.shiftRight aP 64) 64) (Nat.shiftRight (Nat.shiftRight aN 64) 64))
+      (azD1C (Nat.land (Nat.shiftRight (Nat.shiftRight aP 64) 64) azMask64) (Nat.land (Nat.shiftRight (Nat.shiftRight aN 64) 64) azMask64) a b fun a' b' =>
+        azD1C (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP 64) 64) 64) (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN 64) 64) 64) a' b' k) (k a b) =
+      azColSumGo 2 (Nat.shiftRight (Nat.shiftRight aP 64) 64) (Nat.shiftRight (Nat.shiftRight aN 64) 64) a b (fun _ _ => k) := fun a b => by
+    cases h2 : Nat.beq (Nat.shiftRight (Nat.shiftRight aP 64) 64) (Nat.shiftRight (Nat.shiftRight aN 64) 64) with
+    | true => change k a b = _; exact (azColSumGo_eq 2 _ _ a b (Nat.beq_eq.mp h2) (fun _ _ => k)).symm
+    | false => dsimp only; rw [azD1C_eq]; simp only [azColSumGo]; split <;> exact h1s _ _
+  have h3s : ∀ a b, Bool.casesOn (Nat.beq (Nat.shiftRight aP 64) (Nat.shiftRight aN 64))
+      (azD1C (Nat.land (Nat.shiftRight aP 64) azMask64) (Nat.land (Nat.shiftRight aN 64) azMask64) a b fun a' b' =>
+        Bool.casesOn (Nat.beq (Nat.shiftRight (Nat.shiftRight aP 64) 64) (Nat.shiftRight (Nat.shiftRight aN 64) 64))
+          (azD1C (Nat.land (Nat.shiftRight (Nat.shiftRight aP 64) 64) azMask64) (Nat.land (Nat.shiftRight (Nat.shiftRight aN 64) 64) azMask64) a' b' fun a'' b'' =>
+            azD1C (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP 64) 64) 64) (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN 64) 64) 64) a'' b'' k) (k a' b')) (k a b) =
+      azColSumGo 3 (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) a b (fun _ _ => k) := fun a b => by
+    cases h1 : Nat.beq (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) with
+    | true => change k a b = _; exact (azColSumGo_eq 3 _ _ a b (Nat.beq_eq.mp h1) (fun _ _ => k)).symm
+    | false => dsimp only; rw [azD1C_eq]; simp only [azColSumGo]; split <;> exact h2s _ _
+  unfold azCl4C
+  cases h0 : Nat.beq aP aN with
+  | true => change k sp sn = _; exact (azColSumGo_eq 4 _ _ sp sn (Nat.beq_eq.mp h0) (fun _ _ => k)).symm
+  | false => dsimp only; rw [azD1C_eq]; simp only [azColSumGo]; split <;> exact h3s _ _
+
+private theorem azColSumGo_fix_pn (m x y sp sn : Nat) (f : Nat → Nat → Nat → Nat → Bool) :
+    azColSumGo m x y sp sn f =
+      azColSumGo m x y sp sn (fun _ _ a b => f (Nat.shiftRight x (m * 64)) (Nat.shiftRight y (m * 64)) a b) := by
+  induction m generalizing x y sp sn f with
+  | zero => simp [azColSumGo, Nat.shiftRight_zero]
+  | succ m ih =>
+    simp only [azColSumGo]; split <;>
+      (rw [ih]; congr 1; funext _ _ a b; simp only [azShr_add, show 64 + m * 64 = (m + 1) * 64 by omega])
+
+private theorem azCl5C_eq (aP aN sp sn : Nat) (hP : aP < 2 ^ 320) (hN : aN < 2 ^ 320) (k : Nat → Nat → Bool) :
+    azCl5C aP aN sp sn k = azColSumGo 5 aP aN sp sn (fun _ _ => k) := by
+  unfold azCl5C
+  have hl : ∀ x, Nat.land x azMask256 < 2 ^ 256 := fun x => by
+    rw [show azMask256 = Nat.sub (Nat.shiftLeft 1 256) 1 from rfl, az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (Nat.two_pow_pos 256)
+  rw [azCl4C_eq _ _ _ _ (hl aP) (hl aN), show (5 : Nat) = 4 + 1 from rfl, azColSumGo_add 4 1,
+      show Nat.land aP azMask256 = Nat.land aP (Nat.sub (Nat.shiftLeft 1 (4 * 64)) 1) from rfl,
+      show Nat.land aN azMask256 = Nat.land aN (Nat.sub (Nat.shiftLeft 1 (4 * 64)) 1) from rfl,
+      azColSumGo_mask_eq 4 aP aN sp sn _ (fun _ _ _ _ _ _ => rfl)]
+  conv => rhs; rw [azColSumGo_fix_pn 4 aP aN sp sn]
+  congr 1; funext _ _ sp' sn'
+  rw [azD1C_eq, azColSumGo, azLand_mask64_of_lt (azShr_lt (a := 256) (b := 64) hP), azLand_mask64_of_lt (azShr_lt (a := 256) (b := 64) hN)]
+  split <;> rfl
+
+private theorem azCl6C_eq (aP aN sp sn : Nat) (hP : aP < 2 ^ 384) (hN : aN < 2 ^ 384) (k : Nat → Nat → Bool) :
+    azCl6C aP aN sp sn k = azColSumGo 6 aP aN sp sn (fun _ _ => k) := by
+  unfold azCl6C
+  have hl : ∀ x, Nat.land x azMask256 < 2 ^ 256 := fun x => by
+    rw [show azMask256 = Nat.sub (Nat.shiftLeft 1 256) 1 from rfl, az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (Nat.two_pow_pos 256)
+  rw [azCl4C_eq _ _ _ _ (hl aP) (hl aN), show (6 : Nat) = 4 + 2 from rfl, azColSumGo_add 4 2,
+      show Nat.land aP azMask256 = Nat.land aP (Nat.sub (Nat.shiftLeft 1 (4 * 64)) 1) from rfl,
+      show Nat.land aN azMask256 = Nat.land aN (Nat.sub (Nat.shiftLeft 1 (4 * 64)) 1) from rfl,
+      azColSumGo_mask_eq 4 aP aN sp sn _ (fun _ _ _ _ _ _ => rfl)]
+  conv => rhs; rw [azColSumGo_fix_pn 4 aP aN sp sn]
+  congr 1; funext _ _ sp' sn'
+  have hp5 : Nat.land (Nat.shiftRight (Nat.shiftRight aP 256) 64) azMask64 = Nat.shiftRight (Nat.shiftRight aP 256) 64 :=
+    azLand_mask64_of_lt (by rw [azShr_add]; exact azShr_lt (a := 320) (b := 64) (by simpa using hP))
+  have hn5 : Nat.land (Nat.shiftRight (Nat.shiftRight aN 256) 64) azMask64 = Nat.shiftRight (Nat.shiftRight aN 256) 64 :=
+    azLand_mask64_of_lt (by rw [azShr_add]; exact azShr_lt (a := 320) (b := 64) (by simpa using hN))
+  rw [azD1C_eq]
+  change (if _ then azD1C _ _ _ _ k else azD1C _ _ _ _ k) =
+    (if _ then azColSumGo 1 _ _ _ _ (fun _ _ => k) else azColSumGo 1 _ _ _ _ (fun _ _ => k))
+  split <;> (rw [azD1C_eq]; unfold azColSumGo; rw [hp5, hn5]; split <;> rfl)
+
+private theorem azCloseConstSumD4_eq (n aP aN : Nat) (k : Nat → Nat → Bool) :
+    azCloseConstSumD4 n aP aN k = azColSumGo n aP aN 0 0 (fun _ _ => k) := by
+  unfold azCloseConstSumD4
+  have hrem_lt : Nat.land n 3 < 4 := by
+    rw [show (3 : Nat) = Nat.sub (Nat.shiftLeft 1 2) 1 from rfl, az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (by decide)
+  have hn : n = Nat.shiftRight n 2 * 4 + Nat.land n 3 := by
+    change n = (n >>> 2) * 4 + (n &&& 3)
+    rw [Nat.shiftRight_eq_div_pow, show (3 : Nat) = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+    change n = n / 4 * 4 + n % 4; omega
+  have hm_lt : ∀ x m, m < 4 → Nat.land x (Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft m 6)) 1) < 2 ^ 256 := fun x m hm => by
+    rw [az_nat_land_mask_eq_mod]
+    exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _)) (az_pow_le_pow (by change m <<< 6 ≤ 256; rw [Nat.shiftLeft_eq]; omega))
+  have htail : ∀ p nv sp sn,
+      Bool.casesOn (Nat.beq (Nat.land n 3) 0)
+        (let m := Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft (Nat.land n 3) 6)) 1
+         azCl4C (Nat.land p m) (Nat.land nv m) sp sn k) (k sp sn) =
+      azColSumGo (Nat.land n 3) p nv sp sn (fun _ _ => k) := fun p nv sp sn => by
+    cases hr : Nat.beq (Nat.land n 3) 0 with
+    | true => rw [Nat.beq_eq.mp hr]; rfl
+    | false =>
+      dsimp only; rw [azCl4C_eq _ _ _ _ (hm_lt p _ hrem_lt) (hm_lt nv _ hrem_lt)]
+      have hpad : ∀ r, r ≤ 4 → ∀ x y s1 s2,
+          x < 2 ^ (r * 64) → y < 2 ^ (r * 64) →
+          azColSumGo 4 x y s1 s2 (fun _ _ => k) = azColSumGo r x y s1 s2 (fun _ _ => k) := by
+        intro r hle x y s1 s2 hx hy
+        rw [show (4 : Nat) = r + (4 - r) by omega, azColSumGo_add r (4 - r)]
+        have hgo0 : ∀ d x' y' s1' s2', x' = 0 → y' = 0 → azColSumGo d x' y' s1' s2' (fun _ _ => k) = k s1' s2' := by
+          intro d; induction d with | zero => intros; rfl | succ d ih => intro _ _ _ _ hx' hy'; subst hx'; subst hy'; simp [azColSumGo]; exact ih 0 0 _ _ rfl rfl
+        have hshr_bnd : ∀ r' x' y' s1' s2', x' < 2 ^ (r' * 64) → y' < 2 ^ (r' * 64) →
+            azColSumGo r' x' y' s1' s2' (fun p' n' a b => azColSumGo (4 - r) p' n' a b (fun _ _ => k)) =
+            azColSumGo r' x' y' s1' s2' (fun _ _ => k) := by
+          intro r'; induction r' with
+          | zero => intro x' y' s1' s2' hx' hy'; simp at hx' hy'; simp [azColSumGo, hgo0 _ _ _ _ _ hx' hy']
+          | succ r' ih =>
+            intro x' y' s1' s2' hx' hy'
+            have hsx : Nat.shiftRight x' 64 < 2 ^ (r' * 64) := azShr_lt (by rwa [show 64 + r' * 64 = (r' + 1) * 64 by omega])
+            have hsy : Nat.shiftRight y' 64 < 2 ^ (r' * 64) := azShr_lt (by rwa [show 64 + r' * 64 = (r' + 1) * 64 by omega])
+            simp only [azColSumGo]; split <;> exact ih _ _ _ _ hsx hsy
+        exact hshr_bnd r x y s1 s2 hx hy
+      have hm_eq : Nat.shiftLeft (Nat.land n 3) 6 = Nat.land n 3 * 64 := by change (n &&& 3) <<< 6 = (n &&& 3) * 64; rw [Nat.shiftLeft_eq]
+      rw [hm_eq, hpad (Nat.land n 3) (Nat.le_of_lt hrem_lt) _ _ _ _
+            (by rw [az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (Nat.two_pow_pos _))
+            (by rw [az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (Nat.two_pow_pos _))]
+      exact azColSumGo_mask_eq (Nat.land n 3) p nv sp sn _ (fun _ _ _ _ _ _ => rfl)
+  have hsh4 : ∀ x y s1 s2 (f : Nat → Nat → Nat → Nat → Bool),
+      azColSumGo 4 x y s1 s2 f = azColSumGo 4 x y s1 s2 (fun _ _ a b => f (Nat.shiftRight x 256) (Nat.shiftRight y 256) a b) := by
+    have hsh : ∀ m x y s1 s2 (f : Nat → Nat → Nat → Nat → Bool),
+        azColSumGo m x y s1 s2 f = azColSumGo m x y s1 s2 (fun _ _ a b => f (Nat.shiftRight x (m * 64)) (Nat.shiftRight y (m * 64)) a b) := by
+      intro m; induction m with
+      | zero => intros; simp [azColSumGo, Nat.shiftRight_zero]
+      | succ m ihm =>
+        intro x y s1 s2 f; simp only [azColSumGo]; split <;> (rw [ihm]; congr 1; funext _ _ a b; simp only [azShr_add, show 64 + m * 64 = (m + 1) * 64 by omega])
+    exact hsh 4
+  have hblk : ∀ b p nv sp sn,
+      Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Bool)
+        (fun p nv sp sn => Bool.casesOn (Nat.beq (Nat.land n 3) 0) (let m := Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft (Nat.land n 3) 6)) 1; azCl4C (Nat.land p m) (Nat.land nv m) sp sn k) (k sp sn))
+        (fun _ ih p nv sp sn =>
+          Bool.casesOn (Nat.beq p nv)
+            (let pL := Nat.land p azMask256; let nL := Nat.land nv azMask256; let pR := Nat.shiftRight p 256; let nR := Nat.shiftRight nv 256
+             Bool.casesOn (Nat.beq pL nL) (azCl4C pL nL sp sn (ih pR nR)) (ih pR nR sp sn)) (k sp sn)) b p nv sp sn =
+      azColSumGo (b * 4 + Nat.land n 3) p nv sp sn (fun _ _ => k) := by
     intro b; induction b with
-    | zero => intros; exact azCloseConstC_eq _ _ _ _ _ _ _ _
+    | zero => intro p nv sp sn; simp only [Nat.zero_mul, Nat.zero_add]; exact htail p nv sp sn
     | succ b ih =>
-      intro aP aN gp gn; unfold azCloseBlkAux
-      rw [show (b + 1) * 8 = 8 + b * 8 by omega, azCloseConst_add]
-      cases hp0 : Nat.beq aP 0 with
-      | false =>
-        cases heq : Nat.beq (Nat.land aP azMask512) (Nat.land aN azMask512) with
-        | false =>
-          change azCloseConstC lo hi 8 aP aN gp gn _ = _
-          rw [azCloseConstC_eq]; congr 1; funext _ _ _ _; exact ih _ _ _ _
-        | true =>
-          change azCloseBlkAux lo hi (Nat.land n 7) k b _ _ _ _ = _
-          rw [azCloseConst_eq_skip 8 lo hi aP aN gp gn (Nat.beq_eq.mp heq)]; exact ih _ _ _ _
+      intro p nv sp sn
+      rw [show (b + 1) * 4 + Nat.land n 3 = 4 + (b * 4 + Nat.land n 3) by omega, azColSumGo_add 4]
+      dsimp only
+      cases hp : Nat.beq p nv with
       | true =>
-        have haP : aP = 0 := Nat.beq_eq.mp hp0; subst haP
-        cases hn0 : Nat.beq aN 0 with
-        | false =>
-          change azCloseConstC lo hi 8 0 aN gp gn _ = _
-          rw [azCloseConstC_eq]; congr 1; funext _ _ _ _; exact ih _ _ _ _
+        dsimp only; rw [azColSumGo_eq 4 _ _ _ _ (Nat.beq_eq.mp hp)]
+        have hsh_eq : Nat.shiftRight p (4 * 64) = Nat.shiftRight nv (4 * 64) := by rw [Nat.beq_eq.mp hp]
+        exact (azColSumGo_eq (b * 4 + Nat.land n 3) _ _ sp sn hsh_eq (fun _ _ => k)).symm
+      | false =>
+        dsimp only
+        have hm : azMask256 = Nat.sub (Nat.shiftLeft 1 (4 * 64)) 1 := rfl
+        have hl : ∀ x, Nat.land x azMask256 < 2 ^ 256 := fun x => by rw [hm, az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (Nat.two_pow_pos 256)
+        have hrest_eq : azColSumGo 4 p nv sp sn (fun p' n' a b' => azColSumGo (b * 4 + Nat.land n 3) p' n' a b' (fun _ _ => k)) =
+            azColSumGo 4 p nv sp sn (fun _ _ a b' =>
+              Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Bool)
+                (fun p nv sp sn => Bool.casesOn (Nat.beq (Nat.land n 3) 0) (let m := Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft (Nat.land n 3) 6)) 1; azCl4C (Nat.land p m) (Nat.land nv m) sp sn k) (k sp sn))
+                (fun _ ih p nv sp sn =>
+                  Bool.casesOn (Nat.beq p nv)
+                    (let pL := Nat.land p azMask256; let nL := Nat.land nv azMask256; let pR := Nat.shiftRight p 256; let nR := Nat.shiftRight nv 256
+                     Bool.casesOn (Nat.beq pL nL) (azCl4C pL nL sp sn (ih pR nR)) (ih pR nR sp sn)) (k sp sn))
+                b (Nat.shiftRight p 256) (Nat.shiftRight nv 256) a b') := by
+          rw [hsh4 p nv sp sn]; congr 1; funext _ _ a b'; exact (ih _ _ a b').symm
+        rw [hrest_eq]
+        cases hL : Nat.beq (Nat.land p azMask256) (Nat.land nv azMask256) with
         | true =>
-          have haN : aN = 0 := Nat.beq_eq.mp hn0; subst haN
-          change k 0 0 gp gn = _; rw [azCloseConst_zero, azCloseConst_zero, azCloseConst_zero]
-  exact (hdef (Nat.shiftRight n 3) aP aN gp gn).trans (hblk _ _ _ _ _)
+          dsimp only; rw [← azColSumGo_mask_eq 4 p nv sp sn _ (fun _ _ _ _ _ _ => rfl), ← hm,
+                          azColSumGo_eq 4 _ _ sp sn (Nat.beq_eq.mp hL)]
+        | false =>
+          dsimp only; rw [azCl4C_eq _ _ sp sn (hl p) (hl nv), hm,
+                          azColSumGo_mask_eq 4 p nv sp sn _ (fun _ _ _ _ _ _ => rfl)]
+  have hblk_eq : azColSumGo (Nat.shiftRight n 2 * 4 + Nat.land n 3) aP aN 0 0 (fun _ _ => k) = _ :=
+    (hblk (Nat.shiftRight n 2) aP aN 0 0).symm
+  rw [← hn] at hblk_eq; exact hblk_eq.symm
 
 /-! ## §3 Closed Face Table `fTbl` & Vertex Counter `vcPack` Specifications -/
 
@@ -1109,7 +1389,7 @@ private theorem azAddFaceVertSlot_eq_masks (v base col mult : Nat) (us : List Na
     rw [azCombShl, azCombC, show (if v = u then 1 else 0) = if decide (v = u) = true then 1 else 0 by by_cases h : v = u <;> simp [h],
         ← hadd_b hit (decide (v = u)) (azFaceCMask us v)]
 
-private theorem azPackMasksC_spec (nv sF sT : Nat) (fs : List (List Nat)) (fi acc : Nat)
+theorem azPackMasksC_spec (nv sF sT : Nat) (fs : List (List Nat)) (fi acc : Nat)
     (hvf : azValidFinals nv fs = true) (hnv : nv ≤ 15)
     (hcolF : (acc + (fs.map List.length).sum) * 64 ≤ sF) (hcolT : (fi + fs.length) * 64 ≤ sT)
     (fD fC fT fTC : Nat → Nat) (fM aC tM tC cBound cTBound : Nat)
@@ -1315,104 +1595,337 @@ private theorem azCloseFaceDarts_zero (isR : Bool) (fs : List (List Nat)) (gp gn
     unfold azCloseFaceDarts; dsimp only
     rw [azCloseConst_zero]; exact ih gp gn
 
-private theorem azCloseTauFTblC_succ (dSh nf fTbl aP aN gp gn : Nat) (k : Nat → Nat → Nat → Nat → Bool) :
-    azCloseTauFTblC dSh (nf + 1) fTbl aP aN gp gn k =
-      let pos := Nat.land aP azMask64
-      let neg := Nat.add (Nat.land aN azMask64) dSh
-      Bool.casesOn (Nat.beq pos neg)
-        (Bool.casesOn (Nat.ble pos neg)
-          (azCloseTauFTblC dSh nf (Nat.shiftRight fTbl 64) (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) gp (Nat.add gn (Nat.mul (Nat.sub pos neg) azTgtSC)) k)
-          (azCloseTauFTblC dSh nf (Nat.shiftRight fTbl 64) (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) (Nat.add gp (Nat.mul (Nat.sub neg pos) (azFaceLoSC (Nat.land fTbl 7)))) gn k))
-        (azCloseTauFTblC dSh nf (Nat.shiftRight fTbl 64) (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) gp gn k) := rfl
-
-private theorem azCloseTauFTblC_eq (dSh : Nat) (fs : List (List Nat)) (fTbl aP aN gp gn : Nat)
-    (k : Nat → Nat → Nat → Nat → Bool)
+private theorem azCloseTauFD4_eq (dSh : Nat) (fs : List (List Nat)) (fTbl aP aN gp gn : Nat)
+    (k : Nat → Nat → Bool)
     (hlens : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (fs[i]'hi).length) :
-    azCloseTauFTblC dSh fs.length fTbl aP aN gp gn k =
-    azCloseTauF dSh fs aP aN gp gn k := by
-  induction fs generalizing fTbl aP aN gp gn with
-  | nil => rfl
-  | cons f fs ih =>
-    have h0 : Nat.land fTbl 7 = f.length := by
-      have h := hlens 0 (Nat.zero_lt_succ fs.length); simp only [Nat.zero_mul, List.getElem_cons_zero] at h; exact h
-    have hrest : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight (Nat.shiftRight fTbl 64) (i * 64)) 7 = (fs[i]'hi).length := by
-      intro i hi; have h1 := hlens (i + 1) (by simp only [List.length_cons]; omega); simp only [List.getElem_cons_succ] at h1
-      rwa [az_shr_eq_div_pow, az_shr_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add, show 64 + i * 64 = (i + 1) * 64 by omega, ← az_shr_eq_div_pow]
-    simp only [List.length_cons, azCloseTauFTblC_succ, azCloseTauF, azCloseOne_eq_posneg, az_listLenAux_eq_len, Nat.zero_add, h0]
-    by_cases hpn : Nat.land aP azMask64 = Nat.add (Nat.land aN azMask64) dSh
-    · rw [Nat.beq_eq.mpr hpn, ite_eq_left hpn]; exact ih (Nat.shiftRight fTbl 64) _ _ _ _ hrest
-    · rw [az_beq_false_of_ne hpn, ite_eq_right hpn]; dsimp only
-      cases hle : Nat.ble (Nat.land aP azMask64) (Nat.add (Nat.land aN azMask64) dSh)
-      · rw [ite_eq_right (fun h => by rw [Nat.ble_eq.mpr h] at hle; cases hle)]; exact ih (Nat.shiftRight fTbl 64) _ _ _ _ hrest
-      · rw [ite_eq_left (Nat.ble_eq.mp hle)]; exact ih (Nat.shiftRight fTbl 64) _ _ _ _ hrest
+    azCloseTauFD4 dSh fs.length fTbl aP aN gp gn k =
+    azCloseTauF dSh fs aP aN gp gn (fun _ _ gp' gn' => k gp' gn') := by
+  have hgen : ∀ (fs : List (List Nat)) (fTbl aP aN gp sPos : Nat)
+      (hl : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (fs[i]'hi).length),
+      Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Nat → Bool)
+        (fun _ _ _ gp sPos => k gp (Nat.add gn (Nat.mul sPos azTgtSC)))
+        (fun _ ih ft p nv gp sPos =>
+          let pos := Nat.land p azMask64; let neg := Nat.add (Nat.land nv azMask64) dSh
+          Bool.casesOn (Nat.beq pos neg)
+            (Bool.casesOn (Nat.ble neg pos)
+              (ih (Nat.shiftRight ft 64) (Nat.shiftRight p 64) (Nat.shiftRight nv 64) (Nat.add gp (Nat.mul (Nat.sub neg pos) (azFaceLoSC (Nat.land ft 7)))) sPos)
+              (ih (Nat.shiftRight ft 64) (Nat.shiftRight p 64) (Nat.shiftRight nv 64) gp (Nat.add sPos (Nat.sub pos neg))))
+            (ih (Nat.shiftRight ft 64) (Nat.shiftRight p 64) (Nat.shiftRight nv 64) gp sPos))
+        fs.length fTbl aP aN gp sPos =
+      azCloseTauF dSh fs aP aN gp (gn + sPos * azTgtSC) (fun _ _ gp' gn' => k gp' gn') := by
+    intro fs; induction fs with
+    | nil => intro _ _ _ gp sPos _; rfl
+    | cons f fs ih =>
+      intro fTbl aP aN gp sPos hl
+      have h0 : Nat.land fTbl 7 = f.length := by
+        have h := hl 0 (Nat.zero_lt_succ fs.length); simp only [Nat.zero_mul, Nat.shiftRight_zero, List.getElem_cons_zero] at h; exact h
+      have hrest : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight (Nat.shiftRight fTbl 64) (i * 64)) 7 = (fs[i]'hi).length := by
+        intro i hi; have h1 := hl (i + 1) (by simp only [List.length_cons]; omega); simp only [List.getElem_cons_succ] at h1
+        rwa [azShr_add, show 64 + i * 64 = (i + 1) * 64 by omega]
+      simp only [List.length_cons, azCloseTauF, azCloseOne_eq_posneg, az_listLenAux_eq_len, Nat.zero_add, h0]
+      by_cases hpn : Nat.land aP azMask64 = Nat.add (Nat.land aN azMask64) dSh
+      · rw [Nat.beq_eq.mpr hpn, ite_eq_left hpn]; exact ih _ _ _ _ _ hrest
+      · rw [az_beq_false_of_ne hpn, ite_eq_right hpn]; dsimp only
+        cases hle : Nat.ble (Nat.add (Nat.land aN azMask64) dSh) (Nat.land aP azMask64)
+        · have hlt : Nat.land aP azMask64 ≤ Nat.add (Nat.land aN azMask64) dSh := by
+            cases Nat.lt_or_ge (Nat.add (Nat.land aN azMask64) dSh) (Nat.land aP azMask64) with
+            | inl h => have := Nat.ble_eq.mpr (Nat.le_of_lt h); rw [this] at hle; cases hle
+            | inr h => exact h
+          rw [ite_eq_left hlt]; exact ih _ _ _ _ _ hrest
+        · have hge : Nat.add (Nat.land aN azMask64) dSh ≤ Nat.land aP azMask64 := Nat.ble_eq.mp hle
+          have hngt : ¬ Nat.land aP azMask64 ≤ Nat.add (Nat.land aN azMask64) dSh := by omega
+          rw [ite_eq_right hngt]
+          have h := ih (Nat.shiftRight fTbl 64) (Nat.shiftRight aP 64) (Nat.shiftRight aN 64) gp (sPos + (Nat.land aP azMask64 - Nat.add (Nat.land aN azMask64) dSh)) hrest
+          rw [Nat.add_mul, ← Nat.add_assoc] at h; exact h
+  unfold azCloseTauFD4
+  simpa using hgen fs fTbl aP aN gp 0 hlens
 
-private theorem azCloseDartsTblC_succ (isR : Bool) (nf fTbl aP aN gp gn : Nat) (k : Nat → Nat → Nat → Nat → Bool) :
-    azCloseDartsTblC isR (nf + 1) fTbl aP aN gp gn k =
-      Bool.casesOn (Nat.beq aP 0)
-        (let fk := Nat.land fTbl 7; let is3 := Nat.beq fk 3
-         let lo := Bool.casesOn is3 1150000 852000
-         let hi := Bool.casesOn isR (Bool.casesOn is3 3141593 1893000) (Bool.casesOn is3 3693000 2226000)
-         azCloseConstC lo hi fk aP aN gp gn (fun aP' aN' gp' gn' => azCloseDartsTblC isR nf (Nat.shiftRight fTbl 64) aP' aN' gp' gn' k))
-        (Bool.casesOn (Nat.beq aN 0)
-          (let fk := Nat.land fTbl 7; let is3 := Nat.beq fk 3
-           let lo := Bool.casesOn is3 1150000 852000
-           let hi := Bool.casesOn isR (Bool.casesOn is3 3141593 1893000) (Bool.casesOn is3 3693000 2226000)
-           azCloseConstC lo hi fk 0 aN gp gn (fun aP' aN' gp' gn' => azCloseDartsTblC isR nf (Nat.shiftRight fTbl 64) aP' aN' gp' gn' k))
-          (k 0 0 gp gn)) := rfl
+private theorem azColSumGo_shift_acc (m p nv x1 y1 x2 y2 : Nat) (f : Nat → Nat → Bool) :
+    azColSumGo m p nv (x1 + x2) (y1 + y2) (fun _ _ a b => f a b) =
+    azColSumGo m p nv x2 y2 (fun _ _ a b => f (x1 + a) (y1 + b)) := by
+  induction m generalizing p nv x2 y2 with
+  | zero => rfl
+  | succ m ih => simp only [azColSumGo]; split <;> (simpa only [Nat.add_assoc] using ih ..)
 
-private theorem azCloseDartsTblC_eq (isR : Bool) (fs : List (List Nat)) (fTbl aP aN gp gn : Nat)
-    (k : Nat → Nat → Nat → Nat → Bool)
-    (hlens : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (fs[i]'hi).length) :
-    azCloseDartsTblC isR fs.length fTbl aP aN gp gn k =
-    azCloseFaceDarts isR fs aP aN gp gn k := by
-  induction fs generalizing fTbl aP aN gp gn with
-  | nil => rfl
-  | cons f fs ih =>
-    have h0 : Nat.land fTbl 7 = f.length := by
-      have h := hlens 0 (Nat.zero_lt_succ fs.length); simp only [Nat.zero_mul, List.getElem_cons_zero] at h; exact h
-    have hrest : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight (Nat.shiftRight fTbl 64) (i * 64)) 7 = (fs[i]'hi).length := by
-      intro i hi; have h1 := hlens (i + 1) (by simp only [List.length_cons]; omega); simp only [List.getElem_cons_succ] at h1
-      rwa [az_shr_eq_div_pow, az_shr_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add, show 64 + i * 64 = (i + 1) * 64 by omega, ← az_shr_eq_div_pow]
-    simp only [List.length_cons, azCloseDartsTblC_succ, azCloseFaceDarts, az_listLenAux_eq_len, Nat.zero_add, h0]
-    have hlo : ∀ b : Bool, Bool.rec 1150000 852000 b = if b = true then 852000 else 1150000 := fun b => by cases b <;> rfl
-    have hhi : ∀ b : Bool, Bool.rec (Bool.rec 3141593 1893000 b) (Bool.rec 3693000 2226000 b) isR =
-        if isR = true then if b = true then 2226000 else 3693000 else if b = true then 1893000 else 3141593 := fun b => by cases isR <;> cases b <;> rfl
-    cases hp0 : Nat.beq aP 0 with
-    | false =>
-      simp only [hlo, hhi, Bool.false_eq_true, ↓reduceIte, azCloseConstC_eq]
-      congr 1; exact funext fun _ => funext fun _ => funext fun _ => funext fun _ => ih _ _ _ _ _ hrest
+private theorem azColSumGo_and_left (m x y s1 s2 : Nat) (P : Bool) (f : Nat → Nat → Bool) :
+    azColSumGo m x y s1 s2 (fun _ _ a b => Bool.and P (f a b)) =
+    Bool.and P (azColSumGo m x y s1 s2 (fun _ _ a b => f a b)) := by
+  induction m generalizing x y s1 s2 with
+  | zero => rfl
+  | succ m ih => simp only [azColSumGo]; split <;> exact ih ..
+
+private theorem azCloseDartsD4_eq (isR : Bool) (fs : List (List Nat)) (fTbl aP aN gp gn : Nat)
+    (k : Nat → Nat → Bool)
+    (hlens : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (fs[i]'hi).length)
+    (hbounds : ∀ i (hi : i < fs.length), 3 ≤ (fs[i]'hi).length ∧ (fs[i]'hi).length ≤ 6) :
+    azCloseDartsD4 isR fs.length fTbl aP aN gp gn k =
+    azCloseFaceDarts isR fs aP aN gp gn (fun _ _ gp' gn' => k gp' gn') := by
+  let hi3 : Nat := Bool.casesOn isR 1893000 2226000
+  let hiN : Nat := Bool.casesOn isR 3141593 3693000
+  have hclo_step : ∀ (kk : Nat) (mk : Nat) (hm : mk = Nat.sub (Nat.shiftLeft 1 (kk * 64)) 1)
+      (clFn : Nat → Nat → Nat → Nat → (Nat → Nat → Bool) → Bool)
+      (hcl : ∀ p n s1 s2 f, p < 2 ^ (kk * 64) → n < 2 ^ (kk * 64) → clFn p n s1 s2 f = azColSumGo kk p n s1 s2 (fun _ _ => f))
+      (x y s1 s2 : Nat) (cont : Nat → Nat → Bool),
+      Bool.casesOn (Nat.beq (Nat.land x mk) (Nat.land y mk))
+        (clFn (Nat.land x mk) (Nat.land y mk) s1 s2 cont) (cont s1 s2) =
+      azColSumGo kk x y s1 s2 (fun _ _ => cont) := by
+    intro kk mk hm clFn hcl x y s1 s2 cont
+    have hl : ∀ z, Nat.land z mk < 2 ^ (kk * 64) := fun z => by rw [hm, az_nat_land_mask_eq_mod]; exact Nat.mod_lt _ (Nat.two_pow_pos _)
+    cases hL : Nat.beq (Nat.land x mk) (Nat.land y mk) with
     | true =>
-      have haP : aP = 0 := Nat.beq_eq.mp hp0; subst haP
-      cases hn0 : Nat.beq aN 0 with
+      dsimp only; rw [← azColSumGo_mask_eq kk x y s1 s2 (fun _ _ => cont) (fun _ _ _ _ _ _ => rfl), ← hm,
+                      azColSumGo_eq kk _ _ _ _ (Nat.beq_eq.mp hL)]
+    | false =>
+      dsimp only; rw [hcl _ _ _ _ _ (hl x) (hl y), hm]
+      exact azColSumGo_mask_eq kk x y s1 s2 _ (fun _ _ _ _ _ _ => rfl)
+  have hgen : ∀ (fs : List (List Nat)) (fTbl aP aN sN3 sP3 sNN sPN : Nat)
+      (hl : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (fs[i]'hi).length)
+      (hb : ∀ i (hi : i < fs.length), 3 ≤ (fs[i]'hi).length ∧ (fs[i]'hi).length ≤ 6),
+      Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat → Nat → Nat → Nat → Bool)
+        (fun _ _ _ sN3 sP3 sNN sPN =>
+          k (Nat.add (Nat.add gp (Nat.mul sN3 852000)) (Nat.mul sNN 1150000))
+            (Nat.add (Nat.add gn (Nat.mul sP3 hi3)) (Nat.mul sPN hiN)))
+        (fun _ ih ft p nv sN3 sP3 sNN sPN =>
+          Bool.casesOn (Nat.beq p nv)
+            (let fk := Nat.land ft 7; let ft' := Nat.shiftRight ft 64
+             Bool.casesOn (Nat.beq fk 3)
+               (Bool.casesOn (Nat.beq fk 4)
+                 (Bool.casesOn (Nat.beq fk 5)
+                   (let pL := Nat.land p azMask384; let nL := Nat.land nv azMask384
+                    Bool.casesOn (Nat.beq pL nL) (azCl6C pL nL sNN sPN (ih ft' (Nat.shiftRight p 384) (Nat.shiftRight nv 384) sN3 sP3)) (ih ft' (Nat.shiftRight p 384) (Nat.shiftRight nv 384) sN3 sP3 sNN sPN))
+                   (let pL := Nat.land p azMask320; let nL := Nat.land nv azMask320
+                    Bool.casesOn (Nat.beq pL nL) (azCl5C pL nL sNN sPN (ih ft' (Nat.shiftRight p 320) (Nat.shiftRight nv 320) sN3 sP3)) (ih ft' (Nat.shiftRight p 320) (Nat.shiftRight nv 320) sN3 sP3 sNN sPN)))
+                 (let pL := Nat.land p azMask256; let nL := Nat.land nv azMask256
+                  Bool.casesOn (Nat.beq pL nL) (azCl4C pL nL sNN sPN (ih ft' (Nat.shiftRight p 256) (Nat.shiftRight nv 256) sN3 sP3)) (ih ft' (Nat.shiftRight p 256) (Nat.shiftRight nv 256) sN3 sP3 sNN sPN)))
+               (let pL := Nat.land p azMask192; let nL := Nat.land nv azMask192
+                Bool.casesOn (Nat.beq pL nL) (azCl3C pL nL sN3 sP3 (fun a b => ih ft' (Nat.shiftRight p 192) (Nat.shiftRight nv 192) a b sNN sPN)) (ih ft' (Nat.shiftRight p 192) (Nat.shiftRight nv 192) sN3 sP3 sNN sPN)))
+            (k (Nat.add (Nat.add gp (Nat.mul sN3 852000)) (Nat.mul sNN 1150000))
+               (Nat.add (Nat.add gn (Nat.mul sP3 hi3)) (Nat.mul sPN hiN))))
+        fs.length fTbl aP aN sN3 sP3 sNN sPN =
+      azCloseFaceDarts isR fs aP aN (gp + sN3 * 852000 + sNN * 1150000) (gn + sP3 * hi3 + sPN * hiN) (fun _ _ gp' gn' => k gp' gn') := by
+    intro fs; induction fs with
+    | nil => intros; rfl
+    | cons f fs ih =>
+      intro fTbl aP aN sN3 sP3 sNN sPN hl hb
+      have h0 : Nat.land fTbl 7 = f.length := by
+        have h := hl 0 (Nat.zero_lt_succ fs.length); simp only [Nat.zero_mul, Nat.shiftRight_zero, List.getElem_cons_zero] at h; exact h
+      have h0b := hb 0 (Nat.zero_lt_succ fs.length); simp only [List.getElem_cons_zero] at h0b
+      have hrest : ∀ i (hi : i < fs.length), Nat.land (Nat.shiftRight (Nat.shiftRight fTbl 64) (i * 64)) 7 = (fs[i]'hi).length := fun i hi => by
+        have h1 := hl (i + 1) (by simp only [List.length_cons]; omega); simp only [List.getElem_cons_succ] at h1
+        rwa [azShr_add, show 64 + i * 64 = (i + 1) * 64 by omega]
+      have hrestb : ∀ i (hi : i < fs.length), 3 ≤ (fs[i]'hi).length ∧ (fs[i]'hi).length ≤ 6 := fun i hi => hb (i + 1) (by simp only [List.length_cons]; omega)
+      simp only [List.length_cons]
+      cases hpn : Nat.beq aP aN with
+      | true =>
+        have hskip : ∀ gs a g1 g2, azCloseFaceDarts isR gs a a g1 g2 (fun _ _ x y => k x y) = k g1 g2 := by
+          intro gs; induction gs with | nil => intros; rfl | cons g gs ihg =>
+            intro a g1 g2; unfold azCloseFaceDarts; dsimp only; rw [azCloseConst_to_colSum, azColSumGo_eq _ _ _ _ _ rfl]
+            simpa only [Nat.zero_mul, Nat.add_zero] using ihg _ g1 g2
+        change k _ _ = _; rw [Nat.beq_eq.mp hpn, hskip]; rfl
       | false =>
-        simp only [hlo, hhi, Bool.false_eq_true, ↓reduceIte, azCloseConstC_eq]
-        congr 1; exact funext fun _ => funext fun _ => funext fun _ => funext fun _ => ih _ _ _ _ _ hrest
-      | true => have haN : aN = 0 := Nat.beq_eq.mp hn0; subst haN; simp only [azCloseConst_zero, azCloseFaceDarts_zero]
+        unfold azCloseFaceDarts; simp only [az_listLenAux_eq_len, Nat.zero_add, azCloseConst_to_colSum]
+        have hlo3 : Bool.rec 1150000 852000 true = 852000 := rfl
+        have hloN : Bool.rec 1150000 852000 false = 1150000 := rfl
+        have hhi3 : Bool.rec (Bool.rec 3141593 1893000 true) (Bool.rec 3693000 2226000 true) isR = hi3 := by cases isR <;> rfl
+        have hhiN : Bool.rec (Bool.rec 3141593 1893000 false) (Bool.rec 3693000 2226000 false) isR = hiN := by cases isR <;> rfl
+        have hfl_c : f.length = 3 ∨ f.length = 4 ∨ f.length = 5 ∨ f.length = 6 := by omega
+        rcases hfl_c with hlen | hlen | hlen | hlen
+        · have hfk : Nat.land fTbl 7 = 3 := h0.trans hlen
+          rw [show Nat.land fTbl 7 = 3 from hfk, hlen]; simp only [Nat.beq_refl, ↓reduceIte, hlo3]
+          have h1 : ∀ cont : Nat → Nat → Bool,
+              Bool.rec (azCl3C (Nat.land aP azMask192) (Nat.land aN azMask192) sN3 sP3 cont) (cont sN3 sP3)
+                (Nat.beq (Nat.land aP azMask192) (Nat.land aN azMask192)) =
+              azColSumGo 3 aP aN sN3 sP3 (fun _ _ => cont) := fun cont =>
+            hclo_step 3 azMask192 rfl azCl3C (fun p n s1 s2 f hp hn => azCl3C_eq p n s1 s2 hp hn f) aP aN sN3 sP3 cont
+          rw [h1, azColSumGo_fix_pn 3 aP aN 0 0, ← Nat.add_zero sN3, ← Nat.add_zero sP3, azColSumGo_shift_acc 3 aP aN sN3 sP3 0 0]
+          simp only [Nat.add_zero]; congr 1; funext _ _ a b
+          rw [ih _ _ _ _ _ _ _ hrest hrestb]; simp only [Nat.add_mul]; congr 1 <;> (cases isR <;> (try dsimp only [hi3, hiN]) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;> omega)
+        · have hfk : Nat.land fTbl 7 = 4 := h0.trans hlen
+          rw [show Nat.land fTbl 7 = 4 from hfk, hlen]; simp only [show Nat.beq 4 3 = false from rfl, Nat.beq_refl, hloN]
+          have h1 : ∀ cont : Nat → Nat → Bool,
+              Bool.rec (azCl4C (Nat.land aP azMask256) (Nat.land aN azMask256) sNN sPN cont) (cont sNN sPN)
+                (Nat.beq (Nat.land aP azMask256) (Nat.land aN azMask256)) =
+              azColSumGo 4 aP aN sNN sPN (fun _ _ => cont) := fun cont =>
+            hclo_step 4 azMask256 rfl azCl4C (fun p n s1 s2 f hp hn => azCl4C_eq p n s1 s2 hp hn f) aP aN sNN sPN cont
+          rw [h1, azColSumGo_fix_pn 4 aP aN 0 0, ← Nat.add_zero sNN, ← Nat.add_zero sPN, azColSumGo_shift_acc 4 aP aN sNN sPN 0 0]
+          simp only [Nat.add_zero]; congr 1; funext _ _ a b
+          rw [ih _ _ _ _ _ _ _ hrest hrestb]; simp only [Nat.add_mul, Bool.false_eq_true, ↓reduceIte]; congr 1 <;> (cases isR <;> (try dsimp only [hi3, hiN]) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;> omega)
+        · have hfk : Nat.land fTbl 7 = 5 := h0.trans hlen
+          rw [show Nat.land fTbl 7 = 5 from hfk, hlen]; simp only [show Nat.beq 5 3 = false from rfl, show Nat.beq 5 4 = false from rfl, Nat.beq_refl, hloN]
+          have h1 : ∀ cont : Nat → Nat → Bool,
+              Bool.rec (azCl5C (Nat.land aP azMask320) (Nat.land aN azMask320) sNN sPN cont) (cont sNN sPN)
+                (Nat.beq (Nat.land aP azMask320) (Nat.land aN azMask320)) =
+              azColSumGo 5 aP aN sNN sPN (fun _ _ => cont) := fun cont =>
+            hclo_step 5 azMask320 rfl azCl5C (fun p n s1 s2 f hp hn => azCl5C_eq p n s1 s2 hp hn f) aP aN sNN sPN cont
+          rw [h1, azColSumGo_fix_pn 5 aP aN 0 0, ← Nat.add_zero sNN, ← Nat.add_zero sPN, azColSumGo_shift_acc 5 aP aN sNN sPN 0 0]
+          simp only [Nat.add_zero]; congr 1; funext _ _ a b
+          rw [ih _ _ _ _ _ _ _ hrest hrestb]; simp only [Nat.add_mul, Bool.false_eq_true, ↓reduceIte]; congr 1 <;> (cases isR <;> (try dsimp only [hi3, hiN]) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;> omega)
+        · have hfk : Nat.land fTbl 7 = 6 := h0.trans hlen
+          rw [show Nat.land fTbl 7 = 6 from hfk, hlen]; simp only [show Nat.beq 6 3 = false from rfl, show Nat.beq 6 4 = false from rfl, show Nat.beq 6 5 = false from rfl, hloN]
+          have h1 : ∀ cont : Nat → Nat → Bool,
+              Bool.rec (azCl6C (Nat.land aP azMask384) (Nat.land aN azMask384) sNN sPN cont) (cont sNN sPN)
+                (Nat.beq (Nat.land aP azMask384) (Nat.land aN azMask384)) =
+              azColSumGo 6 aP aN sNN sPN (fun _ _ => cont) := fun cont =>
+            hclo_step 6 azMask384 rfl azCl6C (fun p n s1 s2 f hp hn => azCl6C_eq p n s1 s2 hp hn f) aP aN sNN sPN cont
+          rw [h1, azColSumGo_fix_pn 6 aP aN 0 0, ← Nat.add_zero sNN, ← Nat.add_zero sPN, azColSumGo_shift_acc 6 aP aN sNN sPN 0 0]
+          simp only [Nat.add_zero]; congr 1; funext _ _ a b
+          rw [ih _ _ _ _ _ _ _ hrest hrestb]; simp only [Nat.add_mul, Bool.false_eq_true, ↓reduceIte]; congr 1 <;> (cases isR <;> (try dsimp only [hi3, hiN]) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;> omega)
+  have h := hgen fs fTbl aP aN 0 0 0 0 hlens hbounds
+  simp only [Nat.zero_mul, Nat.add_zero] at h
+  exact h
 
-private theorem azFinishClosed_eq (P : PeelState) (m : AzMeta) (D fTbl aP aN tP tN gp gn : Nat)
-    (hh : P.holes = []) (hnh : m.nh = 0) (hnhv : m.nhv = 0) (hnf : m.nf = P.finals.length)
-    (hlens : ∀ i (hi : i < P.finals.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (P.finals[i]'hi).length) :
+private theorem azCloseTauF_mask (dSh : Nat) (fs : List (List Nat)) (aP aN gp gn : Nat)
+    (k : Nat → Nat → Nat → Nat → Bool) (hk : ∀ p1 n1 p2 n2 gp gn, k p1 n1 gp gn = k p2 n2 gp gn) :
+    azCloseTauF dSh fs (Nat.land aP (Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft fs.length 6)) 1))
+                       (Nat.land aN (Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft fs.length 6)) 1)) gp gn k =
+    azCloseTauF dSh fs aP aN gp gn k := by
+  induction fs generalizing aP aN gp gn with
+  | nil => exact hk _ _ _ _ _ _
+  | cons f fs ih =>
+    have hmod : ∀ x, Nat.land (Nat.land x (Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft (fs.length + 1) 6)) 1)) azMask64 = Nat.land x azMask64 := fun x => by
+      have hm : azMask64 = Nat.sub (Nat.shiftLeft 1 64) 1 := rfl
+      rw [hm, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod]
+      change x % 2 ^ ((fs.length + 1) <<< 6) % 2 ^ 64 = x % 2 ^ 64
+      rw [Nat.shiftLeft_eq, show (fs.length + 1) * 64 = 64 + fs.length * 64 by omega, Nat.pow_add, Nat.mod_mul_right_mod]
+    have hshr : ∀ x, Nat.shiftRight (Nat.land x (Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft (fs.length + 1) 6)) 1)) 64 =
+        Nat.land (Nat.shiftRight x 64) (Nat.sub (Nat.shiftLeft 1 (Nat.shiftLeft fs.length 6)) 1) := fun x => by
+      rw [az_nat_land_mask_eq_mod, az_shr_eq_div_pow, az_shr_eq_div_pow, az_nat_land_mask_eq_mod]
+      change x % 2 ^ ((fs.length + 1) <<< 6) / 2 ^ 64 = x / 2 ^ 64 % 2 ^ (fs.length <<< 6)
+      rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, show (fs.length + 1) * 64 = 64 + fs.length * 64 by omega, Nat.pow_add, Nat.mod_mul_right_div_self]
+    simp only [azCloseTauF, List.length_cons, azCloseOne_eq_posneg, hmod, hshr]
+    split
+    · exact ih _ _ _ _
+    · split <;> exact ih _ _ _ _
+
+private theorem azCloseFaceDarts_mask (isR : Bool) (fs : List (List Nat)) (aP aN gp gn : Nat)
+    (k : Nat → Nat → Nat → Nat → Bool) (hk : ∀ p1 n1 p2 n2 gp gn, k p1 n1 gp gn = k p2 n2 gp gn) :
+    azCloseFaceDarts isR fs (Nat.land aP (Nat.sub (Nat.shiftLeft 1 ((fs.map List.length).sum * 64)) 1))
+                            (Nat.land aN (Nat.sub (Nat.shiftLeft 1 ((fs.map List.length).sum * 64)) 1)) gp gn k =
+    azCloseFaceDarts isR fs aP aN gp gn k := by
+  induction fs generalizing aP aN gp gn with
+  | nil => exact hk _ _ _ _ _ _
+  | cons f fs ih =>
+    simp only [List.map_cons, List.sum_cons, azCloseFaceDarts, az_listLenAux_eq_len, Nat.zero_add, azCloseConst_to_colSum]
+    rw [show (f.length + (fs.map List.length).sum) * 64 = f.length * 64 + (fs.map List.length).sum * 64 by omega]
+    have hsplit : ∀ (m b x y s1 s2 : Nat) (f' : Nat → Nat → Nat → Nat → Bool),
+        azColSumGo m (Nat.land x (Nat.sub (Nat.shiftLeft 1 (m * 64 + b)) 1))
+                     (Nat.land y (Nat.sub (Nat.shiftLeft 1 (m * 64 + b)) 1)) s1 s2 f' =
+        azColSumGo m x y s1 s2 (fun _ _ u v => f' (Nat.land (Nat.shiftRight x (m * 64)) (Nat.sub (Nat.shiftLeft 1 b) 1))
+                                                   (Nat.land (Nat.shiftRight y (m * 64)) (Nat.sub (Nat.shiftLeft 1 b) 1)) u v) := by
+      intro m; induction m with
+      | zero => intro b x y s1 s2 f'; simp [azColSumGo, Nat.shiftRight_zero]
+      | succ m ihm =>
+        intro b x y s1 s2 f'
+        have hmod : ∀ z, Nat.land (Nat.land z (Nat.sub (Nat.shiftLeft 1 ((m + 1) * 64 + b)) 1)) azMask64 = Nat.land z azMask64 := fun z => by
+          have hm : azMask64 = Nat.sub (Nat.shiftLeft 1 64) 1 := rfl
+          rw [hm, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod, az_nat_land_mask_eq_mod,
+              show (m + 1) * 64 + b = 64 + (m * 64 + b) by omega, Nat.pow_add, Nat.mod_mul_right_mod]
+        have hshr : ∀ z, Nat.shiftRight (Nat.land z (Nat.sub (Nat.shiftLeft 1 ((m + 1) * 64 + b)) 1)) 64 =
+            Nat.land (Nat.shiftRight z 64) (Nat.sub (Nat.shiftLeft 1 (m * 64 + b)) 1) := fun z => by
+          rw [az_nat_land_mask_eq_mod, az_shr_eq_div_pow, az_shr_eq_div_pow, az_nat_land_mask_eq_mod,
+              show (m + 1) * 64 + b = 64 + (m * 64 + b) by omega, Nat.pow_add, Nat.mod_mul_right_div_self]
+        simp only [azColSumGo, hmod, hshr]; split <;> (rw [ihm]; congr 1; funext _ _ u v; simp only [azShr_add, show 64 + m * 64 = (m + 1) * 64 by omega])
+    rw [hsplit f.length ((fs.map List.length).sum * 64) aP aN 0 0]
+    conv => rhs; rw [azColSumGo_fix_pn f.length aP aN 0 0]
+    congr 1; funext _ _ u v; exact ih (Nat.shiftRight aP (f.length * 64)) (Nat.shiftRight aN (f.length * 64)) _ _
+
+theorem azFinishClosed_eq (P : PeelState) (m : AzMeta) (D fTbl aP aN tP tN gp gn : Nat)
+    (hnh : m.nh = 0) (hnhv : m.nhv = 0) (hnf : m.nf = P.finals.length)
+    (hlens : ∀ i (hi : i < P.finals.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (P.finals[i]'hi).length)
+    (hbounds : ∀ i (hi : i < P.finals.length), 3 ≤ (P.finals[i]'hi).length ∧ (P.finals[i]'hi).length ≤ 6)
+    (hfTbl0 : P.finals = [] → fTbl = 0)
+    (hbD_eq : ∀ (hpos : 0 < P.finals.length),
+      let fl := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft (Nat.sub P.finals.length 1) 6)) azMask64
+      Nat.add (Nat.land (Nat.shiftRight fl 3) 16383) (Nat.shiftLeft (Nat.land fl 7) 6) = (P.finals.map List.length).sum * 64) :
     azFinishClosed D (Nat.mul D azSC) m.nf m.nv m.ne fTbl aP aN tP tN gp gn =
     azFinish P m D aP aN tP tN gp gn := by
   unfold azFinishClosed azFinish; rw [hnh, hnhv, hnf]
   cases Nat.ble (Nat.succ tP) azLim64 <;> cases Nat.ble (Nat.succ tN) azLim64 <;>
     simp only [Bool.and_self, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte] <;> try rfl
-  rw [azCloseTauFTblC_eq _ P.finals fTbl _ _ _ _ _ hlens]; congr 1; funext aP aN gp gn
-  change azCloseConstBlkC 2000000 2520000 (Nat.add m.nv m.ne) aP aN gp gn _ =
-    azCloseConst 0 0 azTgtSC true (Nat.mul D azSC) aP aN gp gn fun aP aN gp gn =>
-    azCloseConst 0 0 0 false 0 aP aN gp gn fun aP aN gp gn =>
-    azCloseConst m.nv 2000000 2520000 true 0 aP aN gp gn fun aP aN gp gn =>
-    azCloseConst m.ne 2000000 2520000 true 0 aP aN gp gn _
-  simp only [azCloseConst]
-  rw [azCloseConstBlkC_eq, show Nat.add m.nv m.ne = m.nv + m.ne from rfl, azCloseConst_add]
-  congr 1; funext aP aN gp gn; congr 1; funext aP aN gp gn
-  rw [azCloseDartsTblC_eq false P.finals fTbl _ _ _ _ _ hlens]; congr 1; funext aP aN gp gn
-  rw [azCloseDartsTblC_eq true P.finals fTbl _ _ _ _ _ hlens]; congr 1; funext aP aN gp gn
-  exact (fun a b c : Bool => by cases a <;> cases b <;> rfl : ∀ a b c : Bool, Bool.rec false (Bool.rec false c b) a = (a && b && c)) _ _ _
+  let bT := Nat.shiftLeft P.finals.length 6; let nYE := Nat.add m.nv m.ne; let bYE := Nat.shiftLeft nYE 6
+  let fl := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft (Nat.sub P.finals.length 1) 6)) azMask64
+  let bD := Nat.add (Nat.land (Nat.shiftRight fl 3) 16383) (Nat.shiftLeft (Nat.land fl 7) 6)
+  have hbD : bD = (P.finals.map List.length).sum * 64 := by
+    by_cases hpos : 0 < P.finals.length
+    · exact hbD_eq hpos
+    · have hnil : P.finals = [] := List.eq_nil_of_length_eq_zero (by omega)
+      have hft := hfTbl0 hnil; rw [hnil] at *; simp [bD, fl, hft]
+  let P_ok := Nat.beq (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aP bT) bYE) bD) bD) 0 &&
+              Nat.beq (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight (Nat.shiftRight aN bT) bYE) bD) bD) 0
+  have hpush_tau : ∀ fs u v a b (f : Nat → Nat → Bool) (Q : Bool),
+      azCloseTauF (Nat.mul D azSC) fs u v a b (fun _ _ a' b' => Bool.and Q (f a' b')) =
+      Bool.and Q (azCloseTauF (Nat.mul D azSC) fs u v a b (fun _ _ a' b' => f a' b')) := by
+    intro fs; induction fs with | nil => intros; rfl | cons _ _ ih => intro u v a b f Q; simp only [azCloseTauF, azCloseOne_eq_posneg]; split <;> (try split) <;> exact ih ..
+  have hpush_c : ∀ n u v a b (f : Nat → Nat → Bool) (Q : Bool),
+      azCloseConst n 2000000 2520000 true 0 u v a b (fun _ _ a' b' => Bool.and Q (f a' b')) =
+      Bool.and Q (azCloseConst n 2000000 2520000 true 0 u v a b (fun _ _ a' b' => f a' b')) := by
+    intro n; induction n with | zero => intros; rfl | succ _ ih => intro u v a b f Q; simp only [azCloseConst, azCloseOne_eq_posneg]; split <;> (try split) <;> exact ih ..
+  have hpush_d : ∀ isR fs u v a b (f : Nat → Nat → Bool) (Q : Bool),
+      azCloseFaceDarts isR fs u v a b (fun _ _ a' b' => Bool.and Q (f a' b')) =
+      Bool.and Q (azCloseFaceDarts isR fs u v a b (fun _ _ a' b' => f a' b')) := by
+    intro isR fs; induction fs with | nil => intros; rfl | cons _ _ ih =>
+      intro u v a b f Q; simp only [azCloseFaceDarts, azCloseConst_to_colSum]
+      have hcs : ∀ (m p nv s1 s2 : Nat) (g : Nat → Nat → Nat → Nat → Bool),
+          azColSumGo m p nv s1 s2 (fun p' n' x y => Bool.and Q (g p' n' x y)) = Bool.and Q (azColSumGo m p nv s1 s2 g) := by
+        intro m; induction m with | zero => intros; rfl | succ _ ihm => intro p nv s1 s2 g; simp only [azColSumGo]; split <;> exact ihm ..
+      exact (by simp only [ih]; exact hcs ..)
+  have htau_sh : ∀ fs u v a b (f : Nat → Nat → Nat → Nat → Bool),
+      azCloseTauF (Nat.mul D azSC) fs u v a b f =
+      azCloseTauF (Nat.mul D azSC) fs u v a b (fun _ _ a' b' => f (Nat.shiftRight u (fs.length * 64)) (Nat.shiftRight v (fs.length * 64)) a' b') := by
+    intro fs; induction fs with | nil => intros; simp [azCloseTauF, Nat.shiftRight_zero] | cons _ fs' ih =>
+      intro u v a b f; simp only [azCloseTauF, azCloseOne_eq_posneg, List.length_cons]
+      split <;> (try split) <;> (rw [ih]; congr 1; funext _ _ a' b'; simp only [azShr_add, show 64 + fs'.length * 64 = (fs'.length + 1) * 64 by omega])
+  have hd_sh : ∀ isR fs u v a b (f : Nat → Nat → Nat → Nat → Bool),
+      azCloseFaceDarts isR fs u v a b f =
+      azCloseFaceDarts isR fs u v a b (fun _ _ a' b' => f (Nat.shiftRight u ((fs.map List.length).sum * 64)) (Nat.shiftRight v ((fs.map List.length).sum * 64)) a' b') := by
+    intro isR fs; induction fs with | nil => intros; simp [azCloseFaceDarts, Nat.shiftRight_zero] | cons f' fs' ih =>
+      intro u v a b f; simp only [azCloseFaceDarts, az_listLenAux_eq_len, Nat.zero_add, List.map_cons, List.sum_cons, azCloseConst_to_colSum]
+      conv => lhs; rw [azColSumGo_fix_pn]
+      conv => rhs; rw [azColSumGo_fix_pn]
+      congr 1; funext _ _ s1 s2; conv => lhs; rw [ih]
+      simp only [azShr_add, Nat.add_mul]
+  simp only [azCloseConst, ← azCloseConst_add, show m.nv + m.ne = nYE from rfl]
+  rw [htau_sh, show P.finals.length * 64 = bT by change _ = P.finals.length <<< 6; rw [Nat.shiftLeft_eq]]
+  simp only [show ∀ u v a b f, azCloseConst nYE 2000000 2520000 true 0 u v a b f =
+      azCloseConst nYE 2000000 2520000 true 0 u v a b (fun _ _ a' b' => f (Nat.shiftRight u bYE) (Nat.shiftRight v bYE) a' b')
+    from fun u v a b f => by rw [azCloseConst_to_colSum, azCloseConst_to_colSum, azColSumGo_fix_pn, show nYE * 64 = bYE by change _ = nYE <<< 6; rw [Nat.shiftLeft_eq]]]
+  simp only [hd_sh, ← hbD]
+  have hpushQ : ∀ (Q : Bool) (g : Nat → Nat → Bool),
+      azCloseTauF (Nat.mul D azSC) P.finals aP aN gp gn (fun _ _ a' b' =>
+        azCloseConst nYE 2000000 2520000 true 0 (aP.shiftRight bT) (aN.shiftRight bT) a' b' (fun _ _ a' b' =>
+          azCloseFaceDarts false P.finals ((aP.shiftRight bT).shiftRight bYE) ((aN.shiftRight bT).shiftRight bYE) a' b' (fun _ _ a' b' =>
+            azCloseFaceDarts true P.finals (((aP.shiftRight bT).shiftRight bYE).shiftRight bD) (((aN.shiftRight bT).shiftRight bYE).shiftRight bD) a' b' (fun _ _ a' b' =>
+              Q && g a' b')))) =
+      Bool.and Q (azCloseTauF (Nat.mul D azSC) P.finals aP aN gp gn (fun _ _ a' b' =>
+        azCloseConst nYE 2000000 2520000 true 0 (aP.shiftRight bT) (aN.shiftRight bT) a' b' (fun _ _ a' b' =>
+          azCloseFaceDarts false P.finals ((aP.shiftRight bT).shiftRight bYE) ((aN.shiftRight bT).shiftRight bYE) a' b' (fun _ _ a' b' =>
+            azCloseFaceDarts true P.finals (((aP.shiftRight bT).shiftRight bYE).shiftRight bD) (((aN.shiftRight bT).shiftRight bYE).shiftRight bD) a' b' (fun _ _ a' b' =>
+              g a' b'))))) := by
+    intro Q g; simp only [hpush_d, hpush_c, hpush_tau]
+  rw [hpushQ P_ok (fun a' b' => (b'.add ((azTgtSC.mul D).mul azSC)).ble a')]
+  have hok_lhs : ∀ x : Bool, Bool.rec false x P_ok = Bool.and P_ok x := fun x => by cases P_ok <;> rfl
+  conv => rhs; rw [← hok_lhs]
+  cases hok : P_ok with
+  | false =>
+    dsimp only [P_ok, bT, bYE, nYE, bD, fl] at hok; rw [hok]
+  | true =>
+    dsimp only [P_ok, bT, bYE, nYE, bD, fl] at hok; rw [hok]; dsimp only
+    rw [azCloseTauFD4_eq _ P.finals fTbl _ _ _ _ _ hlens, azCloseTauF_mask _ P.finals _ _ _ _ _ (fun _ _ _ _ _ _ => rfl)]
+    congr 1; funext _ _ g1 g2
+    rw [azCloseConstSumD4_eq, azCloseConst_to_colSum,
+        show Nat.shiftLeft (Nat.add m.nv m.ne) 6 = nYE * 64 by change nYE <<< 6 = _; rw [Nat.shiftLeft_eq],
+        azColSumGo_mask_eq nYE _ _ 0 0 _ (fun _ _ _ _ _ _ => rfl)]
+    simp only [show nYE * 64 = bYE by change _ = nYE <<< 6; rw [Nat.shiftLeft_eq]]
+    congr 1; funext _ _ sp sn
+    rw [azCloseDartsD4_eq false P.finals fTbl _ _ _ _ _ hlens hbounds,
+        show Nat.sub (Nat.shiftLeft 1 bD) 1 = Nat.sub (Nat.shiftLeft 1 ((P.finals.map List.length).sum * 64)) 1 by rw [hbD],
+        azCloseFaceDarts_mask false P.finals _ _ _ _ _ (fun _ _ _ _ _ _ => rfl)]
+    congr 1; funext _ _ g3 g4
+    exact azCloseDartsD4_eq true P.finals fTbl _ _ _ _ _ hlens hbounds
 
 /-! ## §6 Factored Per-`kind` Step Lemmas & `pruneAzimTauS7AClosed_imp` -/
 
-private theorem azGetOpt_eq_getElem {α : Type} (l : List α) (i : Nat) :
+theorem azGetOpt_eq_getElem {α : Type} (l : List α) (i : Nat) :
     azGetOpt l i = l[i]? := by
   induction l generalizing i with
   | nil => rfl
@@ -1421,7 +1934,7 @@ private theorem azGetOpt_eq_getElem {α : Type} (l : List α) (i : Nat) :
     | zero => rfl
     | succ i' => exact ih i'
 
-private theorem azGetNat_eq_getD (l : List Nat) (i : Nat) :
+theorem azGetNat_eq_getD (l : List Nat) (i : Nat) :
     azGetNat l i = l.getD i 0 := by
   induction l generalizing i with
   | nil => rfl
@@ -1430,7 +1943,7 @@ private theorem azGetNat_eq_getD (l : List Nat) (i : Nat) :
     | zero => rfl
     | succ i' => exact ih i'
 
-private theorem azBuildOff_getD (fs : List (List Nat)) (acc i : Nat) (hi : i < fs.length) :
+theorem azBuildOff_getD (fs : List (List Nat)) (acc i : Nat) (hi : i < fs.length) :
     azGetNat (azBuildOff fs acc).2 i = acc + ((fs.take i).map List.length).sum := by
   induction fs generalizing acc i with
   | nil => simp at hi
@@ -1443,557 +1956,12 @@ private theorem azBuildOff_getD (fs : List (List Nat)) (acc i : Nat) (hi : i < f
       simp only [azGetNat, List.take_succ_cons, List.map_cons, List.sum_cons]
       rw [ih (acc + f.length) i' hi']; omega
 
-private theorem azFTbl_entry_eq {fFn : Nat → Nat} {fTbl : Nat} (hr : PackedRep 64 fFn fTbl) (fi : Nat) :
+theorem azFTbl_entry_eq {fFn : Nat → Nat} {fTbl : Nat} (hr : PackedRep 64 fFn fTbl) (fi : Nat) :
     Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft fi 6)) azMask64 = fFn fi := by
   have hm : azMask64 = Nat.sub (Nat.shiftLeft 1 64) 1 := rfl
   rw [hm, az_nat_land_mask_eq_mod]
   change (fTbl >>> (fi <<< 6)) % 2 ^ 64 = fFn fi
   rw [Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
   exact hr.2 fi
-
-private theorem az_k0_3_eq (P : PeelState) (m : AzMeta) (sF sT : Nat) (fD fC : Nat → Nat) (fM aC : Nat)
-    (hrF : PackedRep sF fD fM) (hrC : PackedRep 9 fC aC)
-    (hacc : ∀ (v mult aP aN tP tN gp gn : Nat) (hit : Bool) (k : Nat → Nat → Nat → Nat → Nat → Nat → Bool → Bool),
-      let c := Nat.mul mult azSC
-      let am := Nat.shiftLeft (fD v) (Nat.shiftLeft m.afBase 6); let rm := Nat.shiftLeft (fD v) (Nat.shiftLeft m.rfBase 6)
-      azAccumFinalsV m 0 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k (Nat.add aP (Nat.mul c am)) aN (Nat.add tP (Nat.mul c (fC v))) tN gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 1 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k aP (Nat.add aN (Nat.mul c am)) tP (Nat.add tN (Nat.mul c (fC v))) gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 2 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k (Nat.add aP (Nat.mul c rm)) aN (Nat.add tP (Nat.mul c (fC v))) tN gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 3 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k aP (Nat.add aN (Nat.mul c rm)) tP (Nat.add tN (Nat.mul c (fC v))) gp gn (hit || Nat.blt 0 (fC v)))
-    (hh : P.holes = []) (kind arg mult aP aN tP tN gp gn : Nat) (hk : kind ≤ 3) (hm : Nat.beq mult 0 = false)
-    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    let c := Nat.mul mult 1000000
-    Bool.casesOn (Nat.blt arg m.nv) false
-      (let cnt := azGetCnt aC arg
-       Bool.casesOn (Nat.blt 0 cnt) false
-         (let cfm := Nat.mul c (azGetSlice fM arg sF (Nat.sub (Nat.shiftLeft 1 sF) 1))
-          Bool.casesOn (Nat.ble 2 kind)
-            (let am := Nat.shiftLeft cfm (Nat.shiftLeft m.afBase 6)
-             Bool.casesOn (Nat.beq kind 1)
-               (cont (Nat.add aP am) aN (Nat.add tP (Nat.mul c cnt)) tN (Nat.add gp (Nat.mul mult 6283185000000)) gn)
-               (cont aP (Nat.add aN am) tP (Nat.add tN (Nat.mul c cnt)) gp (Nat.add gn (Nat.mul mult 6283186000000))))
-            (let rm := Nat.shiftLeft cfm (Nat.shiftLeft m.rfBase 6)
-             Bool.casesOn (Nat.beq kind 3)
-               (cont (Nat.add aP rm) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 2120329) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft arg 6)))) (Nat.add tP (Nat.mul c cnt)) (Nat.add tN (Nat.mul mult 2120329)) (Nat.add gp (Nat.mul mult 2042527000000)) gn)
-               (cont (Nat.add aP (Nat.shiftLeft (Nat.mul mult 2120330) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft arg 6)))) (Nat.add aN rm) (Nat.add tP (Nat.mul mult 2120330)) (Nat.add tN (Nat.mul c cnt)) gp (Nat.add gn (Nat.mul mult 2042526000000)))))) =
-    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
-  dsimp only; have hF := packedRep_getSlice hrF arg; have hC := packedRep_getCnt hrC arg
-  have ha := hacc arg mult aP aN tP tN gp gn false; rw [hF, hC]
-  have hkc : kind = 0 ∨ kind = 1 ∨ kind = 2 ∨ kind = 3 := by omega
-  rcases hkc with rfl | rfl | rfl | rfl <;>
-    (unfold azApplyRow; rw [hm]; simp only [Nat.beq_refl, show Nat.beq 1 0 = false from rfl,
-      show Nat.beq 2 0 = false from rfl, show Nat.beq 2 1 = false from rfl, show Nat.beq 3 0 = false from rfl,
-      show Nat.beq 3 1 = false from rfl, show Nat.beq 3 2 = false from rfl, show Nat.ble 2 0 = false from rfl,
-      show Nat.ble 2 1 = false from rfl, show Nat.ble 2 2 = true from rfl, show Nat.ble 2 3 = true from rfl,
-      show Nat.beq 0 1 = false from rfl, show Nat.beq 2 3 = false from rfl, Bool.false_eq_true, ↓reduceIte, hh, azAccumHolesV]
-     cases Nat.blt arg m.nv <;> simp only [↓reduceIte, Bool.false_eq_true])
-  · rw [(ha _).1]; cases Nat.blt 0 (fC arg) <;> simp only [azSC, az_shl_mul_add, Bool.false_or, Bool.false_eq_true, ↓reduceIte]
-  · rw [(ha _).2.1]; cases Nat.blt 0 (fC arg) <;> simp only [azSC, az_shl_mul_add, Bool.false_or, Bool.false_eq_true, ↓reduceIte]
-  · rw [(ha _).2.2.1]; cases Nat.blt 0 (fC arg) <;> simp only [azSC, az_shl_mul_add, azAddSlot, az_shl_add_mul, Bool.false_or, Bool.false_eq_true, ↓reduceIte]
-  · rw [(ha _).2.2.2]; cases Nat.blt 0 (fC arg) <;> simp only [azSC, az_shl_mul_add, azAddSlot, az_shl_add_mul, Bool.false_or, Bool.false_eq_true, ↓reduceIte]
-
-private theorem az_k4_eq (P : PeelState) (m : AzMeta) (sT : Nat) (fT fTC : Nat → Nat) (tM tC : Nat)
-    (ct cq cr5 cr6 : Nat → Nat) (vcPack : Nat) (hrT : PackedRep sT fT tM) (hrTC : PackedRep 9 fTC tC)
-    (hrVC : VCPackRep ct cq cr5 cr6 vcPack) (hvc : ∀ v, vCountFinals P v = ⟨ct v, cq v, cr5 v, cr6 v⟩)
-    (hacc4 : ∀ (v mult aP aN tP tN gp gn : Nat) (hit : Bool) (k : Nat → Nat → Nat → Nat → Nat → Nat → Bool → Bool),
-      azAccumFinalsV m 4 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k =
-        k (Nat.add aP (Nat.mul (Nat.mul mult azSC) (fT v))) aN (Nat.add tP (Nat.mul (Nat.mul mult azSC) (fTC v))) tN gp gn (hit || Nat.blt 0 (fTC v)))
-    (hh : P.holes = []) (arg mult aP aN tP tN gp gn : Nat) (hm : Nat.beq mult 0 = false) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    Bool.casesOn (Nat.blt arg m.nv) false (let vc := azGetVCC vcPack arg; let wv := minVertexWeightS7 m.effMaxF vc 0
-      Bool.casesOn (Nat.blt (placedFaceSq vc) wv) false
-        (cont (Nat.add aP (Nat.mul (Nat.mul mult 1000000) (azGetSlice tM arg sT (Nat.sub (Nat.shiftLeft 1 sT) 1))))
-          aN (Nat.add tP (Nat.mul (Nat.mul mult 1000000) (azGetCnt tC arg))) tN (Nat.add gp (Nat.mul mult (Nat.mul wv 100000000))) gn)) =
-    azApplyRow P m 4 arg mult aP aN tP tN gp gn cont := by
-  dsimp only; unfold azApplyRow; rw [hm]
-  simp only [show Nat.beq 4 0 = false from rfl, show Nat.beq 4 1 = false from rfl, show Nat.beq 4 2 = false from rfl,
-    show Nat.beq 4 3 = false from rfl, show Nat.beq 4 4 = true from rfl, Bool.false_eq_true, ↓reduceIte,
-    hh, vCountHoles, azAccumHolesV, azGetVCC_eq hrVC arg, hvc arg, packedRep_getSlice hrT arg, packedRep_getCnt hrTC arg]
-  cases Nat.blt arg m.nv; · rfl
-  · simp only [↓reduceIte, vCountHolesAux]
-    by_cases hlt_w : placedFaceSq ⟨ct arg, cq arg, cr5 arg, cr6 arg⟩ < minVertexWeightS7 m.effMaxF ⟨ct arg, cq arg, cr5 arg, cr6 arg⟩ 0
-    · simp only [Nat.blt_eq.mpr hlt_w, ↓reduceIte]; rw [hacc4]; simp only [azSC, Bool.false_or]
-    · have hbf : Nat.blt (placedFaceSq ⟨ct arg, cq arg, cr5 arg, cr6 arg⟩) (minVertexWeightS7 m.effMaxF ⟨ct arg, cq arg, cr5 arg, cr6 arg⟩ 0) = false := by
-        cases h : Nat.blt _ _; rfl; exact absurd (Nat.blt_eq.mp h) hlt_w
-      simp only [hbf, Bool.false_eq_true, ↓reduceIte]
-
-private theorem az_k5_6_eq (P : PeelState) (m : AzMeta) (ct cq cr5 cr6 : Nat → Nat) (vcPack : Nat)
-    (hrVC : VCPackRep ct cq cr5 cr6 vcPack) (hvc : ∀ v, vCountFinals P v = ⟨ct v, cq v, cr5 v, cr6 v⟩)
-    (hh : P.holes = []) (hfoff : m.fOff = (azBuildOff P.finals 0).2) (kind arg mult aP aN tP tN gp gn : Nat)
-    (hk : kind = 5 ∨ kind = 6) (hm : Nat.beq mult 0 = false) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    let m0 : AzMeta := ⟨m.nv, m.nf, 0, m.ne, 0, 0, m.nf, m.nf, Nat.add m.nf m.nv, Nat.add (Nat.add m.nf m.nv) m.ne, 0, 0, 0, m.effMaxF, (azBuildOff P.finals 0).2, []⟩
-    Bool.casesOn (Nat.blt arg m.nv) false (let vc := azGetVCC vcPack arg; Bool.casesOn (Nat.beq kind 5)
-      (let tqe := azTQExcessS7 vc.t vc.q vc.r5 vc.r6; Bool.casesOn (Nat.blt 0 (Nat.add vc.r5 vc.r6) && Nat.blt 0 tqe) false
-        (azAccumFinalsV m0 6 arg mult P.finals m0.fOff 0 aP aN tP tN gp gn false fun aP' aN' tP' tN' gp' gn' hit =>
-          Bool.casesOn hit false (cont aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul tqe 100000000))) gn')))
-      (let te := azTriExcessS7 vc.t vc.q vc.r5 vc.r6; Bool.casesOn (Nat.blt 0 (Nat.add vc.r5 vc.r6) && Nat.blt 0 te) false
-        (azAccumFinalsV m0 5 arg mult P.finals m0.fOff 0 aP aN tP tN gp gn false fun aP' aN' tP' tN' gp' gn' hit =>
-          Bool.casesOn hit false (cont aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul te 100000000))) gn')))) =
-    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
-  have hacc_eq : ∀ (md : Nat), (md = 5 ∨ md = 6) → ∀ (fs : List (List Nat)) (offs : List Nat) (fi aP1 aN1 tP1 tN1 gp1 gn1 : Nat) (hit : Bool) (k : Nat → Nat → Nat → Nat → Nat → Nat → Bool → Bool),
-      azAccumFinalsV ⟨m.nv, m.nf, 0, m.ne, 0, 0, m.nf, m.nf, Nat.add m.nf m.nv, Nat.add (Nat.add m.nf m.nv) m.ne, 0, 0, 0, m.effMaxF, m.fOff, []⟩ md arg mult fs offs fi aP1 aN1 tP1 tN1 gp1 gn1 hit k =
-      azAccumFinalsV m md arg mult fs offs fi aP1 aN1 tP1 tN1 gp1 gn1 hit k := by
-    intro md hmd fs; induction fs with | nil => intro offs _ _ _ _ _ _ _ _ _; rcases offs with _ | _ <;> rfl | cons f fs ih =>
-      intro offs fi aP1 aN1 tP1 tN1 gp1 gn1 hit k; cases offs with | nil => rfl | cons off offs =>
-        rcases hmd with rfl | rfl <;> (simp only [azAccumFinalsV, show Nat.beq 5 4 = false from rfl, show Nat.beq 5 5 = true from rfl,
-          show Nat.beq 6 4 = false from rfl, show Nat.beq 6 5 = false from rfl, show Nat.beq 6 6 = true from rfl, Bool.false_eq_true, ↓reduceIte]; split <;> exact ih _ _ _ _ _ _ _ _ _ _)
-  dsimp only
-  rcases hk with rfl | rfl <;>
-    (unfold azApplyRow; rw [hm];
-     simp only [show Nat.beq 5 0 = false from rfl, show Nat.beq 5 1 = false from rfl, show Nat.beq 5 2 = false from rfl, show Nat.beq 5 3 = false from rfl,
-       show Nat.beq 5 4 = false from rfl, show Nat.beq 5 5 = true from rfl, show Nat.beq 6 0 = false from rfl, show Nat.beq 6 1 = false from rfl,
-       show Nat.beq 6 2 = false from rfl, show Nat.beq 6 3 = false from rfl, show Nat.beq 6 4 = false from rfl, show Nat.beq 6 5 = false from rfl,
-       show Nat.beq 6 6 = true from rfl, Bool.false_eq_true, ↓reduceIte, hh, vCountHoles, vCountHolesAux, Nat.beq_refl, Bool.true_and, azGetVCC_eq hrVC arg, hvc arg, hfoff];
-     cases Nat.blt arg m.nv <;> simp only [↓reduceIte, Bool.false_eq_true])
-  · cases Nat.blt 0 (Nat.add (cr5 arg) (cr6 arg)) && Nat.blt 0 (azTriExcessS7 (ct arg) (cq arg) (cr5 arg) (cr6 arg))
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-    · simp only [↓reduceIte]; rw [show (fun aP' aN' tP' tN' gp' gn' hit => Bool.casesOn hit false (cont aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul (azTriExcessS7 (ct arg) (cq arg) (cr5 arg) (cr6 arg)) 100000000))) gn')) = (fun aP' aN' tP' tN' gp' gn' hit => if hit = true then cont aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul (azTriExcessS7 (ct arg) (cq arg) (cr5 arg) (cr6 arg)) 100000000))) gn' else false) by funext _ _ _ _ _ _ hit; cases hit <;> rfl, ← hfoff]
-      exact hacc_eq 5 (Or.inl rfl) P.finals m.fOff 0 aP aN tP tN gp gn false _
-  · cases Nat.blt 0 (Nat.add (cr5 arg) (cr6 arg)) && Nat.blt 0 (azTQExcessS7 (ct arg) (cq arg) (cr5 arg) (cr6 arg))
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-    · simp only [↓reduceIte]; rw [show (fun aP' aN' tP' tN' gp' gn' hit => Bool.casesOn hit false (cont aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul (azTQExcessS7 (ct arg) (cq arg) (cr5 arg) (cr6 arg)) 100000000))) gn')) = (fun aP' aN' tP' tN' gp' gn' hit => if hit = true then cont aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul (azTQExcessS7 (ct arg) (cq arg) (cr5 arg) (cr6 arg)) 100000000))) gn' else false) by funext _ _ _ _ _ _ hit; cases hit <;> rfl, ← hfoff]
-      exact hacc_eq 6 (Or.inr rfl) P.finals m.fOff 0 aP aN tP tN gp gn false _
-
-private theorem azValidFinals_elem {nv : Nat} {fs : List (List Nat)} (hvf : azValidFinals nv fs = true)
-    (hnv : nv ≤ 15) (hnd : (fs.map List.length).sum ≤ 186) {i : Nat} (hi : i < fs.length) :
-    let f := fs[i]'hi
-    let off := ((fs.take i).map List.length).sum
-    3 ≤ f.length ∧ f.length ≤ 6 ∧ off ≤ 186 ∧ (∀ v ∈ f, v < 15) := by
-  induction fs generalizing i with
-  | nil => simp at hi
-  | cons f fs ih =>
-    have hvf1 := hvf
-    cases f with | nil => cases hvf | cons fx fxs =>
-      simp only [azValidFinals, Bool.and_eq_true, Nat.ble_eq, az_listLenAux_eq_len, Nat.zero_add] at hvf1
-      have h3 : 3 ≤ (fx :: fxs).length := hvf1.1.1.1.1
-      have h6 : (fx :: fxs).length ≤ 6 := hvf1.1.1.1.2
-      have hall : azAllLt nv (fx :: fxs) = true := hvf1.1.1.2
-      have hnadj : azNoAdjEq (fx :: fxs) fx = true := hvf1.1.2
-      have hvf' : azValidFinals nv fs = true := hvf1.2
-      simp only [List.map_cons, List.sum_cons] at hnd
-      cases i with
-      | zero =>
-        refine ⟨h3, h6, by simp, fun v hv => ?_⟩
-        have haux : ∀ l, azAllLt nv l = true → ∀ x ∈ l, x < nv := fun l => by
-          induction l with | nil => intros _ _ hx; cases hx | cons y ys ih' =>
-            intro h x hx; simp only [azAllLt, Bool.and_eq_true, Nat.blt_eq] at h
-            rcases List.mem_cons.mp hx with rfl | hx'; exact h.1; exact ih' h.2 x hx'
-        exact Nat.lt_of_lt_of_le (haux _ hall v hv) hnv
-      | succ i' =>
-        have hi' : i' < fs.length := by simp only [List.length_cons] at hi; omega
-        have h := ih hvf' (by omega) hi'
-        simp only [List.getElem_cons_succ, List.take_succ_cons, List.map_cons, List.sum_cons]
-        have hsum_le : ∀ (l : List (List Nat)) (k : Nat), ((l.take k).map List.length).sum ≤ (l.map List.length).sum := fun l k => by
-          have heq : ((l.take k).map List.length).sum + ((l.drop k).map List.length).sum = (l.map List.length).sum := by
-            rw [← List.sum_append, ← List.map_append, List.take_append_drop]
-          rw [← heq]; exact Nat.le_add_right _ _
-        exact ⟨h.1, h.2.1, by have := hsum_le fs i'; omega, h.2.2.2⟩
-
-private theorem az_k7_8_eq (P : PeelState) (m : AzMeta) (fFn : Nat → Nat) (fTbl : Nat)
-    (hvf : azValidFinals P.nv P.finals = true) (hnv : P.nv ≤ 15) (hnd : (P.finals.map List.length).sum ≤ 186)
-    (hrFT : PackedRep 64 fFn fTbl)
-    (hFT : ∀ i (hi : i < P.finals.length), fFn i = azFaceEntry (P.finals[i]'hi) ((P.finals.take i |>.map List.length).sum))
-    (hfoff : m.fOff = (azBuildOff P.finals 0).2) (hnf : m.nf = P.finals.length)
-    (kind arg mult aP aN tP tN gp gn : Nat) (hk : kind = 7 ∨ kind = 8)
-    (hm : Nat.beq mult 0 = false) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    let c := Nat.mul mult 1000000
-    Bool.casesOn (Nat.blt arg m.nf) false
-      (let fe := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft arg 6)) azMask64
-       let k := Nat.land fe 7
-       let off64 := Nat.land (Nat.shiftRight fe 3) 16383
-       let rng := Nat.shiftLeft (Nat.mul c (azRep64 k)) (Nat.add (Nat.shiftLeft m.rfBase 6) off64)
-       let tr := Nat.mul c k
-       Bool.casesOn (Nat.beq kind 8)
-         (cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft arg 6))) (Nat.add aN rng)
-            (Nat.add tP c) (Nat.add tN tr) gp (Nat.add gn (Nat.mul mult (Nat.mul (Nat.sub k 2) 3692879000000))))
-         (cont (Nat.add aP rng) (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft arg 6)))
-            (Nat.add tP tr) (Nat.add tN c) (Nat.add gp (Nat.mul mult (Nat.mul (Nat.sub k 2) 3692878000000))) gn)) =
-    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
-  dsimp only
-  rcases hk with rfl | rfl <;>
-    (unfold azApplyRow; rw [hm]
-     simp only [show Nat.beq 7 0 = false from rfl, show Nat.beq 7 1 = false from rfl,
-       show Nat.beq 7 2 = false from rfl, show Nat.beq 7 3 = false from rfl, show Nat.beq 7 4 = false from rfl,
-       show Nat.beq 7 5 = false from rfl, show Nat.beq 7 6 = false from rfl, show Nat.beq 7 7 = true from rfl,
-       show Nat.beq 8 0 = false from rfl, show Nat.beq 8 1 = false from rfl, show Nat.beq 8 2 = false from rfl,
-       show Nat.beq 8 3 = false from rfl, show Nat.beq 8 4 = false from rfl, show Nat.beq 8 5 = false from rfl,
-       show Nat.beq 8 6 = false from rfl, show Nat.beq 8 7 = false from rfl, show Nat.beq 8 8 = true from rfl,
-       show Nat.beq 7 8 = false from rfl, Bool.false_eq_true, ↓reduceIte, azGetOpt_eq_getElem, hnf])
-  all_goals
-    by_cases hlt : arg < P.finals.length
-    · rw [Nat.blt_eq.mpr hlt, List.getElem?_eq_getElem hlt]
-      simp only [azFTbl_entry_eq hrFT arg, hFT arg hlt, hfoff, azBuildOff_getD P.finals 0 arg hlt, Nat.zero_add, az_listLenAux_eq_len]
-      have hlen := azValidFinals_elem hvf hnv hnd hlt
-      rw [azFaceEntry_len _ _ hlen.1 hlen.2.1, azFaceEntry_off64 _ _ hlen.1 hlen.2.1 hlen.2.2.1, azAddRangeP_eq_rep, az_shl_add_mul]
-      simp only [azAddSlot, azSC]
-    · have hf : Nat.blt arg P.finals.length = false := by
-        cases hb : Nat.blt arg P.finals.length; rfl; exact absurd (Nat.blt_eq.mp hb) hlt
-      rw [hf, List.getElem?_eq_none (Nat.le_of_not_lt hlt)]
-
-private theorem az_k9_15_eq (P : PeelState) (m : AzMeta) (fFn : Nat → Nat) (fTbl : Nat)
-    (hvf : azValidFinals P.nv P.finals = true) (hnv : P.nv ≤ 15) (hnd : (P.finals.map List.length).sum ≤ 186) (hrFT : PackedRep 64 fFn fTbl)
-    (hFT : ∀ i (hi : i < P.finals.length), fFn i = azFaceEntry (P.finals[i]'hi) ((P.finals.take i |>.map List.length).sum))
-    (hFTz : ∀ j, P.finals.length ≤ j → fFn j = 0) (hfoff : m.fOff = (azBuildOff P.finals 0).2)
-    (kind arg mult aP aN tP tN gp gn : Nat) (hk1 : 9 ≤ kind) (hk2 : kind ≤ 15) (hm : Nat.beq mult 0 = false) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    let c := Nat.mul mult 1000000; let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7
-    let fe := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft fi 6)) azMask64; let k := Nat.land fe 7
-    Bool.casesOn (Nat.blt j k) false
-      (let off64 := Nat.land (Nat.shiftRight fe 3) 16383; let ac64 := Nat.add (Nat.shiftLeft m.afBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-       Bool.casesOn (Nat.beq kind 9) (Bool.casesOn (Nat.beq kind 14) (Bool.casesOn (Nat.beq kind 12) (Bool.casesOn (Nat.beq kind 13) (Bool.casesOn (Nat.beq kind 15) (Bool.casesOn (Nat.beq kind 10)
-         (Bool.casesOn (Nat.beq k 3) false (cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 507000) ac64)) (Nat.add tP c) (Nat.add tN (Nat.mul mult 507000)) gp (Nat.add gn (Nat.mul mult 724000000000))))
-         (Bool.casesOn (Nat.beq k 3) false (cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 259000) ac64)) (Nat.add tP c) (Nat.add tN (Nat.mul mult 259000)) gp (Nat.add gn (Nat.mul mult 320000000000)))))
-         (let v := Nat.land (Nat.shiftRight fe (Nat.add 24 (Nat.shiftLeft j 2))) 15; let rc64 := Nat.add (Nat.shiftLeft m.rfBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-          let is3 := Nat.beq k 3; let chi := Bool.casesOn is3 1060169 638816; let rhs := Bool.casesOn is3 2120338000000 1277632000000; let cchi := Nat.mul mult chi
-          cont (Nat.add (Nat.add aP (Nat.shiftLeft c ac64)) (Nat.shiftLeft cchi (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))) (Nat.add aN (Nat.shiftLeft c rc64)) (Nat.add tP (Nat.add c cchi)) (Nat.add tN c) (Nat.add gp (Nat.mul mult rhs)) gn))
-         (Bool.casesOn (Nat.beq k 3) false (let sh := Nat.shiftRight fe (Nat.add 20 (Nat.shiftLeft j 2))
-          let vp := Nat.land sh 15; let v := Nat.land (Nat.shiftRight sh 4) 15; let vn := Nat.land (Nat.shiftRight sh 8) 15
-          let rc64 := Nat.add (Nat.shiftLeft m.rfBase 6) (Nat.add off64 (Nat.shiftLeft j 6)); let c3639 := Nat.mul mult 363900
-          let aP1 := Nat.add aP (Nat.shiftLeft c rc64); let aP2 := Nat.add aP1 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vn 6)))
-          let aP3 := Nat.add aP2 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vp 6)))
-          let aP4 := Nat.add aP3 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vn)))
-          let aP5 := Nat.add aP4 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vp)))
-          let aN' := Nat.add aN (Nat.shiftLeft (Nat.mul mult 600000) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))
-          cont aP5 aN' (Nat.add tP (Nat.mul mult 2455600)) (Nat.add tN (Nat.mul mult 600000)) (Nat.add gp (Nat.mul mult 2942000000000)) gn)))
-         (Bool.casesOn (Nat.beq k 3) false (let sh := Nat.shiftRight fe (Nat.add 20 (Nat.shiftLeft j 2))
-          let vp := Nat.land sh 15; let v := Nat.land (Nat.shiftRight sh 4) 15; let vn := Nat.land (Nat.shiftRight sh 8) 15
-          let c180 := Nat.mul mult 180000; let c125 := Nat.mul mult 125000; let aP' := Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))
-          let aN1 := Nat.add aN (Nat.shiftLeft c180 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))
-          let aN2 := Nat.add aN1 (Nat.shiftLeft c180 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vn 6)))
-          let aN3 := Nat.add aN2 (Nat.shiftLeft c180 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vp 6)))
-          let aN4 := Nat.add aN3 (Nat.shiftLeft c125 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vn)))
-          let aN5 := Nat.add aN4 (Nat.shiftLeft c125 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vp)))
-          cont aP' aN5 (Nat.add tP c) (Nat.add tN (Nat.mul mult 790000)) gp (Nat.add gn (Nat.mul mult 1581000000000)))))
-         (let v := Nat.land (Nat.shiftRight fe (Nat.add 24 (Nat.shiftLeft j 2))) 15; let rc64 := Nat.add (Nat.shiftLeft m.rfBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-          let is3 := Nat.beq k 3; let clo := Bool.casesOn is3 388079 287515; let rhs := Bool.casesOn is3 776158000000 575030000000; let cclo := Nat.mul mult clo
-          cont (Nat.add aP (Nat.shiftLeft c rc64)) (Nat.add (Nat.add aN (Nat.shiftLeft c ac64)) (Nat.shiftLeft cclo (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))) (Nat.add tP c) (Nat.add tN (Nat.add c cclo)) gp (Nat.add gn (Nat.mul mult rhs))))
-         (Bool.casesOn (Nat.beq k 3) false (cont (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.shiftLeft (Nat.mul mult 626000) ac64)) aN (Nat.add tP (Nat.mul mult 1626000)) tN (Nat.add gp (Nat.mul mult 770000000000)) gn))) =
-    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
-  dsimp only; let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7
-  rw [azFTbl_entry_eq hrFT fi]
-  have hne : ∀ a b : Nat, a ≠ b → Nat.beq a b = false := fun _ _ h => az_beq_false_of_ne h
-  have hkc : kind = 9 ∨ kind = 10 ∨ kind = 11 ∨ kind = 12 ∨ kind = 13 ∨ kind = 14 ∨ kind = 15 := by omega
-  by_cases hlt : fi < P.finals.length
-  · have hlen := azValidFinals_elem hvf hnv hnd hlt
-    rw [hFT fi hlt, azFaceEntry_len _ _ hlen.1 hlen.2.1, azFaceEntry_off64 _ _ hlen.1 hlen.2.1 hlen.2.2.1]
-    unfold azApplyRow; rw [hm]
-    simp only [hne kind 0 (by omega), hne kind 1 (by omega), hne kind 2 (by omega), hne kind 3 (by omega),
-      hne kind 4 (by omega), hne kind 5 (by omega), hne kind 6 (by omega), hne kind 7 (by omega), hne kind 8 (by omega),
-      Nat.ble_eq.mpr hk1, Nat.ble_eq.mpr (show kind ≤ 18 by omega), Bool.and_self, Bool.false_eq_true, ↓reduceIte, azGetOpt_eq_getElem]
-    rw [show P.finals[Nat.shiftRight arg 3]? = some (P.finals[fi]'hlt) from List.getElem?_eq_getElem hlt, hfoff, azBuildOff_getD P.finals 0 fi hlt, Nat.zero_add]
-    simp only [az_listLenAux_eq_len, Nat.zero_add]
-    cases hj : Nat.blt j (P.finals[fi]'hlt).length; · rfl
-    · have hjlt : j < (P.finals[fi]'hlt).length := Nat.blt_eq.mp hj
-      have hring := azFaceEntry_ring (P.finals[fi]'hlt) ((P.finals.take fi).map List.length).sum (Nat.land arg 7) hlen.1 hlen.2.1 hlen.2.2.1 hlen.2.2.2 hjlt
-      have hv_eq := azFaceEntry_v (P.finals[fi]'hlt) ((P.finals.take fi).map List.length).sum (Nat.land arg 7) hlen.1 hlen.2.1 hlen.2.2.1 hlen.2.2.2 hjlt
-      dsimp only at hring
-      simp only [List.map_take] at hring hv_eq ⊢
-      simp only [↓reduceIte, azAddSlot, azSC, az_shl_add_mul3, az_shl_add_mul, az_eIdx64_eq]
-      rcases hkc with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · simp only [Nat.beq_refl, ↓reduceIte]; cases Nat.beq (P.finals[fi]'hlt).length 3 <;> simp [← Nat.mul_add, Nat.add_assoc]
-      · simp only [Nat.beq_refl, hne 10 9 (by omega), hne 10 14 (by omega), hne 10 12 (by omega), hne 10 13 (by omega), hne 10 15 (by omega), Bool.false_eq_true, ↓reduceIte]; cases Nat.beq (P.finals[fi]'hlt).length 3 <;> rfl
-      · simp only [Nat.beq_refl, hne 11 9 (by omega), hne 11 10 (by omega), hne 11 14 (by omega), hne 11 12 (by omega), hne 11 13 (by omega), hne 11 15 (by omega), Bool.false_eq_true, ↓reduceIte]; cases Nat.beq (P.finals[fi]'hlt).length 3 <;> rfl
-      · simp only [Nat.beq_refl, hne 12 9 (by omega), hne 12 10 (by omega), hne 12 11 (by omega), hne 12 14 (by omega), Bool.false_eq_true, ↓reduceIte, hring.1, hring.2.1, hring.2.2]
-        cases Nat.beq (P.finals[fi]'hlt).length 3; · rfl
-        · dsimp only; simp only [↓reduceIte]; congr 1; simp only [Nat.add_eq, Nat.mul_eq]; omega
-      · simp only [Nat.beq_refl, hne 13 9 (by omega), hne 13 10 (by omega), hne 13 11 (by omega), hne 13 12 (by omega), hne 13 14 (by omega), Bool.false_eq_true, ↓reduceIte, hring.1, hring.2.1, hring.2.2]
-        cases Nat.beq (P.finals[fi]'hlt).length 3; · rfl
-        · dsimp only; simp only [↓reduceIte]; congr 1; simp only [Nat.add_eq, Nat.mul_eq]; omega
-      · simp only [Nat.beq_refl, hne 14 9 (by omega), hne 14 10 (by omega), hne 14 11 (by omega), hne 14 12 (by omega), hne 14 13 (by omega), Bool.false_eq_true, ↓reduceIte, hv_eq]; cases Nat.beq (P.finals[fi]'hlt).length 3 <;> simp [Nat.add_assoc]
-      · simp only [Nat.beq_refl, hne 15 9 (by omega), hne 15 10 (by omega), hne 15 11 (by omega), hne 15 12 (by omega), hne 15 13 (by omega), hne 15 14 (by omega), Bool.false_eq_true, ↓reduceIte, hv_eq]; cases Nat.beq (P.finals[fi]'hlt).length 3 <;> simp [Nat.add_assoc]
-  · rw [hFTz fi (Nat.le_of_not_lt hlt), show Nat.land 0 7 = 0 from rfl, show Nat.blt j 0 = false from rfl]
-    unfold azApplyRow; rw [hm]
-    simp only [hne kind 0 (by omega), hne kind 1 (by omega), hne kind 2 (by omega), hne kind 3 (by omega), hne kind 4 (by omega),
-      hne kind 5 (by omega), hne kind 6 (by omega), hne kind 7 (by omega), hne kind 8 (by omega), Nat.ble_eq.mpr hk1,
-      Nat.ble_eq.mpr (show kind ≤ 18 by omega), Bool.and_self, Bool.false_eq_true, ↓reduceIte, azGetOpt_eq_getElem,
-      show P.finals[Nat.shiftRight arg 3]? = none from List.getElem?_eq_none (Nat.le_of_not_lt hlt)]
-
-private theorem az_k16_18_eq (P : PeelState) (m : AzMeta) (fFn : Nat → Nat) (fTbl : Nat)
-    (hvf : azValidFinals P.nv P.finals = true) (hnv : P.nv ≤ 15) (hnd : (P.finals.map List.length).sum ≤ 186) (hrFT : PackedRep 64 fFn fTbl)
-    (hFT : ∀ i (hi : i < P.finals.length), fFn i = azFaceEntry (P.finals[i]'hi) ((P.finals.take i |>.map List.length).sum))
-    (hFTz : ∀ j, P.finals.length ≤ j → fFn j = 0) (hfoff : m.fOff = (azBuildOff P.finals 0).2)
-    (kind arg mult aP aN tP tN gp gn : Nat) (hk1 : 16 ≤ kind) (hk2 : kind ≤ 18) (hm : Nat.beq mult 0 = false) (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    let c := Nat.mul mult 1000000; let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7
-    let fe := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft fi 6)) azMask64; let k := Nat.land fe 7
-    Bool.casesOn (Nat.blt j k) false
-      (let off64 := Nat.land (Nat.shiftRight fe 3) 16383; let ac64 := Nat.add (Nat.shiftLeft m.afBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-       Bool.casesOn (Nat.beq kind 16) (Bool.casesOn (Nat.beq kind 17)
-         (Bool.casesOn (Nat.blt 3 k) false (let sh := Nat.shiftRight fe (Nat.add 20 (Nat.shiftLeft j 2))
-          let vp := Nat.land sh 15; let v := Nat.land (Nat.shiftRight sh 4) 15; let vn := Nat.land (Nat.shiftRight sh 8) 15; let c402 := Nat.mul mult 402000
-          let aP1 := Nat.add aP (Nat.shiftLeft c ac64); let aP2 := Nat.add aP1 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vn 6)))
-          let aP3 := Nat.add aP2 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vp 6)))
-          let aP4 := Nat.add aP3 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vn)))
-          let aP5 := Nat.add aP4 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vp)))
-          let aN' := Nat.add aN (Nat.shiftLeft (Nat.mul mult 315000) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))
-          cont aP5 aN' (Nat.add tP (Nat.mul mult 2608000)) (Nat.add tN (Nat.mul mult 315000)) (Nat.add gp (Nat.mul mult 4215000000000)) gn))
-         (Bool.casesOn (Nat.beq k 4) false (cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 453000) ac64)) (Nat.add tP c) (Nat.add tN (Nat.mul mult 453000)) gp (Nat.add gn (Nat.mul mult 777000000000)))))
-         (Bool.casesOn (Nat.beq k 4) false (cont (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.shiftLeft (Nat.mul mult 757300) ac64)) aN (Nat.add tP (Nat.mul mult 1757300)) tN (Nat.add gp (Nat.mul mult 1433000000000)) gn))) =
-    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
-  dsimp only; let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7
-  rw [azFTbl_entry_eq hrFT fi]
-  have hne : ∀ a b : Nat, a ≠ b → Nat.beq a b = false := fun _ _ h => az_beq_false_of_ne h
-  have hkc : kind = 16 ∨ kind = 17 ∨ kind = 18 := by omega
-  by_cases hlt : fi < P.finals.length
-  · have hlen := azValidFinals_elem hvf hnv hnd hlt
-    rw [hFT fi hlt, azFaceEntry_len _ _ hlen.1 hlen.2.1, azFaceEntry_off64 _ _ hlen.1 hlen.2.1 hlen.2.2.1]
-    unfold azApplyRow; rw [hm]
-    simp only [hne kind 0 (by omega), hne kind 1 (by omega), hne kind 2 (by omega), hne kind 3 (by omega),
-      hne kind 4 (by omega), hne kind 5 (by omega), hne kind 6 (by omega), hne kind 7 (by omega), hne kind 8 (by omega),
-      Nat.ble_eq.mpr (show 9 ≤ kind by omega), Nat.ble_eq.mpr hk2, Bool.and_self, Bool.false_eq_true, ↓reduceIte, azGetOpt_eq_getElem]
-    rw [show P.finals[Nat.shiftRight arg 3]? = some (P.finals[fi]'hlt) from List.getElem?_eq_getElem hlt, hfoff, azBuildOff_getD P.finals 0 fi hlt, Nat.zero_add]
-    simp only [az_listLenAux_eq_len, Nat.zero_add]
-    cases hj : Nat.blt j (P.finals[fi]'hlt).length; · rfl
-    · have hjlt : j < (P.finals[fi]'hlt).length := Nat.blt_eq.mp hj
-      have hring := azFaceEntry_ring (P.finals[fi]'hlt) ((P.finals.take fi).map List.length).sum (Nat.land arg 7) hlen.1 hlen.2.1 hlen.2.2.1 hlen.2.2.2 hjlt
-      dsimp only at hring
-      simp only [List.map_take] at hring ⊢
-      simp only [↓reduceIte, azAddSlot, azSC, az_shl_add_mul3, az_shl_add_mul, az_eIdx64_eq]
-      rcases hkc with rfl | rfl | rfl
-      · simp only [Nat.beq_refl, hne 16 9 (by omega), hne 16 10 (by omega), hne 16 11 (by omega), hne 16 12 (by omega), hne 16 13 (by omega), hne 16 14 (by omega), hne 16 15 (by omega), Bool.false_eq_true, ↓reduceIte]
-        cases Nat.beq (P.finals[fi]'hlt).length 4; · rfl
-        · dsimp only; simp only [↓reduceIte]; congr 1; simp only [Nat.add_eq, Nat.mul_eq]; omega
-      · simp only [Nat.beq_refl, hne 17 9 (by omega), hne 17 10 (by omega), hne 17 11 (by omega), hne 17 12 (by omega), hne 17 13 (by omega), hne 17 14 (by omega), hne 17 15 (by omega), hne 17 16 (by omega), Bool.false_eq_true, ↓reduceIte]
-        cases Nat.beq (P.finals[fi]'hlt).length 4 <;> rfl
-      · simp only [hne 18 9 (by omega), hne 18 10 (by omega), hne 18 11 (by omega), hne 18 12 (by omega), hne 18 13 (by omega), hne 18 14 (by omega), hne 18 15 (by omega), hne 18 16 (by omega), hne 18 17 (by omega), Bool.false_eq_true, ↓reduceIte, hring.1, hring.2.1, hring.2.2]
-        cases Nat.blt 3 (P.finals[fi]'hlt).length; · rfl
-        · dsimp only; simp only [↓reduceIte]; congr 1; simp only [Nat.add_eq, Nat.mul_eq]; omega
-  · rw [hFTz fi (Nat.le_of_not_lt hlt), show Nat.land 0 7 = 0 from rfl, show Nat.blt j 0 = false from rfl]
-    unfold azApplyRow; rw [hm]
-    simp only [hne kind 0 (by omega), hne kind 1 (by omega), hne kind 2 (by omega), hne kind 3 (by omega), hne kind 4 (by omega),
-      hne kind 5 (by omega), hne kind 6 (by omega), hne kind 7 (by omega), hne kind 8 (by omega), Nat.ble_eq.mpr (show 9 ≤ kind by omega),
-      Nat.ble_eq.mpr hk2, Bool.and_self, Bool.false_eq_true, ↓reduceIte, azGetOpt_eq_getElem,
-      show P.finals[Nat.shiftRight arg 3]? = none from List.getElem?_eq_none (Nat.le_of_not_lt hlt)]
-
-private theorem az_kgt18_closed_false (P : PeelState) (m : AzMeta) (hh : P.holes = []) (hnh : m.nh = 0)
-    (kind arg mult aP aN tP tN gp gn : Nat) (hk : 18 < kind) (hm : Nat.beq mult 0 = false)
-    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
-    azApplyRow P m kind arg mult aP aN tP tN gp gn cont = false := by
-  unfold azApplyRow; rw [hm]
-  have hne : ∀ n, n ≤ 18 → Nat.beq kind n = false := fun n hn => az_beq_false_of_ne (by omega)
-  have hnb : Nat.ble kind 18 = false := az_ble_eq_false hk
-  simp only [hne 0 (by omega), hne 1 (by omega), hne 2 (by omega), hne 3 (by omega), hne 4 (by omega),
-    hne 5 (by omega), hne 6 (by omega), hne 7 (by omega), hne 8 (by omega), hnb, Bool.and_false,
-    Bool.false_eq_true, ↓reduceIte, hh, hnh, azGetOpt, show Nat.blt 0 0 = false from rfl, Bool.false_and]
-  cases Nat.beq kind 19 <;> cases Nat.beq kind 20 <;> cases Nat.beq kind 21 <;> cases Nat.beq kind 22 <;> rfl
-
-theorem azRunStreamClosed_eq (P : PeelState) (m : AzMeta) (sF sT : Nat) (fD fC fT fTC fFn ct cq cr5 cr6 : Nat → Nat)
-    (fM aC tM tC fTbl vcPack : Nat) (hh : P.holes = []) (hnh : m.nh = 0) (hnhv : m.nhv = 0) (hnf : m.nf = P.finals.length)
-    (hfoff : m.fOff = (azBuildOff P.finals 0).2) (hvf : azValidFinals P.nv P.finals = true) (hnv : P.nv ≤ 15)
-    (hnd : (P.finals.map List.length).sum ≤ 186) (hrF : PackedRep sF fD fM) (hrC : PackedRep 9 fC aC)
-    (hrT : PackedRep sT fT tM) (hrTC : PackedRep 9 fTC tC) (hrFT : PackedRep 64 fFn fTbl)
-    (hFT : ∀ i (hi : i < P.finals.length), fFn i = azFaceEntry (P.finals[i]'hi) ((P.finals.take i |>.map List.length).sum))
-    (hFTz : ∀ j, P.finals.length ≤ j → fFn j = 0) (hrVC : VCPackRep ct cq cr5 cr6 vcPack)
-    (hvc : ∀ v, vCountFinals P v = ⟨ct v, cq v, cr5 v, cr6 v⟩)
-    (hacc : ∀ (v mult aP aN tP tN gp gn : Nat) (hit : Bool) (k : Nat → Nat → Nat → Nat → Nat → Nat → Bool → Bool),
-      let c := Nat.mul mult azSC
-      let am := Nat.shiftLeft (fD v) (Nat.shiftLeft m.afBase 6); let rm := Nat.shiftLeft (fD v) (Nat.shiftLeft m.rfBase 6)
-      azAccumFinalsV m 0 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k (Nat.add aP (Nat.mul c am)) aN (Nat.add tP (Nat.mul c (fC v))) tN gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 1 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k aP (Nat.add aN (Nat.mul c am)) tP (Nat.add tN (Nat.mul c (fC v))) gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 2 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k (Nat.add aP (Nat.mul c rm)) aN (Nat.add tP (Nat.mul c (fC v))) tN gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 3 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k aP (Nat.add aN (Nat.mul c rm)) tP (Nat.add tN (Nat.mul c (fC v))) gp gn (hit || Nat.blt 0 (fC v)) ∧
-      azAccumFinalsV m 4 v mult P.finals m.fOff 0 aP aN tP tN gp gn hit k = k (Nat.add aP (Nat.mul c (fT v))) aN (Nat.add tP (Nat.mul c (fTC v))) tN gp gn (hit || Nat.blt 0 (fTC v)))
-    (fuel D mb mMask : Nat) :
-    have hlens : ∀ i (hi : i < P.finals.length), Nat.land (Nat.shiftRight fTbl (i * 64)) 7 = (P.finals[i]'hi).length := by
-      intro i hi; have h1 := azFTbl_entry_eq hrFT i
-      have hsh : Nat.shiftLeft i 6 = i * 64 := by change i <<< 6 = i * 64; rw [Nat.shiftLeft_eq]
-      rw [hsh] at h1; have h2 := congrArg (Nat.land · 7) h1
-      have hand : Nat.land (Nat.land (Nat.shiftRight fTbl (i * 64)) azMask64) 7 = Nat.land (Nat.shiftRight fTbl (i * 64)) 7 := by
-        change ((fTbl >>> (i * 64)) &&& (2 ^ 64 - 1)) &&& (2 ^ 3 - 1) = (fTbl >>> (i * 64)) &&& (2 ^ 3 - 1)
-        rw [Nat.and_two_pow_sub_one_eq_mod, Nat.and_two_pow_sub_one_eq_mod, Nat.and_two_pow_sub_one_eq_mod, show (2 : Nat) ^ 64 = 2 ^ 3 * 2 ^ 61 by rfl, Nat.mod_mul_right_mod]
-      rw [hand, hFT i hi] at h2; have hlen := azValidFinals_elem hvf hnv hnd hi; rwa [azFaceEntry_len _ _ hlen.1 hlen.2.1] at h2
-    ∀ stream aP aN tP tN gp gn,
-      azRunStreamClosed P m.nv m.nf m.effMaxF sF (Nat.sub (Nat.shiftLeft 1 sF) 1) sT (Nat.sub (Nat.shiftLeft 1 sT) 1) fM aC tM tC fTbl vcPack
-        (Nat.shiftLeft m.afBase 6) (Nat.shiftLeft m.rfBase 6) (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft m.eBase 6) D (Nat.mul D azSC) m.ne mb mMask fuel stream aP aN tP tN gp gn =
-      azRunStream fuel P m D mb mMask stream aP aN tP tN gp gn := by
-  intro hlens; induction fuel with
-  | zero =>
-    intro stream aP aN tP tN gp gn
-    change Bool.casesOn (Nat.beq stream 0) false (azFinishClosed D (Nat.mul D azSC) m.nf m.nv m.ne fTbl aP aN tP tN gp gn) = if Nat.beq stream 0 = true then azFinish P m D aP aN tP tN gp gn else false
-    cases Nat.beq stream 0
-    · rfl
-    exact azFinishClosed_eq P m D fTbl aP aN tP tN gp gn hh hnh hnhv hnf hlens
-  | succ fuel ih =>
-    intro stream aP aN tP tN gp gn
-    let runC := azRunStreamClosed P m.nv m.nf m.effMaxF sF (Nat.sub (Nat.shiftLeft 1 sF) 1) sT (Nat.sub (Nat.shiftLeft 1 sT) 1) fM aC tM tC fTbl vcPack
-      (Nat.shiftLeft m.afBase 6) (Nat.shiftLeft m.rfBase 6) (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft m.eBase 6) D (Nat.mul D azSC) m.ne mb mMask fuel
-    have hrec_eq : runC = azRunStream fuel P m D mb mMask := funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun _ => ih _ _ _ _ _ _ _
-    have hstep_c : azRunStreamClosed P m.nv m.nf m.effMaxF sF (Nat.sub (Nat.shiftLeft 1 sF) 1) sT (Nat.sub (Nat.shiftLeft 1 sT) 1) fM aC tM tC fTbl vcPack
-        (Nat.shiftLeft m.afBase 6) (Nat.shiftLeft m.rfBase 6) (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft m.eBase 6) D (Nat.mul D azSC) m.ne mb mMask (fuel + 1) stream aP aN tP tN gp gn =
-      (let next := runC
-       Bool.casesOn (Nat.beq stream 0)
-         (let kind := Nat.land stream 31; let s1 := Nat.shiftRight stream 5; let arg := Nat.land s1 255
-          let s2 := Nat.shiftRight s1 8; let mult := Nat.land s2 mMask; let s3 := Nat.shiftRight s2 mb
-          Bool.casesOn (Nat.beq mult 0) (let c := Nat.mul mult 1000000
-            Bool.casesOn (Nat.ble 9 kind && Nat.ble kind 15)
-              (Bool.casesOn (Nat.ble 7 kind && Nat.ble kind 8)
-                (Bool.casesOn (Nat.ble kind 3)
-                  (Bool.casesOn (Nat.ble 16 kind && Nat.ble kind 18)
-                    (Bool.casesOn (Nat.ble kind 6 && Nat.blt arg m.nv) false
-                      (let vc := azGetVCC vcPack arg
-                       Bool.casesOn (Nat.beq kind 4) (Bool.casesOn (Nat.beq kind 5)
-                         (let tqe := azTQExcessS7 vc.t vc.q vc.r5 vc.r6; Bool.casesOn (Nat.blt 0 (Nat.add vc.r5 vc.r6) && Nat.blt 0 tqe) false
-                           (let m0 : AzMeta := ⟨m.nv, m.nf, 0, m.ne, 0, 0, m.nf, m.nf, Nat.add m.nf m.nv, Nat.add (Nat.add m.nf m.nv) m.ne, 0, 0, 0, m.effMaxF, (azBuildOff P.finals 0).2, []⟩
-                            azAccumFinalsV m0 6 arg mult P.finals m0.fOff 0 aP aN tP tN gp gn false fun aP' aN' tP' tN' gp' gn' hit => Bool.casesOn hit false (next s3 aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul tqe 100000000))) gn')))
-                         (let te := azTriExcessS7 vc.t vc.q vc.r5 vc.r6; Bool.casesOn (Nat.blt 0 (Nat.add vc.r5 vc.r6) && Nat.blt 0 te) false
-                           (let m0 : AzMeta := ⟨m.nv, m.nf, 0, m.ne, 0, 0, m.nf, m.nf, Nat.add m.nf m.nv, Nat.add (Nat.add m.nf m.nv) m.ne, 0, 0, 0, m.effMaxF, (azBuildOff P.finals 0).2, []⟩
-                            azAccumFinalsV m0 5 arg mult P.finals m0.fOff 0 aP aN tP tN gp gn false fun aP' aN' tP' tN' gp' gn' hit => Bool.casesOn hit false (next s3 aP' aN' tP' tN' (Nat.add gp' (Nat.mul mult (Nat.mul te 100000000))) gn'))))
-                         (let wv := minVertexWeightS7 m.effMaxF vc 0; Bool.casesOn (Nat.blt (placedFaceSq vc) wv) false
-                           (next s3 (Nat.add aP (Nat.mul c (azGetSlice tM arg sT (Nat.sub (Nat.shiftLeft 1 sT) 1)))) aN (Nat.add tP (Nat.mul c (azGetCnt tC arg))) tN (Nat.add gp (Nat.mul mult (Nat.mul wv 100000000))) gn))))
-                    (let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7; let fe := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft fi 6)) azMask64; let k := Nat.land fe 7
-                     Bool.casesOn (Nat.blt j k) false (let off64 := Nat.land (Nat.shiftRight fe 3) 16383; let ac64 := Nat.add (Nat.shiftLeft m.afBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-                      Bool.casesOn (Nat.beq kind 16) (Bool.casesOn (Nat.beq kind 17) (Bool.casesOn (Nat.blt 3 k) false
-                        (let sh := Nat.shiftRight fe (Nat.add 20 (Nat.shiftLeft j 2)); let vp := Nat.land sh 15; let v := Nat.land (Nat.shiftRight sh 4) 15; let vn := Nat.land (Nat.shiftRight sh 8) 15; let c402 := Nat.mul mult 402000
-                         let aP1 := Nat.add aP (Nat.shiftLeft c ac64); let aP2 := Nat.add aP1 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vn 6)))
-                         let aP3 := Nat.add aP2 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vp 6))); let aP4 := Nat.add aP3 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vn)))
-                         let aP5 := Nat.add aP4 (Nat.shiftLeft c402 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vp))); let aN' := Nat.add aN (Nat.shiftLeft (Nat.mul mult 315000) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))
-                         next s3 aP5 aN' (Nat.add tP (Nat.mul mult 2608000)) (Nat.add tN (Nat.mul mult 315000)) (Nat.add gp (Nat.mul mult 4215000000000)) gn))
-                        (Bool.casesOn (Nat.beq k 4) false (next s3 (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 453000) ac64)) (Nat.add tP c) (Nat.add tN (Nat.mul mult 453000)) gp (Nat.add gn (Nat.mul mult 777000000000)))))
-                        (Bool.casesOn (Nat.beq k 4) false (next s3 (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.shiftLeft (Nat.mul mult 757300) ac64)) aN (Nat.add tP (Nat.mul mult 1757300)) tN (Nat.add gp (Nat.mul mult 1433000000000)) gn)))))
-                  (Bool.casesOn (Nat.blt arg m.nv) false (let cnt := azGetCnt aC arg; Bool.casesOn (Nat.blt 0 cnt) false
-                    (let cfm := Nat.mul c (azGetSlice fM arg sF (Nat.sub (Nat.shiftLeft 1 sF) 1))
-                     Bool.casesOn (Nat.ble 2 kind)
-                       (let am := Nat.shiftLeft cfm (Nat.shiftLeft m.afBase 6); Bool.casesOn (Nat.beq kind 1)
-                         (next s3 (Nat.add aP am) aN (Nat.add tP (Nat.mul c cnt)) tN (Nat.add gp (Nat.mul mult 6283185000000)) gn)
-                         (next s3 aP (Nat.add aN am) tP (Nat.add tN (Nat.mul c cnt)) gp (Nat.add gn (Nat.mul mult 6283186000000))))
-                       (let rm := Nat.shiftLeft cfm (Nat.shiftLeft m.rfBase 6); Bool.casesOn (Nat.beq kind 3)
-                         (next s3 (Nat.add aP rm) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 2120329) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft arg 6)))) (Nat.add tP (Nat.mul c cnt)) (Nat.add tN (Nat.mul mult 2120329)) (Nat.add gp (Nat.mul mult 2042527000000)) gn)
-                         (next s3 (Nat.add aP (Nat.shiftLeft (Nat.mul mult 2120330) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft arg 6)))) (Nat.add aN rm) (Nat.add tP (Nat.mul mult 2120330)) (Nat.add tN (Nat.mul c cnt)) gp (Nat.add gn (Nat.mul mult 2042526000000))))))))
-                (Bool.casesOn (Nat.blt arg m.nf) false (let fe := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft arg 6)) azMask64; let k := Nat.land fe 7
-                  let off64 := Nat.land (Nat.shiftRight fe 3) 16383; let rng := Nat.shiftLeft (Nat.mul c (azRep64 k)) (Nat.add (Nat.shiftLeft m.rfBase 6) off64); let tr := Nat.mul c k
-                  Bool.casesOn (Nat.beq kind 8)
-                    (next s3 (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft arg 6))) (Nat.add aN rng) (Nat.add tP c) (Nat.add tN tr) gp (Nat.add gn (Nat.mul mult (Nat.mul (Nat.sub k 2) 3692879000000))))
-                    (next s3 (Nat.add aP rng) (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft arg 6))) (Nat.add tP tr) (Nat.add tN c) (Nat.add gp (Nat.mul mult (Nat.mul (Nat.sub k 2) 3692878000000))) gn))))
-              (let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7; let fe := Nat.land (Nat.shiftRight fTbl (Nat.shiftLeft fi 6)) azMask64; let k := Nat.land fe 7
-               Bool.casesOn (Nat.blt j k) false (let off64 := Nat.land (Nat.shiftRight fe 3) 16383; let ac64 := Nat.add (Nat.shiftLeft m.afBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-                Bool.casesOn (Nat.beq kind 9) (Bool.casesOn (Nat.beq kind 14) (Bool.casesOn (Nat.beq kind 12) (Bool.casesOn (Nat.beq kind 13) (Bool.casesOn (Nat.beq kind 15) (Bool.casesOn (Nat.beq kind 10)
-                  (Bool.casesOn (Nat.beq k 3) false (next s3 (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 507000) ac64)) (Nat.add tP c) (Nat.add tN (Nat.mul mult 507000)) gp (Nat.add gn (Nat.mul mult 724000000000))))
-                  (Bool.casesOn (Nat.beq k 3) false (next s3 (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 259000) ac64)) (Nat.add tP c) (Nat.add tN (Nat.mul mult 259000)) gp (Nat.add gn (Nat.mul mult 320000000000)))))
-                  (let v := Nat.land (Nat.shiftRight fe (Nat.add 24 (Nat.shiftLeft j 2))) 15; let rc64 := Nat.add (Nat.shiftLeft m.rfBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-                   let is3 := Nat.beq k 3; let chi := Bool.casesOn is3 1060169 638816; let rhs := Bool.casesOn is3 2120338000000 1277632000000; let cchi := Nat.mul mult chi
-                   next s3 (Nat.add (Nat.add aP (Nat.shiftLeft c ac64)) (Nat.shiftLeft cchi (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))) (Nat.add aN (Nat.shiftLeft c rc64)) (Nat.add tP (Nat.add c cchi)) (Nat.add tN c) (Nat.add gp (Nat.mul mult rhs)) gn))
-                  (Bool.casesOn (Nat.beq k 3) false (let sh := Nat.shiftRight fe (Nat.add 20 (Nat.shiftLeft j 2)); let vp := Nat.land sh 15; let v := Nat.land (Nat.shiftRight sh 4) 15; let vn := Nat.land (Nat.shiftRight sh 8) 15
-                   let rc64 := Nat.add (Nat.shiftLeft m.rfBase 6) (Nat.add off64 (Nat.shiftLeft j 6)); let c3639 := Nat.mul mult 363900
-                   let aP1 := Nat.add aP (Nat.shiftLeft c rc64); let aP2 := Nat.add aP1 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vn 6)))
-                   let aP3 := Nat.add aP2 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vp 6))); let aP4 := Nat.add aP3 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vn)))
-                   let aP5 := Nat.add aP4 (Nat.shiftLeft c3639 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vp))); let aN' := Nat.add aN (Nat.shiftLeft (Nat.mul mult 600000) (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))
-                   next s3 aP5 aN' (Nat.add tP (Nat.mul mult 2455600)) (Nat.add tN (Nat.mul mult 600000)) (Nat.add gp (Nat.mul mult 2942000000000)) gn)))
-                  (Bool.casesOn (Nat.beq k 3) false (let sh := Nat.shiftRight fe (Nat.add 20 (Nat.shiftLeft j 2)); let vp := Nat.land sh 15; let v := Nat.land (Nat.shiftRight sh 4) 15; let vn := Nat.land (Nat.shiftRight sh 8) 15
-                   let c180 := Nat.mul mult 180000; let c125 := Nat.mul mult 125000; let aP' := Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))
-                   let aN1 := Nat.add aN (Nat.shiftLeft c180 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6))); let aN2 := Nat.add aN1 (Nat.shiftLeft c180 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vn 6)))
-                   let aN3 := Nat.add aN2 (Nat.shiftLeft c180 (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft vp 6))); let aN4 := Nat.add aN3 (Nat.shiftLeft c125 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vn)))
-                   let aN5 := Nat.add aN4 (Nat.shiftLeft c125 (Nat.add (Nat.shiftLeft m.eBase 6) (azEIdx64 v vp)))
-                   next s3 aP' aN5 (Nat.add tP c) (Nat.add tN (Nat.mul mult 790000)) gp (Nat.add gn (Nat.mul mult 1581000000000)))))
-                  (let v := Nat.land (Nat.shiftRight fe (Nat.add 24 (Nat.shiftLeft j 2))) 15; let rc64 := Nat.add (Nat.shiftLeft m.rfBase 6) (Nat.add off64 (Nat.shiftLeft j 6))
-                   let is3 := Nat.beq k 3; let clo := Bool.casesOn is3 388079 287515; let rhs := Bool.casesOn is3 776158000000 575030000000; let cclo := Nat.mul mult clo
-                   next s3 (Nat.add aP (Nat.shiftLeft c rc64)) (Nat.add (Nat.add aN (Nat.shiftLeft c ac64)) (Nat.shiftLeft cclo (Nat.add (Nat.shiftLeft m.yBase 6) (Nat.shiftLeft v 6)))) (Nat.add tP c) (Nat.add tN (Nat.add c cclo)) gp (Nat.add gn (Nat.mul mult rhs))))
-                  (Bool.casesOn (Nat.beq k 3) false (next s3 (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.shiftLeft (Nat.mul mult 626000) ac64)) aN (Nat.add tP (Nat.mul mult 1626000)) tN (Nat.add gp (Nat.mul mult 770000000000)) gn)))))
-            false)
-         (azFinishClosed D (Nat.mul D azSC) m.nf m.nv m.ne fTbl aP aN tP tN gp gn)) := rfl
-    rw [hstep_c, hrec_eq]; unfold azRunStream; cases hs : Nat.beq stream 0 with
-    | true => exact azFinishClosed_eq P m D fTbl aP aN tP tN gp gn hh hnh hnhv hnf hlens
-    | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      generalize hkind_g : Nat.land stream 31 = kind; generalize harg_g : Nat.land (Nat.shiftRight stream 5) 255 = arg
-      generalize hmult_g : Nat.land (Nat.shiftRight (Nat.shiftRight stream 5) 8) mMask = mult
-      generalize hs3_g : Nat.shiftRight (Nat.shiftRight (Nat.shiftRight stream 5) 8) mb = s3
-      let cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool := fun aP' aN' tP' tN' gp' gn' => azRunStream fuel P m D mb mMask s3 aP' aN' tP' tN' gp' gn'
-      cases hm : Nat.beq mult 0 with | true => unfold azApplyRow; rw [hm]; rfl | false =>
-        by_cases h915 : 9 ≤ kind ∧ kind ≤ 15
-        · simp only [Nat.ble_eq.mpr h915.1, Nat.ble_eq.mpr h915.2, Bool.and_self]
-          exact az_k9_15_eq P m fFn fTbl hvf hnv hnd hrFT hFT hFTz hfoff kind arg mult aP aN tP tN gp gn h915.1 h915.2 hm cont
-        · have hb915 : (Nat.ble 9 kind && Nat.ble kind 15) = false := by cases h : (Nat.ble 9 kind && Nat.ble kind 15); rfl; simp only [Bool.and_eq_true, Nat.ble_eq] at h; exact absurd h h915
-          simp only [hb915]
-          by_cases h78 : 7 ≤ kind ∧ kind ≤ 8
-          · simp only [Nat.ble_eq.mpr h78.1, Nat.ble_eq.mpr h78.2, Bool.and_self]
-            exact az_k7_8_eq P m fFn fTbl hvf hnv hnd hrFT hFT hfoff hnf kind arg mult aP aN tP tN gp gn (by omega) hm cont
-          · have hb78 : (Nat.ble 7 kind && Nat.ble kind 8) = false := by cases h : (Nat.ble 7 kind && Nat.ble kind 8); rfl; simp only [Bool.and_eq_true, Nat.ble_eq] at h; exact absurd h h78
-            simp only [hb78]
-            by_cases h03 : kind ≤ 3
-            · simp only [Nat.ble_eq.mpr h03]
-              exact az_k0_3_eq P m sF sT fD fC fM aC hrF hrC (fun v mult aP aN tP tN gp gn hit k =>
-                ⟨(hacc v mult aP aN tP tN gp gn hit k).1, (hacc v mult aP aN tP tN gp gn hit k).2.1, (hacc v mult aP aN tP tN gp gn hit k).2.2.1, (hacc v mult aP aN tP tN gp gn hit k).2.2.2.1⟩) hh kind arg mult aP aN tP tN gp gn h03 hm cont
-            · simp only [az_ble_eq_false (show 3 < kind by omega)]
-              by_cases h1618 : 16 ≤ kind ∧ kind ≤ 18
-              · simp only [Nat.ble_eq.mpr h1618.1, Nat.ble_eq.mpr h1618.2, Bool.and_self]
-                exact az_k16_18_eq P m fFn fTbl hvf hnv hnd hrFT hFT hFTz hfoff kind arg mult aP aN tP tN gp gn h1618.1 h1618.2 hm cont
-              · have hb1618 : (Nat.ble 16 kind && Nat.ble kind 18) = false := by cases h : (Nat.ble 16 kind && Nat.ble kind 18); rfl; simp only [Bool.and_eq_true, Nat.ble_eq] at h; exact absurd h h1618
-                simp only [hb1618]
-                by_cases h46 : kind ≤ 6
-                · simp only [Nat.ble_eq.mpr h46, Bool.true_and]; rcases (show kind = 4 ∨ kind = 5 ∨ kind = 6 by omega) with rfl | rfl | rfl
-                  · exact az_k4_eq P m sT fT fTC tM tC ct cq cr5 cr6 vcPack hrT hrTC hrVC hvc (fun v mult aP aN tP tN gp gn hit k => (hacc v mult aP aN tP tN gp gn hit k).2.2.2.2) hh arg mult aP aN tP tN gp gn hm cont
-                  · exact az_k5_6_eq P m ct cq cr5 cr6 vcPack hrVC hvc hh hfoff 5 arg mult aP aN tP tN gp gn (Or.inl rfl) hm cont
-                  · exact az_k5_6_eq P m ct cq cr5 cr6 vcPack hrVC hvc hh hfoff 6 arg mult aP aN tP tN gp gn (Or.inr rfl) hm cont
-                · simp only [az_ble_eq_false (show 6 < kind by omega), Bool.false_and]; exact (az_kgt18_closed_false P m hh hnh kind arg mult aP aN tP tN gp gn (by omega) hm cont).symm
-
-/-- Soundness of the closed-only fast checker (`P.holes = []`). -/
-theorem pruneAzimTauS7AClosed_imp {maxFace : Nat} {P : PeelState} {D mb stream : Nat}
-    (hh : P.holes = []) (hD : 0 < D) (hmb1 : 0 < mb) (hmb2 : mb ≤ 32)
-    (hv : azValidState P = true)
-    (h : pruneAzimTauS7AClosed maxFace P D mb stream = true) :
-    azRunStream 1024 P (azBuildMeta maxFace P) D mb (Nat.sub (Nat.shiftLeft 1 mb) 1) stream 0 0 0 0 0 0 = true := by
-  simp only [azValidState, Bool.and_eq_true, Nat.ble_eq, az_listLenAux_eq_len, Nat.zero_add] at hv
-  obtain ⟨⟨⟨⟨⟨_, hnv_le⟩, hnf_le⟩, _⟩, hvf⟩, _⟩ := hv
-  have hfin_bd : (P.finals.map List.length).sum ≤ 186 := by
-    have haux : ∀ fs, azValidFinals P.nv fs = true → (fs.map List.length).sum ≤ fs.length * 6 := fun fs => by
-      induction fs with | nil => intro _; simp | cons f rest ih =>
-        intro hvf'; cases f with | nil => cases hvf' | cons x xs =>
-          simp only [azValidFinals, Bool.and_eq_true, Nat.ble_eq, az_listLenAux_eq_len, Nat.zero_add, List.length_cons, List.map_cons, List.sum_cons] at hvf' ⊢; have := ih hvf'.2; omega
-    have := haux P.finals hvf; omega
-  obtain ⟨fFn, ct, cq, cr5, cr6, hs_nf, hs_nd, hs_fsq, hrFT, _, hFT, hFTz, hrVC, hvc⟩ :=
-    azScanFinalsC_spec P.nv P.finals 0 0 0 0 0 hvf hnv_le (by omega) (by omega) (fun _ => 0) (packedRep_zero 64) (fun _ _ => rfl)
-      (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) ⟨fun _ => Nat.zero_le 255, packedRep_ext (packedRep_zero 32) fun _ => by simp⟩ (fun _ => Nat.zero_le _)
-  simp only [Nat.zero_add] at hs_nf hs_nd hs_fsq hFT hFTz hvc
-  let m := azBuildMeta maxFace P
-  have hm_nf : m.nf = P.finals.length := by simp [m, azBuildMeta, az_listLenAux_eq_len]
-  have hm_nh : m.nh = 0 := by simp [m, azBuildMeta, hh, listLenAux]
-  have hm_nd : m.nd = (P.finals.map List.length).sum := by simp [m, azBuildMeta, (azBuildOff_props P.finals 0).1]
-  have hm_nhv : m.nhv = 0 := by simp [m, azBuildMeta, hh, azBuildOff]
-  have hm_foff : m.fOff = (azBuildOff P.finals 0).2 := rfl
-  have hm_y : m.yBase = m.nf := by simp only [m, azBuildMeta, hh, listLenAux, az_nadd_zero]
-  have hm_e : m.eBase = Nat.add m.nf m.nv := by simp only [m, azBuildMeta, hh, listLenAux, az_nadd_zero]
-  have hm_af : m.afBase = Nat.add (Nat.add m.nf m.nv) m.ne := by simp only [m, azBuildMeta, hh, listLenAux, az_nadd_zero]
-  have hm_rf : m.rfBase = Nat.add m.afBase m.nd := rfl
-  have hm_eff : m.effMaxF = effSplitMaxFaceS7 maxFace (faceSqSum P.finals) := rfl
-  let sF := Nat.shiftLeft m.nd 6; let sT := Nat.shiftLeft m.nf 6
-  have hsF : sF = (P.finals.map List.length).sum * 64 := by change m.nd <<< 6 = _; rw [Nat.shiftLeft_eq, hm_nd]
-  have hsT : sT = P.finals.length * 64 := by change m.nf <<< 6 = _; rw [Nat.shiftLeft_eq, hm_nf]
-  obtain ⟨gD, gC, gT, gTC, hrF, hrC, hrT, hrTC, hfk⟩ :=
-    azPackMasksC_spec P.nv sF sT P.finals 0 0 hvf hnv_le (by rw [hsF]; omega) (by rw [hsT]; omega)
-      (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) 0 0 0 0 0 0
-      (packedRep_zero sF) (packedRep_zero 9) (packedRep_zero sT) (packedRep_zero 9)
-      (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0)
-      (fun _ => Nat.le_refl 0) (by omega) (fun _ => Nat.le_refl 0) (by omega)
-  simp only [Nat.zero_add] at hrF hrC hrT hrTC
-  unfold pruneAzimTauS7AClosed at h
-  dsimp only at h
-  rw [hs_nf, hs_nd, hs_fsq] at h
-  have hm_ne : m.ne = (P.nv.mul (P.nv.sub 1)).div 2 := rfl
-  have hm_nv : m.nv = P.nv := rfl
-  have hrf_eq : ((((P.finals.length.add P.nv).add ((P.nv.mul (P.nv.sub 1)).div 2)).add (P.finals.map List.length).sum).shiftLeft 6) = m.rfBase.shiftLeft 6 := by
-    rw [← hm_nf, ← hm_nv, show (m.nv.mul (m.nv.sub 1)).div 2 = m.ne from hm_ne.symm, ← hm_nd, ← hm_af, ← hm_rf]
-  have haf_eq : (((P.finals.length.add P.nv).add ((P.nv.mul (P.nv.sub 1)).div 2)).shiftLeft 6) = m.afBase.shiftLeft 6 := by
-    rw [← hm_nf, ← hm_nv, show (m.nv.mul (m.nv.sub 1)).div 2 = m.ne from hm_ne.symm, ← hm_af]
-  have he_eq : ((P.finals.length.add P.nv).shiftLeft 6) = m.eBase.shiftLeft 6 := by
-    rw [← hm_nf, ← hm_nv, ← hm_e]
-  have hy_eq : P.finals.length.shiftLeft 6 = m.yBase.shiftLeft 6 := by rw [← hm_nf, ← hm_y]
-  rw [hrf_eq, haf_eq, he_eq, hy_eq] at h
-  rw [show P.finals.length = m.nf from hm_nf.symm, show P.nv = m.nv from hm_nv.symm,
-      show (P.finals.map List.length).sum = m.nd from hm_nd.symm,
-      show (m.nv.mul (m.nv.sub 1)).div 2 = m.ne from hm_ne.symm, ← hm_eff] at h
-  have hvc_eq : ∀ v, vCountFinals P v = ⟨ct v, cq v, cr5 v, cr6 v⟩ := fun v => (hvc v).symm
-  have hstep := azRunStreamClosed_eq P m sF sT gD gC gT gTC fFn ct cq cr5 cr6 _ _ _ _ _ _
-    hh hm_nh hm_nhv hm_nf hm_foff hvf hnv_le hfin_bd hrF hrC hrT hrTC hrFT hFT hFTz hrVC hvc_eq
-    (fun v mult aP aN tP tN gp gn hit k => by
-      have fk := hfk m v mult aP aN tP tN gp gn hit k
-      rw [← hm_foff] at fk
-      have hm_shl : ∀ (b x : Nat),
-          Nat.shiftLeft (Nat.mul (Nat.mul mult azSC) x) (Nat.shiftLeft b 6) =
-          Nat.mul (Nat.mul mult azSC) (Nat.shiftLeft x (Nat.shiftLeft b 6)) := fun b x => by
-        change (mult * azSC * x) <<< (b <<< 6) = mult * azSC * (x <<< (b <<< 6))
-        simp only [Nat.shiftLeft_eq, Nat.mul_assoc]
-      simpa only [hm_shl] using fk)
-    1024 D mb (Nat.sub (Nat.shiftLeft 1 mb) 1) stream 0 0 0 0 0 0
-  rw [show m.yBase.shiftLeft 6 = sT from by dsimp only [sT]; rw [hm_y]] at hstep h
-  rw [show azPackMasksC (m.nd.shiftLeft 6) sT P.finals 0 0 0 0 0 0 =
-      azPackMasksC sF sT P.finals (Nat.shiftLeft 0 6) (Nat.shiftLeft 0 6) 0 0 0 0 from rfl] at h
-  exact hstep.symm.trans h
 
 end Kepler.Graphs.StaticCert
