@@ -331,15 +331,7 @@ private theorem mkUpsAJ_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
                 · simp [coord, f2, f0, f1]
           · simp [e0, e1, e2]
     rw [hd_p1]; unfold mkUpsAJ; dsimp only
-    have hgetH : ∀ (a b : Fin 6) (h : AFH), afhGet h a b =
-        (let f := fun (p q : Nat) => match p, q with
-          | 0, 0 => h.h00 | 1, 0 | 0, 1 => h.h10 | 1, 1 => h.h11
-          | 2, 0 | 0, 2 => h.h20 | 2, 1 | 1, 2 => h.h21 | 2, 2 => h.h22
-          | 3, 0 | 0, 3 => h.h30 | 3, 1 | 1, 3 => h.h31 | 3, 2 | 2, 3 => h.h32 | 3, 3 => h.h33
-          | 4, 0 | 0, 4 => h.h40 | 4, 1 | 1, 4 => h.h41 | 4, 2 | 2, 4 => h.h42 | 4, 3 | 3, 4 => h.h43 | 4, 4 => h.h44
-          | 5, 0 | 0, 5 => h.h50 | 5, 1 | 1, 5 => h.h51 | 5, 2 | 2, 5 => h.h52 | 5, 3 | 3, 5 => h.h53 | 5, 4 | 4, 5 => h.h54 | _, _ => h.h55
-         f a.val b.val) := fun a b _ => by fin_cases a <;> fin_cases b <;> rfl
-    have hsym_eq : ∀ (a b c : Nat) (d00 d11 d22 m10 m20 m21 : SI),
+    have hgetH : ∀ (a b c : Nat) (d00 d11 d22 m10 m20 m21 : SI),
         let g := fun (p q : Nat) =>
           if p == a && q == a then d00
           else if p == b && q == b then d11
@@ -354,49 +346,117 @@ private theorem mkUpsAJ_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
       have hgs : ∀ p q, g p q = g q p := fun p q => by
         dsimp only [g]
         simp only [Bool.or_comm, Bool.and_comm]
-      fin_cases i <;> fin_cases j <;> simp only [afhGet, hgs]
-    rw [hsym_eq i0.val i1.val i2.val]
-    dsimp only
-    have m00 := siMem_dblK (siMem_dblK (siMem_subK (siMem_addK (hX i1 ξ hξ) (hX i2 ξ hξ)) (siMem_addK (siMem_dblK (hX i0 ξ hξ)) (hX i0 ξ hξ))))
-    have m11 := siMem_dblK (siMem_dblK (siMem_subK (siMem_addK (hX i0 ξ hξ) (hX i2 ξ hξ)) (siMem_addK (siMem_dblK (hX i1 ξ hξ)) (hX i1 ξ hξ))))
-    have m22 := siMem_dblK (siMem_dblK (siMem_subK (siMem_addK (hX i0 ξ hξ) (hX i1 ξ hξ)) (siMem_addK (siMem_dblK (hX i2 ξ hξ)) (hX i2 ξ hξ))))
-    have m10 := siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY i0 ξ hξ) (hY i1 ξ hξ))))
-    have m20 := siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY i0 ξ hξ) (hY i2 ξ hξ))))
-    have m21 := siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY i1 ξ hξ) (hY i2 ξ hξ))))
-    have hne01 : (i0.val == i1.val) = false := beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne h01)
-    have hne10 : (i1.val == i0.val) = false := beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne h01.symm)
-    have hne02 : (i0.val == i2.val) = false := beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne h02)
-    have hne20 : (i2.val == i0.val) = false := beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne h02.symm)
-    have hne12 : (i1.val == i2.val) = false := beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne h12)
-    have hne21 : (i2.val == i1.val) = false := beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne h12.symm)
-    have hf10 : (i1 = i0) ↔ False := iff_of_false h01.symm id
-    have hf20 : (i2 = i0) ↔ False := iff_of_false h02.symm id
-    have hf21 : (i2 = i1) ↔ False := iff_of_false h12.symm id
-    by_cases ei0 : i = i0
-    · subst ei0; by_cases ej0 : j = i
-      · subst ej0; simp only [beq_self_eq_true, Bool.and_self, ↓reduceIte]; exact siMem_eq_ext m00 (by ring)
-      · by_cases ej1 : j = i1
-        · subst ej1; simp only [beq_self_eq_true, hne10, hne01, hne02, hne12, Bool.and_true, Bool.true_and, Bool.and_false, Bool.false_and, Bool.true_or, Bool.or_true, Bool.false_or, ↓reduceIte, h01, ej0]; exact siMem_eq_ext m10 (by ring)
-        · by_cases ej2 : j = i2
-          · subst ej2; simp only [beq_self_eq_true, hne20, hne02, hne01, hne21, Bool.and_true, Bool.true_and, Bool.and_false, Bool.false_and, Bool.true_or, Bool.or_true, Bool.false_or, ↓reduceIte, h02, ej0, ej1]; exact siMem_eq_ext m20 (by ring)
-          · simp only [beq_self_eq_true, beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej0), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej1), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej2), hne01, hne02, Bool.and_false, Bool.false_and, Bool.false_or, ↓reduceIte, ej0, ej1, ej2, Bool.false_eq_true]; exact siMem_zero_ext
-    · by_cases ei1 : i = i1
-      · subst ei1; by_cases ej0 : j = i0
-        · subst ej0; simp only [beq_self_eq_true, hne10, hne01, hne12, hne02, Bool.and_true, Bool.true_and, Bool.and_false, Bool.false_and, Bool.true_or, Bool.or_true, Bool.false_or, ↓reduceIte, Bool.false_eq_true, h01, hf10, ei0]; exact siMem_eq_ext m10 (by ring)
-        · by_cases ej1 : j = i
-          · subst ej1; simp only [beq_self_eq_true, hne10, hne12, Bool.and_self, Bool.and_false, Bool.false_and, ↓reduceIte, ei0]; exact siMem_eq_ext m11 (by ring)
-          · by_cases ej2 : j = i2
-            · subst ej2; simp only [beq_self_eq_true, hne10, hne20, hne12, hne21, Bool.and_true, Bool.true_and, Bool.and_false, Bool.false_and, Bool.true_or, Bool.or_true, Bool.false_or, ↓reduceIte, h12, ei0, ej0, ej1]; exact siMem_eq_ext m21 (by ring)
-            · simp only [beq_self_eq_true, hne10, hne12, beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej0), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej1), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej2), Bool.and_false, Bool.false_and, Bool.false_or, ↓reduceIte, ei0, ej0, ej1, ej2, Bool.false_eq_true]; exact siMem_zero_ext
-      · by_cases ei2 : i = i2
-        · subst ei2; by_cases ej0 : j = i0
-          · subst ej0; simp only [beq_self_eq_true, hne20, hne02, hne21, hne01, Bool.and_true, Bool.true_and, Bool.and_false, Bool.false_and, Bool.true_or, Bool.or_true, Bool.false_or, ↓reduceIte, Bool.false_eq_true, h02, hf20, hf21, ei0, ei1]; exact siMem_eq_ext m20 (by ring)
-          · by_cases ej1 : j = i1
-            · subst ej1; simp only [beq_self_eq_true, hne20, hne10, hne21, hne12, Bool.and_true, Bool.true_and, Bool.and_false, Bool.false_and, Bool.true_or, Bool.or_true, Bool.false_or, ↓reduceIte, Bool.false_eq_true, h12, hf20, hf21, ei0, ei1, ej0]; exact siMem_eq_ext m21 (by ring)
-            · by_cases ej2 : j = i
-              · subst ej2; simp only [beq_self_eq_true, hne20, hne21, Bool.and_self, Bool.and_false, Bool.false_and, ↓reduceIte, ei0, ei1]; exact siMem_eq_ext m22 (by ring)
-              · simp only [beq_self_eq_true, hne20, hne21, beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej0), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej1), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ej2), Bool.and_false, Bool.false_and, Bool.false_or, ↓reduceIte, ei0, ei1, ej0, ej1, ej2, Bool.false_eq_true]; exact siMem_zero_ext
-        · simp only [beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ei0), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ei1), beq_eq_false_iff_ne.mpr (Fin.val_ne_of_ne ei2), Bool.false_and, Bool.false_or, ↓reduceIte, ei0, ei1, ei2, Bool.false_eq_true]; exact siMem_zero_ext
+      match i, j with
+      | 0, 0 | 1, 0 | 1, 1 | 2, 0 | 2, 1 | 2, 2 | 3, 0 | 3, 1 | 3, 2 | 3, 3
+      | 4, 0 | 4, 1 | 4, 2 | 4, 3 | 4, 4 | 5, 0 | 5, 1 | 5, 2 | 5, 3 | 5, 4 | 5, 5 => rfl
+      | 0, 1 => exact hgs 1 0
+      | 0, 2 => exact hgs 2 0
+      | 0, 3 => exact hgs 3 0
+      | 0, 4 => exact hgs 4 0
+      | 0, 5 => exact hgs 5 0
+      | 1, 2 => exact hgs 2 1
+      | 1, 3 => exact hgs 3 1
+      | 1, 4 => exact hgs 4 1
+      | 1, 5 => exact hgs 5 1
+      | 2, 3 => exact hgs 3 2
+      | 2, 4 => exact hgs 4 2
+      | 2, 5 => exact hgs 5 2
+      | 3, 4 => exact hgs 4 3
+      | 3, 5 => exact hgs 5 3
+      | 4, 5 => exact hgs 5 4
+    have hsi_helper : ∀ (d00 d11 d22 m10 m20 m21 : SI)
+        (hm00 : siMem d00 (4 * (ξ i1 * ξ i1 + ξ i2 * ξ i2 - (2 * (ξ i0 * ξ i0) + ξ i0 * ξ i0))))
+        (hm11 : siMem d11 (4 * (ξ i0 * ξ i0 + ξ i2 * ξ i2 - (2 * (ξ i1 * ξ i1) + ξ i1 * ξ i1))))
+        (hm22 : siMem d22 (4 * (ξ i0 * ξ i0 + ξ i1 * ξ i1 - (2 * (ξ i2 * ξ i2) + ξ i2 * ξ i2))))
+        (hm10 : siMem m10 (8 * (ξ i0 * ξ i1)))
+        (hm20 : siMem m20 (8 * (ξ i0 * ξ i2)))
+        (hm21 : siMem m21 (8 * (ξ i1 * ξ i2))),
+        siMem (if i.val == i0.val && j.val == i0.val then d00
+          else if i.val == i1.val && j.val == i1.val then d11
+          else if i.val == i2.val && j.val == i2.val then d22
+          else if (i.val == i0.val && j.val == i1.val) || (i.val == i1.val && j.val == i0.val) then m10
+          else if (i.val == i0.val && j.val == i2.val) || (i.val == i2.val && j.val == i0.val) then m20
+          else if (i.val == i1.val && j.val == i2.val) || (i.val == i2.val && j.val == i1.val) then m21
+          else .zero)
+          (if i = i0 then
+            if j = i0 then 4 * (ξ i1 * ξ i1 + ξ i2 * ξ i2 - (2 * (ξ i0 * ξ i0) + ξ i0 * ξ i0))
+            else if j = i1 then 8 * (ξ i0 * ξ i1)
+            else if j = i2 then 8 * (ξ i0 * ξ i2) else 0
+          else if i = i1 then
+            if j = i1 then 4 * (ξ i0 * ξ i0 + ξ i2 * ξ i2 - (2 * (ξ i1 * ξ i1) + ξ i1 * ξ i1))
+            else if j = i0 then 8 * (ξ i0 * ξ i1)
+            else if j = i2 then 8 * (ξ i1 * ξ i2) else 0
+          else if i = i2 then
+            if j = i2 then 4 * (ξ i0 * ξ i0 + ξ i1 * ξ i1 - (2 * (ξ i2 * ξ i2) + ξ i2 * ξ i2))
+            else if j = i0 then 8 * (ξ i0 * ξ i2)
+            else if j = i1 then 8 * (ξ i1 * ξ i2) else 0
+          else 0) := by
+      intro d00 d11 d22 m10 m20 m21 hm00 hm11 hm22 hm10 hm20 hm21
+      have h01' : i0.val ≠ i1.val := Fin.val_ne_of_ne h01
+      have h02' : i0.val ≠ i2.val := Fin.val_ne_of_ne h02
+      have h12' : i1.val ≠ i2.val := Fin.val_ne_of_ne h12
+      have h10' : i1.val ≠ i0.val := h01'.symm
+      have h20' : i2.val ≠ i0.val := h02'.symm
+      have h21' : i2.val ≠ i1.val := h12'.symm
+      have hb_f : ∀ {x y : Nat}, x ≠ y → (x == y) = false := fun h => beq_false_of_ne h
+      have hb_t : ∀ {x : Nat}, (x == x) = true := fun {x} => beq_self_eq_true x
+      by_cases ei0 : i = i0
+      · rw [ei0]; simp only [↓reduceIte, hb_t, Bool.true_and]
+        by_cases ej0 : j = i0
+        · rw [ej0]; simp only [↓reduceIte, hb_t]; exact hm00
+        · have ej0' : j.val ≠ i0.val := Fin.val_ne_of_ne ej0
+          simp only [ej0, hb_f ej0', ↓reduceIte]
+          by_cases ej1 : j = i1
+          · rw [ej1]; simp only [↓reduceIte, hb_f h01', hb_f h02', hb_t, Bool.and_true, Bool.true_and, Bool.or_true, Bool.true_or]; exact hm10
+          · have ej1' : j.val ≠ i1.val := Fin.val_ne_of_ne ej1
+            simp only [ej1, ↓reduceIte]
+            by_cases ej2 : j = i2
+            · rw [ej2]; simp only [↓reduceIte, hb_f h01', hb_f h02', hb_f h21', hb_t, Bool.and_false, Bool.false_and, Bool.and_true, Bool.true_and, Bool.or_true, Bool.true_or, Bool.false_eq_true]; exact hm20
+            · have ej2' : j.val ≠ i2.val := Fin.val_ne_of_ne ej2
+              simp only [ej2, hb_f h01', hb_f h02', hb_f ej1', hb_f ej2', Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]; exact siMem_zero_ext
+      · have ei0' : i.val ≠ i0.val := Fin.val_ne_of_ne ei0
+        simp only [ei0, hb_f ei0', Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+        by_cases ei1 : i = i1
+        · rw [ei1]; simp only [↓reduceIte, hb_f h10', Bool.false_and, Bool.false_eq_true]
+          by_cases ej1 : j = i1
+          · rw [ej1]; simp only [↓reduceIte, hb_t, Bool.and_self]; exact hm11
+          · have ej1' : j.val ≠ i1.val := Fin.val_ne_of_ne ej1
+            simp only [ej1, hb_f h12', hb_f ej1', Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+            by_cases ej0 : j = i0
+            · rw [ej0]; simp only [↓reduceIte, hb_f h12', hb_t, Bool.and_self, Bool.or_true, Bool.true_or, Bool.false_and, Bool.false_eq_true]; exact hm10
+            · have ej0' : j.val ≠ i0.val := Fin.val_ne_of_ne ej0
+              simp only [ej0, hb_f ej0', Bool.and_false, Bool.false_and, Bool.or_false, ↓reduceIte]
+              by_cases ej2 : j = i2
+              · rw [ej2]; simp only [↓reduceIte, hb_f h12', hb_f h10', hb_f h20', hb_t, Bool.and_self, Bool.and_false, Bool.false_and, Bool.or_true, Bool.true_or, Bool.false_eq_true]; exact hm21
+              · have ej2' : j.val ≠ i2.val := Fin.val_ne_of_ne ej2
+                simp only [ej2, hb_f h12', hb_f h10', hb_f ej0', hb_f ej2', Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]; exact siMem_zero_ext
+        · have ei1' : i.val ≠ i1.val := Fin.val_ne_of_ne ei1
+          simp only [ei1, ↓reduceIte, hb_f ei1', Bool.false_and, Bool.false_eq_true]
+          by_cases ei2 : i = i2
+          · rw [ei2]; simp only [↓reduceIte, hb_f h20', hb_f h21', Bool.false_and, Bool.false_eq_true]
+            by_cases ej2 : j = i2
+            · rw [ej2]; simp only [↓reduceIte, hb_t, Bool.and_self]; exact hm22
+            · have ej2' : j.val ≠ i2.val := Fin.val_ne_of_ne ej2
+              simp only [ej2, hb_f ej2', Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+              by_cases ej0 : j = i0
+              · rw [ej0]; simp only [↓reduceIte, hb_f h20', hb_f h21', hb_t, Bool.and_self, Bool.and_false, Bool.false_and, Bool.or_true, Bool.true_or, Bool.false_eq_true]; exact hm20
+              · have ej0' : j.val ≠ i0.val := Fin.val_ne_of_ne ej0
+                simp only [ej0, hb_f ej0', Bool.and_false, Bool.false_and, Bool.or_false, ↓reduceIte]
+                by_cases ej1 : j = i1
+                · rw [ej1]; simp only [↓reduceIte, hb_f h20', hb_f h21', hb_t, Bool.and_self, Bool.and_false, Bool.false_and, Bool.or_true, Bool.true_or, Bool.false_eq_true]; exact hm21
+                · have ej1' : j.val ≠ i1.val := Fin.val_ne_of_ne ej1
+                  simp only [ej1, hb_f h20', hb_f h21', hb_f ej0', hb_f ej1', Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]; exact siMem_zero_ext
+          · have ei2' : i.val ≠ i2.val := Fin.val_ne_of_ne ei2
+            simp only [ei2, hb_f ei0', hb_f ei1', hb_f ei2', Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
+            exact siMem_zero_ext
+    rw [hgetH i0.val i1.val i2.val]
+    exact hsi_helper _ _ _ _ _ _
+      (siMem_eq_ext (siMem_dblK (siMem_dblK (siMem_subK (siMem_addK (hX i1 ξ hξ) (hX i2 ξ hξ)) (siMem_addK (siMem_dblK (hX i0 ξ hξ)) (hX i0 ξ hξ))))) (by ring))
+      (siMem_eq_ext (siMem_dblK (siMem_dblK (siMem_subK (siMem_addK (hX i0 ξ hξ) (hX i2 ξ hξ)) (siMem_addK (siMem_dblK (hX i1 ξ hξ)) (hX i1 ξ hξ))))) (by ring))
+      (siMem_eq_ext (siMem_dblK (siMem_dblK (siMem_subK (siMem_addK (hX i0 ξ hξ) (hX i1 ξ hξ)) (siMem_addK (siMem_dblK (hX i2 ξ hξ)) (hX i2 ξ hξ))))) (by ring))
+      (siMem_eq_ext (siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY i0 ξ hξ) (hY i1 ξ hξ))))) (by ring))
+      (siMem_eq_ext (siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY i0 ξ hξ) (hY i2 ξ hξ))))) (by ring))
+      (siMem_eq_ext (siMem_dblK (siMem_dblK (siMem_dblK (siMem_mul56K (hY i1 ξ hξ) (hY i2 ξ hξ))))) (by ring))
 
 private theorem mkXrrAJ_encl {b : CBox6} (hv : boxValidB b.lo b.hi = true)
     (ia ib ic : Fin 6) {R : AJ}
@@ -881,11 +941,11 @@ theorem evalDirtyDerivAJ_encl (kDirty : Fin 3) (negate : Bool) (aDih : QR) (sig 
     · have hunp := aEncl_unpermCyc kDirty hv hraw
       refine aEncl_of_ev hunp (fun _ _ => Eventually.of_forall fun x => ?_)
       unfold dirtyDerivTarget dirtyDerivSlot dirtyDerivCore
-      fin_cases kDirty <;> simp [cycEquiv, dihYPerm, cycPerm, hr, deltaXY, deltaY] <;> ring
+      fin_cases kDirty <;> simp [cycEquiv, dihYPerm, cycPerm, hr, deltaXY, deltaY]
     · have hunp := aEncl_unpermCyc kDirty hv (aNegL_encl hraw)
       refine aEncl_of_ev hunp (fun _ _ => Eventually.of_forall fun x => ?_)
       unfold dirtyDerivTarget dirtyDerivSlot dirtyDerivCore
-      fin_cases kDirty <;> simp [cycEquiv, dihYPerm, cycPerm, hr, deltaXY, deltaY] <;> ring
+      fin_cases kDirty <;> simp [cycEquiv, dihYPerm, cycPerm, hr, deltaXY, deltaY]
   | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => cases hok
 
 theorem evalD1AlgQuadAJ_encl (aDih c0 c1 c2 cSlope : QR)
@@ -1047,17 +1107,31 @@ theorem evalMu0AJ_encl (slot : Fin 3) {b : CBox6} {R : AJ}
   rw [← mkSBox56_permCBox_cyc slot b] at hok
   injection hok with hR; subst hR
   have ⟨hM, hMp, hu, hup, _⟩ := mkMMp0_encl hvp
-  have hlhs := aSubL_encl (aMulExt_encl hM hup) (aMulExt_encl hMp hu)
-  have hcore_eq : (fun x : Fin 6 → ℝ =>
-      mPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) * (2 * (x 1 * x 1 + x 2 * x 2 - x 3 * x 3)) -
-        mpPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) * upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3)) =
-      fun x => muCore 0 (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
-    funext x; unfold muCore upsX; simp only [↓reduceIte]; ring
-  have hu_p := aEncl_unpermCyc slot hv (hcore_eq ▸ hlhs)
-  have hfeq : (fun x => muCore 0 (x (cycEquiv slot 0)) (x (cycEquiv slot 1)) (x (cycEquiv slot 2))
-      (x (cycEquiv slot 3)) (x (cycEquiv slot 4)) (x (cycEquiv slot 5))) = muTarget slot 0 := by
-    funext x; unfold muTarget; fin_cases slot <;> simp [cycEquiv]
-  rwa [hfeq] at hu_p
+  have hpack : ∀ (box : SBox56) (M Mp u up : AJ),
+      AEncl bp (fun x => mPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) M →
+      AEncl bp (fun x => mpPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) Mp →
+      AEncl bp (fun x => upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3)) u →
+      AEncl bp (fun x => 2 * (x 1 * x 1 + x 2 * x 2 - x 3 * x 3)) up →
+      box = mkSBox56 bp →
+      AEncl b (muTarget slot 0) (unpermCycAJ slot (aSubL (aMulExt box M up) (aMulExt box Mp u))) := by
+    intro box M Mp u up hM' hMp' hu' hup' hbox; subst hbox
+    have hlhs := aSubL_encl (aMulExt_encl hM' hup') (aMulExt_encl hMp' hu')
+    have hcore_eq : (fun x : Fin 6 → ℝ =>
+        mPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) * (2 * (x 1 * x 1 + x 2 * x 2 - x 3 * x 3)) -
+          mpPolyCore (rho (x 0)) (rho (x 1)) (rho (x 2)) (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) * upsX (x 1 * x 1) (x 2 * x 2) (x 3 * x 3)) =
+        fun x => muCore 0 (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
+      funext x; unfold muCore upsX; simp only [↓reduceIte]; ring
+    have hcongr : ∀ {f g : (Fin 6 → ℝ) → ℝ} {A : AJ}, f = g → AEncl b f A → AEncl b g A :=
+      fun h hA => h ▸ hA
+    have hcongrP : ∀ {f g : (Fin 6 → ℝ) → ℝ} {A : AJ}, f = g → AEncl bp f A → AEncl bp g A :=
+      fun h hA => h ▸ hA
+    have hu_p := aEncl_unpermCyc slot hv (hcongrP hcore_eq hlhs)
+    have hfeq : (fun x => muCore 0 (x (cycEquiv slot 0)) (x (cycEquiv slot 1)) (x (cycEquiv slot 2))
+        (x (cycEquiv slot 3)) (x (cycEquiv slot 4)) (x (cycEquiv slot 5))) = muTarget slot 0 := by
+      funext x; unfold muTarget; fin_cases slot <;> simp [cycEquiv]
+    exact hcongr hfeq hu_p
+  generalize mkMMp0 (mkSBox56 bp) = mp at hM hMp hu hup ⊢
+  exact hpack (mkSBox56 bp) mp.2.1 mp.2.2.1 mp.2.2.2.1 mp.2.2.2.2.1 hM hMp hu hup rfl
 
 theorem specExt_mu0 (slot : Fin 3) (root : CBox6) :
     ExtSpecSound (.mu0 slot) root (muTarget slot 0) :=

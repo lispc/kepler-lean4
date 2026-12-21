@@ -138,35 +138,37 @@ private theorem abs_t_lt_one_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
     have hid : 2 * x1 * (x2 + x6) - 16 * x1 - (23504 / 10000 : ℝ) * ((x2 - 4) + (x6 - 4)) =
         (2 * x1 - 23504 / 10000) * ((x2 - 4) + (x6 - 4)) := by ring
     have hnn : 0 ≤ (2 * x1 - 23504 / 10000) * ((x2 - 4) + (x6 - 4)) :=
-      mul_nonneg (by linarith) (by linarith)
-    linarith [hu1_eq, hsq26, hid, hnn]
+      mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx2.1, hx6.1])
+    linarith only [hu1_eq, hsq26, hid, hnn]
   have hu2_lo : 16 * x1 - x1 * x1 ≤ u2 := by
     have hid : 2 * x1 * (x3 + x5) - 16 * x1 - (23504 / 10000 : ℝ) * ((x3 - 4) + (x5 - 4)) =
         (2 * x1 - 23504 / 10000) * ((x3 - 4) + (x5 - 4)) := by ring
     have hnn : 0 ≤ (2 * x1 - 23504 / 10000) * ((x3 - 4) + (x5 - 4)) :=
-      mul_nonneg (by linarith) (by linarith)
-    linarith [hu2_eq, hsq35, hid, hnn]
+      mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx3.1, hx5.1])
+    linarith only [hu2_eq, hsq35, hid, hnn]
   have hu1_hi : u1 ≤ (254016 / 10000 : ℝ) * x1 - x1 * x1 := by
     have hid : (254016 / 10000 : ℝ) * x1 - 2 * x1 * (x2 + x6) =
         2 * x1 * (127008 / 10000 - (x2 + x6)) := by ring
-    have hnn : 0 ≤ 2 * x1 * (127008 / 10000 - (x2 + x6)) := mul_nonneg (by linarith) (by linarith)
-    linarith [hu1_eq, mul_self_nonneg (x2 - x6), hid, hnn]
+    have hnn : 0 ≤ 2 * x1 * (127008 / 10000 - (x2 + x6)) :=
+      mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx2.2, hx6.2])
+    linarith only [hu1_eq, mul_self_nonneg (x2 - x6), hid, hnn]
   have hu2_hi : u2 ≤ (254016 / 10000 : ℝ) * x1 - x1 * x1 := by
     have hid : (254016 / 10000 : ℝ) * x1 - 2 * x1 * (x3 + x5) =
         2 * x1 * (127008 / 10000 - (x3 + x5)) := by ring
-    have hnn : 0 ≤ 2 * x1 * (127008 / 10000 - (x3 + x5)) := mul_nonneg (by linarith) (by linarith)
-    linarith [hu2_eq, mul_self_nonneg (x3 - x5), hid, hnn]
+    have hnn : 0 ≤ 2 * x1 * (127008 / 10000 - (x3 + x5)) :=
+      mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx3.2, hx5.2])
+    linarith only [hu2_eq, mul_self_nonneg (x3 - x5), hid, hnn]
   have hx1_neg : 2 * x1 * (x1 - 65984 / 10000) < 0 :=
-    mul_neg_of_pos_of_neg (by linarith) (by linarith)
+    mul_neg_of_pos_of_neg (by linarith only [hx1.1]) (by linarith only [hx1.2])
   have hx1_ring : 2 * ((254016 / 10000 : ℝ) * x1 - x1 * x1) - 4 * (16 * x1 - x1 * x1) =
       2 * x1 * (x1 - 65984 / 10000) := by ring
-  have hdiff_lt1 : 3 * (u1 - u2) < u1 + u2 := by linarith
-  have hdiff_lt2 : 3 * (u2 - u1) < u1 + u2 := by linarith
+  have hdiff_lt1 : 3 * (u1 - u2) < u1 + u2 := by linarith only [hu1_hi, hu2_lo, hx1_neg, hx1_ring]
+  have hdiff_lt2 : 3 * (u2 - u1) < u1 + u2 := by linarith only [hu2_hi, hu1_lo, hx1_neg, hx1_ring]
   have hdiff_sq : 9 * (u1 - u2) ^ 2 < (u1 + u2) ^ 2 := by
     have hfac : (u1 + u2) ^ 2 - 9 * (u1 - u2) ^ 2 =
         ((u1 + u2) - 3 * (u1 - u2)) * ((u1 + u2) - 3 * (u2 - u1)) := by ring
     have hpos : 0 < ((u1 + u2) - 3 * (u1 - u2)) * ((u1 + u2) - 3 * (u2 - u1)) :=
-      mul_pos (by linarith) (by linarith)
+      mul_pos (by linarith only [hdiff_lt1]) (by linarith only [hdiff_lt2])
     linarith only [hpos, hfac]
   have hd4_ub : 3 * d4 < u1 + u2 := by
     set s26 : ℝ := (63504 / 10000 - x2) + (63504 / 10000 - x6)
@@ -175,10 +177,10 @@ private theorem abs_t_lt_one_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
     set b : ℝ := |x3 - x5|
     have ha_nn : 0 ≤ a := abs_nonneg _
     have hb_nn : 0 ≤ b := abs_nonneg _
-    have ha_le : a ≤ 23504 / 10000 := by rw [abs_le]; constructor <;> linarith
-    have hb_le : b ≤ 23504 / 10000 := by rw [abs_le]; constructor <;> linarith
-    have ha_s : a ≤ s26 := by rw [abs_le]; dsimp only [s26]; constructor <;> linarith
-    have hb_s : b ≤ s35 := by rw [abs_le]; dsimp only [s35]; constructor <;> linarith
+    have ha_le : a ≤ 23504 / 10000 := abs_le.mpr ⟨by linarith only [hx2.1, hx6.2], by linarith only [hx2.2, hx6.1]⟩
+    have hb_le : b ≤ 23504 / 10000 := abs_le.mpr ⟨by linarith only [hx3.1, hx5.2], by linarith only [hx3.2, hx5.1]⟩
+    have ha_s : a ≤ s26 := abs_le.mpr ⟨by dsimp only [s26]; linarith only [hx2.1, hx6.2], by dsimp only [s26]; linarith only [hx2.2, hx6.1]⟩
+    have hb_s : b ≤ s35 := abs_le.mpr ⟨by dsimp only [s35]; linarith only [hx3.1, hx5.2], by dsimp only [s35]; linarith only [hx3.2, hx5.1]⟩
     have ha_sq : (x2 - x6) * (x2 - x6) ≤ (23504 / 10000 : ℝ) * a := by
       have : (x2 - x6) * (x2 - x6) = a * a := by rw [show a = |x2 - x6| from rfl, ← sq, ← sq, sq_abs]
       rw [this]; exact mul_le_mul ha_le (le_refl a) ha_nn (by norm_num)
@@ -190,7 +192,7 @@ private theorem abs_t_lt_one_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
           (3 / 2 : ℝ) * (((x5 - x3) - (x2 - x6)) * ((x5 - x3) - (x2 - x6))) := by ring
       have hsq' : 0 ≤ (3 / 2 : ℝ) * (((x5 - x3) - (x2 - x6)) * ((x5 - x3) - (x2 - x6))) :=
         mul_nonneg (by norm_num) (mul_self_nonneg _)
-      linarith
+      linarith only [hring, hsq']
     have hid3 : u1 + u2 - 3 * d4 =
         6 * x1 * x4 + x1 * x1 - x1 * (254016 / 10000 - (s26 + s35)) -
           ((x2 - x6) * (x2 - x6) + (x3 - x5) * (x3 - x5) + 3 * (x5 - x3) * (x2 - x6)) := by
@@ -199,39 +201,43 @@ private theorem abs_t_lt_one_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
       have hring : 6 * x1 * x4 + x1 * x1 - (254016 / 10000 : ℝ) * x1 - 103936 / 10000 =
           6 * x1 * (x4 - 4) + (x1 - 4) * (x1 + 25984 / 10000) := by ring
       have hnn : 0 ≤ 6 * x1 * (x4 - 4) + (x1 - 4) * (x1 + 25984 / 10000) :=
-        add_nonneg (mul_nonneg (by linarith) (by linarith)) (mul_nonneg (by linarith) (by linarith))
-      linarith
+        add_nonneg (mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx4.1]))
+          (mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx1.1]))
+      linarith only [hring, hnn]
     have hxs : 4 * (s26 + s35) ≤ x1 * (s26 + s35) := by
       have hring : x1 * (s26 + s35) - 4 * (s26 + s35) = (x1 - 4) * (s26 + s35) := by ring
-      have hnn : 0 ≤ (x1 - 4) * (s26 + s35) := mul_nonneg (by linarith) (by linarith)
-      linarith
+      have hnn : 0 ≤ (x1 - 4) * (s26 + s35) :=
+        mul_nonneg (by linarith only [hx1.1]) (by linarith only [ha_nn, hb_nn, ha_s, hb_s])
+      linarith only [hring, hnn]
     have hxy_ring : x1 * (254016 / 10000 - (s26 + s35)) = (254016 / 10000 : ℝ) * x1 - x1 * (s26 + s35) := by ring
-    linarith
+    linarith only [ha_sq, hb_sq, ha_s, hb_s, ha_le, hb_le, hcross, hid3, hquad_x1, hxs, hxy_ring]
   have hd4_eq : d4 = (x5 - x3) * (x2 - x6) + x1 * (x2 + x3 + x5 + x6 - x1 - 2 * x4) := by
     unfold d4 deltaX4; ring
   have hd4_lb : -25 < d4 := by
-    have h1abs : |x5 - x3| ≤ 23504 / 10000 := abs_le.mpr ⟨by linarith, by linarith⟩
-    have h2abs : |x2 - x6| ≤ 23504 / 10000 := abs_le.mpr ⟨by linarith, by linarith⟩
+    have h1abs : |x5 - x3| ≤ 23504 / 10000 := abs_le.mpr ⟨by linarith only [hx5.1, hx3.2], by linarith only [hx5.2, hx3.1]⟩
+    have h2abs : |x2 - x6| ≤ 23504 / 10000 := abs_le.mpr ⟨by linarith only [hx2.1, hx6.2], by linarith only [hx2.2, hx6.1]⟩
     have hcr_abs : |(x5 - x3) * (x2 - x6)| ≤ (23504 / 10000 : ℝ) * (23504 / 10000) := by
       rw [abs_mul]; exact mul_le_mul h1abs h2abs (abs_nonneg _) (by norm_num)
     have hcr : -(23504 / 10000 : ℝ) * (23504 / 10000) ≤ (x5 - x3) * (x2 - x6) := by
-      linarith [(abs_le.mp hcr_abs).1]
-    have hmid : (-30512 / 10000 : ℝ) ≤ x2 + x3 + x5 + x6 - x1 - 2 * x4 := by linarith
+      linarith only [(abs_le.mp hcr_abs).1]
+    have hmid : (-30512 / 10000 : ℝ) ≤ x2 + x3 + x5 + x6 - x1 - 2 * x4 := by
+      linarith only [hx1.2, hx2.1, hx3.1, hx4.2, hx5.1, hx6.1]
     have hmul_lb : (63504 / 10000 : ℝ) * (-30512 / 10000) ≤ x1 * (x2 + x3 + x5 + x6 - x1 - 2 * x4) := by
       have hring : x1 * (x2 + x3 + x5 + x6 - x1 - 2 * x4) - (63504 / 10000 : ℝ) * (-30512 / 10000) =
           x1 * ((x2 + x3 + x5 + x6 - x1 - 2 * x4) - (-30512 / 10000)) + (63504 / 10000 - x1) * (30512 / 10000) := by ring
       have hnn : 0 ≤ x1 * ((x2 + x3 + x5 + x6 - x1 - 2 * x4) - (-30512 / 10000)) + (63504 / 10000 - x1) * (30512 / 10000) :=
-        add_nonneg (mul_nonneg (by linarith) (by linarith)) (mul_nonneg (by linarith) (by norm_num))
-      linarith
-    linarith
+        add_nonneg (mul_nonneg (by linarith only [hx1.1]) (by linarith only [hmid]))
+          (mul_nonneg (by linarith only [hx1.2]) (by norm_num))
+      linarith only [hring, hnn]
+    linarith only [hd4_eq, hcr, hmul_lb]
   have hd4_lb2 : -(u1 + u2) < 3 * d4 := by
     have hring : (16 * x1 - x1 * x1) - 48 = (x1 - 4) * (12 - x1) := by ring
-    have hnn : 0 ≤ (x1 - 4) * (12 - x1) := mul_nonneg (by linarith) (by linarith)
-    linarith [hu1_lo, hu2_lo, hd4_lb, hring, hnn]
+    have hnn : 0 ≤ (x1 - 4) * (12 - x1) := mul_nonneg (by linarith only [hx1.1]) (by linarith only [hx1.2])
+    linarith only [hu1_lo, hu2_lo, hd4_lb, hring, hnn]
   have hd4_sq : 9 * d4 ^ 2 < (u1 + u2) ^ 2 := by
     have hfac : (u1 + u2) ^ 2 - 9 * d4 ^ 2 = ((u1 + u2) - 3 * d4) * ((u1 + u2) + 3 * d4) := by ring
     have hpos : 0 < ((u1 + u2) - 3 * d4) * ((u1 + u2) + 3 * d4) :=
-      mul_pos (by linarith) (by linarith)
+      mul_pos (by linarith only [hd4_ub]) (by linarith only [hd4_lb2])
     linarith only [hpos, hfac]
   have hu12_gt : 2 * d4 ^ 2 < u1 * u2 := by
     have hid36 : 36 * (u1 * u2 - 2 * d4 ^ 2) =
@@ -250,7 +256,7 @@ private theorem abs_t_lt_one_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
     have hlt_d : d4 ^ 2 < 4 * x1 * deltaX x1 x2 x3 x4 x5 x6 := by linarith only [hu12_gt, hid]
     rwa [hrhs]
   have hden_pos : 0 < y1 * (Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * 2) := by
-    have hy1_pos : 0 < y1 := by linarith
+    have hy1_pos : 0 < y1 := by linarith only [h1.1]
     have hs : 0 < Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) := Real.sqrt_pos.mpr hd
     positivity
   have hlt_abs : |d4| < y1 * (Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * 2) := by
@@ -266,7 +272,7 @@ private theorem abs_t_lt_one_of_252 {y1 y2 y3 y4 y5 y6 : ℝ}
     neg_lt_neg hd1
   have hd3 : -(d4 / (y1 * (Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * 2))) < 1 := by
     have hneg1 : -d4 / (y1 * (Real.sqrt (deltaX x1 x2 x3 x4 x5 x6) * 2)) < 1 :=
-      (div_lt_one hden_pos).mpr (by linarith)
+      (div_lt_one hden_pos).mpr (by linarith only [hd4_gt])
     rwa [← neg_div]
   rw [hdiv_eq]
   exact ⟨hd2, hd3⟩

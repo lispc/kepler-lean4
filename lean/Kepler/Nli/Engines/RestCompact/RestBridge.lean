@@ -137,6 +137,60 @@ private theorem dihY_eq_of_dX {a1 a2 a3 a4 a5 a6 b1 b2 b3 b4 b5 b6 : ℝ}
   unfold dihY dihXf
   rw [hd, hd4, h1]
 
+private theorem dihY_sym_23 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    dihY a1 a2 a3 a4 a5 a6 = dihY a1 a3 a2 a4 a6 a5 :=
+  dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+
+private theorem dihY_sym_25 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    dihY a1 a2 a3 a4 a5 a6 = dihY a1 a5 a6 a4 a2 a3 :=
+  dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+
+private theorem dihY_sym_26 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    dihY a1 a2 a3 a4 a5 a6 = dihY a1 a6 a5 a4 a3 a2 :=
+  dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+
+private theorem deltaX_sym_23 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a1 a3 a2 a4 a6 a5 := by unfold deltaX; ring
+
+private theorem deltaX_sym_rot (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a2 a3 a1 a5 a6 a4 := by unfold deltaX; ring
+
+private theorem deltaX_sym_14_25 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a4 a5 a3 a1 a2 a6 := by unfold deltaX; ring
+
+private theorem deltaX_sym_14_36 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a4 a2 a6 a1 a5 a3 := by unfold deltaX; ring
+
+private theorem deltaX_sym_13_46 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a3 a2 a1 a6 a5 a4 := by unfold deltaX; ring
+
+private theorem deltaX_sym_25_36 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a1 a5 a6 a4 a2 a3 := by unfold deltaX; ring
+
+private theorem deltaX_sym_26_35 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a1 a6 a5 a4 a3 a2 := by unfold deltaX; ring
+
+private theorem deltaX_sym_rot2 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    deltaX a1 a2 a3 a4 a5 a6 = deltaX a3 a1 a2 a6 a4 a5 := by unfold deltaX; ring
+
+private theorem rhoX_sym_23 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    rhoX a1 a2 a3 a4 a5 a6 = rhoX a1 a3 a2 a4 a6 a5 := by unfold rhoX; ring
+
+private theorem rhoX_sym_14_25 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    rhoX a1 a2 a3 a4 a5 a6 = rhoX a4 a5 a3 a1 a2 a6 := by unfold rhoX; ring
+
+private theorem rhoX_sym_14_36 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    rhoX a1 a2 a3 a4 a5 a6 = rhoX a4 a2 a6 a1 a5 a3 := by unfold rhoX; ring
+
+private theorem rhoX_sym_13_46 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    rhoX a1 a2 a3 a4 a5 a6 = rhoX a3 a2 a1 a6 a5 a4 := by unfold rhoX; ring
+
+private theorem rhoX_sym_25_36 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    rhoX a1 a2 a3 a4 a5 a6 = rhoX a1 a5 a6 a4 a2 a3 := by unfold rhoX; ring
+
+private theorem rhoX_sym_26_35 (a1 a2 a3 a4 a5 a6 : ℝ) :
+    rhoX a1 a2 a3 a4 a5 a6 = rhoX a1 a6 a5 a4 a3 a2 := by unfold rhoX; ring
+
 private theorem lmfun_eq_lin_of_le {y : ℝ} (hy : y ≤ 2 * h0) :
     lmfun (y / 2) = (63 / 13 : ℝ) - (25 / 13 : ℝ) * y := by
   unfold lmfun
@@ -164,22 +218,16 @@ theorem gamma3fExpr_eq_gamma3fTarget (lmY1 : Bool) (cSubDih cC : ℝ) (x : Fin 6
   have hvol : volY r r r (x 0) (x 1) (x 5) =
       Real.sqrt (deltaX 2 2 2 (x 0 * x 0) (x 1 * x 1) (x 5 * x 5)) * (1 / 12) := by
     unfold volY volXf; rw [hr2]; ring
-  have hd3a : dihY (x 0) (x 1) r r r (x 5) = dihY (x 0) r (x 1) r (x 5) r :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have hd3a : dihY (x 0) (x 1) r r r (x 5) = dihY (x 0) r (x 1) r (x 5) r := dihY_sym_23 _ _ _ _ _ _
   have hd3b : dihY (x 0) r (x 5) r (x 1) r = dihY (x 0) r (x 1) r (x 5) r :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have hd4a : dihY (x 1) (x 5) r r r (x 0) = dihY (x 1) r (x 5) r (x 0) r :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+    (dihY_sym_25 _ _ _ _ _ _).trans (dihY_sym_23 _ _ _ _ _ _)
+  have hd4a : dihY (x 1) (x 5) r r r (x 0) = dihY (x 1) r (x 5) r (x 0) r := dihY_sym_23 _ _ _ _ _ _
   have hd4b : dihY (x 1) r (x 0) r (x 5) r = dihY (x 1) r (x 5) r (x 0) r :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have hd5a : dihY (x 5) (x 0) r r r (x 1) = dihY (x 5) r (x 1) r (x 0) r :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have hd0' : dihY r (x 1) (x 5) (x 0) r r = dihY r r r (x 0) (x 1) (x 5) :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have hd1' : dihY r (x 5) (x 0) (x 1) r r = dihY r r r (x 1) (x 5) (x 0) :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have hd2' : dihY r (x 0) (x 1) (x 5) r r = dihY r r r (x 5) (x 0) (x 1) :=
-    dihY_eq_of_dX rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+    (dihY_sym_25 _ _ _ _ _ _).trans (dihY_sym_23 _ _ _ _ _ _)
+  have hd5a : dihY (x 5) (x 0) r r r (x 1) = dihY (x 5) r (x 1) r (x 0) r := dihY_sym_25 _ _ _ _ _ _
+  have hd0' : dihY r (x 1) (x 5) (x 0) r r = dihY r r r (x 0) (x 1) (x 5) := dihY_sym_25 _ _ _ _ _ _
+  have hd1' : dihY r (x 5) (x 0) (x 1) r r = dihY r r r (x 1) (x 5) (x 0) := dihY_sym_25 _ _ _ _ _ _
+  have hd2' : dihY r (x 0) (x 1) (x 5) r r = dihY r r r (x 5) (x 0) (x 1) := dihY_sym_25 _ _ _ _ _ _
   have hpi_ne : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
   have hw1 := lmfun_eq_lin_of_le h1
   have hw5 := lmfun_eq_lin_of_le h5
@@ -309,30 +357,30 @@ theorem dX_box_pos_wide8001 {x : Fin 6 → ℝ}
       deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (a 3) (a 4) (a 5) := by
     have h := deltaX_step_ge h0b (ha' 2) (hx' 1) (ha' 3) (ha' 5) (ha' 4) (hd_rng 2).1 (by linarith [(hd_rng 2).2])
     rw [hadd 2] at h
-    have e1 : deltaX (x 0 * x 0) (a 2) (x 1 * x 1) (a 3) (a 5) (a 4) = deltaX (x 0 * x 0) (x 1 * x 1) (a 2) (a 3) (a 4) (a 5) := by unfold deltaX; ring
-    have e2 : deltaX (x 0 * x 0) (x 2 * x 2) (x 1 * x 1) (a 3) (a 5) (a 4) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (a 3) (a 4) (a 5) := by unfold deltaX; ring
+    rw [deltaX_sym_23 (x 0 * x 0) (x 1 * x 1) (a 2) (a 3) (a 4) (a 5),
+        deltaX_sym_23 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (a 3) (a 4) (a 5)] at *
     linarith
   have s3 : deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (a 3) (a 4) (a 5) - 500 * d 3 ≤
       deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (a 4) (a 5) := by
     have h := deltaX_step_ge (hx' 1) (ha' 3) (ha' 5) (ha' 4) h0b (hx' 2) (hd_rng 3).1 (by linarith [(hd_rng 3).2])
     rw [hadd 3] at h
-    have e1 : deltaX (x 1 * x 1) (a 3) (a 5) (a 4) (x 0 * x 0) (x 2 * x 2) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (a 3) (a 4) (a 5) := by unfold deltaX; ring
-    have e2 : deltaX (x 1 * x 1) (x 3 * x 3) (a 5) (a 4) (x 0 * x 0) (x 2 * x 2) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (a 4) (a 5) := by unfold deltaX; ring
-    linarith
+    have e1 := (deltaX_sym_rot (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (a 3) (a 4) (a 5)).trans (deltaX_sym_26_35 _ _ _ _ _ _)
+    have e2 := (deltaX_sym_rot (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (a 4) (a 5)).trans (deltaX_sym_26_35 _ _ _ _ _ _)
+    rw [e1, e2]; exact h
   have s4 : deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (a 4) (a 5) - 500 * d 4 ≤
       deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (a 5) := by
     have h := deltaX_step_ge h0b (ha' 4) (ha' 5) (hx' 3) (hx' 1) (hx' 2) (hd_rng 4).1 (by linarith [(hd_rng 4).2])
     rw [hadd 4] at h
-    have e1 : deltaX (x 0 * x 0) (a 4) (a 5) (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (a 4) (a 5) := by unfold deltaX; ring
-    have e2 : deltaX (x 0 * x 0) (x 4 * x 4) (a 5) (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (a 5) := by unfold deltaX; ring
-    linarith
+    rw [deltaX_sym_25_36 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (a 4) (a 5),
+        deltaX_sym_25_36 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (a 5)]
+    exact h
   have s5 : deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (a 5) - 500 * d 5 ≤
       deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) := by
     have h := deltaX_step_ge h0b (ha' 5) (hx' 4) (hx' 3) (hx' 2) (hx' 1) (hd_rng 5).1 (by linarith [(hd_rng 5).2])
     rw [hadd 5] at h
-    have e1 : deltaX (x 0 * x 0) (a 5) (x 4 * x 4) (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (a 5) := by unfold deltaX; ring
-    have e2 : deltaX (x 0 * x 0) (x 5 * x 5) (x 4 * x 4) (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) = deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) := by unfold deltaX; ring
-    linarith
+    rw [deltaX_sym_26_35 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (a 5),
+        deltaX_sym_26_35 (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)]
+    exact h
   show 0 < deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5)
   linarith [(hd_rng 1).2, (hd_rng 2).2, (hd_rng 3).2, (hd_rng 4).2, (hd_rng 5).2]
 
@@ -366,22 +414,14 @@ theorem gamma4fgcy_eq_sum (x : Fin 6 → ℝ) :
       dihY a1 a2 a3 a4 a5 a6 = dihY b1 b2 b3 b4 b5 b6 := by
     intro a1 a2 a3 a4 a5 a6 b1 b2 b3 b4 b5 b6 h1 hd hd4
     unfold dihY dihXf; rw [hd, hd4, h1]
-  have e0b : dihY (x 0) (x 4) (x 5) (x 3) (x 1) (x 2) = dihYPerm 0 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e1b : dihY (x 1) (x 5) (x 3) (x 4) (x 2) (x 0) = dihYPerm 1 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e2b : dihY (x 2) (x 3) (x 4) (x 5) (x 0) (x 1) = dihYPerm 2 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e3 : dihY (x 3) (x 4) (x 2) (x 0) (x 1) (x 5) = dihYPerm 3 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e3b : dihY (x 3) (x 1) (x 5) (x 0) (x 4) (x 2) = dihYPerm 3 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e4 : dihY (x 4) (x 2) (x 3) (x 1) (x 5) (x 0) = dihYPerm 4 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e4b : dihY (x 4) (x 5) (x 0) (x 1) (x 2) (x 3) = dihYPerm 4 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
-  have e5b : dihY (x 5) (x 3) (x 1) (x 2) (x 0) (x 4) = dihYPerm 5 x :=
-    hd_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)
+  have e0b : dihY (x 0) (x 4) (x 5) (x 3) (x 1) (x 2) = dihYPerm 0 x := dihY_sym_25 _ _ _ _ _ _
+  have e1b : dihY (x 1) (x 5) (x 3) (x 4) (x 2) (x 0) = dihYPerm 1 x := dihY_sym_25 _ _ _ _ _ _
+  have e2b : dihY (x 2) (x 3) (x 4) (x 5) (x 0) (x 1) = dihYPerm 2 x := dihY_sym_25 _ _ _ _ _ _
+  have e3 : dihY (x 3) (x 4) (x 2) (x 0) (x 1) (x 5) = dihYPerm 3 x := dihY_sym_23 _ _ _ _ _ _
+  have e3b : dihY (x 3) (x 1) (x 5) (x 0) (x 4) (x 2) = dihYPerm 3 x := dihY_sym_26 _ _ _ _ _ _
+  have e4 : dihY (x 4) (x 2) (x 3) (x 1) (x 5) (x 0) = dihYPerm 4 x := dihY_sym_26 _ _ _ _ _ _
+  have e4b : dihY (x 4) (x 5) (x 0) (x 1) (x 2) (x 3) = dihYPerm 4 x := dihY_sym_23 _ _ _ _ _ _
+  have e5b : dihY (x 5) (x 3) (x 1) (x 2) (x 0) (x 4) = dihYPerm 5 x := dihY_sym_25 _ _ _ _ _ _
   unfold gamma4fgcy vol4f solY dihYPerm
   simp only [dihYPerm] at e0b e1b e2b e3 e3b e4 e4b e5b
   rw [e0b, e1b, e2b, e3, e3b, e4, e4b, e5b]
@@ -605,11 +645,11 @@ private theorem weightedTetraF_hasDerivWithinAt_0 (gR : ℝ) (w : Fin 6 → ℝ 
   have hsD_ne : Real.sqrt (deltaXY x) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hd)
   unfold weightedAlg0 dihYPerm
   unfold g4dDDihY1 g4dDDihY2 g4dDDihY3 g4dDDihY4 g4dDihX1 g4dDihX2 g4dDihX3 g4dDihX4
-  have hdp1 : deltaX (x 1 * x 1) (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) = deltaXY x := by unfold deltaXY deltaX; ring
-  have hdp2 : deltaX (x 2 * x 2) (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) = deltaXY x := by unfold deltaXY deltaX; ring
-  have hdp3 : deltaX (x 3 * x 3) (x 2 * x 2) (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) = deltaXY x := by unfold deltaXY deltaX; ring
-  have hdp4 : deltaX (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) (x 3 * x 3) (x 2 * x 2) = deltaXY x := by unfold deltaXY deltaX; ring
-  have hdp5 : deltaX (x 5 * x 5) (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = deltaXY x := by unfold deltaXY deltaX; ring
+  have hdp1 : deltaX (x 1 * x 1) (x 2 * x 2) (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) = deltaXY x := (deltaX_sym_rot _ _ _ _ _ _).symm
+  have hdp2 : deltaX (x 2 * x 2) (x 0 * x 0) (x 1 * x 1) (x 5 * x 5) (x 3 * x 3) (x 4 * x 4) = deltaXY x := (deltaX_sym_rot2 _ _ _ _ _ _).symm
+  have hdp3 : deltaX (x 3 * x 3) (x 2 * x 2) (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) = deltaXY x := ((deltaX_sym_14_36 _ _ _ _ _ _).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm
+  have hdp4 : deltaX (x 4 * x 4) (x 0 * x 0) (x 5 * x 5) (x 1 * x 1) (x 3 * x 3) (x 2 * x 2) = deltaXY x := (((deltaX_sym_14_25 _ _ _ _ _ _).trans (deltaX_sym_rot _ _ _ _ _ _)).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm
+  have hdp5 : deltaX (x 5 * x 5) (x 0 * x 0) (x 4 * x 4) (x 2 * x 2) (x 3 * x 3) (x 1 * x 1) = deltaXY x := (((deltaX_sym_13_46 _ _ _ _ _ _).trans (deltaX_sym_14_36 _ _ _ _ _ _)).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm
   have hdp0 : deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) = deltaXY x := rfl
   rw [hdp1, hdp2, hdp3, hdp4, hdp5, hdp0]
   have hsq : ∀ i : Fin 6, Real.sqrt (4 * (x i * x i) * deltaXY x) = 2 * x i * Real.sqrt (deltaXY x) :=
@@ -691,49 +731,38 @@ private theorem weightedTetraF_axisPerm (axis : Fin 6) (gR : ℝ) (w : Fin 6 →
   fin_cases axis
   · rfl
   · unfold weightedTetraF dihYPerm axisPerm vec6; dsimp only
-    rw [hv_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) (by unfold deltaX; ring),
-        hd_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [hv_eq (deltaX_sym_rot _ _ _ _ _ _).symm,
+        dihY_sym_26 (x 5) (x 1) (x 3) (x 2) (x 4) (x 0),
+        dihY_sym_26 (x 3) (x 1) (x 5) (x 0) (x 4) (x 2)]
     ring
   · unfold weightedTetraF dihYPerm axisPerm vec6; dsimp only
-    rw [hv_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) (by unfold deltaX; ring),
-        hd_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [hv_eq (deltaX_sym_rot2 _ _ _ _ _ _).symm,
+        dihY_sym_26 (x 5) (x 1) (x 3) (x 2) (x 4) (x 0),
+        dihY_sym_26 (x 4) (x 2) (x 3) (x 1) (x 5) (x 0)]
     ring
   · unfold weightedTetraF dihYPerm axisPerm vec6; dsimp only
-    rw [hv_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) (by unfold deltaX; ring),
-        hd_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [hv_eq ((deltaX_sym_14_36 _ _ _ _ _ _).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm,
+        dihY_sym_26 (x 2) (x 4) (x 3) (x 5) (x 1) (x 0),
+        dihY_sym_25 (x 4) (x 3) (x 2) (x 1) (x 0) (x 5),
+        dihY_sym_25 (x 0) (x 4) (x 5) (x 3) (x 1) (x 2),
+        dihY_sym_25 (x 5) (x 3) (x 1) (x 2) (x 0) (x 4),
+        dihY_sym_26 (x 1) (x 3) (x 5) (x 4) (x 0) (x 2)]
     ring
   · unfold weightedTetraF dihYPerm axisPerm vec6; dsimp only
-    rw [hv_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) (by unfold deltaX; ring),
-        hd_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [hv_eq (((deltaX_sym_14_25 _ _ _ _ _ _).trans (deltaX_sym_rot _ _ _ _ _ _)).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm,
+        dihY_sym_26 (x 0) (x 5) (x 4) (x 3) (x 2) (x 1),
+        dihY_sym_23 (x 5) (x 4) (x 0) (x 2) (x 1) (x 3),
+        dihY_sym_25 (x 1) (x 5) (x 3) (x 4) (x 2) (x 0),
+        dihY_sym_23 (x 3) (x 4) (x 2) (x 0) (x 1) (x 5),
+        dihY_sym_26 (x 2) (x 4) (x 3) (x 5) (x 1) (x 0)]
     ring
   · unfold weightedTetraF dihYPerm axisPerm vec6; dsimp only
-    rw [hv_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) (by unfold deltaX; ring),
-        hd_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        hd_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [hv_eq (((deltaX_sym_13_46 _ _ _ _ _ _).trans (deltaX_sym_14_36 _ _ _ _ _ _)).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm,
+        dihY_sym_25 (x 0) (x 4) (x 5) (x 3) (x 1) (x 2),
+        dihY_sym_23 (x 4) (x 5) (x 0) (x 1) (x 2) (x 3),
+        dihY_sym_26 (x 2) (x 4) (x 3) (x 5) (x 1) (x 0),
+        dihY_sym_25 (x 3) (x 5) (x 1) (x 0) (x 2) (x 4),
+        dihY_sym_25 (x 1) (x 5) (x 3) (x 4) (x 2) (x 0)]
     ring
 
 private theorem lmfun_div2_hasDerivWithinAt_le {y : ℝ} (hy : y ≤ 2 * h0) :
@@ -811,7 +840,15 @@ theorem restGamma4F_hasDerivWithinAt_axis (axis : Fin 6) (cfg : RestFormulaCfg) 
   have hxp0 : xp 0 = x axis := by simp [xp, axisPerm_0]
   have hxp_pos : ∀ i : Fin 6, 0 < xp i := fun i => hpos (axisPerm axis i)
   have hxp_del : deltaXY xp = deltaXY x := by
-    fin_cases axis <;> first | rfl | (unfold deltaXY deltaX xp axisPerm vec6; dsimp only; ring)
+    have hdel : deltaXY (fun i => x (axisPerm axis i)) = deltaXY x := by
+      fin_cases axis
+      · rfl
+      · exact (deltaX_sym_rot _ _ _ _ _ _).symm
+      · exact (deltaX_sym_rot2 _ _ _ _ _ _).symm
+      · exact ((deltaX_sym_14_36 _ _ _ _ _ _).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm
+      · exact (((deltaX_sym_14_25 _ _ _ _ _ _).trans (deltaX_sym_rot _ _ _ _ _ _)).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm
+      · exact (((deltaX_sym_13_46 _ _ _ _ _ _).trans (deltaX_sym_14_36 _ _ _ _ _ _)).trans (deltaX_sym_26_35 _ _ _ _ _ _)).symm
+    exact hdel
   have hwt_d := weightedTetraF_hasDerivWithinAt_0 gR (fun i => w (axisPerm axis i))
     (if cfg.lmMask axis then gchi1R * (-gR) else 0) xp hxp_pos (by rwa [hxp_del])
     (by rwa [hxp0, axisPerm_0])
@@ -1017,30 +1054,25 @@ private theorem dihY_sym_eq {a1 a2 a3 a4 a5 a6 b1 b2 b3 b4 b5 b6 : ℝ}
   unfold dihY dihXf; rw [hd, hd4, h1]
 
 theorem deltaX_s4Swap14 (y1 y2 y3 y4 y5 y6 : ℝ) :
-    yOfX deltaX y4 y2 y6 y1 y5 y3 = yOfX deltaX y1 y2 y3 y4 y5 y6 := by
-  unfold yOfX deltaX; ring
+    yOfX deltaX y4 y2 y6 y1 y5 y3 = yOfX deltaX y1 y2 y3 y4 y5 y6 :=
+  (deltaX_sym_14_36 _ _ _ _ _ _).symm
 
 theorem rad2X_s4Swap14 (y1 y2 y3 y4 y5 y6 : ℝ) :
     yOfX rad2X y4 y2 y6 y1 y5 y3 = yOfX rad2X y1 y2 y3 y4 y5 y6 := by
   unfold yOfX rad2X
-  have hd : deltaX (y4 * y4) (y2 * y2) (y6 * y6) (y1 * y1) (y5 * y5) (y3 * y3) =
-      deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by unfold deltaX; ring
-  have hr : rhoX (y4 * y4) (y2 * y2) (y6 * y6) (y1 * y1) (y5 * y5) (y3 * y3) =
-      rhoX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) := by unfold rhoX; ring
-  rw [hd, hr]
+  rw [(deltaX_sym_14_36 _ _ _ _ _ _).symm, (rhoX_sym_14_36 _ _ _ _ _ _).symm]
 
 theorem gamma4fgcy_s4Swap14 (y1 y2 y3 y4 y5 y6 : ℝ) :
     gamma4fgcy y4 y2 y6 y1 y5 y3 lmfun = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
   rw [gamma4fgcy_eq_sum6, gamma4fgcy_eq_sum6]
   unfold volY volXf
-  rw [show deltaX (y4 * y4) (y2 * y2) (y6 * y6) (y1 * y1) (y5 * y5) (y3 * y3) =
-      deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold deltaX; ring,
-      dihY_sym_eq (b1 := y4) (b2 := y3) (b3 := y5) (b4 := y1) (b5 := y6) (b6 := y2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y2) (b2 := y3) (b3 := y1) (b4 := y5) (b5 := y6) (b6 := y4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y6) (b2 := y1) (b3 := y5) (b4 := y3) (b5 := y4) (b6 := y2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y1) (b2 := y2) (b3 := y3) (b4 := y4) (b5 := y5) (b6 := y6) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y5) (b2 := y1) (b3 := y6) (b4 := y2) (b5 := y4) (b6 := y3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y3) (b2 := y1) (b3 := y2) (b4 := y6) (b5 := y4) (b6 := y5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+  rw [(deltaX_sym_14_36 _ _ _ _ _ _).symm,
+      dihY_sym_26 y4 y2 y6 y1 y5 y3,
+      dihY_sym_25 y2 y6 y4 y5 y3 y1,
+      dihY_sym_25 y6 y4 y2 y3 y1 y5,
+      dihY_sym_26 y1 y6 y5 y4 y3 y2,
+      dihY_sym_25 y5 y4 y3 y2 y1 y6,
+      dihY_sym_25 y3 y4 y5 y6 y1 y2]
   ring
 
 theorem betaBumpForceY_s4Swap14 (y1 y2 y3 y4 y5 y6 : ℝ) :
@@ -1050,45 +1082,35 @@ theorem betaBumpForceY_s4Swap14 (y1 y2 y3 y4 y5 y6 : ℝ) :
 theorem rad2X_s4Swap14b (y1 y2 y3 y4 y5 y6 : ℝ) :
     yOfX rad2X y4 y5 y3 y1 y2 y6 = yOfX rad2X y1 y2 y3 y4 y5 y6 := by
   unfold yOfX rad2X
-  rw [show deltaX (y4 * y4) (y5 * y5) (y3 * y3) (y1 * y1) (y2 * y2) (y6 * y6) =
-      deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold deltaX; ring,
-      show rhoX (y4 * y4) (y5 * y5) (y3 * y3) (y1 * y1) (y2 * y2) (y6 * y6) =
-      rhoX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold rhoX; ring]
+  rw [(deltaX_sym_14_25 _ _ _ _ _ _).symm, (rhoX_sym_14_25 _ _ _ _ _ _).symm]
 
 theorem gamma4fgcy_s4Swap14b (y1 y2 y3 y4 y5 y6 : ℝ) :
     gamma4fgcy y4 y5 y3 y1 y2 y6 lmfun = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
   rw [gamma4fgcy_eq_sum6, gamma4fgcy_eq_sum6]
   unfold volY volXf
-  rw [show deltaX (y4 * y4) (y5 * y5) (y3 * y3) (y1 * y1) (y2 * y2) (y6 * y6) =
-      deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold deltaX; ring,
-      dihY_sym_eq (b1 := y4) (b2 := y3) (b3 := y5) (b4 := y1) (b5 := y6) (b6 := y2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y5) (b2 := y1) (b3 := y6) (b4 := y2) (b5 := y4) (b6 := y3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y3) (b2 := y1) (b3 := y2) (b4 := y6) (b5 := y4) (b6 := y5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y1) (b2 := y2) (b3 := y3) (b4 := y4) (b5 := y5) (b6 := y6) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y2) (b2 := y3) (b3 := y1) (b4 := y5) (b5 := y6) (b6 := y4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y6) (b2 := y1) (b3 := y5) (b4 := y3) (b5 := y4) (b6 := y2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+  rw [(deltaX_sym_14_25 _ _ _ _ _ _).symm,
+      dihY_sym_23 y4 y5 y3 y1 y2 y6,
+      dihY_sym_26 y5 y3 y4 y2 y6 y1,
+      dihY_sym_25 y3 y4 y5 y6 y1 y2,
+      dihY_sym_23 y1 y3 y2 y4 y6 y5,
+      dihY_sym_26 y2 y4 y6 y5 y1 y3,
+      dihY_sym_25 y6 y4 y2 y3 y1 y5]
   ring
 
 theorem rad2X_s4Swap13 (y1 y2 y3 y4 y5 y6 : ℝ) :
     yOfX rad2X y3 y2 y1 y6 y5 y4 = yOfX rad2X y1 y2 y3 y4 y5 y6 := by
   unfold yOfX rad2X
-  rw [show deltaX (y3 * y3) (y2 * y2) (y1 * y1) (y6 * y6) (y5 * y5) (y4 * y4) =
-      deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold deltaX; ring,
-      show rhoX (y3 * y3) (y2 * y2) (y1 * y1) (y6 * y6) (y5 * y5) (y4 * y4) =
-      rhoX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold rhoX; ring]
+  rw [(deltaX_sym_13_46 _ _ _ _ _ _).symm, (rhoX_sym_13_46 _ _ _ _ _ _).symm]
 
 theorem gamma4fgcy_s4Swap13 (y1 y2 y3 y4 y5 y6 : ℝ) :
     gamma4fgcy y3 y2 y1 y6 y5 y4 lmfun = gamma4fgcy y1 y2 y3 y4 y5 y6 lmfun := by
   rw [gamma4fgcy_eq_sum6, gamma4fgcy_eq_sum6]
   unfold volY volXf
-  rw [show deltaX (y3 * y3) (y2 * y2) (y1 * y1) (y6 * y6) (y5 * y5) (y4 * y4) =
-      deltaX (y1 * y1) (y2 * y2) (y3 * y3) (y4 * y4) (y5 * y5) (y6 * y6) by unfold deltaX; ring,
-      dihY_sym_eq (b1 := y3) (b2 := y1) (b3 := y2) (b4 := y6) (b5 := y4) (b6 := y5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y2) (b2 := y3) (b3 := y1) (b4 := y5) (b5 := y6) (b6 := y4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y1) (b2 := y2) (b3 := y3) (b4 := y4) (b5 := y5) (b6 := y6) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y6) (b2 := y1) (b3 := y5) (b4 := y3) (b5 := y4) (b6 := y2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y5) (b2 := y1) (b3 := y6) (b4 := y2) (b5 := y4) (b6 := y3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-      dihY_sym_eq (b1 := y4) (b2 := y3) (b3 := y5) (b4 := y1) (b5 := y6) (b6 := y2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+  rw [(deltaX_sym_13_46 _ _ _ _ _ _).symm,
+      dihY_sym_23 y3 y2 y1 y6 y5 y4,
+      dihY_sym_23 y2 y1 y3 y5 y4 y6,
+      dihY_sym_23 y1 y3 y2 y4 y6 y5,
+      dihY_sym_26 y5 y3 y4 y2 y6 y1]
   ring
 
 /-- `V4` invariance of `deltaX`, `rhoX`, `rad2X`, `dihY`, `gamma4fgcy`, `betaBumpForceY`, `restGamma4F`. -/
@@ -1105,62 +1127,41 @@ theorem v4_perm_invariants (p : Fin 6 → Fin 6) (hp : p = cOxIdx1 ∨ p = cOxId
     betaBumpForceY (permAct p x 0) (permAct p x 1) (permAct p x 2) (permAct p x 3) (permAct p x 4) (permAct p x 5) =
       betaBumpForceY (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
   rcases hp with rfl | rfl | rfl
-  · refine ⟨by unfold yOfX deltaX permAct cOxIdx1 vec6; dsimp only; ring,
-            by unfold yOfX rad2X permAct cOxIdx1 vec6; dsimp only
-               rw [show deltaX (x 0 * x 0) (x 2 * x 2) (x 1 * x 1) (x 3 * x 3) (x 5 * x 5) (x 4 * x 4) =
-                   deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold deltaX; ring,
-                   show rhoX (x 0 * x 0) (x 2 * x 2) (x 1 * x 1) (x 3 * x 3) (x 5 * x 5) (x 4 * x 4) =
-                   rhoX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold rhoX; ring],
-            dihY_sym_eq rfl (by unfold permAct cOxIdx1 vec6 deltaX; dsimp only; ring) (by unfold permAct cOxIdx1 vec6 deltaX4; dsimp only; ring), ?_, rfl⟩
+  · refine ⟨(deltaX_sym_23 _ _ _ _ _ _).symm,
+            by unfold yOfX rad2X permAct cOxIdx1 vec6; dsimp only; rw [(deltaX_sym_23 _ _ _ _ _ _).symm, (rhoX_sym_23 _ _ _ _ _ _).symm],
+            dihY_sym_23 _ _ _ _ _ _, ?_, rfl⟩
     unfold permAct cOxIdx1 vec6; dsimp only
     rw [gamma4fgcy_eq_sum6, gamma4fgcy_eq_sum6]
     unfold volY volXf
-    rw [show deltaX (x 0 * x 0) (x 2 * x 2) (x 1 * x 1) (x 3 * x 3) (x 5 * x 5) (x 4 * x 4) =
-        deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold deltaX; ring,
-        dihY_sym_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [(deltaX_sym_23 _ _ _ _ _ _).symm,
+        dihY_sym_23 (x 0) (x 2) (x 1) (x 3) (x 5) (x 4),
+        dihY_sym_23 (x 2) (x 1) (x 0) (x 5) (x 4) (x 3),
+        dihY_sym_23 (x 1) (x 0) (x 2) (x 4) (x 3) (x 5),
+        dihY_sym_26 (x 3) (x 1) (x 5) (x 0) (x 4) (x 2)]
     ring
-  · refine ⟨by unfold yOfX deltaX permAct cOxIdx2 vec6; dsimp only; ring,
-            by unfold yOfX rad2X permAct cOxIdx2 vec6; dsimp only
-               rw [show deltaX (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) =
-                   deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold deltaX; ring,
-                   show rhoX (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) =
-                   rhoX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold rhoX; ring],
-            dihY_sym_eq rfl (by unfold permAct cOxIdx2 vec6 deltaX; dsimp only; ring) (by unfold permAct cOxIdx2 vec6 deltaX4; dsimp only; ring), ?_, rfl⟩
+  · refine ⟨(deltaX_sym_25_36 _ _ _ _ _ _).symm,
+            by unfold yOfX rad2X permAct cOxIdx2 vec6; dsimp only; rw [(deltaX_sym_25_36 _ _ _ _ _ _).symm, (rhoX_sym_25_36 _ _ _ _ _ _).symm],
+            dihY_sym_25 _ _ _ _ _ _, ?_, rfl⟩
     unfold permAct cOxIdx2 vec6; dsimp only
     rw [gamma4fgcy_eq_sum6, gamma4fgcy_eq_sum6]
     unfold volY volXf
-    rw [show deltaX (x 0 * x 0) (x 4 * x 4) (x 5 * x 5) (x 3 * x 3) (x 1 * x 1) (x 2 * x 2) =
-        deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold deltaX; ring,
-        dihY_sym_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [(deltaX_sym_25_36 _ _ _ _ _ _).symm,
+        dihY_sym_25 (x 0) (x 4) (x 5) (x 3) (x 1) (x 2),
+        dihY_sym_23 (x 4) (x 5) (x 0) (x 1) (x 2) (x 3),
+        dihY_sym_25 (x 3) (x 5) (x 1) (x 0) (x 2) (x 4),
+        dihY_sym_23 (x 1) (x 0) (x 2) (x 4) (x 3) (x 5)]
     ring
-  · refine ⟨by unfold yOfX deltaX permAct cOxIdx3 vec6; dsimp only; ring,
-            by unfold yOfX rad2X permAct cOxIdx3 vec6; dsimp only
-               rw [show deltaX (x 0 * x 0) (x 5 * x 5) (x 4 * x 4) (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) =
-                   deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold deltaX; ring,
-                   show rhoX (x 0 * x 0) (x 5 * x 5) (x 4 * x 4) (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) =
-                   rhoX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold rhoX; ring],
-            dihY_sym_eq rfl (by unfold permAct cOxIdx3 vec6 deltaX; dsimp only; ring) (by unfold permAct cOxIdx3 vec6 deltaX4; dsimp only; ring), ?_, rfl⟩
+  · refine ⟨(deltaX_sym_26_35 _ _ _ _ _ _).symm,
+            by unfold yOfX rad2X permAct cOxIdx3 vec6; dsimp only; rw [(deltaX_sym_26_35 _ _ _ _ _ _).symm, (rhoX_sym_26_35 _ _ _ _ _ _).symm],
+            dihY_sym_26 _ _ _ _ _ _, ?_, rfl⟩
     unfold permAct cOxIdx3 vec6; dsimp only
     rw [gamma4fgcy_eq_sum6, gamma4fgcy_eq_sum6]
     unfold volY volXf
-    rw [show deltaX (x 0 * x 0) (x 5 * x 5) (x 4 * x 4) (x 3 * x 3) (x 2 * x 2) (x 1 * x 1) =
-        deltaX (x 0 * x 0) (x 1 * x 1) (x 2 * x 2) (x 3 * x 3) (x 4 * x 4) (x 5 * x 5) by unfold deltaX; ring,
-        dihY_sym_eq (b1 := x 0) (b2 := x 1) (b3 := x 2) (b4 := x 3) (b5 := x 4) (b6 := x 5) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 5) (b2 := x 0) (b3 := x 4) (b4 := x 2) (b5 := x 3) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 4) (b2 := x 0) (b3 := x 5) (b4 := x 1) (b5 := x 3) (b6 := x 2) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 3) (b2 := x 2) (b3 := x 4) (b4 := x 0) (b5 := x 5) (b6 := x 1) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 2) (b2 := x 0) (b3 := x 1) (b4 := x 5) (b5 := x 3) (b6 := x 4) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring),
-        dihY_sym_eq (b1 := x 1) (b2 := x 2) (b3 := x 0) (b4 := x 4) (b5 := x 5) (b6 := x 3) rfl (by unfold deltaX; ring) (by unfold deltaX4; ring)]
+    rw [(deltaX_sym_26_35 _ _ _ _ _ _).symm,
+        dihY_sym_26 (x 0) (x 5) (x 4) (x 3) (x 2) (x 1),
+        (dihY_sym_26 (x 5) (x 4) (x 0) (x 2) (x 1) (x 3)).trans (dihY_sym_25 (x 5) (x 0) (x 4) (x 2) (x 3) (x 1)).symm,
+        dihY_sym_23 (x 3) (x 4) (x 2) (x 0) (x 1) (x 5),
+        dihY_sym_23 (x 1) (x 0) (x 2) (x 4) (x 3) (x 5)]
     ring
 
 theorem restGamma4F_perm_V4 (cfg : RestFormulaCfg) (p : Fin 6 → Fin 6)
@@ -1217,12 +1218,28 @@ private theorem dXPartY_perm_V4 (p : Fin 6 → Fin 6)
 private theorem dihYPerm_perm_V4 (p : Fin 6 → Fin 6)
     (hp : p = cOxIdx1 ∨ p = cOxIdx2 ∨ p = cOxIdx3) (k : Fin 6) (x : Fin 6 → ℝ) :
     dihYPerm k.val (permAct p x) = dihYPerm (p k).val x := by
-  rcases hp with rfl | rfl | rfl <;>
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 by fin_cases k <;> simp) with rfl | rfl | rfl | rfl | rfl | rfl <;>
-  (simp only [dihYPerm, permAct, cOxIdx1, cOxIdx2, cOxIdx3, vec6, Fin.val_zero, show (1 : Fin 6).val = 1 from rfl,
-     show (2 : Fin 6).val = 2 from rfl, show (3 : Fin 6).val = 3 from rfl, show (4 : Fin 6).val = 4 from rfl,
-     show (5 : Fin 6).val = 5 from rfl]
-   first | done | exact dihY_sym_eq rfl (by unfold deltaX; ring) (by unfold deltaX4; ring))
+  rcases hp with rfl | rfl | rfl
+  · match k with
+    | 0 => exact dihY_sym_23 _ _ _ _ _ _
+    | 1 => exact dihY_sym_23 _ _ _ _ _ _
+    | 2 => exact dihY_sym_23 _ _ _ _ _ _
+    | 3 => exact dihY_sym_26 _ _ _ _ _ _
+    | 4 => rfl
+    | 5 => rfl
+  · match k with
+    | 0 => exact dihY_sym_25 _ _ _ _ _ _
+    | 1 => exact dihY_sym_23 _ _ _ _ _ _
+    | 2 => rfl
+    | 3 => exact dihY_sym_25 _ _ _ _ _ _
+    | 4 => exact dihY_sym_23 _ _ _ _ _ _
+    | 5 => rfl
+  · match k with
+    | 0 => exact dihY_sym_26 _ _ _ _ _ _
+    | 1 => exact (dihY_sym_26 _ _ _ _ _ _).trans (dihY_sym_25 _ _ _ _ _ _).symm
+    | 2 => rfl
+    | 3 => exact dihY_sym_23 _ _ _ _ _ _
+    | 4 => rfl
+    | 5 => exact dihY_sym_23 _ _ _ _ _ _
 
 /-- **Universal 6-Axis `V4` Equivariance of `restDerivTarget`**:
 For EVERY `p ∈ {cOxIdx1, cOxIdx2, cOxIdx3}` and EVERY `axis : Fin 6`,
