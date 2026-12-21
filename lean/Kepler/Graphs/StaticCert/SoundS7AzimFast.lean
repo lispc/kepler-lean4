@@ -1,117 +1,21 @@
 /-
-  Pure-`Init` Soundness Equivalence for `CheckerS7AzimFast.pruneAzimTauS7AFast` (v2)
+  Pure-`Init` Soundness Equivalence for `CheckerS7AzimFast.pruneAzimTauS7AFast` (v3.1)
   (`Kepler.Graphs.StaticCert.SoundS7AzimFast`).
 
-  Proves `pruneAzimTauS7AFast_imp : pruneAzimTauS7AFast maxFace P pay = true → pruneAzimTauS7A maxFace P pay = true`
-  with ZERO Mathlib, ZERO `sorry`, ZERO `admit`, ZERO `axiom`, ZERO `native_decide`.
+  Reuses shared `PackedRep` / `azRep64` / `pruneAzimTauS7AClosed_imp` from `SoundS7AzimClosed`,
+  and factors the open-hole stream equivalence per `kind` group (zero monolithic `simp +decide`
+  proof term, keeping replay time & RSS minimal).
+  ZERO Mathlib, ZERO `sorry`, ZERO `admit`, ZERO `axiom`, ZERO `native_decide`.
 -/
 module
 
-public import Kepler.Graphs.StaticCert.CheckerS7AzimFast
+public import Kepler.Graphs.StaticCert.SoundS7AzimClosed
 
 @[expose] public section
 
 namespace Kepler.Graphs.StaticCert
 
-/-! ## §1 Basic Pure-`Init` Arithmetic & `Bool.rec` Helpers -/
-
-private theorem nzero_add (a : Nat) : Nat.add 0 a = a := Nat.zero_add a
-private theorem nadd_zero (a : Nat) : Nat.add a 0 = a := Nat.add_zero a
-private theorem nadd_assoc (a b c : Nat) : Nat.add (Nat.add a b) c = Nat.add a (Nat.add b c) := Nat.add_assoc a b c
-private theorem nmul_one (a : Nat) : Nat.mul a 1 = a := Nat.mul_one a
-
-private theorem bool_rec_eq_ite' {α : Type} (c : Bool) (t f : α) :
-    Bool.rec f t c = if c = true then t else f := by cases c <;> rfl
-
-private theorem option_rec_eq_match {α β : Type} (o : Option α) (n : β) (s : α → β) :
-    Option.rec n s o = match o with | none => n | some a => s a := by cases o <;> rfl
-
-private theorem az_ble_eq_false {a b : Nat} (h : b < a) : Nat.ble a b = false := by
-  cases hb : Nat.ble a b
-  · rfl
-  · have := Nat.ble_eq.mp hb; omega
-
-private theorem az_ble_decide (a b : Nat) : Nat.ble a b = decide (a ≤ b) := by
-  cases hb : Nat.ble a b
-  · symm; exact decide_eq_false fun h => by rw [Nat.ble_eq.mpr h] at hb; cases hb
-  · symm; exact decide_eq_true (Nat.ble_eq.mp hb)
-
-private theorem az_beq_decide (a b : Nat) : Nat.beq a b = decide (a = b) := by
-  cases hb : Nat.beq a b
-  · symm; exact decide_eq_false fun h => by rw [Nat.beq_eq.mpr h] at hb; cases hb
-  · symm; exact decide_eq_true (Nat.beq_eq.mp hb)
-
-private theorem nat_mul_shiftLeft_one (c s : Nat) : Nat.mul c (Nat.shiftLeft 1 s) = Nat.shiftLeft c s := by
-  change c * (1 <<< s) = c <<< s
-  rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.one_mul]
-
-private theorem nat_shl_add_shl (x a b : Nat) :
-    Nat.shiftLeft (Nat.shiftLeft x (Nat.shiftLeft a 6)) (Nat.shiftLeft b 6) =
-    Nat.shiftLeft x (Nat.shiftLeft (Nat.add a b) 6) := by
-  change (x <<< (a <<< 6)) <<< (b <<< 6) = x <<< ((a + b) <<< 6)
-  rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.shiftLeft_eq,
-    Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.add_mul, Nat.pow_add, Nat.mul_assoc]
-
-private theorem nat_blt_add_eq (a b : Nat) (h : Bool) :
-    ((h || Nat.blt 0 a) || Nat.blt 0 b) = (h || Nat.blt 0 (Nat.add a b)) := by
-  cases h
-  · cases a <;> cases b <;> rfl
-  · rfl
-
-private theorem nat_land_mask_eq_mod (x s : Nat) :
-    Nat.land x (Nat.sub (Nat.shiftLeft 1 s) 1) = x % 2 ^ s := by
-  change x &&& ((1 <<< s) - 1) = x % 2 ^ s
-  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.and_two_pow_sub_one_eq_mod]
-
-private theorem two_pow_add_lt {a b : Nat} (ha : a < 2 ^ b) : a + 2 ^ b < 2 ^ (b + 1) := by
-  rw [Nat.pow_succ]; omega
-
-private theorem pow_le_pow {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b :=
-  Nat.pow_le_pow_right (by omega) h
-
-private theorem listLenAux_eq_len {α : Type} (l : List α) (acc : Nat) :
-    listLenAux l acc = acc + l.length := by
-  induction l generalizing acc with
-  | nil => simp [listLenAux]
-  | cons _ xs ih =>
-    simp only [listLenAux, List.length_cons]
-    rw [ih]; omega
-
-private theorem shl_1_64_eq (col : Nat) :
-    Nat.shiftLeft 1 (Nat.shiftLeft col 6) = 2 ^ (col * 64) := by
-  change 1 <<< (col <<< 6) = 2 ^ (col * 64)
-  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.shiftLeft_eq]
-
-private theorem shl_u_add_col (u sM col : Nat) :
-    Nat.shiftLeft (Nat.shiftLeft 1 (Nat.shiftLeft col 6)) (Nat.mul u sM) =
-    Nat.shiftLeft 1 (Nat.add (Nat.mul u sM) (Nat.shiftLeft col 6)) := by
-  change (1 <<< (col <<< 6)) <<< (u * sM) = 1 <<< (u * sM + col <<< 6)
-  simp only [Nat.shiftLeft_eq, Nat.one_mul, Nat.pow_add, Nat.mul_comm]
-
-/-! ## §2 `azRep64` & `azFinishFast` Equivalence -/
-
-private theorem azAddRangeP_eq_rep (base c n a t : Nat) (cont : Nat → Nat → Bool) :
-    azAddRangeP base c n a t cont =
-    cont (Nat.add a (Nat.shiftLeft (Nat.mul c (azRep64 n)) (Nat.shiftLeft base 6)))
-         (Nat.add t (Nat.mul c n)) := by
-  induction n generalizing base a t with
-  | zero =>
-    unfold azAddRangeP azRep64
-    rw [show Nat.mul c 0 = 0 from Nat.mul_zero c, show Nat.shiftLeft 0 (Nat.shiftLeft base 6) = 0 from by
-      change 0 <<< _ = 0; rw [Nat.shiftLeft_eq, Nat.zero_mul], nadd_zero, nadd_zero]
-  | succ n ih =>
-    simp only [azAddRangeP, azAddSlot]
-    rw [ih]
-    congr 1
-    · change a + c <<< (base <<< 6) + (c * azRep64 n) <<< ((base + 1) <<< 6) =
-        a + (c * (1 + azRep64 n <<< 64)) <<< (base <<< 6)
-      rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.shiftLeft_eq,
-        Nat.shiftLeft_eq, Nat.shiftLeft_eq]
-      rw [Nat.add_mul, Nat.one_mul, Nat.pow_add, Nat.mul_add, Nat.mul_one, Nat.add_mul, Nat.add_assoc]
-      congr 1; congr 1
-      simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm, show (2 : Nat) ^ 6 = 64 from rfl]
-    · change t + c + c * n = t + c * (n + 1)
-      rw [Nat.mul_succ]; omega
+/-! ## §1 `azFinishFast` Equivalence (Open Path) -/
 
 private theorem azCloseOneFast_eq (lo hi : Nat) (hasHi : Bool) (dShift aP aN gp gn : Nat)
     (cont : Nat → Nat → Nat → Nat → Bool) :
@@ -126,7 +30,7 @@ private theorem azCloseOneFast_eq (lo hi : Nat) (hasHi : Bool) (dShift aP aN gp 
   | true =>
     simp only [Bool.and_eq_true, Nat.beq_eq] at h0
     simp only [h0.1, h0.2, show Nat.ble 0 0 = true from rfl, show Nat.sub 0 0 = 0 from rfl,
-      show Nat.mul 0 lo = 0 from Nat.zero_mul lo, nadd_zero, ↓reduceIte]
+      show Nat.mul 0 lo = 0 from Nat.zero_mul lo, az_nadd_zero, ↓reduceIte]
 
 private theorem azCloseConstFast_eq (n lo hi : Nat) (hasHi : Bool) (dShift aP aN gp gn : Nat)
     (cont : Nat → Nat → Nat → Nat → Bool) :
@@ -147,7 +51,7 @@ private theorem azCloseConstFast_eq (n lo hi : Nat) (hasHi : Bool) (dShift aP aN
       obtain ⟨⟨hd, hp⟩, hn⟩ := hg
       subst hd; subst hp; subst hn
       simp only [azCloseOne, show Nat.land 0 azMask64 = 0 from rfl, show Nat.shiftRight 0 64 = 0 from rfl,
-        nadd_zero, show Nat.ble 0 0 = true from rfl, show Nat.sub 0 0 = 0 from rfl,
+        az_nadd_zero, show Nat.ble 0 0 = true from rfl, show Nat.sub 0 0 = 0 from rfl,
         show Nat.mul 0 lo = 0 from Nat.zero_mul lo, ↓reduceIte]
       have hzero : ∀ (m gp' gn' : Nat), azCloseConst m lo hi hasHi 0 0 0 gp' gn' cont = cont 0 0 gp' gn' := by
         intro m; induction m with
@@ -155,7 +59,7 @@ private theorem azCloseConstFast_eq (n lo hi : Nat) (hasHi : Bool) (dShift aP aN
         | succ m ihm =>
           intro gp' gn'
           simp only [azCloseConst, azCloseOne, show Nat.land 0 azMask64 = 0 from rfl,
-            show Nat.shiftRight 0 64 = 0 from rfl, nadd_zero, show Nat.ble 0 0 = true from rfl,
+            show Nat.shiftRight 0 64 = 0 from rfl, az_nadd_zero, show Nat.ble 0 0 = true from rfl,
             show Nat.sub 0 0 = 0 from rfl, show Nat.mul 0 lo = 0 from Nat.zero_mul lo, ↓reduceIte]
           exact ihm gp' gn'
       exact (hzero n gp gn).symm
@@ -207,90 +111,7 @@ private theorem azFinishFast_eq (P : PeelState) (m : AzMeta) (D aP aN tP tN gp g
     rw [azCloseConstFast_eq]; congr 1; funext aP aN gp gn
     rw [azCloseConstFast_eq]
 
-/-! ## §3 Bit-Packed Slice Representation -/
-
-private def PackedRep (s : Nat) (f : Nat → Nat) (p : Nat) : Prop :=
-  (∀ v, f v < 2 ^ s) ∧
-  (∀ v, (p / 2 ^ (v * s)) % 2 ^ s = f v)
-
-private theorem packedRep_zero (s : Nat) : PackedRep s (fun _ => 0) 0 :=
-  ⟨fun _ => Nat.two_pow_pos s, fun _ => by simp⟩
-
-private theorem packedRep_getSlice {s : Nat} {f : Nat → Nat} {p : Nat} (h : PackedRep s f p) (v : Nat) :
-    azGetSlice p v s (Nat.sub (Nat.shiftLeft 1 s) 1) = f v := by
-  unfold azGetSlice
-  rw [nat_land_mask_eq_mod]
-  change (p >>> (v * s)) % 2 ^ s = f v
-  rw [Nat.shiftRight_eq_div_pow]
-  exact h.2 v
-
-private theorem packedRep_getCnt {f : Nat → Nat} {p : Nat} (h : PackedRep 9 f p) (v : Nat) :
-    azGetCnt p v = f v := by
-  unfold azGetCnt
-  change (p >>> (v * 9)) &&& 511 = f v
-  rw [Nat.shiftRight_eq_div_pow, show (511 : Nat) = 2 ^ 9 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-  exact h.2 v
-
-private theorem packedRep_add {s : Nat} {f : Nat → Nat} {p : Nat} (h : PackedRep s f p)
-    (u bit : Nat) (hbit : f u + bit < 2 ^ s) :
-    PackedRep s (fun v => if v = u then f v + bit else f v)
-      (Nat.add p (Nat.shiftLeft bit (Nat.mul u s))) := by
-  change PackedRep s _ (p + bit <<< (u * s))
-  rw [Nat.shiftLeft_eq]
-  have hS : 0 < 2 ^ s := Nat.two_pow_pos s
-  refine ⟨fun v => by by_cases hvu : v = u; subst hvu; simp [hbit]; simp [hvu, h.1 v], fun v => ?_⟩
-  by_cases hvu : v = u
-  · subst hvu
-    simp only [↓reduceIte]
-    rw [Nat.add_mul_div_right p bit (Nat.two_pow_pos (v * s))]
-    rw [Nat.add_mod, h.2 v, Nat.mod_eq_of_lt (by omega : bit < 2 ^ s), Nat.mod_eq_of_lt hbit]
-  · simp only [hvu, ↓reduceIte]
-    by_cases hlt : v < u
-    · have hgap : u * s = v * s + (s + (u - v - 1) * s) := by
-        have : u = v + (1 + (u - v - 1)) := by omega
-        calc u * s = (v + (1 + (u - v - 1))) * s := by rw [← this]
-          _ = v * s + (1 * s + (u - v - 1) * s) := by rw [Nat.add_mul, Nat.add_mul]
-          _ = v * s + (s + (u - v - 1) * s) := by rw [Nat.one_mul]
-      have hpow : 2 ^ (u * s) = 2 ^ ((u - v - 1) * s) * 2 ^ s * 2 ^ (v * s) := by
-        rw [hgap, Nat.pow_add, Nat.pow_add, Nat.mul_comm (2 ^ s) (2 ^ ((u - v - 1) * s))]
-        exact Nat.mul_comm (2 ^ (v * s)) _
-      rw [hpow, show bit * (2 ^ ((u - v - 1) * s) * 2 ^ s * 2 ^ (v * s)) =
-        (bit * 2 ^ ((u - v - 1) * s) * 2 ^ s) * 2 ^ (v * s) by simp only [Nat.mul_assoc]]
-      rw [Nat.add_mul_div_right p _ (Nat.two_pow_pos (v * s))]
-      rw [Nat.add_mul_mod_self_right]
-      exact h.2 v
-    · have hgt : u < v := by omega
-      have hgap : v * s = (u + 1) * s + (v - u - 1) * s := by
-        have : v = (u + 1) + (v - u - 1) := by omega
-        calc v * s = ((u + 1) + (v - u - 1)) * s := by rw [← this]
-          _ = (u + 1) * s + (v - u - 1) * s := Nat.add_mul _ _ _
-      have hsplit : (p + bit * 2 ^ (u * s)) / 2 ^ ((u + 1) * s) = p / 2 ^ ((u + 1) * s) := by
-        have hpu : 2 ^ ((u + 1) * s) = 2 ^ s * 2 ^ (u * s) := by
-          rw [Nat.add_mul, Nat.one_mul, Nat.pow_add, Nat.mul_comm]
-        have hdiv : p / 2 ^ ((u + 1) * s) = (p / 2 ^ (u * s)) / 2 ^ s := by
-          rw [hpu, Nat.mul_comm (2 ^ s), Nat.div_div_eq_div_mul]
-        have hdiv' : (p + bit * 2 ^ (u * s)) / 2 ^ ((u + 1) * s) =
-            ((p + bit * 2 ^ (u * s)) / 2 ^ (u * s)) / 2 ^ s := by
-          rw [hpu, Nat.mul_comm (2 ^ s), Nat.div_div_eq_div_mul]
-        rw [hdiv, hdiv', Nat.add_mul_div_right p bit (Nat.two_pow_pos (u * s))]
-        have hq := Nat.div_add_mod (p / 2 ^ (u * s)) (2 ^ s)
-        rw [h.2 u] at hq
-        calc (p / 2 ^ (u * s) + bit) / 2 ^ s
-            = ((2 ^ s * (p / 2 ^ (u * s) / 2 ^ s) + f u) + bit) / 2 ^ s := by rw [hq]
-          _ = ((f u + bit) + 2 ^ s * (p / 2 ^ (u * s) / 2 ^ s)) / 2 ^ s := by
-              rw [Nat.add_assoc, Nat.add_comm]
-          _ = p / 2 ^ (u * s) / 2 ^ s := by
-              rw [Nat.add_mul_div_left _ _ hS, Nat.div_eq_of_lt hbit, Nat.zero_add]
-      have hdiv_v : ∀ x, x / 2 ^ (v * s) = (x / 2 ^ ((u + 1) * s)) / 2 ^ ((v - u - 1) * s) := by
-        intro x; rw [hgap, Nat.pow_add, Nat.div_div_eq_div_mul]
-      rw [hdiv_v (p + bit * 2 ^ (u * s)), hsplit, ← hdiv_v p]
-      exact h.2 v
-
-private theorem packedRep_ext {s : Nat} {f g : Nat → Nat} {p : Nat}
-    (h : PackedRep s f p) (heq : ∀ v, f v = g v) : PackedRep s g p :=
-  ⟨fun v => heq v ▸ h.1 v, fun v => heq v ▸ h.2 v⟩
-
-/-! ## §4 Packing Specifications for Darts, Dedup Tau, Finals, and Holes -/
+/-! ## §2 Packing Specifications for Darts, Dedup Tau, Finals, and Holes (Open Path) -/
 
 private theorem azPackDarts_spec (sM : Nat) (us : List Nat) (col : Nat)
     (hcol : (col + us.length) * 64 ≤ sM)
@@ -317,14 +138,14 @@ private theorem azPackDarts_spec (sM : Nat) (us : List Nat) (col : Nat)
       packedRep_ext hrepD fun _ => (Nat.add_zero _).symm,
       packedRep_ext hrepC fun _ => (Nat.add_zero _).symm,
       by simpa using hDbd, by simpa using hCbd, fun _ _ _ _ _ _ _ => ?_⟩
-    simp [azAddFaceVertSlot, show Nat.blt 0 0 = false from rfl]
+    dsimp only; rw [azAddFaceVertSlot, az_nmul_zero, az_shl_zero, az_nadd_zero, az_nadd_zero, az_blt_zero_zero, Bool.or_false]
   | cons u us ih =>
     have hbit_lt : fD u + Nat.shiftLeft 1 (Nat.shiftLeft col 6) < 2 ^ ((col + 1) * 64) := by
-      have h1 : fD u + 2 ^ (col * 64) < 2 ^ (col * 64 + 1) := two_pow_add_lt (hDbd u)
-      have h2 : 2 ^ (col * 64 + 1) ≤ 2 ^ ((col + 1) * 64) := pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega)
-      rw [shl_1_64_eq]; omega
+      have h1 : fD u + 2 ^ (col * 64) < 2 ^ (col * 64 + 1) := az_two_pow_add_lt (hDbd u)
+      have h2 : 2 ^ (col * 64 + 1) ≤ 2 ^ ((col + 1) * 64) := az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega)
+      rw [az_shl_1_64_eq]; omega
     have hltS : fD u + Nat.shiftLeft 1 (Nat.shiftLeft col 6) < 2 ^ sM :=
-      Nat.lt_of_lt_of_le hbit_lt (pow_le_pow (by simp only [List.length_cons] at hcol; omega))
+      Nat.lt_of_lt_of_le hbit_lt (az_pow_le_pow (by simp only [List.length_cons] at hcol; omega))
     have hltC : fC u + 1 < 2 ^ 9 := by
       have := hCbd u; simp only [List.length_cons] at hcCap; omega
     have hrepD1 := packedRep_add hrepD u (Nat.shiftLeft 1 (Nat.shiftLeft col 6)) hltS
@@ -333,7 +154,7 @@ private theorem azPackDarts_spec (sM : Nat) (us : List Nat) (col : Nat)
       intro v; by_cases hvu : v = u
       · subst hvu; simpa using hbit_lt
       · simp only [hvu, ↓reduceIte]
-        exact Nat.lt_of_lt_of_le (hDbd v) (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+        exact Nat.lt_of_lt_of_le (hDbd v) (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
     have hCbd1 : ∀ v, (if v = u then fC v + 1 else fC v) ≤ cBound + 1 := by
       intro v; by_cases hvu : v = u
       · subst hvu; simp only [↓reduceIte]; have := hCbd v; omega
@@ -352,7 +173,7 @@ private theorem azPackDarts_spec (sM : Nat) (us : List Nat) (col : Nat)
     refine ⟨fun v => (if v = u then Nat.shiftLeft 1 (Nat.shiftLeft col 6) else 0) + gD v,
             fun v => (if v = u then 1 else 0) + gC v,
             dM', aC', ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [azPackDarts, ← shl_u_add_col]; exact hstep
+    · simp only [azPackDarts, ← az_shl_u_add_col]; exact hstep
     · exact packedRep_ext hrD' fun v => by by_cases hvu : v = u <;> simp [hvu, Nat.add_assoc]
     · exact packedRep_ext hrC' fun v => by by_cases hvu : v = u <;> simp [hvu, Nat.add_assoc]
     · intro v; have := hDb' v
@@ -476,15 +297,15 @@ private theorem azPackTauDedup_spec (col sT sTF : Nat) (isTri isTQ : Bool)
       all_goals intro v
       · have h := b1 v; simp only [natContains, Bool.false_and, ↓reduceIte, Nat.add_zero]
         cases hs : natContains v seen <;> simp only [hs, ↓reduceIte, Bool.false_eq_true] at h
-        · exact Nat.lt_of_lt_of_le h (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+        · exact Nat.lt_of_lt_of_le h (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
         · exact h
       · have h := b2 v; simp only [natContains, Bool.false_and, Bool.and_false, ↓reduceIte, Nat.add_zero]
         cases hs : natContains v seen <;> simp only [hs, ↓reduceIte, Bool.false_eq_true] at h
-        · exact Nat.lt_of_lt_of_le h (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+        · exact Nat.lt_of_lt_of_le h (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
         · exact h
       · have h := b3 v; simp only [natContains, Bool.false_and, Bool.and_false, ↓reduceIte, Nat.add_zero]
         cases hs : natContains v seen <;> simp only [hs, ↓reduceIte, Bool.false_eq_true] at h
-        · exact Nat.lt_of_lt_of_le h (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+        · exact Nat.lt_of_lt_of_le h (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
         · exact h
       · have h := c1 v; simp only [natContains, Bool.false_and, ↓reduceIte, Nat.add_zero]
         cases hs : natContains v seen <;> simp only [hs, ↓reduceIte, Bool.false_eq_true] at h ⊢ <;> omega
@@ -528,10 +349,10 @@ private theorem azPackTauDedup_spec (col sT sTF : Nat) (isTri isTQ : Bool)
         have hcRu : fRC u ≤ cBound := by have := c2 u; simp [hs] at this; exact this
         have hcQu : fQC u ≤ cBound := by have := c3 u; simp [hs] at this; exact this
         have hstep_lt : ∀ x, x < 2 ^ (col * 64) → x + bit < 2 ^ ((col + 1) * 64) := fun x hx => by
-          have h1 := two_pow_add_lt hx
-          have h2 := pow_le_pow (show col * 64 + 1 ≤ (col + 1) * 64 by rw [Nat.add_mul, Nat.one_mul]; omega)
-          dsimp only [bit]; rw [shl_1_64_eq]; omega
-        have p1' := packedRep_add p1 u bit (Nat.lt_of_lt_of_le (hstep_lt _ hbTu) (pow_le_pow hcolT))
+          have h1 := az_two_pow_add_lt hx
+          have h2 := az_pow_le_pow (show col * 64 + 1 ≤ (col + 1) * 64 by rw [Nat.add_mul, Nat.one_mul]; omega)
+          dsimp only [bit]; rw [az_shl_1_64_eq]; omega
+        have p1' := packedRep_add p1 u bit (Nat.lt_of_lt_of_le (hstep_lt _ hbTu) (az_pow_le_pow hcolT))
         have p2' := packedRep_add p2 u 1 (by omega : fTC u + 1 < 2 ^ 9)
         let fR1 := fun v => if isTri && decide (v = u) then fR v + bit else fR v
         let fRC1 := fun v => if isTri && decide (v = u) then fRC v + 1 else fRC v
@@ -546,7 +367,7 @@ private theorem azPackTauDedup_spec (col sT sTF : Nat) (isTri isTQ : Bool)
           · simp only [triM1, ht]
             exact packedRep_ext p3 fun v => by simp [fR1, ht]
           · simp only [triM1, ht]
-            exact packedRep_ext (packedRep_add p3 u bit (Nat.lt_of_lt_of_le (hstep_lt _ hbRu) (pow_le_pow hcolTF)))
+            exact packedRep_ext (packedRep_add p3 u bit (Nat.lt_of_lt_of_le (hstep_lt _ hbRu) (az_pow_le_pow hcolTF)))
               fun v => by by_cases hvu : v = u <;> simp [fR1, ht, hvu]
         have p4' : PackedRep 9 fRC1 triC1 := by
           cases ht : isTri
@@ -560,7 +381,7 @@ private theorem azPackTauDedup_spec (col sT sTF : Nat) (isTri isTQ : Bool)
           · simp only [tqM1, ht]
             exact packedRep_ext p5 fun v => by simp [fQ1, ht]
           · simp only [tqM1, ht]
-            exact packedRep_ext (packedRep_add p5 u bit (Nat.lt_of_lt_of_le (hstep_lt _ hbQu) (pow_le_pow hcolTF)))
+            exact packedRep_ext (packedRep_add p5 u bit (Nat.lt_of_lt_of_le (hstep_lt _ hbQu) (az_pow_le_pow hcolTF)))
               fun v => by by_cases hvu : v = u <;> simp [fQ1, ht, hvu]
         have p6' : PackedRep 9 fQC1 tqC1 := by
           cases ht : isTQ
@@ -582,14 +403,14 @@ private theorem azPackTauDedup_spec (col sT sTF : Nat) (isTri isTQ : Bool)
           intro v; rw [hseen_step]; have := b2 v
           by_cases hvu : v = u
           · subst hvu; cases isTri <;> simp [fR1]
-            · exact Nat.lt_of_lt_of_le hbRu (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+            · exact Nat.lt_of_lt_of_le hbRu (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
             · exact hstep_lt _ hbRu
           · simpa [fR1, hvu] using this
         have b3' : ∀ v, if natContains v (u :: seen) then fQ1 v < 2 ^ ((col + 1) * 64) else fQ1 v < 2 ^ (col * 64) := by
           intro v; rw [hseen_step]; have := b3 v
           by_cases hvu : v = u
           · subst hvu; cases isTQ <;> simp [fQ1]
-            · exact Nat.lt_of_lt_of_le hbQu (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+            · exact Nat.lt_of_lt_of_le hbQu (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
             · exact hstep_lt _ hbQu
           · simpa [fQ1, hvu] using this
         have c1' : ∀ v, if natContains v (u :: seen) then (if v = u then fTC v + 1 else fTC v) ≤ cBound + 1
@@ -611,9 +432,9 @@ private theorem azPackTauDedup_spec (col sT sTF : Nat) (isTri isTQ : Bool)
             cont tM' tC' triM' triC' tqM' tqC' := by
           unfold azPackTauDedup; rw [hs]
           have h1 : Nat.shiftLeft 1 (Nat.add (Nat.mul u sT) (Nat.shiftLeft col 6)) =
-              Nat.shiftLeft bit (Nat.mul u sT) := (shl_u_add_col u sT col).symm
+              Nat.shiftLeft bit (Nat.mul u sT) := (az_shl_u_add_col u sT col).symm
           have h2 : Nat.shiftLeft 1 (Nat.add (Nat.mul u sTF) (Nat.shiftLeft col 6)) =
-              Nat.shiftLeft bit (Nat.mul u sTF) := (shl_u_add_col u sTF col).symm
+              Nat.shiftLeft bit (Nat.mul u sTF) := (az_shl_u_add_col u sTF col).symm
           dsimp only [triM1, triC1, tqM1, tqC1] at hstep
           rw [h1, h2]; exact hstep
         have heq_inc : ∀ v, (if v = u then (1 : Nat) else 0) + (if natContains v us && !natContains v (u :: seen) then 1 else 0) =
@@ -700,7 +521,7 @@ private theorem azPackHoleTauDedup_spec (col sT : Nat) (hcolT : (col + 1) * 64 �
         packedRep_ext p2 fun _ => by simp [natContains], ?_, ?_⟩
       · intro v; have := b1 v; simp only [natContains, Bool.false_and, ↓reduceIte, Nat.add_zero]
         cases hs : natContains v seen <;> simp only [hs, ↓reduceIte, Bool.false_eq_true] at this
-        · exact Nat.lt_of_lt_of_le this (pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
+        · exact Nat.lt_of_lt_of_le this (az_pow_le_pow (by rw [Nat.add_mul, Nat.one_mul]; omega))
         · exact this
       · intro v; have := c1 v; simp only [natContains, Bool.false_and, ↓reduceIte, Nat.add_zero]
         cases hs : natContains v seen <;> simp only [hs, ↓reduceIte, Bool.false_eq_true] at this ⊢ <;> omega
@@ -724,10 +545,10 @@ private theorem azPackHoleTauDedup_spec (col sT : Nat) (hcolT : (col + 1) * 64 �
         have hbTu : fT u < 2 ^ (col * 64) := by have := b1 u; simp [hs] at this; exact this
         have hcTu : fTC u ≤ cBound := by have := c1 u; simp [hs] at this; exact this
         have hstep_lt : fT u + bit < 2 ^ ((col + 1) * 64) := by
-          have h1 := two_pow_add_lt hbTu
-          have h2 := pow_le_pow (show col * 64 + 1 ≤ (col + 1) * 64 by rw [Nat.add_mul, Nat.one_mul]; omega)
-          dsimp only [bit]; rw [shl_1_64_eq]; omega
-        have p1' := packedRep_add p1 u bit (Nat.lt_of_lt_of_le hstep_lt (pow_le_pow hcolT))
+          have h1 := az_two_pow_add_lt hbTu
+          have h2 := az_pow_le_pow (show col * 64 + 1 ≤ (col + 1) * 64 by rw [Nat.add_mul, Nat.one_mul]; omega)
+          dsimp only [bit]; rw [az_shl_1_64_eq]; omega
+        have p1' := packedRep_add p1 u bit (Nat.lt_of_lt_of_le hstep_lt (az_pow_le_pow hcolT))
         have p2' := packedRep_add p2 u 1 (by omega : fTC u + 1 < 2 ^ 9)
         have hseen_step : ∀ v, natContains v (u :: seen) = (decide (v = u) || natContains v seen) := by
           intro v; simp only [natContains, az_beq_decide]
@@ -746,7 +567,7 @@ private theorem azPackHoleTauDedup_spec (col sT : Nat) (hcolT : (col + 1) * 64 �
         have hstep_eq : azPackHoleTauDedup col sT (u :: us) seen tM tC cont = cont tM' tC' := by
           unfold azPackHoleTauDedup; rw [hs]
           rw [show Nat.shiftLeft 1 (Nat.add (Nat.mul u sT) (Nat.shiftLeft col 6)) =
-            Nat.shiftLeft bit (Nat.mul u sT) from (shl_u_add_col u sT col).symm]
+            Nat.shiftLeft bit (Nat.mul u sT) from (az_shl_u_add_col u sT col).symm]
           exact hstep
         have heq_inc : ∀ v, (if v = u then (1 : Nat) else 0) + (if natContains v us && !natContains v (u :: seen) then 1 else 0) =
             (if natContains v (u :: us) && !natContains v seen then 1 else 0) := by
@@ -787,35 +608,20 @@ private theorem tau_step_eq (flag : Bool) (col mult a0 t0 : Nat) (h0 : Bool)
       (h0 || Nat.blt 0 (Nat.add (if flag then 1 else 0) dC)) := by
   dsimp only
   cases flag
-  · simp only [Bool.false_eq_true, ↓reduceIte, nzero_add]
+  · simp only [Bool.false_eq_true, ↓reduceIte, az_nzero_add]
   · simp only [↓reduceIte, azAddSlot, Bool.true_or]
     have h1 : Nat.add (Nat.add a0 (Nat.shiftLeft (Nat.mul mult azSC) (Nat.shiftLeft col 6))) (Nat.mul (Nat.mul mult azSC) dM) =
         Nat.add a0 (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft 1 (Nat.shiftLeft col 6)) dM)) := by
-      rw [← nat_mul_shiftLeft_one (Nat.mul mult azSC) (Nat.shiftLeft col 6), nadd_assoc]
+      rw [← az_nat_mul_shiftLeft_one (Nat.mul mult azSC) (Nat.shiftLeft col 6), az_nadd_assoc]
       exact congrArg (Nat.add a0) (Nat.mul_add _ _ _).symm
     have h2 : Nat.add (Nat.add t0 (Nat.mul mult azSC)) (Nat.mul (Nat.mul mult azSC) dC) =
         Nat.add t0 (Nat.mul (Nat.mul mult azSC) (Nat.add 1 dC)) := by
-      rw [nadd_assoc]; refine congrArg (Nat.add t0) ?_
+      rw [az_nadd_assoc]; refine congrArg (Nat.add t0) ?_
       calc Nat.add (Nat.mul mult azSC) (Nat.mul (Nat.mul mult azSC) dC)
-          = Nat.add (Nat.mul (Nat.mul mult azSC) 1) (Nat.mul (Nat.mul mult azSC) dC) := by rw [nmul_one]
+          = Nat.add (Nat.mul (Nat.mul mult azSC) 1) (Nat.mul (Nat.mul mult azSC) dC) := by rw [az_nmul_one]
         _ = Nat.mul (Nat.mul mult azSC) (Nat.add 1 dC) := (Nat.mul_add _ _ _).symm
     have h3 : Nat.blt 0 (Nat.add 1 dC) = true := Nat.blt_eq.mpr (by change 0 < 1 + dC; omega)
     rw [h1, h2, h3, Bool.or_true]
-
-private theorem azBuildOff_props (ls : List (List Nat)) (acc : Nat) :
-    (azBuildOff ls acc).1 = acc + (ls.map List.length).sum ∧
-    (azBuildOff ls acc).2.length = ls.length := by
-  induction ls generalizing acc with
-  | nil => simp [azBuildOff]
-  | cons x xs ih =>
-    have h := ih (Nat.add acc (listLenAux x 0))
-    rw [listLenAux_eq_len, Nat.zero_add] at h
-    simp only [azBuildOff, listLenAux_eq_len, Nat.zero_add, List.map_cons, List.sum_cons, List.length_cons]
-    exact ⟨by rw [h.1]; change acc + x.length + _ = acc + (x.length + _); omega, congrArg Nat.succ h.2⟩
-
-private theorem azBuildOff_head (x : List Nat) (xs : List (List Nat)) (acc : Nat) :
-    (azBuildOff (x :: xs) acc).2 = acc :: (azBuildOff xs (acc + x.length)).2 := by
-  simp only [azBuildOff, listLenAux_eq_len, Nat.zero_add]; rfl
 
 private theorem azPackFinals_spec (m : AzMeta) (sF sT sTF : Nat)
     (fs : List (List Nat)) (offs : List Nat) (fi acc : Nat)
@@ -885,7 +691,8 @@ private theorem azPackFinals_spec (m : AzMeta) (sF sT sTF : Nat)
       packedRep_ext hrRC fun _ => (Nat.add_zero _).symm,
       packedRep_ext hrQ fun _ => (Nat.add_zero _).symm,
       packedRep_ext hrQC fun _ => (Nat.add_zero _).symm,
-      fun _ _ _ _ _ _ _ _ _ _ => by simp [azAccumFinalsV, show Nat.blt 0 0 = false from rfl]⟩
+      fun _ _ _ _ _ _ _ _ _ _ => by
+        simp only [azAccumFinalsV, az_nmul_zero, az_shl_zero, az_nadd_zero, az_blt_zero_zero, Bool.or_false, and_self]⟩
   | cons f fs ih =>
     rw [azBuildOff_head] at hoffs; subst hoffs
     simp only [List.map_cons, List.sum_cons, List.length_cons] at hcolF hcolT hcolTF hcCap hcTCap
@@ -956,22 +763,22 @@ private theorem azPackFinals_spec (m : AzMeta) (sF sT sTF : Nat)
     · simp only [azAccumFinalsV, show Nat.beq 0 4 = false from rfl, show Nat.beq 0 5 = false from rfl,
         show Nat.beq 0 6 = false from rfl, show Nat.beq 0 0 = true from rfl, Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.afBase mult aP tP hit _, (hrestk v mult _ aN _ tN gp gn _ k).1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumFinalsV, show Nat.beq 1 4 = false from rfl, show Nat.beq 1 5 = false from rfl,
         show Nat.beq 1 6 = false from rfl, show Nat.beq 1 0 = false from rfl, show Nat.beq 1 1 = true from rfl,
         Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.afBase mult aN tN hit _, (hrestk v mult aP _ tP _ gp gn _ k).2.1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumFinalsV, show Nat.beq 2 4 = false from rfl, show Nat.beq 2 5 = false from rfl,
         show Nat.beq 2 6 = false from rfl, show Nat.beq 2 0 = false from rfl, show Nat.beq 2 1 = false from rfl,
         show Nat.beq 2 2 = true from rfl, Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.rfBase mult aP tP hit _, (hrestk v mult _ aN _ tN gp gn _ k).2.2.1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumFinalsV, show Nat.beq 3 4 = false from rfl, show Nat.beq 3 5 = false from rfl,
         show Nat.beq 3 6 = false from rfl, show Nat.beq 3 0 = false from rfl, show Nat.beq 3 1 = false from rfl,
         show Nat.beq 3 2 = false from rfl, Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.rfBase mult aN tN hit _, (hrestk v mult aP _ tP _ gp gn _ k).2.2.2.1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumFinalsV, show Nat.beq 4 4 = true from rfl, ↓reduceIte]
       have heq := tau_step_eq (natContains v f) fi mult aP tP hit (gT2 v) (gTC2 v) (fun a t h => k a aN t tN gp gn h)
       cases hfT : natContains v f <;> simp only [hfT, Bool.false_eq_true, ↓reduceIte] at heq ⊢
@@ -1032,7 +839,8 @@ private theorem azPackHoles_spec (m : AzMeta) (nf sH sT : Nat) (hnf : m.nf = nf)
       packedRep_ext hrC fun _ => (Nat.add_zero _).symm,
       packedRep_ext hrT fun _ => (Nat.add_zero _).symm,
       packedRep_ext hrTC fun _ => (Nat.add_zero _).symm,
-      fun _ _ _ _ _ _ _ _ _ _ => by simp [azAccumHolesV, show Nat.blt 0 0 = false from rfl]⟩
+      fun _ _ _ _ _ _ _ _ _ _ => by
+        simp only [azAccumHolesV, az_nmul_zero, az_shl_zero, az_nadd_zero, az_blt_zero_zero, Bool.or_false, and_self]⟩
   | cons h hs ih =>
     rw [azBuildOff_head] at hoffs; subst hoffs
     simp only [List.map_cons, List.sum_cons, List.length_cons] at hcolH hcolT hcCap hcTCap
@@ -1078,26 +886,328 @@ private theorem azPackHoles_spec (m : AzMeta) (nf sH sT : Nat) (hnf : m.nf = nf)
     · simp only [azAccumHolesV, show Nat.beq 0 4 = false from rfl, show Nat.beq 0 0 = true from rfl,
         Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.ahBase mult aP tP hit _, (hrestk v mult _ aN _ tN gp gn _ k).1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumHolesV, show Nat.beq 1 4 = false from rfl, show Nat.beq 1 0 = false from rfl,
         show Nat.beq 1 1 = true from rfl, Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.ahBase mult aN tN hit _, (hrestk v mult aP _ tP _ gp gn _ k).2.1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumHolesV, show Nat.beq 2 4 = false from rfl, show Nat.beq 2 0 = false from rfl,
         show Nat.beq 2 1 = false from rfl, show Nat.beq 2 2 = true from rfl, Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.rhBase mult aP tP hit _, (hrestk v mult _ aN _ tN gp gn _ k).2.2.1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumHolesV, show Nat.beq 3 4 = false from rfl, show Nat.beq 3 0 = false from rfl,
         show Nat.beq 3 1 = false from rfl, show Nat.beq 3 2 = false from rfl, Bool.false_eq_true, ↓reduceIte]
       rw [azAddFaceVertSlot_base, show Nat.add acc 0 = acc from Nat.add_zero acc, hdk v m.rhBase mult aN tN hit _, (hrestk v mult aP _ tP _ gp gn _ k).2.2.2.1,
-        hcomb_shl, hcomb_c, nat_blt_add_eq]; rfl
+        hcomb_shl, hcomb_c, az_nat_blt_add_eq]; rfl
     · simp only [azAccumHolesV, show Nat.beq 4 4 = true from rfl, ↓reduceIte]
       have heq := tau_step_eq (natContains v h) (Nat.add m.nf hi) mult aP tP hit (gT2 v) (gTC2 v) (fun a t h => k a aN t tN gp gn h)
       cases hfT : natContains v h <;> simp only [hfT, Bool.false_eq_true, ↓reduceIte] at heq ⊢
       · rw [(hrestk v mult aP aN tP tN gp gn hit k).2.2.2.2]; simp
       · rw [(hrestk v mult _ aN _ tN gp gn true k).2.2.2.2]; dsimp only [bit]; rw [← hnf]; exact heq
 
-/-! ## §5 Main Stream Equivalence & Public Theorem -/
+private theorem azOpen_k0_6_eq (P : PeelState) (m : AzMeta)
+    (sF sH sT sTF : Nat) (fD fH fC fT fTC fR fRC fQ fQC : Nat → Nat)
+    (fM hM aC tM tC triM triC tqM tqC arg : Nat)
+    (hF : azGetSlice fM arg sF (Nat.sub (Nat.shiftLeft 1 sF) 1) = fD arg)
+    (hH : azGetSlice hM arg sH (Nat.sub (Nat.shiftLeft 1 sH) 1) = fH arg)
+    (hC : azGetCnt aC arg = fC arg)
+    (hT : azGetSlice tM arg sT (Nat.sub (Nat.shiftLeft 1 sT) 1) = fT arg)
+    (hTC : azGetCnt tC arg = fTC arg)
+    (hR : azGetSlice triM arg sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1) = fR arg)
+    (hRC : azGetCnt triC arg = fRC arg)
+    (hQ : azGetSlice tqM arg sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1) = fQ arg)
+    (hQC : azGetCnt tqC arg = fQC arg)
+    (kind mult aP aN tP tN gp gn : Nat) (hk : kind ≤ 6) (hm : Nat.beq mult 0 = false)
+    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool)
+    (ha0 : azAccumFinalsV m 0 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false
+        (fun aP aN tP tN gp gn h1 => azAccumHolesV m 0 arg mult P.holes m.hOff 0 aP aN tP tN gp gn h1
+          (fun aP aN tP tN gp gn h2 => if h2 = true then cont aP aN tP tN (Nat.add gp (Nat.mul mult 6283185000000)) gn else false)) =
+      (if Nat.blt 0 (fC arg) = true then cont (Nat.add aP (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft (fD arg) (Nat.shiftLeft m.afBase 6)) (Nat.shiftLeft (fH arg) (Nat.shiftLeft m.ahBase 6))))) aN (Nat.add tP (Nat.mul (Nat.mul mult azSC) (fC arg))) tN (Nat.add gp (Nat.mul mult 6283185000000)) gn else false))
+    (ha1 : azAccumFinalsV m 1 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false
+        (fun aP aN tP tN gp gn h1 => azAccumHolesV m 1 arg mult P.holes m.hOff 0 aP aN tP tN gp gn h1
+          (fun aP aN tP tN gp gn h2 => if h2 = true then cont aP aN tP tN gp (Nat.add gn (Nat.mul mult 6283186000000)) else false)) =
+      (if Nat.blt 0 (fC arg) = true then cont aP (Nat.add aN (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft (fD arg) (Nat.shiftLeft m.afBase 6)) (Nat.shiftLeft (fH arg) (Nat.shiftLeft m.ahBase 6))))) tP (Nat.add tN (Nat.mul (Nat.mul mult azSC) (fC arg))) gp (Nat.add gn (Nat.mul mult 6283186000000)) else false))
+    (ha2 : ∀ k2, azAccumFinalsV m 2 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false
+        (fun aP aN tP tN gp gn h1 => azAccumHolesV m 2 arg mult P.holes m.hOff 0 aP aN tP tN gp gn h1 k2) =
+      k2 (Nat.add aP (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft (fD arg) (Nat.shiftLeft m.rfBase 6)) (Nat.shiftLeft (fH arg) (Nat.shiftLeft m.rhBase 6))))) aN (Nat.add tP (Nat.mul (Nat.mul mult azSC) (fC arg))) tN gp gn (Nat.blt 0 (fC arg)))
+    (ha3 : ∀ k3, azAccumFinalsV m 3 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false
+        (fun aP aN tP tN gp gn h1 => azAccumHolesV m 3 arg mult P.holes m.hOff 0 aP aN tP tN gp gn h1 k3) =
+      k3 aP (Nat.add aN (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft (fD arg) (Nat.shiftLeft m.rfBase 6)) (Nat.shiftLeft (fH arg) (Nat.shiftLeft m.rhBase 6))))) tP (Nat.add tN (Nat.mul (Nat.mul mult azSC) (fC arg))) gp gn (Nat.blt 0 (fC arg)))
+    (ha4 : ∀ k4, azAccumFinalsV m 4 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false
+        (fun aP aN tP tN gp gn h1 => azAccumHolesV m 4 arg mult P.holes m.hOff 0 aP aN tP tN gp gn h1 k4) =
+      k4 (Nat.add aP (Nat.mul (Nat.mul mult azSC) (fT arg))) aN (Nat.add tP (Nat.mul (Nat.mul mult azSC) (fTC arg))) tN gp gn (Nat.blt 0 (fTC arg)))
+    (ha5 : ∀ k5, azAccumFinalsV m 5 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false k5 =
+      k5 (Nat.add aP (Nat.mul (Nat.mul mult azSC) (fR arg))) aN (Nat.add tP (Nat.mul (Nat.mul mult azSC) (fRC arg))) tN gp gn (Nat.blt 0 (fRC arg)))
+    (ha6 : ∀ k6, azAccumFinalsV m 6 arg mult P.finals m.fOff 0 aP aN tP tN gp gn false k6 =
+      k6 (Nat.add aP (Nat.mul (Nat.mul mult azSC) (fQ arg))) aN (Nat.add tP (Nat.mul (Nat.mul mult azSC) (fQC arg))) tN gp gn (Nat.blt 0 (fQC arg))) :
+    let c := Nat.mul mult 1000000
+    Bool.rec false
+      (Bool.rec
+        (Bool.rec
+          (let hOcc := vCountHoles P arg; let vc := vCountFinals P arg
+           Bool.rec
+             (let tqe := azTQExcessS7 vc.t vc.q vc.r5 vc.r6
+              Bool.rec false
+                (let cnt := azGetCnt tqC arg
+                 Bool.rec false
+                   (cont (Nat.add aP (Nat.mul c (azGetSlice tqM arg sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1)))) aN (Nat.add tP (Nat.mul c cnt)) tN (Nat.add gp (Nat.mul mult (Nat.mul tqe 100000000))) gn)
+                   (Nat.blt 0 cnt))
+                (Nat.beq hOcc 0 && Nat.blt 0 (Nat.add vc.r5 vc.r6) && Nat.blt 0 tqe))
+             (let te := azTriExcessS7 vc.t vc.q vc.r5 vc.r6
+              Bool.rec false
+                (let cnt := azGetCnt triC arg
+                 Bool.rec false
+                   (cont (Nat.add aP (Nat.mul c (azGetSlice triM arg sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1)))) aN (Nat.add tP (Nat.mul c cnt)) tN (Nat.add gp (Nat.mul mult (Nat.mul te 100000000))) gn)
+                   (Nat.blt 0 cnt))
+                (Nat.beq hOcc 0 && Nat.blt 0 (Nat.add vc.r5 vc.r6) && Nat.blt 0 te))
+             (Nat.beq kind 5))
+          (let vc := vCountFinals P arg; let hOcc := vCountHoles P arg; let wv := minVertexWeightS7 m.effMaxF vc hOcc
+           Bool.rec false
+             (cont (Nat.add aP (Nat.mul c (azGetSlice tM arg sT (Nat.sub (Nat.shiftLeft 1 sT) 1)))) aN (Nat.add tP (Nat.mul c (azGetCnt tC arg))) tN (Nat.add gp (Nat.mul mult (Nat.mul wv 100000000))) gn)
+             (Nat.blt (placedFaceSq vc) wv))
+          (Nat.beq kind 4))
+        (let cnt := azGetCnt aC arg
+         Bool.rec false
+           (let fm := azGetSlice fM arg sF (Nat.sub (Nat.shiftLeft 1 sF) 1); let hm := azGetSlice hM arg sH (Nat.sub (Nat.shiftLeft 1 sH) 1)
+            Bool.rec
+              (let rm := Nat.add (Nat.shiftLeft fm (Nat.shiftLeft m.rfBase 6)) (Nat.shiftLeft hm (Nat.shiftLeft m.rhBase 6))
+               Bool.rec
+                 (cont (Nat.add aP (Nat.shiftLeft (Nat.mul mult 2120330) (Nat.shiftLeft (Nat.add m.yBase arg) 6))) (Nat.add aN (Nat.mul c rm)) (Nat.add tP (Nat.mul mult 2120330)) (Nat.add tN (Nat.mul c cnt)) gp (Nat.add gn (Nat.mul mult 2042526000000)))
+                 (cont (Nat.add aP (Nat.mul c rm)) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 2120329) (Nat.shiftLeft (Nat.add m.yBase arg) 6))) (Nat.add tP (Nat.mul c cnt)) (Nat.add tN (Nat.mul mult 2120329)) (Nat.add gp (Nat.mul mult 2042527000000)) gn)
+                 (Nat.beq kind 2))
+              (let am := Nat.add (Nat.shiftLeft fm (Nat.shiftLeft m.afBase 6)) (Nat.shiftLeft hm (Nat.shiftLeft m.ahBase 6))
+               Bool.rec
+                 (cont aP (Nat.add aN (Nat.mul c am)) tP (Nat.add tN (Nat.mul c cnt)) gp (Nat.add gn (Nat.mul mult 6283186000000)))
+                 (cont (Nat.add aP (Nat.mul c am)) aN (Nat.add tP (Nat.mul c cnt)) tN (Nat.add gp (Nat.mul mult 6283185000000)) gn)
+                 (Nat.beq kind 0))
+              (Nat.ble kind 1))
+           (Nat.blt 0 cnt))
+        (Nat.ble kind 3))
+      (Nat.blt arg m.nv) =
+    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
+  dsimp only
+  have hkc : kind = 0 ∨ kind = 1 ∨ kind = 2 ∨ kind = 3 ∨ kind = 4 ∨ kind = 5 ∨ kind = 6 := by omega
+  rcases hkc with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    unfold azApplyRow; rw [hm]
+    simp only [Nat.beq_refl, show Nat.beq 1 0 = false from rfl, show Nat.beq 2 0 = false from rfl,
+      show Nat.beq 2 1 = false from rfl, show Nat.beq 3 0 = false from rfl, show Nat.beq 3 1 = false from rfl,
+      show Nat.beq 3 2 = false from rfl, show Nat.beq 4 0 = false from rfl, show Nat.beq 4 1 = false from rfl,
+      show Nat.beq 4 2 = false from rfl, show Nat.beq 4 3 = false from rfl, show Nat.beq 5 0 = false from rfl,
+      show Nat.beq 5 1 = false from rfl, show Nat.beq 5 2 = false from rfl, show Nat.beq 5 3 = false from rfl,
+      show Nat.beq 5 4 = false from rfl, show Nat.beq 6 0 = false from rfl, show Nat.beq 6 1 = false from rfl,
+      show Nat.beq 6 2 = false from rfl, show Nat.beq 6 3 = false from rfl, show Nat.beq 6 4 = false from rfl,
+      show Nat.beq 6 5 = false from rfl, show Nat.ble 0 3 = true from rfl, show Nat.ble 1 3 = true from rfl,
+      show Nat.ble 2 3 = true from rfl, show Nat.ble 3 3 = true from rfl, show Nat.ble 4 3 = false from rfl,
+      show Nat.ble 5 3 = false from rfl, show Nat.ble 6 3 = false from rfl, show Nat.ble 0 1 = true from rfl,
+      show Nat.ble 1 1 = true from rfl, show Nat.ble 2 1 = false from rfl, show Nat.ble 3 1 = false from rfl,
+      Bool.false_eq_true, ↓reduceIte]
+    cases Nat.blt arg m.nv <;> simp only [↓reduceIte, Bool.false_eq_true]
+  · rw [hF, hH, hC, ha0]; cases Nat.blt 0 (fC arg) <;> rfl
+  · rw [hF, hH, hC, ha1]; cases Nat.blt 0 (fC arg) <;> rfl
+  · rw [hF, hH, hC, ha2]; cases Nat.blt 0 (fC arg) <;> rfl
+  · rw [hF, hH, hC, ha3]; cases Nat.blt 0 (fC arg) <;> rfl
+  · rw [hT, hTC, ha4]; cases Nat.blt (placedFaceSq (vCountFinals P arg)) (minVertexWeightS7 m.effMaxF (vCountFinals P arg) (vCountHoles P arg)) <;> rfl
+  · rw [hR, hRC, ha5]; cases (Nat.beq (vCountHoles P arg) 0 && Nat.blt 0 (Nat.add (vCountFinals P arg).r5 (vCountFinals P arg).r6) && Nat.blt 0 (azTriExcessS7 (vCountFinals P arg).t (vCountFinals P arg).q (vCountFinals P arg).r5 (vCountFinals P arg).r6)) <;> cases Nat.blt 0 (fRC arg) <;> rfl
+  · rw [hQ, hQC, ha6]; cases (Nat.beq (vCountHoles P arg) 0 && Nat.blt 0 (Nat.add (vCountFinals P arg).r5 (vCountFinals P arg).r6) && Nat.blt 0 (azTQExcessS7 (vCountFinals P arg).t (vCountFinals P arg).q (vCountFinals P arg).r5 (vCountFinals P arg).r6)) <;> cases Nat.blt 0 (fQC arg) <;> rfl
+
+private theorem azOpen_k7_8_eq (P : PeelState) (m : AzMeta) (kind arg mult aP aN tP tN gp gn : Nat)
+    (hk : kind = 7 ∨ kind = 8) (hm : Nat.beq mult 0 = false)
+    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
+    Option.rec false (fun f =>
+       let k := listLenAux f 0; let off := azGetNat m.fOff arg; let c := Nat.mul mult 1000000
+       let rng := Nat.shiftLeft (Nat.mul c (azRep64 k)) (Nat.shiftLeft (Nat.add m.rfBase off) 6)
+       let tr := Nat.mul c k
+       Bool.rec
+         (cont (Nat.add aP rng) (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft arg 6))) (Nat.add tP tr) (Nat.add tN c) (Nat.add gp (Nat.mul mult (Nat.mul (Nat.sub k 2) 3692878000000))) gn)
+         (cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft arg 6))) (Nat.add aN rng) (Nat.add tP c) (Nat.add tN tr) gp (Nat.add gn (Nat.mul mult (Nat.mul (Nat.sub k 2) 3692879000000))))
+         (Nat.beq kind 7)) (azGetOpt P.finals arg) =
+    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
+  rcases hk with rfl | rfl <;>
+    (unfold azApplyRow; rw [hm]
+     simp only [show Nat.beq 7 0 = false from rfl, show Nat.beq 7 1 = false from rfl, show Nat.beq 7 2 = false from rfl,
+       show Nat.beq 7 3 = false from rfl, show Nat.beq 7 4 = false from rfl, show Nat.beq 7 5 = false from rfl,
+       show Nat.beq 7 6 = false from rfl, show Nat.beq 8 0 = false from rfl, show Nat.beq 8 1 = false from rfl,
+       show Nat.beq 8 2 = false from rfl, show Nat.beq 8 3 = false from rfl, show Nat.beq 8 4 = false from rfl,
+       show Nat.beq 8 5 = false from rfl, show Nat.beq 8 6 = false from rfl, show Nat.beq 8 7 = false from rfl,
+       Nat.beq_refl, Bool.false_eq_true, ↓reduceIte]
+     cases azGetOpt P.finals arg with
+     | none => rfl
+     | some f => simp only [azAddRangeP_eq_rep, azAddSlot, azSC])
+
+private theorem azOpen_k9_18_eq (P : PeelState) (m : AzMeta) (kind arg mult aP aN tP tN gp gn : Nat)
+    (hk1 : 9 ≤ kind) (hk2 : kind ≤ 18) (hm : Nat.beq mult 0 = false)
+    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
+    let fi := Nat.shiftRight arg 3; let j := Nat.land arg 7
+    Option.rec false (fun f =>
+      let k := listLenAux f 0
+      Bool.rec false
+        (let off := azGetNat m.fOff fi; let ac := Nat.add (Nat.add m.afBase off) j; let c := Nat.mul mult 1000000
+         Bool.rec
+           (Bool.rec
+             (Bool.rec
+               (Bool.rec
+                 (Bool.rec false
+                   (let v := azGetNat f j; let vn := azGetNat f (Nat.mod (Nat.add j 1) k); let vp := azGetNat f (Nat.mod (Nat.add j (Nat.sub k 1)) k)
+                    let e1 := Nat.add m.eBase (azEIdx v vn); let e2 := Nat.add m.eBase (azEIdx v vp); let c402 := Nat.mul mult 402000
+                    cont (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft ac 6))) (Nat.shiftLeft c402 (Nat.shiftLeft (Nat.add m.yBase vn) 6))) (Nat.shiftLeft c402 (Nat.shiftLeft (Nat.add m.yBase vp) 6))) (Nat.shiftLeft c402 (Nat.shiftLeft e1 6))) (Nat.shiftLeft c402 (Nat.shiftLeft e2 6)))
+                      (Nat.add aN (Nat.shiftLeft (Nat.mul mult 315000) (Nat.shiftLeft (Nat.add m.yBase v) 6)))
+                      (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add tP c) c402) c402) c402) c402) (Nat.add tN (Nat.mul mult 315000))
+                      (Nat.add gp (Nat.mul mult 4215000000000)) gn)
+                   (Nat.blt 3 k))
+                 (Bool.rec false
+                   (cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.add aN (Nat.shiftLeft (Nat.mul mult 453000) (Nat.shiftLeft ac 6)))
+                     (Nat.add tP c) (Nat.add tN (Nat.mul mult 453000)) gp (Nat.add gn (Nat.mul mult 777000000000)))
+                   (Nat.beq k 4))
+                 (Nat.beq kind 17))
+               (Bool.rec false
+                 (cont (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))) (Nat.shiftLeft (Nat.mul mult 757300) (Nat.shiftLeft ac 6)))
+                   aN (Nat.add (Nat.add tP c) (Nat.mul mult 757300)) tN (Nat.add gp (Nat.mul mult 1433000000000)) gn)
+                 (Nat.beq k 4))
+               (Nat.beq kind 16))
+             (let v := azGetNat f j; let rc := Nat.add (Nat.add m.rfBase off) j
+              Bool.rec
+                (let chi := Bool.rec 1060169 638816 (Nat.beq k 3); let rhs := Bool.rec 2120338000000 1277632000000 (Nat.beq k 3); let cchi := Nat.mul mult chi
+                 cont (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft ac 6))) (Nat.shiftLeft cchi (Nat.shiftLeft (Nat.add m.yBase v) 6)))
+                   (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft rc 6))) (Nat.add (Nat.add tP c) cchi) (Nat.add tN c) (Nat.add gp (Nat.mul mult rhs)) gn)
+                (let clo := Bool.rec 388079 287515 (Nat.beq k 3); let rhs := Bool.rec 776158000000 575030000000 (Nat.beq k 3); let cclo := Nat.mul mult clo
+                 cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft rc 6)))
+                   (Nat.add (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft ac 6))) (Nat.shiftLeft cclo (Nat.shiftLeft (Nat.add m.yBase v) 6)))
+                   (Nat.add tP c) (Nat.add (Nat.add tN c) cclo) gp (Nat.add gn (Nat.mul mult rhs)))
+                (Nat.beq kind 14))
+             (Nat.ble kind 15))
+           (Bool.rec
+             (Bool.rec false
+               (let v := azGetNat f j; let vn := azGetNat f (Nat.mod (Nat.add j 1) k); let vp := azGetNat f (Nat.mod (Nat.add j (Nat.sub k 1)) k)
+                let e1 := Nat.add m.eBase (azEIdx v vn); let e2 := Nat.add m.eBase (azEIdx v vp)
+                Bool.rec
+                  (let rc := Nat.add (Nat.add m.rfBase off) j; let c3639 := Nat.mul mult 363900
+                   cont (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft rc 6))) (Nat.shiftLeft c3639 (Nat.shiftLeft (Nat.add m.yBase vn) 6))) (Nat.shiftLeft c3639 (Nat.shiftLeft (Nat.add m.yBase vp) 6))) (Nat.shiftLeft c3639 (Nat.shiftLeft e1 6))) (Nat.shiftLeft c3639 (Nat.shiftLeft e2 6)))
+                     (Nat.add aN (Nat.shiftLeft (Nat.mul mult 600000) (Nat.shiftLeft (Nat.add m.yBase v) 6)))
+                     (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add tP c) c3639) c3639) c3639) c3639) (Nat.add tN (Nat.mul mult 600000))
+                     (Nat.add gp (Nat.mul mult 2942000000000)) gn)
+                  (let c180 := Nat.mul mult 180000; let c125 := Nat.mul mult 125000
+                   cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6)))
+                     (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add aN (Nat.shiftLeft c180 (Nat.shiftLeft (Nat.add m.yBase v) 6))) (Nat.shiftLeft c180 (Nat.shiftLeft (Nat.add m.yBase vn) 6))) (Nat.shiftLeft c180 (Nat.shiftLeft (Nat.add m.yBase vp) 6))) (Nat.shiftLeft c125 (Nat.shiftLeft e1 6))) (Nat.shiftLeft c125 (Nat.shiftLeft e2 6)))
+                     (Nat.add tP c) (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add tN c180) c180) c180) c125) c125)
+                     gp (Nat.add gn (Nat.mul mult 1581000000000)))
+                  (Nat.beq kind 12))
+               (Nat.beq k 3))
+             (Bool.rec false
+               (let aP1 := Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft fi 6))
+                Bool.rec
+                  (Bool.rec
+                    (cont aP1 (Nat.add aN (Nat.shiftLeft (Nat.mul mult 507000) (Nat.shiftLeft ac 6))) (Nat.add tP c) (Nat.add tN (Nat.mul mult 507000)) gp (Nat.add gn (Nat.mul mult 724000000000)))
+                    (cont aP1 (Nat.add aN (Nat.shiftLeft (Nat.mul mult 259000) (Nat.shiftLeft ac 6))) (Nat.add tP c) (Nat.add tN (Nat.mul mult 259000)) gp (Nat.add gn (Nat.mul mult 320000000000)))
+                    (Nat.beq kind 10))
+                  (cont (Nat.add aP1 (Nat.shiftLeft (Nat.mul mult 626000) (Nat.shiftLeft ac 6))) aN (Nat.add (Nat.add tP c) (Nat.mul mult 626000)) tN (Nat.add gp (Nat.mul mult 770000000000)) gn)
+                  (Nat.beq kind 9))
+               (Nat.beq k 3))
+             (Nat.ble kind 11))
+           (Nat.ble kind 13))
+        (Nat.blt j k)) (azGetOpt P.finals fi) =
+    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
+  dsimp only
+  unfold azApplyRow; rw [hm]
+  have hne : ∀ a b : Nat, a ≠ b → Nat.beq a b = false := fun _ _ h => az_beq_false_of_ne h
+  simp only [hne kind 0 (by omega), hne kind 1 (by omega), hne kind 2 (by omega), hne kind 3 (by omega),
+    hne kind 4 (by omega), hne kind 5 (by omega), hne kind 6 (by omega), hne kind 7 (by omega),
+    hne kind 8 (by omega), Nat.ble_eq.mpr hk1, Nat.ble_eq.mpr hk2, Bool.and_self, Bool.false_eq_true, ↓reduceIte]
+  cases azGetOpt P.finals (Nat.shiftRight arg 3) with
+  | none => rfl
+  | some f =>
+    dsimp only
+    cases Nat.blt (Nat.land arg 7) (listLenAux f 0)
+    · rfl
+    · simp only [↓reduceIte, azAddSlot, azSC]
+      have hkc : kind = 9 ∨ kind = 10 ∨ kind = 11 ∨ kind = 12 ∨ kind = 13 ∨
+          kind = 14 ∨ kind = 15 ∨ kind = 16 ∨ kind = 17 ∨ kind = 18 := by omega
+      rcases hkc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        first
+        | (cases Nat.beq (listLenAux f 0) 3 <;> rfl)
+        | (cases Nat.beq (listLenAux f 0) 4 <;> rfl)
+        | (cases Nat.blt 3 (listLenAux f 0) <;> rfl)
+
+private theorem azOpen_k19_22_eq (P : PeelState) (m : AzMeta) (kind arg mult aP aN tP tN gp gn : Nat)
+    (hk1 : 19 ≤ kind) (hk2 : kind ≤ 22) (hm : Nat.beq mult 0 = false)
+    (cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool) :
+    Bool.rec
+      (Bool.rec
+        (Bool.rec false
+          (Bool.rec false
+            (let c := Nat.mul mult 1000000
+             cont aP (Nat.add aN (Nat.shiftLeft (Nat.mul c (azRep64 m.nh)) (Nat.shiftLeft m.khBase 6)))
+               tP (Nat.add tN (Nat.mul c m.nh)) gp (Nat.add gn (Nat.mul mult (Nat.mul (Nat.sub 15 m.nv) 1000000000000))))
+            (Nat.blt 0 m.nh && Nat.ble m.nv 15))
+          (Nat.beq kind 22))
+        (let hi := Nat.shiftRight arg 4; let j := Nat.land arg 15
+         Option.rec false (fun h => Bool.rec false
+           (let off := azGetNat m.hOff hi; let v := azGetNat h j
+            let ac := Nat.add (Nat.add m.ahBase off) j; let rc := Nat.add (Nat.add m.rhBase off) j
+            let c := Nat.mul mult 1000000
+            cont (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft ac 6))) (Nat.shiftLeft (Nat.mul mult 2120330) (Nat.shiftLeft (Nat.add m.yBase v) 6)))
+              (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft rc 6)))
+              (Nat.add (Nat.add tP c) (Nat.mul mult 2120330)) (Nat.add tN c)
+              (Nat.add gp (Nat.mul mult 4240660000000)) gn)
+           (Nat.blt j (listLenAux h 0))) (azGetOpt P.holes hi))
+        (Nat.beq kind 21))
+      (Bool.rec
+        (let hi := Nat.shiftRight arg 4; let j := Nat.land arg 15
+         Option.rec false (fun h => Bool.rec false
+           (let off := azGetNat m.hOff hi; let v := azGetNat h j
+            let ac := Nat.add (Nat.add m.ahBase off) j; let rc := Nat.add (Nat.add m.rhBase off) j
+            let c := Nat.mul mult 1000000
+            cont (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft rc 6)))
+              (Nat.add (Nat.add aN (Nat.shiftLeft c (Nat.shiftLeft ac 6))) (Nat.shiftLeft (Nat.mul mult 287515) (Nat.shiftLeft (Nat.add m.yBase v) 6)))
+              (Nat.add tP c) (Nat.add (Nat.add tN c) (Nat.mul mult 287515))
+              gp (Nat.add gn (Nat.mul mult 575030000000)))
+           (Nat.blt j (listLenAux h 0))) (azGetOpt P.holes hi))
+        (Option.rec false (fun h =>
+           let lh := listLenAux h 0; let off := azGetNat m.hOff arg; let c := Nat.mul mult 1000000
+           cont (Nat.add (Nat.add aP (Nat.shiftLeft c (Nat.shiftLeft (Nat.add m.nf arg) 6))) (Nat.shiftLeft (Nat.mul mult 1102572) (Nat.shiftLeft (Nat.add m.khBase arg) 6)))
+             (Nat.add aN (Nat.shiftLeft (Nat.mul c (azRep64 lh)) (Nat.shiftLeft (Nat.add m.rhBase off) 6)))
+             (Nat.add (Nat.add tP c) (Nat.mul mult 1102572)) (Nat.add tN (Nat.mul c lh))
+             gp (Nat.add gn (Nat.mul mult (Nat.mul (Nat.sub lh 2) 3692879000000))))
+           (azGetOpt P.holes arg))
+        (Nat.beq kind 19))
+      (Nat.ble kind 20) =
+    azApplyRow P m kind arg mult aP aN tP tN gp gn cont := by
+  have hne : ∀ a b : Nat, a ≠ b → Nat.beq a b = false := fun _ _ h => az_beq_false_of_ne h
+  have hkc : kind = 19 ∨ kind = 20 ∨ kind = 21 ∨ kind = 22 := by omega
+  rcases hkc with rfl | rfl | rfl | rfl
+  · unfold azApplyRow; rw [hm]
+    simp only [hne 19 0 (by decide), hne 19 1 (by decide), hne 19 2 (by decide), hne 19 3 (by decide),
+      hne 19 4 (by decide), hne 19 5 (by decide), hne 19 6 (by decide), hne 19 7 (by decide), hne 19 8 (by decide),
+      show Nat.ble 9 19 = true from rfl, show Nat.ble 19 18 = false from rfl, show Nat.ble 19 20 = true from rfl,
+      Bool.and_false, Bool.false_eq_true, ↓reduceIte, Nat.beq_refl]
+    cases azGetOpt P.holes arg with
+    | none => rfl
+    | some h => simp only [azAddRangeP_eq_rep, azAddSlot, azSC, azTwoS0Hi]
+  · unfold azApplyRow; rw [hm]
+    simp only [hne 20 0 (by decide), hne 20 1 (by decide), hne 20 2 (by decide), hne 20 3 (by decide),
+      hne 20 4 (by decide), hne 20 5 (by decide), hne 20 6 (by decide), hne 20 7 (by decide), hne 20 8 (by decide),
+      show Nat.ble 9 20 = true from rfl, show Nat.ble 20 18 = false from rfl, show Nat.ble 20 20 = true from rfl,
+      show Nat.beq 20 19 = false from rfl, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Nat.beq_refl]
+    cases azGetOpt P.holes (Nat.shiftRight arg 4) with
+    | none => rfl
+    | some h => simp only [az_bool_rec_eq_ite, azAddSlot, azSC]
+  · unfold azApplyRow; rw [hm]
+    simp only [hne 21 0 (by decide), hne 21 1 (by decide), hne 21 2 (by decide), hne 21 3 (by decide),
+      hne 21 4 (by decide), hne 21 5 (by decide), hne 21 6 (by decide), hne 21 7 (by decide), hne 21 8 (by decide),
+      show Nat.ble 9 21 = true from rfl, show Nat.ble 21 18 = false from rfl, show Nat.ble 21 20 = false from rfl,
+      show Nat.beq 21 19 = false from rfl, show Nat.beq 21 20 = false from rfl, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Nat.beq_refl]
+    cases azGetOpt P.holes (Nat.shiftRight arg 4) with
+    | none => rfl
+    | some h => simp only [az_bool_rec_eq_ite, azAddSlot, azSC]
+  · unfold azApplyRow; rw [hm]
+    simp only [hne 22 0 (by decide), hne 22 1 (by decide), hne 22 2 (by decide), hne 22 3 (by decide),
+      hne 22 4 (by decide), hne 22 5 (by decide), hne 22 6 (by decide), hne 22 7 (by decide), hne 22 8 (by decide),
+      show Nat.ble 9 22 = true from rfl, show Nat.ble 22 18 = false from rfl, show Nat.ble 22 20 = false from rfl,
+      show Nat.beq 22 19 = false from rfl, show Nat.beq 22 20 = false from rfl, show Nat.beq 22 21 = false from rfl,
+      Bool.and_false, Bool.false_eq_true, ↓reduceIte, Nat.beq_refl]
+    cases (Nat.blt 0 m.nh && Nat.ble m.nv 15) <;> simp only [↓reduceIte, Bool.false_eq_true, azAddRangeP_eq_rep, azSC]
+
+/-! ## §3 Main Stream Equivalence & Public Theorem -/
 
 private theorem azRunStreamFast_eq (P : PeelState) (m : AzMeta)
     (sF sH sT sTF : Nat)
@@ -1153,158 +1263,54 @@ private theorem azRunStreamFast_eq (P : PeelState) (m : AzMeta)
     cases hs : Nat.beq stream 0 with
     | true => exact azFinishFast_eq P m D aP aN tP tN gp gn
     | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte, azApplyRow, bool_rec_eq_ite']
+      simp only [Bool.false_eq_true, ↓reduceIte]
       generalize hkind_g : Nat.land stream 31 = kind
       generalize harg_g : Nat.land (Nat.shiftRight stream 5) 255 = arg
       generalize hmult_g : Nat.land (Nat.shiftRight (Nat.shiftRight stream 5) 8) mMask = mult
       generalize hs3_g : Nat.shiftRight (Nat.shiftRight (Nat.shiftRight stream 5) 8) mb = s3
+      let cont : Nat → Nat → Nat → Nat → Nat → Nat → Bool :=
+        fun aP' aN' tP' tN' gp' gn' => azRunStream fuel P m D mb mMask s3 aP' aN' tP' tN' gp' gn'
       have hih : ∀ aP' aN' tP' tN' gp' gn',
           azRunStreamFast fuel P m
             sF (Nat.sub (Nat.shiftLeft 1 sF) 1) sH (Nat.sub (Nat.shiftLeft 1 sH) 1)
             sT (Nat.sub (Nat.shiftLeft 1 sT) 1) sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1)
             fM hM aC tM tC triM triC tqM tqC D mb mMask s3 aP' aN' tP' tN' gp' gn' =
-          azRunStream fuel P m D mb mMask s3 aP' aN' tP' tN' gp' gn' :=
-        fun _ _ _ _ _ _ => ih _ _ _ _ _ _ _
+          cont aP' aN' tP' tN' gp' gn' := fun _ _ _ _ _ _ => ih _ _ _ _ _ _ _
       simp only [hih]
-      by_cases hm : Nat.beq mult 0 = true
-      · have hm0 : mult = 0 := Nat.beq_eq.mp hm
-        simp [hm0]
-      have hmf : Nat.beq mult 0 = false := Bool.eq_false_iff.mpr hm
-      have hmd : decide (mult = 0) = false := by rw [← az_beq_decide]; exact hmf
-      simp only [hmf, hmd, Bool.not_false, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
-      have hF : azGetSlice fM arg sF (Nat.sub (Nat.shiftLeft 1 sF) 1) = fD arg := packedRep_getSlice hrF arg
-      have hH : azGetSlice hM arg sH (Nat.sub (Nat.shiftLeft 1 sH) 1) = fH arg := packedRep_getSlice hrH arg
-      have hC : azGetCnt aC arg = fC arg := packedRep_getCnt hrC arg
-      have hT : azGetSlice tM arg sT (Nat.sub (Nat.shiftLeft 1 sT) 1) = fT arg := packedRep_getSlice hrT arg
-      have hTC : azGetCnt tC arg = fTC arg := packedRep_getCnt hrTC arg
-      have hR : azGetSlice triM arg sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1) = fR arg := packedRep_getSlice hrR arg
-      have hRC : azGetCnt triC arg = fRC arg := packedRep_getCnt hrRC arg
-      have hQ : azGetSlice tqM arg sTF (Nat.sub (Nat.shiftLeft 1 sTF) 1) = fQ arg := packedRep_getSlice hrQ arg
-      have hQC : azGetCnt tqC arg = fQC arg := packedRep_getCnt hrQC arg
-      have ha := hacc arg mult aP aN tP tN gp gn false
-      dsimp only at ha
-      by_cases hk0 : kind ≤ 22
-      · have : kind = 0 ∨ kind = 1 ∨ kind = 2 ∨ kind = 3 ∨ kind = 4 ∨ kind = 5 ∨ kind = 6 ∨
-            kind = 7 ∨ kind = 8 ∨ kind = 9 ∨ kind = 10 ∨ kind = 11 ∨ kind = 12 ∨ kind = 13 ∨
-            kind = 14 ∨ kind = 15 ∨ kind = 16 ∨ kind = 17 ∨ kind = 18 ∨ kind = 19 ∨ kind = 20 ∨
-            kind = 21 ∨ kind = 22 := by omega
-        rcases this with hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk |
-          hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk <;>
-          simp +decide only [hk, az_ble_decide, az_beq_decide, bool_rec_eq_ite', Bool.false_eq_true, ↓reduceIte, option_rec_eq_match]
-        · -- kind = 0
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hF, hH, hC]
-            rw [(ha _).1]; cases Nat.blt 0 (fC arg) <;> rfl
-        · -- kind = 1
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hF, hH, hC]
-            rw [(ha _).2.1]; cases Nat.blt 0 (fC arg) <;> rfl
-        · -- kind = 2
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hF, hH, hC]
-            rw [(ha _).2.2.1]; cases Nat.blt 0 (fC arg) <;> rfl
-        · -- kind = 3
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hF, hH, hC]
-            rw [(ha _).2.2.2.1]; cases Nat.blt 0 (fC arg) <;> rfl
-        · -- kind = 4
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hT, hTC]
-            cases Nat.blt (placedFaceSq (vCountFinals P arg))
-                (minVertexWeightS7 m.effMaxF (vCountFinals P arg) (vCountHoles P arg))
-            · rfl
-            · simp only [↓reduceIte]; rw [(ha _).2.2.2.2.1]; cases Nat.blt 0 (fTC arg) <;> rfl
-        · -- kind = 5
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hR, hRC]
-            cases (Nat.beq (vCountHoles P arg) 0 && Nat.blt 0 (Nat.add (vCountFinals P arg).r5 (vCountFinals P arg).r6) &&
-              Nat.blt 0 (azTriExcessS7 (vCountFinals P arg).t (vCountFinals P arg).q (vCountFinals P arg).r5 (vCountFinals P arg).r6))
-            · rfl
-            · simp only [↓reduceIte]; rw [(ha _).2.2.2.2.2.1]; cases Nat.blt 0 (fRC arg) <;> rfl
-        · -- kind = 6
-          cases Nat.blt arg m.nv
-          · rfl
-          · simp only [↓reduceIte, hQ, hQC]
-            cases (Nat.beq (vCountHoles P arg) 0 && Nat.blt 0 (Nat.add (vCountFinals P arg).r5 (vCountFinals P arg).r6) &&
-              Nat.blt 0 (azTQExcessS7 (vCountFinals P arg).t (vCountFinals P arg).q (vCountFinals P arg).r5 (vCountFinals P arg).r6))
-            · rfl
-            · simp only [↓reduceIte]; rw [(ha _).2.2.2.2.2.2]; cases Nat.blt 0 (fQC arg) <;> rfl
-        · -- kind = 7
-          cases azGetOpt P.finals arg with
-          | none => rfl
-          | some f => simp only [azAddRangeP_eq_rep, azAddSlot, azSC]
-        · -- kind = 8
-          cases azGetOpt P.finals arg with
-          | none => rfl
-          | some f => simp only [azAddRangeP_eq_rep, azAddSlot, azSC]
-        · -- kind = 9
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 10
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 11
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 12
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 13
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 14
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 15
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 3 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 16
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 4 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 17
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.beq (listLenAux f 0) 4 <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 18
-          cases azGetOpt P.finals (Nat.shiftRight arg 3) with
-          | none => rfl
-          | some f => cases Nat.blt (Nat.land arg 7) (listLenAux f 0) <;> cases Nat.blt 3 (listLenAux f 0) <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 19
-          cases azGetOpt P.holes arg with
-          | none => rfl
-          | some h => simp only [azAddRangeP_eq_rep, azAddSlot, azSC, azTwoS0Hi, nadd_assoc]
-        · -- kind = 20
-          cases azGetOpt P.holes (Nat.shiftRight arg 4) with
-          | none => rfl
-          | some h => cases Nat.blt (Nat.land arg 15) (listLenAux h 0) <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 21
-          cases azGetOpt P.holes (Nat.shiftRight arg 4) with
-          | none => rfl
-          | some h => cases Nat.blt (Nat.land arg 15) (listLenAux h 0) <;> simp [azAddSlot, azSC, nadd_assoc]
-        · -- kind = 22
-          cases (Nat.blt 0 m.nh && Nat.ble m.nv 15) <;> simp [azAddRangeP_eq_rep, azSC]
-      · have h1 : Nat.ble kind 6 = false := az_ble_eq_false (by omega)
-        have h2 : Nat.ble kind 18 = false := az_ble_eq_false (by omega)
-        have h3 : Nat.ble kind 20 = false := az_ble_eq_false (by omega)
-        have hne : ∀ n, n ≤ 22 → Nat.beq kind n = false := fun n hn => by
-          cases hb : Nat.beq kind n; rfl; have := Nat.beq_eq.mp hb; omega
-        simp [h1, h2, h3, hne 0 (by omega), hne 1 (by omega), hne 2 (by omega), hne 3 (by omega),
-          hne 4 (by omega), hne 5 (by omega), hne 6 (by omega), hne 7 (by omega), hne 8 (by omega),
-          hne 19 (by omega), hne 20 (by omega), hne 21 (by omega), hne 22 (by omega)]
+      cases hm : Nat.beq mult 0 with
+      | true => unfold azApplyRow; rw [hm]; rfl
+      | false =>
+        by_cases h06 : kind ≤ 6
+        · rw [Nat.ble_eq.mpr h06]; dsimp only
+          have ha := hacc arg mult aP aN tP tN gp gn false
+          exact azOpen_k0_6_eq P m sF sH sT sTF fD fH fC fT fTC fR fRC fQ fQC fM hM aC tM tC triM triC tqM tqC arg
+            (packedRep_getSlice hrF arg) (packedRep_getSlice hrH arg) (packedRep_getCnt hrC arg)
+            (packedRep_getSlice hrT arg) (packedRep_getCnt hrTC arg) (packedRep_getSlice hrR arg)
+            (packedRep_getCnt hrRC arg) (packedRep_getSlice hrQ arg) (packedRep_getCnt hrQC arg)
+            kind mult aP aN tP tN gp gn h06 hm cont
+            (by simpa only [Bool.false_or] using (ha _).1)
+            (by simpa only [Bool.false_or] using (ha _).2.1)
+            (fun k2 => by simpa only [Bool.false_or] using (ha k2).2.2.1)
+            (fun k3 => by simpa only [Bool.false_or] using (ha k3).2.2.2.1)
+            (fun k4 => by simpa only [Bool.false_or] using (ha k4).2.2.2.2.1)
+            (fun k5 => by simpa only [Bool.false_or] using (ha k5).2.2.2.2.2.1)
+            (fun k6 => by simpa only [Bool.false_or] using (ha k6).2.2.2.2.2.2)
+        · rw [az_ble_eq_false (show 6 < kind by omega)]; dsimp only
+          by_cases h78 : kind ≤ 8
+          · rw [Nat.ble_eq.mpr (show kind ≤ 18 by omega), Nat.ble_eq.mpr h78]; dsimp only
+            exact azOpen_k7_8_eq P m kind arg mult aP aN tP tN gp gn (by omega) hm cont
+          · by_cases h918 : kind ≤ 18
+            · rw [Nat.ble_eq.mpr h918, az_ble_eq_false (show 8 < kind by omega)]; dsimp only
+              exact azOpen_k9_18_eq P m kind arg mult aP aN tP tN gp gn (by omega) h918 hm cont
+            · rw [az_ble_eq_false (show 18 < kind by omega)]; dsimp only
+              by_cases h1922 : kind ≤ 22
+              · exact azOpen_k19_22_eq P m kind arg mult aP aN tP tN gp gn (by omega) h1922 hm cont
+              · have hne : ∀ n, n ≤ 22 → Nat.beq kind n = false := fun n hn => az_beq_false_of_ne (by omega)
+                unfold azApplyRow; rw [hm]
+                simp [az_ble_eq_false (show 18 < kind by omega), az_ble_eq_false (show 20 < kind by omega),
+                  hne 0 (by omega), hne 1 (by omega), hne 2 (by omega), hne 3 (by omega), hne 4 (by omega),
+                  hne 5 (by omega), hne 6 (by omega), hne 7 (by omega), hne 8 (by omega),
+                  hne 19 (by omega), hne 20 (by omega), hne 21 (by omega), hne 22 (by omega)]
 
 /-- Exact kernel equivalence: `pruneAzimTauS7AFast = true → pruneAzimTauS7A = true`. -/
 theorem pruneAzimTauS7AFast_imp {maxFace : Nat} {P : PeelState} {payload : Nat}
@@ -1325,102 +1331,113 @@ theorem pruneAzimTauS7AFast_imp {maxFace : Nat} {P : PeelState} {payload : Nat}
     change Bool.rec false _ cond = true at h
     change (if cond = true then _ else false) = true
     rw [hc] at h ⊢
-    simp only [cond, Bool.and_eq_true, azValidState, Nat.ble_eq, listLenAux_eq_len, Nat.zero_add] at hc
-    obtain ⟨⟨⟨_, _⟩, _⟩, ⟨⟨⟨⟨⟨_, _⟩, hnf_le⟩, hnh_le⟩, hvf⟩, hvh⟩⟩ := hc
-    have hnd_eq : (azBuildMeta maxFace P).nd = (P.finals.map List.length).sum := by
-      simp [azBuildMeta, (azBuildOff_props P.finals 0).1]
-    have hnhv_eq : (azBuildMeta maxFace P).nhv = (P.holes.map List.length).sum := by
-      simp [azBuildMeta, (azBuildOff_props P.holes 0).1]
-    have hnf_eq : (azBuildMeta maxFace P).nf = P.finals.length := by
-      simp [azBuildMeta, listLenAux_eq_len]
-    have hnh_eq : (azBuildMeta maxFace P).nh = P.holes.length := by
-      simp [azBuildMeta, listLenAux_eq_len]
-    have hfin_bd : (P.finals.map List.length).sum ≤ 186 := by
-      have haux : ∀ fs, azValidFinals P.nv fs = true → (fs.map List.length).sum ≤ fs.length * 6 := by
-        intro fs; induction fs with
-        | nil => intro _; simp
-        | cons f rest ih =>
-          intro hvf'
-          cases f with | nil => cases hvf' | cons x xs =>
-            simp only [azValidFinals, Bool.and_eq_true, Nat.ble_eq, listLenAux_eq_len, Nat.zero_add, List.length_cons] at hvf'
+    simp only [cond, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at hc
+    obtain ⟨⟨⟨hD, hmb1⟩, hmb2⟩, hv⟩ := hc
+    cases hh : P.holes with
+    | nil =>
+      rw [hh] at h
+      exact pruneAzimTauS7AClosed_imp hh hD hmb1 hmb2 hv h
+    | cons _ _ =>
+      rw [hh] at h
+      simp only [azValidState, Bool.and_eq_true, Nat.ble_eq, az_listLenAux_eq_len, Nat.zero_add] at hv
+      obtain ⟨⟨⟨⟨⟨_, _⟩, hnf_le⟩, hnh_le⟩, hvf⟩, hvh⟩ := hv
+      rw [← hh] at h
+      have hnd_eq : (azBuildMeta maxFace P).nd = (P.finals.map List.length).sum := by
+        simp [azBuildMeta, (azBuildOff_props P.finals 0).1]
+      have hnhv_eq : (azBuildMeta maxFace P).nhv = (P.holes.map List.length).sum := by
+        simp [azBuildMeta, (azBuildOff_props P.holes 0).1]
+      have hnf_eq : (azBuildMeta maxFace P).nf = P.finals.length := by
+        simp [azBuildMeta, az_listLenAux_eq_len]
+      have hnh_eq : (azBuildMeta maxFace P).nh = P.holes.length := by
+        simp [azBuildMeta, az_listLenAux_eq_len]
+      have hfin_bd : (P.finals.map List.length).sum ≤ 186 := by
+        have haux : ∀ fs, azValidFinals P.nv fs = true → (fs.map List.length).sum ≤ fs.length * 6 := by
+          intro fs; induction fs with
+          | nil => intro _; simp
+          | cons f rest ih =>
+            intro hvf'
+            cases f with | nil => cases hvf' | cons x xs =>
+              simp only [azValidFinals, Bool.and_eq_true, Nat.ble_eq, az_listLenAux_eq_len, Nat.zero_add, List.length_cons] at hvf'
+              simp only [List.map_cons, List.sum_cons, List.length_cons]
+              have := ih hvf'.2; omega
+        have := haux P.finals hvf; omega
+      have hhol_bd : (P.holes.map List.length).sum ≤ 225 := by
+        have haux : ∀ hs, azValidHoles P.nv hs = true → (hs.map List.length).sum ≤ hs.length * 15 := by
+          intro hs; induction hs with
+          | nil => intro _; simp
+          | cons h0 rest ih =>
+            intro hvh'
+            simp only [azValidHoles, Bool.and_eq_true, Nat.ble_eq, az_listLenAux_eq_len, Nat.zero_add] at hvh'
             simp only [List.map_cons, List.sum_cons, List.length_cons]
-            have := ih hvf'.2; omega
-      have := haux P.finals hvf; omega
-    have hhol_bd : (P.holes.map List.length).sum ≤ 225 := by
-      have haux : ∀ hs, azValidHoles P.nv hs = true → (hs.map List.length).sum ≤ hs.length * 15 := by
-        intro hs; induction hs with
-        | nil => intro _; simp
-        | cons h0 rest ih =>
-          intro hvh'
-          simp only [azValidHoles, Bool.and_eq_true, Nat.ble_eq, listLenAux_eq_len, Nat.zero_add] at hvh'
-          simp only [List.map_cons, List.sum_cons, List.length_cons]
-          have := ih hvh'.2; omega
-      have := haux P.holes hvh; omega
-    let m := azBuildMeta maxFace P
-    let sF := Nat.shiftLeft m.nd 6
-    let sH := Nat.shiftLeft m.nhv 6
-    let sT := Nat.shiftLeft (Nat.add m.nf m.nh) 6
-    let sTF := Nat.shiftLeft m.nf 6
-    have hsF : sF = (P.finals.map List.length).sum * 64 := by
-      dsimp only [sF, m]; change m.nd <<< 6 = _; rw [Nat.shiftLeft_eq, hnd_eq]
-    have hsH : sH = (P.holes.map List.length).sum * 64 := by
-      dsimp only [sH, m]; change m.nhv <<< 6 = _; rw [Nat.shiftLeft_eq, hnhv_eq]
-    have hsT : sT = (P.finals.length + P.holes.length) * 64 := by
-      dsimp only [sT, m]; change (m.nf + m.nh) <<< 6 = _; rw [Nat.shiftLeft_eq, hnf_eq, hnh_eq]
-    have hsTF : sTF = P.finals.length * 64 := by
-      dsimp only [sTF, m]; change m.nf <<< 6 = _; rw [Nat.shiftLeft_eq, hnf_eq]
-    obtain ⟨gD, gC, gT, gTC, gR, gRC, gQ, gQC, fM, aC1, tM1, tC1, triM, triC, tqM, tqC,
-      hpf_eq, hrF, hrC1, hCb1, hrT1, hrTC1, hTb1, hTCb1, hrR, hrRC, hrQ, hrQC, hfk⟩ :=
-      azPackFinals_spec m sF sT sTF P.finals m.fOff 0 0 rfl
-        (by rw [hsF]; omega) (by rw [hsT]; omega) (by rw [hsTF]; omega)
-        (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0)
-        0 0 0 0 0 0 0 0 0 0
-        (packedRep_zero sF) (packedRep_zero 9) (packedRep_zero sT) (packedRep_zero 9)
-        (packedRep_zero sTF) (packedRep_zero 9) (packedRep_zero sTF) (packedRep_zero 9)
-        (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0)
-        (fun _ => Nat.le_refl 0) (by omega)
-        (fun _ => Nat.le_refl 0) (fun _ => Nat.le_refl 0) (fun _ => Nat.le_refl 0) (by omega) _
-    obtain ⟨gH, gHC, gHT, gHTC, hM, aC, tM, tC, hph_eq, hrH, hrC, hrT, hrTC, hhk⟩ :=
-      azPackHoles_spec m m.nf sH sT rfl P.holes m.hOff 0 0 rfl
-        (by rw [hsH]; omega) (by rw [hsT, hnf_eq]; omega)
-        (fun _ => 0) (fun v => 0 + gC v) (fun v => 0 + gT v) (fun v => 0 + gTC v)
-        0 aC1 tM1 tC1 (0 + (P.finals.map List.length).sum) (0 + P.finals.length)
-        (packedRep_zero sH) hrC1 hrT1 hrTC1
-        (fun _ => Nat.two_pow_pos 0) (by rw [hnf_eq]; simpa using hTb1)
-        hCb1 (by omega) hTCb1 (by omega) _
-    simp only [Nat.zero_add] at hrF hrH hrC hrT hrTC hrR hrRC hrQ hrQC
-    rw [hpf_eq, hph_eq] at h
-    rw [azRunStreamFast_eq P m sF sH sT sTF
-      gD gH (fun v => gC v + gHC v) (fun v => gT v + gHT v) (fun v => gTC v + gHTC v)
-      gR gRC gQ gQC fM hM aC tM tC triM triC tqM tqC
-      hrF hrH hrC hrT hrTC hrR hrRC hrQ hrQC _] at h
-    · exact h
-    · intro v mult aP aN tP tN gp gn hit k
-      have hcomb_2 : ∀ (b1 b2 x y z : Nat),
-          Nat.add (Nat.add x (Nat.shiftLeft (Nat.mul (Nat.mul mult azSC) y) (Nat.shiftLeft b1 6)))
-            (Nat.shiftLeft (Nat.mul (Nat.mul mult azSC) z) (Nat.shiftLeft b2 6)) =
-          Nat.add x (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft y (Nat.shiftLeft b1 6)) (Nat.shiftLeft z (Nat.shiftLeft b2 6)))) := by
-        intro b1 b2 x y z
-        change x + (mult * azSC * y) <<< (b1 <<< 6) + (mult * azSC * z) <<< (b2 <<< 6) =
-          x + mult * azSC * (y <<< (b1 <<< 6) + z <<< (b2 <<< 6))
-        simp only [Nat.shiftLeft_eq, Nat.mul_add, Nat.mul_assoc, Nat.add_assoc]
-      have hcomb_c : ∀ (x y z : Nat),
-          Nat.add (Nat.add x (Nat.mul (Nat.mul mult azSC) y)) (Nat.mul (Nat.mul mult azSC) z) =
-          Nat.add x (Nat.mul (Nat.mul mult azSC) (y + z)) := fun x y z => by
-        change x + mult * azSC * y + mult * azSC * z = x + mult * azSC * (y + z)
-        rw [Nat.mul_add, Nat.add_assoc]
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [(hfk v mult aP aN tP tN gp gn hit _).1, (hhk v mult _ aN _ tN gp gn _ k).1,
-          hcomb_2, hcomb_c, nat_blt_add_eq]; rfl
-      · rw [(hfk v mult aP aN tP tN gp gn hit _).2.1, (hhk v mult aP _ tP _ gp gn _ k).2.1,
-          hcomb_2, hcomb_c, nat_blt_add_eq]; rfl
-      · rw [(hfk v mult aP aN tP tN gp gn hit _).2.2.1, (hhk v mult _ aN _ tN gp gn _ k).2.2.1,
-          hcomb_2, hcomb_c, nat_blt_add_eq]; rfl
-      · rw [(hfk v mult aP aN tP tN gp gn hit _).2.2.2.1, (hhk v mult aP _ tP _ gp gn _ k).2.2.2.1,
-          hcomb_2, hcomb_c, nat_blt_add_eq]; rfl
-      · rw [(hfk v mult aP aN tP tN gp gn hit _).2.2.2.2.1, (hhk v mult _ aN _ tN gp gn _ k).2.2.2.2,
-          hcomb_c, hcomb_c, nat_blt_add_eq]; rfl
-      · exact (hfk v mult aP aN tP tN gp gn hit k).2.2.2.2.2.1
-      · exact (hfk v mult aP aN tP tN gp gn hit k).2.2.2.2.2.2
+            have := ih hvh'.2; omega
+        have := haux P.holes hvh; omega
+      let m := azBuildMeta maxFace P
+      let sF := Nat.shiftLeft m.nd 6
+      let sH := Nat.shiftLeft m.nhv 6
+      let sT := Nat.shiftLeft (Nat.add m.nf m.nh) 6
+      let sTF := Nat.shiftLeft m.nf 6
+      have hsF : sF = (P.finals.map List.length).sum * 64 := by
+        dsimp only [sF, m]; change m.nd <<< 6 = _; rw [Nat.shiftLeft_eq, hnd_eq]
+      have hsH : sH = (P.holes.map List.length).sum * 64 := by
+        dsimp only [sH, m]; change m.nhv <<< 6 = _; rw [Nat.shiftLeft_eq, hnhv_eq]
+      have hsT : sT = (P.finals.length + P.holes.length) * 64 := by
+        dsimp only [sT, m]; change (m.nf + m.nh) <<< 6 = _; rw [Nat.shiftLeft_eq, hnf_eq, hnh_eq]
+      have hsTF : sTF = P.finals.length * 64 := by
+        dsimp only [sTF, m]; change m.nf <<< 6 = _; rw [Nat.shiftLeft_eq, hnf_eq]
+      obtain ⟨gD, gC, gT, gTC, gR, gRC, gQ, gQC, fM, aC1, tM1, tC1, triM, triC, tqM, tqC,
+        hpf_eq, hrF, hrC1, hCb1, hrT1, hrTC1, hTb1, hTCb1, hrR, hrRC, hrQ, hrQC, hfk⟩ :=
+        azPackFinals_spec m sF sT sTF P.finals m.fOff 0 0 rfl
+          (by rw [hsF]; omega) (by rw [hsT]; omega) (by rw [hsTF]; omega)
+          (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0)
+          0 0 0 0 0 0 0 0 0 0
+          (packedRep_zero sF) (packedRep_zero 9) (packedRep_zero sT) (packedRep_zero 9)
+          (packedRep_zero sTF) (packedRep_zero 9) (packedRep_zero sTF) (packedRep_zero 9)
+          (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0) (fun _ => Nat.two_pow_pos 0)
+          (fun _ => Nat.le_refl 0) (by omega)
+          (fun _ => Nat.le_refl 0) (fun _ => Nat.le_refl 0) (fun _ => Nat.le_refl 0) (by omega) _
+      obtain ⟨gH, gHC, gHT, gHTC, hM, aC, tM, tC, hph_eq, hrH, hrC, hrT, hrTC, hhk⟩ :=
+        azPackHoles_spec m m.nf sH sT rfl P.holes m.hOff 0 0 rfl
+          (by rw [hsH]; omega) (by rw [hsT, hnf_eq]; omega)
+          (fun _ => 0) (fun v => 0 + gC v) (fun v => 0 + gT v) (fun v => 0 + gTC v)
+          0 aC1 tM1 tC1 (0 + (P.finals.map List.length).sum) (0 + P.finals.length)
+          (packedRep_zero sH) hrC1 hrT1 hrTC1
+          (fun _ => Nat.two_pow_pos 0) (by rw [hnf_eq]; simpa using hTb1)
+          hCb1 (by omega) hTCb1 (by omega) _
+      simp only [Nat.zero_add] at hrF hrH hrC hrT hrTC hrR hrRC hrQ hrQC
+      unfold pruneAzimTauS7AOpen at h
+      dsimp only at h
+      rw [hpf_eq, hph_eq] at h
+      rw [azRunStreamFast_eq P m sF sH sT sTF
+        gD gH (fun v => gC v + gHC v) (fun v => gT v + gHT v) (fun v => gTC v + gHTC v)
+        gR gRC gQ gQC fM hM aC tM tC triM triC tqM tqC
+        hrF hrH hrC hrT hrTC hrR hrRC hrQ hrQC _] at h
+      · rw [hh] at h; simpa only [↓reduceIte] using h
+      · intro v mult aP aN tP tN gp gn hit k
+        have hcomb_2 : ∀ (b1 b2 x y z : Nat),
+            Nat.add (Nat.add x (Nat.shiftLeft (Nat.mul (Nat.mul mult azSC) y) (Nat.shiftLeft b1 6)))
+              (Nat.shiftLeft (Nat.mul (Nat.mul mult azSC) z) (Nat.shiftLeft b2 6)) =
+            Nat.add x (Nat.mul (Nat.mul mult azSC) (Nat.add (Nat.shiftLeft y (Nat.shiftLeft b1 6)) (Nat.shiftLeft z (Nat.shiftLeft b2 6)))) := by
+          intro b1 b2 x y z
+          change x + (mult * azSC * y) <<< (b1 <<< 6) + (mult * azSC * z) <<< (b2 <<< 6) =
+            x + mult * azSC * (y <<< (b1 <<< 6) + z <<< (b2 <<< 6))
+          simp only [Nat.shiftLeft_eq, Nat.mul_add, Nat.mul_assoc, Nat.add_assoc]
+        have hcomb_c : ∀ (x y z : Nat),
+            Nat.add (Nat.add x (Nat.mul (Nat.mul mult azSC) y)) (Nat.mul (Nat.mul mult azSC) z) =
+            Nat.add x (Nat.mul (Nat.mul mult azSC) (y + z)) := fun x y z => by
+          change x + mult * azSC * y + mult * azSC * z = x + mult * azSC * (y + z)
+          rw [Nat.mul_add, Nat.add_assoc]
+        refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [(hfk v mult aP aN tP tN gp gn hit _).1, (hhk v mult _ aN _ tN gp gn _ k).1,
+            hcomb_2, hcomb_c, az_nat_blt_add_eq]; rfl
+        · rw [(hfk v mult aP aN tP tN gp gn hit _).2.1, (hhk v mult aP _ tP _ gp gn _ k).2.1,
+            hcomb_2, hcomb_c, az_nat_blt_add_eq]; rfl
+        · rw [(hfk v mult aP aN tP tN gp gn hit _).2.2.1, (hhk v mult _ aN _ tN gp gn _ k).2.2.1,
+            hcomb_2, hcomb_c, az_nat_blt_add_eq]; rfl
+        · rw [(hfk v mult aP aN tP tN gp gn hit _).2.2.2.1, (hhk v mult aP _ tP _ gp gn _ k).2.2.2.1,
+            hcomb_2, hcomb_c, az_nat_blt_add_eq]; rfl
+        · rw [(hfk v mult aP aN tP tN gp gn hit _).2.2.2.2.1, (hhk v mult _ aN _ tN gp gn _ k).2.2.2.2,
+            hcomb_c, hcomb_c, az_nat_blt_add_eq]; rfl
+        · exact (hfk v mult aP aN tP tN gp gn hit k).2.2.2.2.2.1
+        · exact (hfk v mult aP aN tP tN gp gn hit k).2.2.2.2.2.2
 
 end Kepler.Graphs.StaticCert

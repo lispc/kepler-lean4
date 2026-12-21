@@ -43,6 +43,7 @@ static long long g_azim_max_nnz = 0, g_azim_max_D = 0, g_azim_max_acc = 0, g_azi
 static long long g_azim_open_hits = 0, g_azim_closed_hits = 0;
 static unordered_map<string, string> g_azim_cache;
 static bool g_azim_use_dualp = false;
+static int g_azim_sparse = 2;      // Reweighted L1 sparse dual LP + greedy drop + gcd scaling (0 = off)
 static unordered_set<string> g_surv_tag7;
 
 // ---- Tiny BigUint for arbitrary-precision Lean Nat literals ----
@@ -320,6 +321,11 @@ static const int64_t AZ_TGT_SC = 1540659LL;
 struct AzTerm { int col; int64_t coef; };
 struct AzRow { int kind; int arg; vector<AzTerm> tm; int64_t rhs; };
 
+static inline uint64_t az_gcd(uint64_t a, uint64_t b) {
+    while (b != 0) { uint64_t t = a % b; a = b; b = t; }
+    return a;
+}
+
 static inline int az_eidx(int u, int v) {
     if (u > v) swap(u, v);
     return (v * (v - 1)) / 2 + u;
@@ -577,7 +583,8 @@ static string try_prune_azim_tau(const PeelState& P, const VStats& st, int maxFa
     if (g_azim_use_dualp) parm.meth = GLP_DUALP;
     int rc = glp_simplex(lp, &parm);
     int gst = glp_get_status(lp);
-    bool opt_ok = (rc == 0 && (gst == GLP_OPT || gst == GLP_FEAS) && glp_get_obj_val(lp) >= 1.540659 + 1e-7);
+    double opt_val = (rc == 0 && (gst == GLP_OPT || gst == GLP_FEAS)) ? glp_get_obj_val(lp) : 0.0;
+    bool opt_ok = (rc == 0 && (gst == GLP_OPT || gst == GLP_FEAS) && opt_val >= 1.540659 + 1e-7);
     bool infeas = (gst == GLP_NOFEAS || gst == GLP_INFEAS);
     if (!opt_ok && !infeas) { glp_delete_prob(lp); g_azim_cache.emplace(ckey, ""); return ""; }
     vector<double> rdual(rows.size(), 0.0);
@@ -585,6 +592,153 @@ static string try_prune_azim_tau(const PeelState& P, const VStats& st, int maxFa
         for (size_t i = 0; i < rows.size(); ++i) rdual[i] = max(0.0, glp_get_row_dual(lp, (int)i + 1));
     }
     glp_delete_prob(lp);
+
+    auto az_row_cost = [&](int kind) -> int {
+        if (kind == 12 || kind == 13 || kind == 18) return 6;
+        if (kind == 14 || kind == 15) return 3;
+        if (kind == 7 || kind == 8) return 5;
+        if (kind == 0 || kind == 1 || kind == 2 || kind == 3 || kind == 4) return 4;
+        return 2;
+    };
+    auto solve_sparse_dual = [&](bool feas_only) -> vector<double> {
+        int nr = (int)rows.size();
+        double target = feas_only ? 1.6 : (opt_val > 1.542 ? min(1.540659 + 0.008, 1.540659 + 0.25 * (opt_val - 1.540659)) : 1.540665);
+        vector<double> w(nr);
+        for (int i = 0; i < nr; ++i) w[i] = (double)az_row_cost(rows[i].kind);
+        vector<vector<pair<int, double>>> col_rows(ncols);
+        for (int i = 0; i < nr; ++i)
+            for (const auto& t : rows[i].tm)
+                col_rows[t.col].push_back({i, (double)t.coef / 1e6});
+        vector<double> best_y;
+        double best_sc = 1e18;
+        int rounds = (g_azim_sparse >= 2) ? 4 : 1;
+        for (int round = 0; round < rounds; ++round) {
+            glp_prob* dlp = glp_create_prob();
+            glp_set_obj_dir(dlp, GLP_MIN);
+            glp_add_cols(dlp, nr + 2 * ncols);
+            for (int i = 0; i < nr; ++i) {
+                glp_set_col_bnds(dlp, i + 1, GLP_LO, 0.0, 0.0);
+                glp_set_obj_coef(dlp, i + 1, w[i]);
+            }
+            for (int c = 0; c < ncols; ++c) {
+                glp_set_col_bnds(dlp, nr + c + 1, GLP_LO, 0.0, 0.0);
+                glp_set_obj_coef(dlp, nr + c + 1, 0.0);
+                if (has_hi[c]) glp_set_col_bnds(dlp, nr + ncols + c + 1, GLP_LO, 0.0, 0.0);
+                else glp_set_col_bnds(dlp, nr + ncols + c + 1, GLP_FX, 0.0, 0.0);
+                glp_set_obj_coef(dlp, nr + ncols + c + 1, 0.0);
+            }
+            glp_add_rows(dlp, ncols + 1);
+            vector<int> dia(1), dja(1); vector<double> dar(1);
+            for (int c = 0; c < ncols; ++c) {
+                double rhs = (!feas_only && is_tau[c]) ? 1.0 : 0.0;
+                glp_set_row_bnds(dlp, c + 1, GLP_FX, rhs, rhs);
+                for (auto [ri, cf] : col_rows[c]) {
+                    dia.push_back(c + 1); dja.push_back(ri + 1); dar.push_back(cf);
+                }
+                dia.push_back(c + 1); dja.push_back(nr + c + 1); dar.push_back(1.0);
+                if (has_hi[c]) {
+                    dia.push_back(c + 1); dja.push_back(nr + ncols + c + 1); dar.push_back(-1.0);
+                }
+            }
+            int ri_obj = ncols + 1;
+            glp_set_row_bnds(dlp, ri_obj, GLP_LO, target, 0.0);
+            for (int i = 0; i < nr; ++i) {
+                dia.push_back(ri_obj); dja.push_back(i + 1); dar.push_back((double)rows[i].rhs / 1e6);
+            }
+            for (int c = 0; c < ncols; ++c) {
+                dia.push_back(ri_obj); dja.push_back(nr + c + 1); dar.push_back((double)lo[c] / 1e6);
+                if (has_hi[c]) {
+                    dia.push_back(ri_obj); dja.push_back(nr + ncols + c + 1); dar.push_back(-(double)hi[c] / 1e6);
+                }
+            }
+            glp_load_matrix(dlp, (int)dia.size() - 1, dia.data(), dja.data(), dar.data());
+            glp_smcp dp; glp_init_smcp(&dp); dp.msg_lev = GLP_MSG_OFF;
+            dp.meth = GLP_DUALP;
+            int drc = glp_simplex(dlp, &dp);
+            int dst = glp_get_status(dlp);
+            if (drc != 0 || (dst != GLP_OPT && dst != GLP_FEAS)) { glp_delete_prob(dlp); break; }
+            vector<double> cur(nr, 0.0);
+            double sc = 0.0;
+            for (int i = 0; i < nr; ++i) {
+                cur[i] = max(0.0, glp_get_col_prim(dlp, i + 1));
+                if (cur[i] > 1e-6) sc += (double)az_row_cost(rows[i].kind);
+            }
+            glp_delete_prob(dlp);
+            if (sc < best_sc) { best_sc = sc; best_y = cur; }
+            for (int i = 0; i < nr; ++i) w[i] = (double)az_row_cost(rows[i].kind) / (cur[i] + 0.03);
+        }
+        return best_y;
+    };
+
+    auto encode_cand = [&](uint64_t D, vector<uint64_t> y, int& out_nnz, long long& out_bits, int64_t& out_macc, long long& out_slots) -> string {
+        if (g_azim_sparse >= 2) {
+            vector<int> idx;
+            for (size_t i = 0; i < rows.size(); ++i) if (y[i] > 0) idx.push_back((int)i);
+            sort(idx.begin(), idx.end(), [&](int a, int b) {
+                int ca = az_row_cost(rows[a].kind), cb = az_row_cost(rows[b].kind);
+                if (ca != cb) return ca > cb;
+                return y[a] < y[b];
+            });
+            for (int i : idx) {
+                uint64_t old = y[i]; y[i] = 0;
+                int64_t tmp_acc = 0;
+                if (!az_verify_farkas_exact(ncols, lo, hi, has_hi, is_tau, rows, D, y, tmp_acc)) y[i] = old;
+            }
+        }
+        uint64_t g = D;
+        for (uint64_t v : y) if (v > 0) g = az_gcd(g, v);
+        if (g > 1) { D /= g; for (uint64_t& v : y) v /= g; }
+        int64_t macc = 0;
+        if (!az_verify_farkas_exact(ncols, lo, hi, has_hi, is_tau, rows, D, y, macc)) return "";
+        uint64_t max_y = 0; int nnz = 0; long long slots = 0;
+        for (size_t i = 0; i < rows.size(); ++i) if (y[i] > 0) {
+            nnz++; if (y[i] > max_y) max_y = y[i];
+            slots += (long long)rows[i].tm.size();
+        }
+        if (nnz == 0) return "";
+        int mb = 1;
+        while (mb < 32 && (1ULL << mb) <= max_y) mb++;
+        if ((1ULL << mb) <= max_y) return "";
+        uint64_t mbase = 1ULL << mb;
+        vector<pair<uint64_t, uint64_t>> flds;
+        flds.push_back({5, 8});
+        flds.push_back({0, 4294967296ULL});
+        flds.push_back({D, 4294967296ULL});
+        flds.push_back({(uint64_t)mb, 64ULL});
+        long long bits = 3 + 32 + 32 + 6 + (long long)nnz * (5 + 8 + mb);
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (y[i] == 0) continue;
+            flds.push_back({(uint64_t)rows[i].kind, 32ULL});
+            flds.push_back({(uint64_t)rows[i].arg, 256ULL});
+            flds.push_back({y[i], mbase});
+        }
+        out_nnz = nnz; out_bits = bits; out_macc = macc; out_slots = slots;
+        return pack_fields(flds).to_dec();
+    };
+
+    auto try_pack_best = [&](const vector<double>& dv, long long& best_score, string& best_s,
+                             int& best_nnz, long long& best_bits, uint64_t& best_D, int64_t& best_acc) {
+        static const uint64_t cand_D[] = {1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30, 40, 50, 60, 100, 200, 500, 1000, 10000, 100000, 1000000, 10000000};
+        for (uint64_t D : cand_D) {
+            vector<uint64_t> y(rows.size(), 0);
+            int nnz = 0;
+            for (size_t i = 0; i < rows.size(); ++i) {
+                double v = dv[i] * (double)D;
+                if (v > 0.5 && v < 1e12) { y[i] = (uint64_t)llround(v); if (y[i] > 0) nnz++; }
+            }
+            if (nnz == 0) continue;
+            int64_t macc = 0;
+            if (az_verify_farkas_exact(ncols, lo, hi, has_hi, is_tau, rows, D, y, macc)) {
+                int on = 0; long long ob = 0, os = 0; int64_t oa = 0;
+                string s = encode_cand(D, std::move(y), on, ob, oa, os);
+                if (!s.empty()) {
+                    long long sc = on * 16 + os * 4 + ob / 64;
+                    if (sc < best_score) { best_score = sc; best_s = std::move(s); best_nnz = on; best_bits = ob; best_D = D; best_acc = oa; }
+                    break;
+                }
+            }
+        }
+    };
 
     auto try_pack = [&](const vector<double>& dv) -> string {
         static const uint64_t cand_D[] = {10, 100, 1000, 10000, 100000, 1000000, 10000000};
@@ -629,7 +783,23 @@ static string try_prune_azim_tau(const PeelState& P, const VStats& st, int maxFa
         return "";
     };
 
-    if (opt_ok) {
+    if (g_azim_sparse > 0 && (opt_ok || infeas)) {
+        long long best_sc = (1LL << 60), best_bits = 0;
+        string best_s; int best_nnz = 0; uint64_t best_D = 0; int64_t best_acc = 0;
+        if (opt_ok) try_pack_best(rdual, best_sc, best_s, best_nnz, best_bits, best_D, best_acc);
+        auto sy = solve_sparse_dual(!opt_ok);
+        if (!sy.empty()) try_pack_best(sy, best_sc, best_s, best_nnz, best_bits, best_D, best_acc);
+        if (!best_s.empty()) {
+            g_azim_hits++;
+            if (is_complete) g_azim_closed_hits++; else g_azim_open_hits++;
+            g_azim_max_nnz = max(g_azim_max_nnz, (long long)best_nnz);
+            g_azim_max_D = max(g_azim_max_D, (long long)best_D);
+            g_azim_max_acc = max(g_azim_max_acc, (long long)best_acc);
+            g_azim_max_bits = max(g_azim_max_bits, best_bits);
+            g_azim_cache.emplace(ckey, best_s);
+            return best_s;
+        }
+    } else if (opt_ok) {
         string s = try_pack(rdual);
         if (!s.empty()) { g_azim_cache.emplace(ckey, s); return s; }
     }
@@ -2335,6 +2505,8 @@ int main(int argc, char** argv) {
         else if (a == "--azim-min-closed" && i + 1 < argc) { g_azim_min_closed = atoi(argv[++i]); }
         else if (a == "--azim-max-holes" && i + 1 < argc) { g_azim_max_holes = atoi(argv[++i]); }
         else if (a == "--azim-dualp") { g_azim_use_dualp = true; }
+        else if (a == "--no-azim-sparse") { g_azim_sparse = 0; }
+        else if (a == "--azim-sparse" && i + 1 < argc) { g_azim_sparse = atoi(argv[++i]); }
         else if (a == "--azim-work" && i + 1 < argc) { g_azim_work = max(1, atoi(argv[++i])); }
     }
     if ((family != "tri" && family != "quad" && family != "pent" && family != "hex") || archive_path.empty() || (!dry_run && out_dir.empty())) {

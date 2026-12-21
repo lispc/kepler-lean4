@@ -17,22 +17,22 @@ open Kepler.Graphs.StaticCert.QuadArchTree
 
 set_option maxRecDepth 2000000
 
-@[expose] noncomputable def seeds_2229 : List (Nat × PeelState) := [(0, r2088), (1, r2199), (2, r2177)]
-noncomputable def words_2229 : List Nat := [
+@[expose] noncomputable def seeds_2225 : List (Nat × PeelState) := [(0, r2084), (1, r2195), (2, r2173)]
+noncomputable def words_2225 : List Nat := [
   202379265, 1053312, 1166248635123680086583782471106574, 4186, 1053064, 269490185, 1054848, 31216210969989164346674843222046, 1951013185630302754692462018606, 4186
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2229 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2229 r2229 words_2229 = true := by decide +kernel
+theorem ok_2225 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2225 r2225 words_2225 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2230 : List (Nat × PeelState) := [(0, r2228)]
-noncomputable def words_2230 : List Nat := [
+@[expose] noncomputable def seeds_2226 : List (Nat × PeelState) := [(0, r2224)]
+noncomputable def words_2226 : List Nat := [
   68161537, 1053056, 1056768, 2682, 135274497, 1057024, 1056768, 3162, 82440335104291071963978268686, 202379265, 1052672, 4186, 1052672, 2682, 4186
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2230 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2230 r2230 words_2230 = true := by decide +kernel
+theorem ok_2226 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2226 r2226 words_2226 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2231 : List (Nat × PeelState) := [(0, r2058), (1, r1776), (2, r2060), (3, r2056), (4, r2158), (5, r1537), (6, r1816), (7, r1930), (8, r2160), (9, r2161), (10, r2046), (11, r2146), (12, r1268), (13, r1832), (14, r1324), (15, r1634), (16, r2228), (17, r1863), (18, r2229), (19, r2230), (20, r2155)]
-noncomputable def words_2231 : List Nat := [
+@[expose] noncomputable def seeds_2227 : List (Nat × PeelState) := [(0, r2054), (1, r1772), (2, r2056), (3, r2052), (4, r2154), (5, r1533), (6, r1812), (7, r1926), (8, r2156), (9, r2157), (10, r2042), (11, r2142), (12, r1264), (13, r1828), (14, r1320), (15, r1630), (16, r2224), (17, r1859), (18, r2225), (19, r2226), (20, r2151)]
+noncomputable def words_2227 : List Nat := [
   1410338945, 1052672, 1053440, 1048576, 664791719591726884980186349572194318, 1048576, 1477443585, 2187, 42674829076711065725116719898296350, 1544553345, 1049216, 1048576, 1048584, 3674, 2730280262116879400980, 1048576,
   1611661321, 1048576, 3162, 1048576, 664791719591723933501134556043935790, 16523, 1048576, 1678770185, 3162, 45337448511306836425605140, 1048960, 1048576, 1048584, 3162, 3162, 3162,
   16523, 1055360, 70999905167445754531096549130302, 1053312, 1052672, 1056768, 2682, 1745887361, 1056768, 2691, 1052672, 2682, 2682, 1812992001, 1052672, 1880100865,
@@ -48,17 +48,17 @@ noncomputable def words_2231 : List Nat := [
   5155
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2231 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2231 r2231 words_2231 = true := by decide +kernel
+theorem ok_2227 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2227 r2227 words_2227 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2232 : List (Nat × PeelState) := []
-noncomputable def words_2232 : List Nat := [
+@[expose] noncomputable def seeds_2228 : List (Nat × PeelState) := []
+noncomputable def words_2228 : List Nat := [
   1052929, 1052672, 68165633
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2232 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2232 r2232 words_2232 = true := by decide +kernel
+theorem ok_2228 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2228 r2228 words_2228 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2233 : List (Nat × PeelState) := [(0, r291), (1, r114), (2, r200), (3, r1325), (4, r837), (5, r1358), (6, r1379), (7, r1485), (8, r1424), (9, r1458), (10, r1639), (11, r266), (12, r1589), (13, r1657), (14, r1963), (15, r1864), (16, r1973), (17, r1999), (18, r2035), (19, r2116), (20, r2136), (21, r767), (22, r2189), (23, r282), (24, r2074), (25, r2227), (26, r2169), (27, r2192)]
-noncomputable def words_2233 : List Nat := [
+@[expose] noncomputable def seeds_2229 : List (Nat × PeelState) := [(0, r291), (1, r114), (2, r200), (3, r1321), (4, r834), (5, r1354), (6, r1375), (7, r1481), (8, r1420), (9, r1454), (10, r1635), (11, r266), (12, r1585), (13, r1653), (14, r1959), (15, r1860), (16, r1969), (17, r1995), (18, r2031), (19, r2112), (20, r2132), (21, r764), (22, r2185), (23, r282), (24, r2070), (25, r2223), (26, r2165), (27, r2188)]
+noncomputable def words_2229 : List Nat := [
   1050624, 1050624, 1051008, 1050624, 1054976, 1054720, 1532220715057871182687173892720558086, 1055112, 159887270621511700, 162138932996243476, 96058513851972745751477963727044638, 166697411026592414596546017886254, 1054720, 1880102913, 162138932996243476, 1054856,
   3610, 1054848, 1054984, 1055112, 164391145126789140, 1054984, 1555, 1947211777, 1054976, 7583597646674689490962874422, 1055104, 1055232, 2626643235540281970941858420883526, 42674695678981629872432136440512606, 2014314505, 1048704,
   4666, 2682, 2081423369, 1048960, 2164326529, 16842880, 16842880, 2227372033, 12779904, 732904027169292666494269816860, 12779648, 12779520, 12779520, 1055232, 42674695678981612578609567337807982, 14758272,
@@ -78,31 +78,31 @@ noncomputable def words_2233 : List Nat := [
   1048960, 44128412008975965179936796, 4154, 12165118271186386861162918, 1050632, 194641892344035601356423606, 4497344513, 2682, 19046695677540524098510, 4875954080295671612572734, 304747131391430478529566
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2233 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2233 r2233 words_2233 = true := by decide +kernel
+theorem ok_2229 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2229 r2229 words_2229 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2234 : List (Nat × PeelState) := [(0, r2093)]
-noncomputable def words_2234 : List Nat := [
+@[expose] noncomputable def seeds_2230 : List (Nat × PeelState) := [(0, r2089)]
+noncomputable def words_2230 : List Nat := [
   68161537, 121937775698697386946799337486
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2234 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2234 r2234 words_2234 = true := by decide +kernel
+theorem ok_2230 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2230 r2230 words_2230 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2235 : List (Nat × PeelState) := [(0, r2234), (1, r2181), (2, r2196)]
-noncomputable def words_2235 : List Nat := [
+@[expose] noncomputable def seeds_2231 : List (Nat × PeelState) := [(0, r2230), (1, r2177), (2, r2192)]
+noncomputable def words_2231 : List Nat := [
   202379777, 3174073109235649587607240710, 198265128023284019871350814, 3172242048448615073334689838, 269488129, 4186, 1052680
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2235 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2235 r2235 words_2235 = true := by decide +kernel
+theorem ok_2231 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2231 r2231 words_2231 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2236 : List (Nat × PeelState) := []
-noncomputable def words_2236 : List Nat := [
+@[expose] noncomputable def seeds_2232 : List (Nat × PeelState) := []
+noncomputable def words_2232 : List Nat := [
   1052673, 1052800, 1056896, 1056768, 81928321, 1052672
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2236 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2236 r2236 words_2236 = true := by decide +kernel
+theorem ok_2232 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2232 r2232 words_2232 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2237 : List (Nat × PeelState) := [(0, r2089), (1, r2178), (2, r2051), (3, r2150), (4, r2186), (5, r2201), (6, r2194), (7, r2061), (8, r2162), (9, r2230), (10, r1326), (11, r1644), (12, r1865), (13, r1974), (14, r2235), (15, r2236)]
-noncomputable def words_2237 : List Nat := [
+@[expose] noncomputable def seeds_2233 : List (Nat × PeelState) := [(0, r2085), (1, r2174), (2, r2047), (3, r2146), (4, r2182), (5, r2197), (6, r2190), (7, r2057), (8, r2158), (9, r2226), (10, r1322), (11, r1640), (12, r1861), (13, r1970), (14, r2231), (15, r2232)]
+noncomputable def words_2233 : List Nat := [
   1074795009, 1053312, 1052672, 1048576, 1048960, 2693382270094955020308, 2619593042000303161372, 1048712, 4186, 1048832, 1048576, 162139070426808340, 1141899393, 2693386773832021344276, 2074, 2074,
   118864062377694246624049496078, 2074, 1052672, 2074, 193469530263527202955984926, 1053312, 1052672, 72890239890776303590750130536494, 121937738528432080178340954174, 1951003816456129344856712544334, 1209012225, 1276121089, 1052800, 3674, 1052672, 1343234049,
   1410342913, 1052680, 1053056, 1052672, 3190929553322675882675744538710, 1052672, 1052800, 12789888, 1052672, 3292378925857864086166022652222, 4698, 1052680, 2074, 1052672, 1477449729, 1054848,
@@ -113,10 +113,10 @@ noncomputable def words_2237 : List Nat := [
   1052800, 1052672, 5152555219225687200322552238, 1052680
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2237 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2237 r2237 words_2237 = true := by decide +kernel
+theorem ok_2233 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2233 r2233 words_2233 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2238 : List (Nat × PeelState) := [(0, r1661), (1, r2081), (2, r614), (3, r1027), (4, r984), (5, r1691), (6, r1286), (7, r1306), (8, r1318), (9, r2227), (10, r1845), (11, r1290), (12, r651), (13, r2102), (14, r2172), (15, r2193), (16, r2111), (17, r2231), (18, r2232), (19, r2224), (20, r2233), (21, r2237)]
-noncomputable def words_2238 : List Nat := [
+@[expose] noncomputable def seeds_2234 : List (Nat × PeelState) := [(0, r1657), (1, r2077), (2, r611), (3, r1024), (4, r981), (5, r1687), (6, r1282), (7, r1302), (8, r1314), (9, r2223), (10, r1841), (11, r1286), (12, r648), (13, r2098), (14, r2168), (15, r2189), (16, r2107), (17, r2227), (18, r2228), (19, r2220), (20, r2229), (21, r2233)]
+noncomputable def words_2234 : List Nat := [
   1477447681, 1053056, 1052672, 1544554625, 2479664097242880607722143758, 4154, 1937323696091048547452977534, 193546265273072361383395358, 1050624, 1051520, 1050624, 1051520, 1051648, 874645088417083812724083675954558271534, 1516515925475066049088782501624676406, 1050624,
   1621100545, 10487808, 10488192, 10487936, 4250, 1050624, 5054567763329599734300, 1050888, 1050632, 1050624, 2693386773832029733396, 1051392, 1051520, 1536940321394619440176321731802169422, 2667176806754119604573500874948702, 1050624,
   1678772225, 1050624, 1050880, 5178, 1050624, 2693384521894777127452, 1050760, 1050632, 1050760, 1050624, 2617441008872752035301423289729134, 1050624, 162139070418419732, 1050624, 159887133165781012, 1050760,
@@ -134,27 +134,27 @@ noncomputable def words_2238 : List Nat := [
   1052800, 309317456103635438010686, 266248, 2586, 1052680, 452089437567953404230, 1052680, 40574591368613164379800190, 40574591368613164379800222, 7233431301327211725142
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2238 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2238 r2238 words_2238 = true := by decide +kernel
+theorem ok_2234 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2234 r2234 words_2234 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2239 : List (Nat × PeelState) := [(0, r1979), (1, r2205), (2, r2225), (3, r2226), (4, r2238)]
-noncomputable def words_2239 : List Nat := [
+@[expose] noncomputable def seeds_2235 : List (Nat × PeelState) := [(0, r1975), (1, r2201), (2, r2221), (3, r2222), (4, r2234)]
+noncomputable def words_2235 : List Nat := [
   1081344, 9367579798924165126, 149881577022743904278, 1081608, 1081352, 336597121, 1052680, 1052680, 1048576, 1048832, 1048832, 1048704, 1048576, 1048584, 1048584, 4186,
   1052680, 3674, 1052672, 1052672, 1048584, 1048840, 403701897, 1048576, 3130, 5146, 1052672, 1081352, 470814729, 3610, 2074, 1052672,
   2074, 2074, 1081344, 1081344, 537923713, 1081472, 1081344, 4949115087520258053898334, 585472564621475878, 149884391772511010870, 9367579798924165190
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2239 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2239 r2239 words_2239 = true := by decide +kernel
+theorem ok_2235 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2235 r2235 words_2235 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2240 : List (Nat × PeelState) := []
-noncomputable def words_2240 : List Nat := [
+@[expose] noncomputable def seeds_2236 : List (Nat × PeelState) := []
+noncomputable def words_2236 : List Nat := [
   1052673, 1052672, 1053440, 1058816, 1059456, 1058816, 1058816, 1058816, 1058816, 5274, 1052672, 1053312, 1053184, 1053184, 1069440, 1069056,
   1052672, 1052808, 1058824, 5274
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2240 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2240 r2240 words_2240 = true := by decide +kernel
+theorem ok_2236 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2236 r2236 words_2236 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2241 : List (Nat × PeelState) := [(0, r2059), (1, r2157), (2, r2159), (3, r2240), (4, r2061), (5, r2176), (6, r2162), (7, r2229)]
-noncomputable def words_2241 : List Nat := [
+@[expose] noncomputable def seeds_2237 : List (Nat × PeelState) := [(0, r2055), (1, r2153), (2, r2155), (3, r2236), (4, r2057), (5, r2172), (6, r2158), (7, r2225)]
+noncomputable def words_2237 : List Nat := [
   537923713, 1053440, 1052672, 1055616, 10885772265267879294898194249752248326, 1054848, 166642532623613972, 605034505, 672143489, 1054720, 1055616, 1054720, 1054720, 1055488, 1055488, 1055616,
   1055488, 1054720, 6211, 1054720, 1055488, 1054848, 1054720, 1054720, 1055104, 1054848, 1054720, 1054720, 6211, 1054856, 1055240, 1053440,
   1052672, 739246081, 1049344, 1049344, 1048832, 2315, 2767173750126859550740, 1048576, 1048576, 2730280262116879400980, 1048584, 12323, 1161499737993902385534319273705494, 18583995807904101898196038753189926, 806359041, 1052936,
@@ -166,17 +166,17 @@ noncomputable def words_2241 : List Nat := [
   1053312, 1053184, 1052672, 1052672, 1069056, 1052672, 1052680, 1052808, 1069064, 4282, 1052680, 4762
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2241 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2241 r2241 words_2241 = true := by decide +kernel
+theorem ok_2237 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2237 r2237 words_2237 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2242 : List (Nat × PeelState) := [(0, r2230)]
-noncomputable def words_2242 : List Nat := [
+@[expose] noncomputable def seeds_2238 : List (Nat × PeelState) := [(0, r2226)]
+noncomputable def words_2238 : List Nat := [
   68161537, 1052680, 1052936, 1054856, 162139070435196948, 1052680, 1052680, 3154106427237226097869324294
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2242 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2242 r2242 words_2242 = true := by decide +kernel
+theorem ok_2238 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2238 r2238 words_2238 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2243 : List (Nat × PeelState) := [(0, r2096), (1, r2183), (2, r2200), (3, r2113), (4, r2202), (5, r2103), (6, r2241), (7, r2242), (8, r2236), (9, r2237), (10, r2092), (11, r2180), (12, r2240), (13, r2234), (14, r2195), (15, r2181), (16, r2197), (17, r2196), (18, r2235)]
-noncomputable def words_2243 : List Nat := [
+@[expose] noncomputable def seeds_2239 : List (Nat × PeelState) := [(0, r2092), (1, r2179), (2, r2196), (3, r2109), (4, r2198), (5, r2099), (6, r2237), (7, r2238), (8, r2232), (9, r2233), (10, r2088), (11, r2176), (12, r2236), (13, r2230), (14, r2191), (15, r2177), (16, r2193), (17, r2192), (18, r2231)]
+noncomputable def words_2239 : List Nat := [
   1052672, 1053184, 1052672, 2618, 1050624, 1051144, 1050632, 1051016, 1051144, 1051144, 171146956935070228, 1051016, 1050632, 2693382270232402362900, 1276119169, 12307,
   3258, 1050632, 2586, 1343227905, 2586, 2074, 1050624, 2074, 1050760, 3706, 2618, 3096740244369215983018049550, 2618, 1410338817, 2618, 4838176314917794497953822,
   77410821245627020733317166, 1052800, 193546265260142104640749630, 77410821894127774888624206, 2618, 2618, 1052672, 2618, 1477448065, 1050760, 2618, 1544557057, 1611663489, 1050632, 2074, 1050632,
@@ -203,10 +203,10 @@ noncomputable def words_2243 : List Nat := [
   120779585195307791071255200654, 198304085241435958137586622, 3154108714624766613087323078, 1050760, 3153484255368137763517890838, 4912445225859717592514854, 1051008, 3135424690081245150234804974, 50465437497699088241575068486
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2243 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2243 r2243 words_2243 = true := by decide +kernel
+theorem ok_2239 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2239 r2239 words_2239 = true := by decide +kernel
 
-@[expose] noncomputable def seeds_2244 : List (Nat × PeelState) := [(0, r2239), (1, r2205), (2, r2108), (3, r2204), (4, r2062), (5, r2057), (6, r2203), (7, r2188), (8, r2163), (9, r2190), (10, r2231), (11, r2241), (12, r2242), (13, r2156), (14, r2232), (15, r2226), (16, r2112), (17, r2115), (18, r2238), (19, r2243)]
-noncomputable def words_2244 : List Nat := [
+@[expose] noncomputable def seeds_2240 : List (Nat × PeelState) := [(0, r2235), (1, r2201), (2, r2104), (3, r2200), (4, r2058), (5, r2053), (6, r2199), (7, r2184), (8, r2159), (9, r2186), (10, r2227), (11, r2237), (12, r2238), (13, r2152), (14, r2228), (15, r2222), (16, r2108), (17, r2111), (18, r2234), (19, r2239)]
+noncomputable def words_2240 : List Nat := [
   1081344, 9011812318052358, 1081344, 147647230719735889950, 1081856, 661168527322773295464486, 41323032556219494563894, 1052800, 1052672, 1053568, 30443591460826718330030506639438, 1343230601, 30443591461048079153361904992350, 481095061975332768645526847590, 1053192, 1410339209,
   1477446017, 1051016, 1050632, 1048584, 1050632, 1048584, 4218, 44735272997773595354628636, 162139208427799060, 1050632, 2730280262116879400980, 481095061698487527536179806326, 1052680, 49546938097810937599309643918, 481095061809384164760550899862, 1052672,
   1544554625, 4122, 1611663617, 1050632, 792751009615986491642668384414, 1050624, 1050624, 1051520, 1678772353, 1050624, 1051264, 1050624, 1050624, 2323, 2323, 45337448515819369584984604,
@@ -225,6 +225,6 @@ noncomputable def words_2244 : List Nat := [
   4186, 1210715252894543927837222, 9227968073573597486, 2362409457562163348222, 149881577022743904566, 3356524673, 1081344, 41323018303313882907358, 1081344, 147650589727758746318, 144137328649044782
 ]
 set_option maxHeartbeats 0 in
-theorem ok_2244 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2244 r2244 words_2244 = true := by decide +kernel
+theorem ok_2240 : checkPackedStaticDagS7A 4 quadArchTree quadArchDepth seeds_2240 r2240 words_2240 = true := by decide +kernel
 
 end Kepler.Graphs.StaticCert.QuadCert
