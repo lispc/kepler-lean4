@@ -158,7 +158,7 @@ def FlatJet6.getG (X : FlatJet6) : Fin 6 → FQI
   | ⟨3, _⟩ => X.g3 | ⟨4, _⟩ => X.g4 | ⟨5, _⟩ => X.g5
 
 /-- Symmetric Hessian accessor (`j ≤ i` reads `e_{i,j}`, else `e_{j,i}`). -/
-def FlatJet6.getE (X : FlatJet6) (i j : Fin 6) : FQI :=
+noncomputable def FlatJet6.getE (X : FlatJet6) (i j : Fin 6) : FQI :=
   match i.val, j.val with
   | 0, 0 => X.e00
   | 1, 0 | 0, 1 => X.e10 | 1, 1 => X.e11
@@ -168,7 +168,7 @@ def FlatJet6.getE (X : FlatJet6) (i j : Fin 6) : FQI :=
   | 5, 0 | 0, 5 => X.e50 | 5, 1 | 1, 5 => X.e51 | 5, 2 | 2, 5 => X.e52 | 5, 3 | 3, 5 => X.e53 | 5, 4 | 4, 5 => X.e54 | 5, 5 => X.e55
   | _, _ => fqiZero
 
-def mkConstFlat6 (v : FQI) : FlatJet6 :=
+noncomputable def mkConstFlat6 (v : FQI) : FlatJet6 :=
   ⟨v, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
    fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
    fqiZero, fqiZero, fqiZero, fqiZero,
@@ -187,21 +187,21 @@ def cholRg_56 (root : FlatJet6) (i : Fin 6) : Int :=
   let g := pFloorDiv (gi.lo + gi.hi) 2
   max (g - gi.lo) (gi.hi - g)
 
-def cholHMid_56 (root : FlatJet6) (i j : Fin 6) : Int :=
+noncomputable def cholHMid_56 (root : FlatJet6) (i j : Fin 6) : Int :=
   let e := root.getE i j
   pFloorDiv (e.lo + e.hi) 2
 
-def cholHRad_56 (root : FlatJet6) (i j : Fin 6) : Int :=
+noncomputable def cholHRad_56 (root : FlatJet6) (i j : Fin 6) : Int :=
   let e := root.getE i j
   let m := pFloorDiv (e.lo + e.hi) 2
   max (m - e.lo) (e.hi - m)
 
-def cholOffRad_56 (box : FlatBox56) (root : FlatJet6) (i : Fin 6) : Int :=
+noncomputable def cholOffRad_56 (box : FlatBox56) (root : FlatJet6) (i : Fin 6) : Int :=
   (List.finRange 6).foldl (fun acc j =>
     if j == i || !box.getA j then acc
     else acc + fCeilDiv (cholHRad_56 root i j * box.getW j) (box.getW i)) 0
 
-def cholA_56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat) (i j : Fin 6) : Int :=
+noncomputable def cholA_56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat) (i j : Fin 6) : Int :=
   if !box.getA i || !box.getA j then 0
   else if i == j then
     (root.getE i i).lo - cholOffRad_56 box root i + (lam1024 i : Int) * cholLamScale56
@@ -220,7 +220,7 @@ def cholCostLinCoord56 (box : FlatBox56) (root : FlatJet6)
     let gres := max 0 (max (g0i - sumLo) (sumHi - g0i))
     fCeilDiv ((gres + cholRg_56 root i) * box.getW i) pS56
 
-def cholDeficitCoord56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat)
+noncomputable def cholDeficitCoord56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat)
     (L : Fin 6 → Fin 6 → Int) (D : Fin 6 → Int) (i : Fin 6) : Int :=
   if !box.getA i then 0
   else
@@ -239,7 +239,7 @@ def cholDeficitCoord56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → 
         acc + fCeilDiv (r * box.getW j) (box.getW i)) 0
     max 0 (mHiDiag + mOff - cholA_56 box root lam1024 i i)
 
-def cholCostShCoord56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat)
+noncomputable def cholCostShCoord56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat)
     (L : Fin 6 → Fin 6 → Int) (D : Fin 6 → Int) (i : Fin 6) : Int :=
   if !box.getA i then 0
   else
@@ -250,7 +250,7 @@ def cholCostQCoord56 (box : FlatBox56) (D y : Fin 6 → Int) (i : Fin 6) : Int :
   if !box.getA i then 0
   else fCeilDiv (y i * y i) (2 * D i)
 
-def verifyDualCholWitness56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat)
+noncomputable def verifyDualCholWitness56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat)
     (L : Fin 6 → Fin 6 → Int) (D y : Fin 6 → Int) : Bool :=
   let dPos := (List.finRange 6).all (fun k => !box.getA k || decide (0 < D k))
   if !dPos then false

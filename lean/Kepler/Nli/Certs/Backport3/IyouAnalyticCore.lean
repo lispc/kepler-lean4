@@ -32,48 +32,48 @@ def siC2Iyou : SI := .pos 4663387595400033 4663388531215132
 def siSqrt8Iyou : SI := .pos 203809653520824722 203809653520824723
 def si4PiIyou : SI := .pos 905502432259640355 905502432259640356
 def siC2SlopePi2 : SI := .pos 14086984817837033 14086987644711880
-def si63_13 : SI := siPackQR56K ⟨63, 12⟩
-def si25_13 : SI := siPackQR56K ⟨25, 12⟩
-def si50_13 : SI := siPackQR56K ⟨50, 12⟩
-def si1_12 : SI := siPackQR56K ⟨1, 11⟩
-def si8 : SI := siPackQR56K ⟨8, 0⟩
-def si16 : SI := siPackQR56K ⟨16, 0⟩
-def si32 : SI := siPackQR56K ⟨32, 0⟩
+noncomputable def si63_13 : SI := siPackQR56K ⟨63, 12⟩
+noncomputable def si25_13 : SI := siPackQR56K ⟨25, 12⟩
+noncomputable def si50_13 : SI := siPackQR56K ⟨50, 12⟩
+noncomputable def si1_12 : SI := siPackQR56K ⟨1, 11⟩
+noncomputable def si8 : SI := siPackQR56K ⟨8, 0⟩
+noncomputable def si16 : SI := siPackQR56K ⟨16, 0⟩
+noncomputable def si32 : SI := siPackQR56K ⟨32, 0⟩
 
 /-! ## 2. Compact `AJ` Helpers -/
 
-@[inline] def iyConst (v : SI) : AJ := ⟨v, fgZero, fhZero⟩
+noncomputable def iyConst (v : SI) : AJ := ⟨v, fgZero, fhZero⟩
 
 @[inline] def iyFgSet (i : Nat) (v : SI) : FG :=
   ⟨if i == 0 then v else .zero, if i == 1 then v else .zero, if i == 2 then v else .zero,
    if i == 3 then v else .zero, if i == 4 then v else .zero, if i == 5 then v else .zero⟩
 
-@[inline] def iyCoord (i : Nat) (yi : SI) : AJ := ⟨yi, iyFgSet i siOne, fhZero⟩
+noncomputable def iyCoord (i : Nat) (yi : SI) : AJ := ⟨yi, iyFgSet i siOne, fhZero⟩
 
-@[inline] def iyAddC (A : AJ) (c : SI) : AJ := ⟨siAddK A.v c, A.g, A.h⟩
+noncomputable def iyAddC (A : AJ) (c : SI) : AJ := ⟨siAddK A.v c, A.g, A.h⟩
 
-@[inline] def iyMul (box : SBox56) (A B : AJ) : AJ :=
+noncomputable def iyMul (box : SBox56) (A B : AJ) : AJ :=
   let (va, pa) := aCalcVBPB box A
   let (vb, pb) := aCalcVBPB box B
   aMulWith A B va pa vb pb
 
-@[inline] def iyQuad (A : AJ) : AJ := aDbl (aDbl A)
+noncomputable def iyQuad (A : AJ) : AJ := aDbl (aDbl A)
 
-@[inline] def iyDx1 (box : SBox56) (a1 a2 a3 a4 a5 a6 : AJ) : AJ :=
+noncomputable def iyDx1 (box : SBox56) (a1 a2 a3 a4 a5 a6 : AJ) : AJ :=
   let m := iyMul box
   let t1 := m a4 (aSub (aAdd (aAdd (aAdd (aSub a2 (aDbl a1)) a3) a5) a6) a4)
   aSub (aSub (aAdd (aAdd t1 (m a2 a5)) (m a3 a6)) (m a3 a5)) (m a2 a6)
 
-@[inline] def iyDx4 (box : SBox56) (a1 a2 a3 a4 a5 a6 : AJ) : AJ :=
+noncomputable def iyDx4 (box : SBox56) (a1 a2 a3 a4 a5 a6 : AJ) : AJ :=
   let m := iyMul box
   let t1 := m a1 (aSub (aAdd (aAdd (aAdd (aSub a2 a1) a3) a5) a6) (aDbl a4))
   aSub (aSub (aAdd (aAdd t1 (m a2 a5)) (m a3 a6)) (m a2 a3)) (m a5 a6)
 
-@[inline] def iyUps (box : SBox56) (a b c : AJ) : AJ :=
+noncomputable def iyUps (box : SBox56) (a b c : AJ) : AJ :=
   let m := iyMul box
   aSub (aSub (aSub (aDbl (aAdd (aAdd (m a b) (m a c)) (m b c))) (m a a)) (m b b)) (m c c)
 
-@[inline] def iyDelta (box : SBox56) (x1 x2 x3 x4 x5 x6 : AJ) : AJ :=
+noncomputable def iyDelta (box : SBox56) (x1 x2 x3 x4 x5 x6 : AJ) : AJ :=
   let m := iyMul box
   let t1 := m (m x1 x4) (aSub (aAdd (aAdd (aAdd (aSub x2 x1) x3) x5) x6) x4)
   let t2 := m (m x2 x5) (aSub (aAdd (aAdd (aAdd (aSub x1 x2) x3) x4) x6) x5)
@@ -84,7 +84,7 @@ def si32 : SI := siPackQR56K ⟨32, 0⟩
   let s4 := m (m x4 x5) x6
   aSub (aSub (aSub (aSub (aAdd (aAdd t1 t2) t3) s1) s2) s3) s4
 
-@[inline] def iyLm (y : AJ) : AJ := iyAddC (aMulK (aNeg y) si25_13) si63_13
+noncomputable def iyLm (y : AJ) : AJ := iyAddC (aMulK (aNeg y) si25_13) si63_13
 
 /-! ## 3. Exact Closed-Form Evaluators for All 4 `IyouSharpV2` Slots -/
 

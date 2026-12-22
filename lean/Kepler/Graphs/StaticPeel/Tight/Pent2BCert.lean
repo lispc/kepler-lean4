@@ -31,38 +31,38 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 8000000
 
-def boxFull : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
+noncomputable def boxFull : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
   vec6 ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2828427124747, 999999999999⟩ ⟨2828427124747, 999999999999⟩ ⟨63, 24⟩⟩
-def boxPin3 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
+noncomputable def boxPin3 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
   vec6 ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2828427124747, 999999999999⟩ ⟨63, 24⟩⟩
-def boxPin35 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
+noncomputable def boxPin35 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
   vec6 ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2828427124747, 999999999999⟩ ⟨2, 0⟩⟩
-def boxPin035 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
+noncomputable def boxPin035 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
   vec6 ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2828427124747, 999999999999⟩ ⟨2, 0⟩⟩
-def boxPin345 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
+noncomputable def boxPin345 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
   vec6 ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩⟩
-def boxPin0345 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
+noncomputable def boxPin0345 : CBox6 := ⟨vec6 ⟨2, 0⟩ ⟨2, 0⟩ ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩,
   vec6 ⟨2, 0⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨63, 24⟩ ⟨2, 0⟩⟩
 
-def aB1 : QR := ⟨107, 249⟩
-def cB1d : QR := ⟨-698157, 1249999⟩
-def cyB1d : Fin 6 → QR := vec6 ⟨0, 0⟩ ⟨57, 999⟩ ⟨-4457, 124999⟩ ⟨0, 0⟩ ⟨-3689, 31249⟩ ⟨0, 0⟩
+noncomputable def aB1 : QR := ⟨107, 249⟩
+noncomputable def cB1d : QR := ⟨-698157, 1249999⟩
+noncomputable def cyB1d : Fin 6 → QR := vec6 ⟨0, 0⟩ ⟨57, 999⟩ ⟨-4457, 124999⟩ ⟨0, 0⟩ ⟨-3689, 31249⟩ ⟨0, 0⟩
 
-def aB2 : QR := ⟨143, 499⟩
-def cB2d : QR := ⟨-8093369, 24999999⟩
-def cyB2d : Fin 6 → QR := vec6 ⟨-19593, 249999⟩ ⟨0, 0⟩ ⟨1791, 124999⟩ ⟨0, 0⟩ ⟨-1843, 31249⟩ ⟨0, 0⟩
+noncomputable def aB2 : QR := ⟨143, 499⟩
+noncomputable def cB2d : QR := ⟨-8093369, 24999999⟩
+noncomputable def cyB2d : Fin 6 → QR := vec6 ⟨-19593, 249999⟩ ⟨0, 0⟩ ⟨1791, 124999⟩ ⟨0, 0⟩ ⟨-1843, 31249⟩ ⟨0, 0⟩
 
-def aB3 : QR := ⟨313, 499⟩
-def cB3 : QR := ⟨-14361729, 24999999⟩
-def cyB3 : Fin 6 → QR := vec6 ⟨59737, 249999⟩ ⟨0, 0⟩ ⟨-13169, 124999⟩ ⟨0, 0⟩ ⟨-6263, 31249⟩ ⟨0, 0⟩
+noncomputable def aB3 : QR := ⟨313, 499⟩
+noncomputable def cB3 : QR := ⟨-14361729, 24999999⟩
+noncomputable def cyB3 : Fin 6 → QR := vec6 ⟨59737, 249999⟩ ⟨0, 0⟩ ⟨-13169, 124999⟩ ⟨0, 0⟩ ⟨-6263, 31249⟩ ⟨0, 0⟩
 
-def aB4 : QR := ⟨39, 249⟩
-def cB4d : QR := ⟨-483583, 999999⟩
-def cyZero : Fin 6 → QR := vec6 ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩
+noncomputable def aB4 : QR := ⟨39, 249⟩
+noncomputable def cB4d : QR := ⟨-483583, 999999⟩
+noncomputable def cyZero : Fin 6 → QR := vec6 ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩
 
 /-! ### Local Analytic `SJet56` Evaluators (`aDih ≠ 0`) -/
 
-def mkUps015AJ (y0 y1 y5 Y0 Y1 Y5 x0 x1 x5 : SI) : AJ :=
+noncomputable def mkUps015AJ (y0 y1 y5 Y0 Y1 Y5 x0 x1 x5 : SI) : AJ :=
   let a := siSubK (siAddK x1 x5) x0
   let b := siSubK (siAddK x0 x5) x1
   let c := siSubK (siAddK x0 x1) x5
@@ -78,7 +78,7 @@ def mkUps015AJ (y0 y1 y5 Y0 Y1 Y5 x0 x1 x5 : SI) : AJ :=
    ⟨h00, h10, h11, .zero, .zero, .zero, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero, h50, h51, .zero, .zero, .zero, h55⟩⟩
 
-def mkUps024AJ (y0 y2 y4 Y0 Y2 Y4 x0 x2 x4 : SI) : AJ :=
+noncomputable def mkUps024AJ (y0 y2 y4 Y0 Y2 Y4 x0 x2 x4 : SI) : AJ :=
   let a := siSubK (siAddK x2 x4) x0
   let b := siSubK (siAddK x0 x4) x2
   let c := siSubK (siAddK x0 x2) x4
@@ -94,7 +94,7 @@ def mkUps024AJ (y0 y2 y4 Y0 Y2 Y4 x0 x2 x4 : SI) : AJ :=
    ⟨h00, .zero, .zero, h20, .zero, h22, .zero, .zero, .zero, .zero,
     h40, .zero, h42, .zero, h44, .zero, .zero, .zero, .zero, .zero, .zero⟩⟩
 
-def mkInvCoordAJ (k : Nat) (yk Yk : SI) : Option AJ :=
+noncomputable def mkInvCoordAJ (k : Nat) (yk Yk : SI) : Option AJ :=
   Option.casesOn (siInvPos56K yk) none fun iv =>
   Option.casesOn (siInvPos56K Yk) none fun iB =>
   let g := siNegK (siMul56K iv iv)
@@ -104,7 +104,7 @@ def mkInvCoordAJ (k : Nat) (yk Yk : SI) : Option AJ :=
     | 1 => ⟨iv, ⟨zv, g, zv, zv, zv, zv⟩, ⟨zv, zv, h, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv⟩⟩
     | _ => ⟨iv, ⟨zv, zv, g, zv, zv, zv⟩, ⟨zv, zv, zv, zv, zv, h, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv, zv⟩⟩)
 
-def evalEulerTaumAAJ (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR) (box : SBox56) :
+noncomputable def evalEulerTaumAAJ (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List QR) (box : SBox56) :
     Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
@@ -155,7 +155,7 @@ def evalEulerTaumAAJ (aDih c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq : List Q
       acc.h⟩
   | _ => none
 
-def mkQuadDiagAJ (x0 x1 x2 x3 x4 x5 y0 y1 y2 y3 y4 y5 : SI) (k0 k1 k2 k3 k4 k5 : SI) : AJ :=
+noncomputable def mkQuadDiagAJ (x0 x1 x2 x3 x4 x5 y0 y1 y2 y3 y4 y5 : SI) (k0 k1 k2 k3 k4 k5 : SI) : AJ :=
   let d0 := siDblK k0; let d1 := siDblK k1; let d2 := siDblK k2
   let d3 := siDblK k3; let d4 := siDblK k4; let d5 := siDblK k5
   ⟨siAddK (siAddK (siAddK (siMul56K k0 x0) (siMul56K k1 x1)) (siMul56K k2 x2))
@@ -164,7 +164,7 @@ def mkQuadDiagAJ (x0 x1 x2 x3 x4 x5 y0 y1 y2 y3 y4 y5 : SI) (k0 k1 k2 k3 k4 k5 :
    ⟨d0, .zero, d1, .zero, .zero, d2, .zero, .zero, .zero, d3,
     .zero, .zero, .zero, .zero, d4, .zero, .zero, .zero, .zero, .zero, d5⟩⟩
 
-def evalDirtyDeriv0AJ (aDih : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalDirtyDeriv0AJ (aDih : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
     let y0 := box.c.c0; let y1 := box.c.c1; let y2 := box.c.c2
@@ -222,7 +222,7 @@ def evalDirtyDeriv0AJ (aDih : QR) (sig : Nat) (sq : List QR) (box : SBox56) : Op
     some (aAddL (aMulKL dih0 lRhoSlope) alg)
   | _ => none
 
-def evalCleanDerivLin2AJ (cLin aDih : QR) (_sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
+noncomputable def evalCleanDerivLin2AJ (cLin aDih : QR) (_sig : Nat) (sq : List QR) (box : SBox56) : Option AJ :=
   match sq with
   | [s0, s1, s2, s3] =>
     let pb := permCycBox 2 box
@@ -247,7 +247,7 @@ def evalCleanDerivLin2AJ (cLin aDih : QR) (_sig : Nat) (sq : List QR) (box : SBo
     some (unpermCycAJ 2 (aAddL y3M ct))
   | _ => none
 
-def checkLeaf2B (ev : Nat → List QR → SBox56 → Option AJ) (cur : CBox6) : LpTreeL2Plus → Bool
+noncomputable def checkLeaf2B (ev : Nat → List QR → SBox56 → Option AJ) (cur : CBox6) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
         (let box := mkSBox56 cur
@@ -262,7 +262,7 @@ def checkLeaf2B (ev : Nat → List QR → SBox56 → Option AJ) (cur : CBox6) : 
          | none => false)
   | _ => false
 
-def checkTree2B (ev : Nat → List QR → SBox56 → Option AJ) : CBox6 → LpTreeL2Plus → Bool
+noncomputable def checkTree2B (ev : Nat → List QR → SBox56 → Option AJ) : CBox6 → LpTreeL2Plus → Bool
   | cur, .k2t tags sqrts => checkLeaf2B ev cur (.k2t tags sqrts)
   | cur, .quad tags sqrts => checkLeaf2B ev cur (.quad tags sqrts)
   | cur, .bisect dim cut l r =>

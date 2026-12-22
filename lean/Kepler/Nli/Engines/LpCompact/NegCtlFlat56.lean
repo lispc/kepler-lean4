@@ -82,7 +82,7 @@ theorem negctl_flat56_dualChol_tampered_vlo :
   decide +kernel
 
 /-- Negative Control 3: direct `verifyDualCholWitness56` rejects tampered negative `root.v.lo` -> `false`. -/
-def negTamperedFlatJet : FlatJet6 :=
+noncomputable def negTamperedFlatJet : FlatJet6 :=
   { (mkConstFlat6 ⟨-1, 1⟩) with isConst := false }
 
 theorem negctl_flat56_verifyDualChol_bad_vlo :

@@ -44,32 +44,32 @@ abbrev FH := AnalyticBase56.FH
 abbrev AJ := AnalyticBase56.AJ
 abbrev J3 := AnalyticBase56.J3
 
-abbrev fgZero : FG := AnalyticBase56.fgZero
-abbrev fhZero : FH := AnalyticBase56.fhZero
-abbrev fgGet := AnalyticBase56.fgGet
-abbrev fhGet := AnalyticBase56.fhGet
-abbrev ajToSJet := AnalyticBase56.ajToSJet
+noncomputable abbrev fgZero : FG := AnalyticBase56.fgZero
+noncomputable abbrev fhZero : FH := AnalyticBase56.fhZero
+noncomputable abbrev fgGet := AnalyticBase56.fgGet
+noncomputable abbrev fhGet := AnalyticBase56.fhGet
+noncomputable abbrev ajToSJet := AnalyticBase56.ajToSJet
 
 /-! ## 2. Exact Zero-Skipping Inflation & Core `AJ` Combinators — Re-exported from `AnalyticBase56.Core` -/
 
-abbrev ziAbsA := AnalyticBase56.ziAbs
-abbrev ziInfA := AnalyticBase56.ziInf
-abbrev ztMulA := AnalyticBase56.ztMul
-abbrev fgNeg := AnalyticBase56.fgNeg
-abbrev fgDbl := AnalyticBase56.fgDbl
-abbrev fhNeg := AnalyticBase56.fhNeg
-abbrev aNeg := AnalyticBase56.aNeg
-abbrev aAdd := AnalyticBase56.aAdd
-abbrev aSub := AnalyticBase56.aSub
-abbrev aMulK := AnalyticBase56.aMulK
-abbrev aDbl := AnalyticBase56.aDbl
-abbrev aCalcVBPB := AnalyticBase56.aCalcVBPB
-abbrev meFA := AnalyticBase56.meF
-abbrev aMulWith := AnalyticBase56.aMulWith
-abbrev aUnary := AnalyticBase56.aUnary
-abbrev aInvPos := AnalyticBase56.aInvPos
-abbrev aSqrt := AnalyticBase56.aSqrt
-abbrev aAtan := AnalyticBase56.aAtan
+noncomputable abbrev ziAbsA := AnalyticBase56.ziAbs
+noncomputable abbrev ziInfA := AnalyticBase56.ziInf
+noncomputable abbrev ztMulA := AnalyticBase56.ztMul
+noncomputable abbrev fgNeg := AnalyticBase56.fgNeg
+noncomputable abbrev fgDbl := AnalyticBase56.fgDbl
+noncomputable abbrev fhNeg := AnalyticBase56.fhNeg
+noncomputable abbrev aNeg := AnalyticBase56.aNeg
+noncomputable abbrev aAdd := AnalyticBase56.aAdd
+noncomputable abbrev aSub := AnalyticBase56.aSub
+noncomputable abbrev aMulK := AnalyticBase56.aMulK
+noncomputable abbrev aDbl := AnalyticBase56.aDbl
+noncomputable abbrev aCalcVBPB := AnalyticBase56.aCalcVBPB
+noncomputable abbrev meFA := AnalyticBase56.meF
+noncomputable abbrev aMulWith := AnalyticBase56.aMulWith
+noncomputable abbrev aUnary := AnalyticBase56.aUnary
+noncomputable abbrev aInvPos := AnalyticBase56.aInvPos
+noncomputable abbrev aSqrt := AnalyticBase56.aSqrt
+noncomputable abbrev aAtan := AnalyticBase56.aAtan
 
 /-! ## 3. Exact 3-Var `invUps3` & Branch-Free `mulAJ3` / `mulAJ2` / `mulAJ1` -/
 
@@ -500,13 +500,13 @@ noncomputable def mkDeltaA (y0 y1 y2 y3 y4 y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X
 
 /-! ## 5. Exact `oxLit7` Constants & Möbius-Cancelled Dihedral Helper -/
 
-abbrev aPi2 : SI := AnalyticBase56.siPi2
-abbrev aPi4 : SI := AnalyticBase56.siPi4
-abbrev a8Mm1 : SI := AnalyticBase56.si8Mm1
-abbrev a4Mm1Pi : SI := AnalyticBase56.si4Mm1Pi
-abbrev aGchi0 : SI := AnalyticBase56.siGchi0
-abbrev aGchi1 : SI := AnalyticBase56.siGchi1
-abbrev aOne : SI := AnalyticBase56.siOne
+noncomputable abbrev aPi2 : SI := AnalyticBase56.siPi2
+noncomputable abbrev aPi4 : SI := AnalyticBase56.siPi4
+noncomputable abbrev a8Mm1 : SI := AnalyticBase56.si8Mm1
+noncomputable abbrev a4Mm1Pi : SI := AnalyticBase56.si4Mm1Pi
+noncomputable abbrev aGchi0 : SI := AnalyticBase56.siGchi0
+noncomputable abbrev aGchi1 : SI := AnalyticBase56.siGchi1
+noncomputable abbrev aOne : SI := AnalyticBase56.siOne
 noncomputable def aC1_12 : SI := siPackQR56K ⟨1, 11⟩
 noncomputable def aC63_25 : SI := siPackQR56K ⟨63, 24⟩
 noncomputable def aCHalf : SI := siPackQR56K ⟨1, 1⟩
@@ -514,7 +514,7 @@ noncomputable def aC63_50 : SI := siPackQR56K ⟨63, 49⟩
 noncomputable def aCBump : SI := siPackQR56K ⟨125000, 106928⟩
 noncomputable def aC2hP : SI := siPackQR56K ⟨6627, 2499⟩
 noncomputable def aC2hMHi : SI := siPackQR56K ⟨15397, 6249⟩
-abbrev aCTwo : SI := AnalyticBase56.siTwo
+noncomputable abbrev aCTwo : SI := AnalyticBase56.siTwo
 
 /-- Möbius-cancelled dihedral jet `dihYPerm k` using `sD` (`sqrt Delta`), `sD_vb`, `sD_pb`, and `dx_opp`:
 - `sm = 0`: `pi/2 + atan(-dx_opp / (2 * y_k * sD))` (1 inv + 1 mul)

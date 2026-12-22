@@ -24,7 +24,7 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 400000
 
-def sVecZeroN : SVec6 := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
+noncomputable def sVecZeroN : SVec6 := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
 
 /-! ## 1. Pure-`Nat` Sign-Magnitude Integer `SN` -/
 
@@ -32,9 +32,9 @@ inductive SN where
   | pos (n : Nat)
   | neg (n : Nat)
 
-@[inline] def snZero : SN := .pos Nat.zero
+noncomputable def snZero : SN := .pos Nat.zero
 
-def snAdd (x y : SN) : SN :=
+noncomputable def snAdd (x y : SN) : SN :=
   SN.casesOn x
     (fun a => SN.casesOn y
       (fun b => .pos (Nat.add a b))
@@ -43,7 +43,7 @@ def snAdd (x y : SN) : SN :=
       (fun b => Bool.casesOn (Nat.ble a b) (.neg (Nat.sub a b)) (.pos (Nat.sub b a)))
       (fun b => .neg (Nat.add a b)))
 
-def snSub (x y : SN) : SN :=
+noncomputable def snSub (x y : SN) : SN :=
   SN.casesOn x
     (fun a => SN.casesOn y
       (fun b => Bool.casesOn (Nat.ble b a) (.neg (Nat.sub b a)) (.pos (Nat.sub a b)))
@@ -52,19 +52,19 @@ def snSub (x y : SN) : SN :=
       (fun b => .neg (Nat.add a b))
       (fun b => Bool.casesOn (Nat.ble a b) (.neg (Nat.sub a b)) (.pos (Nat.sub b a))))
 
-def snMul (x y : SN) : SN :=
+noncomputable def snMul (x y : SN) : SN :=
   SN.casesOn x
     (fun a => SN.casesOn y (fun b => .pos (Nat.mul a b)) (fun b => .neg (Nat.mul a b)))
     (fun a => SN.casesOn y (fun b => .neg (Nat.mul a b)) (fun b => .pos (Nat.mul a b)))
 
-def snMulNat (x : SN) (k : Nat) : SN :=
+noncomputable def snMulNat (x : SN) (k : Nat) : SN :=
   SN.casesOn x (fun a => .pos (Nat.mul a k)) (fun a => .neg (Nat.mul a k))
 
-@[inline] def snAbs (x : SN) : Nat :=
+noncomputable def snAbs (x : SN) : Nat :=
   SN.casesOn x (fun a => a) (fun a => a)
 
 /-- Floor division `floor(x / d)` for `d > 0`. -/
-def snFloorDivPos (x : SN) (d : Nat) : SN :=
+noncomputable def snFloorDivPos (x : SN) (d : Nat) : SN :=
   SN.casesOn x
     (fun a => .pos (Nat.div a d))
     (fun a =>
@@ -72,7 +72,7 @@ def snFloorDivPos (x : SN) (d : Nat) : SN :=
       Bool.casesOn (Nat.beq (Nat.mod a d) Nat.zero) (.neg (Nat.add q (Nat.succ Nat.zero))) (.neg q))
 
 /-- Floor division by `2^56`. -/
-def snFloorShift56 (x : SN) : SN :=
+noncomputable def snFloorShift56 (x : SN) : SN :=
   SN.casesOn x
     (fun a => .pos (Nat.shiftRight a 56))
     (fun a =>
@@ -80,7 +80,7 @@ def snFloorShift56 (x : SN) : SN :=
       Bool.casesOn (Nat.beq (Nat.land a 72057594037927935) Nat.zero) (.neg (Nat.add q (Nat.succ Nat.zero))) (.neg q))
 
 /-- Simultaneous `(floor(x / 2^28), ceil(x / 2^28))` in ONE shift. -/
-def snFloorCeil28 (x : SN) : SN × SN :=
+noncomputable def snFloorCeil28 (x : SN) : SN × SN :=
   SN.casesOn x
     (fun a =>
       let q := Nat.shiftRight a 28
@@ -90,7 +90,7 @@ def snFloorCeil28 (x : SN) : SN × SN :=
       Bool.casesOn (Nat.beq (Nat.land a 268435455) Nat.zero) (.neg (Nat.add q (Nat.succ Nat.zero)), .neg q) (.neg q, .neg q))
 
 /-- Simultaneous `(floor(x / 2^56), ceil(x / 2^56))` in ONE shift. -/
-def snFloorCeil56 (x : SN) : SN × SN :=
+noncomputable def snFloorCeil56 (x : SN) : SN × SN :=
   SN.casesOn x
     (fun a =>
       let q := Nat.shiftRight a 56
@@ -100,29 +100,29 @@ def snFloorCeil56 (x : SN) : SN × SN :=
       Bool.casesOn (Nat.beq (Nat.land a 72057594037927935) Nat.zero) (.neg (Nat.add q (Nat.succ Nat.zero)), .neg q) (.neg q, .neg q))
 
 /-- `max 0 (a - b)` as `Nat`. -/
-@[inline] def snSubPos (a b : SN) : Nat :=
+noncomputable def snSubPos (a b : SN) : Nat :=
   SN.casesOn (snSub a b) (fun n => n) (fun _ => Nat.zero)
 
 /-- `max 0 (max (target - sLo) (sHi - target))` as `Nat`. -/
-def snBracketRes (target sLo sHi : SN) : Nat :=
+noncomputable def snBracketRes (target sLo sHi : SN) : Nat :=
   let d1 := snSubPos target sLo
   let d2 := snSubPos sHi target
   Bool.casesOn (Nat.ble d1 d2) d1 d2
 
-@[inline] def snNatCeilDiv (a b : Nat) : Nat :=
+noncomputable def snNatCeilDiv (a b : Nat) : Nat :=
   Bool.casesOn (Nat.beq a Nat.zero) (Nat.div (Nat.add (Nat.sub a (Nat.succ Nat.zero)) b) b) Nat.zero
 
-@[inline] def snNatCeilShift56 (a : Nat) : Nat :=
+noncomputable def snNatCeilShift56 (a : Nat) : Nat :=
   Bool.casesOn (Nat.beq a Nat.zero) (Nat.add (Nat.shiftRight (Nat.sub a (Nat.succ Nat.zero)) 56) (Nat.succ Nat.zero)) Nat.zero
 
-@[inline] def snNatCeilShift113 (a : Nat) : Nat :=
+noncomputable def snNatCeilShift113 (a : Nat) : Nat :=
   Bool.casesOn (Nat.beq a Nat.zero) (Nat.add (Nat.shiftRight (Nat.sub a (Nat.succ Nat.zero)) 113) (Nat.succ Nat.zero)) Nat.zero
 
-@[inline] def siLoSN (I : SI) : SN :=
+noncomputable def siLoSN (I : SI) : SN :=
   SI.casesOn I (.pos Nat.zero) (fun a _ => .pos a) (fun a _ => .neg a) (fun a _ => .neg a)
 
 /-- Exact `(floor((lo + hi)/2), max (m - lo) (hi - m))` directly on `SI`. -/
-def siMidRad (I : SI) : SN × Nat :=
+noncomputable def siMidRad (I : SI) : SN × Nat :=
   SI.casesOn I (.pos Nat.zero, Nat.zero)
     (fun a b =>
       let m := Nat.shiftRight (Nat.add a b) (Nat.succ Nat.zero)
@@ -138,17 +138,17 @@ def siMidRad (I : SI) : SN × Nat :=
         (.neg (Nat.shiftRight (Nat.add (Nat.sub a b) (Nat.succ Nat.zero)) (Nat.succ Nat.zero)), r)
         (.pos (Nat.shiftRight (Nat.sub b a) (Nat.succ Nat.zero)), r))
 
-def snSubT (a b : SN) (d : Nat) : SN :=
+noncomputable def snSubT (a b : SN) (d : Nat) : SN :=
   snFloorShift56 (snMulNat (snMul a b) d)
 
-@[inline] def snToPosNat? (x : SN) : Option Nat :=
+noncomputable def snToPosNat? (x : SN) : Option Nat :=
   SN.casesOn x
     (fun n => Bool.casesOn (Nat.beq n Nat.zero) (some n) none)
     (fun _ => none)
 
 /-! ## 2. Pure-`Nat` `sCheckDualChol56` Directly on `SBox56` + `SJet56` -/
 
-def sCholCheckCosts
+noncomputable def sCholCheckCosts
     (vLo : Nat)
     (act0 act1 act2 act3 act4 act5 : Bool)
     (w0 w1 w2 w3 w4 w5 : Nat)
@@ -302,7 +302,7 @@ def sCholCheckCosts
      Nat.ble (Nat.add (Nat.add (Nat.add totLin totSh) totQ) (Nat.succ Nat.zero)) vLo)
     false
 
-def sCheckDualChol56 (box : SBox56) (root : SJet56) (lam1024 : Fin 6 → Nat) : Bool :=
+noncomputable def sCheckDualChol56 (box : SBox56) (root : SJet56) (lam1024 : Fin 6 → Nat) : Bool :=
   SI.casesOn root.val false
     (fun vLo _ =>
       let act0 := box.a.a0; let act1 := box.a.a1; let act2 := box.a.a2
@@ -464,7 +464,7 @@ def sCheckDualChol56 (box : SBox56) (root : SJet56) (lam1024 : Fin 6 → Nat) : 
 
 /-! ## 3. Pure-`Nat` `sCheckQuadCert56` & `sCheckMonoDir56` -/
 
-def sQuadCostOne (act : Bool) (wi : Nat) (gi eii : SI) (off : Nat) : SN :=
+noncomputable def sQuadCostOne (act : Bool) (wi : Nat) (gi eii : SI) (off : Nat) : SN :=
   Bool.casesOn act snZero
     (let Gi := siAbsK gi
      let di := snSub (siLoSN eii) (.pos off)
@@ -478,7 +478,7 @@ def sQuadCostOne (act : Bool) (wi : Nat) (gi eii : SI) (off : Nat) : SN :=
        (fun d =>
          .pos (Nat.add (snNatCeilShift56 (Nat.mul Gi wi)) (snNatCeilShift113 (Nat.mul (Nat.mul d wi) wi)))))
 
-def sCheckQuadCert56 (box : SBox56) (root : SJet56) : Bool :=
+noncomputable def sCheckQuadCert56 (box : SBox56) (root : SJet56) : Bool :=
   SI.casesOn root.val false
     (fun vLo _ =>
       let act0 := box.a.a0; let act1 := box.a.a1; let act2 := box.a.a2
@@ -524,7 +524,7 @@ def sCheckQuadCert56 (box : SBox56) (root : SJet56) : Bool :=
     (fun _ _ => false)
     (fun _ _ => false)
 
-def sCheckMonoDir56 (box : SBox56) (root : SJet56) (dim : Fin 6) (toHi : Bool) : Bool :=
+noncomputable def sCheckMonoDir56 (box : SBox56) (root : SJet56) (dim : Fin 6) (toHi : Bool) : Bool :=
   let d := dim.val
   let act : Bool :=
     Bool.casesOn (Nat.ble d 2)

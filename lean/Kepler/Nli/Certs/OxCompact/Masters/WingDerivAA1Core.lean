@@ -138,7 +138,7 @@ def siHiAASN (I : SI) : AASN :=
   | .mix _ hi => .pos hi
 
 /-- Upper bound `AA6` constant on `pi/2 + arctan(t)` for any `t` enclosed by `T`. -/
-def aaDihHiConst (T : AA6) : AA6 :=
+noncomputable def aaDihHiConst (T : AA6) : AA6 :=
   .const (siHiAASN (siAddK aaPi2SI (siAtanValue56K (aaHiToSI T)))) 0
 
 /-! ## 2. Pre-Packed `WingDerivAA1Cfg` & Flat Evaluators -/

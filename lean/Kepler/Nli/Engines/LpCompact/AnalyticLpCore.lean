@@ -50,38 +50,38 @@ abbrev J3 := AnalyticBase56.J3
   | 3, 0 | 0, 3 => h.h30 | 3, 1 | 1, 3 => h.h31 | 3, 2 | 2, 3 => h.h32 | 3, 3 => h.h33
   | 4, 0 | 0, 4 => h.h40 | 4, 1 | 1, 4 => h.h41 | 4, 2 | 2, 4 => h.h42 | 4, 3 | 3, 4 => h.h43 | 4, 4 => h.h44
   | 5, 0 | 0, 5 => h.h50 | 5, 1 | 1, 5 => h.h51 | 5, 2 | 2, 5 => h.h52 | 5, 3 | 3, 5 => h.h53 | 5, 4 | 4, 5 => h.h54 | _, _ => h.h55
-abbrev ajToSJet := AnalyticBase56.ajToSJet
+noncomputable abbrev ajToSJet := AnalyticBase56.ajToSJet
 
 /-! ## 2. Zero-Skipping Inflation & Core `AJ` Combinators — Re-exported from `AnalyticBase56.Core` -/
 
-abbrev ziAbsL := AnalyticBase56.ziAbs
-abbrev ziInfL := AnalyticBase56.ziInf
-abbrev ztMulL := AnalyticBase56.ztMul
-abbrev afgNeg := AnalyticBase56.fgNeg
-abbrev afhNeg := AnalyticBase56.fhNeg
-abbrev aNegL := AnalyticBase56.aNeg
-abbrev aAddL := AnalyticBase56.aAdd
-abbrev aDblL := AnalyticBase56.aDbl
-abbrev aMulKL := AnalyticBase56.aMulK
-abbrev aSubL := AnalyticBase56.aSub
-abbrev aCalcVBPBL := AnalyticBase56.aCalcVBPB
-abbrev meFL := AnalyticBase56.meF
-abbrev aMulWithL := AnalyticBase56.aMulWith
-abbrev aUnaryL := AnalyticBase56.aUnary
-abbrev aInvPosL := AnalyticBase56.aInvPos
-abbrev aSqrtL := AnalyticBase56.aSqrt
-abbrev aAtanL := AnalyticBase56.aAtan
-abbrev aMulByLin1 := AnalyticBase56.aMulByLin1
-abbrev aMulWithNo3 := AnalyticBase56.aMulWithNo3
+noncomputable abbrev ziAbsL := AnalyticBase56.ziAbs
+noncomputable abbrev ziInfL := AnalyticBase56.ziInf
+noncomputable abbrev ztMulL := AnalyticBase56.ztMul
+noncomputable abbrev afgNeg := AnalyticBase56.fgNeg
+noncomputable abbrev afhNeg := AnalyticBase56.fhNeg
+noncomputable abbrev aNegL := AnalyticBase56.aNeg
+noncomputable abbrev aAddL := AnalyticBase56.aAdd
+noncomputable abbrev aDblL := AnalyticBase56.aDbl
+noncomputable abbrev aMulKL := AnalyticBase56.aMulK
+noncomputable abbrev aSubL := AnalyticBase56.aSub
+noncomputable abbrev aCalcVBPBL := AnalyticBase56.aCalcVBPB
+noncomputable abbrev meFL := AnalyticBase56.meF
+noncomputable abbrev aMulWithL := AnalyticBase56.aMulWith
+noncomputable abbrev aUnaryL := AnalyticBase56.aUnary
+noncomputable abbrev aInvPosL := AnalyticBase56.aInvPos
+noncomputable abbrev aSqrtL := AnalyticBase56.aSqrt
+noncomputable abbrev aAtanL := AnalyticBase56.aAtan
+noncomputable abbrev aMulByLin1 := AnalyticBase56.aMulByLin1
+noncomputable abbrev aMulWithNo3 := AnalyticBase56.aMulWithNo3
 
 /-! ## 3. Exact `2^56` Constants & Scalar Horner Chain-Rule Evaluators -/
 
-abbrev lPi2 : SI := AnalyticBase56.siPi2
-abbrev lPi4 : SI := AnalyticBase56.siPi4
-abbrev lSol0 : SI := AnalyticBase56.siSol0
-abbrev lOne : SI := AnalyticBase56.siOne
-abbrev lRhoSlope : SI := AnalyticBase56.siRhoSlope
-abbrev lTwo : SI := AnalyticBase56.siTwo
+noncomputable abbrev lPi2 : SI := AnalyticBase56.siPi2
+noncomputable abbrev lPi4 : SI := AnalyticBase56.siPi4
+noncomputable abbrev lSol0 : SI := AnalyticBase56.siSol0
+noncomputable abbrev lOne : SI := AnalyticBase56.siOne
+noncomputable abbrev lRhoSlope : SI := AnalyticBase56.siRhoSlope
+noncomputable abbrev lTwo : SI := AnalyticBase56.siTwo
 
 -- Exact `siPackQR56K` reciprocal factorials for degree-11 `-sin`, degree-10 `cos`, degree-9 `sin`
 noncomputable def lInv2  : SI := siPackQR56K ⟨1, 1⟩
@@ -288,7 +288,7 @@ noncomputable def mulSu126_135 (box : SBox56) (S1 : J3) (V1 p10 p11 p15 : SI) (S
   (A, vb, pb)
 
 /-- Exact analytic `deltaX4(x0..x5)` using box endpoints `Y0..Y5` for Hessian bounds. -/
-def mkD4AJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) : AJ :=
+noncomputable def mkD4AJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) : AJ :=
   let v := siAddK (siMul56K (siSubK x4 x2) (siSubK x1 x5))
                   (siMul56K x0 (siSubK (siAddK (siAddK x1 x2) (siAddK x4 x5)) (siAddK x0 (siDblK x3))))
   let d0 := siSubK (siAddK (siAddK (siAddK x1 x2) x4) x5) (siAddK (siDblK x0) (siDblK x3))
@@ -399,7 +399,7 @@ noncomputable def evalRhazimCos0AJ (Lc0 : QR) (Ly : Fin 6 → QR) (remQ : QR)
 /-! ## 6. Spec Descriptor & Drop-In `checkLpTreeAnalytic` -/
 
 /-- Exact analytic `Delta(x0..x5)` with phantom-free `dxV` and combined diagonal `-6*d` terms. -/
-def mkDeltaAJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) : AJ :=
+noncomputable def mkDeltaAJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) : AJ :=
   let dxV (a b c d e f : SI) :=
     siAddK (siMul56K (siSubK e c) (siSubK b f))
            (siMul56K a (siSubK (siAddK (siAddK b c) (siAddK e f)) (siAddK a (siDblK d))))
@@ -443,7 +443,7 @@ def mkDeltaAJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3
     dDiag X2 X0 X1 X5 X3 X4⟩⟩
 
 /-- Exact analytic `twoEulerAY(y0..y5)` jet. -/
-def mkTwoEulerAAJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 : SI) : AJ :=
+noncomputable def mkTwoEulerAAJ (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 : SI) : AJ :=
   let a1 := siSubK (siAddK x1 x2) x3
   let a2 := siSubK (siAddK x0 x2) x4
   let a3 := siSubK (siAddK x0 x1) x5
@@ -527,7 +527,7 @@ noncomputable def evalSolTan0AJ (uc0 : QR) (uy : Fin 6 → QR) (remQ : QR) (sq :
   | _ => none
 
 /-- Exact analytic `deltaX4` for cyclic slots `k = 0, 1, 2`. -/
-def mkD4SlotAJ (k : Nat) (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) : AJ :=
+noncomputable def mkD4SlotAJ (k : Nat) (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 X0 X1 X2 X3 X4 X5 : SI) : AJ :=
   let (i1, i2, i3, i4, i5, i6) := cycPerm k
   let pb (f : Nat → SI) := (f i1, f i2, f i3, f i4, f i5, f i6)
   let fy : Nat → SI := fun | 0 => y0 | 1 => y1 | 2 => y2 | 3 => y3 | 4 => y4 | _ => y5
@@ -554,7 +554,7 @@ def mkD4SlotAJ (k : Nat) (y0 y1 y2 y3 y4 y5 Y0 Y1 Y2 Y3 Y4 Y5 x0 x1 x2 x3 x4 x5 
            h.h31, h.h32, h.h30, h.h43, h.h53, h.h33⟩⟩
 
 /-- Möbius-cancelled dihedral jet for slot `k ∈ {0,1,2}` (`sm = 0, 1, 2`). -/
-def evalDihMobiusL (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sDV : SI) (sDP : AFG)
+noncomputable def evalDihMobiusL (box : SBox56) (k : Nat) (yk Yk : SI) (sD : AJ) (sDV : SI) (sDP : AFG)
     (dxOpp : AJ) (sm : Nat) : Option AJ :=
   let den0 := aMulByLin1 (aDblL sD) (siDblK sDV) ⟨siDblK sDP.g0, siDblK sDP.g1, siDblK sDP.g2, siDblK sDP.g3, siDblK sDP.g4, siDblK sDP.g5⟩ k yk lOne Yk
   AnalyticBase56.evalDihMobiusFromDen box den0 dxOpp sm
@@ -605,14 +605,14 @@ noncomputable def evalEulerTaum0AJ (c0 : QR) (cy : Fin 6 → QR) (sig : Nat) (sq
       acc.h⟩
   | _ => none
 
-def permCycBox (slot : Fin 3) (box : SBox56) : SBox56 :=
+noncomputable def permCycBox (slot : Fin 3) (box : SBox56) : SBox56 :=
   let c := box.c; let w := box.w; let a := box.a
   match slot.val with
   | 0 => box
   | 1 => ⟨⟨c.c1, c.c2, c.c0, c.c4, c.c5, c.c3⟩, ⟨w.w1, w.w2, w.w0, w.w4, w.w5, w.w3⟩, ⟨a.a1, a.a2, a.a0, a.a4, a.a5, a.a3⟩⟩
   | _ => ⟨⟨c.c2, c.c0, c.c1, c.c5, c.c3, c.c4⟩, ⟨w.w2, w.w0, w.w1, w.w5, w.w3, w.w4⟩, ⟨a.a2, a.a0, a.a1, a.a5, a.a3, a.a4⟩⟩
 
-def unpermCycAJ (slot : Fin 3) (A : AJ) : AJ :=
+noncomputable def unpermCycAJ (slot : Fin 3) (A : AJ) : AJ :=
   let g := A.g; let h := A.h
   match slot.val with
   | 0 => A
@@ -627,15 +627,15 @@ def unpermCycAJ (slot : Fin 3) (A : AJ) : AJ :=
            h.h51, h.h52, h.h50, h.h54, h.h55,
            h.h31, h.h32, h.h30, h.h43, h.h53, h.h33⟩⟩
 
-def ajFrom3 (v g0 g1 g2 h00 h10 h11 h20 h21 h22 : SI) : AJ :=
+noncomputable def ajFrom3 (v g0 g1 g2 h00 h10 h11 h20 h21 h22 : SI) : AJ :=
   ⟨v, ⟨g0, g1, g2, .zero, .zero, .zero⟩,
    ⟨h00, h10, h11, h20, h21, h22, .zero, .zero, .zero, .zero,
     .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero⟩⟩
 
-def mkY12 (y1 y2 _Y1 _Y2 : SI) : AJ :=
+noncomputable def mkY12 (y1 y2 _Y1 _Y2 : SI) : AJ :=
   ajFrom3 (siMul56K y1 y2) .zero y2 y1 .zero .zero .zero .zero lOne .zero
 
-def mkMMp0 (box : SBox56) :
+noncomputable def mkMMp0 (box : SBox56) :
     (SI × SI × SI × SI × SI × SI × SI × SI × SI × SI × SI × SI ×
      SI × SI × SI × SI × SI × SI × SI × SI × SI × SI × SI × SI) ×
     (AJ × AJ × AJ × AJ × AJ) :=

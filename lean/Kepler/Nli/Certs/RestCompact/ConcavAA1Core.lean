@@ -297,12 +297,12 @@ def siPosB (I : SI) : Bool :=
   | .pos lo _ => Nat.ble 1 lo
   | _ => false
 
-def siDihPerm56 (d : SI) (yk : SI) (inv2sD : SI) : Option SI :=
+noncomputable def siDihPerm56 (d : SI) (yk : SI) (inv2sD : SI) : Option SI :=
   Option.casesOn (siInvPos56K yk) none fun invY =>
     let t := siMul56K (siNegK d) (siMul56K inv2sD invY)
     some (siAddK cPi2 (siAtanValue56K t))
 
-def siDX4 (x0 x1 x2 x3 x4 x5 : SI) : SI :=
+noncomputable def siDX4 (x0 x1 x2 x3 x4 x5 : SI) : SI :=
   let s := siAddK (siAddK (siAddK x0 x1) x2) (siAddK (siAddK x3 x4) x5)
   siAddK (siMul56K (siSubK x4 x2) (siSubK x1 x5))
          (siMul56K x0 (siSubK (siSubK s (siDblK x0)) (siAddK (siDblK x3) x3)))

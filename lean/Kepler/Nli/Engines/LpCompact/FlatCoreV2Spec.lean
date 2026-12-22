@@ -39,29 +39,29 @@ structure FQI where
   hi : Int
   deriving DecidableEq, Repr
 
-def fqiZero : FQI := ⟨0, 0⟩
+noncomputable def fqiZero : FQI := ⟨0, 0⟩
 
-def pSNat56 : Nat := 72057594037927936
-def pSSqNat56 : Nat := 5192296858534827628530496329220096
-def pSCubeNat56 : Nat := 374144419156711147060143317175368453031918731001856
-def atanCut56 : Nat := 31525197391593472      -- (7 * 2^56) / 16
-def halfPiLo56 : Nat := 113187804032455044
-def halfPiHi56 : Nat := 113187804032455045
-def qtrPiLo56 : Nat := 56593902016227522
-def qtrPiHi56 : Nat := 56593902016227523
-def cap2Nat56 : Nat := 46837436124653159
+noncomputable def pSNat56 : Nat := 72057594037927936
+noncomputable def pSSqNat56 : Nat := 5192296858534827628530496329220096
+noncomputable def pSCubeNat56 : Nat := 374144419156711147060143317175368453031918731001856
+noncomputable def atanCut56 : Nat := 31525197391593472      -- (7 * 2^56) / 16
+noncomputable def halfPiLo56 : Nat := 113187804032455044
+noncomputable def halfPiHi56 : Nat := 113187804032455045
+noncomputable def qtrPiLo56 : Nat := 56593902016227522
+noncomputable def qtrPiHi56 : Nat := 56593902016227523
+noncomputable def cap2Nat56 : Nat := 46837436124653159
 
-@[inline] def natCeilShift56 : Nat → Nat
+noncomputable def natCeilShift56 : Nat → Nat
   | 0     => 0
   | n + 1 => Nat.shiftRight n 56 + 1
 
-@[inline] def natCeilShift57 : Nat → Nat
+noncomputable def natCeilShift57 : Nat → Nat
   | 0     => 0
   | n + 1 => Nat.shiftRight n 57 + 1
 
-@[inline] def natCeilDiv (a b : Nat) : Nat := (a + b - 1) / b
+noncomputable def natCeilDiv (a b : Nat) : Nat := (a + b - 1) / b
 
-@[inline] def intIsPos : Int → Bool
+noncomputable def intIsPos : Int → Bool
   | Int.ofNat (_ + 1) => true
   | _                 => false
 
@@ -73,31 +73,31 @@ inductive SI where
   | neg (lo hi : Nat)
   | mix (lo hi : Nat)
 
-@[inline] def siNeg : SI → SI
+noncomputable def siNeg : SI → SI
   | .zero    => .zero
   | .pos a b => .neg b a
   | .neg a b => .pos b a
   | .mix a b => .mix b a
 
-@[inline] def siDbl : SI → SI
+noncomputable def siDbl : SI → SI
   | .zero    => .zero
   | .pos a b => .pos (a + a) (b + b)
   | .neg a b => .neg (a + a) (b + b)
   | .mix a b => .mix (a + a) (b + b)
 
-@[inline] def siAbs : SI → Nat
+noncomputable def siAbs : SI → Nat
   | .zero    => 0
   | .pos _ b => b
   | .neg a _ => a
   | .mix a b => if a ≤ b then b else a
 
-@[inline] def wAbs (w : Nat) : SI → Nat
+noncomputable def wAbs (w : Nat) : SI → Nat
   | .zero    => 0
   | .pos _ b => w * b
   | .neg a _ => w * a
   | .mix a b => w * (if a ≤ b then b else a)
 
-@[inline] def siInflate (I : SI) (r : Nat) : SI :=
+noncomputable def siInflate (I : SI) (r : Nat) : SI :=
   match r with
   | 0 => I
   | _ =>
@@ -107,7 +107,7 @@ inductive SI where
     | .neg a b => if r ≤ b then .neg (a + r) (b - r) else .mix (a + r) (r - b)
     | .mix a b => .mix (a + r) (b + r)
 
-def siAddP (a b : Nat) : SI → SI
+noncomputable def siAddP (a b : Nat) : SI → SI
   | .zero    => .pos a b
   | .pos c d => .pos (a + c) (b + d)
   | .neg c d => if c ≤ a then .pos (a - c) (b - d)
@@ -116,7 +116,7 @@ def siAddP (a b : Nat) : SI → SI
   | .mix c d => if c ≤ a then .pos (a - c) (b + d)
                 else .mix (c - a) (b + d)
 
-def siAddN (a b : Nat) : SI → SI
+noncomputable def siAddN (a b : Nat) : SI → SI
   | .zero    => .neg a b
   | .pos c d => if a ≤ c then .pos (c - a) (d - b)
                 else if d ≤ b then .neg (a - c) (b - d)
@@ -125,38 +125,38 @@ def siAddN (a b : Nat) : SI → SI
   | .mix c d => if d ≤ b then .neg (a + c) (b - d)
                 else .mix (a + c) (d - b)
 
-def siAddM (a b : Nat) : SI → SI
+noncomputable def siAddM (a b : Nat) : SI → SI
   | .zero    => .mix a b
   | .pos c d => if a ≤ c then .pos (c - a) (b + d) else .mix (a - c) (b + d)
   | .neg c d => if b ≤ d then .neg (a + c) (d - b) else .mix (a + c) (b - d)
   | .mix c d => .mix (a + c) (b + d)
 
-def siAdd : SI → SI → SI
+noncomputable def siAdd : SI → SI → SI
   | .zero, J    => J
   | .pos a b, J => siAddP a b J
   | .neg a b, J => siAddN a b J
   | .mix a b, J => siAddM a b J
 
-@[inline] def siSub (I J : SI) : SI :=
+noncomputable def siSub (I J : SI) : SI :=
   match J with
   | .zero    => I
   | .pos c d => siAdd I (.neg d c)
   | .neg c d => siAdd I (.pos d c)
   | .mix c d => siAdd I (.mix d c)
 
-def siMulP56 (a b : Nat) : SI → SI
+noncomputable def siMulP56 (a b : Nat) : SI → SI
   | .zero    => .zero
   | .pos c d => .pos (Nat.shiftRight (a * c) 56) (Nat.shiftRight (b * d) 56 + 1)
   | .neg c d => .neg (Nat.shiftRight (b * c) 56 + 1) (Nat.shiftRight (a * d) 56)
   | .mix c d => .mix (Nat.shiftRight (b * c) 56 + 1) (Nat.shiftRight (b * d) 56 + 1)
 
-def siMulN56 (a b : Nat) : SI → SI
+noncomputable def siMulN56 (a b : Nat) : SI → SI
   | .zero    => .zero
   | .pos c d => .neg (Nat.shiftRight (a * d) 56 + 1) (Nat.shiftRight (b * c) 56)
   | .neg c d => .pos (Nat.shiftRight (b * d) 56) (Nat.shiftRight (a * c) 56 + 1)
   | .mix c d => .mix (Nat.shiftRight (a * d) 56 + 1) (Nat.shiftRight (a * c) 56 + 1)
 
-def siMulM56 (a b : Nat) : SI → SI
+noncomputable def siMulM56 (a b : Nat) : SI → SI
   | .zero    => .zero
   | .pos _ d => .mix (Nat.shiftRight (a * d) 56 + 1) (Nat.shiftRight (b * d) 56 + 1)
   | .neg c _ => .mix (Nat.shiftRight (b * c) 56 + 1) (Nat.shiftRight (a * c) 56 + 1)
@@ -168,19 +168,19 @@ def siMulM56 (a b : Nat) : SI → SI
       .mix (Nat.shiftRight (if p1 ≤ p2 then p2 else p1) 56 + 1)
            (Nat.shiftRight (if q1 ≤ q2 then q2 else q1) 56 + 1)
 
-def siMul56 : SI → SI → SI
+noncomputable def siMul56 : SI → SI → SI
   | .zero, _    => .zero
   | .pos a b, J => siMulP56 a b J
   | .neg a b, J => siMulN56 a b J
   | .mix a b, J => siMulM56 a b J
 
-def siToFQI : SI → FQI
+noncomputable def siToFQI : SI → FQI
   | .zero    => fqiZero
   | .pos a b => ⟨Int.ofNat a, Int.ofNat b⟩
   | .neg a b => ⟨Int.negOfNat a, Int.negOfNat b⟩
   | .mix a b => ⟨Int.negOfNat a, Int.ofNat b⟩
 
-def fqiToSI (I : FQI) : SI :=
+noncomputable def fqiToSI (I : FQI) : SI :=
   match I.lo with
   | Int.ofNat a =>
       match I.hi with
@@ -193,7 +193,7 @@ def fqiToSI (I : FQI) : SI :=
       | Int.ofNat 0 => .neg (a + 1) 0
       | Int.ofNat b => .mix (a + 1) b
 
-def siPackQR56 (q : QR) : SI :=
+noncomputable def siPackQR56 (q : QR) : SI :=
   match q.n with
   | Int.ofNat 0 => .zero
   | Int.ofNat n =>
@@ -213,16 +213,16 @@ def siPackQR56 (q : QR) : SI :=
           let q0 := num / den
           .neg (if num % den == 0 then q0 else q0 + 1) q0
 
-@[inline] def siInv56 : SI → Option SI
+noncomputable def siInv56 : SI → Option SI
   | .pos (l + 1) (h + 1) => some (.pos (pSSqNat56 / (h + 1)) (natCeilDiv pSSqNat56 (l + 1)))
   | .neg (l + 1) (h + 1) => some (.neg (natCeilDiv pSSqNat56 (h + 1)) (pSSqNat56 / (l + 1)))
   | _ => none
 
-@[inline] def siInvPos56 : SI → Option SI
+noncomputable def siInvPos56 : SI → Option SI
   | .pos (l + 1) (h + 1) => some (.pos (pSSqNat56 / (h + 1)) (natCeilDiv pSSqNat56 (l + 1)))
   | _ => none
 
-@[inline] def packQRLoNat56 (q : QR) : Nat :=
+noncomputable def packQRLoNat56 (q : QR) : Nat :=
   match q.n with
   | Int.ofNat n =>
       match q.d with
@@ -230,7 +230,7 @@ def siPackQR56 (q : QR) : SI :=
       | d => (Nat.shiftLeft n 56) / (d + 1)
   | Int.negSucc _ => 0
 
-@[inline] def packQRUpNat56 (q : QR) : Nat :=
+noncomputable def packQRUpNat56 (q : QR) : Nat :=
   match q.n with
   | Int.ofNat 0 => 0
   | Int.ofNat n =>
@@ -239,7 +239,7 @@ def siPackQR56 (q : QR) : SI :=
       | d => natCeilDiv (Nat.shiftLeft n 56) (d + 1)
   | Int.negSucc _ => 0
 
-def siSqrtBr56 (I : SI) (lo hi : QR) : Option SI :=
+noncomputable def siSqrtBr56 (I : SI) (lo hi : QR) : Option SI :=
   match I with
   | .pos il ih =>
       if 0 < il && il ≤ ih && intIsPos lo.n && lo.le hi then
@@ -276,19 +276,19 @@ def siSqrtBr56 (I : SI) (lo hi : QR) : Option SI :=
 
 /-! ## 3. Half-Range Pure-`Nat` Scalar `atan` Directly on `SI` (`t ∈ [0, 7/16]`) -/
 
-def atanCoefLo56 : Nat → Nat
+noncomputable def atanCoefLo56 : Nat → Nat
   | 0 => 72057594037927936 | 1 => 24019198012642645 | 2 => 14411518807585587
   | 3 => 10293942005418276 | 4 => 8006399337547548  | 5 => 6550690367084357
   | 6 => 5542891849071379  | 7 => 4803839602528529  | 8 => 4238682002231055
   | _ => 3792504949364628
 
-def atanCoefHi56 : Nat → Nat
+noncomputable def atanCoefHi56 : Nat → Nat
   | 0 => 72057594037927936 | 1 => 24019198012642646 | 2 => 14411518807585588
   | 3 => 10293942005418277 | 4 => 8006399337547549  | 5 => 6550690367084358
   | 6 => 5542891849071380  | 7 => 4803839602528530  | 8 => 4238682002231056
   | _ => 3792504949364629
 
-def atanPolyLo56 (uLo uHi : Nat) : Nat → Nat → Nat
+noncomputable def atanPolyLo56 (uLo uHi : Nat) : Nat → Nat → Nat
   | 0, _ => 0
   | pairs + 1, k =>
       let restLo := atanPolyLo56 uLo uHi pairs (k + 2)
@@ -297,7 +297,7 @@ def atanPolyLo56 (uLo uHi : Nat) : Nat → Nat → Nat
       let cLo := atanCoefLo56 k
       if prodHi ≤ cLo then cLo - prodHi else 0
 
-def atanPolyHi56 (uLo uHi : Nat) : Nat → Nat → Nat
+noncomputable def atanPolyHi56 (uLo uHi : Nat) : Nat → Nat → Nat
   | 0, k => atanCoefHi56 k
   | pairs + 1, k =>
       let restHi := atanPolyHi56 uLo uHi pairs (k + 2)
@@ -306,15 +306,15 @@ def atanPolyHi56 (uLo uHi : Nat) : Nat → Nat → Nat
       let lo1 := if prodHi ≤ cLo1 then cLo1 - prodHi else 0
       atanCoefHi56 k - Nat.shiftRight (uLo * lo1) 56
 
-@[inline] def atanLoSmall56 (s : Nat) : Nat :=
+noncomputable def atanLoSmall56 (s : Nat) : Nat :=
   let s2 := s * s
   Nat.shiftRight (s * atanPolyLo56 (Nat.shiftRight s2 56) (natCeilShift56 s2) 5 0) 56
 
-@[inline] def atanHiSmall56 (s : Nat) : Nat :=
+noncomputable def atanHiSmall56 (s : Nat) : Nat :=
   let s2 := s * s
   natCeilShift56 (s * atanPolyHi56 (Nat.shiftRight s2 56) (natCeilShift56 s2) 4 0)
 
-def atanLoNonNeg56 (q : Nat) : Nat :=
+noncomputable def atanLoNonNeg56 (q : Nat) : Nat :=
   if q ≤ atanCut56 then atanLoSmall56 q
   else if q ≤ pSNat56 then
     qtrPiLo56 - atanHiSmall56 (natCeilDiv (Nat.shiftLeft (pSNat56 - q) 56) (pSNat56 + q))
@@ -323,7 +323,7 @@ def atanLoNonNeg56 (q : Nat) : Nat :=
   else
     halfPiLo56 - atanHiSmall56 (natCeilDiv pSSqNat56 q)
 
-def atanHiNonNeg56 (q : Nat) : Nat :=
+noncomputable def atanHiNonNeg56 (q : Nat) : Nat :=
   if q ≤ atanCut56 then atanHiSmall56 q
   else if q ≤ pSNat56 then
     qtrPiHi56 - atanLoSmall56 ((Nat.shiftLeft (pSNat56 - q) 56) / (pSNat56 + q))
@@ -332,13 +332,13 @@ def atanHiNonNeg56 (q : Nat) : Nat :=
   else
     halfPiHi56 - atanLoSmall56 (pSSqNat56 / q)
 
-def siAtanValue56 : SI → SI
+noncomputable def siAtanValue56 : SI → SI
   | .zero    => .zero
   | .pos a b => .pos (atanLoNonNeg56 a) (atanHiNonNeg56 b)
   | .neg a b => .neg (atanHiNonNeg56 a) (atanLoNonNeg56 b)
   | .mix a b => .mix (atanHiNonNeg56 a) (atanHiNonNeg56 b)
 
-def siAtanFirst56 (V : SI) : SI :=
+noncomputable def siAtanFirst56 (V : SI) : SI :=
   let R := siAbs V
   let lo := pSCubeNat56 / (pSSqNat56 + R * R)
   let sqMin :=
@@ -348,7 +348,7 @@ def siAtanFirst56 (V : SI) : SI :=
     | _        => 0
   .pos lo (natCeilDiv pSCubeNat56 (pSSqNat56 + sqMin))
 
-def siCapTight56 (VB : SI) : SI :=
+noncomputable def siCapTight56 (VB : SI) : SI :=
   let R := siAbs VB
   let r2 :=
     match VB with
@@ -369,7 +369,7 @@ inductive Tree4 (α : Type) where
   | empty
   | node (val : Option α) (c0 c1 c2 c3 : Tree4 α)
 
-def Tree4.get {α : Type} : Tree4 α → Nat → Option α
+noncomputable def Tree4.get {α : Type} : Tree4 α → Nat → Option α
   | .empty, _ => none
   | .node val c0 c1 c2 c3, i =>
       match i with
@@ -503,12 +503,12 @@ inductive SJet56 where
   | lin   (v : SI) (g : SVec6)
   | full  (v : SI) (g : SVec6) (e : SHess6)
 
-@[inline] def SJet56.val : SJet56 → SI
+noncomputable def SJet56.val : SJet56 → SI
   | .const v    => v
   | .lin v _    => v
   | .full v _ _ => v
 
-def siOne56 : SI := .pos pSNat56 pSNat56
+noncomputable def siOne56 : SI := .pos pSNat56 pSNat56
 
 noncomputable def mkCoordS56 (box : SBox56) (k : Nat) : Option SJet56 :=
   match k with
@@ -522,49 +522,49 @@ noncomputable def mkCoordS56 (box : SBox56) (k : Nat) : Option SJet56 :=
 
 /-! ## 6. Compact Row-Grouped Inflation & Partial Bounds -/
 
-@[inline] def row0Sum (w : SBoxW) (e : SHess6) : Nat :=
+noncomputable def row0Sum (w : SBoxW) (e : SHess6) : Nat :=
   let s012 := wAbs w.w0 e.r012.e00 + wAbs w.w1 e.r012.e10 + wAbs w.w2 e.r012.e20
   let s3 := match e.r3 with | none => 0 | some r => wAbs w.w3 r.e30
   let s4 := match e.r4 with | none => 0 | some r => wAbs w.w4 r.e40
   let s5 := match e.r5 with | none => 0 | some r => wAbs w.w5 r.e50
   natCeilShift56 (s012 + s3 + s4 + s5)
 
-@[inline] def row1Sum (w : SBoxW) (e : SHess6) : Nat :=
+noncomputable def row1Sum (w : SBoxW) (e : SHess6) : Nat :=
   let s012 := wAbs w.w0 e.r012.e10 + wAbs w.w1 e.r012.e11 + wAbs w.w2 e.r012.e21
   let s3 := match e.r3 with | none => 0 | some r => wAbs w.w3 r.e31
   let s4 := match e.r4 with | none => 0 | some r => wAbs w.w4 r.e41
   let s5 := match e.r5 with | none => 0 | some r => wAbs w.w5 r.e51
   natCeilShift56 (s012 + s3 + s4 + s5)
 
-@[inline] def row2Sum (w : SBoxW) (e : SHess6) : Nat :=
+noncomputable def row2Sum (w : SBoxW) (e : SHess6) : Nat :=
   let s012 := wAbs w.w0 e.r012.e20 + wAbs w.w1 e.r012.e21 + wAbs w.w2 e.r012.e22
   let s3 := match e.r3 with | none => 0 | some r => wAbs w.w3 r.e32
   let s4 := match e.r4 with | none => 0 | some r => wAbs w.w4 r.e42
   let s5 := match e.r5 with | none => 0 | some r => wAbs w.w5 r.e52
   natCeilShift56 (s012 + s3 + s4 + s5)
 
-@[inline] def row3Sum (w : SBoxW) (e : SHess6) (r3 : SRow3) : Nat :=
+noncomputable def row3Sum (w : SBoxW) (e : SHess6) (r3 : SRow3) : Nat :=
   let s03 := wAbs w.w0 r3.e30 + wAbs w.w1 r3.e31 + wAbs w.w2 r3.e32 + wAbs w.w3 r3.e33
   let s4 := match e.r4 with | none => 0 | some r => wAbs w.w4 r.e43
   let s5 := match e.r5 with | none => 0 | some r => wAbs w.w5 r.e53
   natCeilShift56 (s03 + s4 + s5)
 
-@[inline] def row4Sum (w : SBoxW) (e : SHess6) (r4 : SRow4) : Nat :=
+noncomputable def row4Sum (w : SBoxW) (e : SHess6) (r4 : SRow4) : Nat :=
   let s04 := wAbs w.w0 r4.e40 + wAbs w.w1 r4.e41 + wAbs w.w2 r4.e42 + wAbs w.w3 r4.e43 + wAbs w.w4 r4.e44
   let s5 := match e.r5 with | none => 0 | some r => wAbs w.w5 r.e54
   natCeilShift56 (s04 + s5)
 
-@[inline] def row5Sum (w : SBoxW) (r5 : SRow5) : Nat :=
+noncomputable def row5Sum (w : SBoxW) (r5 : SRow5) : Nat :=
   natCeilShift56
     (wAbs w.w0 r5.e50 + wAbs w.w1 r5.e51 + wAbs w.w2 r5.e52 +
      wAbs w.w3 r5.e53 + wAbs w.w4 r5.e54 + wAbs w.w5 r5.e55)
 
-@[inline] def gradSum56 (w : SBoxW) (g : SVec6) : Nat :=
+noncomputable def gradSum56 (w : SBoxW) (g : SVec6) : Nat :=
   natCeilShift56
     (wAbs w.w0 g.p0 + wAbs w.w1 g.p1 + wAbs w.w2 g.p2 +
      wAbs w.w3 g.p3 + wAbs w.w4 g.p4 + wAbs w.w5 g.p5)
 
-def hessErr56 (box : SBox56) (e : SHess6) : Nat :=
+noncomputable def hessErr56 (box : SBox56) (e : SHess6) : Nat :=
   let w := box.w
   let a := box.a
   let e0 := if a.a0 then w.w0 * row0Sum w e else 0
@@ -580,12 +580,12 @@ noncomputable def sInfl56 (box : SBox56) : SJet56 → Nat
   | .lin _ g    => gradSum56 box.w g
   | .full _ g e => gradSum56 box.w g + hessErr56 box e
 
-@[inline] def sVB56Spec (box : SBox56) : SJet56 → SI
+noncomputable def sVB56Spec (box : SBox56) : SJet56 → SI
   | .const v    => v
   | .lin v g    => siInflate v (gradSum56 box.w g)
   | .full v g e => siInflate v (gradSum56 box.w g + hessErr56 box e)
 
-def sPB56Spec (box : SBox56) : SJet56 → SVec6
+noncomputable def sPB56Spec (box : SBox56) : SJet56 → SVec6
   | .const _    => ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
   | .lin _ g    => g
   | .full _ g e =>
@@ -600,82 +600,82 @@ def sPB56Spec (box : SBox56) : SJet56 → SVec6
 
 /-! ## 7. Compact `≤ 6`-Field Row Operations -/
 
-@[inline] def addG (a b : SVec6) : SVec6 :=
+noncomputable def addG (a b : SVec6) : SVec6 :=
   ⟨siAdd a.p0 b.p0, siAdd a.p1 b.p1, siAdd a.p2 b.p2,
    siAdd a.p3 b.p3, siAdd a.p4 b.p4, siAdd a.p5 b.p5⟩
 
-@[inline] def subG (a b : SVec6) : SVec6 :=
+noncomputable def subG (a b : SVec6) : SVec6 :=
   ⟨siSub a.p0 b.p0, siSub a.p1 b.p1, siSub a.p2 b.p2,
    siSub a.p3 b.p3, siSub a.p4 b.p4, siSub a.p5 b.p5⟩
 
-@[inline] def negG (b : SVec6) : SVec6 :=
+noncomputable def negG (b : SVec6) : SVec6 :=
   ⟨siNeg b.p0, siNeg b.p1, siNeg b.p2, siNeg b.p3, siNeg b.p4, siNeg b.p5⟩
 
-@[inline] def mulKG (a : SVec6) (c : SI) : SVec6 :=
+noncomputable def mulKG (a : SVec6) (c : SI) : SVec6 :=
   ⟨siMul56 a.p0 c, siMul56 a.p1 c, siMul56 a.p2 c,
    siMul56 a.p3 c, siMul56 a.p4 c, siMul56 a.p5 c⟩
 
-@[inline] def addR012 (a b : SRow012) : SRow012 :=
+noncomputable def addR012 (a b : SRow012) : SRow012 :=
   ⟨siAdd a.e00 b.e00, siAdd a.e10 b.e10, siAdd a.e11 b.e11,
    siAdd a.e20 b.e20, siAdd a.e21 b.e21, siAdd a.e22 b.e22⟩
 
-@[inline] def addR3 : Option SRow3 → Option SRow3 → Option SRow3
+noncomputable def addR3 : Option SRow3 → Option SRow3 → Option SRow3
   | none, y => y | x, none => x
   | some a, some b => some ⟨siAdd a.e30 b.e30, siAdd a.e31 b.e31, siAdd a.e32 b.e32, siAdd a.e33 b.e33⟩
 
-@[inline] def addR4 : Option SRow4 → Option SRow4 → Option SRow4
+noncomputable def addR4 : Option SRow4 → Option SRow4 → Option SRow4
   | none, y => y | x, none => x
   | some a, some b => some ⟨siAdd a.e40 b.e40, siAdd a.e41 b.e41, siAdd a.e42 b.e42, siAdd a.e43 b.e43, siAdd a.e44 b.e44⟩
 
-@[inline] def addR5 : Option SRow5 → Option SRow5 → Option SRow5
+noncomputable def addR5 : Option SRow5 → Option SRow5 → Option SRow5
   | none, y => y | x, none => x
   | some a, some b => some ⟨siAdd a.e50 b.e50, siAdd a.e51 b.e51, siAdd a.e52 b.e52, siAdd a.e53 b.e53, siAdd a.e54 b.e54, siAdd a.e55 b.e55⟩
 
-@[inline] def addH (a b : SHess6) : SHess6 :=
+noncomputable def addH (a b : SHess6) : SHess6 :=
   ⟨addR012 a.r012 b.r012, addR3 a.r3 b.r3, addR4 a.r4 b.r4, addR5 a.r5 b.r5⟩
 
-@[inline] def negR012 (b : SRow012) : SRow012 :=
+noncomputable def negR012 (b : SRow012) : SRow012 :=
   ⟨siNeg b.e00, siNeg b.e10, siNeg b.e11, siNeg b.e20, siNeg b.e21, siNeg b.e22⟩
 
-@[inline] def negR3 : Option SRow3 → Option SRow3
+noncomputable def negR3 : Option SRow3 → Option SRow3
   | none => none | some b => some ⟨siNeg b.e30, siNeg b.e31, siNeg b.e32, siNeg b.e33⟩
 
-@[inline] def negR4 : Option SRow4 → Option SRow4
+noncomputable def negR4 : Option SRow4 → Option SRow4
   | none => none | some b => some ⟨siNeg b.e40, siNeg b.e41, siNeg b.e42, siNeg b.e43, siNeg b.e44⟩
 
-@[inline] def negR5 : Option SRow5 → Option SRow5
+noncomputable def negR5 : Option SRow5 → Option SRow5
   | none => none | some b => some ⟨siNeg b.e50, siNeg b.e51, siNeg b.e52, siNeg b.e53, siNeg b.e54, siNeg b.e55⟩
 
-@[inline] def subR012 (a b : SRow012) : SRow012 :=
+noncomputable def subR012 (a b : SRow012) : SRow012 :=
   ⟨siSub a.e00 b.e00, siSub a.e10 b.e10, siSub a.e11 b.e11,
    siSub a.e20 b.e20, siSub a.e21 b.e21, siSub a.e22 b.e22⟩
 
-@[inline] def subR3 : Option SRow3 → Option SRow3 → Option SRow3
+noncomputable def subR3 : Option SRow3 → Option SRow3 → Option SRow3
   | x, none => x | none, y => negR3 y
   | some a, some b => some ⟨siSub a.e30 b.e30, siSub a.e31 b.e31, siSub a.e32 b.e32, siSub a.e33 b.e33⟩
 
-@[inline] def subR4 : Option SRow4 → Option SRow4 → Option SRow4
+noncomputable def subR4 : Option SRow4 → Option SRow4 → Option SRow4
   | x, none => x | none, y => negR4 y
   | some a, some b => some ⟨siSub a.e40 b.e40, siSub a.e41 b.e41, siSub a.e42 b.e42, siSub a.e43 b.e43, siSub a.e44 b.e44⟩
 
-@[inline] def subR5 : Option SRow5 → Option SRow5 → Option SRow5
+noncomputable def subR5 : Option SRow5 → Option SRow5 → Option SRow5
   | x, none => x | none, y => negR5 y
   | some a, some b => some ⟨siSub a.e50 b.e50, siSub a.e51 b.e51, siSub a.e52 b.e52, siSub a.e53 b.e53, siSub a.e54 b.e54, siSub a.e55 b.e55⟩
 
-@[inline] def subH (a b : SHess6) : SHess6 :=
+noncomputable def subH (a b : SHess6) : SHess6 :=
   ⟨subR012 a.r012 b.r012, subR3 a.r3 b.r3, subR4 a.r4 b.r4, subR5 a.r5 b.r5⟩
 
-@[inline] def negH (b : SHess6) : SHess6 :=
+noncomputable def negH (b : SHess6) : SHess6 :=
   ⟨negR012 b.r012, negR3 b.r3, negR4 b.r4, negR5 b.r5⟩
 
-@[inline] def mulKH (e : SHess6) (c : SI) : SHess6 :=
+noncomputable def mulKH (e : SHess6) (c : SI) : SHess6 :=
   ⟨⟨siMul56 e.r012.e00 c, siMul56 e.r012.e10 c, siMul56 e.r012.e11 c,
     siMul56 e.r012.e20 c, siMul56 e.r012.e21 c, siMul56 e.r012.e22 c⟩,
    match e.r3 with | none => none | some r => some ⟨siMul56 r.e30 c, siMul56 r.e31 c, siMul56 r.e32 c, siMul56 r.e33 c⟩,
    match e.r4 with | none => none | some r => some ⟨siMul56 r.e40 c, siMul56 r.e41 c, siMul56 r.e42 c, siMul56 r.e43 c, siMul56 r.e44 c⟩,
    match e.r5 with | none => none | some r => some ⟨siMul56 r.e50 c, siMul56 r.e51 c, siMul56 r.e52 c, siMul56 r.e53 c, siMul56 r.e54 c, siMul56 r.e55 c⟩⟩
 
-def sAddJet56 : SJet56 → SJet56 → SJet56
+noncomputable def sAddJet56 : SJet56 → SJet56 → SJet56
   | .const av, .const bv          => .const (siAdd av bv)
   | .const av, .lin bv bg         => .lin (siAdd av bv) bg
   | .const av, .full bv bg be     => .full (siAdd av bv) bg be
@@ -686,7 +686,7 @@ def sAddJet56 : SJet56 → SJet56 → SJet56
   | .full av ag ae, .lin bv bg    => .full (siAdd av bv) (addG ag bg) ae
   | .full av ag ae, .full bv bg be => .full (siAdd av bv) (addG ag bg) (addH ae be)
 
-def sSubJet56 : SJet56 → SJet56 → SJet56
+noncomputable def sSubJet56 : SJet56 → SJet56 → SJet56
   | .const av, .const bv          => .const (siSub av bv)
   | .const av, .lin bv bg         => .lin (siSub av bv) (negG bg)
   | .const av, .full bv bg be     => .full (siSub av bv) (negG bg) (negH be)
@@ -697,7 +697,7 @@ def sSubJet56 : SJet56 → SJet56 → SJet56
   | .full av ag ae, .lin bv bg    => .full (siSub av bv) (subG ag bg) ae
   | .full av ag ae, .full bv bg be => .full (siSub av bv) (subG ag bg) (subH ae be)
 
-def sMulJetK56 (A : SJet56) (c : SI) : SJet56 :=
+noncomputable def sMulJetK56 (A : SJet56) (c : SI) : SJet56 :=
   match c with
   | .zero => .const .zero
   | _ =>
@@ -706,17 +706,17 @@ def sMulJetK56 (A : SJet56) (c : SI) : SJet56 :=
     | .lin av ag     => .lin (siMul56 av c) (mulKG ag c)
     | .full av ag ae => .full (siMul56 av c) (mulKG ag c) (mulKH ae c)
 
-@[inline] def sSqE56 (VA ae pai paj : SI) : SI :=
+noncomputable def sSqE56 (VA ae pai paj : SI) : SI :=
   siDbl (siAdd (siMul56 ae VA) (siMul56 pai paj))
 
-def sSqrLinH (a : SBoxA) (g : SVec6) : SHess6 :=
+noncomputable def sSqrLinH (a : SBoxA) (g : SVec6) : SHess6 :=
   ⟨⟨siDbl (siMul56 g.p0 g.p0), siDbl (siMul56 g.p1 g.p0), siDbl (siMul56 g.p1 g.p1),
     siDbl (siMul56 g.p2 g.p0), siDbl (siMul56 g.p2 g.p1), siDbl (siMul56 g.p2 g.p2)⟩,
    if a.a3 then some ⟨siDbl (siMul56 g.p3 g.p0), siDbl (siMul56 g.p3 g.p1), siDbl (siMul56 g.p3 g.p2), siDbl (siMul56 g.p3 g.p3)⟩ else none,
    if a.a4 then some ⟨siDbl (siMul56 g.p4 g.p0), siDbl (siMul56 g.p4 g.p1), siDbl (siMul56 g.p4 g.p2), siDbl (siMul56 g.p4 g.p3), siDbl (siMul56 g.p4 g.p4)⟩ else none,
    if a.a5 then some ⟨siDbl (siMul56 g.p5 g.p0), siDbl (siMul56 g.p5 g.p1), siDbl (siMul56 g.p5 g.p2), siDbl (siMul56 g.p5 g.p3), siDbl (siMul56 g.p5 g.p4), siDbl (siMul56 g.p5 g.p5)⟩ else none⟩
 
-def sSqrFullH (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6) : SHess6 :=
+noncomputable def sSqrFullH (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6) : SHess6 :=
   ⟨⟨sSqE56 VA e.r012.e00 PA.p0 PA.p0, sSqE56 VA e.r012.e10 PA.p1 PA.p0, sSqE56 VA e.r012.e11 PA.p1 PA.p1,
     sSqE56 VA e.r012.e20 PA.p2 PA.p0, sSqE56 VA e.r012.e21 PA.p2 PA.p1, sSqE56 VA e.r012.e22 PA.p2 PA.p2⟩,
    if a.a3 then
@@ -735,7 +735,7 @@ def sSqrFullH (a : SBoxA) (VA : SI) (PA : SVec6) (e : SHess6) : SHess6 :=
      | none => some ⟨siDbl (siMul56 PA.p5 PA.p0), siDbl (siMul56 PA.p5 PA.p1), siDbl (siMul56 PA.p5 PA.p2), siDbl (siMul56 PA.p5 PA.p3), siDbl (siMul56 PA.p5 PA.p4), siDbl (siMul56 PA.p5 PA.p5)⟩
    else none⟩
 
-def sSqrJet56 (box : SBox56) : SJet56 → SJet56
+noncomputable def sSqrJet56 (box : SBox56) : SJet56 → SJet56
   | .const v => .const (siMul56 v v)
   | .lin v g =>
       .full (siMul56 v v)
@@ -749,7 +749,7 @@ def sSqrJet56 (box : SBox56) : SJet56 → SJet56
          siDbl (siMul56 g.p3 v), siDbl (siMul56 g.p4 v), siDbl (siMul56 g.p5 v)⟩
         (sSqrFullH box.a (sVB56Spec box A) (sPB56Spec box A) e)
 
-@[inline] def sMulG56 (av bv : SI) (ag bg : SVec6) : SVec6 :=
+noncomputable def sMulG56 (av bv : SI) (ag bg : SVec6) : SVec6 :=
   ⟨siAdd (siMul56 bg.p0 av) (siMul56 ag.p0 bv),
    siAdd (siMul56 bg.p1 av) (siMul56 ag.p1 bv),
    siAdd (siMul56 bg.p2 av) (siMul56 ag.p2 bv),
@@ -757,27 +757,27 @@ def sSqrJet56 (box : SBox56) : SJet56 → SJet56
    siAdd (siMul56 bg.p4 av) (siMul56 ag.p4 bv),
    siAdd (siMul56 bg.p5 av) (siMul56 ag.p5 bv)⟩
 
-@[inline] def sMulE56 (VA VB ae be pai paj pbi pbj : SI) : SI :=
+noncomputable def sMulE56 (VA VB ae be pai paj pbi pbj : SI) : SI :=
   siAdd (siAdd (siMul56 be VA) (siMul56 pbi paj))
         (siAdd (siMul56 ae VB) (siMul56 pai pbj))
 
-@[inline] def sMulELin56 (pai paj pbi pbj : SI) : SI :=
+noncomputable def sMulELin56 (pai paj pbi pbj : SI) : SI :=
   siAdd (siMul56 pbi paj) (siMul56 pai pbj)
 
-def sMulLinH (a : SBoxA) (PA PB : SVec6) : SHess6 :=
+noncomputable def sMulLinH (a : SBoxA) (PA PB : SVec6) : SHess6 :=
   ⟨⟨sMulELin56 PA.p0 PA.p0 PB.p0 PB.p0, sMulELin56 PA.p1 PA.p0 PB.p1 PB.p0, sMulELin56 PA.p1 PA.p1 PB.p1 PB.p1,
     sMulELin56 PA.p2 PA.p0 PB.p2 PB.p0, sMulELin56 PA.p2 PA.p1 PB.p2 PB.p1, sMulELin56 PA.p2 PA.p2 PB.p2 PB.p2⟩,
    if a.a3 then some ⟨sMulELin56 PA.p3 PA.p0 PB.p3 PB.p0, sMulELin56 PA.p3 PA.p1 PB.p3 PB.p1, sMulELin56 PA.p3 PA.p2 PB.p3 PB.p2, sMulELin56 PA.p3 PA.p3 PB.p3 PB.p3⟩ else none,
    if a.a4 then some ⟨sMulELin56 PA.p4 PA.p0 PB.p4 PB.p0, sMulELin56 PA.p4 PA.p1 PB.p4 PB.p1, sMulELin56 PA.p4 PA.p2 PB.p4 PB.p2, sMulELin56 PA.p4 PA.p3 PB.p4 PB.p3, sMulELin56 PA.p4 PA.p4 PB.p4 PB.p4⟩ else none,
    if a.a5 then some ⟨sMulELin56 PA.p5 PA.p0 PB.p5 PB.p0, sMulELin56 PA.p5 PA.p1 PB.p5 PB.p1, sMulELin56 PA.p5 PA.p2 PB.p5 PB.p2, sMulELin56 PA.p5 PA.p3 PB.p5 PB.p3, sMulELin56 PA.p5 PA.p4 PB.p5 PB.p4, sMulELin56 PA.p5 PA.p5 PB.p5 PB.p5⟩ else none⟩
 
-def sRow3Zero : SRow3 := ⟨.zero, .zero, .zero, .zero⟩
-def sRow4Zero : SRow4 := ⟨.zero, .zero, .zero, .zero, .zero⟩
-def sRow5Zero : SRow5 := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
-def sRow012Zero : SRow012 := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
-def sHessZero : SHess6 := ⟨sRow012Zero, none, none, none⟩
+noncomputable def sRow3Zero : SRow3 := ⟨.zero, .zero, .zero, .zero⟩
+noncomputable def sRow4Zero : SRow4 := ⟨.zero, .zero, .zero, .zero, .zero⟩
+noncomputable def sRow5Zero : SRow5 := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
+noncomputable def sRow012Zero : SRow012 := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
+noncomputable def sHessZero : SHess6 := ⟨sRow012Zero, none, none, none⟩
 
-def sMulFullH (a : SBoxA) (VA VB : SI) (PA PB : SVec6) (ae be : SHess6) : SHess6 :=
+noncomputable def sMulFullH (a : SBoxA) (VA VB : SI) (PA PB : SVec6) (ae be : SHess6) : SHess6 :=
   let a0 := ae.r012; let b0 := be.r012
   ⟨⟨sMulE56 VA VB a0.e00 b0.e00 PA.p0 PA.p0 PB.p0 PB.p0,
     sMulE56 VA VB a0.e10 b0.e10 PA.p1 PA.p0 PB.p1 PB.p0, sMulE56 VA VB a0.e11 b0.e11 PA.p1 PA.p1 PB.p1 PB.p1,
@@ -808,7 +808,7 @@ def sMulFullH (a : SBoxA) (VA VB : SI) (PA PB : SVec6) (ae be : SHess6) : SHess6
            sMulE56 VA VB ra.e55 rb.e55 PA.p5 PA.p5 PB.p5 PB.p5⟩
    else none⟩
 
-def sMulJetS56 (box : SBox56) : SJet56 → SJet56 → SJet56
+noncomputable def sMulJetS56 (box : SBox56) : SJet56 → SJet56 → SJet56
   | .const av, B => sMulJetK56 B av
   | A, .const bv => sMulJetK56 A bv
   | .lin av ag, .lin bv bg =>
@@ -826,17 +826,17 @@ def sMulJetS56 (box : SBox56) : SJet56 → SJet56 → SJet56
       .full (siMul56 av bv) (sMulG56 av bv ag bg)
         (sMulFullH box.a (sVB56Spec box A) (sVB56Spec box B) (sPB56Spec box A) (sPB56Spec box B) ae be)
 
-def sUnaryLinH (a : SBoxA) (S g : SVec6) : SHess6 :=
+noncomputable def sUnaryLinH (a : SBoxA) (S g : SVec6) : SHess6 :=
   ⟨⟨siMul56 S.p0 g.p0, siMul56 S.p0 g.p1, siMul56 S.p1 g.p1,
     siMul56 S.p0 g.p2, siMul56 S.p1 g.p2, siMul56 S.p2 g.p2⟩,
    if a.a3 then some ⟨siMul56 S.p0 g.p3, siMul56 S.p1 g.p3, siMul56 S.p2 g.p3, siMul56 S.p3 g.p3⟩ else none,
    if a.a4 then some ⟨siMul56 S.p0 g.p4, siMul56 S.p1 g.p4, siMul56 S.p2 g.p4, siMul56 S.p3 g.p4, siMul56 S.p4 g.p4⟩ else none,
    if a.a5 then some ⟨siMul56 S.p0 g.p5, siMul56 S.p1 g.p5, siMul56 S.p2 g.p5, siMul56 S.p3 g.p5, siMul56 S.p4 g.p5, siMul56 S.p5 g.p5⟩ else none⟩
 
-@[inline] def sUEH56 (uFb ae pai sj : SI) : SI :=
+noncomputable def sUEH56 (uFb ae pai sj : SI) : SI :=
   siAdd (siMul56 sj pai) (siMul56 ae uFb)
 
-def sUnaryFullH (a : SBoxA) (uFb : SI) (S PA : SVec6) (e : SHess6) : SHess6 :=
+noncomputable def sUnaryFullH (a : SBoxA) (uFb : SI) (S PA : SVec6) (e : SHess6) : SHess6 :=
   ⟨⟨sUEH56 uFb e.r012.e00 PA.p0 S.p0, sUEH56 uFb e.r012.e10 PA.p1 S.p0, sUEH56 uFb e.r012.e11 PA.p1 S.p1,
     sUEH56 uFb e.r012.e20 PA.p2 S.p0, sUEH56 uFb e.r012.e21 PA.p2 S.p1, sUEH56 uFb e.r012.e22 PA.p2 S.p2⟩,
    if a.a3 then
@@ -852,7 +852,7 @@ def sUnaryFullH (a : SBoxA) (uFb : SI) (S PA : SVec6) (e : SHess6) : SHess6 :=
      some ⟨sUEH56 uFb r.e50 PA.p5 S.p0, sUEH56 uFb r.e51 PA.p5 S.p1, sUEH56 uFb r.e52 PA.p5 S.p2, sUEH56 uFb r.e53 PA.p5 S.p3, sUEH56 uFb r.e54 PA.p5 S.p4, sUEH56 uFb r.e55 PA.p5 S.p5⟩
    else none⟩
 
-def sUnaryJet56 (box : SBox56) (A : SJet56) (uV uFv uFb uSb : SI) : SJet56 :=
+noncomputable def sUnaryJet56 (box : SBox56) (A : SJet56) (uV uFv uFb uSb : SI) : SJet56 :=
   match A with
   | .const _ => .const uV
   | .lin _ g => .full uV (mulKG g uFv) (sUnaryLinH box.a (mulKG g uSb) g)
@@ -860,7 +860,7 @@ def sUnaryJet56 (box : SBox56) (A : SJet56) (uV uFv uFb uSb : SI) : SJet56 :=
       let PA := sPB56Spec box A
       .full uV (mulKG g uFv) (sUnaryFullH box.a uFb (mulKG PA uSb) PA e)
 
-def sInvJet56 (invPosOnly : Bool) (box : SBox56) (A : SJet56) : Option SJet56 :=
+noncomputable def sInvJet56 (invPosOnly : Bool) (box : SBox56) (A : SJet56) : Option SJet56 :=
   let inv := if invPosOnly then siInvPos56 else siInv56
   match A with
   | .const v => match inv v with | some r => some (.const r) | none => none
@@ -888,7 +888,7 @@ noncomputable def sAtanJet56 (box : SBox56) (A : SJet56) : Option SJet56 :=
 
 /-! ## 8. Tag-7 Literal Tables (`lpLit7S56`, `oxLit7S56`) & `Tree4` DAG Evaluator -/
 
-def lpLit7S56 (nd : NNode 6) : Option SJet56 :=
+noncomputable def lpLit7S56 (nd : NNode 6) : Option SJet56 :=
   match nd.a with
   | 0 => some (.const (.pos 113187804032455044 113187804032455045))
   | 1 => some (.const (.pos 56593902016227522 56593902016227523))
@@ -899,7 +899,7 @@ def lpLit7S56 (nd : NNode 6) : Option SJet56 :=
   | 6 => some (.const (.pos 203809653520811024 203809653520883082))
   | _ => none
 
-def oxLit7S56 (nd : NNode 6) : Option SJet56 :=
+noncomputable def oxLit7S56 (nd : NNode 6) : Option SJet56 :=
   match nd.a with
   | 0 => some (.const (.pos 113187804032455044 113187804032455045))
   | 1 => some (.const (.pos 56593902016227522 56593902016227523))

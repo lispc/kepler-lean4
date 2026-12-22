@@ -27,10 +27,10 @@ open OxI
 set_option autoImplicit false
 
 /-- Exact `2^56`-scaled `SI` constant `2` (re-exported from `AnalyticBase56.Core`). -/
-abbrev tetraSiTwo56 : SI := AnalyticBase56.siTwo
+noncomputable abbrev tetraSiTwo56 : SI := AnalyticBase56.siTwo
 
 /-- Multiply an `SI` enclosure by `4` via two exact doublings (`siDblK`). -/
-abbrev siQuadK := AnalyticBase56.siQuadK
+noncomputable abbrev siQuadK := AnalyticBase56.siQuadK
 
 /-- Precomputed exact center & box-inflated `SI` quantities for analytic tetrahedron jets. -/
 structure TetraPre56 where

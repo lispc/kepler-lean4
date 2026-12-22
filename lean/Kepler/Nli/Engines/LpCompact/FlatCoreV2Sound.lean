@@ -43,7 +43,7 @@ def SVec6.get (g : SVec6) : Fin 6 → SI
   | ⟨0, _⟩ => g.p0 | ⟨1, _⟩ => g.p1 | ⟨2, _⟩ => g.p2
   | ⟨3, _⟩ => g.p3 | ⟨4, _⟩ => g.p4 | ⟨5, _⟩ => g.p5
 
-def SHess6.get (e : SHess6) (i j : Fin 6) : SI :=
+noncomputable def SHess6.get (e : SHess6) (i j : Fin 6) : SI :=
   match i.val, j.val with
   | 0, 0 => e.r012.e00
   | 1, 0 | 0, 1 => e.r012.e10 | 1, 1 => e.r012.e11
@@ -63,7 +63,7 @@ def SJet56.getG : SJet56 → Fin 6 → SI
   | .lin _ g, i    => g.get i
   | .full _ g _, i => g.get i
 
-def SJet56.getE : SJet56 → Fin 6 → Fin 6 → SI
+noncomputable def SJet56.getE : SJet56 → Fin 6 → Fin 6 → SI
   | .const _, _, _    => .zero
   | .lin _ _, _, _    => .zero
   | .full _ _ e, i, j => e.get i j

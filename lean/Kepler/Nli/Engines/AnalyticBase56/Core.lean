@@ -75,14 +75,14 @@ structure J3 where
   hcb : SI
   hcc : SI
 
-def fgZero : FG := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
-def fhZero : FH := ⟨.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero,
+noncomputable def fgZero : FG := ⟨.zero, .zero, .zero, .zero, .zero, .zero⟩
+noncomputable def fhZero : FH := ⟨.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero,
                     .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero⟩
 
-@[inline] def fgGet (g : FG) (i : Fin 6) : SI :=
+noncomputable def fgGet (g : FG) (i : Fin 6) : SI :=
   match i.val with | 0 => g.g0 | 1 => g.g1 | 2 => g.g2 | 3 => g.g3 | 4 => g.g4 | _ => g.g5
 
-@[inline] def fhGet (h : FH) (i j : Fin 6) : SI :=
+noncomputable def fhGet (h : FH) (i j : Fin 6) : SI :=
   match i.val, j.val with
   | 0, 0 => h.h00
   | 1, 0 | 0, 1 => h.h10 | 1, 1 => h.h11
@@ -92,7 +92,7 @@ def fhZero : FH := ⟨.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .z
   | 5, 0 | 0, 5 => h.h50 | 5, 1 | 1, 5 => h.h51 | 5, 2 | 2, 5 => h.h52 | 5, 3 | 3, 5 => h.h53 | 5, 4 | 4, 5 => h.h54 | _, _ => h.h55
 
 /-- Convert flat `AJ` to `SJet56` at the root (exact zero-cost leaf reuse). -/
-def ajToSJet (box : SBox56) (A : AJ) : SJet56 :=
+noncomputable def ajToSJet (box : SBox56) (A : AJ) : SJet56 :=
   let g := A.g; let h := A.h
   .full A.v ⟨g.g0, g.g1, g.g2, g.g3, g.g4, g.g5⟩
     ⟨⟨h.h00, h.h10, h.h11, h.h20, h.h21, h.h22⟩,
@@ -102,26 +102,26 @@ def ajToSJet (box : SBox56) (A : AJ) : SJet56 :=
 
 /-! ## 2. Exact `2^56` Shared `SI` Constants -/
 
-def siPi2 : SI := .pos halfPiLo56 halfPiHi56
-def siPi4 : SI := .pos qtrPiLo56 qtrPiHi56
-def si8Mm1 : SI := .pos 583424877518364384 583424912509532049
-def si4Mm1Pi : SI := .pos 92854953177363685 92854958754621464
-def siGchi0 : SI := .pos 70255454806503499 70255465132911015
-def siGchi1 : SI := .pos 8968053024488273 8968054909071502
-def siSol0 : SI := .pos 39724313675525148 39724313963755525
-def siRhoSlope : SI := .pos 24316618734433944 24316619011578537
-def siOne : SI := siOne56
-def siTwo : SI := .pos 144115188075855872 144115188075855872
+noncomputable def siPi2 : SI := .pos halfPiLo56 halfPiHi56
+noncomputable def siPi4 : SI := .pos qtrPiLo56 qtrPiHi56
+noncomputable def si8Mm1 : SI := .pos 583424877518364384 583424912509532049
+noncomputable def si4Mm1Pi : SI := .pos 92854953177363685 92854958754621464
+noncomputable def siGchi0 : SI := .pos 70255454806503499 70255465132911015
+noncomputable def siGchi1 : SI := .pos 8968053024488273 8968054909071502
+noncomputable def siSol0 : SI := .pos 39724313675525148 39724313963755525
+noncomputable def siRhoSlope : SI := .pos 24316618734433944 24316619011578537
+noncomputable def siOne : SI := siOne56
+noncomputable def siTwo : SI := .pos 144115188075855872 144115188075855872
 
 /-- Multiply an `SI` enclosure by `4` via two exact doublings (`siDblK`). -/
-@[inline] def siQuadK (I : SI) : SI := siDblK (siDblK I)
+noncomputable def siQuadK (I : SI) : SI := siDblK (siDblK I)
 
 /-! ## 3. Exact Zero-Skipping Inflation & Core `AJ` Combinators -/
 
-@[inline] def ziAbs (a : SI) : Nat :=
+noncomputable def ziAbs (a : SI) : Nat :=
   SI.casesOn a 0 (fun _ b => b) (fun a _ => a) (fun a b => Bool.casesOn (Nat.ble a b) a b)
 
-@[inline] def ziInf (v : SI) (r : Nat) : SI :=
+noncomputable def ziInf (v : SI) (r : Nat) : SI :=
   Bool.casesOn (Nat.beq r 0)
     (SI.casesOn v (.mix r r)
       (fun a b => Bool.casesOn (Nat.ble r a) (.mix (Nat.sub r a) (Nat.add b r)) (.pos (Nat.sub a r) (Nat.add b r)))
@@ -129,24 +129,24 @@ def siTwo : SI := .pos 144115188075855872 144115188075855872
       (fun a b => .mix (Nat.add a r) (Nat.add b r)))
     v
 
-@[inline] def ztMul (a w : Nat) : Nat :=
+noncomputable def ztMul (a w : Nat) : Nat :=
   Bool.casesOn (Nat.beq a 0) (Nat.add (Nat.shiftRight (Nat.mul a w) 56) 1) 0
 
-@[inline] def fgNeg (g : FG) : FG :=
+noncomputable def fgNeg (g : FG) : FG :=
   ⟨siNegK g.g0, siNegK g.g1, siNegK g.g2, siNegK g.g3, siNegK g.g4, siNegK g.g5⟩
 
-@[inline] def fgDbl (g : FG) : FG :=
+noncomputable def fgDbl (g : FG) : FG :=
   ⟨siDblK g.g0, siDblK g.g1, siDblK g.g2, siDblK g.g3, siDblK g.g4, siDblK g.g5⟩
 
-@[inline] def fhNeg (h : FH) : FH :=
+noncomputable def fhNeg (h : FH) : FH :=
   ⟨siNegK h.h00, siNegK h.h10, siNegK h.h11, siNegK h.h20, siNegK h.h21, siNegK h.h22,
    siNegK h.h30, siNegK h.h31, siNegK h.h32, siNegK h.h33,
    siNegK h.h40, siNegK h.h41, siNegK h.h42, siNegK h.h43, siNegK h.h44,
    siNegK h.h50, siNegK h.h51, siNegK h.h52, siNegK h.h53, siNegK h.h54, siNegK h.h55⟩
 
-def aNeg (A : AJ) : AJ := ⟨siNegK A.v, fgNeg A.g, fhNeg A.h⟩
+noncomputable def aNeg (A : AJ) : AJ := ⟨siNegK A.v, fgNeg A.g, fhNeg A.h⟩
 
-def aAdd (A B : AJ) : AJ :=
+noncomputable def aAdd (A B : AJ) : AJ :=
   let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
   ⟨siAddK A.v B.v,
    ⟨siAddK ag.g0 bg.g0, siAddK ag.g1 bg.g1, siAddK ag.g2 bg.g2, siAddK ag.g3 bg.g3, siAddK ag.g4 bg.g4, siAddK ag.g5 bg.g5⟩,
@@ -155,7 +155,7 @@ def aAdd (A B : AJ) : AJ :=
     siAddK ah.h40 bh.h40, siAddK ah.h41 bh.h41, siAddK ah.h42 bh.h42, siAddK ah.h43 bh.h43, siAddK ah.h44 bh.h44,
     siAddK ah.h50 bh.h50, siAddK ah.h51 bh.h51, siAddK ah.h52 bh.h52, siAddK ah.h53 bh.h53, siAddK ah.h54 bh.h54, siAddK ah.h55 bh.h55⟩⟩
 
-def aSub (A B : AJ) : AJ :=
+noncomputable def aSub (A B : AJ) : AJ :=
   let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
   ⟨siSubK A.v B.v,
    ⟨siSubK ag.g0 bg.g0, siSubK ag.g1 bg.g1, siSubK ag.g2 bg.g2, siSubK ag.g3 bg.g3, siSubK ag.g4 bg.g4, siSubK ag.g5 bg.g5⟩,
@@ -164,7 +164,7 @@ def aSub (A B : AJ) : AJ :=
     siSubK ah.h40 bh.h40, siSubK ah.h41 bh.h41, siSubK ah.h42 bh.h42, siSubK ah.h43 bh.h43, siSubK ah.h44 bh.h44,
     siSubK ah.h50 bh.h50, siSubK ah.h51 bh.h51, siSubK ah.h52 bh.h52, siSubK ah.h53 bh.h53, siSubK ah.h54 bh.h54, siSubK ah.h55 bh.h55⟩⟩
 
-def aMulK (A : AJ) (k : SI) : AJ :=
+noncomputable def aMulK (A : AJ) (k : SI) : AJ :=
   let ag := A.g; let ah := A.h
   ⟨siMul56K A.v k,
    ⟨siMul56K ag.g0 k, siMul56K ag.g1 k, siMul56K ag.g2 k, siMul56K ag.g3 k, siMul56K ag.g4 k, siMul56K ag.g5 k⟩,
@@ -173,7 +173,7 @@ def aMulK (A : AJ) (k : SI) : AJ :=
     siMul56K ah.h40 k, siMul56K ah.h41 k, siMul56K ah.h42 k, siMul56K ah.h43 k, siMul56K ah.h44 k,
     siMul56K ah.h50 k, siMul56K ah.h51 k, siMul56K ah.h52 k, siMul56K ah.h53 k, siMul56K ah.h54 k, siMul56K ah.h55 k⟩⟩
 
-@[inline] def aDbl (A : AJ) : AJ :=
+noncomputable def aDbl (A : AJ) : AJ :=
   let ag := A.g; let ah := A.h
   ⟨siDblK A.v, fgDbl ag,
    ⟨siDblK ah.h00, siDblK ah.h10, siDblK ah.h11, siDblK ah.h20, siDblK ah.h21, siDblK ah.h22,
@@ -181,7 +181,7 @@ def aMulK (A : AJ) (k : SI) : AJ :=
     siDblK ah.h40, siDblK ah.h41, siDblK ah.h42, siDblK ah.h43, siDblK ah.h44,
     siDblK ah.h50, siDblK ah.h51, siDblK ah.h52, siDblK ah.h53, siDblK ah.h54, siDblK ah.h55⟩⟩
 
-def aCalcVBPB (box : SBox56) (A : AJ) : SI × FG :=
+noncomputable def aCalcVBPB (box : SBox56) (A : AJ) : SI × FG :=
   let w0 := box.w.w0; let w1 := box.w.w1; let w2 := box.w.w2
   let w3 := box.w.w3; let w4 := box.w.w4; let w5 := box.w.w5
   let h := A.h; let g := A.g
@@ -201,10 +201,10 @@ def aCalcVBPB (box : SBox56) (A : AJ) : SI × FG :=
   (ziInf A.v (Nat.add gl (Nat.shiftRight (Nat.add q 1) 1)),
    ⟨ziInf g.g0 r0, ziInf g.g1 r1, ziInf g.g2 r2, ziInf g.g3 r3, ziInf g.g4 r4, ziInf g.g5 r5⟩)
 
-@[inline] def meF (VA VB ae be pai paj pbi pbj : SI) : SI :=
+noncomputable def meF (VA VB ae be pai paj pbi pbj : SI) : SI :=
   siAddK (siAddK (siMul56K be VA) (siMul56K pbi paj)) (siAddK (siMul56K ae VB) (siMul56K pai pbj))
 
-def aMulWith (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
+noncomputable def aMulWith (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
   let av := A.v; let bv := B.v; let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
   ⟨siMul56K av bv,
    ⟨siAddK (siMul56K bg.g0 av) (siMul56K ag.g0 bv), siAddK (siMul56K bg.g1 av) (siMul56K ag.g1 bv),
@@ -216,7 +216,7 @@ def aMulWith (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
     meF VA VB ah.h40 bh.h40 PA.g4 PA.g0 PB.g4 PB.g0, meF VA VB ah.h41 bh.h41 PA.g4 PA.g1 PB.g4 PB.g1, meF VA VB ah.h42 bh.h42 PA.g4 PA.g2 PB.g4 PB.g2, meF VA VB ah.h43 bh.h43 PA.g4 PA.g3 PB.g4 PB.g3, meF VA VB ah.h44 bh.h44 PA.g4 PA.g4 PB.g4 PB.g4,
     meF VA VB ah.h50 bh.h50 PA.g5 PA.g0 PB.g5 PB.g0, meF VA VB ah.h51 bh.h51 PA.g5 PA.g1 PB.g5 PB.g1, meF VA VB ah.h52 bh.h52 PA.g5 PA.g2 PB.g5 PB.g2, meF VA VB ah.h53 bh.h53 PA.g5 PA.g3 PB.g5 PB.g3, meF VA VB ah.h54 bh.h54 PA.g5 PA.g4 PB.g5 PB.g4, meF VA VB ah.h55 bh.h55 PA.g5 PA.g5 PB.g5 PB.g5⟩⟩
 
-def aUnary (A : AJ) (PA : FG) (uV uFv uFb uSb : SI) : AJ :=
+noncomputable def aUnary (A : AJ) (PA : FG) (uV uFv uFb uSb : SI) : AJ :=
   let g := A.g; let h := A.h
   let s0 := siMul56K PA.g0 uSb; let s1 := siMul56K PA.g1 uSb; let s2 := siMul56K PA.g2 uSb
   let s3 := siMul56K PA.g3 uSb; let s4 := siMul56K PA.g4 uSb; let s5 := siMul56K PA.g5 uSb
@@ -228,14 +228,14 @@ def aUnary (A : AJ) (PA : FG) (uV uFv uFb uSb : SI) : AJ :=
     siAddK (siMul56K s0 PA.g4) (siMul56K h.h40 uFb), siAddK (siMul56K s1 PA.g4) (siMul56K h.h41 uFb), siAddK (siMul56K s2 PA.g4) (siMul56K h.h42 uFb), siAddK (siMul56K s3 PA.g4) (siMul56K h.h43 uFb), siAddK (siMul56K s4 PA.g4) (siMul56K h.h44 uFb),
     siAddK (siMul56K s0 PA.g5) (siMul56K h.h50 uFb), siAddK (siMul56K s1 PA.g5) (siMul56K h.h51 uFb), siAddK (siMul56K s2 PA.g5) (siMul56K h.h52 uFb), siAddK (siMul56K s3 PA.g5) (siMul56K h.h53 uFb), siAddK (siMul56K s4 PA.g5) (siMul56K h.h54 uFb), siAddK (siMul56K s5 PA.g5) (siMul56K h.h55 uFb)⟩⟩
 
-def aInvPos (box : SBox56) (A : AJ) : Option AJ :=
+noncomputable def aInvPos (box : SBox56) (A : AJ) : Option AJ :=
   let (VB, PA) := aCalcVBPB box A
   Option.casesOn (siInvPos56K A.v) none fun iv =>
   Option.casesOn (siInvPos56K VB) none fun ib =>
   let ib2 := siMul56K ib ib
   some (aUnary A PA iv (siNegK (siMul56K iv iv)) (siNegK ib2) (siDblK (siMul56K ib2 ib)))
 
-def aSqrt (box : SBox56) (p0 p1 p2 p3 : QR) (A : AJ) : Option AJ :=
+noncomputable def aSqrt (box : SBox56) (p0 p1 p2 p3 : QR) (A : AJ) : Option AJ :=
   let (VB, PA) := aCalcVBPB box A
   Option.casesOn (siSqrtBr56K A.v p0 p1) none fun uV =>
   Option.casesOn (siSqrtBr56K VB p2 p3) none fun uB =>
@@ -244,11 +244,11 @@ def aSqrt (box : SBox56) (p0 p1 p2 p3 : QR) (A : AJ) : Option AJ :=
   Option.casesOn (siInvPos56K (siDblK VB)) none fun i2VB =>
   some (aUnary A PA uV uFv uFb (siNegK (siMul56K uFb i2VB)))
 
-def aAtan (box : SBox56) (A : AJ) : AJ :=
+noncomputable def aAtan (box : SBox56) (A : AJ) : AJ :=
   let (VB, PA) := aCalcVBPB box A
   aUnary A PA (siAtanValue56K A.v) (siAtanFirst56K A.v) (siAtanFirst56K VB) (siCapTight56K VB)
 
-def aMulByLin1 (A : AJ) (_VA : SI) (PA : FG) (k : Nat) (bv bg bVB : SI) : AJ :=
+noncomputable def aMulByLin1 (A : AJ) (_VA : SI) (PA : FG) (k : Nat) (bv bg bVB : SI) : AJ :=
   let av := A.v; let ag := A.g; let ah := A.h
   let pAk := match k with | 0 => PA.g0 | 1 => PA.g1 | 2 => PA.g2 | 3 => PA.g3 | 4 => PA.g4 | _ => PA.g5
   let bgv := siMul56K bg av
@@ -269,7 +269,7 @@ def aMulByLin1 (A : AJ) (_VA : SI) (PA : FG) (k : Nat) (bv bg bVB : SI) : AJ :=
     setH 5 0 ah.h50, setH 5 1 ah.h51, setH 5 2 ah.h52, setH 5 3 ah.h53, setH 5 4 ah.h54, setH 5 5 ah.h55⟩⟩
 
 /-- Product of `A` and `B` where `B` is independent of coordinate 3 (`g3 = 0, h3* = 0`). -/
-def aMulWithNo3 (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
+noncomputable def aMulWithNo3 (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
   let av := A.v; let bv := B.v; let ag := A.g; let bg := B.g; let ah := A.h; let bh := B.h
   ⟨siMul56K av bv,
    ⟨siAddK (siMul56K bg.g0 av) (siMul56K ag.g0 bv), siAddK (siMul56K bg.g1 av) (siMul56K ag.g1 bv),
@@ -298,7 +298,7 @@ def aMulWithNo3 (A B : AJ) (VA : SI) (PA : FG) (VB : SI) (PB : FG) : AJ :=
     meF VA VB ah.h55 bh.h55 PA.g5 PA.g5 PB.g5 PB.g5⟩⟩
 
 /-- Shared Möbius-cancelled dihedral tail given prebuilt `den0 = 2 * sqrt(delta) * y_k` (`sm = 0, 1, 2`). -/
-@[inline] def evalDihMobiusFromDen (box : SBox56) (den0 dxOpp : AJ) (sm : Nat) : Option AJ :=
+noncomputable def evalDihMobiusFromDen (box : SBox56) (den0 dxOpp : AJ) (sm : Nat) : Option AJ :=
   match sm % 4 with
   | 0 =>
       Option.casesOn (aInvPos box den0) none fun iD =>

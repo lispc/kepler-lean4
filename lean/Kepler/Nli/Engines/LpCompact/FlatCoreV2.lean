@@ -22,19 +22,19 @@ open Kepler.Nli.Engines.OxCompact (CBox6)
 
 set_option autoImplicit false
 
-@[inline] def mkSBox56 (b : CBox6) : SBox56 := mkSBox56K b
+noncomputable def mkSBox56 (b : CBox6) : SBox56 := mkSBox56K b
 
-@[inline] def sVB56 (box : SBox56) (X : SJet56) : SI := sVB56K box X
+noncomputable def sVB56 (box : SBox56) (X : SJet56) : SI := sVB56K box X
 
-@[inline] def sPB56 (box : SBox56) (X : SJet56) : SVec6 := sPB56K box X
+noncomputable def sPB56 (box : SBox56) (X : SJet56) : SVec6 := sPB56K box X
 
-@[inline] def sEvalRoot56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
+noncomputable def sEvalRoot56 (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
     (box : SBox56) (nodes : List (NNode 6)) : Option SJet56 :=
   sEvalRoot56K invPosOnly lit7 box nodes
 
-@[inline] def sSlackOk56 (box : SBox56) (root : SJet56) : Bool := sSlackOk56K box root
+noncomputable def sSlackOk56 (box : SBox56) (root : SJet56) : Bool := sSlackOk56K box root
 
-@[inline] def sCheckConcave56 (box : SBox56) (root : SJet56) (dim : Fin 6) : Bool :=
+noncomputable def sCheckConcave56 (box : SBox56) (root : SJet56) (dim : Fin 6) : Bool :=
   sCheckConcave56K box root dim
 
 end Kepler.Nli.Engines.LpCompact
