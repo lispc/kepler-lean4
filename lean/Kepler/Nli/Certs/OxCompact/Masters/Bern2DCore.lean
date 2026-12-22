@@ -344,18 +344,18 @@ inductive SZ where
 
 namespace SZ
 
-@[inline] def ofNat (n : Nat) : SZ :=
+noncomputable def ofNat (n : Nat) : SZ :=
   Nat.casesOn n .zero (fun m => .pos (Nat.succ m))
 
-@[inline] def negOfNat (n : Nat) : SZ :=
+noncomputable def negOfNat (n : Nat) : SZ :=
   Nat.casesOn n .zero (fun m => .neg (Nat.succ m))
 
-@[inline] def flip : SZ → SZ
+noncomputable def flip : SZ → SZ
   | .zero => .zero
   | .pos n => .neg n
   | .neg n => .pos n
 
-@[inline] def add : SZ → SZ → SZ
+noncomputable def add : SZ → SZ → SZ
   | .zero, b => b
   | a, .zero => a
   | .pos x, .pos y => .pos (Nat.add x y)
@@ -363,9 +363,9 @@ namespace SZ
   | .pos x, .neg y => Bool.casesOn (Nat.ble x y) (.pos (Nat.sub x y)) (negOfNat (Nat.sub y x))
   | .neg x, .pos y => Bool.casesOn (Nat.ble y x) (.pos (Nat.sub y x)) (negOfNat (Nat.sub x y))
 
-@[inline] def sub (a b : SZ) : SZ := add a b.flip
+noncomputable def sub (a b : SZ) : SZ := add a b.flip
 
-@[inline] def mul : SZ → SZ → SZ
+noncomputable def mul : SZ → SZ → SZ
   | .zero, _ => .zero
   | _, .zero => .zero
   | .pos x, .pos y => .pos (Nat.mul x y)
@@ -373,16 +373,16 @@ namespace SZ
   | .pos x, .neg y => .neg (Nat.mul x y)
   | .neg x, .pos y => .neg (Nat.mul x y)
 
-@[inline] def mulPosNat (k : Nat) : SZ → SZ
+noncomputable def mulPosNat (k : Nat) : SZ → SZ
   | .zero => .zero
   | .pos x => .pos (Nat.mul k x)
   | .neg x => .neg (Nat.mul k x)
 
-@[inline] def posB : SZ → Bool
+noncomputable def posB : SZ → Bool
   | .pos n => Nat.ble 1 n
   | _ => false
 
-@[inline] def isZero : SZ → Bool
+noncomputable def isZero : SZ → Bool
   | .zero => true
   | _ => false
 
@@ -395,40 +395,40 @@ inductive NRat where
 
 namespace NRat
 
-@[inline] def normPos (n d : Nat) : NRat :=
+noncomputable def normPos (n d : Nat) : NRat :=
   let g := Nat.gcd n d
   Bool.casesOn (Nat.ble g 1) (.pos (Nat.div n g) (Nat.div d g)) (.pos n d)
 
-@[inline] def normNeg (n d : Nat) : NRat :=
+noncomputable def normNeg (n d : Nat) : NRat :=
   let g := Nat.gcd n d
   Bool.casesOn (Nat.ble g 1) (.neg (Nat.div n g) (Nat.div d g)) (.neg n d)
 
-@[inline] def ofQR (q : QR) : NRat :=
+noncomputable def ofQR (q : QR) : NRat :=
   let d := Nat.succ q.d
   Int.casesOn q.n
     (fun k => Nat.casesOn k .zero (fun m => normPos (Nat.succ m) d))
     (fun m => normNeg (Nat.succ m) d)
 
-@[inline] def flip : NRat → NRat
+noncomputable def flip : NRat → NRat
   | .zero => .zero
   | .pos n d => .neg n d
   | .neg n d => .pos n d
 
-@[inline] def isZero : NRat → Bool
+noncomputable def isZero : NRat → Bool
   | .zero => true
   | _ => false
 
-@[inline] def den : NRat → Nat
+noncomputable def den : NRat → Nat
   | .zero => 1
   | .pos _ d => d
   | .neg _ d => d
 
-@[inline] def numSZ : NRat → SZ
+noncomputable def numSZ : NRat → SZ
   | .zero => .zero
   | .pos n _ => .pos n
   | .neg n _ => .neg n
 
-def add (a b : NRat) : NRat :=
+noncomputable def add (a b : NRat) : NRat :=
   match a with
   | .zero => b
   | .pos na da =>
@@ -460,9 +460,9 @@ def add (a b : NRat) : NRat :=
         (Bool.casesOn (Nat.ble nb na) (.pos (Nat.sub nb na) da)
            (Nat.casesOn (Nat.sub na nb) .zero (fun m => .neg (Nat.succ m) da)))
 
-@[inline] def sub (a b : NRat) : NRat := add a b.flip
+noncomputable def sub (a b : NRat) : NRat := add a b.flip
 
-def mul (a b : NRat) : NRat :=
+noncomputable def mul (a b : NRat) : NRat :=
   match a with
   | .zero => .zero
   | .pos na da =>
@@ -476,7 +476,7 @@ def mul (a b : NRat) : NRat :=
     | .pos nb db => .neg (Nat.mul na nb) (Nat.mul da db)
     | .neg nb db => .pos (Nat.mul na nb) (Nat.mul da db)
 
-def div (a b : NRat) : NRat :=
+noncomputable def div (a b : NRat) : NRat :=
   match a with
   | .zero => .zero
   | .pos na da =>
@@ -490,7 +490,7 @@ def div (a b : NRat) : NRat :=
     | .pos nb db => .neg (Nat.mul na db) (Nat.mul da nb)
     | .neg nb db => .pos (Nat.mul na db) (Nat.mul da nb)
 
-@[inline] def leB (a b : NRat) : Bool :=
+noncomputable def leB (a b : NRat) : Bool :=
   match a with
   | .zero =>
     match b with
@@ -505,7 +505,7 @@ def div (a b : NRat) : NRat :=
     | .neg nb db => Nat.ble (Nat.mul nb da) (Nat.mul na db)
     | _ => true
 
-@[inline] def eqB (a b : NRat) : Bool :=
+noncomputable def eqB (a b : NRat) : Bool :=
   match a with
   | .zero => isZero b
   | .pos na da =>
@@ -519,10 +519,10 @@ def div (a b : NRat) : NRat :=
 
 end NRat
 
-@[inline] def mixK (s t : NRat) (a b : QR) : NRat :=
+noncomputable def mixK (s t : NRat) (a b : QR) : NRat :=
   NRat.add (NRat.mul s (NRat.ofQR a)) (NRat.mul t (NRat.ofQR b))
 
-def common2Z (a b : NRat) : SZ × SZ × Nat :=
+noncomputable def common2Z (a b : NRat) : SZ × SZ × Nat :=
   match a with
   | .zero => (.zero, b.numSZ, b.den)
   | .pos na da =>
@@ -548,14 +548,14 @@ def common2Z (a b : NRat) : SZ × SZ × Nat :=
         (.neg (Nat.mul na db), .neg (Nat.mul nb da), Nat.mul da db)
         (.neg na, .neg nb, da)
 
-def common4Z (a0 a1 a2 a3 : NRat) : SZ × SZ × SZ × SZ × Nat :=
+noncomputable def common4Z (a0 a1 a2 a3 : NRat) : SZ × SZ × SZ × SZ × Nat :=
   let (x0, x1, d01) := common2Z a0 a1
   let (x2, x3, d23) := common2Z a2 a3
   Bool.casesOn (Nat.beq d01 d23)
     (x0.mulPosNat d23, x1.mulPosNat d23, x2.mulPosNat d01, x3.mulPosNat d01, Nat.mul d01 d23)
     (x0, x1, x2, x3, d01)
 
-def common6Z (a0 a1 a2 a3 a4 a5 : NRat) : SZ × SZ × SZ × SZ × SZ × SZ × Nat :=
+noncomputable def common6Z (a0 a1 a2 a3 a4 a5 : NRat) : SZ × SZ × SZ × SZ × SZ × SZ × Nat :=
   let (x0, x1, d01) := common2Z a0 a1
   let (x2, x3, d23) := common2Z a2 a3
   let (x4, x5, d45) := common2Z a4 a5
@@ -568,7 +568,7 @@ def common6Z (a0 a1 a2 a3 a4 a5 : NRat) : SZ × SZ × SZ × SZ × SZ × SZ × Na
      x4.mulPosNat d03, x5.mulPosNat d03, Nat.mul d03 d45)
     (y0, y1, y2, y3, x4, x5, d03)
 
-def shiftPoly3Z (a0 a1 a2 a3 r0 r1 : SZ) (Dr : Nat) : SZ × SZ × SZ × SZ :=
+noncomputable def shiftPoly3Z (a0 a1 a2 a3 r0 r1 : SZ) (Dr : Nat) : SZ × SZ × SZ × SZ :=
   let Dr2 := Nat.mul Dr Dr
   let Dr3 := Nat.mul Dr2 Dr
   let r0_2 := r0.mul r0
@@ -585,20 +585,20 @@ def shiftPoly3Z (a0 a1 a2 a3 r0 r1 : SZ) (Dr : Nat) : SZ × SZ × SZ × SZ :=
   let c3 := r1_3.mul a3
   (c0, c1, c2, c3)
 
-def p2b3Z (c0 c1 c2 c3 : SZ) : SZ × SZ × SZ × SZ :=
+noncomputable def p2b3Z (c0 c1 c2 c3 : SZ) : SZ × SZ × SZ × SZ :=
   let b0 := c0.mulPosNat 3
   let b1 := b0.add c1
   let b2 := b0.add ((c1.mulPosNat 2).add c2)
   let b3 := (c0.add (c1.add (c2.add c3))).mulPosNat 3
   (b0, b1, b2, b3)
 
-def allPosP2B3Z (c0 c1 c2 c3 : SZ) : Bool :=
+noncomputable def allPosP2B3Z (c0 c1 c2 c3 : SZ) : Bool :=
   c0.posB &&
   ((c0.mulPosNat 3).add c1).posB &&
   ((c0.mulPosNat 3).add ((c1.mulPosNat 2).add c2)).posB &&
   (c0.add (c1.add (c2.add c3))).posB
 
-def shiftPoly5Z (a0 a1 a2 a3 a4 a5 r0 r1 : SZ) (Dr : Nat) :
+noncomputable def shiftPoly5Z (a0 a1 a2 a3 a4 a5 r0 r1 : SZ) (Dr : Nat) :
     SZ × SZ × SZ × SZ × SZ × SZ :=
   let Dr2 := Nat.mul Dr Dr
   let Dr3 := Nat.mul Dr2 Dr
@@ -633,7 +633,7 @@ def shiftPoly5Z (a0 a1 a2 a3 a4 a5 r0 r1 : SZ) (Dr : Nat) :
   let c5 := r1_5.mul a5
   (c0, c1, c2, c3, c4, c5)
 
-def p2b5Z (c0 c1 c2 c3 c4 c5 : SZ) : SZ × SZ × SZ × SZ × SZ × SZ :=
+noncomputable def p2b5Z (c0 c1 c2 c3 c4 c5 : SZ) : SZ × SZ × SZ × SZ × SZ × SZ :=
   let c0_10 := c0.mulPosNat 10
   let c0_5 := c0.mulPosNat 5
   let b0 := c0_10
@@ -644,7 +644,7 @@ def p2b5Z (c0 c1 c2 c3 c4 c5 : SZ) : SZ × SZ × SZ × SZ × SZ × SZ :=
   let b5 := (c0.add (c1.add (c2.add (c3.add (c4.add c5))))).mulPosNat 10
   (b0, b1, b2, b3, b4, b5)
 
-def allPosP2B5Z (c0 c1 c2 c3 c4 c5 : SZ) : Bool :=
+noncomputable def allPosP2B5Z (c0 c1 c2 c3 c4 c5 : SZ) : Bool :=
   let c0_5 := c0.mulPosNat 5
   let c0_10 := c0.mulPosNat 10
   c0.posB &&
@@ -654,7 +654,7 @@ def allPosP2B5Z (c0 c1 c2 c3 c4 c5 : SZ) : Bool :=
   (c0_5.add ((c1.mulPosNat 4).add ((c2.mulPosNat 3).add ((c3.mulPosNat 2).add c4)))).posB &&
   (c0.add (c1.add (c2.add (c3.add (c4.add c5))))).posB
 
-def wSumK : Fin 7 → NRat
+noncomputable def wSumK : Fin 7 → NRat
   | ⟨0, _⟩ => .pos 8 1
   | ⟨1, _⟩ => .pos 52897 6250
   | ⟨2, _⟩ => .pos 27897 3125
@@ -686,7 +686,7 @@ structure PolyNRat where
   c14 : NRat
   c05 : NRat
 
-def mkCornerPoly (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
+noncomputable def mkCornerPoly (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
     (rA rBb wsum rC : NRat) : PolyNRat :=
   let m1 := NRat.ofQR pLo.m1
   let m4 := NRat.ofQR pLo.m4
@@ -723,7 +723,7 @@ def mkCornerPoly (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
       NRat.add c20b (.neg 31250 106929), c11, NRat.add c02b (.pos 31250 106929),
       c30, c21, c12, c03, c40, c31, c22, c13, c04, c50, c41, c32, c23, c14, c05⟩)
 
-def checkCornerK (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
+noncomputable def checkCornerK (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
     (rA rBb wsum rC ra1 rb1 ra4 rb4 : NRat) : Bool :=
   let m1 := NRat.ofQR pLo.m1
   let m4 := NRat.ofQR pLo.m4
@@ -800,7 +800,7 @@ def checkCornerK (s t : NRat) (pLo pHi : Poly2D) (hasBump : Bool)
        chkCol b02 b12 b22 b32 &&
        chkCol b03 b13 b23 b33))
 
-def checkSlice7CornersK (cdLo cdHi : QR)
+noncomputable def checkSlice7CornersK (cdLo cdHi : QR)
     (pLo pHi : Fin 7 → Poly2D)
     (hasBump : Bool) (cB cA cBb cC a1 b1 a4 b4 : QR) : Bool :=
   let rLo := NRat.ofQR cdLo
@@ -824,7 +824,7 @@ def checkSlice7CornersK (cdLo cdHi : QR)
 
 /-- Check ONE slice `(hasBump, cB, cA, cBb, cC, [a1,b1] x [a4,b4])` against a 7-corner master
 pair `(pLo, pHi)` on `[cdLo, cdHi]`. -/
-def checkSlice7Corners (cdLo cdHi : QR)
+noncomputable def checkSlice7Corners (cdLo cdHi : QR)
     (pLo pHi : Fin 7 → Poly2D)
     (hasBump : Bool) (cB cA cBb cC a1 b1 a4 b4 : QR) : Bool :=
   checkSlice7CornersK cdLo cdHi pLo pHi hasBump cB cA cBb cC a1 b1 a4 b4
