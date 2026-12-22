@@ -42,12 +42,6 @@ set_option maxHeartbeats 2000000
 /-- Scale `pS56 = 2^56`. -/
 def pS56 : Int := 72057594037927936
 
-/-- Scale squared `2^112`. -/
-def pS56Sq : Int := 5192296858534827628530496329220096
-
-/-- Scale cubed `2^168`. -/
-def pS56Cube : Int := 374144419156711147060143317175368453031918731001856
-
 /-- Dual-Cholesky `S_L = 2^28` (`S_L^2 = pS56`). -/
 def cholSL56 : Int := 268435456
 
@@ -57,87 +51,18 @@ def cholLamScale56 : Int := 70368744177664
 /-- Denominator `2 * pS56^2 = 2^113`. -/
 def cholTwoPS2_56 : Int := 10384593717069655257060992658440192
 
-/-- Exact floor division by `2^56`. -/
-@[inline] def pFloor56 (n : Int) : Int := Int.ediv n pS56
-
-/-- Exact ceiling division by `2^56`. -/
-@[inline] def pCeil56 (n : Int) : Int := -Int.ediv (-n) pS56
-
 /-- Exact ceiling division `ceil(a / b)` for `b > 0`. -/
 @[inline] def fCeilDiv (a b : Int) : Int := (a + b - 1).ediv b
-
-def fqiOne : FQI := ⟨pS56, pS56⟩
 
 def fPackQR56 (q : QR) : FQI :=
   let den : Int := (q.d : Int) + 1
   let num : Int := q.n * pS56
   ⟨Int.ediv num den, -Int.ediv (-num) den⟩
 
-def fPackQI56 (lo hi : QR) : FQI :=
-  ⟨Int.ediv (lo.n * pS56) ((lo.d : Int) + 1),
-   -Int.ediv (-(hi.n * pS56)) ((hi.d : Int) + 1)⟩
-
 def fPackQRUp56 (q : QR) : Int :=
   -Int.ediv (-(q.n * pS56)) ((q.d : Int) + 1)
 
-@[inline] def fAdd (I J : FQI) : FQI :=
-  if I.lo == 0 && I.hi == 0 then J
-  else if J.lo == 0 && J.hi == 0 then I
-  else ⟨I.lo + J.lo, I.hi + J.hi⟩
-
-@[inline] def fNeg (I : FQI) : FQI := ⟨-I.hi, -I.lo⟩
-
-@[inline] def fSub (I J : FQI) : FQI :=
-  if J.lo == 0 && J.hi == 0 then I
-  else if I.lo == 0 && I.hi == 0 then ⟨-J.hi, -J.lo⟩
-  else ⟨I.lo - J.hi, I.hi - J.lo⟩
-
-@[inline] def fDbl (I : FQI) : FQI := ⟨I.lo + I.lo, I.hi + I.hi⟩
-
-@[inline] def fIabs (I : FQI) : Int := if I.hi ≤ -I.lo then -I.lo else I.hi
-
-@[inline] def fMulUp (w x : Int) : Int :=
-  if w == 0 || x == 0 then 0 else pCeil56 (w * x)
-
-/-- Sign-dispatched `2^-56` interval product with zero short-circuit. -/
-def fMul (I J : FQI) : FQI :=
-  if (I.lo == 0 && I.hi == 0) || (J.lo == 0 && J.hi == 0) then fqiZero
-  else if 0 ≤ J.lo then
-    if 0 ≤ I.lo then ⟨pFloor56 (I.lo * J.lo), pCeil56 (I.hi * J.hi)⟩
-    else if I.hi ≤ 0 then ⟨pFloor56 (I.lo * J.hi), pCeil56 (I.hi * J.lo)⟩
-    else ⟨pFloor56 (I.lo * J.hi), pCeil56 (I.hi * J.hi)⟩
-  else if J.hi ≤ 0 then
-    if 0 ≤ I.lo then ⟨pFloor56 (I.hi * J.lo), pCeil56 (I.lo * J.hi)⟩
-    else if I.hi ≤ 0 then ⟨pFloor56 (I.hi * J.hi), pCeil56 (I.lo * J.lo)⟩
-    else ⟨pFloor56 (I.hi * J.lo), pCeil56 (I.lo * J.lo)⟩
-  else
-    if 0 ≤ I.lo then ⟨pFloor56 (I.hi * J.lo), pCeil56 (I.hi * J.hi)⟩
-    else if I.hi ≤ 0 then ⟨pFloor56 (I.lo * J.hi), pCeil56 (I.lo * J.lo)⟩
-    else ⟨pFloor56 (min (I.lo * J.hi) (I.hi * J.lo)),
-          pCeil56 (max (I.lo * J.lo) (I.hi * J.hi))⟩
-
-@[inline] def fInvOK (I : FQI) : Bool := decide (0 < I.lo) || decide (I.hi < 0)
-
-def fInv (I : FQI) : FQI :=
-  if 0 < I.lo then ⟨Int.ediv pS56Sq I.hi, fCeilDiv pS56Sq I.lo⟩
-  else ⟨Int.ediv (-pS56Sq) (-I.hi), fCeilDiv (-pS56Sq) (-I.lo)⟩
-
-/-- Pure-`Int` `2^-56` square-root bracket from JSON hint `(lo, hi)` with 1-JSON-ULP (`±65536`,
-`≈ 9e-13`) absorption for `2^-96 → 2^-56` rounding boundaries.
-Soundness relies ONLY on the a posteriori pure-`Int` checks:
-`0 < I.lo ≤ I.hi`, `0 < sLo ≤ sHi`, `sLo * sLo ≤ I.lo * pS56`, `I.hi * pS56 ≤ sHi * sHi`. -/
-def fSqrtBracket56 (I : FQI) (lo hi : QR) : Option FQI :=
-  if decide (0 < I.lo) && decide (I.lo ≤ I.hi) && decide (0 < lo.n) && lo.le hi then
-    let b := fPackQI56 lo hi
-    let sLo := if b.lo * b.lo ≤ I.lo * pS56 then b.lo else b.lo - 65536
-    let sHi := if I.hi * pS56 ≤ b.hi * b.hi then b.hi else b.hi + 65536
-    if decide (0 < sLo) && decide (sLo ≤ sHi) &&
-       decide (sLo * sLo ≤ I.lo * pS56) && decide (I.hi * pS56 ≤ sHi * sHi) then
-      some ⟨sLo, sHi⟩
-    else none
-  else none
-
-/-! ## 2. Pre-Packed `2^56` Tag-7 Constants & Native `atan` Envelopes -/
+/-! ## 2. Pre-Packed `2^56` Tag-7 Constants -/
 
 def fPi2 : FQI := ⟨113187804032455044, 113187804032455045⟩
 def fPi4 : FQI := ⟨56593902016227522, 56593902016227523⟩
@@ -146,69 +71,6 @@ def fSol0 : FQI := ⟨39724313675525148, 39724313963755525⟩
 def fConst1 : FQI := ⟨12644641741905651, 12644641886020840⟩
 def fRhoSlope : FQI := ⟨24316618734433944, 24316619011578537⟩
 def fSqrt8 : FQI := ⟨203809653520811024, 203809653520883082⟩
-
-def fHalfPiLo : Int := 113187804032455044
-def fHalfPiHi : Int := 113187804032455045
-def fCap2 : Int := 46837436124653159
-
-def fAtanCoef (k : Nat) : FQI :=
-  match k with
-  | 0 => ⟨72057594037927936, 72057594037927936⟩
-  | 1 => ⟨24019198012642645, 24019198012642646⟩
-  | 2 => ⟨14411518807585587, 14411518807585588⟩
-  | 3 => ⟨10293942005418276, 10293942005418277⟩
-  | 4 => ⟨8006399337547548, 8006399337547549⟩
-  | 5 => ⟨6550690367084357, 6550690367084358⟩
-  | 6 => ⟨5542891849071379, 5542891849071380⟩
-  | 7 => ⟨4803839602528529, 4803839602528530⟩
-  | 8 => ⟨4238682002231055, 4238682002231056⟩
-  | _ => ⟨3792504949364628, 3792504949364629⟩
-
-def fAtanPoly (k : Nat) : Nat → FQI → FQI
-  | 0, _ => fqiZero
-  | m + 1, U => fAdd (fAtanCoef k) (fMul (fNeg U) (fAtanPoly (k + 1) m U))
-
-def fAtanLoPoly (s : Int) : Int :=
-  let S : FQI := ⟨s, s⟩
-  (fMul S (fAtanPoly 0 10 (fMul S S))).lo
-
-def fAtanHiPoly (s : Int) : Int :=
-  let S : FQI := ⟨s, s⟩
-  (fMul S (fAtanPoly 0 9 (fMul S S))).hi
-
-def fAtanLoPt (q : Int) : Int :=
-  if pS56 ≤ q then fHalfPiLo - fAtanHiPoly (fCeilDiv pS56Sq q)
-  else if 0 ≤ q then fAtanLoPoly q
-  else if -pS56 ≤ q then -(fAtanHiPoly (-q))
-  else fAtanLoPoly (Int.ediv pS56Sq (-q)) - fHalfPiHi
-
-def fAtanHiPt (q : Int) : Int :=
-  if pS56 ≤ q then fHalfPiHi - fAtanLoPoly (Int.ediv pS56Sq q)
-  else if 0 ≤ q then fAtanHiPoly q
-  else if -pS56 ≤ q then -(fAtanLoPoly (-q))
-  else fAtanHiPoly (fCeilDiv pS56Sq (-q)) - fHalfPiLo
-
-def fAtanValuePX (V : FQI) : FQI := ⟨fAtanLoPt V.lo, fAtanHiPt V.hi⟩
-
-def fAtanFirst (V : FQI) : FQI :=
-  let R := fIabs V
-  let lo := Int.ediv pS56Cube (pS56Sq + R * R)
-  let sqMin := if V.lo ≤ 0 && 0 ≤ V.hi then 0 else min (V.lo * V.lo) (V.hi * V.hi)
-  let hi := fCeilDiv pS56Cube (pS56Sq + sqMin)
-  ⟨lo, hi⟩
-
-def fCapTight (VB : FQI) : FQI :=
-  let R := fIabs VB
-  let r2 := if VB.lo ≤ 0 && 0 ≤ VB.hi then 0
-            else if 0 ≤ VB.lo then pFloor56 (VB.lo * VB.lo)
-            else pFloor56 (VB.hi * VB.hi)
-  let b :=
-    if R ≤ pS56 then
-      let den := pFloor56 ((pS56 + pFloor56 (R * R)) * (pS56 + r2))
-      min (fCeilDiv (2 * R * pS56) den) fCap2
-    else
-      min (fCeilDiv pS56Sq (pS56 + r2)) fCap2
-  ⟨-b, b⟩
 
 /-! ## 3. Flat 6D Box, Flat 6-Vector, and 28-Field `FlatJet6` -/
 
@@ -314,128 +176,7 @@ def mkConstFlat6 (v : FQI) : FlatJet6 :=
    fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, true⟩
 
 
-/-! ## 4. Active-Coordinate-Skipping Inflation (`fSum256`, `fErr56`, `fVB56`, `fPB56`) -/
-
-def fSum256 (box : FlatBox56) (X : FlatJet6) : Int :=
-  if X.isConst then 0
-  else
-    (if box.a0 then fMulUp box.w0 (fIabs X.g0) else 0) +
-    (if box.a1 then fMulUp box.w1 (fIabs X.g1) else 0) +
-    (if box.a2 then fMulUp box.w2 (fIabs X.g2) else 0) +
-    (if box.a3 then fMulUp box.w3 (fIabs X.g3) else 0) +
-    (if box.a4 then fMulUp box.w4 (fIabs X.g4) else 0) +
-    (if box.a5 then fMulUp box.w5 (fIabs X.g5) else 0)
-
-def fRowSum56 (box : FlatBox56) (e0 e1 e2 e3 e4 e5 : FQI) : Int :=
-  (if box.a0 then fMulUp box.w0 (fIabs e0) else 0) +
-  (if box.a1 then fMulUp box.w1 (fIabs e1) else 0) +
-  (if box.a2 then fMulUp box.w2 (fIabs e2) else 0) +
-  (if box.a3 then fMulUp box.w3 (fIabs e3) else 0) +
-  (if box.a4 then fMulUp box.w4 (fIabs e4) else 0) +
-  (if box.a5 then fMulUp box.w5 (fIabs e5) else 0)
-
-def fErr56 (box : FlatBox56) (X : FlatJet6) : Int :=
-  if X.isConst then 0
-  else
-    (if box.a0 then fMulUp box.w0 (fRowSum56 box X.e00 X.e10 X.e20 X.e30 X.e40 X.e50) else 0) +
-    (if box.a1 then fMulUp box.w1 (fRowSum56 box X.e10 X.e11 X.e21 X.e31 X.e41 X.e51) else 0) +
-    (if box.a2 then fMulUp box.w2 (fRowSum56 box X.e20 X.e21 X.e22 X.e32 X.e42 X.e52) else 0) +
-    (if box.a3 then fMulUp box.w3 (fRowSum56 box X.e30 X.e31 X.e32 X.e33 X.e43 X.e53) else 0) +
-    (if box.a4 then fMulUp box.w4 (fRowSum56 box X.e40 X.e41 X.e42 X.e43 X.e44 X.e54) else 0) +
-    (if box.a5 then fMulUp box.w5 (fRowSum56 box X.e50 X.e51 X.e52 X.e53 X.e54 X.e55) else 0)
-
-def fInfl56 (box : FlatBox56) (X : FlatJet6) : Int :=
-  if X.isConst then 0 else fSum256 box X + fCeilDiv (fErr56 box X) 2
-
-def fVB56 (box : FlatBox56) (X : FlatJet6) : FQI :=
-  if X.isConst then X.v
-  else
-    let infl := fInfl56 box X
-    ⟨X.v.lo - infl, X.v.hi + infl⟩
-
-def fPBCoord56 (box : FlatBox56) (X : FlatJet6) (i : Fin 6) : FQI :=
-  let s :=
-    match i.val with
-    | 0 => fRowSum56 box X.e00 X.e10 X.e20 X.e30 X.e40 X.e50
-    | 1 => fRowSum56 box X.e10 X.e11 X.e21 X.e31 X.e41 X.e51
-    | 2 => fRowSum56 box X.e20 X.e21 X.e22 X.e32 X.e42 X.e52
-    | 3 => fRowSum56 box X.e30 X.e31 X.e32 X.e33 X.e43 X.e53
-    | 4 => fRowSum56 box X.e40 X.e41 X.e42 X.e43 X.e44 X.e54
-    | _ => fRowSum56 box X.e50 X.e51 X.e52 X.e53 X.e54 X.e55
-  let gi := X.getG i
-  ⟨gi.lo - s, gi.hi + s⟩
-
-def flatBox56ToSBox (box : FlatBox56) : SBox56 :=
-  ⟨⟨fqiToSI box.c0, fqiToSI box.c1, fqiToSI box.c2, fqiToSI box.c3, fqiToSI box.c4, fqiToSI box.c5⟩,
-   ⟨box.w0.toNat, box.w1.toNat, box.w2.toNat, box.w3.toNat, box.w4.toNat, box.w5.toNat⟩,
-   ⟨box.a0, box.a1, box.a2, box.a3, box.a4, box.a5⟩⟩
-
-def sJetToFlatJet6 : SJet56 → FlatJet6
-  | .const v =>
-      ⟨siToFQI v, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | .lin v g =>
-      ⟨siToFQI v,
-       siToFQI g.p0, siToFQI g.p1, siToFQI g.p2, siToFQI g.p3, siToFQI g.p4, siToFQI g.p5,
-       fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero, fqiZero,
-       fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, fqiZero, false⟩
-  | .full v g e =>
-      let r3 := e.r3.getD sRow3Zero
-      let r4 := e.r4.getD sRow4Zero
-      let r5 := e.r5.getD sRow5Zero
-      ⟨siToFQI v,
-       siToFQI g.p0, siToFQI g.p1, siToFQI g.p2, siToFQI g.p3, siToFQI g.p4, siToFQI g.p5,
-       siToFQI e.r012.e00, siToFQI e.r012.e10, siToFQI e.r012.e11,
-       siToFQI e.r012.e20, siToFQI e.r012.e21, siToFQI e.r012.e22,
-       siToFQI r3.e30, siToFQI r3.e31, siToFQI r3.e32, siToFQI r3.e33,
-       siToFQI r4.e40, siToFQI r4.e41, siToFQI r4.e42, siToFQI r4.e43, siToFQI r4.e44,
-       siToFQI r5.e50, siToFQI r5.e51, siToFQI r5.e52, siToFQI r5.e53, siToFQI r5.e54, siToFQI r5.e55,
-       false⟩
-
-def pEvalRootFlat56 (box : FlatBox56) (nodes : List (NNode 6)) : Option FlatJet6 :=
-  match sEvalRoot56 false lpLit7S56 (flatBox56ToSBox box) nodes with
-  | some root => some (sJetToFlatJet6 root)
-  | none => none
-
-/-! ## 7. `2^56` Leaf Evaluators (`K2T`, `QuadCert`, `DualChol`, `MonoPin`, `ConcaveSplit`) -/
-
-def pSlackOk56 (box : FlatBox56) (root : FlatJet6) : Bool :=
-  decide (fInfl56 box root < root.v.lo)
-
-def pQuadCostCoord56 (box : FlatBox56) (root : FlatJet6) (i : Fin 6) : Int :=
-  if !box.getA i then 0
-  else
-    let wi := box.getW i
-    let Gi := fIabs (root.getG i)
-    let off := (List.finRange 6).foldl (fun acc j =>
-      if j == i || !box.getA j then acc
-      else acc + fCeilDiv (fIabs (root.getE i j) * box.getW j) wi) 0
-    let di := (root.getE i i).lo - off
-    if 0 < di && Gi * pS56 ≤ di * wi then
-      fCeilDiv (Gi * Gi) (2 * di)
-    else
-      fCeilDiv (Gi * wi) pS56 - pFloorDiv (di * wi * wi) cholTwoPS2_56
-
-def pCheckQuadCert56 (box : FlatBox56) (root : FlatJet6) : Bool :=
-  let tot := (List.finRange 6).foldl (fun acc i => acc + pQuadCostCoord56 box root i) 0
-  decide (tot < root.v.lo)
-
-def pCheckMonoDir56 (box : FlatBox56) (root : FlatJet6) (dim : Fin 6) (toHi : Bool) : Bool :=
-  if !box.getA dim then false
-  else
-    let pb := fPBCoord56 box root dim
-    if toHi then decide (pb.hi ≤ 0) else decide (0 ≤ pb.lo)
-
-def pCheckConcave56 (box : FlatBox56) (root : FlatJet6) (dim : Fin 6) : Bool :=
-  if !box.getA dim then false
-  else decide ((root.getE dim dim).hi ≤ 0)
-
-/-! ### `2^56` Dual-Shifted Cholesky (`S_L = 2^28`, `pS56 = 2^56`) -/
+/-! ## 4. `2^56` Dual-Shifted Cholesky Witness Verifier (retained for `NegCtlFlat56`) -/
 
 def cholG0_56 (root : FlatJet6) (i : Fin 6) : Int :=
   let gi := root.getG i
@@ -466,84 +207,6 @@ def cholA_56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat) (i j 
     (root.getE i i).lo - cholOffRad_56 box root i + (lam1024 i : Int) * cholLamScale56
   else
     cholHMid_56 root i j
-
-def DualCholWitness.getL56 (w : DualCholWitness) (i k : Fin 6) : Int :=
-  if k == i then cholSL56
-  else match i.val, k.val with
-    | 1, 0 => w.l10
-    | 2, 0 => w.l20 | 2, 1 => w.l21
-    | 3, 0 => w.l30 | 3, 1 => w.l31 | 3, 2 => w.l32
-    | 4, 0 => w.l40 | 4, 1 => w.l41 | 4, 2 => w.l42 | 4, 3 => w.l43
-    | 5, 0 => w.l50 | 5, 1 => w.l51 | 5, 2 => w.l52 | 5, 3 => w.l53 | 5, 4 => w.l54
-    | _, _ => 0
-
-def computeDualCholWitness56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat) :
-    Option DualCholWitness :=
-  let act0 := box.a0; let act1 := box.a1; let act2 := box.a2
-  let act3 := box.a3; let act4 := box.a4; let act5 := box.a5
-  let a00 := if act0 then cholA_56 box root lam1024 0 0 else 0
-  let a10 := if act1 && act0 then cholHMid_56 root 1 0 else 0
-  let a11 := if act1 then cholA_56 box root lam1024 1 1 else 0
-  let a20 := if act2 && act0 then cholHMid_56 root 2 0 else 0
-  let a21 := if act2 && act1 then cholHMid_56 root 2 1 else 0
-  let a22 := if act2 then cholA_56 box root lam1024 2 2 else 0
-  let a30 := if act3 && act0 then cholHMid_56 root 3 0 else 0
-  let a31 := if act3 && act1 then cholHMid_56 root 3 1 else 0
-  let a32 := if act3 && act2 then cholHMid_56 root 3 2 else 0
-  let a33 := if act3 then cholA_56 box root lam1024 3 3 else 0
-  let a40 := if act4 && act0 then cholHMid_56 root 4 0 else 0
-  let a41 := if act4 && act1 then cholHMid_56 root 4 1 else 0
-  let a42 := if act4 && act2 then cholHMid_56 root 4 2 else 0
-  let a43 := if act4 && act3 then cholHMid_56 root 4 3 else 0
-  let a44 := if act4 then cholA_56 box root lam1024 4 4 else 0
-  let a50 := if act5 && act0 then cholHMid_56 root 5 0 else 0
-  let a51 := if act5 && act1 then cholHMid_56 root 5 1 else 0
-  let a52 := if act5 && act2 then cholHMid_56 root 5 2 else 0
-  let a53 := if act5 && act3 then cholHMid_56 root 5 3 else 0
-  let a54 := if act5 && act4 then cholHMid_56 root 5 4 else 0
-  let a55 := if act5 then cholA_56 box root lam1024 5 5 else 0
-  let subT (a b d : Int) : Int := pFloor56 (a * b * d)
-  let d0 := if act0 then a00 else 1
-  if act0 && decide (d0 ≤ 0) then none else
-  let l10 := if act0 && act1 then pFloorDiv (a10 * cholSL56) d0 else 0
-  let l20 := if act0 && act2 then pFloorDiv (a20 * cholSL56) d0 else 0
-  let l30 := if act0 && act3 then pFloorDiv (a30 * cholSL56) d0 else 0
-  let l40 := if act0 && act4 then pFloorDiv (a40 * cholSL56) d0 else 0
-  let l50 := if act0 && act5 then pFloorDiv (a50 * cholSL56) d0 else 0
-  let d1 := if act1 then a11 - (if act0 then subT l10 l10 d0 else 0) else 1
-  if act1 && decide (d1 ≤ 0) then none else
-  let l21 := if act1 && act2 then pFloorDiv ((a21 - (if act0 then subT l20 l10 d0 else 0)) * cholSL56) d1 else 0
-  let l31 := if act1 && act3 then pFloorDiv ((a31 - (if act0 then subT l30 l10 d0 else 0)) * cholSL56) d1 else 0
-  let l41 := if act1 && act4 then pFloorDiv ((a41 - (if act0 then subT l40 l10 d0 else 0)) * cholSL56) d1 else 0
-  let l51 := if act1 && act5 then pFloorDiv ((a51 - (if act0 then subT l50 l10 d0 else 0)) * cholSL56) d1 else 0
-  let d2 := if act2 then a22 - (if act0 then subT l20 l20 d0 else 0) - (if act1 then subT l21 l21 d1 else 0) else 1
-  if act2 && decide (d2 ≤ 0) then none else
-  let l32 := if act2 && act3 then pFloorDiv ((a32 - (if act0 then subT l30 l20 d0 else 0) - (if act1 then subT l31 l21 d1 else 0)) * cholSL56) d2 else 0
-  let l42 := if act2 && act4 then pFloorDiv ((a42 - (if act0 then subT l40 l20 d0 else 0) - (if act1 then subT l41 l21 d1 else 0)) * cholSL56) d2 else 0
-  let l52 := if act2 && act5 then pFloorDiv ((a52 - (if act0 then subT l50 l20 d0 else 0) - (if act1 then subT l51 l21 d1 else 0)) * cholSL56) d2 else 0
-  let d3 := if act3 then a33 - (if act0 then subT l30 l30 d0 else 0) - (if act1 then subT l31 l31 d1 else 0) - (if act2 then subT l32 l32 d2 else 0) else 1
-  if act3 && decide (d3 ≤ 0) then none else
-  let l43 := if act3 && act4 then pFloorDiv ((a43 - (if act0 then subT l40 l30 d0 else 0) - (if act1 then subT l41 l31 d1 else 0) - (if act2 then subT l42 l32 d2 else 0)) * cholSL56) d3 else 0
-  let l53 := if act3 && act5 then pFloorDiv ((a53 - (if act0 then subT l50 l30 d0 else 0) - (if act1 then subT l51 l31 d1 else 0) - (if act2 then subT l52 l32 d2 else 0)) * cholSL56) d3 else 0
-  let d4 := if act4 then a44 - (if act0 then subT l40 l40 d0 else 0) - (if act1 then subT l41 l41 d1 else 0) - (if act2 then subT l42 l42 d2 else 0) - (if act3 then subT l43 l43 d3 else 0) else 1
-  if act4 && decide (d4 ≤ 0) then none else
-  let l54 := if act4 && act5 then pFloorDiv ((a54 - (if act0 then subT l50 l40 d0 else 0) - (if act1 then subT l51 l41 d1 else 0) - (if act2 then subT l52 l42 d2 else 0) - (if act3 then subT l53 l43 d3 else 0)) * cholSL56) d4 else 0
-  let d5 := if act5 then a55 - (if act0 then subT l50 l50 d0 else 0) - (if act1 then subT l51 l51 d1 else 0) - (if act2 then subT l52 l52 d2 else 0) - (if act3 then subT l53 l53 d3 else 0) - (if act4 then subT l54 l54 d4 else 0) else 1
-  if act5 && decide (d5 ≤ 0) then none else
-  let g0 := if act0 then cholG0_56 root 0 else 0
-  let g1 := if act1 then cholG0_56 root 1 else 0
-  let g2 := if act2 then cholG0_56 root 2 else 0
-  let g3 := if act3 then cholG0_56 root 3 else 0
-  let g4 := if act4 then cholG0_56 root 4 else 0
-  let g5 := if act5 then cholG0_56 root 5 else 0
-  let ly (l yv : Int) : Int := pFloorDiv (l * yv) cholSL56
-  let y0 := if act0 then g0 else 0
-  let y1 := if act1 then g1 - (if act0 then ly l10 y0 else 0) else 0
-  let y2 := if act2 then g2 - (if act0 then ly l20 y0 else 0) - (if act1 then ly l21 y1 else 0) else 0
-  let y3 := if act3 then g3 - (if act0 then ly l30 y0 else 0) - (if act1 then ly l31 y1 else 0) - (if act2 then ly l32 y2 else 0) else 0
-  let y4 := if act4 then g4 - (if act0 then ly l40 y0 else 0) - (if act1 then ly l41 y1 else 0) - (if act2 then ly l42 y2 else 0) - (if act3 then ly l43 y3 else 0) else 0
-  let y5 := if act5 then g5 - (if act0 then ly l50 y0 else 0) - (if act1 then ly l51 y1 else 0) - (if act2 then ly l52 y2 else 0) - (if act3 then ly l53 y3 else 0) - (if act4 then ly l54 y4 else 0) else 0
-  some ⟨d0, d1, d2, d3, d4, d5, l10, l20, l21, l30, l31, l32, l40, l41, l42, l43, l50, l51, l52, l53, l54, y0, y1, y2, y3, y4, y5⟩
 
 def cholCostLinCoord56 (box : FlatBox56) (root : FlatJet6)
     (L : Fin 6 → Fin 6 → Int) (y : Fin 6 → Int) (i : Fin 6) : Int :=
@@ -597,14 +260,9 @@ def verifyDualCholWitness56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6
     let totQ := (List.finRange 6).foldl (fun acc i => acc + cholCostQCoord56 box D y i) 0
     decide (totLin + totSh + totQ < root.v.lo)
 
-def pCheckDualChol56 (box : FlatBox56) (root : FlatJet6) (lam1024 : Fin 6 → Nat) : Bool :=
-  match computeDualCholWitness56 box root lam1024 with
-  | none => false
-  | some w => verifyDualCholWitness56 box root lam1024 w.getL56 w.getD w.getY
-
 /-! ## 8. Top-Down `checkLpTreeFlat56` & Micro-Batching Composition Lemmas -/
 
-def checkMonoStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
+noncomputable def checkMonoStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) (dim : Fin 6) (toHi : Bool) (tags : Nat) (sqrts : List QR) : Bool :=
   if boxValidB cur.lo cur.hi then
     let box := mkSBox56 cur
@@ -613,7 +271,7 @@ def checkMonoStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     | none => false
   else false
 
-def checkConcaveStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
+noncomputable def checkConcaveStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) (dim : Fin 6) (tags : Nat) (sqrts : List QR) : Bool :=
   if boxValidB cur.lo cur.hi then
     let box := mkSBox56 cur
@@ -622,7 +280,7 @@ def checkConcaveStepFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     | none => false
   else false
 
-def checkLpLeafFlat56 (mkNodes : Nat → List QR → List (NNode 6))
+noncomputable def checkLpLeafFlat56 (mkNodes : Nat → List QR → List (NNode 6))
     (cur : CBox6) : LpTreeL2Plus → Bool
   | .k2t tags sqrts =>
       Bool.casesOn (boxValidB cur.lo cur.hi) false
@@ -645,7 +303,7 @@ def checkLpLeafFlat56 (mkNodes : Nat → List QR → List (NNode 6))
   | _ => false
 
 /-- Top-down pure-kernel `Flat56` L2+ cover tree verifier (exact same interface as `checkLpTreeL2Plus`). -/
-def checkLpTreeFlat56
+noncomputable def checkLpTreeFlat56
     (mkDags : List (Nat → List QR → List (NNode 6)))
     (guard : Option LpGuard)
     (symPairs : List (Fin 6 × Fin 6)) : CBox6 → LpTreeL2Plus → Bool
