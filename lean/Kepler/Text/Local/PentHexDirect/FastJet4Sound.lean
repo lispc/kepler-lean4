@@ -27,7 +27,7 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 
 /-- Embed a flat 4D `J4` jet into `SJet56` (`pin5=false`: `(0,1,2,3)`; `pin5=true`: `(0,1,2,5)`). -/
-def j4ToSJet (pin5 : Bool) (a : SBoxA) (x : J4) : SJet56 :=
+noncomputable def j4ToSJet (pin5 : Bool) (a : SBoxA) (x : J4) : SJet56 :=
   .full x.v
     ⟨Bool.casesOn a.a0 .zero x.g0,
      Bool.casesOn a.a1 .zero x.g1,
@@ -85,14 +85,14 @@ private theorem j4_w_parts (box : SBox56) (pin5 : Bool)
 
 /-! ## `j4VBPB` / `j4PB` Equivalence to `sFullSumsK` -/
 
-private def j4G (pin5 : Bool) (a : SBoxA) (x : J4) : SVec6 :=
+private noncomputable def j4G (pin5 : Bool) (a : SBoxA) (x : J4) : SVec6 :=
   Bool.casesOn pin5
     ⟨Bool.casesOn a.a0 .zero x.g0, Bool.casesOn a.a1 .zero x.g1, Bool.casesOn a.a2 .zero x.g2,
      Bool.casesOn a.a3 .zero x.g3, .zero, .zero⟩
     ⟨Bool.casesOn a.a0 .zero x.g0, Bool.casesOn a.a1 .zero x.g1, Bool.casesOn a.a2 .zero x.g2,
      .zero, .zero, Bool.casesOn a.a5 .zero x.g3⟩
 
-private def j4E (pin5 : Bool) (a : SBoxA) (x : J4) : SHess6 :=
+private noncomputable def j4E (pin5 : Bool) (a : SBoxA) (x : J4) : SHess6 :=
   Bool.casesOn pin5
     ⟨⟨x.e00, Bool.casesOn a.a0 .zero x.e10, x.e11,
       Bool.casesOn a.a0 .zero x.e20, Bool.casesOn a.a1 .zero x.e21, x.e22⟩,

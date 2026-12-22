@@ -32,7 +32,7 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 
 /-- Embed a flat 3D `J3` jet into `SJet56` on active coordinates `(0,1,2)`. -/
-def j3ToSJet (a : SBoxA) (x : J3) : SJet56 :=
+noncomputable def j3ToSJet (a : SBoxA) (x : J3) : SJet56 :=
   .full x.v
     ⟨Bool.casesOn a.a0 .zero x.g0,
      Bool.casesOn a.a1 .zero x.g1,
@@ -58,10 +58,10 @@ private theorem j3ToSJet_hess_rows (a : SBoxA) (ha : a.a3 = false ∧ a.a4 = fal
 
 /-! ## `j3VBPB` / `j3PB` Equivalence to `sFullSumsK` (`a3 = a4 = a5 = false`) -/
 
-private def j3G (a : SBoxA) (x : J3) : SVec6 :=
+private noncomputable def j3G (a : SBoxA) (x : J3) : SVec6 :=
   ⟨Bool.casesOn a.a0 .zero x.g0, Bool.casesOn a.a1 .zero x.g1, Bool.casesOn a.a2 .zero x.g2, .zero, .zero, .zero⟩
 
-private def j3E (a : SBoxA) (x : J3) : SHess6 :=
+private noncomputable def j3E (a : SBoxA) (x : J3) : SHess6 :=
   ⟨⟨x.e00, Bool.casesOn a.a0 .zero x.e10, x.e11,
     Bool.casesOn a.a0 .zero x.e20, Bool.casesOn a.a1 .zero x.e21, x.e22⟩,
    none, none, none⟩

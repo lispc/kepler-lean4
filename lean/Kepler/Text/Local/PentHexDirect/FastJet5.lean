@@ -47,17 +47,17 @@ structure J5 where
   e54 : SI
   e55 : SI
 
-@[inline] def j5Const (v : SI) : J5 :=
+noncomputable def j5Const (v : SI) : J5 :=
   ⟨v, .zero, .zero, .zero, .zero, .zero,
    .zero, .zero, .zero, .zero, .zero, .zero,
    .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero⟩
 
-@[inline] def j5Lin (v g0 g1 g2 g4 g5 : SI) : J5 :=
+noncomputable def j5Lin (v g0 g1 g2 g4 g5 : SI) : J5 :=
   ⟨v, g0, g1, g2, g4, g5,
    .zero, .zero, .zero, .zero, .zero, .zero,
    .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero⟩
 
-@[inline] def j5Add (a b : J5) : J5 :=
+noncomputable def j5Add (a b : J5) : J5 :=
   ⟨siAddK a.v b.v,
    siAddK a.g0 b.g0, siAddK a.g1 b.g1, siAddK a.g2 b.g2, siAddK a.g4 b.g4, siAddK a.g5 b.g5,
    siAddK a.e00 b.e00,
@@ -66,7 +66,7 @@ structure J5 where
    siAddK a.e40 b.e40, siAddK a.e41 b.e41, siAddK a.e42 b.e42, siAddK a.e44 b.e44,
    siAddK a.e50 b.e50, siAddK a.e51 b.e51, siAddK a.e52 b.e52, siAddK a.e54 b.e54, siAddK a.e55 b.e55⟩
 
-@[inline] def j5Sub (a b : J5) : J5 :=
+noncomputable def j5Sub (a b : J5) : J5 :=
   ⟨siSubK a.v b.v,
    siSubK a.g0 b.g0, siSubK a.g1 b.g1, siSubK a.g2 b.g2, siSubK a.g4 b.g4, siSubK a.g5 b.g5,
    siSubK a.e00 b.e00,
@@ -75,7 +75,7 @@ structure J5 where
    siSubK a.e40 b.e40, siSubK a.e41 b.e41, siSubK a.e42 b.e42, siSubK a.e44 b.e44,
    siSubK a.e50 b.e50, siSubK a.e51 b.e51, siSubK a.e52 b.e52, siSubK a.e54 b.e54, siSubK a.e55 b.e55⟩
 
-@[inline] def j5Neg (a : J5) : J5 :=
+noncomputable def j5Neg (a : J5) : J5 :=
   ⟨siNegK a.v,
    siNegK a.g0, siNegK a.g1, siNegK a.g2, siNegK a.g4, siNegK a.g5,
    siNegK a.e00,
@@ -84,7 +84,7 @@ structure J5 where
    siNegK a.e40, siNegK a.e41, siNegK a.e42, siNegK a.e44,
    siNegK a.e50, siNegK a.e51, siNegK a.e52, siNegK a.e54, siNegK a.e55⟩
 
-@[inline] def j5MulKBody (a : J5) (c : SI) : J5 :=
+noncomputable def j5MulKBody (a : J5) (c : SI) : J5 :=
   ⟨siMul56K a.v c,
    siMul56K a.g0 c, siMul56K a.g1 c, siMul56K a.g2 c, siMul56K a.g4 c, siMul56K a.g5 c,
    siMul56K a.e00 c,
@@ -93,15 +93,15 @@ structure J5 where
    siMul56K a.e40 c, siMul56K a.e41 c, siMul56K a.e42 c, siMul56K a.e44 c,
    siMul56K a.e50 c, siMul56K a.e51 c, siMul56K a.e52 c, siMul56K a.e54 c, siMul56K a.e55 c⟩
 
-@[inline] def j5MulK (a : J5) (c : SI) : J5 :=
+noncomputable def j5MulK (a : J5) (c : SI) : J5 :=
   SI.casesOn c (j5Const .zero) (fun _ _ => j5MulKBody a c) (fun _ _ => j5MulKBody a c) (fun _ _ => j5MulKBody a c)
 
-@[inline] def j5AddK (a : J5) (c : SI) : J5 :=
+noncomputable def j5AddK (a : J5) (c : SI) : J5 :=
   ⟨siAddK a.v c, a.g0, a.g1, a.g2, a.g4, a.g5,
    a.e00, a.e10, a.e11, a.e20, a.e21, a.e22,
    a.e40, a.e41, a.e42, a.e44, a.e50, a.e51, a.e52, a.e54, a.e55⟩
 
-@[inline] def j5AddLin (a : J5) (c0 g0 g1 g2 g4 g5 : SI) : J5 :=
+noncomputable def j5AddLin (a : J5) (c0 g0 g1 g2 g4 g5 : SI) : J5 :=
   ⟨siAddK a.v c0,
    siAddK a.g0 g0, siAddK a.g1 g1, siAddK a.g2 g2, siAddK a.g4 g4, siAddK a.g5 g5,
    a.e00, a.e10, a.e11, a.e20, a.e21, a.e22,
@@ -115,7 +115,7 @@ structure J5VBPB where
   p4 : SI
   p5 : SI
 
-@[inline] def j5VBPB (w : SBoxW) (x : J5) : J5VBPB :=
+noncomputable def j5VBPB (w : SBoxW) (x : J5) : J5VBPB :=
   let r0 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e00) (wAbsK w.w1 x.e10)) (wAbsK w.w2 x.e20)) (wAbsK w.w4 x.e40)) (wAbsK w.w5 x.e50))
   let r1 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e10) (wAbsK w.w1 x.e11)) (wAbsK w.w2 x.e21)) (wAbsK w.w4 x.e41)) (wAbsK w.w5 x.e51))
   let r2 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e20) (wAbsK w.w1 x.e21)) (wAbsK w.w2 x.e22)) (wAbsK w.w4 x.e42)) (wAbsK w.w5 x.e52))
@@ -126,7 +126,7 @@ structure J5VBPB where
   ⟨siInflateK x.v (Nat.add gsum herr),
    siInflateK x.g0 r0, siInflateK x.g1 r1, siInflateK x.g2 r2, siInflateK x.g4 r4, siInflateK x.g5 r5⟩
 
-@[inline] def j5PB (w : SBoxW) (x : J5) : J5VBPB :=
+noncomputable def j5PB (w : SBoxW) (x : J5) : J5VBPB :=
   let r0 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e00) (wAbsK w.w1 x.e10)) (wAbsK w.w2 x.e20)) (wAbsK w.w4 x.e40)) (wAbsK w.w5 x.e50))
   let r1 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e10) (wAbsK w.w1 x.e11)) (wAbsK w.w2 x.e21)) (wAbsK w.w4 x.e41)) (wAbsK w.w5 x.e51))
   let r2 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e20) (wAbsK w.w1 x.e21)) (wAbsK w.w2 x.e22)) (wAbsK w.w4 x.e42)) (wAbsK w.w5 x.e52))
@@ -134,7 +134,7 @@ structure J5VBPB where
   let r5 := natCeilShift56K (Nat.add (Nat.add (Nat.add (Nat.add (wAbsK w.w0 x.e50) (wAbsK w.w1 x.e51)) (wAbsK w.w2 x.e52)) (wAbsK w.w4 x.e54)) (wAbsK w.w5 x.e55))
   ⟨.zero, siInflateK x.g0 r0, siInflateK x.g1 r1, siInflateK x.g2 r2, siInflateK x.g4 r4, siInflateK x.g5 r5⟩
 
-@[inline] def j5Mul (w : SBoxW) (a b : J5) : J5 :=
+noncomputable def j5Mul (w : SBoxW) (a b : J5) : J5 :=
   let pa := j5VBPB w a
   let pb := j5VBPB w b
   let va := pa.vb; let vb := pb.vb
@@ -160,7 +160,7 @@ structure J5VBPB where
    sMulE56K va vb a.e54 b.e54 pa.p5 pa.p4 pb.p5 pb.p4,
    sMulE56K va vb a.e55 b.e55 pa.p5 pa.p5 pb.p5 pb.p5⟩
 
-@[inline] def j5MulAff0 (w : SBoxW) (av s : SI) (b : J5) : J5 :=
+noncomputable def j5MulAff0 (w : SBoxW) (av s : SI) (b : J5) : J5 :=
   let va := siInflateK av (natCeilShift56K (wAbsK w.w0 s))
   let pb := j5PB w b
   let sp0 := siMul56K s pb.p0
@@ -173,7 +173,7 @@ structure J5VBPB where
    siAddK (siMul56K b.e40 va) (siMul56K s pb.p4), siMul56K b.e41 va, siMul56K b.e42 va, siMul56K b.e44 va,
    siAddK (siMul56K b.e50 va) (siMul56K s pb.p5), siMul56K b.e51 va, siMul56K b.e52 va, siMul56K b.e54 va, siMul56K b.e55 va⟩
 
-@[inline] def j5MulAff1 (w : SBoxW) (av s : SI) (b : J5) : J5 :=
+noncomputable def j5MulAff1 (w : SBoxW) (av s : SI) (b : J5) : J5 :=
   let va := siInflateK av (natCeilShift56K (wAbsK w.w1 s))
   let pb := j5PB w b
   let sp1 := siMul56K s pb.p1
@@ -187,7 +187,7 @@ structure J5VBPB where
    siMul56K b.e40 va, siAddK (siMul56K b.e41 va) (siMul56K s pb.p4), siMul56K b.e42 va, siMul56K b.e44 va,
    siMul56K b.e50 va, siAddK (siMul56K b.e51 va) (siMul56K s pb.p5), siMul56K b.e52 va, siMul56K b.e54 va, siMul56K b.e55 va⟩
 
-@[inline] def j5MulAff2 (w : SBoxW) (av s : SI) (b : J5) : J5 :=
+noncomputable def j5MulAff2 (w : SBoxW) (av s : SI) (b : J5) : J5 :=
   let va := siInflateK av (natCeilShift56K (wAbsK w.w2 s))
   let pb := j5PB w b
   let sp2 := siMul56K s pb.p2
@@ -201,7 +201,7 @@ structure J5VBPB where
    siMul56K b.e40 va, siMul56K b.e41 va, siAddK (siMul56K b.e42 va) (siMul56K s pb.p4), siMul56K b.e44 va,
    siMul56K b.e50 va, siMul56K b.e51 va, siAddK (siMul56K b.e52 va) (siMul56K s pb.p5), siMul56K b.e54 va, siMul56K b.e55 va⟩
 
-@[inline] def j5Unary (x : J5) (pb : J5VBPB) (uV uFv uFb uSb : SI) : J5 :=
+noncomputable def j5Unary (x : J5) (pb : J5VBPB) (uV uFv uFb uSb : SI) : J5 :=
   let s0 := siMul56K pb.p0 uSb; let s1 := siMul56K pb.p1 uSb
   let s2 := siMul56K pb.p2 uSb; let s4 := siMul56K pb.p4 uSb; let s5 := siMul56K pb.p5 uSb
   ⟨uV,
@@ -213,14 +213,14 @@ structure J5VBPB where
    sUEH56K uFb x.e50 pb.p5 s0, sUEH56K uFb x.e51 pb.p5 s1, sUEH56K uFb x.e52 pb.p5 s2,
    sUEH56K uFb x.e54 pb.p5 s4, sUEH56K uFb x.e55 pb.p5 s5⟩
 
-@[inline] def j5InvPos (w : SBoxW) (x : J5) : Option J5 :=
+noncomputable def j5InvPos (w : SBoxW) (x : J5) : Option J5 :=
   let pb := j5VBPB w x
   Option.casesOn (siInvPos56K x.v) none fun invV =>
     Option.casesOn (siInvPos56K pb.vb) none fun invB =>
       let invB2 := siMul56K invB invB
       some (j5Unary x pb invV (siNegK (siMul56K invV invV)) (siNegK invB2) (siDblK (siMul56K invB2 invB)))
 
-@[inline] def j5Sqrt (w : SBoxW) (p0 p1 p2 p3 : QR) (x : J5) : Option J5 :=
+noncomputable def j5Sqrt (w : SBoxW) (p0 p1 p2 p3 : QR) (x : J5) : Option J5 :=
   let pb := j5VBPB w x
   Option.casesOn (siSqrtBr56K x.v p0 p1) none fun uV =>
     Option.casesOn (siSqrtBr56K pb.vb p2 p3) none fun uB =>
@@ -229,7 +229,7 @@ structure J5VBPB where
           Option.casesOn (siInvPos56K (siDblK pb.vb)) none fun inv2VB =>
             some (j5Unary x pb uV uFv uFb (siNegK (siMul56K uFb inv2VB)))
 
-@[inline] def j5Atan (w : SBoxW) (x : J5) : J5 :=
+noncomputable def j5Atan (w : SBoxW) (x : J5) : J5 :=
   let pb := j5VBPB w x
   j5Unary x pb (siAtanValue56K x.v) (siAtanFirst56K x.v) (siAtanFirst56K pb.vb) (siCapTight56K pb.vb)
 
@@ -270,7 +270,7 @@ structure J5Pre where
   a2b : SI
   a3b : SI
 
-@[inline] def mkJ5Pre (box : SBox56) : J5Pre :=
+noncomputable def mkJ5Pre (box : SBox56) : J5Pre :=
   let a := box.a
   let c0 := box.c.c0; let c1 := box.c.c1; let c2 := box.c.c2
   let c3 := box.c.c3; let c4 := box.c.c4; let c5 := box.c.c5
@@ -333,7 +333,7 @@ structure J5Pre where
    by0, by1, by2, by4, by5, bx0, bx1, bx2, bx4, bx5,
    a1c, a2c, a3c, dx3c, dx4c, dx5c, u0b, u1b, u2b, a1b, a2b, a3b⟩
 
-@[inline] def mkJ5EulerA2 (p : J5Pre) : J5 :=
+noncomputable def mkJ5EulerA2 (p : J5Pre) : J5 :=
   let v := siAddK (siDblK (siMul56K (siMul56K p.c0 p.c1) p.c2))
              (siAddK (siAddK (siMul56K p.c0 p.a1c) (siMul56K p.c1 p.a2c)) (siMul56K p.c2 p.a3c))
   let g0 := siAddK (siAddK (siDblK (siMul56K p.c1 p.c2)) p.a1c) (siDblK (siMul56K p.c0 (siAddK p.c1 p.c2)))
@@ -348,7 +348,7 @@ structure J5Pre where
    .zero, siNegK (siDblK p.by4), .zero, siNegK (siDblK p.by1),
    .zero, .zero, siNegK (siDblK p.by5), .zero, siNegK (siDblK p.by2)⟩
 
-@[inline] def mkJ5D4_0 (p : J5Pre) : J5 :=
+noncomputable def mkJ5D4_0 (p : J5Pre) : J5 :=
   ⟨p.dx3c,
    siDblK (siMul56K p.c0 (siSubK (siSubK (siAddK (siAddK p.cx1 p.cx2) (siAddK p.cx4 p.cx5)) (siDblK p.cx0)) (siDblK p.cx3))),
    siDblK (siMul56K p.c1 (siAddK (siSubK p.cx0 p.cx2) p.cx4)),
@@ -365,7 +365,7 @@ structure J5Pre where
    siQuadK (siMul56K p.by5 p.by0), .zero, siQuadK (siMul56K p.by5 p.by2),
    siNegK (siQuadK (siMul56K p.by5 p.by4)), siDblK p.a2b⟩
 
-@[inline] def mkJ5D4_1 (p : J5Pre) : J5 :=
+noncomputable def mkJ5D4_1 (p : J5Pre) : J5 :=
   ⟨p.dx4c,
    siDblK (siMul56K p.c0 (siAddK (siSubK p.cx1 p.cx2) p.cx3)),
    siDblK (siMul56K p.c1 (siSubK (siSubK (siAddK (siAddK p.cx0 p.cx2) (siAddK p.cx3 p.cx5)) (siDblK p.cx1)) (siDblK p.cx4))),
@@ -382,7 +382,7 @@ structure J5Pre where
    siNegK (siDblK (siQuadK (siMul56K p.by4 p.by1))), .zero, siNegK (siQuadK p.bx1),
    .zero, siQuadK (siMul56K p.by5 p.by1), siQuadK (siMul56K p.by5 p.by2), .zero, siDblK p.a1b⟩
 
-@[inline] def mkJ5D4_2 (p : J5Pre) : J5 :=
+noncomputable def mkJ5D4_2 (p : J5Pre) : J5 :=
   ⟨p.dx5c,
    siDblK (siMul56K p.c0 (siAddK (siSubK p.cx2 p.cx1) p.cx3)),
    siDblK (siMul56K p.c1 (siAddK (siSubK p.cx2 p.cx0) p.cx4)),
@@ -471,7 +471,7 @@ noncomputable def evPh5Linear (c0 c1 c2 c3 c5 c6 : SI)
 
 /-! ## Pure-`Nat` 5D Leaf Checkers & Tree Checker -/
 
-def j5SlackOk (box : SBox56) (x : J5) : Bool :=
+noncomputable def j5SlackOk (box : SBox56) (x : J5) : Bool :=
   SI.casesOn x.v false
     (fun lo _ =>
       let w := box.w
@@ -485,7 +485,7 @@ def j5SlackOk (box : SBox56) (x : J5) : Bool :=
       Nat.ble (Nat.add (Nat.add gsum herr) (Nat.succ Nat.zero)) lo)
     (fun _ _ => false) (fun _ _ => false)
 
-def j5CheckQuadCert (box : SBox56) (r : J5) : Bool :=
+noncomputable def j5CheckQuadCert (box : SBox56) (r : J5) : Bool :=
   SI.casesOn r.v false
     (fun vLo _ =>
       let act0 := box.a.a0; let act1 := box.a.a1; let act2 := box.a.a2; let act4 := box.a.a4; let act5 := box.a.a5
@@ -515,7 +515,7 @@ def j5CheckQuadCert (box : SBox56) (r : J5) : Bool :=
         (fun tot => Bool.casesOn (Nat.beq tot Nat.zero) true (Nat.ble (Nat.succ Nat.zero) vLo)))
     (fun _ _ => false) (fun _ _ => false)
 
-def j5CheckDualChol (box : SBox56) (r : J5) (lam1024 : Fin 6 → Nat) : Bool :=
+noncomputable def j5CheckDualChol (box : SBox56) (r : J5) (lam1024 : Fin 6 → Nat) : Bool :=
   SI.casesOn r.v false
     (fun vLo _ =>
       let act0 := box.a.a0; let act1 := box.a.a1; let act2 := box.a.a2; let act4 := box.a.a4; let act5 := box.a.a5
@@ -640,7 +640,7 @@ def j5CheckDualChol (box : SBox56) (r : J5) (lam1024 : Fin 6 → Nat) : Bool :=
                   false)
     (fun _ _ => false) (fun _ _ => false)
 
-def j5CheckMonoDir (box : SBox56) (root : J5) (dim : Fin 6) (toHi : Bool) : Bool :=
+noncomputable def j5CheckMonoDir (box : SBox56) (root : J5) (dim : Fin 6) (toHi : Bool) : Bool :=
   let d := dim.val
   let act := Bool.casesOn (Nat.ble d 2)
     (Bool.casesOn (Nat.beq d 4) (Bool.casesOn (Nat.beq d 5) false box.a.a5) box.a.a4)
@@ -654,7 +654,7 @@ def j5CheckMonoDir (box : SBox56) (root : J5) (dim : Fin 6) (toHi : Bool) : Bool
        (SI.casesOn p true (fun _ _ => true) (fun a _ => Nat.beq a Nat.zero) (fun a _ => Nat.beq a Nat.zero))
        (SI.casesOn p true (fun _ b => Nat.beq b Nat.zero) (fun _ _ => true) (fun _ b => Nat.beq b Nat.zero)))
 
-def j5CheckConcave (box : SBox56) (root : J5) (dim : Fin 6) : Bool :=
+noncomputable def j5CheckConcave (box : SBox56) (root : J5) (dim : Fin 6) : Bool :=
   let d := dim.val
   let act := Bool.casesOn (Nat.ble d 2)
     (Bool.casesOn (Nat.beq d 4) (Bool.casesOn (Nat.beq d 5) false box.a.a5) box.a.a4)

@@ -43,11 +43,11 @@ structure J4 where
   e32 : SI
   e33 : SI
 
-@[inline] def j4Const (v : SI) : J4 :=
+noncomputable def j4Const (v : SI) : J4 :=
   ⟨v, .zero, .zero, .zero, .zero,
    .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero⟩
 
-@[inline] def j4Add (a b : J4) : J4 :=
+noncomputable def j4Add (a b : J4) : J4 :=
   ⟨siAddK a.v b.v,
    siAddK a.g0 b.g0, siAddK a.g1 b.g1, siAddK a.g2 b.g2, siAddK a.g3 b.g3,
    siAddK a.e00 b.e00,
@@ -55,7 +55,7 @@ structure J4 where
    siAddK a.e20 b.e20, siAddK a.e21 b.e21, siAddK a.e22 b.e22,
    siAddK a.e30 b.e30, siAddK a.e31 b.e31, siAddK a.e32 b.e32, siAddK a.e33 b.e33⟩
 
-@[inline] def j4Neg (a : J4) : J4 :=
+noncomputable def j4Neg (a : J4) : J4 :=
   ⟨siNegK a.v,
    siNegK a.g0, siNegK a.g1, siNegK a.g2, siNegK a.g3,
    siNegK a.e00,
@@ -63,7 +63,7 @@ structure J4 where
    siNegK a.e20, siNegK a.e21, siNegK a.e22,
    siNegK a.e30, siNegK a.e31, siNegK a.e32, siNegK a.e33⟩
 
-@[inline] def j4MulKBody (a : J4) (c : SI) : J4 :=
+noncomputable def j4MulKBody (a : J4) (c : SI) : J4 :=
   ⟨siMul56K a.v c,
    siMul56K a.g0 c, siMul56K a.g1 c, siMul56K a.g2 c, siMul56K a.g3 c,
    siMul56K a.e00 c,
@@ -71,14 +71,14 @@ structure J4 where
    siMul56K a.e20 c, siMul56K a.e21 c, siMul56K a.e22 c,
    siMul56K a.e30 c, siMul56K a.e31 c, siMul56K a.e32 c, siMul56K a.e33 c⟩
 
-@[inline] def j4MulK (a : J4) (c : SI) : J4 :=
+noncomputable def j4MulK (a : J4) (c : SI) : J4 :=
   SI.casesOn c (j4Const .zero) (fun _ _ => j4MulKBody a c) (fun _ _ => j4MulKBody a c) (fun _ _ => j4MulKBody a c)
 
-@[inline] def j4AddK (a : J4) (c : SI) : J4 :=
+noncomputable def j4AddK (a : J4) (c : SI) : J4 :=
   ⟨siAddK a.v c, a.g0, a.g1, a.g2, a.g3,
    a.e00, a.e10, a.e11, a.e20, a.e21, a.e22, a.e30, a.e31, a.e32, a.e33⟩
 
-@[inline] def j4AddLin (a : J4) (c0 g0 g1 g2 g3 : SI) : J4 :=
+noncomputable def j4AddLin (a : J4) (c0 g0 g1 g2 g3 : SI) : J4 :=
   ⟨siAddK a.v c0,
    siAddK a.g0 g0, siAddK a.g1 g1, siAddK a.g2 g2, siAddK a.g3 g3,
    a.e00, a.e10, a.e11, a.e20, a.e21, a.e22, a.e30, a.e31, a.e32, a.e33⟩
@@ -90,7 +90,7 @@ structure J4VBPB where
   p2 : SI
   p3 : SI
 
-@[inline] def j4VBPB (w0 w1 w2 w3 : Nat) (x : J4) : J4VBPB :=
+noncomputable def j4VBPB (w0 w1 w2 w3 : Nat) (x : J4) : J4VBPB :=
   let r0 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e00) (wAbsK w1 x.e10)) (wAbsK w2 x.e20)) (wAbsK w3 x.e30))
   let r1 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e10) (wAbsK w1 x.e11)) (wAbsK w2 x.e21)) (wAbsK w3 x.e31))
   let r2 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e20) (wAbsK w1 x.e21)) (wAbsK w2 x.e22)) (wAbsK w3 x.e32))
@@ -100,14 +100,14 @@ structure J4VBPB where
   ⟨siInflateK x.v (Nat.add gsum herr),
    siInflateK x.g0 r0, siInflateK x.g1 r1, siInflateK x.g2 r2, siInflateK x.g3 r3⟩
 
-@[inline] def j4PB (w0 w1 w2 w3 : Nat) (x : J4) : J4VBPB :=
+noncomputable def j4PB (w0 w1 w2 w3 : Nat) (x : J4) : J4VBPB :=
   let r0 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e00) (wAbsK w1 x.e10)) (wAbsK w2 x.e20)) (wAbsK w3 x.e30))
   let r1 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e10) (wAbsK w1 x.e11)) (wAbsK w2 x.e21)) (wAbsK w3 x.e31))
   let r2 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e20) (wAbsK w1 x.e21)) (wAbsK w2 x.e22)) (wAbsK w3 x.e32))
   let r3 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 x.e30) (wAbsK w1 x.e31)) (wAbsK w2 x.e32)) (wAbsK w3 x.e33))
   ⟨.zero, siInflateK x.g0 r0, siInflateK x.g1 r1, siInflateK x.g2 r2, siInflateK x.g3 r3⟩
 
-@[inline] def j4Mul (w0 w1 w2 w3 : Nat) (a b : J4) : J4 :=
+noncomputable def j4Mul (w0 w1 w2 w3 : Nat) (a b : J4) : J4 :=
   let pa := j4VBPB w0 w1 w2 w3 a
   let pb := j4VBPB w0 w1 w2 w3 b
   let va := pa.vb; let vb := pb.vb
@@ -127,7 +127,7 @@ structure J4VBPB where
    sMulE56K va vb a.e32 b.e32 pa.p3 pa.p2 pb.p3 pb.p2,
    sMulE56K va vb a.e33 b.e33 pa.p3 pa.p3 pb.p3 pb.p3⟩
 
-@[inline] def j4MulAff0 (w0 w1 w2 w3 : Nat) (av s : SI) (b : J4) : J4 :=
+noncomputable def j4MulAff0 (w0 w1 w2 w3 : Nat) (av s : SI) (b : J4) : J4 :=
   let va := siInflateK av (natCeilShift56K (wAbsK w0 s))
   let pb := j4PB w0 w1 w2 w3 b
   let sp0 := siMul56K s pb.p0
@@ -139,7 +139,7 @@ structure J4VBPB where
    siAddK (siMul56K b.e20 va) (siMul56K s pb.p2), siMul56K b.e21 va, siMul56K b.e22 va,
    siAddK (siMul56K b.e30 va) (siMul56K s pb.p3), siMul56K b.e31 va, siMul56K b.e32 va, siMul56K b.e33 va⟩
 
-@[inline] def j4MulAff1 (w0 w1 w2 w3 : Nat) (av s : SI) (b : J4) : J4 :=
+noncomputable def j4MulAff1 (w0 w1 w2 w3 : Nat) (av s : SI) (b : J4) : J4 :=
   let va := siInflateK av (natCeilShift56K (wAbsK w1 s))
   let pb := j4PB w0 w1 w2 w3 b
   let sp1 := siMul56K s pb.p1
@@ -152,7 +152,7 @@ structure J4VBPB where
    siMul56K b.e20 va, siAddK (siMul56K b.e21 va) (siMul56K s pb.p2), siMul56K b.e22 va,
    siMul56K b.e30 va, siAddK (siMul56K b.e31 va) (siMul56K s pb.p3), siMul56K b.e32 va, siMul56K b.e33 va⟩
 
-@[inline] def j4MulAff2 (w0 w1 w2 w3 : Nat) (av s : SI) (b : J4) : J4 :=
+noncomputable def j4MulAff2 (w0 w1 w2 w3 : Nat) (av s : SI) (b : J4) : J4 :=
   let va := siInflateK av (natCeilShift56K (wAbsK w2 s))
   let pb := j4PB w0 w1 w2 w3 b
   let sp2 := siMul56K s pb.p2
@@ -165,7 +165,7 @@ structure J4VBPB where
    siAddK (siAddK (siMul56K b.e22 va) sp2) sp2,
    siMul56K b.e30 va, siMul56K b.e31 va, siAddK (siMul56K b.e32 va) (siMul56K s pb.p3), siMul56K b.e33 va⟩
 
-@[inline] def j4Unary (x : J4) (pb : J4VBPB) (uV uFv uFb uSb : SI) : J4 :=
+noncomputable def j4Unary (x : J4) (pb : J4VBPB) (uV uFv uFb uSb : SI) : J4 :=
   let s0 := siMul56K pb.p0 uSb; let s1 := siMul56K pb.p1 uSb
   let s2 := siMul56K pb.p2 uSb; let s3 := siMul56K pb.p3 uSb
   ⟨uV,
@@ -176,14 +176,14 @@ structure J4VBPB where
    sUEH56K uFb x.e30 pb.p3 s0, sUEH56K uFb x.e31 pb.p3 s1, sUEH56K uFb x.e32 pb.p3 s2,
    sUEH56K uFb x.e33 pb.p3 s3⟩
 
-@[inline] def j4InvPos (w0 w1 w2 w3 : Nat) (x : J4) : Option J4 :=
+noncomputable def j4InvPos (w0 w1 w2 w3 : Nat) (x : J4) : Option J4 :=
   let pb := j4VBPB w0 w1 w2 w3 x
   Option.casesOn (siInvPos56K x.v) none fun invV =>
     Option.casesOn (siInvPos56K pb.vb) none fun invB =>
       let invB2 := siMul56K invB invB
       some (j4Unary x pb invV (siNegK (siMul56K invV invV)) (siNegK invB2) (siDblK (siMul56K invB2 invB)))
 
-@[inline] def j4Sqrt (w0 w1 w2 w3 : Nat) (p0 p1 p2 p3 : QR) (x : J4) : Option J4 :=
+noncomputable def j4Sqrt (w0 w1 w2 w3 : Nat) (p0 p1 p2 p3 : QR) (x : J4) : Option J4 :=
   let pb := j4VBPB w0 w1 w2 w3 x
   Option.casesOn (siSqrtBr56K x.v p0 p1) none fun uV =>
     Option.casesOn (siSqrtBr56K pb.vb p2 p3) none fun uB =>
@@ -192,7 +192,7 @@ structure J4VBPB where
           Option.casesOn (siInvPos56K (siDblK pb.vb)) none fun inv2VB =>
             some (j4Unary x pb uV uFv uFb (siNegK (siMul56K uFb inv2VB)))
 
-@[inline] def j4Atan (w0 w1 w2 w3 : Nat) (x : J4) : J4 :=
+noncomputable def j4Atan (w0 w1 w2 w3 : Nat) (x : J4) : J4 :=
   let pb := j4VBPB w0 w1 w2 w3 x
   j4Unary x pb (siAtanValue56K x.v) (siAtanFirst56K x.v) (siAtanFirst56K pb.vb) (siCapTight56K pb.vb)
 
@@ -437,7 +437,7 @@ noncomputable def evPh4LagrangePin4 (cHalfSub cTwoDih cR1 c0Eff : SI)
 
 /-! ## Pure-`Nat` 4D Leaf Checkers & Tree Checker -/
 
-def j4SlackOk (w0 w1 w2 w3 : Nat) (root : J4) : Bool :=
+noncomputable def j4SlackOk (w0 w1 w2 w3 : Nat) (root : J4) : Bool :=
   SI.casesOn root.v false
     (fun lo _ =>
       let r0 := natCeilShift56K (Nat.add (Nat.add (Nat.add (wAbsK w0 root.e00) (wAbsK w1 root.e10)) (wAbsK w2 root.e20)) (wAbsK w3 root.e30))
@@ -449,7 +449,7 @@ def j4SlackOk (w0 w1 w2 w3 : Nat) (root : J4) : Bool :=
       Nat.ble (Nat.add (Nat.add gsum herr) (Nat.succ Nat.zero)) lo)
     (fun _ _ => false) (fun _ _ => false)
 
-def j4CheckQuadCert (a0 a1 a2 a3 : Bool) (w0 w1 w2 w3 : Nat) (root : J4) : Bool :=
+noncomputable def j4CheckQuadCert (a0 a1 a2 a3 : Bool) (w0 w1 w2 w3 : Nat) (root : J4) : Bool :=
   SI.casesOn root.v false
     (fun vLo _ =>
       let h10 : Nat := Bool.casesOn a1 Nat.zero (Bool.casesOn a0 Nat.zero (siAbsK root.e10))
@@ -471,7 +471,7 @@ def j4CheckQuadCert (a0 a1 a2 a3 : Bool) (w0 w1 w2 w3 : Nat) (root : J4) : Bool 
         (fun tot => Bool.casesOn (Nat.beq tot Nat.zero) true (Nat.ble (Nat.succ Nat.zero) vLo)))
     (fun _ _ => false) (fun _ _ => false)
 
-def j4CheckDualChol (a0 a1 a2 a3 : Bool) (w0 w1 w2 w3 : Nat) (root : J4) (l0 l1 l2 l3 : Nat) : Bool :=
+noncomputable def j4CheckDualChol (a0 a1 a2 a3 : Bool) (w0 w1 w2 w3 : Nat) (root : J4) (l0 l1 l2 l3 : Nat) : Bool :=
   SI.casesOn root.v false
     (fun vLo _ =>
       let p10 : SN × Nat := Bool.casesOn a1 (snZero, Nat.zero) (Bool.casesOn a0 (snZero, Nat.zero) (siMidRad root.e10))
@@ -551,7 +551,7 @@ def j4CheckDualChol (a0 a1 a2 a3 : Bool) (w0 w1 w2 w3 : Nat) (root : J4) (l0 l1 
                 false)
     (fun _ _ => false) (fun _ _ => false)
 
-def j4CheckMonoDir (pin5 : Bool) (box : SBox56) (root : J4) (dim : Fin 6) (toHi : Bool) : Bool :=
+noncomputable def j4CheckMonoDir (pin5 : Bool) (box : SBox56) (root : J4) (dim : Fin 6) (toHi : Bool) : Bool :=
   let d := dim.val
   let d3 := Bool.casesOn pin5 3 5
   let a3 := Bool.casesOn pin5 box.a.a3 box.a.a5
@@ -564,7 +564,7 @@ def j4CheckMonoDir (pin5 : Bool) (box : SBox56) (root : J4) (dim : Fin 6) (toHi 
        (SI.casesOn p true (fun _ _ => true) (fun a _ => Nat.beq a Nat.zero) (fun a _ => Nat.beq a Nat.zero))
        (SI.casesOn p true (fun _ b => Nat.beq b Nat.zero) (fun _ _ => true) (fun _ b => Nat.beq b Nat.zero)))
 
-def j4CheckConcave (pin5 : Bool) (box : SBox56) (root : J4) (dim : Fin 6) : Bool :=
+noncomputable def j4CheckConcave (pin5 : Bool) (box : SBox56) (root : J4) (dim : Fin 6) : Bool :=
   let d := dim.val
   let d3 := Bool.casesOn pin5 3 5
   let a3 := Bool.casesOn pin5 box.a.a3 box.a.a5

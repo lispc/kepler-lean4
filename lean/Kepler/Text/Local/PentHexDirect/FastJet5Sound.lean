@@ -26,7 +26,7 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 
 /-- Embed a flat 5D `J5` jet into `SJet56` on active coordinates `(0,1,2,4,5)` (`dim 3` pinned). -/
-def j5ToSJet (a : SBoxA) (x : J5) : SJet56 :=
+noncomputable def j5ToSJet (a : SBoxA) (x : J5) : SJet56 :=
   .full x.v
     ⟨Bool.casesOn a.a0 .zero x.g0,
      Bool.casesOn a.a1 .zero x.g1,
@@ -80,11 +80,11 @@ private theorem j5_w_eq_zero (box : SBox56) (haw : ∀ i : Fin 6, box.a.get i = 
     (box.a.a5 = false → box.w.w5 = 0) :=
   ⟨haw 0, haw 1, haw 2, haw 3, haw 4, haw 5⟩
 
-private def j5G (a : SBoxA) (x : J5) : SVec6 :=
+private noncomputable def j5G (a : SBoxA) (x : J5) : SVec6 :=
   ⟨Bool.casesOn a.a0 .zero x.g0, Bool.casesOn a.a1 .zero x.g1, Bool.casesOn a.a2 .zero x.g2,
    .zero, Bool.casesOn a.a4 .zero x.g4, Bool.casesOn a.a5 .zero x.g5⟩
 
-private def j5E (a : SBoxA) (x : J5) : SHess6 :=
+private noncomputable def j5E (a : SBoxA) (x : J5) : SHess6 :=
   ⟨⟨x.e00, Bool.casesOn a.a0 .zero x.e10, x.e11,
     Bool.casesOn a.a0 .zero x.e20, Bool.casesOn a.a1 .zero x.e21, x.e22⟩,
    none,
