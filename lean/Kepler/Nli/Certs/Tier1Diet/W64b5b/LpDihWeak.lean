@@ -5,7 +5,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`; Standard Three only.
 -/
 module
 
-public import Kepler.Nli.Engines.LpCompact.CoreSoundL2Plus
+public import Kepler.Nli.Engines.LpCompact.CoreSound
 public import Kepler.Nli.Engines.LpCompact.BridgesFold
 public import Kepler.Nli.Engines.LpCompact.BridgesEulerCos
 

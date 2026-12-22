@@ -7,7 +7,7 @@ module
 
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpExtCore
 public import Kepler.Nli.Certs.Tier1Diet.W64b5b.LpDihWeak
-public import Kepler.Nli.Engines.LpCompact.CoreSoundL2Plus
+public import Kepler.Nli.Engines.LpCompact.CoreSound
 public import Kepler.Nli.Engines.LpCompact.BridgesFold
 
 public import Kepler.Nli.Engines.LpCompact.BridgesEulerCos

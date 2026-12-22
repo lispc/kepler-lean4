@@ -18,7 +18,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.LpCompact.CoreSoundL2Plus
+public import Kepler.Nli.Engines.LpCompact.CoreSound
 public import Kepler.Nli.Engines.LpCompact.Bridges
 public import Kepler.Nli.Engines.LpCompact.BridgesEulerCos
 
