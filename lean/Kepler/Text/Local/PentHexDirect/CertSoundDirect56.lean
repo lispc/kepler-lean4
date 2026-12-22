@@ -14,7 +14,7 @@ module
 
 public import Kepler.Text.Local.PentHexDirect.CertCore56
 public import Kepler.Text.Local.PentHexDirect.CertSoundAnalytic56
-public import Kepler.Text.Local.PentHexDirect.CertSoundLeaf56
+public import Kepler.Nli.Engines.LpCompact.FlatCoreNatLeafSound
 public import Kepler.Text.Local.PentHexDirect.Lin3DAnalyticSound
 public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56Sound
 
@@ -411,7 +411,7 @@ theorem checkPhTreeDirect_sound
                   | cons _ _ => simp at hlen
                   | nil => simp at hF0i; subst hF0i; rfl
               obtain ⟨ff, hAE, hff⟩ := hsp0.sound cur tags sqrts r hv hsub hr
-              have hle := sCheckMonoDir56_sound hv hAE dim toHi hstep x hx
+              have hle := sCheckMonoDir56_sound_v2 hv hAE dim toHi hstep x hx
               have hqr_eq : ∀ q : OxI.QR, V2Sound.qrToQ q = qrToQ q := fun _ => rfl
               simp only [hqr_eq] at hle
               let xpin := Function.update x dim (if toHi then (qrToQ (cur.hi dim) : ℝ) else (qrToQ (cur.lo dim) : ℝ))

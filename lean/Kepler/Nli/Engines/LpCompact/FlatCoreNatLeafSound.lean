@@ -1,5 +1,5 @@
 /-
-Kepler.Text.Local.PentHexDirect.CertSoundLeaf56 — Direct Pure-`Nat` `SJet56` Leaf Soundness.
+Kepler.Nli.Engines.LpCompact.FlatCoreNatLeafSound — Direct Pure-`Nat` `SJet56` Leaf Soundness.
 
 Proves `sCheckMonoDir56_sound`, `sCheckQuadCert56_pos`, and `sCheckDualChol56_pos` directly
 against `V2Sound.SActiveEncl` and `OxCompact.Partial2.taylorN_exact_point` (ZERO `FlatCore` /
@@ -14,7 +14,7 @@ public import Kepler.Nli.Engines.LpCompact.FlatCoreV2Sound
 
 @[expose] public section
 
-namespace Kepler.Text.Local.PentHexDirect
+namespace Kepler.Nli.Engines.LpCompact
 
 open Kepler.Nli.Engines
 open Kepler.Nli.Engines.OxCompact (CBox6)
@@ -412,7 +412,7 @@ private theorem siNonPos_of_hi {I : SI} {v : ℝ}
     simpa using hv.2
 
 /-- Pure-`SJet56` monotonicity soundness (replaces `FlatCoreSound.sCheckMonoDir56_sound`). -/
-theorem sCheckMonoDir56_sound {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) → ℝ}
+theorem sCheckMonoDir56_sound_v2 {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) → ℝ}
     (hv : OxCompact.boxValidB b.lo b.hi = true)
     (hAE : V2Sound.SActiveEncl (mkSBox56 b) b ff root)
     (dim : Fin 6) (toHi : Bool)
@@ -1991,4 +1991,4 @@ theorem sCheckDualChol56_pos {b : CBox6} {root : SJet56} {ff : (Fin 6 → ℝ) �
       rw [mul_add]
       exact dual_chol_combine hvLo hcostD hlin_sum hsum_q' hsum_d' hmo12
 
-end Kepler.Text.Local.PentHexDirect
+end Kepler.Nli.Engines.LpCompact
