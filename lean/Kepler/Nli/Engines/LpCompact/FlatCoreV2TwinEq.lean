@@ -545,82 +545,6 @@ private theorem nat_land_3_lt (i : Nat) : Nat.land i 3 < 4 := by
     rw [show (3 : Nat) = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
   rw [h]; exact Nat.mod_lt i (by decide)
 
-private theorem nat_land_2_of_3 (i : Nat) : Nat.land i 2 = Nat.land (Nat.land i 3) 2 := by
-  change i &&& 2 = (i &&& 3) &&& 2
-  rw [Nat.and_assoc]; rfl
-
-private theorem nat_land_1_of_3 (i : Nat) : Nat.land i 1 = Nat.land (Nat.land i 3) 1 := by
-  change i &&& 1 = (i &&& 3) &&& 1
-  rw [Nat.and_assoc]; rfl
-
-private theorem land4_dispatch {α : Type} (i : Nat) (x0 x1 x2 x3 : α) :
-    @Bool.rec (fun _ => α)
-      (@Bool.rec (fun _ => α) x3 x2 (Nat.beq (Nat.land i 1) 0))
-      (@Bool.rec (fun _ => α) x1 x0 (Nat.beq (Nat.land i 1) 0))
-      (Nat.beq (Nat.land i 2) 0) =
-    match Nat.land i 3 with
-    | 0 => x0 | 1 => x1 | 2 => x2 | _ => x3 := by
-  rw [nat_land_2_of_3 i, nat_land_1_of_3 i]
-  have hlt := nat_land_3_lt i
-  rcases h : Nat.land i 3 with _ | _ | _ | _ | k
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · omega
-
-private theorem tree4GetStep_eq {α : Type} {next : Tree4 α → Nat → Option α}
-    (hnext : ∀ t i, next t i = t.get i) :
-    ∀ (t : Tree4 α) (i : Nat), tree4GetStep next t i = t.get i
-  | .empty, _ => rfl
-  | .node val c0 c1 c2 c3, 0 => rfl
-  | .node val c0 c1 c2 c3, i + 1 => by
-    unfold tree4GetStep Tree4.get
-    dsimp only
-    rw [bool_rec_beq]
-    simp only [Nat.succ_ne_zero, ↓reduceIte]
-    rw [land4_dispatch (i + 1)]
-    rcases Nat.land (i + 1) 3 with _ | _ | _ | _
-    · exact hnext c0 _
-    · exact hnext c1 _
-    · exact hnext c2 _
-    · exact hnext c3 _
-
-private theorem tree4GetK_eq {α : Type} (t : Tree4 α) (i : Nat) : tree4GetK t i = t.get i :=
-  tree4GetStep_eq (tree4GetStep_eq (tree4GetStep_eq (tree4GetStep_eq
-    (tree4GetStep_eq (tree4GetStep_eq (tree4GetStep_eq (tree4GetStep_eq (fun _ _ => rfl)))))))) t i
-
-private theorem tree4SetStep_eq {α : Type} (fuel : Nat) {next : Tree4 α → Nat → α → Tree4 α}
-    (hnext : ∀ t i x, next t i x = t.setAux fuel i x) :
-    ∀ (t : Tree4 α) (i : Nat) (x : α), tree4SetStep next t i x = t.setAux (fuel + 1) i x
-  | .empty, 0, _ => rfl
-  | .empty, i + 1, x => by
-    unfold tree4SetStep Tree4.setAux
-    dsimp only
-    rw [bool_rec_beq]
-    simp only [Nat.succ_ne_zero, ↓reduceIte]
-    rw [land4_dispatch (i + 1)]
-    rcases Nat.land (i + 1) 3 with _ | _ | _ | _ <;>
-      simp only [hnext .empty _ x]
-  | .node val c0 c1 c2 c3, 0, _ => rfl
-  | .node val c0 c1 c2 c3, i + 1, x => by
-    unfold tree4SetStep Tree4.setAux
-    dsimp only
-    have hne : Nat.beq (i + 1) 0 = false := rfl
-    simp only [hne]
-    rw [land4_dispatch (i + 1)]
-    rcases Nat.land (i + 1) 3 with _ | _ | _ | _
-    · simp only [hnext c0 _ x]
-    · simp only [hnext c1 _ x]
-    · simp only [hnext c2 _ x]
-    · simp only [hnext c3 _ x]
-
-private theorem tree4Set8K_eq {α : Type} (t : Tree4 α) (i : Nat) (x : α) :
-    tree4Set8K t i x = t.setAux 8 i x :=
-  tree4SetStep_eq 7 (tree4SetStep_eq 6 (tree4SetStep_eq 5 (tree4SetStep_eq 4
-    (tree4SetStep_eq 3 (tree4SetStep_eq 2 (tree4SetStep_eq 1 (tree4SetStep_eq 0
-      (fun _ _ _ => rfl)))))))) t i x
-
 /-! ## 5. Row Sums, `sVB56`, `sPB56`, `sVBPB56K`, `sSlackOk56` Equality -/
 
 private theorem row0SumK_eq (w : SBoxW) (e : SHess6) : row0SumK w e = row0Sum w e := by
@@ -658,23 +582,6 @@ private theorem gradSum56K_eq (w : SBoxW) (g : SVec6) : gradSum56K w g = gradSum
   unfold gradSum56K gradSum56
   simp only [wAbsK_eq, natCeilShift56K_eq, nat_add_eq]
 
-private theorem hessErr56K_eq (box : SBox56) (e : SHess6) :
-    (let w := box.w; let a := box.a
-     let e0 := Bool.casesOn a.a0 0 (Nat.mul w.w0 (row0SumK w e))
-     let e1 := Bool.casesOn a.a1 0 (Nat.mul w.w1 (row1SumK w e))
-     let e2 := Bool.casesOn a.a2 0 (Nat.mul w.w2 (row2SumK w e))
-     let e3 := match e.r3 with | none => 0 | some r3 => Nat.mul w.w3 (row3SumK w e r3)
-     let e4 := match e.r4 with | none => 0 | some r4 => Nat.mul w.w4 (row4SumK w e r4)
-     let e5 := match e.r5 with | none => 0 | some r5 => Nat.mul w.w5 (row5SumK w r5)
-     natCeilShift57K (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add e0 e1) e2) e3) e4) e5)) =
-    hessErr56 box e := by
-  unfold hessErr56
-  simp only [bool_casesOn_ite, natCeilShift57K_eq, nat_add_eq, nat_mul_eq,
-    row0SumK_eq, row1SumK_eq, row2SumK_eq]
-  rcases e with ⟨r012, r3, r4, r5⟩
-  cases r3 <;> cases r4 <;> cases r5 <;>
-    simp only [row3SumK_eq, row4SumK_eq, row5SumK_eq]
-
 theorem sPB56_eq (box : SBox56) (X : SJet56) : sPB56 box X = sPB56Spec box X := by
   cases X with
   | const _ => rfl
@@ -686,10 +593,6 @@ theorem sPB56_eq (box : SBox56) (X : SJet56) : sPB56 box X = sPB56Spec box X := 
     · cases e.r3 <;> simp only [row3SumK_eq]
     · cases e.r4 <;> simp only [row4SumK_eq]
     · cases e.r5 <;> simp only [row5SumK_eq]
-
-private theorem option_casesOn_match {α β : Type} (x : Option α) (n : β) (f : α → β) :
-    Option.casesOn x n f = match x with | none => n | some y => f y := by
-  cases x <;> rfl
 
 private theorem sFullSumsK_r0 (w : SBoxW) (a : SBoxA) (e : SHess6) :
     (sFullSumsK w a e).r0 = (if a.a0 = true then row0Sum w e else 0) := by
@@ -1057,57 +960,6 @@ private theorem mkCoordS56K_eq (box : SBox56) (k : Nat) :
     have h4 : k' + 6 ≠ 5 := by omega
     simp [h1, h2, h3, h4]
 
-private theorem sRule56K_eq (invPosOnly : Bool) (lit7 : NNode 6 → Option SJet56)
-    (box : SBox56) (pre : Tree4 SJet56) (nd : NNode 6) :
-    sRule56K invPosOnly lit7 box pre nd = sRule56 invPosOnly lit7 box pre nd := by
-  rcases nd with ⟨op, a, b, p0, p1, p2, p3⟩
-  rcases op with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | op'
-  · exact congrArg (fun x => some (SJet56.const x)) (siPackQR56K_eq p0)
-  · exact mkCoordS56K_eq box a
-  · unfold sRule56K sRule56; dsimp only
-    rw [tree4GetK_eq, tree4GetK_eq]
-    cases pre.get a <;> cases pre.get b <;> simp [sAddJet56K_eq] <;> rfl
-  · unfold sRule56K sRule56; dsimp only
-    rw [tree4GetK_eq, tree4GetK_eq]
-    cases pre.get a <;> cases pre.get b <;> simp [sSubJet56K_eq] <;> rfl
-  · unfold sRule56K sRule56; dsimp only
-    rw [show (0 + 1 + 1 + 1 + 1 : Nat) = 4 from rfl,
-      show Nat.ble 4 3 = false from rfl, show Nat.beq 4 4 = true from rfl, bool_rec_beq a b]
-    by_cases hab : a = b
-    · simp only [hab, beq_self_eq_true, ↓reduceIte, tree4GetK_eq]
-      cases pre.get b <;> simp [sSqrJet56K_eq] <;> rfl
-    · simp only [beq_iff_eq, hab, ↓reduceIte, tree4GetK_eq]
-      cases pre.get a <;> cases pre.get b <;> simp [sMulJetS56K_eq] <;> rfl
-  · unfold sRule56K sRule56; dsimp only
-    rw [show (0 + 1 + 1 + 1 + 1 + 1 : Nat) = 5 from rfl,
-      show Nat.ble 5 3 = false from rfl, show Nat.beq 5 4 = false from rfl,
-      show Nat.beq 5 5 = true from rfl, tree4GetK_eq]
-    cases pre.get a <;> simp [sInvJet56K_eq] <;> rfl
-  · unfold sRule56K sRule56; dsimp only
-    rw [show (0 + 1 + 1 + 1 + 1 + 1 + 1 : Nat) = 6 from rfl,
-      show Nat.ble 6 3 = false from rfl, show Nat.beq 6 4 = false from rfl,
-      show Nat.beq 6 5 = false from rfl, show Nat.beq 6 6 = true from rfl, tree4GetK_eq]
-    cases pre.get a <;> simp [sSqrtJet56K_eq] <;> rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · unfold sRule56K sRule56; dsimp only
-    rw [show (0 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 : Nat) = 11 from rfl,
-      show Nat.ble 11 3 = false from rfl, show Nat.beq 11 4 = false from rfl,
-      show Nat.beq 11 5 = false from rfl, show Nat.beq 11 6 = false from rfl,
-      show Nat.beq 11 7 = false from rfl, show Nat.beq 11 11 = true from rfl, tree4GetK_eq]
-    cases pre.get a <;> simp [sAtanJet56K_eq] <;> rfl
-  · unfold sRule56K sRule56
-    simp only [bool_casesOn_ble, bool_casesOn_beq]
-    have h1 : ¬(op' + 12 ≤ 3) := by omega
-    have h2 : op' + 12 ≠ 4 := by omega
-    have h3 : op' + 12 ≠ 5 := by omega
-    have h4 : op' + 12 ≠ 6 := by omega
-    have h5 : op' + 12 ≠ 7 := by omega
-    have h6 : op' + 12 ≠ 11 := by omega
-    simp [h1, h2, h3, h4, h5, h6]
-
 private theorem pKidsOKK_eq (len : Nat) (nd : NNode 6) : pKidsOKK len nd = pKidsOK len nd := by
   rcases nd with ⟨op, a, b, p0, p1, p2, p3⟩
   have ha : Nat.ble (Nat.add a 1) len = decide (a < len) := by
@@ -1277,12 +1129,6 @@ private theorem land8_dispatch {α : Type} (i : Nat) (x0 x1 x2 x3 x4 x5 x6 x7 : 
   rw [nat_land_bit_of_7 i 4 rfl, nat_land_bit_of_7 i 2 rfl, nat_land_bit_of_7 i 1 rfl]
   rcases nat_cases_8 (Nat.land i 7) (nat_land_7_lt i) with h | h | h | h | h | h | h | h <;>
     (simp only [h, Nat.reduceEqDiff, eq_self, ↓reduceIte]; rfl)
-
-private theorem nat_div8_mod8_eq {i j : Nat} (hd : i / 8 = j / 8) (hm : i % 8 = j % 8) : i = j := by
-  omega
-
-private theorem nat_div4_mod4_eq {i j : Nat} (hd : i / 4 = j / 4) (hm : i % 4 = j % 4) : i = j := by
-  omega
 
 private theorem tree8GetStep_tree8SetStep {α : Type} (d : α) (bound : Nat)
     {gnext : Tree8 α → Nat → α} {snext : Tree8 α → Nat → α → Tree8 α}
