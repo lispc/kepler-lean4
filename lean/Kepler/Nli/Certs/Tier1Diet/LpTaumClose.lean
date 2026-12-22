@@ -16,7 +16,7 @@ module
 
 public import Kepler.Nli.Certs.Tier1Diet.LpDisjExtSound
 public import Kepler.Nli.Certs.Tier1Diet.AnalyticExtSound
-public import Kepler.Nli.Engines.FlatJet56.Sound
+public import Kepler.Nli.Engines.LpCompact.FlatCoreSound
 public import Kepler.Nli.Engines.FermatPoly.Sound
 public import Kepler.Nli.Certs.Tier1Diet.LpPolyClose
 public import Kepler.Nli.Certs.Tier1Diet.L2Lp_1611.FermatUy2Y4
@@ -42,12 +42,34 @@ open Kepler.Assembly (delta234X lpIneqStatement_087 lpIneqStatement_088 lpIneqSt
   lpIneqStatement_112 lpIneqStatement_124 lpIneqStatement_125)
 open Kepler.Nli.Engines.OxCompact (CBox6 tBox qrToQ qrToQ_def vec6 deltaXY)
 open Kepler.Nli.Engines.LpCompact
-open Kepler.Nli.Engines.FlatJet56
 open Kepler.Nli.Engines.FermatPoly
 open Kepler.Nli.Tier1Diet.LpDisjExtSound
 open Kepler.Nli.Tier1Diet.AnalyticExt
 open Filter
 open scoped Topology
+
+private theorem cleanDeriv_pos_of_treeFlat56 (slot : Fin 3) (negate : Bool) (aDih : OxI.QR)
+    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
+    (hpos : ∀ x, (tBox root).mem x → ∀ i : Fin 6, 0 < x i)
+    (hchk : checkLpTreeFlat56 [mkCleanDerivAdapter slot negate aDih] guard symPairs root tree = true) :
+    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
+      0 < cleanDerivTarget slot negate (qrToQ aDih : ℝ) x := by
+  refine checkLpTreeFlat56_single_sound (mkCleanDerivAdapter slot negate aDih) _ guard root (fun _ _ nd h => ?_)
+    (fun _ _ _ => let ⟨ff, fs, hf, hff⟩ := fold_mkCleanDerivNodes slot negate aDih; ⟨ff, fs, hf, fun x hx => hff x (hpos x hx)⟩) symPairs tree hchk
+  unfold mkCleanDerivAdapter mkCleanDerivNodes at h
+  repeat' (first | rcases List.mem_append.mp h with h | h)
+  · exact vocab_lpPrelude nd h
+  · exact vocab_xrr _ _ _ _ nd h
+  · exact vocab_xrr _ _ _ _ nd h
+  · exact vocab_xrr _ _ _ _ nd h
+  · exact vocab_rho _ _ nd h
+  · exact vocab_rho _ _ nd h
+  · exact vocab_rho _ _ nd h
+  · simp only [Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk2, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl <;> simp
+  · simp only [Kepler.Nli.Engines.OxCompact.mkc, Kepler.Nli.Engines.OxCompact.mk2, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
+  · cases negate <;> simp_all [Kepler.Nli.Engines.OxCompact.mk2]
 
 /-! ## 0. Fast kernel-checked box & QR helpers -/
 

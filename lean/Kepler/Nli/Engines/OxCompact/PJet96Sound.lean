@@ -1531,11 +1531,11 @@ theorem pRuleSymK2_sound {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → PInt}
   unfold pRuleSymK2 at hR
   rcases htag with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h11
   · -- op = 0 (const)
-    simp only [h0, pRuleXWith, pRuleWith, Nat.reduceEqDiff, ↓reduceIte, Option.some.injEq] at hR
+    simp only [h0, Nat.reduceEqDiff, ↓reduceIte, Option.some.injEq] at hR
     subst hR
     exact ⟨fun _ => (qrVal nd.p0 : ℝ), by simp [evalNodeFunI, h0], ⟨jetEncl_dRat nd.p0⟩⟩
   · -- op = 1 (coord)
-    simp only [h1, pRuleXWith, pRuleWith, Nat.reduceEqDiff, ↓reduceIte] at hR
+    simp only [h1, Nat.reduceEqDiff, ↓reduceIte] at hR
     split at hR
     · rename_i ha
       cases hR
@@ -1543,7 +1543,7 @@ theorem pRuleSymK2_sound {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → PInt}
         ⟨jetEncl_coord (cert.cq ⟨nd.a, ha⟩) ⟨nd.a, ha⟩ (hc ⟨nd.a, ha⟩)⟩⟩
     · cases hR
   · -- op = 2 (add)
-    simp only [h2, pRuleXWith, pRuleWith, Nat.reduceEqDiff, ↓reduceIte] at hR
+    simp only [h2, Nat.reduceEqDiff, ↓reduceIte] at hR
     unfold pKidsOK at hkids; simp only [h2, Bool.and_eq_true, decide_eq_true_eq] at hkids
     obtain ⟨fA, hfA⟩ := idxGetG_some_of_lt fs (by rw [hS.1]; exact hkids.1)
     obtain ⟨fB, hfB⟩ := idxGetG_some_of_lt fs (by rw [hS.1]; exact hkids.2)
@@ -1559,7 +1559,7 @@ theorem pRuleSymK2_sound {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → PInt}
         exact ⟨fun x => fA x + fB x, by simp [evalNodeFunI, h2, hfA, hfB],
           ⟨jetEncl_add hEA hEB⟩⟩
   · -- op = 3 (sub)
-    simp only [h3, pRuleXWith, pRuleWith, Nat.reduceEqDiff, ↓reduceIte] at hR
+    simp only [h3, Nat.reduceEqDiff, ↓reduceIte] at hR
     unfold pKidsOK at hkids; simp only [h3, Bool.and_eq_true, decide_eq_true_eq] at hkids
     obtain ⟨fA, hfA⟩ := idxGetG_some_of_lt fs (by rw [hS.1]; exact hkids.1)
     obtain ⟨fB, hfB⟩ := idxGetG_some_of_lt fs (by rw [hS.1]; exact hkids.2)
@@ -1624,7 +1624,7 @@ theorem pRuleSymK2_sound {n : Nat} {c wR : Fin n → ℝ} {wp : Fin n → PInt}
         exact ⟨fun x => Real.sqrt (fA x), by simp [evalNodeFunI, h6, hfA],
           ⟨jetEncl_sqrt hw0 hwp hEA hok1.1 hok1.2 hok2.1.1 hok2.1.2 hok2.2⟩⟩
   · -- op = 7 (lit7)
-    simp only [h7, pRuleXWith, pRuleWith, Nat.reduceEqDiff, ↓reduceIte] at hR
+    simp only [h7, Nat.reduceEqDiff, ↓reduceIte] at hR
     obtain ⟨v, hvR, hv, hg, he⟩ := hLit nd R h7 hR
     exact ⟨fun _ => v, by simp [evalNodeFunI, h7, hvR], ⟨jetEncl_const hv hg he⟩⟩
   · -- op = 11 (atan)

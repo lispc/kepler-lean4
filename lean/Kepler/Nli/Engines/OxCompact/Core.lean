@@ -203,7 +203,24 @@ noncomputable def pRuleSymK2 {n : Nat} (lit7 : NNode n → Option (PJet n))
          then some (pSqrtJetS wp ⟨nd.p0, nd.p1⟩ ⟨nd.p2, nd.p3⟩ A) else none)
       else none
     | none => none
-  else pRuleXWith lit7 wp cert pre nd
+  else if nd.op = 0 then
+    some (packJet (dRat (n := n) nd.p0))
+  else if nd.op = 1 then
+    if h : nd.a < n then
+      some (packJet (dCoordK (n := n) (cert.cq ⟨nd.a, h⟩)
+        (fun m => if m.val = nd.a then QI.const dOne else dZeroI)))
+    else none
+  else if nd.op = 2 then
+    match idxGetG pre nd.a, idxGetG pre nd.b with
+    | some A, some B => some (pAddJet A B)
+    | _, _ => none
+  else if nd.op = 3 then
+    match idxGetG pre nd.a, idxGetG pre nd.b with
+    | some A, some B => some (pSubJet A B)
+    | _, _ => none
+  else if nd.op = 7 then
+    lit7 nd
+  else none
 
 /-- Static-wf SymK2 fused walk: skips redundant `pjWfB` on tag 11 (statically proved in `CoreSound`). -/
 noncomputable def pFuseNodesSymK2S {n : Nat} (lit7 : NNode n → Option (PJet n))

@@ -1,8 +1,8 @@
 /-
 Kepler.Nli.Engines.RestCompact.Core — Zero-Mathlib Shared `RestCompact` DAG & Tree Core.
 
-STRICT ZERO-MATHLIB MODULE: imports ONLY `CornerGuardCore` and `Gamma3fCore`
-(which import ONLY `LpCompact.CoreL2Plus`, pure `Init`, zero Mathlib).
+STRICT ZERO-MATHLIB MODULE: imports ONLY `CornerGuardCore`
+(which imports ONLY `LpCompact.CoreL2Plus`, pure `Init`, zero Mathlib).
 
 Contents:
 1. Rational helpers (`qrEqB`, `qrMidRed`) and `RestFormulaCfg`.
@@ -18,7 +18,6 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 module
 
 public import Kepler.Nli.Engines.RestCompact.CornerGuardCore
-public import Kepler.Nli.Engines.RestCompact.Gamma3fCore
 
 @[expose] public section
 
@@ -31,7 +30,72 @@ set_option autoImplicit false
 set_option maxRecDepth 200000
 set_option maxHeartbeats 2000000
 
-/-! ## 1. Rational Helpers (`qrEqB`, `qrMidRed`) -/
+/-! ## 1. Rational Helpers (`qrEqB`, `qrMidRed`) & Shared Tetrahedron Block Builders -/
+
+/-- Six standard dihedral permutations `(i1, i2, i3, i4, i5, i6)` for a 6-edge tetrahedron. -/
+def restDihPerm (k : Nat) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  match k with
+  | 0 => (0, 1, 2, 3, 4, 5)
+  | 1 => (1, 2, 0, 4, 5, 3)
+  | 2 => (2, 0, 1, 5, 3, 4)
+  | 3 => (3, 2, 4, 0, 5, 1)
+  | 4 => (4, 0, 5, 1, 3, 2)
+  | _ => (5, 0, 4, 2, 3, 1)
+
+/-- 9-node `deltaX4` block given node indices `xs : Fin 6 → Nat`, `sIdx`, `c2Idx`, `c3Idx`.
+Result sits at `base + 8`. -/
+def restDx4Block (x1 x2 x3 x4 x5 x6 sIdx c2Idx c3Idx base : Nat) : List (NNode 6) := [
+  mk2 3 x5 x3,               -- base+0: x5 - x3
+  mk2 3 x2 x6,               -- base+1: x2 - x6
+  mk2 4 base (base+1),       -- base+2: (x5 - x3)*(x2 - x6)
+  mk2 4 x1 c2Idx,            -- base+3: 2*x1
+  mk2 3 sIdx (base+3),       -- base+4: S - 2*x1
+  mk2 4 x4 c3Idx,            -- base+5: 3*x4
+  mk2 3 (base+4) (base+5),   -- base+6: S - 2*x1 - 3*x4
+  mk2 4 x1 (base+6),         -- base+7: x1*(S - 2*x1 - 3*x4)
+  mk2 2 (base+2) (base+7)    -- base+8: deltaX4
+]
+
+/-- 3-state Möbius dihedral block from `(yEdge, dx4Idx, twoSqrtD, c0, c1, pPi2, pPi4)`:
+- `sm = 0`: `pi/2 + atan(t)` (6 nodes, result at `base + 5`)
+- `sm = 1`: `pi/4 + atan((t + 1) / (1 - t))` (10 nodes, result at `base + 9`)
+- `sm = 2`: `(pi/2 + pi/4) + atan((t - 1) / (t + 1))` (11 nodes, result at `base + 10`). -/
+def restDihFromDx4Block (yEdge dx4Idx twoSD c0 c1 pPi2 pPi4 sm base : Nat) : List (NNode 6) :=
+  let core : List (NNode 6) := [
+    mk2 3 c0 dx4Idx,           -- base+0: -dx4
+    mk2 4 yEdge twoSD,         -- base+1: yEdge * twoSD
+    mk2 5 (base+1) 0,          -- base+2: inv(yEdge * twoSD)
+    mk2 4 base (base+2)        -- base+3: t = -dx4 / (yEdge * twoSD)
+  ]
+  if sm == 0 then
+    core ++ [
+      mk2 11 (base+3) 0,       -- base+4: atan(t)
+      mk2 2 pPi2 (base+4)      -- base+5: pi/2 + atan(t)
+    ]
+  else if sm == 1 then
+    core ++ [
+      mk2 2 (base+3) c1,       -- base+4: t + 1
+      mk2 3 c1 (base+3),       -- base+5: 1 - t
+      mk2 5 (base+5) 0,        -- base+6: inv(1 - t)
+      mk2 4 (base+4) (base+6), -- base+7: u = (t+1)/(1-t)
+      mk2 11 (base+7) 0,       -- base+8: atan(u)
+      mk2 2 pPi4 (base+8)      -- base+9: pi/4 + atan(u)
+    ]
+  else
+    core ++ [
+      mk2 3 (base+3) c1,       -- base+4: t - 1
+      mk2 2 (base+3) c1,       -- base+5: t + 1
+      mk2 5 (base+5) 0,        -- base+6: inv(t + 1)
+      mk2 4 (base+4) (base+6), -- base+7: u = (t-1)/(t+1)
+      mk2 11 (base+7) 0,       -- base+8: atan(u)
+      mk2 2 pPi2 pPi4,         -- base+9: pi/2 + pi/4
+      mk2 2 (base+9) (base+8)  -- base+10: 3*pi/4 + atan(u)
+    ]
+
+/-- Helper to unpack `[s0, s1, s2, s3]` from a `List QR`. -/
+def unpackSqrt4 : List QR → QR × QR × QR × QR
+  | [s0, s1, s2, s3] => (s0, s1, s2, s3)
+  | _ => (dZero, dZero, dZero, dZero)
 
 /-- Exact `QR` equality test (`a ≤ b ∧ b ≤ a`, handles unreduced denominators). -/
 def qrEqB (a b : QR) : Bool :=

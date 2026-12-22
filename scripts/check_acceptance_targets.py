@@ -34,8 +34,8 @@ EXTERNAL_TOP = {
     "Mathlib", "Init", "Std", "Lean", "Batteries", "Aesop", "Qq",
     "ProofWidgets", "Plausible", "Cli",
 }
-EXPECTED_FINAL_CLOSURE = 787
-EXPECTED_SPEC_CLOSURE = 788
+EXPECTED_FINAL_CLOSURE = 785
+EXPECTED_SPEC_CLOSURE = 786
 ROOT_PROBE = "the_kepler_conjecture_e2e"
 
 FAILS: list[str] = []
