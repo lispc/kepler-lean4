@@ -9,7 +9,7 @@
 -/
 module
 
-public import Kepler.Nli.Engines.LpCompact.CoreL2Plus
+public import Kepler.Nli.Engines.LpCompact.Core
 public import Kepler.Nli.Engines.LpCompact.FlatCoreNatLeaf
 public import Kepler.Nli.Engines.LpCompact.AnalyticTetra56
 

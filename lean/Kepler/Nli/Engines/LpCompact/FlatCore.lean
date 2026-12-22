@@ -21,7 +21,7 @@ Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/
 module
 
-public import Kepler.Nli.Engines.LpCompact.CoreL2Plus
+public import Kepler.Nli.Engines.LpCompact.Core
 public import Kepler.Nli.Engines.LpCompact.FlatCoreV2
 public import Kepler.Nli.Engines.LpCompact.FlatCoreNatLeaf
 
