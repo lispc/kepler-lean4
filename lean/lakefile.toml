@@ -9,7 +9,7 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.37.0"
 
-# Text-only subset target (`Kepler.Text.Capstone`, 418 modules)
+# Text-only subset target (`Kepler.Text.Capstone`)
 [[lean_lib]]
 name = "KeplerText"
 roots = ["Kepler.Text.Capstone"]
@@ -19,12 +19,12 @@ roots = ["Kepler.Text.Capstone"]
 name = "Kepler"
 globs = ["Kepler.*"]
 
-# Full end-to-end acceptance target (`Kepler.Final`, 1,655 modules; Standard Three)
+# Full end-to-end acceptance target (`Kepler.Final`; Standard Three)
 [[lean_lib]]
 name = "KeplerAcceptance"
 roots = ["Kepler.Final"]
 
-# Self-contained top-level specification & audit target (`Kepler.Spec`, 1,656 modules; Standard Three)
+# Self-contained top-level specification & audit target (`Kepler.Spec`; Standard Three)
 [[lean_lib]]
 name = "KeplerSpec"
 roots = ["Kepler.Spec"]

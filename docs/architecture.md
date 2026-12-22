@@ -22,14 +22,14 @@
 3. **`Text/`**：纯数学证明章节（`Hypermap/`、`Fan/`、`Trig/`、`Packing/`、`Reduction/`）与局部最优 `Local/`（`LocalFan/`、`TameLp/`、`QuadDirect/`、`PentHexDirect/`）。
 4. **`Graphs/`**：
    - `StaticPeel/`：在 `fgraph` 上结合 `RXOKSKC` 与平面 Jordan 曲线定理完成构造性剥皮归约（绕开传统 `PlaneGraphs` / `JCAJYDU` 巨型枚举）。
-   - `StaticCert/`：零-Mathlib 位打包内核 `CheckerS7` / `CheckerS7A` 重放 `Tri/Quad/Pent/Hex` 紧化图档的同构 DAG 剪枝见证，彻底消除历史 `585` 条 `native_decide`。
+   - `StaticCert/`：零-Mathlib 位打包内核 `CheckerS7A` + `AzD4`（`closed_only` `azim_tau`）重放 `Tri/Quad/Pent/Hex` 紧化图档的同构 DAG 剪枝见证，彻底消除历史 `585` 条 `native_decide`。
 5. **`LP/`**：
-   - `DenseCore/` + `StaticBridge/`：零-Mathlib  limb 对齐 `BigNat` 精确整数 Farkas 对偶校验器，直接核验全部 `3,129` 张 `S7` 紧化图（`8,603` 叶）。
+   - `DenseCore/` + `StaticBridge/`：零-Mathlib limb 对齐 `BigNat` 精确整数 Farkas 对偶校验器，直接核验全部 `576` 张 `S2b` 存活紧化图（`7,125` 强分支叶）。
    - `Model/`、`Tables/`、`Farkas/`、`GeoCore/`、`M25/`、`M3/`：从超图几何条件到 LP 矩阵语义的端到端健全性证明。
-6. **`Nli/`**：按数学结构分治的多范式纯内核证书引擎栈：
-   - `Engines/LpCompact/`（`FlatCoreV2` + `FlatCoreNatLeaf`）：带符号纯 `Nat` 区间 `SI` + 三层稀疏二阶射流 `SJet56` + 四叉基数树 `Tree4`。
+6. **`Nli/`**：按数学结构分治的多范式纯内核证书引擎栈（旧代 signed-`Int` `FQI` 引擎已全面清零）：
+   - `Engines/AnalyticBase56/` 与 `Engines/LpCompact/`（`FlatCoreV2` + `FlatCoreNatLeaf` + `FlatCoreNatLeafSound` + `AnalyticLp*` + `AnalyticTetra56*`）：带符号纯 `Nat` 区间 `SI`、三层稀疏二阶射流 `SJet56`、四叉/八叉基数树与解析 `2^56` 引擎。
    - `Engines/FermatPoly/`、`Engines/BernPoly/`：精确整数稀疏多项式与多元 Bernstein 正定性认证。
-   - `Engines/FlatJet56/`、`Engines/OxCompact/`、`Engines/RestCompact/`、`Engines/Has140/`：局部单调降维与参数化母定理（`Masters/`、`Banks/`、`Certs/`、`Assembly/`）。
+   - `Engines/OxCompact/`、`Engines/RestCompact/`（`Analytic56*`、`Gamma3fAnalytic56*`、`CornerGuard*`、`RestBridge`）、`Engines/FlatJet56/`（入库分片兼容 shim）：局部单调降维与参数化母定理（`Masters/`、`Banks/`、`Certs/`、`Assembly/`）。
 
 ---
 

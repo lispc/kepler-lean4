@@ -5,8 +5,8 @@
 
 ## 1. 核心审计与推进账本
 
-- **[`AUDIT.md`](AUDIT.md)** — **独立审计与可复现档案**：`v2.2.0`（`0248033`）冷编与 `1,303/1,303` `FastReplay` 记录，以及历史 `v2.1.0` / `v2.0.0` `leanchecker` + `SafeVerify` 完整认证档案。
-- **[`priority-queue.md`](priority-queue.md)** — **实时运营账本与 `v2.3` 推进路线**：当前 `main` 指标、在飞车道、依赖门控排队清单与止损规则。
+- **[`AUDIT.md`](AUDIT.md)** — **独立审计与可复现档案**：`v2.4.0`（`b3f15c8` / `a39b1d6`）冷编、`788/788` `FastReplay`、四内核交叉验证（`con-leche` / `con-ron` / `nanoda_bin`），以及 post-`v2.4` NLI 收敛检查点（`fb3026c`，`782` 模块）。
+- **[`priority-queue.md`](priority-queue.md)** — **实时运营账本与进度台账**：当前 `main` 指标、已完成里程碑、`S8-zero + P7` 探针结论、外部平台状态与止损规则。
 - **[`statement-fidelity.md`](statement-fidelity.md)** — **陈述保真度对照**：`Kepler.the_kepler_conjecture_e2e` 与 Flyspeck 的逐项对照，以及 `DensityBridge` 三合一无条件陈述范围。
 - **[`submission-readiness.md`](submission-readiness.md)** — **外部提交与社区外溢**：SAIR Mathathon P15、`lean-eval`、`Sphere-Packing-Lean`、`leanblueprint` 与 Mathlib/Reservoir 拆包清单。
 

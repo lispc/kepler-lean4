@@ -23,8 +23,8 @@ keywords:
   - flyspeck
   - theorem-proving
 license: MIT
-version: "2.2.0"
-date-released: "2026-12-19"
+version: "2.4.0"
+date-released: "2026-12-21"
 references:
   - type: book
     authors:

@@ -15,10 +15,10 @@
 
 | 引擎目录 | 核心技术 | 主要消费家族 |
 |---|---|---|
-| **`LpCompact/`**（`FlatCoreV2`、`FlatCore`、`FlatCoreNatLeaf`） | 带符号纯 `Nat` 区间 `SI`、三层稀疏二阶射流 `SJet56`、四叉基数树 `Tree4`、纯 `Nat` `DualChol`/`Quad`/`MonoPin` | `Certs/LpCompact/`、`Certs/Backport3/`、`Certs/Has140/`、`Certs/T11Direct/` |
-| **`FermatPoly/`** | 预平移稀疏 `Int` 多项式认证器（v2 内核孪生） | `Certs/LpCompact/` 稀疏多项式分片 |
-| **`BernPoly/`** | 精确整数多元 Bernstein 张量正定性认证器 + `Bern2DCore` | `Certs/Tier1Diet/`、`OxCompact` 2D 基元 |
-| **`FlatJet56/`** | 统一 `SJet56` 通用内核与 `CertSound` 桥 | `Certs/Tier1Diet/`、`OxCompact` 与 `Text/Local/*Direct/` |
-| **`OxCompact/`** | 参数化母定理引擎（`Y4Mono`、`SymK2Kernel` 等） | `Certs/OxCompact/Masters/`（`230 → 4` 条母定理） |
-| **`RestCompact/`** | `RestCompact` 专用 `Flat56` / DAG 导数引擎（`DagSound`、`Flat56Core`、`RestBridge`） | `Certs/RestCompact/`、`Certs/TskCell3/` |
-| **`Has140/`** | 单调性降维（`Has140Core`、`affLmin`）与 `1`-槽拟凹 3D 归约 | `Certs/Has140/`、`Certs/T11Direct/` |
+| **`AnalyticBase56/`** | 共享解析 `2^56` 核心、基础健全性与几何桥 | `AnalyticLp`、`Analytic56`、`AnalyticTetra56`、`IyouAnalytic` |
+| **`LpCompact/`**（`FlatCoreV2`、`FlatCoreNatLeaf`、`FlatCoreNatLeafSound`、`AnalyticLp*`、`AnalyticTetra56*`） | 带符号纯 `Nat` 区间 `SI`、三层稀疏二阶射流 `SJet56`、直接 `SI → ℝ` 健全性（旧代 signed-`Int` `FQI` 与 `CoreL2Plus`/`CoreSoundL2Plus`/`FlatCoreNatLeafEq`/`FlatCoreDualCholEq` 已全部退役） | `Certs/LpCompact/`、`Certs/Backport3/`、`Certs/T11Direct/`、`Pent2BCert` |
+| **`FermatPoly/`** | 预平移稀疏 `Nat` 多项式认证器（`SN`, `2^48`） | `Certs/LpCompact/` 稀疏多项式分片、`Fermat5D` |
+| **`BernPoly/`** | 精确整数多元 Bernstein 张量正定性认证器 | `Certs/Tier1Diet/`、`Certs/Slim/`、`OxCompact` 2D 基元 |
+| **`FlatJet56/`** | 轻量兼容 shim（仅 re-export `LpCompact.FlatCore` + `fj56ForallMem_{nil,cons}`；旧 `Sound.lean` 已退役） | 4 个追踪生成的兼容分片 |
+| **`OxCompact/`** | 参数化母定理引擎（`Y4Mono`、`SymK2Kernel`/`PJet96Sound`、`ShapeBank`、`BoxBase`） | `Certs/OxCompact/Masters/`（`230 → 4` 条母定理） |
+| **`RestCompact/`** | `Analytic56*`、`Gamma3fAnalytic56*`、`CornerGuard*`、`RestBridge`（旧 `Gamma3fCore` 已退役） | `Certs/RestCompact/`、`Certs/TskCell3/`、`Masters/` |
