@@ -12,8 +12,7 @@ Contents:
    and `RhazimCos` (`rhazim_gt/lt_of_rhazimCos`) analytic bridges.
 3. Exact algebraic derivative & weighted-unimodality identities for `M_only` (`-M'`),
    `M/u` (`Delta - x4 * Delta'`), `u/y4^2`, `CleanDerivLin`, `PureConc`, and `SimplexConc`.
-4. Compositional `FoldI evalLpFunI` & `*_pos_of_treeL2Plus` soundness for ALL 8 new L2+ DAG
-   builders (plus `cosElim_pos_of_treeL2Plus` for `mkCosElimAdapter` under `checkLpTreeL2Plus`).
+4. Compositional `FoldI evalLpFunI` soundness for ALL 8 new L2+ DAG builders.
 
 Trust: no `axiom` / `sorry` / `admit` / `native_decide`.
 -/

@@ -674,33 +674,4 @@ theorem fold_mkSimplexConcNodes :
     unfold mkSimplexConcNodes; dsimp only; simp only [List.append_assoc] at hall ⊢; exact hall
   · rw [hff x, hf4_eq x]; rfl
 
-theorem simplexConc_pos_of_treeL2Plus
-    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeL2Plus [mkSimplexConcAdapter] guard symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
-      0 < simplexConcTarget x := by
-  refine checkLpTreeL2Plus_single_sound mkSimplexConcAdapter _ guard root ?_ ?_ symPairs tree hchk
-  · intro _ _ nd h; unfold mkSimplexConcAdapter mkSimplexConcNodes at h; dsimp only at h
-    repeat' (first | rcases List.mem_append.mp h with h | h)
-    · exact vocab_lpPrelude nd h
-    · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-    · exact vocab_deltaFromABlock _ _ _ _ _ _ _ nd h
-    · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-    · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-    · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-    · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · simp only [mkc, mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      repeat' (rcases h with rfl | h; simp)
-    · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      repeat' (rcases h with rfl | h; simp)
-  · intro _ _ _
-    obtain ⟨ff, fs, hf, hff⟩ := fold_mkSimplexConcNodes
-    exact ⟨ff, fs, hf, fun x _ => hff x⟩
-
-
 end Kepler.Nli.Engines.LpCompact

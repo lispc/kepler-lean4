@@ -251,28 +251,6 @@ theorem fold_mkMOnlyNodes (slot : Fin 3) :
   · simpa [mkMOnlyNodes, cycPerm, mOnlyTarget] using hstep 1 2 0 4 5 3 (fun x => by unfold sumX; ring)
   · simpa [mkMOnlyNodes, cycPerm, mOnlyTarget] using hstep 2 0 1 5 3 4 (fun x => by unfold sumX; ring)
 
-theorem mOnly_pos_of_treeL2Plus (slot : Fin 3)
-    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeL2Plus [mkMOnlyAdapter slot] guard symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
-      0 < mOnlyTarget slot x := by
-  refine checkLpTreeL2Plus_single_sound (mkMOnlyAdapter slot) _ guard root ?_ ?_ symPairs tree hchk
-  · intro _ _ nd h; unfold mkMOnlyAdapter mkMOnlyNodes at h
-    repeat' (first | rcases List.mem_append.mp h with h | h)
-    · exact vocab_lpPrelude nd h
-    · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-    · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-    · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-    · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · exact vocab_rho _ _ nd h
-    · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-  · intro _ _ _
-    obtain ⟨ff, fs, hf, hff⟩ := fold_mkMOnlyNodes slot
-    exact ⟨ff, fs, hf, fun x _ => hff x⟩
-
 /-! ### L2+ DAG 4: `mkMuNodes` (`M/u` weighted unimodality) -/
 
 noncomputable def muTarget (slot : Fin 3) (cLin : ℝ) (x : Fin 6 → ℝ) : ℝ :=
@@ -530,61 +508,6 @@ theorem fold_mkMuNodes (slot : Fin 3) (cLin s0 s1 s2 s3 : OxI.QR) :
     unfold mkMuNodes cycPerm; dsimp only; by_cases hz : (cLin.n == 0) = true <;>
     · simp only [hz, Bool.false_eq_true, ↓reduceIte, List.append_assoc] at hall ⊢; exact hall
 
-theorem mu_pos_of_treeL2Plus (slot : Fin 3) (cLin : OxI.QR)
-    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeL2Plus [mkMuAdapter slot cLin] guard symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
-      0 < muTarget slot (qrToQ cLin : ℝ) x := by
-  refine checkLpTreeL2Plus_single_sound (mkMuAdapter slot cLin) _ guard root ?_ ?_ symPairs tree hchk
-  · have hvoc : ∀ s0 s1 s2 s3 nd, nd ∈ mkMuNodes slot cLin s0 s1 s2 s3 → nd.op ≤ 7 ∨ nd.op = 11 := by
-      intro s0 s1 s2 s3 nd h; unfold mkMuNodes at h; dsimp only at h
-      split_ifs at h
-      · simp only [List.mem_append] at h
-        rcases h with ((h | h) | h)
-        · exact vocab_lpPrelude nd h
-        · exact vocab_mMpBlock slot ⟨0, 0⟩ nd h
-        · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp
-      · simp only [List.mem_append] at h
-        rcases h with ((((((h | h) | h) | h) | h) | h) | h)
-        · exact vocab_lpPrelude nd h
-        · exact vocab_mMpBlock slot ⟨0, 0⟩ nd h
-        · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl <;> simp
-        · exact vocab_deltaFromABlock _ _ _ _ _ _ _ nd h
-        · simp only [mk2, mks, List.mem_cons, List.not_mem_nil, or_false] at h
-          rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-        · exact vocab_scaleBlock _ _ _ nd h
-        · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-    intro _ sqrts nd h; unfold mkMuAdapter at h
-    by_cases hz : (cLin.n == 0) = true
-    · have hne0 : (cLin.n != 0) = false := by simp [bne, hz]
-      simp only [hz, hne0, Bool.false_eq_true, ↓reduceIte] at h
-      match sqrts with
-      | [] => exact hvoc ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ nd h
-      | [_, _, _, _] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-    · have hnz : (cLin.n == 0) = false := Bool.eq_false_iff.mpr hz
-      have hne0 : (cLin.n != 0) = true := by simp [bne, hnz]
-      simp only [hnz, hne0, Bool.false_eq_true, ↓reduceIte] at h
-      match sqrts with
-      | [s0, s1, s2, s3] => exact hvoc s0 s1 s2 s3 nd h
-      | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  · intro _ sqrts hne; unfold mkMuAdapter at hne ⊢
-    by_cases hz : (cLin.n == 0) = true
-    · have hne0 : (cLin.n != 0) = false := by simp [bne, hz]
-      simp only [hz, hne0, Bool.false_eq_true, ↓reduceIte] at hne ⊢
-      match sqrts with
-      | [] =>
-        obtain ⟨ff, fs, hf, hff⟩ := fold_mkMuNodes slot cLin ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩
-        exact ⟨ff, fs, hf, fun x _ => hff x⟩
-      | [_, _, _, _] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hne
-    · have hnz : (cLin.n == 0) = false := Bool.eq_false_iff.mpr hz
-      have hne0 : (cLin.n != 0) = true := by simp [bne, hnz]
-      simp only [hnz, hne0, Bool.false_eq_true, ↓reduceIte] at hne ⊢
-      match sqrts with
-      | [s0, s1, s2, s3] =>
-        obtain ⟨ff, fs, hf, hff⟩ := fold_mkMuNodes slot cLin s0 s1 s2 s3
-        exact ⟨ff, fs, hf, fun x _ => hff x⟩
-      | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hne
-
 /-! ### L2+ DAG 5: `mkUy2Nodes` (`u/y4^2` weighted unimodality) -/
 
 noncomputable def uy2Target (slot : Fin 3) (cLin : ℝ) (x : Fin 6 → ℝ) : ℝ :=
@@ -801,64 +724,6 @@ theorem fold_mkUy2Nodes (slot : Fin 3) (cLin s0 s1 s2 s3 : OxI.QR) :
     unfold mkUy2Nodes cycPerm; dsimp only; by_cases hz : (cLin.n == 0) = true <;>
     · simp only [hz, Bool.false_eq_true, ↓reduceIte, List.append_assoc] at hall ⊢; exact hall
 
-theorem uy2_pos_of_treeL2Plus (slot : Fin 3) (cLin : OxI.QR)
-    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeL2Plus [mkUy2Adapter slot cLin] guard symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
-      0 < uy2Target slot (qrToQ cLin : ℝ) x := by
-  refine checkLpTreeL2Plus_single_sound (mkUy2Adapter slot cLin) _ guard root ?_ ?_ symPairs tree hchk
-  · have hvoc : ∀ s0 s1 s2 s3 nd, nd ∈ mkUy2Nodes slot cLin s0 s1 s2 s3 → nd.op ≤ 7 ∨ nd.op = 11 := by
-      intro s0 s1 s2 s3 nd h; unfold mkUy2Nodes at h; dsimp only at h
-      by_cases hz : (cLin.n == 0) = true
-      · simp only [hz, ↓reduceIte, List.mem_append] at h
-        rcases h with ((((h | h) | h) | h) | h)
-        · exact vocab_lpPrelude nd h
-        · exact vocab_mMpBlock slot ⟨0, 0⟩ nd h
-        · exact vocab_deltaFromABlock _ _ _ _ _ _ _ nd h
-        · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-        · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-      · have hnz : (cLin.n == 0) = false := Bool.eq_false_iff.mpr hz
-        simp only [hnz, Bool.false_eq_true, ↓reduceIte, List.mem_append] at h
-        rcases h with (((((((h | h) | h) | h) | h) | h) | h) | h)
-        · exact vocab_lpPrelude nd h
-        · exact vocab_mMpBlock slot ⟨0, 0⟩ nd h
-        · exact vocab_deltaFromABlock _ _ _ _ _ _ _ nd h
-        · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-        · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-        · simp only [mk2, mks, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-        · exact vocab_scaleBlock _ _ _ nd h
-        · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-    intro _ sqrts nd h; unfold mkUy2Adapter at h
-    by_cases hz : (cLin.n == 0) = true
-    · have hne0 : (cLin.n != 0) = false := by simp [bne, hz]
-      simp only [hz, hne0, Bool.false_eq_true, ↓reduceIte] at h
-      match sqrts with
-      | [] => exact hvoc ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ nd h
-      | [_, _, _, _] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-    · have hnz : (cLin.n == 0) = false := Bool.eq_false_iff.mpr hz
-      have hne0 : (cLin.n != 0) = true := by simp [bne, hnz]
-      simp only [hnz, hne0, Bool.false_eq_true, ↓reduceIte] at h
-      match sqrts with
-      | [s0, s1, s2, s3] => exact hvoc s0 s1 s2 s3 nd h
-      | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  · intro _ sqrts hne; unfold mkUy2Adapter at hne ⊢
-    by_cases hz : (cLin.n == 0) = true
-    · have hne0 : (cLin.n != 0) = false := by simp [bne, hz]
-      simp only [hz, hne0, Bool.false_eq_true, ↓reduceIte] at hne ⊢
-      match sqrts with
-      | [] =>
-        obtain ⟨ff, fs, hf, hff⟩ := fold_mkUy2Nodes slot cLin ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩ ⟨0, 0⟩
-        exact ⟨ff, fs, hf, fun x _ => hff x⟩
-      | [_, _, _, _] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hne
-    · have hnz : (cLin.n == 0) = false := Bool.eq_false_iff.mpr hz
-      have hne0 : (cLin.n != 0) = true := by simp [bne, hnz]
-      simp only [hnz, hne0, Bool.false_eq_true, ↓reduceIte] at hne ⊢
-      match sqrts with
-      | [s0, s1, s2, s3] =>
-        obtain ⟨ff, fs, hf, hff⟩ := fold_mkUy2Nodes slot cLin s0 s1 s2 s3
-        exact ⟨ff, fs, hf, fun x _ => hff x⟩
-      | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hne
-
 /-! ### L2+ DAG 6: `mkCleanDerivLinNodes` (`±(y4*M + cLin*y2*y3*u*sqrt(Delta))`) -/
 
 noncomputable def cleanDerivLinCore (cLin e1 e2 e3 y1 y2 y3 y4 y5 y6 : ℝ) : ℝ :=
@@ -995,42 +860,6 @@ theorem fold_mkCleanDerivLinNodes (slot : Fin 3) (negate : Bool) (cLin aDih s0 s
     have hall := fold_append_chain hfM hfT; unfold mkCleanDerivLinNodes cycPerm; dsimp only
     simp only [hnz, Bool.false_eq_true, ↓reduceIte, List.append_assoc] at hall ⊢; exact hall
 
-theorem cleanDerivLin_pos_of_treeL2Plus (slot : Fin 3) (negate : Bool) (cLin aDih : OxI.QR)
-    (hcne : cLin.n ≠ 0)
-    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeL2Plus [mkCleanDerivLinAdapter slot negate cLin aDih] guard symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
-      0 < cleanDerivLinTarget slot negate (qrToQ cLin : ℝ) (qrToQ aDih : ℝ) x := by
-  have hnz : (cLin.n == 0) = false := by simp [hcne]
-  have hne0 : (cLin.n != 0) = true := by simp [bne, hcne]
-  refine checkLpTreeL2Plus_single_sound (mkCleanDerivLinAdapter slot negate cLin aDih) _ guard root ?_ ?_ symPairs tree hchk
-  · intro _ sqrts nd h; unfold mkCleanDerivLinAdapter at h
-    match sqrts with
-    | [] => simp [hnz] at h
-    | [s0, s1, s2, s3] =>
-      simp only [hne0, ↓reduceIte] at h
-      unfold mkCleanDerivLinNodes at h; dsimp only at h
-      simp only [hnz, Bool.false_eq_true, ↓reduceIte, List.mem_append] at h
-      rcases h with ((((((h | h) | h) | h) | h) | h) | h)
-      · exact vocab_lpPrelude nd h
-      · exact vocab_mMpBlock slot aDih nd h
-      · exact vocab_deltaFromABlock _ _ _ _ _ _ _ nd h
-      · simp only [mk2, mks, List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl|rfl|rfl|rfl|rfl <;> simp
-      · exact vocab_scaleBlock _ _ _ nd h
-      · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-      · cases negate
-        · simp at h
-        · simp only [↓reduceIte, mk2, List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp
-    | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at h
-  · intro _ sqrts hne; unfold mkCleanDerivLinAdapter at hne ⊢
-    match sqrts with
-    | [] => simp [hnz] at hne
-    | [s0, s1, s2, s3] =>
-      simp only [hne0, ↓reduceIte]
-      obtain ⟨ff, fs, hf, hff⟩ := fold_mkCleanDerivLinNodes slot negate cLin aDih s0 s1 s2 s3 hcne
-      exact ⟨ff, fs, hf, fun x _ => hff x⟩
-    | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => exact absurd rfl hne
-
 /-! ### L2+ DAG 7: `mkPureConcNodes` (`M*(x4*(2*up/u + Dp/D) - 1) - 2*x4*Mp`) -/
 
 noncomputable def pureConcTarget (slot : Fin 3) (x : Fin 6 → ℝ) : ℝ :=
@@ -1166,25 +995,5 @@ theorem fold_mkPureConcNodes (slot : Fin 3) :
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     refine ⟨ff, fs, ?_, fun x => by simpa [pureConcTarget] using hff x⟩
     have hall := fold_append_chain hfM hfT; unfold mkPureConcNodes cycPerm; dsimp only; simp only [List.append_assoc] at hall ⊢; exact hall
-
-theorem pureConc_pos_of_treeL2Plus (slot : Fin 3)
-    (guard : Option LpGuard) (root : CBox6) (symPairs : List (Fin 6 × Fin 6)) (tree : LpTreeL2Plus)
-    (hchk : checkLpTreeL2Plus [mkPureConcAdapter slot] guard symPairs root tree = true) :
-    ∀ x, (tBox root).mem x → (∀ p ∈ symPairs, x p.1 ≤ x p.2) → guardActive guard x →
-      0 < pureConcTarget slot x := by
-  refine checkLpTreeL2Plus_single_sound (mkPureConcAdapter slot) _ guard root ?_ ?_ symPairs tree hchk
-  · intro _ _ nd h; unfold mkPureConcAdapter mkPureConcNodes at h; dsimp only at h
-    simp only [List.mem_append] at h
-    rcases h with ((((h | h) | h) | h) | h)
-    · exact vocab_lpPrelude nd h
-    · exact vocab_mMpBlock slot ⟨0, 0⟩ nd h
-    · exact vocab_deltaFromABlock _ _ _ _ _ _ _ nd h
-    · exact vocab_d4 _ _ _ _ _ _ _ _ nd h
-    · simp only [mk2, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp
-  · intro _ _ _
-    obtain ⟨ff, fs, hf, hff⟩ := fold_mkPureConcNodes slot
-    exact ⟨ff, fs, hf, fun x _ => hff x⟩
-
 
 end Kepler.Nli.Engines.LpCompact
