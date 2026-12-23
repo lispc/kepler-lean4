@@ -59,7 +59,7 @@ con-leche --verified --jobs=6 /tmp/spec.ndjson && con-ron --verified --jobs=6 /t
 # nanoda_bin: set permitted_axioms=["propext","Classical.choice","Quot.sound"], unpermitted_axiom_hard_error=true
 ```
 
-Maintainers editing generators can verify bit-exact regeneration from the `34.90 MiB` seeds under `codegen/` with `python3 scripts/materialize_certs.py --all --verify` (requires C/C++17 + GLPK; `--verify-only` checks SHA-256 in `< 0.2s`).
+Maintainers editing generators can verify bit-exact regeneration from the `12.1 MiB` seeds under `codegen/` with `python3 scripts/materialize_certs.py --all --verify` (requires C/C++17 + GLPK; `--verify-only` checks SHA-256 in `< 0.2s`).
 
 ## Docs & References
 

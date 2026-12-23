@@ -237,7 +237,7 @@ def _find_cxx_and_glpk(
 ) -> tuple[str, list[str]]:
     cxx = cxx_override or os.environ.get("CXX") or shutil.which("clang++") or shutil.which("g++")
     if not cxx:
-        raise RuntimeError("No C++17 compiler found (clang++ or g++ required for static_peel/prodcert)")
+        raise RuntimeError("No C++17 compiler found (clang++ or g++ required for static_peel)")
 
     flags: list[str] = ["-O3", "-std=c++17"]
     inc_cands = [
@@ -458,39 +458,6 @@ def _make_tmp_manifest_py_runner(script_rel: str, extra_args: list[str] | None =
     return runner
 
 
-def _make_prodcert_runner(
-    seed_name: str,
-    ns: str,
-    out_rel: str,
-    max_root_splits: int,
-    max_splits: int,
-    min_shared: int,
-) -> Callable[[Path, argparse.Namespace], None]:
-    def runner(repo: Path, args: argparse.Namespace) -> None:
-        src = repo / "codegen/prodcert/gen_isodag_cert.cc"
-        cxx, flags = _find_cxx_and_glpk(args.cxx, args.glpk_include, args.glpk_lib)
-        with tempfile.TemporaryDirectory(prefix="kepler_prodcert_") as td:
-            bin_path = Path(td) / "gen_isodag_cert"
-            _run_cmd([cxx, *flags, str(src), "-o", str(bin_path)], repo, args.verbose)
-            out_dir = repo / out_rel
-            out_dir.mkdir(parents=True, exist_ok=True)
-            _run_cmd(
-                [
-                    str(bin_path),
-                    "--seed", seed_name,
-                    "--max-root-splits", str(max_root_splits),
-                    "--max-splits", str(max_splits),
-                    "--min-shared", str(min_shared),
-                    "--archive-dir", str(repo / "lean/Kepler/Graphs/ArchiveData"),
-                    "--ns", ns,
-                    "--out-dir", str(out_dir),
-                ],
-                repo,
-                args.verbose,
-            )
-    return runner
-
-
 @dataclass(frozen=True)
 class FamilySpec:
     name: str
@@ -551,8 +518,6 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
         seed_paths=(
             "codegen/static_peel/seeds",
             "codegen/lp_densecore/seeds",
-            "codegen/lp_m3/seeds/m3_fleet_19237.bin.xz",
-            "codegen/lp_m25/seeds/m25_fleet_462.bin.xz",
         ),
         generator_desc="codegen/lp_densecore/gen_dense_fleet.py",
         materialize_fn=_make_densecore_runner(),
@@ -760,105 +725,9 @@ ACTIVE_FAMILIES: list[FamilySpec] = [
 ]
 
 # ---------------------------------------------------------------------------
-# Retired Pre-Kepler-2.0 Families (0 files in `Kepler.Final`; opt-in via `--include-legacy`)
+# Retired Pre-Kepler-2.0 Families (generators removed from `codegen/`; kept in git history)
 # ---------------------------------------------------------------------------
-LEGACY_FAMILIES: list[FamilySpec] = [
-    FamilySpec(
-        name="wt1_dc_leaves",
-        manifest_rel="lean/scripts/wt1emit/manifest.sha256",
-        base_subdir="",
-        seed_paths=("lean/scripts/wt1emit/boxes221.json",),
-        generator_desc="lean/scripts/wt1emit/gen_all.py",
-        materialize_fn=_make_py_runner("lean/scripts/wt1emit/gen_all.py", isolated=True),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="graphs_prodcert",
-        manifest_rel="codegen/prodcert/manifest_quad.sha256",
-        base_subdir="lean",
-        seed_paths=("lean/Kepler/Graphs/ArchiveData/Quad.lean",),
-        generator_desc="codegen/prodcert/gen_isodag_cert.cc (quad)",
-        materialize_fn=_make_prodcert_runner(
-            "quad", "Kepler.Graphs.QuadIsoCert", "lean/Kepler/Graphs/QuadIsoCert",
-            max_root_splits=250, max_splits=1200, min_shared=25,
-        ),
-        aliases=("graphs_prodcert_quad", "quad_isocert"),
-        legacy=True,
-        requires_glpk=True,
-    ),
-    FamilySpec(
-        name="nli_ox_y4",
-        manifest_rel="codegen/nli_ox_compact/manifest_ox_y4.sha256",
-        base_subdir="",
-        seed_paths=("codegen/nli_ox_compact/certs_y4",),
-        generator_desc="codegen/nli_ox_compact/emit_ox_y4.py",
-        materialize_fn=_make_py_runner("codegen/nli_ox_compact/emit_ox_y4.py"),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="nli_ox_waveA",
-        manifest_rel="codegen/nli_ox_compact/manifest_ox_waveA.sha256",
-        base_subdir="",
-        seed_paths=("codegen/nli_ox_compact/certs_waveA.tar.gz",),
-        generator_desc="codegen/nli_ox_compact/emit_ox_waveA.py",
-        materialize_fn=_make_py_runner("codegen/nli_ox_compact/emit_ox_waveA.py"),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="nli_ox_waveB",
-        manifest_rel="codegen/nli_ox_compact/manifest_ox_waveB.sha256",
-        base_subdir="",
-        seed_paths=("codegen/nli_ox_compact/certs_waveB",),
-        generator_desc="codegen/nli_ox_compact/emit_ox_waveB.py",
-        materialize_fn=_make_py_runner("codegen/nli_ox_compact/emit_ox_waveB.py"),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="lp_m3_batch",
-        manifest_rel="codegen/lp_m3/manifest_m3.sha256",
-        base_subdir="",
-        seed_paths=("codegen/lp_m3/seeds/m3_fleet_19237.bin.xz",),
-        generator_desc="codegen/lp_m3/gen_m3_fleet.py",
-        materialize_fn=_make_py_runner("codegen/lp_m3/gen_m3_fleet.py"),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="nli_has140",
-        manifest_rel="codegen/nli_has140/manifest_has140.sha256",
-        base_subdir="lean",
-        seed_paths=("codegen/nli_has140/seeds_all19.json", "codegen/nli_has140/packed_k2_mirror.py"),
-        generator_desc="codegen/nli_has140/emit_has140.py --all18",
-        materialize_fn=_make_py_runner("codegen/nli_has140/emit_has140.py", ["--all18"]),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="nli_has140_has1",
-        manifest_rel="codegen/nli_has140/manifest_has140_has1.sha256",
-        base_subdir="lean",
-        seed_paths=("codegen/nli_has140/packed_k2_mirror.py",),
-        generator_desc="codegen/nli_has140/emit_has140_has1.py",
-        materialize_fn=_make_py_runner("codegen/nli_has140/emit_has140_has1.py"),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="nli_t11_direct",
-        manifest_rel="codegen/nli_t11_direct/manifest_t11_direct.sha256",
-        base_subdir="",
-        seed_paths=("codegen/nli_t11_direct/c2_c3_v2_meta.json",),
-        generator_desc="codegen/nli_t11_direct/gen_all.py",
-        materialize_fn=_make_py_runner("codegen/nli_t11_direct/gen_all.py", ["--skip-verify"]),
-        legacy=True,
-    ),
-    FamilySpec(
-        name="lp_m25_fleet",
-        manifest_rel="codegen/lp_m25/manifest_m25_462.sha256",
-        base_subdir="",
-        seed_paths=("codegen/lp_m25/seeds/m25_fleet_462.bin.xz",),
-        generator_desc="codegen/lp_m25/gen_m25_fleet.py",
-        materialize_fn=_make_py_runner("codegen/lp_m25/gen_m25_fleet.py"),
-        legacy=True,
-    ),
-]
+LEGACY_FAMILIES: list[FamilySpec] = []
 
 ALL_FAMILIES: list[FamilySpec] = ACTIVE_FAMILIES + LEGACY_FAMILIES
 
@@ -946,7 +815,7 @@ def main() -> int:
     )
     ap.add_argument("--dry-run", action="store_true", help="Print exact materialization plan without writing files")
     ap.add_argument("--repo-root", type=Path, default=REPO_ROOT, help="Repository root (default: auto)")
-    ap.add_argument("--cxx", default=None, help="C++17 compiler override for static_peel/prodcert")
+    ap.add_argument("--cxx", default=None, help="C++17 compiler override for static_peel")
     ap.add_argument("--glpk-include", default=None, help="GLPK include dir override")
     ap.add_argument("--glpk-lib", default=None, help="GLPK lib dir override")
     ap.add_argument(

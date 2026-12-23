@@ -48,49 +48,40 @@ lean/Kepler/LP/M05/Packed/
 # U2 装配批模块生成物（315 批 B*.lean + demo）：tar + manifest 在快照，生成器在 lean/scripts/u2/；不进 git。
 lean/Kepler/LP/U2Asm/
 
-# ProdCert Iso-DAG 大生成物（Quad 146 文件/153k 行；后续 Hex/Pent 同协议）：
-# C++ 生成器与 sha256 清单在 codegen/prodcert/；不进 git。
+# 历史退役输出路径（对应 pre-v2.0 生成器已从 codegen/ 清理，保留于 git 历史）：
+# ProdCert Iso-DAG（Quad/Hex/Pent）
 lean/Kepler/Graphs/QuadIsoCert/
 lean/Kepler/Graphs/HexIsoCert/
 lean/Kepler/Graphs/PentIsoCertS7/
 
-# Has140 W1-W3 零-Mathlib 3D 证书生成物（18 文件 / 7,068 行 > 5k 行门槛）：
-# 生成器与 sha256 清单在 codegen/nli_has140/；Cert444.lean 保留 tracked。
+# Has140 W1-W3 零-Mathlib 3D 证书生成物（Cert444.lean 保留 tracked）
 lean/Kepler/Nli/Certs/Has140/Cert*.lean
 !lean/Kepler/Nli/Certs/Has140/Cert444.lean
 
-# OxCompact Y4/WingSlab 生成物（SharedDeriv + Oxn1_i* 等 >20 文件 / >5k 行）：
-# 生成器、紧凑 cert JSON 与 sha256 清单在 codegen/nli_ox_compact/；不进 git。
+# OxCompact Y4/WingSlab 生成物
 lean/Kepler/Nli/Certs/OxCompact/SharedDeriv/
 lean/Kepler/Nli/Certs/OxCompact/Oxn1_i*/
 
-# M2.5 462-graph 无条件 Fleet 生成物（275 零-Mathlib Core 批 + 10 瘦 Sound 波）：
-# 生成器与 sha256 清单在 codegen/lp_m25/；引擎与 M25All462 保留 tracked。
+# M2.5 462-graph 无条件 Fleet 生成物（有效 S2b 种子已压缩迁入 codegen/lp_densecore/seeds/）
 lean/Kepler/LP/M25/Fleet/Core/
 lean/Kepler/LP/M25/Fleet/Waves/
 
-
-
-
-# OxCompact WaveA 生成物（54 债 / 229 生成文件 / 22.9k 行 > 5k 行门槛）：
-# 生成器、紧凑 cert JSON 与 sha256 清单在 codegen/nli_ox_compact/；ExtCore/ExtBridge 保留 tracked。
+# OxCompact WaveA 生成物（ExtCore/ExtBridge 保留 tracked）
 lean/Kepler/Nli/Certs/OxCompact/WaveA/*
 !lean/Kepler/Nli/Certs/OxCompact/WaveA/ExtCore.lean
 !lean/Kepler/Nli/Certs/OxCompact/WaveA/ExtBridge.lean
 
-# OxCompact WaveB 生成物（38 债 / 230 生成文件 > 5k 行门槛）：
+# OxCompact WaveB 生成物
 lean/Kepler/Nli/Certs/OxCompact/WaveB/*
 !lean/Kepler/Nli/Certs/OxCompact/WaveB/DerivExtCore.lean
 !lean/Kepler/Nli/Certs/OxCompact/WaveB/DerivExt.lean
 
-# T11Direct 零-Mathlib 证书生成物（125 文件 / >5k 行门槛，ADR-10）：
-# 生成器与 sha256 清单在 codegen/nli_t11_direct/；14 个 Core/Sound/Align/MonoKit/Close* 保留 tracked。
+# T11Direct 零-Mathlib 证书生成物
 lean/Kepler/Nli/Certs/T11Direct/Cert*.lean
 lean/Kepler/Nli/Certs/T11Direct/Taud*Polys.lean
 lean/Kepler/Nli/Certs/T11Direct/MonoPolyCerts.lean
 
-# M3 19,237-graph 无条件 Fleet 生成物（962 零-Mathlib Core 批 > 5k 行门槛，ADR-10）：
-# 生成器与 sha256 清单在 codegen/lp_m3/；10 波 Sound + M3All19237（11 文件 / 4,751 行）保留 tracked。
+# M3 19,237-graph 无条件 Fleet 生成物（有效 S2b 种子已压缩迁入 codegen/lp_densecore/seeds/）
 lean/Kepler/LP/M3/Fleet/B*Core.lean
 
 # ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-contained DenseCore S7 fleet generator for ALL THREE hLP fleets:
-  1. M3 S7 (`2,674` graphs / `2,674` leaves) from `codegen/lp_m3/seeds/m3_fleet_19237.bin.xz`
-  2. M2.5 S7 (`449` graphs / `4,153` leaves) from `codegen/lp_m25/seeds/m25_fleet_462.bin.xz`
+  1. M3 S7 (`151` S2b graphs) from `codegen/lp_densecore/seeds/m3_s2b_151.bin.xz`
+  2. M2.5 S7 (`409` S2b graphs) from `codegen/lp_densecore/seeds/m25_s2b_409.bin.xz`
   3. Mixed16 S7 Track 2A (`16` graphs / `1,786` leaves) from `codegen/lp_densecore/seeds/trees_2a_all16.tar.gz`
 
 Total: `3,139 / 3,139` `tameArchiveListsS7` graphs (`8,613` leaves, 100% coverage, 0 missing!).
@@ -705,7 +705,7 @@ def pack_ast_words(node: dict, fam_to_code: dict[str, int]) -> dict:
 
 def load_m3_s7(repo: Path, surv_set: set[int], m3_fams: list[str], fam_to_code: dict[str, int],
                tier3_m3: dict[str, dict] | None = None):
-    raw = lzma.decompress((repo / "codegen/lp_m3/seeds/m3_fleet_19237.bin.xz").read_bytes())
+    raw = lzma.decompress((repo / "codegen/lp_densecore/seeds/m3_s2b_151.bin.xz").read_bytes())
     pos = 8
     (n_dats,) = struct.unpack_from("<H", raw, pos); pos += 2
     for _ in range(n_dats):
@@ -744,6 +744,142 @@ def load_m3_s7(repo: Path, surv_set: set[int], m3_fams: list[str], fam_to_code: 
     return out
 
 
+M25_SEED_MAGIC = b"KM25S001"
+
+
+def _pack_m25_chunks(rows: list[tuple[int, int, int]], fbits: int, mw: int, chunk_size: int = 16) -> list[tuple[int, int]]:
+    chunks: list[tuple[int, int]] = []
+    for start in range(0, len(rows), chunk_size):
+        seg = rows[start : start + chunk_size]
+        word = 0
+        shift = 0
+        for fcode, idx, mult in seg:
+            word |= fcode << shift
+            shift += fbits
+            word |= idx << shift
+            shift += 8
+            word |= mult << shift
+            shift += mw
+        chunks.append((len(seg), word))
+    return chunks
+
+
+def _collect_m25_leaves(node: dict, out: list[dict]) -> None:
+    if node["kind"] == "leaf":
+        out.append(node["leaf"])
+    else:
+        for k in node["kids"]:
+            _collect_m25_leaves(k, out)
+
+
+def _count_m25_splits(node: dict) -> tuple[int, int]:
+    if node["kind"] == "leaf":
+        return 0, 0
+    q = 1 if node["kind"] == "quad" else 0
+    p = 1 if node["kind"] == "pent" else 0
+    for k in node["kids"]:
+        cq, cp = _count_m25_splits(k)
+        q += cq
+        p += cp
+    return q, p
+
+
+def load_m25_graphs_from_seed(seed_path: Path, arch_ordered: list[tuple[list[list[int]], str]]) -> list[dict]:
+    """Deterministically unpack M2.5 graphs + split trees + leaves from compact binary+lzma seed."""
+    raw = lzma.decompress(seed_path.read_bytes())
+    assert raw[:8] == M25_SEED_MAGIC, f"Bad M25 seed magic in {seed_path}"
+    n_graphs, tot_leaves, tot_m3, tot_m2, spec_len = struct.unpack_from("<HIIII", raw, 8)
+    pos = 8 + struct.calcsize("<HIIII")
+    graph_specs = json.loads(raw[pos : pos + spec_len].decode("utf-8"))
+    pos += spec_len
+
+    lf_fmt = "<BBHH"
+    lf_sz = struct.calcsize(lf_fmt)
+    lf_meta_start = pos
+    m3_fc_start = lf_meta_start + tot_leaves * lf_sz
+    m3_ix_start = m3_fc_start + tot_m3
+    m3_ml_start = m3_ix_start + tot_m3
+
+    # Scan m3_ml to locate m2_fc_start
+    m3_ml_pos = m3_ml_start
+    m3_mls: list[int] = [0] * tot_m3
+    for i in range(tot_m3):
+        val, m3_ml_pos = decode_varint(raw, m3_ml_pos)
+        m3_mls[i] = val
+    m2_fc_start = m3_ml_pos
+    m2_ix_start = m2_fc_start + tot_m2
+    m2_ml_start = m2_ix_start + tot_m2
+    m2_ml_pos = m2_ml_start
+    m2_mls: list[int] = [0] * tot_m2
+    for i in range(tot_m2):
+        val, m2_ml_pos = decode_varint(raw, m2_ml_pos)
+        m2_mls[i] = val
+    assert m2_ml_pos == len(raw)
+
+    lf_idx = 0
+    m3_off = 0
+    m2_off = 0
+    graphs: list[dict] = []
+    for hid, aidx, n_lf, compact_ast in graph_specs:
+        faces0, arch_file = arch_ordered[aidx]
+        leaf_by_ti: dict[int, dict] = {}
+        for ti in range(n_lf):
+            flags, mw, n3, n2 = struct.unpack_from(lf_fmt, raw, lf_meta_start + lf_idx * lf_sz)
+            lf_idx += 1
+            infeas = bool(flags & 1)
+            p = flags >> 1
+            m3_rows = [(raw[m3_fc_start + m3_off + k], raw[m3_ix_start + m3_off + k], m3_mls[m3_off + k]) for k in range(n3)]
+            m3_off += n3
+            m2_rows = [(raw[m2_fc_start + m2_off + k], raw[m2_ix_start + m2_off + k], m2_mls[m2_off + k]) for k in range(n2)]
+            m2_off += n2
+            leaf_by_ti[ti] = dict(
+                ti=ti,
+                infeas=infeas,
+                p=p,
+                mw=mw,
+                m3_chunks=_pack_m25_chunks(m3_rows, fbits=7, mw=mw, chunk_size=16),
+                m2_chunks=_pack_m25_chunks(m2_rows, fbits=6, mw=mw, chunk_size=16),
+                n_m3=n3,
+                n_m2=n2,
+            )
+
+        def hydrate(node, path_ops: list[tuple]) -> dict:
+            tag = node[0]
+            if tag == "L":
+                lf = leaf_by_ti[node[1]]
+                lf["path_ops"] = list(path_ops)
+                return dict(kind="leaf", leaf=lf)
+            if tag == "Q":
+                sf = node[1]
+                return dict(kind="quad", sface=sf, kids=[hydrate(k, path_ops + [("quad", sf, ci)]) for ci, k in enumerate(node[2])])
+            if tag == "P":
+                sf = node[1]
+                return dict(kind="pent", sface=sf, kids=[hydrate(k, path_ops + [("pent", sf, ci)]) for ci, k in enumerate(node[2])])
+            raise ValueError(tag)
+
+        ast_tree = hydrate(compact_ast, [])
+        leaves: list[dict] = []
+        _collect_m25_leaves(ast_tree, leaves)
+        n_quad, n_pent = _count_m25_splits(ast_tree)
+        graphs.append(dict(
+            hid=hid,
+            dat="",
+            gi=-1,
+            arch_file=arch_file,
+            faces0=faces0,
+            ast=ast_tree,
+            leaves=leaves,
+            n_leaves=len(leaves),
+            n_infeas=sum(1 for lf in leaves if lf["infeas"]),
+            n_quad=n_quad,
+            n_pent=n_pent,
+            n_m3=sum(lf["n_m3"] for lf in leaves),
+            n_m2=sum(lf["n_m2"] for lf in leaves),
+        ))
+    assert lf_idx == tot_leaves and m3_off == tot_m3 and m2_off == tot_m2
+    return graphs
+
+
 def load_m25_s7(repo: Path, arch: list, arch_map: dict, surv_set: set[int],
                 m3_fams: list[str], m2_fams: list[str], fam_to_code: dict[str, int],
                 overlay_path: Path | None = None,
@@ -751,10 +887,8 @@ def load_m25_s7(repo: Path, arch: list, arch_map: dict, surv_set: set[int],
     overlay: dict[str, dict] = {}
     if overlay_path is not None and overlay_path.exists():
         overlay = json.loads(overlay_path.read_text(encoding="utf-8"))
-    sys.path.insert(0, str(repo / "codegen/lp_m25"))
-    import gen_m25_fleet as M25  # noqa: E402
-    recs = M25.load_graphs_from_seed(
-        repo / "codegen/lp_m25/seeds/m25_fleet_462.bin.xz",
+    recs = load_m25_graphs_from_seed(
+        repo / "codegen/lp_densecore/seeds/m25_s2b_409.bin.xz",
         [(g, "") for g in arch],
     )
 
@@ -1870,8 +2004,8 @@ def main() -> None:
         repo / "codegen/static_peel/seeds/pent_s2b.json",
         repo / "codegen/static_peel/seeds/hex_s2b.json",
         repo / "codegen/static_peel/seeds/s2b_orig_aidxs.json",
-        repo / "codegen/lp_m3/seeds/m3_fleet_19237.bin.xz",
-        repo / "codegen/lp_m25/seeds/m25_fleet_462.bin.xz",
+        args.seeds_dir / "m3_s2b_151.bin.xz",
+        args.seeds_dir / "m25_s2b_409.bin.xz",
         args.seeds_dir / "trees_2a_all16.tar.gz",
         args.seeds_dir / "m25_s7_r2_overlay_104.json",
     ):

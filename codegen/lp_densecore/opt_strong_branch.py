@@ -1289,10 +1289,8 @@ def load_m25_nonleaf_targets(repo: Path, src_root: Path, t3_m25: dict):
     arch, surv_idxs, _parts = GDF.load_s2b_seeds(repo)
     surv_set = set(surv_idxs)
     arch_map = {tuple(tuple(f) for f in arch[a]): a for a in surv_idxs}
-    sys.path.insert(0, str(repo / "codegen/lp_m25"))
-    import gen_m25_fleet as M25  # noqa: E402
-    recs = M25.load_graphs_from_seed(
-        repo / "codegen/lp_m25/seeds/m25_fleet_462.bin.xz", [(g, "") for g in arch]
+    recs = GDF.load_m25_graphs_from_seed(
+        repo / "codegen/lp_densecore/seeds/m25_s2b_409.bin.xz", [(g, "") for g in arch]
     )
     targets = []
     for rec in recs:
